@@ -8,4 +8,8 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 py="$(command -v python3 || command -v python)"
 "$py" "$root/samples/plaza/generate.py"
+# Bundle plaza with the app (res://spaces/plaza) so exported builds can open
+# it offline; scene.glb.import keeps it as a raw file for SpaceLoader.
+mkdir -p "$root/client/spaces/plaza"
+cp "$root/samples/plaza/scene.glb" "$root/samples/plaza/space.json" "$root/client/spaces/plaza/"
 "$py" "$root/client/avatar/models/generate.py"

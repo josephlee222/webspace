@@ -1,0 +1,4 @@
+# Copied from samples/ by tools/gen-assets.sh (generated, not committed).
+# The .import files stay: they tell Godot to export the files as they are.
+*/scene.glb
+*/space.json

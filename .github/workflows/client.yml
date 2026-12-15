@@ -24,3 +24,25 @@ jobs:
         run: |
           godot --headless --path client --quit-after 2 2>&1 | tee run.log
           grep -q "3D Webspace" run.log
+
+  native-linux:
+    name: Native core tests + GDExtension + GUT (Linux)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build
+      - name: Cache FetchContent downloads
+        uses: actions/cache@v4
+        with:
+          path: build/native/_deps
+          key: native-deps-linux-${{ hashFiles('client/native/CMakeLists.txt') }}
+      - name: Configure
+        run: cmake -S client/native -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Debug
+      - name: Build
+        run: cmake --build build/native
+      - name: Catch2 tests
+        run: ctest --test-dir build/native --output-on-failure
+      - uses: ./.github/actions/setup-godot
+      - name: GUT tests
+        run: tools/run-gut.sh

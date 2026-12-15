@@ -1,0 +1,59 @@
+cmake_minimum_required(VERSION 3.28)
+
+project(webspace_native VERSION 0.1.0 LANGUAGES CXX)
+
+# ---------------------------------------------------------------------------
+# Options
+# ---------------------------------------------------------------------------
+option(WEBSPACE_BUILD_BINDINGS "Build the Godot GDExtension (needs godot-cpp)" ON)
+option(WEBSPACE_BUILD_TESTS "Build Catch2 unit tests for native/core" ON)
+set(WEBSPACE_GODOT_TARGET "template_debug" CACHE STRING "godot-cpp target: template_debug | template_release | editor")
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+include(FetchContent)
+include(cmake/Platform.cmake)
+
+# ---------------------------------------------------------------------------
+# core: plain C++20, never includes Godot headers (see CLAUDE.md rule 3)
+# ---------------------------------------------------------------------------
+add_subdirectory(core)
+
+# ---------------------------------------------------------------------------
+# bindings: the GDExtension library loaded by Godot
+# ---------------------------------------------------------------------------
+if(WEBSPACE_BUILD_BINDINGS)
+    FetchContent_Declare(
+        godot-cpp
+        GIT_REPOSITORY https://github.com/godotengine/godot-cpp.git
+        GIT_TAG 10.0.1-stable
+        GIT_SHALLOW TRUE
+        EXCLUDE_FROM_ALL
+    )
+    set(GODOTCPP_API_VERSION "4.8" CACHE STRING "" FORCE)
+    set(GODOTCPP_TARGET "${WEBSPACE_GODOT_TARGET}" CACHE STRING "" FORCE)
+    FetchContent_MakeAvailable(godot-cpp)
+    add_subdirectory(bindings)
+endif()
+
+# ---------------------------------------------------------------------------
+# tests
+# ---------------------------------------------------------------------------
+if(WEBSPACE_BUILD_TESTS AND NOT WEBSPACE_PLATFORM_IS_MOBILE)
+    enable_testing()
+    FetchContent_Declare(
+        Catch2
+        GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+        GIT_TAG v3.16.1
+        GIT_SHALLOW TRUE
+        EXCLUDE_FROM_ALL
+    )
+    FetchContent_MakeAvailable(Catch2)
+    list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
+    include(Catch)
+    add_subdirectory(core/tests)
+endif()

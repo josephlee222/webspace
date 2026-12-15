@@ -1,0 +1,20 @@
+[configuration]
+
+entry_symbol = "webspace_library_init"
+compatibility_minimum = "4.8"
+reloadable = true
+
+[libraries]
+
+windows.debug.x86_64 = "res://bin/libwebspace.windows.template_debug.x86_64.dll"
+windows.release.x86_64 = "res://bin/libwebspace.windows.template_release.x86_64.dll"
+linux.debug.x86_64 = "res://bin/libwebspace.linux.template_debug.x86_64.so"
+linux.release.x86_64 = "res://bin/libwebspace.linux.template_release.x86_64.so"
+linux.debug.arm64 = "res://bin/libwebspace.linux.template_debug.arm64.so"
+linux.release.arm64 = "res://bin/libwebspace.linux.template_release.arm64.so"
+macos.debug = "res://bin/libwebspace.macos.template_debug.universal.dylib"
+macos.release = "res://bin/libwebspace.macos.template_release.universal.dylib"
+android.debug.arm64 = "res://bin/libwebspace.android.template_debug.arm64.so"
+android.release.arm64 = "res://bin/libwebspace.android.template_release.arm64.so"
+ios.debug = "res://bin/libwebspace.ios.template_debug.arm64.a"
+ios.release = "res://bin/libwebspace.ios.template_release.arm64.a"

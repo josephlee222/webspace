@@ -2,10 +2,10 @@ name: client
 
 on:
   pull_request:
-    paths: ["client/**", "samples/**", "tools/*gut.sh", ".github/workflows/client.yml", ".github/actions/**"]
+    paths: ["client/**", "samples/**", "tools/*gut.sh", "tools/gen-assets.sh", "tools/gltfgen/**", ".github/workflows/client.yml", ".github/actions/**"]
   push:
     branches: [main]
-    paths: ["client/**", "samples/**", "tools/*gut.sh", ".github/workflows/client.yml", ".github/actions/**"]
+    paths: ["client/**", "samples/**", "tools/*gut.sh", "tools/gen-assets.sh", "tools/gltfgen/**", ".github/workflows/client.yml", ".github/actions/**"]
 
 concurrency:
   group: client-${{ github.ref }}
@@ -17,6 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Generate assets
+        run: tools/gen-assets.sh
       - uses: ./.github/actions/setup-godot
       - name: Import project
         run: godot --headless --path client --import
@@ -115,6 +117,8 @@ jobs:
           - { preset: "iOS", lib: ios-arm64-debug, out: ios/Webspace.ipa, artifact: client-ios-xcode }
     steps:
       - uses: actions/checkout@v4
+      - name: Generate assets
+        run: tools/gen-assets.sh
       - name: Fetch GDExtension library
         uses: actions/download-artifact@v4
         with:

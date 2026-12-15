@@ -35,6 +35,8 @@ var state: State = State.IDLE
 var camera_rig: CameraRig
 ## The node that faces the movement direction (the avatar model goes here).
 var visual: Node3D
+## Animates the model; null while the placeholder capsule is shown.
+var animator: AvatarAnimator
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.81)
 var _land_timer := 0.0
@@ -71,6 +73,29 @@ func _ready() -> void:
 		add_child(camera_rig)
 	camera_rig.input = input
 	camera_rig.exclude(self)
+
+
+## Replaces the visual with an avatar model (see AvatarCatalog) and starts
+## its animations. Returns an error if the model lacks the shared clips.
+func set_model(scene: PackedScene) -> Error:
+	if scene == null:
+		return ERR_INVALID_PARAMETER
+	var model := scene.instantiate() as Node3D
+	if model == null:
+		return ERR_INVALID_DATA
+	for c in visual.get_children():
+		c.queue_free()
+	model.name = "Model"
+	visual.add_child(model)
+	var anim := AvatarAnimator.new()
+	anim.name = "Animator"
+	visual.add_child(anim)
+	var err := anim.setup(model)
+	if err != OK:
+		anim.queue_free()
+		return err
+	animator = anim
+	return OK
 
 
 ## Moves the avatar to `xf` (position and facing), stopping all motion.
@@ -127,6 +152,8 @@ func _physics_process(delta: float) -> void:
 	_face(horiz, delta)
 	_smooth_visual(delta)
 	_update_state(delta, horiz.length(), running)
+	if animator:
+		animator.apply_state(state, Vector2(velocity.x, velocity.z).length())
 
 
 ## Climbs a ledge up to step_height: if moving forward is blocked, try the

@@ -42,6 +42,9 @@ func _spawn_avatar(_space: Node3D, info: SpaceInfo) -> void:
 	avatar = AvatarController.new()
 	avatar.name = "Avatar"
 	add_child(avatar)
+	var model := AvatarCatalog.scene(AvatarCatalog.DEFAULT)
+	if model:
+		avatar.set_model(model)
 	var spawn := info.pick_spawn("", SPAWN_NAME)
 	avatar.teleport(spawn)
 	var respawner := Respawner.new()

@@ -21,10 +21,9 @@ void uninitialize_webspace_module(godot::ModuleInitializationLevel level) {
 
 extern "C" {
 
-GDExtensionBool GDE_EXPORT webspace_library_init(
-    GDExtensionInterfaceGetProcAddress get_proc_address,
-    GDExtensionClassLibraryPtr library,
-    GDExtensionInitialization* initialization) {
+GDExtensionBool GDE_EXPORT webspace_library_init(GDExtensionInterfaceGetProcAddress get_proc_address,
+                                                 GDExtensionClassLibraryPtr library,
+                                                 GDExtensionInitialization* initialization) {
     godot::GDExtensionBinding::InitObject init_obj(get_proc_address, library, initialization);
     init_obj.register_initializer(initialize_webspace_module);
     init_obj.register_terminator(uninitialize_webspace_module);

@@ -34,7 +34,7 @@ runs:
       if: inputs.preset == 'Android'
       shell: bash
       run: |
-        yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;36.1.0" "platforms;android-36" > /dev/null
+        { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;36.1.0" "platforms;android-36" > /dev/null
         keytool -genkeypair -v -keystore "$RUNNER_TEMP/debug.keystore" -storepass android \
           -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
           -dname "CN=Android Debug,O=Android,C=US" > /dev/null 2>&1

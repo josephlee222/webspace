@@ -97,3 +97,62 @@ jobs:
           name: gdextension-${{ matrix.preset }}
           path: client/bin/*webspace*
           if-no-files-found: error
+
+  export:
+    name: Export ${{ matrix.preset }}
+    runs-on: ubuntu-24.04
+    needs: native-platforms
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { preset: "Windows Desktop", lib: windows-x64-debug, out: windows/Webspace.exe, artifact: client-windows }
+          - { preset: "Android", lib: android-arm64-debug, out: android/Webspace.apk, artifact: client-android }
+          - { preset: "iOS", lib: ios-arm64-debug, out: ios/Webspace.ipa, artifact: client-ios-xcode }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch GDExtension library
+        uses: actions/download-artifact@v4
+        with:
+          name: gdextension-${{ matrix.lib }}
+          path: client/bin
+      - uses: ./.github/actions/setup-godot
+        with:
+          templates: "true"
+      - name: Android SDK, build-tools and debug keystore
+        if: matrix.preset == 'Android'
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;36.1.0" "platforms;android-36" > /dev/null
+          keytool -genkeypair -v -keystore "$RUNNER_TEMP/debug.keystore" -storepass android \
+            -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US" > /dev/null 2>&1
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-4.8.tres <<EOT
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME_17_X64"
+          export/android/debug_keystore = "$RUNNER_TEMP/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOT
+      - name: iOS team ID (placeholder unless the IOS_TEAM_ID secret is set)
+        if: matrix.preset == 'iOS'
+        env:
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          sed -i "s/application\/app_store_team_id=\"\"/application\/app_store_team_id=\"${IOS_TEAM_ID:-0000000000}\"/" client/export_presets.cfg
+      - name: Import project
+        run: godot --headless --path client --import
+      - name: Export (debug)
+        run: |
+          mkdir -p "export/$(dirname '${{ matrix.out }}')"
+          godot --headless --path client --export-debug "${{ matrix.preset }}" "../export/${{ matrix.out }}" 2>&1 | tee export.log
+          if grep -q "ERROR: Project export for preset" export.log; then exit 1; fi
+          ls -la "export/$(dirname '${{ matrix.out }}')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: export/
+          if-no-files-found: error

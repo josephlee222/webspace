@@ -19,3 +19,19 @@ Check the project opens headless:
 ```
 godot --headless --path client --quit
 ```
+
+## Exports
+
+`export_presets.cfg` has three presets. CI builds the GDExtension for each target, then exports a debug build of each on Linux and uploads it as an artifact.
+
+| Preset | Output | Notes |
+| --- | --- | --- |
+| Windows Desktop | `export/windows/Webspace.exe` + `.pck` | x86_64, D3D12 fallback bundled |
+| Android | `export/android/Webspace.apk` | arm64-v8a, min SDK 29, target SDK 36; CI signs with a throwaway debug keystore |
+| iOS | `export/ios/Webspace.xcodeproj` | Xcode project only (`export_project_only`), iOS 16+; sign and build in Xcode. Set the `IOS_TEAM_ID` repository secret to fill the team ID |
+
+Locally: build the GDExtension preset for the target first (see `native/README.md`), then
+
+```
+godot --headless --path client --export-debug "Windows Desktop" ../export/windows/Webspace.exe
+```

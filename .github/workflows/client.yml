@@ -45,6 +45,8 @@ jobs:
   project:
     name: Godot project opens headless
     runs-on: ubuntu-24.04
+    # A hang here once ran for hours; normal runs take about 2 minutes.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Generate assets

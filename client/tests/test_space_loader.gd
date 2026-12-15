@@ -70,3 +70,19 @@ func test_not_a_gltf() -> void:
 	for e in errs:
 		e.handled = true
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+# Quitting mid-load: the exit hook must finish the worker without deadlocking
+# and drop the result, so the engine can shut down (the CI run used to hang).
+func test_drain_on_exit_finishes_the_worker_and_drops_the_result() -> void:
+	_loader.load_glb(TestSamples.plaza_glb())  # not awaited: still running
+	assert_true(get_tree().root.tree_exiting.is_connected(_loader._drain), "exit hook connected")
+	_loader._drain()
+	assert_false(_loader.is_busy(), "not busy after drain")
+	assert_null(_loader._pending, "result dropped")
+	await wait_seconds(0.1)  # the deferred delivery must be a no-op now
+	assert_false(_loader.is_busy())
+	var r: SpaceLoader.Result = await _loader.load_glb(TestSamples.plaza_glb())
+	assert_true(r.ok(), "loader is usable again")
+	assert_false(get_tree().root.tree_exiting.is_connected(_loader._drain), "exit hook removed after delivery")
+	r.root.free()

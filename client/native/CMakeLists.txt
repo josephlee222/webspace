@@ -27,6 +27,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+# MSVC: link the C++ runtime statically everywhere (/MT, /MTd), matching
+# godot-cpp. Must be set before any target so core, bindings and tests agree.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 include(FetchContent)
 include(cmake/Platform.cmake)
 

@@ -2,10 +2,10 @@ name: client
 
 on:
   pull_request:
-    paths: ["client/**", ".github/workflows/client.yml", ".github/actions/**"]
+    paths: ["client/**", "samples/**", "tools/*gut.sh", ".github/workflows/client.yml", ".github/actions/**"]
   push:
     branches: [main]
-    paths: ["client/**", ".github/workflows/client.yml", ".github/actions/**"]
+    paths: ["client/**", "samples/**", "tools/*gut.sh", ".github/workflows/client.yml", ".github/actions/**"]
 
 concurrency:
   group: client-${{ github.ref }}

@@ -1,0 +1,34 @@
+#include "register_types.hpp"
+
+#include <gdextension_interface.h>
+#include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/core/defs.hpp>
+
+#include "webspace_info.hpp"
+
+void initialize_webspace_module(godot::ModuleInitializationLevel level) {
+    if (level != godot::MODULE_INITIALIZATION_LEVEL_SCENE) {
+        return;
+    }
+    GDREGISTER_CLASS(webspace::WebspaceInfo);
+}
+
+void uninitialize_webspace_module(godot::ModuleInitializationLevel level) {
+    if (level != godot::MODULE_INITIALIZATION_LEVEL_SCENE) {
+        return;
+    }
+}
+
+extern "C" {
+
+GDExtensionBool GDE_EXPORT webspace_library_init(GDExtensionInterfaceGetProcAddress get_proc_address,
+                                                 GDExtensionClassLibraryPtr library,
+                                                 GDExtensionInitialization* initialization) {
+    godot::GDExtensionBinding::InitObject init_obj(get_proc_address, library, initialization);
+    init_obj.register_initializer(initialize_webspace_module);
+    init_obj.register_terminator(uninitialize_webspace_module);
+    init_obj.set_minimum_library_initialization_level(godot::MODULE_INITIALIZATION_LEVEL_SCENE);
+    return init_obj.init();
+}
+
+}  // extern "C"

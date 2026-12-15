@@ -27,3 +27,8 @@ Thumbs.db
 *.keystore
 *.jks
 .env
+# Built GDExtension libraries
+client/bin/*
+!client/bin/.gitkeep
+# GUT is installed by tools/setup-gut.sh
+client/addons/gut/

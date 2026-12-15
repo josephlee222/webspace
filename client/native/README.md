@@ -19,3 +19,21 @@ ctest --test-dir build/native --output-on-failure
 ```
 
 Core-only (fast, no godot-cpp download): add `-DWEBSPACE_BUILD_BINDINGS=OFF`.
+
+## Presets
+
+`CMakePresets.json` has a debug and a release preset for each target. Build output lands in `client/bin/` with the names `webspace.gdextension` expects.
+
+| Preset | Host | Output |
+| --- | --- | --- |
+| `windows-x64-*` | Windows (run from a VS x64 developer prompt) | `libwebspace.windows.<target>.x86_64.dll` |
+| `android-arm64-*` | any; needs `ANDROID_NDK_HOME` (NDK 29.0.14206865) | `libwebspace.android.<target>.arm64.so` |
+| `ios-arm64-*` | macOS with Xcode | `libwebspace.ios.<target>.arm64.a` (static) |
+| `macos-*` | macOS (dev only) | `libwebspace.macos.<target>.universal.dylib` |
+| `linux-x64-*` | Linux (dev only) | `libwebspace.linux.<target>.x86_64.so` |
+
+```
+cd client/native
+cmake --preset android-arm64-release
+cmake --build --preset android-arm64-release
+```

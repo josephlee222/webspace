@@ -1,0 +1,29 @@
+# Godot
+.godot/
+*.import
+export/
+client/android/build/
+# Native build
+build/
+out/
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dll
+*.dylib
+*.pdb
+# Go
+server/bin/
+*.test
+*.out
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+# Secrets
+*.keystore
+*.jks
+.env

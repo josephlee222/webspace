@@ -1,0 +1,10 @@
+{
+  "name": "webspace-gltf-validate",
+  "private": true,
+  "description": "Runs the Khronos glTF validator on .glb files; fails on errors or warnings.",
+  "type": "module",
+  "bin": "validate.mjs",
+  "dependencies": {
+    "gltf-validator": "2.0.0-dev.3.10"
+  }
+}

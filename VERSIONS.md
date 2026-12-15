@@ -15,6 +15,8 @@ Every toolchain and dependency version used by the project. Upgrade only in a de
 | Android | JDK, build-tools | 17, 36.1.0 | CI |
 | Android | min SDK / target SDK | 24 / 36 (Godot 4.8 template defaults; raising min SDK needs a Gradle build) | Godot export template |
 | iOS | min version | 16.0 | `client/export_presets.cfg`, CMake preset |
+| Samples | Python (generators, stdlib only) | 3.10+ (CI 3.13) | `samples/*/generate.py`, `.github/workflows/samples.yml` |
+| Samples | Khronos glTF validator | 2.0.0-dev.3.10 | `tools/gltf-validate/package.json` |
 | Server | Go | 1.27 | `server/go.mod`, CI |
 | Protocol | FlatBuffers (`flatc` + runtime libs) | v26.12.11 | `tools/gen-proto`, `proto/go.mod`, CMake |
 | Mesh decode (M5) | meshoptimizer | v0.25 | added in M5 |

@@ -1,0 +1,55 @@
+name: samples
+
+on:
+  pull_request:
+    paths: ["samples/**", "tools/gltf-validate/**", "server/**", ".github/workflows/samples.yml"]
+  push:
+    branches: [main]
+    paths: ["samples/**", "tools/gltf-validate/**", "server/**", ".github/workflows/samples.yml"]
+
+concurrency:
+  group: samples-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plaza:
+    name: Plaza sample (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows proves the generator is byte-identical across OSes (the
+        # committed space.json carries the scene's sha256).
+        os: [ubuntu-24.04, windows-2025]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Generate (fails if space.json is stale)
+        run: python samples/plaza/generate.py --check
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: wsd validate
+        working-directory: server
+        run: go run ./cmd/wsd validate ../samples/plaza
+      - uses: actions/setup-node@v4
+        if: runner.os == 'Linux'
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: tools/gltf-validate/package-lock.json
+      - name: Khronos glTF validator
+        if: runner.os == 'Linux'
+        working-directory: tools/gltf-validate
+        run: |
+          npm ci --no-audit --no-fund
+          node validate.mjs ../../samples/plaza/scene.glb
+      - name: Upload plaza
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sample-plaza
+          path: samples/plaza/

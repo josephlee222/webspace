@@ -12,8 +12,8 @@ extends RefCounted
 ##         add_child(result.root)
 ##
 ## Extensions (OMI physics, spawn points, ws:* extras) plug in through
-## GLTFDocumentExtension. Godot keeps one global registry for those, so they
-## are registered once at startup on the main thread (runtime/gltf_ext/).
+## GLTFDocumentExtension. Godot keeps one global registry for those, so
+## load_glb() registers them (once, on the main thread) via GltfExtensions.
 
 signal finished(result: Result)
 
@@ -60,6 +60,7 @@ func load_glb(path: String) -> Result:
 		r.message = "a load is already running"
 		r.path = path
 		return r
+	GltfExtensions.ensure_registered()
 	_busy = true
 	_keep_alive = self
 	_started_usec = Time.get_ticks_usec()

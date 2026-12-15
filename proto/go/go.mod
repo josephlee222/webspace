@@ -1,0 +1,5 @@
+module github.com/josephlee222/webspace/proto/go
+
+go 1.27
+
+require github.com/google/flatbuffers v26.12.11+incompatible

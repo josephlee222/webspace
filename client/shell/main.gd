@@ -8,6 +8,7 @@ extends Node3D
 ##   3. bundled with the app: res://spaces/plaza/scene.glb
 
 const BUNDLED_SPACE := "res://spaces/plaza/scene.glb"
+## Stands in for the manifest's "spawn" until M2 reads space.json.
 const SPAWN_NAME := "lobby"
 
 var avatar: AvatarController
@@ -27,18 +28,20 @@ func _ready() -> void:
 		_status("Could not load %s: %s" % [path, result.message])
 		return
 	add_child(result.root)
-	_spawn_avatar(result.root)
+	_spawn_avatar(result.root, SpaceInfo.from_scene(result.root))
 	_status("%s · %d nodes · %.0f ms" % [path.get_file(), result.node_count, result.elapsed_ms])
 
 
-func _spawn_avatar(space: Node3D) -> void:
+func _spawn_avatar(_space: Node3D, info: SpaceInfo) -> void:
 	avatar = AvatarController.new()
 	avatar.name = "Avatar"
 	add_child(avatar)
-	var spawn := space.find_child(SPAWN_NAME, true, false) as Node3D
-	if spawn:
-		avatar.global_position = spawn.global_position
-		avatar.camera_rig.yaw = spawn.global_rotation.y
+	var spawn := info.pick_spawn("", SPAWN_NAME)
+	avatar.teleport(spawn)
+	var respawner := Respawner.new()
+	respawner.avatar = avatar
+	respawner.configure(info, spawn)
+	add_child(respawner)
 	var touch := TouchControls.new()
 	touch.move_input = avatar.input
 	$HUD.add_child(touch)

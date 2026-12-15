@@ -73,6 +73,20 @@ func _ready() -> void:
 	camera_rig.exclude(self)
 
 
+## Moves the avatar to `xf` (position and facing), stopping all motion.
+func teleport(xf: Transform3D) -> void:
+	global_position = xf.origin
+	velocity = Vector3.ZERO
+	var fwd := -xf.basis.z
+	var yaw := atan2(-fwd.x, -fwd.z)
+	if camera_rig:
+		camera_rig.yaw = yaw
+	if visual:
+		visual.rotation.y = yaw
+	_visual_offset = Vector3.ZERO
+	reset_physics_interpolation()
+
+
 ## Jump take-off speed for `jump_height` under the current gravity.
 func jump_velocity() -> float:
 	return sqrt(2.0 * _gravity * jump_height)

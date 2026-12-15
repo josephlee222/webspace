@@ -1,5 +1,17 @@
 cmake_minimum_required(VERSION 3.28)
 
+# iOS: CMake does not always turn an SDK name ("iphoneos") into a path with
+# the Ninja generator, so resolve it with xcrun before project() runs.
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND CMAKE_OSX_SYSROOT AND NOT IS_ABSOLUTE "${CMAKE_OSX_SYSROOT}")
+    execute_process(
+        COMMAND xcrun --sdk ${CMAKE_OSX_SYSROOT} --show-sdk-path
+        OUTPUT_VARIABLE _webspace_sdk_path
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        COMMAND_ERROR_IS_FATAL ANY
+    )
+    set(CMAKE_OSX_SYSROOT "${_webspace_sdk_path}" CACHE PATH "iOS SDK path" FORCE)
+endif()
+
 project(webspace_native VERSION 0.1.0 LANGUAGES CXX)
 
 # ---------------------------------------------------------------------------
@@ -14,6 +26,12 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# MSVC: link the static release C++ runtime (/MT) in every configuration,
+# matching godot-cpp, which uses /MT even for Debug builds. Must be set before
+# any target so core, bindings and tests agree (else LNK2038 RuntimeLibrary /
+# _ITERATOR_DEBUG_LEVEL mismatches).
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded")
 
 include(FetchContent)
 include(cmake/Platform.cmake)

@@ -28,9 +28,3 @@ set_target_properties(webspace PROPERTIES
     ARCHIVE_OUTPUT_DIRECTORY "$<1:${WEBSPACE_BIN_DIR}>"
     PDB_OUTPUT_DIRECTORY "$<1:${WEBSPACE_BIN_DIR}>"
 )
-
-if(WEBSPACE_PLATFORM STREQUAL "macos")
-    set_target_properties(webspace PROPERTIES
-        OSX_ARCHITECTURES "arm64;x86_64"
-    )
-endif()

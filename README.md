@@ -22,6 +22,15 @@ A browser for self-hosted 3D spaces. Type a URL, the client downloads a space fr
 - [Initial backend and client spec](https://claude.ai/artifact/9Qdsu9GqcEvxBHnnHD1yfQ)
 - [Build plan (milestones M0 to M6)](https://claude.ai/artifact/YRBisFWSAbAzbUVZQ6n5VE)
 
+## CI
+
+| Workflow | Runs when | What it checks |
+| --- | --- | --- |
+| `ci` | every PR and push to `main` | actionlint, shellcheck, clang-format, no large files outside Git LFS |
+| `client` | `client/**` changes | Godot project opens headless; Catch2 + GUT on Linux; GDExtension for Windows, Android, iOS, macOS; debug exports for Windows, Android, iOS (artifacts) |
+| `server` | `server/**` changes | gofmt, vet, `go test -race` on Linux, Windows, macOS; 6 cross-compiled binaries (artifacts); Docker image build |
+| `proto` | `proto/**` changes | Generated code up to date; Go and C++ round-trip tests |
+
 ## Status
 
 Pre-M0: repository scaffold only.

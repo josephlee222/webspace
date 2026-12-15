@@ -2,10 +2,10 @@ name: samples
 
 on:
   pull_request:
-    paths: ["samples/**", "tools/gltf-validate/**", "server/**", ".github/workflows/samples.yml"]
+    paths: ["samples/**", "client/avatar/models/**", "tools/gltfgen/**", "tools/gltf-validate/**", "server/**", ".github/workflows/samples.yml"]
   push:
     branches: [main]
-    paths: ["samples/**", "tools/gltf-validate/**", "server/**", ".github/workflows/samples.yml"]
+    paths: ["samples/**", "client/avatar/models/**", "tools/gltfgen/**", "tools/gltf-validate/**", "server/**", ".github/workflows/samples.yml"]
 
 concurrency:
   group: samples-${{ github.ref }}
@@ -47,6 +47,11 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           node validate.mjs ../../samples/plaza/scene.glb
+      - name: Avatars (generate + Khronos validator)
+        if: runner.os == 'Linux'
+        run: |
+          python client/avatar/models/generate.py
+          node tools/gltf-validate/validate.mjs client/avatar/models/avatar_*.glb
       - name: Upload plaza
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@v4

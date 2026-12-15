@@ -2,16 +2,46 @@ name: client
 
 on:
   pull_request:
-    paths: ["client/**", "samples/**", "tools/*gut.sh", ".github/workflows/client.yml", ".github/actions/**"]
+    paths: ["client/**", "samples/**", "tools/*gut.sh", "tools/gen-assets.sh", "tools/gltfgen/**", ".github/workflows/client.yml", ".github/actions/**"]
   push:
     branches: [main]
-    paths: ["client/**", "samples/**", "tools/*gut.sh", ".github/workflows/client.yml", ".github/actions/**"]
+    paths: ["client/**", "samples/**", "tools/*gut.sh", "tools/gen-assets.sh", "tools/gltfgen/**", ".github/workflows/client.yml", ".github/actions/**"]
 
 concurrency:
   group: client-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Detect native changes
+    runs-on: ubuntu-24.04
+    outputs:
+      native: ${{ steps.diff.outputs.native }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        name: Native or export files changed?
+        # Pushes to main always build everything. Pull requests build the 7
+        # platform libraries and exports only when something they depend on
+        # changed; GDScript-only PRs are covered by the Linux build + GUT job.
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "native=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed="$(git diff --name-only "$BASE"...HEAD)"
+          echo "$changed"
+          if echo "$changed" | grep -qE '^(client/native/|client/export_presets\.cfg|client/project\.godot|client/avatar/models/|\.github/workflows/client\.yml|\.github/actions/)'; then
+            echo "native=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "native=false" >> "$GITHUB_OUTPUT"
+          fi
+
   project:
     name: Godot project opens headless
     runs-on: ubuntu-24.04
@@ -19,6 +49,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Generate assets
+        run: tools/gen-assets.sh
       - uses: ./.github/actions/setup-godot
       - name: Import project
         run: godot --headless --path client --import
@@ -52,6 +84,8 @@ jobs:
   native-platforms:
     name: GDExtension ${{ matrix.preset }}
     runs-on: ${{ matrix.os }}
+    needs: changes
+    if: needs.changes.outputs.native == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -103,11 +137,11 @@ jobs:
   export:
     name: Export ${{ matrix.preset }}
     runs-on: ubuntu-24.04
-    needs: native-platforms
+    needs: [changes, native-platforms]
     # Run unless a build actually failed: a macOS dev build cancelled because no
     # hosted runner picked it up must not block the Windows/Android exports.
     # Each export still fails on its own if its library artifact is missing.
-    if: ${{ !cancelled() && needs.native-platforms.result != 'failure' }}
+    if: ${{ !cancelled() && needs.changes.outputs.native == 'true' && needs.native-platforms.result != 'failure' }}
     strategy:
       fail-fast: false
       matrix:
@@ -117,6 +151,8 @@ jobs:
           - { preset: "iOS", lib: ios-arm64-debug, out: ios/Webspace.ipa, artifact: client-ios-xcode }
     steps:
       - uses: actions/checkout@v4
+      - name: Generate assets
+        run: tools/gen-assets.sh
       - name: Fetch GDExtension library
         uses: actions/download-artifact@v4
         with:

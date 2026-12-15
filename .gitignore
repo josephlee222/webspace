@@ -32,3 +32,4 @@ client/bin/*
 !client/bin/.gitkeep
 # GUT is installed by tools/setup-gut.sh
 client/addons/gut/
+export/

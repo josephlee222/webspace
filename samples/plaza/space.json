@@ -1,0 +1,14 @@
+{
+  "format": "webspace/1",
+  "title": "Plaza",
+  "description": "Sample space: a paved square with a fountain, stairs, ramps and a pavilion",
+  "scene": {
+    "url": "scene.glb",
+    "sha256": "9031e79704484f683fc1fabb8151e6e33bc69d5b75664085ddba9c4825f06a83",
+    "bytes": 1608180
+  },
+  "spawn": "lobby",
+  "environment": {
+    "gravity": -9.81
+  }
+}

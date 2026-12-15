@@ -1,6 +1,7 @@
 // Command wsd is the 3D Webspace server.
 //
 //	wsd serve --dir ./spaces --listen :8080
+//	wsd validate samples/plaza
 //	wsd version
 package main
 
@@ -17,6 +18,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/josephlee222/webspace/server/internal/space"
 	"github.com/josephlee222/webspace/server/internal/static"
 )
 
@@ -35,6 +37,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "serve":
 		return serve(args[1:], stderr)
+	case "validate":
+		return validate(args[1:], stdout, stderr)
 	case "version", "--version", "-v":
 		fmt.Fprintln(stdout, "wsd", version)
 		return 0
@@ -51,6 +55,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 func usage(w io.Writer) {
 	fmt.Fprint(w, `Usage:
   wsd serve [--dir PATH] [--listen ADDR]   serve space folders
+  wsd validate DIR...                      check space folders (space.json + scene)
   wsd version                              print the version
 `)
 }
@@ -106,4 +111,32 @@ func serve(args []string, stderr io.Writer) int {
 		}
 	}
 	return 0
+}
+
+// validate checks each space folder and prints one line per folder plus one
+// line per problem. Exit code 1 if any folder has a problem.
+func validate(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprintln(stderr, "wsd validate: give at least one space folder")
+		return 2
+	}
+	code := 0
+	for _, dir := range args {
+		rep, err := space.Validate(dir)
+		if err != nil {
+			fmt.Fprintf(stderr, "FAIL %s: %v\n", dir, err)
+			code = 1
+			continue
+		}
+		if !rep.OK() {
+			fmt.Fprintf(stderr, "FAIL %s\n", dir)
+			for _, p := range rep.Problems {
+				fmt.Fprintf(stderr, "  - %s\n", p)
+			}
+			code = 1
+			continue
+		}
+		fmt.Fprintf(stdout, "ok   %s: %q, scene %d bytes\n", dir, rep.Manifest.Title, rep.SceneBytes)
+	}
+	return code
 }

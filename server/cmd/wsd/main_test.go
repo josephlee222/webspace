@@ -29,3 +29,17 @@ func TestServeMissingDirFails(t *testing.T) {
 		t.Fatalf("exit %d, want 1", code)
 	}
 }
+
+func TestValidateCommand(t *testing.T) {
+	var out, errb bytes.Buffer
+	if code := run([]string{"validate"}, &out, &errb); code != 2 {
+		t.Fatalf("no args: exit %d, want 2", code)
+	}
+	dir := t.TempDir()
+	if code := run([]string{"validate", dir}, &out, &errb); code != 1 {
+		t.Fatalf("empty folder: exit %d, want 1", code)
+	}
+	if !strings.Contains(errb.String(), "space.json") {
+		t.Errorf("stderr %q", errb.String())
+	}
+}

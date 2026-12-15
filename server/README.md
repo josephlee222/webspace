@@ -5,12 +5,14 @@
 ```
 cd server
 go run ./cmd/wsd serve --dir ../samples --listen :8080
+go run ./cmd/wsd validate ../samples/plaza
 go test ./...
 ```
 
 | Package | Job |
 | --- | --- |
-| `cmd/wsd` | Command line: `serve`, `version` |
+| `cmd/wsd` | Command line: `serve`, `validate`, `version` |
+| `internal/space` | Space folder checks for `wsd validate`: required manifest fields, 256 KB manifest cap, scene path stays inside the folder, GLB header, size and sha256 |
 | `internal/static` | Static file serving: no listings, no dotfiles, no escape from the root (`os.Root`), asset content types, ETag and range requests |
 
 ## Release builds

@@ -45,6 +45,9 @@ var _started_usec := 0
 # Holds a reference to this loader while a task runs, so a caller that drops
 # the loader mid-load does not free it under the worker.
 var _keep_alive: SpaceLoader
+# Set by the worker just before it hands the result to the main thread; only
+# read on the main thread once the task has completed.
+var _pending: Result
 
 
 func is_busy() -> bool:
@@ -65,6 +68,9 @@ func load_glb(path: String) -> Result:
 	_keep_alive = self
 	_started_usec = Time.get_ticks_usec()
 	_task_id = WorkerThreadPool.add_task(_load_on_worker.bind(path), false, "SpaceLoader %s" % path.get_file())
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree:
+		tree.root.tree_exiting.connect(_drain, CONNECT_ONE_SHOT)
 	return await finished
 
 
@@ -73,6 +79,7 @@ func _load_on_worker(path: String) -> void:
 	var r := Result.new()
 	r.path = path
 	_parse(path, r)
+	_pending = r
 	_deliver.call_deferred(r)
 
 
@@ -115,7 +122,11 @@ func _parse(path: String, r: Result) -> void:
 
 func _deliver(r: Result) -> void:
 	# Main thread. Collect the task so the pool can reuse its slot.
+	if _task_id < 0:
+		return  # drained at exit; nobody is waiting any more
+	_unhook_exit()
 	WorkerThreadPool.wait_for_task_completion(_task_id)
+	_pending = null
 	_task_id = -1
 	_busy = false
 	var keep := _keep_alive  # stays alive until this function returns
@@ -123,6 +134,33 @@ func _deliver(r: Result) -> void:
 	r.elapsed_ms = (Time.get_ticks_usec() - _started_usec) / 1000.0
 	finished.emit(r)
 	keep = null
+
+
+# Main thread, when the app quits mid-load. The engine waits for every pool
+# task before it shuts down, but generate_scene() on the worker can be blocked
+# on RenderingServer calls that only the main thread flushes, so a plain wait
+# deadlocks (seen with --quit-after). Keep flushing until the worker finishes,
+# then drop the result.
+func _drain() -> void:
+	_unhook_exit()
+	if _task_id < 0:
+		return
+	while not WorkerThreadPool.is_task_completed(_task_id):
+		RenderingServer.force_sync()
+		OS.delay_msec(1)
+	WorkerThreadPool.wait_for_task_completion(_task_id)
+	_task_id = -1
+	_busy = false
+	if _pending and _pending.root:
+		_pending.root.free()
+	_pending = null
+	_keep_alive = null
+
+
+func _unhook_exit() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree and tree.root.tree_exiting.is_connected(_drain):
+		tree.root.tree_exiting.disconnect(_drain)
 
 
 static func _file_size(path: String) -> int:

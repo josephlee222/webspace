@@ -1,0 +1,25 @@
+class_name TestSamples
+extends RefCounted
+## Paths to the sample spaces for tests. Samples live outside the Godot
+## project (repo/samples), so they are read from the filesystem.
+## tools/run-gut.sh generates them before the tests run.
+
+
+static func plaza_glb() -> String:
+	return repo_root().path_join("samples/plaza/scene.glb")
+
+
+static func repo_root() -> String:
+	return ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
+
+
+## Node count Godot should create for a .glb: one per glTF node, plus the root.
+static func gltf_node_count(glb_path: String) -> int:
+	var f := FileAccess.open(glb_path, FileAccess.READ)
+	if f == null:
+		return -1
+	f.seek(12)
+	var json_len := f.get_32()
+	f.get_32()  # chunk type "JSON"
+	var doc: Dictionary = JSON.parse_string(f.get_buffer(json_len).get_string_from_utf8())
+	return (doc.get("nodes", []) as Array).size() + 1

@@ -34,3 +34,5 @@ client/addons/gut/
 export/
 # Node tools
 node_modules/
+# Python
+__pycache__/

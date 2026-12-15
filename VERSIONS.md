@@ -13,7 +13,7 @@ Every toolchain and dependency version used by the project. Upgrade only in a de
 | GDScript tests | GUT | v9.7.1 | `client/addons/gut` (installed by `tools/setup-gut`) |
 | Android | NDK | 29.0.14206865 (r29, matches Godot 4.8) | CI `ANDROID_NDK_VERSION` |
 | Android | JDK, build-tools | 17, 36.1.0 | CI |
-| Android | min SDK / target SDK | 29 / 36 | `client/export_presets.cfg` |
+| Android | min SDK / target SDK | 24 / 36 (Godot 4.8 template defaults; raising min SDK needs a Gradle build) | Godot export template |
 | iOS | min version | 16.0 | `client/export_presets.cfg`, CMake preset |
 | Server | Go | 1.27 | `server/go.mod`, CI |
 | Protocol | FlatBuffers (`flatc` + runtime libs) | v26.12.11 | `tools/gen-proto`, `proto/go.mod`, CMake |

@@ -40,6 +40,9 @@ jobs:
     name: Cross-compile wsd (${{ matrix.goos }}/${{ matrix.goarch }})
     runs-on: ubuntu-24.04
     needs: test
+    # Run unless a test actually failed: a macOS job cancelled because no
+    # hosted runner picked it up must not block the artifacts.
+    if: ${{ !cancelled() && needs.test.result != 'failure' }}
     strategy:
       matrix:
         goos: [linux, windows, darwin]
@@ -70,6 +73,9 @@ jobs:
     name: Docker image (linux/amd64, linux/arm64)
     runs-on: ubuntu-24.04
     needs: test
+    # Run unless a test actually failed: a macOS job cancelled because no
+    # hosted runner picked it up must not block the artifacts.
+    if: ${{ !cancelled() && needs.test.result != 'failure' }}
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3

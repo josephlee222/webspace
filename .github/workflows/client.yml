@@ -102,6 +102,10 @@ jobs:
     name: Export ${{ matrix.preset }}
     runs-on: ubuntu-24.04
     needs: native-platforms
+    # Run unless a build actually failed: a macOS dev build cancelled because no
+    # hosted runner picked it up must not block the Windows/Android exports.
+    # Each export still fails on its own if its library artifact is missing.
+    if: ${{ !cancelled() && needs.native-platforms.result != 'failure' }}
     strategy:
       fail-fast: false
       matrix:

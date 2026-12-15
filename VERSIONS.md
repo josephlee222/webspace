@@ -1,0 +1,22 @@
+# Pinned versions
+
+Every toolchain and dependency version used by the project. Upgrade only in a dedicated PR that changes this file and the matching build file in the same commit.
+
+| Area | Tool / library | Pinned version | Where it is set |
+| --- | --- | --- | --- |
+| Engine | Godot | 4.8-stable | `client/project.godot` (`config/features`), CI `GODOT_VERSION` |
+| Native bindings | godot-cpp | 10.0.1-stable, `GODOTCPP_API_VERSION=4.8` | `client/native/CMakeLists.txt` |
+| Native build | CMake | 3.28 minimum | `client/native/CMakeLists.txt` |
+| Native build | Ninja | any 1.11+ | CI |
+| C++ standard | C++20 | n/a | `client/native/CMakeLists.txt` |
+| Native tests | Catch2 | v3.16.1 | `client/native/CMakeLists.txt` |
+| GDScript tests | GUT | v9.7.1 | `client/addons/gut` (installed by `tools/setup-gut`) |
+| Android | NDK | r28c | CI `ANDROID_NDK_VERSION` |
+| Android | JDK | 17 | CI |
+| Android | min SDK / target SDK | 29 / 35 | `client/export_presets.cfg` |
+| iOS | min version | 16.0 | `client/export_presets.cfg`, CMake preset |
+| Server | Go | 1.27 | `server/go.mod`, CI |
+| Protocol | FlatBuffers (`flatc` + runtime libs) | v26.12.11 | `tools/gen-proto`, `proto/go.mod`, CMake |
+| Mesh decode (M5) | meshoptimizer | v0.25 | added in M5 |
+| Crypto (M4) | libsodium | 1.0.22 | added in M4 |
+| CI runners | GitHub Actions | `ubuntu-24.04`, `windows-2025`, `macos-15` | `.github/workflows/` |

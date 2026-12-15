@@ -1,0 +1,103 @@
+class_name InputActions
+extends RefCounted
+## Action names and default bindings (spec: Avatar, controls and navigation).
+##
+## Everything reads input through these InputMap actions, so remapping is a
+## settings screen, not code. Defaults are registered at startup; an action
+## that already exists (from project.godot or saved user remaps) is left as is.
+
+const MOVE_FORWARD := &"move_forward"
+const MOVE_BACK := &"move_back"
+const MOVE_LEFT := &"move_left"
+const MOVE_RIGHT := &"move_right"
+const LOOK_LEFT := &"look_left"
+const LOOK_RIGHT := &"look_right"
+const LOOK_UP := &"look_up"
+const LOOK_DOWN := &"look_down"
+## Hold to run (Shift).
+const RUN := &"run"
+## Toggle running (left stick click).
+const RUN_TOGGLE := &"run_toggle"
+const JUMP := &"jump"
+## Hold to look with the mouse (right button), when the mouse is not captured.
+const LOOK_DRAG := &"look_drag"
+const ZOOM_IN := &"camera_zoom_in"
+const ZOOM_OUT := &"camera_zoom_out"
+const TOGGLE_DEBUG := &"toggle_debug_overlay"
+const CHAT := &"chat"
+const FOCUS_ADDRESS := &"focus_address_bar"
+const NAV_BACK := &"nav_back"
+const NAV_FORWARD := &"nav_forward"
+const MENU := &"menu"
+
+## Analog dead zone for sticks (fraction of full deflection).
+const DEADZONE := 0.2
+
+
+static func _key(code: Key, ctrl := false, alt := false, shift := false) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.physical_keycode = code  # layout-independent: WASD stays WASD on AZERTY
+	e.ctrl_pressed = ctrl
+	e.alt_pressed = alt
+	e.shift_pressed = shift
+	return e
+
+
+static func _mouse(button: MouseButton) -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.button_index = button
+	return e
+
+
+static func _pad_button(button: JoyButton) -> InputEventJoypadButton:
+	var e := InputEventJoypadButton.new()
+	e.button_index = button
+	e.device = -1  # any pad
+	return e
+
+
+static func _pad_axis(axis: JoyAxis, sign_: float) -> InputEventJoypadMotion:
+	var e := InputEventJoypadMotion.new()
+	e.axis = axis
+	e.axis_value = sign_
+	e.device = -1
+	return e
+
+
+## Default bindings: action -> [events]. Touch controls drive the same
+## actions or feed MoveInput directly (see touch_controls.gd).
+static func defaults() -> Dictionary:
+	return {
+		MOVE_FORWARD: [_key(KEY_W), _key(KEY_UP), _pad_axis(JOY_AXIS_LEFT_Y, -1.0)],
+		MOVE_BACK: [_key(KEY_S), _key(KEY_DOWN), _pad_axis(JOY_AXIS_LEFT_Y, 1.0)],
+		MOVE_LEFT: [_key(KEY_A), _key(KEY_LEFT), _pad_axis(JOY_AXIS_LEFT_X, -1.0)],
+		MOVE_RIGHT: [_key(KEY_D), _key(KEY_RIGHT), _pad_axis(JOY_AXIS_LEFT_X, 1.0)],
+		LOOK_LEFT: [_pad_axis(JOY_AXIS_RIGHT_X, -1.0)],
+		LOOK_RIGHT: [_pad_axis(JOY_AXIS_RIGHT_X, 1.0)],
+		LOOK_UP: [_pad_axis(JOY_AXIS_RIGHT_Y, -1.0)],
+		LOOK_DOWN: [_pad_axis(JOY_AXIS_RIGHT_Y, 1.0)],
+		RUN: [_key(KEY_SHIFT)],
+		RUN_TOGGLE: [_pad_button(JOY_BUTTON_LEFT_STICK)],
+		JUMP: [_key(KEY_SPACE), _pad_button(JOY_BUTTON_A)],
+		LOOK_DRAG: [_mouse(MOUSE_BUTTON_RIGHT)],
+		ZOOM_IN: [_mouse(MOUSE_BUTTON_WHEEL_UP), _pad_button(JOY_BUTTON_RIGHT_SHOULDER)],
+		ZOOM_OUT: [_mouse(MOUSE_BUTTON_WHEEL_DOWN), _pad_button(JOY_BUTTON_LEFT_SHOULDER)],
+		TOGGLE_DEBUG: [_key(KEY_F3)],
+		CHAT: [_key(KEY_ENTER)],
+		FOCUS_ADDRESS: [_key(KEY_L, true)],
+		NAV_BACK: [_key(KEY_LEFT, false, true)],
+		NAV_FORWARD: [_key(KEY_RIGHT, false, true)],
+		MENU: [_key(KEY_ESCAPE), _pad_button(JOY_BUTTON_START)],
+	}
+
+
+## Adds every default action that is not in the InputMap yet. Safe to call
+## more than once.
+static func ensure_registered() -> void:
+	var defs := defaults()
+	for action: StringName in defs:
+		if InputMap.has_action(action):
+			continue
+		InputMap.add_action(action, DEADZONE)
+		for ev: InputEvent in defs[action]:
+			InputMap.action_add_event(action, ev)

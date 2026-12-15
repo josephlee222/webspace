@@ -36,7 +36,7 @@ jobs:
           fi
           changed="$(git diff --name-only "$BASE"...HEAD)"
           echo "$changed"
-          if echo "$changed" | grep -qE '^(client/native/|client/export_presets\.cfg|client/project\.godot|client/avatar/models/|\.github/workflows/client\.yml|\.github/actions/)'; then
+          if echo "$changed" | grep -qE '^(client/native/|client/export_presets\.cfg|client/project\.godot|client/avatar/models/|client/spaces/|tools/gen-assets\.sh|\.github/workflows/client\.yml|\.github/actions/)'; then
             echo "native=true" >> "$GITHUB_OUTPUT"
           else
             echo "native=false" >> "$GITHUB_OUTPUT"
@@ -81,6 +81,9 @@ jobs:
       - name: GUT tests
         run: tools/run-gut.sh
 
+  # Library builds are split by runner OS: hosted macOS runners are often not
+  # picked up for hours, and that must not hold back the Windows and Android
+  # exports. Steps live in .github/actions/build-gdextension.
   native-platforms:
     name: GDExtension ${{ matrix.preset }}
     runs-on: ${{ matrix.os }}
@@ -94,107 +97,67 @@ jobs:
           - { os: windows-2025, preset: windows-x64-release, test: false }
           - { os: ubuntu-24.04, preset: android-arm64-debug, test: false }
           - { os: ubuntu-24.04, preset: android-arm64-release, test: false }
-          - { os: macos-15, preset: ios-arm64-debug, test: false }
-          - { os: macos-15, preset: ios-arm64-release, test: false }
-          - { os: macos-15, preset: macos-debug, test: true }
     env:
       ANDROID_NDK_VERSION: "29.0.14206865"
     steps:
       - uses: actions/checkout@v4
-      - name: Install Ninja (Linux)
-        if: runner.os == 'Linux'
-        run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build
-      - name: Install Ninja (macOS)
-        if: runner.os == 'macOS'
-        run: brew install ninja
-      - name: Install Android NDK
-        if: startsWith(matrix.preset, 'android')
-        run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ANDROID_NDK_VERSION" > /dev/null
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION" >> "$GITHUB_ENV"
-      - name: MSVC environment
-        if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+      - uses: ./.github/actions/build-gdextension
         with:
-          arch: x64
-      - name: Configure
-        working-directory: client/native
-        run: cmake --preset ${{ matrix.preset }}
-      - name: Build
-        working-directory: client/native
-        run: cmake --build --preset ${{ matrix.preset }}
-      - name: Catch2 tests
-        if: matrix.test
-        working-directory: client/native
-        run: ctest --preset ${{ matrix.preset }}
-      - name: Upload library
-        uses: actions/upload-artifact@v4
-        with:
-          name: gdextension-${{ matrix.preset }}
-          path: client/bin/*webspace*
-          if-no-files-found: error
+          preset: ${{ matrix.preset }}
+          test: ${{ matrix.test }}
 
+  native-apple:
+    name: GDExtension ${{ matrix.preset }}
+    runs-on: macos-15
+    needs: changes
+    if: needs.changes.outputs.native == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { preset: ios-arm64-debug, test: false }
+          - { preset: ios-arm64-release, test: false }
+          - { preset: macos-debug, test: true }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/build-gdextension
+        with:
+          preset: ${{ matrix.preset }}
+          test: ${{ matrix.test }}
+
+  # Steps live in .github/actions/export-client.
   export:
     name: Export ${{ matrix.preset }}
     runs-on: ubuntu-24.04
     needs: [changes, native-platforms]
-    # Run unless a build actually failed: a macOS dev build cancelled because no
-    # hosted runner picked it up must not block the Windows/Android exports.
-    # Each export still fails on its own if its library artifact is missing.
-    if: ${{ !cancelled() && needs.changes.outputs.native == 'true' && needs.native-platforms.result != 'failure' }}
+    if: needs.changes.outputs.native == 'true'
     strategy:
       fail-fast: false
       matrix:
         include:
           - { preset: "Windows Desktop", lib: windows-x64-debug, out: windows/Webspace.exe, artifact: client-windows }
           - { preset: "Android", lib: android-arm64-debug, out: android/Webspace.apk, artifact: client-android }
-          - { preset: "iOS", lib: ios-arm64-debug, out: ios/Webspace.ipa, artifact: client-ios-xcode }
     steps:
       - uses: actions/checkout@v4
-      - name: Generate assets
-        run: tools/gen-assets.sh
-      - name: Fetch GDExtension library
-        uses: actions/download-artifact@v4
+      - uses: ./.github/actions/export-client
         with:
-          name: gdextension-${{ matrix.lib }}
-          path: client/bin
-      - uses: ./.github/actions/setup-godot
-        with:
-          templates: "true"
-      - name: Android SDK, build-tools and debug keystore
-        if: matrix.preset == 'Android'
-        run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;36.1.0" "platforms;android-36" > /dev/null
-          keytool -genkeypair -v -keystore "$RUNNER_TEMP/debug.keystore" -storepass android \
-            -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US" > /dev/null 2>&1
-          mkdir -p ~/.config/godot
-          cat > ~/.config/godot/editor_settings-4.8.tres <<EOT
-          [gd_resource type="EditorSettings" format=3]
+          preset: ${{ matrix.preset }}
+          lib: ${{ matrix.lib }}
+          out: ${{ matrix.out }}
+          artifact: ${{ matrix.artifact }}
 
-          [resource]
-          export/android/android_sdk_path = "$ANDROID_HOME"
-          export/android/java_sdk_path = "$JAVA_HOME_17_X64"
-          export/android/debug_keystore = "$RUNNER_TEMP/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
-          EOT
-      - name: iOS team ID (placeholder unless the IOS_TEAM_ID secret is set)
-        if: matrix.preset == 'iOS'
-        env:
-          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
-        run: |
-          sed -i "s/application\/app_store_team_id=\"\"/application\/app_store_team_id=\"${IOS_TEAM_ID:-0000000000}\"/" client/export_presets.cfg
-      - name: Import project
-        run: godot --headless --path client --import
-      - name: Export (debug)
-        run: |
-          mkdir -p "export/$(dirname '${{ matrix.out }}')"
-          godot --headless --path client --export-debug "${{ matrix.preset }}" "../export/${{ matrix.out }}" 2>&1 | tee export.log
-          if grep -q "ERROR: Project export for preset" export.log; then exit 1; fi
-          ls -la "export/$(dirname '${{ matrix.out }}')"
-      - uses: actions/upload-artifact@v4
+  export-ios:
+    name: Export iOS
+    runs-on: ubuntu-24.04
+    needs: [changes, native-apple]
+    # Only the iOS library is needed; a cancelled macOS dev build must not stop it.
+    if: ${{ !cancelled() && needs.changes.outputs.native == 'true' && needs.native-apple.result != 'failure' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/export-client
         with:
-          name: ${{ matrix.artifact }}
-          path: export/
-          if-no-files-found: error
+          preset: iOS
+          lib: ios-arm64-debug
+          out: ios/Webspace.ipa
+          artifact: client-ios-xcode
+          ios-team-id: ${{ secrets.IOS_TEAM_ID }}

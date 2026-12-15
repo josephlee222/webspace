@@ -1,0 +1,58 @@
+name: proto
+
+on:
+  pull_request:
+    paths: ["proto/**", "tools/gen-proto.sh", ".github/workflows/proto.yml"]
+  push:
+    branches: [main]
+    paths: ["proto/**", "tools/gen-proto.sh", ".github/workflows/proto.yml"]
+
+concurrency:
+  group: proto-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codegen:
+    name: Generated code is up to date
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: proto/go/go.mod
+          cache-dependency-path: proto/go/go.sum
+      - run: tools/gen-proto.sh --check
+
+  go:
+    name: Go round-trip tests
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: proto/go
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: proto/go/go.mod
+          cache-dependency-path: proto/go/go.sum
+      - run: go vet ./...
+      - run: go test -race ./...
+
+  cpp:
+    name: C++ round-trip tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    steps:
+      - uses: actions/checkout@v4
+      - name: MSVC environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: Install Ninja (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build
+      - run: cmake -S proto/cpp -B build/proto -G Ninja -DCMAKE_BUILD_TYPE=Debug
+      - run: cmake --build build/proto
+      - run: ctest --test-dir build/proto --output-on-failure

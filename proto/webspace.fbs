@@ -1,0 +1,46 @@
+// 3D Webspace realtime protocol.
+//
+// Every WebSocket binary frame holds one Envelope. The union type tag
+// (a ubyte) is the "1-byte type" from the spec; the table is the payload.
+//
+// RULES (see CLAUDE.md rule 5):
+// - Any change here bumps ProtocolVersion.Current and regenerates Go and C++
+//   code in the same commit: tools/gen-proto.sh
+// - Only append fields and union members; never reorder or remove them.
+// - Use `deprecated` instead of deleting a field.
+
+namespace webspace.proto;
+
+/// The protocol version is carried in every Envelope. The server accepts the
+/// current and the previous major version (spec: Network protocol, Versioning).
+enum ProtocolVersion : ushort {
+  Unknown = 0,
+  Current = 1,
+}
+
+/// Client-to-server clock and latency probe, sent at 1 Hz.
+table Ping {
+  /// Client monotonic clock, microseconds.
+  client_time_us: ulong;
+}
+
+/// Server answer to Ping.
+table Pong {
+  /// Echo of Ping.client_time_us.
+  client_time_us: ulong;
+  /// Server clock when the Ping was handled, microseconds.
+  server_time_us: ulong;
+}
+
+union Message {
+  Ping,
+  Pong,
+}
+
+table Envelope {
+  version: ProtocolVersion = Current;
+  message: Message;
+}
+
+root_type Envelope;
+file_identifier "WSP1";

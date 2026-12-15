@@ -6,6 +6,8 @@ extends Node3D
 ##   1. command line: -- --space=/path/to/scene.glb
 ##   2. the repo's sample (running from a checkout): samples/plaza/scene.glb
 ##   3. bundled with the app: res://spaces/plaza/scene.glb
+## Add -- --debug-overlay to start with the frame-time overlay shown (F3 or a
+## three-finger tap toggles it).
 
 const BUNDLED_SPACE := "res://spaces/plaza/scene.glb"
 ## Stands in for the manifest's "spawn" until M2 reads space.json.
@@ -15,6 +17,10 @@ var avatar: AvatarController
 
 
 func _ready() -> void:
+	var overlay := DebugOverlay.new()
+	add_child(overlay)
+	if "--debug-overlay" in OS.get_cmdline_user_args():
+		overlay.toggle()
 	_status("3D Webspace · Godot %s · %s" % [
 		Engine.get_version_info().string,
 		RenderingServer.get_current_rendering_driver_name(),

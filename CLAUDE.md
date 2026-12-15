@@ -1,10 +1,10 @@
 # Working on 3D Webspace
 
-Follow the build plan (linked in README.md). Milestones run strictly in order, M0 to M6; a milestone is done only when its gate test passes.
+Follow the build plan (linked in README.md). Milestones run strictly in order, M0 to M6. The CI part of a gate blocks the next milestone; the device parts of Gates M1 to M3 run together in one session after M3.
 
 Rules for every task:
 
-1. One task, one branch, one pull request. PR title format: `M2.3 AssetCache`.
+1. One bundle, one branch, one pull request, using the bundles in the plan's "Bundled schedule" (from M2). PR title format: `M2-A Url, Manifest, Downloader, AssetCache (M2.1–M2.4)`.
 2. Tests in the same PR: Go `testing` for `server/`, Catch2 for `client/native/core`, GUT for GDScript.
 3. `client/native/core` never includes Godot headers; Godot bindings live in `client/native/bindings`.
 4. Client main thread does only scene-tree updates; parsing, decoding and networking run on worker threads.

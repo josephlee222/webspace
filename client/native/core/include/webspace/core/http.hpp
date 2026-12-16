@@ -6,6 +6,7 @@
 // implement it in memory. A transport never follows redirects: callers do,
 // so that every hop is checked against the origin rules.
 
+#include <atomic>
 #include <cstdint>
 #include <span>
 #include <string>
@@ -23,6 +24,9 @@ std::string_view header(const HttpHeaders& h, std::string_view name);
 struct HttpRequest {
     std::string url;  // absolute, without fragment
     HttpHeaders headers;
+    // Polled by the transport while it waits (connect, response, body), so a
+    // cancelled request ends promptly. May be null.
+    const std::atomic<bool>* cancel = nullptr;
 };
 
 struct HttpResponseHead {

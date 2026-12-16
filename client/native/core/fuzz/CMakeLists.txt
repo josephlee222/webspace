@@ -4,3 +4,8 @@ add_executable(fuzz_manifest fuzz_manifest.cpp)
 target_link_libraries(fuzz_manifest PRIVATE webspace_core)
 target_link_options(fuzz_manifest PRIVATE -fsanitize=fuzzer,address,undefined)
 target_compile_options(fuzz_manifest PRIVATE -fsanitize=fuzzer,address,undefined)
+
+add_executable(fuzz_html fuzz_html.cpp)
+target_link_libraries(fuzz_html PRIVATE webspace_core)
+target_link_options(fuzz_html PRIVATE -fsanitize=fuzzer,address,undefined)
+target_compile_options(fuzz_html PRIVATE -fsanitize=fuzzer,address,undefined)

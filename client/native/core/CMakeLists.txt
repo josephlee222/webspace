@@ -22,6 +22,7 @@ add_library(webspace_core STATIC
     src/manifest.cpp
     src/cache.cpp
     src/download.cpp
+    src/navigator.cpp
     ${yyjson_SOURCE_DIR}/src/yyjson.c
 )
 set_source_files_properties(${yyjson_SOURCE_DIR}/src/yyjson.c PROPERTIES

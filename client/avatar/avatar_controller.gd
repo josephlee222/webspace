@@ -112,6 +112,12 @@ func teleport(xf: Transform3D) -> void:
 	reset_physics_interpolation()
 
 
+## Gravity strength in m/s² (positive pulls down). Spaces set it from the
+## manifest's environment.gravity.
+func set_gravity(strength: float) -> void:
+	_gravity = maxf(strength, 0.0)
+
+
 ## Jump take-off speed for `jump_height` under the current gravity.
 func jump_velocity() -> float:
 	return sqrt(2.0 * _gravity * jump_height)

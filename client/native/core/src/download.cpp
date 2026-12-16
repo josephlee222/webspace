@@ -381,6 +381,7 @@ DownloadResult Downloader::run(Job& job) {
             }
             HttpRequest hr;
             hr.url = url.without_fragment();
+            hr.cancel = &job.cancelled;
             if (w->size() > 0) hr.headers.emplace_back("Range", "bytes=" + std::to_string(w->size()) + "-");
             if (alias && !alias->etag.empty() && w->size() == 0) hr.headers.emplace_back("If-None-Match", alias->etag);
 

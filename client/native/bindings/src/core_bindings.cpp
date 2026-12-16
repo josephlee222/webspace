@@ -75,6 +75,41 @@ const char* error_code(core::ManifestError e) {
 
 }  // namespace
 
+Dictionary manifest_to_dict(const core::Manifest& m) {
+    Dictionary d;
+    d["url"] = to_godot(m.url.str());
+    d["title"] = to_godot(m.title);
+    d["description"] = to_godot(m.description);
+    d["thumbnail"] = m.thumbnail ? to_godot(m.thumbnail->str()) : String();
+    d["scene"] = asset_dict(m.scene);
+    d["scene_desktop"] = m.scene_desktop ? asset_dict(*m.scene_desktop) : Dictionary();
+    Array chunks;
+    for (const auto& c : m.chunks) {
+        Dictionary cd = asset_dict(c.asset);
+        cd["id"] = to_godot(c.id);
+        cd["min"] =
+            godot::Vector3(static_cast<float>(c.min[0]), static_cast<float>(c.min[1]), static_cast<float>(c.min[2]));
+        cd["max"] =
+            godot::Vector3(static_cast<float>(c.max[0]), static_cast<float>(c.max[1]), static_cast<float>(c.max[2]));
+        chunks.push_back(cd);
+    }
+    d["chunks"] = chunks;
+    d["spawn"] = to_godot(m.spawn);
+    d["gravity"] = m.gravity;
+    d["sky"] = m.sky ? to_godot(m.sky->str()) : String();
+    d["realtime_url"] = to_godot(m.realtime_url);
+    d["max_users"] = m.max_users;
+    d["auth_mode"] = to_godot(m.auth_mode);
+    godot::PackedStringArray origins;
+    for (const auto& o : m.asset_origins) origins.push_back(to_godot(o));
+    d["asset_origins"] = origins;
+    // What the Downloader should accept: the manifest's own origin plus the list.
+    godot::PackedStringArray allowed = origins;
+    allowed.push_back(to_godot(m.url.origin()));
+    d["allowed_origins"] = allowed;
+    return d;
+}
+
 void WebspaceUrl::_bind_methods() {
     godot::ClassDB::bind_static_method("WebspaceUrl", D_METHOD("parse_input", "text"), &WebspaceUrl::parse_input);
     godot::ClassDB::bind_static_method("WebspaceUrl", D_METHOD("parse", "text"), &WebspaceUrl::parse);
@@ -127,39 +162,7 @@ Dictionary WebspaceManifest::parse(const godot::PackedByteArray& bytes, const St
     out["message"] = to_godot(r.message);
     if (!r.ok()) return out;
 
-    const core::Manifest& m = *r.manifest;
-    Dictionary d;
-    d["url"] = to_godot(m.url.str());
-    d["title"] = to_godot(m.title);
-    d["description"] = to_godot(m.description);
-    d["thumbnail"] = m.thumbnail ? to_godot(m.thumbnail->str()) : String();
-    d["scene"] = asset_dict(m.scene);
-    d["scene_desktop"] = m.scene_desktop ? asset_dict(*m.scene_desktop) : Dictionary();
-    Array chunks;
-    for (const auto& c : m.chunks) {
-        Dictionary cd = asset_dict(c.asset);
-        cd["id"] = to_godot(c.id);
-        cd["min"] =
-            godot::Vector3(static_cast<float>(c.min[0]), static_cast<float>(c.min[1]), static_cast<float>(c.min[2]));
-        cd["max"] =
-            godot::Vector3(static_cast<float>(c.max[0]), static_cast<float>(c.max[1]), static_cast<float>(c.max[2]));
-        chunks.push_back(cd);
-    }
-    d["chunks"] = chunks;
-    d["spawn"] = to_godot(m.spawn);
-    d["gravity"] = m.gravity;
-    d["sky"] = m.sky ? to_godot(m.sky->str()) : String();
-    d["realtime_url"] = to_godot(m.realtime_url);
-    d["max_users"] = m.max_users;
-    d["auth_mode"] = to_godot(m.auth_mode);
-    godot::PackedStringArray origins;
-    for (const auto& o : m.asset_origins) origins.push_back(to_godot(o));
-    d["asset_origins"] = origins;
-    // What the Downloader should accept: the manifest's own origin plus the list.
-    godot::PackedStringArray allowed = origins;
-    allowed.push_back(to_godot(m.url.origin()));
-    d["allowed_origins"] = allowed;
-    out["manifest"] = d;
+    out["manifest"] = manifest_to_dict(*r.manifest);
     return out;
 }
 

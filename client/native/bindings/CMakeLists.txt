@@ -16,6 +16,8 @@ target_sources(webspace PRIVATE
     src/godot_http.hpp
     src/register_types.cpp
     src/register_types.hpp
+    src/space_navigator.cpp
+    src/space_navigator.hpp
     src/webspace_info.cpp
     src/webspace_info.hpp
 )

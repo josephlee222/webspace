@@ -72,6 +72,7 @@ core::HttpResult GodotHttpTransport::fetch(const core::HttpRequest& request, cor
     auto url = core::Url::parse(request.url, &ue);
     if (!url) return {HttpOutcome::Network, std::string("bad URL: ") + core::to_string(ue)};
     const std::string origin = url->origin();
+    auto cancelled = [&] { return request.cancel && request.cancel->load(std::memory_order_relaxed); };
 
     // A kept-alive connection may have been closed by the server; one fresh
     // retry covers that without counting as a failed attempt.
@@ -100,6 +101,7 @@ core::HttpResult GodotHttpTransport::fetch(const core::HttpRequest& request, cor
                             : st == HTTPClient::STATUS_TLS_HANDSHAKE_ERROR ? "TLS handshake failed"
                                                                            : "cannot connect to " + url->host()};
                 }
+                if (cancelled()) return {HttpOutcome::Cancelled, {}};
                 if (now_ms() - start > static_cast<uint64_t>(idle_timeout_ms_)) {
                     return {HttpOutcome::Network, "connect timed out"};
                 }
@@ -119,6 +121,10 @@ core::HttpResult GodotHttpTransport::fetch(const core::HttpRequest& request, cor
         uint64_t last = now_ms();
         while (c->get_status() == HTTPClient::STATUS_REQUESTING) {
             c->poll();
+            if (cancelled()) {
+                c->close();
+                return {HttpOutcome::Cancelled, {}};
+            }
             if (now_ms() - last > static_cast<uint64_t>(idle_timeout_ms_)) {
                 return {HttpOutcome::Network, "no response"};
             }
@@ -150,6 +156,10 @@ core::HttpResult GodotHttpTransport::fetch(const core::HttpRequest& request, cor
             c->poll();
             const godot::PackedByteArray chunk = c->read_response_body_chunk();
             if (chunk.is_empty()) {
+                if (cancelled()) {
+                    c->close();
+                    return {HttpOutcome::Cancelled, {}};
+                }
                 if (now_ms() - last > static_cast<uint64_t>(idle_timeout_ms_)) {
                     c->close();
                     return {HttpOutcome::Network, "download stalled"};

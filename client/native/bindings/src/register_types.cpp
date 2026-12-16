@@ -6,6 +6,7 @@
 
 #include "asset_downloader.hpp"
 #include "core_bindings.hpp"
+#include "space_navigator.hpp"
 #include "webspace_info.hpp"
 
 void initialize_webspace_module(godot::ModuleInitializationLevel level) {
@@ -16,6 +17,8 @@ void initialize_webspace_module(godot::ModuleInitializationLevel level) {
     GDREGISTER_CLASS(webspace::WebspaceUrl);
     GDREGISTER_CLASS(webspace::WebspaceManifest);
     GDREGISTER_CLASS(webspace::AssetDownloader);
+    GDREGISTER_CLASS(webspace::SpaceNavigator);
+    GDREGISTER_CLASS(webspace::NavigationHistory);
 }
 
 void uninitialize_webspace_module(godot::ModuleInitializationLevel level) {

@@ -159,6 +159,24 @@ func test_stick_and_look_at_the_same_time() -> void:
 	assert_gt(_input.consume_look().y, 0.0)
 
 
+func test_taps_on_buttons_are_left_to_the_buttons() -> void:
+	var t := _touch_controls()
+	var button := Button.new()  # like Back or Chat, on the stick's half
+	button.position = Vector2(20, 640)
+	button.size = Vector2(80, 50)
+	t.get_parent().add_child(button)
+	assert_false(t.handle_touch(_touch(0, Vector2(50, 660), true)), "the button gets the tap")
+	assert_eq(t.stick_vector(), Vector2.ZERO, "no stick under a button")
+	button.visible = false
+	assert_true(t.handle_touch(_touch(1, Vector2(50, 660), true)), "a hidden button does not block")
+	t.handle_touch(_touch(1, Vector2(50, 660), false))
+	var label := Label.new()  # ignores the mouse, like the chat log
+	label.position = Vector2(20, 400)
+	label.size = Vector2(300, 100)
+	t.get_parent().add_child(label)
+	assert_true(t.handle_touch(_touch(2, Vector2(100, 450), true)), "text that ignores taps does not block")
+
+
 func test_jump_button_area_is_left_to_the_button() -> void:
 	var t := _touch_controls()
 	var on_button := t.size - Vector2(112, 112)

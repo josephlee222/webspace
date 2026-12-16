@@ -7,7 +7,9 @@ extends Control
 ## - Jump button, bottom right.
 ##
 ## Every finger is tracked by its index, so moving, looking and jumping work
-## at the same time. The node feeds a MoveInput; it holds no game logic.
+## at the same time. A finger that lands on a button or panel (any visible
+## Control that stops mouse input, such as the address bar or the chat
+## button) is left to that control. The node feeds a MoveInput; it holds no game logic.
 ## It hides itself on devices without a touchscreen unless `always_show`.
 
 @export var move_input: MoveInput
@@ -64,6 +66,8 @@ func _on_touch(e: InputEventScreenTouch) -> bool:
 	if e.pressed:
 		if _jump_rect().has_point(e.position):
 			return false  # the jump button handles its own finger
+		if _gui_at(e.position):
+			return false  # a button or panel under the finger gets it
 		if e.position.x < size.x * 0.5 and _stick_finger == _NO_FINGER:
 			_stick_finger = e.index
 			_stick_origin = e.position
@@ -113,6 +117,28 @@ func _on_drag(e: InputEventScreenDrag) -> bool:
 	elif move_input:
 		move_input.add_look((e.position - prev) * look_sensitivity)
 	return true
+
+
+## True when a visible Control that takes taps covers `pos`. Godot feeds
+## touches to this node before the GUI sees the emulated mouse click, so
+## without this check the stick would swallow taps on buttons. Runs only
+## when a finger goes down.
+func _gui_at(pos: Vector2) -> bool:
+	# Look in our UI layer (the HUD), or our parent when not under one.
+	var scope: Node = get_parent()
+	var up: Node = scope
+	while up:
+		if up is CanvasLayer:
+			scope = up
+			break
+		up = up.get_parent()
+	for node in scope.find_children("*", "Control", true, false):
+		var c := node as Control
+		if c == self or c.is_ancestor_of(self) or c.mouse_filter != Control.MOUSE_FILTER_STOP or not c.is_visible_in_tree():
+			continue
+		if c.get_global_rect().has_point(pos):
+			return true
+	return false
 
 
 func _current_pinch() -> float:

@@ -92,19 +92,25 @@ func _process(delta: float) -> void:
 
 ## Plans and acts at once (normally every PLAN_INTERVAL).
 func update_now() -> void:
-	var v := viewer if viewer else get_viewport().get_camera_3d() as Node3D
-	if v == null or not v.is_inside_tree():
+	var view := _view()
+	if view.is_empty():
 		return
-	var to_space := parent.global_transform.affine_inverse() if parent and parent.is_inside_tree() else Transform3D()
-	var pos := to_space * v.global_position
-	var forward := (to_space.basis * -v.global_basis.z).normalized()
-	var p := plan(_chunks, pos, forward, _state, _in_flight)
+	var p := plan(_chunks, view.pos, view.forward, _state, _in_flight)
 	for id in p.unload:
 		_free_chunk(id, _state[id])
 		_state.erase(id)
 		chunk_unloaded.emit(id)
 	for chunk in p.load:
 		_load(chunk)
+
+
+## { pos, forward } of the viewer in space coordinates, or {} without one.
+func _view() -> Dictionary:
+	var v := viewer if viewer else get_viewport().get_camera_3d() as Node3D
+	if v == null or not v.is_inside_tree():
+		return {}
+	var to_space := parent.global_transform.affine_inverse() if parent and parent.is_inside_tree() else Transform3D()
+	return {"pos": to_space * v.global_position, "forward": (to_space.basis * -v.global_basis.z).normalized()}
 
 
 ## The decisions, without side effects:
@@ -162,6 +168,14 @@ func _load(chunk: Dictionary) -> void:
 		_finish_failed(id, r.message)
 		return
 	_in_flight -= 1
+	# The viewer may have moved on while it loaded: adding it now would only
+	# cost a frame and be freed at the next plan.
+	var view := _view()
+	if not view.is_empty() and distance_to_box(AABB(chunk.min, chunk.max - chunk.min), view.pos) > UNLOAD_RADIUS:
+		SpaceRuntime._discard_result(r)
+		_release(_state[id].pin)
+		_state.erase(id)
+		return
 	r.root.name = ("Chunk_" + id).validate_node_name()
 	_state[id].root = r.root
 	_state[id].status = Status.LOADED

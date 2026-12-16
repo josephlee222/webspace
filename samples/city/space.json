@@ -1,0 +1,232 @@
+{
+  "format": "webspace/1",
+  "title": "City",
+  "description": "Sample space: twelve streamed city chunks, made heavy on purpose for Gate M5",
+  "scene": {
+    "url": "scene.glb",
+    "sha256": "8b8f789f76d1d2bf2bf34298ac68cec79d455632c0df3444ef98b749dbeaab35",
+    "bytes": 2572
+  },
+  "chunks": [
+    {
+      "id": "0_0",
+      "url": "chunk_0_0.glb",
+      "sha256": "aed0dca89d0eaa95c6b26e408f63cc994df858f0f16fdc1de6431f051297a2d9",
+      "bytes": 29205744,
+      "bounds": [
+        [
+          -192.0,
+          -0.5,
+          -144.0
+        ],
+        [
+          -96.0,
+          57.15,
+          -48.0
+        ]
+      ]
+    },
+    {
+      "id": "1_0",
+      "url": "chunk_1_0.glb",
+      "sha256": "782bdff20121324b36f081cde692be1ac9ec912d4dbfe37f4f9ff6f97244ad57",
+      "bytes": 27634460,
+      "bounds": [
+        [
+          -96.0,
+          -0.5,
+          -144.0
+        ],
+        [
+          0.0,
+          53.65,
+          -48.0
+        ]
+      ]
+    },
+    {
+      "id": "2_0",
+      "url": "chunk_2_0.glb",
+      "sha256": "af538cc1e35474c8012765c5dec4d673b5bb61813cda0e8f74d2b3ece4d15a81",
+      "bytes": 27990880,
+      "bounds": [
+        [
+          0.0,
+          -0.5,
+          -144.0
+        ],
+        [
+          96.0,
+          57.15,
+          -48.0
+        ]
+      ]
+    },
+    {
+      "id": "3_0",
+      "url": "chunk_3_0.glb",
+      "sha256": "82189b540c79142750b0c8213a046251ff91c6c40166af7ac0ab5b74d3350810",
+      "bytes": 28109504,
+      "bounds": [
+        [
+          96.0,
+          -0.5,
+          -144.0
+        ],
+        [
+          192.0,
+          50.15,
+          -48.0
+        ]
+      ]
+    },
+    {
+      "id": "0_1",
+      "url": "chunk_0_1.glb",
+      "sha256": "ce8cf7f712ad5d2be58c70185a7ce79f563fafbde2b2bb0421e658cb4aa68758",
+      "bytes": 28279756,
+      "bounds": [
+        [
+          -192.0,
+          -0.5,
+          -48.0
+        ],
+        [
+          -96.0,
+          57.15,
+          48.0
+        ]
+      ]
+    },
+    {
+      "id": "1_1",
+      "url": "chunk_1_1.glb",
+      "sha256": "0bee5c89020d4d3db2841bd2b16fe0123415f718fc5a5af57c5c5eba68540470",
+      "bytes": 29483640,
+      "bounds": [
+        [
+          -96.0,
+          -0.5,
+          -48.0
+        ],
+        [
+          0.0,
+          57.15,
+          48.0
+        ]
+      ]
+    },
+    {
+      "id": "2_1",
+      "url": "chunk_2_1.glb",
+      "sha256": "96cfe12d46e4a0c6f9b5f3b1aee1acbf11b069accb0966d0066ee59bec025721",
+      "bytes": 27947736,
+      "bounds": [
+        [
+          0.0,
+          -0.5,
+          -48.0
+        ],
+        [
+          96.0,
+          46.65,
+          48.0
+        ]
+      ]
+    },
+    {
+      "id": "3_1",
+      "url": "chunk_3_1.glb",
+      "sha256": "ee0c21deec20c6e60b9d71f0881205bbd9adc0c2e3b46f4825d5ac44b64f1a32",
+      "bytes": 28326612,
+      "bounds": [
+        [
+          96.0,
+          -0.5,
+          -48.0
+        ],
+        [
+          192.0,
+          50.15,
+          48.0
+        ]
+      ]
+    },
+    {
+      "id": "0_2",
+      "url": "chunk_0_2.glb",
+      "sha256": "304b2c791f26747412adf2b7c76bd5e922901d437cdcfe71b55f14159294e41e",
+      "bytes": 28064760,
+      "bounds": [
+        [
+          -192.0,
+          -0.5,
+          48.0
+        ],
+        [
+          -96.0,
+          57.15,
+          144.0
+        ]
+      ]
+    },
+    {
+      "id": "1_2",
+      "url": "chunk_1_2.glb",
+      "sha256": "ffd00a8d3c760d8408a17d7ddbd9197c8b67e6522537ed0fbd88a94910214e78",
+      "bytes": 27671908,
+      "bounds": [
+        [
+          -96.0,
+          -0.5,
+          48.0
+        ],
+        [
+          0.0,
+          57.15,
+          144.0
+        ]
+      ]
+    },
+    {
+      "id": "2_2",
+      "url": "chunk_2_2.glb",
+      "sha256": "f1da2fe51cac5b7371453d53e0fa8e8b1879de0c263f7d4f5a47b76a8a6d032f",
+      "bytes": 28278884,
+      "bounds": [
+        [
+          0.0,
+          -0.5,
+          48.0
+        ],
+        [
+          96.0,
+          57.15,
+          144.0
+        ]
+      ]
+    },
+    {
+      "id": "3_2",
+      "url": "chunk_3_2.glb",
+      "sha256": "fc07fb0ba3332a4d472dc73b59ae34311f7802a62c597f3b8fffe98511ba6244",
+      "bytes": 29265352,
+      "bounds": [
+        [
+          96.0,
+          -0.5,
+          48.0
+        ],
+        [
+          192.0,
+          57.15,
+          144.0
+        ]
+      ]
+    }
+  ],
+  "spawn": "center",
+  "environment": {
+    "gravity": -9.81
+  }
+}

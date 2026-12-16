@@ -10,10 +10,12 @@ FROM python:3.13-slim AS samples
 WORKDIR /src
 COPY tools/gltfgen tools/gltfgen
 COPY samples samples
-RUN for g in samples/*/generate.py; do python3 "$g" || exit 1; done \
+# The M5 city (hundreds of MB) has its own image: deploy/city.Dockerfile.
+RUN for g in samples/*/generate.py; do case "$g" in samples/city/*) continue;; esac; python3 "$g" || exit 1; done \
  && mkdir -p /out/spaces \
  && for d in samples/*/; do \
       [ -f "$d/space.json" ] || continue; \
+      [ "$d" = "samples/city/" ] && continue; \
       name=$(basename "$d"); mkdir -p "/out/spaces/$name"; \
       cp "$d/space.json" "/out/spaces/$name/"; \
       find "$d" -maxdepth 1 -type f \( -name '*.glb' -o -name '*.png' -o -name '*.jpg' -o -name '*.ktx2' -o -name '*.webp' \) \

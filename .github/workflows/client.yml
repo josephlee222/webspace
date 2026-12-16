@@ -90,6 +90,16 @@ jobs:
       - uses: ./.github/actions/setup-godot
       - name: GUT tests
         run: python3 tools/build.py test gut
+      # Gate M5, CI part: generate (byte-identical to the committed
+      # space.json) and pack the city, then walk through it with streaming.
+      - name: City sample (generate, pack, walk-through)
+        env:
+          WEBSPACE_CITY: "1"
+        run: |
+          python3 samples/city/generate.py --check
+          python3 tools/build.py pack samples/city
+          build/wsd/wsd validate build/packed/city
+          python3 tools/build.py test gut -- -gselect=test_city
 
   # Library builds are split by runner OS: hosted macOS runners are often not
   # picked up for hours, and that must not hold back the Windows and Android

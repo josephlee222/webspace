@@ -416,16 +416,27 @@ def cmd_smoke(apk: Path, timeout: int, shot: Path) -> None:
     adb = os.environ.get("ADB") or need("adb")
     run(adb, "wait-for-device")
     run(adb, "install", "-r", "-g", apk)
+    # A freshly booted emulator is still delivering the install's package
+    # broadcasts; an app started before they settle can be torn down during
+    # engine setup. Wait for the broadcast queues (Android 12+; older
+    # devices ignore it).
+    try:
+        subprocess.run([adb, "shell", "am", "wait-for-broadcast-idle"], capture_output=True, timeout=120)
+    except subprocess.TimeoutExpired:
+        print("note: broadcasts still busy after 120 s; starting anyway")
     run(adb, "logcat", "-c")
     run(adb, "shell", "am", "force-stop", ANDROID_PACKAGE)
     # The android-emulator preset opens the plaza through its command_line/
     # extra_args: Android drops command-line extras sent to exported
     # activities, so `am start --esa` can't pass them.
-    run(adb, "shell", "am", "start", "-W", "-n", launcher_activity(adb))
+    activity = launcher_activity(adb)
+    run(adb, "shell", "am", "start", "-W", "-n", activity)
     deadline = time.monotonic() + timeout
     log = ""
+    relaunches = 0
     while time.monotonic() < deadline:
         time.sleep(3)
+        alive = subprocess.run([adb, "shell", "pidof", ANDROID_PACKAGE], capture_output=True, text=True).stdout.strip()
         log = subprocess.run([adb, "logcat", "-d", "-v", "brief"], capture_output=True, text=True,
                              errors="replace").stdout
         app = [line for line in log.splitlines() if "godot" in line.lower() or "webspace" in line.lower()]
@@ -435,6 +446,15 @@ def cmd_smoke(apk: Path, timeout: int, shot: Path) -> None:
             sys.exit("smoke test: errors in logcat:\n" + "\n".join(bad[:20]))
         if SMOKE_READY in log:
             break
+        if not alive:
+            # Ended without a crash in the log (a crash fails above): the
+            # system closed it. Start it again, at most twice.
+            if relaunches == 2:
+                print("\n".join(app[-200:]))
+                sys.exit("smoke test: the app keeps closing before the plaza opens")
+            relaunches += 1
+            print(f"note: the app closed before the plaza opened; starting it again ({relaunches}/2)")
+            run(adb, "shell", "am", "start", "-W", "-n", activity)
     shot.parent.mkdir(parents=True, exist_ok=True)
     with open(shot, "wb") as f:
         subprocess.run([adb, "exec-out", "screencap", "-p"], stdout=f)

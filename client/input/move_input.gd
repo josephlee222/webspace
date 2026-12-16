@@ -16,6 +16,10 @@ extends Node
 ## A jump press is remembered this long, so a press just before landing counts.
 @export var jump_buffer_sec := 0.15
 
+## True while the person types in the shell (address bar): movement, run
+## and jump read as idle so keys do not walk the avatar.
+var suspended := false
+
 var _touch_move := Vector2.ZERO
 var _look := Vector2.ZERO  # x = yaw (right +), y = pitch (down +), radians
 var _zoom := 0.0  # steps; + = closer
@@ -30,6 +34,8 @@ func _ready() -> void:
 ## Movement on the ground plane: x = right, y = back (Godot's -Z is forward),
 ## length at most 1.
 func get_move() -> Vector2:
+	if suspended:
+		return Vector2.ZERO
 	var v := Input.get_vector(
 		InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT, InputActions.MOVE_FORWARD, InputActions.MOVE_BACK
 	)
@@ -39,6 +45,8 @@ func get_move() -> Vector2:
 ## True while running: Shift held, run toggled (stick click), or an analog
 ## stick pushed past run_threshold. Keys alone walk.
 func is_running() -> bool:
+	if suspended:
+		return false
 	if Input.is_action_pressed(InputActions.RUN) or _run_toggled:
 		return true
 	return _analog_magnitude() > run_threshold

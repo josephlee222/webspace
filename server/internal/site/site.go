@@ -264,6 +264,10 @@ func (s *Site) serveManifest(w http.ResponseWriter, r *http.Request, sp *Space) 
 	}
 	h := w.Header()
 	h.Set("Content-Type", manifest.MediaType)
+	// The manifest's relative URLs resolve against its own URL. When it is
+	// served at the space path (/plaza), Content-Location names that URL
+	// (/plaza/space.json), so "scene.glb" means /plaza/scene.glb.
+	h.Set("Content-Location", strings.TrimSuffix(sp.Path, "/")+"/"+config.ManifestName)
 	h.Set("Cache-Control", "no-cache") // revalidate: cheap with the ETag
 	h.Set("ETag", m.ETag)
 	h.Add("Vary", "Accept")

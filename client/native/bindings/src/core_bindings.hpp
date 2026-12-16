@@ -14,8 +14,14 @@
 
 namespace webspace {
 
+namespace core {
+struct Manifest;
+}
+
 godot::String to_godot(std::string_view s);
 std::string to_std(const godot::String& s);
+// The manifest as the Dictionary WebspaceManifest.parse() returns under "manifest".
+godot::Dictionary manifest_to_dict(const core::Manifest& m);
 
 class WebspaceUrl : public godot::Object {
     GDCLASS(WebspaceUrl, godot::Object)

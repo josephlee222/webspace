@@ -69,6 +69,9 @@ func TestContentNegotiation(t *testing.T) {
 		if res.StatusCode != 200 || res.Header.Get("Content-Type") != manifest.MediaType {
 			t.Fatalf("%s: %d %q", p, res.StatusCode, res.Header.Get("Content-Type"))
 		}
+		if cl := res.Header.Get("Content-Location"); cl != "/plaza/space.json" {
+			t.Errorf("%s: Content-Location %q", p, cl)
+		}
 		var m struct {
 			Title string
 			Scene struct{ SHA256 string }

@@ -23,6 +23,7 @@ func before_each() -> void:
 			{"name": "ToFountain", "uri": "#fountain", "at": [3, 0, 0]},
 			{"name": "ToB", "uri": _b.url("/hall#door"), "at": [-6, 0, 0]},
 			{"name": "Broken", "uri": "https://exa mple.org/", "at": [9, 0, 9]},
+			{"name": "ToMoved", "uri": "../moved#door", "at": [6, 0, 6]},
 		]
 	)
 	var gallery := GlbBuilder.space({"entry": [0, 0, 0]}, [{"name": "Back", "uri": "plaza"}])
@@ -30,6 +31,7 @@ func before_each() -> void:
 	_a.add_space("/plaza", "Plaza", plaza, "lobby")
 	_a.add_space("/gallery", "Gallery", gallery)
 	_b.add_space("/hall", "Hall", hall)
+	_a.redirects["/moved"] = _b.url("/hall")  # wsd [[redirect]]
 	_cache = OS.get_cache_dir().path_join("webspace-gut-portal-%d" % Time.get_ticks_usec())
 	_runtime = SpaceRuntime.new()
 	_runtime.cache_dir = _cache
@@ -46,7 +48,7 @@ func after_each() -> void:
 func test_links_resolve_against_the_manifest_url() -> void:
 	assert_eq((await _open(_a.url("/plaza"))).kind, "loaded")
 	var p := _portals()
-	assert_eq(p.size(), 4)
+	assert_eq(p.size(), 5)
 	# The manifest lives at /plaza/space.json, so "../gallery" is a sibling.
 	assert_eq(p.ToGallery.target, _a.url("/gallery"))
 	assert_eq(p.ToGallery.title, "Gallery")
@@ -200,3 +202,23 @@ func _remove_dir(path: String) -> void:
 	for f in DirAccess.get_files_at(path):
 		DirAccess.remove_absolute(path.path_join(f))
 	DirAccess.remove_absolute(path)
+
+
+func test_redirect_to_another_server() -> void:
+	var card := PortalCard.new()
+	card.delay = 0.3
+	add_child_autofree(card)
+	card.attach(_runtime)
+	assert_eq((await _open(_a.url("/plaza"))).kind, "loaded")
+	var p := _portals()
+	assert_eq(p.ToMoved.target, _a.url("/moved#door"))
+	var expected: Transform3D = p.ToMoved.return_transform()
+	var r := await _do(func() -> void: _runtime.portal_entered.emit(p.ToMoved))
+	assert_eq(r.kind, "loaded", str(r))
+	# The card learned the real server from the preview before going.
+	assert_string_contains(card.host_label.text, "Another server: 127.0.0.1:%d" % _b.port)
+	assert_eq(_runtime.current_url, _b.url("/hall#door"), "the address follows the redirect")
+	assert_eq(r.spawn.origin, Vector3(2, 0, 7))
+	r = await _do(func() -> void: _runtime.back())
+	assert_eq(_runtime.current_manifest.title, "Plaza")
+	assert_true(r.spawn.is_equal_approx(expected), "back lands in front of the portal")

@@ -224,3 +224,36 @@ func waitFor(t *testing.T, ok func() bool) {
 	}
 	t.Fatal("condition not met within 5 s")
 }
+
+func TestRedirectToAnotherServer(t *testing.T) {
+	dir := t.TempDir()
+	data := filepath.Join(dir, "spaces")
+	testspace.Space(t, data, "plaza", "Plaza")
+	testspace.Space(t, data, "gallery", "Gallery")
+	cfg := filepath.Join(dir, "wsd.toml")
+	testspace.Write(t, dir, map[string]string{"wsd.toml": `
+data_dir = "spaces"
+[[redirect]]
+path = "/gallery"
+to = "https://b.example:8443/gallery"
+`})
+	s := newSite(t, cfg, "")
+	accept := map[string]string{"Accept": manifest.MediaType}
+	for path, want := range map[string]string{
+		"/gallery":            "https://b.example:8443/gallery",
+		"/gallery/":           "https://b.example:8443/gallery/",
+		"/gallery/space.json": "https://b.example:8443/gallery/space.json",
+		"/gallery/scene.glb":  "https://b.example:8443/gallery/scene.glb",
+	} {
+		res := get(t, s, path, accept)
+		if res.StatusCode != http.StatusTemporaryRedirect || res.Header.Get("Location") != want {
+			t.Errorf("%s: %d -> %q, want 307 -> %q", path, res.StatusCode, res.Header.Get("Location"), want)
+		}
+	}
+	if res := get(t, s, "/galleryx", nil); res.StatusCode != http.StatusNotFound {
+		t.Errorf("/galleryx matched the redirect: %d", res.StatusCode)
+	}
+	if b := body(t, get(t, s, "/plaza", accept)); !strings.Contains(b, `"Plaza"`) {
+		t.Errorf("other spaces still served: %s", b)
+	}
+}

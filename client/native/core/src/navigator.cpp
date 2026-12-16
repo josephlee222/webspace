@@ -282,10 +282,16 @@ Navigation Navigator::resolve(std::string_view input, const std::atomic<bool>* c
         return m;
     };
 
-    for (;;) {
+    for (bool first = true;; first = false) {
         Url final_url;
         auto f = get(url, accept_manifest, kMaxPageBytes, final_url);
         if (!f) return nav;
+        if (first) {
+            // HTTP redirects move the address (as in a web browser); a
+            // <link rel=webspace> hop later on does not.
+            nav.address = final_url.without_fragment();
+            if (start->has_fragment()) nav.address += "#" + start->fragment();
+        }
         if (f->too_large && media_type(f->content_type) == kManifestMediaType) {
             return fail(NavError::TooLarge, "the manifest is over 256 KB");
         }

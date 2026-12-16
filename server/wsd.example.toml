@@ -13,3 +13,9 @@ data_dir = "./spaces"          # relative to this file
 # dir = "museum"               # folder inside data_dir
 # auth = "open"                # open | password | allowlist (enforced from M4)
 # max_users = 64
+
+# Optional: send a path, and everything under it, to another server (307).
+# Portals that link to it, such as "../gallery", follow the redirect.
+# [[redirect]]
+# path = "/gallery"
+# to = "https://other.example/gallery"

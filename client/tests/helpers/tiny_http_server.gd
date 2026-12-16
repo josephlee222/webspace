@@ -5,6 +5,7 @@ extends RefCounted
 
 var routes := {}  # path -> PackedByteArray
 var headers := {}  # path -> extra header lines, each ending in \r\n
+var redirects := {}  # path -> absolute URL, answered with 307
 var requests: Array[Dictionary] = []  # {path, headers}
 var port := 0
 
@@ -89,6 +90,10 @@ func _answer(peer: StreamPeerTCP, text: String) -> void:
 		if c > 0:
 			req_headers[lines[i].substr(0, c).to_lower()] = lines[i].substr(c + 1).strip_edges()
 	requests.append({"path": path, "headers": req_headers})
+	if redirects.has(path):
+		var loc: String = redirects[path]
+		peer.put_data(("HTTP/1.1 307 Temporary Redirect\r\nLocation: %s\r\nContent-Length: 0\r\nConnection: close\r\n\r\n" % loc).to_utf8_buffer())
+		return
 	if not routes.has(path):
 		peer.put_data("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_utf8_buffer())
 		return

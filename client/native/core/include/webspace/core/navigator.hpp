@@ -47,6 +47,8 @@ struct Navigation {
     std::string message;
     int http_status = 0;
     std::optional<Url> requested;      // the normalised input, with fragment
+    std::string address;               // the page after HTTP redirects, with the requested
+                                       // fragment: what the address bar and history show
     std::optional<Manifest> manifest;  // set on success
     std::string fragment;              // spawn point named by the URL
     bool ok() const { return error == NavError::None; }

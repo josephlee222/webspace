@@ -22,3 +22,17 @@ A glTF node with the [`OMI_link`](https://github.com/omigroup/gltf-extensions/tr
 Stepping in shows a preview card for 1 second (title, host, thumbnail); stepping out cancels. The host is always shown, and a portal to another server is labelled "Another server". When the card finishes, the client opens the target and records the way back on the current history entry, so Back returns to the portal instead of the space's default spawn.
 
 Code: `client/runtime/gltf_ext/omi_link_extension.gd`, `client/runtime/portal.gd`, `client/shell/portal_card.gd`, `SpaceRuntime.open_portal()`. History state: `webspace::core::History::set_state()`.
+
+## Portals between servers
+
+A portal's link is resolved like any web link, so `../gallery` stays on the same server. To put the target on another server without changing the scene, add a `[[redirect]]` to `wsd.toml` (see `server/wsd.example.toml`). The client follows the 307, the address bar shows where it landed, and the portal card names the other server as soon as the preview resolves. `samples/gate/` has a two-server setup.
+
+## webspace:// links into the app
+
+| OS | How the link is registered | How the app reads it |
+| --- | --- | --- |
+| Windows | The app writes `HKCU\Software\Classes\webspace` on start (per user, no admin rights; only when the exe path changed) | Command-line argument |
+| Android | Intent filter added by `client/addons/webspace_export` (needs the Gradle build the Android preset uses) | Activity intent data, read through `AndroidRuntime` at start and on resume |
+| iOS | `CFBundleURLTypes` in the preset's additional plist content | `DeepLinkInbox`, filled by `bindings/src/platform/deep_links_ios.mm` from the UIScene/UIApplication callbacks |
+
+`client/platform/deep_links.gd` (`DeepLinks`) hides the differences: the start-up link is `launch_link`, later ones arrive as `opened(url)`. On Windows a link opens a new window when the app is already running (single-instance hand-off is not built yet).

@@ -90,7 +90,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       # The hosting image (deploy/Dockerfile): wsd plus the sample spaces.
-      - name: Build hosting image and check it serves plaza
+      - name: Build hosting image and check it serves the samples
         run: |
           docker build -f deploy/Dockerfile -t webspace-demo .
           docker run -d --name demo -p 8080:8080 webspace-demo
@@ -100,4 +100,5 @@ jobs:
           done
           grep -q '"Plaza"' m.json
           curl -sf -o /dev/null http://127.0.0.1:8080/plaza/scene.glb
+          curl -sf -H 'Accept: application/webspace+json' http://127.0.0.1:8080/gallery | grep -q '"Gallery"'
           docker rm -f demo

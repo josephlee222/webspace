@@ -1,0 +1,14 @@
+{
+  "format": "webspace/1",
+  "title": "Gallery",
+  "description": "Sample space: a sculpture hall with a mezzanine, linked to the plaza",
+  "scene": {
+    "url": "scene.glb",
+    "sha256": "1e0bddb974ccea3e8d69001e2aea4f91810ed23a4e96ae3f64bace0b98d61d27",
+    "bytes": 217208
+  },
+  "spawn": "entrance",
+  "environment": {
+    "gravity": -9.81
+  }
+}

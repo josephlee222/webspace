@@ -25,20 +25,16 @@ and meshopt compression come with tools/pack (build plan M5.3).
 
 from __future__ import annotations
 
-import argparse
-import hashlib
-import json
 import math
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "gltfgen"))
-from gltfgen import (GLB, Mesh, Xform, box, cylinder, disc, hash01, pack_glb, png_rgb, r,  # noqa: E402
-                     ring, sphere, value_noise, wedge, wedge_hull, yaw_quat)
+from gltfgen import (Mesh, Xform, box, cylinder, disc, hash01, png_rgb, ring, sphere,  # noqa: E402
+                     value_noise, wedge, wedge_hull)
+from spacegen import SpaceScene, run  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-SCENE = HERE / "scene.glb"
-MANIFEST = HERE / "space.json"
 
 # Triangle budget from the build plan (about 50k). The generator refuses to
 # write a scene outside this range so later edits keep the perf test honest.
@@ -96,33 +92,9 @@ PLAZA_HALF = 32.0  # paved area is 64 x 64 m
 GRASS_HALF = 44.0  # grass border out to 88 x 88 m
 
 
-class Plaza:
+class Plaza(SpaceScene):
     def __init__(self) -> None:
-        self.meshes = {name: Mesh() for name in MATERIALS}
-        self.colliders: list[dict] = []  # {"name", "shape", "t", "yaw"}
-        self.hulls: list[tuple[str, list]] = []  # convex collider meshes
-        self.spawns: list[dict] = []
-        self.extra_nodes: list[dict] = []  # separate meshes (ws:collide test)
-
-    # collider helpers -------------------------------------------------------
-    def col_box(self, name, center, size, yaw=0.0):
-        self.colliders.append({"name": name, "shape": {"type": "box", "box": {"size": [r(s) for s in size]}},
-                               "t": center, "yaw": yaw})
-
-    def col_cyl(self, name, base, radius, height):
-        c = (base[0], base[1] + height / 2, base[2])
-        self.colliders.append({"name": name, "shape": {"type": "cylinder",
-                                                       "cylinder": {"radius": r(radius), "height": r(height)}},
-                               "t": c, "yaw": 0.0})
-
-    def col_sphere(self, name, center, radius):
-        self.colliders.append({"name": name, "shape": {"type": "sphere", "sphere": {"radius": r(radius)}},
-                               "t": center, "yaw": 0.0})
-
-    def col_hull(self, name, center, points, yaw=0.0):
-        self.hulls.append((name, points))
-        self.colliders.append({"name": name, "shape": {"type": "convex", "hull": len(self.hulls) - 1},
-                               "t": center, "yaw": yaw})
+        super().__init__("plaza", MATERIALS, {"paving": texture_paving(), "stone": texture_stone()})
 
     # building ---------------------------------------------------------------
     def build(self) -> None:
@@ -147,9 +119,12 @@ class Plaza:
         self._lamps()
         self._trees()
         self._crate()
+        self._gallery_gate()
 
-        self.spawns.append({"name": "lobby", "title": "Lobby", "t": (0, 0, 24), "yaw": 0.0})
-        self.spawns.append({"name": "fountain", "title": "Fountain", "t": (0, 0, 7.5), "yaw": 0.0})
+        self.spawn("lobby", "Lobby", (0, 0, 24))
+        self.spawn("fountain", "Fountain", (0, 0, 7.5))
+        # Where people arrive from the gallery: in front of the gate, facing the plaza.
+        self.spawn("gallery_door", "Gallery door", (0, 0, -24.5), yaw=180.0)
 
     def _perimeter_wall(self):
         # Low wall at the grass edge; gaps in the middle of each side.
@@ -279,6 +254,17 @@ class Plaza:
             sphere(M["foliage"], (x + 0.6 * s, 2.6 * s, z + 0.3 * s), 1.0 * s, 12, 8)
             self.col_cyl(f"tree_{i}", (x, 0, z), 0.25 * s, 2.4 * s)
 
+    def _gallery_gate(self):
+        # North, past the pavilion: a stone frame around an OMI_link portal to
+        # the gallery sample (M3.7). The portal's front (+Z) faces the plaza.
+        M = self.meshes
+        z = -27.0
+        for x in (-1.1, 1.1):
+            box(M["stone"], (x, 1.5, z), (0.4, 3.0, 0.4))
+            self.col_box(f"gate_pillar_{x:+.0f}", (x, 1.5, z), (0.4, 3.0, 0.4))
+        box(M["stone"], (0, 3.2, z), (2.6, 0.4, 0.5))
+        self.link("gallery_gate", "../gallery#entrance", (0, 0, z), title="Gallery")
+
     def _crate(self):
         # A crate with no OMI collider, only extras {"ws:collide": true}:
         # the client must give it a trimesh collider (build plan M1.3).
@@ -288,152 +274,13 @@ class Plaza:
                                  "t": (5.0, 0.5, 18.0), "extras": {"ws:collide": True}})
 
 
-# ---------------------------------------------------------------------------
-# glTF writer
-# ---------------------------------------------------------------------------
-
-
-def build_gltf(p: Plaza) -> bytes:
-    g = GLB()
-    images, textures = [], []
-    tex_index = {}
-    for name, png in (("paving", texture_paving()), ("stone", texture_stone())):
-        images.append({"name": name, "bufferView": g.image(png), "mimeType": "image/png"})
-        textures.append({"sampler": 0, "source": len(images) - 1})
-        tex_index[name] = len(textures) - 1
-
-    materials, mat_index = [], {}
-    for name, (color, metal, rough, tex, emissive) in MATERIALS.items():
-        pbr = {"baseColorFactor": list(color), "metallicFactor": metal, "roughnessFactor": rough}
-        if tex:
-            pbr["baseColorTexture"] = {"index": tex_index[tex]}
-        m = {"name": name, "pbrMetallicRoughness": pbr}
-        if emissive:
-            m["emissiveFactor"] = list(emissive)
-        materials.append(m)
-        mat_index[name] = len(materials) - 1
-
-    meshes, nodes = [], []
-    scene_children = []
-
-    def add_mesh(name, mesh: Mesh, material: str | None) -> int:
-        attrs = {"POSITION": g.accessor_vec(mesh.pos, "VEC3", minmax=True)}
-        prim = {"attributes": attrs}
-        if material is not None:  # collider hulls only need positions
-            attrs["NORMAL"] = g.accessor_vec(mesh.nrm, "VEC3")
-            if MATERIALS[material][3]:  # UVs only where a texture uses them
-                attrs["TEXCOORD_0"] = g.accessor_vec(mesh.uv, "VEC2")
-            prim["material"] = mat_index[material]
-        prim["indices"] = g.accessor_idx(mesh.idx)
-        meshes.append({"name": name, "primitives": [prim]})
-        return len(meshes) - 1
-
-    def add_node(node: dict) -> int:
-        nodes.append(node)
-        return len(nodes) - 1
-
-    # Visual geometry: one mesh per material keeps draw calls to ~10.
-    visual = []
-    for name, mesh in p.meshes.items():
-        if mesh.triangles:
-            visual.append(add_node({"name": f"visual_{name}", "mesh": add_mesh(name, mesh, name)}))
-    scene_children.append(add_node({"name": "Visual", "children": visual}))
-
-    for extra in p.extra_nodes:
-        scene_children.append(add_node({
-            "name": extra["name"], "mesh": add_mesh(extra["name"], extra["mesh"], extra["material"]),
-            "translation": [r(v) for v in extra["t"]], "extras": extra["extras"]}))
-
-    # Collision: one static body with a child node per shape.
-    shapes = []
-    hull_meshes = []
-    for name, pts in p.hulls:
-        # Only POSITION matters for a convex shape (importers take the hull
-        # of the points); the triangles keep the mesh valid glTF.
-        hm = Mesh()
-        for q in pts:
-            hm.vert(q, (0, 1, 0), (0, 0))
-        hm.idx = [0, 1, 4, 1, 5, 4, 0, 2, 1, 1, 2, 3, 2, 4, 5, 2, 5, 3, 0, 4, 2, 1, 3, 5]
-        hull_meshes.append(add_mesh(f"{name}_hull", hm, None))
-
-    col_children = []
-    for c in p.colliders:
-        shape = dict(c["shape"])
-        if shape["type"] == "convex":
-            shape = {"type": "convex", "convex": {"mesh": hull_meshes[shape.pop("hull")]}}
-        shapes.append(shape)
-        node = {"name": f"col_{c['name']}", "translation": [r(v) for v in c["t"]],
-                "extensions": {"OMI_physics_body": {"collider": {"shape": len(shapes) - 1}}}}
-        if c["yaw"]:
-            node["rotation"] = yaw_quat(c["yaw"])
-        col_children.append(add_node(node))
-    scene_children.append(add_node({
-        "name": "Colliders", "children": col_children,
-        "extensions": {"OMI_physics_body": {"motion": {"type": "static"}}}}))
-
-    for s in p.spawns:
-        scene_children.append(add_node({
-            "name": s["name"], "translation": [r(v) for v in s["t"]], "rotation": yaw_quat(s["yaw"]),
-            "extensions": {"OMI_spawn_point": {"title": s["title"]}}}))
-
-    while len(g.bin) % 4:
-        g.bin += b"\x00"
-
-    doc = {
-        "asset": {"version": "2.0", "generator": "webspace samples/plaza/generate.py"},
-        "extensionsUsed": ["OMI_physics_body", "OMI_physics_shape", "OMI_spawn_point"],
-        "extensions": {"OMI_physics_shape": {"shapes": shapes}},
-        "scene": 0,
-        "scenes": [{"name": "plaza", "nodes": scene_children}],
-        "nodes": nodes,
-        "meshes": meshes,
-        "materials": materials,
-        "textures": textures,
-        "images": images,
-        "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}],
-        "accessors": g.accessors,
-        "bufferViews": g.views,
-        "buffers": [{"byteLength": len(g.bin)}],
-    }
-    return pack_glb(doc, g.bin)
-
-
-def manifest(scene: bytes) -> str:
-    m = {
-        "format": "webspace/1",
+def main() -> int:
+    return run(Plaza(), HERE, {
         "title": "Plaza",
         "description": "Sample space: a paved square with a fountain, stairs, ramps and a pavilion",
-        "scene": {"url": "scene.glb", "sha256": hashlib.sha256(scene).hexdigest(), "bytes": len(scene)},
         "spawn": "lobby",
         "environment": {"gravity": -9.81},
-    }
-    return json.dumps(m, indent=2) + "\n"
-
-
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--check", action="store_true", help="fail if the committed space.json does not match")
-    args = ap.parse_args()
-
-    plaza = Plaza()
-    plaza.build()
-    tris = sum(m.triangles for m in plaza.meshes.values()) + sum(e["mesh"].triangles for e in plaza.extra_nodes)
-    if not TRI_MIN <= tris <= TRI_MAX:
-        print(f"plaza: {tris} triangles, outside the {TRI_MIN}-{TRI_MAX} budget", file=sys.stderr)
-        return 1
-    glb = build_gltf(plaza)
-    text = manifest(glb)
-
-    SCENE.write_bytes(glb)
-    if args.check:
-        if not MANIFEST.exists() or MANIFEST.read_text(encoding="utf-8") != text:
-            print("plaza: space.json is stale; run samples/plaza/generate.py and commit it", file=sys.stderr)
-            return 1
-    else:
-        MANIFEST.write_text(text, encoding="utf-8", newline="\n")
-    print(f"plaza: {tris} triangles, {len(plaza.colliders)} colliders, {len(glb)} bytes, "
-          f"sha256 {hashlib.sha256(glb).hexdigest()[:12]}")
-    return 0
+    }, (TRI_MIN, TRI_MAX), __doc__)
 
 
 if __name__ == "__main__":

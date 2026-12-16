@@ -112,6 +112,24 @@ TEST_CASE("Navigator: errors", "[navigator]") {
     CHECK(nav.resolve("example.com/downgrade").error == NavError::NotSecure);
 }
 
+TEST_CASE("Navigator: the address follows HTTP redirects, not link hops", "[navigator]") {
+    FakeTransport http;
+    // wsd [[redirect]]: the space lives on another server.
+    http.add("http://192.168.1.20:8080/gallery", "", 307).headers = {{"Location", "http://192.168.1.21:8081/gallery"}};
+    serve_manifest(http, "http://192.168.1.21:8081/gallery", kPlaza, "/gallery/space.json");
+    auto r = Navigator(http).resolve("192.168.1.20:8080/gallery#entrance");
+    REQUIRE(r.ok());
+    CHECK(r.address == "http://192.168.1.21:8081/gallery#entrance");
+    CHECK(r.fragment == "entrance");
+    CHECK(r.manifest->url.str() == "http://192.168.1.21:8081/gallery/space.json");
+
+    serve_html(http, "https://example.com/museum", R"(<link rel="webspace" href="https://cdn.example.net/m.json">)");
+    serve_manifest(http, "https://cdn.example.net/m.json");
+    auto h = Navigator(http).resolve("example.com/museum");
+    REQUIRE(h.ok());
+    CHECK(h.address == "https://example.com/museum");
+}
+
 TEST_CASE("Navigator: plain JSON manifest without the media type", "[navigator]") {
     FakeTransport http;
     http.add("https://example.com/s.json", kPlaza).headers = {{"Content-Type", "application/json"}};

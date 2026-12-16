@@ -1,7 +1,7 @@
 # Godot
 .godot/
 export/
-client/android/build/
+client/android/
 # Native build
 build/
 out/

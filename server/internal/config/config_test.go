@@ -91,6 +91,21 @@ dir = "m"
 path = "/a/"
 dir = "n"`: "used twice",
 		`listen = [`: "config",
+		`[[redirect]]
+path = "/"
+to = "https://x.example/"`: "whole site",
+		`[[redirect]]
+path = "/g"
+to = "/elsewhere"`: "absolute http",
+		`[[redirect]]
+path = "/g"
+to = "webspace://x.example/g"`: "absolute http",
+		`[[space]]
+path = "/g"
+dir = "g"
+[[redirect]]
+path = "/g"
+to = "https://x.example/g"`: "used twice",
 	}
 	for body, want := range cases {
 		_, err := Load(writeConfig(t, body))
@@ -116,5 +131,28 @@ func TestCleanPath(t *testing.T) {
 		if _, err := CleanPath(bad); err == nil {
 			t.Errorf("%q accepted", bad)
 		}
+	}
+}
+
+func TestRedirectWinsOverScannedFolder(t *testing.T) {
+	file := writeConfig(t, `
+data_dir = "data"
+[[redirect]]
+path = "/gallery/"
+to = "http://127.0.0.1:8081/gallery/"
+`)
+	data := filepath.Join(filepath.Dir(file), "data")
+	testspace.Space(t, data, "gallery", "Gallery")
+	testspace.Space(t, data, "plaza", "Plaza")
+	c, err := Load(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := c.Redirects[0]; r.Path != "/gallery" || r.To != "http://127.0.0.1:8081/gallery" {
+		t.Errorf("redirect not cleaned: %+v", r)
+	}
+	got, err := c.Resolve()
+	if err != nil || len(got) != 1 || got[0].Path != "/plaza" {
+		t.Fatalf("%+v %v", got, err)
 	}
 }

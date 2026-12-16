@@ -6,6 +6,7 @@
 
 #include "asset_downloader.hpp"
 #include "core_bindings.hpp"
+#include "deep_links.hpp"
 #include "space_navigator.hpp"
 #include "webspace_info.hpp"
 
@@ -19,6 +20,8 @@ void initialize_webspace_module(godot::ModuleInitializationLevel level) {
     GDREGISTER_CLASS(webspace::AssetDownloader);
     GDREGISTER_CLASS(webspace::SpaceNavigator);
     GDREGISTER_CLASS(webspace::NavigationHistory);
+    GDREGISTER_CLASS(webspace::DeepLinkInbox);
+    webspace::deep_links::install_platform_hook();
 }
 
 void uninitialize_webspace_module(godot::ModuleInitializationLevel level) {

@@ -30,6 +30,18 @@ runs:
     - uses: ./.github/actions/setup-godot
       with:
         templates: "true"
+    # The Android preset is a Gradle build (the webspace:// intent filter is
+    # merged into the manifest only there). Godot installs the build
+    # template into client/android on export; Gradle fetches its plugins.
+    - name: Gradle cache
+      if: inputs.preset == 'Android'
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: gradle-godot-4.8-${{ hashFiles('client/export_presets.cfg') }}
+        restore-keys: gradle-godot-4.8-
     - name: Android SDK, build-tools and debug keystore
       if: inputs.preset == 'Android'
       shell: bash
@@ -64,8 +76,14 @@ runs:
       run: |
         mkdir -p "export/$(dirname '${{ inputs.out }}')"
         godot --headless --path client --export-debug "${{ inputs.preset }}" "../export/${{ inputs.out }}" 2>&1 | tee export.log
-        if grep -q "ERROR: Project export for preset" export.log; then exit 1; fi
+        if grep -qE "ERROR: Project export for preset|FAILURE: Build failed" export.log; then exit 1; fi
         ls -la "export/$(dirname '${{ inputs.out }}')"
+    - name: Check the APK registers webspace://
+      if: inputs.preset == 'Android'
+      shell: bash
+      run: |
+        "$ANDROID_HOME/build-tools/36.1.0/aapt2" dump xmltree --file AndroidManifest.xml "export/${{ inputs.out }}" > manifest.txt
+        grep -q 'android:scheme.*"webspace"' manifest.txt || { grep -n -A3 intent-filter manifest.txt; echo "no webspace:// intent filter"; exit 1; }
     - uses: actions/upload-artifact@v4
       with:
         name: ${{ inputs.artifact }}

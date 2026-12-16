@@ -4,8 +4,8 @@
   "description": "Sample space: a paved square with a fountain, stairs, ramps and a pavilion",
   "scene": {
     "url": "scene.glb",
-    "sha256": "9031e79704484f683fc1fabb8151e6e33bc69d5b75664085ddba9c4825f06a83",
-    "bytes": 1608180
+    "sha256": "fb7d16530697812c4bd5b8ee0e52ec56c88583ad296465ec74a1697daf46e504",
+    "bytes": 1611340
   },
   "spawn": "lobby",
   "environment": {

@@ -24,7 +24,7 @@ signal portal_exited(portal: Portal)
 ## A portal to a spawn point in the same space: move the avatar there.
 signal teleport_requested(xf: Transform3D)
 ## preview() results, for the portal card.
-signal preview_ready(address: String, ok: bool, manifest: Dictionary)
+signal preview_ready(address: String, ok: bool, manifest: Dictionary, landed: String)
 signal preview_thumbnail(address: String, path: String)
 ## kind: bad_address, not_secure, not_found, network, http_error, too_large,
 ## update_needed, invalid_manifest, too_many_redirects, download, load.
@@ -64,6 +64,7 @@ var _preview_nav: RefCounted  # SpaceNavigator, separate so previews never cance
 var _preview_id := 0
 var _preview_address := ""
 var _preview_ticket := 0
+var _loaders: Array[SpaceLoader] = []  # in flight; see _exit_tree
 
 
 func _ready() -> void:
@@ -93,6 +94,16 @@ func _exit_tree() -> void:
 		_navigator.cancel()
 	if _preview_nav:
 		_preview_nav.cancel()
+	# A load still running when the runtime goes away: its coroutine cannot
+	# resume on a freed runtime, so free the scene when it arrives.
+	for loader in _loaders:
+		loader.finished.connect(_discard_result, CONNECT_ONE_SHOT)
+	_loaders.clear()
+
+
+static func _discard_result(r: SpaceLoader.Result) -> void:
+	if is_instance_valid(r.root) and not r.root.is_inside_tree():
+		r.root.free()
 
 
 ## Opens an address as typed in the address bar (or a webspace:// link).
@@ -150,7 +161,7 @@ func is_same_space(target: String) -> bool:
 ## come as preview_ready and, if the space has one, preview_thumbnail.
 func preview(address: String) -> void:
 	if _preview_nav == null:
-		preview_ready.emit(address, false, {})
+		preview_ready.emit(address, false, {}, "")
 		return
 	if _preview_ticket != 0:
 		_downloader.cancel(_preview_ticket)
@@ -231,7 +242,7 @@ func _on_preview_resolved(id: int, r: Dictionary) -> void:
 	if id != _preview_id or _preview_address == "":
 		return
 	var address := _preview_address
-	preview_ready.emit(address, r.ok, r.manifest if r.ok else {})
+	preview_ready.emit(address, r.ok, r.manifest if r.ok else {}, r.url if r.ok else "")
 	if r.ok and r.manifest.thumbnail != "":
 		_preview_ticket = _downloader.request(
 			r.manifest.thumbnail, "", 0, THUMBNAIL_PRIORITY, r.manifest.allowed_origins
@@ -269,10 +280,12 @@ func _on_download_finished(ticket: int, r: Dictionary) -> void:
 func _load_scene(path: String, pin: String, generation: int) -> void:
 	_set_state(State.LOADING)
 	progress.emit(1.0)
-	var result: SpaceLoader.Result = await SpaceLoader.new().load_glb(path)
+	var loader := SpaceLoader.new()
+	_loaders.append(loader)
+	var result: SpaceLoader.Result = await loader.load_glb(path)
+	_loaders.erase(loader)
 	if generation != _generation or not is_inside_tree():
-		if result.root:
-			result.root.free()
+		_discard_result(result)
 		if pin != "" and _downloader:
 			_downloader.unpin(pin)
 		return

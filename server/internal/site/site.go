@@ -23,6 +23,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -48,8 +49,9 @@ type Space struct {
 }
 
 type registry struct {
-	byPath  map[string]*Space
-	ordered []*Space // longest path first, for prefix matching
+	byPath    map[string]*Space
+	ordered   []*Space          // longest path first, for prefix matching
+	redirects []config.Redirect // longest path first
 }
 
 // Site is the wsd HTTP handler.
@@ -139,6 +141,14 @@ func (s *Site) Reload() (bool, error) {
 		next.ordered = append(next.ordered, sp)
 	}
 	sort.Slice(next.ordered, func(i, j int) bool { return len(next.ordered[i].Path) > len(next.ordered[j].Path) })
+	next.redirects = append([]config.Redirect(nil), cfg.Redirects...)
+	sort.Slice(next.redirects, func(i, j int) bool { return len(next.redirects[i].Path) > len(next.redirects[j].Path) })
+	if !slices.Equal(next.redirects, old.redirects) {
+		changed = true
+		for _, rd := range next.redirects {
+			s.log.Info("redirect", "path", rd.Path, "to", rd.To)
+		}
+	}
 	s.reg.Store(next)
 	for _, sp := range oldByKey {
 		changed = true
@@ -231,6 +241,15 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if p == WellKnownPath {
 		s.serveIndex(w, r, reg)
 		return
+	}
+	for _, rd := range reg.redirects {
+		if p == rd.Path || strings.HasPrefix(p, rd.Path+"/") {
+			// The rest of the path follows, so /gallery/space.json and
+			// /gallery/scene.glb land on the same files over there.
+			w.Header().Set("Cache-Control", "no-cache")
+			http.Redirect(w, r, rd.To+strings.TrimPrefix(p, rd.Path), http.StatusTemporaryRedirect)
+			return
+		}
 	}
 	for _, sp := range reg.ordered {
 		base := strings.TrimSuffix(sp.Path, "/") // "" for the root space

@@ -12,11 +12,16 @@
 //	dir = "museum"
 //	auth = "open"        # open | password | allowlist (enforced from M4)
 //	max_users = 64
+//
+//	[[redirect]]         # this path now lives on another server
+//	path = "/gallery"
+//	to = "https://other.example/gallery"
 package config
 
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
@@ -31,10 +36,19 @@ const ManifestName = "space.json"
 
 // Config is the parsed wsd.toml.
 type Config struct {
-	Listen  string  `toml:"listen"`
-	DataDir string  `toml:"data_dir"`
-	TLS     TLS     `toml:"tls"`
-	Spaces  []Space `toml:"space"`
+	Listen    string     `toml:"listen"`
+	DataDir   string     `toml:"data_dir"`
+	TLS       TLS        `toml:"tls"`
+	Spaces    []Space    `toml:"space"`
+	Redirects []Redirect `toml:"redirect"`
+}
+
+// Redirect sends a path, and everything under it, to another address with
+// 307 Temporary Redirect. Clients follow it like any link, so a portal on
+// this server can lead to a space that moved, or lives, elsewhere.
+type Redirect struct {
+	Path string `toml:"path"` // URL path, "/gallery"; not "/"
+	To   string `toml:"to"`   // absolute http(s) URL
 }
 
 // TLS settings (ACME arrives in M6.5; until then wsd runs behind a proxy or on a LAN).
@@ -131,6 +145,26 @@ func (c *Config) check() error {
 			errs = append(errs, fmt.Errorf("%s.max_users must be at least 1", where))
 		}
 	}
+	for i, r := range c.Redirects {
+		where := fmt.Sprintf("redirect[%d]", i)
+		p, err := CleanPath(r.Path)
+		switch {
+		case err != nil:
+			errs = append(errs, fmt.Errorf("%s.path: %w", where, err))
+		case p == "/":
+			errs = append(errs, fmt.Errorf("%s.path: \"/\" would redirect the whole site", where))
+		case seen[p]:
+			errs = append(errs, fmt.Errorf("%s.path %q is used twice", where, p))
+		}
+		seen[p] = true
+		c.Redirects[i].Path = p
+		u, err := url.Parse(r.To)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			errs = append(errs, fmt.Errorf("%s.to %q: want an absolute http or https URL", where, r.To))
+		} else {
+			c.Redirects[i].To = strings.TrimSuffix(r.To, "/")
+		}
+	}
 	return errors.Join(errs...)
 }
 
@@ -192,6 +226,9 @@ func (c *Config) Resolve() ([]Resolved, error) {
 	taken := map[string]bool{}
 	for _, r := range out {
 		taken[r.Path] = true
+	}
+	for _, r := range c.Redirects {
+		taken[r.Path] = true // a redirect wins over a scanned folder
 	}
 	for _, e := range ents {
 		name := e.Name()

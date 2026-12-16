@@ -1,0 +1,9 @@
+# Gate M3, server B: serves the gallery; /plaza lives on server A.
+#   cd server && go run ./cmd/wsd serve --config ../samples/gate/server-b.toml
+# On a LAN, replace 127.0.0.1 with server A's address.
+listen = ":8081"
+data_dir = ".."
+
+[[redirect]]
+path = "/plaza"
+to = "http://127.0.0.1:8080/plaza"

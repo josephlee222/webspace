@@ -173,6 +173,14 @@ func is_muted(id: int) -> bool:
 
 
 ## Everyone in the room, you included: [{id, name, avatar_url, key}].
+## Someone in view is moving (keeps the frame rate up, QualityManager).
+func anyone_moving() -> bool:
+	for r: RemoteAvatar in _remotes.values():
+		if r.visible and r.speed > 0.2:
+			return true
+	return false
+
+
 func users() -> Array:
 	return _users.values()
 

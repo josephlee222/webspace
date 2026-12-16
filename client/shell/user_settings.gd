@@ -23,6 +23,8 @@ const GRAPHICS := "webspace/graphics"
 ## Highest 3D render scale, 0.5 to 1.0.
 const RENDER_SCALE := "webspace/render_scale"
 const SHOW_FPS := "webspace/show_fps"
+## Frame-rate cap: "auto" (60 on phones, none on desktop), "30", "60", "max".
+const FRAME_RATE := "webspace/frame_rate"
 ## Look speed multiplier, 0.25 to 2.0.
 const LOOK_SPEED := "webspace/look_speed"
 const INVERT_LOOK := "webspace/invert_look"
@@ -38,6 +40,7 @@ const CLICK_TO_LOOK := "webspace/click_to_look"
 const DEV_TOOLS := "webspace/dev_tools"
 
 const DEFAULTS := {
+	FRAME_RATE: "auto",
 	UI_SCALE: 1.0,
 	REDUCE_MOTION: "",
 	DISPLAY_NAME: "Guest",

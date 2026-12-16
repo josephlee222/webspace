@@ -13,6 +13,7 @@ func before_each() -> void:
 	_qm = QualityManager.new()
 	_qm.target_viewport = _vp
 	_qm.thermal_source = func() -> Thermal.State: return _thermal
+	_qm.power_save_source = func() -> bool: return false
 	add_child_autofree(_qm)
 	_qm.set_process(false)  # frame times come from the test
 	_qm.setup(QualityManager.Tier.LOW)
@@ -113,3 +114,69 @@ func test_texture_streaming_setting_round_trips() -> void:
 	assert_eq(cfg.get_value("rendering", "textures/streaming/enabled"), true)
 	assert_eq(ProjectSettings.get_setting("application/config/project_settings_override"), UserSettings.PATH)
 	DirAccess.remove_absolute(path)
+
+
+# --- Android review A2 ------------------------------------------------------
+
+
+func test_phones_cap_at_60_and_aim_at_the_cap() -> void:
+	assert_eq(QualityManager.user_cap("auto", true), 60, "phones default to 60")
+	assert_eq(QualityManager.user_cap("auto", false), 0, "desktops are uncapped")
+	assert_eq(QualityManager.user_cap("max", true), 0)
+	assert_eq(QualityManager.user_cap("30", false), 30)
+	_qm.frame_rate = "60"
+	assert_eq(Engine.max_fps, 60)
+	assert_almost_eq(_qm.target_ms(), 16.67, 0.01, "the target is the cap, not a 120 Hz panel (B2)")
+	_frames(14.0, 20.0)  # 70 fps worth of headroom
+	assert_almost_eq(_qm.render_scale, 1.0, 0.001, "on target: the scale stays up")
+
+
+func test_the_lowest_cap_wins() -> void:
+	_qm.frame_rate = "60"
+	_qm.apply_thermal(Thermal.State.SERIOUS)
+	assert_eq(_qm.fps_cap, 30, "hot beats the setting")
+	_qm.apply_thermal(Thermal.State.NOMINAL)
+	assert_eq(_qm.fps_cap, 60)
+	_qm.apply_power_save(true)
+	assert_eq(_qm.fps_cap, 30, "battery saver")
+	_qm.apply_power_save(false)
+	assert_eq(_qm.fps_cap, 60)
+	_qm.frame_rate = "30"
+	assert_eq(Engine.max_fps, 30)
+
+
+func test_idle_drops_to_30_and_input_wakes_it() -> void:
+	_qm.frame_rate = "max"
+	var moving := [false]
+	_qm.activity_source = func() -> bool: return moving[0]
+	_qm.tick_idle(QualityManager.IDLE_AFTER_S - 1.0)
+	assert_eq(_qm.fps_cap, 0)
+	_qm.tick_idle(2.0)
+	assert_true(_qm.idle)
+	assert_eq(_qm.fps_cap, 30, "idle in a space")
+	_qm._input(InputEventMouseMotion.new())
+	assert_eq(_qm.fps_cap, 0, "input wakes it")
+	moving[0] = true
+	_qm.tick_idle(QualityManager.IDLE_AFTER_S + 1.0)
+	assert_false(_qm.idle, "someone moving nearby keeps the full rate")
+	moving[0] = false
+	_qm.active = false
+	_qm.tick_idle(QualityManager.IDLE_AFTER_S + 1.0)
+	assert_false(_qm.idle, "never idle-capped outside a space")
+
+
+func test_load_hitches_do_not_lower_the_scale() -> void:
+	for i in QualityManager.WINDOW_FRAMES - 1:
+		_qm.push_frame_time(16.0)
+	_qm.push_frame_time(900.0)  # a space loading
+	_frames(16.0, 1.0)
+	assert_almost_eq(_qm.render_scale, 1.0, 0.001, "the hitch is skipped (B3)")
+	_qm.active = false
+	_frames(40.0, 3.0)
+	assert_almost_eq(_qm.render_scale, 1.0, 0.001, "no learning while loading or on the start page")
+	_qm.active = true
+	for i in QualityManager.WINDOW_FRAMES / 2:
+		_qm.push_frame_time(40.0)
+	_qm.reset_window()  # a new runtime state
+	_frames(16.0, 1.0)
+	assert_almost_eq(_qm.render_scale, 1.0, 0.001, "a reset drops the half-full slow window")

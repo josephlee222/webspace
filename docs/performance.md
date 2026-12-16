@@ -24,9 +24,22 @@ Downloads go through the asset cache with a pin, which is released when the chun
 | MID | Other phones | 0.7 | 2 px | 80 m |
 | HIGH | Desktop | 0.8 | 1 px | 150 m |
 
-Every 30 frames, the average frame time is compared with the target (the display's refresh rate, or the fps cap). If it is 10% over, the 3D render scale drops by 0.1. If it is on target, the scale rises by 0.05 every 4 s of fast frames, or after 12 s following a drop. The 2D UI is never scaled. MSAA is off on phones.
+Every 30 frames, the average frame time is compared with the target: the fps cap, or the display's refresh rate (at most 120 Hz) when uncapped. If it is 10% over, the 3D render scale drops by 0.1. If it is on target, the scale rises by 0.05 every 4 s of fast frames, or after 12 s following a drop. Frames over 250 ms (loads, hitches) are skipped. The window starts over on every runtime state change, and nothing is learned on the start page or while a space loads (`active`). The 2D UI is never scaled. MSAA is off on phones.
 
-**Heat:** every 5 s it reads `Thermal.state()` (`client/platform/thermal.gd`). On SERIOUS or CRITICAL it caps at 30 fps until the device is back to FAIR or NOMINAL. iOS reads `NSProcessInfo.thermalState` through the extension (`DeviceThermal`). Android 10+ reads `PowerManager.getCurrentThermalStatus()` through Godot's AndroidRuntime plugin. Desktop reports nothing.
+**Frame-rate cap:** `QualityManager` is the only code that sets `Engine.max_fps`. The cap is the lowest of these:
+
+| Reason | Cap |
+| --- | --- |
+| Settings > Display > Frame rate | Auto (60 on phones, none on desktop), 30, 60 or Max |
+| Hot (SERIOUS or worse) | 30 |
+| OS battery saver (Android `PowerManager.isPowerSaveMode`) | 30 |
+| 30 s in a space with no input and nobody in view moving | 30 |
+
+Without the phone default, a 90 or 120 Hz phone would aim at its refresh rate, judge a steady 80 fps as slow and sink to the render-scale floor. Godot's Android frame pacing (Swappy, `display/window/frame_pacing/android/enable_frame_pacing`) is on by default and stays on.
+
+**Physics interpolation** is on (`physics/common/physics_interpolation`). The avatar moves at 60 physics ticks, and the camera rig follows its interpolated transform every rendered frame, so motion is smooth at 90/120 Hz and at 30 fps when hot. Teleports and respawns call `reset_physics_interpolation()`. Remote avatars turn interpolation off, because their samples are already interpolated by the PresenceBuffer every frame.
+
+**Heat:** every 5 s it reads `Thermal.state()` (`client/platform/thermal.gd`) and the battery saver. On SERIOUS or CRITICAL it caps at 30 fps until the device is back to FAIR or NOMINAL. iOS reads `NSProcessInfo.thermalState` through the extension (`DeviceThermal`). Android 10+ reads `PowerManager.getCurrentThermalStatus()` through Godot's AndroidRuntime plugin. Desktop reports nothing.
 
 The debug menu (`-- --debug-overlay`, F3 or a three-finger tap; see docs/ui.md) shows the render scale, the tier, the cap and the chunk counts on its Performance and Space tabs.
 

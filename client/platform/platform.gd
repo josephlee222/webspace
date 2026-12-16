@@ -81,6 +81,16 @@ static func set_gesture_exclusion(rects: Array[Rect2i]) -> void:
 			view.setSystemGestureExclusionRects(list))
 
 
+## The OS battery saver is on (Android PowerManager.isPowerSaveMode). False
+## where unknown.
+static func power_save() -> bool:
+	var activity := _android_activity()
+	if activity == null:
+		return false
+	var pm: Object = activity.getSystemService("power")
+	return pm != null and bool(pm.isPowerSaveMode())
+
+
 ## Keeps the screen awake (in a space) or lets it sleep (review B10).
 static func keep_screen_on(on: bool) -> void:
 	if DisplayServer.get_name() != "headless":

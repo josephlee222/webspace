@@ -96,7 +96,7 @@ TEST_CASE("suggestions put bookmarks first, then often visited history, one row 
     CHECK(s[1].address == "https://a/plaza");  // two visits
     CHECK(s[2].address == "https://c/city");
     CHECK(p.suggest("", 2).size() == 2);
-    CHECK(p.suggest("CITY", 10).size() == 1);  // case-insensitive
+    CHECK(p.suggest("CITY", 10).size() == 1);    // case-insensitive
     CHECK(p.suggest("city plaza", 10).empty());  // every word must match
     CHECK(p.search_history("a/", 1).size() == 1);
 }

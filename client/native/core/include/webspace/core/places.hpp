@@ -22,10 +22,10 @@
 namespace webspace::core {
 
 struct HistoryEntry {
-    std::string address;    // without #fragment
+    std::string address;  // without #fragment
     std::string title;
-    std::string thumbnail;  // a path the app owns (user://places/thumbs/...)
-    int64_t last_visit = 0; // unix seconds
+    std::string thumbnail;   // a path the app owns (user://places/thumbs/...)
+    int64_t last_visit = 0;  // unix seconds
     int64_t visits = 0;
 };
 
@@ -75,7 +75,7 @@ public:
     static constexpr size_t kAddressMax = 2048;
 
     enum class Loaded {
-        Fresh,    // nothing stored yet
+        Fresh,  // nothing stored yet
         Ok,
         Corrupt,  // unreadable: a .bak was kept and places start empty
         TooNew,   // written by a newer app: kept as it is, not saved over

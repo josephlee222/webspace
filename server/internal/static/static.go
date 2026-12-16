@@ -49,6 +49,12 @@ func New(dir string) (*Handler, error) {
 	return &Handler{root: root, fsys: root.FS()}, nil
 }
 
+// FromRoot serves an already open root. The caller keeps ownership of root
+// and must not call Close on the returned handler.
+func FromRoot(root *os.Root) *Handler {
+	return &Handler{root: root, fsys: root.FS()}
+}
+
 // Close releases the root directory.
 func (h *Handler) Close() error { return h.root.Close() }
 

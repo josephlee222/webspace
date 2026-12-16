@@ -1,5 +1,7 @@
 // Command wsd is the 3D Webspace server.
 //
+//	wsd serve                         uses ./wsd.toml if present, else ./spaces
+//	wsd serve --config /etc/wsd.toml
 //	wsd serve --dir ./spaces --listen :8080
 //	wsd validate samples/plaza
 //	wsd version
@@ -18,9 +20,13 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/josephlee222/webspace/server/internal/config"
+	"github.com/josephlee222/webspace/server/internal/site"
 	"github.com/josephlee222/webspace/server/internal/space"
-	"github.com/josephlee222/webspace/server/internal/static"
 )
+
+// reloadInterval is how often serve checks wsd.toml and data_dir for changes.
+const reloadInterval = 2 * time.Second
 
 // version is set at build time with -ldflags "-X main.version=...".
 var version = "0.1.0-dev"
@@ -54,8 +60,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 func usage(w io.Writer) {
 	fmt.Fprint(w, `Usage:
-  wsd serve [--dir PATH] [--listen ADDR]   serve space folders
-  wsd validate DIR...                      check space folders (space.json + scene)
+  wsd serve [--config FILE] [--dir PATH] [--listen ADDR]
+                                           serve space folders (reloads on change)
+  wsd validate DIR...                      check space folders: manifest, files,
+                                           extensions and content budgets
   wsd version                              print the version
 `)
 }
@@ -63,35 +71,63 @@ func usage(w io.Writer) {
 func serve(args []string, stderr io.Writer) int {
 	fl := flag.NewFlagSet("serve", flag.ContinueOnError)
 	fl.SetOutput(stderr)
-	dir := fl.String("dir", "./spaces", "folder that holds the space folders")
-	listen := fl.String("listen", ":8080", "address to listen on")
+	cfgFile := fl.String("config", "", "wsd.toml to load (default: ./wsd.toml when it exists)")
+	dir := fl.String("dir", config.DefaultDataDir, "folder that holds the space folders (without a config file)")
+	listen := fl.String("listen", "", "address to listen on (overrides the config; default "+config.DefaultListen+")")
 	if err := fl.Parse(args); err != nil {
 		return 2
 	}
+	set := map[string]bool{}
+	fl.Visit(func(f *flag.Flag) { set[f.Name] = true })
 
 	log := slog.New(slog.NewTextHandler(stderr, nil))
 
-	h, err := static.New(*dir)
+	if *cfgFile == "" && !set["dir"] {
+		if _, err := os.Stat("wsd.toml"); err == nil {
+			*cfgFile = "wsd.toml"
+		}
+	}
+	addr := config.DefaultListen
+	if *cfgFile != "" {
+		cfg, err := config.Load(*cfgFile)
+		if err != nil {
+			log.Error("cannot load config", "err", err)
+			return 1
+		}
+		addr = cfg.Listen
+		if cfg.TLS.ACME {
+			log.Warn("tls.acme is not supported yet (M6.5): serving plain HTTP; put wsd behind a TLS proxy")
+		}
+	}
+	if *listen != "" {
+		addr = *listen
+	}
+
+	h, err := site.New(log, *cfgFile, *dir)
 	if err != nil {
-		log.Error("cannot open spaces folder", "dir", *dir, "err", err)
+		log.Error("cannot load spaces", "err", err)
 		return 1
 	}
 	defer h.Close()
+	for _, sp := range h.Spaces() {
+		log.Info("space", "path", sp.Path, "dir", sp.Dir)
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	go h.Watch(ctx, reloadInterval)
 
 	srv := &http.Server{
-		Addr:              *listen,
+		Addr:              addr,
 		Handler:           h,
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 		MaxHeaderBytes:    64 << 10,
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-
 	errc := make(chan error, 1)
 	go func() {
-		log.Info("wsd serving", "version", version, "dir", *dir, "listen", *listen)
+		log.Info("wsd serving", "version", version, "listen", addr)
 		errc <- srv.ListenAndServe()
 	}()
 
@@ -133,10 +169,27 @@ func validate(args []string, stdout, stderr io.Writer) int {
 			for _, p := range rep.Problems {
 				fmt.Fprintf(stderr, "  - %s\n", p)
 			}
+			printBudgets(stderr, rep)
 			code = 1
 			continue
 		}
 		fmt.Fprintf(stdout, "ok   %s: %q, scene %d bytes\n", dir, rep.Manifest.Title, rep.SceneBytes)
+		printBudgets(stdout, rep)
 	}
 	return code
+}
+
+// printBudgets prints one line per measured file: used / budget.
+func printBudgets(w io.Writer, rep *space.Report) {
+	for _, b := range rep.Budgets {
+		fmt.Fprintf(w, "     %-14s %-7s download %s/%s  triangles %d/%d  draw calls %d/%d  textures %s/%s\n",
+			b.Label, b.Tier.Name,
+			space.MiB(b.Bytes), space.MiB(b.Tier.Download),
+			b.Stats.Triangles, b.Tier.Triangles,
+			b.Stats.DrawCalls, b.Tier.DrawCalls,
+			space.MiB(b.Stats.TextureBytes), space.MiB(b.Tier.TextureBytes))
+	}
+	for _, n := range rep.Notes {
+		fmt.Fprintf(w, "     note: %s\n", n)
+	}
 }

@@ -1,9 +1,10 @@
 // Package space reads and checks space folders (a space.json manifest plus
 // the files it points to).
 //
-// Validate is the M1 stub: it checks the manifest's required fields and that
-// the scene file is a well-formed GLB header whose size and hash match the
-// manifest. Budget checks (triangles, textures, extensions) come in M2.
+// Validate checks the manifest's required fields, that every scene and chunk
+// file is a well-formed GLB whose size and hash match the manifest, that it
+// needs no glTF extension the client lacks, and that it fits the content
+// budget of its device tier (budget.go).
 package space
 
 import (
@@ -20,6 +21,8 @@ import (
 	"os"
 	"path"
 	"strings"
+
+	"github.com/josephlee222/webspace/server/internal/gltfstat"
 )
 
 // Format is the only manifest format this server understands.
@@ -34,26 +37,52 @@ const MaxManifestBytes = 256 << 10
 // Manifest holds the space.json fields the validator reads. Unknown fields
 // are allowed so newer manifests still load.
 type Manifest struct {
-	Format      string `json:"format"`
-	Title       string `json:"title"`
-	Description string `json:"description,omitempty"`
-	Thumbnail   string `json:"thumbnail,omitempty"`
-	Scene       *Asset `json:"scene"`
-	Spawn       string `json:"spawn,omitempty"`
+	Format       string   `json:"format"`
+	Title        string   `json:"title"`
+	Description  string   `json:"description,omitempty"`
+	Thumbnail    string   `json:"thumbnail,omitempty"`
+	Scene        *Scene   `json:"scene"`
+	Chunks       []Chunk  `json:"chunks,omitempty"`
+	Spawn        string   `json:"spawn,omitempty"`
+	AssetOrigins []string `json:"assetOrigins,omitempty"`
+	MinClient    string   `json:"minClient,omitempty"`
 }
 
 // Asset is a file reference with optional integrity data.
 type Asset struct {
-	URL    string `json:"url"`
+	URL    string `json:"url,omitempty"`
 	SHA256 string `json:"sha256,omitempty"`
 	Bytes  int64  `json:"bytes,omitempty"`
 }
 
+// Scene is either one scene for every device ({"url": ...}) or one per tier
+// ({"mobile": {...}, "desktop": {...}}).
+type Scene struct {
+	Asset
+	Mobile  *Asset `json:"mobile,omitempty"`
+	Desktop *Asset `json:"desktop,omitempty"`
+}
+
+// Tiered reports whether the scene names a file per device tier.
+func (s *Scene) Tiered() bool { return s.Mobile != nil || s.Desktop != nil }
+
+// Chunk is a streamed part of a large space.
+type Chunk struct {
+	Asset
+	ID     string        `json:"id"`
+	Bounds [2][3]float64 `json:"bounds"`
+}
+
 // Report is the outcome of Validate. Problems is empty when the space is valid.
 type Report struct {
-	Manifest   *Manifest
+	Manifest *Manifest
+	// SceneBytes is the size of the default (mobile) scene file.
 	SceneBytes int64
-	Problems   []string
+	// Budgets has one row per scene or chunk file that was measured.
+	Budgets  []BudgetRow
+	Problems []string
+	// Notes are observations that do not fail validation.
+	Notes []string
 }
 
 // OK reports whether no problems were found.
@@ -87,16 +116,51 @@ func Validate(dir string) (*Report, error) {
 	if strings.TrimSpace(m.Title) == "" {
 		rep.addf("title is missing")
 	}
-	if m.Scene == nil || m.Scene.URL == "" {
+	switch {
+	case m.Scene == nil || (m.Scene.URL == "" && !m.Scene.Tiered()):
 		rep.addf("scene.url is missing")
 		return rep, nil
+	case m.Scene.Tiered() && m.Scene.URL != "":
+		rep.addf("scene has both url and per-tier scenes; use one form")
+	case m.Scene.Tiered():
+		if m.Scene.Mobile == nil {
+			rep.addf("scene.mobile is missing (mobile is the default tier)")
+		} else {
+			checkFile(root, "scene.mobile", m.Scene.Mobile, Mobile, rep)
+		}
+		if m.Scene.Desktop != nil {
+			checkFile(root, "scene.desktop", m.Scene.Desktop, Desktop, rep)
+		}
+	default:
+		// One scene for every device must fit the mobile budget.
+		checkFile(root, "scene", &m.Scene.Asset, Mobile, rep)
 	}
-	name, err := localPath(m.Scene.URL)
-	if err != nil {
-		rep.addf("scene.url %q: %v", m.Scene.URL, err)
-		return rep, nil
+	ids := map[string]bool{}
+	for i := range m.Chunks {
+		c := &m.Chunks[i]
+		label := fmt.Sprintf("chunks[%d]", i)
+		if c.ID == "" {
+			rep.addf("%s.id is missing", label)
+		} else if ids[c.ID] {
+			rep.addf("%s.id %q is used twice", label, c.ID)
+		}
+		ids[c.ID] = true
+		for k := 0; k < 3; k++ {
+			if c.Bounds[0][k] > c.Bounds[1][k] {
+				rep.addf("%s.bounds: min is above max on axis %d", label, k)
+				break
+			}
+		}
+		// A chunk is shown together with nearby chunks, so each one is held
+		// to the mobile budget on its own; the streamer keeps few in view.
+		checkFile(root, label, &c.Asset, Mobile, rep)
 	}
-	checkScene(root, name, m.Scene, rep)
+	for _, o := range m.AssetOrigins {
+		u, err := url.Parse(o)
+		if err != nil || u.Scheme != "https" || u.Host == "" || (u.Path != "" && u.Path != "/") {
+			rep.addf("assetOrigins entry %q must be an https origin like https://cdn.example.com", o)
+		}
+	}
 	if m.Thumbnail != "" {
 		if tn, err := localPath(m.Thumbnail); err != nil {
 			rep.addf("thumbnail %q: %v", m.Thumbnail, err)
@@ -155,10 +219,22 @@ func localPath(ref string) (string, error) {
 // glbHeaderSize is magic + version + length.
 const glbHeaderSize = 12
 
-func checkScene(root *os.Root, name string, a *Asset, rep *Report) {
+// checkFile checks one scene or chunk file named by a manifest entry: it
+// stays inside the folder, is a GLB whose size and hash match, needs only
+// supported extensions, and fits the tier's budget.
+func checkFile(root *os.Root, label string, a *Asset, tier Tier, rep *Report) {
+	if a.URL == "" {
+		rep.addf("%s.url is missing", label)
+		return
+	}
+	name, err := localPath(a.URL)
+	if err != nil {
+		rep.addf("%s.url %q: %v", label, a.URL, err)
+		return
+	}
 	f, err := root.Open(name)
 	if err != nil {
-		rep.addf("scene %q: %v", name, cleanErr(err))
+		rep.addf("%s %q: %v", label, name, cleanErr(err))
 		return
 	}
 	defer f.Close()
@@ -168,35 +244,51 @@ func checkScene(root *os.Root, name string, a *Asset, rep *Report) {
 	n, err := io.ReadFull(f, hdr[:])
 	h.Write(hdr[:n])
 	if err != nil {
-		rep.addf("scene %q: too short for a GLB header", name)
+		rep.addf("%s %q: too short for a GLB header", label, name)
 		return
 	}
 	rest, err := io.Copy(h, f)
 	if err != nil {
-		rep.addf("scene %q: %v", name, err)
+		rep.addf("%s %q: %v", label, name, err)
 		return
 	}
 	size := int64(n) + rest
-	rep.SceneBytes = size
+	if label == "scene" || label == "scene.mobile" {
+		rep.SceneBytes = size
+	}
 
 	if string(hdr[0:4]) != "glTF" {
-		rep.addf("scene %q: not a GLB file (bad magic)", name)
+		rep.addf("%s %q: not a GLB file (bad magic)", label, name)
 		return
 	}
 	if v := binary.LittleEndian.Uint32(hdr[4:8]); v != 2 {
-		rep.addf("scene %q: GLB version %d, want 2", name, v)
+		rep.addf("%s %q: GLB version %d, want 2", label, name, v)
 	}
 	if l := int64(binary.LittleEndian.Uint32(hdr[8:12])); l != size {
-		rep.addf("scene %q: GLB header says %d bytes, file has %d", name, l, size)
+		rep.addf("%s %q: GLB header says %d bytes, file has %d", label, name, l, size)
+		return
 	}
 	if a.Bytes != 0 && a.Bytes != size {
-		rep.addf("scene.bytes is %d, file has %d", a.Bytes, size)
+		rep.addf("%s.bytes is %d, file has %d", label, a.Bytes, size)
 	}
 	if a.SHA256 != "" {
 		if got := hex.EncodeToString(h.Sum(nil)); !strings.EqualFold(got, a.SHA256) {
-			rep.addf("scene.sha256 does not match the file (file is %s)", got)
+			rep.addf("%s.sha256 does not match the file (file is %s)", label, got)
 		}
 	}
+
+	st, err := gltfstat.Read(f, size)
+	if err != nil {
+		rep.addf("%s %q: %v", label, name, err)
+		return
+	}
+	for _, e := range st.Unsupported {
+		rep.addf("%s %q requires glTF extension %s, which the client does not support", label, name, e)
+	}
+	for _, note := range st.Notes {
+		rep.Notes = append(rep.Notes, fmt.Sprintf("%s %q: %s", label, name, note))
+	}
+	checkBudget(label, size, st, tier, rep)
 }
 
 // cleanErr drops the path from fs errors (it is already in the message).

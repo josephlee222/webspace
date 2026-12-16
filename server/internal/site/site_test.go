@@ -1,0 +1,223 @@
+package site
+
+import (
+	"compress/gzip"
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/josephlee222/webspace/server/internal/manifest"
+	"github.com/josephlee222/webspace/server/internal/testspace"
+)
+
+func newSite(t *testing.T, configFile, dataDir string) *Site {
+	t.Helper()
+	s, err := New(slog.New(slog.NewTextHandler(io.Discard, nil)), configFile, dataDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(s.Close)
+	return s
+}
+
+func get(t *testing.T, h http.Handler, path string, hdr map[string]string) *http.Response {
+	t.Helper()
+	r := httptest.NewRequest(http.MethodGet, path, nil)
+	r.Host = "lan.test:8080"
+	for k, v := range hdr {
+		r.Header.Set(k, v)
+	}
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	return w.Result()
+}
+
+func body(t *testing.T, res *http.Response) string {
+	t.Helper()
+	var rd io.Reader = res.Body
+	if res.Header.Get("Content-Encoding") == "gzip" {
+		z, err := gzip.NewReader(res.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		rd = z
+	}
+	b, _ := io.ReadAll(rd)
+	return string(b)
+}
+
+func TestContentNegotiation(t *testing.T) {
+	data := t.TempDir()
+	testspace.Space(t, data, "plaza", "Plaza")
+	s := newSite(t, "", data)
+	accept := map[string]string{"Accept": manifest.MediaType}
+
+	for _, p := range []string{"/plaza", "/plaza/", "/plaza/space.json"} {
+		hdr := accept
+		if strings.HasSuffix(p, ".json") {
+			hdr = nil // the manifest file itself needs no negotiation
+		}
+		res := get(t, s, p, hdr)
+		if res.StatusCode != 200 || res.Header.Get("Content-Type") != manifest.MediaType {
+			t.Fatalf("%s: %d %q", p, res.StatusCode, res.Header.Get("Content-Type"))
+		}
+		var m struct {
+			Title string
+			Scene struct{ SHA256 string }
+		}
+		if err := json.Unmarshal([]byte(body(t, res)), &m); err != nil || m.Title != "Plaza" || len(m.Scene.SHA256) != 64 {
+			t.Fatalf("%s: manifest %+v %v", p, m, err)
+		}
+	}
+
+	// A browser gets HTML that links the manifest.
+	res := get(t, s, "/plaza", map[string]string{"Accept": "text/html"})
+	b := body(t, res)
+	if !strings.HasPrefix(res.Header.Get("Content-Type"), "text/html") ||
+		!strings.Contains(b, `<link rel="webspace" href="/plaza/space.json">`) ||
+		!strings.Contains(b, "webspace://lan.test:8080/plaza") {
+		t.Fatalf("page %q\n%s", res.Header.Get("Content-Type"), b)
+	}
+	if !strings.Contains(res.Header.Get("Vary"), "Accept") {
+		t.Error("page must vary on Accept")
+	}
+}
+
+func TestConditionalAndGzip(t *testing.T) {
+	data := t.TempDir()
+	testspace.Space(t, data, "plaza", strings.Repeat("Big title ", 200))
+	s := newSite(t, "", data)
+	res := get(t, s, "/plaza/space.json", map[string]string{"Accept-Encoding": "gzip"})
+	if res.Header.Get("Content-Encoding") != "gzip" {
+		t.Fatal("large manifest not gzipped")
+	}
+	if !strings.Contains(body(t, res), "Big title") {
+		t.Fatal("gzip body")
+	}
+	res2 := get(t, s, "/plaza/space.json", map[string]string{"If-None-Match": res.Header.Get("ETag")})
+	if res2.StatusCode != http.StatusNotModified {
+		t.Fatalf("revalidation: %d", res2.StatusCode)
+	}
+	if acceptsGzip("gzip;q=0") || !acceptsGzip("br, gzip;q=0.5") || acceptsGzip("identity") {
+		t.Error("acceptsGzip")
+	}
+}
+
+func TestWellKnownIndex(t *testing.T) {
+	data := t.TempDir()
+	testspace.Space(t, data, "plaza", "Plaza")
+	testspace.Space(t, data, "gallery", "Gallery")
+	s := newSite(t, "", data)
+	var idx manifest.Index
+	if err := json.Unmarshal([]byte(body(t, get(t, s, WellKnownPath, nil))), &idx); err != nil {
+		t.Fatal(err)
+	}
+	if idx.Format != manifest.IndexFormat || len(idx.Spaces) != 2 ||
+		idx.Spaces[0] != (manifest.Entry{Path: "/gallery", Manifest: "/gallery/space.json", Title: "Gallery"}) {
+		t.Fatalf("index %+v", idx)
+	}
+}
+
+func TestStaticFilesAndErrors(t *testing.T) {
+	data := t.TempDir()
+	testspace.Space(t, data, "plaza", "Plaza")
+	testspace.Write(t, data, map[string]string{"plaza/.secret": "x", "loose.txt": "x"})
+	s := newSite(t, "", data)
+	if res := get(t, s, "/plaza/scene.glb", nil); res.StatusCode != 200 || res.Header.Get("Content-Type") != "model/gltf-binary" {
+		t.Fatalf("scene: %d %q", res.StatusCode, res.Header.Get("Content-Type"))
+	}
+	for _, p := range []string{"/plaza/.secret", "/loose.txt", "/nope", "/plaza/../loose.txt", "/plazaX/scene.glb"} {
+		if res := get(t, s, p, nil); res.StatusCode != 404 {
+			t.Errorf("%s: %d, want 404", p, res.StatusCode)
+		}
+	}
+	r := httptest.NewRequest(http.MethodPost, "/plaza", nil)
+	w := httptest.NewRecorder()
+	s.ServeHTTP(w, r)
+	if w.Code != http.StatusMethodNotAllowed {
+		t.Errorf("POST: %d", w.Code)
+	}
+}
+
+func TestConfiguredPathsAndRootSpace(t *testing.T) {
+	dir := t.TempDir()
+	data := filepath.Join(dir, "spaces")
+	testspace.Space(t, data, "halls", "Halls")
+	testspace.Space(t, data, "home", "Home")
+	cfg := filepath.Join(dir, "wsd.toml")
+	testspace.Write(t, dir, map[string]string{"wsd.toml": `
+data_dir = "spaces"
+[[space]]
+path = "/museum/east"
+dir = "halls"
+[[space]]
+path = "/"
+dir = "home"
+`})
+	s := newSite(t, cfg, "")
+	accept := map[string]string{"Accept": manifest.MediaType}
+	if b := body(t, get(t, s, "/museum/east", accept)); !strings.Contains(b, `"Halls"`) {
+		t.Errorf("/museum/east: %s", b)
+	}
+	if b := body(t, get(t, s, "/", accept)); !strings.Contains(b, `"Home"`) {
+		t.Errorf("/: %s", b)
+	}
+	if res := get(t, s, "/museum/east/scene.glb", nil); res.StatusCode != 200 {
+		t.Errorf("nested static: %d", res.StatusCode)
+	}
+	if res := get(t, s, "/scene.glb", nil); res.StatusCode != 200 {
+		t.Errorf("root static: %d", res.StatusCode)
+	}
+}
+
+func TestBrokenManifestIs503NotCrash(t *testing.T) {
+	data := t.TempDir()
+	testspace.Write(t, data, map[string]string{"bad/space.json": `{"format":"webspace/1"`})
+	s := newSite(t, "", data)
+	if res := get(t, s, "/bad/space.json", nil); res.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("%d", res.StatusCode)
+	}
+	if res := get(t, s, "/bad", nil); res.StatusCode != 200 {
+		t.Fatalf("page: %d", res.StatusCode) // the HTML page still renders, titled by path
+	}
+}
+
+func TestHotReloadPicksUpNewAndRemovedSpaces(t *testing.T) {
+	data := t.TempDir()
+	testspace.Space(t, data, "plaza", "Plaza")
+	s := newSite(t, "", data)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go s.Watch(ctx, 20*time.Millisecond)
+
+	testspace.Space(t, data, "gallery", "Gallery")
+	waitFor(t, func() bool { return get(t, s, "/gallery/space.json", nil).StatusCode == 200 })
+
+	if err := os.RemoveAll(filepath.Join(data, "plaza")); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, func() bool { return get(t, s, "/plaza/space.json", nil).StatusCode == 404 })
+	if n := len(s.Spaces()); n != 1 {
+		t.Errorf("%d spaces after removal", n)
+	}
+}
+
+func waitFor(t *testing.T, ok func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if ok() {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("condition not met within 5 s")
+}

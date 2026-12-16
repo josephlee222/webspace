@@ -29,7 +29,9 @@ func _ready() -> void:
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 6)
 	label.add_theme_font_size_override("font_size", 16)
-	add_child(label)
+	var safe := SafeArea.new()  # clear of notches and rounded corners
+	add_child(safe)
+	safe.add_child(label)
 	visible = false
 	set_process(false)
 

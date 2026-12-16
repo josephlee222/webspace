@@ -4,7 +4,8 @@
 Plain Python 3.10+ (standard library only), so it runs the same on Windows,
 macOS and Linux without bash or make.
 
-    python tools/build.py assets [--check]        generate sample spaces + avatars
+    python tools/build.py assets [--check] [--city]
+                                                  generate sample spaces + avatars
     python tools/build.py native [-t TARGET] [--release]
                                                   build the GDExtension into client/bin
     python tools/build.py test [core|gut|go|all] [--race]
@@ -71,6 +72,8 @@ EXPORTS = {
 # Android); iOS needs Metal, which only a macOS host bakes, so its preset has
 # the baker off.
 BAKE_RENDERER = {"windows": "forward_plus", "android": "mobile"}
+# Samples too heavy for every run (hundreds of MB): built only when asked.
+HEAVY_SAMPLES = {"city"}
 GO_MODULES = ["server", "proto/go", "tools/loadbot"]
 WSD_TARGETS = [(o, a) for o in ("linux", "windows", "darwin") for a in ("amd64", "arm64")]
 EXE = ".exe" if os.name == "nt" else ""
@@ -106,10 +109,13 @@ def build_dir(target: str, release: bool) -> Path:
 # --- assets -----------------------------------------------------------------
 
 
-def cmd_assets(check: bool = False) -> None:
-    """Sample spaces (samples/*/generate.py) and the built-in avatars."""
+def cmd_assets(check: bool = False, city: bool = False) -> None:
+    """Sample spaces (samples/*/generate.py) and the built-in avatars.
+    Heavy samples (the M5 city) only with city=True."""
     py = sys.executable
     for gen in sorted((ROOT / "samples").glob("*/generate.py")):
+        if gen.parent.name in HEAVY_SAMPLES and not city:
+            continue
         run(py, gen, *(["--check"] if check else []))
     # Bundle plaza with the app (res://spaces/plaza) so exports open it offline.
     bundled = CLIENT / "spaces" / "plaza"
@@ -363,7 +369,7 @@ def cmd_pack(spaces: list[Path], out: Path) -> None:
     pack = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(pack)
     if not spaces:
-        spaces = sorted(p.parent for p in (ROOT / "samples").glob("*/space.json"))
+        spaces = sorted(p.parent for p in (ROOT / "samples").glob("*/space.json") if p.parent.name not in HEAVY_SAMPLES)
     exe = gltfpack()
     for space in spaces:
         dest = out / space.resolve().name
@@ -383,6 +389,7 @@ def main() -> None:
 
     a = sub.add_parser("assets", help="generate sample spaces and avatars")
     a.add_argument("--check", action="store_true", help="fail if a committed space.json is stale")
+    a.add_argument("--city", action="store_true", help="also the M5 city sample (about 340 MB, about 20 s)")
 
     n = sub.add_parser("native", help="build the GDExtension")
     n.add_argument("-t", "--target", choices=TARGETS, default=host_target())
@@ -410,13 +417,13 @@ def main() -> None:
     p.add_argument("--check", action="store_true", help="fail if generated code is out of date")
 
     k = sub.add_parser("pack", help="pack spaces with gltfpack (meshopt geometry, KTX2 textures)")
-    k.add_argument("spaces", nargs="*", type=Path, help="space folders (default: samples/*)")
+    k.add_argument("spaces", nargs="*", type=Path, help="space folders (default: samples/* except the city)")
     k.add_argument("-o", "--out", type=Path, default=BUILD / "packed", help="output root (default: build/packed)")
 
     args = ap.parse_args()
     match args.cmd:
         case "assets":
-            cmd_assets(args.check)
+            cmd_assets(args.check, args.city)
         case "native":
             cmd_native(args.target, args.release)
         case "test":

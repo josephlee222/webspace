@@ -13,7 +13,7 @@ Plain Python 3.10+ (standard library only). Needs on PATH: `cmake` 3.28+, `ninja
 
 | Command | Does |
 | --- | --- |
-| `assets [--check]` | Generates the sample spaces and avatars (not committed) and copies plaza into `client/spaces/`. `--check` fails if a committed `space.json` is stale |
+| `assets [--check] [--city]` | Generates the sample spaces and avatars (not committed) and copies plaza into `client/spaces/`. `--check` fails if a committed `space.json` is stale. `--city` adds the heavy M5 city (340 MB) |
 | `native [-t TARGET] [--release]` | Builds the GDExtension into `client/bin/`. Targets: `linux-x64`, `windows-x64`, `macos`, `android-arm64`, `ios-arm64` (default: this machine). Debug in `build/TARGET`, release in `build/TARGET-release` |
 | `test [core\|gut\|go\|all] [--race]` | Catch2 (core + protocol round-trips), GUT (installs the pinned GUT, generates and packs assets, builds wsd for the room tests), Go (gofmt, vet, tests for server, proto/go, tools/loadbot). Extra GUT args after `--`, e.g. `test gut -- -gselect=test_portals` |
 | `fuzz [--seconds N]` | libFuzzer run of each parser (clang; Linux needs `libclang-rt-18-dev`) |

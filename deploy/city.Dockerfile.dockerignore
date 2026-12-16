@@ -1,0 +1,10 @@
+# Only what deploy/city.Dockerfile copies.
+*
+!server/
+!proto/go/
+!samples/city/
+!tools/build.py
+!tools/pack/
+!tools/gltfgen/
+**/__pycache__
+**/*.glb

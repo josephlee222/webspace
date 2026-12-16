@@ -50,6 +50,7 @@ var _title := ""
 
 
 func _ready() -> void:
+	Ui.colors_changed.connect(_on_colors_changed)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_bar()
@@ -242,8 +243,15 @@ func toggle_bookmark() -> void:
 	var a := bookmark_address()
 	if a == "":
 		return
-	var on := Places.toggle_bookmark(a, String(runtime.current_manifest.get("title", "")))
-	Toast.say(self, "Bookmark added" if on else "Bookmark removed")
+	var t := String(runtime.current_manifest.get("title", ""))
+	var on := Places.toggle_bookmark(a, t)
+	if on:
+		Snackbar.say("Bookmark added", "", Callable(), Snackbar.SHORT, true)
+	else:
+		Snackbar.say("Bookmark removed", "Undo", func() -> void:
+			if not Places.is_bookmarked(a):
+				Places.toggle_bookmark(a, t)
+			_update_star(), Snackbar.LONG, true)
 	_update_star()
 
 
@@ -398,4 +406,10 @@ func _update_buttons() -> void:
 	address_sheet.set_enabled(&"forward", runtime.history.can_forward())
 	address_sheet.set_enabled(&"reload", runtime.current_url != "")
 	address_sheet.set_enabled(&"bookmark", runtime.current_url != "")
+	_update_star()
+
+
+func _on_colors_changed() -> void:
+	if pill_lock:
+		_update_pill()
 	_update_star()

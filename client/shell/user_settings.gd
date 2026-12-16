@@ -36,6 +36,10 @@ const LAST_SPACE := "webspace/last_space"
 const SEPARATE_IDENTITY := "webspace/separate_identity"
 ## Desktop: a click on the world captures the mouse for looking.
 const CLICK_TO_LOOK := "webspace/click_to_look"
+## Colour scheme: "dark", "light" or "high_contrast" (UiTokens.SCHEME_IDS).
+const THEME := "webspace/theme"
+## Let a space tint buttons and links with its accent colour.
+const SPACE_COLORS := "webspace/space_colors"
 ## Release builds: the full debug panel (debug builds always have it).
 const DEV_TOOLS := "webspace/dev_tools"
 
@@ -56,6 +60,8 @@ const DEFAULTS := {
 	SEPARATE_IDENTITY: true,
 	CLICK_TO_LOOK: true,
 	DEV_TOOLS: false,
+	THEME: "dark",
+	SPACE_COLORS: true,
 }
 
 

@@ -17,6 +17,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	Snackbar.clear_all()
 	_server.stop()
 	Places.flush()
 	Places.open(ProjectSettings.globalize_path(Places.FILE))
@@ -85,9 +86,54 @@ func test_bookmarks_row_and_menu() -> void:
 	assert_true(main.start_page.bookmarks_box.visible)
 	var chip := main.start_page.bookmarks_flow.get_child(0) as Card
 	chip.long_pressed.emit()
-	main.start_page._on_menu(2)  # Remove bookmark
+	var menu: Menu = main.start_page.menu
+	assert_not_null(menu, "a hold opens the card menu")
+	assert_true(menu.is_open())
+	assert_eq(UiStack.top(), menu, "the menu is on top")
+	menu.list.item(&"remove_bookmark").pressed.emit()
 	await wait_process_frames(1)
+	assert_false(menu.is_open(), "picking closes the menu")
 	assert_false(main.start_page.bookmarks_box.visible, "removed: the row hides")
+	var bar := Snackbar.current()
+	assert_not_null(bar, "a snackbar offers Undo")
+	bar.action_button.pressed.emit()
+	await wait_process_frames(1)
+	assert_true(main.start_page.bookmarks_box.visible, "Undo brings the bookmark back")
+	Snackbar.clear_all()
+
+
+func test_rename_bookmark_dialog() -> void:
+	var a := _server.url("/plaza")
+	Places.store.add_bookmark(a, "Plaza")
+	var main := _main()
+	await wait_process_frames(2)
+	var d: Dialog = main.start_page.rename(a, "Plaza")
+	await wait_process_frames(2)
+	assert_eq(UiStack.top(), d, "the dialog is on top")
+	assert_eq(d.field.text, "Plaza", "starts with the current name")
+	d.field.text = "Town square"
+	d.field.edit.text_submitted.emit(d.field.text)  # Enter saves
+	await wait_process_frames(1)
+	assert_false(d.is_open())
+	assert_eq(Places.bookmarks()[0].title, "Town square")
+
+
+func test_page_shrinks_after_turning_to_portrait() -> void:
+	for i in 6:
+		Places.store.visit("https://s%d.example.org/space" % i, "Space %d" % i, "")
+	var host := Control.new()
+	host.size = Vector2(1280, 720)
+	add_child_autofree(host)
+	var page := StartPage.new()
+	host.add_child(page)
+	await wait_process_frames(2)
+	assert_gt(page._column.size.x, 1000.0, "wide column on a wide screen")
+	host.size = Vector2(400, 860)  # rotated to portrait
+	await wait_process_frames(3)
+	assert_lte(page._column.size.x, 400.0, "the column fits the narrow screen")
+	assert_lte(page.size.x, 400.0, "and so does the page")
+	assert_eq(page.recent_grid.columns, 2, "2 recent columns when narrow")
+	assert_lte(page.sample_button.size.x, 400.0, "the sample button wraps")
 
 
 func test_500_history_entries_build_the_page_quickly() -> void:

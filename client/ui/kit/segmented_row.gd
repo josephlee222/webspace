@@ -10,11 +10,9 @@ var _group := ButtonGroup.new()
 
 
 func _init(title := "", options: PackedStringArray = [], index := 0) -> void:
-	var l := Label.new()
-	l.text = title
-	add_child(l)
+	add_child(Text.body(title))
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
+	row.theme_type_variation = &"SnugHBox"
 	add_child(row)
 	for i in options.size():
 		var b := Button.new()

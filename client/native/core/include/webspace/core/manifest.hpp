@@ -62,6 +62,9 @@ struct Manifest {
     std::string spawn;
     double gravity = -9.81;
     std::optional<Url> sky;
+    // The space's UI accent colour, "#rrggbb" (lower case), or empty. The
+    // client checks it for contrast and the person can turn it off.
+    std::string accent;
     // Session API of the space's room (wsd injects "realtime": {"session":
     // "/api/session"}); none = single-player. Same origin as url.
     std::optional<Url> realtime_session;

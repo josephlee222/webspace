@@ -49,6 +49,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	Ui.colors_changed.connect(queue_redraw)
 	Ui.scale_changed.connect(func(_s: float) -> void: _refresh())
 	_refresh()
 
@@ -112,7 +113,7 @@ func _notification(what: int) -> void:
 func _draw() -> void:
 	var r := size.x * 0.5
 	var c := size * 0.5
-	var fill := Ui.color(&"chrome")
+	var fill := Ui.color(&"overlay")
 	fill.a = 0.82 if not is_held() else 0.95
 	draw_circle(c, r, fill, true, -1.0, true)
 	draw_arc(c, r - 0.5, 0, TAU, 48, Color(1, 1, 1, 0.14), 1.0, true)
@@ -126,4 +127,4 @@ func _draw() -> void:
 		var fs := roundi(Ui.dp(12))
 		var label := str(badge) if badge < 100 else "99+"
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(font, bc + Vector2(-w * 0.5, fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Ui.color(&"chrome"))
+		draw_string(font, bc + Vector2(-w * 0.5, fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Ui.color(&"overlay"))

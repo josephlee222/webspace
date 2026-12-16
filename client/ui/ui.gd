@@ -1,18 +1,21 @@
 extends Node
 ## The UI kit's entry point (plan M6.18), registered as the `Ui` autoload.
 ##
-## The look lives in one file, res://ui/theme.tres, which project.godot sets
-## as the project theme, so every Control uses it with no per-screen setup.
-## Sizes in that file are dp at UI size 1.0. set_ui_scale() rewrites the
-## project theme's sizes from an untouched copy, so restyling stays a
-## theme.tres edit and the UI size setting (0.8x to 1.5x) needs no code in
-## the screens.
+## The look comes from design tokens (UiTokens) through ThemeBuilder; its
+## dark output is saved as res://ui/theme.tres, which project.godot sets as
+## the project theme, so every Control uses it with no per-screen setup.
+## Sizes are dp at UI size 1.0. set_ui_scale() rewrites the project theme's
+## sizes from an unscaled build, and set_scheme() / set_space_accent()
+## rebuild that build, so the UI size (0.8x to 1.5x), the colour scheme and
+## a space's accent colour need no code in the screens.
 ##
 ## Icons are Lucide SVGs rasterised at the exact pixel size they are drawn
 ## at (see UiIcons), tinted white so Button's icon colours and modulate tint
 ## them.
 
 signal scale_changed(scale: float)
+## The colour scheme or accent changed (after the theme is rebuilt).
+signal colors_changed
 
 const THEME_PATH := "res://ui/theme.tres"
 const MIN_SCALE := 0.8
@@ -26,12 +29,20 @@ const MIN_TOUCH := 48.0
 var ui_scale := 1.0
 ## Window pixels per dp from the screen's density (Platform.dp_scale).
 var dp_scale := 1.0
+## The colour scheme (Settings > Theme).
+var scheme := UiTokens.Scheme.DARK
+## Whether a space may tint the UI with its accent colour (Settings).
+var space_colors := true
+## The current space's accent colour, transparent for none.
+var space_accent := Color(0, 0, 0, 0)
 
 var _base: Theme
 var _icons := {}  # "name@px" -> Texture2D
 
 
 func _ready() -> void:
+	scheme = UiTokens.scheme_from_id(str(UserSettings.get_value(UserSettings.THEME)))
+	space_colors = bool(UserSettings.get_value(UserSettings.SPACE_COLORS))
 	set_ui_scale(UserSettings.ui_scale())
 	# Canvas units are dp: the root window's content scale follows the
 	# screen's density instead of stretching a fixed 1280x720 canvas, so a
@@ -77,12 +88,59 @@ func set_ui_scale(value: float) -> void:
 		push_error("Ui: no project theme; set gui/theme/custom to %s" % THEME_PATH)
 		return
 	if _base == null:
-		_base = ResourceLoader.load(THEME_PATH, "", ResourceLoader.CACHE_MODE_IGNORE) as Theme
+		_base = _build_base()
 	ui_scale = value
 	scale_theme(_base, theme, value)
 	_icons.clear()
+	_add_icons(theme)
 	get_tree().root.propagate_notification(Control.NOTIFICATION_THEME_CHANGED)
 	scale_changed.emit(value)
+
+
+## Theme icons that are rasterised at run time (at the screen's pixel
+## size), for Controls that draw them untinted: TabBar's close icon would
+## otherwise be white on the light scheme's white tab.
+func _add_icons(theme: Theme) -> void:
+	theme.set_icon(&"close", &"TabBar", icon(&"x", 16, color(&"muted")))
+
+
+## Switches the colour scheme; every Control restyles at once.
+func set_scheme(value: UiTokens.Scheme) -> void:
+	if value == scheme:
+		return
+	scheme = value
+	_rebuild()
+
+
+## A space's accent colour (from its manifest), or a transparent colour to
+## clear it. Ignored when Settings turns space colours off or the colour
+## is hard to read on this scheme (UiTokens.with_accent).
+func set_space_accent(value: Color) -> void:
+	if value == space_accent:
+		return
+	space_accent = value
+	_rebuild()
+
+
+func set_space_colors(on: bool) -> void:
+	if on == space_colors:
+		return
+	space_colors = on
+	_rebuild()
+
+
+func _build_base() -> Theme:
+	var accent := space_accent if space_colors else Color(0, 0, 0, 0)
+	if scheme == UiTokens.Scheme.DARK and accent.a == 0.0:
+		# Same as ThemeBuilder's dark output (test_ui_tokens), already on disk.
+		return ResourceLoader.load(THEME_PATH, "", ResourceLoader.CACHE_MODE_IGNORE) as Theme
+	return ThemeBuilder.for_scheme(scheme, accent)
+
+
+func _rebuild() -> void:
+	_base = _build_base()
+	set_ui_scale(ui_scale)
+	colors_changed.emit()
 
 
 ## dp at the current UI size to canvas units.
@@ -97,12 +155,27 @@ func color(name: StringName) -> Color:
 
 
 ## Icon `name` (a file in res://ui/icons, without .svg) at `size_dp`.
-func icon(name: StringName, size_dp := 20.0) -> Texture2D:
+## White by default, for Buttons that colour icons themselves; pass `tint`
+## where nothing else does (a TabBar's close icon).
+func icon(name: StringName, size_dp := 20.0, tint := Color.WHITE) -> Texture2D:
 	var logical := size_dp * ui_scale
 	var px := maxi(1, roundi(logical * _canvas_scale()))
-	var key := "%s@%d" % [name, px]
+	var key := "%s@%d#%s" % [name, px, tint.to_html()]
 	if not _icons.has(key):
-		_icons[key] = UiIcons.texture(name, px, logical)
+		_icons[key] = UiIcons.texture(name, px, logical, tint)
+	return _icons[key]
+
+
+## A transparent icon `size_dp` square: keeps labels aligned in lists
+## where only some rows have an icon (unchecked menu items).
+func blank_icon(size_dp := 20.0) -> Texture2D:
+	var logical := size_dp * ui_scale
+	var key := "blank@%d" % roundi(logical)
+	if not _icons.has(key):
+		var img := Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
+		var tex := ImageTexture.create_from_image(img)
+		tex.set_size_override(Vector2i(roundi(logical), roundi(logical)))
+		_icons[key] = tex
 	return _icons[key]
 
 

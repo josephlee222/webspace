@@ -23,11 +23,11 @@ var _slot := InputRemap.Slot.KEYS
 func _init(settings_path := UserSettings.PATH) -> void:
 	path = settings_path
 	name = "Remap"
-	add_theme_constant_override("separation", roundi(Ui.dp(4)))
+	theme_type_variation = &"SnugVBox"
 	var head := HBoxContainer.new()
 	add_child(head)
-	var title := Label.new()
-	title.text = "Keyboard and controller"
+	var title := Text.heading("Keyboard and controller")
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	var reset := Button.new()
@@ -41,10 +41,8 @@ func _init(settings_path := UserSettings.PATH) -> void:
 		var row := HBoxContainer.new()
 		row.name = String(action)
 		row.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
-		row.add_theme_constant_override("separation", roundi(Ui.dp(8)))
 		add_child(row)
-		var l := Label.new()
-		l.text = InputRemap.LABELS.get(action, String(action).capitalize())
+		var l := Text.body(InputRemap.LABELS.get(action, String(action).capitalize()))
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(l)

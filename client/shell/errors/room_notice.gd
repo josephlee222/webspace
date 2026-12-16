@@ -30,7 +30,7 @@ func _init() -> void:
 	name = "RoomNotice"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_to_group(&"back_closable")
+	UiStack.track(self, UiStack.Layer.DIALOG)
 	_build_banner()
 	_build_card()
 
@@ -63,10 +63,9 @@ func _build_banner() -> void:
 	row.add_child(banner_label)
 	var retry := Button.new()
 	retry.name = "RetryNow"
-	retry.theme_type_variation = &"FlatButton"
+	retry.theme_type_variation = &"TextButton"
 	retry.text = ErrorCatalog.ACTIONS.retry_now
 	retry.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
-	retry.add_theme_color_override("font_color", Ui.color(&"link"))
 	retry.pressed.connect(func() -> void: run("retry_now"))
 	row.add_child(retry)
 	add_child(banner)
@@ -157,6 +156,7 @@ func show_problem(problem_kind: String, message: String) -> void:
 	card_text.custom_minimum_size.x = card.custom_minimum_size.x - Ui.dp(32)
 	_fit_card()
 	_fit_card.call_deferred()  # again once wrapped text knows its height
+	UiStack.raise(self)
 	Motion.show(card, Motion.Kind.FADE)  # no slide: _fit_card moves it once more
 	if password.visible and not Platform.is_mobile():
 		password.grab_focus.call_deferred()

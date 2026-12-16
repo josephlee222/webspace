@@ -13,11 +13,11 @@ extends RefCounted
 
 const DIR := "res://ui/icons"
 const NAMES: Array[StringName] = [
-	&"box", &"chevron-left", &"chevron-right", &"chevrons-up", &"circle-arrow-up", &"download",
-	&"ellipsis", &"file-warning", &"hard-drive", &"history", &"house", &"key-round", &"loader-circle",
-	&"lock", &"lock-open", &"message-circle", &"plus", &"rotate-cw", &"route", &"search", &"search-x",
-	&"send", &"server-crash", &"settings", &"shield-alert", &"star", &"trash-2", &"triangle-alert",
-	&"user-x", &"users", &"wifi-off", &"x",
+	&"box", &"check", &"chevron-left", &"chevron-right", &"chevrons-up", &"circle-arrow-up", &"download",
+	&"ellipsis", &"external-link", &"eye", &"eye-off", &"file-warning", &"hard-drive", &"history", &"house",
+	&"key-round", &"loader-circle", &"lock", &"lock-open", &"message-circle", &"pencil", &"plus",
+	&"rotate-cw", &"route", &"search", &"search-x", &"send", &"server-crash", &"settings", &"shield-alert",
+	&"star", &"star-off", &"trash-2", &"triangle-alert", &"user-x", &"users", &"wifi-off", &"x",
 ]
 
 
@@ -27,8 +27,8 @@ static func has(name: StringName) -> bool:
 
 ## `name` rasterised to `px` pixels square, shown at `logical` canvas units.
 ## A missing name logs an error and gives a visible placeholder.
-static func texture(name: StringName, px: int, logical: float) -> Texture2D:
-	var img := _rasterise(name, px)
+static func texture(name: StringName, px: int, logical: float, tint := Color.WHITE) -> Texture2D:
+	var img := _rasterise(name, px, tint)
 	if img == null:
 		push_error("UiIcons: no icon named '%s'" % name)
 		img = Image.create_empty(px, px, false, Image.FORMAT_RGBA8)
@@ -38,14 +38,17 @@ static func texture(name: StringName, px: int, logical: float) -> Texture2D:
 	return tex
 
 
-static func _rasterise(name: StringName, px: int) -> Image:
+static func _rasterise(name: StringName, px: int, tint := Color.WHITE) -> Image:
 	if not has(name):
 		return null
 	var svg := FileAccess.get_file_as_string("%s/%s.svg" % [DIR, name])
 	if svg.is_empty():
 		return null
-	# White strokes, so Button icon colours and modulate tint the icon.
-	svg = svg.replace("currentColor", "#ffffff")
+	# White strokes by default, so Button icon colours and modulate tint
+	# the icon.
+	svg = svg.replace("currentColor", "#" + tint.to_html(false))
+	if tint.a < 1.0:
+		svg = svg.replace("<svg ", "<svg opacity=\"%.3f\" " % tint.a)
 	var img := Image.new()
 	if img.load_svg_from_string(svg, px / 24.0) != OK:  # Lucide draws on 24x24
 		return null

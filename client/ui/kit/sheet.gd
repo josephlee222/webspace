@@ -22,7 +22,7 @@ func _init() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	# Android Back and Esc close the topmost open sheet first (plan M6.12).
-	add_to_group(&"back_closable")
+	UiStack.track(self, UiStack.Layer.SHEET)
 	var box := VBoxContainer.new()
 	add_child(box)
 	var head := HBoxContainer.new()
@@ -76,9 +76,8 @@ func toggle() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed(&"ui_cancel"):
+	if visible and event.is_action_pressed(&"ui_cancel") and UiStack.top() == self:
 		close()
-		get_viewport().set_input_as_handled()
 		get_viewport().set_input_as_handled()
 
 

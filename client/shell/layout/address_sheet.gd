@@ -30,9 +30,9 @@ func _init() -> void:
 	name = "AddressSheet"
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	add_to_group(&"back_closable")
+	UiStack.track(self, UiStack.Layer.SHEET)
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.45)
+	dim.color = Ui.color(&"scrim")
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	dim.gui_input.connect(func(e: InputEvent) -> void:
 		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:
@@ -43,7 +43,6 @@ func _init() -> void:
 	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE)
 	add_child(panel)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", roundi(Ui.dp(10)))
 	panel.add_child(box)
 	var row := HBoxContainer.new()
 	box.add_child(row)
@@ -63,16 +62,13 @@ func _init() -> void:
 	var cancel := Button.new()
 	cancel.name = "Cancel"
 	cancel.text = "Cancel"
-	cancel.theme_type_variation = &"FlatButton"
+	cancel.theme_type_variation = &"TextButton"
 	cancel.focus_mode = Control.FOCUS_NONE
-	cancel.add_theme_color_override("font_color", Ui.color(&"link"))
 	cancel.custom_minimum_size = Vector2(Ui.dp(Ui.MIN_TOUCH), Ui.dp(Ui.MIN_TOUCH))
 	cancel.pressed.connect(close)
 	row.add_child(cancel)
 	chips = HFlowContainer.new()
 	chips.name = "Commands"
-	chips.add_theme_constant_override("h_separation", roundi(Ui.dp(8)))
-	chips.add_theme_constant_override("v_separation", roundi(Ui.dp(8)))
 	box.add_child(chips)
 	for c: Array in COMMANDS:
 		var id: StringName = c[0]

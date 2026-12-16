@@ -18,6 +18,7 @@ config/quit_on_go_back=false
 Ui="*res://ui/ui.gd"
 Motion="*res://shell/motion.gd"
 Places="*res://shell/places/places.gd"
+UiStack="*res://ui/ui_stack.gd"
 
 [display]
 

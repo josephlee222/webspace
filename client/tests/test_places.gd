@@ -12,6 +12,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	Snackbar.clear_all()
 	Places.flush()
 	Places.open(ProjectSettings.globalize_path(Places.FILE))
 	_remove_dir(_dir)
@@ -45,7 +46,7 @@ func test_star_adds_and_removes_a_bookmark() -> void:
 	shell.star_button.pressed.emit()
 	assert_true(Places.is_bookmarked("https://a.example/plaza#fountain"), "the bookmark keeps the spawn")
 	assert_eq(Places.bookmarks()[0].title, "Plaza")
-	assert_true(shell.get_children().any(func(n: Node) -> bool: return n is Toast), "a toast says so")
+	assert_eq(Snackbar.current().label.text, "Bookmark added", "a snackbar says so")
 	var key := InputEventKey.new()
 	key.keycode = KEY_D
 	key.ctrl_pressed = true
@@ -63,17 +64,24 @@ func test_history_sheet_searches_and_deletes() -> void:
 	sheet.open()
 	assert_eq(sheet.rows.get_child_count(), 6)
 	sheet.search.text = "sunny"
-	sheet.search.text_changed.emit("sunny")
+	sheet.search.edit.text_changed.emit("sunny")
 	await wait_process_frames(1)
 	var rows := sheet.rows.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
 	assert_eq(rows.size(), 1, "search narrows the list")
 	watch_signals(sheet)
-	var open_button := rows[0].get_child(0) as Button
-	open_button.pressed.emit()
+	var row := rows[0] as ListRow
+	assert_eq(row.title, "Sunny park")
+	row.pressed.emit()
 	assert_signal_emitted_with_parameters(sheet, "open_requested", ["https://park.example/x"])
-	(rows[0].get_child(1) as Button).pressed.emit()
+	(row.trailing.get_node("Remove") as Button).pressed.emit()
 	assert_eq(Places.history(10).size(), 5, "x removes one entry")
 	sheet.clear_button.pressed.emit()
+	assert_eq(Places.history(10).size(), 5, "clear all asks first")
+	assert_eq(UiStack.top(), sheet.dialog, "the question is on top")
+	sheet.dialog.dismiss()
+	assert_eq(Places.history(10).size(), 5, "Back keeps the history")
+	sheet.clear_button.pressed.emit()
+	sheet.dialog.choose(&"ok")
 	assert_eq(Places.history(10).size(), 0, "clear all")
 
 

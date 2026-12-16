@@ -22,9 +22,10 @@ var recent_grid: GridContainer
 var recent_empty: Label
 var sample_button: Button
 var _column: VBoxContainer
+var logo: TextureRect
 var _scroll: ScrollContainer
-var _menu: PopupMenu
-var _menu_target := {}
+## The open card menu (a popover or action sheet), if any.
+var menu: Menu
 var _dirty := true
 
 
@@ -46,6 +47,10 @@ func _ready() -> void:
 	margin.add_child(_column)
 	_build()
 	resized.connect(_layout)
+	if get_parent_control():
+		get_parent_control().resized.connect(_layout)
+	else:
+		get_viewport().size_changed.connect(_layout)
 	Ui.scale_changed.connect(func(_s: float) -> void: _layout())
 	Places.changed.connect(func() -> void:
 		_dirty = true
@@ -61,14 +66,13 @@ func _ready() -> void:
 func _build() -> void:
 	var head := HBoxContainer.new()
 	_column.add_child(head)
-	var logo := TextureRect.new()
+	logo = TextureRect.new()
 	logo.texture = Ui.icon(&"box", 30)
 	logo.modulate = Ui.color(&"accent")
+	Ui.colors_changed.connect(_on_colors_changed)
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	head.add_child(logo)
-	var name_label := Label.new()
-	name_label.theme_type_variation = &"TitleLabel"
-	name_label.text = "Webspace"
+	var name_label := Text.title("Webspace")
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(name_label)
 	var settings := IconButton.make(&"settings", "Settings (Ctrl+,)", func() -> void: settings_requested.emit())
@@ -112,9 +116,7 @@ func _build() -> void:
 	recent_box.add_child(recent_head)
 	recent_grid = GridContainer.new()
 	recent_box.add_child(recent_grid)
-	recent_empty = Label.new()
-	recent_empty.theme_type_variation = &"MutedLabel"
-	recent_empty.text = "Spaces you open show up here."
+	recent_empty = Text.muted("Spaces you open show up here.")
 	recent_box.add_child(recent_empty)
 
 	sample_button = Button.new()
@@ -123,21 +125,17 @@ func _build() -> void:
 	sample_button.icon = Ui.icon(&"box", 22)
 	sample_button.text = "Try a sample: Plaza · built into the app, works offline"
 	sample_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	# Wraps on narrow screens instead of holding the whole page wide.
+	sample_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sample_button.focus_mode = Control.FOCUS_NONE
 	sample_button.custom_minimum_size.y = Ui.dp(56)
 	sample_button.pressed.connect(func() -> void: sample_requested.emit())
 	_column.add_child(sample_button)
 
-	_menu = PopupMenu.new()
-	_menu.id_pressed.connect(_on_menu)
-	add_child(_menu)
-
 
 func _section_head(title: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	var l := Label.new()
-	l.theme_type_variation = &"HeadingLabel"
-	l.text = title
+	var l := Text.heading(title)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(l)
@@ -196,8 +194,7 @@ func _bookmark_chip(b: Dictionary) -> Card:
 	star.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dot.add_child(star)
 	row.add_child(dot)
-	var l := Label.new()
-	l.text = b.title if b.title != "" else Places.host_of(b.address)
+	var l := Text.body(b.title if b.title != "" else Places.host_of(b.address))
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(l)
 	var target: String = b.address
@@ -211,7 +208,7 @@ func _recent_card(e: Dictionary) -> Card:
 	card.tooltip_text = e.address
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 0)
+	box.theme_type_variation = &"FlushVBox"
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(box)
 	var picture := Panel.new()
@@ -234,75 +231,64 @@ func _recent_card(e: Dictionary) -> Card:
 		if is_instance_valid(thumb):
 			thumb.texture = tex)
 	var text := MarginContainer.new()
-	for side in ["left", "right"]:
-		text.add_theme_constant_override("margin_" + side, roundi(Ui.dp(12)))
-	text.add_theme_constant_override("margin_top", roundi(Ui.dp(10)))
-	text.add_theme_constant_override("margin_bottom", roundi(Ui.dp(12)))
+	text.theme_type_variation = &"Pad12"
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(text)
 	var lines := VBoxContainer.new()
-	lines.add_theme_constant_override("separation", 2)
+	lines.theme_type_variation = &"TightVBox"
 	text.add_child(lines)
-	var title := Label.new()
-	title.text = e.title if e.title != "" else Places.host_of(e.address)
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	title.clip_text = true
+	var title := Text.line(e.title if e.title != "" else Places.host_of(e.address))
 	lines.add_child(title)
-	var sub := Label.new()
-	sub.theme_type_variation = &"CaptionLabel"
-	sub.text = "%s · %s" % [Places.host_of(e.address), Places.when(e.last_visit)]
-	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	sub.clip_text = true
-	lines.add_child(sub)
+	lines.add_child(Text.line("%s · %s" % [Places.host_of(e.address), Places.when(e.last_visit)], &"CaptionLabel"))
 	var target: String = e.address
 	card.pressed.connect(func() -> void: open_requested.emit(target))
 	card.long_pressed.connect(func() -> void: _open_menu(card, {"bookmark": false, "address": target, "title": title.text}))
 	return card
 
 
+## The card menu: Open, then Rename and Remove for bookmarks or Remove for
+## recent spaces. A popover on desktop, an action sheet on phones.
 func _open_menu(at: Control, target: Dictionary) -> void:
-	_menu_target = target
-	_menu.clear()
-	_menu.add_item("Open", 0)
+	var items: Array = [{id = &"open", text = "Open", icon = &"external-link"}]
 	if target.bookmark:
-		_menu.add_item("Rename", 1)
-		_menu.add_item("Remove bookmark", 2)
+		items.append({id = &"rename", text = "Rename", icon = &"pencil"})
+		items.append({id = &"remove_bookmark", text = "Remove bookmark", icon = &"star-off", destructive = true})
 	else:
-		_menu.add_item("Remove from history", 3)
-	var r := at.get_screen_transform() * Rect2(Vector2.ZERO, at.size)
-	_menu.popup(Rect2i(Vector2i(r.position + Vector2(0, r.size.y)), Vector2i.ZERO))
+		items.append({id = &"remove_history", text = "Remove from history", icon = &"trash-2", destructive = true})
+	menu = Menu.make(items, target.title)
+	menu.picked.connect(_on_menu.bind(target))
+	menu.open_at(at)
 
 
-func _on_menu(id: int) -> void:
-	var a: String = _menu_target.get("address", "")
+func _on_menu(id: StringName, target: Dictionary) -> void:
+	var a: String = target.get("address", "")
+	var t: String = target.get("title", "")
 	match id:
-		0:
+		&"open":
 			open_requested.emit(a)
-		1:
-			_rename(a, _menu_target.get("title", ""))
-		2:
+		&"rename":
+			rename(a, t)
+		&"remove_bookmark":
 			Places.remove_bookmark(a)
-		3:
+			Snackbar.say("Bookmark removed", "Undo", func() -> void:
+				if not Places.is_bookmarked(a):
+					Places.toggle_bookmark(a, t))
+		&"remove_history":
 			Places.remove_history(a)
+			Snackbar.say("Removed from history", "", Callable(), Snackbar.SHORT)
 
 
-func _rename(target: String, current: String) -> void:
-	var dialog := ConfirmationDialog.new()
-	dialog.title = "Rename bookmark"
-	var edit := LineEdit.new()
-	edit.text = current
-	edit.select_all_on_focus = true
-	dialog.add_child(edit)
-	dialog.register_text_enter(edit)
-	dialog.confirmed.connect(func() -> void:
-		if edit.text.strip_edges() != "":
-			Places.rename_bookmark(target, edit.text.strip_edges()))
-	dialog.visibility_changed.connect(func() -> void:
-		if not dialog.visible:
-			dialog.queue_free())
-	add_child(dialog)
-	dialog.popup_centered(Vector2i(roundi(Ui.dp(360)), 0))
-	edit.grab_focus()
+## Asks for a bookmark's new name.
+func rename(target: String, current: String) -> Dialog:
+	var d := Dialog.make("Rename bookmark")
+	d.add_field("", current, "Name")
+	d.add_action(Dialog.CANCEL, "Cancel")
+	d.add_action(&"save", "Save", Dialog.Style.ACCENT)
+	d.chosen.connect(func(id: StringName, text: String) -> void:
+		if id == &"save" and text.strip_edges() != "":
+			Places.rename_bookmark(target, text.strip_edges()))
+	d.open()
+	return d
 
 
 func _submit(text: String) -> void:
@@ -314,8 +300,8 @@ func _submit(text: String) -> void:
 	open_requested.emit(text)
 
 
-## One column up to 1040 dp wide, centred; 2 recent columns on phones, 4
-## on larger screens.
+## One column up to 1040 dp wide, centred; 2 recent columns on phones and
+## narrow windows, 4 otherwise.
 func _layout() -> void:
 	var compact := Ui.is_compact(get_viewport())
 	var pad := Ui.dp(20 if compact else 40)
@@ -324,6 +310,15 @@ func _layout() -> void:
 		margin.add_theme_constant_override("margin_" + side, roundi(pad))
 	margin.add_theme_constant_override("margin_top", roundi(Ui.dp(28 if compact else 40)))
 	margin.add_theme_constant_override("margin_bottom", roundi(Ui.dp(24)))
-	_column.custom_minimum_size.x = minf(maxf(size.x - pad * 2.0, 0.0), Ui.dp(1040))
+	# The parent's width, not our own: our minimum width is the column's, so
+	# after a rotation to portrait our size would still be the old width.
+	var width := get_parent_area_size().x
+	_column.custom_minimum_size.x = minf(maxf(width - pad * 2.0, 0.0), Ui.dp(1040))
 	_column.add_theme_constant_override("separation", roundi(Ui.dp(22 if compact else 28)))
-	recent_grid.columns = 2 if compact else 4
+	# Columns follow the width we get (a narrow desktop window or a split
+	# screen is not "compact" but still has no room for 4 cards).
+	recent_grid.columns = 2 if compact or width < Ui.dp(640) else 4
+
+
+func _on_colors_changed() -> void:
+	logo.modulate = Ui.color(&"accent")

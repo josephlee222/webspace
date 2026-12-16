@@ -74,6 +74,7 @@ func _ready() -> void:
 	curtain = ColorRect.new()
 	curtain.name = "Curtain"
 	curtain.color = Ui.color(&"bg")
+	Ui.colors_changed.connect(_on_colors_changed)
 	curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	$HUD.add_child(curtain)
@@ -226,13 +227,10 @@ func _build_hud() -> void:
 	hud.register(chat.people_button, HudLayout.Slot.THUMB)
 	stick_hint = Label.new()
 	stick_hint.name = "StickHint"
-	stick_hint.theme_type_variation = &"CaptionLabel"
+	# Over the world, like the chat log: readable on a light floor (U7).
+	stick_hint.theme_type_variation = &"OutlinedCaptionLabel"
 	stick_hint.text = "Move: touch anywhere on the left"
 	stick_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Over the world, like the chat log: readable on a light floor (U7).
-	stick_hint.add_theme_color_override("font_color", Ui.color(&"text"))
-	stick_hint.add_theme_constant_override("outline_size", roundi(Ui.dp(4)))
-	stick_hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	hud.register(stick_hint, HudLayout.Slot.HINT)
 	touch.stick_used.connect(func() -> void:
 		stick_hint.set_meta(&"used", true)
@@ -302,7 +300,7 @@ func _build_desktop() -> void:
 	add_child(mouse_look)
 	mouse_look.gate = func() -> bool:
 		return (
-			runtime.state == SpaceRuntime.State.READY and not _on_start and _top_open() == null
+			runtime.state == SpaceRuntime.State.READY and not _on_start and UiStack.top() == null
 			and not shell.error_page.visible
 		)
 	overlay.mode_changed.connect(func(m: DebugPanel.Mode) -> void:
@@ -337,6 +335,10 @@ func apply_setting(key: String, value: Variant) -> void:
 			Ui.set_ui_scale(float(value))
 		UserSettings.REDUCE_MOTION:
 			Motion.refresh_reduce_motion()
+		UserSettings.THEME:
+			Ui.set_scheme(UiTokens.scheme_from_id(String(value)))
+		UserSettings.SPACE_COLORS:
+			Ui.set_space_colors(bool(value))
 		UserSettings.DISPLAY_NAME:
 			if _arg("--name=") == "":
 				presence.display_name = String(value)
@@ -373,9 +375,8 @@ func apply_setting(key: String, value: Variant) -> void:
 ## Android Back (and the browser-style Back key): close the topmost open
 ## sheet, else go back a space, else to the start page, else leave the app.
 func handle_back() -> void:
-	var open := _top_open()
-	if open:
-		open.close()
+	if UiStack.close_top():
+		pass
 	elif not _on_start and runtime.history and runtime.history.can_back():
 		runtime.back()
 	elif not _on_start:
@@ -387,7 +388,7 @@ func handle_back() -> void:
 			go_home()
 		else:
 			_back_armed_msec = now
-			Toast.say(ui, "Press Back again to leave")
+			Snackbar.say("Press Back again to leave", "", Callable(), BACK_AGAIN_MS / 1000.0, true)
 	else:
 		# Android apps go to the background on Back; desktops quit (B8).
 		Platform.move_to_background(get_tree())
@@ -430,6 +431,7 @@ func _show_start_page(on: bool) -> void:
 		quality.active = not on and runtime.state == SpaceRuntime.State.READY
 	_back_armed_msec = 0
 	if on:
+		Ui.set_space_accent(Color(0, 0, 0, 0))  # the start page is the app's own look
 		avatar.process_mode = Node.PROCESS_MODE_DISABLED
 		curtain.visible = true
 		curtain.modulate.a = 1.0
@@ -457,7 +459,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed(InputActions.MENU):
 		return
-	if _top_open():
+	if UiStack.top():
 		handle_back()
 	else:
 		open_menu()
@@ -502,15 +504,6 @@ func open_menu() -> void:
 	menu.open(runtime.current_root != null and not _on_start)
 
 
-## The topmost open sheet, card or menu, or null.
-func _top_open() -> Node:
-	var open: Node = null
-	for n in get_tree().get_nodes_in_group(&"back_closable"):
-		if n.has_method(&"is_open") and n.is_open():
-			open = n  # tree order: the last one draws on top
-	return open
-
-
 ## A link from a second launch (SingleInstance): a new tab unless this one
 ## is on the start page.
 func _on_handed_link(address: String) -> void:
@@ -532,6 +525,15 @@ func _on_runtime_state(s: SpaceRuntime.State) -> void:
 	# The render scale learns only from frames in a space, never from a load.
 	quality.active = s == SpaceRuntime.State.READY and not _on_start
 	quality.reset_window()
+	if s == SpaceRuntime.State.READY:
+		_apply_space_accent()
+
+
+## The space's accent colour (manifest environment.accent) tints the UI
+## while it is open; Ui checks contrast and the Space colours setting.
+func _apply_space_accent() -> void:
+	var hex := String(runtime.current_manifest.get("accent", ""))
+	Ui.set_space_accent(Color.html(hex) if not _on_start and Color.html_is_valid(hex) else Color(0, 0, 0, 0))
 
 
 func _spawn_avatar() -> void:
@@ -655,3 +657,8 @@ func _status(text: String) -> void:
 	get_tree().create_timer(STATUS_SECONDS).timeout.connect(func() -> void:
 		if id == _status_id and is_instance_valid(label):
 			label.text = "")
+
+
+# A method, not a lambda: connections to a method end when this node is freed.
+func _on_colors_changed() -> void:
+	curtain.color = Ui.color(&"bg")

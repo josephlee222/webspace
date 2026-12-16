@@ -126,6 +126,27 @@ path = "/p"
 dir = "p"
 auth = "allowlist"
 allow = ["not-a-key"]`: "not a base64url",
+		`[[space]]
+path = "/admin"
+dir = "a"`: "reserved",
+		`[admin]
+token = "short"`: "admin.token",
+		`[tls]
+acme = true`: "needs at least one",
+		`[tls]
+acme = true
+domains = ["a.example"]
+cert_file = "c.pem"
+key_file = "k.pem"`: "not both",
+		`[tls]
+cert_file = "c.pem"`: "go together",
+		`[tls]
+acme = true
+domains = ["https://a.example/"]`: "not a host name",
+		`[tls]
+acme = true
+domains = ["a.example"]
+directory_url = "http://insecure.example/dir"`: "want an https URL",
 	}
 	for body, want := range cases {
 		_, err := Load(writeConfig(t, body))
@@ -199,5 +220,33 @@ allow = ["11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"]
 	}
 	if len(rs) != 1 || rs[0].Path != "/vip" || len(rs[0].Allow) != 1 {
 		t.Fatalf("resolved %+v", rs)
+	}
+}
+
+func TestTLSDefaults(t *testing.T) {
+	file := writeConfig(t, `
+data_dir = "."
+[tls]
+acme = true
+domains = ["spaces.example.com"]
+`)
+	c, err := Load(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.TLS.Enabled() || c.Listen != DefaultTLSListen || c.TLS.HTTPListen != DefaultHTTPListen {
+		t.Fatalf("tls defaults: listen %q http %q", c.Listen, c.TLS.HTTPListen)
+	}
+	if want := filepath.Join(filepath.Dir(file), DefaultCertCache); c.TLS.CacheDir != want {
+		t.Fatalf("cache_dir %q, want %q", c.TLS.CacheDir, want)
+	}
+
+	// Without [tls], plain HTTP on the old default port.
+	c, err = Load(writeConfig(t, `data_dir = "."`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.TLS.Enabled() || c.Listen != DefaultListen || c.TLS.HTTPListen != "" {
+		t.Fatalf("plain defaults: %+v listen %q", c.TLS, c.Listen)
 	}
 }

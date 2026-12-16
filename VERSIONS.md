@@ -24,5 +24,7 @@ Every toolchain and dependency version used by the project. Upgrade only in a de
 | City image (M5) | gltfpack built from source: meshoptimizer 9e1f07b + zeux/basis_universal 88e813c | 1.3 | `deploy/city.Dockerfile` |
 | UI font (M6) | Varela Round (SIL OFL 1.1), from google/fonts `ofl/varelaround`, sha256 e1e47eb6… | 2023 release | `client/ui/fonts/` |
 | UI icons (M6) | Lucide (ISC), copied from `lucide-static` | 1.93.0 | `client/ui/icons/`, `client/ui/icons.gd` |
+| Server HTTPS (M6) | golang.org/x/crypto (acme/autocert) | v0.62.0 | `server/go.mod` |
+| ACME test CA (M6) | Pebble, built with `go install` | v2.8.0 | `tools/build.py` (`PEBBLE_VERSION`) |
 | Crypto | Monocypher | 4.0.2 | `client/native/core/CMakeLists.txt` |
 | CI runners | GitHub Actions | `ubuntu-24.04`, `windows-2025`, `macos-15` | `.github/workflows/` |

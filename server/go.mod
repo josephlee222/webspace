@@ -4,10 +4,13 @@ go 1.27
 
 require (
 	github.com/BurntSushi/toml v1.6.0
+	github.com/coder/websocket v1.8.16
 	github.com/google/flatbuffers v26.12.11+incompatible
 	github.com/josephlee222/webspace/proto/go v0.0.0
+	golang.org/x/crypto v0.62.0
+	golang.org/x/net v0.65.0
 )
 
-require github.com/coder/websocket v1.8.16 // indirect
+require golang.org/x/text v0.45.0 // indirect
 
 replace github.com/josephlee222/webspace/proto/go => ../proto/go

@@ -1,0 +1,140 @@
+// wsd admin page. Polls the JSON API every few seconds; every change is a
+// POST with the X-WSD-Admin header (the server refuses POSTs without it).
+"use strict";
+
+const API = "api/";
+const POLL_MS = 3000;
+const $ = (id) => document.getElementById(id);
+
+async function get(path) {
+  const r = await fetch(API + path, { credentials: "same-origin" });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+async function post(path, body) {
+  const r = await fetch(API + path, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json", "X-WSD-Admin": "1" },
+    body: JSON.stringify(body || {}),
+  });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+let toastTimer = 0;
+function toast(text, isError) {
+  const t = $("toast");
+  t.textContent = text;
+  t.className = isError ? "error" : "";
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 3000);
+}
+
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "onclick") e.addEventListener("click", v);
+    else e.setAttribute(k, v);
+  }
+  for (const k of kids) e.append(k);
+  return e;
+}
+
+function bytes(n) {
+  const u = ["B", "KB", "MB", "GB", "TB"];
+  let i = 0;
+  while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+  return n.toFixed(i ? 1 : 0) + " " + u[i];
+}
+
+function duration(s) {
+  const d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60;
+  if (d) return d + "d " + h + "h";
+  if (h) return h + "h " + m + "m";
+  return m + "m " + (s % 60) + "s";
+}
+
+async function act(fn, done) {
+  try {
+    await fn();
+    toast(done);
+    refresh();
+    return true;
+  } catch (e) {
+    toast(e.message, true);
+    return false;
+  }
+}
+
+function renderStatus(st) {
+  $("version").textContent = "v" + st.version + " · " + st.os;
+  $("uptime").textContent = duration(st.uptime_seconds);
+  $("room-count").textContent = st.rooms;
+  $("user-count").textContent = st.users;
+  $("sent").textContent = bytes(st.snapshot_bytes);
+  $("heap").textContent = bytes(st.heap_bytes);
+  const body = $("spaces").tBodies[0];
+  body.replaceChildren(...st.spaces.map((s) =>
+    el("tr", null, el("td", null, s.path), el("td", null, s.dir), el("td", null, s.auth), el("td", null, String(s.max_users)))));
+}
+
+function renderRooms(rooms) {
+  $("rooms-empty").hidden = rooms.length > 0;
+  $("rooms").replaceChildren(...rooms.map((r) => {
+    const rows = r.users.map((u) => el("tr", null,
+      el("td", null, u.name || "(no name)"),
+      el("td", { class: "key" }, u.key),
+      el("td", { class: "actions" },
+        el("button", { type: "button", onclick: () => act(() => post("kick", { space: r.space, instance: r.instance, id: u.id }), "Kicked " + u.name) }, "Kick"),
+        el("button", { type: "button", class: "danger", onclick: () => act(() => post("ban", { key: u.key, minutes: 60 }), "Banned " + u.name + " for 1 hour") }, "Ban 1 h"))));
+    return el("div", { class: "room" },
+      el("h3", null, r.space + " ", el("span", { class: "muted" }, "#" + r.instance + " · " + r.users.length + " users")),
+      el("table", null, el("tbody", null, ...rows)));
+  }));
+}
+
+function renderBans(bans) {
+  $("bans-empty").hidden = bans.length > 0;
+  $("bans").tBodies[0].replaceChildren(...bans.map((b) => {
+    const until = b.until.startsWith("0001-") ? "until restart" : "until " + new Date(b.until).toLocaleString();
+    return el("tr", null,
+      el("td", { class: "key" }, b.key),
+      el("td", { class: "muted" }, until),
+      el("td", { class: "actions" },
+        el("button", { type: "button", onclick: () => act(() => post("unban", { key: b.key }), "Ban lifted") }, "Lift")));
+  }));
+}
+
+let polling = false;
+async function refresh() {
+  if (polling) return;
+  polling = true;
+  try {
+    const [st, rooms, bans] = await Promise.all([get("status"), get("rooms"), get("bans")]);
+    renderStatus(st);
+    renderRooms(rooms);
+    renderBans(bans);
+  } catch (e) {
+    toast(e.message, true);
+  } finally {
+    polling = false;
+  }
+}
+
+$("reload").addEventListener("click", () => act(async () => {
+  const r = await post("reload");
+  if (r.error) throw new Error(r.error);
+}, "Config reloaded"));
+
+$("ban-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const key = $("ban-key").value.trim();
+  act(() => post("ban", { key, minutes: Number($("ban-minutes").value) }), "Banned")
+    .then((ok) => { if (ok) $("ban-key").value = ""; });
+});
+
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, POLL_MS);

@@ -50,6 +50,7 @@ CLIENT = ROOT / "client"
 NATIVE = CLIENT / "native"
 BUILD = ROOT / "build"
 
+PEBBLE_VERSION = "v2.8.0"  # ACME test CA for server/internal/certs; keep in sync with VERSIONS.md
 GUT_VERSION = "v9.7.1"  # keep in sync with VERSIONS.md
 FLATC_VERSION = "26.12.11"  # keep in sync with VERSIONS.md
 GLTFPACK_VERSION = "1.3"  # keep in sync with VERSIONS.md
@@ -148,6 +149,23 @@ def test_core(target: str) -> None:
     run("ctest", "--test-dir", out, "--output-on-failure")
 
 
+def pebble() -> str | None:
+    """Pebble, Let's Encrypt's test CA, for the ACME tests in server/internal/certs.
+    Built from source with `go install` (pinned), so it works on every OS.
+    Returns None (the test skips) when it cannot be built, e.g. offline."""
+    if os.environ.get("PEBBLE"):
+        return os.environ["PEBBLE"]
+    cache = tool_cache(f"pebble-{PEBBLE_VERSION}")
+    exe = cache / ("pebble" + EXE)
+    if not exe.exists():
+        env = {**os.environ, "GOBIN": str(cache), "GOWORK": "off"}
+        r = subprocess.run(["go", "install", f"github.com/letsencrypt/pebble/v2/cmd/pebble@{PEBBLE_VERSION}"], env=env)
+        if r.returncode != 0:
+            print("warning: could not build pebble; the ACME test will be skipped")
+            return None
+    return str(exe)
+
+
 def test_go(race: bool) -> None:
     need("go")
     pkgs = [f"./{m}/..." for m in GO_MODULES]
@@ -156,7 +174,8 @@ def test_go(race: bool) -> None:
     if unformatted.strip():
         sys.exit("gofmt needed:\n" + unformatted)
     run("go", "vet", *pkgs)
-    run("go", "test", *(["-race"] if race else []), *pkgs)
+    peb = pebble()
+    run("go", "test", *(["-race"] if race else []), *pkgs, env={"PEBBLE": peb} if peb else None)
 
 
 def setup_gut() -> None:

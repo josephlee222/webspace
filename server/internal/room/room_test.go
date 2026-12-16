@@ -412,3 +412,52 @@ func TestDeltaSnapshotsAfterAck(t *testing.T) {
 		}
 	}
 }
+
+func TestDetailsAndBans(t *testing.T) {
+	m := newManager(t, Options{})
+	if d := m.Details(); len(d) != 0 {
+		t.Fatalf("empty manager: %+v", d)
+	}
+	small := Space{Path: "/small", MaxUsers: 1, Bounds: plaza.Bounds}
+	_, wa := join(t, m, small, newFake(t, "a"))
+	join(t, m, small, newFake(t, "b")) // full: opens instance 2
+	join(t, m, plaza, newFake(t, "c"))
+	d := m.Details()
+	if len(d) != 3 || d[0].Space != "/plaza" || d[1].Space != "/small" || d[1].Instance != 1 || d[2].Instance != 2 {
+		t.Fatalf("details order: %+v", d)
+	}
+	if u := d[1].Users; len(u) != 1 || u[0].ID != wa.YourID || u[0].Key != "a" || u[0].Name != "name-a" {
+		t.Fatalf("users: %+v", u)
+	}
+
+	now := time.Now()
+	m.now = func() time.Time { return now }
+	m.Ban("z", time.Minute)
+	m.Ban("y", 0)
+	b := m.Bans()
+	if len(b) != 2 || b[0].Key != "y" || !b[0].Until.IsZero() || b[1].Key != "z" || !b[1].Until.Equal(now.Add(time.Minute)) {
+		t.Fatalf("bans: %+v", b)
+	}
+	now = now.Add(2 * time.Minute)
+	if b := m.Bans(); len(b) != 1 || b[0].Key != "y" {
+		t.Fatalf("expired ban listed: %+v", b)
+	}
+}
+
+func TestDetailsDuringShutdown(t *testing.T) {
+	m := newManager(t, Options{})
+	join(t, m, plaza, newFake(t, "a"))
+	done := make(chan struct{})
+	go func() {
+		for range 50 {
+			m.Details()
+		}
+		close(done)
+	}()
+	m.Close()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("Details hung while rooms closed")
+	}
+}

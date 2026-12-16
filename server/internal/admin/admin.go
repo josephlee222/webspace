@@ -1,0 +1,346 @@
+// Package admin serves wsd's admin page at /admin: open rooms and their
+// users, kicks and bans, and a config reload.
+//
+// Access: a request is let in when it comes from this machine (a loopback
+// address and no proxy headers, so a local reverse proxy does not open it to
+// everyone) or when it carries the [admin] token, as an "Authorization:
+// Bearer" header or the cookie that /admin?token=... sets. Changes are POSTs
+// with an X-WSD-Admin header, which a cross-site form cannot send.
+package admin
+
+import (
+	"crypto/subtle"
+	"embed"
+	"encoding/json"
+	"errors"
+	"io/fs"
+	"log/slog"
+	"net"
+	"net/http"
+	"runtime"
+	"strings"
+	"time"
+
+	"github.com/josephlee222/webspace/server/internal/config"
+	"github.com/josephlee222/webspace/server/internal/room"
+)
+
+// Prefix is the URL path of the admin page.
+var Prefix = config.Reserved[2]
+
+// CSRFHeader must be present on every POST.
+const CSRFHeader = "X-WSD-Admin"
+
+const cookieName = "wsd_admin"
+
+//go:embed web
+var webFS embed.FS
+
+// Rooms is the part of room.Manager the admin page uses.
+type Rooms interface {
+	Details() []room.Detail
+	Bans() []room.Ban
+	Ban(key string, d time.Duration)
+	Unban(key string)
+	Kick(space string, instance uint16, id uint32)
+	Counters() (ticks, snapshotBytes uint64)
+}
+
+// Config wires the admin page to the rest of wsd.
+type Config struct {
+	Log     *slog.Logger
+	Token   string // [admin] token; "" = local only
+	Version string
+	Rooms   Rooms
+	Spaces  func() []config.Space
+	Reload  func() (bool, error)
+	Now     func() time.Time // for tests; default time.Now
+}
+
+// Handler serves /admin and /admin/....
+type Handler struct {
+	cfg     Config
+	started time.Time
+	mux     *http.ServeMux
+	files   http.Handler
+}
+
+// New makes the admin handler.
+func New(cfg Config) *Handler {
+	if cfg.Now == nil {
+		cfg.Now = time.Now
+	}
+	if cfg.Log == nil {
+		cfg.Log = slog.New(slog.DiscardHandler)
+	}
+	sub, _ := fs.Sub(webFS, "web")
+	h := &Handler{cfg: cfg, started: cfg.Now(), mux: http.NewServeMux(), files: http.FileServerFS(sub)}
+	h.mux.HandleFunc("GET "+Prefix+"/api/status", h.status)
+	h.mux.HandleFunc("GET "+Prefix+"/api/rooms", h.rooms)
+	h.mux.HandleFunc("GET "+Prefix+"/api/bans", h.bans)
+	h.mux.HandleFunc("POST "+Prefix+"/api/kick", h.kick)
+	h.mux.HandleFunc("POST "+Prefix+"/api/ban", h.ban)
+	h.mux.HandleFunc("POST "+Prefix+"/api/unban", h.unban)
+	h.mux.HandleFunc("POST "+Prefix+"/api/reload", h.reload)
+	h.mux.HandleFunc("GET "+Prefix+"/{file}", h.static)
+	h.mux.HandleFunc("GET "+Prefix+"/{$}", h.static)
+	h.mux.HandleFunc("GET "+Prefix, func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, Prefix+"/", http.StatusMovedPermanently)
+	})
+	return h
+}
+
+// Register adds the admin routes to mux.
+func (h *Handler) Register(mux *http.ServeMux) {
+	mux.Handle(Prefix, h)
+	mux.Handle(Prefix+"/", h)
+}
+
+// ServeHTTP checks access, then routes.
+func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	hd := w.Header()
+	hd.Set("Cache-Control", "no-store")
+	hd.Set("X-Frame-Options", "DENY")
+	hd.Set("X-Content-Type-Options", "nosniff")
+	hd.Set("Referrer-Policy", "no-referrer")
+	hd.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+
+	// /admin?token=... logs in: the token moves to a cookie and out of the
+	// address bar (and so out of history and proxy logs on later loads).
+	if t := r.URL.Query().Get("token"); t != "" && r.Method == http.MethodGet {
+		if !h.tokenOK(t) {
+			h.cfg.Log.Warn("admin: wrong token", "remote", r.RemoteAddr)
+			http.Error(w, "wrong admin token", http.StatusForbidden)
+			return
+		}
+		http.SetCookie(w, &http.Cookie{
+			Name: cookieName, Value: t, Path: Prefix, HttpOnly: true,
+			Secure: isHTTPS(r), SameSite: http.SameSiteStrictMode, MaxAge: 7 * 24 * 3600,
+		})
+		http.Redirect(w, r, Prefix+"/", http.StatusSeeOther)
+		return
+	}
+	if !h.allowed(r) {
+		msg := "admin: open this page on the server itself (http://localhost/admin)"
+		if h.cfg.Token != "" {
+			msg = "admin: open " + Prefix + "?token=<your [admin] token>, or run it on the server itself"
+		} else {
+			msg += ", or set [admin] token in wsd.toml"
+		}
+		http.Error(w, msg, http.StatusForbidden)
+		return
+	}
+	if r.Method == http.MethodPost && r.Header.Get(CSRFHeader) == "" {
+		http.Error(w, "admin: missing "+CSRFHeader+" header", http.StatusForbidden)
+		return
+	}
+	h.mux.ServeHTTP(w, r)
+}
+
+func (h *Handler) allowed(r *http.Request) bool {
+	if isLocal(r) {
+		return true
+	}
+	if h.cfg.Token == "" {
+		return false
+	}
+	if a := r.Header.Get("Authorization"); strings.HasPrefix(a, "Bearer ") {
+		return h.tokenOK(strings.TrimPrefix(a, "Bearer "))
+	}
+	if c, err := r.Cookie(cookieName); err == nil {
+		return h.tokenOK(c.Value)
+	}
+	return false
+}
+
+func (h *Handler) tokenOK(t string) bool {
+	return h.cfg.Token != "" && subtle.ConstantTimeCompare([]byte(t), []byte(h.cfg.Token)) == 1
+}
+
+// isLocal reports a request from this machine that no proxy forwarded. A
+// reverse proxy on the same host connects from loopback too, but it adds
+// one of these headers, so remote users behind it are not let in.
+func isLocal(r *http.Request) bool {
+	for _, k := range []string{"X-Forwarded-For", "Forwarded", "X-Real-Ip", "X-Forwarded-Host", "Cf-Connecting-Ip"} {
+		if r.Header.Get(k) != "" {
+			return false
+		}
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return false
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
+func isHTTPS(r *http.Request) bool {
+	return r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"
+}
+
+func (h *Handler) static(w http.ResponseWriter, r *http.Request) {
+	f := r.PathValue("file")
+	if f == "" {
+		f = "index.html"
+	}
+	switch f {
+	case "index.html", "admin.js", "admin.css":
+	default:
+		http.NotFound(w, r)
+		return
+	}
+	r2 := r.Clone(r.Context())
+	r2.URL.Path = "/" + f
+	if f == "index.html" {
+		r2.URL.Path = "/"
+	}
+	h.files.ServeHTTP(w, r2)
+}
+
+// SpaceInfo is a served space as the admin page shows it.
+type SpaceInfo struct {
+	Path     string `json:"path"`
+	Dir      string `json:"dir"`
+	Auth     string `json:"auth"`
+	MaxUsers int    `json:"max_users"`
+}
+
+// Status is the body of GET /admin/api/status.
+type Status struct {
+	Version       string      `json:"version"`
+	UptimeSeconds int64       `json:"uptime_seconds"`
+	Spaces        []SpaceInfo `json:"spaces"`
+	Rooms         int         `json:"rooms"`
+	Users         int         `json:"users"`
+	Ticks         uint64      `json:"ticks"`
+	SnapshotBytes uint64      `json:"snapshot_bytes"`
+	HeapBytes     uint64      `json:"heap_bytes"`
+	Goroutines    int         `json:"goroutines"`
+	OS            string      `json:"os"`
+}
+
+func (h *Handler) status(w http.ResponseWriter, r *http.Request) {
+	var ms runtime.MemStats
+	runtime.ReadMemStats(&ms)
+	st := Status{
+		Version:       h.cfg.Version,
+		UptimeSeconds: int64(h.cfg.Now().Sub(h.started) / time.Second),
+		Spaces:        []SpaceInfo{},
+		HeapBytes:     ms.HeapAlloc,
+		Goroutines:    runtime.NumGoroutine(),
+		OS:            runtime.GOOS + "/" + runtime.GOARCH,
+	}
+	if h.cfg.Spaces != nil {
+		for _, sp := range h.cfg.Spaces() {
+			// No passwords or allowlists: the page never needs secrets.
+			st.Spaces = append(st.Spaces, SpaceInfo{Path: sp.Path, Dir: sp.Dir, Auth: sp.Auth, MaxUsers: sp.MaxUsers})
+		}
+	}
+	for _, d := range h.cfg.Rooms.Details() {
+		st.Rooms++
+		st.Users += len(d.Users)
+	}
+	st.Ticks, st.SnapshotBytes = h.cfg.Rooms.Counters()
+	writeJSON(w, st)
+}
+
+func (h *Handler) rooms(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, h.cfg.Rooms.Details())
+}
+
+func (h *Handler) bans(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, h.cfg.Rooms.Bans())
+}
+
+// KickRequest is the body of POST /admin/api/kick.
+type KickRequest struct {
+	Space    string `json:"space"`
+	Instance uint16 `json:"instance"`
+	ID       uint32 `json:"id"`
+}
+
+// BanRequest is the body of POST /admin/api/ban and /unban. Minutes 0 bans
+// until wsd restarts; permanent bans belong in wsd.toml.
+type BanRequest struct {
+	Key     string `json:"key"`
+	Minutes int    `json:"minutes"`
+}
+
+// MaxBanMinutes caps a run-time ban (30 days).
+const MaxBanMinutes = 30 * 24 * 60
+
+func (h *Handler) kick(w http.ResponseWriter, r *http.Request) {
+	var q KickRequest
+	if !readJSON(w, r, &q) {
+		return
+	}
+	if q.Space == "" || q.Instance == 0 || q.ID == 0 {
+		http.Error(w, "space, instance and id are required", http.StatusBadRequest)
+		return
+	}
+	h.cfg.Rooms.Kick(q.Space, q.Instance, q.ID)
+	h.cfg.Log.Info("admin: kick", "space", q.Space, "instance", q.Instance, "id", q.ID, "remote", r.RemoteAddr)
+	writeJSON(w, map[string]bool{"ok": true})
+}
+
+func (h *Handler) ban(w http.ResponseWriter, r *http.Request) {
+	var q BanRequest
+	if !readJSON(w, r, &q) {
+		return
+	}
+	if !config.ValidKey(q.Key) {
+		http.Error(w, "key is not a base64url Ed25519 public key", http.StatusBadRequest)
+		return
+	}
+	if q.Minutes < 0 || q.Minutes > MaxBanMinutes {
+		http.Error(w, "minutes must be 0 to 43200", http.StatusBadRequest)
+		return
+	}
+	h.cfg.Rooms.Ban(q.Key, time.Duration(q.Minutes)*time.Minute)
+	h.cfg.Log.Info("admin: ban", "key", q.Key, "minutes", q.Minutes, "remote", r.RemoteAddr)
+	writeJSON(w, map[string]bool{"ok": true})
+}
+
+func (h *Handler) unban(w http.ResponseWriter, r *http.Request) {
+	var q BanRequest
+	if !readJSON(w, r, &q) {
+		return
+	}
+	h.cfg.Rooms.Unban(q.Key)
+	h.cfg.Log.Info("admin: unban", "key", q.Key, "remote", r.RemoteAddr)
+	writeJSON(w, map[string]bool{"ok": true})
+}
+
+func (h *Handler) reload(w http.ResponseWriter, r *http.Request) {
+	if h.cfg.Reload == nil {
+		http.Error(w, "reload is not available", http.StatusNotImplemented)
+		return
+	}
+	changed, err := h.cfg.Reload()
+	out := map[string]any{"changed": changed}
+	if err != nil {
+		out["error"] = err.Error()
+	}
+	h.cfg.Log.Info("admin: reload", "changed", changed, "err", err, "remote", r.RemoteAddr)
+	writeJSON(w, out)
+}
+
+func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil {
+		var mbe *http.MaxBytesError
+		code := http.StatusBadRequest
+		if errors.As(err, &mbe) {
+			code = http.StatusRequestEntityTooLarge
+		}
+		http.Error(w, "bad request body: "+err.Error(), code)
+		return false
+	}
+	return true
+}
+
+func writeJSON(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(v)
+}

@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -21,7 +22,9 @@ import (
 	"time"
 
 	protogo "github.com/josephlee222/webspace/proto/go"
+	"github.com/josephlee222/webspace/server/internal/admin"
 	"github.com/josephlee222/webspace/server/internal/auth"
+	"github.com/josephlee222/webspace/server/internal/certs"
 	"github.com/josephlee222/webspace/server/internal/config"
 	"github.com/josephlee222/webspace/server/internal/room"
 	"github.com/josephlee222/webspace/server/internal/rt"
@@ -99,6 +102,8 @@ func serve(args []string, stderr io.Writer) int {
 	}
 	addr := config.DefaultListen
 	realtime := config.Default("").Realtime
+	var adminCfg config.Admin
+	var tlsCfg config.TLS
 	if *cfgFile != "" {
 		cfg, err := config.Load(*cfgFile)
 		if err != nil {
@@ -107,9 +112,8 @@ func serve(args []string, stderr io.Writer) int {
 		}
 		addr = cfg.Listen
 		realtime = cfg.Realtime
-		if cfg.TLS.ACME {
-			log.Warn("tls.acme is not supported yet (M6.5): serving plain HTTP; put wsd behind a TLS proxy")
-		}
+		adminCfg = cfg.Admin
+		tlsCfg = cfg.TLS
 	}
 	if *listen != "" {
 		addr = *listen
@@ -129,7 +133,7 @@ func serve(args []string, stderr io.Writer) int {
 	defer stop()
 	go h.Watch(ctx, reloadInterval)
 
-	handler, rooms := newHandler(log, h, realtime)
+	handler, rooms := newHandler(log, h, realtime, adminCfg)
 	srv := &http.Server{
 		Addr:              addr,
 		Handler:           handler,
@@ -137,38 +141,73 @@ func serve(args []string, stderr io.Writer) int {
 		IdleTimeout:       120 * time.Second,
 		MaxHeaderBytes:    64 << 10,
 	}
+	servers := []*http.Server{srv}
+	errc := make(chan error, 2)
 
-	errc := make(chan error, 1)
-	go func() {
-		log.Info("wsd serving", "version", version, "listen", addr)
-		errc <- srv.ListenAndServe()
-	}()
+	if tlsCfg.Enabled() {
+		_, port, _ := net.SplitHostPort(addr)
+		setup, err := certs.New(tlsCfg, certs.Options{Log: log, HTTPSPort: port})
+		if err != nil {
+			log.Error("cannot set up TLS", "err", err)
+			return 1
+		}
+		srv.TLSConfig = setup.TLS
+		if tlsCfg.HTTPListen != "off" {
+			hs := &http.Server{
+				Addr:              tlsCfg.HTTPListen,
+				Handler:           setup.HTTP,
+				ReadHeaderTimeout: 10 * time.Second,
+				IdleTimeout:       30 * time.Second,
+				MaxHeaderBytes:    16 << 10,
+			}
+			servers = append(servers, hs)
+			go func() {
+				log.Info("wsd redirecting to https", "listen", hs.Addr)
+				errc <- hs.ListenAndServe()
+			}()
+		}
+		go func() {
+			log.Info("wsd serving https", "version", version, "listen", addr)
+			errc <- srv.ListenAndServeTLS("", "")
+		}()
+		if tlsCfg.ACME {
+			certs.Warm(ctx, setup, tlsCfg.Domains, log)
+		}
+	} else {
+		go func() {
+			log.Info("wsd serving", "version", version, "listen", addr)
+			errc <- srv.ListenAndServe()
+		}()
+	}
 
+	code := 0
 	select {
 	case err := <-errc:
 		if !errors.Is(err, http.ErrServerClosed) {
 			log.Error("server stopped", "err", err)
-			return 1
+			code = 1
 		}
 	case <-ctx.Done():
 		log.Info("shutting down")
-		// Kick room members first (ServerShutdown) so clients reconnect
-		// instead of waiting for a timeout; Shutdown does not wait for
-		// hijacked WebSocket connections.
-		rooms.Close()
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		if err := srv.Shutdown(shutdownCtx); err != nil {
+	}
+	// Kick room members first (ServerShutdown) so clients reconnect instead
+	// of waiting for a timeout; Shutdown does not wait for hijacked
+	// WebSocket connections.
+	rooms.Close()
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	for _, s := range servers {
+		if err := s.Shutdown(shutdownCtx); err != nil {
 			log.Error("shutdown", "err", err)
-			return 1
+			code = 1
 		}
 	}
-	return 0
+	return code
 }
 
-// newHandler routes the session API and the realtime socket to their
-// packages and everything else to the site.
-func newHandler(log *slog.Logger, h *site.Site, rtc config.Realtime) (http.Handler, *room.Manager) {
+// newHandler routes the session API, the realtime socket and the admin page
+// to their packages and everything else to the site.
+func newHandler(log *slog.Logger, h *site.Site, rtc config.Realtime, adm config.Admin) (http.Handler, *room.Manager) {
 	rooms := room.NewManager(log, room.Options{})
 	sessions := auth.New(log, auth.RulesFunc(func(p string) (config.Space, bool) {
 		sp, _, ok := h.Lookup(p)
@@ -192,6 +231,10 @@ func newHandler(log *slog.Logger, h *site.Site, rtc config.Realtime) (http.Handl
 			return room.Space{Path: sp.Path, MaxUsers: sp.MaxUsers, Bounds: protogo.Bounds{Min: b[0], Max: b[1]}}, true
 		},
 	}))
+	admin.New(admin.Config{
+		Log: log, Token: adm.Token, Version: version, Rooms: rooms,
+		Spaces: h.Spaces, Reload: h.Reload,
+	}).Register(mux)
 	mux.Handle("/", h)
 	return mux, rooms
 }

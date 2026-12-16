@@ -2,6 +2,7 @@ package room
 
 import (
 	"log/slog"
+	"sort"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -133,6 +134,70 @@ type Stats struct {
 	Space    string
 	Instance uint16
 	Users    int
+}
+
+// User is one member of a room, for the admin page.
+type User struct {
+	ID   uint32 `json:"id"`
+	Name string `json:"name"`
+	Key  string `json:"key"`
+}
+
+// Detail is an open room with its members.
+type Detail struct {
+	Space    string `json:"space"`
+	Instance uint16 `json:"instance"`
+	Users    []User `json:"users"`
+}
+
+// Details lists the open rooms with their members, sorted by space and
+// instance. Each room answers from its own goroutine, so this waits at most
+// one event per room; a room that closes meanwhile is left out.
+func (m *Manager) Details() []Detail {
+	m.mu.Lock()
+	rooms := m.allLocked()
+	m.mu.Unlock()
+	out := make([]Detail, 0, len(rooms))
+	for _, r := range rooms {
+		ch := make(chan []User, 1)
+		if !r.post(event{kind: evList, users: ch}) {
+			continue
+		}
+		select {
+		case users := <-ch:
+			if users != nil {
+				out = append(out, Detail{Space: r.space.Path, Instance: r.instance, Users: users})
+			}
+		case <-r.exited:
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Space != out[j].Space {
+			return out[i].Space < out[j].Space
+		}
+		return out[i].Instance < out[j].Instance
+	})
+	return out
+}
+
+// Ban is one active ban made at run time (wsd.toml bans are not listed).
+type Ban struct {
+	Key   string    `json:"key"`
+	Until time.Time `json:"until"` // zero: until wsd restarts
+}
+
+// Bans lists the active run-time bans, sorted by key.
+func (m *Manager) Bans() []Ban {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := make([]Ban, 0, len(m.bans))
+	for k := range m.bans {
+		if m.bannedLocked(k) {
+			out = append(out, Ban{Key: k, Until: m.bans[k]})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
+	return out
 }
 
 // Rooms lists the open rooms.

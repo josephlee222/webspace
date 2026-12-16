@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>wsd admin</title>
+<link rel="stylesheet" href="admin.css">
+<script src="admin.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>wsd admin</h1>
+  <span id="version" class="muted"></span>
+  <span class="grow"></span>
+  <button id="reload" type="button">Reload config</button>
+</header>
+<main>
+  <section class="stats" aria-label="Server">
+    <div class="stat"><span class="label">Uptime</span><span id="uptime" class="value">–</span></div>
+    <div class="stat"><span class="label">Rooms</span><span id="room-count" class="value">–</span></div>
+    <div class="stat"><span class="label">Users</span><span id="user-count" class="value">–</span></div>
+    <div class="stat"><span class="label">Snapshot data</span><span id="sent" class="value">–</span></div>
+    <div class="stat"><span class="label">Memory</span><span id="heap" class="value">–</span></div>
+  </section>
+
+  <section>
+    <h2>Rooms</h2>
+    <p id="rooms-empty" class="muted" hidden>No one is in a room.</p>
+    <div id="rooms"></div>
+  </section>
+
+  <section>
+    <h2>Bans</h2>
+    <form id="ban-form" class="row">
+      <input id="ban-key" placeholder="Public key" autocomplete="off" spellcheck="false" required>
+      <select id="ban-minutes" aria-label="Ban length">
+        <option value="10">10 minutes</option>
+        <option value="60">1 hour</option>
+        <option value="1440">1 day</option>
+        <option value="10080">7 days</option>
+        <option value="0">Until restart</option>
+      </select>
+      <button type="submit" class="danger">Ban</button>
+    </form>
+    <p class="muted small">Bans here last until they end or wsd restarts. Add lasting bans to <code>[realtime] banned</code> in wsd.toml.</p>
+    <p id="bans-empty" class="muted" hidden>No bans.</p>
+    <table id="bans"><tbody></tbody></table>
+  </section>
+
+  <section>
+    <h2>Spaces</h2>
+    <table id="spaces">
+      <thead><tr><th>Path</th><th>Folder</th><th>Access</th><th>Max users</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+</main>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

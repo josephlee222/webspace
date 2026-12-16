@@ -1,0 +1,43 @@
+:root {
+  --bg: #0F1420; --chrome: #0B0F18; --surface: #1A2130; --hover: #222B3D;
+  --border: #2A3345; --text: #E8ECF3; --muted: #9AA4B5; --accent: #5B9CFF;
+  --danger: #FF7A7A; --warn: #FFB84D;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { display: flex; align-items: center; gap: 12px; padding: 12px 20px;
+  background: var(--chrome); border-bottom: 1px solid var(--border); position: sticky; top: 0; }
+h1 { font-size: 18px; margin: 0; white-space: nowrap; }
+h2 { font-size: 16px; margin: 28px 0 10px; }
+main { max-width: 960px; margin: 0 auto; padding: 8px 20px 40px; }
+.grow { flex: 1; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+code { background: var(--surface); padding: 1px 5px; border-radius: 4px; }
+button, input, select { font: inherit; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; min-height: 36px; }
+button { cursor: pointer; }
+button:hover { background: var(--hover); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button.danger { color: var(--danger); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 16px; }
+.stat { background: var(--surface); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; }
+.stat .label { color: var(--muted); font-size: 13px; }
+.stat .value { font-size: 22px; }
+.room { background: var(--surface); border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; }
+.room h3 { font-size: 15px; margin: 0 0 6px; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; color: var(--muted); font-weight: normal; font-size: 13px; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+td.key { font-family: ui-monospace, Consolas, monospace; font-size: 12px; word-break: break-all; color: var(--muted); }
+td.actions { text-align: right; white-space: nowrap; }
+td.actions button { margin-left: 6px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.row input { flex: 1; min-width: 220px; }
+#toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: var(--hover); border: 1px solid var(--border); border-radius: 10px; padding: 10px 16px; }
+#toast.error { color: var(--danger); }
+@media (prefers-reduced-motion: no-preference) { button { transition: background .12s; } }
+@media (max-width: 560px) { .room td.key { display: none; } }

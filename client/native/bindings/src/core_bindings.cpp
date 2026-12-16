@@ -100,6 +100,7 @@ Dictionary manifest_to_dict(const core::Manifest& m) {
     d["spawn"] = to_godot(m.spawn);
     d["gravity"] = m.gravity;
     d["sky"] = m.sky ? to_godot(m.sky->str()) : String();
+    d["accent"] = to_godot(m.accent);
     d["realtime_session"] = m.realtime_session ? to_godot(m.realtime_session->str()) : godot::String();
     d["auth_mode"] = to_godot(m.auth_mode);
     godot::PackedStringArray origins;

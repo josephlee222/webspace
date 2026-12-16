@@ -19,6 +19,8 @@ macOS and Linux without bash or make.
                                                   pack spaces (meshopt + KTX2) into build/packed/
     python tools/build.py smoke [--apk APK]       run an Android APK on a connected emulator
                                                   (export android-emulator first)
+    python tools/build.py theme                   regenerate client/ui/theme.tres from the
+                                                  design tokens (UiTokens, ThemeBuilder)
 
 Targets: linux-x64, windows-x64, macos, android-arm64, android-x86_64
 (emulator debug builds), ios-arm64 (the CMake
@@ -473,6 +475,14 @@ def cmd_pack(spaces: list[Path], out: Path) -> None:
             sys.exit(f"pack {space}: {e}")
 
 
+def cmd_theme() -> None:
+    """Saves ThemeBuilder's dark output as the project theme (test_ui_tokens checks it)."""
+    g = godot()
+    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
+    run(g, "--headless", "--path", CLIENT, "-s", "res://ui/save_theme.gd")
+    print("wrote client/ui/theme.tres")
+
+
 # --- main -------------------------------------------------------------------
 
 
@@ -518,6 +528,8 @@ def main() -> None:
     k.add_argument("spaces", nargs="*", type=Path, help="space folders (default: samples/* except the city)")
     k.add_argument("-o", "--out", type=Path, default=BUILD / "packed", help="output root (default: build/packed)")
 
+    sub.add_parser("theme", help="regenerate client/ui/theme.tres from the design tokens")
+
     args = ap.parse_args()
     match args.cmd:
         case "assets":
@@ -538,6 +550,8 @@ def main() -> None:
             cmd_pack(args.spaces, args.out)
         case "smoke":
             cmd_smoke(args.apk, args.timeout, args.shot)
+        case "theme":
+            cmd_theme()
 
 
 if __name__ == "__main__":

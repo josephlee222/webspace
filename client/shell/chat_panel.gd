@@ -57,7 +57,7 @@ var _in_room := false
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_to_group(&"back_closable")
+	UiStack.track(self, UiStack.Layer.SHEET)
 	_build_log()
 	_build_buttons()
 	_build_people()
@@ -97,7 +97,7 @@ func is_sheet_open() -> bool:
 	return _sheet_open
 
 
-## The back_closable contract (Android Back closes the open sheet first).
+## For UiStack: Android Back and Esc close the open chat first.
 func is_open() -> bool:
 	return is_sheet_open() or input.visible
 
@@ -107,6 +107,7 @@ func close() -> void:
 
 
 func open_input() -> void:
+	UiStack.raise(self)
 	_wake()
 	unread = 0
 	if compact:
@@ -138,18 +139,15 @@ func close_input() -> void:
 
 func add_line(who: String, text: String) -> void:
 	for box: VBoxContainer in [log_box, sheet_log]:
-		var l := Label.new()
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.text = "%s: %s" % [who, text] if who != "" else text
-		if who == "":
-			l.add_theme_color_override("font_color", Ui.color(&"link"))
-		if box == log_box:
-			l.add_theme_constant_override("outline_size", roundi(Ui.dp(4)))
-			l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+		var l := Text.wrapped("%s: %s" % [who, text] if who != "" else text)
+		if box == log_box:  # over the world
+			l.theme_type_variation = &"OutlinedNoteLabel" if who == "" else &"OutlinedLabel"
 			l.visible = false
 			box.add_child(l)
 			Motion.show(l, Motion.Kind.NUDGE)
 		else:
+			if who == "":
+				l.theme_type_variation = &"LinkLabel"
 			box.add_child(l)
 		var cap := MAX_LINES if box == log_box else SHEET_LINES
 		while box.get_child_count() > cap:
@@ -261,6 +259,7 @@ func _build_people() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	people_sheet.content.add_child(scroll)
 	people_list = VBoxContainer.new()
+	people_list.theme_type_variation = &"TightVBox"
 	people_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(people_list)
 
@@ -287,13 +286,10 @@ func _build_sheet() -> void:
 	chat_sheet.offset_right = -Ui.dp(12)
 	add_child(chat_sheet)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", roundi(Ui.dp(8)))
 	chat_sheet.add_child(box)
 	var head := HBoxContainer.new()
 	box.add_child(head)
-	var title := Label.new()
-	title.text = "Chat"
-	title.theme_type_variation = &"TitleLabel"
+	var title := Text.title("Chat")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	head.add_child(title)
@@ -387,12 +383,30 @@ func _refresh_people() -> void:
 		people_list.remove_child(c)
 		c.queue_free()
 	for u: Dictionary in list:
-		var row := ToggleRow.new(u.name + (" (you)" if presence and u.id == presence.your_id else ""), false)
-		if presence and u.id != presence.your_id:
-			row.check.text = "Mute"
-			row.on = presence.is_muted(u.id)
-			var id: int = u.id
-			row.toggled.connect(func(on: bool) -> void: presence.mute(id, on))
+		var you: bool = presence != null and u.id == presence.your_id
+		var row := ListRow.make(u.name, "You" if you else "")
+		row.name = "Person%d" % u.id
+		row.set_leading(_initial(u.name))
+		if you:
+			row.clickable = false
 		else:
-			row.check.visible = false
+			row.add_value("Mute")
+			var sw := row.add_switch(presence.is_muted(u.id) if presence else false)
+			var id: int = u.id
+			sw.toggled.connect(func(on: bool) -> void: presence.mute(id, on))
 		people_list.add_child(row)
+
+
+## A round initial in the person's tint (stable per name).
+func _initial(who: String) -> Control:
+	var dot := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Places.tint(who)
+	style.set_corner_radius_all(roundi(Ui.dp(16)))
+	dot.add_theme_stylebox_override(&"panel", style)
+	dot.custom_minimum_size = Vector2(Ui.dp(32), Ui.dp(32))
+	var l := Text.body(who.substr(0, 1).to_upper())
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dot.add_child(l)
+	return dot

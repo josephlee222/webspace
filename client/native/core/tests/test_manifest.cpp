@@ -59,7 +59,7 @@ TEST_CASE("Manifest: every field of the spec example", "[manifest]") {
       "chunks": [{"id": "east", "url": "chunks/east.glb", "bounds": [[0, 0, 0], [10, 5, 10]], "sha256": ")" +
                    std::string(kHash) + R"("}],
       "spawn": "atrium",
-      "environment": {"sky": "sky.ktx2", "gravity": -3.7, "fog": {"density": 0.01}},
+      "environment": {"sky": "sky.ktx2", "gravity": -3.7, "accent": "#FF5FA2", "fog": {"density": 0.01}},
       "realtime": {"session": "/api/session"},
       "auth": {"mode": "guest"},
       "assetOrigins": ["https://cdn.example.net/path-is-ignored"],
@@ -78,6 +78,7 @@ TEST_CASE("Manifest: every field of the spec example", "[manifest]") {
     CHECK(m.chunks[0].max[1] == 5);
     CHECK(m.sky->str() == "https://example.com/museum/sky.ktx2");
     CHECK(m.gravity == -3.7);
+    CHECK(m.accent == "#ff5fa2");
     REQUIRE(m.realtime_session);
     CHECK(m.realtime_session->str() == "https://example.com/api/session");
     CHECK(m.auth_mode == "guest");
@@ -131,6 +132,11 @@ TEST_CASE("Manifest: required and typed fields", "[manifest]") {
           ManifestError::InvalidField);
     CHECK(error_of(R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"environment":{"gravity":"down"}})") ==
           ManifestError::InvalidField);
+    CHECK(error_of(R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"environment":{"accent":"pink"}})") ==
+          ManifestError::InvalidField);
+    CHECK(
+        error_of(R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"environment":{"accent":"#ff5fa"}})") ==
+        ManifestError::InvalidField);
     CHECK(error_of(R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"auth":"open"})") ==
           ManifestError::InvalidField);
 

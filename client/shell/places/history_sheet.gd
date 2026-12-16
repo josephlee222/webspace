@@ -7,10 +7,13 @@ signal open_requested(address: String)
 
 const LIMIT := 200
 
-var search: LineEdit
+var search: TextField
 var rows: VBoxContainer
 var empty_label: Label
 var clear_button: Button
+## The last confirm or row menu opened (tests).
+var dialog: Dialog
+var menu: Menu
 
 
 func _init() -> void:
@@ -18,9 +21,9 @@ func _init() -> void:
 	name = "History"
 	title = "History"
 	sheet_fraction = 0.85
-	search = LineEdit.new()
-	search.placeholder_text = "Search history"
-	search.clear_button_enabled = true
+	search = TextField.new()
+	search.placeholder = "Search history"
+	search.leading_icon = &"search"
 	search.text_changed.connect(func(_t: String) -> void: refresh())
 	content.add_child(search)
 	var scroll := ScrollContainer.new()
@@ -29,17 +32,15 @@ func _init() -> void:
 	content.add_child(scroll)
 	rows = VBoxContainer.new()
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rows.add_theme_constant_override("separation", 2)
+	rows.theme_type_variation = &"TightVBox"
 	scroll.add_child(rows)
-	empty_label = Label.new()
-	empty_label.theme_type_variation = &"MutedLabel"
-	empty_label.text = "No history yet."
+	empty_label = Text.muted("No history yet.")
 	content.add_child(empty_label)
 	clear_button = Button.new()
 	clear_button.text = "Clear all history"
 	clear_button.icon = Ui.icon(&"trash-2", 18)
 	clear_button.focus_mode = Control.FOCUS_NONE
-	clear_button.pressed.connect(Places.clear_history)
+	clear_button.pressed.connect(confirm_clear)
 	content.add_child(clear_button)
 
 
@@ -69,23 +70,40 @@ func refresh() -> void:
 		rows.add_child(_row(e))
 
 
-func _row(e: Dictionary) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	var open_button := Button.new()
-	open_button.theme_type_variation = &"FlatButton"
-	open_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	open_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	open_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	open_button.clip_text = true
-	open_button.focus_mode = Control.FOCUS_NONE
-	open_button.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
+## Asks before clearing everything; there is no undo.
+func confirm_clear() -> Dialog:
+	dialog = Dialog.confirm("Clear all history?", "Recent spaces and their pictures are removed from this device.",
+		"Clear", Dialog.Style.DANGER)
+	dialog.chosen.connect(func(id: StringName, _t: String) -> void:
+		if id == &"ok":
+			Places.clear_history())
+	dialog.open()
+	return dialog
+
+
+func _row(e: Dictionary) -> ListRow:
 	var t: String = e.title if e.title != "" else Places.host_of(e.address)
-	open_button.text = "%s  ·  %s  ·  %s" % [t, Places.host_of(e.address), Places.when(e.last_visit)]
-	open_button.tooltip_text = e.address
+	var row := ListRow.make(t, "%s · %s" % [Places.host_of(e.address), Places.when(e.last_visit)], &"history")
+	row.tooltip_text = e.address
 	var address: String = e.address
-	open_button.pressed.connect(func() -> void:
-		close()
-		open_requested.emit(address))
-	row.add_child(open_button)
-	row.add_child(IconButton.make(&"x", "Remove from history", func() -> void: Places.remove_history(address)))
+	row.pressed.connect(_open.bind(address))
+	row.long_pressed.connect(func() -> void:
+		menu = Menu.make([
+			{id = &"open", text = "Open", icon = &"external-link"},
+			{id = &"remove", text = "Remove from history", icon = &"trash-2", destructive = true},
+		], t)
+		menu.picked.connect(func(id: StringName) -> void:
+			if id == &"open":
+				_open(address)
+			else:
+				Places.remove_history(address))
+		menu.open_at(row))
+	var remove := IconButton.make(&"x", "Remove from history", func() -> void: Places.remove_history(address))
+	remove.name = "Remove"
+	row.add_trailing(remove)
 	return row
+
+
+func _open(address: String) -> void:
+	close()
+	open_requested.emit(address)

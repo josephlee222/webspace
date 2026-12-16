@@ -1,0 +1,428 @@
+class_name ThemeBuilder
+extends RefCounted
+## Builds the project theme from UiTokens (UI kit 2, K1). res://ui/theme.tres
+## is this builder's dark output, saved by `python tools/build.py theme` so
+## the editor and the first frame use it; test_ui_tokens fails when the two
+## differ, so restyling is a token edit, never a hand edit of theme.tres.
+##
+## Ui builds the light and high-contrast schemes (and a space's accent) at
+## run time with the same function. Everything here is dp at UI size 1.0;
+## Ui.scale_theme() applies the UI size afterwards.
+##
+## No autoloads in here: tools/build.py runs it from a -s script.
+
+const FONT_PATH := "res://ui/fonts/VarelaRound-Regular.ttf"
+
+## Button-like stylebox states.
+const _STATES: Array[StringName] = [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]
+const _FONT_STATES: Array[StringName] = [
+	&"font_color", &"font_hover_color", &"font_pressed_color", &"font_hover_pressed_color", &"font_focus_color"
+]
+const _ICON_STATES: Array[StringName] = [
+	&"icon_normal_color", &"icon_hover_color", &"icon_pressed_color", &"icon_hover_pressed_color", &"icon_focus_color"
+]
+
+## Padding variations for MarginContainer (all sides), in dp: screens use
+## `theme_type_variation = &"Pad16"` instead of four constant overrides, and
+## the UI size applies to them like any theme size.
+const PADS: Array[int] = [4, 8, 12, 16, 20, 24]
+## Separation variations for box containers: Flush* (0), Tight* (2 dp), Snug* (4 dp),
+## Loose* (16 dp), Wide* (32 dp); the default is 8.
+const GAPS := {&"Flush": 0, &"Tight": 2, &"Snug": 4, &"Loose": 16, &"Wide": 32}
+
+var p: Dictionary
+var outline := false
+var theme: Theme
+
+
+## The theme for `scheme`, optionally with a space's accent colour (checked
+## for contrast by UiTokens.with_accent).
+static func for_scheme(scheme: UiTokens.Scheme = UiTokens.Scheme.DARK, accent := Color(0, 0, 0, 0)) -> Theme:
+	var pal := UiTokens.palette(scheme)
+	if accent.a > 0.0:
+		pal = UiTokens.with_accent(pal, accent)
+	return build(pal, scheme == UiTokens.Scheme.HIGH_CONTRAST)
+
+
+## The theme for palette `pal`. `outlined` draws a border on every surface
+## (high contrast).
+static func build(pal: Dictionary, outlined := false) -> Theme:
+	var b := ThemeBuilder.new()
+	b.p = pal
+	b.outline = outlined
+	b.theme = Theme.new()
+	b._build()
+	return b.theme
+
+
+func _build() -> void:
+	_fonts()
+	_palette()
+	_buttons()
+	_labels()
+	_fields()
+	_panels()
+	_containers()
+	_separators()
+	_bars()
+	_popups()
+	_tabs()
+
+
+func _c(name: StringName) -> Color:
+	return p[name]
+
+
+func _fonts() -> void:
+	var fallback := SystemFont.new()
+	fallback.font_names = PackedStringArray(["sans-serif"])
+	var base := load(FONT_PATH) as FontFile
+	var body := FontVariation.new()
+	body.base_font = base
+	body.fallbacks = [fallback]
+	theme.default_font = body
+	theme.default_font_size = UiTokens.TYPE_BODY
+	var bold := FontVariation.new()
+	bold.base_font = base
+	bold.fallbacks = [fallback]
+	bold.variation_embolden = UiTokens.BOLD_EMBOLDEN
+	_bold = bold
+
+
+var _bold: FontVariation
+
+
+func _palette() -> void:
+	for name: StringName in p:
+		theme.set_color(name, &"Palette", p[name])
+
+
+## A rounded flat box with the kit's anti-aliasing. `m` is the content
+## margin: one value, [h, v] or [left, top, right, bottom].
+func _flat(bg: Color, radius: int, m: Variant = 0, draw := true) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.draw_center = draw
+	s.set_corner_radius_all(radius)
+	s.corner_detail = 6
+	s.anti_aliasing_size = 0.8
+	var mm: Array = m if m is Array else [m]
+	if mm.size() == 1:
+		mm = [mm[0], mm[0], mm[0], mm[0]]
+	elif mm.size() == 2:
+		mm = [mm[0], mm[1], mm[0], mm[1]]
+	s.content_margin_left = mm[0]
+	s.content_margin_top = mm[1]
+	s.content_margin_right = mm[2]
+	s.content_margin_bottom = mm[3]
+	return s
+
+
+func _bordered(s: StyleBoxFlat, color: Color, width := UiTokens.BORDER) -> StyleBoxFlat:
+	s.set_border_width_all(width)
+	s.border_color = color
+	return s
+
+
+func _shadow(s: StyleBoxFlat, size: int) -> StyleBoxFlat:
+	s.shadow_color = _c(&"shadow")
+	s.shadow_size = size
+	s.shadow_offset = UiTokens.SHADOW_OFFSET
+	return s
+
+
+## High contrast: a visible edge on every filled surface.
+func _edge(s: StyleBoxFlat) -> StyleBoxFlat:
+	if outline and s.draw_center and s.border_width_left == 0:
+		_bordered(s, _c(&"border"))
+	return s
+
+
+func _focus(radius: int, m: Variant) -> StyleBoxFlat:
+	var s := _flat(Color(0, 0, 0, 0), radius, m, false)
+	return _bordered(s, _c(&"accent"), UiTokens.FOCUS_RING)
+
+
+func _set_states(type: StringName, boxes: Array, radius: int, m: Variant) -> void:
+	for i in _STATES.size():
+		theme.set_stylebox(_STATES[i], type, _edge(boxes[i]))
+	theme.set_stylebox(&"focus", type, _focus(radius, m))
+
+
+func _button_colors(type: StringName, font: Color, icon: Color, disabled: Color) -> void:
+	for n in _FONT_STATES:
+		theme.set_color(n, type, font)
+	theme.set_color(&"font_disabled_color", type, disabled)
+	for n in _ICON_STATES:
+		theme.set_color(n, type, icon)
+	theme.set_color(&"icon_disabled_color", type, disabled)
+	theme.set_constant(&"h_separation", type, UiTokens.SPACE_SM)
+
+
+func _buttons() -> void:
+	var text := _c(&"text")
+	var text2 := _c(&"text2")
+	var dis := _c(&"disabled")
+	var surf := _c(&"surface")
+	var hov := _c(&"surface_hover")
+	var prs := _c(&"surface_pressed")
+
+	var m := [UiTokens.SPACE_MD, 10]
+	_button_colors(&"Button", text, text2, dis)
+	_set_states(&"Button", [
+		_flat(surf, UiTokens.RADIUS_MD, m), _flat(hov, UiTokens.RADIUS_MD, m), _flat(prs, UiTokens.RADIUS_MD, m),
+		_flat(prs, UiTokens.RADIUS_MD, m), _flat(surf, UiTokens.RADIUS_MD, m)], UiTokens.RADIUS_MD, m)
+
+	# Flat: no fill until hovered (toolbars, menus, list rows).
+	var clear := Color(surf, 0.0)
+	var fm := UiTokens.SPACE_SM
+	theme.set_type_variation(&"FlatButton", &"Button")
+	_button_colors(&"FlatButton", text, text2, dis)
+	_set_states(&"FlatButton", [
+		_flat(clear, UiTokens.RADIUS_FLAT, fm, false), _flat(hov, UiTokens.RADIUS_FLAT, fm), _flat(prs, UiTokens.RADIUS_FLAT, fm),
+		_flat(prs, UiTokens.RADIUS_FLAT, fm), _flat(clear, UiTokens.RADIUS_FLAT, fm, false)], UiTokens.RADIUS_FLAT, fm)
+
+	# Text button: a flat action in the link colour (snackbar Undo, Retry).
+	var link := _c(&"link")
+	theme.set_type_variation(&"TextButton", &"Button")
+	_button_colors(&"TextButton", link, link, dis)
+	_set_states(&"TextButton", [
+		_flat(clear, UiTokens.RADIUS_FLAT, fm, false), _flat(hov, UiTokens.RADIUS_FLAT, fm), _flat(prs, UiTokens.RADIUS_FLAT, fm),
+		_flat(prs, UiTokens.RADIUS_FLAT, fm), _flat(clear, UiTokens.RADIUS_FLAT, fm, false)], UiTokens.RADIUS_FLAT, fm)
+
+	# Flat danger: destructive menu items.
+	var danger_flat := _c(&"danger")
+	theme.set_type_variation(&"FlatDangerButton", &"Button")
+	_button_colors(&"FlatDangerButton", danger_flat, danger_flat, dis)
+	_set_states(&"FlatDangerButton", [
+		_flat(clear, UiTokens.RADIUS_FLAT, fm, false), _flat(hov, UiTokens.RADIUS_FLAT, fm), _flat(prs, UiTokens.RADIUS_FLAT, fm),
+		_flat(prs, UiTokens.RADIUS_FLAT, fm), _flat(clear, UiTokens.RADIUS_FLAT, fm, false)], UiTokens.RADIUS_FLAT, fm)
+
+	# Accent: the one main action on a screen.
+	var on := _c(&"on_accent")
+	var acc := _c(&"accent")
+	theme.set_type_variation(&"AccentButton", &"Button")
+	_button_colors(&"AccentButton", on, on, on)
+	_set_states(&"AccentButton", [
+		_flat(acc, UiTokens.RADIUS_MD, m), _flat(_c(&"accent_hover"), UiTokens.RADIUS_MD, m),
+		_flat(_c(&"accent_pressed"), UiTokens.RADIUS_MD, m), _flat(_c(&"accent_pressed"), UiTokens.RADIUS_MD, m),
+		_flat(acc, UiTokens.RADIUS_MD, m)], UiTokens.RADIUS_MD, m)
+
+	# Danger: destructive actions in dialogs and menus.
+	var danger := _c(&"danger")
+	theme.set_type_variation(&"DangerButton", &"Button")
+	_button_colors(&"DangerButton", danger, danger, dis)
+	_set_states(&"DangerButton", [
+		_flat(surf, UiTokens.RADIUS_MD, m), _flat(hov, UiTokens.RADIUS_MD, m), _flat(prs, UiTokens.RADIUS_MD, m),
+		_flat(prs, UiTokens.RADIUS_MD, m), _flat(surf, UiTokens.RADIUS_MD, m)], UiTokens.RADIUS_MD, m)
+
+	# Chip: pill-shaped toggles and filters.
+	var cm := [10, UiTokens.SPACE_SM, UiTokens.SPACE_LG, UiTokens.SPACE_SM]
+	theme.set_type_variation(&"ChipButton", &"Button")
+	_button_colors(&"ChipButton", text, text2, dis)
+	_set_states(&"ChipButton", [
+		_flat(surf, UiTokens.RADIUS_PILL, cm), _flat(hov, UiTokens.RADIUS_PILL, cm), _flat(prs, UiTokens.RADIUS_PILL, cm),
+		_flat(prs, UiTokens.RADIUS_PILL, cm), _flat(surf, UiTokens.RADIUS_PILL, cm)], UiTokens.RADIUS_PILL, cm)
+
+	# Dashed: an outlined suggestion (the start page sample card).
+	var dm := [UiTokens.SPACE_LG, UiTokens.SPACE_MD]
+	var edge := _c(&"border_strong")
+	var none := Color(_c(&"bg"), 0.0)
+	theme.set_type_variation(&"DashedButton", &"Button")
+	_button_colors(&"DashedButton", text, _c(&"link"), dis)
+	_set_states(&"DashedButton", [
+		_bordered(_flat(none, UiTokens.RADIUS_LG, dm, false), edge), _bordered(_flat(hov, UiTokens.RADIUS_LG, dm), edge),
+		_bordered(_flat(prs, UiTokens.RADIUS_LG, dm), edge), _bordered(_flat(prs, UiTokens.RADIUS_LG, dm), edge),
+		_bordered(_flat(none, UiTokens.RADIUS_LG, dm, false), edge)], UiTokens.RADIUS_LG, dm)
+
+	# CheckButton: the switch icon is drawn by Ui.switch_icon().
+	for n in _FONT_STATES:
+		theme.set_color(n, &"CheckButton", text)
+	for n in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus"]:
+		theme.set_stylebox(n, &"CheckButton", StyleBoxEmpty.new())
+
+
+func _labels() -> void:
+	theme.set_color(&"font_color", &"Label", _c(&"text"))
+	_label(&"HeadingLabel", _c(&"text2"), UiTokens.TYPE_HEADING, true)
+	_label(&"TitleLabel", _c(&"text"), UiTokens.TYPE_TITLE, true)
+	_label(&"MutedLabel", _c(&"muted"), UiTokens.TYPE_MUTED)
+	_label(&"CaptionLabel", _c(&"muted"), UiTokens.TYPE_CAPTION)
+	_label(&"DangerLabel", _c(&"danger"), UiTokens.TYPE_MUTED)
+	_label(&"LinkLabel", _c(&"link"), UiTokens.TYPE_BODY)
+	# Text over the 3D world: white with an outline in every scheme, so it
+	# reads on any floor or sky.
+	_world_label(&"OutlinedLabel", _c(&"world_text"), UiTokens.TYPE_BODY)
+	_world_label(&"OutlinedCaptionLabel", _c(&"world_text"), UiTokens.TYPE_CAPTION)
+	_world_label(&"OutlinedNoteLabel", _c(&"world_note"), UiTokens.TYPE_BODY)
+	# Addresses, keys and logs: the system's monospace font.
+	_label(&"MonoLabel", _c(&"text2"), UiTokens.TYPE_MONO)
+	var mono := SystemFont.new()
+	mono.font_names = PackedStringArray(["monospace", "Consolas", "Menlo", "Roboto Mono", "Droid Sans Mono"])
+	theme.set_font(&"font", &"MonoLabel", mono)
+	theme.set_color(&"font_color", &"TooltipLabel", _c(&"text"))
+	theme.set_font_size(&"font_size", &"TooltipLabel", UiTokens.TYPE_MUTED)
+
+
+func _world_label(type: StringName, color: Color, size: int) -> void:
+	_label(type, color, size)
+	theme.set_color(&"font_outline_color", type, _c(&"world_outline"))
+	theme.set_constant(&"outline_size", type, 4)
+
+
+func _label(type: StringName, color: Color, size: int, bold := false) -> void:
+	theme.set_type_variation(type, &"Label")
+	theme.set_color(&"font_color", type, color)
+	theme.set_font_size(&"font_size", type, size)
+	if bold:
+		theme.set_font(&"font", type, _bold)
+
+
+func _fields() -> void:
+	var t := &"LineEdit"
+	theme.set_color(&"font_color", t, _c(&"text"))
+	theme.set_color(&"font_placeholder_color", t, _c(&"muted"))
+	theme.set_color(&"caret_color", t, _c(&"accent"))
+	theme.set_color(&"selection_color", t, Color(_c(&"accent"), 1.0 / 3.0))
+	theme.set_color(&"clear_button_color", t, _c(&"muted"))
+	theme.set_color(&"clear_button_color_pressed", t, _c(&"text"))
+	theme.set_constant(&"minimum_character_width", t, 4)
+	var m := [UiTokens.SPACE_LG, UiTokens.SPACE_MD]
+	var normal := _bordered(_flat(_c(&"surface"), UiTokens.RADIUS_PILL, m), _c(&"border"))
+	theme.set_stylebox(&"normal", t, normal)
+	theme.set_stylebox(&"focus", t, _focus(UiTokens.RADIUS_PILL, m))
+	theme.set_stylebox(&"read_only", t, normal.duplicate())
+	# A field with an error (TextField).
+	theme.set_type_variation(&"ErrorEdit", t)
+	theme.set_stylebox(&"normal", &"ErrorEdit", _bordered(_flat(_c(&"surface"), UiTokens.RADIUS_PILL, m), _c(&"danger"), UiTokens.FOCUS_RING))
+	theme.set_stylebox(&"focus", &"ErrorEdit", _bordered(_flat(Color(0, 0, 0, 0), UiTokens.RADIUS_PILL, m, false), _c(&"danger"), UiTokens.FOCUS_RING))
+
+	# The address bar in the browser toolbar: compact, on the chrome colour.
+	var a := &"AddressEdit"
+	var am := [14, 7]
+	theme.set_type_variation(a, t)
+	theme.set_stylebox(&"normal", a, _edge(_flat(_c(&"bg"), UiTokens.RADIUS_FIELD_SM, am)))
+	theme.set_stylebox(&"focus", a, _focus(UiTokens.RADIUS_FIELD_SM, am))
+
+
+func _panels() -> void:
+	var surf := _c(&"surface")
+	theme.set_stylebox(&"panel", &"PanelContainer", _edge(_flat(surf, UiTokens.RADIUS_LG, UiTokens.SPACE_LG)))
+	theme.set_stylebox(&"panel", &"Panel", _edge(_flat(surf, UiTokens.RADIUS_LG, 0)))
+	_panel(&"Card", _edge(_flat(surf, UiTokens.RADIUS_LG, 0)))
+	_panel(&"ChipCard", _edge(_flat(surf, UiTokens.RADIUS_PILL, [UiTokens.SPACE_SM, UiTokens.SPACE_SM, UiTokens.SPACE_LG, UiTokens.SPACE_SM])))
+	_panel(&"Sheet", _edge(_shadow(
+		_flat(_c(&"sheet"), UiTokens.RADIUS_SHEET, [UiTokens.SPACE_XL, UiTokens.SPACE_LG, UiTokens.SPACE_XL, UiTokens.SPACE_XL]), UiTokens.SHADOW_SHEET)))
+	# Dialog cards and action sheets: sheet colour, a little more padding.
+	_panel(&"DialogPanel", _edge(_shadow(_flat(_c(&"sheet"), UiTokens.RADIUS_SHEET, UiTokens.SPACE_XXL), UiTokens.SHADOW_SHEET)))
+	var action := _edge(_shadow(_flat(_c(&"sheet"), UiTokens.RADIUS_SHEET, [UiTokens.SPACE_SM, UiTokens.SPACE_MD, UiTokens.SPACE_SM, UiTokens.SPACE_XL]), UiTokens.SHADOW_SHEET))
+	action.corner_radius_bottom_left = 0
+	action.corner_radius_bottom_right = 0
+	_panel(&"ActionSheet", action)
+	# Popover menus on desktop.
+	_panel(&"MenuPanel", _bordered(_shadow(_flat(surf, UiTokens.RADIUS_MD, 6), UiTokens.SHADOW_MENU), _c(&"border")))
+	_panel(&"Toast", _edge(_shadow(_flat(_c(&"raised"), UiTokens.RADIUS_TOAST, [18, UiTokens.SPACE_MD]), UiTokens.SHADOW_TOAST)))
+	_panel(&"Snackbar", _edge(_shadow(_flat(_c(&"raised"), UiTokens.RADIUS_MD, [UiTokens.SPACE_LG, UiTokens.SPACE_XS, UiTokens.SPACE_XS, UiTokens.SPACE_XS]), UiTokens.SHADOW_TOAST)))
+	# List rows: no fill until hovered.
+	var row_m := [UiTokens.SPACE_MD, UiTokens.SPACE_SM]
+	_panel(&"ListRow", _flat(Color(surf, 0.0), UiTokens.RADIUS_MD, row_m, false))
+	_panel(&"ListRowHover", _flat(_c(&"surface_hover"), UiTokens.RADIUS_MD, row_m))
+	_panel(&"Page", _flat(_c(&"bg"), 0, 0))
+	var bar := _flat(surf, 0, [10, 6])
+	bar.set_corner_radius_all(0)
+	_panel(&"Toolbar", bar)
+	theme.set_stylebox(&"panel", &"TooltipPanel", _edge(_flat(_c(&"raised"), UiTokens.RADIUS_SM, [10, 6])))
+
+
+func _panel(type: StringName, box: StyleBox) -> void:
+	theme.set_type_variation(type, &"PanelContainer")
+	theme.set_stylebox(&"panel", type, box)
+
+
+func _containers() -> void:
+	theme.set_constant(&"separation", &"VBoxContainer", UiTokens.SPACE_SM)
+	theme.set_constant(&"separation", &"HBoxContainer", UiTokens.SPACE_SM)
+	theme.set_constant(&"h_separation", &"GridContainer", UiTokens.SPACE_MD)
+	theme.set_constant(&"v_separation", &"GridContainer", UiTokens.SPACE_MD)
+	theme.set_constant(&"h_separation", &"HFlowContainer", 10)
+	theme.set_constant(&"v_separation", &"HFlowContainer", 10)
+	for pad in PADS:
+		var type := StringName("Pad%d" % pad)
+		theme.set_type_variation(type, &"MarginContainer")
+		for side in [&"margin_left", &"margin_top", &"margin_right", &"margin_bottom"]:
+			theme.set_constant(side, type, pad)
+	for gap: StringName in GAPS:
+		for box: StringName in [&"VBoxContainer", &"HBoxContainer"]:
+			var type := StringName(String(gap) + box.substr(0, 4))  # TightVBox, LooseHBox
+			theme.set_type_variation(type, box)
+			theme.set_constant(&"separation", type, GAPS[gap])
+
+
+func _separators() -> void:
+	var line := StyleBoxLine.new()
+	line.color = _c(&"border")
+	line.thickness = UiTokens.BORDER
+	theme.set_stylebox(&"separator", &"HSeparator", line)
+	theme.set_constant(&"separation", &"HSeparator", UiTokens.SPACE_SM + 1)
+
+
+func _bars() -> void:
+	theme.set_color(&"font_color", &"ProgressBar", _c(&"text"))
+	theme.set_stylebox(&"background", &"ProgressBar", _flat(_c(&"surface_pressed"), UiTokens.RADIUS_BAR, 0))
+	theme.set_stylebox(&"fill", &"ProgressBar", _flat(_c(&"accent"), UiTokens.RADIUS_BAR, 0))
+	var track := [0, 3]
+	theme.set_stylebox(&"slider", &"HSlider", _flat(_c(&"surface_pressed"), UiTokens.RADIUS_TRACK, track))
+	theme.set_stylebox(&"grabber_area", &"HSlider", _flat(_c(&"accent"), UiTokens.RADIUS_TRACK, track))
+	theme.set_stylebox(&"grabber_area_highlight", &"HSlider", _flat(_c(&"accent_hover"), UiTokens.RADIUS_TRACK, track))
+	for bar: StringName in [&"HScrollBar", &"VScrollBar"]:
+		theme.set_stylebox(&"scroll", bar, StyleBoxEmpty.new())
+		theme.set_stylebox(&"grabber", bar, _flat(_c(&"surface_pressed"), UiTokens.RADIUS_TRACK, 3))
+		theme.set_stylebox(&"grabber_highlight", bar, _flat(_c(&"border_strong"), UiTokens.RADIUS_TRACK, 3))
+		theme.set_stylebox(&"grabber_pressed", bar, _flat(_c(&"muted"), UiTokens.RADIUS_TRACK, 3))
+
+
+func _popups() -> void:
+	var t := &"PopupMenu"
+	theme.set_color(&"font_color", t, _c(&"text"))
+	theme.set_color(&"font_hover_color", t, _c(&"text"))
+	theme.set_color(&"font_disabled_color", t, _c(&"disabled"))
+	theme.set_constant(&"v_separation", t, 10)
+	theme.set_stylebox(&"panel", t, _bordered(_shadow(_flat(_c(&"surface"), UiTokens.RADIUS_MD, 6), UiTokens.SHADOW_MENU), _c(&"border")))
+	theme.set_stylebox(&"hover", t, _flat(_c(&"surface_hover"), UiTokens.RADIUS_SM, [10, UiTokens.SPACE_SM]))
+
+
+func _tabs() -> void:
+	var t := &"TabBar"
+	theme.set_color(&"font_selected_color", t, _c(&"text"))
+	theme.set_color(&"font_unselected_color", t, _c(&"muted"))
+	theme.set_color(&"font_hovered_color", t, _c(&"text2"))
+	theme.set_constant(&"h_separation", t, UiTokens.SPACE_SM)
+	var m := [UiTokens.SPACE_MD, UiTokens.SPACE_SM, UiTokens.SPACE_SM, UiTokens.SPACE_SM]
+	theme.set_stylebox(&"tab_selected", t, _top_round(_flat(_c(&"surface"), UiTokens.RADIUS_FLAT, m)))
+	theme.set_stylebox(&"tab_unselected", t, _top_round(_flat(Color(_c(&"chrome"), 0.0), UiTokens.RADIUS_FLAT, m)))
+	theme.set_stylebox(&"tab_hovered", t, _top_round(_flat(Color(_c(&"surface"), 0.6), UiTokens.RADIUS_FLAT, m)))
+	theme.set_stylebox(&"tab_focus", t, StyleBoxEmpty.new())
+
+
+func _top_round(s: StyleBoxFlat) -> StyleBoxFlat:
+	s.corner_radius_bottom_left = 0
+	s.corner_radius_bottom_right = 0
+	return s
+
+
+## Saves the dark theme to `path` (tools/build.py theme), with stable
+## sub-resource ids so a token change shows as a small diff.
+static func save(path: String) -> Error:
+	var t := for_scheme(UiTokens.Scheme.DARK)
+	var body := t.default_font as FontVariation
+	body.set_scene_unique_id("body")
+	body.fallbacks[0].set_scene_unique_id("fallback")
+	for type in t.get_type_list():
+		for name in t.get_stylebox_list(type):
+			t.get_stylebox(name, type).set_scene_unique_id("%s_%s" % [type, name])
+		for name in t.get_font_list(type):
+			var f := t.get_font(name, type)
+			f.set_scene_unique_id("bold" if f is FontVariation else "mono")
+			for fb in f.fallbacks:
+				fb.set_scene_unique_id("fallback_bold")
+	return ResourceSaver.save(t, path)

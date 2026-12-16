@@ -17,6 +17,7 @@ const GRAPHICS := ["auto", "low", "medium", "high"]
 const FRAME_RATES := ["auto", "30", "60", "max"]
 const MOTION := ["", "on", "off"]
 const OPEN_AT := ["start", "last"]
+const THEMES := UiTokens.SCHEME_IDS
 
 var runtime: SpaceRuntime  # storage size and clearing
 var identity: IdentityStore  # saved identities count
@@ -40,6 +41,8 @@ var history_label: Label
 var identities_label: Label
 var licences_box: VBoxContainer
 var remap: RemapList
+## The last confirm opened (tests).
+var dialog: Dialog
 
 var _nav_buttons := {}  # title -> Button
 
@@ -48,7 +51,7 @@ func _init() -> void:
 	name = "Settings"
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	add_to_group(&"back_closable")
+	UiStack.track(self, UiStack.Layer.PAGE)
 
 
 func _ready() -> void:
@@ -110,28 +113,24 @@ func refresh() -> void:
 
 func _build() -> void:
 	margin = MarginContainer.new()
+	margin.theme_type_variation = &"Pad16"
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, roundi(Ui.dp(16 if side != "top" else 8)))
 	add_child(margin)
 	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", roundi(Ui.dp(8)))
 	margin.add_child(outer)
 	var head := HBoxContainer.new()
 	head.name = "Head"
-	head.add_theme_constant_override("separation", roundi(Ui.dp(4)))
+	head.theme_type_variation = &"SnugHBox"
 	outer.add_child(head)
 	var back := IconButton.make(&"chevron-left", "Close settings (Esc)", close)
 	back.name = "Close"
 	head.add_child(back)
-	var title := Label.new()
-	title.text = "Settings"
-	title.theme_type_variation = &"HeadingLabel"
+	var title := Text.heading("Settings")
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	head.add_child(title)
 	var panes := HBoxContainer.new()
 	panes.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panes.add_theme_constant_override("separation", roundi(Ui.dp(16)))
+	panes.theme_type_variation = &"LooseHBox"
 	outer.add_child(panes)
 	nav_scroll = ScrollContainer.new()
 	nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -146,7 +145,7 @@ func _build() -> void:
 	panes.add_child(body_scroll)
 	body = VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", roundi(Ui.dp(20)))
+	body.theme_type_variation = &"WideVBox"
 	body_scroll.add_child(body)
 
 	for s: String in SECTIONS:
@@ -163,11 +162,7 @@ func _build() -> void:
 		_nav_buttons[s] = b
 		var box := VBoxContainer.new()
 		box.name = s.replace(" ", "")
-		box.add_theme_constant_override("separation", roundi(Ui.dp(8)))
-		var heading := Label.new()
-		heading.text = s
-		heading.theme_type_variation = &"TitleLabel"
-		box.add_child(heading)
+		box.add_child(Text.title(s))
 		body.add_child(box)
 		sections[s] = box
 	_build_you(sections["You"])
@@ -189,18 +184,14 @@ func _save(key: String, value: Variant) -> void:
 
 
 func _build_you(box: VBoxContainer) -> void:
-	var row := HBoxContainer.new()
-	row.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
-	box.add_child(row)
-	var l := Label.new()
-	l.text = "Display name"
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(l)
-	var edit := LineEdit.new()
-	edit.name = "DisplayName"
-	edit.text = _value(UserSettings.DISPLAY_NAME)
+	var field := TextField.new()
+	field.name = "DisplayName"
+	field.label_text = "Display name"
+	field.help_text = "Others in a space see this name."
+	field.text = _value(UserSettings.DISPLAY_NAME)
+	box.add_child(field)
+	var edit := field.edit
 	edit.max_length = 32
-	edit.custom_minimum_size = Vector2(Ui.dp(200), Ui.dp(Ui.MIN_TOUCH))
 	var save := func(_t := "") -> void:
 		var v := edit.text.strip_edges()
 		if v == "":
@@ -210,7 +201,6 @@ func _build_you(box: VBoxContainer) -> void:
 			_save(UserSettings.DISPLAY_NAME, v)
 	edit.text_submitted.connect(save)
 	edit.focus_exited.connect(save)
-	row.add_child(edit)
 	rows[UserSettings.DISPLAY_NAME] = edit
 	var names := PackedStringArray()
 	for n in AvatarCatalog.names():
@@ -223,6 +213,15 @@ func _build_you(box: VBoxContainer) -> void:
 
 
 func _build_display(box: VBoxContainer) -> void:
+	var th := SegmentedRow.new("Theme", UiTokens.SCHEME_LABELS, maxi(THEMES.find(_value(UserSettings.THEME)), 0))
+	th.selected.connect(func(i: int) -> void: _save(UserSettings.THEME, THEMES[i]))
+	box.add_child(th)
+	rows[UserSettings.THEME] = th
+	var sc := ToggleRow.new("Space colours", _value(UserSettings.SPACE_COLORS),
+		"A space may tint buttons and links with its own colour.")
+	sc.toggled.connect(func(on: bool) -> void: _save(UserSettings.SPACE_COLORS, on))
+	box.add_child(sc)
+	rows[UserSettings.SPACE_COLORS] = sc
 	var size := SliderRow.new("UI size", Ui.MIN_SCALE, Ui.MAX_SCALE, 0.05, _value(UserSettings.UI_SCALE))
 	size.format = func(v: float) -> String: return "%.2fx" % v
 	size.value_label.text = size.format.call(size.value)
@@ -302,15 +301,14 @@ func _build_identity(box: VBoxContainer) -> void:
 	sep.toggled.connect(func(on: bool) -> void: _save(UserSettings.SEPARATE_IDENTITY, on))
 	box.add_child(sep)
 	rows[UserSettings.SEPARATE_IDENTITY] = sep
-	identities_label = Label.new()
-	identities_label.theme_type_variation = &"MutedLabel"
+	identities_label = Text.muted("")
 	box.add_child(identities_label)
 
 
 func _build_storage(box: VBoxContainer) -> void:
 	var cache_row := HBoxContainer.new()
 	box.add_child(cache_row)
-	cache_label = Label.new()
+	cache_label = Text.body("")
 	cache_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cache_row.add_child(cache_label)
 	var clear_cache := Button.new()
@@ -324,41 +322,42 @@ func _build_storage(box: VBoxContainer) -> void:
 		runtime.clear_cache(func() -> void:
 			clear_cache.disabled = false
 			refresh()
-			Toast.say(self, "Downloaded spaces cleared")))
+			Snackbar.say("Downloaded spaces cleared", "", Callable(), Snackbar.SHORT)))
 	cache_row.add_child(clear_cache)
-	var hint := Label.new()
-	hint.theme_type_variation = &"CaptionLabel"
-	hint.text = "Spaces download again when you visit them. The open space is kept."
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(hint)
+	box.add_child(Text.wrapped("Spaces download again when you visit them. The open space is kept.", &"CaptionLabel"))
 	var history_row := HBoxContainer.new()
 	box.add_child(history_row)
-	history_label = Label.new()
+	history_label = Text.body("")
 	history_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	history_row.add_child(history_label)
 	var clear_history := Button.new()
 	clear_history.name = "ClearHistory"
 	clear_history.text = "Clear"
 	clear_history.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
-	clear_history.pressed.connect(func() -> void:
+	clear_history.pressed.connect(confirm_clear_history)
+	history_row.add_child(clear_history)
+	box.add_child(Text.caption("Bookmarks are kept."))
+
+
+## Asks before clearing the history; there is no undo.
+func confirm_clear_history() -> Dialog:
+	dialog = Dialog.confirm("Clear all history?", "Recent spaces and their pictures are removed from this device. Bookmarks are kept.",
+		"Clear", Dialog.Style.DANGER)
+	dialog.chosen.connect(func(id: StringName, _t: String) -> void:
+		if id != &"ok":
+			return
 		var places := get_tree().root.get_node_or_null(^"Places")
 		if places:
 			places.clear_history()
 		refresh()
-		Toast.say(self, "History cleared"))
-	history_row.add_child(clear_history)
-	var kept := Label.new()
-	kept.theme_type_variation = &"CaptionLabel"
-	kept.text = "Bookmarks are kept."
-	box.add_child(kept)
+		Snackbar.say("History cleared", "", Callable(), Snackbar.SHORT))
+	dialog.open()
+	return dialog
 
 
 func _build_about(box: VBoxContainer) -> void:
-	var v := Label.new()
 	var version := str(ProjectSettings.get_setting("application/config/version", ""))
-	v.text = "Version %s · Godot %s" % [version if version != "" else "dev", Engine.get_version_info().string]
-	v.theme_type_variation = &"MutedLabel"
-	box.add_child(v)
+	box.add_child(Text.muted("Version %s · Godot %s" % [version if version != "" else "dev", Engine.get_version_info().string]))
 	var dev := ToggleRow.new("Developer tools", _value(UserSettings.DEV_TOOLS),
 		"F3 or a three-finger tap cycles the debug panel: network, space and tools tabs.")
 	dev.toggled.connect(func(on: bool) -> void: _save(UserSettings.DEV_TOOLS, on))
@@ -379,11 +378,7 @@ func _build_about(box: VBoxContainer) -> void:
 		licences_box.visible = on
 		toggle.text = ("▾ " if on else "▸ ") + "Licences")
 	for entry: Array in Licences.LIST:
-		var l := Label.new()
-		l.text = "%s · %s · %s" % entry
-		l.theme_type_variation = &"CaptionLabel"
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		licences_box.add_child(l)
+		licences_box.add_child(Text.wrapped("%s · %s · %s" % entry, &"CaptionLabel"))
 
 
 ## Two panes when wide; one long page otherwise.

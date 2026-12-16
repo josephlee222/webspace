@@ -1,0 +1,201 @@
+class_name UiTokens
+extends RefCounted
+## Design tokens (UI kit 2, K1): colours per scheme, the spacing scale,
+## radii, elevation and the type scale. ThemeBuilder turns them into the
+## project theme, so a colour or size is changed here once instead of in
+## every stylebox. Sizes are dp at UI size 1.0.
+##
+## Kit controls read sizes through the theme (Ui.dp for code-built ones)
+## and colours through Ui.color(), never from here directly, so the UI
+## size and the chosen scheme always apply.
+
+enum Scheme { DARK, LIGHT, HIGH_CONTRAST }
+
+## Settings values for Scheme, in order.
+const SCHEME_IDS: Array[String] = ["dark", "light", "high_contrast"]
+const SCHEME_LABELS: Array[String] = ["Dark", "Light", "High contrast"]
+
+## Spacing scale: 4 dp steps.
+const SPACE_XS := 4
+const SPACE_SM := 8
+const SPACE_MD := 12
+const SPACE_LG := 16
+const SPACE_XL := 20
+const SPACE_XXL := 24
+
+## Corner radii.
+const RADIUS_TRACK := 3  # scroll bars, slider tracks
+const RADIUS_BAR := 4  # progress bars
+const RADIUS_SM := 8  # tooltips, menu rows
+const RADIUS_FLAT := 10  # flat buttons, tabs
+const RADIUS_MD := 12  # buttons, menus
+const RADIUS_LG := 16  # cards, panels
+const RADIUS_FIELD_SM := 18  # the address bar field
+const RADIUS_SHEET := 20  # sheets, dialogs
+const RADIUS_TOAST := 22
+const RADIUS_PILL := 24  # chips, text fields
+
+## Elevation: shadow size per level (offset is always 4 dp down).
+const SHADOW_TOOLTIP := 0
+const SHADOW_TOAST := 10
+const SHADOW_MENU := 12
+const SHADOW_SHEET := 16
+const SHADOW_OFFSET := Vector2(0, 4)
+
+## Colours for things drawn over the 3D world (chat log, hints, thumb
+## buttons): the same in every scheme, since the world behind them is.
+const _WORLD := {
+	&"world_text": Color("ffffff"),
+	&"world_note": Color("8ab8ff"),
+	&"world_outline": Color("000000d9"),
+	&"overlay": Color("0b0f18"),
+}
+
+## Type scale (font sizes).
+const TYPE_BODY := 16
+const TYPE_HEADING := 15  # bold
+const TYPE_TITLE := 22  # bold
+const TYPE_MUTED := 13
+const TYPE_CAPTION := 12
+const TYPE_MONO := 13
+## Bold weight for Varela Round, which has a single weight.
+const BOLD_EMBOLDEN := 0.6
+
+## Borders and focus.
+const BORDER := 1
+const FOCUS_RING := 2
+
+## Smallest touch target, in dp (plan M6.11).
+const MIN_TOUCH := 48
+
+## Contrast an accent colour needs against the page and its own text
+## (WCAG 2.x, 3:1 for large text and controls).
+const MIN_ACCENT_CONTRAST := 3.0
+
+const _DARK := {
+	&"bg": Color("0f1420"),
+	&"chrome": Color("0b0f18"),
+	&"surface": Color("1a2130"),
+	&"surface_hover": Color("222b3d"),
+	&"surface_pressed": Color("2a3345"),
+	&"raised": Color("24324d"),
+	&"border": Color("2a3345"),
+	&"border_strong": Color("3a4660"),
+	&"text": Color("e8ecf3"),
+	&"text2": Color("c9d1de"),
+	&"muted": Color("9aa4b5"),
+	&"disabled": Color("5a6478"),
+	&"accent": Color("5b9cff"),
+	&"accent_hover": Color("76adff"),
+	&"accent_pressed": Color("4a86e0"),
+	&"on_accent": Color("0b0f18"),
+	&"link": Color("8ab8ff"),
+	&"warn": Color("ffb84d"),
+	&"danger": Color("ff7a7a"),
+	&"sheet": Color("141a27"),
+	&"shadow": Color("00000066"),
+	&"scrim": Color("00000080"),
+}
+
+const _LIGHT := {
+	&"bg": Color("f3f5f9"),
+	&"chrome": Color("ffffff"),
+	&"surface": Color("ffffff"),
+	&"surface_hover": Color("eef1f6"),
+	&"surface_pressed": Color("e1e6ee"),
+	&"raised": Color("e6ebf3"),
+	&"border": Color("d9dfe8"),
+	&"border_strong": Color("b9c3d2"),
+	&"text": Color("141a24"),
+	&"text2": Color("39445a"),
+	&"muted": Color("5d6880"),
+	&"disabled": Color("a3acbb"),
+	&"accent": Color("2f6fe0"),
+	&"accent_hover": Color("4a82e8"),
+	&"accent_pressed": Color("245bc0"),
+	&"on_accent": Color("ffffff"),
+	&"link": Color("2459c4"),
+	&"warn": Color("a65f00"),
+	&"danger": Color("c93333"),
+	&"sheet": Color("fbfcfe"),
+	&"shadow": Color("1a223338"),
+	&"scrim": Color("0b0f1866"),
+}
+
+const _HIGH_CONTRAST := {
+	&"bg": Color("000000"),
+	&"chrome": Color("000000"),
+	&"surface": Color("111111"),
+	&"surface_hover": Color("262626"),
+	&"surface_pressed": Color("3a3a3a"),
+	&"raised": Color("1c1c1c"),
+	&"border": Color("bdbdbd"),
+	&"border_strong": Color("ffffff"),
+	&"text": Color("ffffff"),
+	&"text2": Color("ffffff"),
+	&"muted": Color("dadada"),
+	&"disabled": Color("8f8f8f"),
+	&"accent": Color("7cc0ff"),
+	&"accent_hover": Color("a2d3ff"),
+	&"accent_pressed": Color("5aa8f0"),
+	&"on_accent": Color("000000"),
+	&"link": Color("a2d3ff"),
+	&"warn": Color("ffd166"),
+	&"danger": Color("ff9a9a"),
+	&"sheet": Color("0a0a0a"),
+	&"shadow": Color("000000aa"),
+	&"scrim": Color("000000b3"),
+}
+
+
+## The colours of `scheme` (a copy the caller may change).
+static func palette(scheme: Scheme = Scheme.DARK) -> Dictionary:
+	var p: Dictionary
+	match scheme:
+		Scheme.LIGHT:
+			p = _LIGHT.duplicate()
+		Scheme.HIGH_CONTRAST:
+			p = _HIGH_CONTRAST.duplicate()
+		_:
+			p = _DARK.duplicate()
+	p.merge(_WORLD)
+	return p
+
+
+## Scheme from its settings id ("dark", "light", "high_contrast").
+static func scheme_from_id(id: String) -> Scheme:
+	var i := SCHEME_IDS.find(id)
+	return Scheme.DARK if i < 0 else i as Scheme
+
+
+## WCAG relative luminance of `c`.
+static func luminance(c: Color) -> float:
+	var l := c.srgb_to_linear()
+	return 0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b
+
+
+## WCAG contrast ratio between two colours (1 to 21).
+static func contrast(a: Color, b: Color) -> float:
+	var la := luminance(a)
+	var lb := luminance(b)
+	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
+
+
+## `pal` with a space's accent colour, or `pal` unchanged when the colour
+## would be hard to read: it must stand out from the page and keep its
+## label readable (black or white, whichever reads better).
+static func with_accent(pal: Dictionary, accent: Color) -> Dictionary:
+	accent.a = 1.0
+	if contrast(accent, pal[&"bg"]) < MIN_ACCENT_CONTRAST:
+		return pal
+	var on := Color.BLACK if contrast(accent, Color.BLACK) >= contrast(accent, Color.WHITE) else Color.WHITE
+	if contrast(accent, on) < MIN_ACCENT_CONTRAST:
+		return pal
+	var out := pal.duplicate()
+	var lighter := luminance(pal[&"bg"]) < 0.2  # dark page: hover lightens
+	out[&"accent"] = accent
+	out[&"accent_hover"] = accent.lightened(0.15) if lighter else accent.darkened(0.1)
+	out[&"accent_pressed"] = accent.darkened(0.15)
+	out[&"on_accent"] = on
+	out[&"link"] = accent.lightened(0.25) if lighter else accent.darkened(0.15)
+	return out

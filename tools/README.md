@@ -21,6 +21,7 @@ Plain Python 3.10+ (standard library only). Needs on PATH: `cmake` 3.28+, `ninja
 | `smoke [--apk APK] [--timeout S]` | Installs an APK (default: the `android-emulator` export) on the connected emulator or phone with `adb`, opens the bundled plaza, waits for `webspace: space ready` in logcat, saves a screenshot to `export/smoke/`, and fails on GDExtension or script errors |
 | `server [--all]` | Builds wsd into `build/wsd/` (`--all`: linux, windows, darwin on amd64 and arm64) |
 | `pack [SPACE...] [-o OUT]` | Packs space folders (default: `samples/*`) into `build/packed/NAME/` with the pinned gltfpack (downloaded on first use; set `GLTFPACK` for another binary, e.g. on Linux arm64) |
+| `theme` | Regenerates `client/ui/theme.tres` from `client/ui/tokens.gd` with `ThemeBuilder` (dark scheme). Run it after changing tokens or the builder; a GUT test fails if the file is stale |
 | `proto [--check]` | Regenerates Go and C++ code from `proto/webspace.fbs` with the pinned flatc (downloaded on first use) |
 
 Go code is one workspace (`go.work` at the root), so `go test ./server/... ./proto/go/... ./tools/loadbot/...` also works from the root.

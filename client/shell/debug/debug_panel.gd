@@ -79,7 +79,7 @@ var _tap_peak := 0
 func _init() -> void:
 	name = "Debug"
 	layer = 100
-	add_to_group(&"back_closable")
+	UiStack.track(self, UiStack.Layer.SHEET)
 
 
 func _ready() -> void:
@@ -111,6 +111,8 @@ func set_mode(m: Mode) -> void:
 		m = Mode.COMPACT
 	var changed := m != mode
 	mode = m
+	if changed and m == Mode.FULL:
+		UiStack.raise(self)
 	visible = m != Mode.HIDDEN
 	card.visible = m == Mode.COMPACT
 	panel.visible = m == Mode.FULL

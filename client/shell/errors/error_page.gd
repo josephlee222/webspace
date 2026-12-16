@@ -39,6 +39,7 @@ var copy_button: Button
 var _attempt := 0
 var _wait := 0.0
 var _probing := false
+var _shade: ColorRect
 
 
 func _init() -> void:
@@ -46,8 +47,10 @@ func _init() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var shade := ColorRect.new()
+	_shade = ColorRect.new()
+	var shade := _shade
 	shade.color = Color(Ui.color(&"bg"), 0.92)
+	Ui.colors_changed.connect(_on_colors_changed)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
 	var scroll := ScrollContainer.new()
@@ -309,3 +312,7 @@ func _known_addresses() -> PackedStringArray:
 	for e: Dictionary in places.history(200):
 		out.append(e.address)
 	return out
+
+
+func _on_colors_changed() -> void:
+	_shade.color = Color(Ui.color(&"bg"), 0.92)

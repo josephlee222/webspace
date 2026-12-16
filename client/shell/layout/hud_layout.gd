@@ -162,10 +162,7 @@ func _on_chrome(local: Vector2) -> bool:
 
 
 func _any_sheet_open() -> bool:
-	for n in get_tree().get_nodes_in_group(&"back_closable"):
-		if n.has_method(&"is_open") and n.is_open():
-			return true
-	return false
+	return UiStack.any_open()
 
 
 func _set_alpha(a: float, duration: float) -> void:
@@ -208,6 +205,8 @@ func _arrange() -> void:
 		c.size = b
 
 	var thumb_rect := _arrange_thumb(Vector2(w - m, h - m), gap)
+	# Snackbars sit above the thumb cluster while it shows.
+	UiStack.bottom_clearance = h - thumb_rect.position.y + gap - m if thumb_rect.size.y > 0.0 and is_visible_in_tree() else 0.0
 
 	var log: Control = _slots[Slot.LOG]
 	var log_w := minf(Ui.dp(380), maxf(thumb_rect.position.x - 2.0 * m, Ui.dp(200)))

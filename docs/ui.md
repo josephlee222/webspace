@@ -12,17 +12,38 @@ M6.12), settings (M6.2) and error pages (M6.16).
   dpi/160, iOS and macOS the screen scale, Windows dpi/96), so a 48 dp
   button is about 9 mm on any screen. It runs again on resize and rotation.
 
-- `client/ui/theme.tres` is the project theme (`gui/theme/custom`), so every
-  Control uses it with no setup. Restyling is an edit to this one file, in
-  the Godot editor or by hand.
-- Sizes in it are dp at UI size 1.0. The `Ui` autoload (`client/ui/ui.gd`)
-  rewrites the project theme's sizes from an untouched copy when the UI
-  size changes (0.8x to 1.5x, saved as `webspace/ui_scale` in
-  `user://settings.cfg`), so screens need no scaling code.
+- Design tokens live in `client/ui/tokens.gd` (`UiTokens`): colours for
+  each scheme (dark, light, high contrast), a 4 dp spacing scale, radii,
+  shadow sizes and the type scale. `ThemeBuilder` (`client/ui/theme_builder.gd`)
+  turns them into a Theme. Restyling is a token or builder edit, never a
+  hand edit of the theme file.
+- `client/ui/theme.tres` is the builder's dark output and the project theme
+  (`gui/theme/custom`), so every Control uses it with no setup. Regenerate
+  it with `python tools/build.py theme`; `test_ui_kit2.gd` fails when the
+  file and the builder differ.
+- Sizes are dp at UI size 1.0. The `Ui` autoload (`client/ui/ui.gd`)
+  rewrites the project theme's sizes from an unscaled build when the UI
+  size changes (0.8x to 1.5x, `webspace/ui_scale` in `user://settings.cfg`),
+  so screens need no scaling code. `Ui.set_scheme()` (Settings > Theme,
+  `webspace/theme`) rebuilds the theme in another scheme; high contrast also
+  outlines every surface.
+- A space may set `environment.accent` (`"#rrggbb"`) in its manifest. While
+  it is open the UI uses it as the accent, if it reads well on the page
+  (WCAG 3:1, `UiTokens.with_accent`) and Settings > Space colours is on.
 - Colours for code come from the theme's `Palette` type: `Ui.color(&"accent")`.
-- Type variations: `FlatButton`, `AccentButton`, `ChipButton`, `DashedButton`,
-  `HeadingLabel`, `TitleLabel`, `MutedLabel`, `CaptionLabel`, `AddressEdit`,
-  `Card`, `ChipCard`, `Sheet`, `Toast`, `Page`, `Toolbar`.
+  Listen to `Ui.colors_changed` if you bake a colour into a node.
+- Type variations: buttons `FlatButton`, `AccentButton`, `DangerButton`,
+  `FlatDangerButton`, `TextButton`, `ChipButton`, `DashedButton`; labels
+  `HeadingLabel`, `TitleLabel`, `MutedLabel`, `CaptionLabel`, `DangerLabel`,
+  `MonoLabel`, `OutlinedLabel`; fields `AddressEdit`, `ErrorEdit`; panels
+  `Card`, `ChipCard`, `Sheet`, `DialogPanel`, `ActionSheet`, `MenuPanel`,
+  `Toast`, `Snackbar`, `ListRow`, `Page`, `Toolbar`.
+- Spacing without overrides: `MarginContainer` variations `Pad4` to `Pad24`
+  and box variations `FlushVBox`/`HBox` (0), `Tight…` (2), `Snug…` (4),
+  `Loose…` (16), `Wide…` (32); the default separation is 8.
+- Screens don't add theme overrides: `test_no_new_theme_overrides_in_shell`
+  keeps a per-file count of the few left (colours and sizes computed at run
+  time) and fails on new ones.
 - Font: Varela Round with a system fallback for scripts it lacks. Headings
   use the same file with synthetic bold (a FontVariation), not a second font.
 
@@ -46,8 +67,33 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 | `RoundButton` | Round thumb button that takes any finger (works while the stick is held); can hold an input action and show a badge |
 | `Card` | Tappable surface: `pressed`, and `long_pressed` on a hold or right click |
 | `Sheet` | Bottom sheet on phones, side panel on desktop; content goes in `content` |
-| `Toast` | `Toast.say(parent, "Bookmark added")` |
-| `SliderRow`, `ToggleRow`, `SegmentedRow` | Settings rows |
+| `Toast` | `Toast.say(parent, "Link copied")`: a short note at the top |
+| `Snackbar` | `Snackbar.say("Bookmark removed", "Undo", undo)`: bottom centre above the thumb cluster, queued, optional action; `urgent` replaces the current one |
+| `Dialog` | A question with up to 3 answers and an optional `TextField`: centred card on desktop, bottom sheet on phones. `Dialog.confirm(title, body, "Clear", Dialog.Style.DANGER)` |
+| `Menu` | Actions for one thing: popover by its button on desktop, action sheet on phones. Items have icons, shortcuts, check marks, destructive style, separators (`MenuList`) |
+| `MenuList` | The item column inside `Menu`; the Esc menu (AppMenu) uses it directly |
+| `ListRow` | Leading icon or avatar, title, subtitle, trailing value, chevron, switch or button; tap and long press |
+| `TextField` | Label, leading icon, clear button, help and error text, password show/hide, keyboard type, `submitted` on Enter |
+| `Text` | `Text.title()`, `heading()`, `body()`, `muted()`, `caption()`, `danger()`, `mono()`, `line()` (one line with "…"), `wrapped()`; `body(text, true)` outlines text over the world |
+| `SliderRow`, `ToggleRow`, `SegmentedRow`, `KitSwitch` | Settings rows and the switch |
+
+`Dialog` and `Menu` extend `Overlay`: a scrim and one panel, laid out one
+frame before they animate in so wrapped text has its height.
+
+### Overlays and Back (`UiStack`)
+
+The `UiStack` autoload (`client/ui/ui_stack.gd`) knows every sheet, page,
+dialog and menu, in layers: HUD, SHEET, PAGE, DIALOG, MENU, SNACKBAR.
+Android Back, Esc and gamepad B close the top one (highest layer, then the
+one opened last) through `UiStack.close_top()`. A tracked node needs
+`is_open()` and `close()`, or `dismiss()` when closing means a choice (the
+Esc menu's Resume, a dialog's Cancel). Register with
+`UiStack.track(self, UiStack.Layer.SHEET)`; showing the node raises it, and
+`UiStack.raise(node)` does so for nodes that open without a visibility
+change. Kit overlays live in `UiStack.host(layer)`, one CanvasLayer per
+layer above the HUD, inset by the safe area. Snackbars are tracked but not
+closable, so Back never eats them. `UiStack.bottom_clearance` (set by the
+HUD) keeps snackbars above the thumb cluster.
 
 "Phone layout" means the viewport's short side is under 600 dp
 (`Ui.is_compact()`).

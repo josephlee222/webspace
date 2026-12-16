@@ -6,6 +6,10 @@ extends GutTest
 var _input: MoveInput
 
 
+func after_each() -> void:
+	Snackbar.clear_all()
+
+
 func before_each() -> void:
 	_input = MoveInput.new()
 	add_child_autofree(_input)
@@ -137,7 +141,7 @@ func test_back_in_a_space_without_history_asks_twice() -> void:
 	await wait_until(func() -> bool: return main.runtime.state == SpaceRuntime.State.READY, 10.0)
 	main.handle_back()
 	assert_false(main._on_start, "the first Back only warns")
-	assert_not_null(main.ui.find_children("*", "Toast", false, false).front(), "Press Back again to leave")
+	assert_eq(Snackbar.current().label.text, "Press Back again to leave")
 	main.handle_back()
 	assert_true(main._on_start, "the second, soon after, leaves")
 	get_viewport().disable_3d = false

@@ -10,9 +10,8 @@ signal command(id: StringName)
 
 const ITEMS: Array[StringName] = [&"resume", &"copy_link", &"bookmark", &"settings", &"home", &"quit"]
 
-var items: VBoxContainer
+var items: MenuList
 var controls_list: VBoxContainer
-var _buttons := {}  # id -> Button
 var _closing := false  # fading out: no longer counts as open
 
 
@@ -20,17 +19,17 @@ func _init() -> void:
 	name = "AppMenu"
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	add_to_group(&"back_closable")
+	UiStack.track(self, UiStack.Layer.MENU)
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.5)
+	dim.color = Ui.color(&"scrim")
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	dim.gui_input.connect(func(e: InputEvent) -> void:
 		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:
-			pick(&"resume"))
+			dismiss())
 	add_child(dim)
 	Ui.bleed(dim)
 	var center := CenterContainer.new()
@@ -42,77 +41,48 @@ func _ready() -> void:
 	card.theme_type_variation = &"Card"
 	center.add_child(card)
 	var pad := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		pad.add_theme_constant_override("margin_" + side, roundi(Ui.dp(20)))
+	pad.theme_type_variation = &"Pad20"
 	card.add_child(pad)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", roundi(Ui.dp(32)))
+	row.theme_type_variation = &"WideHBox"
 	pad.add_child(row)
 
-	items = VBoxContainer.new()
+	var left := VBoxContainer.new()
+	left.custom_minimum_size.x = Ui.dp(280)
+	row.add_child(left)
+	left.add_child(Text.title("Menu"))
+	items = MenuList.new()
 	items.name = "Items"
-	items.custom_minimum_size.x = Ui.dp(280)
-	items.add_theme_constant_override("separation", roundi(Ui.dp(4)))
-	row.add_child(items)
-	var title := Label.new()
-	title.text = "Menu"
-	title.theme_type_variation = &"TitleLabel"
-	items.add_child(title)
+	items.picked.connect(pick)
+	left.add_child(items)
 	for id in ITEMS:
-		items.add_child(_item(id))
+		if id == &"resume":
+			items.add_item(id, "Resume", &"", "Esc")
+		else:
+			items.add_item(id, Commands.label(id), &"", Commands.shortcut_text(id))
 
 	var right := VBoxContainer.new()
 	right.custom_minimum_size.x = Ui.dp(330)
 	row.add_child(right)
-	var ctitle := Label.new()
-	ctitle.text = "Controls"
-	ctitle.theme_type_variation = &"TitleLabel"
-	right.add_child(ctitle)
+	right.add_child(Text.title("Controls"))
 	controls_list = VBoxContainer.new()
 	controls_list.name = "Controls"
-	controls_list.add_theme_constant_override("separation", roundi(Ui.dp(2)))
+	controls_list.theme_type_variation = &"TightVBox"
 	right.add_child(controls_list)
 
 
-func _item(id: StringName) -> Button:
-	var b := Button.new()
-	b.name = String(id)
-	b.theme_type_variation = &"FlatButton"
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
-	b.focus_mode = Control.FOCUS_ALL  # keyboard and gamepad navigation
-	b.pressed.connect(pick.bind(id))
-	var shortcut := Label.new()
-	shortcut.theme_type_variation = &"MutedLabel"
-	shortcut.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-	shortcut.offset_left = -Ui.dp(140)
-	shortcut.offset_right = -Ui.dp(12)
-	shortcut.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	shortcut.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	shortcut.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(shortcut)
-	if id == &"resume":
-		b.text = "Resume"
-		shortcut.text = "Esc"
-	else:
-		b.text = Commands.label(id)
-		shortcut.text = Commands.shortcut_text(id)
-	_buttons[id] = b
-	return b
-
-
 func button(id: StringName) -> Button:
-	return _buttons.get(id)
+	return items.item(id)
 
 
 ## Opens the menu. `in_space` false hides the items that need a space.
 func open(in_space := true) -> void:
 	for id: StringName in [&"copy_link", &"bookmark", &"home"]:
-		_buttons[id].visible = in_space
+		items.item(id).visible = in_space
 	_fill_controls()
 	_closing = false
 	Motion.show(self, Motion.Kind.POP, Motion.FAST)
-	_buttons[&"resume"].grab_focus.call_deferred()
+	items.item(&"resume").grab_focus.call_deferred()
 
 
 func close() -> void:
@@ -130,9 +100,14 @@ func pick(id: StringName) -> void:
 	command.emit(id)
 
 
+## Back, Esc, Start or a click outside: Resume (UiStack calls this).
+func dismiss() -> void:
+	pick(&"resume")
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if is_open() and (event.is_action_pressed(InputActions.MENU) or event.is_action_pressed(&"ui_cancel")):
-		pick(&"resume")
+		dismiss()
 		get_viewport().set_input_as_handled()
 
 
@@ -158,9 +133,7 @@ func _control_row(what: String, how: String) -> void:
 	a.text = what
 	a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(a)
-	var b := Label.new()
-	b.text = how
-	b.theme_type_variation = &"MutedLabel"
+	var b := Text.muted(how)
 	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.custom_minimum_size.x = Ui.dp(150)

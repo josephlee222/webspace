@@ -2,6 +2,8 @@
 
 #include <yyjson.h>
 
+#include <algorithm>
+#include <cctype>
 #include <charconv>
 #include <cmath>
 #include <memory>
@@ -240,6 +242,17 @@ bool read_environment(Reader& r, yyjson_val* env, Manifest& m) {
         Url u;
         if (!r.asset_url(sky, "environment.sky", u)) return false;
         m.sky = std::move(u);
+    }
+    std::string accent;
+    if (!r.str(env, "accent", "environment.", accent)) return false;
+    if (!accent.empty()) {
+        const bool hex = accent.size() == 7 && accent[0] == '#' &&
+                         std::all_of(accent.begin() + 1, accent.end(),
+                                     [](char c) { return std::isxdigit(static_cast<unsigned char>(c)) != 0; });
+        if (!hex) return r.fail(ManifestError::InvalidField, "environment.accent must be a colour like #ff5fa2");
+        std::transform(accent.begin(), accent.end(), accent.begin(),
+                       [](char c) { return static_cast<char>(std::tolower(static_cast<unsigned char>(c))); });
+        m.accent = std::move(accent);
     }
     return true;
 }

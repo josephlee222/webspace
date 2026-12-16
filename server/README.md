@@ -53,3 +53,8 @@ the repository root (`docker build -f deploy/Dockerfile .`), or in Coolify
 create an application from this repository with build pack **Dockerfile**,
 Dockerfile location `/deploy/Dockerfile`, port `8080`, and a domain with
 HTTPS. Clients reach it as `https://<domain>/plaza`.
+
+To give one deploy its own `wsd.toml` (for example a `[[redirect]]` to a
+space hosted by another deploy), mount the file into the container and set
+`WSD_CONFIG` to its path; it takes precedence over the image's `--dir`. Use
+`data_dir = "/spaces"` in that file.

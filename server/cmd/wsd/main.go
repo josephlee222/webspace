@@ -61,7 +61,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 func usage(w io.Writer) {
 	fmt.Fprint(w, `Usage:
   wsd serve [--config FILE] [--dir PATH] [--listen ADDR]
-                                           serve space folders (reloads on change)
+                                           serve space folders (reloads on change);
+                                           WSD_CONFIG=FILE also selects the config
   wsd validate DIR...                      check space folders: manifest, files,
                                            extensions and content budgets
   wsd version                              print the version
@@ -82,6 +83,11 @@ func serve(args []string, stderr io.Writer) int {
 
 	log := slog.New(slog.NewTextHandler(stderr, nil))
 
+	// WSD_CONFIG lets a container host (Coolify, Docker) pick a config
+	// without changing the image's command; it wins over --dir.
+	if *cfgFile == "" {
+		*cfgFile = os.Getenv("WSD_CONFIG")
+	}
 	if *cfgFile == "" && !set["dir"] {
 		if _, err := os.Stat("wsd.toml"); err == nil {
 			*cfgFile = "wsd.toml"

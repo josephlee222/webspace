@@ -61,6 +61,22 @@ func TestServeBadConfigFails(t *testing.T) {
 	}
 }
 
+func TestServeConfigFromEnvironment(t *testing.T) {
+	var out, errb bytes.Buffer
+	cfg := t.TempDir() + "/wsd.toml"
+	if err := os.WriteFile(cfg, []byte("bogus = 1\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("WSD_CONFIG", cfg)
+	// --dir is what the Docker image passes; WSD_CONFIG still wins.
+	if code := run([]string{"serve", "--dir", t.TempDir(), "--listen", "127.0.0.1:0"}, &out, &errb); code != 1 {
+		t.Fatalf("exit %d, want 1 (the env config was not loaded)", code)
+	}
+	if !strings.Contains(errb.String(), "unknown keys") {
+		t.Errorf("stderr %q", errb.String())
+	}
+}
+
 func TestValidatePrintsBudgets(t *testing.T) {
 	dir := t.TempDir()
 	testspace.Space(t, dir, "s", "S")

@@ -53,3 +53,19 @@ func test_drop_test_returns_to_spawn() -> void:
 	assert_signal_emitted(respawner, "respawned")
 	assert_almost_eq(avatar.global_position, spawn.origin, Vector3.ONE * 0.5, "back at the lobby")
 	assert_almost_eq(avatar.velocity.length(), 0.0, 1.0, "fall speed reset")
+
+
+## Android review P2: physics interpolation is on, and a teleport doesn't
+## slide the avatar or the camera from the old place.
+func test_teleport_resets_interpolation() -> void:
+	assert_true(ProjectSettings.get_setting("physics/common/physics_interpolation"), "interpolation on")
+	var avatar := AvatarController.new()
+	add_child_autofree(avatar)
+	await wait_physics_frames(2)
+	avatar.teleport(Transform3D(Basis(), Vector3(30, 2, -12)))
+	assert_almost_eq(avatar.get_global_transform_interpolated().origin, Vector3(30, 2, -12), Vector3.ONE * 0.01,
+		"no glide from the old spot")
+	await wait_process_frames(1)
+	var rig := avatar.camera_rig
+	if rig:
+		assert_almost_eq(rig.global_position, Vector3(30, 2 + rig.head_height, -12), Vector3.ONE * 0.05, "the camera follows at once")

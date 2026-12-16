@@ -14,6 +14,7 @@ signal closed
 const TWO_PANE_WIDTH := 720.0
 const SECTIONS := ["You", "Display", "Controls", "When the app opens", "Identity", "Storage", "About"]
 const GRAPHICS := ["auto", "low", "medium", "high"]
+const FRAME_RATES := ["auto", "30", "60", "max"]
 const MOTION := ["", "on", "off"]
 const OPEN_AT := ["start", "last"]
 
@@ -243,6 +244,11 @@ func _build_display(box: VBoxContainer) -> void:
 	rs.value_changed.connect(func(v: float) -> void: _save(UserSettings.RENDER_SCALE, v))
 	box.add_child(rs)
 	rows[UserSettings.RENDER_SCALE] = rs
+	var fr := SegmentedRow.new("Frame rate", ["Auto", "30", "60", "Max"],
+		maxi(FRAME_RATES.find(_value(UserSettings.FRAME_RATE)), 0))
+	fr.selected.connect(func(i: int) -> void: _save(UserSettings.FRAME_RATE, FRAME_RATES[i]))
+	box.add_child(fr)
+	rows[UserSettings.FRAME_RATE] = fr
 	var fps := ToggleRow.new("Show frame rate", _value(UserSettings.SHOW_FPS))
 	fps.toggled.connect(func(on: bool) -> void: _save(UserSettings.SHOW_FPS, on))
 	box.add_child(fps)

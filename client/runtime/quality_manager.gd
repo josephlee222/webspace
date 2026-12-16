@@ -9,8 +9,15 @@ extends Node
 ##   stays sharp. A one-second window of frame times slower than the target
 ##   lowers the scale by 0.1. After RAISE_AFTER_S of fast windows it rises
 ##   by 0.05, and after a drop it waits longer, so it does not see-saw.
-## - Heat: when the OS reports SERIOUS or worse, frames are capped at 30 fps
-##   until it is back to FAIR or better.
+## - Frame-rate cap: this node is the only owner of Engine.max_fps. The
+##   cap is the lowest of: the person's choice (Settings > Frame rate; phones
+##   default to 60, so a 90 or 120 Hz panel doesn't double GPU work and
+##   heat), 30 when hot (SERIOUS or worse), 30 with the OS battery saver on,
+##   and 30 after IDLE_AFTER_S in a space with no input and nobody moving.
+## - The render scale aims at the cap, not the screen's refresh rate
+##   (Android review B2), skips hitches over HITCH_MS, and holds still while
+##   `active` is off (start page, loading) and for a window after each change
+##   (B3).
 ##
 ## Frame times come from _process; tests call push_frame_time() instead.
 
@@ -31,6 +38,13 @@ const RAISE_AFTER_S := 4.0
 const RAISE_AFTER_DROP_S := 12.0
 const THERMAL_POLL_S := 5.0
 const HOT_FPS_CAP := 30
+const SAVER_FPS_CAP := 30
+const IDLE_FPS_CAP := 30
+const IDLE_AFTER_S := 30.0
+## Phones run at most this fast unless the person picks "max".
+const PHONE_FPS := 60
+## Frames longer than this are loads or hitches, not steady-state speed.
+const HITCH_MS := 250.0
 
 ## Per tier: render-scale floor, mesh LOD threshold (px), shadow distance (m).
 const TIER_SETTINGS := {
@@ -41,11 +55,35 @@ const TIER_SETTINGS := {
 
 var tier: Tier = Tier.HIGH
 var render_scale := MAX_SCALE
+## The cap in force (0 = none), the lowest of the reasons below.
 var fps_cap := 0
 ## Off: frame times are ignored and the scale stays where it is.
 var adaptive := true
+## Off on the start page and while a space loads: no adaptation and no idle
+## cap. main.gd sets it.
+var active := true:
+	set(v):
+		if v == active:
+			return
+		active = v
+		reset_window()
+		_idle_s = 0.0
+		_update_cap()
+## Settings > Frame rate: "auto", "30", "60" or "max".
+var frame_rate := "auto":
+	set(v):
+		frame_rate = v
+		_update_cap()
 ## func() -> Thermal.State; tests swap it.
 var thermal_source: Callable = Thermal.state
+## func() -> bool, the OS battery saver; tests swap it.
+var power_save_source: Callable = Platform.power_save
+## func() -> bool, someone nearby is moving (keeps the full frame rate).
+var activity_source: Callable = func() -> bool: return false
+
+var hot := false
+var power_save := false
+var idle := false
 ## The person's ceiling (Settings > Render scale, 0.5 to 1.0). Below the
 ## tier's floor it becomes the floor too, so the scale is fixed there.
 var user_max_scale := MAX_SCALE:
@@ -59,10 +97,12 @@ var _window := PackedFloat32Array()
 var _fast_s := 0.0
 var _wait_s := RAISE_AFTER_S
 var _thermal_left := 0.0
+var _idle_s := 0.0
 
 
 func _ready() -> void:
 	setup(detect_tier())
+	_update_cap()
 
 
 ## Applies a tier (start-up, or a settings override later).
@@ -110,7 +150,8 @@ func apply_to_scene(root: Node) -> void:
 		light.directional_shadow_max_distance = minf(light.directional_shadow_max_distance, shadow_m)
 
 
-## Frame time the device should hit, in ms.
+## Frame time the device should hit, in ms: the cap's, or the screen's
+## when uncapped.
 func target_ms() -> float:
 	var hz := float(fps_cap) if fps_cap > 0 else DisplayServer.screen_get_refresh_rate()
 	if hz <= 0.0:
@@ -118,16 +159,62 @@ func target_ms() -> float:
 	return 1000.0 / minf(hz, 120.0)
 
 
+## The person's cap in fps (0 = none) for a Settings > Frame rate value.
+static func user_cap(choice: String, mobile := Platform.is_mobile()) -> int:
+	match choice:
+		"30":
+			return 30
+		"60":
+			return 60
+		"max":
+			return 0
+	return PHONE_FPS if mobile else 0
+
+
+## Forgets the frame times so far (a new space, a cap change).
+func reset_window() -> void:
+	_window.clear()
+	_fast_s = 0.0
+
+
 func _process(delta: float) -> void:
 	_thermal_left -= delta
 	if _thermal_left <= 0.0:
 		_thermal_left = THERMAL_POLL_S
 		apply_thermal(thermal_source.call())
+		apply_power_save(bool(power_save_source.call()))
+	tick_idle(delta)
 	push_frame_time(delta * 1000.0)
 
 
+## Any input wakes the frame rate up.
+func _input(_event: InputEvent) -> void:
+	_idle_s = 0.0
+	if idle:
+		idle = false
+		_update_cap()
+
+
+## Counts idle time in a space (public for tests).
+func tick_idle(delta: float) -> void:
+	if not active or bool(activity_source.call()):
+		_idle_s = 0.0
+	else:
+		_idle_s += delta
+	var now_idle := active and _idle_s >= IDLE_AFTER_S
+	if now_idle != idle:
+		idle = now_idle
+		_update_cap()
+
+
+func apply_power_save(on: bool) -> void:
+	if on != power_save:
+		power_save = on
+		_update_cap()
+
+
 func push_frame_time(ms: float) -> void:
-	if not adaptive:
+	if not adaptive or not active or ms > HITCH_MS:
 		return
 	_window.append(ms)
 	if _window.size() < WINDOW_FRAMES:
@@ -153,17 +240,32 @@ func push_frame_time(ms: float) -> void:
 
 
 func apply_thermal(state: Thermal.State) -> void:
-	var cap := fps_cap
-	if state >= Thermal.State.SERIOUS:
-		cap = HOT_FPS_CAP
-	elif state != Thermal.State.UNKNOWN:
-		cap = 0
+	if state == Thermal.State.UNKNOWN:
+		return
+	var now_hot := state >= Thermal.State.SERIOUS
+	if now_hot != hot:
+		hot = now_hot
+		_update_cap()
+
+
+## Engine.max_fps from every reason to cap, lowest wins.
+func _update_cap() -> void:
+	var caps: Array[int] = [user_cap(frame_rate)]
+	if hot:
+		caps.append(HOT_FPS_CAP)
+	if power_save:
+		caps.append(SAVER_FPS_CAP)
+	if idle:
+		caps.append(IDLE_FPS_CAP)
+	var cap := 0
+	for c in caps:
+		if c > 0 and (cap == 0 or c < cap):
+			cap = c
 	if cap == fps_cap:
 		return
 	fps_cap = cap
 	Engine.max_fps = cap
-	_window.clear()
-	_fast_s = 0.0
+	reset_window()
 	fps_cap_changed.emit(cap)
 
 

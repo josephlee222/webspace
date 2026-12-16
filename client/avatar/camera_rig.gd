@@ -28,6 +28,9 @@ var camera: Camera3D
 
 func _ready() -> void:
 	top_level = true  # follow position only, never the avatar's rotation
+	# The rig moves every rendered frame to the avatar's interpolated
+	# position, so it needs no interpolation of its own (Android review P2).
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	arm = SpringArm3D.new()
 	arm.name = "SpringArm"
 	var probe := SphereShape3D.new()
@@ -61,7 +64,11 @@ func _process(_delta: float) -> void:
 			distance = clampf(distance * pow(1.0 - zoom_step, z), min_distance, max_distance)
 	var parent := get_parent() as Node3D
 	if parent:
-		global_position = parent.global_position + Vector3.UP * head_height
+		# Between physics ticks: smooth at 90/120 Hz and at 30 fps when hot.
+		var at := parent.global_position
+		if parent.is_physics_interpolated_and_enabled():
+			at = parent.get_global_transform_interpolated().origin
+		global_position = at + Vector3.UP * head_height
 	_apply()
 
 

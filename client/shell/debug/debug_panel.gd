@@ -226,9 +226,14 @@ func performance_text() -> String:
 			p.get_monitor(p.OBJECT_NODE_COUNT), _bytes(p.get_monitor(p.MEMORY_STATIC)), _bytes(p.get_monitor(p.RENDER_VIDEO_MEM_USED))],
 	])
 	if quality:
-		lines.append("Tier %s · 3D scale %.2f · cap %s" % [
+		var why := PackedStringArray()
+		for reason: Array in [[quality.hot, "hot"], [quality.power_save, "battery saver"], [quality.idle, "idle"]]:
+			if reason[0]:
+				why.append(reason[1])
+		lines.append("Tier %s · 3D scale %.2f · cap %s%s" % [
 			QualityManager.Tier.keys()[quality.tier].to_lower(), quality.render_scale,
-			"%d fps" % quality.fps_cap if quality.fps_cap > 0 else "none"])
+			"%d fps" % quality.fps_cap if quality.fps_cap > 0 else "none",
+			" (%s)" % ", ".join(why) if not why.is_empty() else ""])
 	lines.append("Heat %s" % _thermal_name())
 	lines.append("%s · %s" % [RenderingServer.get_current_rendering_driver_name(), RenderingServer.get_video_adapter_name()])
 	return "\n".join(lines)

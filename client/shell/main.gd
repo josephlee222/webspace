@@ -127,6 +127,7 @@ func _ready() -> void:
 	shell.history_requested.connect(show_history)
 	_start_presence()
 	overlay.attach(runtime, presence, respawner)
+	quality.activity_source = presence.anyone_moving
 	lifecycle = AppLifecycle.new()
 	add_child(lifecycle)
 	lifecycle.paused.connect(presence.on_paused)
@@ -346,6 +347,8 @@ func apply_setting(key: String, value: Variant) -> void:
 					avatar.set_model(model)
 		UserSettings.GRAPHICS:
 			quality.setup(QualityManager.tier_named(String(value)))
+		UserSettings.FRAME_RATE:
+			quality.frame_rate = String(value)
 		UserSettings.RENDER_SCALE:
 			quality.user_max_scale = float(value)
 		UserSettings.SHOW_FPS:
@@ -422,6 +425,8 @@ func _show_start_page(on: bool) -> void:
 	Platform.lock_landscape(not on)
 	# Awake while in a space; the start page lets the screen sleep (B10).
 	Platform.keep_screen_on(not on)
+	if quality:
+		quality.active = not on and runtime.state == SpaceRuntime.State.READY
 	_back_armed_msec = 0
 	if on:
 		avatar.process_mode = Node.PROCESS_MODE_DISABLED
@@ -523,6 +528,9 @@ func _on_runtime_state(s: SpaceRuntime.State) -> void:
 		Motion.show(curtain, Motion.Kind.FADE, Motion.SLOW)
 	# Chrome may fade only while exploring, never while loading or on errors.
 	hud.in_space = s == SpaceRuntime.State.READY and not _on_start
+	# The render scale learns only from frames in a space, never from a load.
+	quality.active = s == SpaceRuntime.State.READY and not _on_start
+	quality.reset_window()
 
 
 func _spawn_avatar() -> void:

@@ -38,6 +38,8 @@ var lod_viewer: Node3D
 ## Shown at FAR instead of the model.
 var impostor: MeshInstance3D
 
+## Speed of the last sample, m/s (QualityManager's "someone is moving").
+var speed := 0.0
 var _bubble_left := 0.0
 var _anim := -1
 var _lod_check := 0.0
@@ -47,6 +49,12 @@ var _meshes: Array[GeometryInstance3D] = []
 
 ## avatar_url: "builtin:<name>" picks from AvatarCatalog; anything else
 ## (custom avatars are M5) falls back to the default model.
+func _init() -> void:
+	# Samples arrive every rendered frame, already interpolated by the
+	# PresenceBuffer; physics interpolation on top would lag a tick behind.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+
+
 func setup(id: int, user_name: String, avatar_url: String) -> void:
 	user_id = id
 	display_name = user_name
@@ -79,6 +87,7 @@ func setup(id: int, user_name: String, avatar_url: String) -> void:
 ## Applies one interpolated sample from RoomConnection.sample().
 func apply(sample: Dictionary) -> void:
 	position = sample.position
+	speed = (sample.velocity as Vector3).length()
 	var rot: Quaternion = sample.rotation
 	visual.quaternion = rot.normalized()
 	if (int(sample.flags) & FLAG_TELEPORT) != 0:

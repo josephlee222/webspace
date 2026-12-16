@@ -1,0 +1,348 @@
+#!/usr/bin/env python3
+"""One entry point for building and testing 3D Webspace.
+
+Plain Python 3.10+ (standard library only), so it runs the same on Windows,
+macOS and Linux without bash or make.
+
+    python tools/build.py assets [--check]        generate sample spaces + avatars
+    python tools/build.py native [-t TARGET] [--release]
+                                                  build the GDExtension into client/bin
+    python tools/build.py test [core|gut|go|all] [--race]
+                                                  run tests (default: all)
+    python tools/build.py fuzz [--seconds 60]     libFuzzer run of the parsers (clang)
+    python tools/build.py export TARGET [--release] [--skip-native]
+                                                  export the app to export/TARGET/
+    python tools/build.py server [--all]          build wsd into build/wsd/
+    python tools/build.py proto [--check]         regenerate protocol code
+
+Targets: linux-x64, windows-x64, macos, android-arm64, ios-arm64 (the CMake
+configure presets in client/native/CMakePresets.json). The default is this
+machine. Debug builds go to build/<target>, release builds to
+build/<target>-release.
+
+Tools it expects on PATH: cmake (3.28+), ninja, go, and godot (or set GODOT
+to the editor binary). Windows native builds need an MSVC developer prompt;
+Android needs ANDROID_NDK_HOME.
+"""
+
+from __future__ import annotations
+
+import argparse
+import io
+import os
+import platform
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import urllib.request
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CLIENT = ROOT / "client"
+NATIVE = CLIENT / "native"
+BUILD = ROOT / "build"
+
+GUT_VERSION = "v9.7.1"  # keep in sync with VERSIONS.md
+FLATC_VERSION = "26.12.11"  # keep in sync with VERSIONS.md
+
+TARGETS = ["linux-x64", "windows-x64", "macos", "android-arm64", "ios-arm64"]
+# Godot export preset and output file per export target.
+EXPORTS = {
+    "windows": ("Windows Desktop", "windows-x64", "windows/Webspace.exe"),
+    "android": ("Android", "android-arm64", "android/Webspace.apk"),
+    "ios": ("iOS", "ios-arm64", "ios/Webspace.ipa"),
+}
+GO_MODULES = ["server", "proto/go", "tools/loadbot"]
+WSD_TARGETS = [(o, a) for o in ("linux", "windows", "darwin") for a in ("amd64", "arm64")]
+EXE = ".exe" if os.name == "nt" else ""
+
+
+def run(*cmd: str | Path, cwd: Path = ROOT, env: dict | None = None) -> None:
+    args = [str(c) for c in cmd]
+    print("+", " ".join(args), flush=True)
+    full_env = {**os.environ, **env} if env else None
+    if subprocess.run(args, cwd=cwd, env=full_env).returncode != 0:
+        sys.exit(f"failed: {' '.join(args)}")
+
+
+def need(tool: str) -> str:
+    found = shutil.which(tool)
+    if not found:
+        sys.exit(f"{tool} is not on PATH")
+    return found
+
+
+def godot() -> str:
+    return os.environ.get("GODOT") or need("godot")
+
+
+def host_target() -> str:
+    return {"Linux": "linux-x64", "Windows": "windows-x64", "Darwin": "macos"}.get(platform.system(), "linux-x64")
+
+
+def build_dir(target: str, release: bool) -> Path:
+    return BUILD / (f"{target}-release" if release else target)
+
+
+# --- assets -----------------------------------------------------------------
+
+
+def cmd_assets(check: bool = False) -> None:
+    """Sample spaces (samples/*/generate.py) and the built-in avatars."""
+    py = sys.executable
+    for gen in sorted((ROOT / "samples").glob("*/generate.py")):
+        run(py, gen, *(["--check"] if check else []))
+    # Bundle plaza with the app (res://spaces/plaza) so exports open it offline.
+    bundled = CLIENT / "spaces" / "plaza"
+    bundled.mkdir(parents=True, exist_ok=True)
+    for name in ("scene.glb", "space.json"):
+        shutil.copy2(ROOT / "samples" / "plaza" / name, bundled / name)
+    run(py, CLIENT / "avatar" / "models" / "generate.py")
+
+
+# --- native -----------------------------------------------------------------
+
+
+def cmd_native(target: str, release: bool) -> Path:
+    need("cmake")
+    out = build_dir(target, release)
+    configure = ["cmake", "--preset", target, "-B", out]
+    if release:
+        configure += ["-DCMAKE_BUILD_TYPE=Release", "-DWEBSPACE_GODOT_TARGET=template_release"]
+    run(*configure, cwd=NATIVE)
+    run("cmake", "--build", out, "--parallel", cwd=NATIVE)
+    return out
+
+
+# --- tests ------------------------------------------------------------------
+
+
+def test_core(target: str) -> None:
+    """Catch2: client/native/core and the protocol round-trips."""
+    out = cmd_native(target, release=False)
+    run("ctest", "--test-dir", out, "--output-on-failure")
+
+
+def test_go(race: bool) -> None:
+    need("go")
+    pkgs = [f"./{m}/..." for m in GO_MODULES]
+    unformatted = subprocess.run(["gofmt", "-l", *GO_MODULES], cwd=ROOT, capture_output=True, text=True).stdout
+    # Generated FlatBuffers code is gofmt'ed by `proto`, so nothing is exempt.
+    if unformatted.strip():
+        sys.exit("gofmt needed:\n" + unformatted)
+    run("go", "vet", *pkgs)
+    run("go", "test", *(["-race"] if race else []), *pkgs)
+
+
+def setup_gut() -> None:
+    dest = CLIENT / "addons" / "gut"
+    marker = dest / ".version"
+    if marker.exists() and marker.read_text().strip() == GUT_VERSION:
+        return
+    need("git")
+    with tempfile.TemporaryDirectory() as tmp:
+        run("git", "clone", "-q", "--depth", "1", "--branch", GUT_VERSION, "https://github.com/bitwes/Gut.git", f"{tmp}/gut")
+        shutil.rmtree(dest, ignore_errors=True)
+        shutil.copytree(Path(tmp) / "gut" / "addons" / "gut", dest)
+    marker.write_text(GUT_VERSION + "\n")
+
+
+def test_gut(extra: list[str]) -> None:
+    setup_gut()
+    cmd_assets()
+    # The room tests (test_presence.gd) run against a real wsd.
+    wsd = os.environ.get("WSD_BIN") or str(build_wsd())
+    g = godot()
+    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
+    run(g, "--headless", "--path", CLIENT, "-s", "res://addons/gut/gut_cmdln.gd",
+        "-gdir=res://tests", "-ginclude_subdirs", "-gexit", *extra, env={"WSD_BIN": wsd})
+
+
+def cmd_test(what: str, race: bool, target: str, extra: list[str]) -> None:
+    if what in ("go", "all"):
+        test_go(race)
+    if what in ("core", "all"):
+        test_core(target)
+    if what in ("gut", "all"):
+        test_gut(extra)
+
+
+def cmd_fuzz(seconds: int) -> None:
+    """Short libFuzzer run of every parser that reads untrusted input."""
+    out = BUILD / "fuzz"
+    env = {"CC": os.environ.get("CC", "clang"), "CXX": os.environ.get("CXX", "clang++")}
+    run("cmake", "-S", NATIVE, "-B", out, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
+        "-DWEBSPACE_BUILD_BINDINGS=OFF", "-DWEBSPACE_BUILD_TESTS=OFF", "-DWEBSPACE_FUZZ=ON", env=env)
+    run("cmake", "--build", out, "--parallel")
+    for corpus in sorted((NATIVE / "core" / "fuzz" / "corpus").iterdir()):
+        with tempfile.TemporaryDirectory() as work:
+            for f in corpus.iterdir():
+                shutil.copy2(f, work)
+            run(out / "core" / "fuzz" / f"fuzz_{corpus.name}", f"-max_total_time={seconds}", work)
+
+
+# --- export -----------------------------------------------------------------
+
+
+def cmd_export(name: str, release: bool, skip_native: bool) -> None:
+    preset, lib, out = EXPORTS[name]
+    if not skip_native:
+        cmd_native(lib, release)
+    cmd_assets()
+    g = godot()
+    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
+    dest = ROOT / "export" / out
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    mode = "--export-release" if release else "--export-debug"
+    # Godot exits 0 on some export failures, so check its log too.
+    p = subprocess.run([g, "--headless", "--path", CLIENT, mode, preset, dest], capture_output=True, text=True)
+    log = p.stdout + p.stderr
+    print(log)
+    if p.returncode != 0 or "ERROR: Project export for preset" in log or "FAILURE: Build failed" in log:
+        sys.exit(f"export of {preset} failed")
+    print(f"exported {dest}")
+
+
+# --- server -----------------------------------------------------------------
+
+
+def version() -> str:
+    p = subprocess.run(["git", "describe", "--tags", "--always", "--dirty"], cwd=ROOT, capture_output=True, text=True)
+    return p.stdout.strip() or "0.1.0-dev"
+
+
+def build_wsd(goos: str | None = None, goarch: str | None = None) -> Path:
+    need("go")
+    out = BUILD / "wsd"
+    name = f"wsd-{goos}-{goarch}" if goos else "wsd"
+    ext = ".exe" if (goos == "windows" or (goos is None and os.name == "nt")) else ""
+    path = out / (name + ext)
+    env = {"CGO_ENABLED": "0"}
+    if goos:
+        env |= {"GOOS": goos, "GOARCH": goarch}
+    run("go", "build", "-trimpath", "-ldflags", f"-s -w -X main.version={version()}", "-o", path, "./cmd/wsd",
+        cwd=ROOT / "server", env=env)
+    return path
+
+
+def cmd_server(all_targets: bool) -> None:
+    if all_targets:
+        for goos, goarch in WSD_TARGETS:
+            build_wsd(goos, goarch)
+    else:
+        build_wsd()
+
+
+# --- proto ------------------------------------------------------------------
+
+
+def flatc() -> Path:
+    if os.environ.get("FLATC"):
+        return Path(os.environ["FLATC"])
+    asset = {
+        "Linux": "Linux.flatc.binary.g++-13.zip",
+        "Darwin": "Mac.flatc.binary.zip",
+        "Windows": "Windows.flatc.binary.zip",
+    }.get(platform.system())
+    if asset is None:
+        sys.exit(f"no prebuilt flatc for {platform.system()}; set FLATC")
+    cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "webspace" / f"flatc-{FLATC_VERSION}"
+    exe = cache / ("flatc" + EXE)
+    if not exe.exists():
+        url = f"https://github.com/google/flatbuffers/releases/download/v{FLATC_VERSION}/{asset}"
+        print(f"downloading {url}")
+        with urllib.request.urlopen(url) as r:
+            zipfile.ZipFile(io.BytesIO(r.read())).extractall(cache)
+        exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
+    have = subprocess.run([exe, "--version"], capture_output=True, text=True).stdout.split()[-1]
+    if have != FLATC_VERSION:
+        sys.exit(f"flatc {have} found, need {FLATC_VERSION}")
+    return exe
+
+
+def generate_proto(root: Path) -> None:
+    f = flatc()
+    schema = ROOT / "proto" / "webspace.fbs"
+    run(f, "--go", "--go-namespace", "wsproto", "-o", root / "proto" / "go", schema)
+    run("gofmt", "-w", root / "proto" / "go" / "wsproto")
+    run(f, "--cpp", "--scoped-enums", "--cpp-std", "c++17", "-o", root / "proto" / "cpp" / "include" / "webspace" / "proto",
+        schema)
+
+
+def cmd_proto(check: bool) -> None:
+    if not check:
+        generate_proto(ROOT)
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        generate_proto(Path(tmp))
+        fresh = Path(tmp) / "proto"
+        pairs = [(p, ROOT / "proto" / p.relative_to(fresh)) for p in (fresh / "go" / "wsproto").rglob("*.go")]
+        # Only the generated header: hand-written headers (quant.hpp) live beside it.
+        header = Path("cpp/include/webspace/proto/webspace_generated.h")
+        pairs.append((fresh / header, ROOT / "proto" / header))
+        have = {p for p in (ROOT / "proto" / "go" / "wsproto").rglob("*.go")}
+        stale = [str(b.relative_to(ROOT)) for a, b in pairs if not b.exists() or a.read_bytes() != b.read_bytes()]
+        stale += [str(p.relative_to(ROOT)) for p in have - {b for _, b in pairs}]
+        if stale:
+            sys.exit("generated protocol code is out of date (run: python tools/build.py proto):\n  " + "\n  ".join(stale))
+    print("generated protocol code is up to date")
+
+
+# --- main -------------------------------------------------------------------
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    a = sub.add_parser("assets", help="generate sample spaces and avatars")
+    a.add_argument("--check", action="store_true", help="fail if a committed space.json is stale")
+
+    n = sub.add_parser("native", help="build the GDExtension")
+    n.add_argument("-t", "--target", choices=TARGETS, default=host_target())
+    n.add_argument("--release", action="store_true")
+
+    t = sub.add_parser("test", help="run tests")
+    t.add_argument("what", nargs="?", default="all", choices=["core", "gut", "go", "all"])
+    t.add_argument("--race", action="store_true", help="go test -race (needs cgo)")
+    t.add_argument("-t", "--target", choices=["linux-x64", "windows-x64", "macos"], default=host_target(),
+                   help="native target for core tests")
+    t.add_argument("gut_args", nargs="*", help="extra GUT arguments after --, e.g. -- -gselect=test_portals")
+
+    f = sub.add_parser("fuzz", help="libFuzzer run of the parsers (clang)")
+    f.add_argument("--seconds", type=int, default=60, help="per target")
+
+    e = sub.add_parser("export", help="export the app")
+    e.add_argument("target", choices=list(EXPORTS))
+    e.add_argument("--release", action="store_true")
+    e.add_argument("--skip-native", action="store_true", help="use the library already in client/bin")
+
+    s = sub.add_parser("server", help="build wsd")
+    s.add_argument("--all", action="store_true", help="all 6 OS/arch release binaries")
+
+    p = sub.add_parser("proto", help="regenerate Go and C++ protocol code")
+    p.add_argument("--check", action="store_true", help="fail if generated code is out of date")
+
+    args = ap.parse_args()
+    match args.cmd:
+        case "assets":
+            cmd_assets(args.check)
+        case "native":
+            cmd_native(args.target, args.release)
+        case "test":
+            cmd_test(args.what, args.race, args.target, args.gut_args)
+        case "fuzz":
+            cmd_fuzz(args.seconds)
+        case "export":
+            cmd_export(args.target, args.release, args.skip_native)
+        case "server":
+            cmd_server(args.all)
+        case "proto":
+            cmd_proto(args.check)
+
+
+if __name__ == "__main__":
+    main()

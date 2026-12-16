@@ -1,14 +1,11 @@
 name: Export client
 description: Export one Godot preset (debug) with its GDExtension library and upload it.
 inputs:
-  preset:
-    description: Export preset name, e.g. "Windows Desktop"
+  target:
+    description: tools/build.py export target (windows, android, ios)
     required: true
   lib:
-    description: GDExtension CMake preset whose artifact to bundle
-    required: true
-  out:
-    description: Output path under export/
+    description: GDExtension target whose artifact to bundle, e.g. windows-x64
     required: true
   artifact:
     description: Name of the uploaded artifact
@@ -19,9 +16,9 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Generate assets
-      shell: bash
-      run: tools/gen-assets.sh
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.13"
     - name: Fetch GDExtension library
       uses: actions/download-artifact@v4
       with:
@@ -34,7 +31,7 @@ runs:
     # merged into the manifest only there). Godot installs the build
     # template into client/android on export; Gradle fetches its plugins.
     - name: Gradle cache
-      if: inputs.preset == 'Android'
+      if: inputs.target == 'android'
       uses: actions/cache@v4
       with:
         path: |
@@ -43,7 +40,7 @@ runs:
         key: gradle-godot-4.8-${{ hashFiles('client/export_presets.cfg') }}
         restore-keys: gradle-godot-4.8-
     - name: Android SDK, build-tools and debug keystore
-      if: inputs.preset == 'Android'
+      if: inputs.target == 'android'
       shell: bash
       run: |
         { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;36.1.0" "platforms;android-36" > /dev/null
@@ -62,27 +59,20 @@ runs:
         export/android/debug_keystore_pass = "android"
         EOT
     - name: iOS team ID (placeholder unless the IOS_TEAM_ID secret is set)
-      if: inputs.preset == 'iOS'
+      if: inputs.target == 'ios'
       env:
         IOS_TEAM_ID: ${{ inputs.ios-team-id }}
       shell: bash
       run: |
         sed -i "s/application\/app_store_team_id=\"\"/application\/app_store_team_id=\"${IOS_TEAM_ID:-0000000000}\"/" client/export_presets.cfg
-    - name: Import project
-      shell: bash
-      run: godot --headless --path client --import
     - name: Export (debug)
       shell: bash
-      run: |
-        mkdir -p "export/$(dirname '${{ inputs.out }}')"
-        godot --headless --path client --export-debug "${{ inputs.preset }}" "../export/${{ inputs.out }}" 2>&1 | tee export.log
-        if grep -qE "ERROR: Project export for preset|FAILURE: Build failed" export.log; then exit 1; fi
-        ls -la "export/$(dirname '${{ inputs.out }}')"
+      run: python tools/build.py export "${{ inputs.target }}" --skip-native
     - name: Check the APK registers webspace://
-      if: inputs.preset == 'Android'
+      if: inputs.target == 'android'
       shell: bash
       run: |
-        "$ANDROID_HOME/build-tools/36.1.0/aapt2" dump xmltree --file AndroidManifest.xml "export/${{ inputs.out }}" > manifest.txt
+        "$ANDROID_HOME/build-tools/36.1.0/aapt2" dump xmltree --file AndroidManifest.xml export/android/Webspace.apk > manifest.txt
         grep -q 'android:scheme.*"webspace"' manifest.txt || { grep -n -A3 intent-filter manifest.txt; echo "no webspace:// intent filter"; exit 1; }
     - uses: actions/upload-artifact@v4
       with:

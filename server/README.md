@@ -47,7 +47,7 @@ Load test: `tools/loadbot` (see [docs/realtime.md](../docs/realtime.md#load-test
 
 ## Release builds
 
-`make all` cross-compiles static binaries (no cgo) for linux, windows and darwin on amd64 and arm64 into `bin/`. `make docker` builds a distroless, non-root image that serves `/spaces` on port 8080:
+`python tools/build.py server --all` cross-compiles static binaries (no cgo) for linux, windows and darwin on amd64 and arm64 into `build/wsd/`. `docker build -f server/Dockerfile -t webspace/wsd .` (from the repo root) builds a distroless, non-root image that serves `/spaces` on port 8080:
 
 ```
 docker run -p 8080:8080 -v ./spaces:/spaces webspace/wsd

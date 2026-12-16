@@ -30,8 +30,8 @@ godot --headless --path client --quit
 | Android | `export/android/Webspace.apk` | arm64-v8a, min SDK 24, target SDK 36 (template defaults); CI signs with a throwaway debug keystore |
 | iOS | `export/ios/Webspace.xcodeproj` | Xcode project only (`export_project_only`), iOS 16+; sign and build in Xcode. Set the `IOS_TEAM_ID` repository secret to fill the team ID |
 
-Locally: build the GDExtension preset for the target first (see `native/README.md`), then
+Locally (builds the library first):
 
 ```
-godot --headless --path client --export-debug "Windows Desktop" ../export/windows/Webspace.exe
+python tools/build.py export windows      # or android, ios; add --release
 ```

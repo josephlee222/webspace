@@ -2,6 +2,8 @@
 
 Follow the build plan (linked in README.md). Milestones run strictly in order, M0 to M6. The CI part of a gate blocks the next milestone; the device parts of Gates M1 to M3 run together in one session after M3.
 
+Build, test and export through `python tools/build.py` (see `tools/README.md`); CI runs the same commands, so add new build steps there rather than in workflow YAML.
+
 Rules for every task:
 
 1. One bundle, one branch, one pull request, using the bundles in the plan's "Bundled schedule" (from M2). PR title format: `M2-A Url, Manifest, Downloader, AssetCache (M2.1–M2.4)`.

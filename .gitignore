@@ -29,7 +29,7 @@ Thumbs.db
 # Built GDExtension libraries
 client/bin/*
 !client/bin/.gitkeep
-# GUT is installed by tools/setup-gut.sh
+# GUT is installed by tools/build.py test gut
 client/addons/gut/
 export/
 # Node tools

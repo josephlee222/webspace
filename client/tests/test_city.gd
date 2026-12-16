@@ -57,25 +57,52 @@ func test_walk_through_the_city() -> void:
 	var worst_ms := 0.0
 	var peak_mem := 0.0
 	var max_loaded := 0
+	var kept_too_far := 0
+	var boxes := {}
+	for c: Dictionary in chunks:
+		boxes[c.id] = AABB(c.min, c.max - c.min)
+	# The streamer re-plans every PLAN_INTERVAL, so a chunk may stay this
+	# much past UNLOAD_RADIUS before it goes.
+	var slack := SPEED * ChunkStreamer.PLAN_INTERVAL + 1.0
 	var loaded_ever := {}
-	streamer.chunk_loaded.connect(func(id: String, _r: Node3D) -> void: loaded_ever[id] = true)
+	var events := []  # what happened in the current frame, for the worst one
+	streamer.chunk_loaded.connect(func(id: String, _r: Node3D) -> void:
+		loaded_ever[id] = true
+		events.append("+" + id))
+	streamer.chunk_unloaded.connect(func(id: String) -> void: events.append("-" + id))
+	var worst_events := []
 	for leg in path.size() - 1:
 		var a := path[leg]
 		var b := path[leg + 1]
 		walker.look_at_from_position(a, b)
-		var steps := int(a.distance_to(b) / (SPEED / 60.0))
+		# Moves by real time, like a person would, so the streamer's 4 Hz
+		# plan sees the same distances as on a device.
+		var length := a.distance_to(b)
+		var walked := 0.0
 		var last := Time.get_ticks_usec()
-		for i in steps:
-			walker.position = a.lerp(b, float(i + 1) / steps)
+		while walked < length:
 			await get_tree().process_frame
+			walked = minf(length, walked + SPEED * get_process_delta_time())
+			walker.position = a.lerp(b, walked / length)
 			var now := Time.get_ticks_usec()
-			worst_ms = maxf(worst_ms, (now - last) / 1000.0)
+			var ms := (now - last) / 1000.0
+			if ms > worst_ms:
+				worst_ms = ms
+				worst_events = events.duplicate()
+			events.clear()
 			last = now
-			max_loaded = maxi(max_loaded, streamer.loaded_ids().size())
+			var loaded := streamer.loaded_ids()
+			max_loaded = maxi(max_loaded, loaded.size())
+			for id in loaded:
+				if ChunkStreamer.distance_to_box(boxes[id], walker.position) > ChunkStreamer.UNLOAD_RADIUS + slack:
+					kept_too_far += 1
 			peak_mem = maxf(peak_mem, Performance.get_monitor(Performance.MEMORY_STATIC))
-	gut.p("city walk: worst frame %.1f ms, peak memory %.0f MB, at most %d of 12 chunks, %d visited" % [
-		worst_ms, peak_mem / 1e6, max_loaded, loaded_ever.size()])
+	gut.p("city walk: worst frame %.1f ms (%s), peak memory %.0f MB, at most %d of 12 chunks, %d visited" % [
+		worst_ms, ", ".join(worst_events) if worst_events else "no chunk events", peak_mem / 1e6, max_loaded,
+		loaded_ever.size()])
 	assert_lt(worst_ms, 33.0, "no frame over 33 ms")
 	assert_lt(peak_mem, 1e9, "under 1 GB")
-	assert_lte(max_loaded, 8, "streaming keeps only nearby chunks")
+	assert_eq(kept_too_far, 0, "no chunk is kept beyond the unload radius")
+	# 96 m chunks and a 90 m radius: at most the 3 x 3 block around you.
+	assert_lte(max_loaded, 9, "streaming keeps only nearby chunks")
 	assert_eq(loaded_ever.size(), 12, "the walk passes every chunk")

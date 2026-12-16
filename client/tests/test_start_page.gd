@@ -1,0 +1,120 @@
+extends GutTest
+## Start page (plan M6.10).
+
+const TinyHttpServer := preload("res://tests/helpers/tiny_http_server.gd")
+
+var _dir := ""
+var _server: TinyHttpServer
+
+
+func before_each() -> void:
+	_dir = OS.get_cache_dir().path_join("webspace-gut-start-%d" % Time.get_ticks_usec())
+	DirAccess.make_dir_recursive_absolute(_dir)
+	Places.open(_dir.path_join("places.json"))
+	_server = TinyHttpServer.new()
+	assert_true(_server.start())
+	_server.add_space("/plaza", "Plaza", FileAccess.get_file_as_bytes(TestSamples.plaza_glb()), "lobby")
+
+
+func after_each() -> void:
+	_server.stop()
+	Places.flush()
+	Places.open(ProjectSettings.globalize_path(Places.FILE))
+	get_viewport().disable_3d = false
+	OS.low_processor_usage_mode = false
+
+
+func _main(args := PackedStringArray()) -> Node:
+	var main: Node = load("res://shell/main.tscn").instantiate()
+	main.args_override = args if not args.is_empty() else PackedStringArray(["--no-start-args"])
+	add_child_autofree(main)
+	return main
+
+
+func test_launch_with_no_address_shows_the_start_page_and_no_space() -> void:
+	var main := _main()
+	await wait_process_frames(2)
+	assert_true(main.start_page.visible, "start page at launch")
+	assert_null(main.runtime.current_root, "no space loaded")
+	assert_eq(main.runtime.state, SpaceRuntime.State.IDLE)
+	assert_true(get_viewport().disable_3d, "no 3D world while it shows")
+	assert_true(OS.low_processor_usage_mode)
+	assert_eq(main.avatar.process_mode, Node.PROCESS_MODE_DISABLED, "avatar off")
+	assert_false(main.touch.visible, "touch stick off")
+	assert_true(main.start_page.recent_empty.visible, "empty history says how it fills")
+
+
+func test_a_link_skips_the_start_page() -> void:
+	var main := _main(PackedStringArray(["--url=" + _server.url("/plaza")]))
+	await wait_process_frames(1)
+	assert_false(main.start_page.visible and main.start_page.modulate.a > 0.99, "no start page")
+	assert_false(get_viewport().disable_3d)
+	assert_ne(main.runtime.state, SpaceRuntime.State.IDLE, "the space is opening")
+
+
+func test_tapping_a_recent_card_opens_that_space() -> void:
+	Places.record_visit(_server.url("/plaza"), "Plaza")
+	var main := _main()
+	await wait_process_frames(2)
+	var cards: Array[Node] = main.start_page.recent_grid.get_children()
+	assert_eq(cards.size(), 1)
+	var loaded := [false]
+	main.runtime.loaded.connect(func(_u: String, _m: Dictionary, _r: Node3D, _s: Transform3D, _i: SpaceInfo) -> void: loaded[0] = true)
+	var failed := []
+	main.runtime.failed.connect(func(k: String, m: String, u: String) -> void: failed.append([k, m, u]))
+	(cards[0] as Card).pressed.emit()
+	assert_false(get_viewport().disable_3d, "3D back on")
+	var frames := 0
+	while not loaded[0] and frames < 1200:
+		_server.poll()
+		await wait_process_frames(1)
+		frames += 1
+	assert_true(loaded[0], "the space opened %s" % [failed])
+	assert_eq(main.runtime.current_url, _server.url("/plaza"))
+	assert_eq(Places.history(5)[0].visits, 2, "the visit was recorded")
+	main.go_home()
+	await wait_process_frames(1)
+	assert_true(main.start_page.visible, "Home goes back to the start page")
+	assert_null(main.runtime.current_root, "and frees the space")
+
+
+func test_bookmarks_row_and_menu() -> void:
+	Places.store.add_bookmark(_server.url("/plaza#lobby"), "Plaza lobby")
+	var main := _main()
+	await wait_process_frames(2)
+	assert_true(main.start_page.bookmarks_box.visible)
+	var chip := main.start_page.bookmarks_flow.get_child(0) as Card
+	chip.long_pressed.emit()
+	main.start_page._on_menu(2)  # Remove bookmark
+	await wait_process_frames(1)
+	assert_false(main.start_page.bookmarks_box.visible, "removed: the row hides")
+
+
+func test_500_history_entries_build_the_page_quickly() -> void:
+	for i in 500:
+		Places.store.visit("https://s%d.example.org/space/%d" % [i % 40, i], "Space number %d" % i, "")
+	var page := StartPage.new()
+	add_child_autofree(page)
+	await wait_process_frames(1)
+	var t0 := Time.get_ticks_usec()
+	page.refresh()
+	var ms := (Time.get_ticks_usec() - t0) / 1000.0
+	gut.p("start page with 500 history entries built in %.2f ms" % ms)
+	assert_lt(ms, 16.0)
+	assert_eq(page.recent_grid.get_child_count(), StartPage.RECENT, "only the last 12 become cards")
+
+
+func test_address_field_suggests_and_opens() -> void:
+	Places.record_visit("https://gallery.example/art", "Gallery")
+	var page := StartPage.new()
+	add_child_autofree(page)
+	await wait_process_frames(1)
+	watch_signals(page)
+	page.address.grab_focus()
+	page.address.text = "gall"
+	page.address.text_changed.emit("gall")
+	assert_true(page.suggest.is_open(), "suggestions while typing")
+	page.suggest._rows[0].pressed.emit()
+	assert_signal_emitted_with_parameters(page, "open_requested", ["https://gallery.example/art"])
+	page.address.text_submitted.emit("192.168.1.20:8080/plaza")
+	assert_signal_emitted_with_parameters(page, "open_requested", ["192.168.1.20:8080/plaza"])

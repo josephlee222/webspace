@@ -29,6 +29,9 @@ signal preview_thumbnail(address: String, path: String)
 ## kind: bad_address, not_secure, not_found, network, http_error, too_large,
 ## update_needed, invalid_manifest, too_many_redirects, download, load.
 signal failed(kind: String, message: String, url: String)
+## The open space was closed (start page, a suspended tab): its scene, chunks
+## and pins are gone and the runtime is idle.
+signal closed
 
 enum State { IDLE, RESOLVING, DOWNLOADING, LOADING, READY, ERROR }
 
@@ -42,6 +45,8 @@ var space_parent: Node
 var cache_dir := ""
 var state: State = State.IDLE
 var current_url := ""
+## The scene file when the open space came from open_file (no URL).
+var current_file := ""
 var current_manifest: Dictionary = {}
 var current_root: Node3D
 var current_info: SpaceInfo
@@ -58,6 +63,7 @@ var _thumb_ticket := 0
 var _pending_url := ""
 var _pending_manifest: Dictionary = {}
 var _pending_fragment := ""
+var _pending_file := ""
 var _current_pin := ""
 var _push_history := true
 # A Transform3D (var_to_str) to spawn at instead of the usual spawn: set by
@@ -194,9 +200,46 @@ func open_file(path: String, title := "") -> void:
 	_cancel_pending()
 	_generation += 1
 	_pending_url = ""
+	_pending_file = path
 	_pending_manifest = {"title": title if title != "" else path.get_file(), "spawn": ""}
 	_pending_fragment = ""
 	_load_scene(path, "", _generation)
+
+
+## Frees the open space (scene, chunks, pins) and any load in flight, and
+## goes idle: the start page and suspended tabs (plan M6.3, M6.10).
+func close() -> void:
+	_cancel_pending()
+	cancel_preview()
+	_generation += 1
+	if chunks:
+		chunks.clear()
+		_cancel_chunk_downloads()
+	if current_root:
+		space_parent.remove_child(current_root)
+		current_root.queue_free()
+		current_root = null
+	if _current_pin != "" and _downloader:
+		_downloader.unpin(_current_pin)
+	_current_pin = ""
+	current_url = ""
+	current_file = ""
+	current_manifest = {}
+	current_info = null
+	_return_state = ""
+	_set_state(State.IDLE)
+	closed.emit()
+
+
+## Reopens a space where the person was: a suspended tab (plan M6.3).
+## `address` is a URL, or a scene file when `is_file`; no history entry is
+## added (the tab keeps its own history).
+func restore(address: String, at: Transform3D, is_file := false, title := "") -> void:
+	if is_file:
+		open_file(address, title)
+	else:
+		_start(address, false)
+	_return_state = var_to_str(at)
 
 
 ## Downloads in flight and the cache, for the debug overlay and tests.
@@ -210,6 +253,7 @@ func _start(address: String, push_history: bool) -> void:
 		return
 	_cancel_pending()
 	_generation += 1
+	_pending_file = ""
 	_push_history = push_history
 	_set_state(State.RESOLVING)
 	progress.emit(-1.0)
@@ -315,6 +359,7 @@ func _swap(root: Node3D, pin: String) -> void:
 	current_root = root
 	_current_pin = pin
 	current_url = _pending_url
+	current_file = _pending_file
 	current_manifest = _pending_manifest
 	root.name = "Space"
 	if chunks:

@@ -1,0 +1,50 @@
+class_name UiIcons
+extends RefCounted
+## The icon set (plan M6.18): Lucide SVGs (ISC licence, see
+## res://ui/icons/LICENSE), only the ones the app uses. Each file is
+## imported with "Keep File" so exports carry the SVG itself and the app
+## rasterises it at the pixel size it is drawn at, sharp at any UI size or
+## screen density.
+##
+## To add an icon: copy it from lucide-static (VERSIONS.md) into
+## res://ui/icons with a .import file next to it (importer="keep"), and add
+## its name to NAMES. test_ui_kit.gd fails if the folder and NAMES differ or
+## code asks for a name that is not here.
+
+const DIR := "res://ui/icons"
+const NAMES: Array[StringName] = [
+	&"box", &"chevron-left", &"chevron-right", &"history", &"house", &"plus",
+	&"rotate-cw", &"search", &"star", &"trash-2", &"x",
+]
+
+
+static func has(name: StringName) -> bool:
+	return name in NAMES
+
+
+## `name` rasterised to `px` pixels square, shown at `logical` canvas units.
+## A missing name logs an error and gives a visible placeholder.
+static func texture(name: StringName, px: int, logical: float) -> Texture2D:
+	var img := _rasterise(name, px)
+	if img == null:
+		push_error("UiIcons: no icon named '%s'" % name)
+		img = Image.create_empty(px, px, false, Image.FORMAT_RGBA8)
+		img.fill(Color(1, 0, 1))
+	var tex := ImageTexture.create_from_image(img)
+	tex.set_size_override(Vector2i(roundi(logical), roundi(logical)))
+	return tex
+
+
+static func _rasterise(name: StringName, px: int) -> Image:
+	if not has(name):
+		return null
+	var svg := FileAccess.get_file_as_string("%s/%s.svg" % [DIR, name])
+	if svg.is_empty():
+		return null
+	# White strokes, so Button icon colours and modulate tint the icon.
+	svg = svg.replace("currentColor", "#ffffff")
+	var img := Image.new()
+	if img.load_svg_from_string(svg, px / 24.0) != OK:  # Lucide draws on 24x24
+		return null
+	img.generate_mipmaps()
+	return img

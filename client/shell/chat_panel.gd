@@ -75,7 +75,9 @@ func add_line(who: String, text: String) -> void:
 		l.add_theme_color_override("font_color", Color(0.75, 0.85, 1.0))
 	l.add_theme_constant_override("outline_size", 4)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	l.visible = false
 	log_box.add_child(l)
+	Motion.show(l, Motion.Kind.NUDGE)
 	while log_box.get_child_count() > MAX_LINES:
 		var old := log_box.get_child(0)
 		log_box.remove_child(old)

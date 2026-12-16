@@ -74,7 +74,7 @@ func _on_entered(p: Portal) -> void:
 	thumb.texture = null
 	title_label.text = p.title if p.title != "" else "Portal"
 	_show_host(p.target)
-	visible = true
+	Motion.show(self, Motion.Kind.SLIDE_UP)
 	set_process(true)
 	runtime.preview(p.target)
 
@@ -139,6 +139,7 @@ func _show_host(target: String) -> void:
 
 
 func _hide() -> void:
-	visible = false
+	if visible:
+		Motion.hide(self, Motion.Kind.SLIDE_UP)
 	portal = null
 	set_process(false)

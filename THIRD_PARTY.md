@@ -1,0 +1,17 @@
+# Third-party code and assets
+
+What the app and server ship that others made, with its licence. The
+About > Licences page in the app (M6.2) shows the same list. Versions are
+pinned in [VERSIONS.md](VERSIONS.md).
+
+| What | Used for | Licence | Licence text |
+| --- | --- | --- | --- |
+| Godot Engine 4.8 | Client engine | MIT | https://godotengine.org/license |
+| godot-cpp | GDExtension bindings | MIT | upstream repository |
+| yyjson | JSON in the native core | MIT | upstream repository |
+| Monocypher | Ed25519 identity | BSD-2-Clause or CC0 | upstream repository |
+| meshoptimizer (decoder) | Packed meshes | MIT | upstream repository |
+| FlatBuffers | Realtime protocol | Apache-2.0 | upstream repository |
+| Varela Round | UI font | SIL Open Font License 1.1 | [client/ui/fonts/OFL.txt](client/ui/fonts/OFL.txt) |
+| Lucide icons (only the ones used) | UI icons | ISC | [client/ui/icons/LICENSE](client/ui/icons/LICENSE) |
+| gltfpack (build tool, not shipped) | Packing spaces | MIT | upstream repository |

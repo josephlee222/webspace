@@ -1,0 +1,56 @@
+class_name IconButton
+extends Button
+## A button showing one icon (and optional text), at least 44 dp square
+## (plan M6.18). Flat by default, as in the toolbars; set `style` for the
+## filled looks. The tooltip names the shortcut, e.g. "Back (Alt+Left)".
+
+## Theme variations: "FlatButton" (default), "" (filled), "AccentButton",
+## "ChipButton".
+@export var style := &"FlatButton":
+	set(value):
+		style = value
+		theme_type_variation = value
+## Icon name in res://ui/icons.
+@export var icon_name := &"":
+	set(value):
+		icon_name = value
+		_refresh()
+## Icon size in dp.
+@export var icon_size := 20.0:
+	set(value):
+		icon_size = value
+		_refresh()
+
+
+static func make(name: StringName, tip: String, action := Callable(), label := "") -> IconButton:
+	var b := IconButton.new()
+	b.icon_name = name
+	b.tooltip_text = tip
+	b.text = label
+	if label == "":
+		b.accessibility_name = tip
+	if action.is_valid():
+		b.pressed.connect(action)
+	return b
+
+
+func _init() -> void:
+	theme_type_variation = style
+	focus_mode = Control.FOCUS_NONE
+	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+func _ready() -> void:
+	button_down.connect(func() -> void: Motion.press(self))
+	Ui.scale_changed.connect(func(_s: float) -> void: _refresh())
+	_refresh()
+
+
+func _refresh() -> void:
+	if not is_inside_tree():
+		return
+	icon = Ui.icon(icon_name, icon_size) if icon_name != &"" else null
+	var side := Ui.dp(Ui.MIN_TOUCH)
+	custom_minimum_size = Vector2(side, side)
+	if text != "":
+		icon_alignment = HORIZONTAL_ALIGNMENT_LEFT

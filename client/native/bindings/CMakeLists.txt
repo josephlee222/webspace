@@ -14,12 +14,16 @@ target_sources(webspace PRIVATE
     src/core_bindings.hpp
     src/deep_links.cpp
     src/deep_links.hpp
+    src/device_accessibility.cpp
+    src/device_accessibility.hpp
     src/device_thermal.cpp
     src/device_thermal.hpp
     src/godot_http.cpp
     src/godot_http.hpp
     src/godot_websocket.cpp
     src/godot_websocket.hpp
+    src/places_store.cpp
+    src/places_store.hpp
     src/register_types.cpp
     src/register_types.hpp
     src/room_connection.cpp
@@ -31,12 +35,14 @@ target_sources(webspace PRIVATE
 )
 target_link_libraries(webspace PRIVATE webspace_core godot-cpp)
 
-# Per-OS hooks behind the deep_links and thermal interfaces (CLAUDE.md rule 6).
+# Per-OS hooks behind the deep_links, thermal and accessibility interfaces (CLAUDE.md rule 6).
 if(WEBSPACE_PLATFORM STREQUAL "ios")
     enable_language(OBJCXX)
-    target_sources(webspace PRIVATE src/platform/deep_links_ios.mm src/platform/device_thermal_ios.mm)
+    target_sources(webspace PRIVATE src/platform/deep_links_ios.mm src/platform/device_thermal_ios.mm
+        src/platform/device_accessibility_ios.mm)
     target_compile_definitions(webspace PRIVATE WEBSPACE_IOS)
     set_source_files_properties(src/platform/deep_links_ios.mm src/platform/device_thermal_ios.mm
+        src/platform/device_accessibility_ios.mm
         PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 endif()
 

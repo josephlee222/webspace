@@ -55,6 +55,7 @@ func attach(rt: SpaceRuntime, local: AvatarController) -> void:
 	runtime = rt
 	runtime.loaded.connect(_on_space_loaded)
 	runtime.resolved.connect(func(_u: String, _m: Dictionary) -> void: leave())
+	runtime.closed.connect(leave)
 	track(local)
 
 

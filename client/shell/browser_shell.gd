@@ -7,6 +7,10 @@ extends Control
 
 ## The person is typing in the address bar (true) or stopped (false).
 signal typing_changed(typing: bool)
+## Home: back to the start page (plan M6.10).
+signal home_requested
+## Ctrl+H or the history entry: open the history sheet (plan M6.1).
+signal history_requested
 
 const ERROR_TEXT := {
 	"bad_address": ["That isn't an address", "Check the address and try again."],
@@ -25,9 +29,13 @@ const ERROR_TEXT := {
 var runtime: SpaceRuntime
 
 var address: LineEdit
-var back_button: Button
-var forward_button: Button
-var reload_button: Button
+var bar: HBoxContainer
+var back_button: IconButton
+var forward_button: IconButton
+var reload_button: IconButton
+var home_button: IconButton
+var star_button: IconButton
+var suggest: AddressSuggest
 var secure_badge: Label
 var loading_panel: PanelContainer
 var loading_title: Label
@@ -50,6 +58,7 @@ func _ready() -> void:
 	_build_error()
 	portal_card = PortalCard.new()
 	add_child(portal_card)
+	Places.changed.connect(_update_star)
 	if runtime:
 		attach(runtime)
 
@@ -75,15 +84,16 @@ func show_address(url: String) -> void:
 
 
 func _build_bar() -> void:
-	var bar := HBoxContainer.new()
+	bar = HBoxContainer.new()
 	bar.name = "Bar"
 	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 8)
-	bar.add_theme_constant_override("separation", 6)
+	bar.add_theme_constant_override("separation", 4)
 	add_child(bar)
-	back_button = _button("◀", "Back (Alt+Left)", func() -> void: runtime.back())
-	forward_button = _button("▶", "Forward (Alt+Right)", func() -> void: runtime.forward())
-	reload_button = _button("⟳", "Reload (F5)", func() -> void: runtime.reload())
-	for b in [back_button, forward_button, reload_button]:
+	back_button = IconButton.make(&"chevron-left", "Back (Alt+Left)", func() -> void: runtime.back())
+	forward_button = IconButton.make(&"chevron-right", "Forward (Alt+Right)", func() -> void: runtime.forward())
+	reload_button = IconButton.make(&"rotate-cw", "Reload (F5)", func() -> void: runtime.reload())
+	home_button = IconButton.make(&"house", "Home", func() -> void: home_requested.emit())
+	for b in [back_button, forward_button, reload_button, home_button]:
 		bar.add_child(b)
 	secure_badge = Label.new()
 	secure_badge.name = "NotSecure"
@@ -102,16 +112,45 @@ func _build_bar() -> void:
 	address.focus_entered.connect(func() -> void: typing_changed.emit(true))
 	address.focus_exited.connect(func() -> void: typing_changed.emit(false))
 	bar.add_child(address)
+	suggest = AddressSuggest.new()
+	add_child(suggest)
+	suggest.attach(address)
+	suggest.chosen.connect(func(a: String) -> void:
+		address.release_focus()
+		runtime.open(a))
+	star_button = IconButton.make(&"star", "Bookmark this space (Ctrl+D)", toggle_bookmark)
+	bar.add_child(star_button)
 
 
-func _button(text: String, tip: String, action: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.tooltip_text = tip
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(40, 0)
-	b.pressed.connect(action)
-	return b
+## The address to bookmark: what the bar shows (it keeps a #spawn the
+## person typed) when it is the open space, else the open space's URL.
+func bookmark_address() -> String:
+	if runtime == null or runtime.current_url == "":
+		return ""
+	var shown := address.text.strip_edges()
+	if shown.get_slice("#", 0) == runtime.current_url.get_slice("#", 0):
+		return shown
+	return runtime.current_url
+
+
+## Ctrl+D and the star: adds or removes the open space's bookmark.
+func toggle_bookmark() -> void:
+	var a := bookmark_address()
+	if a == "":
+		return
+	var on := Places.toggle_bookmark(a, String(runtime.current_manifest.get("title", "")))
+	Toast.say(self, "Bookmark added" if on else "Bookmark removed")
+	_update_star()
+
+
+func _update_star() -> void:
+	if star_button == null:
+		return
+	var a := bookmark_address()
+	star_button.disabled = a == ""
+	var on := Places.is_bookmarked(a)
+	star_button.modulate = Ui.color(&"warn") if on else Color.WHITE
+	star_button.tooltip_text = "Remove bookmark (Ctrl+D)" if on else "Bookmark this space (Ctrl+D)"
 
 
 func _build_loading() -> void:
@@ -177,6 +216,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		runtime.forward()
 	elif (k.ctrl_pressed or k.meta_pressed) and k.keycode == KEY_L:
 		address.grab_focus()
+	elif (k.ctrl_pressed or k.meta_pressed) and k.keycode == KEY_D:
+		toggle_bookmark()
+	elif (k.ctrl_pressed or k.meta_pressed) and k.keycode == KEY_H:
+		history_requested.emit()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -189,8 +232,12 @@ func _on_submit(text: String) -> void:
 
 
 func _on_state(s: SpaceRuntime.State) -> void:
-	loading_panel.visible = s in [SpaceRuntime.State.RESOLVING, SpaceRuntime.State.DOWNLOADING, SpaceRuntime.State.LOADING]
-	if loading_panel.visible:
+	var loading := s in [SpaceRuntime.State.RESOLVING, SpaceRuntime.State.DOWNLOADING, SpaceRuntime.State.LOADING]
+	if loading and not loading_panel.visible:
+		Motion.show(loading_panel, Motion.Kind.POP, Motion.STANDARD)
+	elif not loading:
+		loading_panel.visible = false
+	if loading:
 		error_panel.visible = false
 	if s == SpaceRuntime.State.RESOLVING:
 		loading_title.text = "Finding space…"
@@ -223,6 +270,7 @@ func _on_loaded(url: String, _manifest: Dictionary, _root: Node3D, _spawn: Trans
 	error_panel.visible = false
 	loading_panel.visible = false
 	_update_buttons()
+	_update_star()
 
 
 func _on_failed(kind: String, message: String, url: String) -> void:
@@ -235,7 +283,7 @@ func _on_failed(kind: String, message: String, url: String) -> void:
 	error_message.text = (detail + "\n" + message).strip_edges() if detail != "" else message
 	retry_button.visible = kind in ["network", "http_error", "download", "not_found"]
 	loading_panel.visible = false
-	error_panel.visible = true
+	Motion.show(error_panel, Motion.Kind.FADE)
 	_update_buttons()
 
 
@@ -249,3 +297,4 @@ func _update_buttons() -> void:
 	back_button.disabled = not runtime.history.can_back()
 	forward_button.disabled = not runtime.history.can_forward()
 	reload_button.disabled = runtime.current_url == ""
+	_update_star()

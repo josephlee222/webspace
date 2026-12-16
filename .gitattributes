@@ -10,3 +10,4 @@
 *.blend filter=lfs diff=lfs merge=lfs -text
 # Small app icons stay in plain git
 client/icon.png -filter -diff -merge binary
+*.ttf binary

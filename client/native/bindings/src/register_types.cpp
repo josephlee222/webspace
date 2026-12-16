@@ -7,7 +7,9 @@
 #include "asset_downloader.hpp"
 #include "core_bindings.hpp"
 #include "deep_links.hpp"
+#include "device_accessibility.hpp"
 #include "device_thermal.hpp"
+#include "places_store.hpp"
 #include "room_connection.hpp"
 #include "space_navigator.hpp"
 #include "webspace_info.hpp"
@@ -25,6 +27,8 @@ void initialize_webspace_module(godot::ModuleInitializationLevel level) {
     GDREGISTER_CLASS(webspace::NavigationHistory);
     GDREGISTER_CLASS(webspace::DeepLinkInbox);
     GDREGISTER_CLASS(webspace::DeviceThermal);
+    GDREGISTER_CLASS(webspace::DeviceAccessibility);
+    GDREGISTER_CLASS(webspace::PlacesStore);
     GDREGISTER_CLASS(webspace::RoomConnection);
     webspace::deep_links::install_platform_hook();
 }

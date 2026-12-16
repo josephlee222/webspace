@@ -84,14 +84,14 @@ func test_shell_pages() -> void:
 	shell.address.text_submitted.emit(shell.address.text)
 	assert_true(shell.loading_panel.visible, "loading screen while resolving")
 	await waiter.wait()
-	assert_true(shell.error_panel.visible)
-	assert_eq(shell.error_title.text, "Space not found")
+	assert_true(shell.error_page.visible)
+	assert_eq(shell.error_page.title_label.text, "Space not found")
 	assert_true(shell.secure_badge.visible, "LAN http shows the badge")
 
 	waiter = _wait_for_load()
 	shell.address.text_submitted.emit(_server.url("/plaza"))
 	await waiter.wait()
-	assert_false(shell.error_panel.visible)
+	assert_false(shell.error_page.visible)
 	assert_false(shell.loading_panel.visible)
 	assert_eq(shell.address.text, _server.url("/plaza"))
 

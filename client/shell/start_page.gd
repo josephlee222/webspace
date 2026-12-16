@@ -10,6 +10,7 @@ extends PanelContainer
 signal open_requested(address: String)
 signal sample_requested
 signal history_requested
+signal settings_requested
 
 const RECENT := 12
 
@@ -70,6 +71,9 @@ func _build() -> void:
 	name_label.text = "Webspace"
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(name_label)
+	var settings := IconButton.make(&"settings", "Settings (Ctrl+,)", func() -> void: settings_requested.emit())
+	settings.name = "Settings"
+	head.add_child(settings)
 
 	address = LineEdit.new()
 	address.name = "Address"

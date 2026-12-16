@@ -16,6 +16,11 @@ extends Node
 ## A jump press is remembered this long, so a press just before landing counts.
 @export var jump_buffer_sec := 0.15
 
+## Settings > Look speed: multiplies every look source (mouse, stick, touch).
+var look_scale := 1.0
+## Settings > Invert look: up looks down.
+var invert_y := false
+
 ## True while the person types in the shell (address bar): movement, run
 ## and jump read as idle so keys do not walk the avatar.
 var suspended := false
@@ -54,8 +59,10 @@ func is_running() -> bool:
 
 ## Look change since the last call, in radians (x = yaw, y = pitch).
 func consume_look() -> Vector2:
-	var v := _look
+	var v := _look * look_scale
 	_look = Vector2.ZERO
+	if invert_y:
+		v.y = -v.y
 	return v
 
 

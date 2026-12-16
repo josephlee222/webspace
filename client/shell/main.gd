@@ -13,8 +13,15 @@ extends Node3D
 ## three-finger tap toggles it). In rooms you are -- --name=<name> (default
 ## Guest) with -- --avatar=<ada|bo|cy|dee>.
 ## -- --texture-streaming=on|off saves that setting for the next launch.
+## With Settings > When the app opens > Last space, the last space opens
+## instead of the start page.
+##
+## Layout (plan M6.11): the HUD controls register with a HudLayout slot,
+## which places them for phones (compact) or larger screens. Android Back
+## closes the topmost sheet, then goes back, then home, then quits.
 
 const BUNDLED_SPACE := "res://spaces/plaza/scene.glb"
+const STATUS_SECONDS := 6.0
 ## Spawn for local files, which have no manifest.
 const HOME_SPAWN := "lobby"
 
@@ -30,12 +37,22 @@ var tab_strip: TabStrip
 var start_page: StartPage
 var history_sheet: HistorySheet
 var touch: TouchControls
+var hud: HudLayout
+var jump_button: RoundButton
+var stick_hint: Label
+var room_notice: RoomNotice
+var settings: SettingsScreen
+var overlay: DebugOverlay
+## Settings file (tests point it elsewhere).
+var settings_path := UserSettings.PATH
 ## Start page colour over the world while a space opens; fades out when it
 ## is in (motion spec: open a space, back and forward).
 var curtain: ColorRect
 ## Start-up arguments in place of the command line (tests).
 var args_override := PackedStringArray()
 var _typing := {}  # which text fields have focus
+var _on_start := false  # the start page is up (or fading in)
+var _status_id := 0
 var _thumbnail_source := ""
 ## HUD root inset from notches and rounded corners; all on-screen UI goes here.
 var ui: SafeArea
@@ -52,7 +69,7 @@ func _ready() -> void:
 	ui.name = "SafeArea"
 	$HUD.add_child(ui)
 	$HUD/Status.reparent(ui, false)
-	var overlay := DebugOverlay.new()
+	overlay = DebugOverlay.new()
 	add_child(overlay)
 	if "--debug-overlay" in OS.get_cmdline_user_args():
 		overlay.toggle()
@@ -88,6 +105,8 @@ func _ready() -> void:
 	shell.name = "Shell"
 	shell.runtime = runtime
 	ui.add_child(shell)
+	hud = HudLayout.new()
+	ui.add_child(hud)
 
 	_spawn_avatar()
 	shell.typing_changed.connect(func(typing: bool) -> void: _set_typing(&"address", typing))
@@ -95,6 +114,8 @@ func _ready() -> void:
 	shell.history_requested.connect(show_history)
 	_start_presence()
 	_build_places_ui()
+	_build_hud()
+	_build_settings()
 
 	var links := DeepLinks.new()
 	links.name = "DeepLinks"
@@ -111,8 +132,19 @@ func _ready() -> void:
 	if path != "":
 		_open_file(path, path.get_file())
 		return
+	var last := launch_space(settings_path)
+	if args_override.is_empty() and last != "":
+		_open_address(last)
+		return
 	_show_start_page(true)
 	start_page.appear()
+
+
+## The space to open at launch from settings ("" = the start page).
+static func launch_space(path := UserSettings.PATH) -> String:
+	if UserSettings.get_value(UserSettings.OPEN_AT_LAUNCH, path) != "last":
+		return ""
+	return String(UserSettings.get_value(UserSettings.LAST_SPACE, path))
 
 
 func _exit_tree() -> void:
@@ -133,6 +165,7 @@ func _build_places_ui() -> void:
 	start_page.open_requested.connect(_open_address)
 	start_page.sample_requested.connect(open_sample)
 	start_page.history_requested.connect(show_history)
+	start_page.settings_requested.connect(func() -> void: show_settings(""))
 	tab_strip = TabStrip.new()
 	ui.add_child(tab_strip)
 	tab_strip.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE)
@@ -142,17 +175,144 @@ func _build_places_ui() -> void:
 	history_sheet.open_requested.connect(_open_address)
 	get_viewport().size_changed.connect(_layout_top)
 	Ui.scale_changed.connect(func(_s: float) -> void: _layout_top())
-	_layout_top()
 
 
-## Tab strip on larger screens only; the bar and start page sit under it.
+## Tab strip on larger screens only; the HUD and start page sit under it.
 func _layout_top() -> void:
 	var compact := Ui.is_compact(get_viewport())
 	tab_strip.visible = not compact
 	var top := tab_strip.get_combined_minimum_size().y if tab_strip.visible else 0.0
 	start_page.offset_top = top
-	shell.bar.offset_top = top + Ui.dp(8)
-	shell.bar.offset_bottom = shell.bar.offset_top + shell.bar.get_combined_minimum_size().y
+	hud.top_inset = top
+
+
+## Puts the in-space controls in their HUD slots (plan M6.11).
+func _build_hud() -> void:
+	hud.register(shell.bar, HudLayout.Slot.TOP)
+	hud.register(chat.people_chip, HudLayout.Slot.TOP_END)
+	hud.register(chat.log_root, HudLayout.Slot.LOG)
+	jump_button = RoundButton.make(&"chevrons-up", "Jump", 80.0)
+	jump_button.name = "Jump"
+	jump_button.action = InputActions.JUMP
+	hud.register(jump_button, HudLayout.Slot.THUMB)
+	hud.register(chat.chat_button, HudLayout.Slot.THUMB)
+	hud.register(chat.people_button, HudLayout.Slot.THUMB)
+	stick_hint = Label.new()
+	stick_hint.name = "StickHint"
+	stick_hint.theme_type_variation = &"CaptionLabel"
+	stick_hint.text = "Move: touch anywhere on the left"
+	stick_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.register(stick_hint, HudLayout.Slot.HINT)
+	touch.stick_used.connect(func() -> void:
+		stick_hint.set_meta(&"used", true)
+		_update_touch())
+	room_notice = RoomNotice.new()
+	ui.add_child(room_notice)
+	room_notice.attach(presence)
+	room_notice.home_requested.connect(go_home)
+	hud.register(room_notice.banner, HudLayout.Slot.BANNER)
+	# Sheets draw over the HUD: the address sheet leaves the shell for the top.
+	shell.address_sheet.reparent(ui, false)
+	ui.move_child(chat, -1)
+	hud.compact_changed.connect(_set_compact)
+	shell.error_page.visibility_changed.connect(_update_touch)
+	shell.portal_card.shown_changed.connect(func(on: bool) -> void: hud.hold(&"portal", on))
+	_layout_top()
+	_set_compact(Ui.is_compact(get_viewport()))
+	_update_touch()
+
+
+func _set_compact(on: bool) -> void:
+	shell.set_compact(on)
+	chat.set_compact(on)
+	shell.portal_card.set_compact(on)
+
+
+## Touch stick, jump and the hint: on touch screens, in a space, not while
+## typing.
+func _update_touch() -> void:
+	if jump_button == null:
+		return
+	var error := shell.error_page.visible
+	var on := (touch.always_show or TouchControls.has_touch()) and not _on_start and _typing.is_empty() and not error
+	# The error page sits under the top bar; the world's controls go.
+	hud.slot(HudLayout.Slot.THUMB).visible = not error
+	hud.slot(HudLayout.Slot.LOG).visible = not error
+	touch.visible = on
+	jump_button.visible = on
+	stick_hint.visible = on and not stick_hint.has_meta(&"used")
+
+
+func _build_settings() -> void:
+	settings = SettingsScreen.new()
+	settings.path = settings_path
+	settings.runtime = runtime
+	settings.identity = presence.identity
+	ui.add_child(settings)
+	settings.changed.connect(apply_setting)
+	shell.settings_requested.connect(show_settings)
+	for key: String in UserSettings.DEFAULTS:
+		apply_setting(key, UserSettings.get_value(key, settings_path))
+
+
+func show_settings(section: String) -> void:
+	settings.open(section)
+
+
+## Applies one setting live (SettingsScreen.changed, and every setting at
+## start-up).
+func apply_setting(key: String, value: Variant) -> void:
+	match key:
+		UserSettings.UI_SCALE:
+			Ui.set_ui_scale(float(value))
+		UserSettings.REDUCE_MOTION:
+			Motion.refresh_reduce_motion()
+		UserSettings.DISPLAY_NAME:
+			if _arg("--name=") == "":
+				presence.display_name = String(value)
+		UserSettings.AVATAR:
+			if _arg("--avatar=") == "" and AvatarCatalog.MODELS.has(StringName(value)):
+				presence.avatar_url = "builtin:" + String(value)
+				var model := AvatarCatalog.scene(StringName(value))
+				if model:
+					avatar.set_model(model)
+		UserSettings.GRAPHICS:
+			quality.setup(QualityManager.tier_named(String(value)))
+		UserSettings.RENDER_SCALE:
+			quality.user_max_scale = float(value)
+		UserSettings.SHOW_FPS:
+			if overlay.visible != bool(value) and not "--debug-overlay" in OS.get_cmdline_user_args():
+				overlay.toggle()
+		UserSettings.LOOK_SPEED:
+			avatar.input.look_scale = float(value)
+		UserSettings.INVERT_LOOK:
+			avatar.input.invert_y = bool(value)
+		UserSettings.PORTAL_DELAY:
+			shell.portal_card.delay = float(value)
+		UserSettings.SEPARATE_IDENTITY:
+			presence.identity.separate = bool(value)
+
+
+## Android Back (and the browser-style Back key): close the topmost open
+## sheet, else go back a space, else to the start page, else leave the app.
+func handle_back() -> void:
+	var open: Node = null
+	for n in get_tree().get_nodes_in_group(&"back_closable"):
+		if n.has_method(&"is_open") and n.is_open():
+			open = n  # tree order: the last one draws on top
+	if open:
+		open.close()
+	elif not _on_start and runtime.history and runtime.history.can_back():
+		runtime.back()
+	elif not _on_start:
+		go_home()
+	else:
+		get_tree().quit()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		handle_back()
 
 
 ## Home: the current tab shows the start page.
@@ -174,11 +334,13 @@ func open_sample() -> void:
 
 
 func _show_start_page(on: bool) -> void:
+	_on_start = on
 	get_viewport().disable_3d = on
 	OS.low_processor_usage_mode = on
 	avatar.visible = not on
-	touch.visible = not on
 	shell.bar.visible = not on
+	# Spaces are landscape on phones; the start page turns freely.
+	Platform.lock_landscape(not on)
 	if on:
 		avatar.process_mode = Node.PROCESS_MODE_DISABLED
 		curtain.visible = true
@@ -190,6 +352,9 @@ func _show_start_page(on: bool) -> void:
 		_status("")
 	else:
 		Motion.hide(start_page, Motion.Kind.FADE, Motion.FAST)
+	if hud:
+		hud.in_space = false
+		_update_touch()
 
 
 ## Tab shortcuts (plan M6.3): Ctrl+T new, Ctrl+W close, Ctrl+Tab next,
@@ -215,6 +380,8 @@ func _on_runtime_state(s: SpaceRuntime.State) -> void:
 	# start page colour, and back in when the new space is ready.
 	if s == SpaceRuntime.State.RESOLVING and runtime.current_root and not curtain.visible:
 		Motion.show(curtain, Motion.Kind.FADE, Motion.SLOW)
+	# Chrome may fade only while exploring, never while loading or on errors.
+	hud.in_space = s == SpaceRuntime.State.READY and not _on_start
 
 
 func _spawn_avatar() -> void:
@@ -232,11 +399,13 @@ func _spawn_avatar() -> void:
 	touch = TouchControls.new()
 	touch.move_input = avatar.input
 	ui.add_child(touch)
+	ui.move_child(touch, hud.get_index())  # under the HUD's buttons
 
 
 func _start_presence() -> void:
 	presence = PresenceSync.new()
 	presence.name = "Presence"
+	presence.identity = IdentityStore.new()
 	var who := _arg("--name=")
 	if who != "":
 		presence.display_name = who
@@ -250,9 +419,9 @@ func _start_presence() -> void:
 	chat.presence = presence
 	ui.add_child(chat)
 	chat.typing_changed.connect(func(typing: bool) -> void: _set_typing(&"chat", typing))
-	presence.room_state_changed.connect(func(state: String, msg: String) -> void:
-		if state == "stopped" and msg != "":
-			_status("Room: %s" % msg))
+	presence.problem.connect(func(kind: String, msg: String) -> void:
+		if kind != "ok":
+			_status("Room: %s %s" % [kind, msg]))
 
 
 func _set_typing(field: StringName, typing: bool) -> void:
@@ -261,6 +430,7 @@ func _set_typing(field: StringName, typing: bool) -> void:
 	else:
 		_typing.erase(field)
 	avatar.input.suspended = not _typing.is_empty()
+	_update_touch()
 
 
 func _on_space_loaded(url: String, manifest: Dictionary, root: Node3D, spawn: Transform3D, info: SpaceInfo) -> void:
@@ -275,6 +445,7 @@ func _on_space_loaded(url: String, manifest: Dictionary, root: Node3D, spawn: Tr
 	Motion.hide(curtain, Motion.Kind.FADE, Motion.SLOW)
 	if url != "":
 		Places.record_visit(url, String(manifest.get("title", "")), _thumbnail_source)
+		UserSettings.set_value(UserSettings.LAST_SPACE, url, settings_path)
 	_thumbnail_source = ""
 
 
@@ -311,7 +482,16 @@ func _local_space_path() -> String:
 	return ""
 
 
+## The one-line status at the bottom (also printed); it clears itself after
+## STATUS_SECONDS so it never sits on the HUD.
 func _status(text: String) -> void:
-	ui.get_node("Status").text = text
-	if text != "":
-		print(text)
+	var label: Label = ui.get_node("Status")
+	label.text = text
+	if text == "":
+		return
+	print(text)
+	_status_id += 1
+	var id := _status_id
+	get_tree().create_timer(STATUS_SECONDS).timeout.connect(func() -> void:
+		if id == _status_id and is_instance_valid(label):
+			label.text = "")

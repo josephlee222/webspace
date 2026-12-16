@@ -46,6 +46,12 @@ var fps_cap := 0
 var adaptive := true
 ## func() -> Thermal.State; tests swap it.
 var thermal_source: Callable = Thermal.state
+## The person's ceiling (Settings > Render scale, 0.5 to 1.0). Below the
+## tier's floor it becomes the floor too, so the scale is fixed there.
+var user_max_scale := MAX_SCALE:
+	set(value):
+		user_max_scale = clampf(value, 0.5, MAX_SCALE)
+		_set_scale(clampf(render_scale, min_scale(), max_scale()))
 ## The viewport to scale; null = this node's viewport.
 var target_viewport: Viewport
 
@@ -67,7 +73,7 @@ func setup(t: Tier) -> void:
 		vp.mesh_lod_threshold = TIER_SETTINGS[t].lod_px
 		vp.msaa_3d = Viewport.MSAA_DISABLED if t != Tier.HIGH else vp.msaa_3d
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-	_set_scale(clampf(render_scale, min_scale(), MAX_SCALE))
+	_set_scale(clampf(render_scale, min_scale(), max_scale()))
 
 
 static func detect_tier() -> Tier:
@@ -77,8 +83,24 @@ static func detect_tier() -> Tier:
 	return Tier.LOW if ram > 0 and ram < 4 * 1024 * 1024 * 1024 else Tier.MID
 
 
+## Tier from a settings value: "low", "medium", "high", or "auto" (detect).
+static func tier_named(name: String) -> Tier:
+	match name:
+		"low":
+			return Tier.LOW
+		"medium":
+			return Tier.MID
+		"high":
+			return Tier.HIGH
+	return detect_tier()
+
+
 func min_scale() -> float:
-	return TIER_SETTINGS[tier].min_scale
+	return minf(TIER_SETTINGS[tier].min_scale, user_max_scale)
+
+
+func max_scale() -> float:
+	return user_max_scale
 
 
 ## Shadow distance and similar per-scene settings, for a new space or chunk.
@@ -122,10 +144,10 @@ func push_frame_time(ms: float) -> void:
 		_set_scale(maxf(min_scale(), render_scale - STEP_DOWN))
 	elif avg <= target * FAST_FACTOR:
 		_fast_s += total / 1000.0
-		if _fast_s >= _wait_s and render_scale < MAX_SCALE:
+		if _fast_s >= _wait_s and render_scale < max_scale():
 			_fast_s = 0.0
 			_wait_s = RAISE_AFTER_S
-			_set_scale(minf(MAX_SCALE, render_scale + STEP_UP))
+			_set_scale(minf(max_scale(), render_scale + STEP_UP))
 	else:
 		_fast_s = 0.0
 

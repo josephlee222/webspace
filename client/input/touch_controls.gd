@@ -4,7 +4,8 @@ extends Control
 ##
 ## - Left half: a floating move stick. It appears where the finger lands.
 ## - Right half: drag to look; two fingers pinch to zoom.
-## - Jump button, bottom right.
+## - Jump is a RoundButton in the HUD's thumb cluster (HudLayout), which
+##   takes any finger, so jumping works while the stick is held.
 ##
 ## Every finger is tracked by its index, so moving, looking and jumping work
 ## at the same time. A finger that lands on a button or panel (any visible
@@ -21,6 +22,9 @@ extends Control
 @export var pinch_step_px := 60.0
 @export var always_show := false
 
+## The stick was used for the first time (the HUD hides its hint).
+signal stick_used
+
 const _NO_FINGER := -1
 
 var _stick_finger := _NO_FINGER
@@ -28,17 +32,18 @@ var _stick_origin := Vector2.ZERO
 var _stick_pos := Vector2.ZERO
 var _look_fingers := {}  # index -> last position
 var _pinch_dist := 0.0
-var _jump_button: TouchScreenButton
+var _stick_used := false
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE  # never steal mouse clicks on desktop
-	visible = always_show or DisplayServer.is_touchscreen_available()
-	_jump_button = _make_jump_button()
-	add_child(_jump_button)
-	resized.connect(_place_jump_button)
-	_place_jump_button()
+	visible = always_show or has_touch()
+
+
+## A touchscreen is present (phones, tablets, touch laptops).
+static func has_touch() -> bool:
+	return DisplayServer.is_touchscreen_available()
 
 
 ## Current stick vector (x right, y down/back), length at most 1.
@@ -64,8 +69,6 @@ func handle_touch(event: InputEvent) -> bool:
 
 func _on_touch(e: InputEventScreenTouch) -> bool:
 	if e.pressed:
-		if _jump_rect().has_point(e.position):
-			return false  # the jump button handles its own finger
 		if _gui_at(e.position):
 			return false  # a button or panel under the finger gets it
 		if e.position.x < size.x * 0.5 and _stick_finger == _NO_FINGER:
@@ -73,6 +76,9 @@ func _on_touch(e: InputEventScreenTouch) -> bool:
 			_stick_origin = e.position
 			_stick_pos = e.position
 			_push_move()
+			if not _stick_used:
+				_stick_used = true
+				stick_used.emit()
 		else:
 			_look_fingers[e.index] = e.position
 			_pinch_dist = _current_pinch()
@@ -159,36 +165,3 @@ func _draw() -> void:
 	draw_circle(_stick_origin, stick_radius, Color(1, 1, 1, 0.15))
 	draw_arc(_stick_origin, stick_radius, 0, TAU, 48, Color(1, 1, 1, 0.5), 2.0, true)
 	draw_circle(_stick_origin + stick_vector() * stick_radius, stick_radius * 0.4, Color(1, 1, 1, 0.6))
-
-
-func _make_jump_button() -> TouchScreenButton:
-	var tex := GradientTexture2D.new()
-	tex.width = 128
-	tex.height = 128
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(0.5, 0.0)
-	var g := Gradient.new()
-	g.set_color(0, Color(1, 1, 1, 0.55))
-	g.set_color(1, Color(1, 1, 1, 0.0))
-	g.add_point(0.92, Color(1, 1, 1, 0.45))
-	tex.gradient = g
-	var b := TouchScreenButton.new()
-	b.name = "JumpButton"
-	b.texture_normal = tex
-	b.action = InputActions.JUMP  # pressing it fires the jump action
-	b.visibility_mode = TouchScreenButton.VISIBILITY_ALWAYS
-	var shape := CircleShape2D.new()
-	shape.radius = 64
-	b.shape = shape
-	b.shape_centered = true
-	return b
-
-
-func _jump_rect() -> Rect2:
-	return Rect2(_jump_button.position, Vector2(128, 128))
-
-
-func _place_jump_button() -> void:
-	if _jump_button:
-		_jump_button.position = size - Vector2(128 + 48, 128 + 48)

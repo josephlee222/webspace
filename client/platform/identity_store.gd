@@ -14,7 +14,13 @@ extends RefCounted
 const SEED_BYTES := 32
 const DEFAULT_PATH := "user://identity/seeds.cfg"
 
+## Origin key used for every server when `separate` is off.
+const SHARED := "*"
+
 var path := DEFAULT_PATH
+## Settings > Separate identity for each server (default on). Off: one
+## identity for all servers, so they can tell it is the same person.
+var separate := true
 var _seeds: Dictionary = {}  # origin -> PackedByteArray
 var _loaded := false
 
@@ -28,6 +34,8 @@ func seed_for(url: String) -> PackedByteArray:
 	var origin := origin_of(url)
 	if origin == "":
 		return PackedByteArray()
+	if not separate:
+		origin = SHARED
 	_load()
 	if _seeds.has(origin):
 		return _seeds[origin]
@@ -44,9 +52,10 @@ func forget(url: String) -> void:
 		_save()
 
 
+## Servers with a saved identity (not counting the shared one).
 func origins() -> Array:
 	_load()
-	return _seeds.keys()
+	return _seeds.keys().filter(func(o: String) -> bool: return o != SHARED)
 
 
 ## "https://Host:443/a/b" -> "https://host" (default ports dropped).

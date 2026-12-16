@@ -179,8 +179,33 @@ func test_taps_on_buttons_are_left_to_the_buttons() -> void:
 
 func test_jump_button_area_is_left_to_the_button() -> void:
 	var t := _touch_controls()
-	var on_button := t.size - Vector2(112, 112)
+	var jump := RoundButton.make(&"chevrons-up", "Jump", 80.0)
+	t.get_parent().add_child(jump)
+	jump.position = t.size - Vector2(112, 112)
+	var on_button := jump.position + Vector2(40, 40)
 	assert_false(t.handle_touch(_touch(3, on_button, true)), "jump button touches are not look drags")
+
+
+func test_round_button_takes_any_finger_and_holds_its_action() -> void:
+	var b := RoundButton.make(&"chevrons-up", "Jump", 80.0)
+	b.action = InputActions.JUMP
+	add_child_autofree(b)
+	watch_signals(b)
+	# A second finger (the stick holds the first) presses it.
+	b._gui_input(_touch(1, Vector2(10, 10), true))
+	assert_true(Input.is_action_pressed(InputActions.JUMP), "held while the finger is down")
+	assert_signal_emit_count(b, "pressed", 1)
+	b._gui_input(_touch(2, Vector2(10, 10), true))
+	assert_signal_emit_count(b, "pressed", 1, "a second finger on it is the same press")
+	b._gui_input(_touch(1, Vector2(10, 10), false))
+	assert_true(Input.is_action_pressed(InputActions.JUMP), "still held by finger 2")
+	b._gui_input(_touch(2, Vector2(10, 10), false))
+	assert_false(Input.is_action_pressed(InputActions.JUMP))
+	# Hiding it mid-press lets go.
+	b._gui_input(_touch(0, Vector2(10, 10), true))
+	b.visible = false
+	assert_false(Input.is_action_pressed(InputActions.JUMP), "hidden: released")
+	assert_gte(b.size.x, Ui.dp(Ui.MIN_TOUCH))
 
 
 func _key(code: Key) -> InputEventKey:

@@ -1,0 +1,129 @@
+class_name RoundButton
+extends Control
+## A round on-screen button for the thumb cluster (plan M6.11): jump, chat
+## and people. Unlike Button it takes any finger, so it works while another
+## finger holds the move stick (Godot only turns the first finger into mouse
+## clicks). It can hold an input action down while pressed (jump) and show
+## an unread badge (chat).
+
+signal pressed
+
+## Icon name in res://ui/icons.
+@export var icon_name := &"":
+	set(value):
+		icon_name = value
+		_refresh()
+## Diameter in dp; never under Ui.MIN_TOUCH.
+@export var diameter := 56.0:
+	set(value):
+		diameter = value
+		_refresh()
+## Held down while the button is (e.g. InputActions.JUMP); empty: none.
+@export var action := &""
+## Number on the badge; 0 hides it.
+var badge := 0:
+	set(value):
+		badge = maxi(value, 0)
+		queue_redraw()
+
+var _fingers := {}  # touch index (or -2 for the mouse) -> true
+var _icon: Texture2D
+
+const _MOUSE := -2
+
+
+static func make(name: StringName, tip: String, size_dp := 56.0, on_press := Callable()) -> RoundButton:
+	var b := RoundButton.new()
+	b.icon_name = name
+	b.diameter = size_dp
+	b.tooltip_text = tip
+	b.accessibility_name = tip
+	if on_press.is_valid():
+		b.pressed.connect(on_press)
+	return b
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	focus_mode = Control.FOCUS_NONE
+
+
+func _ready() -> void:
+	Ui.scale_changed.connect(func(_s: float) -> void: _refresh())
+	_refresh()
+
+
+func is_held() -> bool:
+	return not _fingers.is_empty()
+
+
+func _refresh() -> void:
+	if not is_inside_tree():
+		return
+	var side := Ui.dp(maxf(diameter, Ui.MIN_TOUCH))
+	custom_minimum_size = Vector2(side, side)
+	size = custom_minimum_size
+	_icon = Ui.icon(icon_name, diameter * 0.42) if icon_name != &"" else null
+	queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	var t := event as InputEventScreenTouch
+	if t:
+		_press(t.index, t.pressed)
+		accept_event()
+		return
+	var m := event as InputEventMouseButton
+	# Mouse clicks made up from the first finger arrive as well: the touch
+	# above already counted them.
+	if m and m.button_index == MOUSE_BUTTON_LEFT and m.device != InputEvent.DEVICE_ID_EMULATION:
+		_press(_MOUSE, m.pressed)
+		accept_event()
+
+
+func _press(finger: int, down: bool) -> void:
+	if down:
+		if _fingers.has(finger):
+			return
+		var first := _fingers.is_empty()
+		_fingers[finger] = true
+		if first:
+			if action != &"":
+				Input.action_press(action)
+			Motion.press(self)
+			pressed.emit()
+			queue_redraw()
+	elif _fingers.erase(finger) and _fingers.is_empty():
+		if action != &"":
+			Input.action_release(action)
+		queue_redraw()
+
+
+func _notification(what: int) -> void:
+	# A hidden or removed button must not leave its action held.
+	if what in [NOTIFICATION_VISIBILITY_CHANGED, NOTIFICATION_EXIT_TREE] and not is_visible_in_tree():
+		if not _fingers.is_empty():
+			_fingers.clear()
+			if action != &"":
+				Input.action_release(action)
+			queue_redraw()
+
+
+func _draw() -> void:
+	var r := size.x * 0.5
+	var c := size * 0.5
+	var fill := Ui.color(&"chrome")
+	fill.a = 0.82 if not is_held() else 0.95
+	draw_circle(c, r, fill, true, -1.0, true)
+	draw_arc(c, r - 0.5, 0, TAU, 48, Color(1, 1, 1, 0.14), 1.0, true)
+	if _icon:
+		draw_texture(_icon, c - _icon.get_size() * 0.5)
+	if badge > 0:
+		var br := Ui.dp(10)
+		var bc := Vector2(size.x - br * 0.6, br * 0.6)
+		draw_circle(bc, br, Ui.color(&"accent"), true, -1.0, true)
+		var font := get_theme_font(&"font", &"Label")
+		var fs := roundi(Ui.dp(12))
+		var label := str(badge) if badge < 100 else "99+"
+		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(font, bc + Vector2(-w * 0.5, fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Ui.color(&"chrome"))

@@ -19,10 +19,13 @@ const MIN_SCALE := 0.8
 const MAX_SCALE := 1.5
 ## Compact (phone) layout below this short side, in dp (plan M6.11).
 const COMPACT_SHORT_SIDE := 600.0
-## Smallest touch target a kit control may have, in dp.
-const MIN_TOUCH := 44.0
+## Smallest touch target a kit control may have, in dp (plan M6.11).
+const MIN_TOUCH := 48.0
 
+## The person's UI size multiplier (Settings > UI size, 0.8x to 1.5x).
 var ui_scale := 1.0
+## Window pixels per dp from the screen's density (Platform.dp_scale).
+var dp_scale := 1.0
 
 var _base: Theme
 var _icons := {}  # "name@px" -> Texture2D
@@ -30,6 +33,37 @@ var _icons := {}  # "name@px" -> Texture2D
 
 func _ready() -> void:
 	set_ui_scale(UserSettings.ui_scale())
+	# Canvas units are dp: the root window's content scale follows the
+	# screen's density instead of stretching a fixed 1280x720 canvas, so a
+	# 48 dp button is about 9 mm on every screen (plan M6.11).
+	if DisplayServer.get_name() != "headless":
+		get_tree().root.size_changed.connect(apply_display_scale)
+		apply_display_scale()
+
+
+## Sets the root window's canvas size to its pixel size divided by dp_scale.
+## Runs again on resize, rotation and a move to another monitor.
+func apply_display_scale() -> void:
+	var root := get_tree().root
+	var px := Vector2(DisplayServer.window_get_size())
+	if px.x <= 0.0 or px.y <= 0.0:
+		return
+	dp_scale = Platform.dp_scale(DisplayServer.window_get_current_screen())
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+	var target := canvas_size(px, dp_scale)
+	if root.content_scale_size != target:
+		root.content_scale_size = target
+
+
+## Canvas size in dp for a window of `px` pixels at `scale` pixels per dp.
+static func canvas_size(px: Vector2, scale: float) -> Vector2i:
+	return Vector2i((px / maxf(scale, 0.01)).round())
+
+
+## Screen pixels (such as the on-screen keyboard's height) to canvas units.
+func screen_to_canvas(px: float) -> float:
+	return px / _canvas_scale()
 
 
 ## Sets the UI size. Theme sizes, icons and kit controls follow at once.
@@ -67,6 +101,44 @@ func icon(name: StringName, size_dp := 20.0) -> Texture2D:
 	if not _icons.has(key):
 		_icons[key] = UiIcons.texture(name, px, logical)
 	return _icons[key]
+
+
+## Grows a full-rect backdrop (a dim, a page colour) past its parent by
+## BLEED, so inside the SafeArea it still reaches under notches and the
+## gesture bar. Its contents stay inset.
+const BLEED := 400.0
+
+
+func bleed(c: Control) -> void:
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.offset_left = -BLEED
+	c.offset_top = -BLEED
+	c.offset_right = BLEED
+	c.offset_bottom = BLEED
+
+
+## An on/off switch drawn for CheckButton (accent track when on), sharp at
+## the drawn size.
+func switch_icon(on: bool) -> Texture2D:
+	var logical := Vector2(44, 26) * ui_scale
+	var scale := _canvas_scale()
+	var key := "switch-%s@%d" % [on, roundi(logical.x * scale)]
+	if _icons.has(key):
+		return _icons[key]
+	var track := color(&"accent") if on else color(&"border")
+	var knob := Color.WHITE if on else color(&"muted")
+	var cx := 31.0 if on else 13.0
+	var svg := (
+		'<svg xmlns="http://www.w3.org/2000/svg" width="44" height="26">'
+		+ '<rect x="1" y="1" width="42" height="24" rx="12" fill="#%s"/>' % track.to_html(false)
+		+ '<circle cx="%s" cy="13" r="9" fill="#%s"/></svg>' % [cx, knob.to_html(false)]
+	)
+	var img := Image.new()
+	img.load_svg_from_string(svg, logical.x * scale / 44.0)
+	var tex := ImageTexture.create_from_image(img)
+	tex.set_size_override(Vector2i(logical.round()))
+	_icons[key] = tex
+	return tex
 
 
 ## True when the viewport's short side is under 600 dp: phone layout.
@@ -127,4 +199,4 @@ static func _scaled_box(box: StyleBox, factor: float) -> StyleBox:
 ## rasterise at the size they are shown.
 func _canvas_scale() -> float:
 	var root := get_tree().root
-	return maxf(root.get_final_transform().get_scale().x, 1.0)
+	return maxf(root.get_final_transform().get_scale().x, 0.01)

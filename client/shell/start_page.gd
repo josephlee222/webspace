@@ -19,7 +19,7 @@ var suggest: AddressSuggest
 var bookmarks_box: VBoxContainer
 var bookmarks_flow: HFlowContainer
 var recent_grid: GridContainer
-var recent_empty: Label
+var recent_empty: EmptyState
 var sample_button: Button
 var _column: VBoxContainer
 var logo: TextureRect
@@ -116,7 +116,7 @@ func _build() -> void:
 	recent_box.add_child(recent_head)
 	recent_grid = GridContainer.new()
 	recent_box.add_child(recent_grid)
-	recent_empty = Text.muted("Spaces you open show up here.")
+	recent_empty = EmptyState.make(&"history", "No spaces yet", "Spaces you open show up here, with a picture of where you were.")
 	recent_box.add_child(recent_empty)
 
 	sample_button = Button.new()
@@ -227,7 +227,17 @@ func _recent_card(e: Dictionary) -> Card:
 	thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	picture.add_child(thumb)
+	# A placeholder while the picture decodes on a worker thread.
+	var placeholder: Skeleton = null
+	if e.thumbnail != "":
+		placeholder = Skeleton.new()
+		placeholder.name = "Skeleton"
+		placeholder.radius_dp = 0.0
+		placeholder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		picture.add_child(placeholder)
 	Places.load_thumbnail(e.thumbnail, func(tex: Texture2D) -> void:
+		if is_instance_valid(placeholder):
+			placeholder.queue_free()
 		if is_instance_valid(thumb):
 			thumb.texture = tex)
 	var text := MarginContainer.new()

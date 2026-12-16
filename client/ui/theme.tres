@@ -132,6 +132,69 @@ corner_radius_bottom_left = 18
 corner_detail = 6
 anti_aliasing_size = 0.8
 
+[sub_resource type="StyleBoxFlat" id="Banner_panel"]
+content_margin_left = 16.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.14117648, 0.19607843, 0.3019608, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.22745098, 0.27450982, 0.3764706, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_size = 10
+shadow_offset = Vector2(0, 4)
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="BannerError_panel"]
+content_margin_left = 16.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.2614118, 0.23560785, 0.32666668, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.47843137, 0.47843137, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_size = 10
+shadow_offset = Vector2(0, 4)
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="BannerWarning_panel"]
+content_margin_left = 16.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.2614118, 0.26964706, 0.3019608, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.72156864, 0.3019608, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_size = 10
+shadow_offset = Vector2(0, 4)
+anti_aliasing_size = 0.8
+
 [sub_resource type="StyleBoxFlat" id="Button_disabled"]
 content_margin_left = 12.0
 content_margin_top = 10.0
@@ -1312,6 +1375,12 @@ ActionSheet/styles/panel = SubResource("ActionSheet_panel")
 AddressEdit/base_type = &"LineEdit"
 AddressEdit/styles/focus = SubResource("AddressEdit_focus")
 AddressEdit/styles/normal = SubResource("AddressEdit_normal")
+Banner/base_type = &"PanelContainer"
+Banner/styles/panel = SubResource("Banner_panel")
+BannerError/base_type = &"PanelContainer"
+BannerError/styles/panel = SubResource("BannerError_panel")
+BannerWarning/base_type = &"PanelContainer"
+BannerWarning/styles/panel = SubResource("BannerWarning_panel")
 Button/colors/font_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
 Button/colors/font_disabled_color = Color(0.3529412, 0.39215687, 0.47058824, 1)
 Button/colors/font_focus_color = Color(0.9098039, 0.9254902, 0.9529412, 1)

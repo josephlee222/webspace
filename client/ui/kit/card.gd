@@ -54,11 +54,13 @@ func _press(down: bool, at: Vector2) -> void:
 		_held = false
 		_down_at = at
 		Motion.press(self)
+		Haptics.tap()
 		_hold = get_tree().create_timer(HOLD_TIME)
 		_hold.timeout.connect(func() -> void:
 			if _down:
 				_held = true
 				_down = false
+				Haptics.long_press()
 				long_pressed.emit())
 	elif _down:
 		_down = false

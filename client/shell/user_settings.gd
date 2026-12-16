@@ -45,6 +45,8 @@ const DEV_TOOLS := "webspace/dev_tools"
 ## Send crash reports (CrashReporter) to CRASH_SERVER, a server of the
 ## user's own; off by default.
 const CRASH_REPORTS := "webspace/crash_reports"
+## Light vibrations on presses (phones).
+const HAPTICS := "webspace/haptics"
 const CRASH_SERVER := "webspace/crash_server"
 
 const DEFAULTS := {
@@ -67,6 +69,7 @@ const DEFAULTS := {
 	THEME: "dark",
 	SPACE_COLORS: true,
 	CRASH_REPORTS: false,
+	HAPTICS: true,
 	CRASH_SERVER: "",
 }
 

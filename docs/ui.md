@@ -76,6 +76,17 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 | `TextField` | Label, leading icon, clear button, help and error text, password show/hide, keyboard type, `submitted` on Enter |
 | `Text` | `Text.title()`, `heading()`, `body()`, `muted()`, `caption()`, `danger()`, `mono()`, `line()` (one line with "…"), `wrapped()`; `body(text, true)` outlines text over the world |
 | `SliderRow`, `ToggleRow`, `SegmentedRow`, `KitSwitch` | Settings rows and the switch |
+| `ProgressRing`, `Spinner` | Determinate ring (`value` 0..1) or indeterminate spin; only processes while spinning and visible; slower with Reduce motion |
+| `Skeleton` | Pulsing placeholder while content loads (start page thumbnails); still with Reduce motion |
+| `EmptyState` | `EmptyState.make(&"history", "No spaces yet", "…", "Open the plaza")`: icon, title, line, optional action |
+| `Banner` | Inline message: `Banner.make(Banner.Kind.WARNING, text, "Retry now", dismissible)`; INFO, WARNING, ERROR (theme variations `Banner*`) |
+| `PersonChip` | Coloured initial plus name, `muted` icon and `speaking` ring; `PersonChip.color_for(key)` gives a stable colour per identity key |
+| `Badge` | `Badge.attach(button)`: count (99+) or `dot` at the top-right corner |
+| `TouchTooltip` | `TouchTooltip.attach(button)`: hold 500 ms on a touchscreen to see the tooltip (IconButton does this itself) |
+
+`Haptics.tap()` and `Haptics.long_press()` give short vibrations on phones
+(Settings, Controls, Vibration). Buttons, cards and round buttons call them;
+they do nothing on desktop or when the setting is off.
 
 `Dialog` and `Menu` extend `Overlay`: a scrim and one panel, laid out one
 frame before they animate in so wrapped text has its height.

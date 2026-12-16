@@ -9,7 +9,7 @@ const LIMIT := 200
 
 var search: TextField
 var rows: VBoxContainer
-var empty_label: Label
+var empty: EmptyState
 var clear_button: Button
 ## The last confirm or row menu opened (tests).
 var dialog: Dialog
@@ -34,8 +34,8 @@ func _init() -> void:
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rows.theme_type_variation = &"TightVBox"
 	scroll.add_child(rows)
-	empty_label = Text.muted("No history yet.")
-	content.add_child(empty_label)
+	empty = EmptyState.make(&"history", "No history yet", "Spaces you visit are listed here.")
+	content.add_child(empty)
 	clear_button = Button.new()
 	clear_button.text = "Clear all history"
 	clear_button.icon = Ui.icon(&"trash-2", 18)
@@ -63,8 +63,11 @@ func refresh() -> void:
 		c.queue_free()
 	var q := search.text.strip_edges()
 	var found := Places.search_history(q, LIMIT) if q != "" else Places.history(LIMIT)
-	empty_label.visible = found.is_empty()
-	empty_label.text = "No history yet." if q == "" else "Nothing matches “%s”." % q
+	empty.visible = found.is_empty()
+	if q == "":
+		empty.set_content(&"history", "No history yet", "Spaces you visit are listed here.")
+	else:
+		empty.set_content(&"search-x", "Nothing found", "Nothing matches “%s”." % q)
 	clear_button.disabled = Places.history(1).is_empty()
 	for e: Dictionary in found:
 		rows.add_child(_row(e))

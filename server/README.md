@@ -37,8 +37,10 @@ Manifests are sent with a strong ETag (`If-None-Match` gives 304) and gzip when 
 | `internal/space` | `wsd validate`: required fields, 256 KB manifest cap, paths stay inside the folder, GLB header, size and sha256, tiered scenes and chunks, supported glTF extensions, content budgets per tier |
 | `internal/gltfstat` | Measures a GLB without loading geometry: triangles and draw calls per mesh instance, texture memory from PNG/JPEG/KTX2 headers, required extensions |
 | `internal/auth` | Ed25519 challenge (single-use nonces bound to host, space and key), access modes open / password / allowlist, HS256 session tokens (1 h) |
-| `internal/room` | One goroutine per room instance: join/leave, 20 Hz snapshots, chat and emotes, instances above `max_users`, close 60 s after empty, slow-client drop |
-| `internal/rt` | `/rt` WebSocket: token check, Hello, frame pump between socket and room |
+| `internal/room` | One goroutine per room instance: join/leave, 20 Hz delta snapshots with interest management (nearest 32 at 20 Hz, others 5 Hz, dead reckoning), movement checks, per-message rate limits, kick and ban, instances above `max_users`, close 60 s after empty |
+| `internal/rt` | `/rt` WebSocket: token check, connections per address, frame rate, Hello, frame pump between socket and room |
+
+Load test: `tools/loadbot` (see [docs/realtime.md](../docs/realtime.md#load-test)).
 | `internal/static` | Static file serving: no listings, no dotfiles, no escape from the root (`os.Root`), asset content types, ETag and range requests |
 
 `wsd validate` prints one budget line per scene or chunk (used / budget for download, triangles, draw calls and texture memory). A single scene must fit the mobile budget; a space with `"scene": {"mobile": …, "desktop": …}` is checked per tier. Triangles are counted for the whole file, an upper bound for "in view".

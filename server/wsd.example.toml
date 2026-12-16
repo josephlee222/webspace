@@ -19,6 +19,12 @@ data_dir = "./spaces"          # relative to this file
 # /api and /rt belong to wsd itself (session API, realtime socket); no space
 # or redirect can use them.
 
+# Optional: multiplayer limits.
+# [realtime]
+# max_conns_per_ip = 8         # open sockets per client address
+# trust_proxy = false          # true behind Coolify/Caddy/nginx: use X-Forwarded-For
+# banned = ["<base64url key>"] # keys refused everywhere (reloaded live)
+
 # Optional: send a path, and everything under it, to another server (307).
 # Portals that link to it, such as "../gallery", follow the redirect.
 # [[redirect]]

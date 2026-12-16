@@ -107,6 +107,10 @@ dir = "g"
 [[redirect]]
 path = "/g"
 to = "https://x.example/g"`: "used twice",
+		`[realtime]
+banned = ["x"]`: "realtime.banned",
+		`[realtime]
+max_conns_per_ip = -1`: "max_conns_per_ip",
 		`[[space]]
 path = "/api"
 dir = "a"`: "reserved",

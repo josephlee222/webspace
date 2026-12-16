@@ -15,6 +15,11 @@
 //	allow = ["<key>"]    # auth = "allowlist": base64url Ed25519 public keys
 //	max_users = 64       # more users open another instance of the room
 //
+//	[realtime]
+//	max_conns_per_ip = 8 # open sockets per client address
+//	trust_proxy = false  # client address from X-Forwarded-For (behind a proxy)
+//	banned = ["<key>"]   # keys refused everywhere
+//
 //	[[redirect]]         # this path now lives on another server
 //	path = "/gallery"
 //	to = "https://other.example/gallery"
@@ -44,6 +49,15 @@ type Config struct {
 	TLS       TLS        `toml:"tls"`
 	Spaces    []Space    `toml:"space"`
 	Redirects []Redirect `toml:"redirect"`
+	Realtime  Realtime   `toml:"realtime"`
+}
+
+// Realtime holds the multiplayer limits. MaxConnsPerIP and TrustProxy are
+// read at start-up; Banned is reloaded with the rest of the file.
+type Realtime struct {
+	MaxConnsPerIP int      `toml:"max_conns_per_ip"`
+	TrustProxy    bool     `toml:"trust_proxy"`
+	Banned        []string `toml:"banned"`
 }
 
 // Redirect sends a path, and everything under it, to another address with
@@ -96,6 +110,7 @@ const (
 	DefaultDataDir  = "./spaces"
 	DefaultAuth     = "open"
 	DefaultMaxUsers = 64
+	DefaultMaxConns = 8
 )
 
 // Load reads a wsd.toml file. Relative data_dir values resolve against the
@@ -133,6 +148,9 @@ func (c *Config) applyDefaults() {
 	}
 	if c.DataDir == "" {
 		c.DataDir = DefaultDataDir
+	}
+	if c.Realtime.MaxConnsPerIP == 0 {
+		c.Realtime.MaxConnsPerIP = DefaultMaxConns
 	}
 	for i := range c.Spaces {
 		s := &c.Spaces[i]
@@ -180,6 +198,14 @@ func (c *Config) check() error {
 		}
 		if s.MaxUsers < 1 {
 			errs = append(errs, fmt.Errorf("%s.max_users must be at least 1", where))
+		}
+	}
+	if c.Realtime.MaxConnsPerIP < 1 {
+		errs = append(errs, errors.New("realtime.max_conns_per_ip must be at least 1"))
+	}
+	for _, k := range c.Realtime.Banned {
+		if !ValidKey(k) {
+			errs = append(errs, fmt.Errorf("realtime.banned: %q is not a base64url Ed25519 public key", k))
 		}
 	}
 	for i, r := range c.Redirects {

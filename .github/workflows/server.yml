@@ -2,10 +2,10 @@ name: server
 
 on:
   pull_request:
-    paths: ["server/**", "proto/go/**", "deploy/**", "samples/**", "tools/gltfgen/**", ".github/workflows/server.yml"]
+    paths: ["server/**", "proto/go/**", "tools/loadbot/**", "deploy/**", "samples/**", "tools/gltfgen/**", ".github/workflows/server.yml"]
   push:
     branches: [main]
-    paths: ["server/**", "proto/go/**", "deploy/**", "samples/**", "tools/gltfgen/**", ".github/workflows/server.yml"]
+    paths: ["server/**", "proto/go/**", "tools/loadbot/**", "deploy/**", "samples/**", "tools/gltfgen/**", ".github/workflows/server.yml"]
 
 concurrency:
   group: server-${{ github.ref }}
@@ -35,6 +35,66 @@ jobs:
         run: go vet ./...
       - name: go test
         run: go test -race ./...
+
+  loadbot-test:
+    name: Load bot tests
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: tools/loadbot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tools/loadbot/go.mod
+          cache-dependency-path: tools/loadbot/go.sum
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - run: go vet ./...
+      - run: go test -race ./...
+
+  # Gate M4 (CI part): 100 bots in one room. wsd is held to 2 cores
+  # (GOMAXPROCS=2, the gate's 2 vCPU VM) and must use under half of them,
+  # while every bot keeps getting 20 snapshots a second at under 25 KB/s.
+  load:
+    name: Load test (100 bots)
+    runs-on: ubuntu-24.04
+    needs: [test, loadbot-test]
+    if: ${{ !cancelled() && needs.test.result != 'failure' && needs.loadbot-test.result == 'success' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: |
+            server/go.sum
+            tools/loadbot/go.sum
+      - name: Build wsd and loadbot
+        run: |
+          (cd server && go build -o "$RUNNER_TEMP/wsd" ./cmd/wsd)
+          (cd tools/loadbot && go build -o "$RUNNER_TEMP/loadbot" .)
+          python3 samples/plaza/generate.py
+      - name: Run 100 bots for 60 s
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/wsd.toml" <<EOF
+          listen = "127.0.0.1:8080"
+          data_dir = "$GITHUB_WORKSPACE/samples"
+          [realtime]
+          max_conns_per_ip = 200
+          [[space]]
+          path = "/plaza"
+          dir = "plaza"
+          max_users = 128
+          EOF
+          GOMAXPROCS=2 "$RUNNER_TEMP/wsd" serve --config "$RUNNER_TEMP/wsd.toml" > wsd.log 2>&1 &
+          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8080/plaza/space.json > /dev/null && break; sleep 0.5; done
+          "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8080/plaza -n 100 -d 60s \
+            -pid "$(pgrep -f "$RUNNER_TEMP/wsd serve")" \
+            -max-kbps 25 -min-hz 19 -max-cores 1.0 | tee "$GITHUB_STEP_SUMMARY"
+      - name: Server log
+        if: always()
+        run: tail -n 50 wsd.log || true
 
   build:
     name: Cross-compile wsd (${{ matrix.goos }}/${{ matrix.goarch }})

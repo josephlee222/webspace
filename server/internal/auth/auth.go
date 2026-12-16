@@ -74,6 +74,10 @@ type Service struct {
 	sign  signer
 	now   func() time.Time
 
+	// Banned, when set, refuses keys at verify (wsd.toml bans and bans
+	// issued at runtime).
+	Banned func(key string) bool
+
 	mu      sync.Mutex
 	pending map[string]pending
 	known   map[string]bool // space + "\x00" + key that passed a password
@@ -129,6 +133,7 @@ const (
 	CodePasswordRequired = "password_required"
 	CodeWrongPassword    = "wrong_password"
 	CodeNotAllowed       = "not_allowed"
+	CodeBanned           = "banned"
 	CodeBusy             = "busy"
 )
 
@@ -225,6 +230,9 @@ func (s *Service) handleVerify(w http.ResponseWriter, r *http.Request) {
 // admit applies the space's access mode. It returns an error code and
 // message, or "" when the key may join.
 func (s *Service) admit(sp config.Space, key, password string) (string, string) {
+	if s.Banned != nil && s.Banned(key) {
+		return CodeBanned, "this key is banned from this server"
+	}
 	switch sp.Auth {
 	case "allowlist":
 		if !slices.Contains(sp.Allow, key) {

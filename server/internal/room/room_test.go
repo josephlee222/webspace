@@ -283,3 +283,132 @@ func waitFor(t *testing.T, cond func() bool) {
 	}
 	t.Fatal("condition not met")
 }
+
+func TestTeleportHackIsCorrected(t *testing.T) {
+	m := newManager(t, Options{})
+	a, b := newFake(t, "a"), newFake(t, "b")
+	r, wa := join(t, m, plaza, a)
+	_, wb := join(t, m, plaza, b)
+	start := protogo.QuantizePos([3]float64{0, 0, 0}, plaza.Bounds)
+	r.Input(a.Client, protogo.Input{Seq: 1, State: protogo.Avatar{Pos: start}})
+	far := protogo.QuantizePos([3]float64{9, 0, 9}, plaza.Bounds) // 12.7 m at once
+	r.Input(a.Client, protogo.Input{Seq: 2, State: protogo.Avatar{Pos: far}})
+	if code, _, _ := protogo.ReadError(a.next(wsproto.MessageError)); code != wsproto.ErrorCodeInvalidMove {
+		t.Fatalf("error %v", code)
+	}
+	// a gets its own last good state back as a correction ...
+	for {
+		s, _ := protogo.ReadSnapshot(a.next(wsproto.MessageSnapshot))
+		if len(s.Avatars) == 1 && s.Avatars[0].ID == wa.YourID {
+			if s.Avatars[0].Pos != start {
+				t.Fatalf("correction at %v", s.Avatars[0].Pos)
+			}
+			break
+		}
+	}
+	// ... and b never sees the jump.
+	deadline := time.Now().Add(200 * time.Millisecond)
+	for time.Now().Before(deadline) {
+		s, _ := protogo.ReadSnapshot(b.next(wsproto.MessageSnapshot))
+		for _, av := range s.Avatars {
+			if av.ID == wa.YourID && av.Pos == far {
+				t.Fatal("b saw the hacked position")
+			}
+		}
+	}
+	// A flagged teleport is accepted, and others never see the flag.
+	r.Input(a.Client, protogo.Input{Seq: 3, State: protogo.Avatar{Pos: far, Flags: FlagTeleport}})
+	for {
+		s, _ := protogo.ReadSnapshot(b.next(wsproto.MessageSnapshot))
+		if len(s.Avatars) == 1 && s.Avatars[0].Pos == far {
+			if s.Avatars[0].Flags != 0 {
+				t.Fatalf("flags %d", s.Avatars[0].Flags)
+			}
+			break
+		}
+	}
+	_ = wb
+}
+
+func TestChatFloodIsLimitedThenKicked(t *testing.T) {
+	m := newManager(t, Options{})
+	a := newFake(t, "a")
+	r, _ := join(t, m, plaza, a)
+	for range ChatBurst {
+		r.Chat(a.Client, "hi")
+	}
+	r.Chat(a.Client, "one too many")
+	if code, _, _ := protogo.ReadError(a.next(wsproto.MessageError)); code != wsproto.ErrorCodeRateLimited {
+		t.Fatalf("error %v", code)
+	}
+	for range MaxStrikes + 5 {
+		r.Chat(a.Client, "spam")
+	}
+	if reason, _, _ := protogo.ReadKick(a.next(wsproto.MessageKick)); reason != wsproto.KickReasonRateLimited {
+		t.Fatalf("kick %v", reason)
+	}
+	<-a.Done()
+}
+
+func TestKickAndBan(t *testing.T) {
+	m := newManager(t, Options{})
+	a, b := newFake(t, "a"), newFake(t, "b")
+	_, wa := join(t, m, plaza, a)
+	join(t, m, plaza, b)
+	m.Kick(plaza.Path, 1, wa.YourID)
+	if reason, _, _ := protogo.ReadKick(a.next(wsproto.MessageKick)); reason != wsproto.KickReasonKicked {
+		t.Fatalf("kick %v", reason)
+	}
+	<-a.Done()
+
+	m.Ban("b", time.Hour)
+	if reason, _, _ := protogo.ReadKick(b.next(wsproto.MessageKick)); reason != wsproto.KickReasonBanned {
+		t.Fatalf("ban kick %v", reason)
+	}
+	<-b.Done()
+	if _, err := m.Join(plaza, newFake(t, "b").Client); err != ErrBanned {
+		t.Fatalf("banned join: %v", err)
+	}
+	m.Unban("b")
+	join(t, m, plaza, newFake(t, "b"))
+
+	// Timed bans run out.
+	now := time.Now()
+	m.now = func() time.Time { return now }
+	m.Ban("c", time.Minute)
+	if !m.Banned("c") {
+		t.Fatal("not banned")
+	}
+	now = now.Add(2 * time.Minute)
+	if m.Banned("c") {
+		t.Fatal("ban did not expire")
+	}
+}
+
+func TestDeltaSnapshotsAfterAck(t *testing.T) {
+	m := newManager(t, Options{})
+	a, b := newFake(t, "a"), newFake(t, "b")
+	r, _ := join(t, m, plaza, a)
+	join(t, m, plaza, b)
+	pos := protogo.QuantizePos([3]float64{1, 0, 1}, plaza.Bounds)
+	r.Input(b.Client, protogo.Input{Seq: 1, State: protogo.Avatar{Pos: pos}})
+	var tick uint32
+	for {
+		s, _ := protogo.ReadSnapshot(a.next(wsproto.MessageSnapshot))
+		if len(s.Avatars) == 1 {
+			tick = s.Tick
+			break
+		}
+	}
+	r.Input(a.Client, protogo.Input{Seq: 1, AckTick: tick, State: protogo.Avatar{}})
+	// b stands still: deltas against the ack carry nothing.
+	for {
+		s, _ := protogo.ReadSnapshot(a.next(wsproto.MessageSnapshot))
+		if s.Baseline == tick {
+			if len(s.Avatars) != 0 || len(s.Removed) != 0 {
+				t.Fatalf("delta %+v", s)
+			}
+			break
+		}
+	}
+}

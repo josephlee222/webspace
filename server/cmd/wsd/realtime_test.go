@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -21,6 +22,7 @@ import (
 	protogo "github.com/josephlee222/webspace/proto/go"
 	"github.com/josephlee222/webspace/proto/go/wsproto"
 	"github.com/josephlee222/webspace/server/internal/auth"
+	"github.com/josephlee222/webspace/server/internal/config"
 	"github.com/josephlee222/webspace/server/internal/site"
 	"github.com/josephlee222/webspace/server/internal/testspace"
 )
@@ -34,7 +36,7 @@ func startServer(t *testing.T) *httptest.Server {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler, rooms := newHandler(log, h)
+	handler, rooms := newHandler(log, h, config.Realtime{MaxConnsPerIP: 3})
 	srv := httptest.NewServer(handler)
 	t.Cleanup(func() { rooms.Close(); srv.Close() })
 	return srv
@@ -222,6 +224,51 @@ func TestRealtimeOldProtocolIsKicked(t *testing.T) {
 	}
 	env, _ := protogo.Decode(data)
 	if r, _, ok := protogo.ReadKick(env); !ok || r != wsproto.KickReasonProtocolMismatch {
+		t.Fatalf("kick %v", r)
+	}
+}
+
+// token runs the challenge for a fresh key and returns the room URL with token.
+func token(t *testing.T, srv *httptest.Server) string {
+	t.Helper()
+	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
+	key := base64.RawURLEncoding.EncodeToString(pub)
+	ch := postJSON(t, srv.URL+"/api/session", map[string]string{"space": "/plaza", "key": key})
+	host := strings.TrimPrefix(srv.URL, "http://")
+	sig := ed25519.Sign(priv, auth.SignedMessage(host, "/plaza", ch["nonce"].(string)))
+	v := postJSON(t, srv.URL+"/api/session/verify", map[string]string{
+		"nonce": ch["nonce"].(string), "signature": base64.RawURLEncoding.EncodeToString(sig),
+	})
+	return v["room"].(string) + "?token=" + url.QueryEscape(v["token"].(string))
+}
+
+func TestRealtimeConnectionsPerIPAreCapped(t *testing.T) {
+	srv := startServer(t) // max_conns_per_ip = 3
+	for i := range 3 {
+		connect(t, srv, fmt.Sprint("u", i))
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_, resp, err := websocket.Dial(ctx, token(t, srv), nil)
+	if err == nil || resp == nil || resp.StatusCode != http.StatusTooManyRequests {
+		t.Fatalf("4th connection: err %v resp %v", err, resp)
+	}
+}
+
+func TestRealtimeFloodIsKicked(t *testing.T) {
+	srv := startServer(t)
+	c, _ := connect(t, srv, "flood")
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	frame := protogo.EncodeEmote(c.b, 0, 1)
+	go func() {
+		for range 500 {
+			if c.conn.Write(ctx, websocket.MessageBinary, frame) != nil {
+				return
+			}
+		}
+	}()
+	if r, _, ok := protogo.ReadKick(c.next(wsproto.MessageKick)); !ok || r != wsproto.KickReasonRateLimited {
 		t.Fatalf("kick %v", r)
 	}
 }

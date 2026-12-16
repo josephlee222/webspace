@@ -1,0 +1,15 @@
+# wsd configuration. Copy to wsd.toml next to the binary, or pass --config.
+# Without any config, `wsd serve` serves every sub-folder of ./spaces that
+# holds a space.json at /<folder-name>.
+# Changes to this file and new or removed space folders are picked up within
+# 2 seconds, no restart needed.
+
+listen = ":8080"
+data_dir = "./spaces"          # relative to this file
+
+# Optional: serve a folder at a different path, or set per-space options.
+# [[space]]
+# path = "/museum"             # URL path; "/" serves a space at the site root
+# dir = "museum"               # folder inside data_dir
+# auth = "open"                # open | password | allowlist (enforced from M4)
+# max_users = 64

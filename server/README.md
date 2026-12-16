@@ -4,16 +4,36 @@
 
 ```
 cd server
-go run ./cmd/wsd serve --dir ../samples --listen :8080
+go run ./cmd/wsd serve --dir ../samples --listen :8080   # or: serve --config wsd.toml
 go run ./cmd/wsd validate ../samples/plaza
 go test ./...
 ```
 
+Configuration: see [`wsd.example.toml`](wsd.example.toml). Without a config file, every sub-folder of `--dir` that holds a `space.json` is served at `/<folder>`. wsd polls the config and the data folder every 2 s and picks up added, removed and re-pointed spaces without a restart; edits inside a space (a new scene, a changed manifest) show on the next request.
+
+What a space at `/plaza` answers:
+
+| Request | Response |
+| --- | --- |
+| `GET /plaza` with `Accept: application/webspace+json` | the manifest, with `sha256` and `bytes` filled in for every local scene and chunk |
+| `GET /plaza` from a browser | an HTML page with `<link rel="webspace" href="/plaza/space.json">` and a `webspace://` link |
+| `GET /plaza/space.json` | the filled manifest |
+| `GET /plaza/<file>` | static files from the space folder |
+| `GET /.well-known/webspace` | index of every space: path, manifest URL, title |
+
+Manifests are sent with a strong ETag (`If-None-Match` gives 304) and gzip when the client accepts it. The filled manifest is cached until `space.json` or a file it names changes, so a scene is hashed once per change, not per request.
+
 | Package | Job |
 | --- | --- |
 | `cmd/wsd` | Command line: `serve`, `validate`, `version` |
-| `internal/space` | Space folder checks for `wsd validate`: required manifest fields, 256 KB manifest cap, scene path stays inside the folder, GLB header, size and sha256 |
+| `internal/config` | `wsd.toml` loading and checks, data-folder scan |
+| `internal/site` | Routing, content negotiation, `/.well-known/webspace`, hot reload |
+| `internal/manifest` | Filled manifests (hashes and sizes), cached per file change; `Accept` parsing |
+| `internal/space` | `wsd validate`: required fields, 256 KB manifest cap, paths stay inside the folder, GLB header, size and sha256, tiered scenes and chunks, supported glTF extensions, content budgets per tier |
+| `internal/gltfstat` | Measures a GLB without loading geometry: triangles and draw calls per mesh instance, texture memory from PNG/JPEG/KTX2 headers, required extensions |
 | `internal/static` | Static file serving: no listings, no dotfiles, no escape from the root (`os.Root`), asset content types, ETag and range requests |
+
+`wsd validate` prints one budget line per scene or chunk (used / budget for download, triangles, draw calls and texture memory). A single scene must fit the mobile budget; a space with `"scene": {"mobile": …, "desktop": …}` is checked per tier. Triangles are counted for the whole file, an upper bound for "in view".
 
 ## Release builds
 
@@ -23,4 +43,4 @@ go test ./...
 docker run -p 8080:8080 -v ./spaces:/spaces webspace/wsd
 ```
 
-More packages (`config`, `manifest`, `auth`, `room`, ...) arrive with later milestones; see the build plan.
+More packages (`auth`, `room`, `admin`, ...) arrive with later milestones; see the build plan.

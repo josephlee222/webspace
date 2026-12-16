@@ -1,0 +1,216 @@
+// Package config loads wsd.toml and finds the spaces to serve.
+//
+// Spaces come from two places: [[space]] entries in wsd.toml, and every
+// sub-folder of data_dir that holds a space.json (served at /<folder>).
+// An explicit entry wins over the folder scan for the same folder.
+//
+//	listen = ":8080"
+//	data_dir = "./spaces"
+//
+//	[[space]]
+//	path = "/museum"
+//	dir = "museum"
+//	auth = "open"        # open | password | allowlist (enforced from M4)
+//	max_users = 64
+package config
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"github.com/BurntSushi/toml"
+)
+
+// ManifestName is the file that marks a folder as a space.
+const ManifestName = "space.json"
+
+// Config is the parsed wsd.toml.
+type Config struct {
+	Listen  string  `toml:"listen"`
+	DataDir string  `toml:"data_dir"`
+	TLS     TLS     `toml:"tls"`
+	Spaces  []Space `toml:"space"`
+}
+
+// TLS settings (ACME arrives in M6.5; until then wsd runs behind a proxy or on a LAN).
+type TLS struct {
+	ACME    bool     `toml:"acme"`
+	Domains []string `toml:"domains"`
+}
+
+// Space is one served space.
+type Space struct {
+	Path     string `toml:"path"` // URL path, "/museum"; "/" serves the space at the site root
+	Dir      string `toml:"dir"`  // folder inside data_dir
+	Auth     string `toml:"auth"`
+	MaxUsers int    `toml:"max_users"`
+}
+
+// Defaults for anything wsd.toml leaves out.
+const (
+	DefaultListen   = ":8080"
+	DefaultDataDir  = "./spaces"
+	DefaultAuth     = "open"
+	DefaultMaxUsers = 64
+)
+
+// Load reads a wsd.toml file. Relative data_dir values resolve against the
+// file's folder, so a config works from any working directory.
+func Load(file string) (*Config, error) {
+	var c Config
+	md, err := toml.DecodeFile(file, &c)
+	if err != nil {
+		return nil, fmt.Errorf("config %s: %w", file, err)
+	}
+	if un := md.Undecoded(); len(un) > 0 {
+		keys := make([]string, len(un))
+		for i, k := range un {
+			keys[i] = k.String()
+		}
+		return nil, fmt.Errorf("config %s: unknown keys: %s", file, strings.Join(keys, ", "))
+	}
+	if c.DataDir != "" && !filepath.IsAbs(c.DataDir) {
+		c.DataDir = filepath.Join(filepath.Dir(file), c.DataDir)
+	}
+	c.applyDefaults()
+	return &c, c.check()
+}
+
+// Default is the configuration used when there is no wsd.toml.
+func Default(dataDir string) *Config {
+	c := &Config{DataDir: dataDir}
+	c.applyDefaults()
+	return c
+}
+
+func (c *Config) applyDefaults() {
+	if c.Listen == "" {
+		c.Listen = DefaultListen
+	}
+	if c.DataDir == "" {
+		c.DataDir = DefaultDataDir
+	}
+	for i := range c.Spaces {
+		s := &c.Spaces[i]
+		if s.Auth == "" {
+			s.Auth = DefaultAuth
+		}
+		if s.MaxUsers == 0 {
+			s.MaxUsers = DefaultMaxUsers
+		}
+	}
+}
+
+func (c *Config) check() error {
+	var errs []error
+	seen := map[string]bool{}
+	for i, s := range c.Spaces {
+		where := fmt.Sprintf("space[%d]", i)
+		p, err := CleanPath(s.Path)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s.path: %w", where, err))
+		} else if seen[p] {
+			errs = append(errs, fmt.Errorf("%s.path %q is used twice", where, p))
+		}
+		seen[p] = true
+		c.Spaces[i].Path = p
+		if _, err := cleanDir(s.Dir); err != nil {
+			errs = append(errs, fmt.Errorf("%s.dir: %w", where, err))
+		}
+		switch s.Auth {
+		case "open", "password", "allowlist":
+		default:
+			errs = append(errs, fmt.Errorf("%s.auth %q: want open, password or allowlist", where, s.Auth))
+		}
+		if s.MaxUsers < 1 {
+			errs = append(errs, fmt.Errorf("%s.max_users must be at least 1", where))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// CleanPath checks a URL path for a space: it starts with "/", has no
+// trailing slash (except "/" itself), no empty, "." or ".." segments and no
+// segment starting with a dot.
+func CleanPath(p string) (string, error) {
+	if !strings.HasPrefix(p, "/") {
+		return "", fmt.Errorf("%q must start with /", p)
+	}
+	if p == "/" {
+		return p, nil
+	}
+	p = strings.TrimSuffix(p, "/")
+	for _, seg := range strings.Split(p[1:], "/") {
+		if seg == "" || strings.HasPrefix(seg, ".") {
+			return "", fmt.Errorf("%q has an empty or dot segment", p)
+		}
+	}
+	return p, nil
+}
+
+func cleanDir(d string) (string, error) {
+	if d == "" {
+		return "", errors.New("is empty")
+	}
+	d = filepath.ToSlash(d)
+	if path.IsAbs(d) || filepath.IsAbs(d) {
+		return "", fmt.Errorf("%q must be relative to data_dir", d)
+	}
+	c := path.Clean(d)
+	if c == ".." || strings.HasPrefix(c, "../") {
+		return "", fmt.Errorf("%q points outside data_dir", d)
+	}
+	return c, nil
+}
+
+// Resolved is a space with its folder as an OS path.
+type Resolved struct {
+	Space
+	Root string // absolute or data_dir-relative OS path of the space folder
+}
+
+// Resolve lists the spaces to serve: the explicit entries, then one per
+// sub-folder of data_dir that holds a space.json and has no entry. Sorted by
+// path. Folders whose name is not a valid path segment are skipped.
+func (c *Config) Resolve() ([]Resolved, error) {
+	var out []Resolved
+	claimed := map[string]bool{}
+	for _, s := range c.Spaces {
+		d, _ := cleanDir(s.Dir)
+		claimed[d] = true
+		out = append(out, Resolved{Space: s, Root: filepath.Join(c.DataDir, filepath.FromSlash(d))})
+	}
+	ents, err := os.ReadDir(c.DataDir)
+	if err != nil {
+		return nil, fmt.Errorf("data_dir %s: %w", c.DataDir, err)
+	}
+	taken := map[string]bool{}
+	for _, r := range out {
+		taken[r.Path] = true
+	}
+	for _, e := range ents {
+		name := e.Name()
+		if !e.IsDir() || strings.HasPrefix(name, ".") || claimed[name] {
+			continue
+		}
+		root := filepath.Join(c.DataDir, name)
+		if st, err := os.Stat(filepath.Join(root, ManifestName)); err != nil || !st.Mode().IsRegular() {
+			continue
+		}
+		p, err := CleanPath("/" + name)
+		if err != nil || taken[p] {
+			continue
+		}
+		out = append(out, Resolved{
+			Space: Space{Path: p, Dir: name, Auth: DefaultAuth, MaxUsers: DefaultMaxUsers},
+			Root:  root,
+		})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
+	return out, nil
+}

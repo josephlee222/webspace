@@ -2,8 +2,11 @@ package main
 
 import (
 	"bytes"
+	"os"
 	"strings"
 	"testing"
+
+	"github.com/josephlee222/webspace/server/internal/testspace"
 )
 
 func TestVersionCommand(t *testing.T) {
@@ -41,5 +44,31 @@ func TestValidateCommand(t *testing.T) {
 	}
 	if !strings.Contains(errb.String(), "space.json") {
 		t.Errorf("stderr %q", errb.String())
+	}
+}
+
+func TestServeBadConfigFails(t *testing.T) {
+	var out, errb bytes.Buffer
+	cfg := t.TempDir() + "/wsd.toml"
+	if err := os.WriteFile(cfg, []byte("bogus = 1\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code := run([]string{"serve", "--config", cfg, "--listen", "127.0.0.1:0"}, &out, &errb); code != 1 {
+		t.Fatalf("exit %d, want 1", code)
+	}
+	if !strings.Contains(errb.String(), "unknown keys") {
+		t.Errorf("stderr %q", errb.String())
+	}
+}
+
+func TestValidatePrintsBudgets(t *testing.T) {
+	dir := t.TempDir()
+	testspace.Space(t, dir, "s", "S")
+	var out, errb bytes.Buffer
+	if code := run([]string{"validate", dir + "/s"}, &out, &errb); code != 0 {
+		t.Fatalf("exit %d: %s", code, errb.String())
+	}
+	if !strings.Contains(out.String(), "triangles 0/300000") {
+		t.Errorf("stdout %q", out.String())
 	}
 }

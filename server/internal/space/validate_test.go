@@ -1,6 +1,7 @@
 package space
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
@@ -12,13 +13,36 @@ import (
 	"testing"
 )
 
-// glb returns a minimal GLB byte string: a valid header and some padding.
+// glb returns a minimal valid GLB of exactly size bytes (size >= 32): a
+// header and a JSON chunk holding an empty asset, padded with spaces.
 func glb(size int) []byte {
-	b := make([]byte, size)
-	copy(b, "glTF")
-	binary.LittleEndian.PutUint32(b[4:], 2)
-	binary.LittleEndian.PutUint32(b[8:], uint32(size))
-	return b
+	js := []byte(`{"asset":{"version":"2.0"}}`)
+	pad := size - 20 - len(js)
+	if pad < 0 {
+		panic("glb: size too small")
+	}
+	js = append(js, bytes.Repeat([]byte(" "), pad)...)
+	b := make([]byte, 0, size)
+	b = append(b, "glTF"...)
+	b = binary.LittleEndian.AppendUint32(b, 2)
+	b = binary.LittleEndian.AppendUint32(b, uint32(size))
+	b = binary.LittleEndian.AppendUint32(b, uint32(len(js)))
+	b = binary.LittleEndian.AppendUint32(b, 0x4E4F534A)
+	return append(b, js...)
+}
+
+// glbJSON returns a GLB whose JSON chunk is js (space-padded to 4 bytes).
+func glbJSON(js string) []byte {
+	j := []byte(js)
+	for len(j)%4 != 0 {
+		j = append(j, ' ')
+	}
+	b := []byte("glTF")
+	b = binary.LittleEndian.AppendUint32(b, 2)
+	b = binary.LittleEndian.AppendUint32(b, uint32(20+len(j)))
+	b = binary.LittleEndian.AppendUint32(b, uint32(len(j)))
+	b = binary.LittleEndian.AppendUint32(b, 0x4E4F534A)
+	return append(b, j...)
 }
 
 func writeSpace(t *testing.T, manifest string, files map[string][]byte) string {
@@ -80,14 +104,14 @@ func TestValidSpace(t *testing.T) {
 
 func TestMinimalManifestNeedsNoHashes(t *testing.T) {
 	dir := writeSpace(t, `{"format":"webspace/1","title":"T","scene":{"url":"./a/s.glb"}}`,
-		map[string][]byte{"a/s.glb": glb(20)})
+		map[string][]byte{"a/s.glb": glb(48)})
 	if rep := mustValidate(t, dir); !rep.OK() {
 		t.Fatalf("problems: %q", rep.Problems)
 	}
 }
 
 func TestProblems(t *testing.T) {
-	good := glb(32)
+	good := glb(48)
 	cases := []struct {
 		name, manifest string
 		files          map[string][]byte
@@ -105,7 +129,14 @@ func TestProblems(t *testing.T) {
 		{"other origin", `{"format":"webspace/1","title":"T","scene":{"url":"https://x.example/s.glb"}}`, nil, "relative URL"},
 		{"not glb", `{"format":"webspace/1","title":"T","scene":{"url":"s.glb"}}`, map[string][]byte{"s.glb": []byte("hello, this is not a glb")}, "bad magic"},
 		{"short", `{"format":"webspace/1","title":"T","scene":{"url":"s.glb"}}`, map[string][]byte{"s.glb": []byte("glTF")}, "too short"},
-		{"header length", `{"format":"webspace/1","title":"T","scene":{"url":"s.glb"}}`, map[string][]byte{"s.glb": append(glb(32), 0, 0, 0, 0)}, "header says 32"},
+		{"unsupported extension", `{"format":"webspace/1","title":"T","scene":{"url":"s.glb"}}`, map[string][]byte{"s.glb": glbJSON(`{"extensionsRequired":["KHR_draco_mesh_compression"]}`)}, "KHR_draco_mesh_compression"},
+		{"both scene forms", `{"format":"webspace/1","title":"T","scene":{"url":"s.glb","mobile":{"url":"s.glb"}}}`, map[string][]byte{"s.glb": good}, "both url and per-tier"},
+		{"tiered without mobile", `{"format":"webspace/1","title":"T","scene":{"desktop":{"url":"s.glb"}}}`, map[string][]byte{"s.glb": good}, "scene.mobile is missing"},
+		{"chunk without id", `{"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"chunks":[{"url":"s.glb","bounds":[[0,0,0],[1,1,1]]}]}`, map[string][]byte{"s.glb": good}, "chunks[0].id"},
+		{"chunk bounds", `{"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"chunks":[{"id":"a","url":"s.glb","bounds":[[5,0,0],[1,1,1]]}]}`, map[string][]byte{"s.glb": good}, "min is above max"},
+		{"chunk missing", `{"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"chunks":[{"id":"a","url":"c.glb","bounds":[[0,0,0],[1,1,1]]}]}`, map[string][]byte{"s.glb": good}, `chunks[0] "c.glb"`},
+		{"asset origin", `{"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"assetOrigins":["http://cdn.example.com"]}`, map[string][]byte{"s.glb": good}, "https origin"},
+		{"header length", `{"format":"webspace/1","title":"T","scene":{"url":"s.glb"}}`, map[string][]byte{"s.glb": append(glb(48), 0, 0, 0, 0)}, "header says 48"},
 		{"bytes mismatch", `{"format":"webspace/1","title":"T","scene":{"url":"s.glb","bytes":99}}`, map[string][]byte{"s.glb": good}, "scene.bytes is 99"},
 		{"hash mismatch", `{"format":"webspace/1","title":"T","scene":{"url":"s.glb","sha256":"00"}}`, map[string][]byte{"s.glb": good}, "sha256 does not match"},
 		{"thumbnail missing", `{"format":"webspace/1","title":"T","thumbnail":"t.webp","scene":{"url":"s.glb"}}`, map[string][]byte{"s.glb": good}, "thumbnail"},
@@ -131,7 +162,7 @@ func TestSymlinkEscapeRefused(t *testing.T) {
 		t.Skip("symlinks need extra privileges on Windows")
 	}
 	outside := t.TempDir()
-	if err := os.WriteFile(filepath.Join(outside, "s.glb"), glb(16), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(outside, "s.glb"), glb(48), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	dir := writeSpace(t, `{"format":"webspace/1","title":"T","scene":{"url":"link/s.glb"}}`, nil)
@@ -159,5 +190,43 @@ func TestPlazaSample(t *testing.T) {
 	rep := mustValidate(t, dir)
 	if !rep.OK() {
 		t.Fatalf("plaza: %q", rep.Problems)
+	}
+}
+
+// overBudget is a scene whose JSON claims 400k triangles in one primitive and
+// 250 draw calls: over the mobile budget, inside the desktop one.
+func overBudget() []byte {
+	var nodes, roots []string
+	for i := 0; i < 250; i++ {
+		nodes = append(nodes, `{"mesh":1}`)
+		roots = append(roots, fmt.Sprint(i+1))
+	}
+	nodes = append([]string{`{"mesh":0}`}, nodes...)
+	js := `{"scenes":[{"nodes":[0,` + strings.Join(roots, ",") + `]}],"nodes":[` + strings.Join(nodes, ",") + `],
+	"meshes":[{"primitives":[{"attributes":{"POSITION":0},"indices":1}]},{"primitives":[{"attributes":{"POSITION":0}}]}],
+	"accessors":[{"count":3},{"count":1200000}]}`
+	return glbJSON(js)
+}
+
+func TestValidatorRejectsOverBudgetScene(t *testing.T) {
+	dir := writeSpace(t, `{"format":"webspace/1","title":"Big","scene":{"url":"s.glb"}}`,
+		map[string][]byte{"s.glb": overBudget()})
+	rep := mustValidate(t, dir)
+	wantProblem(t, rep, "over the mobile budget: triangles 400250 > 300000")
+	wantProblem(t, rep, "draw calls 251 > 200")
+	if len(rep.Budgets) != 1 || rep.Budgets[0].Stats.DrawCalls != 251 {
+		t.Errorf("budgets %+v", rep.Budgets)
+	}
+}
+
+func TestDesktopTierAllowsBiggerScene(t *testing.T) {
+	dir := writeSpace(t, `{"format":"webspace/1","title":"Tiered","scene":{"mobile":{"url":"m.glb"},"desktop":{"url":"d.glb"}}}`,
+		map[string][]byte{"m.glb": glb(48), "d.glb": overBudget()})
+	rep := mustValidate(t, dir)
+	if !rep.OK() {
+		t.Fatalf("problems: %q", rep.Problems)
+	}
+	if len(rep.Budgets) != 2 || rep.Budgets[1].Tier.Name != "desktop" {
+		t.Errorf("budgets %+v", rep.Budgets)
 	}
 }

@@ -100,7 +100,19 @@ func _parse(path: String, r: Result) -> void:
 	# (Basis) is too slow on phones; spaces ship KTX2 instead (M5.3), which
 	# Godot uploads GPU-compressed.
 	state.handle_binary_image = GLTFState.HANDLE_BINARY_EMBED_AS_UNCOMPRESSED
-	var err := doc.append_from_file(path, state)
+	# Files packed by tools/pack (M5.3) use EXT_meshopt_compression, which
+	# Godot cannot read: core decodes them to a plain GLB first, still on this
+	# worker thread. Plain files go straight to Godot's file reader.
+	var err := OK
+	if _uses_meshopt(path):
+		var d := WebspaceGlb.decompress(FileAccess.get_file_as_bytes(path))
+		if not d.ok:
+			r.error = ERR_INVALID_DATA
+			r.message = "mesh decompression failed (%s)" % d.error
+			return
+		err = doc.append_from_buffer(d.bytes, path.get_base_dir(), state)
+	else:
+		err = doc.append_from_file(path, state)
 	if err != OK:
 		r.error = err
 		r.message = "glTF parse failed (%s)" % error_string(err)
@@ -161,6 +173,19 @@ func _unhook_exit() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree and tree.root.tree_exiting.is_connected(_drain):
 		tree.root.tree_exiting.disconnect(_drain)
+
+
+## Reads only the GLB header and JSON chunk.
+static func _uses_meshopt(path: String) -> bool:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null or f.get_length() < 20:
+		return false
+	f.seek(12)
+	var json_len := f.get_32()
+	if json_len > f.get_length() - 20:
+		return false
+	f.seek(0)
+	return WebspaceGlb.uses_meshopt(f.get_buffer(20 + json_len))
 
 
 static func _file_size(path: String) -> int:

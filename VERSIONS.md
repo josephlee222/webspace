@@ -19,6 +19,7 @@ Every toolchain and dependency version used by the project. Upgrade only in a de
 | Samples | Khronos glTF validator | 2.0.0-dev.3.10 | `tools/gltf-validate/package.json` |
 | Server | Go | 1.27 | `server/go.mod`, CI |
 | Protocol | FlatBuffers (`flatc` + runtime libs) | v26.12.11 | `tools/build.py`, `proto/go.mod`, CMake |
-| Mesh decode (M5) | meshoptimizer | v0.25 | added in M5 |
+| Mesh decode (M5) | meshoptimizer (decoder sources only) | v1.3 (commit 9e1f07b) | `client/native/core/CMakeLists.txt` |
+| Space packing (M5) | gltfpack (release binaries, sha256-pinned) | 1.3 | `tools/build.py` |
 | Crypto | Monocypher | 4.0.2 | `client/native/core/CMakeLists.txt` |
 | CI runners | GitHub Actions | `ubuntu-24.04`, `windows-2025`, `macos-15` | `.github/workflows/` |

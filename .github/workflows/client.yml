@@ -4,7 +4,7 @@ name: client
 
 on:
   pull_request:
-    paths: &paths ["client/**", "proto/**", "samples/**", "server/**", "tools/build.py", "tools/gltfgen/**", "go.work", ".github/workflows/client.yml", ".github/actions/**"]
+    paths: &paths ["client/**", "proto/**", "samples/**", "server/**", "tools/build.py", "tools/gltfgen/**", "tools/pack/**", "go.work", ".github/workflows/client.yml", ".github/actions/**"]
   push:
     branches: [main]
     paths: *paths

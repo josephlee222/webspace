@@ -9,6 +9,15 @@ add_executable(webspace_core_tests
     test_identity.cpp
     test_room_client.cpp
     test_presence.cpp
+    test_glb.cpp
 )
 target_link_libraries(webspace_core_tests PRIVATE webspace_core Catch2::Catch2WithMain)
+FetchContent_GetProperties(yyjson)
+FetchContent_GetProperties(meshoptimizer)
+# test_glb.cpp builds meshopt-encoded fixtures and reads JSON back with the
+# same third-party headers the core compiles privately.
+target_include_directories(webspace_core_tests PRIVATE
+    ${yyjson_SOURCE_DIR}/src
+    ${meshoptimizer_SOURCE_DIR}/src
+)
 catch_discover_tests(webspace_core_tests)

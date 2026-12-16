@@ -25,4 +25,4 @@ The output is byte-identical on every OS, because all floats are rounded before 
 
 Collision uses `OMI_physics_body` (one static body) and `OMI_physics_shape` (boxes, cylinders and convex hulls for the ramps). Godot 4.8's runtime `GLTFDocument` turns them into a `StaticBody3D` with 143 `CollisionShape3D` children. Spawn points use `OMI_spawn_point`.
 
-Visual geometry has one mesh per material (9 materials), so the scene draws in about 10 calls. Textures are 256 px PNGs embedded in the GLB. KTX2 (`KHR_texture_basisu`) and meshopt compression come with `tools/pack` (build plan M5.3).
+Visual geometry has one mesh per material (9 materials), so the scene draws in about 10 calls. Textures are 256 px PNGs embedded in the GLB. `python tools/build.py pack` writes a packed copy to `build/packed/plaza/` (meshopt geometry and KTX2 textures, about 360 KB instead of 1.6 MB); the client loads both.

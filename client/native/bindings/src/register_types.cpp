@@ -18,6 +18,7 @@ void initialize_webspace_module(godot::ModuleInitializationLevel level) {
     GDREGISTER_CLASS(webspace::WebspaceInfo);
     GDREGISTER_CLASS(webspace::WebspaceUrl);
     GDREGISTER_CLASS(webspace::WebspaceManifest);
+    GDREGISTER_CLASS(webspace::WebspaceGlb);
     GDREGISTER_CLASS(webspace::AssetDownloader);
     GDREGISTER_CLASS(webspace::SpaceNavigator);
     GDREGISTER_CLASS(webspace::NavigationHistory);

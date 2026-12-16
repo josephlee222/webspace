@@ -5,7 +5,7 @@ name: server
 
 on:
   pull_request:
-    paths: &paths ["server/**", "proto/**", "tools/loadbot/**", "tools/build.py", "tools/gltfgen/**", "tools/gltf-validate/**", "deploy/**", "samples/**", "client/avatar/models/**", "go.work", ".github/workflows/server.yml"]
+    paths: &paths ["server/**", "proto/**", "tools/loadbot/**", "tools/build.py", "tools/gltfgen/**", "tools/gltf-validate/**", "tools/pack/**", "deploy/**", "samples/**", "client/avatar/models/**", "go.work", ".github/workflows/server.yml"]
   push:
     branches: [main]
     paths: *paths
@@ -62,25 +62,27 @@ jobs:
           python-version: "3.13"
       - name: Generate (fails if a space.json is stale)
         run: python tools/build.py assets --check
+      - name: Pack samples (gltfpack, meshopt + KTX2)
+        run: python tools/build.py pack
       - uses: actions/setup-go@v5
         with:
           go-version-file: server/go.mod
           cache-dependency-path: "**/go.sum"
       - name: wsd validate
         working-directory: server
-        run: go run ./cmd/wsd validate ../samples/plaza ../samples/gallery
+        run: go run ./cmd/wsd validate ../samples/plaza ../samples/gallery ../build/packed/plaza ../build/packed/gallery
       - uses: actions/setup-node@v4
         if: runner.os == 'Linux'
         with:
           node-version: "24"
           cache: npm
           cache-dependency-path: tools/gltf-validate/package-lock.json
-      - name: Khronos glTF validator (samples and avatars)
+      - name: Khronos glTF validator (samples, packed samples, avatars)
         if: runner.os == 'Linux'
         working-directory: tools/gltf-validate
         run: |
           npm ci --no-audit --no-fund
-          node validate.mjs ../../samples/plaza/scene.glb ../../samples/gallery/scene.glb ../../client/avatar/models/avatar_*.glb
+          node validate.mjs ../../samples/plaza/scene.glb ../../samples/gallery/scene.glb ../../build/packed/*/scene.glb ../../client/avatar/models/avatar_*.glb
       - name: Upload samples
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@v4
@@ -89,6 +91,7 @@ jobs:
           path: |
             samples/plaza/
             samples/gallery/
+            build/packed/
 
   # Gate M4 (CI part): 100 bots in one room. wsd is held to 2 cores
   # (GOMAXPROCS=2, the gate's 2 vCPU VM) and must use under half of them,

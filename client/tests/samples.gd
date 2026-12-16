@@ -23,3 +23,9 @@ static func gltf_node_count(glb_path: String) -> int:
 	f.get_32()  # chunk type "JSON"
 	var doc: Dictionary = JSON.parse_string(f.get_buffer(json_len).get_string_from_utf8())
 	return (doc.get("nodes", []) as Array).size() + 1
+
+
+## Packed copies of the samples (tools/pack, M5.3). tools/build.py test gut
+## writes them to build/packed/<name> before the tests run.
+static func packed_glb(space: String) -> String:
+	return repo_root().path_join("build/packed").path_join(space).path_join("scene.glb")

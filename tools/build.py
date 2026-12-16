@@ -14,6 +14,8 @@ macOS and Linux without bash or make.
                                                   export the app to export/TARGET/
     python tools/build.py server [--all]          build wsd into build/wsd/
     python tools/build.py proto [--check]         regenerate protocol code
+    python tools/build.py pack [SPACE...] [-o OUT]
+                                                  pack spaces (meshopt + KTX2) into build/packed/
 
 Targets: linux-x64, windows-x64, macos, android-arm64, ios-arm64 (the CMake
 configure presets in client/native/CMakePresets.json). The default is this
@@ -28,6 +30,8 @@ Android needs ANDROID_NDK_HOME.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import importlib.util
 import io
 import os
 import platform
@@ -47,6 +51,13 @@ BUILD = ROOT / "build"
 
 GUT_VERSION = "v9.7.1"  # keep in sync with VERSIONS.md
 FLATC_VERSION = "26.12.11"  # keep in sync with VERSIONS.md
+GLTFPACK_VERSION = "1.3"  # keep in sync with VERSIONS.md
+# Release zip and its sha256 per host OS (github.com/zeux/meshoptimizer releases).
+GLTFPACK_ZIPS = {
+    "Linux": ("gltfpack-ubuntu.zip", "0666d9dc40d60fe5b9a45f3fc24f8e6ca87112974bd5de9ca57152aa13d06017"),
+    "Darwin": ("gltfpack-macos.zip", "1002fe6a437aa005eca541502c27b8d2b184f91f4ad0c6d282e3614a1e35e75a"),
+    "Windows": ("gltfpack-windows.zip", "f6e9c09d66af23da3da71b86f0652d2413e81c734e0aecd1cd3d0e6e6e8645c0"),
+}
 
 TARGETS = ["linux-x64", "windows-x64", "macos", "android-arm64", "ios-arm64"]
 # Godot export preset and output file per export target.
@@ -153,6 +164,7 @@ def setup_gut() -> None:
 def test_gut(extra: list[str]) -> None:
     setup_gut()
     cmd_assets()
+    cmd_pack([], BUILD / "packed")  # test_packed_space.gd loads build/packed/plaza
     # The room tests (test_presence.gd) run against a real wsd.
     wsd = os.environ.get("WSD_BIN") or str(build_wsd())
     g = godot()
@@ -249,7 +261,7 @@ def flatc() -> Path:
     }.get(platform.system())
     if asset is None:
         sys.exit(f"no prebuilt flatc for {platform.system()}; set FLATC")
-    cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "webspace" / f"flatc-{FLATC_VERSION}"
+    cache = tool_cache(f"flatc-{FLATC_VERSION}")
     exe = cache / ("flatc" + EXE)
     if not exe.exists():
         url = f"https://github.com/google/flatbuffers/releases/download/v{FLATC_VERSION}/{asset}"
@@ -291,6 +303,53 @@ def cmd_proto(check: bool) -> None:
     print("generated protocol code is up to date")
 
 
+# --- pack -------------------------------------------------------------------
+
+
+def tool_cache(name: str) -> Path:
+    return Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "webspace" / name
+
+
+def gltfpack() -> str:
+    """The pinned gltfpack (set GLTFPACK to use another binary)."""
+    if os.environ.get("GLTFPACK"):
+        return os.environ["GLTFPACK"]
+    if platform.machine().lower() not in ("x86_64", "amd64") and platform.system() != "Darwin":
+        sys.exit(f"no prebuilt gltfpack for {platform.system()} {platform.machine()}; set GLTFPACK")
+    asset, sha = GLTFPACK_ZIPS.get(platform.system(), (None, None))
+    if asset is None:
+        sys.exit(f"no prebuilt gltfpack for {platform.system()}; set GLTFPACK")
+    cache = tool_cache(f"gltfpack-{GLTFPACK_VERSION}")
+    exe = cache / ("gltfpack" + EXE)
+    if not exe.exists():
+        url = f"https://github.com/zeux/meshoptimizer/releases/download/v{GLTFPACK_VERSION}/{asset}"
+        print(f"downloading {url}")
+        with urllib.request.urlopen(url) as r:
+            data = r.read()
+        if hashlib.sha256(data).hexdigest() != sha:
+            sys.exit(f"{asset}: sha256 mismatch")
+        zipfile.ZipFile(io.BytesIO(data)).extractall(cache)
+        exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
+    return str(exe)
+
+
+def cmd_pack(spaces: list[Path], out: Path) -> None:
+    """tools/pack/pack.py on each space folder (default: the samples)."""
+    spec = importlib.util.spec_from_file_location("webspace_pack", ROOT / "tools" / "pack" / "pack.py")
+    pack = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pack)
+    if not spaces:
+        spaces = sorted(p.parent for p in (ROOT / "samples").glob("*/space.json"))
+    exe = gltfpack()
+    for space in spaces:
+        dest = out / space.resolve().name
+        try:
+            for url, before, after in pack.pack_space(space, dest, exe):
+                print(f"packed {dest / url}: {before} -> {after} bytes ({after * 100 // max(before, 1)}%)")
+        except pack.PackError as e:
+            sys.exit(f"pack {space}: {e}")
+
+
 # --- main -------------------------------------------------------------------
 
 
@@ -326,6 +385,10 @@ def main() -> None:
     p = sub.add_parser("proto", help="regenerate Go and C++ protocol code")
     p.add_argument("--check", action="store_true", help="fail if generated code is out of date")
 
+    k = sub.add_parser("pack", help="pack spaces with gltfpack (meshopt geometry, KTX2 textures)")
+    k.add_argument("spaces", nargs="*", type=Path, help="space folders (default: samples/*)")
+    k.add_argument("-o", "--out", type=Path, default=BUILD / "packed", help="output root (default: build/packed)")
+
     args = ap.parse_args()
     match args.cmd:
         case "assets":
@@ -342,6 +405,8 @@ def main() -> None:
             cmd_server(args.all)
         case "proto":
             cmd_proto(args.check)
+        case "pack":
+            cmd_pack(args.spaces, args.out)
 
 
 if __name__ == "__main__":

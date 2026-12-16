@@ -21,9 +21,15 @@ var respawner: Respawner
 var presence: PresenceSync
 var chat: ChatPanel
 var _typing := {}  # which text fields have focus
+## HUD root inset from notches and rounded corners; all on-screen UI goes here.
+var ui: SafeArea
 
 
 func _ready() -> void:
+	ui = SafeArea.new()
+	ui.name = "SafeArea"
+	$HUD.add_child(ui)
+	$HUD/Status.reparent(ui, false)
 	var overlay := DebugOverlay.new()
 	add_child(overlay)
 	if "--debug-overlay" in OS.get_cmdline_user_args():
@@ -44,7 +50,7 @@ func _ready() -> void:
 	shell = BrowserShell.new()
 	shell.name = "Shell"
 	shell.runtime = runtime
-	$HUD.add_child(shell)
+	ui.add_child(shell)
 
 	_spawn_avatar()
 	shell.typing_changed.connect(func(typing: bool) -> void: _set_typing(&"address", typing))
@@ -82,7 +88,7 @@ func _spawn_avatar() -> void:
 	add_child(respawner)
 	var touch := TouchControls.new()
 	touch.move_input = avatar.input
-	$HUD.add_child(touch)
+	ui.add_child(touch)
 
 
 func _start_presence() -> void:
@@ -99,7 +105,7 @@ func _start_presence() -> void:
 	chat = ChatPanel.new()
 	chat.name = "Chat"
 	chat.presence = presence
-	$HUD.add_child(chat)
+	ui.add_child(chat)
 	chat.typing_changed.connect(func(typing: bool) -> void: _set_typing(&"chat", typing))
 	presence.room_state_changed.connect(func(state: String, msg: String) -> void:
 		if state == "stopped" and msg != "":
@@ -154,5 +160,5 @@ func _local_space_path() -> String:
 
 
 func _status(text: String) -> void:
-	$HUD/Status.text = text
+	ui.get_node("Status").text = text
 	print(text)

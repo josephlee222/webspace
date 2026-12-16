@@ -66,6 +66,11 @@ EXPORTS = {
     "android": ("Android", "android-arm64", "android/Webspace.apk"),
     "ios": ("iOS", "ios-arm64", "ios/Webspace.ipa"),
 }
+# Shader baker (plan M5.7): the editor must run the target's renderer on a
+# RenderingDevice while exporting. Linux hosts bake Vulkan only (Windows and
+# Android); iOS needs Metal, which only a macOS host bakes, so its preset has
+# the baker off.
+BAKE_RENDERER = {"windows": "forward_plus", "android": "mobile"}
 GO_MODULES = ["server", "proto/go", "tools/loadbot"]
 WSD_TARGETS = [(o, a) for o in ("linux", "windows", "darwin") for a in ("amd64", "arm64")]
 EXE = ".exe" if os.name == "nt" else ""
@@ -210,12 +215,31 @@ def cmd_export(name: str, release: bool, skip_native: bool) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     mode = "--export-release" if release else "--export-debug"
     # Godot exits 0 on some export failures, so check its log too.
-    p = subprocess.run([g, "--headless", "--path", CLIENT, mode, preset, dest], capture_output=True, text=True)
+    editor = export_editor(name, g)
+    p = subprocess.run([*editor, mode, preset, dest], capture_output=True, text=True)
     log = p.stdout + p.stderr
     print(log)
     if p.returncode != 0 or "ERROR: Project export for preset" in log or "FAILURE: Build failed" in log:
         sys.exit(f"export of {preset} failed")
+    if "--headless" not in editor and "Baking shaders" not in log:
+        sys.exit(f"export of {preset}: the shader baker did not run")
     print(f"exported {dest}")
+
+
+def export_editor(name: str, g: str) -> list[str]:
+    """Godot command line for an export. Headless Godot has no RenderingDevice,
+    so it cannot bake shaders: where baking is possible, run on a (virtual)
+    display with Vulkan instead. Set WEBSPACE_NO_BAKE=1 to skip baking."""
+    renderer = BAKE_RENDERER.get(name)
+    if renderer is None or os.environ.get("WEBSPACE_NO_BAKE"):
+        return [g, "--headless", "--path", str(CLIENT)]
+    cmd = [g, "--path", str(CLIENT), "--rendering-driver", "vulkan", "--rendering-method", renderer]
+    if platform.system() == "Linux" and not os.environ.get("DISPLAY"):
+        if not shutil.which("xvfb-run") or not list(Path("/usr/share/vulkan/icd.d").glob("*.json")):
+            print("note: shaders are not baked (needs xvfb-run and a Vulkan driver, e.g. mesa-vulkan-drivers)")
+            return [g, "--headless", "--path", str(CLIENT)]
+        cmd = ["xvfb-run", "-a", *cmd]
+    return cmd
 
 
 # --- server -----------------------------------------------------------------

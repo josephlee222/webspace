@@ -34,6 +34,7 @@ enum State { IDLE, RESOLVING, DOWNLOADING, LOADING, READY, ERROR }
 
 const SCENE_PRIORITY := 100
 const THUMBNAIL_PRIORITY := 200  # tiny, and the loading screen wants it first
+const CHUNK_PRIORITY := 50  # behind a new space's scene
 
 ## Parent for space roots; defaults to this node.
 var space_parent: Node
@@ -45,6 +46,8 @@ var current_manifest: Dictionary = {}
 var current_root: Node3D
 var current_info: SpaceInfo
 var history: RefCounted  # NavigationHistory
+## Streams the current space's chunks (M5.4); its viewer defaults to the camera.
+var chunks: ChunkStreamer
 
 var _navigator: RefCounted  # SpaceNavigator
 var _downloader: RefCounted  # AssetDownloader
@@ -65,6 +68,7 @@ var _preview_id := 0
 var _preview_address := ""
 var _preview_ticket := 0
 var _loaders: Array[SpaceLoader] = []  # in flight; see _exit_tree
+var _chunk_tickets := {}  # download ticket -> true, for chunks in flight
 
 
 func _ready() -> void:
@@ -85,6 +89,12 @@ func _ready() -> void:
 	_navigator.resolved.connect(_on_resolved)
 	_downloader.finished.connect(_on_download_finished)
 	_downloader.progress.connect(_on_download_progress)
+	chunks = ChunkStreamer.new()
+	chunks.name = "Chunks"
+	chunks.fetch = _fetch_chunk
+	chunks.release = func(pin: String) -> void: _downloader.unpin(pin)
+	chunks.chunk_loaded.connect(func(_id: String, root: Node3D) -> void: _wire_portals(root))
+	add_child(chunks)
 
 
 func _exit_tree() -> void:
@@ -255,6 +265,8 @@ func _on_download_progress(ticket: int, received: int, total: int) -> void:
 
 
 func _on_download_finished(ticket: int, r: Dictionary) -> void:
+	if _chunk_tickets.has(ticket):
+		return  # _fetch_chunk waits for it
 	if ticket == _preview_ticket:
 		_preview_ticket = 0
 		if r.ok and _preview_address != "":
@@ -305,11 +317,17 @@ func _swap(root: Node3D, pin: String) -> void:
 	current_url = _pending_url
 	current_manifest = _pending_manifest
 	root.name = "Space"
+	if chunks:
+		chunks.clear()  # frees the old space's chunks and their pins
+		_cancel_chunk_downloads()
 	if old:
 		old.name = "OldSpace"
 		space_parent.remove_child(old)
 		old.queue_free()
 	space_parent.add_child(root)
+	if chunks:
+		chunks.parent = root
+		chunks.setup(current_manifest.get("chunks", []))
 	if old_pin != "" and old_pin != pin and _downloader:
 		_downloader.unpin(old_pin)
 	_apply_environment(current_manifest)
@@ -323,6 +341,33 @@ func _swap(root: Node3D, pin: String) -> void:
 	_return_state = ""
 	_set_state(State.READY)
 	loaded.emit(current_url, current_manifest, root, spawn, info)
+
+
+## ChunkStreamer.fetch: the chunk file from the asset cache, pinned until
+## the streamer releases it.
+func _fetch_chunk(chunk: Dictionary) -> Dictionary:
+	var ticket: int = _downloader.request(
+		chunk.url, chunk.sha256, chunk.bytes, CHUNK_PRIORITY, current_manifest.get("allowed_origins", []), true
+	)
+	_chunk_tickets[ticket] = true
+	var r: Dictionary
+	while true:
+		var args: Array = await _downloader.finished
+		if args[0] == ticket:
+			r = args[1]
+			break
+	_chunk_tickets.erase(ticket)
+	return {
+		"ok": r.ok,
+		"path": r.get("path", ""),
+		"pin": r.get("sha256", "") if r.ok else "",
+		"message": r.get("status", ""),
+	}
+
+
+func _cancel_chunk_downloads() -> void:
+	for ticket in _chunk_tickets:
+		_downloader.cancel(ticket)
 
 
 ## Resolves each portal's uri against the manifest URL (M3.3) and forwards

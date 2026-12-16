@@ -17,7 +17,7 @@ Plain Python 3.10+ (standard library only). Needs on PATH: `cmake` 3.28+, `ninja
 | `native [-t TARGET] [--release]` | Builds the GDExtension into `client/bin/`. Targets: `linux-x64`, `windows-x64`, `macos`, `android-arm64`, `ios-arm64` (default: this machine). Debug in `build/TARGET`, release in `build/TARGET-release` |
 | `test [core\|gut\|go\|all] [--race]` | Catch2 (core + protocol round-trips), GUT (installs the pinned GUT, generates and packs assets, builds wsd for the room tests), Go (gofmt, vet, tests for server, proto/go, tools/loadbot). Extra GUT args after `--`, e.g. `test gut -- -gselect=test_portals` |
 | `fuzz [--seconds N]` | libFuzzer run of each parser (clang; Linux needs `libclang-rt-18-dev`) |
-| `export windows\|android\|ios [--release] [--skip-native]` | Builds the library, then exports the app to `export/` |
+| `export windows\|android\|ios [--release] [--skip-native]` | Builds the library, then exports the app to `export/`. Windows and Android bake shaders, which needs Vulkan on a display (Linux: `xvfb-run` + `mesa-vulkan-drivers`); `WEBSPACE_NO_BAKE=1` skips that |
 | `server [--all]` | Builds wsd into `build/wsd/` (`--all`: linux, windows, darwin on amd64 and arm64) |
 | `pack [SPACE...] [-o OUT]` | Packs space folders (default: `samples/*`) into `build/packed/NAME/` with the pinned gltfpack (downloaded on first use; set `GLTFPACK` for another binary, e.g. on Linux arm64) |
 | `proto [--check]` | Regenerates Go and C++ code from `proto/webspace.fbs` with the pinned flatc (downloaded on first use) |

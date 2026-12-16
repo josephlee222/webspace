@@ -9,6 +9,7 @@ extends Node3D
 ## Add -- --debug-overlay to start with the frame-time overlay shown (F3 or a
 ## three-finger tap toggles it). In rooms you are -- --name=<name> (default
 ## Guest) with -- --avatar=<ada|bo|cy|dee>.
+## -- --texture-streaming=on|off saves that setting for the next launch.
 
 const BUNDLED_SPACE := "res://spaces/plaza/scene.glb"
 ## Spawn for local files, which have no manifest.
@@ -20,6 +21,7 @@ var avatar: AvatarController
 var respawner: Respawner
 var presence: PresenceSync
 var chat: ChatPanel
+var quality: QualityManager
 var _typing := {}  # which text fields have focus
 ## HUD root inset from notches and rounded corners; all on-screen UI goes here.
 var ui: SafeArea
@@ -39,9 +41,21 @@ func _ready() -> void:
 		RenderingServer.get_current_rendering_driver_name(),
 	])
 
+	var streaming := _arg("--texture-streaming=")
+	if streaming in ["on", "off"]:
+		UserSettings.set_texture_streaming(streaming == "on")
+		_status("texture streaming %s from the next start" % streaming)
+	quality = QualityManager.new()
+	quality.name = "Quality"
+	add_child(quality)
+	overlay.quality = quality
+
 	runtime = SpaceRuntime.new()
 	runtime.name = "SpaceRuntime"
 	add_child(runtime)
+	overlay.chunks = runtime.chunks
+	if runtime.chunks:
+		runtime.chunks.chunk_loaded.connect(func(_id: String, root: Node3D) -> void: quality.apply_to_scene(root))
 	runtime.loaded.connect(_on_space_loaded)
 	runtime.teleport_requested.connect(func(xf: Transform3D) -> void: avatar.teleport(xf))
 	runtime.failed.connect(func(kind: String, msg: String, url: String) -> void:
@@ -120,7 +134,8 @@ func _set_typing(field: StringName, typing: bool) -> void:
 	avatar.input.suspended = not _typing.is_empty()
 
 
-func _on_space_loaded(url: String, manifest: Dictionary, _root: Node3D, spawn: Transform3D, info: SpaceInfo) -> void:
+func _on_space_loaded(url: String, manifest: Dictionary, root: Node3D, spawn: Transform3D, info: SpaceInfo) -> void:
+	quality.apply_to_scene(root)
 	if url == "":  # a local file: no manifest spawn, use the home default
 		spawn = info.pick_spawn("", HOME_SPAWN)
 	avatar.set_gravity(absf(float(manifest.get("gravity", -9.81))))

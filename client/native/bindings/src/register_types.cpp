@@ -4,6 +4,8 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/defs.hpp>
 
+#include "asset_downloader.hpp"
+#include "core_bindings.hpp"
 #include "webspace_info.hpp"
 
 void initialize_webspace_module(godot::ModuleInitializationLevel level) {
@@ -11,6 +13,9 @@ void initialize_webspace_module(godot::ModuleInitializationLevel level) {
         return;
     }
     GDREGISTER_CLASS(webspace::WebspaceInfo);
+    GDREGISTER_CLASS(webspace::WebspaceUrl);
+    GDREGISTER_CLASS(webspace::WebspaceManifest);
+    GDREGISTER_CLASS(webspace::AssetDownloader);
 }
 
 void uninitialize_webspace_module(godot::ModuleInitializationLevel level) {

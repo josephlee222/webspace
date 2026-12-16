@@ -70,13 +70,27 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build/native/_deps
-          key: native-deps-linux-${{ hashFiles('client/native/CMakeLists.txt') }}
+          key: native-deps-linux-${{ hashFiles('client/native/CMakeLists.txt', 'client/native/core/CMakeLists.txt') }}
       - name: Configure
         run: cmake -S client/native -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Debug
       - name: Build
         run: cmake --build build/native
       - name: Catch2 tests
         run: ctest --test-dir build/native --output-on-failure
+      # Parsers of untrusted input get a short libFuzzer run on every change.
+      - name: Fuzz (60 s per target)
+        run: |
+          sudo apt-get install -y -q libclang-rt-18-dev
+          CC=clang-18 CXX=clang++-18 cmake -S client/native -B build/fuzz -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DWEBSPACE_BUILD_BINDINGS=OFF -DWEBSPACE_BUILD_TESTS=OFF -DWEBSPACE_FUZZ=ON \
+            -DFETCHCONTENT_BASE_DIR="$PWD/build/native/_deps"
+          cmake --build build/fuzz
+          for corpus in client/native/core/fuzz/corpus/*/; do
+            name=$(basename "$corpus")
+            work=$(mktemp -d)
+            cp "$corpus"* "$work"/
+            "build/fuzz/core/fuzz/fuzz_$name" -max_total_time=60 "$work"
+          done
       - uses: ./.github/actions/setup-godot
       - name: GUT tests
         run: tools/run-gut.sh

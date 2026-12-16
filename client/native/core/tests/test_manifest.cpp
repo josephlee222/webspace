@@ -1,0 +1,224 @@
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
+
+#include <string>
+#include <string_view>
+
+#include "webspace/core/manifest.hpp"
+
+using namespace webspace::core;
+using Catch::Matchers::ContainsSubstring;
+
+namespace {
+
+const Url kBase = *Url::parse("https://example.com/museum/space.json");
+constexpr const char* kHash = "9031e79704484f683fc1fabb8151e6e33bc69d5b75664085ddba9c4825f06a83";
+
+Manifest::Result parse(std::string_view json, Version client = {0, 1, 0}, const Url& base = kBase) {
+    return Manifest::parse({reinterpret_cast<const uint8_t*>(json.data()), json.size()}, base, client);
+}
+
+ManifestError error_of(std::string_view json) {
+    return parse(json).error;
+}
+
+}  // namespace
+
+TEST_CASE("Manifest: the plaza sample parses", "[manifest]") {
+    auto r = parse(R"({
+      "format": "webspace/1",
+      "title": "Plaza",
+      "description": "A paved square",
+      "scene": {"url": "scene.glb", "sha256": "9031E79704484F683FC1FABB8151E6E33BC69D5B75664085DDBA9C4825F06A83",
+                "bytes": 1608180},
+      "spawn": "lobby",
+      "environment": {"gravity": -9.81},
+      "futureField": {"ignored": true}
+    })");
+    REQUIRE(r.ok());
+    const Manifest& m = *r.manifest;
+    CHECK(m.title == "Plaza");
+    CHECK(m.description == "A paved square");
+    CHECK(m.scene.url.str() == "https://example.com/museum/scene.glb");
+    CHECK(m.scene.sha256 == kHash);  // lower-cased
+    CHECK(m.scene.bytes == 1608180);
+    CHECK(m.spawn == "lobby");
+    CHECK(m.gravity == -9.81);
+    CHECK_FALSE(m.scene_desktop);
+    CHECK(&m.scene_for(DeviceTier::Desktop) == &m.scene);
+    CHECK(m.realtime_url.empty());
+    CHECK(m.auth_mode == "open");
+}
+
+TEST_CASE("Manifest: every field of the spec example", "[manifest]") {
+    auto r = parse(R"({
+      "format": "webspace/1",
+      "title": "Museum",
+      "thumbnail": "thumb.webp",
+      "scene": {"mobile": {"url": "m.glb", "bytes": 10}, "desktop": {"url": "https://cdn.example.net/d.glb"}},
+      "chunks": [{"id": "east", "url": "chunks/east.glb", "bounds": [[0, 0, 0], [10, 5, 10]], "sha256": ")" +
+                   std::string(kHash) + R"("}],
+      "spawn": "atrium",
+      "environment": {"sky": "sky.ktx2", "gravity": -3.7, "fog": {"density": 0.01}},
+      "realtime": {"url": "wss://example.com/museum/rt", "maxUsers": 64},
+      "auth": {"mode": "guest"},
+      "assetOrigins": ["https://cdn.example.net/path-is-ignored"],
+      "minClient": "0.1.0"
+    })");
+    REQUIRE(r.ok());
+    const Manifest& m = *r.manifest;
+    CHECK(m.thumbnail->str() == "https://example.com/museum/thumb.webp");
+    CHECK(m.scene.url.str() == "https://example.com/museum/m.glb");
+    REQUIRE(m.scene_desktop);
+    CHECK(m.scene_for(DeviceTier::Desktop).url.str() == "https://cdn.example.net/d.glb");
+    CHECK(m.scene_for(DeviceTier::Mobile).url.str() == "https://example.com/museum/m.glb");
+    REQUIRE(m.chunks.size() == 1);
+    CHECK(m.chunks[0].id == "east");
+    CHECK(m.chunks[0].asset.url.str() == "https://example.com/museum/chunks/east.glb");
+    CHECK(m.chunks[0].max[1] == 5);
+    CHECK(m.sky->str() == "https://example.com/museum/sky.ktx2");
+    CHECK(m.gravity == -3.7);
+    CHECK(m.realtime_url == "wss://example.com/museum/rt");
+    CHECK(m.max_users == 64);
+    CHECK(m.auth_mode == "guest");
+    REQUIRE(m.asset_origins.size() == 1);
+    CHECK(m.asset_origins[0] == "https://cdn.example.net");
+    CHECK(m.allows_origin(*Url::parse("https://cdn.example.net/x")));
+    CHECK_FALSE(m.allows_origin(*Url::parse("https://other.example.net/x")));
+}
+
+TEST_CASE("Manifest: size cap is checked before parsing", "[manifest]") {
+    std::string big(kMaxManifestBytes + 1, ' ');
+    CHECK(error_of(big) == ManifestError::TooLarge);
+    // Exactly at the cap is fine (padding after a valid document).
+    std::string ok = R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"}})";
+    ok.resize(kMaxManifestBytes, ' ');
+    CHECK(parse(ok).ok());
+}
+
+TEST_CASE("Manifest: format and version", "[manifest]") {
+    CHECK(error_of("{not json") == ManifestError::InvalidJson);
+    CHECK(error_of("") == ManifestError::InvalidJson);
+    CHECK(error_of("[1,2]") == ManifestError::NotAManifest);
+    CHECK(error_of(R"({"title":"x"})") == ManifestError::NotAManifest);
+    CHECK(error_of(R"({"format":"gltf"})") == ManifestError::NotAManifest);
+    CHECK(error_of(R"({"format":"webspace/2"})") == ManifestError::UpdateNeeded);
+
+    const char* needs_020 = R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"minClient":"0.2.0"})";
+    auto old = parse(needs_020, {0, 1, 9});
+    CHECK(old.error == ManifestError::UpdateNeeded);
+    CHECK_THAT(old.message, ContainsSubstring("0.2.0"));
+    CHECK(parse(needs_020, {0, 2, 0}).ok());
+    CHECK(parse(needs_020, {1, 0, 0}).ok());
+    CHECK(error_of(R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"minClient":"soon"})") ==
+          ManifestError::InvalidField);
+}
+
+TEST_CASE("Manifest: required and typed fields", "[manifest]") {
+    CHECK(error_of(R"({"format":"webspace/1","scene":{"url":"s.glb"}})") == ManifestError::MissingField);
+    CHECK(error_of(R"({"format":"webspace/1","title":"","scene":{"url":"s.glb"}})") == ManifestError::MissingField);
+    CHECK(error_of(R"({"format":"webspace/1","title":5,"scene":{"url":"s.glb"}})") == ManifestError::InvalidField);
+    CHECK(error_of(R"({"format":"webspace/1","title":"T"})") == ManifestError::MissingField);
+    CHECK(error_of(R"({"format":"webspace/1","title":"T","scene":"s.glb"})") == ManifestError::InvalidField);
+    CHECK(error_of(R"({"format":"webspace/1","title":"T","scene":{}})") == ManifestError::MissingField);
+    CHECK(error_of(R"({"format":"webspace/1","title":"T","scene":{"desktop":{"url":"d.glb"}}})") ==
+          ManifestError::MissingField);
+    CHECK(error_of(R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb","sha256":"abc"}})") ==
+          ManifestError::InvalidField);
+    CHECK(error_of(R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb","bytes":-1}})") ==
+          ManifestError::InvalidField);
+    CHECK(error_of(R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb","bytes":1.5}})") ==
+          ManifestError::InvalidField);
+    CHECK(error_of(R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"environment":{"gravity":"down"}})") ==
+          ManifestError::InvalidField);
+    CHECK(error_of(R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"auth":"open"})") ==
+          ManifestError::InvalidField);
+
+    auto r = parse(R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb","sha256":"zz"}})");
+    CHECK_THAT(r.message, ContainsSubstring("scene.sha256"));
+}
+
+TEST_CASE("Manifest: chunks", "[manifest]") {
+    auto with = [](const std::string& chunk) {
+        return error_of(R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"chunks":[)" + chunk + "]}");
+    };
+    CHECK(with(R"({"id":"a","url":"a.glb","bounds":[[0,0,0],[1,1,1]]})") == ManifestError::None);
+    CHECK(with(R"({"url":"a.glb","bounds":[[0,0,0],[1,1,1]]})") == ManifestError::MissingField);
+    CHECK(with(R"({"id":"a","url":"a.glb"})") == ManifestError::InvalidField);
+    CHECK(with(R"({"id":"a","url":"a.glb","bounds":[[0,0],[1,1,1]]})") == ManifestError::InvalidField);
+    CHECK(with(R"({"id":"a","url":"a.glb","bounds":[[2,0,0],[1,1,1]]})") == ManifestError::InvalidField);
+    CHECK(with(R"({"id":"a","url":"a.glb","bounds":[[0,"x",0],[1,1,1]]})") == ManifestError::InvalidField);
+
+    std::string many;
+    for (size_t i = 0; i <= kMaxChunks; ++i) {
+        if (i) many += ',';
+        many += R"({"id":"c","url":"c.glb","bounds":[[0,0,0],[1,1,1]]})";
+    }
+    CHECK(with(many) == ManifestError::InvalidField);
+}
+
+TEST_CASE("Manifest: asset origins", "[manifest]") {
+    // Another origin without assetOrigins is refused, wherever the URL sits.
+    CHECK(error_of(R"({"format":"webspace/1","title":"T","scene":{"url":"https://cdn.example.net/s.glb"}})") ==
+          ManifestError::OriginNotAllowed);
+    CHECK(
+        error_of(R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"thumbnail":"https://x.net/t.png"})") ==
+        ManifestError::OriginNotAllowed);
+    // Same host, different port or scheme is a different origin.
+    CHECK(error_of(R"({"format":"webspace/1","title":"T","scene":{"url":"https://example.com:8443/s.glb"}})") ==
+          ManifestError::OriginNotAllowed);
+    // Protocol-relative URLs inherit https and stay on the origin.
+    CHECK(error_of(R"({"format":"webspace/1","title":"T","scene":{"url":"//example.com/s.glb"}})") ==
+          ManifestError::None);
+    // Listed origin is fine.
+    CHECK(error_of(R"({"format":"webspace/1","title":"T","assetOrigins":["https://cdn.example.net"],
+                     "scene":{"url":"https://cdn.example.net/s.glb"}})") == ManifestError::None);
+    // Public http asset origin is refused by the URL rules.
+    CHECK(error_of(R"({"format":"webspace/1","title":"T","assetOrigins":["http://cdn.example.net"],
+                     "scene":{"url":"s.glb"}})") == ManifestError::InvalidField);
+    CHECK(error_of(R"({"format":"webspace/1","title":"T","assetOrigins":"https://cdn.example.net",
+                     "scene":{"url":"s.glb"}})") == ManifestError::InvalidField);
+    // Bad URLs are invalid, not silently dropped.
+    CHECK(error_of(R"({"format":"webspace/1","title":"T","scene":{"url":"ftp://example.com/s.glb"}})") ==
+          ManifestError::InvalidField);
+}
+
+TEST_CASE("Manifest: realtime URL rules", "[manifest]") {
+    auto rt = [](const std::string& url, const Url& base = kBase) {
+        return parse(
+            R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"realtime":{"url":")" + url + R"("}})",
+            {0, 1, 0}, base);
+    };
+    CHECK(rt("wss://example.com/rt").manifest->realtime_url == "wss://example.com/rt");
+    CHECK(rt("rt").manifest->realtime_url == "wss://example.com/museum/rt");
+    CHECK(rt("ws://example.com/rt").error == ManifestError::InvalidField);  // public ws
+    CHECK(rt("https://example.com/rt").error == ManifestError::InvalidField);
+    const Url lan = *Url::parse("http://192.168.1.20:8080/plaza/space.json");
+    CHECK(rt("ws://192.168.1.20:8080/rt", lan).manifest->realtime_url == "ws://192.168.1.20:8080/rt");
+    CHECK(rt("/rt", lan).manifest->realtime_url == "ws://192.168.1.20:8080/rt");
+}
+
+TEST_CASE("Manifest: LAN manifest resolves assets over http", "[manifest]") {
+    const Url lan = *Url::parse("http://192.168.1.20:8080/plaza/space.json");
+    auto r = parse(R"({"format":"webspace/1","title":"Plaza","scene":{"url":"scene.glb"}})", {0, 1, 0}, lan);
+    REQUIRE(r.ok());
+    CHECK(r.manifest->scene.url.str() == "http://192.168.1.20:8080/plaza/scene.glb");
+    CHECK_FALSE(r.manifest->scene.url.is_secure());
+}
+
+TEST_CASE("parse_version", "[manifest]") {
+    Version v{};
+    CHECK(parse_version("1.2.3", v));
+    CHECK((v.major == 1 && v.minor == 2 && v.patch == 3));
+    CHECK(parse_version("2", v));
+    CHECK((v.major == 2 && v.minor == 0 && v.patch == 0));
+    CHECK(parse_version("0.10", v));
+    CHECK(v.minor == 10);
+    for (const char* bad : {"", "1.", ".1", "1.2.3.4", "1.x", "v1", "-1.0", "1..2", "1.2.3 "}) {
+        CAPTURE(bad);
+        CHECK_FALSE(parse_version(bad, v));
+    }
+    CHECK(compare({0, 1, 0}, {0, 1, 0}) == 0);
+    CHECK(compare({0, 1, 0}, {0, 2, 0}) < 0);
+    CHECK(compare({1, 0, 0}, {0, 9, 9}) > 0);
+}

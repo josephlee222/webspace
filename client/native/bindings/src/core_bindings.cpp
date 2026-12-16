@@ -1,0 +1,166 @@
+#include "core_bindings.hpp"
+
+#include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/packed_string_array.hpp>
+
+#include "webspace/core/manifest.hpp"
+#include "webspace/core/url.hpp"
+
+using godot::Array;
+using godot::D_METHOD;
+using godot::Dictionary;
+using godot::String;
+
+namespace webspace {
+
+String to_godot(std::string_view s) {
+    return String::utf8(s.data(), static_cast<int>(s.size()));
+}
+
+std::string to_std(const String& s) {
+    const godot::CharString c = s.utf8();
+    return {c.get_data(), static_cast<size_t>(c.length())};
+}
+
+namespace {
+
+Dictionary url_dict(const std::optional<core::Url>& u, core::UrlError err) {
+    Dictionary d;
+    d["ok"] = u.has_value();
+    d["error"] = to_godot(core::to_string(err));
+    if (!u) return d;
+    d["url"] = to_godot(u->str());
+    d["origin"] = to_godot(u->origin());
+    d["scheme"] = to_godot(u->scheme());
+    d["host"] = to_godot(u->host());
+    d["port"] = u->port();
+    d["path"] = to_godot(u->path());
+    d["fragment"] = to_godot(u->fragment());
+    d["without_fragment"] = to_godot(u->without_fragment());
+    d["secure"] = u->is_secure();
+    d["local"] = core::Url::is_local_host(u->host());
+    return d;
+}
+
+Dictionary asset_dict(const core::ManifestAsset& a) {
+    Dictionary d;
+    d["url"] = to_godot(a.url.str());
+    d["sha256"] = to_godot(a.sha256);
+    d["bytes"] = static_cast<int64_t>(a.bytes);
+    return d;
+}
+
+const char* error_code(core::ManifestError e) {
+    switch (e) {
+        case core::ManifestError::None:
+            return "";
+        case core::ManifestError::TooLarge:
+            return "too_large";
+        case core::ManifestError::InvalidJson:
+            return "invalid_json";
+        case core::ManifestError::NotAManifest:
+            return "not_a_manifest";
+        case core::ManifestError::UpdateNeeded:
+            return "update_needed";
+        case core::ManifestError::MissingField:
+            return "missing_field";
+        case core::ManifestError::InvalidField:
+            return "invalid_field";
+        case core::ManifestError::OriginNotAllowed:
+            return "origin_not_allowed";
+    }
+    return "unknown";
+}
+
+}  // namespace
+
+void WebspaceUrl::_bind_methods() {
+    godot::ClassDB::bind_static_method("WebspaceUrl", D_METHOD("parse_input", "text"), &WebspaceUrl::parse_input);
+    godot::ClassDB::bind_static_method("WebspaceUrl", D_METHOD("parse", "text"), &WebspaceUrl::parse);
+    godot::ClassDB::bind_static_method("WebspaceUrl", D_METHOD("resolve", "base", "reference"), &WebspaceUrl::resolve);
+}
+
+Dictionary WebspaceUrl::parse_input(const String& text) {
+    core::UrlError e = core::UrlError::None;
+    auto u = core::Url::from_input(to_std(text), &e);
+    return url_dict(u, e);
+}
+
+Dictionary WebspaceUrl::parse(const String& text) {
+    core::UrlError e = core::UrlError::None;
+    auto u = core::Url::parse(to_std(text), &e);
+    return url_dict(u, e);
+}
+
+Dictionary WebspaceUrl::resolve(const String& base, const String& reference) {
+    core::UrlError e = core::UrlError::None;
+    auto b = core::Url::parse(to_std(base), &e);
+    if (!b) return url_dict(b, e);
+    auto u = b->resolve(to_std(reference), &e);
+    return url_dict(u, e);
+}
+
+void WebspaceManifest::_bind_methods() {
+    godot::ClassDB::bind_static_method("WebspaceManifest", D_METHOD("parse", "bytes", "manifest_url"),
+                                       &WebspaceManifest::parse);
+    godot::ClassDB::bind_static_method("WebspaceManifest", D_METHOD("media_type"), &WebspaceManifest::media_type);
+}
+
+String WebspaceManifest::media_type() {
+    return core::kManifestMediaType;
+}
+
+Dictionary WebspaceManifest::parse(const godot::PackedByteArray& bytes, const String& manifest_url) {
+    Dictionary out;
+    core::UrlError ue = core::UrlError::None;
+    auto base = core::Url::parse(to_std(manifest_url), &ue);
+    if (!base) {
+        out["ok"] = false;
+        out["error"] = "invalid_field";
+        out["message"] = to_godot(std::string("manifest URL: ") + core::to_string(ue));
+        return out;
+    }
+    auto r = core::Manifest::parse({bytes.ptr(), static_cast<size_t>(bytes.size())}, *base);
+    out["ok"] = r.ok();
+    out["error"] = error_code(r.error);
+    out["message"] = to_godot(r.message);
+    if (!r.ok()) return out;
+
+    const core::Manifest& m = *r.manifest;
+    Dictionary d;
+    d["url"] = to_godot(m.url.str());
+    d["title"] = to_godot(m.title);
+    d["description"] = to_godot(m.description);
+    d["thumbnail"] = m.thumbnail ? to_godot(m.thumbnail->str()) : String();
+    d["scene"] = asset_dict(m.scene);
+    d["scene_desktop"] = m.scene_desktop ? asset_dict(*m.scene_desktop) : Dictionary();
+    Array chunks;
+    for (const auto& c : m.chunks) {
+        Dictionary cd = asset_dict(c.asset);
+        cd["id"] = to_godot(c.id);
+        cd["min"] =
+            godot::Vector3(static_cast<float>(c.min[0]), static_cast<float>(c.min[1]), static_cast<float>(c.min[2]));
+        cd["max"] =
+            godot::Vector3(static_cast<float>(c.max[0]), static_cast<float>(c.max[1]), static_cast<float>(c.max[2]));
+        chunks.push_back(cd);
+    }
+    d["chunks"] = chunks;
+    d["spawn"] = to_godot(m.spawn);
+    d["gravity"] = m.gravity;
+    d["sky"] = m.sky ? to_godot(m.sky->str()) : String();
+    d["realtime_url"] = to_godot(m.realtime_url);
+    d["max_users"] = m.max_users;
+    d["auth_mode"] = to_godot(m.auth_mode);
+    godot::PackedStringArray origins;
+    for (const auto& o : m.asset_origins) origins.push_back(to_godot(o));
+    d["asset_origins"] = origins;
+    // What the Downloader should accept: the manifest's own origin plus the list.
+    godot::PackedStringArray allowed = origins;
+    allowed.push_back(to_godot(m.url.origin()));
+    d["allowed_origins"] = allowed;
+    out["manifest"] = d;
+    return out;
+}
+
+}  // namespace webspace

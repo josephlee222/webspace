@@ -1,0 +1,96 @@
+#pragma once
+// space.json v1 (spec: "Manifest (space.json, v1)").
+//
+// Manifest::parse() reads untrusted bytes: it enforces the 256 KB cap before
+// parsing, checks every field it uses, resolves every URL against the
+// manifest's own URL, and refuses assets from origins the manifest does not
+// list in assetOrigins. Unknown fields are ignored so newer manifests load.
+
+#include <array>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string>
+#include <vector>
+
+#include "webspace/core/url.hpp"
+#include "webspace/core/version.hpp"
+
+namespace webspace::core {
+
+inline constexpr const char* kManifestFormat = "webspace/1";
+inline constexpr const char* kManifestMediaType = "application/webspace+json";
+inline constexpr size_t kMaxManifestBytes = 256 * 1024;
+inline constexpr size_t kMaxChunks = 4096;
+
+enum class ManifestError {
+    None,
+    TooLarge,  // over kMaxManifestBytes
+    InvalidJson,
+    NotAManifest,  // JSON, but not a webspace manifest (no or unknown format)
+    UpdateNeeded,  // a newer format or minClient than this client
+    MissingField,
+    InvalidField,
+    OriginNotAllowed,  // an asset on an origin not in assetOrigins
+};
+
+const char* to_string(ManifestError e);
+
+enum class DeviceTier { Mobile, Desktop };
+
+struct ManifestAsset {
+    Url url;             // absolute, resolved against the manifest URL
+    std::string sha256;  // lower-case hex, or empty when the manifest gives none
+    uint64_t bytes = 0;  // 0 when unknown
+};
+
+struct ManifestChunk {
+    std::string id;
+    ManifestAsset asset;
+    std::array<double, 3> min{};
+    std::array<double, 3> max{};
+};
+
+struct Manifest {
+    Url url;  // where the manifest came from (after redirects)
+    std::string title;
+    std::string description;
+    std::optional<Url> thumbnail;
+    ManifestAsset scene;  // mobile, or the only scene
+    std::optional<ManifestAsset> scene_desktop;
+    std::vector<ManifestChunk> chunks;
+    std::string spawn;
+    double gravity = -9.81;
+    std::optional<Url> sky;
+    std::string realtime_url;  // wss:// (or ws:// on a LAN); empty for single-player
+    int max_users = 0;
+    std::string auth_mode = "open";
+    std::vector<std::string> asset_origins;  // normalised origins
+    Version min_client{0, 0, 0};
+
+    // The scene for a device tier: desktop falls back to the mobile scene.
+    const ManifestAsset& scene_for(DeviceTier tier) const {
+        return (tier == DeviceTier::Desktop && scene_desktop) ? *scene_desktop : scene;
+    }
+
+    // True for the manifest's own origin and the listed assetOrigins.
+    bool allows_origin(const Url& u) const;
+
+    struct Result;
+    // Parses and validates. On failure the result holds the error and a
+    // message naming the field.
+    static Result parse(std::span<const uint8_t> bytes, const Url& manifest_url, Version client = version_numbers());
+};
+
+struct Manifest::Result {
+    std::optional<Manifest> manifest;
+    ManifestError error = ManifestError::None;
+    std::string message;
+    bool ok() const { return manifest.has_value(); }
+};
+
+// Parses "1.2.3" (missing parts are 0). False for anything else.
+bool parse_version(std::string_view s, Version& out);
+int compare(const Version& a, const Version& b);
+
+}  // namespace webspace::core

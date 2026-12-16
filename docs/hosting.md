@@ -126,3 +126,17 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "X-WSD-Admin: 1" \
 
 Bans made here last until they run out (at most 30 days) or wsd restarts. For
 a lasting ban, add the key to `[realtime] banned` in `wsd.toml`.
+
+## Crash reports
+
+Apps send crash reports only to a server their user names in Settings > About, and only after turning reports on. To receive them on yours:
+
+```toml
+[crash]
+enabled = true
+dir = "crash"        # next to wsd.toml; one JSON file per report
+max_reports = 1000   # the oldest are deleted past this
+per_hour = 10        # per client address
+```
+
+Each report holds the app version, OS, device model, renderer and the last 64 KB of the app's log; wsd logs one line per report. The format is in [protocol.md](protocol.md#crash-reports).

@@ -27,6 +27,12 @@
 //	[admin]
 //	token = "..."        # at least 16 characters; without it /admin works only from localhost
 //
+//	[crash]              # accept opt-in crash reports at POST /api/crash
+//	enabled = true
+//	dir = "crash"        # one JSON file per report
+//	max_reports = 1000   # oldest deleted past this
+//	per_hour = 10        # per client address
+//
 //	[tls]                # serve HTTPS directly (see docs/hosting.md)
 //	acme = true          # get and renew certificates from Let's Encrypt
 //	domains = ["spaces.example.com"]
@@ -63,6 +69,16 @@ type Config struct {
 	Redirects []Redirect `toml:"redirect"`
 	Realtime  Realtime   `toml:"realtime"`
 	Admin     Admin      `toml:"admin"`
+	Crash     Crash      `toml:"crash"`
+}
+
+// Crash lets apps that opted in send crash reports to POST /api/crash
+// (plan M6.9). Off by default; read at start-up.
+type Crash struct {
+	Enabled    bool   `toml:"enabled"`
+	Dir        string `toml:"dir"`         // default "crash", next to wsd.toml
+	MaxReports int    `toml:"max_reports"` // oldest are deleted past this; default 1000
+	PerHour    int    `toml:"per_hour"`    // reports per client address per hour; default 10
 }
 
 // Admin configures the /admin page. It is read at start-up.
@@ -148,6 +164,9 @@ const (
 	DefaultTLSListen  = ":443"
 	DefaultHTTPListen = ":80"
 	DefaultCertCache  = "certs"
+	DefaultCrashDir   = "crash"
+	DefaultCrashMax   = 1000
+	DefaultCrashRate  = 10
 )
 
 // Load reads a wsd.toml file. Relative data_dir values resolve against the
@@ -171,7 +190,10 @@ func Load(file string) (*Config, error) {
 	if c.TLS.ACME && c.TLS.CacheDir == "" {
 		c.TLS.CacheDir = DefaultCertCache
 	}
-	for _, p := range []*string{&c.TLS.CacheDir, &c.TLS.CertFile, &c.TLS.KeyFile} {
+	if c.Crash.Enabled && c.Crash.Dir == "" {
+		c.Crash.Dir = DefaultCrashDir
+	}
+	for _, p := range []*string{&c.TLS.CacheDir, &c.TLS.CertFile, &c.TLS.KeyFile, &c.Crash.Dir} {
 		if *p != "" && !filepath.IsAbs(*p) {
 			*p = filepath.Join(filepath.Dir(file), *p)
 		}
@@ -202,6 +224,12 @@ func (c *Config) applyDefaults() {
 	}
 	if c.Realtime.MaxConnsPerIP == 0 {
 		c.Realtime.MaxConnsPerIP = DefaultMaxConns
+	}
+	if c.Crash.MaxReports <= 0 {
+		c.Crash.MaxReports = DefaultCrashMax
+	}
+	if c.Crash.PerHour <= 0 {
+		c.Crash.PerHour = DefaultCrashRate
 	}
 	for i := range c.Spaces {
 		s := &c.Spaces[i]

@@ -370,6 +370,10 @@ func apply_setting(key: String, value: Variant) -> void:
 			mouse_look.enabled = bool(value)
 		UserSettings.DEV_TOOLS:
 			overlay.dev_tools = bool(value) or not OS.has_feature("template")
+		UserSettings.CRASH_REPORTS, UserSettings.CRASH_SERVER:
+			var crashes := get_tree().root.get_node_or_null(^"CrashReports") as CrashReporter
+			if crashes:
+				crashes.upload_pending()
 
 
 ## Android Back (and the browser-style Back key): close the topmost open

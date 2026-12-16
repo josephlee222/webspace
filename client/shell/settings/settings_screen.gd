@@ -363,6 +363,7 @@ func _build_about(box: VBoxContainer) -> void:
 	dev.toggled.connect(func(on: bool) -> void: _save(UserSettings.DEV_TOOLS, on))
 	box.add_child(dev)
 	rows[UserSettings.DEV_TOOLS] = dev
+	_build_crash_reports(box)
 	var toggle := Button.new()
 	toggle.name = "Licences"
 	toggle.text = "▸ Licences"
@@ -379,6 +380,35 @@ func _build_about(box: VBoxContainer) -> void:
 		toggle.text = ("▾ " if on else "▸ ") + "Licences")
 	for entry: Array in Licences.LIST:
 		licences_box.add_child(Text.wrapped("%s · %s · %s" % entry, &"CaptionLabel"))
+
+
+## Crash reports (CrashReporter) stay on this device unless the user names
+## a server of their own to send them to.
+func _build_crash_reports(box: VBoxContainer) -> void:
+	var server := TextField.new()
+	server.name = "CrashServer"
+	server.label_text = "Report server"
+	server.placeholder = "your-server.example"
+	server.help_text = "A wsd server with crash reports turned on. Reports hold the app version, device model and the end of the app's log."
+	server.keyboard = LineEdit.KEYBOARD_TYPE_URL
+	server.text = _value(UserSettings.CRASH_SERVER)
+	server.visible = _value(UserSettings.CRASH_REPORTS)
+	var send := ToggleRow.new("Send crash reports", _value(UserSettings.CRASH_REPORTS),
+		"Off: reports are only kept on this device.")
+	send.name = "CrashReports"
+	send.toggled.connect(func(on: bool) -> void:
+		server.visible = on
+		_save(UserSettings.CRASH_REPORTS, on))
+	box.add_child(send)
+	box.add_child(server)
+	var save := func(_t := "") -> void:
+		var v := server.text.strip_edges()
+		if v != _value(UserSettings.CRASH_SERVER):
+			_save(UserSettings.CRASH_SERVER, v)
+	server.edit.text_submitted.connect(save)
+	server.edit.focus_exited.connect(save)
+	rows[UserSettings.CRASH_REPORTS] = send
+	rows[UserSettings.CRASH_SERVER] = server.edit
 
 
 ## Two panes when wide; one long page otherwise.

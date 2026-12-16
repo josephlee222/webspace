@@ -21,6 +21,11 @@ macOS and Linux without bash or make.
                                                   (export android-emulator first)
     python tools/build.py theme                   regenerate client/ui/theme.tres from the
                                                   design tokens (UiTokens, ThemeBuilder)
+    python tools/build.py package WHAT...         release files into dist/ (windows, android,
+                                                  ios, server) plus dist/SHA256SUMS
+    python tools/build.py crash-test              force a crash and check the next start
+                                                  writes a crash report (plan M6.9)
+    python tools/build.py version [--check]       print the app version (VERSION or the tag)
 
 Targets: linux-x64, windows-x64, macos, android-arm64, android-x86_64
 (emulator debug builds), ios-arm64 (the CMake
@@ -41,6 +46,7 @@ import importlib.util
 import io
 import os
 import platform
+import re
 import shutil
 import stat
 import subprocess
@@ -72,6 +78,8 @@ TARGETS = ["linux-x64", "windows-x64", "macos", "android-arm64", "android-x86_64
 EXPORTS = {
     "windows": ("Windows Desktop", "windows-x64", "windows/Webspace.exe"),
     "android": ("Android", "android-arm64", "android/Webspace.apk"),
+    # Google Play upload: the same preset as an Android App Bundle.
+    "android-aab": ("Android", "android-arm64", "android/Webspace.aab"),
     # x86_64 debug build for the emulator smoke test (and Chromebooks).
     "android-emulator": ("Android Emulator", "android-x86_64", "android-emulator/Webspace.apk"),
     "ios": ("iOS", "ios-arm64", "ios/Webspace.ipa"),
@@ -80,7 +88,14 @@ EXPORTS = {
 # RenderingDevice while exporting. Linux hosts bake Vulkan only (Windows and
 # Android); iOS needs Metal, which only a macOS host bakes, so its preset has
 # the baker off.
-BAKE_RENDERER = {"windows": "forward_plus", "android": "mobile"}
+BAKE_RENDERER = {"windows": "forward_plus", "android": "mobile", "android-aab": "mobile"}
+# Preset options changed for one export only (export_presets.cfg is put back
+# afterwards). The version comes from VERSION or WEBSPACE_VERSION (a tag).
+EXPORT_OVERRIDES = {"android-aab": {"gradle_build/export_format": "1"}}
+# Godot reads the release keystore from these (Android release exports).
+ANDROID_KEYSTORE_ENV = ("GODOT_ANDROID_KEYSTORE_RELEASE_PATH", "GODOT_ANDROID_KEYSTORE_RELEASE_USER",
+                        "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD")
+DIST = ROOT / "dist"
 # Samples too heavy for every run (hundreds of MB): built only when asked.
 HEAVY_SAMPLES = {"city"}
 GO_MODULES = ["server", "proto/go", "tools/loadbot"]
@@ -259,6 +274,65 @@ def cmd_fuzz(seconds: int) -> None:
 # --- export -----------------------------------------------------------------
 
 
+def app_version() -> str:
+    """The app version, e.g. 0.1.0: WEBSPACE_VERSION (CI sets it from a v0.1.0
+    tag) or the VERSION file."""
+    v = os.environ.get("WEBSPACE_VERSION", "").strip().removeprefix("v") or (ROOT / "VERSION").read_text().strip()
+    parts = v.split("-")[0].split(".")
+    if len(parts) != 3 or not all(p.isdigit() for p in parts):
+        sys.exit(f"version {v!r} is not MAJOR.MINOR.PATCH")
+    return v
+
+
+def cmd_version(check: bool) -> None:
+    v = app_version()
+    file_v = (ROOT / "VERSION").read_text().strip()
+    if check and v.split("-")[0] != file_v:
+        sys.exit(f"tag version {v} does not match VERSION ({file_v}); bump VERSION first")
+    print(v)
+
+
+def version_code(v: str) -> int:
+    """Android versionCode: grows with every release (0.1.0 -> 1000, 1.2.3 -> 1002003)."""
+    major, minor, patch = (int(p) for p in v.split("-")[0].split("."))
+    return major * 1_000_000 + minor * 1_000 + patch or 1
+
+
+def version_options(v: str) -> dict[str, str]:
+    """Every preset's version fields; options a preset lacks are skipped."""
+    plain = v.split("-")[0]
+    return {
+        "version/name": f'"{v}"', "version/code": str(version_code(v)),  # Android
+        "application/file_version": f'"{plain}.0"', "application/product_version": f'"{plain}.0"',  # Windows
+        "application/short_version": f'"{plain}"', "application/version": f'"{version_code(v)}"',  # iOS
+    }
+
+
+def preset_overrides(preset: str, options: dict[str, str]) -> str | None:
+    """Writes `options` into the [preset.N.options] section of `preset` and
+    returns the old file text (None if nothing changed)."""
+    path = CLIENT / "export_presets.cfg"
+    text = path.read_text()
+    lines = text.splitlines(keepends=True)
+    section, name, changed = "", "", False
+    names: dict[str, str] = {}
+    for i, line in enumerate(lines):
+        if line.startswith("["):
+            section = line.strip()[1:-1]
+            continue
+        if line.startswith("name="):
+            names[section] = line.split("=", 1)[1].strip().strip('"')
+        key = line.split("=", 1)[0]
+        base = section.removesuffix(".options")
+        if section.endswith(".options") and names.get(base) == preset and key in options:
+            lines[i] = f"{key}={options[key]}\n"
+            changed = True
+    if not changed:
+        return None
+    path.write_text("".join(lines))
+    return text
+
+
 def cmd_export(name: str, release: bool, skip_native: bool) -> None:
     preset, lib, out = EXPORTS[name]
     if not skip_native:
@@ -269,9 +343,24 @@ def cmd_export(name: str, release: bool, skip_native: bool) -> None:
     dest = ROOT / "export" / out
     dest.parent.mkdir(parents=True, exist_ok=True)
     mode = "--export-release" if release else "--export-debug"
+    options = version_options(app_version()) | EXPORT_OVERRIDES.get(name, {})
+    if release and preset == "Android" and not all(os.environ.get(k) for k in ANDROID_KEYSTORE_ENV):
+        # Without the release keystore (CI secrets) the build still runs, but
+        # unsigned: fine for checking, not for installing or uploading.
+        print("note: no release keystore (GODOT_ANDROID_KEYSTORE_RELEASE_*), exporting unsigned")
+        options["package/signed"] = "false"
     # Godot exits 0 on some export failures, so check its log too.
     editor = export_editor(name, g)
-    p = subprocess.run([*editor, mode, preset, dest], capture_output=True, text=True)
+    old = preset_overrides(preset, options)
+    project = CLIENT / "project.godot"
+    old_project = project.read_text()
+    project.write_text(re.sub(r'(?m)^config/version=.*$', f'config/version="{app_version()}"', old_project))
+    try:
+        p = subprocess.run([*editor, mode, preset, dest], capture_output=True, text=True)
+    finally:
+        project.write_text(old_project)
+        if old is not None:
+            (CLIENT / "export_presets.cfg").write_text(old)
     log = p.stdout + p.stderr
     print(log)
     if p.returncode != 0 or "ERROR: Project export for preset" in log or "FAILURE: Build failed" in log:
@@ -518,6 +607,93 @@ def cmd_theme() -> None:
     print("wrote client/ui/theme.tres")
 
 
+# --- release packaging (plan M6.7) -------------------------------------------
+
+
+def zip_dir(src: Path, dest: Path, root_name: str) -> None:
+    with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(src.rglob("*")):
+            if f.is_file():
+                z.write(f, Path(root_name) / f.relative_to(src))
+
+
+def package_server(v: str) -> None:
+    import tarfile
+    for goos, goarch in WSD_TARGETS:
+        exe = build_wsd(goos, goarch)
+        name = f"wsd-{v}-{goos}-{goarch}"
+        docs = [ROOT / "LICENSE", ROOT / "docs" / "getting-started.md", ROOT / "docs" / "hosting.md",
+                ROOT / "server" / "wsd.example.toml"]
+        docs = [d for d in docs if d.exists()]
+        if goos == "windows":
+            with zipfile.ZipFile(DIST / f"{name}.zip", "w", zipfile.ZIP_DEFLATED) as z:
+                z.write(exe, f"{name}/wsd.exe")
+                for d in docs:
+                    z.write(d, f"{name}/{d.name}")
+        else:
+            with tarfile.open(DIST / f"{name}.tar.gz", "w:gz") as t:
+                info = t.gettarinfo(str(exe), f"{name}/wsd")
+                info.mode = 0o755
+                with open(exe, "rb") as f:
+                    t.addfile(info, f)
+                for d in docs:
+                    t.add(d, f"{name}/{d.name}")
+
+
+def cmd_package(what: list[str]) -> None:
+    """Copies exported apps (run `export TARGET --release` first) and builds the
+    wsd archives into dist/, named with the version, then writes SHA256SUMS."""
+    v = app_version()
+    DIST.mkdir(exist_ok=True)
+    export = ROOT / "export"
+    for w in what:
+        match w:
+            case "windows":
+                zip_dir(export / "windows", DIST / f"Webspace-{v}-windows-x64.zip", f"Webspace-{v}")
+            case "android":
+                for ext in ("apk", "aab"):
+                    f = export / "android" / f"Webspace.{ext}"
+                    if f.exists():
+                        shutil.copy2(f, DIST / f"Webspace-{v}-android.{ext}")
+            case "ios":
+                zip_dir(export / "ios", DIST / f"Webspace-{v}-ios-xcode.zip", f"Webspace-{v}-ios")
+            case "server":
+                package_server(v)
+    cmd_checksums(DIST)
+
+
+def cmd_checksums(folder: Path) -> None:
+    lines = []
+    for f in sorted(folder.iterdir()):
+        if f.is_file() and f.name != "SHA256SUMS":
+            lines.append(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n")
+    (folder / "SHA256SUMS").write_text("".join(lines))
+    print("".join(lines), end="")
+
+
+# --- crash reports (plan M6.9) -----------------------------------------------
+
+
+def cmd_crash_test() -> None:
+    """Gate for M6.9: a forced crash leaves a crash report on the next start.
+    Runs the client headless with --crash-test (OS.crash), then once more;
+    the second run prints the report path (CrashReporter)."""
+    g = godot()
+    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
+    first = subprocess.run([g, "--headless", "--path", CLIENT, "--", "--crash-test"],
+                           capture_output=True, text=True, timeout=120)
+    print(first.stdout[-2000:], first.stderr[-2000:])
+    if first.returncode == 0:
+        sys.exit("crash-test: the forced crash did not crash")
+    second = subprocess.run([g, "--headless", "--path", CLIENT, "--quit-after", "30"],
+                            capture_output=True, text=True, timeout=120)
+    out = second.stdout + second.stderr
+    print(out[-2000:])
+    if "webspace: crash report saved" not in out:
+        sys.exit("crash-test: no crash report after the forced crash")
+    print("crash-test: report written")
+
+
 # --- main -------------------------------------------------------------------
 
 
@@ -565,6 +741,17 @@ def main() -> None:
 
     sub.add_parser("theme", help="regenerate client/ui/theme.tres from the design tokens")
 
+    r = sub.add_parser("package", help="release files into dist/ (export TARGET --release first)")
+    r.add_argument("what", nargs="+", choices=["windows", "android", "ios", "server"])
+
+    c = sub.add_parser("checksums", help="write SHA256SUMS for a folder of release files")
+    c.add_argument("folder", type=Path, nargs="?", default=DIST)
+
+    sub.add_parser("crash-test", help="force a crash and check that a crash report follows")
+
+    v = sub.add_parser("version", help="print the app version (VERSION, or WEBSPACE_VERSION from a tag)")
+    v.add_argument("--check", action="store_true", help="fail if WEBSPACE_VERSION differs from VERSION")
+
     args = ap.parse_args()
     match args.cmd:
         case "assets":
@@ -587,6 +774,14 @@ def main() -> None:
             cmd_smoke(args.apk, args.timeout, args.shot)
         case "theme":
             cmd_theme()
+        case "package":
+            cmd_package(args.what)
+        case "checksums":
+            cmd_checksums(args.folder)
+        case "crash-test":
+            cmd_crash_test()
+        case "version":
+            cmd_version(args.check)
 
 
 if __name__ == "__main__":

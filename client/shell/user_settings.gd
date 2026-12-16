@@ -42,6 +42,10 @@ const THEME := "webspace/theme"
 const SPACE_COLORS := "webspace/space_colors"
 ## Release builds: the full debug panel (debug builds always have it).
 const DEV_TOOLS := "webspace/dev_tools"
+## Send crash reports (CrashReporter) to CRASH_SERVER, a server of the
+## user's own; off by default.
+const CRASH_REPORTS := "webspace/crash_reports"
+const CRASH_SERVER := "webspace/crash_server"
 
 const DEFAULTS := {
 	FRAME_RATE: "auto",
@@ -62,6 +66,8 @@ const DEFAULTS := {
 	DEV_TOOLS: false,
 	THEME: "dark",
 	SPACE_COLORS: true,
+	CRASH_REPORTS: false,
+	CRASH_SERVER: "",
 }
 
 

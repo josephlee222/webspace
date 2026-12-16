@@ -12,13 +12,14 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND CMAKE_OSX_SYSROOT AND NOT IS_ABSOLUTE "$
     set(CMAKE_OSX_SYSROOT "${_webspace_sdk_path}" CACHE PATH "iOS SDK path" FORCE)
 endif()
 
-project(webspace_native VERSION 0.1.0 LANGUAGES CXX)
+project(webspace_native VERSION 0.1.0 LANGUAGES C CXX)
 
 # ---------------------------------------------------------------------------
 # Options
 # ---------------------------------------------------------------------------
 option(WEBSPACE_BUILD_BINDINGS "Build the Godot GDExtension (needs godot-cpp)" ON)
 option(WEBSPACE_BUILD_TESTS "Build Catch2 unit tests for native/core" ON)
+option(WEBSPACE_FUZZ "Build libFuzzer targets for native/core (clang only)" OFF)
 set(WEBSPACE_GODOT_TARGET "template_debug" CACHE STRING "godot-cpp target: template_debug | template_release | editor")
 
 set(CMAKE_CXX_STANDARD 20)
@@ -35,6 +36,15 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded")
 
 include(FetchContent)
 include(cmake/Platform.cmake)
+
+if(WEBSPACE_FUZZ)
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+        message(FATAL_ERROR "WEBSPACE_FUZZ needs clang (libFuzzer)")
+    endif()
+    # Instrument everything, so coverage reaches into webspace_core.
+    add_compile_options(-fsanitize=fuzzer-no-link,address,undefined -fno-sanitize-recover=undefined -g)
+    add_link_options(-fsanitize=address,undefined)
+endif()
 
 # ---------------------------------------------------------------------------
 # core: plain C++20, never includes Godot headers (see CLAUDE.md rule 3)
@@ -56,6 +66,10 @@ if(WEBSPACE_BUILD_BINDINGS)
     set(GODOTCPP_TARGET "${WEBSPACE_GODOT_TARGET}" CACHE STRING "" FORCE)
     FetchContent_MakeAvailable(godot-cpp)
     add_subdirectory(bindings)
+endif()
+
+if(WEBSPACE_FUZZ)
+    add_subdirectory(core/fuzz)
 endif()
 
 # ---------------------------------------------------------------------------

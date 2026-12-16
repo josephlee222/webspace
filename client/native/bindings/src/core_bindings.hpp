@@ -1,0 +1,49 @@
+#pragma once
+// GDScript access to core URL and manifest parsing. Results are Dictionaries
+// so scripts can read them without extra wrapper classes:
+//   var u := WebspaceUrl.parse_input("192.168.1.20:8080/plaza")
+//   if u.ok: print(u.url, u.secure)
+
+#include <godot_cpp/classes/object.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/packed_byte_array.hpp>
+#include <godot_cpp/variant/string.hpp>
+
+#include <string>
+#include <string_view>
+
+namespace webspace {
+
+godot::String to_godot(std::string_view s);
+std::string to_std(const godot::String& s);
+
+class WebspaceUrl : public godot::Object {
+    GDCLASS(WebspaceUrl, godot::Object)
+
+protected:
+    static void _bind_methods();
+
+public:
+    // { ok, error, url, origin, scheme, host, port, path, fragment,
+    //   without_fragment, secure, local }
+    static godot::Dictionary parse_input(const godot::String& text);
+    static godot::Dictionary parse(const godot::String& text);
+    static godot::Dictionary resolve(const godot::String& base, const godot::String& reference);
+};
+
+class WebspaceManifest : public godot::Object {
+    GDCLASS(WebspaceManifest, godot::Object)
+
+protected:
+    static void _bind_methods();
+
+public:
+    // { ok, error (code name), message, manifest: { title, description,
+    //   thumbnail, scene: {url, sha256, bytes}, scene_desktop, chunks: [...],
+    //   spawn, gravity, sky, realtime_url, max_users, auth_mode,
+    //   asset_origins, allowed_origins } }
+    static godot::Dictionary parse(const godot::PackedByteArray& bytes, const godot::String& manifest_url);
+    static godot::String media_type();
+};
+
+}  // namespace webspace

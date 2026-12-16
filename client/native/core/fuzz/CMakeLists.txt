@@ -1,0 +1,6 @@
+# libFuzzer targets (clang only). Each links webspace_core built with the same
+# sanitizers, set by the top-level WEBSPACE_FUZZ option.
+add_executable(fuzz_manifest fuzz_manifest.cpp)
+target_link_libraries(fuzz_manifest PRIVATE webspace_core)
+target_link_options(fuzz_manifest PRIVATE -fsanitize=fuzzer,address,undefined)
+target_compile_options(fuzz_manifest PRIVATE -fsanitize=fuzzer,address,undefined)

@@ -8,6 +8,12 @@ else()
 endif()
 
 target_sources(webspace PRIVATE
+    src/asset_downloader.cpp
+    src/asset_downloader.hpp
+    src/core_bindings.cpp
+    src/core_bindings.hpp
+    src/godot_http.cpp
+    src/godot_http.hpp
     src/register_types.cpp
     src/register_types.hpp
     src/webspace_info.cpp
@@ -28,3 +34,16 @@ set_target_properties(webspace PROPERTIES
     ARCHIVE_OUTPUT_DIRECTORY "$<1:${WEBSPACE_BIN_DIR}>"
     PDB_OUTPUT_DIRECTORY "$<1:${WEBSPACE_BIN_DIR}>"
 )
+
+# iOS: Godot links the extension as one static archive, but a static library
+# does not carry its dependencies. Merge webspace_core (with yyjson) and
+# godot-cpp into libwebspace so the Xcode project needs only this file.
+if(WEBSPACE_PLATFORM STREQUAL "ios")
+    add_custom_command(TARGET webspace POST_BUILD
+        COMMAND libtool -static -no_warning_for_no_symbols -o "$<TARGET_FILE:webspace>.merged"
+                "$<TARGET_FILE:webspace>" "$<TARGET_FILE:webspace_core>" "$<TARGET_FILE:godot-cpp>"
+        COMMAND ${CMAKE_COMMAND} -E rename "$<TARGET_FILE:webspace>.merged" "$<TARGET_FILE:webspace>"
+        COMMENT "Merging webspace_core and godot-cpp into $<TARGET_FILE_NAME:webspace>"
+        VERBATIM
+    )
+endif()

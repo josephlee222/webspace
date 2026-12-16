@@ -6,7 +6,13 @@ C++20 GDExtension for 3D Webspace.
 | --- | --- |
 | `core/` | Plain C++20. Never includes Godot headers, so it can be unit-tested and reused. |
 | `core/tests/` | Catch2 tests for `core/`. |
+| `core/fuzz/` | libFuzzer targets for parsers of untrusted input (`-DWEBSPACE_FUZZ=ON`, clang). |
 | `bindings/` | Thin Godot-facing classes that wrap `core/`. Built against godot-cpp. |
+
+Core modules: `url` (address bar and URL rules), `sha256`, `manifest` (space.json v1, yyjson),
+`cache` (content-addressed AssetCache), `download` (Downloader over the `HttpTransport` interface in
+`http.hpp`; the bindings implement it with Godot's HTTPClient). GDScript sees them as `WebspaceUrl`,
+`WebspaceManifest` and `AssetDownloader`.
 
 Build output goes to `client/bin/`, where `webspace.gdextension` expects it.
 
@@ -19,6 +25,17 @@ ctest --test-dir build/native --output-on-failure
 ```
 
 Core-only (fast, no godot-cpp download): add `-DWEBSPACE_BUILD_BINDINGS=OFF`.
+
+Fuzzing (Linux, needs `libclang-rt-18-dev`):
+
+```
+CC=clang CXX=clang++ cmake -S client/native -B build/fuzz -G Ninja -DWEBSPACE_FUZZ=ON \
+  -DWEBSPACE_BUILD_BINDINGS=OFF -DWEBSPACE_BUILD_TESTS=OFF
+cmake --build build/fuzz
+build/fuzz/core/fuzz/fuzz_manifest -max_total_time=60 client/native/core/fuzz/corpus/manifest
+```
+
+Note: running libFuzzer on the corpus folder adds new inputs to it; copy it first, as CI does.
 
 ## Presets
 

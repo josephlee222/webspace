@@ -1,0 +1,359 @@
+#include "webspace/core/manifest.hpp"
+
+#include <yyjson.h>
+
+#include <charconv>
+#include <cmath>
+#include <memory>
+#include <string_view>
+
+#include "webspace/core/sha256.hpp"
+
+namespace webspace::core {
+
+const char* to_string(ManifestError e) {
+    switch (e) {
+        case ManifestError::None:
+            return "none";
+        case ManifestError::TooLarge:
+            return "too large";
+        case ManifestError::InvalidJson:
+            return "invalid JSON";
+        case ManifestError::NotAManifest:
+            return "not a webspace manifest";
+        case ManifestError::UpdateNeeded:
+            return "update needed";
+        case ManifestError::MissingField:
+            return "missing field";
+        case ManifestError::InvalidField:
+            return "invalid field";
+        case ManifestError::OriginNotAllowed:
+            return "origin not allowed";
+    }
+    return "unknown";
+}
+
+bool parse_version(std::string_view s, Version& out) {
+    int parts[3] = {0, 0, 0};
+    size_t i = 0;
+    for (int n = 0; n < 3; ++n) {
+        const char* first = s.data() + i;
+        const char* last = s.data() + s.size();
+        auto [p, ec] = std::from_chars(first, last, parts[n]);
+        if (ec != std::errc() || p == first || parts[n] < 0) return false;
+        i = static_cast<size_t>(p - s.data());
+        if (i == s.size()) break;
+        if (s[i] != '.' || n == 2) return false;
+        ++i;
+        if (i == s.size()) return false;  // "1." is not a version
+    }
+    out = {parts[0], parts[1], parts[2]};
+    return true;
+}
+
+int compare(const Version& a, const Version& b) {
+    if (a.major != b.major) return a.major < b.major ? -1 : 1;
+    if (a.minor != b.minor) return a.minor < b.minor ? -1 : 1;
+    if (a.patch != b.patch) return a.patch < b.patch ? -1 : 1;
+    return 0;
+}
+
+bool Manifest::allows_origin(const Url& u) const {
+    const std::string o = u.origin();
+    if (o == url.origin()) return true;
+    for (const auto& a : asset_origins) {
+        if (a == o) return true;
+    }
+    return false;
+}
+
+namespace {
+
+struct DocDeleter {
+    void operator()(yyjson_doc* d) const { yyjson_doc_free(d); }
+};
+
+// Collects the first error; every reader returns false once one is set.
+class Reader {
+public:
+    explicit Reader(Manifest& m) : m_(m) {}
+
+    ManifestError error = ManifestError::None;
+    std::string message;
+
+    bool fail(ManifestError e, std::string msg) {
+        if (error == ManifestError::None) {
+            error = e;
+            message = std::move(msg);
+        }
+        return false;
+    }
+
+    // Optional string field. False only when present and not a string.
+    bool str(yyjson_val* obj, const char* key, const std::string& where, std::string& out) {
+        yyjson_val* v = yyjson_obj_get(obj, key);
+        if (!v) return true;
+        if (!yyjson_is_str(v)) return fail(ManifestError::InvalidField, where + key + " must be a string");
+        out.assign(yyjson_get_str(v), yyjson_get_len(v));
+        return true;
+    }
+
+    bool url(std::string_view ref, const std::string& field, Url& out) {
+        UrlError ue = UrlError::None;
+        auto u = m_.url.resolve(ref, &ue);
+        if (!u) return fail(ManifestError::InvalidField, field + ": " + to_string(ue));
+        out = std::move(*u);
+        return true;
+    }
+
+    // An asset URL must also be on an allowed origin.
+    bool asset_url(std::string_view ref, const std::string& field, Url& out) {
+        if (!url(ref, field, out)) return false;
+        if (!m_.allows_origin(out)) {
+            return fail(ManifestError::OriginNotAllowed,
+                        field + ": " + out.origin() + " is not listed in assetOrigins");
+        }
+        return true;
+    }
+
+    bool asset(yyjson_val* v, const std::string& field, ManifestAsset& out) {
+        if (!yyjson_is_obj(v)) return fail(ManifestError::InvalidField, field + " must be an object");
+        yyjson_val* u = yyjson_obj_get(v, "url");
+        if (!u) return fail(ManifestError::MissingField, field + ".url is required");
+        if (!yyjson_is_str(u)) return fail(ManifestError::InvalidField, field + ".url must be a string");
+        if (!asset_url({yyjson_get_str(u), yyjson_get_len(u)}, field + ".url", out.url)) return false;
+
+        if (yyjson_val* h = yyjson_obj_get(v, "sha256")) {
+            std::string_view hex =
+                yyjson_is_str(h) ? std::string_view{yyjson_get_str(h), yyjson_get_len(h)} : std::string_view{};
+            if (!Sha256::is_hex_digest(hex)) {
+                return fail(ManifestError::InvalidField, field + ".sha256 must be 64 hex digits");
+            }
+            out.sha256.assign(hex);
+            for (auto& c : out.sha256) {
+                if (c >= 'A' && c <= 'F') c = static_cast<char>(c - 'A' + 'a');
+            }
+        }
+        if (yyjson_val* b = yyjson_obj_get(v, "bytes")) {
+            if (!yyjson_is_uint(b)) {
+                return fail(ManifestError::InvalidField, field + ".bytes must be a non-negative integer");
+            }
+            out.bytes = yyjson_get_uint(b);
+        }
+        return true;
+    }
+
+    bool vec3(yyjson_val* v, const std::string& field, std::array<double, 3>& out) {
+        if (!yyjson_is_arr(v) || yyjson_arr_size(v) != 3) {
+            return fail(ManifestError::InvalidField, field + " must be [x, y, z]");
+        }
+        for (size_t i = 0; i < 3; ++i) {
+            yyjson_val* n = yyjson_arr_get(v, i);
+            if (!yyjson_is_num(n)) return fail(ManifestError::InvalidField, field + " must hold numbers");
+            out[i] = yyjson_get_num(n);
+            if (!std::isfinite(out[i])) return fail(ManifestError::InvalidField, field + " must be finite");
+        }
+        return true;
+    }
+
+private:
+    Manifest& m_;
+};
+
+bool read_scene(Reader& r, yyjson_val* scene, Manifest& m) {
+    if (!scene) return r.fail(ManifestError::MissingField, "scene is required");
+    if (!yyjson_is_obj(scene)) return r.fail(ManifestError::InvalidField, "scene must be an object");
+    yyjson_val* mobile = yyjson_obj_get(scene, "mobile");
+    yyjson_val* desktop = yyjson_obj_get(scene, "desktop");
+    if (!mobile && !desktop) return r.asset(scene, "scene", m.scene);
+    // Tiered: the mobile scene is the baseline every device can load.
+    if (!mobile) return r.fail(ManifestError::MissingField, "scene.mobile is required when scene.desktop is set");
+    if (!r.asset(mobile, "scene.mobile", m.scene)) return false;
+    if (desktop) {
+        m.scene_desktop.emplace();
+        if (!r.asset(desktop, "scene.desktop", *m.scene_desktop)) return false;
+    }
+    return true;
+}
+
+bool read_chunks(Reader& r, yyjson_val* chunks, Manifest& m) {
+    if (!chunks) return true;
+    if (!yyjson_is_arr(chunks)) return r.fail(ManifestError::InvalidField, "chunks must be an array");
+    const size_t n = yyjson_arr_size(chunks);
+    if (n > kMaxChunks) {
+        return r.fail(ManifestError::InvalidField, "chunks has more than " + std::to_string(kMaxChunks) + " entries");
+    }
+    m.chunks.reserve(n);
+    size_t i = 0, max = 0;
+    yyjson_val* c = nullptr;
+    yyjson_arr_foreach(chunks, i, max, c) {
+        const std::string field = "chunks[" + std::to_string(i) + "]";
+        ManifestChunk& out = m.chunks.emplace_back();
+        if (!r.asset(c, field, out.asset)) return false;
+        yyjson_val* id = yyjson_obj_get(c, "id");
+        if (!yyjson_is_str(id) || yyjson_get_len(id) == 0) {
+            return r.fail(ManifestError::MissingField, field + ".id is required");
+        }
+        out.id.assign(yyjson_get_str(id), yyjson_get_len(id));
+        yyjson_val* b = yyjson_obj_get(c, "bounds");
+        if (!yyjson_is_arr(b) || yyjson_arr_size(b) != 2) {
+            return r.fail(ManifestError::InvalidField, field + ".bounds must be [[min], [max]]");
+        }
+        if (!r.vec3(yyjson_arr_get(b, 0), field + ".bounds[0]", out.min)) return false;
+        if (!r.vec3(yyjson_arr_get(b, 1), field + ".bounds[1]", out.max)) return false;
+        for (int k = 0; k < 3; ++k) {
+            if (out.min[k] > out.max[k]) return r.fail(ManifestError::InvalidField, field + ".bounds min is above max");
+        }
+    }
+    return true;
+}
+
+bool read_realtime(Reader& r, yyjson_val* rt, Manifest& m) {
+    if (!rt) return true;
+    if (!yyjson_is_obj(rt)) return r.fail(ManifestError::InvalidField, "realtime must be an object");
+    std::string url;
+    if (!r.str(rt, "url", "realtime.", url)) return false;
+    if (!url.empty()) {
+        // Same rules as http(s): wss:// anywhere, ws:// only on the LAN.
+        // Map the scheme, resolve (relative URLs are allowed), map back.
+        std::string_view u = url;
+        std::string mapped;
+        if (u.starts_with("wss://"))
+            mapped = "https://" + std::string(u.substr(6));
+        else if (u.starts_with("ws://"))
+            mapped = "http://" + std::string(u.substr(5));
+        else if (u.find("://") == std::string_view::npos)
+            mapped = url;  // relative to the manifest
+        else
+            return r.fail(ManifestError::InvalidField, "realtime.url must be wss:// (or ws:// on a LAN)");
+        Url resolved;
+        if (!r.url(mapped, "realtime.url", resolved)) return false;
+        const std::string s = resolved.str();
+        m.realtime_url = (resolved.is_secure() ? "wss" : "ws") + s.substr(resolved.scheme().size());
+    }
+    if (yyjson_val* mu = yyjson_obj_get(rt, "maxUsers")) {
+        if (!yyjson_is_uint(mu) || yyjson_get_uint(mu) > 100000) {
+            return r.fail(ManifestError::InvalidField, "realtime.maxUsers must be an integer from 0 to 100000");
+        }
+        m.max_users = static_cast<int>(yyjson_get_uint(mu));
+    }
+    return true;
+}
+
+bool read_environment(Reader& r, yyjson_val* env, Manifest& m) {
+    if (!env) return true;
+    if (!yyjson_is_obj(env)) return r.fail(ManifestError::InvalidField, "environment must be an object");
+    if (yyjson_val* g = yyjson_obj_get(env, "gravity")) {
+        if (!yyjson_is_num(g) || !std::isfinite(yyjson_get_num(g)) || std::fabs(yyjson_get_num(g)) > 1000.0) {
+            return r.fail(ManifestError::InvalidField, "environment.gravity must be a number from -1000 to 1000");
+        }
+        m.gravity = yyjson_get_num(g);
+    }
+    std::string sky;
+    if (!r.str(env, "sky", "environment.", sky)) return false;
+    if (!sky.empty()) {
+        Url u;
+        if (!r.asset_url(sky, "environment.sky", u)) return false;
+        m.sky = std::move(u);
+    }
+    return true;
+}
+
+bool read_asset_origins(Reader& r, yyjson_val* list, Manifest& m) {
+    if (!list) return true;
+    if (!yyjson_is_arr(list)) return r.fail(ManifestError::InvalidField, "assetOrigins must be an array");
+    if (yyjson_arr_size(list) > 64) return r.fail(ManifestError::InvalidField, "assetOrigins has more than 64 entries");
+    size_t i = 0, max = 0;
+    yyjson_val* v = nullptr;
+    yyjson_arr_foreach(list, i, max, v) {
+        const std::string field = "assetOrigins[" + std::to_string(i) + "]";
+        if (!yyjson_is_str(v)) return r.fail(ManifestError::InvalidField, field + " must be a string");
+        UrlError ue = UrlError::None;
+        // Absolute only: an origin is never relative to the manifest.
+        auto u = Url::parse({yyjson_get_str(v), yyjson_get_len(v)}, &ue);
+        if (!u) return r.fail(ManifestError::InvalidField, field + ": " + to_string(ue));
+        m.asset_origins.push_back(u->origin());
+    }
+    return true;
+}
+
+}  // namespace
+
+Manifest::Result Manifest::parse(std::span<const uint8_t> bytes, const Url& manifest_url, Version client) {
+    Result res;
+    auto fail = [&](ManifestError e, std::string msg) {
+        res.error = e;
+        res.message = std::move(msg);
+        return std::move(res);
+    };
+    if (bytes.size() > kMaxManifestBytes) {
+        return fail(ManifestError::TooLarge, "manifest is larger than " + std::to_string(kMaxManifestBytes) + " bytes");
+    }
+
+    yyjson_read_err jerr{};
+    // Without YYJSON_READ_INSITU the input is only read, so the cast is safe.
+    std::unique_ptr<yyjson_doc, DocDeleter> doc(yyjson_read_opts(
+        reinterpret_cast<char*>(const_cast<uint8_t*>(bytes.data())), bytes.size(), YYJSON_READ_NOFLAG, nullptr, &jerr));
+    if (!doc) {
+        return fail(ManifestError::InvalidJson,
+                    std::string(jerr.msg ? jerr.msg : "parse error") + " at byte " + std::to_string(jerr.pos));
+    }
+    yyjson_val* root = yyjson_doc_get_root(doc.get());
+    if (!yyjson_is_obj(root)) return fail(ManifestError::NotAManifest, "manifest must be a JSON object");
+
+    // format first: a manifest from a newer format may not parse as v1.
+    yyjson_val* format = yyjson_obj_get(root, "format");
+    if (!yyjson_is_str(format)) return fail(ManifestError::NotAManifest, "format is missing");
+    const std::string_view fmt{yyjson_get_str(format), yyjson_get_len(format)};
+    if (fmt != kManifestFormat) {
+        if (fmt.starts_with("webspace/")) {
+            return fail(ManifestError::UpdateNeeded,
+                        "this client reads webspace/1, the space needs " + std::string(fmt));
+        }
+        return fail(ManifestError::NotAManifest, "unknown format " + std::string(fmt));
+    }
+
+    Manifest m;
+    m.url = manifest_url;
+    Reader r(m);
+
+    if (yyjson_val* mc = yyjson_obj_get(root, "minClient")) {
+        Version need{};
+        if (!yyjson_is_str(mc) || !parse_version({yyjson_get_str(mc), yyjson_get_len(mc)}, need)) {
+            return fail(ManifestError::InvalidField, "minClient must be a version like \"0.1.0\"");
+        }
+        if (compare(client, need) < 0) {
+            return fail(ManifestError::UpdateNeeded,
+                        "the space needs client " + std::string(yyjson_get_str(mc)) + " or newer");
+        }
+        m.min_client = need;
+    }
+
+    yyjson_val* title = yyjson_obj_get(root, "title");
+    if (!title) return fail(ManifestError::MissingField, "title is required");
+    if (!r.str(root, "title", "", m.title)) return fail(r.error, r.message);
+    if (m.title.empty()) return fail(ManifestError::MissingField, "title is required");
+    std::string thumbnail;
+    bool ok = r.str(root, "description", "", m.description) && r.str(root, "thumbnail", "", thumbnail) &&
+              r.str(root, "spawn", "", m.spawn) && read_asset_origins(r, yyjson_obj_get(root, "assetOrigins"), m);
+    if (ok && !thumbnail.empty()) {
+        Url u;
+        ok = r.asset_url(thumbnail, "thumbnail", u);
+        if (ok) m.thumbnail = std::move(u);
+    }
+    if (ok) {
+        if (yyjson_val* auth = yyjson_obj_get(root, "auth")) {
+            ok = yyjson_is_obj(auth) ? r.str(auth, "mode", "auth.", m.auth_mode)
+                                     : r.fail(ManifestError::InvalidField, "auth must be an object");
+        }
+    }
+    ok = ok && read_scene(r, yyjson_obj_get(root, "scene"), m) && read_chunks(r, yyjson_obj_get(root, "chunks"), m) &&
+         read_environment(r, yyjson_obj_get(root, "environment"), m) &&
+         read_realtime(r, yyjson_obj_get(root, "realtime"), m);
+    if (!ok) return fail(r.error, r.message);
+
+    res.manifest = std::move(m);
+    return res;
+}
+
+}  // namespace webspace::core

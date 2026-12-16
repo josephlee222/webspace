@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=64 format=3]
+[gd_resource type="Theme" load_steps=65 format=3]
 
 [ext_resource type="FontFile" path="res://ui/fonts/VarelaRound-Regular.ttf" id="varela"]
 
@@ -591,6 +591,19 @@ corner_radius_bottom_left = 16
 corner_detail = 6
 anti_aliasing_size = 0.8
 
+[sub_resource type="StyleBoxFlat" id="chipcard"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+bg_color = Color(0.101961, 0.129412, 0.188235, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+corner_detail = 6
+anti_aliasing_size = 0.8
+
 [sub_resource type="StyleBoxFlat" id="sheet"]
 content_margin_left = 20.0
 content_margin_top = 16.0
@@ -1029,6 +1042,8 @@ PanelContainer/styles/panel = SubResource("panel")
 Panel/styles/panel = SubResource("panel_plain")
 Card/base_type = &"PanelContainer"
 Card/styles/panel = SubResource("card")
+ChipCard/base_type = &"PanelContainer"
+ChipCard/styles/panel = SubResource("chipcard")
 Sheet/base_type = &"PanelContainer"
 Sheet/styles/panel = SubResource("sheet")
 Toast/base_type = &"PanelContainer"

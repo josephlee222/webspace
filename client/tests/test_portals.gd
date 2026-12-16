@@ -114,6 +114,7 @@ func test_card_previews_cancels_and_goes() -> void:
 	await _until(func() -> bool: return card.title_label.text == "Hall")
 	assert_eq(card.title_label.text, "Hall", "title comes from the target's manifest")
 	_runtime.portal_exited.emit(p.ToB)
+	Motion.finish_now(card)
 	assert_false(card.visible, "stepping back cancels")
 	for i in 20:
 		await get_tree().process_frame
@@ -123,6 +124,7 @@ func test_card_previews_cancels_and_goes() -> void:
 	var r := await _do(func() -> void: _runtime.portal_entered.emit(p.ToGallery))
 	assert_eq(r.kind, "loaded")
 	assert_eq(_runtime.current_manifest.title, "Gallery")
+	Motion.finish_now(card)
 	assert_false(card.visible)
 
 
@@ -133,6 +135,7 @@ func test_card_skips_same_space_links() -> void:
 	assert_eq((await _open(_a.url("/plaza"))).kind, "loaded")
 	watch_signals(_runtime)
 	_runtime.portal_entered.emit(_portals().ToFountain)
+	Motion.finish_now(card)
 	assert_false(card.visible)
 	assert_signal_emitted(_runtime, "teleport_requested")
 

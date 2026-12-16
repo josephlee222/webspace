@@ -22,5 +22,7 @@ Every toolchain and dependency version used by the project. Upgrade only in a de
 | Mesh decode (M5) | meshoptimizer (decoder sources only) | v1.3 (commit 9e1f07b) | `client/native/core/CMakeLists.txt` |
 | Space packing (M5) | gltfpack (release binaries, sha256-pinned) | 1.3 | `tools/build.py` |
 | City image (M5) | gltfpack built from source: meshoptimizer 9e1f07b + zeux/basis_universal 88e813c | 1.3 | `deploy/city.Dockerfile` |
+| UI font (M6) | Varela Round (SIL OFL 1.1), from google/fonts `ofl/varelaround`, sha256 e1e47eb6… | 2023 release | `client/ui/fonts/` |
+| UI icons (M6) | Lucide (ISC), copied from `lucide-static` | 1.93.0 | `client/ui/icons/`, `client/ui/icons.gd` |
 | Crypto | Monocypher | 4.0.2 | `client/native/core/CMakeLists.txt` |
 | CI runners | GitHub Actions | `ubuntu-24.04`, `windows-2025`, `macos-15` | `.github/workflows/` |

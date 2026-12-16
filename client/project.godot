@@ -16,6 +16,7 @@ config/project_settings_override="user://settings.cfg"
 
 Ui="*res://ui/ui.gd"
 Motion="*res://shell/motion.gd"
+Places="*res://shell/places/places.gd"
 
 [display]
 

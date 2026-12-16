@@ -22,6 +22,8 @@ target_sources(webspace PRIVATE
     src/godot_http.hpp
     src/godot_websocket.cpp
     src/godot_websocket.hpp
+    src/places_store.cpp
+    src/places_store.hpp
     src/register_types.cpp
     src/register_types.hpp
     src/room_connection.cpp

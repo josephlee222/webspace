@@ -77,6 +77,8 @@ func test_back_closes_sheets_then_goes_back_then_home() -> void:
 	Motion.finish_now(main.history_sheet)
 	assert_false(main.history_sheet.is_open())
 	main.handle_back()
-	assert_true(main._on_start, "nothing to close and no history: the start page")
+	assert_false(main._on_start, "no history: the first Back only warns")
+	main.handle_back()
+	assert_true(main._on_start, "nothing to close and no history: Back twice goes to the start page")
 	get_viewport().disable_3d = false
 	OS.low_processor_usage_mode = false

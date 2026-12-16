@@ -79,6 +79,13 @@ public:
     void set_simulated_latency_ms(int64_t ms);
     int64_t get_simulated_latency_ms() const;
 
+    // The app went to the background: leave the room if it stays there
+    // longer than grace_ms (the room thread keeps time; the main loop may be
+    // halted). resume() cancels that and returns true if the room was left,
+    // so the caller joins again.
+    void pause(int64_t grace_ms);
+    bool resume();
+
     static godot::String public_key_of(const godot::PackedByteArray& seed);
 
 private:
@@ -103,6 +110,8 @@ private:
     std::unique_ptr<core::RoomClient> client_;
     std::thread thread_;
     std::atomic<bool> quit_{false};
+    std::atomic<int64_t> leave_at_us_{0};  // 0: not paused
+    std::atomic<bool> left_paused_{false};
 
     mutable std::mutex mu_;
     Mailbox in_;

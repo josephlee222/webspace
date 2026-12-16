@@ -27,7 +27,7 @@ godot --headless --path client --quit
 | Preset | Output | Notes |
 | --- | --- | --- |
 | Windows Desktop | `export/windows/Webspace.exe` + `.pck` | x86_64, D3D12 fallback bundled |
-| Android | `export/android/Webspace.apk` | arm64-v8a, min SDK 24, target SDK 36 (template defaults); CI signs with a throwaway debug keystore |
+| Android | `export/android/Webspace.apk` | arm64-v8a, min SDK 29 (Android 10, as the native library), target SDK 36; CI signs with a throwaway debug keystore |
 | iOS | `export/ios/Webspace.xcodeproj` | Xcode project only (`export_project_only`), iOS 16+; sign and build in Xcode. Set the `IOS_TEAM_ID` repository secret to fill the team ID |
 
 Locally (builds the library first):

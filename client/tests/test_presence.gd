@@ -195,6 +195,34 @@ func test_chat_panel_shows_messages() -> void:
 	assert_false(panel.visible, "hidden after leaving")
 
 
+func test_room_is_left_in_the_background_and_joined_on_return() -> void:
+	if _wsd_pid <= 0:
+		pending("set WSD_BIN to run room tests against a real wsd")
+		return
+	var pa := _presence(_avatar(), "Ada")
+	var pb := _presence(_avatar(), "Bo")
+	assert_true(pa.join(_manifest()) and pb.join(_manifest()))
+	await _until(func() -> bool: return pa.state == "joined" and pb.state == "joined" and pb.users().size() == 2, 10.0)
+	var first: RefCounted = pa.room
+	pa.room.pause(0)  # PresenceSync.on_paused() with no grace
+	await _until(func() -> bool: return not first.is_running(), 5.0)
+	await _until(func() -> bool: return pb.users().size() == 1, 5.0)
+	assert_eq(pb.users().size(), 1, "the others see Ada leave instead of freezing")
+	watch_signals(pa)
+	pa.on_resumed()
+	assert_signal_emitted_with_parameters(pa, "problem", ["connection_lost", "Reconnecting after the app was in the background"])
+	await _until(func() -> bool: return pa.state == "joined" and pb.users().size() == 2, 10.0)
+	assert_eq(pa.state, "joined", "back in the room")
+	assert_ne(pa.room, first, "a new connection")
+	# A short pause is forgiven.
+	pa.on_paused()
+	pa.on_resumed()
+	assert_eq(pa.state, "joined")
+	assert_false(pa.room.resume(), "nothing was left")
+	pa.leave()
+	pb.leave()
+
+
 # --- helpers ----------------------------------------------------------------
 
 

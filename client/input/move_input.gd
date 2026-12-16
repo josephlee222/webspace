@@ -22,8 +22,19 @@ var look_scale := 1.0
 var invert_y := false
 
 ## True while the person types in the shell (address bar): movement, run
-## and jump read as idle so keys do not walk the avatar.
-var suspended := false
+## and jump read as idle so keys do not walk the avatar. Turning it on also
+## drops the touch stick (review B1), and TouchControls lets go of its
+## fingers (suspended_changed).
+var suspended := false:
+	set(v):
+		if v == suspended:
+			return
+		suspended = v
+		if v:
+			release_touch()
+		suspended_changed.emit(v)
+
+signal suspended_changed(on: bool)
 
 var _touch_move := Vector2.ZERO
 var _look := Vector2.ZERO  # x = yaw (right +), y = pitch (down +), radians
@@ -79,6 +90,12 @@ func consume_jump() -> bool:
 		_jump_until_msec = 0
 		return true
 	return false
+
+
+## Forgets touch movement (the stick finger is gone or no longer counts).
+func release_touch() -> void:
+	_touch_move = Vector2.ZERO
+	_run_toggled = false
 
 
 func set_touch_move(v: Vector2) -> void:

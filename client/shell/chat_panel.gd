@@ -17,6 +17,10 @@ signal typing_changed(typing: bool)
 
 const MAX_LINES := 50
 const SHEET_LINES := 30
+## Height of the chat sheet's log, and the least it shrinks to (two lines)
+## when the keyboard leaves little room.
+const SHEET_LOG_DP := 96.0
+const SHEET_LOG_MIN_DP := 44.0
 const MAX_CHARS := 500  # server limit
 const FADE_AFTER := 10.0  # seconds without activity before the log fades
 
@@ -174,7 +178,16 @@ func _place_sheet() -> void:
 	if sa:
 		safe_bottom = sa.margins.w
 	var lift := maxf(kb - safe_bottom, 0.0)
+	# Phones held sideways are 360 to 411 dp tall, and the keyboard takes
+	# half: shrink the log down to two lines before the sheet would leave the
+	# screen, and never let its top go past the safe area (review B4).
+	var room := maxf(size.y - lift, 0.0)
+	sheet_scroll.custom_minimum_size.y = Ui.dp(SHEET_LOG_DP)
 	var h := chat_sheet.get_combined_minimum_size().y
+	if h > room:
+		sheet_scroll.custom_minimum_size.y = maxf(Ui.dp(SHEET_LOG_MIN_DP), Ui.dp(SHEET_LOG_DP) - (h - room))
+		h = chat_sheet.get_combined_minimum_size().y
+	h = minf(h, room)
 	chat_sheet.offset_bottom = -lift
 	chat_sheet.offset_top = -lift - h
 
@@ -288,7 +301,7 @@ func _build_sheet() -> void:
 	close_button.name = "CloseChat"
 	head.add_child(close_button)
 	sheet_scroll = ScrollContainer.new()
-	sheet_scroll.custom_minimum_size.y = Ui.dp(96)
+	sheet_scroll.custom_minimum_size.y = Ui.dp(SHEET_LOG_DP)
 	sheet_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(sheet_scroll)
 	sheet_log = VBoxContainer.new()

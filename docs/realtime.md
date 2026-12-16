@@ -130,8 +130,8 @@ Every refused Input, Chat or Emote is a strike; strikes drain at 1/s and the
 
 Bans: keys in `[realtime] banned` in `wsd.toml` (reloaded live) are refused at
 `/api/session/verify` (`banned`) and at the socket. The room manager also
-bans and kicks at runtime (`Manager.Ban`, `Manager.Kick`), for the admin page
-in M6. Behind a reverse proxy, set `trust_proxy = true` so the per-address
+bans and kicks at runtime (`Manager.Ban`, `Manager.Kick`), from the admin
+page ([hosting.md](hosting.md#admin-page)). Behind a reverse proxy, set `trust_proxy = true` so the per-address
 limit uses `X-Forwarded-For` instead of the proxy's address.
 
 ## Load test

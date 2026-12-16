@@ -36,7 +36,7 @@ func startServer(t *testing.T) *httptest.Server {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler, rooms := newHandler(log, h, config.Realtime{MaxConnsPerIP: 3})
+	handler, rooms := newHandler(log, h, config.Realtime{MaxConnsPerIP: 3}, config.Admin{})
 	srv := httptest.NewServer(handler)
 	t.Cleanup(func() { rooms.Close(); srv.Close() })
 	return srv

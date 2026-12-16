@@ -113,6 +113,7 @@ const (
 	evChat
 	evEmote
 	evKick
+	evList
 )
 
 type event struct {
@@ -125,6 +126,7 @@ type event struct {
 	target uint32             // evKick: user id, or 0 to match key
 	key    string             // evKick: public key
 	joined chan struct{}      // evJoin: closed once the Welcome is queued
+	users  chan []User        // evList: gets the room's users
 }
 
 // Room is one running instance of a space.
@@ -218,6 +220,9 @@ func (r *Room) drain() {
 				ev.client.finish()
 				close(ev.joined)
 			}
+			if ev.users != nil {
+				ev.users <- nil
+			}
 		default:
 			return
 		}
@@ -242,6 +247,14 @@ func (r *Room) handle(ev event) {
 	}
 	if ev.kind == evKick {
 		r.kickWhere(ev)
+		return
+	}
+	if ev.kind == evList {
+		out := make([]User, len(r.clients))
+		for i, x := range r.clients {
+			out[i] = User{ID: x.id, Name: x.Name, Key: x.Key}
+		}
+		ev.users <- out
 		return
 	}
 	if r.index(c) < 0 {

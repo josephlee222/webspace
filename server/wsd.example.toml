@@ -16,8 +16,8 @@ data_dir = "./spaces"          # relative to this file
 # allow = ["<base64url key>"]  # auth = "allowlist": Ed25519 public keys that may join
 # max_users = 64               # a full room opens another instance of the space
 #
-# /api and /rt belong to wsd itself (session API, realtime socket); no space
-# or redirect can use them.
+# /api, /rt and /admin belong to wsd itself (session API, realtime socket,
+# admin page); no space or redirect can use them.
 
 # Optional: multiplayer limits.
 # [realtime]
@@ -30,3 +30,20 @@ data_dir = "./spaces"          # relative to this file
 # [[redirect]]
 # path = "/gallery"
 # to = "https://other.example/gallery"
+
+# Optional: the admin page at /admin (rooms, kick, ban, reload). It always
+# works from the server itself; a token lets other machines in. Read at start.
+# [admin]
+# token = "..."                # 16+ characters; open /admin?token=... once
+
+# Optional: serve HTTPS directly instead of behind a proxy (docs/hosting.md).
+# Read at start-up. With [tls], listen defaults to ":443".
+# [tls]
+# acme = true                  # certificates from Let's Encrypt, renewed automatically
+# domains = ["spaces.example.com"]
+# email = "you@example.com"    # optional
+# cache_dir = "certs"          # keep between restarts (rate limits)
+# directory_url = "..."        # another ACME CA, e.g. Let's Encrypt staging
+# http_listen = ":80"          # ACME HTTP-01 + redirect to HTTPS; "off" to close
+# cert_file = "fullchain.pem"  # or: files another tool renews (checked every minute)
+# key_file = "privkey.pem"

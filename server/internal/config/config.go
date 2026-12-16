@@ -23,6 +23,18 @@
 //	[[redirect]]         # this path now lives on another server
 //	path = "/gallery"
 //	to = "https://other.example/gallery"
+//
+//	[admin]
+//	token = "..."        # at least 16 characters; without it /admin works only from localhost
+//
+//	[tls]                # serve HTTPS directly (see docs/hosting.md)
+//	acme = true          # get and renew certificates from Let's Encrypt
+//	domains = ["spaces.example.com"]
+//	email = "you@example.com"   # optional, for expiry notices
+//	cache_dir = "certs"  # certificates and the ACME account key
+//	http_listen = ":80"  # ACME HTTP-01 challenges and redirects to HTTPS
+//	cert_file = "..."    # or: a certificate you manage yourself
+//	key_file = "..."
 package config
 
 import (
@@ -50,7 +62,18 @@ type Config struct {
 	Spaces    []Space    `toml:"space"`
 	Redirects []Redirect `toml:"redirect"`
 	Realtime  Realtime   `toml:"realtime"`
+	Admin     Admin      `toml:"admin"`
 }
+
+// Admin configures the /admin page. It is read at start-up.
+type Admin struct {
+	// Token lets remote browsers in. Without it, only requests from the
+	// same machine (loopback, no proxy headers) reach /admin.
+	Token string `toml:"token"`
+}
+
+// MinAdminToken is the shortest token accepted.
+const MinAdminToken = 16
 
 // Realtime holds the multiplayer limits. MaxConnsPerIP and TrustProxy are
 // read at start-up; Banned is reloaded with the rest of the file.
@@ -68,11 +91,22 @@ type Redirect struct {
 	To   string `toml:"to"`   // absolute http(s) URL
 }
 
-// TLS settings (ACME arrives in M6.5; until then wsd runs behind a proxy or on a LAN).
+// TLS makes wsd serve HTTPS itself, with certificates from an ACME CA
+// (Let's Encrypt by default) or from files. Read at start-up. Without it wsd
+// serves plain HTTP, for a reverse proxy or a LAN.
 type TLS struct {
-	ACME    bool     `toml:"acme"`
-	Domains []string `toml:"domains"`
+	ACME         bool     `toml:"acme"`
+	Domains      []string `toml:"domains"`
+	Email        string   `toml:"email"`
+	CacheDir     string   `toml:"cache_dir"`     // default "certs", next to wsd.toml
+	DirectoryURL string   `toml:"directory_url"` // ACME directory; default Let's Encrypt
+	HTTPListen   string   `toml:"http_listen"`   // default ":80"; "off" to disable
+	CertFile     string   `toml:"cert_file"`
+	KeyFile      string   `toml:"key_file"`
 }
+
+// Enabled reports whether wsd serves HTTPS itself.
+func (t TLS) Enabled() bool { return t.ACME || t.CertFile != "" }
 
 // Space is one served space.
 type Space struct {
@@ -86,7 +120,7 @@ type Space struct {
 
 // Reserved paths belong to wsd itself (session API and realtime socket), so
 // no space, redirect or scanned folder can use them.
-var Reserved = []string{"/api", "/rt"}
+var Reserved = []string{"/api", "/rt", "/admin"}
 
 // IsReserved reports whether p is, or is under, a reserved path.
 func IsReserved(p string) bool {
@@ -106,11 +140,14 @@ func ValidKey(k string) bool {
 
 // Defaults for anything wsd.toml leaves out.
 const (
-	DefaultListen   = ":8080"
-	DefaultDataDir  = "./spaces"
-	DefaultAuth     = "open"
-	DefaultMaxUsers = 64
-	DefaultMaxConns = 8
+	DefaultListen     = ":8080"
+	DefaultDataDir    = "./spaces"
+	DefaultAuth       = "open"
+	DefaultMaxUsers   = 64
+	DefaultMaxConns   = 8
+	DefaultTLSListen  = ":443"
+	DefaultHTTPListen = ":80"
+	DefaultCertCache  = "certs"
 )
 
 // Load reads a wsd.toml file. Relative data_dir values resolve against the
@@ -131,6 +168,14 @@ func Load(file string) (*Config, error) {
 	if c.DataDir != "" && !filepath.IsAbs(c.DataDir) {
 		c.DataDir = filepath.Join(filepath.Dir(file), c.DataDir)
 	}
+	if c.TLS.ACME && c.TLS.CacheDir == "" {
+		c.TLS.CacheDir = DefaultCertCache
+	}
+	for _, p := range []*string{&c.TLS.CacheDir, &c.TLS.CertFile, &c.TLS.KeyFile} {
+		if *p != "" && !filepath.IsAbs(*p) {
+			*p = filepath.Join(filepath.Dir(file), *p)
+		}
+	}
 	c.applyDefaults()
 	return &c, c.check()
 }
@@ -145,6 +190,12 @@ func Default(dataDir string) *Config {
 func (c *Config) applyDefaults() {
 	if c.Listen == "" {
 		c.Listen = DefaultListen
+		if c.TLS.Enabled() {
+			c.Listen = DefaultTLSListen
+		}
+	}
+	if c.TLS.Enabled() && c.TLS.HTTPListen == "" {
+		c.TLS.HTTPListen = DefaultHTTPListen
 	}
 	if c.DataDir == "" {
 		c.DataDir = DefaultDataDir
@@ -208,6 +259,10 @@ func (c *Config) check() error {
 			errs = append(errs, fmt.Errorf("realtime.banned: %q is not a base64url Ed25519 public key", k))
 		}
 	}
+	if t := c.Admin.Token; t != "" && len(t) < MinAdminToken {
+		errs = append(errs, fmt.Errorf("admin.token must be at least %d characters", MinAdminToken))
+	}
+	errs = append(errs, c.TLS.check()...)
 	for i, r := range c.Redirects {
 		where := fmt.Sprintf("redirect[%d]", i)
 		p, err := CleanPath(r.Path)
@@ -231,6 +286,30 @@ func (c *Config) check() error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+func (t TLS) check() []error {
+	var errs []error
+	files := t.CertFile != "" || t.KeyFile != ""
+	switch {
+	case t.ACME && files:
+		errs = append(errs, errors.New("tls: use acme or cert_file/key_file, not both"))
+	case t.ACME && len(t.Domains) == 0:
+		errs = append(errs, errors.New("tls.acme needs at least one entry in tls.domains"))
+	case files && (t.CertFile == "" || t.KeyFile == ""):
+		errs = append(errs, errors.New("tls: cert_file and key_file go together"))
+	}
+	for _, d := range t.Domains {
+		if d == "" || strings.ContainsAny(d, "/:* ") || strings.HasPrefix(d, ".") || strings.HasSuffix(d, ".") {
+			errs = append(errs, fmt.Errorf("tls.domains: %q is not a host name", d))
+		}
+	}
+	if t.DirectoryURL != "" {
+		if u, err := url.Parse(t.DirectoryURL); err != nil || u.Scheme != "https" || u.Host == "" {
+			errs = append(errs, fmt.Errorf("tls.directory_url %q: want an https URL", t.DirectoryURL))
+		}
+	}
+	return errs
 }
 
 // CleanPath checks a URL path for a space: it starts with "/", has no

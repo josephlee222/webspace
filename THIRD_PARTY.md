@@ -14,4 +14,8 @@ pinned in [VERSIONS.md](VERSIONS.md).
 | FlatBuffers | Realtime protocol | Apache-2.0 | upstream repository |
 | Varela Round | UI font | SIL Open Font License 1.1 | [client/ui/fonts/OFL.txt](client/ui/fonts/OFL.txt) |
 | Lucide icons (only the ones used) | UI icons | ISC | [client/ui/icons/LICENSE](client/ui/icons/LICENSE) |
+| BurntSushi/toml | wsd.toml parsing (server) | MIT | upstream repository |
+| coder/websocket | Realtime socket (server) | ISC | upstream repository |
+| golang.org/x/crypto, x/net, x/text | ACME certificates (server) | BSD-3-Clause | upstream repository |
+| Pebble (test tool, not shipped) | ACME tests | MPL-2.0 | upstream repository |
 | gltfpack (build tool, not shipped) | Packing spaces | MIT | upstream repository |

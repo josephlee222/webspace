@@ -12,6 +12,9 @@ signal typing_changed(typing: bool)
 const MAX_LINES := 50
 const MAX_CHARS := 500  # server limit
 const FADE_AFTER := 10.0  # seconds without activity before the log fades
+const STATUS_LINE := 48.0  # height kept free for the HUD status line
+const PEOPLE_ROW := 40.0
+const PEOPLE_MAX_HEIGHT := 260.0
 
 var presence: PresenceSync
 
@@ -105,6 +108,8 @@ func _build_log() -> void:
 	var box := VBoxContainer.new()
 	box.name = "Chat"
 	box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 12)
+	box.offset_bottom = -STATUS_LINE  # keep the status line below readable
+	box.offset_top = -STATUS_LINE
 	box.custom_minimum_size = Vector2(380, 0)
 	box.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -151,13 +156,16 @@ func _build_log() -> void:
 func _build_people() -> void:
 	people_panel = PanelContainer.new()
 	people_panel.name = "People"
-	people_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
+	# Top right, under the address bar: clear of the jump button and the
+	# look area at the bottom right.
+	people_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
+	people_panel.offset_top = 64
 	people_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	people_panel.custom_minimum_size = Vector2(240, 0)
 	people_panel.visible = false
 	add_child(people_panel)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 260)
+	scroll.name = "Scroll"
 	people_panel.add_child(scroll)
 	people_list = VBoxContainer.new()
 	people_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -212,8 +220,9 @@ func _on_submit(text: String) -> void:
 		close_input()
 		return
 	if presence:
+		# Not added here: the room echoes every message to everyone, the
+		# sender included, so it shows once, and only if it was delivered.
 		presence.send_chat(text)
-		add_line(presence.user_name(presence.your_id), text)
 
 
 func _on_password(text: String) -> void:
@@ -280,3 +289,6 @@ func _refresh_people() -> void:
 			mute.toggled.connect(func(on: bool) -> void: presence.mute(id, on))
 			row.add_child(mute)
 		people_list.add_child(row)
+	# As tall as the list, up to a cap; scrolls beyond it.
+	var scroll := people_list.get_parent() as ScrollContainer
+	scroll.custom_minimum_size.y = minf(list.size() * PEOPLE_ROW, PEOPLE_MAX_HEIGHT)

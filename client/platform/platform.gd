@@ -91,6 +91,18 @@ static func power_save() -> bool:
 	return pm != null and bool(pm.isPowerSaveMode())
 
 
+## Milliseconds since the process started. Android counts from the
+## process start (android.os.Process), so JVM and engine start-up are
+## included, as Android vitals count them; elsewhere from engine start.
+static func uptime_ms() -> int:
+	if _android_activity() != null:
+		var proc: Object = JavaClassWrapper.wrap("android.os.Process")
+		var clock: Object = JavaClassWrapper.wrap("android.os.SystemClock")
+		if proc and clock:
+			return int(clock.elapsedRealtime()) - int(proc.getStartElapsedRealtime())
+	return Time.get_ticks_msec()
+
+
 ## Keeps the screen awake (in a space) or lets it sleep (review B10).
 static func keep_screen_on(on: bool) -> void:
 	if DisplayServer.get_name() != "headless":

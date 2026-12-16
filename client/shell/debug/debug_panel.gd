@@ -43,6 +43,8 @@ var chunks: ChunkStreamer
 var runtime: Object  # SpaceRuntime
 var presence: Object  # PresenceSync
 var tools: DebugTools
+## Process start to the first frame, ms (0 = not known yet).
+var startup_ms := 0
 
 var frames := SampleRing.new(1200)
 var rtts := SampleRing.new(120)  # 30 s at 4 Hz
@@ -234,7 +236,7 @@ func performance_text() -> String:
 			QualityManager.Tier.keys()[quality.tier].to_lower(), quality.render_scale,
 			"%d fps" % quality.fps_cap if quality.fps_cap > 0 else "none",
 			" (%s)" % ", ".join(why) if not why.is_empty() else ""])
-	lines.append("Heat %s" % _thermal_name())
+	lines.append("Heat %s%s" % [_thermal_name(), " · start-up %.1f s" % (startup_ms / 1000.0) if startup_ms > 0 else ""])
 	lines.append("%s · %s" % [RenderingServer.get_current_rendering_driver_name(), RenderingServer.get_video_adapter_name()])
 	return "\n".join(lines)
 

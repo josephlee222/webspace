@@ -82,6 +82,7 @@ func _ready() -> void:
 	$HUD.add_child(ui)
 	$HUD/Status.reparent(ui, false)
 	DebugLog.install()  # from the start, so the debug menu's Log tab has start-up lines
+	RenderingServer.frame_post_draw.connect(_on_first_frame, CONNECT_ONE_SHOT)
 	overlay = DebugPanel.new()
 	add_child(overlay)
 	if "--debug-overlay" in OS.get_cmdline_user_args():
@@ -582,7 +583,17 @@ func _set_typing(field: StringName, typing: bool) -> void:
 	_update_touch()
 
 
+## Cold start time (Android review P7): logged for the smoke test and shown
+## in the debug menu. Android flags apps that take over 5 s.
+func _on_first_frame() -> void:
+	var ms := Platform.uptime_ms()
+	print("webspace: first frame %d ms" % ms)
+	if overlay:
+		overlay.startup_ms = ms
+
+
 func _on_space_loaded(url: String, manifest: Dictionary, root: Node3D, spawn: Transform3D, info: SpaceInfo) -> void:
+	print("webspace: space ready %s" % (url if url != "" else runtime.current_file))
 	quality.apply_to_scene(root)
 	if url == "":  # a local file: no manifest spawn, use the home default
 		spawn = info.pick_spawn("", HOME_SPAWN)

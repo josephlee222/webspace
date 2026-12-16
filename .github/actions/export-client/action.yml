@@ -2,7 +2,7 @@ name: Export client
 description: Export one Godot preset (debug) with its GDExtension library and upload it.
 inputs:
   target:
-    description: tools/build.py export target (windows, android, ios)
+    description: tools/build.py export target (windows, android, android-emulator, ios)
     required: true
   lib:
     description: GDExtension target whose artifact to bundle, e.g. windows-x64
@@ -10,6 +10,9 @@ inputs:
   artifact:
     description: Name of the uploaded artifact
     required: true
+  fetch-lib:
+    description: Download the library artifact ("false" when this job just built it into client/bin)
+    default: "true"
   ios-team-id:
     description: Apple team ID for the iOS preset (placeholder when empty)
     default: ""
@@ -20,6 +23,7 @@ runs:
       with:
         python-version: "3.13"
     - name: Fetch GDExtension library
+      if: inputs.fetch-lib == 'true'
       uses: actions/download-artifact@v4
       with:
         name: gdextension-${{ inputs.lib }}
@@ -31,7 +35,7 @@ runs:
     # merged into the manifest only there). Godot installs the build
     # template into client/android on export; Gradle fetches its plugins.
     - name: Gradle cache
-      if: inputs.target == 'android'
+      if: startsWith(inputs.target, 'android')
       uses: actions/cache@v4
       with:
         path: |
@@ -40,7 +44,7 @@ runs:
         key: gradle-godot-4.8-${{ hashFiles('client/export_presets.cfg') }}
         restore-keys: gradle-godot-4.8-
     - name: Android SDK, build-tools and debug keystore
-      if: inputs.target == 'android'
+      if: startsWith(inputs.target, 'android')
       shell: bash
       run: |
         { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;36.1.0" "platforms;android-36" > /dev/null

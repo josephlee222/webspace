@@ -1,0 +1,233 @@
+extends GutTest
+## M4.2/M4.7-M4.9: per-origin identity, PresenceSync and chat.
+##
+## The room tests run against a real wsd: set WSD_BIN to its path (CI builds
+## it). Without it they are skipped, and the unit tests still run.
+
+const GlbBuilder := preload("res://tests/helpers/glb_builder.gd")
+
+var _wsd_pid := -1
+var _port := 0
+var _data := ""
+var _store_path := ""
+
+
+func before_all() -> void:
+	var bin := OS.get_environment("WSD_BIN")
+	if bin == "" or not FileAccess.file_exists(bin):
+		return
+	_data = OS.get_cache_dir().path_join("webspace-gut-wsd-%d" % Time.get_ticks_usec())
+	var dir := _data.path_join("room")
+	DirAccess.make_dir_recursive_absolute(dir)
+	var glb := GlbBuilder.space({"lobby": [0, 0, 0]}, [])
+	var f := FileAccess.open(dir.path_join("scene.glb"), FileAccess.WRITE)
+	f.store_buffer(glb)
+	f.close()
+	var m := {"format": "webspace/1", "title": "Room", "scene": {"url": "scene.glb"}, "spawn": "lobby"}
+	f = FileAccess.open(dir.path_join("space.json"), FileAccess.WRITE)
+	f.store_string(JSON.stringify(m))
+	f.close()
+	_port = _free_port()
+	_wsd_pid = OS.create_process(bin, ["serve", "-dir", _data, "-listen", "127.0.0.1:%d" % _port])
+	# Wait until it answers.
+	for i in 100:
+		var c := StreamPeerTCP.new()
+		if c.connect_to_host("127.0.0.1", _port) == OK:
+			for j in 10:
+				c.poll()
+				if c.get_status() == StreamPeerTCP.STATUS_CONNECTED:
+					c.disconnect_from_host()
+					return
+				OS.delay_msec(10)
+		OS.delay_msec(50)
+
+
+func after_all() -> void:
+	if _wsd_pid > 0:
+		OS.kill(_wsd_pid)
+	if _data != "":
+		_remove_dir(_data)
+
+
+func before_each() -> void:
+	_store_path = OS.get_cache_dir().path_join("webspace-gut-id-%d/seeds.cfg" % Time.get_ticks_usec())
+
+
+func after_each() -> void:
+	_remove_dir(_store_path.get_base_dir())
+
+
+# --- identity ---------------------------------------------------------------
+
+
+func test_identity_is_per_origin_and_persists() -> void:
+	var store := IdentityStore.new(_store_path)
+	var a := store.seed_for("https://a.example.org/plaza/space.json")
+	assert_eq(a.size(), 32)
+	assert_eq(store.seed_for("https://A.example.org:443/other"), a, "same origin, same seed")
+	var b := store.seed_for("https://b.example.org/plaza")
+	assert_ne(a, b, "another origin gets another identity")
+	assert_ne(store.seed_for("https://a.example.org:8443/"), a, "port is part of the origin")
+
+	var again := IdentityStore.new(_store_path)
+	assert_eq(again.seed_for("https://a.example.org/x"), a, "survives a restart")
+	assert_eq(again.origins().size(), 3)
+	again.forget("https://a.example.org/")
+	assert_ne(IdentityStore.new(_store_path).seed_for("https://a.example.org/"), a, "forget makes a new person")
+	assert_eq(store.seed_for("not a url"), PackedByteArray())
+
+
+func test_public_key_comes_from_the_seed() -> void:
+	if not ClassDB.class_exists("RoomConnection"):
+		pending("GDExtension not loaded")
+		return
+	var store := IdentityStore.new(_store_path)
+	var seed := store.seed_for("https://a.example.org/")
+	var key: String = ClassDB.class_call_static("RoomConnection", "public_key_of", seed)
+	assert_eq(key.length(), 43, "32 bytes, base64url without padding")
+	assert_eq(ClassDB.class_call_static("RoomConnection", "public_key_of", seed), key)
+
+
+func test_space_path_from_manifest_url() -> void:
+	if not ClassDB.class_exists("WebspaceUrl"):
+		pending("GDExtension not loaded")
+		return
+	assert_eq(PresenceSync.space_path("https://h.example/plaza/space.json"), "/plaza")
+	assert_eq(PresenceSync.space_path("https://h.example/a/b/space.json"), "/a/b")
+	assert_eq(PresenceSync.space_path("https://h.example/space.json"), "/")
+	assert_eq(PresenceSync.space_path(""), "")
+
+
+func test_single_player_spaces_do_not_join() -> void:
+	var p := _presence(_avatar())
+	assert_false(p.join({"url": "https://h.example/plaza/space.json", "realtime_session": ""}))
+	assert_null(p.room)
+
+
+# --- rooms (real wsd) -------------------------------------------------------
+
+
+func test_two_people_see_each_other_and_chat() -> void:
+	if _wsd_pid <= 0:
+		pending("set WSD_BIN to run room tests against a real wsd")
+		return
+	var ada := _avatar()
+	var bo := _avatar()
+	ada.global_position = Vector3(1, 0, 0)
+	bo.global_position = Vector3(-1, 0, 0)
+	var pa := _presence(ada, "Ada")
+	var pb := _presence(bo, "Bo")
+	var manifest := _manifest()
+	assert_true(pa.join(manifest))
+	assert_true(pb.join(manifest))
+	await _until(func() -> bool: return pa.state == "joined" and pb.state == "joined", 10.0)
+	assert_eq(pa.state, "joined")
+	assert_eq(pb.state, "joined")
+	await _until(func() -> bool: return pa.users().size() == 2 and pb.users().size() == 2, 5.0)
+	assert_eq(pb.user_name(pa.your_id), "Ada")
+
+	# Bo sees Ada, interpolated towards where she walks.
+	await _until(func() -> bool: return pb.remote(pa.your_id) != null, 5.0)
+	var seen := pb.remote(pa.your_id)
+	assert_not_null(seen, "a RemoteAvatar for Ada")
+	if seen == null:
+		return
+	assert_eq(seen.name_tag.text, "Ada")
+	ada.teleport(Transform3D(Basis(), Vector3(3, 0, 2)))
+	await _until(func() -> bool: return seen.position.distance_to(Vector3(3, 0, 2)) < 0.05, 5.0)
+	assert_almost_eq(seen.position.distance_to(Vector3(3, 0, 2)), 0.0, 0.05)
+
+	# Chat, with a bubble over the speaker.
+	watch_signals(pb)
+	pa.send_chat("hello bo")
+	await _until(func() -> bool: return get_signal_emit_count(pb, "chat_received") > 0, 5.0)
+	assert_signal_emitted_with_parameters(pb, "chat_received", [pa.your_id, "Ada", "hello bo"])
+	assert_true(seen.bubble.visible)
+	assert_eq(seen.bubble.text, "hello bo")
+
+	# Muted people's messages are dropped.
+	pb.mute(pa.your_id)
+	assert_true(pb.is_muted(pa.your_id))
+	pa.send_chat("muted")
+	pa.send_chat("x")  # 2/s limit: still within the burst
+	for i in 30:
+		await get_tree().process_frame
+	await get_tree().create_timer(0.5).timeout
+	assert_eq(get_signal_emit_count(pb, "chat_received"), 1)
+
+	# Leaving removes the avatar on the other side.
+	var ada_id := pa.your_id
+	pa.leave()
+	await _until(func() -> bool: return pb.remote(ada_id) == null, 5.0)
+	assert_null(pb.remote(ada_id))
+	assert_eq(pb.users().size(), 1)
+
+
+func test_chat_panel_shows_messages() -> void:
+	if _wsd_pid <= 0:
+		pending("set WSD_BIN to run room tests against a real wsd")
+		return
+	var pa := _presence(_avatar(), "Ada")
+	var pb := _presence(_avatar(), "Bo")
+	var panel := ChatPanel.new()
+	panel.presence = pb
+	add_child_autofree(panel)
+	assert_true(pa.join(_manifest()) and pb.join(_manifest()))
+	await _until(func() -> bool: return pa.state == "joined" and pb.state == "joined", 10.0)
+	assert_true(panel.visible, "shown once in a room")
+	pa.send_chat("hi")
+	await _until(func() -> bool: return panel.log_box.get_child_count() > 0, 5.0)
+	assert_eq((panel.log_box.get_child(0) as Label).text, "Ada: hi")
+	assert_eq(panel.people_button.text, "People 2")
+	pb.leave()
+	assert_false(panel.visible, "hidden after leaving")
+
+
+# --- helpers ----------------------------------------------------------------
+
+
+func _manifest() -> Dictionary:
+	var base := "http://127.0.0.1:%d" % _port
+	return {"url": base + "/room/space.json", "realtime_session": base + "/api/session"}
+
+
+func _avatar() -> AvatarController:
+	var a := AvatarController.new()
+	a.process_mode = Node.PROCESS_MODE_DISABLED  # posed by the test, not physics
+	add_child_autofree(a)
+	return a
+
+
+func _presence(avatar: AvatarController, who := "Guest") -> PresenceSync:
+	var p := PresenceSync.new()
+	p.identity = IdentityStore.new(_store_path.get_base_dir().path_join("%s-%d.cfg" % [who, randi()]))
+	p.display_name = who
+	add_child_autofree(p)
+	p.track(avatar)
+	return p
+
+
+func _until(cond: Callable, seconds: float) -> void:
+	var end := Time.get_ticks_msec() + int(seconds * 1000)
+	while not cond.call() and Time.get_ticks_msec() < end:
+		await get_tree().process_frame
+
+
+static func _free_port() -> int:
+	var s := TCPServer.new()
+	for p in range(18900, 19100):
+		if s.listen(p, "127.0.0.1") == OK:
+			s.stop()
+			return p
+	return 0
+
+
+static func _remove_dir(path: String) -> void:
+	var d := DirAccess.open(path)
+	if d == null:
+		return
+	for f in d.get_files():
+		d.remove(f)
+	for sub in d.get_directories():
+		_remove_dir(path.path_join(sub))
+	DirAccess.remove_absolute(path)

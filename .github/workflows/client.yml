@@ -2,10 +2,10 @@ name: client
 
 on:
   pull_request:
-    paths: ["client/**", "samples/**", "tools/*gut.sh", "tools/gen-assets.sh", "tools/gltfgen/**", ".github/workflows/client.yml", ".github/actions/**"]
+    paths: ["client/**", "samples/**", "server/**", "proto/go/**", "tools/*gut.sh", "tools/gen-assets.sh", "tools/gltfgen/**", ".github/workflows/client.yml", ".github/actions/**"]
   push:
     branches: [main]
-    paths: ["client/**", "samples/**", "tools/*gut.sh", "tools/gen-assets.sh", "tools/gltfgen/**", ".github/workflows/client.yml", ".github/actions/**"]
+    paths: ["client/**", "samples/**", "server/**", "proto/go/**", "tools/*gut.sh", "tools/gen-assets.sh", "tools/gltfgen/**", ".github/workflows/client.yml", ".github/actions/**"]
 
 concurrency:
   group: client-${{ github.ref }}
@@ -91,8 +91,17 @@ jobs:
             cp "$corpus"* "$work"/
             "build/fuzz/core/fuzz/fuzz_$name" -max_total_time=60 "$work"
           done
+      # The room tests (test_presence.gd) run two clients against a real wsd.
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: Build wsd
+        run: cd server && go build -o "$RUNNER_TEMP/wsd" ./cmd/wsd
       - uses: ./.github/actions/setup-godot
       - name: GUT tests
+        env:
+          WSD_BIN: ${{ runner.temp }}/wsd
         run: tools/run-gut.sh
 
   # Library builds are split by runner OS: hosted macOS runners are often not

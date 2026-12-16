@@ -1,0 +1,155 @@
+#pragma once
+// RoomClient: one client's connection to a space's room (docs/realtime.md).
+//
+// It runs the session challenge, opens the socket, says Hello, applies
+// delta snapshots, sends the local avatar at the tick rate, pings for clock
+// sync, and reconnects with backoff when the connection drops. Everything
+// happens in step(), called in a loop by one thread (the bindings' room
+// thread); results come out through take_events() and take_snapshots().
+// RoomClient is not thread-safe: the owner serialises access.
+
+#include <array>
+#include <atomic>
+#include <cstdint>
+#include <deque>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "webspace/core/http.hpp"
+#include "webspace/core/identity.hpp"
+#include "webspace/core/websocket.hpp"
+
+namespace webspace::core {
+
+struct RoomOptions {
+    std::string session_url;  // absolute http(s) URL of the session API
+    std::string space_path;   // "/plaza"
+    std::string name;
+    std::string avatar_url;
+    std::string client_version;
+};
+
+// Pose in metres, m/s and a unit quaternion (x, y, z, w).
+struct Pose {
+    std::array<float, 3> pos{};
+    std::array<float, 3> vel{};
+    std::array<float, 4> rot{0, 0, 0, 1};
+    uint8_t anim = 0;
+    uint8_t flags = 0;
+};
+
+struct RemoteAvatar {
+    uint32_t id = 0;
+    Pose pose;
+};
+
+// Everyone the client knows about at one server tick, dead-reckoned to it.
+struct ResolvedSnapshot {
+    uint32_t tick = 0;
+    std::vector<RemoteAvatar> avatars;  // sorted by id
+};
+
+struct RoomUser {
+    uint32_t id = 0;
+    std::string name;
+    std::string avatar_url;
+    std::string key;
+};
+
+enum class RoomState {
+    Idle,
+    Authenticating,  // session challenge in progress
+    Connecting,      // socket opening
+    Joining,         // Hello sent, waiting for Welcome
+    Joined,
+    Waiting,        // backing off before reconnecting
+    NeedsPassword,  // set_password() continues
+    Stopped,        // gave up for good (kicked, banned, stop())
+};
+
+const char* to_string(RoomState s);
+
+struct RoomEvent {
+    enum class Type { State, Welcome, Join, Leave, Chat, Emote, Error, Kicked, Correction };
+    Type type = Type::State;
+    RoomState state = RoomState::Idle;  // State
+    uint32_t id = 0;                    // Welcome: your id; Leave/Chat/Emote: user
+    int code = 0;                       // Error: ErrorCode; Kicked: KickReason; Emote: emote id
+    std::string text;                   // Chat text, Error/Kicked/State message
+    std::vector<RoomUser> users;        // Welcome: everyone (you included); Join: the newcomer
+    Pose pose;                          // Correction: where the server has you
+    uint16_t instance = 0;              // Welcome
+    uint8_t tick_rate = 0;              // Welcome
+};
+
+class RoomClient {
+public:
+    // Times are a monotonic clock in microseconds (any epoch).
+    RoomClient(HttpTransport& http, WsTransport& ws, const Identity::Seed& seed, RoomOptions options);
+    ~RoomClient();
+
+    void step(int64_t now_us);
+
+    void set_local(const Pose& pose);    // latest local avatar state
+    void teleported();                   // the next Input carries the teleport flag
+    void chat(const std::string& text);  // trimmed by the server to 500 characters
+    void emote(uint16_t id);
+    void set_password(const std::string& password);  // after NeedsPassword
+    // Thread-safe: may be called while step() blocks on the session request.
+    void stop();
+
+    std::vector<RoomEvent> take_events();
+    std::vector<ResolvedSnapshot> take_snapshots();
+
+    RoomState state() const { return state_; }
+    uint32_t your_id() const { return your_id_; }
+    int rtt_ms() const { return rtt_us_ < 0 ? -1 : static_cast<int>(rtt_us_ / 1000); }
+    // Server clock minus local clock, from the best Ping (microseconds).
+    int64_t clock_offset_us() const { return offset_us_; }
+    uint8_t tick_rate() const { return tick_rate_; }
+    const std::string& public_key() const { return key_text_; }
+
+    // Reconnect delay after the n-th failure in a row (1 s doubling to 30 s).
+    static int64_t backoff_us(int failures);
+
+private:
+    struct Impl;
+    void set_state(RoomState s, const std::string& message = {});
+    void authenticate();
+    void handle_frame(const std::vector<uint8_t>& frame, int64_t now_us);
+    void send_input(int64_t now_us);
+    void send_ping(int64_t now_us);
+    void drop_connection(const std::string& why, bool retry, int64_t now_us);
+
+    HttpTransport& http_;
+    WsTransport& ws_;
+    Identity identity_;
+    std::string key_text_;
+    RoomOptions opt_;
+    std::string password_;
+    std::unique_ptr<Impl> impl_;
+
+    std::atomic<bool> stop_{false};
+    RoomState state_ = RoomState::Idle;
+    int failures_ = 0;
+    int64_t wait_until_us_ = 0;
+    int64_t phase_start_us_ = 0;
+    int64_t last_rx_us_ = 0;
+    int64_t next_input_us_ = 0;
+    int64_t next_ping_us_ = 0;
+    int64_t rtt_us_ = -1;
+    int64_t offset_us_ = 0;
+    uint32_t your_id_ = 0;
+    uint8_t tick_rate_ = 20;
+    uint32_t seq_ = 0;
+    bool has_local_ = false;
+    bool teleport_ = false;
+    Pose local_;
+    std::vector<std::string> outbox_chat_;
+    std::vector<uint16_t> outbox_emote_;
+    std::vector<RoomEvent> events_;
+    std::vector<ResolvedSnapshot> snapshots_;
+};
+
+}  // namespace webspace::core

@@ -13,6 +13,9 @@ extends CharacterBody3D
 enum State { IDLE, WALK, RUN, JUMP, FALL, LAND }
 
 signal state_changed(state: State)
+## teleport() moved the avatar (spawn, portal, respawn): PresenceSync tells
+## the server so the jump is not treated as speeding.
+signal teleported(xf: Transform3D)
 
 const RADIUS := 0.35
 const HEIGHT := 1.75
@@ -110,6 +113,7 @@ func teleport(xf: Transform3D) -> void:
 		visual.rotation.y = yaw
 	_visual_offset = Vector3.ZERO
 	reset_physics_interpolation()
+	teleported.emit(xf)
 
 
 ## Gravity strength in m/s² (positive pulls down). Spaces set it from the

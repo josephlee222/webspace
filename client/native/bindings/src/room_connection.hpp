@@ -1,0 +1,113 @@
+#pragma once
+// RoomConnection: GDScript front of core::RoomClient + core::PresenceBuffer.
+//
+//   var room := RoomConnection.new()
+//   room.start(session_url, "/plaza", seed, "Ada", "")
+//   # every frame:
+//   room.set_local_pose(pos, vel, rot, anim, flags)
+//   for e in room.poll(): ...          # events, see poll()
+//   for a in room.sample(): ...        # remote avatars, interpolated
+//
+// The room thread runs the session, socket and protocol (CLAUDE.md rule 4);
+// the main thread only exchanges small messages with it under a mutex.
+
+#include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/packed_byte_array.hpp>
+#include <godot_cpp/variant/quaternion.hpp>
+#include <godot_cpp/variant/string.hpp>
+#include <godot_cpp/variant/vector3.hpp>
+
+#include <atomic>
+#include <memory>
+#include <mutex>
+#include <thread>
+#include <vector>
+
+#include "webspace/core/presence.hpp"
+#include "webspace/core/room_client.hpp"
+
+namespace webspace {
+
+class GodotHttpTransport;
+class GodotWsTransport;
+
+class RoomConnection : public godot::RefCounted {
+    GDCLASS(RoomConnection, godot::RefCounted)
+
+protected:
+    static void _bind_methods();
+
+public:
+    RoomConnection();
+    ~RoomConnection() override;
+
+    // seed: the 32-byte identity secret for the session's origin.
+    bool start(const godot::String& session_url, const godot::String& space_path, const godot::PackedByteArray& seed,
+               const godot::String& name, const godot::String& avatar_url);
+    void stop();
+    bool is_running() const;
+
+    void set_local_pose(const godot::Vector3& position, const godot::Vector3& velocity,
+                        const godot::Quaternion& rotation, int64_t anim, int64_t flags);
+    void teleported();
+    void send_chat(const godot::String& text);
+    void send_emote(int64_t id);
+    void submit_password(const godot::String& password);
+
+    // Events since the last call, oldest first. Each is a Dictionary with
+    // "type": state {state, message} | welcome {id, instance, tick_rate,
+    // users} | join {user} | leave {id} | chat {id, text} | emote {id, emote}
+    // | error {code, message} | kicked {code, message} | correction
+    // {position, velocity, rotation, anim, flags}. A user is {id, name,
+    // avatar_url, key}.
+    godot::Array poll();
+    // Remote avatars now, interpolated: [{id, position, velocity, rotation,
+    // anim, flags}], sorted by id.
+    godot::Array sample();
+
+    godot::String get_state() const;
+    int64_t get_your_id() const;
+    int64_t get_rtt_ms() const;
+    godot::String get_public_key() const;
+
+    static godot::String public_key_of(const godot::PackedByteArray& seed);
+
+private:
+    void run();
+
+    struct Mailbox {
+        bool has_pose = false;
+        core::Pose pose;
+        bool teleport = false;
+        std::vector<std::string> chats;
+        std::vector<uint16_t> emotes;
+        bool has_password = false;
+        std::string password;
+    };
+    struct Stamped {
+        core::ResolvedSnapshot snap;
+        int64_t arrival_us;
+    };
+
+    std::unique_ptr<GodotHttpTransport> http_;
+    std::unique_ptr<GodotWsTransport> ws_;
+    std::unique_ptr<core::RoomClient> client_;
+    std::thread thread_;
+    std::atomic<bool> quit_{false};
+
+    mutable std::mutex mu_;
+    Mailbox in_;
+    std::vector<core::RoomEvent> events_;
+    std::vector<Stamped> snaps_;
+    core::RoomState state_ = core::RoomState::Idle;
+    uint32_t your_id_ = 0;
+    int rtt_ms_ = -1;
+    uint8_t tick_rate_ = 20;
+    std::string key_;
+
+    core::PresenceBuffer presence_;  // main thread only
+    std::vector<core::RemoteAvatar> scratch_;
+};
+
+}  // namespace webspace

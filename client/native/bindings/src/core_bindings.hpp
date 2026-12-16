@@ -46,7 +46,7 @@ protected:
 public:
     // { ok, error (code name), message, manifest: { title, description,
     //   thumbnail, scene: {url, sha256, bytes}, scene_desktop, chunks: [...],
-    //   spawn, gravity, sky, realtime_url, max_users, auth_mode,
+    //   spawn, gravity, sky, realtime_session, auth_mode,
     //   asset_origins, allowed_origins } }
     static godot::Dictionary parse(const godot::PackedByteArray& bytes, const godot::String& manifest_url);
     static godot::String media_type();

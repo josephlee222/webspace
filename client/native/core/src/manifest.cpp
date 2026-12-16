@@ -211,32 +211,17 @@ bool read_chunks(Reader& r, yyjson_val* chunks, Manifest& m) {
 bool read_realtime(Reader& r, yyjson_val* rt, Manifest& m) {
     if (!rt) return true;
     if (!yyjson_is_obj(rt)) return r.fail(ManifestError::InvalidField, "realtime must be an object");
-    std::string url;
-    if (!r.str(rt, "url", "realtime.", url)) return false;
-    if (!url.empty()) {
-        // Same rules as http(s): wss:// anywhere, ws:// only on the LAN.
-        // Map the scheme, resolve (relative URLs are allowed), map back.
-        std::string_view u = url;
-        std::string mapped;
-        if (u.starts_with("wss://"))
-            mapped = "https://" + std::string(u.substr(6));
-        else if (u.starts_with("ws://"))
-            mapped = "http://" + std::string(u.substr(5));
-        else if (u.find("://") == std::string_view::npos)
-            mapped = url;  // relative to the manifest
-        else
-            return r.fail(ManifestError::InvalidField, "realtime.url must be wss:// (or ws:// on a LAN)");
-        Url resolved;
-        if (!r.url(mapped, "realtime.url", resolved)) return false;
-        const std::string s = resolved.str();
-        m.realtime_url = (resolved.is_secure() ? "wss" : "ws") + s.substr(resolved.scheme().size());
+    std::string session;
+    if (!r.str(rt, "session", "realtime.", session)) return false;
+    if (session.empty()) return true;
+    Url u;
+    if (!r.url(session, "realtime.session", u)) return false;
+    // The identity key is per origin (the manifest's), so the session API
+    // must be on that origin too: a manifest cannot point it elsewhere.
+    if (u.origin() != m.url.origin()) {
+        return r.fail(ManifestError::InvalidField, "realtime.session must be on the manifest's origin");
     }
-    if (yyjson_val* mu = yyjson_obj_get(rt, "maxUsers")) {
-        if (!yyjson_is_uint(mu) || yyjson_get_uint(mu) > 100000) {
-            return r.fail(ManifestError::InvalidField, "realtime.maxUsers must be an integer from 0 to 100000");
-        }
-        m.max_users = static_cast<int>(yyjson_get_uint(mu));
-    }
+    m.realtime_session = std::move(u);
     return true;
 }
 

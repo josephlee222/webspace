@@ -1,7 +1,8 @@
 class_name BrowserShell
 extends Control
 ## The browser chrome (plan M2.8): address bar with back, forward and reload,
-## a loading screen (thumbnail, title, progress) and error pages. Built in
+## a loading screen (thumbnail, title, progress) and error pages (ErrorPage,
+## plan M6.16). Built in
 ## code so it has no scene file to keep in sync; it only talks to a
 ## SpaceRuntime through its signals and methods.
 
@@ -11,20 +12,9 @@ signal typing_changed(typing: bool)
 signal home_requested
 ## Ctrl+H or the history entry: open the history sheet (plan M6.1).
 signal history_requested
-
-const ERROR_TEXT := {
-	"bad_address": ["That isn't an address", "Check the address and try again."],
-	"not_secure": ["Not secure", "Plain http:// is only allowed on your local network. Use https://."],
-	"not_found": ["Space not found", "There is no space at this address."],
-	"network": ["Can't reach the server", "Check your connection, or the server may be down."],
-	"http_error": ["The server had a problem", ""],
-	"too_large": ["This space is too large", "It is over the size this device can load."],
-	"update_needed": ["Update needed", "This space needs a newer version of Webspace."],
-	"invalid_manifest": ["This space is broken", "Its space.json could not be read."],
-	"too_many_redirects": ["Too many redirects", "The server keeps sending the browser elsewhere."],
-	"download": ["Download failed", ""],
-	"load": ["The space could not be loaded", ""],
-}
+## The Settings command (⋯ menu on phones; Ctrl+comma). `section` is a
+## settings section to open at ("storage"), or "".
+signal settings_requested(section: String)
 
 var runtime: SpaceRuntime
 
@@ -41,21 +31,32 @@ var loading_panel: PanelContainer
 var loading_title: Label
 var loading_bar: ProgressBar
 var loading_thumb: TextureRect
-var error_panel: PanelContainer
-var error_title: Label
-var error_message: Label
-var retry_button: Button
+var error_page: ErrorPage
 var portal_card: PortalCard
+## Phones (plan M6.11): the space's title and host in place of the address
+## field; a tap opens the address sheet.
+var title_pill: Card
+var pill_title: Label
+var pill_host: Label
+var pill_lock: TextureRect
+var menu_button: IconButton
+var address_sheet: AddressSheet
+var compact := false
 
-var _failed_address := ""
+var _title := ""
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_bar()
+	_build_address_sheet()
 	_build_loading()
-	_build_error()
+	error_page = ErrorPage.new()
+	add_child(error_page)
+	error_page.home_requested.connect(func() -> void: home_requested.emit())
+	error_page.settings_requested.connect(func(section: String) -> void: settings_requested.emit(section))
+	error_page.edit_address_requested.connect(edit_address)
 	portal_card = PortalCard.new()
 	add_child(portal_card)
 	Places.changed.connect(_update_star)
@@ -73,6 +74,7 @@ func attach(rt: SpaceRuntime) -> void:
 	rt.thumbnail_ready.connect(_on_thumbnail)
 	rt.loaded.connect(_on_loaded)
 	rt.failed.connect(_on_failed)
+	error_page.attach(rt)
 	portal_card.attach(rt)
 	_update_buttons()
 
@@ -81,6 +83,7 @@ func attach(rt: SpaceRuntime) -> void:
 func show_address(url: String) -> void:
 	address.text = url
 	_update_badge(url)
+	_update_pill()
 
 
 func _build_bar() -> void:
@@ -120,6 +123,100 @@ func _build_bar() -> void:
 		runtime.open(a))
 	star_button = IconButton.make(&"star", "Bookmark this space (Ctrl+D)", toggle_bookmark)
 	bar.add_child(star_button)
+	_build_pill()
+	menu_button = IconButton.make(&"ellipsis", "More", func() -> void: address_sheet.open(address.text, false))
+	menu_button.name = "Menu"
+	menu_button.style = &"ChipButton"
+	bar.add_child(menu_button)
+	set_compact(false)
+
+
+func _build_pill() -> void:
+	title_pill = Card.new()
+	title_pill.name = "TitlePill"
+	title_pill.theme_type_variation = &"ChipCard"
+	title_pill.mouse_filter = Control.MOUSE_FILTER_STOP
+	title_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_pill.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
+	title_pill.accessibility_name = "Address"
+	title_pill.pressed.connect(func() -> void: address_sheet.open(address.text, true))
+	title_pill.resized.connect(_update_pill)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", roundi(Ui.dp(8)))
+	title_pill.add_child(row)
+	pill_lock = TextureRect.new()
+	pill_lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill_lock.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	pill_lock.modulate = Ui.color(&"muted")
+	row.add_child(pill_lock)
+	pill_title = Label.new()
+	pill_title.theme_type_variation = &"TitleLabel"
+	pill_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	row.add_child(pill_title)
+	pill_host = Label.new()
+	pill_host.theme_type_variation = &"MutedLabel"
+	pill_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pill_host.clip_text = true
+	pill_host.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	row.add_child(pill_host)
+	bar.add_child(title_pill)
+	bar.move_child(title_pill, address.get_index())
+
+
+func _build_address_sheet() -> void:
+	address_sheet = AddressSheet.new()
+	add_child(address_sheet)
+	address_sheet.submitted.connect(func(a: String) -> void: runtime.open(a))
+	address_sheet.typing_changed.connect(func(t: bool) -> void: typing_changed.emit(t))
+	address_sheet.command.connect(_on_command)
+
+
+func _on_command(id: StringName) -> void:
+	match id:
+		&"forward":
+			runtime.forward()
+		&"reload":
+			runtime.reload()
+		&"bookmark":
+			toggle_bookmark()
+		&"home":
+			home_requested.emit()
+		&"settings":
+			settings_requested.emit("")
+
+
+## Phone layout: Back, the title pill and ⋯; the rest moves to the sheet.
+func set_compact(on: bool) -> void:
+	compact = on
+	for c: Control in [forward_button, reload_button, home_button, star_button, address]:
+		c.visible = not on
+	secure_badge.visible = not on and address.text.begins_with("http://")
+	title_pill.visible = on
+	menu_button.visible = on
+	if not on and address_sheet:
+		address_sheet.close()
+	_update_pill()
+
+
+func _update_pill() -> void:
+	if title_pill == null:
+		return
+	var url := address.text
+	var host := url.get_slice("://", 1).get_slice("/", 0) if "://" in url else url.get_slice("/", 0)
+	pill_title.text = _title
+	pill_title.visible = _title != ""
+	# A trimmed label measures zero wide; give the title its width, up to
+	# 60% of the pill, and let the host take what is left.
+	var font := pill_title.get_theme_font(&"font")
+	var want := font.get_string_size(_title, HORIZONTAL_ALIGNMENT_LEFT, -1, pill_title.get_theme_font_size(&"font_size")).x
+	pill_title.custom_minimum_size.x = minf(want + 1.0, maxf(title_pill.size.x * 0.6, Ui.dp(80)))
+	pill_host.text = host if _title != "" else url
+	var secure := not url.begins_with("http://")
+	pill_lock.texture = Ui.icon(&"lock", 14) if secure else Ui.icon(&"lock-open", 14)
+	pill_lock.modulate = Ui.color(&"muted") if secure else Ui.color(&"warn")
 
 
 ## The address to bookmark: what the bar shows (it keeps a #spawn the
@@ -170,24 +267,6 @@ func _build_loading() -> void:
 	box.add_child(loading_bar)
 
 
-func _build_error() -> void:
-	error_panel = _centered_panel("Error")
-	var box := error_panel.get_child(0) as VBoxContainer
-	error_title = Label.new()
-	error_title.add_theme_font_size_override("font_size", 24)
-	error_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(error_title)
-	error_message = Label.new()
-	error_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	error_message.custom_minimum_size = Vector2(360, 0)
-	error_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(error_message)
-	retry_button = Button.new()
-	retry_button.text = "Try again"
-	retry_button.pressed.connect(func() -> void: runtime.open(_failed_address))
-	box.add_child(retry_button)
-
-
 func _centered_panel(panel_name: String) -> PanelContainer:
 	var center := CenterContainer.new()
 	center.name = panel_name + "Center"
@@ -215,11 +294,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif k.alt_pressed and k.keycode == KEY_RIGHT:
 		runtime.forward()
 	elif (k.ctrl_pressed or k.meta_pressed) and k.keycode == KEY_L:
-		address.grab_focus()
+		edit_address(address.text)
 	elif (k.ctrl_pressed or k.meta_pressed) and k.keycode == KEY_D:
 		toggle_bookmark()
 	elif (k.ctrl_pressed or k.meta_pressed) and k.keycode == KEY_H:
 		history_requested.emit()
+	elif (k.ctrl_pressed or k.meta_pressed) and k.keycode == KEY_COMMA:
+		settings_requested.emit("")
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -237,8 +318,6 @@ func _on_state(s: SpaceRuntime.State) -> void:
 		Motion.show(loading_panel, Motion.Kind.POP, Motion.STANDARD)
 	elif not loading:
 		loading_panel.visible = false
-	if loading:
-		error_panel.visible = false
 	if s == SpaceRuntime.State.RESOLVING:
 		loading_title.text = "Finding space…"
 		loading_thumb.texture = null
@@ -254,8 +333,9 @@ func _on_progress(fraction: float) -> void:
 
 
 func _on_resolved(url: String, manifest: Dictionary) -> void:
+	_title = String(manifest.get("title", ""))
 	show_address(url)
-	loading_title.text = manifest.get("title", "")
+	loading_title.text = _title
 
 
 func _on_thumbnail(path: String) -> void:
@@ -264,31 +344,37 @@ func _on_thumbnail(path: String) -> void:
 		loading_thumb.texture = ImageTexture.create_from_image(img)
 
 
-func _on_loaded(url: String, _manifest: Dictionary, _root: Node3D, _spawn: Transform3D, _info: SpaceInfo) -> void:
+func _on_loaded(url: String, manifest: Dictionary, _root: Node3D, _spawn: Transform3D, _info: SpaceInfo) -> void:
+	_title = String(manifest.get("title", ""))
 	if url != "":
 		show_address(url)
-	error_panel.visible = false
+	else:
+		_update_pill()
 	loading_panel.visible = false
 	_update_buttons()
 	_update_star()
 
 
-func _on_failed(kind: String, message: String, url: String) -> void:
-	_failed_address = url if url != "" else address.text
+func _on_failed(_kind: String, _message: String, url: String) -> void:
 	if url != "":
 		show_address(url)
-	var texts: Array = ERROR_TEXT.get(kind, ["Couldn't open this space", ""])
-	error_title.text = texts[0]
-	var detail: String = texts[1]
-	error_message.text = (detail + "\n" + message).strip_edges() if detail != "" else message
-	retry_button.visible = kind in ["network", "http_error", "download", "not_found"]
 	loading_panel.visible = false
-	Motion.show(error_panel, Motion.Kind.FADE)
 	_update_buttons()
 
 
+## Puts `text` in the address field to fix: the sheet on phones, the bar
+## otherwise.
+func edit_address(text: String) -> void:
+	address.text = text
+	if compact:
+		address_sheet.open(text, true)
+	else:
+		address.grab_focus()
+		address.select_all()
+
+
 func _update_badge(url: String) -> void:
-	secure_badge.visible = url.begins_with("http://")
+	secure_badge.visible = url.begins_with("http://") and not compact
 
 
 func _update_buttons() -> void:
@@ -297,4 +383,7 @@ func _update_buttons() -> void:
 	back_button.disabled = not runtime.history.can_back()
 	forward_button.disabled = not runtime.history.can_forward()
 	reload_button.disabled = runtime.current_url == ""
+	address_sheet.set_enabled(&"forward", runtime.history.can_forward())
+	address_sheet.set_enabled(&"reload", runtime.current_url != "")
+	address_sheet.set_enabled(&"bookmark", runtime.current_url != "")
 	_update_star()

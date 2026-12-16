@@ -35,6 +35,12 @@ signal closed
 
 enum State { IDLE, RESOLVING, DOWNLOADING, LOADING, READY, ERROR }
 
+## Every kind failed() can carry; ErrorCatalog has an entry for each.
+const ERROR_KINDS: PackedStringArray = [
+	"bad_address", "not_secure", "not_found", "network", "http_error", "too_large",
+	"update_needed", "invalid_manifest", "too_many_redirects", "download", "load",
+]
+
 const SCENE_PRIORITY := 100
 const THUMBNAIL_PRIORITY := 200  # tiny, and the loading screen wants it first
 const CHUNK_PRIORITY := 50  # behind a new space's scene
@@ -442,7 +448,25 @@ func _apply_environment(m: Dictionary) -> void:
 		PhysicsServer3D.area_set_param(world.space, PhysicsServer3D.AREA_PARAM_GRAVITY, g)
 
 
+## Deletes downloaded files that no open space uses, on a worker thread;
+## `done` is called on the main thread afterwards.
+func clear_cache(done := Callable()) -> void:
+	if _downloader == null:
+		if done.is_valid():
+			done.call()
+		return
+	WorkerThreadPool.add_task(_clear_cache_task.bind(_downloader, done), false, "clear asset cache")
+
+
+static func _clear_cache_task(dl: RefCounted, done: Callable) -> void:
+	dl.clear_cache()
+	if done.is_valid():
+		done.call_deferred()
+
+
 func _fail(kind: String, message: String, url: String) -> void:
+	if kind == "cancelled":
+		return  # a newer open() took over; it reports for itself
 	_set_state(State.ERROR)
 	failed.emit(kind, message, url)
 

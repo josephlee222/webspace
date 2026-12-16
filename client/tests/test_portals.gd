@@ -106,11 +106,14 @@ func test_card_previews_cancels_and_goes() -> void:
 	assert_eq((await _open(_a.url("/plaza"))).kind, "loaded")
 	var p := _portals()
 
-	# Another server: called out on the card.
+	# Another server: called out on the card; plain http there pauses the
+	# countdown until the person chooses.
 	_runtime.portal_entered.emit(p.ToB)
 	assert_true(card.visible)
-	assert_string_contains(card.host_label.text, "Another server")
+	assert_true(card.badge.visible, "Another server badge")
 	assert_string_contains(card.host_label.text, "not secure")
+	assert_true(card.paused, "not secure elsewhere: paused")
+	assert_eq(card.go_button.text, "Try anyway")
 	await _until(func() -> bool: return card.title_label.text == "Hall")
 	assert_eq(card.title_label.text, "Hall", "title comes from the target's manifest")
 	_runtime.portal_exited.emit(p.ToB)
@@ -126,6 +129,39 @@ func test_card_previews_cancels_and_goes() -> void:
 	assert_eq(_runtime.current_manifest.title, "Gallery")
 	Motion.finish_now(card)
 	assert_false(card.visible)
+
+
+func test_card_go_now_and_instant() -> void:
+	var card := PortalCard.new()
+	card.delay = 30.0
+	add_child_autofree(card)
+	card.attach(_runtime)
+	assert_eq((await _open(_a.url("/plaza"))).kind, "loaded")
+	var p := _portals()
+	# Same server: counting down; Go now skips the wait.
+	_runtime.portal_entered.emit(p.ToGallery)
+	assert_true(card.visible)
+	assert_false(card.paused)
+	assert_string_contains(card.status_label.text, "Going in")
+	var r := await _do(func() -> void: card.go_now())
+	assert_eq(r.kind, "loaded")
+	assert_eq(_runtime.current_manifest.title, "Gallery")
+	# Instant (countdown 0): no card at all.
+	assert_eq((await _open(_a.url("/plaza"))).kind, "loaded")
+	card.delay = 0.0
+	r = await _do(func() -> void: _runtime.portal_entered.emit(_portals().ToGallery))
+	assert_eq(r.kind, "loaded")
+	Motion.finish_now(card)
+	assert_false(card.visible)
+
+
+func test_card_layouts() -> void:
+	var card := PortalCard.new()
+	add_child_autofree(card)
+	card.set_compact(true)
+	assert_false(card._box.vertical, "phones: a wide row")
+	card.set_compact(false)
+	assert_true(card._box.vertical, "larger screens: a column")
 
 
 func test_card_skips_same_space_links() -> void:
@@ -216,10 +252,14 @@ func test_redirect_to_another_server() -> void:
 	var p := _portals()
 	assert_eq(p.ToMoved.target, _a.url("/moved#door"))
 	var expected: Transform3D = p.ToMoved.return_transform()
-	var r := await _do(func() -> void: _runtime.portal_entered.emit(p.ToMoved))
+	# The preview finds the real server (plain http, another server), so the
+	# card pauses and asks; Try anyway goes.
+	_runtime.portal_entered.emit(p.ToMoved)
+	await _until(func() -> bool: return card.paused)
+	assert_true(card.badge.visible, "the card learned the real server from the preview")
+	assert_string_contains(card.host_label.text, "127.0.0.1:%d" % _b.port)
+	var r := await _do(func() -> void: card.go_now())
 	assert_eq(r.kind, "loaded", str(r))
-	# The card learned the real server from the preview before going.
-	assert_string_contains(card.host_label.text, "Another server: 127.0.0.1:%d" % _b.port)
 	assert_eq(_runtime.current_url, _b.url("/hall#door"), "the address follows the redirect")
 	assert_eq(r.spawn.origin, Vector3(2, 0, 7))
 	r = await _do(func() -> void: _runtime.back())

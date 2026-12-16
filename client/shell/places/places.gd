@@ -119,6 +119,10 @@ func remove_history(address: String) -> void:
 		store.remove_history(address)
 
 
+func history_count() -> int:
+	return store.history_size() if store else 0
+
+
 func clear_history() -> void:
 	if store:
 		store.clear_history()

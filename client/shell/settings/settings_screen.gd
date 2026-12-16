@@ -1,0 +1,384 @@
+class_name SettingsScreen
+extends Control
+## Settings (plan M6.2). One scrolling page on phones held upright; two
+## panes (sections on the left, the chosen one on the right) when there is
+## room. Every change is saved through UserSettings at once and announced
+## with `changed`; main applies it live (apply_setting). Nothing here talks
+## to the engine or other systems directly, so adding a setting is a key in
+## UserSettings, a row here and one line in main.
+
+signal changed(key: String, value: Variant)
+signal closed
+
+## Two panes from this width (dp).
+const TWO_PANE_WIDTH := 720.0
+const SECTIONS := ["You", "Display", "Controls", "When the app opens", "Identity", "Storage", "About"]
+const GRAPHICS := ["auto", "low", "medium", "high"]
+const MOTION := ["", "on", "off"]
+const OPEN_AT := ["start", "last"]
+
+var runtime: SpaceRuntime  # storage size and clearing
+var identity: IdentityStore  # saved identities count
+## Settings file (tests use their own).
+var path := UserSettings.PATH
+
+## Widest the settings column gets on big screens (dp).
+const MAX_BODY_WIDTH := 760.0
+
+var two_pane := false
+var margin: MarginContainer
+var nav: VBoxContainer
+var nav_scroll: ScrollContainer
+var body: VBoxContainer
+var body_scroll: ScrollContainer
+var sections := {}  # title -> VBoxContainer
+var rows := {}  # settings key -> row control
+var current := "You"
+var cache_label: Label
+var history_label: Label
+var identities_label: Label
+var licences_box: VBoxContainer
+
+var _nav_buttons := {}  # title -> Button
+
+
+func _init() -> void:
+	name = "Settings"
+	visible = false
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	add_to_group(&"back_closable")
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var bg := Panel.new()
+	bg.theme_type_variation = &"Page"
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+	Ui.bleed(bg)  # the page colour reaches under notches; the content doesn't
+	_build()
+	resized.connect(_layout)
+	_layout()
+
+
+func is_open() -> bool:
+	return visible
+
+
+## Opens at `section` (a SECTIONS title, or "storage" style lower case), or
+## where it was.
+func open(section := "") -> void:
+	for s: String in SECTIONS:
+		if s.to_lower() == section.to_lower():
+			current = s
+	refresh()
+	_layout()
+	Motion.show(self, Motion.Kind.SLIDE_UP)
+	if not two_pane and section != "":
+		_scroll_to.call_deferred(current)
+
+
+func close() -> void:
+	if not visible:
+		return
+	Motion.hide(self, Motion.Kind.SLIDE_UP, Motion.FAST)
+	closed.emit()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed(&"ui_cancel"):
+		close()
+		get_viewport().set_input_as_handled()
+
+
+## Re-reads values that change outside settings (cache size, history).
+func refresh() -> void:
+	if cache_label == null:
+		return
+	var bytes: int = runtime.cache_bytes() if runtime else 0
+	cache_label.text = "Downloaded spaces · %s" % String.humanize_size(bytes)
+	var places := get_tree().root.get_node_or_null(^"Places") if is_inside_tree() else null
+	var count: int = places.history_count() if places else 0
+	history_label.text = "History · %d %s" % [count, "space" if count == 1 else "spaces"]
+	var n := identity.origins().size() if identity else 0
+	identities_label.text = "Saved identities · %d %s" % [n, "server" if n == 1 else "servers"]
+
+
+func _build() -> void:
+	margin = MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, roundi(Ui.dp(16 if side != "top" else 8)))
+	add_child(margin)
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", roundi(Ui.dp(8)))
+	margin.add_child(outer)
+	var head := HBoxContainer.new()
+	head.name = "Head"
+	head.add_theme_constant_override("separation", roundi(Ui.dp(4)))
+	outer.add_child(head)
+	var back := IconButton.make(&"chevron-left", "Close settings (Esc)", close)
+	back.name = "Close"
+	head.add_child(back)
+	var title := Label.new()
+	title.text = "Settings"
+	title.theme_type_variation = &"HeadingLabel"
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head.add_child(title)
+	var panes := HBoxContainer.new()
+	panes.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panes.add_theme_constant_override("separation", roundi(Ui.dp(16)))
+	outer.add_child(panes)
+	nav_scroll = ScrollContainer.new()
+	nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	nav_scroll.custom_minimum_size.x = Ui.dp(220)
+	panes.add_child(nav_scroll)
+	nav = VBoxContainer.new()
+	nav.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nav_scroll.add_child(nav)
+	body_scroll = ScrollContainer.new()
+	body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panes.add_child(body_scroll)
+	body = VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", roundi(Ui.dp(20)))
+	body_scroll.add_child(body)
+
+	for s: String in SECTIONS:
+		var b := Button.new()
+		b.text = s
+		b.theme_type_variation = &"FlatButton"
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.toggle_mode = true
+		b.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
+		b.pressed.connect(func() -> void:
+			current = s
+			_layout())
+		nav.add_child(b)
+		_nav_buttons[s] = b
+		var box := VBoxContainer.new()
+		box.name = s.replace(" ", "")
+		box.add_theme_constant_override("separation", roundi(Ui.dp(8)))
+		var heading := Label.new()
+		heading.text = s
+		heading.theme_type_variation = &"TitleLabel"
+		box.add_child(heading)
+		body.add_child(box)
+		sections[s] = box
+	_build_you(sections["You"])
+	_build_display(sections["Display"])
+	_build_controls(sections["Controls"])
+	_build_open_at(sections["When the app opens"])
+	_build_identity(sections["Identity"])
+	_build_storage(sections["Storage"])
+	_build_about(sections["About"])
+
+
+func _value(key: String) -> Variant:
+	return UserSettings.get_value(key, path)
+
+
+func _save(key: String, value: Variant) -> void:
+	UserSettings.set_value(key, value, path)
+	changed.emit(key, value)
+
+
+func _build_you(box: VBoxContainer) -> void:
+	var row := HBoxContainer.new()
+	row.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
+	box.add_child(row)
+	var l := Label.new()
+	l.text = "Display name"
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	var edit := LineEdit.new()
+	edit.name = "DisplayName"
+	edit.text = _value(UserSettings.DISPLAY_NAME)
+	edit.max_length = 32
+	edit.custom_minimum_size = Vector2(Ui.dp(200), Ui.dp(Ui.MIN_TOUCH))
+	var save := func(_t := "") -> void:
+		var v := edit.text.strip_edges()
+		if v == "":
+			v = UserSettings.DEFAULTS[UserSettings.DISPLAY_NAME]
+			edit.text = v
+		if v != _value(UserSettings.DISPLAY_NAME):
+			_save(UserSettings.DISPLAY_NAME, v)
+	edit.text_submitted.connect(save)
+	edit.focus_exited.connect(save)
+	row.add_child(edit)
+	rows[UserSettings.DISPLAY_NAME] = edit
+	var names := PackedStringArray()
+	for n in AvatarCatalog.names():
+		names.append(String(n).capitalize())
+	var avatars := AvatarCatalog.names()
+	var seg := SegmentedRow.new("Avatar", names, maxi(avatars.find(StringName(_value(UserSettings.AVATAR))), 0))
+	seg.selected.connect(func(i: int) -> void: _save(UserSettings.AVATAR, String(avatars[i])))
+	box.add_child(seg)
+	rows[UserSettings.AVATAR] = seg
+
+
+func _build_display(box: VBoxContainer) -> void:
+	var size := SliderRow.new("UI size", Ui.MIN_SCALE, Ui.MAX_SCALE, 0.05, _value(UserSettings.UI_SCALE))
+	size.format = func(v: float) -> String: return "%.2fx" % v
+	size.value_label.text = size.format.call(size.value)
+	# Apply on release: resizing the UI under a dragging finger moves the slider.
+	size.slider.drag_ended.connect(func(_c: bool) -> void: _save(UserSettings.UI_SCALE, size.value))
+	size.slider.value_changed.connect(func(v: float) -> void:
+		if not size.slider.has_focus() and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			_save(UserSettings.UI_SCALE, v))
+	box.add_child(size)
+	rows[UserSettings.UI_SCALE] = size
+	var g := SegmentedRow.new("Graphics quality", ["Auto", "Low", "Medium", "High"],
+		maxi(GRAPHICS.find(_value(UserSettings.GRAPHICS)), 0))
+	g.selected.connect(func(i: int) -> void: _save(UserSettings.GRAPHICS, GRAPHICS[i]))
+	box.add_child(g)
+	rows[UserSettings.GRAPHICS] = g
+	var rs := SliderRow.new("Render scale", 0.5, 1.0, 0.05, _value(UserSettings.RENDER_SCALE))
+	rs.format = func(v: float) -> String: return "%d%%" % roundi(v * 100.0)
+	rs.value_label.text = rs.format.call(rs.value)
+	rs.value_changed.connect(func(v: float) -> void: _save(UserSettings.RENDER_SCALE, v))
+	box.add_child(rs)
+	rows[UserSettings.RENDER_SCALE] = rs
+	var fps := ToggleRow.new("Show frame rate", _value(UserSettings.SHOW_FPS))
+	fps.toggled.connect(func(on: bool) -> void: _save(UserSettings.SHOW_FPS, on))
+	box.add_child(fps)
+	rows[UserSettings.SHOW_FPS] = fps
+	var m := SegmentedRow.new("Reduce motion", ["System", "On", "Off"],
+		maxi(MOTION.find(_value(UserSettings.REDUCE_MOTION)), 0))
+	m.selected.connect(func(i: int) -> void: _save(UserSettings.REDUCE_MOTION, MOTION[i]))
+	box.add_child(m)
+	rows[UserSettings.REDUCE_MOTION] = m
+
+
+func _build_controls(box: VBoxContainer) -> void:
+	var look := SliderRow.new("Look speed", 0.25, 2.0, 0.05, _value(UserSettings.LOOK_SPEED))
+	look.format = func(v: float) -> String: return "%.2fx" % v
+	look.value_label.text = look.format.call(look.value)
+	look.value_changed.connect(func(v: float) -> void: _save(UserSettings.LOOK_SPEED, v))
+	box.add_child(look)
+	rows[UserSettings.LOOK_SPEED] = look
+	var inv := ToggleRow.new("Invert look", _value(UserSettings.INVERT_LOOK), "Drag or push up to look down")
+	inv.toggled.connect(func(on: bool) -> void: _save(UserSettings.INVERT_LOOK, on))
+	box.add_child(inv)
+	rows[UserSettings.INVERT_LOOK] = inv
+	var portal := SliderRow.new("Portal countdown", 0.0, 3.0, 0.5, _value(UserSettings.PORTAL_DELAY))
+	portal.format = func(v: float) -> String: return "Instant" if v <= 0.0 else "%.1f s" % v
+	portal.value_label.custom_minimum_size.x = Ui.dp(64)
+	portal.value_label.text = portal.format.call(portal.value)
+	portal.value_changed.connect(func(v: float) -> void: _save(UserSettings.PORTAL_DELAY, v))
+	box.add_child(portal)
+	rows[UserSettings.PORTAL_DELAY] = portal
+
+
+func _build_open_at(box: VBoxContainer) -> void:
+	var seg := SegmentedRow.new("Show", ["Start page", "Last space"],
+		maxi(OPEN_AT.find(_value(UserSettings.OPEN_AT_LAUNCH)), 0))
+	seg.selected.connect(func(i: int) -> void: _save(UserSettings.OPEN_AT_LAUNCH, OPEN_AT[i]))
+	box.add_child(seg)
+	rows[UserSettings.OPEN_AT_LAUNCH] = seg
+
+
+func _build_identity(box: VBoxContainer) -> void:
+	var sep := ToggleRow.new("Separate identity for each server", _value(UserSettings.SEPARATE_IDENTITY),
+		"Servers can't tell that you are the same person. Off: one identity everywhere.")
+	sep.toggled.connect(func(on: bool) -> void: _save(UserSettings.SEPARATE_IDENTITY, on))
+	box.add_child(sep)
+	rows[UserSettings.SEPARATE_IDENTITY] = sep
+	identities_label = Label.new()
+	identities_label.theme_type_variation = &"MutedLabel"
+	box.add_child(identities_label)
+
+
+func _build_storage(box: VBoxContainer) -> void:
+	var cache_row := HBoxContainer.new()
+	box.add_child(cache_row)
+	cache_label = Label.new()
+	cache_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cache_row.add_child(cache_label)
+	var clear_cache := Button.new()
+	clear_cache.name = "ClearCache"
+	clear_cache.text = "Clear"
+	clear_cache.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
+	clear_cache.pressed.connect(func() -> void:
+		if runtime == null:
+			return
+		clear_cache.disabled = true
+		runtime.clear_cache(func() -> void:
+			clear_cache.disabled = false
+			refresh()
+			Toast.say(self, "Downloaded spaces cleared")))
+	cache_row.add_child(clear_cache)
+	var hint := Label.new()
+	hint.theme_type_variation = &"CaptionLabel"
+	hint.text = "Spaces download again when you visit them. The open space is kept."
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(hint)
+	var history_row := HBoxContainer.new()
+	box.add_child(history_row)
+	history_label = Label.new()
+	history_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	history_row.add_child(history_label)
+	var clear_history := Button.new()
+	clear_history.name = "ClearHistory"
+	clear_history.text = "Clear"
+	clear_history.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
+	clear_history.pressed.connect(func() -> void:
+		var places := get_tree().root.get_node_or_null(^"Places")
+		if places:
+			places.clear_history()
+		refresh()
+		Toast.say(self, "History cleared"))
+	history_row.add_child(clear_history)
+	var kept := Label.new()
+	kept.theme_type_variation = &"CaptionLabel"
+	kept.text = "Bookmarks are kept."
+	box.add_child(kept)
+
+
+func _build_about(box: VBoxContainer) -> void:
+	var v := Label.new()
+	var version := str(ProjectSettings.get_setting("application/config/version", ""))
+	v.text = "Version %s · Godot %s" % [version if version != "" else "dev", Engine.get_version_info().string]
+	v.theme_type_variation = &"MutedLabel"
+	box.add_child(v)
+	var toggle := Button.new()
+	toggle.name = "Licences"
+	toggle.text = "▸ Licences"
+	toggle.theme_type_variation = &"FlatButton"
+	toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	toggle.toggle_mode = true
+	toggle.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
+	box.add_child(toggle)
+	licences_box = VBoxContainer.new()
+	licences_box.visible = false
+	box.add_child(licences_box)
+	toggle.toggled.connect(func(on: bool) -> void:
+		licences_box.visible = on
+		toggle.text = ("▾ " if on else "▸ ") + "Licences")
+	for entry: Array in Licences.LIST:
+		var l := Label.new()
+		l.text = "%s · %s · %s" % entry
+		l.theme_type_variation = &"CaptionLabel"
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		licences_box.add_child(l)
+
+
+## Two panes when wide; one long page otherwise.
+func _layout() -> void:
+	if body == null:
+		return
+	two_pane = size.x >= Ui.dp(TWO_PANE_WIDTH)
+	nav_scroll.visible = two_pane
+	for s: String in SECTIONS:
+		(sections[s] as Control).visible = not two_pane or s == current
+		(_nav_buttons[s] as Button).set_pressed_no_signal(s == current)
+	if two_pane:
+		body_scroll.scroll_vertical = 0
+	var used := Ui.dp(220 + 16) if two_pane else 0.0
+	var spare := size.x - Ui.dp(32) - used - Ui.dp(MAX_BODY_WIDTH)
+	margin.add_theme_constant_override("margin_right", roundi(Ui.dp(16) + maxf(spare, 0.0)))
+
+
+func _scroll_to(section: String) -> void:
+	body_scroll.ensure_control_visible(sections[section])

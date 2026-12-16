@@ -190,7 +190,7 @@ func test_chat_panel_shows_messages() -> void:
 	for i in 20:
 		await get_tree().process_frame
 	assert_eq(mine.call(), 1, "shown once")
-	assert_eq(panel.people_button.text, "People 2")
+	assert_eq(panel.people_chip.text, "● 2 here")
 	pb.leave()
 	assert_false(panel.visible, "hidden after leaving")
 

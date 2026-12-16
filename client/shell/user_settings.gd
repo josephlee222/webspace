@@ -5,14 +5,63 @@ extends RefCounted
 ## project.godot names that file in application/config/
 ## project_settings_override, so Godot reads it at start-up before the
 ## renderer starts. Engine settings take effect on the next launch; app settings under
-## [webspace] are read by the app and apply live. The M6.2
-## settings screen builds on this.
+## [webspace] are read by the app and apply live (SettingsScreen writes
+## them, main applies them).
+##
+## To add a setting: add a key and its default to DEFAULTS, a row in
+## SettingsScreen, and a line in main's apply_setting().
 
 const PATH := "user://settings.cfg"
 const TEXTURE_STREAMING := "rendering/textures/streaming/enabled"
 ## App settings (not engine settings) share the file under [webspace].
 const UI_SCALE := "webspace/ui_scale"
 const REDUCE_MOTION := "webspace/reduce_motion"
+const DISPLAY_NAME := "webspace/display_name"
+const AVATAR := "webspace/avatar"
+## "auto", "low", "medium", "high" (QualityManager.tier_named).
+const GRAPHICS := "webspace/graphics"
+## Highest 3D render scale, 0.5 to 1.0.
+const RENDER_SCALE := "webspace/render_scale"
+const SHOW_FPS := "webspace/show_fps"
+## Look speed multiplier, 0.25 to 2.0.
+const LOOK_SPEED := "webspace/look_speed"
+const INVERT_LOOK := "webspace/invert_look"
+## Seconds the portal card counts down, 0 (instant) to 3.
+const PORTAL_DELAY := "webspace/portal_delay"
+## "start" (the start page) or "last" (the last space).
+const OPEN_AT_LAUNCH := "webspace/open_at_launch"
+const LAST_SPACE := "webspace/last_space"
+const SEPARATE_IDENTITY := "webspace/separate_identity"
+
+const DEFAULTS := {
+	UI_SCALE: 1.0,
+	REDUCE_MOTION: "",
+	DISPLAY_NAME: "Guest",
+	AVATAR: "ada",
+	GRAPHICS: "auto",
+	RENDER_SCALE: 1.0,
+	SHOW_FPS: false,
+	LOOK_SPEED: 1.0,
+	INVERT_LOOK: false,
+	PORTAL_DELAY: 1.0,
+	OPEN_AT_LAUNCH: "start",
+	LAST_SPACE: "",
+	SEPARATE_IDENTITY: true,
+}
+
+
+## An app setting (a key above), or its default.
+static func get_value(key: String, path := PATH) -> Variant:
+	var v: Variant = _read(key, DEFAULTS.get(key), path)
+	var d: Variant = DEFAULTS.get(key)
+	if d != null and typeof(v) != typeof(d):
+		# A hand-edited file with the wrong type: convert, or fall back.
+		v = type_convert(v, typeof(d)) if typeof(d) in [TYPE_FLOAT, TYPE_INT, TYPE_BOOL] and typeof(v) in [TYPE_FLOAT, TYPE_INT, TYPE_BOOL] else d
+	return v
+
+
+static func set_value(key: String, value: Variant, path := PATH) -> Error:
+	return _write(key, value, path)
 
 
 ## Texture streaming (Godot 4.8, experimental, plan M5.7): loads only the mip

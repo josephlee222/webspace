@@ -19,6 +19,21 @@ signal users_changed
 ## The room says this space is password protected: call submit_password().
 signal password_needed(wrong: bool)
 signal kicked(message: String)
+## Something went wrong in the room while the space stays open (plan
+## M6.16): one of PROBLEM_KINDS, for the error catalogue. "ok" when it is
+## over (joined again).
+signal problem(kind: String, message: String)
+
+## Every kind `problem` can carry (ErrorCatalog has an entry for each).
+const PROBLEM_KINDS := ["connection_lost", "needs_password", "kicked", "banned", "not_allowed", "replaced", "room_full"]
+## Kick reasons from proto/webspace.fbs (KickReason).
+const KICK_KICKED := 1
+const KICK_BANNED := 2
+const KICK_ROOM_CLOSED := 3
+const KICK_SERVER_SHUTDOWN := 4
+const KICK_REPLACED := 7
+## Rejoin delay after the server closed the room or restarted.
+const REJOIN_AFTER_S := 3.0
 
 var runtime: SpaceRuntime
 var avatar: AvatarController
@@ -39,6 +54,9 @@ var _users: Dictionary = {}  # id -> {id, name, avatar_url, key}
 var _remotes: Dictionary = {}  # id -> RemoteAvatar
 var _seen: Dictionary = {}  # scratch for sample()
 var _password_sent := false
+var _manifest: Dictionary = {}
+var _problem := ""
+var _rejoining := false
 
 
 func _ready() -> void:
@@ -73,6 +91,7 @@ func track(local: AvatarController) -> void:
 ## is single-player or the extension is missing.
 func join(manifest: Dictionary) -> bool:
 	leave()
+	_manifest = manifest
 	var session: String = manifest.get("realtime_session", "")
 	var path := space_path(manifest.get("url", ""))
 	if session == "" or path == "" or not ClassDB.class_exists("RoomConnection"):
@@ -86,7 +105,15 @@ func join(manifest: Dictionary) -> bool:
 	return true
 
 
+## Joins the same room again now (Retry now on the reconnect banner).
+func rejoin() -> bool:
+	if _manifest.is_empty():
+		return false
+	return join(_manifest)
+
+
 func leave() -> void:
+	_report("ok", "")
 	if room:
 		room.stop()
 		room = null
@@ -213,9 +240,20 @@ func _handle(e: Dictionary) -> void:
 	match e.type:
 		"state":
 			_set_state(e.state, e.message)
-			if e.state == "needs_password":
-				password_needed.emit(_password_sent)
-				_password_sent = false
+			match String(e.state):
+				"needs_password":
+					password_needed.emit(_password_sent)
+					_report("needs_password", "wrong" if _password_sent else "")
+					_password_sent = false
+				"waiting":
+					_report("connection_lost", e.message)
+				"joined":
+					_report("ok", "")
+				"stopped":
+					# Refused at the session (ban, allowlist): unless a kick
+					# already said why.
+					if not _rejoining and _problem in ["", "connection_lost"] and e.message != "left the room":
+						_report("not_allowed", e.message)
 		"welcome":
 			your_id = e.id
 			_users.clear()
@@ -247,6 +285,17 @@ func _handle(e: Dictionary) -> void:
 				r.animator.play_gesture(&"wave" if e.emote == 1 else &"sit")
 		"kicked":
 			kicked.emit(e.message)
+			match int(e.get("code", 0)):
+				KICK_BANNED:
+					_report("banned", e.message)
+				KICK_REPLACED:
+					_report("replaced", e.message)
+				KICK_ROOM_CLOSED, KICK_SERVER_SHUTDOWN:
+					# The space is still here: come back when the server is.
+					_report("connection_lost", e.message)
+					_rejoin_later()
+				_:
+					_report("kicked", e.message)
 		"correction":
 			if avatar:
 				avatar.global_position = e.position
@@ -270,6 +319,24 @@ func _remove(id: int) -> void:
 	if r:
 		_remotes.erase(id)
 		r.queue_free()
+
+
+func _report(kind: String, message: String) -> void:
+	if kind == _problem and kind != "needs_password":
+		return
+	if kind == "ok" and _problem == "":
+		return
+	_problem = "" if kind == "ok" else kind
+	problem.emit(kind, message)
+
+
+func _rejoin_later() -> void:
+	_rejoining = true
+	var manifest := _manifest
+	await get_tree().create_timer(REJOIN_AFTER_S).timeout
+	_rejoining = false
+	if _manifest == manifest and _problem == "connection_lost" and is_inside_tree():
+		rejoin()
 
 
 func _set_state(s: String, message: String) -> void:

@@ -1,0 +1,272 @@
+class_name HudLayout
+extends Control
+## Places every in-space HUD control (plan M6.11). Controls register with a
+## slot instead of anchoring themselves, so the phone (compact) and the
+## larger layouts are decided here, in one place, and new buttons never
+## collide with old ones.
+##
+##   TOP      the browser bar: Back, title pill and ⋯ on phones; the full
+##            toolbar on larger screens
+##   TOP_END  right end of the top row (people count)
+##   BANNER   under the top row, centred (reconnect banner)
+##   LOG      chat lines: under the top row on phones (the bottom left is
+##            the move stick's), bottom left on larger screens
+##   THUMB    bottom right cluster: the first control (jump) sits in the
+##            corner, the next ones around it
+##   HINT     bottom left (the move stick hint)
+##
+## On phones the chrome fades to 25% after 4 s without a touch on it while
+## you explore, and comes back on a tap on it or in the top 48 dp. It stays
+## up while a sheet or the portal card is open (hold()) and outside spaces.
+
+signal compact_changed(compact: bool)
+
+enum Slot { TOP, TOP_END, BANNER, LOG, THUMB, HINT }
+
+const MARGIN := 12.0  # dp from the safe area's edge
+const GAP := 8.0  # dp between controls
+const IDLE_HIDE_S := 4.0
+const HIDDEN_ALPHA := 0.25
+const TOP_BAND := 48.0  # dp: a tap this close to the top brings chrome back
+
+var compact := false
+## Height kept free above the top row (the tab strip), in canvas units.
+var top_inset := 0.0:
+	set(value):
+		top_inset = value
+		queue_arrange()
+## In a loaded space: the only time chrome may fade.
+var in_space := false:
+	set(value):
+		in_space = value
+		wake()
+
+var _slots := {}  # Slot -> Control
+var _thumb: Array[Control] = []
+var _holds := {}  # key -> true
+var _idle := 0.0
+var _faded := false
+var _fade: Tween
+var _arrange_queued := false
+
+
+func _init() -> void:
+	name = "HudLayout"
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for slot in Slot.values():
+		var c: Control
+		match slot:
+			Slot.TOP, Slot.TOP_END:
+				c = HBoxContainer.new()
+			Slot.LOG:
+				c = VBoxContainer.new()
+			_:
+				c = Control.new()
+		c.name = Slot.keys()[slot]
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if c is BoxContainer:
+			c.add_theme_constant_override("separation", roundi(Ui.dp(GAP)))
+		add_child(c)
+		_slots[slot] = c
+	(_slots[Slot.TOP_END] as HBoxContainer).alignment = BoxContainer.ALIGNMENT_END
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	resized.connect(queue_arrange)
+	Ui.scale_changed.connect(func(_s: float) -> void: queue_arrange())
+	queue_arrange()
+
+
+## The container of `slot` (tests and callers that need its rect).
+func slot(s: Slot) -> Control:
+	return _slots[s]
+
+
+## Moves `c` into `slot`. THUMB places controls by registration order.
+func register(c: Control, s: Slot) -> void:
+	var box: Control = _slots[s]
+	if c.get_parent():
+		c.get_parent().remove_child(c)
+	box.add_child(c)
+	if s == Slot.THUMB:
+		_thumb.append(c)
+	elif s == Slot.TOP:
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.visibility_changed.connect(queue_arrange)
+	c.minimum_size_changed.connect(queue_arrange)
+	queue_arrange()
+
+
+## Keeps chrome shown while `key` is held (a sheet, the portal card).
+func hold(key: StringName, on: bool) -> void:
+	if on:
+		_holds[key] = true
+		wake()
+	else:
+		_holds.erase(key)
+
+
+## Shows the chrome and restarts the idle timer.
+func wake() -> void:
+	_idle = 0.0
+	if _faded:
+		_faded = false
+		_set_alpha(1.0, Motion.FAST)
+
+
+func is_faded() -> bool:
+	return _faded
+
+
+func queue_arrange() -> void:
+	if not _arrange_queued:
+		_arrange_queued = true
+		_arrange.call_deferred()
+
+
+func _process(delta: float) -> void:
+	if not compact or not in_space or not _holds.is_empty() or _faded:
+		_idle = 0.0
+		return
+	if _any_sheet_open():
+		_idle = 0.0
+		return
+	_idle += delta
+	if _idle >= IDLE_HIDE_S:
+		_faded = true
+		_set_alpha(HIDDEN_ALPHA, Motion.SLOW)
+
+
+func _input(event: InputEvent) -> void:
+	var t := event as InputEventScreenTouch
+	var m := event as InputEventMouseButton
+	var pos := Vector2.ZERO
+	if t and t.pressed:
+		pos = t.position
+	elif m and m.pressed and m.device != InputEvent.DEVICE_ID_EMULATION:
+		pos = m.position
+	else:
+		return
+	var local := get_global_transform_with_canvas().affine_inverse() * pos
+	if local.y <= top_inset + Ui.dp(TOP_BAND) or _on_chrome(local):
+		wake()
+
+
+func _on_chrome(local: Vector2) -> bool:
+	for s in [Slot.TOP, Slot.TOP_END, Slot.LOG, Slot.THUMB, Slot.BANNER]:
+		for c: Control in _slots[s].get_children():
+			if c.visible and Rect2(c.global_position - global_position, c.size).has_point(local):
+				return true
+	return false
+
+
+func _any_sheet_open() -> bool:
+	for n in get_tree().get_nodes_in_group(&"back_closable"):
+		if n.has_method(&"is_open") and n.is_open():
+			return true
+	return false
+
+
+func _set_alpha(a: float, duration: float) -> void:
+	if _fade:
+		_fade.kill()
+	_fade = create_tween().set_parallel()
+	for s in [Slot.TOP, Slot.TOP_END, Slot.LOG, Slot.THUMB, Slot.HINT]:
+		_fade.tween_property(_slots[s], "modulate:a", a, Motion.REDUCED if Motion.reduce_motion else duration)
+
+
+func _arrange() -> void:
+	_arrange_queued = false
+	if not is_inside_tree():
+		return
+	var was := compact
+	compact = Ui.is_compact(get_viewport())
+	var m := Ui.dp(MARGIN)
+	var gap := Ui.dp(GAP)
+	var w := size.x
+	var h := size.y
+
+	var end: Control = _slots[Slot.TOP_END]
+	var end_size := end.get_combined_minimum_size()
+	var top: Control = _slots[Slot.TOP]
+	var top_h := maxf(top.get_combined_minimum_size().y, end_size.y)
+	var y0 := top_inset + m
+	end.position = Vector2(w - m - end_size.x, y0 + (top_h - end_size.y) * 0.5)
+	end.size = end_size
+	var end_w := end_size.x + gap if end_size.x > 0.0 else 0.0
+	top.position = Vector2(m, y0)
+	top.size = Vector2(maxf(w - 2.0 * m - end_w, 0.0), top_h)
+
+	var below := y0 + top_h + gap
+	var banner: Control = _slots[Slot.BANNER]
+	var b := _content_size(banner)
+	banner.size = b
+	banner.position = Vector2((w - b.x) * 0.5, below)
+	for c: Control in banner.get_children():
+		c.position = Vector2.ZERO
+		c.size = b
+
+	var thumb_rect := _arrange_thumb(Vector2(w - m, h - m), gap)
+
+	var log: Control = _slots[Slot.LOG]
+	var log_w := minf(Ui.dp(380), maxf(thumb_rect.position.x - 2.0 * m, Ui.dp(200)))
+	var log_size := Vector2(log_w, log.get_combined_minimum_size().y)
+	var hint: Control = _slots[Slot.HINT]
+	var hs := _content_size(hint)
+	hint.size = hs
+	hint.position = Vector2(m, h - m - hs.y)
+	for c: Control in hint.get_children():
+		c.position = Vector2.ZERO
+		c.size = hs
+	if compact:
+		var banner_h := b.y + gap if b.y > 0.0 else 0.0
+		log.position = Vector2(m, below + banner_h)
+	else:
+		log.position = Vector2(m, h - m - log_size.y - (hs.y + gap if hs.y > 0.0 else 0.0))
+	log.size = log_size
+	if was != compact:
+		compact_changed.emit(compact)
+
+
+## The thumb cluster: control 0 in the corner, 1 to its left, 2 above it,
+## 3 above 1. Returns the cluster's bounding rect.
+func _arrange_thumb(corner: Vector2, gap: float) -> Rect2:
+	var box: Control = _slots[Slot.THUMB]
+	box.position = Vector2.ZERO
+	box.size = size
+	var shown: Array[Control] = []
+	for c in _thumb:
+		if c.visible and c.get_parent() == box:
+			shown.append(c)
+	if shown.is_empty():
+		return Rect2(corner, Vector2.ZERO)
+	var rect := Rect2(corner, Vector2.ZERO)
+	var main_size := shown[0].get_combined_minimum_size()
+	var main_pos := corner - main_size
+	for i in shown.size():
+		var c := shown[i]
+		var s := c.get_combined_minimum_size()
+		var p: Vector2
+		match i:
+			0:
+				p = main_pos
+			1:  # left of the main button, bottoms aligned
+				p = Vector2(main_pos.x - gap - s.x, corner.y - s.y)
+			2:  # above the main button, right edges aligned
+				p = Vector2(corner.x - s.x, main_pos.y - gap - s.y)
+			_:  # further left, then further up
+				var prev := shown[i - 2]
+				p = prev.position - Vector2(0, gap + s.y) if i % 2 == 1 else prev.position - Vector2(gap + s.x, 0)
+		c.position = p
+		c.size = s
+		rect = rect.merge(Rect2(p, s))
+	return rect
+
+
+func _content_size(box: Control) -> Vector2:
+	var out := Vector2.ZERO
+	for c: Control in box.get_children():
+		if c.visible:
+			out = out.max(c.get_combined_minimum_size())
+	return out

@@ -21,6 +21,8 @@ func _init() -> void:
 	theme_type_variation = &"Sheet"
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	# Android Back and Esc close the topmost open sheet first (plan M6.12).
+	add_to_group(&"back_closable")
 	var box := VBoxContainer.new()
 	add_child(box)
 	var head := HBoxContainer.new()

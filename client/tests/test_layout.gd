@@ -1,0 +1,89 @@
+extends GutTest
+## Phone layout (plan M6.11): the in-space HUD at four screens. Every
+## control is at least 48 dp, inside the safe area, and none overlap.
+
+## Screen pixels, dp per pixel, and the safe-area insets (dp) of a phone.
+const SCREENS := {
+	"phone portrait": {"px": Vector2(1080, 2340), "scale": 420.0 / 160.0, "safe": Vector4(0, 32, 0, 24)},
+	"phone landscape": {"px": Vector2(2340, 1080), "scale": 420.0 / 160.0, "safe": Vector4(32, 0, 24, 16)},
+	"tablet": {"px": Vector2(2048, 1536), "scale": 264.0 / 160.0, "safe": Vector4(0, 24, 0, 20)},
+	"desktop": {"px": Vector2(1920, 1080), "scale": 1.0, "safe": Vector4.ZERO},
+}
+
+
+func test_canvas_is_measured_in_dp() -> void:
+	assert_eq(Ui.canvas_size(Vector2(1080, 2340), 420.0 / 160.0), Vector2i(411, 891), "phone: about 411 x 891 dp")
+	assert_eq(Ui.canvas_size(Vector2(2048, 1536), 264.0 / 160.0), Vector2i(1241, 931), "tablet")
+	assert_eq(Ui.canvas_size(Vector2(1920, 1080), 1.0), Vector2i(1920, 1080), "desktop at 96 dpi")
+
+
+func test_hud_fits_every_screen() -> void:
+	for screen: String in SCREENS:
+		await _check(screen, SCREENS[screen])
+
+
+func _check(screen: String, spec: Dictionary) -> void:
+	var dp := Vector2(Ui.canvas_size(spec.px, spec.scale))
+	var vp := SubViewport.new()
+	vp.size = Vector2i(dp)
+	vp.disable_3d = true  # the layout is all this checks
+	add_child_autofree(vp)
+	var main: Node = load("res://shell/main.tscn").instantiate()
+	main.args_override = PackedStringArray(["--space=" + TestSamples.plaza_glb()])
+	vp.add_child(main)
+	await wait_process_frames(2)
+	var safe: Vector4 = spec.safe
+	main.ui.margins = safe
+	main.ui.offset_left = safe.x
+	main.ui.offset_top = safe.y
+	main.ui.offset_right = -safe.z
+	main.ui.offset_bottom = -safe.w
+	main.touch.always_show = true
+	main._update_touch()
+	main.chat._show_room_ui(true)
+	main.chat.people_chip.text = "● 3 here"
+	main.room_notice.show_problem("connection_lost", "")
+	Motion.finish_now(main.room_notice.banner)
+	await wait_process_frames(3)
+
+	var compact: bool = Ui.is_compact(vp)
+	assert_eq(compact, screen.begins_with("phone"), "%s: compact layout" % screen)
+	assert_eq(main.shell.compact, compact, "%s: the bar follows" % screen)
+	assert_eq(main.shell.title_pill.visible, compact, "%s: title pill on phones only" % screen)
+	assert_eq(main.shell.address.visible, not compact, "%s: address field on larger screens" % screen)
+
+	var area := Rect2(Vector2(safe.x, safe.y), dp - Vector2(safe.x + safe.z, safe.y + safe.w))
+	var tappable: Array[Control] = [main.jump_button, main.chat.chat_button, main.chat.people_button, main.chat.people_chip]
+	for c: Control in main.shell.bar.get_children():
+		if c.visible and (c is BaseButton or c is LineEdit or c is Card):
+			tappable.append(c)
+	for c: Control in tappable:
+		assert_true(c.is_visible_in_tree(), "%s: %s shown" % [screen, c.name])
+		var r := c.get_global_rect()
+		assert_true(minf(r.size.x, r.size.y) >= Ui.dp(Ui.MIN_TOUCH) - 0.5,
+			"%s: %s is %s, at least 48 dp" % [screen, c.name, r.size])
+		assert_true(area.grow(0.5).encloses(r), "%s: %s %s inside the safe area %s" % [screen, c.name, r, area])
+
+	# Blocks that must not overlap: the top row, the banner, the chat lines,
+	# the thumb buttons and the stick hint.
+	var blocks: Array[Control] = [
+		main.shell.bar, main.chat.people_chip, main.room_notice.banner, main.jump_button,
+		main.chat.chat_button, main.chat.people_button, main.stick_hint,
+	]
+	for i in blocks.size():
+		for j in range(i + 1, blocks.size()):
+			var a := blocks[i].get_global_rect()
+			var b := blocks[j].get_global_rect()
+			assert_false(a.intersects(b), "%s: %s %s overlaps %s %s" % [screen, blocks[i].name, a, blocks[j].name, b])
+	var log_rect: Rect2 = main.chat.log_root.get_global_rect()
+	for c: Control in [main.jump_button, main.chat.chat_button, main.chat.people_button, main.shell.bar]:
+		assert_false(log_rect.intersects(c.get_global_rect()), "%s: chat lines clear of %s" % [screen, c.name])
+	vp.remove_child(main)
+	main.free()
+	vp.queue_free()
+	await wait_process_frames(1)
+
+
+func after_each() -> void:
+	get_viewport().disable_3d = false
+	OS.low_processor_usage_mode = false

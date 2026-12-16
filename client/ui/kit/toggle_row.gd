@@ -29,6 +29,7 @@ func _init(title := "", on := false, hint := "") -> void:
 	check.focus_mode = Control.FOCUS_NONE
 	check.custom_minimum_size = Vector2(Ui.dp(Ui.MIN_TOUCH), Ui.dp(Ui.MIN_TOUCH))
 	check.toggled.connect(func(v: bool) -> void: toggled.emit(v))
+	_style_switch()
 	add_child(check)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
@@ -45,3 +46,17 @@ var on: bool:
 		return check.button_pressed
 	set(v):
 		check.button_pressed = v
+
+
+func _ready() -> void:
+	Ui.scale_changed.connect(func(_s: float) -> void: _style_switch())
+	_style_switch()
+
+
+func _style_switch() -> void:
+	if not is_inside_tree():
+		return
+	for state: StringName in [&"checked", &"checked_disabled"]:
+		check.add_theme_icon_override(state, Ui.switch_icon(true))
+	for state: StringName in [&"unchecked", &"unchecked_disabled"]:
+		check.add_theme_icon_override(state, Ui.switch_icon(false))

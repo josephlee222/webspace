@@ -277,15 +277,20 @@ TEST_CASE("Downloader: higher priority runs first", "[download]") {
     DownloaderOptions o = fast();
     o.workers = 1;
     Downloader d(f.http, *f.cache, o);
-    // Block the only worker so the rest queue up.
-    f.http.add("https://example.com/first", "first").delay = std::chrono::milliseconds(100);
+    // Block the only worker on "first" until the rest are queued (no timing).
+    std::promise<void> started, release;
+    std::shared_future<void> gate = release.get_future().share();
+    f.http.add("https://example.com/first", "first").on_fetch = [&started, gate] {
+        started.set_value();
+        gate.wait();
+    };
     std::mutex mu;
     std::vector<std::string> order;
     std::promise<void> all;
     int left = 4;
     auto track = [&](const std::string& name, int prio) {
         auto r = req("https://example.com/" + name, name);
-        f.http.add("https://example.com/" + name, name);
+        if (name != "first") f.http.add("https://example.com/" + name, name);
         r.priority = prio;
         r.on_done = [&, name](const DownloadResult&) {
             std::lock_guard lock(mu);
@@ -295,10 +300,11 @@ TEST_CASE("Downloader: higher priority runs first", "[download]") {
         d.request(std::move(r));
     };
     track("first", 0);
-    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    REQUIRE(started.get_future().wait_for(std::chrono::seconds(10)) == std::future_status::ready);
     track("low", 0);
     track("high", 10);
     track("mid", 5);
+    release.set_value();
     REQUIRE(all.get_future().wait_for(std::chrono::seconds(10)) == std::future_status::ready);
     CHECK(order == std::vector<std::string>{"first", "high", "mid", "low"});
 }

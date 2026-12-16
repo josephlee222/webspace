@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <functional>
 #include <map>
 #include <mutex>
 #include <string>
@@ -23,6 +24,7 @@ struct FakeResource {
     int error_times = 0;    // answer the first N requests with error_status
     int error_status = 503;
     std::chrono::milliseconds delay{0};  // before the head, per request
+    std::function<void()> on_fetch;      // runs on the worker before the head (e.g. to block it)
 };
 
 class FakeTransport : public core::HttpTransport {
@@ -75,6 +77,7 @@ public:
             }
         } leave{this, host};
 
+        if (res.on_fetch) res.on_fetch();
         if (res.delay.count()) std::this_thread::sleep_for(res.delay);
         core::HttpResponseHead head;
         head.headers = res.headers;

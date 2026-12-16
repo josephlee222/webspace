@@ -1,0 +1,32 @@
+# Packing a space (M5.1–M5.3)
+
+A space is served as authored, or packed for smaller downloads, less disk and less video memory. Packing is optional: the client opens both.
+
+```
+python tools/build.py pack path/to/space -o build/packed
+wsd validate build/packed/space
+```
+
+## What packing does
+
+`tools/pack/pack.py` runs the pinned [gltfpack](https://github.com/zeux/meshoptimizer/tree/master/gltf) on every local `.glb` that `space.json` names (`scene`, `scene_desktop`, `chunks`), with `-c -tc -kn -km -ke -vpf`:
+
+| Part | Result |
+| --- | --- |
+| Geometry | `EXT_meshopt_compression` + `KHR_mesh_quantization`. Positions stay floats (`-vpf`), so node transforms do not change and colliders, spawns and portals line up exactly |
+| Textures | KTX2 with BasisU (`KHR_texture_basisu`). Godot transcodes them to the GPU's own compressed format (BCn on desktop, ETC2/ASTC on phones), so they also take less video memory |
+| Names, materials, extras | Kept (`-kn -km -ke`), so `ws:*` hints keep working |
+| OMI extensions | gltfpack drops them; the packer puts node extensions back by node name and restores `OMI_physics_shape`, keeping the meshes of convex and trimesh shapes |
+
+Then it copies the rest of the folder and writes the new `sha256` and `bytes` into `space.json`. The sample plaza goes from 1.6 MB to about 360 KB.
+
+Limits: nodes that carry extensions need unique names (unnamed ones are handled). Extensions that refer to other nodes by index (none of the OMI ones a space uses today) are not remapped.
+
+## How the client loads it
+
+`SpaceLoader` reads the GLB's JSON chunk on its worker thread. If the file uses meshopt, core (`webspace::core::glb_decompress`, through `WebspaceGlb`) decodes it into a plain GLB in memory, and Godot imports that. Plain files go straight to Godot. meshoptimizer decodes at several GB/s on desktop CPUs (phone timings come with Gate M5), so it adds little to a load; the packed file is what crosses the network and sits in the cache.
+
+## Checks
+
+- CI packs the samples on Linux and Windows, then runs `wsd validate` and the Khronos validator on the packed files.
+- GUT `test_packed_space.gd` loads the packed plaza and compares it with the original: nodes, transforms, mesh bounds, colliders, the portal, and that KTX2 textures decode with mipmaps.

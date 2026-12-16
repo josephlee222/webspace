@@ -1,9 +1,12 @@
 #include "core_bindings.hpp"
 
+#include <cstring>
+
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
 
+#include "webspace/core/glb.hpp"
 #include "webspace/core/manifest.hpp"
 #include "webspace/core/url.hpp"
 
@@ -162,6 +165,29 @@ Dictionary WebspaceManifest::parse(const godot::PackedByteArray& bytes, const St
     if (!r.ok()) return out;
 
     out["manifest"] = manifest_to_dict(*r.manifest);
+    return out;
+}
+
+void WebspaceGlb::_bind_methods() {
+    godot::ClassDB::bind_static_method("WebspaceGlb", D_METHOD("uses_meshopt", "bytes"), &WebspaceGlb::uses_meshopt);
+    godot::ClassDB::bind_static_method("WebspaceGlb", D_METHOD("decompress", "bytes"), &WebspaceGlb::decompress);
+}
+
+bool WebspaceGlb::uses_meshopt(const godot::PackedByteArray& bytes) {
+    return core::glb_uses_meshopt({bytes.ptr(), static_cast<size_t>(bytes.size())});
+}
+
+Dictionary WebspaceGlb::decompress(const godot::PackedByteArray& bytes) {
+    Dictionary out;
+    const core::GlbResult r = core::glb_decompress({bytes.ptr(), static_cast<size_t>(bytes.size())});
+    out["ok"] = r.ok;
+    out["error"] = to_godot(r.error);
+    godot::PackedByteArray data;
+    if (r.ok) {
+        data.resize(static_cast<int64_t>(r.bytes.size()));
+        if (!r.bytes.empty()) std::memcpy(data.ptrw(), r.bytes.data(), r.bytes.size());
+    }
+    out["bytes"] = data;
     return out;
 }
 

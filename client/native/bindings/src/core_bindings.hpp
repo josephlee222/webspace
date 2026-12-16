@@ -52,4 +52,21 @@ public:
     static godot::String media_type();
 };
 
+// Binary glTF helpers. Spaces packed by tools/pack use EXT_meshopt_compression,
+// which Godot's importer does not read; decompress() turns such a file into a
+// plain GLB for GLTFDocument.append_from_buffer(). Call it on a worker thread:
+//   var bytes := FileAccess.get_file_as_bytes(path)
+//   if WebspaceGlb.uses_meshopt(bytes):
+//       var d := WebspaceGlb.decompress(bytes)   # { ok, error, bytes }
+class WebspaceGlb : public godot::Object {
+    GDCLASS(WebspaceGlb, godot::Object)
+
+protected:
+    static void _bind_methods();
+
+public:
+    static bool uses_meshopt(const godot::PackedByteArray& bytes);
+    static godot::Dictionary decompress(const godot::PackedByteArray& bytes);
+};
+
 }  // namespace webspace

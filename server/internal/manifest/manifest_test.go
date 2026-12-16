@@ -10,17 +10,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/josephlee222/webspace/server/internal/rootfs"
 	"github.com/josephlee222/webspace/server/internal/testspace"
 )
 
 func open(t *testing.T, dir string) *Source {
 	t.Helper()
-	root, err := os.OpenRoot(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { root.Close() })
-	return NewSource(root)
+	return NewSource(rootfs.Dir(dir))
 }
 
 func hash(b []byte) string {

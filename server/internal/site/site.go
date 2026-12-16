@@ -32,6 +32,7 @@ import (
 
 	"github.com/josephlee222/webspace/server/internal/config"
 	"github.com/josephlee222/webspace/server/internal/manifest"
+	"github.com/josephlee222/webspace/server/internal/rootfs"
 	"github.com/josephlee222/webspace/server/internal/static"
 )
 
@@ -41,7 +42,6 @@ const WellKnownPath = "/.well-known/webspace"
 // Space is one served space.
 type Space struct {
 	config.Space
-	root     *os.Root
 	files    *static.Handler
 	manifest *manifest.Source
 	key      string // path + folder, identifies the space across reloads
@@ -118,7 +118,7 @@ func (s *Site) Reload() (bool, error) {
 		abs, _ := filepath.Abs(r.Root)
 		key := r.Path + "\x00" + abs
 		if sp, ok := oldByKey[key]; ok {
-			// Same folder and path: keep the open root and manifest cache.
+			// Same folder and path: keep the manifest cache.
 			// Copy, because requests may be reading the old registry.
 			cp := *sp
 			cp.Space = r.Space
@@ -143,22 +143,20 @@ func (s *Site) Reload() (bool, error) {
 	for _, sp := range oldByKey {
 		changed = true
 		s.log.Info("space removed", "path", sp.Path)
-		// Requests that already opened a file keep it; new opens fail as 404.
-		_ = sp.root.Close()
+		// Requests that already opened a file finish; new ones get 404.
 	}
 	s.stamp = s.fingerprint(cfg)
 	return changed, nil
 }
 
 func openSpace(r config.Resolved, key string) (*Space, error) {
-	root, err := os.OpenRoot(r.Root)
-	if err != nil {
+	root := rootfs.Dir(r.Root)
+	if err := root.Check(); err != nil {
 		return nil, err
 	}
 	return &Space{
 		Space:    r.Space,
-		root:     root,
-		files:    static.FromRoot(root),
+		files:    static.FromFS(root),
 		manifest: manifest.NewSource(root),
 		key:      key,
 	}, nil
@@ -216,11 +214,9 @@ func (s *Site) Watch(ctx context.Context, interval time.Duration) {
 	}
 }
 
-// Close releases every space folder.
+// Close removes every space; later requests get 404.
 func (s *Site) Close() {
-	for _, sp := range s.reg.Swap(&registry{byPath: map[string]*Space{}}).byPath {
-		_ = sp.root.Close()
-	}
+	s.reg.Store(&registry{byPath: map[string]*Space{}})
 }
 
 // ServeHTTP implements http.Handler.

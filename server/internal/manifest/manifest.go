@@ -17,12 +17,12 @@ import (
 	"io"
 	"io/fs"
 	"mime"
-	"os"
 	"path"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/josephlee222/webspace/server/internal/rootfs"
 	"github.com/josephlee222/webspace/server/internal/space"
 )
 
@@ -44,7 +44,7 @@ type stamp struct {
 
 // Source builds and caches the filled manifest of one space folder.
 type Source struct {
-	root *os.Root
+	root rootfs.Dir
 
 	mu     sync.Mutex
 	stamps []stamp
@@ -52,8 +52,8 @@ type Source struct {
 	hashes map[stamp]string // file stamp -> sha256, survives manifest edits
 }
 
-// NewSource reads manifests from the space folder root (not closed by Source).
-func NewSource(root *os.Root) *Source {
+// NewSource reads manifests from the space folder root.
+func NewSource(root rootfs.Dir) *Source {
 	return &Source{root: root, hashes: map[stamp]string{}}
 }
 

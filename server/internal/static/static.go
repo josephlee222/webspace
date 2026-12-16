@@ -14,9 +14,10 @@ import (
 	"io/fs"
 	"mime"
 	"net/http"
-	"os"
 	"path"
 	"strings"
+
+	"github.com/josephlee222/webspace/server/internal/rootfs"
 )
 
 func init() {
@@ -34,29 +35,28 @@ func init() {
 	}
 }
 
-// Handler serves files from one root directory.
+// Handler serves files from one folder.
 type Handler struct {
-	root *os.Root
 	fsys fs.FS
 }
 
-// New opens dir as the root to serve. The caller must Close the handler.
+// New serves dir. Files are opened per request through rootfs, so nothing
+// escapes dir and the folder is never held open between requests.
 func New(dir string) (*Handler, error) {
-	root, err := os.OpenRoot(dir)
-	if err != nil {
+	d := rootfs.Dir(dir)
+	if err := d.Check(); err != nil {
 		return nil, fmt.Errorf("static: open root %q: %w", dir, err)
 	}
-	return &Handler{root: root, fsys: root.FS()}, nil
+	return &Handler{fsys: d}, nil
 }
 
-// FromRoot serves an already open root. The caller keeps ownership of root
-// and must not call Close on the returned handler.
-func FromRoot(root *os.Root) *Handler {
-	return &Handler{root: root, fsys: root.FS()}
+// FromFS serves fsys. Its files must implement io.Seeker.
+func FromFS(fsys fs.FS) *Handler {
+	return &Handler{fsys: fsys}
 }
 
-// Close releases the root directory.
-func (h *Handler) Close() error { return h.root.Close() }
+// Close is kept for callers that defer it; the handler holds nothing open.
+func (h *Handler) Close() error { return nil }
 
 // ServeHTTP implements http.Handler.
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -75,7 +75,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f, err := h.fsys.Open(name)
 	if err != nil {
 		// Missing files, permission errors and paths that escape the root
-		// (os.Root refuses symlinks pointing outside) all look like 404s,
+		// (rootfs refuses symlinks pointing outside) all look like 404s,
 		// so nothing about the host file system leaks to clients.
 		http.NotFound(w, r)
 		return

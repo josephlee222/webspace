@@ -13,11 +13,12 @@ extends RefCounted
 
 const DIR := "res://ui/icons"
 const NAMES: Array[StringName] = [
-	&"box", &"check", &"chevron-left", &"circle-alert", &"chevron-right", &"chevrons-up", &"circle-arrow-up", &"download",
-	&"ellipsis", &"external-link", &"eye", &"eye-off", &"file-warning", &"hard-drive", &"history", &"house", &"info",
-	&"key-round", &"loader-circle", &"lock", &"lock-open", &"message-circle", &"message-square-off", &"pencil", &"plus",
-	&"rotate-cw", &"route", &"search", &"search-x", &"send", &"server-crash", &"settings", &"shield-alert",
-	&"star", &"star-off", &"trash-2", &"triangle-alert", &"user-x", &"users", &"wifi-off", &"x",
+	&"box", &"check", &"chevron-left", &"chevron-right", &"chevrons-up", &"circle-alert", &"circle-arrow-up",
+	&"download", &"ellipsis", &"external-link", &"eye", &"eye-off", &"file-text", &"file-warning", &"hard-drive",
+	&"history", &"house", &"info", &"key-round", &"layout-grid", &"loader-circle", &"lock", &"lock-open",
+	&"message-circle", &"message-square-off", &"pencil", &"plus", &"rotate-cw", &"route", &"search", &"search-x",
+	&"send", &"server-crash", &"settings", &"shield-alert", &"star", &"star-off", &"trash-2", &"triangle-alert",
+	&"user-x", &"users", &"wifi-off", &"x",
 ]
 
 

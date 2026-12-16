@@ -607,6 +607,25 @@ def cmd_theme() -> None:
     print("wrote client/ui/theme.tres")
 
 
+def cmd_gallery(out: Path) -> None:
+    """Renders the UI kit gallery at phone and desktop sizes, UI size 0.8 and
+    1.5 and every theme into OUT, and fails on touch-size, clipped-text,
+    accessible-name or focus problems (UiAudit, UI kit K3). Needs a display:
+    on Linux without one it runs under xvfb-run with the OpenGL renderer."""
+    g = godot()
+    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
+    out = out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    cmd = [g, "--path", str(CLIENT), "--rendering-driver", "opengl3", "res://ui/gallery/gallery.tscn",
+           "--", f"--shots={out}"]
+    if platform.system() == "Linux" and not os.environ.get("DISPLAY"):
+        if not shutil.which("xvfb-run"):
+            sys.exit("gallery: needs a display; install xvfb (xvfb-run)")
+        cmd = ["xvfb-run", "-a", "-s", "-screen 0 1920x1080x24", *cmd]
+    run(*cmd)
+    print(f"gallery screenshots in {out}")
+
+
 # --- release packaging (plan M6.7) -------------------------------------------
 
 
@@ -741,6 +760,9 @@ def main() -> None:
 
     sub.add_parser("theme", help="regenerate client/ui/theme.tres from the design tokens")
 
+    gl = sub.add_parser("gallery", help="render the UI kit gallery and check it (touch sizes, clipped text, names)")
+    gl.add_argument("-o", "--out", type=Path, default=BUILD / "gallery", help="screenshot folder (default: build/gallery)")
+
     r = sub.add_parser("package", help="release files into dist/ (export TARGET --release first)")
     r.add_argument("what", nargs="+", choices=["windows", "android", "ios", "server"])
 
@@ -774,6 +796,8 @@ def main() -> None:
             cmd_smoke(args.apk, args.timeout, args.shot)
         case "theme":
             cmd_theme()
+        case "gallery":
+            cmd_gallery(args.out)
         case "package":
             cmd_package(args.what)
         case "checksums":

@@ -134,8 +134,11 @@ static func reduce_motion() -> bool:
 	if OS.has_feature("android"):
 		return _android_animator_scale() == 0.0
 	if ClassDB.class_exists("DeviceAccessibility"):
-		return int(ClassDB.class_call_static("DeviceAccessibility", "reduce_motion")) == 1
-	return false
+		var v := int(ClassDB.class_call_static("DeviceAccessibility", "reduce_motion"))
+		if v >= 0:
+			return v == 1
+	# macOS and Linux desktops: the engine reads it (K3).
+	return DisplayServer.get_name() != "headless" and DisplayServer.accessibility_should_reduce_animation() == 1
 
 
 static func _android_animator_scale() -> float:
@@ -146,3 +149,28 @@ static func _android_animator_scale() -> float:
 	if activity == null or global == null:
 		return 1.0
 	return float(global.getFloat(activity.getContentResolver(), "animator_duration_scale", 1.0))
+
+
+## The OS text size as a multiplier (Android "Font size", iOS Dynamic Type
+## through DeviceAccessibility where the app provides it); 1.0 elsewhere.
+## The UI size follows it until the person picks one in Settings (K3).
+static func font_scale() -> float:
+	var s := 1.0
+	if OS.has_feature("android") and Engine.has_singleton("AndroidRuntime"):
+		var activity: Object = Engine.get_singleton("AndroidRuntime").getActivity()
+		var system: Object = JavaClassWrapper.wrap("android.provider.Settings$System")
+		if activity and system:
+			s = float(system.getFloat(activity.getContentResolver(), "font_scale", 1.0))
+	elif ClassDB.class_exists("DeviceAccessibility") and ClassDB.class_has_method("DeviceAccessibility", "font_scale"):
+		s = float(ClassDB.class_call_static("DeviceAccessibility", "font_scale"))
+	return s if s > 0.0 else 1.0
+
+
+## The OS asks for more contrast (Windows high contrast, iOS Increase
+## Contrast, macOS Increase contrast, Android high-contrast text where the
+## engine reports it). The theme starts in high contrast until the person
+## picks one in Settings (K3).
+static func increase_contrast() -> bool:
+	if DisplayServer.get_name() == "headless":
+		return false
+	return DisplayServer.accessibility_should_increase_contrast() == 1

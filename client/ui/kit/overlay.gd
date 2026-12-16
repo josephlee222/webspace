@@ -223,18 +223,5 @@ func _content_box() -> VBoxContainer:
 
 ## Keyboard and gamepad users land on the first button.
 func _focus_first() -> void:
-	if not is_open():
-		return
-	var first := _first_focusable(panel)
-	if first:
-		first.grab_focus()
-
-
-func _first_focusable(n: Node) -> Control:
-	for c in n.get_children():
-		if c is Control and (c as Control).focus_mode == Control.FOCUS_ALL and (c as Control).is_visible_in_tree():
-			return c
-		var deeper := _first_focusable(c)
-		if deeper:
-			return deeper
-	return null
+	if is_open():
+		UiStack.focus_first(panel)

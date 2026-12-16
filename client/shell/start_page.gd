@@ -110,7 +110,7 @@ func _build() -> void:
 	history.text = "History"
 	history.icon = Ui.icon(&"history", 18)
 	history.tooltip_text = "History (Ctrl+H)"
-	history.focus_mode = Control.FOCUS_NONE
+	history.focus_mode = Control.FOCUS_ALL
 	history.pressed.connect(func() -> void: history_requested.emit())
 	recent_head.add_child(history)
 	recent_box.add_child(recent_head)
@@ -127,7 +127,7 @@ func _build() -> void:
 	sample_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	# Wraps on narrow screens instead of holding the whole page wide.
 	sample_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sample_button.focus_mode = Control.FOCUS_NONE
+	sample_button.focus_mode = Control.FOCUS_ALL
 	sample_button.custom_minimum_size.y = Ui.dp(56)
 	sample_button.pressed.connect(func() -> void: sample_requested.emit())
 	_column.add_child(sample_button)

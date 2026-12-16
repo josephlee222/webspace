@@ -25,6 +25,7 @@ Plain Python 3.10+ (standard library only). Needs on PATH: `cmake` 3.28+, `ninja
 | `checksums [FOLDER]` | Writes `SHA256SUMS` for a folder of release files |
 | `version [--check]` | Prints the app version: `WEBSPACE_VERSION` (a `v0.1.0` tag) or `VERSION`. `--check` fails when they differ. Exports stamp it into every preset and `project.godot` |
 | `crash-test` | Gate for M6.9: starts the client with `--crash-test` (a real crash), starts it again, and fails unless a crash report was written |
+| `gallery [-o OUT]` | Renders the UI kit gallery at phone and desktop sizes, UI size 0.8 and 1.5, in every scheme (default `build/gallery/`), and fails on touch-size, clipped-text, accessible-name or focus problems. Needs a display; on Linux without one it uses `xvfb-run` |
 | `theme` | Regenerates `client/ui/theme.tres` from `client/ui/tokens.gd` with `ThemeBuilder` (dark scheme). Run it after changing tokens or the builder; a GUT test fails if the file is stale |
 | `proto [--check]` | Regenerates Go and C++ code from `proto/webspace.fbs` with the pinned flatc (downloaded on first use) |
 

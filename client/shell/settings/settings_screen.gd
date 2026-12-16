@@ -39,7 +39,6 @@ var current := "You"
 var cache_label: Label
 var history_label: Label
 var identities_label: Label
-var licences_box: VBoxContainer
 var remap: RemapList
 ## The last confirm opened (tests).
 var dialog: Dialog
@@ -93,7 +92,7 @@ func close() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed(&"ui_cancel"):
+	if visible and event.is_action_pressed(&"ui_cancel") and UiStack.top() == self:
 		close()
 		get_viewport().set_input_as_handled()
 
@@ -133,6 +132,7 @@ func _build() -> void:
 	panes.theme_type_variation = &"LooseHBox"
 	outer.add_child(panes)
 	nav_scroll = ScrollContainer.new()
+	nav_scroll.follow_focus = true  # keys and gamepads scroll the list
 	nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	nav_scroll.custom_minimum_size.x = Ui.dp(220)
 	panes.add_child(nav_scroll)
@@ -140,6 +140,7 @@ func _build() -> void:
 	nav.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nav_scroll.add_child(nav)
 	body_scroll = ScrollContainer.new()
+	body_scroll.follow_focus = true
 	body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panes.add_child(body_scroll)
@@ -222,13 +223,15 @@ func _build_display(box: VBoxContainer) -> void:
 	sc.toggled.connect(func(on: bool) -> void: _save(UserSettings.SPACE_COLORS, on))
 	box.add_child(sc)
 	rows[UserSettings.SPACE_COLORS] = sc
-	var size := SliderRow.new("UI size", Ui.MIN_SCALE, Ui.MAX_SCALE, 0.05, _value(UserSettings.UI_SCALE))
+	# Follows the OS text size until changed here (UserSettings.ui_scale).
+	var size := SliderRow.new("UI size", Ui.MIN_SCALE, Ui.MAX_SCALE, 0.05, UserSettings.ui_scale(path))
 	size.format = func(v: float) -> String: return "%.2fx" % v
 	size.value_label.text = size.format.call(size.value)
 	# Apply on release: resizing the UI under a dragging finger moves the slider.
 	size.slider.drag_ended.connect(func(_c: bool) -> void: _save(UserSettings.UI_SCALE, size.value))
 	size.slider.value_changed.connect(func(v: float) -> void:
-		if not size.slider.has_focus() and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		# Keys and gamepads (focus) save each step; a drag saves on release.
+		if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and (UiStack.keyboard_nav or not size.slider.has_focus()):
 			_save(UserSettings.UI_SCALE, v))
 	box.add_child(size)
 	rows[UserSettings.UI_SCALE] = size
@@ -370,22 +373,33 @@ func _build_about(box: VBoxContainer) -> void:
 	box.add_child(dev)
 	rows[UserSettings.DEV_TOOLS] = dev
 	_build_crash_reports(box)
-	var toggle := Button.new()
-	toggle.name = "Licences"
-	toggle.text = "▸ Licences"
-	toggle.theme_type_variation = &"FlatButton"
-	toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	toggle.toggle_mode = true
-	toggle.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
-	box.add_child(toggle)
-	licences_box = VBoxContainer.new()
-	licences_box.visible = false
-	box.add_child(licences_box)
-	toggle.toggled.connect(func(on: bool) -> void:
-		licences_box.visible = on
-		toggle.text = ("▾ " if on else "▸ ") + "Licences")
+	var lic := ListRow.make("Licences", "Open-source software in this app", &"file-text")
+	lic.name = "Licences"
+	lic.add_chevron()
+	lic.pressed.connect(open_licences)
+	box.add_child(lic)
+	if OS.is_debug_build():
+		var kit := ListRow.make("UI kit gallery", "Every control in every state (debug builds)", &"layout-grid")
+		kit.name = "Gallery"
+		kit.add_chevron()
+		kit.pressed.connect(open_gallery)
+		box.add_child(kit)
+
+
+## Settings > About > Licences, as a page over settings.
+func open_licences() -> Control:
+	var list := VBoxContainer.new()
+	list.name = "LicenceList"
 	for entry: Array in Licences.LIST:
-		licences_box.add_child(Text.wrapped("%s · %s · %s" % entry, &"CaptionLabel"))
+		var row := ListRow.make(entry[0], "%s · %s" % [entry[1], entry[2]])
+		row.clickable = false
+		list.add_child(row)
+	return PageStack.shared().push("Licences", list)
+
+
+## The kit gallery (debug builds): every control in every state.
+func open_gallery() -> Control:
+	return PageStack.shared().push("UI kit gallery", KitGallery.new())
 
 
 ## Crash reports (CrashReporter) stay on this device unless the user names

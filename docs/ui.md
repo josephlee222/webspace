@@ -83,6 +83,15 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 | `PersonChip` | Coloured initial plus name, `muted` icon and `speaking` ring; `PersonChip.color_for(key)` gives a stable colour per identity key |
 | `Badge` | `Badge.attach(button)`: count (99+) or `dot` at the top-right corner |
 | `TouchTooltip` | `TouchTooltip.attach(button)`: hold 500 ms on a touchscreen to see the tooltip (IconButton does this itself) |
+| `SegmentedControl` | 2 to 5 options in one row (`make(["Low", "High"], 0)` or `{text, icon, tip}` dicts), `selected(i)`, `set_badge(i, n)`; stacks the options vertically when the widest no longer fits |
+| `TabRow` | Tabs with an animated underline, `tab_changed(i)`, badges; scrolls sideways when the tabs don't fit |
+| `PageStack` | Full-screen pages with a Back header: `PageStack.shared().push("Licences", content)`, `pop()`. Back, Esc and gamepad B pop; layer PAGE |
+| `FocusRing` | `FocusRing.attach(control)`: accent ring drawn while the control has keyboard or gamepad focus (Card uses it) |
+
+`ListRow.add_swipe_action(icon, label, action, danger)` adds actions that
+show when the row is swiped left (History uses it for "Remove from
+history"); keyboard and gamepad users reach the same action through the
+row's long press menu.
 
 `Haptics.tap()` and `Haptics.long_press()` give short vibrations on phones
 (Settings, Controls, Vibration). Buttons, cards and round buttons call them;
@@ -108,6 +117,40 @@ HUD) keeps snackbars above the thumb cluster.
 
 "Phone layout" means the viewport's short side is under 600 dp
 (`Ui.is_compact()`).
+
+### Focus, keyboard and gamepad
+
+`UiStack.keyboard_nav` is true after a key or gamepad press and false after a
+tap or click. Focus rings show only in that mode; a tap or click drops focus
+again (except in text fields), so keys keep driving the space. Opening an
+overlay focuses its first control (`UiStack.focus_first`), and closing it
+returns focus to where it was. Every interactive kit control is
+`FOCUS_ALL`; scroll containers that hold controls set `follow_focus`.
+`InputActions` adds gamepad A to `ui_accept` and B to `ui_cancel`. On a
+Card, Enter or A presses it and the Menu key, Shift+F10 or gamepad Y opens
+its long-press menu.
+
+### Accessibility
+
+- Icon-only controls have an `accessibility_name` (IconButton takes it from
+  its tooltip, the shortcut becomes the description); switches and sliders
+  take their row title.
+- The UI size starts from the OS text size until the user moves the
+  slider: Android `font_scale`, Windows "Make text bigger", iOS Dynamic Type
+  (`Platform.font_scale()`, clamped to 0.8 to 1.5).
+- The high-contrast scheme is used when the OS asks for more contrast and
+  the user has not picked a theme; Reduce motion follows the OS too.
+
+### Kit gallery and audit
+
+`res://ui/gallery/gallery.tscn` shows every kit control (debug builds:
+Settings > About > UI kit gallery). `python tools/build.py gallery` renders
+it at phone (400x860 dp) and desktop (1280x800) size, UI size 0.8 and 1.5,
+in every scheme, to `build/gallery/`, and fails when `UiAudit` finds a
+touch target under 48 dp, text that is clipped or off screen, a control
+without an accessible name, or one keys can't focus. CI runs it and keeps
+the screenshots as the `ui-gallery` artifact. GUT tests run the same audit
+on the gallery and the settings screen, plus a D-pad walk through them.
 
 ## Motion
 

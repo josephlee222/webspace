@@ -9,6 +9,11 @@ extends Card
 ##     var row := ListRow.make("Plaza", "webspace.cat2.link · 2 min ago", &"history")
 ##     row.add_chevron()
 ##     row.pressed.connect(...)
+##     row.add_swipe_action(&"trash-2", "Remove", remove, true)
+##
+## Swipe actions (K3) sit behind the row: swipe it left to show them, tap
+## one, or swipe back or tap the row to close. Keep each one in the row's
+## long-press menu too: keyboards, gamepads and screen readers use that.
 
 const ICON_DP := 20.0
 
@@ -18,6 +23,14 @@ var subtitle_label: Label
 var trailing: HBoxContainer
 var _box: HBoxContainer
 var _icon_name := &""
+## Swipe actions behind the row (null until the first one is added).
+var swipe_box: HBoxContainer
+var _offset := 0.0  # how far the content is slid left (canvas units)
+var _drag_from := Vector2.ZERO
+var _drag_start_offset := 0.0
+var _dragging := false
+var _swiping := false
+var _snap: Tween
 
 
 static func make(title: String, subtitle := "", icon_name := &"") -> ListRow:
@@ -54,6 +67,7 @@ func _init() -> void:
 	_box.add_child(trailing)
 	mouse_entered.connect(func() -> void: theme_type_variation = &"ListRowHover" if clickable else &"ListRow")
 	mouse_exited.connect(func() -> void: theme_type_variation = &"ListRow")
+	sort_children.connect(_apply_offset)
 
 
 func _ready() -> void:
@@ -117,6 +131,7 @@ func add_value(text: String) -> Label:
 func add_switch(on := false) -> KitSwitch:
 	var sw := KitSwitch.new(on)
 	sw.name = "Switch"
+	sw.accessibility_name = title
 	add_trailing(sw)
 	pressed.connect(func() -> void: sw.button_pressed = not sw.button_pressed)
 	return sw
@@ -140,3 +155,129 @@ func _refresh() -> void:
 	if _icon_name != &"" and leading is TextureRect:
 		(leading as TextureRect).texture = Ui.icon(_icon_name, ICON_DP)
 		leading.custom_minimum_size = Vector2(Ui.dp(24), 0)
+
+
+## Adds an action revealed by swiping the row left. Returns its button.
+func add_swipe_action(icon_name: StringName, label: String, action: Callable, danger := false) -> Button:
+	if swipe_box == null:
+		swipe_box = HBoxContainer.new()
+		swipe_box.name = "SwipeActions"
+		swipe_box.alignment = BoxContainer.ALIGNMENT_END
+		swipe_box.theme_type_variation = &"SnugHBox"
+		swipe_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		swipe_box.visible = false
+		clip_contents = true  # the content slides out of the row
+		add_child(swipe_box)
+		move_child(swipe_box, 0)  # drawn under the row's content
+	var b := IconButton.make(icon_name, label, func() -> void:
+		close_swipe()
+		action.call())
+	b.name = label.to_pascal_case()
+	b.style = &"DangerButton" if danger else &""
+	swipe_box.add_child(b)
+	return b
+
+
+func is_swiped_open() -> bool:
+	return _offset > 0.0
+
+
+## Shows the swipe actions (tests, or a caller's own gesture).
+func open_swipe() -> void:
+	_slide_to(_actions_width())
+
+
+func close_swipe() -> void:
+	_slide_to(0.0)
+
+
+func _actions_width() -> float:
+	if swipe_box == null:
+		return 0.0
+	return swipe_box.get_combined_minimum_size().x + Ui.dp(UiTokens.SPACE_SM)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if swipe_box and _swipe_input(event):
+		accept_event()
+		return
+	super(event)
+
+
+## Horizontal drags slide the row; true when the event was used for that.
+func _swipe_input(event: InputEvent) -> bool:
+	var pressed_ := false
+	var released := false
+	var at := Vector2.ZERO
+	var moved := false
+	var st := event as InputEventScreenTouch
+	var mb := event as InputEventMouseButton
+	if st:
+		at = st.position
+		pressed_ = st.pressed
+		released = not st.pressed
+	elif mb and mb.button_index == MOUSE_BUTTON_LEFT and mb.device != InputEvent.DEVICE_ID_EMULATION:
+		at = mb.position
+		pressed_ = mb.pressed
+		released = not mb.pressed
+	elif event is InputEventScreenDrag:
+		at = (event as InputEventScreenDrag).position
+		moved = true
+	elif event is InputEventMouseMotion and (event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT:
+		at = (event as InputEventMouseMotion).position
+		moved = true
+	else:
+		return false
+	if pressed_:
+		_dragging = true
+		_swiping = false
+		_drag_from = at
+		_drag_start_offset = _offset
+		return false  # Card starts its tap and hold as usual
+	if moved and _dragging:
+		var d := at - _drag_from
+		if not _swiping and absf(d.x) > Ui.dp(SLOP_DP) and absf(d.x) > absf(d.y):
+			_swiping = true
+			_cancel()  # not a tap or a hold
+			if _snap:
+				_snap.kill()
+			swipe_box.visible = true
+		if _swiping:
+			_set_offset(clampf(_drag_start_offset - d.x, 0.0, _actions_width() * 1.15))
+			return true
+		return false
+	if released and _dragging:
+		_dragging = false
+		if _swiping:
+			_swiping = false
+			_slide_to(_actions_width() if _offset > _actions_width() * 0.5 else 0.0)
+			return true
+		if _offset > 0.0:  # a tap on an open row closes it
+			_cancel()
+			close_swipe()
+			return true
+	return false
+
+
+func _slide_to(target: float) -> void:
+	if _snap:
+		_snap.kill()
+	if target > 0.0:
+		swipe_box.visible = true
+	if Motion.reduce_motion or not is_inside_tree():
+		_set_offset(target)
+		return
+	_snap = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_snap.tween_method(_set_offset, _offset, target, Motion.FAST)
+
+
+func _set_offset(v: float) -> void:
+	_offset = v
+	if swipe_box:
+		swipe_box.visible = v > 0.0
+	_apply_offset()
+
+
+func _apply_offset() -> void:
+	var box := get_theme_stylebox(&"panel")
+	_box.position.x = (box.get_margin(SIDE_LEFT) if box else 0.0) - _offset

@@ -32,6 +32,7 @@ var _icon: Texture2D
 var _badge: Badge
 
 const _MOUSE := -2
+const _KEYS := -3
 
 
 static func make(name: StringName, tip: String, size_dp := 56.0, on_press := Callable()) -> RoundButton:
@@ -39,7 +40,8 @@ static func make(name: StringName, tip: String, size_dp := 56.0, on_press := Cal
 	b.icon_name = name
 	b.diameter = size_dp
 	b.tooltip_text = tip
-	b.accessibility_name = tip
+	var cut := tip.find(" (")
+	b.accessibility_name = tip.left(cut) if cut > 0 else tip
 	if on_press.is_valid():
 		b.pressed.connect(on_press)
 	return b
@@ -47,13 +49,15 @@ static func make(name: StringName, tip: String, size_dp := 56.0, on_press := Cal
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	focus_mode = Control.FOCUS_NONE
+	focus_mode = Control.FOCUS_ALL
 	_badge = Badge.attach(self)
 	_badge.tone = &"accent"
 
 
 func _ready() -> void:
 	Ui.colors_changed.connect(queue_redraw)
+	focus_entered.connect(queue_redraw)
+	focus_exited.connect(queue_redraw)
 	Ui.scale_changed.connect(func(_s: float) -> void: _refresh())
 	_refresh()
 
@@ -73,6 +77,11 @@ func _refresh() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if (event is InputEventKey or event is InputEventJoypadButton or event is InputEventAction) and event.is_action(&"ui_accept"):
+		if not event.is_echo():
+			_press(_KEYS, event.is_pressed())
+		accept_event()
+		return
 	var t := event as InputEventScreenTouch
 	if t:
 		_press(t.index, t.pressed)
@@ -124,4 +133,6 @@ func _draw() -> void:
 	draw_arc(c, r - 0.5, 0, TAU, 48, Color(1, 1, 1, 0.14), 1.0, true)
 	if _icon:
 		draw_texture(_icon, c - _icon.get_size() * 0.5)
+	if has_focus() and UiStack.keyboard_nav:
+		draw_arc(c, r - Ui.dp(UiTokens.FOCUS_RING) * 0.5, 0, TAU, 48, Ui.color(&"accent"), Ui.dp(UiTokens.FOCUS_RING), true)
 

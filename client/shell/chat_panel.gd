@@ -242,7 +242,7 @@ func _build_buttons() -> void:
 	people_chip = Button.new()
 	people_chip.name = "PeopleChip"
 	people_chip.theme_type_variation = &"ChipButton"
-	people_chip.focus_mode = Control.FOCUS_NONE
+	people_chip.focus_mode = Control.FOCUS_ALL
 	people_chip.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
 	people_chip.pressed.connect(func() -> void: people_sheet.toggle())
 	add_child(people_chip)
@@ -254,6 +254,7 @@ func _build_people() -> void:
 	people_sheet.title = "People here"
 	add_child(people_sheet)
 	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true
 	scroll.name = "Scroll"
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

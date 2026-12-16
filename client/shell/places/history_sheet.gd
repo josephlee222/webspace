@@ -27,6 +27,7 @@ func _init() -> void:
 	search.text_changed.connect(func(_t: String) -> void: refresh())
 	content.add_child(search)
 	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	content.add_child(scroll)
@@ -39,7 +40,7 @@ func _init() -> void:
 	clear_button = Button.new()
 	clear_button.text = "Clear all history"
 	clear_button.icon = Ui.icon(&"trash-2", 18)
-	clear_button.focus_mode = Control.FOCUS_NONE
+	clear_button.focus_mode = Control.FOCUS_ALL
 	clear_button.pressed.connect(confirm_clear)
 	content.add_child(clear_button)
 
@@ -104,6 +105,7 @@ func _row(e: Dictionary) -> ListRow:
 	var remove := IconButton.make(&"x", "Remove from history", func() -> void: Places.remove_history(address))
 	remove.name = "Remove"
 	row.add_trailing(remove)
+	row.add_swipe_action(&"trash-2", "Remove from history", func() -> void: Places.remove_history(address), true)
 	return row
 
 

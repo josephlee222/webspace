@@ -41,7 +41,10 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	button_down.connect(func() -> void: Motion.press(self))
+	button_down.connect(func() -> void:
+		Motion.press(self)
+		Haptics.tap())
+	TouchTooltip.attach(self)
 	Ui.scale_changed.connect(func(_s: float) -> void: _refresh())
 	_refresh()
 

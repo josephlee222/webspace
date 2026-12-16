@@ -277,6 +277,12 @@ func _build_controls(box: VBoxContainer) -> void:
 	portal.value_changed.connect(func(v: float) -> void: _save(UserSettings.PORTAL_DELAY, v))
 	box.add_child(portal)
 	rows[UserSettings.PORTAL_DELAY] = portal
+	if Platform.is_mobile() or DisplayServer.is_touchscreen_available():
+		var buzz := ToggleRow.new("Vibration", _value(UserSettings.HAPTICS), "A light tick when you press buttons")
+		buzz.name = "Haptics"
+		buzz.toggled.connect(func(on: bool) -> void: _save(UserSettings.HAPTICS, on))
+		box.add_child(buzz)
+		rows[UserSettings.HAPTICS] = buzz
 	if not Platform.is_mobile():
 		var click := ToggleRow.new("Click to look", _value(UserSettings.CLICK_TO_LOOK),
 			"Click the space to steer with the mouse. Esc gives the pointer back.")

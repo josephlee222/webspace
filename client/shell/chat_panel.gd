@@ -386,7 +386,7 @@ func _refresh_people() -> void:
 		var you: bool = presence != null and u.id == presence.your_id
 		var row := ListRow.make(u.name, "You" if you else "")
 		row.name = "Person%d" % u.id
-		row.set_leading(_initial(u.name))
+		row.set_leading(PersonChip.initial(u.name, str(u.get("key", ""))))
 		if you:
 			row.clickable = false
 		else:
@@ -395,18 +395,7 @@ func _refresh_people() -> void:
 			var id: int = u.id
 			sw.toggled.connect(func(on: bool) -> void: presence.mute(id, on))
 		people_list.add_child(row)
-
-
-## A round initial in the person's tint (stable per name).
-func _initial(who: String) -> Control:
-	var dot := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Places.tint(who)
-	style.set_corner_radius_all(roundi(Ui.dp(16)))
-	dot.add_theme_stylebox_override(&"panel", style)
-	dot.custom_minimum_size = Vector2(Ui.dp(32), Ui.dp(32))
-	var l := Text.body(who.substr(0, 1).to_upper())
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	dot.add_child(l)
-	return dot
+	if list.size() <= 1:
+		var alone := EmptyState.make(&"users", "Just you here", "People who open this space join you. Share its address to invite someone.")
+		alone.name = "Alone"
+		people_list.add_child(alone)

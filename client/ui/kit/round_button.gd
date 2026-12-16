@@ -24,10 +24,12 @@ signal pressed
 var badge := 0:
 	set(value):
 		badge = maxi(value, 0)
-		queue_redraw()
+		if _badge:
+			_badge.count = badge
 
 var _fingers := {}  # touch index (or -2 for the mouse) -> true
 var _icon: Texture2D
+var _badge: Badge
 
 const _MOUSE := -2
 
@@ -46,6 +48,8 @@ static func make(name: StringName, tip: String, size_dp := 56.0, on_press := Cal
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_NONE
+	_badge = Badge.attach(self)
+	_badge.tone = &"accent"
 
 
 func _ready() -> void:
@@ -92,6 +96,7 @@ func _press(finger: int, down: bool) -> void:
 			if action != &"":
 				Input.action_press(action)
 			Motion.press(self)
+			Haptics.tap()
 			pressed.emit()
 			queue_redraw()
 	elif _fingers.erase(finger) and _fingers.is_empty():
@@ -119,12 +124,4 @@ func _draw() -> void:
 	draw_arc(c, r - 0.5, 0, TAU, 48, Color(1, 1, 1, 0.14), 1.0, true)
 	if _icon:
 		draw_texture(_icon, c - _icon.get_size() * 0.5)
-	if badge > 0:
-		var br := Ui.dp(10)
-		var bc := Vector2(size.x - br * 0.6, br * 0.6)
-		draw_circle(bc, br, Ui.color(&"accent"), true, -1.0, true)
-		var font := get_theme_font(&"font", &"Label")
-		var fs := roundi(Ui.dp(12))
-		var label := str(badge) if badge < 100 else "99+"
-		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(font, bc + Vector2(-w * 0.5, fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Ui.color(&"overlay"))
+

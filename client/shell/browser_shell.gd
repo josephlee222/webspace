@@ -32,7 +32,7 @@ var suggest: AddressSuggest
 var secure_badge: Label
 var loading_panel: PanelContainer
 var loading_title: Label
-var loading_bar: ProgressBar
+var loading_bar: ProgressRing
 var loading_thumb: TextureRect
 var error_page: ErrorPage
 var portal_card: PortalCard
@@ -276,9 +276,10 @@ func _build_loading() -> void:
 	loading_title = Label.new()
 	loading_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(loading_title)
-	loading_bar = ProgressBar.new()
-	loading_bar.custom_minimum_size = Vector2(320, 0)
-	loading_bar.max_value = 1.0
+	loading_bar = ProgressRing.new()
+	loading_bar.name = "Progress"
+	loading_bar.size_dp = 40.0
+	loading_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(loading_bar)
 
 

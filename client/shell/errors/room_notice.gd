@@ -11,7 +11,7 @@ extends Control
 signal home_requested
 
 var presence: PresenceSync
-var banner: PanelContainer
+var banner: Banner
 var banner_label: Label
 var card: PanelContainer
 var card_icon: TextureRect
@@ -50,24 +50,12 @@ func attach(p: PresenceSync) -> void:
 
 
 func _build_banner() -> void:
-	banner = PanelContainer.new()
+	banner = Banner.make(Banner.Kind.WARNING, "", ErrorCatalog.ACTIONS.retry_now)
 	banner.name = "RoomBanner"
-	banner.theme_type_variation = &"Toast"
 	banner.visible = false
-	banner.mouse_filter = Control.MOUSE_FILTER_STOP
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", roundi(Ui.dp(8)))
-	banner.add_child(row)
-	banner_label = Label.new()
-	banner_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(banner_label)
-	var retry := Button.new()
-	retry.name = "RetryNow"
-	retry.theme_type_variation = &"TextButton"
-	retry.text = ErrorCatalog.ACTIONS.retry_now
-	retry.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
-	retry.pressed.connect(func() -> void: run("retry_now"))
-	row.add_child(retry)
+	banner.action_button.name = "RetryNow"
+	banner.action_pressed.connect(func() -> void: run("retry_now"))
+	banner_label = banner.label
 	add_child(banner)
 
 

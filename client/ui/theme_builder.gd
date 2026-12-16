@@ -323,6 +323,13 @@ func _panels() -> void:
 	_panel(&"MenuPanel", _bordered(_shadow(_flat(surf, UiTokens.RADIUS_MD, 6), UiTokens.SHADOW_MENU), _c(&"border")))
 	_panel(&"Toast", _edge(_shadow(_flat(_c(&"raised"), UiTokens.RADIUS_TOAST, [18, UiTokens.SPACE_MD]), UiTokens.SHADOW_TOAST)))
 	_panel(&"Snackbar", _edge(_shadow(_flat(_c(&"raised"), UiTokens.RADIUS_MD, [UiTokens.SPACE_LG, UiTokens.SPACE_XS, UiTokens.SPACE_XS, UiTokens.SPACE_XS]), UiTokens.SHADOW_TOAST)))
+	# Banners (K2): inline, persistent messages; warning and error kinds
+	# tint the surface and edge with their colour.
+	var bm := [UiTokens.SPACE_LG, UiTokens.SPACE_XS, UiTokens.SPACE_XS, UiTokens.SPACE_XS]
+	var raised := _c(&"raised")
+	_panel(&"Banner", _bordered(_shadow(_flat(raised, UiTokens.RADIUS_MD, bm), UiTokens.SHADOW_TOAST), _c(&"border_strong")))
+	_panel(&"BannerWarning", _bordered(_shadow(_flat(raised.lerp(_c(&"warn"), 0.14), UiTokens.RADIUS_MD, bm), UiTokens.SHADOW_TOAST), _c(&"warn")))
+	_panel(&"BannerError", _bordered(_shadow(_flat(raised.lerp(_c(&"danger"), 0.14), UiTokens.RADIUS_MD, bm), UiTokens.SHADOW_TOAST), _c(&"danger")))
 	# List rows: no fill until hovered.
 	var row_m := [UiTokens.SPACE_MD, UiTokens.SPACE_SM]
 	_panel(&"ListRow", _flat(Color(surf, 0.0), UiTokens.RADIUS_MD, row_m, false))

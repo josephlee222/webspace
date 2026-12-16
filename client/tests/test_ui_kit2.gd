@@ -7,10 +7,10 @@ extends GutTest
 ## a new override should be a theme variation or a kit control instead.
 const OVERRIDES_ALLOWED := {
 	"res://shell/browser_shell.gd": 4,
-	"res://shell/chat_panel.gd": 2,
+	"res://shell/chat_panel.gd": 1,
 	"res://shell/debug/debug_panel.gd": 4,
 	"res://shell/errors/error_page.gd": 3,
-	"res://shell/errors/room_notice.gd": 5,
+	"res://shell/errors/room_notice.gd": 4,
 	"res://shell/layout/hud_layout.gd": 1,
 	"res://shell/places/address_suggest.gd": 1,
 	"res://shell/portal_card.gd": 4,

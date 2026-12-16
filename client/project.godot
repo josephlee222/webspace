@@ -7,6 +7,7 @@ config_version=5
 
 config/name="3D Webspace"
 config/description="A browser for self-hosted 3D spaces."
+config/version="0.1.0"
 run/main_scene="res://shell/main.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://icon.png"
@@ -15,10 +16,16 @@ config/quit_on_go_back=false
 
 [autoload]
 
+CrashReports="*res://platform/crash_reporter.gd"
 Ui="*res://ui/ui.gd"
 Motion="*res://shell/motion.gd"
 Places="*res://shell/places/places.gd"
 UiStack="*res://ui/ui_stack.gd"
+
+[debug]
+
+file_logging/enable_file_logging=true
+file_logging/max_log_files=5
 
 [display]
 

@@ -2,8 +2,14 @@
 
 See the build plan linked in the root README.
 
+New here? Start with [getting-started.md](getting-started.md) (host a space in about 10 minutes), then [authoring.md](authoring.md) (make one in Blender).
+
 | Doc | Covers |
 | --- | --- |
+| [getting-started.md](getting-started.md) | Install wsd, publish a space, open it from a phone |
+| [authoring.md](authoring.md) | Blender to space: scale, colliders, spawn points, portals, space.json, packing |
+| [protocol.md](protocol.md) | Addresses, manifest discovery, scenes, crash reports, versioning |
+| [releasing.md](releasing.md) | Version, tags, release files, signing secrets |
 | [portals.md](portals.md) | Portals and links between spaces |
 | [hosting.md](hosting.md) | HTTPS (built-in ACME, certificate files, reverse proxies) and the admin page |
 | [realtime.md](realtime.md) | Sessions, rooms and the realtime protocol |

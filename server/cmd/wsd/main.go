@@ -26,6 +26,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/auth"
 	"github.com/josephlee222/webspace/server/internal/certs"
 	"github.com/josephlee222/webspace/server/internal/config"
+	"github.com/josephlee222/webspace/server/internal/crash"
 	"github.com/josephlee222/webspace/server/internal/room"
 	"github.com/josephlee222/webspace/server/internal/rt"
 	"github.com/josephlee222/webspace/server/internal/site"
@@ -103,6 +104,7 @@ func serve(args []string, stderr io.Writer) int {
 	addr := config.DefaultListen
 	realtime := config.Default("").Realtime
 	var adminCfg config.Admin
+	var crashCfg config.Crash
 	var tlsCfg config.TLS
 	if *cfgFile != "" {
 		cfg, err := config.Load(*cfgFile)
@@ -113,6 +115,7 @@ func serve(args []string, stderr io.Writer) int {
 		addr = cfg.Listen
 		realtime = cfg.Realtime
 		adminCfg = cfg.Admin
+		crashCfg = cfg.Crash
 		tlsCfg = cfg.TLS
 	}
 	if *listen != "" {
@@ -133,7 +136,11 @@ func serve(args []string, stderr io.Writer) int {
 	defer stop()
 	go h.Watch(ctx, reloadInterval)
 
-	handler, rooms := newHandler(log, h, realtime, adminCfg)
+	handler, rooms, err := newHandler(log, h, realtime, adminCfg, crashCfg)
+	if err != nil {
+		log.Error("cannot set up crash reports", "err", err)
+		return 1
+	}
 	srv := &http.Server{
 		Addr:              addr,
 		Handler:           handler,
@@ -205,9 +212,10 @@ func serve(args []string, stderr io.Writer) int {
 	return code
 }
 
-// newHandler routes the session API, the realtime socket and the admin page
-// to their packages and everything else to the site.
-func newHandler(log *slog.Logger, h *site.Site, rtc config.Realtime, adm config.Admin) (http.Handler, *room.Manager) {
+// newHandler routes the session API, the realtime socket, the admin page and
+// crash reports (when enabled) to their packages and everything else to the
+// site.
+func newHandler(log *slog.Logger, h *site.Site, rtc config.Realtime, adm config.Admin, crc config.Crash) (http.Handler, *room.Manager, error) {
 	rooms := room.NewManager(log, room.Options{})
 	sessions := auth.New(log, auth.RulesFunc(func(p string) (config.Space, bool) {
 		sp, _, ok := h.Lookup(p)
@@ -235,8 +243,17 @@ func newHandler(log *slog.Logger, h *site.Site, rtc config.Realtime, adm config.
 		Log: log, Token: adm.Token, Version: version, Rooms: rooms,
 		Spaces: h.Spaces, Reload: h.Reload,
 	}).Register(mux)
+	if crc.Enabled {
+		store, err := crash.New(crash.Config{Log: log, Dir: crc.Dir, MaxReports: crc.MaxReports,
+			PerHour: crc.PerHour, TrustProxy: rtc.TrustProxy})
+		if err != nil {
+			return nil, nil, err
+		}
+		store.Register(mux)
+		log.Info("crash reports on", "dir", crc.Dir)
+	}
 	mux.Handle("/", h)
-	return mux, rooms
+	return mux, rooms, nil
 }
 
 // validate checks each space folder and prints one line per folder plus one

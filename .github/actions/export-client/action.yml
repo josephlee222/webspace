@@ -1,5 +1,5 @@
 name: Export client
-description: Export one Godot preset (debug) with its GDExtension library and upload it.
+description: Export one Godot preset (debug, or release for tagged builds) with its GDExtension library and upload it.
 inputs:
   target:
     description: tools/build.py export target (windows, android, android-emulator, ios)
@@ -13,6 +13,18 @@ inputs:
   ios-team-id:
     description: Apple team ID for the iOS preset (placeholder when empty)
     default: ""
+  release:
+    description: Release export with the release library ("true" or "false")
+    default: "false"
+  android-keystore:
+    description: Base64 release keystore (Android release; unsigned when empty)
+    default: ""
+  android-keystore-user:
+    description: Key alias in the release keystore
+    default: ""
+  android-keystore-password:
+    description: Release keystore password
+    default: ""
 runs:
   using: composite
   steps:
@@ -22,7 +34,7 @@ runs:
     - name: Fetch GDExtension library
       uses: actions/download-artifact@v4
       with:
-        name: gdextension-${{ inputs.lib }}
+        name: gdextension-${{ inputs.lib }}${{ inputs.release == 'true' && '-release' || '' }}
         path: client/bin
     - uses: ./.github/actions/setup-godot
       with:
@@ -58,6 +70,22 @@ runs:
         export/android/debug_keystore_user = "androiddebugkey"
         export/android/debug_keystore_pass = "android"
         EOT
+    # Godot signs Android release exports with the keystore these variables
+    # name (build.py exports unsigned when they are missing).
+    - name: Android release keystore
+      if: startsWith(inputs.target, 'android') && inputs.release == 'true' && inputs.android-keystore != ''
+      shell: bash
+      env:
+        KEYSTORE: ${{ inputs.android-keystore }}
+        KEY_USER: ${{ inputs.android-keystore-user }}
+        KEY_PASS: ${{ inputs.android-keystore-password }}
+      run: |
+        echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.keystore"
+        {
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/release.keystore"
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$KEY_USER"
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$KEY_PASS"
+        } >> "$GITHUB_ENV"
     - name: iOS team ID (placeholder unless the IOS_TEAM_ID secret is set)
       if: inputs.target == 'ios'
       env:
@@ -71,9 +99,14 @@ runs:
       if: inputs.target != 'ios'
       shell: bash
       run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers xvfb > /dev/null
-    - name: Export (debug)
+    - name: Export
       shell: bash
-      run: python tools/build.py export "${{ inputs.target }}" --skip-native
+      run: python tools/build.py export "${{ inputs.target }}" --skip-native ${{ inputs.release == 'true' && '--release' || '' }}
+    # Play takes an App Bundle; the same preset exports one.
+    - name: Export Android App Bundle
+      if: inputs.target == 'android' && inputs.release == 'true'
+      shell: bash
+      run: python tools/build.py export android-aab --skip-native --release
     - name: Check the APK registers webspace://
       if: inputs.target == 'android'
       shell: bash

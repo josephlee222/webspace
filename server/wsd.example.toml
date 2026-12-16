@@ -36,6 +36,14 @@ data_dir = "./spaces"          # relative to this file
 # [admin]
 # token = "..."                # 16+ characters; open /admin?token=... once
 
+# Optional: accept crash reports from apps whose users turned them on and
+# named this server (Settings > About). Off by default. Read at start.
+# [crash]
+# enabled = true
+# dir = "crash"                # one JSON file per report, next to this file
+# max_reports = 1000           # the oldest are deleted past this
+# per_hour = 10                # reports per client address per hour
+
 # Optional: serve HTTPS directly instead of behind a proxy (docs/hosting.md).
 # Read at start-up. With [tls], listen defaults to ":443".
 # [tls]

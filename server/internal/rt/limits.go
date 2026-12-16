@@ -1,11 +1,11 @@
 package rt
 
 import (
-	"net"
 	"net/http"
-	"strings"
 	"sync"
 	"time"
+
+	"github.com/josephlee222/webspace/server/internal/clientip"
 )
 
 // Socket-level limits (M4.6). The room applies per-message rates; these
@@ -43,23 +43,9 @@ func (l *ipLimiter) release(ip string) {
 	}
 }
 
-// clientIP is the address the limits apply to. Behind a reverse proxy
-// (trustProxy) it is the last X-Forwarded-For hop, the one the proxy added;
-// earlier hops come from the client and could be forged.
+// clientIP is the address the limits apply to (see clientip.Of).
 func clientIP(r *http.Request, trustProxy bool) string {
-	if trustProxy {
-		if xff := r.Header.Values("X-Forwarded-For"); len(xff) > 0 {
-			hops := strings.Split(xff[len(xff)-1], ",")
-			if ip := strings.TrimSpace(hops[len(hops)-1]); ip != "" {
-				return ip
-			}
-		}
-	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
-	}
-	return host
+	return clientip.Of(r, trustProxy)
 }
 
 // rate is a small token bucket for one socket's reader goroutine.

@@ -90,6 +90,9 @@ jobs:
       - uses: ./.github/actions/setup-godot
       - name: GUT tests
         run: python3 tools/build.py test gut
+      # Gate for plan M6.9: a real crash leaves a report on the next start.
+      - name: Crash report after a forced crash
+        run: python3 tools/build.py crash-test
       # Gate M5, CI part: generate (byte-identical to the committed
       # space.json) and pack the city, then walk through it with streaming.
       - name: City sample (generate, pack, walk-through)

@@ -250,3 +250,16 @@ domains = ["spaces.example.com"]
 		t.Fatalf("plain defaults: %+v listen %q", c.TLS, c.Listen)
 	}
 }
+
+func TestCrashDefaults(t *testing.T) {
+	file := writeConfig(t, "[crash]\nenabled = true\n")
+	testspace.Space(t, filepath.Join(filepath.Dir(file), "spaces"), "plaza", "Plaza")
+	c, err := Load(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Crash{Enabled: true, Dir: filepath.Join(filepath.Dir(file), DefaultCrashDir), MaxReports: DefaultCrashMax, PerHour: DefaultCrashRate}
+	if c.Crash != want {
+		t.Errorf("crash %+v, want %+v", c.Crash, want)
+	}
+}

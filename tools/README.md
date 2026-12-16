@@ -21,6 +21,10 @@ Plain Python 3.10+ (standard library only). Needs on PATH: `cmake` 3.28+, `ninja
 | `smoke [--apk APK] [--timeout S]` | Installs an APK (default: the `android-emulator` export) on the connected emulator or phone with `adb`, opens the bundled plaza, waits for `webspace: space ready` in logcat, saves a screenshot to `export/smoke/`, and fails on GDExtension or script errors |
 | `server [--all]` | Builds wsd into `build/wsd/` (`--all`: linux, windows, darwin on amd64 and arm64) |
 | `pack [SPACE...] [-o OUT]` | Packs space folders (default: `samples/*`) into `build/packed/NAME/` with the pinned gltfpack (downloaded on first use; set `GLTFPACK` for another binary, e.g. on Linux arm64) |
+| `package windows\|android\|ios\|server` | Release files into `dist/`, named with the version: the Windows zip, Android APK and App Bundle, iOS Xcode project zip (run `export TARGET --release` first; `export android-aab` makes the bundle), and wsd archives for 6 OS/arch pairs; then `dist/SHA256SUMS` |
+| `checksums [FOLDER]` | Writes `SHA256SUMS` for a folder of release files |
+| `version [--check]` | Prints the app version: `WEBSPACE_VERSION` (a `v0.1.0` tag) or `VERSION`. `--check` fails when they differ. Exports stamp it into every preset and `project.godot` |
+| `crash-test` | Gate for M6.9: starts the client with `--crash-test` (a real crash), starts it again, and fails unless a crash report was written |
 | `theme` | Regenerates `client/ui/theme.tres` from `client/ui/tokens.gd` with `ThemeBuilder` (dark scheme). Run it after changing tokens or the builder; a GUT test fails if the file is stale |
 | `proto [--check]` | Regenerates Go and C++ code from `proto/webspace.fbs` with the pinned flatc (downloaded on first use) |
 

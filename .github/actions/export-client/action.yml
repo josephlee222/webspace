@@ -10,6 +10,9 @@ inputs:
   artifact:
     description: Name of the uploaded artifact
     required: true
+  fetch-lib:
+    description: Download the library artifact ("false" when this job just built it into client/bin)
+    default: "true"
   ios-team-id:
     description: Apple team ID for the iOS preset (placeholder when empty)
     default: ""
@@ -32,6 +35,7 @@ runs:
       with:
         python-version: "3.13"
     - name: Fetch GDExtension library
+      if: inputs.fetch-lib == 'true'
       uses: actions/download-artifact@v4
       with:
         name: gdextension-${{ inputs.lib }}${{ inputs.release == 'true' && '-release' || '' }}

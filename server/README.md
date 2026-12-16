@@ -44,3 +44,11 @@ docker run -p 8080:8080 -v ./spaces:/spaces webspace/wsd
 ```
 
 More packages (`auth`, `room`, `admin`, ...) arrive with later milestones; see the build plan.
+
+## Hosting (Coolify, Docker)
+
+`deploy/Dockerfile` builds wsd with the sample spaces baked in. Build it from
+the repository root (`docker build -f deploy/Dockerfile .`), or in Coolify
+create an application from this repository with build pack **Dockerfile**,
+Dockerfile location `/deploy/Dockerfile`, port `8080`, and a domain with
+HTTPS. Clients reach it as `https://<domain>/plaza`.

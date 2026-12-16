@@ -37,6 +37,7 @@ var error_panel: PanelContainer
 var error_title: Label
 var error_message: Label
 var retry_button: Button
+var portal_card: PortalCard
 
 var _failed_address := ""
 
@@ -47,6 +48,8 @@ func _ready() -> void:
 	_build_bar()
 	_build_loading()
 	_build_error()
+	portal_card = PortalCard.new()
+	add_child(portal_card)
 	if runtime:
 		attach(runtime)
 
@@ -61,6 +64,7 @@ func attach(rt: SpaceRuntime) -> void:
 	rt.thumbnail_ready.connect(_on_thumbnail)
 	rt.loaded.connect(_on_loaded)
 	rt.failed.connect(_on_failed)
+	portal_card.attach(rt)
 	_update_buttons()
 
 

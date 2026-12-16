@@ -161,3 +161,25 @@ TEST_CASE("History", "[navigator]") {
     h.replace("B");
     CHECK(h.current() == "B");
 }
+
+TEST_CASE("History: entries keep a return state", "[navigator]") {
+    History h;
+    h.visit("plaza");
+    h.set_state("return-at-portal-1");  // leaving plaza through a portal
+    h.visit("gallery");
+    CHECK(h.state().empty());
+    h.set_state("return-at-portal-2");
+    CHECK(h.back() == "plaza");
+    CHECK(h.state() == "return-at-portal-1");
+    CHECK(h.forward() == "gallery");
+    CHECK(h.state() == "return-at-portal-2");
+    h.back();
+    h.visit("other");  // drops gallery and its state
+    CHECK(h.state().empty());
+    CHECK(h.back() == "plaza");
+    CHECK(h.state() == "return-at-portal-1");
+    History empty;
+    CHECK(empty.state().empty());
+    empty.set_state("ignored");
+    CHECK(empty.state().empty());
+}

@@ -1,0 +1,85 @@
+class_name Portal
+extends Area3D
+## A walk-through link to another space (OMI_link). Built by
+## OmiLinkExtension at import; SpaceRuntime sets `target` (absolute URL) once
+## the manifest URL is known. Emits entered/left for the avatar only; the
+## shell decides what to do (preview card, then navigate).
+
+signal avatar_entered(portal: Portal)
+signal avatar_exited(portal: Portal)
+
+## As written in the glTF file (may be relative or "#spawn").
+var uri := ""
+## Absolute URL after resolving against the manifest; empty = disabled.
+var target := ""
+## Shown on the card until the target's manifest answers.
+var title := ""
+var size := OmiLinkExtension.DEFAULT_SIZE
+
+
+static func create(link_uri: String, box: Vector3, label := "") -> Portal:
+	var p := Portal.new()
+	p.name = "Portal"
+	p.uri = link_uri
+	p.title = label
+	p.size = box
+	p.monitorable = false
+	var shape := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = box
+	shape.shape = b
+	shape.position = Vector3(0, box.y * 0.5, 0)  # node origin sits on the floor
+	p.add_child(shape)
+	return p
+
+
+func _ready() -> void:
+	body_entered.connect(_on_body_entered)
+	body_exited.connect(_on_body_exited)
+	if get_parent() is Node3D and not _parent_has_mesh():
+		add_child(_surface())
+
+
+## Where to put someone coming back through this portal: in front of it,
+## facing away from it, so they do not walk straight back in.
+func return_transform() -> Transform3D:
+	var xf := global_transform
+	var out := xf.basis.z.normalized()  # glTF +Z faces the viewer
+	var pos := xf.origin + out * (size.z * 0.5 + 1.0)
+	var basis := Basis.looking_at(out, Vector3.UP)
+	return Transform3D(basis, pos)
+
+
+func _on_body_entered(body: Node3D) -> void:
+	if body is AvatarController and target != "":
+		avatar_entered.emit(self)
+
+
+func _on_body_exited(body: Node3D) -> void:
+	if body is AvatarController:
+		avatar_exited.emit(self)
+
+
+func _parent_has_mesh() -> bool:
+	for c in get_parent().get_children():
+		if c is MeshInstance3D:
+			return true
+	return false
+
+
+# A soft glowing pane, for portals the author did not model a frame for.
+func _surface() -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.name = "PortalSurface"
+	var q := QuadMesh.new()
+	q.size = Vector2(size.x, size.y)
+	m.mesh = q
+	m.position = Vector3(0, size.y * 0.5, 0)
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = Color(0.35, 0.7, 1.0, 0.35)
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m

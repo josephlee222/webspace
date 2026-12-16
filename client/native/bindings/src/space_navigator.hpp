@@ -68,6 +68,8 @@ public:
     godot::String back();
     godot::String forward();
     godot::String current() const;
+    void set_state(const godot::String& state);
+    godot::String state() const;
     int64_t size() const { return static_cast<int64_t>(h_.size()); }
 
 private:

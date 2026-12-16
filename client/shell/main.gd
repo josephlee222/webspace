@@ -33,6 +33,7 @@ func _ready() -> void:
 	runtime.name = "SpaceRuntime"
 	add_child(runtime)
 	runtime.loaded.connect(_on_space_loaded)
+	runtime.teleport_requested.connect(func(xf: Transform3D) -> void: avatar.teleport(xf))
 	runtime.failed.connect(func(kind: String, msg: String, url: String) -> void:
 		_status("%s: %s (%s)" % [url, msg, kind]))
 

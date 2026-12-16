@@ -18,6 +18,14 @@ signal resolved(url: String, manifest: Dictionary)
 signal thumbnail_ready(path: String)
 ## The new space is in the tree. spawn is where the avatar should stand.
 signal loaded(url: String, manifest: Dictionary, root: Node3D, spawn: Transform3D, info: SpaceInfo)
+## The avatar walked into / out of a portal of the current space.
+signal portal_entered(portal: Portal)
+signal portal_exited(portal: Portal)
+## A portal to a spawn point in the same space: move the avatar there.
+signal teleport_requested(xf: Transform3D)
+## preview() results, for the portal card.
+signal preview_ready(address: String, ok: bool, manifest: Dictionary)
+signal preview_thumbnail(address: String, path: String)
 ## kind: bad_address, not_secure, not_found, network, http_error, too_large,
 ## update_needed, invalid_manifest, too_many_redirects, download, load.
 signal failed(kind: String, message: String, url: String)
@@ -35,6 +43,7 @@ var state: State = State.IDLE
 var current_url := ""
 var current_manifest: Dictionary = {}
 var current_root: Node3D
+var current_info: SpaceInfo
 var history: RefCounted  # NavigationHistory
 
 var _navigator: RefCounted  # SpaceNavigator
@@ -48,6 +57,13 @@ var _pending_manifest: Dictionary = {}
 var _pending_fragment := ""
 var _current_pin := ""
 var _push_history := true
+# A Transform3D (var_to_str) to spawn at instead of the usual spawn: set by
+# back/forward from the history entry's state (where we left through a portal).
+var _return_state := ""
+var _preview_nav: RefCounted  # SpaceNavigator, separate so previews never cancel a load
+var _preview_id := 0
+var _preview_address := ""
+var _preview_ticket := 0
 
 
 func _ready() -> void:
@@ -63,6 +79,8 @@ func _ready() -> void:
 	var dir := cache_dir if cache_dir != "" else Platform.asset_cache_dir()
 	if not _downloader.open(dir, Platform.asset_cache_cap_mb()):
 		push_error("SpaceRuntime: cannot open the asset cache at %s" % dir)
+	_preview_nav = ClassDB.instantiate("SpaceNavigator")
+	_preview_nav.resolved.connect(_on_preview_resolved)
 	_navigator.resolved.connect(_on_resolved)
 	_downloader.finished.connect(_on_download_finished)
 	_downloader.progress.connect(_on_download_progress)
@@ -73,26 +91,81 @@ func _exit_tree() -> void:
 		_downloader.close()  # joins download workers before the engine goes away
 	if _navigator:
 		_navigator.cancel()
+	if _preview_nav:
+		_preview_nav.cancel()
 
 
 ## Opens an address as typed in the address bar (or a webspace:// link).
 func open(address: String) -> void:
+	_return_state = ""
 	_start(address, true)
 
 
 func reload() -> void:
 	if current_url != "":
+		_return_state = ""
 		_start(current_url, false)
 
 
+## Back lands where the person left through a portal, when they did (M3.5).
 func back() -> void:
 	if history and history.can_back():
-		_start(history.back(), false)
+		var url: String = history.back()
+		_return_state = history.state()
+		_start(url, false)
 
 
 func forward() -> void:
 	if history and history.can_forward():
-		_start(history.forward(), false)
+		var url: String = history.forward()
+		_return_state = history.state()
+		_start(url, false)
+
+
+## Goes through a portal: a "#spawn" link in the same space moves the avatar;
+## anything else records the way back on the current history entry and
+## opens the target.
+func open_portal(portal: Portal) -> void:
+	if portal.target == "":
+		return
+	if is_same_space(portal.target) and current_info:
+		var fragment := portal.target.get_slice("#", 1) if portal.target.contains("#") else ""
+		teleport_requested.emit(current_info.pick_spawn(fragment, current_manifest.get("spawn", "")))
+		return
+	if history and current_url != "":
+		history.set_state(var_to_str(portal.return_transform()))
+	open(portal.target)
+
+
+## True when `target` points into the open space: the page URL or the
+## manifest's own URL (relative "#x" links resolve against the manifest).
+func is_same_space(target: String) -> bool:
+	var there := target.get_slice("#", 0)
+	return there != "" and (
+		there == current_url.get_slice("#", 0) or there == String(current_manifest.get("url", ""))
+	)
+
+
+## Resolves an address without opening it (portal preview card). Results
+## come as preview_ready and, if the space has one, preview_thumbnail.
+func preview(address: String) -> void:
+	if _preview_nav == null:
+		preview_ready.emit(address, false, {})
+		return
+	if _preview_ticket != 0:
+		_downloader.cancel(_preview_ticket)
+		_preview_ticket = 0
+	_preview_address = address
+	_preview_id = _preview_nav.navigate(address)
+
+
+func cancel_preview() -> void:
+	if _preview_nav:
+		_preview_nav.cancel()
+	if _preview_ticket != 0 and _downloader:
+		_downloader.cancel(_preview_ticket)
+	_preview_ticket = 0
+	_preview_address = ""
 
 
 ## Opens a scene file directly (the bundled home space, --space=path).
@@ -154,12 +227,28 @@ func _on_resolved(id: int, r: Dictionary) -> void:
 	_scene_ticket = _downloader.request(scene.url, scene.sha256, scene.bytes, SCENE_PRIORITY, m.allowed_origins, true)
 
 
+func _on_preview_resolved(id: int, r: Dictionary) -> void:
+	if id != _preview_id or _preview_address == "":
+		return
+	var address := _preview_address
+	preview_ready.emit(address, r.ok, r.manifest if r.ok else {})
+	if r.ok and r.manifest.thumbnail != "":
+		_preview_ticket = _downloader.request(
+			r.manifest.thumbnail, "", 0, THUMBNAIL_PRIORITY, r.manifest.allowed_origins
+		)
+
+
 func _on_download_progress(ticket: int, received: int, total: int) -> void:
 	if ticket == _scene_ticket:
 		progress.emit(float(received) / total if total > 0 else -1.0)
 
 
 func _on_download_finished(ticket: int, r: Dictionary) -> void:
+	if ticket == _preview_ticket:
+		_preview_ticket = 0
+		if r.ok and _preview_address != "":
+			preview_thumbnail.emit(_preview_address, r.path)
+		return
 	if ticket == _thumb_ticket:
 		_thumb_ticket = 0
 		if r.ok:
@@ -212,9 +301,35 @@ func _swap(root: Node3D, pin: String) -> void:
 		_downloader.unpin(old_pin)
 	_apply_environment(current_manifest)
 	var info := SpaceInfo.from_scene(root)
+	current_info = info
+	_wire_portals(root)
 	var spawn := info.pick_spawn(_pending_fragment, current_manifest.get("spawn", ""))
+	var back_to = str_to_var(_return_state) if _return_state != "" else null
+	if back_to is Transform3D:
+		spawn = back_to
+	_return_state = ""
 	_set_state(State.READY)
 	loaded.emit(current_url, current_manifest, root, spawn, info)
+
+
+## Resolves each portal's uri against the manifest URL (M3.3) and forwards
+## its signals. Local files have no URL: only absolute links work there.
+func _wire_portals(root: Node) -> void:
+	var base: String = current_manifest.get("url", "")
+	for node in root.find_children("*", "Area3D", true, false):
+		var p := node as Portal
+		if p == null:
+			continue
+		var r: Dictionary
+		if base != "":
+			r = ClassDB.class_call_static("WebspaceUrl", "resolve", base, p.uri)
+		elif ClassDB.class_exists("WebspaceUrl"):
+			r = ClassDB.class_call_static("WebspaceUrl", "parse", p.uri)
+		p.target = r.url if r.get("ok", false) else ""
+		if p.target == "":
+			push_warning("portal %s: cannot use link '%s'" % [p.get_parent().name, p.uri])
+		p.avatar_entered.connect(func(x: Portal) -> void: portal_entered.emit(x))
+		p.avatar_exited.connect(func(x: Portal) -> void: portal_exited.emit(x))
 
 
 func _apply_environment(m: Dictionary) -> void:

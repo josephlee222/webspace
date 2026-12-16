@@ -334,9 +334,9 @@ Navigation Navigator::resolve(std::string_view input, const std::atomic<bool>* c
 }
 
 void History::visit(const std::string& url) {
-    if (!items_.empty() && items_[pos_] == url) return;  // reload, not a new entry
+    if (!items_.empty() && items_[pos_].url == url) return;  // reload, not a new entry
     if (!items_.empty()) items_.resize(pos_ + 1);
-    items_.push_back(url);
+    items_.push_back({url, {}});
     if (items_.size() > max_) items_.erase(items_.begin());
     pos_ = items_.size() - 1;
 }
@@ -346,17 +346,26 @@ void History::replace(const std::string& url) {
         visit(url);
         return;
     }
-    items_[pos_] = url;
+    items_[pos_].url = url;
 }
 
 std::string History::back() {
     if (!can_back()) return {};
-    return items_[--pos_];
+    return items_[--pos_].url;
 }
 
 std::string History::forward() {
     if (!can_forward()) return {};
-    return items_[++pos_];
+    return items_[++pos_].url;
+}
+
+void History::set_state(std::string state) {
+    if (!items_.empty()) items_[pos_].state = std::move(state);
+}
+
+const std::string& History::state() const {
+    static const std::string empty;
+    return items_.empty() ? empty : items_[pos_].state;
 }
 
 }  // namespace webspace::core

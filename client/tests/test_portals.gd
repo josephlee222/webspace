@@ -1,0 +1,202 @@
+extends GutTest
+## M3.3-M3.5: OMI_link portals resolve against the manifest URL, the preview
+## card shows the host and cancels on step-back, same-space links teleport,
+## and Back returns to the portal you left through.
+
+const TinyHttpServer := preload("res://tests/helpers/tiny_http_server.gd")
+const GlbBuilder := preload("res://tests/helpers/glb_builder.gd")
+
+var _a: TinyHttpServer  # "server A": plaza and a gallery on the same origin
+var _b: TinyHttpServer  # "server B": another origin
+var _runtime: SpaceRuntime
+var _cache := ""
+
+
+func before_each() -> void:
+	_a = TinyHttpServer.new()
+	_b = TinyHttpServer.new()
+	assert_true(_a.start() and _b.start())
+	var plaza := GlbBuilder.space(
+		{"lobby": [0, 0, 0], "fountain": [5, 0, 5]},
+		[
+			{"name": "ToGallery", "uri": "../gallery", "at": [0, 0, -6], "title": "Gallery"},
+			{"name": "ToFountain", "uri": "#fountain", "at": [3, 0, 0]},
+			{"name": "ToB", "uri": _b.url("/hall#door"), "at": [-6, 0, 0]},
+			{"name": "Broken", "uri": "https://exa mple.org/", "at": [9, 0, 9]},
+		]
+	)
+	var gallery := GlbBuilder.space({"entry": [0, 0, 0]}, [{"name": "Back", "uri": "plaza"}])
+	var hall := GlbBuilder.space({"start": [0, 0, 0], "door": [2, 0, 7]}, [])
+	_a.add_space("/plaza", "Plaza", plaza, "lobby")
+	_a.add_space("/gallery", "Gallery", gallery)
+	_b.add_space("/hall", "Hall", hall)
+	_cache = OS.get_cache_dir().path_join("webspace-gut-portal-%d" % Time.get_ticks_usec())
+	_runtime = SpaceRuntime.new()
+	_runtime.cache_dir = _cache
+	add_child_autofree(_runtime)
+
+
+func after_each() -> void:
+	_a.stop()
+	_b.stop()
+	_runtime.free()
+	_remove_dir(_cache)
+
+
+func test_links_resolve_against_the_manifest_url() -> void:
+	assert_eq((await _open(_a.url("/plaza"))).kind, "loaded")
+	var p := _portals()
+	assert_eq(p.size(), 4)
+	# The manifest lives at /plaza/space.json, so "../gallery" is a sibling.
+	assert_eq(p.ToGallery.target, _a.url("/gallery"))
+	assert_eq(p.ToGallery.title, "Gallery")
+	assert_eq(p.ToFountain.target, _a.url("/plaza/space.json#fountain"))
+	assert_eq(p.ToB.target, _b.url("/hall#door"), "absolute links are kept")
+	assert_eq(p.Broken.target, "", "a bad link is disabled, not followed")
+	assert_true(_runtime.is_same_space(p.ToFountain.target))
+	assert_false(_runtime.is_same_space(p.ToGallery.target))
+	# Default trigger box, standing on the node's origin.
+	var shape := (p.ToGallery as Portal).get_child(0) as CollisionShape3D
+	assert_eq((shape.shape as BoxShape3D).size, OmiLinkExtension.DEFAULT_SIZE)
+	assert_almost_eq(shape.position.y, OmiLinkExtension.DEFAULT_SIZE.y * 0.5, 0.001)
+	assert_not_null(p.ToGallery.get_node_or_null("PortalSurface"), "unframed portals get a visible pane")
+
+
+func test_same_space_link_teleports() -> void:
+	assert_eq((await _open(_a.url("/plaza"))).kind, "loaded")
+	watch_signals(_runtime)
+	_runtime.open_portal(_portals().ToFountain)
+	assert_signal_emitted(_runtime, "teleport_requested")
+	var xf: Transform3D = get_signal_parameters(_runtime, "teleport_requested")[0]
+	assert_eq(xf.origin, Vector3(5, 0, 5))
+	assert_eq(_runtime.history.size(), 1, "teleporting is not navigation")
+	assert_eq(_runtime.state, SpaceRuntime.State.READY)
+
+
+func test_back_returns_to_the_portal_you_left_through() -> void:
+	assert_eq((await _open(_a.url("/plaza"))).kind, "loaded")
+	var portal: Portal = _portals().ToB
+	var expected := portal.return_transform()
+	assert_gt(expected.origin.distance_to(portal.global_position), 0.9, "return point is in front")
+
+	var r := await _do(func() -> void: _runtime.open_portal(portal))
+	assert_eq(r.kind, "loaded", str(r))
+	assert_eq(_runtime.current_manifest.title, "Hall")
+	assert_eq(r.spawn.origin, Vector3(2, 0, 7), "lands at the named spawn on server B")
+
+	r = await _do(func() -> void: _runtime.back())
+	assert_eq(_runtime.current_manifest.title, "Plaza")
+	assert_true(r.spawn.is_equal_approx(expected), "back lands at the portal, not the lobby")
+
+	r = await _do(func() -> void: _runtime.forward())
+	assert_eq(r.spawn.origin, Vector3(2, 0, 7))
+
+	# Typing the address again spawns normally.
+	r = await _do(func() -> void: _runtime.open(_a.url("/plaza")))
+	assert_eq(r.spawn.origin, Vector3.ZERO)
+
+
+func test_card_previews_cancels_and_goes() -> void:
+	var card := PortalCard.new()
+	card.delay = 0.2
+	add_child_autofree(card)
+	card.attach(_runtime)
+	assert_eq((await _open(_a.url("/plaza"))).kind, "loaded")
+	var p := _portals()
+
+	# Another server: called out on the card.
+	_runtime.portal_entered.emit(p.ToB)
+	assert_true(card.visible)
+	assert_string_contains(card.host_label.text, "Another server")
+	assert_string_contains(card.host_label.text, "not secure")
+	await _until(func() -> bool: return card.title_label.text == "Hall")
+	assert_eq(card.title_label.text, "Hall", "title comes from the target's manifest")
+	_runtime.portal_exited.emit(p.ToB)
+	assert_false(card.visible, "stepping back cancels")
+	for i in 20:
+		await get_tree().process_frame
+	assert_eq(_runtime.current_manifest.title, "Plaza", "a cancelled card does not navigate")
+
+	# Same server: no call-out; staying in goes after the delay.
+	var r := await _do(func() -> void: _runtime.portal_entered.emit(p.ToGallery))
+	assert_eq(r.kind, "loaded")
+	assert_eq(_runtime.current_manifest.title, "Gallery")
+	assert_false(card.visible)
+
+
+func test_card_skips_same_space_links() -> void:
+	var card := PortalCard.new()
+	add_child_autofree(card)
+	card.attach(_runtime)
+	assert_eq((await _open(_a.url("/plaza"))).kind, "loaded")
+	watch_signals(_runtime)
+	_runtime.portal_entered.emit(_portals().ToFountain)
+	assert_false(card.visible)
+	assert_signal_emitted(_runtime, "teleport_requested")
+
+
+func test_local_file_keeps_absolute_links_only() -> void:
+	var path := _cache.path_join("local.glb")
+	DirAccess.make_dir_recursive_absolute(_cache)
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_buffer(GlbBuilder.space({"s": [0, 0, 0]}, [
+		{"name": "Abs", "uri": "https://example.org/x"},
+		{"name": "Rel", "uri": "../x"},
+	]))
+	f.close()
+	var r := await _do(func() -> void: _runtime.open_file(path))
+	assert_eq(r.kind, "loaded")
+	var p := _portals()
+	assert_eq(p.Abs.target, "https://example.org/x")
+	assert_eq(p.Rel.target, "")
+
+
+# Portals of the current space by their glTF node name.
+func _portals() -> Dictionary:
+	var out := {}
+	for n in _runtime.current_root.find_children("*", "Area3D", true, false):
+		if n is Portal:
+			out[String(n.get_parent().name)] = n
+	return out
+
+
+func _open(address: String) -> Dictionary:
+	return await _do(func() -> void: _runtime.open(address))
+
+
+## Runs `action` and waits for the next loaded/failed: {kind, spawn?, message?}.
+func _do(action: Callable) -> Dictionary:
+	var out := {}
+	var on_loaded := func(_u: String, _m: Dictionary, _r: Node3D, spawn: Transform3D, _i: SpaceInfo) -> void:
+		if out.is_empty():
+			out.merge({"kind": "loaded", "spawn": spawn})
+	var on_failed := func(kind: String, message: String, _u: String) -> void:
+		if out.is_empty():
+			out.merge({"kind": kind, "message": message})
+	_runtime.loaded.connect(on_loaded)
+	_runtime.failed.connect(on_failed)
+	action.call()
+	await _until(func() -> bool: return not out.is_empty())
+	_runtime.loaded.disconnect(on_loaded)
+	_runtime.failed.disconnect(on_failed)
+	if out.is_empty():
+		out.kind = "timeout"
+	return out
+
+
+func _until(done: Callable, timeout_ms := 20000) -> void:
+	var deadline := Time.get_ticks_msec() + timeout_ms
+	while not done.call() and Time.get_ticks_msec() < deadline:
+		_a.poll()
+		_b.poll()
+		await get_tree().process_frame
+
+
+func _remove_dir(path: String) -> void:
+	if not DirAccess.dir_exists_absolute(path):
+		return
+	for d in DirAccess.get_directories_at(path):
+		_remove_dir(path.path_join(d))
+	for f in DirAccess.get_files_at(path):
+		DirAccess.remove_absolute(path.path_join(f))
+	DirAccess.remove_absolute(path)

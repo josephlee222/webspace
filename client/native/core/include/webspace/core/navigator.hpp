@@ -76,22 +76,34 @@ std::optional<std::string> find_webspace_link(std::string_view html);
 std::optional<std::string> find_in_index(std::string_view index_json, std::string_view path);
 
 // Back/forward list. Visiting a new URL drops the forward entries.
+//
+// Each entry can carry an opaque state string (M3.5): when the person leaves
+// a space through a portal, the shell stores where to stand on return, so
+// Back lands at the portal they left through rather than at the spawn.
 class History {
 public:
     explicit History(size_t max = 100) : max_(max) {}
     void visit(const std::string& url);
-    // Replaces the current entry (e.g. a redirect landed elsewhere).
+    // Replaces the current entry's URL (e.g. a redirect landed elsewhere).
     void replace(const std::string& url);
     bool can_back() const { return pos_ > 0; }
     bool can_forward() const { return pos_ + 1 < items_.size(); }
     // Moves and returns the new current URL; empty when not possible.
     std::string back();
     std::string forward();
-    std::string current() const { return items_.empty() ? std::string() : items_[pos_]; }
+    std::string current() const { return items_.empty() ? std::string() : items_[pos_].url; }
     size_t size() const { return items_.size(); }
 
+    // State of the current entry; empty when none was set.
+    void set_state(std::string state);
+    const std::string& state() const;
+
 private:
-    std::vector<std::string> items_;
+    struct Entry {
+        std::string url;
+        std::string state;
+    };
+    std::vector<Entry> items_;
     size_t pos_ = 0;
     size_t max_;
 };

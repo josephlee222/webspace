@@ -95,9 +95,11 @@ func _process(delta: float) -> void:
 		runtime.open_portal(p)
 
 
-func _on_preview(address: String, ok: bool, manifest: Dictionary) -> void:
+func _on_preview(address: String, ok: bool, manifest: Dictionary, landed: String) -> void:
 	if portal == null or address != portal.target:
 		return
+	if ok and landed != "":
+		_show_host(landed)  # a redirect may have moved it to another server
 	if ok and manifest.get("title", "") != "":
 		title_label.text = manifest.title
 	elif not ok:

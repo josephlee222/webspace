@@ -20,6 +20,7 @@ What a space at `/plaza` answers:
 | `GET /plaza/space.json` | the filled manifest |
 | `GET /plaza/<file>` | static files from the space folder |
 | `GET /.well-known/webspace` | index of every space: path, manifest URL, title |
+| `GET /gallery/...` with a `[[redirect]]` for `/gallery` | 307 to the same path under the redirect's `to` (a space that lives on another server) |
 
 Manifests are sent with a strong ETag (`If-None-Match` gives 304) and gzip when the client accepts it. The filled manifest is cached until `space.json` or a file it names changes, so a scene is hashed once per change, not per request.
 

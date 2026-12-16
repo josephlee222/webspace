@@ -10,7 +10,7 @@ FROM python:3.13-slim AS samples
 WORKDIR /src
 COPY tools/gltfgen tools/gltfgen
 COPY samples samples
-RUN python3 samples/plaza/generate.py \
+RUN for g in samples/*/generate.py; do python3 "$g" || exit 1; done \
  && mkdir -p /out/spaces \
  && for d in samples/*/; do \
       [ -f "$d/space.json" ] || continue; \

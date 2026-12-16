@@ -2,7 +2,7 @@ extends Node3D
 ## Entry scene: the browser shell around one SpaceRuntime and the avatar.
 ##
 ## Start-up address, first match wins:
-##   1. command line: -- --url=<address>  (also a webspace:// deep link)
+##   1. command line: -- --url=<address>, or a webspace:// link (DeepLinks)
 ##   2. command line: -- --space=/path/to/scene.glb  (a local file)
 ##   3. the repo's sample (running from a checkout): samples/plaza/scene.glb
 ##   4. bundled with the app: res://spaces/plaza/scene.glb
@@ -45,10 +45,16 @@ func _ready() -> void:
 	_spawn_avatar()
 	shell.typing_changed.connect(func(typing: bool) -> void: avatar.input.suspended = typing)
 
+	var links := DeepLinks.new()
+	links.name = "DeepLinks"
+	add_child(links)
+	links.opened.connect(_open_address)
+
 	var url := _arg("--url=")
+	if url == "":
+		url = links.launch_link
 	if url != "":
-		shell.show_address(url)
-		runtime.open(url)
+		_open_address(url)
 		return
 	var path := _local_space_path()
 	if path.is_empty():
@@ -83,6 +89,11 @@ func _on_space_loaded(url: String, manifest: Dictionary, _root: Node3D, spawn: T
 	_status("%s · %s" % [manifest.get("title", ""), url if url != "" else "local file"])
 
 
+func _open_address(url: String) -> void:
+	shell.show_address(url)
+	runtime.open(url)
+
+
 func _arg(prefix: String) -> String:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with(prefix):
@@ -90,7 +101,7 @@ func _arg(prefix: String) -> String:
 	# A deep link arrives as a plain argument on desktop (registered handler).
 	if prefix == "--url=":
 		for arg in OS.get_cmdline_args():
-			if arg.begins_with("webspace://"):
+			if DeepLinks.is_deep_link(arg):
 				return arg
 	return ""
 

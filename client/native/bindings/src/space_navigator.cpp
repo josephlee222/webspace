@@ -112,7 +112,7 @@ int64_t SpaceNavigator::navigate(const String& input) {
             d["error"] = error_code(n.error);
             d["message"] = to_godot(n.message);
             d["http_status"] = n.http_status;
-            d["url"] = n.requested ? to_godot(n.requested->str()) : String();
+            d["url"] = !n.address.empty() ? to_godot(n.address) : n.requested ? to_godot(n.requested->str()) : String();
             d["fragment"] = to_godot(n.fragment);
             d["manifest"] = n.manifest ? manifest_to_dict(*n.manifest) : Dictionary();
             if (godot::Object* obj = godot::ObjectDB::get_instance(self)) {

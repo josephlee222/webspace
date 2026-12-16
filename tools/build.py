@@ -17,8 +17,11 @@ macOS and Linux without bash or make.
     python tools/build.py proto [--check]         regenerate protocol code
     python tools/build.py pack [SPACE...] [-o OUT]
                                                   pack spaces (meshopt + KTX2) into build/packed/
+    python tools/build.py smoke [--apk APK]       run an Android APK on a connected emulator
+                                                  (export android-emulator first)
 
-Targets: linux-x64, windows-x64, macos, android-arm64, ios-arm64 (the CMake
+Targets: linux-x64, windows-x64, macos, android-arm64, android-x86_64
+(emulator debug builds), ios-arm64 (the CMake
 configure presets in client/native/CMakePresets.json). The default is this
 machine. Debug builds go to build/<target>, release builds to
 build/<target>-release.
@@ -41,6 +44,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -61,11 +65,13 @@ GLTFPACK_ZIPS = {
     "Windows": ("gltfpack-windows.zip", "f6e9c09d66af23da3da71b86f0652d2413e81c734e0aecd1cd3d0e6e6e8645c0"),
 }
 
-TARGETS = ["linux-x64", "windows-x64", "macos", "android-arm64", "ios-arm64"]
+TARGETS = ["linux-x64", "windows-x64", "macos", "android-arm64", "android-x86_64", "ios-arm64"]
 # Godot export preset and output file per export target.
 EXPORTS = {
     "windows": ("Windows Desktop", "windows-x64", "windows/Webspace.exe"),
     "android": ("Android", "android-arm64", "android/Webspace.apk"),
+    # x86_64 debug build for the emulator smoke test (and Chromebooks).
+    "android-emulator": ("Android Emulator", "android-x86_64", "android-emulator/Webspace.apk"),
     "ios": ("iOS", "ios-arm64", "ios/Webspace.ipa"),
 }
 # Shader baker (plan M5.7): the editor must run the target's renderer on a
@@ -137,7 +143,29 @@ def cmd_native(target: str, release: bool) -> Path:
         configure += ["-DCMAKE_BUILD_TYPE=Release", "-DWEBSPACE_GODOT_TARGET=template_release"]
     run(*configure, cwd=NATIVE)
     run("cmake", "--build", out, "--parallel", cwd=NATIVE)
+    if target.startswith("android"):
+        check_page_alignment(target, release)
     return out
+
+
+# Google Play: apps targeting Android 15+ must run on 16 KB page devices, so
+# every LOAD segment of a native library must be aligned to at least 16 KB.
+PAGE_ALIGN = 0x4000
+
+
+def check_page_alignment(target: str, release: bool) -> None:
+    abi = {"android-arm64": "arm64", "android-x86_64": "x86_64"}[target]
+    lib = CLIENT / "bin" / f"libwebspace.android.template_{'release' if release else 'debug'}.{abi}.so"
+    ndk = os.environ.get("ANDROID_NDK_HOME", "")
+    readelf = next(iter(Path(ndk).glob("toolchains/llvm/prebuilt/*/bin/llvm-readelf*")), None) if ndk else None
+    readelf = str(readelf) if readelf else shutil.which("llvm-readelf") or shutil.which("llvm-readelf-18")
+    if not readelf:
+        sys.exit("llvm-readelf not found (set ANDROID_NDK_HOME): cannot check 16 KB page alignment")
+    out = subprocess.run([readelf, "-lW", str(lib)], capture_output=True, text=True, check=True).stdout
+    aligns = [int(line.split()[-1], 16) for line in out.splitlines() if line.strip().startswith("LOAD")]
+    if not aligns or min(aligns) < PAGE_ALIGN:
+        sys.exit(f"{lib.name}: LOAD segments aligned to {[hex(a) for a in aligns]}, need at least {hex(PAGE_ALIGN)}")
+    print(f"{lib.name}: LOAD segments aligned to {hex(min(aligns))} (16 KB pages OK)")
 
 
 # --- tests ------------------------------------------------------------------
@@ -265,6 +293,52 @@ def export_editor(name: str, g: str) -> list[str]:
             return [g, "--headless", "--path", str(CLIENT)]
         cmd = ["xvfb-run", "-a", *cmd]
     return cmd
+
+
+# --- Android smoke test -----------------------------------------------------
+
+ANDROID_PACKAGE = "io.github.josephlee222.webspace"
+ANDROID_ACTIVITY = "com.godot.game.GodotApp"
+# Lines main.gd prints, and log lines that fail the run.
+SMOKE_READY = "webspace: space ready"
+SMOKE_FIRST_FRAME = "webspace: first frame"
+SMOKE_FATAL = ("GDExtension", "SCRIPT ERROR", "FATAL EXCEPTION", "Can't open dynamic library")  # Vulkan failing is fine: Godot falls back to OpenGL
+
+
+def cmd_smoke(apk: Path, timeout: int, shot: Path) -> None:
+    """Installs the APK on the running emulator or device, opens the bundled
+    plaza, waits for it, takes a screenshot and fails on native or script
+    errors in logcat (Android review C2)."""
+    adb = os.environ.get("ADB") or need("adb")
+    run(adb, "wait-for-device")
+    run(adb, "install", "-r", "-g", apk)
+    run(adb, "logcat", "-c")
+    run(adb, "shell", "am", "force-stop", ANDROID_PACKAGE)
+    run(adb, "shell", "am", "start", "-W", "-n", f"{ANDROID_PACKAGE}/{ANDROID_ACTIVITY}",
+        "--esa", "command_line_params", "--,--space=res://spaces/plaza/scene.glb")
+    deadline = time.monotonic() + timeout
+    log = ""
+    while time.monotonic() < deadline:
+        time.sleep(3)
+        log = subprocess.run([adb, "logcat", "-d", "-v", "brief"], capture_output=True, text=True,
+                             errors="replace").stdout
+        app = [line for line in log.splitlines() if "godot" in line.lower() or "webspace" in line.lower()]
+        bad = [line for line in app if any(f in line for f in SMOKE_FATAL) and "ERROR" in line.upper()]
+        if bad or "FATAL EXCEPTION" in log:
+            print("\n".join(app[-200:]))
+            sys.exit("smoke test: errors in logcat:\n" + "\n".join(bad[:20]))
+        if SMOKE_READY in log:
+            break
+    shot.parent.mkdir(parents=True, exist_ok=True)
+    with open(shot, "wb") as f:
+        subprocess.run([adb, "exec-out", "screencap", "-p"], stdout=f)
+    app = [line for line in log.splitlines() if "godot" in line.lower() or "webspace" in line.lower()]
+    print("\n".join(app[-200:]))
+    if SMOKE_READY not in log:
+        sys.exit(f"smoke test: the plaza did not open within {timeout} s")
+    first = [line for line in app if SMOKE_FIRST_FRAME in line]
+    print(first[0] if first else "note: no first-frame time in the log")
+    print(f"smoke test passed; screenshot {shot}")
 
 
 # --- server -----------------------------------------------------------------
@@ -435,6 +509,11 @@ def main() -> None:
     p = sub.add_parser("proto", help="regenerate Go and C++ protocol code")
     p.add_argument("--check", action="store_true", help="fail if generated code is out of date")
 
+    m = sub.add_parser("smoke", help="install and run an Android APK on a connected emulator or device")
+    m.add_argument("--apk", type=Path, default=ROOT / "export" / "android-emulator" / "Webspace.apk")
+    m.add_argument("--timeout", type=int, default=240, help="seconds to wait for the plaza")
+    m.add_argument("--shot", type=Path, default=ROOT / "export" / "smoke" / "android.png")
+
     k = sub.add_parser("pack", help="pack spaces with gltfpack (meshopt geometry, KTX2 textures)")
     k.add_argument("spaces", nargs="*", type=Path, help="space folders (default: samples/* except the city)")
     k.add_argument("-o", "--out", type=Path, default=BUILD / "packed", help="output root (default: build/packed)")
@@ -457,6 +536,8 @@ def main() -> None:
             cmd_proto(args.check)
         case "pack":
             cmd_pack(args.spaces, args.out)
+        case "smoke":
+            cmd_smoke(args.apk, args.timeout, args.shot)
 
 
 if __name__ == "__main__":

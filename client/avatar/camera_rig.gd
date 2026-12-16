@@ -16,6 +16,17 @@ extends Node3D
 @export var min_pitch_degrees := -80.0
 @export var max_pitch_degrees := 60.0
 @export var input: MoveInput
+## Turn speed of the follow swing at full walk speed, radians per second.
+@export var follow_speed := 1.2
+## Seconds after the last look input before the camera follows again.
+@export var follow_pause_sec := 1.5
+## Widest angle between the camera and the walking direction that still
+## swings; walking back towards the camera never spins it round.
+@export var follow_max_degrees := 100.0
+
+## Swing slowly behind the avatar while it walks and nobody is looking
+## around (touch stick and gamepad, setting "Camera follows"; review U2).
+var follow := false
 
 ## Radians. 0 looks towards -Z; positive turns left (Godot rotation.y).
 var yaw := 0.0
@@ -24,6 +35,7 @@ var pitch := deg_to_rad(-15.0)
 
 var arm: SpringArm3D
 var camera: Camera3D
+var _look_quiet := 0.0  # seconds since the last look input
 
 
 func _ready() -> void:
@@ -54,15 +66,18 @@ func exclude(body: CollisionObject3D) -> void:
 	arm.add_excluded_object(body.get_rid())
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if input:
 		var look := input.consume_look()
+		_look_quiet = 0.0 if look != Vector2.ZERO else _look_quiet + delta
 		yaw -= look.x
 		pitch = clampf(pitch - look.y, deg_to_rad(min_pitch_degrees), deg_to_rad(max_pitch_degrees))
 		var z := input.consume_zoom()
 		if z != 0.0:
 			distance = clampf(distance * pow(1.0 - zoom_step, z), min_distance, max_distance)
 	var parent := get_parent() as Node3D
+	if follow and _look_quiet >= follow_pause_sec and parent is CharacterBody3D:
+		yaw = follow_yaw(yaw, (parent as CharacterBody3D).velocity, delta)
 	if parent:
 		# Between physics ticks: smooth at 90/120 Hz and at 30 fps when hot.
 		var at := parent.global_position
@@ -70,6 +85,19 @@ func _process(_delta: float) -> void:
 			at = parent.get_global_transform_interpolated().origin
 		global_position = at + Vector3.UP * head_height
 	_apply()
+
+
+## The rig's yaw after one frame of following `velocity` (the avatar's
+## motion): turns towards the walking direction, faster the faster it walks.
+func follow_yaw(from: float, velocity: Vector3, delta: float) -> float:
+	var flat := Vector2(velocity.x, velocity.z)
+	var speed := flat.length()
+	if speed < 0.5:
+		return from
+	var heading := atan2(-flat.x, -flat.y)
+	if absf(angle_difference(from, heading)) > deg_to_rad(follow_max_degrees):
+		return from
+	return rotate_toward(from, heading, follow_speed * minf(speed / 4.0, 1.5) * delta)
 
 
 func _apply() -> void:

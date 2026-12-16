@@ -280,6 +280,12 @@ func _labels() -> void:
 	_world_label(&"OutlinedLabel", _c(&"world_text"), UiTokens.TYPE_BODY)
 	_world_label(&"OutlinedCaptionLabel", _c(&"world_text"), UiTokens.TYPE_CAPTION)
 	_world_label(&"OutlinedNoteLabel", _c(&"world_note"), UiTokens.TYPE_BODY)
+	# Chat lines (names in colour, bold): RichTextLabel, plain and over the world.
+	_rich(&"RichTextLabel", _c(&"text"))
+	_rich(&"OutlinedRichText", _c(&"world_text"))
+	theme.set_type_variation(&"OutlinedRichText", &"RichTextLabel")
+	theme.set_color(&"font_outline_color", &"OutlinedRichText", _c(&"world_outline"))
+	theme.set_constant(&"outline_size", &"OutlinedRichText", 4)
 	# Addresses, keys and logs: the system's monospace font.
 	_label(&"MonoLabel", _c(&"text2"), UiTokens.TYPE_MONO)
 	var mono := SystemFont.new()
@@ -293,6 +299,13 @@ func _world_label(type: StringName, color: Color, size: int) -> void:
 	_label(type, color, size)
 	theme.set_color(&"font_outline_color", type, _c(&"world_outline"))
 	theme.set_constant(&"outline_size", type, 4)
+
+
+func _rich(type: StringName, color: Color) -> void:
+	theme.set_color(&"default_color", type, color)
+	theme.set_font_size(&"normal_font_size", type, UiTokens.TYPE_BODY)
+	theme.set_font_size(&"bold_font_size", type, UiTokens.TYPE_BODY)
+	theme.set_font(&"bold_font", type, _bold)
 
 
 func _label(type: StringName, color: Color, size: int, bold := false) -> void:

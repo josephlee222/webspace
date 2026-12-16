@@ -273,6 +273,12 @@ func _build_controls(box: VBoxContainer) -> void:
 	inv.toggled.connect(func(on: bool) -> void: _save(UserSettings.INVERT_LOOK, on))
 	box.add_child(inv)
 	rows[UserSettings.INVERT_LOOK] = inv
+	var follow := ToggleRow.new("Camera follows", _value(UserSettings.CAMERA_FOLLOWS),
+		"The camera swings behind you while you walk with the touch stick or a gamepad")
+	follow.name = "CameraFollows"
+	follow.toggled.connect(func(on: bool) -> void: _save(UserSettings.CAMERA_FOLLOWS, on))
+	box.add_child(follow)
+	rows[UserSettings.CAMERA_FOLLOWS] = follow
 	var portal := SliderRow.new("Portal countdown", 0.0, 3.0, 0.5, _value(UserSettings.PORTAL_DELAY))
 	portal.format = func(v: float) -> String: return "Instant" if v <= 0.0 else "%.1f s" % v
 	portal.value_label.custom_minimum_size.x = Ui.dp(64)
@@ -281,7 +287,7 @@ func _build_controls(box: VBoxContainer) -> void:
 	box.add_child(portal)
 	rows[UserSettings.PORTAL_DELAY] = portal
 	if Platform.is_mobile() or DisplayServer.is_touchscreen_available():
-		var buzz := ToggleRow.new("Vibration", _value(UserSettings.HAPTICS), "A light tick when you press buttons")
+		var buzz := ToggleRow.new("Vibration", _value(UserSettings.HAPTICS), "Light ticks on presses, portals and when someone says your name")
 		buzz.name = "Haptics"
 		buzz.toggled.connect(func(on: bool) -> void: _save(UserSettings.HAPTICS, on))
 		box.add_child(buzz)

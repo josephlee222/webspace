@@ -49,6 +49,6 @@ func is_animating() -> bool:
 
 func _draw() -> void:
 	var box := StyleBoxFlat.new()
-	box.bg_color = Ui.color(&"surface_hover")
+	box.bg_color = Ui.color(&"border")
 	box.set_corner_radius_all(roundi(Ui.dp(radius_dp)))
 	draw_style_box(box, Rect2(Vector2.ZERO, size))

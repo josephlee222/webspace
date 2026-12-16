@@ -193,3 +193,16 @@ jobs:
           curl -sf -X POST -d '{"space":"/plaza","key":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"}' \
             http://127.0.0.1:8080/api/session | grep -q '"nonce"'
           docker rm -f demo
+      # The city image (deploy/city.Dockerfile) builds gltfpack from source so
+      # it works on ARM64 hosts; build it on any arch and check it serves /city.
+      - name: Build city image and check it serves the city
+        run: |
+          docker build -f deploy/city.Dockerfile -t webspace-city .
+          docker run -d --name city -p 8081:8080 webspace-city
+          for _ in $(seq 1 20); do
+            curl -sf -H 'Accept: application/webspace+json' http://127.0.0.1:8081/city > c.json && break
+            sleep 1
+          done
+          grep -q '"City"' c.json
+          curl -sf -o /dev/null http://127.0.0.1:8081/city/chunk_0_0.glb
+          docker rm -f city

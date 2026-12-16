@@ -13,6 +13,7 @@
 
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/quaternion.hpp>
 #include <godot_cpp/variant/string.hpp>
@@ -70,6 +71,13 @@ public:
     int64_t get_your_id() const;
     int64_t get_rtt_ms() const;
     godot::String get_public_key() const;
+    // Traffic since start (debug menu): bytes_in, bytes_out, frames_in,
+    // snapshots, late_snapshots, tick_rate.
+    godot::Dictionary get_stats() const;
+    // Debug tool: holds incoming snapshots back this long before they are
+    // interpolated, as if the network were slower. 0 turns it off.
+    void set_simulated_latency_ms(int64_t ms);
+    int64_t get_simulated_latency_ms() const;
 
     static godot::String public_key_of(const godot::PackedByteArray& seed);
 
@@ -104,9 +112,12 @@ private:
     uint32_t your_id_ = 0;
     int rtt_ms_ = -1;
     uint8_t tick_rate_ = 20;
+    core::RoomStats stats_;
     std::string key_;
 
     core::PresenceBuffer presence_;  // main thread only
+    std::vector<Stamped> delayed_;   // main thread only: held back by simulated latency
+    int64_t latency_us_ = 0;
     std::vector<core::RemoteAvatar> scratch_;
 };
 

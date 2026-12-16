@@ -38,6 +38,9 @@ func _ready() -> void:
 	# 48 dp button is about 9 mm on every screen (plan M6.11).
 	if DisplayServer.get_name() != "headless":
 		get_tree().root.size_changed.connect(apply_display_scale)
+		# A move to a monitor with another density keeps the pixel size, so
+		# size_changed alone misses it (plan M6.14).
+		get_tree().root.dpi_changed.connect(apply_display_scale)
 		apply_display_scale()
 
 

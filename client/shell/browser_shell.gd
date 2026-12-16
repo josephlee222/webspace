@@ -15,6 +15,9 @@ signal history_requested
 ## The Settings command (⋯ menu on phones; Ctrl+comma). `section` is a
 ## settings section to open at ("storage"), or "".
 signal settings_requested(section: String)
+## ⋯ on larger screens: the app menu (main's AppMenu). Phones open the
+## address sheet instead.
+signal menu_requested
 
 var runtime: SpaceRuntime
 
@@ -92,10 +95,10 @@ func _build_bar() -> void:
 	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 8)
 	bar.add_theme_constant_override("separation", 4)
 	add_child(bar)
-	back_button = IconButton.make(&"chevron-left", "Back (Alt+Left)", func() -> void: runtime.back())
-	forward_button = IconButton.make(&"chevron-right", "Forward (Alt+Right)", func() -> void: runtime.forward())
-	reload_button = IconButton.make(&"rotate-cw", "Reload (F5)", func() -> void: runtime.reload())
-	home_button = IconButton.make(&"house", "Home", func() -> void: home_requested.emit())
+	back_button = IconButton.make(&"chevron-left", Commands.tooltip(&"back"), func() -> void: runtime.back())
+	forward_button = IconButton.make(&"chevron-right", Commands.tooltip(&"forward"), func() -> void: runtime.forward())
+	reload_button = IconButton.make(&"rotate-cw", Commands.tooltip(&"reload"), func() -> void: runtime.reload())
+	home_button = IconButton.make(&"house", Commands.tooltip(&"home"), func() -> void: home_requested.emit())
 	for b in [back_button, forward_button, reload_button, home_button]:
 		bar.add_child(b)
 	secure_badge = Label.new()
@@ -124,7 +127,11 @@ func _build_bar() -> void:
 	star_button = IconButton.make(&"star", "Bookmark this space (Ctrl+D)", toggle_bookmark)
 	bar.add_child(star_button)
 	_build_pill()
-	menu_button = IconButton.make(&"ellipsis", "More", func() -> void: address_sheet.open(address.text, false))
+	menu_button = IconButton.make(&"ellipsis", "Menu (Esc)", func() -> void:
+		if compact:
+			address_sheet.open(address.text, false)
+		else:
+			menu_requested.emit())
 	menu_button.name = "Menu"
 	menu_button.style = &"ChipButton"
 	bar.add_child(menu_button)
@@ -195,7 +202,7 @@ func set_compact(on: bool) -> void:
 		c.visible = not on
 	secure_badge.visible = not on and address.text.begins_with("http://")
 	title_pill.visible = on
-	menu_button.visible = on
+	menu_button.style = &"ChipButton" if on else &"FlatButton"
 	if not on and address_sheet:
 		address_sheet.close()
 	_update_pill()
@@ -284,26 +291,31 @@ func _centered_panel(panel_name: String) -> PanelContainer:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	var k := event as InputEventKey
-	if k == null or not k.pressed or k.echo:
-		return
-	if k.keycode == KEY_F5:
-		runtime.reload()
-	elif k.alt_pressed and k.keycode == KEY_LEFT:
-		runtime.back()
-	elif k.alt_pressed and k.keycode == KEY_RIGHT:
-		runtime.forward()
-	elif (k.ctrl_pressed or k.meta_pressed) and k.keycode == KEY_L:
-		edit_address(address.text)
-	elif (k.ctrl_pressed or k.meta_pressed) and k.keycode == KEY_D:
-		toggle_bookmark()
-	elif (k.ctrl_pressed or k.meta_pressed) and k.keycode == KEY_H:
-		history_requested.emit()
-	elif (k.ctrl_pressed or k.meta_pressed) and k.keycode == KEY_COMMA:
-		settings_requested.emit("")
-	else:
-		return
-	get_viewport().set_input_as_handled()
+	if run_command(Commands.match_event(event)):
+		get_viewport().set_input_as_handled()
+
+
+## Runs one of the browser's commands (Commands.LIST); false if `id` isn't
+## one of them (main runs the rest).
+func run_command(id: StringName) -> bool:
+	match id:
+		&"back":
+			runtime.back()
+		&"forward":
+			runtime.forward()
+		&"reload":
+			runtime.reload()
+		&"focus_address":
+			edit_address(address.text)
+		&"bookmark":
+			toggle_bookmark()
+		&"history":
+			history_requested.emit()
+		&"settings":
+			settings_requested.emit("")
+		_:
+			return false
+	return true
 
 
 func _on_submit(text: String) -> void:

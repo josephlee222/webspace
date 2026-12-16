@@ -164,6 +164,26 @@ TEST_CASE("RoomClient applies delta snapshots and acks them", "[room]") {
     REQUIRE(snaps[0].avatars[0].id == 3);
 }
 
+TEST_CASE("RoomClient counts traffic and late snapshots", "[room]") {
+    Rig r;
+    r.join(5);
+    const RoomStats before = r.client.stats();
+    REQUIRE(RoomClient::protocol_version() >= 2);
+    REQUIRE(before.bytes_out > 0);   // Hello
+    REQUIRE(before.frames_in == 1);  // Welcome
+    r.ws.inbox.push_back(r.frames.snapshot(10, 0, {avatar(2, {1, 0, 1})}));
+    r.step();
+    r.ws.inbox.push_back(r.frames.snapshot(11, 10, {avatar(2, {1, 0, 2})}));
+    r.step(50);  // one tick at 20 Hz: on time
+    r.ws.inbox.push_back(r.frames.snapshot(12, 11, {avatar(2, {1, 0, 3})}));
+    r.step(150);  // three ticks: late
+    const RoomStats& st = r.client.stats();
+    REQUIRE(st.snapshots == 3);
+    REQUIRE(st.late_snapshots == 1);
+    REQUIRE(st.frames_in == 4);
+    REQUIRE(st.bytes_in > before.bytes_in);
+}
+
 TEST_CASE("RoomClient reports corrections, chat and Pong timing", "[room]") {
     Rig r;
     r.join(5);

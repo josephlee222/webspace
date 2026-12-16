@@ -9,8 +9,8 @@ extends Node3D
 ##      bundled with the app (res://spaces/plaza/scene.glb), offline.
 ## While the start page shows there is no 3D world: no space loaded, 3D
 ## rendering off, avatar and touch stick off, low-processor mode on.
-## Add -- --debug-overlay to start with the frame-time overlay shown (F3 or a
-## three-finger tap toggles it). In rooms you are -- --name=<name> (default
+## Add -- --debug-overlay to start with the debug card shown (F3 or a
+## three-finger tap cycles card, full debug panel and hidden). In rooms you are -- --name=<name> (default
 ## Guest) with -- --avatar=<ada|bo|cy|dee>.
 ## -- --texture-streaming=on|off saves that setting for the next launch.
 ## With Settings > When the app opens > Last space, the last space opens
@@ -42,7 +42,12 @@ var jump_button: RoundButton
 var stick_hint: Label
 var room_notice: RoomNotice
 var settings: SettingsScreen
-var overlay: DebugOverlay
+var overlay: DebugPanel
+var menu: AppMenu
+var mouse_look: MouseLook
+var instance: SingleInstance
+var window_state: WindowState
+var _recapture := false  # the menu was opened from captured look
 ## Settings file (tests point it elsewhere).
 var settings_path := UserSettings.PATH
 ## Start page colour over the world while a space opens; fades out when it
@@ -59,6 +64,9 @@ var ui: SafeArea
 
 
 func _ready() -> void:
+	if _hand_off_to_running_app():
+		return
+	InputRemap.load_saved(settings_path)
 	curtain = ColorRect.new()
 	curtain.name = "Curtain"
 	curtain.color = Ui.color(&"bg")
@@ -69,10 +77,11 @@ func _ready() -> void:
 	ui.name = "SafeArea"
 	$HUD.add_child(ui)
 	$HUD/Status.reparent(ui, false)
-	overlay = DebugOverlay.new()
+	DebugLog.install()  # from the start, so the debug menu's Log tab has start-up lines
+	overlay = DebugPanel.new()
 	add_child(overlay)
 	if "--debug-overlay" in OS.get_cmdline_user_args():
-		overlay.toggle()
+		overlay.set_mode(DebugPanel.Mode.COMPACT)
 	_status("3D Webspace · Godot %s · %s" % [
 		Engine.get_version_info().string,
 		RenderingServer.get_current_rendering_driver_name(),
@@ -113,14 +122,18 @@ func _ready() -> void:
 	shell.home_requested.connect(go_home)
 	shell.history_requested.connect(show_history)
 	_start_presence()
+	overlay.attach(runtime, presence, respawner)
 	_build_places_ui()
 	_build_hud()
+	_build_desktop()
 	_build_settings()
 
 	var links := DeepLinks.new()
 	links.name = "DeepLinks"
 	add_child(links)
 	links.opened.connect(_open_address)
+	if instance:
+		instance.link_received.connect(_on_handed_link)
 
 	var url := _arg("--url=")
 	if url == "" and args_override.is_empty():
@@ -151,6 +164,7 @@ func _exit_tree() -> void:
 	# Start page settings are app-wide; leave them as they were.
 	get_viewport().disable_3d = false
 	OS.low_processor_usage_mode = false
+	DebugLog.uninstall()
 
 
 func _build_places_ui() -> void:
@@ -243,6 +257,45 @@ func _update_touch() -> void:
 	stick_hint.visible = on and not stick_hint.has_meta(&"used")
 
 
+## Desktop: one app per user. With a running one, hand it our link and quit.
+## Only in exported builds (or with -- --single-instance), so editor runs and
+## tests can start several.
+func _hand_off_to_running_app() -> bool:
+	var wanted := "--single-instance" in OS.get_cmdline_user_args() or OS.has_feature("template")
+	if not args_override.is_empty() or not wanted or not SingleInstance.supported():
+		return false
+	instance = SingleInstance.new()
+	add_child(instance)
+	if instance.hand_off(_arg("--url=")):
+		get_tree().quit()
+		return true
+	instance.become_primary()
+	window_state = WindowState.new()
+	window_state.path = settings_path
+	add_child(window_state)
+	return false
+
+
+func _build_desktop() -> void:
+	menu = AppMenu.new()
+	ui.add_child(menu)
+	menu.command.connect(run_command)
+	shell.menu_requested.connect(open_menu)
+	mouse_look = MouseLook.new()
+	add_child(mouse_look)
+	mouse_look.gate = func() -> bool:
+		return (
+			runtime.state == SpaceRuntime.State.READY and not _on_start and _top_open() == null
+			and not shell.error_page.visible
+		)
+	overlay.mode_changed.connect(func(m: DebugPanel.Mode) -> void:
+		if m == DebugPanel.Mode.FULL:
+			mouse_look.release())
+	mouse_look.released_by_menu.connect(func() -> void:
+		menu.open(true)
+		_recapture = true)
+
+
 func _build_settings() -> void:
 	settings = SettingsScreen.new()
 	settings.path = settings_path
@@ -281,8 +334,9 @@ func apply_setting(key: String, value: Variant) -> void:
 		UserSettings.RENDER_SCALE:
 			quality.user_max_scale = float(value)
 		UserSettings.SHOW_FPS:
-			if overlay.visible != bool(value) and not "--debug-overlay" in OS.get_cmdline_user_args():
-				overlay.toggle()
+			overlay.rest_mode = DebugPanel.Mode.COMPACT if bool(value) else DebugPanel.Mode.HIDDEN
+			if overlay.mode != DebugPanel.Mode.FULL and not "--debug-overlay" in OS.get_cmdline_user_args():
+				overlay.set_mode(overlay.rest_mode)
 		UserSettings.LOOK_SPEED:
 			avatar.input.look_scale = float(value)
 		UserSettings.INVERT_LOOK:
@@ -291,15 +345,16 @@ func apply_setting(key: String, value: Variant) -> void:
 			shell.portal_card.delay = float(value)
 		UserSettings.SEPARATE_IDENTITY:
 			presence.identity.separate = bool(value)
+		UserSettings.CLICK_TO_LOOK:
+			mouse_look.enabled = bool(value)
+		UserSettings.DEV_TOOLS:
+			overlay.dev_tools = bool(value) or not OS.has_feature("template")
 
 
 ## Android Back (and the browser-style Back key): close the topmost open
 ## sheet, else go back a space, else to the start page, else leave the app.
 func handle_back() -> void:
-	var open: Node = null
-	for n in get_tree().get_nodes_in_group(&"back_closable"):
-		if n.has_method(&"is_open") and n.is_open():
-			open = n  # tree order: the last one draws on top
+	var open := _top_open()
 	if open:
 		open.close()
 	elif not _on_start and runtime.history and runtime.history.can_back():
@@ -357,22 +412,81 @@ func _show_start_page(on: bool) -> void:
 		_update_touch()
 
 
-## Tab shortcuts (plan M6.3): Ctrl+T new, Ctrl+W close, Ctrl+Tab next,
-## Ctrl+Shift+Tab previous.
+## Shortcuts (Commands.LIST) the shell doesn't run itself.
 func _unhandled_key_input(event: InputEvent) -> void:
-	var k := event as InputEventKey
-	if k == null or not k.pressed or k.echo or not (k.ctrl_pressed or k.meta_pressed):
+	var id := Commands.match_event(event)
+	if id != &"":
+		run_command(id)
+		get_viewport().set_input_as_handled()
+
+
+## Esc or gamepad Start: close what is open, else the menu (desktop).
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed(InputActions.MENU):
 		return
-	match k.keycode:
-		KEY_T:
-			tabs.new_tab()
-		KEY_W:
-			tabs.close_tab()
-		KEY_TAB:
-			tabs.cycle(-1 if k.shift_pressed else 1)
-		_:
-			return
+	if _top_open():
+		handle_back()
+	else:
+		open_menu()
 	get_viewport().set_input_as_handled()
+
+
+## Runs a command from a shortcut, the menu or a button.
+func run_command(id: StringName) -> void:
+	if id not in [&"resume", &"fullscreen", &"next_tab", &"previous_tab", &"bookmark", &"copy_link", &"reload"]:
+		mouse_look.release()  # screens and fields need the pointer
+	if shell.run_command(id):
+		return
+	match id:
+		&"resume":
+			if _recapture:
+				mouse_look.capture()
+		&"home":
+			go_home()
+		&"copy_link":
+			var link := shell.bookmark_address()
+			if link != "":
+				DisplayServer.clipboard_set(link)
+				Toast.say(ui, "Link copied")
+		&"new_tab":
+			tabs.new_tab()
+		&"close_tab":
+			tabs.close_tab()
+		&"next_tab":
+			tabs.cycle(1)
+		&"previous_tab":
+			tabs.cycle(-1)
+		&"fullscreen":
+			WindowState.toggle_fullscreen()
+		&"quit":
+			get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+			get_tree().quit()
+
+
+func open_menu() -> void:
+	_recapture = mouse_look.captured
+	mouse_look.release()
+	menu.open(runtime.current_root != null and not _on_start)
+
+
+## The topmost open sheet, card or menu, or null.
+func _top_open() -> Node:
+	var open: Node = null
+	for n in get_tree().get_nodes_in_group(&"back_closable"):
+		if n.has_method(&"is_open") and n.is_open():
+			open = n  # tree order: the last one draws on top
+	return open
+
+
+## A link from a second launch (SingleInstance): a new tab unless this one
+## is on the start page.
+func _on_handed_link(address: String) -> void:
+	DisplayServer.window_move_to_foreground()
+	if address == "":
+		return
+	if runtime.current_url != "" or runtime.current_file != "":
+		tabs.new_tab()
+	_open_address(address)
 
 
 func _on_runtime_state(s: SpaceRuntime.State) -> void:

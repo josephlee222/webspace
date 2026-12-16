@@ -11,8 +11,13 @@ data_dir = "./spaces"          # relative to this file
 # [[space]]
 # path = "/museum"             # URL path; "/" serves a space at the site root
 # dir = "museum"               # folder inside data_dir
-# auth = "open"                # open | password | allowlist (enforced from M4)
-# max_users = 64
+# auth = "open"                # open | password | allowlist
+# password = "..."             # auth = "password": asked once per key, then remembered
+# allow = ["<base64url key>"]  # auth = "allowlist": Ed25519 public keys that may join
+# max_users = 64               # a full room opens another instance of the space
+#
+# /api and /rt belong to wsd itself (session API, realtime socket); no space
+# or redirect can use them.
 
 # Optional: send a path, and everything under it, to another server (307).
 # Portals that link to it, such as "../gallery", follow the redirect.

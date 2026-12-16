@@ -7,21 +7,54 @@ import "strconv"
 type Message byte
 
 const (
-	MessageNONE Message = 0
-	MessagePing Message = 1
-	MessagePong Message = 2
+	MessageNONE        Message = 0
+	MessagePing        Message = 1
+	MessagePong        Message = 2
+	MessageHello       Message = 3
+	MessageWelcome     Message = 4
+	MessageInput       Message = 5
+	MessageSnapshot    Message = 6
+	MessageJoin        Message = 7
+	MessageLeave       Message = 8
+	MessageChat        Message = 9
+	MessageObjectState Message = 10
+	MessageEmote       Message = 11
+	MessageKick        Message = 12
+	MessageError       Message = 13
 )
 
 var EnumNamesMessage = map[Message]string{
-	MessageNONE: "NONE",
-	MessagePing: "Ping",
-	MessagePong: "Pong",
+	MessageNONE:        "NONE",
+	MessagePing:        "Ping",
+	MessagePong:        "Pong",
+	MessageHello:       "Hello",
+	MessageWelcome:     "Welcome",
+	MessageInput:       "Input",
+	MessageSnapshot:    "Snapshot",
+	MessageJoin:        "Join",
+	MessageLeave:       "Leave",
+	MessageChat:        "Chat",
+	MessageObjectState: "ObjectState",
+	MessageEmote:       "Emote",
+	MessageKick:        "Kick",
+	MessageError:       "Error",
 }
 
 var EnumValuesMessage = map[string]Message{
-	"NONE": MessageNONE,
-	"Ping": MessagePing,
-	"Pong": MessagePong,
+	"NONE":        MessageNONE,
+	"Ping":        MessagePing,
+	"Pong":        MessagePong,
+	"Hello":       MessageHello,
+	"Welcome":     MessageWelcome,
+	"Input":       MessageInput,
+	"Snapshot":    MessageSnapshot,
+	"Join":        MessageJoin,
+	"Leave":       MessageLeave,
+	"Chat":        MessageChat,
+	"ObjectState": MessageObjectState,
+	"Emote":       MessageEmote,
+	"Kick":        MessageKick,
+	"Error":       MessageError,
 }
 
 func (v Message) String() string {

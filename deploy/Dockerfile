@@ -22,7 +22,8 @@ RUN for g in samples/*/generate.py; do python3 "$g" || exit 1; done \
 
 FROM --platform=$BUILDPLATFORM golang:1.27 AS build
 ARG TARGETOS TARGETARCH VERSION=0.1.0-dev
-WORKDIR /src
+WORKDIR /src/server
+COPY proto/go /src/proto/go
 COPY server/go.mod server/go.sum ./
 RUN go mod download
 COPY server/ .

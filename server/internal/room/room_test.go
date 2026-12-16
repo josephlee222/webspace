@@ -1,0 +1,285 @@
+package room
+
+import (
+	"fmt"
+	"log/slog"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	protogo "github.com/josephlee222/webspace/proto/go"
+	"github.com/josephlee222/webspace/proto/go/wsproto"
+)
+
+var plaza = Space{Path: "/plaza", MaxUsers: 4, Bounds: protogo.Bounds{Min: [3]float64{-10, -10, -10}, Max: [3]float64{10, 10, 10}}}
+
+func newManager(t *testing.T, opt Options) *Manager {
+	t.Helper()
+	if opt.TickRate == 0 {
+		opt.TickRate = 200 // fast ticks keep tests short
+	}
+	m := NewManager(slog.New(slog.DiscardHandler), opt)
+	t.Cleanup(m.Close)
+	return m
+}
+
+// fake is a test client that decodes what the room sends.
+type fake struct {
+	t *testing.T
+	*Client
+}
+
+func newFake(t *testing.T, key string) *fake {
+	return &fake{t, NewClient(key, "name-"+key, "https://a.example/"+key+".glb", 0)}
+}
+
+// next returns the next frame of type want, skipping others (snapshots).
+func (f *fake) next(want wsproto.Message) *wsproto.Envelope {
+	f.t.Helper()
+	deadline := time.After(2 * time.Second)
+	for {
+		select {
+		case frame := <-f.Out():
+			env, err := protogo.Decode(frame)
+			if err != nil {
+				f.t.Fatal(err)
+			}
+			if env.MessageType() == want {
+				return env
+			}
+		case <-deadline:
+			f.t.Fatalf("%s: no %v frame", f.Key, wsproto.EnumNamesMessage[want])
+		}
+	}
+}
+
+func join(t *testing.T, m *Manager, sp Space, f *fake) (*Room, protogo.Welcome) {
+	t.Helper()
+	r, err := m.Join(sp, f.Client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, ok := protogo.ReadWelcome(f.next(wsproto.MessageWelcome))
+	if !ok {
+		t.Fatal("bad welcome")
+	}
+	return r, w
+}
+
+func TestJoinWelcomeAndJoinBroadcast(t *testing.T) {
+	m := newManager(t, Options{})
+	a, b := newFake(t, "a"), newFake(t, "b")
+	r, wa := join(t, m, plaza, a)
+	if wa.YourID == 0 || wa.Instance != 1 || wa.TickRate != 200 || wa.Bounds != plaza.Bounds || len(wa.Users) != 1 {
+		t.Fatalf("welcome a %+v", wa)
+	}
+	r.Input(a.Client, protogo.Input{Seq: 5, State: protogo.Avatar{ID: 999, Pos: [3]uint16{1, 2, 3}}})
+
+	_, wb := join(t, m, plaza, b)
+	if len(wb.Users) != 2 || wb.Users[0].Name != "name-a" || wb.Users[1].ID != wb.YourID {
+		t.Fatalf("welcome b users %+v", wb.Users)
+	}
+	// b's first view already has a's avatar, with the id the room gave a.
+	if len(wb.Snapshot.Avatars) != 1 || wb.Snapshot.Avatars[0].ID != wa.YourID || wb.Snapshot.Avatars[0].Pos != [3]uint16{1, 2, 3} {
+		t.Fatalf("welcome b snapshot %+v", wb.Snapshot)
+	}
+	u, ok := protogo.ReadJoin(a.next(wsproto.MessageJoin))
+	if !ok || u.ID != wb.YourID || u.Key != "b" {
+		t.Fatalf("join seen by a: %+v", u)
+	}
+}
+
+func TestSnapshotsCarryOthersAndAck(t *testing.T) {
+	m := newManager(t, Options{})
+	a, b := newFake(t, "a"), newFake(t, "b")
+	r, wa := join(t, m, plaza, a)
+	_, wb := join(t, m, plaza, b)
+	r.Input(a.Client, protogo.Input{Seq: 7, State: protogo.Avatar{Pos: [3]uint16{4, 5, 6}}})
+	r.Input(b.Client, protogo.Input{Seq: 3, State: protogo.Avatar{Pos: [3]uint16{9, 9, 9}}})
+	for {
+		s, _ := protogo.ReadSnapshot(a.next(wsproto.MessageSnapshot))
+		if s.LastInputSeq != 7 || len(s.Avatars) == 0 {
+			continue // ticks before the inputs landed
+		}
+		if len(s.Avatars) != 1 || s.Avatars[0].ID != wb.YourID || s.Avatars[0].Pos != [3]uint16{9, 9, 9} {
+			t.Fatalf("a's snapshot %+v", s)
+		}
+		break
+	}
+	_ = wa
+}
+
+func TestLeaveBroadcastAndIdleClose(t *testing.T) {
+	m := newManager(t, Options{IdleClose: 30 * time.Millisecond})
+	a, b := newFake(t, "a"), newFake(t, "b")
+	r, _ := join(t, m, plaza, a)
+	_, wb := join(t, m, plaza, b)
+	r.Leave(b.Client)
+	<-b.Done()
+	if id, ok := protogo.ReadLeave(a.next(wsproto.MessageLeave)); !ok || id != wb.YourID {
+		t.Fatalf("leave %d", id)
+	}
+	r.Leave(b.Client) // twice is harmless
+	r.Leave(a.Client)
+	waitFor(t, func() bool { return len(m.Rooms()) == 0 })
+
+	// A join after the close opens a fresh instance 1.
+	c := newFake(t, "c")
+	r2, wc := join(t, m, plaza, c)
+	if r2 == r || wc.Instance != 1 {
+		t.Fatalf("expected a new room, instance %d", wc.Instance)
+	}
+}
+
+func TestFullRoomOpensSecondInstance(t *testing.T) {
+	m := newManager(t, Options{})
+	sp := plaza
+	sp.MaxUsers = 2
+	var insts []uint16
+	var rooms []*Room
+	var fakes []*fake
+	for i := range 5 {
+		f := newFake(t, fmt.Sprint(i))
+		r, w := join(t, m, sp, f)
+		insts = append(insts, w.Instance)
+		rooms = append(rooms, r)
+		fakes = append(fakes, f)
+	}
+	if fmt.Sprint(insts) != "[1 1 2 2 3]" {
+		t.Fatalf("instances %v", insts)
+	}
+	// A seat freed in instance 1 is reused before instance 3 fills.
+	rooms[0].Leave(fakes[0].Client)
+	<-fakes[0].Done()
+	waitFor(t, func() bool {
+		for _, s := range m.Rooms() {
+			if s.Instance == 1 && s.Users == 1 {
+				return true
+			}
+		}
+		return false
+	})
+	if _, w := join(t, m, sp, newFake(t, "late")); w.Instance != 1 {
+		t.Fatalf("late joiner went to instance %d", w.Instance)
+	}
+}
+
+func TestSameKeyReplacesOldConnection(t *testing.T) {
+	m := newManager(t, Options{})
+	old, fresh := newFake(t, "k"), newFake(t, "k")
+	join(t, m, plaza, old)
+	_, w := join(t, m, plaza, fresh)
+	reason, _, ok := protogo.ReadKick(old.next(wsproto.MessageKick))
+	if !ok || reason != wsproto.KickReasonReplaced {
+		t.Fatalf("kick %v", reason)
+	}
+	<-old.Done()
+	if len(w.Users) != 1 {
+		t.Fatalf("users after replace %+v", w.Users)
+	}
+}
+
+func TestChatAndEmote(t *testing.T) {
+	m := newManager(t, Options{})
+	a, b := newFake(t, "a"), newFake(t, "b")
+	r, wa := join(t, m, plaza, a)
+	join(t, m, plaza, b)
+	r.Chat(a.Client, "hello")
+	for _, f := range []*fake{a, b} { // the sender gets its own line back
+		from, text, ok := protogo.ReadChat(f.next(wsproto.MessageChat))
+		if !ok || from != wa.YourID || text != "hello" {
+			t.Fatalf("%s chat %d %q", f.Key, from, text)
+		}
+	}
+	r.Chat(a.Client, strings.Repeat("x", MaxChatRunes+1))
+	if code, _, ok := protogo.ReadError(a.next(wsproto.MessageError)); !ok || code != wsproto.ErrorCodeTooLong {
+		t.Fatalf("error %v", code)
+	}
+	r.Emote(a.Client, 3)
+	if from, id, ok := protogo.ReadEmote(b.next(wsproto.MessageEmote)); !ok || from != wa.YourID || id != 3 {
+		t.Fatalf("emote %d %d", from, id)
+	}
+}
+
+func TestSlowClientIsDroppedNotBlocking(t *testing.T) {
+	m := newManager(t, Options{})
+	slow := &fake{t, NewClient("slow", "s", "", 4)} // never read
+	fast := newFake(t, "fast")
+	r, _ := join(t, m, plaza, slow)
+	join(t, m, plaza, fast)
+	go func() {
+		for range fast.Out() {
+		}
+	}()
+	// Snapshots alone never drop anyone; reliable frames to a full queue do.
+	time.Sleep(50 * time.Millisecond)
+	for range 8 {
+		r.Chat(fast.Client, "spam")
+	}
+	select {
+	case <-slow.Done():
+	case <-time.After(2 * time.Second):
+		t.Fatal("slow client not dropped")
+	}
+}
+
+func TestCloseKicksEveryone(t *testing.T) {
+	m := NewManager(slog.New(slog.DiscardHandler), Options{TickRate: 200})
+	a := newFake(t, "a")
+	join(t, m, plaza, a)
+	m.Close()
+	reason, _, ok := protogo.ReadKick(a.next(wsproto.MessageKick))
+	if !ok || reason != wsproto.KickReasonServerShutdown {
+		t.Fatalf("kick %v", reason)
+	}
+	if _, err := m.Join(plaza, newFake(t, "b").Client); err != ErrClosed {
+		t.Fatalf("join after close: %v", err)
+	}
+}
+
+func TestManyClientsConcurrently(t *testing.T) {
+	m := newManager(t, Options{})
+	sp := plaza
+	sp.MaxUsers = 16
+	var wg sync.WaitGroup
+	for i := range 64 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			c := NewClient(fmt.Sprint(i), "n", "", 0)
+			r, err := m.Join(sp, c)
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			go func() {
+				for range c.Out() {
+				}
+			}()
+			for s := range 10 {
+				r.Input(c, protogo.Input{Seq: uint32(s)})
+			}
+			r.Leave(c)
+		}()
+	}
+	wg.Wait()
+	waitFor(t, func() bool {
+		total := 0
+		for _, s := range m.Rooms() {
+			total += s.Users
+		}
+		return total == 0
+	})
+}
+
+func waitFor(t *testing.T, cond func() bool) {
+	t.Helper()
+	for range 400 {
+		if cond() {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatal("condition not met")
+}

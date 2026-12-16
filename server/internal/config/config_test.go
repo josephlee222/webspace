@@ -28,6 +28,7 @@ data_dir = "data"
 path = "/museum/"
 dir = "halls"
 auth = "password"
+password = "hunter2"
 `)
 	data := filepath.Join(filepath.Dir(file), "data")
 	testspace.Space(t, data, "halls", "Halls")
@@ -106,6 +107,21 @@ dir = "g"
 [[redirect]]
 path = "/g"
 to = "https://x.example/g"`: "used twice",
+		`[[space]]
+path = "/api"
+dir = "a"`: "reserved",
+		`[[redirect]]
+path = "/rt/x"
+to = "https://x.example/"`: "reserved",
+		`[[space]]
+path = "/p"
+dir = "p"
+auth = "password"`: "needs a password",
+		`[[space]]
+path = "/p"
+dir = "p"
+auth = "allowlist"
+allow = ["not-a-key"]`: "not a base64url",
 	}
 	for body, want := range cases {
 		_, err := Load(writeConfig(t, body))
@@ -154,5 +170,30 @@ to = "http://127.0.0.1:8081/gallery/"
 	got, err := c.Resolve()
 	if err != nil || len(got) != 1 || got[0].Path != "/plaza" {
 		t.Fatalf("%+v %v", got, err)
+	}
+}
+
+func TestAllowlistAcceptsKeysAndScanSkipsReserved(t *testing.T) {
+	file := writeConfig(t, `
+data_dir = "data"
+[[space]]
+path = "/vip"
+dir = "vip"
+auth = "allowlist"
+allow = ["11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"]
+`)
+	data := filepath.Join(filepath.Dir(file), "data")
+	testspace.Space(t, data, "vip", "VIP")
+	testspace.Space(t, data, "api", "Not served")
+	c, err := Load(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rs, err := c.Resolve()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rs) != 1 || rs[0].Path != "/vip" || len(rs[0].Allow) != 1 {
+		t.Fatalf("resolved %+v", rs)
 	}
 }

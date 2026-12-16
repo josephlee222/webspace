@@ -10,16 +10,21 @@ type ProtocolVersion uint16
 
 const (
 	ProtocolVersionUnknown ProtocolVersion = 0
-	ProtocolVersionCurrent ProtocolVersion = 1
+	/// M0: Ping/Pong only.
+	ProtocolVersionV1 ProtocolVersion = 1
+	/// M4: presence and chat (the full v1 message set).
+	ProtocolVersionCurrent ProtocolVersion = 2
 )
 
 var EnumNamesProtocolVersion = map[ProtocolVersion]string{
 	ProtocolVersionUnknown: "Unknown",
+	ProtocolVersionV1:      "V1",
 	ProtocolVersionCurrent: "Current",
 }
 
 var EnumValuesProtocolVersion = map[string]ProtocolVersion{
 	"Unknown": ProtocolVersionUnknown,
+	"V1":      ProtocolVersionV1,
 	"Current": ProtocolVersionCurrent,
 }
 

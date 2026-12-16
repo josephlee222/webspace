@@ -1,0 +1,10 @@
+# Docker builds (server/Dockerfile, deploy/Dockerfile) use the repository
+# root as context and need only server/, proto/go/, samples/ and tools/.
+.git
+build/
+client/
+export/
+docs/
+**/bin/
+**/*.test
+**/__pycache__

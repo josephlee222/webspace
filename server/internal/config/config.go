@@ -10,8 +10,10 @@
 //	[[space]]
 //	path = "/museum"
 //	dir = "museum"
-//	auth = "open"        # open | password | allowlist (enforced from M4)
-//	max_users = 64
+//	auth = "open"        # open | password | allowlist
+//	password = "..."     # auth = "password": asked once per key
+//	allow = ["<key>"]    # auth = "allowlist": base64url Ed25519 public keys
+//	max_users = 64       # more users open another instance of the room
 //
 //	[[redirect]]         # this path now lives on another server
 //	path = "/gallery"
@@ -19,6 +21,7 @@
 package config
 
 import (
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"net/url"
@@ -59,10 +62,32 @@ type TLS struct {
 
 // Space is one served space.
 type Space struct {
-	Path     string `toml:"path"` // URL path, "/museum"; "/" serves the space at the site root
-	Dir      string `toml:"dir"`  // folder inside data_dir
-	Auth     string `toml:"auth"`
-	MaxUsers int    `toml:"max_users"`
+	Path     string   `toml:"path"` // URL path, "/museum"; "/" serves the space at the site root
+	Dir      string   `toml:"dir"`  // folder inside data_dir
+	Auth     string   `toml:"auth"` // open | password | allowlist
+	Password string   `toml:"password"`
+	Allow    []string `toml:"allow"` // base64url (no padding) Ed25519 public keys
+	MaxUsers int      `toml:"max_users"`
+}
+
+// Reserved paths belong to wsd itself (session API and realtime socket), so
+// no space, redirect or scanned folder can use them.
+var Reserved = []string{"/api", "/rt"}
+
+// IsReserved reports whether p is, or is under, a reserved path.
+func IsReserved(p string) bool {
+	for _, r := range Reserved {
+		if p == r || strings.HasPrefix(p, r+"/") {
+			return true
+		}
+	}
+	return false
+}
+
+// ValidKey reports whether k is a base64url (no padding) Ed25519 public key.
+func ValidKey(k string) bool {
+	b, err := base64.RawURLEncoding.DecodeString(k)
+	return err == nil && len(b) == 32
 }
 
 // Defaults for anything wsd.toml leaves out.
@@ -130,6 +155,8 @@ func (c *Config) check() error {
 			errs = append(errs, fmt.Errorf("%s.path: %w", where, err))
 		} else if seen[p] {
 			errs = append(errs, fmt.Errorf("%s.path %q is used twice", where, p))
+		} else if IsReserved(p) {
+			errs = append(errs, fmt.Errorf("%s.path %q is reserved for wsd", where, p))
 		}
 		seen[p] = true
 		c.Spaces[i].Path = p
@@ -137,7 +164,17 @@ func (c *Config) check() error {
 			errs = append(errs, fmt.Errorf("%s.dir: %w", where, err))
 		}
 		switch s.Auth {
-		case "open", "password", "allowlist":
+		case "open":
+		case "password":
+			if s.Password == "" {
+				errs = append(errs, fmt.Errorf("%s: auth \"password\" needs a password", where))
+			}
+		case "allowlist":
+			for _, k := range s.Allow {
+				if !ValidKey(k) {
+					errs = append(errs, fmt.Errorf("%s.allow: %q is not a base64url Ed25519 public key", where, k))
+				}
+			}
 		default:
 			errs = append(errs, fmt.Errorf("%s.auth %q: want open, password or allowlist", where, s.Auth))
 		}
@@ -155,6 +192,8 @@ func (c *Config) check() error {
 			errs = append(errs, fmt.Errorf("%s.path: \"/\" would redirect the whole site", where))
 		case seen[p]:
 			errs = append(errs, fmt.Errorf("%s.path %q is used twice", where, p))
+		case IsReserved(p):
+			errs = append(errs, fmt.Errorf("%s.path %q is reserved for wsd", where, p))
 		}
 		seen[p] = true
 		c.Redirects[i].Path = p
@@ -240,7 +279,7 @@ func (c *Config) Resolve() ([]Resolved, error) {
 			continue
 		}
 		p, err := CleanPath("/" + name)
-		if err != nil || taken[p] {
+		if err != nil || taken[p] || IsReserved(p) {
 			continue
 		}
 		out = append(out, Resolved{

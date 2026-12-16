@@ -42,7 +42,9 @@ if(PROJECT_IS_TOP_LEVEL)
     list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
     include(Catch)
 
-    add_executable(webspace_proto_tests tests/test_roundtrip.cpp)
+    add_executable(webspace_proto_tests tests/test_roundtrip.cpp tests/test_quant.cpp tests/test_messages.cpp)
+    target_compile_definitions(webspace_proto_tests PRIVATE
+        WEBSPACE_PROTO_TESTDATA="${CMAKE_CURRENT_SOURCE_DIR}/../testdata")
     target_link_libraries(webspace_proto_tests PRIVATE webspace::proto Catch2::Catch2WithMain)
     target_compile_features(webspace_proto_tests PRIVATE cxx_std_20)
     catch_discover_tests(webspace_proto_tests)

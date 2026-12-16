@@ -29,11 +29,17 @@ import (
 // MediaType is the manifest's content type (spec: URL scheme and resolution).
 const MediaType = "application/webspace+json"
 
+// SessionPath is the session API that wsd injects into every manifest as
+// "realtime": {"session": SessionPath}. A manifest without it (a plain
+// static host) means the space has no multiplayer room.
+const SessionPath = "/api/session"
+
 // Manifest is a filled space.json ready to send.
 type Manifest struct {
-	Body  []byte // JSON
-	ETag  string // strong, from the body's hash
-	Title string
+	Body   []byte // JSON
+	ETag   string // strong, from the body's hash
+	Title  string
+	Bounds [2][3]float64 // room box for position quantisation
 }
 
 type stamp struct {
@@ -167,12 +173,17 @@ func (s *Source) build() (*Manifest, []stamp, error) {
 			return nil, nil, err
 		}
 	}
+	bounds := m.RoomBounds()
+	if p := space.CheckBounds(bounds); p != "" {
+		return nil, nil, fmt.Errorf("%s: %s", space.ManifestName, p)
+	}
+	doc["realtime"] = json.RawMessage(`{"session":"` + SessionPath + `"}`)
 	body, err := json.MarshalIndent(doc, "", "  ")
 	if err != nil {
 		return nil, nil, err
 	}
 	sum := sha256.Sum256(body)
-	return &Manifest{Body: body, ETag: `"` + hex.EncodeToString(sum[:16]) + `"`, Title: m.Title}, stamps, nil
+	return &Manifest{Body: body, ETag: `"` + hex.EncodeToString(sum[:16]) + `"`, Title: m.Title, Bounds: bounds}, stamps, nil
 }
 
 // fileHash hashes a manifest-relative file. Absolute URLs (other origins)

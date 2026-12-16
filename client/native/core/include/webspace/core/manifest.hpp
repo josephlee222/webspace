@@ -62,8 +62,9 @@ struct Manifest {
     std::string spawn;
     double gravity = -9.81;
     std::optional<Url> sky;
-    std::string realtime_url;  // wss:// (or ws:// on a LAN); empty for single-player
-    int max_users = 0;
+    // Session API of the space's room (wsd injects "realtime": {"session":
+    // "/api/session"}); none = single-player. Same origin as url.
+    std::optional<Url> realtime_session;
     std::string auth_mode = "open";
     std::vector<std::string> asset_origins;  // normalised origins
     Version min_client{0, 0, 0};

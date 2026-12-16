@@ -97,8 +97,7 @@ Dictionary manifest_to_dict(const core::Manifest& m) {
     d["spawn"] = to_godot(m.spawn);
     d["gravity"] = m.gravity;
     d["sky"] = m.sky ? to_godot(m.sky->str()) : String();
-    d["realtime_url"] = to_godot(m.realtime_url);
-    d["max_users"] = m.max_users;
+    d["realtime_session"] = m.realtime_session ? to_godot(m.realtime_session->str()) : godot::String();
     d["auth_mode"] = to_godot(m.auth_mode);
     godot::PackedStringArray origins;
     for (const auto& o : m.asset_origins) origins.push_back(to_godot(o));

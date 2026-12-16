@@ -1,5 +1,7 @@
 #include "godot_http.hpp"
 
+#include <cstring>
+
 #include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/classes/tls_options.hpp>
@@ -114,7 +116,16 @@ core::HttpResult GodotHttpTransport::fetch(const core::HttpRequest& request, cor
         for (const auto& [k, v] : request.headers) headers.push_back(gs(k + ": " + v));
         std::string target = url->path();
         if (url->has_query()) target += "?" + url->query();
-        if (c->request(HTTPClient::METHOD_GET, gs(target), headers) != godot::OK) {
+        godot::Error sent;
+        if (request.method == "POST") {
+            godot::PackedByteArray body;
+            body.resize(static_cast<int64_t>(request.body.size()));
+            if (!request.body.empty()) std::memcpy(body.ptrw(), request.body.data(), request.body.size());
+            sent = c->request_raw(HTTPClient::METHOD_POST, gs(target), headers, body);
+        } else {
+            sent = c->request(HTTPClient::METHOD_GET, gs(target), headers);
+        }
+        if (sent != godot::OK) {
             if (reused) continue;
             return {HttpOutcome::Network, "request failed"};
         }

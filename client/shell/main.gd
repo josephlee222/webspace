@@ -7,7 +7,8 @@ extends Node3D
 ##   3. the repo's sample (running from a checkout): samples/plaza/scene.glb
 ##   4. bundled with the app: res://spaces/plaza/scene.glb
 ## Add -- --debug-overlay to start with the frame-time overlay shown (F3 or a
-## three-finger tap toggles it).
+## three-finger tap toggles it). In rooms you are -- --name=<name> (default
+## Guest) with -- --avatar=<ada|bo|cy|dee>.
 
 const BUNDLED_SPACE := "res://spaces/plaza/scene.glb"
 ## Spawn for local files, which have no manifest.
@@ -17,6 +18,9 @@ var runtime: SpaceRuntime
 var shell: BrowserShell
 var avatar: AvatarController
 var respawner: Respawner
+var presence: PresenceSync
+var chat: ChatPanel
+var _typing := {}  # which text fields have focus
 
 
 func _ready() -> void:
@@ -43,7 +47,8 @@ func _ready() -> void:
 	$HUD.add_child(shell)
 
 	_spawn_avatar()
-	shell.typing_changed.connect(func(typing: bool) -> void: avatar.input.suspended = typing)
+	shell.typing_changed.connect(func(typing: bool) -> void: _set_typing(&"address", typing))
+	_start_presence()
 
 	var links := DeepLinks.new()
 	links.name = "DeepLinks"
@@ -68,7 +73,8 @@ func _spawn_avatar() -> void:
 	avatar.name = "Avatar"
 	avatar.process_mode = Node.PROCESS_MODE_DISABLED  # until a space is in
 	add_child(avatar)
-	var model := AvatarCatalog.scene(AvatarCatalog.DEFAULT)
+	var chosen := StringName(_arg("--avatar="))
+	var model := AvatarCatalog.scene(chosen if AvatarCatalog.MODELS.has(chosen) else AvatarCatalog.DEFAULT)
 	if model:
 		avatar.set_model(model)
 	respawner = Respawner.new()
@@ -77,6 +83,35 @@ func _spawn_avatar() -> void:
 	var touch := TouchControls.new()
 	touch.move_input = avatar.input
 	$HUD.add_child(touch)
+
+
+func _start_presence() -> void:
+	presence = PresenceSync.new()
+	presence.name = "Presence"
+	var who := _arg("--name=")
+	if who != "":
+		presence.display_name = who
+	var model := _arg("--avatar=")
+	if AvatarCatalog.MODELS.has(StringName(model)):
+		presence.avatar_url = "builtin:" + model
+	add_child(presence)
+	presence.attach(runtime, avatar)
+	chat = ChatPanel.new()
+	chat.name = "Chat"
+	chat.presence = presence
+	$HUD.add_child(chat)
+	chat.typing_changed.connect(func(typing: bool) -> void: _set_typing(&"chat", typing))
+	presence.room_state_changed.connect(func(state: String, msg: String) -> void:
+		if state == "stopped" and msg != "":
+			_status("Room: %s" % msg))
+
+
+func _set_typing(field: StringName, typing: bool) -> void:
+	if typing:
+		_typing[field] = true
+	else:
+		_typing.erase(field)
+	avatar.input.suspended = not _typing.is_empty()
 
 
 func _on_space_loaded(url: String, manifest: Dictionary, _root: Node3D, spawn: Transform3D, info: SpaceInfo) -> void:

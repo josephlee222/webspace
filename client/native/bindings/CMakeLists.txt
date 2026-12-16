@@ -16,8 +16,12 @@ target_sources(webspace PRIVATE
     src/deep_links.hpp
     src/godot_http.cpp
     src/godot_http.hpp
+    src/godot_websocket.cpp
+    src/godot_websocket.hpp
     src/register_types.cpp
     src/register_types.hpp
+    src/room_connection.cpp
+    src/room_connection.hpp
     src/space_navigator.cpp
     src/space_navigator.hpp
     src/webspace_info.cpp

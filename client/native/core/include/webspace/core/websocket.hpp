@@ -1,0 +1,29 @@
+#pragma once
+// WsTransport: the seam between RoomClient and a WebSocket implementation.
+// The Godot bindings implement it with WebSocketPeer; tests with an
+// in-memory fake. All calls come from one thread (the room thread).
+
+#include <cstdint>
+#include <span>
+#include <string>
+#include <vector>
+
+namespace webspace::core {
+
+enum class WsState { Closed, Connecting, Open, Closing };
+
+class WsTransport {
+public:
+    virtual ~WsTransport() = default;
+    // Starts connecting to a ws:// or wss:// URL. False if it cannot start.
+    virtual bool open(const std::string& url) = 0;
+    // Moves the connection along; call before state(), receive() and send().
+    virtual void poll() = 0;
+    virtual WsState state() = 0;
+    // Takes the next binary frame. False when none is waiting.
+    virtual bool receive(std::vector<uint8_t>& frame) = 0;
+    virtual bool send(std::span<const uint8_t> frame) = 0;
+    virtual void close() = 0;
+};
+
+}  // namespace webspace::core

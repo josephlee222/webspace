@@ -46,7 +46,7 @@ TEST_CASE("Manifest: the plaza sample parses", "[manifest]") {
     CHECK(m.gravity == -9.81);
     CHECK_FALSE(m.scene_desktop);
     CHECK(&m.scene_for(DeviceTier::Desktop) == &m.scene);
-    CHECK(m.realtime_url.empty());
+    CHECK_FALSE(m.realtime_session);
     CHECK(m.auth_mode == "open");
 }
 
@@ -60,7 +60,7 @@ TEST_CASE("Manifest: every field of the spec example", "[manifest]") {
                    std::string(kHash) + R"("}],
       "spawn": "atrium",
       "environment": {"sky": "sky.ktx2", "gravity": -3.7, "fog": {"density": 0.01}},
-      "realtime": {"url": "wss://example.com/museum/rt", "maxUsers": 64},
+      "realtime": {"session": "/api/session"},
       "auth": {"mode": "guest"},
       "assetOrigins": ["https://cdn.example.net/path-is-ignored"],
       "minClient": "0.1.0"
@@ -78,8 +78,8 @@ TEST_CASE("Manifest: every field of the spec example", "[manifest]") {
     CHECK(m.chunks[0].max[1] == 5);
     CHECK(m.sky->str() == "https://example.com/museum/sky.ktx2");
     CHECK(m.gravity == -3.7);
-    CHECK(m.realtime_url == "wss://example.com/museum/rt");
-    CHECK(m.max_users == 64);
+    REQUIRE(m.realtime_session);
+    CHECK(m.realtime_session->str() == "https://example.com/api/session");
     CHECK(m.auth_mode == "guest");
     REQUIRE(m.asset_origins.size() == 1);
     CHECK(m.asset_origins[0] == "https://cdn.example.net");
@@ -183,19 +183,19 @@ TEST_CASE("Manifest: asset origins", "[manifest]") {
           ManifestError::InvalidField);
 }
 
-TEST_CASE("Manifest: realtime URL rules", "[manifest]") {
+TEST_CASE("Manifest: realtime session rules", "[manifest]") {
     auto rt = [](const std::string& url, const Url& base = kBase) {
         return parse(
-            R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"realtime":{"url":")" + url + R"("}})",
+            R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"realtime":{"session":")" + url + R"("}})",
             {0, 1, 0}, base);
     };
-    CHECK(rt("wss://example.com/rt").manifest->realtime_url == "wss://example.com/rt");
-    CHECK(rt("rt").manifest->realtime_url == "wss://example.com/museum/rt");
-    CHECK(rt("ws://example.com/rt").error == ManifestError::InvalidField);  // public ws
-    CHECK(rt("https://example.com/rt").error == ManifestError::InvalidField);
+    CHECK(rt("/api/session").manifest->realtime_session->str() == "https://example.com/api/session");
+    CHECK(rt("session").manifest->realtime_session->str() == "https://example.com/museum/session");
+    CHECK_FALSE(rt("").manifest->realtime_session);
+    CHECK(rt("https://other.example.com/api/session").error == ManifestError::InvalidField);  // another origin
+    CHECK(rt("wss://example.com/rt").error == ManifestError::InvalidField);
     const Url lan = *Url::parse("http://192.168.1.20:8080/plaza/space.json");
-    CHECK(rt("ws://192.168.1.20:8080/rt", lan).manifest->realtime_url == "ws://192.168.1.20:8080/rt");
-    CHECK(rt("/rt", lan).manifest->realtime_url == "ws://192.168.1.20:8080/rt");
+    CHECK(rt("/api/session", lan).manifest->realtime_session->str() == "http://192.168.1.20:8080/api/session");
 }
 
 TEST_CASE("Manifest: LAN manifest resolves assets over http", "[manifest]") {

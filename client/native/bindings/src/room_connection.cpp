@@ -1,0 +1,327 @@
+#include "room_connection.hpp"
+
+#include <godot_cpp/classes/os.hpp>
+#include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
+
+#include <chrono>
+#include <cstring>
+
+#include "core_bindings.hpp"
+#include "godot_http.hpp"
+#include "godot_websocket.hpp"
+#include "webspace/core/identity.hpp"
+#include "webspace/core/version.hpp"
+
+namespace webspace {
+
+using godot::Array;
+using godot::Dictionary;
+using godot::String;
+
+namespace {
+
+int64_t now_us() {
+    return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+
+bool seed_of(const godot::PackedByteArray& bytes, core::Identity::Seed& seed) {
+    if (bytes.size() != 32) return false;
+    std::memcpy(seed.data(), bytes.ptr(), 32);
+    return true;
+}
+
+godot::Vector3 v3(const std::array<float, 3>& a) {
+    return {a[0], a[1], a[2]};
+}
+godot::Quaternion quat(const std::array<float, 4>& q) {
+    return {q[0], q[1], q[2], q[3]};
+}
+
+Dictionary pose_dict(const core::Pose& p) {
+    Dictionary d;
+    d["position"] = v3(p.pos);
+    d["velocity"] = v3(p.vel);
+    d["rotation"] = quat(p.rot);
+    d["anim"] = p.anim;
+    d["flags"] = p.flags;
+    return d;
+}
+
+Dictionary user_dict(const core::RoomUser& u) {
+    Dictionary d;
+    d["id"] = u.id;
+    d["name"] = to_godot(u.name);
+    d["avatar_url"] = to_godot(u.avatar_url);
+    d["key"] = to_godot(u.key);
+    return d;
+}
+
+Dictionary event_dict(const core::RoomEvent& e) {
+    using T = core::RoomEvent::Type;
+    Dictionary d;
+    switch (e.type) {
+        case T::State:
+            d["type"] = "state";
+            d["state"] = core::to_string(e.state);
+            d["message"] = to_godot(e.text);
+            break;
+        case T::Welcome: {
+            d["type"] = "welcome";
+            d["id"] = e.id;
+            d["instance"] = e.instance;
+            d["tick_rate"] = e.tick_rate;
+            Array users;
+            for (const auto& u : e.users) users.push_back(user_dict(u));
+            d["users"] = users;
+            break;
+        }
+        case T::Join:
+            d["type"] = "join";
+            d["user"] = e.users.empty() ? Dictionary() : user_dict(e.users.front());
+            break;
+        case T::Leave:
+            d["type"] = "leave";
+            d["id"] = e.id;
+            break;
+        case T::Chat:
+            d["type"] = "chat";
+            d["id"] = e.id;
+            d["text"] = to_godot(e.text);
+            break;
+        case T::Emote:
+            d["type"] = "emote";
+            d["id"] = e.id;
+            d["emote"] = e.code;
+            break;
+        case T::Error:
+            d["type"] = "error";
+            d["code"] = e.code;
+            d["message"] = to_godot(e.text);
+            break;
+        case T::Kicked:
+            d["type"] = "kicked";
+            d["code"] = e.code;
+            d["message"] = to_godot(e.text);
+            break;
+        case T::Correction:
+            d = pose_dict(e.pose);
+            d["type"] = "correction";
+            break;
+    }
+    return d;
+}
+
+}  // namespace
+
+void RoomConnection::_bind_methods() {
+    using godot::ClassDB;
+    using godot::D_METHOD;
+    ClassDB::bind_method(D_METHOD("start", "session_url", "space_path", "seed", "name", "avatar_url"),
+                         &RoomConnection::start);
+    ClassDB::bind_method(D_METHOD("stop"), &RoomConnection::stop);
+    ClassDB::bind_method(D_METHOD("is_running"), &RoomConnection::is_running);
+    ClassDB::bind_method(D_METHOD("set_local_pose", "position", "velocity", "rotation", "anim", "flags"),
+                         &RoomConnection::set_local_pose);
+    ClassDB::bind_method(D_METHOD("teleported"), &RoomConnection::teleported);
+    ClassDB::bind_method(D_METHOD("send_chat", "text"), &RoomConnection::send_chat);
+    ClassDB::bind_method(D_METHOD("send_emote", "id"), &RoomConnection::send_emote);
+    ClassDB::bind_method(D_METHOD("submit_password", "password"), &RoomConnection::submit_password);
+    ClassDB::bind_method(D_METHOD("poll"), &RoomConnection::poll);
+    ClassDB::bind_method(D_METHOD("sample"), &RoomConnection::sample);
+    ClassDB::bind_method(D_METHOD("get_state"), &RoomConnection::get_state);
+    ClassDB::bind_method(D_METHOD("get_your_id"), &RoomConnection::get_your_id);
+    ClassDB::bind_method(D_METHOD("get_rtt_ms"), &RoomConnection::get_rtt_ms);
+    ClassDB::bind_method(D_METHOD("get_public_key"), &RoomConnection::get_public_key);
+    ClassDB::bind_static_method("RoomConnection", D_METHOD("public_key_of", "seed"), &RoomConnection::public_key_of);
+}
+
+RoomConnection::RoomConnection() = default;
+
+RoomConnection::~RoomConnection() {
+    stop();
+}
+
+bool RoomConnection::start(const String& session_url, const String& space_path, const godot::PackedByteArray& seed,
+                           const String& name, const String& avatar_url) {
+    stop();
+    core::Identity::Seed s{};
+    if (!seed_of(seed, s)) return false;
+    core::RoomOptions opt;
+    opt.session_url = to_std(session_url);
+    opt.space_path = to_std(space_path);
+    opt.name = to_std(name);
+    opt.avatar_url = to_std(avatar_url);
+    opt.client_version = std::string(core::version()) + " (" + to_std(godot::OS::get_singleton()->get_name()) + ")";
+
+    http_ = std::make_unique<GodotHttpTransport>();
+    http_->set_idle_timeout_ms(10000);
+    ws_ = std::make_unique<GodotWsTransport>();
+    client_ = std::make_unique<core::RoomClient>(*http_, *ws_, s, std::move(opt));
+    {
+        std::lock_guard lock(mu_);
+        in_ = {};
+        events_.clear();
+        snaps_.clear();
+        state_ = core::RoomState::Idle;
+        your_id_ = 0;
+        rtt_ms_ = -1;
+        key_ = client_->public_key();
+    }
+    presence_.reset();
+    quit_ = false;
+    thread_ = std::thread([this] { run(); });
+    return true;
+}
+
+void RoomConnection::stop() {
+    if (!thread_.joinable()) return;
+    quit_ = true;
+    client_->stop();  // also cancels a session request in flight
+    thread_.join();
+    client_.reset();
+    ws_.reset();
+    http_.reset();
+    std::lock_guard lock(mu_);
+    state_ = core::RoomState::Stopped;
+}
+
+bool RoomConnection::is_running() const {
+    std::lock_guard lock(mu_);
+    return thread_.joinable() && state_ != core::RoomState::Stopped;
+}
+
+void RoomConnection::run() {
+    while (!quit_) {
+        {
+            std::lock_guard lock(mu_);
+            if (in_.has_pose) client_->set_local(in_.pose);
+            if (in_.teleport) client_->teleported();
+            for (const auto& c : in_.chats) client_->chat(c);
+            for (const uint16_t e : in_.emotes) client_->emote(e);
+            if (in_.has_password) client_->set_password(in_.password);
+            in_.has_pose = in_.teleport = in_.has_password = false;
+            in_.chats.clear();
+            in_.emotes.clear();
+        }
+        client_->step(now_us());  // may block on the session request
+        auto events = client_->take_events();
+        auto snaps = client_->take_snapshots();
+        const int64_t t = now_us();
+        {
+            std::lock_guard lock(mu_);
+            for (auto& e : events) {
+                if (events_.size() < 1024) events_.push_back(std::move(e));
+            }
+            for (auto& s : snaps) snaps_.push_back({std::move(s), t});
+            if (snaps_.size() > 64) snaps_.erase(snaps_.begin(), snaps_.end() - 64);
+            state_ = client_->state();
+            your_id_ = client_->your_id();
+            rtt_ms_ = client_->rtt_ms();
+            tick_rate_ = client_->tick_rate();
+        }
+        if (client_->state() == core::RoomState::Stopped) break;
+        // 5 ms keeps socket latency low at a negligible CPU cost.
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    // stop(): one more step sends the close frame, so the room sees a clean
+    // Leave now instead of a timeout 10 s later.
+    if (client_->state() != core::RoomState::Stopped) client_->step(now_us());
+}
+
+void RoomConnection::set_local_pose(const godot::Vector3& position, const godot::Vector3& velocity,
+                                    const godot::Quaternion& rotation, int64_t anim, int64_t flags) {
+    core::Pose p;
+    p.pos = {static_cast<float>(position.x), static_cast<float>(position.y), static_cast<float>(position.z)};
+    p.vel = {static_cast<float>(velocity.x), static_cast<float>(velocity.y), static_cast<float>(velocity.z)};
+    p.rot = {static_cast<float>(rotation.x), static_cast<float>(rotation.y), static_cast<float>(rotation.z),
+             static_cast<float>(rotation.w)};
+    p.anim = static_cast<uint8_t>(anim);
+    p.flags = static_cast<uint8_t>(flags);
+    std::lock_guard lock(mu_);
+    in_.pose = p;
+    in_.has_pose = true;
+}
+
+void RoomConnection::teleported() {
+    std::lock_guard lock(mu_);
+    in_.teleport = true;
+}
+
+void RoomConnection::send_chat(const String& text) {
+    std::string t = to_std(text.strip_edges());
+    if (t.empty()) return;
+    std::lock_guard lock(mu_);
+    if (in_.chats.size() < 8) in_.chats.push_back(std::move(t));
+}
+
+void RoomConnection::send_emote(int64_t id) {
+    std::lock_guard lock(mu_);
+    if (in_.emotes.size() < 8) in_.emotes.push_back(static_cast<uint16_t>(id));
+}
+
+void RoomConnection::submit_password(const String& password) {
+    std::lock_guard lock(mu_);
+    in_.password = to_std(password);
+    in_.has_password = true;
+}
+
+Array RoomConnection::poll() {
+    std::vector<core::RoomEvent> events;
+    std::vector<Stamped> snaps;
+    uint8_t rate = 20;
+    {
+        std::lock_guard lock(mu_);
+        events.swap(events_);
+        snaps.swap(snaps_);
+        rate = tick_rate_;
+    }
+    presence_.set_tick_rate(rate);
+    for (auto& s : snaps) presence_.push(std::move(s.snap), s.arrival_us);
+    Array out;
+    for (const auto& e : events) {
+        if (e.type == core::RoomEvent::Type::Welcome) presence_.reset();  // a new room: ticks start over
+        out.push_back(event_dict(e));
+    }
+    return out;
+}
+
+Array RoomConnection::sample() {
+    presence_.sample(now_us(), scratch_);
+    Array out;
+    for (const auto& a : scratch_) {
+        Dictionary d = pose_dict(a.pose);
+        d["id"] = a.id;
+        out.push_back(d);
+    }
+    return out;
+}
+
+String RoomConnection::get_state() const {
+    std::lock_guard lock(mu_);
+    return core::to_string(state_);
+}
+
+int64_t RoomConnection::get_your_id() const {
+    std::lock_guard lock(mu_);
+    return your_id_;
+}
+
+int64_t RoomConnection::get_rtt_ms() const {
+    std::lock_guard lock(mu_);
+    return rtt_ms_;
+}
+
+String RoomConnection::get_public_key() const {
+    std::lock_guard lock(mu_);
+    return to_godot(key_);
+}
+
+String RoomConnection::public_key_of(const godot::PackedByteArray& seed) {
+    core::Identity::Seed s{};
+    if (!seed_of(seed, s)) return {};
+    return to_godot(core::Identity(s).public_key_text());
+}
+
+}  // namespace webspace

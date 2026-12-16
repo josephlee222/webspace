@@ -15,6 +15,22 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(yyjson)
 
+# Monocypher: small audited public-domain/BSD crypto in plain C; Ed25519
+# (with SHA-512, RFC 8032) comes from its optional file. Compiled straight
+# into webspace_core like yyjson.
+FetchContent_Declare(
+    monocypher
+    GIT_REPOSITORY https://github.com/LoupVaillant/Monocypher.git
+    GIT_TAG 0d85f98c9d9b0227e42cf795cb527dff372b40a4 # 4.0.2
+    SOURCE_SUBDIR do-not-configure
+)
+FetchContent_MakeAvailable(monocypher)
+
+# The realtime protocol: generated FlatBuffers header and quantisation.
+if(NOT TARGET webspace::proto)
+    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../../../proto/cpp ${CMAKE_BINARY_DIR}/webspace_proto)
+endif()
+
 add_library(webspace_core STATIC
     src/version.cpp
     src/url.cpp
@@ -23,7 +39,13 @@ add_library(webspace_core STATIC
     src/cache.cpp
     src/download.cpp
     src/navigator.cpp
+    src/identity.cpp
+    src/session.cpp
+    src/room_client.cpp
+    src/presence.cpp
     ${yyjson_SOURCE_DIR}/src/yyjson.c
+    ${monocypher_SOURCE_DIR}/src/monocypher.c
+    ${monocypher_SOURCE_DIR}/src/optional/monocypher-ed25519.c
 )
 set_source_files_properties(${yyjson_SOURCE_DIR}/src/yyjson.c PROPERTIES
     COMPILE_DEFINITIONS "YYJSON_DISABLE_WRITER=1;YYJSON_DISABLE_UTILS=1;YYJSON_DISABLE_INCR_READER=1"
@@ -34,7 +56,10 @@ target_include_directories(webspace_core
     PRIVATE
         ${CMAKE_CURRENT_BINARY_DIR}/generated
         ${yyjson_SOURCE_DIR}/src
+        ${monocypher_SOURCE_DIR}/src
+        ${monocypher_SOURCE_DIR}/src/optional
 )
+target_link_libraries(webspace_core PUBLIC webspace::proto)
 target_compile_features(webspace_core PUBLIC cxx_std_20)
 
 # Warnings for our C++ only; yyjson is third-party C.

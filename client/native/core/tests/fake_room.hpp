@@ -1,0 +1,169 @@
+#pragma once
+// A scripted wsd for RoomClient tests: answers the session challenge over a
+// fake HttpTransport (checking the signature) and plays the room side of a
+// fake WebSocket.
+
+#include <flatbuffers/flatbuffers.h>
+
+#include <deque>
+#include <string>
+#include <vector>
+
+#include "webspace/core/http.hpp"
+#include "webspace/core/identity.hpp"
+#include "webspace/core/session.hpp"
+#include "webspace/core/websocket.hpp"
+#include "webspace/proto/webspace_generated.h"
+
+namespace webspace::test {
+
+namespace wp = webspace::proto;
+
+class FakeSessionServer : public core::HttpTransport {
+public:
+    std::string host = "rooms.example";
+    std::string nonce = "n0nce";
+    std::string required_password;  // non-empty: password space
+    bool down = false;              // network failure
+    std::string refuse;             // error code to answer verify with
+    std::string last_key;
+    int challenges = 0, verifies = 0;
+
+    core::HttpResult fetch(const core::HttpRequest& req, core::HttpSink& sink) override {
+        if (down) return {core::HttpOutcome::Network, "connection refused"};
+        core::HttpResponseHead head;
+        std::string body;
+        if (req.method != "POST") {
+            head.status = 405;
+        } else if (req.url == "https://" + host + "/api/session") {
+            ++challenges;
+            last_key = field(req.body, "key");
+            head.status = 200;
+            body = "{\"nonce\":\"" + nonce + "\",\"expires_in\":60}";
+        } else if (req.url == "https://" + host + "/api/session/verify") {
+            ++verifies;
+            const auto key = core::base64url_decode(last_key);
+            const auto sig = core::base64url_decode(field(req.body, "signature"));
+            core::Identity::PublicKey pk{};
+            core::Identity::Signature sg{};
+            bool ok = key && sig && key->size() == 32 && sig->size() == 64 && field(req.body, "nonce") == nonce;
+            if (ok) {
+                std::copy(key->begin(), key->end(), pk.begin());
+                std::copy(sig->begin(), sig->end(), sg.begin());
+                const std::string msg = core::session_message(host, "/plaza", nonce);
+                ok = core::Identity::verify(pk, {reinterpret_cast<const uint8_t*>(msg.data()), msg.size()}, sg);
+            }
+            if (!ok) {
+                head.status = 401;
+                body = R"({"error":"bad_signature","message":"bad"})";
+            } else if (!refuse.empty()) {
+                head.status = 403;
+                body = "{\"error\":\"" + refuse + "\",\"message\":\"refused\"}";
+            } else if (!required_password.empty() && field(req.body, "password") != required_password) {
+                head.status = 401;
+                body = field(req.body, "password").empty() ? R"({"error":"password_required","message":"pw"})"
+                                                           : R"({"error":"wrong_password","message":"pw"})";
+            } else {
+                head.status = 200;
+                body = "{\"token\":\"tok\",\"expires_in\":3600,\"room\":\"wss://" + host + "/rt\"}";
+            }
+        } else {
+            head.status = 404;
+        }
+        sink.on_head(head);
+        sink.on_body({reinterpret_cast<const uint8_t*>(body.data()), body.size()});
+        return {core::HttpOutcome::Complete, {}};
+    }
+
+    // Minimal reader for the flat JSON objects the client sends.
+    static std::string field(const std::string& json, const std::string& key) {
+        const auto k = json.find("\"" + key + "\":\"");
+        if (k == std::string::npos) return {};
+        const auto start = k + key.size() + 4;
+        return json.substr(start, json.find('"', start) - start);
+    }
+};
+
+class FakeWs : public core::WsTransport {
+public:
+    core::WsState st = core::WsState::Closed;
+    std::string url;
+    bool accept = true;                      // open() succeeds and the socket opens on poll()
+    std::deque<std::vector<uint8_t>> inbox;  // server -> client
+    std::vector<std::vector<uint8_t>> sent;  // client -> server
+    int opens = 0;
+
+    bool open(const std::string& u) override {
+        url = u;
+        ++opens;
+        st = core::WsState::Connecting;
+        return true;
+    }
+    void poll() override {
+        if (st == core::WsState::Connecting) st = accept ? core::WsState::Open : core::WsState::Closed;
+    }
+    core::WsState state() override { return st; }
+    bool receive(std::vector<uint8_t>& frame) override {
+        if (inbox.empty()) return false;
+        frame = std::move(inbox.front());
+        inbox.pop_front();
+        return true;
+    }
+    bool send(std::span<const uint8_t> frame) override {
+        if (st != core::WsState::Open) return false;
+        sent.emplace_back(frame.begin(), frame.end());
+        return true;
+    }
+    void close() override { st = core::WsState::Closed; }
+
+    // Frames the client sent, decoded.
+    std::vector<const wp::Envelope*> sent_of(wp::Message type) const {
+        std::vector<const wp::Envelope*> out;
+        for (const auto& f : sent) {
+            const auto* e = wp::GetEnvelope(f.data());
+            if (e->message_type() == type) out.push_back(e);
+        }
+        return out;
+    }
+};
+
+// Server-side frame builders.
+struct Frames {
+    flatbuffers::FlatBufferBuilder fb{1024};
+
+    template <typename T>
+    std::vector<uint8_t> finish(wp::Message type, flatbuffers::Offset<T> msg) {
+        wp::FinishEnvelopeBuffer(fb, wp::CreateEnvelope(fb, wp::ProtocolVersion::Current, type, msg.Union()));
+        std::vector<uint8_t> out(fb.GetBufferPointer(), fb.GetBufferPointer() + fb.GetSize());
+        fb.Clear();
+        return out;
+    }
+
+    std::vector<uint8_t> welcome(uint32_t id, std::vector<wp::AvatarState> avatars = {}) {
+        const auto snap = wp::CreateSnapshotDirect(fb, 1, 0, 0, &avatars, nullptr);
+        std::vector<flatbuffers::Offset<wp::UserInfo>> users{wp::CreateUserInfoDirect(fb, id, "me", "", "k")};
+        const wp::Aabb box(wp::Vec3(-256, -64, -256), wp::Vec3(256, 192, 256));
+        const auto w = wp::CreateWelcomeDirect(fb, id, 20, &box, 1000, 1, 10.0f, &users, snap);
+        return finish(wp::Message::Welcome, w);
+    }
+
+    std::vector<uint8_t> snapshot(uint32_t tick, uint32_t baseline, std::vector<wp::AvatarState> avatars,
+                                  std::vector<uint32_t> removed = {}) {
+        const auto s = wp::CreateSnapshotDirect(fb, tick, baseline, 0, &avatars, &removed);
+        return finish(wp::Message::Snapshot, s);
+    }
+
+    std::vector<uint8_t> chat(uint32_t from, const char* text) {
+        return finish(wp::Message::Chat, wp::CreateChatDirect(fb, from, text));
+    }
+
+    std::vector<uint8_t> kick(wp::KickReason r) {
+        return finish(wp::Message::Kick, wp::CreateKickDirect(fb, r, "bye"));
+    }
+
+    std::vector<uint8_t> pong(uint64_t client, uint64_t server) {
+        return finish(wp::Message::Pong, wp::CreatePong(fb, client, server));
+    }
+};
+
+}  // namespace webspace::test

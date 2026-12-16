@@ -1,11 +1,13 @@
 name: client
 
+# Every step runs through tools/build.py, so CI does what a developer runs.
+
 on:
   pull_request:
-    paths: ["client/**", "samples/**", "server/**", "proto/go/**", "tools/*gut.sh", "tools/gen-assets.sh", "tools/gltfgen/**", ".github/workflows/client.yml", ".github/actions/**"]
+    paths: &paths ["client/**", "proto/**", "samples/**", "server/**", "tools/build.py", "tools/gltfgen/**", "go.work", ".github/workflows/client.yml", ".github/actions/**"]
   push:
     branches: [main]
-    paths: ["client/**", "samples/**", "server/**", "proto/go/**", "tools/*gut.sh", "tools/gen-assets.sh", "tools/gltfgen/**", ".github/workflows/client.yml", ".github/actions/**"]
+    paths: *paths
 
 concurrency:
   group: client-${{ github.ref }}
@@ -23,7 +25,7 @@ jobs:
           fetch-depth: 0
       - id: diff
         name: Native or export files changed?
-        # Pushes to main always build everything. Pull requests build the 7
+        # Pushes to main always build everything. Pull requests build the
         # platform libraries and exports only when something they depend on
         # changed; GDScript-only PRs are covered by the Linux build + GUT job.
         env:
@@ -36,7 +38,7 @@ jobs:
           fi
           changed="$(git diff --name-only "$BASE"...HEAD)"
           echo "$changed"
-          if echo "$changed" | grep -qE '^(client/native/|client/export_presets\.cfg|client/project\.godot|client/avatar/models/|client/spaces/|tools/gen-assets\.sh|\.github/workflows/client\.yml|\.github/actions/)'; then
+          if echo "$changed" | grep -qE '^(client/native/|proto/cpp/|proto/webspace\.fbs|client/export_presets\.cfg|client/project\.godot|client/avatar/models/|client/spaces/|tools/build\.py|\.github/workflows/client\.yml|\.github/actions/)'; then
             echo "native=true" >> "$GITHUB_OUTPUT"
           else
             echo "native=false" >> "$GITHUB_OUTPUT"
@@ -50,7 +52,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Generate assets
-        run: tools/gen-assets.sh
+        run: python3 tools/build.py assets
       - uses: ./.github/actions/setup-godot
       - name: Import project
         run: godot --headless --path client --import
@@ -60,97 +62,84 @@ jobs:
           grep -q "3D Webspace" run.log
 
   native-linux:
-    name: Native core tests + GDExtension + GUT (Linux)
+    name: Native + protocol tests, fuzz, GUT (Linux)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Install build tools
-        run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build
+        run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build libclang-rt-18-dev
       - name: Cache FetchContent downloads
         uses: actions/cache@v4
         with:
-          path: build/native/_deps
-          key: native-deps-linux-${{ hashFiles('client/native/CMakeLists.txt', 'client/native/core/CMakeLists.txt') }}
-      - name: Configure
-        run: cmake -S client/native -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Debug
-      - name: Build
-        run: cmake --build build/native
-      - name: Catch2 tests
-        run: ctest --test-dir build/native --output-on-failure
+          path: build/linux-x64/_deps
+          key: native-deps-linux-${{ hashFiles('client/native/CMakeLists.txt', 'client/native/core/CMakeLists.txt', 'proto/cpp/CMakeLists.txt') }}
+      - name: Catch2 tests (core + protocol)
+        run: python3 tools/build.py test core
       # Parsers of untrusted input get a short libFuzzer run on every change.
       - name: Fuzz (60 s per target)
-        run: |
-          sudo apt-get install -y -q libclang-rt-18-dev
-          CC=clang-18 CXX=clang++-18 cmake -S client/native -B build/fuzz -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-            -DWEBSPACE_BUILD_BINDINGS=OFF -DWEBSPACE_BUILD_TESTS=OFF -DWEBSPACE_FUZZ=ON \
-            -DFETCHCONTENT_BASE_DIR="$PWD/build/native/_deps"
-          cmake --build build/fuzz
-          for corpus in client/native/core/fuzz/corpus/*/; do
-            name=$(basename "$corpus")
-            work=$(mktemp -d)
-            cp "$corpus"* "$work"/
-            "build/fuzz/core/fuzz/fuzz_$name" -max_total_time=60 "$work"
-          done
-      # The room tests (test_presence.gd) run two clients against a real wsd.
+        env:
+          CC: clang-18
+          CXX: clang++-18
+        run: python3 tools/build.py fuzz --seconds 60
+      # The room tests (test_presence.gd) run two clients against a real wsd,
+      # which build.py builds first.
       - uses: actions/setup-go@v5
         with:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.sum
-      - name: Build wsd
-        run: cd server && go build -o "$RUNNER_TEMP/wsd" ./cmd/wsd
       - uses: ./.github/actions/setup-godot
       - name: GUT tests
-        env:
-          WSD_BIN: ${{ runner.temp }}/wsd
-        run: tools/run-gut.sh
+        run: python3 tools/build.py test gut
 
   # Library builds are split by runner OS: hosted macOS runners are often not
   # picked up for hours, and that must not hold back the Windows and Android
-  # exports. Steps live in .github/actions/build-gdextension.
+  # exports. Pull requests build debug only; main also builds release.
   native-platforms:
-    name: GDExtension ${{ matrix.preset }}
+    name: GDExtension ${{ matrix.target }}${{ matrix.release && ' release' || '' }}
     runs-on: ${{ matrix.os }}
     needs: changes
     if: needs.changes.outputs.native == 'true'
     strategy:
       fail-fast: false
       matrix:
+        os: [windows-2025, ubuntu-24.04]
+        release: [false, true]
         include:
-          - { os: windows-2025, preset: windows-x64-debug, test: true }
-          - { os: windows-2025, preset: windows-x64-release, test: false }
-          - { os: ubuntu-24.04, preset: android-arm64-debug, test: false }
-          - { os: ubuntu-24.04, preset: android-arm64-release, test: false }
+          - { os: windows-2025, target: windows-x64 }
+          - { os: ubuntu-24.04, target: android-arm64 }
+        exclude: ${{ github.event_name == 'pull_request' && fromJSON('[{"release":true}]') || fromJSON('[]') }}
     env:
       ANDROID_NDK_VERSION: "29.0.14206865"
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/build-gdextension
         with:
-          preset: ${{ matrix.preset }}
-          test: ${{ matrix.test }}
+          target: ${{ matrix.target }}
+          release: ${{ matrix.release }}
+          test: ${{ matrix.target == 'windows-x64' && !matrix.release }}
 
   native-apple:
-    name: GDExtension ${{ matrix.preset }}
+    name: GDExtension ${{ matrix.target }}${{ matrix.release && ' release' || '' }}
     runs-on: macos-15
     needs: changes
     if: needs.changes.outputs.native == 'true'
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { preset: ios-arm64-debug, test: false }
-          - { preset: ios-arm64-release, test: false }
-          - { preset: macos-debug, test: true }
+        target: [ios-arm64, macos]
+        release: [false, true]
+        exclude: ${{ github.event_name == 'pull_request' && fromJSON('[{"release":true}]') || fromJSON('[{"target":"macos","release":true}]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/build-gdextension
         with:
-          preset: ${{ matrix.preset }}
-          test: ${{ matrix.test }}
+          target: ${{ matrix.target }}
+          release: ${{ matrix.release }}
+          test: ${{ matrix.target == 'macos' }}
 
   # Steps live in .github/actions/export-client.
   export:
-    name: Export ${{ matrix.preset }}
+    name: Export ${{ matrix.target }}
     runs-on: ubuntu-24.04
     needs: [changes, native-platforms]
     if: needs.changes.outputs.native == 'true'
@@ -158,19 +147,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { preset: "Windows Desktop", lib: windows-x64-debug, out: windows/Webspace.exe, artifact: client-windows }
-          - { preset: "Android", lib: android-arm64-debug, out: android/Webspace.apk, artifact: client-android }
+          - { target: windows, lib: windows-x64, artifact: client-windows }
+          - { target: android, lib: android-arm64, artifact: client-android }
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/export-client
         with:
-          preset: ${{ matrix.preset }}
+          target: ${{ matrix.target }}
           lib: ${{ matrix.lib }}
-          out: ${{ matrix.out }}
           artifact: ${{ matrix.artifact }}
 
   export-ios:
-    name: Export iOS
+    name: Export ios
     runs-on: ubuntu-24.04
     needs: [changes, native-apple]
     # Only the iOS library is needed; a cancelled macOS dev build must not stop it.
@@ -179,8 +167,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/export-client
         with:
-          preset: iOS
-          lib: ios-arm64-debug
-          out: ios/Webspace.ipa
+          target: ios
+          lib: ios-arm64
           artifact: client-ios-xcode
           ios-team-id: ${{ secrets.IOS_TEAM_ID }}

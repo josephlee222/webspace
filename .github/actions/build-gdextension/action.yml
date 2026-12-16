@@ -1,15 +1,21 @@
 name: Build GDExtension
-description: Configure, build, optionally test, and upload the GDExtension library for one CMake preset.
+description: Build (and optionally test) the GDExtension for one target with tools/build.py, and upload it.
 inputs:
-  preset:
-    description: CMake preset, e.g. windows-x64-debug
+  target:
+    description: CMake configure preset, e.g. windows-x64
     required: true
+  release:
+    description: Release build ("true" or "false")
+    default: "false"
   test:
     description: Run the Catch2 tests ("true" or "false")
     default: "false"
 runs:
   using: composite
   steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.13"
     - name: Install Ninja (Linux)
       if: runner.os == 'Linux'
       shell: bash
@@ -19,7 +25,7 @@ runs:
       shell: bash
       run: brew install ninja
     - name: Install Android NDK
-      if: startsWith(inputs.preset, 'android')
+      if: startsWith(inputs.target, 'android')
       shell: bash
       run: |
         { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ANDROID_NDK_VERSION" > /dev/null
@@ -29,22 +35,16 @@ runs:
       uses: ilammy/msvc-dev-cmd@v1
       with:
         arch: x64
-    - name: Configure
-      working-directory: client/native
-      shell: bash
-      run: cmake --preset ${{ inputs.preset }}
     - name: Build
-      working-directory: client/native
       shell: bash
-      run: cmake --build --preset ${{ inputs.preset }}
+      run: python tools/build.py native -t "${{ inputs.target }}" ${{ inputs.release == 'true' && '--release' || '' }}
     - name: Catch2 tests
       if: inputs.test == 'true'
-      working-directory: client/native
       shell: bash
-      run: ctest --preset ${{ inputs.preset }}
+      run: python tools/build.py test core -t "${{ inputs.target }}"
     - name: Upload library
       uses: actions/upload-artifact@v4
       with:
-        name: gdextension-${{ inputs.preset }}
+        name: gdextension-${{ inputs.target }}${{ inputs.release == 'true' && '-release' || '' }}
         path: client/bin/*webspace*
         if-no-files-found: error

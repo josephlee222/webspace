@@ -26,6 +26,8 @@ jobs:
         run: |
           go install github.com/rhysd/actionlint/cmd/actionlint@v1
           "$(go env GOPATH)/bin/actionlint" -color
+      - name: tools/build.py compiles and parses its arguments
+        run: python3 -m py_compile tools/build.py && python3 tools/build.py --help > /dev/null
       - name: shellcheck
         run: git ls-files -z '*.sh' | xargs -0 -r shellcheck
       - name: clang-format (excludes generated code)

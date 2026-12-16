@@ -18,9 +18,9 @@ Each WebSocket binary frame is one `Envelope` with the file identifier `WSP1`. T
 
 1. Edit `webspace.fbs`. Append only; never reorder or remove fields or union members.
 2. Bump `ProtocolVersion.Current`.
-3. Run `tools/gen-proto.sh` (downloads the pinned `flatc` on first use).
+3. Run `python tools/build.py proto` (downloads the pinned `flatc` on first use).
 4. If encodings changed, refresh the golden data: `go run ./cmd/golden` in `proto/go` (Ping bytes), `webspace_proto_tests "[.golden-print]"` for C++, and `go test -run TestGoldenWelcome -update` (writes `testdata/golden_welcome.hex`). After changing `quant.go`, rerun `go run ./cmd/quantvectors > ../testdata/quant_vectors.json`.
-5. Commit the schema and both generated outputs together. CI runs `tools/gen-proto.sh --check`.
+5. Commit the schema and both generated outputs together. CI runs `python tools/build.py proto --check`.
 
 ## Tests
 

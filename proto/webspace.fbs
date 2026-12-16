@@ -5,7 +5,7 @@
 //
 // RULES (see CLAUDE.md rule 5):
 // - Any change here bumps ProtocolVersion.Current and regenerates Go and C++
-//   code in the same commit: tools/gen-proto.sh
+//   code in the same commit: python tools/build.py proto
 // - Only append fields and union members; never reorder or remove them.
 // - Use `deprecated` instead of deleting a field.
 

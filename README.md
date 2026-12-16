@@ -22,14 +22,28 @@ A browser for self-hosted 3D spaces. Type a URL, the client downloads a space fr
 - [Initial backend and client spec](https://claude.ai/artifact/9Qdsu9GqcEvxBHnnHD1yfQ)
 - [Build plan (milestones M0 to M6)](https://claude.ai/artifact/YRBisFWSAbAzbUVZQ6n5VE)
 
+## Build
+
+One command for everything, on Windows, macOS and Linux (Python 3.10+, no bash or make needed):
+
+```
+python tools/build.py test                 # Go, Catch2 (core + protocol) and GUT tests
+python tools/build.py native --release     # GDExtension for this machine into client/bin
+python tools/build.py export android       # build + export the app to export/android/
+python tools/build.py server --all         # wsd for 6 OS/arch targets into build/wsd/
+```
+
+`python tools/build.py --help` lists every command (`assets`, `native`, `test`, `fuzz`, `export`, `server`, `proto`). It needs cmake, ninja, go and godot on PATH; see [tools/README.md](tools/README.md).
+
 ## CI
+
+CI runs the same `tools/build.py` commands.
 
 | Workflow | Runs when | What it checks |
 | --- | --- | --- |
-| `ci` | every PR and push to `main` | actionlint, shellcheck, clang-format, no large files outside Git LFS |
-| `client` | `client/**` changes | Godot project opens headless; Catch2 + GUT on Linux; GDExtension for Windows, Android, iOS, macOS; debug exports for Windows, Android, iOS (artifacts) |
-| `server` | `server/**` changes | gofmt, vet, `go test -race` on Linux, Windows, macOS; 6 cross-compiled binaries (artifacts); Docker image build |
-| `proto` | `proto/**` changes | Generated code up to date; Go and C++ round-trip tests |
+| `ci` | every PR and push to `main` | actionlint, shellcheck, clang-format, `build.py` compiles, no large files outside Git LFS |
+| `client` | client, protocol, sample or server changes | Godot project opens headless; Catch2 (core + protocol), fuzz and GUT (with a real wsd) on Linux; GDExtension for Windows, Android, iOS, macOS; debug exports for Windows, Android, iOS (artifacts). Pull requests build debug libraries only; `main` adds release |
+| `server` | Go, protocol or sample changes | gofmt, vet, `go test -race` for server, protocol and load bot on Linux, Windows, macOS; generated protocol code up to date; sample spaces byte-identical on Linux and Windows and valid glTF; 100-bot load test; 6 cross-compiled binaries; Docker image build |
 
 ## Status
 

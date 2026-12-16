@@ -1,0 +1,11 @@
+// One Go workspace for the server, the protocol package and the load bot:
+// from the repo root, `go test ./server/... ./proto/go/... ./tools/loadbot/...`
+// (or `python tools/build.py test go`). Each go.mod keeps its replace line
+// so Docker can build server/ without this file.
+go 1.27
+
+use (
+	./proto/go
+	./server
+	./tools/loadbot
+)

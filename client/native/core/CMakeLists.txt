@@ -28,6 +28,9 @@ FetchContent_MakeAvailable(monocypher)
 
 # The realtime protocol: generated FlatBuffers header and quantisation.
 if(NOT TARGET webspace::proto)
+    if(WEBSPACE_BUILD_TESTS AND NOT WEBSPACE_PLATFORM_IS_MOBILE AND NOT WEBSPACE_FUZZ)
+        set(WEBSPACE_PROTO_TESTS ON)
+    endif()
     add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../../../proto/cpp ${CMAKE_BINARY_DIR}/webspace_proto)
 endif()
 

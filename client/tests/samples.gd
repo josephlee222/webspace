@@ -2,7 +2,7 @@ class_name TestSamples
 extends RefCounted
 ## Paths to the sample spaces for tests. Samples live outside the Godot
 ## project (repo/samples), so they are read from the filesystem.
-## tools/run-gut.sh generates them before the tests run.
+## tools/build.py test gut generates them before the tests run.
 
 
 static func plaza_glb() -> String:

@@ -4,8 +4,7 @@
 #   add_subdirectory(<repo>/proto/cpp ${CMAKE_BINARY_DIR}/webspace_proto)
 #   target_link_libraries(my_target PRIVATE webspace::proto)
 #
-# Standalone (tests):
-#   cmake -S proto/cpp -B build/proto -G Ninja && cmake --build build/proto && ctest --test-dir build/proto
+# Tests run with the native ones: python tools/build.py test core
 
 cmake_minimum_required(VERSION 3.28)
 project(webspace_proto LANGUAGES CXX)
@@ -29,7 +28,10 @@ target_include_directories(webspace_proto INTERFACE
 )
 target_compile_features(webspace_proto INTERFACE cxx_std_17)
 
-if(PROJECT_IS_TOP_LEVEL)
+# Tests build standalone, or inside client/native (which turns this on with
+# its own tests, so one ctest run covers both).
+option(WEBSPACE_PROTO_TESTS "Build the protocol round-trip tests" ${PROJECT_IS_TOP_LEVEL})
+if(WEBSPACE_PROTO_TESTS)
     enable_testing()
     FetchContent_Declare(
         Catch2

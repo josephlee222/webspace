@@ -8,7 +8,7 @@ names, so one AnimationTree drives any of them. The character faces -Z
 (Godot's forward) and stands with its feet at the origin.
 
 Standard library only; output is byte-identical on every OS. The .glb files
-are generated, not committed: tools/run-gut.sh and CI run this script.
+are generated, not committed: tools/build.py assets (and so CI) runs this script.
 
     python3 client/avatar/models/generate.py
 """

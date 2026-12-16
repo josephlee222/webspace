@@ -1,11 +1,14 @@
 name: server
 
+# Go (server, protocol package, load bot) and the sample spaces. Every check
+# runs through tools/build.py, so CI does what a developer runs.
+
 on:
   pull_request:
-    paths: ["server/**", "proto/go/**", "tools/loadbot/**", "deploy/**", "samples/**", "tools/gltfgen/**", ".github/workflows/server.yml"]
+    paths: &paths ["server/**", "proto/**", "tools/loadbot/**", "tools/build.py", "tools/gltfgen/**", "tools/gltf-validate/**", "deploy/**", "samples/**", "client/avatar/models/**", "go.work", ".github/workflows/server.yml"]
   push:
     branches: [main]
-    paths: ["server/**", "proto/go/**", "tools/loadbot/**", "deploy/**", "samples/**", "tools/gltfgen/**", ".github/workflows/server.yml"]
+    paths: *paths
 
 concurrency:
   group: server-${{ github.ref }}
@@ -19,39 +22,73 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, windows-2025, macos-15]
-    defaults:
-      run:
-        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: "**/go.sum"
+      # gofmt, go vet and go test -race over server, proto/go and tools/loadbot.
+      - run: python tools/build.py test go --race
+
+  # Generated protocol code matches proto/webspace.fbs (pinned flatc).
+  proto:
+    name: Generated protocol code is up to date
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
-      - name: gofmt
-        if: runner.os == 'Linux'
-        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
-      - name: go vet
-        run: go vet ./...
-      - name: go test
-        run: go test -race ./...
+          cache-dependency-path: "**/go.sum"
+      - run: python3 tools/build.py proto --check
 
-  loadbot-test:
-    name: Load bot tests
-    runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: tools/loadbot
+  samples:
+    name: Sample spaces (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows proves the generators are byte-identical across OSes (the
+        # committed space.json carries the scene's sha256).
+        os: [ubuntu-24.04, windows-2025]
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Generate (fails if a space.json is stale)
+        run: python tools/build.py assets --check
       - uses: actions/setup-go@v5
         with:
-          go-version-file: tools/loadbot/go.mod
-          cache-dependency-path: tools/loadbot/go.sum
-      - name: gofmt
-        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
-      - run: go vet ./...
-      - run: go test -race ./...
+          go-version-file: server/go.mod
+          cache-dependency-path: "**/go.sum"
+      - name: wsd validate
+        working-directory: server
+        run: go run ./cmd/wsd validate ../samples/plaza ../samples/gallery
+      - uses: actions/setup-node@v4
+        if: runner.os == 'Linux'
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: tools/gltf-validate/package-lock.json
+      - name: Khronos glTF validator (samples and avatars)
+        if: runner.os == 'Linux'
+        working-directory: tools/gltf-validate
+        run: |
+          npm ci --no-audit --no-fund
+          node validate.mjs ../../samples/plaza/scene.glb ../../samples/gallery/scene.glb ../../client/avatar/models/avatar_*.glb
+      - name: Upload samples
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sample-spaces
+          path: |
+            samples/plaza/
+            samples/gallery/
 
   # Gate M4 (CI part): 100 bots in one room. wsd is held to 2 cores
   # (GOMAXPROCS=2, the gate's 2 vCPU VM) and must use under half of them,
@@ -59,20 +96,19 @@ jobs:
   load:
     name: Load test (100 bots)
     runs-on: ubuntu-24.04
-    needs: [test, loadbot-test]
-    if: ${{ !cancelled() && needs.test.result != 'failure' && needs.loadbot-test.result == 'success' }}
+    needs: test
+    if: ${{ !cancelled() && needs.test.result != 'failure' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: server/go.mod
-          cache-dependency-path: |
-            server/go.sum
-            tools/loadbot/go.sum
+          cache-dependency-path: "**/go.sum"
       - name: Build wsd and loadbot
         run: |
-          (cd server && go build -o "$RUNNER_TEMP/wsd" ./cmd/wsd)
-          (cd tools/loadbot && go build -o "$RUNNER_TEMP/loadbot" .)
+          python3 tools/build.py server
+          cp build/wsd/wsd "$RUNNER_TEMP/wsd"
+          go build -o "$RUNNER_TEMP/loadbot" ./tools/loadbot
           python3 samples/plaza/generate.py
       - name: Run 100 bots for 60 s
         run: |
@@ -97,36 +133,23 @@ jobs:
         run: tail -n 50 wsd.log || true
 
   build:
-    name: Cross-compile wsd (${{ matrix.goos }}/${{ matrix.goarch }})
+    name: Cross-compile wsd (6 OS/arch targets)
     runs-on: ubuntu-24.04
     needs: test
     # Run unless a test actually failed: a macOS job cancelled because no
     # hosted runner picked it up must not block the artifacts.
     if: ${{ !cancelled() && needs.test.result != 'failure' }}
-    strategy:
-      matrix:
-        goos: [linux, windows, darwin]
-        goarch: [amd64, arm64]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
-      - name: Build
-        working-directory: server
-        env:
-          CGO_ENABLED: "0"
-          GOOS: ${{ matrix.goos }}
-          GOARCH: ${{ matrix.goarch }}
-        run: |
-          ext=""; [ "$GOOS" = windows ] && ext=".exe"
-          go build -trimpath -ldflags "-s -w -X main.version=${GITHUB_SHA::7}" \
-            -o "bin/wsd-${GOOS}-${GOARCH}${ext}" ./cmd/wsd
+          cache-dependency-path: "**/go.sum"
+      - run: python3 tools/build.py server --all
       - uses: actions/upload-artifact@v4
         with:
-          name: wsd-${{ matrix.goos }}-${{ matrix.goarch }}
-          path: server/bin/*
+          name: wsd
+          path: build/wsd/wsd-*
           if-no-files-found: error
 
   docker:

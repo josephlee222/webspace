@@ -307,6 +307,19 @@ SMOKE_FIRST_FRAME = "webspace: first frame"
 SMOKE_FATAL = ("GDExtension", "SCRIPT ERROR", "FATAL EXCEPTION", "Can't open dynamic library")  # Vulkan failing is fine: Godot falls back to OpenGL
 
 
+def launcher_activity(adb: str) -> str:
+    """The exported launcher activity (package/class) as the device resolves
+    it; Godot's own activity is not exported, so `am start` from the shell
+    must go through the launcher entry."""
+    out = subprocess.run([adb, "shell", "cmd", "package", "resolve-activity", "--brief",
+                          "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER",
+                          ANDROID_PACKAGE], capture_output=True, text=True, errors="replace").stdout
+    lines = [line.strip() for line in out.splitlines() if "/" in line]
+    component = lines[-1] if lines else f"{ANDROID_PACKAGE}/{ANDROID_ACTIVITY}"
+    print(f"launcher activity: {component}")
+    return component
+
+
 def cmd_smoke(apk: Path, timeout: int, shot: Path) -> None:
     """Installs the APK on the running emulator or device, opens the bundled
     plaza, waits for it, takes a screenshot and fails on native or script
@@ -316,8 +329,10 @@ def cmd_smoke(apk: Path, timeout: int, shot: Path) -> None:
     run(adb, "install", "-r", "-g", apk)
     run(adb, "logcat", "-c")
     run(adb, "shell", "am", "force-stop", ANDROID_PACKAGE)
-    run(adb, "shell", "am", "start", "-W", "-n", f"{ANDROID_PACKAGE}/{ANDROID_ACTIVITY}",
-        "--esa", "command_line_params", "--,--space=res://spaces/plaza/scene.glb")
+    # The android-emulator preset opens the plaza through its command_line/
+    # extra_args: Android drops command-line extras sent to exported
+    # activities, so `am start --esa` can't pass them.
+    run(adb, "shell", "am", "start", "-W", "-n", launcher_activity(adb))
     deadline = time.monotonic() + timeout
     log = ""
     while time.monotonic() < deadline:

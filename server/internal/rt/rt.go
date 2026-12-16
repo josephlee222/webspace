@@ -41,25 +41,64 @@ const (
 // Spaces finds the room settings of a served space.
 type Spaces func(path string) (room.Space, bool)
 
-// Handler serves /rt.
+// Handler serves /rt. Create it with New.
 type Handler struct {
-	Log    *slog.Logger
-	Auth   *auth.Service
-	Rooms  *room.Manager
-	Spaces Spaces
+	log        *slog.Logger
+	auth       *auth.Service
+	rooms      *room.Manager
+	spaces     Spaces
+	banned     func(key string) bool
+	trustProxy bool
+	perIP      *ipLimiter
+}
+
+// Config wires a Handler.
+type Config struct {
+	Log           *slog.Logger
+	Auth          *auth.Service
+	Rooms         *room.Manager
+	Spaces        Spaces
+	Banned        func(key string) bool // wsd.toml bans; nil: none
+	MaxConnsPerIP int
+	TrustProxy    bool // take the client address from X-Forwarded-For
+}
+
+// New creates a Handler.
+func New(c Config) *Handler {
+	if c.MaxConnsPerIP < 1 {
+		c.MaxConnsPerIP = 1
+	}
+	if c.Banned == nil {
+		c.Banned = func(string) bool { return false }
+	}
+	return &Handler{
+		log: c.Log, auth: c.Auth, rooms: c.Rooms, spaces: c.Spaces, banned: c.Banned,
+		trustProxy: c.TrustProxy, perIP: newIPLimiter(c.MaxConnsPerIP),
+	}
 }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	claims, err := h.Auth.Verify(r.URL.Query().Get("token"))
+	claims, err := h.auth.Verify(r.URL.Query().Get("token"))
 	if err != nil || claims.Host != r.Host {
 		http.Error(w, "invalid or expired session token", http.StatusUnauthorized)
 		return
 	}
-	sp, ok := h.Spaces(claims.Space)
+	if h.banned(claims.Key) || h.rooms.Banned(claims.Key) {
+		http.Error(w, "banned", http.StatusForbidden)
+		return
+	}
+	sp, ok := h.spaces(claims.Space)
 	if !ok {
 		http.Error(w, "space not found", http.StatusNotFound)
 		return
 	}
+	ip := clientIP(r, h.trustProxy)
+	if !h.perIP.acquire(ip) {
+		w.Header().Set("Retry-After", "10")
+		http.Error(w, "too many connections from this address", http.StatusTooManyRequests)
+		return
+	}
+	defer h.perIP.release(ip)
 	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{
 		// The token in the URL is the only credential (no cookies), so a
 		// page on another origin gains nothing by opening this socket; the
@@ -90,10 +129,14 @@ func (h *Handler) serve(ctx context.Context, conn *websocket.Conn, claims auth.C
 		return
 	}
 	c := room.NewClient(claims.Key, cleanName(hello.Name), cleanAvatarURL(hello.AvatarURL), 0)
-	rm, err := h.Rooms.Join(sp, c)
+	rm, err := h.rooms.Join(sp, c)
 	if err != nil {
-		writeNow(ctx, conn, protogo.EncodeKick(b, wsproto.KickReasonServerShutdown, err.Error()))
-		conn.Close(closeGoingAway, "server is shutting down")
+		reason := wsproto.KickReasonServerShutdown
+		if errors.Is(err, room.ErrBanned) {
+			reason = wsproto.KickReasonBanned
+		}
+		writeNow(ctx, conn, protogo.EncodeKick(b, reason, err.Error()))
+		conn.Close(websocket.StatusPolicyViolation, "not admitted")
 		return
 	}
 	defer rm.Leave(c)
@@ -102,11 +145,18 @@ func (h *Handler) serve(ctx context.Context, conn *websocket.Conn, claims auth.C
 	defer cancel()
 	go h.write(ctx, conn, c)
 
+	var frames, pings rate
 	for {
 		rctx, rcancel := context.WithTimeout(ctx, IdleTimeout)
 		typ, data, err := conn.Read(rctx)
 		rcancel()
 		if err != nil {
+			return
+		}
+		now := time.Now()
+		if !frames.take(now, FrameRate, FrameBurst) {
+			writeNow(ctx, conn, protogo.EncodeKick(b, wsproto.KickReasonRateLimited, "too many messages"))
+			conn.Close(websocket.StatusPolicyViolation, "rate limited")
 			return
 		}
 		if typ != websocket.MessageBinary {
@@ -118,6 +168,9 @@ func (h *Handler) serve(ctx context.Context, conn *websocket.Conn, claims auth.C
 		}
 		switch env.MessageType() {
 		case wsproto.MessagePing:
+			if !pings.take(now, PingRate, PingRate) {
+				continue
+			}
 			if t, ok := protogo.ReadPing(env); ok {
 				c.Send(append([]byte(nil), protogo.EncodePong(b, t, uint64(time.Now().UnixMicro()))...))
 			}

@@ -28,12 +28,15 @@ const (
 	DefaultTickRate  = 20
 	DefaultIdleClose = 60 * time.Second
 	DefaultQueue     = 64
-	DefaultMaxSpeed  = 10 // m/s, sent to clients; enforced in M4-B
+	DefaultMaxSpeed  = 10 // m/s; avatars run at 4.5
 	MaxChatRunes     = 500
 )
 
-// ErrClosed is returned when the manager is shutting down.
-var ErrClosed = errors.New("room: server is shutting down")
+// Join errors.
+var (
+	ErrClosed = errors.New("room: server is shutting down")
+	ErrBanned = errors.New("room: banned from this server")
+)
 
 // Options tune a Manager. Zero values mean the defaults above.
 type Options struct {
@@ -58,10 +61,18 @@ type Client struct {
 	doneOnce sync.Once
 
 	// Owned by the room goroutine after Join.
-	id       uint32
-	state    protogo.Avatar
-	hasState bool
-	lastSeq  uint32
+	id        uint32
+	state     protogo.Avatar
+	hasState  bool
+	lastSeq   uint32
+	obs       observer
+	move      mover
+	corrected bool // send the client its own state: a refused move
+	inputs    bucket
+	chats     bucket
+	emotes    bucket
+	strikes   bucket // tokens = strikes left before a RateLimited kick
+	lastError time.Time
 }
 
 // NewClient makes a client with an outgoing queue of queue frames
@@ -101,6 +112,7 @@ const (
 	evInput
 	evChat
 	evEmote
+	evKick
 )
 
 type event struct {
@@ -109,7 +121,10 @@ type event struct {
 	input  protogo.Input
 	text   string
 	emote  uint16
-	joined chan struct{} // evJoin: closed once the Welcome is queued
+	reason wsproto.KickReason // evKick: why
+	target uint32             // evKick: user id, or 0 to match key
+	key    string             // evKick: public key
+	joined chan struct{}      // evJoin: closed once the Welcome is queued
 }
 
 // Room is one running instance of a space.
@@ -130,6 +145,7 @@ type Room struct {
 	emptySince time.Time
 	b          *flatbuffers.Builder
 	avatars    []protogo.Avatar
+	world      world
 }
 
 // Instance is the room's instance number within its space, from 1.
@@ -172,6 +188,7 @@ func (r *Room) run() {
 		case ev := <-r.events:
 			r.handle(ev)
 		case <-t.C:
+			r.mgr.ticks.Add(1)
 			if len(r.clients) == 0 {
 				if r.mgr.now().Sub(r.emptySince) >= opt.IdleClose && r.mgr.retire(r) {
 					r.drain()
@@ -223,24 +240,93 @@ func (r *Room) handle(ev event) {
 		close(ev.joined)
 		return
 	}
+	if ev.kind == evKick {
+		r.kickWhere(ev)
+		return
+	}
 	if r.index(c) < 0 {
 		return // already gone (kicked or left)
 	}
+	now := r.mgr.now()
 	switch ev.kind {
 	case evLeave:
 		r.remove(c)
 	case evInput:
-		st := ev.input.State
-		st.ID = c.id // a client only ever moves its own avatar
-		c.state, c.hasState, c.lastSeq = st, true, ev.input.Seq
+		if !c.inputs.take(now, InputRate, InputBurst) {
+			r.strike(c, now, false)
+			return
+		}
+		r.applyInput(c, ev.input, now)
 	case evChat:
+		if !c.chats.take(now, ChatRate, ChatBurst) {
+			r.strike(c, now, true)
+			return
+		}
 		if n := utf8.RuneCountInString(ev.text); n == 0 || n > MaxChatRunes || !utf8.ValidString(ev.text) {
 			r.reliable(c, protogo.EncodeError(r.b, wsproto.ErrorCodeTooLong, "chat must be 1 to 500 characters"))
 			return
 		}
 		r.broadcast(protogo.EncodeChat(r.b, c.id, ev.text), nil)
 	case evEmote:
+		if !c.emotes.take(now, EmoteRate, EmoteBurst) {
+			r.strike(c, now, true)
+			return
+		}
 		r.broadcast(protogo.EncodeEmote(r.b, c.id, ev.emote), nil)
+	}
+}
+
+// applyInput takes a client's new state if the move is plausible. A refused
+// move keeps the old state and sends it back to the client (a correction)
+// in the next snapshot.
+func (r *Room) applyInput(c *Client, in protogo.Input, now time.Time) {
+	c.obs.ack(in.AckTick, r.tick)
+	st := in.State
+	st.ID = c.id // a client only ever moves its own avatar
+	if c.hasState {
+		from, to := metres(c.state.Pos, r.space.Bounds), metres(st.Pos, r.space.Bounds)
+		if !c.move.allow(now, from, to, st.Flags&FlagTeleport != 0, float64(r.mgr.opt.MaxSpeed)) {
+			c.corrected = true
+			c.lastSeq = in.Seq
+			if now.Sub(c.lastError) >= time.Second {
+				c.lastError = now
+				r.reliable(c, protogo.EncodeError(r.b, wsproto.ErrorCodeInvalidMove, "move refused"))
+			}
+			return
+		}
+	}
+	if !c.hasState {
+		c.move.start(now)
+	}
+	st.Flags &^= FlagTeleport // others see the arrival, not the flag
+	c.state, c.hasState, c.lastSeq = st, true, in.Seq
+}
+
+// strike counts a refused message. Too many in a short time is a kick.
+func (r *Room) strike(c *Client, now time.Time, tell bool) {
+	if !c.strikes.take(now, 1, MaxStrikes) {
+		r.drop(c, wsproto.KickReasonRateLimited, "too many messages")
+		return
+	}
+	if tell && now.Sub(c.lastError) >= time.Second {
+		c.lastError = now
+		r.reliable(c, protogo.EncodeError(r.b, wsproto.ErrorCodeRateLimited, "slow down"))
+	}
+}
+
+// kickWhere drops every client matching a kick event, by id or by key.
+func (r *Room) kickWhere(ev event) {
+	for i := 0; i < len(r.clients); {
+		c := r.clients[i]
+		if (ev.target != 0 && c.id == ev.target) || (ev.target == 0 && c.Key == ev.key) {
+			msg := "removed by the server owner"
+			if ev.reason == wsproto.KickReasonBanned {
+				msg = "banned by the server owner"
+			}
+			r.drop(c, ev.reason, msg)
+			continue
+		}
+		i++
 	}
 }
 
@@ -265,6 +351,7 @@ func (r *Room) join(c *Client) {
 		YourID: c.id, TickRate: uint8(r.mgr.opt.TickRate), Bounds: r.space.Bounds,
 		ServerTimeUS: uint64(r.mgr.now().UnixMicro()), Instance: r.instance,
 		MaxSpeed: r.mgr.opt.MaxSpeed, Users: users,
+		// A full state; deltas start once the client acks a snapshot tick.
 		Snapshot: protogo.Snapshot{Tick: r.tick, Avatars: r.collect(c)},
 	}
 	if !r.reliable(c, protogo.EncodeWelcome(r.b, welcome)) {
@@ -332,13 +419,35 @@ func (r *Room) collect(skip *Client) []protogo.Avatar {
 	return r.avatars
 }
 
-// broadcastSnapshot sends each client the full state of everyone else.
-// Snapshots are not reliable: a full queue skips one, and the next one
-// carries the full state again. (Interest management and deltas: M4-B.)
+// broadcastSnapshot sends each client a delta snapshot of the avatars it is
+// interested in (see interest.go). Snapshots are not reliable: a full queue
+// skips one, and the client's next ack makes the following one cover it.
 func (r *Room) broadcastSnapshot() {
+	w := &r.world
+	w.tick, w.tickRate, w.bounds = r.tick, float64(r.mgr.opt.TickRate), r.space.Bounds
+	w.ids, w.states, w.pos = w.ids[:0], w.states[:0], w.pos[:0]
+	for _, c := range r.clients { // clients are in id order
+		if c.hasState {
+			w.ids = append(w.ids, c.id)
+			w.states = append(w.states, c.state)
+			w.pos = append(w.pos, metres(c.state.Pos, r.space.Bounds))
+		}
+	}
 	for _, c := range r.clients {
-		snap := protogo.Snapshot{Tick: r.tick, LastInputSeq: c.lastSeq, Avatars: r.collect(c)}
-		c.Send(copyFrame(protogo.EncodeSnapshot(r.b, snap)))
+		var at [3]float64
+		if c.hasState {
+			at = metres(c.state.Pos, r.space.Bounds)
+		}
+		avatars, removed, baseline := c.obs.build(w, c.id, at, c.hasState, c.id)
+		if c.corrected {
+			c.corrected = false
+			avatars = append(avatars, c.state)
+		}
+		snap := protogo.Snapshot{Tick: r.tick, Baseline: baseline, LastInputSeq: c.lastSeq, Avatars: avatars, Removed: removed}
+		frame := protogo.EncodeSnapshot(r.b, snap)
+		if c.Send(copyFrame(frame)) {
+			r.mgr.sent.Add(uint64(len(frame)))
+		}
 	}
 }
 

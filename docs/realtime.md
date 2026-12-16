@@ -68,15 +68,86 @@ the client).
 3. Client sends `Input{seq, ack_tick, state}` at the tick rate and `Ping` at
    1 Hz. The server answers each `Ping` with a `Pong`. 30 s without any frame
    closes the socket.
-4. Server sends `Snapshot` every tick (20 Hz) with the state of everyone else
-   and `last_input_seq`, the last `Input.seq` it applied from this client.
-   `Join`, `Leave`, `Chat` (echoed to the sender too), `Emote`, `Kick` and
-   `Error` arrive as they happen.
+4. Server sends `Snapshot` every tick (20 Hz) and `last_input_seq`, the last
+   `Input.seq` it took from this client (see "Snapshots" below). `Join`,
+   `Leave`, `Chat` (echoed to the sender too), `Emote`, `Kick` and `Error`
+   arrive as they happen.
 
 A second connection with the same key replaces the first (`Kick{Replaced}`).
 An envelope from another protocol version gets `Kick{ProtocolMismatch}`.
 A client that cannot keep up with reliable frames (Join, Leave, Chat) is
 dropped; snapshots are skipped instead, since the next one is complete.
+
+## Snapshots: interest and deltas
+
+Each client gets the 32 avatars nearest to it every tick and everyone else
+every 4th tick (5 Hz). A snapshot is a delta:
+
+- `baseline` is the tick it builds on: the newest `Input.ack_tick` the
+  server has seen, or 0 for a full snapshot (no ack yet, or the ack is more
+  than 32 ticks old). The client keeps its applied state for the last 32
+  ticks it received.
+- Applying: start from the state at `baseline` (empty when 0), drop the ids
+  in `removed`, then set every avatar in `avatars`, remembering the tick each
+  one arrived in.
+- An avatar the snapshot leaves out still moves: the client dead-reckons it
+  from its last state, `pos + vel * (tick - arrival tick) / tick_rate`. The
+  server sends an avatar again as soon as that guess is off by more than
+  5 cm, or its rotation, animation, flags or velocity change.
+- So clients should ack every snapshot (`Input.ack_tick` = newest tick
+  received). A client that never acks gets full snapshots.
+
+A snapshot that holds the client's own id is a correction: the server
+refused a move (an `Error{InvalidMove}` comes with it, at most once a
+second) and this is where the server still has the avatar. The client snaps
+there.
+
+## Movement checks
+
+Movement is client-authoritative; the server refuses only what no honest
+client sends:
+
+| Check | Limit |
+| --- | --- |
+| Walking, climbing, jumping | `max_speed` (Welcome, 10 m/s) + 25 %, with up to 2 s of unused movement banked |
+| Falling | 60 m/s, same banking |
+| Teleports | `AvatarState.flags` bit 1 (value 2) marks an intended jump (portal, respawn); at most one per 3 s. Others never see the bit. |
+
+Positions cannot leave the room box: quantisation clamps them.
+
+## Rate limits and moderation
+
+| What | Limit | Over the limit |
+| --- | --- | --- |
+| Sockets per client address | `max_conns_per_ip` (8) | HTTP 429 |
+| Frames per socket | 60/s, burst 60 | `Kick{RateLimited}` |
+| Ping | 4/s | ignored |
+| Input | 30/s, burst 15 | dropped |
+| Chat, Emote | 2/s, burst 3 | `Error{RateLimited}` |
+
+Every refused Input, Chat or Emote is a strike; strikes drain at 1/s and the
+21st within that window is `Kick{RateLimited}`.
+
+Bans: keys in `[realtime] banned` in `wsd.toml` (reloaded live) are refused at
+`/api/session/verify` (`banned`) and at the socket. The room manager also
+bans and kicks at runtime (`Manager.Ban`, `Manager.Kick`), for the admin page
+in M6. Behind a reverse proxy, set `trust_proxy = true` so the per-address
+limit uses `X-Forwarded-For` instead of the proxy's address.
+
+## Load test
+
+`tools/loadbot` joins a room with many headless bots that walk random paths
+and reports downstream KB/s and snapshot rate per bot (and the server's CPU
+with `-pid` on Linux). CI runs 100 bots for 60 s against a `wsd` held to two
+cores and fails over 25 KB/s per bot, under 19 snapshots/s, or over one core
+of CPU. Locally:
+
+```
+go run ./tools/loadbot -url http://127.0.0.1:8080/plaza -n 100 -d 30s
+```
+
+(run it from `tools/loadbot`; the server needs `max_conns_per_ip` of at least
+the bot count).
 
 ## Quantisation
 

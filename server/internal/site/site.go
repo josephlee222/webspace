@@ -52,6 +52,7 @@ type registry struct {
 	byPath    map[string]*Space
 	ordered   []*Space          // longest path first, for prefix matching
 	redirects []config.Redirect // longest path first
+	banned    map[string]bool
 }
 
 // Site is the wsd HTTP handler.
@@ -108,6 +109,9 @@ func (s *Site) Lookup(path string) (config.Space, *manifest.Manifest, bool) {
 	return sp.Space, m, true
 }
 
+// Banned reports whether wsd.toml bans key ([realtime] banned).
+func (s *Site) Banned(key string) bool { return s.reg.Load().banned[key] }
+
 // Reload rereads the configuration and rescans data_dir. Spaces that did not
 // change keep their open folder and manifest cache. It reports whether the
 // space list changed.
@@ -155,6 +159,10 @@ func (s *Site) Reload() (bool, error) {
 		next.ordered = append(next.ordered, sp)
 	}
 	sort.Slice(next.ordered, func(i, j int) bool { return len(next.ordered[i].Path) > len(next.ordered[j].Path) })
+	next.banned = map[string]bool{}
+	for _, k := range cfg.Realtime.Banned {
+		next.banned[k] = true
+	}
 	next.redirects = append([]config.Redirect(nil), cfg.Redirects...)
 	sort.Slice(next.redirects, func(i, j int) bool { return len(next.redirects[i].Path) > len(next.redirects[j].Path) })
 	if !slices.Equal(next.redirects, old.redirects) {

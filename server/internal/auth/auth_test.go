@@ -216,3 +216,15 @@ func TestRoomURLBehindTLSProxy(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestBannedKeyIsRefused(t *testing.T) {
+	s, h := newService(t, config.Space{Path: "/plaza", Auth: "open"})
+	bad := newClient(t)
+	s.Banned = func(k string) bool { return k == bad.pub }
+	if code, out := join(t, h, bad, "/plaza", ""); code != http.StatusForbidden || out["error"] != CodeBanned {
+		t.Fatalf("banned: %d %v", code, out)
+	}
+	if code, _ := join(t, h, newClient(t), "/plaza", ""); code != http.StatusOK {
+		t.Fatalf("other key: %d", code)
+	}
+}

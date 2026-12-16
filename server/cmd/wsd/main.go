@@ -98,6 +98,7 @@ func serve(args []string, stderr io.Writer) int {
 		}
 	}
 	addr := config.DefaultListen
+	realtime := config.Default("").Realtime
 	if *cfgFile != "" {
 		cfg, err := config.Load(*cfgFile)
 		if err != nil {
@@ -105,6 +106,7 @@ func serve(args []string, stderr io.Writer) int {
 			return 1
 		}
 		addr = cfg.Listen
+		realtime = cfg.Realtime
 		if cfg.TLS.ACME {
 			log.Warn("tls.acme is not supported yet (M6.5): serving plain HTTP; put wsd behind a TLS proxy")
 		}
@@ -127,7 +129,7 @@ func serve(args []string, stderr io.Writer) int {
 	defer stop()
 	go h.Watch(ctx, reloadInterval)
 
-	handler, rooms := newHandler(log, h)
+	handler, rooms := newHandler(log, h, realtime)
 	srv := &http.Server{
 		Addr:              addr,
 		Handler:           handler,
@@ -166,16 +168,18 @@ func serve(args []string, stderr io.Writer) int {
 
 // newHandler routes the session API and the realtime socket to their
 // packages and everything else to the site.
-func newHandler(log *slog.Logger, h *site.Site) (http.Handler, *room.Manager) {
+func newHandler(log *slog.Logger, h *site.Site, rtc config.Realtime) (http.Handler, *room.Manager) {
+	rooms := room.NewManager(log, room.Options{})
 	sessions := auth.New(log, auth.RulesFunc(func(p string) (config.Space, bool) {
 		sp, _, ok := h.Lookup(p)
 		return sp, ok
 	}))
-	rooms := room.NewManager(log, room.Options{})
+	sessions.Banned = func(k string) bool { return h.Banned(k) || rooms.Banned(k) }
 	mux := http.NewServeMux()
 	sessions.Register(mux)
-	mux.Handle("GET "+config.Reserved[1], &rt.Handler{
-		Log: log, Auth: sessions, Rooms: rooms,
+	mux.Handle("GET "+config.Reserved[1], rt.New(rt.Config{
+		Log: log, Auth: sessions, Rooms: rooms, Banned: h.Banned,
+		MaxConnsPerIP: rtc.MaxConnsPerIP, TrustProxy: rtc.TrustProxy,
 		Spaces: func(p string) (room.Space, bool) {
 			sp, m, ok := h.Lookup(p)
 			if !ok {
@@ -187,7 +191,7 @@ func newHandler(log *slog.Logger, h *site.Site) (http.Handler, *room.Manager) {
 			}
 			return room.Space{Path: sp.Path, MaxUsers: sp.MaxUsers, Bounds: protogo.Bounds{Min: b[0], Max: b[1]}}, true
 		},
-	})
+	}))
 	mux.Handle("/", h)
 	return mux, rooms
 }

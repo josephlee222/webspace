@@ -3,9 +3,12 @@ package room
 import (
 	"log/slog"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	flatbuffers "github.com/google/flatbuffers/go"
+
+	"github.com/josephlee222/webspace/proto/go/wsproto"
 )
 
 // Manager hands out seats in rooms, opening and closing instances as users
@@ -20,6 +23,10 @@ type Manager struct {
 	stop   chan struct{}
 	closed bool
 	wg     sync.WaitGroup
+	bans   map[string]time.Time // key -> end (zero time: permanent)
+
+	ticks atomic.Uint64 // room ticks run, all rooms
+	sent  atomic.Uint64 // snapshot bytes queued, all clients
 }
 
 // NewManager creates a Manager.
@@ -33,7 +40,7 @@ func NewManager(log *slog.Logger, opt Options) *Manager {
 	if opt.MaxSpeed <= 0 {
 		opt.MaxSpeed = DefaultMaxSpeed
 	}
-	return &Manager{log: log, opt: opt, now: time.Now, rooms: map[string][]*Room{}, stop: make(chan struct{})}
+	return &Manager{log: log, opt: opt, now: time.Now, rooms: map[string][]*Room{}, stop: make(chan struct{}), bans: map[string]time.Time{}}
 }
 
 // Options returns the effective options.
@@ -49,6 +56,10 @@ func (m *Manager) Join(sp Space, c *Client) (*Room, error) {
 	if m.closed {
 		m.mu.Unlock()
 		return nil, ErrClosed
+	}
+	if m.bannedLocked(c.Key) {
+		m.mu.Unlock()
+		return nil, ErrBanned
 	}
 	var r *Room
 	used := map[uint16]bool{}
@@ -146,4 +157,75 @@ func (m *Manager) Close() {
 	}
 	m.mu.Unlock()
 	m.wg.Wait()
+}
+
+// Banned reports whether key is banned now.
+func (m *Manager) Banned(key string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.bannedLocked(key)
+}
+
+func (m *Manager) bannedLocked(key string) bool {
+	end, ok := m.bans[key]
+	if !ok {
+		return false
+	}
+	if !end.IsZero() && !m.now().Before(end) {
+		delete(m.bans, key)
+		return false
+	}
+	return true
+}
+
+// Ban keeps key out of every room for d (0: until wsd restarts or Unban)
+// and kicks it from the rooms it is in. Permanent bans belong in wsd.toml.
+func (m *Manager) Ban(key string, d time.Duration) {
+	var end time.Time
+	if d > 0 {
+		end = m.now().Add(d)
+	}
+	m.mu.Lock()
+	m.bans[key] = end
+	rooms := m.allLocked()
+	m.mu.Unlock()
+	for _, r := range rooms {
+		r.post(event{kind: evKick, key: key, reason: wsproto.KickReasonBanned})
+	}
+}
+
+// Unban lifts a ban.
+func (m *Manager) Unban(key string) {
+	m.mu.Lock()
+	delete(m.bans, key)
+	m.mu.Unlock()
+}
+
+// Kick removes user id from one room instance of a space.
+func (m *Manager) Kick(space string, instance uint16, id uint32) {
+	m.mu.Lock()
+	var target *Room
+	for _, r := range m.rooms[space] {
+		if r.instance == instance {
+			target = r
+		}
+	}
+	m.mu.Unlock()
+	if target != nil {
+		target.post(event{kind: evKick, target: id, reason: wsproto.KickReasonKicked})
+	}
+}
+
+func (m *Manager) allLocked() []*Room {
+	var out []*Room
+	for _, list := range m.rooms {
+		out = append(out, list...)
+	}
+	return out
+}
+
+// Counters returns the room ticks run and snapshot bytes queued since start,
+// for the load test and the admin page.
+func (m *Manager) Counters() (ticks, snapshotBytes uint64) {
+	return m.ticks.Load(), m.sent.Load()
 }

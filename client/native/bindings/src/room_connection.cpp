@@ -4,6 +4,7 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <cstring>
 
@@ -134,6 +135,9 @@ void RoomConnection::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_your_id"), &RoomConnection::get_your_id);
     ClassDB::bind_method(D_METHOD("get_rtt_ms"), &RoomConnection::get_rtt_ms);
     ClassDB::bind_method(D_METHOD("get_public_key"), &RoomConnection::get_public_key);
+    ClassDB::bind_method(D_METHOD("get_stats"), &RoomConnection::get_stats);
+    ClassDB::bind_method(D_METHOD("set_simulated_latency_ms", "ms"), &RoomConnection::set_simulated_latency_ms);
+    ClassDB::bind_method(D_METHOD("get_simulated_latency_ms"), &RoomConnection::get_simulated_latency_ms);
     ClassDB::bind_static_method("RoomConnection", D_METHOD("public_key_of", "seed"), &RoomConnection::public_key_of);
 }
 
@@ -167,9 +171,11 @@ bool RoomConnection::start(const String& session_url, const String& space_path, 
         state_ = core::RoomState::Idle;
         your_id_ = 0;
         rtt_ms_ = -1;
+        stats_ = {};
         key_ = client_->public_key();
     }
     presence_.reset();
+    delayed_.clear();
     quit_ = false;
     thread_ = std::thread([this] { run(); });
     return true;
@@ -220,6 +226,7 @@ void RoomConnection::run() {
             your_id_ = client_->your_id();
             rtt_ms_ = client_->rtt_ms();
             tick_rate_ = client_->tick_rate();
+            stats_ = client_->stats();
         }
         if (client_->state() == core::RoomState::Stopped) break;
         // 5 ms keeps socket latency low at a negligible CPU cost.
@@ -278,13 +285,48 @@ Array RoomConnection::poll() {
         rate = tick_rate_;
     }
     presence_.set_tick_rate(rate);
-    for (auto& s : snaps) presence_.push(std::move(s.snap), s.arrival_us);
+    if (latency_us_ <= 0 && delayed_.empty()) {
+        for (auto& s : snaps) presence_.push(std::move(s.snap), s.arrival_us);
+    } else {
+        for (auto& s : snaps) {
+            s.arrival_us += latency_us_;
+            delayed_.push_back(std::move(s));
+        }
+        const int64_t now = now_us();
+        size_t due = 0;
+        while (due < delayed_.size() && delayed_[due].arrival_us <= now) {
+            presence_.push(std::move(delayed_[due].snap), delayed_[due].arrival_us);
+            ++due;
+        }
+        delayed_.erase(delayed_.begin(), delayed_.begin() + static_cast<std::ptrdiff_t>(due));
+    }
     Array out;
     for (const auto& e : events) {
         if (e.type == core::RoomEvent::Type::Welcome) presence_.reset();  // a new room: ticks start over
         out.push_back(event_dict(e));
     }
     return out;
+}
+
+Dictionary RoomConnection::get_stats() const {
+    std::lock_guard lock(mu_);
+    Dictionary d;
+    d["bytes_in"] = static_cast<int64_t>(stats_.bytes_in);
+    d["bytes_out"] = static_cast<int64_t>(stats_.bytes_out);
+    d["frames_in"] = static_cast<int64_t>(stats_.frames_in);
+    d["snapshots"] = static_cast<int64_t>(stats_.snapshots);
+    d["late_snapshots"] = static_cast<int64_t>(stats_.late_snapshots);
+    d["tick_rate"] = static_cast<int64_t>(tick_rate_);
+    d["protocol"] = static_cast<int64_t>(core::RoomClient::protocol_version());
+    return d;
+}
+
+void RoomConnection::set_simulated_latency_ms(int64_t ms) {
+    latency_us_ = std::clamp<int64_t>(ms, 0, 2000) * 1000;
+}
+
+int64_t RoomConnection::get_simulated_latency_ms() const {
+    return latency_us_ / 1000;
 }
 
 Array RoomConnection::sample() {

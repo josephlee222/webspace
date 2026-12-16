@@ -38,6 +38,7 @@ var cache_label: Label
 var history_label: Label
 var identities_label: Label
 var licences_box: VBoxContainer
+var remap: RemapList
 
 var _nav_buttons := {}  # title -> Button
 
@@ -81,6 +82,8 @@ func open(section := "") -> void:
 func close() -> void:
 	if not visible:
 		return
+	if remap:
+		remap.cancel()
 	Motion.hide(self, Motion.Kind.SLIDE_UP, Motion.FAST)
 	closed.emit()
 
@@ -269,6 +272,14 @@ func _build_controls(box: VBoxContainer) -> void:
 	portal.value_changed.connect(func(v: float) -> void: _save(UserSettings.PORTAL_DELAY, v))
 	box.add_child(portal)
 	rows[UserSettings.PORTAL_DELAY] = portal
+	if not Platform.is_mobile():
+		var click := ToggleRow.new("Click to look", _value(UserSettings.CLICK_TO_LOOK),
+			"Click the space to steer with the mouse. Esc gives the pointer back.")
+		click.toggled.connect(func(on: bool) -> void: _save(UserSettings.CLICK_TO_LOOK, on))
+		box.add_child(click)
+		rows[UserSettings.CLICK_TO_LOOK] = click
+	remap = RemapList.new(path)
+	box.add_child(remap)
 
 
 func _build_open_at(box: VBoxContainer) -> void:
@@ -342,6 +353,11 @@ func _build_about(box: VBoxContainer) -> void:
 	v.text = "Version %s · Godot %s" % [version if version != "" else "dev", Engine.get_version_info().string]
 	v.theme_type_variation = &"MutedLabel"
 	box.add_child(v)
+	var dev := ToggleRow.new("Developer tools", _value(UserSettings.DEV_TOOLS),
+		"F3 or a three-finger tap cycles the debug panel: network, space and tools tabs.")
+	dev.toggled.connect(func(on: bool) -> void: _save(UserSettings.DEV_TOOLS, on))
+	box.add_child(dev)
+	rows[UserSettings.DEV_TOOLS] = dev
 	var toggle := Button.new()
 	toggle.name = "Licences"
 	toggle.text = "▸ Licences"

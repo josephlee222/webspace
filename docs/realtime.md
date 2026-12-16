@@ -185,6 +185,8 @@ The Godot client joins a room whenever the open space's manifest has `realtime.s
 
 `AvatarState.anim` carries `AvatarController.State` (0 idle … 5 land), then 6 sit and 7 wave. Flags: bit 0 on floor, bit 1 teleported.
 
+`RoomConnection.get_stats()` gives bytes in and out, frames, snapshots, late snapshots (a gap over two ticks), the tick rate and the protocol version, for the debug menu's Network tab. `set_simulated_latency_ms()` (0 to 2000) holds incoming snapshots back on the main thread to try a space on a slow link.
+
 Start-up options: `-- --name=Ada --avatar=bo` sets the display name and built-in avatar.
 
 `client/tests/test_presence.gd` runs two clients against a real wsd when `WSD_BIN` points at a wsd binary (CI builds one).

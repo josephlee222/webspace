@@ -1,0 +1,77 @@
+class_name Commands
+extends RefCounted
+## Every app command with a keyboard shortcut, in one table (plan M6.13).
+## main.run_command() carries them out; the menu, tooltips and the controls
+## list read their labels and shortcut text from here, so a shortcut is
+## changed in one place.
+##
+## To add a command: a row here and a branch in main.run_command().
+
+## id -> [label, keycode, ctrl, shift, alt]. Ctrl means Cmd on macOS.
+const LIST := {
+	&"back": ["Back", KEY_LEFT, false, false, true],
+	&"forward": ["Forward", KEY_RIGHT, false, false, true],
+	&"reload": ["Reload", KEY_F5, false, false, false],
+	&"home": ["Leave to start page", KEY_HOME, false, false, true],
+	&"focus_address": ["Edit address", KEY_L, true, false, false],
+	&"bookmark": ["Bookmark", KEY_D, true, false, false],
+	&"history": ["History", KEY_H, true, false, false],
+	&"settings": ["Settings", KEY_COMMA, true, false, false],
+	&"copy_link": ["Copy link", KEY_C, true, true, false],
+	&"new_tab": ["New tab", KEY_T, true, false, false],
+	&"close_tab": ["Close tab", KEY_W, true, false, false],
+	&"next_tab": ["Next tab", KEY_TAB, true, false, false],
+	&"previous_tab": ["Previous tab", KEY_TAB, true, true, false],
+	&"fullscreen": ["Full screen", KEY_F11, false, false, false],
+	&"quit": ["Quit", KEY_Q, true, false, false],
+}
+
+
+## The command `event` triggers, or &"".
+static func match_event(event: InputEvent) -> StringName:
+	var k := event as InputEventKey
+	if k == null or not k.pressed or k.echo:
+		return &""
+	var ctrl := k.ctrl_pressed or k.meta_pressed
+	for id: StringName in LIST:
+		var row: Array = LIST[id]
+		if k.keycode == row[1] and ctrl == row[2] and k.shift_pressed == row[3] and k.alt_pressed == row[4]:
+			return id
+	return &""
+
+
+static func label(id: StringName) -> String:
+	return LIST[id][0] if LIST.has(id) else String(id)
+
+
+## "Ctrl+Shift+C" (Cmd on macOS).
+static func shortcut_text(id: StringName) -> String:
+	if not LIST.has(id):
+		return ""
+	var row: Array = LIST[id]
+	var parts := PackedStringArray()
+	if row[2]:
+		parts.append("Cmd" if OS.has_feature("macos") else "Ctrl")
+	if row[4]:
+		parts.append("Option" if OS.has_feature("macos") else "Alt")
+	if row[3]:
+		parts.append("Shift")
+	parts.append(OS.get_keycode_string(row[1]) if row[1] != KEY_COMMA else ",")
+	return "+".join(parts)
+
+
+## "Label (Shortcut)" for tooltips.
+static func tooltip(id: StringName) -> String:
+	return "%s (%s)" % [label(id), shortcut_text(id)]
+
+
+## An InputEventKey for `id`'s shortcut (tests, and showing it).
+static func event(id: StringName) -> InputEventKey:
+	var row: Array = LIST[id]
+	var e := InputEventKey.new()
+	e.keycode = row[1]
+	e.ctrl_pressed = row[2]
+	e.shift_pressed = row[3]
+	e.alt_pressed = row[4]
+	e.pressed = true
+	return e

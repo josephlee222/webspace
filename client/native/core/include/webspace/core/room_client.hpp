@@ -83,6 +83,16 @@ struct RoomEvent {
     uint8_t tick_rate = 0;              // Welcome
 };
 
+// Traffic counters for the debug menu (since start).
+struct RoomStats {
+    uint64_t bytes_in = 0;
+    uint64_t bytes_out = 0;
+    uint64_t frames_in = 0;
+    uint64_t snapshots = 0;
+    // Snapshots that came more than two ticks after the one before.
+    uint64_t late_snapshots = 0;
+};
+
 class RoomClient {
 public:
     // Times are a monotonic clock in microseconds (any epoch).
@@ -109,6 +119,9 @@ public:
     int64_t clock_offset_us() const { return offset_us_; }
     uint8_t tick_rate() const { return tick_rate_; }
     const std::string& public_key() const { return key_text_; }
+    const RoomStats& stats() const { return stats_; }
+    // The protocol version this client speaks (proto ProtocolVersion::Current).
+    static int protocol_version();
 
     // Reconnect delay after the n-th failure in a row (1 s doubling to 30 s).
     static int64_t backoff_us(int failures);
@@ -121,6 +134,8 @@ private:
     void send_input(int64_t now_us);
     void send_ping(int64_t now_us);
     void drop_connection(const std::string& why, bool retry, int64_t now_us);
+    void send_frame(const uint8_t* data, size_t size);
+    void count_snapshot(int64_t now_us);
 
     HttpTransport& http_;
     WsTransport& ws_;
@@ -150,6 +165,8 @@ private:
     std::vector<uint16_t> outbox_emote_;
     std::vector<RoomEvent> events_;
     std::vector<ResolvedSnapshot> snapshots_;
+    RoomStats stats_;
+    int64_t last_snapshot_us_ = -1;
 };
 
 }  // namespace webspace::core

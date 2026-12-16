@@ -28,7 +28,7 @@ Every 30 frames, the average frame time is compared with the target (the display
 
 **Heat:** every 5 s it reads `Thermal.state()` (`client/platform/thermal.gd`). On SERIOUS or CRITICAL it caps at 30 fps until the device is back to FAIR or NOMINAL. iOS reads `NSProcessInfo.thermalState` through the extension (`DeviceThermal`). Android 10+ reads `PowerManager.getCurrentThermalStatus()` through Godot's AndroidRuntime plugin. Desktop reports nothing.
 
-The debug overlay (`-- --debug-overlay`) shows the render scale, the tier, the cap and the chunk counts.
+The debug menu (`-- --debug-overlay`, F3 or a three-finger tap; see docs/ui.md) shows the render scale, the tier, the cap and the chunk counts on its Performance and Space tabs.
 
 ## Remote avatar LOD (`client/runtime/remote_avatar.gd`)
 

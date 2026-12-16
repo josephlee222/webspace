@@ -154,3 +154,63 @@ a kind has no entry.
 - `RoomNotice` keeps the space open: a banner while reconnecting (Retry
   now), a card for a password, removal, a closed or full room, or the same
   identity joining elsewhere.
+
+## Desktop shell
+
+- Shortcuts live in one table, `Commands.LIST` (`client/shell/commands.gd`):
+  id, label, key and modifiers (Ctrl is Cmd on macOS). Tooltips, the menu
+  and the controls list read their text from it; `main.run_command(id)`
+  carries a command out (the shell runs Back, Forward, Reload, address,
+  bookmark, history and settings itself). To add one: a row in the table
+  and a branch in `run_command`.
+- `AppMenu` (Esc, or gamepad Start) is a centred card: Resume, Copy link,
+  Bookmark, Settings, Leave to start page, Quit, and the current controls.
+- `MouseLook` (`client/input/`): with Settings > Controls > Click to look,
+  a left click in a ready space captures the mouse; Esc frees it and opens
+  the menu, and Resume captures it again. Nothing captures while a sheet,
+  the menu, an error page or the full debug panel is open.
+- Key and controller remapping: `InputRemap` keeps two slots per action
+  (keyboard or mouse, and controller) in `[webspace_input]` of
+  `user://settings.cfg` and lays them over the defaults at start.
+  `RemapList` is the screen for it (Settings > Controls). Sections in that
+  file must never be named like engine settings (`input`, `display`...),
+  because the file is also the project settings override.
+
+## Desktop window and links
+
+- `SingleInstance` (`client/platform/`): on Windows, macOS and Linux,
+  exported builds (or `-- --single-instance`) listen on a loopback TCP port
+  and write port, token and pid to `user://instance.cfg`. A second launch
+  with a link sends `token` + address to it and quits; the running app
+  opens the link in a new tab and comes to the front. A stale file (dead
+  pid) or a wrong token is ignored.
+- `WindowState` saves size, position, maximised and full screen in
+  `[webspace_window]` half a second after a change and on close, and puts
+  the window back on start, moved onto a screen that still exists.
+- A move to a monitor with another density (`Window.dpi_changed`) resizes
+  the dp canvas like a resize does.
+
+## Debug menu
+
+`DebugPanel` (`client/shell/debug/`, replaces the M1.8 overlay) cycles with
+F3 (`toggle_debug_overlay`) or a three-finger tap: hidden, a card (fps,
+worst frame, frame-time graph against 16.7 ms, CPU/GPU render time,
+physics, draws, triangles, memory, heat, round trip), and a full panel with
+tabs:
+
+| Tab | Shows |
+|---|---|
+| Performance | 10 s frame graph, average, worst, 1% low, tier, 3D scale, renderer |
+| Network | room state, server, protocol, tick, round trip and p95, snapshot rate and late %, bandwidth, people |
+| Space | address, state, manifest, downloaded size, chunks, spawn points |
+| Tools | collision shapes, wireframe, portal and spawn markers, simulated latency, respawn, reload, clear downloads, turn all off (`DebugTools`) |
+| Log | the last 200 log lines (`DebugLog`, an `OS.add_logger` logger) |
+
+Copy report puts all of it, with the last 50 log lines, on the clipboard.
+Release builds show only the card (Settings > Display > Show frame rate)
+unless Settings > About > Developer tools is on. Room traffic numbers come
+from `RoomConnection.get_stats()`; simulated latency holds snapshots back on
+the main thread (`set_simulated_latency_ms`). Hidden it does no work;
+shown, frame times go into a `SampleRing` each frame and the text refreshes
+4 times a second for the visible tab only (`test_debug_panel.gd` checks the
+cost stays under 0.3 ms a frame).

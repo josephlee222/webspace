@@ -1,0 +1,193 @@
+class_name InputRemap
+extends RefCounted
+## The person's own key and gamepad bindings (plan M6.13), saved in
+## [webspace_input]
+## of user://settings.cfg and laid over the defaults at start. Each action
+## has two slots: keyboard (or mouse button) and gamepad. Setting one slot
+## keeps the other.
+
+## Not "input": settings.cfg also overrides project settings, where
+## input/<action> is the engine's own action table.
+const SECTION := "webspace_input"
+enum Slot { KEYS, PAD }
+
+## The actions the settings screen lets people change, in display order.
+const REMAPPABLE: Array[StringName] = [
+	InputActions.MOVE_FORWARD, InputActions.MOVE_BACK, InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT,
+	InputActions.JUMP, InputActions.RUN, InputActions.CHAT, InputActions.MENU, InputActions.TOGGLE_DEBUG,
+]
+
+const LABELS := {
+	InputActions.MOVE_FORWARD: "Move forward",
+	InputActions.MOVE_BACK: "Move back",
+	InputActions.MOVE_LEFT: "Move left",
+	InputActions.MOVE_RIGHT: "Move right",
+	InputActions.JUMP: "Jump",
+	InputActions.RUN: "Run (hold)",
+	InputActions.CHAT: "Chat",
+	InputActions.MENU: "Menu",
+	InputActions.TOGGLE_DEBUG: "Debug info",
+	InputActions.LOOK_DRAG: "Look (hold)",
+	InputActions.ZOOM_IN: "Zoom in",
+	InputActions.ZOOM_OUT: "Zoom out",
+}
+
+
+## Applies saved bindings over the InputMap (after ensure_registered).
+static func load_saved(path := UserSettings.PATH) -> void:
+	InputActions.ensure_registered()
+	var cfg := ConfigFile.new()
+	if cfg.load(path) != OK or not cfg.has_section(SECTION):
+		return
+	for key in cfg.get_section_keys(SECTION):
+		var action := StringName(key)
+		var events = cfg.get_value(SECTION, key, [])
+		if not InputMap.has_action(action) or not events is Array:
+			continue
+		var valid: Array[InputEvent] = []
+		for e in events:
+			if e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton or e is InputEventJoypadMotion:
+				valid.append(e)
+		if valid.is_empty():
+			continue
+		InputMap.action_erase_events(action)
+		for e in valid:
+			InputMap.action_add_event(action, e)
+
+
+## Which slot an event belongs to.
+static func slot_of(e: InputEvent) -> Slot:
+	return Slot.PAD if (e is InputEventJoypadButton or e is InputEventJoypadMotion) else Slot.KEYS
+
+
+## Whether `e` can be bound (a key, mouse button or gamepad press).
+static func bindable(e: InputEvent) -> bool:
+	if e is InputEventKey:
+		return e.pressed and not e.echo and (e.physical_keycode != KEY_NONE or e.keycode != KEY_NONE)
+	if e is InputEventMouseButton:
+		return e.pressed and e.button_index != MOUSE_BUTTON_LEFT  # left click is click-to-look
+	if e is InputEventJoypadButton:
+		return e.pressed
+	if e is InputEventJoypadMotion:
+		return absf(e.axis_value) > 0.6
+	return false
+
+
+## The first binding of `action` in `slot`, or null.
+static func binding(action: StringName, slot: Slot) -> InputEvent:
+	for e in InputMap.action_get_events(action):
+		if slot_of(e) == slot:
+			return e
+	return null
+
+
+## Replaces `action`'s binding in the event's slot with `e` and saves.
+static func bind(action: StringName, e: InputEvent, path := UserSettings.PATH) -> Error:
+	var ev := _clean(e)
+	var slot := slot_of(ev)
+	var keep: Array[InputEvent] = []
+	for old in InputMap.action_get_events(action):
+		if slot_of(old) != slot:
+			keep.append(old)
+	keep.push_front(ev)
+	InputMap.action_erase_events(action)
+	for x in keep:
+		InputMap.action_add_event(action, x)
+	return _save(action, keep, path)
+
+
+## Back to the default bindings for every action.
+static func reset(path := UserSettings.PATH) -> Error:
+	var defs := InputActions.defaults()
+	for action: StringName in defs:
+		if InputMap.has_action(action):
+			InputMap.action_erase_events(action)
+			for e: InputEvent in defs[action]:
+				InputMap.action_add_event(action, e)
+	var cfg := ConfigFile.new()
+	cfg.load(path)
+	if cfg.has_section(SECTION):
+		cfg.erase_section(SECTION)
+	return cfg.save(path)
+
+
+## "W", "Space", "Mouse 2", "Pad A", "Left stick up"...
+static func describe(e: InputEvent) -> String:
+	if e == null:
+		return "—"
+	if e is InputEventKey:
+		var code: Key = e.physical_keycode if e.physical_keycode != KEY_NONE else e.keycode
+		if e.physical_keycode != KEY_NONE and _has_layouts():
+			code = DisplayServer.keyboard_get_keycode_from_physical(e.physical_keycode)
+		return OS.get_keycode_string(code)
+	if e is InputEventMouseButton:
+		match e.button_index:
+			MOUSE_BUTTON_RIGHT:
+				return "Right mouse"
+			MOUSE_BUTTON_MIDDLE:
+				return "Middle mouse"
+			MOUSE_BUTTON_WHEEL_UP:
+				return "Wheel up"
+			MOUSE_BUTTON_WHEEL_DOWN:
+				return "Wheel down"
+		return "Mouse %d" % e.button_index
+	if e is InputEventJoypadButton:
+		return "Pad " + _pad_button_name(e.button_index)
+	if e is InputEventJoypadMotion:
+		var stick := "Left stick" if e.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y] else (
+			"Right stick" if e.axis in [JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y] else "Trigger")
+		var dir := ""
+		if e.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_RIGHT_X]:
+			dir = "right" if e.axis_value > 0 else "left"
+		elif e.axis in [JOY_AXIS_LEFT_Y, JOY_AXIS_RIGHT_Y]:
+			dir = "down" if e.axis_value > 0 else "up"
+		else:
+			return "Left trigger" if e.axis == JOY_AXIS_TRIGGER_LEFT else "Right trigger"
+		return "%s %s" % [stick, dir]
+	return e.as_text()
+
+
+## Display servers that can name a physical key in the current layout
+## ("Z" for the W position on AZERTY); others show the US name.
+static func _has_layouts() -> bool:
+	return DisplayServer.get_name() in ["Windows", "macOS", "X11", "Wayland"]
+
+
+static func _pad_button_name(b: JoyButton) -> String:
+	const NAMES := {
+		JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
+		JOY_BUTTON_BACK: "Back", JOY_BUTTON_START: "Start", JOY_BUTTON_LEFT_STICK: "L3",
+		JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
+		JOY_BUTTON_DPAD_UP: "Up", JOY_BUTTON_DPAD_DOWN: "Down", JOY_BUTTON_DPAD_LEFT: "Left",
+		JOY_BUTTON_DPAD_RIGHT: "Right",
+	}
+	return NAMES.get(b, str(b))
+
+
+## A copy with only what a binding needs (no position, pressure, device).
+static func _clean(e: InputEvent) -> InputEvent:
+	if e is InputEventKey:
+		var k := InputEventKey.new()
+		k.physical_keycode = e.physical_keycode if e.physical_keycode != KEY_NONE else e.keycode
+		return k
+	if e is InputEventMouseButton:
+		var m := InputEventMouseButton.new()
+		m.button_index = e.button_index
+		return m
+	if e is InputEventJoypadButton:
+		var b := InputEventJoypadButton.new()
+		b.button_index = e.button_index
+		b.device = -1
+		return b
+	var j := InputEventJoypadMotion.new()
+	j.axis = e.axis
+	j.axis_value = signf(e.axis_value)
+	j.device = -1
+	return j
+
+
+static func _save(action: StringName, events: Array[InputEvent], path: String) -> Error:
+	var cfg := ConfigFile.new()
+	cfg.load(path)
+	cfg.set_value(SECTION, String(action), events)
+	return cfg.save(path)

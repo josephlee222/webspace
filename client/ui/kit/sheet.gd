@@ -79,6 +79,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed(&"ui_cancel"):
 		close()
 		get_viewport().set_input_as_handled()
+		get_viewport().set_input_as_handled()
 
 
 ## Bottom-wide on phones, right-side full height on desktop.

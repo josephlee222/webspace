@@ -32,6 +32,10 @@ const PORTAL_DELAY := "webspace/portal_delay"
 const OPEN_AT_LAUNCH := "webspace/open_at_launch"
 const LAST_SPACE := "webspace/last_space"
 const SEPARATE_IDENTITY := "webspace/separate_identity"
+## Desktop: a click on the world captures the mouse for looking.
+const CLICK_TO_LOOK := "webspace/click_to_look"
+## Release builds: the full debug panel (debug builds always have it).
+const DEV_TOOLS := "webspace/dev_tools"
 
 const DEFAULTS := {
 	UI_SCALE: 1.0,
@@ -47,6 +51,8 @@ const DEFAULTS := {
 	OPEN_AT_LAUNCH: "start",
 	LAST_SPACE: "",
 	SEPARATE_IDENTITY: true,
+	CLICK_TO_LOOK: true,
+	DEV_TOOLS: false,
 }
 
 

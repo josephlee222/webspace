@@ -233,7 +233,7 @@ void RoomClient::step(int64_t now_us) {
                     wp::CreateHelloDirect(fb, opt_.name.c_str(), opt_.avatar_url.c_str(), opt_.client_version.c_str());
                 wp::FinishEnvelopeBuffer(
                     fb, wp::CreateEnvelope(fb, wp::ProtocolVersion::Current, wp::Message::Hello, hello.Union()));
-                ws_.send({fb.GetBufferPointer(), fb.GetSize()});
+                send_frame(fb.GetBufferPointer(), fb.GetSize());
                 last_rx_us_ = now_us;
                 set_state(RoomState::Joining);
             } else if (ws == WsState::Closed || now_us - phase_start_us_ > kConnectTimeout) {
@@ -270,7 +270,7 @@ void RoomClient::step(int64_t now_us) {
         const auto c = wp::CreateChatDirect(fb, 0, text.c_str());
         wp::FinishEnvelopeBuffer(fb,
                                  wp::CreateEnvelope(fb, wp::ProtocolVersion::Current, wp::Message::Chat, c.Union()));
-        ws_.send({fb.GetBufferPointer(), fb.GetSize()});
+        send_frame(fb.GetBufferPointer(), fb.GetSize());
     }
     outbox_chat_.clear();
     for (const uint16_t id : outbox_emote_) {
@@ -278,7 +278,7 @@ void RoomClient::step(int64_t now_us) {
         const auto e = wp::CreateEmote(fb, 0, id);
         wp::FinishEnvelopeBuffer(fb,
                                  wp::CreateEnvelope(fb, wp::ProtocolVersion::Current, wp::Message::Emote, e.Union()));
-        ws_.send({fb.GetBufferPointer(), fb.GetSize()});
+        send_frame(fb.GetBufferPointer(), fb.GetSize());
     }
     outbox_emote_.clear();
     if (now_us >= next_input_us_) send_input(now_us);
@@ -301,7 +301,7 @@ void RoomClient::send_input(int64_t now_us) {
     fb.Clear();
     const auto in = wp::CreateInput(fb, ++seq_, impl_->ack, &st);
     wp::FinishEnvelopeBuffer(fb, wp::CreateEnvelope(fb, wp::ProtocolVersion::Current, wp::Message::Input, in.Union()));
-    ws_.send({fb.GetBufferPointer(), fb.GetSize()});
+    send_frame(fb.GetBufferPointer(), fb.GetSize());
 }
 
 void RoomClient::send_ping(int64_t now_us) {
@@ -310,10 +310,23 @@ void RoomClient::send_ping(int64_t now_us) {
     fb.Clear();
     const auto p = wp::CreatePing(fb, static_cast<uint64_t>(now_us));
     wp::FinishEnvelopeBuffer(fb, wp::CreateEnvelope(fb, wp::ProtocolVersion::Current, wp::Message::Ping, p.Union()));
-    ws_.send({fb.GetBufferPointer(), fb.GetSize()});
+    send_frame(fb.GetBufferPointer(), fb.GetSize());
+}
+
+void RoomClient::send_frame(const uint8_t* data, size_t size) {
+    if (ws_.send({data, size})) stats_.bytes_out += size;
+}
+
+void RoomClient::count_snapshot(int64_t now_us) {
+    ++stats_.snapshots;
+    const int64_t tick_us = kSecond / std::max<int>(tick_rate_, 1);
+    if (last_snapshot_us_ >= 0 && now_us - last_snapshot_us_ > 2 * tick_us) ++stats_.late_snapshots;
+    last_snapshot_us_ = now_us;
 }
 
 void RoomClient::handle_frame(const std::vector<uint8_t>& frame, int64_t now_us) {
+    ++stats_.frames_in;
+    stats_.bytes_in += frame.size();
     flatbuffers::Verifier verifier(frame.data(), frame.size());
     if (!wp::EnvelopeBufferHasIdentifier(frame.data()) || !wp::VerifyEnvelopeBuffer(verifier)) return;
     const wp::Envelope* env = wp::GetEnvelope(frame.data());
@@ -362,6 +375,7 @@ void RoomClient::handle_frame(const std::vector<uint8_t>& frame, int64_t now_us)
             next_input_us_ = now_us;
             next_ping_us_ = now_us;
             set_state(RoomState::Joined);
+            last_snapshot_us_ = -1;  // a gap across a reconnect is not lateness
             break;
         }
         case wp::Message::Snapshot: {
@@ -418,6 +432,7 @@ void RoomClient::handle_frame(const std::vector<uint8_t>& frame, int64_t now_us)
             }
             if (snapshots_.size() >= kMaxSnapshots) snapshots_.erase(snapshots_.begin());
             snapshots_.push_back(std::move(rs));
+            count_snapshot(now_us);
             break;
         }
         case wp::Message::Join: {
@@ -488,6 +503,10 @@ void RoomClient::handle_frame(const std::vector<uint8_t>& frame, int64_t now_us)
         default:
             break;
     }
+}
+
+int RoomClient::protocol_version() {
+    return static_cast<int>(wp::ProtocolVersion::Current);
 }
 
 }  // namespace webspace::core

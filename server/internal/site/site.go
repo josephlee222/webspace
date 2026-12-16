@@ -94,6 +94,20 @@ func (s *Site) Spaces() []config.Space {
 	return out
 }
 
+// Lookup returns the space served at path (exactly, as in wsd.toml) and its
+// filled manifest. The manifest is nil when it cannot be built right now.
+func (s *Site) Lookup(path string) (config.Space, *manifest.Manifest, bool) {
+	sp, ok := s.reg.Load().byPath[path]
+	if !ok {
+		return config.Space{}, nil, false
+	}
+	m, err := sp.manifest.Get()
+	if err != nil {
+		return sp.Space, nil, true
+	}
+	return sp.Space, m, true
+}
+
 // Reload rereads the configuration and rescans data_dir. Spaces that did not
 // change keep their open folder and manifest cache. It reports whether the
 // space list changed.

@@ -2,10 +2,10 @@ name: server
 
 on:
   pull_request:
-    paths: ["server/**", "deploy/**", "samples/**", "tools/gltfgen/**", ".github/workflows/server.yml"]
+    paths: ["server/**", "proto/go/**", "deploy/**", "samples/**", "tools/gltfgen/**", ".github/workflows/server.yml"]
   push:
     branches: [main]
-    paths: ["server/**", "deploy/**", "samples/**", "tools/gltfgen/**", ".github/workflows/server.yml"]
+    paths: ["server/**", "proto/go/**", "deploy/**", "samples/**", "tools/gltfgen/**", ".github/workflows/server.yml"]
 
 concurrency:
   group: server-${{ github.ref }}
@@ -83,7 +83,8 @@ jobs:
       - name: Build image (not pushed)
         uses: docker/build-push-action@v6
         with:
-          context: server
+          context: .
+          file: server/Dockerfile
           platforms: linux/amd64,linux/arm64
           push: false
           build-args: VERSION=${{ github.sha }}
@@ -101,4 +102,8 @@ jobs:
           grep -q '"Plaza"' m.json
           curl -sf -o /dev/null http://127.0.0.1:8080/plaza/scene.glb
           curl -sf -H 'Accept: application/webspace+json' http://127.0.0.1:8080/gallery | grep -q '"Gallery"'
+          grep -q '"session": "/api/session"' m.json
+          # The session API answers a challenge for a served space.
+          curl -sf -X POST -d '{"space":"/plaza","key":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"}' \
+            http://127.0.0.1:8080/api/session | grep -q '"nonce"'
           docker rm -f demo

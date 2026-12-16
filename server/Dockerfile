@@ -1,12 +1,15 @@
 # syntax=docker/dockerfile:1
-# Multi-arch image for wsd: docker buildx build --platform linux/amd64,linux/arm64 .
+# Multi-arch image for wsd. Build from the repository root (wsd uses the
+# shared protocol module in proto/go):
+#   docker buildx build --platform linux/amd64,linux/arm64 -f server/Dockerfile .
 
 FROM --platform=$BUILDPLATFORM golang:1.27 AS build
 ARG TARGETOS TARGETARCH VERSION=0.1.0-dev
-WORKDIR /src
-COPY go.mod go.sum ./
+WORKDIR /src/server
+COPY proto/go /src/proto/go
+COPY server/go.mod server/go.sum ./
 RUN go mod download
-COPY . .
+COPY server/ .
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/wsd ./cmd/wsd
 

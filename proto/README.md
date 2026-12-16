@@ -8,7 +8,9 @@ The realtime protocol shared by the client and `wsd`, defined once in `webspace.
 | `go/` | Go module `github.com/josephlee222/webspace/proto/go`: encode/decode helpers and tests |
 | `go/wsproto/` | Generated Go code (do not edit) |
 | `cpp/` | CMake target `webspace::proto` (headers only) and Catch2 tests |
-| `cpp/include/webspace/proto/` | Generated C++ header (do not edit) |
+| `cpp/include/webspace/proto/` | Generated C++ header (do not edit) and `quant.hpp` (hand-written quantisation) |
+| `go/messages.go`, `go/quant.go` | Encode/Read helpers for every message; position, velocity and rotation quantisation |
+| `testdata/` | Cross-language fixtures: `quant_vectors.json`, `golden_welcome.hex` |
 
 Each WebSocket binary frame is one `Envelope` with the file identifier `WSP1`. The union's type tag is the 1-byte message type from the spec.
 
@@ -17,7 +19,7 @@ Each WebSocket binary frame is one `Envelope` with the file identifier `WSP1`. T
 1. Edit `webspace.fbs`. Append only; never reorder or remove fields or union members.
 2. Bump `ProtocolVersion.Current`.
 3. Run `tools/gen-proto.sh` (downloads the pinned `flatc` on first use).
-4. If encodings changed, refresh the golden bytes: `go run ./cmd/golden` in `proto/go`, and `webspace_proto_tests "[.golden-print]"` for C++.
+4. If encodings changed, refresh the golden data: `go run ./cmd/golden` in `proto/go` (Ping bytes), `webspace_proto_tests "[.golden-print]"` for C++, and `go test -run TestGoldenWelcome -update` (writes `testdata/golden_welcome.hex`). After changing `quant.go`, rerun `go run ./cmd/quantvectors > ../testdata/quant_vectors.json`.
 5. Commit the schema and both generated outputs together. CI runs `tools/gen-proto.sh --check`.
 
 ## Tests
@@ -27,4 +29,4 @@ cd proto/go && go test ./...
 cmake -S proto/cpp -B build/proto -G Ninja && cmake --build build/proto && ctest --test-dir build/proto
 ```
 
-Both sides decode each other's golden encoding of `Ping(42)`, so a mismatch between the Go and C++ generators fails CI.
+Both sides decode each other's golden encoding of `Ping(42)`, C++ decodes a Go-encoded `Welcome` (with users and a snapshot), and both quantisers match the same vectors, so a mismatch between the Go and C++ sides fails CI. Message flow and encodings: [docs/realtime.md](../docs/realtime.md).

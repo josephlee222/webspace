@@ -1,6 +1,7 @@
 # Only what deploy/Dockerfile copies.
 *
 !server/
+!proto/go/
 !samples/
 !tools/gltfgen/
 **/__pycache__

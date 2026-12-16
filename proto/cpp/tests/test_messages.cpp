@@ -1,0 +1,112 @@
+#include <catch2/catch_test_macros.hpp>
+
+#include <cstdint>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include "webspace/proto/webspace_generated.h"
+
+namespace wp = webspace::proto;
+
+namespace {
+
+std::vector<std::uint8_t> read_hex(const char* path) {
+    std::ifstream f(path);
+    std::stringstream ss;
+    ss << f.rdbuf();
+    const std::string text = ss.str();
+    std::vector<std::uint8_t> out;
+    for (std::size_t i = 0; i + 1 < text.size(); i += 2) {
+        if (text[i] == '\n') break;
+        out.push_back(static_cast<std::uint8_t>(std::stoi(text.substr(i, 2), nullptr, 16)));
+    }
+    return out;
+}
+
+const wp::Envelope* verified(const std::uint8_t* data, std::size_t size) {
+    flatbuffers::Verifier verifier(data, size);
+    if (!wp::EnvelopeBufferHasIdentifier(data) || !wp::VerifyEnvelopeBuffer(verifier)) {
+        return nullptr;
+    }
+    return wp::GetEnvelope(data);
+}
+
+}  // namespace
+
+// proto/testdata/golden_welcome.hex is written by the Go test TestGoldenWelcome
+// from goldenWelcome() in proto/go/messages_test.go; the values below match it.
+TEST_CASE("Go-encoded Welcome decodes in C++", "[proto][golden]") {
+    const auto bytes = read_hex(WEBSPACE_PROTO_TESTDATA "/golden_welcome.hex");
+    REQUIRE(!bytes.empty());
+    const auto* env = verified(bytes.data(), bytes.size());
+    REQUIRE(env != nullptr);
+    REQUIRE(env->version() == wp::ProtocolVersion::Current);
+    const auto* w = env->message_as_Welcome();
+    REQUIRE(w != nullptr);
+    CHECK(w->your_id() == 7);
+    CHECK(w->tick_rate() == 20);
+    CHECK(w->server_time_us() == 1700000000000000ULL);
+    CHECK(w->instance() == 2);
+    CHECK(w->max_speed() == 6.5f);
+    CHECK(w->bounds()->min().x() == -50.0f);
+    CHECK(w->bounds()->max().y() == 30.0f);
+    REQUIRE(w->users()->size() == 2);
+    CHECK(w->users()->Get(0)->name()->str() == "Ada");
+    CHECK(w->users()->Get(0)->avatar_url()->str() == "https://a.example/ada.glb");
+    CHECK(w->users()->Get(1)->key()->str() == "k9");
+    const auto* s = w->snapshot();
+    CHECK(s->tick() == 100);
+    CHECK(s->last_input_seq() == 3);
+    REQUIRE(s->avatars()->size() == 2);
+    const auto* a = s->avatars()->Get(0);
+    CHECK(a->id() == 7);
+    CHECK(a->pos().z() == 3);
+    CHECK(a->vel().x() == -4);
+    CHECK(a->rot() == 0x1234567u);
+    CHECK(a->anim() == 2);
+    CHECK(a->flags() == 1);
+    CHECK(s->avatars()->Get(1)->pos().x() == 65535);
+    REQUIRE(s->removed()->size() == 2);
+    CHECK(s->removed()->Get(1) == 5);
+}
+
+TEST_CASE("Input and Snapshot round-trip in C++", "[proto]") {
+    flatbuffers::FlatBufferBuilder b(256);
+    const wp::AvatarState state(3, wp::QPos(10, 20, 30), wp::QVel(-1, 0, 1), 99, 4, 0);
+    const auto input = wp::CreateInput(b, 12, 88, &state);
+    wp::FinishEnvelopeBuffer(b, wp::CreateEnvelope(b, wp::ProtocolVersion::Current, wp::Message::Input, input.Union()));
+    const auto* env = verified(b.GetBufferPointer(), b.GetSize());
+    REQUIRE(env != nullptr);
+    REQUIRE(env->version() == wp::ProtocolVersion::Current);
+    const auto* in = env->message_as_Input();
+    REQUIRE(in != nullptr);
+    CHECK(in->seq() == 12);
+    CHECK(in->ack_tick() == 88);
+    CHECK(in->state()->pos().y() == 20);
+    CHECK(in->state()->vel().x() == -1);
+
+    b.Clear();
+    std::vector<wp::AvatarState> avatars(32, state);
+    const auto snap = wp::CreateSnapshotDirect(b, 5, 4, 12, &avatars, nullptr);
+    wp::FinishEnvelopeBuffer(b,
+                             wp::CreateEnvelope(b, wp::ProtocolVersion::Current, wp::Message::Snapshot, snap.Union()));
+    const auto* env2 = verified(b.GetBufferPointer(), b.GetSize());
+    REQUIRE(env2 != nullptr);
+    const auto* s = env2->message_as_Snapshot();
+    CHECK(s->avatars()->size() == 32);
+    CHECK(s->baseline() == 4);
+    // AvatarState is 22 bytes, padded to 24: 32 avatars fit in one small frame.
+    CHECK(b.GetSize() < 32 * 24 + 96);
+}
+
+TEST_CASE("Chat with a string round-trips in C++", "[proto]") {
+    flatbuffers::FlatBufferBuilder b(128);
+    const auto chat = wp::CreateChatDirect(b, 4, "hi there");
+    wp::FinishEnvelopeBuffer(b, wp::CreateEnvelope(b, wp::ProtocolVersion::Current, wp::Message::Chat, chat.Union()));
+    const auto* env = verified(b.GetBufferPointer(), b.GetSize());
+    REQUIRE(env != nullptr);
+    CHECK(env->message_as_Chat()->from() == 4);
+    CHECK(env->message_as_Chat()->text()->str() == "hi there");
+}

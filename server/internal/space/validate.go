@@ -46,6 +46,39 @@ type Manifest struct {
 	Spawn        string   `json:"spawn,omitempty"`
 	AssetOrigins []string `json:"assetOrigins,omitempty"`
 	MinClient    string   `json:"minClient,omitempty"`
+	// Bounds is the box avatars move in ([min, max], metres). Positions are
+	// quantised to 16 bits per axis inside it, so a tighter box means finer
+	// steps. Optional: DefaultBounds when left out.
+	Bounds *[2][3]float64 `json:"bounds,omitempty"`
+}
+
+// DefaultBounds is the room box when space.json has no bounds: 512 m across
+// and 256 m tall, a 7.8 mm position step.
+var DefaultBounds = [2][3]float64{{-256, -64, -256}, {256, 192, 256}}
+
+// MaxBoundsExtent caps each axis of the room box (6.2 cm step at the cap).
+const MaxBoundsExtent = 4096
+
+// RoomBounds returns the manifest's bounds, or DefaultBounds.
+func (m *Manifest) RoomBounds() [2][3]float64 {
+	if m.Bounds == nil {
+		return DefaultBounds
+	}
+	return *m.Bounds
+}
+
+// CheckBounds reports what is wrong with a room box, or "" when it is fine.
+func CheckBounds(b [2][3]float64) string {
+	for k := 0; k < 3; k++ {
+		ext := b[1][k] - b[0][k]
+		if !(ext > 0) {
+			return fmt.Sprintf("bounds: min is not below max on axis %d", k)
+		}
+		if ext > MaxBoundsExtent {
+			return fmt.Sprintf("bounds: axis %d spans %g m, more than %d m", k, ext, MaxBoundsExtent)
+		}
+	}
+	return ""
 }
 
 // Asset is a file reference with optional integrity data.
@@ -154,6 +187,11 @@ func Validate(dir string) (*Report, error) {
 		// A chunk is shown together with nearby chunks, so each one is held
 		// to the mobile budget on its own; the streamer keeps few in view.
 		checkFile(root, label, &c.Asset, Mobile, rep)
+	}
+	if m.Bounds != nil {
+		if p := CheckBounds(*m.Bounds); p != "" {
+			rep.addf("%s", p)
+		}
 	}
 	for _, o := range m.AssetOrigins {
 		u, err := url.Parse(o)

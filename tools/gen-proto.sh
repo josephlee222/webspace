@@ -45,7 +45,9 @@ if [ "${1:-}" = "--check" ]; then
   tmp="$(mktemp -d)"; trap 'rm -r "$tmp"' EXIT
   generate "$tmp"
   diff -r "$tmp/proto/go/wsproto" "$root/proto/go/wsproto"
-  diff -r "$tmp/proto/cpp/include" "$root/proto/cpp/include"
+  # Only the generated header: hand-written headers (quant.hpp) live beside it.
+  diff "$tmp/proto/cpp/include/webspace/proto/webspace_generated.h" \
+    "$root/proto/cpp/include/webspace/proto/webspace_generated.h"
   echo "generated protocol code is up to date"
 else
   generate "$root"

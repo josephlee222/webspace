@@ -53,14 +53,18 @@ func (rcv *Envelope) Table() flatbuffers.Table {
 	return rcv._tab
 }
 
+// / Default Unknown so the version is always written: a default of Current
+// / would be left out of the buffer and read back as the reader's own version.
 func (rcv *Envelope) Version() ProtocolVersion {
 	o := flatbuffers.UOffsetT(rcv._tab.Offset(4))
 	if o != 0 {
 		return ProtocolVersion(rcv._tab.GetUint16(o + rcv._tab.Pos))
 	}
-	return 1
+	return 0
 }
 
+// / Default Unknown so the version is always written: a default of Current
+// / would be left out of the buffer and read back as the reader's own version.
 func (rcv *Envelope) MutateVersion(n ProtocolVersion) bool {
 	return rcv._tab.MutateUint16Slot(4, uint16(n))
 }
@@ -90,7 +94,7 @@ func EnvelopeStart(builder *flatbuffers.Builder) {
 	builder.StartObject(3)
 }
 func EnvelopeAddVersion(builder *flatbuffers.Builder, version ProtocolVersion) {
-	builder.PrependUint16Slot(0, uint16(version), 1)
+	builder.PrependUint16Slot(0, uint16(version), 0)
 }
 func EnvelopeAddMessageType(builder *flatbuffers.Builder, messageType Message) {
 	builder.PrependByteSlot(1, byte(messageType), 0)

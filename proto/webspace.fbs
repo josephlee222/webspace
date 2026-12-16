@@ -15,7 +15,10 @@ namespace webspace.proto;
 /// current and the previous major version (spec: Network protocol, Versioning).
 enum ProtocolVersion : ushort {
   Unknown = 0,
-  Current = 1,
+  /// M0: Ping/Pong only.
+  V1 = 1,
+  /// M4: presence and chat (the full v1 message set).
+  Current = 2,
 }
 
 /// Client-to-server clock and latency probe, sent at 1 Hz.
@@ -32,13 +35,195 @@ table Pong {
   server_time_us: ulong;
 }
 
+// ---------------------------------------------------------------------------
+// Quantised values (spec: Network protocol, Encoding). Helpers that convert
+// to and from floats live in proto/go (quant.go) and proto/cpp
+// (webspace/proto/quant.hpp), tested against the same vectors.
+// ---------------------------------------------------------------------------
+
+/// A position as 16 bits per axis across the room's bounds (Welcome.bounds):
+/// about 1.5 mm steps in a 100 m room.
+struct QPos {
+  x: ushort;
+  y: ushort;
+  z: ushort;
+}
+
+/// A velocity in centimetres per second per axis (about ±327 m/s).
+struct QVel {
+  x: short;
+  y: short;
+  z: short;
+}
+
+struct Vec3 {
+  x: float;
+  y: float;
+  z: float;
+}
+
+/// Room bounds in metres; positions are quantised inside this box.
+struct Aabb {
+  min: Vec3;
+  max: Vec3;
+}
+
+/// One avatar's pose: 24 bytes on the wire.
+struct AvatarState {
+  /// User id from Welcome/Join. Ignored in Input (the server knows who sent it).
+  id: uint;
+  pos: QPos;
+  vel: QVel;
+  /// Rotation as a smallest-three quaternion: 2 bits index, 3 x 10 bits.
+  rot: uint;
+  /// Animation state (idle, walk, run, jump, fall, ...); see AvatarAnimator.
+  anim: ubyte;
+  /// Bit 0: on floor. Others reserved.
+  flags: ubyte;
+}
+
+// ---------------------------------------------------------------------------
+// Session
+// ---------------------------------------------------------------------------
+
+/// First message from the client after the WebSocket opens.
+table Hello {
+  name: string;
+  avatar_url: string;
+  /// Client build, for logs: "0.4.0 (android)".
+  client_version: string;
+}
+
+table UserInfo {
+  id: uint;
+  name: string;
+  avatar_url: string;
+  /// The user's public Ed25519 key, base64 (stable per origin).
+  key: string;
+}
+
+/// Server answer to Hello: who you are, room settings and everyone present.
+table Welcome {
+  your_id: uint;
+  /// Snapshots per second (20).
+  tick_rate: ubyte;
+  bounds: Aabb;
+  server_time_us: ulong;
+  /// Room instance number, 1 for the first (a full room opens instance 2).
+  instance: ushort;
+  /// Metres per second the server allows (speed check).
+  max_speed: float;
+  users: [UserInfo];
+  snapshot: Snapshot;
+}
+
+/// The client's own avatar, 20 times a second.
+table Input {
+  /// Increases by one per Input; echoed in Snapshot.last_input_seq.
+  seq: uint;
+  /// Newest Snapshot.tick the client has received (baseline for deltas).
+  ack_tick: uint;
+  state: AvatarState;
+}
+
+/// Avatars that changed, 20 times a second.
+table Snapshot {
+  tick: uint;
+  /// Tick this snapshot is a delta against; 0 means a full snapshot.
+  baseline: uint;
+  /// Newest Input.seq the server applied from this client.
+  last_input_seq: uint;
+  avatars: [AvatarState];
+  /// Ids that left interest range since the baseline.
+  removed: [uint];
+}
+
+table Join {
+  user: UserInfo;
+}
+
+table Leave {
+  id: uint;
+}
+
+/// Client to server: from is ignored. Server to client: the sender's id.
+table Chat {
+  from: uint;
+  text: string;
+}
+
+/// A shared object in the space (glTF extras ws:id). The server grants
+/// ownership and settles conflicts.
+table ObjectState {
+  object_id: string;
+  owner: uint;
+  pos: QPos;
+  rot: uint;
+  /// Key/value state as JSON, at most 1 KB.
+  state: string;
+  /// Client to server: ask to become the owner.
+  request_ownership: bool;
+}
+
+table Emote {
+  from: uint;
+  emote: ushort;
+}
+
+enum KickReason : ubyte {
+  Unknown = 0,
+  Kicked,
+  Banned,
+  RoomClosed,
+  ServerShutdown,
+  ProtocolMismatch,
+  RateLimited,
+  /// The same key joined again from another connection.
+  Replaced,
+  /// No Hello, or no Input for too long.
+  Timeout,
+}
+
+table Kick {
+  reason: KickReason;
+  message: string;
+}
+
+enum ErrorCode : ushort {
+  Unknown = 0,
+  BadMessage,
+  RateLimited,
+  NotAllowed,
+  TooLong,
+  InvalidMove,
+}
+
+/// Something the server refused; the connection stays open.
+table Error {
+  code: ErrorCode;
+  message: string;
+}
+
 union Message {
   Ping,
   Pong,
+  Hello,
+  Welcome,
+  Input,
+  Snapshot,
+  Join,
+  Leave,
+  Chat,
+  ObjectState,
+  Emote,
+  Kick,
+  Error,
 }
 
 table Envelope {
-  version: ProtocolVersion = Current;
+  /// Default Unknown so the version is always written: a default of Current
+  /// would be left out of the buffer and read back as the reader's own version.
+  version: ProtocolVersion = Unknown;
   message: Message;
 }
 

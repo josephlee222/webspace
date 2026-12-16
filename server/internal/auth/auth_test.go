@@ -1,0 +1,218 @@
+package auth
+
+import (
+	"bytes"
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/base64"
+	"encoding/json"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/josephlee222/webspace/server/internal/config"
+)
+
+type client struct {
+	pub  string
+	priv ed25519.PrivateKey
+}
+
+func newClient(t *testing.T) client {
+	t.Helper()
+	pub, priv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return client{base64.RawURLEncoding.EncodeToString(pub), priv}
+}
+
+var b64 = base64.RawURLEncoding
+
+func newService(t *testing.T, spaces ...config.Space) (*Service, http.Handler) {
+	t.Helper()
+	by := map[string]config.Space{}
+	for _, s := range spaces {
+		by[s.Path] = s
+	}
+	s := New(slog.New(slog.DiscardHandler), RulesFunc(func(p string) (config.Space, bool) {
+		sp, ok := by[p]
+		return sp, ok
+	}))
+	mux := http.NewServeMux()
+	s.Register(mux)
+	return s, mux
+}
+
+func post(t *testing.T, h http.Handler, path string, body any) (int, map[string]any) {
+	t.Helper()
+	raw, _ := json.Marshal(body)
+	req := httptest.NewRequest(http.MethodPost, path, bytes.NewReader(raw))
+	req.Host = "spaces.example"
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	var out map[string]any
+	_ = json.Unmarshal(rec.Body.Bytes(), &out)
+	return rec.Code, out
+}
+
+// join runs the whole challenge and returns the verify status and answer.
+func join(t *testing.T, h http.Handler, c client, space, password string) (int, map[string]any) {
+	t.Helper()
+	code, ch := post(t, h, "/api/session", map[string]string{"space": space, "key": c.pub})
+	if code != http.StatusOK {
+		t.Fatalf("challenge: %d %v", code, ch)
+	}
+	nonce := ch["nonce"].(string)
+	sig := ed25519.Sign(c.priv, SignedMessage("spaces.example", space, nonce))
+	return post(t, h, "/api/session/verify", map[string]string{
+		"nonce": nonce, "signature": b64.EncodeToString(sig), "password": password,
+	})
+}
+
+func TestOpenSpaceIssuesToken(t *testing.T) {
+	s, h := newService(t, config.Space{Path: "/plaza", Auth: "open"})
+	c := newClient(t)
+	code, out := join(t, h, c, "/plaza", "")
+	if code != http.StatusOK {
+		t.Fatalf("verify: %d %v", code, out)
+	}
+	if out["room"] != "ws://spaces.example/rt" {
+		t.Errorf("room %v", out["room"])
+	}
+	claims, err := s.Verify(out["token"].(string))
+	if err != nil || claims.Key != c.pub || claims.Space != "/plaza" || claims.Host != "spaces.example" {
+		t.Fatalf("claims %+v err %v", claims, err)
+	}
+}
+
+func TestNonceIsSingleUseAndBound(t *testing.T) {
+	_, h := newService(t, config.Space{Path: "/plaza", Auth: "open"}, config.Space{Path: "/other", Auth: "open"})
+	c := newClient(t)
+	_, ch := post(t, h, "/api/session", map[string]string{"space": "/plaza", "key": c.pub})
+	nonce := ch["nonce"].(string)
+
+	// Signed for another space: rejected, and the nonce is spent.
+	bad := ed25519.Sign(c.priv, SignedMessage("spaces.example", "/other", nonce))
+	if code, _ := post(t, h, "/api/session/verify", map[string]string{"nonce": nonce, "signature": b64.EncodeToString(bad)}); code != http.StatusUnauthorized {
+		t.Fatalf("wrong-space signature: %d", code)
+	}
+	good := ed25519.Sign(c.priv, SignedMessage("spaces.example", "/plaza", nonce))
+	if code, _ := post(t, h, "/api/session/verify", map[string]string{"nonce": nonce, "signature": b64.EncodeToString(good)}); code != http.StatusUnauthorized {
+		t.Fatalf("reused nonce: %d", code)
+	}
+
+	// Another key cannot use someone else's nonce.
+	_, ch = post(t, h, "/api/session", map[string]string{"space": "/plaza", "key": c.pub})
+	other := newClient(t)
+	sig := ed25519.Sign(other.priv, SignedMessage("spaces.example", "/plaza", ch["nonce"].(string)))
+	if code, _ := post(t, h, "/api/session/verify", map[string]string{"nonce": ch["nonce"].(string), "signature": b64.EncodeToString(sig)}); code != http.StatusUnauthorized {
+		t.Fatalf("foreign signature: %d", code)
+	}
+}
+
+func TestNonceExpires(t *testing.T) {
+	s, h := newService(t, config.Space{Path: "/plaza", Auth: "open"})
+	now := time.Unix(1_700_000_000, 0)
+	s.now = func() time.Time { return now }
+	c := newClient(t)
+	_, ch := post(t, h, "/api/session", map[string]string{"space": "/plaza", "key": c.pub})
+	now = now.Add(NonceTTL + time.Second)
+	sig := ed25519.Sign(c.priv, SignedMessage("spaces.example", "/plaza", ch["nonce"].(string)))
+	if code, _ := post(t, h, "/api/session/verify", map[string]string{"nonce": ch["nonce"].(string), "signature": b64.EncodeToString(sig)}); code != http.StatusUnauthorized {
+		t.Fatalf("expired nonce: %d", code)
+	}
+}
+
+func TestPasswordIsAskedOncePerKey(t *testing.T) {
+	_, h := newService(t, config.Space{Path: "/club", Auth: "password", Password: "open sesame"})
+	c := newClient(t)
+	if code, out := join(t, h, c, "/club", ""); code != http.StatusUnauthorized || out["error"] != CodePasswordRequired {
+		t.Fatalf("no password: %d %v", code, out)
+	}
+	if code, out := join(t, h, c, "/club", "nope"); code != http.StatusUnauthorized || out["error"] != CodeWrongPassword {
+		t.Fatalf("wrong password: %d %v", code, out)
+	}
+	if code, out := join(t, h, c, "/club", "open sesame"); code != http.StatusOK {
+		t.Fatalf("right password: %d %v", code, out)
+	}
+	if code, out := join(t, h, c, "/club", ""); code != http.StatusOK {
+		t.Fatalf("remembered key: %d %v", code, out)
+	}
+	if code, _ := join(t, h, newClient(t), "/club", ""); code != http.StatusUnauthorized {
+		t.Fatalf("new key without password: %d", code)
+	}
+}
+
+func TestAllowlist(t *testing.T) {
+	in, out := newClient(t), newClient(t)
+	_, h := newService(t, config.Space{Path: "/vip", Auth: "allowlist", Allow: []string{in.pub}})
+	if code, body := join(t, h, in, "/vip", ""); code != http.StatusOK {
+		t.Fatalf("listed key: %d %v", code, body)
+	}
+	if code, body := join(t, h, out, "/vip", ""); code != http.StatusForbidden || body["error"] != CodeNotAllowed {
+		t.Fatalf("unlisted key: %d %v", code, body)
+	}
+}
+
+func TestBadRequests(t *testing.T) {
+	_, h := newService(t, config.Space{Path: "/plaza", Auth: "open"})
+	c := newClient(t)
+	cases := []struct {
+		body any
+		want int
+	}{
+		{map[string]string{"space": "/plaza", "key": "short"}, http.StatusBadRequest},
+		{map[string]string{"space": "plaza", "key": c.pub}, http.StatusBadRequest},
+		{map[string]string{"space": "/missing", "key": c.pub}, http.StatusNotFound},
+		{"not an object", http.StatusBadRequest},
+		{map[string]string{"space": strings.Repeat("a", 5000)}, http.StatusRequestEntityTooLarge},
+	}
+	for _, tc := range cases {
+		if code, _ := post(t, h, "/api/session", tc.body); code != tc.want {
+			t.Errorf("%v: %d, want %d", tc.body, code, tc.want)
+		}
+	}
+	req := httptest.NewRequest(http.MethodGet, "/api/session", nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusMethodNotAllowed {
+		t.Errorf("GET: %d", rec.Code)
+	}
+}
+
+func TestTokenChecks(t *testing.T) {
+	s, _ := newService(t)
+	tok, _ := s.Issue("k", "/plaza", "h")
+	if _, err := s.Verify(tok); err != nil {
+		t.Fatal(err)
+	}
+	parts := strings.Split(tok, ".")
+	forged := parts[0] + "." + b64.EncodeToString([]byte(`{"sub":"k","spc":"/admin","exp":9999999999}`)) + "." + parts[2]
+	none := b64.EncodeToString([]byte(`{"alg":"none","typ":"JWT"}`)) + "." + parts[1] + "."
+	for _, bad := range []string{"", "a.b", forged, none, tok + "x"} {
+		if _, err := s.Verify(bad); err == nil {
+			t.Errorf("accepted %q", bad)
+		}
+	}
+	s.now = func() time.Time { return time.Now().Add(TokenTTL + time.Minute) }
+	if _, err := s.Verify(tok); err != ErrExpiredToken {
+		t.Errorf("expired token: %v", err)
+	}
+	other, _ := newService(t)
+	if _, err := other.Verify(tok); err == nil {
+		t.Error("token from another server accepted")
+	}
+}
+
+func TestRoomURLBehindTLSProxy(t *testing.T) {
+	r := httptest.NewRequest(http.MethodPost, "/api/session/verify", nil)
+	r.Host = "webspace.example"
+	r.Header.Set("X-Forwarded-Proto", "https")
+	if got := RoomURL(r); got != "wss://webspace.example/rt" {
+		t.Fatal(got)
+	}
+}

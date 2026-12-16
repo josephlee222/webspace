@@ -20,7 +20,11 @@ import (
 	"syscall"
 	"time"
 
+	protogo "github.com/josephlee222/webspace/proto/go"
+	"github.com/josephlee222/webspace/server/internal/auth"
 	"github.com/josephlee222/webspace/server/internal/config"
+	"github.com/josephlee222/webspace/server/internal/room"
+	"github.com/josephlee222/webspace/server/internal/rt"
 	"github.com/josephlee222/webspace/server/internal/site"
 	"github.com/josephlee222/webspace/server/internal/space"
 )
@@ -123,9 +127,10 @@ func serve(args []string, stderr io.Writer) int {
 	defer stop()
 	go h.Watch(ctx, reloadInterval)
 
+	handler, rooms := newHandler(log, h)
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           h,
+		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 		MaxHeaderBytes:    64 << 10,
@@ -145,6 +150,10 @@ func serve(args []string, stderr io.Writer) int {
 		}
 	case <-ctx.Done():
 		log.Info("shutting down")
+		// Kick room members first (ServerShutdown) so clients reconnect
+		// instead of waiting for a timeout; Shutdown does not wait for
+		// hijacked WebSocket connections.
+		rooms.Close()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		if err := srv.Shutdown(shutdownCtx); err != nil {
@@ -153,6 +162,34 @@ func serve(args []string, stderr io.Writer) int {
 		}
 	}
 	return 0
+}
+
+// newHandler routes the session API and the realtime socket to their
+// packages and everything else to the site.
+func newHandler(log *slog.Logger, h *site.Site) (http.Handler, *room.Manager) {
+	sessions := auth.New(log, auth.RulesFunc(func(p string) (config.Space, bool) {
+		sp, _, ok := h.Lookup(p)
+		return sp, ok
+	}))
+	rooms := room.NewManager(log, room.Options{})
+	mux := http.NewServeMux()
+	sessions.Register(mux)
+	mux.Handle("GET "+config.Reserved[1], &rt.Handler{
+		Log: log, Auth: sessions, Rooms: rooms,
+		Spaces: func(p string) (room.Space, bool) {
+			sp, m, ok := h.Lookup(p)
+			if !ok {
+				return room.Space{}, false
+			}
+			b := space.DefaultBounds
+			if m != nil {
+				b = m.Bounds
+			}
+			return room.Space{Path: sp.Path, MaxUsers: sp.MaxUsers, Bounds: protogo.Bounds{Min: b[0], Max: b[1]}}, true
+		},
+	})
+	mux.Handle("/", h)
+	return mux, rooms
 }
 
 // validate checks each space folder and prints one line per folder plus one

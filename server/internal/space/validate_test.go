@@ -139,6 +139,8 @@ func TestProblems(t *testing.T) {
 		{"header length", `{"format":"webspace/1","title":"T","scene":{"url":"s.glb"}}`, map[string][]byte{"s.glb": append(glb(48), 0, 0, 0, 0)}, "header says 48"},
 		{"bytes mismatch", `{"format":"webspace/1","title":"T","scene":{"url":"s.glb","bytes":99}}`, map[string][]byte{"s.glb": good}, "scene.bytes is 99"},
 		{"hash mismatch", `{"format":"webspace/1","title":"T","scene":{"url":"s.glb","sha256":"00"}}`, map[string][]byte{"s.glb": good}, "sha256 does not match"},
+		{"flat bounds", `{"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"bounds":[[0,0,0],[10,0,10]]}`, map[string][]byte{"s.glb": good}, "min is not below max on axis 1"},
+		{"huge bounds", `{"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"bounds":[[-5000,0,0],[5000,10,10]]}`, map[string][]byte{"s.glb": good}, "more than 4096"},
 		{"thumbnail missing", `{"format":"webspace/1","title":"T","thumbnail":"t.webp","scene":{"url":"s.glb"}}`, map[string][]byte{"s.glb": good}, "thumbnail"},
 	}
 	for _, c := range cases {

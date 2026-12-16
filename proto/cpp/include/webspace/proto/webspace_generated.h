@@ -22,6 +22,52 @@ struct PingBuilder;
 struct Pong;
 struct PongBuilder;
 
+struct QPos;
+
+struct QVel;
+
+struct Vec3;
+
+struct Aabb;
+
+struct AvatarState;
+
+struct Hello;
+struct HelloBuilder;
+
+struct UserInfo;
+struct UserInfoBuilder;
+
+struct Welcome;
+struct WelcomeBuilder;
+
+struct Input;
+struct InputBuilder;
+
+struct Snapshot;
+struct SnapshotBuilder;
+
+struct Join;
+struct JoinBuilder;
+
+struct Leave;
+struct LeaveBuilder;
+
+struct Chat;
+struct ChatBuilder;
+
+struct ObjectState;
+struct ObjectStateBuilder;
+
+struct Emote;
+struct EmoteBuilder;
+
+struct Kick;
+struct KickBuilder;
+
+struct Error;
+struct ErrorBuilder;
+
 struct Envelope;
 struct EnvelopeBuilder;
 
@@ -29,22 +75,27 @@ struct EnvelopeBuilder;
 /// current and the previous major version (spec: Network protocol, Versioning).
 enum class ProtocolVersion : uint16_t {
   Unknown = 0,
-  Current = 1,
+  /// M0: Ping/Pong only.
+  V1 = 1,
+  /// M4: presence and chat (the full v1 message set).
+  Current = 2,
   MIN = Unknown,
   MAX = Current
 };
 
-inline const ProtocolVersion (&EnumValuesProtocolVersion())[2] {
+inline const ProtocolVersion (&EnumValuesProtocolVersion())[3] {
   static const ProtocolVersion values[] = {
     ProtocolVersion::Unknown,
+    ProtocolVersion::V1,
     ProtocolVersion::Current
   };
   return values;
 }
 
 inline const char * const *EnumNamesProtocolVersion() {
-  static const char * const names[3] = {
+  static const char * const names[4] = {
     "Unknown",
+    "V1",
     "Current",
     nullptr
   };
@@ -57,35 +108,163 @@ inline const char *EnumNameProtocolVersion(ProtocolVersion e) {
   return EnumNamesProtocolVersion()[index];
 }
 
+enum class KickReason : uint8_t {
+  Unknown = 0,
+  Kicked = 1,
+  Banned = 2,
+  RoomClosed = 3,
+  ServerShutdown = 4,
+  ProtocolMismatch = 5,
+  RateLimited = 6,
+  /// The same key joined again from another connection.
+  Replaced = 7,
+  /// No Hello, or no Input for too long.
+  Timeout = 8,
+  MIN = Unknown,
+  MAX = Timeout
+};
+
+inline const KickReason (&EnumValuesKickReason())[9] {
+  static const KickReason values[] = {
+    KickReason::Unknown,
+    KickReason::Kicked,
+    KickReason::Banned,
+    KickReason::RoomClosed,
+    KickReason::ServerShutdown,
+    KickReason::ProtocolMismatch,
+    KickReason::RateLimited,
+    KickReason::Replaced,
+    KickReason::Timeout
+  };
+  return values;
+}
+
+inline const char * const *EnumNamesKickReason() {
+  static const char * const names[10] = {
+    "Unknown",
+    "Kicked",
+    "Banned",
+    "RoomClosed",
+    "ServerShutdown",
+    "ProtocolMismatch",
+    "RateLimited",
+    "Replaced",
+    "Timeout",
+    nullptr
+  };
+  return names;
+}
+
+inline const char *EnumNameKickReason(KickReason e) {
+  if (::flatbuffers::IsOutRange(e, KickReason::Unknown, KickReason::Timeout)) return "";
+  const size_t index = static_cast<size_t>(e);
+  return EnumNamesKickReason()[index];
+}
+
+enum class ErrorCode : uint16_t {
+  Unknown = 0,
+  BadMessage = 1,
+  RateLimited = 2,
+  NotAllowed = 3,
+  TooLong = 4,
+  InvalidMove = 5,
+  MIN = Unknown,
+  MAX = InvalidMove
+};
+
+inline const ErrorCode (&EnumValuesErrorCode())[6] {
+  static const ErrorCode values[] = {
+    ErrorCode::Unknown,
+    ErrorCode::BadMessage,
+    ErrorCode::RateLimited,
+    ErrorCode::NotAllowed,
+    ErrorCode::TooLong,
+    ErrorCode::InvalidMove
+  };
+  return values;
+}
+
+inline const char * const *EnumNamesErrorCode() {
+  static const char * const names[7] = {
+    "Unknown",
+    "BadMessage",
+    "RateLimited",
+    "NotAllowed",
+    "TooLong",
+    "InvalidMove",
+    nullptr
+  };
+  return names;
+}
+
+inline const char *EnumNameErrorCode(ErrorCode e) {
+  if (::flatbuffers::IsOutRange(e, ErrorCode::Unknown, ErrorCode::InvalidMove)) return "";
+  const size_t index = static_cast<size_t>(e);
+  return EnumNamesErrorCode()[index];
+}
+
 enum class Message : uint8_t {
   NONE = 0,
   Ping = 1,
   Pong = 2,
+  Hello = 3,
+  Welcome = 4,
+  Input = 5,
+  Snapshot = 6,
+  Join = 7,
+  Leave = 8,
+  Chat = 9,
+  ObjectState = 10,
+  Emote = 11,
+  Kick = 12,
+  Error = 13,
   MIN = NONE,
-  MAX = Pong
+  MAX = Error
 };
 
-inline const Message (&EnumValuesMessage())[3] {
+inline const Message (&EnumValuesMessage())[14] {
   static const Message values[] = {
     Message::NONE,
     Message::Ping,
-    Message::Pong
+    Message::Pong,
+    Message::Hello,
+    Message::Welcome,
+    Message::Input,
+    Message::Snapshot,
+    Message::Join,
+    Message::Leave,
+    Message::Chat,
+    Message::ObjectState,
+    Message::Emote,
+    Message::Kick,
+    Message::Error
   };
   return values;
 }
 
 inline const char * const *EnumNamesMessage() {
-  static const char * const names[4] = {
+  static const char * const names[15] = {
     "NONE",
     "Ping",
     "Pong",
+    "Hello",
+    "Welcome",
+    "Input",
+    "Snapshot",
+    "Join",
+    "Leave",
+    "Chat",
+    "ObjectState",
+    "Emote",
+    "Kick",
+    "Error",
     nullptr
   };
   return names;
 }
 
 inline const char *EnumNameMessage(Message e) {
-  if (::flatbuffers::IsOutRange(e, Message::NONE, Message::Pong)) return "";
+  if (::flatbuffers::IsOutRange(e, Message::NONE, Message::Error)) return "";
   const size_t index = static_cast<size_t>(e);
   return EnumNamesMessage()[index];
 }
@@ -102,10 +281,250 @@ template<> struct MessageTraits<webspace::proto::Pong> {
   static const Message enum_value = Message::Pong;
 };
 
+template<> struct MessageTraits<webspace::proto::Hello> {
+  static const Message enum_value = Message::Hello;
+};
+
+template<> struct MessageTraits<webspace::proto::Welcome> {
+  static const Message enum_value = Message::Welcome;
+};
+
+template<> struct MessageTraits<webspace::proto::Input> {
+  static const Message enum_value = Message::Input;
+};
+
+template<> struct MessageTraits<webspace::proto::Snapshot> {
+  static const Message enum_value = Message::Snapshot;
+};
+
+template<> struct MessageTraits<webspace::proto::Join> {
+  static const Message enum_value = Message::Join;
+};
+
+template<> struct MessageTraits<webspace::proto::Leave> {
+  static const Message enum_value = Message::Leave;
+};
+
+template<> struct MessageTraits<webspace::proto::Chat> {
+  static const Message enum_value = Message::Chat;
+};
+
+template<> struct MessageTraits<webspace::proto::ObjectState> {
+  static const Message enum_value = Message::ObjectState;
+};
+
+template<> struct MessageTraits<webspace::proto::Emote> {
+  static const Message enum_value = Message::Emote;
+};
+
+template<> struct MessageTraits<webspace::proto::Kick> {
+  static const Message enum_value = Message::Kick;
+};
+
+template<> struct MessageTraits<webspace::proto::Error> {
+  static const Message enum_value = Message::Error;
+};
+
 template <bool B = false>
 bool VerifyMessage(::flatbuffers::VerifierTemplate<B> &verifier, const void *obj, Message type);
 template <bool B = false>
 bool VerifyMessageVector(::flatbuffers::VerifierTemplate<B> &verifier, const ::flatbuffers::Vector<::flatbuffers::Offset<void>> *values, const ::flatbuffers::Vector<Message> *types);
+
+/// A position as 16 bits per axis across the room's bounds (Welcome.bounds):
+/// about 1.5 mm steps in a 100 m room.
+FLATBUFFERS_MANUALLY_ALIGNED_STRUCT(2) QPos FLATBUFFERS_FINAL_CLASS {
+ private:
+  uint16_t x_;
+  uint16_t y_;
+  uint16_t z_;
+
+ public:
+  struct Traits;
+  QPos()
+      : x_(0),
+        y_(0),
+        z_(0) {
+  }
+  QPos(uint16_t _x, uint16_t _y, uint16_t _z)
+      : x_(::flatbuffers::EndianScalar(_x)),
+        y_(::flatbuffers::EndianScalar(_y)),
+        z_(::flatbuffers::EndianScalar(_z)) {
+  }
+  uint16_t x() const {
+    return ::flatbuffers::EndianScalar(x_);
+  }
+  uint16_t y() const {
+    return ::flatbuffers::EndianScalar(y_);
+  }
+  uint16_t z() const {
+    return ::flatbuffers::EndianScalar(z_);
+  }
+};
+FLATBUFFERS_STRUCT_END(QPos, 6);
+
+struct QPos::Traits {
+  using type = QPos;
+};
+
+/// A velocity in centimetres per second per axis (about ±327 m/s).
+FLATBUFFERS_MANUALLY_ALIGNED_STRUCT(2) QVel FLATBUFFERS_FINAL_CLASS {
+ private:
+  int16_t x_;
+  int16_t y_;
+  int16_t z_;
+
+ public:
+  struct Traits;
+  QVel()
+      : x_(0),
+        y_(0),
+        z_(0) {
+  }
+  QVel(int16_t _x, int16_t _y, int16_t _z)
+      : x_(::flatbuffers::EndianScalar(_x)),
+        y_(::flatbuffers::EndianScalar(_y)),
+        z_(::flatbuffers::EndianScalar(_z)) {
+  }
+  int16_t x() const {
+    return ::flatbuffers::EndianScalar(x_);
+  }
+  int16_t y() const {
+    return ::flatbuffers::EndianScalar(y_);
+  }
+  int16_t z() const {
+    return ::flatbuffers::EndianScalar(z_);
+  }
+};
+FLATBUFFERS_STRUCT_END(QVel, 6);
+
+struct QVel::Traits {
+  using type = QVel;
+};
+
+FLATBUFFERS_MANUALLY_ALIGNED_STRUCT(4) Vec3 FLATBUFFERS_FINAL_CLASS {
+ private:
+  float x_;
+  float y_;
+  float z_;
+
+ public:
+  struct Traits;
+  Vec3()
+      : x_(0),
+        y_(0),
+        z_(0) {
+  }
+  Vec3(float _x, float _y, float _z)
+      : x_(::flatbuffers::EndianScalar(_x)),
+        y_(::flatbuffers::EndianScalar(_y)),
+        z_(::flatbuffers::EndianScalar(_z)) {
+  }
+  float x() const {
+    return ::flatbuffers::EndianScalar(x_);
+  }
+  float y() const {
+    return ::flatbuffers::EndianScalar(y_);
+  }
+  float z() const {
+    return ::flatbuffers::EndianScalar(z_);
+  }
+};
+FLATBUFFERS_STRUCT_END(Vec3, 12);
+
+struct Vec3::Traits {
+  using type = Vec3;
+};
+
+/// Room bounds in metres; positions are quantised inside this box.
+FLATBUFFERS_MANUALLY_ALIGNED_STRUCT(4) Aabb FLATBUFFERS_FINAL_CLASS {
+ private:
+  webspace::proto::Vec3 min_;
+  webspace::proto::Vec3 max_;
+
+ public:
+  struct Traits;
+  Aabb()
+      : min_(),
+        max_() {
+  }
+  Aabb(const webspace::proto::Vec3 &_min, const webspace::proto::Vec3 &_max)
+      : min_(_min),
+        max_(_max) {
+  }
+  const webspace::proto::Vec3 &min() const {
+    return min_;
+  }
+  const webspace::proto::Vec3 &max() const {
+    return max_;
+  }
+};
+FLATBUFFERS_STRUCT_END(Aabb, 24);
+
+struct Aabb::Traits {
+  using type = Aabb;
+};
+
+/// One avatar's pose: 24 bytes on the wire.
+FLATBUFFERS_MANUALLY_ALIGNED_STRUCT(4) AvatarState FLATBUFFERS_FINAL_CLASS {
+ private:
+  uint32_t id_;
+  webspace::proto::QPos pos_;
+  webspace::proto::QVel vel_;
+  uint32_t rot_;
+  uint8_t anim_;
+  uint8_t flags_;
+  int16_t padding0__;
+
+ public:
+  struct Traits;
+  AvatarState()
+      : id_(0),
+        pos_(),
+        vel_(),
+        rot_(0),
+        anim_(0),
+        flags_(0),
+        padding0__(0) {
+    (void)padding0__;
+  }
+  AvatarState(uint32_t _id, const webspace::proto::QPos &_pos, const webspace::proto::QVel &_vel, uint32_t _rot, uint8_t _anim, uint8_t _flags)
+      : id_(::flatbuffers::EndianScalar(_id)),
+        pos_(_pos),
+        vel_(_vel),
+        rot_(::flatbuffers::EndianScalar(_rot)),
+        anim_(::flatbuffers::EndianScalar(_anim)),
+        flags_(::flatbuffers::EndianScalar(_flags)),
+        padding0__(0) {
+    (void)padding0__;
+  }
+  /// User id from Welcome/Join. Ignored in Input (the server knows who sent it).
+  uint32_t id() const {
+    return ::flatbuffers::EndianScalar(id_);
+  }
+  const webspace::proto::QPos &pos() const {
+    return pos_;
+  }
+  const webspace::proto::QVel &vel() const {
+    return vel_;
+  }
+  /// Rotation as a smallest-three quaternion: 2 bits index, 3 x 10 bits.
+  uint32_t rot() const {
+    return ::flatbuffers::EndianScalar(rot_);
+  }
+  /// Animation state (idle, walk, run, jump, fall, ...); see AvatarAnimator.
+  uint8_t anim() const {
+    return ::flatbuffers::EndianScalar(anim_);
+  }
+  /// Bit 0: on floor. Others reserved.
+  uint8_t flags() const {
+    return ::flatbuffers::EndianScalar(flags_);
+  }
+};
+FLATBUFFERS_STRUCT_END(AvatarState, 24);
+
+struct AvatarState::Traits {
+  using type = AvatarState;
+};
 
 /// Client-to-server clock and latency probe, sent at 1 Hz.
 struct Ping FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
@@ -218,6 +637,1015 @@ struct Pong::Traits {
   static auto constexpr Create = CreatePong;
 };
 
+/// First message from the client after the WebSocket opens.
+struct Hello FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef HelloBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_NAME = 4,
+    VT_AVATAR_URL = 6,
+    VT_CLIENT_VERSION = 8
+  };
+  const ::flatbuffers::String *name() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_NAME);
+  }
+  const ::flatbuffers::String *avatar_url() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_AVATAR_URL);
+  }
+  /// Client build, for logs: "0.4.0 (android)".
+  const ::flatbuffers::String *client_version() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_CLIENT_VERSION);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_NAME) &&
+           verifier.VerifyString(name()) &&
+           VerifyOffset(verifier, VT_AVATAR_URL) &&
+           verifier.VerifyString(avatar_url()) &&
+           VerifyOffset(verifier, VT_CLIENT_VERSION) &&
+           verifier.VerifyString(client_version()) &&
+           verifier.EndTable();
+  }
+};
+
+struct HelloBuilder {
+  typedef Hello Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_name(::flatbuffers::Offset<::flatbuffers::String> name) {
+    fbb_.AddOffset(Hello::VT_NAME, name);
+  }
+  void add_avatar_url(::flatbuffers::Offset<::flatbuffers::String> avatar_url) {
+    fbb_.AddOffset(Hello::VT_AVATAR_URL, avatar_url);
+  }
+  void add_client_version(::flatbuffers::Offset<::flatbuffers::String> client_version) {
+    fbb_.AddOffset(Hello::VT_CLIENT_VERSION, client_version);
+  }
+  explicit HelloBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<Hello> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<Hello>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<Hello> CreateHello(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::String> name = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> avatar_url = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> client_version = 0) {
+  HelloBuilder builder_(_fbb);
+  builder_.add_client_version(client_version);
+  builder_.add_avatar_url(avatar_url);
+  builder_.add_name(name);
+  return builder_.Finish();
+}
+
+struct Hello::Traits {
+  using type = Hello;
+  static auto constexpr Create = CreateHello;
+};
+
+inline ::flatbuffers::Offset<Hello> CreateHelloDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const char *name = nullptr,
+    const char *avatar_url = nullptr,
+    const char *client_version = nullptr) {
+  auto name__ = name ? _fbb.CreateString(name) : 0;
+  auto avatar_url__ = avatar_url ? _fbb.CreateString(avatar_url) : 0;
+  auto client_version__ = client_version ? _fbb.CreateString(client_version) : 0;
+  return webspace::proto::CreateHello(
+      _fbb,
+      name__,
+      avatar_url__,
+      client_version__);
+}
+
+struct UserInfo FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef UserInfoBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_ID = 4,
+    VT_NAME = 6,
+    VT_AVATAR_URL = 8,
+    VT_KEY = 10
+  };
+  uint32_t id() const {
+    return GetField<uint32_t>(VT_ID, 0);
+  }
+  const ::flatbuffers::String *name() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_NAME);
+  }
+  const ::flatbuffers::String *avatar_url() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_AVATAR_URL);
+  }
+  /// The user's public Ed25519 key, base64 (stable per origin).
+  const ::flatbuffers::String *key() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_KEY);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_ID, 4) &&
+           VerifyOffset(verifier, VT_NAME) &&
+           verifier.VerifyString(name()) &&
+           VerifyOffset(verifier, VT_AVATAR_URL) &&
+           verifier.VerifyString(avatar_url()) &&
+           VerifyOffset(verifier, VT_KEY) &&
+           verifier.VerifyString(key()) &&
+           verifier.EndTable();
+  }
+};
+
+struct UserInfoBuilder {
+  typedef UserInfo Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_id(uint32_t id) {
+    fbb_.AddElement<uint32_t>(UserInfo::VT_ID, id, 0);
+  }
+  void add_name(::flatbuffers::Offset<::flatbuffers::String> name) {
+    fbb_.AddOffset(UserInfo::VT_NAME, name);
+  }
+  void add_avatar_url(::flatbuffers::Offset<::flatbuffers::String> avatar_url) {
+    fbb_.AddOffset(UserInfo::VT_AVATAR_URL, avatar_url);
+  }
+  void add_key(::flatbuffers::Offset<::flatbuffers::String> key) {
+    fbb_.AddOffset(UserInfo::VT_KEY, key);
+  }
+  explicit UserInfoBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<UserInfo> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<UserInfo>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<UserInfo> CreateUserInfo(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t id = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> name = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> avatar_url = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> key = 0) {
+  UserInfoBuilder builder_(_fbb);
+  builder_.add_key(key);
+  builder_.add_avatar_url(avatar_url);
+  builder_.add_name(name);
+  builder_.add_id(id);
+  return builder_.Finish();
+}
+
+struct UserInfo::Traits {
+  using type = UserInfo;
+  static auto constexpr Create = CreateUserInfo;
+};
+
+inline ::flatbuffers::Offset<UserInfo> CreateUserInfoDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t id = 0,
+    const char *name = nullptr,
+    const char *avatar_url = nullptr,
+    const char *key = nullptr) {
+  auto name__ = name ? _fbb.CreateString(name) : 0;
+  auto avatar_url__ = avatar_url ? _fbb.CreateString(avatar_url) : 0;
+  auto key__ = key ? _fbb.CreateString(key) : 0;
+  return webspace::proto::CreateUserInfo(
+      _fbb,
+      id,
+      name__,
+      avatar_url__,
+      key__);
+}
+
+/// Server answer to Hello: who you are, room settings and everyone present.
+struct Welcome FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef WelcomeBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_YOUR_ID = 4,
+    VT_TICK_RATE = 6,
+    VT_BOUNDS = 8,
+    VT_SERVER_TIME_US = 10,
+    VT_INSTANCE = 12,
+    VT_MAX_SPEED = 14,
+    VT_USERS = 16,
+    VT_SNAPSHOT = 18
+  };
+  uint32_t your_id() const {
+    return GetField<uint32_t>(VT_YOUR_ID, 0);
+  }
+  /// Snapshots per second (20).
+  uint8_t tick_rate() const {
+    return GetField<uint8_t>(VT_TICK_RATE, 0);
+  }
+  const webspace::proto::Aabb *bounds() const {
+    return GetStruct<const webspace::proto::Aabb *>(VT_BOUNDS);
+  }
+  uint64_t server_time_us() const {
+    return GetField<uint64_t>(VT_SERVER_TIME_US, 0);
+  }
+  /// Room instance number, 1 for the first (a full room opens instance 2).
+  uint16_t instance() const {
+    return GetField<uint16_t>(VT_INSTANCE, 0);
+  }
+  /// Metres per second the server allows (speed check).
+  float max_speed() const {
+    return GetField<float>(VT_MAX_SPEED, 0.0f);
+  }
+  const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::UserInfo>> *users() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::UserInfo>> *>(VT_USERS);
+  }
+  const webspace::proto::Snapshot *snapshot() const {
+    return GetPointer<const webspace::proto::Snapshot *>(VT_SNAPSHOT);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_YOUR_ID, 4) &&
+           VerifyField<uint8_t>(verifier, VT_TICK_RATE, 1) &&
+           VerifyField<webspace::proto::Aabb>(verifier, VT_BOUNDS, 4) &&
+           VerifyField<uint64_t>(verifier, VT_SERVER_TIME_US, 8) &&
+           VerifyField<uint16_t>(verifier, VT_INSTANCE, 2) &&
+           VerifyField<float>(verifier, VT_MAX_SPEED, 4) &&
+           VerifyOffset(verifier, VT_USERS) &&
+           verifier.VerifyVector(users()) &&
+           verifier.VerifyVectorOfTables(users()) &&
+           VerifyOffset(verifier, VT_SNAPSHOT) &&
+           verifier.VerifyTable(snapshot()) &&
+           verifier.EndTable();
+  }
+};
+
+struct WelcomeBuilder {
+  typedef Welcome Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_your_id(uint32_t your_id) {
+    fbb_.AddElement<uint32_t>(Welcome::VT_YOUR_ID, your_id, 0);
+  }
+  void add_tick_rate(uint8_t tick_rate) {
+    fbb_.AddElement<uint8_t>(Welcome::VT_TICK_RATE, tick_rate, 0);
+  }
+  void add_bounds(const webspace::proto::Aabb *bounds) {
+    fbb_.AddStruct(Welcome::VT_BOUNDS, bounds);
+  }
+  void add_server_time_us(uint64_t server_time_us) {
+    fbb_.AddElement<uint64_t>(Welcome::VT_SERVER_TIME_US, server_time_us, 0);
+  }
+  void add_instance(uint16_t instance) {
+    fbb_.AddElement<uint16_t>(Welcome::VT_INSTANCE, instance, 0);
+  }
+  void add_max_speed(float max_speed) {
+    fbb_.AddElement<float>(Welcome::VT_MAX_SPEED, max_speed, 0.0f);
+  }
+  void add_users(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::UserInfo>>> users) {
+    fbb_.AddOffset(Welcome::VT_USERS, users);
+  }
+  void add_snapshot(::flatbuffers::Offset<webspace::proto::Snapshot> snapshot) {
+    fbb_.AddOffset(Welcome::VT_SNAPSHOT, snapshot);
+  }
+  explicit WelcomeBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<Welcome> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<Welcome>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<Welcome> CreateWelcome(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t your_id = 0,
+    uint8_t tick_rate = 0,
+    const webspace::proto::Aabb *bounds = nullptr,
+    uint64_t server_time_us = 0,
+    uint16_t instance = 0,
+    float max_speed = 0.0f,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::UserInfo>>> users = 0,
+    ::flatbuffers::Offset<webspace::proto::Snapshot> snapshot = 0) {
+  WelcomeBuilder builder_(_fbb);
+  builder_.add_server_time_us(server_time_us);
+  builder_.add_snapshot(snapshot);
+  builder_.add_users(users);
+  builder_.add_max_speed(max_speed);
+  builder_.add_bounds(bounds);
+  builder_.add_your_id(your_id);
+  builder_.add_instance(instance);
+  builder_.add_tick_rate(tick_rate);
+  return builder_.Finish();
+}
+
+struct Welcome::Traits {
+  using type = Welcome;
+  static auto constexpr Create = CreateWelcome;
+};
+
+inline ::flatbuffers::Offset<Welcome> CreateWelcomeDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t your_id = 0,
+    uint8_t tick_rate = 0,
+    const webspace::proto::Aabb *bounds = nullptr,
+    uint64_t server_time_us = 0,
+    uint16_t instance = 0,
+    float max_speed = 0.0f,
+    const std::vector<::flatbuffers::Offset<webspace::proto::UserInfo>> *users = nullptr,
+    ::flatbuffers::Offset<webspace::proto::Snapshot> snapshot = 0) {
+  auto users__ = users ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::UserInfo>>(*users) : 0;
+  return webspace::proto::CreateWelcome(
+      _fbb,
+      your_id,
+      tick_rate,
+      bounds,
+      server_time_us,
+      instance,
+      max_speed,
+      users__,
+      snapshot);
+}
+
+/// The client's own avatar, 20 times a second.
+struct Input FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef InputBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_SEQ = 4,
+    VT_ACK_TICK = 6,
+    VT_STATE = 8
+  };
+  /// Increases by one per Input; echoed in Snapshot.last_input_seq.
+  uint32_t seq() const {
+    return GetField<uint32_t>(VT_SEQ, 0);
+  }
+  /// Newest Snapshot.tick the client has received (baseline for deltas).
+  uint32_t ack_tick() const {
+    return GetField<uint32_t>(VT_ACK_TICK, 0);
+  }
+  const webspace::proto::AvatarState *state() const {
+    return GetStruct<const webspace::proto::AvatarState *>(VT_STATE);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_SEQ, 4) &&
+           VerifyField<uint32_t>(verifier, VT_ACK_TICK, 4) &&
+           VerifyField<webspace::proto::AvatarState>(verifier, VT_STATE, 4) &&
+           verifier.EndTable();
+  }
+};
+
+struct InputBuilder {
+  typedef Input Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_seq(uint32_t seq) {
+    fbb_.AddElement<uint32_t>(Input::VT_SEQ, seq, 0);
+  }
+  void add_ack_tick(uint32_t ack_tick) {
+    fbb_.AddElement<uint32_t>(Input::VT_ACK_TICK, ack_tick, 0);
+  }
+  void add_state(const webspace::proto::AvatarState *state) {
+    fbb_.AddStruct(Input::VT_STATE, state);
+  }
+  explicit InputBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<Input> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<Input>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<Input> CreateInput(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t seq = 0,
+    uint32_t ack_tick = 0,
+    const webspace::proto::AvatarState *state = nullptr) {
+  InputBuilder builder_(_fbb);
+  builder_.add_state(state);
+  builder_.add_ack_tick(ack_tick);
+  builder_.add_seq(seq);
+  return builder_.Finish();
+}
+
+struct Input::Traits {
+  using type = Input;
+  static auto constexpr Create = CreateInput;
+};
+
+/// Avatars that changed, 20 times a second.
+struct Snapshot FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef SnapshotBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_TICK = 4,
+    VT_BASELINE = 6,
+    VT_LAST_INPUT_SEQ = 8,
+    VT_AVATARS = 10,
+    VT_REMOVED = 12
+  };
+  uint32_t tick() const {
+    return GetField<uint32_t>(VT_TICK, 0);
+  }
+  /// Tick this snapshot is a delta against; 0 means a full snapshot.
+  uint32_t baseline() const {
+    return GetField<uint32_t>(VT_BASELINE, 0);
+  }
+  /// Newest Input.seq the server applied from this client.
+  uint32_t last_input_seq() const {
+    return GetField<uint32_t>(VT_LAST_INPUT_SEQ, 0);
+  }
+  const ::flatbuffers::Vector<const webspace::proto::AvatarState *> *avatars() const {
+    return GetPointer<const ::flatbuffers::Vector<const webspace::proto::AvatarState *> *>(VT_AVATARS);
+  }
+  /// Ids that left interest range since the baseline.
+  const ::flatbuffers::Vector<uint32_t> *removed() const {
+    return GetPointer<const ::flatbuffers::Vector<uint32_t> *>(VT_REMOVED);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_TICK, 4) &&
+           VerifyField<uint32_t>(verifier, VT_BASELINE, 4) &&
+           VerifyField<uint32_t>(verifier, VT_LAST_INPUT_SEQ, 4) &&
+           VerifyOffset(verifier, VT_AVATARS) &&
+           verifier.VerifyVector(avatars()) &&
+           VerifyOffset(verifier, VT_REMOVED) &&
+           verifier.VerifyVector(removed()) &&
+           verifier.EndTable();
+  }
+};
+
+struct SnapshotBuilder {
+  typedef Snapshot Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_tick(uint32_t tick) {
+    fbb_.AddElement<uint32_t>(Snapshot::VT_TICK, tick, 0);
+  }
+  void add_baseline(uint32_t baseline) {
+    fbb_.AddElement<uint32_t>(Snapshot::VT_BASELINE, baseline, 0);
+  }
+  void add_last_input_seq(uint32_t last_input_seq) {
+    fbb_.AddElement<uint32_t>(Snapshot::VT_LAST_INPUT_SEQ, last_input_seq, 0);
+  }
+  void add_avatars(::flatbuffers::Offset<::flatbuffers::Vector<const webspace::proto::AvatarState *>> avatars) {
+    fbb_.AddOffset(Snapshot::VT_AVATARS, avatars);
+  }
+  void add_removed(::flatbuffers::Offset<::flatbuffers::Vector<uint32_t>> removed) {
+    fbb_.AddOffset(Snapshot::VT_REMOVED, removed);
+  }
+  explicit SnapshotBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<Snapshot> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<Snapshot>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<Snapshot> CreateSnapshot(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t tick = 0,
+    uint32_t baseline = 0,
+    uint32_t last_input_seq = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<const webspace::proto::AvatarState *>> avatars = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<uint32_t>> removed = 0) {
+  SnapshotBuilder builder_(_fbb);
+  builder_.add_removed(removed);
+  builder_.add_avatars(avatars);
+  builder_.add_last_input_seq(last_input_seq);
+  builder_.add_baseline(baseline);
+  builder_.add_tick(tick);
+  return builder_.Finish();
+}
+
+struct Snapshot::Traits {
+  using type = Snapshot;
+  static auto constexpr Create = CreateSnapshot;
+};
+
+inline ::flatbuffers::Offset<Snapshot> CreateSnapshotDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t tick = 0,
+    uint32_t baseline = 0,
+    uint32_t last_input_seq = 0,
+    const std::vector<webspace::proto::AvatarState> *avatars = nullptr,
+    const std::vector<uint32_t> *removed = nullptr) {
+  auto avatars__ = avatars ? _fbb.CreateVectorOfStructs<webspace::proto::AvatarState>(*avatars) : 0;
+  auto removed__ = removed ? _fbb.CreateVector<uint32_t>(*removed) : 0;
+  return webspace::proto::CreateSnapshot(
+      _fbb,
+      tick,
+      baseline,
+      last_input_seq,
+      avatars__,
+      removed__);
+}
+
+struct Join FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef JoinBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_USER = 4
+  };
+  const webspace::proto::UserInfo *user() const {
+    return GetPointer<const webspace::proto::UserInfo *>(VT_USER);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_USER) &&
+           verifier.VerifyTable(user()) &&
+           verifier.EndTable();
+  }
+};
+
+struct JoinBuilder {
+  typedef Join Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_user(::flatbuffers::Offset<webspace::proto::UserInfo> user) {
+    fbb_.AddOffset(Join::VT_USER, user);
+  }
+  explicit JoinBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<Join> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<Join>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<Join> CreateJoin(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<webspace::proto::UserInfo> user = 0) {
+  JoinBuilder builder_(_fbb);
+  builder_.add_user(user);
+  return builder_.Finish();
+}
+
+struct Join::Traits {
+  using type = Join;
+  static auto constexpr Create = CreateJoin;
+};
+
+struct Leave FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef LeaveBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_ID = 4
+  };
+  uint32_t id() const {
+    return GetField<uint32_t>(VT_ID, 0);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_ID, 4) &&
+           verifier.EndTable();
+  }
+};
+
+struct LeaveBuilder {
+  typedef Leave Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_id(uint32_t id) {
+    fbb_.AddElement<uint32_t>(Leave::VT_ID, id, 0);
+  }
+  explicit LeaveBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<Leave> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<Leave>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<Leave> CreateLeave(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t id = 0) {
+  LeaveBuilder builder_(_fbb);
+  builder_.add_id(id);
+  return builder_.Finish();
+}
+
+struct Leave::Traits {
+  using type = Leave;
+  static auto constexpr Create = CreateLeave;
+};
+
+/// Client to server: from is ignored. Server to client: the sender's id.
+struct Chat FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef ChatBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_FROM = 4,
+    VT_TEXT = 6
+  };
+  uint32_t from() const {
+    return GetField<uint32_t>(VT_FROM, 0);
+  }
+  const ::flatbuffers::String *text() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_TEXT);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_FROM, 4) &&
+           VerifyOffset(verifier, VT_TEXT) &&
+           verifier.VerifyString(text()) &&
+           verifier.EndTable();
+  }
+};
+
+struct ChatBuilder {
+  typedef Chat Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_from(uint32_t from) {
+    fbb_.AddElement<uint32_t>(Chat::VT_FROM, from, 0);
+  }
+  void add_text(::flatbuffers::Offset<::flatbuffers::String> text) {
+    fbb_.AddOffset(Chat::VT_TEXT, text);
+  }
+  explicit ChatBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<Chat> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<Chat>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<Chat> CreateChat(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t from = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> text = 0) {
+  ChatBuilder builder_(_fbb);
+  builder_.add_text(text);
+  builder_.add_from(from);
+  return builder_.Finish();
+}
+
+struct Chat::Traits {
+  using type = Chat;
+  static auto constexpr Create = CreateChat;
+};
+
+inline ::flatbuffers::Offset<Chat> CreateChatDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t from = 0,
+    const char *text = nullptr) {
+  auto text__ = text ? _fbb.CreateString(text) : 0;
+  return webspace::proto::CreateChat(
+      _fbb,
+      from,
+      text__);
+}
+
+/// A shared object in the space (glTF extras ws:id). The server grants
+/// ownership and settles conflicts.
+struct ObjectState FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef ObjectStateBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_OBJECT_ID = 4,
+    VT_OWNER = 6,
+    VT_POS = 8,
+    VT_ROT = 10,
+    VT_STATE = 12,
+    VT_REQUEST_OWNERSHIP = 14
+  };
+  const ::flatbuffers::String *object_id() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_OBJECT_ID);
+  }
+  uint32_t owner() const {
+    return GetField<uint32_t>(VT_OWNER, 0);
+  }
+  const webspace::proto::QPos *pos() const {
+    return GetStruct<const webspace::proto::QPos *>(VT_POS);
+  }
+  uint32_t rot() const {
+    return GetField<uint32_t>(VT_ROT, 0);
+  }
+  /// Key/value state as JSON, at most 1 KB.
+  const ::flatbuffers::String *state() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_STATE);
+  }
+  /// Client to server: ask to become the owner.
+  bool request_ownership() const {
+    return GetField<uint8_t>(VT_REQUEST_OWNERSHIP, 0) != 0;
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_OBJECT_ID) &&
+           verifier.VerifyString(object_id()) &&
+           VerifyField<uint32_t>(verifier, VT_OWNER, 4) &&
+           VerifyField<webspace::proto::QPos>(verifier, VT_POS, 2) &&
+           VerifyField<uint32_t>(verifier, VT_ROT, 4) &&
+           VerifyOffset(verifier, VT_STATE) &&
+           verifier.VerifyString(state()) &&
+           VerifyField<uint8_t>(verifier, VT_REQUEST_OWNERSHIP, 1) &&
+           verifier.EndTable();
+  }
+};
+
+struct ObjectStateBuilder {
+  typedef ObjectState Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_object_id(::flatbuffers::Offset<::flatbuffers::String> object_id) {
+    fbb_.AddOffset(ObjectState::VT_OBJECT_ID, object_id);
+  }
+  void add_owner(uint32_t owner) {
+    fbb_.AddElement<uint32_t>(ObjectState::VT_OWNER, owner, 0);
+  }
+  void add_pos(const webspace::proto::QPos *pos) {
+    fbb_.AddStruct(ObjectState::VT_POS, pos);
+  }
+  void add_rot(uint32_t rot) {
+    fbb_.AddElement<uint32_t>(ObjectState::VT_ROT, rot, 0);
+  }
+  void add_state(::flatbuffers::Offset<::flatbuffers::String> state) {
+    fbb_.AddOffset(ObjectState::VT_STATE, state);
+  }
+  void add_request_ownership(bool request_ownership) {
+    fbb_.AddElement<uint8_t>(ObjectState::VT_REQUEST_OWNERSHIP, static_cast<uint8_t>(request_ownership), 0);
+  }
+  explicit ObjectStateBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<ObjectState> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<ObjectState>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<ObjectState> CreateObjectState(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::String> object_id = 0,
+    uint32_t owner = 0,
+    const webspace::proto::QPos *pos = nullptr,
+    uint32_t rot = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> state = 0,
+    bool request_ownership = false) {
+  ObjectStateBuilder builder_(_fbb);
+  builder_.add_state(state);
+  builder_.add_rot(rot);
+  builder_.add_pos(pos);
+  builder_.add_owner(owner);
+  builder_.add_object_id(object_id);
+  builder_.add_request_ownership(request_ownership);
+  return builder_.Finish();
+}
+
+struct ObjectState::Traits {
+  using type = ObjectState;
+  static auto constexpr Create = CreateObjectState;
+};
+
+inline ::flatbuffers::Offset<ObjectState> CreateObjectStateDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const char *object_id = nullptr,
+    uint32_t owner = 0,
+    const webspace::proto::QPos *pos = nullptr,
+    uint32_t rot = 0,
+    const char *state = nullptr,
+    bool request_ownership = false) {
+  auto object_id__ = object_id ? _fbb.CreateString(object_id) : 0;
+  auto state__ = state ? _fbb.CreateString(state) : 0;
+  return webspace::proto::CreateObjectState(
+      _fbb,
+      object_id__,
+      owner,
+      pos,
+      rot,
+      state__,
+      request_ownership);
+}
+
+struct Emote FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef EmoteBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_FROM = 4,
+    VT_EMOTE = 6
+  };
+  uint32_t from() const {
+    return GetField<uint32_t>(VT_FROM, 0);
+  }
+  uint16_t emote() const {
+    return GetField<uint16_t>(VT_EMOTE, 0);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_FROM, 4) &&
+           VerifyField<uint16_t>(verifier, VT_EMOTE, 2) &&
+           verifier.EndTable();
+  }
+};
+
+struct EmoteBuilder {
+  typedef Emote Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_from(uint32_t from) {
+    fbb_.AddElement<uint32_t>(Emote::VT_FROM, from, 0);
+  }
+  void add_emote(uint16_t emote) {
+    fbb_.AddElement<uint16_t>(Emote::VT_EMOTE, emote, 0);
+  }
+  explicit EmoteBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<Emote> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<Emote>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<Emote> CreateEmote(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t from = 0,
+    uint16_t emote = 0) {
+  EmoteBuilder builder_(_fbb);
+  builder_.add_from(from);
+  builder_.add_emote(emote);
+  return builder_.Finish();
+}
+
+struct Emote::Traits {
+  using type = Emote;
+  static auto constexpr Create = CreateEmote;
+};
+
+struct Kick FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef KickBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_REASON = 4,
+    VT_MESSAGE = 6
+  };
+  webspace::proto::KickReason reason() const {
+    return static_cast<webspace::proto::KickReason>(GetField<uint8_t>(VT_REASON, 0));
+  }
+  const ::flatbuffers::String *message() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_MESSAGE);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint8_t>(verifier, VT_REASON, 1) &&
+           VerifyOffset(verifier, VT_MESSAGE) &&
+           verifier.VerifyString(message()) &&
+           verifier.EndTable();
+  }
+};
+
+struct KickBuilder {
+  typedef Kick Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_reason(webspace::proto::KickReason reason) {
+    fbb_.AddElement<uint8_t>(Kick::VT_REASON, static_cast<uint8_t>(reason), 0);
+  }
+  void add_message(::flatbuffers::Offset<::flatbuffers::String> message) {
+    fbb_.AddOffset(Kick::VT_MESSAGE, message);
+  }
+  explicit KickBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<Kick> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<Kick>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<Kick> CreateKick(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    webspace::proto::KickReason reason = webspace::proto::KickReason::Unknown,
+    ::flatbuffers::Offset<::flatbuffers::String> message = 0) {
+  KickBuilder builder_(_fbb);
+  builder_.add_message(message);
+  builder_.add_reason(reason);
+  return builder_.Finish();
+}
+
+struct Kick::Traits {
+  using type = Kick;
+  static auto constexpr Create = CreateKick;
+};
+
+inline ::flatbuffers::Offset<Kick> CreateKickDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    webspace::proto::KickReason reason = webspace::proto::KickReason::Unknown,
+    const char *message = nullptr) {
+  auto message__ = message ? _fbb.CreateString(message) : 0;
+  return webspace::proto::CreateKick(
+      _fbb,
+      reason,
+      message__);
+}
+
+/// Something the server refused; the connection stays open.
+struct Error FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef ErrorBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_CODE = 4,
+    VT_MESSAGE = 6
+  };
+  webspace::proto::ErrorCode code() const {
+    return static_cast<webspace::proto::ErrorCode>(GetField<uint16_t>(VT_CODE, 0));
+  }
+  const ::flatbuffers::String *message() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_MESSAGE);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint16_t>(verifier, VT_CODE, 2) &&
+           VerifyOffset(verifier, VT_MESSAGE) &&
+           verifier.VerifyString(message()) &&
+           verifier.EndTable();
+  }
+};
+
+struct ErrorBuilder {
+  typedef Error Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_code(webspace::proto::ErrorCode code) {
+    fbb_.AddElement<uint16_t>(Error::VT_CODE, static_cast<uint16_t>(code), 0);
+  }
+  void add_message(::flatbuffers::Offset<::flatbuffers::String> message) {
+    fbb_.AddOffset(Error::VT_MESSAGE, message);
+  }
+  explicit ErrorBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<Error> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<Error>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<Error> CreateError(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    webspace::proto::ErrorCode code = webspace::proto::ErrorCode::Unknown,
+    ::flatbuffers::Offset<::flatbuffers::String> message = 0) {
+  ErrorBuilder builder_(_fbb);
+  builder_.add_message(message);
+  builder_.add_code(code);
+  return builder_.Finish();
+}
+
+struct Error::Traits {
+  using type = Error;
+  static auto constexpr Create = CreateError;
+};
+
+inline ::flatbuffers::Offset<Error> CreateErrorDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    webspace::proto::ErrorCode code = webspace::proto::ErrorCode::Unknown,
+    const char *message = nullptr) {
+  auto message__ = message ? _fbb.CreateString(message) : 0;
+  return webspace::proto::CreateError(
+      _fbb,
+      code,
+      message__);
+}
+
 struct Envelope FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   typedef EnvelopeBuilder Builder;
   struct Traits;
@@ -226,8 +1654,10 @@ struct Envelope FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_MESSAGE_TYPE = 6,
     VT_MESSAGE = 8
   };
+  /// Default Unknown so the version is always written: a default of Current
+  /// would be left out of the buffer and read back as the reader's own version.
   webspace::proto::ProtocolVersion version() const {
-    return static_cast<webspace::proto::ProtocolVersion>(GetField<uint16_t>(VT_VERSION, 1));
+    return static_cast<webspace::proto::ProtocolVersion>(GetField<uint16_t>(VT_VERSION, 0));
   }
   webspace::proto::Message message_type() const {
     return static_cast<webspace::proto::Message>(GetField<uint8_t>(VT_MESSAGE_TYPE, 0));
@@ -241,6 +1671,39 @@ struct Envelope FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   }
   const webspace::proto::Pong *message_as_Pong() const {
     return message_type() == webspace::proto::Message::Pong ? static_cast<const webspace::proto::Pong *>(message()) : nullptr;
+  }
+  const webspace::proto::Hello *message_as_Hello() const {
+    return message_type() == webspace::proto::Message::Hello ? static_cast<const webspace::proto::Hello *>(message()) : nullptr;
+  }
+  const webspace::proto::Welcome *message_as_Welcome() const {
+    return message_type() == webspace::proto::Message::Welcome ? static_cast<const webspace::proto::Welcome *>(message()) : nullptr;
+  }
+  const webspace::proto::Input *message_as_Input() const {
+    return message_type() == webspace::proto::Message::Input ? static_cast<const webspace::proto::Input *>(message()) : nullptr;
+  }
+  const webspace::proto::Snapshot *message_as_Snapshot() const {
+    return message_type() == webspace::proto::Message::Snapshot ? static_cast<const webspace::proto::Snapshot *>(message()) : nullptr;
+  }
+  const webspace::proto::Join *message_as_Join() const {
+    return message_type() == webspace::proto::Message::Join ? static_cast<const webspace::proto::Join *>(message()) : nullptr;
+  }
+  const webspace::proto::Leave *message_as_Leave() const {
+    return message_type() == webspace::proto::Message::Leave ? static_cast<const webspace::proto::Leave *>(message()) : nullptr;
+  }
+  const webspace::proto::Chat *message_as_Chat() const {
+    return message_type() == webspace::proto::Message::Chat ? static_cast<const webspace::proto::Chat *>(message()) : nullptr;
+  }
+  const webspace::proto::ObjectState *message_as_ObjectState() const {
+    return message_type() == webspace::proto::Message::ObjectState ? static_cast<const webspace::proto::ObjectState *>(message()) : nullptr;
+  }
+  const webspace::proto::Emote *message_as_Emote() const {
+    return message_type() == webspace::proto::Message::Emote ? static_cast<const webspace::proto::Emote *>(message()) : nullptr;
+  }
+  const webspace::proto::Kick *message_as_Kick() const {
+    return message_type() == webspace::proto::Message::Kick ? static_cast<const webspace::proto::Kick *>(message()) : nullptr;
+  }
+  const webspace::proto::Error *message_as_Error() const {
+    return message_type() == webspace::proto::Message::Error ? static_cast<const webspace::proto::Error *>(message()) : nullptr;
   }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
@@ -261,12 +1724,56 @@ template<> inline const webspace::proto::Pong *Envelope::message_as<webspace::pr
   return message_as_Pong();
 }
 
+template<> inline const webspace::proto::Hello *Envelope::message_as<webspace::proto::Hello>() const {
+  return message_as_Hello();
+}
+
+template<> inline const webspace::proto::Welcome *Envelope::message_as<webspace::proto::Welcome>() const {
+  return message_as_Welcome();
+}
+
+template<> inline const webspace::proto::Input *Envelope::message_as<webspace::proto::Input>() const {
+  return message_as_Input();
+}
+
+template<> inline const webspace::proto::Snapshot *Envelope::message_as<webspace::proto::Snapshot>() const {
+  return message_as_Snapshot();
+}
+
+template<> inline const webspace::proto::Join *Envelope::message_as<webspace::proto::Join>() const {
+  return message_as_Join();
+}
+
+template<> inline const webspace::proto::Leave *Envelope::message_as<webspace::proto::Leave>() const {
+  return message_as_Leave();
+}
+
+template<> inline const webspace::proto::Chat *Envelope::message_as<webspace::proto::Chat>() const {
+  return message_as_Chat();
+}
+
+template<> inline const webspace::proto::ObjectState *Envelope::message_as<webspace::proto::ObjectState>() const {
+  return message_as_ObjectState();
+}
+
+template<> inline const webspace::proto::Emote *Envelope::message_as<webspace::proto::Emote>() const {
+  return message_as_Emote();
+}
+
+template<> inline const webspace::proto::Kick *Envelope::message_as<webspace::proto::Kick>() const {
+  return message_as_Kick();
+}
+
+template<> inline const webspace::proto::Error *Envelope::message_as<webspace::proto::Error>() const {
+  return message_as_Error();
+}
+
 struct EnvelopeBuilder {
   typedef Envelope Table;
   ::flatbuffers::FlatBufferBuilder &fbb_;
   ::flatbuffers::uoffset_t start_;
   void add_version(webspace::proto::ProtocolVersion version) {
-    fbb_.AddElement<uint16_t>(Envelope::VT_VERSION, static_cast<uint16_t>(version), 1);
+    fbb_.AddElement<uint16_t>(Envelope::VT_VERSION, static_cast<uint16_t>(version), 0);
   }
   void add_message_type(webspace::proto::Message message_type) {
     fbb_.AddElement<uint8_t>(Envelope::VT_MESSAGE_TYPE, static_cast<uint8_t>(message_type), 0);
@@ -287,7 +1794,7 @@ struct EnvelopeBuilder {
 
 inline ::flatbuffers::Offset<Envelope> CreateEnvelope(
     ::flatbuffers::FlatBufferBuilder &_fbb,
-    webspace::proto::ProtocolVersion version = webspace::proto::ProtocolVersion::Current,
+    webspace::proto::ProtocolVersion version = webspace::proto::ProtocolVersion::Unknown,
     webspace::proto::Message message_type = webspace::proto::Message::NONE,
     ::flatbuffers::Offset<void> message = 0) {
   EnvelopeBuilder builder_(_fbb);
@@ -314,6 +1821,50 @@ inline bool VerifyMessage(::flatbuffers::VerifierTemplate<B> &verifier, const vo
     }
     case Message::Pong: {
       auto ptr = reinterpret_cast<const webspace::proto::Pong *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message::Hello: {
+      auto ptr = reinterpret_cast<const webspace::proto::Hello *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message::Welcome: {
+      auto ptr = reinterpret_cast<const webspace::proto::Welcome *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message::Input: {
+      auto ptr = reinterpret_cast<const webspace::proto::Input *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message::Snapshot: {
+      auto ptr = reinterpret_cast<const webspace::proto::Snapshot *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message::Join: {
+      auto ptr = reinterpret_cast<const webspace::proto::Join *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message::Leave: {
+      auto ptr = reinterpret_cast<const webspace::proto::Leave *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message::Chat: {
+      auto ptr = reinterpret_cast<const webspace::proto::Chat *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message::ObjectState: {
+      auto ptr = reinterpret_cast<const webspace::proto::ObjectState *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message::Emote: {
+      auto ptr = reinterpret_cast<const webspace::proto::Emote *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message::Kick: {
+      auto ptr = reinterpret_cast<const webspace::proto::Kick *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message::Error: {
+      auto ptr = reinterpret_cast<const webspace::proto::Error *>(obj);
       return verifier.VerifyTable(ptr);
     }
     default: return true;

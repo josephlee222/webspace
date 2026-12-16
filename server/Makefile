@@ -26,4 +26,4 @@ test:
 	go test -race ./...
 
 docker:
-	docker build --build-arg VERSION=$(VERSION) -t webspace/wsd:$(VERSION) .
+	docker build --build-arg VERSION=$(VERSION) -t webspace/wsd:$(VERSION) -f Dockerfile ..

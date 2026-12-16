@@ -50,7 +50,8 @@ func test_open_by_address_then_back_and_forward() -> void:
 	r = await back.wait()
 	assert_eq(_runtime.current_manifest.title, "Plaza")
 	assert_true(_runtime.history.can_forward())
-	assert_eq(_runtime.get_children().size(), 1, "the old space was freed")
+	var spaces := _runtime.get_children().filter(func(c: Node) -> bool: return c is Node3D)
+	assert_eq(spaces.size(), 1, "the old space was freed")
 
 
 func test_errors_have_kinds() -> void:

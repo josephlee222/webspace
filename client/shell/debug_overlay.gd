@@ -12,6 +12,9 @@ extends CanvasLayer
 @export var tap_max_sec := 0.35
 
 var label: Label
+## Optional, shown when set: render scale, fps cap, chunk streaming.
+var quality: QualityManager
+var chunks: ChunkStreamer
 
 var _since_refresh := 0.0
 var _worst_frame_ms := 0.0
@@ -68,7 +71,20 @@ func refresh() -> void:
 		"memory %s   video %s" % [
 			_bytes(p.get_monitor(p.MEMORY_STATIC)), _bytes(p.get_monitor(p.RENDER_VIDEO_MEM_USED))],
 		"%s · %s" % [RenderingServer.get_current_rendering_driver_name(), RenderingServer.get_video_adapter_name()],
+		_runtime_line(),
 	]))
+
+
+func _runtime_line() -> String:
+	var parts := PackedStringArray()
+	if quality:
+		parts.append("3D scale %.2f   tier %s   cap %s" % [
+			quality.render_scale,
+			QualityManager.Tier.keys()[quality.tier].to_lower(),
+			"%d fps" % quality.fps_cap if quality.fps_cap > 0 else "none"])
+	if chunks:
+		parts.append("chunks %d loaded, %d loading" % [chunks.loaded_ids().size(), chunks.in_flight()])
+	return "   ".join(parts)
 
 
 func _input(event: InputEvent) -> void:

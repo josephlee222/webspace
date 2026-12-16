@@ -14,6 +14,8 @@ target_sources(webspace PRIVATE
     src/core_bindings.hpp
     src/deep_links.cpp
     src/deep_links.hpp
+    src/device_thermal.cpp
+    src/device_thermal.hpp
     src/godot_http.cpp
     src/godot_http.hpp
     src/godot_websocket.cpp
@@ -29,12 +31,13 @@ target_sources(webspace PRIVATE
 )
 target_link_libraries(webspace PRIVATE webspace_core godot-cpp)
 
-# Per-OS hooks behind the deep_links interface (CLAUDE.md rule 6).
+# Per-OS hooks behind the deep_links and thermal interfaces (CLAUDE.md rule 6).
 if(WEBSPACE_PLATFORM STREQUAL "ios")
     enable_language(OBJCXX)
-    target_sources(webspace PRIVATE src/platform/deep_links_ios.mm)
+    target_sources(webspace PRIVATE src/platform/deep_links_ios.mm src/platform/device_thermal_ios.mm)
     target_compile_definitions(webspace PRIVATE WEBSPACE_IOS)
-    set_source_files_properties(src/platform/deep_links_ios.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    set_source_files_properties(src/platform/deep_links_ios.mm src/platform/device_thermal_ios.mm
+        PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 endif()
 
 get_target_property(GODOTCPP_SUFFIX godot-cpp GODOTCPP_SUFFIX)

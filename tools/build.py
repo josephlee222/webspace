@@ -327,8 +327,10 @@ def cmd_smoke(apk: Path, timeout: int, shot: Path) -> None:
     run(adb, "install", "-r", "-g", apk)
     run(adb, "logcat", "-c")
     run(adb, "shell", "am", "force-stop", ANDROID_PACKAGE)
-    run(adb, "shell", "am", "start", "-W", "-n", launcher_activity(adb),
-        "--esa", "command_line_params", "--,--space=res://spaces/plaza/scene.glb")
+    # The android-emulator preset opens the plaza through its command_line/
+    # extra_args: Android drops command-line extras sent to exported
+    # activities, so `am start --esa` can't pass them.
+    run(adb, "shell", "am", "start", "-W", "-n", launcher_activity(adb))
     deadline = time.monotonic() + timeout
     log = ""
     while time.monotonic() < deadline:

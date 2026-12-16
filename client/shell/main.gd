@@ -47,6 +47,10 @@ var menu: AppMenu
 var mouse_look: MouseLook
 var instance: SingleInstance
 var window_state: WindowState
+var lifecycle: AppLifecycle
+## When the last "Press Back again to leave" was shown (msec), or 0.
+var _back_armed_msec := 0
+const BACK_AGAIN_MS := 2000
 var _recapture := false  # the menu was opened from captured look
 ## Settings file (tests point it elsewhere).
 var settings_path := UserSettings.PATH
@@ -123,6 +127,13 @@ func _ready() -> void:
 	shell.history_requested.connect(show_history)
 	_start_presence()
 	overlay.attach(runtime, presence, respawner)
+	lifecycle = AppLifecycle.new()
+	add_child(lifecycle)
+	lifecycle.paused.connect(presence.on_paused)
+	lifecycle.resumed.connect(presence.on_resumed)
+	lifecycle.paused.connect(func() -> void:
+		if touch:
+			touch.release_all())
 	_build_places_ui()
 	_build_hud()
 	_build_desktop()
@@ -216,6 +227,10 @@ func _build_hud() -> void:
 	stick_hint.theme_type_variation = &"CaptionLabel"
 	stick_hint.text = "Move: touch anywhere on the left"
 	stick_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Over the world, like the chat log: readable on a light floor (U7).
+	stick_hint.add_theme_color_override("font_color", Ui.color(&"text"))
+	stick_hint.add_theme_constant_override("outline_size", roundi(Ui.dp(4)))
+	stick_hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	hud.register(stick_hint, HudLayout.Slot.HINT)
 	touch.stick_used.connect(func() -> void:
 		stick_hint.set_meta(&"used", true)
@@ -360,9 +375,18 @@ func handle_back() -> void:
 	elif not _on_start and runtime.history and runtime.history.can_back():
 		runtime.back()
 	elif not _on_start:
-		go_home()
+		# No history: one Back is easy to hit by accident (edge swipes while
+		# walking), so the first one only warns (review U1).
+		var now := Time.get_ticks_msec()
+		if _back_armed_msec > 0 and now - _back_armed_msec <= BACK_AGAIN_MS:
+			_back_armed_msec = 0
+			go_home()
+		else:
+			_back_armed_msec = now
+			Toast.say(ui, "Press Back again to leave")
 	else:
-		get_tree().quit()
+		# Android apps go to the background on Back; desktops quit (B8).
+		Platform.move_to_background(get_tree())
 
 
 func _notification(what: int) -> void:
@@ -396,6 +420,9 @@ func _show_start_page(on: bool) -> void:
 	shell.bar.visible = not on
 	# Spaces are landscape on phones; the start page turns freely.
 	Platform.lock_landscape(not on)
+	# Awake while in a space; the start page lets the screen sleep (B10).
+	Platform.keep_screen_on(not on)
+	_back_armed_msec = 0
 	if on:
 		avatar.process_mode = Node.PROCESS_MODE_DISABLED
 		curtain.visible = true

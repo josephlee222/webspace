@@ -24,7 +24,10 @@ const MAX_LENGTH := 2048
 ## The link the app was launched with, or "".
 var launch_link := ""
 
-var _last_android_link := ""
+## Identity of the last Android intent read. A tap on a link delivers a new
+## Intent object, so the same address twice still opens twice (review B5);
+## a resume with the old intent does not.
+var _last_intent_id := 0
 
 
 func _ready() -> void:
@@ -57,10 +60,9 @@ static func is_deep_link(text: String) -> bool:
 func _pending_links() -> PackedStringArray:
 	var out := PackedStringArray()
 	if OS.has_feature("android"):
-		var link := _android_intent_link()
-		# The same intent stays attached to the activity across resumes.
-		if link != "" and link != _last_android_link:
-			_last_android_link = link
+		var intent := _android_intent()
+		var link := accept_intent(intent.get("link", ""), intent.get("id", 0))
+		if link != "":
 			out.append(link)
 	if ClassDB.class_exists("DeepLinkInbox"):
 		out.append_array(ClassDB.class_call_static("DeepLinkInbox", "take"))
@@ -77,17 +79,30 @@ func _first(links: PackedStringArray) -> String:
 	return links[0] if not links.is_empty() else ""
 
 
-func _android_intent_link() -> String:
-	if not Engine.has_singleton("AndroidRuntime"):
+## The link of an Android intent with identity `id`, once per intent: the
+## same intent stays attached to the activity across resumes.
+func accept_intent(link: String, id: int) -> String:
+	if link == "" or id == _last_intent_id:
 		return ""
+	_last_intent_id = id
+	return link
+
+
+## {link, id} of the activity's intent ({} when there is none).
+func _android_intent() -> Dictionary:
+	if not Engine.has_singleton("AndroidRuntime"):
+		return {}
 	var activity = Engine.get_singleton("AndroidRuntime").getActivity()
 	if activity == null:
-		return ""
+		return {}
 	var intent = activity.getIntent()
 	if intent == null:
-		return ""
+		return {}
 	var data = intent.getDataString()
-	return str(data) if data != null else ""
+	if data == null:
+		return {}
+	# Intent doesn't override hashCode(): this is the object's identity.
+	return {"link": str(data), "id": int(intent.hashCode())}
 
 
 ## Windows: point HKCU\Software\Classes\webspace at this executable. Runs on

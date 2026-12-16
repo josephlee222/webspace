@@ -51,6 +51,55 @@ static func lock_landscape(on: bool) -> void:
 	)
 
 
+## Sends the app to the background, as Back on a home screen does on
+## Android (review B8): the next open is a warm start. Quits elsewhere.
+static func move_to_background(tree: SceneTree) -> void:
+	var activity := _android_activity()
+	if activity:
+		_on_ui_thread(func() -> void: activity.moveTaskToBack(true))
+	else:
+		tree.quit()
+
+
+## Android 10+: screen-pixel rects where the edge Back swipe is turned off,
+## so a thumb near the edge moves the stick instead of leaving (review U1).
+## Android allows at most 200 dp per edge. Empty clears. No-op elsewhere.
+static func set_gesture_exclusion(rects: Array[Rect2i]) -> void:
+	var activity := _android_activity()
+	if activity == null:
+		return
+	var list_class: Object = JavaClassWrapper.wrap("java.util.ArrayList")
+	var rect_class: Object = JavaClassWrapper.wrap("android.graphics.Rect")
+	if list_class == null or rect_class == null:
+		return
+	var list: Object = list_class.ArrayList()
+	for r in rects:
+		list.add(rect_class.Rect(r.position.x, r.position.y, r.end.x, r.end.y))
+	_on_ui_thread(func() -> void:
+		var view: Object = activity.getWindow().getDecorView()
+		if view:
+			view.setSystemGestureExclusionRects(list))
+
+
+## Keeps the screen awake (in a space) or lets it sleep (review B10).
+static func keep_screen_on(on: bool) -> void:
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.screen_set_keep_on(on)
+
+
+static func _android_activity() -> Object:
+	if not OS.has_feature("android") or not Engine.has_singleton("AndroidRuntime"):
+		return null
+	return Engine.get_singleton("AndroidRuntime").getActivity()
+
+
+## Android views and the task stack belong to the UI thread.
+static func _on_ui_thread(f: Callable) -> void:
+	var runtime: Object = Engine.get_singleton("AndroidRuntime")
+	var activity: Object = runtime.getActivity()
+	activity.runOnUiThread(runtime.createRunnableFromGodotCallable(f))
+
+
 ## Height of the on-screen keyboard in screen pixels (0 when hidden).
 static func keyboard_height() -> int:
 	return DisplayServer.virtual_keyboard_get_height()

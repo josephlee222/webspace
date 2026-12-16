@@ -25,6 +25,8 @@ signal kicked(message: String)
 signal problem(kind: String, message: String)
 
 ## Every kind `problem` can carry (ErrorCatalog has an entry for each).
+## Seconds in the background before the room is left.
+const PAUSE_GRACE_S := 10.0
 const PROBLEM_KINDS := ["connection_lost", "needs_password", "kicked", "banned", "not_allowed", "replaced", "room_full"]
 ## Kick reasons from proto/webspace.fbs (KickReason).
 const KICK_KICKED := 1
@@ -125,6 +127,23 @@ func leave() -> void:
 	set_process(false)
 	set_physics_process(false)
 	_set_state("idle", "")
+
+
+## The app went to the background (AppLifecycle.paused): the room is left
+## after PAUSE_GRACE_S unless the app comes back first (review B6), so
+## others don't see a frozen avatar and the socket stops using battery.
+func on_paused() -> void:
+	if room and room.has_method(&"pause"):
+		room.pause(int(PAUSE_GRACE_S * 1000.0))
+
+
+## Back from the background: if the room was left meanwhile, join it again,
+## with the reconnecting banner up until it is.
+func on_resumed() -> void:
+	if room == null or not room.has_method(&"resume"):
+		return
+	if room.resume() and rejoin():
+		_report("connection_lost", "Reconnecting after the app was in the background")
 
 
 func send_chat(text: String) -> void:

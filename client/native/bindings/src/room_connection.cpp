@@ -136,6 +136,8 @@ void RoomConnection::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_rtt_ms"), &RoomConnection::get_rtt_ms);
     ClassDB::bind_method(D_METHOD("get_public_key"), &RoomConnection::get_public_key);
     ClassDB::bind_method(D_METHOD("get_stats"), &RoomConnection::get_stats);
+    ClassDB::bind_method(D_METHOD("pause", "grace_ms"), &RoomConnection::pause);
+    ClassDB::bind_method(D_METHOD("resume"), &RoomConnection::resume);
     ClassDB::bind_method(D_METHOD("set_simulated_latency_ms", "ms"), &RoomConnection::set_simulated_latency_ms);
     ClassDB::bind_method(D_METHOD("get_simulated_latency_ms"), &RoomConnection::get_simulated_latency_ms);
     ClassDB::bind_static_method("RoomConnection", D_METHOD("public_key_of", "seed"), &RoomConnection::public_key_of);
@@ -177,6 +179,8 @@ bool RoomConnection::start(const String& session_url, const String& space_path, 
     presence_.reset();
     delayed_.clear();
     quit_ = false;
+    leave_at_us_ = 0;
+    left_paused_ = false;
     thread_ = std::thread([this] { run(); });
     return true;
 }
@@ -210,6 +214,12 @@ void RoomConnection::run() {
             in_.has_pose = in_.teleport = in_.has_password = false;
             in_.chats.clear();
             in_.emotes.clear();
+        }
+        const int64_t leave_at = leave_at_us_.load();
+        if (leave_at > 0 && now_us() >= leave_at) {
+            leave_at_us_ = 0;
+            left_paused_ = true;
+            client_->stop();  // the next step sends Leave and stops
         }
         client_->step(now_us());  // may block on the session request
         auto events = client_->take_events();
@@ -319,6 +329,16 @@ Dictionary RoomConnection::get_stats() const {
     d["tick_rate"] = static_cast<int64_t>(tick_rate_);
     d["protocol"] = static_cast<int64_t>(core::RoomClient::protocol_version());
     return d;
+}
+
+void RoomConnection::pause(int64_t grace_ms) {
+    if (!thread_.joinable()) return;
+    leave_at_us_ = now_us() + std::max<int64_t>(grace_ms, 0) * 1000 + 1;
+}
+
+bool RoomConnection::resume() {
+    leave_at_us_ = 0;
+    return left_paused_.exchange(false);
 }
 
 void RoomConnection::set_simulated_latency_ms(int64_t ms) {

@@ -13,7 +13,13 @@ extends Control
 ## button) is left to that control. The node feeds a MoveInput; it holds no game logic.
 ## It hides itself on devices without a touchscreen unless `always_show`.
 
-@export var move_input: MoveInput
+@export var move_input: MoveInput:
+	set(v):
+		if move_input and move_input.suspended_changed.is_connected(_on_suspended):
+			move_input.suspended_changed.disconnect(_on_suspended)
+		move_input = v
+		if v:
+			v.suspended_changed.connect(_on_suspended)
 ## Stick radius in pixels at 1x UI scale; full deflection at this distance.
 @export var stick_radius := 90.0
 ## Look speed for drags, radians per pixel.
@@ -26,6 +32,12 @@ extends Control
 signal stick_used
 
 const _NO_FINGER := -1
+## Touches that start this close to the left edge are left to Android's
+## Back swipe, not the stick (review U1).
+const EDGE_DP := 24.0
+## Height of the left-edge band where the Back swipe is turned off (Android
+## allows 200 dp per edge), above the bottom gesture bar.
+const EXCLUSION_DP := 200.0
 
 var _stick_finger := _NO_FINGER
 var _stick_origin := Vector2.ZERO
@@ -39,6 +51,55 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE  # never steal mouse clicks on desktop
 	visible = always_show or has_touch()
+	visibility_changed.connect(_on_visibility_changed)
+	resized.connect(_update_exclusion)
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		release_all()
+
+
+## Lets go of every finger: the stick stops and looking ends. Called when the
+## controls hide, the app pauses or loses focus, and typing starts, because
+## the finger's lift may never reach us then (review B1).
+func release_all() -> void:
+	var had := _stick_finger != _NO_FINGER or not _look_fingers.is_empty()
+	_stick_finger = _NO_FINGER
+	_look_fingers.clear()
+	_pinch_dist = 0.0
+	if move_input:
+		move_input.release_touch()
+	if had:
+		queue_redraw()
+
+
+func _on_suspended(on: bool) -> void:
+	if on:
+		release_all()
+
+
+func _on_visibility_changed() -> void:
+	if not is_visible_in_tree():
+		release_all()
+	_update_exclusion()
+
+
+## The left-edge band in screen pixels where Back swipes are off while the
+## stick is usable.
+func exclusion_rects() -> Array[Rect2i]:
+	var out: Array[Rect2i] = []
+	if not is_visible_in_tree() or size.y <= 0.0:
+		return out
+	var h := get_viewport_rect().size.y
+	var band := Rect2(0.0, maxf(h - Ui.dp(EXCLUSION_DP + 48.0), 0.0), Ui.dp(48.0), Ui.dp(EXCLUSION_DP))
+	var px := Ui._canvas_scale()
+	out.append(Rect2i(Vector2i(band.position * px), Vector2i(band.size * px)))
+	return out
+
+
+func _update_exclusion() -> void:
+	Platform.set_gesture_exclusion(exclusion_rects())
 
 
 ## A touchscreen is present (phones, tablets, touch laptops).
@@ -71,6 +132,8 @@ func _on_touch(e: InputEventScreenTouch) -> bool:
 	if e.pressed:
 		if _gui_at(e.position):
 			return false  # a button or panel under the finger gets it
+		if e.position.x < Ui.dp(EDGE_DP):
+			return false  # the system Back swipe starts here
 		if e.position.x < size.x * 0.5 and _stick_finger == _NO_FINGER:
 			_stick_finger = e.index
 			_stick_origin = e.position

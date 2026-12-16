@@ -125,7 +125,19 @@ every control at least 48 dp, inside the safe area, nothing overlapping.
 - Spaces lock phones to landscape; the start page turns freely.
 - Android Back (`main.handle_back()`): closes the topmost open node in the
   `back_closable` group (sheets, chat, settings, room card), else goes back
-  a space, else to the start page, else leaves the app.
+  a space. In a space with no history the first Back shows "Press Back
+  again to leave" and a second within 2 s goes to the start page. On the
+  start page Back sends the app to the background (`Platform.move_to_background`),
+  as Android apps do; desktops quit.
+- The move stick ignores touches within 24 dp of the left edge, and on
+  Android 10+ a 200 dp band of the left edge has the Back swipe turned off
+  (`Platform.set_gesture_exclusion`). The stick lets go of its finger when
+  the touch controls hide, typing starts, or the app pauses or loses focus.
+- `AppLifecycle` (`client/platform/`) turns app pause and resume into
+  signals. In a room, `PresenceSync.on_paused()` asks the room thread to
+  leave after 10 s in the background; on resume it joins again with the
+  reconnecting banner up.
+- The screen stays awake only while a space is open.
 
 ## Settings
 

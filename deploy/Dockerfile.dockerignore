@@ -1,0 +1,7 @@
+# Only what deploy/Dockerfile copies.
+*
+!server/
+!samples/
+!tools/gltfgen/
+**/__pycache__
+**/*.glb

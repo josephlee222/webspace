@@ -2,10 +2,10 @@ name: server
 
 on:
   pull_request:
-    paths: ["server/**", ".github/workflows/server.yml"]
+    paths: ["server/**", "deploy/**", "samples/**", "tools/gltfgen/**", ".github/workflows/server.yml"]
   push:
     branches: [main]
-    paths: ["server/**", ".github/workflows/server.yml"]
+    paths: ["server/**", "deploy/**", "samples/**", "tools/gltfgen/**", ".github/workflows/server.yml"]
 
 concurrency:
   group: server-${{ github.ref }}
@@ -89,3 +89,15 @@ jobs:
           build-args: VERSION=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      # The hosting image (deploy/Dockerfile): wsd plus the sample spaces.
+      - name: Build hosting image and check it serves plaza
+        run: |
+          docker build -f deploy/Dockerfile -t webspace-demo .
+          docker run -d --name demo -p 8080:8080 webspace-demo
+          for _ in $(seq 1 20); do
+            curl -sf -H 'Accept: application/webspace+json' http://127.0.0.1:8080/plaza > m.json && break
+            sleep 1
+          done
+          grep -q '"Plaza"' m.json
+          curl -sf -o /dev/null http://127.0.0.1:8080/plaza/scene.glb
+          docker rm -f demo

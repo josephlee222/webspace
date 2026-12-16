@@ -1,0 +1,24 @@
+# Portals (OMI_link)
+
+A glTF node with the [`OMI_link`](https://github.com/omigroup/gltf-extensions/tree/main/extensions/2.0/OMI_link) extension becomes a walk-through portal.
+
+```json
+{
+  "name": "ToGallery",
+  "translation": [0, 0, -6],
+  "extensions": { "OMI_link": { "uri": "../gallery" } },
+  "extras": { "ws:title": "Gallery", "ws:portal_size": [1.6, 2.4, 0.6] }
+}
+```
+
+- `uri` is resolved against the manifest URL (for example `/plaza/space.json`), so `../gallery` is a sibling space. Absolute `https://` and `webspace://` links work too. A link that does not parse is disabled, not followed.
+- `#name` (or `space.json#name`) moves the avatar to the spawn point `name` in the same space, without a card and without a history entry.
+- The trigger is a box of `ws:portal_size` metres (default 1.6 x 2.4 x 0.6, each side clamped to 0.2–50) with its bottom on the node's origin. The node's +Z is the front: people coming back through the portal appear 1 m in front of it, facing away.
+- If the node has no mesh, the client draws a translucent pane so the portal can be seen.
+- `ws:title` is shown on the preview card until the target's manifest answers.
+
+## In the client
+
+Stepping in shows a preview card for 1 second (title, host, thumbnail); stepping out cancels. The host is always shown, and a portal to another server is labelled "Another server". When the card finishes, the client opens the target and records the way back on the current history entry, so Back returns to the portal instead of the space's default spawn.
+
+Code: `client/runtime/gltf_ext/omi_link_extension.gd`, `client/runtime/portal.gd`, `client/shell/portal_card.gd`, `SpaceRuntime.open_portal()`. History state: `webspace::core::History::set_state()`.

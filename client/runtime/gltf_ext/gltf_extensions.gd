@@ -10,6 +10,7 @@ extends RefCounted
 const EXTENSIONS: Array[Script] = [
 	preload("res://runtime/gltf_ext/ws_collide_extension.gd"),
 	preload("res://runtime/gltf_ext/omi_spawn_point_extension.gd"),
+	preload("res://runtime/gltf_ext/omi_link_extension.gd"),
 ]
 
 static var _registered := false

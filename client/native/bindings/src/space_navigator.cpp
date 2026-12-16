@@ -140,6 +140,8 @@ void NavigationHistory::_bind_methods() {
     godot::ClassDB::bind_method(D_METHOD("forward"), &NavigationHistory::forward);
     godot::ClassDB::bind_method(D_METHOD("current"), &NavigationHistory::current);
     godot::ClassDB::bind_method(D_METHOD("size"), &NavigationHistory::size);
+    godot::ClassDB::bind_method(D_METHOD("set_state", "state"), &NavigationHistory::set_state);
+    godot::ClassDB::bind_method(D_METHOD("state"), &NavigationHistory::state);
 }
 
 void NavigationHistory::visit(const String& url) {
@@ -156,6 +158,12 @@ String NavigationHistory::forward() {
 }
 String NavigationHistory::current() const {
     return to_godot(h_.current());
+}
+void NavigationHistory::set_state(const String& state) {
+    h_.set_state(to_std(state));
+}
+String NavigationHistory::state() const {
+    return to_godot(h_.state());
 }
 
 }  // namespace webspace

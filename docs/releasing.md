@@ -2,13 +2,30 @@
 
 A release is a `v<version>` tag on `main`; `.github/workflows/release.yml` builds and publishes everything from it.
 
-1. Bump `VERSION` (for example `0.2.0`) in a pull request and merge it. The release workflow refuses a tag that differs from `VERSION`.
-2. Start the release, either way:
-   - **No git needed** (works from a phone browser or the GitHub app): Actions > release > Run workflow, branch `main`, tick **Publish**, Run. The workflow tags `v<VERSION>` on that commit itself and refuses a tag that already exists.
-   - **With git**: `git tag v0.2.0 && git push origin v0.2.0`.
+## From a phone (one tap)
 
-   Don't create the release on GitHub's Releases page by hand: the workflow creates it, and fails if it already exists.
-3. The workflow builds, then publishes a GitHub release (marked pre-release while the version is 0.x) with:
+1. On github.com or in the GitHub app: **Actions > release > Run workflow**, branch `main`.
+2. Tick **Publish** and pick **bump**: `patch` (0.1.2 to 0.1.3, the default), `minor` (0.2.0), `major` (1.0.0), or `none` to release `VERSION` as it is.
+3. **Run workflow**. That is all; no version pull request first.
+
+The run then:
+
+- waits for main's checks that are still running, and refuses to release if main's latest checks failed (fix or re-run them, then start again);
+- refuses if the new tag already exists;
+- reuses the Windows, Android and iOS libraries that main's checks built from the same sources, and builds only the ones it can't reuse;
+- once every file is built, commits **Release x.y.z** (the new `VERSION`, `client/project.godot` and preset version names) to `main`, tags that commit and publishes the release with notes listing the pull requests merged since the last one.
+
+If the run fails after the **Release x.y.z** commit reached `main` (it says so in the "Create the release" step), run it again with bump `none`.
+
+## With git
+
+Bump the version locally with `python tools/build.py version --bump patch` (or `--set 0.2.0`), merge that, then `git tag v0.2.0 && git push origin v0.2.0`. The workflow refuses a tag that differs from `VERSION`.
+
+Don't create the release on GitHub's Releases page by hand: the workflow creates it, and fails if it already exists.
+
+## What a release contains
+
+The GitHub release is marked pre-release while the version is 0.x and holds:
 
 | File | What |
 | --- | --- |

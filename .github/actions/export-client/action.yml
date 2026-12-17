@@ -13,6 +13,12 @@ inputs:
   fetch-lib:
     description: Download the library artifact ("false" when this job just built it into client/bin)
     default: "true"
+  lib-run-id:
+    description: Download the library from this earlier run instead of this one (a release reusing main's build)
+    default: ""
+  github-token:
+    description: Token that can read the earlier run's artifacts (with lib-run-id)
+    default: ""
   ios-team-id:
     description: Apple team ID for the iOS preset (placeholder when empty)
     default: ""
@@ -35,11 +41,19 @@ runs:
       with:
         python-version: "3.13"
     - name: Fetch GDExtension library
-      if: inputs.fetch-lib == 'true'
+      if: inputs.fetch-lib == 'true' && inputs.lib-run-id == ''
       uses: actions/download-artifact@v4
       with:
         name: gdextension-${{ inputs.lib }}${{ inputs.release == 'true' && '-release' || '' }}
         path: client/bin
+    - name: Fetch GDExtension library from run ${{ inputs.lib-run-id }}
+      if: inputs.fetch-lib == 'true' && inputs.lib-run-id != ''
+      uses: actions/download-artifact@v4
+      with:
+        name: gdextension-${{ inputs.lib }}${{ inputs.release == 'true' && '-release' || '' }}
+        path: client/bin
+        run-id: ${{ inputs.lib-run-id }}
+        github-token: ${{ inputs.github-token }}
     - uses: ./.github/actions/setup-godot
       with:
         templates: "true"

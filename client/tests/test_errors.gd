@@ -164,7 +164,7 @@ func _notice() -> Array:
 	add_child_autofree(presence)
 	var notice := RoomNotice.new()
 	_holder(Vector2(800, 400)).add_child(notice)
-	notice.attach(presence)
+	notice.model.attach(presence)
 	return [presence, notice]
 
 

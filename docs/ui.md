@@ -1,9 +1,255 @@
 # Client UI
 
 The app's screens are Godot Control nodes styled by one theme. This page
-covers the parts every screen shares (plan M6.18, M6.15), the start page,
-places and tabs (M6.10, M6.1, M6.3), the phone layout and HUD (M6.11,
-M6.12), settings (M6.2) and error pages (M6.16).
+starts with the recipe every piece of UI follows (UI structure plan, S0 to
+S5: https://claude.ai/artifact/W3RPp7X7D8Skuwh1tbm8oM), then covers the
+parts every screen shares (plan M6.18, M6.15), the start page, places and
+tabs (M6.10, M6.1, M6.3), the phone layout and HUD (M6.11, M6.12), settings
+(M6.2), error pages (M6.16) and the debug menu.
+
+## The recipe
+
+New UI follows these rules; `python tools/build.py lint` and the GUT suite
+check them, with no exceptions left (every allow-list is empty since S5).
+
+1. **A view and a model.** Anything with data is a view (`extends Screen`,
+   or a plain Control in `client/hud/`) over a model (`extends ScreenModel`).
+   The model holds the data and the actions and talks to services
+   (`Services`, `SpaceRuntime`, `PresenceSync`, `Places`, `Settings`); the
+   view builds once, renders the model on `changed`, and calls the model's
+   methods. Views never name a service.
+2. **Someone else opens it.** Screens open through the `Router`
+   (`Router.open(&"history")`); views that live in the HUD are shown by
+   their owner (`HudController`, `App`), which also tracks them on
+   `UiStack`. A view may animate its own parts (`Motion.show(panel)`), never
+   itself.
+3. **Trees from `B`, looks from the kit.** Containers and buttons come from
+   the layout helpers (`B.vbox`, `B.card`, `B.button`...); controls from the
+   kit (`TextField`, `Text`, `ListRow`, `ListView`...); spacing from theme
+   variations; colours from `Ui.color()`; sizes from tokens or the view's
+   own named `*_DP` constants (`Ui.dp(CARD_MAX_DP)`, `Ui.dp_size(THUMB_DP)`).
+4. **Small files.** A view stays under 350 lines; split it into parts
+   (`ChatPanel` -> `ChatLog`, `ChatComposer`, `ChatHistory`, `PeopleSheet`).
+5. **The kit knows no app.** `client/ui/` never names a class from
+   `client/app/`, `client/hud/` or `client/screens/`; the app applies its
+   settings to the kit (`AppSettings`: scheme, UI size, space colours,
+   Reduce motion).
+6. **Pictures and tests in the same PR.** A changed screen updates its
+   baseline (`build.py screens --update`); a new one gets a fixture state, a
+   test file and an audit entry (below).
+
+### Where code goes
+
+| Folder | Holds |
+| --- | --- |
+| `client/app/` | The composition root (`App`) and its parts, the `Router`, `Routes`, `Screen`/`ScreenModel` bases, `Services`, `AppState`, the `Settings` store and schema, and app data: `Places`, `Tabs`, `Commands`, `UserSettings`, `ErrorCatalog`, debug tools (`app/debug/`) |
+| `client/screens/<name>/` | Screens opened through the Router: `<name>_screen.gd` + `<name>_model.gd` (start, address, history, settings, download, menu, error, debug) |
+| `client/hud/` | Views over a space: `BrowserShell` and its parts, chat (`hud/chat/`), `HudLayout`, `PortalCard`, `RoomNotice`, `TabStrip`, `DebugCard`, each with its model beside it |
+| `client/ui/` | The theme, `Ui`, `UiStack`, `Motion`, `B`, `Bind` and the kit (`client/ui/kit/`); no app knowledge |
+
+`client/shell/`, where all of this started, is gone since S5.
+
+### Screens and the router (`client/app/`, `client/screens/`)
+
+Menus, sheets and pages that open over the app are **screens** (UI structure
+plan, bundle S1). Each lives in `client/screens/<name>/` as two scripts:
+
+- `<name>_screen.gd` (`extends Screen`): the view. `build()` makes the tree
+  once from the kit and the layout helpers; `enter(args)` runs on every
+  open, `leave()` on every close; `back()` returns true when the screen
+  handled Back itself (a drill-down going up a level). It never opens or
+  closes itself with `Motion` or `UiStack`: set `show_kind`/`hide_kind`, or
+  override `present()`/`conceal()` when it wraps a `Sheet`.
+- `<name>_model.gd` (`extends ScreenModel`): data and actions. It reads
+  services from `Services` (`Services.places`, or `Services.find(name)`),
+  emits signals the app listens to (`MenuModel.command`,
+  `HistoryModel.open_requested`), and calls `notify_changed()` after a
+  change; `changed` fires once per frame however many changes came in.
+
+The `Router` autoload opens them: `Router.open(&"history")`,
+`Router.close(id)`, `Router.is_open(id)`, `Router.top()`. Routes are listed
+in `client/app/routes.gd` (screen, model, UiStack layer; `closable = false`
+for a screen Back never closes, like the start page in the HUD layer).
+Screens: `start` (HUD), `address` (phone address sheet, SHEET),
+`history` (SHEET), `settings` (PAGE), `download` (the mobile-data question,
+DIALOG), `menu` (MENU), `debug` (the full debug panel, SHEET) and `error`
+(the error page, HUD layer, not closable). A route with `host = &"under_hud"` goes into the host mounted
+with `Router.mount(node, &"under_hud")`, which the app places under the
+in-space top bar, so the error page leaves Back and the address usable.
+
+**about: pages.** An address field that gets `about:history`,
+`about:settings` (`about:settings/display`, `about:settings/when-the-app-opens`
+open a section), `about:menu` or `about:start` (also `about:home`) opens
+that screen instead of a space: `Router.open_uri(text)` returns false for
+anything else. Pages are listed in `Routes.ABOUT`; the app adds the ones it runs
+itself through `Router.about_handlers`. Unknown `about:` names show a
+snackbar. They work in the address fields only, not from `webspace://`
+links: an outside link never drives the app's own pages. Models are made on
+first use, so the app connects to them at start; views are made on first open
+into the host the app mounts (`Router.mount`), and `Router.trim()` frees the
+views of closed screens on low memory (models stay, so a screen comes back
+as it was).
+
+**Back** goes through `Router.back()` (`App.handle_back()`): the screen
+that owns the top overlay gets `back()` first, then the top overlay closes
+(`UiStack.close_top()`), and with nothing open `Router.fallback_back` runs
+(back a space, to the start page, or out of the app). `test_router.gd` holds
+the order as one table; add a row when a screen changes it.
+
+**Layout helpers.** `B` (`client/ui/build.gd`) builds trees with theme
+gaps and padding, so views read like their layout:
+`B.card(B.pad(&"Pad20", B.hbox(&"Wide", [left, right])))`; also `B.vbox`,
+`B.flow`, `B.grid(columns)`, `B.center`, `B.scroll`, `B.scrim(on_tap)`, `B.expand`, `B.width`
+(dp), `B.named`. `Bind.on(view, model.changed, refresh)` keeps a connection
+only while the view is in the tree. `ListView` (`client/ui/kit/list_view.gd`)
+shows long lists: rows are kept per key while their item is unchanged, and
+built a page (40) at a time as the list scrolls; History lists up to 500
+visits this way.
+
+**Services and state.** `Services` maps names to services so tests can swap
+in fakes (`Services.provide(Services.PLACES, fake)`, then
+`Services.restore`). `AppState` holds app-wide state screens read
+(`AppState.in_space`, `AppState.compact` with `compact_changed`); the app
+writes it, and views bind to it (`Bind.on(self, AppState.compact_changed,
+set_compact)`) instead of being told.
+
+### The app and the in-space HUD (`client/app/`, `client/hud/`)
+
+`App` (`client/app/app.gd`, the main scene `app.tscn`)
+is the composition root: it makes the runtime, avatar, presence, shell, chat
+and HUD, mounts the screens and wires them, under 250 lines with no UI logic.
+The rest lives in its parts:
+
+| Part | Does |
+| --- | --- |
+| `AppNavigation` (`app.nav`) | start page or space, opening addresses, files and the sample, Home, Back with nothing open, OS links, the mobile-data question, the error route, the curtain |
+| `HudController` (`app.hud_controller`) | HUD slots, jump button, stick hint, room notice, when touch controls show, orientation lock, camera follow, the tab strip's top inset, the status line |
+| `AppCommands` (`app.commands`) | shortcuts, the ⋯ menu's and address sheet's commands, Share |
+| `AppSettings` | binds the settings the app owns and calls every part's `bind_settings()` |
+
+In-space views sit in `client/hud/`, each a view over a model:
+
+- `BrowserShell` puts the top row together over a `SpaceModel` (the open
+  space's address, title, load phase and progress, picture, Back/Forward,
+  bookmark; it wraps `SpaceRuntime`): `SpaceToolbar` (the row),
+  `TitlePill` (phones), `LoadingCard`, plus address suggestions and the
+  `PortalCard` (over a `PortalModel`: the portal, countdown, host and why
+  it paused). The app attaches the runtime to the models
+  (`shell.space.attach(rt)`, `shell.portal_card.model.attach(rt)`); the
+  shell itself holds no runtime.
+- `ChatPanel` puts the chat together over a `ChatModel` (lines, unread,
+  people, mute, the over-world setting; it wraps `PresenceSync`): `ChatLog`
+  (over the world, and the input line on larger screens), `ChatComposer`
+  (the phone bar), `ChatHistory` (the phone's history panel, a `ListView`),
+  `PeopleSheet`. `ChatLine` makes one line's label.
+- `HudLayout` places them; `RoomNotice` shows room problems over a
+  `RoomModel` (the problem, its catalogue texts, the rejoin countdown).
+  `HudController` tracks it on UiStack's DIALOG layer and `App` tracks the
+  chat on SHEET, so Back closes them first.
+- `DebugCard` is the debug menu's compact card; the full panel is the
+  `debug` screen. Both read one `DebugModel` (below).
+
+### Adding a screen
+
+1. `python tools/build.py new-screen bookmarks [--layer SHEET|PAGE|DIALOG|MENU]`
+   writes `client/screens/bookmarks/` (view and model), a route in
+   `client/app/routes.gd` and `client/tests/test_bookmarks_screen.gd`.
+2. Fill the model (data from `Services`, actions, `notify_changed()`), then
+   the view's `build()` and `_render()` from the kit and `B`.
+3. Open it from the app (usually `AppNavigation`) or a model signal with
+   `Router.open(&"bookmarks")`.
+4. Add a fixture state (`ScreenFixtures.STATES`) and run
+   `python tools/build.py screens --update`, then `python tools/build.py lint`.
+
+### Building a screen: use the kit
+
+View scripts (`client/screens/`, `client/hud/`) build from the kit, not from raw Godot
+controls. `UiLint` (`client/ui/gallery/ui_lint.gd`, run by
+`test_ui_kit_u1.gd`) fails on these outside `client/ui/`:
+
+| Instead of | Use |
+| --- | --- |
+| `LineEdit.new()` | `TextField` (bar fields: no label, `set_action`) |
+| `TabBar` | `TabRow` |
+| `ProgressBar` | `LinearProgress` or `ProgressRing` |
+| `Label.new()` | `Text.body()`, `Text.caption()` and the other `Text` styles |
+| `StyleBoxFlat.new()` | `Card`, `Thumbnail`, a theme variation, or a new kit control |
+| `add_theme_*_override()` | A theme variation: `Pad16`, `SnugVBox`, `DangerLabel`... (add one in `theme_builder.gd` if none fits) |
+
+`UiLint.ALLOWED` is empty since U4 (and `OVERRIDES_ALLOWED` in
+`test_ui_kit2.gd` too): every view is built from the kit. An entry may only come back with a comment saying why the kit can't do
+it, and the test fails once it is no longer needed.
+
+Which component for what:
+
+| You need | Use |
+| --- | --- |
+| A page over everything with Back | `PageStack.shared().push(title, content)` |
+| A list of things to open, or a setting row | `ListRow` (`add_chevron`, `add_switch`, `add_value`, `add_trailing`; `selected` for a master list) |
+| On/off, a choice of a few, a number | `ToggleRow`, `SegmentedRow`, `SliderRow` |
+| Text input | `TextField` (label, help, error, `set_action`, `secret`) |
+| A question before something that can't be undone | `Dialog.confirm(..., Dialog.Style.DANGER)` |
+| A short "done" with maybe Undo | `Snackbar.say` |
+| A problem that stays until it's fixed | `Banner` (info, warning, error; one action) |
+| Nothing to show yet | `EmptyState` |
+| A picture, a tinted icon disc | `Thumbnail` (`fallback_icon`, `fallback_icon_color`) |
+| Status next to a title | `StatusChip`, `Badge` |
+| Waiting | `LinearProgress` (how far along), `ProgressRing` / `Spinner` (small waits), `Skeleton` (content loading) |
+| Tabs | `TabRow` (`closable` for browser tabs) |
+| A popover or bottom sheet menu | `Menu` / `MenuList`, `Sheet` |
+| Buttons | `IconButton`, `RoundButton`, or a `Button` with a variation: `AccentButton`, `TextButton`, `FlatButton`, `ChipButton`, `DangerButton`, `FlatDangerButton` |
+| Spacing | `Pad4`...`Pad40` margins; `Flush`/`Tight`/`Snug`/`Loose`/`Roomy`/`Wide` + `VBox`/`HBox`/`HFlow` |
+
+Then add the screen to `test_real_screens_pass_the_audit` (phone and desktop
+sizes, UI size 0.8 and 1.5) and, if it has rows, to a D-pad reachability test
+(`UiAudit.unreachable`).
+
+### Checks: screen pictures and structure lint
+
+Three CI checks keep screens from drifting (UI structure plan, bundle S0;
+plan doc: https://claude.ai/artifact/W3RPp7X7D8Skuwh1tbm8oM).
+
+**Screen pictures.** `client/tests/screens/screen_fixtures.gd` lists fixture
+states: the real app opened to a screen the way a person gets there (start
+page with bookmarks, history, the clear-history dialog, the menu, settings
+sections, the address sheet, error pages, the HUD in a space, room notices).
+`python tools/build.py screens` renders each one at phone (400x860 dp; spaces
+860x400) and desktop (1280x800) size in the dark scheme; the states in
+`ScreenFixtures.DEFAULTS` also in light, high contrast and UI size 1.5. Each
+picture is compared with `client/tests/screens/baseline/<name>.png`; a
+picture fails when more than 0.1% of its pixels changed (a pixel counts when a
+channel moves more than 24 of 255, so anti-aliasing noise between Mesa
+versions doesn't). `build/screens/report.html` shows baseline, new picture and
+changed pixels; CI uploads it as the `screens` artifact.
+
+- Changed a screen on purpose? Run `python tools/build.py screens --update`,
+  look at the new pictures, and commit them in the same PR.
+- New screen or state? Add a builder function and a line in
+  `ScreenFixtures.STATES`, then `--update`.
+- Variants (scheme, UI size) are written to the shot's settings file, since
+  the app applies its settings when it starts.
+- Pictures must not depend on the machine: 3D is off, transitions finish
+  before the picture, data comes from `ScreenFixtures.SEED`, and live values
+  (fps, countdowns, versions) stay out. That is why the debug panel,
+  Settings > About and the portal countdown have no states.
+- Baselines are plain git, not LFS (`.gitattributes`), so any session can
+  update them. They are rendered with Godot's OpenGL renderer on Mesa
+  (llvmpipe) under xvfb, as in CI.
+
+**Structure lint.** `python tools/build.py lint` runs `gdlint` (gdtoolkit,
+pinned in `tools/requirements.txt`, settings in `client/gdlintrc`) and two
+rule sets over the scripts: `UiLint` (build from the kit, above) and
+`ArchLint` (`client/ui/gallery/arch_lint.gd`). ArchLint flags views that reach
+into services (`SpaceRuntime`, `Places`, `PresenceSync`, `QualityManager`,
+`UserSettings`), open themselves (`Motion.show(self)`, `UiStack.track(self)`), build raw
+containers or buttons, use `Color(...)` literals or `Ui.dp(<number>)` sizes,
+grow past 350 lines, and kit scripts (`res://ui`) that name app classes.
+Views are the scripts in `client/screens/` and `client/hud/`; models
+(`*_model.gd`) and the few data files in `ArchLint.NOT_VIEWS` are not.
+`client/app/` is app code: its class names, like those of views, count for
+the kit rule. `ArchLint.ALLOWED` is empty since S5 (`test_arch_lint.gd`
+checks that it stays so): fix the code instead of allowing it. `gdformat` is not
+used: it would rewrite 114 of 147 scripts.
 
 ## Theme and UI size
 
@@ -41,9 +287,8 @@ M6.12), settings (M6.2) and error pages (M6.16).
 - Spacing without overrides: `MarginContainer` variations `Pad4` to `Pad40`
   and box variations `FlushVBox`/`HBox` (0), `Tight…` (2), `Snug…` (4),
   `Loose…` (16), `Roomy…` (24), `Wide…` (32); the default separation is 8.
-- Screens don't add theme overrides: `test_no_new_theme_overrides_in_shell`
-  keeps a per-file count of the few left (colours and sizes computed at run
-  time) and fails on new ones.
+- Views don't add theme overrides: `test_no_new_theme_overrides_in_views`
+  fails on any (`OVERRIDES_ALLOWED` is empty).
 - Font: Varela Round with a system fallback for scripts it lacks. Headings
   use the same file with synthetic bold (a FontVariation), not a second font.
 
@@ -145,110 +390,6 @@ screen's own (from its size, so a screen in part of the window still picks
 right), `Ui.size_class_for(dp)` any size. Example: the app menu shows its
 Controls column only when EXPANDED.
 
-### Screens and the router (`client/app/`, `client/screens/`)
-
-Menus, sheets and pages that open over the app are **screens** (UI structure
-plan, bundle S1). Each lives in `client/screens/<name>/` as two scripts:
-
-- `<name>_screen.gd` (`extends Screen`): the view. `build()` makes the tree
-  once from the kit and the layout helpers; `enter(args)` runs on every
-  open, `leave()` on every close; `back()` returns true when the screen
-  handled Back itself (a drill-down going up a level). It never opens or
-  closes itself with `Motion` or `UiStack`: set `show_kind`/`hide_kind`, or
-  override `present()`/`conceal()` when it wraps a `Sheet`.
-- `<name>_model.gd` (`extends ScreenModel`): data and actions. It reads
-  services from `Services` (`Services.places`, or `Services.find(name)`),
-  emits signals the app listens to (`MenuModel.command`,
-  `HistoryModel.open_requested`), and calls `notify_changed()` after a
-  change; `changed` fires once per frame however many changes came in.
-
-The `Router` autoload opens them: `Router.open(&"history")`,
-`Router.close(id)`, `Router.is_open(id)`, `Router.top()`. Routes are listed
-in `client/app/routes.gd` (screen, model, UiStack layer; `closable = false`
-for a screen Back never closes, like the start page in the HUD layer).
-Screens so far: `start` (HUD), `address` (phone address sheet, SHEET),
-`history` (SHEET), `settings` (PAGE), `download` (the mobile-data question,
-DIALOG), `menu` (MENU) and `error` (the error page, HUD layer, not
-closable). A route with `host = &"under_hud"` goes into the host mounted
-with `Router.mount(node, &"under_hud")`, which the app places under the
-in-space top bar, so the error page leaves Back and the address usable.
-
-**about: pages.** An address field that gets `about:history`,
-`about:settings` (`about:settings/display`, `about:settings/when-the-app-opens`
-open a section), `about:menu` or `about:start` (also `about:home`) opens
-that screen instead of a space: `Router.open_uri(text)` returns false for
-anything else. Pages are listed in `Routes.ABOUT`; the app adds the ones it runs
-itself through `Router.about_handlers`. Unknown `about:` names show a
-snackbar. They work in the address fields only, not from `webspace://`
-links: an outside link never drives the app's own pages. Models are made on
-first use, so the app connects to them at start; views are made on first open
-into the host the app mounts (`Router.mount`), and `Router.trim()` frees the
-views of closed screens on low memory (models stay, so a screen comes back
-as it was).
-
-**Back** goes through `Router.back()` (`App.handle_back()`): the screen
-that owns the top overlay gets `back()` first, then the top overlay closes
-(`UiStack.close_top()`), and with nothing open `Router.fallback_back` runs
-(back a space, to the start page, or out of the app). `test_router.gd` holds
-the order as one table; add a row when a screen changes it.
-
-**Layout helpers.** `B` (`client/ui/build.gd`) builds trees with theme
-gaps and padding, so views read like their layout:
-`B.card(B.pad(&"Pad20", B.hbox(&"Wide", [left, right])))`; also `B.vbox`,
-`B.flow`, `B.grid(columns)`, `B.center`, `B.scroll`, `B.scrim(on_tap)`, `B.expand`, `B.width`
-(dp), `B.named`. `Bind.on(view, model.changed, refresh)` keeps a connection
-only while the view is in the tree. `ListView` (`client/ui/kit/list_view.gd`)
-shows long lists: rows are kept per key while their item is unchanged, and
-built a page (40) at a time as the list scrolls; History lists up to 500
-visits this way.
-
-**Services and state.** `Services` maps names to services so tests can swap
-in fakes (`Services.provide(Services.PLACES, fake)`, then
-`Services.restore`). `AppState` holds app-wide state screens read
-(`AppState.in_space`, `AppState.compact` with `compact_changed`); the app
-writes it, and views bind to it (`Bind.on(self, AppState.compact_changed,
-set_compact)`) instead of being told.
-
-### The app and the in-space HUD (`client/app/`, `client/hud/`)
-
-`App` (`client/app/app.gd`, the main scene `app.tscn`; was `shell/main.gd`)
-is the composition root: it makes the runtime, avatar, presence, shell, chat
-and HUD, mounts the screens and wires them, under 250 lines with no UI logic.
-The rest lives in its parts:
-
-| Part | Does |
-| --- | --- |
-| `AppNavigation` (`app.nav`) | start page or space, opening addresses, files and the sample, Home, Back with nothing open, OS links, the mobile-data question, the error route, the curtain |
-| `HudController` (`app.hud_controller`) | HUD slots, jump button, stick hint, room notice, when touch controls show, orientation lock, camera follow, the tab strip's top inset, the status line |
-| `AppCommands` (`app.commands`) | shortcuts, the ⋯ menu's and address sheet's commands, Share |
-| `AppSettings` | binds the settings the app owns and calls every part's `bind_settings()` |
-
-In-space views sit in `client/hud/`, each a view over a model:
-
-- `BrowserShell` puts the top row together over a `SpaceModel` (the open
-  space's address, title, load phase and progress, picture, Back/Forward,
-  bookmark; it wraps `SpaceRuntime`): `SpaceToolbar` (the row),
-  `TitlePill` (phones), `LoadingCard`, plus address suggestions and the
-  `PortalCard`.
-- `ChatPanel` puts the chat together over a `ChatModel` (lines, unread,
-  people, mute, the over-world setting; it wraps `PresenceSync`): `ChatLog`
-  (over the world, and the input line on larger screens), `ChatComposer`
-  (the phone bar), `ChatHistory` (the phone's history panel, a `ListView`),
-  `PeopleSheet`. `ChatLine` makes one line's label.
-- `HudLayout` places them; `RoomNotice` shows room problems.
-
-### Adding a screen
-
-1. `python tools/build.py new-screen bookmarks [--layer SHEET|PAGE|DIALOG|MENU]`
-   writes `client/screens/bookmarks/` (view and model), a route in
-   `client/app/routes.gd` and `client/tests/test_bookmarks_screen.gd`.
-2. Fill the model (data from `Services`, actions, `notify_changed()`), then
-   the view's `build()` and `_render()` from the kit and `B`.
-3. Open it from the app (usually `AppNavigation`) or a model signal with
-   `Router.open(&"bookmarks")`.
-4. Add a fixture state (`ScreenFixtures.STATES`) and run
-   `python tools/build.py screens --update`, then `python tools/build.py lint`.
-
 ### Focus, keyboard and gamepad
 
 `UiStack.keyboard_nav` is true after a key or gamepad press and false after a
@@ -288,105 +429,15 @@ bar, the HUD in a space, the error page, settings) at both sizes and UI
 sizes. `KNOWN_AUDIT` is empty since U4: any problem a screen has fails the
 test.
 
-### Checks: screen pictures and structure lint
-
-Three CI checks keep screens from drifting (UI structure plan, bundle S0;
-plan doc: https://claude.ai/artifact/W3RPp7X7D8Skuwh1tbm8oM).
-
-**Screen pictures.** `client/tests/screens/screen_fixtures.gd` lists fixture
-states: the real app opened to a screen the way a person gets there (start
-page with bookmarks, history, the clear-history dialog, the menu, settings
-sections, the address sheet, error pages, the HUD in a space, room notices).
-`python tools/build.py screens` renders each one at phone (400x860 dp; spaces
-860x400) and desktop (1280x800) size in the dark scheme; the states in
-`ScreenFixtures.DEFAULTS` also in light, high contrast and UI size 1.5. Each
-picture is compared with `client/tests/screens/baseline/<name>.png`; a
-picture fails when more than 0.1% of its pixels changed (a pixel counts when a
-channel moves more than 24 of 255, so anti-aliasing noise between Mesa
-versions doesn't). `build/screens/report.html` shows baseline, new picture and
-changed pixels; CI uploads it as the `screens` artifact.
-
-- Changed a screen on purpose? Run `python tools/build.py screens --update`,
-  look at the new pictures, and commit them in the same PR.
-- New screen or state? Add a builder function and a line in
-  `ScreenFixtures.STATES`, then `--update`.
-- Variants (scheme, UI size) are written to the shot's settings file, since
-  the app applies its settings when it starts.
-- Pictures must not depend on the machine: 3D is off, transitions finish
-  before the picture, data comes from `ScreenFixtures.SEED`, and live values
-  (fps, countdowns, versions) stay out. That is why the debug panel,
-  Settings > About and the portal countdown have no states yet.
-- Baselines are plain git, not LFS (`.gitattributes`), so any session can
-  update them. They are rendered with Godot's OpenGL renderer on Mesa
-  (llvmpipe) under xvfb, as in CI.
-
-**Structure lint.** `python tools/build.py lint` runs `gdlint` (gdtoolkit,
-pinned in `tools/requirements.txt`, settings in `client/gdlintrc`) and two
-rule sets over the scripts: `UiLint` (build from the kit, above) and
-`ArchLint` (`client/ui/gallery/arch_lint.gd`). ArchLint flags views that reach
-into services (`SpaceRuntime`, `Places`, `PresenceSync`, `QualityManager`,
-`UserSettings`), open themselves (`Motion.show`, `UiStack.track`), build raw
-containers or buttons, use `Color(...)` literals or `Ui.dp(<number>)` sizes,
-grow past 350 lines, and kit scripts (`res://ui`) that name app classes.
-`ArchLint.ALLOWED` lists what each file still does; `test_arch_lint.gd`
-fails on anything new and on entries that are no longer needed, so the
-lists only shrink as the later bundles (S2 to S5) land. In
-`client/screens/`, models (`*_model.gd`) are not views, and `client/app/`
-(router, Screen base) is app code: its class names count for the kit rule. `gdformat` is not
-used: it would rewrite 114 of 147 scripts.
-
-### Building a screen: use the kit
-
-Screen scripts (`client/shell/`, `client/screens/`) build from the kit, not from raw Godot
-controls. `UiLint` (`client/ui/gallery/ui_lint.gd`, run by
-`test_ui_kit_u1.gd`) fails on these outside `client/ui/`:
-
-| Instead of | Use |
-| --- | --- |
-| `LineEdit.new()` | `TextField` (bar fields: no label, `set_action`) |
-| `TabBar` | `TabRow` |
-| `ProgressBar` | `LinearProgress` or `ProgressRing` |
-| `Label.new()` | `Text.body()`, `Text.caption()` and the other `Text` styles |
-| `StyleBoxFlat.new()` | `Card`, `Thumbnail`, a theme variation, or a new kit control |
-| `add_theme_*_override()` | A theme variation: `Pad16`, `SnugVBox`, `DangerLabel`... (add one in `theme_builder.gd` if none fits) |
-
-`UiLint.ALLOWED` is empty since U4 (and `OVERRIDES_ALLOWED` in
-`test_ui_kit2.gd` too): every screen in `client/shell/` is built from the
-kit. An entry may only come back with a comment saying why the kit can't do
-it, and the test fails once it is no longer needed.
-
-Which component for what:
-
-| You need | Use |
-| --- | --- |
-| A page over everything with Back | `PageStack.shared().push(title, content)` |
-| A list of things to open, or a setting row | `ListRow` (`add_chevron`, `add_switch`, `add_value`, `add_trailing`; `selected` for a master list) |
-| On/off, a choice of a few, a number | `ToggleRow`, `SegmentedRow`, `SliderRow` |
-| Text input | `TextField` (label, help, error, `set_action`, `secret`) |
-| A question before something that can't be undone | `Dialog.confirm(..., Dialog.Style.DANGER)` |
-| A short "done" with maybe Undo | `Snackbar.say` |
-| A problem that stays until it's fixed | `Banner` (info, warning, error; one action) |
-| Nothing to show yet | `EmptyState` |
-| A picture, a tinted icon disc | `Thumbnail` (`fallback_icon`, `fallback_icon_color`) |
-| Status next to a title | `StatusChip`, `Badge` |
-| Waiting | `LinearProgress` (how far along), `ProgressRing` / `Spinner` (small waits), `Skeleton` (content loading) |
-| Tabs | `TabRow` (`closable` for browser tabs) |
-| A popover or bottom sheet menu | `Menu` / `MenuList`, `Sheet` |
-| Buttons | `IconButton`, `RoundButton`, or a `Button` with a variation: `AccentButton`, `TextButton`, `FlatButton`, `ChipButton`, `DangerButton`, `FlatDangerButton` |
-| Spacing | `Pad4`...`Pad40` margins; `Flush`/`Tight`/`Snug`/`Loose`/`Roomy`/`Wide` + `VBox`/`HBox`/`HFlow` |
-
-Then add the screen to `test_real_screens_pass_the_audit` (phone and desktop
-sizes, UI size 0.8 and 1.5) and, if it has rows, to a D-pad reachability test
-(`UiAudit.unreachable`).
-
 ## Motion
 
-The `Motion` autoload (`client/shell/motion.gd`) runs every animation, so
+The `Motion` autoload (`client/ui/motion.gd`) runs every animation, so
 call `Motion.show(node, Motion.Kind.RISE)` and `Motion.hide(...)` instead of
 setting `visible`. Durations: fast 120 ms, standard 200 ms, slow 320 ms;
 leaving runs a third shorter. Tweens touch only modulate, scale and
 position, and a node inside a container is moved relative to where the
-container puts it. Reduce motion (settings, else the OS: Android "Remove
+container puts it. Reduce motion (Settings, which `AppSettings` applies with
+`Motion.refresh_reduce_motion()`; else the OS: Android "Remove
 animations", iOS Reduce Motion, Windows "Animation effects") turns every
 kind into a 100 ms fade. Tests that check `visible` right after a hide call
 `Motion.finish_now(node)` first.
@@ -424,7 +475,7 @@ desktop address bar are the kit's `SuggestList`, fed by
 
 ## Tabs
 
-`Tabs` (`client/shell/tabs.gd`) keeps one live space. Other tabs are
+`Tabs` (`client/app/tabs.gd`) keeps one live space. Other tabs are
 suspended: the room is left and the scene freed, and only the address, title,
 where the avatar stood and the tab's own Back/Forward history are kept.
 Switching back reopens the space from the asset cache. Ctrl+T, Ctrl+W,
@@ -541,11 +592,12 @@ func bind_settings() -> void:  # MoveInput
 ```
 
 Handlers go away with the object that made them. Parts of the app have a
-`bind_settings()` that `AppSettings` calls (QualityManager, MoveInput, DebugPanel,
+`bind_settings()` that `AppSettings` calls (QualityManager, MoveInput, DebugMenu,
 MouseLook, ChatPanel, PortalCard, PresenceSync, CrashReporter), so tests
-that build one alone don't pick up the person's settings; Motion binds
-itself; `AppSettings` binds only the kit's settings and the ones the app
-owns (name, avatar, camera follows). `Settings.open(path)` switches files (the app uses
+that build one alone don't pick up the person's settings. `AppSettings`
+binds the kit's settings (theme, UI size, space colours, Reduce motion: the
+kit reads no settings file) and the ones the app owns (name, avatar, camera
+follows). `Settings.open(path)` switches files (the app uses
 `settings_path`; tests their own) and re-applies every handler.
 
 To add a setting: a key constant in `UserSettings`, an entry in
@@ -557,7 +609,7 @@ with no handler (mark settings read only where they are used with
 
 ## Errors
 
-`ErrorCatalog` (`client/shell/errors/`) holds every problem in plain words:
+`ErrorCatalog` (`client/app/error_catalog.gd`) holds every problem in plain words:
 the 11 navigation kinds (`SpaceRuntime.ERROR_KINDS`) and the room problems
 (`PresenceSync.PROBLEM_KINDS`), each with an icon, a tone, a title, a
 sentence naming the host, and one or two actions. `test_errors.gd` fails if
@@ -575,7 +627,7 @@ a kind has no entry.
 
 ## Desktop shell
 
-- Shortcuts live in one table, `Commands.LIST` (`client/shell/commands.gd`):
+- Shortcuts live in one table, `Commands.LIST` (`client/app/commands.gd`):
   id, label, key and modifiers (Ctrl is Cmd on macOS). Tooltips, the menu
   and the controls list read their text from it; `AppCommands.run(id)`
   carries a command out (the shell runs Back, Forward, Reload, address,
@@ -591,7 +643,8 @@ a kind has no entry.
 - Key and controller remapping: `InputRemap` keeps two slots per action
   (keyboard or mouse, and controller) in `[webspace_input]` of
   `user://settings.cfg` and lays them over the defaults at start.
-  `RemapList` is the screen for it (Settings > Controls). Sections in that
+  `RemapList` (`client/screens/settings/`) is its part of Settings >
+  Controls; it saves to the file it is given (`Settings.path`). Sections in that
   file must never be named like engine settings (`input`, `display`...),
   because the file is also the project settings override.
 
@@ -611,11 +664,12 @@ a kind has no entry.
 
 ## Debug menu
 
-`DebugPanel` (`client/shell/debug/`, replaces the M1.8 overlay) cycles with
-F3 (`toggle_debug_overlay`) or a three-finger tap: hidden, a card (fps,
-worst frame, frame-time graph against 16.7 ms, CPU/GPU render time,
-physics, draws, triangles, memory, heat, round trip), and a full panel with
-tabs:
+`DebugMenu` (`client/app/debug/debug_menu.gd`, replaces the M1.8 overlay)
+cycles with F3 (`toggle_debug_overlay`) or a three-finger tap: hidden, a
+card (`DebugCard` in `client/hud/`: fps, worst frame, frame-time graph
+against 16.7 ms, CPU/GPU render time, physics, draws, triangles, memory,
+heat, round trip), and the full panel, the `debug` screen
+(`client/screens/debug/`, a right-hand sheet) with tabs:
 
 | Tab | Shows |
 |---|---|
@@ -625,11 +679,15 @@ tabs:
 | Tools | collision shapes, wireframe, portal and spawn markers, simulated latency, respawn, reload, clear downloads, turn all off (`DebugTools`) |
 | Log | the last 200 log lines (`DebugLog`, an `OS.add_logger` logger) |
 
-Copy report puts all of it, with the last 50 log lines, on the clipboard.
+`DebugModel` holds the readings (frame samples, round trips, the texts per
+tab) and the tools; the card and the screen only show it. Back or Close
+on the panel returns to the mode before it (hidden or the card). Copy
+report puts all of it, with the last 50 log lines, on the clipboard.
 Release builds show only the card (Settings > Display > Show frame rate)
 unless Settings > About > Developer tools is on. Room traffic numbers come
 from `RoomConnection.get_stats()`; simulated latency holds snapshots back on
 the main thread (`set_simulated_latency_ms`). Hidden it does no work;
 shown, frame times go into a `SampleRing` each frame and the text refreshes
-4 times a second for the visible tab only (`test_debug_panel.gd` checks the
-cost stays under 0.3 ms a frame).
+4 times a second for the visible tab only (`test_debug_menu.gd` checks the
+cost stays under 0.3 ms a frame). `FrameGraph` is a kit control
+(`client/ui/kit/`).

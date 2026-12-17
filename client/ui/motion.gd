@@ -39,11 +39,11 @@ var _rest := {}  # node instance id -> resting position
 
 
 func _ready() -> void:
-	Settings.on(UserSettings.REDUCE_MOTION, func(v: Variant) -> void: refresh_reduce_motion(String(v)))
+	refresh_reduce_motion()  # the OS's until the app applies Settings > Reduce motion
 
 
 ## Applies Reduce motion: "on", "off", or "" to follow the OS setting.
-func refresh_reduce_motion(choice := UserSettings.reduce_motion()) -> void:
+func refresh_reduce_motion(choice := "") -> void:
 	reduce_motion = choice == "on" if choice in ["on", "off"] else Platform.reduce_motion()
 
 

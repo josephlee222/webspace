@@ -21,7 +21,8 @@ func bind() -> void:
 	Services.provide(Services.IDENTITY, app.presence.identity)
 	Settings.open(app.settings_path)
 	Settings.on(UserSettings.UI_SCALE, func(v: Variant) -> void: Ui.set_ui_scale(float(v)))
-	Settings.on(UserSettings.THEME, func(v: Variant) -> void: Ui.set_scheme(UiTokens.scheme_from_id(String(v))))
+	Settings.on(UserSettings.THEME, func(v: Variant) -> void: Ui.set_scheme(scheme(String(v), Settings.path)))
+	Settings.on(UserSettings.REDUCE_MOTION, func(v: Variant) -> void: Motion.refresh_reduce_motion(String(v)))
 	Settings.on(UserSettings.SPACE_COLORS, func(v: Variant) -> void: Ui.set_space_colors(bool(v)))
 	Settings.on(UserSettings.HAPTICS, func(v: Variant) -> void: Haptics.enabled = bool(v))
 	Settings.on(UserSettings.DISPLAY_NAME, func(v: Variant) -> void:
@@ -36,6 +37,14 @@ func bind() -> void:
 	var crashes := app.get_tree().root.get_node_or_null(^"CrashReports") as CrashReporter
 	if crashes:
 		crashes.bind_settings()
+
+
+## The colour scheme for Settings > Theme `id`. Until a theme is picked, the
+## OS's high-contrast preference wins (K3).
+static func scheme(id: String, path := UserSettings.PATH) -> UiTokens.Scheme:
+	if not UserSettings.is_set(UserSettings.THEME, path) and Platform.increase_contrast():
+		return UiTokens.Scheme.HIGH_CONTRAST
+	return UiTokens.scheme_from_id(id)
 
 
 func _apply_avatar(value: Variant) -> void:

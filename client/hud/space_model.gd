@@ -137,9 +137,14 @@ func toggle_bookmark(shown := url) -> bool:
 	var a := bookmark_address(shown)
 	if a == "":
 		return false
-	var on: bool = _places().toggle_bookmark(a, String(runtime.current_manifest.get("title", "")))
+	var on: bool = _places().toggle_bookmark(a, manifest_title())
 	_update()
 	return on
+
+
+## The open space's own title (its manifest), "" for none.
+func manifest_title() -> String:
+	return String(runtime.current_manifest.get("title", "")) if runtime else ""
 
 
 ## Puts a removed bookmark back (the snackbar's Undo).

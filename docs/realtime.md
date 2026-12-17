@@ -181,7 +181,7 @@ The Godot client joins a room whenever the open space's manifest has `realtime.s
 | `PresenceBuffer` | `client/native/core` | Plays remote avatars 100 ms behind the server clock, interpolating between snapshots and extrapolating at most 250 ms. The clock glides (at most 3 %) instead of jumping, so jitter does not show. |
 | `RoomConnection` | `client/native/bindings` | Runs `RoomClient` on its own thread (Godot `HTTPClient` + `WebSocketPeer`). The main thread calls `set_local_pose()`, `poll()` (events) and `sample()` (interpolated poses). |
 | `PresenceSync` | `client/runtime/presence_sync.gd` | Joins on `SpaceRuntime.loaded`, leaves on the next navigation, sends the local pose each physics frame, flags teleports, applies corrections, and keeps one `RemoteAvatar` (model, name tag, 6 s chat bubble) per person. |
-| `ChatPanel` | `client/shell/chat_panel.gd` | Message log, input (Enter), people list with mute (by public key, so it sticks across reconnects), password prompt. |
+| `ChatPanel` | `client/hud/chat/chat_panel.gd` | Message log, input (Enter), people list with mute (by public key, so it sticks across reconnects), over a `ChatModel`. The room password prompt is `RoomNotice` (`client/hud/`). |
 
 `AvatarState.anim` carries `AvatarController.State` (0 idle … 5 land), then 6 sit and 7 wave. Flags: bit 0 on floor, bit 1 teleported.
 

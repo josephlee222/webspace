@@ -41,12 +41,9 @@ var _icons := {}  # "name@px" -> Texture2D
 
 
 func _ready() -> void:
-	scheme = UiTokens.scheme_from_id(str(UserSettings.get_value(UserSettings.THEME)))
-	# Until a theme is picked, the OS's high-contrast preference wins (K3).
-	if not UserSettings.is_set(UserSettings.THEME) and Platform.increase_contrast():
-		scheme = UiTokens.Scheme.HIGH_CONTRAST
-	space_colors = bool(UserSettings.get_value(UserSettings.SPACE_COLORS))
-	set_ui_scale(UserSettings.ui_scale())
+	# The app applies the saved scheme, UI size and space colours
+	# (AppSettings); the kit itself knows no settings file.
+	set_ui_scale(ui_scale)
 	# Canvas units are dp: the root window's content scale follows the
 	# screen's density instead of stretching a fixed 1280x720 canvas, so a
 	# 48 dp button is about 9 mm on every screen (plan M6.11).
@@ -149,6 +146,11 @@ func _rebuild() -> void:
 ## dp at the current UI size to canvas units.
 func dp(value: float) -> float:
 	return value * ui_scale
+
+
+## dp() for both sides of a size.
+func dp_size(value: Vector2) -> Vector2:
+	return Vector2(dp(value.x), dp(value.y))
 
 
 ## How far a control drawn smaller than MIN_TOUCH takes taps past its edge

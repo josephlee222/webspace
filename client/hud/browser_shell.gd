@@ -19,15 +19,15 @@ signal settings_requested(section: String)
 ## address sheet instead.
 signal menu_requested
 
-var runtime: SpaceRuntime
-## The open space as the views show it.
+## The open space as the views show it; the app attaches the runtime to it
+## and to portal_card.model.
 var space := SpaceModel.new()
 ## The top row, and its address field.
 var bar: SpaceToolbar
 var address: TextField
 var suggest: SuggestList
 var loading: LoadingCard
-var portal_card: PortalCard
+var portal_card := PortalCard.new()
 ## The phone's address sheet (a Screen, opened through the Router).
 var address_sheet: AddressScreen:
 	get:
@@ -66,22 +66,11 @@ func _ready() -> void:
 	_sheet_model.typing_changed.connect(typing_changed.emit)
 	loading = LoadingCard.new()
 	add_child(loading)
-	portal_card = PortalCard.new()
 	add_child(portal_card)
 	Bind.changed(self, space, _render)
 	# The phone layout comes from AppState (HudLayout decides it).
 	set_compact(AppState.compact)
 	Bind.on(self, AppState.compact_changed, set_compact)
-	if runtime:
-		attach(runtime)
-
-
-func attach(rt: SpaceRuntime) -> void:
-	runtime = rt
-	if not is_node_ready():
-		return
-	space.attach(rt)
-	portal_card.attach(rt)
 
 
 ## Fills the address without navigating (deep link, start-up).
@@ -119,7 +108,7 @@ func toggle_bookmark() -> void:
 	var a := bookmark_address()
 	if a == "":
 		return
-	var t := String(runtime.current_manifest.get("title", ""))
+	var t := space.manifest_title()
 	if space.toggle_bookmark(address.text):
 		Snackbar.say("Bookmark added", "", Callable(), Snackbar.SHORT, true)
 	else:

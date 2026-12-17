@@ -34,6 +34,9 @@ const MARGIN := 12.0  # dp from the safe area's edge
 const TOP_MARGIN_COMPACT := 8.0
 const LOG_W_COMPACT := 320.0
 const LOG_SHARE_COMPACT := 0.4
+const LOG_W := 380.0  # dp: the chat log's width on larger screens
+const LOG_MIN_W := 200.0  # dp: the narrowest chat log
+const EDGE_LINE := 1.0  # dp: the line under the toolbar band
 const GAP := 8.0  # dp between controls
 const IDLE_HIDE_S := 4.0
 const HIDDEN_ALPHA := 0.25
@@ -76,9 +79,9 @@ func _init() -> void:
 		var c: Control
 		match slot:
 			Slot.TOP, Slot.TOP_END:
-				c = HBoxContainer.new()
+				c = B.hbox()
 			Slot.LOG:
-				c = VBoxContainer.new()
+				c = B.vbox()
 			_:
 				c = Control.new()
 		c.name = Slot.keys()[slot]
@@ -214,7 +217,7 @@ func _on_colors_changed() -> void:
 
 
 func _draw_band_edge() -> void:
-	var t := Ui.dp(1)
+	var t := Ui.dp(EDGE_LINE)
 	_band.draw_rect(Rect2(0.0, _band.size.y - t, _band.size.x, t), Ui.color(&"border"))
 
 
@@ -276,8 +279,8 @@ func _arrange() -> void:
 	UiStack.bottom_clearance = h - thumb_rect.position.y + gap - m if thumb_rect.size.y > 0.0 and is_visible_in_tree() else 0.0
 
 	var log: Control = _slots[Slot.LOG]
-	var log_cap := minf(Ui.dp(LOG_W_COMPACT), w * LOG_SHARE_COMPACT) if compact else Ui.dp(380)
-	var log_w := minf(maxf(log_cap, Ui.dp(200)), maxf(thumb_rect.position.x - 2.0 * m, Ui.dp(200)))
+	var log_cap := minf(Ui.dp(LOG_W_COMPACT), w * LOG_SHARE_COMPACT) if compact else Ui.dp(LOG_W)
+	var log_w := minf(maxf(log_cap, Ui.dp(LOG_MIN_W)), maxf(thumb_rect.position.x - 2.0 * m, Ui.dp(LOG_MIN_W)))
 	var log_size := Vector2(log_w, log.get_combined_minimum_size().y)
 	var hint: Control = _slots[Slot.HINT]
 	var hs := _content_size(hint)

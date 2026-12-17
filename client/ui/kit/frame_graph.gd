@@ -1,6 +1,7 @@
 class_name FrameGraph
 extends Control
-## Frame times as a line against the 16.7 ms (60 fps) budget (plan M6.17).
+## Frame times as a line against the 16.7 ms (60 fps) budget (plan M6.17;
+## part of the kit since S5).
 ## Drawn with one polyline from samples handed in at refresh rate, so it
 ## costs a draw call, not a node per sample.
 
@@ -11,6 +12,13 @@ var budget_ms := 1000.0 / 60.0
 var top_ms := 2000.0 / 60.0
 ## Frames taller than this are clipped.
 const MAX_TOP_MS := 250.0
+## Smallest size, dp.
+const MIN_W_DP := 200.0
+const MIN_H_DP := 48.0
+## The line's width, dp.
+const LINE_DP := 1.5
+## How strong the budget line is.
+const BUDGET_ALPHA := 0.6
 var samples := PackedFloat32Array()
 
 var _points := PackedVector2Array()
@@ -18,7 +26,7 @@ var _points := PackedVector2Array()
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	custom_minimum_size = Vector2(Ui.dp(200), Ui.dp(48))
+	custom_minimum_size = Vector2(Ui.dp(MIN_W_DP), Ui.dp(MIN_H_DP))
 
 
 func set_samples(v: PackedFloat32Array) -> void:
@@ -32,9 +40,11 @@ func set_samples(v: PackedFloat32Array) -> void:
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
-	draw_rect(r, Color(0, 0, 0, 0.25))
+	draw_rect(r, Ui.color(&"scrim"))
 	var y_budget := _y(budget_ms)
-	draw_line(Vector2(0, y_budget), Vector2(size.x, y_budget), Ui.color(&"warn") * Color(1, 1, 1, 0.6), 1.0)
+	var budget := Ui.color(&"warn")
+	budget.a *= BUDGET_ALPHA
+	draw_line(Vector2(0, y_budget), Vector2(size.x, y_budget), budget, 1.0)
 	var n := samples.size()
 	if n < 2:
 		return
@@ -42,7 +52,7 @@ func _draw() -> void:
 	var step := size.x / float(n - 1)
 	for i in n:
 		_points[i] = Vector2(i * step, _y(samples[i]))
-	draw_polyline(_points, Ui.color(&"accent"), maxf(1.0, Ui.dp(1.5)))
+	draw_polyline(_points, Ui.color(&"accent"), maxf(1.0, Ui.dp(LINE_DP)))
 
 
 func _y(ms: float) -> float:

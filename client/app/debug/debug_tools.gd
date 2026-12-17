@@ -4,7 +4,7 @@ extends Node
 ## portal and spawn markers, simulated latency, respawn, reload and clearing
 ## downloads. Every switch puts things back when turned off and in
 ## restore(), so a session with the tools used ends like one without.
-## Holds no UI; DebugPanel draws the switches.
+## Holds no UI; DebugScreen draws the switches.
 
 const MARKERS := &"DebugMarkers"
 const MAX_LATENCY_MS := 1000

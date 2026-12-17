@@ -22,7 +22,7 @@ var tabs: Tabs
 var tab_strip: TabStrip
 var touch: TouchControls
 var hud: HudLayout
-var overlay: DebugPanel
+var overlay: DebugMenu
 var mouse_look: MouseLook
 var instance: SingleInstance
 var window_state: WindowState
@@ -75,12 +75,12 @@ func _ready() -> void:
 	DebugLog.install()  # from the start, so the debug menu's Log tab has start-up lines
 	# Cold start time (Android review P7): for the smoke test and the debug menu.
 	RenderingServer.frame_post_draw.connect(func() -> void:
-		overlay.startup_ms = Platform.uptime_ms()
-		print("webspace: first frame %d ms" % overlay.startup_ms), CONNECT_ONE_SHOT)
-	overlay = DebugPanel.new()
+		overlay.model.startup_ms = Platform.uptime_ms()
+		print("webspace: first frame %d ms" % overlay.model.startup_ms), CONNECT_ONE_SHOT)
+	overlay = DebugMenu.new()
 	add_child(overlay)
 	if "--debug-overlay" in OS.get_cmdline_user_args():
-		overlay.set_mode(DebugPanel.Mode.COMPACT)
+		overlay.set_mode(DebugMenu.Mode.COMPACT)
 	hud_controller.status("3D Webspace · Godot %s · %s" % [
 		Engine.get_version_info().string, RenderingServer.get_current_rendering_driver_name()])
 	var streaming := arg("--texture-streaming=")
@@ -104,15 +104,16 @@ func _ready() -> void:
 func _build_world() -> void:
 	quality = B.named(QualityManager.new(), "Quality")
 	add_child(quality)
-	overlay.quality = quality
+	overlay.model.quality = quality
 	runtime = B.named(SpaceRuntime.new(), "SpaceRuntime")
 	add_child(runtime)
-	overlay.chunks = runtime.chunks
+	overlay.model.chunks = runtime.chunks
 	if runtime.chunks:
 		runtime.chunks.chunk_loaded.connect(func(_id: String, root: Node3D) -> void: quality.apply_to_scene(root))
 	runtime.teleport_requested.connect(func(xf: Transform3D) -> void: avatar.teleport(xf))
 	shell = B.named(BrowserShell.new(), "Shell")
-	shell.runtime = runtime
+	shell.space.attach(runtime)
+	shell.portal_card.model.attach(runtime)
 	ui.add_child(shell)
 	hud = HudLayout.new()
 	ui.add_child(hud)
@@ -143,6 +144,7 @@ func _build_world() -> void:
 			hud_controller.status("Room: %s %s" % [kind, msg]))
 	chat = B.named(ChatPanel.new(), "Chat")
 	chat.presence = presence
+	UiStack.track(chat, UiStack.Layer.SHEET)  # Back closes the composer first
 	ui.add_child(chat)
 	overlay.attach(runtime, presence, respawner)
 	quality.activity_source = presence.anyone_moving
@@ -183,8 +185,8 @@ func _build_ui() -> void:
 	mouse_look.gate = func() -> bool:
 		return (runtime.state == SpaceRuntime.State.READY and not nav.on_start and UiStack.top() == null
 			and not Router.is_open(&"error"))
-	overlay.mode_changed.connect(func(m: DebugPanel.Mode) -> void:
-		if m == DebugPanel.Mode.FULL:
+	overlay.mode_changed.connect(func(m: DebugMenu.Mode) -> void:
+		if m == DebugMenu.Mode.FULL:
 			mouse_look.release())
 	nav.attach()
 	commands.attach()

@@ -70,7 +70,6 @@ func bind_settings() -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiStack.track(self, UiStack.Layer.SHEET)
 	log_view = ChatLog.new()
 	log_box = log_view.box
 	log_view.send.connect(_on_submit)

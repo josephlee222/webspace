@@ -73,7 +73,7 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 | `Menu` | Actions for one thing: popover by its button on desktop, action sheet on phones. Items have icons, shortcuts, check marks, destructive style, separators (`MenuList`) |
 | `MenuList` | The item column inside `Menu`; the Esc menu (AppMenu) uses it directly |
 | `ListRow` | Leading icon or avatar, title, subtitle, trailing value, chevron, switch or button; tap and long press |
-| `TextField` | Label, leading icon, clear button, help and error text, password show/hide, keyboard type, `submitted` on Enter |
+| `TextField` | Label, leading icon, clear button, help and error text, password show/hide, keyboard type, `submitted` on Enter. `set_action(&"send", "Send", send, true)` adds a trailing button that Enter also presses (disabled while empty with `true`); without a label it is a bar field (address bar, chat) |
 | `Text` | `Text.title()`, `heading()`, `body()`, `muted()`, `caption()`, `danger()`, `mono()`, `line()` (one line with "…"), `wrapped()`; `body(text, true)` outlines text over the world |
 | `SliderRow`, `ToggleRow`, `SegmentedRow`, `KitSwitch` | Settings rows and the switch |
 | `ProgressRing`, `Spinner` | Determinate ring (`value` 0..1) or indeterminate spin; only processes while spinning and visible; slower with Reduce motion |
@@ -84,7 +84,10 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 | `Badge` | `Badge.attach(button)`: count (99+) or `dot` at the top-right corner |
 | `TouchTooltip` | `TouchTooltip.attach(button)`: hold 500 ms on a touchscreen to see the tooltip (IconButton does this itself) |
 | `SegmentedControl` | 2 to 5 options in one row (`make(["Low", "High"], 0)` or `{text, icon, tip}` dicts), `selected(i)`, `set_badge(i, n)`; stacks the options vertically when the widest no longer fits |
-| `TabRow` | Tabs with an animated underline, `tab_changed(i)`, badges; scrolls sideways when the tabs don't fit |
+| `TabRow` | Tabs with an animated underline, `tab_changed(i)`, badges; scrolls sideways when the tabs don't fit. Browser tabs: `closable` (close button, middle click or Delete, `tab_close_requested(i)`), `max_tab_dp` (fixed width, "…", full title as tooltip), `set_tab(i, text, tip)`, `remove_tab(i)`, `set_tab_count(n)` to mirror a model |
+| `LinearProgress` | Thin bar, `value` 0..1 or `indeterminate`; same properties as ProgressBar; animates only while indeterminate and visible |
+| `Thumbnail` | A place's picture with rounded corners (`top_only` for card tops), `tint` behind it, `loading` shows a Skeleton, `fallback_icon` when there is none; `fit` COVER or CONTAIN. One shader pass rounds it, no clip buffer |
+| `StatusChip` | `StatusChip.make("Not secure", &"lock-open", &"warn")`: icon and text on a pill tinted by a theme colour (`warn`, `danger`, `accent`, `muted`) |
 | `PageStack` | Full-screen pages with a Back header: `PageStack.shared().push("Licences", content)`, `pop()`. Back, Esc and gamepad B pop; layer PAGE |
 | `FocusRing` | `FocusRing.attach(control)`: accent ring drawn while the control has keyboard or gamepad focus (Card uses it) |
 
@@ -152,6 +155,31 @@ touch target under 48 dp, text that is clipped or off screen, a control
 without an accessible name, or one keys can't focus. CI runs it and keeps
 the screenshots as the `ui-gallery` artifact. GUT tests run the same audit
 on the gallery and the settings screen, plus a D-pad walk through them.
+
+`test_ui_kit_u1.gd` also audits the real screens (start page and browser
+bar, the HUD in a space, the error page, settings) at both sizes and UI
+sizes. Problems a screen still has are listed in `KNOWN_AUDIT` with the
+bundle that fixes them; the test fails on anything new and on an entry that
+is already fixed.
+
+### Building a screen: use the kit
+
+Screen scripts (`client/shell/`) build from the kit, not from raw Godot
+controls. `UiLint` (`client/ui/gallery/ui_lint.gd`, run by
+`test_ui_kit_u1.gd`) fails on these outside `client/ui/`:
+
+| Instead of | Use |
+| --- | --- |
+| `LineEdit.new()` | `TextField` (bar fields: no label, `set_action`) |
+| `TabBar` | `TabRow` |
+| `ProgressBar` | `LinearProgress` or `ProgressRing` |
+| `Label.new()` | `Text.body()`, `Text.caption()` and the other `Text` styles |
+| `StyleBoxFlat.new()` | `Card`, `Thumbnail`, a theme variation, or a new kit control |
+| `add_theme_*_override()` | A theme variation: `Pad16`, `SnugVBox`, `DangerLabel`... (add one in `theme_builder.gd` if none fits) |
+
+`UiLint.ALLOWED` lists what each screen still does by hand until its bundle
+(U2 to U4) moves it; the test also fails on an entry that is no longer
+needed, so the list only shrinks.
 
 ## Motion
 

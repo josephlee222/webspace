@@ -13,16 +13,16 @@ func after_each() -> void:
 
 
 func test_weak_gpus_make_a_phone_low() -> void:
-	var T := QualityManager.Tier
-	assert_eq(QualityManager.detect_tier(false, 2 * GB, "Mali-G52 MC2"), T.HIGH, "desktops stay high")
-	assert_eq(QualityManager.detect_tier(true, 6 * GB, "Adreno (TM) 620"), T.MID, "Pixel 4a 5G, the target")
-	assert_eq(QualityManager.detect_tier(true, 6 * GB, "Mali-G52 MC2"), T.LOW, "weak Mali despite the RAM")
-	assert_eq(QualityManager.detect_tier(true, 4 * GB, "PowerVR Rogue GE8320"), T.LOW, "PowerVR")
-	assert_eq(QualityManager.detect_tier(true, 8 * GB, "Adreno (TM) 540"), T.LOW, "Adreno 5xx")
-	assert_eq(QualityManager.detect_tier(true, 8 * GB, "Adreno (TM) 740"), T.MID, "a fast Adreno is still a phone")
-	assert_eq(QualityManager.detect_tier(true, 8 * GB, "Mali-G710 MC10"), T.MID, "G710 is not G71")
-	assert_eq(QualityManager.detect_tier(true, 3 * GB, "Adreno (TM) 730"), T.LOW, "under 4 GB")
-	assert_eq(QualityManager.detect_tier(true, 0, ""), T.MID, "nothing known: mid")
+	var tier := QualityManager.Tier
+	assert_eq(QualityManager.detect_tier(false, 2 * GB, "Mali-G52 MC2"), tier.HIGH, "desktops stay high")
+	assert_eq(QualityManager.detect_tier(true, 6 * GB, "Adreno (TM) 620"), tier.MID, "Pixel 4a 5G, the target")
+	assert_eq(QualityManager.detect_tier(true, 6 * GB, "Mali-G52 MC2"), tier.LOW, "weak Mali despite the RAM")
+	assert_eq(QualityManager.detect_tier(true, 4 * GB, "PowerVR Rogue GE8320"), tier.LOW, "PowerVR")
+	assert_eq(QualityManager.detect_tier(true, 8 * GB, "Adreno (TM) 540"), tier.LOW, "Adreno 5xx")
+	assert_eq(QualityManager.detect_tier(true, 8 * GB, "Adreno (TM) 740"), tier.MID, "a fast Adreno is still a phone")
+	assert_eq(QualityManager.detect_tier(true, 8 * GB, "Mali-G710 MC10"), tier.MID, "G710 is not G71")
+	assert_eq(QualityManager.detect_tier(true, 3 * GB, "Adreno (TM) 730"), tier.LOW, "under 4 GB")
+	assert_eq(QualityManager.detect_tier(true, 0, ""), tier.MID, "nothing known: mid")
 
 
 func _qm() -> QualityManager:

@@ -196,6 +196,7 @@ func test_ui_lint_finds_new_hand_built_controls_and_stale_entries() -> void:
 	var dir := "user://lint-%d" % Time.get_ticks_usec()
 	DirAccess.make_dir_recursive_absolute(dir + "/sub")
 	var f := FileAccess.open(dir + "/sub/screen.gd", FileAccess.WRITE)
+	# gdlint:ignore = max-line-length
 	f.store_string("extends Control\n# LineEdit.new() in a comment is fine\nvar e := LineEdit.new()\nvar r := RichTextLabel.new()\nfunc _ready():\n\tadd_theme_color_override(\"font_color\", Color.RED)\n")
 	f.close()
 	var found := UiLint.scan(dir)

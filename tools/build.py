@@ -688,12 +688,115 @@ def cmd_gallery(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     cmd = [g, "--path", str(CLIENT), "--rendering-driver", "opengl3", "res://ui/gallery/gallery.tscn",
            "--", f"--shots={out}"]
+    run(*_xvfb(cmd, "gallery"))
+    print(f"gallery screenshots in {out}")
+
+
+def _xvfb(cmd: list[str], what: str) -> list[str]:
+    """Wraps a Godot command that needs a display in xvfb-run on Linux CI."""
     if platform.system() == "Linux" and not os.environ.get("DISPLAY"):
         if not shutil.which("xvfb-run"):
-            sys.exit("gallery: needs a display; install xvfb (xvfb-run)")
-        cmd = ["xvfb-run", "-a", "-s", "-screen 0 1920x1080x24", *cmd]
-    run(*cmd)
-    print(f"gallery screenshots in {out}")
+            sys.exit(f"{what}: needs a display; install xvfb (xvfb-run)")
+        return ["xvfb-run", "-a", "-s", "-screen 0 1920x1080x24", *cmd]
+    return cmd
+
+
+SCREENS_BASELINE = CLIENT / "tests" / "screens" / "baseline"
+
+
+def cmd_screens(out: Path, update: bool, only: str | None) -> None:
+    """Renders every screen fixture state (client/tests/screens) and compares
+    each picture with its baseline; writes OUT/report.html. --update copies
+    the new pictures over the baselines instead of failing (UI structure
+    plan, S0; docs/ui.md, Checks)."""
+    g = godot()
+    cmd_assets()  # the in-space states load the plaza
+    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
+    out = out.resolve()
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    cmd = [g, "--path", str(CLIENT), "--rendering-driver", "opengl3", "res://tests/screens/catalog.tscn",
+           "--", f"--out={out}", f"--baseline={SCREENS_BASELINE}"]
+    if only:
+        cmd.append(f"--only={only}")
+    cmd = _xvfb(cmd, "screens")
+    print("+", " ".join(cmd), flush=True)
+    code = subprocess.run(cmd).returncode
+    results_file = out / "results.json"
+    if not results_file.exists():
+        sys.exit(f"screens: the catalog stopped before writing results (exit {code})")
+    data = json.loads(results_file.read_text())
+    results = data["results"]
+    bad = [r for r in results if r["status"] != "same"]
+    write_screens_report(out, data)
+    if update:
+        SCREENS_BASELINE.mkdir(parents=True, exist_ok=True)
+        for r in bad:
+            dest = SCREENS_BASELINE / f"{r['name']}.png"
+            if r["status"] == "missing":
+                dest.unlink(missing_ok=True)
+                print(f"removed baseline {dest.name}")
+            else:
+                shutil.copy2(out / "shots" / f"{r['name']}.png", dest)
+                print(f"updated baseline {dest.name} ({r['status']})")
+        print(f"screens: {len(results)} pictures, {len(bad)} baselines written; report: {out / 'report.html'}")
+        return
+    print(f"screens: {len(results)} pictures, {len(bad)} not matching; report: {out / 'report.html'}")
+    if bad:
+        sys.exit("screens: pictures changed. If that was intended, run: python tools/build.py screens --update")
+    if code != 0:
+        sys.exit(f"screens: the catalog failed (exit {code})")
+
+
+def write_screens_report(out: Path, data: dict) -> None:
+    """report.html: every picture that differs from its baseline, with the
+    baseline, the new picture and the changed pixels side by side."""
+    from html import escape
+    results = data["results"]
+    bad = [r for r in results if r["status"] != "same"]
+    (out / "baseline").mkdir(exist_ok=True)
+    for r in bad:
+        src = SCREENS_BASELINE / f"{r['name']}.png"
+        if src.exists():
+            shutil.copy2(src, out / "baseline" / src.name)
+    words = {"changed": "changed", "new": "no baseline yet", "size": "different size", "missing": "no fixture renders it"}
+    rows = []
+    for r in bad:
+        n = escape(r["name"])
+        pct = f" · {r['changed'] * 100:.2f}% of pixels" if r["status"] == "changed" else ""
+        imgs = []
+        for folder, label in (("baseline", "Baseline"), ("shots", "This build"), ("diff", "Changed pixels")):
+            if (out / folder / f"{r['name']}.png").exists():
+                imgs.append(f'<figure><img src="{folder}/{n}.png" alt="{label}"><figcaption>{label}</figcaption></figure>')
+        rows.append(f'<article><h2>{n}</h2><p>{escape(words.get(r["status"], r["status"]))}{pct}</p>'
+                    f'<div class="trio">{"".join(imgs)}</div></article>')
+    audits = [(r["name"], p) for r in results for p in r.get("audit", [])]
+    audit_html = "".join(f"<li><code>{escape(n)}</code> {escape(p)}</li>" for n, p in audits)
+    html = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Screen check</title>
+<style>body{{font:15px/1.5 system-ui,sans-serif;margin:0;padding:24px;background:#0f1420;color:#e8ecf3}}
+h1{{margin:0 0 4px}}article{{background:#1a2130;border-radius:12px;padding:16px;margin:16px 0}}
+h2{{font-size:15px;margin:0}}p{{color:#9aa4b5;margin:4px 0 12px}}.trio{{display:flex;gap:12px;flex-wrap:wrap}}
+figure{{margin:0}}img{{max-width:min(420px,100%);border-radius:8px;display:block}}figcaption{{color:#9aa4b5;font-size:13px}}
+code{{color:#8ab8ff}}</style></head><body>
+<h1>Screen check</h1><p>{len(results)} pictures, {len(bad)} not matching their baselines
+(a pixel counts when a channel moves more than {data['channel_tolerance']}; a picture fails above
+{data['max_changed'] * 100:.1f}% changed). Intended? Run <code>python tools/build.py screens --update</code>
+and commit the new baselines.</p>{''.join(rows)}
+<h2>UiAudit notes ({len(audits)})</h2><ul>{audit_html}</ul></body></html>"""
+    (out / "report.html").write_text(html)
+
+
+def cmd_lint() -> None:
+    """gdlint (gdtoolkit, tools/requirements.txt) and the UI structure rules
+    (UiLint, ArchLint) over the client's scripts."""
+    if not shutil.which("gdlint"):
+        sys.exit("gdlint is not on PATH: pip install -r tools/requirements.txt")
+    run("gdlint", ".", cwd=CLIENT)
+    g = godot()
+    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
+    run(g, "--headless", "--path", CLIENT, "-s", "res://tests/screens/lint.gd")
 
 
 # --- release packaging (plan M6.7) -------------------------------------------
@@ -921,6 +1024,13 @@ def main() -> None:
     gl = sub.add_parser("gallery", help="render the UI kit gallery and check it (touch sizes, clipped text, names)")
     gl.add_argument("-o", "--out", type=Path, default=BUILD / "gallery", help="screenshot folder (default: build/gallery)")
 
+    sc = sub.add_parser("screens", help="render every screen state and compare it with its baseline picture")
+    sc.add_argument("-o", "--out", type=Path, default=BUILD / "screens", help="pictures and report.html (default: build/screens)")
+    sc.add_argument("--update", action="store_true", help="write the new pictures as baselines instead of failing")
+    sc.add_argument("--only", metavar="TEXT", help="only pictures whose name contains TEXT")
+
+    sub.add_parser("lint", help="gdlint and the UI structure rules (UiLint, ArchLint)")
+
     r = sub.add_parser("package", help="release files into dist/ (export TARGET --release first)")
     r.add_argument("what", nargs="+", choices=["windows", "android", "ios", "server"])
 
@@ -963,6 +1073,10 @@ def main() -> None:
             cmd_theme()
         case "gallery":
             cmd_gallery(args.out)
+        case "screens":
+            cmd_screens(args.out, args.update, args.only)
+        case "lint":
+            cmd_lint()
         case "package":
             cmd_package(args.what)
         case "release-gate":

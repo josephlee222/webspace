@@ -1,0 +1,240 @@
+class_name ScreenFixtures
+extends RefCounted
+## Fixture states for the screen catalog (UI structure plan, bundle S0).
+## Each state builds the real app (shell/main.tscn) the way a person would
+## reach that screen and returns it; the catalog then renders it at each
+## size and theme in SHOTS and compares it with the committed baseline.
+##
+## Rules that keep shots the same on every machine:
+## - no network and no live numbers (fps, timers, versions): the debug
+##   panel, Settings > About and the portal countdown are left out;
+## - data comes from SEED, written into a fresh places file per shot;
+## - 3D is off (a flat background), so a space's look never enters a shot.
+##
+## To add a state: add a func here, a line to STATES, and run
+## `python tools/build.py screens --update` (see docs/ui.md, Checks).
+
+## Canvas sizes in dp. Phones show spaces in landscape only.
+const PHONE := Vector2i(400, 860)
+const PHONE_SPACE := Vector2i(860, 400)
+const DESKTOP := Vector2i(1280, 800)
+
+## State name -> [builder method, phone size (or zero for desktop only), desktop?]
+const STATES := {
+	"start-empty": [&"start_empty", PHONE, true],
+	"start-places": [&"start_places", PHONE, true],
+	"history": [&"history", PHONE, true],
+	"history-empty": [&"history_empty", PHONE, true],
+	"history-clear-dialog": [&"history_clear_dialog", PHONE, true],
+	"menu": [&"menu", PHONE, true],
+	"settings": [&"settings", PHONE, true],
+	"settings-display": [&"settings_display", PHONE, true],
+	"settings-controls": [&"settings_controls", PHONE, true],
+	"settings-storage": [&"settings_storage", PHONE, true],
+	"address-sheet": [&"address_sheet", PHONE, false],
+	"error-not-found": [&"error_not_found", PHONE, true],
+	"error-offline": [&"error_offline", PHONE, true],
+	"space-hud": [&"space_hud", PHONE_SPACE, true],
+	"space-room-full": [&"space_room_full", PHONE_SPACE, true],
+	"space-connection-lost": [&"space_connection_lost", PHONE_SPACE, true],
+}
+
+## States also shot in the light and high-contrast schemes, and at UI size
+## 1.5 on phones (the rest are dark at 1.0 only).
+const DEFAULTS := ["start-places", "history", "settings-display", "error-not-found", "space-hud"]
+
+## History and bookmarks every state starts with (most recent last).
+const SEED := [
+	["https://gallery.cat2.link/gallery", "Gallery", false],
+	["https://city.cat2.link/city", "City", true],
+	["https://webspace.cat2.link/plaza", "Plaza", true],
+	["https://webspace.cat2.link/plaza#lobby", "Plaza lobby", false],
+]
+
+var host: Node
+var settings_path := ""
+var places_path := ""
+
+
+func _init(at: Node, settings: String, places: String) -> void:
+	host = at
+	settings_path = settings
+	places_path = places
+
+
+## Every shot as {name, state, size (dp), scheme, ui_size}, in a stable order.
+static func shots() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for state: String in STATES:
+		var phone: Vector2i = STATES[state][1]
+		var desktop: bool = STATES[state][2]
+		var sizes := {"phone": phone}
+		if desktop:
+			sizes["desktop"] = DESKTOP
+		for size_name: String in sizes:
+			out.append(_shot(state, size_name, sizes[size_name], UiTokens.Scheme.DARK, 1.0))
+			if state in DEFAULTS:
+				out.append(_shot(state, size_name, sizes[size_name], UiTokens.Scheme.LIGHT, 1.0))
+				out.append(_shot(state, size_name, sizes[size_name], UiTokens.Scheme.HIGH_CONTRAST, 1.0))
+				if size_name == "phone":
+					out.append(_shot(state, size_name, sizes[size_name], UiTokens.Scheme.DARK, 1.5))
+	return out
+
+
+static func _shot(state: String, size_name: String, dp: Vector2i, scheme: int, ui_size: float) -> Dictionary:
+	var name := "%s-%s-%s" % [state, size_name, UiTokens.SCHEME_IDS[scheme]]
+	if ui_size != 1.0:
+		name += "-ui%d" % roundi(ui_size * 100)
+	return {name = name, state = state, size = dp, scheme = scheme, ui_size = ui_size}
+
+
+## Builds `state` and returns the app's main node once it has settled.
+func build(state: String) -> Node:
+	var main: Node = await call(STATES[state][0])
+	return main
+
+
+func _seed(with_bookmarks := true) -> void:
+	for e: Array in SEED:
+		Places.record_visit(e[0], e[1])
+		if with_bookmarks and e[2]:
+			Places.toggle_bookmark(e[0], e[1])
+
+
+func _main(args := PackedStringArray(["--no-start-args"])) -> Node:
+	var main: Node = load("res://shell/main.tscn").instantiate()
+	main.args_override = args
+	main.settings_path = settings_path
+	host.add_child(main)
+	await _frames(2)
+	return main
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await host.get_tree().process_frame
+
+
+func _start() -> Node:
+	var main := await _main()
+	main.start_page.refresh()
+	await _frames(4)
+	return main
+
+
+func start_empty() -> Node:
+	return await _start()
+
+
+func start_places() -> Node:
+	_seed()
+	return await _start()
+
+
+func history() -> Node:
+	_seed()
+	var main := await _start()
+	main.show_history()
+	await _frames(4)
+	return main
+
+
+func history_empty() -> Node:
+	var main := await _start()
+	main.show_history()
+	await _frames(4)
+	return main
+
+
+func history_clear_dialog() -> Node:
+	var main := await history()
+	main.history_sheet.confirm_clear()
+	await _frames(4)
+	return main
+
+
+func menu() -> Node:
+	var main := await _start()
+	main.open_menu()
+	await _frames(4)
+	return main
+
+
+func _settings(section: String) -> Node:
+	var main := await _start()
+	main.show_settings(section)
+	await _frames(4)
+	return main
+
+
+func settings() -> Node:
+	return await _settings("")
+
+
+func settings_display() -> Node:
+	return await _settings("display")
+
+
+func settings_controls() -> Node:
+	return await _settings("controls")
+
+
+func settings_storage() -> Node:
+	return await _settings("storage")
+
+
+func address_sheet() -> Node:
+	_seed()
+	var main := await _start()
+	main.shell.address_sheet.open("https://webspace.cat2.link/plaza", true)
+	await _frames(4)
+	return main
+
+
+func _error(kind: String, url: String) -> Node:
+	_seed()
+	var main := await _start()
+	main._show_start_page(false)
+	main.shell.error_page.show_problem(kind, "", url)
+	main.shell.error_page.set_process(false)  # hold the retry countdown still
+	await _frames(4)
+	return main
+
+
+func error_not_found() -> Node:
+	return await _error("not_found", "https://webspace.cat2.link/plazza")
+
+
+func error_offline() -> Node:
+	return await _error("network", "https://city.cat2.link/city")
+
+
+func _space() -> Node:
+	var main := await _main(PackedStringArray(["--space=" + TestSamples.plaza_glb()]))
+	var deadline := Time.get_ticks_msec() + 30000
+	while main.runtime.state != SpaceRuntime.State.READY and Time.get_ticks_msec() < deadline:
+		await _frames(1)
+	if main.runtime.state != SpaceRuntime.State.READY:
+		push_error("screen fixtures: the plaza did not load")
+	host.get_viewport().disable_3d = true
+	await _frames(6)
+	return main
+
+
+func space_hud() -> Node:
+	return await _space()
+
+
+func space_room_full() -> Node:
+	var main := await _space()
+	main.room_notice.show_problem("room_full", "")
+	await _frames(4)
+	return main
+
+
+func space_connection_lost() -> Node:
+	var main := await _space()
+	main.room_notice.show_problem("connection_lost", "")
+	main.room_notice.set_process(false)  # hold the reconnect countdown still
+	await _frames(4)
+	return main

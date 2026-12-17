@@ -63,6 +63,7 @@ func _check(screen: String, spec: Dictionary) -> void:
 	vp.size = Vector2i(dp)
 	vp.disable_3d = true  # the layout is all this checks
 	add_child_autofree(vp)
+	# gdlint:ignore = duplicated-load
 	var main: Node = load("res://shell/main.tscn").instantiate()
 	main.args_override = PackedStringArray(["--space=" + TestSamples.plaza_glb()])
 	vp.add_child(main)

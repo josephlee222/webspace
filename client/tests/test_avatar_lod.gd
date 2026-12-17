@@ -21,17 +21,17 @@ func _at(dist: float) -> void:
 
 
 func test_levels_with_hysteresis() -> void:
-	var L := RemoteAvatar.Lod
-	assert_eq(RemoteAvatar.lod_for(10.0, L.FULL), L.FULL)
-	assert_eq(RemoteAvatar.lod_for(31.0, L.FULL), L.FULL, "2 m past the edge before it changes")
-	assert_eq(RemoteAvatar.lod_for(33.0, L.FULL), L.MID)
-	assert_eq(RemoteAvatar.lod_for(29.0, L.MID), L.MID)
-	assert_eq(RemoteAvatar.lod_for(27.0, L.MID), L.FULL)
-	assert_eq(RemoteAvatar.lod_for(81.0, L.MID), L.MID)
-	assert_eq(RemoteAvatar.lod_for(83.0, L.MID), L.FAR)
-	assert_eq(RemoteAvatar.lod_for(79.0, L.FAR), L.FAR)
-	assert_eq(RemoteAvatar.lod_for(77.0, L.FAR), L.MID)
-	assert_eq(RemoteAvatar.lod_for(200.0, L.FULL), L.FAR, "jumps straight to far")
+	var lod := RemoteAvatar.Lod
+	assert_eq(RemoteAvatar.lod_for(10.0, lod.FULL), lod.FULL)
+	assert_eq(RemoteAvatar.lod_for(31.0, lod.FULL), lod.FULL, "2 m past the edge before it changes")
+	assert_eq(RemoteAvatar.lod_for(33.0, lod.FULL), lod.MID)
+	assert_eq(RemoteAvatar.lod_for(29.0, lod.MID), lod.MID)
+	assert_eq(RemoteAvatar.lod_for(27.0, lod.MID), lod.FULL)
+	assert_eq(RemoteAvatar.lod_for(81.0, lod.MID), lod.MID)
+	assert_eq(RemoteAvatar.lod_for(83.0, lod.MID), lod.FAR)
+	assert_eq(RemoteAvatar.lod_for(79.0, lod.FAR), lod.FAR)
+	assert_eq(RemoteAvatar.lod_for(77.0, lod.FAR), lod.MID)
+	assert_eq(RemoteAvatar.lod_for(200.0, lod.FULL), lod.FAR, "jumps straight to far")
 
 
 func test_full_mid_far() -> void:

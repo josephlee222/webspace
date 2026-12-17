@@ -174,7 +174,7 @@ func test_haptics_follow_the_setting() -> void:
 	card._press(false, Vector2.ZERO)
 	assert_eq(Haptics.history, [Haptics.TAP_MS] as Array[int], "a tick on a press")
 	Haptics.history.clear()
-	var main: Node = load("res://shell/main.tscn").instantiate()
+	var main: Node = load("res://app/app.tscn").instantiate()
 	main.args_override = PackedStringArray(["--no-start-args"])
 	main.settings_path = OS.get_cache_dir().path_join("webspace-gut-haptics-%d.cfg" % Time.get_ticks_usec())
 	add_child(main)

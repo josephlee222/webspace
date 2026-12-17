@@ -4,7 +4,7 @@ extends VBoxContainer
 ## keyboard (history, the message field with Send, close) and the last few
 ## lines above it as see-through text over the world, so typing leaves the
 ## space in view. ChatPanel places it and feeds it lines; the full history
-## is ChatPanel's history panel.
+## is the ChatHistory panel.
 
 signal send(text: String)
 signal history_requested
@@ -12,6 +12,8 @@ signal close_requested
 
 ## Lines kept above the bar.
 const RECENT_LINES := 3
+## The bar and its lines stay under this height, dp (P1: was a 227 dp sheet).
+const MAX_DP := 120.0
 
 var recent: VBoxContainer
 var field: TextField
@@ -24,14 +26,11 @@ func _init() -> void:
 	theme_type_variation = &"SnugVBox"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	alignment = BoxContainer.ALIGNMENT_END
-	recent = VBoxContainer.new()
-	recent.name = "Recent"
-	recent.theme_type_variation = &"TightVBox"
+	recent = B.named(B.vbox(&"Tight"), "Recent")
 	recent.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	recent.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	add_child(recent)
-	var row := HBoxContainer.new()
-	row.name = "Row"
+	var row := B.named(B.hbox(), "Row") as HBoxContainer
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(row)
 	history_button = IconButton.make(&"history", "Chat history", func() -> void: history_requested.emit())
@@ -45,7 +44,7 @@ func _init() -> void:
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	field.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	field.edit.accessibility_name = "Chat message"
-	field.edit.max_length = ChatPanel.MAX_CHARS
+	field.edit.max_length = ChatModel.MAX_CHARS
 	field.edit.keep_editing_on_text_submit = true
 	field.clearable = false  # Close sits right beside it
 	field.set_action(&"send", "Send", func() -> void:
@@ -58,7 +57,7 @@ func _init() -> void:
 	row.add_child(close_button)
 
 
-## Adds a line (made by ChatPanel.chat_line) above the bar, keeping the
+## Adds a line (made by ChatLine.make) above the bar, keeping the
 ## last RECENT_LINES.
 func add_recent(line: Control) -> void:
 	recent.add_child(line)

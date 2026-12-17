@@ -87,26 +87,26 @@ func test_input_mode_ignores_noise() -> void:
 
 
 func test_touch_controls_hide_after_a_gamepad_and_return_on_touch() -> void:
-	var main: Node = load("res://shell/main.tscn").instantiate()
+	var main: Node = load("res://app/app.tscn").instantiate()
 	main.args_override = PackedStringArray(["--space=" + TestSamples.plaza_glb()])
 	main.settings_path = OS.get_cache_dir().path_join("webspace-gut-a4-%d.cfg" % Time.get_ticks_usec())
 	add_child_autofree(main)
 	await wait_until(func() -> bool: return main.runtime.state == SpaceRuntime.State.READY, 10.0)
-	assert_eq(main.landscape_locked, Ui.is_compact(main.get_viewport()), "landscape only on phone-sized screens")
+	assert_eq(main.hud_controller.landscape_locked, Ui.is_compact(main.get_viewport()), "landscape only on phone-sized screens")
 	main.touch.always_show = true
 	InputMode.note(_touch(0, Vector2(5, 5), true))
-	main._update_touch()
-	assert_true(main.touch.visible and main.jump_button.visible, "shown on touch")
+	main.hud_controller.update_touch()
+	assert_true(main.touch.visible and main.hud_controller.jump_button.visible, "shown on touch")
 	var pad := InputEventJoypadButton.new()
 	pad.pressed = true
 	InputMode.note(pad)
 	assert_false(main.touch.visible, "stick hidden after the gamepad")
-	assert_false(main.jump_button.visible, "jump hidden too")
+	assert_false(main.hud_controller.jump_button.visible, "jump hidden too")
 	assert_true(main.avatar.camera_rig.follow, "a gamepad walks with the camera following")
 	InputMode.note(_key())
 	assert_false(main.avatar.camera_rig.follow, "keys steer the camera themselves")
 	InputMode.note(_touch(0, Vector2(5, 5), true))
-	assert_true(main.touch.visible and main.jump_button.visible, "back on the next touch")
+	assert_true(main.touch.visible and main.hud_controller.jump_button.visible, "back on the next touch")
 	assert_true(main.avatar.camera_rig.follow)
 	Settings.set_value(UserSettings.CAMERA_FOLLOWS, false)
 	assert_false(main.avatar.camera_rig.follow, "the setting turns it off")
@@ -173,25 +173,25 @@ func test_stick_rim_turns_accent_while_running() -> void:
 
 
 func test_chat_names_are_coloured_per_person() -> void:
-	var a := ChatPanel.chat_line("Ada", "hi", "key-a", false)
+	var a := ChatLine.person("Ada", "hi", "key-a", false)
 	add_child_autofree(a)
-	assert_eq(ChatPanel.line_text(a), "Ada: hi")
-	assert_string_contains(a.text, ChatPanel.name_color("key-a", Ui.color(&"text").get_luminance() > 0.5).to_html(false))
+	assert_eq(ChatLine.text_of(a), "Ada: hi")
+	assert_string_contains(a.text, ChatLine.name_color("key-a", Ui.color(&"text").get_luminance() > 0.5).to_html(false))
 	assert_eq(a.mouse_filter, Control.MOUSE_FILTER_IGNORE, "taps reach the world")
-	assert_ne(ChatPanel.name_color("key-a", true), ChatPanel.name_color("key-b", true))
-	var tricky := ChatPanel.chat_line("[b]Bob", "[color=red]x", "k", true)
+	assert_ne(ChatLine.name_color("key-a", true), ChatLine.name_color("key-b", true))
+	var tricky := ChatLine.person("[b]Bob", "[color=red]x", "k", true)
 	add_child_autofree(tricky)
 	assert_eq(tricky.get_parsed_text(), "[b]Bob: [color=red]x", "BBCode shows as typed")
 	assert_eq(tricky.theme_type_variation, &"OutlinedRichText")
 
 
 func test_mentions_match_whole_names() -> void:
-	assert_true(ChatPanel.mentions("hey ada, over here", "Ada"))
-	assert_true(ChatPanel.mentions("ADA!", "Ada"))
-	assert_true(ChatPanel.mentions("thanks Ada Lovelace", "Ada Lovelace"))
-	assert_false(ChatPanel.mentions("canada is far", "Ada"), "part of a word")
-	assert_false(ChatPanel.mentions("hi guest", "Guest"), "the default name never counts")
-	assert_true(ChatPanel.mentions("a.b? hi", "a.b?"), "regex characters in names")
+	assert_true(ChatModel.mentions("hey ada, over here", "Ada"))
+	assert_true(ChatModel.mentions("ADA!", "Ada"))
+	assert_true(ChatModel.mentions("thanks Ada Lovelace", "Ada Lovelace"))
+	assert_false(ChatModel.mentions("canada is far", "Ada"), "part of a word")
+	assert_false(ChatModel.mentions("hi guest", "Guest"), "the default name never counts")
+	assert_true(ChatModel.mentions("a.b? hi", "a.b?"), "regex characters in names")
 
 
 func test_world_log_is_short_on_phones_and_mentions_buzz() -> void:
@@ -200,20 +200,20 @@ func test_world_log_is_short_on_phones_and_mentions_buzz() -> void:
 	panel.set_compact(true)
 	for i in 8:
 		panel.add_line("Ada", "line %d" % i, "k")
-	assert_eq(panel.log_box.get_child_count(), ChatPanel.WORLD_LINES_COMPACT, "3 lines over the world")
+	assert_eq(panel.log_box.get_child_count(), ChatLog.WORLD_LINES_COMPACT, "3 lines over the world")
 	assert_eq(panel.composer.recent.get_child_count(), ChatComposer.RECENT_LINES, "3 over the chat bar")
-	assert_eq(panel.sheet_log.get_child_count(), 8, "the sheet keeps more")
+	assert_eq(panel.history.list.rows.get_child_count(), 8, "the sheet keeps more")
 	panel.set_compact(false)
 	panel.add_line("", "a note")
-	assert_eq(ChatPanel.line_text(panel.sheet_log.get_child(-1)), "a note")
+	assert_eq(ChatLine.text_of(panel.history.list.rows.get_child(-1)), "a note")
 	Haptics.history.clear()
 	var p := PresenceSync.new()
 	p.display_name = "Grace"
 	add_child_autofree(p)
-	panel.presence = p
-	panel._on_chat(7, "Ada", "grace, look")
+	panel.model.presence = p
+	panel.model._on_chat(7, "Ada", "grace, look")
 	assert_eq(Haptics.history, [Haptics.MENTION_MS] as Array[int], "a mention buzzes")
-	panel._on_chat(7, "Ada", "hello")
+	panel.model._on_chat(7, "Ada", "hello")
 	assert_eq(Haptics.history.size(), 1, "other lines don't")
 
 

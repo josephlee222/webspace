@@ -66,7 +66,7 @@ func test_small_spaces_never_ask() -> void:
 
 
 func _main() -> Node:
-	var main: Node = load("res://shell/main.tscn").instantiate()
+	var main: Node = load("res://app/app.tscn").instantiate()
 	main.args_override = PackedStringArray(["--space=" + TestSamples.plaza_glb()])
 	main.settings_path = OS.get_cache_dir().path_join("webspace-gut-a5-%d.cfg" % Time.get_ticks_usec())
 	add_child_autofree(main)
@@ -76,10 +76,10 @@ func _main() -> Node:
 func test_the_question_shows_the_size_and_follows_the_setting() -> void:
 	var main := _main()
 	await wait_until(func() -> bool: return main.runtime.state == SpaceRuntime.State.READY, 10.0)
-	assert_true(await main.confirm_large_download("https://big.test/city", "City", 27 * MB, false), "Wi-Fi: no question")
+	assert_true(await main.nav.confirm_large_download("https://big.test/city", "City", 27 * MB, false), "Wi-Fi: no question")
 	assert_null(main.download_dialog)
 	var answer := [null]
-	var ask := func() -> void: answer[0] = await main.confirm_large_download("https://big.test/city", "City", 27 * MB, true)
+	var ask := func() -> void: answer[0] = await main.nav.confirm_large_download("https://big.test/city", "City", 27 * MB, true)
 	ask.call()
 	await wait_process_frames(2)
 	assert_not_null(main.download_dialog, "mobile data: asks")
@@ -89,17 +89,17 @@ func test_the_question_shows_the_size_and_follows_the_setting() -> void:
 	await wait_process_frames(1)
 	assert_eq(answer[0], false, "Cancel declines")
 	UserSettings.set_value(UserSettings.ASK_LARGE_DOWNLOADS, false, main.settings_path)
-	assert_true(await main.confirm_large_download("https://big.test/city", "City", 27 * MB, true), "setting off: no question")
+	assert_true(await main.nav.confirm_large_download("https://big.test/city", "City", 27 * MB, true), "setting off: no question")
 	main.runtime.download_declined.emit("https://big.test/city")
-	assert_false(main._on_start, "declined while a space is open: stay in it")
+	assert_false(main.nav.on_start, "declined while a space is open: stay in it")
 
 
 func test_share_needs_an_address_and_falls_back_to_copy() -> void:
 	var main := _main()
 	await wait_until(func() -> bool: return main.runtime.state == SpaceRuntime.State.READY, 10.0)
-	assert_eq(main.share_space(), "", "a local file has no address to share")
+	assert_eq(main.commands.share_space(), "", "a local file has no address to share")
 	main.runtime.current_url = "https://webspace.test/plaza"
-	assert_eq(main.share_space(), "copied", "no share sheet on desktop: copied")
+	assert_eq(main.commands.share_space(), "copied", "no share sheet on desktop: copied")
 	var chip: IconButton = main.shell.address_sheet.chip(&"share")
 	assert_not_null(chip, "Share chip in the address sheet")
 	# The sheet's commands run like shortcuts (S3: Share from the sheet did

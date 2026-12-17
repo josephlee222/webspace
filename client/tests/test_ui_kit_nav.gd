@@ -384,7 +384,7 @@ func test_licences_open_as_a_page() -> void:
 
 
 func test_start_page_reachable_by_dpad() -> void:
-	var main: Node = load("res://shell/main.tscn").instantiate()
+	var main: Node = load("res://app/app.tscn").instantiate()
 	main.args_override = PackedStringArray(["--no-start-args"])
 	main.settings_path = _path
 	add_child_autofree(main)

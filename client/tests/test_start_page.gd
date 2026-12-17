@@ -26,7 +26,7 @@ func after_each() -> void:
 
 
 func _main(args := PackedStringArray()) -> Node:
-	var main: Node = load("res://shell/main.tscn").instantiate()
+	var main: Node = load("res://app/app.tscn").instantiate()
 	main.args_override = args if not args.is_empty() else PackedStringArray(["--no-start-args"])
 	add_child_autofree(main)
 	return main

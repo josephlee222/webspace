@@ -69,9 +69,9 @@ func test_phone_world_lines_are_short_and_small() -> void:
 	panel.add_line("Ada", long, "k")
 	var world: RichTextLabel = panel.log_box.get_child(-1)
 	assert_eq(world.theme_type_variation, &"OutlinedSmallRichText")
-	assert_true(ChatPanel.line_text(world).length() > 0)
+	assert_true(ChatLine.text_of(world).length() > 0)
 	assert_true(world.get_parsed_text().ends_with("…"), "cut short over the world")
-	assert_eq(ChatPanel.line_text(panel.sheet_log.get_child(-1)), "Ada: " + long, "whole in the history")
+	assert_eq(ChatLine.text_of(panel.history.list.rows.get_child(-1)), "Ada: " + long, "whole in the history")
 	panel.set_compact(false)
 	assert_eq(world.theme_type_variation, &"OutlinedRichText", "full size on larger screens")
 
@@ -80,20 +80,20 @@ func test_chat_over_the_world_setting() -> void:
 	var panel := ChatPanel.new()
 	add_child_autofree(panel)
 	panel.set_compact(true)
-	panel.overlay = ChatPanel.OVERLAY_MENTIONS
+	panel.model.overlay = ChatModel.OVERLAY_MENTIONS
 	panel.add_line("Ada", "hello", "k")
 	panel.add_line("Bo", "hey Grace", "k2", true)
 	assert_eq(panel.log_box.get_child_count(), 1, "mentions only: just the mention")
-	assert_eq(panel.sheet_log.get_child_count(), 2, "the history keeps everything")
-	panel.overlay = ChatPanel.OVERLAY_OFF
+	assert_eq(panel.history.list.rows.get_child_count(), 2, "the history keeps everything")
+	panel.model.overlay = ChatModel.OVERLAY_OFF
 	panel.add_line("Ada", "again", "k")
 	assert_eq(panel.log_box.get_child_count(), 1, "off: nothing new over the world")
 	assert_eq(panel.composer.recent.get_child_count(), 1, "nor over the chat bar")
-	assert_eq(panel.sheet_log.get_child_count(), 3)
+	assert_eq(panel.history.list.rows.get_child_count(), 3)
 
 
 func test_overlay_setting_is_saved_and_applied() -> void:
-	assert_eq(UserSettings.DEFAULTS[UserSettings.CHAT_OVERLAY], ChatPanel.OVERLAY_ALL)
+	assert_eq(UserSettings.DEFAULTS[UserSettings.CHAT_OVERLAY], ChatModel.OVERLAY_ALL)
 	var path := OS.get_cache_dir().path_join("webspace-gut-p1-%d.cfg" % Time.get_ticks_usec())
 	Settings.open(path)
 	var s := SettingsScreen.new()
@@ -102,11 +102,11 @@ func test_overlay_setting_is_saved_and_applied() -> void:
 	var row: SegmentedRow = s.rows[UserSettings.CHAT_OVERLAY]
 	assert_not_null(row, "a row in Display")
 	row.selected.emit(1)
-	assert_eq(UserSettings.get_value(UserSettings.CHAT_OVERLAY, path), ChatPanel.OVERLAY_MENTIONS)
+	assert_eq(UserSettings.get_value(UserSettings.CHAT_OVERLAY, path), ChatModel.OVERLAY_MENTIONS)
 	var panel := ChatPanel.new()
 	add_child_autofree(panel)
 	panel.bind_settings()
-	assert_eq(panel.overlay, ChatPanel.OVERLAY_MENTIONS, "applied through Settings.on")
+	assert_eq(panel.model.overlay, ChatModel.OVERLAY_MENTIONS, "applied through Settings.on")
 	Settings.open(UserSettings.PATH)
 	DirAccess.remove_absolute(path)
 
@@ -115,14 +115,14 @@ func test_people_count_is_a_badge_on_phones() -> void:
 	var panel := ChatPanel.new()
 	add_child_autofree(panel)
 	panel._show_room_ui(true)
-	panel._people = 3  # as _refresh_people() sets it from the room
+	panel.model.people = [{id = 1}, {id = 2}, {id = 3}]  # as refresh_people() sets it from the room
 	assert_true(panel.people_chip.visible, "larger screens: the chip")
 	assert_eq(panel.people_button.badge, 0)
 	panel.set_compact(true)
 	assert_false(panel.people_chip.visible, "phones: no chip")
-	assert_eq(panel.people_button.badge, panel._people, "the count on People")
+	assert_eq(panel.people_button.badge, panel.model.people.size(), "the count on People")
 	assert_eq(panel.people_button.badge_view().tone, &"text", "a plain count, not news")
-	assert_eq(panel.people_button.badge_view().accessibility_name, "%d here" % panel._people)
+	assert_eq(panel.people_button.badge_view().accessibility_name, "%d here" % panel.model.people.size())
 	assert_almost_eq(panel.chat_button.size.x, Ui.dp(48.0), 0.5, "smaller thumb buttons")
 
 

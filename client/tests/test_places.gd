@@ -37,13 +37,12 @@ func test_star_adds_and_removes_a_bookmark() -> void:
 	var shell := BrowserShell.new()
 	shell.runtime = runtime
 	add_child_autofree(shell)
-	assert_true(shell.star_button.disabled, "nothing to bookmark without a space")
+	assert_true(shell.bar.star_button.disabled, "nothing to bookmark without a space")
 	runtime.current_url = "https://a.example/plaza"
 	runtime.current_manifest = {"title": "Plaza"}
 	shell.show_address("https://a.example/plaza#fountain")
-	shell._update_star()
-	assert_false(shell.star_button.disabled)
-	shell.star_button.pressed.emit()
+	assert_false(shell.bar.star_button.disabled)
+	shell.bar.star_button.pressed.emit()
 	assert_true(Places.is_bookmarked("https://a.example/plaza#fountain"), "the bookmark keeps the spawn")
 	assert_eq(Places.bookmarks()[0].title, "Plaza")
 	assert_eq(Snackbar.current().label.text, "Bookmark added", "a snackbar says so")

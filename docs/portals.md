@@ -21,7 +21,7 @@ A glTF node with the [`OMI_link`](https://github.com/omigroup/gltf-extensions/tr
 
 Stepping in shows a preview card for 1 second (title, host, thumbnail); stepping out cancels. The host is always shown, and a portal to another server is labelled "Another server". When the card finishes, the client opens the target and records the way back on the current history entry, so Back returns to the portal instead of the space's default spawn.
 
-Code: `client/runtime/gltf_ext/omi_link_extension.gd`, `client/runtime/portal.gd`, `client/shell/portal_card.gd`, `SpaceRuntime.open_portal()`. History state: `webspace::core::History::set_state()`.
+Code: `client/runtime/gltf_ext/omi_link_extension.gd`, `client/runtime/portal.gd`, `client/hud/portal_card.gd`, `SpaceRuntime.open_portal()`. History state: `webspace::core::History::set_state()`.
 
 ## Portals between servers
 

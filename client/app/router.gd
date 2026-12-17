@@ -18,6 +18,7 @@ var about_handlers := {}
 
 var _routes := {}  # id -> route Dictionary (Routes.ROUTES plus register())
 var _host: Control
+var _hosts := {}  # name -> Control, for routes with a `host` (mount(host, name))
 var _screens := {}  # id -> Screen
 var _models := {}  # id -> ScreenModel
 var _open: Array[StringName] = []
@@ -28,13 +29,22 @@ func _init() -> void:
 
 
 ## Screens go into `host` from now on (models made earlier are kept).
-func mount(host: Control) -> void:
-	_host = host
+## With a `host_name`, only routes whose `host` is that name go there (the
+## error page under the in-space top bar: &"under_hud").
+func mount(host: Control, host_name := &"") -> void:
+	if host_name == &"":
+		_host = host
+	else:
+		_hosts[host_name] = host
 
 
-## Where screens go (null before mount() and after reset()).
-func host() -> Control:
-	return _host if is_instance_valid(_host) else null
+## Where screens go (null before mount() and after reset()); with a
+## `host_name`, that named host, else the main one.
+func host(host_name := &"") -> Control:
+	var h: Variant = _hosts.get(host_name) if host_name != &"" else _host
+	if not is_instance_valid(h):
+		h = _host
+	return h if is_instance_valid(h) else null
 
 
 ## Frees the screens and forgets the models (main does this on exit).
@@ -47,6 +57,7 @@ func reset() -> void:
 	_models.clear()
 	_open.clear()
 	_host = null
+	_hosts.clear()
 	fallback_back = Callable()
 	about_handlers.clear()
 
@@ -84,8 +95,9 @@ func screen(id: StringName) -> Screen:
 	var s: Screen = _screens.get(id)
 	if is_instance_valid(s):
 		return s
-	assert(_host != null, "Router.mount() first")
 	var route: Dictionary = _routes[id]
+	var into := host(route.get("host", &""))
+	assert(into != null, "Router.mount() first")
 	var script: Variant = route.screen  # a path, or a Script (tests)
 	s = (load(script) if script is String else script).new()
 	s.route = id
@@ -93,12 +105,12 @@ func screen(id: StringName) -> Screen:
 	s.name = String(id).to_pascal_case() + "Screen"
 	var layer: int = UiStack.Layer.get(String(route.get("layer", &"PAGE")), UiStack.Layer.PAGE)
 	s.set_meta(&"layer", layer)
-	_host.add_child(s)
+	into.add_child(s)
 	# Draw order follows the layers (a sheet under a page under a menu),
 	# whichever was made first.
-	for other in _host.get_children():
+	for other in into.get_children():
 		if other != s and other is Screen and int(other.get_meta(&"layer", 0)) > layer:
-			_host.move_child(s, other.get_index())
+			into.move_child(s, other.get_index())
 			break
 	if not route.get("self_tracked", false):
 		UiStack.track(s, layer, route.get("closable", true))

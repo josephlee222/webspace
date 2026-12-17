@@ -53,7 +53,7 @@ const ASK_LARGE_DOWNLOADS := "webspace/ask_large_downloads"
 ## Light vibrations on presses (phones).
 const HAPTICS := "webspace/haptics"
 const CRASH_SERVER := "webspace/crash_server"
-## Chat lines over the world: "all", "mentions" or "off" (ChatPanel.OVERLAY_*).
+## Chat lines over the world: "all", "mentions" or "off" (ChatModel.OVERLAY_*).
 const CHAT_OVERLAY := "webspace/chat_overlay"
 
 ## Key -> default, from SettingsSchema (one place for defaults).

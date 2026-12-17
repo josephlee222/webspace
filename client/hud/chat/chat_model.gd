@@ -1,0 +1,157 @@
+class_name ChatModel
+extends ScreenModel
+## The room's text chat and people (plans M4.9, M6.12; split from ChatPanel
+## in S4): the lines, the unread count, who is here and who is muted, and
+## what shows over the world (Settings > Display > Chat over the world). It
+## wraps a PresenceSync; the chat views (ChatLog, ChatHistory, ChatComposer,
+## PeopleSheet) read it and ChatPanel puts them together.
+##
+## A line is a Dictionary: {seq, who, text, key, mention}. `who` "" is a
+## note from the app; `key` (the sender's identity key) picks the name's
+## colour; `mention` means someone wrote your name.
+
+signal line_added(line: Dictionary)
+## Joined (true) or left (false) a room.
+signal room_changed(in_room: bool)
+signal people_changed
+## Left the room: every line is gone.
+signal cleared
+signal unread_changed(count: int)
+
+const MAX_CHARS := 500  # server limit
+## Lines kept for the history panel.
+const KEEP := 50
+## What shows over the world (Settings > Display > Chat over the world).
+const OVERLAY_ALL := "all"
+const OVERLAY_MENTIONS := "mentions"
+const OVERLAY_OFF := "off"
+
+## A PresenceSync, or null (tests add lines by hand).
+var presence: Object
+## OVERLAY_ALL, OVERLAY_MENTIONS or OVERLAY_OFF; unread counts everything.
+var overlay := OVERLAY_ALL
+var lines: Array[Dictionary] = []
+var in_room := false
+## The people here (PresenceSync.users()): [{id, name, key}].
+var people: Array = []
+## The chat is open: new lines are being read, not unread.
+var reading := false
+var unread := 0:
+	set(value):
+		if value != unread:
+			unread = value
+			unread_changed.emit(value)
+
+var _seq := 0
+
+
+func attach(p: Object) -> void:
+	presence = p
+	p.room_state_changed.connect(_on_room_state)
+	p.chat_received.connect(_on_chat)
+	p.users_changed.connect(refresh_people)
+	refresh_people()
+
+
+## Settings > Display > Chat over the world.
+func bind_settings() -> void:
+	Settings.on(UserSettings.CHAT_OVERLAY, func(v: Variant) -> void: overlay = String(v))
+
+
+## Adds a line; returns it.
+func add_line(who: String, text: String, key := "", mention := false) -> Dictionary:
+	_seq += 1
+	var line := {seq = _seq, who = who, text = text, key = key if key != "" else who, mention = mention}
+	lines.append(line)
+	if lines.size() > KEEP:
+		lines = lines.slice(lines.size() - KEEP)
+	line_added.emit(line)
+	return line
+
+
+## The last `n` lines, oldest first.
+func last(n: int) -> Array:
+	return lines.slice(maxi(lines.size() - n, 0))
+
+
+## Whether `line` shows over the world (the history has every line).
+func shows_over_world(line: Dictionary) -> bool:
+	if overlay == OVERLAY_ALL:
+		return true
+	return overlay == OVERLAY_MENTIONS and (line.mention or line.who == "")
+
+
+## Sends `text` (trimmed); false when there was nothing to send. Not added
+## here: the room echoes every message to everyone, the sender included, so
+## it shows once, and only if it was delivered.
+func send(text: String) -> bool:
+	text = text.strip_edges()
+	if text == "":
+		return false
+	if presence:
+		presence.send_chat(text)
+	return true
+
+
+func is_you(id: int) -> bool:
+	return presence != null and id == presence.your_id
+
+
+func is_muted(id: int) -> bool:
+	return presence != null and presence.is_muted(id)
+
+
+func mute(id: int, on: bool) -> void:
+	if presence:
+		presence.mute(id, on)
+
+
+func refresh_people() -> void:
+	people = presence.users() if presence else []
+	people_changed.emit()
+
+
+## True when `text` has `name` as a whole word (any case). The default
+## "Guest" never counts: everyone starts with it.
+static func mentions(text: String, name: String) -> bool:
+	name = name.strip_edges()
+	if name.length() < 2 or name == UserSettings.DEFAULTS[UserSettings.DISPLAY_NAME]:
+		return false
+	var re := RegEx.create_from_string("(?i)(?<![\\p{L}\\p{N}_])" + _regex_escape(name) + "(?![\\p{L}\\p{N}_])")
+	return re != null and re.search(text) != null
+
+
+static func _regex_escape(s: String) -> String:
+	var out := ""
+	for ch in s:
+		out += ("\\" + ch) if ch in "\\.^$|?*+()[]{}-/" else ch
+	return out
+
+
+func _on_chat(id: int, user_name: String, text: String) -> void:
+	var own := is_you(id)
+	var mention := not own and presence != null and mentions(text, presence.display_name)
+	add_line(user_name, text, presence.user_key(id) if presence else "", mention)
+	if mention:
+		Haptics.mention()
+	if not own and not reading:
+		unread += 1
+
+
+func _on_room_state(state: String, _message: String) -> void:
+	match state:
+		"joined":
+			_set_in_room(true)
+		"idle":
+			if presence and presence.room != null:
+				return  # between retries, not left
+			_set_in_room(false)
+			unread = 0
+			lines.clear()
+			cleared.emit()
+	refresh_people()
+
+
+func _set_in_room(on: bool) -> void:
+	in_room = on
+	room_changed.emit(on)

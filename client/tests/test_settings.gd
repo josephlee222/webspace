@@ -28,7 +28,7 @@ func test_values_default_and_round_trip() -> void:
 
 
 func test_last_space_opens_only_when_chosen() -> void:
-	var main_script: GDScript = load("res://shell/main.gd")
+	var main_script: GDScript = AppNavigation
 	UserSettings.set_value(UserSettings.LAST_SPACE, "https://example.com/plaza", _path)
 	assert_eq(main_script.launch_space(_path), "", "start page by default")
 	UserSettings.set_value(UserSettings.OPEN_AT_LAUNCH, "last", _path)
@@ -126,7 +126,7 @@ func test_main_applies_settings() -> void:
 	UserSettings.set_value(UserSettings.RENDER_SCALE, 0.7, _path)
 	UserSettings.set_value(UserSettings.SEPARATE_IDENTITY, false, _path)
 	UserSettings.set_value(UserSettings.DISPLAY_NAME, "Joss", _path)
-	var main: Node = load("res://shell/main.tscn").instantiate()
+	var main: Node = load("res://app/app.tscn").instantiate()
 	main.args_override = PackedStringArray(["--no-start-args"])
 	main.settings_path = _path
 	add_child_autofree(main)
@@ -176,7 +176,7 @@ func test_licences_match_third_party_md() -> void:
 ## entry with a default.
 func test_every_live_setting_has_a_handler() -> void:
 	# gdlint:ignore = duplicated-load
-	var main: Node = load("res://shell/main.tscn").instantiate()
+	var main: Node = load("res://app/app.tscn").instantiate()
 	main.args_override = PackedStringArray(["--no-start-args"])
 	main.settings_path = _path
 	add_child_autofree(main)

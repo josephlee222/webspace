@@ -17,7 +17,7 @@ func after_each() -> void:
 
 
 func _main() -> Node:
-	var main: Node = load("res://shell/main.tscn").instantiate()
+	var main: Node = load("res://app/app.tscn").instantiate()
 	main.args_override = PackedStringArray(["--space=" + TestSamples.plaza_glb()])
 	main.settings_path = _path
 	add_child_autofree(main)
@@ -43,9 +43,9 @@ func test_esc_opens_the_menu_and_frees_the_mouse() -> void:
 	main.menu.pick(&"resume")
 	assert_true(main.mouse_look.captured, "Resume captures again")
 	main.mouse_look.release()
-	main._unhandled_input(_menu_key())
+	main.commands._unhandled_input(_menu_key())
 	assert_true(main.menu.is_open(), "Esc with nothing open opens the menu")
-	main._unhandled_input(_menu_key())
+	main.commands._unhandled_input(_menu_key())
 	Motion.finish_now(main.menu)
 	assert_false(main.menu.is_open(), "and closes it")
 
@@ -82,11 +82,11 @@ func test_shortcuts_run_in_the_app() -> void:
 	var main := _main()
 	await wait_until(func() -> bool: return main.runtime.state == SpaceRuntime.State.READY, 10.0)
 	var tabs_before: int = main.tabs.count()
-	main._unhandled_key_input(Commands.event(&"new_tab"))
+	main.commands._unhandled_key_input(Commands.event(&"new_tab"))
 	assert_eq(main.tabs.count(), tabs_before + 1, "Ctrl+T opens a tab")
-	main._unhandled_key_input(Commands.event(&"close_tab"))
+	main.commands._unhandled_key_input(Commands.event(&"close_tab"))
 	assert_eq(main.tabs.count(), tabs_before, "Ctrl+W closes it")
-	main._unhandled_key_input(Commands.event(&"settings"))
+	main.commands._unhandled_key_input(Commands.event(&"settings"))
 	assert_true(main.settings.is_open(), "Ctrl+, opens settings")
 
 

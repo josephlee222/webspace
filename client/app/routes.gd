@@ -5,6 +5,7 @@ extends RefCounted
 ## screens register their own overlay with UiStack (a screen that wraps a
 ## Sheet or Dialog); the router tracks the rest at `layer`, closable on
 ## Back unless `closable` is false (the start page: Back there leaves).
+## `host` names the Router.mount() host to use instead of the main one.
 ##
 ## `python tools/build.py new-screen <name>` adds a line here.
 
@@ -19,6 +20,13 @@ const ROUTES := {
 		model = "res://screens/download/download_model.gd",
 		layer = &"DIALOG",
 		self_tracked = true,
+	},
+	&"error": {
+		screen = "res://screens/error/error_screen.gd",
+		model = "res://screens/error/error_model.gd",
+		layer = &"HUD",
+		closable = false,
+		host = &"under_hud",
 	},
 	&"history": {
 		screen = "res://screens/history/history_screen.gd",

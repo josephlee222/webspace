@@ -460,7 +460,7 @@ def export_editor(name: str, g: str) -> list[str]:
 
 ANDROID_PACKAGE = "io.github.josephlee222.webspace"
 ANDROID_ACTIVITY = "com.godot.game.GodotApp"
-# Lines main.gd prints, and log lines that fail the run.
+# Lines the app prints, and log lines that fail the run.
 SMOKE_READY = "webspace: space ready"
 SMOKE_FIRST_FRAME = "webspace: first frame"
 SMOKE_FATAL = ("GDExtension", "SCRIPT ERROR", "FATAL EXCEPTION", "Can't open dynamic library")  # Vulkan failing is fine: Godot falls back to OpenGL

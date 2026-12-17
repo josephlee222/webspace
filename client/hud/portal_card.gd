@@ -104,7 +104,8 @@ func _ready() -> void:
 	go_button.custom_minimum_size = Vector2(Ui.dp(96), Ui.dp(Ui.MIN_TOUCH))
 	go_button.pressed.connect(go_now)
 	_box.add_child(go_button)
-	set_compact(false)
+	set_compact(AppState.compact)
+	Bind.on(self, AppState.compact_changed, set_compact)
 	set_process(false)
 	if runtime:
 		attach(runtime)

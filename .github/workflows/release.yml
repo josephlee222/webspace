@@ -1,19 +1,26 @@
 name: release
 
 # Plan M6.7: a v* tag builds every release file and publishes a GitHub
-# release; Actions > release > Run workflow builds the same files without
-# publishing (artifacts only). Steps run through tools/build.py.
+# release. Actions > release > Run workflow builds the same files as run
+# artifacts; with "publish" ticked (main only) it also creates the
+# v<VERSION> tag and the release, so a release needs no git client (a phone
+# browser or the GitHub app is enough). Steps run through tools/build.py.
 #
-# Secrets (optional; builds still run without them):
+# Secrets (the Android ones are required to publish):
 #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_USER, ANDROID_KEYSTORE_PASSWORD
-#     release keystore (base64 -w0 release.keystore); without it the APK and
-#     App Bundle are unsigned
+#     release keystore (base64 -w0 release.keystore). Required to publish;
+#     without it an artifact-only run builds an unsigned APK and App Bundle
 #   IOS_TEAM_ID  Apple team for the Xcode project (signing happens in Xcode)
 
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish: tag v<VERSION> on this commit and create the GitHub release (main only)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,14 +28,46 @@ permissions:
 env:
   # build.py reads the version from the tag (v0.1.0 -> 0.1.0), else VERSION.
   WEBSPACE_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+  # A tag push, or a manual run on main with "publish" ticked.
+  PUBLISH: ${{ github.ref_type == 'tag' || (inputs.publish && github.ref == 'refs/heads/main') }}
 
 jobs:
   version:
     name: Version matches VERSION
     runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      publish: ${{ env.PUBLISH }}
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tools/build.py version --check
+      - id: v
+        run: echo "version=$(python3 tools/build.py version --check)" >> "$GITHUB_OUTPUT"
+      # Android installs only signed APKs, so a release never ships unsigned
+      # (v0.1.0 did, and phones refused it). Artifact-only runs still may.
+      - name: Refuse to publish without the Android release key
+        if: env.PUBLISH == 'true'
+        env:
+          HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_USER != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::error::Set the ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_USER and ANDROID_KEYSTORE_PASSWORD secrets first (docs/releasing.md)"
+            exit 1
+          fi
+      - name: Refuse publish outside main
+        if: inputs.publish && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::publish only runs on main"
+          exit 1
+      - name: Refuse a manual publish whose tag already exists
+        if: env.PUBLISH == 'true' && github.ref_type != 'tag'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: v${{ steps.v.outputs.version }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" > /dev/null 2>&1; then
+            echo "::error::$TAG already exists; bump VERSION for a new release"
+            exit 1
+          fi
 
   server:
     name: wsd binaries
@@ -55,12 +94,10 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
-      - id: v
-        run: echo "version=$(python3 tools/build.py version)" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
-        if: github.ref_type == 'tag'
+        if: needs.version.outputs.publish == 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -70,10 +107,10 @@ jobs:
           context: .
           file: deploy/Dockerfile
           platforms: linux/amd64,linux/arm64
-          build-args: VERSION=${{ steps.v.outputs.version }}
-          push: ${{ github.ref_type == 'tag' }}
+          build-args: VERSION=${{ needs.version.outputs.version }}
+          push: ${{ needs.version.outputs.publish == 'true' }}
           tags: |
-            ghcr.io/${{ github.repository_owner }}/wsd:${{ steps.v.outputs.version }}
+            ghcr.io/${{ github.repository_owner }}/wsd:${{ needs.version.outputs.version }}
             ghcr.io/${{ github.repository_owner }}/wsd:latest
 
   native:
@@ -159,9 +196,8 @@ jobs:
   publish:
     name: Publish GitHub release
     runs-on: ubuntu-24.04
-    needs: [server, docker, export, export-ios]
-    # iOS is optional (see native-ios); everything else must have passed.
-    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.server.result == 'success' && needs.docker.result == 'success' && needs.export.result == 'success' }}
+    needs: [version, server, docker, export]
+    if: ${{ !cancelled() && needs.version.outputs.publish == 'true' && needs.server.result == 'success' && needs.docker.result == 'success' && needs.export.result == 'success' }}
     permissions:
       contents: write
     steps:
@@ -172,11 +208,40 @@ jobs:
           path: dist
           merge-multiple: true
       - run: python3 tools/build.py checksums dist
+      # On a manual run `gh release create` also creates the tag on this
+      # commit. Tags made with GITHUB_TOKEN start no workflows, so this run
+      # stays the only one.
       - name: Create the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
+          TAG: v${{ needs.version.outputs.version }}
         run: |
           pre=""
           case "$TAG" in v0.*|*-*) pre="--prerelease" ;; esac
-          gh release create "$TAG" dist/* --title "3D Webspace $TAG" --generate-notes $pre
+          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "3D Webspace $TAG" --generate-notes $pre
+
+  # iOS waits for a macOS runner, which can take hours, so its files are
+  # added to the published release whenever they are ready.
+  publish-ios:
+    name: Add iOS to the release
+    runs-on: ubuntu-24.04
+    needs: [version, publish, export-ios]
+    if: ${{ !cancelled() && needs.publish.result == 'success' && needs.export-ios.result == 'success' }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-ios
+          path: dist
+      - name: Upload the iOS files and refresh the checksums
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: v${{ needs.version.outputs.version }}
+        run: |
+          gh release download "$TAG" --pattern SHA256SUMS --dir old
+          python3 tools/build.py checksums dist
+          cat old/SHA256SUMS >> dist/SHA256SUMS
+          sort -k2 -u dist/SHA256SUMS -o dist/SHA256SUMS
+          gh release upload "$TAG" dist/* --clobber

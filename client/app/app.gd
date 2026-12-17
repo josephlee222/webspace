@@ -18,6 +18,8 @@ var respawner: Respawner
 var presence: PresenceSync
 var chat: ChatPanel
 var quality: QualityManager
+## The open space's sky, sun, ambient light, fog and edges.
+var space_look: SpaceEnvironment
 var tabs: Tabs
 var tab_strip: TabStrip
 var touch: TouchControls
@@ -101,7 +103,8 @@ func _ready() -> void:
 	nav.launch(links)
 
 
-## The runtime, quality, avatar, touch controls, presence and lifecycle.
+## The runtime, quality, the space's look, avatar, touch controls, presence
+## and lifecycle.
 func _build_world() -> void:
 	quality = B.named(QualityManager.new(), "Quality")
 	add_child(quality)
@@ -112,6 +115,14 @@ func _build_world() -> void:
 	if runtime.chunks:
 		runtime.chunks.chunk_loaded.connect(func(_id: String, root: Node3D) -> void: quality.apply_to_scene(root))
 	runtime.teleport_requested.connect(func(xf: Transform3D) -> void: avatar.teleport(xf))
+	space_look = B.named(SpaceEnvironment.new(), "SpaceLook")
+	add_child(space_look)
+	space_look.attach($WorldEnvironment, $Sun)
+	space_look.edges_changed.connect(quality.set_crisp_edges)
+	runtime.loaded.connect(func(_url: String, m: Dictionary, _root: Node3D, _at: Transform3D, _info: SpaceInfo) -> void:
+		space_look.apply(m))
+	runtime.closed.connect(space_look.reset)
+	runtime.sky_ready.connect(space_look.show_sky_image)
 	shell = B.named(BrowserShell.new(), "Shell")
 	shell.space.attach(runtime)
 	shell.portal_card.model.attach(runtime)

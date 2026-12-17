@@ -76,6 +76,39 @@ const char* error_code(core::ManifestError e) {
     return "unknown";
 }
 
+// Only the parts the space set, so GDScript can tell "unset" from a value.
+Dictionary look_to_dict(const core::Look& l) {
+    auto put_colour = [](Dictionary& d, const char* key, const std::string& v) {
+        if (!v.empty()) d[key] = to_godot(v);
+    };
+    auto put_number = [](Dictionary& d, const char* key, const std::optional<double>& v) {
+        if (v) d[key] = *v;
+    };
+    Dictionary look;
+    Dictionary sky;
+    put_colour(sky, "top", l.sky_colors.top);
+    put_colour(sky, "horizon", l.sky_colors.horizon);
+    put_colour(sky, "ground", l.sky_colors.ground);
+    if (!sky.is_empty()) look["sky_colors"] = sky;
+    Dictionary sun;
+    put_number(sun, "yaw", l.sun.yaw);
+    put_number(sun, "elevation", l.sun.elevation);
+    put_colour(sun, "color", l.sun.color);
+    put_number(sun, "energy", l.sun.energy);
+    if (l.sun.shadows) sun["shadows"] = *l.sun.shadows;
+    if (!sun.is_empty()) look["sun"] = sun;
+    Dictionary ambient;
+    put_colour(ambient, "color", l.ambient.color);
+    put_number(ambient, "energy", l.ambient.energy);
+    if (!ambient.is_empty()) look["ambient"] = ambient;
+    Dictionary fog;
+    put_colour(fog, "color", l.fog.color);
+    put_number(fog, "density", l.fog.density);
+    if (!fog.is_empty()) look["fog"] = fog;
+    if (!l.edges.empty()) look["edges"] = to_godot(l.edges);
+    return look;
+}
+
 }  // namespace
 
 Dictionary manifest_to_dict(const core::Manifest& m) {
@@ -101,6 +134,7 @@ Dictionary manifest_to_dict(const core::Manifest& m) {
     d["gravity"] = m.gravity;
     d["sky"] = m.sky ? to_godot(m.sky->str()) : String();
     d["accent"] = to_godot(m.accent);
+    d["look"] = look_to_dict(m.look);
     d["realtime_session"] = m.realtime_session ? to_godot(m.realtime_session->str()) : godot::String();
     d["auth_mode"] = to_godot(m.auth_mode);
     godot::PackedStringArray origins;

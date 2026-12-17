@@ -88,6 +88,65 @@ TEST_CASE("Manifest: every field of the spec example", "[manifest]") {
     CHECK_FALSE(m.allows_origin(*Url::parse("https://other.example.net/x")));
 }
 
+TEST_CASE("Manifest: the look of a space (sky colours, sun, ambient, fog, edges)", "[manifest]") {
+    auto r = parse(R"({
+      "format": "webspace/1", "title": "Voxels", "scene": {"url": "s.glb"},
+      "environment": {
+        "sky_colors": {"top": "#2F6FC0", "horizon": "#a9cfe6"},
+        "sun": {"yaw": -35, "elevation": 45, "color": "#fff1d6", "energy": 1.6, "shadows": false},
+        "ambient": {"color": "#a9cfe6", "energy": 0.55},
+        "fog": {"color": "#b8d6e8", "density": 0.004},
+        "edges": "crisp"
+      }
+    })");
+    REQUIRE(r.ok());
+    const Look& l = r.manifest->look;
+    CHECK(l.sky_colors.top == "#2f6fc0");
+    CHECK(l.sky_colors.horizon == "#a9cfe6");
+    CHECK(l.sky_colors.ground.empty());
+    CHECK(l.sun.yaw == -35.0);
+    CHECK(l.sun.elevation == 45.0);
+    CHECK(l.sun.color == "#fff1d6");
+    CHECK(l.sun.energy == 1.6);
+    REQUIRE(l.sun.shadows.has_value());
+    CHECK_FALSE(*l.sun.shadows);
+    CHECK(l.ambient.color == "#a9cfe6");
+    CHECK(l.ambient.energy == 0.55);
+    CHECK(l.fog.density == 0.004);
+    CHECK(l.edges == "crisp");
+
+    // Nothing set: every part keeps the client's default.
+    auto plain = parse(R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"environment":{}})");
+    REQUIRE(plain.ok());
+    CHECK_FALSE(plain.manifest->look.sun.yaw.has_value());
+    CHECK_FALSE(plain.manifest->look.sun.shadows.has_value());
+    CHECK(plain.manifest->look.edges.empty());
+
+    // An edges value from a newer format is ignored, not an error.
+    auto future =
+        parse(R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"environment":{"edges":"soft"}})");
+    REQUIRE(future.ok());
+    CHECK(future.manifest->look.edges.empty());
+}
+
+TEST_CASE("Manifest: bad look fields name the field", "[manifest]") {
+    auto bad = [](const char* env) {
+        return parse(std::string(R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"environment":)") + env +
+                     "}");
+    };
+    auto sun = bad(R"({"sun":{"elevation":120}})");
+    CHECK(sun.error == ManifestError::InvalidField);
+    CHECK_THAT(sun.message, ContainsSubstring("environment.sun.elevation"));
+    CHECK(bad(R"({"sun":"noon"})").error == ManifestError::InvalidField);
+    CHECK(bad(R"({"sun":{"energy":-1}})").error == ManifestError::InvalidField);
+    CHECK(bad(R"({"sun":{"shadows":"yes"}})").error == ManifestError::InvalidField);
+    CHECK(bad(R"({"sky_colors":{"top":"blue"}})").error == ManifestError::InvalidField);
+    CHECK(bad(R"({"ambient":{"energy":"bright"}})").error == ManifestError::InvalidField);
+    auto fog = bad(R"({"fog":{"density":2}})");
+    CHECK_THAT(fog.message, ContainsSubstring("environment.fog.density must be a number from 0 to 1"));
+    CHECK(bad(R"({"edges":3})").error == ManifestError::InvalidField);
+}
+
 TEST_CASE("Manifest: size cap is checked before parsing", "[manifest]") {
     std::string big(kMaxManifestBytes + 1, ' ');
     CHECK(error_of(big) == ManifestError::TooLarge);

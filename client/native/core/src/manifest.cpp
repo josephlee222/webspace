@@ -6,6 +6,7 @@
 #include <cctype>
 #include <charconv>
 #include <cmath>
+#include <cstdio>
 #include <memory>
 #include <string_view>
 
@@ -227,6 +228,94 @@ bool read_realtime(Reader& r, yyjson_val* rt, Manifest& m) {
     return true;
 }
 
+// Optional "#rrggbb" field, stored in lower case.
+bool read_colour(Reader& r, yyjson_val* obj, const char* key, const std::string& where, std::string& out) {
+    std::string v;
+    if (!r.str(obj, key, where, v)) return false;
+    if (v.empty()) return true;
+    const bool hex = v.size() == 7 && v[0] == '#' && std::all_of(v.begin() + 1, v.end(), [](char c) {
+                         return std::isxdigit(static_cast<unsigned char>(c)) != 0;
+                     });
+    if (!hex) return r.fail(ManifestError::InvalidField, where + key + " must be a colour like #ff5fa2");
+    std::transform(v.begin(), v.end(), v.begin(),
+                   [](char c) { return static_cast<char>(std::tolower(static_cast<unsigned char>(c))); });
+    out = std::move(v);
+    return true;
+}
+
+// Optional number in [lo, hi].
+bool read_number(Reader& r, yyjson_val* obj, const char* key, const std::string& where, double lo, double hi,
+                 std::optional<double>& out) {
+    yyjson_val* v = yyjson_obj_get(obj, key);
+    if (!v) return true;
+    const double n = yyjson_is_num(v) ? yyjson_get_num(v) : NAN;
+    if (!std::isfinite(n) || n < lo || n > hi) {
+        char range[64];
+        std::snprintf(range, sizeof range, " must be a number from %g to %g", lo, hi);
+        return r.fail(ManifestError::InvalidField, where + key + range);
+    }
+    out = n;
+    return true;
+}
+
+// Optional object member; false (with the error set) when it is not an object.
+bool object_at(Reader& r, yyjson_val* obj, const char* key, const std::string& where, yyjson_val*& out) {
+    out = yyjson_obj_get(obj, key);
+    if (out && !yyjson_is_obj(out)) return r.fail(ManifestError::InvalidField, where + key + " must be an object");
+    return true;
+}
+
+bool read_look(Reader& r, yyjson_val* env, Look& look) {
+    const std::string e = "environment.";
+    yyjson_val* sky = nullptr;
+    yyjson_val* sun = nullptr;
+    yyjson_val* ambient = nullptr;
+    yyjson_val* fog = nullptr;
+    if (!object_at(r, env, "sky_colors", e, sky) || !object_at(r, env, "sun", e, sun) ||
+        !object_at(r, env, "ambient", e, ambient) || !object_at(r, env, "fog", e, fog)) {
+        return false;
+    }
+    if (sky) {
+        const std::string w = e + "sky_colors.";
+        if (!read_colour(r, sky, "top", w, look.sky_colors.top) ||
+            !read_colour(r, sky, "horizon", w, look.sky_colors.horizon) ||
+            !read_colour(r, sky, "ground", w, look.sky_colors.ground)) {
+            return false;
+        }
+    }
+    if (sun) {
+        const std::string w = e + "sun.";
+        if (!read_number(r, sun, "yaw", w, -360.0, 360.0, look.sun.yaw) ||
+            !read_number(r, sun, "elevation", w, 0.0, 90.0, look.sun.elevation) ||
+            !read_colour(r, sun, "color", w, look.sun.color) ||
+            !read_number(r, sun, "energy", w, 0.0, 16.0, look.sun.energy)) {
+            return false;
+        }
+        if (yyjson_val* sh = yyjson_obj_get(sun, "shadows")) {
+            if (!yyjson_is_bool(sh)) return r.fail(ManifestError::InvalidField, w + "shadows must be true or false");
+            look.sun.shadows = yyjson_get_bool(sh);
+        }
+    }
+    if (ambient) {
+        const std::string w = e + "ambient.";
+        if (!read_colour(r, ambient, "color", w, look.ambient.color) ||
+            !read_number(r, ambient, "energy", w, 0.0, 16.0, look.ambient.energy)) {
+            return false;
+        }
+    }
+    if (fog) {
+        const std::string w = e + "fog.";
+        if (!read_colour(r, fog, "color", w, look.fog.color) ||
+            !read_number(r, fog, "density", w, 0.0, 1.0, look.fog.density)) {
+            return false;
+        }
+    }
+    std::string edges;
+    if (!r.str(env, "edges", e, edges)) return false;
+    if (edges == "crisp" || edges == "smooth") look.edges = edges;
+    return true;
+}
+
 bool read_environment(Reader& r, yyjson_val* env, Manifest& m) {
     if (!env) return true;
     if (!yyjson_is_obj(env)) return r.fail(ManifestError::InvalidField, "environment must be an object");
@@ -243,18 +332,7 @@ bool read_environment(Reader& r, yyjson_val* env, Manifest& m) {
         if (!r.asset_url(sky, "environment.sky", u)) return false;
         m.sky = std::move(u);
     }
-    std::string accent;
-    if (!r.str(env, "accent", "environment.", accent)) return false;
-    if (!accent.empty()) {
-        const bool hex = accent.size() == 7 && accent[0] == '#' &&
-                         std::all_of(accent.begin() + 1, accent.end(),
-                                     [](char c) { return std::isxdigit(static_cast<unsigned char>(c)) != 0; });
-        if (!hex) return r.fail(ManifestError::InvalidField, "environment.accent must be a colour like #ff5fa2");
-        std::transform(accent.begin(), accent.end(), accent.begin(),
-                       [](char c) { return static_cast<char>(std::tolower(static_cast<unsigned char>(c))); });
-        m.accent = std::move(accent);
-    }
-    return true;
+    return read_colour(r, env, "accent", "environment.", m.accent) && read_look(r, env, m.look);
 }
 
 bool read_asset_origins(Reader& r, yyjson_val* list, Manifest& m) {

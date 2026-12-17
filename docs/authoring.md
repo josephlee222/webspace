@@ -31,8 +31,12 @@ Add these as **custom properties on the object** (Object Properties > Custom Pro
 | `ws:link` | an address | an Empty or a mesh | A walk-through portal. `../gallery` is a space next to this one on the same server; `https://other.example/hall` or `webspace://...` go further; `#Balcony` moves within this space |
 | `ws:title` | text | a portal | Shown on the portal card until the target answers |
 | `ws:portal_size` | 3 floats, metres | a portal | The trigger box (default 1.6 x 2.4 x 0.6), bottom on the object's origin |
+| `ws:visible_from` | metres | a mesh or an Empty | Drawn only when the camera is at least this far away (the far half of a level-of-detail pair). On an Empty it applies to every mesh under it |
+| `ws:visible_until` | metres | a mesh or an Empty | Drawn only when the camera is closer than this. Phones shorten both distances a little |
 
 Portals face the object's local -Y in Blender: people coming back through appear 1 m in front of it. A portal without a mesh is drawn as a soft pane.
+
+For a cheap level of detail, keep a detailed object with `ws:visible_until` 60 and a coarse copy with `ws:visible_from` 60 in the same place: the app swaps them at 60 m, with a small margin so they don't flicker. Large props that are only scenery far away can simply stop at `ws:visible_until`.
 
 The OMI glTF extensions (`OMI_physics_body`/`OMI_physics_shape`, `OMI_spawn_point`, `OMI_link`) do the same and win when both are present, for tools that write them ([portals.md](portals.md)).
 
@@ -59,7 +63,14 @@ Save it as `scene.glb` in a folder named after the space, for example `spaces/lo
   "scene": { "url": "scene.glb" },
   "spawn": "Entrance",
   "thumbnail": "thumb.jpg",
-  "environment": { "gravity": -9.81, "accent": "#ff8a3d" }
+  "environment": {
+    "gravity": -9.81,
+    "accent": "#ff8a3d",
+    "sky_colors": { "top": "#7ab8ff", "horizon": "#ffe6c7", "ground": "#6a8f5a" },
+    "sun": { "yaw": -30, "elevation": 55, "color": "#fff1d6", "energy": 1.2 },
+    "ambient": { "color": "#c9d8ff", "energy": 0.6 },
+    "edges": "crisp"
+  }
 }
 ```
 
@@ -73,12 +84,17 @@ Save it as `scene.glb` in a folder named after the space, for example `spaces/lo
 | `spawn` | | Default spawn name |
 | `thumbnail` | | Image for cards, about 640 x 360 |
 | `environment.gravity` | | m/s², default -9.81 |
-| `environment.sky` | | Equirectangular sky image |
+| `environment.sky` | | Equirectangular sky image (PNG, JPEG, WebP or KTX2, up to 8192 px). The sky colours show until it arrives |
+| `environment.sky_colors` | | `{ "top", "horizon", "ground" }`, each `#rrggbb`: a gradient sky, no download needed |
+| `environment.sun` | | `{ "yaw", "elevation", "color", "energy", "shadows" }`: the sun's direction in degrees (yaw -360 to 360 turns it around the up axis, 0 shines towards -Z; elevation 0 to 90 above the horizon), its colour, brightness (0 to 16, default 1) and whether it casts shadows |
+| `environment.ambient` | | `{ "color", "energy" }`: light that fills the shadows (energy 0 to 16) |
+| `environment.fog` | | `{ "color", "density" }`: distance fog; density 0 to 1, around 0.002 to 0.01 for haze |
+| `environment.edges` | | `"crisp"` for blocky or voxel art: phones that can afford it smooth the hard edges (MSAA); `"smooth"` (default) leaves it to the device |
 | `environment.accent` | | `#rrggbb`: buttons and links take this colour while people are in the space (skipped if hard to read; people can turn space colours off) |
 | `minClient` | | Oldest app version that can open the space, e.g. `"0.2.0"` |
 | `assetOrigins` | | Other `https://` origins files may come from (a CDN); by default every file is on the same server |
 
-URLs are relative to `space.json`. You don't write `sha256` or `bytes`: wsd adds them when it serves the manifest.
+Any part of the look you leave out keeps the app's own (a light blue sky and a high sun), and leaving the space puts it all back. URLs are relative to `space.json`. You don't write `sha256` or `bytes`: wsd adds them when it serves the manifest.
 
 ## 5. Check, pack and publish
 

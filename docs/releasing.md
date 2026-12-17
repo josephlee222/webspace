@@ -38,7 +38,7 @@ To build the same files without publishing, run the workflow by hand with **Publ
 | `ANDROID_KEYSTORE_PASSWORD` | Keystore and key password |
 | `IOS_TEAM_ID` | Apple team for the Xcode project |
 
-Without the Android secrets the APK and bundle are built unsigned (the log says so); Play and phones need them signed. Keep the keystore safe: Play only accepts updates signed with the same key. Create one with:
+Publishing refuses to start without the Android secrets, because phones won't install an unsigned APK. Runs without Publish still build unsigned files for checking (the log says so). Add the secrets on github.com (a phone browser works): Settings > Secrets and variables > Actions > New repository secret. Keep the keystore safe: Play only accepts updates signed with the same key. Create one with:
 
 ```
 keytool -genkeypair -v -keystore release.keystore -alias webspace -keyalg RSA -keysize 4096 -validity 10000

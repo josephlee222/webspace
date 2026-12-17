@@ -10,7 +10,8 @@ extends PanelContainer
 ## countdown and asks: Try anyway.
 ##
 ## Phones get a wide horizontal card (thumbnail left, Go now right); larger
-## screens a column.
+## screens a column. Built from the UI kit (U3): Thumbnail, Text,
+## StatusChip, LinearProgress.
 
 signal going(portal: Portal)
 ## Shown (true) or hidden (false): the HUD keeps its chrome up meanwhile.
@@ -23,14 +24,19 @@ var portal: Portal
 var compact := false
 var title_label: Label
 var host_label: Label
-var badge: Label
+## "Another server" (a portal leaving this origin).
+var badge: StatusChip
+## The countdown ("Going in 0.6 s"), or why it is paused as a warning chip.
 var status_label: Label
+var status_chip: StatusChip
 var hint_label: Label
-var thumb: TextureRect
-var bar: ProgressBar
+var thumb: Thumbnail
+var bar: LinearProgress
 var go_button: Button
 
 var paused := false
+## Room to leave at the right on phones (the HUD's thumb buttons), px.
+var right_clearance := 0.0
 var _elapsed := 0.0
 var _box: BoxContainer
 var _text: VBoxContainer
@@ -44,41 +50,43 @@ func _ready() -> void:
 	theme_type_variation = &"Card"
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var pad := MarginContainer.new()
+	pad.theme_type_variation = &"Pad12"
+	add_child(pad)
 	_box = BoxContainer.new()
-	_box.add_theme_constant_override("separation", roundi(Ui.dp(12)))
-	add_child(_box)
-	thumb = TextureRect.new()
-	thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_box.theme_type_variation = &"LooseHBox"  # 16 dp either way
+	pad.add_child(_box)
+	thumb = Thumbnail.new()
+	thumb.name = "Picture"
+	thumb.radius_dp = UiTokens.RADIUS_MD
 	_box.add_child(thumb)
 	_text = VBoxContainer.new()
-	_text.add_theme_constant_override("separation", roundi(Ui.dp(4)))
+	_text.theme_type_variation = &"SnugVBox"
 	_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box.add_child(_text)
-	badge = Label.new()
+	badge = StatusChip.make("Another server", &"external-link", &"warn")
 	badge.name = "AnotherServer"
-	badge.text = "Another server"
-	badge.theme_type_variation = &"CaptionLabel"
-	badge.add_theme_color_override("font_color", Ui.color(&"warn"))
+	badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_text.add_child(badge)
-	title_label = Label.new()
-	title_label.theme_type_variation = &"TitleLabel"
-	title_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title_label = Text.line("", &"TitleLabel")
+	title_label.name = "Title"
 	_text.add_child(title_label)
-	host_label = Label.new()
-	host_label.theme_type_variation = &"MutedLabel"
+	host_label = Text.line("", &"MutedLabel")
+	host_label.name = "Host"
 	_text.add_child(host_label)
-	bar = ProgressBar.new()
-	bar.max_value = 1.0
-	bar.show_percentage = false
-	bar.custom_minimum_size.y = Ui.dp(4)
+	bar = LinearProgress.new()
+	bar.name = "Countdown"
 	_text.add_child(bar)
-	status_label = Label.new()
-	status_label.theme_type_variation = &"CaptionLabel"
+	status_label = Text.caption("")
+	status_label.name = "Status"
 	_text.add_child(status_label)
-	hint_label = Label.new()
-	hint_label.theme_type_variation = &"CaptionLabel"
-	hint_label.modulate = Ui.color(&"muted")
+	status_chip = StatusChip.make("", &"triangle-alert", &"warn")
+	status_chip.name = "Paused"
+	status_chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	status_chip.visible = false
+	_text.add_child(status_chip)
+	hint_label = Text.caption("")
+	hint_label.name = "Hint"
 	_text.add_child(hint_label)
 	go_button = Button.new()
 	go_button.name = "GoNow"
@@ -116,11 +124,18 @@ func set_compact(on: bool) -> void:
 		thumb.custom_minimum_size = Vector2(Ui.dp(128), Ui.dp(72))
 		set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, Ui.dp(12))
 		offset_left = Ui.dp(96)
-		offset_right = -Ui.dp(96)
+		offset_right = -maxf(Ui.dp(96), right_clearance)
 	else:
 		thumb.custom_minimum_size = Vector2(Ui.dp(240), Ui.dp(135))
 		set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, Ui.dp(96))
 	go_button.size_flags_horizontal = Control.SIZE_SHRINK_END if on else Control.SIZE_FILL
+
+
+## Keeps the phone card clear of `px` at the right edge (thumb buttons).
+func set_right_clearance(px: float) -> void:
+	right_clearance = px
+	if compact:
+		set_compact(true)
 
 
 ## Goes through the portal now (Go now, Try anyway, Enter).
@@ -145,6 +160,7 @@ func _on_entered(p: Portal) -> void:
 	_why = ""
 	bar.value = 0.0
 	thumb.texture = null
+	thumb.tint = Places.tint(p.target)  # until the preview's picture, if it has one
 	title_label.text = p.title if p.title != "" else "Portal"
 	_show_host(p.target)
 	if _why == "" and delay <= 0.0:
@@ -237,16 +253,17 @@ func _pause(why: String) -> void:
 func _update_status() -> void:
 	if paused:
 		status_label.text = "Not answering" if _why == "not answering" else "Not secure"
-		status_label.add_theme_color_override("font_color", Ui.color(&"warn"))
+		status_chip.text = status_label.text
+		status_chip.icon_name = &"wifi-off" if _why == "not answering" else &"lock-open"
 		hint_label.text = "Paused until you choose · step back to stay here"
 		go_button.text = "Try anyway"
-		bar.visible = false
 	else:
 		status_label.text = "Going in %.1f s" % maxf(delay - _elapsed, 0.0)
-		status_label.remove_theme_color_override("font_color")
 		hint_label.text = "Step back to cancel"
 		go_button.text = "Go now"
-		bar.visible = true
+	bar.visible = not paused
+	status_label.visible = not paused
+	status_chip.visible = paused
 
 
 func _hide() -> void:

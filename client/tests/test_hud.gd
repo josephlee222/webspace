@@ -55,6 +55,11 @@ func test_chat_sheet_sits_on_the_keyboard() -> void:
 	kb[0] = 300.0 * Ui._canvas_scale()  # keyboard heights come in screen pixels
 	chat._place_sheet()
 	assert_almost_eq(chat.chat_sheet.offset_bottom, -284.0, 0.5, "keyboard top, less the safe inset already kept")
+	assert_true(chat.sheet_input.action.disabled, "Send waits for text")
+	chat.sheet_input.text = "hello"
+	assert_false(chat.sheet_input.action.disabled)
+	chat.sheet_input.action.pressed.emit()
+	assert_eq(chat.sheet_input.text, "", "sent: the field empties for the next line")
 	assert_true(chat.is_open(), "Back closes chat first")
 	chat.close()
 	assert_false(chat.is_typing(), "closing ends typing at once")

@@ -31,6 +31,8 @@ const TOP_BAND := 48.0  # dp: a tap this close to the top brings chrome back
 const BANNER_MAX_W := 560.0  # dp: the reconnect banner's width on wide screens
 
 var compact := false
+## Where the thumb cluster is (local), from the last arrange.
+var thumb_area := Rect2()
 ## Height kept free above the top row (the tab strip), in canvas units.
 var top_inset := 0.0:
 	set(value):
@@ -64,9 +66,7 @@ func _init() -> void:
 			_:
 				c = Control.new()
 		c.name = Slot.keys()[slot]
-		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if c is BoxContainer:
-			c.add_theme_constant_override("separation", roundi(Ui.dp(GAP)))
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE  # boxes keep the theme's 8 dp (GAP)
 		add_child(c)
 		_slots[slot] = c
 	(_slots[Slot.TOP_END] as HBoxContainer).alignment = BoxContainer.ALIGNMENT_END
@@ -174,6 +174,12 @@ func _set_alpha(a: float, duration: float) -> void:
 		_fade.tween_property(_slots[s], "modulate:a", a, Motion.REDUCED if Motion.reduce_motion else duration)
 
 
+## Room the thumb cluster takes from the right edge (0 when none shows):
+## bottom cards on phones keep clear of it.
+func thumb_clearance() -> float:
+	return size.x - thumb_area.position.x + Ui.dp(GAP) if thumb_area.size.x > 0.0 else 0.0
+
+
 func _arrange() -> void:
 	_arrange_queued = false
 	if not is_inside_tree():
@@ -215,6 +221,7 @@ func _arrange() -> void:
 		c.size = b
 
 	var thumb_rect := _arrange_thumb(Vector2(w - m, h - m), gap)
+	thumb_area = thumb_rect
 	# Snackbars sit above the thumb cluster while it shows.
 	UiStack.bottom_clearance = h - thumb_rect.position.y + gap - m if thumb_rect.size.y > 0.0 and is_visible_in_tree() else 0.0
 

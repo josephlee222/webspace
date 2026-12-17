@@ -24,11 +24,6 @@ const RULES := {
 ## Screen script (under res://shell) -> rules it may still break, and the
 ## bundle that removes them.
 const ALLOWED := {
-	"chat_panel.gd": ["line_edit", "theme_override"],  # U3
-	"portal_card.gd": ["progress_bar", "raw_label", "theme_override"],  # U3
-	"errors/room_notice.gd": ["line_edit", "raw_label", "theme_override"],  # U3
-	"main.gd": ["raw_label"],  # U3
-	"layout/hud_layout.gd": ["theme_override"],  # U3
 	"settings/settings_screen.gd": ["theme_override"],  # U4
 	"errors/error_page.gd": ["raw_label", "stylebox", "theme_override"],  # U4
 	"app_menu.gd": ["raw_label"],  # U4

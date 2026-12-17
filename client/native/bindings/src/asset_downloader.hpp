@@ -44,7 +44,7 @@ public:
     // Returns a ticket; finished(ticket, result) follows exactly once.
     // result: { ok, status, http_status, sha256, path, bytes, from_cache, message }
     int64_t request(const godot::String& url, const godot::String& sha256 = "", int64_t bytes = 0, int64_t priority = 0,
-                    const godot::PackedStringArray& allowed_origins = {}, bool pin = false);
+                    const godot::PackedStringArray& allowed_origins = {}, bool pin = false, int64_t max_bytes = 0);
     void cancel(int64_t ticket);
     void cancel_all();
     int64_t pending() const;

@@ -79,7 +79,7 @@ static func _choice(e: Dictionary, model: SettingsModel) -> Dictionary:
 		return _avatars(e, model)
 	var c: Array = model.choices(e)
 	var values: Array = c[0]
-	var row := SegmentedRow.new(e.label, c[1], maxi(values.find(model.value(e.key)), 0))
+	var row := SegmentedRow.new(e.label, c[1], maxi(values.find(model.value(e.key)), 0), e.get("help", ""))
 	_named(row, e)
 	if c[2]:
 		B.data(row.control)

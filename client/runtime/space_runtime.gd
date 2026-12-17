@@ -110,6 +110,7 @@ var _preview_address := ""
 var _preview_ticket := 0
 var _loaders: Array[SpaceLoader] = []  # in flight; see _exit_tree
 var _chunk_tickets := {}  # download ticket -> true, for chunks in flight
+var _asset_tickets := {}  # download ticket -> true, for every fetch_asset in flight
 
 
 func _ready() -> void:
@@ -133,7 +134,7 @@ func _ready() -> void:
 	chunks = ChunkStreamer.new()
 	chunks.name = "Chunks"
 	chunks.fetch = _fetch_chunk
-	chunks.release = func(pin: String) -> void: _downloader.unpin(pin)
+	chunks.release = release_asset
 	chunks.chunk_loaded.connect(func(_id: String, root: Node3D) -> void: _wire_portals(root))
 	add_child(chunks)
 
@@ -393,8 +394,8 @@ func _on_download_progress(ticket: int, received: int, total: int) -> void:
 
 
 func _on_download_finished(ticket: int, r: Dictionary) -> void:
-	if _chunk_tickets.has(ticket):
-		return  # _fetch_chunk waits for it
+	if _asset_tickets.has(ticket):
+		return  # fetch_asset waits for it
 	if ticket == _preview_ticket:
 		_preview_ticket = 0
 		if r.ok and _preview_address != "":
@@ -499,23 +500,43 @@ func _emit_sky() -> void:
 ## ChunkStreamer.fetch: the chunk file from the asset cache, pinned until
 ## the streamer releases it.
 func _fetch_chunk(chunk: Dictionary) -> Dictionary:
-	var ticket: int = _downloader.request(
-		chunk.url, chunk.sha256, chunk.bytes, CHUNK_PRIORITY, current_manifest.get("allowed_origins", []), true
+	return await fetch_asset(
+		chunk.url, chunk.sha256, chunk.bytes, CHUNK_PRIORITY, current_manifest.get("allowed_origins", []), 0, _chunk_tickets
 	)
-	_chunk_tickets[ticket] = true
+
+
+## Any other file through the asset cache (a shared avatar, M9.10): waits
+## for it and returns {ok, path, pin, message}. The file stays pinned until
+## release_asset(pin). `max_bytes` caps a file of unknown size. `tickets`
+## (optional) tracks the download while it runs, for cancelling.
+func fetch_asset(
+	url: String, sha256 := "", bytes := 0, priority := 0, origins: Array = [], max_bytes := 0, tickets := {}
+) -> Dictionary:
+	if _downloader == null:
+		return {ok = false, path = "", pin = "", message = "no downloader"}
+	var ticket: int = _downloader.request(url, sha256, bytes, priority, PackedStringArray(origins), true, max_bytes)
+	tickets[ticket] = true
+	_asset_tickets[ticket] = true
 	var r: Dictionary
 	while true:
 		var args: Array = await _downloader.finished
 		if args[0] == ticket:
 			r = args[1]
 			break
-	_chunk_tickets.erase(ticket)
+	tickets.erase(ticket)
+	_asset_tickets.erase(ticket)
 	return {
 		"ok": r.ok,
 		"path": r.get("path", ""),
 		"pin": r.get("sha256", "") if r.ok else "",
 		"message": r.get("status", ""),
 	}
+
+
+## Lets the cache evict a file fetch_asset pinned.
+func release_asset(pin: String) -> void:
+	if _downloader and pin != "":
+		_downloader.unpin(pin)
 
 
 func _cancel_chunk_downloads() -> void:

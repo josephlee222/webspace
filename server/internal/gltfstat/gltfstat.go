@@ -101,8 +101,25 @@ type doc struct {
 				Range *float64 `json:"range"`
 			} `json:"lights"`
 		} `json:"KHR_lights_punctual"`
+		VRM1   *json.RawMessage `json:"VRMC_vrm"`
+		Spring *struct {
+			Springs []struct {
+				Joints []json.RawMessage `json:"joints"`
+			} `json:"springs"`
+		} `json:"VRMC_springBone"`
+		VRM0 *struct {
+			Secondary struct {
+				BoneGroups []struct {
+					Bones []json.RawMessage `json:"bones"`
+				} `json:"boneGroups"`
+			} `json:"secondaryAnimation"`
+		} `json:"VRM"`
 	} `json:"extensions"`
-	Meshes []struct {
+	Skins []struct {
+		Joints []int `json:"joints"`
+	} `json:"skins"`
+	Materials []json.RawMessage `json:"materials"`
+	Meshes    []struct {
 		Primitives []struct {
 			Mode       *int           `json:"mode"`
 			Indices    *int           `json:"indices"`
@@ -142,6 +159,34 @@ const (
 
 // Read measures the GLB in r (an io.ReaderAt over size bytes).
 func Read(r io.ReaderAt, size int64) (*Stats, error) {
+	g, err := open(r, size)
+	if err != nil {
+		return nil, err
+	}
+	d, binStart, binLen := &g.doc, g.binStart, g.binLen
+	s := &Stats{Nodes: len(d.Nodes)}
+	if s.Nodes > MaxNodes {
+		return nil, fmt.Errorf("%d nodes, limit %d", s.Nodes, MaxNodes)
+	}
+	for _, e := range d.ExtensionsRequired {
+		if !Supported[e] {
+			s.Unsupported = append(s.Unsupported, e)
+		}
+	}
+	countMeshes(d, s)
+	countImages(d, r, binStart, binLen, s)
+	checkLights(d, s)
+	return s, nil
+}
+
+// glb is a GLB's parsed JSON and where its BIN chunk sits.
+type glb struct {
+	doc              doc
+	binStart, binLen int64 // binStart < 0 when there is no BIN chunk
+}
+
+// open reads the GLB header and JSON chunk and finds the BIN chunk.
+func open(r io.ReaderAt, size int64) (*glb, error) {
 	var hdr [20]byte
 	if size < int64(len(hdr)) {
 		return nil, errors.New("too short for a GLB")
@@ -163,38 +208,22 @@ func Read(r io.ReaderAt, size int64) (*Stats, error) {
 	if _, err := r.ReadAt(js, 20); err != nil {
 		return nil, err
 	}
-	var d doc
-	if err := json.Unmarshal(js, &d); err != nil {
+	g := &glb{binStart: -1}
+	if err := json.Unmarshal(js, &g.doc); err != nil {
 		return nil, fmt.Errorf("invalid glTF JSON: %v", err)
 	}
-
-	// BIN chunk location (needed for embedded image headers).
-	binStart, binLen := int64(-1), int64(0)
 	next := 20 + jsonLen + (4-jsonLen%4)%4
 	if next+8 <= size {
 		var ch [8]byte
 		if _, err := r.ReadAt(ch[:], next); err == nil && binary.LittleEndian.Uint32(ch[4:8]) == chunkBIN {
-			binLen = int64(binary.LittleEndian.Uint32(ch[0:4]))
-			binStart = next + 8
-			if binStart+binLen > size {
+			g.binLen = int64(binary.LittleEndian.Uint32(ch[0:4]))
+			g.binStart = next + 8
+			if g.binStart+g.binLen > size {
 				return nil, errors.New("BIN chunk is truncated")
 			}
 		}
 	}
-
-	s := &Stats{Nodes: len(d.Nodes)}
-	if s.Nodes > MaxNodes {
-		return nil, fmt.Errorf("%d nodes, limit %d", s.Nodes, MaxNodes)
-	}
-	for _, e := range d.ExtensionsRequired {
-		if !Supported[e] {
-			s.Unsupported = append(s.Unsupported, e)
-		}
-	}
-	countMeshes(&d, s)
-	countImages(&d, r, binStart, binLen, s)
-	checkLights(&d, s)
-	return s, nil
+	return g, nil
 }
 
 // countMeshes walks the default scene (or every root if none is named) and

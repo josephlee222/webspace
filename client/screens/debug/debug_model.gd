@@ -211,11 +211,18 @@ func network_text() -> String:
 	if presence and presence.has_method(&"users"):
 		var users: Array = presence.users()
 		var shown := 0
+		var own := 0
 		for u: Dictionary in users:
 			var r: Node = presence.remote(u.get("id", 0))
 			if r and r.visible:
 				shown += 1
-		lines.append("People %d in the room · %d in view" % [users.size(), shown])
+			if r and r.get(&"wearing_custom"):
+				own += 1
+		lines.append("People %d in the room · %d in view · %d in their own avatar" % [users.size(), shown, own])
+	if presence and presence.has_method(&"avatar_share"):
+		var share: Dictionary = presence.avatar_share()
+		if share.state != "none":
+			lines.append("Your avatar %s%s" % [share.state, (" · " + share.message) if share.message != "" else ""])
 	if tools and tools.latency_ms > 0:
 		lines.append("Simulated latency +%d ms" % tools.latency_ms)
 	return "\n".join(lines)

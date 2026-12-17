@@ -26,8 +26,8 @@ func TestCrashReportsOnlyWhenEnabled(t *testing.T) {
 	}
 	reports := filepath.Join(t.TempDir(), "crash")
 	for _, on := range []bool{false, true} {
-		handler, rooms, err := newHandler(log, h, config.Realtime{}, config.Admin{},
-			config.Crash{Enabled: on, Dir: reports, MaxReports: 10, PerHour: 10})
+		handler, rooms, err := newHandler(log, h, handlerOptions{
+			Crash: config.Crash{Enabled: on, Dir: reports, MaxReports: 10, PerHour: 10}})
 		if err != nil {
 			t.Fatal(err)
 		}

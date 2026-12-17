@@ -29,6 +29,11 @@ import (
 
 func startServer(t *testing.T) *httptest.Server {
 	t.Helper()
+	return startServerWith(t, handlerOptions{Realtime: config.Realtime{MaxConnsPerIP: 3}})
+}
+
+func startServerWith(t *testing.T, o handlerOptions) *httptest.Server {
+	t.Helper()
 	dir := t.TempDir()
 	testspace.Space(t, dir, "plaza", "Plaza")
 	log := slog.New(slog.DiscardHandler)
@@ -36,7 +41,7 @@ func startServer(t *testing.T) *httptest.Server {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler, rooms, err := newHandler(log, h, config.Realtime{MaxConnsPerIP: 3}, config.Admin{}, config.Crash{})
+	handler, rooms, err := newHandler(log, h, o)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,6 +76,14 @@ type rtClient struct {
 // socket with the token, Hello.
 func connect(t *testing.T, srv *httptest.Server, name string) (*rtClient, protogo.Welcome) {
 	t.Helper()
+	c, w, _ := connectWith(t, srv, protogo.Hello{Name: name, ClientVersion: "test"}, nil)
+	return c, w
+}
+
+// connectWith joins with hello; beforeHello (optional) runs with the
+// session answer before the socket opens.
+func connectWith(t *testing.T, srv *httptest.Server, hello protogo.Hello, beforeHello func(session map[string]any)) (*rtClient, protogo.Welcome, map[string]any) {
+	t.Helper()
 	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
 	key := base64.RawURLEncoding.EncodeToString(pub)
 	ch := postJSON(t, srv.URL+"/api/session", map[string]string{"space": "/plaza", "key": key})
@@ -83,6 +96,9 @@ func connect(t *testing.T, srv *httptest.Server, name string) (*rtClient, protog
 	if room != "ws://"+host+"/rt" {
 		t.Fatalf("room %q", room)
 	}
+	if beforeHello != nil {
+		beforeHello(v)
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	conn, _, err := websocket.Dial(ctx, room+"?token="+url.QueryEscape(v["token"].(string)), nil)
@@ -91,12 +107,12 @@ func connect(t *testing.T, srv *httptest.Server, name string) (*rtClient, protog
 	}
 	t.Cleanup(func() { conn.CloseNow() })
 	c := &rtClient{t: t, conn: conn, b: flatbuffers.NewBuilder(256)}
-	c.send(protogo.EncodeHello(c.b, protogo.Hello{Name: name, ClientVersion: "test"}))
+	c.send(protogo.EncodeHello(c.b, hello))
 	w, ok := protogo.ReadWelcome(c.next(wsproto.MessageWelcome))
 	if !ok {
 		t.Fatal("bad welcome")
 	}
-	return c, w
+	return c, w, v
 }
 
 func (c *rtClient) send(frame []byte) {

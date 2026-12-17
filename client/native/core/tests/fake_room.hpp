@@ -6,6 +6,7 @@
 #include <flatbuffers/flatbuffers.h>
 
 #include <deque>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -28,12 +29,35 @@ public:
     std::string refuse;             // error code to answer verify with
     std::string last_key;
     int challenges = 0, verifies = 0;
+    // Shared avatars: the verify answer's "avatars" (empty: not shared),
+    // the files stored by hash, and what each upload carried.
+    std::string avatars;
+    std::map<std::string, std::string> stored;
+    int heads = 0, puts = 0;
+    std::string put_auth;
+    int put_status = 201;  // answer to a PUT (e.g. 422 for over budget)
 
     core::HttpResult fetch(const core::HttpRequest& req, core::HttpSink& sink) override {
         if (down) return {core::HttpOutcome::Network, "connection refused"};
         core::HttpResponseHead head;
         std::string body;
-        if (req.method != "POST") {
+        const std::string avatar_prefix = "https://" + host + "/api/avatars/";
+        if (req.url.starts_with(avatar_prefix) && (req.method == "HEAD" || req.method == "PUT")) {
+            const std::string id = req.url.substr(avatar_prefix.size());
+            if (req.method == "HEAD") {
+                ++heads;
+                head.status = stored.contains(id) ? 200 : 404;
+            } else {
+                ++puts;
+                put_auth = std::string(core::header(req.headers, "Authorization"));
+                head.status = put_status;
+                if (put_status == 201) {
+                    stored[id] = req.body;
+                } else {
+                    body = R"({"error":"over_budget","message":"triangles is 40000, limit 32000"})";
+                }
+            }
+        } else if (req.method != "POST") {
             head.status = 405;
         } else if (req.url == "https://" + host + "/api/session") {
             ++challenges;
@@ -65,7 +89,8 @@ public:
                                                            : R"({"error":"wrong_password","message":"pw"})";
             } else {
                 head.status = 200;
-                body = "{\"token\":\"tok\",\"expires_in\":3600,\"room\":\"wss://" + host + "/rt\"}";
+                body = "{\"token\":\"tok\",\"expires_in\":3600,\"room\":\"wss://" + host + "/rt\"" +
+                       (avatars.empty() ? std::string() : ",\"avatars\":\"" + avatars + "\"") + "}";
             }
         } else {
             head.status = 404;

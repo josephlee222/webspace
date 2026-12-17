@@ -14,8 +14,9 @@ extends RefCounted
 ## Where they are kept (tests point it elsewhere).
 static var dir := "user://avatars"
 const PREFIX := "custom:"
-## Built avatars kept in memory (PackedScenes share their meshes).
-const MAX_CACHED := 8
+## Built avatars kept in memory (PackedScenes share their meshes): your
+## own few plus the 12 nearest people's (PresenceSync.MAX_CUSTOM).
+const MAX_CACHED := 16
 
 static var _scenes := {}  # id -> PackedScene
 static var _loading := {}  # id -> Signal-carrying Waiter
@@ -114,12 +115,16 @@ static func cached(id: String) -> PackedScene:
 
 ## Builds the avatar `id` (once; later calls get the same scene). Returns
 ## null when it is missing or no longer builds. `report` (optional) gets the
-## builder's outcome: {ok, error, missing, unplaced}.
-static func load_scene(id: String, report := {}) -> PackedScene:
+## builder's outcome: {ok, error, missing, unplaced}. `file` is where the
+## file is when it is not one of ours (someone else's shared avatar in the
+## asset cache): it is checked against the phone budget first, on the
+## worker, like an import.
+static func load_scene(id: String, report := {}, file := "") -> PackedScene:
 	if _scenes.has(id):
 		report.merge({ok = true}, true)
 		return _scenes[id]
-	if not has(id):
+	var path := file if file != "" else path_of(id)
+	if not _valid_id(id) or not FileAccess.file_exists(path):
 		report.merge({ok = false, error = "missing"}, true)
 		return null
 	if _loading.has(id):
@@ -129,17 +134,22 @@ static func load_scene(id: String, report := {}) -> PackedScene:
 	var waiter := Waiter.new()
 	_loading[id] = waiter
 	var motion := AvatarMotion.shared()  # main thread, before the worker reads it
-	var info := WebspaceAvatar.inspect(FileAccess.get_file_as_bytes(path_of(id)))
 	var outcome := {}
 	var loader := SpaceLoader.new()
 	loader.process = func(r: SpaceLoader.Result) -> void:
+		var info := WebspaceAvatar.inspect(FileAccess.get_file_as_bytes(path))
+		var refused := refusal(info)
+		if refused != "":
+			outcome.merge({ok = false, error = refused}, true)
+			r.error = ERR_INVALID_DATA  # the loader frees the file's scene
+			return
 		var built := AvatarBuilder.build(r.root, r.state, info, motion)
 		outcome.merge(built, true)
 		if built.ok:
 			r.root = built.root
 		else:
-			r.error = ERR_INVALID_DATA  # the loader frees the file's scene
-	var result := await loader.load_glb(path_of(id))
+			r.error = ERR_INVALID_DATA
+	var result := await loader.load_glb(path)
 	var scene: PackedScene
 	if result.ok():
 		scene = PackedScene.new()
@@ -157,6 +167,18 @@ static func load_scene(id: String, report := {}) -> PackedScene:
 	_loading.erase(id)
 	waiter.done.emit(scene)
 	return scene
+
+
+## Why WebspaceAvatar.inspect()'s answer can't be an avatar ("" when it
+## can): not_avatar, no_rig or over_budget (ErrorCatalog avatar_* kinds).
+static func refusal(info: Dictionary) -> String:
+	if not info.get("ok", false):
+		return "not_avatar"
+	if not info.get("skinned", false):
+		return "no_rig"
+	if not info.get("fits", false):
+		return "over_budget"
+	return ""
 
 
 ## Forgets the built avatars (tests, and when memory runs low).

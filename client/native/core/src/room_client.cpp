@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <fstream>
 
 #include "webspace/core/session.hpp"
 #include "webspace/proto/quant.hpp"
@@ -82,12 +83,62 @@ const char* to_string(RoomState s) {
     return "unknown";
 }
 
+const char* to_string(AvatarShare s) {
+    switch (s) {
+        case AvatarShare::None:
+            return "none";
+        case AvatarShare::Unsupported:
+            return "unsupported";
+        case AvatarShare::Shared:
+            return "shared";
+        case AvatarShare::Refused:
+            return "refused";
+        case AvatarShare::Failed:
+            return "failed";
+    }
+    return "unknown";
+}
+
+namespace {
+// Keeps the status and a short body (an error answer's JSON).
+class ShortSink : public HttpSink {
+public:
+    int status = 0;
+    std::string body;
+    bool on_head(const HttpResponseHead& head) override {
+        status = head.status;
+        return true;
+    }
+    bool on_body(std::span<const uint8_t> data) override {
+        if (body.size() < 4096) body.append(reinterpret_cast<const char*>(data.data()), data.size());
+        return true;
+    }
+};
+
+bool is_sha256_hex(const std::string& s) {
+    return s.size() == 64 &&
+           std::all_of(s.begin(), s.end(), [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); });
+}
+
+// The "message" of a {"error", "message"} answer, else the status.
+std::string answer_message(const ShortSink& sink) {
+    const auto at = sink.body.find("\"message\":\"");
+    if (at != std::string::npos) {
+        const auto start = at + 11;
+        const auto end = sink.body.find('"', start);
+        if (end != std::string::npos) return sink.body.substr(start, end - start);
+    }
+    return "HTTP " + std::to_string(sink.status);
+}
+}  // namespace
+
 struct RoomClient::Impl {
     flatbuffers::FlatBufferBuilder fb{512};
     quant::Bounds bounds;
     std::array<View, kViewRing> ring;
     uint32_t ack = 0;
     std::string room_url;
+    std::string token;
     std::vector<uint8_t> frame;
     std::vector<Entry> scratch;
 };
@@ -173,6 +224,9 @@ void RoomClient::authenticate() {
     switch (r.status) {
         case SessionStatus::Ok:
             impl_->room_url = r.room_url + (r.room_url.find('?') == std::string::npos ? "?" : "&") + "token=" + r.token;
+            impl_->token = r.token;
+            avatars_url_ = r.avatars_url;
+            share_avatar();
             return;
         case SessionStatus::PasswordRequired:
         case SessionStatus::WrongPassword:
@@ -188,6 +242,61 @@ void RoomClient::authenticate() {
             set_state(RoomState::Idle, r.message);  // the caller turns this into a backoff
             return;
     }
+}
+
+// Runs after each session, before the socket opens: a HEAD tells whether
+// the server already has the file (from an earlier join, or anyone else
+// with the same avatar); only then is it uploaded. Whatever happens, the
+// join goes on, with the built-in avatar if sharing did not work.
+void RoomClient::share_avatar() {
+    hello_avatar_ = opt_.avatar_url;
+    avatar_share_message_.clear();
+    if (opt_.avatar_sha256.empty() || !is_sha256_hex(opt_.avatar_sha256)) {
+        avatar_share_ = AvatarShare::None;
+        return;
+    }
+    if (avatars_url_.empty()) {
+        avatar_share_ = AvatarShare::Unsupported;
+        return;
+    }
+    const std::string url = avatars_url_ + opt_.avatar_sha256;
+    auto fail = [&](AvatarShare how, std::string why) {
+        avatar_share_ = how;
+        avatar_share_message_ = std::move(why);
+    };
+    HttpRequest head;
+    head.url = url;
+    head.method = "HEAD";
+    head.cancel = &stop_;
+    ShortSink seen;
+    HttpResult r = http_.fetch(head, seen);
+    if (r.outcome != HttpOutcome::Complete) return fail(AvatarShare::Failed, r.message);
+    if (seen.status != 200) {
+        if (seen.status != 404) return fail(AvatarShare::Failed, "HTTP " + std::to_string(seen.status));
+        std::error_code ec;
+        const auto size = std::filesystem::file_size(opt_.avatar_file, ec);
+        if (ec) return fail(AvatarShare::Failed, "cannot read the avatar file");
+        if (size > kMaxAvatarBytes) return fail(AvatarShare::Refused, "the avatar file is larger than 8 MB");
+        HttpRequest put;
+        put.url = url;
+        put.method = "PUT";
+        put.cancel = &stop_;
+        put.headers = {{"Authorization", "Bearer " + impl_->token}, {"Content-Type", "model/gltf-binary"}};
+        put.body.resize(size_t(size));
+        std::ifstream in(opt_.avatar_file, std::ios::binary);
+        if (!in.read(put.body.data(), std::streamsize(size)))
+            return fail(AvatarShare::Failed, "cannot read the avatar file");
+        ShortSink stored;
+        r = http_.fetch(put, stored);
+        if (r.outcome != HttpOutcome::Complete) return fail(AvatarShare::Failed, r.message);
+        if (stored.status != 200 && stored.status != 201) {
+            const bool refused =
+                stored.status >= 400 && stored.status < 500 && stored.status != 429 && stored.status != 401;
+            return fail(refused ? AvatarShare::Refused : AvatarShare::Failed, answer_message(stored));
+        }
+    }
+    avatar_share_ = AvatarShare::Shared;
+    hello_avatar_ = "sha256:" + opt_.avatar_sha256;
 }
 
 void RoomClient::step(int64_t now_us) {
@@ -230,7 +339,7 @@ void RoomClient::step(int64_t now_us) {
                 auto& fb = impl_->fb;
                 fb.Clear();
                 const auto hello =
-                    wp::CreateHelloDirect(fb, opt_.name.c_str(), opt_.avatar_url.c_str(), opt_.client_version.c_str());
+                    wp::CreateHelloDirect(fb, opt_.name.c_str(), hello_avatar_.c_str(), opt_.client_version.c_str());
                 wp::FinishEnvelopeBuffer(
                     fb, wp::CreateEnvelope(fb, wp::ProtocolVersion::Current, wp::Message::Hello, hello.Union()));
                 send_frame(fb.GetBufferPointer(), fb.GetSize());

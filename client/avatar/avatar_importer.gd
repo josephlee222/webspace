@@ -47,14 +47,8 @@ func import_bytes(bytes: PackedByteArray, file_name: String) -> Result:
 	_keep = self
 	_task = WorkerThreadPool.add_task(_check.bind(bytes, r), false, "avatar import")
 	await finished
-	if not r.info.get("ok", false):
-		r.error = "not_avatar"
-		return r
-	if not r.info.get("skinned", false):
-		r.error = "no_rig"
-		return r
-	if not r.info.get("fits", false):
-		r.error = "over_budget"
+	r.error = AvatarLibrary.refusal(r.info)
+	if r.error != "":
 		return r
 	var known := not AvatarLibrary.meta(r.id).is_empty()
 	var report := {}
@@ -83,7 +77,7 @@ func _check(bytes: PackedByteArray, r: Result) -> void:
 	h.update(bytes)
 	r.id = h.finish().hex_encode()
 	r.info = WebspaceAvatar.inspect(bytes)
-	if r.info.get("ok", false) and r.info.get("skinned", false) and r.info.get("fits", false):
+	if AvatarLibrary.refusal(r.info) == "":
 		var path := AvatarLibrary.path_of(r.id)
 		if not FileAccess.file_exists(path):
 			DirAccess.make_dir_recursive_absolute(AvatarLibrary.dir)

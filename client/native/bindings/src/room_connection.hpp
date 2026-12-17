@@ -48,6 +48,18 @@ public:
                const godot::String& name, const godot::String& avatar_url);
     void stop();
     bool is_running() const;
+    // A custom avatar to share from the next start() (v0.2 M9.9): an
+    // absolute file path (globalized user://) and its lowercase hex SHA-256;
+    // empty strings share none. When the room's server shares avatars, the
+    // file is uploaded at join and the Hello says "sha256:<hex>" instead of
+    // start()'s avatar_url.
+    void set_avatar_file(const godot::String& path, const godot::String& sha256);
+    // Where this server shares avatars ("" when it does not): someone's
+    // "sha256:<hex>" avatar is at get_avatars_url() + hex.
+    godot::String get_avatars_url() const;
+    // What became of the custom avatar at the last join: {state: none |
+    // unsupported | shared | refused | failed, message}.
+    godot::Dictionary get_avatar_share() const;
 
     void set_local_pose(const godot::Vector3& position, const godot::Vector3& velocity,
                         const godot::Quaternion& rotation, int64_t anim, int64_t flags);
@@ -128,6 +140,11 @@ private:
     uint8_t tick_rate_ = 20;
     core::RoomStats stats_;
     std::string key_;
+    std::string avatars_url_;
+    core::AvatarShare avatar_share_ = core::AvatarShare::None;
+    std::string avatar_share_message_;
+    std::string avatar_file_;  // main thread: for the next start()
+    std::string avatar_sha_;
 
     core::PresenceBuffer presence_;  // main thread only
     std::vector<Stamped> delayed_;   // main thread only: held back by simulated latency

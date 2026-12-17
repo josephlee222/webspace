@@ -12,6 +12,7 @@
 #include <atomic>
 #include <cstdint>
 #include <deque>
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <vector>
@@ -26,9 +27,30 @@ struct RoomOptions {
     std::string session_url;  // absolute http(s) URL of the session API
     std::string space_path;   // "/plaza"
     std::string name;
+    // What the Hello says when no custom avatar is shared: "builtin:<name>".
     std::string avatar_url;
     std::string client_version;
+    // A custom avatar to share (v0.2 M9.9): its file and lowercase hex
+    // SHA-256. When the server shares avatars, the client uploads the file
+    // (a HEAD first, so each server gets it once) and the Hello says
+    // "sha256:<hex>"; otherwise the Hello says avatar_url.
+    std::filesystem::path avatar_file;
+    std::string avatar_sha256;
 };
+
+// What became of RoomOptions' custom avatar at the last join.
+enum class AvatarShare {
+    None,         // no custom avatar to share
+    Unsupported,  // this server does not share avatars
+    Shared,       // others see it
+    Refused,      // the server turned the file down (too large, over budget...)
+    Failed,       // network trouble or an unreadable file; the next join tries again
+};
+
+const char* to_string(AvatarShare s);
+
+// Avatar files the client will upload (the server's limit too).
+inline constexpr uint64_t kMaxAvatarBytes = 8u << 20;
 
 // Pose in metres, m/s and a unit quaternion (x, y, z, w).
 struct Pose {
@@ -123,6 +145,12 @@ public:
     uint8_t tick_rate() const { return tick_rate_; }
     const std::string& public_key() const { return key_text_; }
     const RoomStats& stats() const { return stats_; }
+    // Where this server shares avatars ("" when it does not), from the last
+    // session: others' "sha256:<hex>" avatars are at avatars_url() + hex.
+    const std::string& avatars_url() const { return avatars_url_; }
+    AvatarShare avatar_share() const { return avatar_share_; }
+    // Why the avatar was not shared (Refused / Failed).
+    const std::string& avatar_share_message() const { return avatar_share_message_; }
     // The protocol version this client speaks (proto ProtocolVersion::Current).
     static int protocol_version();
 
@@ -133,6 +161,7 @@ private:
     struct Impl;
     void set_state(RoomState s, const std::string& message = {});
     void authenticate();
+    void share_avatar();
     void handle_frame(const std::vector<uint8_t>& frame, int64_t now_us);
     void send_input(int64_t now_us);
     void send_ping(int64_t now_us);
@@ -171,6 +200,10 @@ private:
     std::vector<ResolvedSnapshot> snapshots_;
     RoomStats stats_;
     int64_t last_snapshot_us_ = -1;
+    std::string avatars_url_;
+    std::string hello_avatar_;  // what the Hello says
+    AvatarShare avatar_share_ = AvatarShare::None;
+    std::string avatar_share_message_;
 };
 
 }  // namespace webspace::core

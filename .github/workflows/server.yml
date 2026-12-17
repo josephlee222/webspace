@@ -117,7 +117,7 @@ jobs:
           cp build/wsd/wsd "$RUNNER_TEMP/wsd"
           go build -o "$RUNNER_TEMP/loadbot" ./tools/loadbot
           python3 tools/build.py assets
-      - name: Run 100 bots for 60 s
+      - name: Run 100 bots for 60 s (sharing 10 custom avatars)
         run: |
           set -o pipefail
           cat > "$RUNNER_TEMP/wsd.toml" <<EOF
@@ -129,10 +129,14 @@ jobs:
           path = "/plaza"
           dir = "plaza"
           max_users = 128
+          [avatars]
+          enabled = true
+          dir = "$RUNNER_TEMP/avatars"
+          per_hour = 50
           EOF
           GOMAXPROCS=2 "$RUNNER_TEMP/wsd" serve --config "$RUNNER_TEMP/wsd.toml" > wsd.log 2>&1 &
           for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8080/plaza/space.json > /dev/null && break; sleep 0.5; done
-          "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8080/plaza -n 100 -d 60s \
+          "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8080/plaza -n 100 -d 60s -avatars 10 \
             -pid "$(pgrep -f "$RUNNER_TEMP/wsd serve")" \
             -max-kbps 25 -min-hz 19 -max-cores 1.0 | tee "$GITHUB_STEP_SUMMARY"
       - name: Server log

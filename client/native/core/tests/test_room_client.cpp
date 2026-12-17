@@ -1,6 +1,8 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 
 #include "fake_room.hpp"
 #include "webspace/core/room_client.hpp"
@@ -287,4 +289,82 @@ TEST_CASE("RoomClient times out a silent room and stop() leaves", "[room]") {
     s.step();
     REQUIRE(s.client.state() == RoomState::Stopped);
     REQUIRE(s.ws.st == core::WsState::Closed);
+}
+
+TEST_CASE("RoomClient shares a custom avatar once per server", "[room][avatar]") {
+    const auto dir = std::filesystem::temp_directory_path() / "webspace_room_avatar";
+    std::filesystem::create_directories(dir);
+    const auto file = dir / "me.glb";
+    {
+        std::ofstream out(file, std::ios::binary);
+        out << "glTF-pretend-avatar";
+    }
+    const std::string sha(64, 'a');
+    auto opts = [&] {
+        RoomOptions o = options();
+        o.avatar_url = "builtin:bo";
+        o.avatar_file = file;
+        o.avatar_sha256 = sha;
+        return o;
+    };
+    auto hello_avatar = [](const FakeWs& ws) {
+        return ws.sent_of(wp::Message::Hello).back()->message_as_Hello()->avatar_url()->str();
+    };
+
+    SECTION("a server that shares avatars gets the file, then only a HEAD") {
+        FakeSessionServer http;
+        http.avatars = "/api/avatars/";
+        FakeWs ws;
+        RoomClient c{http, ws, seed(7), opts()};
+        c.step(1'000'000);
+        c.step(1'000'000);
+        REQUIRE(c.avatars_url() == "https://rooms.example/api/avatars/");
+        REQUIRE(c.avatar_share() == AvatarShare::Shared);
+        REQUIRE(http.puts == 1);
+        REQUIRE(http.put_auth == "Bearer tok");
+        REQUIRE(http.stored[sha] == "glTF-pretend-avatar");
+        REQUIRE(hello_avatar(ws) == "sha256:" + sha);
+
+        FakeWs ws2;
+        RoomClient again{http, ws2, seed(7), opts()};
+        again.step(1'000'000);
+        again.step(1'000'000);
+        REQUIRE(http.heads == 2);
+        REQUIRE(http.puts == 1);
+        REQUIRE(hello_avatar(ws2) == "sha256:" + sha);
+    }
+    SECTION("a server without shared avatars sees the built-in one") {
+        FakeSessionServer http;
+        FakeWs ws;
+        RoomClient c{http, ws, seed(7), opts()};
+        c.step(1'000'000);
+        c.step(1'000'000);
+        REQUIRE(c.avatar_share() == AvatarShare::Unsupported);
+        REQUIRE(http.heads + http.puts == 0);
+        REQUIRE(hello_avatar(ws) == "builtin:bo");
+    }
+    SECTION("a refused file falls back to the built-in avatar and says why") {
+        FakeSessionServer http;
+        http.avatars = "/api/avatars/";
+        http.put_status = 422;
+        FakeWs ws;
+        RoomClient c{http, ws, seed(7), opts()};
+        c.step(1'000'000);
+        c.step(1'000'000);
+        REQUIRE(c.avatar_share() == AvatarShare::Refused);
+        REQUIRE(c.avatar_share_message() == "triangles is 40000, limit 32000");
+        REQUIRE(hello_avatar(ws) == "builtin:bo");
+    }
+    SECTION("an avatars address on another origin is ignored (the token stays home)") {
+        FakeSessionServer http;
+        http.avatars = "https://elsewhere.example/api/avatars/";
+        FakeWs ws;
+        RoomClient c{http, ws, seed(7), opts()};
+        c.step(1'000'000);
+        c.step(1'000'000);
+        REQUIRE(c.avatars_url().empty());
+        REQUIRE(c.avatar_share() == AvatarShare::Unsupported);
+        REQUIRE(hello_avatar(ws) == "builtin:bo");
+    }
+    std::filesystem::remove_all(dir);
 }

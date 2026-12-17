@@ -263,3 +263,18 @@ func TestCrashDefaults(t *testing.T) {
 		t.Errorf("crash %+v, want %+v", c.Crash, want)
 	}
 }
+
+func TestAvatarsDefaults(t *testing.T) {
+	file := writeConfig(t, "[avatars]\nenabled = true\n")
+	c, err := Load(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Avatars{Enabled: true, Dir: filepath.Join(filepath.Dir(file), DefaultAvatarDir), QuotaMB: DefaultAvatarMB, PerHour: DefaultAvatarRate}
+	if c.Avatars != want {
+		t.Errorf("avatars %+v, want %+v", c.Avatars, want)
+	}
+	if c, _ = Load(writeConfig(t, `data_dir = "."`)); c.Avatars.Enabled {
+		t.Error("avatars are off unless enabled")
+	}
+}

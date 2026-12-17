@@ -28,6 +28,7 @@ const STATES := {
 	"history-clear-dialog": [&"history_clear_dialog", PHONE, true],
 	"menu": [&"menu", PHONE, true],
 	"settings": [&"settings", PHONE, true],
+	"settings-you": [&"settings_you", PHONE, false],
 	"settings-display": [&"settings_display", PHONE, true],
 	"settings-controls": [&"settings_controls", PHONE, true],
 	"settings-storage": [&"settings_storage", PHONE, true],
@@ -178,6 +179,11 @@ func _settings(section: String) -> Node:
 
 func settings() -> Node:
 	return await _settings("")
+
+
+## Phone: the You section (avatars, Show custom avatars, M9.11).
+func settings_you() -> Node:
+	return await _settings("you")
 
 
 func settings_display() -> Node:

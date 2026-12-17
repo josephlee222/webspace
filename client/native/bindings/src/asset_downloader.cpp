@@ -16,9 +16,10 @@ void AssetDownloader::_bind_methods() {
     godot::ClassDB::bind_method(D_METHOD("open", "cache_dir", "cap_mb"), &AssetDownloader::open, DEFVAL(0));
     godot::ClassDB::bind_method(D_METHOD("is_open"), &AssetDownloader::is_open);
     godot::ClassDB::bind_method(D_METHOD("close"), &AssetDownloader::close);
-    godot::ClassDB::bind_method(D_METHOD("request", "url", "sha256", "bytes", "priority", "allowed_origins", "pin"),
-                                &AssetDownloader::request, DEFVAL(String()), DEFVAL(0), DEFVAL(0),
-                                DEFVAL(godot::PackedStringArray()), DEFVAL(false));
+    godot::ClassDB::bind_method(
+        D_METHOD("request", "url", "sha256", "bytes", "priority", "allowed_origins", "pin", "max_bytes"),
+        &AssetDownloader::request, DEFVAL(String()), DEFVAL(0), DEFVAL(0), DEFVAL(godot::PackedStringArray()),
+        DEFVAL(false), DEFVAL(0));
     godot::ClassDB::bind_method(D_METHOD("cancel", "ticket"), &AssetDownloader::cancel);
     godot::ClassDB::bind_method(D_METHOD("cancel_all"), &AssetDownloader::cancel_all);
     godot::ClassDB::bind_method(D_METHOD("pending"), &AssetDownloader::pending);
@@ -70,7 +71,7 @@ void AssetDownloader::close() {
 }
 
 int64_t AssetDownloader::request(const String& url, const String& sha256, int64_t bytes, int64_t priority,
-                                 const godot::PackedStringArray& allowed_origins, bool pin) {
+                                 const godot::PackedStringArray& allowed_origins, bool pin, int64_t max_bytes) {
     if (!downloader_) return 0;
     const uint64_t self = get_instance_id();
     auto alive = alive_;
@@ -88,6 +89,7 @@ int64_t AssetDownloader::request(const String& url, const String& sha256, int64_
     };
 
     core::DownloadRequest req;
+    req.max_bytes = max_bytes > 0 ? static_cast<uint64_t>(max_bytes) : 0;
     core::UrlError ue = core::UrlError::None;
     auto u = core::Url::parse(to_std(url), &ue);
     if (!u) {

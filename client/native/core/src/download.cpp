@@ -353,7 +353,8 @@ bool Downloader::sleep_for(std::chrono::milliseconds d, const Job& job) {
 
 DownloadResult Downloader::run(Job& job) {
     DownloadResult res;
-    const uint64_t limit = job.req.bytes ? std::min(job.req.bytes, opt_.max_bytes) : opt_.max_bytes;
+    uint64_t limit = job.req.max_bytes ? std::min(job.req.max_bytes, opt_.max_bytes) : opt_.max_bytes;
+    if (job.req.bytes) limit = std::min(job.req.bytes, limit);
     std::optional<AssetCache::Alias> alias;
     if (job.req.sha256.empty()) alias = cache_.alias(job.req.url.without_fragment());
 

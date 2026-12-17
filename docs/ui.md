@@ -64,7 +64,7 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 | Control | Use |
 | --- | --- |
 | `IconButton` | Icon (and optional text) button, at least 48 dp |
-| `RoundButton` | Round thumb button that takes any finger (works while the stick is held); can hold an input action and show a badge |
+| `RoundButton` | Round thumb button that takes any finger (works while the stick is held); can hold an input action (sent as a real `InputEventAction`, so `_unhandled_input` press handlers see it) and show a badge |
 | `Card` | Tappable surface: `pressed`, and `long_pressed` on a hold or right click |
 | `Sheet` | Bottom sheet on phones, side panel on desktop; content goes in `content` |
 | `Toast` | `Toast.say(parent, "Link copied")`: a short note at the top |
@@ -257,7 +257,7 @@ register with a slot instead of anchoring themselves:
 
 | Slot | Phone (short side under 600 dp) | Larger screens |
 | --- | --- | --- |
-| `TOP` | Back, title pill (lock, title, host) and ⋯ | full toolbar and address field |
+| `TOP` | Back, a two-line title pill (lock; title over host, as wide as its text up to 300 dp) and ⋯, each on its own disc | full toolbar and address field |
 | `TOP_END` | people count chip | same |
 | `BANNER` | under the top row (reconnecting banner) | same |
 | `LOG` | chat lines under the top row | bottom left |

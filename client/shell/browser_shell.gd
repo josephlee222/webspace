@@ -51,6 +51,8 @@ var _title := ""
 
 ## Loading card width in dp (the picture is 16:9 above the text).
 const LOADING_W := 320.0
+## Widest the phone title pill grows (dp); it is as wide as its text up to this.
+const PILL_MAX_DP := 300.0
 
 
 func _ready() -> void:
@@ -155,12 +157,13 @@ func _build_pill() -> void:
 	title_pill.name = "TitlePill"
 	title_pill.theme_type_variation = &"ChipCard"
 	title_pill.mouse_filter = Control.MOUSE_FILTER_STOP
-	title_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# As wide as its text (see _update_pill), so it never crowds Back or ⋯.
+	title_pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	title_pill.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
 	title_pill.accessibility_name = "Address"
 	title_pill.pressed.connect(func() -> void: address_sheet.open(address.text, true))
-	title_pill.resized.connect(_update_pill)
 	var row := HBoxContainer.new()
+	row.theme_type_variation = &"SnugHBox"
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_pill.add_child(row)
 	pill_lock = TextureRect.new()
@@ -168,16 +171,22 @@ func _build_pill() -> void:
 	pill_lock.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	pill_lock.modulate = Ui.color(&"muted")
 	row.add_child(pill_lock)
-	pill_title = Text.line("", &"TitleLabel")
-	pill_title.clip_text = false  # its width is set in _update_pill
+	# Two lines: the space's name over its address.
+	var lines := VBoxContainer.new()
+	lines.name = "Lines"
+	lines.theme_type_variation = &"FlushVBox"
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(lines)
+	pill_title = Text.line("", &"HeadingLabel")
 	pill_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(pill_title)
-	pill_host = Text.line("", &"MutedLabel")
+	lines.add_child(pill_title)
+	pill_host = Text.line("", &"CaptionLabel")
 	pill_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pill_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(pill_host)
+	lines.add_child(pill_host)
 	bar.add_child(title_pill)
 	bar.move_child(title_pill, address.get_index())
+	bar.resized.connect(_update_pill)
 
 
 func _build_address_sheet() -> void:
@@ -209,6 +218,8 @@ func set_compact(on: bool) -> void:
 		c.visible = not on
 	secure_badge.visible = not on and is_insecure(address.text)
 	title_pill.visible = on
+	# Over the world on phones the buttons need their own disc to be seen.
+	back_button.style = &"ChipButton" if on else &"FlatButton"
 	menu_button.style = &"ChipButton" if on else &"FlatButton"
 	if not on and address_sheet:
 		address_sheet.close()
@@ -222,15 +233,27 @@ func _update_pill() -> void:
 	var host := url.get_slice("://", 1).get_slice("/", 0) if "://" in url else url.get_slice("/", 0)
 	pill_title.text = _title
 	pill_title.visible = _title != ""
-	# A trimmed label measures zero wide; give the title its width, up to
-	# 60% of the pill, and let the host take what is left.
-	var font := pill_title.get_theme_font(&"font")
-	var want := font.get_string_size(_title, HORIZONTAL_ALIGNMENT_LEFT, -1, pill_title.get_theme_font_size(&"font_size")).x
-	pill_title.custom_minimum_size.x = minf(want + 1.0, maxf(title_pill.size.x * 0.6, Ui.dp(80)))
 	pill_host.text = host if _title != "" else url
 	var secure := not is_insecure(url)
 	pill_lock.texture = Ui.icon(&"lock", 14) if secure else Ui.icon(&"lock-open", 14)
 	pill_lock.modulate = Ui.color(&"muted") if secure else Ui.color(&"warn")
+	# Trimmed labels measure zero wide, so give the lines their text's width,
+	# up to PILL_MAX_DP and what the bar has left beside Back and ⋯.
+	var want := maxf(_text_width(pill_title) if pill_title.visible else 0.0, _text_width(pill_host))
+	var cap := Ui.dp(PILL_MAX_DP)
+	if bar.size.x > 0.0:
+		var others := 0.0
+		for c: Control in bar.get_children():
+			if c.visible and c != title_pill:
+				others += c.get_combined_minimum_size().x + bar.get_theme_constant(&"separation")
+		var chrome := title_pill.get_combined_minimum_size().x - pill_title.get_parent_control().custom_minimum_size.x
+		cap = minf(cap, bar.size.x - others - chrome)
+	pill_title.get_parent_control().custom_minimum_size.x = maxf(minf(want + 1.0, cap), Ui.dp(48))
+
+
+static func _text_width(l: Label) -> float:
+	var font := l.get_theme_font(&"font")
+	return font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size(&"font_size")).x
 
 
 ## The address to bookmark: what the bar shows (it keeps a #spawn the

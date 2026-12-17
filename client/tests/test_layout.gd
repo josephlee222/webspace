@@ -88,6 +88,17 @@ func _check(screen: String, spec: Dictionary) -> void:
 	assert_eq(main.shell.compact, compact, "%s: the bar follows" % screen)
 	assert_eq(main.shell.title_pill.visible, compact, "%s: title pill on phones only" % screen)
 	assert_eq(main.shell.address.visible, not compact, "%s: address field on larger screens" % screen)
+	if compact:
+		# Back, a two-line pill as wide as its text, then ⋯, side by side.
+		var shell: BrowserShell = main.shell
+		var back := shell.back_button.get_global_rect()
+		var pill := shell.title_pill.get_global_rect()
+		var menu := shell.menu_button.get_global_rect()
+		assert_true(back.end.x <= pill.position.x + 0.5 and pill.end.x <= menu.position.x + 0.5,
+			"%s: back %s, pill %s and menu %s do not overlap" % [screen, back, pill, menu])
+		assert_lt(pill.size.x, Ui.dp(BrowserShell.PILL_MAX_DP) + Ui.dp(80), "%s: pill sized to its text" % screen)
+		assert_lt(shell.pill_title.get_global_rect().end.y, shell.pill_host.get_global_rect().end.y,
+			"%s: address under the title" % screen)
 
 	var area := Rect2(Vector2(safe.x, safe.y), dp - Vector2(safe.x + safe.z, safe.y + safe.w))
 	var tappable: Array[Control] = [main.jump_button, main.chat.chat_button, main.chat.people_button, main.chat.people_chip]

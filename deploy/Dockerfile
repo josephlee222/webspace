@@ -35,6 +35,8 @@ WORKDIR /src
 COPY tools/build.py tools/build.py
 COPY tools/pack tools/pack
 COPY tools/gltfgen tools/gltfgen
+# numpy for the voxel kit (wheels exist for amd64 and arm64).
+RUN pip install --no-cache-dir -r tools/gltfgen/requirements.txt
 COPY samples samples
 # The M5 city (hundreds of MB) has its own image: deploy/city.Dockerfile.
 RUN for g in samples/*/generate.py; do case "$g" in samples/city/*) continue;; esac; python3 "$g" || exit 1; done \

@@ -4,6 +4,8 @@
 | --- | --- |
 | `build.py` | The one build entry point (below) |
 | `gltfgen/gltfgen.py` | Shared helpers for the Python glTF generators: meshes, primitives, PNG, GLB writer. Standard library only, byte-identical output on every OS |
+| `gltfgen/voxel.py`, `voxmesh.py`, `vox_import.py` | The voxel kit: grids, brushes and patterns, the greedy mesher with corner shading, `.vox` import ([samples/README.md](../samples/README.md)). Needs the pinned numpy in `gltfgen/requirements.txt`, which `build.py` installs when it is missing |
+| `shots/` | Godot script behind `build.py shots` |
 | `gltf-validate/` | Khronos glTF validator wrapper: `cd tools/gltf-validate && npm ci && node validate.mjs FILE.glb`. KTX2 images (which the validator cannot read) are checked for a KTX2 header instead |
 | `icon/make_icons.py` | Draws the Android adaptive and themed launcher icon layers into `client/icon/` (needs Pillow). The PNGs are committed; rerun after changing the drawing |
 | `pack/pack.py` | Packs a space folder for delivery: gltfpack (meshopt geometry, KTX2/BasisU textures) on every `.glb` the manifest names, OMI extensions put back, `space.json` hashes updated. Run it through `build.py pack` |
@@ -14,9 +16,9 @@ Plain Python 3.10+ (standard library only; `lint` also needs gdtoolkit from `req
 
 | Command | Does |
 | --- | --- |
-| `assets [--check] [--city]` | Generates the sample spaces and avatars (not committed) and copies plaza into `client/spaces/`. `--check` fails if a committed `space.json` is stale. `--city` adds the heavy M5 city (340 MB) |
+| `assets [--check] [--city]` | Generates the sample spaces and avatars (not committed) and copies plaza into `client/spaces/`. `--check` fails if a committed `space.json` is stale. `--city` adds the heavy M5 city (340 MB). Installs numpy for the voxel kit first when it is missing |
 | `native [-t TARGET] [--release]` | Builds the GDExtension into `client/bin/`. Targets: `linux-x64`, `windows-x64`, `macos`, `android-arm64`, `android-x86_64` (emulator debug), `ios-arm64` (default: this machine). Debug in `build/TARGET`, release in `build/TARGET-release`. Android libraries are checked for 16 KB page alignment (Google Play) with the NDK's `llvm-readelf` |
-| `test [core\|gut\|go\|all] [--race]` | Catch2 (core + protocol round-trips), GUT (installs the pinned GUT, generates and packs assets, builds wsd for the room tests), Go (gofmt, vet, tests for server, proto/go, tools/loadbot). Extra GUT args after `--`, e.g. `test gut -- -gselect=test_portals` |
+| `test [core\|gut\|go\|py\|all] [--race]` | unittest for the generator kit (`tools/gltfgen/tests`), Catch2 (core + protocol round-trips), GUT (installs the pinned GUT, generates and packs assets, builds wsd for the room tests), Go (gofmt, vet, tests for server, proto/go, tools/loadbot). Extra GUT args after `--`, e.g. `test gut -- -gselect=test_portals` |
 | `fuzz [--seconds N]` | libFuzzer run of each parser (clang; Linux needs `libclang-rt-18-dev`) |
 | `export windows\|android\|android-emulator\|ios [--release] [--skip-native]` | Builds the library, then exports the app to `export/`. Windows and Android bake shaders, which needs Vulkan on a display (Linux: `xvfb-run` + `mesa-vulkan-drivers`); `WEBSPACE_NO_BAKE=1` skips that |
 | `smoke [--apk APK] [--timeout S]` | Installs an APK (default: the `android-emulator` export) on the connected emulator or phone with `adb`, opens the bundled plaza, waits for `webspace: space ready` in logcat, saves a screenshot to `export/smoke/`, and fails on GDExtension or script errors |
@@ -28,6 +30,7 @@ Plain Python 3.10+ (standard library only; `lint` also needs gdtoolkit from `req
 | `release-gate [--wait MIN]`, `release-libs` | Release workflow only (GitHub API through `gh`): refuse while main's latest checks are red (waiting for running ones), and find release libraries main's checks built from the same sources so the release can skip building them |
 | `crash-test` | Gate for M6.9: starts the client with `--crash-test` (a real crash), starts it again, and fails unless a crash report was written |
 | `gallery [-o OUT]` | Renders the UI kit gallery at phone and desktop sizes, UI size 0.8 and 1.5, in every scheme (default `build/gallery/`), and fails on touch-size, clipped-text, accessible-name or focus problems. Needs a display; on Linux without one it uses `xvfb-run` |
+| `shots [SPACE...] [-o OUT] [--size WxH]` | Renders sample spaces from the cameras their generators list (`SpaceScene.view`) with the app's loader and lighting, Mobile renderer on Vulkan, into `build/shots/`, with triangles and draw calls per view (shadow passes included). Needs the host library (`native`); Linux without a display uses `xvfb-run` and a Vulkan driver (`mesa-vulkan-drivers`) |
 | `screens [--update] [--only TEXT] [-o OUT]` | Renders every screen fixture state (`client/tests/screens/screen_fixtures.gd`) at phone and desktop sizes and compares each picture with its baseline in `client/tests/screens/baseline/`. Fails on any change and writes `build/screens/report.html` (baseline, new picture, changed pixels). `--update` writes the new pictures as baselines instead; commit them with the change. Needs a display (`xvfb-run` on Linux) and the Linux library |
 | `new-screen NAME [--layer L]` | Scaffolds a screen (docs/ui.md, Adding a screen): `client/screens/NAME/` with its view (`Screen`) and model (`ScreenModel`), a route in `client/app/routes.gd` and a GUT test |
 | `lint` | `gdlint` with `client/gdlintrc` (install the pinned gdtoolkit: `pip install -r tools/requirements.txt`), then the UI structure rules `UiLint`, `ArchLint` and `StringLint` (built sentences translate their template), and fails while the translation template is stale |

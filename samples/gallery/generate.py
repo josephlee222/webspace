@@ -90,6 +90,9 @@ class Gallery(SpaceScene):
         self.link("plaza_gate", "../plaza#gallery_door", (0, 0, Z_SOUTH - 1.0), yaw=180.0, title="Plaza")
         self.spawn("entrance", "Entrance", (0, 0, Z_SOUTH - 6.0))
         self.spawn("mezzanine", "Mezzanine", (0, 2.4, Z_NORTH + 2.5))
+        # Cameras for `build.py shots` (pictures for pull requests).
+        self.view("entrance", (0, 1.7, Z_SOUTH - 6.0), (0, 1.6, Z_NORTH))
+        self.view("mezzanine", (0, 4.1, Z_NORTH + 2.5), (0, 1.2, Z_SOUTH - 6.0))
 
     def _walls(self, zc, length):
         t = 0.4

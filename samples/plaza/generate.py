@@ -125,6 +125,10 @@ class Plaza(SpaceScene):
         self.spawn("fountain", "Fountain", (0, 0, 7.5))
         # Where people arrive from the gallery: in front of the gate, facing the plaza.
         self.spawn("gallery_door", "Gallery door", (0, 0, -24.5), yaw=180.0)
+        # Cameras for `build.py shots` (pictures for pull requests).
+        self.view("lobby", (0, 1.7, 27), (0, 1.5, 0))
+        self.view("fountain", (6, 2.2, 12), (0, 1.0, 0))
+        self.view("above", (34, 28, 34), (0, 0, 0), fov=55)
 
     def _perimeter_wall(self):
         # Low wall at the grass edge; gaps in the middle of each side.

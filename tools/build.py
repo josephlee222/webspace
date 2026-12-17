@@ -134,9 +134,38 @@ def build_dir(target: str, release: bool) -> Path:
 # --- assets -----------------------------------------------------------------
 
 
+GLTFGEN_REQUIREMENTS = ROOT / "tools" / "gltfgen" / "requirements.txt"
+
+
+def ensure_gltfgen_deps() -> None:
+    """numpy for the voxel kit (tools/gltfgen/requirements.txt). Installed
+    with pip when missing; on CI runners whose system Python refuses pip
+    (PEP 668), into the user site instead."""
+    pinned = next((ln.split("==")[1].strip() for ln in GLTFGEN_REQUIREMENTS.read_text().splitlines()
+                   if ln.startswith("numpy==")), "")
+    try:
+        import numpy  # noqa: F401  (only to see whether it is there)
+        if numpy.__version__ != pinned:
+            print(f"note: numpy {numpy.__version__} is installed; the samples are made with {pinned} "
+                  f"(pip install -r {GLTFGEN_REQUIREMENTS.relative_to(ROOT)})")
+        return
+    except ImportError:
+        pass
+    cmd = [sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "-q", "-r", str(GLTFGEN_REQUIREMENTS)]
+    print("+", " ".join(cmd), flush=True)
+    if subprocess.run(cmd).returncode == 0:
+        return
+    if os.environ.get("CI"):
+        run(*cmd, "--user", "--break-system-packages")
+        return
+    sys.exit(f"the sample generators need numpy: {sys.executable} -m pip install -r "
+             f"{GLTFGEN_REQUIREMENTS.relative_to(ROOT)} (in a virtual environment if your Python refuses)")
+
+
 def cmd_assets(check: bool = False, city: bool = False) -> None:
     """Sample spaces (samples/*/generate.py) and the built-in avatars.
     Heavy samples (the M5 city) only with city=True."""
+    ensure_gltfgen_deps()
     py = sys.executable
     for gen in sorted((ROOT / "samples").glob("*/generate.py")):
         if gen.parent.name in HEAVY_SAMPLES and not city:
@@ -271,7 +300,16 @@ def test_gut(extra: list[str]) -> None:
         "-gdir=res://tests", "-ginclude_subdirs", "-gexit", *extra, env={"WSD_BIN": wsd})
 
 
+def test_py() -> None:
+    """unittest for the generator kit (tools/gltfgen/tests)."""
+    ensure_gltfgen_deps()
+    gen = ROOT / "tools" / "gltfgen"
+    run(sys.executable, "-m", "unittest", "discover", "-s", gen / "tests", "-t", gen, cwd=gen)
+
+
 def cmd_test(what: str, race: bool, target: str, extra: list[str]) -> None:
+    if what in ("py", "all"):
+        test_py()
     if what in ("go", "all"):
         test_go(race)
     if what in ("core", "all"):
@@ -704,6 +742,38 @@ def _xvfb(cmd: list[str], what: str) -> list[str]:
 SCREENS_BASELINE = CLIENT / "tests" / "screens" / "baseline"
 
 
+def cmd_shots(spaces: list[str], out: Path, size: str) -> None:
+    """Pictures of sample spaces from the cameras their generators list
+    (SpaceScene.view), rendered by the app's own loader and lighting with
+    the Mobile renderer (Vulkan), plus stats.json with triangles and draw
+    calls per view. Needs the host library (build.py native) and, on Linux
+    without a display, xvfb-run and a Vulkan driver (mesa-vulkan-drivers)."""
+    ensure_gltfgen_deps()
+    lib = list((CLIENT / "bin").glob("libwebspace.*template_debug*")) + list((CLIENT / "bin").glob("webspace.*.dll"))
+    if not lib:
+        sys.exit("shots: build the library first (python tools/build.py native)")
+    width, height = (int(v) for v in size.lower().split("x"))
+    names = spaces or [p.parent.name for p in sorted((ROOT / "samples").glob("*/generate.py"))
+                       if p.parent.name not in HEAVY_SAMPLES]
+    out.mkdir(parents=True, exist_ok=True)
+    g = godot()
+    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
+    script = ROOT / "tools" / "shots" / "shots.gd"
+    for name in names:
+        folder = ROOT / "samples" / name
+        if not (folder / "generate.py").exists():
+            sys.exit(f"shots: no sample space named {name}")
+        run(sys.executable, folder / "generate.py")
+        views = folder / "views.json"
+        if not views.exists():
+            print(f"shots: {name} lists no views (SpaceScene.view); skipped")
+            continue
+        cmd = [g, "--path", str(CLIENT), "--rendering-driver", "vulkan", "--rendering-method", "mobile",
+               "-s", str(script), "--", str(views), str(folder), str(out.resolve()), str(width), str(height)]
+        run(*_xvfb(cmd, "shots"))
+    print(f"shots: pictures in {out}")
+
+
 def cmd_screens(out: Path, update: bool, only: str | None) -> None:
     """Renders every screen fixture state (client/tests/screens) and compares
     each picture with its baseline; writes OUT/report.html. --update copies
@@ -1084,7 +1154,7 @@ def main() -> None:
     n.add_argument("--release", action="store_true")
 
     t = sub.add_parser("test", help="run tests")
-    t.add_argument("what", nargs="?", default="all", choices=["core", "gut", "go", "all"])
+    t.add_argument("what", nargs="?", default="all", choices=["core", "gut", "go", "py", "all"])
     t.add_argument("--race", action="store_true", help="go test -race (needs cgo)")
     t.add_argument("-t", "--target", choices=["linux-x64", "windows-x64", "macos"], default=host_target(),
                    help="native target for core tests")
@@ -1117,6 +1187,11 @@ def main() -> None:
 
     gl = sub.add_parser("gallery", help="render the UI kit gallery and check it (touch sizes, clipped text, names)")
     gl.add_argument("-o", "--out", type=Path, default=BUILD / "gallery", help="screenshot folder (default: build/gallery)")
+
+    sh = sub.add_parser("shots", help="render sample spaces from their generators' cameras (PR pictures)")
+    sh.add_argument("spaces", nargs="*", help="sample names (default: every sample but the city)")
+    sh.add_argument("-o", "--out", type=Path, default=BUILD / "shots", help="pictures and stats (default: build/shots)")
+    sh.add_argument("--size", default="1280x720", help="picture size, WIDTHxHEIGHT (default 1280x720)")
 
     sc = sub.add_parser("screens", help="render every screen state and compare it with its baseline picture")
     sc.add_argument("-o", "--out", type=Path, default=BUILD / "screens", help="pictures and report.html (default: build/screens)")
@@ -1173,6 +1248,8 @@ def main() -> None:
             cmd_theme()
         case "gallery":
             cmd_gallery(args.out)
+        case "shots":
+            cmd_shots(args.spaces, args.out, args.size)
         case "screens":
             cmd_screens(args.out, args.update, args.only)
         case "lint":

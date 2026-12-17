@@ -186,7 +186,7 @@ func settings_storage() -> Node:
 func address_sheet() -> Node:
 	_seed()
 	var main := await _start()
-	main.shell.address_sheet.open("https://webspace.cat2.link/plaza", true)
+	main.shell.open_address_sheet(true, "https://webspace.cat2.link/plaza")
 	await _frames(4)
 	return main
 

@@ -124,14 +124,15 @@ func test_page_shrinks_after_turning_to_portrait() -> void:
 	var host := Control.new()
 	host.size = Vector2(1280, 720)
 	add_child_autofree(host)
-	var page := StartPage.new()
+	var page := StartScreen.new()
 	host.add_child(page)
+	page.open()
 	await wait_process_frames(2)
 	assert_gt(page._column.size.x, 1000.0, "wide column on a wide screen")
 	host.size = Vector2(400, 860)  # rotated to portrait
 	await wait_process_frames(3)
 	assert_lte(page._column.size.x, 400.0, "the column fits the narrow screen")
-	assert_lte(page.size.x, 400.0, "and so does the page")
+	assert_lte(page.page.size.x, 400.0, "and so does the page")
 	assert_eq(page.recent_grid.columns, 2, "2 recent columns when narrow")
 	assert_lte(page.sample_button.size.x, 400.0, "the sample button wraps")
 
@@ -139,7 +140,7 @@ func test_page_shrinks_after_turning_to_portrait() -> void:
 func test_500_history_entries_build_the_page_quickly() -> void:
 	for i in 500:
 		Places.store.visit("https://s%d.example.org/space/%d" % [i % 40, i], "Space number %d" % i, "")
-	var page := StartPage.new()
+	var page := StartScreen.new()
 	add_child_autofree(page)
 	await wait_process_frames(1)
 	var t0 := Time.get_ticks_usec()
@@ -147,27 +148,50 @@ func test_500_history_entries_build_the_page_quickly() -> void:
 	var ms := (Time.get_ticks_usec() - t0) / 1000.0
 	gut.p("start page with 500 history entries built in %.2f ms" % ms)
 	assert_lt(ms, 16.0)
-	assert_eq(page.recent_grid.get_child_count(), StartPage.RECENT, "only the last 12 become cards")
+	assert_eq(page.recent_grid.get_child_count(), StartModel.RECENT, "only the last 12 become cards")
 
 
 func test_address_field_suggests_and_opens() -> void:
 	Places.record_visit("https://gallery.example/art", "Gallery")
-	var page := StartPage.new()
+	var page := StartScreen.new()
 	add_child_autofree(page)
+	page.open()
 	await wait_process_frames(1)
-	watch_signals(page)
+	var model: StartModel = page.model
+	watch_signals(model)
 	page.address.edit.grab_focus()
 	page.address.text = "gall"
 	page.address.edit.text_changed.emit("gall")
 	assert_true(page.suggest.is_open(), "suggestions while typing")
-	page.suggest._rows[0].pressed.emit()
-	assert_signal_emitted_with_parameters(page, "open_requested", ["https://gallery.example/art"])
+	page.suggest.rows[0].pressed.emit()
+	assert_signal_emitted_with_parameters(model, "open_requested", ["https://gallery.example/art"])
 	page.address.text = "192.168.1.20:8080/plaza"
 	page.address.edit.text_submitted.emit(page.address.text)  # Enter
-	assert_signal_emitted_with_parameters(page, "open_requested", ["192.168.1.20:8080/plaza"])
-	assert_signal_emit_count(page, "open_requested", 2, "Enter opens once, not twice")
+	assert_signal_emitted_with_parameters(model, "open_requested", ["192.168.1.20:8080/plaza"])
+	assert_signal_emit_count(model, "open_requested", 2, "Enter opens once, not twice")
 	page.address.text = "  "
 	assert_true(page.address.action.disabled, "the Open arrow waits for text")
 	page.address.text = "192.168.1.20:8080/gallery"
 	page.address.action.pressed.emit()
-	assert_signal_emitted_with_parameters(page, "open_requested", ["192.168.1.20:8080/gallery"])
+	assert_signal_emitted_with_parameters(model, "open_requested", ["192.168.1.20:8080/gallery"])
+
+
+## S3: about: pages typed in the start page or the address bar open the
+## app's own screens, not a space.
+func test_about_pages_from_the_address_fields() -> void:
+	var main := _main()
+	await wait_process_frames(2)
+	main.start_page.address.text = "about:settings/display"
+	main.start_page.address.edit.text_submitted.emit(main.start_page.address.text)
+	assert_true(Router.is_open(&"settings"), "Settings opened")
+	assert_eq(main.settings.current, "Display")
+	assert_eq(main.runtime.state, SpaceRuntime.State.IDLE, "no space is opened")
+	assert_true(main.start_page.is_open(), "the start page stays")
+	Router.close(&"settings")
+	main.shell.address.text = "about:history"
+	main.shell.address.submitted.emit(main.shell.address.text)
+	assert_true(Router.is_open(&"history"))
+	assert_eq(main.shell.address.text, "", "the bar shows the open space again")
+	Router.close(&"history")
+	main.shell.open_typed("about:home")
+	assert_true(main.start_page.is_open())

@@ -28,7 +28,7 @@ var forward_button: IconButton
 var reload_button: IconButton
 var home_button: IconButton
 var star_button: IconButton
-var suggest: AddressSuggest
+var suggest: SuggestList
 var secure_badge: StatusChip
 var loading_panel: Card
 var loading_title: Label
@@ -44,7 +44,11 @@ var pill_title: Label
 var pill_host: Label
 var pill_lock: TextureRect
 var menu_button: IconButton
-var address_sheet: AddressSheet
+## The phone's address sheet (a Screen, opened through the Router).
+var address_sheet: AddressScreen:
+	get:
+		return Router.screen(&"address")
+var _sheet_model: AddressModel
 var compact := false
 
 var _title := ""
@@ -135,18 +139,18 @@ func _build_bar() -> void:
 	address.edit.focus_entered.connect(func() -> void: typing_changed.emit(true))
 	address.edit.focus_exited.connect(func() -> void: typing_changed.emit(false))
 	bar.add_child(address)
-	suggest = AddressSuggest.new()
+	suggest = SuggestList.new()
 	add_child(suggest)
-	suggest.attach(address.edit)
+	suggest.attach(address.edit, AddressModel.suggest)
 	suggest.chosen.connect(func(a: String) -> void:
 		address.edit.release_focus()
-		runtime.open(a))
+		open_typed(a))
 	star_button = IconButton.make(&"star", "Bookmark this space (Ctrl+D)", toggle_bookmark)
 	bar.add_child(star_button)
 	_build_pill()
 	menu_button = IconButton.make(&"ellipsis", "Menu (Esc)", func() -> void:
 		if compact:
-			address_sheet.open(address.text, false)
+			open_address_sheet(false)
 		else:
 			menu_requested.emit())
 	menu_button.name = "Menu"
@@ -164,7 +168,7 @@ func _build_pill() -> void:
 	title_pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	title_pill.custom_minimum_size.y = Ui.dp(TOP_ROW_COMPACT_DP)
 	title_pill.accessibility_name = "Address"
-	title_pill.pressed.connect(func() -> void: address_sheet.open(address.text, true))
+	title_pill.pressed.connect(open_address_sheet.bind(true))
 	var row := HBoxContainer.new()
 	row.theme_type_variation = &"SnugHBox"
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -192,26 +196,30 @@ func _build_pill() -> void:
 	bar.resized.connect(_update_pill)
 
 
+## The sheet's commands go to main.run_command like shortcuts (main
+## connects AddressModel.command); typed addresses come back here.
 func _build_address_sheet() -> void:
-	address_sheet = AddressSheet.new()
-	add_child(address_sheet)
-	address_sheet.submitted.connect(func(a: String) -> void: runtime.open(a))
-	address_sheet.typing_changed.connect(func(t: bool) -> void: typing_changed.emit(t))
-	address_sheet.command.connect(_on_command)
+	_sheet_model = Router.model(&"address")
+	_sheet_model.submitted.connect(open_typed)
+	_sheet_model.typing_changed.connect(typing_changed.emit)
 
 
-func _on_command(id: StringName) -> void:
-	match id:
-		&"forward":
-			runtime.forward()
-		&"reload":
-			runtime.reload()
-		&"bookmark":
-			toggle_bookmark()
-		&"home":
-			home_requested.emit()
-		&"settings":
-			settings_requested.emit("")
+## Phones: the address sheet, to type (`typing`, the keyboard comes up) or
+## for the commands (⋯).
+func open_address_sheet(typing: bool, text := address.text) -> void:
+	Router.open(&"address", {address = text, typing = typing})
+
+
+## Opens what was typed in an address field: an about: page (the field
+## goes back to the open space's address), else a space.
+func open_typed(text: String) -> void:
+	text = text.strip_edges()
+	if text == "":
+		return
+	if Router.open_uri(text):
+		show_address(runtime.current_url)
+	else:
+		runtime.open(text)
 
 
 ## Phone layout: Back, the title pill and ⋯; the rest moves to the sheet.
@@ -230,8 +238,8 @@ func set_compact(on: bool) -> void:
 	back_button.size_dp = side
 	menu_button.size_dp = side
 	bar.theme_type_variation = &"" if on else &"SnugHBox"
-	if not on and address_sheet:
-		address_sheet.close()
+	if not on:
+		Router.close(&"address")
 	_update_pill()
 
 
@@ -379,7 +387,7 @@ func run_command(id: StringName) -> bool:
 func _on_submit(text: String) -> void:
 	address.edit.release_focus()
 	if text.strip_edges() != "":
-		runtime.open(text.strip_edges())
+		open_typed(text)
 
 
 func _on_state(s: SpaceRuntime.State) -> void:
@@ -443,7 +451,7 @@ func _on_failed(_kind: String, _message: String, url: String) -> void:
 func edit_address(text: String) -> void:
 	address.text = text
 	if compact:
-		address_sheet.open(text, true)
+		open_address_sheet(true, text)
 	else:
 		address.edit.grab_focus()
 		address.edit.select_all()
@@ -461,10 +469,10 @@ func _update_buttons() -> void:
 	back_button.disabled = not runtime.history.can_back()
 	forward_button.disabled = not runtime.history.can_forward()
 	reload_button.disabled = runtime.current_url == ""
-	address_sheet.set_enabled(&"forward", runtime.history.can_forward())
-	address_sheet.set_enabled(&"reload", runtime.current_url != "")
-	address_sheet.set_enabled(&"bookmark", runtime.current_url != "")
-	address_sheet.set_enabled(&"share", runtime.current_url != "")
+	_sheet_model.set_enabled(&"forward", runtime.history.can_forward())
+	_sheet_model.set_enabled(&"reload", runtime.current_url != "")
+	_sheet_model.set_enabled(&"bookmark", runtime.current_url != "")
+	_sheet_model.set_enabled(&"share", runtime.current_url != "")
 	_update_star()
 
 

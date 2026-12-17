@@ -34,6 +34,13 @@ static func flow(gap := &"", children: Array = []) -> HFlowContainer:
 	return add(box, children)
 
 
+## A grid of `columns` columns (theme separations).
+static func grid(columns: int, children: Array = []) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = columns
+	return add(g, children)
+
+
 ## Padding on all sides: `pad` is a ThemeBuilder.PADS name (&"Pad16").
 static func pad(pad_name: StringName, child: Control = null) -> MarginContainer:
 	var m := MarginContainer.new()

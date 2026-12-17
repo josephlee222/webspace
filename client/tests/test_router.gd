@@ -173,3 +173,64 @@ class DrillScreen:
 			level -= 1
 			return true
 		return false
+
+
+## S3: about: pages typed in an address field.
+func test_about_pages_open_screens() -> void:
+	assert_false(Router.open_uri("https://example.org/about:settings"), "not an about: page")
+	assert_false(Router.open_uri("plaza.example"), "a space address")
+	assert_true(Router.open_uri("about:history"))
+	assert_true(Router.is_open(&"history"))
+	Router.close(&"history")
+	assert_true(Router.open_uri("  About:Settings/when-the-app-opens "))
+	var s := Router.screen(&"settings") as SettingsScreen
+	assert_true(Router.is_open(&"settings"))
+	assert_eq(s.current, "When the app opens", "the part after / picks the section")
+	Router.close(&"settings")
+	var homes := []
+	Router.about_handlers["start"] = func(arg: String) -> void: homes.append(arg)
+	assert_true(Router.open_uri("about:start"))
+	assert_eq(homes, [""], "the app's own about: pages")
+	assert_true(Router.open_uri("about:nothing-here"), "unknown about: pages are not spaces")
+	assert_false(Router.is_open(&"history") or Router.is_open(&"settings"))
+	var bar := Snackbar.current()
+	assert_not_null(bar, "and say so")
+	assert_string_contains(bar.label.text, "about:nothing-here")
+	Snackbar.clear_all()
+
+
+## S3: the start page sits in the HUD layer and Back never closes it.
+func test_start_page_is_not_closed_by_back() -> void:
+	var start := Router.open(&"start") as StartScreen
+	assert_true(start.is_open())
+	assert_null(UiStack.top(), "not an overlay")
+	assert_true(Router.back())
+	assert_eq(fallbacks, 1, "Back from the start page goes to the app (leave)")
+	assert_true(Router.is_open(&"start"))
+	Router.open(&"history")
+	await wait_process_frames(1)
+	var kids := host.get_children()
+	assert_lt(kids.find(start), kids.find(Router.screen(&"history")), "sheets draw over the start page")
+	Router.back()
+	assert_false(Router.is_open(&"history"))
+	assert_true(Router.is_open(&"start"))
+
+
+## S3: the download question answers through its model; Back declines.
+func test_download_question_answers_once() -> void:
+	var model := Router.model(&"download") as DownloadModel
+	var answers := []
+	model.answered.connect(func(ok: bool) -> void: answers.append(ok))
+	var s := Router.open(&"download", {url = "https://big.test/city", title = "", bytes = 27 * 1048576}) as DownloadScreen
+	assert_string_contains(s.dialog.title_label.text, "27")
+	assert_string_contains(s.dialog.body_label.text, "big.test", "the host when there is no title")
+	assert_eq(UiStack.top(), s.dialog)
+	s.dialog.choose(&"ok")
+	assert_eq(answers, [true])
+	assert_false(Router.is_open(&"download"))
+	Router.open(&"download", {url = "https://big.test/a", title = "A", bytes = 30 * 1048576})
+	Router.open(&"download", {url = "https://big.test/b", title = "B", bytes = 30 * 1048576})
+	assert_eq(answers, [true, false], "asked again: the old question is declined")
+	assert_true(Router.back())
+	assert_eq(answers, [true, false, false], "Back declines")
+	assert_false(Router.is_open(&"download"))

@@ -3,11 +3,23 @@ extends RefCounted
 ## Every screen the router can open (UI structure plan, S1): route id ->
 ## screen script, model script and UiStack layer name. `self_tracked`
 ## screens register their own overlay with UiStack (a screen that wraps a
-## Sheet); the router tracks the rest at `layer`.
+## Sheet or Dialog); the router tracks the rest at `layer`, closable on
+## Back unless `closable` is false (the start page: Back there leaves).
 ##
 ## `python tools/build.py new-screen <name>` adds a line here.
 
 const ROUTES := {
+	&"address": {
+		screen = "res://screens/address/address_screen.gd",
+		model = "res://screens/address/address_model.gd",
+		layer = &"SHEET",
+	},
+	&"download": {
+		screen = "res://screens/download/download_screen.gd",
+		model = "res://screens/download/download_model.gd",
+		layer = &"DIALOG",
+		self_tracked = true,
+	},
 	&"history": {
 		screen = "res://screens/history/history_screen.gd",
 		model = "res://screens/history/history_model.gd",
@@ -24,5 +36,20 @@ const ROUTES := {
 		model = "res://screens/settings/settings_model.gd",
 		layer = &"PAGE",
 	},
+	&"start": {
+		screen = "res://screens/start/start_screen.gd",
+		model = "res://screens/start/start_model.gd",
+		layer = &"HUD",
+		closable = false,
+	},
 	# new-screen adds routes above this line
+}
+
+## about: pages that can be typed in an address field (Router.open_uri):
+## name -> route, and the argument key that the part after "/" fills
+## (about:settings/display opens Settings at Display).
+const ABOUT := {
+	"history": {route = &"history"},
+	"menu": {route = &"menu"},
+	"settings": {route = &"settings", arg = "section"},
 }

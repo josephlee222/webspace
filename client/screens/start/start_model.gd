@@ -1,0 +1,126 @@
+class_name StartModel
+extends ScreenModel
+## The start page's data and actions (plan M6.10; a Screen since S3):
+## bookmarks and the last RECENT spaces as rows ready to show, and what the
+## page asks for. Main does the opening (open_requested and friends). Reads
+## Services.places, so tests can give it a fake.
+
+signal open_requested(address: String)
+signal sample_requested
+signal history_requested
+signal settings_requested
+
+## Recent spaces shown as cards.
+const RECENT := 12
+
+var _places: Object
+
+
+func _init() -> void:
+	Services.provided.connect(_on_provided)
+	_watch()
+
+
+## [{address, title, tint}], in the order they were added.
+func bookmarks() -> Array:
+	var places := Services.places
+	if places == null:
+		return []
+	var out := []
+	for b: Dictionary in places.bookmarks():
+		out.append({address = b.address, title = b.title if b.title != "" else Places.host_of(b.address),
+			tint = Places.tint(b.address)})
+	return out
+
+
+## [{address, title, subtitle, tint, thumbnail}], latest first.
+func recent() -> Array:
+	var places := Services.places
+	if places == null:
+		return []
+	var out := []
+	for e: Dictionary in places.history(RECENT):
+		out.append(card(e))
+	return out
+
+
+## A history entry ({address, title, last_visit, thumbnail}) as a card row.
+static func card(e: Dictionary) -> Dictionary:
+	var host := Places.host_of(e.address)
+	return {address = e.address, title = e.title if e.title != "" else host,
+		subtitle = "%s · %s" % [host, Places.when(e.last_visit)], tint = Places.tint(e.address),
+		thumbnail = e.get("thumbnail", "")}
+
+
+## Calls `done(texture)` with a card's picture, decoded on a worker thread.
+func load_thumbnail(path: String, done: Callable) -> void:
+	var places := Services.places
+	if places:
+		places.load_thumbnail(path, done)
+	else:
+		done.call(null)
+
+
+func open(address: String) -> bool:
+	address = address.strip_edges()
+	if address == "":
+		return false
+	open_requested.emit(address)
+	return true
+
+
+func open_sample() -> void:
+	sample_requested.emit()
+
+
+func open_history() -> void:
+	history_requested.emit()
+
+
+func open_settings() -> void:
+	settings_requested.emit()
+
+
+func rename_bookmark(address: String, title: String) -> void:
+	title = title.strip_edges()
+	var places := Services.places
+	if places and title != "":
+		places.rename_bookmark(address, title)
+
+
+func remove_bookmark(address: String) -> void:
+	var places := Services.places
+	if places:
+		places.remove_bookmark(address)
+
+
+## Puts a removed bookmark back (the snackbar's Undo).
+func restore_bookmark(address: String, title: String) -> void:
+	var places := Services.places
+	if places and not places.is_bookmarked(address):
+		places.toggle_bookmark(address, title)
+
+
+func remove_history(address: String) -> void:
+	var places := Services.places
+	if places:
+		places.remove_history(address)
+
+
+func suggest(text: String, limit: int) -> Array:
+	return AddressModel.suggest(text, limit)
+
+
+func _on_provided(service: StringName) -> void:
+	if service == Services.PLACES:
+		_watch()
+		notify_changed()
+
+
+## Follows the places service, including a swap for a fake.
+func _watch() -> void:
+	if _places and is_instance_valid(_places) and _places.changed.is_connected(notify_changed):
+		_places.changed.disconnect(notify_changed)
+	_places = Services.places
+	if _places:
+		_places.changed.connect(notify_changed)

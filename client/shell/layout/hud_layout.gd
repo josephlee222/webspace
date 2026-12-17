@@ -29,6 +29,11 @@ signal compact_changed(compact: bool)
 enum Slot { TOP, TOP_END, BANNER, LOG, THUMB, HINT }
 
 const MARGIN := 12.0  # dp from the safe area's edge
+## Phones: the top row sits this close to the top (P1), and the chat lines
+## over the world are at most this wide, or LOG_SHARE_COMPACT of the screen.
+const TOP_MARGIN_COMPACT := 8.0
+const LOG_W_COMPACT := 320.0
+const LOG_SHARE_COMPACT := 0.4
 const GAP := 8.0  # dp between controls
 const IDLE_HIDE_S := 4.0
 const HIDDEN_ALPHA := 0.25
@@ -170,7 +175,11 @@ func _input(event: InputEvent) -> void:
 func _on_chrome(local: Vector2) -> bool:
 	for s in [Slot.TOP, Slot.TOP_END, Slot.LOG, Slot.THUMB, Slot.BANNER]:
 		for c: Control in _slots[s].get_children():
-			if c.visible and Rect2(c.global_position - global_position, c.size).has_point(local):
+			if not c.visible:
+				continue
+			var r := Ui.touch_rect(c)
+			r.position -= global_position
+			if r.has_point(local):
 				return true
 	return false
 
@@ -232,7 +241,7 @@ func _arrange() -> void:
 	var top_h := maxf(top.get_combined_minimum_size().y, end_size.y)
 	# Larger screens: a toolbar band with GAP above and below the row.
 	var band := not compact and _shows_any(top)
-	var y0 := top_inset + (gap if band else m)
+	var y0 := top_inset + (gap if band else (Ui.dp(TOP_MARGIN_COMPACT) if compact else m))
 	_band.visible = band
 	if band:
 		_band.position = Vector2(0.0, top_inset)
@@ -267,7 +276,8 @@ func _arrange() -> void:
 	UiStack.bottom_clearance = h - thumb_rect.position.y + gap - m if thumb_rect.size.y > 0.0 and is_visible_in_tree() else 0.0
 
 	var log: Control = _slots[Slot.LOG]
-	var log_w := minf(Ui.dp(380), maxf(thumb_rect.position.x - 2.0 * m, Ui.dp(200)))
+	var log_cap := minf(Ui.dp(LOG_W_COMPACT), w * LOG_SHARE_COMPACT) if compact else Ui.dp(380)
+	var log_w := minf(maxf(log_cap, Ui.dp(200)), maxf(thumb_rect.position.x - 2.0 * m, Ui.dp(200)))
 	var log_size := Vector2(log_w, log.get_combined_minimum_size().y)
 	var hint: Control = _slots[Slot.HINT]
 	var hs := _content_size(hint)

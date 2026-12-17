@@ -226,6 +226,8 @@ func _hit(node: Node, pos: Vector2) -> bool:
 			var inside := c.get_global_rect().has_point(pos)
 			if c.clip_contents and not inside:
 				continue  # nothing inside can show outside its rect
+			if not inside and c.has_method(&"touch_pad"):
+				inside = Ui.touch_rect(c).has_point(pos)  # drawn small, hit at 48 dp
 			if inside and c.mouse_filter == Control.MOUSE_FILTER_STOP and not c.is_ancestor_of(self):
 				return true
 		elif child is CanvasItem and not (child as CanvasItem).visible:

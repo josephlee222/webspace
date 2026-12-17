@@ -51,6 +51,9 @@ var lifecycle: AppLifecycle
 ## When the last "Press Back again to leave" was shown (msec), or 0.
 var _back_armed_msec := 0
 const BACK_AGAIN_MS := 2000
+## The jump button's touch size, and how big it is drawn on phones (P1).
+const JUMP_DP := 80.0
+const JUMP_DP_COMPACT := 68.0
 var _recapture := false  # the menu was opened from captured look
 ## Settings file (tests point it elsewhere).
 var settings_path := UserSettings.PATH
@@ -233,7 +236,7 @@ func _build_hud() -> void:
 	hud.register(shell.bar, HudLayout.Slot.TOP)
 	hud.register(chat.people_chip, HudLayout.Slot.TOP_END)
 	hud.register(chat.log_root, HudLayout.Slot.LOG)
-	jump_button = RoundButton.make(&"chevrons-up", "Jump", 80.0)
+	jump_button = RoundButton.make(&"chevrons-up", "Jump", JUMP_DP)
 	jump_button.name = "Jump"
 	jump_button.action = InputActions.JUMP
 	hud.register(jump_button, HudLayout.Slot.THUMB)
@@ -270,6 +273,9 @@ func _build_hud() -> void:
 
 
 func _set_compact(on: bool) -> void:
+	# Phones: a smaller jump disc, as easy to hit as before (P1).
+	jump_button.diameter = JUMP_DP_COMPACT if on else JUMP_DP
+	jump_button.touch_dp = JUMP_DP
 	shell.set_compact(on)
 	chat.set_compact(on)
 	shell.portal_card.set_compact(on)
@@ -419,6 +425,8 @@ func apply_setting(key: String, value: Variant) -> void:
 			overlay.dev_tools = bool(value) or not OS.has_feature("template")
 		UserSettings.HAPTICS:
 			Haptics.enabled = bool(value)
+		UserSettings.CHAT_OVERLAY:
+			chat.overlay = String(value)
 		UserSettings.CRASH_REPORTS, UserSettings.CRASH_SERVER:
 			var crashes := get_tree().root.get_node_or_null(^"CrashReports") as CrashReporter
 			if crashes:

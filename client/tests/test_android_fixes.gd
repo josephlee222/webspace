@@ -98,7 +98,7 @@ func test_edge_touches_are_left_to_the_back_swipe() -> void:
 	assert_true(t.exclusion_rects().is_empty(), "cleared when hidden")
 
 
-func test_chat_sheet_stays_inside_the_safe_area() -> void:
+func test_chat_history_stays_inside_the_safe_area() -> void:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(891, 360)  # a small phone held sideways, in dp
 	add_child_autofree(vp)
@@ -110,16 +110,19 @@ func test_chat_sheet_stays_inside_the_safe_area() -> void:
 	area.add_child(chat)
 	await wait_process_frames(1)
 	chat.set_compact(true)
-	chat.open_input()
+	chat.show_history()
+	assert_true(chat.is_history_open())
 	kb[0] = 200.0 * Ui._canvas_scale()  # a 200 dp keyboard
 	chat._place_sheet()
-	assert_gte(chat.chat_sheet.offset_top, -chat.size.y, "the top stays on screen")
-	assert_almost_eq(chat.chat_sheet.offset_bottom, -200.0, 0.5, "on the keyboard")
-	assert_lt(chat.sheet_scroll.custom_minimum_size.y, Ui.dp(ChatPanel.SHEET_LOG_DP), "the log gave way")
-	assert_gte(chat.sheet_scroll.custom_minimum_size.y, Ui.dp(ChatPanel.SHEET_LOG_MIN_DP), "two lines left")
+	await wait_process_frames(1)
+	var r := chat.chat_sheet.get_rect()
+	assert_gte(r.position.y, 0.0, "the top stays on screen")
+	assert_lte(r.end.y, 360.0 - 200.0, "above the keyboard")
+	assert_gte(chat.sheet_scroll.size.y, Ui.dp(ChatPanel.SHEET_LOG_MIN_DP) - 0.5, "two lines left")
+	assert_lte(r.size.x, 891.0 * ChatPanel.HISTORY_SHARE + 0.5, "a panel on the left: the world shows on the right")
 	kb[0] = 0.0
 	chat._place_sheet()
-	assert_eq(chat.sheet_scroll.custom_minimum_size.y, Ui.dp(ChatPanel.SHEET_LOG_DP), "full log without the keyboard")
+	assert_almost_eq(chat.chat_sheet.offset_top, Ui.dp(ChatPanel.HISTORY_TOP_DP), 0.5, "below the top row")
 	chat.close()
 
 

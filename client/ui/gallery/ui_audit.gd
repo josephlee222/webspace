@@ -53,7 +53,7 @@ static func touch_sizes(root: Node) -> PackedStringArray:
 	var out := PackedStringArray()
 	var min_side := Ui.dp(Ui.MIN_TOUCH) - 0.5
 	for c in interactive(root):
-		var s := c.size
+		var s := Ui.touch_rect(c).size  # kit controls drawn small still hit at 48 dp
 		if s.x < min_side or s.y < min_side:
 			out.append("%s: %dx%d dp, under %d" % [_path(root, c), roundi(s.x / Ui.ui_scale), roundi(s.y / Ui.ui_scale), roundi(Ui.MIN_TOUCH)])
 	return out

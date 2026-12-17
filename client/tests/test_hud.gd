@@ -75,7 +75,7 @@ func test_tab_strip_is_opaque() -> void:
 	assert_eq(strip.mouse_filter, Control.MOUSE_FILTER_STOP)
 
 
-func test_chat_sheet_sits_on_the_keyboard() -> void:
+func test_chat_bar_sits_on_the_keyboard() -> void:
 	var vp := _phone()
 	var area := SafeArea.new()
 	vp.add_child(area)
@@ -87,17 +87,20 @@ func test_chat_sheet_sits_on_the_keyboard() -> void:
 	area.margins = Vector4(0, 0, 0, 16)
 	chat.set_compact(true)
 	chat.open_input()
-	assert_true(chat.is_sheet_open(), "the sheet opens")
+	assert_true(chat.is_sheet_open(), "the bar opens")
+	assert_true(chat.composer.visible, "the bar, not the history")
 	chat._place_sheet()
-	assert_eq(chat.chat_sheet.offset_bottom, 0.0, "no keyboard: on the bottom edge")
+	var m := Ui.dp(HudLayout.MARGIN)
+	assert_almost_eq(chat.composer.offset_bottom, -m, 0.5, "no keyboard: a margin above the bottom edge")
 	kb[0] = 300.0 * Ui._canvas_scale()  # keyboard heights come in screen pixels
 	chat._place_sheet()
-	assert_almost_eq(chat.chat_sheet.offset_bottom, -284.0, 0.5, "keyboard top, less the safe inset already kept")
-	assert_true(chat.sheet_input.action.disabled, "Send waits for text")
-	chat.sheet_input.text = "hello"
-	assert_false(chat.sheet_input.action.disabled)
-	chat.sheet_input.action.pressed.emit()
-	assert_eq(chat.sheet_input.text, "", "sent: the field empties for the next line")
+	assert_almost_eq(chat.composer.offset_bottom, -284.0 - Ui.dp(HudLayout.GAP), 0.5, "a gap above the keyboard, less the safe inset already kept")
+	var f := chat.composer.field
+	assert_true(f.action.disabled, "Send waits for text")
+	f.text = "hello"
+	assert_false(f.action.disabled)
+	f.action.pressed.emit()
+	assert_eq(f.text, "", "sent: the field empties for the next line")
 	assert_true(chat.is_open(), "Back closes chat first")
 	chat.close()
 	assert_false(chat.is_typing(), "closing ends typing at once")

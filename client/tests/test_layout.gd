@@ -101,23 +101,31 @@ func _check(screen: String, spec: Dictionary) -> void:
 			"%s: address under the title" % screen)
 
 	var area := Rect2(Vector2(safe.x, safe.y), dp - Vector2(safe.x + safe.z, safe.y + safe.w))
-	var tappable: Array[Control] = [main.jump_button, main.chat.chat_button, main.chat.people_button, main.chat.people_chip]
+	var tappable: Array[Control] = [main.jump_button, main.chat.chat_button, main.chat.people_button]
+	# Phones show the count as a badge on People instead of the chip (P1).
+	assert_eq(main.chat.people_chip.visible, not compact, "%s: people chip on larger screens only" % screen)
+	if not compact:
+		tappable.append(main.chat.people_chip)
 	for c: Control in main.shell.bar.get_children():
 		if c.visible and (c is BaseButton or c is LineEdit or c is TextField or c is Card):
 			tappable.append(c)
 	for c: Control in tappable:
 		assert_true(c.is_visible_in_tree(), "%s: %s shown" % [screen, c.name])
+		# Kit controls may be drawn smaller; where they take taps counts.
+		var t := Ui.touch_rect(c)
+		assert_true(minf(t.size.x, t.size.y) >= Ui.dp(Ui.MIN_TOUCH) - 0.5,
+			"%s: %s takes taps over %s, at least 48 dp" % [screen, c.name, t.size])
 		var r := c.get_global_rect()
-		assert_true(minf(r.size.x, r.size.y) >= Ui.dp(Ui.MIN_TOUCH) - 0.5,
-			"%s: %s is %s, at least 48 dp" % [screen, c.name, r.size])
 		assert_true(area.grow(0.5).encloses(r), "%s: %s %s inside the safe area %s" % [screen, c.name, r, area])
 
 	# Blocks that must not overlap: the top row, the banner, the chat lines,
 	# the thumb buttons and the stick hint.
 	var blocks: Array[Control] = [
-		main.shell.bar, main.chat.people_chip, main.room_notice.banner, main.jump_button,
+		main.shell.bar, main.room_notice.banner, main.jump_button,
 		main.chat.chat_button, main.chat.people_button, main.stick_hint,
 	]
+	if not compact:
+		blocks.append(main.chat.people_chip)
 	for i in blocks.size():
 		for j in range(i + 1, blocks.size()):
 			var a := blocks[i].get_global_rect()
@@ -126,6 +134,27 @@ func _check(screen: String, spec: Dictionary) -> void:
 	var log_rect: Rect2 = main.chat.log_root.get_global_rect()
 	for c: Control in [main.jump_button, main.chat.chat_button, main.chat.people_button, main.shell.bar]:
 		assert_false(log_rect.intersects(c.get_global_rect()), "%s: chat lines clear of %s" % [screen, c.name])
+	if compact:
+		# P1: the chat over the world stays small on phones...
+		for i in 6:
+			main.chat.add_line("Ada", "a long line about where the portal to the gallery is, past the fountain and up the stairs", "k")
+		await wait_process_frames(3)
+		var lines: Rect2 = main.chat.log_root.get_global_rect()
+		assert_lte(lines.get_area(), area.get_area() * 0.25, "%s: chat lines cover at most a quarter of the screen (%s)" % [screen, lines])
+		# ...and typing leaves the world in view above the keyboard.
+		var kb_dp := area.size.y * 0.45
+		main.chat.keyboard_source = func() -> float: return kb_dp * Ui._canvas_scale()
+		main.chat.open_input()
+		Motion.finish_now(main.chat.composer)
+		main.chat._place_sheet()
+		await wait_process_frames(3)
+		var bar: Rect2 = main.chat.composer.get_global_rect()
+		# Spaces are landscape on phones (U9); portrait only has to fit.
+		if dp.x > dp.y:
+			assert_lte(bar.size.y, Ui.dp(ChatPanel.COMPOSER_MAX_DP), "%s: the chat bar and its lines stay small (%s)" % [screen, bar])
+		assert_lte(bar.end.y, dp.y - kb_dp + 0.5, "%s: above the keyboard (it rises from the screen's edge)" % screen)
+		assert_false(bar.intersects(main.shell.bar.get_global_rect()), "%s: the chat bar is clear of the top row" % screen)
+		main.chat.close()
 	vp.remove_child(main)
 	main.free()
 	vp.queue_free()

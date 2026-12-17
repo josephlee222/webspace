@@ -31,6 +31,12 @@ var _help_text := ""
 var _error := ""
 var _leading := &""
 var _style := &""
+## Shows the built-in clear (x) button while there is text. Bars with
+## their own Close beside the field turn it off.
+var clearable := true:
+	set(v):
+		clearable = v
+		edit.clear_button_enabled = v and not edit.secret
 
 
 func _init() -> void:
@@ -247,4 +253,4 @@ func _refresh() -> void:
 			box.content_margin_left += lead
 			box.content_margin_right += trail
 			edit.add_theme_stylebox_override(state, box)
-	edit.clear_button_enabled = not edit.secret
+	edit.clear_button_enabled = clearable and not edit.secret

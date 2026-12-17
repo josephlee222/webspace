@@ -63,8 +63,8 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 
 | Control | Use |
 | --- | --- |
-| `IconButton` | Icon (and optional text) button, at least 48 dp |
-| `RoundButton` | Round thumb button that takes any finger (works while the stick is held); can hold an input action (sent as a real `InputEventAction`, so `_unhandled_input` press handlers see it) and show a badge |
+| `IconButton` | Icon (and optional text) button; `size_dp` draws it smaller (40 dp in the phone top row) while it still takes taps over 48 dp |
+| `RoundButton` | Round thumb button that takes any finger (works while the stick is held); can hold an input action (sent as a real `InputEventAction`, so `_unhandled_input` press handlers see it) and show a badge (`badge_tone`); `diameter` is the drawn size, `touch_dp` a larger hit area |
 | `Card` | Tappable surface: `pressed`, and `long_pressed` on a hold or right click |
 | `Sheet` | Bottom sheet on phones, side panel on desktop; content goes in `content` |
 | `Toast` | `Toast.say(parent, "Link copied")`: a short note at the top |
@@ -81,7 +81,7 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 | `EmptyState` | `EmptyState.make(&"history", "No spaces yet", "…", "Open the plaza")`: icon, title, line, optional action |
 | `Banner` | Inline message: `Banner.make(Banner.Kind.WARNING, text, "Retry now", dismissible)`; INFO, WARNING, ERROR (theme variations `Banner*`) |
 | `PersonChip` | Coloured initial plus name, `muted` icon and `speaking` ring; `PersonChip.color_for(key)` gives a stable colour per identity key |
-| `Badge` | `Badge.attach(button)`: count (99+) or `dot` at the top-right corner |
+| `Badge` | `Badge.attach(button)`: count (99+) or `dot` at the top-right corner; `tone` (accent for news, text for a plain count) and `noun` ("3 new", "3 here") |
 | `TouchTooltip` | `TouchTooltip.attach(button)`: hold 500 ms on a touchscreen to see the tooltip (IconButton does this itself) |
 | `SegmentedControl` | 2 to 5 options in one row (`make(["Low", "High"], 0)` or `{text, icon, tip}` dicts), `selected(i)`, `set_badge(i, n)`; stacks the options vertically when the widest no longer fits |
 | `TabRow` | Tabs with an animated underline, `tab_changed(i)`, badges; scrolls sideways when the tabs don't fit. Browser tabs: `closable` (close button, middle click or Delete, `tab_close_requested(i)`), `max_tab_dp` (fixed width, "…", full title as tooltip), `set_tab(i, text, tip)`, `remove_tab(i)`, `set_tab_count(n)` to mirror a model |
@@ -257,24 +257,30 @@ register with a slot instead of anchoring themselves:
 
 | Slot | Phone (short side under 600 dp) | Larger screens |
 | --- | --- | --- |
-| `TOP` | Back, a two-line title pill (lock; title over host, as wide as its text up to 300 dp) and ⋯, each on its own disc | full toolbar and address field |
-| `TOP_END` | people count chip | same |
+| `TOP` | Back, a two-line title pill (lock; title over host, as wide as its text up to 300 dp) and ⋯, drawn 40 dp tall, 8 dp from the top | full toolbar and address field |
+| `TOP_END` | nothing: the people count is a badge on People | people count chip |
 | `BANNER` | under the top row (reconnecting banner) | same |
-| `LOG` | chat lines under the top row | bottom left |
-| `THUMB` | jump in the corner, chat to its left, people above | same, without jump on non-touch screens |
+| `LOG` | 3 small chat lines under the top row, at most 320 dp or 40% wide | bottom left |
+| `THUMB` | jump (68 dp, hit at 80) in the corner, chat to its left, people above (48 dp) | same at 80 / 56 dp, without jump on non-touch screens |
 | `HINT` | stick hint, bottom left | same |
 
 On phones the chrome fades to 25% after 4 s while you explore and comes
 back on a tap on it or in the top 48 dp. It stays up while loading, on
 errors, and while a sheet, the portal card or a room card is open.
 `test_layout.gd` checks four screens (phone both ways, tablet, desktop):
-every control at least 48 dp, inside the safe area, nothing overlapping.
+every control takes taps over at least 48 dp (`Ui.touch_rect`, so a control drawn smaller counts by where it can be hit), inside the safe area, nothing overlapping; on phones the chat lines cover at most a quarter of the screen and the chat bar stays under 120 dp, above the keyboard.
 
 - The ⋯ menu and a tap on the title pill open `AddressSheet`: the address
   field with suggestions and chips for Forward, Reload, Bookmark, Home and
   Settings.
-- Chat on phones is a bottom sheet that sits on the on-screen keyboard
-  (`Platform.keyboard_height()`); larger screens keep the inline field.
+- Chat on phones (P1) is a `ChatComposer`: one bar on the on-screen
+  keyboard (`Platform.keyboard_height()`) with History, the message field
+  with Send, and Close, and the last 3 lines see-through above it. History
+  opens the full log as a panel on the left (at most 440 dp or 55% wide),
+  so the world stays in view. Larger screens keep the inline field.
+- Settings > Display > Chat over the world: All messages, Mentions only or
+  Off (`UserSettings.CHAT_OVERLAY`). The chat button's unread count still
+  counts every message, and the history keeps them all.
 - Spaces lock phones to landscape; the start page, tablets and unfolded
   foldables turn freely (the lock follows `Ui.is_compact()` and is checked
   again when the window resizes).
@@ -290,8 +296,9 @@ every control at least 48 dp, inside the safe area, nothing overlapping.
 - The stick's rim turns the accent colour and thickens while running.
 - Chat names are bold in the person's colour (`PersonChip.color_for` of
   their key). A line that has your display name as a whole word is bold and
-  gives a double vibration. Over the world, phones keep the last 5 lines;
-  the chat sheet keeps 30.
+  gives a double vibration. Over the world, phones keep the last 3 lines,
+  cut at 90 characters and fading after 6 s (10 s on larger screens); the
+  history keeps 30, whole.
 - Android Back (`main.handle_back()`): closes the topmost open node in the
   `back_closable` group (sheets, chat, settings, room card), else goes back
   a space. In a space with no history the first Back shows "Press Back

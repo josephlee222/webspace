@@ -25,6 +25,7 @@ const FRAME_RATES := ["auto", "30", "60", "max"]
 const MOTION := ["", "on", "off"]
 const OPEN_AT := ["start", "last"]
 const THEMES := UiTokens.SCHEME_IDS
+const CHAT_OVERLAYS := [ChatPanel.OVERLAY_ALL, ChatPanel.OVERLAY_MENTIONS, ChatPanel.OVERLAY_OFF]
 
 var runtime: SpaceRuntime  # storage size and clearing
 var identity: IdentityStore  # saved identities count
@@ -264,6 +265,13 @@ func _build_display(box: VBoxContainer) -> void:
 	sc.toggled.connect(func(on: bool) -> void: _save(UserSettings.SPACE_COLORS, on))
 	box.add_child(sc)
 	rows[UserSettings.SPACE_COLORS] = sc
+	# Lines over the world (P1); the chat button still counts every message.
+	var co := SegmentedRow.new("Chat over the world", ["All messages", "Mentions only", "Off"],
+		maxi(CHAT_OVERLAYS.find(_value(UserSettings.CHAT_OVERLAY)), 0))
+	co.name = "ChatOverlay"
+	co.selected.connect(func(i: int) -> void: _save(UserSettings.CHAT_OVERLAY, CHAT_OVERLAYS[i]))
+	box.add_child(co)
+	rows[UserSettings.CHAT_OVERLAY] = co
 	# Follows the OS text size until changed here (UserSettings.ui_scale).
 	var size := SliderRow.new("UI size", Ui.MIN_SCALE, Ui.MAX_SCALE, 0.05, UserSettings.ui_scale(path))
 	size.format = func(v: float) -> String: return "%.2fx" % v

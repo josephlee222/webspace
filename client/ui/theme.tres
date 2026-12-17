@@ -910,6 +910,22 @@ fallbacks = Array[Font]([SubResource("fallback_bold")])
 base_font = ExtResource("varela")
 variation_embolden = 0.6
 
+[sub_resource type="StyleBoxFlat" id="HistoryPanel_panel"]
+content_margin_left = 16.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 8.0
+bg_color = Color(0.078431375, 0.101960786, 0.15294118, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+corner_detail = 6
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_size = 16
+shadow_offset = Vector2(0, 4)
+anti_aliasing_size = 0.8
+
 [sub_resource type="StyleBoxFlat" id="LineEdit_focus"]
 content_margin_left = 16.0
 content_margin_top = 12.0
@@ -1074,6 +1090,19 @@ corner_radius_bottom_left = 16
 corner_detail = 6
 anti_aliasing_size = 0.8
 
+[sub_resource type="StyleBoxFlat" id="PillCard_panel"]
+content_margin_left = 12.0
+content_margin_top = 2.0
+content_margin_right = 16.0
+content_margin_bottom = 2.0
+bg_color = Color(0.101960786, 0.12941177, 0.1882353, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+corner_detail = 6
+anti_aliasing_size = 0.8
+
 [sub_resource type="StyleBoxFlat" id="PopupMenu_hover"]
 content_margin_left = 10.0
 content_margin_top = 8.0
@@ -1131,6 +1160,90 @@ corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
+corner_detail = 6
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="RoundChipButton_disabled"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.101960786, 0.12941177, 0.1882353, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+corner_detail = 6
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="RoundChipButton_focus"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0, 0, 0, 0)
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.35686275, 0.6117647, 1, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+corner_detail = 6
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="RoundChipButton_hover"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.13333334, 0.16862746, 0.23921569, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+corner_detail = 6
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="RoundChipButton_hover_pressed"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.16470589, 0.2, 0.27058825, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+corner_detail = 6
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="RoundChipButton_normal"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.101960786, 0.12941177, 0.1882353, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+corner_detail = 6
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="RoundChipButton_pressed"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.16470589, 0.2, 0.27058825, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
 corner_detail = 6
 anti_aliasing_size = 0.8
 
@@ -1759,6 +1872,8 @@ HeadingLabel/base_type = &"Label"
 HeadingLabel/colors/font_color = Color(0.7882353, 0.81960785, 0.87058824, 1)
 HeadingLabel/font_sizes/font_size = 15
 HeadingLabel/fonts/font = SubResource("bold")
+HistoryPanel/base_type = &"PanelContainer"
+HistoryPanel/styles/panel = SubResource("HistoryPanel_panel")
 Label/colors/font_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
 LineEdit/colors/caret_color = Color(0.35686275, 0.6117647, 1, 1)
 LineEdit/colors/clear_button_color = Color(0.6039216, 0.6431373, 0.70980394, 1)
@@ -1817,6 +1932,13 @@ OutlinedRichText/constants/outline_size = 4
 OutlinedRichText/font_sizes/bold_font_size = 16
 OutlinedRichText/font_sizes/normal_font_size = 16
 OutlinedRichText/fonts/bold_font = SubResource("bold")
+OutlinedSmallRichText/base_type = &"RichTextLabel"
+OutlinedSmallRichText/colors/default_color = Color(1, 1, 1, 1)
+OutlinedSmallRichText/colors/font_outline_color = Color(0, 0, 0, 0.8509804)
+OutlinedSmallRichText/constants/outline_size = 4
+OutlinedSmallRichText/font_sizes/bold_font_size = 13
+OutlinedSmallRichText/font_sizes/normal_font_size = 13
+OutlinedSmallRichText/fonts/bold_font = SubResource("bold")
 Pad12/base_type = &"MarginContainer"
 Pad12/constants/margin_bottom = 12
 Pad12/constants/margin_left = 12
@@ -1889,6 +2011,8 @@ Palette/colors/world_outline = Color(0, 0, 0, 0.8509804)
 Palette/colors/world_text = Color(1, 1, 1, 1)
 Panel/styles/panel = SubResource("Panel_panel")
 PanelContainer/styles/panel = SubResource("PanelContainer_panel")
+PillCard/base_type = &"PanelContainer"
+PillCard/styles/panel = SubResource("PillCard_panel")
 PopupMenu/colors/font_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
 PopupMenu/colors/font_disabled_color = Color(0.3529412, 0.39215687, 0.47058824, 1)
 PopupMenu/colors/font_hover_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
@@ -1909,6 +2033,26 @@ RoomyHFlow/constants/h_separation = 24
 RoomyHFlow/constants/v_separation = 24
 RoomyVBox/base_type = &"VBoxContainer"
 RoomyVBox/constants/separation = 24
+RoundChipButton/base_type = &"Button"
+RoundChipButton/colors/font_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
+RoundChipButton/colors/font_disabled_color = Color(0.3529412, 0.39215687, 0.47058824, 1)
+RoundChipButton/colors/font_focus_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
+RoundChipButton/colors/font_hover_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
+RoundChipButton/colors/font_hover_pressed_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
+RoundChipButton/colors/font_pressed_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
+RoundChipButton/colors/icon_disabled_color = Color(0.3529412, 0.39215687, 0.47058824, 1)
+RoundChipButton/colors/icon_focus_color = Color(0.7882353, 0.81960785, 0.87058824, 1)
+RoundChipButton/colors/icon_hover_color = Color(0.7882353, 0.81960785, 0.87058824, 1)
+RoundChipButton/colors/icon_hover_pressed_color = Color(0.7882353, 0.81960785, 0.87058824, 1)
+RoundChipButton/colors/icon_normal_color = Color(0.7882353, 0.81960785, 0.87058824, 1)
+RoundChipButton/colors/icon_pressed_color = Color(0.7882353, 0.81960785, 0.87058824, 1)
+RoundChipButton/constants/h_separation = 8
+RoundChipButton/styles/disabled = SubResource("RoundChipButton_disabled")
+RoundChipButton/styles/focus = SubResource("RoundChipButton_focus")
+RoundChipButton/styles/hover = SubResource("RoundChipButton_hover")
+RoundChipButton/styles/hover_pressed = SubResource("RoundChipButton_hover_pressed")
+RoundChipButton/styles/normal = SubResource("RoundChipButton_normal")
+RoundChipButton/styles/pressed = SubResource("RoundChipButton_pressed")
 SegmentButton/base_type = &"Button"
 SegmentButton/colors/font_color = Color(0.7882353, 0.81960785, 0.87058824, 1)
 SegmentButton/colors/font_disabled_color = Color(0.3529412, 0.39215687, 0.47058824, 1)

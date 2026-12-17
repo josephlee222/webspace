@@ -20,6 +20,12 @@ extends Button
 	set(value):
 		icon_size = value
 		_refresh()
+## Drawn size in dp. Under Ui.MIN_TOUCH the button still takes taps over
+## MIN_TOUCH (touch_pad), so a compact toolbar stays as easy to hit (P1).
+@export var size_dp := 48.0:  # Ui.MIN_TOUCH
+	set(value):
+		size_dp = value
+		_refresh()
 
 
 static func make(name: StringName, tip: String, action := Callable(), label := "") -> IconButton:
@@ -57,7 +63,17 @@ func _refresh() -> void:
 	if not is_inside_tree():
 		return
 	icon = Ui.icon(icon_name, icon_size) if icon_name != &"" else null
-	var side := Ui.dp(Ui.MIN_TOUCH)
+	var side := Ui.dp(size_dp)
 	custom_minimum_size = Vector2(side, side)
 	if text != "":
 		icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+
+
+## Taps this far past each edge still count (see size_dp).
+func touch_pad() -> Vector2:
+	return Ui.touch_pad(size)
+
+
+func _has_point(point: Vector2) -> bool:
+	var p := touch_pad()
+	return Rect2(-p, size + 2.0 * p).has_point(point)

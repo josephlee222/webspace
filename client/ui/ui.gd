@@ -151,6 +151,25 @@ func dp(value: float) -> float:
 	return value * ui_scale
 
 
+## How far a control drawn smaller than MIN_TOUCH takes taps past its edge
+## on each side, so its touch area is still MIN_TOUCH (plan P1). Kit
+## controls that draw small (IconButton.size_dp, RoundButton.diameter, Card)
+## grow their _has_point by this.
+func touch_pad(drawn: Vector2, touch_dp := MIN_TOUCH) -> Vector2:
+	var t := dp(maxf(touch_dp, MIN_TOUCH))
+	return Vector2(maxf(t - drawn.x, 0.0), maxf(t - drawn.y, 0.0)) * 0.5
+
+
+## The rect (global, canvas units) where `c` takes taps: its own rect, grown
+## by the control's touch_pad() when it has one.
+func touch_rect(c: Control) -> Rect2:
+	var r := c.get_global_rect()
+	if c.has_method(&"touch_pad"):
+		var p: Vector2 = c.call(&"touch_pad")
+		r = r.grow_individual(p.x, p.y, p.x, p.y)
+	return r
+
+
 ## A palette colour from the theme (type "Palette"): bg, surface, text,
 ## muted, accent, link, warn, danger and the rest in theme.tres.
 func color(name: StringName) -> Color:

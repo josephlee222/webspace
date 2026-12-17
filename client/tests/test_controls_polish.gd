@@ -200,7 +200,8 @@ func test_world_log_is_short_on_phones_and_mentions_buzz() -> void:
 	panel.set_compact(true)
 	for i in 8:
 		panel.add_line("Ada", "line %d" % i, "k")
-	assert_eq(panel.log_box.get_child_count(), ChatPanel.WORLD_LINES_COMPACT, "5 lines over the world")
+	assert_eq(panel.log_box.get_child_count(), ChatPanel.WORLD_LINES_COMPACT, "3 lines over the world")
+	assert_eq(panel.composer.recent.get_child_count(), ChatComposer.RECENT_LINES, "3 over the chat bar")
 	assert_eq(panel.sheet_log.get_child_count(), 8, "the sheet keeps more")
 	panel.set_compact(false)
 	panel.add_line("", "a note")

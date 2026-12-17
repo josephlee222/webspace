@@ -27,7 +27,8 @@ runs:
         mkdir -p "$dir"
         curl -sSfL -o "$dir/s.tar.gz" "https://github.com/mozilla/sccache/releases/download/v${VERSION}/${name}.tar.gz"
         echo "${sum}  $dir/s.tar.gz" | sha256sum -c - 2>/dev/null || echo "${sum}  $dir/s.tar.gz" | shasum -a 256 -c -
-        tar xzf "$dir/s.tar.gz" -C "$dir"
+        # Relative names: GNU tar on Windows reads "D:" as a remote host.
+        (cd "$dir" && tar xzf s.tar.gz)
         echo "$dir/$name" >> "$GITHUB_PATH"
         echo "SCCACHE_DIR=${RUNNER_TEMP}/sccache-cache" >> "$GITHUB_ENV"
         echo "SCCACHE_CACHE_SIZE=2G" >> "$GITHUB_ENV"

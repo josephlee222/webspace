@@ -1,0 +1,161 @@
+extends GutTest
+## Android review batch A6: device tier from the GPU (P4), thermal headroom
+## (P4), a cheaper touch hit test (P5), memory pressure (P6).
+
+const GB := 1024 * 1024 * 1024
+
+
+func after_each() -> void:
+	Engine.max_fps = 0
+
+
+# --- P4 device tier ----------------------------------------------------------------
+
+
+func test_weak_gpus_make_a_phone_low() -> void:
+	var T := QualityManager.Tier
+	assert_eq(QualityManager.detect_tier(false, 2 * GB, "Mali-G52 MC2"), T.HIGH, "desktops stay high")
+	assert_eq(QualityManager.detect_tier(true, 6 * GB, "Adreno (TM) 620"), T.MID, "Pixel 4a 5G, the target")
+	assert_eq(QualityManager.detect_tier(true, 6 * GB, "Mali-G52 MC2"), T.LOW, "weak Mali despite the RAM")
+	assert_eq(QualityManager.detect_tier(true, 4 * GB, "PowerVR Rogue GE8320"), T.LOW, "PowerVR")
+	assert_eq(QualityManager.detect_tier(true, 8 * GB, "Adreno (TM) 540"), T.LOW, "Adreno 5xx")
+	assert_eq(QualityManager.detect_tier(true, 8 * GB, "Adreno (TM) 740"), T.MID, "a fast Adreno is still a phone")
+	assert_eq(QualityManager.detect_tier(true, 8 * GB, "Mali-G710 MC10"), T.MID, "G710 is not G71")
+	assert_eq(QualityManager.detect_tier(true, 3 * GB, "Adreno (TM) 730"), T.LOW, "under 4 GB")
+	assert_eq(QualityManager.detect_tier(true, 0, ""), T.MID, "nothing known: mid")
+
+
+func _qm() -> QualityManager:
+	var vp := SubViewport.new()
+	add_child_autofree(vp)
+	var qm := QualityManager.new()
+	qm.target_viewport = vp
+	qm.thermal_source = func() -> Thermal.State: return Thermal.State.UNKNOWN
+	qm.headroom_source = func() -> float: return -1.0
+	qm.power_save_source = func() -> bool: return false
+	add_child_autofree(qm)
+	qm.set_process(false)
+	qm.setup(QualityManager.Tier.MID)
+	return qm
+
+
+func test_thermal_headroom_lowers_the_scale_before_it_gets_hot() -> void:
+	var qm := _qm()
+	assert_eq(qm.render_scale, 1.0)
+	qm.apply_headroom(0.5)
+	assert_false(qm.warm)
+	qm.apply_headroom(0.9)
+	assert_true(qm.warm, "throttling forecast")
+	assert_almost_eq(qm.render_scale, QualityManager.WARM_MAX_SCALE, 0.001, "down at once")
+	assert_almost_eq(qm.max_scale(), QualityManager.WARM_MAX_SCALE, 0.001, "and can't climb back")
+	qm.apply_headroom(0.75)
+	assert_true(qm.warm, "stays warm until it cools properly")
+	qm.apply_headroom(-1.0)
+	assert_true(qm.warm, "unknown readings change nothing")
+	qm.apply_headroom(0.6)
+	assert_false(qm.warm)
+	assert_eq(qm.max_scale(), 1.0, "may rise again")
+	assert_eq(qm.fps_cap, QualityManager.PHONE_FPS if Platform.is_mobile() else 0, "the cap is not touched")
+
+
+func test_warm_never_goes_under_the_person_or_tier_floor() -> void:
+	var qm := _qm()
+	qm.setup(QualityManager.Tier.HIGH)  # floor 0.8
+	qm.user_max_scale = 0.7
+	qm.apply_headroom(0.95)
+	assert_gte(qm.max_scale(), qm.min_scale())
+
+
+# --- P5 touch hit test ---------------------------------------------------------------
+
+
+func test_hit_test_skips_hidden_and_clipped_subtrees() -> void:
+	var layer := CanvasLayer.new()
+	add_child_autofree(layer)
+	var screen := Control.new()
+	screen.size = Vector2(1280, 720)
+	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(screen)
+	var hidden := Control.new()  # a closed settings screen with many rows
+	hidden.visible = false
+	screen.add_child(hidden)
+	for i in 300:
+		var b := Button.new()
+		b.size = Vector2(100, 40)
+		hidden.add_child(b)
+	var log := VBoxContainer.new()  # chat lines, clipped to their box
+	log.clip_contents = true
+	log.position = Vector2(900, 0)
+	log.size = Vector2(300, 200)
+	log.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen.add_child(log)
+	for i in 80:
+		var l := Label.new()
+		l.text = "line %d" % i
+		log.add_child(l)
+	var chat := Button.new()
+	chat.position = Vector2(1100, 600)
+	chat.size = Vector2(80, 80)
+	screen.add_child(chat)
+	var t := TouchControls.new()
+	t.always_show = true
+	screen.add_child(t)
+	screen.move_child(t, 0)  # under the buttons, as in the HUD
+	await wait_process_frames(1)
+
+	assert_true(t._gui_at(Vector2(1140, 640)), "the chat button takes its tap")
+	assert_lt(t.hit_test_visits, 10, "hidden rows and the clipped log were skipped")
+	assert_false(t._gui_at(Vector2(200, 500)), "open ground is the stick's")
+	assert_lt(t.hit_test_visits, 10)
+	assert_false(t._gui_at(Vector2(950, 100)), "labels don't block")
+	assert_gt(t.hit_test_visits, 80, "inside the log every line is looked at")
+
+
+# --- P6 memory -----------------------------------------------------------------------
+
+
+func test_low_memory_is_read_from_the_memory_info() -> void:
+	assert_false(MemoryWatch.is_low({}), "not reported")
+	assert_false(MemoryWatch.is_low({physical = 4 * GB, available = GB}))
+	assert_true(MemoryWatch.is_low({physical = 4 * GB, available = 200 * 1024 * 1024}), "under 300 MB")
+	assert_true(MemoryWatch.is_low({physical = 16 * GB, available = GB}), "under 10%")
+
+
+func test_memory_watch_polls_and_waits_between_warnings() -> void:
+	var w := MemoryWatch.new()
+	var info := {physical = 4 * GB, available = GB}
+	w.info_source = func() -> Dictionary: return info
+	add_child_autofree(w)
+	w.set_process(false)
+	watch_signals(w)
+	w._process(MemoryWatch.POLL_S)
+	assert_signal_emit_count(w, "low_memory", 0)
+	info.available = 100 * 1024 * 1024
+	w._process(MemoryWatch.POLL_S)
+	assert_signal_emit_count(w, "low_memory", 1, "polled low")
+	w._notification(Node.NOTIFICATION_OS_MEMORY_WARNING)
+	assert_signal_emit_count(w, "low_memory", 1, "not again within the cooldown")
+	w._process(MemoryWatch.COOLDOWN_S)
+	w._notification(Node.NOTIFICATION_OS_MEMORY_WARNING)
+	assert_signal_emit_count(w, "low_memory", 2, "the OS warning after the cooldown")
+	w.poll = false
+	w._process(MemoryWatch.COOLDOWN_S + MemoryWatch.POLL_S)
+	assert_signal_emit_count(w, "low_memory", 2, "no polling on desktop")
+
+
+func test_chunks_shrink_their_radius_under_memory_pressure() -> void:
+	var chunk := {id = "far", min = Vector3(48, 0, -1), max = Vector3(50, 2, 1)}  # 48 m away
+	var normal := ChunkStreamer.plan([chunk], Vector3.ZERO, Vector3.FORWARD, {}, 0)
+	assert_eq(normal.load.size(), 1, "inside 60 m: loads")
+	var low := ChunkStreamer.plan([chunk], Vector3.ZERO, Vector3.FORWARD, {}, 0, ChunkStreamer.LOW_MEMORY_SCALE)
+	assert_eq(low.load.size(), 0, "outside 30 m under pressure")
+	var loaded := {"far": {status = ChunkStreamer.Status.LOADED}}
+	var unload := ChunkStreamer.plan([chunk], Vector3.ZERO, Vector3.FORWARD, loaded, 0, ChunkStreamer.LOW_MEMORY_SCALE)
+	assert_eq(unload.unload, PackedStringArray(["far"]), "past 45 m: freed")
+
+	var s := ChunkStreamer.new()
+	add_child_autofree(s)
+	s.trim_memory()
+	assert_eq(s.radius_scale, ChunkStreamer.LOW_MEMORY_SCALE)
+	s._process(ChunkStreamer.RELAX_AFTER_S + 0.1)
+	assert_eq(s.radius_scale, 1.0, "grows back after a quiet minute")

@@ -2,9 +2,12 @@ class_name QualityManager
 extends Node
 ## Keeps the frame rate up on the device it runs on (plan M5.5, M5.9).
 ##
-## - Tier: LOW (phones with under 4 GB RAM), MID (other phones), HIGH
-##   (desktop). It sets mesh LOD bias, shadow distance and the render-scale
-##   floor once at start.
+## - Tier: LOW (phones with under 4 GB RAM or a GPU in WEAK_GPUS), MID
+##   (other phones), HIGH (desktop). It sets mesh LOD bias, shadow distance
+##   and the render-scale floor once at start (Android review P4).
+## - Thermal headroom (Android 11+): when the forecast says throttling is
+##   near (WARM_HEADROOM), the render scale stops at WARM_MAX_SCALE before
+##   the phone ever reaches SERIOUS.
 ## - Render scale: 3D renders at 0.6 to 1.0 of the window size, the 2D UI
 ##   stays sharp. A one-second window of frame times slower than the target
 ##   lowers the scale by 0.1. After RAISE_AFTER_S of fast windows it rises
@@ -45,6 +48,22 @@ const IDLE_AFTER_S := 30.0
 const PHONE_FPS := 60
 ## Frames longer than this are loads or hitches, not steady-state speed.
 const HITCH_MS := 250.0
+## Android thermal headroom at or above this (1.0 = severe throttling) caps
+## the render scale at WARM_MAX_SCALE until it falls back below COOL_HEADROOM.
+const WARM_HEADROOM := 0.85
+const COOL_HEADROOM := 0.7
+const WARM_MAX_SCALE := 0.8
+
+## GPU names (RenderingServer.get_video_adapter_name(), lower case) that make
+## a phone LOW whatever its RAM: older or entry-level Mali, PowerVR, and
+## Adreno 3xx to 5xx and the entry 6xx parts. An entry ending in * matches
+## anything that starts there (a family); others must not run on into
+## another digit ("mali-g71" is not "mali-g710").
+const WEAK_GPUS: Array[String] = [
+	"mali-t*", "mali-g31", "mali-g51", "mali-g52", "mali-g71", "mali-g72", "mali-g57 mc1",
+	"powervr*", "adreno (tm) 3*", "adreno (tm) 4*", "adreno (tm) 5*",
+	"adreno (tm) 610", "adreno (tm) 612", "adreno (tm) 613",
+]
 
 ## Per tier: render-scale floor, mesh LOD threshold (px), shadow distance (m).
 const TIER_SETTINGS := {
@@ -76,6 +95,10 @@ var frame_rate := "auto":
 		_update_cap()
 ## func() -> Thermal.State; tests swap it.
 var thermal_source: Callable = Thermal.state
+## func() -> float, Android thermal headroom (-1 unknown); tests swap it.
+var headroom_source: Callable = Thermal.headroom
+## The thermal forecast says throttling is near: scale held at WARM_MAX_SCALE.
+var warm := false
 ## func() -> bool, the OS battery saver; tests swap it.
 var power_save_source: Callable = Platform.power_save
 ## func() -> bool, someone nearby is moving (keeps the full frame rate).
@@ -101,7 +124,7 @@ var _idle_s := 0.0
 
 
 func _ready() -> void:
-	setup(detect_tier())
+	setup(detect_tier(Platform.is_mobile(), _ram_bytes(), _gpu_name()))
 	_update_cap()
 
 
@@ -116,11 +139,39 @@ func setup(t: Tier) -> void:
 	_set_scale(clampf(render_scale, min_scale(), max_scale()))
 
 
-static func detect_tier() -> Tier:
-	if not Platform.is_mobile():
+## The tier for a device: desktops HIGH; phones LOW with under 4 GB RAM or
+## a weak GPU, else MID.
+static func detect_tier(mobile := Platform.is_mobile(), ram := _ram_bytes(), gpu := _gpu_name()) -> Tier:
+	if not mobile:
 		return Tier.HIGH
-	var ram: int = OS.get_memory_info().get("physical", 0)
-	return Tier.LOW if ram > 0 and ram < 4 * 1024 * 1024 * 1024 else Tier.MID
+	if ram > 0 and ram < 4 * 1024 * 1024 * 1024:
+		return Tier.LOW
+	return Tier.LOW if is_weak_gpu(gpu) else Tier.MID
+
+
+## True when `name` matches an entry of WEAK_GPUS.
+static func is_weak_gpu(name: String) -> bool:
+	var n := name.to_lower()
+	for w in WEAK_GPUS:
+		if w.ends_with("*"):
+			if n.contains(w.trim_suffix("*")):
+				return true
+			continue
+		var at := n.find(w)
+		while at >= 0:
+			var after := at + w.length()
+			if after >= n.length() or not n[after].is_valid_int():
+				return true
+			at = n.find(w, at + 1)
+	return false
+
+
+static func _ram_bytes() -> int:
+	return int(OS.get_memory_info().get("physical", 0))
+
+
+static func _gpu_name() -> String:
+	return RenderingServer.get_video_adapter_name() if DisplayServer.get_name() != "headless" else ""
 
 
 ## Tier from a settings value: "low", "medium", "high", or "auto" (detect).
@@ -132,7 +183,7 @@ static func tier_named(name: String) -> Tier:
 			return Tier.MID
 		"high":
 			return Tier.HIGH
-	return detect_tier()
+	return detect_tier(Platform.is_mobile(), _ram_bytes(), _gpu_name())
 
 
 func min_scale() -> float:
@@ -140,7 +191,7 @@ func min_scale() -> float:
 
 
 func max_scale() -> float:
-	return user_max_scale
+	return maxf(min_scale(), minf(user_max_scale, WARM_MAX_SCALE)) if warm else user_max_scale
 
 
 ## Shadow distance and similar per-scene settings, for a new space or chunk.
@@ -182,6 +233,7 @@ func _process(delta: float) -> void:
 	if _thermal_left <= 0.0:
 		_thermal_left = THERMAL_POLL_S
 		apply_thermal(thermal_source.call())
+		apply_headroom(float(headroom_source.call()))
 		apply_power_save(bool(power_save_source.call()))
 	tick_idle(delta)
 	push_frame_time(delta * 1000.0)
@@ -237,6 +289,18 @@ func push_frame_time(ms: float) -> void:
 			_set_scale(minf(max_scale(), render_scale + STEP_UP))
 	else:
 		_fast_s = 0.0
+
+
+## Thermal forecast (Android 11+, -1 unknown): near throttling the scale
+## comes down to WARM_MAX_SCALE at once and stays there until it cools.
+func apply_headroom(value: float) -> void:
+	if value < 0.0:
+		return
+	var now_warm := value >= WARM_HEADROOM or (warm and value > COOL_HEADROOM)
+	if now_warm == warm:
+		return
+	warm = now_warm
+	_set_scale(clampf(render_scale, min_scale(), max_scale()))
 
 
 func apply_thermal(state: Thermal.State) -> void:

@@ -64,6 +64,8 @@ var _on_start := false  # the start page is up (or fading in)
 var _camera_follows := true  # Settings > Controls > Camera follows
 ## Spaces on phones only; tablets and the start page rotate (review U9).
 var landscape_locked := false
+## Low-memory warnings from the OS (review P6).
+var memory_watch: MemoryWatch
 ## The open "Download on mobile data?" question, for tests.
 var download_dialog: Dialog
 var _status_id := 0
@@ -137,6 +139,11 @@ func _ready() -> void:
 	_start_presence()
 	overlay.attach(runtime, presence, respawner)
 	quality.activity_source = presence.anyone_moving
+	memory_watch = MemoryWatch.new()
+	memory_watch.name = "MemoryWatch"
+	memory_watch.poll = Platform.is_mobile()
+	add_child(memory_watch)
+	memory_watch.low_memory.connect(_on_low_memory)
 	lifecycle = AppLifecycle.new()
 	add_child(lifecycle)
 	lifecycle.paused.connect(presence.on_paused)
@@ -472,6 +479,13 @@ func confirm_large_download(url: String, title: String, bytes: int, metered := P
 	var answer: Array = await download_dialog.chosen
 	download_dialog = null
 	return answer[0] == &"ok"
+
+
+## The OS is short of memory: free far chunks, and say so in the log.
+func _on_low_memory() -> void:
+	if runtime.chunks:
+		runtime.chunks.trim_memory()
+	print("webspace: low memory, streaming radius halved for %d s" % int(ChunkStreamer.RELAX_AFTER_S))
 
 
 func _on_download_declined(_url: String) -> void:

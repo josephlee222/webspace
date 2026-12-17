@@ -1,0 +1,20 @@
+name: Save sccache
+description: >
+  Prints the cache hit rate and, on pushes to main and scheduled runs, saves
+  the compiler cache that setup-sccache restored (same key).
+inputs:
+  key:
+    description: The key given to setup-sccache
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Compiler cache stats
+      shell: bash
+      run: command -v sccache > /dev/null && sccache --show-stats || true
+    - name: Save the compiler cache
+      if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ runner.temp }}/sccache-cache
+        key: sccache-${{ inputs.key }}-${{ github.sha }}

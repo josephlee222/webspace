@@ -6,10 +6,10 @@ name: release
 # v<VERSION> tag and the release, so a release needs no git client (a phone
 # browser or the GitHub app is enough). Steps run through tools/build.py.
 #
-# Secrets (optional; builds still run without them):
+# Secrets (the Android ones are required to publish):
 #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_USER, ANDROID_KEYSTORE_PASSWORD
-#     release keystore (base64 -w0 release.keystore); without it the APK and
-#     App Bundle are unsigned
+#     release keystore (base64 -w0 release.keystore). Required to publish;
+#     without it an artifact-only run builds an unsigned APK and App Bundle
 #   IOS_TEAM_ID  Apple team for the Xcode project (signing happens in Xcode)
 
 on:
@@ -42,6 +42,17 @@ jobs:
       - uses: actions/checkout@v4
       - id: v
         run: echo "version=$(python3 tools/build.py version --check)" >> "$GITHUB_OUTPUT"
+      # Android installs only signed APKs, so a release never ships unsigned
+      # (v0.1.0 did, and phones refused it). Artifact-only runs still may.
+      - name: Refuse to publish without the Android release key
+        if: env.PUBLISH == 'true'
+        env:
+          HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_USER != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::error::Set the ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_USER and ANDROID_KEYSTORE_PASSWORD secrets first (docs/releasing.md)"
+            exit 1
+          fi
       - name: Refuse publish outside main
         if: inputs.publish && github.ref != 'refs/heads/main'
         run: |

@@ -115,8 +115,11 @@ public:
     RoomState state() const { return state_; }
     uint32_t your_id() const { return your_id_; }
     int rtt_ms() const { return rtt_us_ < 0 ? -1 : static_cast<int>(rtt_us_ / 1000); }
-    // Server clock minus local clock, from the best Ping (microseconds).
+    // Server clock (Unix microseconds) minus local clock, from the best Ping,
+    // or the Welcome until the first Pong.
     int64_t clock_offset_us() const { return offset_us_; }
+    // True once the Welcome or a Pong gave the server's clock.
+    bool has_clock() const { return has_clock_; }
     uint8_t tick_rate() const { return tick_rate_; }
     const std::string& public_key() const { return key_text_; }
     const RoomStats& stats() const { return stats_; }
@@ -155,6 +158,7 @@ private:
     int64_t next_ping_us_ = 0;
     int64_t rtt_us_ = -1;
     int64_t offset_us_ = 0;
+    bool has_clock_ = false;
     uint32_t your_id_ = 0;
     uint8_t tick_rate_ = 20;
     uint32_t seq_ = 0;

@@ -121,6 +121,9 @@ func _build_world() -> void:
 		space_look.apply(m))
 	runtime.closed.connect(space_look.reset)
 	runtime.sky_ready.connect(space_look.show_sky_image)
+	runtime.sky_faces_ready.connect(space_look.show_sky_faces)
+	space_look.set_quality(quality.tier)
+	quality.tier_changed.connect(space_look.set_quality)
 	shell = B.named(BrowserShell.new(), "Shell")
 	shell.space.attach(runtime)
 	shell.portal_card.model.attach(runtime)
@@ -158,6 +161,7 @@ func _build_world() -> void:
 	ui.add_child(chat)
 	overlay.attach(runtime, presence, respawner)
 	quality.activity_source = presence.anyone_moving
+	space_look.clock = presence.now_unix
 	memory_watch = B.named(MemoryWatch.new(), "MemoryWatch")
 	memory_watch.poll = Platform.is_mobile()
 	add_child(memory_watch)

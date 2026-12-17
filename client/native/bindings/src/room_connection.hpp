@@ -70,6 +70,9 @@ public:
     godot::String get_state() const;
     int64_t get_your_id() const;
     int64_t get_rtt_ms() const;
+    // The room server's clock (Unix milliseconds), or 0 before the Welcome.
+    // Everyone in a room reads the same time (the sky's day cycle).
+    int64_t get_server_time_ms() const;
     godot::String get_public_key() const;
     // Traffic since start (debug menu): bytes_in, bytes_out, frames_in,
     // snapshots, late_snapshots, tick_rate.
@@ -120,6 +123,8 @@ private:
     core::RoomState state_ = core::RoomState::Idle;
     uint32_t your_id_ = 0;
     int rtt_ms_ = -1;
+    int64_t clock_offset_us_ = 0;
+    bool has_clock_ = false;
     uint8_t tick_rate_ = 20;
     core::RoomStats stats_;
     std::string key_;

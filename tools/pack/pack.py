@@ -20,6 +20,11 @@ meshes that only a physics shape uses. The packer keeps them:
     pointed at the new mesh indices, the placeholders and temporary names are
     removed, and the root extensions and extensionsUsed are restored.
 
+Sky images (environment.skybox.image and the six skybox.cubemap faces) in
+PNG or JPEG become KTX2 (UASTC, with mipmaps) through the same gltfpack:
+each is wrapped in a one-triangle glTF, packed, and its texture taken out
+(v0.2 M8.4). environment.sky, which v0.1 apps read, is left as it is.
+
 Everything else in the folder is copied as is, and space.json gets the new
 sha256 and byte counts. Standard library only. build.py fetches the pinned
 gltfpack (see VERSIONS.md); pass --gltfpack to use another binary.
@@ -35,7 +40,7 @@ import struct
 import subprocess
 import sys
 import tempfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 GLB_MAGIC = 0x46546C67
 CHUNK_JSON = 0x4E4F534A
@@ -230,6 +235,71 @@ def pack_glb(src: Path, dst: Path, gltfpack: str, texture_quality: int) -> None:
     write_glb(dst, doc, binary)
 
 
+IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg")
+
+
+def _image_glb(image: bytes, mime: str) -> tuple[dict, bytes]:
+    """A one-triangle glTF whose material uses `image`, so gltfpack keeps it."""
+    pos = struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0)
+    uv = struct.pack("<6f", 0, 0, 1, 0, 0, 1)
+    pad = (-len(image)) % 4
+    binary = pos + uv + image + b"\0" * pad
+    doc = {
+        "asset": {"version": "2.0"},
+        "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0, "name": "sky"}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "TEXCOORD_0": 1}, "material": 0}]}],
+        "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}],
+        "textures": [{"source": 0}],
+        "images": [{"bufferView": 2, "mimeType": mime}],
+        "accessors": [
+            {"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [0, 0, 0], "max": [1, 1, 0]},
+            {"bufferView": 1, "componentType": 5126, "count": 3, "type": "VEC2"},
+        ],
+        "bufferViews": [
+            {"buffer": 0, "byteOffset": 0, "byteLength": len(pos)},
+            {"buffer": 0, "byteOffset": len(pos), "byteLength": len(uv)},
+            {"buffer": 0, "byteOffset": len(pos) + len(uv), "byteLength": len(image)},
+        ],
+        "buffers": [{"byteLength": len(binary)}],
+    }
+    return doc, binary
+
+
+def pack_image(src: Path, dst: Path, gltfpack: str) -> None:
+    """A PNG or JPEG sky image as KTX2 (UASTC, mipmaps), through gltfpack."""
+    mime = "image/png" if src.suffix.lower() == ".png" else "image/jpeg"
+    doc, binary = _image_glb(src.read_bytes(), mime)
+    with tempfile.TemporaryDirectory() as tmp:
+        pre, post = Path(tmp) / "in.glb", Path(tmp) / "out.glb"
+        write_glb(pre, doc, binary)
+        res = subprocess.run([gltfpack, "-i", str(pre), "-o", str(post), "-tc", "-tu"], capture_output=True, text=True)
+        if res.returncode != 0 or not post.exists():
+            raise PackError(f"gltfpack failed on {src}:\n{res.stdout}{res.stderr}")
+        out_doc, out_bin = read_glb(post)
+    images = [im for im in out_doc.get("images", []) if im.get("mimeType") == "image/ktx2"]
+    if len(images) != 1:
+        raise PackError(f"{src}: gltfpack did not make a KTX2 image")
+    view = out_doc["bufferViews"][images[0]["bufferView"]]
+    start = view.get("byteOffset", 0)
+    dst.write_bytes(out_bin[start : start + view["byteLength"]])
+
+
+def sky_images(manifest: dict) -> list[tuple[list, object]]:
+    """(container, key) of every local PNG or JPEG sky image in the skybox, so
+    the packer can rewrite it in place."""
+    box = manifest.get("environment", {}).get("skybox")
+    if not isinstance(box, dict):
+        return []
+    found = []
+    if isinstance(box.get("image"), str):
+        found.append((box, "image"))
+    faces = box.get("cubemap")
+    if isinstance(faces, list):
+        found += [(faces, i) for i, f in enumerate(faces) if isinstance(f, str)]
+    return [(c, k) for c, k in found
+            if "://" not in c[k] and c[k].split("?", 1)[0].lower().endswith(IMAGE_SUFFIXES)]
+
+
 def manifest_glbs(manifest: dict) -> list[dict]:
     """The asset entries ({url, sha256, bytes}) that point at local .glb files."""
     entries = []
@@ -265,6 +335,22 @@ def pack_space(space: Path, out: Path, gltfpack: str, texture_quality: int = 8) 
         entry["sha256"] = hashlib.sha256(data).hexdigest()
         entry["bytes"] = len(data)
         report.append((rel, src.stat().st_size, len(data)))
+
+    keep = {manifest.get("environment", {}).get("sky")}  # v0.1 apps still read it
+    packed: dict[str, str] = {}
+    for container, key in sky_images(manifest):
+        rel = container[key].split("?", 1)[0].split("#", 1)[0]
+        if rel not in packed:
+            src = space / rel
+            if not src.is_file():
+                raise PackError(f"{space}: manifest names {rel}, which is missing")
+            packed[rel] = str(PurePosixPath(rel).with_suffix(".ktx2"))
+            pack_image(src, out / packed[rel], gltfpack)
+            report.append((packed[rel], src.stat().st_size, (out / packed[rel]).stat().st_size))
+        container[key] = packed[rel]
+    for rel in packed:
+        if rel not in keep:
+            (out / rel).unlink(missing_ok=True)
 
     (out / "space.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return report

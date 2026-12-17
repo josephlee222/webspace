@@ -599,6 +599,8 @@ def main() -> int:
             "sun": {"yaw": -35, "elevation": 50, "color": "#fff0d8", "energy": 1.1},
             "ambient": {"color": "#d6e2ff", "energy": 0.6},
             "edges": "crisp",
+            # v0.2 apps draw this sky; v0.1 apps keep the colours above.
+            "skybox": {"preset": "pastel", "horizon": "hills", "clouds": {"cover": 0.4}},
         },
     }, (TRI_MIN, TRI_MAX), __doc__)
 

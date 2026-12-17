@@ -112,6 +112,16 @@ func join(manifest: Dictionary) -> bool:
 	return true
 
 
+## Unix seconds on the room server's clock once joined (so everyone in a
+## room shares the sky's hour), the device clock otherwise.
+func now_unix() -> float:
+	if room:
+		var ms: int = room.get_server_time_ms()
+		if ms > 0:
+			return ms / 1000.0
+	return Time.get_unix_time_from_system()
+
+
 ## Joins the same room again now (Retry now on the reconnect banner).
 func rejoin() -> bool:
 	if _manifest.is_empty():

@@ -18,6 +18,8 @@ wsd validate build/packed/space
 | Names, materials, extras | Kept (`-kn -km -ke`), so `ws:*` hints keep working |
 | OMI extensions | gltfpack drops them; the packer puts node extensions back by node name and restores `OMI_physics_shape`, keeping the meshes of convex and trimesh shapes |
 
+Sky pictures in a skybox (`environment.skybox.image` and the six `cubemap` faces; [sky.md](sky.md)) in PNG or JPEG become KTX2 too, with UASTC (smooth gradients band less than with ETC1S) and mipmaps: each is wrapped in a one-triangle glTF, packed with `-tc -tu`, and taken out again, so no other encoder is needed. `environment.sky`, which v0.1 apps read, is left as it is.
+
 Then it copies the rest of the folder and writes the new `sha256` and `bytes` into `space.json`. The sample plaza (voxels) goes from 11 MB to about 1.8 MB.
 
 Limits: nodes that carry extensions need unique names (unnamed ones are handled). Extensions that refer to other nodes by index (none of the OMI ones a space uses today) are not remapped.

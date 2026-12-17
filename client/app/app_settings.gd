@@ -32,7 +32,7 @@ func bind() -> void:
 	Settings.on(UserSettings.CAMERA_FOLLOWS, func(v: Variant) -> void:
 		app.hud_controller.camera_follows = bool(v)
 		app.hud_controller.update_camera_follow())
-	for part: Object in [app.quality, app.overlay, app.avatar.input, app.shell.portal_card, app.presence, app.mouse_look, app.chat]:
+	for part: Object in [app.quality, app.space_look, app.overlay, app.avatar.input, app.shell.portal_card, app.presence, app.mouse_look, app.chat]:
 		part.bind_settings()
 	var crashes := app.get_tree().root.get_node_or_null(^"CrashReports") as CrashReporter
 	if crashes:

@@ -7,6 +7,7 @@
 #include <charconv>
 #include <cmath>
 #include <cstdio>
+#include <initializer_list>
 #include <memory>
 #include <string_view>
 
@@ -316,6 +317,73 @@ bool read_look(Reader& r, yyjson_val* env, Look& look) {
     return true;
 }
 
+// One of the names this client knows, else empty (a newer manifest's value
+// falls back to the default instead of failing the space).
+std::string known(std::string v, std::initializer_list<const char*> names) {
+    for (const char* n : names) {
+        if (v == n) return v;
+    }
+    return {};
+}
+
+bool read_skybox(Reader& r, yyjson_val* env, Manifest& m) {
+    const std::string w = "environment.skybox.";
+    yyjson_val* sb = nullptr;
+    if (!object_at(r, env, "skybox", "environment.", sb)) return false;
+    if (!sb) return true;
+    Skybox out;
+    std::string s;
+    if (!r.str(sb, "preset", w, s)) return false;
+    out.preset = known(std::move(s), {"day", "pastel", "sunset", "night", "overcast"});
+    s.clear();
+    if (!r.str(sb, "horizon", w, s)) return false;
+    out.horizon = known(std::move(s), {"hills", "city", "trees", "none"});
+    yyjson_val* clouds = nullptr;
+    yyjson_val* time = nullptr;
+    if (!object_at(r, sb, "clouds", w, clouds) || !object_at(r, sb, "time", w, time)) return false;
+    if (clouds) {
+        const std::string c = w + "clouds.";
+        if (!read_number(r, clouds, "cover", c, 0.0, 1.0, out.clouds.cover) ||
+            !read_number(r, clouds, "speed", c, 0.0, 10.0, out.clouds.speed) ||
+            !read_colour(r, clouds, "color", c, out.clouds.color)) {
+            return false;
+        }
+    }
+    if (time) {
+        const std::string t = w + "time.";
+        if (!read_number(r, time, "hour", t, 0.0, 24.0, out.hour) ||
+            !read_number(r, time, "cycle_minutes", t, 0.0, 1440.0, out.cycle_minutes)) {
+            return false;
+        }
+    }
+    std::string image;
+    if (!r.str(sb, "image", w, image)) return false;
+    if (!image.empty()) {
+        Url u;
+        if (!r.asset_url(image, w + "image", u)) return false;
+        m.sky = std::move(u);
+    }
+    if (yyjson_val* faces = yyjson_obj_get(sb, "cubemap")) {
+        if (!yyjson_is_arr(faces) || yyjson_arr_size(faces) != 6) {
+            return r.fail(ManifestError::InvalidField, w + "cubemap must list six images: +X -X +Y -Y +Z -Z");
+        }
+        size_t i = 0, max = 0;
+        yyjson_val* f = nullptr;
+        yyjson_arr_foreach(faces, i, max, f) {
+            const std::string field = w + "cubemap[" + std::to_string(i) + "]";
+            if (!yyjson_is_str(f) || yyjson_get_len(f) == 0) {
+                return r.fail(ManifestError::InvalidField, field + " must be an image address");
+            }
+            Url u;
+            if (!r.asset_url(std::string_view(yyjson_get_str(f), yyjson_get_len(f)), field, u)) return false;
+            m.sky_faces.push_back(std::move(u));
+        }
+        m.sky.reset();  // the faces win over any panorama
+    }
+    m.skybox = std::move(out);
+    return true;
+}
+
 bool read_environment(Reader& r, yyjson_val* env, Manifest& m) {
     if (!env) return true;
     if (!yyjson_is_obj(env)) return r.fail(ManifestError::InvalidField, "environment must be an object");
@@ -332,7 +400,8 @@ bool read_environment(Reader& r, yyjson_val* env, Manifest& m) {
         if (!r.asset_url(sky, "environment.sky", u)) return false;
         m.sky = std::move(u);
     }
-    return read_colour(r, env, "accent", "environment.", m.accent) && read_look(r, env, m.look);
+    return read_colour(r, env, "accent", "environment.", m.accent) && read_look(r, env, m.look) &&
+           read_skybox(r, env, m);
 }
 
 bool read_asset_origins(Reader& r, yyjson_val* list, Manifest& m) {

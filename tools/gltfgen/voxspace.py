@@ -778,6 +778,8 @@ def starter_scene(title: str, size: float = 32.0, voxel: float = 0.25) -> tuple[
             "sun": {"yaw": 35, "elevation": 55, "color": "#fff4e0", "energy": 1.2},
             "ambient": {"color": "#e8f0ff", "energy": 0.6},
             "edges": "crisp",
+            # The app's drawn sky (v0.2); v0.1 apps use the colours above.
+            "skybox": {"preset": "pastel", "horizon": "hills"},
         },
     }
     return scene, manifest

@@ -26,6 +26,13 @@
       "color": "#d6e2ff",
       "energy": 0.6
     },
-    "edges": "crisp"
+    "edges": "crisp",
+    "skybox": {
+      "preset": "pastel",
+      "horizon": "hills",
+      "clouds": {
+        "cover": 0.4
+      }
+    }
   }
 }

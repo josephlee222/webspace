@@ -371,6 +371,12 @@ void RoomClient::handle_frame(const std::vector<uint8_t>& frame, int64_t now_us)
                           [](const RemoteAvatar& x, const RemoteAvatar& y) { return x.id < y.id; });
                 snapshots_.push_back(std::move(rs));
             }
+            // A first clock from the Welcome (off by up to half a round
+            // trip) until a Pong gives a better one.
+            if (rtt_us_ < 0 && w->server_time_us() != 0) {
+                offset_us_ = static_cast<int64_t>(w->server_time_us()) - now_us;
+                has_clock_ = true;
+            }
             failures_ = 0;
             next_input_us_ = now_us;
             next_ping_us_ = now_us;
@@ -496,6 +502,7 @@ void RoomClient::handle_frame(const std::vector<uint8_t>& frame, int64_t now_us)
             // queueing in it. Let it age so a route change is picked up.
             if (rtt_us_ < 0 || rtt <= rtt_us_ * 5 / 4) {
                 offset_us_ = static_cast<int64_t>(p->server_time_us()) - (sent + rtt / 2);
+                has_clock_ = true;
             }
             rtt_us_ = rtt_us_ < 0 ? rtt : (rtt_us_ * 7 + rtt) / 8;
             break;

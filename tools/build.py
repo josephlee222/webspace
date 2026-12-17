@@ -340,10 +340,13 @@ def test_gut(extra: list[str]) -> None:
 
 
 def test_py() -> None:
-    """unittest for the generator kit (tools/gltfgen/tests)."""
+    """unittest for the generator kit (tools/gltfgen/tests) and the packer
+    (tools/pack/tests; its gltfpack test runs when GLTFPACK is set)."""
     ensure_gltfgen_deps()
     gen = ROOT / "tools" / "gltfgen"
     run(sys.executable, "-m", "unittest", "discover", "-s", gen / "tests", "-t", gen, cwd=gen)
+    packer = ROOT / "tools" / "pack"
+    run(sys.executable, "-m", "unittest", "discover", "-s", packer / "tests", "-t", packer, cwd=packer)
 
 
 def cmd_test(what: str, race: bool, target: str, extra: list[str]) -> None:
@@ -782,14 +785,16 @@ def _xvfb(cmd: list[str], what: str) -> list[str]:
 SCREENS_BASELINE = CLIENT / "tests" / "screens" / "baseline"
 
 
-def cmd_shots(spaces: list[str], out: Path, size: str, thumbnails: bool = False) -> None:
+def cmd_shots(spaces: list[str], out: Path, size: str, thumbnails: bool = False, hours: str = "") -> None:
     """Pictures of sample spaces from the cameras their generators list
     (SpaceScene.view), rendered by the app's own loader and lighting with
     the Mobile renderer (Vulkan), plus stats.json with triangles and draw
     calls per view. Needs the host library (build.py native) and, on Linux
     without a display, xvfb-run and a Vulkan driver (mesa-vulkan-drivers).
     --thumbnails also saves each space's first view as <space>/thumbnail.png
-    (320 x 180, plain git), which its space.json then lists (v0.2 M7.20)."""
+    (320 x 180, plain git), which its space.json then lists (v0.2 M7.20).
+    --hours 13,18.5,0 renders a space with a skybox at those hours of the day
+    (views named <view>-h18_5), as a timed sky shows them (v0.2 M8.6)."""
     ensure_gltfgen_deps()
     lib = list((CLIENT / "bin").glob("libwebspace.*template_debug*")) + list((CLIENT / "bin").glob("webspace.*.dll"))
     if not lib:
@@ -818,6 +823,8 @@ def cmd_shots(spaces: list[str], out: Path, size: str, thumbnails: bool = False)
                "-s", str(script), "--", str(views), str(folder), str(out.resolve()), str(width), str(height)]
         if thumbnails:
             cmd.append(str((folder / "thumbnail.png").resolve()))
+        if hours:
+            cmd.append(f"hours={hours}")
         run(*_xvfb(cmd, "shots"))
         if thumbnails:  # space.json lists the new thumbnail
             if (folder / "generate.py").exists():
@@ -1265,6 +1272,7 @@ def main() -> None:
     sh.add_argument("--size", default="1280x720", help="picture size, WIDTHxHEIGHT (default 1280x720)")
     sh.add_argument("--thumbnails", action="store_true",
                     help="also save each space's first view as its thumbnail.png and list it in space.json")
+    sh.add_argument("--hours", default="", help="render skybox spaces at these hours, like 13,18.5,0")
 
     pt = sub.add_parser("portraits", help="render the built-in avatars' portraits for Settings > You")
     pt.add_argument("--size", type=int, default=256, help="square size in pixels (default 256)")
@@ -1334,7 +1342,7 @@ def main() -> None:
         case "gallery":
             cmd_gallery(args.out)
         case "shots":
-            cmd_shots(args.spaces, args.out, args.size, args.thumbnails)
+            cmd_shots(args.spaces, args.out, args.size, args.thumbnails, args.hours)
         case "portraits":
             cmd_portraits(args.size)
         case "screens":

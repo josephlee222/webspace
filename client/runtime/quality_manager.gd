@@ -31,6 +31,8 @@ extends Node
 
 signal render_scale_changed(scale: float)
 signal fps_cap_changed(cap: int)
+## setup() applied a tier (start-up or Settings > Graphics).
+signal tier_changed(tier: Tier)
 
 enum Tier { LOW, MID, HIGH }
 
@@ -161,6 +163,7 @@ func setup(t: Tier) -> void:
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	_apply_msaa()
 	_set_scale(clampf(render_scale, min_scale(), max_scale()))
+	tier_changed.emit(t)
 
 
 ## SpaceEnvironment.edges_changed: MSAA on for crisp-edged spaces, as far

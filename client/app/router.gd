@@ -12,6 +12,9 @@ signal route_changed(id: StringName, open: bool)
 
 ## Back when nothing is open (main sets it).
 var fallback_back: Callable
+## about: pages the app runs itself rather than as a route (main: about:start
+## goes home): name -> Callable(arg: String).
+var about_handlers := {}
 
 var _routes := {}  # id -> route Dictionary (Routes.ROUTES plus register())
 var _host: Control
@@ -29,6 +32,11 @@ func mount(host: Control) -> void:
 	_host = host
 
 
+## Where screens go (null before mount() and after reset()).
+func host() -> Control:
+	return _host if is_instance_valid(_host) else null
+
+
 ## Frees the screens and forgets the models (main does this on exit).
 func reset() -> void:
 	for id: StringName in _screens:
@@ -40,6 +48,7 @@ func reset() -> void:
 	_open.clear()
 	_host = null
 	fallback_back = Callable()
+	about_handlers.clear()
 
 
 ## Adds or replaces a route (tests and plug-ins).
@@ -92,7 +101,7 @@ func screen(id: StringName) -> Screen:
 			_host.move_child(s, other.get_index())
 			break
 	if not route.get("self_tracked", false):
-		UiStack.track(s, layer)
+		UiStack.track(s, layer, route.get("closable", true))
 	_screens[id] = s
 	return s
 
@@ -117,6 +126,30 @@ func close(id: StringName) -> void:
 	_open.erase(id)  # first: conceal() may call back into close()
 	(_screens[id] as Screen).hide_now()
 	route_changed.emit(id, false)
+
+
+## Opens an about: page typed in an address field (Routes.ABOUT and
+## about_handlers): about:history, about:settings/display, about:start.
+## False when `uri` is not an about: address (open it as a space).
+func open_uri(uri: String) -> bool:
+	var text := uri.strip_edges()
+	if not text.to_lower().begins_with("about:"):
+		return false
+	var rest := text.substr(6)
+	var page := rest.get_slice("/", 0).to_lower()
+	var arg := rest.substr(page.length() + 1).uri_decode().replace("-", " ") if "/" in rest else ""
+	if about_handlers.has(page):
+		(about_handlers[page] as Callable).call(arg)
+		return true
+	var known: Dictionary = Routes.ABOUT.get(page, {})
+	if known.is_empty() or not has_route(known.route):
+		Snackbar.say("There is no page called about:%s" % page, "", Callable(), Snackbar.SHORT)
+		return true
+	var args := {}
+	if known.has("arg"):
+		args[known.arg] = arg
+	open(known.route, args)
+	return true
 
 
 func toggle(id: StringName, args := {}) -> void:

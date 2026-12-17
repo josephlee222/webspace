@@ -64,13 +64,10 @@ const ALLOWED := {
 	"res://shell/debug/frame_graph.gd": ["color_literal", "dp_literal"],
 	"res://shell/errors/error_page.gd": ["color_literal", "dp_literal", "opens_itself", "raw_container", "services_in_view"],
 	"res://shell/errors/room_notice.gd": ["dp_literal", "opens_itself", "raw_container", "services_in_view"],
-	"res://shell/layout/address_sheet.gd": ["opens_itself", "raw_container"],
 	"res://shell/layout/hud_layout.gd": ["dp_literal", "raw_container"],
 	"res://shell/main.gd": ["color_literal", "long_file", "opens_itself", "services_in_view"],
-	"res://shell/places/address_suggest.gd": ["dp_literal", "opens_itself", "raw_container", "services_in_view"],
 	"res://shell/portal_card.gd": ["dp_literal", "opens_itself", "raw_container", "services_in_view"],
 	"res://shell/settings/remap_list.gd": ["raw_container", "services_in_view"],
-	"res://shell/start_page.gd": ["dp_literal", "opens_itself", "raw_container", "services_in_view"],
 	"res://ui/ui.gd": ["kit_knows_app"],
 }
 

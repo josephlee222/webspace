@@ -73,6 +73,7 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 | `Menu` | Actions for one thing: popover by its button on desktop, action sheet on phones. Items have icons, shortcuts, check marks, destructive style, separators (`MenuList`) |
 | `MenuList` | The item column inside `Menu`; the Esc menu (MenuScreen) uses it directly |
 | `ListRow` | Leading icon or avatar, title, subtitle, trailing value, chevron, switch or button; tap and long press |
+| `SuggestList` | Suggestions under a text field: `attach(edit, source)` with `source(text, limit)` returning `{text, detail, icon, value}` rows; Up/Down pick, Enter or a tap emits `chosen(value)` |
 | `TextField` | Label, leading icon, clear button, help and error text, password show/hide, keyboard type, `submitted` on Enter. `set_action(&"send", "Send", send, true)` adds a trailing button that Enter also presses (disabled while empty with `true`); without a label it is a bar field (address bar, chat); `edit_style = &"AddressEdit"` gives the compact toolbar look. Wire either the action or `submitted`, not both: Enter runs the action |
 | `Text` | `Text.title()`, `heading()`, `body()`, `muted()`, `caption()`, `danger()`, `mono()`, `line()` (one line with "…"), `wrapped()`; `body(text, true)` outlines text over the world |
 | `SliderRow`, `ToggleRow`, `SegmentedRow`, `KitSwitch` | Settings rows and the switch |
@@ -151,7 +152,20 @@ plan, bundle S1). Each lives in `client/screens/<name>/` as two scripts:
 
 The `Router` autoload opens them: `Router.open(&"history")`,
 `Router.close(id)`, `Router.is_open(id)`, `Router.top()`. Routes are listed
-in `client/app/routes.gd` (screen, model, UiStack layer). Models are made on
+in `client/app/routes.gd` (screen, model, UiStack layer; `closable = false`
+for a screen Back never closes, like the start page in the HUD layer).
+Screens so far: `start` (HUD), `address` (phone address sheet, SHEET),
+`history` (SHEET), `settings` (PAGE), `download` (the mobile-data question,
+DIALOG) and `menu` (MENU). The error page joins them in S4.
+
+**about: pages.** An address field that gets `about:history`,
+`about:settings` (`about:settings/display`, `about:settings/when-the-app-opens`
+open a section), `about:menu` or `about:start` (also `about:home`) opens
+that screen instead of a space: `Router.open_uri(text)` returns false for
+anything else. Pages are listed in `Routes.ABOUT`; main adds the ones it runs
+itself through `Router.about_handlers`. Unknown `about:` names show a
+snackbar. They work in the address fields only, not from `webspace://`
+links: an outside link never drives the app's own pages. Models are made on
 first use, so main connects to them at start; views are made on first open
 into the host main mounts (`Router.mount`), and `Router.trim()` frees the
 views of closed screens on low memory (models stay, so a screen comes back
@@ -166,7 +180,7 @@ the order as one table; add a row when a screen changes it.
 **Layout helpers.** `B` (`client/ui/build.gd`) builds trees with theme
 gaps and padding, so views read like their layout:
 `B.card(B.pad(&"Pad20", B.hbox(&"Wide", [left, right])))`; also `B.vbox`,
-`B.flow`, `B.center`, `B.scroll`, `B.scrim(on_tap)`, `B.expand`, `B.width`
+`B.flow`, `B.grid(columns)`, `B.center`, `B.scroll`, `B.scrim(on_tap)`, `B.expand`, `B.width`
 (dp), `B.named`. `Bind.on(view, model.changed, refresh)` keeps a connection
 only while the view is in the tree. `ListView` (`client/ui/kit/list_view.gd`)
 shows long lists: rows are kept per key while their item is unchanged, and
@@ -355,6 +369,13 @@ something, from the Home button, and as the new-tab page. While it shows,
 avatar and touch stick are off. The "Try a sample" card opens the plaza
 bundled with the app, which needs no network.
 
+It is the `start` screen (`client/screens/start/`): `StartModel` turns
+`Services.places` into bookmark and card rows and emits `open_requested`,
+`sample_requested`, `history_requested` and `settings_requested`, which main
+connects. Address suggestions here, in the phone's address sheet and in the
+desktop address bar are the kit's `SuggestList`, fed by
+`AddressModel.suggest(text, limit)`.
+
 ## Tabs
 
 `Tabs` (`client/shell/tabs.gd`) keeps one live space. Other tabs are
@@ -384,9 +405,12 @@ errors, and while a sheet, the portal card or a room card is open.
 `test_layout.gd` checks four screens (phone both ways, tablet, desktop):
 every control takes taps over at least 48 dp (`Ui.touch_rect`, so a control drawn smaller counts by where it can be hit), inside the safe area, nothing overlapping; on phones the chat lines cover at most a quarter of the screen and the chat bar stays under 120 dp, above the keyboard.
 
-- The ⋯ menu and a tap on the title pill open `AddressSheet`: the address
-  field with suggestions and chips for Forward, Reload, Bookmark, Home and
-  Settings.
+- The ⋯ menu and a tap on the title pill open the `address` screen
+  (`BrowserShell.open_address_sheet(typing)`): the address field with
+  suggestions and chips for Forward, Reload, Bookmark, Share, Home and
+  Settings. The chips go to `main.run_command` like shortcuts
+  (`AddressModel.command`); `BrowserShell` greys out the ones that cannot run
+  (`AddressModel.set_enabled`).
 - Chat on phones (P1) is a `ChatComposer`: one bar on the on-screen
   keyboard (`Platform.keyboard_height()`) with History, the message field
   with Send, and Close, and the last 3 lines see-through above it. History

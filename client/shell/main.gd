@@ -34,7 +34,10 @@ var chat: ChatPanel
 var quality: QualityManager
 var tabs: Tabs
 var tab_strip: TabStrip
-var start_page: StartPage
+## The start page (a Screen, opened through the Router).
+var start_page: StartScreen:
+	get:
+		return Router.screen(&"start")
 ## History (a Screen, opened through the Router).
 var history_screen: HistoryScreen:
 	get:
@@ -81,7 +84,9 @@ var landscape_locked := false
 ## Low-memory warnings from the OS (review P6).
 var memory_watch: MemoryWatch
 ## The open "Download on mobile data?" question, for tests.
-var download_dialog: Dialog
+var download_dialog: Dialog:
+	get:
+		return (Router.screen(&"download") as DownloadScreen).dialog if Router.is_open(&"download") else null
 var _status_id := 0
 var _thumbnail_source := ""
 ## HUD root inset from notches and rounded corners; all on-screen UI goes here.
@@ -217,13 +222,19 @@ func _build_places_ui() -> void:
 	add_child(tabs)
 	tabs.attach(runtime, avatar)
 	tabs.start_page_wanted.connect(_show_start_page)
-	start_page = StartPage.new()
-	start_page.visible = false
-	ui.add_child(start_page)
-	start_page.open_requested.connect(_open_address)
-	start_page.sample_requested.connect(open_sample)
-	start_page.history_requested.connect(show_history)
-	start_page.settings_requested.connect(func() -> void: show_settings(""))
+	# Routed screens, the start page first (it draws under the HUD's
+	# sheets); _build_desktop moves the host to the top once all is built.
+	screens = Control.new()
+	screens.name = "Screens"
+	screens.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(screens)
+	screens.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	Router.mount(screens)
+	var start := Router.model(&"start") as StartModel
+	start.open_requested.connect(_open_address)
+	start.sample_requested.connect(open_sample)
+	start.history_requested.connect(show_history)
+	start.settings_requested.connect(show_settings.bind(""))
 	tab_strip = TabStrip.new()
 	ui.add_child(tab_strip)
 	tab_strip.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE)
@@ -235,6 +246,8 @@ func _build_places_ui() -> void:
 
 ## Tab strip on larger screens only; the HUD and start page sit under it.
 func _layout_top() -> void:
+	if Router.host() != screens:  # leaving (tests): the router has let go of our screens
+		return
 	var compact := Ui.is_compact(get_viewport())
 	tab_strip.visible = not compact
 	var top := tab_strip.get_combined_minimum_size().y if tab_strip.visible else 0.0
@@ -267,8 +280,6 @@ func _build_hud() -> void:
 	room_notice.attach(presence)
 	room_notice.home_requested.connect(go_home)
 	hud.register(room_notice.banner, HudLayout.Slot.BANNER)
-	# Sheets draw over the HUD: the address sheet leaves the shell for the top.
-	shell.address_sheet.reparent(ui, false)
 	ui.move_child(chat, -1)
 	hud.compact_changed.connect(_set_compact)
 	shell.error_page.visibility_changed.connect(_update_touch)
@@ -353,14 +364,13 @@ func _hand_off_to_running_app() -> bool:
 
 
 func _build_desktop() -> void:
-	screens = Control.new()
-	screens.name = "Screens"
-	screens.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ui.add_child(screens)
-	screens.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	Router.mount(screens)
+	# Sheets, pages and menus draw over the HUD.
+	ui.move_child(screens, -1)
 	Router.fallback_back = _back_without_overlays
+	Router.about_handlers["start"] = func(_arg: String) -> void: go_home()
+	Router.about_handlers["home"] = Router.about_handlers["start"]
 	(Router.model(&"menu") as MenuModel).command.connect(run_command)
+	(Router.model(&"address") as AddressModel).command.connect(run_command)
 	shell.menu_requested.connect(open_menu)
 	mouse_look = MouseLook.new()
 	add_child(mouse_look)
@@ -474,13 +484,8 @@ func share_space() -> String:
 func confirm_large_download(url: String, title: String, bytes: int, metered := Platform.is_metered()) -> bool:
 	if not metered or not bool(UserSettings.get_value(UserSettings.ASK_LARGE_DOWNLOADS, settings_path)):
 		return true
-	var name_ := title if title != "" else Places.host_of(url)
-	download_dialog = Dialog.confirm("Download %s on mobile data?" % String.humanize_size(bytes),
-		"%s needs up to %s. Wi-Fi saves your data plan." % [name_, String.humanize_size(bytes)], "Download")
-	download_dialog.open()
-	var answer: Array = await download_dialog.chosen
-	download_dialog = null
-	return answer[0] == &"ok"
+	Router.open(&"download", {url = url, title = title, bytes = bytes})
+	return await (Router.model(&"download") as DownloadModel).answered
 
 
 ## The OS is short of memory: free far chunks, and say so in the log.
@@ -533,13 +538,12 @@ func _show_start_page(on: bool) -> void:
 		avatar.process_mode = Node.PROCESS_MODE_DISABLED
 		curtain.visible = true
 		curtain.modulate.a = 1.0
-		start_page.refresh()
-		Motion.show(start_page, Motion.Kind.FADE)
+		Router.open(&"start")
 		if not Platform.is_mobile():
 			start_page.focus_address.call_deferred()
 		_status("")
 	else:
-		Motion.hide(start_page, Motion.Kind.FADE, Motion.FAST)
+		Router.close(&"start")
 	if hud:
 		hud.in_space = false
 		_update_touch()
@@ -713,6 +717,8 @@ func _on_space_loaded(url: String, manifest: Dictionary, root: Node3D, spawn: Tr
 
 
 func _open_address(url: String) -> void:
+	if Router.open_uri(url):  # about:settings and friends
+		return
 	_show_start_page(false)
 	shell.show_address(url)
 	_thumbnail_source = ""

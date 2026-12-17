@@ -96,6 +96,15 @@ func reveal(part: CanvasItem) -> void:
 	Motion.show(part, Motion.Kind.FADE, Motion.FAST)
 
 
+## Fades in and lifts `parts` one after another, `step` seconds apart
+## (the start page's cards at launch; motion spec: app start).
+func rise_in(parts: Array, step := 0.03) -> void:
+	for i in parts.size():
+		var part: CanvasItem = parts[i]
+		part.visible = false
+		Motion.show(part, Motion.Kind.RISE, -1.0, i * step)
+
+
 ## Opens through the router when it owns this screen, else on its own.
 func open(args := {}) -> void:
 	if Router.owns(self):

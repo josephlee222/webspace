@@ -1,14 +1,30 @@
 {
   "format": "webspace/1",
   "title": "Gallery",
-  "description": "Sample space: a sculpture hall with a mezzanine, linked to the plaza",
+  "description": "Sample space: a voxel art gallery with a mezzanine, linked to the plaza",
   "scene": {
     "url": "scene.glb",
-    "sha256": "1e0bddb974ccea3e8d69001e2aea4f91810ed23a4e96ae3f64bace0b98d61d27",
-    "bytes": 217208
+    "sha256": "b64e865018fbb395c8ba73c365c4389ee4a130aedaeefce8f6992835f88d02e9",
+    "bytes": 3435944
   },
   "spawn": "entrance",
   "environment": {
-    "gravity": -9.81
+    "gravity": -9.81,
+    "sky_colors": {
+      "top": "#8fb8e8",
+      "horizon": "#f6e3c6",
+      "ground": "#6b5a48"
+    },
+    "sun": {
+      "yaw": 30,
+      "elevation": 62,
+      "color": "#fff0d6",
+      "energy": 1.3
+    },
+    "ambient": {
+      "color": "#ffe4c2",
+      "energy": 0.9
+    },
+    "edges": "crisp"
   }
 }

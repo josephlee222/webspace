@@ -4,7 +4,12 @@ extends VBoxContainer
 ## with a leading icon and clear button, help or error text below, a
 ## show/hide button for passwords, the right on-screen keyboard, and
 ## `submitted` on Enter. Used for the room password, display name and
-## dialog fields.
+## dialog fields, and (with a trailing action and no label) for bars: the
+## address bar and the chat input.
+##
+##     var chat := TextField.new()
+##     chat.placeholder = "Say something"
+##     chat.set_action(&"send", "Send", func() -> void: send(chat.text), true)
 
 signal submitted(text: String)
 signal text_changed(text: String)
@@ -18,6 +23,9 @@ var label: Label
 var edit: LineEdit
 var help: Label
 var reveal: IconButton
+## The trailing action button (send, go), or null; see set_action().
+var action: IconButton
+var _action_needs_text := false
 var _icon: TextureRect
 var _help_text := ""
 var _error := ""
@@ -38,6 +46,7 @@ func _init() -> void:
 	edit.text_changed.connect(func(t: String) -> void:
 		if _error != "":
 			error = ""  # typing clears the error
+		_update_action()
 		text_changed.emit(t))
 	add_child(edit)
 	help = Text.caption("")
@@ -57,6 +66,7 @@ var text: String:
 		return edit.text
 	set(value):
 		edit.text = value
+		_update_action()
 
 var placeholder: String:
 	get:
@@ -116,6 +126,45 @@ var leading_icon: StringName:
 		_refresh()
 
 
+## Puts an action button at the end of the field (send, go), pressed by a
+## tap or by Enter. With `needs_text` it is disabled while the field is
+## empty. Calling it again changes the icon, label or callback. Returns
+## the button.
+func set_action(icon_name: StringName, label_text_: String, on_press: Callable, needs_text := false) -> IconButton:
+	if action == null:
+		action = IconButton.make(icon_name, label_text_)
+		action.name = "Action"
+		action.focus_mode = Control.FOCUS_ALL
+		action.pressed.connect(func() -> void:
+			if not action.disabled and action.has_meta(&"on_press"):
+				(action.get_meta(&"on_press") as Callable).call())
+		edit.text_submitted.connect(func(_t: String) -> void:
+			if action and action.visible and not action.disabled and action.has_meta(&"on_press"):
+				(action.get_meta(&"on_press") as Callable).call())
+		edit.add_child(action)
+	action.icon_name = icon_name
+	action.tooltip_text = label_text_
+	action.accessibility_name = label_text_
+	action.set_meta(&"on_press", on_press)
+	_action_needs_text = needs_text
+	_update_action()
+	_refresh()
+	return action
+
+
+## Removes the trailing action.
+func clear_action() -> void:
+	if action:
+		action.queue_free()
+		action = null
+	_refresh()
+
+
+func _update_action() -> void:
+	if action:
+		action.disabled = _action_needs_text and edit.text.strip_edges() == ""
+
+
 func _update_help() -> void:
 	var shown := _error if _error != "" else _help_text
 	help.text = shown
@@ -162,16 +211,24 @@ func _refresh() -> void:
 			_icon.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 			_icon.offset_left = Ui.dp(14)
 			_icon.offset_right = Ui.dp(14 + 18)
+	var right := 0.0  # taken from the field's right end by buttons
+	if action:
+		action.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+		action.offset_left = -Ui.dp(UiTokens.MIN_TOUCH)
+		action.offset_right = 0
+		right += Ui.dp(UiTokens.MIN_TOUCH)
 	if reveal:
 		reveal.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-		reveal.offset_left = -Ui.dp(UiTokens.MIN_TOUCH)
-		reveal.offset_right = 0
+		reveal.offset_left = -right - Ui.dp(UiTokens.MIN_TOUCH)
+		reveal.offset_right = -right
+		if reveal.visible:
+			right += Ui.dp(UiTokens.MIN_TOUCH)
 	# Room for the icons: padding overrides on this field only, from the
 	# theme's own padding.
 	for state in [&"normal", &"focus", &"read_only"]:
 		edit.remove_theme_stylebox_override(state)
 	var lead := Ui.dp(UiTokens.SPACE_LG + 18) if _leading != &"" else 0.0
-	var trail := Ui.dp(UiTokens.MIN_TOUCH - UiTokens.SPACE_SM) if reveal and reveal.visible else 0.0
+	var trail := right - Ui.dp(UiTokens.SPACE_SM) if right > 0.0 else 0.0
 	if lead > 0.0 or trail > 0.0:
 		for state in [&"normal", &"focus", &"read_only"]:
 			var box := edit.get_theme_stylebox(state).duplicate() as StyleBox

@@ -114,6 +114,11 @@ func _segments() -> void:
 	tabs.set_badge(1, 0, true)
 	s.add_child(tabs)
 	s.add_child(TabRow.make([{text = "History", icon = &"history"}, {text = "Bookmarks", icon = &"star"}], 1))
+	# Browser tabs (U1): closable, capped width, long titles end in "…".
+	var browser := TabRow.make(["Plaza", "A gallery with a very long name", "City"], 1)
+	browser.closable = true
+	browser.max_tab_dp = 180.0
+	s.add_child(browser)
 
 
 func _fields() -> void:
@@ -137,7 +142,13 @@ func _fields() -> void:
 	secret.label_text = "Password"
 	secret.text = "hunter2"
 	secret.secret = true
+	secret.set_action(&"chevron-right", "Join", func() -> void: pass)
 	s.add_child(secret)
+	# A bar field (U1): no label, a leading icon and a trailing action.
+	var chat := TextField.new()
+	chat.placeholder = "Say something"
+	chat.set_action(&"send", "Send", func() -> void: pass, true)
+	s.add_child(chat)
 
 
 func _rows() -> void:
@@ -184,6 +195,27 @@ func _cards() -> void:
 	skel.custom_minimum_size = Vector2(Ui.dp(150), Ui.dp(96))
 	skel.radius_dp = UiTokens.RADIUS_LG
 	f.add_child(skel)
+	# Thumbnails (U1): a picture, loading, and the fallback icon.
+	var pic := Thumbnail.make(Color("3a6ea5"))
+	pic.custom_minimum_size = Vector2(Ui.dp(150), Ui.dp(96))
+	pic.texture = _sample_picture()
+	f.add_child(pic)
+	var loading := Thumbnail.make(Color("4a7a52"))
+	loading.custom_minimum_size = Vector2(Ui.dp(150), Ui.dp(96))
+	loading.loading = true
+	f.add_child(loading)
+	var none := Thumbnail.make()
+	none.custom_minimum_size = Vector2(Ui.dp(150), Ui.dp(96))
+	f.add_child(none)
+
+
+## A small gradient, standing in for a space's picture.
+static func _sample_picture() -> Texture2D:
+	var img := Image.create(64, 40, false, Image.FORMAT_RGB8)
+	for y in 40:
+		for x in 64:
+			img.set_pixel(x, y, Color(0.25 + x / 128.0, 0.45, 0.6 + y / 100.0))
+	return ImageTexture.create_from_image(img)
 
 
 func _feedback() -> void:
@@ -200,6 +232,19 @@ func _feedback() -> void:
 		ring.size_dp = 40
 		ring.value = v
 		row.add_child(ring)
+	# Linear progress (U1): part way, and indeterminate.
+	var bar := LinearProgress.new()
+	bar.value = 0.62
+	s.add_child(bar)
+	var busy := LinearProgress.new()
+	busy.indeterminate = true
+	s.add_child(busy)
+	# Status chips (U1).
+	var chips := _flow(s)
+	chips.add_child(StatusChip.make("Not secure", &"lock-open", &"warn"))
+	chips.add_child(StatusChip.make("Offline", &"", &"muted"))
+	chips.add_child(StatusChip.make("Blocked", &"file-warning", &"danger"))
+	chips.add_child(StatusChip.make("Another server", &"route", &"accent"))
 	s.add_child(EmptyState.make(&"history", "No spaces yet", "Spaces you open show up here.", "Open the plaza"))
 
 

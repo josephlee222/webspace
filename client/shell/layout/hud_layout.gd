@@ -28,6 +28,7 @@ const GAP := 8.0  # dp between controls
 const IDLE_HIDE_S := 4.0
 const HIDDEN_ALPHA := 0.25
 const TOP_BAND := 48.0  # dp: a tap this close to the top brings chrome back
+const BANNER_MAX_W := 560.0  # dp: the reconnect banner's width on wide screens
 
 var compact := false
 ## Height kept free above the top row (the tab strip), in canvas units.
@@ -196,8 +197,17 @@ func _arrange() -> void:
 	top.size = Vector2(maxf(w - 2.0 * m - end_w, 0.0), top_h)
 
 	var below := y0 + top_h + gap
+	# The banner gets a set width (the screen, up to BANNER_MAX_W) and is as
+	# tall as its text needs at that width. Sizing it by its minimum width
+	# instead let a wrapping message shrink it to one word per line.
 	var banner: Control = _slots[Slot.BANNER]
+	var bw := minf(maxf(w - 2.0 * m, 0.0), Ui.dp(BANNER_MAX_W))
+	for c: Control in banner.get_children():
+		if c.visible and c.size.x != bw:
+			c.size = Vector2(bw, c.size.y)
 	var b := _content_size(banner)
+	if b != Vector2.ZERO:
+		b.x = maxf(b.x, bw)
 	banner.size = b
 	banner.position = Vector2((w - b.x) * 0.5, below)
 	for c: Control in banner.get_children():

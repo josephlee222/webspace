@@ -10,7 +10,7 @@ const LONG_PRESS_MS := 20
 const BUMP_MS := 30
 const MENTION_MS := 15
 
-## Follows the Vibration setting (main.apply_setting).
+## Follows the Vibration setting (Settings.on in main).
 static var enabled := true
 ## Calls that would vibrate, for tests: [ms, ...] since the last clear.
 static var history: Array[int] = []

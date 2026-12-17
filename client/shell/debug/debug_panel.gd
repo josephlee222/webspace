@@ -82,6 +82,15 @@ func _init() -> void:
 	UiStack.track(self, UiStack.Layer.SHEET)
 
 
+## Settings: Display > Show frame rate, and About > Developer tools.
+func bind_settings() -> void:
+	Settings.on(UserSettings.SHOW_FPS, func(v: Variant) -> void:
+		rest_mode = Mode.COMPACT if bool(v) else Mode.HIDDEN
+		if mode != Mode.FULL and not "--debug-overlay" in OS.get_cmdline_user_args():
+			set_mode(rest_mode))
+	Settings.on(UserSettings.DEV_TOOLS, func(v: Variant) -> void: dev_tools = bool(v) or not OS.has_feature("template"))
+
+
 func _ready() -> void:
 	InputActions.ensure_registered()
 	var safe := SafeArea.new()  # clear of notches and rounded corners

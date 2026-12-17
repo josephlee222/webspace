@@ -44,7 +44,10 @@ var hud: HudLayout
 var jump_button: RoundButton
 var stick_hint: Label
 var room_notice: RoomNotice
-var settings: SettingsScreen
+## Settings (a Screen, opened through the Router).
+var settings: SettingsScreen:
+	get:
+		return Router.screen(&"settings")
 var overlay: DebugPanel
 ## The app menu (a Screen, opened through the Router).
 var menu: MenuScreen:
@@ -374,76 +377,48 @@ func _build_desktop() -> void:
 		_recapture = true)
 
 
+## Settings: the store reads this app's file, and each part of the app
+## applies its own settings (Settings.on next to the code that uses them).
+## Only the kit's settings and the ones main owns are bound here.
 func _build_settings() -> void:
-	settings = SettingsScreen.new()
-	settings.path = settings_path
-	settings.runtime = runtime
-	settings.identity = presence.identity
-	ui.add_child(settings)
-	settings.changed.connect(apply_setting)
+	Services.provide(Services.RUNTIME, runtime)
+	Services.provide(Services.PRESENCE, presence)
+	Services.provide(Services.IDENTITY, presence.identity)
+	Settings.open(settings_path)
 	shell.settings_requested.connect(show_settings)
-	for key: String in UserSettings.DEFAULTS:
-		apply_setting(key, UserSettings.get_value(key, settings_path))
+	Settings.on(UserSettings.UI_SCALE, func(v: Variant) -> void: Ui.set_ui_scale(float(v)))
+	Settings.on(UserSettings.THEME, func(v: Variant) -> void: Ui.set_scheme(UiTokens.scheme_from_id(String(v))))
+	Settings.on(UserSettings.SPACE_COLORS, func(v: Variant) -> void: Ui.set_space_colors(bool(v)))
+	Settings.on(UserSettings.HAPTICS, func(v: Variant) -> void: Haptics.enabled = bool(v))
+	Settings.on(UserSettings.DISPLAY_NAME, func(v: Variant) -> void:
+		if _arg("--name=") == "":
+			presence.display_name = String(v))
+	Settings.on(UserSettings.AVATAR, _apply_avatar)
+	Settings.on(UserSettings.CAMERA_FOLLOWS, func(v: Variant) -> void:
+		_camera_follows = bool(v)
+		_update_camera_follow())
+	quality.bind_settings()
+	overlay.bind_settings()
+	avatar.input.bind_settings()
+	shell.portal_card.bind_settings()
+	presence.bind_settings()
+	mouse_look.bind_settings()
+	chat.bind_settings()
+	var crashes := get_tree().root.get_node_or_null(^"CrashReports") as CrashReporter
+	if crashes:
+		crashes.bind_settings()
 
 
 func show_settings(section: String) -> void:
-	settings.open(section)
+	Router.open(&"settings", {section = section})
 
 
-## Applies one setting live (SettingsScreen.changed, and every setting at
-## start-up).
-func apply_setting(key: String, value: Variant) -> void:
-	match key:
-		UserSettings.UI_SCALE:
-			Ui.set_ui_scale(float(value))
-		UserSettings.REDUCE_MOTION:
-			Motion.refresh_reduce_motion()
-		UserSettings.THEME:
-			Ui.set_scheme(UiTokens.scheme_from_id(String(value)))
-		UserSettings.SPACE_COLORS:
-			Ui.set_space_colors(bool(value))
-		UserSettings.DISPLAY_NAME:
-			if _arg("--name=") == "":
-				presence.display_name = String(value)
-		UserSettings.AVATAR:
-			if _arg("--avatar=") == "" and AvatarCatalog.MODELS.has(StringName(value)):
-				presence.avatar_url = "builtin:" + String(value)
-				var model := AvatarCatalog.scene(StringName(value))
-				if model:
-					avatar.set_model(model)
-		UserSettings.GRAPHICS:
-			quality.setup(QualityManager.tier_named(String(value)))
-		UserSettings.FRAME_RATE:
-			quality.frame_rate = String(value)
-		UserSettings.RENDER_SCALE:
-			quality.user_max_scale = float(value)
-		UserSettings.SHOW_FPS:
-			overlay.rest_mode = DebugPanel.Mode.COMPACT if bool(value) else DebugPanel.Mode.HIDDEN
-			if overlay.mode != DebugPanel.Mode.FULL and not "--debug-overlay" in OS.get_cmdline_user_args():
-				overlay.set_mode(overlay.rest_mode)
-		UserSettings.LOOK_SPEED:
-			avatar.input.look_scale = float(value)
-		UserSettings.INVERT_LOOK:
-			avatar.input.invert_y = bool(value)
-		UserSettings.CAMERA_FOLLOWS:
-			_camera_follows = bool(value)
-			_update_camera_follow()
-		UserSettings.PORTAL_DELAY:
-			shell.portal_card.delay = float(value)
-		UserSettings.SEPARATE_IDENTITY:
-			presence.identity.separate = bool(value)
-		UserSettings.CLICK_TO_LOOK:
-			mouse_look.enabled = bool(value)
-		UserSettings.DEV_TOOLS:
-			overlay.dev_tools = bool(value) or not OS.has_feature("template")
-		UserSettings.HAPTICS:
-			Haptics.enabled = bool(value)
-		UserSettings.CHAT_OVERLAY:
-			chat.overlay = String(value)
-		UserSettings.CRASH_REPORTS, UserSettings.CRASH_SERVER:
-			var crashes := get_tree().root.get_node_or_null(^"CrashReports") as CrashReporter
-			if crashes:
-				crashes.upload_pending()
+func _apply_avatar(value: Variant) -> void:
+	if _arg("--avatar=") == "" and AvatarCatalog.MODELS.has(StringName(value)):
+		presence.avatar_url = "builtin:" + String(value)
+		var model := AvatarCatalog.scene(StringName(value))
+		if model:
+			avatar.set_model(model)
 
 
 ## Android Back (and the browser-style Back key): the Router closes the

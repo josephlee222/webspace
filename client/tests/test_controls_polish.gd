@@ -108,7 +108,7 @@ func test_touch_controls_hide_after_a_gamepad_and_return_on_touch() -> void:
 	InputMode.note(_touch(0, Vector2(5, 5), true))
 	assert_true(main.touch.visible and main.jump_button.visible, "back on the next touch")
 	assert_true(main.avatar.camera_rig.follow)
-	main.apply_setting(UserSettings.CAMERA_FOLLOWS, false)
+	Settings.set_value(UserSettings.CAMERA_FOLLOWS, false)
 	assert_false(main.avatar.camera_rig.follow, "the setting turns it off")
 
 

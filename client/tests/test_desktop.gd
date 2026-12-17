@@ -164,10 +164,10 @@ func test_desktop_layouts_fit() -> void:
 			holder.add_child(menu)
 			menu.open({in_space = true})
 			Motion.finish_now(menu)
+			Settings.open(_path)
 			var settings := SettingsScreen.new()
-			settings.path = _path
 			holder.add_child(settings)
-			settings.open("controls")
+			settings.open({section = "controls"})
 			Motion.finish_now(settings)
 			await wait_process_frames(2)
 			var area := Rect2(Vector2.ZERO, dp)

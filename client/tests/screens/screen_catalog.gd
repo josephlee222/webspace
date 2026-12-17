@@ -89,6 +89,11 @@ func _run() -> void:
 
 func _take(shot: Dictionary) -> Dictionary:
 	_reset_data()
+	# Through the settings file too: the app applies its settings when it
+	# starts, so setting Ui alone was undone (S0's light, high-contrast and
+	# UI 1.5 pictures came out dark at 1.0x; fixed in S2).
+	UserSettings.set_value(UserSettings.THEME, UiTokens.SCHEME_IDS[shot.scheme], _settings)
+	UserSettings.set_value(UserSettings.UI_SCALE, shot.ui_size, _settings)
 	Ui.set_scheme(shot.scheme)
 	Ui.set_ui_scale(shot.ui_size)
 	var dp: Vector2i = shot.size

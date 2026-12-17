@@ -19,5 +19,10 @@ const ROUTES := {
 		model = "res://screens/menu/menu_model.gd",
 		layer = &"MENU",
 	},
+	&"settings": {
+		screen = "res://screens/settings/settings_screen.gd",
+		model = "res://screens/settings/settings_model.gd",
+		layer = &"PAGE",
+	},
 	# new-screen adds routes above this line
 }

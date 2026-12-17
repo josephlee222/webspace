@@ -17,6 +17,7 @@ config/quit_on_go_back=false
 [autoload]
 
 CrashReports="*res://platform/crash_reporter.gd"
+Settings="*res://app/settings.gd"
 Ui="*res://ui/ui.gd"
 Motion="*res://shell/motion.gd"
 Places="*res://shell/places/places.gd"

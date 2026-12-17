@@ -43,6 +43,11 @@ var _text: VBoxContainer
 var _why := ""  # "not answering" / "not secure" while paused
 
 
+## Settings > Controls > Portal countdown.
+func bind_settings() -> void:
+	Settings.on(UserSettings.PORTAL_DELAY, func(v: Variant) -> void: delay = float(v))
+
+
 func _ready() -> void:
 	name = "PortalCard"
 	visible = false

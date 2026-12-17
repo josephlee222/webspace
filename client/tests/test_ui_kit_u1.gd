@@ -267,8 +267,8 @@ func test_real_screens_pass_the_audit() -> void:
 			page.show_problem("not_found", "", "https://x.example/a")
 			await wait_process_frames(2)
 			for p in _audit(page): all.append("%s (%s): %s" % ["error page", where, p])
+			Settings.open(_path)
 			var s := SettingsScreen.new()
-			s.path = _path
 			h.add_child(s)
 			s.open()
 			await wait_process_frames(2)

@@ -70,7 +70,6 @@ const ALLOWED := {
 	"res://shell/places/address_suggest.gd": ["dp_literal", "opens_itself", "raw_container", "services_in_view"],
 	"res://shell/portal_card.gd": ["dp_literal", "opens_itself", "raw_container", "services_in_view"],
 	"res://shell/settings/remap_list.gd": ["raw_container", "services_in_view"],
-	"res://shell/settings/settings_screen.gd": ["dp_literal", "long_file", "opens_itself", "raw_container", "services_in_view"],
 	"res://shell/start_page.gd": ["dp_literal", "opens_itself", "raw_container", "services_in_view"],
 	"res://ui/ui.gd": ["kit_knows_app"],
 }

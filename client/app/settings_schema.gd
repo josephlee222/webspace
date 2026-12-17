@@ -1,0 +1,154 @@
+class_name SettingsSchema
+extends RefCounted
+## Every setting in one table (UI structure plan, S2). Each entry gives the
+## key (UserSettings), its default, the Settings section and the row that
+## shows it, so a setting is one entry here plus one `Settings.on(key, ...)`
+## line in the code that uses it. UserSettings.DEFAULTS comes from here, and
+## the Settings screen draws its sections from it.
+##
+## Entry fields:
+## - key, default: the stored value (UserSettings.get_value/set_value).
+## - section: a SECTIONS title; kind: how the row looks (Kind).
+## - label, help, name (the row's node name; tests and UiAudit find it).
+## - CHOICE: values and labels, or options = &"avatars" (the model lists them).
+## - SLIDER: min, max, step, format ("times", "percent", "seconds"),
+##   value_width (dp), save_on_release (resizing the UI under a dragging
+##   finger would move the slider).
+## - TEXT: placeholder, max_length, keyboard ("url"), fallback_to_default
+##   (an empty field puts the default back), shown_by (a toggle's key).
+## - only: "touch" or "desktop" to show the row on those devices only.
+## - live = false: read where it is used (no Settings.on handler needed).
+## - CUSTOM: custom = a builder the screen has (key remapping, storage...).
+
+enum Kind { TOGGLE, CHOICE, SLIDER, TEXT, CUSTOM, STORED }
+
+## The sections in order.
+const SECTIONS := [
+	{title = "You", icon = &"user"},
+	{title = "Display", icon = &"monitor"},
+	{title = "Controls", icon = &"gamepad-2"},
+	{title = "When the app opens", icon = &"app-window"},
+	{title = "Identity", icon = &"key-round"},
+	{title = "Storage", icon = &"hard-drive"},
+	{title = "About", icon = &"info"},
+]
+
+const ENTRIES := [
+	# You
+	{key = UserSettings.DISPLAY_NAME, default = "Guest", section = "You", kind = Kind.TEXT, name = "DisplayName",
+		label = "Display name", help = "Others in a space see this name.", max_length = 32, fallback_to_default = true},
+	{key = UserSettings.AVATAR, default = "ada", section = "You", kind = Kind.CHOICE, label = "Avatar", options = &"avatars"},
+	# Display
+	{key = UserSettings.THEME, default = "dark", section = "Display", kind = Kind.CHOICE, label = "Theme",
+		values = UiTokens.SCHEME_IDS, labels = UiTokens.SCHEME_LABELS},
+	{key = UserSettings.SPACE_COLORS, default = true, section = "Display", kind = Kind.TOGGLE, label = "Space colours",
+		help = "A space may tint buttons and links with its own colour."},
+	# Lines over the world (P1); the chat button still counts every message.
+	{key = UserSettings.CHAT_OVERLAY, default = "all", section = "Display", kind = Kind.CHOICE, name = "ChatOverlay",
+		label = "Chat over the world", values = ["all", "mentions", "off"], labels = ["All messages", "Mentions only", "Off"]},
+	# Follows the OS text size until changed here (UserSettings.ui_scale).
+	{key = UserSettings.UI_SCALE, default = 1.0, section = "Display", kind = Kind.SLIDER, label = "UI size",
+		min = 0.8, max = 1.5, step = 0.05, format = "times", save_on_release = true},
+	{key = UserSettings.GRAPHICS, default = "auto", section = "Display", kind = Kind.CHOICE, label = "Graphics quality",
+		values = ["auto", "low", "medium", "high"], labels = ["Auto", "Low", "Medium", "High"]},
+	{key = UserSettings.RENDER_SCALE, default = 1.0, section = "Display", kind = Kind.SLIDER, label = "Render scale",
+		min = 0.5, max = 1.0, step = 0.05, format = "percent"},
+	{key = UserSettings.FRAME_RATE, default = "auto", section = "Display", kind = Kind.CHOICE, label = "Frame rate",
+		values = ["auto", "30", "60", "max"], labels = ["Auto", "30", "60", "Max"]},
+	{key = UserSettings.SHOW_FPS, default = false, section = "Display", kind = Kind.TOGGLE, label = "Show frame rate"},
+	{key = UserSettings.REDUCE_MOTION, default = "", section = "Display", kind = Kind.CHOICE, label = "Reduce motion",
+		values = ["", "on", "off"], labels = ["System", "On", "Off"]},
+	# Controls
+	{key = UserSettings.LOOK_SPEED, default = 1.0, section = "Controls", kind = Kind.SLIDER, label = "Look speed",
+		min = 0.25, max = 2.0, step = 0.05, format = "times"},
+	{key = UserSettings.INVERT_LOOK, default = false, section = "Controls", kind = Kind.TOGGLE, label = "Invert look",
+		help = "Drag or push up to look down"},
+	{key = UserSettings.CAMERA_FOLLOWS, default = true, section = "Controls", kind = Kind.TOGGLE, name = "CameraFollows",
+		label = "Camera follows", help = "The camera swings behind you while you walk with the touch stick or a gamepad"},
+	{key = UserSettings.PORTAL_DELAY, default = 1.0, section = "Controls", kind = Kind.SLIDER, label = "Portal countdown",
+		min = 0.0, max = 3.0, step = 0.5, format = "seconds", value_width = 64},
+	{key = UserSettings.HAPTICS, default = true, section = "Controls", kind = Kind.TOGGLE, name = "Haptics", only = "touch",
+		label = "Vibration", help = "Light ticks on presses, portals and when someone says your name"},
+	{key = UserSettings.CLICK_TO_LOOK, default = true, section = "Controls", kind = Kind.TOGGLE, only = "desktop",
+		label = "Click to look", help = "Click the space to steer with the mouse. Esc gives the pointer back."},
+	{section = "Controls", kind = Kind.CUSTOM, custom = &"remap"},
+	# When the app opens
+	{key = UserSettings.OPEN_AT_LAUNCH, default = "start", section = "When the app opens", kind = Kind.CHOICE, live = false,
+		label = "Show", values = ["start", "last"], labels = ["Start page", "Last space"]},
+	{key = UserSettings.LAST_SPACE, default = "", kind = Kind.STORED, live = false},
+	# Identity
+	{key = UserSettings.SEPARATE_IDENTITY, default = true, section = "Identity", kind = Kind.TOGGLE,
+		label = "Separate identity for each server",
+		help = "Servers can't tell that you are the same person. Off: one identity everywhere."},
+	{section = "Identity", kind = Kind.CUSTOM, custom = &"identities"},
+	# Storage
+	{section = "Storage", kind = Kind.CUSTOM, custom = &"cache"},
+	{key = UserSettings.ASK_LARGE_DOWNLOADS, default = true, section = "Storage", kind = Kind.TOGGLE, live = false,
+		name = "AskLargeDownloads", label = "Ask before large downloads",
+		help = "On mobile data, spaces over 20 MB show their size first"},
+	{section = "Storage", kind = Kind.CUSTOM, custom = &"history"},
+	# About
+	{section = "About", kind = Kind.CUSTOM, custom = &"version"},
+	{key = UserSettings.DEV_TOOLS, default = false, section = "About", kind = Kind.TOGGLE, label = "Developer tools",
+		help = "F3 or a three-finger tap cycles the debug panel: network, space and tools tabs."},
+	# Crash reports (CrashReporter) stay on this device unless the person
+	# names a server of their own to send them to.
+	{key = UserSettings.CRASH_REPORTS, default = false, section = "About", kind = Kind.TOGGLE, name = "CrashReports",
+		label = "Send crash reports", help = "Off: reports are only kept on this device."},
+	{key = UserSettings.CRASH_SERVER, default = "", section = "About", kind = Kind.TEXT, name = "CrashServer",
+		label = "Report server", placeholder = "your-server.example", keyboard = "url", shown_by = UserSettings.CRASH_REPORTS,
+		help = "A wsd server with crash reports turned on. Reports hold the app version, device model and the end of the app's log."},
+	{section = "About", kind = Kind.CUSTOM, custom = &"licences"},
+	{section = "About", kind = Kind.CUSTOM, custom = &"gallery"},
+]
+
+
+## Key -> default, for every stored setting.
+static func defaults() -> Dictionary:
+	var out := {}
+	for e: Dictionary in ENTRIES:
+		if e.has("key"):
+			out[e.key] = e.default
+	return out
+
+
+## The entry for `key`, or {}.
+static func entry(key: String) -> Dictionary:
+	for e: Dictionary in ENTRIES:
+		if e.get("key", "") == key:
+			return e
+	return {}
+
+
+static func section_titles() -> Array:
+	var out := []
+	for s: Dictionary in SECTIONS:
+		out.append(s.title)
+	return out
+
+
+## The rows of `section` in order, for a device with or without touch and
+## a desktop.
+static func rows(section: String, touch: bool, desktop: bool) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for e: Dictionary in ENTRIES:
+		if e.get("section", "") != section:
+			continue
+		match e.get("only", ""):
+			"touch":
+				if not touch:
+					continue
+			"desktop":
+				if not desktop:
+					continue
+		out.append(e)
+	return out
+
+
+## Keys whose value the app applies live (each needs a Settings.on handler).
+static func live_keys() -> PackedStringArray:
+	var out := PackedStringArray()
+	for e: Dictionary in ENTRIES:
+		if e.has("key") and e.get("live", true):
+			out.append(e.key)
+	return out

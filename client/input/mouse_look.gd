@@ -20,6 +20,11 @@ var gate: Callable = func() -> bool: return true
 var captured := false
 
 
+
+## Settings > Controls > Click to look.
+func bind_settings() -> void:
+	Settings.on(UserSettings.CLICK_TO_LOOK, func(v: Variant) -> void: enabled = bool(v))
+
 func capture() -> void:
 	if not enabled or not gate.call():
 		return

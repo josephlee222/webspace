@@ -79,3 +79,11 @@ ws_cloud_offset={
 "type": "vec2",
 "value": Vector2(0, 0)
 }
+ws_water_sky={
+"type": "color",
+"value": Color(0.72, 0.84, 0.94, 0.8)
+}
+ws_crisp={
+"type": "float",
+"value": 0.0
+}

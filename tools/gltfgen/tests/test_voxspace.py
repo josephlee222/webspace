@@ -29,7 +29,8 @@ def palette() -> Palette:
     p.add("stone", "#c0c0c0")
     p.add("grass", "#6a8f5a")
     p.add("water", "#3a7bd5", "water")
-    p.add("lamp", "#ffe0a0", "glow")
+    p.add("lamp", "#ffe0a0", "glow", light={"range": 5.0, "night_only": True})
+    p.add("stream", "#4a8be5", "water", flow=(0.0, -1.5))
     return p
 
 
@@ -160,7 +161,7 @@ class FormatTest(unittest.TestCase):
 
     def test_errors_name_the_field(self):
         for change, message in (
-                (lambda d: d.update(version=2), "version 2"),
+                (lambda d: d.update(version=3), "version 3"),
                 (lambda d: d["layers"][0].update(file="../x.vox"), r"layers\[0\]\.file"),
                 (lambda d: d["layers"][0].update(collide="yes"), "collide"),
                 (lambda d: d["layers"][0]["bounds"].update(hi=[4, 0, 4]), "above"),
@@ -188,7 +189,9 @@ def small_scene() -> tuple[SpaceScene, dict]:
     g.box((-1, 0, -1), (1, 2, 1), "stone")
     g.cylinder((2.5, -0.25, 2.5), 1.0, 0.25, "water")
     g.box((-0.25, 2, -0.25), (0.25, 2.25, 0.25), "lamp")
+    g.box((-3.5, -0.25, 1), (-3, 0, 3), "stream")
     s = SpaceScene("small", {})
+    s.light("spot", (0, 2.5, 2), type="spot", yaw=180.0, pitch=-60.0, color="#ffe8c0", shadow=True)
     s.add_voxels("world", g)
     s.add_voxels("far", g.downsampled(2), visible_from=30.0)
     s.col_box("block", (0, 1, 0), (2, 2, 2), yaw=15.0)
@@ -200,6 +203,83 @@ def small_scene() -> tuple[SpaceScene, dict]:
     s.link("door", "../plaza#lobby", (0, 0, -3.5), title="Plaza", size=(1.2, 2.0, 0.4))
     s.view("look", (0, 1.7, 3.5), (0, 1, 0))
     return s, {"title": "Small", "description": "test", "spawn": "start", "environment": {"gravity": -9.81}}
+
+
+class FormatTwoTest(unittest.TestCase):
+    def test_version_1_files_still_load(self):
+        doc = FormatTest().minimal()
+        doc["version"] = 1
+        doc["layers"][0]["materials"] = {"water": [3]}
+        self.assertIs(check(doc), doc)
+
+    def test_version_2_features_need_version_2(self):
+        doc = FormatTest().minimal()
+        doc["version"] = 1
+        doc["layers"][0]["materials"] = {"water": [{"index": 3, "flow": [0, 1]}]}
+        with self.assertRaisesRegex(VoxSpaceError, "version 2"):
+            check(doc)
+        doc = FormatTest().minimal()
+        doc["version"] = 1
+        doc["lights"] = [{"name": "a", "position": [0, 1, 0]}]
+        with self.assertRaisesRegex(VoxSpaceError, "lights needs"):
+            check(doc)
+
+    def test_material_and_light_errors_name_the_field(self):
+        for change, message in (
+                (lambda d: d["layers"][0].update(materials={"water": [{"index": 3, "flow": [0]}]}), r"\[0\]\.flow"),
+                (lambda d: d["layers"][0].update(materials={"water": [{"index": 3, "light": True}]}), "water entries"),
+                (lambda d: d["layers"][0].update(materials={"glow": [{"index": 3, "light": {"range": 500}}]}),
+                 r"light\.range"),
+                (lambda d: d.update(lights=[{"name": "a", "position": [0, 1]}]), r"lights\[0\]\.position"),
+                (lambda d: d.update(lights=[{"name": "a", "position": [0, 1, 0], "type": "area"}]), "type"),
+                (lambda d: d.update(lights=[{"name": "a", "position": [0, 1, 0], "shadow": True}]), "only spot"),
+                (lambda d: d.update(lights=[{"name": "a", "position": [0, 1, 0]}] * 2), "used twice")):
+            doc = FormatTest().minimal()
+            change(doc)
+            with self.subTest(message=message), self.assertRaisesRegex(VoxSpaceError, message):
+                check(doc)
+
+
+class LightsTest(unittest.TestCase):
+    def test_glow_clusters_become_one_light_each(self):
+        from lights import glow_lights
+        pal = palette()
+        g = VoxelGrid((0, 0, 0), (16, 4, 16), 0.25, pal)
+        g.box((1, 3, 1), (1.5, 3.25, 1.5), "lamp")  # 4 cubes: one lamp head
+        g.box((9, 3, 9), (9.25, 3.25, 9.25), "lamp")  # another, far away
+        lights = glow_lights(g, "world")
+        self.assertEqual(len(lights), 2)
+        self.assertEqual(lights[0]["position"], [1.25, 3.125, 1.25])
+        self.assertEqual(lights[0]["range"], 5.0)
+        self.assertTrue(lights[0]["night_only"])
+
+    def test_too_many_lights_in_a_chunk_are_refused(self):
+        from lights import check, check_lights
+        floor = [("floor_0_0", (0.0, 0.0, 0.0), (16.0, 0.5, 16.0))]
+        many = [check({"name": f"l{i}", "position": [i * 0.5, 1, 1], "range": 4.0}, "x") for i in range(9)]
+        self.assertEqual(check_lights(many[:8], floor), [])
+        problems = check_lights(many, floor)
+        self.assertTrue(problems and "9 point lights" in problems[0], problems)
+        far = [("far", (30.0, 0.0, 30.0), (40.0, 1.0, 40.0))]
+        self.assertEqual(check_lights(many, far), [], "lights out of range of a mesh don't count")
+        spots = [check({"name": f"s{i}", "position": [i * 20.0, 1, 1], "type": "spot", "shadow": True}, "x")
+                 for i in range(3)]
+        self.assertIn("cast shadows", check_lights(spots, [])[0])
+
+    def test_lights_and_water_are_written_to_gltf(self):
+        scene, _ = small_scene()
+        doc = glb_parts(scene.to_glb("x"))[0]
+        self.assertIn("KHR_lights_punctual", doc["extensionsUsed"])
+        self.assertIn("WS_material", doc["extensionsUsed"])
+        defs = doc["extensions"]["KHR_lights_punctual"]["lights"]
+        self.assertEqual([d["type"] for d in defs], ["spot", "point"], "the authored spot, then the lamp's light")
+        names = {n["name"]: n for n in doc["nodes"]}
+        self.assertEqual(names["spot"]["extras"], {"ws:shadow": True})
+        self.assertEqual(names["world_glow_ffe0a0_0"]["extras"], {"ws:night_only": True})
+        water = [m for m in doc["materials"] if m.get("extensions", {}).get("WS_material")]
+        self.assertEqual(len(water), 1)
+        prims = [p for m in doc["meshes"] for p in m["primitives"] if p.get("material") == doc["materials"].index(water[0])]
+        self.assertTrue(prims and all("TEXCOORD_1" in p["attributes"] for p in prims), "water carries its shore")
 
 
 class BuildTest(unittest.TestCase):

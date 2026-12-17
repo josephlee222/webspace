@@ -40,14 +40,16 @@ Two ways, which mix freely:
 - **Ground**: give the ground at least one layer of cubes under y = 0; people stand on y = 0.
 - **Layers**: one layer per cube size, and separate layers for things people walk through (leaves). Each layer is meshed into 16 m chunks with baked corner shading; the build refuses a chunk over 40 000 triangles.
 - **Colours**: a layer's palette has up to 255 colours. Colour numbers listed under `materials` glow (`glow`, lamps and windows) or are see-through water (`water`, people wade through it).
+- **Water**: water is animated in the app: ripples, foam where it meets a solid cube at its level, side faces scroll down like falling water, and a colour can flow (`"flow": [x, z]`, metres a second). Water deeper than 0.4 m slows people down; under the surface the view takes the water's colour.
+- **Lights**: a glow colour with `"light"` puts a point light on each cluster of its cubes (lamp heads, lanterns); `lights[]` adds point and spot lights by hand. Phones light a mesh with at most 8 point and 8 spot lights, so the build refuses a chunk more lights reach (shorten `range`, or use fewer), and at most 2 lights may cast shadows. `night_only` lights come on after dusk with a timed sky ([sky.md](sky.md)).
 - **Budget**: `budget.triangles` (default 160 000) is checked on every build; `wsd validate` checks the phone limits too ([authoring.md](authoring.md#1-build-the-scene)).
 
-## voxspace.json (format version 1)
+## voxspace.json (format version 2)
 
 ```json
 {
   "format": "webspace-voxspace",
-  "version": 1,
+  "version": 2,
   "manifest": { "title": "Garden", "spawn": "start", "environment": { "sun": { "yaw": 35, "elevation": 55 } } },
   "budget": { "triangles": 60000 },
   "layers": [
@@ -56,10 +58,14 @@ Two ways, which mix freely:
       "file": "voxels/world.vox",
       "voxel": 0.25,
       "bounds": { "lo": [-17.0, -0.5, -17.0], "hi": [17.0, 6.0, 17.0] },
-      "materials": { "glow": [15], "water": [14] },
+      "materials": {
+        "glow": [15, { "index": 16, "light": { "range": 6, "night_only": true } }],
+        "water": [{ "index": 14, "flow": [0.0, -1.5] }]
+      },
       "collide": "auto"
     }
   ],
+  "lights": [ { "name": "stage", "type": "spot", "position": [0, 4, -6], "yaw": 0, "pitch": -60, "angle": 30, "range": 8, "shadow": true } ],
   "colliders": [ { "name": "rail", "box": { "center": [0, 0.5, 4], "size": [6, 1, 0.2] }, "yaw": 0 } ],
   "spawns": [ { "name": "start", "title": "Start", "position": [0.0, 0.0, 14.0], "yaw": 0 } ],
   "portals": [ { "name": "to_plaza", "uri": "../plaza#lobby", "title": "Plaza", "position": [0, 0, -15], "yaw": 0 } ],
@@ -71,7 +77,7 @@ Positions are metres: +Y up, -Z forward (north). Yaw is degrees; 0 faces -Z.
 
 | Field | Meaning |
 | --- | --- |
-| `format`, `version` | Always `"webspace-voxspace"` and `1`. A reader refuses versions it does not know |
+| `format`, `version` | Always `"webspace-voxspace"` and `2`. The kit still reads version 1 (no `lights`, plain colour numbers in `materials`) and refuses versions it does not know |
 | `manifest` | Copied into `space.json` (everything but `format` and `scene`): `title`, `description`, `spawn`, `environment` (sky colours, sun, ambient, fog, edges, and the drawn sky `skybox`, see [sky.md](sky.md); new spaces start with the `pastel` preset and `hills`), `realtime` |
 | `budget.triangles` | Most triangles the built scene may have (default 160 000) |
 | `materials` | Optional: the look of the material kinds (`voxel`, `water`, `glow`), as in `voxmesh.DEFAULT_MATERIALS` |
@@ -81,10 +87,11 @@ Positions are metres: +Y up, -Z forward (north). Yaw is degrees; 0 faces -Z.
 | `layers[].voxel` | Cube size in metres |
 | `layers[].bounds` | `lo` and `hi` corners in metres: the build area. The bottom faces of the lowest row are never drawn (ground) |
 | `layers[].origin` | Optional, default `[0, 0, 0]`: where the file's world point (0, 0, 0) lies in the space |
-| `layers[].materials` | `glow` and `water` colour numbers (1 to 255); every other colour is a solid cube |
+| `layers[].materials` | `glow` and `water` colours (1 to 255); every other colour is a solid cube. An entry is a colour number, or an object with `index` and, for water, `flow` (`[x, z]` in metres a second), for glow, `light` (`true`, or the light fields below except `name`, `type`, `position`, `yaw`, `pitch`, `angle`) |
 | `layers[].collide` | `"auto"`: box colliders made from the layer's solid cubes (water excluded), at most 2 000 boxes; `"none"`: walk-through, or colliders listed by hand |
 | `layers[].visible_from`, `visible_until` | Optional distances in metres: show the layer only that far (pair a detailed layer with a coarse copy for far away) |
 | `layers[].chunk` | Optional mesh chunk size in metres (default 16) |
+| `lights[]` | Lights by hand: `name`, `position`, `type` (`point` or `spot`), `color` (`#rrggbb`), `energy` (0 to 16, 1 is a bright lamp), `range` (m), `flicker` (0 to 1, like a flame), `pulse` (seconds a breath), `night_only`, `shadow` (spots only, at most 2 a space, High quality only); spots also `yaw`, `pitch` (degrees, -90 straight down) and `angle` (half the cone, degrees) |
 | `colliders[]` | Hand-made colliders: one of `box` (`center`, `size`, plus `yaw`), `cylinder` (`base`, `radius`, `height`), `sphere` (`center`, `radius`), `hull` (`center`, 6 `points` of a wedge, plus `yaw`) |
 | `spawns[]` | Spawn points: `name`, `title`, `position`, `yaw`. The first is the default unless `manifest.spawn` names another |
 | `portals[]` | Links ([portals.md](portals.md)): `name`, `uri`, `position`, `yaw` (the front faces +Z after yaw), `title`, `size` |

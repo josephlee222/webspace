@@ -45,6 +45,7 @@ class SpaceScene:
         self.voxel_layers: list[dict] = []  # add_voxels()
         self.voxel_materials: dict[str, dict] | None = None  # None: voxmesh.DEFAULT_MATERIALS
         self.views: list[dict] = []  # {"name", "eye", "target", "fov"} for build.py shots
+        self.lights: list[dict] = []  # light(); glow lights come from the voxel layers
 
     def build(self) -> None:
         raise NotImplementedError
@@ -75,6 +76,41 @@ class SpaceScene:
     def chunk_triangles(self, layer: dict) -> dict[tuple[int, int], int]:
         from voxmesh import chunk_triangles
         return chunk_triangles(self._voxel_mesh(layer))
+
+    def mesh_boxes(self) -> list[tuple[str, tuple, tuple]]:
+        """(name, lo, hi) of every mesh the file will hold, as written: the
+        plain meshes and each voxel chunk (lights.check_lights)."""
+        boxes = []
+
+        def add(name, positions):
+            if positions:
+                xs, ys, zs = zip(*positions)
+                boxes.append((name, (min(xs), min(ys), min(zs)), (max(xs), max(ys), max(zs))))
+
+        for name, mesh in self.meshes.items():
+            add(name, mesh.pos)
+        for layer in self.voxel_layers:
+            for (cx, cz), parts in sorted(self._voxel_mesh(layer).items()):
+                add(f"{layer['name']}_{cx}_{cz}", [p for vm in parts.values() for p in vm.pos])
+        return boxes
+
+    # lights -----------------------------------------------------------------
+    def light(self, name: str, position, **settings) -> None:
+        """A point or spot light (lights.py lists the settings)."""
+        from lights import check
+        self.lights.append(check({"name": name, "position": [r(v) for v in position], **settings},
+                                 f"light {name}"))
+
+    def all_lights(self) -> list[dict]:
+        """The authored lights, then one per cluster of light-giving glow
+        cubes in each voxel layer (not in far level-of-detail copies, which
+        share the palette)."""
+        from lights import glow_lights
+        out = list(self.lights)
+        for layer in self.voxel_layers:
+            if layer["from"] is None:
+                out += glow_lights(layer["grid"], layer["name"])
+        return out
 
     def view(self, name: str, eye, target, fov: float = 60.0) -> None:
         """A camera for `build.py shots` (PR pictures): eye and target in metres."""
@@ -143,6 +179,7 @@ class SpaceScene:
             mat_index[name] = len(materials) - 1
 
         vox_mat_index = {}
+        ws_material = False
         if self.voxel_layers:
             from voxmesh import DEFAULT_MATERIALS
             for kind, spec in (self.voxel_materials or DEFAULT_MATERIALS).items():
@@ -155,6 +192,9 @@ class SpaceScene:
                     m["emissiveFactor"] = list(spec["emissive"])
                 if spec.get("alpha", 1.0) < 1.0:
                     m["alphaMode"] = "BLEND"
+                if kind == "water":  # the app's water shader (v0.2 M8.8), fed by voxmesh
+                    m["extensions"] = {"WS_material": {"kind": "water", "flow": "TEXCOORD_0", "shore": "TEXCOORD_1"}}
+                    ws_material = True
                 materials.append(m)
                 vox_mat_index[kind] = len(materials) - 1
 
@@ -199,6 +239,8 @@ class SpaceScene:
                         "indices": g.accessor_idx(vm.idx),
                         "material": vox_mat_index[kind],
                     })
+                    if vm.uv2:
+                        prims[-1]["attributes"]["TEXCOORD_1"] = g.accessor_vec(vm.uv2, "VEC2")
                 if prims:
                     meshes.append({"name": f"{layer['name']}_{cx}_{cz}", "primitives": prims})
                     children.append(add_node({"name": f"{layer['name']}_{cx}_{cz}", "mesh": len(meshes) - 1}))
@@ -263,13 +305,25 @@ class SpaceScene:
                 node["extras"] = extras
             roots.append(add_node(node))
 
+        root_ext = {"OMI_physics_shape": {"shapes": shapes}}
+        lights = self.all_lights()
+        if lights:
+            from lights import to_gltf
+            defs, light_nodes = to_gltf(lights)
+            root_ext["KHR_lights_punctual"] = {"lights": defs}
+            roots.append(add_node({"name": "Lights", "children": [add_node(n) for n in light_nodes]}))
+
         used = ["OMI_physics_body", "OMI_physics_shape", "OMI_spawn_point"]
         if self.links:
             used.append("OMI_link")
+        if lights:
+            used.append("KHR_lights_punctual")
+        if ws_material:
+            used.append("WS_material")
         doc = {
             "asset": {"version": "2.0", "generator": generator},
             "extensionsUsed": used,
-            "extensions": {"OMI_physics_shape": {"shapes": shapes}},
+            "extensions": root_ext,
             "scene": 0,
             "scenes": [{"name": self.name, "nodes": roots}],
             "nodes": nodes,
@@ -337,6 +391,15 @@ def write_space(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tupl
             return 1
         print(f"  {layer['name']}: {sum(per_chunk.values())} triangles in {len(per_chunk)} chunks "
               f"(largest {worst[1]}), {layer['grid'].voxel} m cubes")
+    from lights import check_lights
+    lights = scene.all_lights()
+    problems = check_lights(lights, scene.mesh_boxes() if lights else [])
+    if problems:
+        for p in problems:
+            print(f"{scene.name}: {p}", file=sys.stderr)
+        return 1
+    if lights:
+        print(f"  lights: {len(lights)} ({sum(lt['name'].count('_glow_') > 0 for lt in lights)} from glow cubes)")
     glb = scene.to_glb(generator)
     m = {"format": "webspace/1"}
     m.update({k: v for k, v in manifest.items() if k in ("title", "description")})

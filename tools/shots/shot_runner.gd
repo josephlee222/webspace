@@ -12,6 +12,7 @@ var _thumb := ""
 ## empty = the space's own sky only.
 var _hours: Array[float] = []
 var _look: SpaceEnvironment
+var _lights: SpaceLights
 var _tree: SceneTree
 
 ## A space's thumbnail size (the app's Places.THUMB_SIZE).
@@ -47,6 +48,8 @@ func _run(views_path: String, folder: String) -> void:
 	_look = look
 	root.add_child(look)
 	look.attach(world_env, sun)
+	# A timed sky shows its own hour (time.hour), not the hour of the run.
+	look.clock = func() -> float: return 0.0
 	var env: Dictionary = manifest.get("environment", {})
 	var sky_url := String(env.get("sky", ""))
 	look.apply({"look": env, "sky": sky_url})
@@ -68,6 +71,12 @@ func _run(views_path: String, folder: String) -> void:
 		return
 	root.add_child(result.root)
 	root.msaa_3d = Viewport.MSAA_4X
+	_lights = SpaceLights.new()
+	root.add_child(_lights)
+	_lights.environment = look
+	look.darkness_changed.connect(_lights.set_darkness)
+	_lights.set_darkness(look.darkness)
+	_lights.add(result.root)
 	var camera := Camera3D.new()
 	root.add_child(camera)
 	camera.current = true
@@ -95,6 +104,7 @@ func _views(views: Dictionary, space: String, camera: Camera3D, suffix: String, 
 		var target := Vector3(v.target[0], v.target[1], v.target[2])
 		camera.fov = float(v.get("fov", 60.0))
 		camera.look_at_from_position(eye, target)
+		_lights._pick()  # the lamps near this view
 		for i in SETTLE_FRAMES:
 			await _tree.process_frame
 		await RenderingServer.frame_post_draw

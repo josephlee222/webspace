@@ -40,12 +40,16 @@ from pathlib import Path, PurePosixPath
 import numpy as np
 
 from gltfgen import r
+from lights import DEFAULTS as LIGHT_DEFAULTS, LightError, check as check_light
 from spacegen import SpaceScene, write_space
 from vox_import import MAX_SIDE, VoxError
 from voxel import AIR, MATERIALS, Palette, VoxelGrid
 
 FORMAT = "webspace-voxspace"
-VERSION = 1
+# 2 (v0.2): lights[], and material entries that are objects (water flow,
+# light-giving glow). Version 1 files still load; saving writes 2.
+VERSION = 2
+READS = (1, 2)
 SOURCE = "voxspace.json"
 DEFAULT_TRI_MAX = 160_000  # the plaza's budget: a full space on a 2020 phone
 MAX_AUTO_BOXES = 2_000  # per layer; more means the layer is decoration
@@ -290,18 +294,19 @@ def grid_to_vox(grid: VoxelGrid, origin) -> bytes:
     return write_vox_world(cubes, corner, rgba)
 
 
-def vox_to_grid(data: bytes, voxel: float, lo, hi, origin, materials: dict[str, list[int]], where: str) -> VoxelGrid:
+def vox_to_grid(data: bytes, voxel: float, lo, hi, origin, materials: dict[str, list], where: str) -> VoxelGrid:
     cubes, corner, rgba = read_vox_world(data)
     pal = Palette()
-    kind = {}
-    for name, indexes in materials.items():
-        for i in indexes:
-            kind[i] = name
+    kind, extras = {}, {}
+    for name, entries in materials.items():
+        for j, entry in enumerate(entries):
+            i, extra = _material_entry(entry, name, f"{where} materials.{name}[{j}]")
+            kind[i], extras[i] = name, extra
     used = int(cubes.max()) if cubes.size else 0
     top = max([used] + list(kind))
     for i in range(1, top + 1):
         rr, gg, bb, _ = rgba[i - 1]
-        pal.add(f"c{i}", f"#{rr:02x}{gg:02x}{bb:02x}", kind.get(i, "voxel"))
+        pal.add(f"c{i}", f"#{rr:02x}{gg:02x}{bb:02x}", kind.get(i, "voxel"), **extras.get(i, {}))
     grid = VoxelGrid(lo, hi, voxel, pal)
     if not cubes.size:
         return grid
@@ -393,14 +398,58 @@ def _str(value, where: str) -> str:
     return value
 
 
+# Settings a light-giving glow colour may set ("light": {...} or true).
+GLOW_LIGHT_KEYS = ("color", "energy", "range", "flicker", "pulse", "night_only")
+
+
+def _material_entry(entry, kind: str, where: str, version: int = VERSION) -> tuple[int, dict]:
+    """(colour number, extras) of a layer material entry: a colour number,
+    or (version 2) {"index": n, "flow": [x, z]} for water or
+    {"index": n, "light": true | {settings}} for glow."""
+    if isinstance(entry, int) and not isinstance(entry, bool):
+        if not 1 <= entry <= 255:
+            raise VoxSpaceError(f"{where} must be a colour number 1-255")
+        return entry, {}
+    if not isinstance(entry, dict) or version < 2:
+        raise VoxSpaceError(f"{where} must be a colour number 1-255" + (
+            "" if version >= 2 else f" (objects need {SOURCE} version 2)"))
+    index = entry.get("index")
+    if not isinstance(index, int) or isinstance(index, bool) or not 1 <= index <= 255:
+        raise VoxSpaceError(f"{where}.index must be a colour number 1-255")
+    allowed = {"index", "flow"} if kind == "water" else {"index", "light"}
+    extra = set(entry) - allowed
+    if extra:
+        raise VoxSpaceError(f"{where}: {kind} entries take {sorted(allowed)}, not {sorted(extra)}")
+    out = {}
+    if "flow" in entry:
+        f = entry["flow"]
+        if not isinstance(f, list) or len(f) != 2 or not all(
+                isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) <= 20 for v in f):
+            raise VoxSpaceError(f"{where}.flow must be [x, z] in metres a second (-20 to 20)")
+        out["flow"] = (float(f[0]), float(f[1]))
+    if "light" in entry:
+        lt = entry["light"]
+        if lt is True:
+            lt = {}
+        if not isinstance(lt, dict) or set(lt) - set(GLOW_LIGHT_KEYS):
+            raise VoxSpaceError(f"{where}.light must be true or an object of {', '.join(GLOW_LIGHT_KEYS)}")
+        try:
+            check_light({"name": "glow", "position": [0, 0, 0], **lt}, f"{where}.light")
+        except LightError as e:
+            raise VoxSpaceError(str(e)) from None
+        out["light"] = dict(lt)
+    return index, out
+
+
 def check(doc) -> dict:
     """Validates a parsed voxspace.json; raises VoxSpaceError naming the field."""
     if not isinstance(doc, dict):
         raise VoxSpaceError(f"{SOURCE} must hold a JSON object")
     if doc.get("format") != FORMAT:
         raise VoxSpaceError(f"{SOURCE}: format must be \"{FORMAT}\"")
-    if doc.get("version") != VERSION:
-        raise VoxSpaceError(f"{SOURCE}: version {doc.get('version')!r} is not supported (this kit reads {VERSION})")
+    version = doc.get("version")
+    if version not in READS:
+        raise VoxSpaceError(f"{SOURCE}: version {version!r} is not supported (this kit reads {', '.join(map(str, READS))})")
     man = doc.get("manifest", {})
     if not isinstance(man, dict) or "scene" in man or "format" in man:
         raise VoxSpaceError("manifest must be an object of space.json fields, without format or scene")
@@ -440,13 +489,31 @@ def check(doc) -> dict:
         if not isinstance(mats, dict) or any(k not in MATERIALS or k == "voxel" for k in mats):
             raise VoxSpaceError(f"{w}.materials maps \"glow\" or \"water\" to lists of colour numbers (1-255)")
         for k, v in mats.items():
-            if not isinstance(v, list) or not all(isinstance(c, int) and 1 <= c <= 255 for c in v):
+            if not isinstance(v, list):
                 raise VoxSpaceError(f"{w}.materials.{k} must list colour numbers 1-255")
+            for j, entry in enumerate(v):
+                _material_entry(entry, k, f"{w}.materials.{k}[{j}]", version)
         if layer.get("collide", "auto") not in COLLIDE:
             raise VoxSpaceError(f"{w}.collide must be \"auto\" or \"none\"")
         for k in ("visible_from", "visible_until", "chunk"):
             if k in layer:
                 _num(layer[k], f"{w}.{k}", positive=k == "chunk")
+    lights = doc.get("lights", [])
+    if lights and version < 2:
+        raise VoxSpaceError(f"lights needs {SOURCE} version 2")
+    if not isinstance(lights, list):
+        raise VoxSpaceError("lights must be a list")
+    seen_lights = set()
+    for i, lt in enumerate(lights):
+        if not isinstance(lt, dict):
+            raise VoxSpaceError(f"lights[{i}] must be an object")
+        try:
+            check_light(lt, f"lights[{i}]")
+        except LightError as e:
+            raise VoxSpaceError(str(e)) from None
+        if lt["name"] in seen_lights:
+            raise VoxSpaceError(f"lights[{i}].name {lt['name']!r} is used twice")
+        seen_lights.add(lt["name"])
     for kind in ("colliders", "spawns", "portals", "views"):
         items = doc.get(kind, [])
         if not isinstance(items, list):
@@ -553,6 +620,8 @@ class VoxSpaceScene(SpaceScene):
                             layer.get("chunk", 16.0))
             if layer.get("collide", "auto") == "auto":
                 self.auto_colliders += add_auto_colliders(self, layer["name"], grid)
+        for lt in d.get("lights", []):
+            self.light(lt["name"], lt["position"], **{k: v for k, v in lt.items() if k not in ("name", "position")})
         for c in d.get("colliders", []):
             yaw = c.get("yaw", 0.0)
             if "box" in c:
@@ -627,10 +696,16 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
         if any(origin):
             entry["origin"] = list(origin)
         mats = {}
-        for i in range(1, len(grid.palette)):
-            kind = grid.palette.material[i]
+        pal = grid.palette
+        for i in range(1, len(pal)):
+            kind = pal.material[i]
             if kind != "voxel":
-                mats.setdefault(kind, []).append(i)
+                item = i
+                if i in pal.flow:
+                    item = {"index": i, "flow": [r(v) for v in pal.flow[i]]}
+                elif i in pal.light:
+                    item = {"index": i, "light": dict(pal.light[i]) or True}
+                mats.setdefault(kind, []).append(item)
         if mats:
             entry["materials"] = dict(sorted(mats.items()))
         entry["collide"] = (collide or {}).get(layer["name"], "none")
@@ -681,8 +756,18 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
     doc["portals"] = portals
     doc["views"] = [{"name": v["name"], "eye": _clean(v["eye"]), "target": _clean(v["target"]), "fov": r(float(v["fov"]))}
                    for v in scene.views]
+    if scene.lights:
+        doc["lights"] = [_light_source(lt) for lt in scene.lights]
     save(folder, doc)
     return notes
+
+
+def _light_source(lt: dict) -> dict:
+    """A light as voxspace.json lists it: only what differs from the defaults."""
+    out = {"name": lt["name"], "type": lt["type"], "position": _clean(lt["position"])}
+    keys = [k for k in LIGHT_DEFAULTS if lt["type"] == "spot" or k not in ("yaw", "pitch", "angle")]
+    out.update({k: lt[k] for k in keys if lt[k] != LIGHT_DEFAULTS[k]})
+    return out
 
 
 # ---------------------------------------------------------------------------

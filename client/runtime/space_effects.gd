@@ -1,0 +1,42 @@
+class_name SpaceEffects
+extends Node
+## The open space's water and lamps (v0.2 M8-B): owns SpaceWater and
+## SpaceLights and keeps them in step with the space's scene and streamed
+## chunks, the quality tier and the sky's darkness.
+
+var water: SpaceWater
+var lights: SpaceLights
+
+
+func attach(runtime: SpaceRuntime, avatar: AvatarController, look: SpaceEnvironment, quality: QualityManager) -> void:
+	water = SpaceWater.new()
+	water.name = "Water"
+	water.avatar = avatar
+	water.environment = look
+	add_child(water)
+	lights = SpaceLights.new()
+	lights.name = "Lights"
+	lights.environment = look
+	add_child(lights)
+	lights.set_quality(quality.tier)
+	quality.tier_changed.connect(lights.set_quality)
+	look.darkness_changed.connect(lights.set_darkness)
+	runtime.loaded.connect(_on_loaded)
+	if runtime.chunks:
+		runtime.chunks.chunk_loaded.connect(_on_chunk)
+	runtime.closed.connect(water.clear)
+	runtime.closed.connect(lights.clear)
+
+
+## A scene came in: the space's root or a streamed chunk.
+func add(root: Node3D) -> void:
+	water.add(root)
+	lights.add(root)
+
+
+func _on_loaded(_url: String, _m: Dictionary, root: Node3D, _at: Transform3D, _info: SpaceInfo) -> void:
+	add(root)
+
+
+func _on_chunk(_id: String, root: Node3D) -> void:
+	add(root)

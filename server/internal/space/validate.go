@@ -330,6 +330,11 @@ func checkFile(root *os.Root, label string, a *Asset, tier Tier, rep *Report) {
 	for _, note := range st.Notes {
 		rep.Notes = append(rep.Notes, fmt.Sprintf("%s %q: %s", label, name, note))
 	}
+	for _, m := range st.LitMeshes {
+		rep.addf("%s %q: mesh %q is reached by %d %s lights; phones light a mesh with at most %d, "+
+			"so shorten their ranges, use fewer, or split the mesh", label, name, m.Node, m.Lights, m.Kind,
+			gltfstat.MaxLightsPerMesh)
+	}
 	checkBudget(label, size, st, tier, rep)
 }
 

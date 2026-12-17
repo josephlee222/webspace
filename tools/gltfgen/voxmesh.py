@@ -10,6 +10,13 @@ The mesh is cut into square chunks (16 m by default) along X and Z, so
 the engine culls what is off screen, and each chunk has one part per
 material kind (voxel, water, glow).
 
+Water carries two more things for the app's water shader (v0.2 M8.7):
+TEXCOORD_1.x is 1 at the corners of a water surface that touch a solid
+cube at the water's level (shore foam, no depth texture needed), and
+TEXCOORD_0 is the colour's flow in metres a second (Palette.flow). Both
+sit where v0.1 apps never look (water has no grain texture), so older
+apps still draw the water as before.
+
     chunks = mesh_grid(grid)           # {(cx, cz): {"voxel": VoxMesh, ...}}
     tris = triangles(chunks)
 
@@ -47,6 +54,7 @@ class VoxMesh:
         self.nrm: list[tuple[float, float, float]] = []
         self.col: list[tuple[float, float, float]] = []
         self.uv: list[tuple[float, float]] = []
+        self.uv2: list[tuple[float, float]] = []  # water only: (shore, 0)
         self.idx: list[int] = []
         self._seen: dict[tuple, int] = {}
 
@@ -54,8 +62,8 @@ class VoxMesh:
     def triangles(self) -> int:
         return len(self.idx) // 3
 
-    def vert(self, p, n, c, uv) -> int:
-        key = (p, n, c, uv)
+    def vert(self, p, n, c, uv, uv2=None) -> int:
+        key = (p, n, c, uv, uv2)
         i = self._seen.get(key)
         if i is None:
             i = len(self.pos)
@@ -64,6 +72,8 @@ class VoxMesh:
             self.nrm.append(n)
             self.col.append(c)
             self.uv.append(uv)
+            if uv2 is not None:
+                self.uv2.append(uv2)
         return i
 
 
@@ -124,6 +134,10 @@ def mesh_grid(grid: VoxelGrid, chunk: float = 16.0, materials: dict[str, dict] |
     opaque = solid & ~transparent[v]
     v_kind = kind_id[v]
     linear = [(0.0, 0.0, 0.0)] + [pal.linear(i) for i in range(1, len(pal))]
+    is_water = np.array([False] + [m == "water" for m in pal.material[1:]], bool)
+    flow = [(0.0, 0.0)] * len(pal)
+    for i, f in pal.flow.items():
+        flow[i] = (r(f[0]), r(f[1]))
 
     out: dict[tuple[int, int], dict[str, VoxMesh]] = {}
     lo, vs = grid.lo, grid.voxel
@@ -160,7 +174,21 @@ def mesh_grid(grid: VoxelGrid, chunk: float = 16.0, materials: dict[str, dict] |
                 corners.append(level.astype(np.int32))
             ao = corners[0] | (corners[1] << 2) | (corners[2] << 4) | (corners[3] << 6)
             uniform = (corners[0] == corners[1]) & (corners[1] == corners[2]) & (corners[2] == corners[3])
-            key = np.where(exposed, v.astype(np.int32) * 256 + ao, -1)
+            if axis == 1 and sign > 0 and is_water.any():
+                # Shore: a solid cube beside the water, at its level, at a corner.
+                def beside(db: int, dc: int) -> np.ndarray:
+                    e = [0, 0, 0]
+                    e[b_ax] = db
+                    e[c_ax] = dc
+                    return _neighbour(opaque, tuple(e))
+
+                shore = []
+                for db, dc in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                    near = beside(db, 0) | beside(0, dc) | beside(db, dc)
+                    shore.append((near & is_water[v]).astype(np.int32))
+                ao = ao | (shore[0] << 8) | (shore[1] << 9) | (shore[2] << 10) | (shore[3] << 11)
+                uniform &= (shore[0] == shore[1]) & (shore[1] == shore[2]) & (shore[2] == shore[3])
+            key = np.where(exposed, v.astype(np.int64) * 4096 + ao, -1)
 
             # Slices across the face direction; rows along b, runs along c.
             order = (axis, b_ax, c_ax)
@@ -187,9 +215,11 @@ def mesh_grid(grid: VoxelGrid, chunk: float = 16.0, materials: dict[str, dict] |
             plane_off = 1 if sign > 0 else 0
 
             def emit(s: int, b0: int, b1: int, c0: int, c1: int, k: int) -> None:
-                colour = k // 256
-                aokey = k % 256
+                colour = k // 4096
+                aokey = k % 4096
                 levels = [(aokey >> (2 * q)) & 3 for q in range(4)]
+                shores = [(aokey >> (8 + q)) & 1 for q in range(4)]
+                water = bool(is_water[colour])
                 q = [0, 0, 0]
                 q[axis] = s
                 q[b_ax] = b0
@@ -198,7 +228,7 @@ def mesh_grid(grid: VoxelGrid, chunk: float = 16.0, materials: dict[str, dict] |
                 mesh = out.setdefault((cx, cz), {}).setdefault(kind[colour], VoxMesh())
                 rgb = linear[colour]
                 ids = []
-                for (bi, ci), lev in zip(((b0, c0), (b1, c0), (b1, c1), (b0, c1)), levels):
+                for (bi, ci), lev, shore in zip(((b0, c0), (b1, c0), (b1, c1), (b0, c1)), levels, shores):
                     p = [0, 0, 0]
                     p[axis] = s + plane_off
                     p[b_ax] = bi
@@ -206,8 +236,10 @@ def mesh_grid(grid: VoxelGrid, chunk: float = 16.0, materials: dict[str, dict] |
                     pos = (r(lo[0] + p[0] * vs), r(lo[1] + p[1] * vs), r(lo[2] + p[2] * vs))
                     shade = AO_LEVELS[lev]
                     col = (r(rgb[0] * shade), r(rgb[1] * shade), r(rgb[2] * shade))
-                    uv = (r(bi / GRAIN_SIZE), r(ci / GRAIN_SIZE))
-                    ids.append(mesh.vert(pos, normal, col, uv))
+                    if water:  # UV: flow, UV2: shore (the water shader has no grain)
+                        ids.append(mesh.vert(pos, normal, col, flow[colour], (float(shore), 0.0)))
+                    else:
+                        ids.append(mesh.vert(pos, normal, col, (r(bi / GRAIN_SIZE), r(ci / GRAIN_SIZE))))
                 a0, a1, a2, a3 = ids
                 # Split along the diagonal with the closer shading, so the
                 # darkening doesn't streak across the quad.

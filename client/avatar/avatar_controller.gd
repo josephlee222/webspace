@@ -33,6 +33,8 @@ const HEIGHT := 1.75
 ## How fast the visual catches up after a step-up pop, 1/s.
 @export var step_smoothing := 12.0
 @export var input: MoveInput
+## Multiplies walking and running speed: SpaceWater slows a wading avatar.
+var speed_scale := 1.0
 
 var state: State = State.IDLE
 var camera_rig: CameraRig
@@ -134,7 +136,7 @@ func _physics_process(delta: float) -> void:
 	var dir := Vector3(move.x, 0, move.y).rotated(Vector3.UP, yaw)
 	# Keys give full walk speed; an analog stick walks slower when barely
 	# pushed. Running (Shift, toggle or stick past 80%) is always full speed.
-	var speed := run_speed if running else walk_speed * move.length()
+	var speed := (run_speed if running else walk_speed * move.length()) * speed_scale
 	var target := dir.normalized() * speed if dir.length_squared() > 0.0001 else Vector3.ZERO
 
 	var on_floor := is_on_floor()

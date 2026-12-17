@@ -30,6 +30,14 @@ signal darkness_changed(amount: float)
 const MAX_SKY_SIDE := 8192
 const MAX_SKY_BYTES := 32 * 1024 * 1024
 const CUBEMAP_SHADER := preload("res://runtime/sky/sky_cubemap.gdshader")
+## Under water: exponential fog this dense (about 4 m of view).
+const UNDERWATER_FOG := 0.35
+## Bloom: how strong, and how bright a pixel must be to glow.
+const BLOOM_INTENSITY := 0.6
+const BLOOM_THRESHOLD := 0.9
+## Water's sky shine (WsWater.set_sky) and its colour without a sky.
+const WATER_SHINE := 0.8
+const DEFAULT_WATER_SKY := Color(0.72, 0.84, 0.94)
 
 var world: WorldEnvironment
 var sun: DirectionalLight3D
@@ -44,6 +52,8 @@ var clock: Callable = Time.get_unix_time_from_system
 var animated := true
 var quality_tier: SpaceSky.Tier = SpaceSky.Tier.HIGH
 var darkness := 0.0
+## The camera is under water (SpaceWater): fog takes the water's colour.
+var underwater := false
 
 var _base_env: Environment
 var _base_sun := {}
@@ -53,6 +63,8 @@ var _faces_url := ""  # the first cubemap face the open space wants
 var _cloud_offset := Vector2.ZERO
 var _clock_left := 0.0
 var _drift_left := 0.0
+var _water_color := Color.BLACK
+var _dry_fog := {}  # the fog to put back when the camera surfaces
 
 
 func _ready() -> void:
@@ -101,6 +113,7 @@ func apply(manifest: Dictionary) -> void:
 		_apply_ambient(env, look.get("ambient", {}))
 		_apply_fog(env, look.get("fog", {}))
 	_apply_sun(look.get("sun", {}))
+	_update_water_sky()
 
 
 ## Back to the app's own look (start page, a closed space).
@@ -111,9 +124,12 @@ func reset() -> void:
 	space_sky = null
 	set_process(false)
 	_set_darkness(0.0)
+	underwater = false
+	_dry_fog = {}
 	if world == null:
 		return
 	world.environment = _base_env
+	_update_water_sky()
 	if sun and not _base_sun.is_empty():
 		sun.transform.basis = _base_sun.basis
 		sun.light_color = _base_sun.color
@@ -148,6 +164,65 @@ func set_quality(tier: int) -> void:
 		space_sky.set_tier(quality_tier)
 		_tick_sky()
 		set_process(space_sky.moving() or space_sky.drift_interval() >= 0.0)
+	_update_water_sky()
+
+
+## SpaceLights: bloom (the Environment's glow) around bright lamps and
+## glowing cubes, from Medium quality.
+func set_bloom(on: bool) -> void:
+	if world == null or world.environment == null:
+		return
+	if not on and world.environment == _base_env:
+		return  # the app's own look has no bloom to turn off
+	var env := _own_environment()
+	env.glow_enabled = on
+	if on:
+		env.glow_intensity = BLOOM_INTENSITY
+		env.glow_bloom = 0.0
+		env.glow_hdr_threshold = BLOOM_THRESHOLD
+		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+
+
+## SpaceWater: the camera went under water (fog in the water's colour) or
+## came back up (the space's own fog returns).
+func set_underwater(on: bool, water_color: Color) -> void:
+	if world == null or on == underwater:
+		return
+	underwater = on
+	_water_color = water_color
+	var env := _own_environment()
+	if on:
+		_dry_fog = {"enabled": env.fog_enabled, "color": env.fog_light_color, "density": env.fog_density,
+			"sky": env.fog_sky_affect, "mode": env.fog_mode}
+		_apply_underwater(env)
+	elif not _dry_fog.is_empty():
+		env.fog_enabled = _dry_fog.enabled
+		env.fog_light_color = _dry_fog.color
+		env.fog_density = _dry_fog.density
+		env.fog_sky_affect = _dry_fog.sky
+		env.fog_mode = _dry_fog.mode
+		_dry_fog = {}
+
+
+func _apply_underwater(env: Environment) -> void:
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	env.fog_light_color = _water_color.darkened(0.35)
+	env.fog_density = UNDERWATER_FOG
+	env.fog_sky_affect = 1.0
+
+
+## The colour water shines with at grazing angles: the sky's horizon. No
+## shine on Low quality (the water stays its own colour).
+func _update_water_sky() -> void:
+	var horizon := DEFAULT_WATER_SKY
+	if space_sky and space_sky.look.has("horizon"):
+		horizon = space_sky.look.horizon
+	elif world and world.environment and world.environment.sky:
+		var m := world.environment.sky.sky_material as ProceduralSkyMaterial
+		if m:
+			horizon = m.sky_horizon_color
+	WsWater.set_sky(horizon, 0.0 if quality_tier == SpaceSky.Tier.LOW else WATER_SHINE)
 
 
 func _process(delta: float) -> void:
@@ -171,8 +246,12 @@ func _tick_sky() -> void:
 	if space_sky == null or world == null:
 		return
 	_clock_left = space_sky.clock_interval()
-	space_sky.apply(space_sky.look_at(float(clock.call())), _own_environment(), sun)
+	var env := _own_environment()
+	space_sky.apply(space_sky.look_at(float(clock.call())), env, sun)
+	if underwater:
+		_apply_underwater(env)  # the sky's fog must not clear the water's
 	_set_darkness(space_sky.darkness())
+	_update_water_sky()
 
 
 func _set_darkness(amount: float) -> void:
@@ -323,6 +402,7 @@ func _apply_sun(s: Dictionary) -> void:
 func _set_edges(crisp: bool) -> void:
 	if crisp != crisp_edges:
 		crisp_edges = crisp
+		WsWater.set_crisp(crisp)
 		edges_changed.emit(crisp)
 
 

@@ -107,7 +107,11 @@ static func _text_width(c: Control) -> float:
 	elif c is Button:
 		var b := c as Button
 		if b.autowrap_mode != TextServer.AUTOWRAP_OFF:
-			return 0.0  # clipped or trimmed text still counts: kit buttons never cut it
+			return 0.0
+		# Clipped or trimmed text still counts (kit buttons never cut it),
+		# unless it ends in "…" and the tooltip has it whole (browser tabs).
+		if b.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING and b.tooltip_text.begins_with(b.text):
+			return 0.0
 		text = b.text
 		font = b.get_theme_font(&"font")
 		font_size = b.get_theme_font_size(&"font_size")

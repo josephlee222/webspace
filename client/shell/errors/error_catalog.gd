@@ -4,7 +4,7 @@ extends RefCounted
 ## navigation errors from SpaceRuntime and the room problems from
 ## PresenceSync. Each kind has an icon, a title, a sentence that names the
 ## host and says what to do, up to two actions, and a tone. describe() fills
-## in the address; screens (ErrorPage, RoomNotice) only lay it out.
+## in the address; screens (ErrorScreen, RoomNotice) only lay it out.
 ##
 ## To add a kind: add an entry here; test_errors.gd fails if SpaceRuntime
 ## or PresenceSync can emit a kind with no entry.

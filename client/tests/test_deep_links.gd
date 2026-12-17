@@ -39,7 +39,7 @@ func test_inbox_caps_pending_links() -> void:
 
 func test_main_opens_a_deep_link() -> void:
 	DeepLinkInbox.take()
-	var main: Node = load("res://shell/main.tscn").instantiate()
+	var main: Node = load("res://app/app.tscn").instantiate()
 	add_child_autofree(main)
 	var links: DeepLinks = main.get_node("DeepLinks")
 	watch_signals(main.runtime)

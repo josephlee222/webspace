@@ -33,7 +33,7 @@ const MAX_LINES := 350
 
 ## Folders whose scripts are views (res:// paths). In res://screens, a
 ## screen's model (*_model.gd) is not a view: services belong there.
-const VIEWS := ["res://shell", "res://screens"]
+const VIEWS := ["res://shell", "res://hud", "res://screens"]
 const MODEL_SUFFIX := "_model.gd"
 ## App code that is not a view (the router and Screen base open and close
 ## screens): only its class names count, for kit_knows_app.
@@ -57,22 +57,19 @@ const KIT_SKIP := ["res://ui/gallery/arch_lint.gd", "res://ui/gallery/ui_lint.gd
 
 ## Script (res:// path) -> rules it may still break, as of S0.
 const ALLOWED := {
-	"res://shell/browser_shell.gd": ["color_literal", "dp_literal", "long_file", "opens_itself", "raw_container", "services_in_view"],
-	"res://shell/chat_composer.gd": ["raw_container"],
-	"res://shell/chat_panel.gd": ["dp_literal", "long_file", "opens_itself", "raw_container", "services_in_view"],
+	"res://hud/browser_shell.gd": ["opens_itself", "services_in_view"],
+	"res://hud/chat/chat_panel.gd": ["opens_itself"],
+	"res://hud/hud_layout.gd": ["dp_literal", "raw_container"],
+	"res://hud/portal_card.gd": ["dp_literal", "opens_itself", "raw_container", "services_in_view"],
+	"res://hud/room_notice.gd": ["dp_literal", "opens_itself", "raw_container", "services_in_view"],
 	"res://shell/debug/debug_panel.gd": ["dp_literal", "long_file", "opens_itself", "raw_container", "services_in_view"],
 	"res://shell/debug/frame_graph.gd": ["color_literal", "dp_literal"],
-	"res://shell/errors/error_page.gd": ["color_literal", "dp_literal", "opens_itself", "raw_container", "services_in_view"],
-	"res://shell/errors/room_notice.gd": ["dp_literal", "opens_itself", "raw_container", "services_in_view"],
-	"res://shell/layout/hud_layout.gd": ["dp_literal", "raw_container"],
-	"res://shell/main.gd": ["color_literal", "long_file", "opens_itself", "services_in_view"],
-	"res://shell/portal_card.gd": ["dp_literal", "opens_itself", "raw_container", "services_in_view"],
 	"res://shell/settings/remap_list.gd": ["raw_container", "services_in_view"],
 	"res://ui/ui.gd": ["kit_knows_app"],
 }
 
 
-## Every rule each script breaks: {"res://shell/main.gd": {"color_literal": [12]}}.
+## Every rule each script breaks: {"res://shell/chat_panel.gd": {"dp_literal": [12]}}.
 static func scan(views: Array = VIEWS, kit := KIT) -> Dictionary:
 	var compiled := {}
 	for rule: String in RULES:

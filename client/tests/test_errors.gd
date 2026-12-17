@@ -42,13 +42,19 @@ func test_typo_suggestions() -> void:
 	assert_does_not_have(without.actions, "open_suggestion", "no suggestion, no button")
 
 
-func _page() -> ErrorPage:
+func _page() -> ErrorScreen:
 	var holder := _holder(Vector2(400, 800))
-	var page := ErrorPage.new()
-	page.candidates = func() -> PackedStringArray: return PackedStringArray()
+	var page := ErrorScreen.new()
+	var m := ErrorModel.new()
+	m.candidates = func() -> PackedStringArray: return PackedStringArray()
+	m.use_runtime(_runtime)
+	page.model = m
 	holder.add_child(page)
-	page.attach(_runtime)
 	return page
+
+
+func _show(page: ErrorScreen, kind: String, message: String, url: String) -> void:
+	page.open({kind = kind, message = message, url = url})
 
 
 func _holder(size: Vector2) -> Control:
@@ -60,7 +66,7 @@ func _holder(size: Vector2) -> Control:
 
 func test_page_lays_out_the_problem() -> void:
 	var page := _page()
-	page.show_problem("not_secure", "", "http://example.com/plaza")
+	_show(page, "not_secure", "", "http://example.com/plaza")
 	assert_true(page.visible)
 	assert_eq(page.title_label.text, "Not secure")
 	assert_eq(page.buttons.get_child_count(), 2)
@@ -74,67 +80,81 @@ func test_page_lays_out_the_problem() -> void:
 	assert_true(page.details.visible and page.copy_button.is_visible_in_tree(), "details open on tap")
 	assert_string_contains(page.details_label.text, "example.com")
 	# The icon disc is a kit Thumbnail in the problem's colour (U4).
-	assert_eq(page.icon_disc.fallback_icon, StringName(page.info.icon))
-	assert_eq(page.icon_disc.fallback_icon_color, Ui.color(page.info.tone))
+	var info: Dictionary = page.model.info
+	assert_eq(page.icon_disc.fallback_icon, StringName(info.icon))
+	assert_eq(page.icon_disc.fallback_icon_color, Ui.color(info.tone))
 	page.details_button.button_pressed = false
 	assert_false(page.details.visible, "and close again")
 
 
-func test_try_https_and_retry_reopen() -> void:
+func test_buttons_run_the_model() -> void:
 	var page := _page()
-	page.show_problem("not_secure", "", "http://127.0.0.1:1/plaza")
+	_show(page, "not_secure", "", "http://127.0.0.1:1/plaza")
 	watch_signals(_runtime)
-	page.run("try_https")
+	page.button("try_https").pressed.emit()
 	assert_signal_emitted(_runtime, "state_changed", "opening https://")
-	assert_false(page.visible, "the page goes when the next try starts")
 
 
 func test_network_errors_retry_when_the_server_answers() -> void:
 	var page := _page()
+	var m := page.model as ErrorModel
 	var asked: Array[String] = []
 	var answer := [false]
-	page.probe = func(address: String, done: Callable) -> void:
+	m.probe = func(address: String, done: Callable) -> void:
 		asked.append(address)
 		done.call(answer[0])
-	page.show_problem("network", "connection refused", "https://127.0.0.1:1/plaza")
+	_show(page, "network", "connection refused", "https://127.0.0.1:1/plaza")
 	assert_true(page.retry_label.visible, "says it will try again")
-	page._wait = 0.0
+	m.wait = 0.0
 	page._process(0.01)
 	assert_eq(asked.size(), 1, "probed once")
-	assert_true(page.visible, "still down: the page stays")
-	assert_almost_eq(page._wait, ErrorPage.BACKOFF[1], 0.01, "waits longer next time")
+	assert_true(m.retrying, "still down: it keeps trying")
+	assert_almost_eq(m.wait, ErrorModel.BACKOFF[1], 0.01, "waits longer next time")
 	answer[0] = true
 	watch_signals(_runtime)
-	page._wait = 0.0
-	page._process(0.01)
+	m.wait = 0.0
+	m.tick(0.01)
 	assert_eq(asked.size(), 2)
 	assert_signal_emitted(_runtime, "state_changed", "back online: opens the space again")
 
 
+func test_closed_page_stops_trying() -> void:
+	var page := _page()
+	var m := page.model as ErrorModel
+	var asked := [0]
+	m.probe = func(_a: String, _d: Callable) -> void: asked[0] += 1
+	_show(page, "network", "", "https://127.0.0.1:1/plaza")
+	page.close()
+	m.wait = 0.0
+	m.tick(0.01)
+	assert_eq(asked[0], 0, "no probes once it has gone")
+
+
 func test_pages_without_retry_do_not_probe() -> void:
 	var page := _page()
+	var m := page.model as ErrorModel
 	var asked := [0]
-	page.probe = func(_a: String, _d: Callable) -> void: asked[0] += 1
-	page.show_problem("invalid_manifest", "bad json", "https://example.com/plaza")
+	m.probe = func(_a: String, _d: Callable) -> void: asked[0] += 1
+	_show(page, "invalid_manifest", "bad json", "https://example.com/plaza")
 	assert_false(page.retry_label.visible)
-	page._process(60.0)
+	m.tick(60.0)
 	assert_eq(asked[0], 0)
 
 
 func test_back_without_history_goes_home() -> void:
 	var page := _page()
-	watch_signals(page)
-	page.show_problem("http_error", "500", "https://example.com/plaza")
-	page.run("back")
-	assert_signal_emitted(page, "home_requested")
+	watch_signals(page.model)
+	_show(page, "http_error", "500", "https://example.com/plaza")
+	page.model.run("back")
+	assert_signal_emitted(page.model, "home_requested")
 
 
 func test_storage_button_opens_storage_settings() -> void:
 	var page := _page()
-	watch_signals(page)
-	page.show_problem("too_large", "", "https://example.com/city")
-	page.run("storage_settings")
-	assert_signal_emitted_with_parameters(page, "settings_requested", ["storage"])
+	watch_signals(page.model)
+	_show(page, "too_large", "", "https://example.com/city")
+	page.model.run("storage_settings")
+	assert_signal_emitted_with_parameters(page.model, "settings_requested", ["storage"])
 
 
 # --- room problems ------------------------------------------------------------

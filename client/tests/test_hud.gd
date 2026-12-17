@@ -107,13 +107,13 @@ func test_chat_bar_sits_on_the_keyboard() -> void:
 
 
 func test_back_closes_sheets_then_goes_back_then_home() -> void:
-	var main: Node = load("res://shell/main.tscn").instantiate()
+	var main: Node = load("res://app/app.tscn").instantiate()
 	main.args_override = PackedStringArray(["--space=" + TestSamples.plaza_glb()])
 	main.settings_path = OS.get_cache_dir().path_join("webspace-gut-back-%d.cfg" % Time.get_ticks_usec())
 	add_child_autofree(main)
 	await wait_process_frames(2)
 	main.show_settings("")
-	main.show_history()
+	Router.open(&"history")
 	assert_true(main.settings.is_open() and main.history_screen.is_open())
 	main.handle_back()
 	assert_false(main.settings.is_open() and not Motion.is_animating(main.settings), "settings drew last: closed first")
@@ -123,8 +123,8 @@ func test_back_closes_sheets_then_goes_back_then_home() -> void:
 	Motion.finish_now(main.history_screen.sheet)
 	assert_false(main.history_screen.is_open())
 	main.handle_back()
-	assert_false(main._on_start, "no history: the first Back only warns")
+	assert_false(main.nav.on_start, "no history: the first Back only warns")
 	main.handle_back()
-	assert_true(main._on_start, "nothing to close and no history: Back twice goes to the start page")
+	assert_true(main.nav.on_start, "nothing to close and no history: Back twice goes to the start page")
 	get_viewport().disable_3d = false
 	OS.low_processor_usage_mode = false

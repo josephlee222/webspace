@@ -158,7 +158,7 @@ plan, bundle S1). Each lives in `client/screens/<name>/` as two scripts:
   override `present()`/`conceal()` when it wraps a `Sheet`.
 - `<name>_model.gd` (`extends ScreenModel`): data and actions. It reads
   services from `Services` (`Services.places`, or `Services.find(name)`),
-  emits signals main listens to (`MenuModel.command`,
+  emits signals the app listens to (`MenuModel.command`,
   `HistoryModel.open_requested`), and calls `notify_changed()` after a
   change; `changed` fires once per frame however many changes came in.
 
@@ -168,22 +168,25 @@ in `client/app/routes.gd` (screen, model, UiStack layer; `closable = false`
 for a screen Back never closes, like the start page in the HUD layer).
 Screens so far: `start` (HUD), `address` (phone address sheet, SHEET),
 `history` (SHEET), `settings` (PAGE), `download` (the mobile-data question,
-DIALOG) and `menu` (MENU). The error page joins them in S4.
+DIALOG), `menu` (MENU) and `error` (the error page, HUD layer, not
+closable). A route with `host = &"under_hud"` goes into the host mounted
+with `Router.mount(node, &"under_hud")`, which the app places under the
+in-space top bar, so the error page leaves Back and the address usable.
 
 **about: pages.** An address field that gets `about:history`,
 `about:settings` (`about:settings/display`, `about:settings/when-the-app-opens`
 open a section), `about:menu` or `about:start` (also `about:home`) opens
 that screen instead of a space: `Router.open_uri(text)` returns false for
-anything else. Pages are listed in `Routes.ABOUT`; main adds the ones it runs
+anything else. Pages are listed in `Routes.ABOUT`; the app adds the ones it runs
 itself through `Router.about_handlers`. Unknown `about:` names show a
 snackbar. They work in the address fields only, not from `webspace://`
 links: an outside link never drives the app's own pages. Models are made on
-first use, so main connects to them at start; views are made on first open
-into the host main mounts (`Router.mount`), and `Router.trim()` frees the
+first use, so the app connects to them at start; views are made on first open
+into the host the app mounts (`Router.mount`), and `Router.trim()` frees the
 views of closed screens on low memory (models stay, so a screen comes back
 as it was).
 
-**Back** goes through `Router.back()` (main's `handle_back()`): the screen
+**Back** goes through `Router.back()` (`App.handle_back()`): the screen
 that owns the top overlay gets `back()` first, then the top overlay closes
 (`UiStack.close_top()`), and with nothing open `Router.fallback_back` runs
 (back a space, to the start page, or out of the app). `test_router.gd` holds
@@ -202,7 +205,37 @@ visits this way.
 **Services and state.** `Services` maps names to services so tests can swap
 in fakes (`Services.provide(Services.PLACES, fake)`, then
 `Services.restore`). `AppState` holds app-wide state screens read
-(`AppState.in_space`); main writes it.
+(`AppState.in_space`, `AppState.compact` with `compact_changed`); the app
+writes it, and views bind to it (`Bind.on(self, AppState.compact_changed,
+set_compact)`) instead of being told.
+
+### The app and the in-space HUD (`client/app/`, `client/hud/`)
+
+`App` (`client/app/app.gd`, the main scene `app.tscn`; was `shell/main.gd`)
+is the composition root: it makes the runtime, avatar, presence, shell, chat
+and HUD, mounts the screens and wires them, under 250 lines with no UI logic.
+The rest lives in its parts:
+
+| Part | Does |
+| --- | --- |
+| `AppNavigation` (`app.nav`) | start page or space, opening addresses, files and the sample, Home, Back with nothing open, OS links, the mobile-data question, the error route, the curtain |
+| `HudController` (`app.hud_controller`) | HUD slots, jump button, stick hint, room notice, when touch controls show, orientation lock, camera follow, the tab strip's top inset, the status line |
+| `AppCommands` (`app.commands`) | shortcuts, the ⋯ menu's and address sheet's commands, Share |
+| `AppSettings` | binds the settings the app owns and calls every part's `bind_settings()` |
+
+In-space views sit in `client/hud/`, each a view over a model:
+
+- `BrowserShell` puts the top row together over a `SpaceModel` (the open
+  space's address, title, load phase and progress, picture, Back/Forward,
+  bookmark; it wraps `SpaceRuntime`): `SpaceToolbar` (the row),
+  `TitlePill` (phones), `LoadingCard`, plus address suggestions and the
+  `PortalCard`.
+- `ChatPanel` puts the chat together over a `ChatModel` (lines, unread,
+  people, mute, the over-world setting; it wraps `PresenceSync`): `ChatLog`
+  (over the world, and the input line on larger screens), `ChatComposer`
+  (the phone bar), `ChatHistory` (the phone's history panel, a `ListView`),
+  `PeopleSheet`. `ChatLine` makes one line's label.
+- `HudLayout` places them; `RoomNotice` shows room problems.
 
 ### Adding a screen
 
@@ -211,7 +244,8 @@ in fakes (`Services.provide(Services.PLACES, fake)`, then
    `client/app/routes.gd` and `client/tests/test_bookmarks_screen.gd`.
 2. Fill the model (data from `Services`, actions, `notify_changed()`), then
    the view's `build()` and `_render()` from the kit and `B`.
-3. Open it from main or a model signal with `Router.open(&"bookmarks")`.
+3. Open it from the app (usually `AppNavigation`) or a model signal with
+   `Router.open(&"bookmarks")`.
 4. Add a fixture state (`ScreenFixtures.STATES`) and run
    `python tools/build.py screens --update`, then `python tools/build.py lint`.
 
@@ -383,7 +417,7 @@ bundled with the app, which needs no network.
 
 It is the `start` screen (`client/screens/start/`): `StartModel` turns
 `Services.places` into bookmark and card rows and emits `open_requested`,
-`sample_requested`, `history_requested` and `settings_requested`, which main
+`sample_requested`, `history_requested` and `settings_requested`, which AppNavigation
 connects. Address suggestions here, in the phone's address sheet and in the
 desktop address bar are the kit's `SuggestList`, fed by
 `AddressModel.suggest(text, limit)`.
@@ -399,7 +433,7 @@ desktop toolbar is M6.13, phones get tabs from the menu in M6.11).
 
 ## Phone layout and HUD
 
-`HudLayout` (`client/shell/layout/`) places every in-space control. Controls
+`HudLayout` (`client/hud/`) places every in-space control. Controls
 register with a slot instead of anchoring themselves:
 
 | Slot | Phone (short side under 600 dp) | Larger screens |
@@ -420,7 +454,7 @@ every control takes taps over at least 48 dp (`Ui.touch_rect`, so a control draw
 - The ⋯ menu and a tap on the title pill open the `address` screen
   (`BrowserShell.open_address_sheet(typing)`): the address field with
   suggestions and chips for Forward, Reload, Bookmark, Share, Home and
-  Settings. The chips go to `main.run_command` like shortcuts
+  Settings. The chips go to `AppCommands.run` like shortcuts
   (`AddressModel.command`); `BrowserShell` greys out the ones that cannot run
   (`AddressModel.set_enabled`).
 - Chat on phones (P1) is a `ChatComposer`: one bar on the on-screen
@@ -449,7 +483,7 @@ every control takes taps over at least 48 dp (`Ui.touch_rect`, so a control draw
   gives a double vibration. Over the world, phones keep the last 3 lines,
   cut at 90 characters and fading after 6 s (10 s on larger screens); the
   history keeps 30, whole.
-- Android Back (`main.handle_back()`): closes the topmost open node in the
+- Android Back (`App.handle_back()`): closes the topmost open node in the
   `back_closable` group (sheets, chat, settings, room card), else goes back
   a space. In a space with no history the first Back shows "Press Back
   again to leave" and a second within 2 s goes to the start page. On the
@@ -507,11 +541,11 @@ func bind_settings() -> void:  # MoveInput
 ```
 
 Handlers go away with the object that made them. Parts of the app have a
-`bind_settings()` that main calls (QualityManager, MoveInput, DebugPanel,
+`bind_settings()` that `AppSettings` calls (QualityManager, MoveInput, DebugPanel,
 MouseLook, ChatPanel, PortalCard, PresenceSync, CrashReporter), so tests
 that build one alone don't pick up the person's settings; Motion binds
-itself; main binds only the kit's settings and the ones it owns (name,
-avatar, camera follows). `Settings.open(path)` switches files (main uses
+itself; `AppSettings` binds only the kit's settings and the ones the app
+owns (name, avatar, camera follows). `Settings.open(path)` switches files (the app uses
 `settings_path`; tests their own) and re-applies every handler.
 
 To add a setting: a key constant in `UserSettings`, an entry in
@@ -529,7 +563,7 @@ the 11 navigation kinds (`SpaceRuntime.ERROR_KINDS`) and the room problems
 sentence naming the host, and one or two actions. `test_errors.gd` fails if
 a kind has no entry.
 
-- `ErrorPage` shows navigation errors under the top bar: a `Thumbnail` disc
+- The `error` screen (`ErrorScreen` over `ErrorModel`, `client/screens/error/`) shows navigation errors under the top bar: a `Thumbnail` disc
   with the icon in the problem's tone, `Text` title and sentence, the
   actions, and a "Details" toggle that opens a `Banner` with Copy. "Space not found"
   suggests a bookmark or history address a typo away. Network and download
@@ -543,7 +577,7 @@ a kind has no entry.
 
 - Shortcuts live in one table, `Commands.LIST` (`client/shell/commands.gd`):
   id, label, key and modifiers (Ctrl is Cmd on macOS). Tooltips, the menu
-  and the controls list read their text from it; `main.run_command(id)`
+  and the controls list read their text from it; `AppCommands.run(id)`
   carries a command out (the shell runs Back, Forward, Reload, address,
   bookmark, history and settings itself). To add one: a row in the table
   and a branch in `run_command`.

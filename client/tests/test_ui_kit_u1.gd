@@ -239,7 +239,7 @@ func _main_in(size: Vector2, args: PackedStringArray) -> Node:
 	vp.size = Vector2i(size)
 	vp.disable_3d = true
 	add_child_autofree(vp)
-	var main: Node = load("res://shell/main.tscn").instantiate()
+	var main: Node = load("res://app/app.tscn").instantiate()
 	main.args_override = args
 	main.settings_path = _path
 	vp.add_child(main)
@@ -261,10 +261,12 @@ func test_real_screens_pass_the_audit() -> void:
 			for p in _audit(space): all.append("%s (%s): %s" % ["HUD", where, p])
 			space.get_parent().queue_free()
 			var h := _holder(size)
-			var page := ErrorPage.new()
-			page.candidates = func() -> PackedStringArray: return PackedStringArray()
+			var page := ErrorScreen.new()
+			var em := ErrorModel.new()
+			em.candidates = func() -> PackedStringArray: return PackedStringArray()
+			page.model = em
 			h.add_child(page)
-			page.show_problem("not_found", "", "https://x.example/a")
+			page.open({kind = "not_found", url = "https://x.example/a"})
 			await wait_process_frames(2)
 			for p in _audit(page): all.append("%s (%s): %s" % ["error page", where, p])
 			Settings.open(_path)

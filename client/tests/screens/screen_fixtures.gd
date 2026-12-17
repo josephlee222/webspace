@@ -1,7 +1,7 @@
 class_name ScreenFixtures
 extends RefCounted
 ## Fixture states for the screen catalog (UI structure plan, bundle S0).
-## Each state builds the real app (shell/main.tscn) the way a person would
+## Each state builds the real app (app/app.tscn) the way a person would
 ## reach that screen and returns it; the catalog then renders it at each
 ## size and theme in SHOTS and compares it with the committed baseline.
 ##
@@ -102,7 +102,7 @@ func _seed(with_bookmarks := true) -> void:
 
 
 func _main(args := PackedStringArray(["--no-start-args"])) -> Node:
-	var main: Node = load("res://shell/main.tscn").instantiate()
+	var main: Node = load("res://app/app.tscn").instantiate()
 	main.args_override = args
 	main.settings_path = settings_path
 	host.add_child(main)
@@ -134,14 +134,14 @@ func start_places() -> Node:
 func history() -> Node:
 	_seed()
 	var main := await _start()
-	main.show_history()
+	Router.open(&"history")
 	await _frames(4)
 	return main
 
 
 func history_empty() -> Node:
 	var main := await _start()
-	main.show_history()
+	Router.open(&"history")
 	await _frames(4)
 	return main
 
@@ -155,7 +155,7 @@ func history_clear_dialog() -> Node:
 
 func menu() -> Node:
 	var main := await _start()
-	main.open_menu()
+	main.commands.open_menu()
 	await _frames(4)
 	return main
 
@@ -194,9 +194,9 @@ func address_sheet() -> Node:
 func _error(kind: String, url: String) -> Node:
 	_seed()
 	var main := await _start()
-	main._show_start_page(false)
-	main.shell.error_page.show_problem(kind, "", url)
-	main.shell.error_page.set_process(false)  # hold the retry countdown still
+	main.nav.show_start(false)
+	Router.open(&"error", {kind = kind, url = url})
+	Router.screen(&"error").set_process(false)  # hold the retry countdown still
 	await _frames(4)
 	return main
 
@@ -227,14 +227,14 @@ func space_hud() -> Node:
 
 func space_room_full() -> Node:
 	var main := await _space()
-	main.room_notice.show_problem("room_full", "")
+	main.hud_controller.room_notice.show_problem("room_full", "")
 	await _frames(4)
 	return main
 
 
 func space_connection_lost() -> Node:
 	var main := await _space()
-	main.room_notice.show_problem("connection_lost", "")
-	main.room_notice.set_process(false)  # hold the reconnect countdown still
+	main.hud_controller.room_notice.show_problem("connection_lost", "")
+	main.hud_controller.room_notice.set_process(false)  # hold the reconnect countdown still
 	await _frames(4)
 	return main

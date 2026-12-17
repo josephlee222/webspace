@@ -118,7 +118,7 @@ func test_chat_history_stays_inside_the_safe_area() -> void:
 	var r := chat.chat_sheet.get_rect()
 	assert_gte(r.position.y, 0.0, "the top stays on screen")
 	assert_lte(r.end.y, 360.0 - 200.0, "above the keyboard")
-	assert_gte(chat.sheet_scroll.size.y, Ui.dp(ChatPanel.SHEET_LOG_MIN_DP) - 0.5, "two lines left")
+	assert_gte(chat.sheet_scroll.size.y, Ui.dp(ChatHistory.LOG_MIN_DP) - 0.5, "two lines left")
 	assert_lte(r.size.x, 891.0 * ChatPanel.HISTORY_SHARE + 0.5, "a panel on the left: the world shows on the right")
 	kb[0] = 0.0
 	chat._place_sheet()
@@ -137,16 +137,16 @@ func test_the_same_link_opens_twice() -> void:
 
 
 func test_back_in_a_space_without_history_asks_twice() -> void:
-	var main: Node = load("res://shell/main.tscn").instantiate()
+	var main: Node = load("res://app/app.tscn").instantiate()
 	main.args_override = PackedStringArray(["--space=" + TestSamples.plaza_glb()])
 	main.settings_path = OS.get_cache_dir().path_join("webspace-gut-a1-%d.cfg" % Time.get_ticks_usec())
 	add_child_autofree(main)
 	await wait_until(func() -> bool: return main.runtime.state == SpaceRuntime.State.READY, 10.0)
 	main.handle_back()
-	assert_false(main._on_start, "the first Back only warns")
+	assert_false(main.nav.on_start, "the first Back only warns")
 	assert_eq(Snackbar.current().label.text, "Press Back again to leave")
 	main.handle_back()
-	assert_true(main._on_start, "the second, soon after, leaves")
+	assert_true(main.nav.on_start, "the second, soon after, leaves")
 	get_viewport().disable_3d = false
 	OS.low_processor_usage_mode = false
 

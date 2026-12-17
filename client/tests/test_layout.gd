@@ -40,12 +40,12 @@ func test_reconnect_banner_keeps_its_width_after_a_narrow_start() -> void:
 	vp.size = Vector2i(411, 891)
 	vp.disable_3d = true
 	add_child_autofree(vp)
-	var main: Node = load("res://shell/main.tscn").instantiate()
+	var main: Node = load("res://app/app.tscn").instantiate()
 	main.args_override = PackedStringArray(["--space=" + TestSamples.plaza_glb()])
 	vp.add_child(main)
 	await _await_space(main)
-	var banner: Banner = main.room_notice.banner
-	main.room_notice.show_problem("connection_lost", "")
+	var banner: Banner = main.hud_controller.room_notice.banner
+	main.hud_controller.room_notice.show_problem("connection_lost", "")
 	Motion.finish_now(banner)
 	banner.size = Vector2(100, banner.size.y)  # the narrow first layout
 	banner._fit()
@@ -64,7 +64,7 @@ func _check(screen: String, spec: Dictionary) -> void:
 	vp.disable_3d = true  # the layout is all this checks
 	add_child_autofree(vp)
 	# gdlint:ignore = duplicated-load
-	var main: Node = load("res://shell/main.tscn").instantiate()
+	var main: Node = load("res://app/app.tscn").instantiate()
 	main.args_override = PackedStringArray(["--space=" + TestSamples.plaza_glb()])
 	vp.add_child(main)
 	await _await_space(main)
@@ -76,33 +76,33 @@ func _check(screen: String, spec: Dictionary) -> void:
 	main.ui.offset_bottom = -safe.w
 	main.touch.always_show = true
 	InputMode.current = InputMode.Kind.TOUCH
-	main._update_touch()
+	main.hud_controller.update_touch()
 	main.chat._show_room_ui(true)
 	main.chat.people_chip.text = "● 3 here"
-	main.room_notice.show_problem("connection_lost", "")
-	Motion.finish_now(main.room_notice.banner)
+	main.hud_controller.room_notice.show_problem("connection_lost", "")
+	Motion.finish_now(main.hud_controller.room_notice.banner)
 	await wait_process_frames(3)
-	assert_true(main.room_notice.banner.visible, "%s: the banner shows" % screen)
+	assert_true(main.hud_controller.room_notice.banner.visible, "%s: the banner shows" % screen)
 
 	var compact: bool = Ui.is_compact(vp)
 	assert_eq(compact, screen.begins_with("phone"), "%s: compact layout" % screen)
 	assert_eq(main.shell.compact, compact, "%s: the bar follows" % screen)
-	assert_eq(main.shell.title_pill.visible, compact, "%s: title pill on phones only" % screen)
+	assert_eq(main.shell.bar.pill.visible, compact, "%s: title pill on phones only" % screen)
 	assert_eq(main.shell.address.visible, not compact, "%s: address field on larger screens" % screen)
 	if compact:
 		# Back, a two-line pill as wide as its text, then ⋯, side by side.
 		var shell: BrowserShell = main.shell
-		var back := shell.back_button.get_global_rect()
-		var pill := shell.title_pill.get_global_rect()
-		var menu := shell.menu_button.get_global_rect()
+		var back := shell.bar.back_button.get_global_rect()
+		var pill := shell.bar.pill.get_global_rect()
+		var menu := shell.bar.menu_button.get_global_rect()
 		assert_true(back.end.x <= pill.position.x + 0.5 and pill.end.x <= menu.position.x + 0.5,
 			"%s: back %s, pill %s and menu %s do not overlap" % [screen, back, pill, menu])
-		assert_lt(pill.size.x, Ui.dp(BrowserShell.PILL_MAX_DP) + Ui.dp(80), "%s: pill sized to its text" % screen)
-		assert_lt(shell.pill_title.get_global_rect().end.y, shell.pill_host.get_global_rect().end.y,
+		assert_lt(pill.size.x, Ui.dp(TitlePill.MAX_DP) + Ui.dp(80), "%s: pill sized to its text" % screen)
+		assert_lt(shell.bar.pill.title_label.get_global_rect().end.y, shell.bar.pill.host_label.get_global_rect().end.y,
 			"%s: address under the title" % screen)
 
 	var area := Rect2(Vector2(safe.x, safe.y), dp - Vector2(safe.x + safe.z, safe.y + safe.w))
-	var tappable: Array[Control] = [main.jump_button, main.chat.chat_button, main.chat.people_button]
+	var tappable: Array[Control] = [main.hud_controller.jump_button, main.chat.chat_button, main.chat.people_button]
 	# Phones show the count as a badge on People instead of the chip (P1).
 	assert_eq(main.chat.people_chip.visible, not compact, "%s: people chip on larger screens only" % screen)
 	if not compact:
@@ -122,8 +122,8 @@ func _check(screen: String, spec: Dictionary) -> void:
 	# Blocks that must not overlap: the top row, the banner, the chat lines,
 	# the thumb buttons and the stick hint.
 	var blocks: Array[Control] = [
-		main.shell.bar, main.room_notice.banner, main.jump_button,
-		main.chat.chat_button, main.chat.people_button, main.stick_hint,
+		main.shell.bar, main.hud_controller.room_notice.banner, main.hud_controller.jump_button,
+		main.chat.chat_button, main.chat.people_button, main.hud_controller.stick_hint,
 	]
 	if not compact:
 		blocks.append(main.chat.people_chip)
@@ -133,7 +133,7 @@ func _check(screen: String, spec: Dictionary) -> void:
 			var b := blocks[j].get_global_rect()
 			assert_false(a.intersects(b), "%s: %s %s overlaps %s %s" % [screen, blocks[i].name, a, blocks[j].name, b])
 	var log_rect: Rect2 = main.chat.log_root.get_global_rect()
-	for c: Control in [main.jump_button, main.chat.chat_button, main.chat.people_button, main.shell.bar]:
+	for c: Control in [main.hud_controller.jump_button, main.chat.chat_button, main.chat.people_button, main.shell.bar]:
 		assert_false(log_rect.intersects(c.get_global_rect()), "%s: chat lines clear of %s" % [screen, c.name])
 	if compact:
 		# P1: the chat over the world stays small on phones...
@@ -152,7 +152,7 @@ func _check(screen: String, spec: Dictionary) -> void:
 		var bar: Rect2 = main.chat.composer.get_global_rect()
 		# Spaces are landscape on phones (U9); portrait only has to fit.
 		if dp.x > dp.y:
-			assert_lte(bar.size.y, Ui.dp(ChatPanel.COMPOSER_MAX_DP), "%s: the chat bar and its lines stay small (%s)" % [screen, bar])
+			assert_lte(bar.size.y, Ui.dp(ChatComposer.MAX_DP), "%s: the chat bar and its lines stay small (%s)" % [screen, bar])
 		assert_lte(bar.end.y, dp.y - kb_dp + 0.5, "%s: above the keyboard (it rises from the screen's edge)" % screen)
 		assert_false(bar.intersects(main.shell.bar.get_global_rect()), "%s: the chat bar is clear of the top row" % screen)
 		main.chat.close()

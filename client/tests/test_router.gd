@@ -27,7 +27,7 @@ func _fallback() -> void:
 
 
 ## Each case: open these (in order), press Back once, then expect these
-## routes open, the menu's Resume or not, and the fallback or not. "dialog"
+## routes open, and the fallback or not. "dialog"
 ## is History's clear-all question; "drill2" is a screen two levels deep.
 ## Layers decide first (UiStack: sheet < page < dialog < menu), then the
 ## one opened last.
@@ -35,13 +35,13 @@ const BACK_ORDER := [
 	{open = [], left = [], fallback = 1},
 	{open = ["history"], left = [], fallback = 0},
 	{open = ["history", "dialog"], left = ["history"], fallback = 0},
-	{open = ["history", "menu"], left = ["history"], fallback = 0, resume = true},
-	{open = ["menu", "history"], left = ["history"], fallback = 0, resume = true},
+	{open = ["history", "menu"], left = ["history"], fallback = 0},
+	{open = ["menu", "history"], left = ["history"], fallback = 0},
 	{open = ["drill2"], left = ["drill"], fallback = 0},
 	{open = ["drill"], left = [], fallback = 0},
 	{open = ["history", "drill"], left = ["history"], fallback = 0},
 	{open = ["drill", "history"], left = ["history"], fallback = 0},  # pages sit above sheets
-	{open = ["drill2", "menu"], left = ["drill"], fallback = 0, resume = true},
+	{open = ["drill2", "menu"], left = ["drill"], fallback = 0},
 ]
 
 
@@ -51,8 +51,6 @@ func test_back_order() -> void:
 		Router.mount(host)
 		Router.fallback_back = _fallback
 		fallbacks = 0
-		var commands: Array[StringName] = []
-		(Router.model(&"menu") as MenuModel).command.connect(func(id: StringName) -> void: commands.append(id))
 		for what: String in case.open:
 			match what:
 				"dialog":
@@ -67,7 +65,6 @@ func test_back_order() -> void:
 		var left := Router.open_routes().map(func(id: StringName) -> String: return String(id))
 		assert_eq(left, case.left, "%s: left open" % [case.open])
 		assert_eq(fallbacks, case.fallback, "%s: fallback" % [case.open])
-		assert_eq(&"resume" in commands, case.get("resume", false), "%s: the menu resumes" % [case.open])
 		var h := Router.screen(&"history") as HistoryScreen
 		if is_instance_valid(h.dialog):
 			h.dialog.queue_free()
@@ -115,18 +112,17 @@ func test_model_changes_coalesce() -> void:
 	assert_eq(count[0], 2, "flush sends it now")
 
 
-func test_menu_hides_controls_when_narrow() -> void:
-	var menu := Router.open(&"menu", {in_space = false}) as MenuScreen
+func test_menu_lists_space_items_only_in_a_space() -> void:
+	var menu := Router.open(&"menu", {in_space = false, touch = false}) as MenuScreen
 	await wait_process_frames(2)
-	assert_true(menu.controls_column.visible, "beside the items at 1280 dp")
-	assert_false(menu.button(&"home").visible, "space items hidden outside a space")
-	host.size = Vector2(700, 720)
-	await wait_process_frames(2)
-	assert_false(menu.controls_column.visible, "items alone under 840 dp")
+	assert_not_null(menu.button(&"settings"))
+	assert_null(menu.button(&"home"), "space items left out outside a space")
+	Router.close(&"menu")
 	host.size = Vector2(400, 720)
-	await wait_process_frames(2)
-	var card := menu.find_child("Card", true, false) as Control
-	assert_lte(card.get_global_rect().end.x, host.get_global_rect().end.x + 1.0, "fits a 400 dp window")
+	menu = Router.open(&"menu", {in_space = true, touch = false}) as MenuScreen
+	await wait_process_frames(3)
+	assert_not_null(menu.button(&"home"))
+	assert_lte(menu.menu.panel.get_global_rect().end.x, host.get_global_rect().end.x + 1.0, "fits a 400 dp window")
 
 
 func test_size_classes() -> void:

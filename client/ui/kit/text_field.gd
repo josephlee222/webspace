@@ -18,6 +18,9 @@ signal text_changed(text: String)
 const KEYBOARD_URL := LineEdit.KEYBOARD_TYPE_URL
 const KEYBOARD_PASSWORD := LineEdit.KEYBOARD_TYPE_PASSWORD
 const KEYBOARD_TEXT := LineEdit.KEYBOARD_TYPE_DEFAULT
+## The leading icon's size and its inset from the field's start, in dp.
+const LEADING_ICON_DP := 18.0
+const LEADING_INSET_DP := 14.0
 
 var label: Label
 var edit: LineEdit
@@ -36,7 +39,20 @@ var _style := &""
 var clearable := true:
 	set(v):
 		clearable = v
-		edit.clear_button_enabled = v and not edit.secret and not read_only
+		_update_clear()
+## Shows the clear (x) button only while the field has focus (v0.2 M7.15):
+## an address bar at rest shows no ×.
+var clear_while_editing := false:
+	set(v):
+		clear_while_editing = v
+		_update_clear()
+## The leading icon's palette colour (&"warn" for an open lock).
+var leading_tone := &"muted":
+	set(v):
+		leading_tone = v
+		_refresh()
+## The leading icon as a button (set_leading_action), or null.
+var leading_button: IconButton
 ## Shown, selectable and copyable but not editable (v0.2 M7-A): a space's
 ## address in the site panel, a generated key. No clear button.
 var read_only := false:
@@ -44,7 +60,7 @@ var read_only := false:
 		read_only = v
 		edit.editable = not v
 		edit.select_all_on_focus = true
-		edit.clear_button_enabled = clearable and not edit.secret and not v
+		_update_clear()
 
 
 func _init() -> void:
@@ -58,6 +74,8 @@ func _init() -> void:
 	edit.select_all_on_focus = true
 	edit.focus_mode = Control.FOCUS_ALL
 	edit.text_submitted.connect(func(t: String) -> void: submitted.emit(t))
+	edit.focus_entered.connect(_update_clear)
+	edit.focus_exited.connect(_update_clear)
 	edit.text_changed.connect(func(t: String) -> void:
 		if _error != "":
 			error = ""  # typing clears the error
@@ -152,6 +170,21 @@ var leading_icon: StringName:
 		_refresh()
 
 
+## Makes the leading icon a button (the address bar's site button: lock or
+## warning, v0.2 M7.15). `tip` names it; `on_press` runs on a tap or click.
+func set_leading_action(tip: String, on_press: Callable) -> IconButton:
+	if leading_button == null:
+		leading_button = IconButton.make(_leading, tip, on_press)
+		leading_button.name = "LeadingButton"
+		leading_button.icon_size = LEADING_ICON_DP
+		edit.add_child(leading_button)
+	else:
+		leading_button.tooltip_text = tip
+		leading_button.accessibility_name = tip
+	_refresh()
+	return leading_button
+
+
 ## Puts an action button at the end of the field (send, go), pressed by a
 ## tap or by Enter. With `needs_text` it is disabled while the field is
 ## empty. Calling it again changes the icon, label or callback. Returns
@@ -230,13 +263,20 @@ func _refresh() -> void:
 		_icon.modulate = Ui.color(&"muted")
 		edit.add_child(_icon)
 	if _icon:
-		_icon.modulate = Ui.color(&"muted")
-		_icon.visible = _leading != &""
+		_icon.modulate = Ui.color(leading_tone)
+		_icon.visible = _leading != &"" and leading_button == null
 		if _leading != &"":
-			_icon.texture = Ui.icon(_leading, 18)
+			_icon.texture = Ui.icon(_leading, LEADING_ICON_DP)
 			_icon.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-			_icon.offset_left = Ui.dp(14)
-			_icon.offset_right = Ui.dp(14 + 18)
+			_icon.offset_left = Ui.dp(LEADING_INSET_DP)
+			_icon.offset_right = Ui.dp(LEADING_INSET_DP + LEADING_ICON_DP)
+	if leading_button:
+		leading_button.icon_name = _leading
+		leading_button.visible = _leading != &""
+		leading_button.modulate = Ui.color(leading_tone)
+		leading_button.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+		leading_button.offset_left = 0
+		leading_button.offset_right = Ui.dp(UiTokens.MIN_TOUCH)
 	var right := 0.0  # taken from the field's right end by buttons
 	if action:
 		action.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
@@ -253,7 +293,7 @@ func _refresh() -> void:
 	# theme's own padding.
 	for state in [&"normal", &"focus", &"read_only"]:
 		edit.remove_theme_stylebox_override(state)
-	var lead := Ui.dp(UiTokens.SPACE_LG + 18) if _leading != &"" else 0.0
+	var lead := Ui.dp(UiTokens.SPACE_LG + LEADING_ICON_DP) if _leading != &"" else 0.0
 	var trail := right - Ui.dp(UiTokens.SPACE_SM) if right > 0.0 else 0.0
 	if lead > 0.0 or trail > 0.0:
 		for state in [&"normal", &"focus", &"read_only"]:
@@ -261,4 +301,9 @@ func _refresh() -> void:
 			box.content_margin_left += lead
 			box.content_margin_right += trail
 			edit.add_theme_stylebox_override(state, box)
-	edit.clear_button_enabled = clearable and not edit.secret and not read_only
+	_update_clear()
+
+
+func _update_clear() -> void:
+	var editing := edit.has_focus() or not clear_while_editing
+	edit.clear_button_enabled = clearable and not edit.secret and not read_only and editing

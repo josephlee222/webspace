@@ -1,8 +1,8 @@
 class_name SpaceToolbar
 extends HBoxContainer
 ## The in-space top row (plan M2.8, U2, P1). Larger screens: Back, Forward,
-## Reload, Home, a "Not secure" chip, the address field, the bookmark star
-## and ⋯. Phones: Back, the TitlePill and ⋯ on their own discs; the rest is
+## Reload, Home, the address field (its lock or warning is the site button,
+## v0.2 M7.15), the bookmark star and ⋯. Phones: Back, the TitlePill and ⋯ on their own discs; the rest is
 ## in the address sheet. render() fills it from a SpaceModel; the buttons
 ## only ask (signals and the SpaceModel's actions), BrowserShell decides.
 
@@ -10,8 +10,10 @@ extends HBoxContainer
 signal typing_changed(typing: bool)
 signal home_pressed
 signal star_pressed
-## ⋯ (the menu on larger screens, the address sheet on phones).
+## ⋯: the app menu.
 signal menu_pressed
+## The lock (or warning, or file) at the start of the address: the site panel.
+signal site_pressed
 ## The title pill (phones): open the address sheet to type.
 signal pill_pressed
 ## Enter in the address field.
@@ -23,7 +25,6 @@ var back_button: IconButton
 var forward_button: IconButton
 var reload_button: IconButton
 var home_button: IconButton
-var secure_badge: StatusChip
 var address: TextField
 var star_button: IconButton
 var pill: TitlePill
@@ -41,10 +42,6 @@ func _init(model: SpaceModel = null) -> void:
 	forward_button = IconButton.make(&"chevron-right", Commands.tooltip(&"forward"), func() -> void: space.forward())
 	reload_button = IconButton.make(&"rotate-cw", Commands.tooltip(&"reload"), func() -> void: space.reload())
 	home_button = IconButton.make(&"house", Commands.tooltip(&"home"), home_pressed.emit)
-	secure_badge = B.named(StatusChip.make("Not secure", &"lock-open", &"warn"), "NotSecure")
-	secure_badge.tooltip_text = "This space is sent unencrypted (http://)"
-	secure_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	secure_badge.visible = false
 	address = B.named(TextField.new(), "Address")
 	address.edit_style = &"AddressEdit"
 	address.leading_icon = &"search"
@@ -53,6 +50,8 @@ func _init(model: SpaceModel = null) -> void:
 	address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	address.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	address.keyboard = TextField.KEYBOARD_URL
+	address.clear_while_editing = true  # no × on an address at rest (review D4)
+	address.set_leading_action(Commands.label(&"site_info"), site_pressed.emit)
 	address.submitted.connect(submitted.emit)
 	address.edit.focus_entered.connect(typing_changed.emit.bind(true))
 	address.edit.focus_exited.connect(typing_changed.emit.bind(false))
@@ -62,7 +61,7 @@ func _init(model: SpaceModel = null) -> void:
 	pill.pressed.connect(pill_pressed.emit)
 	menu_button = B.named(IconButton.make(&"ellipsis", B.shortcut_tip("Menu", "Esc"), menu_pressed.emit), "Menu")
 	menu_button.style = &"ChipButton"
-	B.add(self, [back_button, forward_button, reload_button, home_button, secure_badge, pill, address,
+	B.add(self, [back_button, forward_button, reload_button, home_button, pill, address,
 		star_button, menu_button])
 	set_compact(false)
 
@@ -96,11 +95,12 @@ func render() -> void:
 	var url := space.url
 	if not address.edit.has_focus():  # never under the person's typing
 		address.text = space.shown_address()
-	# The field keeps the connection's lock after a failure; the error page
-	# below says what went wrong.
-	address.leading_icon = &"file-text" if space.is_local_file() else (
-		&"search" if url == "" else (&"lock-open" if space.insecure() else &"lock"))
-	secure_badge.visible = space.insecure() and not compact
+	# One site button says it all (review D4): lock, open lock (warn), file,
+	# or a warning when the space failed; a magnifier before anything opens.
+	address.leading_icon = space.site_icon()
+	address.leading_tone = space.site_tone()
+	address.leading_button.disabled = url == "" and not space.is_local_file()
+	address.leading_button.tooltip_text = space.site_summary()
 	back_button.disabled = not space.can_back()
 	forward_button.disabled = not space.can_forward()
 	reload_button.disabled = not space.is_open()

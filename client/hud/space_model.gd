@@ -97,6 +97,25 @@ func site_icon() -> StringName:
 	return SITE_LOOK[site()]["icon"]
 
 
+## A line for the site button's tooltip and the site panel's title.
+func site_summary() -> String:
+	return site_title(site())
+
+
+## The sentence that names a Site ("" for nothing open).
+static func site_title(kind: Site) -> String:
+	match kind:
+		Site.SECURE:
+			return TranslationServer.translate("Connection is secure")
+		Site.INSECURE:
+			return TranslationServer.translate("Connection is not secure")
+		Site.FILE:
+			return TranslationServer.translate("A file on this device")
+		Site.FAILED:
+			return TranslationServer.translate("This space could not be opened")
+	return ""
+
+
 ## The site icon's palette colour.
 func site_tone() -> StringName:
 	return SITE_LOOK[site()]["tone"]

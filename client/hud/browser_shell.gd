@@ -15,9 +15,10 @@ signal history_requested
 ## The Settings command (⋯ menu on phones; Ctrl+comma). `section` is a
 ## settings section to open at ("storage"), or "".
 signal settings_requested(section: String)
-## ⋯ on larger screens: the app menu (MenuScreen). Phones open the
-## address sheet instead.
+## ⋯: the app menu (MenuScreen), a dropdown or a phone action sheet.
 signal menu_requested
+## The site button (the address's lock): the site panel.
+signal site_requested
 
 ## The open space as the views show it; the app attaches the runtime to it
 ## and to portal_card.model.
@@ -48,11 +49,8 @@ func _ready() -> void:
 	bar.home_pressed.connect(home_requested.emit)
 	bar.star_pressed.connect(toggle_bookmark)
 	bar.pill_pressed.connect(func() -> void: open_address_sheet(true))
-	bar.menu_pressed.connect(func() -> void:
-		if compact:
-			open_address_sheet(false)
-		else:
-			menu_requested.emit())
+	bar.menu_pressed.connect(menu_requested.emit)
+	bar.site_pressed.connect(site_requested.emit)
 	suggest = SuggestList.new()
 	add_child(suggest)
 	suggest.attach(address.edit, AddressModel.suggest)
@@ -73,6 +71,14 @@ func _ready() -> void:
 	Bind.on(self, AppState.compact_changed, set_compact)
 
 
+## What the site panel drops from: the address's lock on larger screens,
+## the title pill on phones.
+func site_anchor() -> Control:
+	if compact:
+		return bar.pill if bar.pill.is_visible_in_tree() else null
+	return address.leading_button if address.leading_button and address.leading_button.is_visible_in_tree() else null
+
+
 ## Fills the address without navigating (deep link, start-up).
 func show_address(url: String) -> void:
 	space.show_address(url)
@@ -81,7 +87,8 @@ func show_address(url: String) -> void:
 ## Phones: the address sheet, to type (`typing`, the keyboard comes up) or
 ## for the commands (⋯).
 func open_address_sheet(typing: bool, text := address.text) -> void:
-	Router.open(&"address", {address = text, typing = typing})
+	Router.open(&"address", {address = text, typing = typing,
+		site_icon = space.site_icon() if text == space.shown_address() else &"search", site_tone = space.site_tone()})
 
 
 ## Opens what was typed in an address field: an about: page, else a space.

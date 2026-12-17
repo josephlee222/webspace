@@ -34,6 +34,8 @@ func build() -> void:
 	field.placeholder = "Type a space address"
 	field.edit.accessibility_name = "Address"
 	field.keyboard = TextField.KEYBOARD_URL
+	# The open space's lock is the site button here too (v0.2 M7.15).
+	field.set_leading_action(Commands.label(&"site_info"), _run.bind(&"site_info"))
 	field.submitted.connect(_submit)
 	field.edit.focus_entered.connect(model.set_typing.bind(true))
 	field.edit.focus_exited.connect(model.set_typing.bind(false))
@@ -67,6 +69,9 @@ func build() -> void:
 func enter(args: Dictionary) -> void:
 	field.text = args.get("address", "")
 	suggest.exclude = field.text
+	field.leading_icon = args.get("site_icon", &"search")
+	field.leading_tone = args.get("site_tone", &"muted")
+	field.leading_button.disabled = field.leading_icon == &"search"
 	if args.get("typing", false):
 		field.edit.grab_focus()
 		field.edit.select_all()

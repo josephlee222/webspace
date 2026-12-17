@@ -86,8 +86,8 @@ func test_shell_pages() -> void:
 	await waiter.wait()
 	assert_eq(shell.space.phase, SpaceModel.Phase.FAILED, "the error page's turn (AppNavigation opens it)")
 	assert_false(shell.loading.panel.visible)
-	assert_true(shell.bar.secure_badge.visible, "LAN http shows the badge")
-	assert_eq(shell.address.leading_icon, &"lock-open", "and an open lock in the field")
+	assert_eq(shell.address.leading_icon, &"triangle-alert", "the site button warns: it failed")
+	assert_eq(shell.address.leading_tone, &"danger")
 
 	waiter = _wait_for_load()
 	shell.address.edit.text_submitted.emit(_server.url("/plaza"))
@@ -95,6 +95,8 @@ func test_shell_pages() -> void:
 	assert_eq(shell.space.phase, SpaceModel.Phase.READY)
 	assert_false(shell.loading.panel.visible)
 	assert_eq(shell.address.text, _server.url("/plaza"))
+	assert_eq(shell.address.leading_icon, &"lock-open", "LAN http: an open lock")
+	assert_eq(shell.address.leading_tone, &"warn")
 
 
 func test_twenty_swaps_do_not_grow_memory() -> void:

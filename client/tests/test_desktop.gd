@@ -31,23 +31,28 @@ func _menu_key() -> InputEventAction:
 	return e
 
 
-func test_esc_opens_the_menu_and_frees_the_mouse() -> void:
+## v0.2 M7.12: like pointer lock in a browser, the first Esc only frees a
+## captured mouse; the next one opens the menu, and Esc closes it again.
+func test_esc_frees_the_mouse_first_then_opens_the_menu() -> void:
 	var main := _main()
 	await wait_until(func() -> bool: return main.runtime.state == SpaceRuntime.State.READY, 10.0)
 	main.mouse_look.capture()
 	assert_true(main.mouse_look.captured, "a click in a ready space captures the mouse")
-	main.mouse_look._unhandled_input(_menu_key())
-	assert_false(main.mouse_look.captured, "Esc gives the pointer back")
-	assert_true(main.menu.is_open(), "and opens the menu")
-	assert_true(main.menu.button(&"home").visible, "space items shown in a space")
-	main.menu.pick(&"resume")
-	assert_true(main.mouse_look.captured, "Resume captures again")
-	main.mouse_look.release()
-	main.commands._unhandled_input(_menu_key())
-	assert_true(main.menu.is_open(), "Esc with nothing open opens the menu")
-	main.commands._unhandled_input(_menu_key())
-	Motion.finish_now(main.menu)
-	assert_false(main.menu.is_open(), "and closes it")
+	Input.parse_input_event(_menu_key())
+	Input.flush_buffered_events()
+	await wait_process_frames(1)
+	assert_false(main.mouse_look.captured, "the first Esc gives the pointer back")
+	assert_false(Router.is_open(&"menu"), "and only that")
+	Input.parse_input_event(_menu_key())
+	Input.flush_buffered_events()
+	await wait_process_frames(1)
+	assert_true(Router.is_open(&"menu"), "the second Esc opens the menu")
+	assert_not_null(main.menu.button(&"home"), "space items shown in a space")
+	assert_false(main.mouse_look.captured, "the menu never captures again by itself")
+	Input.parse_input_event(_menu_key())
+	Input.flush_buffered_events()
+	await wait_process_frames(1)
+	assert_false(Router.is_open(&"menu"), "Esc closes it")
 
 
 func test_menu_does_not_capture_over_screens() -> void:
@@ -59,20 +64,28 @@ func test_menu_does_not_capture_over_screens() -> void:
 
 
 func test_every_menu_item_has_a_working_shortcut() -> void:
+	var holder := Control.new()
+	holder.size = Vector2(1280, 720)
+	add_child_autofree(holder)
 	var menu := MenuScreen.new()
-	add_child_autofree(menu)
+	holder.add_child(menu)
+	menu.open({in_space = true, touch = false})
 	watch_signals(menu.model)
-	for id: StringName in MenuModel.ITEMS:
-		if id == &"resume":
+	for item: Dictionary in (menu.model as MenuModel).items():
+		if item.has("separator"):
 			continue
+		var id: StringName = item.id
 		assert_true(Commands.LIST.has(id), "%s is a command" % id)
 		assert_eq(Commands.match_event(Commands.event(id)), id, "%s shortcut matches it" % id)
 		var shortcut := menu.button(id).get_node(^"Shortcut") as KeyCap
 		assert_eq(shortcut.keys, KeyCap.split(Commands.shortcut_text(id)), "%s shows its shortcut" % id)
-		menu.pick(id)
-		assert_signal_emitted_with_parameters(menu.model, "command", [id])
+	var picked: StringName = (menu.model as MenuModel).items()[0].id
+	menu.pick(picked)
+	assert_signal_emitted_with_parameters(menu.model, "command", [picked])
 	var ids := {}
 	for id: StringName in Commands.LIST:
+		if Commands.shortcut_text(id) == "":
+			continue
 		var key := Commands.event(id).as_text()
 		assert_false(ids.has(key), "%s and %s share %s" % [id, ids.get(key), key])
 		ids[key] = id
@@ -171,7 +184,7 @@ func test_desktop_layouts_fit() -> void:
 			Motion.finish_now(settings)
 			await wait_process_frames(2)
 			var area := Rect2(Vector2.ZERO, dp)
-			_fits(menu.find_child("Card", true, false), area, "menu at %s x%.1f" % [dp, ui_size])
+			_fits(menu.menu.panel, area, "menu at %s x%.1f" % [dp, ui_size])
 			assert_true(settings.two_pane, "two panes at %s" % dp)
 			var remap: RemapList = settings.remap
 			assert_true(remap.is_visible_in_tree(), "key list shown")

@@ -20,6 +20,9 @@ const LIST := {
 	&"settings": ["Settings", KEY_COMMA, true, false, false],
 	&"copy_link": ["Copy link", KEY_C, true, true, false],
 	&"share": ["Share", KEY_NONE, false, false, false],
+	&"people": ["People here", KEY_NONE, false, false, false],
+	&"site_info": ["Site information", KEY_NONE, false, false, false],
+	&"shortcuts": ["Keyboard shortcuts", KEY_SLASH, true, false, false],
 	&"new_tab": ["New tab", KEY_T, true, false, false],
 	&"close_tab": ["Close tab", KEY_W, true, false, false],
 	&"next_tab": ["Next tab", KEY_TAB, true, false, false],
@@ -60,7 +63,7 @@ static func shortcut_text(id: StringName) -> String:
 		parts.append("Option" if OS.has_feature("macos") else "Alt")
 	if row[3]:
 		parts.append("Shift")
-	parts.append(OS.get_keycode_string(row[1]) if row[1] != KEY_COMMA else ",")
+	parts.append({KEY_COMMA: ",", KEY_SLASH: "/"}.get(row[1], OS.get_keycode_string(row[1])))
 	return "+".join(parts)
 
 

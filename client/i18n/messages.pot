@@ -41,7 +41,7 @@ msgstr ""
 msgid "%s needs up to %s. Wi-Fi saves your data plan."
 msgstr ""
 
-#: hud/space_model.gd:140
+#: hud/space_model.gd:159
 #, c-format
 msgid "%s · building"
 msgstr ""
@@ -49,6 +49,10 @@ msgstr ""
 #: hud/portal_model.gd:172
 #, c-format
 msgid "%s · not secure"
+msgstr ""
+
+#: hud/space_model.gd:113
+msgid "A file on this device"
 msgstr ""
 
 #: app/settings_schema.gd:45
@@ -63,7 +67,7 @@ msgstr ""
 msgid "About"
 msgstr ""
 
-#: screens/address/address_screen.gd:35 screens/start/start_screen.gd:55 hud/space_toolbar.gd:52 hud/title_pill.gd:33
+#: screens/address/address_screen.gd:35 screens/site/site_screen.gd:52 screens/site/site_screen.gd:55 screens/start/start_screen.gd:55
 msgid "Address"
 msgstr ""
 
@@ -80,7 +84,7 @@ msgstr ""
 msgid "Also used for %s"
 msgstr ""
 
-#: app/commands.gd:60
+#: app/commands.gd:63
 msgid "Alt"
 msgstr ""
 
@@ -125,11 +129,11 @@ msgstr ""
 msgid "Bookmark"
 msgstr ""
 
-#: hud/browser_shell.gd:113
+#: hud/browser_shell.gd:120
 msgid "Bookmark added"
 msgstr ""
 
-#: screens/start/start_screen.gd:209 hud/browser_shell.gd:115
+#: screens/start/start_screen.gd:209 hud/browser_shell.gd:122
 msgid "Bookmark removed"
 msgstr ""
 
@@ -145,6 +149,10 @@ msgstr ""
 msgid "Box"
 msgstr ""
 
+#: screens/shortcuts/shortcuts_screen.gd:47
+msgid "Browsing"
+msgstr ""
+
 #: app/settings_schema.gd:67
 msgid "Camera follows"
 msgstr ""
@@ -153,12 +161,8 @@ msgstr ""
 msgid "Can't reach the server"
 msgstr ""
 
-#: screens/address/address_screen.gd:40 screens/start/start_screen.gd:219 ui/kit/dialog.gd:45
+#: screens/address/address_screen.gd:42 screens/start/start_screen.gd:219 ui/kit/dialog.gd:45
 msgid "Cancel"
-msgstr ""
-
-#: screens/menu/menu_screen.gd:35
-msgid "Card"
 msgstr ""
 
 #: screens/settings/remap_list.gd:52
@@ -175,7 +179,7 @@ msgstr ""
 msgid "Chat"
 msgstr ""
 
-#: hud/chat/chat_panel.gd:288
+#: hud/chat/chat_panel.gd:289
 msgid "Chat (Enter)"
 msgstr ""
 
@@ -183,7 +187,7 @@ msgstr ""
 msgid "Chat history"
 msgstr ""
 
-#: hud/chat/chat_composer.gd:46 hud/chat/chat_history.gd:43 hud/chat/chat_log.gd:36
+#: hud/chat/chat_composer.gd:46 hud/chat/chat_history.gd:43 hud/chat/chat_log.gd:45
 msgid "Chat message"
 msgstr ""
 
@@ -219,9 +223,9 @@ msgstr ""
 msgid "Click to look"
 msgstr ""
 
-#: screens/menu/menu_model.gd:38
+#: screens/shortcuts/shortcuts_model.gd:21
 #, c-format
-msgid "Click, then move the mouse · or hold %s"
+msgid "Click, then move the mouse (Esc lets go) · or hold %s"
 msgstr ""
 
 #: screens/settings/licences.gd:9
@@ -241,12 +245,20 @@ msgstr ""
 msgid "Close chat"
 msgstr ""
 
-#: app/commands.gd:24 ui/kit/tab_row.gd:158 ui/kit/tab_row.gd:202
+#: app/commands.gd:27 ui/kit/tab_row.gd:158 ui/kit/tab_row.gd:202
 msgid "Close tab"
 msgstr ""
 
-#: app/commands.gd:58
+#: app/commands.gd:61
 msgid "Cmd"
+msgstr ""
+
+#: hud/space_model.gd:111
+msgid "Connection is not secure"
+msgstr ""
+
+#: hud/space_model.gd:109
+msgid "Connection is secure"
 msgstr ""
 
 #: app/error_catalog.gd:92
@@ -286,7 +298,7 @@ msgstr ""
 msgid "Couldn't open this space"
 msgstr ""
 
-#: app/commands.gd:58
+#: app/commands.gd:61
 msgid "Ctrl"
 msgstr ""
 
@@ -363,7 +375,11 @@ msgstr ""
 msgid "Edit address"
 msgstr ""
 
-#: screens/menu/menu_model.gd:25 screens/settings/settings_screen.gd:134 hud/space_toolbar.gd:63 ui/kit/page_stack.gd:85
+#: hud/chat/chat_log.gd:55
+msgid "Enter"
+msgstr ""
+
+#: screens/settings/settings_screen.gd:134 hud/space_toolbar.gd:62 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:46
 msgid "Esc"
 msgstr ""
 
@@ -383,7 +399,7 @@ msgstr ""
 msgid "Feb"
 msgstr ""
 
-#: hud/space_model.gd:132
+#: hud/space_model.gd:151
 msgid "Finding space…"
 msgstr ""
 
@@ -403,7 +419,7 @@ msgstr ""
 msgid "Friday"
 msgstr ""
 
-#: app/commands.gd:27
+#: app/commands.gd:30
 msgid "Full screen"
 msgstr ""
 
@@ -448,7 +464,7 @@ msgstr ""
 msgid "Haptics"
 msgstr ""
 
-#: ui/kit/text_field.gd:209
+#: ui/kit/text_field.gd:242
 msgid "Hide password"
 msgstr ""
 
@@ -504,6 +520,13 @@ msgstr ""
 msgid "Join"
 msgstr ""
 
+#: screens/site/site_model.gd:64
+#, c-format
+msgid "Joined · %d person here"
+msgid_plural "Joined · %d people here"
+msgstr[0] ""
+msgstr[1] ""
+
 #: app/places.gd:211
 msgid "Jul"
 msgstr ""
@@ -530,6 +553,10 @@ msgstr ""
 
 #: screens/settings/remap_list.gd:36
 msgid "Keyboard and controller"
+msgstr ""
+
+#: app/commands.gd:25 screens/shortcuts/shortcuts_screen.gd:54
+msgid "Keyboard shortcuts"
 msgstr ""
 
 #: app/settings_schema.gd:77
@@ -580,7 +607,7 @@ msgstr ""
 msgid "Light ticks on presses, portals and when someone says your name"
 msgstr ""
 
-#: app/app_commands.gd:46 app/app_commands.gd:82
+#: app/app_commands.gd:40 app/app_commands.gd:106
 msgid "Link copied"
 msgstr ""
 
@@ -588,7 +615,7 @@ msgstr ""
 msgid "Loading"
 msgstr ""
 
-#: screens/menu/menu_model.gd:38
+#: screens/shortcuts/shortcuts_model.gd:21
 msgid "Look"
 msgstr ""
 
@@ -628,7 +655,7 @@ msgstr ""
 msgid "Mentions only"
 msgstr ""
 
-#: screens/menu/menu_screen.gd:33 hud/space_toolbar.gd:63 input/input_remap.gd:28
+#: hud/space_toolbar.gd:62 input/input_remap.gd:28
 msgid "Menu"
 msgstr ""
 
@@ -653,7 +680,7 @@ msgstr ""
 msgid "Mouse %d"
 msgstr ""
 
-#: screens/menu/menu_model.gd:45
+#: screens/shortcuts/shortcuts_model.gd:22
 msgid "Mouse wheel"
 msgstr ""
 
@@ -677,6 +704,10 @@ msgstr ""
 msgid "Move: touch anywhere on the left"
 msgstr ""
 
+#: screens/shortcuts/shortcuts_screen.gd:47
+msgid "Moving"
+msgstr ""
+
 #: hud/chat/people_sheet.gd:33
 msgid "Mute"
 msgstr ""
@@ -693,16 +724,20 @@ msgstr ""
 msgid "New"
 msgstr ""
 
-#: app/commands.gd:23 app/tabs.gd:23 app/tabs.gd:124 hud/tab_strip.gd:60
+#: app/commands.gd:26 app/tabs.gd:23 app/tabs.gd:124 hud/tab_strip.gd:60
 msgid "New tab"
 msgstr ""
 
-#: app/commands.gd:25
+#: app/commands.gd:28
 msgid "Next tab"
 msgstr ""
 
 #: screens/history/history_screen.gd:40 screens/history/history_screen.gd:78
 msgid "No history yet"
+msgstr ""
+
+#: screens/site/site_model.gd:63
+msgid "No room: you are on your own here"
 msgstr ""
 
 #: screens/start/start_screen.gd:64
@@ -713,7 +748,7 @@ msgstr ""
 msgid "Not answering"
 msgstr ""
 
-#: app/error_catalog.gd:43 hud/portal_model.gd:89 hud/space_toolbar.gd:44
+#: app/error_catalog.gd:43 hud/portal_model.gd:89
 msgid "Not secure"
 msgstr ""
 
@@ -724,6 +759,10 @@ msgstr ""
 #: screens/history/history_screen.gd:80
 #, c-format
 msgid "Nothing matches “%s”."
+msgstr ""
+
+#: screens/site/site_model.gd:36
+msgid "Nothing open"
 msgstr ""
 
 #: app/places.gd:211
@@ -774,7 +813,11 @@ msgstr ""
 msgid "Open-source software in this app"
 msgstr ""
 
-#: app/commands.gd:60
+#: screens/site/site_model.gd:47
+msgid "Opened from a file, so there is no server and no room."
+msgstr ""
+
+#: app/commands.gd:63
 msgid "Option"
 msgstr ""
 
@@ -803,7 +846,7 @@ msgstr ""
 msgid "Paused until you choose · step back to stay here"
 msgstr ""
 
-#: hud/chat/chat_panel.gd:294 hud/chat/chat_panel.gd:298 hud/chat/people_sheet.gd:15
+#: app/commands.gd:23 hud/chat/chat_panel.gd:295 hud/chat/chat_panel.gd:299 hud/chat/people_sheet.gd:15
 msgid "People here"
 msgstr ""
 
@@ -827,6 +870,10 @@ msgstr ""
 msgid "Press Back again to leave"
 msgstr ""
 
+#: hud/chat/chat_log.gd:115
+msgid "Press Enter to chat"
+msgstr ""
+
 #: screens/settings/remap_list.gd:12
 msgid "Press a button…"
 msgstr ""
@@ -835,7 +882,7 @@ msgstr ""
 msgid "Press a key…"
 msgstr ""
 
-#: app/commands.gd:26
+#: app/commands.gd:29
 msgid "Previous tab"
 msgstr ""
 
@@ -843,7 +890,7 @@ msgstr ""
 msgid "Progress"
 msgstr ""
 
-#: app/commands.gd:28
+#: app/commands.gd:31
 msgid "Quit"
 msgstr ""
 
@@ -875,7 +922,7 @@ msgstr ""
 msgid "Reload"
 msgstr ""
 
-#: screens/start/start_screen.gd:191 hud/space_toolbar.gd:127
+#: screens/menu/menu_model.gd:67 screens/start/start_screen.gd:191 hud/space_toolbar.gd:127
 msgid "Remove bookmark"
 msgstr ""
 
@@ -905,10 +952,6 @@ msgstr ""
 
 #: screens/settings/remap_list.gd:38
 msgid "Reset to defaults"
-msgstr ""
-
-#: screens/menu/menu_model.gd:25
-msgid "Resume"
 msgstr ""
 
 #: app/error_catalog.gd:18
@@ -986,7 +1029,7 @@ msgstr[1] ""
 msgid "Say something"
 msgstr ""
 
-#: hud/chat/chat_log.gd:35
+#: hud/chat/chat_log.gd:44 hud/chat/chat_log.gd:115
 msgid "Say something (Enter to send, Esc to close)"
 msgstr ""
 
@@ -998,7 +1041,7 @@ msgstr ""
 msgid "Search history"
 msgstr ""
 
-#: hud/chat/chat_composer.gd:50 hud/chat/chat_history.gd:46 hud/chat/chat_log.gd:39
+#: hud/chat/chat_composer.gd:50 hud/chat/chat_history.gd:46 hud/chat/chat_log.gd:48
 msgid "Send"
 msgstr ""
 
@@ -1026,7 +1069,7 @@ msgstr ""
 msgid "Share"
 msgstr ""
 
-#: app/commands.gd:62
+#: app/commands.gd:65
 msgid "Shift"
 msgstr ""
 
@@ -1038,8 +1081,12 @@ msgstr ""
 msgid "Show frame rate"
 msgstr ""
 
-#: ui/kit/text_field.gd:203 ui/kit/text_field.gd:209
+#: ui/kit/text_field.gd:236 ui/kit/text_field.gd:242
 msgid "Show password"
+msgstr ""
+
+#: app/commands.gd:24
+msgid "Site information"
 msgstr ""
 
 #: app/error_catalog.gd:142
@@ -1134,6 +1181,10 @@ msgstr ""
 msgid "The server"
 msgstr ""
 
+#: screens/site/site_model.gd:49
+msgid "The server did not give the space. The page below says why."
+msgstr ""
+
 #: app/error_catalog.gd:58
 msgid "The server had a problem"
 msgstr ""
@@ -1159,8 +1210,16 @@ msgstr ""
 msgid "This space"
 msgstr ""
 
+#: hud/space_model.gd:115
+msgid "This space could not be opened"
+msgstr ""
+
 #: app/error_catalog.gd:78
 msgid "This space is broken"
+msgstr ""
+
+#: screens/site/site_model.gd:45
+msgid "This space is sent unencrypted (http://). Anyone on the same network can see it and your chat."
 msgstr ""
 
 #: app/error_catalog.gd:69
@@ -1212,7 +1271,7 @@ msgstr ""
 msgid "Type a space address"
 msgstr ""
 
-#: hud/space_toolbar.gd:51
+#: hud/space_toolbar.gd:48
 msgid "Type a space address, e.g. 192.168.1.20:8080/plaza"
 msgstr ""
 
@@ -1232,7 +1291,7 @@ msgstr ""
 msgid "UI size"
 msgstr ""
 
-#: screens/start/start_screen.gd:209 hud/browser_shell.gd:115
+#: screens/start/start_screen.gd:209 hud/browser_shell.gd:122
 msgid "Undo"
 msgstr ""
 
@@ -1269,6 +1328,10 @@ msgstr ""
 msgid "Wednesday"
 msgstr ""
 
+#: screens/site/site_model.gd:43
+msgid "What this space sends, chat included, is encrypted on the way."
+msgstr ""
+
 #: input/input_remap.gd:132
 msgid "Wheel down"
 msgstr ""
@@ -1297,7 +1360,7 @@ msgstr ""
 msgid "You were removed"
 msgstr ""
 
-#: screens/menu/menu_model.gd:45
+#: screens/shortcuts/shortcuts_model.gd:22
 msgid "Zoom"
 msgstr ""
 
@@ -1357,7 +1420,7 @@ msgstr ""
 msgid "“{address}” isn't a space address. Type one like example.com/plaza, or pick from your bookmarks."
 msgstr ""
 
-#: hud/chat/chat_panel.gd:335
+#: hud/chat/chat_panel.gd:344
 #, c-format
 msgid "● %d here"
 msgstr ""

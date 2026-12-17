@@ -113,6 +113,7 @@ func _ready() -> void:
 	_show_room_ui(false)  # until a room is joined
 	set_compact(AppState.compact)
 	Bind.on(self, AppState.compact_changed, set_compact)
+	Bind.on(self, InputMode.changed, _on_input_mode)
 	if presence:
 		attach(presence)
 
@@ -323,11 +324,19 @@ func _show_room_ui(on: bool) -> void:
 	people_button.badge = model.people.size() if compact else 0
 
 
+func _on_input_mode(_kind: InputMode.Kind) -> void:
+	_sync_thumbs()
+
+
 ## While the phone composer is up, the thumb buttons would sit on its Send
 ## end (review M4): they come back when it closes.
 func _sync_thumbs() -> void:
+	# Desktop with a mouse: the docked bar replaces both discs (review D5);
+	# the people count stays on the toolbar chip.
+	var docked := not compact and InputMode.current != InputMode.Kind.TOUCH
+	log_view.docked = docked and _room_ui
 	for c: Control in [chat_button, people_button]:
-		c.visible = _room_ui and not (compact and _sheet_open)
+		c.visible = _room_ui and not docked and not (compact and _sheet_open)
 
 
 func _refresh_people() -> void:

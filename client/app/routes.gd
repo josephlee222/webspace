@@ -43,6 +43,7 @@ const ROUTES := {
 		screen = "res://screens/menu/menu_screen.gd",
 		model = "res://screens/menu/menu_model.gd",
 		layer = &"MENU",
+		self_tracked = true,
 	},
 	&"settings": {
 		screen = "res://screens/settings/settings_screen.gd",
@@ -54,6 +55,18 @@ const ROUTES := {
 		model = "res://screens/start/start_model.gd",
 		layer = &"HUD",
 		closable = false,
+	},
+	&"shortcuts": {
+		screen = "res://screens/shortcuts/shortcuts_screen.gd",
+		model = "res://screens/shortcuts/shortcuts_model.gd",
+		layer = &"DIALOG",
+		self_tracked = true,
+	},
+	&"site": {
+		screen = "res://screens/site/site_screen.gd",
+		model = "res://screens/site/site_model.gd",
+		layer = &"MENU",
+		self_tracked = true,
 	},
 	# new-screen adds routes above this line
 }

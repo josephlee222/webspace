@@ -198,8 +198,19 @@ func _on_drag(e: InputEventScreenDrag) -> bool:
 ## when a finger goes down, and walks only what is on screen: hidden
 ## subtrees (start page, settings, closed sheets) and clipped containers
 ## the finger is outside of are skipped whole (Android review P5).
+##
+## Dialogs, menus, pages and snackbars live in UiStack's own layers above
+## the HUD, so those are looked in too, topmost first (a dialog's buttons
+## did nothing on phones while the stick took their taps).
 func _gui_at(pos: Vector2) -> bool:
-	# Look in our UI layer (the HUD), or our parent when not under one.
+	hit_test_visits = 0
+	var stack := get_tree().root.get_node_or_null(^"UiStack") if is_inside_tree() else null
+	if stack:
+		for i in range(stack.get_child_count() - 1, -1, -1):
+			var layer := stack.get_child(i) as CanvasLayer
+			if layer and layer.visible and _hit(layer, pos):
+				return true
+	# Our own UI layer (the HUD), or our parent when not under one.
 	var scope: Node = get_parent()
 	var up: Node = scope
 	while up:
@@ -207,7 +218,6 @@ func _gui_at(pos: Vector2) -> bool:
 			scope = up
 			break
 		up = up.get_parent()
-	hit_test_visits = 0
 	return _hit(scope, pos)
 
 

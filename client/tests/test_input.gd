@@ -177,6 +177,29 @@ func test_taps_on_buttons_are_left_to_the_buttons() -> void:
 	assert_true(t.handle_touch(_touch(2, Vector2(100, 450), true)), "text that ignores taps does not block")
 
 
+## Dialogs, menus and pages sit in UiStack's layers above the HUD: their
+## buttons get the tap, not the stick or look (the large-download dialog's
+## buttons did nothing on phones).
+func test_taps_on_overlays_are_left_to_the_overlays() -> void:
+	var t := _touch_controls()
+	var dialog := Dialog.confirm("Download 26 MB on mobile data?", "City needs up to 26 MB.", "Download")
+	dialog.open()
+	await wait_process_frames(2)
+	var ok := dialog.action(&"ok")
+	var at := ok.get_global_rect().get_center()
+	watch_signals(dialog)
+	assert_false(t.handle_touch(_touch(0, at, true)), "the dialog's button gets the tap")
+	assert_eq(t.stick_vector(), Vector2.ZERO, "no stick under a dialog")
+	var right := Vector2(t.size.x * 0.75, at.y)
+	assert_false(t.handle_touch(_touch(1, right, true)), "nor a look drag on its scrim")
+	dialog.dismiss()
+	Motion.finish_now(dialog.scrim)
+	Motion.finish_now(dialog.panel)
+	await wait_process_frames(2)
+	assert_true(t.handle_touch(_touch(2, right, true)), "the world takes touches again once it closes")
+	t.handle_touch(_touch(2, right, false))
+
+
 func test_jump_button_area_is_left_to_the_button() -> void:
 	var t := _touch_controls()
 	var jump := RoundButton.make(&"chevrons-up", "Jump", 80.0)

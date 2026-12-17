@@ -44,6 +44,11 @@ data_dir = "./spaces"          # relative to this file
 # max_reports = 1000           # the oldest are deleted past this
 # per_hour = 10                # reports per client address per hour
 
+# Optional: the page browsers get for a space's address (the link people
+# share) has a "Get 3D Webspace" link; point it at your own builds.
+# [page]
+# app_url = "https://github.com/josephlee222/webspace/releases/latest"
+
 # Optional: serve HTTPS directly instead of behind a proxy (docs/hosting.md).
 # Read at start-up. With [tls], listen defaults to ":443".
 # [tls]

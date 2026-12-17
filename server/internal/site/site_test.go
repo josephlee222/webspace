@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/josephlee222/webspace/server/internal/config"
 	"github.com/josephlee222/webspace/server/internal/manifest"
 	"github.com/josephlee222/webspace/server/internal/testspace"
 )
@@ -91,6 +92,41 @@ func TestContentNegotiation(t *testing.T) {
 	}
 	if !strings.Contains(res.Header.Get("Vary"), "Accept") {
 		t.Error("page must vary on Accept")
+	}
+}
+
+// The page a shared link opens (Android review U11): an open button with the
+// webspace:// link, Open Graph tags with absolute URLs, the app link, and
+// manifest text escaped.
+func TestSharedLinkPage(t *testing.T) {
+	dir := t.TempDir()
+	testspace.Write(t, dir, map[string]string{
+		"plaza/space.json": `{"format":"webspace/1","title":"Plaza <b>","description":"A sunny square & fountain",` +
+			`"thumbnail":"thumb.png","scene":{"url":"scene.glb"}}`,
+		"plaza/scene.glb": string(testspace.GLB(`{"asset":{"version":"2.0"}}`)),
+		"plaza/thumb.png": "\x89PNG\r\n\x1a\n",
+	})
+	s := newSite(t, "", dir)
+	res := get(t, s, "/plaza", map[string]string{"Accept": "text/html", "X-Forwarded-Proto": "https"})
+	b := body(t, res)
+	for _, want := range []string{
+		`href="webspace://lan.test:8080/plaza"`,
+		`<meta property="og:title" content="Plaza &lt;b&gt;">`,
+		`<meta property="og:description" content="A sunny square &amp; fountain">`,
+		`<meta property="og:image" content="https://lan.test:8080/plaza/thumb.png">`,
+		`<meta property="og:url" content="https://lan.test:8080/plaza">`,
+		`href="` + config.DefaultAppURL + `"`,
+		"Open in 3D Webspace",
+	} {
+		if !strings.Contains(b, want) {
+			t.Errorf("page lacks %s\n%s", want, b)
+		}
+	}
+	if strings.Contains(b, "<b>") {
+		t.Error("title must be escaped")
+	}
+	if !strings.Contains(res.Header.Get("Content-Security-Policy"), "default-src 'none'") {
+		t.Error("page needs a strict CSP")
 	}
 }
 

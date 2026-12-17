@@ -17,8 +17,8 @@ const NAMES: Array[StringName] = [
 	&"download", &"ellipsis", &"external-link", &"eye", &"eye-off", &"file-text", &"file-warning", &"hard-drive",
 	&"history", &"house", &"info", &"key-round", &"layout-grid", &"loader-circle", &"lock", &"lock-open",
 	&"message-circle", &"message-square-off", &"pencil", &"plus", &"rotate-cw", &"route", &"search", &"search-x",
-	&"send", &"server-crash", &"settings", &"shield-alert", &"star", &"star-off", &"trash-2", &"triangle-alert",
-	&"user-x", &"users", &"wifi-off", &"x",
+	&"send", &"server-crash", &"settings", &"share-2", &"shield-alert", &"star", &"star-off", &"trash-2",
+	&"triangle-alert", &"user-x", &"users", &"wifi-off", &"x",
 ]
 
 

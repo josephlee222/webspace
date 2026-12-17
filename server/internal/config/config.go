@@ -70,7 +70,19 @@ type Config struct {
 	Realtime  Realtime   `toml:"realtime"`
 	Admin     Admin      `toml:"admin"`
 	Crash     Crash      `toml:"crash"`
+	Page      Page       `toml:"page"`
 }
+
+// Page configures the HTML page browsers get for a space's address, the
+// page a shared link opens (Android review U11). Reloaded with the file.
+type Page struct {
+	// AppURL is where the page's "Get the app" link goes; default
+	// DefaultAppURL. Point it at your own builds if you ship them.
+	AppURL string `toml:"app_url"`
+}
+
+// DefaultAppURL is the 3D Webspace release page.
+const DefaultAppURL = "https://github.com/josephlee222/webspace/releases/latest"
 
 // Crash lets apps that opted in send crash reports to POST /api/crash
 // (plan M6.9). Off by default; read at start-up.

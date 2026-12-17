@@ -127,6 +127,20 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "X-WSD-Admin: 1" \
 Bans made here last until they run out (at most 30 days) or wsd restarts. For
 a lasting ban, add the key to `[realtime] banned` in `wsd.toml`.
 
+## Shared links
+
+A space's address opened in a web browser (`https://example.com/plaza`)
+shows a small page: the space's picture, title and description, an
+**Open in 3D Webspace** button (the `webspace://` link) and a link to get
+the app. Open Graph tags give chat apps a preview card. The app's Share
+button shares this address, so a link works for people with and without
+the app. To send the "Get 3D Webspace" link to your own builds:
+
+```toml
+[page]
+app_url = "https://example.com/download"
+```
+
 ## Crash reports
 
 Apps send crash reports only to a server their user names in Settings > About, and only after turning reports on. To receive them on yours:

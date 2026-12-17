@@ -64,6 +64,8 @@ var _on_start := false  # the start page is up (or fading in)
 var _camera_follows := true  # Settings > Controls > Camera follows
 ## Spaces on phones only; tablets and the start page rotate (review U9).
 var landscape_locked := false
+## The open "Download on mobile data?" question, for tests.
+var download_dialog: Dialog
 var _status_id := 0
 var _thumbnail_source := ""
 ## HUD root inset from notches and rounded corners; all on-screen UI goes here.
@@ -118,6 +120,8 @@ func _ready() -> void:
 		_status("%s: %s (%s)" % [url, msg, kind]))
 	runtime.thumbnail_ready.connect(func(path: String) -> void: _thumbnail_source = path)
 	runtime.state_changed.connect(_on_runtime_state)
+	runtime.download_gate = confirm_large_download
+	runtime.download_declined.connect(_on_download_declined)
 
 	shell = BrowserShell.new()
 	shell.name = "Shell"
@@ -440,6 +444,43 @@ func _notification(what: int) -> void:
 
 
 ## Home: the current tab shows the start page.
+## Shares the open space's https address (review U11): the system share
+## sheet on Android, else the clipboard. The address opens wsd's page with
+## an "Open in 3D Webspace" button, so it works with or without the app.
+## Returns how it went: "sheet", "copied" or "" (nothing open).
+func share_space() -> String:
+	var link := shell.bookmark_address()
+	if link == "":
+		return ""
+	var title := String(runtime.current_manifest.get("title", ""))
+	if Platform.share_text(link, title):
+		return "sheet"
+	DisplayServer.clipboard_set(link)
+	Toast.say(ui, "Link copied")
+	return "copied"
+
+
+## Mobile data and a space over 20 MB: show its size and ask first
+## (review U8). `metered` is for tests.
+func confirm_large_download(url: String, title: String, bytes: int, metered := Platform.is_metered()) -> bool:
+	if not metered or not bool(UserSettings.get_value(UserSettings.ASK_LARGE_DOWNLOADS, settings_path)):
+		return true
+	var name_ := title if title != "" else Places.host_of(url)
+	download_dialog = Dialog.confirm("Download %s on mobile data?" % String.humanize_size(bytes),
+		"%s needs up to %s. Wi-Fi saves your data plan." % [name_, String.humanize_size(bytes)], "Download")
+	download_dialog.open()
+	var answer: Array = await download_dialog.chosen
+	download_dialog = null
+	return answer[0] == &"ok"
+
+
+func _on_download_declined(_url: String) -> void:
+	if runtime.current_root:
+		Motion.hide(curtain, Motion.Kind.FADE)  # stay in the open space
+	else:
+		go_home()
+
+
 func go_home() -> void:
 	tabs.go_home()
 
@@ -507,7 +548,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Runs a command from a shortcut, the menu or a button.
 func run_command(id: StringName) -> void:
-	if id not in [&"resume", &"fullscreen", &"next_tab", &"previous_tab", &"bookmark", &"copy_link", &"reload"]:
+	if id not in [&"resume", &"fullscreen", &"next_tab", &"previous_tab", &"bookmark", &"copy_link", &"share", &"reload"]:
 		mouse_look.release()  # screens and fields need the pointer
 	if shell.run_command(id):
 		return
@@ -522,6 +563,8 @@ func run_command(id: StringName) -> void:
 			if link != "":
 				DisplayServer.clipboard_set(link)
 				Toast.say(ui, "Link copied")
+		&"share":
+			share_space()
 		&"new_tab":
 			tabs.new_tab()
 		&"close_tab":

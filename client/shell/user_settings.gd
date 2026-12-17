@@ -47,6 +47,8 @@ const DEV_TOOLS := "webspace/dev_tools"
 ## Send crash reports (CrashReporter) to CRASH_SERVER, a server of the
 ## user's own; off by default.
 const CRASH_REPORTS := "webspace/crash_reports"
+## Ask before a space over 20 MB downloads on mobile data (review U8).
+const ASK_LARGE_DOWNLOADS := "webspace/ask_large_downloads"
 ## Light vibrations on presses (phones).
 const HAPTICS := "webspace/haptics"
 const CRASH_SERVER := "webspace/crash_server"
@@ -62,6 +64,7 @@ const DEFAULTS := {
 	SHOW_FPS: false,
 	LOOK_SPEED: 1.0,
 	INVERT_LOOK: false,
+	ASK_LARGE_DOWNLOADS: true,
 	CAMERA_FOLLOWS: true,
 	PORTAL_DELAY: 1.0,
 	OPEN_AT_LAUNCH: "start",

@@ -21,6 +21,9 @@ Ui="*res://ui/ui.gd"
 Motion="*res://shell/motion.gd"
 Places="*res://shell/places/places.gd"
 UiStack="*res://ui/ui_stack.gd"
+Services="*res://app/services.gd"
+AppState="*res://app/app_state.gd"
+Router="*res://app/router.gd"
 InputMode="*res://input/input_mode.gd"
 
 [debug]

@@ -15,7 +15,7 @@ signal history_requested
 ## The Settings command (⋯ menu on phones; Ctrl+comma). `section` is a
 ## settings section to open at ("storage"), or "".
 signal settings_requested(section: String)
-## ⋯ on larger screens: the app menu (main's AppMenu). Phones open the
+## ⋯ on larger screens: the app menu (MenuScreen). Phones open the
 ## address sheet instead.
 signal menu_requested
 

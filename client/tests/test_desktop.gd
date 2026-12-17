@@ -59,10 +59,10 @@ func test_menu_does_not_capture_over_screens() -> void:
 
 
 func test_every_menu_item_has_a_working_shortcut() -> void:
-	var menu := AppMenu.new()
+	var menu := MenuScreen.new()
 	add_child_autofree(menu)
-	watch_signals(menu)
-	for id: StringName in AppMenu.ITEMS:
+	watch_signals(menu.model)
+	for id: StringName in MenuModel.ITEMS:
 		if id == &"resume":
 			continue
 		assert_true(Commands.LIST.has(id), "%s is a command" % id)
@@ -70,7 +70,7 @@ func test_every_menu_item_has_a_working_shortcut() -> void:
 		var shortcut := menu.button(id).get_child(0) as Label
 		assert_eq(shortcut.text, Commands.shortcut_text(id), "%s shows its shortcut" % id)
 		menu.pick(id)
-		assert_signal_emitted_with_parameters(menu, "command", [id])
+		assert_signal_emitted_with_parameters(menu.model, "command", [id])
 	var ids := {}
 	for id: StringName in Commands.LIST:
 		var key := Commands.event(id).as_text()
@@ -160,9 +160,9 @@ func test_desktop_layouts_fit() -> void:
 			var holder := Control.new()
 			holder.size = dp
 			add_child_autofree(holder)
-			var menu := AppMenu.new()
+			var menu := MenuScreen.new()
 			holder.add_child(menu)
-			menu.open(true)
+			menu.open({in_space = true})
 			Motion.finish_now(menu)
 			var settings := SettingsScreen.new()
 			settings.path = _path

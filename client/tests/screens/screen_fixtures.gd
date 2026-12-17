@@ -148,7 +148,7 @@ func history_empty() -> Node:
 
 func history_clear_dialog() -> Node:
 	var main := await history()
-	main.history_sheet.confirm_clear()
+	main.history_screen.confirm_clear()
 	await _frames(4)
 	return main
 

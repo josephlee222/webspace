@@ -799,6 +799,87 @@ def cmd_lint() -> None:
     run(g, "--headless", "--path", CLIENT, "-s", "res://tests/screens/lint.gd")
 
 
+NEW_SCREEN_VIEW = """class_name {cls}Screen
+extends Screen
+## {title} (TODO: what it shows and when it opens). Opened with
+## Router.open(&"{name}"); its data and actions are in {cls}Model.
+
+
+func make_model() -> ScreenModel:
+	return {cls}Model.new()
+
+
+func build() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(B.scrim(close))
+	add_child(B.center(B.card(B.pad(&"Pad20", B.vbox(&"", [Text.title("{title}")])))))
+	Bind.on(self, model.changed, _render)
+
+
+func enter(_args: Dictionary) -> void:
+	_render()
+
+
+func _render() -> void:
+	pass
+"""
+
+NEW_SCREEN_MODEL = """class_name {cls}Model
+extends ScreenModel
+## {title}'s data and actions. Get services from Services, and call
+## notify_changed() after every change.
+"""
+
+NEW_SCREEN_TEST = """extends GutTest
+## {title} screen.
+
+
+func test_{name}_opens_and_closes() -> void:
+	var host := Control.new()
+	host.size = Vector2(1280, 720)
+	add_child_autofree(host)
+	Router.mount(host)
+	var screen := Router.open(&"{name}")
+	assert_true(screen is {cls}Screen)
+	assert_true(Router.back(), "Back closes it")
+	assert_false(Router.is_open(&"{name}"))
+	Router.reset()
+"""
+
+ROUTES_MARK = "\t# new-screen adds routes above this line"
+
+
+def cmd_new_screen(name: str, layer: str) -> None:
+    """Scaffolds a screen (docs/ui.md, Adding a screen): view, model, route
+    and a test."""
+    if not re.fullmatch(r"[a-z][a-z0-9_]*", name):
+        sys.exit("name: lower_snake_case, like bookmarks or space_info")
+    cls = "".join(w.capitalize() for w in name.split("_"))
+    title = name.replace("_", " ").capitalize()
+    folder = CLIENT / "screens" / name
+    if folder.exists():
+        sys.exit(f"{folder} exists")
+    routes = CLIENT / "app" / "routes.gd"
+    text = routes.read_text()
+    if ROUTES_MARK not in text:
+        sys.exit(f"{routes}: the line '{ROUTES_MARK.strip()}' is missing")
+    folder.mkdir(parents=True)
+    fields = {"cls": cls, "name": name, "title": title}
+    (folder / f"{name}_screen.gd").write_text(NEW_SCREEN_VIEW.format(**fields))
+    (folder / f"{name}_model.gd").write_text(NEW_SCREEN_MODEL.format(**fields))
+    (CLIENT / "tests" / f"test_{name}_screen.gd").write_text(NEW_SCREEN_TEST.format(**fields))
+    route = (
+        f'\t&"{name}": {{\n'
+        f'\t\tscreen = "res://screens/{name}/{name}_screen.gd",\n'
+        f'\t\tmodel = "res://screens/{name}/{name}_model.gd",\n'
+        f'\t\tlayer = &"{layer}",\n'
+        f"\t}},\n"
+    )
+    routes.write_text(text.replace(ROUTES_MARK, route + ROUTES_MARK))
+    print(f"screens/{name}/{name}_screen.gd, {name}_model.gd, tests/test_{name}_screen.gd and a route in app/routes.gd")
+    print(f'open it with Router.open(&"{name}"); then: python tools/build.py lint')
+
+
 # --- release packaging (plan M6.7) -------------------------------------------
 
 
@@ -1030,6 +1111,10 @@ def main() -> None:
     sc.add_argument("--only", metavar="TEXT", help="only pictures whose name contains TEXT")
 
     sub.add_parser("lint", help="gdlint and the UI structure rules (UiLint, ArchLint)")
+    ns = sub.add_parser("new-screen", help="scaffold a screen: view, model, route and test (docs/ui.md)")
+    ns.add_argument("name", help="lower_snake_case, like bookmarks")
+    ns.add_argument("--layer", default="PAGE", choices=["SHEET", "PAGE", "DIALOG", "MENU"],
+                    help="UiStack layer (default PAGE)")
 
     r = sub.add_parser("package", help="release files into dist/ (export TARGET --release first)")
     r.add_argument("what", nargs="+", choices=["windows", "android", "ios", "server"])
@@ -1077,6 +1162,8 @@ def main() -> None:
             cmd_screens(args.out, args.update, args.only)
         case "lint":
             cmd_lint()
+        case "new-screen":
+            cmd_new_screen(args.name, args.layer)
         case "package":
             cmd_package(args.what)
         case "release-gate":

@@ -15,6 +15,7 @@ var title_label: Label
 var close_button: IconButton
 var content: VBoxContainer
 var _compact := false
+var _closing := false  # sliding out: no longer counts as open
 
 
 func _init() -> void:
@@ -52,31 +53,35 @@ var title: String:
 		title_label.text = value
 
 
+## False from the moment it starts closing, so Back during the slide-out
+## goes to whatever is under it.
 func is_open() -> bool:
-	return visible
+	return visible and not _closing
 
 
 func open() -> void:
+	_closing = false
 	_place()
 	Motion.show(self, Motion.Kind.SHEET if _compact else Motion.Kind.SLIDE_UP)
 
 
 func close() -> void:
-	if not visible:
+	if not is_open():
 		return
+	_closing = true
 	Motion.hide(self, Motion.Kind.SHEET if _compact else Motion.Kind.SLIDE_UP)
 	closed.emit()
 
 
 func toggle() -> void:
-	if visible:
+	if is_open():
 		close()
 	else:
 		open()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed(&"ui_cancel") and UiStack.top() == self:
+	if is_open() and event.is_action_pressed(&"ui_cancel") and UiStack.top() == self:
 		close()
 		get_viewport().set_input_as_handled()
 

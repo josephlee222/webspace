@@ -55,34 +55,88 @@ func test_star_adds_and_removes_a_bookmark() -> void:
 	assert_false(Places.is_bookmarked("https://a.example/plaza#fountain"), "Ctrl+D removes it again")
 
 
-func test_history_sheet_searches_and_deletes() -> void:
+func test_history_screen_searches_and_deletes() -> void:
 	for i in 5:
 		Places.record_visit("https://s%d.example/space" % i, "Space %d" % i)
 	Places.record_visit("https://park.example/x", "Sunny park")
-	var sheet := HistorySheet.new()
-	add_child_autofree(sheet)
-	sheet.open()
-	assert_eq(sheet.rows.get_child_count(), 6)
-	sheet.search.text = "sunny"
-	sheet.search.edit.text_changed.emit("sunny")
-	await wait_process_frames(1)
-	var rows := sheet.rows.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
+	var screen := HistoryScreen.new()
+	add_child_autofree(screen)
+	screen.open()
+	assert_eq(screen.list.rows.get_child_count(), 6)
+	screen.search.text = "sunny"
+	screen.search.edit.text_changed.emit("sunny")
+	screen.model.flush()
+	var rows := _live_rows(screen)
 	assert_eq(rows.size(), 1, "search narrows the list")
-	watch_signals(sheet)
+	watch_signals(screen.model)
 	var row := rows[0] as ListRow
 	assert_eq(row.title, "Sunny park")
 	row.pressed.emit()
-	assert_signal_emitted_with_parameters(sheet, "open_requested", ["https://park.example/x"])
-	(row.trailing.get_node("Remove") as Button).pressed.emit()
+	assert_signal_emitted_with_parameters(screen.model, "open_requested", ["https://park.example/x"])
+	screen.open()
+	screen.search.edit.text_changed.emit("sunny")
+	screen.model.flush()
+	(_live_rows(screen)[0].trailing.get_node("Remove") as Button).pressed.emit()
 	assert_eq(Places.history(10).size(), 5, "x removes one entry")
-	sheet.clear_button.pressed.emit()
+	screen.clear_button.pressed.emit()
 	assert_eq(Places.history(10).size(), 5, "clear all asks first")
-	assert_eq(UiStack.top(), sheet.dialog, "the question is on top")
-	sheet.dialog.dismiss()
+	assert_eq(UiStack.top(), screen.dialog, "the question is on top")
+	screen.dialog.dismiss()
 	assert_eq(Places.history(10).size(), 5, "Back keeps the history")
-	sheet.clear_button.pressed.emit()
-	sheet.dialog.choose(&"ok")
+	screen.clear_button.pressed.emit()
+	screen.dialog.choose(&"ok")
 	assert_eq(Places.history(10).size(), 0, "clear all")
+
+
+## A thousand visits from a fake places service: the first page of rows
+## is built at once, the rest as the list scrolls, and deleting one keeps
+## every other row.
+func test_history_builds_long_lists_a_page_at_a_time() -> void:
+	var fake := FakePlaces.new()
+	for i in 1000:
+		fake.visits.append({address = "https://s%d.example/" % i, title = "Space %d" % i, last_visit = 0})
+	Services.provide(Services.PLACES, fake)
+	var screen := HistoryScreen.new()
+	add_child_autofree(screen)
+	var started := Time.get_ticks_usec()
+	screen.open()
+	var took_ms := (Time.get_ticks_usec() - started) / 1000.0
+	assert_eq(screen.list.item_count(), HistoryModel.LIMIT, "at most LIMIT listed")
+	assert_eq(screen.list.built_count(), ListView.PAGE, "one page built")
+	assert_lt(took_ms, 1000.0, "opens quickly")
+	var second: Control = screen.list.row_for("https://s1.example/")
+	screen.list.grow()
+	assert_eq(screen.list.built_count(), ListView.PAGE * 2, "the next page on scroll")
+	screen.model.remove("https://s0.example/")
+	screen.model.flush()
+	assert_eq(screen.list.row_for("https://s1.example/"), second, "other rows are kept")
+	assert_null(screen.list.row_for("https://s0.example/"), "the removed row is gone")
+	Services.restore(Services.PLACES)
+
+
+func _live_rows(screen: HistoryScreen) -> Array:
+	return screen.list.rows.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
+
+
+## Enough of Places for history.
+class FakePlaces:
+	extends RefCounted
+	signal changed
+	var visits: Array = []
+
+	func history(limit := 500) -> Array:
+		return visits.slice(0, limit)
+
+	func search_history(query: String, limit := 200) -> Array:
+		return visits.filter(func(e: Dictionary) -> bool: return query in e.title).slice(0, limit)
+
+	func remove_history(address: String) -> void:
+		visits = visits.filter(func(e: Dictionary) -> bool: return e.address != address)
+		changed.emit()
+
+	func clear_history() -> void:
+		visits.clear()
+		changed.emit()
 
 
 func test_thumbnails_are_copied_and_shrunk_off_the_main_thread() -> void:

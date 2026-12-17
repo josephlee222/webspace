@@ -26,6 +26,8 @@ const RULES := {
 const ALLOWED := {}
 
 const ROOT := "res://shell"
+## Every folder of screen scripts (all_problems()).
+const ROOTS := ["res://shell", "res://screens"]
 
 
 ## Every rule each screen script breaks: {"chat_panel.gd": {"line_edit": [12, 40]}}
@@ -73,6 +75,14 @@ static func problems(root := ROOT, allowed := ALLOWED) -> PackedStringArray:
 		for rule: String in allowed[file]:
 			if not (found.has(file) and (found[file] as Dictionary).has(rule)):
 				out.append("%s %s: no longer used, remove it from UiLint.ALLOWED" % [file, rule])
+	return out
+
+
+## problems() over every folder in ROOTS.
+static func all_problems() -> PackedStringArray:
+	var out := PackedStringArray()
+	for root: String in ROOTS:
+		out.append_array(problems(root))
 	return out
 
 

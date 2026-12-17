@@ -39,6 +39,7 @@ func _check(screen: String, spec: Dictionary) -> void:
 	main.ui.offset_right = -safe.z
 	main.ui.offset_bottom = -safe.w
 	main.touch.always_show = true
+	InputMode.current = InputMode.Kind.TOUCH
 	main._update_touch()
 	main.chat._show_room_ui(true)
 	main.chat.people_chip.text = "● 3 here"
@@ -85,5 +86,6 @@ func _check(screen: String, spec: Dictionary) -> void:
 
 
 func after_each() -> void:
+	InputMode.current = InputMode.Kind.MOUSE
 	get_viewport().disable_3d = false
 	OS.low_processor_usage_mode = false

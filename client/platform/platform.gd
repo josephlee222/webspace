@@ -124,6 +124,8 @@ static func _on_ui_thread(f: Callable) -> void:
 
 ## Height of the on-screen keyboard in screen pixels (0 when hidden).
 static func keyboard_height() -> int:
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+		return 0  # desktop: asking would log an error
 	return DisplayServer.virtual_keyboard_get_height()
 
 

@@ -28,6 +28,8 @@ const FRAME_RATE := "webspace/frame_rate"
 ## Look speed multiplier, 0.25 to 2.0.
 const LOOK_SPEED := "webspace/look_speed"
 const INVERT_LOOK := "webspace/invert_look"
+## Touch stick and gamepad: the camera swings behind the avatar while walking.
+const CAMERA_FOLLOWS := "webspace/camera_follows"
 ## Seconds the portal card counts down, 0 (instant) to 3.
 const PORTAL_DELAY := "webspace/portal_delay"
 ## "start" (the start page) or "last" (the last space).
@@ -60,6 +62,7 @@ const DEFAULTS := {
 	SHOW_FPS: false,
 	LOOK_SPEED: 1.0,
 	INVERT_LOOK: false,
+	CAMERA_FOLLOWS: true,
 	PORTAL_DELAY: 1.0,
 	OPEN_AT_LAUNCH: "start",
 	LAST_SPACE: "",

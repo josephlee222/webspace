@@ -172,7 +172,6 @@ func is_muted(id: int) -> bool:
 	return muted.has(_users.get(id, {}).get("key", ""))
 
 
-## Everyone in the room, you included: [{id, name, avatar_url, key}].
 ## Someone in view is moving (keeps the frame rate up, QualityManager).
 func anyone_moving() -> bool:
 	for r: RemoteAvatar in _remotes.values():
@@ -181,8 +180,14 @@ func anyone_moving() -> bool:
 	return false
 
 
+## Everyone in the room, you included: [{id, name, avatar_url, key}].
 func users() -> Array:
 	return _users.values()
+
+
+## The person's identity key (hex), "" if unknown: stable across names.
+func user_key(id: int) -> String:
+	return _users.get(id, {}).get("key", "")
 
 
 func user_name(id: int) -> String:

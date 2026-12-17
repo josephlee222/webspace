@@ -1,11 +1,14 @@
 class_name Haptics
 extends RefCounted
 ## Light vibrations on phones (K2): a tick on a press, a stronger one on a
-## long press. Off when Settings turns Vibration off, and on devices
+## long press, a bump when walking into a portal and a double tap when a
+## chat line mentions you (Android review U5). Off when Settings turns Vibration off, and on devices
 ## without a vibrator (desktop calls do nothing).
 
 const TAP_MS := 8
 const LONG_PRESS_MS := 20
+const BUMP_MS := 30
+const MENTION_MS := 15
 
 ## Follows the Vibration setting (main.apply_setting).
 static var enabled := true
@@ -19,6 +22,19 @@ static func tap() -> void:
 
 static func long_press() -> void:
 	_vibrate(LONG_PRESS_MS, 0.8)
+
+
+## Walking into a portal.
+static func bump() -> void:
+	_vibrate(BUMP_MS, 1.0)
+
+
+## Someone wrote your name in chat: two short pulses.
+static func mention() -> void:
+	_vibrate(MENTION_MS, 0.7)
+	if enabled and Platform.is_mobile():
+		await Engine.get_main_loop().create_timer(0.12).timeout
+		Input.vibrate_handheld(MENTION_MS, 0.7)
 
 
 static func _vibrate(ms: int, amplitude: float) -> void:

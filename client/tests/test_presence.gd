@@ -177,7 +177,7 @@ func test_chat_panel_shows_messages() -> void:
 	assert_true(panel.visible, "shown once in a room")
 	pa.send_chat("hi")
 	await _until(func() -> bool: return panel.log_box.get_child_count() > 0, 5.0)
-	assert_eq((panel.log_box.get_child(0) as Label).text, "Ada: hi")
+	assert_eq(ChatPanel.line_text(panel.log_box.get_child(0)), "Ada: hi")
 
 	# Your own message shows once: from the room's echo, not also locally.
 	var own := ChatPanel.new()
@@ -185,7 +185,7 @@ func test_chat_panel_shows_messages() -> void:
 	add_child_autofree(own)
 	own._on_submit("me too")
 	var mine := func() -> int:
-		return own.log_box.get_children().filter(func(l: Label) -> bool: return l.text == "Ada: me too").size()
+		return own.log_box.get_children().filter(func(l: Control) -> bool: return ChatPanel.line_text(l) == "Ada: me too").size()
 	await _until(func() -> bool: return mine.call() > 0, 5.0)
 	for i in 20:
 		await get_tree().process_frame

@@ -21,6 +21,7 @@ Ui="*res://ui/ui.gd"
 Motion="*res://shell/motion.gd"
 Places="*res://shell/places/places.gd"
 UiStack="*res://ui/ui_stack.gd"
+InputMode="*res://input/input_mode.gd"
 
 [debug]
 

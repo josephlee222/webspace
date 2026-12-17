@@ -61,6 +61,9 @@ var curtain: ColorRect
 var args_override := PackedStringArray()
 var _typing := {}  # which text fields have focus
 var _on_start := false  # the start page is up (or fading in)
+var _camera_follows := true  # Settings > Controls > Camera follows
+## Spaces on phones only; tablets and the start page rotate (review U9).
+var landscape_locked := false
 var _status_id := 0
 var _thumbnail_source := ""
 ## HUD root inset from notches and rounded corners; all on-screen UI goes here.
@@ -245,6 +248,8 @@ func _build_hud() -> void:
 	ui.move_child(chat, -1)
 	hud.compact_changed.connect(_set_compact)
 	shell.error_page.visibility_changed.connect(_update_touch)
+	InputMode.changed.connect(_on_input_mode)
+	get_viewport().size_changed.connect(_apply_orientation)
 	shell.portal_card.shown_changed.connect(func(on: bool) -> void: hud.hold(&"portal", on))
 	_layout_top()
 	_set_compact(Ui.is_compact(get_viewport()))
@@ -258,18 +263,44 @@ func _set_compact(on: bool) -> void:
 
 
 ## Touch stick, jump and the hint: on touch screens, in a space, not while
-## typing.
+## typing, and not after keyboard or gamepad input until the next touch
+## (review U3).
 func _update_touch() -> void:
 	if jump_button == null:
 		return
 	var error := shell.error_page.visible
-	var on := (touch.always_show or TouchControls.has_touch()) and not _on_start and _typing.is_empty() and not error
+	var touch_mode := (touch.always_show or TouchControls.has_touch()) and InputMode.wants_touch_controls()
+	var on := touch_mode and not _on_start and _typing.is_empty() and not error
 	# The error page sits under the top bar; the world's controls go.
 	hud.slot(HudLayout.Slot.THUMB).visible = not error
 	hud.slot(HudLayout.Slot.LOG).visible = not error
 	touch.visible = on
 	jump_button.visible = on
 	stick_hint.visible = on and not stick_hint.has_meta(&"used")
+
+
+## Spaces are landscape on phones; the start page, tablets and foldables
+## when unfolded turn freely (review U9). Runs again when the window
+## resizes, as a fold or unfold does.
+func _apply_orientation() -> void:
+	var lock := not _on_start and Ui.is_compact(get_viewport())
+	if lock != landscape_locked:
+		landscape_locked = lock
+		Platform.lock_landscape(lock)
+
+
+func _on_input_mode(_kind: int) -> void:
+	_update_touch()
+	_update_camera_follow()
+
+
+## The camera swings behind the avatar while walking with the touch stick
+## or a gamepad (setting "Camera follows"); mouse and keys steer it
+## themselves (review U2).
+func _update_camera_follow() -> void:
+	if avatar and avatar.camera_rig:
+		var analog := InputMode.current in [InputMode.Kind.TOUCH, InputMode.Kind.PAD]
+		avatar.camera_rig.follow = _camera_follows and analog
 
 
 ## Desktop: one app per user. With a running one, hand it our link and quit.
@@ -362,6 +393,9 @@ func apply_setting(key: String, value: Variant) -> void:
 			avatar.input.look_scale = float(value)
 		UserSettings.INVERT_LOOK:
 			avatar.input.invert_y = bool(value)
+		UserSettings.CAMERA_FOLLOWS:
+			_camera_follows = bool(value)
+			_update_camera_follow()
 		UserSettings.PORTAL_DELAY:
 			shell.portal_card.delay = float(value)
 		UserSettings.SEPARATE_IDENTITY:
@@ -429,8 +463,7 @@ func _show_start_page(on: bool) -> void:
 	OS.low_processor_usage_mode = on
 	avatar.visible = not on
 	shell.bar.visible = not on
-	# Spaces are landscape on phones; the start page turns freely.
-	Platform.lock_landscape(not on)
+	_apply_orientation()
 	# Awake while in a space; the start page lets the screen sleep (B10).
 	Platform.keep_screen_on(not on)
 	if quality:

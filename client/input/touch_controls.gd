@@ -45,6 +45,7 @@ var _stick_pos := Vector2.ZERO
 var _look_fingers := {}  # index -> last position
 var _pinch_dist := 0.0
 var _stick_used := false
+var _was_running := false
 
 
 func _ready() -> void:
@@ -68,6 +69,7 @@ func release_all() -> void:
 	_stick_finger = _NO_FINGER
 	_look_fingers.clear()
 	_pinch_dist = 0.0
+	_was_running = false
 	if move_input:
 		move_input.release_touch()
 	if had:
@@ -220,11 +222,29 @@ func _current_pinch() -> float:
 func _push_move() -> void:
 	if move_input:
 		move_input.set_touch_move(stick_vector())
+	var run := is_running()
+	if run != _was_running:
+		_was_running = run
+		queue_redraw()
+
+
+## The stick is pushed far enough to run (MoveInput.run_threshold).
+func is_running() -> bool:
+	return move_input != null and _stick_finger != _NO_FINGER and stick_vector().length() > move_input.run_threshold
+
+
+## The rim colour: white while walking, the accent while running.
+func rim_color() -> Color:
+	return Ui.color(&"accent") if is_running() else Color(1, 1, 1, 0.5)
 
 
 func _draw() -> void:
 	if _stick_finger == _NO_FINGER:
 		return
 	draw_circle(_stick_origin, stick_radius, Color(1, 1, 1, 0.15))
-	draw_arc(_stick_origin, stick_radius, 0, TAU, 48, Color(1, 1, 1, 0.5), 2.0, true)
+	# The rim turns the accent colour and thickens while running (review U4).
+	if is_running():
+		draw_arc(_stick_origin, stick_radius, 0, TAU, 48, rim_color(), Ui.dp(4.0), true)
+	else:
+		draw_arc(_stick_origin, stick_radius, 0, TAU, 48, rim_color(), 2.0, true)
 	draw_circle(_stick_origin + stick_vector() * stick_radius, stick_radius * 0.4, Color(1, 1, 1, 0.6))

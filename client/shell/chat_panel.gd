@@ -16,6 +16,8 @@ extends Control
 signal typing_changed(typing: bool)
 
 const MAX_LINES := 50
+## Phones keep fewer lines over the world; the chat sheet has the rest.
+const WORLD_LINES_COMPACT := 5
 const SHEET_LINES := 30
 ## Height of the chat sheet's log, and the least it shrinks to (two lines)
 ## when the keyboard leaves little room.
@@ -84,6 +86,7 @@ func set_compact(on: bool) -> void:
 	var was_open := is_typing()
 	close_input()
 	compact = on
+	_trim()
 	if was_open:
 		open_input()
 
@@ -137,26 +140,101 @@ func close_input() -> void:
 		typing_changed.emit(false)
 
 
-func add_line(who: String, text: String) -> void:
+## Adds a line to both logs. `who` "" is a note from the app; `key` (the
+## sender's identity key) picks the name's colour; `mention` makes the line
+## bold (someone wrote your name).
+func add_line(who: String, text: String, key := "", mention := false) -> void:
 	for box: VBoxContainer in [log_box, sheet_log]:
-		var l := Text.wrapped("%s: %s" % [who, text] if who != "" else text)
-		if box == log_box:  # over the world
-			l.theme_type_variation = &"OutlinedNoteLabel" if who == "" else &"OutlinedLabel"
+		var world := box == log_box
+		var l: Control
+		if who == "":
+			l = Text.wrapped(text)
+			if world:
+				l.theme_type_variation = &"OutlinedNoteLabel"
+			else:
+				l.theme_type_variation = &"LinkLabel"
+		else:
+			l = chat_line(who, text, key if key != "" else who, world, mention)
+		if world:
 			l.visible = false
 			box.add_child(l)
 			Motion.show(l, Motion.Kind.NUDGE)
 		else:
-			if who == "":
-				l.theme_type_variation = &"LinkLabel"
 			box.add_child(l)
-		var cap := MAX_LINES if box == log_box else SHEET_LINES
+	_trim()
+	if chat_sheet.visible:
+		_scroll_sheet_to_end.call_deferred()
+	_wake()
+
+
+## One person's line: the name bold in their colour (PersonChip's colour,
+## lightened on dark backgrounds), then the text. BBCode in names and text
+## is shown as typed.
+static func chat_line(who: String, text: String, key: String, over_world: bool, mention := false) -> RichTextLabel:
+	var l := RichTextLabel.new()
+	l.bbcode_enabled = true
+	l.fit_content = true
+	l.scroll_active = false
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE  # taps go to the world
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if over_world:
+		l.theme_type_variation = &"OutlinedRichText"
+	var c := name_color(key, over_world or Ui.color(&"text").get_luminance() > 0.5)
+	var body := _escape(text)
+	if mention:
+		body = "[b]%s[/b]" % body
+	l.text = "[b][color=#%s]%s[/color][/b]: %s" % [c.to_html(false), _escape(who), body]
+	l.set_meta(&"plain", "%s: %s" % [who, text])
+	return l
+
+
+## A person's name colour; `light` for dark backgrounds and the outlined
+## text over the world.
+static func name_color(key: String, light: bool) -> Color:
+	var c := PersonChip.color_for(key)
+	return c.lightened(0.35) if light else c.darkened(0.1)
+
+
+## The text of a log line as typed, for tests and copy.
+static func line_text(line: Control) -> String:
+	if line is Label:
+		return (line as Label).text
+	return str(line.get_meta(&"plain", (line as RichTextLabel).get_parsed_text()))
+
+
+## True when `text` has `name` as a whole word (any case). The default
+## "Guest" never counts: everyone starts with it.
+static func mentions(text: String, name: String) -> bool:
+	name = name.strip_edges()
+	if name.length() < 2 or name == UserSettings.DEFAULTS[UserSettings.DISPLAY_NAME]:
+		return false
+	var re := RegEx.create_from_string("(?i)(?<![\\p{L}\\p{N}_])" + _regex_escape(name) + "(?![\\p{L}\\p{N}_])")
+	return re != null and re.search(text) != null
+
+
+static func _escape(s: String) -> String:
+	return s.replace("[", "[lb]")
+
+
+static func _regex_escape(s: String) -> String:
+	var out := ""
+	for ch in s:
+		out += ("\\" + ch) if ch in "\\.^$|?*+()[]{}-/" else ch
+	return out
+
+
+func _trim() -> void:
+	if log_box == null:
+		return
+	for box: VBoxContainer in [log_box, sheet_log]:
+		var cap := SHEET_LINES
+		if box == log_box:
+			cap = WORLD_LINES_COMPACT if compact else MAX_LINES
 		while box.get_child_count() > cap:
 			var old := box.get_child(0)
 			box.remove_child(old)
 			old.queue_free()
-	if chat_sheet.visible:
-		_scroll_sheet_to_end.call_deferred()
-	_wake()
 
 
 func _process(delta: float) -> void:
@@ -345,8 +423,11 @@ func _on_submit(text: String) -> void:
 
 
 func _on_chat(id: int, user_name: String, text: String) -> void:
-	add_line(user_name, text)
 	var own := presence != null and id == presence.your_id
+	var mention := not own and presence != null and mentions(text, presence.display_name)
+	add_line(user_name, text, presence.user_key(id) if presence else "", mention)
+	if mention:
+		Haptics.mention()
 	if not own and not is_sheet_open() and not input.has_focus():
 		unread += 1
 

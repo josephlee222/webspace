@@ -134,6 +134,7 @@ func go_now() -> void:
 
 
 func _on_entered(p: Portal) -> void:
+	Haptics.bump()
 	# A link to a spawn point in this space needs no card.
 	if runtime.is_same_space(p.target):
 		runtime.open_portal(p)

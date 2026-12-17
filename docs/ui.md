@@ -93,7 +93,8 @@ show when the row is swiped left (History uses it for "Remove from
 history"); keyboard and gamepad users reach the same action through the
 row's long press menu.
 
-`Haptics.tap()` and `Haptics.long_press()` give short vibrations on phones
+`Haptics.tap()`, `long_press()`, `bump()` (walking into a portal) and
+`mention()` (your name in chat) give short vibrations on phones
 (Settings, Controls, Vibration). Buttons, cards and round buttons call them;
 they do nothing on desktop or when the setting is off.
 
@@ -222,7 +223,23 @@ every control at least 48 dp, inside the safe area, nothing overlapping.
   Settings.
 - Chat on phones is a bottom sheet that sits on the on-screen keyboard
   (`Platform.keyboard_height()`); larger screens keep the inline field.
-- Spaces lock phones to landscape; the start page turns freely.
+- Spaces lock phones to landscape; the start page, tablets and unfolded
+  foldables turn freely (the lock follows `Ui.is_compact()` and is checked
+  again when the window resizes).
+- `InputMode` (autoload, `client/input/input_mode.gd`) knows whether the
+  last input was touch, mouse, keys or a gamepad. The stick, jump button and
+  hint hide after keyboard or gamepad input (Bluetooth pads, DeX,
+  Chromebooks) and come back on the next touch. Keys typed into a text
+  field don't count.
+- Camera follows (Settings, Controls, default on): with the touch stick or a
+  gamepad the camera swings slowly behind the avatar while it walks,
+  1.5 s after the last look input; walking back towards the camera never
+  spins it. Mouse and keys steer the camera themselves.
+- The stick's rim turns the accent colour and thickens while running.
+- Chat names are bold in the person's colour (`PersonChip.color_for` of
+  their key). A line that has your display name as a whole word is bold and
+  gives a double vibration. Over the world, phones keep the last 5 lines;
+  the chat sheet keeps 30.
 - Android Back (`main.handle_back()`): closes the topmost open node in the
   `back_closable` group (sheets, chat, settings, room card), else goes back
   a space. In a space with no history the first Back shows "Press Back

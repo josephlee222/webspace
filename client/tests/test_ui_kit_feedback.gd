@@ -56,6 +56,7 @@ func test_empty_state() -> void:
 	assert_false(e.line_label.visible or e.action_button.visible or e.icon_rect.visible, "empty parts hide")
 
 
+
 func test_banner_kinds_and_actions() -> void:
 	var b := Banner.make(Banner.Kind.WARNING, "Connection lost", "Retry", true)
 	add_child_autofree(b)

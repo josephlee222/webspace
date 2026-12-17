@@ -209,6 +209,27 @@ func _viewport(size: Vector2i) -> SubViewport:
 	return vp
 
 
+## A wrapping label measured before it has a width asks for a tall minimum
+## for a moment; the sheet grew to it and never shrank, so the empty history
+## sat low and Clear all history was off the screen.
+func test_sheet_shrinks_back_after_a_passing_tall_minimum() -> void:
+	var desk := _viewport(Vector2i(1280, 720))
+	var sheet := Sheet.new()
+	desk.get_child(0).add_child(sheet)
+	sheet.open()
+	Motion.finish_now(sheet)
+	var placed := sheet.size.y
+	var tall := Control.new()
+	tall.custom_minimum_size.y = 2000.0
+	sheet.content.add_child(tall)
+	await wait_process_frames(2)
+	assert_gt(sheet.size.y, placed, "grows while the content needs it")
+	tall.custom_minimum_size.y = 10.0
+	await wait_process_frames(2)
+	assert_almost_eq(sheet.size.y, placed, 0.5, "back to its place")
+	assert_lte(sheet.get_rect().end.y, 720.0, "inside the screen")
+
+
 func test_sheet_is_a_side_panel_on_desktop_and_a_bottom_sheet_on_phones() -> void:
 	var desk := _viewport(Vector2i(1280, 720))
 	var sheet := Sheet.new()

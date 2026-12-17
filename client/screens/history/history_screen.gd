@@ -38,6 +38,7 @@ func build() -> void:
 	list.key = &"address"
 	list.row_builder = _row
 	empty = EmptyState.make(&"history", "No history yet", "Spaces you visit are listed here.")
+	empty.size_flags_vertical = Control.SIZE_EXPAND_FILL  # centred in the sheet, not under an empty list
 	clear_button = IconButton.make(&"trash-2", "Clear all history", confirm_clear, "Clear all history")
 	clear_button.name = "ClearAll"
 	clear_button.style = &"FlatDangerButton"
@@ -68,6 +69,7 @@ func refresh() -> void:
 		return
 	var found: Array = model.items()
 	list.set_items(found)
+	list.visible = not found.is_empty()
 	empty.visible = found.is_empty()
 	if model.query == "":
 		empty.set_content(&"history", "No history yet", "Spaces you visit are listed here.")

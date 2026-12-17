@@ -1,7 +1,8 @@
 name: ci
 
 # Repository-wide checks that apply to every PR. Area-specific build and test
-# jobs live in client.yml, server.yml and proto.yml, each path-filtered.
+# jobs live in client.yml and server.yml, each path-filtered; releases in
+# release.yml.
 
 on:
   pull_request:
@@ -10,15 +11,15 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}  # never on main
 
 jobs:
   lint:
     name: Lint (workflows, shell, C++ format)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
         with:
           go-version: "1.27"
           cache: false

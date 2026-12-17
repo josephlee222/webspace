@@ -37,18 +37,18 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@v6
       with:
         python-version: "3.13"
     - name: Fetch GDExtension library
       if: inputs.fetch-lib == 'true' && inputs.lib-run-id == ''
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v7
       with:
         name: gdextension-${{ inputs.lib }}${{ inputs.release == 'true' && '-release' || '' }}
         path: client/bin
     - name: Fetch GDExtension library from run ${{ inputs.lib-run-id }}
       if: inputs.fetch-lib == 'true' && inputs.lib-run-id != ''
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v7
       with:
         name: gdextension-${{ inputs.lib }}${{ inputs.release == 'true' && '-release' || '' }}
         path: client/bin
@@ -62,7 +62,7 @@ runs:
     # template into client/android on export; Gradle fetches its plugins.
     - name: Gradle cache
       if: startsWith(inputs.target, 'android')
-      uses: actions/cache@v4
+      uses: actions/cache@v5
       with:
         path: |
           ~/.gradle/caches
@@ -131,7 +131,7 @@ runs:
       run: |
         "$ANDROID_HOME/build-tools/36.1.0/aapt2" dump xmltree --file AndroidManifest.xml export/android/Webspace.apk > manifest.txt
         grep -q 'android:scheme.*"webspace"' manifest.txt || { grep -n -A3 intent-filter manifest.txt; echo "no webspace:// intent filter"; exit 1; }
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v6
       with:
         name: ${{ inputs.artifact }}
         path: export/

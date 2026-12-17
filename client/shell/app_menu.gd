@@ -129,8 +129,7 @@ func _fill_controls() -> void:
 
 func _control_row(what: String, how: String) -> void:
 	var row := HBoxContainer.new()
-	var a := Label.new()
-	a.text = what
+	var a := Text.body(what)
 	a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(a)
 	var b := Text.muted(how)

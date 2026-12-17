@@ -53,7 +53,7 @@ var card: PanelContainer
 var card_label: Label
 var card_graph: FrameGraph
 var panel: PanelContainer
-var tab_bar: TabBar
+var tab_bar: TabRow
 var pages := {}  # tab title -> Control
 var texts := {}  # tab title -> Label
 var perf_graph: FrameGraph
@@ -149,9 +149,13 @@ func close() -> void:
 
 func show_tab(title: String) -> void:
 	current_tab = title
-	tab_bar.current_tab = TABS.find(title)
+	tab_bar.set_block_signals(true)
+	tab_bar.current = TABS.find(title)
+	tab_bar.set_block_signals(false)
 	for t: String in TABS:
 		(pages[t] as Control).visible = t == title
+	if title == "Space" and runtime:
+		_cache_bytes = runtime.cache_bytes()  # fresh on opening, then once a second
 	refresh()
 
 
@@ -362,9 +366,8 @@ func _build_card(parent: Control) -> void:
 	var box := VBoxContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(box)
-	card_label = Label.new()
+	card_label = Text.caption("")
 	card_label.name = "Stats"
-	card_label.theme_type_variation = &"CaptionLabel"
 	box.add_child(card_label)
 	card_graph = FrameGraph.new()
 	card_graph.custom_minimum_size = Vector2(Ui.dp(220), Ui.dp(36))
@@ -387,13 +390,10 @@ func _build_panel(parent: Control) -> void:
 	parent.add_child(panel)
 	panel.visible = false
 	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", roundi(Ui.dp(8)))
 	panel.add_child(outer)
 	var head := HBoxContainer.new()
 	outer.add_child(head)
-	var title := Label.new()
-	title.text = "Debug"
-	title.theme_type_variation = &"TitleLabel"
+	var title := Text.title("Debug")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	var copy := Button.new()
@@ -404,17 +404,10 @@ func _build_panel(parent: Control) -> void:
 	copy.pressed.connect(copy_report)
 	head.add_child(copy)
 	head.add_child(IconButton.make(&"x", "Close (F3)", close))
-	tab_bar = TabBar.new()
-	tab_bar.clip_tabs = false
-	for t: String in TABS:
-		tab_bar.add_tab(t)
+	tab_bar = TabRow.make(TABS, TABS.find(current_tab))  # scrolls when narrow
+	tab_bar.name = "Tabs"
 	tab_bar.tab_changed.connect(func(i: int) -> void: show_tab(TABS[i]))
-	var tabs_scroll := ScrollContainer.new()
-	tabs_scroll.follow_focus = true
-	tabs_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	tabs_scroll.custom_minimum_size.y = Ui.dp(40)
-	tabs_scroll.add_child(tab_bar)
-	outer.add_child(tabs_scroll)
+	outer.add_child(tab_bar)
 	var scroll := ScrollContainer.new()
 	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -427,7 +420,6 @@ func _build_panel(parent: Control) -> void:
 		var page := VBoxContainer.new()
 		page.name = t
 		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		page.add_theme_constant_override("separation", roundi(Ui.dp(8)))
 		page.visible = t == current_tab
 		stack.add_child(page)
 		pages[t] = page
@@ -436,17 +428,14 @@ func _build_panel(parent: Control) -> void:
 				perf_graph = FrameGraph.new()
 				perf_graph.custom_minimum_size.y = Ui.dp(96)
 				page.add_child(perf_graph)
-			var l := Label.new()
-			l.theme_type_variation = &"CaptionLabel"
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			var l := Text.wrapped("", &"CaptionLabel")
 			l.custom_minimum_size.x = Ui.dp(PANEL_WIDTH - 64)
 			page.add_child(l)
 			texts[t] = l
 	_build_tools(pages["Tools"])
-	log_label = Label.new()
+	log_label = Text.wrapped("", &"CaptionLabel")
 	log_label.name = "LogText"
-	log_label.theme_type_variation = &"CaptionLabel"
-	log_label.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	log_label.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY  # long paths break anywhere
 	log_label.custom_minimum_size.x = Ui.dp(PANEL_WIDTH - 64)
 	pages["Log"].add_child(log_label)
 
@@ -478,13 +467,12 @@ func _build_tools(page: VBoxContainer) -> void:
 	page.add_child(lat)
 	tool_rows["latency"] = lat
 	var buttons := HFlowContainer.new()
-	buttons.add_theme_constant_override("h_separation", roundi(Ui.dp(8)))
-	buttons.add_theme_constant_override("v_separation", roundi(Ui.dp(8)))
 	page.add_child(buttons)
 	for spec: Array in [["respawn", "Respawn"], ["reload", "Reload space"], ["clear_cache", "Clear downloads"], ["restore", "Turn all off"]]:
 		var b := Button.new()
 		b.name = spec[0]
 		b.text = spec[1]
+		b.theme_type_variation = &"ChipButton"
 		b.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
 		b.pressed.connect(_on_tool_button.bind(spec[0]))
 		buttons.add_child(b)

@@ -372,6 +372,8 @@ func _panels() -> void:
 	var row_m := [UiTokens.SPACE_MD, UiTokens.SPACE_SM]
 	_panel(&"ListRow", _flat(Color(surf, 0.0), UiTokens.RADIUS_MD, row_m, false))
 	_panel(&"ListRowHover", _flat(_c(&"surface_hover"), UiTokens.RADIUS_MD, row_m))
+	# The chosen row of a master list (settings sections in two panes).
+	_panel(&"ListRowSelected", _flat(_c(&"surface_hover").lerp(_c(&"accent"), 0.14), UiTokens.RADIUS_MD, row_m))
 	_panel(&"Page", _flat(_c(&"bg"), 0, 0))
 	# The track behind a SegmentedControl's buttons (K3).
 	_panel(&"Segmented", _edge(_flat(surf, UiTokens.RADIUS_LG, 2)))

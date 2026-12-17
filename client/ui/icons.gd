@@ -13,12 +13,13 @@ extends RefCounted
 
 const DIR := "res://ui/icons"
 const NAMES: Array[StringName] = [
-	&"box", &"check", &"chevron-left", &"chevron-right", &"chevrons-up", &"circle-alert", &"circle-arrow-up",
-	&"download", &"ellipsis", &"external-link", &"eye", &"eye-off", &"file-text", &"file-warning", &"hard-drive",
-	&"history", &"house", &"info", &"key-round", &"layout-grid", &"loader-circle", &"lock", &"lock-open",
-	&"message-circle", &"message-square-off", &"pencil", &"plus", &"rotate-cw", &"route", &"search", &"search-x",
-	&"send", &"server-crash", &"settings", &"share-2", &"shield-alert", &"star", &"star-off", &"trash-2",
-	&"triangle-alert", &"user-x", &"users", &"wifi-off", &"x",
+	&"app-window", &"box", &"check", &"chevron-down", &"chevron-left", &"chevron-right", &"chevrons-up",
+	&"circle-alert", &"circle-arrow-up", &"download", &"ellipsis", &"external-link", &"eye", &"eye-off",
+	&"file-text", &"file-warning", &"gamepad-2", &"hard-drive", &"history", &"house", &"info", &"key-round", &"keyboard",
+	&"layout-grid", &"loader-circle", &"lock", &"lock-open", &"message-circle", &"message-square-off", &"monitor",
+	&"pencil", &"plus", &"rotate-cw", &"route", &"search", &"search-x", &"send", &"server-crash", &"settings",
+	&"share-2", &"shield-alert", &"star", &"star-off", &"trash-2", &"triangle-alert", &"user", &"user-x",
+	&"users", &"wifi-off", &"x",
 ]
 
 

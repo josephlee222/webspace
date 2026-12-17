@@ -213,9 +213,7 @@ func test_ui_lint_finds_new_hand_built_controls_and_stale_entries() -> void:
 
 ## Audit problems the screens have today (regular expressions), removed by
 ## the bundle that moves each screen onto the kit (U2 to U4).
-const KNOWN_AUDIT := [
-	"^@ScrollContainer@\\d+/@CenterContainer@\\d+/Box/@Button@\\d+: ",  # U4: error page "Details"
-]
+const KNOWN_AUDIT: Array[String] = []
 
 
 var _known_seen := {}

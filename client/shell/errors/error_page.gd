@@ -2,8 +2,9 @@ class_name ErrorPage
 extends Control
 ## The page shown when a space can't open (plan M6.16): an icon in the
 ## problem's colour, a title, one sentence that names the host and says what
-## to do, up to two buttons and a "Details" line that can be copied. Texts
+## to do, up to two buttons and a "Details" banner that can be copied. Texts
 ## come from ErrorCatalog; this only lays them out and runs the buttons.
+## Built from the kit (U4): a Thumbnail icon disc, Text styles, a Banner.
 ##
 ## Kinds marked retry (network, download) try again by themselves: a cheap
 ## probe of the server (default: an HTTP HEAD on a worker thread) runs with
@@ -17,6 +18,8 @@ signal edit_address_requested(address: String)
 ## Seconds between automatic retries; the last one repeats.
 const BACKOFF: PackedFloat32Array = [2.0, 4.0, 8.0, 15.0, 30.0]
 const NARROW := 520.0  # dp: buttons stack below this width
+const DISC_DP := 72.0
+const ICON_DP := 36.0
 
 var runtime: SpaceRuntime
 ## func(address: String, done: Callable) -> void; calls done(reachable: bool).
@@ -26,12 +29,13 @@ var candidates: Callable = _known_addresses
 
 var info: Dictionary = {}  # ErrorCatalog.describe() of the shown problem
 var address := ""
-var icon_rect: TextureRect
-var icon_disc: PanelContainer
+var icon_disc: Thumbnail
 var title_label: Label
 var text_label: Label
 var buttons: BoxContainer
 var details_button: Button
+## The details (error code, host, message) and its Copy action.
+var details: Banner
 var details_label: Label
 var retry_label: Label
 var copy_button: Button
@@ -65,59 +69,47 @@ func _init() -> void:
 	var box := VBoxContainer.new()
 	box.name = "Box"
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", roundi(Ui.dp(12)))
+	box.theme_type_variation = &"LooseVBox"
 	center.add_child(box)
 
-	icon_disc = PanelContainer.new()
+	icon_disc = Thumbnail.make(Color(0, 0, 0, 0), DISC_DP * 0.5)
+	icon_disc.name = "Icon"
+	icon_disc.fallback_icon_dp = ICON_DP
 	icon_disc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(icon_disc)
-	icon_rect = TextureRect.new()
-	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	icon_disc.add_child(icon_rect)
-	title_label = Label.new()
-	title_label.theme_type_variation = &"HeadingLabel"
+	title_label = Text.wrapped("", &"HeadingLabel")
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(title_label)
-	text_label = Label.new()
-	text_label.theme_type_variation = &"MutedLabel"
+	text_label = Text.wrapped("", &"MutedLabel")
 	text_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(text_label)
-	retry_label = Label.new()
-	retry_label.theme_type_variation = &"CaptionLabel"
+	retry_label = Text.caption("")
 	retry_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	retry_label.visible = false
 	box.add_child(retry_label)
 	buttons = BoxContainer.new()
 	buttons.name = "Buttons"
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", roundi(Ui.dp(8)))
 	box.add_child(buttons)
 	details_button = Button.new()
-	details_button.theme_type_variation = &"FlatButton"
-	details_button.text = "▸ Details"
+	details_button.name = "Details"
+	details_button.text = "Details"
+	details_button.theme_type_variation = &"TextButton"
 	details_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	details_button.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
 	details_button.toggle_mode = true
 	details_button.toggled.connect(func(on: bool) -> void:
-		details_label.visible = on
-		copy_button.visible = on
-		details_button.text = ("▾ " if on else "▸ ") + "Details")
+		details.visible = on
+		_refresh_look())
 	box.add_child(details_button)
-	details_label = Label.new()
-	details_label.theme_type_variation = &"CaptionLabel"
-	details_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	details_label.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-	details_label.visible = false
-	box.add_child(details_label)
-	copy_button = Button.new()
-	copy_button.name = "CopyDetails"
-	copy_button.text = ErrorCatalog.ACTIONS.copy_details
-	copy_button.theme_type_variation = &"FlatButton"
-	copy_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	copy_button.visible = false
-	copy_button.pressed.connect(func() -> void: run("copy_details"))
-	box.add_child(copy_button)
+	details = Banner.make(Banner.Kind.INFO, "", ErrorCatalog.ACTIONS.copy_details)
+	details.name = "DetailsBanner"
+	details.visible = false
+	details.action_pressed.connect(func() -> void: run("copy_details"))
+	box.add_child(details)
+	details_label = details.label
+	copy_button = details.action_button
+	copy_button.tooltip_text = "Copy the details to send to the server's owner"
 
 
 func _ready() -> void:
@@ -146,8 +138,7 @@ func show_problem(kind: String, message: String, url: String) -> void:
 	text_label.text = info.text
 	details_label.text = info.details
 	details_button.button_pressed = false
-	details_label.visible = false
-	copy_button.visible = false
+	details.visible = false
 	for b in buttons.get_children():
 		buttons.remove_child(b)
 		b.queue_free()
@@ -156,7 +147,7 @@ func show_problem(kind: String, message: String, url: String) -> void:
 		var b := Button.new()
 		b.name = id
 		b.text = ErrorCatalog.ACTIONS.get(id, id)
-		b.theme_type_variation = &"AccentButton" if i == 0 else &""
+		b.theme_type_variation = &"AccentButton" if i == 0 else &"Button"
 		b.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
 		b.pressed.connect(run.bind(id))
 		buttons.add_child(b)
@@ -228,16 +219,14 @@ func _refresh_look() -> void:
 	if info.is_empty():
 		return
 	var tone := Ui.color(info.tone)
-	var disc := StyleBoxFlat.new()
-	disc.bg_color = Color(tone, 0.16)
-	var r := Ui.dp(36)
-	disc.set_corner_radius_all(roundi(r))
-	disc.set_content_margin_all(Ui.dp(18))
-	icon_disc.add_theme_stylebox_override("panel", disc)
-	icon_rect.texture = Ui.icon(info.icon, 36)
-	icon_rect.modulate = tone
-	for c in [title_label, text_label, details_label]:
-		c.custom_minimum_size.x = minf(Ui.dp(420), maxf(size.x - Ui.dp(48), Ui.dp(200)))
+	icon_disc.custom_minimum_size = Vector2.ONE * Ui.dp(DISC_DP)
+	icon_disc.tint = Color(Ui.color(&"bg").lerp(tone, 0.16), 1.0)
+	icon_disc.fallback_icon = info.icon
+	icon_disc.fallback_icon_color = tone
+	details_button.icon = Ui.icon(&"chevron-down" if details_button.button_pressed else &"chevron-right", 18)
+	var w := minf(Ui.dp(420), maxf(size.x - Ui.dp(48), Ui.dp(200)))
+	for c: Control in [title_label, text_label, details]:
+		c.custom_minimum_size.x = w
 
 
 ## Buttons side by side when there's room, else stacked full width.
@@ -317,3 +306,4 @@ func _known_addresses() -> PackedStringArray:
 
 func _on_colors_changed() -> void:
 	_shade.color = Color(Ui.color(&"bg"), 0.92)
+	_refresh_look()

@@ -68,6 +68,7 @@ func _init() -> void:
 	_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_row)
 	_row.resized.connect(_place_bar.bind(false))
+	_row.sort_children.connect(_on_row_sorted)  # tabs laid out late (a hidden panel)
 	_row.minimum_size_changed.connect(update_minimum_size)
 	_row.draw.connect(_draw_bar)
 
@@ -224,6 +225,11 @@ func _place_bar(animate: bool) -> void:
 		_bar_x = x
 		_bar_w = w
 		_row.queue_redraw()
+
+
+func _on_row_sorted() -> void:
+	if _tween == null or not _tween.is_running():
+		_place_bar(false)
 
 
 func _set_bar_x(v: float) -> void:

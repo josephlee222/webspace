@@ -7,8 +7,8 @@ extends RefCounted
 ## instead of per-control overrides and hand-made StyleBoxFlats. The kit
 ## itself (res://ui) may do all of these.
 ##
-## ALLOWED lists what each screen still does by hand until its bundle moves
-## it (U2 to U4). test_ui_kit_u1.gd fails on anything new, and also on an
+## ALLOWED lists what a screen may still do by hand, with the reason; U4
+## emptied it. test_ui_kit_u1.gd fails on anything new, and also on an
 ## entry that is no longer needed, so the list only shrinks.
 
 ## Rule name -> pattern.
@@ -23,12 +23,7 @@ const RULES := {
 
 ## Screen script (under res://shell) -> rules it may still break, and the
 ## bundle that removes them.
-const ALLOWED := {
-	"settings/settings_screen.gd": ["theme_override"],  # U4
-	"errors/error_page.gd": ["raw_label", "stylebox", "theme_override"],  # U4
-	"app_menu.gd": ["raw_label"],  # U4
-	"debug/debug_panel.gd": ["tab_bar", "raw_label", "theme_override"],  # U4
-}
+const ALLOWED := {}
 
 const ROOT := "res://shell"
 

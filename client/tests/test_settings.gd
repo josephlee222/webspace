@@ -43,23 +43,57 @@ func _screen(size: Vector2) -> SettingsScreen:
 	return s
 
 
-func test_one_page_on_phones_two_panes_when_wide() -> void:
+func test_phones_drill_into_sections_two_panes_when_wide() -> void:
 	var s := _screen(Vector2(411, 891))
 	s.open()
 	assert_false(s.two_pane)
+	assert_false(s.drilled)
+	assert_true(s.nav_scroll.visible, "the list of sections")
+	assert_false(s.body_scroll.visible)
+	assert_eq(s.head_title.text, "Settings")
+	var row := s.nav.get_node(^"NavDisplay") as ListRow
+	assert_not_null(row)
+	assert_true(row.trailing.get_node(^"Chevron").visible, "rows drill in")
+	row.pressed.emit()
+	assert_true(s.drilled)
+	assert_eq(s.current, "Display")
 	assert_false(s.nav_scroll.visible)
-	for title: String in SettingsScreen.SECTIONS:
-		assert_true(s.sections[title].visible, "%s on the one page" % title)
+	assert_true(s.body_scroll.visible)
+	assert_eq(s.head_title.text, "Display", "the header names the section")
+	var shown := SettingsScreen.SECTIONS.filter(func(t: String) -> bool: return s.sections[t].visible)
+	assert_eq(shown, ["Display"], "one section at a time")
+	UiStack.close_top()
+	assert_false(s.drilled, "Back returns to the list")
+	assert_true(s.is_open(), "and keeps settings open")
+	assert_eq(s.head_title.text, "Settings")
+	s.open("storage")
+	assert_true(s.drilled, "opening at a section goes straight to it")
+	assert_eq(s.current, "Storage")
 	s.get_parent().size = Vector2(1280, 720)
 	await wait_process_frames(1)
 	assert_true(s.two_pane)
-	s.open("storage")
-	assert_eq(s.current, "Storage")
-	var shown := SettingsScreen.SECTIONS.filter(func(t: String) -> bool: return s.sections[t].visible)
+	assert_true(s.nav_scroll.visible and s.body_scroll.visible)
+	assert_true((s.nav.get_node(^"NavStorage") as ListRow).selected, "the open section is marked")
+	assert_false((s.nav.get_node(^"NavDisplay") as ListRow).selected)
+	assert_false((s.nav.get_node(^"NavDisplay") as ListRow).trailing.get_node(^"Chevron").visible)
+	shown = SettingsScreen.SECTIONS.filter(func(t: String) -> bool: return s.sections[t].visible)
 	assert_eq(shown, ["Storage"], "one section at a time")
 	assert_true(s.is_open())
 	s.close()
 	assert_false(s.is_open() and not Motion.is_animating(s))
+
+
+func test_clear_history_is_a_danger_row_with_a_confirm() -> void:
+	var s := _screen(Vector2(1280, 720))
+	s.open("storage")
+	var clear := s.find_child("ClearHistory", true, false) as Button
+	assert_eq(clear.theme_type_variation, &"FlatDangerButton")
+	assert_true(s.history_row.is_ancestor_of(clear), "on the History row")
+	clear.pressed.emit()
+	assert_not_null(s.dialog)
+	assert_true(s.dialog.is_open())
+	s.dialog.dismiss()
+	await wait_process_frames(1)
 
 
 func test_rows_save_and_announce() -> void:

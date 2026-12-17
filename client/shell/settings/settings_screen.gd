@@ -1,8 +1,9 @@
 class_name SettingsScreen
 extends Control
-## Settings (plan M6.2). One scrolling page on phones held upright; two
-## panes (sections on the left, the chosen one on the right) when there is
-## room. Every change is saved through UserSettings at once and announced
+## Settings (plan M6.2). Two panes (sections on the left, the chosen one on
+## the right) when there is room; on narrower screens a list of sections
+## that drills into one section at a time, Back returning to the list (U4).
+## Every change is saved through UserSettings at once and announced
 ## with `changed`; main applies it live (apply_setting). Nothing here talks
 ## to the engine or other systems directly, so adding a setting is a key in
 ## UserSettings, a row here and one line in main.
@@ -13,6 +14,12 @@ signal closed
 ## Two panes from this width (dp).
 const TWO_PANE_WIDTH := 720.0
 const SECTIONS := ["You", "Display", "Controls", "When the app opens", "Identity", "Storage", "About"]
+const ICONS := {
+	"You": &"user", "Display": &"monitor", "Controls": &"gamepad-2", "When the app opens": &"app-window",
+	"Identity": &"key-round", "Storage": &"hard-drive", "About": &"info",
+}
+## Width of the section list in two panes (dp).
+const NAV_WIDTH := 240.0
 const GRAPHICS := ["auto", "low", "medium", "high"]
 const FRAME_RATES := ["auto", "30", "60", "max"]
 const MOTION := ["", "on", "off"]
@@ -28,7 +35,10 @@ var path := UserSettings.PATH
 const MAX_BODY_WIDTH := 760.0
 
 var two_pane := false
+## Narrow screens: one section is open (true) or the list shows (false).
+var drilled := false
 var margin: MarginContainer
+var head_title: Label
 var nav: VBoxContainer
 var nav_scroll: ScrollContainer
 var body: VBoxContainer
@@ -36,14 +46,15 @@ var body_scroll: ScrollContainer
 var sections := {}  # title -> VBoxContainer
 var rows := {}  # settings key -> row control
 var current := "You"
-var cache_label: Label
-var history_label: Label
+var cache_row: ListRow
+var history_row: ListRow
 var identities_label: Label
 var remap: RemapList
 ## The last confirm opened (tests).
 var dialog: Dialog
 
-var _nav_buttons := {}  # title -> Button
+var _nav_rows := {}  # title -> ListRow
+var _section_titles := {}  # title -> Label
 
 
 func _init() -> void:
@@ -70,20 +81,38 @@ func is_open() -> bool:
 
 
 ## Opens at `section` (a SECTIONS title, or "storage" style lower case), or
-## where it was.
+## where it was; on narrow screens "" opens the list of sections.
 func open(section := "") -> void:
+	drilled = false
 	for s: String in SECTIONS:
 		if s.to_lower() == section.to_lower():
 			current = s
+			drilled = true
 	refresh()
 	_layout()
 	Motion.show(self, Motion.Kind.SLIDE_UP)
-	if not two_pane and section != "":
-		_scroll_to.call_deferred(current)
 
 
+## Shows `section`: the right pane, or its own page on narrow screens.
+func show_section(section: String) -> void:
+	if remap:
+		remap.cancel()
+	current = section
+	drilled = true
+	_layout()
+	body_scroll.scroll_vertical = 0
+	if not two_pane:
+		Motion.show(body_scroll, Motion.Kind.FADE, Motion.FAST)
+	UiStack.focus_first(body)
+
+
+## Back, Esc and the header's arrow: a narrow screen's open section goes
+## back to the list; otherwise settings close.
 func close() -> void:
 	if not visible:
+		return
+	if drilled and not two_pane:
+		back_to_list()
 		return
 	if remap:
 		remap.cancel()
@@ -97,15 +126,26 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func back_to_list() -> void:
+	if remap:
+		remap.cancel()
+	var was := current
+	drilled = false
+	_layout()
+	Motion.show(nav_scroll, Motion.Kind.FADE, Motion.FAST)
+	if _nav_rows.has(was):
+		(_nav_rows[was] as Control).grab_focus.call_deferred()
+
+
 ## Re-reads values that change outside settings (cache size, history).
 func refresh() -> void:
-	if cache_label == null:
+	if cache_row == null:
 		return
 	var bytes: int = runtime.cache_bytes() if runtime else 0
-	cache_label.text = "Downloaded spaces · %s" % String.humanize_size(bytes)
+	cache_row.subtitle = String.humanize_size(bytes)
 	var places := get_tree().root.get_node_or_null(^"Places") if is_inside_tree() else null
 	var count: int = places.history_count() if places else 0
-	history_label.text = "History · %d %s" % [count, "space" if count == 1 else "spaces"]
+	history_row.subtitle = "%d %s · bookmarks are kept" % [count, "space" if count == 1 else "spaces"]
 	var n := identity.origins().size() if identity else 0
 	identities_label.text = "Saved identities · %d %s" % [n, "server" if n == 1 else "servers"]
 
@@ -121,12 +161,14 @@ func _build() -> void:
 	head.name = "Head"
 	head.theme_type_variation = &"SnugHBox"
 	outer.add_child(head)
-	var back := IconButton.make(&"chevron-left", "Close settings (Esc)", close)
+	var back := IconButton.make(&"chevron-left", "Back (Esc)", close)
 	back.name = "Close"
 	head.add_child(back)
-	var title := Text.heading("Settings")
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	head.add_child(title)
+	head_title = Text.line("Settings", &"HeadingLabel")
+	head_title.name = "Title"
+	head_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(head_title)
 	var panes := HBoxContainer.new()
 	panes.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panes.theme_type_variation = &"LooseHBox"
@@ -134,9 +176,11 @@ func _build() -> void:
 	nav_scroll = ScrollContainer.new()
 	nav_scroll.follow_focus = true  # keys and gamepads scroll the list
 	nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	nav_scroll.custom_minimum_size.x = Ui.dp(220)
+	nav_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panes.add_child(nav_scroll)
 	nav = VBoxContainer.new()
+	nav.name = "Sections"
+	nav.theme_type_variation = &"TightVBox"
 	nav.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nav_scroll.add_child(nav)
 	body_scroll = ScrollContainer.new()
@@ -150,20 +194,17 @@ func _build() -> void:
 	body_scroll.add_child(body)
 
 	for s: String in SECTIONS:
-		var b := Button.new()
-		b.text = s
-		b.theme_type_variation = &"FlatButton"
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.toggle_mode = true
-		b.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
-		b.pressed.connect(func() -> void:
-			current = s
-			_layout())
-		nav.add_child(b)
-		_nav_buttons[s] = b
+		var row := ListRow.make(s, "", ICONS[s])
+		row.name = "Nav" + s.replace(" ", "")
+		row.add_chevron()
+		row.pressed.connect(show_section.bind(s))
+		nav.add_child(row)
+		_nav_rows[s] = row
 		var box := VBoxContainer.new()
 		box.name = s.replace(" ", "")
-		box.add_child(Text.title(s))
+		var heading := Text.title(s)
+		box.add_child(heading)
+		_section_titles[s] = heading
 		body.add_child(box)
 		sections[s] = box
 	_build_you(sections["You"])
@@ -321,14 +362,15 @@ func _build_identity(box: VBoxContainer) -> void:
 
 
 func _build_storage(box: VBoxContainer) -> void:
-	var cache_row := HBoxContainer.new()
+	cache_row = ListRow.make("Downloaded spaces", "", &"download")
+	cache_row.name = "Cache"
+	cache_row.clickable = false
 	box.add_child(cache_row)
-	cache_label = Text.body("")
-	cache_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cache_row.add_child(cache_label)
 	var clear_cache := Button.new()
 	clear_cache.name = "ClearCache"
 	clear_cache.text = "Clear"
+	clear_cache.tooltip_text = "Clear downloaded spaces"
+	clear_cache.theme_type_variation = &"TextButton"
 	clear_cache.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
 	clear_cache.pressed.connect(func() -> void:
 		if runtime == null:
@@ -338,7 +380,7 @@ func _build_storage(box: VBoxContainer) -> void:
 			clear_cache.disabled = false
 			refresh()
 			Snackbar.say("Downloaded spaces cleared", "", Callable(), Snackbar.SHORT)))
-	cache_row.add_child(clear_cache)
+	cache_row.add_trailing(clear_cache)
 	box.add_child(Text.wrapped("Spaces download again when you visit them. The open space is kept.", &"CaptionLabel"))
 	var ask := ToggleRow.new("Ask before large downloads", _value(UserSettings.ASK_LARGE_DOWNLOADS),
 		"On mobile data, spaces over 20 MB show their size first")
@@ -346,18 +388,18 @@ func _build_storage(box: VBoxContainer) -> void:
 	ask.toggled.connect(func(on: bool) -> void: _save(UserSettings.ASK_LARGE_DOWNLOADS, on))
 	box.add_child(ask)
 	rows[UserSettings.ASK_LARGE_DOWNLOADS] = ask
-	var history_row := HBoxContainer.new()
+	history_row = ListRow.make("History", "", &"history")
+	history_row.name = "History"
+	history_row.clickable = false
 	box.add_child(history_row)
-	history_label = Text.body("")
-	history_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	history_row.add_child(history_label)
 	var clear_history := Button.new()
 	clear_history.name = "ClearHistory"
 	clear_history.text = "Clear"
+	clear_history.tooltip_text = "Clear all history"
+	clear_history.theme_type_variation = &"FlatDangerButton"
 	clear_history.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
 	clear_history.pressed.connect(confirm_clear_history)
-	history_row.add_child(clear_history)
-	box.add_child(Text.caption("Bookmarks are kept."))
+	history_row.add_trailing(clear_history)
 
 
 ## Asks before clearing the history; there is no undo.
@@ -443,21 +485,25 @@ func _build_crash_reports(box: VBoxContainer) -> void:
 	rows[UserSettings.CRASH_SERVER] = server.edit
 
 
-## Two panes when wide; one long page otherwise.
+## Two panes when wide; otherwise the section list or one section.
 func _layout() -> void:
 	if body == null:
 		return
 	two_pane = size.x >= Ui.dp(TWO_PANE_WIDTH)
-	nav_scroll.visible = two_pane
+	var one := two_pane or drilled  # a section shows
+	nav_scroll.visible = two_pane or not drilled
+	body_scroll.visible = one
+	nav_scroll.custom_minimum_size.x = Ui.dp(NAV_WIDTH) if two_pane else 0.0
+	nav_scroll.size_flags_horizontal = Control.SIZE_FILL if two_pane else Control.SIZE_EXPAND_FILL
+	head_title.text = current if drilled and not two_pane else "Settings"
 	for s: String in SECTIONS:
-		(sections[s] as Control).visible = not two_pane or s == current
-		(_nav_buttons[s] as Button).set_pressed_no_signal(s == current)
-	if two_pane:
-		body_scroll.scroll_vertical = 0
-	var used := Ui.dp(220 + 16) if two_pane else 0.0
-	var spare := size.x - Ui.dp(32) - used - Ui.dp(MAX_BODY_WIDTH)
-	margin.add_theme_constant_override("margin_right", roundi(Ui.dp(16) + maxf(spare, 0.0)))
-
-
-func _scroll_to(section: String) -> void:
-	body_scroll.ensure_control_visible(sections[section])
+		(sections[s] as Control).visible = s == current
+		(_section_titles[s] as Control).visible = two_pane  # the header names it otherwise
+		var row := _nav_rows[s] as ListRow
+		row.selected = two_pane and s == current
+		(row.trailing.get_node(^"Chevron") as Control).visible = not two_pane
+	# Content stops at MAX_BODY_WIDTH on big screens and keeps to the left.
+	var room := size.x - Ui.dp(32) - (Ui.dp(NAV_WIDTH + 16) if two_pane else 0.0)
+	var capped := room > Ui.dp(MAX_BODY_WIDTH)
+	body.custom_minimum_size.x = Ui.dp(MAX_BODY_WIDTH) if capped else 0.0
+	body.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if capped else Control.SIZE_EXPAND_FILL

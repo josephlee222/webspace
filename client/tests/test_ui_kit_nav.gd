@@ -296,7 +296,13 @@ func test_settings_pass_the_audit_and_reach_every_control_by_dpad() -> void:
 		await wait_process_frames(3)
 		assert_eq(UiAudit.names(s) + UiAudit.focusable(s), PackedStringArray(), "settings at %s" % size)
 		if not s.two_pane:
-			assert_eq(await UiAudit.unreachable(s), PackedStringArray(), "every row by D-pad at %s" % size)
+			assert_eq(await UiAudit.unreachable(s), PackedStringArray(), "every section by D-pad at %s" % size)
+			for section: String in SettingsScreen.SECTIONS:
+				s.show_section(section)
+				await wait_process_frames(2)
+				assert_eq(UiAudit.names(s) + UiAudit.focusable(s), PackedStringArray(), "%s at %s" % [section, size])
+				assert_eq(await UiAudit.unreachable(s), PackedStringArray(), "every row of %s by D-pad" % section)
+				s.back_to_list()
 		h.queue_free()
 		await wait_process_frames(1)
 

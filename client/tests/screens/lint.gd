@@ -6,7 +6,7 @@ extends SceneTree
 
 func _init() -> void:
 	var out := PackedStringArray()
-	out.append_array(UiLint.problems())
+	out.append_array(UiLint.all_problems())
 	out.append_array(ArchLint.problems())
 	for p in out:
 		print(p)

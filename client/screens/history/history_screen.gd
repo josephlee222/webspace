@@ -1,0 +1,121 @@
+class_name HistoryScreen
+extends Screen
+## History (plan M6.1; a Screen since S1): search, open, delete one, clear
+## all. A bottom sheet on phones, a side panel elsewhere (the kit's Sheet,
+## which registers itself with UiStack). Rows come from HistoryModel and
+## are built a page at a time by ListView.
+
+var sheet: Sheet
+var search: TextField
+var list: ListView
+var empty: EmptyState
+var clear_button: Button
+## The last confirm or row menu opened (tests).
+var dialog: Dialog
+var menu: Menu
+
+var _from_sheet := false  # the sheet closed itself (Esc, its ×, Back)
+
+
+func make_model() -> ScreenModel:
+	return HistoryModel.new()
+
+
+func build() -> void:
+	sheet = B.named(Sheet.new(), "History")
+	sheet.title = "History"
+	sheet.sheet_fraction = 0.85
+	sheet.closed.connect(_on_sheet_closed)
+	sheet.visibility_changed.connect(func() -> void:
+		if not sheet.visible and not is_open():
+			hide())
+	add_child(sheet)
+	search = TextField.new()
+	search.placeholder = "Search history"
+	search.leading_icon = &"search"
+	search.text_changed.connect(func(t: String) -> void: model.query = t)
+	list = ListView.new()
+	list.key = &"address"
+	list.row_builder = _row
+	empty = EmptyState.make(&"history", "No history yet", "Spaces you visit are listed here.")
+	clear_button = IconButton.make(&"trash-2", "Clear all history", confirm_clear, "Clear all history")
+	clear_button.name = "ClearAll"
+	clear_button.style = &"FlatDangerButton"
+	B.add(sheet.content, [search, list, empty, clear_button])
+	Bind.on(self, model.changed, refresh)
+
+
+func enter(_args: Dictionary) -> void:
+	search.text = ""
+	model.query = ""
+	refresh()
+
+
+func present() -> void:
+	show()
+	sheet.open()
+
+
+func conceal() -> void:
+	if not _from_sheet:
+		sheet.close()
+
+
+## Shows the model's rows (only while open: closed, changes wait for the
+## next open).
+func refresh() -> void:
+	if not _built or not is_open():
+		return
+	var found: Array = model.items()
+	list.set_items(found)
+	empty.visible = found.is_empty()
+	if model.query == "":
+		empty.set_content(&"history", "No history yet", "Spaces you visit are listed here.")
+	else:
+		empty.set_content(&"search-x", "Nothing found", "Nothing matches “%s”." % model.query)
+	clear_button.disabled = not model.has_any()
+
+
+## Asks before clearing everything; there is no undo.
+func confirm_clear() -> Dialog:
+	dialog = Dialog.confirm("Clear all history?", "Recent spaces and their pictures are removed from this device.",
+		"Clear", Dialog.Style.DANGER)
+	dialog.chosen.connect(func(id: StringName, _t: String) -> void:
+		if id == &"ok":
+			model.clear())
+	dialog.open()
+	return dialog
+
+
+func _row(item: Dictionary) -> ListRow:
+	var row := ListRow.make(item.title, item.subtitle, &"history")
+	var address: String = item.address
+	row.tooltip_text = address
+	row.pressed.connect(_open.bind(address))
+	row.long_pressed.connect(func() -> void:
+		menu = Menu.make([
+			{id = &"open", text = "Open", icon = &"external-link"},
+			{id = &"remove", text = "Remove from history", icon = &"trash-2", destructive = true},
+		], item.title)
+		menu.picked.connect(func(id: StringName) -> void:
+			if id == &"open":
+				_open(address)
+			else:
+				model.remove(address))
+		menu.open_at(row))
+	var remove := IconButton.make(&"x", "Remove from history", model.remove.bind(address))
+	remove.name = "Remove"
+	row.add_trailing(remove)
+	row.add_swipe_action(&"trash-2", "Remove from history", model.remove.bind(address), true)
+	return row
+
+
+func _open(address: String) -> void:
+	close()
+	model.open(address)
+
+
+func _on_sheet_closed() -> void:
+	_from_sheet = true
+	close()
+	_from_sheet = false

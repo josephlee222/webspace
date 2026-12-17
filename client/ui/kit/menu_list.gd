@@ -2,7 +2,7 @@ class_name MenuList
 extends VBoxContainer
 ## A column of menu items (UI kit 2, K1): icon, label, shortcut on the
 ## right, check marks, destructive (red) items, separators and section
-## titles. Menu shows one as a popover or action sheet; AppMenu (Esc menu)
+## titles. Menu shows one as a popover or action sheet; MenuScreen (Esc menu)
 ## uses one directly. Items are FlatButtons at least 48 dp tall that take
 ## keyboard and gamepad focus.
 ##

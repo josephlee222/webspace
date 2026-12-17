@@ -21,7 +21,7 @@ const THEME_PATH := "res://ui/theme.tres"
 const MIN_SCALE := 0.8
 const MAX_SCALE := 1.5
 ## Compact (phone) layout below this short side, in dp (plan M6.11).
-const COMPACT_SHORT_SIDE := 600.0
+const COMPACT_SHORT_SIDE := float(UiTokens.COMPACT_SHORT_SIDE)
 ## Smallest touch target a kit control may have, in dp (plan M6.11).
 const MIN_TOUCH := 48.0
 
@@ -244,6 +244,21 @@ func is_compact(viewport: Viewport = null) -> bool:
 	var vp := viewport if viewport else get_tree().root
 	var size := vp.get_visible_rect().size
 	return minf(size.x, size.y) < COMPACT_SHORT_SIDE * ui_scale
+
+
+## The size class of the viewport (UiTokens.SizeClass), by its size in dp.
+func size_class(viewport: Viewport = null) -> UiTokens.SizeClass:
+	var vp := viewport if viewport else get_tree().root
+	return size_class_for(vp.get_visible_rect().size / ui_scale)
+
+
+## The size class of a canvas `dp` big (tests and screens that lay out a part).
+static func size_class_for(dp: Vector2) -> UiTokens.SizeClass:
+	if minf(dp.x, dp.y) < UiTokens.COMPACT_SHORT_SIDE:
+		return UiTokens.SizeClass.COMPACT
+	if dp.x < UiTokens.EXPANDED_WIDTH:
+		return UiTokens.SizeClass.MEDIUM
+	return UiTokens.SizeClass.EXPANDED
 
 
 ## Writes `base` scaled by `factor` into `target` (both Themes with the same

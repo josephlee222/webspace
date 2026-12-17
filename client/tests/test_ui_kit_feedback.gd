@@ -204,9 +204,10 @@ func test_start_page_placeholders_and_empty_states() -> void:
 	add_child_autofree(plain)
 	assert_null(plain.find_child("Skeleton", true, false), "no placeholder without a picture")
 	DirAccess.remove_absolute(tmp)
-	var history := HistorySheet.new()
+	var history := HistoryScreen.new()
 	add_child_autofree(history)
-	history.search.text = "zzzz-nothing"
+	history.open()
+	history.model.query = "zzzz-nothing"
 	history.refresh()
 	assert_true(history.empty.visible)
 	assert_eq(history.empty.title_label.text, "Nothing found")

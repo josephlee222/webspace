@@ -1,0 +1,164 @@
+extends Node
+## Opens and closes screens, registered as the `Router` autoload (UI
+## structure plan, S1). Screens are made on first open into the host that
+## main mounts, and their models on first use (models are made early so
+## main can connect their signals before the screen exists).
+##
+## Back: Router.back() asks the screen that owns the top overlay first
+## (Screen.back()), then closes the top overlay, then runs `fallback_back`
+## (main: back a space, to the start page, or out of the app).
+
+signal route_changed(id: StringName, open: bool)
+
+## Back when nothing is open (main sets it).
+var fallback_back: Callable
+
+var _routes := {}  # id -> route Dictionary (Routes.ROUTES plus register())
+var _host: Control
+var _screens := {}  # id -> Screen
+var _models := {}  # id -> ScreenModel
+var _open: Array[StringName] = []
+
+
+func _init() -> void:
+	_routes = Routes.ROUTES.duplicate()
+
+
+## Screens go into `host` from now on (models made earlier are kept).
+func mount(host: Control) -> void:
+	_host = host
+
+
+## Frees the screens and forgets the models (main does this on exit).
+func reset() -> void:
+	for id: StringName in _screens:
+		var s: Screen = _screens[id]
+		if is_instance_valid(s):
+			s.queue_free()
+	_screens.clear()
+	_models.clear()
+	_open.clear()
+	_host = null
+	fallback_back = Callable()
+
+
+## Adds or replaces a route (tests and plug-ins).
+func register(id: StringName, route: Dictionary) -> void:
+	_routes[id] = route
+
+
+func unregister(id: StringName) -> void:
+	_routes.erase(id)
+	_models.erase(id)
+	if _screens.has(id) and is_instance_valid(_screens[id]):
+		(_screens[id] as Screen).queue_free()
+	_screens.erase(id)
+	_open.erase(id)
+
+
+func has_route(id: StringName) -> bool:
+	return _routes.has(id)
+
+
+## The route's model, made on first use.
+func model(id: StringName) -> ScreenModel:
+	if not _models.has(id):
+		var script: Variant = _routes[id].get("model")
+		if script is String:
+			script = load(script)
+		_models[id] = (script.new() if script else ScreenModel.new()) as ScreenModel
+	return _models[id]
+
+
+## The route's screen, made (not opened) on first use.
+func screen(id: StringName) -> Screen:
+	var s: Screen = _screens.get(id)
+	if is_instance_valid(s):
+		return s
+	assert(_host != null, "Router.mount() first")
+	var route: Dictionary = _routes[id]
+	var script: Variant = route.screen  # a path, or a Script (tests)
+	s = (load(script) if script is String else script).new()
+	s.route = id
+	s.model = model(id)
+	s.name = String(id).to_pascal_case() + "Screen"
+	_host.add_child(s)
+	if not route.get("self_tracked", false):
+		UiStack.track(s, UiStack.Layer.get(String(route.get("layer", &"PAGE")), UiStack.Layer.PAGE))
+	_screens[id] = s
+	return s
+
+
+## True when `s` is the screen the router made for its route.
+func owns(s: Screen) -> bool:
+	return s.route != &"" and _screens.get(s.route) == s
+
+
+func open(id: StringName, args := {}) -> Screen:
+	var s := screen(id)
+	_open.erase(id)
+	_open.append(id)
+	s.show_now(args)
+	route_changed.emit(id, true)
+	return s
+
+
+func close(id: StringName) -> void:
+	if id not in _open:
+		return
+	_open.erase(id)  # first: conceal() may call back into close()
+	(_screens[id] as Screen).hide_now()
+	route_changed.emit(id, false)
+
+
+func toggle(id: StringName, args := {}) -> void:
+	if is_open(id):
+		close(id)
+	else:
+		open(id, args)
+
+
+func is_open(id: StringName) -> bool:
+	return id in _open
+
+
+## The open routes, oldest first.
+func open_routes() -> Array[StringName]:
+	return _open.duplicate()
+
+
+## The route of the screen that owns the top overlay, else the route opened
+## last, else &"".
+func top() -> StringName:
+	var s := Screen.of(UiStack.top())
+	if s and owns(s):
+		return s.route
+	return _open.back() if not _open.is_empty() else &""
+
+
+## Android Back, Esc and gamepad B. False when nothing took it.
+func back() -> bool:
+	var top_node := UiStack.top()
+	if top_node:
+		var s := Screen.of(top_node)
+		if s and s.is_open() and s.back():
+			return true
+		return UiStack.close_top()
+	if fallback_back.is_valid():
+		fallback_back.call()
+		return true
+	return false
+
+
+## Low memory: frees the views of closed screens. Their models stay, so
+## they come back as they were.
+func trim() -> int:
+	var freed := 0
+	for id: StringName in _screens.keys():
+		var s: Screen = _screens[id]
+		if id in _open or not is_instance_valid(s) or s.visible:
+			continue
+		_screens.erase(id)
+		s.queue_free()
+		freed += 1
+	return freed

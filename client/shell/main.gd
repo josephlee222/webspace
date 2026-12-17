@@ -35,7 +35,10 @@ var quality: QualityManager
 var tabs: Tabs
 var tab_strip: TabStrip
 var start_page: StartPage
-var history_sheet: HistorySheet
+## History (a Screen, opened through the Router).
+var history_screen: HistoryScreen:
+	get:
+		return Router.screen(&"history")
 var touch: TouchControls
 var hud: HudLayout
 var jump_button: RoundButton
@@ -43,7 +46,12 @@ var stick_hint: Label
 var room_notice: RoomNotice
 var settings: SettingsScreen
 var overlay: DebugPanel
-var menu: AppMenu
+## The app menu (a Screen, opened through the Router).
+var menu: MenuScreen:
+	get:
+		return Router.screen(&"menu")
+## Where routed screens go (Router.mount).
+var screens: Control
 var mouse_look: MouseLook
 var instance: SingleInstance
 var window_state: WindowState
@@ -196,6 +204,8 @@ func _exit_tree() -> void:
 	get_viewport().disable_3d = false
 	OS.low_processor_usage_mode = false
 	DebugLog.uninstall()
+	Router.reset()
+	AppState.in_space = false
 
 
 func _build_places_ui() -> void:
@@ -215,9 +225,7 @@ func _build_places_ui() -> void:
 	ui.add_child(tab_strip)
 	tab_strip.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE)
 	tab_strip.attach(tabs)
-	history_sheet = HistorySheet.new()
-	ui.add_child(history_sheet)
-	history_sheet.open_requested.connect(_open_address)
+	(Router.model(&"history") as HistoryModel).open_requested.connect(_open_address)
 	get_viewport().size_changed.connect(_layout_top)
 	Ui.scale_changed.connect(func(_s: float) -> void: _layout_top())
 
@@ -342,9 +350,14 @@ func _hand_off_to_running_app() -> bool:
 
 
 func _build_desktop() -> void:
-	menu = AppMenu.new()
-	ui.add_child(menu)
-	menu.command.connect(run_command)
+	screens = Control.new()
+	screens.name = "Screens"
+	screens.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(screens)
+	screens.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	Router.mount(screens)
+	Router.fallback_back = _back_without_overlays
+	(Router.model(&"menu") as MenuModel).command.connect(run_command)
 	shell.menu_requested.connect(open_menu)
 	mouse_look = MouseLook.new()
 	add_child(mouse_look)
@@ -357,7 +370,7 @@ func _build_desktop() -> void:
 		if m == DebugPanel.Mode.FULL:
 			mouse_look.release())
 	mouse_look.released_by_menu.connect(func() -> void:
-		menu.open(true)
+		Router.open(&"menu", {in_space = true})
 		_recapture = true)
 
 
@@ -433,12 +446,16 @@ func apply_setting(key: String, value: Variant) -> void:
 				crashes.upload_pending()
 
 
-## Android Back (and the browser-style Back key): close the topmost open
-## sheet, else go back a space, else to the start page, else leave the app.
+## Android Back (and the browser-style Back key): the Router closes the
+## top screen or overlay (Router.back()), else _back_without_overlays().
 func handle_back() -> void:
-	if UiStack.close_top():
-		pass
-	elif not _on_start and runtime.history and runtime.history.can_back():
+	Router.back()
+
+
+## Back with nothing open: back a space, else to the start page, else
+## leave the app.
+func _back_without_overlays() -> void:
+	if not _on_start and runtime.history and runtime.history.can_back():
 		runtime.back()
 	elif not _on_start:
 		# No history: one Back is easy to hit by accident (edge swipes while
@@ -493,6 +510,7 @@ func confirm_large_download(url: String, title: String, bytes: int, metered := P
 
 ## The OS is short of memory: free far chunks, and say so in the log.
 func _on_low_memory() -> void:
+	Router.trim()
 	if runtime.chunks:
 		runtime.chunks.trim_memory()
 	print("webspace: low memory, streaming radius halved for %d s" % int(ChunkStreamer.RELAX_AFTER_S))
@@ -510,7 +528,7 @@ func go_home() -> void:
 
 
 func show_history() -> void:
-	history_sheet.open()
+	Router.open(&"history")
 
 
 ## The bundled sample (plaza), which needs no network.
@@ -524,6 +542,7 @@ func open_sample() -> void:
 
 func _show_start_page(on: bool) -> void:
 	_on_start = on
+	AppState.in_space = not on and runtime.state == SpaceRuntime.State.READY
 	get_viewport().disable_3d = on
 	OS.low_processor_usage_mode = on
 	avatar.visible = not on
@@ -607,7 +626,7 @@ func run_command(id: StringName) -> void:
 func open_menu() -> void:
 	_recapture = mouse_look.captured
 	mouse_look.release()
-	menu.open(runtime.current_root != null and not _on_start)
+	Router.open(&"menu", {in_space = runtime.current_root != null and not _on_start})
 
 
 ## A link from a second launch (SingleInstance): a new tab unless this one
@@ -631,6 +650,7 @@ func _on_runtime_state(s: SpaceRuntime.State) -> void:
 	# The render scale learns only from frames in a space, never from a load.
 	quality.active = s == SpaceRuntime.State.READY and not _on_start
 	quality.reset_window()
+	AppState.in_space = s == SpaceRuntime.State.READY and not _on_start
 	if s == SpaceRuntime.State.READY:
 		_apply_space_accent()
 

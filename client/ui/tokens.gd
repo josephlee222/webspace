@@ -68,6 +68,14 @@ const FOCUS_RING := 2
 ## Smallest touch target, in dp (plan M6.11).
 const MIN_TOUCH := 48
 
+## Size classes (UI structure plan, S1): layouts pick by class, never by
+## pixel width. COMPACT: phones (short side under 600 dp, either way up).
+## MEDIUM: tablets and narrow windows (under 840 dp wide). EXPANDED: the
+## rest.
+enum SizeClass { COMPACT, MEDIUM, EXPANDED }
+const COMPACT_SHORT_SIDE := 600
+const EXPANDED_WIDTH := 840
+
 ## Contrast an accent colour needs against the page and its own text
 ## (WCAG 2.x, 3:1 for large text and controls).
 const MIN_ACCENT_CONTRAST := 3.0

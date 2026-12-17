@@ -189,7 +189,7 @@ func test_status_chip_sizes_to_its_text_and_names_itself() -> void:
 # --- UiLint -----------------------------------------------------------------------
 
 func test_screen_scripts_use_the_kit() -> void:
-	assert_eq(UiLint.problems(), PackedStringArray(), "see UiLint.ALLOWED and docs/ui.md")
+	assert_eq(UiLint.all_problems(), PackedStringArray(), "see UiLint.ALLOWED and docs/ui.md")
 
 
 func test_ui_lint_finds_new_hand_built_controls_and_stale_entries() -> void:

@@ -71,7 +71,7 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 | `Snackbar` | `Snackbar.say("Bookmark removed", "Undo", undo)`: bottom centre above the thumb cluster, queued, optional action; `urgent` replaces the current one |
 | `Dialog` | A question with up to 3 answers and an optional `TextField`: centred card on desktop, bottom sheet on phones. `Dialog.confirm(title, body, "Clear", Dialog.Style.DANGER)` |
 | `Menu` | Actions for one thing: popover by its button on desktop, action sheet on phones. Items have icons, shortcuts, check marks, destructive style, separators (`MenuList`) |
-| `MenuList` | The item column inside `Menu`; the Esc menu (AppMenu) uses it directly |
+| `MenuList` | The item column inside `Menu`; the Esc menu (MenuScreen) uses it directly |
 | `ListRow` | Leading icon or avatar, title, subtitle, trailing value, chevron, switch or button; tap and long press |
 | `TextField` | Label, leading icon, clear button, help and error text, password show/hide, keyboard type, `submitted` on Enter. `set_action(&"send", "Send", send, true)` adds a trailing button that Enter also presses (disabled while empty with `true`); without a label it is a bar field (address bar, chat); `edit_style = &"AddressEdit"` gives the compact toolbar look. Wire either the action or `submitted`, not both: Enter runs the action |
 | `Text` | `Text.title()`, `heading()`, `body()`, `muted()`, `caption()`, `danger()`, `mono()`, `line()` (one line with "…"), `wrapped()`; `body(text, true)` outlines text over the world |
@@ -121,6 +121,73 @@ HUD) keeps snackbars above the thumb cluster.
 
 "Phone layout" means the viewport's short side is under 600 dp
 (`Ui.is_compact()`).
+
+### Size classes
+
+Layouts pick by size class, never by pixel width (`UiTokens.SizeClass`):
+COMPACT when the short side is under 600 dp (phones, either way up), MEDIUM
+under 840 dp wide (tablets, narrow windows), EXPANDED otherwise.
+`Ui.size_class()` gives the window's class, `Screen.size_class()` the
+screen's own (from its size, so a screen in part of the window still picks
+right), `Ui.size_class_for(dp)` any size. Example: the app menu shows its
+Controls column only when EXPANDED.
+
+### Screens and the router (`client/app/`, `client/screens/`)
+
+Menus, sheets and pages that open over the app are **screens** (UI structure
+plan, bundle S1). Each lives in `client/screens/<name>/` as two scripts:
+
+- `<name>_screen.gd` (`extends Screen`): the view. `build()` makes the tree
+  once from the kit and the layout helpers; `enter(args)` runs on every
+  open, `leave()` on every close; `back()` returns true when the screen
+  handled Back itself (a drill-down going up a level). It never opens or
+  closes itself with `Motion` or `UiStack`: set `show_kind`/`hide_kind`, or
+  override `present()`/`conceal()` when it wraps a `Sheet`.
+- `<name>_model.gd` (`extends ScreenModel`): data and actions. It reads
+  services from `Services` (`Services.places`, or `Services.find(name)`),
+  emits signals main listens to (`MenuModel.command`,
+  `HistoryModel.open_requested`), and calls `notify_changed()` after a
+  change; `changed` fires once per frame however many changes came in.
+
+The `Router` autoload opens them: `Router.open(&"history")`,
+`Router.close(id)`, `Router.is_open(id)`, `Router.top()`. Routes are listed
+in `client/app/routes.gd` (screen, model, UiStack layer). Models are made on
+first use, so main connects to them at start; views are made on first open
+into the host main mounts (`Router.mount`), and `Router.trim()` frees the
+views of closed screens on low memory (models stay, so a screen comes back
+as it was).
+
+**Back** goes through `Router.back()` (main's `handle_back()`): the screen
+that owns the top overlay gets `back()` first, then the top overlay closes
+(`UiStack.close_top()`), and with nothing open `Router.fallback_back` runs
+(back a space, to the start page, or out of the app). `test_router.gd` holds
+the order as one table; add a row when a screen changes it.
+
+**Layout helpers.** `B` (`client/ui/build.gd`) builds trees with theme
+gaps and padding, so views read like their layout:
+`B.card(B.pad(&"Pad20", B.hbox(&"Wide", [left, right])))`; also `B.vbox`,
+`B.flow`, `B.center`, `B.scroll`, `B.scrim(on_tap)`, `B.expand`, `B.width`
+(dp), `B.named`. `Bind.on(view, model.changed, refresh)` keeps a connection
+only while the view is in the tree. `ListView` (`client/ui/kit/list_view.gd`)
+shows long lists: rows are kept per key while their item is unchanged, and
+built a page (40) at a time as the list scrolls; History lists up to 500
+visits this way.
+
+**Services and state.** `Services` maps names to services so tests can swap
+in fakes (`Services.provide(Services.PLACES, fake)`, then
+`Services.restore`). `AppState` holds app-wide state screens read
+(`AppState.in_space`); main writes it.
+
+### Adding a screen
+
+1. `python tools/build.py new-screen bookmarks [--layer SHEET|PAGE|DIALOG|MENU]`
+   writes `client/screens/bookmarks/` (view and model), a route in
+   `client/app/routes.gd` and `client/tests/test_bookmarks_screen.gd`.
+2. Fill the model (data from `Services`, actions, `notify_changed()`), then
+   the view's `build()` and `_render()` from the kit and `B`.
+3. Open it from main or a model signal with `Router.open(&"bookmarks")`.
+4. Add a fixture state (`ScreenFixtures.STATES`) and run
+   `python tools/build.py screens --update`, then `python tools/build.py lint`.
 
 ### Focus, keyboard and gamepad
 
@@ -201,12 +268,14 @@ containers or buttons, use `Color(...)` literals or `Ui.dp(<number>)` sizes,
 grow past 350 lines, and kit scripts (`res://ui`) that name app classes.
 `ArchLint.ALLOWED` lists what each file still does; `test_arch_lint.gd`
 fails on anything new and on entries that are no longer needed, so the
-lists only shrink as the later bundles (S1 to S5) land. `gdformat` is not
+lists only shrink as the later bundles (S2 to S5) land. In
+`client/screens/`, models (`*_model.gd`) are not views, and `client/app/`
+(router, Screen base) is app code: its class names count for the kit rule. `gdformat` is not
 used: it would rewrite 114 of 147 scripts.
 
 ### Building a screen: use the kit
 
-Screen scripts (`client/shell/`) build from the kit, not from raw Godot
+Screen scripts (`client/shell/`, `client/screens/`) build from the kit, not from raw Godot
 controls. `UiLint` (`client/ui/gallery/ui_lint.gd`, run by
 `test_ui_kit_u1.gd`) fails on these outside `client/ui/`:
 
@@ -412,8 +481,9 @@ a kind has no entry.
   carries a command out (the shell runs Back, Forward, Reload, address,
   bookmark, history and settings itself). To add one: a row in the table
   and a branch in `run_command`.
-- `AppMenu` (Esc, or gamepad Start) is a centred card: Resume, Copy link,
-  Bookmark, Settings, Leave to start page, Quit, and the current controls.
+- The app menu (`MenuScreen`, route `menu`; Esc or gamepad Start) is a
+  centred card: Resume, Copy link, Bookmark, Settings, Leave to start page,
+  Quit, and the current controls beside them when the window is EXPANDED.
 - `MouseLook` (`client/input/`): with Settings > Controls > Click to look,
   a left click in a ready space captures the mouse; Esc frees it and opens
   the menu, and Resume captures it again. Nothing captures while a sheet,

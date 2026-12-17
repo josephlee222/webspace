@@ -84,7 +84,7 @@ Save it as `scene.glb` in a folder named after the space, for example `spaces/lo
 | `scene` | yes | `{ "url": ... }` for one scene, or `{ "mobile": {...}, "desktop": {...} }` for a lighter phone scene and a richer desktop one |
 | `chunks` | | Large spaces: `[{ "id", "url", "bounds": [[minX,minY,minZ],[maxX,maxY,maxZ]] }]`, loaded as people walk near them ([performance.md](performance.md)) |
 | `spawn` | | Default spawn name |
-| `thumbnail` | | Image for cards, about 640 x 360 |
+| `thumbnail` | | Image for cards, about 640 x 360 (the app keeps it at 320 x 180). Without one, the app keeps a picture of the view when someone leaves. Generated samples: `python tools/build.py shots --thumbnails` saves `thumbnail.png` and lists it |
 | `environment.gravity` | | m/s², default -9.81 |
 | `environment.sky` | | Equirectangular sky image (PNG, JPEG, WebP or KTX2, up to 8192 px). The sky colours show until it arrives |
 | `environment.sky_colors` | | `{ "top", "horizon", "ground" }`, each `#rrggbb`: a gradient sky, no download needed |

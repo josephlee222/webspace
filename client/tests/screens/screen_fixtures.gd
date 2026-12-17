@@ -42,6 +42,8 @@ const STATES := {
 	"space-menu": [&"space_menu", PHONE_SPACE, true],
 	"space-site-panel": [&"space_site_panel", PHONE_SPACE, true],
 	"shortcuts": [&"shortcuts", PHONE, true],
+	"space-settings": [&"space_settings", PHONE_SPACE, false],
+	"space-history": [&"space_history", PHONE_SPACE, false],
 }
 
 ## States also shot in the light and high-contrast schemes, and at UI size
@@ -285,6 +287,21 @@ func space_menu() -> Node:
 	var main := await _space()
 	main.commands.open_menu()
 	await _frames(6)
+	return main
+
+
+func space_settings() -> Node:
+	var main := await _space()
+	main.show_settings("display")
+	await _frames(8)
+	return main
+
+
+func space_history() -> Node:
+	_seed()
+	var main := await _space()
+	Router.open(&"history")
+	await _frames(8)
 	return main
 
 

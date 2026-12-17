@@ -189,7 +189,7 @@ func test_every_live_setting_has_a_handler() -> void:
 			if e.kind != SettingsSchema.Kind.STORED:
 				assert_true(e.section in SettingsSchema.section_titles(), "%s is in a section" % e.key)
 		else:
-			assert_true((main.settings as SettingsScreen).has_method("_custom_" + String(e.custom)), "%s builder" % e.custom)
+			assert_true(SettingCustomRows.has(e.custom), "%s builder" % e.custom)
 
 
 func test_handlers_run_at_once_on_change_and_go_with_their_owner() -> void:

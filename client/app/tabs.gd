@@ -23,6 +23,11 @@ class Tab:
 	var title := "New tab"
 	var at := Transform3D()  # where the avatar stood
 	var history: RefCounted  # NavigationHistory
+	## The space's colour (manifest accent, else a steady tint of its
+	## host) for the tab's dot (v0.2 M7.21).
+	var color := Color(0, 0, 0, 0)
+	## The space is being fetched or built (the tab shows a spinner).
+	var loading := false
 
 
 var runtime: SpaceRuntime
@@ -36,6 +41,7 @@ func attach(rt: SpaceRuntime, av: AvatarController) -> void:
 	runtime = rt
 	avatar = av
 	rt.loaded.connect(_on_loaded)
+	rt.state_changed.connect(_on_state)
 	var first := _new_tab()
 	first.history = rt.history
 	tabs.append(first)
@@ -163,4 +169,19 @@ func _on_loaded(url: String, manifest: Dictionary, _root: Node3D, _spawn: Transf
 	t.address = url if url != "" else runtime.current_file
 	t.is_file = url == ""
 	t.title = String(manifest.get("title", "")) if manifest.get("title", "") != "" else Places.host_of(t.address)
+	t.color = space_color(t.address, manifest)
 	changed.emit()
+
+
+## A space's colour: its manifest accent, else a steady tint of its host.
+static func space_color(address: String, manifest: Dictionary) -> Color:
+	var hex := String(manifest.get("accent", ""))
+	return Color.html(hex) if Color.html_is_valid(hex) else Places.tint(address)
+
+
+func _on_state(state: SpaceRuntime.State) -> void:
+	var t := current_tab()
+	var busy := state in [SpaceRuntime.State.RESOLVING, SpaceRuntime.State.DOWNLOADING, SpaceRuntime.State.LOADING]
+	if t and t.loading != busy:
+		t.loading = busy
+		changed.emit()

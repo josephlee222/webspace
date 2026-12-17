@@ -3,10 +3,11 @@ extends SceneTree
 ## with the space's own look and the app's loader, extensions and lighting:
 ## pictures for pull requests (voxel plan, VX-2). Run through
 ## `python tools/build.py shots`, which passes:
-##   -- <views.json> <space folder> <output folder> <width> <height>
+##   -- <views.json> <space folder> <output folder> <width> <height> [thumbnail.png]
 ## Writes <space>-<view>.png and <space>-stats.json (triangles and draw calls
 ## in each view, shadow passes included, after culling and visibility
-## ranges). The work is in shot_runner.gd.
+## ranges). With a thumbnail path, the first view is also saved there at
+## 320 x 180 (build.py shots --thumbnails). The work is in shot_runner.gd.
 
 
 var _runner: RefCounted  # kept while it works

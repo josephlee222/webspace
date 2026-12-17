@@ -4,27 +4,27 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
-#: app/places.gd:231
+#: app/places.gd:284
 #, c-format
 msgid "%d h"
 msgstr ""
 
-#: app/places.gd:204
+#: app/places.gd:248
 #, c-format
 msgid "%d h ago"
 msgstr ""
 
-#: app/places.gd:226
+#: app/places.gd:279
 #, c-format
 msgid "%d min"
 msgstr ""
 
-#: app/places.gd:199
+#: app/places.gd:243
 #, c-format
 msgid "%d min ago"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:128
+#: screens/settings/settings_screen.gd:192
 #, c-format
 msgid "%d space · bookmarks are kept"
 msgid_plural "%d spaces · bookmarks are kept"
@@ -55,15 +55,15 @@ msgstr ""
 msgid "A file on this device"
 msgstr ""
 
-#: app/settings_schema.gd:45
+#: app/settings_schema.gd:50
 msgid "A space may tint buttons and links with its own colour."
 msgstr ""
 
-#: app/settings_schema.gd:100
+#: app/settings_schema.gd:102
 msgid "A wsd server with crash reports turned on. Reports hold the app version, device model and the end of the app's log."
 msgstr ""
 
-#: app/settings_schema.gd:33 app/settings_schema.gd:91 app/settings_schema.gd:92 app/settings_schema.gd:96
+#: app/settings_schema.gd:35 app/settings_schema.gd:93 app/settings_schema.gd:94 app/settings_schema.gd:98
 msgid "About"
 msgstr ""
 
@@ -71,7 +71,7 @@ msgstr ""
 msgid "Address"
 msgstr ""
 
-#: app/settings_schema.gd:48
+#: app/settings_schema.gd:55
 msgid "All messages"
 msgstr ""
 
@@ -92,23 +92,31 @@ msgstr ""
 msgid "Another server"
 msgstr ""
 
-#: app/places.gd:211
+#: app/settings_schema.gd:93 app/settings_schema.gd:94
+msgid "App"
+msgstr ""
+
+#: app/settings_schema.gd:44 app/settings_schema.gd:47 app/settings_schema.gd:49 app/settings_schema.gd:51
+msgid "Appearance"
+msgstr ""
+
+#: app/places.gd:255
 msgid "Apr"
 msgstr ""
 
-#: app/settings_schema.gd:87
+#: app/settings_schema.gd:89
 msgid "Ask before large downloads"
 msgstr ""
 
-#: app/places.gd:211
+#: app/places.gd:255
 msgid "Aug"
 msgstr ""
 
-#: app/settings_schema.gd:53 app/settings_schema.gd:57
+#: app/settings_schema.gd:57 app/settings_schema.gd:61
 msgid "Auto"
 msgstr ""
 
-#: app/settings_schema.gd:40
+#: app/settings_schema.gd:42
 msgid "Avatar"
 msgstr ""
 
@@ -121,7 +129,7 @@ msgstr ""
 msgid "BSD-2-Clause or CC0"
 msgstr ""
 
-#: app/commands.gd:13 screens/settings/settings_screen.gd:134 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:38
+#: app/commands.gd:13 screens/settings/settings_screen.gd:198 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:38
 msgid "Back"
 msgstr ""
 
@@ -153,7 +161,7 @@ msgstr ""
 msgid "Browsing"
 msgstr ""
 
-#: app/settings_schema.gd:67
+#: app/settings_schema.gd:69
 msgid "Camera follows"
 msgstr ""
 
@@ -175,7 +183,7 @@ msgstr ""
 msgid "Change the key for %s"
 msgstr ""
 
-#: hud/chat/chat_history.gd:31 input/input_remap.gd:27
+#: app/settings_schema.gd:54 hud/chat/chat_history.gd:31 input/input_remap.gd:27
 msgid "Chat"
 msgstr ""
 
@@ -191,7 +199,7 @@ msgstr ""
 msgid "Chat message"
 msgstr ""
 
-#: app/settings_schema.gd:48
+#: app/settings_schema.gd:55
 msgid "Chat over the world"
 msgstr ""
 
@@ -199,27 +207,27 @@ msgstr ""
 msgid "Checking…"
 msgstr ""
 
-#: screens/history/history_screen.gd:87 screens/settings/settings_screen.gd:198 screens/settings/settings_screen.gd:214 screens/settings/settings_screen.gd:221
+#: screens/history/history_screen.gd:99 screens/settings/setting_custom_rows.gd:50 screens/settings/setting_custom_rows.gd:66 screens/settings/settings_screen.gd:258
 msgid "Clear"
 msgstr ""
 
-#: screens/history/history_screen.gd:42 screens/history/history_screen.gd:42 screens/settings/settings_screen.gd:214
+#: screens/history/history_screen.gd:50 screens/history/history_screen.gd:50 screens/settings/setting_custom_rows.gd:66
 msgid "Clear all history"
 msgstr ""
 
-#: screens/history/history_screen.gd:86 screens/settings/settings_screen.gd:220
+#: screens/history/history_screen.gd:98 screens/settings/settings_screen.gd:257
 msgid "Clear all history?"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:198
+#: screens/settings/setting_custom_rows.gd:50
 msgid "Clear downloaded spaces"
 msgstr ""
 
-#: app/settings_schema.gd:73
+#: app/settings_schema.gd:71
 msgid "Click the space to steer with the mouse. Esc gives the pointer back."
 msgstr ""
 
-#: app/settings_schema.gd:73
+#: app/settings_schema.gd:71
 msgid "Click to look"
 msgstr ""
 
@@ -274,7 +282,7 @@ msgstr ""
 msgid "Connection lost · reconnecting…"
 msgstr ""
 
-#: app/settings_schema.gd:29 app/settings_schema.gd:62 app/settings_schema.gd:64 app/settings_schema.gd:66
+#: app/settings_schema.gd:31 app/settings_schema.gd:64 app/settings_schema.gd:66 app/settings_schema.gd:68
 msgid "Controls"
 msgstr ""
 
@@ -298,6 +306,10 @@ msgstr ""
 msgid "Couldn't open this space"
 msgstr ""
 
+#: app/settings_schema.gd:98 app/settings_schema.gd:100
+msgid "Crash reports"
+msgstr ""
+
 #: app/commands.gd:61
 msgid "Ctrl"
 msgstr ""
@@ -310,7 +322,7 @@ msgstr ""
 msgid "Debug info"
 msgstr ""
 
-#: app/places.gd:211
+#: app/places.gd:255
 msgid "Dec"
 msgstr ""
 
@@ -322,7 +334,7 @@ msgstr ""
 msgid "Details copied"
 msgstr ""
 
-#: app/settings_schema.gd:92
+#: app/settings_schema.gd:94
 msgid "Developer tools"
 msgstr ""
 
@@ -330,11 +342,11 @@ msgstr ""
 msgid "Dismiss"
 msgstr ""
 
-#: app/settings_schema.gd:28 app/settings_schema.gd:42 app/settings_schema.gd:44 app/settings_schema.gd:47
+#: app/settings_schema.gd:30 app/settings_schema.gd:44 app/settings_schema.gd:47 app/settings_schema.gd:49
 msgid "Display"
 msgstr ""
 
-#: app/settings_schema.gd:39
+#: app/settings_schema.gd:41
 msgid "Display name"
 msgstr ""
 
@@ -355,16 +367,24 @@ msgstr ""
 msgid "Download stopped"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:194
+#: screens/settings/setting_custom_rows.gd:46
 msgid "Downloaded spaces"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:203
+#: screens/settings/setting_custom_rows.gd:55
 msgid "Downloaded spaces cleared"
 msgstr ""
 
-#: app/settings_schema.gd:65
+#: app/settings_schema.gd:87 app/settings_schema.gd:88
+msgid "Downloads"
+msgstr ""
+
+#: app/settings_schema.gd:67
 msgid "Drag or push up to look down"
+msgstr ""
+
+#: screens/history/history_model.gd:28
+msgid "Earlier"
 msgstr ""
 
 #: screens/settings/licences.gd:12
@@ -379,11 +399,11 @@ msgstr ""
 msgid "Enter"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:134 hud/space_toolbar.gd:62 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:46
+#: screens/settings/settings_screen.gd:198 hud/space_toolbar.gd:62 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:46
 msgid "Esc"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:246
+#: screens/settings/setting_custom_rows.gd:84
 msgid "Every control in every state (debug builds)"
 msgstr ""
 
@@ -391,11 +411,11 @@ msgstr ""
 msgid "Explore alone"
 msgstr ""
 
-#: app/settings_schema.gd:93
+#: app/settings_schema.gd:95
 msgid "F3 or a three-finger tap cycles the debug panel: network, space and tools tabs."
 msgstr ""
 
-#: app/places.gd:211
+#: app/places.gd:255
 msgid "Feb"
 msgstr ""
 
@@ -407,15 +427,15 @@ msgstr ""
 msgid "Forward"
 msgstr ""
 
-#: app/settings_schema.gd:56
+#: app/settings_schema.gd:60
 msgid "Frame rate"
 msgstr ""
 
-#: app/places.gd:236
+#: app/places.gd:289
 msgid "Fri"
 msgstr ""
 
-#: app/places.gd:209
+#: app/places.gd:253
 msgid "Friday"
 msgstr ""
 
@@ -452,15 +472,15 @@ msgstr ""
 msgid "Going in %.1f s"
 msgstr ""
 
-#: app/settings_schema.gd:52
+#: app/settings_schema.gd:56
 msgid "Graphics quality"
 msgstr ""
 
-#: app/settings_schema.gd:38
+#: app/settings_schema.gd:40
 msgid "Guest"
 msgstr ""
 
-#: app/settings_schema.gd:70
+#: app/settings_schema.gd:74
 msgid "Haptics"
 msgstr ""
 
@@ -468,7 +488,7 @@ msgstr ""
 msgid "Hide password"
 msgstr ""
 
-#: app/settings_schema.gd:53
+#: app/settings_schema.gd:57
 msgid "High"
 msgstr ""
 
@@ -476,11 +496,11 @@ msgstr ""
 msgid "High contrast"
 msgstr ""
 
-#: app/commands.gd:19 screens/history/history_screen.gd:26 screens/settings/settings_screen.gd:211 screens/start/start_screen.gd:62
+#: app/commands.gd:19 app/settings_schema.gd:91 screens/history/history_screen.gd:33 screens/settings/setting_custom_rows.gd:63
 msgid "History"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:227
+#: screens/settings/settings_screen.gd:264
 msgid "History cleared"
 msgstr ""
 
@@ -488,7 +508,7 @@ msgstr ""
 msgid "Home"
 msgstr ""
 
-#: app/settings_schema.gd:31 app/settings_schema.gd:80 app/settings_schema.gd:83
+#: app/settings_schema.gd:33 app/settings_schema.gd:82 app/settings_schema.gd:85
 msgid "Identity"
 msgstr ""
 
@@ -496,7 +516,7 @@ msgstr ""
 msgid "Instant"
 msgstr ""
 
-#: app/settings_schema.gd:64
+#: app/settings_schema.gd:66
 msgid "Invert look"
 msgstr ""
 
@@ -512,7 +532,7 @@ msgstr ""
 msgid "JSON in the native core"
 msgstr ""
 
-#: app/places.gd:211
+#: app/places.gd:255
 msgid "Jan"
 msgstr ""
 
@@ -527,7 +547,7 @@ msgid_plural "Joined · %d people here"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/places.gd:211
+#: app/places.gd:255
 msgid "Jul"
 msgstr ""
 
@@ -535,11 +555,11 @@ msgstr ""
 msgid "Jump"
 msgstr ""
 
-#: app/places.gd:211
+#: app/places.gd:255
 msgid "Jun"
 msgstr ""
 
-#: app/places.gd:197
+#: app/places.gd:241
 msgid "Just now"
 msgstr ""
 
@@ -559,7 +579,11 @@ msgstr ""
 msgid "Keyboard shortcuts"
 msgstr ""
 
-#: app/settings_schema.gd:77
+#: app/settings_schema.gd:76
+msgid "Keys"
+msgstr ""
+
+#: app/settings_schema.gd:79
 msgid "Last space"
 msgstr ""
 
@@ -595,7 +619,7 @@ msgstr ""
 msgid "Left trigger"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:237 screens/settings/settings_screen.gd:259
+#: screens/settings/setting_custom_rows.gd:75 screens/settings/settings_screen.gd:276
 msgid "Licences"
 msgstr ""
 
@@ -603,7 +627,7 @@ msgstr ""
 msgid "Light"
 msgstr ""
 
-#: app/settings_schema.gd:71
+#: app/settings_schema.gd:75
 msgid "Light ticks on presses, portals and when someone says your name"
 msgstr ""
 
@@ -623,11 +647,15 @@ msgstr ""
 msgid "Look (hold)"
 msgstr ""
 
-#: app/settings_schema.gd:62
+#: app/settings_schema.gd:64
 msgid "Look speed"
 msgstr ""
 
-#: app/settings_schema.gd:53
+#: app/settings_schema.gd:64 app/settings_schema.gd:66 app/settings_schema.gd:68 app/settings_schema.gd:70
+msgid "Looking"
+msgstr ""
+
+#: app/settings_schema.gd:57
 msgid "Low"
 msgstr ""
 
@@ -635,23 +663,23 @@ msgstr ""
 msgid "Lucide icons (only the ones used)"
 msgstr ""
 
-#: app/places.gd:211
+#: app/places.gd:255
 msgid "Mar"
 msgstr ""
 
-#: app/settings_schema.gd:57
+#: app/settings_schema.gd:61
 msgid "Max"
 msgstr ""
 
-#: app/places.gd:211
+#: app/places.gd:255
 msgid "May"
 msgstr ""
 
-#: app/settings_schema.gd:53
+#: app/settings_schema.gd:57
 msgid "Medium"
 msgstr ""
 
-#: app/settings_schema.gd:48
+#: app/settings_schema.gd:55
 msgid "Mentions only"
 msgstr ""
 
@@ -663,11 +691,11 @@ msgstr ""
 msgid "Middle mouse"
 msgstr ""
 
-#: app/places.gd:236
+#: app/places.gd:289
 msgid "Mon"
 msgstr ""
 
-#: app/places.gd:209
+#: app/places.gd:253
 msgid "Monday"
 msgstr ""
 
@@ -724,7 +752,7 @@ msgstr ""
 msgid "New"
 msgstr ""
 
-#: app/commands.gd:26 app/tabs.gd:23 app/tabs.gd:124 hud/tab_strip.gd:60
+#: app/commands.gd:26 app/tabs.gd:23 app/tabs.gd:130 hud/tab_strip.gd:61
 msgid "New tab"
 msgstr ""
 
@@ -732,7 +760,7 @@ msgstr ""
 msgid "Next tab"
 msgstr ""
 
-#: screens/history/history_screen.gd:40 screens/history/history_screen.gd:78
+#: screens/history/history_screen.gd:48 screens/history/history_screen.gd:90
 msgid "No history yet"
 msgstr ""
 
@@ -752,11 +780,11 @@ msgstr ""
 msgid "Not secure"
 msgstr ""
 
-#: screens/history/history_screen.gd:80
+#: screens/history/history_screen.gd:92
 msgid "Nothing found"
 msgstr ""
 
-#: screens/history/history_screen.gd:80
+#: screens/history/history_screen.gd:92
 #, c-format
 msgid "Nothing matches “%s”."
 msgstr ""
@@ -765,40 +793,44 @@ msgstr ""
 msgid "Nothing open"
 msgstr ""
 
-#: app/places.gd:211
+#: app/places.gd:255
 msgid "Nov"
 msgstr ""
 
-#: app/places.gd:224
+#: app/places.gd:277
 msgid "Now"
 msgstr ""
 
-#: app/places.gd:211
+#: app/places.gd:255
 msgid "Oct"
 msgstr ""
 
-#: app/settings_schema.gd:48 app/settings_schema.gd:60
+#: app/settings_schema.gd:52 app/settings_schema.gd:55
 msgid "Off"
 msgstr ""
 
-#: app/settings_schema.gd:97
+#: app/settings_schema.gd:99
 msgid "Off: reports are only kept on this device."
 msgstr ""
 
-#: app/settings_schema.gd:60
+#: app/settings_schema.gd:52
 msgid "On"
 msgstr ""
 
-#: app/settings_schema.gd:88
+#: app/settings_schema.gd:90
 msgid "On mobile data, spaces over 20 MB show their size first"
 msgstr ""
 
-#: screens/history/history_screen.gd:102 screens/start/start_screen.gd:58 screens/start/start_screen.gd:188
+#: screens/history/history_screen.gd:115 screens/start/start_screen.gd:58 screens/start/start_screen.gd:188
 msgid "Open"
 msgstr ""
 
 #: app/error_catalog.gd:116
 msgid "Open somewhere else"
+msgstr ""
+
+#: app/settings_schema.gd:103 app/settings_schema.gd:104
+msgid "Open source"
 msgstr ""
 
 #: app/error_catalog.gd:19
@@ -809,7 +841,7 @@ msgstr ""
 msgid "Open suggestion"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:237
+#: screens/settings/setting_custom_rows.gd:75
 msgid "Open-source software in this app"
 msgstr ""
 
@@ -821,7 +853,7 @@ msgstr ""
 msgid "Option"
 msgstr ""
 
-#: app/settings_schema.gd:39
+#: app/settings_schema.gd:41
 msgid "Others in a space see this name."
 msgstr ""
 
@@ -854,7 +886,11 @@ msgstr ""
 msgid "People who open this space join you. Share its address to invite someone."
 msgstr ""
 
-#: app/app_navigation.gd:168
+#: app/settings_schema.gd:56 app/settings_schema.gd:58 app/settings_schema.gd:60 app/settings_schema.gd:62
+msgid "Performance"
+msgstr ""
+
+#: app/app_navigation.gd:174
 msgid "Plaza"
 msgstr ""
 
@@ -862,11 +898,15 @@ msgstr ""
 msgid "Portal"
 msgstr ""
 
-#: app/settings_schema.gd:68
+#: app/settings_schema.gd:72
 msgid "Portal countdown"
 msgstr ""
 
-#: app/app_navigation.gd:202
+#: app/settings_schema.gd:72 app/settings_schema.gd:74
+msgid "Portals and feedback"
+msgstr ""
+
+#: app/app_navigation.gd:208
 msgid "Press Back again to leave"
 msgstr ""
 
@@ -886,6 +926,10 @@ msgstr ""
 msgid "Previous tab"
 msgstr ""
 
+#: app/settings_schema.gd:40 app/settings_schema.gd:42
+msgid "Profile"
+msgstr ""
+
 #: ui/kit/linear_progress.gd:41
 msgid "Progress"
 msgstr ""
@@ -902,11 +946,11 @@ msgstr ""
 msgid "Recent"
 msgstr ""
 
-#: screens/history/history_screen.gd:86
+#: screens/history/history_screen.gd:98
 msgid "Recent spaces and their pictures are removed from this device."
 msgstr ""
 
-#: screens/settings/settings_screen.gd:220
+#: screens/settings/settings_screen.gd:257
 msgid "Recent spaces and their pictures are removed from this device. Bookmarks are kept."
 msgstr ""
 
@@ -914,7 +958,7 @@ msgstr ""
 msgid "Reconnecting to {host}…"
 msgstr ""
 
-#: app/settings_schema.gd:59
+#: app/settings_schema.gd:51
 msgid "Reduce motion"
 msgstr ""
 
@@ -926,7 +970,7 @@ msgstr ""
 msgid "Remove bookmark"
 msgstr ""
 
-#: screens/history/history_screen.gd:103 screens/history/history_screen.gd:111 screens/history/history_screen.gd:114 screens/start/start_screen.gd:193
+#: screens/history/history_screen.gd:116 screens/history/history_screen.gd:124 screens/history/history_screen.gd:127 screens/start/start_screen.gd:193
 msgid "Remove from history"
 msgstr ""
 
@@ -942,11 +986,11 @@ msgstr ""
 msgid "Rename bookmark"
 msgstr ""
 
-#: app/settings_schema.gd:54
+#: app/settings_schema.gd:58
 msgid "Render scale"
 msgstr ""
 
-#: app/settings_schema.gd:99
+#: app/settings_schema.gd:101
 msgid "Report server"
 msgstr ""
 
@@ -1006,11 +1050,11 @@ msgstr ""
 msgid "Sample"
 msgstr ""
 
-#: app/places.gd:236
+#: app/places.gd:289
 msgid "Sat"
 msgstr ""
 
-#: app/places.gd:209
+#: app/places.gd:253
 msgid "Saturday"
 msgstr ""
 
@@ -1018,7 +1062,7 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:130
+#: screens/settings/settings_screen.gd:194
 #, c-format
 msgid "Saved identities · %d server"
 msgid_plural "Saved identities · %d servers"
@@ -1037,7 +1081,7 @@ msgstr ""
 msgid "Screen"
 msgstr ""
 
-#: screens/history/history_screen.gd:34
+#: screens/history/history_screen.gd:41
 msgid "Search history"
 msgstr ""
 
@@ -1045,23 +1089,23 @@ msgstr ""
 msgid "Send"
 msgstr ""
 
-#: app/settings_schema.gd:97
+#: app/settings_schema.gd:99
 msgid "Send crash reports"
 msgstr ""
 
-#: app/places.gd:211
+#: app/places.gd:255
 msgid "Sep"
 msgstr ""
 
-#: app/settings_schema.gd:81
+#: app/settings_schema.gd:83
 msgid "Separate identity for each server"
 msgstr ""
 
-#: app/settings_schema.gd:82
+#: app/settings_schema.gd:84
 msgid "Servers can't tell that you are the same person. Off: one identity everywhere."
 msgstr ""
 
-#: app/commands.gd:20 screens/address/address_model.gd:19 screens/settings/settings_screen.gd:135 screens/settings/settings_screen.gd:277
+#: app/commands.gd:20 screens/address/address_model.gd:19 screens/settings/settings_screen.gd:199 screens/settings/settings_screen.gd:294
 msgid "Settings"
 msgstr ""
 
@@ -1073,11 +1117,11 @@ msgstr ""
 msgid "Shift"
 msgstr ""
 
-#: app/settings_schema.gd:77
+#: app/settings_schema.gd:79
 msgid "Show"
 msgstr ""
 
-#: app/settings_schema.gd:58
+#: app/settings_schema.gd:62
 msgid "Show frame rate"
 msgstr ""
 
@@ -1093,7 +1137,7 @@ msgstr ""
 msgid "Something went wrong opening {address}."
 msgstr ""
 
-#: app/settings_schema.gd:44
+#: app/settings_schema.gd:49
 msgid "Space colours"
 msgstr ""
 
@@ -1101,7 +1145,7 @@ msgstr ""
 msgid "Space not found"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:207
+#: screens/settings/setting_custom_rows.gd:59
 msgid "Spaces download again when you visit them. The open space is kept."
 msgstr ""
 
@@ -1109,7 +1153,7 @@ msgstr ""
 msgid "Spaces you open show up here, with a picture of where you were."
 msgstr ""
 
-#: screens/history/history_screen.gd:40 screens/history/history_screen.gd:78
+#: screens/history/history_screen.gd:48 screens/history/history_screen.gd:90
 msgid "Spaces you visit are listed here."
 msgstr ""
 
@@ -1117,7 +1161,7 @@ msgstr ""
 msgid "Start"
 msgstr ""
 
-#: app/error_catalog.gd:16 app/settings_schema.gd:77
+#: app/error_catalog.gd:16 app/settings_schema.gd:79
 msgid "Start page"
 msgstr ""
 
@@ -1125,19 +1169,19 @@ msgstr ""
 msgid "Step back to cancel"
 msgstr ""
 
-#: app/settings_schema.gd:32 app/settings_schema.gd:85 app/settings_schema.gd:86 app/settings_schema.gd:89
+#: app/settings_schema.gd:34 app/settings_schema.gd:87 app/settings_schema.gd:88 app/settings_schema.gd:91
 msgid "Storage"
 msgstr ""
 
-#: app/places.gd:236
+#: app/places.gd:289
 msgid "Sun"
 msgstr ""
 
-#: app/places.gd:209
+#: app/places.gd:253
 msgid "Sunday"
 msgstr ""
 
-#: app/settings_schema.gd:60
+#: app/settings_schema.gd:52
 msgid "System"
 msgstr ""
 
@@ -1149,7 +1193,7 @@ msgstr ""
 msgid "That password didn't work. Try again, or look around on your own."
 msgstr ""
 
-#: app/settings_schema.gd:67
+#: app/settings_schema.gd:69
 msgid "The camera swings behind you while you walk with the touch stick or a gamepad"
 msgstr ""
 
@@ -1173,7 +1217,7 @@ msgstr ""
 msgid "The room didn't let you in"
 msgstr ""
 
-#: app/app_navigation.gd:166
+#: app/app_navigation.gd:172
 msgid "The sample space is missing from this build."
 msgstr ""
 
@@ -1189,7 +1233,7 @@ msgstr ""
 msgid "The server had a problem"
 msgstr ""
 
-#: app/settings_schema.gd:42
+#: app/settings_schema.gd:44
 msgid "Theme"
 msgstr ""
 
@@ -1230,12 +1274,16 @@ msgstr ""
 msgid "This space needs a newer version of Webspace than {version}."
 msgstr ""
 
-#: app/places.gd:236
+#: app/places.gd:289
 msgid "Thu"
 msgstr ""
 
-#: app/places.gd:209
+#: app/places.gd:253
 msgid "Thursday"
+msgstr ""
+
+#: screens/history/history_model.gd:28
+msgid "Today"
 msgstr ""
 
 #: app/error_catalog.gd:83
@@ -1259,11 +1307,11 @@ msgstr ""
 msgid "Trying again in %d s"
 msgstr ""
 
-#: app/places.gd:236
+#: app/places.gd:289
 msgid "Tue"
 msgstr ""
 
-#: app/places.gd:209
+#: app/places.gd:253
 msgid "Tuesday"
 msgstr ""
 
@@ -1283,11 +1331,11 @@ msgstr ""
 msgid "UI icons"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:246 screens/settings/settings_screen.gd:264
+#: screens/settings/setting_custom_rows.gd:84 screens/settings/settings_screen.gd:281
 msgid "UI kit gallery"
 msgstr ""
 
-#: app/settings_schema.gd:50
+#: app/settings_schema.gd:47
 msgid "UI size"
 msgstr ""
 
@@ -1307,12 +1355,12 @@ msgstr ""
 msgid "Varela Round"
 msgstr ""
 
-#: screens/settings/settings_model.gd:88
+#: screens/settings/settings_model.gd:103
 #, c-format
 msgid "Version %s · Godot %s"
 msgstr ""
 
-#: app/settings_schema.gd:71
+#: app/settings_schema.gd:75
 msgid "Vibration"
 msgstr ""
 
@@ -1320,11 +1368,11 @@ msgstr ""
 msgid "Webspace"
 msgstr ""
 
-#: app/places.gd:236
+#: app/places.gd:289
 msgid "Wed"
 msgstr ""
 
-#: app/places.gd:209
+#: app/places.gd:253
 msgid "Wednesday"
 msgstr ""
 
@@ -1340,15 +1388,15 @@ msgstr ""
 msgid "Wheel up"
 msgstr ""
 
-#: app/settings_schema.gd:30 app/settings_schema.gd:76
+#: app/settings_schema.gd:32 app/settings_schema.gd:78
 msgid "When the app opens"
 msgstr ""
 
-#: app/places.gd:206 app/places.gd:233
+#: app/places.gd:250 app/places.gd:286 screens/history/history_model.gd:28
 msgid "Yesterday"
 msgstr ""
 
-#: app/settings_schema.gd:27 app/settings_schema.gd:38 app/settings_schema.gd:40 screens/settings/settings_screen.gd:34
+#: app/settings_schema.gd:29 app/settings_schema.gd:40 app/settings_schema.gd:42 screens/settings/settings_screen.gd:44
 msgid "You"
 msgstr ""
 
@@ -1400,7 +1448,7 @@ msgstr ""
 msgid "{host} kept sending us elsewhere and never reached a space."
 msgstr ""
 
-#: app/places.gd:213
+#: app/places.gd:257
 msgid "{month} {day}"
 msgstr ""
 

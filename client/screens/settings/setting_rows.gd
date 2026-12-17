@@ -49,7 +49,22 @@ static func _toggle(e: Dictionary, model: SettingsModel) -> Dictionary:
 	return {row = row, control = row}
 
 
+## Avatars as a grid of portraits (v0.2 M7.22, review M7). The Import
+## tile joins in M9 (importable avatars).
+static func _avatars(e: Dictionary, model: SettingsModel) -> Dictionary:
+	var grid := B.named(TileGrid.new(), "AvatarGrid") as TileGrid
+	grid.selected_id = StringName(model.value(e.key))
+	for a: Dictionary in model.avatars():
+		grid.add_tile(Tile.make(a.id, a.name, "", a.portrait))
+	grid.chosen.connect(func(id: StringName) -> void: model.save(e.key, String(id)))
+	var row := B.vbox(&"Snug", [Text.body(e.label), grid])
+	_named(row, e)
+	return {row = row, control = grid}
+
+
 static func _choice(e: Dictionary, model: SettingsModel) -> Dictionary:
+	if e.get("options") == &"avatars":
+		return _avatars(e, model)
 	var c: Array = model.choices(e)
 	var values: Array = c[0]
 	var row := SegmentedRow.new(e.label, c[1], maxi(values.find(model.value(e.key)), 0))

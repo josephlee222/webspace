@@ -35,6 +35,10 @@ signal failed(kind: String, message: String, url: String)
 ## The open space was closed (start page, a suspended tab): its scene, chunks
 ## and pins are gone and the runtime is idle.
 signal closed
+## The open space is about to go (another address, Back, Home, a tab
+## switch): its scene is still in the tree, so a picture can be taken
+## now (ViewThumbnails). `address` is "" for a local file.
+signal leaving(address: String, manifest: Dictionary)
 
 ## The person said no to a large download (download_gate); the runtime is
 ## back where it was before the open.
@@ -234,6 +238,8 @@ func open_file(path: String, title := "") -> void:
 ## Frees the open space (scene, chunks, pins) and any load in flight, and
 ## goes idle: the start page and suspended tabs (plan M6.3, M6.10).
 func close() -> void:
+	if current_root:
+		leaving.emit(current_url, current_manifest)
 	_cancel_pending()
 	cancel_preview()
 	_generation += 1
@@ -276,6 +282,8 @@ func _start(address: String, push_history: bool) -> void:
 	if _navigator == null:
 		failed.emit("load", "the webspace GDExtension is not loaded", address)
 		return
+	if current_root and state == State.READY:
+		leaving.emit(current_url, current_manifest)
 	_cancel_pending()
 	_generation += 1
 	_pending_file = ""

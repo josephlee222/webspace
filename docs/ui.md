@@ -379,7 +379,7 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 | `Dialog` | A question with up to 3 answers and an optional `TextField`: centred card on desktop, bottom sheet on phones. `Dialog.confirm(title, body, "Clear", Dialog.Style.DANGER)`; `add_content(c)` puts any Control above the actions (the shortcuts sheet: a `SheetHeader` and a scroll of `KeyCap` rows) |
 | `Menu` | Actions for one thing: popover by its button on desktop, action sheet on phones. Items have icons, shortcuts, check marks, destructive style, separators (`MenuList`); `set_header(title, subtitle, picture, tint)` heads the phone action sheet |
 | `MenuList` | The item column inside `Menu`; the Esc menu (MenuScreen) uses it directly. Shortcuts show as `KeyCap`s, hidden on touch |
-| `ListRow` | Leading icon or avatar, title, subtitle, trailing value, chevron, switch or button; tap and long press |
+| `ListRow` | Leading icon or avatar, title, subtitle, trailing value, chevron, switch or button; tap and long press; `set_picture(texture, path, loader, fallback, dp)` leads with a picture loaded off the main thread |
 | `SuggestList` | Suggestions under a text field: `attach(edit, source)` with `source(text, limit)` returning `{text, detail, icon, value}` rows (optional `thumb` texture; `exclude` leaves one value out); Up/Down pick, Enter or a tap emits `chosen(value)` |
 | `TextField` | Label, leading icon, clear button, help and error text, password show/hide, keyboard type, `submitted` on Enter. `set_action(&"send", "Send", send, true)` adds a trailing button that Enter also presses (disabled while empty with `true`); without a label it is a bar field (address bar, chat); `edit_style = &"AddressEdit"` gives the compact toolbar look; `read_only` shows selectable text with no clear button; `clear_while_editing` hides the × at rest (address bars); `set_leading_action(tip, fn)` turns the leading icon into a button (the site button), coloured by `leading_tone`. Wire either the action or `submitted`, not both: Enter runs the action |
 | `Text` | `Text.title()`, `heading()`, `body()`, `muted()`, `caption()`, `danger()`, `mono()`, `line()` (one line with "…"), `wrapped()`; `body(text, true)` outlines text over the world |
@@ -394,7 +394,7 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 | `SegmentedControl` | 2 to 5 options in one row (`make(["Low", "High"], 0)` or `{text, icon, tip}` dicts), `selected(i)`, `set_badge(i, n)`; stacks the options vertically when the widest no longer fits |
 | `TabRow` | Tabs with an animated underline, `tab_changed(i)`, badges; scrolls sideways when the tabs don't fit. Browser tabs: `closable` (close button, middle click or Delete, `tab_close_requested(i)`), `max_tab_dp` (fixed width, "…", full title as tooltip), `set_tab(i, text, tip)`, `remove_tab(i)`, `set_tab_count(n)` to mirror a model; `set_tab_lead(i, &"dot"/&"loading", color)` puts a dot or spinner before a title |
 | `LinearProgress` | Thin bar, `value` 0..1 or `indeterminate`; same properties as ProgressBar; animates only while indeterminate and visible |
-| `Thumbnail` | A place's picture with rounded corners (`top_only` for card tops), `tint` behind it, `loading` shows a Skeleton, `fallback_icon` (size `fallback_icon_dp`) when there is none, so a tinted dot with an icon is a Thumbnail too; `fit` COVER or CONTAIN. One shader pass rounds it, no clip buffer |
+| `Thumbnail` | A place's picture with rounded corners (`top_only` for card tops), `tint` behind it, `loading` shows a Skeleton (`loaded(tex)` ends it), `fallback_icon` (size `fallback_icon_dp`) when there is none, so a tinted dot with an icon is a Thumbnail too; `fit` COVER or CONTAIN. One shader pass rounds it, no clip buffer |
 | `StatusChip` | `StatusChip.make("Not secure", &"lock-open", &"warn")`: icon and text on a pill tinted by a theme colour (`good`, `warn`, `danger`, `accent`, `muted`); `small` for tags |
 | `PageStack` | Full-screen pages with a Back header: `PageStack.shared().push("Licences", content)`, `pop()`. Back, Esc and gamepad B pop; layer PAGE |
 | `FocusRing` | `FocusRing.attach(control)`: accent ring drawn while the control has keyboard or gamepad focus (Card uses it) |
@@ -516,7 +516,11 @@ kind into a 100 ms fade. Tests that check `visible` right after a hide call
   can replace the file without changing the app.
 - The `Places` autoload wraps it for GDScript, copies space thumbnails into
   `user://places/thumbs/` (at most 320x180, on a worker thread) and decodes
-  them off the main thread for the start page.
+  them off the main thread for the start page, History and suggestions.
+- A space with no thumbnail of its own gets a picture of the view when the
+  person leaves it (`ViewThumbnails` on `SpaceRuntime.leaving`: one small
+  frame from the active camera, without the HUD; `Places.save_view` crops,
+  shrinks and encodes it on a worker).
 - The star in the bar (Ctrl+D) bookmarks the open space; Ctrl+H opens the
   history sheet.
 
@@ -630,8 +634,13 @@ Settings is a screen (`client/screens/settings/`, route `settings`) drawn
 from one table, `SettingsSchema` (`client/app/settings_schema.gd`). Each
 entry gives a setting's key, default, section and row: TOGGLE (`ToggleRow`),
 CHOICE (`SegmentedRow`), SLIDER (`SliderRow`, with a format), TEXT
-(`TextField`), STORED (no row), or CUSTOM, a builder on the screen
-(`_custom_remap`, `_custom_cache`, `_custom_history`, `_custom_licences`...).
+(`TextField`), STORED (no row), or CUSTOM, a builder in `SettingCustomRows`
+(`remap`, `cache`, `history`, `licences`...). An entry's `group` puts it
+under a titled group (`B.section`): ROW_GAP between rows, GROUP_GAP between
+groups. The avatar CHOICE is a `TileGrid` of portraits
+(`AvatarCatalog.portrait`, rendered by `build.py portraits`).
+Opened from a space on a landscape phone, settings are a right-edge sheet
+(`UiTokens.SIDE_SHEET`) over the world that drills in place.
 `SettingRows` builds the kit row for an entry; `UserSettings.DEFAULTS` comes
 from the schema, so defaults live in one place.
 

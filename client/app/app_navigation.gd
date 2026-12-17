@@ -28,6 +28,9 @@ var on_start := false
 var curtain: ColorRect
 
 ## When the last "Press Back again to leave" was shown (msec), or 0.
+## Keeps a picture of spaces without their own (v0.2 M7.20).
+var thumbnails: ViewThumbnails
+
 var _back_armed_msec := 0
 var _thumbnail_source := ""
 
@@ -60,6 +63,9 @@ func attach() -> void:
 	runtime.loaded.connect(_on_space_loaded)
 	runtime.state_changed.connect(_on_runtime_state)
 	runtime.thumbnail_ready.connect(func(path: String) -> void: _thumbnail_source = path)
+	thumbnails = B.named(ViewThumbnails.new(), "ViewThumbnails")
+	add_child(thumbnails)
+	thumbnails.attach(runtime)
 	runtime.failed.connect(func(kind: String, msg: String, url: String) -> void:
 		Motion.hide(curtain, Motion.Kind.FADE)
 		Router.open(&"error", {kind = kind, message = msg, url = url})
@@ -291,7 +297,8 @@ func _on_space_loaded(url: String, manifest: Dictionary, root: Node3D, spawn: Tr
 	app.hud_controller.status("%s · %s" % [manifest.get("title", ""), url if url != "" else "local file"])
 	Motion.hide(curtain, Motion.Kind.FADE, Motion.SLOW)
 	if url != "":
-		Places.record_visit(url, String(manifest.get("title", "")), _thumbnail_source)
+		Places.record_visit(url, String(manifest.get("title", "")), _thumbnail_source,
+			ViewThumbnails.wants(url, manifest))
 		UserSettings.set_value(UserSettings.LAST_SPACE, url, app.settings_path)
 	_thumbnail_source = ""
 

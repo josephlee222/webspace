@@ -54,8 +54,10 @@ func flush() -> bool:
 
 ## Records a visit when a space has opened. `thumbnail_source` is the
 ## space's thumbnail in the asset cache, if it has one; it is copied (and
-## shrunk) into places on a worker thread.
-func record_visit(address: String, title: String, thumbnail_source := "") -> void:
+## shrunk) into places on a worker thread. `keep_view`: the space has no
+## picture of its own, so the entry keeps the one save_view() writes when
+## the person leaves (v0.2 M7.20).
+func record_visit(address: String, title: String, thumbnail_source := "", keep_view := false) -> void:
 	if store == null or address == "":
 		return
 	var thumb := ""
@@ -63,7 +65,49 @@ func record_visit(address: String, title: String, thumbnail_source := "") -> voi
 		thumb = thumbnail_path(address)
 		_invalidate(thumb)
 		WorkerThreadPool.add_task(_copy_thumbnail.bind(thumbnail_source, thumb), false, "places thumbnail")
+	elif keep_view:
+		thumb = thumbnail_path(address)
 	store.visit(address, title, thumb)
+
+
+## Saves a picture of the view as `address`'s thumbnail: cropped to 16:9,
+## shrunk to THUMB_SIZE and encoded on a worker thread; `changed` follows
+## once it is written. `done` (optional) gets the file's path.
+func save_view(address: String, image: Image, done := Callable()) -> void:
+	if image == null or image.is_empty() or address == "":
+		return
+	var path := thumbnail_path(address)
+	WorkerThreadPool.add_task(_save_view.bind(image, path, done), false, "places view thumbnail")
+
+
+func _save_view(image: Image, path: String, done: Callable) -> void:
+	var img := fit_thumbnail(image)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path).get_base_dir())
+	var ok := img.save_png(path) == OK
+	_view_saved.call_deferred(path, ok, done)
+
+
+## `image` cropped to THUMB_SIZE's shape around its centre and shrunk to
+## at most THUMB_SIZE (a copy).
+static func fit_thumbnail(image: Image) -> Image:
+	var img := image.duplicate() as Image
+	var s := img.get_size()
+	var want := float(THUMB_SIZE.x) / THUMB_SIZE.y
+	var crop := Vector2i(s.x, roundi(s.x / want)) if float(s.x) / s.y < want else Vector2i(roundi(s.y * want), s.y)
+	crop = crop.clamp(Vector2i.ONE, s)
+	if crop != s:
+		img = img.get_region(Rect2i((s - crop) / 2, crop))
+	if crop.x > THUMB_SIZE.x:
+		img.resize(THUMB_SIZE.x, THUMB_SIZE.y, Image.INTERPOLATE_BILINEAR)
+	return img
+
+
+func _view_saved(path: String, ok: bool, done: Callable) -> void:
+	_invalidate(path)
+	if ok:
+		changed.emit()
+	if done.is_valid():
+		done.call(path if ok else "")
 
 
 ## Where an address's thumbnail is kept (one file per history entry).
@@ -212,6 +256,15 @@ static func when(unix: int, now := -1) -> String:
 	# Named parts: languages put the day first ("3 Mar") or last ("Mar 3").
 	return TranslationServer.translate("{month} {day}").format(
 		{month = TranslationServer.translate(MONTHS[d.month - 1]), day = d.day})
+
+
+## Which day group a visit falls in, for History's headers (v0.2 M7.19):
+## 0 today, 1 yesterday, 2 earlier (local days).
+static func day_index(unix: int, now := -1) -> int:
+	if now < 0:
+		now = int(Time.get_unix_time_from_system())
+	var local_bias := int(Time.get_time_zone_from_system().get("bias", 0)) * 60
+	return clampi((now + local_bias) / 86400 - (unix + local_bias) / 86400, 0, 2)
 
 
 ## A short form of when() for narrow cards (review M5): "Now", "5 min",

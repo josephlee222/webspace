@@ -6,7 +6,12 @@ const SETTLE_FRAMES := 12
 
 var root: Window
 var _out := ""
+## Where to write the space's thumbnail (first view, THUMB size), or "".
+var _thumb := ""
 var _tree: SceneTree
+
+## A space's thumbnail size (the app's Places.THUMB_SIZE).
+const THUMB := Vector2i(320, 180)
 
 
 func start(tree: SceneTree, args: PackedStringArray) -> void:
@@ -14,6 +19,7 @@ func start(tree: SceneTree, args: PackedStringArray) -> void:
 	root = tree.root
 	_out = args[2]
 	root.size = Vector2i(int(args[3]), int(args[4]))
+	_thumb = args[5] if args.size() > 5 else ""
 	await _run(args[0], args[1])
 
 
@@ -66,7 +72,15 @@ func _run(views_path: String, folder: String) -> void:
 			await _tree.process_frame
 		await RenderingServer.frame_post_draw
 		var name := "%s-%s.png" % [space, v.name]
-		root.get_texture().get_image().save_png(_out.path_join(name))
+		var img := root.get_texture().get_image()
+		img.save_png(_out.path_join(name))
+		if _thumb != "" and stats.is_empty():
+			# The first view, shrunk in steps (sharper than one big step).
+			while img.get_width() >= THUMB.x * 2:
+				img.resize(img.get_width() / 2, img.get_height() / 2, Image.INTERPOLATE_CUBIC)
+			img.resize(THUMB.x, THUMB.y, Image.INTERPOLATE_CUBIC)
+			img.save_png(_thumb)
+			print("shots: thumbnail %s" % _thumb)
 		stats[v.name] = {
 			"triangles": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
 			"draw_calls": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),

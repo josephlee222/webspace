@@ -138,3 +138,10 @@ func _draw() -> void:
 		if icon:
 			var c := fallback_icon_color if fallback_icon_color.a > 0.0 else Color(Ui.color(&"muted"), 0.8)
 			draw_texture(icon, ((size - icon.get_size()) * 0.5).round(), c)
+
+
+## A picture that was loading has arrived (null: there is none, so the
+## tint or fallback icon stays).
+func loaded(tex: Texture2D) -> void:
+	loading = false
+	texture = tex

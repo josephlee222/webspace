@@ -11,6 +11,10 @@
 # Small app icons stay in plain git
 client/icon.png -filter -diff -merge binary
 client/icon/*.png -filter -diff -merge binary
+# Sample space thumbnails (build.py shots --thumbnails): small, plain git
+samples/*/thumbnail.png -filter -diff -merge binary
+# Avatar portraits (build.py portraits): small, plain git
+client/avatar/portraits/*.png -filter -diff -merge binary
 # Screen baselines (client/tests/screens): plain git so any session can update them
 client/tests/screens/baseline/*.png -filter -diff -merge binary
 *.ttf binary

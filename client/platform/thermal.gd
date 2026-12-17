@@ -12,6 +12,20 @@ static var _power_manager: Object
 static var _android_ready := false
 
 
+## Android 11+ thermal forecast: PowerManager.getThermalHeadroom(10 s),
+## 0 cool to 1.0 at severe throttling. -1 where unknown (other OSes, older
+## Android, or NaN while the OS has no reading yet).
+static func headroom() -> float:
+	if not OS.has_feature("android"):
+		return -1.0
+	if _power() == null:
+		return -1.0
+	if _power_manager.has_method("has_java_method") and not _power_manager.has_java_method("getThermalHeadroom"):
+		return -1.0
+	var h := float(_power_manager.getThermalHeadroom(10))
+	return -1.0 if is_nan(h) else h
+
+
 static func state() -> State:
 	if OS.has_feature("ios"):
 		if ClassDB.class_exists("DeviceThermal"):
@@ -36,14 +50,19 @@ static func from_android(status: int) -> State:
 	return State.CRITICAL
 
 
-static func _android_state() -> State:
+## Android's PowerManager, looked up once; null elsewhere.
+static func _power() -> Object:
 	if not _android_ready:
 		_android_ready = true
 		if Engine.has_singleton("AndroidRuntime"):
 			var activity: Object = Engine.get_singleton("AndroidRuntime").getActivity()
 			if activity:
 				_power_manager = activity.getSystemService("power")
-	if _power_manager == null:
+	return _power_manager
+
+
+static func _android_state() -> State:
+	if _power() == null:
 		return State.UNKNOWN
 	# getCurrentThermalStatus is API 29+; older phones report nothing.
 	if _power_manager.has_method("has_java_method") and not _power_manager.has_java_method("getCurrentThermalStatus"):

@@ -9,6 +9,10 @@ extends Node
 ## the two radii stops a chunk on the edge from loading and unloading over
 ## and over.
 ##
+## When the OS runs short of memory (trim_memory(), Android review P6) both
+## radii shrink to LOW_MEMORY_SCALE and far chunks are freed at once; they
+## grow back after RELAX_AFTER_S without another warning.
+##
 ## The streamer does no I/O itself: `fetch` gets a chunk file (from the asset
 ## cache in SpaceRuntime, from disk in tests) and `release` hands it back.
 
@@ -25,6 +29,8 @@ const PLAN_INTERVAL := 0.25
 ## How much looking at a chunk pulls it forward: a chunk straight ahead
 ## counts as half as far away as one straight behind.
 const VIEW_WEIGHT := 0.5
+const LOW_MEMORY_SCALE := 0.5
+const RELAX_AFTER_S := 60.0
 
 enum Status { FETCHING, LOADING, LOADED }
 
@@ -37,6 +43,8 @@ var release: Callable
 var parent: Node3D
 ## Drives streaming; null means the viewport's current camera.
 var viewer: Node3D
+## 1.0 normally, LOW_MEMORY_SCALE after a memory warning.
+var radius_scale := 1.0
 
 var _chunks: Array[Dictionary] = []
 var _state := {}  # id -> { status, root, pin }
@@ -44,6 +52,7 @@ var _in_flight := 0
 var _since_plan := INF
 var _generation := 0
 var _loaders: Array[SpaceLoader] = []
+var _relax_left := 0.0
 
 
 ## Starts streaming a new chunk list (drops whatever was loaded before).
@@ -80,7 +89,18 @@ func in_flight() -> int:
 	return _in_flight
 
 
+## The OS is short of memory: shrink the radii and free far chunks now.
+func trim_memory() -> void:
+	radius_scale = LOW_MEMORY_SCALE
+	_relax_left = RELAX_AFTER_S
+	update_now()
+
+
 func _process(delta: float) -> void:
+	if _relax_left > 0.0:
+		_relax_left -= delta
+		if _relax_left <= 0.0:
+			radius_scale = 1.0
 	if _chunks.is_empty():
 		return
 	_since_plan += delta
@@ -95,7 +115,7 @@ func update_now() -> void:
 	var view := _view()
 	if view.is_empty():
 		return
-	var p := plan(_chunks, view.pos, view.forward, _state, _in_flight)
+	var p := plan(_chunks, view.pos, view.forward, _state, _in_flight, radius_scale)
 	for id in p.unload:
 		_free_chunk(id, _state[id])
 		_state.erase(id)
@@ -115,7 +135,9 @@ func _view() -> Dictionary:
 
 ## The decisions, without side effects:
 ## { load: Array[Dictionary] (best first), unload: PackedStringArray }.
-static func plan(chunks: Array, pos: Vector3, forward: Vector3, state: Dictionary, busy: int) -> Dictionary:
+static func plan(chunks: Array, pos: Vector3, forward: Vector3, state: Dictionary, busy: int, scale := 1.0) -> Dictionary:
+	var load_r := LOAD_RADIUS * scale
+	var unload_r := UNLOAD_RADIUS * scale
 	var unload := PackedStringArray()
 	var wanted: Array = []
 	for c in chunks:
@@ -123,11 +145,11 @@ static func plan(chunks: Array, pos: Vector3, forward: Vector3, state: Dictionar
 		var dist := distance_to_box(box, pos)
 		var s: Dictionary = state.get(c.id, {})
 		if s.is_empty():
-			if dist <= LOAD_RADIUS:
+			if dist <= load_r:
 				var to_center := box.get_center() - pos
 				var facing := maxf(0.0, forward.dot(to_center.normalized())) if to_center.length_squared() > 0.0001 else 1.0
 				wanted.append([dist * (1.0 - VIEW_WEIGHT * facing), c])
-		elif s.status == Status.LOADED and dist > UNLOAD_RADIUS:
+		elif s.status == Status.LOADED and dist > unload_r:
 			unload.append(c.id)
 	wanted.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var load: Array[Dictionary] = []

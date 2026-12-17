@@ -46,6 +46,8 @@ var _look_fingers := {}  # index -> last position
 var _pinch_dist := 0.0
 var _stick_used := false
 var _was_running := false
+## Controls looked at by the last hit test, for tests.
+var hit_test_visits := 0
 
 
 func _ready() -> void:
@@ -193,7 +195,9 @@ func _on_drag(e: InputEventScreenDrag) -> bool:
 ## True when a visible Control that takes taps covers `pos`. Godot feeds
 ## touches to this node before the GUI sees the emulated mouse click, so
 ## without this check the stick would swallow taps on buttons. Runs only
-## when a finger goes down.
+## when a finger goes down, and walks only what is on screen: hidden
+## subtrees (start page, settings, closed sheets) and clipped containers
+## the finger is outside of are skipped whole (Android review P5).
 func _gui_at(pos: Vector2) -> bool:
 	# Look in our UI layer (the HUD), or our parent when not under one.
 	var scope: Node = get_parent()
@@ -203,11 +207,30 @@ func _gui_at(pos: Vector2) -> bool:
 			scope = up
 			break
 		up = up.get_parent()
-	for node in scope.find_children("*", "Control", true, false):
-		var c := node as Control
-		if c == self or c.is_ancestor_of(self) or c.mouse_filter != Control.MOUSE_FILTER_STOP or not c.is_visible_in_tree():
+	hit_test_visits = 0
+	return _hit(scope, pos)
+
+
+func _hit(node: Node, pos: Vector2) -> bool:
+	for i in range(node.get_child_count() - 1, -1, -1):  # topmost first
+		var child := node.get_child(i)
+		if child == self:
 			continue
-		if c.get_global_rect().has_point(pos):
+		if child is CanvasLayer and not (child as CanvasLayer).visible:
+			continue
+		var c := child as Control
+		if c:
+			hit_test_visits += 1
+			if not c.visible:
+				continue
+			var inside := c.get_global_rect().has_point(pos)
+			if c.clip_contents and not inside:
+				continue  # nothing inside can show outside its rect
+			if inside and c.mouse_filter == Control.MOUSE_FILTER_STOP and not c.is_ancestor_of(self):
+				return true
+		elif child is CanvasItem and not (child as CanvasItem).visible:
+			continue
+		if _hit(child, pos):
 			return true
 	return false
 

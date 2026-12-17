@@ -20,9 +20,11 @@ Downloads go through the asset cache with a pin, which is released when the chun
 
 | Tier | Who | Render-scale floor | Mesh LOD threshold | Shadow distance |
 | --- | --- | --- | --- | --- |
-| LOW | Phones under 4 GB RAM | 0.6 | 4 px | 40 m |
+| LOW | Phones under 4 GB RAM, or with a weak GPU | 0.6 | 4 px | 40 m |
 | MID | Other phones | 0.7 | 2 px | 80 m |
 | HIGH | Desktop | 0.8 | 1 px | 150 m |
+
+Weak GPUs are matched by name (`RenderingServer.get_video_adapter_name()`) against `QualityManager.WEAK_GPUS`: Mali-T, Mali-G31/G51/G52/G71/G72/G57 MC1, PowerVR, Adreno 3xx to 5xx and Adreno 610/612/613. An entry ending in `*` is a family; others don't run on into another digit, so Mali-G710 is not Mali-G71. Add a GPU there when a device report shows it struggling.
 
 Every 30 frames, the average frame time is compared with the target: the fps cap, or the display's refresh rate (at most 120 Hz) when uncapped. If it is 10% over, the 3D render scale drops by 0.1. If it is on target, the scale rises by 0.05 every 4 s of fast frames, or after 12 s following a drop. Frames over 250 ms (loads, hitches) are skipped. The window starts over on every runtime state change, and nothing is learned on the start page or while a space loads (`active`). The 2D UI is never scaled. MSAA is off on phones.
 
@@ -40,6 +42,12 @@ Without the phone default, a 90 or 120 Hz phone would aim at its refresh rate, j
 **Physics interpolation** is on (`physics/common/physics_interpolation`). The avatar moves at 60 physics ticks, and the camera rig follows its interpolated transform every rendered frame, so motion is smooth at 90/120 Hz and at 30 fps when hot. Teleports and respawns call `reset_physics_interpolation()`. Remote avatars turn interpolation off, because their samples are already interpolated by the PresenceBuffer every frame.
 
 **Heat:** every 5 s it reads `Thermal.state()` (`client/platform/thermal.gd`) and the battery saver. On SERIOUS or CRITICAL it caps at 30 fps until the device is back to FAIR or NOMINAL. iOS reads `NSProcessInfo.thermalState` through the extension (`DeviceThermal`). Android 10+ reads `PowerManager.getCurrentThermalStatus()` through Godot's AndroidRuntime plugin. Desktop reports nothing.
+
+**Thermal headroom (Android 11+):** each poll also reads `PowerManager.getThermalHeadroom(10)`, the forecast for the next 10 s (1.0 means severe throttling). At 0.85 or more the render scale drops to 0.8 at once (never under the tier or user floor) and stays capped there until the headroom falls below 0.7. Throttling is then usually avoided rather than reacted to.
+
+**Memory pressure:** `MemoryWatch` (`client/platform/memory_watch.gd`) raises `low_memory` on the engine's OS memory warning (iOS), and on phones when `OS.get_memory_info()` shows under 300 MB or under 10% available (polled every 10 s, at most one warning per 30 s). The chunk streamer then halves its load and unload radii (30 m and 45 m), freeing far chunks at once, and returns to normal after a minute without warnings.
+
+**Touch hit test:** a finger-down checks whether a button is under it before the stick takes it. The walk skips hidden subtrees (closed settings, sheets) and clipped containers the finger is outside of, so it looks at a handful of controls in a space instead of every control in the HUD.
 
 The debug menu (`-- --debug-overlay`, F3 or a three-finger tap; see docs/ui.md) shows the render scale, the tier, the cap and the chunk counts on its Performance and Space tabs.
 

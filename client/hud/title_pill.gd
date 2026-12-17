@@ -2,6 +2,9 @@ class_name TitlePill
 extends Card
 ## Phones (plan M6.11): the open space's name over its host, with a lock,
 ## in place of the address field; a tap opens the address sheet (`pressed`).
+## With no second line (a local file, an address alone) the name is
+## centred on one line; a failed space shows its address and a warning
+## (v0.2 M7.8).
 ## As wide as its text, up to MAX_DP and what its row has left beside the
 ## other buttons, so it never crowds Back or ⋯.
 
@@ -18,9 +21,8 @@ var host_label: Label
 var lock: TextureRect
 var lines: VBoxContainer
 
-var _title := ""
-var _url := ""
-var _secure := true
+var _icon := &"lock"
+var _tone := &"muted"
 
 
 func _init() -> void:
@@ -31,8 +33,8 @@ func _init() -> void:
 	accessibility_name = "Address"
 	lock = TextureRect.new()
 	lock.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	title_label = Text.line("", &"HeadingLabel")
-	host_label = Text.line("", &"CaptionLabel")
+	title_label = B.data(Text.line("", &"HeadingLabel"))
+	host_label = B.data(Text.line("", &"CaptionLabel"))
 	lines = B.named(B.vbox(&"Flush", [title_label, host_label]), "Lines")
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER
 	var row := B.hbox(&"Snug", [lock, lines])
@@ -46,15 +48,15 @@ func _ready() -> void:
 	_paint()
 
 
-## Shows `title` ("" while unknown: the address alone) and `url`.
-func show_space(title: String, url: String, secure: bool) -> void:
-	_title = title
-	_url = url
-	_secure = secure
-	var host := url.get_slice("://", 1).get_slice("/", 0) if "://" in url else url.get_slice("/", 0)
+## Shows `title` over `subtitle` ("" hides the second line) after an icon
+## (SpaceModel.site_icon) in a palette colour. Both lines are data.
+func show_space(title: String, subtitle: String, icon: StringName, tone: StringName) -> void:
+	_icon = icon
+	_tone = tone
 	title_label.text = title
 	title_label.visible = title != ""
-	host_label.text = host if title != "" else url
+	host_label.text = subtitle
+	host_label.visible = subtitle != ""
 	_paint()
 	fit()
 
@@ -63,7 +65,8 @@ func show_space(title: String, url: String, secure: bool) -> void:
 func fit() -> void:
 	custom_minimum_size.y = Ui.dp(HEIGHT_DP)  # follows UI size
 	# Trimmed labels measure zero wide, so give the lines their text's width.
-	var want := maxf(_text_width(title_label) if title_label.visible else 0.0, _text_width(host_label))
+	var want := maxf(_text_width(title_label) if title_label.visible else 0.0,
+		_text_width(host_label) if host_label.visible else 0.0)
 	var cap := Ui.dp(MAX_DP)
 	var row := get_parent() as BoxContainer
 	if row and row.size.x > 0.0:
@@ -77,8 +80,8 @@ func fit() -> void:
 
 
 func _paint() -> void:
-	lock.texture = Ui.icon(&"lock", LOCK_PX) if _secure else Ui.icon(&"lock-open", LOCK_PX)
-	lock.modulate = Ui.color(&"muted" if _secure else &"warn")
+	lock.texture = Ui.icon(_icon, LOCK_PX)
+	lock.modulate = Ui.color(_tone)
 
 
 static func _text_width(l: Label) -> float:

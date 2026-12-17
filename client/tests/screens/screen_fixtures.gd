@@ -37,6 +37,7 @@ const STATES := {
 	"space-hud": [&"space_hud", PHONE_SPACE, true],
 	"space-room-full": [&"space_room_full", PHONE_SPACE, true],
 	"space-connection-lost": [&"space_connection_lost", PHONE_SPACE, true],
+	"space-chat-typing": [&"space_chat_typing", PHONE_SPACE, false],
 }
 
 ## States also shot in the light and high-contrast schemes, and at UI size
@@ -197,6 +198,10 @@ func _error(kind: String, url: String) -> Node:
 	main.nav.show_start(false)
 	Router.open(&"error", {kind = kind, url = url})
 	Router.screen(&"error").set_process(false)  # hold the retry countdown still
+	# What the runtime's failure leaves in the chrome: the failed address.
+	var space: SpaceModel = main.shell.space
+	space.show_address(url)
+	space._on_state(SpaceRuntime.State.ERROR)
 	await _frames(4)
 	return main
 
@@ -209,6 +214,10 @@ func error_offline() -> Node:
 	return await _error("network", "https://city.cat2.link/city")
 
 
+## The path the toolbar shows for the plaza opened from disk.
+const SHOWN_FILE := "/home/you/Spaces/plaza/scene.glb"
+
+
 func _space() -> Node:
 	var main := await _main(PackedStringArray(["--space=" + TestSamples.plaza_glb()]))
 	var deadline := Time.get_ticks_msec() + 30000
@@ -216,6 +225,12 @@ func _space() -> Node:
 		await _frames(1)
 	if main.runtime.state != SpaceRuntime.State.READY:
 		push_error("screen fixtures: the plaza did not load")
+	# The toolbar shows a local file's path, which differs per checkout
+	# (sandbox, CI runner): show one fixed path so baselines match anywhere.
+	var space: SpaceModel = main.shell.space
+	space.file = SHOWN_FILE
+	space.notify_changed()
+	space.flush()
 	host.get_viewport().disable_3d = true
 	await _frames(6)
 	return main
@@ -236,5 +251,16 @@ func space_connection_lost() -> Node:
 	var main := await _space()
 	main.hud_controller.room_notice.show_problem("connection_lost", "")
 	main.hud_controller.room_notice.set_process(false)  # hold the reconnect countdown still
+	await _frames(4)
+	return main
+
+
+func space_chat_typing() -> Node:
+	var main := await _space()
+	var chat: ChatPanel = main.chat
+	chat.model.people = [{id = 1, name = "Ada", key = "k1"}, {id = 2, name = "Bo", key = "k2"}]
+	chat.model._set_in_room(true)
+	chat._refresh_people()
+	chat.open_input()
 	await _frames(4)
 	return main

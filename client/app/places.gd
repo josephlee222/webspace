@@ -214,6 +214,30 @@ static func when(unix: int, now := -1) -> String:
 		{month = TranslationServer.translate(MONTHS[d.month - 1]), day = d.day})
 
 
+## A short form of when() for narrow cards (review M5): "Now", "5 min",
+## "3 h", "Yesterday", "Mon", "Mar 3".
+static func when_short(unix: int, now := -1) -> String:
+	if now < 0:
+		now = int(Time.get_unix_time_from_system())
+	var ago := now - unix
+	if ago < 60:
+		return TranslationServer.translate("Now")
+	if ago < 3600:
+		return TranslationServer.translate("%d min") % (ago / 60)
+	var local_bias := int(Time.get_time_zone_from_system().get("bias", 0)) * 60
+	var today := (now + local_bias) / 86400
+	var day := (unix + local_bias) / 86400
+	if day == today:
+		return TranslationServer.translate("%d h") % (ago / 3600)
+	if day == today - 1:
+		return TranslationServer.translate("Yesterday")
+	var d := Time.get_datetime_dict_from_unix_time(unix + local_bias)
+	if today - day < 7:
+		const DAYS := ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+		return TranslationServer.translate(DAYS[d.weekday])
+	return when(unix, now)
+
+
 ## The host (and port) of an address, for a card's second line.
 static func host_of(address: String) -> String:
 	var rest := address.get_slice("://", 1) if "://" in address else address

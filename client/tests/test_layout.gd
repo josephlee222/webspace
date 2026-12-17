@@ -90,7 +90,7 @@ func _check(screen: String, spec: Dictionary) -> void:
 	assert_eq(main.shell.bar.pill.visible, compact, "%s: title pill on phones only" % screen)
 	assert_eq(main.shell.address.visible, not compact, "%s: address field on larger screens" % screen)
 	if compact:
-		# Back, a two-line pill as wide as its text, then ⋯, side by side.
+		# Back, a pill as wide as its text, then ⋯, side by side.
 		var shell: BrowserShell = main.shell
 		var back := shell.bar.back_button.get_global_rect()
 		var pill := shell.bar.pill.get_global_rect()
@@ -98,8 +98,10 @@ func _check(screen: String, spec: Dictionary) -> void:
 		assert_true(back.end.x <= pill.position.x + 0.5 and pill.end.x <= menu.position.x + 0.5,
 			"%s: back %s, pill %s and menu %s do not overlap" % [screen, back, pill, menu])
 		assert_lt(pill.size.x, Ui.dp(TitlePill.MAX_DP) + Ui.dp(80), "%s: pill sized to its text" % screen)
-		assert_lt(shell.bar.pill.title_label.get_global_rect().end.y, shell.bar.pill.host_label.get_global_rect().end.y,
-			"%s: address under the title" % screen)
+		# A local file: its name alone, on one line centred in the pill (M7.8).
+		var name_rect := shell.bar.pill.title_label.get_global_rect()
+		assert_false(shell.bar.pill.host_label.visible, "%s: no empty host line" % screen)
+		assert_almost_eq(name_rect.get_center().y, pill.get_center().y, 2.0, "%s: the name is centred" % screen)
 
 	var area := Rect2(Vector2(safe.x, safe.y), dp - Vector2(safe.x + safe.z, safe.y + safe.w))
 	var tappable: Array[Control] = [main.hud_controller.jump_button, main.chat.chat_button, main.chat.people_button]

@@ -23,6 +23,8 @@ signal tab_changed(index: int)
 signal tab_close_requested(index: int)
 
 const INDICATOR_DP := 3.0
+## The line under the row.
+const RULE_DP := 1.0
 ## The lead slot's size, and the dot's diameter, in dp.
 const LEAD_DP := 16.0
 const DOT_DP := 8.0
@@ -47,6 +49,12 @@ var data_titles := false:
 		data_titles = v
 		for b in buttons:
 			_set_translation(b)
+## The thin line under the row. Off when the owner draws one across a
+## wider band (the browser tab strip, so it reaches past the + button).
+var show_rule := true:
+	set(v):
+		show_rule = v
+		queue_redraw()
 ## Widest a tab may grow, in dp; 0 = no cap (tabs share the width).
 var max_tab_dp := 0.0:
 	set(v):
@@ -310,7 +318,8 @@ func _set_bar_w(v: float) -> void:
 
 ## The line under the whole row.
 func _draw() -> void:
-	draw_rect(Rect2(0, size.y - Ui.dp(1), size.x, Ui.dp(1)), Ui.color(&"border"))
+	if show_rule:
+		draw_rect(Rect2(0, size.y - Ui.dp(RULE_DP), size.x, Ui.dp(RULE_DP)), Ui.color(&"border"))
 
 
 ## The indicator, drawn in the (scrolling) row under the chosen tab.

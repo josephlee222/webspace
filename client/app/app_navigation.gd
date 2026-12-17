@@ -163,6 +163,7 @@ func open_sample() -> void:
 	var path := _local_space_path()
 	if path.is_empty():
 		app.hud_controller.status("The sample is missing. Run: python3 samples/plaza/generate.py")
+		Snackbar.say("The sample space is missing from this build.")
 		return
 	open_file(path, "Plaza")
 
@@ -228,7 +229,6 @@ func show_start(on: bool) -> void:
 		Router.open(&"start")
 		if not Platform.is_mobile():
 			app.start_page.focus_address.call_deferred()
-		app.hud_controller.status("")
 	else:
 		Router.close(&"start")
 	if app.hud:

@@ -59,6 +59,7 @@ var sheet_scroll: ListView
 var close_catcher: Control
 
 var _sheet_open := false  # phones: the composer or the history is open
+var _room_ui := false  # the room's controls are showing (_show_room_ui)
 var _history := false  # phones: the history panel rather than the composer
 
 
@@ -171,6 +172,7 @@ func open_input() -> void:
 			_sheet_open = true
 			model.reading = true
 			log_view.visible = false  # the bar shows the last lines
+			_sync_thumbs()
 			Motion.show(close_catcher, Motion.Kind.FADE)
 		if _history:
 			_history = false
@@ -190,7 +192,8 @@ func close_input() -> void:
 		_sheet_open = false
 		_history = false
 		model.reading = false
-		log_view.visible = model.in_room
+		log_view.visible = _room_ui
+		_sync_thumbs()
 		history.input.edit.release_focus()
 		composer.field.edit.release_focus()
 		Motion.hide(composer, Motion.Kind.SHEET)
@@ -311,12 +314,20 @@ func _on_room(in_room: bool) -> void:
 
 
 func _show_room_ui(on: bool) -> void:
+	_room_ui = on
 	visible = on
-	for c: Control in [log_view, chat_button, people_button]:
-		c.visible = on
+	log_view.visible = on and not _sheet_open
+	_sync_thumbs()
 	# Phones: the count is a badge on the People button instead (P1).
 	people_chip.visible = on and not compact
 	people_button.badge = model.people.size() if compact else 0
+
+
+## While the phone composer is up, the thumb buttons would sit on its Send
+## end (review M4): they come back when it closes.
+func _sync_thumbs() -> void:
+	for c: Control in [chat_button, people_button]:
+		c.visible = _room_ui and not (compact and _sheet_open)
 
 
 func _refresh_people() -> void:

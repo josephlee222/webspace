@@ -11,8 +11,6 @@ extends Node
 ## The jump button's touch size, and how big it is drawn on phones (P1).
 const JUMP_DP := 80.0
 const JUMP_DP_COMPACT := 68.0
-## The one-line status at the bottom clears itself after this long.
-const STATUS_SECONDS := 6.0
 
 var app: Node
 var jump_button: RoundButton
@@ -24,7 +22,6 @@ var landscape_locked := false
 var camera_follows := true
 
 var _typing := {}  # which text fields have focus
-var _status_id := 0
 
 
 func _init(owner_app: Node) -> void:
@@ -153,16 +150,10 @@ func set_typing(typing: bool, field: StringName) -> void:
 	update_touch()
 
 
-## The one-line status at the bottom (also printed); it clears itself after
-## STATUS_SECONDS so it never sits on the HUD.
+## A diagnostic line for developers (v0.2 M7.6, review D1): printed, so it
+## lands in the debug menu's Log tab (DebugLog) and the terminal, never on
+## the HUD. Things a person must know use Snackbar, RoomNotice or the
+## error page instead.
 func status(text: String) -> void:
-	var label: Label = app.ui.get_node("Status")
-	label.text = text
-	if text == "":
-		return
-	print(text)
-	_status_id += 1
-	var id := _status_id
-	get_tree().create_timer(STATUS_SECONDS).timeout.connect(func() -> void:
-		if id == _status_id and is_instance_valid(label):
-			label.text = "")
+	if text != "":
+		print("webspace: ", text)

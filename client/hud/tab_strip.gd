@@ -22,6 +22,7 @@ func _init() -> void:
 	row.name = "Row"
 	row.closable = true
 	row.max_tab_dp = MAX_TAB_DP
+	row.show_rule = false  # drawn below across the whole strip (review D3)
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(row)
 	add_button = IconButton.make(&"plus", Commands.tooltip(&"new_tab"))
@@ -35,6 +36,8 @@ func _ready() -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Ui.color(&"chrome"))
+	var rule := Ui.dp(TabRow.RULE_DP)
+	draw_rect(Rect2(0, size.y - rule, size.x, rule), Ui.color(&"border"))
 
 
 func attach(t: Tabs) -> void:

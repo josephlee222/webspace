@@ -17,6 +17,8 @@ var runtime: SpaceRuntime
 var url := ""
 ## The manifest's title, "" until known.
 var title := ""
+## The space file when it was opened from disk (no address), else "".
+var file := ""
 var phase := Phase.IDLE
 ## Download progress 0 to 1, or below 0 while the size is unknown.
 var progress := -1.0
@@ -47,6 +49,71 @@ static func is_insecure(address: String) -> bool:
 func insecure() -> bool:
 	return is_insecure(url)
 
+
+## Opened from a file on this device, not from an address (review D2).
+func is_local_file() -> bool:
+	return url == "" and file != ""
+
+
+## What the address field shows when nobody is typing: the address, or
+## the path of a space opened from a file.
+func shown_address() -> String:
+	return file if is_local_file() else url
+
+
+## What kind of place the address holds, for the site icon and the site
+## panel: nothing, https, http, a file on this device, or a failed space.
+enum Site { NONE, SECURE, INSECURE, FILE, FAILED }
+
+## Each Site's icon and palette colour (review D2, M3): a magnifier for
+## nothing, the lock (open over http://) for an address, a file for a
+## local file, a warning when the space failed.
+const SITE_LOOK := {
+	Site.NONE: {"icon": &"search", "tone": &"muted"},
+	Site.SECURE: {"icon": &"lock", "tone": &"muted"},
+	Site.INSECURE: {"icon": &"lock-open", "tone": &"warn"},
+	Site.FILE: {"icon": &"file-text", "tone": &"muted"},
+	Site.FAILED: {"icon": &"triangle-alert", "tone": &"danger"},
+}
+
+
+## The Site of an address or file; `failed` when the space did not open.
+static func site_of(address: String, local_file: String, failed: bool) -> Site:
+	if failed and address != "":
+		return Site.FAILED
+	if address == "" and local_file != "":
+		return Site.FILE
+	if address == "":
+		return Site.NONE
+	return Site.INSECURE if is_insecure(address) else Site.SECURE
+
+
+func site() -> Site:
+	return site_of(url, file, phase == Phase.FAILED)
+
+
+## The icon before the address.
+func site_icon() -> StringName:
+	return SITE_LOOK[site()]["icon"]
+
+
+## The site icon's palette colour.
+func site_tone() -> StringName:
+	return SITE_LOOK[site()]["tone"]
+
+
+## The title pill's name line: the title, else the file's name or the
+## address alone.
+func pill_title() -> String:
+	if title != "":
+		return title
+	return file.get_file() if is_local_file() else url
+
+
+## The pill's second line: the host under a title; "" when the name line
+## already says it all (an address alone, a local file), so it is hidden.
+func pill_subtitle() -> String:
+	return host() if title != "" and url != "" else ""
 
 ## The host of the shown address ("" for none).
 func host() -> String:
@@ -108,8 +175,8 @@ func show_address(address: String) -> void:
 ## space's), else a space.
 func open_typed(text: String) -> void:
 	text = text.strip_edges()
-	if text == "":
-		return
+	if text == "" or is_local_file() and text == file:
+		return  # Enter on the open file's own path: nothing to open
 	if Router.open_uri(text):
 		show_address(runtime.current_url)
 	else:
@@ -192,6 +259,7 @@ func _on_progress(fraction: float) -> void:
 func _on_resolved(address: String, manifest: Dictionary) -> void:
 	title = String(manifest.get("title", ""))
 	url = address
+	file = ""
 	if phase == Phase.FINDING:
 		phase = Phase.DOWNLOADING
 	tint = Places.tint(address)
@@ -209,6 +277,10 @@ func _on_loaded(address: String, manifest: Dictionary, _root: Node3D, _spawn: Tr
 	title = String(manifest.get("title", ""))
 	if address != "":
 		url = address
+		file = ""
+	elif runtime:
+		url = ""
+		file = runtime.current_file
 	phase = Phase.READY
 	_update()
 
@@ -216,5 +288,6 @@ func _on_loaded(address: String, manifest: Dictionary, _root: Node3D, _spawn: Tr
 func _on_failed(_kind: String, _message: String, address: String) -> void:
 	if address != "":
 		url = address
+		file = ""
 	phase = Phase.FAILED
 	_update()

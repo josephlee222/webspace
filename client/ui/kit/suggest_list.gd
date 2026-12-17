@@ -8,14 +8,18 @@ extends PanelContainer
 ## `source` is a Callable(text: String, limit: int) -> Array of
 ## {text, detail, icon, value}: the row's title, a second line ("" for
 ## none), a Lucide icon name and what `chosen` sends. A row may also carry
-## `thumb` (a Texture2D, shown as a small picture instead of the icon).
+## `thumb` (a Texture2D) or `thumb_path` (loaded through `load_thumb`, off
+## the main thread), shown as a small picture instead of the icon.
 ##
 ## `exclude` (v0.2 M7-A) leaves out the row whose value it equals: a
 ## space's own address in "Link to another space", the avatar in use.
 ##
 ## Up/Down pick a row, Enter or a tap chooses it, Esc closes the list.
 ## Attach it to a LineEdit (a TextField's `edit`); it places itself under
-## the field while the field has focus and text.
+## the field while the field has focus and text. `inline` puts it in its
+## container's layout instead (pushing what is below it down), and
+## `wait_for_edit` keeps it shut until the person changes the text, so an
+## address shown on open is not "suggested" back to them.
 
 signal chosen(value: String)
 
@@ -31,6 +35,19 @@ const THUMB_DP := 32.0
 var source: Callable
 ## A value never offered ("" for none).
 var exclude := ""
+## (path: String, done: Callable(Texture2D)) for rows with `thumb_path`.
+var load_thumb: Callable
+## Opens only once the text was changed since the field took focus.
+var wait_for_edit := false
+## In the layout (true) or floating under the field (false).
+var inline := false:
+	set(v):
+		inline = v
+		top_level = not v
+		theme_type_variation = &"SuggestInline" if v else &"Sheet"
+		if v:
+			size_flags_horizontal = Control.SIZE_EXPAND_FILL
+var _edited := false
 var field: LineEdit
 var list: VBoxContainer
 var rows: Array[ListRow] = []
@@ -52,20 +69,24 @@ func attach(edit: LineEdit, from := Callable()) -> void:
 	field = edit
 	if from.is_valid():
 		source = from
-	edit.text_changed.connect(func(_t: String) -> void: refresh())
-	edit.focus_entered.connect(refresh)
+	edit.text_changed.connect(func(_t: String) -> void:
+		_edited = true
+		refresh())
+	edit.focus_entered.connect(func() -> void:
+		_edited = false
+		refresh())
 	edit.focus_exited.connect(_on_focus_lost)
 	edit.gui_input.connect(_on_field_input)
 	# The field can still be settling (a sheet sliding in, a rotation).
 	edit.resized.connect(func() -> void:
-		if visible:
+		if visible and not inline:
 			_place())
 
 
 func refresh() -> void:
 	var text := field.text.strip_edges() if field else ""
 	# Nothing typed: the page around the field shows its own lists.
-	if text == "" or not field.has_focus() or not source.is_valid():
+	if text == "" or not field.has_focus() or not source.is_valid() or wait_for_edit and not _edited:
 		close()
 		return
 	for r in rows:
@@ -80,12 +101,23 @@ func refresh() -> void:
 		if exclude != "" and String(s.value) == exclude or rows.size() >= ROWS:
 			continue
 		var thumb: Texture2D = s.get("thumb")
-		var r := ListRow.make(s.text, s.get("detail", ""), &"" if thumb else s.get("icon", &""))
-		if thumb:
+		var path: String = s.get("thumb_path", "")
+		var pictured := thumb != null or path != "" and load_thumb.is_valid()
+		var r := ListRow.make(s.text, s.get("detail", ""), &"" if pictured else s.get("icon", &""))
+		if pictured:
 			var pic := B.named(Thumbnail.make(Color(0, 0, 0, 0), UiTokens.RADIUS_SM), "Thumb") as Thumbnail
-			pic.texture = thumb
 			pic.custom_minimum_size = Vector2.ONE * Ui.dp(THUMB_DP)
+			pic.fallback_icon = s.get("icon", &"box")
+			pic.fallback_icon_dp = 16.0
 			r.set_leading(pic)
+			if thumb:
+				pic.texture = thumb
+			else:
+				pic.loading = true
+				load_thumb.call(path, func(tex: Texture2D) -> void:
+					if is_instance_valid(pic):
+						pic.loading = false
+						pic.texture = tex)
 		r.tooltip_text = s.value
 		r.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # titles and addresses: data
 		r.focus_mode = Control.FOCUS_NONE  # typing stays in the field
@@ -96,15 +128,19 @@ func refresh() -> void:
 	if rows.is_empty():
 		close()
 		return
-	_place()
+	if not inline:
+		_place()
 	if not visible:
-		Motion.show(self, Motion.Kind.POP)
+		Motion.show(self, Motion.Kind.FADE if inline else Motion.Kind.POP)
 
 
 func close() -> void:
 	_index = -1
 	if visible:
-		Motion.hide(self, Motion.Kind.POP)
+		if inline:
+			visible = false  # the layout below moves back up at once
+		else:
+			Motion.hide(self, Motion.Kind.POP)
 
 
 func is_open() -> bool:

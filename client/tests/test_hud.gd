@@ -37,6 +37,44 @@ func test_chrome_fades_while_exploring_and_comes_back() -> void:
 	assert_true(hud.is_faded())
 
 
+func test_larger_screens_put_the_top_row_on_a_solid_toolbar() -> void:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(1280, 800)
+	add_child_autofree(vp)
+	var hud := HudLayout.new()
+	vp.add_child(hud)
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(48, 40)
+	hud.register(b, HudLayout.Slot.TOP)
+	hud.top_inset = 48.0  # the tab strip
+	await wait_process_frames(3)
+	assert_false(hud.compact)
+	var band := hud.toolbar_rect()
+	assert_true(band.has_area(), "the toolbar band shows")
+	assert_eq(band.position.y, 48.0, "starts under the tab strip")
+	assert_eq(band.size.x, hud.size.x, "spans the window")
+	var top := hud.slot(HudLayout.Slot.TOP).get_global_rect()
+	assert_true(band.encloses(top), "holds the whole top row")
+	var rect := hud.get_node("Toolbar") as ColorRect
+	assert_eq(rect.color, Ui.color(&"chrome"), "opaque chrome colour")
+	assert_eq(rect.color.a, 1.0)
+	assert_eq(rect.mouse_filter, Control.MOUSE_FILTER_STOP, "clicks stay off the space")
+	b.visible = false  # the start page hides the bar
+	await wait_process_frames(2)
+	assert_false(hud.toolbar_rect().has_area(), "no band without a top row")
+	b.visible = true
+	vp.size = Vector2i(891, 411)
+	await wait_process_frames(3)
+	assert_true(hud.compact)
+	assert_false(hud.toolbar_rect().has_area(), "phones keep the floating chrome")
+
+
+func test_tab_strip_is_opaque() -> void:
+	var strip := TabStrip.new()
+	add_child_autofree(strip)
+	assert_eq(strip.mouse_filter, Control.MOUSE_FILTER_STOP)
+
+
 func test_chat_sheet_sits_on_the_keyboard() -> void:
 	var vp := _phone()
 	var area := SafeArea.new()

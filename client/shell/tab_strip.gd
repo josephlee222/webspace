@@ -4,6 +4,8 @@ extends HBoxContainer
 ## comes with M6.13): one tab per place, a close button on each, + for a
 ## new tab. Phones reach tabs from the menu instead (M6.11). A kit TabRow
 ## (U2): closable tabs, middle-click or Delete closes, scrolls when full.
+## Drawn on the solid chrome colour, like the toolbar band under it
+## (HudLayout), and it keeps clicks from reaching the space.
 
 const MAX_TAB_DP := 220.0
 
@@ -14,6 +16,7 @@ var add_button: IconButton
 
 func _init() -> void:
 	name = "TabStrip"
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	row = TabRow.new()
 	row.name = "Row"
 	row.closable = true
@@ -23,6 +26,14 @@ func _init() -> void:
 	add_button = IconButton.make(&"plus", "New tab (Ctrl+T)")
 	add_button.name = "NewTab"
 	add_child(add_button)
+
+
+func _ready() -> void:
+	Ui.colors_changed.connect(queue_redraw)
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Ui.color(&"chrome"))
 
 
 func attach(t: Tabs) -> void:

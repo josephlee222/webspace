@@ -20,9 +20,12 @@ on:
     - cron: "0 19 * * *"  # 03:00 in Singapore
   workflow_dispatch:
 
+# A new push to a pull request replaces its running checks. Runs on main
+# are never cancelled: each one builds the release libraries for its commit,
+# and a cancelled run used to leave main red.
 concurrency:
   group: client-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
@@ -35,7 +38,7 @@ jobs:
       android: ${{ steps.diff.outputs.android }}
       apple: ${{ steps.diff.outputs.apple }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - id: diff
@@ -78,14 +81,14 @@ jobs:
     # A hang here once ran for hours; normal runs take about 2 minutes.
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Generate assets
         run: python3 tools/build.py assets
       - uses: ./.github/actions/setup-godot
       - name: Import project
         run: godot --headless --path client --import
       # gdlint plus the UI structure rules (UiLint, ArchLint): docs/ui.md, Checks.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Lint GDScript and UI structure
@@ -103,11 +106,11 @@ jobs:
     name: Catch2 tests (core + protocol)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Install build tools
         run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build
       - name: Cache FetchContent downloads
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: build/linux-x64/_deps
           key: native-deps-linux-${{ hashFiles('client/native/CMakeLists.txt', 'client/native/core/CMakeLists.txt', 'proto/cpp/CMakeLists.txt') }}
@@ -124,11 +127,11 @@ jobs:
     name: GUT tests and UI audit (Linux)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Install build tools
         run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build xvfb libgl1-mesa-dri
       - name: Cache FetchContent downloads
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: build/linux-x64/_deps
           key: native-deps-linux-${{ hashFiles('client/native/CMakeLists.txt', 'client/native/core/CMakeLists.txt', 'proto/cpp/CMakeLists.txt') }}
@@ -139,7 +142,7 @@ jobs:
         run: python3 tools/build.py native -t linux-x64
       # The room tests (test_presence.gd) run two clients against a real wsd,
       # which build.py builds first.
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.sum
@@ -153,7 +156,7 @@ jobs:
         run: python3 tools/build.py gallery
       - name: Upload gallery screenshots
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ui-gallery
           path: build/gallery/
@@ -165,7 +168,7 @@ jobs:
         run: python3 tools/build.py screens
       - name: Upload screen report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: screens
           path: build/screens/
@@ -182,7 +185,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.fuzz == 'true'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Install build tools
         run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build libclang-rt-18-dev
       - uses: ./.github/actions/setup-sccache
@@ -206,11 +209,11 @@ jobs:
     needs: changes
     if: needs.changes.outputs.city == 'true'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Install build tools
         run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build
       - name: Cache FetchContent downloads
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: build/linux-x64/_deps
           key: native-deps-linux-${{ hashFiles('client/native/CMakeLists.txt', 'client/native/core/CMakeLists.txt', 'proto/cpp/CMakeLists.txt') }}
@@ -219,7 +222,7 @@ jobs:
           key: linux-x64
       - name: Linux library
         run: python3 tools/build.py native -t linux-x64
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.sum
@@ -255,19 +258,23 @@ jobs:
     env:
       ANDROID_NDK_VERSION: "29.0.14206865"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: ./.github/actions/build-gdextension
         with:
           target: ${{ matrix.target }}
           release: ${{ matrix.release }}
           test: ${{ matrix.target == 'windows-x64' && !matrix.release }}
 
+  # Hosted macOS runners are sometimes never picked up ("not acquired"); that
+  # must not turn main red. A release builds any Apple library it can't
+  # reuse, so these runs only save it time.
   native-apple:
-    name: GDExtension ${{ matrix.target }}${{ matrix.release && ' release' || '' }}
+    name: GDExtension Apple
     runs-on: macos-15
     needs: changes
     # Main pushes that touch native code, nightly and manual runs; never PRs.
     if: needs.changes.outputs.apple == 'true'
+    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
@@ -275,7 +282,7 @@ jobs:
         release: [false, true]
         exclude: ${{ github.event_name == 'pull_request' && fromJSON('[{"release":true}]') || fromJSON('[{"target":"macos","release":true}]') }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: ./.github/actions/build-gdextension
         with:
           target: ${{ matrix.target }}
@@ -295,7 +302,7 @@ jobs:
           - { target: windows, lib: windows-x64, artifact: client-windows }
           - { target: android, lib: android-arm64, artifact: client-android }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: ./.github/actions/export-client
         with:
           target: ${{ matrix.target }}
@@ -316,7 +323,7 @@ jobs:
     env:
       ANDROID_NDK_VERSION: "29.0.14206865"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: ./.github/actions/build-gdextension
         with:
           target: android-x86_64
@@ -344,7 +351,7 @@ jobs:
           script: python3 tools/build.py smoke --timeout 300
       - name: Upload screenshot
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: android-smoke-screenshot
           path: export/smoke/
@@ -356,8 +363,9 @@ jobs:
     needs: [changes, native-apple]
     # Only the iOS library is needed; a cancelled macOS dev build must not stop it.
     if: ${{ !cancelled() && needs.changes.outputs.apple == 'true' && needs.native-apple.result != 'failure' }}
+    continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: ./.github/actions/export-client
         with:
           target: ios

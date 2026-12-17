@@ -125,13 +125,13 @@ func refresh() -> void:
 		return
 	cache_row.subtitle = String.humanize_size(model.cache_bytes())
 	var count: int = model.history_count()
-	history_row.subtitle = "%d %s · bookmarks are kept" % [count, "space" if count == 1 else "spaces"]
+	history_row.subtitle = tr_n("%d space · bookmarks are kept", "%d spaces · bookmarks are kept", count) % count
 	var n: int = model.identity_count()
-	identities_label.text = "Saved identities · %d %s" % [n, "server" if n == 1 else "servers"]
+	identities_label.text = tr_n("Saved identities · %d server", "Saved identities · %d servers", n) % n
 
 
 func _build() -> void:
-	var back_button := B.named(IconButton.make(&"chevron-left", "Back (Esc)", dismiss), "Close")
+	var back_button := B.named(IconButton.make(&"chevron-left", B.shortcut_tip("Back", "Esc"), dismiss), "Close")
 	head_title = B.named(Text.line("Settings", &"HeadingLabel"), "Title")
 	head_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	B.expand(head_title)
@@ -193,6 +193,7 @@ func _custom_identities(box: VBoxContainer) -> void:
 func _custom_cache(box: VBoxContainer) -> void:
 	cache_row = B.named(ListRow.make("Downloaded spaces", "", &"download"), "Cache")
 	cache_row.clickable = false
+	B.data(cache_row.subtitle_label)  # a size, formatted (and translated) by Godot
 	box.add_child(cache_row)
 	var clear := B.named(B.button("Clear", &"TextButton", Callable(), "Clear downloaded spaces"), "ClearCache") as Button
 	clear.pressed.connect(func() -> void:

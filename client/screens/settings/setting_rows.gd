@@ -54,6 +54,8 @@ static func _choice(e: Dictionary, model: SettingsModel) -> Dictionary:
 	var values: Array = c[0]
 	var row := SegmentedRow.new(e.label, c[1], maxi(values.find(model.value(e.key)), 0))
 	_named(row, e)
+	if c[2]:
+		B.data(row.control)
 	row.selected.connect(func(i: int) -> void: model.save(e.key, values[i]))
 	return {row = row, control = row}
 

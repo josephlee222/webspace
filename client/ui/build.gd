@@ -116,6 +116,23 @@ static func width(c: Control, dp: float) -> Control:
 	return c
 
 
+## A tooltip with its shortcut, "Close (Esc)": the text translated, the
+## keys as they are. Touch screens show only the text (the kit cuts the
+## tooltip at " ("). App shortcuts come from Commands.tooltip().
+static func shortcut_tip(text: String, keys: String) -> String:
+	return "%s (%s)" % [TranslationServer.translate(text), keys]
+
+
+## Shows its text as is (data, or text the code already translated) rather
+## than translating it when drawn. Marks `c` as showing data (a space's title, an address, a person's
+## name, typed text, key names) and returns it: Godot translates the text of every
+## other Control when it draws it, and a catalogue must never "translate" a
+## space called Settings (docs/ui.md, Text and translation).
+static func data(c: Control) -> Control:
+	c.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	return c
+
+
 ## Names `c` (tests and UiAudit find nodes by name) and returns it.
 static func named(c: Node, node_name: String) -> Node:
 	c.name = node_name

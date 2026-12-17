@@ -74,7 +74,7 @@ func refresh() -> void:
 	if model.query == "":
 		empty.set_content(&"history", "No history yet", "Spaces you visit are listed here.")
 	else:
-		empty.set_content(&"search-x", "Nothing found", "Nothing matches “%s”." % model.query)
+		empty.set_content(&"search-x", "Nothing found", tr("Nothing matches “%s”.") % model.query)
 	clear_button.disabled = not model.has_any()
 
 
@@ -90,7 +90,7 @@ func confirm_clear() -> Dialog:
 
 
 func _row(item: Dictionary) -> ListRow:
-	var row := ListRow.make(item.title, item.subtitle, &"history")
+	var row := B.data(ListRow.make(item.title, item.subtitle, &"history")) as ListRow  # a visited space: data
 	var address: String = item.address
 	row.tooltip_text = address
 	row.pressed.connect(_open.bind(address))

@@ -123,28 +123,39 @@ static func describe(e: InputEvent) -> String:
 	if e is InputEventMouseButton:
 		match e.button_index:
 			MOUSE_BUTTON_RIGHT:
-				return "Right mouse"
+				return TranslationServer.translate("Right mouse")
 			MOUSE_BUTTON_MIDDLE:
-				return "Middle mouse"
+				return TranslationServer.translate("Middle mouse")
 			MOUSE_BUTTON_WHEEL_UP:
-				return "Wheel up"
+				return TranslationServer.translate("Wheel up")
 			MOUSE_BUTTON_WHEEL_DOWN:
-				return "Wheel down"
-		return "Mouse %d" % e.button_index
+				return TranslationServer.translate("Wheel down")
+		return TranslationServer.translate("Mouse %d") % e.button_index
 	if e is InputEventJoypadButton:
-		return "Pad " + _pad_button_name(e.button_index)
+		return TranslationServer.translate("Pad %s") % _pad_button_name(e.button_index)
 	if e is InputEventJoypadMotion:
-		var stick := "Left stick" if e.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y] else (
-			"Right stick" if e.axis in [JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y] else "Trigger")
-		var dir := ""
-		if e.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_RIGHT_X]:
-			dir = "right" if e.axis_value > 0 else "left"
-		elif e.axis in [JOY_AXIS_LEFT_Y, JOY_AXIS_RIGHT_Y]:
-			dir = "down" if e.axis_value > 0 else "up"
-		else:
-			return "Left trigger" if e.axis == JOY_AXIS_TRIGGER_LEFT else "Right trigger"
-		return "%s %s" % [stick, dir]
+		return _axis_name(e.axis, e.axis_value)
 	return e.as_text()
+
+
+## A stick direction or trigger, as one translatable phrase (word order
+## differs between languages, so never "stick" + "direction").
+static func _axis_name(axis: JoyAxis, value: float) -> String:
+	var plus := value > 0.0
+	match axis:
+		JOY_AXIS_LEFT_X:
+			return TranslationServer.translate("Left stick right" if plus else "Left stick left")
+		JOY_AXIS_LEFT_Y:
+			return TranslationServer.translate("Left stick down" if plus else "Left stick up")
+		JOY_AXIS_RIGHT_X:
+			return TranslationServer.translate("Right stick right" if plus else "Right stick left")
+		JOY_AXIS_RIGHT_Y:
+			return TranslationServer.translate("Right stick down" if plus else "Right stick up")
+		JOY_AXIS_TRIGGER_LEFT:
+			return TranslationServer.translate("Left trigger")
+		JOY_AXIS_TRIGGER_RIGHT:
+			return TranslationServer.translate("Right trigger")
+	return TranslationServer.translate("Axis %d") % axis
 
 
 ## Display servers that can name a physical key in the current layout

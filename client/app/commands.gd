@@ -64,10 +64,11 @@ static func shortcut_text(id: StringName) -> String:
 	return "+".join(parts)
 
 
-## "Label (Shortcut)" for tooltips.
+## "Label (Shortcut)" for tooltips, translated (the kit cuts the
+## shortcut off at " (" on touch screens).
 static func tooltip(id: StringName) -> String:
 	var keys := shortcut_text(id)
-	return "%s (%s)" % [label(id), keys] if keys != "" else label(id)
+	return B.shortcut_tip(label(id), keys) if keys != "" else TranslationServer.translate(label(id))
 
 
 ## An InputEventKey for `id`'s shortcut (tests, and showing it).

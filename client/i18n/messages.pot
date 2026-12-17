@@ -1,0 +1,1345 @@
+# 3D Webspace client UI strings (generated: python tools/build.py strings --update).
+# Translators: copy to <locale>.po; %s, %d and %.1f are filled in at run time.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#: app/places.gd:204
+#, c-format
+msgid "%d h ago"
+msgstr ""
+
+#: app/places.gd:199
+#, c-format
+msgid "%d min ago"
+msgstr ""
+
+#: screens/settings/settings_screen.gd:128
+#, c-format
+msgid "%d space · bookmarks are kept"
+msgid_plural "%d spaces · bookmarks are kept"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/error_catalog.gd:158
+#, c-format
+msgid "%s Did you mean %s?"
+msgstr ""
+
+#: screens/download/download_model.gd:27
+#, c-format
+msgid "%s needs up to %s. Wi-Fi saves your data plan."
+msgstr ""
+
+#: hud/space_model.gd:73
+#, c-format
+msgid "%s · building"
+msgstr ""
+
+#: hud/portal_model.gd:172
+#, c-format
+msgid "%s · not secure"
+msgstr ""
+
+#: app/settings_schema.gd:45
+msgid "A space may tint buttons and links with its own colour."
+msgstr ""
+
+#: app/settings_schema.gd:100
+msgid "A wsd server with crash reports turned on. Reports hold the app version, device model and the end of the app's log."
+msgstr ""
+
+#: app/settings_schema.gd:33 app/settings_schema.gd:91 app/settings_schema.gd:92 app/settings_schema.gd:96
+msgid "About"
+msgstr ""
+
+#: screens/address/address_screen.gd:35 screens/start/start_screen.gd:55 hud/space_toolbar.gd:52 hud/title_pill.gd:31
+msgid "Address"
+msgstr ""
+
+#: app/settings_schema.gd:48
+msgid "All messages"
+msgstr ""
+
+#: hud/chat/people_sheet.gd:40
+msgid "Alone"
+msgstr ""
+
+#: screens/settings/remap_list.gd:150
+#, c-format
+msgid "Also used for %s"
+msgstr ""
+
+#: app/commands.gd:60
+msgid "Alt"
+msgstr ""
+
+#: hud/portal_card.gd:60
+msgid "Another server"
+msgstr ""
+
+#: app/places.gd:211
+msgid "Apr"
+msgstr ""
+
+#: app/settings_schema.gd:87
+msgid "Ask before large downloads"
+msgstr ""
+
+#: app/places.gd:211
+msgid "Aug"
+msgstr ""
+
+#: app/settings_schema.gd:53 app/settings_schema.gd:57
+msgid "Auto"
+msgstr ""
+
+#: app/settings_schema.gd:40
+msgid "Avatar"
+msgstr ""
+
+#: input/input_remap.gd:158
+#, c-format
+msgid "Axis %d"
+msgstr ""
+
+#: screens/settings/licences.gd:12
+msgid "BSD-2-Clause or CC0"
+msgstr ""
+
+#: app/commands.gd:13 screens/settings/settings_screen.gd:134 ui/kit/page_stack.gd:85 input/input_remap.gd:170
+msgid "Back"
+msgstr ""
+
+#: hud/space_toolbar.gd:37
+msgid "Bar"
+msgstr ""
+
+#: app/commands.gd:18 screens/address/address_model.gd:16
+msgid "Bookmark"
+msgstr ""
+
+#: hud/browser_shell.gd:113
+msgid "Bookmark added"
+msgstr ""
+
+#: screens/start/start_screen.gd:206 hud/browser_shell.gd:115
+msgid "Bookmark removed"
+msgstr ""
+
+#: hud/space_toolbar.gd:124
+msgid "Bookmark this space"
+msgstr ""
+
+#: screens/start/start_screen.gd:61
+msgid "Bookmarks"
+msgstr ""
+
+#: screens/error/error_screen.gd:76
+msgid "Box"
+msgstr ""
+
+#: app/settings_schema.gd:67
+msgid "Camera follows"
+msgstr ""
+
+#: app/error_catalog.gd:53
+msgid "Can't reach the server"
+msgstr ""
+
+#: screens/address/address_screen.gd:40 screens/start/start_screen.gd:216 ui/kit/dialog.gd:45
+msgid "Cancel"
+msgstr ""
+
+#: screens/menu/menu_screen.gd:35
+msgid "Card"
+msgstr ""
+
+#: screens/settings/remap_list.gd:52
+#, c-format
+msgid "Change the controller button for %s"
+msgstr ""
+
+#: screens/settings/remap_list.gd:52
+#, c-format
+msgid "Change the key for %s"
+msgstr ""
+
+#: hud/chat/chat_history.gd:31 input/input_remap.gd:27
+msgid "Chat"
+msgstr ""
+
+#: hud/chat/chat_panel.gd:285
+msgid "Chat (Enter)"
+msgstr ""
+
+#: hud/chat/chat_composer.gd:36
+msgid "Chat history"
+msgstr ""
+
+#: hud/chat/chat_composer.gd:46 hud/chat/chat_history.gd:43 hud/chat/chat_log.gd:36
+msgid "Chat message"
+msgstr ""
+
+#: app/settings_schema.gd:48
+msgid "Chat over the world"
+msgstr ""
+
+#: screens/error/error_model.gd:132
+msgid "Checking…"
+msgstr ""
+
+#: screens/history/history_screen.gd:84 screens/settings/settings_screen.gd:198 screens/settings/settings_screen.gd:214 screens/settings/settings_screen.gd:221
+msgid "Clear"
+msgstr ""
+
+#: screens/history/history_screen.gd:42 screens/history/history_screen.gd:42 screens/settings/settings_screen.gd:214
+msgid "Clear all history"
+msgstr ""
+
+#: screens/history/history_screen.gd:83 screens/settings/settings_screen.gd:220
+msgid "Clear all history?"
+msgstr ""
+
+#: screens/settings/settings_screen.gd:198
+msgid "Clear downloaded spaces"
+msgstr ""
+
+#: app/settings_schema.gd:73
+msgid "Click the space to steer with the mouse. Esc gives the pointer back."
+msgstr ""
+
+#: app/settings_schema.gd:73
+msgid "Click to look"
+msgstr ""
+
+#: screens/menu/menu_model.gd:38
+#, c-format
+msgid "Click, then move the mouse · or hold %s"
+msgstr ""
+
+#: screens/settings/licences.gd:9
+msgid "Client engine"
+msgstr ""
+
+#: ui/kit/sheet.gd:36
+msgid "Close"
+msgstr ""
+
+#: ui/kit/tab_row.gd:142
+#, c-format
+msgid "Close %s"
+msgstr ""
+
+#: hud/chat/chat_composer.gd:54 hud/chat/chat_history.gd:33
+msgid "Close chat"
+msgstr ""
+
+#: app/commands.gd:24 ui/kit/tab_row.gd:142 ui/kit/tab_row.gd:185
+msgid "Close tab"
+msgstr ""
+
+#: app/commands.gd:58
+msgid "Cmd"
+msgstr ""
+
+#: app/app_commands.gd:18
+msgid "Commands"
+msgstr ""
+
+#: app/error_catalog.gd:92
+msgid "Connection lost"
+msgstr ""
+
+#: hud/room_model.gd:63
+#, c-format
+msgid "Connection lost · reconnecting in %d s"
+msgstr ""
+
+#: hud/room_model.gd:64
+msgid "Connection lost · reconnecting…"
+msgstr ""
+
+#: app/settings_schema.gd:29 app/settings_schema.gd:62 app/settings_schema.gd:64 app/settings_schema.gd:66
+msgid "Controls"
+msgstr ""
+
+#: app/error_catalog.gd:21
+msgid "Copy details"
+msgstr ""
+
+#: app/commands.gd:21
+msgid "Copy link"
+msgstr ""
+
+#: screens/error/error_screen.gd:74
+msgid "Copy the details to send to the server's owner"
+msgstr ""
+
+#: app/error_catalog.gd:87
+msgid "Couldn't build the space"
+msgstr ""
+
+#: app/error_catalog.gd:141
+msgid "Couldn't open this space"
+msgstr ""
+
+#: app/commands.gd:58
+msgid "Ctrl"
+msgstr ""
+
+#: ui/tokens.gd:16
+msgid "Dark"
+msgstr ""
+
+#: input/input_remap.gd:29
+msgid "Debug info"
+msgstr ""
+
+#: app/places.gd:211
+msgid "Dec"
+msgstr ""
+
+#: screens/error/error_screen.gd:63
+msgid "Details"
+msgstr ""
+
+#: screens/error/error_model.gd:102
+msgid "Details copied"
+msgstr ""
+
+#: app/settings_schema.gd:92
+msgid "Developer tools"
+msgstr ""
+
+#: ui/kit/dialog.gd:52
+msgid "Dialog"
+msgstr ""
+
+#: ui/kit/banner.gd:68
+msgid "Dismiss"
+msgstr ""
+
+#: app/settings_schema.gd:28 app/settings_schema.gd:42 app/settings_schema.gd:44 app/settings_schema.gd:47
+msgid "Display"
+msgstr ""
+
+#: app/settings_schema.gd:39
+msgid "Display name"
+msgstr ""
+
+#: input/input_remap.gd:172
+msgid "Down"
+msgstr ""
+
+#: screens/download/download_screen.gd:24
+msgid "Download"
+msgstr ""
+
+#: screens/download/download_model.gd:22
+#, c-format
+msgid "Download %s on mobile data?"
+msgstr ""
+
+#: app/error_catalog.gd:63
+msgid "Download stopped"
+msgstr ""
+
+#: screens/settings/settings_screen.gd:194
+msgid "Downloaded spaces"
+msgstr ""
+
+#: screens/settings/settings_screen.gd:203
+msgid "Downloaded spaces cleared"
+msgstr ""
+
+#: app/settings_schema.gd:65
+msgid "Drag or push up to look down"
+msgstr ""
+
+#: screens/settings/licences.gd:12
+msgid "Ed25519 identity"
+msgstr ""
+
+#: app/commands.gd:17 app/error_catalog.gd:22
+msgid "Edit address"
+msgstr ""
+
+#: screens/menu/menu_model.gd:25 screens/settings/settings_screen.gd:134 hud/space_toolbar.gd:63 ui/kit/page_stack.gd:85
+msgid "Esc"
+msgstr ""
+
+#: screens/settings/settings_screen.gd:246
+msgid "Every control in every state (debug builds)"
+msgstr ""
+
+#: app/error_catalog.gd:25
+msgid "Explore alone"
+msgstr ""
+
+#: app/settings_schema.gd:93
+msgid "F3 or a three-finger tap cycles the debug panel: network, space and tools tabs."
+msgstr ""
+
+#: app/places.gd:211
+msgid "Feb"
+msgstr ""
+
+#: hud/space_model.gd:65
+msgid "Finding space…"
+msgstr ""
+
+#: app/commands.gd:14 screens/address/address_model.gd:14
+msgid "Forward"
+msgstr ""
+
+#: app/settings_schema.gd:56
+msgid "Frame rate"
+msgstr ""
+
+#: app/places.gd:209
+msgid "Friday"
+msgstr ""
+
+#: app/commands.gd:27
+msgid "Full screen"
+msgstr ""
+
+#: screens/settings/licences.gd:10
+msgid "GDExtension bindings"
+msgstr ""
+
+#: app/error_catalog.gd:20
+msgid "Get the update"
+msgstr ""
+
+#: app/error_catalog.gd:15
+msgid "Go back"
+msgstr ""
+
+#: hud/portal_card.gd:70 hud/portal_model.gd:102
+msgid "Go now"
+msgstr ""
+
+#: hud/portal_card.gd:70
+msgid "Go now (Enter)"
+msgstr ""
+
+#: screens/settings/licences.gd:9
+msgid "Godot Engine 4.8"
+msgstr ""
+
+#: hud/portal_model.gd:90
+#, c-format
+msgid "Going in %.1f s"
+msgstr ""
+
+#: app/settings_schema.gd:52
+msgid "Graphics quality"
+msgstr ""
+
+#: app/settings_schema.gd:38
+msgid "Guest"
+msgstr ""
+
+#: app/settings_schema.gd:70
+msgid "Haptics"
+msgstr ""
+
+#: ui/kit/text_field.gd:201
+msgid "Hide password"
+msgstr ""
+
+#: app/settings_schema.gd:53
+msgid "High"
+msgstr ""
+
+#: ui/tokens.gd:16
+msgid "High contrast"
+msgstr ""
+
+#: app/commands.gd:19 screens/history/history_screen.gd:26 screens/settings/settings_screen.gd:211 screens/start/start_screen.gd:62
+msgid "History"
+msgstr ""
+
+#: screens/settings/settings_screen.gd:227
+msgid "History cleared"
+msgstr ""
+
+#: screens/address/address_model.gd:18
+msgid "Home"
+msgstr ""
+
+#: app/settings_schema.gd:31 app/settings_schema.gd:80 app/settings_schema.gd:83
+msgid "Identity"
+msgstr ""
+
+#: screens/settings/setting_rows.gd:34
+msgid "Instant"
+msgstr ""
+
+#: app/settings_schema.gd:64
+msgid "Invert look"
+msgstr ""
+
+#: app/error_catalog.gd:70
+msgid "It needs more storage than this device allows for spaces. Free some space, or raise the limit in Settings > Storage."
+msgstr ""
+
+#: app/error_catalog.gd:79
+msgid "Its space.json on {host} couldn't be read, so it can't open. Let the owner know."
+msgstr ""
+
+#: screens/settings/licences.gd:11
+msgid "JSON in the native core"
+msgstr ""
+
+#: app/places.gd:211
+msgid "Jan"
+msgstr ""
+
+#: app/error_catalog.gd:24
+msgid "Join"
+msgstr ""
+
+#: app/places.gd:211
+msgid "Jul"
+msgstr ""
+
+#: app/hud_controller.gd:42 input/input_remap.gd:25
+msgid "Jump"
+msgstr ""
+
+#: app/places.gd:211
+msgid "Jun"
+msgstr ""
+
+#: app/places.gd:197
+msgid "Just now"
+msgstr ""
+
+#: hud/chat/people_sheet.gd:39
+msgid "Just you here"
+msgstr ""
+
+#: app/error_catalog.gd:26
+msgid "Keep exploring"
+msgstr ""
+
+#: screens/settings/remap_list.gd:36
+msgid "Keyboard and controller"
+msgstr ""
+
+#: app/settings_schema.gd:77
+msgid "Last space"
+msgstr ""
+
+#: app/error_catalog.gd:27
+msgid "Leave"
+msgstr ""
+
+#: app/commands.gd:16
+msgid "Leave to start page"
+msgstr ""
+
+#: input/input_remap.gd:172
+msgid "Left"
+msgstr ""
+
+#: input/input_remap.gd:149
+msgid "Left stick down"
+msgstr ""
+
+#: input/input_remap.gd:147
+msgid "Left stick left"
+msgstr ""
+
+#: input/input_remap.gd:147
+msgid "Left stick right"
+msgstr ""
+
+#: input/input_remap.gd:149
+msgid "Left stick up"
+msgstr ""
+
+#: input/input_remap.gd:155
+msgid "Left trigger"
+msgstr ""
+
+#: screens/settings/settings_screen.gd:237 screens/settings/settings_screen.gd:259
+msgid "Licences"
+msgstr ""
+
+#: ui/tokens.gd:16
+msgid "Light"
+msgstr ""
+
+#: app/settings_schema.gd:71
+msgid "Light ticks on presses, portals and when someone says your name"
+msgstr ""
+
+#: app/app_commands.gd:46 app/app_commands.gd:82
+msgid "Link copied"
+msgstr ""
+
+#: ui/kit/progress_ring.gd:35 ui/kit/skeleton.gd:20
+msgid "Loading"
+msgstr ""
+
+#: screens/menu/menu_model.gd:38
+msgid "Look"
+msgstr ""
+
+#: input/input_remap.gd:30
+msgid "Look (hold)"
+msgstr ""
+
+#: app/settings_schema.gd:62
+msgid "Look speed"
+msgstr ""
+
+#: app/settings_schema.gd:53
+msgid "Low"
+msgstr ""
+
+#: screens/settings/licences.gd:16
+msgid "Lucide icons (only the ones used)"
+msgstr ""
+
+#: app/places.gd:211
+msgid "Mar"
+msgstr ""
+
+#: app/settings_schema.gd:57
+msgid "Max"
+msgstr ""
+
+#: app/places.gd:211
+msgid "May"
+msgstr ""
+
+#: app/settings_schema.gd:53
+msgid "Medium"
+msgstr ""
+
+#: app/settings_schema.gd:48
+msgid "Mentions only"
+msgstr ""
+
+#: screens/menu/menu_screen.gd:33 hud/space_toolbar.gd:63 ui/kit/menu.gd:31 input/input_remap.gd:28
+msgid "Menu"
+msgstr ""
+
+#: input/input_remap.gd:128
+msgid "Middle mouse"
+msgstr ""
+
+#: app/places.gd:209
+msgid "Monday"
+msgstr ""
+
+#: screens/settings/licences.gd:12
+msgid "Monocypher"
+msgstr ""
+
+#: input/input_remap.gd:133
+#, c-format
+msgid "Mouse %d"
+msgstr ""
+
+#: screens/menu/menu_model.gd:45
+msgid "Mouse wheel"
+msgstr ""
+
+#: input/input_remap.gd:22
+msgid "Move back"
+msgstr ""
+
+#: input/input_remap.gd:21
+msgid "Move forward"
+msgstr ""
+
+#: input/input_remap.gd:23
+msgid "Move left"
+msgstr ""
+
+#: input/input_remap.gd:24
+msgid "Move right"
+msgstr ""
+
+#: app/hud_controller.gd:49
+msgid "Move: touch anywhere on the left"
+msgstr ""
+
+#: hud/chat/people_sheet.gd:33
+msgid "Mute"
+msgstr ""
+
+#: ui/kit/person_chip.gd:67
+msgid "Muted"
+msgstr ""
+
+#: screens/start/start_screen.gd:215
+msgid "Name"
+msgstr ""
+
+#: app/app_navigation.gd:37
+msgid "Navigation"
+msgstr ""
+
+#: ui/kit/badge.gd:62
+msgid "New"
+msgstr ""
+
+#: app/commands.gd:23 app/tabs.gd:23 app/tabs.gd:124 hud/tab_strip.gd:57
+msgid "New tab"
+msgstr ""
+
+#: app/commands.gd:25
+msgid "Next tab"
+msgstr ""
+
+#: screens/history/history_screen.gd:40 screens/history/history_screen.gd:75
+msgid "No history yet"
+msgstr ""
+
+#: screens/start/start_screen.gd:64
+msgid "No spaces yet"
+msgstr ""
+
+#: hud/portal_model.gd:89
+msgid "Not answering"
+msgstr ""
+
+#: app/error_catalog.gd:43 hud/portal_model.gd:89 hud/space_toolbar.gd:44
+msgid "Not secure"
+msgstr ""
+
+#: screens/history/history_screen.gd:77
+msgid "Nothing found"
+msgstr ""
+
+#: screens/history/history_screen.gd:77
+#, c-format
+msgid "Nothing matches “%s”."
+msgstr ""
+
+#: app/places.gd:211
+msgid "Nov"
+msgstr ""
+
+#: app/places.gd:211
+msgid "Oct"
+msgstr ""
+
+#: app/settings_schema.gd:48 app/settings_schema.gd:60
+msgid "Off"
+msgstr ""
+
+#: app/settings_schema.gd:97
+msgid "Off: reports are only kept on this device."
+msgstr ""
+
+#: app/settings_schema.gd:60
+msgid "On"
+msgstr ""
+
+#: app/settings_schema.gd:88
+msgid "On mobile data, spaces over 20 MB show their size first"
+msgstr ""
+
+#: screens/history/history_screen.gd:99 screens/start/start_screen.gd:58 screens/start/start_screen.gd:185
+msgid "Open"
+msgstr ""
+
+#: app/error_catalog.gd:116
+msgid "Open somewhere else"
+msgstr ""
+
+#: app/error_catalog.gd:19
+msgid "Open storage settings"
+msgstr ""
+
+#: app/error_catalog.gd:17
+msgid "Open suggestion"
+msgstr ""
+
+#: screens/settings/settings_screen.gd:237
+msgid "Open-source software in this app"
+msgstr ""
+
+#: app/commands.gd:60
+msgid "Option"
+msgstr ""
+
+#: app/settings_schema.gd:39
+msgid "Others in a space see this name."
+msgstr ""
+
+#: screens/settings/licences.gd:13
+msgid "Packed meshes"
+msgstr ""
+
+#: screens/settings/remap_list.gd:54
+msgid "Pad"
+msgstr ""
+
+#: input/input_remap.gd:135
+#, c-format
+msgid "Pad %s"
+msgstr ""
+
+#: app/error_catalog.gd:96
+msgid "Password needed"
+msgstr ""
+
+#: hud/portal_model.gd:98
+msgid "Paused until you choose · step back to stay here"
+msgstr ""
+
+#: hud/chat/people_sheet.gd:14
+msgid "People"
+msgstr ""
+
+#: hud/chat/chat_panel.gd:291 hud/chat/chat_panel.gd:295 hud/chat/people_sheet.gd:15
+msgid "People here"
+msgstr ""
+
+#: hud/chat/people_sheet.gd:40
+msgid "People who open this space join you. Share its address to invite someone."
+msgstr ""
+
+#: app/app_navigation.gd:167
+msgid "Plaza"
+msgstr ""
+
+#: hud/portal_model.gd:117
+msgid "Portal"
+msgstr ""
+
+#: app/settings_schema.gd:68
+msgid "Portal countdown"
+msgstr ""
+
+#: app/app_navigation.gd:201
+msgid "Press Back again to leave"
+msgstr ""
+
+#: screens/settings/remap_list.gd:12
+msgid "Press a button…"
+msgstr ""
+
+#: screens/settings/remap_list.gd:11
+msgid "Press a key…"
+msgstr ""
+
+#: app/commands.gd:26
+msgid "Previous tab"
+msgstr ""
+
+#: ui/kit/linear_progress.gd:41
+msgid "Progress"
+msgstr ""
+
+#: app/commands.gd:28
+msgid "Quit"
+msgstr ""
+
+#: screens/settings/licences.gd:14
+msgid "Realtime protocol"
+msgstr ""
+
+#: screens/start/start_screen.gd:65
+msgid "Recent"
+msgstr ""
+
+#: screens/history/history_screen.gd:83
+msgid "Recent spaces and their pictures are removed from this device."
+msgstr ""
+
+#: screens/settings/settings_screen.gd:220
+msgid "Recent spaces and their pictures are removed from this device. Bookmarks are kept."
+msgstr ""
+
+#: app/error_catalog.gd:93
+msgid "Reconnecting to {host}…"
+msgstr ""
+
+#: app/settings_schema.gd:59
+msgid "Reduce motion"
+msgstr ""
+
+#: app/commands.gd:15 screens/address/address_model.gd:15
+msgid "Reload"
+msgstr ""
+
+#: screens/settings/remap_list.gd:34
+msgid "Remap"
+msgstr ""
+
+#: screens/start/start_screen.gd:188 hud/space_toolbar.gd:124
+msgid "Remove bookmark"
+msgstr ""
+
+#: screens/history/history_screen.gd:100 screens/history/history_screen.gd:108 screens/history/history_screen.gd:111 screens/start/start_screen.gd:190
+msgid "Remove from history"
+msgstr ""
+
+#: screens/start/start_screen.gd:209
+msgid "Removed from history"
+msgstr ""
+
+#: screens/start/start_screen.gd:187
+msgid "Rename"
+msgstr ""
+
+#: screens/start/start_screen.gd:214
+msgid "Rename bookmark"
+msgstr ""
+
+#: app/settings_schema.gd:54
+msgid "Render scale"
+msgstr ""
+
+#: app/settings_schema.gd:99
+msgid "Report server"
+msgstr ""
+
+#: screens/settings/remap_list.gd:38
+msgid "Reset to defaults"
+msgstr ""
+
+#: screens/menu/menu_model.gd:25
+msgid "Resume"
+msgstr ""
+
+#: app/error_catalog.gd:18
+msgid "Resume download"
+msgstr ""
+
+#: app/error_catalog.gd:28
+msgid "Retry now"
+msgstr ""
+
+#: input/input_remap.gd:173
+msgid "Right"
+msgstr ""
+
+#: input/input_remap.gd:126
+msgid "Right mouse"
+msgstr ""
+
+#: input/input_remap.gd:153
+msgid "Right stick down"
+msgstr ""
+
+#: input/input_remap.gd:151
+msgid "Right stick left"
+msgstr ""
+
+#: input/input_remap.gd:151
+msgid "Right stick right"
+msgstr ""
+
+#: input/input_remap.gd:153
+msgid "Right stick up"
+msgstr ""
+
+#: input/input_remap.gd:157
+msgid "Right trigger"
+msgstr ""
+
+#: hud/room_notice.gd:71 hud/room_notice.gd:72
+msgid "Room password"
+msgstr ""
+
+#: input/input_remap.gd:26
+msgid "Run (hold)"
+msgstr ""
+
+#: screens/settings/licences.gd:15
+msgid "SIL Open Font License 1.1"
+msgstr ""
+
+#: screens/start/start_screen.gd:68
+msgid "Sample"
+msgstr ""
+
+#: app/places.gd:209
+msgid "Saturday"
+msgstr ""
+
+#: screens/start/start_screen.gd:217
+msgid "Save"
+msgstr ""
+
+#: screens/settings/settings_screen.gd:130
+#, c-format
+msgid "Saved identities · %d server"
+msgid_plural "Saved identities · %d servers"
+msgstr[0] ""
+msgstr[1] ""
+
+#: hud/chat/chat_composer.gd:43 hud/chat/chat_history.gd:42
+msgid "Say something"
+msgstr ""
+
+#: hud/chat/chat_log.gd:35
+msgid "Say something (Enter to send, Esc to close)"
+msgstr ""
+
+#: app/router.gd:105
+msgid "Screen"
+msgstr ""
+
+#: screens/history/history_screen.gd:34
+msgid "Search history"
+msgstr ""
+
+#: hud/chat/chat_composer.gd:50 hud/chat/chat_history.gd:46 hud/chat/chat_log.gd:39
+msgid "Send"
+msgstr ""
+
+#: app/settings_schema.gd:97
+msgid "Send crash reports"
+msgstr ""
+
+#: app/places.gd:211
+msgid "Sep"
+msgstr ""
+
+#: app/settings_schema.gd:81
+msgid "Separate identity for each server"
+msgstr ""
+
+#: app/settings_schema.gd:82
+msgid "Servers can't tell that you are the same person. Off: one identity everywhere."
+msgstr ""
+
+#: app/commands.gd:20 screens/address/address_model.gd:19 screens/settings/settings_screen.gd:135 screens/settings/settings_screen.gd:277
+msgid "Settings"
+msgstr ""
+
+#: app/commands.gd:22 screens/address/address_model.gd:17
+msgid "Share"
+msgstr ""
+
+#: app/commands.gd:62
+msgid "Shift"
+msgstr ""
+
+#: app/settings_schema.gd:77
+msgid "Show"
+msgstr ""
+
+#: app/settings_schema.gd:58
+msgid "Show frame rate"
+msgstr ""
+
+#: ui/kit/text_field.gd:195 ui/kit/text_field.gd:201
+msgid "Show password"
+msgstr ""
+
+#: ui/kit/snackbar.gd:83
+msgid "Snackbar"
+msgstr ""
+
+#: app/error_catalog.gd:142
+msgid "Something went wrong opening {address}."
+msgstr ""
+
+#: app/settings_schema.gd:44
+msgid "Space colours"
+msgstr ""
+
+#: app/error_catalog.gd:39
+msgid "Space not found"
+msgstr ""
+
+#: screens/settings/settings_screen.gd:207
+msgid "Spaces download again when you visit them. The open space is kept."
+msgstr ""
+
+#: screens/start/start_screen.gd:64
+msgid "Spaces you open show up here, with a picture of where you were."
+msgstr ""
+
+#: screens/history/history_screen.gd:40 screens/history/history_screen.gd:75
+msgid "Spaces you visit are listed here."
+msgstr ""
+
+#: input/input_remap.gd:170
+msgid "Start"
+msgstr ""
+
+#: app/error_catalog.gd:16 app/settings_schema.gd:77
+msgid "Start page"
+msgstr ""
+
+#: hud/portal_model.gd:98
+msgid "Step back to cancel"
+msgstr ""
+
+#: app/settings_schema.gd:32 app/settings_schema.gd:85 app/settings_schema.gd:86 app/settings_schema.gd:89
+msgid "Storage"
+msgstr ""
+
+#: app/places.gd:209
+msgid "Sunday"
+msgstr ""
+
+#: app/settings_schema.gd:60
+msgid "System"
+msgstr ""
+
+#: app/error_catalog.gd:48
+msgid "That isn't an address"
+msgstr ""
+
+#: app/error_catalog.gd:162
+msgid "That password didn't work. Try again, or look around on your own."
+msgstr ""
+
+#: app/settings_schema.gd:67
+msgid "The camera swings behind you while you walk with the touch stick or a gamepad"
+msgstr ""
+
+#: app/error_catalog.gd:65
+msgid "The connection to {host} dropped before the space finished downloading. Files that arrived are kept, so trying again picks up where it stopped."
+msgstr ""
+
+#: app/error_catalog.gd:88
+msgid "The files arrived but the scene failed to load on this device."
+msgstr ""
+
+#: app/error_catalog.gd:107
+msgid "The owner of {title} removed you from the room and you can't rejoin for a while."
+msgstr ""
+
+#: app/error_catalog.gd:102
+msgid "The owner of {title} removed you from the room. You can still look around on your own."
+msgstr ""
+
+#: app/error_catalog.gd:111
+msgid "The room didn't let you in"
+msgstr ""
+
+#: app/error_catalog.gd:148
+msgid "The server"
+msgstr ""
+
+#: app/error_catalog.gd:58
+msgid "The server had a problem"
+msgstr ""
+
+#: app/settings_schema.gd:42
+msgid "Theme"
+msgstr ""
+
+#: app/router.gd:158
+#, c-format
+msgid "There is no page called about:%s"
+msgstr ""
+
+#: app/error_catalog.gd:40
+msgid "There's no space at {address}."
+msgstr ""
+
+#: app/error_catalog.gd:121
+msgid "This room is full"
+msgstr ""
+
+#: app/error_catalog.gd:149
+msgid "This space"
+msgstr ""
+
+#: app/error_catalog.gd:78
+msgid "This space is broken"
+msgstr ""
+
+#: app/error_catalog.gd:69
+msgid "This space is too large"
+msgstr ""
+
+#: app/error_catalog.gd:75
+msgid "This space needs a newer version of Webspace than {version}."
+msgstr ""
+
+#: app/places.gd:209
+msgid "Thursday"
+msgstr ""
+
+#: app/error_catalog.gd:83
+msgid "Too many redirects"
+msgstr ""
+
+#: screens/start/start_screen.gd:67
+msgid "Try a sample: Plaza · built into the app, works offline"
+msgstr ""
+
+#: app/error_catalog.gd:14
+msgid "Try again"
+msgstr ""
+
+#: hud/portal_model.gd:102
+msgid "Try anyway"
+msgstr ""
+
+#: screens/error/error_model.gd:132
+#, c-format
+msgid "Trying again in %d s"
+msgstr ""
+
+#: app/places.gd:209
+msgid "Tuesday"
+msgstr ""
+
+#: screens/address/address_screen.gd:34 screens/start/start_screen.gd:53
+msgid "Type a space address"
+msgstr ""
+
+#: hud/space_toolbar.gd:51
+msgid "Type a space address, e.g. 192.168.1.20:8080/plaza"
+msgstr ""
+
+#: screens/settings/licences.gd:15
+msgid "UI font"
+msgstr ""
+
+#: screens/settings/licences.gd:16
+msgid "UI icons"
+msgstr ""
+
+#: screens/settings/settings_screen.gd:246 screens/settings/settings_screen.gd:264
+msgid "UI kit gallery"
+msgstr ""
+
+#: app/settings_schema.gd:50
+msgid "UI size"
+msgstr ""
+
+#: screens/start/start_screen.gd:206 hud/browser_shell.gd:115
+msgid "Undo"
+msgstr ""
+
+#: input/input_remap.gd:172
+msgid "Up"
+msgstr ""
+
+#: app/error_catalog.gd:74
+msgid "Update needed"
+msgstr ""
+
+#: screens/settings/licences.gd:15
+msgid "Varela Round"
+msgstr ""
+
+#: screens/settings/settings_model.gd:88
+#, c-format
+msgid "Version %s · Godot %s"
+msgstr ""
+
+#: app/settings_schema.gd:71
+msgid "Vibration"
+msgstr ""
+
+#: screens/start/start_screen.gd:50
+msgid "Webspace"
+msgstr ""
+
+#: app/places.gd:209
+msgid "Wednesday"
+msgstr ""
+
+#: input/input_remap.gd:132
+msgid "Wheel down"
+msgstr ""
+
+#: input/input_remap.gd:130
+msgid "Wheel up"
+msgstr ""
+
+#: app/settings_schema.gd:30 app/settings_schema.gd:76
+msgid "When the app opens"
+msgstr ""
+
+#: app/places.gd:206
+msgid "Yesterday"
+msgstr ""
+
+#: app/settings_schema.gd:27 app/settings_schema.gd:38 app/settings_schema.gd:40 screens/settings/settings_screen.gd:34
+msgid "You"
+msgstr ""
+
+#: app/error_catalog.gd:117
+msgid "You joined {title} from another window or device, so this one left the room."
+msgstr ""
+
+#: app/error_catalog.gd:101 app/error_catalog.gd:106
+msgid "You were removed"
+msgstr ""
+
+#: screens/menu/menu_model.gd:45
+msgid "Zoom"
+msgstr ""
+
+#: input/input_remap.gd:31
+msgid "Zoom in"
+msgstr ""
+
+#: input/input_remap.gd:32
+msgid "Zoom out"
+msgstr ""
+
+#: screens/settings/licences.gd:13
+msgid "meshoptimizer (decoder)"
+msgstr ""
+
+#: hud/portal_model.gd:140
+msgid "not answering"
+msgstr ""
+
+#: hud/portal_model.gd:176
+msgid "not secure"
+msgstr ""
+
+#: app/error_catalog.gd:130
+msgid "this one"
+msgstr ""
+
+#: app/error_catalog.gd:59
+msgid "{host} answered with an error. This is on the server's side; try again in a moment."
+msgstr ""
+
+#: app/error_catalog.gd:54
+msgid "{host} didn't answer. Check your connection; the server may also be down. We'll try again by ourselves when you're back online."
+msgstr ""
+
+#: app/error_catalog.gd:84
+msgid "{host} kept sending us elsewhere and never reached a space."
+msgstr ""
+
+#: app/places.gd:213
+msgid "{month} {day}"
+msgstr ""
+
+#: app/error_catalog.gd:122
+msgid "{title} has no free places right now. You can look around on your own; we'll join you when a place opens up."
+msgstr ""
+
+#: app/error_catalog.gd:97
+msgid "{title} is protected. Enter the password the owner gave you, or look around on your own."
+msgstr ""
+
+#: app/error_catalog.gd:112
+msgid "{title}'s room is closed to you. You can still look around on your own."
+msgstr ""
+
+#: app/error_catalog.gd:49
+msgid "“{address}” isn't a space address. Type one like example.com/plaza, or pick from your bookmarks."
+msgstr ""
+
+#: hud/chat/chat_panel.gd:324
+#, c-format
+msgid "● %d here"
+msgstr ""

@@ -129,7 +129,7 @@ func tick(delta: float) -> void:
 func retry_text() -> String:
 	if not retrying:
 		return ""
-	return "Checking…" if probing else "Trying again in %d s" % ceili(maxf(wait, 0.0))
+	return tr("Checking…") if probing else tr("Trying again in %d s") % ceili(maxf(wait, 0.0))
 
 
 func _schedule_retry() -> void:

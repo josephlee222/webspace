@@ -60,7 +60,7 @@ func tick(delta: float) -> void:
 
 func banner_text() -> String:
 	if countdown > 0.0:
-		return "Connection lost · reconnecting in %d s" % ceili(countdown)
+		return tr("Connection lost · reconnecting in %d s") % ceili(countdown)
 	return "Connection lost · reconnecting…"
 
 

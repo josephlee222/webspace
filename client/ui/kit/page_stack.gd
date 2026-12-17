@@ -82,7 +82,7 @@ func push(title: String, content: Control, scroll := true) -> Control:
 	head.name = "Head"
 	head.theme_type_variation = &"SnugHBox"
 	col.add_child(head)
-	var back := IconButton.make(&"chevron-left", "Back (Esc)", pop)
+	var back := IconButton.make(&"chevron-left", B.shortcut_tip("Back", "Esc"), pop)
 	back.name = "Back"
 	head.add_child(back)
 	var heading := Text.heading(title)

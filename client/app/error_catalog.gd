@@ -127,7 +127,7 @@ const ENTRIES := {
 
 static func _app_version() -> String:
 	var v := str(ProjectSettings.get_setting("application/config/version", ""))
-	return v if v != "" else "this one"
+	return v if v != "" else TranslationServer.translate("this one")
 
 
 static func has(kind: String) -> bool:
@@ -145,20 +145,21 @@ static func describe(kind: String, address: String, message := "", context := {}
 	var title: String = context.get("title", "")
 	var fill := {
 		"address": address.trim_prefix("https://"),
-		"host": host if host != "" else "The server",
-		"title": title if title != "" else "This space",
+		"host": host if host != "" else TranslationServer.translate("The server"),
+		"title": title if title != "" else TranslationServer.translate("This space"),
 		"version": context.get("version", _app_version()),
 	}
-	var text: String = String(e.text).format(fill)
+	# Translated before filling in, so a catalogue finds the sentence.
+	var text: String = TranslationServer.translate(String(e.text)).format(fill)
 	var actions: Array = (e.actions as Array).duplicate()
 	var suggestion: String = context.get("suggestion", "")
 	if kind == "not_found":
 		if suggestion != "":
-			text += " Did you mean %s?" % suggestion.trim_prefix("https://")
+			text = TranslationServer.translate("%s Did you mean %s?") % [text, suggestion.trim_prefix("https://")]
 		else:
 			actions.erase("open_suggestion")
 	if kind == "needs_password" and message == "wrong":
-		text = "That password didn't work. Try again, or look around on your own."
+		text = TranslationServer.translate("That password didn't work. Try again, or look around on your own.")
 	var details := kind
 	if message != "" and message != "wrong":
 		details += " · " + message

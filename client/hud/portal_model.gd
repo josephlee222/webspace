@@ -18,7 +18,7 @@ var delay := 1.0
 ## The portal stepped into, or null when the card is closed.
 var portal: Portal
 var title := ""
-## The target's host (with a non-default port), " · not secure" for http.
+## The target's host (with a non-default port), marked "not secure" for http.
 var host := ""
 ## The portal leaves this origin ("Another server").
 var other_server := false
@@ -87,7 +87,7 @@ func close() -> void:
 func status_text() -> String:
 	if paused:
 		return "Not answering" if why == "not answering" else "Not secure"
-	return "Going in %.1f s" % maxf(delay - elapsed, 0.0)
+	return tr("Going in %.1f s") % maxf(delay - elapsed, 0.0)
 
 
 func status_icon() -> StringName:
@@ -169,7 +169,7 @@ func _set_host(target: String) -> void:
 		name += ":%d" % t.port
 	var secure: bool = t.get("secure", true)
 	other_server = here.is_empty() or here.get("origin", "") != t.get("origin", "")
-	host = name + ("" if secure else " · not secure")
+	host = name if secure else tr("%s · not secure") % name
 	# Plain http within the same plain-http server is that server's normal;
 	# leaving for plain http elsewhere, or from https, needs a yes.
 	if not secure and (other_server or here.get("secure", true)):

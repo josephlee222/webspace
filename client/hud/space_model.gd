@@ -69,7 +69,8 @@ func loading_title() -> String:
 func loading_host() -> String:
 	if phase == Phase.FINDING:
 		return ""
-	return Places.host_of(url) + (" · building" if phase == Phase.BUILDING else "")
+	var host := Places.host_of(url)
+	return tr("%s · building") % host if phase == Phase.BUILDING else host
 
 
 func can_back() -> bool:

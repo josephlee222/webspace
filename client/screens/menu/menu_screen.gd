@@ -77,7 +77,7 @@ func _fill_controls() -> void:
 		controls_list.remove_child(c)
 		c.queue_free()
 	for pair: PackedStringArray in model.controls():
-		var how := Text.muted(pair[1])
+		var how := B.data(Text.muted(pair[1])) as Label  # keys, translated by the model
 		how.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		controls_list.add_child(B.hbox(&"", [B.expand(Text.body(pair[0])), B.width(how, HOW_WIDTH)]))

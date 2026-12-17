@@ -13,6 +13,7 @@ Godot 4.8 project for the 3D Webspace browser.
 | `input/` | Action map, touch sticks, gamepad |
 | `platform/` | Per-OS glue behind interfaces |
 | `native/` | C++ GDExtension (added in M0.3) |
+| `i18n/` | Translation template `messages.pot` (`python tools/build.py strings --update`; docs/ui.md, Text and translation) |
 | `tests/` | GUT tests |
 
 Renderer setup: Forward+ on desktop, Mobile renderer on Android and iOS. Vulkan on Windows (D3D12 fallback), Android and Linux; Metal on iOS and macOS. Jolt physics.

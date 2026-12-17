@@ -97,18 +97,13 @@ func test_reduce_motion_uses_fades_only() -> void:
 	assert_false(Motion.is_animating(b), "no press scale")
 
 
-func test_reduce_motion_follows_settings_then_the_os() -> void:
-	var saved := UserSettings.reduce_motion()
-	UserSettings.set_reduce_motion("on")
-	Motion.refresh_reduce_motion()
+func test_reduce_motion_follows_the_choice_then_the_os() -> void:
+	Motion.refresh_reduce_motion("on")
 	assert_true(Motion.reduce_motion)
-	UserSettings.set_reduce_motion("off")
-	Motion.refresh_reduce_motion()
+	Motion.refresh_reduce_motion("off")
 	assert_false(Motion.reduce_motion)
-	UserSettings.set_reduce_motion("")
-	Motion.refresh_reduce_motion()
+	Motion.refresh_reduce_motion("")
 	assert_eq(Motion.reduce_motion, Platform.reduce_motion(), "unset follows the OS")
-	UserSettings.set_reduce_motion(saved)
 
 
 func test_twenty_panels_cost_little_script_time() -> void:

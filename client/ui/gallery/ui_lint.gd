@@ -1,7 +1,7 @@
 class_name UiLint
 extends RefCounted
-## Finds screens built by hand instead of from the UI kit (U1). Screen
-## scripts (res://shell) must use the kit: TextField not LineEdit, TabRow not
+## Finds screens built by hand instead of from the UI kit (U1). View
+## scripts (res://screens, res://hud) must use the kit: TextField not LineEdit, TabRow not
 ## TabBar, LinearProgress or ProgressRing not ProgressBar, Text not
 ## Label.new(), and theme variations (Pad16, SnugVBox, DangerLabel, Card...)
 ## instead of per-control overrides and hand-made StyleBoxFlats. The kit
@@ -21,13 +21,13 @@ const RULES := {
 	"theme_override": "add_theme_(color|stylebox|constant|font_size|font)_override\\(",
 }
 
-## Screen script (under res://shell) -> rules it may still break, and the
+## View script (under ROOTS) -> rules it may still break, and the
 ## bundle that removes them.
 const ALLOWED := {}
 
-const ROOT := "res://shell"
+const ROOT := "res://screens"
 ## Every folder of screen scripts (all_problems()).
-const ROOTS := ["res://shell", "res://screens"]
+const ROOTS := ["res://screens", "res://hud"]
 
 
 ## Every rule each screen script breaks: {"chat_panel.gd": {"line_edit": [12, 40]}}

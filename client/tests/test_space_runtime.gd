@@ -77,7 +77,7 @@ func test_newest_open_wins() -> void:
 
 func test_shell_pages() -> void:
 	var shell := BrowserShell.new()
-	shell.runtime = _runtime
+	shell.space.attach(_runtime)
 	add_child_autofree(shell)
 	var waiter := _wait_for_load()
 	shell.address.text = _server.url("/nothing")

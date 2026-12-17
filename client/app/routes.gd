@@ -15,6 +15,11 @@ const ROUTES := {
 		model = "res://screens/address/address_model.gd",
 		layer = &"SHEET",
 	},
+	&"debug": {
+		screen = "res://screens/debug/debug_screen.gd",
+		model = "res://screens/debug/debug_model.gd",
+		layer = &"SHEET",
+	},
 	&"download": {
 		screen = "res://screens/download/download_screen.gd",
 		model = "res://screens/download/download_model.gd",

@@ -5,25 +5,26 @@ extends RefCounted
 ## closing, services and sizes belong elsewhere:
 ##
 ## - services_in_view: a view reaches into SpaceRuntime, Places,
-##   PresenceSync, QualityManager or UserSettings (later bundles move that
-##   into the screen's model);
-## - opens_itself: a view calls Motion.show/hide or UiStack.track (the
-##   router will own opening and closing);
-## - raw_container: Button.new() or a container .new() in a view (layout
-##   helpers will build trees);
+##   PresenceSync, QualityManager or UserSettings (that belongs in the
+##   screen's model);
+## - opens_itself: a view shows, hides or tracks itself
+##   (Motion.show(self), UiStack.track(self)): the router or the view's owner
+##   opens and closes it. Animating its own parts is fine;
+## - raw_container: Button.new() or a container .new() in a view (B builds
+##   trees);
 ## - color_literal: Color(...) or Color.NAMED outside the kit and tokens;
 ## - dp_literal: Ui.dp(<number>), a size that belongs in the tokens;
 ## - long_file: a view script over MAX_LINES lines;
 ## - kit_knows_app: a script under res://ui names a class from the app
-##   (res://shell), so the kit can't be reused or tested alone.
+##   (res://app, res://hud, res://screens), so the kit can't be reused or
+##   tested alone.
 ##
-## ALLOWED holds what each file still does (S0, shrunk by S1). test_arch_lint.gd
-## fails on anything new and on an entry that is no longer needed, so the
-## lists only shrink; bundle S5 empties them.
+## test_arch_lint.gd fails on any hit and on an ALLOWED entry that is no
+## longer needed; ALLOWED is empty since S5.
 
 const RULES := {
 	"services_in_view": "\\b(SpaceRuntime|Places|PresenceSync|QualityManager|UserSettings)\\b",
-	"opens_itself": "\\bMotion\\.(show|hide)\\(|\\bUiStack\\.track\\(",
+	"opens_itself": "\\bMotion\\.(show|hide)\\(\\s*self\\b|\\bUiStack\\.track\\(\\s*self\\b",
 	"raw_container": "\\b(Button|VBoxContainer|HBoxContainer|MarginContainer|PanelContainer"
 		+ "|HFlowContainer|GridContainer|ScrollContainer|CenterContainer)\\.new\\(",
 	"color_literal": "\\bColor\\(|\\bColor\\.[A-Z]",
@@ -33,7 +34,7 @@ const MAX_LINES := 350
 
 ## Folders whose scripts are views (res:// paths). In res://screens, a
 ## screen's model (*_model.gd) is not a view: services belong there.
-const VIEWS := ["res://shell", "res://hud", "res://screens"]
+const VIEWS := ["res://hud", "res://screens"]
 const MODEL_SUFFIX := "_model.gd"
 ## App code that is not a view (the router and Screen base open and close
 ## screens): only its class names count, for kit_knows_app.
@@ -41,35 +42,19 @@ const APP := ["res://app"]
 ## Scripts in those folders that are not views: services, data and helpers
 ## that the view rules don't apply to (they still count as app classes).
 const NOT_VIEWS := [
-	"res://shell/commands.gd",  # the command table
-	"res://shell/debug/debug_log.gd",  # log capture
-	"res://shell/debug/sample_ring.gd",  # a ring buffer
-	"res://shell/errors/error_catalog.gd",  # error texts
-	"res://shell/motion.gd",  # the Motion autoload
-	"res://shell/places/places.gd",  # the Places autoload
-	"res://shell/tabs.gd",  # tab state
-	"res://shell/user_settings.gd",  # the settings file
+	"res://screens/settings/licences.gd",  # licence texts
 ]
 ## The kit: must not name app classes.
 const KIT := "res://ui"
 ## Kit scripts that name app classes only to check them.
 const KIT_SKIP := ["res://ui/gallery/arch_lint.gd", "res://ui/gallery/ui_lint.gd"]
 
-## Script (res:// path) -> rules it may still break, as of S0.
-const ALLOWED := {
-	"res://hud/browser_shell.gd": ["opens_itself", "services_in_view"],
-	"res://hud/chat/chat_panel.gd": ["opens_itself"],
-	"res://hud/hud_layout.gd": ["dp_literal", "raw_container"],
-	"res://hud/portal_card.gd": ["dp_literal", "opens_itself", "raw_container", "services_in_view"],
-	"res://hud/room_notice.gd": ["dp_literal", "opens_itself", "raw_container", "services_in_view"],
-	"res://shell/debug/debug_panel.gd": ["dp_literal", "long_file", "opens_itself", "raw_container", "services_in_view"],
-	"res://shell/debug/frame_graph.gd": ["color_literal", "dp_literal"],
-	"res://shell/settings/remap_list.gd": ["raw_container", "services_in_view"],
-	"res://ui/ui.gd": ["kit_knows_app"],
-}
+## Script (res:// path) -> rules it may still break. S5 emptied it: keep it
+## empty and fix the code instead (docs/ui.md, Checks).
+const ALLOWED := {}
 
 
-## Every rule each script breaks: {"res://shell/chat_panel.gd": {"dp_literal": [12]}}.
+## Every rule each script breaks: {"res://hud/chat/chat_panel.gd": {"dp_literal": [12]}}.
 static func scan(views: Array = VIEWS, kit := KIT) -> Dictionary:
 	var compiled := {}
 	for rule: String in RULES:

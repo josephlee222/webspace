@@ -14,3 +14,4 @@ Rules for every task:
 6. Cross-platform only: OS-specific code goes behind an interface in `client/platform/` or a build-tagged Go file in `server/`.
 7. Priorities: optimised, works on Windows/Android/iOS (server: Windows/Linux/macOS), modular and easy to extend.
 8. Performance claims are measured on 2020 mid-range devices: Pixel 4a 5G, iPhone SE 2nd gen, a 2020 laptop with Intel Iris Xe.
+9. New UI follows `docs/ui.md` ("The recipe"): a view over a model, opened by the Router or its owner, built with `B` and the kit, sizes from named constants. `python tools/build.py lint` must stay at 0 problems with `ArchLint.ALLOWED` and `UiLint.ALLOWED` empty; fix the code, never add an allow-list entry.

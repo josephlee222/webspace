@@ -408,10 +408,10 @@ func test_text_helpers_use_the_type_scale() -> void:
 
 
 ## Screens style through the theme and the kit, not per-screen overrides.
-func test_no_new_theme_overrides_in_shell() -> void:
+func test_no_new_theme_overrides_in_views() -> void:
 	var re := RegEx.create_from_string("add_theme_[a-z_]+_override\\(")
 	var found := {}
-	for path in _scripts("res://shell"):
+	for path in _scripts("res://screens") + _scripts("res://hud"):
 		var n := re.search_all(FileAccess.get_file_as_string(path)).size()
 		if n > 0:
 			found[path] = n

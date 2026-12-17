@@ -133,7 +133,7 @@ func test_main_applies_settings() -> void:
 	await wait_process_frames(1)
 	assert_eq(main.avatar.input.look_scale, 2.0)
 	assert_true(main.avatar.input.invert_y)
-	assert_eq(main.shell.portal_card.delay, 0.0)
+	assert_eq(main.shell.portal_card.model.delay, 0.0)
 	assert_almost_eq(main.quality.max_scale(), 0.7, 0.001)
 	assert_true(main.quality.render_scale <= 0.7 + 0.001, "render scale capped")
 	assert_false(main.presence.identity.separate)

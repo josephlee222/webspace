@@ -67,16 +67,22 @@ class StubRespawner:
 		count += 1
 
 
-var _panel: DebugPanel
+var _menu: DebugMenu
+var _host: Control
 var _runtime: StubRuntime
 var _presence: StubPresence
 var _respawner: StubRespawner
 
 
 func before_each() -> void:
-	_panel = DebugPanel.new()
-	_panel.dev_tools = true
-	add_child_autofree(_panel)
+	Router.reset()
+	_host = Control.new()
+	_host.size = Vector2(1280, 720)
+	add_child_autofree(_host)
+	Router.mount(_host)
+	_menu = DebugMenu.new()
+	_menu.dev_tools = true
+	add_child_autofree(_menu)
 	_runtime = StubRuntime.new()
 	_runtime.current_root = Node3D.new()
 	_runtime.add_child(_runtime.current_root)
@@ -91,12 +97,17 @@ func before_each() -> void:
 	_presence = StubPresence.new()
 	add_child_autofree(_presence)
 	_respawner = StubRespawner.new()
-	_panel.attach(_runtime, _presence, _respawner)
+	_menu.attach(_runtime, _presence, _respawner)
 
 
 func after_each() -> void:
 	get_tree().debug_collisions_hint = false
 	get_viewport().debug_draw = Viewport.DEBUG_DRAW_DISABLED
+	Router.reset()
+
+
+func _panel() -> DebugScreen:
+	return Router.screen(DebugMenu.ROUTE) as DebugScreen
 
 
 func _f3() -> InputEventAction:
@@ -115,123 +126,129 @@ func _touch(index: int, pressed: bool) -> InputEventScreenTouch:
 
 
 func test_f3_cycles_card_panel_hidden() -> void:
-	assert_eq(_panel.mode, DebugPanel.Mode.HIDDEN)
-	assert_false(_panel.visible)
-	_panel._input(_f3())
-	assert_eq(_panel.mode, DebugPanel.Mode.COMPACT)
-	assert_true(_panel.card.visible and not _panel.panel.visible)
-	_panel._input(_f3())
-	assert_eq(_panel.mode, DebugPanel.Mode.FULL)
-	assert_true(_panel.panel.visible and not _panel.card.visible)
-	assert_true(_panel.is_open(), "Esc and Back close the full panel")
-	_panel._input(_f3())
-	assert_eq(_panel.mode, DebugPanel.Mode.HIDDEN)
-	assert_false(_panel.is_processing(), "hidden costs nothing")
+	assert_eq(_menu.mode, DebugMenu.Mode.HIDDEN)
+	assert_false(_menu.card.visible)
+	_menu._input(_f3())
+	assert_eq(_menu.mode, DebugMenu.Mode.COMPACT)
+	assert_true(_menu.card.visible and not Router.is_open(DebugMenu.ROUTE))
+	_menu._input(_f3())
+	assert_eq(_menu.mode, DebugMenu.Mode.FULL)
+	assert_true(Router.is_open(DebugMenu.ROUTE) and not _menu.card.visible, "the full panel is a route")
+	assert_eq(UiStack.top(), _panel(), "Esc and Back close the full panel")
+	_menu._input(_f3())
+	assert_eq(_menu.mode, DebugMenu.Mode.HIDDEN)
+	assert_false(Router.is_open(DebugMenu.ROUTE))
+	assert_false(_menu.is_processing(), "hidden costs nothing")
+
+
+func test_back_closes_the_panel_to_the_rest_mode() -> void:
+	_menu.rest_mode = DebugMenu.Mode.COMPACT  # Show frame rate is on
+	_menu.set_mode(DebugMenu.Mode.FULL)
+	Router.back()
+	assert_eq(_menu.mode, DebugMenu.Mode.COMPACT, "Back goes back to the card")
+	_menu.set_mode(DebugMenu.Mode.FULL)
+	_menu.close()
+	assert_eq(_menu.mode, DebugMenu.Mode.COMPACT)
 
 
 func test_release_builds_without_dev_tools_get_the_card_only() -> void:
-	_panel.dev_tools = false
-	_panel.cycle()
-	assert_eq(_panel.mode, DebugPanel.Mode.COMPACT)
-	_panel.cycle()
-	assert_eq(_panel.mode, DebugPanel.Mode.HIDDEN, "no full panel")
-	_panel.dev_tools = true
-	_panel.set_mode(DebugPanel.Mode.FULL)
-	_panel.dev_tools = false
-	assert_eq(_panel.mode, DebugPanel.Mode.COMPACT, "turning developer tools off closes the panel")
-
-
-func test_close_goes_back_to_the_rest_mode() -> void:
-	_panel.rest_mode = DebugPanel.Mode.COMPACT  # Show frame rate is on
-	_panel.set_mode(DebugPanel.Mode.FULL)
-	_panel.close()
-	assert_eq(_panel.mode, DebugPanel.Mode.COMPACT)
+	_menu.dev_tools = false
+	_menu.cycle()
+	assert_eq(_menu.mode, DebugMenu.Mode.COMPACT)
+	_menu.cycle()
+	assert_eq(_menu.mode, DebugMenu.Mode.HIDDEN, "no full panel")
+	_menu.dev_tools = true
+	_menu.set_mode(DebugMenu.Mode.FULL)
+	_menu.dev_tools = false
+	assert_eq(_menu.mode, DebugMenu.Mode.COMPACT, "turning developer tools off closes the panel")
 
 
 func test_three_finger_tap_cycles() -> void:
 	for i in 3:
-		_panel._input(_touch(i, true))
+		_menu._input(_touch(i, true))
 	for i in 3:
-		_panel._input(_touch(i, false))
-	assert_eq(_panel.mode, DebugPanel.Mode.COMPACT)
+		_menu._input(_touch(i, false))
+	assert_eq(_menu.mode, DebugMenu.Mode.COMPACT)
 	for i in 2:
-		_panel._input(_touch(i, true))
+		_menu._input(_touch(i, true))
 	for i in 2:
-		_panel._input(_touch(i, false))
-	assert_eq(_panel.mode, DebugPanel.Mode.COMPACT, "two fingers is a pinch, not a tap")
+		_menu._input(_touch(i, false))
+	assert_eq(_menu.mode, DebugMenu.Mode.COMPACT, "two fingers is a pinch, not a tap")
 	for i in 3:
-		_panel._input(_touch(i, true))
-	_panel._tap_start_msec -= 1000  # held for a second
+		_menu._input(_touch(i, true))
+	_menu._tap_start_msec -= 1000  # held for a second
 	for i in 3:
-		_panel._input(_touch(i, false))
-	assert_eq(_panel.mode, DebugPanel.Mode.COMPACT, "held too long")
+		_menu._input(_touch(i, false))
+	assert_eq(_menu.mode, DebugMenu.Mode.COMPACT, "held too long")
 
 
 func test_card_shows_values() -> void:
-	_panel.set_mode(DebugPanel.Mode.COMPACT)
+	_menu.set_mode(DebugMenu.Mode.COMPACT)
 	await wait_process_frames(5)
-	_panel.refresh()
-	var text := _panel.card_label.text
+	_menu.refresh()
+	var text := _menu.card.label.text
 	for word in ["fps", "worst", "draws", "memory", "rtt 42 ms"]:
 		assert_string_contains(text, word)
 	assert_true(RegEx.create_from_string("\\d+ fps").search(text) != null, "fps value: %s" % text)
-	assert_gt(_panel.card_graph.samples.size(), 1, "graph has frames")
+	assert_gt(_menu.card.graph.samples.size(), 1, "graph has frames")
 
 
 func test_tabs_fill_from_the_app() -> void:
-	_panel.set_mode(DebugPanel.Mode.FULL)
+	_menu.set_mode(DebugMenu.Mode.FULL)
 	await wait_process_frames(5)
-	_panel.show_tab("Performance")
-	assert_string_contains(_panel.texts["Performance"].text, "1% low")
+	var panel := _panel()
+	panel._show_tab("Performance")
+	assert_string_contains(panel.texts["Performance"].text, "1% low")
 	_presence.room.stats.snapshots = 20
 	_presence.room.stats.late_snapshots = 1
 	_presence.room.stats.bytes_in = 4096
-	_panel.show_tab("Network")
-	var net: String = _panel.texts["Network"].text
+	panel._show_tab("Network")
+	var net: String = panel.texts["Network"].text
 	for part in ["Room joined · you #7", "Server example.com", "Protocol v2 · tick 20 Hz", "Round trip 42 ms",
 			"late 5.0%", "People 2 in the room"]:
 		assert_string_contains(net, part)
-	_panel.show_tab("Space")
-	var space: String = _panel.texts["Space"].text
+	panel._show_tab("Space")
+	var space: String = panel.texts["Space"].text
 	for part in ["https://example.com/plaza", "State ready", "Manifest Plaza", "3.00 MiB", "entrance, lobby"]:
 		assert_string_contains(space, part)
-	assert_true(_panel.pages["Space"].visible and not _panel.pages["Network"].visible, "one tab at a time")
-	var report := _panel.report()
+	assert_true(panel.pages["Space"].visible and not panel.pages["Network"].visible, "one tab at a time")
+	var report := _menu.model.report()
 	for part in ["[Performance]", "[Network]", "[Space]", "Protocol v2"]:
 		assert_string_contains(report, part)
 
 
 func test_tools_switch_on_and_restore() -> void:
-	_panel.set_mode(DebugPanel.Mode.FULL)
-	_panel.show_tab("Tools")
-	var tools := _panel.tools
-	(_panel.tool_rows["collisions"] as ToggleRow).check.button_pressed = true
+	_menu.set_mode(DebugMenu.Mode.FULL)
+	var panel := _panel()
+	panel._show_tab("Tools")
+	var tools := _menu.tools
+	(panel.tool_rows["collisions"] as ToggleRow).check.button_pressed = true
 	assert_true(get_tree().debug_collisions_hint)
 	assert_eq(_runtime.reloads, 1, "collision shapes need a reload")
-	(_panel.tool_rows["markers"] as ToggleRow).check.button_pressed = true
+	(panel.tool_rows["markers"] as ToggleRow).check.button_pressed = true
 	var markers := _runtime.current_root.get_node_or_null(NodePath(DebugTools.MARKERS))
 	assert_not_null(markers)
 	assert_eq(markers.get_child_count(), 2, "one per spawn point")
 	assert_eq((markers.get_child(1) as Node3D).global_position, Vector3(4, 0, 2), "at the spawn point")
-	(_panel.tool_rows["latency"] as SliderRow).slider.value = 200
+	(panel.tool_rows["latency"] as SliderRow).slider.value = 200
 	assert_eq(_presence.room.latency, 200, "snapshots held back")
-	(_panel.tool_rows["wireframe"] as ToggleRow).check.button_pressed = true
+	(panel.tool_rows["wireframe"] as ToggleRow).check.button_pressed = true
 	assert_eq(get_viewport().debug_draw, Viewport.DEBUG_DRAW_WIREFRAME)
-	(_panel.tool_rows["respawn"] as Button).pressed.emit()
+	(panel.tool_rows["respawn"] as Button).pressed.emit()
 	assert_eq(_respawner.count, 1)
-	(_panel.tool_rows["clear_cache"] as Button).pressed.emit()
+	(panel.tool_rows["clear_cache"] as Button).pressed.emit()
 	assert_eq(_runtime.cleared, 1)
-	(_panel.tool_rows["restore"] as Button).pressed.emit()
+	(panel.tool_rows["restore"] as Button).pressed.emit()
 	assert_false(get_tree().debug_collisions_hint)
 	assert_eq(get_viewport().debug_draw, Viewport.DEBUG_DRAW_DISABLED)
 	assert_null(_runtime.current_root.get_node_or_null(NodePath(DebugTools.MARKERS)), "markers removed")
 	assert_eq(_presence.room.latency, 0)
 	assert_false(tools.collisions or tools.wireframe or tools.markers)
-	assert_false((_panel.tool_rows["markers"] as ToggleRow).check.button_pressed, "switches follow")
+	assert_false((panel.tool_rows["markers"] as ToggleRow).check.button_pressed, "switches follow")
 
 
 func test_markers_come_back_after_a_new_space_loads() -> void:
-	_panel.tools.set_markers(true)
+	_menu.tools.set_markers(true)
 	var old_root := _runtime.current_root
 	_runtime.current_root = Node3D.new()
 	_runtime.add_child(_runtime.current_root)
@@ -250,10 +267,10 @@ func test_log_tab_keeps_recent_lines() -> void:
 	var lines := log.lines()
 	assert_eq(lines.size(), DebugLog.MAX_LINES)
 	assert_eq(lines[-1], "debug-log-print-check", "print() reaches the log")
-	_panel.set_mode(DebugPanel.Mode.FULL)
-	_panel.show_tab("Log")
-	assert_string_contains(_panel.log_label.text, "debug-log-print-check")
-	assert_false(_panel.log_label.text.contains("line 0\n"), "oldest lines dropped")
+	_menu.set_mode(DebugMenu.Mode.FULL)
+	_panel()._show_tab("Log")
+	assert_string_contains(_panel().log_label.text, "debug-log-print-check")
+	assert_false(_panel().log_label.text.contains("line 0\n"), "oldest lines dropped")
 	if installed:
 		DebugLog.uninstall()
 
@@ -272,22 +289,22 @@ func test_sample_ring_summaries() -> void:
 	assert_eq(r.last(), 5.0)
 
 
-## The panel costs under 0.3 ms a frame: a refresh runs 4 times a second, so
+## The menu costs under 0.3 ms a frame: a refresh runs 4 times a second, so
 ## at 60 fps one frame in 15 pays for it.
 func test_cost_per_frame() -> void:
-	_panel.set_mode(DebugPanel.Mode.FULL)
+	_menu.set_mode(DebugMenu.Mode.FULL)
 	for i in 1200:
-		_panel.frames.push(16.0 + (i % 7))
+		_menu.model.frames.push(16.0 + (i % 7))
 	for tab: String in ["Performance", "Network", "Space", "Log"]:
-		_panel.show_tab(tab)
+		_panel()._show_tab(tab)
 		var t0 := Time.get_ticks_usec()
 		for i in 20:
-			_panel.refresh()
+			_menu.refresh()
 		var per_refresh := (Time.get_ticks_usec() - t0) / 20.0
 		gut.p("%s refresh %.0f us" % [tab, per_refresh])
 		assert_lt(per_refresh / 15.0, 300.0, "%s: %.0f us a refresh" % [tab, per_refresh])
-	_panel.set_mode(DebugPanel.Mode.COMPACT)
+	_menu.set_mode(DebugMenu.Mode.COMPACT)
 	var t1 := Time.get_ticks_usec()
 	for i in 20:
-		_panel.refresh()
+		_menu.refresh()
 	assert_lt((Time.get_ticks_usec() - t1) / 20.0 / 15.0, 300.0, "card")

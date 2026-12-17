@@ -64,4 +64,4 @@ Each change needs 2 m past the edge, so an avatar on the line does not flicker.
 ## Shaders and textures
 
 - **Shader baker:** on for the Windows and Android presets, so first frames don't stall on shader compilation. Headless Godot cannot bake, so `build.py export` runs the editor with Vulkan on a virtual display (`xvfb-run` and `mesa-vulkan-drivers` on Linux; CI installs both) and fails if baking did not run. iOS needs Metal shaders, which only a macOS host can bake, so its preset has the baker off. Set `WEBSPACE_NO_BAKE=1` to export without baking.
-- **Texture streaming** (Godot 4.8, experimental): off by default, with a budget of 256 MB on phones and 512 MB on desktop. Turn it on with `-- --texture-streaming=on` (saved in `user://settings.cfg`, used from the next start; `UserSettings` in `client/shell/user_settings.gd`).
+- **Texture streaming** (Godot 4.8, experimental): off by default, with a budget of 256 MB on phones and 512 MB on desktop. Turn it on with `-- --texture-streaming=on` (saved in `user://settings.cfg`, used from the next start; `UserSettings` in `client/app/user_settings.gd`).

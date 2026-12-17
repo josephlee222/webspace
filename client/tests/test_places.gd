@@ -35,7 +35,7 @@ func test_star_adds_and_removes_a_bookmark() -> void:
 	runtime.cache_dir = _dir.path_join("cache")
 	add_child_autofree(runtime)
 	var shell := BrowserShell.new()
-	shell.runtime = runtime
+	shell.space.attach(runtime)
 	add_child_autofree(shell)
 	assert_true(shell.bar.star_button.disabled, "nothing to bookmark without a space")
 	runtime.current_url = "https://a.example/plaza"

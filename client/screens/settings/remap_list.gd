@@ -15,66 +15,51 @@ const CHIP_DP := 170.0
 ## Narrower than this (dp), the chips go under the action's name.
 const NARROW_DP := 520.0
 
-## Settings file (tests use their own).
-var path := UserSettings.PATH
+## Settings file the bindings are saved to (Settings.path; tests use
+## their own).
+var path := ""
 ## The button waiting for input, or null.
 var listening: Button
 var buttons := {}  # "action/slot" -> Button
 ## Chips under the names (narrow) or beside them.
 var stacked := false
-var _rows: Array[Dictionary] = []  # {line, chips}
+var _rows: Array[Dictionary] = []  # {row, line, chips}
 
 var _action := &""
 var _slot := InputRemap.Slot.KEYS
 
 
-func _init(settings_path := UserSettings.PATH) -> void:
+func _init(settings_path: String) -> void:
 	path = settings_path
 	name = "Remap"
 	theme_type_variation = &"SnugVBox"
-	var head := HBoxContainer.new()
-	add_child(head)
-	var title := Text.heading("Keyboard and controller")
+	var title := B.expand(Text.heading("Keyboard and controller")) as Label
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
-	var reset := Button.new()
-	reset.name = "Reset"
-	reset.text = "Reset to defaults"
-	reset.theme_type_variation = &"TextButton"
-	reset.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
-	reset.pressed.connect(reset_all)
-	head.add_child(reset)
+	add_child(B.hbox(&"", [title, B.named(B.button("Reset to defaults", &"TextButton", reset_all), "Reset")]))
 	for action: StringName in InputRemap.REMAPPABLE:
-		var label: String = InputRemap.LABELS.get(action, String(action).capitalize())
-		var row := VBoxContainer.new()
-		row.name = String(action)
-		row.theme_type_variation = &"SnugVBox"
-		add_child(row)
-		var line := HBoxContainer.new()
-		line.name = "Line"
-		row.add_child(line)
-		var l := Text.line(label)
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
-		line.add_child(l)
-		var chips := HBoxContainer.new()
-		chips.name = "Chips"
-		line.add_child(chips)
-		for slot in [InputRemap.Slot.KEYS, InputRemap.Slot.PAD]:
-			var b := Button.new()
-			b.name = "Keys" if slot == InputRemap.Slot.KEYS else "Pad"
-			b.theme_type_variation = &"ChipButton"
-			b.clip_text = true
-			b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			b.tooltip_text = "Change the %s for %s" % [
-				"key" if slot == InputRemap.Slot.KEYS else "controller button", label.to_lower()]
-			b.pressed.connect(listen.bind(action, slot))
-			chips.add_child(b)
-			buttons["%s/%d" % [action, slot]] = b
-		_rows.append({"row": row, "line": line, "chips": chips})
+		add_child(_row(action))
 	refresh()
+
+
+## One action: its name, then its key chip and controller chip.
+func _row(action: StringName) -> Control:
+	var label: String = InputRemap.LABELS.get(action, String(action).capitalize())
+	var l := B.expand(Text.line(label)) as Label
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
+	var chips := B.named(B.hbox(), "Chips") as HBoxContainer
+	for slot in [InputRemap.Slot.KEYS, InputRemap.Slot.PAD]:
+		var what := "key" if slot == InputRemap.Slot.KEYS else "controller button"
+		var b := B.button("", &"ChipButton", listen.bind(action, slot), "Change the %s for %s" % [what, label.to_lower()])
+		b.name = "Keys" if slot == InputRemap.Slot.KEYS else "Pad"
+		b.clip_text = true
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		chips.add_child(b)
+		buttons["%s/%d" % [action, slot]] = b
+	var line := B.named(B.hbox(&"", [l, chips]), "Line") as HBoxContainer
+	var row := B.named(B.vbox(&"Snug", [line]), String(action)) as VBoxContainer
+	_rows.append({"row": row, "line": line, "chips": chips})
+	return row
 
 
 func button(action: StringName, slot: InputRemap.Slot) -> Button:

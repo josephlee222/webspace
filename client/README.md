@@ -4,7 +4,10 @@ Godot 4.8 project for the 3D Webspace browser.
 
 | Folder | Contents |
 | --- | --- |
-| `shell/` | Browser UI: address bar, history, settings, loading screen |
+| `app/` | Composition root (`App`), Router, models' bases, services, settings, app data (places, tabs, commands) |
+| `screens/` | Screens the Router opens: start, address, history, settings, menu, download, error, debug (view + model each) |
+| `hud/` | In-space views: browser bar, chat, portal card, room notices, HUD layout |
+| `ui/` | Theme, UI kit and layout helpers; knows nothing of the app (see `docs/ui.md`) |
 | `runtime/` | Loads a space, owns avatars, portals and sync |
 | `avatar/` | Local controller, remote avatars, camera |
 | `input/` | Action map, touch sticks, gamepad |

@@ -194,21 +194,24 @@ static func when(unix: int, now := -1) -> String:
 		now = int(Time.get_unix_time_from_system())
 	var ago := now - unix
 	if ago < 60:
-		return "Just now"
+		return TranslationServer.translate("Just now")
 	if ago < 3600:
-		return "%d min ago" % (ago / 60)
+		return TranslationServer.translate("%d min ago") % (ago / 60)
 	var local_bias := int(Time.get_time_zone_from_system().get("bias", 0)) * 60
 	var today := (now + local_bias) / 86400
 	var day := (unix + local_bias) / 86400
 	if day == today:
-		return "%d h ago" % (ago / 3600)
+		return TranslationServer.translate("%d h ago") % (ago / 3600)
 	if day == today - 1:
-		return "Yesterday"
+		return TranslationServer.translate("Yesterday")
 	var d := Time.get_datetime_dict_from_unix_time(unix + local_bias)
 	if today - day < 7:
-		return ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d.weekday]
+		const DAYS := ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+		return TranslationServer.translate(DAYS[d.weekday])
 	const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-	return "%s %d" % [MONTHS[d.month - 1], d.day]
+	# Named parts: languages put the day first ("3 Mar") or last ("Mar 3").
+	return TranslationServer.translate("{month} {day}").format(
+		{month = TranslationServer.translate(MONTHS[d.month - 1]), day = d.day})
 
 
 ## The host (and port) of an address, for a card's second line.

@@ -37,6 +37,11 @@ check them, with no exceptions left (every allow-list is empty since S5).
 6. **Pictures and tests in the same PR.** A changed screen updates its
    baseline (`build.py screens --update`); a new one gets a fixture state, a
    test file and an audit entry (below).
+7. **Text a translator can reach.** Plain literals on controls need
+   nothing; built sentences translate their template
+   (`tr("Going in %.1f s") % left`), data is shown with `B.data()`, and the
+   template is regenerated with `build.py strings --update`
+   (Text and translation, below).
 
 ### Where code goes
 
@@ -250,6 +255,51 @@ Views are the scripts in `client/screens/` and `client/hud/`; models
 the kit rule. `ArchLint.ALLOWED` is empty since S5 (`test_arch_lint.gd`
 checks that it stays so): fix the code instead of allowing it. `gdformat` is not
 used: it would rewrite 114 of 147 scripts.
+
+### Text and translation
+
+English is the only language so far, but every string a person reads can be
+translated (UI structure plan, bundle S6). Godot translates the `text`,
+`placeholder_text` and `tooltip_text` of every Control when it draws them,
+so most UI text needs nothing:
+
+- **Plain literals** (`Text.title("History")`, `B.button("Clear", ...)`,
+  tooltips, dialog texts, schema labels) are translated by the control.
+- **Built sentences** translate the template before filling it:
+  `tr("Going in %.1f s") % left`, `tr("%s · not secure") % host`,
+  `tr_n("%d space", "%d spaces", n) % n`. Static functions use
+  `TranslationServer.translate(...)`. Never glue a sentence with `+`
+  (word order differs between languages): one template with `%s`, or named
+  parts with `.format()` (`"{month} {day}"`). Each phrase is one message:
+  "Left stick up", not "Left stick" + "up".
+- **Data** (space titles, addresses, people's and avatars' names, key names,
+  sizes, typed text, and text the code already translated and composed) is
+  shown with `B.data(control)` (`auto_translate_mode` off), so a catalogue
+  never "translates" a space called Settings. The kit does this itself
+  where it always shows data: browser tab titles (`TabRow.data_titles`),
+  menu titles and shortcut columns, address suggestions.
+- **Shortcuts in tooltips** come from `Commands.tooltip(id)` or
+  `B.shortcut_tip("Close", "Esc")`: the text is translated, the keys are
+  not, and `Cmd` replaces `Ctrl` on macOS.
+- **Developer text** stays English: logs, asserts, the HUD status line, and
+  the debug screens (`StringLint.DEV_ONLY`).
+
+Checks: `StringLint` (`client/ui/gallery/string_lint.gd`, run by `build.py
+lint`) flags `%` or `.format()` on an untranslated sentence
+(`untranslated_format`) and sentences joined with `+`
+(`untranslated_concat`). It also builds the translation template
+`client/i18n/messages.pot` (gettext; each message lists where it is used),
+and lint fails while the template is stale: run `python tools/build.py
+strings --update` and commit it. `test_strings.gd` renders every screen
+fixture state in a test language that wraps each template message in ⟦ ⟧ and
+fails on any visible text that is neither translated nor marked as data.
+
+Adding a language later: translate `messages.pot` into
+`client/i18n/<locale>.po` (Poedit, Weblate), add it under Project Settings >
+Localization > Translations, and let a setting pick the locale. Text built
+in code is filled when a view renders, so switching the locale while the app
+runs also has to re-render the open views (not built yet: there is one
+language).
 
 ## Theme and UI size
 

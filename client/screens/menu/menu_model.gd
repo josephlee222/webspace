@@ -35,14 +35,14 @@ func shows(id: StringName) -> bool:
 ## [[what, how]] for the Controls column.
 func controls() -> Array[PackedStringArray]:
 	var out: Array[PackedStringArray] = []
-	out.append(PackedStringArray(["Look", "Click, then move the mouse · or hold " +
-		InputRemap.describe(InputRemap.binding(InputActions.LOOK_DRAG, InputRemap.Slot.KEYS))]))
+	out.append(PackedStringArray(["Look", tr("Click, then move the mouse · or hold %s")
+		% InputRemap.describe(InputRemap.binding(InputActions.LOOK_DRAG, InputRemap.Slot.KEYS))]))
 	for action: StringName in InputRemap.REMAPPABLE:
 		var keys := InputRemap.describe(InputRemap.binding(action, InputRemap.Slot.KEYS))
 		var pad := InputRemap.binding(action, InputRemap.Slot.PAD)
 		out.append(PackedStringArray([InputRemap.LABELS.get(action, String(action)),
-			keys + ("  ·  " + InputRemap.describe(pad) if pad else "")]))
-	out.append(PackedStringArray(["Zoom", "Mouse wheel"]))
+			"%s  ·  %s" % [keys, InputRemap.describe(pad)] if pad else keys]))
+	out.append(PackedStringArray(["Zoom", tr("Mouse wheel")]))
 	for id in SHORTCUTS:
 		out.append(PackedStringArray([Commands.label(id), Commands.shortcut_text(id)]))
 	return out

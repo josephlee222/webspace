@@ -55,6 +55,7 @@ func add_item(id: StringName, text: String, icon_name := &"", shortcut := "", ch
 	keys.name = "Shortcut"
 	keys.theme_type_variation = &"MutedLabel"
 	keys.text = shortcut
+	keys.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # key names
 	keys.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 	keys.offset_left = -Ui.dp(140)
 	keys.offset_right = -Ui.dp(12)

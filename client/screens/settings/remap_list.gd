@@ -49,9 +49,10 @@ func _row(action: StringName) -> Control:
 	l.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
 	var chips := B.named(B.hbox(), "Chips") as HBoxContainer
 	for slot in [InputRemap.Slot.KEYS, InputRemap.Slot.PAD]:
-		var what := "key" if slot == InputRemap.Slot.KEYS else "controller button"
-		var b := B.button("", &"ChipButton", listen.bind(action, slot), "Change the %s for %s" % [what, label.to_lower()])
+		var tip := tr("Change the key for %s") if slot == InputRemap.Slot.KEYS else tr("Change the controller button for %s")
+		var b := B.button("", &"ChipButton", listen.bind(action, slot), tip % tr(label).to_lower())
 		b.name = "Keys" if slot == InputRemap.Slot.KEYS else "Pad"
+		B.data(b)  # key names, from InputRemap.describe() (translated there)
 		b.clip_text = true
 		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		chips.add_child(b)
@@ -146,7 +147,7 @@ func _input(event: InputEvent) -> void:
 	var clash := _used_elsewhere(action, InputRemap.binding(action, _slot))
 	cancel()
 	if clash != &"":
-		Toast.say(_toast_parent(), "Also used for %s" % InputRemap.LABELS.get(clash, String(clash)).to_lower())
+		Toast.say(_toast_parent(), tr("Also used for %s") % tr(InputRemap.LABELS.get(clash, String(clash))).to_lower())
 	rebound.emit(action)
 
 

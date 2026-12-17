@@ -37,7 +37,8 @@ func rows(section: String) -> Array[Dictionary]:
 		not Platform.is_mobile())
 
 
-## Values and labels for a CHOICE row: [values, labels].
+## Values and labels for a CHOICE row: [values, labels, labels_are_data].
+## Avatar names come from the avatar files (data); schema labels are text.
 func choices(entry: Dictionary) -> Array:
 	if entry.get("options") == &"avatars":
 		var values := []
@@ -45,8 +46,8 @@ func choices(entry: Dictionary) -> Array:
 		for n in AvatarCatalog.names():
 			values.append(String(n))
 			labels.append(String(n).capitalize())
-		return [values, labels]
-	return [Array(entry.values), PackedStringArray(entry.labels)]
+		return [values, labels, true]
+	return [Array(entry.values), PackedStringArray(entry.labels), false]
 
 
 func cache_bytes() -> int:
@@ -84,4 +85,4 @@ func identity_count() -> int:
 
 func version_text() -> String:
 	var version := str(ProjectSettings.get_setting("application/config/version", ""))
-	return "Version %s · Godot %s" % [version if version != "" else "dev", Engine.get_version_info().string]
+	return tr("Version %s · Godot %s") % [version if version != "" else "dev", Engine.get_version_info().string]

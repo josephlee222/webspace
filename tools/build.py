@@ -790,13 +790,26 @@ and commit the new baselines.</p>{''.join(rows)}
 
 def cmd_lint() -> None:
     """gdlint (gdtoolkit, tools/requirements.txt) and the UI structure rules
-    (UiLint, ArchLint) over the client's scripts."""
+    (UiLint, ArchLint, StringLint and a current translation template) over
+    the client's scripts."""
     if not shutil.which("gdlint"):
         sys.exit("gdlint is not on PATH: pip install -r tools/requirements.txt")
     run("gdlint", ".", cwd=CLIENT)
     g = godot()
     subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
     run(g, "--headless", "--path", CLIENT, "-s", "res://tests/screens/lint.gd")
+
+
+def cmd_strings(update: bool) -> None:
+    """Writes the translation template client/i18n/messages.pot from the UI
+    scripts (--update), or fails while it is stale (UI structure plan, S6;
+    docs/ui.md, Text and translation). `lint` checks it too."""
+    g = godot()
+    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
+    cmd = [g, "--headless", "--path", str(CLIENT), "-s", "res://tests/screens/strings.gd"]
+    if update:
+        cmd += ["--", "--update"]
+    run(*cmd)
 
 
 NEW_SCREEN_VIEW = """class_name {cls}Screen
@@ -1110,7 +1123,9 @@ def main() -> None:
     sc.add_argument("--update", action="store_true", help="write the new pictures as baselines instead of failing")
     sc.add_argument("--only", metavar="TEXT", help="only pictures whose name contains TEXT")
 
-    sub.add_parser("lint", help="gdlint and the UI structure rules (UiLint, ArchLint)")
+    sub.add_parser("lint", help="gdlint and the UI structure rules (UiLint, ArchLint, StringLint)")
+    st = sub.add_parser("strings", help="check the translation template client/i18n/messages.pot")
+    st.add_argument("--update", action="store_true", help="rewrite the template from the UI scripts")
     ns = sub.add_parser("new-screen", help="scaffold a screen: view, model, route and test (docs/ui.md)")
     ns.add_argument("name", help="lower_snake_case, like bookmarks")
     ns.add_argument("--layer", default="PAGE", choices=["SHEET", "PAGE", "DIALOG", "MENU"],
@@ -1162,6 +1177,8 @@ def main() -> None:
             cmd_screens(args.out, args.update, args.only)
         case "lint":
             cmd_lint()
+        case "strings":
+            cmd_strings(args.update)
         case "new-screen":
             cmd_new_screen(args.name, args.layer)
         case "package":

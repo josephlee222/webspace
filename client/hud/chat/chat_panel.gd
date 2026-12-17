@@ -321,6 +321,6 @@ func _show_room_ui(on: bool) -> void:
 
 func _refresh_people() -> void:
 	var n := model.people.size()
-	people_chip.text = "● %d here" % n
+	people_chip.text = tr("● %d here") % n
 	people_button.badge = n if compact else 0
 	people_sheet.render(model)

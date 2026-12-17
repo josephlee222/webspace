@@ -66,9 +66,11 @@ func refresh() -> void:
 	rows.clear()
 	_values.clear()
 	_index = -1
+	# Rows show data (titles, addresses); a source translates any label itself.
 	for s: Dictionary in source.call(text, ROWS):
 		var r := ListRow.make(s.text, s.get("detail", ""), s.get("icon", &""))
 		r.tooltip_text = s.value
+		r.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # titles and addresses: data
 		r.focus_mode = Control.FOCUS_NONE  # typing stays in the field
 		r.pressed.connect(_choose.bind(String(s.value)))
 		list.add_child(r)

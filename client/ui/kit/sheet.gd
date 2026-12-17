@@ -33,7 +33,7 @@ func _init() -> void:
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	head.add_child(title_label)
-	close_button = IconButton.make(&"x", "Close (Esc)", close)
+	close_button = IconButton.make(&"x", B.shortcut_tip("Close", "Esc"), close)
 	head.add_child(close_button)
 	content = VBoxContainer.new()
 	content.size_flags_vertical = Control.SIZE_EXPAND_FILL

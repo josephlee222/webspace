@@ -155,7 +155,7 @@ func open_uri(uri: String) -> bool:
 		return true
 	var known: Dictionary = Routes.ABOUT.get(page, {})
 	if known.is_empty() or not has_route(known.route):
-		Snackbar.say("There is no page called about:%s" % page, "", Callable(), Snackbar.SHORT)
+		Snackbar.say(tr("There is no page called about:%s") % page, "", Callable(), Snackbar.SHORT)
 		return true
 	var args := {}
 	if known.has("arg"):

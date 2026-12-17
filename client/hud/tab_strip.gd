@@ -18,12 +18,13 @@ func _init() -> void:
 	name = "TabStrip"
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	row = TabRow.new()
+	row.data_titles = true
 	row.name = "Row"
 	row.closable = true
 	row.max_tab_dp = MAX_TAB_DP
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(row)
-	add_button = IconButton.make(&"plus", "New tab (Ctrl+T)")
+	add_button = IconButton.make(&"plus", Commands.tooltip(&"new_tab"))
 	add_button.name = "NewTab"
 	add_child(add_button)
 
@@ -53,7 +54,7 @@ func refresh() -> void:
 	row.set_tab_count(tabs.count())
 	for i in tabs.count():
 		var t := tabs.tab(i)
-		row.set_tab(i, t.title if t.title != "" else "New tab", t.address)
+		row.set_tab(i, t.title if t.title != "" else tr("New tab"), t.address)
 	if tabs.current >= 0:
 		row.set_block_signals(true)
 		row.current = tabs.current

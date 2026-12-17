@@ -37,13 +37,15 @@ func _init() -> void:
 	panel.add_child(_column)
 	title_label = Text.line("", &"CaptionLabel")
 	title_label.visible = false
+	title_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # the thing's name: data
 	_column.add_child(title_label)
 	list = MenuList.new()
 	list.picked.connect(pick)
 	_column.add_child(list)
 
 
-## Shown above the items on phones (the thing the menu is about).
+## Shown above the items on phones (the thing the menu is about, such as a
+## space's title: shown as is, never translated).
 var title: String:
 	get:
 		return title_label.text

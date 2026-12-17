@@ -56,11 +56,11 @@ func _init(model: SpaceModel = null) -> void:
 	address.submitted.connect(submitted.emit)
 	address.edit.focus_entered.connect(typing_changed.emit.bind(true))
 	address.edit.focus_exited.connect(typing_changed.emit.bind(false))
-	star_button = IconButton.make(&"star", "Bookmark this space (Ctrl+D)", star_pressed.emit)
+	star_button = IconButton.make(&"star", _star_tip(false), star_pressed.emit)
 	_star_tint = star_button.modulate
 	pill = TitlePill.new()
 	pill.pressed.connect(pill_pressed.emit)
-	menu_button = B.named(IconButton.make(&"ellipsis", "Menu (Esc)", menu_pressed.emit), "Menu")
+	menu_button = B.named(IconButton.make(&"ellipsis", B.shortcut_tip("Menu", "Esc"), menu_pressed.emit), "Menu")
 	menu_button.style = &"ChipButton"
 	B.add(self, [back_button, forward_button, reload_button, home_button, secure_badge, pill, address,
 		star_button, menu_button])
@@ -117,4 +117,8 @@ func _paint_star() -> void:
 	star_button.disabled = space.bookmark_address(shown) == ""
 	var on := space.is_bookmarked(shown)
 	star_button.modulate = Ui.color(&"warn") if on else _star_tint
-	star_button.tooltip_text = "Remove bookmark (Ctrl+D)" if on else "Bookmark this space (Ctrl+D)"
+	star_button.tooltip_text = _star_tip(on)
+
+
+func _star_tip(on: bool) -> String:
+	return B.shortcut_tip("Remove bookmark" if on else "Bookmark this space", Commands.shortcut_text(&"bookmark"))

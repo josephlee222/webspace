@@ -33,6 +33,13 @@ var closable := false:
 		for b in buttons:
 			_set_close_button(b)
 		_refresh()
+## Tab titles are data (page titles), shown as they are rather than
+## translated (B.data); labels such as section names are translated.
+var data_titles := false:
+	set(v):
+		data_titles = v
+		for b in buttons:
+			_set_translation(b)
 ## Widest a tab may grow, in dp; 0 = no cap (tabs share the width).
 var max_tab_dp := 0.0:
 	set(v):
@@ -95,6 +102,7 @@ func add_tab(text: String, icon_name := &"", tip := "") -> Button:
 	b.focus_mode = Control.FOCUS_ALL
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.tooltip_text = tip
+	_set_translation(b)
 	b.focus_entered.connect(func() -> void: _scroll.ensure_control_visible(b))
 	b.accessibility_name = text if text != "" else tip
 	b.pressed.connect(func() -> void:
@@ -131,7 +139,7 @@ func set_tab(i: int, text: String, tip := "") -> void:
 	b.accessibility_name = text if text != "" else tip
 	var close := b.get_node_or_null(^"Close") as IconButton
 	if close:
-		close.tooltip_text = "Close %s" % text if text != "" else "Close tab"
+		close.tooltip_text = tr("Close %s") % text if text != "" else tr("Close tab")
 		close.accessibility_name = close.tooltip_text
 	_refresh()
 	_place_bar.call_deferred(false)
@@ -167,11 +175,16 @@ func set_tab_count(count: int) -> void:
 		add_tab("")
 
 
+func _set_translation(b: Button) -> void:
+	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED if data_titles else Node.AUTO_TRANSLATE_MODE_INHERIT
+
+
 func _set_close_button(b: Button) -> void:
 	var close := b.get_node_or_null(^"Close") as IconButton
 	if closable and close == null:
 		close = IconButton.make(&"x", "Close tab")
 		close.name = "Close"
+		close.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_ALWAYS  # also under a data title
 		close.icon_size = 16.0
 		close.focus_mode = Control.FOCUS_ALL  # Right from a tab reaches its close button
 		close.pressed.connect(func() -> void: tab_close_requested.emit(buttons.find(b)))

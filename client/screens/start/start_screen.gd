@@ -46,7 +46,7 @@ func build() -> void:
 	logo = TextureRect.new()
 	logo.texture = Ui.icon(&"box", 30)
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	var settings := B.named(IconButton.make(&"settings", "Settings (Ctrl+,)", model.open_settings), "Settings")
+	var settings := B.named(IconButton.make(&"settings", Commands.tooltip(&"settings"), model.open_settings), "Settings")
 	var head := B.hbox(&"", [logo, B.expand(Text.title("Webspace")), settings])
 
 	address = B.named(TextField.new(), "Address")
@@ -59,7 +59,7 @@ func build() -> void:
 
 	bookmarks_flow = B.flow()
 	bookmarks_box = B.named(B.vbox(&"", [_section_head("Bookmarks"), bookmarks_flow]), "Bookmarks")
-	history_button = B.named(IconButton.make(&"history", "History (Ctrl+H)", model.open_history, "History"), "History")
+	history_button = B.named(IconButton.make(&"history", Commands.tooltip(&"history"), model.open_history, "History"), "History")
 	recent_grid = B.grid(4)
 	recent_empty = EmptyState.make(&"history", "No spaces yet", "Spaces you open show up here, with a picture of where you were.")
 	var recent_box := B.named(B.vbox(&"", [_section_head("Recent", history_button), recent_grid, recent_empty]), "Recent")
@@ -131,7 +131,7 @@ func focus_address() -> void:
 
 
 func _bookmark_chip(b: Dictionary) -> Card:
-	var chip := Card.new()
+	var chip := B.data(Card.new()) as Card  # bookmark title and address: data
 	chip.theme_type_variation = &"ChipCard"
 	chip.tooltip_text = b.address
 	# A round dot in the space's colour with a star (a Thumbnail with no
@@ -154,7 +154,7 @@ func _bookmark_chip(b: Dictionary) -> Card:
 
 ## A recent card from a StartModel.card() row.
 func _recent_card(e: Dictionary) -> Card:
-	var card := Card.new()
+	var card := B.data(Card.new()) as Card  # title, address, when: data
 	card.tooltip_text = e.address
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# The picture on top of the card, in the space's colour until it

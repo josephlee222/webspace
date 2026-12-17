@@ -76,6 +76,23 @@ const char* error_code(core::ManifestError e) {
     return "unknown";
 }
 
+// environment.skybox, only the parts the space set (look["skybox"]).
+Dictionary skybox_to_dict(const core::Skybox& s) {
+    Dictionary d;
+    if (!s.preset.empty()) d["preset"] = to_godot(s.preset);
+    if (!s.horizon.empty()) d["horizon"] = to_godot(s.horizon);
+    Dictionary clouds;
+    if (s.clouds.cover) clouds["cover"] = *s.clouds.cover;
+    if (s.clouds.speed) clouds["speed"] = *s.clouds.speed;
+    if (!s.clouds.color.empty()) clouds["color"] = to_godot(s.clouds.color);
+    if (!clouds.is_empty()) d["clouds"] = clouds;
+    Dictionary time;
+    if (s.hour) time["hour"] = *s.hour;
+    if (s.cycle_minutes) time["cycle_minutes"] = *s.cycle_minutes;
+    if (!time.is_empty()) d["time"] = time;
+    return d;
+}
+
 // Only the parts the space set, so GDScript can tell "unset" from a value.
 Dictionary look_to_dict(const core::Look& l) {
     auto put_colour = [](Dictionary& d, const char* key, const std::string& v) {
@@ -134,7 +151,12 @@ Dictionary manifest_to_dict(const core::Manifest& m) {
     d["gravity"] = m.gravity;
     d["sky"] = m.sky ? to_godot(m.sky->str()) : String();
     d["accent"] = to_godot(m.accent);
-    d["look"] = look_to_dict(m.look);
+    Dictionary look = look_to_dict(m.look);
+    if (m.skybox) look["skybox"] = skybox_to_dict(*m.skybox);
+    d["look"] = look;
+    godot::PackedStringArray faces;
+    for (const auto& f : m.sky_faces) faces.push_back(to_godot(f.str()));
+    d["sky_faces"] = faces;
     d["realtime_session"] = m.realtime_session ? to_godot(m.realtime_session->str()) : godot::String();
     d["auth_mode"] = to_godot(m.auth_mode);
     godot::PackedStringArray origins;

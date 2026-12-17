@@ -72,7 +72,7 @@ Positions are metres: +Y up, -Z forward (north). Yaw is degrees; 0 faces -Z.
 | Field | Meaning |
 | --- | --- |
 | `format`, `version` | Always `"webspace-voxspace"` and `1`. A reader refuses versions it does not know |
-| `manifest` | Copied into `space.json` (everything but `format` and `scene`): `title`, `description`, `spawn`, `environment` (sky colours, sun, ambient, fog, edges; see [authoring.md](authoring.md#4-write-spacejson)), `realtime` |
+| `manifest` | Copied into `space.json` (everything but `format` and `scene`): `title`, `description`, `spawn`, `environment` (sky colours, sun, ambient, fog, edges, and the drawn sky `skybox`, see [sky.md](sky.md); new spaces start with the `pastel` preset and `hills`), `realtime` |
 | `budget.triangles` | Most triangles the built scene may have (default 160 000) |
 | `materials` | Optional: the look of the material kinds (`voxel`, `water`, `glow`), as in `voxmesh.DEFAULT_MATERIALS` |
 | `layers[]` | Cube layers, drawn in order |

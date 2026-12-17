@@ -72,3 +72,10 @@ textures/streaming/enabled=false
 textures/streaming/memory_budget_enabled=true
 textures/streaming/memory_budget_mb=512
 textures/streaming/memory_budget_mb.mobile=256
+
+[shader_globals]
+
+ws_cloud_offset={
+"type": "vec2",
+"value": Vector2(0, 0)
+}

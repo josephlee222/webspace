@@ -134,6 +134,7 @@ void RoomConnection::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_state"), &RoomConnection::get_state);
     ClassDB::bind_method(D_METHOD("get_your_id"), &RoomConnection::get_your_id);
     ClassDB::bind_method(D_METHOD("get_rtt_ms"), &RoomConnection::get_rtt_ms);
+    ClassDB::bind_method(D_METHOD("get_server_time_ms"), &RoomConnection::get_server_time_ms);
     ClassDB::bind_method(D_METHOD("get_public_key"), &RoomConnection::get_public_key);
     ClassDB::bind_method(D_METHOD("get_stats"), &RoomConnection::get_stats);
     ClassDB::bind_method(D_METHOD("pause", "grace_ms"), &RoomConnection::pause);
@@ -173,6 +174,8 @@ bool RoomConnection::start(const String& session_url, const String& space_path, 
         state_ = core::RoomState::Idle;
         your_id_ = 0;
         rtt_ms_ = -1;
+        clock_offset_us_ = 0;
+        has_clock_ = false;
         stats_ = {};
         key_ = client_->public_key();
     }
@@ -235,6 +238,8 @@ void RoomConnection::run() {
             state_ = client_->state();
             your_id_ = client_->your_id();
             rtt_ms_ = client_->rtt_ms();
+            clock_offset_us_ = client_->clock_offset_us();
+            has_clock_ = client_->has_clock();
             tick_rate_ = client_->tick_rate();
             stats_ = client_->stats();
         }
@@ -368,6 +373,11 @@ String RoomConnection::get_state() const {
 int64_t RoomConnection::get_your_id() const {
     std::lock_guard lock(mu_);
     return your_id_;
+}
+
+int64_t RoomConnection::get_server_time_ms() const {
+    std::lock_guard lock(mu_);
+    return has_clock_ ? (now_us() + clock_offset_us_) / 1000 : 0;
 }
 
 int64_t RoomConnection::get_rtt_ms() const {

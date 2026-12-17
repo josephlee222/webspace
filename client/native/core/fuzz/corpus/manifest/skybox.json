@@ -1,0 +1,1 @@
+{"format":"webspace/1","title":"Sky","scene":{"url":"s.glb"},"environment":{"sky":"old.png","skybox":{"preset":"pastel","horizon":"hills","clouds":{"cover":0.4,"speed":1,"color":"#ffffff"},"time":{"hour":17.5,"cycle_minutes":20},"image":"sky.ktx2","cubemap":["px.ktx2","nx.ktx2","py.ktx2","ny.ktx2","pz.ktx2","nz.ktx2"]}}}

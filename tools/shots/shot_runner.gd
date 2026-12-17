@@ -8,6 +8,10 @@ var root: Window
 var _out := ""
 ## Where to write the space's thumbnail (first view, THUMB size), or "".
 var _thumb := ""
+## Hours of the day to render a skybox space at (arg "hours=13,18.5,0");
+## empty = the space's own sky only.
+var _hours: Array[float] = []
+var _look: SpaceEnvironment
 var _tree: SceneTree
 
 ## A space's thumbnail size (the app's Places.THUMB_SIZE).
@@ -19,7 +23,12 @@ func start(tree: SceneTree, args: PackedStringArray) -> void:
 	root = tree.root
 	_out = args[2]
 	root.size = Vector2i(int(args[3]), int(args[4]))
-	_thumb = args[5] if args.size() > 5 else ""
+	for a in args.slice(5):
+		if a.begins_with("hours="):
+			for h in a.trim_prefix("hours=").split(",", false):
+				_hours.append(clampf(float(h), 0.0, 24.0))
+		else:
+			_thumb = a
 	await _run(args[0], args[1])
 
 
@@ -35,11 +44,14 @@ func _run(views_path: String, folder: String) -> void:
 		root.add_child(n)
 	app.free()
 	var look := SpaceEnvironment.new()
+	_look = look
 	root.add_child(look)
 	look.attach(world_env, sun)
 	var env: Dictionary = manifest.get("environment", {})
 	var sky_url := String(env.get("sky", ""))
 	look.apply({"look": env, "sky": sky_url})
+	if not env.has("skybox"):
+		_hours.clear()
 	if sky_url != "":
 		var shown := [false]
 		look.sky_image_shown.connect(func(_url: String) -> void: shown[0] = true)
@@ -63,6 +75,21 @@ func _run(views_path: String, folder: String) -> void:
 
 	var stats := {}
 	var space := String(views.get("space", folder.get_file()))
+	if _hours.is_empty():
+		await _views(views, space, camera, "", stats)
+	for h in _hours:
+		# The space's sky at that hour, as a timed skybox shows it.
+		var timed := env.duplicate(true)
+		timed.skybox["time"] = {"hour": h}
+		look.apply({"look": timed, "sky": sky_url})
+		await _views(views, space, camera, "-h%s" % String.num(h, 1).replace(".", "_"), stats)
+	var f := FileAccess.open(_out.path_join("%s-stats.json" % space), FileAccess.WRITE)
+	f.store_string(JSON.stringify(stats, "  ") + "\n")
+	f.close()
+	_tree.quit(0)
+
+
+func _views(views: Dictionary, space: String, camera: Camera3D, suffix: String, stats: Dictionary) -> void:
 	for v: Dictionary in views.get("views", []):
 		var eye := Vector3(v.eye[0], v.eye[1], v.eye[2])
 		var target := Vector3(v.target[0], v.target[1], v.target[2])
@@ -71,7 +98,7 @@ func _run(views_path: String, folder: String) -> void:
 		for i in SETTLE_FRAMES:
 			await _tree.process_frame
 		await RenderingServer.frame_post_draw
-		var name := "%s-%s.png" % [space, v.name]
+		var name := "%s-%s%s.png" % [space, v.name, suffix]
 		var img := root.get_texture().get_image()
 		img.save_png(_out.path_join(name))
 		if _thumb != "" and stats.is_empty():
@@ -81,12 +108,9 @@ func _run(views_path: String, folder: String) -> void:
 			img.resize(THUMB.x, THUMB.y, Image.INTERPOLATE_CUBIC)
 			img.save_png(_thumb)
 			print("shots: thumbnail %s" % _thumb)
-		stats[v.name] = {
+		var key: String = v.name + suffix
+		stats[key] = {
 			"triangles": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
 			"draw_calls": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		}
-		print("shots: %s  %d triangles, %d draw calls" % [name, stats[v.name].triangles, stats[v.name].draw_calls])
-	var f := FileAccess.open(_out.path_join("%s-stats.json" % space), FileAccess.WRITE)
-	f.store_string(JSON.stringify(stats, "  ") + "\n")
-	f.close()
-	_tree.quit(0)
+		print("shots: %s  %d triangles, %d draw calls" % [name, stats[key].triangles, stats[key].draw_calls])

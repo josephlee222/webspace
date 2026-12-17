@@ -61,6 +61,10 @@ The debug menu (`-- --debug-overlay`, F3 or a three-finger tap; see docs/ui.md) 
 
 Each change needs 2 m past the edge, so an avatar on the line does not flicker.
 
+## Sky (`client/runtime/sky/`, v0.2 M8)
+
+The drawn sky's cost per quality tier (cloud pass resolution, sky lighting cubemap, how often a timed sky moves) is in [sky.md](sky.md#cost-on-phones). Budget: under 0.5 ms for the sky on a Pixel 4a 5G at Medium. Clouds drift through a global shader uniform, so they never re-render the lighting cubemap.
+
 ## Shaders and textures
 
 - **Shader baker:** on for the Windows and Android presets, so first frames don't stall on shader compilation. Headless Godot cannot bake, so `build.py export` runs the editor with Vulkan on a virtual display (`xvfb-run` and `mesa-vulkan-drivers` on Linux; CI installs both) and fails if baking did not run. iOS needs Metal shaders, which only a macOS host can bake, so its preset has the baker off. Set `WEBSPACE_NO_BAKE=1` to export without baking.

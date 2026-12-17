@@ -22,7 +22,11 @@
         "color": "#e8f0ff",
         "energy": 0.6
       },
-      "edges": "crisp"
+      "edges": "crisp",
+      "skybox": {
+        "preset": "pastel",
+        "horizon": "hills"
+      }
     }
   },
   "budget": {

@@ -59,6 +59,8 @@ const ENTRIES := [
 		min = 0.5, max = 1.0, step = 0.05, format = "percent"},
 	{key = UserSettings.FRAME_RATE, default = "auto", section = "Display", group = "Performance", kind = Kind.CHOICE, label = "Frame rate",
 		values = ["auto", "30", "60", "max"], labels = ["Auto", "30", "60", "Max"]},
+	{key = UserSettings.ANIMATED_SKY, default = true, section = "Display", group = "Performance", kind = Kind.TOGGLE, label = "Animated sky",
+		help = "Clouds drift across the sky (not on Low quality)"},
 	{key = UserSettings.SHOW_FPS, default = false, section = "Display", group = "Performance", kind = Kind.TOGGLE, label = "Show frame rate"},
 	# Controls
 	{key = UserSettings.LOOK_SPEED, default = 1.0, section = "Controls", group = "Looking", kind = Kind.SLIDER, label = "Look speed",

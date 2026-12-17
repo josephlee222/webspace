@@ -1,7 +1,13 @@
 class_name SpaceEnvironment
 extends Node
 ## A space's sky and light (manifest environment.sky, sky_colors, sun,
-## ambient, fog and edges; voxel plan VX-1).
+## ambient, fog and edges; voxel plan VX-1), and the drawn sky of
+## environment.skybox (v0.2 M8: SpaceSky, SkyPresets).
+##
+## A space with a skybox gets the webspace_sky shader: a preset look with
+## the space's own fields on top, ticked here when its day cycles or its
+## clouds drift. `clock` gives the time (the room's server clock in a room,
+## so everyone sees the same hour), `set_quality` the tier.
 ##
 ## The app's own look (WorldEnvironment and Sun in app.tscn) is the
 ## default: every part a manifest leaves out keeps it, and reset() puts all
@@ -17,21 +23,40 @@ extends Node
 signal edges_changed(crisp: bool)
 ## A sky image is showing (tests, the debug menu).
 signal sky_image_shown(url: String)
+## How dark the drawn sky is, 0 (day) to 1 (night); lamps follow it (M8-B).
+signal darkness_changed(amount: float)
 
 ## Sky images larger than this, on either side or in bytes, are not shown.
 const MAX_SKY_SIDE := 8192
 const MAX_SKY_BYTES := 32 * 1024 * 1024
+const CUBEMAP_SHADER := preload("res://runtime/sky/sky_cubemap.gdshader")
 
 var world: WorldEnvironment
 var sun: DirectionalLight3D
 ## The look in force: the manifest's "look" dictionary ({} = app defaults).
 var look: Dictionary = {}
 var crisp_edges := false
+## The open space's drawn sky (environment.skybox), or null.
+var space_sky: SpaceSky
+## func() -> float, Unix seconds: the device clock, or the room's.
+var clock: Callable = Time.get_unix_time_from_system
+## Settings > Display > Animated sky: off keeps the clouds still.
+var animated := true
+var quality_tier: SpaceSky.Tier = SpaceSky.Tier.HIGH
+var darkness := 0.0
 
 var _base_env: Environment
 var _base_sun := {}
 var _sky_url := ""  # the image the open space wants
 var _decode_task := -1
+var _faces_url := ""  # the first cubemap face the open space wants
+var _cloud_offset := Vector2.ZERO
+var _clock_left := 0.0
+var _drift_left := 0.0
+
+
+func _ready() -> void:
+	set_process(false)
 
 
 ## Takes the app's WorldEnvironment and Sun; their settings now are the
@@ -48,6 +73,11 @@ func attach(world_environment: WorldEnvironment, light: DirectionalLight3D) -> v
 	}
 
 
+## Settings > Display > Animated sky (the app calls this).
+func bind_settings() -> void:
+	Settings.on(UserSettings.ANIMATED_SKY, func(v: Variant) -> void: animated = bool(v))
+
+
 ## Shows a space's look: the manifest dictionary from SpaceNavigator
 ## (keys "look" and "sky"; both optional).
 func apply(manifest: Dictionary) -> void:
@@ -56,19 +86,31 @@ func apply(manifest: Dictionary) -> void:
 	reset()
 	look = manifest.get("look", {})
 	_sky_url = String(manifest.get("sky", ""))
+	var faces: PackedStringArray = manifest.get("sky_faces", PackedStringArray())
+	_faces_url = faces[0] if faces.size() == 6 else ""
+	_set_edges(String(look.get("edges", "")) == "crisp")
+	if look.has("skybox"):
+		space_sky = SpaceSky.from_look(look, quality_tier)
+		_own_environment()
+		_tick_sky()
+		set_process(space_sky.moving() or space_sky.drift_interval() >= 0.0)
+		return
 	if look.has("sky_colors") or look.has("ambient") or look.has("fog"):
 		var env := _own_environment()
 		_apply_sky_colors(env, look.get("sky_colors", {}))
 		_apply_ambient(env, look.get("ambient", {}))
 		_apply_fog(env, look.get("fog", {}))
 	_apply_sun(look.get("sun", {}))
-	_set_edges(String(look.get("edges", "")) == "crisp")
 
 
 ## Back to the app's own look (start page, a closed space).
 func reset() -> void:
 	look = {}
 	_sky_url = ""
+	_faces_url = ""
+	space_sky = null
+	set_process(false)
+	_set_darkness(0.0)
 	if world == null:
 		return
 	world.environment = _base_env
@@ -89,8 +131,86 @@ func show_sky_image(url: String, path: String) -> void:
 	_decode_task = WorkerThreadPool.add_task(_decode_task_body.bind(url, path), false, "sky image")
 
 
+## SpaceRuntime.sky_faces_ready: the six cubemap faces (+X -X +Y -Y +Z -Z)
+## are decoded on a worker thread, then shown if the space is still open.
+func show_sky_faces(urls: PackedStringArray, paths: PackedStringArray) -> void:
+	if urls.size() != 6 or paths.size() != 6 or urls[0] != _faces_url:
+		return
+	_wait_for_decode()
+	_decode_task = WorkerThreadPool.add_task(_decode_faces_body.bind(urls[0], paths), false, "sky faces")
+
+
+## The quality tier (QualityManager.tier_changed): the sky's shader
+## variant, lighting cubemap and how often it moves.
+func set_quality(tier: int) -> void:
+	quality_tier = tier as SpaceSky.Tier
+	if space_sky:
+		space_sky.set_tier(quality_tier)
+		_tick_sky()
+		set_process(space_sky.moving() or space_sky.drift_interval() >= 0.0)
+
+
+func _process(delta: float) -> void:
+	if space_sky == null:
+		set_process(false)
+		return
+	if space_sky.moving():
+		_clock_left -= delta
+		if _clock_left <= 0.0:
+			_tick_sky()
+	var every := space_sky.drift_interval()
+	if animated and every >= 0.0:
+		_drift_left -= delta
+		if _drift_left <= 0.0:
+			_cloud_offset = space_sky.drift(_cloud_offset, maxf(every, delta))
+			_drift_left = every
+
+
+## Shows the drawn sky at the clock's time.
+func _tick_sky() -> void:
+	if space_sky == null or world == null:
+		return
+	_clock_left = space_sky.clock_interval()
+	space_sky.apply(space_sky.look_at(float(clock.call())), _own_environment(), sun)
+	_set_darkness(space_sky.darkness())
+
+
+func _set_darkness(amount: float) -> void:
+	if not is_equal_approx(amount, darkness):
+		darkness = amount
+		darkness_changed.emit(amount)
+
+
 func _exit_tree() -> void:
 	_wait_for_decode()
+
+
+func _decode_faces_body(url: String, paths: PackedStringArray) -> void:
+	var images: Array[Image] = []
+	for p in paths:
+		var img := decode_sky(p)
+		if img == null or (not images.is_empty() and (img.get_size() != images[0].get_size()
+				or img.get_format() != images[0].get_format() or img.get_width() != img.get_height())):
+			images.clear()
+			break
+		images.append(img)
+	_faces_decoded.call_deferred(url, images)
+
+
+func _faces_decoded(url: String, images: Array[Image]) -> void:
+	_wait_for_decode()
+	if images.size() != 6 or url != _faces_url or world == null:
+		return
+	var cube := Cubemap.new()
+	if cube.create_from_images(images) != OK:
+		return
+	var material := ShaderMaterial.new()
+	material.shader = CUBEMAP_SHADER
+	material.set_shader_parameter(&"faces", cube)
+	var sky := Sky.new()
+	sky.sky_material = material
+	_show_image_sky(sky)
+	sky_image_shown.emit(url)
 
 
 func _decode_task_body(url: String, path: String) -> void:
@@ -106,10 +226,20 @@ func _sky_decoded(url: String, img: Image) -> void:
 	material.panorama = ImageTexture.create_from_image(img)
 	var sky := Sky.new()
 	sky.sky_material = material
+	_show_image_sky(sky)
+	sky_image_shown.emit(url)
+
+
+## An image sky (panorama or cubemap) replaces the drawn one; a skybox's
+## light, ambient and fog stay.
+func _show_image_sky(sky: Sky) -> void:
 	var env := _own_environment()
+	if space_sky:
+		space_sky.replaced = true
+		sky.radiance_size = space_sky.sky.radiance_size
+		sky.process_mode = space_sky.sky.process_mode
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	sky_image_shown.emit(url)
 
 
 func _wait_for_decode() -> void:

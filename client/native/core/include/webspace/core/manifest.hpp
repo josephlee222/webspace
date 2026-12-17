@@ -78,6 +78,23 @@ struct Look {
     std::string edges;
 };
 
+// environment.skybox: the app's sky shader (presets, clouds, horizon,
+// time of day) and image skies (one panorama or six cubemap faces). It is a
+// separate object because v0.1 apps refuse a manifest whose environment.sky
+// is not a string; they skip skybox and draw their old gradient. A preset
+// or horizon this client does not know is left empty (newer manifests).
+struct Skybox {
+    std::string preset;  // day, pastel, sunset, night, overcast, or empty
+    struct Clouds {
+        std::optional<double> cover;  // 0..1
+        std::optional<double> speed;  // 0..10, 1 = a gentle breeze
+        std::string color;
+    } clouds;
+    std::string horizon;                  // hills, city, trees, none, or empty
+    std::optional<double> hour;           // 0..24, where the sun (and moon) stand
+    std::optional<double> cycle_minutes;  // 0..1440; above 0, a day lasts this long
+};
+
 struct Manifest {
     Url url;  // where the manifest came from (after redirects)
     std::string title;
@@ -88,7 +105,12 @@ struct Manifest {
     std::vector<ManifestChunk> chunks;
     std::string spawn;
     double gravity = -9.81;
+    // The sky image to show: environment.skybox.image if given, else the
+    // v0.1 environment.sky. Empty when sky_faces is set.
     std::optional<Url> sky;
+    // environment.skybox.cubemap: six faces, +X -X +Y -Y +Z -Z (or none).
+    std::vector<Url> sky_faces;
+    std::optional<Skybox> skybox;
     // The space's UI accent colour, "#rrggbb" (lower case), or empty. The
     // client checks it for contrast and the person can turn it off.
     std::string accent;

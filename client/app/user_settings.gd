@@ -55,6 +55,7 @@ const HAPTICS := "webspace/haptics"
 const CRASH_SERVER := "webspace/crash_server"
 ## Chat lines over the world: "all", "mentions" or "off" (ChatModel.OVERLAY_*).
 const CHAT_OVERLAY := "webspace/chat_overlay"
+const ANIMATED_SKY := "webspace/animated_sky"
 
 ## Key -> default, from SettingsSchema (one place for defaults).
 # gdlint:ignore = class-variable-name

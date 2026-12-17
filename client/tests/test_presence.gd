@@ -125,6 +125,10 @@ func test_two_people_see_each_other_and_chat() -> void:
 	assert_eq(pb.state, "joined")
 	await _until(func() -> bool: return pa.users().size() == 2 and pb.users().size() == 2, 5.0)
 	assert_eq(pb.user_name(pa.your_id), "Ada")
+	# Both read the room's clock (the sky's shared hour): here the same machine's.
+	assert_gt(pa.room.get_server_time_ms(), 0)
+	assert_almost_eq(pa.now_unix(), Time.get_unix_time_from_system(), 2.0)
+	assert_almost_eq(pa.now_unix(), pb.now_unix(), 0.5)
 
 	# Bo sees Ada, interpolated towards where she walks.
 	await _until(func() -> bool: return pb.remote(pa.your_id) != null, 5.0)

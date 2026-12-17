@@ -91,6 +91,7 @@ Save it as `scene.glb` in a folder named after the space, for example `spaces/lo
 | `environment.sun` | | `{ "yaw", "elevation", "color", "energy", "shadows" }`: the sun's direction in degrees (yaw -360 to 360 turns it around the up axis, 0 shines towards -Z; elevation 0 to 90 above the horizon), its colour, brightness (0 to 16, default 1) and whether it casts shadows |
 | `environment.ambient` | | `{ "color", "energy" }`: light that fills the shadows (energy 0 to 16) |
 | `environment.fog` | | `{ "color", "density" }`: distance fog; density 0 to 1, around 0.002 to 0.01 for haze |
+| `environment.skybox` | | The app's drawn sky (v0.2): a preset, clouds, a horizon silhouette and the time of day, or your own panorama or cubemap. See [sky.md](sky.md) |
 | `environment.edges` | | `"crisp"` for blocky or voxel art: phones that can afford it smooth the hard edges (MSAA); `"smooth"` (default) leaves it to the device |
 | `environment.accent` | | `#rrggbb`: buttons and links take this colour while people are in the space (skipped if hard to read; people can turn space colours off) |
 | `minClient` | | Oldest app version that can open the space, e.g. `"0.2.0"` |

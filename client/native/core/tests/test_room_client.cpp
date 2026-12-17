@@ -204,6 +204,8 @@ TEST_CASE("RoomClient reports corrections, chat and Pong timing", "[room]") {
     r.step();
     REQUIRE(r.ws.sent_of(wp::Message::Chat).back()->message_as_Chat()->text()->str() == "hi all");
 
+    // The Welcome gave a first clock (its server_time_us is 1000).
+    REQUIRE(r.client.has_clock());
     const uint64_t sent = static_cast<uint64_t>(r.now);
     r.now += 80 * kMs;
     r.ws.inbox.push_back(r.frames.pong(sent, sent + 5'000'000));

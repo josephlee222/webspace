@@ -3,6 +3,9 @@ package space
 import (
 	"encoding/json"
 	"fmt"
+	"image"
+	_ "image/jpeg" // sky image sizes
+	_ "image/png"
 	"maps"
 	"math"
 	"net/url"
@@ -41,6 +44,20 @@ var envObjects = map[string]map[string]*numberRange{
 // EdgeStyles are the values of environment.edges the client knows.
 var EdgeStyles = []string{"crisp", "smooth"}
 
+// SkyPresets and SkyHorizons are the environment.skybox values the client
+// knows (client/runtime/sky/sky_presets.gd). Others are notes, not
+// problems: a client that does not know one falls back to its default.
+var (
+	SkyPresets  = []string{"day", "pastel", "sunset", "night", "overcast"}
+	SkyHorizons = []string{"hills", "city", "trees", "none"}
+)
+
+// skyboxNumbers lists the numeric fields of environment.skybox objects.
+var skyboxNumbers = map[string]map[string]numberRange{
+	"clouds": {"cover": {0, 1}, "speed": {0, 10}},
+	"time":   {"hour": {0, 24}, "cycle_minutes": {0, 1440}},
+}
+
 func checkEnvironment(root *os.Root, raw json.RawMessage, rep *Report) {
 	if len(raw) == 0 || string(raw) == "null" {
 		return
@@ -73,6 +90,9 @@ func checkEnvironment(root *os.Root, raw json.RawMessage, rep *Report) {
 		} else if !slices.Contains(EdgeStyles, edges) {
 			rep.Notes = append(rep.Notes, fmt.Sprintf("environment.edges %q is not one of %v; clients ignore it", edges, EdgeStyles))
 		}
+	}
+	if v, ok := env["skybox"]; ok {
+		checkSkybox(root, v, rep)
 	}
 	for _, name := range slices.Sorted(maps.Keys(envObjects)) { // problems in a stable order
 		v, ok := env[name]
@@ -108,6 +128,106 @@ func checkEnvironment(root *os.Root, raw json.RawMessage, rep *Report) {
 		}
 	}
 }
+
+// checkSkybox checks environment.skybox (v0.2): the client refuses the
+// whole space when a field has the wrong type or range, so these are
+// problems; unknown names are notes.
+func checkSkybox(root *os.Root, raw json.RawMessage, rep *Report) {
+	const where = "environment.skybox"
+	var box map[string]json.RawMessage
+	if json.Unmarshal(raw, &box) != nil || box == nil {
+		rep.addf("%s must be an object", where)
+		return
+	}
+	for _, f := range []struct {
+		key   string
+		known []string
+	}{{"preset", SkyPresets}, {"horizon", SkyHorizons}} {
+		v, ok := box[f.key]
+		if !ok {
+			continue
+		}
+		var s string
+		if json.Unmarshal(v, &s) != nil {
+			rep.addf("%s.%s must be a string", where, f.key)
+		} else if !slices.Contains(f.known, s) {
+			rep.Notes = append(rep.Notes, fmt.Sprintf("%s.%s %q is not one of %v; clients use their default", where, f.key, s, f.known))
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(skyboxNumbers)) {
+		v, ok := box[name]
+		if !ok {
+			continue
+		}
+		var obj map[string]json.RawMessage
+		if json.Unmarshal(v, &obj) != nil || obj == nil {
+			rep.addf("%s.%s must be an object", where, name)
+			continue
+		}
+		fields := skyboxNumbers[name]
+		for _, key := range slices.Sorted(maps.Keys(fields)) {
+			if fv, ok := obj[key]; ok {
+				r := fields[key]
+				if n, ok := number(fv); !ok || n < r.lo || n > r.hi {
+					rep.addf("%s.%s.%s must be a number from %g to %g", where, name, key, r.lo, r.hi)
+				}
+			}
+		}
+		if c, ok := obj["color"]; ok && name == "clouds" {
+			checkColour(where+".clouds.color", c, rep)
+		}
+	}
+	if v, ok := box["image"]; ok {
+		var img string
+		if json.Unmarshal(v, &img) != nil {
+			rep.addf("%s.image must be a string", where)
+		} else if img != "" {
+			checkSkyImage(root, where+".image", img, rep)
+		}
+	}
+	if v, ok := box["cubemap"]; ok {
+		var faces []string
+		if json.Unmarshal(v, &faces) != nil || len(faces) != 6 {
+			rep.addf("%s.cubemap must list six images: +X -X +Y -Y +Z -Z", where)
+			return
+		}
+		for i, f := range faces {
+			checkSkyImage(root, fmt.Sprintf("%s.cubemap[%d]", where, i), f, rep)
+		}
+	}
+}
+
+// checkSkyImage checks a sky image in the space folder against the
+// client's caps (SpaceEnvironment MAX_SKY_SIDE and MAX_SKY_BYTES): it must
+// exist, fit in 32 MB and, for PNG and JPEG, be at most 8192 px a side.
+func checkSkyImage(root *os.Root, field, ref string, rep *Report) {
+	p, err := localPath(ref)
+	if err != nil {
+		if !isAbsoluteURL(ref) {
+			rep.addf("%s %q: %v", field, ref, err)
+		}
+		return
+	}
+	f, err := root.Open(p)
+	if err != nil {
+		rep.addf("%s %q: %v", field, ref, cleanErr(err))
+		return
+	}
+	defer f.Close()
+	if st, err := f.Stat(); err == nil && st.Size() > MaxSkyBytes {
+		rep.addf("%s %q is %d bytes; skies are at most %d", field, ref, st.Size(), MaxSkyBytes)
+		return
+	}
+	if cfg, _, err := image.DecodeConfig(f); err == nil && max(cfg.Width, cfg.Height) > MaxSkySide {
+		rep.addf("%s %q is %dx%d; skies are at most %d px a side", field, ref, cfg.Width, cfg.Height, MaxSkySide)
+	}
+}
+
+// The client's sky image caps.
+const (
+	MaxSkyBytes = 32 << 20
+	MaxSkySide  = 8192
+)
 
 func checkColour(field string, v json.RawMessage, rep *Report) {
 	var s string

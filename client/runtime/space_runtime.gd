@@ -19,6 +19,9 @@ signal thumbnail_ready(path: String)
 ## The open space's sky image (manifest environment.sky) is in the cache;
 ## comes after loaded(). url is the manifest's sky address.
 signal sky_ready(url: String, path: String)
+## The open space's six cubemap faces (environment.skybox.cubemap, +X -X +Y
+## -Y +Z -Z) are in the cache; comes after loaded().
+signal sky_faces_ready(urls: PackedStringArray, paths: PackedStringArray)
 ## The new space is in the tree. spawn is where the avatar should stand.
 signal loaded(url: String, manifest: Dictionary, root: Node3D, spawn: Transform3D, info: SpaceInfo)
 ## The avatar walked into / out of a portal of the current space.
@@ -89,6 +92,9 @@ var _thumb_ticket := 0
 var _sky_ticket := 0
 var _sky_url := ""  # the pending or open space's sky image
 var _sky_path := ""  # where it is once downloaded
+var _face_urls := PackedStringArray()  # the pending or open space's cubemap
+var _face_paths := PackedStringArray()  # "" until each face is downloaded
+var _face_tickets := {}  # ticket -> face index
 var _pending_url := ""
 var _pending_manifest: Dictionary = {}
 var _pending_fragment := ""
@@ -303,9 +309,12 @@ func _cancel_pending() -> void:
 			_downloader.cancel(_thumb_ticket)
 		if _sky_ticket != 0:
 			_downloader.cancel(_sky_ticket)
+		for t: int in _face_tickets:
+			_downloader.cancel(t)
 	_scene_ticket = 0
 	_thumb_ticket = 0
 	_sky_ticket = 0
+	_face_tickets.clear()
 
 
 func _on_resolved(id: int, r: Dictionary) -> void:
@@ -339,6 +348,11 @@ func _on_resolved(id: int, r: Dictionary) -> void:
 	_sky_path = ""
 	if _sky_url != "":
 		_sky_ticket = _downloader.request(_sky_url, "", 0, SKY_PRIORITY, m.allowed_origins)
+	_face_urls = m.get("sky_faces", PackedStringArray())
+	_face_paths = PackedStringArray()
+	_face_paths.resize(_face_urls.size())
+	for i in _face_urls.size():
+		_face_tickets[_downloader.request(_face_urls[i], "", 0, SKY_PRIORITY, m.allowed_origins)] = i
 	_set_state(State.DOWNLOADING)
 	_scene_ticket = _downloader.request(scene.url, scene.sha256, scene.bytes, SCENE_PRIORITY, m.allowed_origins, true)
 
@@ -396,6 +410,13 @@ func _on_download_finished(ticket: int, r: Dictionary) -> void:
 		if r.ok:
 			_sky_path = r.path
 			_emit_sky()  # only once the space is in; else _swap does it
+		return
+	if _face_tickets.has(ticket):
+		var i: int = _face_tickets[ticket]
+		_face_tickets.erase(ticket)
+		if r.ok:
+			_face_paths[i] = r.path
+			_emit_sky()
 		return
 	if ticket != _scene_ticket:
 		if r.ok and r.sha256 != _current_pin:
@@ -466,8 +487,13 @@ func _swap(root: Node3D, pin: String) -> void:
 
 
 func _emit_sky() -> void:
-	if _sky_path != "" and state == State.READY and String(current_manifest.get("sky", "")) == _sky_url:
+	if state != State.READY:
+		return
+	if _sky_path != "" and String(current_manifest.get("sky", "")) == _sky_url:
 		sky_ready.emit(_sky_url, _sky_path)
+	var faces: PackedStringArray = current_manifest.get("sky_faces", PackedStringArray())
+	if faces.size() == 6 and faces == _face_urls and not _face_paths.has(""):
+		sky_faces_ready.emit(_face_urls, _face_paths)
 
 
 ## ChunkStreamer.fetch: the chunk file from the asset cache, pinned until

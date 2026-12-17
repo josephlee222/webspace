@@ -147,6 +147,91 @@ TEST_CASE("Manifest: bad look fields name the field", "[manifest]") {
     CHECK(bad(R"({"edges":3})").error == ManifestError::InvalidField);
 }
 
+TEST_CASE("Manifest: environment.skybox", "[manifest][sky]") {
+    auto r = parse(R"({
+      "format": "webspace/1", "title": "Sky", "scene": {"url": "s.glb"},
+      "environment": {
+        "sky": "old.png",
+        "skybox": {
+          "preset": "pastel",
+          "clouds": {"cover": 0.4, "speed": 1.5, "color": "#FFFFFF"},
+          "horizon": "hills",
+          "time": {"hour": 17.5, "cycle_minutes": 20},
+          "image": "sky/sunset.ktx2"
+        }
+      }
+    })");
+    REQUIRE(r.ok());
+    const Manifest& m = *r.manifest;
+    REQUIRE(m.skybox.has_value());
+    CHECK(m.skybox->preset == "pastel");
+    CHECK(m.skybox->horizon == "hills");
+    CHECK(m.skybox->clouds.cover == 0.4);
+    CHECK(m.skybox->clouds.speed == 1.5);
+    CHECK(m.skybox->clouds.color == "#ffffff");
+    CHECK(m.skybox->hour == 17.5);
+    CHECK(m.skybox->cycle_minutes == 20.0);
+    // skybox.image wins over the v0.1 sky string, which old apps still use.
+    REQUIRE(m.sky.has_value());
+    CHECK(m.sky->str() == "https://example.com/museum/sky/sunset.ktx2");
+    CHECK(m.sky_faces.empty());
+
+    // No skybox: none, and the old sky string is the image.
+    auto old = parse(R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"environment":{"sky":"a.png"}})");
+    REQUIRE(old.ok());
+    CHECK_FALSE(old.manifest->skybox.has_value());
+    CHECK(old.manifest->sky->str() == "https://example.com/museum/a.png");
+
+    // Values from a newer format fall back instead of failing the space.
+    auto future = parse(
+        R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"environment":{"skybox":{"preset":"aurora","horizon":"mountains"}}})");
+    REQUIRE(future.ok());
+    REQUIRE(future.manifest->skybox.has_value());
+    CHECK(future.manifest->skybox->preset.empty());
+    CHECK(future.manifest->skybox->horizon.empty());
+}
+
+TEST_CASE("Manifest: skybox cubemap faces", "[manifest][sky]") {
+    auto r = parse(R"({
+      "format": "webspace/1", "title": "Cube", "scene": {"url": "s.glb"},
+      "environment": {"skybox": {"image": "pano.png",
+        "cubemap": ["px.ktx2", "nx.ktx2", "py.ktx2", "ny.ktx2", "pz.ktx2", "nz.ktx2"]}}
+    })");
+    REQUIRE(r.ok());
+    REQUIRE(r.manifest->sky_faces.size() == 6);
+    CHECK(r.manifest->sky_faces[0].str() == "https://example.com/museum/px.ktx2");
+    CHECK(r.manifest->sky_faces[5].str() == "https://example.com/museum/nz.ktx2");
+    CHECK_FALSE(r.manifest->sky.has_value());  // the faces win
+
+    auto five = parse(R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},
+      "environment":{"skybox":{"cubemap":["a","b","c","d","e"]}}})");
+    CHECK(five.error == ManifestError::InvalidField);
+    CHECK_THAT(five.message, ContainsSubstring("environment.skybox.cubemap must list six images"));
+    auto elsewhere = parse(R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},
+      "environment":{"skybox":{"cubemap":["a","b","c","d","e","https://evil.example/f.png"]}}})");
+    CHECK(elsewhere.error == ManifestError::OriginNotAllowed);
+    CHECK_THAT(elsewhere.message, ContainsSubstring("environment.skybox.cubemap[5]"));
+}
+
+TEST_CASE("Manifest: bad skybox fields name the field", "[manifest][sky]") {
+    auto bad = [](const char* skybox) {
+        return parse(
+            std::string(R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"environment":{"skybox":)") +
+            skybox + "}}");
+    };
+    CHECK(bad(R"("day")").error == ManifestError::InvalidField);
+    auto hour = bad(R"({"time":{"hour":25}})");
+    CHECK(hour.error == ManifestError::InvalidField);
+    CHECK_THAT(hour.message, ContainsSubstring("environment.skybox.time.hour must be a number from 0 to 24"));
+    CHECK(bad(R"({"time":{"cycle_minutes":-1}})").error == ManifestError::InvalidField);
+    CHECK(bad(R"({"clouds":{"cover":1.5}})").error == ManifestError::InvalidField);
+    CHECK(bad(R"({"clouds":{"color":"white"}})").error == ManifestError::InvalidField);
+    CHECK(bad(R"({"clouds":true})").error == ManifestError::InvalidField);
+    CHECK(bad(R"({"preset":4})").error == ManifestError::InvalidField);
+    CHECK(bad(R"({"image":7})").error == ManifestError::InvalidField);
+    CHECK(bad(R"({"cubemap":"px.png"})").error == ManifestError::InvalidField);
+}
+
 TEST_CASE("Manifest: size cap is checked before parsing", "[manifest]") {
     std::string big(kMaxManifestBytes + 1, ' ');
     CHECK(error_of(big) == ManifestError::TooLarge);

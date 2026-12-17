@@ -63,7 +63,7 @@ func _init() -> void:
 	cancel.name = "Cancel"
 	cancel.text = "Cancel"
 	cancel.theme_type_variation = &"TextButton"
-	cancel.focus_mode = Control.FOCUS_NONE
+	cancel.focus_mode = Control.FOCUS_ALL
 	cancel.custom_minimum_size = Vector2(Ui.dp(Ui.MIN_TOUCH), Ui.dp(Ui.MIN_TOUCH))
 	cancel.pressed.connect(close)
 	row.add_child(cancel)
@@ -135,6 +135,6 @@ func _on_submit(text: String) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed(&"ui_cancel"):
+	if visible and event.is_action_pressed(&"ui_cancel") and UiStack.top() == self:
 		close()
 		get_viewport().set_input_as_handled()

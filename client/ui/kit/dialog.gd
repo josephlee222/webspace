@@ -156,6 +156,8 @@ func _focus_first() -> void:
 	if field:
 		field.edit.grab_focus()
 		field.edit.select_all()
+	elif not UiStack.keyboard_nav:
+		return  # a tap opened it: no focus ring on the buttons
 	elif _primary != &"" and action(_primary):
 		action(_primary).grab_focus()
 	else:

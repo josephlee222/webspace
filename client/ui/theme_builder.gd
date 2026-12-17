@@ -224,6 +224,31 @@ func _buttons() -> void:
 		_flat(surf, UiTokens.RADIUS_PILL, cm), _flat(hov, UiTokens.RADIUS_PILL, cm), _flat(prs, UiTokens.RADIUS_PILL, cm),
 		_flat(prs, UiTokens.RADIUS_PILL, cm), _flat(surf, UiTokens.RADIUS_PILL, cm)], UiTokens.RADIUS_PILL, cm)
 
+	# Segments (K3): one-of-N inside a "Segmented" track; the chosen one
+	# is filled with the accent.
+	var sm := [UiTokens.SPACE_MD, UiTokens.SPACE_SM]
+	theme.set_type_variation(&"SegmentButton", &"Button")
+	_button_colors(&"SegmentButton", text2, text2, dis)
+	for n: StringName in [&"font_pressed_color", &"font_hover_pressed_color"]:
+		theme.set_color(n, &"SegmentButton", on)
+	for n: StringName in [&"icon_pressed_color", &"icon_hover_pressed_color"]:
+		theme.set_color(n, &"SegmentButton", on)
+	theme.set_color(&"font_hover_color", &"SegmentButton", text)
+	_set_states(&"SegmentButton", [
+		_flat(clear, UiTokens.RADIUS_MD, sm, false), _flat(hov, UiTokens.RADIUS_MD, sm), _flat(acc, UiTokens.RADIUS_MD, sm),
+		_flat(_c(&"accent_hover"), UiTokens.RADIUS_MD, sm), _flat(clear, UiTokens.RADIUS_MD, sm, false)], UiTokens.RADIUS_MD, sm)
+
+	# Tabs (K3): flat labels; TabRow draws the indicator under the chosen one.
+	theme.set_type_variation(&"TabButton", &"Button")
+	_button_colors(&"TabButton", text2, text2, dis)
+	for n: StringName in [&"font_pressed_color", &"font_hover_pressed_color", &"font_hover_color"]:
+		theme.set_color(n, &"TabButton", text)
+	for n: StringName in [&"icon_pressed_color", &"icon_hover_pressed_color", &"icon_hover_color"]:
+		theme.set_color(n, &"TabButton", text)
+	_set_states(&"TabButton", [
+		_flat(clear, UiTokens.RADIUS_FLAT, sm, false), _flat(hov, UiTokens.RADIUS_FLAT, sm), _flat(clear, UiTokens.RADIUS_FLAT, sm, false),
+		_flat(hov, UiTokens.RADIUS_FLAT, sm), _flat(clear, UiTokens.RADIUS_FLAT, sm, false)], UiTokens.RADIUS_FLAT, sm)
+
 	# Dashed: an outlined suggestion (the start page sample card).
 	var dm := [UiTokens.SPACE_LG, UiTokens.SPACE_MD]
 	var edge := _c(&"border_strong")
@@ -335,6 +360,10 @@ func _panels() -> void:
 	_panel(&"ListRow", _flat(Color(surf, 0.0), UiTokens.RADIUS_MD, row_m, false))
 	_panel(&"ListRowHover", _flat(_c(&"surface_hover"), UiTokens.RADIUS_MD, row_m))
 	_panel(&"Page", _flat(_c(&"bg"), 0, 0))
+	# The track behind a SegmentedControl's buttons (K3).
+	_panel(&"Segmented", _edge(_flat(surf, UiTokens.RADIUS_LG, 2)))
+	# A page's header bar (PageStack).
+	_panel(&"PageHeader", _flat(Color(_c(&"bg"), 0.0), 0, [UiTokens.SPACE_SM, UiTokens.SPACE_SM], false))
 	var bar := _flat(surf, 0, [10, 6])
 	bar.set_corner_radius_all(0)
 	_panel(&"Toolbar", bar)
@@ -363,6 +392,11 @@ func _containers() -> void:
 			var type := StringName(String(gap) + box.substr(0, 4))  # TightVBox, LooseHBox
 			theme.set_type_variation(type, box)
 			theme.set_constant(&"separation", type, GAPS[gap])
+		# Wrapping rows of chips and buttons (SnugHFlow, LooseHFlow).
+		var flow := StringName(String(gap) + "HFlow")
+		theme.set_type_variation(flow, &"HFlowContainer")
+		theme.set_constant(&"h_separation", flow, GAPS[gap])
+		theme.set_constant(&"v_separation", flow, GAPS[gap])
 
 
 func _separators() -> void:

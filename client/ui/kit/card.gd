@@ -3,7 +3,9 @@ extends PanelContainer
 ## A rounded surface that can be tapped (plan M6.18): start page cards,
 ## settings groups. Emits `pressed` on a tap or click and `long_pressed` on
 ## a 500 ms hold or a right click (rename or remove, plan M6.10). A drag
-## that moves more than 10 dp is a scroll, not a tap.
+## that moves more than 10 dp is a scroll, not a tap. With keys or a
+## gamepad it takes focus: Enter / A taps it, the Menu key or gamepad Y
+## (or X) opens its long-press menu.
 
 signal pressed
 signal long_pressed
@@ -12,7 +14,10 @@ const HOLD_TIME := 0.5
 const SLOP_DP := 10.0
 
 ## Taps do nothing when false (a plain surface).
-@export var clickable := true
+@export var clickable := true:
+	set(value):
+		clickable = value
+		focus_mode = Control.FOCUS_ALL if value else Control.FOCUS_NONE
 
 var _down_at := Vector2.ZERO
 var _down := false
@@ -23,10 +28,21 @@ var _hold: SceneTreeTimer
 func _init() -> void:
 	theme_type_variation = &"Card"
 	mouse_filter = Control.MOUSE_FILTER_PASS
+	focus_mode = Control.FOCUS_ALL
+	FocusRing.attach(self)
 
 
 func _gui_input(event: InputEvent) -> void:
 	if not clickable:
+		return
+	if event is InputEventKey or event is InputEventJoypadButton:
+		if event.is_action_pressed(&"ui_accept"):
+			Motion.press(self)
+			pressed.emit()
+			accept_event()
+		elif event.is_pressed() and _is_menu_key(event):
+			long_pressed.emit()
+			accept_event()
 		return
 	var mb := event as InputEventMouseButton
 	if mb:
@@ -70,3 +86,11 @@ func _press(down: bool, at: Vector2) -> void:
 
 func _cancel() -> void:
 	_down = false
+
+
+static func _is_menu_key(event: InputEvent) -> bool:
+	var k := event as InputEventKey
+	if k:
+		return k.keycode == KEY_MENU or (k.keycode == KEY_F10 and k.shift_pressed)
+	var j := event as InputEventJoypadButton
+	return j != null and (j.button_index == JOY_BUTTON_Y or j.button_index == JOY_BUTTON_X)

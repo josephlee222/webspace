@@ -100,8 +100,19 @@ static func set_texture_streaming(on: bool, path := PATH) -> Error:
 
 
 ## UI size, 0.8 to 1.5 (plan M6.18); applies live through Ui.set_ui_scale.
+## The UI size: the person's choice, else the OS text size (K3), within
+## Ui's 0.8x to 1.5x.
 static func ui_scale(path := PATH) -> float:
-	return float(_read(UI_SCALE, 1.0, path))
+	var v: Variant = _read(UI_SCALE, null, path)
+	if v == null:
+		return clampf(snappedf(Platform.font_scale(), 0.05), 0.8, 1.5)
+	return float(v)
+
+
+## True once `key` is saved (the person chose it), false while its default
+## (or the OS's preference) applies.
+static func is_set(key: String, path := PATH) -> bool:
+	return _read(key, null, path) != null
 
 
 static func set_ui_scale(value: float, path := PATH) -> Error:
@@ -121,7 +132,11 @@ static func _read(key: String, default: Variant, path := PATH) -> Variant:
 	var cfg := ConfigFile.new()
 	if cfg.load(path) != OK:
 		return default
-	return cfg.get_value(key.get_slice("/", 0), key.substr(key.find("/") + 1), default)
+	var section := key.get_slice("/", 0)
+	var name := key.substr(key.find("/") + 1)
+	if not cfg.has_section_key(section, name):
+		return default
+	return cfg.get_value(section, name, default)
 
 
 static func _write(key: String, value: Variant, path: String) -> Error:

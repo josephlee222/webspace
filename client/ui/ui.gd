@@ -42,6 +42,9 @@ var _icons := {}  # "name@px" -> Texture2D
 
 func _ready() -> void:
 	scheme = UiTokens.scheme_from_id(str(UserSettings.get_value(UserSettings.THEME)))
+	# Until a theme is picked, the OS's high-contrast preference wins (K3).
+	if not UserSettings.is_set(UserSettings.THEME) and Platform.increase_contrast():
+		scheme = UiTokens.Scheme.HIGH_CONTRAST
 	space_colors = bool(UserSettings.get_value(UserSettings.SPACE_COLORS))
 	set_ui_scale(UserSettings.ui_scale())
 	# Canvas units are dp: the root window's content scale follows the

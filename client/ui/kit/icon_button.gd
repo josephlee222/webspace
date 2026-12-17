@@ -28,7 +28,11 @@ static func make(name: StringName, tip: String, action := Callable(), label := "
 	b.tooltip_text = tip
 	b.text = label
 	if label == "":
-		b.accessibility_name = tip
+		# "Back (Alt+Left)": the name is "Back", the shortcut its description.
+		var cut := tip.find(" (")
+		b.accessibility_name = tip.left(cut) if cut > 0 else tip
+		if cut > 0:
+			b.accessibility_description = tip.substr(cut + 2).trim_suffix(")")
 	if action.is_valid():
 		b.pressed.connect(action)
 	return b
@@ -36,7 +40,7 @@ static func make(name: StringName, tip: String, action := Callable(), label := "
 
 func _init() -> void:
 	theme_type_variation = style
-	focus_mode = Control.FOCUS_NONE
+	focus_mode = Control.FOCUS_ALL
 	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 

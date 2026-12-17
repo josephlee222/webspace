@@ -1,0 +1,201 @@
+class_name UiAudit
+extends RefCounted
+## Layout and accessibility checks for any screen (UI kit 2, K3). The kit
+## gallery runs them in CI at phone and desktop sizes, UI size 0.8 and 1.5,
+## and every theme; tests run them on real screens. Each check returns one
+## line per problem ("Settings/Body/Graphics/Option2: 40x48 dp, under 48").
+##
+##     var problems := UiAudit.all(screen)
+##     assert_eq(problems, PackedStringArray())
+
+## Controls a person can tap, type in or drag.
+static func interactive(root: Node) -> Array[Control]:
+	var out: Array[Control] = []
+	_collect(root, out)
+	return out
+
+
+static func _collect(n: Node, out: Array[Control]) -> void:
+	for c in n.get_children(true):
+		if c is Control:
+			var ctl := c as Control
+			if not ctl.is_visible_in_tree():
+				continue
+			if _is_interactive(ctl):
+				out.append(ctl)
+		if c is Window or c is SubViewport:
+			continue
+		_collect(c, out)
+
+
+static func _is_interactive(c: Control) -> bool:
+	if c is BaseButton:
+		return not (c as BaseButton).disabled
+	if c is LineEdit or c is TextEdit or c is Slider:
+		return c.mouse_filter != Control.MOUSE_FILTER_IGNORE
+	if c is Card:
+		return (c as Card).clickable
+	return c is RoundButton
+
+
+## Every check below.
+static func all(root: Node) -> PackedStringArray:
+	var out := PackedStringArray()
+	out.append_array(touch_sizes(root))
+	out.append_array(clipped_text(root))
+	out.append_array(names(root))
+	out.append_array(focusable(root))
+	return out
+
+
+## Interactive controls smaller than Ui.MIN_TOUCH dp on either side.
+static func touch_sizes(root: Node) -> PackedStringArray:
+	var out := PackedStringArray()
+	var min_side := Ui.dp(Ui.MIN_TOUCH) - 0.5
+	for c in interactive(root):
+		var s := c.size
+		if s.x < min_side or s.y < min_side:
+			out.append("%s: %dx%d dp, under %d" % [_path(root, c), roundi(s.x / Ui.ui_scale), roundi(s.y / Ui.ui_scale), roundi(Ui.MIN_TOUCH)])
+	return out
+
+
+## Text cut off: a Label or Button whose text needs more width than it got
+## (without an ellipsis or wrapping), or text that runs off the right edge
+## of the screen outside a horizontal scroll container.
+static func clipped_text(root: Node) -> PackedStringArray:
+	var out := PackedStringArray()
+	var screen := Rect2(Vector2.ZERO, (root as Node).get_viewport().get_visible_rect().size) if root.is_inside_tree() else Rect2()
+	_clipped(root, root, screen, false, out)
+	return out
+
+
+static func _clipped(root: Node, n: Node, screen: Rect2, scrolled: bool, out: PackedStringArray) -> void:
+	for c in n.get_children():
+		if not c is Control:
+			if c is CanvasLayer:
+				_clipped(root, c, screen, scrolled, out)
+			continue
+		var ctl := c as Control
+		if not ctl.is_visible_in_tree() or ctl.top_level:
+			continue
+		var needs := _text_width(ctl)
+		if needs > ctl.size.x + 1.0:
+			out.append("%s: text needs %d dp, has %d" % [_path(root, ctl), roundi(needs / Ui.ui_scale), roundi(ctl.size.x / Ui.ui_scale)])
+		if not scrolled and screen.size.x > 0.0 and ctl.size.x > 0.0:
+			var r := ctl.get_global_rect()
+			if r.end.x > screen.end.x + 1.0 or r.position.x < screen.position.x - 1.0:
+				if ctl is Label or ctl is BaseButton:
+					out.append("%s: off screen at %s" % [_path(root, ctl), r])
+		var hscroll := ctl is ScrollContainer and (ctl as ScrollContainer).horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED
+		var swiped := ctl is ListRow and (ctl as ListRow).is_swiped_open()  # slid aside on purpose
+		_clipped(root, ctl, screen, scrolled or hscroll or swiped, out)
+
+
+## Width a Label's or Button's text needs on one line, or 0 when it may
+## shrink (wraps, trims or clips on purpose).
+static func _text_width(c: Control) -> float:
+	var text := ""
+	var font: Font
+	var font_size := 0
+	if c is Label:
+		var l := c as Label
+		if l.autowrap_mode != TextServer.AUTOWRAP_OFF or l.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING or l.clip_text:
+			return 0.0
+		text = l.text
+		font = l.get_theme_font(&"font")
+		font_size = l.get_theme_font_size(&"font_size")
+	elif c is Button:
+		var b := c as Button
+		if b.autowrap_mode != TextServer.AUTOWRAP_OFF:
+			return 0.0  # clipped or trimmed text still counts: kit buttons never cut it
+		text = b.text
+		font = b.get_theme_font(&"font")
+		font_size = b.get_theme_font_size(&"font_size")
+		if text == "":
+			return 0.0
+		var box := b.get_theme_stylebox(&"normal")
+		var pad := box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT) if box else 0.0
+		var icon_w := 0.0
+		if b.icon:
+			icon_w = b.icon.get_width() + b.get_theme_constant(&"h_separation")
+		return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + pad + icon_w
+	if text == "" or font == null:
+		return 0.0
+	var widest := 0.0
+	for line in text.split("\n"):
+		widest = maxf(widest, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+	return widest
+
+
+## Interactive controls a screen reader can't name: no text and no
+## accessibility_name.
+static func names(root: Node) -> PackedStringArray:
+	var out := PackedStringArray()
+	for c in interactive(root):
+		if str(c.accessibility_name) != "":
+			continue
+		if c is Button and (c as Button).text != "":
+			continue
+		if c is LineEdit and (c as LineEdit).placeholder_text != "":
+			continue
+		if c is Card and _card_text(c) != "":
+			continue
+		out.append("%s: no accessible name" % _path(root, c))
+	return out
+
+
+static func _card_text(n: Node) -> String:
+	for c in n.get_children():
+		if c is Label and (c as Label).text != "":
+			return (c as Label).text
+		var t := _card_text(c)
+		if t != "":
+			return t
+	return ""
+
+
+## Interactive controls keys and gamepads can't reach.
+static func focusable(root: Node) -> PackedStringArray:
+	var out := PackedStringArray()
+	for c in interactive(root):
+		if c.focus_mode != Control.FOCUS_ALL:
+			out.append("%s: keys and gamepads can't reach it" % _path(root, c))
+	return out
+
+
+## Controls reachable from `start` by arrow keys / D-pad alone (focus
+## neighbours in all four directions, breadth first). Each one takes focus
+## in turn, so scroll containers that follow focus scroll as they would for
+## a person; await it.
+static func dpad_reach(start: Control) -> Array[Control]:
+	var seen: Array[Control] = [start]
+	var queue: Array[Control] = [start]
+	var tree := start.get_tree()
+	while not queue.is_empty():
+		var c: Control = queue.pop_front()
+		c.grab_focus()
+		await tree.process_frame
+		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			var n := c.find_valid_focus_neighbor(side)
+			if n and n not in seen:
+				seen.append(n)
+				queue.append(n)
+	return seen
+
+
+## Interactive controls in `root` that arrows / D-pad can't reach from its
+## first focusable control (await it).
+static func unreachable(root: Node) -> PackedStringArray:
+	var out := PackedStringArray()
+	var first := UiStack.first_focusable(root)
+	if first == null:
+		return out
+	var reach: Array[Control] = await dpad_reach(first)
+	for c in interactive(root):
+		if c.focus_mode == Control.FOCUS_ALL and c not in reach:
+			out.append("%s: not reachable with arrows / D-pad" % _path(root, c))
+	return out
+
+
+static func _path(root: Node, c: Node) -> String:
+	return str(root.get_path_to(c)) if root.is_ancestor_of(c) else str(c.get_path())

@@ -101,3 +101,15 @@ static func ensure_registered() -> void:
 		InputMap.add_action(action, DEADZONE)
 		for ev: InputEvent in defs[action]:
 			InputMap.action_add_event(action, ev)
+	ensure_ui_navigation()
+
+
+## Gamepad A picks and B goes back in menus and pages (K3): Godot's ui_*
+## actions have the D-pad and left stick but not these. Safe to call twice.
+static func ensure_ui_navigation() -> void:
+	for pair: Array in [[&"ui_accept", JOY_BUTTON_A], [&"ui_cancel", JOY_BUTTON_B]]:
+		var action: StringName = pair[0]
+		var has := InputMap.action_get_events(action).any(func(e: InputEvent) -> bool:
+			return e is InputEventJoypadButton and (e as InputEventJoypadButton).button_index == pair[1])
+		if not has:
+			InputMap.action_add_event(action, _pad_button(pair[1]))

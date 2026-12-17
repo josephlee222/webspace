@@ -59,10 +59,8 @@ func _prepare() -> void:
 		title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 
-## Menus open from a tap or click: no focus ring on the first item. Arrow
-## keys and the gamepad still move into the list.
-func _focus_first() -> void:
-	pass
+## Menus opened by a tap or click get no focus ring; from keys or a
+## gamepad the first item takes focus (Overlay._focus_first).
 
 
 func pick(id: StringName) -> void:

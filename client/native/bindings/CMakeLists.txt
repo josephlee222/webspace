@@ -34,6 +34,9 @@ target_sources(webspace PRIVATE
     src/webspace_info.hpp
 )
 target_link_libraries(webspace PRIVATE webspace_core godot-cpp)
+if(WIN32)
+    target_link_libraries(webspace PRIVATE advapi32)  # RegGetValueW (text size)
+endif()
 
 # Per-OS hooks behind the deep_links, thermal and accessibility interfaces (CLAUDE.md rule 6).
 if(WEBSPACE_PLATFORM STREQUAL "ios")

@@ -67,7 +67,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install build tools
-        run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build libclang-rt-18-dev
+        run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build libclang-rt-18-dev xvfb libgl1-mesa-dri
       - name: Cache FetchContent downloads
         uses: actions/cache@v4
         with:
@@ -90,6 +90,18 @@ jobs:
       - uses: ./.github/actions/setup-godot
       - name: GUT tests
         run: python3 tools/build.py test gut
+      # UI kit K3: every kit control at phone and desktop sizes, two UI
+      # sizes and all schemes; fails on touch-size, clipping, name or focus
+      # problems. The screenshots are kept for review.
+      - name: UI kit gallery audit
+        run: python3 tools/build.py gallery
+      - name: Upload gallery screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-gallery
+          path: build/gallery/
+          if-no-files-found: ignore
       # Gate for plan M6.9: a real crash leaves a report on the next start.
       - name: Crash report after a forced crash
         run: python3 tools/build.py crash-test

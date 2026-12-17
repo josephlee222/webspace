@@ -27,6 +27,9 @@ var icon_rect: TextureRect
 var label: Label
 var action_button: Button
 var close_button: IconButton
+## Holds the action under the text when the banner is narrow.
+var _below: HBoxContainer
+var _row: HBoxContainer
 
 
 static func make(k: Kind, message: String, action := "", dismissible := false) -> Banner:
@@ -40,15 +43,20 @@ static func make(k: Kind, message: String, action := "", dismissible := false) -
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	var col := VBoxContainer.new()
+	col.theme_type_variation = &"FlushVBox"
+	add_child(col)
 	var row := HBoxContainer.new()
 	row.theme_type_variation = &"SnugHBox"
-	add_child(row)
+	col.add_child(row)
+	_row = row
 	icon_rect = TextureRect.new()
 	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	row.add_child(icon_rect)
 	label = Label.new()
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # long messages wrap on phones
 	row.add_child(label)
 	action_button = Button.new()
 	action_button.name = "Action"
@@ -62,17 +70,39 @@ func _init() -> void:
 		dismissed.emit())
 	close_button.visible = false
 	row.add_child(close_button)
+	_below = HBoxContainer.new()
+	_below.name = "Below"
+	_below.alignment = BoxContainer.ALIGNMENT_END
+	_below.visible = false
+	col.add_child(_below)
 	_restyle()
 
 
 func _ready() -> void:
 	Ui.colors_changed.connect(_restyle)
 	Ui.scale_changed.connect(func(_s: float) -> void: _restyle())
+	resized.connect(_fit)
+
+
+## Narrow banners (phones at a large UI size) put the action under the
+## text, so the message keeps a readable width.
+func _fit() -> void:
+	var others := action_button.get_combined_minimum_size().x if action_button.visible else 0.0
+	var room := size.x - others - icon_rect.get_combined_minimum_size().x - (close_button.size.x if close_button.visible else 0.0)
+	var below := action_button.visible and room < Ui.dp(200)
+	if below == (action_button.get_parent() == _below):
+		return
+	action_button.reparent(_below if below else _row, false)
+	if not below:
+		_row.move_child(action_button, label.get_index() + 1)
+	_below.visible = below
 
 
 func set_action(action_text: String) -> void:
 	action_button.text = action_text
 	action_button.visible = action_text != ""
+	if is_inside_tree():
+		_fit.call_deferred()
 
 
 func _restyle() -> void:

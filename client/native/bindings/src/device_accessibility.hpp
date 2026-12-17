@@ -8,6 +8,9 @@ namespace accessibility {
 // 1 when the OS asks for reduced motion, 0 when it does not, -1 when this
 // OS has no such setting. One definition per platform.
 int platform_reduce_motion();
+// The OS text size as a multiplier of its default (Windows "Text size",
+// iOS Dynamic Type), or a value <= 0 when this OS has no such setting.
+double platform_font_scale();
 }  // namespace accessibility
 
 // OS accessibility settings the client follows (plan M6.15), behind one
@@ -21,6 +24,7 @@ protected:
 
 public:
     static int reduce_motion();
+    static double font_scale();
 };
 
 }  // namespace webspace

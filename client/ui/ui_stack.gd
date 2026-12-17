@@ -10,6 +10,12 @@ extends Node
 ##
 ## A tracked node needs is_open() and close() (or dismiss(), which wins: an
 ## overlay whose "close" means a choice, like the menu's Resume).
+##
+## Focus (K3): keyboard and gamepad users move with the arrows / D-pad and
+## pick with Enter / A. An overlay that opens while they are using keys
+## takes focus on its first control, and focus goes back where it was when
+## it closes. A tap or click never leaves a focus ring behind (only text
+## fields keep focus from a pointer), so Space and A still jump in a space.
 
 signal changed
 
@@ -27,9 +33,70 @@ var bottom_clearance := 0.0:
 			bottom_clearance = value
 			changed.emit()
 
+## True after a key or gamepad press, false after a tap or click.
+var keyboard_nav := false
+
 var _entries: Array[Dictionary] = []  # {node, layer, seq, closable}
 var _seq := 0
 var _hosts := {}  # Layer -> SafeArea
+var _pointer_frame := -1
+var _return_focus := {}  # overlay instance id -> id of the Control focused before it
+
+
+func _ready() -> void:
+	get_viewport().gui_focus_changed.connect(_on_focus_changed)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey or event is InputEventJoypadButton:
+		if event.is_pressed():
+			keyboard_nav = true
+	elif event is InputEventJoypadMotion:
+		if absf((event as InputEventJoypadMotion).axis_value) > 0.5:
+			keyboard_nav = true
+	elif event is InputEventMouseButton or event is InputEventScreenTouch:
+		if event.is_pressed():
+			keyboard_nav = false
+			_pointer_frame = Engine.get_process_frames()
+
+
+## Gamepad B (and any ui_cancel no overlay took as a key) closes the top
+## overlay. Keys reach the overlays' own handlers first.
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_cancel") and close_top():
+		get_viewport().set_input_as_handled()
+
+
+## Gives focus to the first focusable control in `node` when the person is
+## using keys or a gamepad (or `always`).
+func focus_first(node: Node, always := false) -> void:
+	if not (keyboard_nav or always) or node == null:
+		return
+	var first := first_focusable(node)
+	if first:
+		first.grab_focus.call_deferred()
+
+
+## The first visible, enabled control in `node` that takes keyboard focus.
+static func first_focusable(node: Node) -> Control:
+	for c in node.get_children():
+		if c is Control:
+			var ctl := c as Control
+			if not ctl.is_visible_in_tree():
+				continue
+			if ctl.focus_mode == Control.FOCUS_ALL and not (ctl is BaseButton and (ctl as BaseButton).disabled):
+				return ctl
+		var deeper := first_focusable(c)
+		if deeper:
+			return deeper
+	return null
+
+
+func _on_focus_changed(c: Control) -> void:
+	# Focus from a tap or click: drop it, except in text fields, so no ring
+	# is left on a button and keys keep driving the space.
+	if Engine.get_process_frames() == _pointer_frame and not (c is LineEdit or c is TextEdit):
+		c.release_focus.call_deferred()
 
 
 ## Registers `node` (a Control or CanvasLayer) in `layer`. Closable nodes
@@ -150,6 +217,29 @@ func _next() -> int:
 
 func _on_visibility(node: Node) -> void:
 	if node is CanvasItem and (node as CanvasItem).visible:
+		var owner_ := get_viewport().gui_get_focus_owner()
+		if owner_ and not node.is_ancestor_of(owner_):
+			_return_focus[node.get_instance_id()] = owner_.get_instance_id()
 		raise(node)
+		focus_first(node)
 	else:
 		changed.emit()
+		_restore_focus(node)
+
+
+## When an overlay closes with focus inside it, focus returns to where it
+## was before, or to the overlay now on top.
+func _restore_focus(node: Node) -> void:
+	var id := node.get_instance_id()
+	# Ids, not references: the old focus owner may be freed meanwhile.
+	var back := instance_from_id(_return_focus.get(id, 0)) as Control
+	_return_focus.erase(id)
+	if not keyboard_nav:
+		return
+	var owner_ := get_viewport().gui_get_focus_owner()
+	if owner_ and owner_.is_visible_in_tree() and not node.is_ancestor_of(owner_):
+		return
+	if back and back.is_visible_in_tree():
+		back.grab_focus.call_deferred()
+	elif top():
+		focus_first(top())

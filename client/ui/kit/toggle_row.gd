@@ -19,6 +19,8 @@ func _init(title := "", on := false, hint := "") -> void:
 	if hint != "":
 		texts.add_child(Text.wrapped(hint, &"CaptionLabel"))
 	check = KitSwitch.new(on)
+	check.accessibility_name = title
+	check.accessibility_description = hint
 	check.toggled.connect(func(v: bool) -> void: toggled.emit(v))
 	add_child(check)
 	mouse_filter = Control.MOUSE_FILTER_STOP

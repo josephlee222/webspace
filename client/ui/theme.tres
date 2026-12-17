@@ -1025,6 +1025,16 @@ bg_color = Color(0.05882353, 0.078431375, 0.1254902, 1)
 corner_detail = 6
 anti_aliasing_size = 0.8
 
+[sub_resource type="StyleBoxFlat" id="PageHeader_panel"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.05882353, 0.078431375, 0.1254902, 0)
+draw_center = false
+corner_detail = 6
+anti_aliasing_size = 0.8
+
 [sub_resource type="StyleBoxFlat" id="Panel_panel"]
 content_margin_left = 0.0
 content_margin_top = 0.0
@@ -1111,6 +1121,105 @@ corner_radius_bottom_left = 4
 corner_detail = 6
 anti_aliasing_size = 0.8
 
+[sub_resource type="StyleBoxFlat" id="SegmentButton_disabled"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.101960786, 0.12941177, 0.1882353, 0)
+draw_center = false
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="SegmentButton_focus"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0, 0, 0, 0)
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.35686275, 0.6117647, 1, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="SegmentButton_hover"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.13333334, 0.16862746, 0.23921569, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="SegmentButton_hover_pressed"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.4627451, 0.6784314, 1, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="SegmentButton_normal"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.101960786, 0.12941177, 0.1882353, 0)
+draw_center = false
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="SegmentButton_pressed"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.35686275, 0.6117647, 1, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="Segmented_panel"]
+content_margin_left = 2.0
+content_margin_top = 2.0
+content_margin_right = 2.0
+content_margin_bottom = 2.0
+bg_color = Color(0.101960786, 0.12941177, 0.1882353, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+corner_detail = 6
+anti_aliasing_size = 0.8
+
 [sub_resource type="StyleBoxFlat" id="Sheet_panel"]
 content_margin_left = 20.0
 content_margin_top = 16.0
@@ -1175,6 +1284,93 @@ content_margin_bottom = 8.0
 bg_color = Color(0.043137256, 0.05882353, 0.09411765, 0)
 corner_radius_top_left = 10
 corner_radius_top_right = 10
+corner_detail = 6
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="TabButton_disabled"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.101960786, 0.12941177, 0.1882353, 0)
+draw_center = false
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+corner_detail = 6
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="TabButton_focus"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0, 0, 0, 0)
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.35686275, 0.6117647, 1, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+corner_detail = 6
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="TabButton_hover"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.13333334, 0.16862746, 0.23921569, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+corner_detail = 6
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="TabButton_hover_pressed"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.13333334, 0.16862746, 0.23921569, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+corner_detail = 6
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="TabButton_normal"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.101960786, 0.12941177, 0.1882353, 0)
+draw_center = false
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+corner_detail = 6
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="TabButton_pressed"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.101960786, 0.12941177, 0.1882353, 0)
+draw_center = false
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
 corner_detail = 6
 anti_aliasing_size = 0.8
 
@@ -1527,6 +1723,9 @@ FlatDangerButton/styles/normal = SubResource("FlatDangerButton_normal")
 FlatDangerButton/styles/pressed = SubResource("FlatDangerButton_pressed")
 FlushHBox/base_type = &"HBoxContainer"
 FlushHBox/constants/separation = 0
+FlushHFlow/base_type = &"HFlowContainer"
+FlushHFlow/constants/h_separation = 0
+FlushHFlow/constants/v_separation = 0
 FlushVBox/base_type = &"VBoxContainer"
 FlushVBox/constants/separation = 0
 GridContainer/constants/h_separation = 12
@@ -1567,6 +1766,9 @@ ListRowHover/base_type = &"PanelContainer"
 ListRowHover/styles/panel = SubResource("ListRowHover_panel")
 LooseHBox/base_type = &"HBoxContainer"
 LooseHBox/constants/separation = 16
+LooseHFlow/base_type = &"HFlowContainer"
+LooseHFlow/constants/h_separation = 16
+LooseHFlow/constants/v_separation = 16
 LooseVBox/base_type = &"VBoxContainer"
 LooseVBox/constants/separation = 16
 MenuPanel/base_type = &"PanelContainer"
@@ -1625,6 +1827,8 @@ Pad8/constants/margin_right = 8
 Pad8/constants/margin_top = 8
 Page/base_type = &"PanelContainer"
 Page/styles/panel = SubResource("Page_panel")
+PageHeader/base_type = &"PanelContainer"
+PageHeader/styles/panel = SubResource("PageHeader_panel")
 Palette/colors/accent = Color(0.35686275, 0.6117647, 1, 1)
 Palette/colors/accent_hover = Color(0.4627451, 0.6784314, 1, 1)
 Palette/colors/accent_pressed = Color(0.2901961, 0.5254902, 0.8784314, 1)
@@ -1662,12 +1866,37 @@ PopupMenu/styles/panel = SubResource("PopupMenu_panel")
 ProgressBar/colors/font_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
 ProgressBar/styles/background = SubResource("ProgressBar_background")
 ProgressBar/styles/fill = SubResource("ProgressBar_fill")
+SegmentButton/base_type = &"Button"
+SegmentButton/colors/font_color = Color(0.7882353, 0.81960785, 0.87058824, 1)
+SegmentButton/colors/font_disabled_color = Color(0.3529412, 0.39215687, 0.47058824, 1)
+SegmentButton/colors/font_focus_color = Color(0.7882353, 0.81960785, 0.87058824, 1)
+SegmentButton/colors/font_hover_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
+SegmentButton/colors/font_hover_pressed_color = Color(0.043137256, 0.05882353, 0.09411765, 1)
+SegmentButton/colors/font_pressed_color = Color(0.043137256, 0.05882353, 0.09411765, 1)
+SegmentButton/colors/icon_disabled_color = Color(0.3529412, 0.39215687, 0.47058824, 1)
+SegmentButton/colors/icon_focus_color = Color(0.7882353, 0.81960785, 0.87058824, 1)
+SegmentButton/colors/icon_hover_color = Color(0.7882353, 0.81960785, 0.87058824, 1)
+SegmentButton/colors/icon_hover_pressed_color = Color(0.043137256, 0.05882353, 0.09411765, 1)
+SegmentButton/colors/icon_normal_color = Color(0.7882353, 0.81960785, 0.87058824, 1)
+SegmentButton/colors/icon_pressed_color = Color(0.043137256, 0.05882353, 0.09411765, 1)
+SegmentButton/constants/h_separation = 8
+SegmentButton/styles/disabled = SubResource("SegmentButton_disabled")
+SegmentButton/styles/focus = SubResource("SegmentButton_focus")
+SegmentButton/styles/hover = SubResource("SegmentButton_hover")
+SegmentButton/styles/hover_pressed = SubResource("SegmentButton_hover_pressed")
+SegmentButton/styles/normal = SubResource("SegmentButton_normal")
+SegmentButton/styles/pressed = SubResource("SegmentButton_pressed")
+Segmented/base_type = &"PanelContainer"
+Segmented/styles/panel = SubResource("Segmented_panel")
 Sheet/base_type = &"PanelContainer"
 Sheet/styles/panel = SubResource("Sheet_panel")
 Snackbar/base_type = &"PanelContainer"
 Snackbar/styles/panel = SubResource("Snackbar_panel")
 SnugHBox/base_type = &"HBoxContainer"
 SnugHBox/constants/separation = 4
+SnugHFlow/base_type = &"HFlowContainer"
+SnugHFlow/constants/h_separation = 4
+SnugHFlow/constants/v_separation = 4
 SnugVBox/base_type = &"VBoxContainer"
 SnugVBox/constants/separation = 4
 TabBar/colors/font_hovered_color = Color(0.7882353, 0.81960785, 0.87058824, 1)
@@ -1678,6 +1907,26 @@ TabBar/styles/tab_focus = SubResource("TabBar_tab_focus")
 TabBar/styles/tab_hovered = SubResource("TabBar_tab_hovered")
 TabBar/styles/tab_selected = SubResource("TabBar_tab_selected")
 TabBar/styles/tab_unselected = SubResource("TabBar_tab_unselected")
+TabButton/base_type = &"Button"
+TabButton/colors/font_color = Color(0.7882353, 0.81960785, 0.87058824, 1)
+TabButton/colors/font_disabled_color = Color(0.3529412, 0.39215687, 0.47058824, 1)
+TabButton/colors/font_focus_color = Color(0.7882353, 0.81960785, 0.87058824, 1)
+TabButton/colors/font_hover_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
+TabButton/colors/font_hover_pressed_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
+TabButton/colors/font_pressed_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
+TabButton/colors/icon_disabled_color = Color(0.3529412, 0.39215687, 0.47058824, 1)
+TabButton/colors/icon_focus_color = Color(0.7882353, 0.81960785, 0.87058824, 1)
+TabButton/colors/icon_hover_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
+TabButton/colors/icon_hover_pressed_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
+TabButton/colors/icon_normal_color = Color(0.7882353, 0.81960785, 0.87058824, 1)
+TabButton/colors/icon_pressed_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
+TabButton/constants/h_separation = 8
+TabButton/styles/disabled = SubResource("TabButton_disabled")
+TabButton/styles/focus = SubResource("TabButton_focus")
+TabButton/styles/hover = SubResource("TabButton_hover")
+TabButton/styles/hover_pressed = SubResource("TabButton_hover_pressed")
+TabButton/styles/normal = SubResource("TabButton_normal")
+TabButton/styles/pressed = SubResource("TabButton_pressed")
 TextButton/base_type = &"Button"
 TextButton/colors/font_color = Color(0.5411765, 0.72156864, 1, 1)
 TextButton/colors/font_disabled_color = Color(0.3529412, 0.39215687, 0.47058824, 1)
@@ -1700,6 +1949,9 @@ TextButton/styles/normal = SubResource("TextButton_normal")
 TextButton/styles/pressed = SubResource("TextButton_pressed")
 TightHBox/base_type = &"HBoxContainer"
 TightHBox/constants/separation = 2
+TightHFlow/base_type = &"HFlowContainer"
+TightHFlow/constants/h_separation = 2
+TightHFlow/constants/v_separation = 2
 TightVBox/base_type = &"VBoxContainer"
 TightVBox/constants/separation = 2
 TitleLabel/base_type = &"Label"
@@ -1720,5 +1972,8 @@ VScrollBar/styles/grabber_pressed = SubResource("VScrollBar_grabber_pressed")
 VScrollBar/styles/scroll = SubResource("VScrollBar_scroll")
 WideHBox/base_type = &"HBoxContainer"
 WideHBox/constants/separation = 32
+WideHFlow/base_type = &"HFlowContainer"
+WideHFlow/constants/h_separation = 32
+WideHFlow/constants/v_separation = 32
 WideVBox/base_type = &"VBoxContainer"
 WideVBox/constants/separation = 32

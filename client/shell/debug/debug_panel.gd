@@ -410,11 +410,13 @@ func _build_panel(parent: Control) -> void:
 		tab_bar.add_tab(t)
 	tab_bar.tab_changed.connect(func(i: int) -> void: show_tab(TABS[i]))
 	var tabs_scroll := ScrollContainer.new()
+	tabs_scroll.follow_focus = true
 	tabs_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	tabs_scroll.custom_minimum_size.y = Ui.dp(40)
 	tabs_scroll.add_child(tab_bar)
 	outer.add_child(tabs_scroll)
 	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(scroll)

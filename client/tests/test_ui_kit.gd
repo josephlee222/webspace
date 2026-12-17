@@ -148,7 +148,7 @@ func test_only_listed_icons_are_bundled() -> void:
 	listed.sort()
 	assert_eq(svgs, listed, "res://ui/icons holds exactly UiIcons.NAMES")
 	var used := {}
-	var re := RegEx.create_from_string("(?:(?<![\\w])icon\\(|icon_name = |icon = |Button\\.make\\(|icon_name\":? ?|\"icon\": )&\"([a-z0-9-]+)\"")
+	var re := RegEx.create_from_string("(?:(?<![\\w])icon\\(|Row\\.make\\([^\\n&]*|icon_name = |icon = |Button\\.make\\(|icon_name\":? ?|\"icon\": )&\"([a-z0-9-]+)\"")
 	for path in _scripts("res://"):
 		for m in re.search_all(FileAccess.get_file_as_string(path)):
 			used[StringName(m.get_string(1))] = path

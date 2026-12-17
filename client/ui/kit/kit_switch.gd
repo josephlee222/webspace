@@ -7,7 +7,7 @@ extends CheckButton
 
 func _init(on := false) -> void:
 	button_pressed = on
-	focus_mode = Control.FOCUS_NONE
+	focus_mode = Control.FOCUS_ALL
 
 
 func _ready() -> void:

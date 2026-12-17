@@ -22,6 +22,11 @@ extends Node
 ##   `active` is off (start page, loading) and for a window after each change
 ##   (B3).
 ##
+## - Crisp edges: a space that asks for them (environment.edges "crisp",
+##   voxel art) gets MSAA where the tier can afford it (CRISP_MSAA).
+## - Visibility ranges (glTF extras ws:visible_from / ws:visible_until) are
+##   shortened on weaker tiers (TIER_SETTINGS view_range).
+##
 ## Frame times come from _process; tests call push_frame_time() instead.
 
 signal render_scale_changed(scale: float)
@@ -65,11 +70,19 @@ const WEAK_GPUS: Array[String] = [
 	"adreno (tm) 610", "adreno (tm) 612", "adreno (tm) 613",
 ]
 
-## Per tier: render-scale floor, mesh LOD threshold (px), shadow distance (m).
+## Per tier: render-scale floor, mesh LOD threshold (px), shadow distance
+## (m), and the factor for authored visibility ranges.
 const TIER_SETTINGS := {
-	Tier.LOW: {"min_scale": 0.6, "lod_px": 4.0, "shadow_m": 40.0},
-	Tier.MID: {"min_scale": 0.7, "lod_px": 2.0, "shadow_m": 80.0},
-	Tier.HIGH: {"min_scale": 0.8, "lod_px": 1.0, "shadow_m": 150.0},
+	Tier.LOW: {"min_scale": 0.6, "lod_px": 4.0, "shadow_m": 40.0, "view_range": 0.6},
+	Tier.MID: {"min_scale": 0.7, "lod_px": 2.0, "shadow_m": 80.0, "view_range": 0.8},
+	Tier.HIGH: {"min_scale": 0.8, "lod_px": 1.0, "shadow_m": 150.0, "view_range": 1.0},
+}
+## MSAA per tier for a space with crisp edges. Hard voxel silhouettes
+## alias badly; 2x on mid-range phones costs little on tile-based GPUs.
+const CRISP_MSAA := {
+	Tier.LOW: Viewport.MSAA_DISABLED,
+	Tier.MID: Viewport.MSAA_2X,
+	Tier.HIGH: Viewport.MSAA_4X,
 }
 
 var tier: Tier = Tier.HIGH
@@ -115,12 +128,15 @@ var user_max_scale := MAX_SCALE:
 		_set_scale(clampf(render_scale, min_scale(), max_scale()))
 ## The viewport to scale; null = this node's viewport.
 var target_viewport: Viewport
+## The open space wants crisp edges (SpaceEnvironment.edges_changed).
+var crisp_edges := false
 
 var _window := PackedFloat32Array()
 var _fast_s := 0.0
 var _wait_s := RAISE_AFTER_S
 var _thermal_left := 0.0
 var _idle_s := 0.0
+var _base_msaa := -1  # the project's MSAA, read on the first setup()
 
 
 func _ready() -> void:
@@ -142,9 +158,32 @@ func setup(t: Tier) -> void:
 	var vp := _viewport()
 	if vp:
 		vp.mesh_lod_threshold = TIER_SETTINGS[t].lod_px
-		vp.msaa_3d = Viewport.MSAA_DISABLED if t != Tier.HIGH else vp.msaa_3d
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	_apply_msaa()
 	_set_scale(clampf(render_scale, min_scale(), max_scale()))
+
+
+## SpaceEnvironment.edges_changed: MSAA on for crisp-edged spaces, as far
+## as the tier allows; back to the tier's own setting otherwise.
+func set_crisp_edges(crisp: bool) -> void:
+	crisp_edges = crisp
+	_apply_msaa()
+
+
+## The MSAA in force for this tier and space.
+## (A Viewport.MSAA value.)
+func msaa() -> int:
+	var base: int = _base_msaa if tier == Tier.HIGH and _base_msaa >= 0 else Viewport.MSAA_DISABLED
+	return maxi(base, CRISP_MSAA[tier]) if crisp_edges else base
+
+
+func _apply_msaa() -> void:
+	var vp := _viewport()
+	if vp == null:
+		return
+	if _base_msaa < 0:
+		_base_msaa = vp.msaa_3d
+	vp.msaa_3d = msaa()
 
 
 ## The tier for a device: desktops HIGH; phones LOW with under 4 GB RAM or
@@ -202,11 +241,16 @@ func max_scale() -> float:
 	return maxf(min_scale(), minf(user_max_scale, WARM_MAX_SCALE)) if warm else user_max_scale
 
 
-## Shadow distance and similar per-scene settings, for a new space or chunk.
+## Shadow distance, visibility ranges and similar per-scene settings, for a
+## new space or chunk.
 func apply_to_scene(root: Node) -> void:
 	var shadow_m: float = TIER_SETTINGS[tier].shadow_m
 	for light: DirectionalLight3D in root.find_children("*", "DirectionalLight3D", true, false):
 		light.directional_shadow_max_distance = minf(light.directional_shadow_max_distance, shadow_m)
+	var view_range: float = TIER_SETTINGS[tier].view_range
+	for geometry: GeometryInstance3D in root.find_children("*", "GeometryInstance3D", true, false):
+		if geometry.has_meta(WsVisibilityExtension.META):
+			WsVisibilityExtension.apply_range(geometry, view_range)
 
 
 ## Frame time the device should hit, in ms: the cap's, or the screen's

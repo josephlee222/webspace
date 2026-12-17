@@ -51,6 +51,33 @@ struct ManifestChunk {
     std::array<double, 3> max{};
 };
 
+// How a space asks to be lit and drawn (environment.sky_colors, sun,
+// ambient, fog, edges). Every part is optional: an unset field keeps the
+// client's default. Colours are "#rrggbb" in lower case, or empty.
+struct Look {
+    struct SkyColors {
+        std::string top, horizon, ground;
+    } sky_colors;
+    struct Sun {
+        std::optional<double> yaw;        // degrees about +Y; 0 = light travels towards -Z
+        std::optional<double> elevation;  // degrees above the horizon, 0..90
+        std::string color;
+        std::optional<double> energy;  // 0..16
+        std::optional<bool> shadows;
+    } sun;
+    struct Ambient {
+        std::string color;
+        std::optional<double> energy;  // 0..16
+    } ambient;
+    struct Fog {
+        std::string color;
+        std::optional<double> density;  // 0..1, 0 = no fog
+    } fog;
+    // "crisp" asks for anti-aliased hard edges (voxel spaces), "smooth" or
+    // empty for the default. Other values are ignored (newer manifests).
+    std::string edges;
+};
+
 struct Manifest {
     Url url;  // where the manifest came from (after redirects)
     std::string title;
@@ -65,6 +92,7 @@ struct Manifest {
     // The space's UI accent colour, "#rrggbb" (lower case), or empty. The
     // client checks it for contrast and the person can turn it off.
     std::string accent;
+    Look look;
     // Session API of the space's room (wsd injects "realtime": {"session":
     // "/api/session"}); none = single-player. Same origin as url.
     std::optional<Url> realtime_session;

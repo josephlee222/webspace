@@ -50,6 +50,9 @@ type Manifest struct {
 	// quantised to 16 bits per axis inside it, so a tighter box means finer
 	// steps. Optional: DefaultBounds when left out.
 	Bounds *[2][3]float64 `json:"bounds,omitempty"`
+	// Environment is the space's look and physics (gravity, sky, sun, fog,
+	// ...); checked field by field in environment.go.
+	Environment json.RawMessage `json:"environment,omitempty"`
 }
 
 // DefaultBounds is the room box when space.json has no bounds: 512 m across
@@ -199,6 +202,7 @@ func Validate(dir string) (*Report, error) {
 			rep.addf("assetOrigins entry %q must be an https origin like https://cdn.example.com", o)
 		}
 	}
+	checkEnvironment(root, m.Environment, rep)
 	if m.Thumbnail != "" {
 		if tn, err := localPath(m.Thumbnail); err != nil {
 			rep.addf("thumbnail %q: %v", m.Thumbnail, err)

@@ -180,3 +180,16 @@ func test_load_hitches_do_not_lower_the_scale() -> void:
 	_qm.reset_window()  # a new runtime state
 	_frames(16.0, 1.0)
 	assert_almost_eq(_qm.render_scale, 1.0, 0.001, "a reset drops the half-full slow window")
+
+
+func test_crisp_edges_turn_msaa_on_where_the_tier_allows() -> void:
+	_qm.set_crisp_edges(true)
+	assert_eq(_vp.msaa_3d, Viewport.MSAA_DISABLED, "LOW phones can't afford it")
+	_qm.setup(QualityManager.Tier.MID)
+	assert_eq(_vp.msaa_3d, Viewport.MSAA_2X)
+	_qm.setup(QualityManager.Tier.HIGH)
+	assert_eq(_vp.msaa_3d, Viewport.MSAA_4X)
+	_qm.set_crisp_edges(false)
+	assert_eq(_vp.msaa_3d, Viewport.MSAA_DISABLED, "back to the project's setting")
+	_qm.setup(QualityManager.Tier.MID)
+	assert_eq(_vp.msaa_3d, Viewport.MSAA_DISABLED)

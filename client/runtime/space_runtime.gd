@@ -16,6 +16,9 @@ signal progress(fraction: float)
 signal resolved(url: String, manifest: Dictionary)
 ## The thumbnail is in the cache (path on disk).
 signal thumbnail_ready(path: String)
+## The open space's sky image (manifest environment.sky) is in the cache;
+## comes after loaded(). url is the manifest's sky address.
+signal sky_ready(url: String, path: String)
 ## The new space is in the tree. spawn is where the avatar should stand.
 signal loaded(url: String, manifest: Dictionary, root: Node3D, spawn: Transform3D, info: SpaceInfo)
 ## The avatar walked into / out of a portal of the current space.
@@ -52,6 +55,7 @@ const ERROR_KINDS: PackedStringArray = [
 const SCENE_PRIORITY := 100
 const THUMBNAIL_PRIORITY := 200  # tiny, and the loading screen wants it first
 const CHUNK_PRIORITY := 50  # behind a new space's scene
+const SKY_PRIORITY := 90  # just behind the scene: the sky colours show meanwhile
 
 ## Parent for space roots; defaults to this node.
 var space_parent: Node
@@ -78,6 +82,9 @@ var _generation := 0
 var _nav_id := 0
 var _scene_ticket := 0
 var _thumb_ticket := 0
+var _sky_ticket := 0
+var _sky_url := ""  # the pending or open space's sky image
+var _sky_path := ""  # where it is once downloaded
 var _pending_url := ""
 var _pending_manifest: Dictionary = {}
 var _pending_fragment := ""
@@ -286,8 +293,11 @@ func _cancel_pending() -> void:
 			_downloader.cancel(_scene_ticket)
 		if _thumb_ticket != 0:
 			_downloader.cancel(_thumb_ticket)
+		if _sky_ticket != 0:
+			_downloader.cancel(_sky_ticket)
 	_scene_ticket = 0
 	_thumb_ticket = 0
+	_sky_ticket = 0
 
 
 func _on_resolved(id: int, r: Dictionary) -> void:
@@ -317,6 +327,10 @@ func _on_resolved(id: int, r: Dictionary) -> void:
 	var scene := _scene_of(m)
 	if m.thumbnail != "":
 		_thumb_ticket = _downloader.request(m.thumbnail, "", 0, THUMBNAIL_PRIORITY, m.allowed_origins)
+	_sky_url = String(m.get("sky", ""))
+	_sky_path = ""
+	if _sky_url != "":
+		_sky_ticket = _downloader.request(_sky_url, "", 0, SKY_PRIORITY, m.allowed_origins)
 	_set_state(State.DOWNLOADING)
 	_scene_ticket = _downloader.request(scene.url, scene.sha256, scene.bytes, SCENE_PRIORITY, m.allowed_origins, true)
 
@@ -368,6 +382,12 @@ func _on_download_finished(ticket: int, r: Dictionary) -> void:
 		_thumb_ticket = 0
 		if r.ok:
 			thumbnail_ready.emit(r.path)
+		return
+	if ticket == _sky_ticket:
+		_sky_ticket = 0
+		if r.ok:
+			_sky_path = r.path
+			_emit_sky()  # only once the space is in; else _swap does it
 		return
 	if ticket != _scene_ticket:
 		if r.ok and r.sha256 != _current_pin:
@@ -434,6 +454,12 @@ func _swap(root: Node3D, pin: String) -> void:
 	_return_state = ""
 	_set_state(State.READY)
 	loaded.emit(current_url, current_manifest, root, spawn, info)
+	_emit_sky()
+
+
+func _emit_sky() -> void:
+	if _sky_path != "" and state == State.READY and String(current_manifest.get("sky", "")) == _sky_url:
+		sky_ready.emit(_sky_url, _sky_path)
 
 
 ## ChunkStreamer.fetch: the chunk file from the asset cache, pinned until

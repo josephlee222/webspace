@@ -48,18 +48,25 @@ func build() -> void:
 		b.name = String(id).capitalize()
 		chips.add_child(b)
 		_chip_buttons[id] = b
-	panel = B.card(B.vbox(&"", [B.hbox(&"", [B.expand(field), cancel]), chips]), &"Toolbar")
-	add_child(panel)
-	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE)
-	suggest = SuggestList.new()
-	add_child(suggest)
+	# Suggestions sit between the field and the chips and push the chips
+	# down (review M1); they open only once the address is edited, and
+	# never offer the address already open.
+	suggest = B.named(SuggestList.new(), "Suggest")
+	suggest.inline = true
+	suggest.wait_for_edit = true
+	suggest.load_thumb = AddressModel.load_thumb
 	suggest.attach(field.edit, AddressModel.suggest)
 	suggest.chosen.connect(_submit)
+	panel = B.card(B.vbox(&"", [B.hbox(&"", [B.expand(field), cancel]), suggest, chips]), &"Toolbar")
+	add_child(panel)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE)
+	panel.minimum_size_changed.connect(_fit_panel)
 	Bind.changed(self, model, _render)
 
 
 func enter(args: Dictionary) -> void:
 	field.text = args.get("address", "")
+	suggest.exclude = field.text
 	if args.get("typing", false):
 		field.edit.grab_focus()
 		field.edit.select_all()
@@ -68,6 +75,12 @@ func enter(args: Dictionary) -> void:
 func leave() -> void:
 	field.edit.release_focus()
 	suggest.close()
+
+
+## A Control grows with its minimum but never shrinks back by itself:
+## keep the sheet as tall as its rows, so it closes up with the list.
+func _fit_panel() -> void:
+	panel.offset_bottom = panel.offset_top + panel.get_combined_minimum_size().y
 
 
 func chip(id: StringName) -> IconButton:

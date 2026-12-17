@@ -95,13 +95,16 @@ func set_compact(on: bool) -> void:
 func render() -> void:
 	var url := space.url
 	if not address.edit.has_focus():  # never under the person's typing
-		address.text = url
-	address.leading_icon = &"search" if url == "" else (&"lock-open" if space.insecure() else &"lock")
+		address.text = space.shown_address()
+	# The field keeps the connection's lock after a failure; the error page
+	# below says what went wrong.
+	address.leading_icon = &"file-text" if space.is_local_file() else (
+		&"search" if url == "" else (&"lock-open" if space.insecure() else &"lock"))
 	secure_badge.visible = space.insecure() and not compact
 	back_button.disabled = not space.can_back()
 	forward_button.disabled = not space.can_forward()
 	reload_button.disabled = not space.is_open()
-	pill.show_space(space.title, url, not space.insecure())
+	pill.show_space(space.pill_title(), space.pill_subtitle(), space.site_icon(), space.site_tone())
 	_paint_star()
 
 

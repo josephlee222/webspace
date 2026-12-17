@@ -37,6 +37,7 @@ const STATES := {
 	"space-hud": [&"space_hud", PHONE_SPACE, true],
 	"space-room-full": [&"space_room_full", PHONE_SPACE, true],
 	"space-connection-lost": [&"space_connection_lost", PHONE_SPACE, true],
+	"space-chat-typing": [&"space_chat_typing", PHONE_SPACE, false],
 }
 
 ## States also shot in the light and high-contrast schemes, and at UI size
@@ -197,6 +198,10 @@ func _error(kind: String, url: String) -> Node:
 	main.nav.show_start(false)
 	Router.open(&"error", {kind = kind, url = url})
 	Router.screen(&"error").set_process(false)  # hold the retry countdown still
+	# What the runtime's failure leaves in the chrome: the failed address.
+	var space: SpaceModel = main.shell.space
+	space.show_address(url)
+	space._on_state(SpaceRuntime.State.ERROR)
 	await _frames(4)
 	return main
 
@@ -236,5 +241,16 @@ func space_connection_lost() -> Node:
 	var main := await _space()
 	main.hud_controller.room_notice.show_problem("connection_lost", "")
 	main.hud_controller.room_notice.set_process(false)  # hold the reconnect countdown still
+	await _frames(4)
+	return main
+
+
+func space_chat_typing() -> Node:
+	var main := await _space()
+	var chat: ChatPanel = main.chat
+	chat.model.people = [{id = 1, name = "Ada", key = "k1"}, {id = 2, name = "Bo", key = "k2"}]
+	chat.model._set_in_room(true)
+	chat._refresh_people()
+	chat.open_input()
 	await _frames(4)
 	return main

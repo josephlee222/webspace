@@ -168,7 +168,10 @@ func _recent_card(e: Dictionary) -> Card:
 			picture.loading = false
 			picture.texture = tex)
 	var title := Text.line(e.title)
-	var text := B.pad(&"Pad12", B.vbox(&"Tight", [title, Text.line(e.subtitle, &"CaptionLabel")]))
+	# The host may be cut with "…"; the time keeps its own place (review M5).
+	var when := B.named(Text.caption(e.when), "When")
+	var host := B.expand(Text.line(e.subtitle, &"CaptionLabel"))
+	var text := B.pad(&"Pad12", B.vbox(&"Tight", [title, B.hbox(&"", [host, when])]))
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var box := B.vbox(&"Flush", [picture, text])
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE

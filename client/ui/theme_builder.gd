@@ -414,6 +414,8 @@ func _panels() -> void:
 	# The chosen row of a master list (settings sections in two panes).
 	_panel(&"ListRowSelected", _flat(_c(&"surface_hover").lerp(_c(&"accent"), 0.14), UiTokens.RADIUS_MD, row_m))
 	_panel(&"Page", _flat(_c(&"bg"), 0, 0))
+	# Suggestions in the layout (SuggestList.inline): no panel of their own.
+	_panel(&"SuggestInline", _flat(Color(surf, 0.0), 0, 0, false))
 	# The track behind a SegmentedControl's buttons (K3).
 	_panel(&"Segmented", _edge(_flat(surf, UiTokens.RADIUS_LG, 2)))
 	# A page's header bar (PageStack).

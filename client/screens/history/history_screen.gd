@@ -42,6 +42,9 @@ func build() -> void:
 	clear_button = IconButton.make(&"trash-2", "Clear all history", confirm_clear, "Clear all history")
 	clear_button.name = "ClearAll"
 	clear_button.style = &"FlatDangerButton"
+	# As wide as its icon and label, centred: a stretched Button puts the
+	# icon at the far edge, away from its words (review D10).
+	clear_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	B.add(sheet.content, [search, list, empty, clear_button])
 	Bind.on(self, model.changed, refresh)
 

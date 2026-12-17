@@ -62,6 +62,18 @@ static func suggest(text: String, limit: int) -> Array:
 	var out := []
 	for s: Dictionary in places.suggest(text, limit):
 		var titled: bool = s.title != ""
+		# A picture when the space left one (a file check, no decoding here).
+		var thumb: String = places.thumbnail_path(s.address) if places.has_method(&"thumbnail_path") else ""
 		out.append({text = s.title if titled else s.address, detail = s.address if titled else "",
-			icon = &"star" if s.bookmark else &"history", value = s.address})
+			icon = &"star" if s.bookmark else &"history", value = s.address,
+			thumb_path = thumb if thumb != "" and FileAccess.file_exists(thumb) else ""})
 	return out
+
+
+## Loads a suggestion's picture off the main thread (SuggestList.load_thumb).
+static func load_thumb(path: String, done: Callable) -> void:
+	var places := Services.places
+	if places and places.has_method(&"load_thumbnail"):
+		places.load_thumbnail(path, done)
+	else:
+		done.call(null)

@@ -33,7 +33,7 @@ func bookmarks() -> Array:
 	return out
 
 
-## [{address, title, subtitle, tint, thumbnail}], latest first.
+## [{address, title, subtitle, when, tint, thumbnail}], latest first.
 func recent() -> Array:
 	var places := Services.places
 	if places == null:
@@ -48,7 +48,7 @@ func recent() -> Array:
 static func card(e: Dictionary) -> Dictionary:
 	var host := Places.host_of(e.address)
 	return {address = e.address, title = e.title if e.title != "" else host,
-		subtitle = "%s · %s" % [host, Places.when(e.last_visit)], tint = Places.tint(e.address),
+		subtitle = host, when = Places.when_short(e.last_visit), tint = Places.tint(e.address),
 		thumbnail = e.get("thumbnail", "")}
 
 

@@ -73,8 +73,6 @@ func _ready() -> void:
 	$HUD.add_child(nav.curtain)
 	ui = B.named(SafeArea.new(), "SafeArea")
 	$HUD.add_child(ui)
-	$HUD/Status.reparent(ui, false)
-	B.data(ui.get_node(^"Status"))  # a diagnostic line for developers (HudController.status), in English
 	DebugLog.install()  # from the start, so the debug menu's Log tab has start-up lines
 	# Cold start time (Android review P7): for the smoke test and the debug menu.
 	RenderingServer.frame_post_draw.connect(func() -> void:

@@ -4,9 +4,19 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
+#: app/places.gd:231
+#, c-format
+msgid "%d h"
+msgstr ""
+
 #: app/places.gd:204
 #, c-format
 msgid "%d h ago"
+msgstr ""
+
+#: app/places.gd:226
+#, c-format
+msgid "%d min"
 msgstr ""
 
 #: app/places.gd:199
@@ -31,7 +41,7 @@ msgstr ""
 msgid "%s needs up to %s. Wi-Fi saves your data plan."
 msgstr ""
 
-#: hud/space_model.gd:73
+#: hud/space_model.gd:119
 #, c-format
 msgid "%s · building"
 msgstr ""
@@ -53,7 +63,7 @@ msgstr ""
 msgid "About"
 msgstr ""
 
-#: screens/address/address_screen.gd:35 screens/start/start_screen.gd:55 hud/space_toolbar.gd:52 hud/title_pill.gd:31
+#: screens/address/address_screen.gd:35 screens/start/start_screen.gd:55 hud/space_toolbar.gd:52 hud/title_pill.gd:33
 msgid "Address"
 msgstr ""
 
@@ -119,11 +129,11 @@ msgstr ""
 msgid "Bookmark added"
 msgstr ""
 
-#: screens/start/start_screen.gd:206 hud/browser_shell.gd:115
+#: screens/start/start_screen.gd:209 hud/browser_shell.gd:115
 msgid "Bookmark removed"
 msgstr ""
 
-#: hud/space_toolbar.gd:124
+#: hud/space_toolbar.gd:127
 msgid "Bookmark this space"
 msgstr ""
 
@@ -143,7 +153,7 @@ msgstr ""
 msgid "Can't reach the server"
 msgstr ""
 
-#: screens/address/address_screen.gd:40 screens/start/start_screen.gd:216 ui/kit/dialog.gd:45
+#: screens/address/address_screen.gd:40 screens/start/start_screen.gd:219 ui/kit/dialog.gd:45
 msgid "Cancel"
 msgstr ""
 
@@ -165,7 +175,7 @@ msgstr ""
 msgid "Chat"
 msgstr ""
 
-#: hud/chat/chat_panel.gd:285
+#: hud/chat/chat_panel.gd:288
 msgid "Chat (Enter)"
 msgstr ""
 
@@ -185,7 +195,7 @@ msgstr ""
 msgid "Checking…"
 msgstr ""
 
-#: screens/history/history_screen.gd:84 screens/settings/settings_screen.gd:198 screens/settings/settings_screen.gd:214 screens/settings/settings_screen.gd:221
+#: screens/history/history_screen.gd:87 screens/settings/settings_screen.gd:198 screens/settings/settings_screen.gd:214 screens/settings/settings_screen.gd:221
 msgid "Clear"
 msgstr ""
 
@@ -193,7 +203,7 @@ msgstr ""
 msgid "Clear all history"
 msgstr ""
 
-#: screens/history/history_screen.gd:83 screens/settings/settings_screen.gd:220
+#: screens/history/history_screen.gd:86 screens/settings/settings_screen.gd:220
 msgid "Clear all history?"
 msgstr ""
 
@@ -222,7 +232,7 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: ui/kit/tab_row.gd:150
+#: ui/kit/tab_row.gd:158
 #, c-format
 msgid "Close %s"
 msgstr ""
@@ -231,7 +241,7 @@ msgstr ""
 msgid "Close chat"
 msgstr ""
 
-#: app/commands.gd:24 ui/kit/tab_row.gd:150 ui/kit/tab_row.gd:194
+#: app/commands.gd:24 ui/kit/tab_row.gd:158 ui/kit/tab_row.gd:202
 msgid "Close tab"
 msgstr ""
 
@@ -373,7 +383,7 @@ msgstr ""
 msgid "Feb"
 msgstr ""
 
-#: hud/space_model.gd:65
+#: hud/space_model.gd:111
 msgid "Finding space…"
 msgstr ""
 
@@ -383,6 +393,10 @@ msgstr ""
 
 #: app/settings_schema.gd:56
 msgid "Frame rate"
+msgstr ""
+
+#: app/places.gd:236
+msgid "Fri"
 msgstr ""
 
 #: app/places.gd:209
@@ -494,7 +508,7 @@ msgstr ""
 msgid "Jul"
 msgstr ""
 
-#: app/hud_controller.gd:42 input/input_remap.gd:25
+#: app/hud_controller.gd:39 input/input_remap.gd:25
 msgid "Jump"
 msgstr ""
 
@@ -622,6 +636,10 @@ msgstr ""
 msgid "Middle mouse"
 msgstr ""
 
+#: app/places.gd:236
+msgid "Mon"
+msgstr ""
+
 #: app/places.gd:209
 msgid "Monday"
 msgstr ""
@@ -655,7 +673,7 @@ msgstr ""
 msgid "Move right"
 msgstr ""
 
-#: app/hud_controller.gd:49
+#: app/hud_controller.gd:46
 msgid "Move: touch anywhere on the left"
 msgstr ""
 
@@ -667,7 +685,7 @@ msgstr ""
 msgid "Muted"
 msgstr ""
 
-#: screens/start/start_screen.gd:215
+#: screens/start/start_screen.gd:218
 msgid "Name"
 msgstr ""
 
@@ -675,7 +693,7 @@ msgstr ""
 msgid "New"
 msgstr ""
 
-#: app/commands.gd:23 app/tabs.gd:23 app/tabs.gd:124 hud/tab_strip.gd:57
+#: app/commands.gd:23 app/tabs.gd:23 app/tabs.gd:124 hud/tab_strip.gd:60
 msgid "New tab"
 msgstr ""
 
@@ -683,7 +701,7 @@ msgstr ""
 msgid "Next tab"
 msgstr ""
 
-#: screens/history/history_screen.gd:40 screens/history/history_screen.gd:75
+#: screens/history/history_screen.gd:40 screens/history/history_screen.gd:78
 msgid "No history yet"
 msgstr ""
 
@@ -699,17 +717,21 @@ msgstr ""
 msgid "Not secure"
 msgstr ""
 
-#: screens/history/history_screen.gd:77
+#: screens/history/history_screen.gd:80
 msgid "Nothing found"
 msgstr ""
 
-#: screens/history/history_screen.gd:77
+#: screens/history/history_screen.gd:80
 #, c-format
 msgid "Nothing matches “%s”."
 msgstr ""
 
 #: app/places.gd:211
 msgid "Nov"
+msgstr ""
+
+#: app/places.gd:224
+msgid "Now"
 msgstr ""
 
 #: app/places.gd:211
@@ -732,7 +754,7 @@ msgstr ""
 msgid "On mobile data, spaces over 20 MB show their size first"
 msgstr ""
 
-#: screens/history/history_screen.gd:99 screens/start/start_screen.gd:58 screens/start/start_screen.gd:185
+#: screens/history/history_screen.gd:102 screens/start/start_screen.gd:58 screens/start/start_screen.gd:188
 msgid "Open"
 msgstr ""
 
@@ -781,7 +803,7 @@ msgstr ""
 msgid "Paused until you choose · step back to stay here"
 msgstr ""
 
-#: hud/chat/chat_panel.gd:291 hud/chat/chat_panel.gd:295 hud/chat/people_sheet.gd:15
+#: hud/chat/chat_panel.gd:294 hud/chat/chat_panel.gd:298 hud/chat/people_sheet.gd:15
 msgid "People here"
 msgstr ""
 
@@ -789,7 +811,7 @@ msgstr ""
 msgid "People who open this space join you. Share its address to invite someone."
 msgstr ""
 
-#: app/app_navigation.gd:167
+#: app/app_navigation.gd:168
 msgid "Plaza"
 msgstr ""
 
@@ -801,7 +823,7 @@ msgstr ""
 msgid "Portal countdown"
 msgstr ""
 
-#: app/app_navigation.gd:201
+#: app/app_navigation.gd:202
 msgid "Press Back again to leave"
 msgstr ""
 
@@ -833,7 +855,7 @@ msgstr ""
 msgid "Recent"
 msgstr ""
 
-#: screens/history/history_screen.gd:83
+#: screens/history/history_screen.gd:86
 msgid "Recent spaces and their pictures are removed from this device."
 msgstr ""
 
@@ -853,23 +875,23 @@ msgstr ""
 msgid "Reload"
 msgstr ""
 
-#: screens/start/start_screen.gd:188 hud/space_toolbar.gd:124
+#: screens/start/start_screen.gd:191 hud/space_toolbar.gd:127
 msgid "Remove bookmark"
 msgstr ""
 
-#: screens/history/history_screen.gd:100 screens/history/history_screen.gd:108 screens/history/history_screen.gd:111 screens/start/start_screen.gd:190
+#: screens/history/history_screen.gd:103 screens/history/history_screen.gd:111 screens/history/history_screen.gd:114 screens/start/start_screen.gd:193
 msgid "Remove from history"
 msgstr ""
 
-#: screens/start/start_screen.gd:209
+#: screens/start/start_screen.gd:212
 msgid "Removed from history"
 msgstr ""
 
-#: screens/start/start_screen.gd:187
+#: screens/start/start_screen.gd:190
 msgid "Rename"
 msgstr ""
 
-#: screens/start/start_screen.gd:214
+#: screens/start/start_screen.gd:217
 msgid "Rename bookmark"
 msgstr ""
 
@@ -941,11 +963,15 @@ msgstr ""
 msgid "Sample"
 msgstr ""
 
+#: app/places.gd:236
+msgid "Sat"
+msgstr ""
+
 #: app/places.gd:209
 msgid "Saturday"
 msgstr ""
 
-#: screens/start/start_screen.gd:217
+#: screens/start/start_screen.gd:220
 msgid "Save"
 msgstr ""
 
@@ -1036,7 +1062,7 @@ msgstr ""
 msgid "Spaces you open show up here, with a picture of where you were."
 msgstr ""
 
-#: screens/history/history_screen.gd:40 screens/history/history_screen.gd:75
+#: screens/history/history_screen.gd:40 screens/history/history_screen.gd:78
 msgid "Spaces you visit are listed here."
 msgstr ""
 
@@ -1054,6 +1080,10 @@ msgstr ""
 
 #: app/settings_schema.gd:32 app/settings_schema.gd:85 app/settings_schema.gd:86 app/settings_schema.gd:89
 msgid "Storage"
+msgstr ""
+
+#: app/places.gd:236
+msgid "Sun"
 msgstr ""
 
 #: app/places.gd:209
@@ -1094,6 +1124,10 @@ msgstr ""
 
 #: app/error_catalog.gd:111
 msgid "The room didn't let you in"
+msgstr ""
+
+#: app/app_navigation.gd:166
+msgid "The sample space is missing from this build."
 msgstr ""
 
 #: app/error_catalog.gd:148
@@ -1137,6 +1171,10 @@ msgstr ""
 msgid "This space needs a newer version of Webspace than {version}."
 msgstr ""
 
+#: app/places.gd:236
+msgid "Thu"
+msgstr ""
+
 #: app/places.gd:209
 msgid "Thursday"
 msgstr ""
@@ -1160,6 +1198,10 @@ msgstr ""
 #: screens/error/error_model.gd:132
 #, c-format
 msgid "Trying again in %d s"
+msgstr ""
+
+#: app/places.gd:236
+msgid "Tue"
 msgstr ""
 
 #: app/places.gd:209
@@ -1190,7 +1232,7 @@ msgstr ""
 msgid "UI size"
 msgstr ""
 
-#: screens/start/start_screen.gd:206 hud/browser_shell.gd:115
+#: screens/start/start_screen.gd:209 hud/browser_shell.gd:115
 msgid "Undo"
 msgstr ""
 
@@ -1219,6 +1261,10 @@ msgstr ""
 msgid "Webspace"
 msgstr ""
 
+#: app/places.gd:236
+msgid "Wed"
+msgstr ""
+
 #: app/places.gd:209
 msgid "Wednesday"
 msgstr ""
@@ -1235,7 +1281,7 @@ msgstr ""
 msgid "When the app opens"
 msgstr ""
 
-#: app/places.gd:206
+#: app/places.gd:206 app/places.gd:233
 msgid "Yesterday"
 msgstr ""
 
@@ -1311,7 +1357,7 @@ msgstr ""
 msgid "“{address}” isn't a space address. Type one like example.com/plaza, or pick from your bookmarks."
 msgstr ""
 
-#: hud/chat/chat_panel.gd:324
+#: hud/chat/chat_panel.gd:335
 #, c-format
 msgid "● %d here"
 msgstr ""

@@ -37,3 +37,5 @@ node_modules/
 # Python
 __pycache__/
 dist/
+# Camera views for build.py shots, written by the sample generators
+samples/*/views.json

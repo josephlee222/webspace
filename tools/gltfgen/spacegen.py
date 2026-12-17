@@ -5,6 +5,10 @@ draw calls low), colliders, spawn points and portals in build(), and calls
 run(). Output is byte-identical on every OS (floats go through r()), so the
 committed space.json can carry the scene's sha256.
 
+Voxel spaces (voxel plan) fill VoxelGrids (voxel.py) and hand them to
+add_voxels(); they are meshed by voxmesh.py into chunks with baked corner
+shading. view() records camera positions for `build.py shots`.
+
     class Gallery(SpaceScene):
         def build(self): ...
 
@@ -38,13 +42,44 @@ class SpaceScene:
         self.spawns: list[dict] = []  # {"name", "title", "t", "yaw"}
         self.links: list[dict] = []  # {"name", "uri", "t", "yaw", "title"?, "size"?}
         self.extra_nodes: list[dict] = []  # {"name", "mesh", "material", "t", "extras"}
+        self.voxel_layers: list[dict] = []  # add_voxels()
+        self.voxel_materials: dict[str, dict] | None = None  # None: voxmesh.DEFAULT_MATERIALS
+        self.views: list[dict] = []  # {"name", "eye", "target", "fov"} for build.py shots
 
     def build(self) -> None:
         raise NotImplementedError
 
     @property
     def triangles(self) -> int:
-        return sum(m.triangles for m in self.meshes.values()) + sum(e["mesh"].triangles for e in self.extra_nodes)
+        return (sum(m.triangles for m in self.meshes.values()) + sum(e["mesh"].triangles for e in self.extra_nodes)
+                + sum(sum(self.chunk_triangles(layer).values()) for layer in self.voxel_layers))
+
+    # voxels -----------------------------------------------------------------
+    def add_voxels(self, name: str, grid, visible_from: float | None = None, visible_until: float | None = None,
+                   chunk: float = 16.0) -> None:
+        """Meshes a VoxelGrid into the scene as node `name`, one child per
+        chunk. visible_from / visible_until (metres) become the
+        ws:visible_* extras: pair a grid with its downsampled() copy for a
+        far-away level of detail."""
+        if visible_from is not None and visible_until is not None and visible_until <= visible_from:
+            raise ValueError(f"{name}: visible_until must be greater than visible_from")
+        self.voxel_layers.append({"name": name, "grid": grid, "from": visible_from, "until": visible_until,
+                                  "chunk": chunk, "mesh": None})
+
+    def _voxel_mesh(self, layer: dict):
+        if layer["mesh"] is None:
+            from voxmesh import DEFAULT_MATERIALS, mesh_grid
+            layer["mesh"] = mesh_grid(layer["grid"], layer["chunk"], self.voxel_materials or DEFAULT_MATERIALS)
+        return layer["mesh"]
+
+    def chunk_triangles(self, layer: dict) -> dict[tuple[int, int], int]:
+        from voxmesh import chunk_triangles
+        return chunk_triangles(self._voxel_mesh(layer))
+
+    def view(self, name: str, eye, target, fov: float = 60.0) -> None:
+        """A camera for `build.py shots` (PR pictures): eye and target in metres."""
+        self.views.append({"name": name, "eye": [r(v) for v in eye], "target": [r(v) for v in target],
+                           "fov": r(fov)})
 
     # colliders --------------------------------------------------------------
     def col_box(self, name, center, size, yaw=0.0):
@@ -80,10 +115,21 @@ class SpaceScene:
     def to_glb(self, generator: str) -> bytes:
         g = GLB()
         images, textures, tex_index = [], [], {}
-        for name, png in self.textures.items():
+        # Sampler 0: smooth, for painted textures. Sampler 1: nearest with
+        # mipmaps, for the voxel grain (one texel per cube).
+        samplers = [{"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}]
+
+        def add_texture(name: str, png: bytes, sampler: int) -> None:
             images.append({"name": name, "bufferView": g.image(png), "mimeType": "image/png"})
-            textures.append({"sampler": 0, "source": len(images) - 1})
+            textures.append({"sampler": sampler, "source": len(images) - 1})
             tex_index[name] = len(textures) - 1
+
+        for name, png in self.textures.items():
+            add_texture(name, png, 0)
+        if self.voxel_layers:
+            from voxmesh import grain_png
+            samplers.append({"magFilter": 9728, "minFilter": 9986, "wrapS": 10497, "wrapT": 10497})
+            add_texture("voxel_grain", grain_png(), 1)
 
         materials, mat_index = [], {}
         for name, (color, metal, rough, tex, emissive) in self.materials.items():
@@ -95,6 +141,22 @@ class SpaceScene:
                 m["emissiveFactor"] = list(emissive)
             materials.append(m)
             mat_index[name] = len(materials) - 1
+
+        vox_mat_index = {}
+        if self.voxel_layers:
+            from voxmesh import DEFAULT_MATERIALS
+            for kind, spec in (self.voxel_materials or DEFAULT_MATERIALS).items():
+                pbr = {"baseColorFactor": [1.0, 1.0, 1.0, spec.get("alpha", 1.0)],
+                       "metallicFactor": spec.get("metal", 0.0), "roughnessFactor": spec.get("rough", 0.9)}
+                if spec.get("grain", True):
+                    pbr["baseColorTexture"] = {"index": tex_index["voxel_grain"]}
+                m = {"name": f"voxel_{kind}", "pbrMetallicRoughness": pbr}
+                if spec.get("emissive"):
+                    m["emissiveFactor"] = list(spec["emissive"])
+                if spec.get("alpha", 1.0) < 1.0:
+                    m["alphaMode"] = "BLEND"
+                materials.append(m)
+                vox_mat_index[kind] = len(materials) - 1
 
         meshes, nodes, roots = [], [], []
 
@@ -117,6 +179,37 @@ class SpaceScene:
         visual = [add_node({"name": f"visual_{name}", "mesh": add_mesh(name, mesh, name)})
                   for name, mesh in self.meshes.items() if mesh.triangles]
         roots.append(add_node({"name": "Visual", "children": visual}))
+
+        for layer in self.voxel_layers:
+            chunks = self._voxel_mesh(layer)
+            children = []
+            for (cx, cz), parts in sorted(chunks.items()):
+                prims = []
+                for kind, vm in sorted(parts.items()):
+                    if not vm.triangles:
+                        continue
+                    prims.append({
+                        "attributes": {
+                            "POSITION": g.accessor_vec(vm.pos, "VEC3", minmax=True),
+                            "NORMAL": g.accessor_vec(vm.nrm, "VEC3"),
+                            "COLOR_0": g.accessor_vec(vm.col, "VEC3"),
+                            "TEXCOORD_0": g.accessor_vec(vm.uv, "VEC2"),
+                        },
+                        "indices": g.accessor_idx(vm.idx),
+                        "material": vox_mat_index[kind],
+                    })
+                if prims:
+                    meshes.append({"name": f"{layer['name']}_{cx}_{cz}", "primitives": prims})
+                    children.append(add_node({"name": f"{layer['name']}_{cx}_{cz}", "mesh": len(meshes) - 1}))
+            node = {"name": layer["name"], "children": children}
+            extras = {}
+            if layer["from"] is not None:
+                extras["ws:visible_from"] = r(layer["from"])
+            if layer["until"] is not None:
+                extras["ws:visible_until"] = r(layer["until"])
+            if extras:
+                node["extras"] = extras
+            roots.append(add_node(node))
 
         for extra in self.extra_nodes:
             roots.append(add_node({
@@ -182,17 +275,25 @@ class SpaceScene:
         if textures:
             doc["textures"] = textures
             doc["images"] = images
-            doc["samplers"] = [{"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}]
+            doc["samplers"] = samplers
         doc["accessors"] = g.accessors
         doc["bufferViews"] = g.views
         doc["buffers"] = [{"byteLength": len(g.bin) + (-len(g.bin) % 4)}]
         return pack_glb(doc, g.bin)
 
 
-def run(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tuple[int, int], doc: str = "") -> int:
+# Most triangles one voxel chunk may hold: about what a 2020 phone draws
+# comfortably for the part of a space in view.
+CHUNK_TRI_MAX = 40_000
+
+
+def run(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tuple[int, int], doc: str = "",
+        chunk_tri_max: int = CHUNK_TRI_MAX) -> int:
     """Command line for a generator: builds the scene, checks the triangle
-    budget, writes scene.glb and space.json (or, with --check, fails if the
-    committed space.json is stale). `manifest` is everything but "scene"."""
+    budget (the whole file, and each voxel chunk), writes scene.glb and
+    space.json (or, with --check, fails if the committed space.json is
+    stale). `manifest` is everything but "scene"; the views for `build.py
+    shots` go to views.json (not committed)."""
     ap = argparse.ArgumentParser(description=(doc or "Generate a sample space").splitlines()[0])
     ap.add_argument("--check", action="store_true", help="fail if the committed space.json does not match")
     args = ap.parse_args()
@@ -202,6 +303,15 @@ def run(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tuple[int, i
     if not tri_range[0] <= tris <= tri_range[1]:
         print(f"{scene.name}: {tris} triangles, outside the {tri_range[0]}-{tri_range[1]} budget", file=sys.stderr)
         return 1
+    for layer in scene.voxel_layers:
+        per_chunk = scene.chunk_triangles(layer)
+        worst = max(per_chunk.items(), key=lambda kv: kv[1], default=((0, 0), 0))
+        if worst[1] > chunk_tri_max:
+            print(f"{scene.name}: voxel layer {layer['name']} chunk {worst[0]} has {worst[1]} triangles, "
+                  f"more than {chunk_tri_max}", file=sys.stderr)
+            return 1
+        print(f"  {layer['name']}: {sum(per_chunk.values())} triangles in {len(per_chunk)} chunks "
+              f"(largest {worst[1]}), {layer['grid'].voxel} m cubes")
     glb = scene.to_glb(f"webspace samples/{folder.name}/generate.py")
     m = {"format": "webspace/1"}
     m.update({k: v for k, v in manifest.items() if k in ("title", "description")})
@@ -210,6 +320,9 @@ def run(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tuple[int, i
     text = json.dumps(m, indent=2) + "\n"
 
     (folder / "scene.glb").write_bytes(glb)
+    if scene.views:
+        (folder / "views.json").write_text(json.dumps({"space": folder.name, "views": scene.views}, indent=2) + "\n",
+                                           encoding="utf-8", newline="\n")
     target = folder / "space.json"
     if args.check:
         if not target.exists() or target.read_text(encoding="utf-8") != text:

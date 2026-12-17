@@ -12,7 +12,7 @@ name: client
 
 on:
   pull_request:
-    paths: &paths ["client/**", "proto/**", "samples/**", "server/**", "tools/build.py", "tools/requirements.txt", "tools/gltfgen/**", "tools/pack/**", "go.work", ".github/workflows/client.yml", ".github/actions/**"]
+    paths: &paths ["client/**", "proto/**", "samples/**", "server/**", "tools/build.py", "tools/requirements.txt", "tools/gltfgen/**", "tools/pack/**", "tools/shots/**", "go.work", ".github/workflows/client.yml", ".github/actions/**"]
   push:
     branches: [main]
     paths: *paths
@@ -37,6 +37,7 @@ jobs:
       city: ${{ steps.diff.outputs.city }}
       android: ${{ steps.diff.outputs.android }}
       apple: ${{ steps.diff.outputs.apple }}
+      shots: ${{ steps.diff.outputs.shots }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -52,7 +53,7 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PUSH_BASE: ${{ github.event.before }}
         run: |
-          all() { for k in native fuzz city android apple; do echo "$k=$1" >> "$GITHUB_OUTPUT"; done; }
+          all() { for k in native fuzz city android apple shots; do echo "$k=$1" >> "$GITHUB_OUTPUT"; done; }
           if [ "$EVENT" = "schedule" ] || [ "$EVENT" = "workflow_dispatch" ]; then all true; exit 0; fi
           if [ "$EVENT" = "pull_request" ]; then
             changed="$(git diff --name-only "$PR_BASE"...HEAD)"
@@ -72,6 +73,7 @@ jobs:
             echo "apple=false" >> "$GITHUB_OUTPUT"
           fi
           hit 'client/native/core/|proto/' fuzz
+          hit 'samples/|tools/gltfgen/|tools/shots/' shots
           hit 'samples/city/|client/runtime/chunk_streamer|client/runtime/quality_manager|client/tests/test_city|tools/pack/' city
           hit 'client/native/|client/platform/|client/input/|client/export_presets\.cfg|client/project\.godot' android
 
@@ -126,6 +128,7 @@ jobs:
   gut:
     name: GUT tests and UI audit (Linux)
     runs-on: ubuntu-24.04
+    needs: changes
     steps:
       - uses: actions/checkout@v6
       - name: Install build tools
@@ -172,6 +175,21 @@ jobs:
         with:
           name: screens
           path: build/screens/
+          if-no-files-found: ignore
+      # Voxel plan VX-2: pictures of the sample spaces from their generators'
+      # cameras, with triangles and draw calls per view, when a sample or
+      # the generator kit changed. Mobile renderer on Mesa's Vulkan (lavapipe).
+      - name: Sample space pictures
+        if: ${{ needs.changes.outputs.shots == 'true' }}
+        run: |
+          sudo apt-get install -y -q mesa-vulkan-drivers
+          python3 tools/build.py shots
+      - name: Upload sample space pictures
+        if: ${{ !cancelled() && needs.changes.outputs.shots == 'true' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: space-shots
+          path: build/shots/
           if-no-files-found: ignore
       # Gate for plan M6.9: a real crash leaves a report on the next start.
       - name: Crash report after a forced crash

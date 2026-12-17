@@ -1,0 +1,4 @@
+# The voxel kit (voxel.py, voxmesh.py, vox_import.py). Pinned: the sample
+# spaces' bytes (and the sha256 in their space.json) must not change with
+# the numpy version. Everything else in tools/gltfgen is standard library.
+numpy==2.5.5

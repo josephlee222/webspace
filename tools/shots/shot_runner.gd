@@ -1,0 +1,78 @@
+extends RefCounted
+## The work of shots.gd, loaded at run time: the app's classes use its
+## autoloads, which a `-s` script cannot name when it is compiled.
+
+const SETTLE_FRAMES := 12
+
+var root: Window
+var _out := ""
+var _tree: SceneTree
+
+
+func start(tree: SceneTree, args: PackedStringArray) -> void:
+	_tree = tree
+	root = tree.root
+	_out = args[2]
+	root.size = Vector2i(int(args[3]), int(args[4]))
+	await _run(args[0], args[1])
+
+
+func _run(views_path: String, folder: String) -> void:
+	var views: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(views_path))
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("space.json")))
+	# The app's own sky and sun, as every space starts from them.
+	var app: Node = load("res://app/app.tscn").instantiate()
+	var world_env: WorldEnvironment = app.get_node("WorldEnvironment")
+	var sun: DirectionalLight3D = app.get_node("Sun")
+	for n: Node in [world_env, sun]:
+		app.remove_child(n)
+		root.add_child(n)
+	app.free()
+	var look := SpaceEnvironment.new()
+	root.add_child(look)
+	look.attach(world_env, sun)
+	var env: Dictionary = manifest.get("environment", {})
+	var sky_url := String(env.get("sky", ""))
+	look.apply({"look": env, "sky": sky_url})
+	if sky_url != "":
+		var shown := [false]
+		look.sky_image_shown.connect(func(_url: String) -> void: shown[0] = true)
+		look.show_sky_image(sky_url, folder.path_join(sky_url))
+		for i in 600:  # a few seconds at most; an unreadable sky is skipped
+			if shown[0]:
+				break
+			await _tree.process_frame
+
+	var result: SpaceLoader.Result = await SpaceLoader.new().load_glb(folder.path_join("scene.glb"))
+	if not result.ok():
+		push_error("shots.gd: %s" % result.message)
+		_tree.quit(1)
+		return
+	root.add_child(result.root)
+	root.msaa_3d = Viewport.MSAA_4X
+	var camera := Camera3D.new()
+	root.add_child(camera)
+	camera.current = true
+	camera.far = 1000.0
+
+	var stats := {}
+	var space := String(views.get("space", folder.get_file()))
+	for v: Dictionary in views.get("views", []):
+		var eye := Vector3(v.eye[0], v.eye[1], v.eye[2])
+		var target := Vector3(v.target[0], v.target[1], v.target[2])
+		camera.fov = float(v.get("fov", 60.0))
+		camera.look_at_from_position(eye, target)
+		for i in SETTLE_FRAMES:
+			await _tree.process_frame
+		await RenderingServer.frame_post_draw
+		var name := "%s-%s.png" % [space, v.name]
+		root.get_texture().get_image().save_png(_out.path_join(name))
+		stats[v.name] = {
+			"triangles": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+			"draw_calls": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+		}
+		print("shots: %s  %d triangles, %d draw calls" % [name, stats[v.name].triangles, stats[v.name].draw_calls])
+	var f := FileAccess.open(_out.path_join("%s-stats.json" % space), FileAccess.WRITE)
+	f.store_string(JSON.stringify(stats, "  ") + "\n")
+	f.close()
+	_tree.quit(0)

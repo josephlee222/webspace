@@ -7,6 +7,7 @@ signal value_changed(value: float)
 
 var slider: HSlider
 var value_label: Label
+var _touch_value := NAN
 ## Formats the value text; default shows two decimals.
 var format := func(v: float) -> String: return "%.2f" % v
 
@@ -36,7 +37,23 @@ func _init(title := "", min_value := 0.0, max_value := 1.0, step := 0.05, value 
 	slider.value_changed.connect(func(v: float) -> void:
 		value_label.text = format.call(v)
 		value_changed.emit(v))
+	slider.gui_input.connect(_on_slider_input)
 	value_label.text = format.call(value)
+
+
+## The value when the finger came down: a tap on the track moves the
+## slider at once, so a finger that turns out to be scrolling the list puts
+## it back (TouchScroller calls cancel_touch).
+func _on_slider_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if mb and mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+		_touch_value = slider.value
+
+
+func cancel_touch() -> void:
+	if not is_nan(_touch_value):
+		slider.value = _touch_value
+	_touch_value = NAN
 
 
 var value: float:

@@ -105,6 +105,18 @@ they do nothing on desktop or when the setting is off.
 `Dialog` and `Menu` extend `Overlay`: a scrim and one panel, laid out one
 frame before they animate in so wrapped text has its height.
 
+### Touch scrolling (`TouchScroller`)
+
+On touch screens a finger that lands on anything inside a `ScrollContainer`
+(a row, button, switch or slider) and moves more than 10 dp along an axis
+the container scrolls takes over the gesture: the list follows the finger,
+flings on release, and the control under the finger is let go without
+acting (`ui/kit/touch_scroller.gd`, one instance owned by `UiStack`).
+Godot's own container only drags from the gaps between controls. Switches
+(`ToggleRow`) flip on release, like buttons; a control that changes on
+touch-down puts itself back in `cancel_touch()` (`SliderRow` does).
+`test_touch_scroll.gd` drives it with real touch events.
+
 ### Overlays and Back (`UiStack`)
 
 The `UiStack` autoload (`client/ui/ui_stack.gd`) knows every sheet, page,

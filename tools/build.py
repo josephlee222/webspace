@@ -171,12 +171,23 @@ def cmd_assets(check: bool = False, city: bool = False) -> None:
         if gen.parent.name in HEAVY_SAMPLES and not city:
             continue
         run(py, gen, *(["--check"] if check else []))
-    # Bundle plaza with the app (res://spaces/plaza) so exports open it offline.
+    bundle_plaza(packed=False)
+    run(py, CLIENT / "avatar" / "models" / "generate.py")
+
+
+def bundle_plaza(packed: bool) -> None:
+    """Copies the plaza into the app (res://spaces/plaza) so it opens
+    offline. Exports bundle the packed copy (meshopt + KTX2, about a sixth of
+    the size, the same file wsd serves); the editor and tests use the plain
+    one, which needs no gltfpack."""
+    src = ROOT / "samples" / "plaza"
+    if packed:
+        cmd_pack([src], BUILD / "bundle")
+        src = BUILD / "bundle" / "plaza"
     bundled = CLIENT / "spaces" / "plaza"
     bundled.mkdir(parents=True, exist_ok=True)
     for name in ("scene.glb", "space.json"):
-        shutil.copy2(ROOT / "samples" / "plaza" / name, bundled / name)
-    run(py, CLIENT / "avatar" / "models" / "generate.py")
+        shutil.copy2(src / name, bundled / name)
 
 
 # --- native -----------------------------------------------------------------
@@ -446,6 +457,7 @@ def cmd_export(name: str, release: bool, skip_native: bool) -> None:
     if not skip_native:
         cmd_native(lib, release)
     cmd_assets()
+    bundle_plaza(packed=True)
     g = godot()
     subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
     dest = ROOT / "export" / out

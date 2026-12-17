@@ -4,7 +4,7 @@ Sample spaces used by tests, demos and the milestone gates. Each space is a fold
 
 | Space | What it is for |
 | --- | --- |
-| [`plaza/`](plaza/) | M1 offline space: walking, collision, stairs, ramps, spawn points, about 48k triangles. Its north gate is a portal to the gallery |
+| [`plaza/`](plaza/) | M1 offline space, rebuilt in voxels (VX-3): walking, collision, stairs, ramps, spawn points, about 146k triangles. Its north gate is a portal to the gallery |
 | [`gallery/`](gallery/) | M3 second space: a sculpture hall with a portal back to the plaza and a same-space link to its mezzanine, about 6k triangles |
 | [`gate/`](gate/) | Two wsd configs that serve plaza and gallery from different servers (Gate M3) |
 

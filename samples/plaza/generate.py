@@ -1,26 +1,43 @@
 #!/usr/bin/env python3
-"""Generate the "plaza" sample space.
+"""Generate the "plaza" sample space (voxel style, voxel plan VX-3).
 
 Writes samples/plaza/scene.glb and samples/plaza/space.json. The script is the
-source of truth for the space: it uses only the Python standard library, and
-its output is byte-for-byte reproducible on every OS (all floats are rounded
-before they are written), so space.json can carry the scene's sha256.
+source of truth for the space; it fills voxel grids with the kit in
+tools/gltfgen (voxel.py, voxmesh.py), and its output is byte-for-byte
+reproducible on every OS, so space.json can carry the scene's sha256.
 
     python3 samples/plaza/generate.py           # write scene.glb + space.json
     python3 samples/plaza/generate.py --check   # fail if space.json is stale
 
 Layout (metres, glTF +Y up, the lobby spawn looks towards -Z):
 
-    north: domed pavilion on a 0.6 m plinth
-    centre: fountain (spawn "fountain" in front of it)
-    east: stairs (0.3 m steps) up to a 3 m terrace
-    west: a 30 degree ramp (walkable) and a 50 degree ramp (too steep)
-    south: lobby spawn; a crate tagged ws:collide (fallback collider test)
-    around: colonnade, benches, lamps, trees, low perimeter wall
+    centre: tiered fountain on a compass rose (spawn "fountain" in front)
+    ring:   colonnade of 26 columns on a 20 m circle under a ring architrave,
+            open to the south (welcome sign) and north
+    north:  domed pavilion, then the stone gate with the portal to the gallery
+    east:   stairs of 0.25 m steps up to a 3 m terrace with railings
+    west:   a 30 degree ramp (walkable) and a 50 degree ramp (too steep)
+    south:  lobby spawn, notice board, a crate tagged ws:collide
+    around: benches, planters, market stalls, lamps, flowerbeds, three kinds
+            of trees, grass with flowers, a low wall with four arched gates
 
-Collision uses OMI_physics_body / OMI_physics_shape; spawn points use
-OMI_spawn_point. Textures are embedded PNGs for now; KTX2 (KHR_texture_basisu)
-and meshopt compression come with tools/pack (build plan M5.3).
+Contracts other code relies on (keep them when editing the layout):
+
+    spawns lobby (0,0,24), fountain (0,0,7.5), gallery_door (0,0,-24.5) yaw
+    180, in that order; portal gallery_gate -> ../gallery#entrance at z -27;
+    a flat, clear walk along x = 0 from z 24 to z 8; a colonnade pillar at
+    (20,0,0) and nothing else between x 20.5 and the first step at x 22;
+    stairs from x 22 (12 steps, 0.25 m high, 0.5 m deep) to a terrace top at
+    3.0 m over x 28-34, |z| < 6; ramps centred on z 4 with smooth hull
+    colliders, 2 m high, rising to -Z: 30 degrees at x -24 (height 1 m at its
+    centre), 50 degrees at x -28; crate_ws_collide (1 m box, no OMI
+    collider) at (5,0.5,18); ground collider out to +-44 m; the perimeter
+    wall's 6 m gaps; the grain texture (packed spaces must have a texture).
+
+Voxel sizes: 0.25 m for the ground and buildings, 0.125 m for the ramps (so
+feet never float more than 6 cm over the smooth ramp collider), 0.5 m for
+leaves (plus a 1 m copy for far away). Colliders are authored per feature
+(OMI_physics_body / OMI_physics_shape), never per cube.
 """
 
 from __future__ import annotations
@@ -29,97 +46,142 @@ import math
 import sys
 from pathlib import Path
 
+import numpy as np
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "gltfgen"))
-from gltfgen import (Mesh, Xform, box, cylinder, disc, hash01, png_rgb, ring, sphere,  # noqa: E402
-                     value_noise, wedge, wedge_hull)
+from gltfgen import Mesh, box, wedge_hull  # noqa: E402
 from spacegen import SpaceScene, run  # noqa: E402
+from voxel import AIR, Palette, VoxelGrid, bricks, hash3, noise, slabs  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 
-# Triangle budget from the build plan (about 50k). The generator refuses to
-# write a scene outside this range so later edits keep the perf test honest.
-TRI_MIN, TRI_MAX = 45_000, 55_000
+# Triangle budget (voxel plan: at most 160k in the file). The generator
+# refuses to write a scene outside this range so later edits stay honest.
+TRI_MIN, TRI_MAX = 100_000, 160_000
 
-def texture_paving(size: int = 256) -> bytes:
-    """Square paving slabs (4 per side) with grout; one texel row per 2 cm at 2 m/tile."""
-    out = bytearray()
-    slab = size // 4
-    for y in range(size):
-        for x in range(size):
-            gx, gy = x % slab, y % slab
-            grout = gx < 3 or gy < 3
-            tone = hash01(x // slab, y // slab, 7) * 0.12
-            n = value_noise(x, y, 8, 3, size) * 0.25 + value_noise(x, y, 32, 5, size) * 0.15
-            if grout:
-                v = 0.30 + n * 0.3
-                out += bytes((int(v * 255), int(v * 245), int(v * 230)))
-            else:
-                v = 0.62 + tone + n - 0.2
-                out += bytes((min(255, int(v * 255)), min(255, int(v * 240)), min(255, int(v * 215))))
-    return png_rgb(size, size, bytes(out))
+PLAZA_HALF = 32.0  # paved square, 64 x 64 m
+WORLD_HALF = 44.0  # grass border and wall out to 88 x 88 m
+LEAF_FAR = 50.0  # metres: full leaves nearer than this, 1 m leaves beyond
 
+# Smooth-shaded crate: the one mesh without a voxel material.
+MATERIALS = {"wood": ((0.62, 0.42, 0.26, 1), 0.0, 0.85, None, None)}
 
-def texture_stone(size: int = 256) -> bytes:
-    """Light sandstone for walls, pillars and the fountain."""
-    out = bytearray()
-    for y in range(size):
-        for x in range(size):
-            n = (value_noise(x, y, 4, 11, size) * 0.15 + value_noise(x, y, 16, 13, size) * 0.25 +
-                 value_noise(x, y, 64, 17, size) * 0.2)
-            v = 0.55 + n
-            out += bytes((min(255, int(v * 255)), min(255, int(v * 232)), min(255, int(v * 200))))
-    return png_rgb(size, size, bytes(out))
-
-
-# ---------------------------------------------------------------------------
-# The plaza
-# ---------------------------------------------------------------------------
-
-MATERIALS = {
-    # name: (base colour RGBA, metallic, roughness, texture name or None, emissive)
-    "paving": ((1, 1, 1, 1), 0.0, 0.9, "paving", None),
-    "stone": ((1, 1, 1, 1), 0.0, 0.8, "stone", None),
-    "wood": ((0.45, 0.30, 0.18, 1), 0.0, 0.7, None, None),
-    "bark": ((0.30, 0.22, 0.15, 1), 0.0, 0.95, None, None),
-    "foliage": ((0.20, 0.42, 0.16, 1), 0.0, 0.85, None, None),
-    "metal": ((0.15, 0.16, 0.17, 1), 0.9, 0.4, None, None),
-    "water": ((0.12, 0.35, 0.50, 1), 0.0, 0.08, None, None),
-    "glow": ((1.0, 0.92, 0.75, 1), 0.0, 0.5, None, (1.0, 0.85, 0.6)),
-    "grass": ((0.28, 0.45, 0.20, 1), 0.0, 1.0, None, None),
+# Pastel palette, written in sRGB (the kit converts to linear).
+COLOURS = {
+    "pave": ("#e9dcc3", "#e2d3b8", "#efe4cf"), "grout": "#cdbd9f",
+    "worn": ("#f4ecdb", "#efe5d0"), "worn_grout": "#ddd0b6",
+    "sand": ("#efe5d1", "#e6d9bf", "#dccdb0"), "mortar": "#cbbb9d", "trim": "#f7f0e2", "dark_sand": "#d2c09f",
+    "rose_a": "#d98e73", "rose_b": "#f3c7a6", "rose_c": "#9fb4d0",
+    "grass": ("#9ccf7f", "#8fc472", "#a6d68a"), "soil": "#9b7656",
+    "flower": ("#f28b82", "#fbd46d", "#ffffff", "#c39bd3", "#f7a8c8"),
+    "leaf": ("#7dbb6a", "#6aa85b", "#8fcb78"), "pine": ("#5f9e74", "#4f8c66", "#6fae82"),
+    "blossom": ("#f4b8cf", "#eea3bf", "#f8cddc"), "bark": "#8b6a4f",
+    "wood": ("#c69567", "#b5835a"), "metal": "#5b6675", "gold": "#e8c26a",
+    "roof": ("#e08a72", "#d27a64", "#ea9a80"), "pool": "#86bfc2",
+    "cloth": ("#e57373", "#6fa8dc", "#fbf6ec"), "fruit": ("#ef6f5e", "#f7b24f", "#a9d65b"),
+    "board": "#55739a", "paper": ("#fbf6ec", "#f6d98b", "#bfe0f2", "#f5c6d3"),
 }
 
-PLAZA_HALF = 32.0  # paved area is 64 x 64 m
-GRASS_HALF = 44.0  # grass border out to 88 x 88 m
+
+def _add_palette(p: Palette) -> dict:
+    """Adds COLOURS to the palette; returns name -> index or list of indexes."""
+    out = {}
+    for name, value in COLOURS.items():
+        if isinstance(value, tuple):
+            out[name] = [p.add(f"{name}{i}", hexc) for i, hexc in enumerate(value)]
+        else:
+            out[name] = p.add(name, value)
+    out["water"] = p.add("water", "#7cc4e4", "water")
+    out["foam"] = p.add("foam", "#b4e2f2", "water")
+    out["glow"] = p.add("glow", "#fff1c9", "glow")
+    return out
+
+
+# --- integer world maths ----------------------------------------------------
+# Masks below work in "doubled" cube units centred on the world origin, so
+# they stay integer (and byte-identical across OSes) like the kit's brushes.
+
+def _du(grid: VoxelGrid, metres: float) -> int:
+    """A length in doubled cube units (a cube is 2)."""
+    return int(round(2 * metres / grid.voxel))
+
+
+def _region(grid: VoxelGrid, p0, p1, mask, fill, mode: str = "set") -> int:
+    """Paints cubes in box p0..p1 where mask(u, v, w) is true; u, v, w are
+    cube centres in doubled units from the world origin."""
+    off = [int(round(2 * grid.lo[k] / grid.voxel)) + 1 for k in range(3)]
+    a = list(grid.index(p0))
+    b = list(grid.index(p1))
+
+    def m(ix, iy, iz):
+        return mask(2 * ix + off[0], 2 * iy + off[1], 2 * iz + off[2])
+
+    return grid.paint(a, b, m, fill, mode)
+
+
+def _pick(colours, h) -> np.ndarray:
+    return np.asarray(colours, np.uint8)[h % len(colours)]
+
+
+# --- 3x5 letters for the welcome sign ----------------------------------------
+GLYPHS = {
+    "W": ("#...#", "#...#", "#.#.#", "##.##", "#...#"),
+    "E": ("###", "#..", "##.", "#..", "###"),
+    "L": ("#..", "#..", "#..", "#..", "###"),
+    "C": (".##", "#..", "#..", "#..", ".##"),
+    "O": (".#.", "#.#", "#.#", "#.#", ".#."),
+    "M": ("#...#", "##.##", "#.#.#", "#...#", "#...#"),
+}
+
+
+def _text_rows(text: str) -> list[str]:
+    rows = ["", "", "", "", ""]
+    for i, ch in enumerate(text):
+        for r in range(5):
+            rows[r] += ("." if i else "") + GLYPHS[ch][r]
+    return rows
 
 
 class Plaza(SpaceScene):
     def __init__(self) -> None:
-        super().__init__("plaza", MATERIALS, {"paving": texture_paving(), "stone": texture_stone()})
+        super().__init__("plaza", MATERIALS)
 
     # building ---------------------------------------------------------------
     def build(self) -> None:
-        M = self.meshes
-        # Ground: paved square inside a grass border. Top surface at y = 0.
-        box(M["paving"], (0, -0.25, 0), (2 * PLAZA_HALF, 0.5, 2 * PLAZA_HALF), uv_scale=0.5)
-        for sx, sz, w, d in ((0, 1, 2 * GRASS_HALF, GRASS_HALF - PLAZA_HALF), (0, -1, 2 * GRASS_HALF,
-                                                                                GRASS_HALF - PLAZA_HALF),
-                             (1, 0, GRASS_HALF - PLAZA_HALF, 2 * PLAZA_HALF), (-1, 0, GRASS_HALF - PLAZA_HALF,
-                                                                               2 * PLAZA_HALF)):
-            off = (PLAZA_HALF + GRASS_HALF) / 2
-            box(M["grass"], (sx * off, -0.27, sz * off), (w, 0.5, d))
-        self.col_box("ground", (0, -0.25, 0), (2 * GRASS_HALF, 0.5, 2 * GRASS_HALF))
+        pal = Palette()
+        self.c = _add_palette(pal)
+        # Main grid: ground layer below y = 0, buildings up to the pavilion roof.
+        self.g = VoxelGrid((-WORLD_HALF, -0.25, -WORLD_HALF), (WORLD_HALF, 11.5, WORLD_HALF), 0.25, pal)
+        # Leaves, at twice the size (a far copy is made from it).
+        self.leaves = VoxelGrid((-WORLD_HALF, 0, -WORLD_HALF), (WORLD_HALF, 10, WORLD_HALF), 0.5, pal)
+        # Ramps, at half size; offset so both ramps' ends land on cube edges.
+        self.ramp_grid = VoxelGrid((-30, 0, -0.9375), (-22, 2.0, 6.9375), 0.125, pal)
 
+        self._ground()
+        self._compass_rose()
+        self._worn_paths()
         self._perimeter_wall()
         self._fountain()
         self._colonnade()
+        self._welcome_sign()
         self._pavilion()
         self._terrace()
         self._ramps()
         self._benches()
+        self._planters()
+        self._flowerbeds()
+        self._stalls()
         self._lamps()
+        self._notice_board()
         self._trees()
-        self._crate()
+        self._bushes()
         self._gallery_gate()
+        self._crate()
+
+        self.add_voxels("plaza", self.g)
+        self.add_voxels("ramps", self.ramp_grid)
+        self.add_voxels("leaves", self.leaves, visible_until=LEAF_FAR)
+        self.add_voxels("leaves_far", self.leaves.downsampled(), visible_from=LEAF_FAR)
 
         self.spawn("lobby", "Lobby", (0, 0, 24))
         self.spawn("fountain", "Fountain", (0, 0, 7.5))
@@ -129,144 +191,432 @@ class Plaza(SpaceScene):
         self.view("lobby", (0, 1.7, 27), (0, 1.5, 0))
         self.view("fountain", (6, 2.2, 12), (0, 1.0, 0))
         self.view("above", (34, 28, 34), (0, 0, 0), fov=55)
+        self.view("terrace", (31, 4.7, -4.5), (8, 1.5, 6), fov=65)
+        self.view("market", (-4.5, 1.7, 8.5), (-9.5, 1.2, 13.5), fov=60)
+
+    # ground -----------------------------------------------------------------
+    def _ground(self):
+        g, c = self.g, self.c
+        grass = noise(c["grass"], [3, 2, 2], seed=2, cell=8)  # 2 m patches keep the quads big
+        g.box((-WORLD_HALF, -0.25, -WORLD_HALF), (WORLD_HALF, 0, WORLD_HALF), grass)
+        g.box((-PLAZA_HALF, -0.25, -PLAZA_HALF), (PLAZA_HALF, 0, PLAZA_HALF),
+              slabs(c["pave"], size=4, grout=c["grout"], seed=5))
+        self.col_box("ground", (0, -0.25, 0), (2 * WORLD_HALF, 0.5, 2 * WORLD_HALF))
+        # a border of darker stone around the paving
+        half, d = _du(g, PLAZA_HALF), _du(g, 0.5)
+        _region(g, (-PLAZA_HALF, -0.25, -PLAZA_HALF), (PLAZA_HALF, 0, PLAZA_HALF),
+                lambda u, v, w: (np.abs(u) > half - d) | (np.abs(w) > half - d), c["dark_sand"])
+        # flowers dotted in the grass (on the ground, no collider: ankle high)
+        flowers = c["flower"]
+        _region(g, (-WORLD_HALF, 0, -WORLD_HALF), (WORLD_HALF, 0.25, WORLD_HALF),
+                lambda u, v, w: (((np.abs(u) > half + 2) | (np.abs(w) > half + 2))
+                                 & (hash3(u, 0, w, 9) % 1000 < 6)),
+                lambda ix, iy, iz: _pick(flowers, hash3(ix, 1, iz, 11)))
+
+    def _compass_rose(self):
+        # An eight-point star of inlaid stone around the fountain, flush with
+        # the paving: long points north/south/east/west, short diagonals.
+        g, c = self.g, self.c
+        long_, short_, width = _du(g, 11.0), _du(g, 7.5), _du(g, 2.0)
+        ring_in, ring_out = _du(g, 11.25), _du(g, 11.75)
+        diag_long = int(round(short_ * math.sqrt(2)))
+        diag_w = int(round(width * math.sqrt(2)))
+
+        def parts(u, w):
+            straight = (((np.abs(u) * long_ + np.abs(w) * width) <= long_ * width)
+                        | ((np.abs(w) * long_ + np.abs(u) * width) <= long_ * width))
+            p, q = u + w, u - w
+            diag = (((np.abs(p) * diag_w + np.abs(q) * diag_long) <= diag_long * diag_w)
+                    | ((np.abs(q) * diag_w + np.abs(p) * diag_long) <= diag_long * diag_w))
+            r2 = u * u + w * w
+            ring = (r2 >= ring_in * ring_in) & (r2 <= ring_out * ring_out)
+            return straight, diag, ring
+
+        def rose(u, v, w):
+            straight, diag, ring = parts(u, w)
+            return straight | diag | ring
+
+        off = int(round(2 * g.lo[0] / g.voxel)) + 1
+
+        def colour(ix, iy, iz):
+            u, w = 2 * ix + off, 2 * iz + off
+            straight, diag, ring = parts(u, w)
+            # each long point is split lengthwise into a dark and a light half
+            body = np.where(u * w > 0, np.uint8(c["rose_a"]), np.uint8(c["rose_b"]))
+            body = np.where(straight, body, np.uint8(c["rose_c"]))
+            return np.where(ring, np.uint8(c["rose_a"]), body).astype(np.uint8)
+
+        _region(g, (-12, -0.25, -12), (12, 0, 12), rose, colour)
+
+    def _worn_paths(self):
+        # Paler, smoother slabs where people walk: lobby to fountain to the
+        # gallery gate, and across to the stairs and the ramps. Whole slabs
+        # are worn or not, with a ragged edge picked per slab.
+        g, c = self.g, self.c
+        worn = slabs(c["worn"], size=4, grout=c["worn_grout"], seed=8)
+        core, edge = _du(g, 1.0), _du(g, 2.0)
+        off = int(round(2 * g.lo[0] / g.voxel)) + 1  # u of cube 0, so (u - off) // 8 is the slab
+
+        def mask(u, v, w):
+            # slab index of this cube, for the ragged edge
+            sx, sz = (u - off) // 8, (w - off) // 8
+            ragged = hash3(sx, 0, sz, 13) % 100 < 45
+            ns = np.abs(u) <= core
+            ew = np.abs(w - _du(g, 1.0)) <= core
+            ns_edge = (np.abs(u) <= edge) & ragged
+            ew_edge = (np.abs(w - _du(g, 1.0)) <= edge) & ragged
+            return ns | ew | ns_edge | ew_edge
+
+        for p0, p1 in (((-3, -0.25, 11.5), (3, 0, PLAZA_HALF - 0.5)), ((-3, -0.25, -28), (3, 0, -11.5)),
+                       ((11.5, -0.25, -2), (22, 0, 4)), ((-22, -0.25, -2), (-11.5, 0, 4))):
+            _region(g, p0, p1, mask, worn, mode="replace")
 
     def _perimeter_wall(self):
-        # Low wall at the grass edge; gaps in the middle of each side.
-        h, t = 0.8, 0.5
-        e = GRASS_HALF - t / 2
-        seg = GRASS_HALF - 3  # each half-side, leaving a 6 m gap
-        for i, (cx, cz, sx, sz) in enumerate((
-                (-(3 + seg / 2), e, seg, t), ((3 + seg / 2), e, seg, t),
-                (-(3 + seg / 2), -e, seg, t), ((3 + seg / 2), -e, seg, t),
-                (e, -(3 + seg / 2), t, seg), (e, (3 + seg / 2), t, seg),
-                (-e, -(3 + seg / 2), t, seg), (-e, (3 + seg / 2), t, seg))):
-            box(self.meshes["stone"], (cx, h / 2, cz), (sx, h, sz))
-            self.col_box(f"wall_{i}", (cx, h / 2, cz), (sx, h, sz))
+        # Low brick wall with a coping at the grass edge; an arched gate in
+        # the middle of each side (6 m clear).
+        g, c = self.g, self.c
+        sand = bricks(c["sand"], c["mortar"], length=8, height=3, seed=3)
+        e, t, h = WORLD_HALF, 0.5, 0.75
+        i = 0
+        for x0, z0, x1, z1 in ((-e, e - t, -3, e), (3, e - t, e, e), (-e, -e, -3, -e + t), (3, -e, e, -e + t),
+                               (e - t, -e, e, -3), (e - t, 3, e, e), (-e, -e, -e + t, -3), (-e, 3, -e + t, e)):
+            g.box((x0, 0, z0), (x1, h, z1), sand)
+            g.box((x0, h, z0), (x1, h + 0.25, z1), c["trim"])
+            self.col_box(f"wall_{i}", ((x0 + x1) / 2, 0.5, (z0 + z1) / 2), (x1 - x0, 1.0, z1 - z0))
+            i += 1
+        for side in range(4):
+            self._arch_gate(side, sand)
 
+    def _arch_gate(self, side: int, sand):
+        """Posts at the ends of a 6 m gap and a round arch over it, in the
+        wall on side 0 south (+z), 1 north, 2 east (+x), 3 west."""
+        g, c = self.g, self.c
+        e = WORLD_HALF
+        t0, t1 = (e - 0.75, e) if side in (0, 2) else (-e, -e + 0.75)
+        along_x = side < 2
+        yc, r_in, r_out = _du(g, 2.0), _du(g, 3.0), _du(g, 3.75)
+        for k, (a0, a1) in enumerate(((-3.75, -3.0), (3.0, 3.75))):
+            p0 = (a0, 0, t0) if along_x else (t0, 0, a0)
+            p1 = (a1, 2.0, t1) if along_x else (t1, 2.0, a1)
+            g.box(p0, p1, sand)
+            mid = ((p0[0] + p1[0]) / 2, 1.0, (p0[2] + p1[2]) / 2)
+            self.col_box(f"gatepost_{side}_{k}", mid, (abs(p1[0] - p0[0]), 2.0, abs(p1[2] - p0[2])))
+
+        def arch(u, v, w):
+            a = u if along_x else w
+            d2 = a * a + (v - yc) * (v - yc)
+            return (v >= yc) & (d2 >= r_in * r_in) & (d2 <= r_out * r_out)
+
+        def colour(ix, iy, iz):
+            off = int(round(2 * g.lo[0] / g.voxel)) + 1
+            a = 2 * (ix if along_x else iz) + off
+            return np.where(np.abs(a) <= 1, np.uint8(c["gold"]), np.uint8(c["trim"])).astype(np.uint8)
+
+        p0 = (-4, 2.0, t0) if along_x else (t0, 2.0, -4)
+        p1 = (4, 6.0, t1) if along_x else (t1, 6.0, 4)
+        _region(g, p0, p1, arch, colour)
+
+    # the fountain -----------------------------------------------------------
     def _fountain(self):
-        M = self.meshes
-        ring(M["stone"], (0, 0, 0), 4.0, 4.6, 0.7, 96)
-        self.col_cyl("fountain_rim", (0, 0, 0), 4.6, 0.7)
-        disc(M["water"], (0, 0.5, 0), 4.0, 96)
-        cylinder(M["stone"], (0, 0, 0), 0.6, 2.2, 48)
-        sphere(M["stone"], (0, 2.2, 0), 1.6, 48, 16, y_scale=0.35)  # bowl
-        disc(M["water"], (0, 2.62, 0), 1.45, 48)
-        cylinder(M["stone"], (0, 2.6, 0), 0.25, 1.0, 32)
-        sphere(M["stone"], (0, 3.75, 0), 0.4, 32, 16)
-        self.col_cyl("fountain_column", (0, 0.7, 0), 0.6, 1.5)
+        g, c = self.g, self.c
+        sand = bricks(c["sand"], c["mortar"], length=3, height=3, seed=21)
+        g.cylinder((0, 0, 0), 4.0, 0.25, c["pool"])  # pool floor
+        g.ring((0, 0, 0), 4.0, 4.75, 0.75, sand)  # carved rim
+        g.ring((0, 0.5, 0), 4.5, 4.75, 0.25, c["dark_sand"])  # moulding band
+        g.ring((0, 0.75, 0), 3.875, 5.0, 0.25, c["trim"])  # coping
+        g.cylinder((0, 0.25, 0), 4.0, 0.25, lambda ix, iy, iz: np.where(
+            hash3(ix // 2, 0, iz // 2, 21) % 100 < 18, np.uint8(c["foam"]), np.uint8(c["water"])).astype(np.uint8))
+        self.col_cyl("fountain_rim", (0, 0, 0), 5.0, 1.0)
+        # spouts: gold heads on the rim spilling into the pool
+        for k in range(8):
+            a = math.pi / 4 * k + math.pi / 8
+            x, z = 3.9 * math.sin(a), 3.9 * math.cos(a)
+            g.box((x - 0.25, 0.75, z - 0.25), (x + 0.25, 1.25, z + 0.25), c["gold"])
+        # tiers: column, bowl, column, small bowl, finial
+        bands = lambda ix, iy, iz: np.where(iy % 3 == 0, np.uint8(c["dark_sand"]), np.uint8(c["sand"][0]))  # noqa: E731
+        g.cylinder((0, 0.25, 0), 0.75, 2.0, bands)
+        g.cylinder((0, 2.25, 0), 1.0, 0.25, c["trim"])
+        g.cylinder((0, 2.5, 0), 1.875, 0.5, c["sand"][1])
+        g.cylinder((0, 2.75, 0), 1.625, 0.25, c["water"])
+        g.cylinder((0, 3.0, 0), 0.5, 1.0, bands)
+        g.cylinder((0, 4.0, 0), 1.0, 0.25, c["sand"][1])
+        g.cylinder((0, 4.0, 0), 0.75, 0.25, c["foam"])
+        g.ellipsoid((0, 4.5, 0), (0.375, 0.5, 0.375), c["gold"])
+        # water falling from the bowl into the pool on four sides
+        for x, z in ((1.875, 0), (-1.875, 0), (0, 1.875), (0, -1.875)):
+            sx, sz = (0.125, 0.5) if x else (0.5, 0.125)
+            g.box((x - sx, 0.5, z - sz), (x + sx, 2.75, z + sz), c["foam"])
+        self.col_cyl("fountain_column", (0, 0.5, 0), 0.75, 2.0)
 
+    # colonnade ----------------------------------------------------------------
     def _colonnade(self):
-        # 28 pillars on a 20 m circle, with a gap in front of each spawn path.
-        M = self.meshes
+        g, c = self.g, self.c
         n = 28
+        shaft = lambda ix, iy, iz: np.where(iy % 4 == 0, np.uint8(c["sand"][2]), np.uint8(c["sand"][0]))  # noqa: E731
         for k in range(n):
             if k in (0, n // 2):  # open walkways to the south (lobby) and north
                 continue
             a = 2 * math.pi * k / n
             x, z = 20 * math.sin(a), 20 * math.cos(a)
-            box(M["stone"], (x, 0.15, z), (1.0, 0.3, 1.0), yaw=math.degrees(a))
-            cylinder(M["stone"], (x, 0.3, z), 0.35, 4.4, 32, caps=False)
-            box(M["stone"], (x, 4.85, z), (1.0, 0.3, 1.0), yaw=math.degrees(a))
+            g.box((x - 0.5, 0, z - 0.5), (x + 0.5, 0.5, z + 0.5), c["trim"])
+            g.cylinder((x, 0.5, z), 0.4, 3.75, shaft)
+            g.box((x - 0.5, 4.25, z - 0.5), (x + 0.5, 5.0, z + 0.5), c["trim"])
             self.col_cyl(f"pillar_{k}", (x, 0, z), 0.5, 5.0)
+            if k % 7 == 3:  # banners hanging on the outer face
+                bx, bz = 20.5 * math.sin(a), 20.5 * math.cos(a)
+                col = c["cloth"][1] if k < n // 2 else c["cloth"][0]
+                g.box((bx - 0.25, 2.0, bz - 0.25), (bx + 0.25, 4.25, bz + 0.25),
+                      lambda ix, iy, iz, col=col: np.where(iy % 3 == 0, np.uint8(c["gold"]), np.uint8(col)))
+        # ring architrave on top of the columns, and a cornice
+        g.ring((0, 5.0, 0), 19.5, 20.5, 0.5, c["sand"][0])
+        g.ring((0, 5.0, 0), 19.75, 20.25, 0.25, c["dark_sand"], mode="replace")
+        g.ring((0, 5.5, 0), 19.375, 20.625, 0.25, c["trim"])
 
+    def _welcome_sign(self):
+        # Board hung from the architrave over the south walkway, facing the
+        # lobby spawn: WELCOME in gold letters.
+        g, c = self.g, self.c
+        g.box((-4.25, 3.25, 20.0), (4.25, 5.0, 20.25), c["board"])
+        g.box((-4.25, 3.25, 20.0), (4.25, 3.5, 20.25), c["gold"])
+        g.extrude(_text_rows("WELCOME"), {"#": c["gold"]}, at=(-3.75, 3.5, 20.25), plane="xy")
+
+    # pavilion ----------------------------------------------------------------
     def _pavilion(self):
-        M = self.meshes
+        g, c = self.g, self.c
         cx, cz = 0.0, -14.0
-        cylinder(M["stone"], (cx, 0, cz), 5.0, 0.6, 64)
-        self.col_cyl("pavilion_plinth", (cx, 0, cz), 5.0, 0.6)
+        # Two 0.25 m steps up to the floor (the avatar climbs 0.35 m steps).
+        g.cylinder((cx, 0, cz), 5.5, 0.25, c["trim"])
+        g.cylinder((cx, 0.25, cz), 5.0, 0.25, slabs(c["pave"], size=3, grout=c["grout"], seed=31))
+        self.col_cyl("pavilion_step", (cx, 0, cz), 5.5, 0.25)
+        self.col_cyl("pavilion_plinth", (cx, 0, cz), 5.0, 0.5)
         for k in range(8):
             a = 2 * math.pi * k / 8 + math.pi / 8
             px, pz = cx + 4.2 * math.cos(a), cz + 4.2 * math.sin(a)
-            cylinder(M["stone"], (px, 0.6, pz), 0.3, 3.6, 32, caps=False)
-            self.col_cyl(f"pavilion_pillar_{k}", (px, 0.6, pz), 0.3, 3.6)
-        ring(M["stone"], (cx, 4.2, cz), 4.0, 4.8, 0.5, 64)
-        sphere(M["stone"], (cx, 4.7, cz), 4.6, 64, 32, hemi=True, y_scale=0.7)
+            g.cylinder((px, 0.5, pz), 0.375, 3.75, c["sand"][1])
+            g.box((px - 0.5, 4.0, pz - 0.5), (px + 0.5, 4.25, pz + 0.5), c["trim"])
+            self.col_cyl(f"pavilion_pillar_{k}", (px, 0.5, pz), 0.375, 3.75)
+        g.ring((cx, 4.25, cz), 3.75, 5.25, 0.5, c["dark_sand"])
+        roof = c["roof"]
+        g.cone((cx, 4.75, cz), 5.75, 5.5, lambda ix, iy, iz: _pick(roof, (ix + iz) // 2 + iy))
+        g.box((cx - 0.25, 10.25, cz - 0.25), (cx + 0.25, 11.0, cz + 0.25), c["gold"])
+        for k in range(4):  # lanterns under the ring
+            a = math.pi / 2 * k
+            px, pz = cx + 4.5 * math.cos(a), cz + 4.5 * math.sin(a)
+            g.box((px - 0.25, 3.5, pz - 0.25), (px + 0.25, 4.25, pz + 0.25), c["glow"])
 
+    # terrace ---------------------------------------------------------------
     def _terrace(self):
-        # East: 10 steps of 0.3 m up to a 3 m high terrace, 6 m wide.
-        M = self.meshes
-        step_h, step_d, width = 0.3, 0.4, 6.0
-        x0 = 22.0
-        for i in range(10):
-            h = step_h * (i + 1)
-            cx = x0 + step_d * i + step_d / 2
-            box(M["stone"], (cx, h / 2, 0), (step_d, h, width), uv_scale=0.5)
-            self.col_box(f"step_{i}", (cx, h / 2, 0), (step_d, h, width))
-        tx = x0 + step_d * 10 + 3.0
-        box(M["stone"], (tx, 1.5, 0), (6.0, 3.0, 12.0), uv_scale=0.5)
-        self.col_box("terrace", (tx, 1.5, 0), (6.0, 3.0, 12.0))
-        # metal railings along the terrace's open sides
-        for z in (-6.0, 6.0):
-            box(M["metal"], (tx, 3.5, z), (6.0, 0.06, 0.06))
-            for k in range(7):
-                cylinder(M["metal"], (tx - 3 + k, 3.0, z), 0.03, 0.5, 8, caps=False)
-            self.col_box(f"rail_{z:+.0f}", (tx, 3.5, z), (6.0, 1.0, 0.1))
+        # East: 12 steps of 0.25 m (0.5 m deep) from x = 22 up to a 3 m terrace.
+        g, c = self.g, self.c
+        sand = bricks(c["sand"], c["mortar"], length=4, height=2, seed=41)
+        x0, width = 22.0, 6.0
+        for i in range(12):
+            h = 0.25 * (i + 1)
+            xs = x0 + 0.5 * i
+            g.box((xs, 0, -width / 2), (xs + 0.5, h, width / 2), sand)
+            g.box((xs, h - 0.25, -width / 2), (xs + 0.5, h, width / 2), c["trim"])
+            self.col_box(f"step_{i}", (xs + 0.25, h / 2, 0), (0.5, h, width))
+        g.box((28, 0, -6), (34, 3.0, 6), sand)
+        g.box((28, 2.75, -6), (34, 3.0, 6), slabs(c["pave"], size=4, grout=c["grout"], seed=43))
+        self.col_box("terrace", (31, 1.5, 0), (6.0, 3.0, 12.0))
+        # railings: posts every 0.5 m and a top rail, on every open edge
+        metal = c["metal"]
+        rails = (("rail_+6", (28, 5.75), (34, 6)), ("rail_-6", (28, -6), (34, -5.75)),
+                 ("rail_east", (33.75, -6), (34, 6)), ("rail_w+", (28, 3), (28.25, 6)),
+                 ("rail_w-", (28, -6), (28.25, -3)))
+        for name, (ax, az), (bx, bz) in rails:
+            g.box((ax, 3.75, az), (bx, 4.0, bz), metal)
+            g.box((ax, 3.0, az), (bx, 3.75, bz), lambda ix, iy, iz, m=metal: np.where(
+                ((ix + iz) % 2) == 0, np.uint8(m), np.uint8(AIR)).astype(np.uint8))
+            self.col_box(name, ((ax + bx) / 2, 3.5, (az + bz) / 2), (bx - ax, 1.0, bz - az))
+        # potted trees on the terrace
+        for zz in (-4.0, 4.0):
+            g.box((31.5, 3.0, zz - 0.5), (32.5, 3.75, zz + 0.5), c["dark_sand"])
+            g.box((31.75, 3.5, zz - 0.25), (32.25, 3.75, zz + 0.25), c["soil"])
+            g.box((32.0, 3.75, zz), (32.25, 4.5, zz + 0.25), c["bark"])
+            self.leaves.ellipsoid((32, 5.25, zz), (1.0, 1.0, 1.0), noise(c["leaf"], seed=33), holes=0.1, seed=33)
+            self.col_box(f"terrace_pot_{zz:+.0f}", (32, 3.375, zz), (1.0, 0.75, 1.0))
 
     def _ramps(self):
         # West: a 30 degree ramp (walkable, max slope is 45) and a 50 degree
-        # ramp (must not be climbable). Both 2 m high, 3 m wide, rising to -Z.
-        M = self.meshes
-        for name, deg, x in (("ramp_30", 30.0, -24.0), ("ramp_50", 50.0, -28.0)):
+        # ramp (must not be climbable). Both 2 m high, 3 m wide, rising to -Z,
+        # centred on z = 4, with a landing behind. Lengths are snapped so the
+        # 0.125 m cubes match the smooth hull collider.
+        rg, c = self.ramp_grid, self.c
+        sand = bricks(c["sand"], c["mortar"], length=8, height=4, seed=51)
+        for name, length, x in (("ramp_30", 3.375, -24.0), ("ramp_50", 1.625, -28.0)):
             h = 2.0
-            length = h / math.tan(math.radians(deg))
-            wedge(M["stone"], (x, 0, 4.0), 3.0, length, h)
+            z0, z1 = 4.0 - length / 2, 4.0 + length / 2
+            rg.slope((x - 1.5, 0, z0), (x + 1.5, h, z1), sand, rise="-z")
             self.col_hull(name, (x, 0, 4.0), wedge_hull(3.0, length, h))
-            # landing block behind each ramp so the top is a place to stand
-            box(M["stone"], (x, h / 2, 4.0 - length / 2 - 1.5), (3.0, h, 3.0))
-            self.col_box(f"{name}_landing", (x, h / 2, 4.0 - length / 2 - 1.5), (3.0, h, 3.0))
+            rg.box((x - 1.5, 0, z0 - 3.0), (x + 1.5, h, z0), sand)
+            rg.box((x - 1.5, h - 0.125, z0 - 3.0), (x + 1.5, h, z0), self.c["trim"])
+            self.col_box(f"{name}_landing", (x, h / 2, z0 - 1.5), (3.0, h, 3.0))
 
+    # props -------------------------------------------------------------------
     def _benches(self):
-        M = self.meshes
-        n = 12
-        for k in range(n):
-            a = 2 * math.pi * (k + 0.5) / n
-            x, z = 9.0 * math.sin(a), 9.0 * math.cos(a)
-            yaw = math.degrees(a)
-            xf = Xform((x, 0, z), yaw)
-            box(M["wood"], xf.p((0, 0.45, 0)), (1.8, 0.08, 0.45), yaw)
-            box(M["wood"], xf.p((0, 0.75, 0.22)), (1.8, 0.4, 0.06), yaw)
-            for lx in (-0.8, 0.8):
-                for lz in (-0.18, 0.18):
-                    box(M["metal"], xf.p((lx, 0.21, lz)), (0.06, 0.42, 0.06), yaw)
-            self.col_box(f"bench_{k}", xf.p((0, 0.45, 0.02)), (1.8, 0.9, 0.5), yaw)
+        # Eight benches around the fountain, axis-aligned, facing it.
+        g, c = self.g, self.c
+        wood, metal = c["wood"], c["metal"]
+        for k in range(8):
+            a = math.pi / 4 * k + math.pi / 8
+            x, z = round(9.0 * math.sin(a) * 4) / 4, round(9.0 * math.cos(a) * 4) / 4
+            along_x = abs(z) > abs(x)
+            sx, sz = (1.0, 0.25) if along_x else (0.25, 1.0)
+            g.box((x - sx, 0.25, z - sz), (x + sx, 0.5, z + sz), wood[0])
+            # backrest: one cube thick, on the side away from the fountain
+            if along_x:
+                zb = z + sz if z > 0 else z - sz - 0.25
+                g.box((x - sx, 0.5, zb), (x + sx, 1.0, zb + 0.25), wood[1])
+            else:
+                xb = x + sx if x > 0 else x - sx - 0.25
+                g.box((xb, 0.5, z - sz), (xb + 0.25, 1.0, z + sz), wood[1])
+            for d in (-0.75, 0.5):
+                if along_x:
+                    g.box((x + d, 0, z - sz), (x + d + 0.25, 0.25, z + sz), metal)
+                else:
+                    g.box((x - sx, 0, z + d), (x + sx, 0.25, z + d + 0.25), metal)
+            cx = x + (0 if along_x else math.copysign(0.125, x))
+            cz = z + (math.copysign(0.125, z) if along_x else 0)
+            size = (2 * sx, 1.0, 2 * sz + 0.25) if along_x else (2 * sx + 0.25, 1.0, 2 * sz)
+            self.col_box(f"bench_{k}", (cx, 0.5, cz), size)
+
+    def _planters(self):
+        g, c = self.g, self.c
+        for k in range(4):
+            a = math.pi / 4 + math.pi / 2 * k
+            x, z = round(7.0 * math.sin(a) * 4) / 4, round(7.0 * math.cos(a) * 4) / 4
+            g.box((x - 0.75, 0, z - 0.75), (x + 0.75, 0.75, z + 0.75), bricks(c["sand"], c["mortar"], 3, 2, seed=k))
+            g.box((x - 0.5, 0.5, z - 0.5), (x + 0.5, 0.75, z + 0.5), c["soil"])
+            g.ellipsoid((x, 1.125, z), (0.625, 0.5, 0.625), noise(c["leaf"], seed=81 + k, cell=2), holes=0.15, seed=k)
+            for j in range(3):
+                fx, fz = x - 0.5 + 0.5 * j, z + (0.25 if j % 2 else -0.5)
+                g.box((fx, 1.25, fz), (fx + 0.25, 1.5, fz + 0.25), c["flower"][(k + j) % 5], mode="empty")
+            self.col_box(f"planter_{k}", (x, 0.375, z), (1.5, 0.75, 1.5))
+
+    def _flowerbeds(self):
+        # Round raised beds between the colonnade and the trees.
+        g, c = self.g, self.c
+        flowers = c["flower"] + c["leaf"][:2]
+        for k, (x, z) in enumerate(((17, 17), (-17, 17), (17, -17), (-17, -17))):
+            g.ring((x, 0, z), 1.5, 1.75, 0.5, c["trim"])
+            g.cylinder((x, 0, z), 1.5, 0.25, c["soil"])
+            g.cylinder((x, 0.25, z), 1.5, 0.25, lambda ix, iy, iz, k=k: _pick(flowers, hash3(ix, iy, iz, 70 + k)))
+            g.cylinder((x, 0.5, z), 1.0, 0.25, lambda ix, iy, iz, k=k: np.where(  # a ragged top
+                hash3(ix, iy, iz, 90 + k) % 3 == 0, np.uint8(AIR), _pick(flowers, hash3(ix, 5, iz, k))))
+            self.col_cyl(f"flowerbed_{k}", (x, 0, z), 1.75, 0.5)
+
+    def _stalls(self):
+        g, c = self.g, self.c
+        wood, cloth = c["wood"], c["cloth"]
+        for i, (x, z, col) in enumerate(((-9.5, 13.5, cloth[0]), (9.5, 13.5, cloth[1]),
+                                         (-15, -6, cloth[1]), (15, -6, cloth[0]))):
+            g.box((x - 1.25, 0, z - 0.5), (x + 1.25, 1.0, z + 0.5),
+                  lambda ix, iy, iz: np.where(ix % 2 == 0, np.uint8(wood[0]), np.uint8(wood[1])))
+            for px in (-1.25, 1.0):
+                for pz in (-0.75, 0.5):
+                    g.box((x + px, 0, z + pz), (x + px + 0.25, 2.5, z + pz + 0.25), wood[1])
+            for j in range(3):  # sloping striped awning
+                g.box((x - 1.5, 2.5 + j * 0.25, z - 1.0 + j * 0.25), (x + 1.5, 2.75 + j * 0.25, z + 1.0 - j * 0.25),
+                      lambda ix, iy, iz, col=col: np.where((ix // 2) % 2 == 0, np.uint8(col), np.uint8(cloth[2])))
+            for k in range(5):
+                g.box((x - 1.0 + k * 0.5, 1.0, z - 0.25), (x - 0.75 + k * 0.5, 1.25, z + 0.25), c["fruit"][(k + i) % 3])
+            g.box((x + 1.5, 0, z + 0.25), (x + 2.0, 0.5, z + 0.75), wood[0])
+            g.box((x + 1.5, 0.5, z + 0.25), (x + 2.0, 0.75, z + 0.75), c["fruit"][i % 3])
+            self.col_box(f"stall_{i}", (x, 1.25, z), (2.75, 2.5, 1.75))
+            self.col_box(f"stall_box_{i}", (x + 1.75, 0.375, z + 0.5), (0.5, 0.75, 0.5))
 
     def _lamps(self):
-        M = self.meshes
+        g, c = self.g, self.c
         spots = [(x, z) for x in (-26, -13, 13, 26) for z in (-26, -13, 13, 26)]
-        spots += [(-3, 20), (3, 20), (-3, -22), (3, -22)]
+        spots += [(-3.5, 25.5), (3.5, 25.5), (-3, -22), (3, -22)]
         for i, (x, z) in enumerate(spots):
-            cylinder(M["metal"], (x, 0, z), 0.08, 3.6, 16)
-            cylinder(M["metal"], (x, 0, z), 0.2, 0.3, 16)
-            sphere(M["glow"], (x, 3.85, z), 0.28, 16, 8)
-            self.col_cyl(f"lamp_{i}", (x, 0, z), 0.2, 4.0)
+            # Centred on a cube (not between cubes), so the 1-cube pole is exact.
+            x, z = x + 0.125, z + 0.125
+            g.box((x - 0.375, 0, z - 0.375), (x + 0.375, 0.5, z + 0.375), c["metal"])
+            g.box((x - 0.125, 0.5, z - 0.125), (x + 0.125, 3.5, z + 0.125), c["metal"])
+            g.box((x - 0.375, 3.5, z - 0.375), (x + 0.375, 4.25, z + 0.375), c["glow"])
+            g.box((x - 0.5, 4.25, z - 0.5), (x + 0.5, 4.5, z + 0.5), c["metal"])
+            self.col_cyl(f"lamp_{i}", (x, 0, z), 0.4, 4.5)
 
+    def _notice_board(self):
+        # By the lobby: a framed board on two posts with notes pinned to it.
+        g, c = self.g, self.c
+        x0, x1, z = -8.25, -5.75, 22.5
+        for px in (x0, x1 - 0.25):
+            g.box((px, 0, z), (px + 0.25, 2.75, z + 0.25), c["wood"][1])
+        g.box((x0, 1.0, z), (x1, 2.5, z + 0.25), c["wood"][0])
+        g.box((x0 + 0.25, 1.25, z + 0.25), (x1 - 0.25, 2.25, z + 0.5), c["board"])
+        g.box((x0 - 0.25, 2.5, z - 0.25), (x1 + 0.25, 2.75, z + 0.5), c["roof"][0])
+        papers = c["paper"]
+        for k, (px, py, w, h) in enumerate(((0.5, 1.5, 0.5, 0.5), (1.25, 1.75, 0.5, 0.25), (1.25, 1.25, 0.25, 0.25),
+                                            (1.75, 1.5, 0.25, 0.5))):
+            g.box((x0 + px, py, z + 0.5), (x0 + px + w, py + h, z + 0.625), papers[k])
+        self.col_box("notice_board", ((x0 + x1) / 2, 1.375, z + 0.25), (x1 - x0, 2.75, 0.5))
+
+    # trees -------------------------------------------------------------------
     def _trees(self):
-        M = self.meshes
+        g, c, lv = self.g, self.c, self.leaves
         spots = []
-        for k in range(18):  # inner ring of trees on the paving
+        for k in range(18):  # inner ring on the paving
             a = 2 * math.pi * (k + 0.5) / 18
-            spots.append((28.5 * math.sin(a), 28.5 * math.cos(a), 1.0 + 0.3 * hash01(k, 0, 23)))
+            s = 1.0 + 0.3 * (hash3(k, 0, 0, 23) % 1000) / 1000
+            spots.append((28.5 * math.sin(a), 28.5 * math.cos(a), s, k % 3))
         for k in range(30):  # outer ring on the grass
             a = 2 * math.pi * k / 30
-            rr = 38 + 3 * hash01(k, 1, 29)
-            spots.append((rr * math.sin(a), rr * math.cos(a), 1.2 + 0.4 * hash01(k, 2, 31)))
-        for i, (x, z, s) in enumerate(spots):
-            if 18 <= i and abs(x) < 6:  # keep the north/south gaps clear
+            rr = 38 + 3 * (hash3(k, 1, 0, 29) % 1000) / 1000
+            x, z = rr * math.sin(a), rr * math.cos(a)
+            if abs(x) < 6:  # keep the north/south gates clear
                 x += 8 if x >= 0 else -8
-            cylinder(M["bark"], (x, 0, z), 0.18 * s, 2.4 * s, 12, caps=False)
-            sphere(M["foliage"], (x, 3.2 * s, z), 1.5 * s, 20, 12, y_scale=1.15)
-            sphere(M["foliage"], (x + 0.6 * s, 2.6 * s, z + 0.3 * s), 1.0 * s, 12, 8)
-            self.col_cyl(f"tree_{i}", (x, 0, z), 0.25 * s, 2.4 * s)
+            spots.append((x, z, 1.2 + 0.4 * (hash3(k, 2, 0, 31) % 1000) / 1000, (k + 1) % 3))
+        n = 0
+        for i, (x, z, s, kind) in enumerate(spots):
+            if x > 21 and abs(z) < 7:  # the terrace has its own potted trees
+                continue
+            x, z = round(x * 4) / 4, round(z * 4) / 4
+            half = 0.3 if s < 1.3 else 0.45  # 2x2 cubes, or a round 4x4 trunk
+            g.cylinder((x, 0, z), half, 2.5 * s, c["bark"])
+            if kind == 1:  # conifer: stacked discs narrowing upwards
+                for j in range(12):
+                    y = 1.5 * s + j * 0.5
+                    rad = (2.2 - j * 0.2) * s * 0.8
+                    if rad < 0.3:
+                        break
+                    lv.cylinder((x, y, z), rad, 0.5, noise(c["pine"], seed=41 + i), mode="empty")
+            else:  # round tree or blossom: three overlapping blobs
+                cols = c["blossom"] if kind == 2 else c["leaf"]
+                blobs = ((0, 3.2, 0, 1.7, 51), (0.8, 2.6, 0.4, 1.1, 61), (-0.7, 2.8, -0.5, 1.0, 71))
+                for dx, dy, dz, rr, seed in blobs:
+                    lv.ellipsoid((x + dx * s, dy * s, z + dz * s), (rr * s, rr * s * 0.9, rr * s),
+                                 noise(cols, seed=seed + i), holes=0.12, seed=i + seed, mode="empty")
+            self.col_cyl(f"tree_{n}", (x, 0, z), half + 0.05, 2.5 * s)
+            n += 1
 
+    def _bushes(self):
+        # Clumps of hedge between the colonnade and the tree ring.
+        lv, c = self.leaves, self.c
+        for k in range(24):
+            a = 2 * math.pi * (k + 0.25) / 24
+            x, z = 23.5 * math.sin(a), 23.5 * math.cos(a)
+            if abs(x) < 6 or (x > 0 and abs(z) < 8) or (x < 0 and -3 < z < 9):
+                continue  # walkways, stairs and ramps
+            lv.ellipsoid((x, 0.5, z), (1.0, 1.0, 1.0), noise(c["leaf"], seed=91 + k), holes=0.1, seed=300 + k)
+            self.col_cyl(f"bush_{k}", (x, 0, z), 0.9, 1.0)
+
+    # gate and crate ---------------------------------------------------------
     def _gallery_gate(self):
-        # North, past the pavilion: a stone frame around an OMI_link portal to
+        # North, past the pavilion: a stone gate around an OMI_link portal to
         # the gallery sample (M3.7). The portal's front (+Z) faces the plaza.
-        M = self.meshes
+        g, c = self.g, self.c
         z = -27.0
-        for x in (-1.1, 1.1):
-            box(M["stone"], (x, 1.5, z), (0.4, 3.0, 0.4))
-            self.col_box(f"gate_pillar_{x:+.0f}", (x, 1.5, z), (0.4, 3.0, 0.4))
-        box(M["stone"], (0, 3.2, z), (2.6, 0.4, 0.5))
+        sand = bricks(c["sand"], c["mortar"], length=2, height=2, seed=61)
+        for x in (-1.25, 1.25):
+            g.box((x - 0.25, 0, z - 0.25), (x + 0.25, 3.0, z + 0.25), sand)
+            g.box((x - 0.5, 0, z - 0.5), (x + 0.5, 0.5, z + 0.5), c["trim"])
+            self.col_box(f"gate_pillar_{x:+.0f}", (x, 1.5, z), (0.5, 3.0, 0.5))
+        g.box((-2.0, 3.0, z - 0.5), (2.0, 3.5, z + 0.5), c["trim"])
+        g.box((-1.5, 3.5, z - 0.25), (1.5, 3.75, z + 0.25), c["sand"][1])
+        g.box((-0.25, 3.5, z - 0.5), (0.25, 4.0, z + 0.5), c["gold"])
         self.link("gallery_gate", "../gallery#entrance", (0, 0, z), title="Gallery")
 
     def _crate(self):
@@ -281,9 +631,15 @@ class Plaza(SpaceScene):
 def main() -> int:
     return run(Plaza(), HERE, {
         "title": "Plaza",
-        "description": "Sample space: a paved square with a fountain, stairs, ramps and a pavilion",
+        "description": "Sample space: a voxel town square with a fountain, stairs, ramps and a pavilion",
         "spawn": "lobby",
-        "environment": {"gravity": -9.81},
+        "environment": {
+            "gravity": -9.81,
+            "sky_colors": {"top": "#7fb2e8", "horizon": "#fbe6cc", "ground": "#93a383"},
+            "sun": {"yaw": -35, "elevation": 50, "color": "#fff0d8", "energy": 1.1},
+            "ambient": {"color": "#d6e2ff", "energy": 0.6},
+            "edges": "crisp",
+        },
     }, (TRI_MIN, TRI_MAX), __doc__)
 
 

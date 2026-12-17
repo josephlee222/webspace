@@ -18,7 +18,7 @@ wsd validate build/packed/space
 | Names, materials, extras | Kept (`-kn -km -ke`), so `ws:*` hints keep working |
 | OMI extensions | gltfpack drops them; the packer puts node extensions back by node name and restores `OMI_physics_shape`, keeping the meshes of convex and trimesh shapes |
 
-Then it copies the rest of the folder and writes the new `sha256` and `bytes` into `space.json`. The sample plaza goes from 1.6 MB to about 360 KB.
+Then it copies the rest of the folder and writes the new `sha256` and `bytes` into `space.json`. The sample plaza (voxels) goes from 11 MB to about 1.8 MB.
 
 Limits: nodes that carry extensions need unique names (unnamed ones are handled). Extensions that refer to other nodes by index (none of the OMI ones a space uses today) are not remapped.
 

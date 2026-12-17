@@ -2,7 +2,7 @@ extends GutTest
 ## M1.5: AvatarController on the plaza sample.
 ## Plaza layout (samples/plaza/generate.py): lobby (0,0,24); a colonnade pillar at (20,0,0); 30 degree ramp
 ## at x=-24 and 50 degree ramp at x=-28, both rising towards -Z from z~5.7
-## and z~4.8; stairs of 0.3 m from x=22 up to a 3 m terrace (+X).
+## and z~4.8; stairs of 0.25 m (0.5 m deep) from x=22 up to a 3 m terrace at x=28 (+X).
 
 var _space: Node3D
 var _avatar: AvatarController
@@ -92,9 +92,9 @@ func test_climbs_a_30_degree_ramp() -> void:
 	assert_gt(_avatar.global_position.y, 1.9, "should reach the landing at 2 m")
 
 
-func test_climbs_0_3_m_stairs() -> void:
+func test_climbs_0_25_m_stairs() -> void:
 	await _place(Vector3(21.0, 0.05, 0), -PI / 2)  # facing +X, past the colonnade pillar at x=20
-	await _walk(5.0)
+	await _walk(6.0)  # 7 m to the terrace at walking speed, with time to spare
 	assert_gt(_avatar.global_position.y, 2.9, "should reach the 3 m terrace")
 
 

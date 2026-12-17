@@ -348,8 +348,8 @@ func test_gallery_passes_the_audit_on_phones_and_desktops() -> void:
 func test_settings_pass_the_audit_and_reach_every_control_by_dpad() -> void:
 	for size: Vector2 in [Vector2(411, 891), Vector2(1280, 720)]:
 		var h := _holder(size)
+		Settings.open(_path)
 		var s := SettingsScreen.new()
-		s.path = _path
 		h.add_child(s)
 		s.open()
 		await wait_process_frames(3)
@@ -368,10 +368,10 @@ func test_settings_pass_the_audit_and_reach_every_control_by_dpad() -> void:
 
 func test_licences_open_as_a_page() -> void:
 	var h := _holder(Vector2(800, 600))
+	Settings.open(_path)
 	var s := SettingsScreen.new()
-	s.path = _path
 	h.add_child(s)
-	s.open("about")
+	s.open({section = "about"})
 	var row := s.find_child("Licences", true, false) as ListRow
 	assert_not_null(row)
 	row.pressed.emit()

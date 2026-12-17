@@ -30,6 +30,7 @@ var dir := DIR
 var logs_dir := "user://logs"
 var settings_path := UserSettings.PATH
 var uploading := false
+var _settings_bound := false
 
 
 func _init() -> void:
@@ -43,6 +44,15 @@ func _ready() -> void:
 		OS.crash("forced crash test (--crash-test)")
 	if UserSettings.get_value(UserSettings.CRASH_REPORTS, settings_path):
 		upload_pending()
+
+
+## Settings > About: sending crash reports, and where. Once per reporter.
+func bind_settings() -> void:
+	if _settings_bound:
+		return
+	_settings_bound = true
+	for key: String in [UserSettings.CRASH_REPORTS, UserSettings.CRASH_SERVER]:
+		Settings.on(key, func(_v: Variant) -> void: upload_pending())
 
 
 func _exit_tree() -> void:

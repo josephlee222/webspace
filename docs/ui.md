@@ -250,6 +250,8 @@ changed pixels; CI uploads it as the `screens` artifact.
   look at the new pictures, and commit them in the same PR.
 - New screen or state? Add a builder function and a line in
   `ScreenFixtures.STATES`, then `--update`.
+- Variants (scheme, UI size) are written to the shot's settings file, since
+  the app applies its settings when it starts.
 - Pictures must not depend on the machine: 3D is off, transitions finish
   before the picture, data comes from `ScreenFixtures.SEED`, and live values
   (fps, countdowns, versions) stay out. That is why the debug panel,
@@ -441,19 +443,47 @@ every control takes taps over at least 48 dp (`Ui.touch_rect`, so a control draw
 
 ## Settings
 
-`SettingsScreen` (`client/shell/settings/`) shows two panes from 720 dp
-wide (section `ListRow`s on the left, the chosen one `selected`). Narrower,
-it is a list of sections that drills into one section at a time; the header
-names it, and Back, Esc or the arrow return to the list. `open("storage")`
-goes straight to a section. Clearing history is a danger button on its row
-with a confirm `Dialog`. Each change is written through
-`UserSettings` (`[webspace]` in `user://settings.cfg`) and emitted as
-`changed(key, value)`; `main.apply_setting()` applies it live.
+Settings is a screen (`client/screens/settings/`, route `settings`) drawn
+from one table, `SettingsSchema` (`client/app/settings_schema.gd`). Each
+entry gives a setting's key, default, section and row: TOGGLE (`ToggleRow`),
+CHOICE (`SegmentedRow`), SLIDER (`SliderRow`, with a format), TEXT
+(`TextField`), STORED (no row), or CUSTOM, a builder on the screen
+(`_custom_remap`, `_custom_cache`, `_custom_history`, `_custom_licences`...).
+`SettingRows` builds the kit row for an entry; `UserSettings.DEFAULTS` comes
+from the schema, so defaults live in one place.
 
-To add a setting: a key and default in `UserSettings.DEFAULTS`, a row in
-`SettingsScreen`, a line in `main.apply_setting()`. About > Licences lists
-`Licences.LIST`, which `test_settings.gd` keeps equal to the shipped rows of
-THIRD_PARTY.md.
+The screen shows two panes from 720 dp wide (section `ListRow`s on the left,
+the chosen one `selected`). Narrower, it is a list of sections that drills
+into one section at a time; the header names it, and Back, Esc or the arrow
+return to the list (`SettingsScreen.back()`). `Router.open(&"settings",
+{section = "storage"})` goes straight to a section. Clearing history is a
+danger button on its row with a confirm `Dialog`.
+
+**Applying settings.** The `Settings` autoload (`client/app/settings.gd`) is
+the store: `Settings.set_value(key, v)` writes `[webspace]` in
+`user://settings.cfg`, emits `changed(key, value)` and runs the handlers.
+The code that uses a setting registers its handler next to itself, and the
+handler runs at once with the current value:
+
+```gdscript
+func bind_settings() -> void:  # MoveInput
+	Settings.on(UserSettings.LOOK_SPEED, func(v: Variant) -> void: look_scale = float(v))
+```
+
+Handlers go away with the object that made them. Parts of the app have a
+`bind_settings()` that main calls (QualityManager, MoveInput, DebugPanel,
+MouseLook, ChatPanel, PortalCard, PresenceSync, CrashReporter), so tests
+that build one alone don't pick up the person's settings; Motion binds
+itself; main binds only the kit's settings and the ones it owns (name,
+avatar, camera follows). `Settings.open(path)` switches files (main uses
+`settings_path`; tests their own) and re-applies every handler.
+
+To add a setting: a key constant in `UserSettings`, an entry in
+`SettingsSchema`, and `Settings.on(key, ...)` where it is used.
+`test_every_live_setting_has_a_handler` fails on a key the app applies live
+with no handler (mark settings read only where they are used with
+`live = false`). About > Licences lists `Licences.LIST`, which
+`test_settings.gd` keeps equal to the shipped rows of THIRD_PARTY.md.
 
 ## Errors
 

@@ -5,11 +5,12 @@ extends RefCounted
 ## project.godot names that file in application/config/
 ## project_settings_override, so Godot reads it at start-up before the
 ## renderer starts. Engine settings take effect on the next launch; app settings under
-## [webspace] are read by the app and apply live (SettingsScreen writes
-## them, main applies them).
+## [webspace] are read by the app and apply live (the Settings autoload
+## writes them and runs their handlers).
 ##
-## To add a setting: add a key and its default to DEFAULTS, a row in
-## SettingsScreen, and a line in main's apply_setting().
+## To add a setting: a key constant here, an entry in SettingsSchema
+## (default, section, row), and `Settings.on(key, ...)` in the code that
+## uses it (docs/ui.md, Settings).
 
 const PATH := "user://settings.cfg"
 const TEXTURE_STREAMING := "rendering/textures/streaming/enabled"
@@ -55,32 +56,9 @@ const CRASH_SERVER := "webspace/crash_server"
 ## Chat lines over the world: "all", "mentions" or "off" (ChatPanel.OVERLAY_*).
 const CHAT_OVERLAY := "webspace/chat_overlay"
 
-const DEFAULTS := {
-	FRAME_RATE: "auto",
-	UI_SCALE: 1.0,
-	REDUCE_MOTION: "",
-	DISPLAY_NAME: "Guest",
-	AVATAR: "ada",
-	GRAPHICS: "auto",
-	RENDER_SCALE: 1.0,
-	SHOW_FPS: false,
-	LOOK_SPEED: 1.0,
-	INVERT_LOOK: false,
-	ASK_LARGE_DOWNLOADS: true,
-	CAMERA_FOLLOWS: true,
-	PORTAL_DELAY: 1.0,
-	OPEN_AT_LAUNCH: "start",
-	LAST_SPACE: "",
-	SEPARATE_IDENTITY: true,
-	CLICK_TO_LOOK: true,
-	DEV_TOOLS: false,
-	THEME: "dark",
-	SPACE_COLORS: true,
-	CRASH_REPORTS: false,
-	HAPTICS: true,
-	CRASH_SERVER: "",
-	CHAT_OVERLAY: "all",
-}
+## Key -> default, from SettingsSchema (one place for defaults).
+# gdlint:ignore = class-variable-name
+static var DEFAULTS: Dictionary = SettingsSchema.defaults()
 
 
 ## An app setting (a key above), or its default.

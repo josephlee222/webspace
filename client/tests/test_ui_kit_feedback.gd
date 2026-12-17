@@ -175,11 +175,17 @@ func test_haptics_follow_the_setting() -> void:
 	assert_eq(Haptics.history, [Haptics.TAP_MS] as Array[int], "a tick on a press")
 	Haptics.history.clear()
 	var main: Node = load("res://shell/main.tscn").instantiate()
+	main.args_override = PackedStringArray(["--no-start-args"])
+	main.settings_path = OS.get_cache_dir().path_join("webspace-gut-haptics-%d.cfg" % Time.get_ticks_usec())
+	add_child(main)
 	Haptics.enabled = true
-	# main.apply_setting is how Settings changes it.
-	main.apply_setting(UserSettings.HAPTICS, false)
-	main.free()
+	# Settings > Controls > Vibration goes through the store to main's handler.
+	Settings.set_value(UserSettings.HAPTICS, false)
 	assert_false(Haptics.enabled)
+	DirAccess.remove_absolute(main.settings_path)
+	main.free()
+	get_viewport().disable_3d = false
+	OS.low_processor_usage_mode = false
 	card._press(true, Vector2.ZERO)
 	card._press(false, Vector2.ZERO)
 	Haptics.tap()

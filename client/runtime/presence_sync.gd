@@ -61,6 +61,11 @@ var _problem := ""
 var _rejoining := false
 
 
+## Settings > Identity > Separate identity for each server.
+func bind_settings() -> void:
+	Settings.on(UserSettings.SEPARATE_IDENTITY, func(v: Variant) -> void: identity.separate = bool(v))
+
+
 func _ready() -> void:
 	if remote_parent == null:
 		remote_parent = self

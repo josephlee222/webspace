@@ -94,15 +94,21 @@ func test_chat_over_the_world_setting() -> void:
 
 func test_overlay_setting_is_saved_and_applied() -> void:
 	assert_eq(UserSettings.DEFAULTS[UserSettings.CHAT_OVERLAY], ChatPanel.OVERLAY_ALL)
+	var path := OS.get_cache_dir().path_join("webspace-gut-p1-%d.cfg" % Time.get_ticks_usec())
+	Settings.open(path)
 	var s := SettingsScreen.new()
-	s.path = OS.get_cache_dir().path_join("webspace-gut-p1-%d.cfg" % Time.get_ticks_usec())
 	add_child_autofree(s)
 	await wait_process_frames(1)
 	var row: SegmentedRow = s.rows[UserSettings.CHAT_OVERLAY]
 	assert_not_null(row, "a row in Display")
-	watch_signals(s)
 	row.selected.emit(1)
-	assert_eq(UserSettings.get_value(UserSettings.CHAT_OVERLAY, s.path), ChatPanel.OVERLAY_MENTIONS)
+	assert_eq(UserSettings.get_value(UserSettings.CHAT_OVERLAY, path), ChatPanel.OVERLAY_MENTIONS)
+	var panel := ChatPanel.new()
+	add_child_autofree(panel)
+	panel.bind_settings()
+	assert_eq(panel.overlay, ChatPanel.OVERLAY_MENTIONS, "applied through Settings.on")
+	Settings.open(UserSettings.PATH)
+	DirAccess.remove_absolute(path)
 
 
 func test_people_count_is_a_badge_on_phones() -> void:

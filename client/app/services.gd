@@ -4,15 +4,15 @@ extends Node
 ## autoloads, so a test can swap in a fake (a Places with 1,000 visits, a
 ## runtime that is offline) without touching the app.
 ##
-## The app's own autoloads are provided at start; main adds runtime,
-## presence and settings once they exist.
+## The app's own autoloads are provided at start; main adds the runtime,
+## presence and identity once they exist.
 
 signal provided(name: StringName)
 
 const PLACES := &"places"
 const RUNTIME := &"runtime"
 const PRESENCE := &"presence"
-const SETTINGS := &"settings"
+const IDENTITY := &"identity"
 
 var _items := {}
 var _defaults := {}
@@ -30,8 +30,8 @@ func provide(service: StringName, object: Object) -> void:
 
 ## The service, or null.
 func find(service: StringName) -> Object:
-	var o: Object = _items.get(service)
-	return o if is_instance_valid(o) else null
+	var o: Variant = _items.get(service)
+	return o if is_instance_valid(o) else null  # freed with the app that gave it
 
 
 ## Puts back what the app provides at start (tests call this after a fake).

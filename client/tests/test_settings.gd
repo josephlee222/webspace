@@ -9,6 +9,8 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	Router.reset()
+	Settings.open(UserSettings.PATH)
 	DirAccess.remove_absolute(_path)
 	get_viewport().disable_3d = false
 	OS.low_processor_usage_mode = false
@@ -37,9 +39,10 @@ func _screen(size: Vector2) -> SettingsScreen:
 	var holder := Control.new()
 	holder.size = size
 	add_child_autofree(holder)
-	var s := SettingsScreen.new()
-	s.path = _path
-	holder.add_child(s)
+	Settings.open(_path)
+	Router.mount(holder)
+	var s := Router.screen(&"settings") as SettingsScreen
+	s.ensure_built()
 	return s
 
 
@@ -66,7 +69,7 @@ func test_phones_drill_into_sections_two_panes_when_wide() -> void:
 	assert_false(s.drilled, "Back returns to the list")
 	assert_true(s.is_open(), "and keeps settings open")
 	assert_eq(s.head_title.text, "Settings")
-	s.open("storage")
+	s.open({section = "storage"})
 	assert_true(s.drilled, "opening at a section goes straight to it")
 	assert_eq(s.current, "Storage")
 	s.get_parent().size = Vector2(1280, 720)
@@ -85,7 +88,7 @@ func test_phones_drill_into_sections_two_panes_when_wide() -> void:
 
 func test_clear_history_is_a_danger_row_with_a_confirm() -> void:
 	var s := _screen(Vector2(1280, 720))
-	s.open("storage")
+	s.open({section = "storage"})
 	var clear := s.find_child("ClearHistory", true, false) as Button
 	assert_eq(clear.theme_type_variation, &"FlatDangerButton")
 	assert_true(s.history_row.is_ancestor_of(clear), "on the History row")
@@ -98,9 +101,9 @@ func test_clear_history_is_a_danger_row_with_a_confirm() -> void:
 
 func test_rows_save_and_announce() -> void:
 	var s := _screen(Vector2(1280, 720))
-	watch_signals(s)
+	watch_signals(Settings)
 	(s.rows[UserSettings.INVERT_LOOK] as ToggleRow).on = true
-	assert_signal_emitted_with_parameters(s, "changed", [UserSettings.INVERT_LOOK, true])
+	assert_signal_emitted_with_parameters(Settings, "changed", [UserSettings.INVERT_LOOK, true])
 	assert_eq(UserSettings.get_value(UserSettings.INVERT_LOOK, _path), true, "saved at once")
 	(s.rows[UserSettings.PORTAL_DELAY] as SliderRow).value = 0.0
 	assert_eq((s.rows[UserSettings.PORTAL_DELAY] as SliderRow).value_label.text, "Instant")
@@ -135,7 +138,7 @@ func test_main_applies_settings() -> void:
 	assert_true(main.quality.render_scale <= 0.7 + 0.001, "render scale capped")
 	assert_false(main.presence.identity.separate)
 	assert_eq(main.presence.display_name, "Joss")
-	main.settings.open("")
+	main.show_settings("")
 	(main.settings.rows[UserSettings.LOOK_SPEED] as SliderRow).value = 0.5
 	assert_eq(main.avatar.input.look_scale, 0.5, "applies live")
 
@@ -166,3 +169,45 @@ func test_licences_match_third_party_md() -> void:
 			continue
 		shipped.append([what, used, cells[3].strip_edges()])
 	assert_eq(Licences.LIST, shipped, "Settings > Licences lists what the app ships")
+
+
+## Every setting the app applies live has a handler once the app is up
+## (Settings.on next to the code that uses it), and every row is a schema
+## entry with a default.
+func test_every_live_setting_has_a_handler() -> void:
+	# gdlint:ignore = duplicated-load
+	var main: Node = load("res://shell/main.tscn").instantiate()
+	main.args_override = PackedStringArray(["--no-start-args"])
+	main.settings_path = _path
+	add_child_autofree(main)
+	await wait_process_frames(1)
+	for key: String in SettingsSchema.live_keys():
+		assert_true(Settings.has_handler(key), "%s: add Settings.on(...) where it is used" % key)
+	for e: Dictionary in SettingsSchema.ENTRIES:
+		if e.kind != SettingsSchema.Kind.CUSTOM:
+			assert_true(UserSettings.DEFAULTS.has(e.key), "%s has a default" % e.key)
+			if e.kind != SettingsSchema.Kind.STORED:
+				assert_true(e.section in SettingsSchema.section_titles(), "%s is in a section" % e.key)
+		else:
+			assert_true((main.settings as SettingsScreen).has_method("_custom_" + String(e.custom)), "%s builder" % e.custom)
+
+
+func test_handlers_run_at_once_on_change_and_go_with_their_owner() -> void:
+	Settings.open(_path)
+	var a := Listener.new()
+	add_child(a)
+	assert_eq(a.seen, [1.0], "runs at once with the current value")
+	Settings.set_value(UserSettings.LOOK_SPEED, 1.5)
+	assert_eq(a.seen, [1.0, 1.5], "and on every change")
+	assert_eq(UserSettings.get_value(UserSettings.LOOK_SPEED, _path), 1.5, "saved")
+	a.free()
+	Settings.set_value(UserSettings.LOOK_SPEED, 0.5)  # no call on the freed listener
+
+
+## Listens to Look speed while it lives.
+class Listener:
+	extends Node
+	var seen := []
+
+	func _ready() -> void:
+		Settings.on(UserSettings.LOOK_SPEED, func(v: Variant) -> void: seen.append(v))

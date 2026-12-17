@@ -82,6 +82,19 @@ static func scrim(on_tap := Callable()) -> ColorRect:
 	return dim
 
 
+## A text button with a theme variation (&"TextButton", &"FlatDangerButton"...),
+## at least MIN_TOUCH tall.
+static func button(text: String, style: StringName, action := Callable(), tip := "") -> Button:
+	var b := Button.new()
+	b.text = text
+	b.theme_type_variation = style
+	b.tooltip_text = tip
+	b.custom_minimum_size.y = Ui.dp(UiTokens.MIN_TOUCH)
+	if action.is_valid():
+		b.pressed.connect(action)
+	return b
+
+
 ## Takes the free width (and height with `both`).
 static func expand(c: Control, both := false) -> Control:
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL

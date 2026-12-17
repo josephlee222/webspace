@@ -16,7 +16,8 @@ var model: ScreenModel
 ## How present() and conceal() animate (Motion.Kind), and how fast.
 var show_kind := Motion.Kind.FADE
 var hide_kind := Motion.Kind.FADE
-var motion_time := Motion.FAST
+var show_time := Motion.FAST
+var hide_time := Motion.FAST
 
 var _built := false
 var _shown := false
@@ -71,16 +72,28 @@ func back() -> bool:
 ## Shows the view with show_kind. Screens that wrap an overlay (a Sheet)
 ## open it here instead.
 func present() -> void:
-	Motion.show(self, show_kind, motion_time)
+	Motion.show(self, show_kind, show_time)
 
 
 ## Hides the view with hide_kind.
 func conceal() -> void:
-	Motion.hide(self, hide_kind, motion_time)
+	Motion.hide(self, hide_kind, hide_time)
 
 
 func is_open() -> bool:
 	return _shown
+
+
+## Back from UiStack (gamepad B, close_top) and the screen's own back
+## arrow: back() first, else close.
+func dismiss() -> void:
+	if not back():
+		close()
+
+
+## Fades in part of the screen (a drill-down's new level).
+func reveal(part: CanvasItem) -> void:
+	Motion.show(part, Motion.Kind.FADE, Motion.FAST)
 
 
 ## Opens through the router when it owns this screen, else on its own.

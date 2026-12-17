@@ -82,9 +82,17 @@ func screen(id: StringName) -> Screen:
 	s.route = id
 	s.model = model(id)
 	s.name = String(id).to_pascal_case() + "Screen"
+	var layer: int = UiStack.Layer.get(String(route.get("layer", &"PAGE")), UiStack.Layer.PAGE)
+	s.set_meta(&"layer", layer)
 	_host.add_child(s)
+	# Draw order follows the layers (a sheet under a page under a menu),
+	# whichever was made first.
+	for other in _host.get_children():
+		if other != s and other is Screen and int(other.get_meta(&"layer", 0)) > layer:
+			_host.move_child(s, other.get_index())
+			break
 	if not route.get("self_tracked", false):
-		UiStack.track(s, UiStack.Layer.get(String(route.get("layer", &"PAGE")), UiStack.Layer.PAGE))
+		UiStack.track(s, layer)
 	_screens[id] = s
 	return s
 
@@ -141,6 +149,9 @@ func back() -> bool:
 	var top_node := UiStack.top()
 	if top_node:
 		var s := Screen.of(top_node)
+		if s == top_node:
+			s.dismiss()  # back(), else close (menus pick their own way out)
+			return true
 		if s and s.is_open() and s.back():
 			return true
 		return UiStack.close_top()

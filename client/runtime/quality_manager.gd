@@ -128,6 +128,14 @@ func _ready() -> void:
 	_update_cap()
 
 
+## Settings > Display: graphics quality, frame rate and render scale (the
+## app calls this; tests that build a QualityManager alone don't).
+func bind_settings() -> void:
+	Settings.on(UserSettings.GRAPHICS, func(v: Variant) -> void: setup(tier_named(String(v))))
+	Settings.on(UserSettings.FRAME_RATE, func(v: Variant) -> void: frame_rate = String(v))
+	Settings.on(UserSettings.RENDER_SCALE, func(v: Variant) -> void: user_max_scale = float(v))
+
+
 ## Applies a tier (start-up, or a settings override later).
 func setup(t: Tier) -> void:
 	tier = t

@@ -782,12 +782,14 @@ def _xvfb(cmd: list[str], what: str) -> list[str]:
 SCREENS_BASELINE = CLIENT / "tests" / "screens" / "baseline"
 
 
-def cmd_shots(spaces: list[str], out: Path, size: str) -> None:
+def cmd_shots(spaces: list[str], out: Path, size: str, thumbnails: bool = False) -> None:
     """Pictures of sample spaces from the cameras their generators list
     (SpaceScene.view), rendered by the app's own loader and lighting with
     the Mobile renderer (Vulkan), plus stats.json with triangles and draw
     calls per view. Needs the host library (build.py native) and, on Linux
-    without a display, xvfb-run and a Vulkan driver (mesa-vulkan-drivers)."""
+    without a display, xvfb-run and a Vulkan driver (mesa-vulkan-drivers).
+    --thumbnails also saves each space's first view as <space>/thumbnail.png
+    (320 x 180, plain git), which its space.json then lists (v0.2 M7.20)."""
     ensure_gltfgen_deps()
     lib = list((CLIENT / "bin").glob("libwebspace.*template_debug*")) + list((CLIENT / "bin").glob("webspace.*.dll"))
     if not lib:
@@ -814,8 +816,33 @@ def cmd_shots(spaces: list[str], out: Path, size: str) -> None:
             continue
         cmd = [g, "--path", str(CLIENT), "--rendering-driver", "vulkan", "--rendering-method", "mobile",
                "-s", str(script), "--", str(views), str(folder), str(out.resolve()), str(width), str(height)]
+        if thumbnails:
+            cmd.append(str((folder / "thumbnail.png").resolve()))
         run(*_xvfb(cmd, "shots"))
+        if thumbnails:  # space.json lists the new thumbnail
+            if (folder / "generate.py").exists():
+                run(sys.executable, folder / "generate.py")
+            else:
+                run(sys.executable, VOXSPACE, "build", folder)
     print(f"shots: pictures in {out}")
+
+
+PORTRAITS = CLIENT / "avatar" / "portraits"
+
+
+def cmd_portraits(size: int) -> None:
+    """Renders the built-in avatars' portraits (head and shoulders, clear
+    background) into client/avatar/portraits/<name>.png for Settings > You
+    (v0.2 M7.22). Plain git, like the icons; run it again when an avatar
+    changes. Needs xvfb-run and a Vulkan driver on Linux without a display."""
+    run(sys.executable, CLIENT / "avatar" / "models" / "generate.py")
+    g = godot()
+    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
+    PORTRAITS.mkdir(parents=True, exist_ok=True)
+    cmd = [g, "--path", str(CLIENT), "--rendering-driver", "vulkan", "--rendering-method", "mobile",
+           "-s", str(ROOT / "tools" / "shots" / "portraits.gd"), "--", str(PORTRAITS), str(size)]
+    run(*_xvfb(cmd, "portraits"))
+    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)  # their .import files
 
 
 def cmd_screens(out: Path, update: bool, only: str | None) -> None:
@@ -1236,6 +1263,11 @@ def main() -> None:
     sh.add_argument("spaces", nargs="*", help="sample names or space folders (default: every sample but the city)")
     sh.add_argument("-o", "--out", type=Path, default=BUILD / "shots", help="pictures and stats (default: build/shots)")
     sh.add_argument("--size", default="1280x720", help="picture size, WIDTHxHEIGHT (default 1280x720)")
+    sh.add_argument("--thumbnails", action="store_true",
+                    help="also save each space's first view as its thumbnail.png and list it in space.json")
+
+    pt = sub.add_parser("portraits", help="render the built-in avatars' portraits for Settings > You")
+    pt.add_argument("--size", type=int, default=256, help="square size in pixels (default 256)")
 
     sc = sub.add_parser("screens", help="render every screen state and compare it with its baseline picture")
     sc.add_argument("-o", "--out", type=Path, default=BUILD / "screens", help="pictures and report.html (default: build/screens)")
@@ -1302,7 +1334,9 @@ def main() -> None:
         case "gallery":
             cmd_gallery(args.out)
         case "shots":
-            cmd_shots(args.spaces, args.out, args.size)
+            cmd_shots(args.spaces, args.out, args.size, args.thumbnails)
+        case "portraits":
+            cmd_portraits(args.size)
         case "screens":
             cmd_screens(args.out, args.update, args.only)
         case "lint":

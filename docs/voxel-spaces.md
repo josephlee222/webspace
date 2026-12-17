@@ -19,6 +19,8 @@ spaces/garden/
   voxels/foliage.vox
   scene.glb          built: what wsd serves (not committed, .gitignore)
   space.json         built: the manifest wsd serves
+  thumbnail.png      optional: the space's picture (build.py shots --thumbnails
+                     saves the first camera's view); space.json lists it
 ```
 
 The starter is a 32 m lawn inside a low wall, with a path, a paved square with a lamp and benches, a pond, a tree and a stage with two steps (`--size 16..128` changes the lawn, `--voxel` the cube size). Look at it with `python tools/build.py shots spaces/garden`, serve it with `cd server && go run ./cmd/wsd serve --dir ../spaces`, and open `localhost:8080/garden` in the app.

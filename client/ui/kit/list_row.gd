@@ -132,6 +132,26 @@ func set_leading(c: Control) -> void:
 	_box.move_child(c, 0)
 
 
+## A leading picture (v0.2 M7.19): `texture` when known, else `path`
+## loaded through `loader` (path, done(Texture2D)) off the main thread,
+## a spinner meanwhile and `fallback` when there is none. `dp` square.
+func set_picture(texture: Texture2D, path: String, loader: Callable, fallback: StringName, dp: float) -> Thumbnail:
+	var pic := Thumbnail.make(Color(0, 0, 0, 0), UiTokens.RADIUS_SM)
+	pic.name = "Thumb"
+	pic.custom_minimum_size = Vector2.ONE * Ui.dp(dp)
+	pic.fallback_icon = fallback
+	pic.fallback_icon_dp = clampf(dp * 0.5, 16.0, 24.0)
+	set_leading(pic)
+	if texture:
+		pic.texture = texture
+	elif path != "" and loader.is_valid():
+		pic.loading = true
+		# A bound method, not a lambda: a row freed before the picture
+		# decodes makes the callable invalid, and the loader skips it.
+		loader.call(path, pic.loaded)
+	return pic
+
+
 ## A control at the end of the row (a switch, a button). Buttons keep
 ## their own taps; the rest of the row still opens.
 func add_trailing(c: Control) -> Control:

@@ -31,6 +31,13 @@ func icon(section: String) -> StringName:
 	return &""
 
 
+## Settings opened from a space on a phone held sideways are a sheet on
+## the right (v0.2 M7.18, review M10), so the world stays in view; else
+## a full page.
+func as_side_sheet(window: Vector2) -> bool:
+	return AppState.in_space and AppState.compact and window.x > window.y
+
+
 ## The rows of `section` for this device.
 func rows(section: String) -> Array[Dictionary]:
 	return SettingsSchema.rows(section, Platform.is_mobile() or DisplayServer.is_touchscreen_available(),
@@ -48,6 +55,14 @@ func choices(entry: Dictionary) -> Array:
 			labels.append(String(n).capitalize())
 		return [values, labels, true]
 	return [Array(entry.values), PackedStringArray(entry.labels), false]
+
+
+## [{id, name, portrait}] for the avatar grid; names are data.
+func avatars() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for n: StringName in AvatarCatalog.names():
+		out.append({id = n, name = String(n).capitalize(), portrait = AvatarCatalog.portrait(n)})
+	return out
 
 
 func cache_bytes() -> int:

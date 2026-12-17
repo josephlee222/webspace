@@ -24,7 +24,12 @@ func _init() -> void:
 	_watch()
 
 
-## [{address, title, subtitle}] matching the query, latest first.
+## The day groups, as day_index() numbers them.
+const DAYS := ["Today", "Yesterday", "Earlier"]
+
+
+## [{address, title, subtitle, day, thumb_path}] matching the query,
+## latest first. `day` is the group header (Today, Yesterday, Earlier).
 func items() -> Array:
 	var places := _get_places()
 	if places == null:
@@ -36,7 +41,9 @@ func items() -> Array:
 		var e: Dictionary = found[i]
 		var host := Places.host_of(e.address)
 		out[i] = {address = e.address, title = e.title if e.title != "" else host,
-			subtitle = "%s · %s" % [host, Places.when(e.last_visit)]}
+			subtitle = "%s · %s" % [host, Places.when(e.last_visit)],
+			day = tr(DAYS[Places.day_index(e.last_visit)]),
+			thumb_path = places.thumbnail_path(e.address) if places.has_method(&"thumbnail_path") else ""}
 	return out
 
 
@@ -44,6 +51,15 @@ func items() -> Array:
 func has_any() -> bool:
 	var places := _get_places()
 	return places != null and not places.history(1).is_empty()
+
+
+## Loads a row's picture off the main thread (Places.load_thumbnail).
+func load_thumb(path: String, done: Callable) -> void:
+	var places := _get_places()
+	if places and places.has_method(&"load_thumbnail"):
+		places.load_thumbnail(path, done)
+	else:
+		done.call(null)
 
 
 func remove(address: String) -> void:

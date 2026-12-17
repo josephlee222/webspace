@@ -7,6 +7,7 @@
     "sha256": "0f97828da8e477846daaf13d2d46006f761d0b16721601bbb0b688e229933571",
     "bytes": 11004492
   },
+  "thumbnail": "thumbnail.png",
   "spawn": "lobby",
   "environment": {
     "gravity": -9.81,

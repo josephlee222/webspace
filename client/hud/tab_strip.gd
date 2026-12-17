@@ -5,7 +5,8 @@ extends HBoxContainer
 ## new tab. Phones reach tabs from the menu instead (M6.11). A kit TabRow
 ## (U2): closable tabs, middle-click or Delete closes, scrolls when full.
 ## Drawn on the solid chrome colour, like the toolbar band under it
-## (HudLayout), and it keeps clicks from reaching the space.
+## (HudLayout), and it keeps clicks from reaching the space. Each tab leads
+## with its space's colour, or a spinner while it loads (v0.2 M7.21).
 
 const MAX_TAB_DP := 220.0
 
@@ -58,6 +59,13 @@ func refresh() -> void:
 	for i in tabs.count():
 		var t := tabs.tab(i)
 		row.set_tab(i, t.title if t.title != "" else tr("New tab"), t.address)
+		# The space's colour as a dot, a spinner while it loads (review D8).
+		if t.loading:
+			row.set_tab_lead(i, &"loading")
+		elif t.address != "":
+			row.set_tab_lead(i, &"dot", t.color)
+		else:
+			row.set_tab_lead(i, &"")
 	if tabs.current >= 0:
 		row.set_block_signals(true)
 		row.current = tabs.current

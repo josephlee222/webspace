@@ -51,15 +51,25 @@ func is_stacked() -> bool:
 
 
 func _fit() -> void:
-	# Options share the width equally, so the widest decides.
+	# Equal widths when the widest option fits that way; else each option
+	# gets room in proportion to its text (v0.2 M7.17: "Dark · Light · High
+	# contrast" stays one row on a phone); stacked only when even that
+	# does not fit.
+	var needs: Array[float] = []
 	var widest := 0.0
+	var total := 0.0
 	for b in buttons:
-		widest = maxf(widest, _text_need(b))
-	var need := widest * buttons.size()
-	need += _row.get_theme_constant(&"separation") * maxi(buttons.size() - 1, 0)
+		var w := _text_need(b)
+		needs.append(w)
+		widest = maxf(widest, w)
+		total += w
+	var gaps := _row.get_theme_constant(&"separation") * maxi(buttons.size() - 1, 0)
 	var box := get_theme_stylebox(&"panel")
-	var room := size.x - (box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT) if box else 0.0)
-	var stack := need > room + 0.5
+	var room := size.x - (box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT) if box else 0.0) - gaps
+	var equal := widest * buttons.size() <= room + 0.5
+	var stack := total > room + 0.5
+	for i in buttons.size():
+		buttons[i].size_flags_stretch_ratio = 1.0 if equal or stack else needs[i] / maxf(widest, 1.0)
 	if _row.vertical != stack:
 		_row.vertical = stack
 

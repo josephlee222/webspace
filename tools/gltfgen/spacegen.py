@@ -322,7 +322,8 @@ def write_space(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tupl
     voxel chunk), writes scene.glb and space.json into `folder` (or, with
     check, fails if the committed space.json is stale). `manifest` is
     everything but "scene"; the views for `build.py shots` go to views.json
-    (not committed)."""
+    (not committed). A thumbnail.png in `folder` (build.py shots
+    --thumbnails) is listed as the space's thumbnail."""
     tris = scene.triangles
     if not tri_range[0] <= tris <= tri_range[1]:
         print(f"{scene.name}: {tris} triangles, outside the {tri_range[0]}-{tri_range[1]} budget", file=sys.stderr)
@@ -340,6 +341,8 @@ def write_space(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tupl
     m = {"format": "webspace/1"}
     m.update({k: v for k, v in manifest.items() if k in ("title", "description")})
     m["scene"] = {"url": "scene.glb", "sha256": hashlib.sha256(glb).hexdigest(), "bytes": len(glb)}
+    if (folder / "thumbnail.png").exists() and "thumbnail" not in manifest:
+        m["thumbnail"] = "thumbnail.png"  # build.py shots --thumbnails
     m.update({k: v for k, v in manifest.items() if k not in m})
     text = json.dumps(m, indent=2) + "\n"
 

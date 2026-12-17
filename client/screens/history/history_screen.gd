@@ -1,9 +1,16 @@
 class_name HistoryScreen
 extends Screen
 ## History (plan M6.1; a Screen since S1): search, open, delete one, clear
-## all. A bottom sheet on phones, a side panel elsewhere (the kit's Sheet,
-## which registers itself with UiStack). Rows come from HistoryModel and
-## are built a page at a time by ListView.
+## all. A bottom sheet on portrait phones, a left panel on landscape phones
+## so the world stays in view (v0.2 M7.19, review M11), a side panel
+## elsewhere (the kit's Sheet, which registers itself with UiStack). Rows
+## come from HistoryModel, grouped Today, Yesterday, Earlier, each with the
+## space's picture, and are built a page at a time by ListView.
+
+## Row pictures, dp square.
+const THUMB_DP := 40.0
+## The side panel's width on larger screens, dp.
+const SIDE_DP := 380.0
 
 var sheet: Sheet
 var search: TextField
@@ -37,6 +44,7 @@ func build() -> void:
 	list = ListView.new()
 	list.key = &"address"
 	list.row_builder = _row
+	list.section_of = func(item: Dictionary) -> String: return item.day
 	empty = EmptyState.make(&"history", "No history yet", "Spaces you visit are listed here.")
 	empty.size_flags_vertical = Control.SIZE_EXPAND_FILL  # centred in the sheet, not under an empty list
 	clear_button = IconButton.make(&"trash-2", "Clear all history", confirm_clear, "Clear all history")
@@ -57,6 +65,10 @@ func enter(_args: Dictionary) -> void:
 
 func present() -> void:
 	show()
+	var window := get_viewport_rect().size
+	var left := Ui.is_compact(get_viewport()) and window.x > window.y
+	sheet.edge = Sheet.Edge.LEFT if left else Sheet.Edge.AUTO
+	sheet.side_width = UiTokens.SIDE_SHEET if left else SIDE_DP
 	sheet.open()
 
 
@@ -93,7 +105,8 @@ func confirm_clear() -> Dialog:
 
 
 func _row(item: Dictionary) -> ListRow:
-	var row := B.data(ListRow.make(item.title, item.subtitle, &"history")) as ListRow  # a visited space: data
+	var row := B.data(ListRow.make(item.title, item.subtitle)) as ListRow  # a visited space: data
+	row.set_picture(null, item.thumb_path, model.load_thumb, &"box", THUMB_DP)
 	var address: String = item.address
 	row.tooltip_text = address
 	row.pressed.connect(_open.bind(address))

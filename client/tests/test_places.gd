@@ -61,7 +61,8 @@ func test_history_screen_searches_and_deletes() -> void:
 	var screen := HistoryScreen.new()
 	add_child_autofree(screen)
 	screen.open()
-	assert_eq(screen.list.rows.get_child_count(), 6)
+	assert_eq(_live_rows(screen).size(), 6)
+	assert_not_null(screen.list.header_for("Today"), "grouped by day")
 	screen.search.text = "sunny"
 	screen.search.edit.text_changed.emit("sunny")
 	screen.model.flush()
@@ -114,7 +115,7 @@ func test_history_builds_long_lists_a_page_at_a_time() -> void:
 
 
 func _live_rows(screen: HistoryScreen) -> Array:
-	return screen.list.rows.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
+	return screen.list.rows.get_children().filter(func(n: Node) -> bool: return n is ListRow and not n.is_queued_for_deletion())
 
 
 ## Enough of Places for history.

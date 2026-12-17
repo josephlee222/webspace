@@ -10,6 +10,9 @@ const MODELS := {
 	&"dee": "res://avatar/models/avatar_dee.glb",
 }
 const DEFAULT := &"ada"
+## Head-and-shoulders pictures, res://avatar/portraits/<name>.png
+## (python tools/build.py portraits; v0.2 M7.22).
+const PORTRAITS := "res://avatar/portraits"
 
 
 static func names() -> Array:
@@ -22,3 +25,9 @@ static func scene(avatar_name: StringName) -> PackedScene:
 	if path.is_empty() or not ResourceLoader.exists(path):
 		return null
 	return load(path) as PackedScene
+
+
+## The avatar's portrait, or null when there is none.
+static func portrait(avatar_name: StringName) -> Texture2D:
+	var path := "%s/%s.png" % [PORTRAITS, avatar_name]
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null

@@ -105,19 +105,7 @@ func refresh() -> void:
 		var pictured := thumb != null or path != "" and load_thumb.is_valid()
 		var r := ListRow.make(s.text, s.get("detail", ""), &"" if pictured else s.get("icon", &""))
 		if pictured:
-			var pic := B.named(Thumbnail.make(Color(0, 0, 0, 0), UiTokens.RADIUS_SM), "Thumb") as Thumbnail
-			pic.custom_minimum_size = Vector2.ONE * Ui.dp(THUMB_DP)
-			pic.fallback_icon = s.get("icon", &"box")
-			pic.fallback_icon_dp = 16.0
-			r.set_leading(pic)
-			if thumb:
-				pic.texture = thumb
-			else:
-				pic.loading = true
-				load_thumb.call(path, func(tex: Texture2D) -> void:
-					if is_instance_valid(pic):
-						pic.loading = false
-						pic.texture = tex)
+			r.set_picture(thumb, path, load_thumb, s.get("icon", &"box"), THUMB_DP)
 		r.tooltip_text = s.value
 		r.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # titles and addresses: data
 		r.focus_mode = Control.FOCUS_NONE  # typing stays in the field

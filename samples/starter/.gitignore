@@ -1,0 +1,3 @@
+# built by: python tools/build.py space <this folder>
+scene.glb
+views.json

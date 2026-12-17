@@ -1,0 +1,832 @@
+"""Voxel space sources: the default way to make a space (docs/voxel-spaces.md).
+
+A voxel space source is a folder that a person, a script or a voxel editor
+can read and write without running any code:
+
+    my-space/
+      voxspace.json        layers, colliders, spawns, portals, cameras, manifest
+      voxels/world.vox     one MagicaVoxel file per layer (Goxel, MagicaVoxel,
+      voxels/foliage.vox   Avoyd and others open them)
+
+`build()` turns it into the files wsd serves (scene.glb + space.json) with
+the same voxel kit the generators use (voxel.py, voxmesh.py, spacegen.py).
+Generators can save their scene as a source (`generate.py
+--export-voxspace DIR`), and `new_space()` writes the starter template
+(`python tools/build.py new-space DIR`).
+
+    python tools/gltfgen/voxspace.py new my-space --title "My space"
+    python tools/gltfgen/voxspace.py build my-space [--check]
+
+Layers are stored in .vox world space: one file cube is one layer cube, a
+file may hold several models placed by the scene graph (translations
+only), and big layers are split into models of at most 256 cubes a side.
+File axes are Z up and Y away from the viewer; in a space Y is up and -Z
+is forward, so what faces the viewer in the editor faces +Z (south).
+
+Everything is deterministic: the same source builds the same bytes on
+every OS, and load() then save() rewrites voxspace.json byte for byte.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import re
+import struct
+import sys
+from pathlib import Path, PurePosixPath
+
+import numpy as np
+
+from gltfgen import r
+from spacegen import SpaceScene, write_space
+from vox_import import MAX_SIDE, VoxError
+from voxel import AIR, MATERIALS, Palette, VoxelGrid
+
+FORMAT = "webspace-voxspace"
+VERSION = 1
+SOURCE = "voxspace.json"
+DEFAULT_TRI_MAX = 160_000  # the plaza's budget: a full space on a 2020 phone
+MAX_AUTO_BOXES = 2_000  # per layer; more means the layer is decoration
+COLLIDE = ("auto", "none")
+_NAME = re.compile(r"^[A-Za-z0-9_.+-]{1,64}$")
+_IDENTITY = 4  # .vox packed rotation of the identity matrix
+
+
+class VoxSpaceError(ValueError):
+    """A source folder that cannot be built; the message says what to fix."""
+
+
+# ---------------------------------------------------------------------------
+# .vox world files (one per layer)
+# ---------------------------------------------------------------------------
+
+
+def _string(s: str) -> bytes:
+    b = s.encode("utf-8")
+    return struct.pack("<i", len(b)) + b
+
+
+def _dict(d: dict[str, str]) -> bytes:
+    return struct.pack("<i", len(d)) + b"".join(_string(k) + _string(v) for k, v in d.items())
+
+
+def _chunk(cid: bytes, body: bytes, children: bytes = b"") -> bytes:
+    return struct.pack("<4sii", cid, len(body), len(children)) + body + children
+
+
+def write_vox_world(cubes: np.ndarray, corner: tuple[int, int, int], rgba: list[tuple[int, int, int, int]]) -> bytes:
+    """A .vox file (version 150 with a scene graph) holding `cubes`, a
+    (x, y, z-up) array of colour indexes in file axes whose low corner sits
+    at world cube `corner`. Cut into models of at most 256 a side, each
+    trimmed to its cubes and placed by an nTRN translation; empty tiles are
+    left out. `rgba` is the 255 colours for indexes 1..255."""
+    models, places = [], []
+    sx, sy, sz = cubes.shape
+    for x0 in range(0, sx, MAX_SIDE):
+        for y0 in range(0, sy, MAX_SIDE):
+            for z0 in range(0, sz, MAX_SIDE):
+                tile = cubes[x0:x0 + MAX_SIDE, y0:y0 + MAX_SIDE, z0:z0 + MAX_SIDE]
+                pts = np.argwhere(tile != AIR)
+                if not len(pts):
+                    continue
+                lo, hi = pts.min(axis=0), pts.max(axis=0) + 1
+                part = tile[lo[0]:hi[0], lo[1]:hi[1], lo[2]:hi[2]]
+                size = tuple(int(v) for v in part.shape)
+                low = (corner[0] + x0 + int(lo[0]), corner[1] + y0 + int(lo[1]), corner[2] + z0 + int(lo[2]))
+                # MagicaVoxel places a model by its centre, size // 2.
+                places.append(tuple(low[k] + size[k] // 2 for k in range(3)))
+                # XYZI order: z, then y, then x (as MagicaVoxel writes them).
+                p = np.argwhere(part.transpose(2, 1, 0) != AIR)[:, ::-1]
+                rows = np.column_stack([p, part[p[:, 0], p[:, 1], p[:, 2]]]).astype(np.uint8)
+                models.append((size, rows))
+    kids = b""
+    for size, rows in models:
+        kids += _chunk(b"SIZE", struct.pack("<3i", *size))
+        kids += _chunk(b"XYZI", struct.pack("<i", len(rows)) + rows.tobytes())
+    # Scene graph: root transform 0 -> group 1 -> (transform, shape) per model.
+    shape_ids = [2 + 2 * i for i in range(len(models))]
+    kids += _chunk(b"nTRN", struct.pack("<i", 0) + _dict({}) + struct.pack("<iiii", 1, -1, -1, 1) + _dict({}))
+    kids += _chunk(b"nGRP", struct.pack("<i", 1) + _dict({}) + struct.pack("<i", len(models))
+                   + b"".join(struct.pack("<i", i) for i in shape_ids))
+    for i, (tx, ty, tz) in enumerate(places):
+        node = shape_ids[i]
+        kids += _chunk(b"nTRN", struct.pack("<i", node) + _dict({}) + struct.pack("<iiii", node + 1, -1, 0, 1)
+                       + _dict({"_t": f"{tx} {ty} {tz}"}))
+        kids += _chunk(b"nSHP", struct.pack("<i", node + 1) + _dict({}) + struct.pack("<ii", 1, i) + _dict({}))
+    pal = list(rgba[:255]) + [(0, 0, 0, 255)] * (256 - min(len(rgba), 255))
+    kids += _chunk(b"RGBA", bytes(c for colour in pal for c in colour))
+    return b"VOX " + struct.pack("<i", 150) + _chunk(b"MAIN", b"", kids)
+
+
+class _Reader:
+    def __init__(self, body: bytes) -> None:
+        self.b, self.i = body, 0
+
+    def int(self) -> int:
+        if self.i + 4 > len(self.b):
+            raise VoxError("a scene-graph chunk ends too early")
+        v = struct.unpack_from("<i", self.b, self.i)[0]
+        self.i += 4
+        return v
+
+    def str(self) -> str:
+        n = self.int()
+        if n < 0 or self.i + n > len(self.b):
+            raise VoxError("a scene-graph string runs past its chunk")
+        s = self.b[self.i:self.i + n].decode("utf-8", "replace")
+        self.i += n
+        return s
+
+    def dict(self) -> dict[str, str]:
+        n = self.int()
+        if n < 0 or n > 4096:
+            raise VoxError("a scene-graph dictionary is too big")
+        return {self.str(): self.str() for _ in range(n)}
+
+
+def read_vox_world(data: bytes) -> tuple[np.ndarray, tuple[int, int, int], list[tuple[int, int, int, int]]]:
+    """The cubes of a .vox file in world space: a (x, y, z-up) array of
+    colour indexes, the world cube of its low corner, and the 256 RGBA
+    palette entries (entry i - 1 is colour i). Models are placed by the
+    scene graph (translations; rotated or mirrored models are refused);
+    a file without one may hold a single model, at the origin. Hidden
+    nodes are skipped."""
+    from vox_import import _chunks
+    if len(data) < 20 or data[:4] != b"VOX ":
+        raise VoxError("not a .vox file")
+    if struct.unpack_from("<i", data, 4)[0] not in (150, 200):
+        raise VoxError("the .vox version is not 150 or 200")
+    main = list(_chunks(data, 8, len(data)))
+    if not main or main[0][0] != b"MAIN":
+        raise VoxError("no MAIN chunk")
+    sizes, models, nodes, palette = [], [], {}, None
+    for cid, body, _, _ in _chunks(data, main[0][2], main[0][3]):
+        if cid == b"SIZE":
+            size = struct.unpack_from("<3i", body)
+            if not all(0 < s <= MAX_SIDE for s in size):
+                raise VoxError(f"model size {size} is outside 1..{MAX_SIDE}")
+            sizes.append(size)
+        elif cid == b"XYZI":
+            if len(models) >= len(sizes):
+                raise VoxError("XYZI without a SIZE before it")
+            n = struct.unpack_from("<i", body)[0]
+            if n < 0 or 4 + 4 * n > len(body):
+                raise VoxError("XYZI count runs past the chunk")
+            rows = np.frombuffer(body, np.uint8, 4 * n, 4).reshape(n, 4)
+            s = sizes[len(models)]
+            if n and ((rows[:, 0] >= s[0]).any() or (rows[:, 1] >= s[1]).any() or (rows[:, 2] >= s[2]).any()):
+                raise VoxError("a cube lies outside its model")
+            models.append(rows[rows[:, 3] != AIR])
+        elif cid == b"RGBA":
+            raw = struct.unpack_from("<1024B", body)
+            palette = [tuple(raw[i:i + 4]) for i in range(0, 1024, 4)]
+        elif cid in (b"nTRN", b"nGRP", b"nSHP"):
+            rd = _Reader(body)
+            nid, attrs = rd.int(), rd.dict()
+            if cid == b"nTRN":
+                child = rd.int()
+                rd.int(), rd.int()  # reserved, layer
+                frames = [rd.dict() for _ in range(max(0, min(rd.int(), 1024)))]
+                nodes[nid] = ("t", attrs, child, frames[0] if frames else {})
+            elif cid == b"nGRP":
+                nodes[nid] = ("g", attrs, [rd.int() for _ in range(max(0, min(rd.int(), 65536)))])
+            else:  # nSHP: model count, then (model id, attributes) pairs
+                ids = []
+                for _ in range(max(0, min(rd.int(), 1024))):
+                    ids.append(rd.int())
+                    rd.dict()
+                nodes[nid] = ("s", attrs, ids)
+    if not models:
+        raise VoxError("no models in the file")
+    if palette is None:
+        raise VoxError("the file has no palette (RGBA chunk); save it from Goxel or MagicaVoxel with its palette")
+
+    placed: list[tuple[int, tuple[int, int, int]]] = []  # (model, world low corner)
+    if not nodes:
+        if len(models) != 1:
+            raise VoxError("several models but no scene graph to place them")
+        placed.append((0, (0, 0, 0)))
+    else:
+        def walk(nid: int, t: tuple[int, int, int], depth: int) -> None:
+            if depth > 64 or nid not in nodes:
+                raise VoxError(f"the scene graph points at a missing node {nid}")
+            node = nodes[nid]
+            if node[1].get("_hidden") == "1":
+                return
+            if node[0] == "t":
+                frame = node[3]
+                if int(frame.get("_r", _IDENTITY)) != _IDENTITY:
+                    raise VoxError("a model is rotated or mirrored; apply the rotation to the model in the editor "
+                                   "(voxel spaces place models by translation only)")
+                try:
+                    d = tuple(int(v) for v in frame.get("_t", "0 0 0").split())
+                except ValueError:
+                    raise VoxError("a model translation is not three whole numbers") from None
+                if len(d) != 3:
+                    raise VoxError("a model translation is not three whole numbers")
+                walk(node[2], (t[0] + d[0], t[1] + d[1], t[2] + d[2]), depth + 1)
+            elif node[0] == "g":
+                for child in node[2]:
+                    walk(child, t, depth + 1)
+            else:
+                for m in node[2]:
+                    if not 0 <= m < len(models):
+                        raise VoxError(f"a shape uses model {m}, which the file does not have")
+                    placed.append((m, tuple(t[k] - sizes[m][k] // 2 for k in range(3))))
+        walk(0, (0, 0, 0), 0)
+    placed = [(m, c) for m, c in placed if len(models[m])]
+    if not placed:
+        return np.zeros((0, 0, 0), np.uint8), (0, 0, 0), palette
+    lo = [min(c[k] for _, c in placed) for k in range(3)]
+    hi = [max(c[k] + sizes[m][k] for m, c in placed) for k in range(3)]
+    out = np.zeros(tuple(hi[k] - lo[k] for k in range(3)), np.uint8)
+    for m, c in placed:  # later models win where two overlap, as in the editor
+        rows = models[m].astype(np.int64)
+        out[rows[:, 0] + c[0] - lo[0], rows[:, 1] + c[1] - lo[1], rows[:, 2] + c[2] - lo[2]] = rows[:, 3]
+    return out, (lo[0], lo[1], lo[2]), palette
+
+
+# ---------------------------------------------------------------------------
+# Layers: VoxelGrid <-> .vox world
+# ---------------------------------------------------------------------------
+#
+# A layer's `origin` (metres) is where the file's world point (0, 0, 0)
+# lies in the space. File cube (X, Y, Z) is the space cube whose low corner
+# is origin + voxel * (X, Z, -Y - 1).
+
+
+def _grid_offsets(lo, origin, voxel: float) -> tuple[int, int, int]:
+    """Whole cubes from the origin to the grid's low corner, per axis."""
+    off = []
+    for k in range(3):
+        steps = (lo[k] - origin[k]) / voxel
+        if abs(steps - round(steps)) > 1e-6:
+            raise VoxSpaceError(f"bounds.lo {list(lo)} is not a whole number of {voxel} m cubes from the origin "
+                                f"{list(origin)}")
+        off.append(int(round(steps)))
+    return off[0], off[1], off[2]
+
+
+def layer_origin(lo, voxel: float) -> tuple[float, float, float]:
+    """The origin to save a grid with: the space origin when the grid lines
+    up with it (the editor's world origin is then the space's), otherwise
+    the first cube corner past it (between 0 and one cube)."""
+    out = []
+    for v in lo:
+        steps = v / voxel
+        out.append(0.0 if abs(steps - round(steps)) < 1e-6 else r(v - voxel * math.floor(steps)))
+    return out[0], out[1], out[2]
+
+
+def grid_to_vox(grid: VoxelGrid, origin) -> bytes:
+    off = _grid_offsets(grid.lo, origin, grid.voxel)
+    nz = grid.shape[2]
+    cubes = grid.v[:, :, ::-1].transpose(0, 2, 1)  # (X, Y, Z-up) with Y rising as z falls
+    corner = (off[0], -off[2] - nz, off[1])
+    rgba = [tuple(int(grid.palette.hex[i][j:j + 2], 16) for j in (1, 3, 5)) + (255,)
+            for i in range(1, len(grid.palette))]
+    return write_vox_world(cubes, corner, rgba)
+
+
+def vox_to_grid(data: bytes, voxel: float, lo, hi, origin, materials: dict[str, list[int]], where: str) -> VoxelGrid:
+    cubes, corner, rgba = read_vox_world(data)
+    pal = Palette()
+    kind = {}
+    for name, indexes in materials.items():
+        for i in indexes:
+            kind[i] = name
+    used = int(cubes.max()) if cubes.size else 0
+    top = max([used] + list(kind))
+    for i in range(1, top + 1):
+        rr, gg, bb, _ = rgba[i - 1]
+        pal.add(f"c{i}", f"#{rr:02x}{gg:02x}{bb:02x}", kind.get(i, "voxel"))
+    grid = VoxelGrid(lo, hi, voxel, pal)
+    if not cubes.size:
+        return grid
+    off = _grid_offsets(grid.lo, origin, voxel)
+    space = cubes.transpose(0, 2, 1)[:, :, ::-1]  # (x, y-up, z) with z rising as Y falls
+    ymax = corner[1] + cubes.shape[1] - 1
+    at = (corner[0] - off[0], corner[2] - off[1], -1 - off[2] - ymax)
+    over = [k for k in range(3) if at[k] < 0 or at[k] + space.shape[k] > grid.shape[k]]
+    if over:
+        lo_m = [grid.lo[k] + at[k] * voxel for k in range(3)]
+        hi_m = [lo_m[k] + space.shape[k] * voxel for k in range(3)]
+        raise VoxSpaceError(f"{where}: cubes reach from {[r(v) for v in lo_m]} to {[r(v) for v in hi_m]} m, outside "
+                            f"the layer's bounds {list(grid.lo)} to {[r(v) for v in hi]}; widen bounds in {SOURCE}")
+    grid.place(space, at)
+    return grid
+
+
+# ---------------------------------------------------------------------------
+# Colliders made from voxels
+# ---------------------------------------------------------------------------
+
+
+def auto_boxes(occupied: np.ndarray) -> list[tuple[tuple[int, int, int], tuple[int, int, int]]]:
+    """Covers the True cells with few, non-overlapping boxes (cube index
+    ranges, low inclusive, high exclusive): grow each box along x, then z,
+    then y, so floors and walls become single slabs."""
+    occ = occupied.copy()
+    nx, ny, nz = occ.shape
+    boxes = []
+    for i, j, k in np.argwhere(occ):
+        if not occ[i, j, k]:
+            continue
+        i2 = i + 1
+        while i2 < nx and occ[i2, j, k]:
+            i2 += 1
+        k2 = k + 1
+        while k2 < nz and occ[i:i2, j, k2].all():
+            k2 += 1
+        j2 = j + 1
+        while j2 < ny and occ[i:i2, j2, k:k2].all():
+            j2 += 1
+        occ[i:i2, j:j2, k:k2] = False
+        boxes.append(((int(i), int(j), int(k)), (int(i2), int(j2), int(k2))))
+    return boxes
+
+
+def add_auto_colliders(scene: SpaceScene, name: str, grid: VoxelGrid) -> int:
+    """Box colliders over the layer's solid cubes (water lets people wade)."""
+    see_through = np.array([m == "water" for m in grid.palette.material], bool)
+    boxes = auto_boxes((grid.v != AIR) & ~see_through[grid.v])
+    if len(boxes) > MAX_AUTO_BOXES:
+        raise VoxSpaceError(f"layer {name}: {len(boxes)} collider boxes (at most {MAX_AUTO_BOXES}); set its collide "
+                            f"to \"none\" and move small decoration into its own layer, or add colliders by hand")
+    v = grid.voxel
+    for n, (a, b) in enumerate(boxes):
+        centre = [grid.lo[k] + v * (a[k] + b[k]) / 2 for k in range(3)]
+        size = [v * (b[k] - a[k]) for k in range(3)]
+        scene.col_box(f"{name}_{n}", centre, size)
+    return len(boxes)
+
+
+# ---------------------------------------------------------------------------
+# voxspace.json
+# ---------------------------------------------------------------------------
+
+
+def _vec(value, where: str, n: int = 3) -> list[float]:
+    if not (isinstance(value, list) and len(value) == n and all(isinstance(v, (int, float)) and not isinstance(v, bool)
+                                                                for v in value)):
+        raise VoxSpaceError(f"{where} must be a list of {n} numbers")
+    return [float(v) for v in value]
+
+
+def _num(value, where: str, positive: bool = False) -> float:
+    if not isinstance(value, (int, float)) or isinstance(value, bool) or (positive and value <= 0):
+        raise VoxSpaceError(f"{where} must be a {'positive ' if positive else ''}number")
+    return float(value)
+
+
+def _name(value, where: str) -> str:
+    if not isinstance(value, str) or not _NAME.match(value):
+        raise VoxSpaceError(f"{where} must be 1-64 letters, digits, _ . + or -")
+    return value
+
+
+def _str(value, where: str) -> str:
+    if not isinstance(value, str):
+        raise VoxSpaceError(f"{where} must be text")
+    return value
+
+
+def check(doc) -> dict:
+    """Validates a parsed voxspace.json; raises VoxSpaceError naming the field."""
+    if not isinstance(doc, dict):
+        raise VoxSpaceError(f"{SOURCE} must hold a JSON object")
+    if doc.get("format") != FORMAT:
+        raise VoxSpaceError(f"{SOURCE}: format must be \"{FORMAT}\"")
+    if doc.get("version") != VERSION:
+        raise VoxSpaceError(f"{SOURCE}: version {doc.get('version')!r} is not supported (this kit reads {VERSION})")
+    man = doc.get("manifest", {})
+    if not isinstance(man, dict) or "scene" in man or "format" in man:
+        raise VoxSpaceError("manifest must be an object of space.json fields, without format or scene")
+    budget = doc.get("budget", {})
+    if not isinstance(budget, dict):
+        raise VoxSpaceError("budget must be an object")
+    if "triangles" in budget:
+        _num(budget["triangles"], "budget.triangles", positive=True)
+    if "materials" in doc and not isinstance(doc["materials"], dict):
+        raise VoxSpaceError("materials must be an object of material settings")
+    layers = doc.get("layers")
+    if not isinstance(layers, list) or not layers:
+        raise VoxSpaceError("layers must list at least one layer")
+    seen = set()
+    for i, layer in enumerate(layers):
+        w = f"layers[{i}]"
+        if not isinstance(layer, dict):
+            raise VoxSpaceError(f"{w} must be an object")
+        name = _name(layer.get("name"), f"{w}.name")
+        if name in seen:
+            raise VoxSpaceError(f"{w}.name {name!r} is used twice")
+        seen.add(name)
+        f = _str(layer.get("file"), f"{w}.file")
+        pf = PurePosixPath(f)
+        if pf.is_absolute() or ".." in pf.parts or "\\" in f or pf.suffix != ".vox":
+            raise VoxSpaceError(f"{w}.file must be a .vox path inside the folder, like voxels/{name}.vox")
+        _num(layer.get("voxel"), f"{w}.voxel", positive=True)
+        b = layer.get("bounds")
+        if not isinstance(b, dict):
+            raise VoxSpaceError(f"{w}.bounds must be {{\"lo\": [x, y, z], \"hi\": [x, y, z]}} in metres")
+        lo, hi = _vec(b.get("lo"), f"{w}.bounds.lo"), _vec(b.get("hi"), f"{w}.bounds.hi")
+        if any(hi[k] <= lo[k] for k in range(3)):
+            raise VoxSpaceError(f"{w}.bounds.hi must be above bounds.lo on every axis")
+        if "origin" in layer:
+            _vec(layer["origin"], f"{w}.origin")
+        mats = layer.get("materials", {})
+        if not isinstance(mats, dict) or any(k not in MATERIALS or k == "voxel" for k in mats):
+            raise VoxSpaceError(f"{w}.materials maps \"glow\" or \"water\" to lists of colour numbers (1-255)")
+        for k, v in mats.items():
+            if not isinstance(v, list) or not all(isinstance(c, int) and 1 <= c <= 255 for c in v):
+                raise VoxSpaceError(f"{w}.materials.{k} must list colour numbers 1-255")
+        if layer.get("collide", "auto") not in COLLIDE:
+            raise VoxSpaceError(f"{w}.collide must be \"auto\" or \"none\"")
+        for k in ("visible_from", "visible_until", "chunk"):
+            if k in layer:
+                _num(layer[k], f"{w}.{k}", positive=k == "chunk")
+    for kind in ("colliders", "spawns", "portals", "views"):
+        items = doc.get(kind, [])
+        if not isinstance(items, list):
+            raise VoxSpaceError(f"{kind} must be a list")
+        names = set()
+        for i, item in enumerate(items):
+            w = f"{kind}[{i}]"
+            if not isinstance(item, dict):
+                raise VoxSpaceError(f"{w} must be an object")
+            name = _name(item.get("name"), f"{w}.name")
+            if name in names:
+                raise VoxSpaceError(f"{w}.name {name!r} is used twice")
+            names.add(name)
+            if "yaw" in item:
+                _num(item["yaw"], f"{w}.yaw")
+            if kind == "colliders":
+                shapes = [s for s in ("box", "cylinder", "sphere", "hull") if s in item]
+                if len(shapes) != 1:
+                    raise VoxSpaceError(f"{w} needs exactly one of box, cylinder, sphere or hull")
+                s = item[shapes[0]]
+                if not isinstance(s, dict):
+                    raise VoxSpaceError(f"{w}.{shapes[0]} must be an object")
+                if shapes[0] == "box":
+                    _vec(s.get("center"), f"{w}.box.center"), _vec(s.get("size"), f"{w}.box.size")
+                elif shapes[0] == "cylinder":
+                    _vec(s.get("base"), f"{w}.cylinder.base")
+                    _num(s.get("radius"), f"{w}.cylinder.radius", True), _num(s.get("height"), f"{w}.cylinder.height", True)
+                elif shapes[0] == "sphere":
+                    _vec(s.get("center"), f"{w}.sphere.center"), _num(s.get("radius"), f"{w}.sphere.radius", True)
+                else:
+                    _vec(s.get("center"), f"{w}.hull.center")
+                    pts = s.get("points")
+                    if not isinstance(pts, list) or len(pts) != 6:
+                        raise VoxSpaceError(f"{w}.hull.points must list 6 points (a wedge, gltfgen.wedge_hull)")
+                    for j, p in enumerate(pts):
+                        _vec(p, f"{w}.hull.points[{j}]")
+            elif kind == "spawns":
+                _vec(item.get("position"), f"{w}.position")
+                _str(item.get("title", ""), f"{w}.title")
+            elif kind == "portals":
+                _vec(item.get("position"), f"{w}.position")
+                _str(item.get("uri"), f"{w}.uri")
+                _str(item.get("title", ""), f"{w}.title")
+                if "size" in item:
+                    _vec(item["size"], f"{w}.size")
+            else:
+                _vec(item.get("eye"), f"{w}.eye"), _vec(item.get("target"), f"{w}.target")
+                if "fov" in item:
+                    _num(item["fov"], f"{w}.fov", True)
+    return doc
+
+
+def load(folder: Path) -> dict:
+    path = Path(folder) / SOURCE
+    if not path.exists():
+        raise VoxSpaceError(f"{path}: not found (make one with: python tools/build.py new-space {folder})")
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        raise VoxSpaceError(f"{path}: not valid JSON ({e})") from None
+    return check(doc)
+
+
+def dumps(doc: dict) -> str:
+    """voxspace.json text: 2-space JSON, short number lists on one line."""
+    text = json.dumps(doc, indent=2, ensure_ascii=False)
+    # [\n  1.0,\n  2.0\n] -> [1.0, 2.0] for lists of numbers (positions, colour numbers)
+    return re.sub(r"\[\s+(-?[\d.e+-]+(?:,\s+-?[\d.e+-]+)*)\s+\]",
+                  lambda m: "[" + ", ".join(p.strip() for p in m.group(1).split(",")) + "]", text) + "\n"
+
+
+def save(folder: Path, doc: dict) -> None:
+    check(doc)
+    Path(folder).mkdir(parents=True, exist_ok=True)
+    (Path(folder) / SOURCE).write_text(dumps(doc), encoding="utf-8", newline="\n")
+
+
+# ---------------------------------------------------------------------------
+# Building
+# ---------------------------------------------------------------------------
+
+
+class VoxSpaceScene(SpaceScene):
+    """A SpaceScene filled from a source folder."""
+
+    def __init__(self, folder: Path, doc: dict) -> None:
+        super().__init__(Path(folder).resolve().name, {})
+        self.folder, self.doc = Path(folder), doc
+        self.voxel_materials = doc.get("materials")
+        self.auto_colliders = 0
+
+    def build(self) -> None:
+        d = self.doc
+        for layer in d["layers"]:
+            path = self.folder / layer["file"]
+            if not path.exists():
+                raise VoxSpaceError(f"layer {layer['name']}: {layer['file']} not found")
+            try:
+                grid = vox_to_grid(path.read_bytes(), layer["voxel"], layer["bounds"]["lo"], layer["bounds"]["hi"],
+                                   layer.get("origin", [0, 0, 0]), layer.get("materials", {}), layer["file"])
+            except VoxError as e:
+                raise VoxSpaceError(f"{layer['file']}: {e}") from None
+            self.add_voxels(layer["name"], grid, layer.get("visible_from"), layer.get("visible_until"),
+                            layer.get("chunk", 16.0))
+            if layer.get("collide", "auto") == "auto":
+                self.auto_colliders += add_auto_colliders(self, layer["name"], grid)
+        for c in d.get("colliders", []):
+            yaw = c.get("yaw", 0.0)
+            if "box" in c:
+                self.col_box(c["name"], c["box"]["center"], c["box"]["size"], yaw)
+            elif "cylinder" in c:
+                self.col_cyl(c["name"], c["cylinder"]["base"], c["cylinder"]["radius"], c["cylinder"]["height"])
+            elif "sphere" in c:
+                self.col_sphere(c["name"], c["sphere"]["center"], c["sphere"]["radius"])
+            else:
+                self.col_hull(c["name"], c["hull"]["center"], [tuple(p) for p in c["hull"]["points"]], yaw)
+        for s in d.get("spawns", []):
+            self.spawn(s["name"], s.get("title", ""), s["position"], s.get("yaw", 0.0))
+        for p in d.get("portals", []):
+            self.link(p["name"], p["uri"], p["position"], p.get("yaw", 0.0), p.get("title", ""), p.get("size"))
+        for v in d.get("views", []):
+            self.view(v["name"], v["eye"], v["target"], v.get("fov", 60.0))
+
+
+def build(folder: Path, check_only: bool = False) -> int:
+    """Builds a source folder into scene.glb + space.json (same folder)."""
+    folder = Path(folder)
+    try:
+        doc = load(folder)
+        scene = VoxSpaceScene(folder, doc)
+        scene.build()
+    except VoxSpaceError as e:
+        print(f"{folder}: {e}", file=sys.stderr)
+        return 1
+    tri_max = int(doc.get("budget", {}).get("triangles", DEFAULT_TRI_MAX))
+    manifest = dict(doc.get("manifest", {}))
+    if scene.spawns and "spawn" not in manifest:
+        manifest["spawn"] = scene.spawns[0]["name"]
+    if scene.auto_colliders:
+        print(f"  {scene.auto_colliders} collider boxes made from voxels")
+    return write_space(scene, folder, manifest, (1, tri_max), check=check_only,
+                       generator=f"webspace voxspace {folder.resolve().name}",
+                       fix_hint=f"run python tools/build.py space {folder.as_posix()} and commit it")
+
+
+# ---------------------------------------------------------------------------
+# Saving a scene as a source (generators, the template)
+# ---------------------------------------------------------------------------
+
+
+def _clean(values) -> list[float]:
+    return [r(float(v)) for v in values]
+
+
+def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int = DEFAULT_TRI_MAX,
+                 collide: dict[str, str] | None = None) -> list[str]:
+    """Saves a built SpaceScene as a source folder. Voxel layers become .vox
+    files, colliders, spawns, portals and cameras go to voxspace.json.
+    `collide` picks "auto" per layer name (default "none": the scene's own
+    colliders are saved). Returns notes on what a source cannot hold
+    (plain meshes, extra nodes), which are left out."""
+    folder = Path(folder)
+    notes = []
+    if any(m.triangles for m in scene.meshes.values()):
+        notes.append("plain (non-voxel) meshes are not part of voxel sources and were left out")
+    for e in scene.extra_nodes:
+        notes.append(f"extra node {e['name']} is not part of voxel sources and was left out")
+    (folder / "voxels").mkdir(parents=True, exist_ok=True)
+    layers = []
+    for layer in scene.voxel_layers:
+        grid = layer["grid"]
+        origin = layer_origin(grid.lo, grid.voxel)
+        file = f"voxels/{layer['name']}.vox"
+        (folder / file).write_bytes(grid_to_vox(grid, origin))
+        entry = {"name": layer["name"], "file": file, "voxel": r(grid.voxel),
+                 "bounds": {"lo": _clean(grid.lo), "hi": _clean(grid.lo[k] + grid.shape[k] * grid.voxel
+                                                                for k in range(3))}}
+        if any(origin):
+            entry["origin"] = list(origin)
+        mats = {}
+        for i in range(1, len(grid.palette)):
+            kind = grid.palette.material[i]
+            if kind != "voxel":
+                mats.setdefault(kind, []).append(i)
+        if mats:
+            entry["materials"] = dict(sorted(mats.items()))
+        entry["collide"] = (collide or {}).get(layer["name"], "none")
+        if layer["from"] is not None:
+            entry["visible_from"] = r(layer["from"])
+        if layer["until"] is not None:
+            entry["visible_until"] = r(layer["until"])
+        if layer["chunk"] != 16.0:
+            entry["chunk"] = r(layer["chunk"])
+        layers.append(entry)
+    colliders = []
+    for c in scene.colliders:
+        shape, item = c["shape"], {"name": c["name"]}
+        if shape["type"] == "box":
+            item["box"] = {"center": _clean(c["t"]), "size": _clean(shape["box"]["size"])}
+        elif shape["type"] == "cylinder":
+            h = shape["cylinder"]["height"]
+            item["cylinder"] = {"base": _clean((c["t"][0], c["t"][1] - h / 2, c["t"][2])),
+                                "radius": r(shape["cylinder"]["radius"]), "height": r(h)}
+        elif shape["type"] == "sphere":
+            item["sphere"] = {"center": _clean(c["t"]), "radius": r(shape["sphere"]["radius"])}
+        else:
+            item["hull"] = {"center": _clean(c["t"]), "points": [_clean(p) for p in scene.hulls[shape["hull"]][1]]}
+        if c["yaw"] and shape["type"] in ("box", "convex"):
+            item["yaw"] = r(c["yaw"])
+        colliders.append(item)
+
+    def placed(item: dict, extra: dict) -> dict:
+        out = {"name": item["name"], **extra, "position": _clean(item["t"])}
+        if item["yaw"]:
+            out["yaw"] = r(item["yaw"])
+        return out
+
+    doc = {"format": FORMAT, "version": VERSION,
+           "manifest": {k: v for k, v in manifest.items() if k not in ("format", "scene")},
+           "budget": {"triangles": int(tri_max)}}
+    if scene.voxel_materials is not None:
+        doc["materials"] = scene.voxel_materials
+    doc["layers"] = layers
+    doc["colliders"] = colliders
+    doc["spawns"] = [placed(s, {"title": s["title"]}) for s in scene.spawns]
+    portals = []
+    for ln in scene.links:
+        p = placed(ln, {"uri": ln["uri"], "title": ln["title"]} if ln["title"] else {"uri": ln["uri"]})
+        if ln["size"]:
+            p["size"] = _clean(ln["size"])
+        portals.append(p)
+    doc["portals"] = portals
+    doc["views"] = [{"name": v["name"], "eye": _clean(v["eye"]), "target": _clean(v["target"]), "fov": r(float(v["fov"]))}
+                   for v in scene.views]
+    save(folder, doc)
+    return notes
+
+
+# ---------------------------------------------------------------------------
+# The starter template
+# ---------------------------------------------------------------------------
+
+STARTER_README = """# {title}
+
+A voxel space (docs/voxel-spaces.md). `voxspace.json` lists the layers,
+spawns, portals and cameras; each layer's cubes are in `voxels/*.vox`.
+
+Edit the cubes in a voxel editor that opens MagicaVoxel files (Goxel,
+MagicaVoxel, Avoyd): keep the palette, and keep models unrotated. Then
+build and look:
+
+    python tools/build.py space {path}
+    python tools/build.py shots {path}
+    cd server && go run ./cmd/wsd serve --dir {parent}
+"""
+
+
+def starter_scene(title: str, size: float = 32.0, voxel: float = 0.25) -> tuple[SpaceScene, dict]:
+    """The new-space template: a lawn inside a low wall with a path, a
+    paved square with a lamp and benches, a pond, a tree, and a stage with
+    two steps. `size` is the lawn's width in metres (16 to 128)."""
+    from voxel import noise, slabs, stripes
+    if not 16 <= size <= 128:
+        raise VoxSpaceError("size must be 16 to 128 metres")
+    h = float(int(size) // 2)
+    pal = Palette()
+    grass = [pal.add(f"grass{i}", c) for i, c in enumerate(("#7fb069", "#76a862", "#88b872"))]
+    stone = [pal.add(f"stone{i}", c) for i, c in enumerate(("#d9cdb8", "#cfc2ab", "#e2d7c4"))]
+    wall = [pal.add(f"wall{i}", c) for i, c in enumerate(("#b9a68c", "#ad9a80"))]
+    wood = [pal.add(f"wood{i}", c) for i, c in enumerate(("#a0714a", "#8f6340"))]
+    dark = pal.add("iron", "#45464f")
+    bark = pal.add("bark", "#6e4c35")
+    bed = pal.add("pond_bed", "#7d8c74")
+    water = pal.add("water", "#5aa7d6", "water")
+    lamp = pal.add("lamp", "#fff0c8", "glow")
+    g = VoxelGrid((-h - 1, -0.5, -h - 1), (h + 1, 6.0, h + 1), voxel, pal)
+
+    g.box((-h - 1, -0.25, -h - 1), (h + 1, 0, h + 1), noise(grass, seed=3, cell=2))
+    # low wall with a gap to the south, where people arrive
+    for x0, z0, x1, z1 in ((-h - 1, -h - 1, h + 1, -h), (-h - 1, h, -1.5, h + 1), (1.5, h, h + 1, h + 1),
+                           (-h - 1, -h, -h, h), (h, -h, h + 1, h)):
+        g.box((x0, 0, z0), (x1, 0.75, z1), stripes(wall, width=1, axis="y"))
+    # path from the gap to a paved square in the middle
+    g.box((-1, -0.25, 3), (1, 0, h + 1), slabs(stone, size=4))
+    g.cylinder((0, -0.25, 0), 4.0, 0.25, slabs(stone, size=4))
+    # lamp in the middle of the square
+    g.box((0, 0, 0), (0.25, 2.25, 0.25), dark)
+    g.box((-0.25, 0, -0.25), (0.5, 0.25, 0.5), dark)
+    g.box((-0.125, 2.25, -0.125), (0.375, 2.75, 0.375), lamp)
+    g.box((-0.25, 2.75, -0.25), (0.5, 3.0, 0.5), dark)
+    # two benches facing the lamp
+    for sx in (-1, 1):
+        x = sx * 3.0
+        g.box((x - 0.25, 0.25, -1), (x + 0.25, 0.5, 1), stripes(wood, width=1, axis="z"))
+        for z in (-0.75, 0.5):
+            g.box((x - 0.25, 0, z), (x + 0.25, 0.25, z + 0.25), dark)
+    # pond in the north-west: water one cube deep over a bed, in a stone rim
+    px, pz = -h / 2, -h / 2
+    g.ring((px, 0, pz), 2.5, 3.0, 0.25, stone[0])
+    g.cylinder((px, -0.25, pz), 2.5, 0.25, water)
+    g.cylinder((px, -0.5, pz), 2.5, 0.25, bed)
+    # tree in the north-east (the leaves are their own layer)
+    tx, tz = h / 2, -h / 2
+    g.cylinder((tx, 0, tz), 0.375, 3.0, bark)
+    # stage in the south-west with two 0.25 m steps
+    sx0, sz0 = -h / 2 - 2, h / 2 - 2
+    g.box((sx0, 0, sz0), (sx0 + 4, 0.5, sz0 + 3), slabs(wood, size=2))
+    g.box((sx0 + 1, 0, sz0 + 3), (sx0 + 3, 0.25, sz0 + 3.5), wood[0])
+    g.box((sx0 + 1, 0.25, sz0 + 3), (sx0 + 3, 0.5, sz0 + 3.25), wood[1])
+
+    leaves_pal = Palette()
+    leaf = [leaves_pal.add(f"leaf{i}", c) for i, c in enumerate(("#5f9e52", "#4f8c46", "#72b162"))]
+    lv = VoxelGrid((tx - 3, 2, tz - 3), (tx + 3, 7, tz + 3), 0.5, leaves_pal)
+    lv.ellipsoid((tx, 4.5, tz), (2.5, 2.0, 2.5), noise(leaf, seed=5), holes=0.15, seed=5)
+
+    scene = SpaceScene("starter", {})
+    scene.add_voxels("world", g)
+    scene.add_voxels("foliage", lv)
+    scene.spawn("start", "Start", (0, 0, h - 2))
+    scene.view("start", (0, 1.7, h - 2), (0, 1.2, 0))
+    scene.view("overview", (h * 0.9, h * 0.8, h * 0.9), (0, 0, 0), fov=55)
+    manifest = {
+        "title": title,
+        "description": "A voxel space made from the starter template",
+        "spawn": "start",
+        "environment": {
+            "gravity": -9.81,
+            "sky_colors": {"top": "#7fb2e8", "horizon": "#dcecf7", "ground": "#8a9a7a"},
+            "sun": {"yaw": 35, "elevation": 55, "color": "#fff4e0", "energy": 1.2},
+            "ambient": {"color": "#e8f0ff", "energy": 0.6},
+            "edges": "crisp",
+        },
+    }
+    return scene, manifest
+
+
+def new_space(folder: Path, title: str = "My space", size: float = 32.0, voxel: float = 0.25,
+              force: bool = False) -> None:
+    """Writes the starter template into `folder` (a source: voxspace.json,
+    voxels/*.vox and a README)."""
+    folder = Path(folder)
+    if (folder / SOURCE).exists() and not force:
+        raise VoxSpaceError(f"{folder / SOURCE} already exists")
+    scene, manifest = starter_scene(title, size, voxel)
+    scene.name = folder.resolve().name
+    export_scene(scene, manifest, folder, tri_max=60_000, collide={"world": "auto"})
+    ignore = folder / ".gitignore"
+    if not ignore.exists():
+        ignore.write_text("# built by: python tools/build.py space <this folder>\nscene.glb\nviews.json\n",
+                          encoding="utf-8", newline="\n")
+    readme = folder / "README.md"
+    if not readme.exists() or force:
+        readme.write_text(STARTER_README.format(title=title, path=folder.as_posix(),
+                                                parent=folder.parent.as_posix() or "."),
+                          encoding="utf-8", newline="\n")
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Voxel space sources: make, build and check them")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    b = sub.add_parser("build", help="build voxspace.json + voxels/*.vox into scene.glb + space.json")
+    b.add_argument("folder", type=Path)
+    b.add_argument("--check", action="store_true", help="fail if the committed space.json does not match")
+    n = sub.add_parser("new", help="write the starter template into a folder")
+    n.add_argument("folder", type=Path)
+    n.add_argument("--title", default="My space")
+    n.add_argument("--size", type=float, default=32.0, help="lawn width in metres (16 to 128)")
+    n.add_argument("--voxel", type=float, default=0.25, help="cube size in metres")
+    n.add_argument("--force", action="store_true", help="overwrite an existing source")
+    args = ap.parse_args(argv)
+    if args.cmd == "new":
+        try:
+            new_space(args.folder, args.title, args.size, args.voxel, args.force)
+        except VoxSpaceError as e:
+            print(f"{args.folder}: {e}", file=sys.stderr)
+            return 1
+        print(f"wrote {args.folder / SOURCE} and {args.folder / 'voxels'}/")
+        return build(args.folder)
+    return build(args.folder, args.check)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

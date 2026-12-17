@@ -24,6 +24,17 @@ struct GlbResult {
 // Most decoded bytes one file may produce (zip-bomb guard), 1 GiB.
 inline constexpr size_t kGlbMaxDecodedBytes = size_t{1} << 30;
 
+// The JSON and first BIN chunk of a GLB (views into `glb`).
+struct GlbChunks {
+    bool ok = false;
+    std::string error;  // set when !ok
+    std::span<const uint8_t> json;
+    std::span<const uint8_t> bin;  // empty when the file has none
+};
+
+// Splits a GLB into its chunks, checking the header and every length.
+GlbChunks glb_chunks(std::span<const uint8_t> glb);
+
 // True when the GLB's JSON lists EXT_meshopt_compression or
 // KHR_meshopt_compression in extensionsUsed. Reads only the header and the
 // JSON chunk, so the first 20 + JSON-length bytes of a file are enough.

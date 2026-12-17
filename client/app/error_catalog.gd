@@ -26,6 +26,7 @@ const ACTIONS := {
 	"keep_exploring": "Keep exploring",
 	"leave": "Leave",
 	"retry_now": "Retry now",
+	"choose_file": "Choose another file",
 }
 
 ## Where "Get the update" leads.
@@ -121,6 +122,37 @@ const ENTRIES := {
 		"icon": &"users", "tone": &"accent", "title": "This room is full",
 		"text": "{title} has no free places right now. You can look around on your own; we'll join you when a place opens up.",
 		"actions": ["keep_exploring", "leave"],
+	},
+	# --- avatar import (AvatarImporter.Result.error, prefixed "avatar_") ---
+	"avatar_too_large": {
+		"icon": &"hard-drive", "tone": &"warn", "title": "This file is too large",
+		"text": "Avatars can be up to 8 MB so they load quickly on phones. Try a lighter version of the model.",
+		"actions": ["choose_file"],
+	},
+	"avatar_not_avatar": {
+		"icon": &"file-warning", "tone": &"danger", "title": "That isn't an avatar file",
+		"text": "Pick a VRM file (.vrm) or a rigged 3D model in glTF binary format (.glb).",
+		"actions": ["choose_file"],
+	},
+	"avatar_no_rig": {
+		"icon": &"bone", "tone": &"warn", "title": "This model has no skeleton",
+		"text": "Avatars need a humanoid skeleton to walk and wave. Export the model with its armature.",
+		"actions": ["choose_file"],
+	},
+	"avatar_over_budget": {
+		"icon": &"triangle-alert", "tone": &"warn", "title": "This avatar is too detailed for phones",
+		"text": "The lines below show what is over the limit. Lower those in your 3D tool, then import it again.",
+		"actions": ["choose_file"],
+	},
+	"avatar_bones": {
+		"icon": &"bone", "tone": &"warn", "title": "Some body bones are missing",
+		"text": "We couldn't find the bones listed below, so the avatar can't be animated. Rename them, or export it as VRM.",
+		"actions": ["choose_file"],
+	},
+	"avatar_unreadable": {
+		"icon": &"file-warning", "tone": &"danger", "title": "This file couldn't be read",
+		"text": "It looks like a 3D model, but this device couldn't load it. It may be damaged or use features we don't support yet.",
+		"actions": ["choose_file"],
 	},
 }
 

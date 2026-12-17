@@ -16,4 +16,5 @@ New here? Start with [getting-started.md](getting-started.md) (host a space in a
 | [realtime.md](realtime.md) | Sessions, rooms and the realtime protocol |
 | [packing.md](packing.md) | Packing spaces with meshopt and KTX2 |
 | [performance.md](performance.md) | Chunk streaming, quality scaling, avatar LOD, shader baking |
+| [avatars.md](avatars.md) | Importing your own avatar: VRM and glTF files, the phone budget, how built-in clips reach any rig |
 | [ui.md](ui.md) | UI kit, theme, icons, motion, start page, places and tabs |

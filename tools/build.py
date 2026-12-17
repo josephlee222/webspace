@@ -163,7 +163,8 @@ def ensure_gltfgen_deps() -> None:
 
 
 def cmd_assets(check: bool = False, city: bool = False) -> None:
-    """Sample spaces (samples/*/generate.py) and the built-in avatars.
+    """Sample spaces (samples/*/generate.py), the built-in avatars and the
+    test avatars for avatar import.
     Heavy samples (the M5 city) only with city=True."""
     ensure_gltfgen_deps()
     py = sys.executable
@@ -175,6 +176,7 @@ def cmd_assets(check: bool = False, city: bool = False) -> None:
         run(py, VOXSPACE, "build", source.parent, *(["--check"] if check else []))
     bundle_plaza(packed=False)
     run(py, CLIENT / "avatar" / "models" / "generate.py")
+    run(py, ROOT / "tools" / "gltfgen" / "avatar_fixtures.py")  # test avatars (v0.2 M9.7)
 
 
 VOXSPACE = ROOT / "tools" / "gltfgen" / "voxspace.py"

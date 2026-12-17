@@ -20,12 +20,19 @@ func attach(runtime: SpaceRuntime, avatar: AvatarController, look: SpaceEnvironm
 	add_child(lights)
 	lights.set_quality(quality.tier)
 	quality.tier_changed.connect(lights.set_quality)
+	_set_springs(quality.tier)
+	quality.tier_changed.connect(_set_springs)
 	look.darkness_changed.connect(lights.set_darkness)
 	runtime.loaded.connect(_on_loaded)
 	if runtime.chunks:
 		runtime.chunks.chunk_loaded.connect(_on_chunk)
 	runtime.closed.connect(water.clear)
 	runtime.closed.connect(lights.clear)
+
+
+## Avatar spring bones (hair, cloth) move on Medium and High only.
+static func _set_springs(tier: QualityManager.Tier) -> void:
+	AvatarSprings.allowed = tier != QualityManager.Tier.LOW
 
 
 ## A scene came in: the space's root or a streamed chunk.

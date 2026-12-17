@@ -5,6 +5,8 @@ extends RefCounted
 ## the model. Returns the row and the control tests reach (the row, or a
 ## text field's LineEdit).
 
+## The Import tile's icon, as the kit's add tile draws its own (dp).
+const IMPORT_ICON_DP := 20.0
 const FORMATS := {
 	"times": "%.2fx",
 	"percent": "%d%%",
@@ -49,15 +51,25 @@ static func _toggle(e: Dictionary, model: SettingsModel) -> Dictionary:
 	return {row = row, control = row}
 
 
-## Avatars as a grid of portraits (v0.2 M7.22, review M7). The Import
-## tile joins in M9 (importable avatars).
+## Avatars as a grid of portraits (v0.2 M7.22, review M7), then the ones
+## the person imported and an Import tile (M9.5). With an imported avatar
+## chosen, a row below opens its page (name, budget, Delete).
 static func _avatars(e: Dictionary, model: SettingsModel) -> Dictionary:
 	var grid := B.named(TileGrid.new(), "AvatarGrid") as TileGrid
 	grid.selected_id = StringName(model.value(e.key))
 	for a: Dictionary in model.avatars():
-		grid.add_tile(Tile.make(a.id, a.name, "", a.portrait))
-	grid.chosen.connect(func(id: StringName) -> void: model.save(e.key, String(id)))
-	var row := B.vbox(&"Snug", [Text.body(e.label), grid])
+		grid.add_tile(Tile.make(a.id, a.name, "Imported" if a.imported else "", a.portrait))
+	var add := grid.add_add_tile("Import", "Use your own avatar: a VRM file or a rigged .glb model")
+	add.icon = Ui.icon(&"upload", IMPORT_ICON_DP)
+	grid.add_pressed.connect(model.import_avatar)
+	var about := B.named(ListRow.make("About this avatar", "Name, size and Delete", &"user"), "AboutAvatar") as ListRow
+	about.add_chevron()
+	about.pressed.connect(func() -> void: model.open_avatar(String(grid.selected_id)))
+	about.visible = AvatarLibrary.is_custom(String(grid.selected_id))
+	grid.chosen.connect(func(id: StringName) -> void:
+		about.visible = AvatarLibrary.is_custom(String(id))
+		model.save(e.key, String(id)))
+	var row := B.vbox(&"Snug", [Text.body(e.label), grid, about])
 	_named(row, e)
 	return {row = row, control = grid}
 

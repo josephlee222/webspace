@@ -7,7 +7,8 @@ extends Node
 ## when the app does (Settings drops handlers of freed objects).
 
 var app: App
-
+## The avatar setting applied last (an imported one builds asynchronously).
+var _avatar_wanted := ""
 
 func _init(owner_app: App) -> void:
 	app = owner_app
@@ -48,8 +49,21 @@ static func scheme(id: String, path := UserSettings.PATH) -> UiTokens.Scheme:
 
 
 func _apply_avatar(value: Variant) -> void:
-	if app.arg("--avatar=") == "" and AvatarCatalog.MODELS.has(StringName(value)):
-		app.presence.avatar_url = "builtin:" + String(value)
-		var model := AvatarCatalog.scene(StringName(value))
+	if app.arg("--avatar=") != "":
+		return
+	var setting := String(value)
+	_avatar_wanted = setting
+	if AvatarLibrary.is_custom(setting):
+		# Others still see a built-in avatar until avatars are shared (M9-B).
+		app.presence.avatar_url = "builtin:" + String(AvatarCatalog.DEFAULT)
+		var scene := await AvatarLibrary.load_scene(AvatarLibrary.id_of(setting))
+		if _avatar_wanted != setting:
+			return  # another avatar was picked while this one built
+		if scene and app.avatar.set_model(scene) == OK:
+			return
+		setting = String(AvatarCatalog.DEFAULT)  # gone or broken: wear the default
+	if AvatarCatalog.MODELS.has(StringName(setting)):
+		app.presence.avatar_url = "builtin:" + setting
+		var model := AvatarCatalog.scene(StringName(setting))
 		if model:
 			app.avatar.set_model(model)

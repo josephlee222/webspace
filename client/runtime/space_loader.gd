@@ -39,6 +39,12 @@ class Result:
 		return error == OK and root != null
 
 
+## Optional: runs on the worker right after the scene is generated, with
+## the Result (root and state set). It may replace r.root, or set r.error
+## and r.message; on an error the loader frees whatever root is left.
+## Avatars use it to retarget off the main thread (AvatarLibrary).
+var process: Callable
+
 var _task_id := -1
 var _busy := false
 var _started_usec := 0
@@ -79,6 +85,11 @@ func _load_on_worker(path: String) -> void:
 	var r := Result.new()
 	r.path = path
 	_parse(path, r)
+	if r.error == OK and process.is_valid():
+		process.call(r)
+		if r.error != OK and r.root:
+			r.root.free()
+			r.root = null
 	_pending = r
 	_deliver.call_deferred(r)
 

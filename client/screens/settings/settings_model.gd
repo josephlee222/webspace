@@ -50,19 +50,34 @@ func choices(entry: Dictionary) -> Array:
 	if entry.get("options") == &"avatars":
 		var values := []
 		var labels := PackedStringArray()
-		for n in AvatarCatalog.names():
-			values.append(String(n))
-			labels.append(String(n).capitalize())
+		for a: Dictionary in avatars():
+			values.append(String(a.id))
+			labels.append(a.name)
 		return [values, labels, true]
 	return [Array(entry.values), PackedStringArray(entry.labels), false]
 
 
-## [{id, name, portrait}] for the avatar grid; names are data.
+## [{id, name, portrait, imported}] for the avatar grid: the built-in ones,
+## then the imported ones (v0.2 M9.5), newest first. Names are data.
 func avatars() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for n: StringName in AvatarCatalog.names():
-		out.append({id = n, name = String(n).capitalize(), portrait = AvatarCatalog.portrait(n)})
+		out.append({id = n, name = String(n).capitalize(), portrait = AvatarCatalog.portrait(n), imported = false})
+	for id in AvatarLibrary.ids():
+		out.append({id = StringName(AvatarLibrary.setting_of(id)), name = AvatarLibrary.title(id),
+			portrait = AvatarLibrary.portrait(id), imported = true})
 	return out
+
+
+## Picks a file and imports it as an avatar (the import page opens).
+func import_avatar() -> void:
+	Router.open(&"avatar_import", {pick = true})
+
+
+## The import page for the imported avatar `setting` ("custom:<id>").
+func open_avatar(setting: String) -> void:
+	if AvatarLibrary.is_custom(setting):
+		Router.open(&"avatar_import", {id = AvatarLibrary.id_of(setting)})
 
 
 func cache_bytes() -> int:

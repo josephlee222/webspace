@@ -63,6 +63,7 @@ add_library(webspace_core STATIC
     src/room_client.cpp
     src/presence.cpp
     src/glb.cpp
+    src/avatar.cpp
     src/places.cpp
     ${yyjson_SOURCE_DIR}/src/yyjson.c
     ${WEBSPACE_MESHOPT_SOURCES}

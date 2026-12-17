@@ -69,4 +69,20 @@ public:
     static godot::Dictionary decompress(const godot::PackedByteArray& bytes);
 };
 
+// Avatar files (v0.2 M9.3), on the importer's worker thread:
+//   var info := WebspaceAvatar.inspect(bytes)
+//   # { ok, error, format ("vrm1" | "vrm0" | "gltf"), title, author, skinned,
+//   #   fits, measures: [{key, value, limit}], humanoid: {vrm bone name: node},
+//   #   node_names: PackedStringArray, springs: [{joints: PackedInt32Array,
+//   #   stiffness, gravity, gravity_dir: Vector3, drag, radius}] }
+class WebspaceAvatar : public godot::Object {
+    GDCLASS(WebspaceAvatar, godot::Object)
+
+protected:
+    static void _bind_methods();
+
+public:
+    static godot::Dictionary inspect(const godot::PackedByteArray& bytes);
+};
+
 }  // namespace webspace

@@ -68,6 +68,11 @@ const ROUTES := {
 		layer = &"MENU",
 		self_tracked = true,
 	},
+	&"avatar_import": {
+		screen = "res://screens/avatar_import/avatar_import_screen.gd",
+		model = "res://screens/avatar_import/avatar_import_model.gd",
+		layer = &"PAGE",
+	},
 	# new-screen adds routes above this line
 }
 

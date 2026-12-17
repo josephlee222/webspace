@@ -214,6 +214,17 @@ bool lists_meshopt(yyjson_val* root) {
 
 }  // namespace
 
+GlbChunks glb_chunks(std::span<const uint8_t> glb) {
+    GlbChunks r;
+    Glb parts;
+    r.ok = split(glb, parts, r.error);
+    if (r.ok) {
+        r.json = parts.json;
+        r.bin = parts.bin;
+    }
+    return r;
+}
+
 bool glb_uses_meshopt(std::span<const uint8_t> glb) {
     // Only the 12-byte header and the JSON chunk are read, so a prefix of the
     // file that holds them is enough (the total length is not checked here).

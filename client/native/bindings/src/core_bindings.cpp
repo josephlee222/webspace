@@ -4,8 +4,11 @@
 
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
+#include <godot_cpp/variant/vector3.hpp>
 
+#include "webspace/core/avatar.hpp"
 #include "webspace/core/glb.hpp"
 #include "webspace/core/manifest.hpp"
 #include "webspace/core/url.hpp"
@@ -245,6 +248,52 @@ Dictionary WebspaceGlb::decompress(const godot::PackedByteArray& bytes) {
         if (!r.bytes.empty()) std::memcpy(data.ptrw(), r.bytes.data(), r.bytes.size());
     }
     out["bytes"] = data;
+    return out;
+}
+
+void WebspaceAvatar::_bind_methods() {
+    godot::ClassDB::bind_static_method("WebspaceAvatar", D_METHOD("inspect", "bytes"), &WebspaceAvatar::inspect);
+}
+
+Dictionary WebspaceAvatar::inspect(const godot::PackedByteArray& bytes) {
+    const core::AvatarInfo info = core::inspect_avatar({bytes.ptr(), static_cast<size_t>(bytes.size())});
+    Dictionary out;
+    out["ok"] = info.ok;
+    out["error"] = to_godot(info.error);
+    out["format"] = to_godot(info.format);
+    out["title"] = to_godot(info.title);
+    out["author"] = to_godot(info.author);
+    out["skinned"] = info.skinned;
+    out["fits"] = info.fits();
+    Array measures;
+    for (const auto& m : info.measures) {
+        Dictionary d;
+        d["key"] = to_godot(m.key);
+        d["value"] = static_cast<int64_t>(m.value);
+        d["limit"] = static_cast<int64_t>(m.limit);
+        measures.append(d);
+    }
+    out["measures"] = measures;
+    Dictionary humanoid;
+    for (const auto& [name, node] : info.humanoid) humanoid[to_godot(name)] = node;
+    out["humanoid"] = humanoid;
+    godot::PackedStringArray names;
+    for (const auto& n : info.node_names) names.append(to_godot(n));
+    out["node_names"] = names;
+    Array springs;
+    for (const auto& s : info.springs) {
+        Dictionary d;
+        godot::PackedInt32Array joints;
+        for (int j : s.joints) joints.append(j);
+        d["joints"] = joints;
+        d["stiffness"] = s.stiffness;
+        d["gravity"] = s.gravity;
+        d["gravity_dir"] = godot::Vector3(s.gravity_dir[0], s.gravity_dir[1], s.gravity_dir[2]);
+        d["drag"] = s.drag;
+        d["radius"] = s.radius;
+        springs.append(d);
+    }
+    out["springs"] = springs;
     return out;
 }
 

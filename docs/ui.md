@@ -201,6 +201,8 @@ Which component for what:
 | A big icon in a tinted circle (error pages, right/wrong) | `IconDisc.of(&"check", &"good")` |
 | Status next to a title, a tag on a tile | `StatusChip` (`small`), `Badge` |
 | Pick one of a few pictures (avatars) | `TileGrid` of `Tile`s |
+| A checklist line: tick or cross, what, value ("23 400 of 32 000") | `CheckRow.make(label, value, ok)` |
+| A 3D model turning on a page (avatar import) | `ModelPreview`: `show_node(node)`, `await capture_portrait(px)` |
 | Panel content by its button (not a list) | `Popover.show_at(button, content)` |
 | A sheet's or panel's top row | `SheetHeader` (back, eyebrow, actions, close) |
 | Keys for an action, text over the world | `KeyCap` (`for_action`), `ScrimChip` |
@@ -374,6 +376,8 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 | `ScrimChip` | Pill over the 3D world: icon or keys plus text (`set_key(action)`, `set_keys(names)`, `as_data()`) |
 | `IconDisc` | `IconDisc.of(icon, tone, diameter, icon_size)`: an icon in a disc tinted by a palette colour |
 | `TileGrid`, `Tile` | Pick one: `Tile.make(id, title, tag, picture)` (round picture or coloured initial, small tag, accent ring when chosen); the grid fits columns to its width, `chosen(id)`, `selected_id`, `add_add_tile(text, hint)` → `add_pressed` |
+| `CheckRow` | `CheckRow.make(label, value, ok)`: a budget or checklist line; a failed one shows a cross and its value in the danger colour (v0.2 M9.5) |
+| `ModelPreview` | A model on a turntable in its own small world (at most 384 px, no shadows, drawn only while visible, still with reduced motion, drag to turn): `show_node(node)` (owns it), `frame(aabb)`, `face_front()`, `await capture_portrait(px) -> Image` (v0.2 M9.5) |
 | `Toast` | `Toast.say(parent, "Link copied")`: a short note at the top |
 | `Snackbar` | `Snackbar.say("Bookmark removed", "Undo", undo)`: bottom centre above the thumb cluster, queued, optional action; `urgent` replaces the current one |
 | `Dialog` | A question with up to 3 answers and an optional `TextField`: centred card on desktop, bottom sheet on phones. `Dialog.confirm(title, body, "Clear", Dialog.Style.DANGER)`; `add_content(c)` puts any Control above the actions (the shortcuts sheet: a `SheetHeader` and a scroll of `KeyCap` rows) |
@@ -638,7 +642,9 @@ CHOICE (`SegmentedRow`), SLIDER (`SliderRow`, with a format), TEXT
 (`remap`, `cache`, `history`, `licences`...). An entry's `group` puts it
 under a titled group (`B.section`): ROW_GAP between rows, GROUP_GAP between
 groups. The avatar CHOICE is a `TileGrid` of portraits
-(`AvatarCatalog.portrait`, rendered by `build.py portraits`).
+(`AvatarCatalog.portrait`, rendered by `build.py portraits`), then the
+imported avatars (tagged Imported) and an Import tile that opens the
+`avatar_import` page (docs/avatars.md).
 Opened from a space on a landscape phone, settings are a right-edge sheet
 (`UiTokens.SIDE_SHEET`) over the world that drills in place.
 `SettingRows` builds the kit row for an entry; `UserSettings.DEFAULTS` comes

@@ -44,6 +44,8 @@ const STATES := {
 	"shortcuts": [&"shortcuts", PHONE, true],
 	"space-settings": [&"space_settings", PHONE_SPACE, false],
 	"space-history": [&"space_history", PHONE_SPACE, false],
+	"avatar-import-done": [&"avatar_import_done", PHONE, true],
+	"avatar-import-refused": [&"avatar_import_refused", PHONE, true],
 }
 
 ## States also shot in the light and high-contrast schemes, and at UI size
@@ -309,6 +311,42 @@ func space_site_panel() -> Node:
 	var main := await _space()
 	main.commands.open_site_panel()
 	await _frames(6)
+	return main
+
+
+## v0.2 M9.5: the import page after a good file and after one over budget
+## (the generated test avatars; 3D is off, so the preview is empty).
+func avatar_import_done() -> Node:
+	return await _avatar_import("vrm1.vrm")
+
+
+func avatar_import_refused() -> Node:
+	return await _avatar_import("big.glb")
+
+
+func _avatar_import(file: String) -> Node:
+	var main := await _start()
+	AvatarLibrary.dir = settings_path.get_base_dir().path_join("avatars")
+	AvatarLibrary.clear_cache()
+	FilePicker.chooser = func(_title: String, _ext: PackedStringArray) -> String:
+		return ProjectSettings.globalize_path("res://tests/fixtures/avatars/" + file)
+	var page := Router.open(&"avatar_import", {pick = true}) as AvatarImportScreen
+	for i in 600:
+		if page.model.step in [AvatarImportModel.Step.DONE, AvatarImportModel.Step.FAILED]:
+			break
+		await _frames(1)
+	FilePicker.chooser = Callable()
+	await _frames(2)
+	# Hold the preview still (the same picture on every run): front on,
+	# first frame of idle.
+	page.preview.turning = false
+	page.preview.face_front()
+	var avatar := page.preview.model()
+	if avatar:
+		var player := avatar.get_node(^"AnimationPlayer") as AnimationPlayer
+		player.seek(0.0, true)
+		player.pause()
+	await _frames(4)
 	return main
 
 

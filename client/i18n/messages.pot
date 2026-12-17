@@ -4,6 +4,16 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
+#: screens/avatar_import/avatar_import_model.gd:22
+#, c-format
+msgid "%.1f MB"
+msgstr ""
+
+#: screens/avatar_import/avatar_import_model.gd:23
+#, c-format
+msgid "%d KB"
+msgstr ""
+
 #: app/places.gd:284
 #, c-format
 msgid "%d h"
@@ -24,6 +34,13 @@ msgstr ""
 msgid "%d min ago"
 msgstr ""
 
+#: screens/avatar_import/avatar_import_screen.gd:175
+#, c-format
+msgid "%d more bone follows its parent."
+msgid_plural "%d more bones follow their parents."
+msgstr[0] ""
+msgstr[1] ""
+
 #: screens/settings/settings_screen.gd:192
 #, c-format
 msgid "%d space · bookmarks are kept"
@@ -31,7 +48,7 @@ msgid_plural "%d spaces · bookmarks are kept"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/error_catalog.gd:158
+#: app/error_catalog.gd:190
 #, c-format
 msgid "%s Did you mean %s?"
 msgstr ""
@@ -39,6 +56,16 @@ msgstr ""
 #: screens/download/download_model.gd:27
 #, c-format
 msgid "%s needs up to %s. Wi-Fi saves your data plan."
+msgstr ""
+
+#: screens/avatar_import/avatar_import_model.gd:20
+#, c-format
+msgid "%s of %s"
+msgstr ""
+
+#: screens/avatar_import/avatar_import_model.gd:21
+#, c-format
+msgid "%s px"
 msgstr ""
 
 #: hud/space_model.gd:159
@@ -65,6 +92,10 @@ msgstr ""
 
 #: app/settings_schema.gd:35 app/settings_schema.gd:95 app/settings_schema.gd:96 app/settings_schema.gd:100
 msgid "About"
+msgstr ""
+
+#: screens/settings/setting_rows.gd:65
+msgid "About this avatar"
 msgstr ""
 
 #: screens/address/address_screen.gd:35 screens/site/site_screen.gd:52 screens/site/site_screen.gd:55 screens/start/start_screen.gd:55
@@ -124,6 +155,14 @@ msgstr ""
 msgid "Avatar"
 msgstr ""
 
+#: app/error_catalog.gd:129
+msgid "Avatars can be up to 8 MB so they load quickly on phones. Try a lighter version of the model."
+msgstr ""
+
+#: app/error_catalog.gd:139
+msgid "Avatars need a humanoid skeleton to walk and wave. Export the model with its armature."
+msgstr ""
+
 #: input/input_remap.gd:158
 #, c-format
 msgid "Axis %d"
@@ -135,6 +174,10 @@ msgstr ""
 
 #: app/commands.gd:13 screens/settings/settings_screen.gd:198 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:38
 msgid "Back"
+msgstr ""
+
+#: screens/avatar_import/avatar_import_model.gd:16
+msgid "Bones"
 msgstr ""
 
 #: app/commands.gd:18 screens/address/address_model.gd:16
@@ -169,7 +212,7 @@ msgstr ""
 msgid "Camera follows"
 msgstr ""
 
-#: app/error_catalog.gd:53
+#: app/error_catalog.gd:54
 msgid "Can't reach the server"
 msgstr ""
 
@@ -209,6 +252,18 @@ msgstr ""
 
 #: screens/error/error_model.gd:132
 msgid "Checking…"
+msgstr ""
+
+#: screens/avatar_import/avatar_import_screen.gd:148
+msgid "Choose a file…"
+msgstr ""
+
+#: screens/avatar_import/avatar_import_model.gd:59
+msgid "Choose an avatar"
+msgstr ""
+
+#: app/error_catalog.gd:29 screens/avatar_import/avatar_import_screen.gd:85
+msgid "Choose another file"
 msgstr ""
 
 #: screens/history/history_screen.gd:99 screens/settings/setting_custom_rows.gd:50 screens/settings/setting_custom_rows.gd:66 screens/settings/settings_screen.gd:258
@@ -277,7 +332,7 @@ msgstr ""
 msgid "Connection is secure"
 msgstr ""
 
-#: app/error_catalog.gd:92
+#: app/error_catalog.gd:93
 msgid "Connection lost"
 msgstr ""
 
@@ -306,11 +361,11 @@ msgstr ""
 msgid "Copy the details to send to the server's owner"
 msgstr ""
 
-#: app/error_catalog.gd:87
+#: app/error_catalog.gd:88
 msgid "Couldn't build the space"
 msgstr ""
 
-#: app/error_catalog.gd:141
+#: app/error_catalog.gd:173
 msgid "Couldn't open this space"
 msgstr ""
 
@@ -334,7 +389,15 @@ msgstr ""
 msgid "Dec"
 msgstr ""
 
-#: screens/error/error_screen.gd:61
+#: screens/avatar_import/avatar_import_screen.gd:84 screens/avatar_import/avatar_import_screen.gd:120
+msgid "Delete"
+msgstr ""
+
+#: screens/avatar_import/avatar_import_screen.gd:118
+msgid "Delete this avatar?"
+msgstr ""
+
+#: screens/avatar_import/avatar_import_screen.gd:88 screens/error/error_screen.gd:61
 msgid "Details"
 msgstr ""
 
@@ -371,7 +434,7 @@ msgstr ""
 msgid "Download %s on mobile data?"
 msgstr ""
 
-#: app/error_catalog.gd:63
+#: app/error_catalog.gd:64
 msgid "Download stopped"
 msgstr ""
 
@@ -423,12 +486,24 @@ msgstr ""
 msgid "F3 or a three-finger tap cycles the debug panel: network, space and tools tabs."
 msgstr ""
 
+#: ui/kit/check_row.gd:55
+msgid "Failed"
+msgstr ""
+
 #: app/places.gd:255
 msgid "Feb"
 msgstr ""
 
+#: screens/avatar_import/avatar_import_model.gd:11
+msgid "File size"
+msgstr ""
+
 #: hud/space_model.gd:151
 msgid "Finding space…"
+msgstr ""
+
+#: screens/avatar_import/avatar_import_screen.gd:74
+msgid "Fits phones"
 msgstr ""
 
 #: app/commands.gd:14 screens/address/address_model.gd:14
@@ -520,7 +595,19 @@ msgstr ""
 msgid "Identity"
 msgstr ""
 
-#: screens/settings/setting_rows.gd:34
+#: screens/settings/setting_rows.gd:62
+msgid "Import"
+msgstr ""
+
+#: screens/settings/setting_rows.gd:61
+msgid "Imported"
+msgstr ""
+
+#: screens/avatar_import/avatar_import_screen.gd:148
+msgid "Importing…"
+msgstr ""
+
+#: screens/settings/setting_rows.gd:36
 msgid "Instant"
 msgstr ""
 
@@ -528,11 +615,19 @@ msgstr ""
 msgid "Invert look"
 msgstr ""
 
-#: app/error_catalog.gd:70
+#: screens/avatar_import/avatar_import_screen.gd:119
+msgid "It is removed from this device. If you're wearing it, you go back to a built-in avatar."
+msgstr ""
+
+#: app/error_catalog.gd:154
+msgid "It looks like a 3D model, but this device couldn't load it. It may be damaged or use features we don't support yet."
+msgstr ""
+
+#: app/error_catalog.gd:71
 msgid "It needs more storage than this device allows for spaces. Free some space, or raise the limit in Settings > Storage."
 msgstr ""
 
-#: app/error_catalog.gd:79
+#: app/error_catalog.gd:80
 msgid "Its space.json on {host} couldn't be read, so it can't open. Let the owner know."
 msgstr ""
 
@@ -589,6 +684,10 @@ msgstr ""
 
 #: app/settings_schema.gd:78
 msgid "Keys"
+msgstr ""
+
+#: screens/avatar_import/avatar_import_model.gd:14
+msgid "Largest texture"
 msgstr ""
 
 #: app/settings_schema.gd:81
@@ -675,6 +774,10 @@ msgstr ""
 msgid "Mar"
 msgstr ""
 
+#: screens/avatar_import/avatar_import_model.gd:15
+msgid "Materials"
+msgstr ""
+
 #: app/settings_schema.gd:61
 msgid "Max"
 msgstr ""
@@ -752,8 +855,12 @@ msgstr ""
 msgid "Muted"
 msgstr ""
 
-#: screens/start/start_screen.gd:218
+#: screens/avatar_import/avatar_import_screen.gd:69 screens/start/start_screen.gd:218
 msgid "Name"
+msgstr ""
+
+#: screens/settings/setting_rows.gd:65
+msgid "Name, size and Delete"
 msgstr ""
 
 #: ui/kit/badge.gd:62
@@ -784,7 +891,7 @@ msgstr ""
 msgid "Not answering"
 msgstr ""
 
-#: app/error_catalog.gd:43 hud/portal_model.gd:89
+#: app/error_catalog.gd:44 hud/portal_model.gd:89
 msgid "Not secure"
 msgstr ""
 
@@ -821,6 +928,10 @@ msgstr ""
 msgid "Off: reports are only kept on this device."
 msgstr ""
 
+#: ui/kit/check_row.gd:55
+msgid "Ok"
+msgstr ""
+
 #: app/settings_schema.gd:52
 msgid "On"
 msgstr ""
@@ -833,7 +944,7 @@ msgstr ""
 msgid "Open"
 msgstr ""
 
-#: app/error_catalog.gd:116
+#: app/error_catalog.gd:117
 msgid "Open somewhere else"
 msgstr ""
 
@@ -878,7 +989,7 @@ msgstr ""
 msgid "Pad %s"
 msgstr ""
 
-#: app/error_catalog.gd:96
+#: app/error_catalog.gd:97
 msgid "Password needed"
 msgstr ""
 
@@ -896,6 +1007,10 @@ msgstr ""
 
 #: app/settings_schema.gd:56 app/settings_schema.gd:58 app/settings_schema.gd:60 app/settings_schema.gd:62
 msgid "Performance"
+msgstr ""
+
+#: app/error_catalog.gd:134
+msgid "Pick a VRM file (.vrm) or a rigged 3D model in glTF binary format (.glb)."
 msgstr ""
 
 #: app/app_navigation.gd:174
@@ -962,7 +1077,7 @@ msgstr ""
 msgid "Recent spaces and their pictures are removed from this device. Bookmarks are kept."
 msgstr ""
 
-#: app/error_catalog.gd:93
+#: app/error_catalog.gd:94
 msgid "Reconnecting to {host}…"
 msgstr ""
 
@@ -1113,7 +1228,7 @@ msgstr ""
 msgid "Servers can't tell that you are the same person. Off: one identity everywhere."
 msgstr ""
 
-#: app/commands.gd:20 screens/address/address_model.gd:19 screens/settings/settings_screen.gd:199 screens/settings/settings_screen.gd:294
+#: app/commands.gd:20 screens/address/address_model.gd:19 screens/avatar_import/avatar_import_screen.gd:60 screens/settings/settings_screen.gd:199
 msgid "Settings"
 msgstr ""
 
@@ -1141,7 +1256,11 @@ msgstr ""
 msgid "Site information"
 msgstr ""
 
-#: app/error_catalog.gd:142
+#: app/error_catalog.gd:148
+msgid "Some body bones are missing"
+msgstr ""
+
+#: app/error_catalog.gd:174
 msgid "Something went wrong opening {address}."
 msgstr ""
 
@@ -1149,7 +1268,7 @@ msgstr ""
 msgid "Space colours"
 msgstr ""
 
-#: app/error_catalog.gd:39
+#: app/error_catalog.gd:40
 msgid "Space not found"
 msgstr ""
 
@@ -1163,6 +1282,10 @@ msgstr ""
 
 #: screens/history/history_screen.gd:48 screens/history/history_screen.gd:90
 msgid "Spaces you visit are listed here."
+msgstr ""
+
+#: screens/avatar_import/avatar_import_model.gd:17
+msgid "Spring chains"
 msgstr ""
 
 #: input/input_remap.gd:170
@@ -1193,11 +1316,19 @@ msgstr ""
 msgid "System"
 msgstr ""
 
-#: app/error_catalog.gd:48
+#: screens/avatar_import/avatar_import_model.gd:13
+msgid "Textures"
+msgstr ""
+
+#: app/error_catalog.gd:49
 msgid "That isn't an address"
 msgstr ""
 
-#: app/error_catalog.gd:162
+#: app/error_catalog.gd:133
+msgid "That isn't an avatar file"
+msgstr ""
+
+#: app/error_catalog.gd:194
 msgid "That password didn't work. Try again, or look around on your own."
 msgstr ""
 
@@ -1205,23 +1336,27 @@ msgstr ""
 msgid "The camera swings behind you while you walk with the touch stick or a gamepad"
 msgstr ""
 
-#: app/error_catalog.gd:65
+#: app/error_catalog.gd:66
 msgid "The connection to {host} dropped before the space finished downloading. Files that arrived are kept, so trying again picks up where it stopped."
 msgstr ""
 
-#: app/error_catalog.gd:88
+#: app/error_catalog.gd:89
 msgid "The files arrived but the scene failed to load on this device."
 msgstr ""
 
-#: app/error_catalog.gd:107
+#: app/error_catalog.gd:144
+msgid "The lines below show what is over the limit. Lower those in your 3D tool, then import it again."
+msgstr ""
+
+#: app/error_catalog.gd:108
 msgid "The owner of {title} removed you from the room and you can't rejoin for a while."
 msgstr ""
 
-#: app/error_catalog.gd:102
+#: app/error_catalog.gd:103
 msgid "The owner of {title} removed you from the room. You can still look around on your own."
 msgstr ""
 
-#: app/error_catalog.gd:111
+#: app/error_catalog.gd:112
 msgid "The room didn't let you in"
 msgstr ""
 
@@ -1229,7 +1364,7 @@ msgstr ""
 msgid "The sample space is missing from this build."
 msgstr ""
 
-#: app/error_catalog.gd:148
+#: app/error_catalog.gd:180
 msgid "The server"
 msgstr ""
 
@@ -1237,7 +1372,7 @@ msgstr ""
 msgid "The server did not give the space. The page below says why."
 msgstr ""
 
-#: app/error_catalog.gd:58
+#: app/error_catalog.gd:59
 msgid "The server had a problem"
 msgstr ""
 
@@ -1250,15 +1385,31 @@ msgstr ""
 msgid "There is no page called about:%s"
 msgstr ""
 
-#: app/error_catalog.gd:40
+#: app/error_catalog.gd:41
 msgid "There's no space at {address}."
 msgstr ""
 
-#: app/error_catalog.gd:121
+#: app/error_catalog.gd:143
+msgid "This avatar is too detailed for phones"
+msgstr ""
+
+#: app/error_catalog.gd:153
+msgid "This file couldn't be read"
+msgstr ""
+
+#: app/error_catalog.gd:128
+msgid "This file is too large"
+msgstr ""
+
+#: app/error_catalog.gd:138
+msgid "This model has no skeleton"
+msgstr ""
+
+#: app/error_catalog.gd:122
 msgid "This room is full"
 msgstr ""
 
-#: app/error_catalog.gd:149
+#: app/error_catalog.gd:181
 msgid "This space"
 msgstr ""
 
@@ -1266,7 +1417,7 @@ msgstr ""
 msgid "This space could not be opened"
 msgstr ""
 
-#: app/error_catalog.gd:78
+#: app/error_catalog.gd:79
 msgid "This space is broken"
 msgstr ""
 
@@ -1274,11 +1425,11 @@ msgstr ""
 msgid "This space is sent unencrypted (http://). Anyone on the same network can see it and your chat."
 msgstr ""
 
-#: app/error_catalog.gd:69
+#: app/error_catalog.gd:70
 msgid "This space is too large"
 msgstr ""
 
-#: app/error_catalog.gd:75
+#: app/error_catalog.gd:76
 msgid "This space needs a newer version of Webspace than {version}."
 msgstr ""
 
@@ -1294,8 +1445,12 @@ msgstr ""
 msgid "Today"
 msgstr ""
 
-#: app/error_catalog.gd:83
+#: app/error_catalog.gd:84
 msgid "Too many redirects"
+msgstr ""
+
+#: screens/avatar_import/avatar_import_model.gd:12
+msgid "Triangles"
 msgstr ""
 
 #: screens/start/start_screen.gd:67
@@ -1355,21 +1510,45 @@ msgstr ""
 msgid "Up"
 msgstr ""
 
-#: app/error_catalog.gd:74
+#: app/error_catalog.gd:75
 msgid "Update needed"
+msgstr ""
+
+#: screens/avatar_import/avatar_import_screen.gd:83 screens/avatar_import/avatar_import_screen.gd:178
+msgid "Use this avatar"
+msgstr ""
+
+#: screens/settings/setting_rows.gd:62
+msgid "Use your own avatar: a VRM file or a rigged .glb model"
+msgstr ""
+
+#: screens/avatar_import/avatar_import_screen.gd:187
+msgid "VRM 0.x"
+msgstr ""
+
+#: screens/avatar_import/avatar_import_screen.gd:187
+msgid "VRM 1.0"
 msgstr ""
 
 #: screens/settings/licences.gd:15
 msgid "Varela Round"
 msgstr ""
 
-#: screens/settings/settings_model.gd:103
+#: screens/settings/settings_model.gd:118
 #, c-format
 msgid "Version %s · Godot %s"
 msgstr ""
 
 #: app/settings_schema.gd:77
 msgid "Vibration"
+msgstr ""
+
+#: app/error_catalog.gd:149
+msgid "We couldn't find the bones listed below, so the avatar can't be animated. Rename them, or export it as VRM."
+msgstr ""
+
+#: screens/avatar_import/avatar_import_screen.gd:178
+msgid "Wearing it"
 msgstr ""
 
 #: screens/start/start_screen.gd:50
@@ -1408,12 +1587,16 @@ msgstr ""
 msgid "You"
 msgstr ""
 
-#: app/error_catalog.gd:117
+#: app/error_catalog.gd:118
 msgid "You joined {title} from another window or device, so this one left the room."
 msgstr ""
 
-#: app/error_catalog.gd:101 app/error_catalog.gd:106
+#: app/error_catalog.gd:102 app/error_catalog.gd:107
 msgid "You were removed"
+msgstr ""
+
+#: screens/avatar_import/avatar_import_screen.gd:60 screens/avatar_import/avatar_import_screen.gd:164
+msgid "Your avatar"
 msgstr ""
 
 #: screens/shortcuts/shortcuts_model.gd:22
@@ -1440,19 +1623,19 @@ msgstr ""
 msgid "not secure"
 msgstr ""
 
-#: app/error_catalog.gd:130
+#: app/error_catalog.gd:162
 msgid "this one"
 msgstr ""
 
-#: app/error_catalog.gd:59
+#: app/error_catalog.gd:60
 msgid "{host} answered with an error. This is on the server's side; try again in a moment."
 msgstr ""
 
-#: app/error_catalog.gd:54
+#: app/error_catalog.gd:55
 msgid "{host} didn't answer. Check your connection; the server may also be down. We'll try again by ourselves when you're back online."
 msgstr ""
 
-#: app/error_catalog.gd:84
+#: app/error_catalog.gd:85
 msgid "{host} kept sending us elsewhere and never reached a space."
 msgstr ""
 
@@ -1460,19 +1643,19 @@ msgstr ""
 msgid "{month} {day}"
 msgstr ""
 
-#: app/error_catalog.gd:122
+#: app/error_catalog.gd:123
 msgid "{title} has no free places right now. You can look around on your own; we'll join you when a place opens up."
 msgstr ""
 
-#: app/error_catalog.gd:97
+#: app/error_catalog.gd:98
 msgid "{title} is protected. Enter the password the owner gave you, or look around on your own."
 msgstr ""
 
-#: app/error_catalog.gd:112
+#: app/error_catalog.gd:113
 msgid "{title}'s room is closed to you. You can still look around on your own."
 msgstr ""
 
-#: app/error_catalog.gd:49
+#: app/error_catalog.gd:50
 msgid "“{address}” isn't a space address. Type one like example.com/plaza, or pick from your bookmarks."
 msgstr ""
 

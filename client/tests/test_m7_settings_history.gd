@@ -169,7 +169,7 @@ func test_avatars_are_a_grid_of_portraits() -> void:
 	assert_eq(grid.tiles().size(), AvatarCatalog.names().size())
 	for t in grid.tiles():
 		assert_not_null(t.picture.texture, "%s has a portrait (python tools/build.py portraits)" % t.id)
-	assert_null(grid.add_button, "no Import tile before M9")
+	assert_not_null(grid.add_button, "the Import tile (M9)")
 	grid.choose(&"bo")
 	assert_eq(Settings.get_value(UserSettings.AVATAR), "bo", "picking a tile saves it")
 	assert_eq(grid.selected_id, &"bo")

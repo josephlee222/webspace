@@ -10,6 +10,7 @@ add_executable(webspace_core_tests
     test_room_client.cpp
     test_presence.cpp
     test_glb.cpp
+    test_avatar.cpp
     test_places.cpp
 )
 target_link_libraries(webspace_core_tests PRIVATE webspace_core Catch2::Catch2WithMain)

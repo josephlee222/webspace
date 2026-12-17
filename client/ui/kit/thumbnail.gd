@@ -52,6 +52,11 @@ var fallback_icon := &"box":
 	set(v):
 		fallback_icon = v
 		queue_redraw()
+## The fallback icon's size in dp; 0 picks 24 or 40 from the box size.
+var fallback_icon_dp := 0.0:
+	set(v):
+		fallback_icon_dp = v
+		queue_redraw()
 
 var _skeleton: Skeleton
 
@@ -122,6 +127,7 @@ func _draw() -> void:
 		draw_texture_rect_region(texture, r[0], r[1])
 	elif not loading and fallback_icon != &"":
 		# Two sizes only, so the icon cache stays small.
-		var icon := Ui.icon(fallback_icon, 24.0 if minf(size.x, size.y) < Ui.dp(120) else 40.0)
+		var dp := fallback_icon_dp if fallback_icon_dp > 0.0 else (24.0 if minf(size.x, size.y) < Ui.dp(120) else 40.0)
+		var icon := Ui.icon(fallback_icon, dp)
 		if icon:
 			draw_texture(icon, ((size - icon.get_size()) * 0.5).round(), Color(Ui.color(&"muted"), 0.8))

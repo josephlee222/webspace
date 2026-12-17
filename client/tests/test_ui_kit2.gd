@@ -6,16 +6,13 @@ extends GutTest
 ## sizes that depend on the layout). Lower a number when you remove one;
 ## a new override should be a theme variation or a kit control instead.
 const OVERRIDES_ALLOWED := {
-	"res://shell/browser_shell.gd": 4,
 	"res://shell/chat_panel.gd": 1,
 	"res://shell/debug/debug_panel.gd": 4,
 	"res://shell/errors/error_page.gd": 3,
 	"res://shell/errors/room_notice.gd": 4,
 	"res://shell/layout/hud_layout.gd": 1,
-	"res://shell/places/address_suggest.gd": 1,
 	"res://shell/portal_card.gd": 4,
 	"res://shell/settings/settings_screen.gd": 1,
-	"res://shell/start_page.gd": 6,
 }
 
 
@@ -508,9 +505,10 @@ func test_tinted_icons_and_the_tab_close_icon() -> void:
 			break
 	assert_true(found, "the icon has opaque pixels (%s)" % img.get_size())
 	assert_ne(Ui.icon(&"x", 24, Color.RED), Ui.icon(&"x", 24), "tints are cached apart")
-	var strip := TabStrip.new()
-	add_child_autofree(strip)
-	var before := strip.bar.get_theme_icon(&"close")
+	# TabBar is left only in the debug panel (U4); its close icon still follows the scheme.
+	var bar := TabBar.new()
+	add_child_autofree(bar)
+	var before := bar.get_theme_icon(&"close")
 	Ui.set_scheme(UiTokens.Scheme.LIGHT)
-	assert_ne(strip.bar.get_theme_icon(&"close"), before, "restyled for the light scheme")
+	assert_ne(bar.get_theme_icon(&"close"), before, "restyled for the light scheme")
 	Ui.set_scheme(UiTokens.Scheme.DARK)

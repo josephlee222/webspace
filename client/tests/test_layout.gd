@@ -92,7 +92,7 @@ func _check(screen: String, spec: Dictionary) -> void:
 	var area := Rect2(Vector2(safe.x, safe.y), dp - Vector2(safe.x + safe.z, safe.y + safe.w))
 	var tappable: Array[Control] = [main.jump_button, main.chat.chat_button, main.chat.people_button, main.chat.people_chip]
 	for c: Control in main.shell.bar.get_children():
-		if c.visible and (c is BaseButton or c is LineEdit or c is Card):
+		if c.visible and (c is BaseButton or c is LineEdit or c is TextField or c is Card):
 			tappable.append(c)
 	for c: Control in tappable:
 		assert_true(c.is_visible_in_tree(), "%s: %s shown" % [screen, c.name])

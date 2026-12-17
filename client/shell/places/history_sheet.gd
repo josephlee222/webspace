@@ -37,11 +37,9 @@ func _init() -> void:
 	scroll.add_child(rows)
 	empty = EmptyState.make(&"history", "No history yet", "Spaces you visit are listed here.")
 	content.add_child(empty)
-	clear_button = Button.new()
-	clear_button.text = "Clear all history"
-	clear_button.icon = Ui.icon(&"trash-2", 18)
-	clear_button.focus_mode = Control.FOCUS_ALL
-	clear_button.pressed.connect(confirm_clear)
+	clear_button = IconButton.make(&"trash-2", "Clear all history", confirm_clear, "Clear all history")
+	clear_button.name = "ClearAll"
+	clear_button.style = &"FlatDangerButton"
 	content.add_child(clear_button)
 
 

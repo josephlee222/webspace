@@ -20,7 +20,7 @@ const COMMANDS := [
 	[&"settings", &"settings", "Settings"],
 ]
 
-var field: LineEdit
+var field: TextField
 var panel: PanelContainer
 var chips: HFlowContainer
 var suggest: AddressSuggest
@@ -47,18 +47,18 @@ func _init() -> void:
 	panel.add_child(box)
 	var row := HBoxContainer.new()
 	box.add_child(row)
-	field = LineEdit.new()
+	field = TextField.new()
 	field.name = "Address"
-	field.theme_type_variation = &"AddressEdit"
+	field.edit_style = &"AddressEdit"
+	field.leading_icon = &"search"
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	field.placeholder_text = "Type a space address"
-	field.select_all_on_focus = true
-	field.clear_button_enabled = true
-	field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_URL
-	field.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
-	field.text_submitted.connect(_on_submit)
-	field.focus_entered.connect(func() -> void: typing_changed.emit(true))
-	field.focus_exited.connect(func() -> void: typing_changed.emit(false))
+	field.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	field.placeholder = "Type a space address"
+	field.edit.accessibility_name = "Address"
+	field.keyboard = TextField.KEYBOARD_URL
+	field.submitted.connect(_on_submit)
+	field.edit.focus_entered.connect(func() -> void: typing_changed.emit(true))
+	field.edit.focus_exited.connect(func() -> void: typing_changed.emit(false))
 	row.add_child(field)
 	var cancel := Button.new()
 	cancel.name = "Cancel"
@@ -80,7 +80,7 @@ func _init() -> void:
 		_chip_buttons[id] = b
 	suggest = AddressSuggest.new()
 	add_child(suggest)
-	suggest.attach(field)
+	suggest.attach(field.edit)
 	suggest.chosen.connect(func(a: String) -> void:
 		close()
 		submitted.emit(a))
@@ -101,14 +101,14 @@ func open(address: String, typing: bool) -> void:
 	field.text = address
 	Motion.show(self, Motion.Kind.DROP)
 	if typing:
-		field.grab_focus()
-		field.select_all()
+		field.edit.grab_focus()
+		field.edit.select_all()
 
 
 func close() -> void:
 	if not visible:
 		return
-	field.release_focus()
+	field.edit.release_focus()
 	suggest.close()
 	Motion.hide(self, Motion.Kind.DROP)
 

@@ -36,10 +36,12 @@ const SessionPath = "/api/session"
 
 // Manifest is a filled space.json ready to send.
 type Manifest struct {
-	Body   []byte // JSON
-	ETag   string // strong, from the body's hash
-	Title  string
-	Bounds [2][3]float64 // room box for position quantisation
+	Body        []byte // JSON
+	ETag        string // strong, from the body's hash
+	Title       string
+	Description string
+	Thumbnail   string        // relative to the space folder, "" if none
+	Bounds      [2][3]float64 // room box for position quantisation
 }
 
 type stamp struct {
@@ -183,7 +185,8 @@ func (s *Source) build() (*Manifest, []stamp, error) {
 		return nil, nil, err
 	}
 	sum := sha256.Sum256(body)
-	return &Manifest{Body: body, ETag: `"` + hex.EncodeToString(sum[:16]) + `"`, Title: m.Title, Bounds: bounds}, stamps, nil
+	return &Manifest{Body: body, ETag: `"` + hex.EncodeToString(sum[:16]) + `"`, Title: m.Title,
+		Description: m.Description, Thumbnail: m.Thumbnail, Bounds: bounds}, stamps, nil
 }
 
 // fileHash hashes a manifest-relative file. Absolute URLs (other origins)

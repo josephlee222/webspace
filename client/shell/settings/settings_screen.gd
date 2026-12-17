@@ -340,6 +340,12 @@ func _build_storage(box: VBoxContainer) -> void:
 			Snackbar.say("Downloaded spaces cleared", "", Callable(), Snackbar.SHORT)))
 	cache_row.add_child(clear_cache)
 	box.add_child(Text.wrapped("Spaces download again when you visit them. The open space is kept.", &"CaptionLabel"))
+	var ask := ToggleRow.new("Ask before large downloads", _value(UserSettings.ASK_LARGE_DOWNLOADS),
+		"On mobile data, spaces over 20 MB show their size first")
+	ask.name = "AskLargeDownloads"
+	ask.toggled.connect(func(on: bool) -> void: _save(UserSettings.ASK_LARGE_DOWNLOADS, on))
+	box.add_child(ask)
+	rows[UserSettings.ASK_LARGE_DOWNLOADS] = ask
 	var history_row := HBoxContainer.new()
 	box.add_child(history_row)
 	history_label = Text.body("")

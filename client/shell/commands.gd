@@ -7,7 +7,8 @@ extends RefCounted
 ##
 ## To add a command: a row here and a branch in main.run_command().
 
-## id -> [label, keycode, ctrl, shift, alt]. Ctrl means Cmd on macOS.
+## id -> [label, keycode, ctrl, shift, alt]. Ctrl means Cmd on macOS;
+## KEY_NONE for a command without a shortcut.
 const LIST := {
 	&"back": ["Back", KEY_LEFT, false, false, true],
 	&"forward": ["Forward", KEY_RIGHT, false, false, true],
@@ -18,6 +19,7 @@ const LIST := {
 	&"history": ["History", KEY_H, true, false, false],
 	&"settings": ["Settings", KEY_COMMA, true, false, false],
 	&"copy_link": ["Copy link", KEY_C, true, true, false],
+	&"share": ["Share", KEY_NONE, false, false, false],
 	&"new_tab": ["New tab", KEY_T, true, false, false],
 	&"close_tab": ["Close tab", KEY_W, true, false, false],
 	&"next_tab": ["Next tab", KEY_TAB, true, false, false],
@@ -35,6 +37,8 @@ static func match_event(event: InputEvent) -> StringName:
 	var ctrl := k.ctrl_pressed or k.meta_pressed
 	for id: StringName in LIST:
 		var row: Array = LIST[id]
+		if row[1] == KEY_NONE:
+			continue  # no shortcut (Share)
 		if k.keycode == row[1] and ctrl == row[2] and k.shift_pressed == row[3] and k.alt_pressed == row[4]:
 			return id
 	return &""
@@ -46,7 +50,7 @@ static func label(id: StringName) -> String:
 
 ## "Ctrl+Shift+C" (Cmd on macOS).
 static func shortcut_text(id: StringName) -> String:
-	if not LIST.has(id):
+	if not LIST.has(id) or LIST[id][1] == KEY_NONE:
 		return ""
 	var row: Array = LIST[id]
 	var parts := PackedStringArray()
@@ -62,7 +66,8 @@ static func shortcut_text(id: StringName) -> String:
 
 ## "Label (Shortcut)" for tooltips.
 static func tooltip(id: StringName) -> String:
-	return "%s (%s)" % [label(id), shortcut_text(id)]
+	var keys := shortcut_text(id)
+	return "%s (%s)" % [label(id), keys] if keys != "" else label(id)
 
 
 ## An InputEventKey for `id`'s shortcut (tests, and showing it).

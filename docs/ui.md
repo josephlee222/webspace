@@ -255,6 +255,18 @@ every control at least 48 dp, inside the safe area, nothing overlapping.
   leave after 10 s in the background; on resume it joins again with the
   reconnecting banner up.
 - The screen stays awake only while a space is open.
+- Share (address sheet chip): the system share sheet on Android
+  (`Platform.share_text`), else the link is copied. It shares the space's
+  https address, which opens wsd's page with an "Open in 3D Webspace"
+  button (docs/hosting.md, Shared links), so it works without the app too.
+- On mobile data (`Platform.is_metered()`, Android), a space that still
+  needs more than 20 MB (scene plus every chunk, minus the cache) asks
+  first with its size (`SpaceRuntime.download_gate`); Settings > Storage >
+  "Ask before large downloads" turns it off. Declining keeps the open space,
+  or returns to the start page.
+- The Android launcher icon has adaptive foreground and background layers
+  and a monochrome layer for themed icons (Android 13+), drawn by
+  `tools/icon/make_icons.py` into `client/icon/`.
 
 ## Settings
 

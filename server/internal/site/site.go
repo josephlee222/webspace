@@ -53,6 +53,7 @@ type registry struct {
 	ordered   []*Space          // longest path first, for prefix matching
 	redirects []config.Redirect // longest path first
 	banned    map[string]bool
+	appURL    string // the space page's "Get the app" link
 }
 
 // Site is the wsd HTTP handler.
@@ -162,6 +163,10 @@ func (s *Site) Reload() (bool, error) {
 	next.banned = map[string]bool{}
 	for _, k := range cfg.Realtime.Banned {
 		next.banned[k] = true
+	}
+	next.appURL = cfg.Page.AppURL
+	if next.appURL == "" {
+		next.appURL = config.DefaultAppURL
 	}
 	next.redirects = append([]config.Redirect(nil), cfg.Redirects...)
 	sort.Slice(next.redirects, func(i, j int) bool { return len(next.redirects[i].Path) > len(next.redirects[j].Path) })
@@ -335,36 +340,85 @@ func (s *Site) serveIndex(w http.ResponseWriter, r *http.Request, reg *registry)
 	writeJSON(w, r, body, "")
 }
 
+// pageTmpl is what a browser gets for a space's address, which is the link
+// people share (Android review U11): an "Open in 3D Webspace" button with
+// the webspace:// link, the space's picture and description, a link to the
+// app, and Open Graph tags so chat apps show a preview card. No scripts.
 var pageTmpl = template.Must(template.New("page").Parse(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Title}}</title>
+<title>{{.Title}} · 3D Webspace</title>
 <link rel="webspace" href="{{.Manifest}}">
-</head><body>
-<h1>{{.Title}}</h1>
-<p>This is a 3D space. Open it in 3D Webspace: <a href="{{.Deep}}">{{.Deep}}</a></p>
-</body></html>
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{.Title}}">
+<meta property="og:url" content="{{.URL}}">
+{{if .Description}}<meta name="description" content="{{.Description}}">
+<meta property="og:description" content="{{.Description}}">
+{{end}}{{if .Image}}<meta property="og:image" content="{{.Image}}">
+<meta name="twitter:card" content="summary_large_image">
+{{end}}<meta name="color-scheme" content="dark light">
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,sans-serif;background:#111827;color:#f3f4f6}
+main{max-width:34rem;padding:1.5rem;text-align:center}
+img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;background:#1f2937}
+h1{font-size:1.75rem;margin:1rem 0 .25rem}
+p{color:#9ca3af;margin:.25rem 0 1rem}
+.open{display:inline-block;min-height:48px;line-height:48px;padding:0 1.75rem;border-radius:24px;background:#5b9cff;color:#0b1220;font-weight:600;text-decoration:none}
+.small{font-size:.875rem}
+a{color:#8ab8ff}
+@media (prefers-color-scheme:light){body{background:#f9fafb;color:#111827}p{color:#4b5563}a{color:#1d4ed8}img{background:#e5e7eb}}
+</style>
+</head><body><main>
+{{if .Image}}<img src="{{.Image}}" alt="">
+{{end}}<h1>{{.Title}}</h1>
+{{if .Description}}<p>{{.Description}}</p>
+{{end}}<p class="small">{{.Host}}</p>
+<a class="open" href="{{.Deep}}">Open in 3D Webspace</a>
+<p class="small">Don't have the app? <a href="{{.App}}">Get 3D Webspace</a> for Android or Windows, then open this page again.</p>
+</main></body></html>
 `))
 
-// servePage answers browsers: a page whose <link rel="webspace"> lets the
-// client find the manifest even without content negotiation.
+// servePage answers browsers: the landing page above. Its
+// <link rel="webspace"> also lets the client find the manifest without
+// content negotiation.
 func (s *Site) servePage(w http.ResponseWriter, r *http.Request, sp *Space) {
-	title := sp.Path
-	if m, err := sp.manifest.Get(); err == nil && m.Title != "" {
-		title = m.Title
+	data := map[string]any{
+		"Title":    sp.Path,
+		"Manifest": strings.TrimSuffix(sp.Path, "/") + "/" + config.ManifestName,
+		"Deep":     template.URL("webspace://" + r.Host + sp.Path),
+		"Host":     r.Host,
+		"URL":      requestOrigin(r) + sp.Path,
+		"App":      s.reg.Load().appURL,
+	}
+	if m, err := sp.manifest.Get(); err == nil {
+		if m.Title != "" {
+			data["Title"] = m.Title
+		}
+		data["Description"] = m.Description
+		if m.Thumbnail != "" {
+			data["Image"] = requestOrigin(r) + strings.TrimSuffix(sp.Path, "/") + "/" + strings.TrimPrefix(m.Thumbnail, "./")
+		}
 	}
 	var b bytes.Buffer
-	_ = pageTmpl.Execute(&b, map[string]string{
-		"Title":    title,
-		"Manifest": strings.TrimSuffix(sp.Path, "/") + "/" + config.ManifestName,
-		"Deep":     "webspace://" + r.Host + sp.Path,
-	})
+	_ = pageTmpl.Execute(&b, data)
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	h.Set("Cache-Control", "no-cache")
 	h.Add("Vary", "Accept")
 	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'")
 	_, _ = w.Write(b.Bytes())
+}
+
+// requestOrigin is the scheme and host the browser used, for absolute
+// links in the page (Open Graph needs them). Behind a TLS-terminating proxy
+// it follows X-Forwarded-Proto; the value only shapes links in this page.
+func requestOrigin(r *http.Request) string {
+	scheme := "http"
+	if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
+		scheme = "https"
+	}
+	return scheme + "://" + r.Host
 }
 
 // writeJSON sends body with a conditional GET check and gzip when the client

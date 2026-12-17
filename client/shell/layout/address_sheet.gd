@@ -15,6 +15,7 @@ const COMMANDS := [
 	[&"forward", &"chevron-right", "Forward"],
 	[&"reload", &"rotate-cw", "Reload"],
 	[&"bookmark", &"star", "Bookmark"],
+	[&"share", &"share-2", "Share"],
 	[&"home", &"house", "Home"],
 	[&"settings", &"settings", "Settings"],
 ]

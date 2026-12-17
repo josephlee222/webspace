@@ -5,6 +5,7 @@
 | `build.py` | The one build entry point (below) |
 | `gltfgen/gltfgen.py` | Shared helpers for the Python glTF generators: meshes, primitives, PNG, GLB writer. Standard library only, byte-identical output on every OS |
 | `gltf-validate/` | Khronos glTF validator wrapper: `cd tools/gltf-validate && npm ci && node validate.mjs FILE.glb`. KTX2 images (which the validator cannot read) are checked for a KTX2 header instead |
+| `icon/make_icons.py` | Draws the Android adaptive and themed launcher icon layers into `client/icon/` (needs Pillow). The PNGs are committed; rerun after changing the drawing |
 | `pack/pack.py` | Packs a space folder for delivery: gltfpack (meshopt geometry, KTX2/BasisU textures) on every `.glb` the manifest names, OMI extensions put back, `space.json` hashes updated. Run it through `build.py pack` |
 
 ## build.py

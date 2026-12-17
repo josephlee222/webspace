@@ -407,6 +407,7 @@ func _update_buttons() -> void:
 	address_sheet.set_enabled(&"forward", runtime.history.can_forward())
 	address_sheet.set_enabled(&"reload", runtime.current_url != "")
 	address_sheet.set_enabled(&"bookmark", runtime.current_url != "")
+	address_sheet.set_enabled(&"share", runtime.current_url != "")
 	_update_star()
 
 

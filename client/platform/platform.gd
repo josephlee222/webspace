@@ -91,6 +91,39 @@ static func power_save() -> bool:
 	return pm != null and bool(pm.isPowerSaveMode())
 
 
+## Opens the system share sheet with `text` (Android ACTION_SEND through
+## Intent.parseUri, which needs no Java constructor). Returns false where
+## there is no share sheet (desktop, iOS for now): callers copy instead.
+static func share_text(text: String, subject := "") -> bool:
+	var activity := _android_activity()
+	if activity == null:
+		return false
+	var uri: Object = JavaClassWrapper.wrap("android.net.Uri")
+	var intents: Object = JavaClassWrapper.wrap("android.content.Intent")
+	if uri == null or intents == null:
+		return false
+	var spec := "intent:#Intent;action=android.intent.action.SEND;type=text/plain;S.android.intent.extra.TEXT=%s;" % uri.encode(text)
+	if subject != "":
+		spec += "S.android.intent.extra.SUBJECT=%s;" % uri.encode(subject)
+	var send: Object = intents.parseUri(spec + "end", 0)
+	if send == null:
+		return false
+	var chooser: Object = intents.createChooser(send, "Share space")
+	_on_ui_thread(func() -> void: activity.startActivity(chooser))
+	return true
+
+
+## The active network is metered (mobile data, a hotspot): Android
+## ConnectivityManager.isActiveNetworkMetered. False where unknown (iOS,
+## desktop), so nothing is asked there.
+static func is_metered() -> bool:
+	var activity := _android_activity()
+	if activity == null:
+		return false
+	var cm: Object = activity.getSystemService("connectivity")
+	return cm != null and bool(cm.isActiveNetworkMetered())
+
+
 ## Milliseconds since the process started. Android counts from the
 ## process start (android.os.Process), so JVM and engine start-up are
 ## included, as Android vitals count them; elsewhere from engine start.

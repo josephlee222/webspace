@@ -33,7 +33,15 @@ signal failed(kind: String, message: String, url: String)
 ## and pins are gone and the runtime is idle.
 signal closed
 
+## The person said no to a large download (download_gate); the runtime is
+## back where it was before the open.
+signal download_declined(url: String)
+
 enum State { IDLE, RESOLVING, DOWNLOADING, LOADING, READY, ERROR }
+
+## Spaces that still need more than this many bytes go through
+## download_gate first (Android review U8; the packed city is 27 MB).
+const LARGE_DOWNLOAD_BYTES := 20 * 1024 * 1024
 
 ## Every kind failed() can carry; ErrorCatalog has an entry for each.
 const ERROR_KINDS: PackedStringArray = [
@@ -55,6 +63,10 @@ var current_url := ""
 var current_file := ""
 var current_manifest: Dictionary = {}
 var current_root: Node3D
+## Asked before downloading a space larger than LARGE_DOWNLOAD_BYTES:
+## func(url: String, title: String, bytes: int) -> bool, and it may await
+## (a dialog). The caller decides when to ask (mobile data, a setting).
+var download_gate: Callable
 var current_info: SpaceInfo
 var history: RefCounted  # NavigationHistory
 ## Streams the current space's chunks (M5.4); its viewer defaults to the camera.
@@ -285,17 +297,47 @@ func _on_resolved(id: int, r: Dictionary) -> void:
 		_fail(r.error, r.message, r.url)
 		return
 	var m: Dictionary = r.manifest
+	if download_gate.is_valid():
+		var need := download_size(m)
+		if need > LARGE_DOWNLOAD_BYTES:
+			var generation := _generation
+			var go: bool = await download_gate.call(r.url, String(m.get("title", "")), need)
+			if generation != _generation:
+				return  # another open took over while asking
+			if not go:
+				_set_state(State.READY if current_root else State.IDLE)
+				download_declined.emit(r.url)
+				return
 	_pending_url = r.url
 	_pending_manifest = m
 	_pending_fragment = r.fragment
 	if _push_history:
 		history.visit(r.url)
 	resolved.emit(r.url, m)
-	var scene: Dictionary = m.scene_desktop if (not Platform.is_mobile() and not m.scene_desktop.is_empty()) else m.scene
+	var scene := _scene_of(m)
 	if m.thumbnail != "":
 		_thumb_ticket = _downloader.request(m.thumbnail, "", 0, THUMBNAIL_PRIORITY, m.allowed_origins)
 	_set_state(State.DOWNLOADING)
 	_scene_ticket = _downloader.request(scene.url, scene.sha256, scene.bytes, SCENE_PRIORITY, m.allowed_origins, true)
+
+
+func _scene_of(m: Dictionary) -> Dictionary:
+	return m.scene_desktop if (not Platform.is_mobile() and not m.scene_desktop.is_empty()) else m.scene
+
+
+## Bytes still to download for a space: its scene and every chunk (an upper
+## bound: chunks stream in as you walk), minus what the cache holds.
+## Assets of unknown size count 0.
+func download_size(m: Dictionary) -> int:
+	var total := 0
+	var assets: Array = [_scene_of(m)]
+	assets.append_array(m.get("chunks", []))
+	for a: Dictionary in assets:
+		var sha := String(a.get("sha256", ""))
+		if sha != "" and _downloader and _downloader.cached_path(sha) != "":
+			continue
+		total += int(a.get("bytes", 0))
+	return total
 
 
 func _on_preview_resolved(id: int, r: Dictionary) -> void:

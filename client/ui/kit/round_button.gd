@@ -19,6 +19,8 @@ signal pressed
 		diameter = value
 		_refresh()
 ## Held down while the button is (e.g. InputActions.JUMP); empty: none.
+## Sent as a real InputEventAction, so both Input.is_action_pressed() and
+## event handlers (_unhandled_input's is_action_pressed) see the press.
 @export var action := &""
 ## Number on the badge; 0 hides it.
 var badge := 0:
@@ -102,16 +104,26 @@ func _press(finger: int, down: bool) -> void:
 		var first := _fingers.is_empty()
 		_fingers[finger] = true
 		if first:
-			if action != &"":
-				Input.action_press(action)
+			_send_action(true)
 			Motion.press(self)
 			Haptics.tap()
 			pressed.emit()
 			queue_redraw()
 	elif _fingers.erase(finger) and _fingers.is_empty():
-		if action != &"":
-			Input.action_release(action)
+		_send_action(false)
 		queue_redraw()
+
+
+## Input.action_press() only sets the held state; it sends no event, so
+## handlers waiting for a press (the jump) never heard it.
+func _send_action(down: bool) -> void:
+	if action == &"":
+		return
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = down
+	e.strength = 1.0 if down else 0.0
+	Input.parse_input_event(e)
 
 
 func _notification(what: int) -> void:
@@ -119,8 +131,7 @@ func _notification(what: int) -> void:
 	if what in [NOTIFICATION_VISIBILITY_CHANGED, NOTIFICATION_EXIT_TREE] and not is_visible_in_tree():
 		if not _fingers.is_empty():
 			_fingers.clear()
-			if action != &"":
-				Input.action_release(action)
+			_send_action(false)
 			queue_redraw()
 
 

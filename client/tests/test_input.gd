@@ -192,20 +192,51 @@ func test_round_button_takes_any_finger_and_holds_its_action() -> void:
 	add_child_autofree(b)
 	watch_signals(b)
 	# A second finger (the stick holds the first) presses it.
-	b._gui_input(_touch(1, Vector2(10, 10), true))
+	_feed(b, _touch(1, Vector2(10, 10), true))
 	assert_true(Input.is_action_pressed(InputActions.JUMP), "held while the finger is down")
 	assert_signal_emit_count(b, "pressed", 1)
-	b._gui_input(_touch(2, Vector2(10, 10), true))
+	_feed(b, _touch(2, Vector2(10, 10), true))
 	assert_signal_emit_count(b, "pressed", 1, "a second finger on it is the same press")
-	b._gui_input(_touch(1, Vector2(10, 10), false))
+	_feed(b, _touch(1, Vector2(10, 10), false))
 	assert_true(Input.is_action_pressed(InputActions.JUMP), "still held by finger 2")
-	b._gui_input(_touch(2, Vector2(10, 10), false))
+	_feed(b, _touch(2, Vector2(10, 10), false))
 	assert_false(Input.is_action_pressed(InputActions.JUMP))
 	# Hiding it mid-press lets go.
-	b._gui_input(_touch(0, Vector2(10, 10), true))
+	_feed(b, _touch(0, Vector2(10, 10), true))
 	b.visible = false
+	Input.flush_buffered_events()
 	assert_false(Input.is_action_pressed(InputActions.JUMP), "hidden: released")
 	assert_gte(b.size.x, Ui.dp(Ui.MIN_TOUCH))
+
+
+## The 0.1.4 bug: the button held the action but sent no event, so MoveInput
+## (which waits for a press event) never jumped. Real taps, end to end.
+func test_tapping_the_jump_button_jumps() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 120  # above the test runner's own UI
+	add_child_autofree(layer)
+	var b := RoundButton.make(&"chevrons-up", "Jump", 80.0)
+	b.action = InputActions.JUMP
+	layer.add_child(b)
+	b.position = Vector2(60, 60)
+	await wait_process_frames(2)
+	var at := get_viewport().get_final_transform() * (b.get_global_transform_with_canvas() * (b.size * 0.5))
+	for index in [0, 1]:  # the first finger, and a second while the stick holds the first
+		for pressed: bool in [true, false]:
+			var t := InputEventScreenTouch.new()
+			t.index = index
+			t.position = at
+			t.pressed = pressed
+			Input.parse_input_event(t)
+			Input.flush_buffered_events()
+			await wait_process_frames(1)
+		assert_true(_input.consume_jump(), "finger %d jumps" % index)
+		assert_false(Input.is_action_pressed(InputActions.JUMP), "released after the tap")
+
+
+func _feed(b: RoundButton, e: InputEvent) -> void:
+	b._gui_input(e)
+	Input.flush_buffered_events()
 
 
 func _key(code: Key) -> InputEventKey:

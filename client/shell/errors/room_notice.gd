@@ -7,17 +7,19 @@ extends Control
 ##     card at the bottom with the catalogue's two actions. The space keeps
 ##     running behind it, so "Keep exploring" only closes the card.
 ## Texts come from ErrorCatalog. Put `banner` in the HUD's BANNER slot.
+## The card stays a card, not a Dialog: it must not block the space behind
+## it. Its parts are kit controls (U3): Card, Text, a secret TextField.
 
 signal home_requested
 
 var presence: PresenceSync
 var banner: Banner
 var banner_label: Label
-var card: PanelContainer
+var card: Card
 var card_icon: TextureRect
 var card_title: Label
 var card_text: Label
-var password: LineEdit
+var password: TextField
 var actions: HBoxContainer
 var kind := ""  # the problem shown, "" when none
 
@@ -60,9 +62,9 @@ func _build_banner() -> void:
 
 
 func _build_card() -> void:
-	card = PanelContainer.new()
+	card = Card.new()
 	card.name = "RoomCard"
-	card.theme_type_variation = &"Card"
+	card.clickable = false
 	card.visible = false
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE)
@@ -70,36 +72,31 @@ func _build_card() -> void:
 	card.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(card)
 	var pad := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		pad.add_theme_constant_override("margin_" + side, roundi(Ui.dp(16)))
+	pad.theme_type_variation = &"Pad16"
 	card.add_child(pad)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", roundi(Ui.dp(8)))
 	pad.add_child(box)
 	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", roundi(Ui.dp(10)))
 	box.add_child(head)
 	card_icon = TextureRect.new()
 	card_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	head.add_child(card_icon)
-	card_title = Label.new()
-	card_title.theme_type_variation = &"TitleLabel"
+	card_title = Text.title("")
+	card_title.name = "Title"
 	head.add_child(card_title)
-	card_text = Label.new()
-	card_text.theme_type_variation = &"MutedLabel"
-	card_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	card_text = Text.wrapped("", &"MutedLabel")
+	card_text.name = "Text"
 	box.add_child(card_text)
-	password = LineEdit.new()
+	# Show/hide comes with the kit field; Enter joins.
+	password = TextField.new()
 	password.name = "Password"
 	password.secret = true
-	password.placeholder_text = "Room password"
-	password.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
-	password.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_PASSWORD
-	password.text_submitted.connect(func(_t: String) -> void: run("enter_password"))
+	password.placeholder = "Room password"
+	password.edit.accessibility_name = "Room password"
+	password.submitted.connect(func(_t: String) -> void: run("enter_password"))
 	box.add_child(password)
 	actions = HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_END
-	actions.add_theme_constant_override("separation", roundi(Ui.dp(8)))
 	box.add_child(actions)
 
 
@@ -147,7 +144,7 @@ func show_problem(problem_kind: String, message: String) -> void:
 	UiStack.raise(self)
 	Motion.show(card, Motion.Kind.FADE)  # no slide: _fit_card moves it once more
 	if password.visible and not Platform.is_mobile():
-		password.grab_focus.call_deferred()
+		password.edit.grab_focus.call_deferred()
 
 
 ## Sizes the card to its contents (it never shrinks by itself), 16 dp above

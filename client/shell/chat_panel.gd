@@ -33,7 +33,7 @@ var keyboard_source: Callable = Platform.keyboard_height
 
 var log_root: VBoxContainer
 var log_box: VBoxContainer
-var input: LineEdit
+var input: TextField
 var chat_button: RoundButton
 var people_button: RoundButton
 var people_chip: Button
@@ -42,7 +42,7 @@ var people_list: VBoxContainer
 ## Phones: the chat sheet and what sits behind it.
 var chat_sheet: PanelContainer
 var sheet_log: VBoxContainer
-var sheet_input: LineEdit
+var sheet_input: TextField
 var sheet_scroll: ScrollContainer
 var close_catcher: Control
 var unread := 0:
@@ -92,7 +92,7 @@ func set_compact(on: bool) -> void:
 
 
 func is_typing() -> bool:
-	return input.has_focus() or sheet_input.has_focus() or is_sheet_open()
+	return input.edit.has_focus() or sheet_input.edit.has_focus() or is_sheet_open()
 
 
 ## Open, or opening (not while it slides away).
@@ -119,22 +119,22 @@ func open_input() -> void:
 			log_root.visible = false  # the sheet shows the same lines
 			Motion.show(close_catcher, Motion.Kind.FADE)
 			Motion.show(chat_sheet, Motion.Kind.SHEET)
-		sheet_input.grab_focus()
+		sheet_input.edit.grab_focus()
 		_place_sheet()
 		_scroll_sheet_to_end.call_deferred()
 		typing_changed.emit(true)
 	else:
 		input.visible = true
-		input.grab_focus()
+		input.edit.grab_focus()
 
 
 func close_input() -> void:
-	input.release_focus()
+	input.edit.release_focus()
 	input.visible = false
 	if _sheet_open:
 		_sheet_open = false
 		log_root.visible = _in_room
-		sheet_input.release_focus()
+		sheet_input.edit.release_focus()
 		Motion.hide(chat_sheet, Motion.Kind.SHEET)
 		Motion.hide(close_catcher, Motion.Kind.FADE)
 		typing_changed.emit(false)
@@ -240,7 +240,7 @@ func _trim() -> void:
 func _process(delta: float) -> void:
 	if chat_sheet.visible:
 		_place_sheet()
-	if input.has_focus() or chat_sheet.visible:
+	if input.edit.has_focus() or chat_sheet.visible:
 		return
 	_idle += delta
 	log_box.modulate.a = clampf(1.0 - (_idle - FADE_AFTER), 0.0, 1.0)
@@ -291,15 +291,17 @@ func _build_log() -> void:
 	log_box.name = "Log"
 	log_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	log_root.add_child(log_box)
-	input = LineEdit.new()
+	# Enter sends through the field's action (an empty line closes it).
+	input = TextField.new()
 	input.name = "Input"
-	input.placeholder_text = "Say something (Enter to send, Esc to close)"
-	input.max_length = MAX_CHARS
+	input.placeholder = "Say something (Enter to send, Esc to close)"
+	input.edit.accessibility_name = "Chat message"
+	input.edit.max_length = MAX_CHARS
 	input.visible = false
-	input.text_submitted.connect(_on_submit)
-	input.focus_entered.connect(func() -> void: typing_changed.emit(true))
-	input.focus_exited.connect(func() -> void: typing_changed.emit(false))
-	input.gui_input.connect(func(e: InputEvent) -> void:
+	input.set_action(&"send", "Send", func() -> void: _on_submit(input.text))
+	input.edit.focus_entered.connect(func() -> void: typing_changed.emit(true))
+	input.edit.focus_exited.connect(func() -> void: typing_changed.emit(false))
+	input.edit.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE:
 			close_input()
 			accept_event())
@@ -382,27 +384,18 @@ func _build_sheet() -> void:
 	sheet_log = VBoxContainer.new()
 	sheet_log.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sheet_scroll.add_child(sheet_log)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", roundi(Ui.dp(8)))
-	box.add_child(row)
-	sheet_input = LineEdit.new()
+	# The keyboard stays up after a send; Send (and Enter) waits for text.
+	sheet_input = TextField.new()
 	sheet_input.name = "SheetInput"
-	sheet_input.theme_type_variation = &"AddressEdit"
-	sheet_input.placeholder_text = "Say something"
-	sheet_input.max_length = MAX_CHARS
-	sheet_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sheet_input.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
-	sheet_input.keep_editing_on_text_submit = true
-	sheet_input.text_submitted.connect(func(t: String) -> void:
-		_on_submit(t)
-		sheet_input.clear())
-	row.add_child(sheet_input)
-	var send := IconButton.make(&"send", "Send", func() -> void:
+	sheet_input.edit_style = &"AddressEdit"
+	sheet_input.placeholder = "Say something"
+	sheet_input.edit.accessibility_name = "Chat message"
+	sheet_input.edit.max_length = MAX_CHARS
+	sheet_input.edit.keep_editing_on_text_submit = true
+	sheet_input.set_action(&"send", "Send", func() -> void:
 		_on_submit(sheet_input.text)
-		sheet_input.clear())
-	send.name = "Send"
-	send.style = &"AccentButton"
-	row.add_child(send)
+		sheet_input.text = "", true)
+	box.add_child(sheet_input)
 
 
 func _scroll_sheet_to_end() -> void:
@@ -411,7 +404,7 @@ func _scroll_sheet_to_end() -> void:
 
 func _on_submit(text: String) -> void:
 	text = text.strip_edges()
-	input.clear()
+	input.text = ""
 	if text == "":
 		if not compact:
 			close_input()
@@ -428,7 +421,7 @@ func _on_chat(id: int, user_name: String, text: String) -> void:
 	add_line(user_name, text, presence.user_key(id) if presence else "", mention)
 	if mention:
 		Haptics.mention()
-	if not own and not is_sheet_open() and not input.has_focus():
+	if not own and not is_sheet_open() and not input.edit.has_focus():
 		unread += 1
 
 

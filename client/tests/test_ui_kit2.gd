@@ -6,12 +6,8 @@ extends GutTest
 ## sizes that depend on the layout). Lower a number when you remove one;
 ## a new override should be a theme variation or a kit control instead.
 const OVERRIDES_ALLOWED := {
-	"res://shell/chat_panel.gd": 1,
 	"res://shell/debug/debug_panel.gd": 4,
 	"res://shell/errors/error_page.gd": 3,
-	"res://shell/errors/room_notice.gd": 4,
-	"res://shell/layout/hud_layout.gd": 1,
-	"res://shell/portal_card.gd": 4,
 	"res://shell/settings/settings_screen.gd": 1,
 }
 

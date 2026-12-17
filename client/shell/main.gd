@@ -239,11 +239,10 @@ func _build_hud() -> void:
 	hud.register(jump_button, HudLayout.Slot.THUMB)
 	hud.register(chat.chat_button, HudLayout.Slot.THUMB)
 	hud.register(chat.people_button, HudLayout.Slot.THUMB)
-	stick_hint = Label.new()
-	stick_hint.name = "StickHint"
 	# Over the world, like the chat log: readable on a light floor (U7).
-	stick_hint.theme_type_variation = &"OutlinedCaptionLabel"
-	stick_hint.text = "Move: touch anywhere on the left"
+	stick_hint = Text.line("Move: touch anywhere on the left", &"OutlinedCaptionLabel")
+	stick_hint.name = "StickHint"
+	stick_hint.clip_text = false
 	stick_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.register(stick_hint, HudLayout.Slot.HINT)
 	touch.stick_used.connect(func() -> void:
@@ -261,7 +260,10 @@ func _build_hud() -> void:
 	shell.error_page.visibility_changed.connect(_update_touch)
 	InputMode.changed.connect(_on_input_mode)
 	get_viewport().size_changed.connect(_apply_orientation)
-	shell.portal_card.shown_changed.connect(func(on: bool) -> void: hud.hold(&"portal", on))
+	shell.portal_card.shown_changed.connect(func(on: bool) -> void:
+		hud.hold(&"portal", on)
+		if on:
+			shell.portal_card.set_right_clearance(hud.thumb_clearance()))
 	_layout_top()
 	_set_compact(Ui.is_compact(get_viewport()))
 	_update_touch()

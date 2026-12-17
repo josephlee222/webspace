@@ -1,18 +1,19 @@
 class_name MenuScreen
 extends Screen
-## The desktop menu (plan M6.13; a Screen since S1): Esc, gamepad Start or
-## ⋯ open it. Its items, with their shortcuts, sit beside the list of
-## controls when the window is wide enough (EXPANDED); narrower windows show
-## the items alone. Back, Esc or a click outside picks Resume.
+## The app menu (plan M6.13; v0.2 M7.12, M7.14): the kit Menu, so a
+## dropdown by the ⋯ button on desktop with each command's keycaps, and an
+## action sheet on phones headed by the open space (picture, title, host).
+## Esc or gamepad Start opens it too (after Esc has freed a captured mouse).
+## A pick, Back, Esc or a click outside closes it.
+##
+## Router.open(&"menu", {in_space, anchor, touch, title, host, picture,
+## tint, bookmarked}): `anchor` is the Control it drops from (the ⋯
+## button); without one it hangs from the top-right corner.
 
-## Column widths in dp.
-const ITEMS_WIDTH := 280.0
-const CONTROLS_WIDTH := 330.0
-const HOW_WIDTH := 150.0
-
-var items: MenuList
-var controls_column: VBoxContainer
-var controls_list: VBoxContainer
+## The open menu (tests).
+var menu: Menu
+var _anchor: Control
+var _from_menu := false  # the menu closed itself (a pick, Esc, outside)
 
 
 func make_model() -> ScreenModel:
@@ -20,64 +21,59 @@ func make_model() -> ScreenModel:
 
 
 func build() -> void:
-	show_kind = Motion.Kind.POP
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(B.scrim(dismiss))
-	items = B.named(MenuList.new(), "Items")
-	items.picked.connect(pick)
-	for item: Dictionary in model.items():
-		items.add_item(item.id, item.text, &"", item.shortcut)
-	controls_list = B.named(B.vbox(&"Tight"), "Controls")
-	controls_column = B.width(B.vbox(&"", [Text.title("Controls"), controls_list]), CONTROLS_WIDTH)
-	var card := B.named(B.card(B.pad(&"Pad20", B.hbox(&"Wide", [
-		B.width(B.vbox(&"", [Text.title("Menu"), items]), ITEMS_WIDTH),
-		controls_column,
-	]))), "Card")
-	add_child(B.center(card))
-	resized.connect(_fit)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func enter(args: Dictionary) -> void:
-	model.in_space = args.get("in_space", AppState.in_space)
-	for id: StringName in MenuModel.ITEMS:
-		items.item(id).visible = model.shows(id)
-	_fill_controls()
-	_fit()
-	items.item(&"resume").grab_focus.call_deferred()
+	var m := model as MenuModel
+	m.in_space = args.get("in_space", AppState.in_space)
+	m.touch = args.get("touch", AppState.compact)
+	m.space_title = args.get("title", "")
+	m.space_host = args.get("host", "")
+	m.space_picture = args.get("picture")
+	m.space_tint = args.get("tint", MenuModel.NO_TINT)
+	m.bookmarked = args.get("bookmarked", false)
+	_anchor = args.get("anchor")
 
 
+func present() -> void:
+	show()
+	_from_menu = false
+	var m := model as MenuModel
+	menu = Menu.make(m.items())
+	menu.name = "AppMenu"
+	if m.touch and m.in_space and m.space_title != "":
+		menu.set_header(m.space_title, m.space_host, m.space_picture, m.space_tint)
+	menu.picked.connect(pick)
+	menu.closed.connect(_on_menu_closed.bind(menu))
+	if is_instance_valid(_anchor) and _anchor.is_visible_in_tree():
+		menu.open_at(_anchor, self)
+	else:
+		# No button to hang from: the top-right corner, where ⋯ usually is.
+		menu.place = Overlay.Place.ANCHOR
+		var r := get_global_rect()
+		menu.anchor_rect = Rect2(Vector2(r.end.x - Ui.dp(UiTokens.MIN_TOUCH), r.position.y), Vector2.ONE * Ui.dp(UiTokens.MIN_TOUCH))
+		menu.open(self)
+
+
+func conceal() -> void:
+	if menu and menu.is_open() and not _from_menu:
+		menu.close()  # it slides out and frees itself; this empty layer stays
+
+
+## The item for `id` (tests), or null when not listed.
 func button(id: StringName) -> Button:
-	return items.item(id)
+	return menu.list.item(id) if menu else null
 
 
 func pick(id: StringName) -> void:
+	_from_menu = true
 	close()
 	model.pick(id)
 
 
-## Back, Esc, Start or a click outside: Resume (UiStack calls this).
-func dismiss() -> void:
-	pick(&"resume")
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if is_open() and (event.is_action_pressed(InputActions.MENU) or event.is_action_pressed(&"ui_cancel")):
-		dismiss()
-		get_viewport().set_input_as_handled()
-
-
-## The controls column only where it fits beside the items.
-func _fit() -> void:
-	if controls_column:
-		controls_column.visible = size_class() == UiTokens.SizeClass.EXPANDED
-
-
-func _fill_controls() -> void:
-	for c in controls_list.get_children():
-		controls_list.remove_child(c)
-		c.queue_free()
-	for pair: PackedStringArray in model.controls():
-		var how := B.data(Text.muted(pair[1])) as Label  # keys, translated by the model
-		how.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		controls_list.add_child(B.hbox(&"", [B.expand(Text.body(pair[0])), B.width(how, HOW_WIDTH)]))
+func _on_menu_closed(which: Menu) -> void:
+	if which != menu or _from_menu:
+		return
+	_from_menu = true
+	close()

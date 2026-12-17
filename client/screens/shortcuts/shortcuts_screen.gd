@@ -1,0 +1,76 @@
+class_name ShortcutsScreen
+extends Screen
+## Keyboard shortcuts (v0.2 M7.13, review D6): Ctrl+/ or the menu. A kit
+## Dialog with a SheetHeader and a row of keycaps per command, moving keys
+## first (they follow Settings > Controls), then the app's shortcuts, all
+## generated from the tables, so nothing is listed by hand. It replaces
+## the cheat sheet the old menu carried. Back, Esc or a click outside
+## close it.
+
+## Rows scroll past this height, dp.
+const LIST_DP := 420.0
+## The dialog's width on larger screens, dp.
+const WIDTH_DP := 480.0
+
+## The mouse rows' text takes this many times the label's width.
+const POINTER_RATIO := 2.5
+
+## The open dialog (tests).
+var dialog: Dialog
+var rows: VBoxContainer
+var _from_dialog := false
+
+
+func make_model() -> ScreenModel:
+	return ShortcutsModel.new()
+
+
+func build() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func present() -> void:
+	show()
+	_from_dialog = false
+	var m := model as ShortcutsModel
+	var moving: Array = []
+	for pair: Array in m.moving():
+		moving.append(_row(pair[0], KeyCap.for_action(pair[1])))
+	for pair: Array in m.pointer():
+		var how := B.expand(B.data(Text.wrapped(pair[1], &"MutedLabel"))) as Label
+		how.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		how.size_flags_stretch_ratio = POINTER_RATIO
+		moving.append(_row(pair[0], how))
+	var browsing: Array = []
+	for pair: Array in m.commands():
+		browsing.append(_row(pair[0], KeyCap.parse(pair[1])))
+	rows = B.named(B.vbox(&"Loose", [B.section("Moving", moving), B.section("Browsing", browsing)]), "Rows")
+	var scroll := B.scroll(rows)
+	scroll.custom_minimum_size.y = Ui.dp(LIST_DP)
+	dialog = Dialog.make("")
+	dialog.name = "Shortcuts"
+	dialog.desktop_width = WIDTH_DP
+	dialog.title_label.visible = false
+	var head := SheetHeader.make("Keyboard shortcuts")
+	head.closed.connect(close)
+	dialog.add_content(head)
+	dialog.add_content(scroll)
+	dialog.chosen.connect(func(_id: StringName, _t: String) -> void: _closed_by_dialog())
+	dialog.open(self)
+
+
+func conceal() -> void:
+	if dialog and dialog.is_open() and not _from_dialog:
+		_from_dialog = true
+		dialog.close()
+
+
+func _row(label: String, keys: Control) -> Control:
+	return B.hbox(&"", [B.expand(Text.body(label)), keys])
+
+
+func _closed_by_dialog() -> void:
+	if _from_dialog:
+		return
+	_from_dialog = true
+	close()

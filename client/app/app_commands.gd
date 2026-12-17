@@ -6,11 +6,10 @@ extends Node
 ## rest are here.
 
 ## Commands that keep a captured mouse (they don't open a screen or field).
-const KEEP_POINTER: Array[StringName] = [&"resume", &"fullscreen", &"next_tab", &"previous_tab", &"bookmark",
+const KEEP_POINTER: Array[StringName] = [&"fullscreen", &"next_tab", &"previous_tab", &"bookmark",
 	&"copy_link", &"share", &"reload"]
 
 var app: Node
-var _recapture := false  # the menu was opened from captured look
 
 
 func _init(owner_app: Node) -> void:
@@ -22,9 +21,7 @@ func attach() -> void:
 	(Router.model(&"menu") as MenuModel).command.connect(run)
 	(Router.model(&"address") as AddressModel).command.connect(run)
 	app.shell.menu_requested.connect(open_menu)
-	app.mouse_look.released_by_menu.connect(func() -> void:
-		Router.open(&"menu", {in_space = true})
-		_recapture = true)
+	app.shell.site_requested.connect(open_site_panel)
 
 
 ## Runs a command from a shortcut, the menu or a button.
@@ -34,9 +31,6 @@ func run(id: StringName) -> void:
 	if app.shell.run_command(id):
 		return
 	match id:
-		&"resume":
-			if _recapture:
-				app.mouse_look.capture()
 		&"home":
 			app.nav.go_home()
 		&"copy_link":
@@ -46,6 +40,12 @@ func run(id: StringName) -> void:
 				Toast.say(app.ui, "Link copied")
 		&"share":
 			share_space()
+		&"people":
+			app.chat.people_sheet.open()
+		&"shortcuts":
+			Router.open(&"shortcuts")
+		&"site_info":
+			open_site_panel()
 		&"new_tab":
 			app.tabs.new_tab()
 		&"close_tab":
@@ -61,10 +61,34 @@ func run(id: StringName) -> void:
 			get_tree().quit()
 
 
+## The app menu, dropping from the ⋯ button: keycaps on desktop, an action
+## sheet headed by the open space on phones and touch screens.
 func open_menu() -> void:
-	_recapture = app.mouse_look.captured
 	app.mouse_look.release()
-	Router.open(&"menu", {in_space = app.runtime.current_root != null and not app.nav.on_start})
+	var space: SpaceModel = app.shell.space
+	var shell: BrowserShell = app.shell
+	Router.open(&"menu", {
+		in_space = app.runtime.current_root != null and not app.nav.on_start,
+		anchor = shell.bar.menu_button if shell.bar.is_visible_in_tree() else null,
+		touch = AppState.compact or InputMode.current == InputMode.Kind.TOUCH,
+		title = space.pill_title(), host = space.host() if space.url != "" else "",
+		picture = space.picture, tint = space.tint,
+		bookmarked = space.is_bookmarked() if space.is_open() else false,
+	})
+
+
+## The site panel by the address's lock (v0.2 M7.15): connection, server,
+## room and who is here.
+func open_site_panel() -> void:
+	app.mouse_look.release()
+	var space: SpaceModel = app.shell.space
+	var chat: ChatPanel = app.chat
+	Router.open(&"site", {
+		anchor = app.shell.site_anchor(),
+		url = space.url, file = space.file if space.is_local_file() else "",
+		failed = space.phase == SpaceModel.Phase.FAILED,
+		in_room = chat.model.in_room, people = chat.model.people.size(),
+	})
 
 
 ## Shares the open space's https address (review U11): the system share
@@ -91,7 +115,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Esc or gamepad Start: close what is open, else the menu (desktop).
+## Esc or gamepad Start: close what is open, else the menu. While looking
+## with a captured mouse, MouseLook takes the first Esc to free the mouse.
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed(InputActions.MENU):
 		return

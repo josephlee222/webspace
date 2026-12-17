@@ -38,6 +38,10 @@ const STATES := {
 	"space-room-full": [&"space_room_full", PHONE_SPACE, true],
 	"space-connection-lost": [&"space_connection_lost", PHONE_SPACE, true],
 	"space-chat-typing": [&"space_chat_typing", PHONE_SPACE, false],
+	"space-chat-docked": [&"space_chat_docked", PHONE_SPACE, true],
+	"space-menu": [&"space_menu", PHONE_SPACE, true],
+	"space-site-panel": [&"space_site_panel", PHONE_SPACE, true],
+	"shortcuts": [&"shortcuts", PHONE, true],
 }
 
 ## States also shot in the light and high-contrast schemes, and at UI size
@@ -263,4 +267,36 @@ func space_chat_typing() -> Node:
 	chat._refresh_people()
 	chat.open_input()
 	await _frames(4)
+	return main
+
+
+## In a room on a larger screen: the docked chat bar instead of the discs.
+func space_chat_docked() -> Node:
+	var main := await _space()
+	var chat: ChatPanel = main.chat
+	chat.model.people = [{id = 1, name = "Ada", key = "k1"}, {id = 2, name = "Bo", key = "k2"}]
+	chat.model._set_in_room(true)
+	chat._refresh_people()
+	await _frames(4)
+	return main
+
+
+func space_menu() -> Node:
+	var main := await _space()
+	main.commands.open_menu()
+	await _frames(6)
+	return main
+
+
+func space_site_panel() -> Node:
+	var main := await _space()
+	main.commands.open_site_panel()
+	await _frames(6)
+	return main
+
+
+func shortcuts() -> Node:
+	var main := await _start()
+	Router.open(&"shortcuts")
+	await _frames(6)
 	return main

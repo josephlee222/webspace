@@ -6,10 +6,9 @@ extends Node
 ## to look (InputActions.LOOK_DRAG) keeps working either way.
 ##
 ## MoveInput already reads mouse motion while the mouse is captured; this
-## node only decides when it is.
-
-## Esc while captured: free the mouse and open the menu.
-signal released_by_menu
+## node only decides when it is. Esc while captured only frees the mouse
+## (v0.2 M7.12); a second Esc opens the menu, like pointer lock in a
+## browser.
 
 ## Settings > Controls > Click to look.
 var enabled := true
@@ -18,7 +17,6 @@ var enabled := true
 var gate: Callable = func() -> bool: return true
 ## Tests: whether captured, without a real window to capture in.
 var captured := false
-
 
 
 ## Settings > Controls > Click to look.
@@ -50,7 +48,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif captured and event.is_action_pressed(InputActions.MENU):
 		release()
-		released_by_menu.emit()
 		get_viewport().set_input_as_handled()
 
 

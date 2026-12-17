@@ -20,6 +20,15 @@ const FADE_AFTER_COMPACT := 6.0
 var box: VBoxContainer
 var input: TextField
 var compact := false
+## The docked chat bar (v0.2 M7.16, desktop with a mouse): the input stays
+## under the lines as "Press Enter to chat" with an Enter keycap, so no
+## chat or People disc is needed.
+var docked := false:
+	set(v):
+		docked = v
+		_sync_input()
+## The Enter keycap shown in the docked bar at rest.
+var enter_cap: KeyCap
 
 var _idle := 0.0
 
@@ -37,8 +46,18 @@ func _init() -> void:
 	input.edit.max_length = ChatModel.MAX_CHARS
 	input.visible = false
 	input.set_action(&"send", "Send", func() -> void: send.emit(input.text))
-	input.edit.focus_entered.connect(typing_changed.emit.bind(true))
-	input.edit.focus_exited.connect(typing_changed.emit.bind(false))
+	input.edit.focus_entered.connect(func() -> void:
+		_sync_input()
+		typing_changed.emit(true))
+	input.edit.focus_exited.connect(func() -> void:
+		_sync_input()
+		typing_changed.emit(false))
+	enter_cap = B.named(KeyCap.make(["Enter"]), "EnterKey")
+	enter_cap.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	enter_cap.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	enter_cap.grow_vertical = Control.GROW_DIRECTION_BOTH
+	enter_cap.visible = false
+	input.edit.add_child(enter_cap)
 	input.edit.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE:
 			close_requested.emit()
@@ -83,7 +102,21 @@ func open_input() -> void:
 
 func close_input() -> void:
 	input.edit.release_focus()
-	input.visible = false
+	input.visible = docked
+	_sync_input()
+
+
+## Docked and at rest: an inviting placeholder and the Enter keycap where
+## Send goes; typing: the usual hint and Send.
+func _sync_input() -> void:
+	var resting := docked and not input.edit.has_focus()
+	if not input.edit.has_focus():
+		input.visible = docked
+	input.placeholder = "Press Enter to chat" if resting else "Say something (Enter to send, Esc to close)"
+	enter_cap.visible = resting
+	enter_cap.offset_right = -Ui.dp(UiTokens.SPACE_MD)
+	if input.action:
+		input.action.visible = not resting
 
 
 ## Full strength again; fades after FADE_AFTER without news.

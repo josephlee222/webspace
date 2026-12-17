@@ -66,6 +66,13 @@ func _init() -> void:
 	_column.add_child(actions)
 
 
+## Adds any control above the answers (a SheetHeader, a list); returns it.
+func add_content(c: Control) -> Control:
+	_column.add_child(c)
+	_column.move_child(c, actions.get_index())
+	return c
+
+
 ## Adds an answer button. Up to MAX_ACTIONS; the last ACCENT or DANGER
 ## action is the primary one (Enter in the field).
 func add_action(id: StringName, text: String, style := Style.NORMAL) -> Button:

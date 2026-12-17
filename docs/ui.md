@@ -158,9 +158,8 @@ on the gallery and the settings screen, plus a D-pad walk through them.
 
 `test_ui_kit_u1.gd` also audits the real screens (start page and browser
 bar, the HUD in a space, the error page, settings) at both sizes and UI
-sizes. Problems a screen still has are listed in `KNOWN_AUDIT` with the
-bundle that fixes them; the test fails on anything new and on an entry that
-is already fixed.
+sizes. `KNOWN_AUDIT` is empty since U4: any problem a screen has fails the
+test.
 
 ### Building a screen: use the kit
 
@@ -177,9 +176,34 @@ controls. `UiLint` (`client/ui/gallery/ui_lint.gd`, run by
 | `StyleBoxFlat.new()` | `Card`, `Thumbnail`, a theme variation, or a new kit control |
 | `add_theme_*_override()` | A theme variation: `Pad16`, `SnugVBox`, `DangerLabel`... (add one in `theme_builder.gd` if none fits) |
 
-`UiLint.ALLOWED` lists what each screen still does by hand until its bundle
-(U2 to U4) moves it; the test also fails on an entry that is no longer
-needed, so the list only shrinks.
+`UiLint.ALLOWED` is empty since U4 (and `OVERRIDES_ALLOWED` in
+`test_ui_kit2.gd` too): every screen in `client/shell/` is built from the
+kit. An entry may only come back with a comment saying why the kit can't do
+it, and the test fails once it is no longer needed.
+
+Which component for what:
+
+| You need | Use |
+| --- | --- |
+| A page over everything with Back | `PageStack.shared().push(title, content)` |
+| A list of things to open, or a setting row | `ListRow` (`add_chevron`, `add_switch`, `add_value`, `add_trailing`; `selected` for a master list) |
+| On/off, a choice of a few, a number | `ToggleRow`, `SegmentedRow`, `SliderRow` |
+| Text input | `TextField` (label, help, error, `set_action`, `secret`) |
+| A question before something that can't be undone | `Dialog.confirm(..., Dialog.Style.DANGER)` |
+| A short "done" with maybe Undo | `Snackbar.say` |
+| A problem that stays until it's fixed | `Banner` (info, warning, error; one action) |
+| Nothing to show yet | `EmptyState` |
+| A picture, a tinted icon disc | `Thumbnail` (`fallback_icon`, `fallback_icon_color`) |
+| Status next to a title | `StatusChip`, `Badge` |
+| Waiting | `LinearProgress` (how far along), `ProgressRing` / `Spinner` (small waits), `Skeleton` (content loading) |
+| Tabs | `TabRow` (`closable` for browser tabs) |
+| A popover or bottom sheet menu | `Menu` / `MenuList`, `Sheet` |
+| Buttons | `IconButton`, `RoundButton`, or a `Button` with a variation: `AccentButton`, `TextButton`, `FlatButton`, `ChipButton`, `DangerButton`, `FlatDangerButton` |
+| Spacing | `Pad4`...`Pad40` margins; `Flush`/`Tight`/`Snug`/`Loose`/`Roomy`/`Wide` + `VBox`/`HBox`/`HFlow` |
+
+Then add the screen to `test_real_screens_pass_the_audit` (phone and desktop
+sizes, UI size 0.8 and 1.5) and, if it has rows, to a D-pad reachability test
+(`UiAudit.unreachable`).
 
 ## Motion
 
@@ -298,8 +322,12 @@ every control at least 48 dp, inside the safe area, nothing overlapping.
 
 ## Settings
 
-`SettingsScreen` (`client/shell/settings/`) is one page on phones held
-upright and two panes from 720 dp wide. Each change is written through
+`SettingsScreen` (`client/shell/settings/`) shows two panes from 720 dp
+wide (section `ListRow`s on the left, the chosen one `selected`). Narrower,
+it is a list of sections that drills into one section at a time; the header
+names it, and Back, Esc or the arrow return to the list. `open("storage")`
+goes straight to a section. Clearing history is a danger button on its row
+with a confirm `Dialog`. Each change is written through
 `UserSettings` (`[webspace]` in `user://settings.cfg`) and emitted as
 `changed(key, value)`; `main.apply_setting()` applies it live.
 
@@ -316,7 +344,9 @@ the 11 navigation kinds (`SpaceRuntime.ERROR_KINDS`) and the room problems
 sentence naming the host, and one or two actions. `test_errors.gd` fails if
 a kind has no entry.
 
-- `ErrorPage` shows navigation errors under the top bar. "Space not found"
+- `ErrorPage` shows navigation errors under the top bar: a `Thumbnail` disc
+  with the icon in the problem's tone, `Text` title and sentence, the
+  actions, and a "Details" toggle that opens a `Banner` with Copy. "Space not found"
   suggests a bookmark or history address a typo away. Network and download
   errors probe the server (HTTP HEAD on a worker) with back-off 2, 4, 8, 15,
   30 s and re-open the space once it answers.

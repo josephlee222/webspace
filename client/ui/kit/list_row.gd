@@ -65,14 +65,34 @@ func _init() -> void:
 	trailing.name = "Trailing"
 	trailing.mouse_filter = Control.MOUSE_FILTER_PASS
 	_box.add_child(trailing)
-	mouse_entered.connect(func() -> void: theme_type_variation = &"ListRowHover" if clickable else &"ListRow")
-	mouse_exited.connect(func() -> void: theme_type_variation = &"ListRow")
+	mouse_entered.connect(func() -> void:
+		_hover = true
+		_restyle())
+	mouse_exited.connect(func() -> void:
+		_hover = false
+		_restyle())
 	sort_children.connect(_apply_offset)
 
 
 func _ready() -> void:
 	Ui.scale_changed.connect(func(_s: float) -> void: _refresh())
 	_refresh()
+
+
+## The chosen row of a master list (settings sections in two panes):
+## tinted with the accent until another row is chosen.
+var selected := false:
+	set(v):
+		selected = v
+		_restyle()
+var _hover := false
+
+
+func _restyle() -> void:
+	if selected:
+		theme_type_variation = &"ListRowSelected"
+	else:
+		theme_type_variation = &"ListRowHover" if _hover and clickable else &"ListRow"
 
 
 var title: String:

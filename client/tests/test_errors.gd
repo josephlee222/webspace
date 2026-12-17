@@ -69,9 +69,15 @@ func test_page_lays_out_the_problem() -> void:
 	page.get_parent().size = Vector2(900, 600)
 	page._fit()
 	assert_false(page.buttons.vertical, "side by side when there's room")
-	assert_false(page.details_label.visible)
+	assert_false(page.details.visible)
 	page.details_button.button_pressed = true
-	assert_true(page.details_label.visible and page.copy_button.visible, "details open on tap")
+	assert_true(page.details.visible and page.copy_button.is_visible_in_tree(), "details open on tap")
+	assert_string_contains(page.details_label.text, "example.com")
+	# The icon disc is a kit Thumbnail in the problem's colour (U4).
+	assert_eq(page.icon_disc.fallback_icon, StringName(page.info.icon))
+	assert_eq(page.icon_disc.fallback_icon_color, Ui.color(page.info.tone))
+	page.details_button.button_pressed = false
+	assert_false(page.details.visible, "and close again")
 
 
 func test_try_https_and_retry_reopen() -> void:

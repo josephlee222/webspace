@@ -57,6 +57,12 @@ var fallback_icon_dp := 0.0:
 	set(v):
 		fallback_icon_dp = v
 		queue_redraw()
+## The fallback icon's colour; transparent uses the theme's "muted" (an
+## icon disc, like the error page's, passes its tone).
+var fallback_icon_color := Color(0, 0, 0, 0):
+	set(v):
+		fallback_icon_color = v
+		queue_redraw()
 
 var _skeleton: Skeleton
 
@@ -130,4 +136,5 @@ func _draw() -> void:
 		var dp := fallback_icon_dp if fallback_icon_dp > 0.0 else (24.0 if minf(size.x, size.y) < Ui.dp(120) else 40.0)
 		var icon := Ui.icon(fallback_icon, dp)
 		if icon:
-			draw_texture(icon, ((size - icon.get_size()) * 0.5).round(), Color(Ui.color(&"muted"), 0.8))
+			var c := fallback_icon_color if fallback_icon_color.a > 0.0 else Color(Ui.color(&"muted"), 0.8)
+			draw_texture(icon, ((size - icon.get_size()) * 0.5).round(), c)

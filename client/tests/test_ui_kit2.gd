@@ -5,11 +5,7 @@ extends GutTest
 ## Theme overrides each shell script may still set (dynamic colours and
 ## sizes that depend on the layout). Lower a number when you remove one;
 ## a new override should be a theme variation or a kit control instead.
-const OVERRIDES_ALLOWED := {
-	"res://shell/debug/debug_panel.gd": 4,
-	"res://shell/errors/error_page.gd": 3,
-	"res://shell/settings/settings_screen.gd": 1,
-}
+const OVERRIDES_ALLOWED := {}
 
 
 func after_each() -> void:
@@ -427,6 +423,8 @@ func test_no_new_theme_overrides_in_shell() -> void:
 	for path: String in OVERRIDES_ALLOWED:
 		assert_true(found.get(path, 0) >= OVERRIDES_ALLOWED[path],
 			"%s has fewer overrides now: lower OVERRIDES_ALLOWED to %d" % [path, found.get(path, 0)])
+	if found.is_empty():
+		pass_test("no screen sets theme overrides")
 
 
 func _scripts(dir: String) -> PackedStringArray:

@@ -1,7 +1,8 @@
 class_name RemapList
 extends VBoxContainer
 ## Settings > Controls > Keyboard and controller (plan M6.13): one row per
-## remappable action with a keyboard button and a controller button. Press a
+## remappable action with a key chip and a controller chip, beside the name
+## when there is room and under it (sharing the width) on phones. Press a
 ## button, then the new key, mouse button or pad button; Esc cancels. All
 ## storage goes through InputRemap, so this is only the screen.
 
@@ -9,12 +10,19 @@ signal rebound(action: StringName)
 
 const LISTEN_TEXT := "Press a key…"
 const LISTEN_PAD_TEXT := "Press a button…"
+## Width of a key chip beside the name (dp).
+const CHIP_DP := 170.0
+## Narrower than this (dp), the chips go under the action's name.
+const NARROW_DP := 520.0
 
 ## Settings file (tests use their own).
 var path := UserSettings.PATH
 ## The button waiting for input, or null.
 var listening: Button
 var buttons := {}  # "action/slot" -> Button
+## Chips under the names (narrow) or beside them.
+var stacked := false
+var _rows: Array[Dictionary] = []  # {line, chips}
 
 var _action := &""
 var _slot := InputRemap.Slot.KEYS
@@ -33,29 +41,39 @@ func _init(settings_path := UserSettings.PATH) -> void:
 	var reset := Button.new()
 	reset.name = "Reset"
 	reset.text = "Reset to defaults"
-	reset.theme_type_variation = &"FlatButton"
+	reset.theme_type_variation = &"TextButton"
 	reset.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
 	reset.pressed.connect(reset_all)
 	head.add_child(reset)
 	for action: StringName in InputRemap.REMAPPABLE:
-		var row := HBoxContainer.new()
+		var label: String = InputRemap.LABELS.get(action, String(action).capitalize())
+		var row := VBoxContainer.new()
 		row.name = String(action)
-		row.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
+		row.theme_type_variation = &"SnugVBox"
 		add_child(row)
-		var l := Text.body(InputRemap.LABELS.get(action, String(action).capitalize()))
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var line := HBoxContainer.new()
+		line.name = "Line"
+		row.add_child(line)
+		var l := Text.line(label)
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(l)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
+		line.add_child(l)
+		var chips := HBoxContainer.new()
+		chips.name = "Chips"
+		line.add_child(chips)
 		for slot in [InputRemap.Slot.KEYS, InputRemap.Slot.PAD]:
 			var b := Button.new()
 			b.name = "Keys" if slot == InputRemap.Slot.KEYS else "Pad"
-			b.custom_minimum_size = Vector2(Ui.dp(156), Ui.dp(Ui.MIN_TOUCH))
+			b.theme_type_variation = &"ChipButton"
 			b.clip_text = true
+			b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			b.tooltip_text = "Change the %s for %s" % [
-				"key" if slot == InputRemap.Slot.KEYS else "controller button", l.text.to_lower()]
+				"key" if slot == InputRemap.Slot.KEYS else "controller button", label.to_lower()]
 			b.pressed.connect(listen.bind(action, slot))
-			row.add_child(b)
+			chips.add_child(b)
 			buttons["%s/%d" % [action, slot]] = b
+		_rows.append({"row": row, "line": line, "chips": chips})
 	refresh()
 
 
@@ -97,6 +115,26 @@ func reset_all() -> void:
 
 func _ready() -> void:
 	set_process_input(false)
+	resized.connect(_fit)
+	Ui.scale_changed.connect(func(_s: float) -> void: _fit(true))
+	_fit(true)
+
+
+## Chips beside the names when there is room, else under them, each taking
+## half the width; sizes and icons follow the UI size.
+func _fit(force := false) -> void:
+	var narrow := size.x > 0.0 and size.x < Ui.dp(NARROW_DP)
+	if narrow == stacked and not force:
+		return
+	stacked = narrow
+	for r: Dictionary in _rows:
+		var chips: HBoxContainer = r.chips
+		chips.reparent(r.row if narrow else r.line, false)
+		chips.size_flags_horizontal = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_FILL
+		for b: Button in chips.get_children():
+			b.custom_minimum_size = Vector2(0.0 if narrow else Ui.dp(CHIP_DP), Ui.dp(Ui.MIN_TOUCH))
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_FILL
+			b.icon = Ui.icon(&"keyboard" if b.name == "Keys" else &"gamepad-2", 16)
 
 
 ## _input, not _unhandled_input: the new key must reach us before shortcuts,

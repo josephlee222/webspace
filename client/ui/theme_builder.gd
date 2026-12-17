@@ -224,6 +224,14 @@ func _buttons() -> void:
 		_flat(surf, UiTokens.RADIUS_PILL, cm), _flat(hov, UiTokens.RADIUS_PILL, cm), _flat(prs, UiTokens.RADIUS_PILL, cm),
 		_flat(prs, UiTokens.RADIUS_PILL, cm), _flat(surf, UiTokens.RADIUS_PILL, cm)], UiTokens.RADIUS_PILL, cm)
 
+	# Round icon chips (P1): the phone top row and chat bar, as small as 40 dp.
+	theme.set_type_variation(&"RoundChipButton", &"Button")
+	_button_colors(&"RoundChipButton", text, text2, dis)
+	_set_states(&"RoundChipButton", [
+		_flat(surf, UiTokens.RADIUS_PILL, UiTokens.SPACE_SM), _flat(hov, UiTokens.RADIUS_PILL, UiTokens.SPACE_SM),
+		_flat(prs, UiTokens.RADIUS_PILL, UiTokens.SPACE_SM), _flat(prs, UiTokens.RADIUS_PILL, UiTokens.SPACE_SM),
+		_flat(surf, UiTokens.RADIUS_PILL, UiTokens.SPACE_SM)], UiTokens.RADIUS_PILL, UiTokens.SPACE_SM)
+
 	# Segments (K3): one-of-N inside a "Segmented" track; the chosen one
 	# is filled with the accent.
 	var sm := [UiTokens.SPACE_MD, UiTokens.SPACE_SM]
@@ -286,6 +294,11 @@ func _labels() -> void:
 	theme.set_type_variation(&"OutlinedRichText", &"RichTextLabel")
 	theme.set_color(&"font_outline_color", &"OutlinedRichText", _c(&"world_outline"))
 	theme.set_constant(&"outline_size", &"OutlinedRichText", 4)
+	# Phones (P1): the same, smaller, so three lines take little of the world.
+	_rich(&"OutlinedSmallRichText", _c(&"world_text"), UiTokens.TYPE_MUTED)
+	theme.set_type_variation(&"OutlinedSmallRichText", &"RichTextLabel")
+	theme.set_color(&"font_outline_color", &"OutlinedSmallRichText", _c(&"world_outline"))
+	theme.set_constant(&"outline_size", &"OutlinedSmallRichText", 4)
 	# Addresses, keys and logs: the system's monospace font.
 	_label(&"MonoLabel", _c(&"text2"), UiTokens.TYPE_MONO)
 	var mono := SystemFont.new()
@@ -301,10 +314,10 @@ func _world_label(type: StringName, color: Color, size: int) -> void:
 	theme.set_constant(&"outline_size", type, 4)
 
 
-func _rich(type: StringName, color: Color) -> void:
+func _rich(type: StringName, color: Color, size := UiTokens.TYPE_BODY) -> void:
 	theme.set_color(&"default_color", type, color)
-	theme.set_font_size(&"normal_font_size", type, UiTokens.TYPE_BODY)
-	theme.set_font_size(&"bold_font_size", type, UiTokens.TYPE_BODY)
+	theme.set_font_size(&"normal_font_size", type, size)
+	theme.set_font_size(&"bold_font_size", type, size)
 	theme.set_font(&"bold_font", type, _bold)
 
 
@@ -349,6 +362,11 @@ func _panels() -> void:
 	theme.set_stylebox(&"panel", &"Panel", _edge(_flat(surf, UiTokens.RADIUS_LG, 0)))
 	_panel(&"Card", _edge(_flat(surf, UiTokens.RADIUS_LG, 0)))
 	_panel(&"ChipCard", _edge(_flat(surf, UiTokens.RADIUS_PILL, [UiTokens.SPACE_SM, UiTokens.SPACE_SM, UiTokens.SPACE_LG, UiTokens.SPACE_SM])))
+	# The phone title pill (P1): two lines in a 40 dp chip.
+	_panel(&"PillCard", _edge(_flat(surf, UiTokens.RADIUS_PILL, [UiTokens.SPACE_MD, 2, UiTokens.SPACE_LG, 2])))
+	# The phone chat history (P1): a sheet-coloured panel on the left.
+	_panel(&"HistoryPanel", _edge(_shadow(
+		_flat(_c(&"sheet"), UiTokens.RADIUS_SHEET, [UiTokens.SPACE_LG, UiTokens.SPACE_XS, UiTokens.SPACE_XS, UiTokens.SPACE_SM]), UiTokens.SHADOW_SHEET)))
 	_panel(&"Sheet", _edge(_shadow(
 		_flat(_c(&"sheet"), UiTokens.RADIUS_SHEET, [UiTokens.SPACE_XL, UiTokens.SPACE_LG, UiTokens.SPACE_XL, UiTokens.SPACE_XL]), UiTokens.SHADOW_SHEET)))
 	# Dialog cards and action sheets: sheet colour, a little more padding.

@@ -52,6 +52,8 @@ const ASK_LARGE_DOWNLOADS := "webspace/ask_large_downloads"
 ## Light vibrations on presses (phones).
 const HAPTICS := "webspace/haptics"
 const CRASH_SERVER := "webspace/crash_server"
+## Chat lines over the world: "all", "mentions" or "off" (ChatPanel.OVERLAY_*).
+const CHAT_OVERLAY := "webspace/chat_overlay"
 
 const DEFAULTS := {
 	FRAME_RATE: "auto",
@@ -77,6 +79,7 @@ const DEFAULTS := {
 	CRASH_REPORTS: false,
 	HAPTICS: true,
 	CRASH_SERVER: "",
+	CHAT_OVERLAY: "all",
 }
 
 

@@ -94,3 +94,14 @@ static func _is_menu_key(event: InputEvent) -> bool:
 		return k.keycode == KEY_MENU or (k.keycode == KEY_F10 and k.shift_pressed)
 	var j := event as InputEventJoypadButton
 	return j != null and (j.button_index == JOY_BUTTON_Y or j.button_index == JOY_BUTTON_X)
+
+
+## A tappable card drawn under Ui.MIN_TOUCH (the phone title pill) still
+## takes taps over MIN_TOUCH.
+func touch_pad() -> Vector2:
+	return Ui.touch_pad(size) if clickable else Vector2.ZERO
+
+
+func _has_point(point: Vector2) -> bool:
+	var p := touch_pad()
+	return Rect2(-p, size + 2.0 * p).has_point(point)

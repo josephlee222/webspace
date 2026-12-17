@@ -18,7 +18,13 @@ var dot := false:
 	set(v):
 		dot = v
 		_refresh()
-## Palette colour of the fill: "danger" (alerts) or "accent" (unread).
+## What the count is, for screen readers: "3 new", or "3 here".
+var noun := "new":
+	set(v):
+		noun = v
+		_refresh()
+## Palette colour of the fill: "danger" (alerts), "accent" (unread) or
+## "text" (a plain count).
 var tone := &"danger":
 	set(v):
 		tone = v
@@ -53,7 +59,7 @@ func text() -> String:
 
 func _refresh() -> void:
 	visible = dot or count > 0
-	accessibility_name = "%s new" % text() if count > 0 else ("New" if dot else "")
+	accessibility_name = "%s %s" % [text(), noun] if count > 0 else ("New" if dot else "")
 	var h := Ui.dp(10 if dot else 18)
 	var w := h
 	if not dot and count > 0:

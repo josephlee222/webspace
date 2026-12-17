@@ -53,6 +53,9 @@ var _title := ""
 const LOADING_W := 320.0
 ## Widest the phone title pill grows (dp); it is as wide as its text up to this.
 const PILL_MAX_DP := 300.0
+## Phones draw Back, the pill and ⋯ this tall; they still take taps over
+## Ui.MIN_TOUCH (P1).
+const TOP_ROW_COMPACT_DP := 40.0
 
 
 func _ready() -> void:
@@ -155,11 +158,11 @@ func _build_bar() -> void:
 func _build_pill() -> void:
 	title_pill = Card.new()
 	title_pill.name = "TitlePill"
-	title_pill.theme_type_variation = &"ChipCard"
+	title_pill.theme_type_variation = &"PillCard"
 	title_pill.mouse_filter = Control.MOUSE_FILTER_STOP
 	# As wide as its text (see _update_pill), so it never crowds Back or ⋯.
 	title_pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	title_pill.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
+	title_pill.custom_minimum_size.y = Ui.dp(TOP_ROW_COMPACT_DP)
 	title_pill.accessibility_name = "Address"
 	title_pill.pressed.connect(func() -> void: address_sheet.open(address.text, true))
 	var row := HBoxContainer.new()
@@ -218,9 +221,15 @@ func set_compact(on: bool) -> void:
 		c.visible = not on
 	secure_badge.visible = not on and is_insecure(address.text)
 	title_pill.visible = on
-	# Over the world on phones the buttons need their own disc to be seen.
-	back_button.style = &"ChipButton" if on else &"FlatButton"
-	menu_button.style = &"ChipButton" if on else &"FlatButton"
+	# Over the world on phones the buttons need their own disc to be seen,
+	# and are drawn smaller (touch areas stay 48 dp, so the row spaces them
+	# a little further apart).
+	back_button.style = &"RoundChipButton" if on else &"FlatButton"
+	menu_button.style = &"RoundChipButton" if on else &"FlatButton"
+	var side := TOP_ROW_COMPACT_DP if on else Ui.MIN_TOUCH
+	back_button.size_dp = side
+	menu_button.size_dp = side
+	bar.theme_type_variation = &"" if on else &"SnugHBox"
 	if not on and address_sheet:
 		address_sheet.close()
 	_update_pill()
@@ -229,6 +238,7 @@ func set_compact(on: bool) -> void:
 func _update_pill() -> void:
 	if title_pill == null:
 		return
+	title_pill.custom_minimum_size.y = Ui.dp(TOP_ROW_COMPACT_DP)  # follows UI size
 	var url := address.text
 	var host := url.get_slice("://", 1).get_slice("/", 0) if "://" in url else url.get_slice("/", 0)
 	pill_title.text = _title

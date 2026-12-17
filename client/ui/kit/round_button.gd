@@ -13,11 +13,15 @@ signal pressed
 	set(value):
 		icon_name = value
 		_refresh()
-## Diameter in dp; never under Ui.MIN_TOUCH.
+## Drawn diameter in dp. Taps count over at least Ui.MIN_TOUCH (and
+## touch_dp) around its centre, so it can look smaller than it is to hit.
 @export var diameter := 56.0:
 	set(value):
 		diameter = value
 		_refresh()
+## Touch area in dp when it should be larger than the drawn disc (the
+## phone jump button: 68 dp drawn, 80 dp to hit); 0: as drawn.
+@export var touch_dp := 0.0
 ## Held down while the button is (e.g. InputActions.JUMP); empty: none.
 ## Sent as a real InputEventAction, so both Input.is_action_pressed() and
 ## event handlers (_unhandled_input's is_action_pressed) see the press.
@@ -28,6 +32,13 @@ var badge := 0:
 		badge = maxi(value, 0)
 		if _badge:
 			_badge.count = badge
+## The badge's colour: &"accent" for news (unread chat), &"text" for a
+## plain count (people here).
+var badge_tone := &"accent":
+	set(value):
+		badge_tone = value
+		if _badge:
+			_badge.tone = value
 
 var _fingers := {}  # touch index (or -2 for the mouse) -> true
 var _icon: Texture2D
@@ -53,7 +64,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_ALL
 	_badge = Badge.attach(self)
-	_badge.tone = &"accent"
+	_badge.tone = badge_tone
 
 
 func _ready() -> void:
@@ -64,6 +75,11 @@ func _ready() -> void:
 	_refresh()
 
 
+## The badge, to set its words (Badge.noun).
+func badge_view() -> Badge:
+	return _badge
+
+
 func is_held() -> bool:
 	return not _fingers.is_empty()
 
@@ -71,11 +87,21 @@ func is_held() -> bool:
 func _refresh() -> void:
 	if not is_inside_tree():
 		return
-	var side := Ui.dp(maxf(diameter, Ui.MIN_TOUCH))
+	var side := Ui.dp(diameter)
 	custom_minimum_size = Vector2(side, side)
 	size = custom_minimum_size
 	_icon = Ui.icon(icon_name, diameter * 0.42) if icon_name != &"" else null
 	queue_redraw()
+
+
+## Taps this far past each edge still count (see diameter, touch_dp).
+func touch_pad() -> Vector2:
+	return Ui.touch_pad(size, maxf(touch_dp, diameter))
+
+
+func _has_point(point: Vector2) -> bool:
+	var p := touch_pad()
+	return Rect2(-p, size + 2.0 * p).has_point(point)
 
 
 func _gui_input(event: InputEvent) -> void:

@@ -73,7 +73,7 @@ jobs:
           cache-dependency-path: "**/go.sum"
       - name: wsd validate
         working-directory: server
-        run: go run ./cmd/wsd validate ../samples/plaza ../samples/gallery ../build/packed/plaza ../build/packed/gallery
+        run: go run ./cmd/wsd validate ../samples/plaza ../samples/gallery ../samples/starter ../build/packed/plaza ../build/packed/gallery ../build/packed/starter
       - uses: actions/setup-node@v6
         if: runner.os == 'Linux'
         with:
@@ -85,7 +85,7 @@ jobs:
         working-directory: tools/gltf-validate
         run: |
           npm ci --no-audit --no-fund
-          node validate.mjs ../../samples/plaza/scene.glb ../../samples/gallery/scene.glb ../../build/packed/*/scene.glb ../../client/avatar/models/avatar_*.glb
+          node validate.mjs ../../samples/plaza/scene.glb ../../samples/gallery/scene.glb ../../samples/starter/scene.glb ../../build/packed/*/scene.glb ../../client/avatar/models/avatar_*.glb
       - name: Upload samples
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@v6
@@ -94,6 +94,7 @@ jobs:
           path: |
             samples/plaza/
             samples/gallery/
+            samples/starter/
             build/packed/
 
   # Gate M4 (CI part): 100 bots in one room. wsd is held to 2 cores

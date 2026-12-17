@@ -1,0 +1,30 @@
+{
+  "format": "webspace/1",
+  "title": "Starter",
+  "description": "A voxel space made from the starter template",
+  "scene": {
+    "url": "scene.glb",
+    "sha256": "20596e91ec00ceb1aaf6fe5dd2592fd87fe5e49bb967870d1a463d157cc6e70c",
+    "bytes": 1185992
+  },
+  "spawn": "start",
+  "environment": {
+    "gravity": -9.81,
+    "sky_colors": {
+      "top": "#7fb2e8",
+      "horizon": "#dcecf7",
+      "ground": "#8a9a7a"
+    },
+    "sun": {
+      "yaw": 35,
+      "elevation": 55,
+      "color": "#fff4e0",
+      "energy": 1.2
+    },
+    "ambient": {
+      "color": "#e8f0ff",
+      "energy": 0.6
+    },
+    "edges": "crisp"
+  }
+}

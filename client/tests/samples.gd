@@ -13,6 +13,11 @@ static func gallery_glb() -> String:
 	return repo_root().path_join("samples/gallery/scene.glb")
 
 
+## The starter template (tools/build.py new-space), built from its voxel source.
+static func starter_glb() -> String:
+	return repo_root().path_join("samples/starter/scene.glb")
+
+
 static func repo_root() -> String:
 	return ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
 

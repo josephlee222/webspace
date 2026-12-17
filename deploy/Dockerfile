@@ -39,7 +39,9 @@ COPY tools/gltfgen tools/gltfgen
 RUN pip install --no-cache-dir -r tools/gltfgen/requirements.txt
 COPY samples samples
 # The M5 city (hundreds of MB) has its own image: deploy/city.Dockerfile.
+# Generated samples (generate.py) and voxel space sources (voxspace.json).
 RUN for g in samples/*/generate.py; do case "$g" in samples/city/*) continue;; esac; python3 "$g" || exit 1; done \
+ && for s in samples/*/voxspace.json; do python3 tools/gltfgen/voxspace.py build "${s%/voxspace.json}" || exit 1; done \
  && python3 tools/build.py pack -o /out/spaces
 
 FROM --platform=$BUILDPLATFORM golang:1.27 AS build

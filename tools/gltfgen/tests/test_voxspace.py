@@ -1,0 +1,249 @@
+"""Voxel space sources (voxspace.py): .vox world files, auto colliders, the
+voxspace.json format, building, exporting and the starter template.
+Run: python tools/build.py test py"""
+
+from __future__ import annotations
+
+import io
+import json
+import struct
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+
+import numpy as np
+
+from spacegen import SpaceScene
+from vox_import import VoxError
+from voxel import AIR, Palette, VoxelGrid
+from voxspace import (FORMAT, SOURCE, VERSION, VoxSpaceError, VoxSpaceScene, _chunk, _dict, auto_boxes, build,
+                      check, dumps, export_scene, grid_to_vox, layer_origin, load, new_space, read_vox_world,
+                      vox_to_grid, write_vox_world)
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def palette() -> Palette:
+    p = Palette()
+    p.add("stone", "#c0c0c0")
+    p.add("grass", "#6a8f5a")
+    p.add("water", "#3a7bd5", "water")
+    p.add("lamp", "#ffe0a0", "glow")
+    return p
+
+
+def cubes_in_world(grid: VoxelGrid) -> set[tuple[float, float, float, str]]:
+    """Every cube as (low corner in metres, colour hex): what a layer means."""
+    out = set()
+    for i, j, k in np.argwhere(grid.v != AIR):
+        p = grid.world((i, j, k))
+        out.add((round(p[0], 6), round(p[1], 6), round(p[2], 6), grid.palette.hex[grid.v[i, j, k]]))
+    return out
+
+
+def glb_parts(glb: bytes) -> tuple[dict, bytes]:
+    n = struct.unpack_from("<I", glb, 12)[0]
+    return json.loads(glb[20:20 + n]), glb[20 + n + 8:]
+
+
+def quiet(fn, *args, **kw):
+    with redirect_stdout(io.StringIO()):
+        return fn(*args, **kw)
+
+
+class VoxWorldTest(unittest.TestCase):
+    def test_big_layers_split_into_models_and_come_back(self):
+        rng = np.random.default_rng(1)
+        cubes = (rng.integers(0, 4, (300, 20, 270)) * (rng.random((300, 20, 270)) < 0.01)).astype(np.uint8)
+        data = write_vox_world(cubes, (-7, 3, -40), [(10, 20, 30, 255)] * 255)
+        self.assertGreater(data.count(b"SIZE"), 1, "more than 256 a side needs several models")
+        back, corner, pal = read_vox_world(data)
+        pts = np.argwhere(cubes)
+        lo = pts.min(axis=0)
+        self.assertEqual(corner, (-7 + int(lo[0]), 3 + int(lo[1]), -40 + int(lo[2])))
+        hi = pts.max(axis=0) + 1
+        np.testing.assert_array_equal(back, cubes[lo[0]:hi[0], lo[1]:hi[1], lo[2]:hi[2]])
+        self.assertEqual(pal[0], (10, 20, 30, 255))
+
+    def test_scene_graph_translations_place_models(self):
+        # Two 2x2x2 models; MagicaVoxel places each by its centre (size // 2).
+        def model(colour):
+            rows = np.array([[x, y, z, colour] for x in range(2) for y in range(2) for z in range(2)], np.uint8)
+            return _chunk(b"SIZE", struct.pack("<3i", 2, 2, 2)) + _chunk(b"XYZI", struct.pack("<i", 8) + rows.tobytes())
+
+        def trn(nid, child, t):
+            return _chunk(b"nTRN", struct.pack("<i", nid) + _dict({}) + struct.pack("<iiii", child, -1, 0, 1)
+                          + _dict({"_t": t} if t else {}))
+
+        kids = model(1) + model(2)
+        kids += trn(0, 1, "")
+        kids += _chunk(b"nGRP", struct.pack("<i", 1) + _dict({}) + struct.pack("<iii", 2, 2, 4))
+        kids += trn(2, 3, "1 1 1") + _chunk(b"nSHP", struct.pack("<i", 3) + _dict({}) + struct.pack("<ii", 1, 0) + _dict({}))
+        kids += trn(4, 5, "11 1 1") + _chunk(b"nSHP", struct.pack("<i", 5) + _dict({}) + struct.pack("<ii", 1, 1) + _dict({}))
+        kids += _chunk(b"RGBA", bytes(1024))
+        data = b"VOX " + struct.pack("<i", 150) + _chunk(b"MAIN", b"", kids)
+        cubes, corner, _ = read_vox_world(data)
+        self.assertEqual(corner, (0, 0, 0))
+        self.assertEqual(cubes.shape, (12, 2, 2))
+        self.assertTrue((cubes[0:2] == 1).all() and (cubes[10:12] == 2).all() and not cubes[2:10].any())
+
+    def test_rotated_models_are_refused(self):
+        rows = np.array([[0, 0, 0, 1]], np.uint8)
+        kids = _chunk(b"SIZE", struct.pack("<3i", 1, 1, 1)) + _chunk(b"XYZI", struct.pack("<i", 1) + rows.tobytes())
+        kids += _chunk(b"nTRN", struct.pack("<i", 0) + _dict({}) + struct.pack("<iiii", 1, -1, 0, 1)
+                       + _dict({"_t": "0 0 0", "_r": "17"}))
+        kids += _chunk(b"nSHP", struct.pack("<i", 1) + _dict({}) + struct.pack("<ii", 1, 0) + _dict({}))
+        kids += _chunk(b"RGBA", bytes(1024))
+        with self.assertRaisesRegex(VoxError, "rotated"):
+            read_vox_world(b"VOX " + struct.pack("<i", 150) + _chunk(b"MAIN", b"", kids))
+
+    def test_layer_round_trip_keeps_every_cube_in_place(self):
+        # bounds not on whole cubes from the space origin (like the plaza ramps)
+        g = VoxelGrid((-3.0, -0.25, -2.375), (3.0, 2.0, 2.0), 0.25, palette())
+        g.box((-3, -0.25, -2.375), (3, 0, 2), "grass")
+        g.box((1, 0, -1), (2, 1.5, 0), "stone")
+        g.cylinder((-1, 0, 1), 0.5, 0.25, "water")
+        g.box((0, 1.5, 1), (0.25, 1.75, 1.25), "lamp")
+        origin = layer_origin(g.lo, g.voxel)
+        self.assertEqual(origin, (0.0, 0.0, 0.125))
+        back = vox_to_grid(grid_to_vox(g, origin), 0.25, g.lo, (3.0, 2.0, 2.0), origin,
+                           {"water": [3], "glow": [4]}, "t.vox")
+        self.assertEqual(cubes_in_world(back), cubes_in_world(g))
+        self.assertEqual(back.palette.material[1:5], ["voxel", "voxel", "water", "glow"])
+
+    def test_editor_axes(self):
+        # A cube at the space origin's north-east-up side: file X = x, Z = y, Y = -z - 1.
+        g = VoxelGrid((0, 0, -1), (1, 1, 0), 0.5, palette())
+        g.box((0.5, 0.5, -0.5), (1, 1, 0), "stone")
+        cubes, corner, _ = read_vox_world(grid_to_vox(g, (0, 0, 0)))
+        self.assertEqual(corner, (1, 0, 1))  # X 1, Y = -(-1) - 1 = 0, Z 1
+
+    def test_cubes_outside_the_bounds_say_so(self):
+        g = VoxelGrid((0, 0, 0), (4, 1, 4), 0.25, palette())
+        g.box((0, 0, 0), (4, 0.25, 4), "grass")
+        with self.assertRaisesRegex(VoxSpaceError, "widen bounds"):
+            vox_to_grid(grid_to_vox(g, (0, 0, 0)), 0.25, (0, 0, 0), (2, 1, 2), (0, 0, 0), {}, "t.vox")
+
+
+class AutoBoxesTest(unittest.TestCase):
+    def test_boxes_cover_exactly_without_overlap(self):
+        rng = np.random.default_rng(7)
+        occ = rng.random((14, 9, 11)) < 0.4
+        occ[:, 0, :] = True  # a floor
+        boxes = auto_boxes(occ)
+        cover = np.zeros(occ.shape, np.int32)
+        for a, b in boxes:
+            cover[a[0]:b[0], a[1]:b[1], a[2]:b[2]] += 1
+        np.testing.assert_array_equal(cover, occ.astype(np.int32))
+
+    def test_a_floor_is_one_box(self):
+        occ = np.zeros((40, 6, 30), bool)
+        occ[:, 0, :] = True
+        self.assertEqual(auto_boxes(occ), [((0, 0, 0), (40, 1, 30))])
+
+    def test_water_is_not_solid(self):
+        g = VoxelGrid((0, -0.25, 0), (2, 1, 2), 0.25, palette())
+        g.box((0, -0.25, 0), (2, 0, 2), "water")
+        g.box((0, 0, 0), (0.5, 0.5, 0.5), "stone")
+        src = SpaceScene("t", {})
+        from voxspace import add_auto_colliders
+        self.assertEqual(add_auto_colliders(src, "w", g), 1)
+        self.assertEqual(src.colliders[0]["shape"]["box"]["size"], [0.5, 0.5, 0.5])
+
+
+class FormatTest(unittest.TestCase):
+    def minimal(self) -> dict:
+        return {"format": FORMAT, "version": VERSION, "manifest": {"title": "T"},
+                "layers": [{"name": "world", "file": "voxels/world.vox", "voxel": 0.25,
+                            "bounds": {"lo": [0, 0, 0], "hi": [4, 2, 4]}, "collide": "auto"}]}
+
+    def test_errors_name_the_field(self):
+        for change, message in (
+                (lambda d: d.update(version=2), "version 2"),
+                (lambda d: d["layers"][0].update(file="../x.vox"), r"layers\[0\]\.file"),
+                (lambda d: d["layers"][0].update(collide="yes"), "collide"),
+                (lambda d: d["layers"][0]["bounds"].update(hi=[4, 0, 4]), "above"),
+                (lambda d: d["layers"][0].update(materials={"glow": [0]}), "materials.glow"),
+                (lambda d: d.update(spawns=[{"name": "a b", "position": [0, 0, 0]}]), r"spawns\[0\]\.name"),
+                (lambda d: d.update(colliders=[{"name": "c", "box": {"center": [0, 0, 0]}}]), "box.size"),
+                (lambda d: d.update(portals=[{"name": "p", "position": [0, 0, 0]}]), "uri"),
+                (lambda d: d["manifest"].update(scene={}), "manifest")):
+            doc = self.minimal()
+            change(doc)
+            with self.subTest(message=message), self.assertRaisesRegex(VoxSpaceError, message):
+                check(doc)
+
+    def test_number_lists_stay_on_one_line(self):
+        text = dumps(self.minimal())
+        self.assertIn('"lo": [0, 0, 0]', text)
+        self.assertEqual(json.loads(text), self.minimal())
+
+
+def small_scene() -> tuple[SpaceScene, dict]:
+    """A scene with every kind of thing a source holds."""
+    pal = palette()
+    g = VoxelGrid((-4, -0.25, -4.125), (4, 3, 4), 0.25, pal)
+    g.box((-4, -0.25, -4.125), (4, 0, 4), "grass")
+    g.box((-1, 0, -1), (1, 2, 1), "stone")
+    g.cylinder((2.5, -0.25, 2.5), 1.0, 0.25, "water")
+    g.box((-0.25, 2, -0.25), (0.25, 2.25, 0.25), "lamp")
+    s = SpaceScene("small", {})
+    s.add_voxels("world", g)
+    s.add_voxels("far", g.downsampled(2), visible_from=30.0)
+    s.col_box("block", (0, 1, 0), (2, 2, 2), yaw=15.0)
+    s.col_cyl("post", (3, 0, -3), 0.25, 2.0)
+    s.col_sphere("ball", (-3, 1, 3), 0.5)
+    from gltfgen import wedge_hull
+    s.col_hull("ramp", (-3, 0, -3), wedge_hull(1.0, 1.0, 2.0), yaw=90.0)
+    s.spawn("start", "Start", (0, 0, 3), yaw=180.0)
+    s.link("door", "../plaza#lobby", (0, 0, -3.5), title="Plaza", size=(1.2, 2.0, 0.4))
+    s.view("look", (0, 1.7, 3.5), (0, 1, 0))
+    return s, {"title": "Small", "description": "test", "spawn": "start", "environment": {"gravity": -9.81}}
+
+
+class BuildTest(unittest.TestCase):
+    def test_export_then_build_writes_the_same_scene(self):
+        scene, manifest = small_scene()
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "small"
+            self.assertEqual(export_scene(scene, manifest, folder), [])
+            doc = load(folder)
+            self.assertEqual((folder / SOURCE).read_text(encoding="utf-8"), dumps(doc), "load + save is byte-identical")
+            rebuilt = VoxSpaceScene(folder, doc)
+            rebuilt.build()
+            a, b = glb_parts(rebuilt.to_glb("x")), glb_parts(scene.to_glb("x"))
+            self.assertEqual(a[0], b[0], "same glTF (numbers may be written 1 or 1.0)")
+            self.assertEqual(a[1], b[1], "same binary chunk: meshes, colours, hulls")
+            self.assertEqual(rebuilt.views, scene.views)
+
+    def test_build_writes_the_space(self):
+        scene, manifest = small_scene()
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "small"
+            export_scene(scene, manifest, folder, collide={"world": "auto"})
+            self.assertEqual(quiet(build, folder), 0)
+            m = json.loads((folder / "space.json").read_text(encoding="utf-8"))
+            self.assertEqual(m["title"], "Small")
+            self.assertEqual(m["scene"]["url"], "scene.glb")
+            self.assertEqual(quiet(build, folder, True), 0, "--check passes right after a build")
+            (folder / SOURCE).write_text((folder / SOURCE).read_text(encoding="utf-8").replace('"Small"', '"Big"'),
+                                         encoding="utf-8")
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                self.assertEqual(build(folder, True), 1, "--check fails once the source changed")
+
+    def test_starter_template_matches_the_sample(self):
+        # samples/starter is `build.py new-space samples/starter --title Starter`.
+        sample = ROOT / "samples" / "starter"
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "starter"
+            new_space(folder, "Starter")
+            for name in (SOURCE, "voxels/world.vox", "voxels/foliage.vox"):
+                self.assertEqual((folder / name).read_bytes(), (sample / name).read_bytes(),
+                                 f"{name}: run python tools/build.py new-space samples/starter --title Starter --force")
+            with self.assertRaisesRegex(VoxSpaceError, "already exists"):
+                new_space(folder, "Again")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,4 +1,6 @@
-# Making a space in Blender
+# Making a space in Blender (other styles)
+
+**Voxel spaces are the default** way to make a space: `python tools/build.py new-space DIR` starts one, and a voxel editor or the voxel kit edits it ([voxel-spaces.md](voxel-spaces.md)). This guide is the manual setup for any other style.
 
 A space is a glTF scene (`.glb`) plus a `space.json` that names it. Anything that exports glTF works; this guide uses Blender 4.x, whose built-in glTF exporter needs no add-ons for anything below.
 

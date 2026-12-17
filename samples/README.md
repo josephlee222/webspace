@@ -6,15 +6,19 @@ Sample spaces used by tests, demos and the milestone gates. Each space is a fold
 | --- | --- |
 | [`plaza/`](plaza/) | M1 offline space, rebuilt in voxels (VX-3): walking, collision, stairs, ramps, spawn points, about 146k triangles. Its north gate is a portal to the gallery |
 | [`gallery/`](gallery/) | M3 second space: rebuilt in voxels (VX-4): an art gallery with a portal back to the plaza and a same-space link to its mezzanine, about 60k triangles |
+| [`starter/`](starter/) | The new-space template (`python tools/build.py new-space samples/starter --title Starter`), built from its voxel source (`voxspace.json` + `voxels/*.vox`) with colliders made from the cubes; about 16k triangles |
 | [`gate/`](gate/) | Two wsd configs that serve plaza and gallery from different servers (Gate M3) |
 
-Serve them all locally with `cd server && go run ./cmd/wsd serve --dir ../samples`. Generators share `tools/gltfgen/spacegen.py` (`SpaceScene`: meshes per material, OMI colliders, spawn points, OMI_link portals) and `python tools/build.py assets` runs every `samples/*/generate.py`.
+Serve them all locally with `cd server && go run ./cmd/wsd serve --dir ../samples`. Generators share `tools/gltfgen/spacegen.py` (`SpaceScene`: meshes per material, OMI colliders, spawn points, OMI_link portals) and `python tools/build.py assets` runs every `samples/*/generate.py` and builds every voxel source (`samples/*/voxspace.json`).
+
+New spaces are voxel spaces ([docs/voxel-spaces.md](../docs/voxel-spaces.md)): a source folder that a voxel editor can open, or a generator on the kit below. `generate.py --export-voxspace DIR` saves a generated sample as an editable source. Other styles are set up by hand ([docs/authoring.md](../docs/authoring.md)).
 
 ## Voxel spaces
 
 The voxel kit in `tools/gltfgen` (voxel plan) builds spaces out of cubes:
 
 - `voxel.py`: a `Palette` of named sRGB colours (material `voxel`, `water` or `glow`) and a `VoxelGrid` filled with brushes (`box`, `cylinder`, `ring`, `ellipsoid` with leafy `holes`, `cone`, `slope`, `extrude` for pictures drawn with characters) and patterns (`bricks`, `planks`, `slabs`, `stripes`, `noise`, `checker`). Integer maths only, so the bytes match on every OS. `downsampled()` makes a coarser copy for far away. `region(p0, p1, mask)` fills any shape you can write as a numpy mask over world positions (`units()` turns metres into the doubled cube units it uses).
+- `voxspace.py`: voxel space sources: `voxspace.json` plus one MagicaVoxel `.vox` per layer, built with `build.py space`; `new_space()` is the starter template, `auto_boxes()` makes colliders from cubes.
 - `voxfont.py`: a 3 x 5 block font (`text_rows`, `text_width`) for signs, used by the plaza's WELCOME and the gallery's PLAZA.
 - `voxmesh.py`: merges same-coloured faces into large quads, bakes corner shading into the vertex colours and cuts the mesh into 16 m chunks.
 - `vox_import.py`: reads MagicaVoxel / Goxel `.vox` files and `stamp()`s a model into a grid, turned in quarter turns.

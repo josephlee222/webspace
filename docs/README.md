@@ -2,12 +2,13 @@
 
 See the build plan linked in the root README.
 
-New here? Start with [getting-started.md](getting-started.md) (host a space in about 10 minutes), then [authoring.md](authoring.md) (make one in Blender).
+New here? Start with [getting-started.md](getting-started.md) (host a space in about 10 minutes), then [voxel-spaces.md](voxel-spaces.md) (make one: voxel spaces are the default).
 
 | Doc | Covers |
 | --- | --- |
 | [getting-started.md](getting-started.md) | Install wsd, publish a space, open it from a phone |
-| [authoring.md](authoring.md) | Blender to space: scale, colliders, spawn points, portals, space.json, packing |
+| [voxel-spaces.md](voxel-spaces.md) | Voxel spaces (the default): `new-space`, editing `.vox` layers, the `voxspace.json` format, the voxel kit |
+| [authoring.md](authoring.md) | Other styles, by hand (Blender to space): scale, colliders, spawn points, portals, space.json, packing |
 | [protocol.md](protocol.md) | Addresses, manifest discovery, scenes, crash reports, versioning |
 | [releasing.md](releasing.md) | Version, tags, release files, signing secrets |
 | [portals.md](portals.md) | Portals and links between spaces |

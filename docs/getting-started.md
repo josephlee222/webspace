@@ -33,7 +33,9 @@ The smallest `space.json`:
 }
 ```
 
-wsd fills in the file hashes and sizes when it serves the manifest, so you never write them by hand. For a scene, export one from Blender ([authoring.md](authoring.md)), or copy `samples/plaza` after running `python tools/build.py assets`.
+wsd fills in the file hashes and sizes when it serves the manifest, so you never write them by hand.
+
+The quickest way to a scene is a voxel space: `python tools/build.py new-space spaces/lobby --title Lobby` writes a starter space (lawn, path, lamp, pond, tree) with its `scene.glb` and `space.json`, which you then edit in a voxel editor ([voxel-spaces.md](voxel-spaces.md)). Other styles are a manual setup: export a scene from Blender and write `space.json` yourself ([authoring.md](authoring.md)).
 
 Check the folder: `wsd validate spaces/lobby`. It lists every problem (missing files, glTF extensions the app can't read, more triangles, draw calls or texture memory than a 2020 phone handles) and exits non-zero when there is one.
 
@@ -82,7 +84,8 @@ A second person who opens the same address joins the same room; you see each oth
 
 | Doc | For |
 | --- | --- |
-| [authoring.md](authoring.md) | Making spaces in Blender: scale, colliders, spawn points, portals, packing |
+| [voxel-spaces.md](voxel-spaces.md) | Making voxel spaces (the default): the starter template, editing in a voxel editor, the source format |
+| [authoring.md](authoring.md) | Other styles, set up by hand in Blender: scale, colliders, spawn points, portals, packing |
 | [hosting.md](hosting.md) | HTTPS, proxies, the admin page |
 | [protocol.md](protocol.md) | What clients and servers exchange (for writing another client or server) |
 | [packing.md](packing.md) | Smaller downloads with meshopt and KTX2 |

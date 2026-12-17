@@ -171,8 +171,36 @@ def cmd_assets(check: bool = False, city: bool = False) -> None:
         if gen.parent.name in HEAVY_SAMPLES and not city:
             continue
         run(py, gen, *(["--check"] if check else []))
+    for source in sorted((ROOT / "samples").glob("*/voxspace.json")):
+        run(py, VOXSPACE, "build", source.parent, *(["--check"] if check else []))
     bundle_plaza(packed=False)
     run(py, CLIENT / "avatar" / "models" / "generate.py")
+
+
+VOXSPACE = ROOT / "tools" / "gltfgen" / "voxspace.py"
+
+
+def cmd_space(folders: list[Path], check: bool) -> None:
+    """Builds voxel space sources (voxspace.json + voxels/*.vox) into
+    scene.glb + space.json; docs/voxel-spaces.md."""
+    ensure_gltfgen_deps()
+    for folder in folders:
+        run(sys.executable, VOXSPACE, "build", folder, *(["--check"] if check else []))
+
+
+def cmd_new_space(folder: Path, title: str, size: float, voxel: float, force: bool) -> None:
+    """Writes the starter voxel space into FOLDER and builds it."""
+    ensure_gltfgen_deps()
+    run(sys.executable, VOXSPACE, "new", folder, "--title", title, "--size", str(size), "--voxel", str(voxel),
+        *(["--force"] if force else []))
+    print(f"next: edit {folder / 'voxels'}/*.vox in Goxel or MagicaVoxel (or {folder / 'voxspace.json'}), then\n"
+          f"  python tools/build.py space {folder}\n  python tools/build.py shots {folder}")
+
+
+def _space_folder(name: str) -> Path:
+    """A sample name (samples/NAME) or a path to a space folder."""
+    folder = ROOT / "samples" / name
+    return folder if folder.is_dir() and "/" not in name and "\\" not in name else Path(name).resolve()
 
 
 def bundle_plaza(packed: bool) -> None:
@@ -765,17 +793,21 @@ def cmd_shots(spaces: list[str], out: Path, size: str) -> None:
     if not lib:
         sys.exit("shots: build the library first (python tools/build.py native)")
     width, height = (int(v) for v in size.lower().split("x"))
-    names = spaces or [p.parent.name for p in sorted((ROOT / "samples").glob("*/generate.py"))
+    names = spaces or [p.parent.name for p in sorted([*(ROOT / "samples").glob("*/generate.py"),
+                                                      *(ROOT / "samples").glob("*/voxspace.json")])
                        if p.parent.name not in HEAVY_SAMPLES]
     out.mkdir(parents=True, exist_ok=True)
     g = godot()
     subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
     script = ROOT / "tools" / "shots" / "shots.gd"
     for name in names:
-        folder = ROOT / "samples" / name
-        if not (folder / "generate.py").exists():
-            sys.exit(f"shots: no sample space named {name}")
-        run(sys.executable, folder / "generate.py")
+        folder = _space_folder(name)
+        if (folder / "generate.py").exists():
+            run(sys.executable, folder / "generate.py")
+        elif (folder / "voxspace.json").exists():
+            run(sys.executable, VOXSPACE, "build", folder)
+        else:
+            sys.exit(f"shots: {name} is neither a sample space nor a folder with generate.py or voxspace.json")
         views = folder / "views.json"
         if not views.exists():
             print(f"shots: {name} lists no views (SpaceScene.view); skipped")
@@ -1201,7 +1233,7 @@ def main() -> None:
     gl.add_argument("-o", "--out", type=Path, default=BUILD / "gallery", help="screenshot folder (default: build/gallery)")
 
     sh = sub.add_parser("shots", help="render sample spaces from their generators' cameras (PR pictures)")
-    sh.add_argument("spaces", nargs="*", help="sample names (default: every sample but the city)")
+    sh.add_argument("spaces", nargs="*", help="sample names or space folders (default: every sample but the city)")
     sh.add_argument("-o", "--out", type=Path, default=BUILD / "shots", help="pictures and stats (default: build/shots)")
     sh.add_argument("--size", default="1280x720", help="picture size, WIDTHxHEIGHT (default 1280x720)")
 
@@ -1213,6 +1245,15 @@ def main() -> None:
     sub.add_parser("lint", help="gdlint and the UI structure rules (UiLint, ArchLint, StringLint)")
     st = sub.add_parser("strings", help="check the translation template client/i18n/messages.pot")
     st.add_argument("--update", action="store_true", help="rewrite the template from the UI scripts")
+    sp = sub.add_parser("space", help="build voxel space sources (voxspace.json + .vox) into scene.glb + space.json")
+    sp.add_argument("folders", nargs="+", type=Path)
+    sp.add_argument("--check", action="store_true", help="fail if a committed space.json is stale")
+    nsp = sub.add_parser("new-space", help="start a voxel space from the starter template (docs/voxel-spaces.md)")
+    nsp.add_argument("folder", type=Path)
+    nsp.add_argument("--title", default="My space")
+    nsp.add_argument("--size", type=float, default=32.0, help="lawn width in metres, 16 to 128 (default 32)")
+    nsp.add_argument("--voxel", type=float, default=0.25, help="cube size in metres (default 0.25)")
+    nsp.add_argument("--force", action="store_true", help="overwrite an existing voxspace.json")
     ns = sub.add_parser("new-screen", help="scaffold a screen: view, model, route and test (docs/ui.md)")
     ns.add_argument("name", help="lower_snake_case, like bookmarks")
     ns.add_argument("--layer", default="PAGE", choices=["SHEET", "PAGE", "DIALOG", "MENU"],
@@ -1268,6 +1309,10 @@ def main() -> None:
             cmd_lint()
         case "strings":
             cmd_strings(args.update)
+        case "space":
+            cmd_space(args.folders, args.check)
+        case "new-space":
+            cmd_new_space(args.folder, args.title, args.size, args.voxel, args.force)
         case "new-screen":
             cmd_new_screen(args.name, args.layer)
         case "package":

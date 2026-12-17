@@ -293,16 +293,36 @@ CHUNK_TRI_MAX = 40_000
 
 def run(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tuple[int, int], doc: str = "",
         chunk_tri_max: int = CHUNK_TRI_MAX) -> int:
-    """Command line for a generator: builds the scene, checks the triangle
-    budget (the whole file, and each voxel chunk), writes scene.glb and
-    space.json (or, with --check, fails if the committed space.json is
-    stale). `manifest` is everything but "scene"; the views for `build.py
-    shots` go to views.json (not committed)."""
+    """Command line for a generator: builds the scene and writes it with
+    write_space(). --check fails if the committed space.json is stale;
+    --export-voxspace DIR also saves the scene as an editable voxel space
+    source (voxspace.py: voxspace.json + .vox layers) that `build.py space`
+    builds without the generator."""
     ap = argparse.ArgumentParser(description=(doc or "Generate a sample space").splitlines()[0])
     ap.add_argument("--check", action="store_true", help="fail if the committed space.json does not match")
+    ap.add_argument("--export-voxspace", metavar="DIR", type=Path,
+                    help="also save the scene as a voxel space source folder (voxspace.json + .vox layers)")
     args = ap.parse_args()
 
     scene.build()
+    code = write_space(scene, folder, manifest, tri_range, check=args.check,
+                       generator=f"webspace samples/{folder.name}/generate.py", chunk_tri_max=chunk_tri_max,
+                       fix_hint=f"run samples/{folder.name}/generate.py and commit it")
+    if code == 0 and args.export_voxspace:
+        from voxspace import export_scene
+        for note in export_scene(scene, manifest, args.export_voxspace, tri_max=tri_range[1]):
+            print(f"  note: {note}")
+        print(f"{scene.name}: voxel space source in {args.export_voxspace}")
+    return code
+
+
+def write_space(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tuple[int, int], check: bool = False,
+                generator: str = "webspace", chunk_tri_max: int = CHUNK_TRI_MAX, fix_hint: str = "") -> int:
+    """Checks the triangle budget of a built scene (the whole file, and each
+    voxel chunk), writes scene.glb and space.json into `folder` (or, with
+    check, fails if the committed space.json is stale). `manifest` is
+    everything but "scene"; the views for `build.py shots` go to views.json
+    (not committed)."""
     tris = scene.triangles
     if not tri_range[0] <= tris <= tri_range[1]:
         print(f"{scene.name}: {tris} triangles, outside the {tri_range[0]}-{tri_range[1]} budget", file=sys.stderr)
@@ -316,22 +336,22 @@ def run(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tuple[int, i
             return 1
         print(f"  {layer['name']}: {sum(per_chunk.values())} triangles in {len(per_chunk)} chunks "
               f"(largest {worst[1]}), {layer['grid'].voxel} m cubes")
-    glb = scene.to_glb(f"webspace samples/{folder.name}/generate.py")
+    glb = scene.to_glb(generator)
     m = {"format": "webspace/1"}
     m.update({k: v for k, v in manifest.items() if k in ("title", "description")})
     m["scene"] = {"url": "scene.glb", "sha256": hashlib.sha256(glb).hexdigest(), "bytes": len(glb)}
     m.update({k: v for k, v in manifest.items() if k not in m})
     text = json.dumps(m, indent=2) + "\n"
 
+    folder.mkdir(parents=True, exist_ok=True)
     (folder / "scene.glb").write_bytes(glb)
     if scene.views:
         (folder / "views.json").write_text(json.dumps({"space": folder.name, "views": scene.views}, indent=2) + "\n",
                                            encoding="utf-8", newline="\n")
     target = folder / "space.json"
-    if args.check:
+    if check:
         if not target.exists() or target.read_text(encoding="utf-8") != text:
-            print(f"{scene.name}: space.json is stale; run samples/{folder.name}/generate.py and commit it",
-                  file=sys.stderr)
+            print(f"{scene.name}: space.json is stale; {fix_hint or 'build it again'}", file=sys.stderr)
             return 1
     else:
         target.write_text(text, encoding="utf-8", newline="\n")

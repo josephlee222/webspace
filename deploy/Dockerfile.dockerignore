@@ -1,5 +1,8 @@
 # Only what deploy/Dockerfile copies.
 *
+!VERSION
+!tools/build.py
+!tools/pack/
 !server/
 !proto/go/
 !samples/

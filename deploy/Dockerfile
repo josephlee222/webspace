@@ -6,31 +6,50 @@
 # your own next to the samples. The host's reverse proxy should terminate
 # HTTPS: clients only open public spaces over https://.
 
-FROM python:3.13-slim AS samples
+# Samples are packed (meshopt geometry, KTX2 textures; build plan M5.3):
+# about a quarter of the download. Apps from 0.1.0 on read packed spaces.
+# gltfpack from source, so the image builds on any host (release binaries
+# are x86-64 only; Coolify hosts are often ARM64). Same version as
+# tools/build.py (VERSIONS.md): meshoptimizer v1.3 with BasisU from
+# zeux/basis_universal's gltfpack branch, as upstream builds its releases.
+FROM --platform=$BUILDPLATFORM debian:bookworm-slim AS gltfpack
+ARG MESHOPT_COMMIT=9e1f07b159d3cb777f1c67ed31fc11fd117986f4
+ARG BASISU_COMMIT=88e813c46b3ff42e56ef947b3fa11eeee7a504b0
+RUN apt-get update -q && apt-get install -y -q --no-install-recommends ca-certificates git cmake make g++ \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /b
+RUN git init -q meshoptimizer && git -C meshoptimizer fetch -q --depth 1 https://github.com/zeux/meshoptimizer.git "$MESHOPT_COMMIT" \
+ && git -C meshoptimizer checkout -q FETCH_HEAD \
+ && git init -q basis_universal && git -C basis_universal fetch -q --depth 1 https://github.com/zeux/basis_universal.git "$BASISU_COMMIT" \
+ && git -C basis_universal checkout -q FETCH_HEAD \
+ && cmake -S meshoptimizer -B out -DCMAKE_BUILD_TYPE=Release -DMESHOPT_BUILD_GLTFPACK=ON \
+      -DMESHOPT_GLTFPACK_BASISU_PATH=/b/basis_universal \
+ && cmake --build out --target gltfpack -j "$(nproc)" \
+ && out/gltfpack -v
+
+# Generated and packed on the build host: the output is the same on every arch.
+FROM --platform=$BUILDPLATFORM python:3.13-slim AS samples
+COPY --from=gltfpack /b/out/gltfpack /usr/local/bin/gltfpack
+ENV GLTFPACK=/usr/local/bin/gltfpack
 WORKDIR /src
+COPY tools/build.py tools/build.py
+COPY tools/pack tools/pack
 COPY tools/gltfgen tools/gltfgen
 COPY samples samples
 # The M5 city (hundreds of MB) has its own image: deploy/city.Dockerfile.
 RUN for g in samples/*/generate.py; do case "$g" in samples/city/*) continue;; esac; python3 "$g" || exit 1; done \
- && mkdir -p /out/spaces \
- && for d in samples/*/; do \
-      [ -f "$d/space.json" ] || continue; \
-      [ "$d" = "samples/city/" ] && continue; \
-      name=$(basename "$d"); mkdir -p "/out/spaces/$name"; \
-      cp "$d/space.json" "/out/spaces/$name/"; \
-      find "$d" -maxdepth 1 -type f \( -name '*.glb' -o -name '*.png' -o -name '*.jpg' -o -name '*.ktx2' -o -name '*.webp' \) \
-        -exec cp {} "/out/spaces/$name/" \; ; \
-    done
+ && python3 tools/build.py pack -o /out/spaces
 
 FROM --platform=$BUILDPLATFORM golang:1.27 AS build
-ARG TARGETOS TARGETARCH VERSION=0.1.0-dev
+ARG TARGETOS TARGETARCH VERSION=
 WORKDIR /src/server
+COPY VERSION /src/VERSION
 COPY proto/go /src/proto/go
 COPY server/go.mod server/go.sum ./
 RUN go mod download
 COPY server/ .
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/wsd ./cmd/wsd
+RUN v="${VERSION:-$(cat /src/VERSION)}" && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
+    go build -trimpath -ldflags "-s -w -X main.version=${v}" -o /out/wsd ./cmd/wsd
 
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/wsd /usr/local/bin/wsd

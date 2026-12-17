@@ -9,7 +9,7 @@ extends ScrollContainer
 ## Section titles, in order (tests check each is present).
 const SECTIONS := [
 	"Text", "Buttons", "Icon and round buttons", "Segments and tabs", "Fields", "Rows", "Lists",
-	"Cards", "Feedback", "People and badges", "Overlays",
+	"Cards", "Feedback", "People and badges", "Overlays", "Keys and world chips", "Tiles and sections",
 ]
 
 var column: VBoxContainer
@@ -39,6 +39,8 @@ func _init() -> void:
 	_feedback()
 	_people()
 	_overlays()
+	_keys()
+	_tiles()
 
 
 func _section(title: String) -> VBoxContainer:
@@ -118,6 +120,8 @@ func _segments() -> void:
 	var browser := TabRow.make(["Plaza", "A gallery with a very long name", "City"], 1)
 	browser.closable = true
 	browser.max_tab_dp = 180.0
+	browser.set_tab_lead(0, &"dot", Color("3a6ea5"))
+	browser.set_tab_lead(2, &"loading")
 	s.add_child(browser)
 
 
@@ -149,6 +153,12 @@ func _fields() -> void:
 	chat.placeholder = "Say something"
 	chat.set_action(&"send", "Send", func() -> void: pass, true)
 	s.add_child(chat)
+	# Read only (v0.2): selectable and copyable, no clear button.
+	var address := TextField.new()
+	address.label_text = "Address"
+	address.text = "https://webspace.cat2.link/plaza"
+	address.read_only = true
+	s.add_child(address)
 
 
 func _rows() -> void:
@@ -245,6 +255,15 @@ func _feedback() -> void:
 	chips.add_child(StatusChip.make("Offline", &"", &"muted"))
 	chips.add_child(StatusChip.make("Blocked", &"file-warning", &"danger"))
 	chips.add_child(StatusChip.make("Another server", &"route", &"accent"))
+	chips.add_child(StatusChip.make("Right", &"check", &"good"))
+	var small := StatusChip.make("Default", &"", &"accent")
+	small.small = true
+	chips.add_child(small)
+	# A big icon in a tinted disc (v0.2): error pages, quiz answers.
+	var discs := _flow(s)
+	discs.add_child(IconDisc.of(&"check", &"good"))
+	discs.add_child(IconDisc.of(&"wifi-off", &"danger"))
+	discs.add_child(IconDisc.of(&"info", &"accent", 48.0, 24.0))
 	s.add_child(EmptyState.make(&"history", "No spaces yet", "Spaces you open show up here.", "Open the plaza"))
 
 
@@ -280,11 +299,93 @@ func _overlays() -> void:
 			{id = &"star", text = "Bookmark", icon = &"star"},
 			{id = &"remove", text = "Remove", icon = &"trash-2", destructive = true},
 		], "Plaza").open_at(f))
+	_overlay_button(f, "Menu with keys", func() -> void:
+		var m := Menu.make([
+			{id = &"tab", text = "New tab", icon = &"plus", shortcut = "Ctrl+T"},
+			{id = &"share", text = "Share", icon = &"share-2", shortcut = "Ctrl+Shift+S"},
+			{id = &"settings", text = "Settings", icon = &"settings", shortcut = "Ctrl+,"},
+		])
+		m.set_header("Plaza", "webspace.cat2.link", _sample_picture())
+		m.open_at(f))
+	_overlay_button(f, "Popover", func() -> void:
+		var head := SheetHeader.make("Connection is not secure", "plaza", false, false)
+		head.title_is_data(false)
+		var body := B.vbox(&"", [head, Text.wrapped("Anyone on the network can see what this space sends."),
+			B.section("Address", [_read_only_field("http://webspace.cat2.link/plaza")])])
+		Popover.show_at(f, body))
+	_overlay_button(f, "Side sheet", func() -> void:
+		var sheet := Sheet.new()
+		sheet.edge = Sheet.Edge.LEFT
+		sheet.side_width = UiTokens.SIDE_SHEET
+		sheet.title = "Chat"
+		sheet.header.eyebrow = "Plaza"
+		sheet.header.add_action("Clear", func() -> void: pass)
+		sheet.content.add_child(Text.wrapped("A full-height side panel; the world stays visible beside it."))
+		sheet.closed.connect(func() -> void: sheet.queue_free.call_deferred())
+		f.get_tree().root.add_child(sheet)
+		sheet.open())
 	_overlay_button(f, "Snackbar", func() -> void: Snackbar.say("Bookmark removed", "Undo", func() -> void: pass))
 	_overlay_button(f, "Page", func() -> void:
 		var body := VBoxContainer.new()
 		body.add_child(Text.wrapped("A pushed page with a header and Back. Back, Esc and gamepad B pop it."))
 		PageStack.shared().push("Pushed page", body))
+
+
+func _read_only_field(text: String) -> TextField:
+	var t := TextField.new()
+	t.text = text
+	t.read_only = true
+	return t
+
+
+func _keys() -> void:
+	var s := _section("Keys and world chips")
+	var f := _flow(s)
+	f.add_child(KeyCap.parse("Ctrl+T"))
+	f.add_child(KeyCap.parse("Ctrl+Shift+C"))
+	f.add_child(KeyCap.make(["Esc"]))
+	f.add_child(KeyCap.for_action(&"jump"))
+	# Over the world: a dark scrim chip with a key or an icon.
+	var world := PanelContainer.new()
+	world.add_theme_stylebox_override(&"panel", _world_box())
+	var chips := _flow(world)
+	var press := ScrimChip.make("Press to open the door")
+	press.set_keys(["E"])
+	chips.add_child(press)
+	chips.add_child(ScrimChip.make("3 people here", &"users"))
+	s.add_child(world)
+
+
+## A stand-in for the 3D world behind world chips.
+func _world_box() -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color("6d9bc3")
+	box.set_corner_radius_all(roundi(Ui.dp(UiTokens.RADIUS_LG)))
+	box.set_content_margin_all(Ui.dp(UiTokens.SPACE_LG))
+	return box
+
+
+func _tiles() -> void:
+	var s := _section("Tiles and sections")
+	var grid := TileGrid.new()
+	grid.add_tile(Tile.make(&"robot", "Robot", "Default", _sample_picture()))
+	grid.add_tile(Tile.make(&"fox", "Fox"))
+	grid.add_tile(Tile.make(&"mine", "My avatar", "Imported"))
+	grid.add_add_tile("Import", "A .vrm or .glb file")
+	grid.selected_id = &"robot"
+	s.add_child(grid)
+	var list := ListView.new()
+	list.custom_minimum_size.y = Ui.dp(240)
+	list.key = &"id"
+	list.section_of = func(it: Dictionary) -> String: return it.day
+	list.row_builder = func(it: Dictionary) -> Control: return ListRow.make(it.title, it.host, &"history")
+	list.set_items([
+		{id = 1, day = "Today", title = "Plaza", host = "webspace.cat2.link"},
+		{id = 2, day = "Today", title = "Gallery", host = "gallery.cat2.link"},
+		{id = 3, day = "Yesterday", title = "City", host = "city.cat2.link"},
+	])
+	s.add_child(list)
+	s.add_child(B.section("Appearance", [ToggleRow.new("Space colours", true)]))
 
 
 func _overlay_button(parent: Control, text: String, action: Callable) -> Button:

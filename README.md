@@ -21,6 +21,7 @@ A browser for self-hosted 3D spaces. Type a URL, the client downloads a space fr
 
 - [Initial backend and client spec](https://claude.ai/artifact/9Qdsu9GqcEvxBHnnHD1yfQ)
 - [Build plan (milestones M0 to M6)](https://claude.ai/artifact/YRBisFWSAbAzbUVZQ6n5VE)
+- [v0.2 build plan (milestones M7 to M11)](https://claude.ai/artifact/X7AWvq17KxZdZwRPufkCvT)
 
 ## Build
 

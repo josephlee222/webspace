@@ -7,7 +7,7 @@ extends Control
 ##
 ##     var chip := StatusChip.make("Not secure", &"lock-open", &"warn")
 
-## Palette colour: &"warn", &"danger", &"accent" or &"muted".
+## Palette colour: &"good", &"warn", &"danger", &"accent" or &"muted".
 var tone := &"muted":
 	set(v):
 		tone = v
@@ -26,8 +26,20 @@ var icon_name := &"":
 		update_minimum_size()
 		queue_redraw()
 
+## The small size (v0.2 M7-A): tags on tiles and list rows ("Default",
+## "Custom", "Imported").
+var small := false:
+	set(v):
+		small = v
+		update_minimum_size()
+		queue_redraw()
+
 const HEIGHT_DP := 24.0
 const ICON_DP := 14.0
+const PAD_DP := 10.0
+const SMALL_HEIGHT_DP := 18.0
+const SMALL_ICON_DP := 12.0
+const SMALL_PAD_DP := 6.0
 const FILL_ALPHA := 0.16
 
 
@@ -49,6 +61,18 @@ func _ready() -> void:
 	Ui.colors_changed.connect(queue_redraw)
 
 
+func _height() -> float:
+	return Ui.dp(SMALL_HEIGHT_DP if small else HEIGHT_DP)
+
+
+func _icon_dp() -> float:
+	return SMALL_ICON_DP if small else ICON_DP
+
+
+func _pad() -> float:
+	return Ui.dp(SMALL_PAD_DP if small else PAD_DP)
+
+
 func _font() -> Font:
 	return get_theme_font(&"font", &"Label")
 
@@ -62,27 +86,26 @@ func _text_width() -> float:
 
 
 func _get_minimum_size() -> Vector2:
-	var pad := Ui.dp(UiTokens.SPACE_SM + 2)
-	var w := pad * 2.0 + _text_width()
+	var w := _pad() * 2.0 + _text_width()
 	if icon_name != &"":
-		w += Ui.dp(ICON_DP) + (Ui.dp(UiTokens.SPACE_XS) if text != "" else 0.0)
-	return Vector2(w, Ui.dp(HEIGHT_DP))
+		w += Ui.dp(_icon_dp()) + (Ui.dp(UiTokens.SPACE_XS) if text != "" else 0.0)
+	return Vector2(w, _height())
 
 
 func _draw() -> void:
 	var c := Ui.color(tone)
-	var h := Ui.dp(HEIGHT_DP)
+	var h := _height()
 	var y0 := (size.y - h) * 0.5
 	var pill := StyleBoxFlat.new()
 	pill.bg_color = Color(c, FILL_ALPHA)
 	pill.set_corner_radius_all(roundi(h * 0.5))
 	draw_style_box(pill, Rect2(0, y0, size.x, h))
-	var x := Ui.dp(UiTokens.SPACE_SM + 2)
+	var x := _pad()
 	if icon_name != &"":
-		var icon := Ui.icon(icon_name, ICON_DP)
+		var icon := Ui.icon(icon_name, _icon_dp())
 		if icon:
 			draw_texture(icon, Vector2(x, y0 + (h - icon.get_size().y) * 0.5).round(), c)
-			x += Ui.dp(ICON_DP + UiTokens.SPACE_XS)
+			x += Ui.dp(_icon_dp() + UiTokens.SPACE_XS)
 	if text != "":
 		var font := _font()
 		var fs := _font_size()

@@ -29,6 +29,8 @@ enum Kind {
 	DROP,  ## fade + from 16 dp above (toasts)
 	POP,  ## fade + scale from 96% around the pivot (menus, loading card)
 	NUDGE,  ## fade + 8 dp up (chat lines)
+	SIDE_LEFT,  ## from the left edge, by its own width (left side sheets)
+	SIDE_RIGHT,  ## from the right edge, by its own width (right side sheets)
 }
 
 ## Effective setting: the user's choice, else the OS's.
@@ -237,6 +239,9 @@ func _offset(node: CanvasItem, kind: Kind) -> Array:
 		Kind.SHEET:
 			var h: float = node.size.y if node is Control and node.size.y > 0.0 else 64.0 * d
 			return [Vector2(0, h), Vector2.ONE]
+		Kind.SIDE_LEFT, Kind.SIDE_RIGHT:
+			var w: float = node.size.x if node is Control and node.size.x > 0.0 else 64.0 * d
+			return [Vector2(-w if kind == Kind.SIDE_LEFT else w, 0), Vector2.ONE]
 		Kind.POP:
 			if node is Control:
 				node.pivot_offset = node.size * 0.5

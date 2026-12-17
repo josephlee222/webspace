@@ -67,8 +67,8 @@ func test_every_menu_item_has_a_working_shortcut() -> void:
 			continue
 		assert_true(Commands.LIST.has(id), "%s is a command" % id)
 		assert_eq(Commands.match_event(Commands.event(id)), id, "%s shortcut matches it" % id)
-		var shortcut := menu.button(id).get_child(0) as Label
-		assert_eq(shortcut.text, Commands.shortcut_text(id), "%s shows its shortcut" % id)
+		var shortcut := menu.button(id).get_node(^"Shortcut") as KeyCap
+		assert_eq(shortcut.keys, KeyCap.split(Commands.shortcut_text(id)), "%s shows its shortcut" % id)
 		menu.pick(id)
 		assert_signal_emitted_with_parameters(menu.model, "command", [id])
 	var ids := {}

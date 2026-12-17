@@ -107,12 +107,8 @@ msgstr ""
 msgid "BSD-2-Clause or CC0"
 msgstr ""
 
-#: app/commands.gd:13 screens/settings/settings_screen.gd:134 ui/kit/page_stack.gd:85 input/input_remap.gd:170
+#: app/commands.gd:13 screens/settings/settings_screen.gd:134 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:38
 msgid "Back"
-msgstr ""
-
-#: hud/space_toolbar.gd:37
-msgid "Bar"
 msgstr ""
 
 #: app/commands.gd:18 screens/address/address_model.gd:16
@@ -135,7 +131,7 @@ msgstr ""
 msgid "Bookmarks"
 msgstr ""
 
-#: screens/error/error_screen.gd:76
+#: screens/error/error_screen.gd:74
 msgid "Box"
 msgstr ""
 
@@ -222,11 +218,11 @@ msgstr ""
 msgid "Client engine"
 msgstr ""
 
-#: ui/kit/sheet.gd:36
+#: ui/kit/sheet_header.gd:46
 msgid "Close"
 msgstr ""
 
-#: ui/kit/tab_row.gd:142
+#: ui/kit/tab_row.gd:150
 #, c-format
 msgid "Close %s"
 msgstr ""
@@ -235,16 +231,12 @@ msgstr ""
 msgid "Close chat"
 msgstr ""
 
-#: app/commands.gd:24 ui/kit/tab_row.gd:142 ui/kit/tab_row.gd:185
+#: app/commands.gd:24 ui/kit/tab_row.gd:150 ui/kit/tab_row.gd:194
 msgid "Close tab"
 msgstr ""
 
 #: app/commands.gd:58
 msgid "Cmd"
-msgstr ""
-
-#: app/app_commands.gd:18
-msgid "Commands"
 msgstr ""
 
 #: app/error_catalog.gd:92
@@ -272,7 +264,7 @@ msgstr ""
 msgid "Copy link"
 msgstr ""
 
-#: screens/error/error_screen.gd:74
+#: screens/error/error_screen.gd:72
 msgid "Copy the details to send to the server's owner"
 msgstr ""
 
@@ -300,7 +292,7 @@ msgstr ""
 msgid "Dec"
 msgstr ""
 
-#: screens/error/error_screen.gd:63
+#: screens/error/error_screen.gd:61
 msgid "Details"
 msgstr ""
 
@@ -310,10 +302,6 @@ msgstr ""
 
 #: app/settings_schema.gd:92
 msgid "Developer tools"
-msgstr ""
-
-#: ui/kit/dialog.gd:52
-msgid "Dialog"
 msgstr ""
 
 #: ui/kit/banner.gd:68
@@ -446,7 +434,7 @@ msgstr ""
 msgid "Haptics"
 msgstr ""
 
-#: ui/kit/text_field.gd:201
+#: ui/kit/text_field.gd:209
 msgid "Hide password"
 msgstr ""
 
@@ -626,7 +614,7 @@ msgstr ""
 msgid "Mentions only"
 msgstr ""
 
-#: screens/menu/menu_screen.gd:33 hud/space_toolbar.gd:63 ui/kit/menu.gd:31 input/input_remap.gd:28
+#: screens/menu/menu_screen.gd:33 hud/space_toolbar.gd:63 input/input_remap.gd:28
 msgid "Menu"
 msgstr ""
 
@@ -681,10 +669,6 @@ msgstr ""
 
 #: screens/start/start_screen.gd:215
 msgid "Name"
-msgstr ""
-
-#: app/app_navigation.gd:37
-msgid "Navigation"
 msgstr ""
 
 #: ui/kit/badge.gd:62
@@ -797,10 +781,6 @@ msgstr ""
 msgid "Paused until you choose · step back to stay here"
 msgstr ""
 
-#: hud/chat/people_sheet.gd:14
-msgid "People"
-msgstr ""
-
 #: hud/chat/chat_panel.gd:291 hud/chat/chat_panel.gd:295 hud/chat/people_sheet.gd:15
 msgid "People here"
 msgstr ""
@@ -871,10 +851,6 @@ msgstr ""
 
 #: app/commands.gd:15 screens/address/address_model.gd:15
 msgid "Reload"
-msgstr ""
-
-#: screens/settings/remap_list.gd:34
-msgid "Remap"
 msgstr ""
 
 #: screens/start/start_screen.gd:188 hud/space_toolbar.gd:124
@@ -1036,12 +1012,8 @@ msgstr ""
 msgid "Show frame rate"
 msgstr ""
 
-#: ui/kit/text_field.gd:195 ui/kit/text_field.gd:201
+#: ui/kit/text_field.gd:203 ui/kit/text_field.gd:209
 msgid "Show password"
-msgstr ""
-
-#: ui/kit/snackbar.gd:83
-msgid "Snackbar"
 msgstr ""
 
 #: app/error_catalog.gd:142

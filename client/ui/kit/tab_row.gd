@@ -15,17 +15,24 @@ extends Control
 ## click or Delete on a focused tab closes it too, and `max_tab_dp` caps the tab width: long titles end
 ## in "…" and show in full as the tooltip. The row only asks to close
 ## (`tab_close_requested`); the owner calls remove_tab().
+##
+## set_tab_lead() puts a status in front of a tab's title (v0.2 M7-A): a
+## coloured dot (the space's colour, unread) or a spinner while it loads.
 
 signal tab_changed(index: int)
 signal tab_close_requested(index: int)
 
 const INDICATOR_DP := 3.0
+## The lead slot's size, and the dot's diameter, in dp.
+const LEAD_DP := 16.0
+const DOT_DP := 8.0
 
 var buttons: Array[Button] = []
 var _scroll: ScrollContainer
 var _row: HBoxContainer
 var _group := ButtonGroup.new()
 var _icons: Array[StringName] = []
+var _leads: Array[Dictionary] = []  # per tab: {kind, color}
 ## Close buttons on every tab (browser tabs).
 var closable := false:
 	set(v):
@@ -121,6 +128,7 @@ func add_tab(text: String, icon_name := &"", tip := "") -> Button:
 	_row.add_child(b)
 	buttons.append(b)
 	_icons.append(StringName(icon_name))
+	_leads.append({})
 	_set_close_button(b)
 	if buttons.size() == 1:
 		b.button_pressed = true
@@ -155,6 +163,7 @@ func remove_tab(i: int) -> void:
 	var b := buttons[i]
 	buttons.remove_at(i)
 	_icons.remove_at(i)
+	_leads.remove_at(i)
 	_row.remove_child(b)
 	b.queue_free()
 	for k in range(i, buttons.size()):
@@ -191,6 +200,50 @@ func _set_close_button(b: Button) -> void:
 		b.add_child(close)
 	elif not closable and close:
 		close.queue_free()
+
+
+## A status before tab `i`'s title: &"dot" (in `color`, or the accent),
+## &"loading" (a spinner) or &"" for none. It takes the icon's place.
+func set_tab_lead(i: int, kind: StringName, color := Color(0, 0, 0, 0)) -> void:
+	if i < 0 or i >= buttons.size():
+		return
+	_leads[i] = {} if kind == &"" else {kind = kind, color = color}
+	var b := buttons[i]
+	var old := b.get_node_or_null(^"Lead")
+	if old and (kind == &"" or old.get_meta(&"kind", &"") != kind):
+		b.remove_child(old)
+		old.queue_free()
+		old = null
+	if kind != &"" and old == null:
+		var lead: Control
+		if kind == &"loading":
+			var sp := Spinner.new()
+			sp.size_dp = LEAD_DP
+			lead = sp
+		else:
+			lead = Control.new()
+			lead.draw.connect(_draw_dot.bind(lead))
+		lead.name = "Lead"
+		lead.set_meta(&"kind", kind)
+		lead.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(lead)
+	var now := b.get_node_or_null(^"Lead") as Control
+	if now:
+		now.queue_redraw()
+	_refresh()
+
+
+## The lead kind of tab `i` (&"" for none).
+func tab_lead(i: int) -> StringName:
+	return _leads[i].get("kind", &"") if i >= 0 and i < _leads.size() else &""
+
+
+func _draw_dot(lead: Control) -> void:
+	var i := buttons.find(lead.get_parent())
+	if i < 0:
+		return
+	var c: Color = _leads[i].get("color", Color(0, 0, 0, 0))
+	lead.draw_circle(lead.size * 0.5, Ui.dp(DOT_DP) * 0.5, c if c.a > 0.0 else Ui.color(&"accent"), true, -1.0, true)
 
 
 func set_badge(i: int, count: int, dot := false) -> Badge:
@@ -288,7 +341,11 @@ func _refresh() -> void:
 	for i in buttons.size():
 		var b := buttons[i]
 		b.custom_minimum_size = Vector2(touch, touch)
-		b.icon = Ui.icon(_icons[i], 18) if _icons[i] != &"" else null
+		var lead := b.get_node_or_null(^"Lead") as Control
+		if lead:
+			b.icon = Ui.blank_icon(LEAD_DP)  # room for the lead, drawn over it
+		else:
+			b.icon = Ui.icon(_icons[i], 18) if _icons[i] != &"" else null
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if b.text != "" else HORIZONTAL_ALIGNMENT_CENTER
 		if max_tab_dp > 0.0:
 			# Fixed width, title cut with "…" (the tooltip has it whole).
@@ -305,6 +362,15 @@ func _refresh() -> void:
 		var close := b.get_node_or_null(^"Close") as IconButton
 		for state in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus", &"disabled"]:
 			b.remove_theme_stylebox_override(state)
+		if lead:
+			# Where the icon goes: the style's left margin, centred.
+			var left := b.get_theme_stylebox(&"normal").get_margin(SIDE_LEFT) if b.has_theme_stylebox(&"normal") else 0.0
+			var side := Ui.dp(LEAD_DP)
+			lead.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+			lead.offset_left = left
+			lead.offset_right = left + side
+			lead.offset_top = -side * 0.5
+			lead.offset_bottom = side * 0.5
 		if close:
 			close.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 			close.offset_left = -touch

@@ -22,9 +22,20 @@ func test_hud_fits_every_screen() -> void:
 		await _check(screen, SCREENS[screen])
 
 
+## Waits for the plaza to finish loading: a load that lands after the
+## banner is shown closes it (RoomNotice closes on `loaded`), which made the
+## overlap checks below race the loader on slow machines.
+func _await_space(main: Node) -> void:
+	for i in 600:
+		if main.runtime.current_root != null:
+			return
+		await wait_process_frames(1)
+	fail_test("the plaza did not load")
+
+
 func test_reconnect_banner_keeps_its_width_after_a_narrow_start() -> void:
-	# A wrapping message used to let the banner shrink to one word per line
-	# when its first layout saw a narrow width (seen on CI, 114 x 789 dp).
+	# A wrapping message could shrink the banner to one word per line when
+	# its first layout saw a narrow width; HudLayout now sets its width.
 	var vp := SubViewport.new()
 	vp.size = Vector2i(411, 891)
 	vp.disable_3d = true
@@ -32,7 +43,7 @@ func test_reconnect_banner_keeps_its_width_after_a_narrow_start() -> void:
 	var main: Node = load("res://shell/main.tscn").instantiate()
 	main.args_override = PackedStringArray(["--space=" + TestSamples.plaza_glb()])
 	vp.add_child(main)
-	await wait_process_frames(2)
+	await _await_space(main)
 	var banner: Banner = main.room_notice.banner
 	main.room_notice.show_problem("connection_lost", "")
 	Motion.finish_now(banner)
@@ -40,6 +51,7 @@ func test_reconnect_banner_keeps_its_width_after_a_narrow_start() -> void:
 	banner._fit()
 	main.hud.queue_arrange()
 	await wait_process_frames(3)
+	assert_true(banner.visible, "still showing")
 	var expect := minf(411.0 - 2.0 * Ui.dp(HudLayout.MARGIN), Ui.dp(HudLayout.BANNER_MAX_W))
 	assert_almost_eq(banner.size.x, expect, 1.0, "full width")
 	assert_lt(banner.size.y, Ui.dp(120), "a slim banner, not one word per line")
@@ -54,7 +66,7 @@ func _check(screen: String, spec: Dictionary) -> void:
 	var main: Node = load("res://shell/main.tscn").instantiate()
 	main.args_override = PackedStringArray(["--space=" + TestSamples.plaza_glb()])
 	vp.add_child(main)
-	await wait_process_frames(2)
+	await _await_space(main)
 	var safe: Vector4 = spec.safe
 	main.ui.margins = safe
 	main.ui.offset_left = safe.x
@@ -69,6 +81,7 @@ func _check(screen: String, spec: Dictionary) -> void:
 	main.room_notice.show_problem("connection_lost", "")
 	Motion.finish_now(main.room_notice.banner)
 	await wait_process_frames(3)
+	assert_true(main.room_notice.banner.visible, "%s: the banner shows" % screen)
 
 	var compact: bool = Ui.is_compact(vp)
 	assert_eq(compact, screen.begins_with("phone"), "%s: compact layout" % screen)

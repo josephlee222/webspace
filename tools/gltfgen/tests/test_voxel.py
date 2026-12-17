@@ -330,6 +330,10 @@ class SceneTest(unittest.TestCase):
         kinds = {m["name"]: m for m in doc["materials"]}
         self.assertEqual(kinds["voxel_water"]["alphaMode"], "BLEND")
         self.assertIn("emissiveFactor", kinds["voxel_glow"])
+        # A voxel-only scene has no plain meshes: no empty "Visual" group,
+        # because glTF forbids empty children arrays (EMPTY_ENTITY).
+        self.assertNotIn("Visual", names)
+        self.assertFalse([n["name"] for n in doc["nodes"] if n.get("children") == []])
 
     def test_same_bytes_every_time_and_everywhere(self):
         a, b = self._scene().to_glb("test"), self._scene().to_glb("test")
@@ -339,7 +343,7 @@ class SceneTest(unittest.TestCase):
         self.assertEqual(hashlib.sha256(a).hexdigest(), GOLDEN_SHA256)
 
 
-GOLDEN_SHA256 = "5f26af6708084fd0eab373cfe94f74b7bae822d91a15fc0335681f597d2468fb"
+GOLDEN_SHA256 = "f3637c5112e28639f0547bf45fc062e7be152440ac37d6d29ad668ac1266d11d"
 
 if __name__ == "__main__":
     unittest.main()

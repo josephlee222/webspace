@@ -178,7 +178,8 @@ class SpaceScene:
 
         visual = [add_node({"name": f"visual_{name}", "mesh": add_mesh(name, mesh, name)})
                   for name, mesh in self.meshes.items() if mesh.triangles]
-        roots.append(add_node({"name": "Visual", "children": visual}))
+        if visual:  # glTF forbids an empty children array (all-voxel spaces have none)
+            roots.append(add_node({"name": "Visual", "children": visual}))
 
         for layer in self.voxel_layers:
             chunks = self._voxel_mesh(layer)
@@ -201,7 +202,9 @@ class SpaceScene:
                 if prims:
                     meshes.append({"name": f"{layer['name']}_{cx}_{cz}", "primitives": prims})
                     children.append(add_node({"name": f"{layer['name']}_{cx}_{cz}", "mesh": len(meshes) - 1}))
-            node = {"name": layer["name"], "children": children}
+            node = {"name": layer["name"]}
+            if children:
+                node["children"] = children
             extras = {}
             if layer["from"] is not None:
                 extras["ws:visible_from"] = r(layer["from"])
@@ -237,8 +240,9 @@ class SpaceScene:
             if c["yaw"]:
                 node["rotation"] = yaw_quat(c["yaw"])
             col_children.append(add_node(node))
-        roots.append(add_node({"name": "Colliders", "children": col_children,
-                               "extensions": {"OMI_physics_body": {"motion": {"type": "static"}}}}))
+        if col_children:
+            roots.append(add_node({"name": "Colliders", "children": col_children,
+                                   "extensions": {"OMI_physics_body": {"motion": {"type": "static"}}}}))
 
         for s in self.spawns:
             roots.append(add_node({

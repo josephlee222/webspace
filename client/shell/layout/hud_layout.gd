@@ -18,6 +18,11 @@ extends Control
 ## On phones the chrome fades to 25% after 4 s without a touch on it while
 ## you explore, and comes back on a tap on it or in the top 48 dp. It stays
 ## up while a sheet or the portal card is open (hold()) and outside spaces.
+##
+## On larger screens the top row sits on a solid toolbar band (the chrome
+## colour, a hairline under it) like a desktop browser, so the bar reads as
+## part of the window rather than floating over the space, and clicks on it
+## never reach the space (mouse look).
 
 signal compact_changed(compact: bool)
 
@@ -51,11 +56,17 @@ var _idle := 0.0
 var _faded := false
 var _fade: Tween
 var _arrange_queued := false
+var _band: ColorRect
 
 
 func _init() -> void:
 	name = "HudLayout"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_band = ColorRect.new()
+	_band.name = "Toolbar"
+	_band.visible = false
+	_band.draw.connect(_draw_band_edge)
+	add_child(_band)  # first: behind every slot
 	for slot in Slot.values():
 		var c: Control
 		match slot:
@@ -76,6 +87,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	resized.connect(queue_arrange)
 	Ui.scale_changed.connect(func(_s: float) -> void: queue_arrange())
+	Ui.colors_changed.connect(_on_colors_changed)
+	_on_colors_changed()
 	queue_arrange()
 
 
@@ -174,6 +187,28 @@ func _set_alpha(a: float, duration: float) -> void:
 		_fade.tween_property(_slots[s], "modulate:a", a, Motion.REDUCED if Motion.reduce_motion else duration)
 
 
+## The toolbar band's rect (local; empty when it does not show).
+func toolbar_rect() -> Rect2:
+	return _band.get_rect() if _band.visible else Rect2()
+
+
+func _shows_any(box: Control) -> bool:
+	for c: Control in box.get_children():
+		if c.visible:
+			return true
+	return false
+
+
+func _on_colors_changed() -> void:
+	_band.color = Ui.color(&"chrome")
+	_band.queue_redraw()
+
+
+func _draw_band_edge() -> void:
+	var t := Ui.dp(1)
+	_band.draw_rect(Rect2(0.0, _band.size.y - t, _band.size.x, t), Ui.color(&"border"))
+
+
 ## Room the thumb cluster takes from the right edge (0 when none shows):
 ## bottom cards on phones keep clear of it.
 func thumb_clearance() -> float:
@@ -195,7 +230,13 @@ func _arrange() -> void:
 	var end_size := end.get_combined_minimum_size()
 	var top: Control = _slots[Slot.TOP]
 	var top_h := maxf(top.get_combined_minimum_size().y, end_size.y)
-	var y0 := top_inset + m
+	# Larger screens: a toolbar band with GAP above and below the row.
+	var band := not compact and _shows_any(top)
+	var y0 := top_inset + (gap if band else m)
+	_band.visible = band
+	if band:
+		_band.position = Vector2(0.0, top_inset)
+		_band.size = Vector2(w, top_h + 2.0 * gap)
 	end.position = Vector2(w - m - end_size.x, y0 + (top_h - end_size.y) * 0.5)
 	end.size = end_size
 	var end_w := end_size.x + gap if end_size.x > 0.0 else 0.0

@@ -14,6 +14,7 @@ import numpy as np
 from spacegen import SpaceScene
 from vox_import import VoxError, VoxModel, read_vox, stamp, write_vox
 from voxel import AIR, Palette, VoxelGrid, bricks, noise, planks, slabs, srgb_to_linear, stripes
+from voxfont import text_rows, text_width
 from voxmesh import AO_LEVELS, chunk_triangles, mesh_grid, triangles
 
 
@@ -121,6 +122,16 @@ class BrushTest(unittest.TestCase):
         g3.extrude(["a", "b"], {"a": "stone", "b": "dark"}, at=(0, 0, 0), plane="xz")
         self.assertEqual(g3.v[0, 0, 1], g3.palette["dark"], "rows go +z on the floor")
 
+    def test_region_uses_world_units(self):
+        g = grid()  # 0.25 m cubes from the origin
+        # A disc of radius 0.5 m around the world point (1, 0, 1), one layer.
+        r = g.units(0.5)
+        c = g.units(1.0)
+        n = g.region((0, 0, 0), (2, 0.25, 2), lambda u, v, w: (u - c) ** 2 + (w - c) ** 2 <= r * r, "stone")
+        self.assertEqual(n, 12)  # 4 x 4 cubes minus the 4 corners
+        self.assertEqual(g.v[g.index((1, 0, 1))], g.palette["stone"])
+        self.assertEqual(g.v[g.index((0.5, 0, 0.5))], AIR)
+
     def test_downsampled(self):
         g = grid()
         g.box((0, 0, 0), (0.5, 0.5, 0.5), "stone")
@@ -132,6 +143,18 @@ class BrushTest(unittest.TestCase):
         self.assertEqual(d.v[0, 0, 0], g.palette["stone"])
         self.assertEqual(d.v[1, 0, 0], g.palette["dark"])
         self.assertEqual(d.v[2, 0, 0], AIR)
+
+
+class FontTest(unittest.TestCase):
+    def test_text_rows(self):
+        rows = text_rows("Hi 1")
+        self.assertEqual(len(rows), 5)
+        self.assertEqual(len(rows[0]), text_width("HI 1"))
+        self.assertEqual(rows[0][:3], "#.#")
+        self.assertEqual(text_rows("L", mirror=True)[4], "###")
+        self.assertEqual(text_rows("L", mirror=True)[0], "..#")
+        with self.assertRaises(KeyError):
+            text_rows("?")
 
 
 class PatternTest(unittest.TestCase):

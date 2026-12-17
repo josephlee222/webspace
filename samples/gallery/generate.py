@@ -1,21 +1,35 @@
 #!/usr/bin/env python3
-"""Generate the "gallery" sample space.
+"""Generate the "gallery" sample space (voxel style, voxel plan VX-4).
 
-Writes samples/gallery/scene.glb and samples/gallery/space.json. Standard
-library only and byte-identical on every OS, like the plaza generator.
+Writes samples/gallery/scene.glb and samples/gallery/space.json. Built with
+the voxel kit in tools/gltfgen like the plaza, and byte-identical on every
+OS, so space.json can carry the scene's sha256.
 
     python3 samples/gallery/generate.py           # write scene.glb + space.json
     python3 samples/gallery/generate.py --check   # fail if space.json is stale
 
-The second sample space (build plan M3.7): a walled sculpture hall used by
-Gate M3 with a portal back to the plaza, whose north gate leads here.
+The second sample space (build plan M3.7): a walled hall used by Gate M3 with
+a portal back to the plaza, whose north gate leads here.
 
 Layout (metres, glTF +Y up; the hall runs along Z, entrance at +Z):
 
-    south (z = +9): portal to ../plaza#gallery_door; spawn "entrance" in front
-    middle: six pedestals with sculptures, two benches, paintings on the walls
-    north: a 2.4 m mezzanine with stairs, and a floor pad linking "#mezzanine"
-           (a same-space portal: teleports without leaving the space)
+    south (z = +9): portal to ../plaza#gallery_door under a PLAZA sign;
+            spawn "entrance" in front; a reception desk to the east
+    middle: six exhibits behind rope barriers (bust, bronze ring, twisted
+            tower, marble spheres, vase, block sculpture), two benches,
+            ten paintings with plaques on the long walls
+    north:  a 2.5 m mezzanine with stairs on the east side and two more
+            paintings, and a floor pad linking "#mezzanine" (a same-space
+            portal: teleports without leaving the space)
+    above:  a coffered ceiling with skylights; space.json sets warm light
+
+Contracts other code relies on: spawns "entrance" (0,0,4) and "mezzanine"
+(0,2.5,-17.5); portal "plaza_gate" to ../plaza#gallery_door at (0,0,9) facing
+into the hall; pad "mezzanine_pad" to #mezzanine at (-3,0,-13). Stair steps
+are 0.25 m (the avatar climbs 0.35 m).
+
+Cubes are 0.125 m (seen up close indoors). Colliders are authored per
+feature, never per cube.
 """
 
 from __future__ import annotations
@@ -23,174 +37,482 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import numpy as np
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "gltfgen"))
-from gltfgen import box, cylinder, hash01, png_rgb, ring, sphere, value_noise  # noqa: E402
 from spacegen import SpaceScene, run  # noqa: E402
+from voxel import AIR, Palette, VoxelGrid, hash3, noise, planks  # noqa: E402
+from voxfont import text_rows, text_width  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 
-# The gallery is small on purpose: well inside the mobile budget.
-TRI_MIN, TRI_MAX = 2_000, 20_000
+# Triangle budget (voxel plan: at most 60k).
+TRI_MIN, TRI_MAX = 20_000, 60_000
 
 HALF_X = 8.0  # hall is 16 m wide
 Z_SOUTH, Z_NORTH = 10.0, -20.0  # and 30 m long
 WALL_H = 5.0
+DECK_H, DECK_D = 2.5, 5.0  # mezzanine top and depth
+V = 0.125  # cube size
 
-
-def texture_planks(size: int = 128) -> bytes:
-    """Oak floor planks, 8 per texture width, with staggered ends."""
-    out = bytearray()
-    plank = size // 8
-    for y in range(size):
-        for x in range(size):
-            col = x // plank
-            row = (y + col * 37) // (size // 2)
-            seam = x % plank == 0 or (y + col * 37) % (size // 2) == 0
-            tone = hash01(col, row, 3) * 0.15
-            grain = value_noise(x, y * 0.2, 8, 5, size) * 0.2
-            v = 0.35 if seam else 0.62 + tone + grain - 0.1
-            out += bytes((min(255, int(v * 255)), min(255, int(v * 190)), min(255, int(v * 130))))
-    return png_rgb(size, size, bytes(out))
-
-
-MATERIALS = {
-    # name: (base colour RGBA, metallic, roughness, texture name or None, emissive)
-    "floor": ((1, 1, 1, 1), 0.0, 0.6, "planks", None),
-    "wall": ((0.92, 0.91, 0.88, 1), 0.0, 0.9, None, None),
-    "plinth": ((0.25, 0.25, 0.27, 1), 0.0, 0.7, None, None),
-    "marble": ((0.95, 0.95, 0.97, 1), 0.0, 0.25, None, None),
-    "bronze": ((0.55, 0.38, 0.18, 1), 0.85, 0.35, None, None),
-    "frame": ((0.65, 0.5, 0.2, 1), 0.7, 0.4, None, None),
-    "art_a": ((0.1, 0.1, 0.1, 1), 0.0, 1.0, None, (0.85, 0.35, 0.25)),
-    "art_b": ((0.1, 0.1, 0.1, 1), 0.0, 1.0, None, (0.2, 0.45, 0.8)),
-    "art_c": ((0.1, 0.1, 0.1, 1), 0.0, 1.0, None, (0.9, 0.75, 0.3)),
-    "glow": ((1.0, 0.95, 0.85, 1), 0.0, 0.5, None, (1.0, 0.9, 0.7)),
+COLOURS = {
+    "plank": ("#b98552", "#a8763f", "#c49160", "#9c6c3c"),
+    "plaster": ("#f1ebdf", "#ece4d5"), "wainscot": ("#6b4a36", "#5c3f2e"), "rail": "#7e5a42",
+    "marble": ("#f4f1ea", "#e4dfd5", "#d3cdc1"), "dark": "#3b3b44", "beam": "#5a3f2d", "coffer": "#e9dfcc",
+    "bronze": ("#a8743a", "#8c5e2d"), "gold": "#d9ad48", "rope": "#b02a3a", "cream": "#f6efdc",
+    "ink": "#3a3530", "leaf": ("#5f9e52", "#4f8c46", "#72b162"), "pot": "#c2693f", "soil": "#6e4c35",
+    "glaze": ("#4f7fb8", "#f2ead8", "#2f5c94"), "book": "#a8323e", "desk": ("#8a5a3a", "#7a4e32"),
+    "seat": ("#6a4330", "#5e3b2a"),  # walnut, so benches stand out from the floor
 }
+
+# Picture palettes, 6 colours each (sRGB), indexed by the painting makers.
+ART = {
+    "sunset": ("#2b1d4f", "#7d2a68", "#e0604a", "#f6b24c", "#fde68a", "#1f4e79"),
+    "hills": ("#9fd3f2", "#ffffff", "#7cc06a", "#4f9a4c", "#2f6b3a", "#d9c48a"),
+    "mondrian": ("#f5f1e6", "#1c1c1c", "#d93a2b", "#2a5ab8", "#f2c230", "#f5f1e6"),
+    "night": ("#0f1838", "#1f2d5c", "#fff3b0", "#f8f8ff", "#141a24", "#33456e"),
+    "portrait": ("#6d7a4a", "#f1c9a5", "#5b3a26", "#2a2a2a", "#3f6fb0", "#c9786a"),
+    "still": ("#e9dcc0", "#7a4f30", "#f7f4ee", "#d8433a", "#f19a33", "#8cc04a"),
+    "peaks": ("#a9d4f5", "#ffffff", "#7d8794", "#5f6b78", "#5aa05a", "#3d7fc4"),
+    "flower": ("#3f8f8a", "#4caf50", "#f48fb1", "#ec6f9b", "#ffd54f", "#2f6f6b"),
+    "waves": ("#f3e8cf", "#1e3a6e", "#2f5ea8", "#ffffff", "#7fa7d9", "#e8d3a8"),
+    "city": ("#2c2a5a", "#a0527a", "#f0a868", "#1b1b2a", "#ffd966", "#3b3a6e"),
+    "rings": ("#efe6d2", "#d94f3d", "#2f6db5", "#f2c14e", "#3a3a3a", "#6aa86a"),
+    "forest": ("#dfeee0", "#2f7d4a", "#4fa063", "#6b4a32", "#a5d6a7", "#f2e9c9"),
+}
+
+
+def _picture(kind: str, w: int, h: int) -> np.ndarray:
+    """A w x h picture (rows top to bottom) of colour numbers 0-5 for ART[kind].
+    Integer maths only, so it is the same on every OS."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.int64)
+    yb = h - 1 - y  # rows from the bottom
+    out = np.zeros((h, w), np.int64)
+    if kind == "sunset":
+        out = np.clip(y * 4 // h, 0, 3)
+        sun = (2 * x - w * 13 // 10) ** 2 + (2 * y - h * 9 // 10) ** 2 <= (w // 5) ** 2
+        out = np.where(sun, 4, out)
+        sea = y >= h * 3 // 5
+        glint = sea & (np.abs(2 * x - w * 13 // 10) <= w // 6) & ((x + y) % 3 == 0)
+        out = np.where(sea, np.where(glint, 4, 5), out)
+    elif kind == "hills":
+        ridge1 = h // 2 + (hash3(x // 3, 0, 0, 5) % 3).astype(np.int64) - 1
+        ridge2 = h * 2 // 3 + (hash3(x // 4, 1, 0, 6) % 3).astype(np.int64) - 1
+        out = np.where(y >= ridge2, 4, np.where(y >= ridge1, 3, 0))
+        out = np.where((y >= ridge1) & (y < ridge2) & ((x + y) % 5 == 0), 2, out)
+        cloud = (y == h // 5) & (x % 7 < 3) | (y == h // 5 + 1) & (x % 7 < 2)
+        out = np.where(cloud & (out == 0), 1, out)
+        path = (y >= ridge2) & (np.abs(x - w // 2 - (h - y) // 2) <= 0)
+        out = np.where(path, 5, out)
+    elif kind == "mondrian":
+        lines = (x == w // 3) | (x == w * 3 // 4) | (y == h // 3) | (y == h * 2 // 3)
+        out = np.where((x < w // 3) & (y < h // 3), 2, 0)
+        out = np.where((x > w * 3 // 4) & (y > h * 2 // 3), 3, out)
+        out = np.where((x > w // 3) & (x < w * 3 // 4) & (y > h * 2 // 3), 4, out)
+        out = np.where(lines, 1, out)
+    elif kind == "night":
+        out = np.where(y < h // 2, 0, 1)
+        stars = (hash3(x, y, 0, 9) % 100 < 6) & (y < h * 2 // 3)
+        out = np.where(stars, 3, out)
+        moon = (2 * x - w * 3 // 2) ** 2 + (2 * y - h // 2) ** 2 <= (h // 4) ** 2
+        out = np.where(moon, 2, out)
+        hill = yb <= 1 + (hash3(x // 3, 2, 0, 3) % 3).astype(np.int64)
+        out = np.where(hill, 4, out)
+    elif kind == "portrait":
+        out[:] = 0
+        face = (3 * (2 * x - w)) ** 2 + (2 * (2 * y - h * 9 // 10)) ** 2 <= (w * 3 // 2) ** 2
+        hair = (3 * (2 * x - w)) ** 2 + (2 * (2 * y - h * 8 // 10)) ** 2 <= (w * 17 // 10) ** 2
+        out = np.where(hair & (y < h * 2 // 3), 2, out)
+        out = np.where(face, 1, out)
+        eyes = (y == h * 2 // 5) & ((x == w // 2 - 2) | (x == w // 2 + 1))
+        out = np.where(eyes, 3, out)
+        mouth = (y == h * 3 // 5) & (np.abs(2 * x - w + 1) <= 2)
+        out = np.where(mouth, 5, out)
+        out = np.where(y >= h * 4 // 5, 4, out)
+    elif kind == "still":
+        out = np.where(y >= h * 2 // 3, 1, 0)
+        bowl = (y >= h // 2) & (y < h * 3 // 4) & (np.abs(2 * x - w) <= w * 3 // 4 - (y - h // 2) * 2)
+        out = np.where(bowl, 2, out)
+        for k, (cx, cy) in enumerate(((w * 2 // 5, h * 2 // 5), (w // 2, h // 3), (w * 3 // 5, h * 2 // 5))):
+            out = np.where((x - cx) ** 2 + (y - cy) ** 2 <= 4, 3 + k, out)
+    elif kind == "peaks":
+        out[:] = 0
+        for cx, top in ((w // 3, h // 5), (w * 3 // 4, h // 3)):
+            mount = y >= top + np.abs(x - cx)
+            out = np.where(mount, np.where(y <= top + 2, 1, 2 + (x > cx)), out)
+        out = np.where(y >= h * 3 // 4, 4, out)
+        out = np.where((y >= h * 4 // 5) & (np.abs(2 * x - w) <= w // 2), 5, out)
+    elif kind == "flower":
+        out[:] = 0
+        cx, cy = w // 2, h // 3
+        stem = (x == cx) & (y > cy)
+        leaf = (y == h * 2 // 3) & (np.abs(x - cx - 2) <= 1) & (x != cx)
+        petal = (x - cx) ** 2 + (y - cy) ** 2 <= 9
+        out = np.where(stem | leaf, 1, out)
+        out = np.where(petal, 2 + (x + y) % 2, out)
+        out = np.where((x - cx) ** 2 + (y - cy) ** 2 <= 1, 4, out)
+        out = np.where(yb == 0, 5, out)
+    elif kind == "waves":
+        crest = (y - h // 3 - (x * 3 // 2) % 5) % 4
+        out = np.where(y < h // 3, 0, np.where(crest == 0, 3, np.where(crest == 1, 4, 1 + (y > h * 2 // 3))))
+        out = np.where((y < h // 3) & ((x - w * 4 // 5) ** 2 + (y - h // 6) ** 2 <= 2), 5, out)
+    elif kind == "city":
+        out = np.where(y < h // 3, 0, np.where(y < h // 2, 1, 2))
+        height = (h // 3 + (hash3(x // 2, 0, 0, 12) % (h // 2)).astype(np.int64))
+        building = yb < height
+        windows = building & (x % 2 == 0) & (y % 2 == 0) & (hash3(x, y, 0, 13) % 3 == 0)
+        out = np.where(building, np.where(windows, 4, 3), out)
+    elif kind == "rings":
+        out[:] = 0
+        for k, (cx, cy, r) in enumerate(((w // 3, h // 2, h // 3), (w * 2 // 3, h // 3, h // 5),
+                                         (w * 3 // 4, h * 2 // 3, h // 6))):
+            d = (x - cx) ** 2 + (y - cy) ** 2
+            out = np.where(d <= r * r, 1 + (k + (d * 3 // max(1, r * r))) % 3, out)
+        out = np.where((x == y + w // 4) | (x == y + w // 4 + 1), 4, out)
+    else:  # forest
+        out[:] = 0
+        for k in range(5):
+            cx = 1 + k * (w - 2) // 4
+            tree = (y >= h // 6 + (k % 2) * 2) & (np.abs(x - cx) <= (y - h // 6 - (k % 2) * 2) // 2) & (yb >= 2)
+            out = np.where(tree, 1 + (k % 2), out)
+            out = np.where((np.abs(x - cx) == 0) & (yb < 3), 3, out)
+        out = np.where(yb == 0, 4, out)
+    return out
 
 
 class Gallery(SpaceScene):
     def __init__(self) -> None:
-        super().__init__("gallery", MATERIALS, {"planks": texture_planks()})
+        super().__init__("gallery", {})
 
     def build(self) -> None:
-        M = self.meshes
-        length = Z_SOUTH - Z_NORTH
-        zc = (Z_SOUTH + Z_NORTH) / 2
-        box(M["floor"], (0, -0.1, zc), (2 * HALF_X, 0.2, length), uv_scale=0.25)
-        self.col_box("floor", (0, -0.1, zc), (2 * HALF_X + 2, 0.2, length + 2))
-        self._walls(zc, length)
+        pal = Palette()
+        c = {}
+        for name, value in COLOURS.items():
+            c[name] = [pal.add(f"{name}{i}", h) for i, h in enumerate(value)] if isinstance(value, tuple) \
+                else pal.add(name, value)
+        c["glow"] = pal.add("glow", "#fff0c8", "glow")
+        c["pad"] = pal.add("pad", "#a8dcff", "glow")
+        self.art = {k: np.asarray([pal.add(f"{k}{i}", h) for i, h in enumerate(v)], np.uint8) for k, v in ART.items()}
+        self.c = c
+        self.g = VoxelGrid((-HALF_X - 0.5, -0.25, Z_NORTH - 0.5), (HALF_X + 0.5, WALL_H + 0.25, Z_SOUTH + 0.5), V, pal)
+
+        self._shell()
+        self._ceiling()
         self._exhibits()
         self._paintings()
         self._benches()
         self._mezzanine()
-        self._lights()
+        self._reception()
+        self._plants()
+        self._portal_gate()
+        self.add_voxels("gallery", self.g)
 
-        # South end: the way back to the plaza, facing into the hall (-Z).
-        self._frame((0, 0, Z_SOUTH - 1.0))
-        self.link("plaza_gate", "../plaza#gallery_door", (0, 0, Z_SOUTH - 1.0), yaw=180.0, title="Plaza")
         self.spawn("entrance", "Entrance", (0, 0, Z_SOUTH - 6.0))
-        self.spawn("mezzanine", "Mezzanine", (0, 2.4, Z_NORTH + 2.5))
+        self.spawn("mezzanine", "Mezzanine", (0, DECK_H, Z_NORTH + 2.5))
         # Cameras for `build.py shots` (pictures for pull requests).
         self.view("entrance", (0, 1.7, Z_SOUTH - 6.0), (0, 1.6, Z_NORTH))
-        self.view("mezzanine", (0, 4.1, Z_NORTH + 2.5), (0, 1.2, Z_SOUTH - 6.0))
+        self.view("mezzanine", (0, DECK_H + 1.7, Z_NORTH + 2.5), (0, 1.2, Z_SOUTH - 6.0))
+        self.view("paintings", (-3.0, 1.6, -0.5), (HALF_X, 2.2, -6.0), fov=60)
+        self.view("bust", (-1.4, 1.7, -10.4), (-4.0, 1.6, -10.0), fov=50)
+        self.view("desk", (-1.5, 1.7, 1.0), (4.0, 1.4, Z_SOUTH - 1.0), fov=65)
 
-    def _walls(self, zc, length):
-        t = 0.4
-        for name, c, s in (
-                ("wall_e", (HALF_X + t / 2, WALL_H / 2, zc), (t, WALL_H, length + 2 * t)),
-                ("wall_w", (-HALF_X - t / 2, WALL_H / 2, zc), (t, WALL_H, length + 2 * t)),
-                ("wall_n", (0, WALL_H / 2, Z_NORTH - t / 2), (2 * HALF_X, WALL_H, t)),
-                ("wall_s", (0, WALL_H / 2, Z_SOUTH + t / 2), (2 * HALF_X, WALL_H, t))):
-            box(self.meshes["wall"], c, s)
-            self.col_box(name, c, s)
-        # Pilasters every 5 m break up the long walls.
-        for z in range(int(Z_NORTH) + 5, int(Z_SOUTH), 5):
-            for x in (-HALF_X + 0.15, HALF_X - 0.15):
-                box(self.meshes["wall"], (x, WALL_H / 2, z), (0.3, WALL_H, 0.6))
-        # Roof beams; the sky shows between them.
-        for z in range(int(Z_NORTH) + 2, int(Z_SOUTH), 3):
-            box(self.meshes["plinth"], (0, WALL_H + 0.15, z), (2 * HALF_X + 0.8, 0.3, 0.3))
+    # shell -------------------------------------------------------------------
+    def _shell(self):
+        g, c = self.g, self.c
+        hx, zs, zn = HALF_X, Z_SOUTH, Z_NORTH
+        g.box((-hx - 0.5, -0.25, zn - 0.5), (hx + 0.5, 0, zs + 0.5), planks(c["plank"], width=2, length=16, axis="z"))
+        self.col_box("floor", (0, -0.1, (zs + zn) / 2), (2 * hx + 2, 0.2, zs - zn + 2))
+        plaster = c["plaster"][0]  # one colour: the grain texture gives the plaster its texture
+        for name, p0, p1 in (("wall_e", (hx, 0, zn - 0.5), (hx + 0.5, WALL_H, zs + 0.5)),
+                             ("wall_w", (-hx - 0.5, 0, zn - 0.5), (-hx, WALL_H, zs + 0.5)),
+                             ("wall_n", (-hx, 0, zn - 0.5), (hx, WALL_H, zn)),
+                             ("wall_s", (-hx, 0, zs), (hx, WALL_H, zs + 0.5))):
+            g.box(p0, p1, plaster)
+        # Colliders include the wainscot, which stands one cube proud.
+        t = 0.5 + V
+        self.col_box("wall_e", (hx + 0.5 - t / 2, WALL_H / 2, (zs + zn) / 2), (t, WALL_H, zs - zn + 1))
+        self.col_box("wall_w", (-hx - 0.5 + t / 2, WALL_H / 2, (zs + zn) / 2), (t, WALL_H, zs - zn + 1))
+        self.col_box("wall_n", (0, WALL_H / 2, zn - 0.5 + t / 2), (2 * hx, WALL_H, t))
+        self.col_box("wall_s", (0, WALL_H / 2, zs + 0.5 - t / 2), (2 * hx, WALL_H, t))
+        # Wainscot panels with a dado rail on all four walls.
+        panel = lambda ix, iy, iz: np.where((ix + iz) % 12 == 0, np.uint8(c["wainscot"][1]),  # noqa: E731
+                                            np.uint8(c["wainscot"][0]))
+        for p0, p1 in (((hx - V, 0, zn), (hx, 1.0, zs)), ((-hx, 0, zn), (-hx + V, 1.0, zs)),
+                       ((-hx, 0, zn), (hx, 1.0, zn + V)), ((-hx, 0, zs - V), (hx, 1.0, zs))):
+            g.box(p0, p1, panel)
+        for (ax, az), (bx, bz) in (((hx - 2 * V, zn), (hx, zs)), ((-hx, zn), (-hx + 2 * V, zs)),
+                                   ((-hx, zn), (hx, zn + 2 * V)), ((-hx, zs - 2 * V), (hx, zs))):
+            g.box((ax, 1.0, az), (bx, 1.125, bz), c["rail"])
+        # Pilasters every 5 m on the long walls, with plinths and capitals.
+        for z in range(int(zn) + 5, int(zs), 5):
+            for sx in (-1, 1):
+                x0, x1 = (hx - 0.375, hx) if sx > 0 else (-hx, -hx + 0.375)
+                g.box((x0, 0, z - 0.375), (x1, WALL_H, z + 0.375), c["plaster"][0])
+                xa, xb = (hx - 0.5, hx) if sx > 0 else (-hx, -hx + 0.5)
+                g.box((xa, 0, z - 0.5), (xb, 0.5, z + 0.5), c["marble"][1])
+                g.box((xa, WALL_H - 0.5, z - 0.5), (xb, WALL_H - 0.25, z + 0.5), c["marble"][1])
+                self.col_box(f"pilaster_{sx:+d}_{z}", ((xa + xb) / 2, WALL_H / 2, z), (0.5, WALL_H, 1.0))
 
-    def _frame(self, at):
-        x0, _, z = at
-        for dx in (-1.1, 1.1):
-            box(self.meshes["marble"], (x0 + dx, 1.5, z), (0.4, 3.0, 0.4))
-            self.col_box(f"frame_{dx:+.0f}_{z:.0f}", (x0 + dx, 1.5, z), (0.4, 3.0, 0.4))
-        box(self.meshes["marble"], (x0, 3.2, z), (2.6, 0.4, 0.5))
+    def _ceiling(self):
+        # A roof slab with a skylight in every coffer, and a grid of beams
+        # (across every 3 m, along the middle and the edges) below it.
+        g, c = self.g, self.c
+        hx, zs, zn = HALF_X, Z_SOUTH, Z_NORTH
+        g.box((-hx - 0.5, WALL_H, zn - 0.5), (hx + 0.5, WALL_H + 0.25, zs + 0.5), c["coffer"])
+        g.box((-hx, WALL_H - 0.125, zn), (hx, WALL_H, zs), c["coffer"])
+        for k in range(11):  # cross beams at z = -20, -17, ..., 10
+            z = zn + 3.0 * k
+            g.box((-hx, WALL_H - 0.5, max(zn, z - 0.25)), (hx, WALL_H, min(zs, z + 0.25)), c["beam"])
+        for x0, x1 in ((-hx, -hx + 0.5), (-0.25, 0.25), (hx - 0.5, hx)):
+            g.box((x0, WALL_H - 0.5, zn), (x1, WALL_H, zs), c["beam"])
+        for k in range(10):  # skylights: open to the sky, with a gold trim
+            zc = zn + 3.0 * k + 1.5
+            for sx in (-1, 1):
+                xa, xb = sorted((sx * 1.75, sx * 6.25))
+                g.box((xa - 0.125, WALL_H - 0.125, zc - 0.75), (xb + 0.125, WALL_H, zc + 0.75), c["gold"])
+                g.box((xa, WALL_H - 0.125, zc - 0.625), (xb, WALL_H + 0.25, zc + 0.625), AIR)
 
+    # exhibits ----------------------------------------------------------------
     def _exhibits(self):
-        M = self.meshes
+        g, c = self.g, self.c
         spots = [(-4.0, z) for z in (-10.0, -4.0, 2.0)] + [(4.0, z) for z in (-10.0, -4.0, 2.0)]
+        makers = (self._bust, self._ring, self._tower, self._spheres, self._vase_exhibit, self._blocks)
         for i, (x, z) in enumerate(spots):
-            box(M["plinth"], (x, 0.5, z), (1.0, 1.0, 1.0))
-            self.col_box(f"pedestal_{i}", (x, 0.5, z), (1.0, 1.0, 1.0))
-            kind = i % 3
-            if kind == 0:  # stacked marble spheres
-                for k, rad in enumerate((0.4, 0.3, 0.2)):
-                    sphere(M["marble"], (x, 1.0 + 0.4 + k * 0.6, z), rad, 24, 12)
-            elif kind == 1:  # bronze ring on a post
-                cylinder(M["bronze"], (x, 1.0, z), 0.05, 0.5, 12)
-                ring(M["bronze"], (x, 1.5, z), 0.3, 0.45, 0.12, 48)
-            else:  # twisted tower of slabs
-                for k in range(6):
-                    box(M["marble"], (x, 1.05 + k * 0.18, z), (0.6 - k * 0.06, 0.12, 0.6 - k * 0.06),
-                        yaw=k * 15.0)
+            g.box((x - 0.5, 0, z - 0.5), (x + 0.5, 0.875, z + 0.5), c["dark"])
+            g.box((x - 0.625, 0.875, z - 0.625), (x + 0.625, 1.0, z + 0.625), c["marble"][2])
+            self.col_box(f"pedestal_{i}", (x, 0.5, z), (1.25, 1.0, 1.25))
+            makers[i](x, z)
+            # rope barrier: gold posts at the corners, red rope between
+            r = 1.0
+            for dx in (-r, r - V):
+                for dz in (-r, r - V):
+                    g.box((x + dx, 0, z + dz), (x + dx + V, 0.875, z + dz + V), c["gold"])
+                    g.box((x + dx - V, 0.875, z + dz - V), (x + dx + 2 * V, 1.0, z + dz + 2 * V), c["gold"])
+            for p0, p1 in (((x - r, z - r), (x + r, z - r + V)), ((x - r, z + r - V), (x + r, z + r)),
+                           ((x - r, z - r), (x - r + V, z + r)), ((x + r - V, z - r), (x + r, z + r))):
+                g.box((p0[0], 0.75, p0[1]), (p1[0], 0.875, p1[1]), c["rope"], mode="empty")
+            self.col_box(f"rope_{i}", (x, 0.5, z), (2 * r, 1.0, 2 * r))
 
+    def _bust(self, x, z):
+        # A marble head and shoulders looking at the middle of the hall.
+        g, c = self.g, self.c
+        face = -1 if x > 0 else 1  # +x or -x towards the centre
+        marble = noise(c["marble"][:2], [3, 1], seed=11, cell=2)
+        g.box((x - 0.25, 1.0, z - 0.25), (x + 0.25, 1.125, z + 0.25), c["marble"][1])
+        g.ellipsoid((x, 1.3, z), (0.26, 0.2, 0.44), marble)
+        g.cylinder((x, 1.45, z), 0.12, 0.25, c["marble"][0])
+        g.ellipsoid((x, 1.88, z), (0.25, 0.31, 0.22), marble)
+        # hair: the back half and the crown, recoloured
+        back = (x - face * 0.3, x) if face > 0 else (x, x - face * 0.3)
+        g.box((min(back), 1.7, z - 0.3), (max(back), 2.25, z + 0.3), c["marble"][2], mode="replace")
+        g.box((x - 0.3, 2.05, z - 0.3), (x + 0.3, 2.25, z + 0.3), c["marble"][2], mode="replace")
+        nx = x + face * 0.25
+        g.box((min(nx, nx + face * V), 1.75, z - 0.0625), (max(nx, nx + face * V), 1.9375, z + 0.0625),
+              c["marble"][1])
+
+    def _ring(self, x, z):
+        g, c = self.g, self.c
+        g.box((x - 0.0625, 1.0, z - 0.0625), (x + 0.0625, 1.5, z + 0.0625), c["bronze"][1])
+        # an upright ring facing the middle of the hall (in the z-y plane)
+        cx, cy, r_in, r_out, half = g.units(x), g.units(1.875), g.units(0.3), g.units(0.47), g.units(0.0625)
+        cz = g.units(z)
+        g.region((x - 0.125, 1.25, z - 0.5), (x + 0.125, 2.5, z + 0.5),
+                 lambda u, v, w: ((w - cz) ** 2 + (v - cy) ** 2 >= r_in * r_in)
+                 & ((w - cz) ** 2 + (v - cy) ** 2 <= r_out * r_out) & (np.abs(u - cx) <= half),
+                 noise(c["bronze"], seed=13))
+
+    def _tower(self, x, z):
+        # Square slabs, each turned 12 degrees more and a little smaller.
+        g, c = self.g, self.c
+        cx, cz = g.units(x), g.units(z)
+        for j in range(8):
+            half = g.units(0.32 - j * 0.03)
+            ca, sa = ((1024, 0), (1002, 213), (935, 416), (828, 602), (685, 761), (512, 887), (316, 974),
+                      (107, 1018))[j]  # cos and sin of 12 j degrees, times 1024
+            y0 = 1.0 + j * 0.125
+
+            def mask(u, v, w, ca=ca, sa=sa, half=half):
+                du, dw = u - cx, w - cz
+                return (np.abs(du * ca + dw * sa) <= half * 1024) & (np.abs(dw * ca - du * sa) <= half * 1024)
+
+            g.region((x - 0.5, y0, z - 0.5), (x + 0.5, y0 + V, z + 0.5), mask, c["marble"][j % 2])
+
+    def _spheres(self, x, z):
+        g, c = self.g, self.c
+        for j, rad in enumerate((0.42, 0.32, 0.22)):
+            y = 1.0 + 0.42 + j * 0.62
+            g.ellipsoid((x, y, z), (rad, rad, rad), noise(c["marble"], [4, 2, 1], seed=21 + j))
+
+    def _vase_shape(self, x, y0, z, profile, colours):
+        """A turned vase: one radius (metres) per cube layer, bottom up."""
+        g = self.g
+        for k, rad in enumerate(profile):
+            fill = colours[0] if k % 4 != 2 else colours[1]
+            g.cylinder((x, y0 + k * V, z), rad, V, fill)
+        top = y0 + len(profile) * V
+        g.cylinder((x, top - V, z), max(0.06, profile[-1] - 0.06), V, AIR)  # open mouth
+
+    def _vase_exhibit(self, x, z):
+        c = self.c
+        prof = (0.12, 0.18, 0.24, 0.28, 0.3, 0.3, 0.28, 0.24, 0.19, 0.14, 0.12, 0.12, 0.15)
+        self._vase_shape(x, 1.0, z, prof, (c["glaze"][0], c["glaze"][1]))
+
+    def _blocks(self, x, z):
+        # A 3x3x3 block sculpture with a few cubes missing.
+        g, c = self.g, self.c
+        cols = (c["gold"], c["bronze"][0], c["dark"], c["marble"][0])
+        for i in range(3):
+            for j in range(3):
+                for k in range(3):
+                    if hash3(i, j, k, 41) % 5 == 0 and j > 0:
+                        continue
+                    p = (x - 0.375 + i * 0.25, 1.0 + j * 0.25, z - 0.375 + k * 0.25)
+                    g.box(p, (p[0] + 0.25, p[1] + 0.25, p[2] + 0.25), cols[(i + 2 * j + k) % 4])
+
+    # paintings ---------------------------------------------------------------
     def _paintings(self):
-        M = self.meshes
-        arts = ("art_a", "art_b", "art_c")
-        for i, z in enumerate((-12.5, -7.5, -2.5, 2.5)):
-            for side, x in ((-1, -HALF_X + 0.05), (1, HALF_X - 0.05)):
-                w, h = 2.4 - 0.4 * hash01(i, side, 41), 1.6
-                box(M["frame"], (x, 2.4, z), (0.1, h + 0.2, w + 0.2))
-                box(M[arts[(i + (side > 0)) % 3]], (x - side * 0.06, 2.4, z), (0.02, h, w))
+        kinds = list(ART)
+        n = 0
+        for i, z in enumerate((-12.5, -7.5, -2.5, 2.5, 7.5)):
+            for wall in ("west", "east"):
+                w = 16 if (i + (wall == "east")) % 2 else 14
+                self._painting(kinds[n], wall, z, 2.4, w, 12)
+                n += 1
+        for x in (-3.5, 3.5):  # over the mezzanine, on the north wall
+            self._painting(kinds[n], "north", x, DECK_H + 1.6, 14, 10)
+            n += 1
 
+    def _painting(self, kind: str, wall: str, along: float, y: float, w: int, h: int):
+        """Frame, picture, plaque and lamp on a wall. `along` is the centre
+        (z on the long walls, x on the north wall), y the centre height."""
+        g, c = self.g, self.c
+        pic = self.art[kind][_picture(kind, w, h)]
+        half_w, half_h = w * V / 2, h * V / 2
+        a0, a1 = along - half_w, along + half_w
+        y0, y1 = y - half_h, y + half_h
+        if wall == "north":
+            face = Z_NORTH
+            g.box((a0 - V, y0 - V, face), (a1 + V, y1 + V, face + 2 * V), c["gold"])
+            g.place(pic[::-1, :].T[:, :, None], g.index((a0, y0, face + V)))
+            g.box((along - 0.25, y0 - 0.375, face), (along + 0.25, y0 - 0.125, face + V), c["cream"])
+            g.box((along - 0.1875, y0 - 0.25, face + V), (along + 0.1875, y0 - 0.1875, face + 2 * V), c["ink"])
+            g.box((along - 0.375, y1 + 0.25, face), (along + 0.375, y1 + 0.375, face + 2 * V), c["glow"])
+            return
+        sx = 1 if wall == "east" else -1
+        face = sx * HALF_X
+        inner, outer = (face - 2 * V, face) if sx > 0 else (face, face + 2 * V)
+        g.box((inner, y0 - V, a0 - V), (outer, y1 + V, a1 + V), c["gold"])
+        # the picture sits one cube back from the frame's front
+        px = face - V if sx > 0 else face
+        cubes = pic[::-1, :] if sx > 0 else pic[::-1, ::-1]  # columns run to the viewer's right
+        front = (face - 2 * V, face - V) if sx > 0 else (face + V, face + 2 * V)
+        g.box((front[0], y0, a0), (front[1], y1, a1), AIR)
+        g.place(cubes[None, :, :], g.index((px, y0, a0)))
+        plaque = (face - V, face) if sx > 0 else (face, face + V)
+        g.box((plaque[0], y0 - 0.375, along - 0.25), (plaque[1], y0 - 0.125, along + 0.25), c["cream"])
+        ink = (face - 2 * V, face - V) if sx > 0 else (face + V, face + 2 * V)
+        g.box((ink[0], y0 - 0.25, along - 0.1875), (ink[1], y0 - 0.1875, along + 0.1875), c["ink"])
+        g.box((inner, y1 + 0.25, along - 0.375), (outer, y1 + 0.375, along + 0.375), c["glow"])
+
+    # furniture ---------------------------------------------------------------
     def _benches(self):
-        M = self.meshes
+        g, c = self.g, self.c
         for i, z in enumerate((-7.0, -1.0)):
-            box(M["plinth"], (0, 0.42, z), (0.6, 0.06, 2.4))
-            for dz in (-1.0, 1.0):
-                box(M["plinth"], (0, 0.2, z + dz), (0.5, 0.4, 0.1))
-            self.col_box(f"bench_{i}", (0, 0.22, z), (0.6, 0.45, 2.4))
+            g.box((-0.25, 0.375, z - 1.25), (0.25, 0.5, z + 1.25), planks(c["seat"], width=1, length=40, axis="z"))
+            for dz in (-1.0, 0.875):
+                g.box((-0.25, 0, z + dz), (0.25, 0.375, z + dz + V), c["dark"])
+            self.col_box(f"bench_{i}", (0, 0.25, z), (0.5, 0.5, 2.5))
 
     def _mezzanine(self):
-        # A 2.4 m deck across the north end, reached by stairs on the east
-        # side or by the floor pad in front of it (a "#mezzanine" link).
-        M = self.meshes
-        depth, h = 5.0, 2.4
-        zc = Z_NORTH + depth / 2
-        box(M["floor"], (0, h - 0.15, zc), (2 * HALF_X, 0.3, depth), uv_scale=0.25)
-        self.col_box("mezzanine", (0, h - 0.15, zc), (2 * HALF_X, 0.3, depth))
+        # A deck across the north end, reached by stairs on the east side or
+        # by the floor pad in front of it (a "#mezzanine" link).
+        g, c = self.g, self.c
+        hx, zn = HALF_X, Z_NORTH
+        edge = zn + DECK_D  # z = -15
+        g.box((-hx, DECK_H - 0.25, zn), (hx, DECK_H, edge), planks(c["plank"], width=2, length=16, axis="x", seed=3))
+        g.box((-hx, DECK_H - 0.5, edge - 0.25), (hx, DECK_H - 0.25, edge), c["beam"])
+        self.col_box("mezzanine", (0, DECK_H - 0.125, zn + DECK_D / 2), (2 * hx, 0.25, DECK_D))
         for x in (-5.0, 0.0):
-            cylinder(M["marble"], (x, 0, Z_NORTH + depth - 0.3), 0.18, h - 0.3, 16, caps=False)
-            self.col_cyl(f"mezz_post_{x:+.0f}", (x, 0, Z_NORTH + depth - 0.3), 0.18, h - 0.3)
-        box(M["bronze"], (-2.5, h + 0.5, Z_NORTH + depth - 0.05), (2 * HALF_X - 5.0, 0.06, 0.06))
-        self.col_box("mezz_rail", (-2.5, h + 0.5, Z_NORTH + depth - 0.05), (2 * HALF_X - 5.0, 1.0, 0.1))
-        steps = 8
-        rise, run_ = h / steps, 0.35
+            g.cylinder((x, 0, edge - 0.25), 0.2, DECK_H - 0.5, c["marble"][0])
+            self.col_cyl(f"mezz_post_{x:+.0f}", (x, 0, edge - 0.25), 0.2, DECK_H - 0.5)
+        # gold balustrade along the edge, open where the stairs arrive (x 5 to 7)
+        for name, x0, x1 in (("mezz_rail", -hx, 5.0), ("mezz_rail_e", 7.0, hx)):
+            for k in range(int((x1 - x0) / 0.375) + 1):
+                bx = min(x0 + k * 0.375, x1 - V)
+                g.box((bx, DECK_H, edge - V), (bx + V, DECK_H + 0.875, edge), c["gold"])
+            g.box((x0, DECK_H + 0.875, edge - 2 * V), (x1, DECK_H + 1.0, edge), c["gold"])
+            self.col_box(name, ((x0 + x1) / 2, DECK_H + 0.5, edge - V), (x1 - x0, 1.0, 2 * V))
+        # stairs: 10 steps of 0.25 m, 0.375 m deep, from z = -11.25 up to the deck
+        steps, rise, run_ = 10, 0.25, 0.375
         for k in range(steps):
             top = rise * (k + 1)
-            z = Z_NORTH + depth + run_ * (steps - k) - run_ / 2
-            box(M["wall"], (6.0, top / 2, z), (2.0, top, run_))
-            self.col_box(f"mezz_step_{k}", (6.0, top / 2, z), (2.0, top, run_))
-        # The pad: a thin glowing disc in the floor, linking to the deck.
-        cylinder(M["glow"], (-3.0, 0.0, Z_NORTH + depth + 2.0), 0.7, 0.03, 32)
-        self.link("mezzanine_pad", "#mezzanine", (-3.0, 0.0, Z_NORTH + depth + 2.0),
-                  title="Mezzanine", size=(1.2, 0.6, 1.2))
+            za, zb = edge + run_ * (steps - 1 - k), edge + run_ * (steps - k)
+            g.box((5.0, 0, za), (7.0, top, zb), noise(c["marble"][:2], seed=23, cell=2))
+            g.box((5.0, top - V, za), (7.0, top, zb), c["marble"][2])
+            self.col_box(f"mezz_step_{k}", (6.0, top / 2, (za + zb) / 2), (2.0, top, run_))
+        # the pad: a glowing disc set into the floor
+        pad = (-3.0, 0.0, edge + 2.0)
+        g.cylinder((pad[0], -V, pad[2]), 0.75, V, c["pad"])
+        g.ring((pad[0], -V, pad[2]), 0.75, 0.875, V, c["gold"])
+        self.link("mezzanine_pad", "#mezzanine", pad, title="Mezzanine", size=(1.2, 0.6, 1.2))
 
-    def _lights(self):
-        M = self.meshes
-        for z in range(int(Z_NORTH) + 4, int(Z_SOUTH), 6):
-            for x in (-HALF_X + 0.5, HALF_X - 0.5):
-                sphere(M["glow"], (x, WALL_H - 0.6, z), 0.18, 12, 6)
+    def _reception(self):
+        # By the entrance, east side: a desk with a lamp and a guest book.
+        g, c = self.g, self.c
+        x0, x1, z0, z1 = 4.75, 6.75, 4.5, 6.0
+        g.box((x0, 0, z0), (x1, 1.0, z1), lambda ix, iy, iz: np.where(
+            (iz % 4 == 0) | (ix % 8 == 0), np.uint8(c["desk"][1]), np.uint8(c["desk"][0])).astype(np.uint8))
+        g.box((x0 - V, 1.0, z0 - V), (x1 + V, 1.125, z1 + V), c["marble"][0])
+        g.box((x1 - 0.5, 1.125, z0 + 0.25), (x1 - 0.375, 1.5, z0 + 0.375), c["gold"])
+        g.box((x1 - 0.625, 1.5, z0 + 0.125), (x1 - 0.25, 1.625, z0 + 0.5), c["glow"])
+        g.box((x0 + 0.375, 1.125, z0 + 0.5), (x0 + 0.875, 1.1875 + 0.0625, z0 + 0.875), c["book"])
+        g.box((x0 + 0.375, 1.25, z0 + 0.5), (x0 + 0.875, 1.25 + V, z0 + 0.875), c["cream"], mode="empty")
+        self.col_box("desk", ((x0 + x1) / 2, 0.5625, (z0 + z1) / 2), (x1 - x0 + 0.25, 1.125, z1 - z0 + 0.25))
+        # floor vases either side of the way out
+        for x in (-2.5, 2.5):
+            prof = (0.14, 0.2, 0.25, 0.28, 0.3, 0.3, 0.29, 0.27, 0.24, 0.2, 0.16, 0.13, 0.12, 0.12, 0.14, 0.17)
+            self._vase_shape(x, 0.0, Z_SOUTH - 0.75, prof, (c["glaze"][2], c["glaze"][1]))
+            self.col_cyl(f"vase_{x:+.0f}", (x, 0, Z_SOUTH - 0.75), 0.3, 2.0)
+
+    def _plants(self):
+        g, c = self.g, self.c
+        for i, (x, z) in enumerate(((-7.25, -13.5), (7.25, -13.5), (-7.25, 8.0), (7.25, 8.0))):
+            g.cylinder((x, 0, z), 0.35, 0.625, c["pot"])
+            g.ring((x, 0.5, z), 0.3, 0.4, V, c["pot"])
+            g.cylinder((x, 0.5, z), 0.3, V, c["soil"])
+            g.ellipsoid((x, 1.3, z), (0.55, 0.7, 0.55), noise(c["leaf"], seed=31 + i, cell=2), holes=0.12,
+                        seed=i, mode="empty")
+            self.col_cyl(f"plant_{i}", (x, 0, z), 0.4, 1.0)
+
+    def _portal_gate(self):
+        # South end: the way back to the plaza, facing into the hall (-Z),
+        # with a PLAZA sign over the frame.
+        g, c = self.g, self.c
+        z = Z_SOUTH - 1.0
+        marble = noise(c["marble"][:2], seed=41, cell=2)
+        for dx in (-1.125, 1.125):
+            g.box((dx - 0.25, 0, z - 0.25), (dx + 0.25, 3.0, z + 0.25), marble)
+            self.col_box(f"frame_{dx:+.0f}_{z:.0f}", (dx, 1.5, z), (0.5, 3.0, 0.5))
+        g.box((-1.625, 3.0, z - 0.25), (1.625, 3.375, z + 0.25), c["marble"][0])
+        width = text_width("PLAZA") * V
+        g.box((-width / 2 - V, 3.375, z - 0.125), (width / 2 + V, 4.25, z + 0.125), c["beam"])
+        # read from the hall (looking +z), so the letters are mirrored in x
+        g.extrude(text_rows("PLAZA", mirror=True), {"#": c["gold"]}, at=(-width / 2, 3.5, z - 0.25), plane="xy")
+        self.link("plaza_gate", "../plaza#gallery_door", (0, 0, z), yaw=180.0, title="Plaza")
 
 
 def main() -> int:
     return run(Gallery(), HERE, {
         "title": "Gallery",
-        "description": "Sample space: a sculpture hall with a mezzanine, linked to the plaza",
+        "description": "Sample space: a voxel art gallery with a mezzanine, linked to the plaza",
         "spawn": "entrance",
-        "environment": {"gravity": -9.81},
+        "environment": {
+            "gravity": -9.81,
+            "sky_colors": {"top": "#8fb8e8", "horizon": "#f6e3c6", "ground": "#6b5a48"},
+            "sun": {"yaw": 30, "elevation": 62, "color": "#fff0d6", "energy": 1.3},
+            "ambient": {"color": "#ffe4c2", "energy": 0.9},
+            "edges": "crisp",
+        },
     }, (TRI_MIN, TRI_MAX), __doc__)
 
 

@@ -369,6 +369,25 @@ class VoxelGrid:
 
         return self.paint(a, b, m, fill, mode)
 
+    def units(self, metres: float) -> int:
+        """A length in the doubled cube units region() masks use (a cube is 2)."""
+        return self._dl(metres)
+
+    def region(self, p0, p1, mask: Callable, fill, mode: str = "set") -> int:
+        """Any shape: paints cubes in box p0..p1 (metres) where mask(u, v, w)
+        is true. u, v, w are the cube's centre in doubled cube units from
+        the world origin (x = u * voxel / 2), so masks stay integer: compare
+        against units(metres). The grid's lo should be a multiple of half a
+        cube for exact centres."""
+        off = [int(round(2 * self.lo[k] / self.voxel)) + 1 for k in range(3)]
+        a = [self._steps(min(p0[k], p1[k]) - self.lo[k]) for k in range(3)]
+        b = [self._steps(max(p0[k], p1[k]) - self.lo[k]) for k in range(3)]
+
+        def m(ix, iy, iz):
+            return mask(2 * ix + off[0], 2 * iy + off[1], 2 * iz + off[2])
+
+        return self.paint(a, b, m, fill, mode)
+
     def extrude(self, rows: Sequence[str], key: dict[str, object], at, plane: str = "xy", depth: float | None = None,
                 mode: str = "set") -> int:
         """Draws a picture made of characters, one cube each, and pushes it

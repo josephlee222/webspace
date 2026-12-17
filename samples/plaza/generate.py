@@ -52,6 +52,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "gltfgen"
 from gltfgen import Mesh, box, wedge_hull  # noqa: E402
 from spacegen import SpaceScene, run  # noqa: E402
 from voxel import AIR, Palette, VoxelGrid, bricks, hash3, noise, slabs  # noqa: E402
+from voxfont import text_rows  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 
@@ -97,49 +98,8 @@ def _add_palette(p: Palette) -> dict:
     return out
 
 
-# --- integer world maths ----------------------------------------------------
-# Masks below work in "doubled" cube units centred on the world origin, so
-# they stay integer (and byte-identical across OSes) like the kit's brushes.
-
-def _du(grid: VoxelGrid, metres: float) -> int:
-    """A length in doubled cube units (a cube is 2)."""
-    return int(round(2 * metres / grid.voxel))
-
-
-def _region(grid: VoxelGrid, p0, p1, mask, fill, mode: str = "set") -> int:
-    """Paints cubes in box p0..p1 where mask(u, v, w) is true; u, v, w are
-    cube centres in doubled units from the world origin."""
-    off = [int(round(2 * grid.lo[k] / grid.voxel)) + 1 for k in range(3)]
-    a = list(grid.index(p0))
-    b = list(grid.index(p1))
-
-    def m(ix, iy, iz):
-        return mask(2 * ix + off[0], 2 * iy + off[1], 2 * iz + off[2])
-
-    return grid.paint(a, b, m, fill, mode)
-
-
 def _pick(colours, h) -> np.ndarray:
     return np.asarray(colours, np.uint8)[h % len(colours)]
-
-
-# --- 3x5 letters for the welcome sign ----------------------------------------
-GLYPHS = {
-    "W": ("#...#", "#...#", "#.#.#", "##.##", "#...#"),
-    "E": ("###", "#..", "##.", "#..", "###"),
-    "L": ("#..", "#..", "#..", "#..", "###"),
-    "C": (".##", "#..", "#..", "#..", ".##"),
-    "O": (".#.", "#.#", "#.#", "#.#", ".#."),
-    "M": ("#...#", "##.##", "#.#.#", "#...#", "#...#"),
-}
-
-
-def _text_rows(text: str) -> list[str]:
-    rows = ["", "", "", "", ""]
-    for i, ch in enumerate(text):
-        for r in range(5):
-            rows[r] += ("." if i else "") + GLYPHS[ch][r]
-    return rows
 
 
 class Plaza(SpaceScene):
@@ -203,22 +163,22 @@ class Plaza(SpaceScene):
               slabs(c["pave"], size=4, grout=c["grout"], seed=5))
         self.col_box("ground", (0, -0.25, 0), (2 * WORLD_HALF, 0.5, 2 * WORLD_HALF))
         # a border of darker stone around the paving
-        half, d = _du(g, PLAZA_HALF), _du(g, 0.5)
-        _region(g, (-PLAZA_HALF, -0.25, -PLAZA_HALF), (PLAZA_HALF, 0, PLAZA_HALF),
-                lambda u, v, w: (np.abs(u) > half - d) | (np.abs(w) > half - d), c["dark_sand"])
+        half, d = g.units(PLAZA_HALF), g.units(0.5)
+        g.region((-PLAZA_HALF, -0.25, -PLAZA_HALF), (PLAZA_HALF, 0, PLAZA_HALF),
+                 lambda u, v, w: (np.abs(u) > half - d) | (np.abs(w) > half - d), c["dark_sand"])
         # flowers dotted in the grass (on the ground, no collider: ankle high)
         flowers = c["flower"]
-        _region(g, (-WORLD_HALF, 0, -WORLD_HALF), (WORLD_HALF, 0.25, WORLD_HALF),
-                lambda u, v, w: (((np.abs(u) > half + 2) | (np.abs(w) > half + 2))
-                                 & (hash3(u, 0, w, 9) % 1000 < 6)),
-                lambda ix, iy, iz: _pick(flowers, hash3(ix, 1, iz, 11)))
+        g.region((-WORLD_HALF, 0, -WORLD_HALF), (WORLD_HALF, 0.25, WORLD_HALF),
+                 lambda u, v, w: (((np.abs(u) > half + 2) | (np.abs(w) > half + 2))
+                                  & (hash3(u, 0, w, 9) % 1000 < 6)),
+                 lambda ix, iy, iz: _pick(flowers, hash3(ix, 1, iz, 11)))
 
     def _compass_rose(self):
         # An eight-point star of inlaid stone around the fountain, flush with
         # the paving: long points north/south/east/west, short diagonals.
         g, c = self.g, self.c
-        long_, short_, width = _du(g, 11.0), _du(g, 7.5), _du(g, 2.0)
-        ring_in, ring_out = _du(g, 11.25), _du(g, 11.75)
+        long_, short_, width = g.units(11.0), g.units(7.5), g.units(2.0)
+        ring_in, ring_out = g.units(11.25), g.units(11.75)
         diag_long = int(round(short_ * math.sqrt(2)))
         diag_w = int(round(width * math.sqrt(2)))
 
@@ -246,7 +206,7 @@ class Plaza(SpaceScene):
             body = np.where(straight, body, np.uint8(c["rose_c"]))
             return np.where(ring, np.uint8(c["rose_a"]), body).astype(np.uint8)
 
-        _region(g, (-12, -0.25, -12), (12, 0, 12), rose, colour)
+        g.region((-12, -0.25, -12), (12, 0, 12), rose, colour)
 
     def _worn_paths(self):
         # Paler, smoother slabs where people walk: lobby to fountain to the
@@ -254,7 +214,7 @@ class Plaza(SpaceScene):
         # are worn or not, with a ragged edge picked per slab.
         g, c = self.g, self.c
         worn = slabs(c["worn"], size=4, grout=c["worn_grout"], seed=8)
-        core, edge = _du(g, 1.0), _du(g, 2.0)
+        core, edge = g.units(1.0), g.units(2.0)
         off = int(round(2 * g.lo[0] / g.voxel)) + 1  # u of cube 0, so (u - off) // 8 is the slab
 
         def mask(u, v, w):
@@ -262,14 +222,14 @@ class Plaza(SpaceScene):
             sx, sz = (u - off) // 8, (w - off) // 8
             ragged = hash3(sx, 0, sz, 13) % 100 < 45
             ns = np.abs(u) <= core
-            ew = np.abs(w - _du(g, 1.0)) <= core
+            ew = np.abs(w - g.units(1.0)) <= core
             ns_edge = (np.abs(u) <= edge) & ragged
-            ew_edge = (np.abs(w - _du(g, 1.0)) <= edge) & ragged
+            ew_edge = (np.abs(w - g.units(1.0)) <= edge) & ragged
             return ns | ew | ns_edge | ew_edge
 
         for p0, p1 in (((-3, -0.25, 11.5), (3, 0, PLAZA_HALF - 0.5)), ((-3, -0.25, -28), (3, 0, -11.5)),
                        ((11.5, -0.25, -2), (22, 0, 4)), ((-22, -0.25, -2), (-11.5, 0, 4))):
-            _region(g, p0, p1, mask, worn, mode="replace")
+            g.region(p0, p1, mask, worn, mode="replace")
 
     def _perimeter_wall(self):
         # Low brick wall with a coping at the grass edge; an arched gate in
@@ -294,7 +254,7 @@ class Plaza(SpaceScene):
         e = WORLD_HALF
         t0, t1 = (e - 0.75, e) if side in (0, 2) else (-e, -e + 0.75)
         along_x = side < 2
-        yc, r_in, r_out = _du(g, 2.0), _du(g, 3.0), _du(g, 3.75)
+        yc, r_in, r_out = g.units(2.0), g.units(3.0), g.units(3.75)
         for k, (a0, a1) in enumerate(((-3.75, -3.0), (3.0, 3.75))):
             p0 = (a0, 0, t0) if along_x else (t0, 0, a0)
             p1 = (a1, 2.0, t1) if along_x else (t1, 2.0, a1)
@@ -314,7 +274,7 @@ class Plaza(SpaceScene):
 
         p0 = (-4, 2.0, t0) if along_x else (t0, 2.0, -4)
         p1 = (4, 6.0, t1) if along_x else (t1, 6.0, 4)
-        _region(g, p0, p1, arch, colour)
+        g.region(p0, p1, arch, colour)
 
     # the fountain -----------------------------------------------------------
     def _fountain(self):
@@ -378,7 +338,7 @@ class Plaza(SpaceScene):
         g, c = self.g, self.c
         g.box((-4.25, 3.25, 20.0), (4.25, 5.0, 20.25), c["board"])
         g.box((-4.25, 3.25, 20.0), (4.25, 3.5, 20.25), c["gold"])
-        g.extrude(_text_rows("WELCOME"), {"#": c["gold"]}, at=(-3.75, 3.5, 20.25), plane="xy")
+        g.extrude(text_rows("WELCOME"), {"#": c["gold"]}, at=(-3.75, 3.5, 20.25), plane="xy")
 
     # pavilion ----------------------------------------------------------------
     def _pavilion(self):

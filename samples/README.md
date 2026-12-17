@@ -5,7 +5,7 @@ Sample spaces used by tests, demos and the milestone gates. Each space is a fold
 | Space | What it is for |
 | --- | --- |
 | [`plaza/`](plaza/) | M1 offline space, rebuilt in voxels (VX-3): walking, collision, stairs, ramps, spawn points, about 146k triangles. Its north gate is a portal to the gallery |
-| [`gallery/`](gallery/) | M3 second space: a sculpture hall with a portal back to the plaza and a same-space link to its mezzanine, about 6k triangles |
+| [`gallery/`](gallery/) | M3 second space: rebuilt in voxels (VX-4): an art gallery with a portal back to the plaza and a same-space link to its mezzanine, about 60k triangles |
 | [`gate/`](gate/) | Two wsd configs that serve plaza and gallery from different servers (Gate M3) |
 
 Serve them all locally with `cd server && go run ./cmd/wsd serve --dir ../samples`. Generators share `tools/gltfgen/spacegen.py` (`SpaceScene`: meshes per material, OMI colliders, spawn points, OMI_link portals) and `python tools/build.py assets` runs every `samples/*/generate.py`.
@@ -14,7 +14,8 @@ Serve them all locally with `cd server && go run ./cmd/wsd serve --dir ../sample
 
 The voxel kit in `tools/gltfgen` (voxel plan) builds spaces out of cubes:
 
-- `voxel.py`: a `Palette` of named sRGB colours (material `voxel`, `water` or `glow`) and a `VoxelGrid` filled with brushes (`box`, `cylinder`, `ring`, `ellipsoid` with leafy `holes`, `cone`, `slope`, `extrude` for pictures drawn with characters) and patterns (`bricks`, `planks`, `slabs`, `stripes`, `noise`, `checker`). Integer maths only, so the bytes match on every OS. `downsampled()` makes a coarser copy for far away.
+- `voxel.py`: a `Palette` of named sRGB colours (material `voxel`, `water` or `glow`) and a `VoxelGrid` filled with brushes (`box`, `cylinder`, `ring`, `ellipsoid` with leafy `holes`, `cone`, `slope`, `extrude` for pictures drawn with characters) and patterns (`bricks`, `planks`, `slabs`, `stripes`, `noise`, `checker`). Integer maths only, so the bytes match on every OS. `downsampled()` makes a coarser copy for far away. `region(p0, p1, mask)` fills any shape you can write as a numpy mask over world positions (`units()` turns metres into the doubled cube units it uses).
+- `voxfont.py`: a 3 x 5 block font (`text_rows`, `text_width`) for signs, used by the plaza's WELCOME and the gallery's PLAZA.
 - `voxmesh.py`: merges same-coloured faces into large quads, bakes corner shading into the vertex colours and cuts the mesh into 16 m chunks.
 - `vox_import.py`: reads MagicaVoxel / Goxel `.vox` files and `stamp()`s a model into a grid, turned in quarter turns.
 - `SpaceScene.add_voxels(name, grid, visible_from=, visible_until=)` puts a grid in the scene (with the `ws:visible_*` level-of-detail extras), and `run()` refuses a chunk over 40k triangles.

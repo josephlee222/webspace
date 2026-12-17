@@ -9,6 +9,10 @@ static func plaza_glb() -> String:
 	return repo_root().path_join("samples/plaza/scene.glb")
 
 
+static func gallery_glb() -> String:
+	return repo_root().path_join("samples/gallery/scene.glb")
+
+
 static func repo_root() -> String:
 	return ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
 

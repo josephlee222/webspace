@@ -2,9 +2,14 @@ name: release
 
 # Plan M6.7: a v* tag builds every release file and publishes a GitHub
 # release. Actions > release > Run workflow builds the same files as run
-# artifacts; with "publish" ticked (main only) it also creates the
-# v<VERSION> tag and the release, so a release needs no git client (a phone
-# browser or the GitHub app is enough). Steps run through tools/build.py.
+# artifacts; with "publish" ticked (main only) it also raises VERSION by the
+# "bump" choice, commits that to main as "Release x.y.z", tags it and
+# publishes, so a release is one tap from a phone (plan CI-B). Steps run
+# through tools/build.py.
+#
+# Speed: the Windows, Android and iOS libraries are taken from main's own
+# checks when they were built from the same sources (build.py release-libs),
+# so a release usually only exports and packages.
 #
 # Secrets (the Android ones are required to publish):
 #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_USER, ANDROID_KEYSTORE_PASSWORD
@@ -18,30 +23,55 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: "Publish: tag v<VERSION> on this commit and create the GitHub release (main only)"
+        description: "Publish: bump the version, tag it and create the GitHub release (main only)"
         type: boolean
         default: false
+      bump:
+        description: "With Publish: raise VERSION by (none = release VERSION as it is)"
+        type: choice
+        options: [patch, minor, major, none]
+        default: patch
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 env:
-  # build.py reads the version from the tag (v0.1.0 -> 0.1.0), else VERSION.
-  WEBSPACE_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
   # A tag push, or a manual run on main with "publish" ticked.
   PUBLISH: ${{ github.ref_type == 'tag' || (inputs.publish && github.ref == 'refs/heads/main') }}
+  # A manual publish that raises VERSION first.
+  BUMP: ${{ github.ref_type != 'tag' && inputs.publish && github.ref == 'refs/heads/main' && inputs.bump != 'none' && inputs.bump || '' }}
 
 jobs:
   version:
-    name: Version matches VERSION
+    name: Version, checks and libraries
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
     outputs:
       version: ${{ steps.v.outputs.version }}
       publish: ${{ env.PUBLISH }}
+      bump: ${{ env.BUMP }}
+      libs: ${{ steps.libs.outputs.libs }}
+      build: ${{ steps.libs.outputs.build }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # release-libs compares sources with earlier commits
+      # The version: from the tag (v0.1.0 -> 0.1.0, which must match
+      # VERSION), else VERSION raised by "bump". The bump is only written
+      # here; the publish job commits it once every file is built.
       - id: v
-        run: echo "version=$(python3 tools/build.py version --check)" >> "$GITHUB_OUTPUT"
+        env:
+          WEBSPACE_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          if [ -n "$BUMP" ]; then v="$(python3 tools/build.py version --bump "$BUMP")"; else v="$(python3 tools/build.py version --check)"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Version: $v" >> "$GITHUB_STEP_SUMMARY"
       # Android installs only signed APKs, so a release never ships unsigned
       # (v0.1.0 did, and phones refused it). Artifact-only runs still may.
       - name: Refuse to publish without the Android release key
@@ -65,14 +95,28 @@ jobs:
           TAG: v${{ steps.v.outputs.version }}
         run: |
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" > /dev/null 2>&1; then
-            echo "::error::$TAG already exists; bump VERSION for a new release"
+            echo "::error::$TAG already exists; pick a bump (patch, minor or major) for a new release"
             exit 1
           fi
+      # Waits for checks still running (a release right after a merge) and
+      # refuses when main's latest results are red.
+      - name: Refuse to publish while main's checks fail
+        if: env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/build.py release-gate --wait 60
+      - id: libs
+        name: Reuse libraries main already built
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/build.py release-libs
 
   server:
     name: wsd binaries
     runs-on: ubuntu-24.04
     needs: version
+    env:
+      WEBSPACE_VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -113,16 +157,16 @@ jobs:
             ghcr.io/${{ github.repository_owner }}/wsd:${{ needs.version.outputs.version }}
             ghcr.io/${{ github.repository_owner }}/wsd:latest
 
+  # Only the libraries release-libs found no reusable build for.
   native:
     name: GDExtension ${{ matrix.target }} release
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ startsWith(matrix.target, 'windows') && 'windows-2025' || 'ubuntu-24.04' }}
     needs: version
+    if: needs.version.outputs.build != '[]'
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: windows-2025, target: windows-x64 }
-          - { os: ubuntu-24.04, target: android-arm64 }
+        target: ${{ fromJSON(needs.version.outputs.build) }}
     env:
       ANDROID_NDK_VERSION: "29.0.14206865"
     steps:
@@ -138,6 +182,7 @@ jobs:
     name: GDExtension ios-arm64 release
     runs-on: macos-15
     needs: version
+    if: fromJSON(needs.version.outputs.libs)['ios-arm64'] == ''
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
@@ -149,7 +194,13 @@ jobs:
   export:
     name: Export ${{ matrix.target }}
     runs-on: ubuntu-24.04
-    needs: native
+    needs: [version, native]
+    if: ${{ !cancelled() && needs.version.result == 'success' && (needs.native.result == 'success' || needs.native.result == 'skipped') }}
+    permissions:
+      contents: read
+      actions: read  # libraries from main's runs
+    env:
+      WEBSPACE_VERSION: ${{ needs.version.outputs.version }}
     strategy:
       fail-fast: false
       matrix:
@@ -164,6 +215,8 @@ jobs:
           lib: ${{ matrix.lib }}
           artifact: export-${{ matrix.target }}
           release: "true"
+          lib-run-id: ${{ fromJSON(needs.version.outputs.libs)[matrix.lib] }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           android-keystore: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           android-keystore-user: ${{ secrets.ANDROID_KEYSTORE_USER }}
           android-keystore-password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -176,8 +229,13 @@ jobs:
   export-ios:
     name: Export ios
     runs-on: ubuntu-24.04
-    needs: native-ios
-    if: ${{ !cancelled() && needs.native-ios.result == 'success' }}
+    needs: [version, native-ios]
+    if: ${{ !cancelled() && needs.version.result == 'success' && (needs.native-ios.result == 'success' || (needs.native-ios.result == 'skipped' && fromJSON(needs.version.outputs.libs)['ios-arm64'] != '')) }}
+    permissions:
+      contents: read
+      actions: read
+    env:
+      WEBSPACE_VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/export-client
@@ -186,6 +244,8 @@ jobs:
           lib: ios-arm64
           artifact: export-ios
           release: "true"
+          lib-run-id: ${{ fromJSON(needs.version.outputs.libs)['ios-arm64'] }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           ios-team-id: ${{ secrets.IOS_TEAM_ID }}
       - run: python3 tools/build.py package ios
       - uses: actions/upload-artifact@v4
@@ -200,25 +260,53 @@ jobs:
     if: ${{ !cancelled() && needs.version.outputs.publish == 'true' && needs.server.result == 'success' && needs.docker.result == 'success' && needs.export.result == 'success' }}
     permissions:
       contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      BUMP: ${{ needs.version.outputs.bump }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # a merge with main needs the history
       - uses: actions/download-artifact@v4
         with:
           pattern: dist-*
           path: dist
           merge-multiple: true
       - run: python3 tools/build.py checksums dist
-      # On a manual run `gh release create` also creates the tag on this
-      # commit. Tags made with GITHUB_TOKEN start no workflows, so this run
-      # stays the only one.
+      # The files were built from this commit with the new version; the
+      # "Release x.y.z" commit adds only the version change on top of it and
+      # is what the tag points at. If main moved meanwhile, it is merged in.
+      # Pushes made with GITHUB_TOKEN start no workflows.
+      - name: Commit the version bump to main
+        id: commit
+        run: |
+          target="$GITHUB_SHA"
+          if [ -n "$BUMP" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            python3 tools/build.py version --set "$VERSION"
+            git commit -qam "Release $VERSION"
+            target="$(git rev-parse HEAD)"
+            if ! git push origin "HEAD:refs/heads/main"; then
+              git fetch origin main
+              git merge --no-edit -m "Merge main into release $VERSION" FETCH_HEAD
+              git push origin "HEAD:refs/heads/main"
+            fi
+          fi
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+      # `gh release create` creates the tag on that commit; tags made with
+      # GITHUB_TOKEN start no workflows, so this run stays the only one.
+      # The notes list the pull requests merged since the last release.
       - name: Create the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: v${{ needs.version.outputs.version }}
+          TARGET: ${{ steps.commit.outputs.target }}
         run: |
           pre=""
           case "$TAG" in v0.*|*-*) pre="--prerelease" ;; esac
-          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "3D Webspace $TAG" --generate-notes $pre
+          gh release create "$TAG" dist/* --target "$TARGET" --title "3D Webspace $TAG" --generate-notes $pre
+          echo "Published [$TAG]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG)" >> "$GITHUB_STEP_SUMMARY"
 
   # iOS waits for a macOS runner, which can take hours, so its files are
   # added to the published release whenever they are ready.
@@ -229,6 +317,8 @@ jobs:
     if: ${{ !cancelled() && needs.publish.result == 'success' && needs.export-ios.result == 'success' }}
     permissions:
       contents: write
+    env:
+      WEBSPACE_VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

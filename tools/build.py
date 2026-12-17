@@ -44,6 +44,7 @@ import argparse
 import hashlib
 import importlib.util
 import io
+import json
 import os
 import platform
 import re
@@ -307,12 +308,58 @@ def app_version() -> str:
     return v
 
 
-def cmd_version(check: bool) -> None:
+def cmd_version(check: bool, set_to: str | None, bump: str | None) -> None:
+    if bump:
+        set_to = next_version((ROOT / "VERSION").read_text().strip(), bump)
+    if set_to:
+        write_version(set_to)
+        print(set_to)
+        return
     v = app_version()
     file_v = (ROOT / "VERSION").read_text().strip()
     if check and v.split("-")[0] != file_v:
         sys.exit(f"tag version {v} does not match VERSION ({file_v}); bump VERSION first")
     print(v)
+
+
+def next_version(v: str, part: str) -> str:
+    """0.1.2 -> 0.1.3 (patch), 0.2.0 (minor) or 1.0.0 (major)."""
+    major, minor, patch = (int(p) for p in v.split("-")[0].split("."))
+    match part:
+        case "major":
+            return f"{major + 1}.0.0"
+        case "minor":
+            return f"{major}.{minor + 1}.0"
+        case "patch":
+            return f"{major}.{minor}.{patch + 1}"
+    sys.exit(f"unknown version part {part!r}")
+
+
+# Version fields kept in the repo; the numeric codes (Android versionCode, iOS
+# CFBundleVersion) stay placeholders there and are computed on export.
+VERSION_NAME_OPTIONS = ("version/name", "application/file_version", "application/product_version",
+                        "application/short_version")
+
+
+def write_version(v: str) -> None:
+    """`version --set`: VERSION, the project's config/version and the version
+    names in every export preset, as one release bump changes them."""
+    if not re.fullmatch(r"\d+\.\d+\.\d+", v):
+        sys.exit(f"version {v!r} is not MAJOR.MINOR.PATCH")
+    (ROOT / "VERSION").write_text(v + "\n")
+    project = CLIENT / "project.godot"
+    project.write_text(re.sub(r'(?m)^config/version=.*$', f'config/version="{v}"', project.read_text()))
+    names = {k: o for k, o in version_options(v).items() if k in VERSION_NAME_OPTIONS}
+    presets = CLIENT / "export_presets.cfg"
+    lines = presets.read_text().splitlines(keepends=True)
+    section = ""
+    for i, line in enumerate(lines):
+        if line.startswith("["):
+            section = line.strip()
+        elif section.endswith('.options]') and line.split("=", 1)[0] in names:
+            key = line.split("=", 1)[0]
+            lines[i] = f"{key}={names[key]}\n"
+    presets.write_text("".join(lines))
 
 
 def version_code(v: str) -> int:
@@ -713,6 +760,94 @@ def cmd_checksums(folder: Path) -> None:
     print("".join(lines), end="")
 
 
+# --- release checks (plan CI-B) ------------------------------------------------
+# Used by .github/workflows/release.yml through the GitHub API (`gh api`, with
+# GH_TOKEN and GITHUB_REPOSITORY set as in Actions).
+
+# Workflows whose latest result on main must be green before a release. The
+# client workflow is judged by its summary job, which leaves out the macOS and
+# iOS builds (hosted Mac runners are often unavailable).
+RELEASE_CHECKS = {"ci.yml": "", "client.yml": "Client checks passed", "server.yml": ""}
+# Everything a GDExtension library is built from: a release reuses a library
+# that main's checks built from the same files instead of building it again.
+NATIVE_INPUTS = ("client/native", "proto/cpp", "proto/webspace.fbs", "tools/build.py",
+                 ".github/actions/build-gdextension", ".github/actions/setup-sccache")
+RELEASE_LIBS = ("windows-x64", "android-arm64", "ios-arm64")
+
+
+def gh_api(path: str) -> dict:
+    p = subprocess.run(["gh", "api", "-X", "GET", path], capture_output=True, text=True)
+    if p.returncode != 0:
+        sys.exit(f"gh api {path} failed: {p.stderr.strip()}")
+    return json.loads(p.stdout)
+
+
+def cmd_release_gate(wait_minutes: int) -> None:
+    """Refuse a release while main's latest checks are red. Waits for checks
+    still running (a release started right after a merge), up to wait_minutes."""
+    repo = os.environ["GITHUB_REPOSITORY"]
+    deadline = time.monotonic() + wait_minutes * 60
+    failed = []
+    for workflow, job in RELEASE_CHECKS.items():
+        while True:
+            runs = gh_api(f"repos/{repo}/actions/workflows/{workflow}/runs?branch=main&event=push&per_page=1")
+            run_ = (runs.get("workflow_runs") or [None])[0]
+            if run_ is None:
+                break
+            status, result = run_["status"], run_["conclusion"]
+            if job:  # judge by that one job; the run may wait hours for a Mac
+                jobs = gh_api(f"repos/{repo}/actions/runs/{run_['id']}/jobs?per_page=100")["jobs"]
+                j = next((j for j in jobs if j["name"] == job), None)
+                status, result = (j["status"], j["conclusion"]) if j else (status, "missing")
+            if status == "completed":
+                break
+            if time.monotonic() > deadline:
+                sys.exit(f"{workflow} on main is still running after {wait_minutes} min: {run_['html_url']}")
+            print(f"waiting for {workflow} on main to finish: {run_['html_url']}", flush=True)
+            time.sleep(30)
+        if run_ is None:
+            print(f"{workflow}: no runs on main yet")
+            continue
+        print(f"{workflow} ({run_['head_sha'][:7]}): {result}")
+        if result != "success":
+            failed.append(f"{workflow}: {result} {run_['html_url']}")
+    if failed:
+        sys.exit("main's latest checks did not pass, so nothing was released. Fix or re-run them, then "
+                 "start the release again.\n" + "\n".join(failed))
+
+
+def reusable_lib_run(repo: str, target: str) -> str:
+    """Id of the newest run on main that uploaded a release library for
+    `target` built from the same NATIVE_INPUTS as HEAD, or ""."""
+    found = gh_api(f"repos/{repo}/actions/artifacts?name=gdextension-{target}-release&per_page=50")
+    for art in sorted(found.get("artifacts", []), key=lambda a: a["created_at"], reverse=True):
+        wr = art.get("workflow_run") or {}
+        sha = wr.get("head_sha", "")
+        if art.get("expired") or wr.get("head_branch") != "main" or not sha:
+            continue
+        if subprocess.run(["git", "cat-file", "-e", f"{sha}^{{commit}}"], cwd=ROOT,
+                          capture_output=True).returncode != 0:
+            continue
+        if subprocess.run(["git", "diff", "--quiet", sha, "HEAD", "--", *NATIVE_INPUTS], cwd=ROOT).returncode == 0:
+            print(f"{target}: reusing the library from run {wr['id']} ({sha[:7]})")
+            return str(wr["id"])
+    print(f"{target}: no library from the same sources, building it")
+    return ""
+
+
+def cmd_release_libs() -> None:
+    """Writes `libs` (target -> run id to download from, "" = build here) and
+    `build` (targets to build, without iOS) to GITHUB_OUTPUT."""
+    repo = os.environ["GITHUB_REPOSITORY"]
+    libs = {t: reusable_lib_run(repo, t) for t in RELEASE_LIBS}
+    build = [t for t in RELEASE_LIBS if not libs[t] and t != "ios-arm64"]
+    out = f"libs={json.dumps(libs)}\nbuild={json.dumps(build)}\n"
+    print(out, end="")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            f.write(out)
+
+
 # --- crash reports (plan M6.9) -----------------------------------------------
 
 
@@ -789,6 +924,10 @@ def main() -> None:
     r = sub.add_parser("package", help="release files into dist/ (export TARGET --release first)")
     r.add_argument("what", nargs="+", choices=["windows", "android", "ios", "server"])
 
+    rg = sub.add_parser("release-gate", help="CI: fail when main's latest checks are not green")
+    rg.add_argument("--wait", type=int, default=60, metavar="MIN", help="wait this long for running checks")
+    sub.add_parser("release-libs", help="CI: find release libraries main already built from the same sources")
+
     c = sub.add_parser("checksums", help="write SHA256SUMS for a folder of release files")
     c.add_argument("folder", type=Path, nargs="?", default=DIST)
 
@@ -796,6 +935,9 @@ def main() -> None:
 
     v = sub.add_parser("version", help="print the app version (VERSION, or WEBSPACE_VERSION from a tag)")
     v.add_argument("--check", action="store_true", help="fail if WEBSPACE_VERSION differs from VERSION")
+    vs = v.add_mutually_exclusive_group()
+    vs.add_argument("--set", metavar="X.Y.Z", help="write this version to VERSION, project.godot and the presets")
+    vs.add_argument("--bump", choices=["patch", "minor", "major"], help="raise VERSION by one step (like --set)")
 
     args = ap.parse_args()
     match args.cmd:
@@ -823,12 +965,16 @@ def main() -> None:
             cmd_gallery(args.out)
         case "package":
             cmd_package(args.what)
+        case "release-gate":
+            cmd_release_gate(args.wait)
+        case "release-libs":
+            cmd_release_libs()
         case "checksums":
             cmd_checksums(args.folder)
         case "crash-test":
             cmd_crash_test()
         case "version":
-            cmd_version(args.check)
+            cmd_version(args.check, args.set, args.bump)
 
 
 if __name__ == "__main__":

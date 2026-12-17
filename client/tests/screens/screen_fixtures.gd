@@ -214,6 +214,10 @@ func error_offline() -> Node:
 	return await _error("network", "https://city.cat2.link/city")
 
 
+## The path the toolbar shows for the plaza opened from disk.
+const SHOWN_FILE := "/home/you/Spaces/plaza/scene.glb"
+
+
 func _space() -> Node:
 	var main := await _main(PackedStringArray(["--space=" + TestSamples.plaza_glb()]))
 	var deadline := Time.get_ticks_msec() + 30000
@@ -221,6 +225,12 @@ func _space() -> Node:
 		await _frames(1)
 	if main.runtime.state != SpaceRuntime.State.READY:
 		push_error("screen fixtures: the plaza did not load")
+	# The toolbar shows a local file's path, which differs per checkout
+	# (sandbox, CI runner): show one fixed path so baselines match anywhere.
+	var space: SpaceModel = main.shell.space
+	space.file = SHOWN_FILE
+	space.notify_changed()
+	space.flush()
 	host.get_viewport().disable_3d = true
 	await _frames(6)
 	return main

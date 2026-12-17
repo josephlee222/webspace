@@ -5,11 +5,6 @@ extends VBoxContainer
 
 signal action_pressed
 
-## The line wraps at no less than this (dp). Without a floor, the first
-## layout measures it one word wide and very tall, and a sheet holding it
-## grows past the screen and never shrinks back.
-const LINE_MIN_DP := 200.0
-
 var icon_rect: TextureRect
 var title_label: Label
 var line_label: Label
@@ -36,7 +31,6 @@ func _init() -> void:
 	add_child(title_label)
 	line_label = Text.wrapped("", &"MutedLabel")
 	line_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	line_label.custom_minimum_size.x = Ui.dp(LINE_MIN_DP)
 	add_child(line_label)
 	action_button = Button.new()
 	action_button.name = "Action"
@@ -49,9 +43,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	Ui.colors_changed.connect(_on_colors_changed)
-	Ui.scale_changed.connect(func(_s: float) -> void:
-		line_label.custom_minimum_size.x = Ui.dp(LINE_MIN_DP)
-		_refresh_icon())
+	Ui.scale_changed.connect(func(_s: float) -> void: _refresh_icon())
 	_refresh_icon()
 
 

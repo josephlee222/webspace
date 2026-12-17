@@ -123,3 +123,28 @@ func test_twenty_panels_cost_little_script_time() -> void:
 		busy = maxf(busy, Performance.get_monitor(Performance.TIME_PROCESS))
 	gut.p("process time while 20 panels animate: %.3f ms" % (busy * 1000.0))
 	assert_lt(busy * 1000.0, 5.0, "sanity bound for a headless run")
+
+
+## Slides move a free-standing Control by its offsets, so a size it had for
+## a moment (a wrapping label measured before it had a width) is not kept:
+## the history sheet used to end taller than the screen, its last row cut off.
+func test_a_slide_does_not_keep_a_passing_size() -> void:
+	var host := Control.new()
+	host.size = Vector2(400, 800)
+	add_child_autofree(host)
+	var panel := VBoxContainer.new()
+	host.add_child(panel)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	panel.offset_top = -300.0
+	panel.visible = false
+	var tall := Control.new()
+	tall.custom_minimum_size.y = 2000.0
+	panel.add_child(tall)
+	Motion.show(panel, Motion.Kind.SHEET)
+	await wait_process_frames(2)
+	tall.custom_minimum_size.y = 10.0
+	Motion.finish_now(panel)
+	await wait_process_frames(1)
+	assert_almost_eq(panel.size.y, 300.0, 0.5, "back to the size its offsets give")
+	assert_almost_eq(panel.get_rect().end.y, 800.0, 0.5, "inside its parent")
+	assert_eq(panel.offset_top, -300.0, "offsets back at rest")

@@ -56,15 +56,6 @@ func test_empty_state() -> void:
 	assert_false(e.line_label.visible or e.action_button.visible or e.icon_rect.visible, "empty parts hide")
 
 
-## Before its first layout the line used to measure one word wide and very
-## tall, so the history sheet holding it grew off the screen (Clear all
-## history out of reach) and kept the empty state low.
-func test_empty_state_never_measures_tall() -> void:
-	var e := EmptyState.make(&"history", "No history yet", "Spaces you visit are listed here, with a picture.")
-	add_child_autofree(e)
-	assert_gte(e.line_label.custom_minimum_size.x, Ui.dp(EmptyState.LINE_MIN_DP))
-	assert_lt(e.get_combined_minimum_size().y, Ui.dp(200), "a few lines, not one word per line")
-
 
 func test_banner_kinds_and_actions() -> void:
 	var b := Banner.make(Banner.Kind.WARNING, "Connection lost", "Retry", true)

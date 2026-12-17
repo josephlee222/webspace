@@ -63,8 +63,8 @@ func show(node: CanvasItem, kind := Kind.FADE, duration := -1.0, delay := 0.0) -
 	if was_hidden:
 		node.modulate.a = 0.0
 		node.scale = move[1]
-		if slide.has("base") and move[0] != Vector2.ZERO:
-			node.position = slide.base + move[0]
+		if move[0] != Vector2.ZERO and (slide.has("base") or slide.has("offsets")):
+			_move(node, slide, move[0])
 	tween.set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	if delay > 0.0:
 		tween.tween_interval(delay)
@@ -103,8 +103,7 @@ func hide(node: CanvasItem, kind := Kind.FADE, duration := -1.0) -> Tween:
 		node.visible = false
 		node.modulate.a = 1.0
 		node.scale = Vector2.ONE
-		if slide.has("base"):
-			node.position = slide.base
+		_move(node, slide, Vector2.ZERO)
 		_finish(id))
 	return tween
 
@@ -172,16 +171,43 @@ func _slide_state(node: CanvasItem, was_hidden: bool) -> Dictionary:
 	var st := {}
 	if not (was_hidden and node.get_parent() is Container) and (node is Control or node is Node2D):
 		st.base = node.position
+	if _moves_by_offsets(node):
+		var c := node as Control
+		st.offsets = Vector4(c.offset_left, c.offset_top, c.offset_right, c.offset_bottom)
 	_rest[id] = st
 	return st
+
+
+## A Control its container doesn't place slides by shifting its four
+## offsets. Writing `position` would bake its size at that moment into the
+## offsets: a size grown for a frame by a passing tall minimum (a wrapping
+## label measured before it had a width) then stayed, and the history sheet
+## ended taller than the screen with Clear all history cut off.
+static func _moves_by_offsets(node: CanvasItem) -> bool:
+	return node is Control and not (node.get_parent() is Container)
 
 
 func _slide(p: float, node: CanvasItem, offset: Vector2, st: Dictionary) -> void:
 	if not is_instance_valid(node):
 		return
+	_move(node, st, offset * (1.0 - p))
+
+
+## Puts `node` `shift` away from its resting place.
+func _move(node: CanvasItem, st: Dictionary, shift: Vector2) -> void:
+	if st.has("offsets"):
+		var o: Vector4 = st.offsets
+		var c := node as Control
+		c.offset_left = o.x + shift.x
+		c.offset_top = o.y + shift.y
+		c.offset_right = o.z + shift.x
+		c.offset_bottom = o.w + shift.y
+		return
 	if not st.has("base"):
+		if shift == Vector2.ZERO:
+			return  # never moved: nothing to put back
 		st.base = node.position
-	node.position = st.base + offset * (1.0 - p)
+	node.position = st.base + shift
 
 
 ## How far along a slide the node is now (1 = at rest), so an interrupted

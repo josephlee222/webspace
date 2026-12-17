@@ -16,7 +16,7 @@ Plain Python 3.10+ (standard library only; `lint` also needs gdtoolkit from `req
 
 | Command | Does |
 | --- | --- |
-| `assets [--check] [--city]` | Generates the sample spaces and avatars (not committed) and copies plaza into `client/spaces/`. `--check` fails if a committed `space.json` is stale. `--city` adds the heavy M5 city (340 MB). Installs numpy for the voxel kit first when it is missing |
+| `assets [--check] [--city]` | Generates the sample spaces and avatars (not committed) and copies plaza into `client/spaces/` (`export` puts the packed plaza there instead). `--check` fails if a committed `space.json` is stale. `--city` adds the heavy M5 city (340 MB). Installs numpy for the voxel kit first when it is missing |
 | `native [-t TARGET] [--release]` | Builds the GDExtension into `client/bin/`. Targets: `linux-x64`, `windows-x64`, `macos`, `android-arm64`, `android-x86_64` (emulator debug), `ios-arm64` (default: this machine). Debug in `build/TARGET`, release in `build/TARGET-release`. Android libraries are checked for 16 KB page alignment (Google Play) with the NDK's `llvm-readelf` |
 | `test [core\|gut\|go\|py\|all] [--race]` | unittest for the generator kit (`tools/gltfgen/tests`), Catch2 (core + protocol round-trips), GUT (installs the pinned GUT, generates and packs assets, builds wsd for the room tests), Go (gofmt, vet, tests for server, proto/go, tools/loadbot). Extra GUT args after `--`, e.g. `test gut -- -gselect=test_portals` |
 | `fuzz [--seconds N]` | libFuzzer run of each parser (clang; Linux needs `libclang-rt-18-dev`) |

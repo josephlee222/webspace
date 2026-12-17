@@ -1,14 +1,30 @@
 {
   "format": "webspace/1",
   "title": "Plaza",
-  "description": "Sample space: a paved square with a fountain, stairs, ramps and a pavilion",
+  "description": "Sample space: a voxel town square with a fountain, stairs, ramps and a pavilion",
   "scene": {
     "url": "scene.glb",
-    "sha256": "fb7d16530697812c4bd5b8ee0e52ec56c88583ad296465ec74a1697daf46e504",
-    "bytes": 1611340
+    "sha256": "0f97828da8e477846daaf13d2d46006f761d0b16721601bbb0b688e229933571",
+    "bytes": 11004492
   },
   "spawn": "lobby",
   "environment": {
-    "gravity": -9.81
+    "gravity": -9.81,
+    "sky_colors": {
+      "top": "#7fb2e8",
+      "horizon": "#fbe6cc",
+      "ground": "#93a383"
+    },
+    "sun": {
+      "yaw": -35,
+      "elevation": 50,
+      "color": "#fff0d8",
+      "energy": 1.1
+    },
+    "ambient": {
+      "color": "#d6e2ff",
+      "energy": 0.6
+    },
+    "edges": "crisp"
   }
 }

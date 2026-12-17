@@ -12,7 +12,7 @@ name: client
 
 on:
   pull_request:
-    paths: &paths ["client/**", "proto/**", "samples/**", "server/**", "tools/build.py", "tools/gltfgen/**", "tools/pack/**", "go.work", ".github/workflows/client.yml", ".github/actions/**"]
+    paths: &paths ["client/**", "proto/**", "samples/**", "server/**", "tools/build.py", "tools/requirements.txt", "tools/gltfgen/**", "tools/pack/**", "go.work", ".github/workflows/client.yml", ".github/actions/**"]
   push:
     branches: [main]
     paths: *paths
@@ -84,6 +84,14 @@ jobs:
       - uses: ./.github/actions/setup-godot
       - name: Import project
         run: godot --headless --path client --import
+      # gdlint plus the UI structure rules (UiLint, ArchLint): docs/ui.md, Checks.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Lint GDScript and UI structure
+        run: |
+          pip install -q -r tools/requirements.txt
+          python3 tools/build.py lint
       - name: Run main scene for 2 frames
         run: |
           godot --headless --path client --quit-after 2 2>&1 | tee run.log
@@ -149,6 +157,18 @@ jobs:
         with:
           name: ui-gallery
           path: build/gallery/
+          if-no-files-found: ignore
+      # UI structure plan S0: every screen state (client/tests/screens) is
+      # rendered and compared with its committed baseline picture. On a
+      # change, the report shows baseline, new picture and changed pixels.
+      - name: Screens match their baseline pictures
+        run: python3 tools/build.py screens
+      - name: Upload screen report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: build/screens/
           if-no-files-found: ignore
       # Gate for plan M6.9: a real crash leaves a report on the next start.
       - name: Crash report after a forced crash

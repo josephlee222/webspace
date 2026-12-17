@@ -161,6 +161,49 @@ bar, the HUD in a space, the error page, settings) at both sizes and UI
 sizes. `KNOWN_AUDIT` is empty since U4: any problem a screen has fails the
 test.
 
+### Checks: screen pictures and structure lint
+
+Three CI checks keep screens from drifting (UI structure plan, bundle S0;
+plan doc: https://claude.ai/artifact/W3RPp7X7D8Skuwh1tbm8oM).
+
+**Screen pictures.** `client/tests/screens/screen_fixtures.gd` lists fixture
+states: the real app opened to a screen the way a person gets there (start
+page with bookmarks, history, the clear-history dialog, the menu, settings
+sections, the address sheet, error pages, the HUD in a space, room notices).
+`python tools/build.py screens` renders each one at phone (400x860 dp; spaces
+860x400) and desktop (1280x800) size in the dark scheme; the states in
+`ScreenFixtures.DEFAULTS` also in light, high contrast and UI size 1.5. Each
+picture is compared with `client/tests/screens/baseline/<name>.png`; a
+picture fails when more than 0.1% of its pixels changed (a pixel counts when a
+channel moves more than 24 of 255, so anti-aliasing noise between Mesa
+versions doesn't). `build/screens/report.html` shows baseline, new picture and
+changed pixels; CI uploads it as the `screens` artifact.
+
+- Changed a screen on purpose? Run `python tools/build.py screens --update`,
+  look at the new pictures, and commit them in the same PR.
+- New screen or state? Add a builder function and a line in
+  `ScreenFixtures.STATES`, then `--update`.
+- Pictures must not depend on the machine: 3D is off, transitions finish
+  before the picture, data comes from `ScreenFixtures.SEED`, and live values
+  (fps, countdowns, versions) stay out. That is why the debug panel,
+  Settings > About and the portal countdown have no states yet.
+- Baselines are plain git, not LFS (`.gitattributes`), so any session can
+  update them. They are rendered with Godot's OpenGL renderer on Mesa
+  (llvmpipe) under xvfb, as in CI.
+
+**Structure lint.** `python tools/build.py lint` runs `gdlint` (gdtoolkit,
+pinned in `tools/requirements.txt`, settings in `client/gdlintrc`) and two
+rule sets over the scripts: `UiLint` (build from the kit, above) and
+`ArchLint` (`client/ui/gallery/arch_lint.gd`). ArchLint flags views that reach
+into services (`SpaceRuntime`, `Places`, `PresenceSync`, `QualityManager`,
+`UserSettings`), open themselves (`Motion.show`, `UiStack.track`), build raw
+containers or buttons, use `Color(...)` literals or `Ui.dp(<number>)` sizes,
+grow past 350 lines, and kit scripts (`res://ui`) that name app classes.
+`ArchLint.ALLOWED` lists what each file still does; `test_arch_lint.gd`
+fails on anything new and on entries that are no longer needed, so the
+lists only shrink as the later bundles (S1 to S5) land. `gdformat` is not
+used: it would rewrite 114 of 147 scripts.
+
 ### Building a screen: use the kit
 
 Screen scripts (`client/shell/`) build from the kit, not from raw Godot

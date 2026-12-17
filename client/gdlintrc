@@ -1,0 +1,41 @@
+# gdlint (gdtoolkit, pinned in tools/requirements.txt). Run by
+# `python tools/build.py lint`; see docs/ui.md "Checks".
+class-load-variable-name: (([A-Z][a-z0-9]*)+|_?[a-z][a-z0-9]*(_[a-z0-9]+)*)
+class-name: ([A-Z][a-z0-9]*)+
+class-variable-name: _?[a-z][a-z0-9]*(_[a-z0-9]+)*
+comparison-with-itself: null
+constant-name: _?[A-Z][A-Z0-9]*(_[A-Z0-9]+)*
+# Kept as they are: definitions are grouped by topic rather than by kind,
+# GUT test scripts hold many test functions, and early returns are common.
+disable:
+- class-definitions-order
+- max-returns
+- max-public-methods
+duplicated-load: null
+enum-element-name: '[A-Z][A-Z0-9]*(_[A-Z0-9]+)*'
+enum-name: ([A-Z][a-z0-9]*)+
+excluded_directories: !!set
+  .git: null
+  .godot: null
+  addons: null
+expression-not-assigned: null
+# A trailing underscore avoids shadowing a member (text_, owner_).
+function-argument-name: _?[a-z][a-z0-9]*(_[a-z0-9]+)*_?
+function-arguments-number: 10
+function-name: (_on_([A-Z][a-z0-9]*)+(_[a-z0-9]+)*|_?[a-z][a-z0-9]*(_[a-z0-9]+)*)
+function-preload-variable-name: (([A-Z][a-z0-9]*)+|_?[a-z][a-z0-9]*(_[a-z0-9]+)*)
+function-variable-name: _?[a-z][a-z0-9]*(_[a-z0-9]+)*_?
+load-constant-name: (([A-Z][a-z0-9]*)+|_?[A-Z][A-Z0-9]*(_[A-Z0-9]+)*)
+loop-variable-name: _?[a-z][a-z0-9]*(_[a-z0-9]+)*
+max-file-lines: 1000
+max-line-length: 160
+mixed-tabs-and-spaces: null
+no-elif-return: null
+no-else-return: null
+signal-name: '[a-z][a-z0-9]*(_[a-z0-9]+)*'
+sub-class-name: _?([A-Z][a-z0-9]*)+
+tab-characters: 4
+trailing-whitespace: null
+unnecessary-pass: null
+unused-argument: null
+unused-variable: null

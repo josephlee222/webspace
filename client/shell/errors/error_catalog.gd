@@ -61,6 +61,7 @@ const ENTRIES := {
 	},
 	"download": {
 		"icon": &"download", "tone": &"warn", "title": "Download stopped",
+		# gdlint:ignore = max-line-length
 		"text": "The connection to {host} dropped before the space finished downloading. Files that arrived are kept, so trying again picks up where it stopped.",
 		"actions": ["resume", "back"], "retry": true,
 	},

@@ -371,14 +371,16 @@ func _panels() -> void:
 		_flat(_c(&"sheet"), UiTokens.RADIUS_SHEET, [UiTokens.SPACE_XL, UiTokens.SPACE_LG, UiTokens.SPACE_XL, UiTokens.SPACE_XL]), UiTokens.SHADOW_SHEET)))
 	# Dialog cards and action sheets: sheet colour, a little more padding.
 	_panel(&"DialogPanel", _edge(_shadow(_flat(_c(&"sheet"), UiTokens.RADIUS_SHEET, UiTokens.SPACE_XXL), UiTokens.SHADOW_SHEET)))
-	var action := _edge(_shadow(_flat(_c(&"sheet"), UiTokens.RADIUS_SHEET, [UiTokens.SPACE_SM, UiTokens.SPACE_MD, UiTokens.SPACE_SM, UiTokens.SPACE_XL]), UiTokens.SHADOW_SHEET))
+	var action_pad := [UiTokens.SPACE_SM, UiTokens.SPACE_MD, UiTokens.SPACE_SM, UiTokens.SPACE_XL]
+	var action := _edge(_shadow(_flat(_c(&"sheet"), UiTokens.RADIUS_SHEET, action_pad), UiTokens.SHADOW_SHEET))
 	action.corner_radius_bottom_left = 0
 	action.corner_radius_bottom_right = 0
 	_panel(&"ActionSheet", action)
 	# Popover menus on desktop.
 	_panel(&"MenuPanel", _bordered(_shadow(_flat(surf, UiTokens.RADIUS_MD, 6), UiTokens.SHADOW_MENU), _c(&"border")))
 	_panel(&"Toast", _edge(_shadow(_flat(_c(&"raised"), UiTokens.RADIUS_TOAST, [18, UiTokens.SPACE_MD]), UiTokens.SHADOW_TOAST)))
-	_panel(&"Snackbar", _edge(_shadow(_flat(_c(&"raised"), UiTokens.RADIUS_MD, [UiTokens.SPACE_LG, UiTokens.SPACE_XS, UiTokens.SPACE_XS, UiTokens.SPACE_XS]), UiTokens.SHADOW_TOAST)))
+	var snack_pad := [UiTokens.SPACE_LG, UiTokens.SPACE_XS, UiTokens.SPACE_XS, UiTokens.SPACE_XS]
+	_panel(&"Snackbar", _edge(_shadow(_flat(_c(&"raised"), UiTokens.RADIUS_MD, snack_pad), UiTokens.SHADOW_TOAST)))
 	# Banners (K2): inline, persistent messages; warning and error kinds
 	# tint the surface and edge with their colour.
 	var bm := [UiTokens.SPACE_LG, UiTokens.SPACE_XS, UiTokens.SPACE_XS, UiTokens.SPACE_XS]

@@ -10,7 +10,7 @@
 
 ## build.py
 
-Plain Python 3.10+ (standard library only). Needs on PATH: `cmake` 3.28+, `ninja`, `go`, `godot` (or set `GODOT`), and `git` for the first GUT install. Windows native builds run from a Visual Studio x64 developer prompt; Android needs `ANDROID_NDK_HOME`; iOS builds on macOS.
+Plain Python 3.10+ (standard library only; `lint` also needs gdtoolkit from `requirements.txt`). Needs on PATH: `cmake` 3.28+, `ninja`, `go`, `godot` (or set `GODOT`), and `git` for the first GUT install. Windows native builds run from a Visual Studio x64 developer prompt; Android needs `ANDROID_NDK_HOME`; iOS builds on macOS.
 
 | Command | Does |
 | --- | --- |
@@ -28,6 +28,8 @@ Plain Python 3.10+ (standard library only). Needs on PATH: `cmake` 3.28+, `ninja
 | `release-gate [--wait MIN]`, `release-libs` | Release workflow only (GitHub API through `gh`): refuse while main's latest checks are red (waiting for running ones), and find release libraries main's checks built from the same sources so the release can skip building them |
 | `crash-test` | Gate for M6.9: starts the client with `--crash-test` (a real crash), starts it again, and fails unless a crash report was written |
 | `gallery [-o OUT]` | Renders the UI kit gallery at phone and desktop sizes, UI size 0.8 and 1.5, in every scheme (default `build/gallery/`), and fails on touch-size, clipped-text, accessible-name or focus problems. Needs a display; on Linux without one it uses `xvfb-run` |
+| `screens [--update] [--only TEXT] [-o OUT]` | Renders every screen fixture state (`client/tests/screens/screen_fixtures.gd`) at phone and desktop sizes and compares each picture with its baseline in `client/tests/screens/baseline/`. Fails on any change and writes `build/screens/report.html` (baseline, new picture, changed pixels). `--update` writes the new pictures as baselines instead; commit them with the change. Needs a display (`xvfb-run` on Linux) and the Linux library |
+| `lint` | `gdlint` with `client/gdlintrc` (install the pinned gdtoolkit: `pip install -r tools/requirements.txt`), then the UI structure rules `UiLint` and `ArchLint` |
 | `theme` | Regenerates `client/ui/theme.tres` from `client/ui/tokens.gd` with `ThemeBuilder` (dark scheme). Run it after changing tokens or the builder; a GUT test fails if the file is stale |
 | `proto [--check]` | Regenerates Go and C++ code from `proto/webspace.fbs` with the pinned flatc (downloaded on first use) |
 
@@ -39,7 +41,7 @@ C++ builds (`native`, `test core`, `fuzz`, `export`) go through a compiler cache
 
 | Job | Runs |
 | --- | --- |
-| Catch2, GUT and UI audit, project import | Every client change |
+| Catch2, GUT, UI audit, screen pictures, lint and project import | Every client change |
 | Platform libraries and exports (Windows, Android) | Pull requests that touch native code, presets or bundled assets; every main push |
 | Fuzz | Native core or protocol changes |
 | City walk-through | City sample, streaming or packing changes |

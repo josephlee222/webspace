@@ -11,4 +11,6 @@
 # Small app icons stay in plain git
 client/icon.png -filter -diff -merge binary
 client/icon/*.png -filter -diff -merge binary
+# Screen baselines (client/tests/screens): plain git so any session can update them
+client/tests/screens/baseline/*.png -filter -diff -merge binary
 *.ttf binary

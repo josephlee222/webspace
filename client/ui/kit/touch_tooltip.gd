@@ -27,13 +27,15 @@ static func attach(button: BaseButton) -> void:
 			state.at = st.position
 			state.serial += 1
 			var serial: int = state.serial
+			var ref: WeakRef = weakref(button)  # the button may be freed before the hold ends
 			button.get_tree().create_timer(HOLD).timeout.connect(func() -> void:
-				if is_instance_valid(button) and state.down and state.serial == serial and button.tooltip_text != "":
+				var b := ref.get_ref() as BaseButton
+				if b and state.down and state.serial == serial and b.tooltip_text != "":
 					state.shown = true
-					show_for(button)
+					show_for(b)
 					Haptics.long_press()
 					# The release must not press the button.
-					button.disabled = true)
+					b.disabled = true)
 		elif st and not st.pressed:
 			state.down = false
 			if state.shown:

@@ -22,6 +22,29 @@ func test_hud_fits_every_screen() -> void:
 		await _check(screen, SCREENS[screen])
 
 
+func test_reconnect_banner_keeps_its_width_after_a_narrow_start() -> void:
+	# A wrapping message used to let the banner shrink to one word per line
+	# when its first layout saw a narrow width (seen on CI, 114 x 789 dp).
+	var vp := SubViewport.new()
+	vp.size = Vector2i(411, 891)
+	vp.disable_3d = true
+	add_child_autofree(vp)
+	var main: Node = load("res://shell/main.tscn").instantiate()
+	main.args_override = PackedStringArray(["--space=" + TestSamples.plaza_glb()])
+	vp.add_child(main)
+	await wait_process_frames(2)
+	var banner: Banner = main.room_notice.banner
+	main.room_notice.show_problem("connection_lost", "")
+	Motion.finish_now(banner)
+	banner.size = Vector2(100, banner.size.y)  # the narrow first layout
+	banner._fit()
+	main.hud.queue_arrange()
+	await wait_process_frames(3)
+	var expect := minf(411.0 - 2.0 * Ui.dp(HudLayout.MARGIN), Ui.dp(HudLayout.BANNER_MAX_W))
+	assert_almost_eq(banner.size.x, expect, 1.0, "full width")
+	assert_lt(banner.size.y, Ui.dp(120), "a slim banner, not one word per line")
+
+
 func _check(screen: String, spec: Dictionary) -> void:
 	var dp := Vector2(Ui.canvas_size(spec.px, spec.scale))
 	var vp := SubViewport.new()

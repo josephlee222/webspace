@@ -36,7 +36,15 @@ var _style := &""
 var clearable := true:
 	set(v):
 		clearable = v
-		edit.clear_button_enabled = v and not edit.secret
+		edit.clear_button_enabled = v and not edit.secret and not read_only
+## Shown, selectable and copyable but not editable (v0.2 M7-A): a space's
+## address in the site panel, a generated key. No clear button.
+var read_only := false:
+	set(v):
+		read_only = v
+		edit.editable = not v
+		edit.select_all_on_focus = true
+		edit.clear_button_enabled = clearable and not edit.secret and not v
 
 
 func _init() -> void:
@@ -253,4 +261,4 @@ func _refresh() -> void:
 			box.content_margin_left += lead
 			box.content_margin_right += trail
 			edit.add_theme_stylebox_override(state, box)
-	edit.clear_button_enabled = clearable and not edit.secret
+	edit.clear_button_enabled = clearable and not edit.secret and not read_only

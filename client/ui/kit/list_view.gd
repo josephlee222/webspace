@@ -10,6 +10,10 @@ extends ScrollContainer
 ##     list.row_builder = func(item: Dictionary) -> Control: return ListRow.make(item.title)
 ##     list.key = &"address"
 ##     list.set_items(model.items)
+##
+## `section_of` (item -> String) groups the rows under caption headers
+## ("Today", "Yesterday"): a header goes in wherever the section changes,
+## so items must come sorted by section (v0.2 M7-A).
 
 ## Rows built per page.
 const PAGE := 40
@@ -20,11 +24,14 @@ const AHEAD := 1.0
 var row_builder: Callable
 ## The item field that identifies it (rows are kept per key).
 var key := &"id"
+## (item: Dictionary) -> String; empty for no headers.
+var section_of: Callable
 var rows: VBoxContainer
 
 var _items: Array = []
 var _built := {}  # key -> {item, row}
 var _count := 0  # rows built, from the top
+var _headers := {}  # section title -> header Label
 
 
 func _init() -> void:
@@ -71,27 +78,66 @@ func grow() -> void:
 		_build(mini(_count + PAGE, _items.size()))
 
 
+## The section header for `title` (tests, or to style it).
+func header_for(title: String) -> Label:
+	return _headers.get(title)
+
+
 func _build(n: int) -> void:
 	var keep := {}
+	var keep_headers := {}
+	var at := 0  # child position: rows and headers
+	var section := ""
 	for i in n:
 		var item: Dictionary = _items[i]
+		if section_of.is_valid():
+			var s: String = section_of.call(item)
+			if s != section or i == 0:
+				section = s
+				if s != "":
+					_place(_header(s), at)
+					keep_headers[s] = _headers[s]
+					at += 1
 		var k: Variant = item.get(key)
 		var old: Dictionary = _built.get(k, {})
 		var row: Control = old.get("row")
 		if row == null or old.item != item:
 			row = row_builder.call(item)
 			row.focus_entered.connect(_on_row_focus.bind(row))
+		row.set_meta(&"list_index", i)
 		keep[k] = {item = item, row = row}
-		if row.get_parent() != rows:
-			rows.add_child(row)
-		rows.move_child(row, i)
+		_place(row, at)
+		at += 1
 	for k: Variant in _built:
 		if not keep.has(k) or keep[k].row != _built[k].row:
 			var gone: Control = _built[k].row
 			rows.remove_child(gone)
 			gone.queue_free()
+	for s: String in _headers:
+		if not keep_headers.has(s):
+			var gone: Control = _headers[s]
+			rows.remove_child(gone)
+			gone.queue_free()
 	_built = keep
+	_headers = keep_headers
 	_count = n
+
+
+func _place(c: Control, at: int) -> void:
+	if c.get_parent() != rows:
+		rows.add_child(c)
+	rows.move_child(c, at)
+
+
+func _header(title: String) -> Label:
+	var h: Label = _headers.get(title)
+	if h == null:
+		h = B.data(Text.caption(title)) as Label
+		h.name = "Section"
+		h.custom_minimum_size.y = Ui.dp(UiTokens.MIN_TOUCH - UiTokens.SPACE_LG)
+		h.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		_headers[title] = h
+	return h
 
 
 func _maybe_grow() -> void:
@@ -103,5 +149,5 @@ func _maybe_grow() -> void:
 
 
 func _on_row_focus(row: Control) -> void:
-	if row.get_index() >= _count - 2:
+	if int(row.get_meta(&"list_index", 0)) >= _count - 2:
 		grow.call_deferred()

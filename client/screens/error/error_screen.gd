@@ -23,7 +23,7 @@ const STACKED_DP := 260.0
 ## How much of the world shows through the page.
 const SHADE_ALPHA := 0.92
 
-var icon_disc: Thumbnail
+var icon_disc: IconDisc
 var title_label: Label
 var text_label: Label
 var retry_label: Label
@@ -50,9 +50,7 @@ func build() -> void:
 	_shade.modulate.a = SHADE_ALPHA
 	Ui.bleed(_shade)  # reaches under notches
 	add_child(_shade)
-	icon_disc = B.named(Thumbnail.make(Ui.color(&"bg"), DISC_DP * 0.5), "Icon")
-	icon_disc.fallback_icon_dp = ICON_DP
-	icon_disc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	icon_disc = B.named(IconDisc.of(&"", &"muted", DISC_DP, ICON_DP), "Icon")
 	title_label = Text.wrapped("", &"HeadingLabel")
 	text_label = Text.wrapped("", &"MutedLabel")
 	retry_label = Text.caption("")
@@ -139,13 +137,8 @@ func _refresh_look() -> void:
 	details_button.icon = Ui.icon(&"chevron-down" if details_button.button_pressed else &"chevron-right", 18)
 	if info.is_empty():
 		return
-	var tone := Ui.color(info.tone)
-	var disc := Ui.color(&"bg").lerp(tone, 0.16)
-	disc.a = 1.0
-	icon_disc.custom_minimum_size = Vector2.ONE * Ui.dp(DISC_DP)
-	icon_disc.tint = disc
+	icon_disc.tone = info.tone
 	icon_disc.fallback_icon = info.icon
-	icon_disc.fallback_icon_color = tone
 	var w := minf(Ui.dp(TEXT_DP), maxf(size.x - Ui.dp(EDGE_DP), Ui.dp(TEXT_MIN_DP)))
 	for c: Control in [title_label, text_label, details]:
 		c.custom_minimum_size.x = w

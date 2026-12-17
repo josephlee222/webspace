@@ -7,7 +7,11 @@ extends PanelContainer
 ##
 ## `source` is a Callable(text: String, limit: int) -> Array of
 ## {text, detail, icon, value}: the row's title, a second line ("" for
-## none), a Lucide icon name and what `chosen` sends.
+## none), a Lucide icon name and what `chosen` sends. A row may also carry
+## `thumb` (a Texture2D, shown as a small picture instead of the icon).
+##
+## `exclude` (v0.2 M7-A) leaves out the row whose value it equals: a
+## space's own address in "Link to another space", the avatar in use.
 ##
 ## Up/Down pick a row, Enter or a tap chooses it, Esc closes the list.
 ## Attach it to a LineEdit (a TextField's `edit`); it places itself under
@@ -21,8 +25,12 @@ const GAP_DP := 6.0
 ## How long a lost focus waits before closing, so a tap on a row (which
 ## takes focus first) still lands.
 const CLOSE_DELAY := 0.15
+## A row picture's size in dp.
+const THUMB_DP := 32.0
 
 var source: Callable
+## A value never offered ("" for none).
+var exclude := ""
 var field: LineEdit
 var list: VBoxContainer
 var rows: Array[ListRow] = []
@@ -67,8 +75,17 @@ func refresh() -> void:
 	_values.clear()
 	_index = -1
 	# Rows show data (titles, addresses); a source translates any label itself.
-	for s: Dictionary in source.call(text, ROWS):
-		var r := ListRow.make(s.text, s.get("detail", ""), s.get("icon", &""))
+	# One extra, so the list stays ROWS long when one row is excluded.
+	for s: Dictionary in source.call(text, ROWS + (1 if exclude != "" else 0)):
+		if exclude != "" and String(s.value) == exclude or rows.size() >= ROWS:
+			continue
+		var thumb: Texture2D = s.get("thumb")
+		var r := ListRow.make(s.text, s.get("detail", ""), &"" if thumb else s.get("icon", &""))
+		if thumb:
+			var pic := B.named(Thumbnail.make(Color(0, 0, 0, 0), UiTokens.RADIUS_SM), "Thumb") as Thumbnail
+			pic.texture = thumb
+			pic.custom_minimum_size = Vector2.ONE * Ui.dp(THUMB_DP)
+			r.set_leading(pic)
 		r.tooltip_text = s.value
 		r.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # titles and addresses: data
 		r.focus_mode = Control.FOCUS_NONE  # typing stays in the field

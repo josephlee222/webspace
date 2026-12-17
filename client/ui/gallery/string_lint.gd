@@ -38,9 +38,9 @@ const DEV_CALLS := "\\b(push_error|push_warning|printerr|print|prints|print_verb
 ## printf placeholders, removed before deciding whether a literal is prose.
 const FORMAT_SPEC := "%[-+ 0#]*[0-9]*(\\.[0-9]+)?[sdifxXcv%]"
 ## Literals that are node names, paths or compared values, not text:
-## .name = "Name", get_node("A/B"), == "Windows", in ["X11", "Wayland"],
+## .name = "Name" (or a bare name = "Name" in a node's own script), get_node("A/B"), == "Windows", in ["X11", "Wayland"],
 ## worker task names... (and B.named(x, "Name"): see _not_text()).
-const NOT_TEXT := ("(\\.name\\s*=\\s*|[=!]=\\s*|\\bin\\s*\\[[^\\]]*|add_task\\(.*,\\s*|add_group_task\\(.*,\\s*"
+const NOT_TEXT := ("((\\.|^\\s*)name\\s*=\\s*|[=!]=\\s*|\\bin\\s*\\[[^\\]]*|add_task\\(.*,\\s*|add_group_task\\(.*,\\s*"
 	+ "|(find_child|get_node|get_node_or_null|has_node|load|preload|has_method|has_signal|is_class|has_meta|get_meta|set_meta)\\(\\s*)$")
 ## Translate calls: a literal right after one is translated.
 const TR_BEFORE := "\\b(tr|tr_n|atr|atr_n|translate|translate_plural)\\(\\s*$"

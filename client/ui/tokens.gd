@@ -68,6 +68,14 @@ const FOCUS_RING := 2
 ## Smallest touch target, in dp (plan M6.11).
 const MIN_TOUCH := 48
 
+## Rhythm of settings-style pages (v0.2 M7-A): the gap between rows of a
+## group, and between groups (B.section()).
+const ROW_GAP := SPACE_LG
+const GROUP_GAP := SPACE_XXL
+## Width of a side sheet (Sheet.edge LEFT or RIGHT): settings and history
+## beside the world on a landscape phone, panels on desktop.
+const SIDE_SHEET := 440
+
 ## Size classes (UI structure plan, S1): layouts pick by class, never by
 ## pixel width. COMPACT: phones (short side under 600 dp, either way up).
 ## MEDIUM: tablets and narrow windows (under 840 dp wide). EXPANDED: the
@@ -100,6 +108,7 @@ const _DARK := {
 	&"link": Color("8ab8ff"),
 	&"warn": Color("ffb84d"),
 	&"danger": Color("ff7a7a"),
+	&"good": Color("5fd38d"),
 	&"sheet": Color("141a27"),
 	&"shadow": Color("00000066"),
 	&"scrim": Color("00000080"),
@@ -125,6 +134,7 @@ const _LIGHT := {
 	&"link": Color("2459c4"),
 	&"warn": Color("a65f00"),
 	&"danger": Color("c93333"),
+	&"good": Color("1d7a45"),
 	&"sheet": Color("fbfcfe"),
 	&"shadow": Color("1a223338"),
 	&"scrim": Color("0b0f1866"),
@@ -150,6 +160,7 @@ const _HIGH_CONTRAST := {
 	&"link": Color("a2d3ff"),
 	&"warn": Color("ffd166"),
 	&"danger": Color("ff9a9a"),
+	&"good": Color("8cf0b0"),
 	&"sheet": Color("0a0a0a"),
 	&"shadow": Color("000000aa"),
 	&"scrim": Color("000000b3"),

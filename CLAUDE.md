@@ -1,6 +1,6 @@
 # Working on 3D Webspace
 
-Follow the build plan (linked in README.md). Milestones run strictly in order, M0 to M6. The CI part of a gate blocks the next milestone; the device parts of Gates M1 to M3 run together in one session after M3.
+Follow the build plan (linked in README.md). Milestones run strictly in order: M0 to M6 (v0.1), then M7 to M11 (v0.2, its own build plan). The CI part of a gate blocks the next milestone; the device parts of Gates M1 to M3 run together in one session after M3.
 
 Build, test and export through `python tools/build.py` (see `tools/README.md`); CI runs the same commands, so add new build steps there rather than in workflow YAML.
 

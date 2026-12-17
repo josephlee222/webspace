@@ -1,16 +1,29 @@
 class_name Sheet
 extends PanelContainer
 ## A panel that slides in over the space (plan M6.18): a bottom sheet on
-## phones (compact layout), a side panel on the right on desktop. Chat,
-## people, history and settings use it. Put content in `content`.
+## phones (compact layout), a side panel on the right on desktop. People,
+## history and the site panel use it. Put content in `content`.
+##
+## `edge` pins it (v0.2 M7-A): LEFT and RIGHT are full-height side panels
+## on every size (a list next to the world, which stays visible), BOTTOM is
+## always a bottom sheet. Its top row is a SheetHeader (`header`).
 
 signal closed
 
-## Side panel width on desktop, in dp.
+## Where the sheet sits. AUTO: bottom on phones, right side elsewhere.
+enum Edge { AUTO, BOTTOM, LEFT, RIGHT }
+
+@export var edge := Edge.AUTO:
+	set(v):
+		edge = v
+		if is_inside_tree():
+			_place()
+## Side panel width in dp (UiTokens.SIDE_SHEET for the wide left panels).
 @export var side_width := 380.0
 ## Bottom sheet height on phones, as a fraction of the screen.
 @export var sheet_fraction := 0.6
 
+var header: SheetHeader
 var title_label: Label
 var close_button: IconButton
 var content: VBoxContainer
@@ -24,20 +37,12 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	# Android Back and Esc close the topmost open sheet first (plan M6.12).
 	UiStack.track(self, UiStack.Layer.SHEET)
-	var box := VBoxContainer.new()
-	add_child(box)
-	var head := HBoxContainer.new()
-	box.add_child(head)
-	title_label = Label.new()
-	title_label.theme_type_variation = &"TitleLabel"
-	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	head.add_child(title_label)
-	close_button = IconButton.make(&"x", B.shortcut_tip("Close", "Esc"), close)
-	head.add_child(close_button)
-	content = VBoxContainer.new()
-	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(content)
+	header = SheetHeader.make("")
+	header.closed.connect(close)
+	title_label = header.title_label
+	close_button = header.close_button
+	content = B.named(B.expand(B.vbox(), true), "Content")
+	add_child(B.vbox(&"", [header, content]))
 
 
 func _ready() -> void:
@@ -62,14 +67,14 @@ func is_open() -> bool:
 func open() -> void:
 	_closing = false
 	_place()
-	Motion.show(self, Motion.Kind.SHEET if _compact else Motion.Kind.SLIDE_UP)
+	Motion.show(self, _motion())
 
 
 func close() -> void:
 	if not is_open():
 		return
 	_closing = true
-	Motion.hide(self, Motion.Kind.SHEET if _compact else Motion.Kind.SLIDE_UP)
+	Motion.hide(self, _motion())
 	closed.emit()
 
 
@@ -86,20 +91,52 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Bottom-wide on phones, right-side full height on desktop.
+## The edge in use now: AUTO resolves by the layout.
+func current_edge() -> Edge:
+	if edge != Edge.AUTO:
+		return edge
+	return Edge.BOTTOM if Ui.is_compact(get_viewport()) else Edge.RIGHT
+
+
+func _motion() -> int:
+	match current_edge():
+		Edge.BOTTOM:
+			return Motion.Kind.SHEET
+		Edge.LEFT:
+			return Motion.Kind.SIDE_LEFT
+		_:
+			# The AUTO desktop panel keeps its short slide; a pinned right
+			# panel comes in from the edge like the left one.
+			return Motion.Kind.SIDE_RIGHT if edge == Edge.RIGHT else Motion.Kind.SLIDE_UP
+
+
+## Bottom-wide sheet, or a full-height side panel inset by the margin.
 func _place() -> void:
 	_compact = Ui.is_compact(get_viewport())
-	if _compact:
-		set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-		var h := (get_parent_area_size().y if get_parent() else 600.0) * sheet_fraction
-		offset_left = 0
-		offset_right = 0
-		offset_top = -h
-		offset_bottom = 0
-	else:
-		set_anchors_preset(Control.PRESET_RIGHT_WIDE)
-		var m := Ui.dp(12)
-		offset_left = -Ui.dp(side_width) - m
-		offset_right = -m
-		offset_top = m
-		offset_bottom = -m
+	var m := Ui.dp(UiTokens.SPACE_MD)
+	match current_edge():
+		Edge.BOTTOM:
+			set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+			var h := (get_parent_area_size().y if get_parent() else 600.0) * sheet_fraction
+			offset_left = 0
+			offset_right = 0
+			offset_top = -h
+			offset_bottom = 0
+		Edge.LEFT:
+			set_anchors_preset(Control.PRESET_LEFT_WIDE)
+			offset_left = m
+			offset_right = m + _side_px()
+			offset_top = m
+			offset_bottom = -m
+		_:
+			set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+			offset_left = -_side_px() - m
+			offset_right = -m
+			offset_top = m
+			offset_bottom = -m
+
+
+## Side width in pixels, never wider than the screen less a margin each side.
+func _side_px() -> float:
+	var room := (get_parent_area_size().x if get_parent() else 1280.0) - Ui.dp(UiTokens.SPACE_MD) * 2.0
+	return minf(Ui.dp(side_width), room)

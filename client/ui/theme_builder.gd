@@ -268,6 +268,17 @@ func _buttons() -> void:
 		_bordered(_flat(prs, UiTokens.RADIUS_LG, dm), edge), _bordered(_flat(prs, UiTokens.RADIUS_LG, dm), edge),
 		_bordered(_flat(none, UiTokens.RADIUS_LG, dm, false), edge)], UiTokens.RADIUS_LG, dm)
 
+	# Tiles (v0.2 M7-A, TileGrid): a picture and a name on a bordered card;
+	# the chosen one gets an accent ring drawn by Tile itself.
+	var tm := [UiTokens.SPACE_SM, UiTokens.SPACE_MD]
+	var tile_edge := _c(&"border")
+	theme.set_type_variation(&"TileButton", &"Button")
+	_button_colors(&"TileButton", text, text, dis)
+	_set_states(&"TileButton", [
+		_bordered(_flat(surf, UiTokens.RADIUS_MD, tm), tile_edge), _bordered(_flat(hov, UiTokens.RADIUS_MD, tm), tile_edge),
+		_bordered(_flat(prs, UiTokens.RADIUS_MD, tm), tile_edge), _bordered(_flat(prs, UiTokens.RADIUS_MD, tm), tile_edge),
+		_bordered(_flat(surf, UiTokens.RADIUS_MD, tm), tile_edge)], UiTokens.RADIUS_MD, tm)
+
 	# CheckButton: the switch icon is drawn by Ui.switch_icon().
 	for n in _FONT_STATES:
 		theme.set_color(n, &"CheckButton", text)
@@ -288,6 +299,8 @@ func _labels() -> void:
 	_world_label(&"OutlinedLabel", _c(&"world_text"), UiTokens.TYPE_BODY)
 	_world_label(&"OutlinedCaptionLabel", _c(&"world_text"), UiTokens.TYPE_CAPTION)
 	_world_label(&"OutlinedNoteLabel", _c(&"world_note"), UiTokens.TYPE_BODY)
+	# Text on a ScrimChip: white, no outline (the scrim does the work).
+	_label(&"WorldChipLabel", _c(&"world_text"), UiTokens.TYPE_MUTED)
 	# Chat lines (names in colour, bold): RichTextLabel, plain and over the world.
 	_rich(&"RichTextLabel", _c(&"text"))
 	_rich(&"OutlinedRichText", _c(&"world_text"))
@@ -378,6 +391,12 @@ func _panels() -> void:
 	_panel(&"ActionSheet", action)
 	# Popover menus on desktop.
 	_panel(&"MenuPanel", _bordered(_shadow(_flat(surf, UiTokens.RADIUS_MD, 6), UiTokens.SHADOW_MENU), _c(&"border")))
+	# Popovers with any content on desktop (v0.2 M7-A): the site panel.
+	_panel(&"PopoverPanel", _bordered(_shadow(_flat(surf, UiTokens.RADIUS_LG, UiTokens.SPACE_LG), UiTokens.SHADOW_MENU), _c(&"border")))
+	# Pills over the 3D world (ScrimChip): the same dark scrim in every
+	# scheme, since the world behind them is.
+	var chip_pad := [UiTokens.SPACE_MD, UiTokens.SPACE_XS + 2, UiTokens.SPACE_LG - 2, UiTokens.SPACE_XS + 2]
+	_panel(&"ScrimChip", _flat(Color(_c(&"overlay"), 0.86), UiTokens.RADIUS_PILL, chip_pad))
 	_panel(&"Toast", _edge(_shadow(_flat(_c(&"raised"), UiTokens.RADIUS_TOAST, [18, UiTokens.SPACE_MD]), UiTokens.SHADOW_TOAST)))
 	var snack_pad := [UiTokens.SPACE_LG, UiTokens.SPACE_XS, UiTokens.SPACE_XS, UiTokens.SPACE_XS]
 	_panel(&"Snackbar", _edge(_shadow(_flat(_c(&"raised"), UiTokens.RADIUS_MD, snack_pad), UiTokens.SHADOW_TOAST)))

@@ -1,7 +1,7 @@
 class_name MenuList
 extends VBoxContainer
-## A column of menu items (UI kit 2, K1): icon, label, shortcut on the
-## right, check marks, destructive (red) items, separators and section
+## A column of menu items (UI kit 2, K1): icon, label, shortcut keycaps
+## on the right (hidden on touch screens, v0.2 M7-A), check marks, destructive (red) items, separators and section
 ## titles. Menu shows one as a popover or action sheet; MenuScreen (Esc menu)
 ## uses one directly. Items are FlatButtons at least 48 dp tall that take
 ## keyboard and gamepad focus.
@@ -15,12 +15,29 @@ extends VBoxContainer
 signal picked(id: StringName)
 
 const ICON_DP := 18.0
+## Gap between an item's label and its keycaps, and from the right edge.
+const KEYS_GAP_DP := 24.0
+const KEYS_INSET_DP := 12.0
 
 var _buttons := {}  # id -> Button
 
 
 func _init() -> void:
 	theme_type_variation = &"TightVBox"
+
+
+func _ready() -> void:
+	InputMode.changed.connect(func(_k: InputMode.Kind) -> void: _show_keys())
+	_show_keys()
+
+
+## Keycaps only where there are keys: not on touch.
+func _show_keys() -> void:
+	var on := InputMode.current != InputMode.Kind.TOUCH
+	for b: Button in _buttons.values():
+		var keys := b.get_node_or_null(^"Shortcut") as KeyCap
+		if keys:
+			keys.visible = on and not keys.keys.is_empty()
 
 
 ## Adds items from dictionaries (keys as in add_item, plus separator/title).
@@ -51,21 +68,18 @@ func add_item(id: StringName, text: String, icon_name := &"", shortcut := "", ch
 	b.pressed.connect(func() -> void:
 		Motion.press(b)
 		picked.emit(id))
-	var keys := Label.new()
+	var keys := KeyCap.parse(shortcut)
 	keys.name = "Shortcut"
-	keys.theme_type_variation = &"MutedLabel"
-	keys.text = shortcut
-	keys.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # key names
-	keys.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-	keys.offset_left = -Ui.dp(140)
-	keys.offset_right = -Ui.dp(12)
-	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	keys.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	keys.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	keys.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	keys.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	keys.grow_vertical = Control.GROW_DIRECTION_BOTH
+	keys.offset_right = -Ui.dp(KEYS_INSET_DP)
+	keys.visible = shortcut != "" and InputMode.current != InputMode.Kind.TOUCH
 	b.add_child(keys)
 	if shortcut != "":
-		# Room for the shortcut so long labels don't run under it.
-		b.custom_minimum_size.x = Ui.dp(140) + b.get_theme_font(&"font").get_string_size(
+		# Room for the keycaps so long labels don't run under them.
+		b.custom_minimum_size.x = keys.get_combined_minimum_size().x + Ui.dp(KEYS_GAP_DP + KEYS_INSET_DP) \
+			+ Ui.dp(ICON_DP + 32.0) + b.get_theme_font(&"font").get_string_size(
 			text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size(&"font_size")).x
 	if checked != null:
 		b.set_meta(&"checkable", true)

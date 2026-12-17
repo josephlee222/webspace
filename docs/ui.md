@@ -197,11 +197,17 @@ Which component for what:
 | A short "done" with maybe Undo | `Snackbar.say` |
 | A problem that stays until it's fixed | `Banner` (info, warning, error; one action) |
 | Nothing to show yet | `EmptyState` |
-| A picture, a tinted icon disc | `Thumbnail` (`fallback_icon`, `fallback_icon_color`) |
-| Status next to a title | `StatusChip`, `Badge` |
+| A picture | `Thumbnail` (`fallback_icon`, `fallback_icon_color`) |
+| A big icon in a tinted circle (error pages, right/wrong) | `IconDisc.of(&"check", &"good")` |
+| Status next to a title, a tag on a tile | `StatusChip` (`small`), `Badge` |
+| Pick one of a few pictures (avatars) | `TileGrid` of `Tile`s |
+| Panel content by its button (not a list) | `Popover.show_at(button, content)` |
+| A sheet's or panel's top row | `SheetHeader` (back, eyebrow, actions, close) |
+| Keys for an action, text over the world | `KeyCap` (`for_action`), `ScrimChip` |
+| Rows under a caption title | `B.section("Appearance", rows)`; `ListView.section_of` for long lists |
 | Waiting | `LinearProgress` (how far along), `ProgressRing` / `Spinner` (small waits), `Skeleton` (content loading) |
 | Tabs | `TabRow` (`closable` for browser tabs) |
-| A popover or bottom sheet menu | `Menu` / `MenuList`, `Sheet` |
+| A popover or bottom sheet menu | `Menu` / `MenuList`, `Sheet` (`edge` LEFT/RIGHT for full-height side panels) |
 | Buttons | `IconButton`, `RoundButton`, or a `Button` with a variation: `AccentButton`, `TextButton`, `FlatButton`, `ChipButton`, `DangerButton`, `FlatDangerButton` |
 | Spacing | `Pad4`...`Pad40` margins; `Flush`/`Tight`/`Snug`/`Loose`/`Roomy`/`Wide` + `VBox`/`HBox`/`HFlow` |
 
@@ -361,15 +367,21 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 | `IconButton` | Icon (and optional text) button; `size_dp` draws it smaller (40 dp in the phone top row) while it still takes taps over 48 dp |
 | `RoundButton` | Round thumb button that takes any finger (works while the stick is held); can hold an input action (sent as a real `InputEventAction`, so `_unhandled_input` press handlers see it) and show a badge (`badge_tone`); `diameter` is the drawn size, `touch_dp` a larger hit area |
 | `Card` | Tappable surface: `pressed`, and `long_pressed` on a hold or right click |
-| `Sheet` | Bottom sheet on phones, side panel on desktop; content goes in `content` |
+| `Sheet` | Bottom sheet on phones, side panel on desktop; content goes in `content`. `edge` pins it: `LEFT`/`RIGHT` full-height side panels on every size (`side_width`, `UiTokens.SIDE_SHEET` for wide ones), `BOTTOM` always a bottom sheet. Its top row is a `SheetHeader` (`header`) |
+| `SheetHeader` | Back arrow, eyebrow caption, title (`title_is_data()`), text actions (`add_action`), × ; signals `back`, `closed` |
+| `Popover` | Any content anchored to its button: `Popover.show_at(button, content, width_dp)`; an action sheet on phones, like `Menu` |
+| `KeyCap` | Keys as keycaps: `KeyCap.parse("Ctrl+T")`, `make(["Esc"])`, `for_action(&"jump")` (live binding through `InputRemap`, gamepad buttons after gamepad input) |
+| `ScrimChip` | Pill over the 3D world: icon or keys plus text (`set_key(action)`, `set_keys(names)`, `as_data()`) |
+| `IconDisc` | `IconDisc.of(icon, tone, diameter, icon_size)`: an icon in a disc tinted by a palette colour |
+| `TileGrid`, `Tile` | Pick one: `Tile.make(id, title, tag, picture)` (round picture or coloured initial, small tag, accent ring when chosen); the grid fits columns to its width, `chosen(id)`, `selected_id`, `add_add_tile(text, hint)` → `add_pressed` |
 | `Toast` | `Toast.say(parent, "Link copied")`: a short note at the top |
 | `Snackbar` | `Snackbar.say("Bookmark removed", "Undo", undo)`: bottom centre above the thumb cluster, queued, optional action; `urgent` replaces the current one |
 | `Dialog` | A question with up to 3 answers and an optional `TextField`: centred card on desktop, bottom sheet on phones. `Dialog.confirm(title, body, "Clear", Dialog.Style.DANGER)` |
-| `Menu` | Actions for one thing: popover by its button on desktop, action sheet on phones. Items have icons, shortcuts, check marks, destructive style, separators (`MenuList`) |
-| `MenuList` | The item column inside `Menu`; the Esc menu (MenuScreen) uses it directly |
+| `Menu` | Actions for one thing: popover by its button on desktop, action sheet on phones. Items have icons, shortcuts, check marks, destructive style, separators (`MenuList`); `set_header(title, subtitle, picture, tint)` heads the phone action sheet |
+| `MenuList` | The item column inside `Menu`; the Esc menu (MenuScreen) uses it directly. Shortcuts show as `KeyCap`s, hidden on touch |
 | `ListRow` | Leading icon or avatar, title, subtitle, trailing value, chevron, switch or button; tap and long press |
-| `SuggestList` | Suggestions under a text field: `attach(edit, source)` with `source(text, limit)` returning `{text, detail, icon, value}` rows; Up/Down pick, Enter or a tap emits `chosen(value)` |
-| `TextField` | Label, leading icon, clear button, help and error text, password show/hide, keyboard type, `submitted` on Enter. `set_action(&"send", "Send", send, true)` adds a trailing button that Enter also presses (disabled while empty with `true`); without a label it is a bar field (address bar, chat); `edit_style = &"AddressEdit"` gives the compact toolbar look. Wire either the action or `submitted`, not both: Enter runs the action |
+| `SuggestList` | Suggestions under a text field: `attach(edit, source)` with `source(text, limit)` returning `{text, detail, icon, value}` rows (optional `thumb` texture; `exclude` leaves one value out); Up/Down pick, Enter or a tap emits `chosen(value)` |
+| `TextField` | Label, leading icon, clear button, help and error text, password show/hide, keyboard type, `submitted` on Enter. `set_action(&"send", "Send", send, true)` adds a trailing button that Enter also presses (disabled while empty with `true`); without a label it is a bar field (address bar, chat); `edit_style = &"AddressEdit"` gives the compact toolbar look; `read_only` shows selectable text with no clear button. Wire either the action or `submitted`, not both: Enter runs the action |
 | `Text` | `Text.title()`, `heading()`, `body()`, `muted()`, `caption()`, `danger()`, `mono()`, `line()` (one line with "…"), `wrapped()`; `body(text, true)` outlines text over the world |
 | `SliderRow`, `ToggleRow`, `SegmentedRow`, `KitSwitch` | Settings rows and the switch |
 | `ProgressRing`, `Spinner` | Determinate ring (`value` 0..1) or indeterminate spin; only processes while spinning and visible; slower with Reduce motion |
@@ -380,10 +392,10 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 | `Badge` | `Badge.attach(button)`: count (99+) or `dot` at the top-right corner; `tone` (accent for news, text for a plain count) and `noun` ("3 new", "3 here") |
 | `TouchTooltip` | `TouchTooltip.attach(button)`: hold 500 ms on a touchscreen to see the tooltip (IconButton does this itself) |
 | `SegmentedControl` | 2 to 5 options in one row (`make(["Low", "High"], 0)` or `{text, icon, tip}` dicts), `selected(i)`, `set_badge(i, n)`; stacks the options vertically when the widest no longer fits |
-| `TabRow` | Tabs with an animated underline, `tab_changed(i)`, badges; scrolls sideways when the tabs don't fit. Browser tabs: `closable` (close button, middle click or Delete, `tab_close_requested(i)`), `max_tab_dp` (fixed width, "…", full title as tooltip), `set_tab(i, text, tip)`, `remove_tab(i)`, `set_tab_count(n)` to mirror a model |
+| `TabRow` | Tabs with an animated underline, `tab_changed(i)`, badges; scrolls sideways when the tabs don't fit. Browser tabs: `closable` (close button, middle click or Delete, `tab_close_requested(i)`), `max_tab_dp` (fixed width, "…", full title as tooltip), `set_tab(i, text, tip)`, `remove_tab(i)`, `set_tab_count(n)` to mirror a model; `set_tab_lead(i, &"dot"/&"loading", color)` puts a dot or spinner before a title |
 | `LinearProgress` | Thin bar, `value` 0..1 or `indeterminate`; same properties as ProgressBar; animates only while indeterminate and visible |
 | `Thumbnail` | A place's picture with rounded corners (`top_only` for card tops), `tint` behind it, `loading` shows a Skeleton, `fallback_icon` (size `fallback_icon_dp`) when there is none, so a tinted dot with an icon is a Thumbnail too; `fit` COVER or CONTAIN. One shader pass rounds it, no clip buffer |
-| `StatusChip` | `StatusChip.make("Not secure", &"lock-open", &"warn")`: icon and text on a pill tinted by a theme colour (`warn`, `danger`, `accent`, `muted`) |
+| `StatusChip` | `StatusChip.make("Not secure", &"lock-open", &"warn")`: icon and text on a pill tinted by a theme colour (`good`, `warn`, `danger`, `accent`, `muted`); `small` for tags |
 | `PageStack` | Full-screen pages with a Back header: `PageStack.shared().push("Licences", content)`, `pop()`. Back, Esc and gamepad B pop; layer PAGE |
 | `FocusRing` | `FocusRing.attach(control)`: accent ring drawn while the control has keyboard or gamepad focus (Card uses it) |
 

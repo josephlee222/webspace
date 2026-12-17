@@ -1412,6 +1412,16 @@ shadow_size = 10
 shadow_offset = Vector2(0, 4)
 anti_aliasing_size = 0.8
 
+[sub_resource type="StyleBoxFlat" id="SuggestInline_panel"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.101960786, 0.12941177, 0.1882353, 0)
+draw_center = false
+corner_detail = 6
+anti_aliasing_size = 0.8
+
 [sub_resource type="StyleBoxEmpty" id="TabBar_tab_focus"]
 
 [sub_resource type="StyleBoxFlat" id="TabBar_tab_hovered"]
@@ -2234,6 +2244,8 @@ SnugHFlow/constants/h_separation = 4
 SnugHFlow/constants/v_separation = 4
 SnugVBox/base_type = &"VBoxContainer"
 SnugVBox/constants/separation = 4
+SuggestInline/base_type = &"PanelContainer"
+SuggestInline/styles/panel = SubResource("SuggestInline_panel")
 TabBar/colors/font_hovered_color = Color(0.7882353, 0.81960785, 0.87058824, 1)
 TabBar/colors/font_selected_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
 TabBar/colors/font_unselected_color = Color(0.6039216, 0.6431373, 0.70980394, 1)

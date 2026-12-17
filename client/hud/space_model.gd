@@ -61,24 +61,45 @@ func shown_address() -> String:
 	return file if is_local_file() else url
 
 
-## The icon before the address (review D2, M3): a warning when the space
-## failed, a file for a local file, the lock (open over http://) for an
-## address, a magnifier for nothing.
+## What kind of place the address holds, for the site icon and the site
+## panel: nothing, https, http, a file on this device, or a failed space.
+enum Site { NONE, SECURE, INSECURE, FILE, FAILED }
+
+## Each Site's icon and palette colour (review D2, M3): a magnifier for
+## nothing, the lock (open over http://) for an address, a file for a
+## local file, a warning when the space failed.
+const SITE_LOOK := {
+	Site.NONE: {"icon": &"search", "tone": &"muted"},
+	Site.SECURE: {"icon": &"lock", "tone": &"muted"},
+	Site.INSECURE: {"icon": &"lock-open", "tone": &"warn"},
+	Site.FILE: {"icon": &"file-text", "tone": &"muted"},
+	Site.FAILED: {"icon": &"triangle-alert", "tone": &"danger"},
+}
+
+
+## The Site of an address or file; `failed` when the space did not open.
+static func site_of(address: String, local_file: String, failed: bool) -> Site:
+	if failed and address != "":
+		return Site.FAILED
+	if address == "" and local_file != "":
+		return Site.FILE
+	if address == "":
+		return Site.NONE
+	return Site.INSECURE if is_insecure(address) else Site.SECURE
+
+
+func site() -> Site:
+	return site_of(url, file, phase == Phase.FAILED)
+
+
+## The icon before the address.
 func site_icon() -> StringName:
-	if phase == Phase.FAILED and url != "":
-		return &"triangle-alert"
-	if is_local_file():
-		return &"file-text"
-	if url == "":
-		return &"search"
-	return &"lock-open" if insecure() else &"lock"
+	return SITE_LOOK[site()]["icon"]
 
 
 ## The site icon's palette colour.
 func site_tone() -> StringName:
-	if phase == Phase.FAILED and url != "":
-		return &"danger"
-	return &"warn" if url != "" and insecure() else &"muted"
+	return SITE_LOOK[site()]["tone"]
 
 
 ## The title pill's name line: the title, else the file's name or the

@@ -41,7 +41,7 @@ msgstr ""
 msgid "%s needs up to %s. Wi-Fi saves your data plan."
 msgstr ""
 
-#: hud/space_model.gd:119
+#: hud/space_model.gd:140
 #, c-format
 msgid "%s · building"
 msgstr ""
@@ -383,7 +383,7 @@ msgstr ""
 msgid "Feb"
 msgstr ""
 
-#: hud/space_model.gd:111
+#: hud/space_model.gd:132
 msgid "Finding space…"
 msgstr ""
 

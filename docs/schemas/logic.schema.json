@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/josephlee222/webspace/docs/schemas/logic.schema.json",
+  "title": "Space logic, public part (logic.json)",
+  "description": "The parts of a space that logic changes and visitors' apps draw or send input for. Named by space.json \"logic\". See docs/logic.md.",
+  "type": "object",
+  "required": [
+    "format"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,31}$"
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      },
+      "maxItems": 32
+    },
+    "vec3": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "colour": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    }
+  },
+  "properties": {
+    "format": {
+      "const": "webspace-logic/1"
+    },
+    "things": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "maxProperties": 64,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "nodes"
+        ],
+        "properties": {
+          "nodes": {
+            "$ref": "#/$defs/nodes",
+            "minItems": 1
+          },
+          "visible": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      }
+    },
+    "lights": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "maxProperties": 64,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "nodes"
+        ],
+        "properties": {
+          "nodes": {
+            "$ref": "#/$defs/nodes",
+            "minItems": 1
+          },
+          "on": {
+            "type": "boolean",
+            "default": true
+          },
+          "color": {
+            "$ref": "#/$defs/colour"
+          },
+          "energy": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      }
+    },
+    "zones": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "maxProperties": 64,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "box"
+        ],
+        "properties": {
+          "box": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/vec3"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "[min, max] in metres; min below max on every axis"
+          }
+        }
+      }
+    },
+    "interactables": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "maxProperties": 64,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "at"
+        ],
+        "properties": {
+          "at": {
+            "$ref": "#/$defs/vec3"
+          },
+          "range": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "default": 2.5
+          },
+          "prompt": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "nodes": {
+            "$ref": "#/$defs/nodes"
+          }
+        }
+      }
+    },
+    "panes": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "maxProperties": 64,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "document": {
+            "type": "string"
+          },
+          "focus": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "sounds": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "maxProperties": 64,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "file"
+        ],
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "volume": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "format": "webspace-logic/1",
+  "things": {
+    "water": { "nodes": ["Water"] },
+    "gate": { "nodes": ["Gate"], "visible": false }
+  },
+  "lights": {
+    "lamps": { "nodes": ["Lamp1", "Lamp2"], "on": false }
+  },
+  "zones": {
+    "pad": { "box": [[-1, 0, -1], [1, 2, 1]] }
+  },
+  "interactables": {
+    "button": { "at": [3, 1, 0], "range": 2, "prompt": "Press", "nodes": ["Button"] }
+  },
+  "panes": {
+    "board": {},
+    "answers": {}
+  },
+  "sounds": {
+    "click": { "file": "sounds/click.ogg", "volume": 0.8 }
+  }
+}

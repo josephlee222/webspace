@@ -1,0 +1,719 @@
+package logic
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"math"
+	"path"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/josephlee222/webspace/server/internal/logic/expr"
+)
+
+// Events rules can listen for, with the filter fields each one takes.
+var eventFilters = map[string][]string{
+	"room.start":   nil,
+	"player.join":  nil,
+	"player.leave": nil,
+	"zone.enter":   {"zone"},
+	"zone.exit":    {"zone"},
+	"interact":     {"target"},
+	"pane.button":  {"pane", "button"},
+	"timer.done":   {"timer"},
+	"state.enter":  {"machine", "state"},
+	"state.exit":   {"machine", "state"},
+	"var.changed":  {"var"},
+	"emit":         {"name"},
+}
+
+// eventFields are the names expressions may read under event.
+var eventFields = map[string]bool{
+	"name": true, "who": true, "value": true, "old": true, "target": true, "zone": true,
+	"pane": true, "button": true, "timer": true, "machine": true, "state": true, "from": true, "var": true,
+}
+
+// Program is a checked logic.json plus logic/rules.json, ready to run in any
+// number of rooms. It is never changed after Load.
+type Program struct {
+	Public *Public
+
+	vars       []varDef // room variables, public and private, by name
+	varIndex   map[string]int
+	pvars      []varDef // player variables, public and private, by name
+	pvarIndex  map[string]int
+	data       map[string]expr.Value
+	timers     []string
+	timerIndex map[string]int
+	keep       time.Duration
+	machines   []*machine
+	machineIdx map[string]*machine
+	rules      []*rule
+	byEvent    map[string][]*rule
+	zones      []zoneDef
+	emits      map[string]bool // custom events some rule listens for
+}
+
+type varDef struct {
+	name    string
+	init    expr.Value
+	private bool
+}
+
+type machine struct {
+	name    string
+	initial string
+	states  map[string]*stateDef
+}
+
+type stateDef struct {
+	enter, exit []*action
+}
+
+type zoneDef struct {
+	name     string
+	min, max [3]float64
+}
+
+type rule struct {
+	loc     string
+	when    string
+	filters map[string]string // filter field -> value
+	cond    *expr.Expr
+	do      []*action
+}
+
+// HasRules reports whether the program has a rules file (else it only
+// describes parts that never change).
+func (p *Program) HasRules() bool { return p.varIndex != nil }
+
+// problems collects what is wrong with the files.
+type problems struct{ list []string }
+
+func (ps *problems) addf(format string, args ...any) {
+	ps.list = append(ps.list, fmt.Sprintf(format, args...))
+}
+
+// Load reads logic.json (publicPath, relative to fsys) and, when present,
+// logic/rules.json and its data files. It returns every problem it finds;
+// the Program is nil when there are any.
+func Load(fsys fs.FS, publicPath string) (*Program, []string) {
+	ps := &problems{}
+	var pub *Public
+	if publicPath != "" {
+		data, err := readFile(fsys, publicPath)
+		if err != nil {
+			ps.addf("%s: %v", publicPath, err)
+		} else if pub, err = ParsePublic(data); err != nil {
+			ps.addf("%s: %v", publicPath, err)
+		}
+	}
+	rulesPath := RulesDir + "/" + RulesFile
+	var rules *Rules
+	if data, err := readFile(fsys, rulesPath); err == nil {
+		if rules, err = ParseRules(data); err != nil {
+			ps.addf("%s: %v", rulesPath, err)
+		}
+		if publicPath == "" {
+			ps.addf("%s exists but space.json has no \"logic\" file", rulesPath)
+		}
+	} else if !isNotExist(err) {
+		ps.addf("%s: %v", rulesPath, err)
+	}
+	if len(ps.list) > 0 {
+		return nil, ps.list
+	}
+	if pub == nil {
+		pub = &Public{Format: PublicFormat}
+	}
+	p := &Program{Public: pub}
+	checkPublic(pub, publicPath, ps)
+	if rules != nil {
+		p.compileRules(fsys, rules, ps)
+	}
+	if len(ps.list) > 0 {
+		return nil, ps.list
+	}
+	return p, nil
+}
+
+// LoadBytes builds a Program from file contents (tests and tools).
+// files maps paths such as "logic/questions.json" to their bytes.
+func LoadBytes(public, rules []byte, files map[string][]byte) (*Program, []string) {
+	m := memFS{}
+	for k, v := range files {
+		m[k] = v
+	}
+	pubPath := ""
+	if public != nil {
+		pubPath = "logic.json"
+		m[pubPath] = public
+	}
+	if rules != nil {
+		m[RulesDir+"/"+RulesFile] = rules
+	}
+	return Load(m, pubPath)
+}
+
+// readFile reads a logic file, capped at MaxFileBytes. A missing file's
+// error reads the same on every OS.
+func readFile(fsys fs.FS, name string) ([]byte, error) {
+	f, err := fsys.Open(name)
+	if err != nil {
+		if isNotExist(err) {
+			return nil, errNotFound
+		}
+		return nil, err
+	}
+	defer f.Close()
+	buf := make([]byte, MaxFileBytes+1)
+	n := 0
+	for n < len(buf) {
+		k, err := f.Read(buf[n:])
+		n += k
+		if err != nil {
+			break
+		}
+	}
+	if n > MaxFileBytes {
+		return nil, fmt.Errorf("larger than %d bytes", MaxFileBytes)
+	}
+	return buf[:n], nil
+}
+
+var errNotFound = fmt.Errorf("file not found: %w", fs.ErrNotExist)
+
+func isNotExist(err error) bool { return errors.Is(err, fs.ErrNotExist) }
+
+func sortedKeys[V any](m map[string]V) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+func checkName(ps *problems, label, name string) bool {
+	if !nameRE.MatchString(name) {
+		ps.addf("%s: name %q must be letters, digits and _, starting with a letter or _, at most 32 long", label, name)
+		return false
+	}
+	return true
+}
+
+func checkNodes(ps *problems, label string, nodes []string, required bool) {
+	if required && len(nodes) == 0 {
+		ps.addf("%s.nodes is empty", label)
+	}
+	if len(nodes) > MaxNodes {
+		ps.addf("%s.nodes has more than %d entries", label, MaxNodes)
+	}
+	for i, n := range nodes {
+		if n == "" || len(n) > 128 {
+			ps.addf("%s.nodes[%d] must be a scene node name", label, i)
+		}
+	}
+}
+
+func finite(vs ...float64) bool {
+	for _, v := range vs {
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			return false
+		}
+	}
+	return true
+}
+
+func checkPublic(p *Public, file string, ps *problems) {
+	counts := map[string]int{"things": len(p.Things), "lights": len(p.Lights), "zones": len(p.Zones),
+		"interactables": len(p.Interactables), "panes": len(p.Panes), "sounds": len(p.Sounds)}
+	for _, k := range sortedKeys(counts) {
+		if counts[k] > MaxNamed {
+			ps.addf("%s: more than %d %s", file, MaxNamed, k)
+		}
+	}
+	for _, n := range sortedKeys(p.Things) {
+		label := file + ": things." + n
+		checkName(ps, label, n)
+		checkNodes(ps, label, p.Things[n].Nodes, true)
+	}
+	for _, n := range sortedKeys(p.Lights) {
+		label := file + ": lights." + n
+		l := p.Lights[n]
+		checkName(ps, label, n)
+		checkNodes(ps, label, l.Nodes, true)
+		if l.Color != "" && !isColour(l.Color) {
+			ps.addf("%s.color %q must be #rrggbb", label, l.Color)
+		}
+		if l.Energy != nil && (*l.Energy < 0 || *l.Energy > 100) {
+			ps.addf("%s.energy must be 0 to 100", label)
+		}
+	}
+	for _, n := range sortedKeys(p.Zones) {
+		label := file + ": zones." + n
+		checkName(ps, label, n)
+		b := p.Zones[n].Box
+		for k := 0; k < 3; k++ {
+			if !finite(b[0][k], b[1][k]) || !(b[0][k] < b[1][k]) {
+				ps.addf("%s.box: min must be below max on every axis", label)
+				break
+			}
+		}
+	}
+	for _, n := range sortedKeys(p.Interactables) {
+		label := file + ": interactables." + n
+		it := p.Interactables[n]
+		checkName(ps, label, n)
+		if !finite(it.At[:]...) {
+			ps.addf("%s.at must be numbers", label)
+		}
+		if it.Range < 0 || it.Range > MaxInteractRange {
+			ps.addf("%s.range must be 0 to %g m", label, MaxInteractRange)
+		}
+		if len([]rune(it.Prompt)) > MaxPrompt {
+			ps.addf("%s.prompt is longer than %d characters", label, MaxPrompt)
+		}
+		checkNodes(ps, label, it.Nodes, false)
+	}
+	for _, n := range sortedKeys(p.Panes) {
+		label := file + ": panes." + n
+		checkName(ps, label, n)
+		if d := p.Panes[n].Document; d != "" {
+			checkRelative(ps, label+".document", d)
+		}
+	}
+	for _, n := range sortedKeys(p.Sounds) {
+		label := file + ": sounds." + n
+		s := p.Sounds[n]
+		checkName(ps, label, n)
+		checkRelative(ps, label+".file", s.File)
+		if s.Volume < 0 || s.Volume > 1 {
+			ps.addf("%s.volume must be 0 to 1", label)
+		}
+	}
+}
+
+// checkRelative requires a plain relative path inside the space that is not
+// under the server-only logic/ folder.
+func checkRelative(ps *problems, label, p string) {
+	clean := path.Clean(p)
+	switch {
+	case p == "" || strings.Contains(p, "://") || strings.HasPrefix(p, "/") || strings.Contains(p, "\\"):
+		ps.addf("%s %q must be a relative path inside the space", label, p)
+	case clean == ".." || strings.HasPrefix(clean, "../"):
+		ps.addf("%s %q leaves the space folder", label, p)
+	case clean == RulesDir || strings.HasPrefix(strings.ToLower(clean), RulesDir+"/"):
+		ps.addf("%s %q is in the server-only logic/ folder, which apps cannot download", label, p)
+	}
+}
+
+func isColour(s string) bool {
+	if len(s) != 7 || s[0] != '#' {
+		return false
+	}
+	for _, c := range s[1:] {
+		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F') {
+			return false
+		}
+	}
+	return true
+}
+
+var valueLimits = expr.Limits{Text: MaxTextBytes, Items: MaxListItems, Depth: 1}
+
+func (p *Program) compileRules(fsys fs.FS, r *Rules, ps *problems) {
+	const file = "logic/rules.json"
+	p.varIndex = map[string]int{}
+	p.pvarIndex = map[string]int{}
+	addVars := func(section string, m map[string]any, private bool, into *[]varDef, index map[string]int) {
+		for _, n := range sortedKeys(m) {
+			label := file + ": " + section + "." + n
+			if !checkName(ps, label, n) {
+				continue
+			}
+			if reserved[n] {
+				ps.addf("%s: %q is a reserved word", label, n)
+				continue
+			}
+			if _, dup := index[n]; dup {
+				ps.addf("%s: %q is declared twice", label, n)
+				continue
+			}
+			v, err := expr.FromJSON(m[n], valueLimits)
+			if err != nil {
+				ps.addf("%s: %v", label, err)
+				continue
+			}
+			if v.Kind() == expr.Null || v.Kind() == expr.Map {
+				ps.addf("%s: starting value must be a number, true/false, text or list", label)
+				continue
+			}
+			index[n] = len(*into)
+			*into = append(*into, varDef{name: n, init: v, private: private})
+		}
+	}
+	addVars("vars", r.Vars, false, &p.vars, p.varIndex)
+	addVars("private", r.Private, true, &p.vars, p.varIndex)
+	addVars("player_vars", r.PlayerVars, false, &p.pvars, p.pvarIndex)
+	addVars("private_player_vars", r.PrivatePlayerVars, true, &p.pvars, p.pvarIndex)
+	for _, n := range []string{"id", "name"} {
+		if _, ok := p.pvarIndex[n]; ok {
+			ps.addf("%s: player variable %q clashes with player.%s", file, n, n)
+		}
+	}
+	size := 0
+	for _, v := range p.vars {
+		size += len(v.name) + v.init.Size()
+	}
+	if size > MaxVarBytes {
+		ps.addf("%s: starting variables use %d bytes, more than %d", file, size, MaxVarBytes)
+	}
+
+	p.data = map[string]expr.Value{}
+	if len(r.Data) > MaxDataFiles {
+		ps.addf("%s: more than %d data files", file, MaxDataFiles)
+	}
+	for _, n := range sortedKeys(r.Data) {
+		label := file + ": data." + n
+		if !checkName(ps, label, n) {
+			continue
+		}
+		name := r.Data[n]
+		if name != path.Base(name) || !strings.HasSuffix(name, ".json") || name == RulesFile || strings.HasPrefix(name, ".") {
+			ps.addf("%s: %q must be a .json file name in logic/ (not rules.json)", label, name)
+			continue
+		}
+		raw, err := readFile(fsys, RulesDir+"/"+name)
+		if err != nil {
+			ps.addf("%s: logic/%s: %v", label, name, err)
+			continue
+		}
+		var x any
+		if err := json.Unmarshal(raw, &x); err != nil {
+			ps.addf("%s: logic/%s: invalid JSON: %v", label, name, err)
+			continue
+		}
+		v, err := expr.FromJSON(x, expr.Limits{Text: MaxTextBytes, Items: MaxDataItems, Depth: 8})
+		if err != nil {
+			ps.addf("%s: logic/%s: %v", label, name, err)
+			continue
+		}
+		p.data[n] = v
+	}
+
+	p.timerIndex = map[string]int{}
+	if len(r.Timers) > MaxTimers {
+		ps.addf("%s: more than %d timers", file, MaxTimers)
+	}
+	for i, n := range r.Timers {
+		label := fmt.Sprintf("%s: timers[%d]", file, i)
+		if !checkName(ps, label, n) {
+			continue
+		}
+		if _, dup := p.timerIndex[n]; dup {
+			ps.addf("%s: %q is declared twice", label, n)
+			continue
+		}
+		p.timerIndex[n] = len(p.timers)
+		p.timers = append(p.timers, n)
+	}
+
+	p.keep = time.Duration(DefaultKeepSecs * float64(time.Second))
+	if k := r.KeepPlayersSeconds; k != nil {
+		if *k < 0 || *k > MaxKeepSecs {
+			ps.addf("%s: keep_players_seconds must be 0 to %g", file, MaxKeepSecs)
+		}
+		p.keep = time.Duration(*k * float64(time.Second))
+	}
+
+	for _, n := range sortedKeys(p.Public.Zones) {
+		z := p.Public.Zones[n]
+		p.zones = append(p.zones, zoneDef{name: n, min: z.Box[0], max: z.Box[1]})
+	}
+
+	// Machines: names first, so actions can refer to any state.
+	p.machineIdx = map[string]*machine{}
+	if len(r.Machines) > MaxMachines {
+		ps.addf("%s: more than %d machines", file, MaxMachines)
+	}
+	for _, n := range sortedKeys(r.Machines) {
+		label := file + ": machines." + n
+		if !checkName(ps, label, n) {
+			continue
+		}
+		md := r.Machines[n]
+		m := &machine{name: n, initial: md.Initial, states: map[string]*stateDef{}}
+		if len(md.States) == 0 {
+			ps.addf("%s.states is empty", label)
+		}
+		if len(md.States) > MaxStates {
+			ps.addf("%s: more than %d states", label, MaxStates)
+		}
+		for _, s := range sortedKeys(md.States) {
+			if checkName(ps, label+".states."+s, s) {
+				m.states[s] = &stateDef{}
+			}
+		}
+		if _, ok := m.states[md.Initial]; !ok {
+			ps.addf("%s.initial %q is not one of its states", label, md.Initial)
+		}
+		p.machines = append(p.machines, m)
+		p.machineIdx[n] = m
+	}
+
+	// Custom events that rules listen for, so emit can check its names.
+	p.emits = map[string]bool{}
+	for _, ru := range r.Rules {
+		if ru.When == "emit" && ru.Name != "" {
+			p.emits[ru.Name] = true
+		}
+	}
+
+	c := &compiler{p: p, ps: ps}
+	for _, m := range p.machines {
+		md := r.Machines[m.name]
+		for _, s := range sortedKeys(md.States) {
+			sd := m.states[s]
+			if sd == nil {
+				continue
+			}
+			label := fmt.Sprintf("%s: machines.%s.states.%s", file, m.name, s)
+			ctx := ctxInfo{player: false}
+			sd.enter = c.actions(label+".on_enter", md.States[s].OnEnter, ctx)
+			sd.exit = c.actions(label+".on_exit", md.States[s].OnExit, ctx)
+			if c.count > MaxActionsARule*4 {
+				ps.addf("%s: more than %d actions", label, MaxActionsARule*4)
+			}
+			c.count = 0
+		}
+	}
+
+	if len(r.Rules) > MaxRules {
+		ps.addf("%s: more than %d rules", file, MaxRules)
+		return
+	}
+	p.byEvent = map[string][]*rule{}
+	for i, ru := range r.Rules {
+		label := fmt.Sprintf("%s: rules[%d]", file, i)
+		cr := c.rule(label, ru)
+		if cr == nil {
+			continue
+		}
+		p.rules = append(p.rules, cr)
+		p.byEvent[cr.when] = append(p.byEvent[cr.when], cr)
+	}
+}
+
+// ctxInfo is what an action list can rely on.
+type ctxInfo struct {
+	player bool // a current player exists (event.who or each_player)
+}
+
+type compiler struct {
+	p     *Program
+	ps    *problems
+	count int // actions in the rule being compiled
+}
+
+func (c *compiler) rule(label string, ru Rule) *rule {
+	filters, ok := eventFilters[ru.When]
+	if !ok {
+		c.ps.addf("%s.when %q is not an event (%s)", label, ru.When, strings.Join(sortedKeys(eventFilters), ", "))
+		return nil
+	}
+	set := map[string]string{"target": ru.Target, "zone": ru.Zone, "pane": ru.Pane, "button": ru.Button,
+		"timer": ru.Timer, "machine": ru.Machine, "state": ru.State, "var": ru.Var, "name": ru.Name}
+	out := &rule{loc: label, when: ru.When, filters: map[string]string{}}
+	allowed := map[string]bool{}
+	for _, f := range filters {
+		allowed[f] = true
+	}
+	for _, f := range sortedKeys(set) {
+		v := set[f]
+		if v == "" {
+			continue
+		}
+		if !allowed[f] {
+			c.ps.addf("%s: %q does not apply to %s", label, f, ru.When)
+			continue
+		}
+		out.filters[f] = v
+	}
+	pub := c.p.Public
+	if v := out.filters["target"]; v != "" {
+		if _, ok := pub.Interactables[v]; !ok {
+			c.ps.addf("%s.target %q is not an interactable in logic.json", label, v)
+		}
+	}
+	if v := out.filters["zone"]; v != "" {
+		if _, ok := pub.Zones[v]; !ok {
+			c.ps.addf("%s.zone %q is not a zone in logic.json", label, v)
+		}
+	}
+	if v := out.filters["pane"]; v != "" {
+		if _, ok := pub.Panes[v]; !ok {
+			c.ps.addf("%s.pane %q is not a pane in logic.json", label, v)
+		}
+	}
+	if v := out.filters["timer"]; v != "" {
+		if _, ok := c.p.timerIndex[v]; !ok {
+			c.ps.addf("%s.timer %q is not in timers", label, v)
+		}
+	}
+	if v := out.filters["machine"]; v != "" || ru.State != "" {
+		m := c.machineFor(label, v)
+		if m != nil {
+			out.filters["machine"] = m.name
+			if s := ru.State; s != "" {
+				if _, ok := m.states[s]; !ok {
+					c.ps.addf("%s.state %q is not a state of %s", label, s, m.name)
+				}
+			}
+		}
+	}
+	if v := out.filters["var"]; v != "" {
+		_, room := c.p.varIndex[v]
+		_, pl := c.p.pvarIndex[v]
+		if !room && !pl {
+			c.ps.addf("%s.var %q is not a variable", label, v)
+		}
+	}
+	if ru.When == "emit" && ru.Name == "" {
+		c.ps.addf("%s: emit rules need a name", label)
+	}
+	if ru.Name != "" {
+		checkName(c.ps, label+".name", ru.Name)
+	}
+	ctx := ctxInfo{player: playerEvents[ru.When]}
+	if v := out.filters["var"]; v != "" {
+		_, pl := c.p.pvarIndex[v]
+		ctx.player = pl
+	}
+	if ru.If != "" {
+		out.cond = c.expr(label+".if", ru.If, ctx)
+	}
+	c.count = 0
+	out.do = c.actions(label+".do", ru.Do, ctx)
+	if c.count > MaxActionsARule {
+		c.ps.addf("%s: %d actions, more than %d", label, c.count, MaxActionsARule)
+	}
+	if len(ru.Do) == 0 {
+		c.ps.addf("%s.do is empty", label)
+	}
+	return out
+}
+
+// playerEvents carry a player in event.who.
+var playerEvents = map[string]bool{"player.join": true, "player.leave": true, "zone.enter": true,
+	"zone.exit": true, "interact": true, "pane.button": true}
+
+// machineFor resolves an action's or filter's machine name; it may be left
+// out when the rules have one machine.
+func (c *compiler) machineFor(label, name string) *machine {
+	if name == "" {
+		if len(c.p.machines) == 1 {
+			return c.p.machines[0]
+		}
+		c.ps.addf("%s: name the machine (there are %d)", label, len(c.p.machines))
+		return nil
+	}
+	m := c.p.machineIdx[name]
+	if m == nil {
+		c.ps.addf("%s: %q is not a machine", label, name)
+	}
+	return m
+}
+
+func (c *compiler) expr(label, src string, ctx ctxInfo) *expr.Expr {
+	e, err := expr.Compile(src, allFuncs)
+	if err != nil {
+		c.ps.addf("%s: %q: %v", label, src, err)
+		return nil
+	}
+	c.checkNames(label, e, ctx)
+	return e
+}
+
+func (c *compiler) template(label, src string, ctx ctxInfo) *expr.Template {
+	if len(src) > MaxTextBytes {
+		c.ps.addf("%s: longer than %d bytes", label, MaxTextBytes)
+		return nil
+	}
+	t, err := expr.CompileTemplate(src, allFuncs)
+	if err != nil {
+		c.ps.addf("%s: %q: %v", label, src, err)
+		return nil
+	}
+	for _, e := range t.Exprs() {
+		c.checkNames(label, e, ctx)
+	}
+	return t
+}
+
+// checkNames makes sure every name an expression reads exists, so typos
+// show when the file loads instead of when a rule runs.
+func (c *compiler) checkNames(label string, e *expr.Expr, ctx ctxInfo) {
+	for _, path := range e.Names() {
+		root := path[0]
+		sub := ""
+		if len(path) > 1 {
+			sub = path[1]
+		}
+		var bad string
+		switch root {
+		case "event":
+			if sub == "" || !eventFields[sub] {
+				bad = "event fields are " + strings.Join(sortedKeys(eventFields), ", ")
+			}
+		case "player":
+			_, isVar := c.p.pvarIndex[sub]
+			switch {
+			case !ctx.player:
+				bad = "there is no current player here (use each_player, or a player event)"
+			case sub != "id" && sub != "name" && !isVar:
+				bad = fmt.Sprintf("%q is not a player variable", sub)
+			}
+		case "state":
+			if c.p.machineIdx[sub] == nil {
+				bad = fmt.Sprintf("%q is not a machine", sub)
+			}
+		case "room":
+			if sub != "players" && sub != "time" {
+				bad = "room fields are players, time"
+			}
+		case "data":
+			if _, ok := c.p.data[sub]; !ok {
+				bad = fmt.Sprintf("%q is not a data file", sub)
+			}
+		case "timer":
+			bad = "use timer.left(name) or timer.running(name)"
+		default:
+			if _, ok := c.p.varIndex[root]; !ok {
+				bad = fmt.Sprintf("%q is not a variable", root)
+			} else if len(path) > 1 {
+				bad = "variables have no fields"
+			}
+		}
+		if bad != "" {
+			c.ps.addf("%s: %q: %s: %s", label, e.Source(), strings.Join(path, "."), bad)
+		}
+	}
+}
+
+// Summary is a one-line description for wsd validate.
+func (p *Program) Summary() string {
+	pub := p.Public
+	s := fmt.Sprintf("%d things, %d lights, %d zones, %d interactables, %d panes, %d sounds",
+		len(pub.Things), len(pub.Lights), len(pub.Zones), len(pub.Interactables), len(pub.Panes), len(pub.Sounds))
+	if p.HasRules() {
+		s += fmt.Sprintf("; %d rules, %d machines, %d timers, %d variables, %d player variables",
+			len(p.rules), len(p.machines), len(p.timers), len(p.vars), len(p.pvars))
+	} else {
+		s += "; no rules"
+	}
+	return s
+}

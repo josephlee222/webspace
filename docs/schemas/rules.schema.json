@@ -1,0 +1,687 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/josephlee222/webspace/docs/schemas/rules.schema.json",
+  "title": "Space logic, server part (logic/rules.json)",
+  "description": "Variables, timers, state machines and rules, run by the room on the server. wsd never serves the logic/ folder. See docs/logic.md.",
+  "type": "object",
+  "required": [
+    "format"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,31}$"
+    },
+    "colour": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "value": {
+      "description": "A JSON string is an expression; any other JSON value is used as it is."
+    },
+    "template": {
+      "type": "string",
+      "maxLength": 1024,
+      "description": "Text with {{expression}} parts"
+    },
+    "condition": {
+      "type": "string",
+      "description": "An expression that gives true or false"
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/action"
+      }
+    },
+    "data": {
+      "type": "object",
+      "maxProperties": 32,
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/value"
+      }
+    },
+    "action": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "set",
+            "to"
+          ],
+          "properties": {
+            "set": {
+              "$ref": "#/$defs/name"
+            },
+            "to": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "add"
+          ],
+          "properties": {
+            "add": {
+              "$ref": "#/$defs/name"
+            },
+            "by": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "push",
+            "value"
+          ],
+          "properties": {
+            "push": {
+              "$ref": "#/$defs/name"
+            },
+            "value": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "set_player",
+            "to"
+          ],
+          "properties": {
+            "set_player": {
+              "$ref": "#/$defs/name"
+            },
+            "to": {
+              "$ref": "#/$defs/value"
+            },
+            "who": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "add_player"
+          ],
+          "properties": {
+            "add_player": {
+              "$ref": "#/$defs/name"
+            },
+            "by": {
+              "$ref": "#/$defs/value"
+            },
+            "who": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "goto"
+          ],
+          "properties": {
+            "goto": {
+              "$ref": "#/$defs/name"
+            },
+            "machine": {
+              "$ref": "#/$defs/name"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "start_timer",
+            "seconds"
+          ],
+          "properties": {
+            "start_timer": {
+              "$ref": "#/$defs/name"
+            },
+            "seconds": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "stop_timer"
+          ],
+          "properties": {
+            "stop_timer": {
+              "$ref": "#/$defs/name"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "show"
+          ],
+          "properties": {
+            "show": {
+              "$ref": "#/$defs/name"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "hide"
+          ],
+          "properties": {
+            "hide": {
+              "$ref": "#/$defs/name"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "move",
+            "to"
+          ],
+          "properties": {
+            "move": {
+              "$ref": "#/$defs/name"
+            },
+            "to": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/value"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "seconds": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "animate",
+            "name"
+          ],
+          "properties": {
+            "animate": {
+              "$ref": "#/$defs/name"
+            },
+            "name": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "loop": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "light"
+          ],
+          "properties": {
+            "light": {
+              "$ref": "#/$defs/name"
+            },
+            "on": {
+              "$ref": "#/$defs/value"
+            },
+            "color": {
+              "$ref": "#/$defs/colour"
+            },
+            "energy": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sound"
+          ],
+          "properties": {
+            "sound": {
+              "$ref": "#/$defs/name"
+            },
+            "to": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "show_pane"
+          ],
+          "properties": {
+            "show_pane": {
+              "$ref": "#/$defs/name"
+            },
+            "to": {
+              "$ref": "#/$defs/value"
+            },
+            "data": {
+              "$ref": "#/$defs/data"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "hide_pane"
+          ],
+          "properties": {
+            "hide_pane": {
+              "$ref": "#/$defs/name"
+            },
+            "to": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "set_pane",
+            "data"
+          ],
+          "properties": {
+            "set_pane": {
+              "$ref": "#/$defs/name"
+            },
+            "to": {
+              "$ref": "#/$defs/value"
+            },
+            "data": {
+              "$ref": "#/$defs/data"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "toast"
+          ],
+          "properties": {
+            "toast": {
+              "$ref": "#/$defs/template"
+            },
+            "to": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "chat"
+          ],
+          "properties": {
+            "chat": {
+              "$ref": "#/$defs/template"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "teleport"
+          ],
+          "properties": {
+            "teleport": {
+              "type": "string",
+              "maxLength": 128,
+              "description": "a spawn point of the scene"
+            },
+            "who": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "portal"
+          ],
+          "properties": {
+            "portal": {
+              "type": "string",
+              "description": "a relative, https: or webspace: address"
+            },
+            "title": {
+              "$ref": "#/$defs/template"
+            },
+            "who": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "emit"
+          ],
+          "properties": {
+            "emit": {
+              "$ref": "#/$defs/name"
+            },
+            "value": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "each_player"
+          ],
+          "properties": {
+            "each_player": {
+              "$ref": "#/$defs/actions"
+            },
+            "if": {
+              "$ref": "#/$defs/condition"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "if",
+            "then"
+          ],
+          "properties": {
+            "if": {
+              "$ref": "#/$defs/condition"
+            },
+            "then": {
+              "$ref": "#/$defs/actions"
+            },
+            "else": {
+              "$ref": "#/$defs/actions"
+            }
+          }
+        }
+      ]
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "on_enter": {
+          "$ref": "#/$defs/actions"
+        },
+        "on_exit": {
+          "$ref": "#/$defs/actions"
+        }
+      }
+    }
+  },
+  "properties": {
+    "format": {
+      "const": "webspace-rules/1"
+    },
+    "vars": {
+      "type": "object",
+      "description": "Room variables everyone's app receives",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "string",
+            "maxLength": 1024
+          },
+          {
+            "type": "array",
+            "maxItems": 256
+          }
+        ]
+      }
+    },
+    "player_vars": {
+      "type": "object",
+      "description": "Variables each player has, sent to everyone (scores)",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "string",
+            "maxLength": 1024
+          },
+          {
+            "type": "array",
+            "maxItems": 256
+          }
+        ]
+      }
+    },
+    "private": {
+      "type": "object",
+      "description": "Room variables that never leave the server (answers)",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "string",
+            "maxLength": 1024
+          },
+          {
+            "type": "array",
+            "maxItems": 256
+          }
+        ]
+      }
+    },
+    "private_player_vars": {
+      "type": "object",
+      "description": "Player variables that never leave the server",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "string",
+            "maxLength": 1024
+          },
+          {
+            "type": "array",
+            "maxItems": 256
+          }
+        ]
+      }
+    },
+    "data": {
+      "type": "object",
+      "maxProperties": 8,
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[^/\\\\.][^/\\\\]*\\.json$"
+      },
+      "description": "Read-only JSON files in logic/, read as data.<name>"
+    },
+    "timers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/name"
+      },
+      "maxItems": 64,
+      "uniqueItems": true
+    },
+    "keep_players_seconds": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 600,
+      "default": 60
+    },
+    "machines": {
+      "type": "object",
+      "maxProperties": 16,
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "initial",
+          "states"
+        ],
+        "properties": {
+          "initial": {
+            "$ref": "#/$defs/name"
+          },
+          "states": {
+            "type": "object",
+            "minProperties": 1,
+            "maxProperties": 32,
+            "propertyNames": {
+              "$ref": "#/$defs/name"
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/state"
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "when",
+          "do"
+        ],
+        "properties": {
+          "when": {
+            "enum": [
+              "room.start",
+              "player.join",
+              "player.leave",
+              "zone.enter",
+              "zone.exit",
+              "interact",
+              "pane.button",
+              "timer.done",
+              "state.enter",
+              "state.exit",
+              "var.changed",
+              "emit"
+            ]
+          },
+          "target": {
+            "$ref": "#/$defs/name"
+          },
+          "zone": {
+            "$ref": "#/$defs/name"
+          },
+          "pane": {
+            "$ref": "#/$defs/name"
+          },
+          "button": {
+            "$ref": "#/$defs/name"
+          },
+          "timer": {
+            "$ref": "#/$defs/name"
+          },
+          "machine": {
+            "$ref": "#/$defs/name"
+          },
+          "state": {
+            "$ref": "#/$defs/name"
+          },
+          "var": {
+            "$ref": "#/$defs/name"
+          },
+          "name": {
+            "$ref": "#/$defs/name"
+          },
+          "if": {
+            "$ref": "#/$defs/condition"
+          },
+          "do": {
+            "$ref": "#/$defs/actions",
+            "minItems": 1,
+            "maxItems": 32
+          }
+        }
+      }
+    }
+  }
+}

@@ -4,6 +4,7 @@
 //	wsd serve --config /etc/wsd.toml
 //	wsd serve --dir ./spaces --listen :8080
 //	wsd validate samples/plaza
+//	wsd logic test samples/quiz samples/quiz/tests/full_game.json
 //	wsd version
 package main
 
@@ -28,6 +29,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/certs"
 	"github.com/josephlee222/webspace/server/internal/config"
 	"github.com/josephlee222/webspace/server/internal/crash"
+	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/room"
 	"github.com/josephlee222/webspace/server/internal/rt"
 	"github.com/josephlee222/webspace/server/internal/site"
@@ -54,6 +56,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return serve(args[1:], stderr)
 	case "validate":
 		return validate(args[1:], stdout, stderr)
+	case "logic":
+		return logicCmd(args[1:], stdout, stderr)
 	case "version", "--version", "-v":
 		fmt.Fprintln(stdout, "wsd", version)
 		return 0
@@ -73,7 +77,11 @@ func usage(w io.Writer) {
                                            serve space folders (reloads on change);
                                            WSD_CONFIG=FILE also selects the config
   wsd validate DIR...                      check space folders: manifest, files,
-                                           extensions and content budgets
+                                           extensions, content budgets and logic
+  wsd logic test DIR SCRIPT.json           play a script of fake players against
+                                           the space's rules and print the state
+                                           after each step (exit 1 on a failed
+                                           expectation)
   wsd version                              print the version
 `)
 }
@@ -318,4 +326,43 @@ func printBudgets(w io.Writer, rep *space.Report) {
 	for _, n := range rep.Notes {
 		fmt.Fprintf(w, "     note: %s\n", n)
 	}
+}
+
+// logicCmd runs "wsd logic test DIR SCRIPT".
+func logicCmd(args []string, stdout, stderr io.Writer) int {
+	if len(args) != 3 || args[0] != "test" {
+		fmt.Fprintln(stderr, "usage: wsd logic test DIR SCRIPT.json")
+		return 2
+	}
+	dir, scriptFile := args[1], args[2]
+	p, problems, err := space.LoadLogic(dir)
+	if err != nil {
+		fmt.Fprintf(stderr, "FAIL %s: %v\n", dir, err)
+		return 1
+	}
+	if len(problems) > 0 {
+		fmt.Fprintf(stderr, "FAIL %s: logic has problems\n", dir)
+		for _, pr := range problems {
+			fmt.Fprintf(stderr, "  - %s\n", pr)
+		}
+		return 1
+	}
+	if p == nil {
+		fmt.Fprintf(stderr, "FAIL %s: the space has no logic (space.json \"logic\")\n", dir)
+		return 1
+	}
+	script, err := os.ReadFile(scriptFile)
+	if err != nil {
+		fmt.Fprintf(stderr, "FAIL %v\n", err)
+		return 1
+	}
+	fails, err := logic.RunScript(p, script, stdout)
+	if err != nil {
+		fmt.Fprintf(stderr, "FAIL %s: %v\n", scriptFile, err)
+		return 1
+	}
+	if fails > 0 {
+		return 1
+	}
+	return 0
 }

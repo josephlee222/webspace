@@ -1,0 +1,93 @@
+#0 start
+   light.lamps = {"on":false}
+   pane.answers = {"visible":false}
+   pane.board = {"visible":false}
+   private.secret = "b"
+   state.game = idle
+   thing.gate = {"visible":false}
+   thing.water = {"visible":true}
+   vars.flow = true
+   vars.presses = 0
+   vars.visitors = []
+#1 join alice
+   players.alice.answer = ""
+   players.alice.score = 0
+   vars.visitors = ["alice"]
+   chat to everyone: "Welcome, alice"
+#2 join bob
+   players.bob.answer = ""
+   players.bob.score = 0
+   vars.visitors = ["alice","bob"]
+   chat to everyone: "Welcome, bob"
+#3 move alice to [3, 1, 1]
+#4 interact button who=alice
+   light.lamps = {"on":true}
+   thing.water = {"visible":false}
+   vars.flow = false
+   vars.presses = 1
+   sound to everyone: click
+   toast to everyone: "alice pressed the button (1)"
+#5 move bob to [10, 0, 0]
+#6 interact button who=bob
+   refused: logic: too far away
+#7 expect
+   pass flow == false
+   pass presses == 1
+   pass visitors == ["alice","bob"]
+#8 move bob to [0, 0, 0]
+   pane.board = {"visible":true,"data":{"question":"Pick b"}}
+   personal.alice.answers = {"visible":true,"data":{"choices":["a","b"]}}
+   personal.bob.answers = {"visible":true,"data":{"choices":["a","b"]}}
+   players.bob.zones = pad
+   state.game = asking
+   timer.round = ends 5.00s
+#9 press answers.choice value=b who=alice
+   players.alice.answer = "b"
+#10 expect who=alice
+   pass player.answer == "b"
+   pass timer.left('round') > 4 == true
+#11 press answers.choice value=a who=bob
+   pane.board = {"visible":false,"data":{"question":"Pick b"}}
+   players.alice.score = 100
+   players.bob.answer = "a"
+   state.game = idle
+   personal.alice.answers removed
+   personal.bob.answers removed
+   timer.round removed
+   toast to everyone: "Top: alice"
+#12 expect
+   pass state.game == "idle"
+#13 expect who=alice
+   pass player.score == 100
+#14 move bob to [5, 0, 0]
+   players.bob.zones removed
+#15 move bob to [0, 0, 0]
+   pane.board = {"visible":true,"data":{"question":"Pick b"}}
+   personal.alice.answers = {"visible":true,"data":{"choices":["a","b"]}}
+   personal.bob.answers = {"visible":true,"data":{"choices":["a","b"]}}
+   players.alice.answer = ""
+   players.bob.answer = ""
+   players.bob.zones = pad
+   state.game = asking
+   timer.round = ends 5.00s
+#16 wait 5.2s (now 5.20s)
+   pane.board = {"visible":false,"data":{"question":"Pick b"}}
+   state.game = idle
+   personal.alice.answers removed
+   personal.bob.answers removed
+   timer.round removed
+   toast to everyone: "Top: alice"
+#17 expect
+   pass room.players == 2
+   pass state.game == "idle"
+#18 leave alice
+   players.alice.answer removed
+   players.alice.score removed
+#19 join alice
+   players.alice.answer = ""
+   players.alice.score = 100
+   vars.visitors = ["alice","bob","alice"]
+   chat to everyone: "Welcome, alice"
+#20 expect who=alice
+   pass player.score == 100
+ok

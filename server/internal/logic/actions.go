@@ -1,0 +1,390 @@
+package logic
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/url"
+	"sort"
+	"strings"
+
+	"github.com/josephlee222/webspace/server/internal/logic/expr"
+)
+
+// Parameter kinds.
+type pkind uint8
+
+const (
+	pName     pkind = iota // a name of something (see verbSpec.main)
+	pValue                 // a JSON string is an expression; anything else a literal value
+	pTemplate              // text with {{expression}} parts
+	pText                  // plain text
+	pBool                  // true or false
+	pVec                   // [x, y, z], each a value
+	pActions               // a list of actions
+	pData                  // {"key": value, ...}
+	pCond                  // an expression that must give true or false
+)
+
+// What a verb's main name refers to.
+type nkind uint8
+
+const (
+	nNone nkind = iota
+	nVar
+	nPlayerVar
+	nState
+	nTimer
+	nThing
+	nLight
+	nSound
+	nPane
+	nSpawn
+	nEmit
+)
+
+type param struct {
+	kind     pkind
+	required bool
+}
+
+type verbSpec struct {
+	main   pkind // kind of the verb key's own value
+	name   nkind // for main == pName
+	params map[string]param
+}
+
+var verbs = map[string]verbSpec{
+	"set":         {pName, nVar, map[string]param{"to": {pValue, true}}},
+	"add":         {pName, nVar, map[string]param{"by": {pValue, false}}},
+	"push":        {pName, nVar, map[string]param{"value": {pValue, true}}},
+	"set_player":  {pName, nPlayerVar, map[string]param{"to": {pValue, true}, "who": {pValue, false}}},
+	"add_player":  {pName, nPlayerVar, map[string]param{"by": {pValue, false}, "who": {pValue, false}}},
+	"goto":        {pName, nState, map[string]param{"machine": {pText, false}}},
+	"start_timer": {pName, nTimer, map[string]param{"seconds": {pValue, true}}},
+	"stop_timer":  {pName, nTimer, nil},
+	"show":        {pName, nThing, nil},
+	"hide":        {pName, nThing, nil},
+	"move":        {pName, nThing, map[string]param{"to": {pVec, true}, "seconds": {pValue, false}}},
+	"animate":     {pName, nThing, map[string]param{"name": {pText, true}, "loop": {pBool, false}}},
+	"light":       {pName, nLight, map[string]param{"on": {pValue, false}, "color": {pText, false}, "energy": {pValue, false}}},
+	"sound":       {pName, nSound, map[string]param{"to": {pValue, false}}},
+	"show_pane":   {pName, nPane, map[string]param{"to": {pValue, false}, "data": {pData, false}}},
+	"hide_pane":   {pName, nPane, map[string]param{"to": {pValue, false}}},
+	"set_pane":    {pName, nPane, map[string]param{"to": {pValue, false}, "data": {pData, true}}},
+	"toast":       {pTemplate, nNone, map[string]param{"to": {pValue, false}}},
+	"chat":        {pTemplate, nNone, nil},
+	"teleport":    {pName, nSpawn, map[string]param{"who": {pValue, false}}},
+	"portal":      {pText, nNone, map[string]param{"title": {pTemplate, false}, "who": {pValue, false}}},
+	"emit":        {pName, nEmit, map[string]param{"value": {pValue, false}}},
+	"each_player": {pActions, nNone, map[string]param{"if": {pCond, false}}},
+	"if":          {pCond, nNone, map[string]param{"then": {pActions, true}, "else": {pActions, false}}},
+}
+
+// action is one compiled action.
+type action struct {
+	verb    string
+	loc     string
+	name    string   // the verb's main name
+	machine *machine // goto
+	val     *expr.Expr
+	who     *expr.Expr // who / to: a player id, or nil for everyone
+	secs    *expr.Expr
+	energy  *expr.Expr
+	vec     [3]*expr.Expr
+	tmpl    *expr.Template
+	text    string // color, animation name, portal url
+	loop    bool
+	data    []dataKV
+	cond    *expr.Expr
+	kids    []*action
+	elses   []*action
+}
+
+type dataKV struct {
+	key string
+	val *expr.Expr
+}
+
+func (c *compiler) actions(label string, list []Action, ctx ctxInfo) []*action {
+	out := make([]*action, 0, len(list))
+	for i, a := range list {
+		if x := c.action(fmt.Sprintf("%s[%d]", label, i), a, ctx); x != nil {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
+func (c *compiler) action(label string, a Action, ctx ctxInfo) *action {
+	c.count++
+	var found []string
+	for _, k := range sortedKeys(a) {
+		if _, ok := verbs[k]; ok {
+			found = append(found, k)
+		}
+	}
+	// "if" is both an action and a parameter of each_player.
+	if len(found) == 2 && found[1] == "if" {
+		if _, takesIf := verbs[found[0]].params["if"]; takesIf {
+			found = found[:1]
+		}
+	}
+	if len(found) > 1 {
+		c.ps.addf("%s: has two actions, %q and %q; use one object per action", label, found[0], found[1])
+		return nil
+	}
+	verb := ""
+	if len(found) == 1 {
+		verb = found[0]
+	}
+	if verb == "" {
+		c.ps.addf("%s: no action (one of %s)", label, strings.Join(sortedKeys(verbs), ", "))
+		return nil
+	}
+	spec := verbs[verb]
+	out := &action{verb: verb, loc: label}
+	keys := make([]string, 0, len(a))
+	for k := range a {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		if k == verb {
+			continue
+		}
+		if _, ok := spec.params[k]; !ok {
+			c.ps.addf("%s: %s does not take %q", label, verb, k)
+		}
+	}
+	for _, k := range sortedKeys(spec.params) {
+		if _, ok := a[k]; !ok && spec.params[k].required {
+			c.ps.addf("%s: %s needs %q", label, verb, k)
+		}
+	}
+
+	// The verb's own value.
+	raw := a[verb]
+	inner := ctx
+	switch spec.main {
+	case pName:
+		out.name = c.str(label+"."+verb, raw)
+	case pTemplate:
+		out.tmpl = c.templ(label+"."+verb, raw, ctx)
+	case pText:
+		out.text = c.str(label+"."+verb, raw)
+	case pActions:
+		inner.player = true
+	case pCond:
+		out.cond = c.cond(label+"."+verb, raw, ctx)
+	}
+
+	// Parameters.
+	for _, k := range sortedKeys(spec.params) {
+		raw, ok := a[k]
+		if !ok {
+			continue
+		}
+		pl := label + "." + k
+		switch k {
+		case "to":
+			if verb == "move" {
+				out.vec = c.vec(pl, raw, ctx)
+			} else if verb == "set" || verb == "set_player" {
+				out.val = c.value(pl, raw, ctx)
+			} else {
+				out.who = c.value(pl, raw, ctx)
+			}
+		case "who":
+			out.who = c.value(pl, raw, ctx)
+		case "by", "value", "on":
+			out.val = c.value(pl, raw, ctx)
+		case "seconds":
+			out.secs = c.value(pl, raw, ctx)
+		case "energy":
+			out.energy = c.value(pl, raw, ctx)
+		case "machine":
+			if m := c.str(pl, raw); m != "" {
+				out.machine = c.machineFor(pl, m)
+			}
+		case "color":
+			out.text = c.str(pl, raw)
+			if !isColour(out.text) {
+				c.ps.addf("%s %q must be #rrggbb", pl, out.text)
+			}
+		case "name":
+			out.text = c.str(pl, raw)
+			if len(out.text) > 128 {
+				c.ps.addf("%s is too long", pl)
+			}
+		case "loop":
+			if err := json.Unmarshal(raw, &out.loop); err != nil {
+				c.ps.addf("%s must be true or false", pl)
+			}
+		case "title":
+			out.tmpl = c.templ(pl, raw, ctx)
+		case "data":
+			out.data = c.data(pl, raw, ctx)
+		case "if":
+			out.cond = c.cond(pl, raw, inner)
+		case "then":
+			out.kids = c.list(pl, raw, inner)
+		case "else":
+			out.elses = c.list(pl, raw, inner)
+		}
+	}
+	if spec.main == pActions {
+		out.kids = c.list(label+"."+verb, raw, inner)
+	}
+	c.checkTarget(label, verb, spec.name, out, ctx)
+	if verb == "portal" {
+		checkPortal(c.ps, label, out.text)
+	}
+	return out
+}
+
+// checkTarget makes sure the verb's main name exists.
+func (c *compiler) checkTarget(label, verb string, kind nkind, a *action, ctx ctxInfo) {
+	n := a.name
+	if kind == nNone || n == "" {
+		return
+	}
+	pub := c.p.Public
+	var ok bool
+	what := ""
+	switch kind {
+	case nVar:
+		_, ok = c.p.varIndex[n]
+		what = "a variable (vars or private)"
+	case nPlayerVar:
+		_, ok = c.p.pvarIndex[n]
+		what = "a player variable"
+		if ok && a.who == nil && !ctx.player {
+			c.ps.addf("%s: %s has no player here; give \"who\"", label, verb)
+		}
+	case nState:
+		if a.machine == nil {
+			a.machine = c.machineFor(label, "")
+		}
+		if a.machine == nil {
+			return
+		}
+		_, ok = a.machine.states[n]
+		what = "a state of " + a.machine.name
+	case nTimer:
+		_, ok = c.p.timerIndex[n]
+		what = "in timers"
+	case nThing:
+		_, ok = pub.Things[n]
+		what = "a thing in logic.json"
+	case nLight:
+		_, ok = pub.Lights[n]
+		what = "a light in logic.json"
+	case nSound:
+		_, ok = pub.Sounds[n]
+		what = "a sound in logic.json"
+	case nPane:
+		_, ok = pub.Panes[n]
+		what = "a pane in logic.json"
+	case nSpawn:
+		ok = len(n) <= 128 // spawn points live in the scene file
+		what = "a spawn point name"
+		if (verb == "teleport") && a.who == nil && !ctx.player {
+			c.ps.addf("%s: teleport has no player here; give \"who\"", label)
+		}
+	case nEmit:
+		ok = c.p.emits[n]
+		what = "an event some rule listens for (when: emit, name: ...)"
+	}
+	if !ok {
+		c.ps.addf("%s: %s %q is not %s", label, verb, n, what)
+	}
+}
+
+func checkPortal(ps *problems, label, ref string) {
+	u, err := url.Parse(ref)
+	switch {
+	case ref == "" || err != nil:
+		ps.addf("%s: portal needs an address", label)
+	case u.Scheme != "" && u.Scheme != "https" && u.Scheme != "webspace":
+		ps.addf("%s: portal %q must be relative, https: or webspace:", label, ref)
+	}
+}
+
+func (c *compiler) str(label string, raw json.RawMessage) string {
+	var s string
+	if err := json.Unmarshal(raw, &s); err != nil {
+		c.ps.addf("%s must be text", label)
+		return ""
+	}
+	return s
+}
+
+func (c *compiler) value(label string, raw json.RawMessage, ctx ctxInfo) *expr.Expr {
+	var s string
+	if err := json.Unmarshal(raw, &s); err == nil {
+		return c.expr(label, s, ctx)
+	}
+	var x any
+	if err := json.Unmarshal(raw, &x); err != nil {
+		c.ps.addf("%s: %v", label, err)
+		return nil
+	}
+	v, err := expr.FromJSON(x, valueLimits)
+	if err != nil {
+		c.ps.addf("%s: %v", label, err)
+		return nil
+	}
+	return expr.Constant(v)
+}
+
+func (c *compiler) cond(label string, raw json.RawMessage, ctx ctxInfo) *expr.Expr {
+	s := c.str(label, raw)
+	if s == "" {
+		return nil
+	}
+	return c.expr(label, s, ctx)
+}
+
+func (c *compiler) templ(label string, raw json.RawMessage, ctx ctxInfo) *expr.Template {
+	s := c.str(label, raw)
+	return c.template(label, s, ctx)
+}
+
+func (c *compiler) vec(label string, raw json.RawMessage, ctx ctxInfo) [3]*expr.Expr {
+	var parts []json.RawMessage
+	var out [3]*expr.Expr
+	if err := json.Unmarshal(raw, &parts); err != nil || len(parts) != 3 {
+		c.ps.addf("%s must be [x, y, z]", label)
+		return out
+	}
+	for i, p := range parts {
+		out[i] = c.value(fmt.Sprintf("%s[%d]", label, i), p, ctx)
+	}
+	return out
+}
+
+func (c *compiler) data(label string, raw json.RawMessage, ctx ctxInfo) []dataKV {
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &m); err != nil {
+		c.ps.addf("%s must be an object", label)
+		return nil
+	}
+	if len(m) > MaxPaneData {
+		c.ps.addf("%s has more than %d keys", label, MaxPaneData)
+	}
+	out := make([]dataKV, 0, len(m))
+	for _, k := range sortedKeys(m) {
+		checkName(c.ps, label+"."+k, k)
+		out = append(out, dataKV{key: k, val: c.value(label+"."+k, m[k], ctx)})
+	}
+	return out
+}
+
+func (c *compiler) list(label string, raw json.RawMessage, ctx ctxInfo) []*action {
+	var list []Action
+	if err := json.Unmarshal(raw, &list); err != nil {
+		c.ps.addf("%s must be a list of actions", label)
+		return nil
+	}
+	return c.actions(label, list, ctx)
+}

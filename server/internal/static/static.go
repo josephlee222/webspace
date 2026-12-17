@@ -5,6 +5,8 @@
 //   - no directory listings,
 //   - no dotfiles or dot-directories (".git", ".env", ...),
 //   - no escape from the root, including through symlinks (os.Root),
+//   - no path part with ':' (Windows alternate data streams),
+//   - optional server-only top-level folders (Hide), such as a space's logic/,
 //   - correct content types for space assets (.glb, .ktx2, ...),
 //   - ETag + Last-Modified so clients revalidate cheaply.
 package static
@@ -37,7 +39,35 @@ func init() {
 
 // Handler serves files from one folder.
 type Handler struct {
-	fsys fs.FS
+	fsys   fs.FS
+	hidden []string
+}
+
+// Hide makes the top-level folders names (lower case) answer 404, however
+// the request spells them: "Logic", "logic." and "logic " all name the same
+// folder on Windows and macOS file systems.
+func (h *Handler) Hide(names ...string) *Handler {
+	h.hidden = append(h.hidden, names...)
+	return h
+}
+
+// Hidden reports whether the URL path p is inside a hidden folder.
+func (h *Handler) Hidden(p string) bool {
+	if len(h.hidden) == 0 {
+		return false
+	}
+	name, ok := cleanName(p)
+	if !ok {
+		return true
+	}
+	first, _, _ := strings.Cut(name, "/")
+	first = strings.ToLower(strings.TrimRight(first, ". "))
+	for _, hd := range h.hidden {
+		if first == hd {
+			return true
+		}
+	}
+	return false
 }
 
 // New serves dir. Files are opened per request through rootfs, so nothing
@@ -67,7 +97,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	name, ok := cleanName(r.URL.Path)
-	if !ok {
+	if !ok || h.Hidden(r.URL.Path) {
 		http.NotFound(w, r)
 		return
 	}
@@ -114,7 +144,7 @@ func cleanName(urlPath string) (string, bool) {
 		return "", false
 	}
 	for _, part := range strings.Split(name, "/") {
-		if strings.HasPrefix(part, ".") {
+		if strings.HasPrefix(part, ".") || strings.Contains(part, ":") {
 			return "", false
 		}
 	}

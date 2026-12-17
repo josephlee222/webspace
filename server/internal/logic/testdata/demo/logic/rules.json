@@ -1,0 +1,67 @@
+{
+  "format": "webspace-rules/1",
+  "vars": { "presses": 0, "flow": true, "visitors": [] },
+  "player_vars": { "score": 0 },
+  "private": { "secret": "b" },
+  "private_player_vars": { "answer": "" },
+  "timers": ["round"],
+  "machines": {
+    "game": {
+      "initial": "idle",
+      "states": {
+        "idle": { "on_enter": [{ "hide_pane": "board" }] },
+        "asking": {
+          "on_enter": [
+            { "start_timer": "round", "seconds": 5 },
+            { "show_pane": "board", "data": { "question": "'Pick b'" } },
+            { "each_player": [
+              { "set_player": "answer", "to": "''" },
+              { "show_pane": "answers", "to": "player.id", "data": { "choices": ["a", "b"] } }
+            ] }
+          ]
+        },
+        "reveal": {
+          "on_enter": [
+            { "each_player": [{ "add_player": "score", "by": 100 }], "if": "player.answer == secret" },
+            { "each_player": [{ "hide_pane": "answers", "to": "player.id" }] },
+            { "toast": "Top: {{ranking('score', 1)[0].name}}" },
+            { "goto": "idle" }
+          ]
+        }
+      }
+    }
+  },
+  "rules": [
+    {
+      "when": "interact", "target": "button",
+      "do": [
+        { "add": "presses" },
+        { "set": "flow", "to": "not flow" },
+        { "light": "lamps", "on": "not flow" },
+        { "sound": "click" },
+        { "toast": "{{player.name}} pressed the button ({{presses}})" }
+      ]
+    },
+    {
+      "when": "var.changed", "var": "flow",
+      "do": [{ "if": "flow", "then": [{ "show": "water" }], "else": [{ "hide": "water" }] }]
+    },
+    {
+      "when": "player.join",
+      "do": [{ "push": "visitors", "value": "player.name" }, { "chat": "Welcome, {{player.name}}" }]
+    },
+    {
+      "when": "zone.enter", "zone": "pad", "if": "state.game == 'idle'",
+      "do": [{ "goto": "asking" }]
+    },
+    {
+      "when": "pane.button", "pane": "answers", "button": "choice",
+      "if": "state.game == 'asking' and player.answer == ''",
+      "do": [
+        { "set_player": "answer", "to": "event.value" },
+        { "if": "players_with('answer', '') == 0", "then": [{ "stop_timer": "round" }, { "goto": "reveal" }] }
+      ]
+    },
+    { "when": "timer.done", "timer": "round", "do": [{ "goto": "reveal" }] }
+  ]
+}

@@ -1,0 +1,716 @@
+package logic
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"math/rand/v2"
+	"strings"
+	"time"
+
+	"github.com/josephlee222/webspace/server/internal/logic/expr"
+)
+
+// Input errors: the room counts them as strikes, like refused chat.
+var (
+	ErrUnknownPlayer = errors.New("logic: unknown player")
+	ErrUnknownTarget = errors.New("logic: no such interactable or pane")
+	ErrTooFar        = errors.New("logic: too far away")
+	ErrBadInput      = errors.New("logic: malformed input")
+	ErrPaused        = errors.New("logic: paused")
+)
+
+// Input limits.
+const (
+	// InteractSlack is how far past an interactable's range a press still
+	// counts (positions arrive up to a snapshot late).
+	InteractSlack = 0.75
+	MaxValueBytes = 64 // a pane button's value
+	maxErrors     = 50
+	maxEventLog   = 50
+	// Toasts and chat lines a room may send: rate per second and burst.
+	noticeRate, noticeBurst = 4.0, 8.0
+)
+
+// Options tune an Engine.
+type Options struct {
+	// Seed makes random() and pick() repeatable (tests, wsd logic test).
+	// 0 picks a random seed.
+	Seed uint64
+	// Log, when set, gets errors and the reason logic paused.
+	Log func(msg string)
+}
+
+// Engine runs one Program for one room. It is not safe for concurrent use:
+// the room goroutine owns it.
+type Engine struct {
+	p    *Program
+	opts Options
+	rng  *rand.Rand
+	now  time.Duration
+
+	vars     []expr.Value
+	varBytes int
+	players  []*player
+	byID     map[uint32]*player
+	kept     map[string]*keptVars
+	states   []string // by machine index
+	timers   []timer  // by timer index
+	things   map[string]*ThingState
+	lights   map[string]*LightState
+	panes    map[string]*PaneState
+
+	queue    []event
+	draining bool
+	budget   int
+	paused   string
+	started  bool
+
+	d       dirty
+	effects []Effect
+	errs    []string
+	log     []string
+	notices float64
+	noticeT time.Duration
+}
+
+type player struct {
+	id       uint32
+	key      string
+	name     string
+	vars     []expr.Value
+	pos      [3]float64
+	hasPos   bool
+	moved    bool
+	zones    uint64
+	personal map[string]*PaneState
+}
+
+type keptVars struct {
+	vars  []expr.Value
+	until time.Duration
+}
+
+type timer struct {
+	running bool
+	end     time.Duration
+}
+
+// event is something rules can react to.
+type event struct {
+	kind    string
+	who     uint32
+	name    string // emit
+	target  string
+	zone    string
+	pane    string
+	button  string
+	timer   string
+	machine string
+	state   string
+	from    string
+	varName string
+	value   expr.Value
+	old     expr.Value
+	depth   int
+}
+
+func (ev *event) filter(field string) string {
+	switch field {
+	case "target":
+		return ev.target
+	case "zone":
+		return ev.zone
+	case "pane":
+		return ev.pane
+	case "button":
+		return ev.button
+	case "timer":
+		return ev.timer
+	case "machine":
+		return ev.machine
+	case "state":
+		return ev.state
+	case "var":
+		return ev.varName
+	case "name":
+		return ev.name
+	}
+	return ""
+}
+
+func (ev *event) describe() string {
+	var b strings.Builder
+	b.WriteString(ev.kind)
+	for _, kv := range [][2]string{{"name", ev.name}, {"target", ev.target}, {"zone", ev.zone}, {"pane", ev.pane},
+		{"button", ev.button}, {"timer", ev.timer}, {"machine", ev.machine}, {"state", ev.state}, {"var", ev.varName}} {
+		if kv[1] != "" {
+			fmt.Fprintf(&b, " %s=%s", kv[0], kv[1])
+		}
+	}
+	if ev.who != 0 {
+		fmt.Fprintf(&b, " who=%d", ev.who)
+	}
+	if !ev.value.IsNull() {
+		b.WriteString(" value=")
+		j, _ := ev.value.MarshalJSON()
+		b.Write(j)
+	}
+	return b.String()
+}
+
+// NewEngine makes an engine for one room. Call Start once, then Tick every
+// room tick.
+func NewEngine(p *Program, opts Options) *Engine {
+	seed := opts.Seed
+	if seed == 0 {
+		seed = rand.Uint64()
+	}
+	e := &Engine{
+		p: p, opts: opts, rng: rand.New(rand.NewPCG(seed, seed^0x9e3779b97f4a7c15)),
+		byID: map[uint32]*player{}, kept: map[string]*keptVars{},
+		things: map[string]*ThingState{}, lights: map[string]*LightState{}, panes: map[string]*PaneState{},
+		d: newDirty(), budget: MaxActionsATick, notices: noticeBurst,
+	}
+	for _, v := range p.vars {
+		e.vars = append(e.vars, v.init)
+		e.varBytes += len(v.name) + v.init.Size()
+	}
+	for _, m := range p.machines {
+		e.states = append(e.states, m.initial)
+	}
+	e.timers = make([]timer, len(p.timers))
+	for n, t := range p.Public.Things {
+		vis := t.Visible == nil || *t.Visible
+		e.things[n] = &ThingState{Visible: vis}
+	}
+	for n, l := range p.Public.Lights {
+		on := l.On == nil || *l.On
+		e.lights[n] = &LightState{On: on, Color: l.Color, Energy: l.Energy}
+	}
+	for n := range p.Public.Panes {
+		e.panes[n] = &PaneState{}
+	}
+	return e
+}
+
+// Now is the engine's room clock.
+func (e *Engine) Now() time.Duration { return e.now }
+
+// Paused returns why logic stopped, or "".
+func (e *Engine) Paused() string { return e.paused }
+
+// Start runs every machine's initial on_enter actions and room.start.
+func (e *Engine) Start(now time.Duration) {
+	if e.started {
+		return
+	}
+	e.started = true
+	e.now = now
+	if !e.p.HasRules() {
+		return
+	}
+	for i, m := range e.p.machines {
+		s := &scope{e: e, ev: &event{kind: "room.start"}}
+		if !s.run(m.states[e.states[i]].enter) {
+			break
+		}
+		e.queue = append(e.queue, event{kind: "state.enter", machine: m.name, state: e.states[i], depth: 1})
+	}
+	e.fire(event{kind: "room.start"})
+}
+
+// Tick advances the room clock to now: it finds zone entries and exits,
+// fires due timers, forgets players who left long enough ago, and resets
+// the per-tick action budget.
+func (e *Engine) Tick(now time.Duration) {
+	if now > e.now {
+		e.now = now
+	}
+	e.budget = MaxActionsATick
+	if e.paused != "" || !e.p.HasRules() {
+		return
+	}
+	for key, k := range e.kept {
+		if e.now >= k.until {
+			e.varBytes -= varsSize(e.p.pvars, k.vars)
+			delete(e.kept, key)
+		}
+	}
+	if len(e.p.zones) > 0 {
+		for _, pl := range append([]*player(nil), e.players...) {
+			if pl.moved {
+				pl.moved = false
+				e.updateZones(pl)
+			}
+		}
+	}
+	for {
+		best := -1
+		for i, t := range e.timers {
+			if t.running && t.end <= e.now && (best < 0 || t.end < e.timers[best].end) {
+				best = i
+			}
+		}
+		if best < 0 || e.paused != "" {
+			break
+		}
+		e.timers[best].running = false
+		e.d.timers[best] = true
+		e.fire(event{kind: "timer.done", timer: e.p.timers[best]})
+	}
+}
+
+func (e *Engine) updateZones(pl *player) {
+	var in uint64
+	for i, z := range e.p.zones {
+		if pl.hasPos && inBox(pl.pos, z.min, z.max) {
+			in |= 1 << i
+		}
+	}
+	e.zoneChange(pl, in)
+}
+
+func (e *Engine) zoneChange(pl *player, in uint64) {
+	left, entered := pl.zones&^in, in&^pl.zones
+	pl.zones = in
+	for i, z := range e.p.zones {
+		if left&(1<<i) != 0 {
+			e.queue = append(e.queue, event{kind: "zone.exit", zone: z.name, who: pl.id})
+		}
+	}
+	for i, z := range e.p.zones {
+		if entered&(1<<i) != 0 {
+			e.queue = append(e.queue, event{kind: "zone.enter", zone: z.name, who: pl.id})
+		}
+	}
+	e.drain()
+}
+
+func inBox(p, lo, hi [3]float64) bool {
+	for k := 0; k < 3; k++ {
+		if p[k] < lo[k] || p[k] > hi[k] {
+			return false
+		}
+	}
+	return true
+}
+
+// Join adds a player. A player who left less than keep_players_seconds ago
+// with the same key gets their variables back.
+func (e *Engine) Join(id uint32, key, name string) {
+	if _, ok := e.byID[id]; ok || id == 0 {
+		return
+	}
+	pl := &player{id: id, key: key, name: name, personal: map[string]*PaneState{}}
+	if k := e.kept[key]; k != nil && key != "" {
+		pl.vars = k.vars
+		delete(e.kept, key)
+	} else {
+		for _, v := range e.p.pvars {
+			pl.vars = append(pl.vars, v.init)
+		}
+		e.varBytes += varsSize(e.p.pvars, pl.vars)
+	}
+	e.players = append(e.players, pl)
+	e.byID[id] = pl
+	for i, v := range e.p.pvars {
+		if !v.private {
+			e.d.player(id, i)
+		}
+	}
+	if e.varBytes > MaxVarBytes {
+		e.pause(fmt.Sprintf("variables use more than %d bytes", MaxVarBytes))
+		return
+	}
+	e.fire(event{kind: "player.join", who: id})
+}
+
+// Leave removes a player: zone exits and player.leave run first, so rules
+// can still read the player's variables.
+func (e *Engine) Leave(id uint32) {
+	pl := e.byID[id]
+	if pl == nil {
+		return
+	}
+	if pl.zones != 0 && e.p.HasRules() && e.paused == "" {
+		e.zoneChange(pl, 0)
+	}
+	e.fire(event{kind: "player.leave", who: id})
+	delete(e.byID, id)
+	for i, q := range e.players {
+		if q == pl {
+			e.players = append(e.players[:i], e.players[i+1:]...)
+			break
+		}
+	}
+	if e.p.keep > 0 && pl.key != "" && e.p.HasRules() {
+		if old := e.kept[pl.key]; old != nil {
+			e.varBytes -= varsSize(e.p.pvars, old.vars)
+		}
+		e.kept[pl.key] = &keptVars{vars: pl.vars, until: e.now + e.p.keep}
+	} else {
+		e.varBytes -= varsSize(e.p.pvars, pl.vars)
+	}
+	delete(e.d.players, id)
+	delete(e.d.personal, id)
+	e.d.gone = append(e.d.gone, id)
+}
+
+// Move records a player's position (metres); zones update on the next Tick.
+func (e *Engine) Move(id uint32, pos [3]float64) {
+	pl := e.byID[id]
+	if pl == nil {
+		return
+	}
+	if !pl.hasPos || pl.pos != pos {
+		pl.pos, pl.hasPos, pl.moved = pos, true, true
+	}
+}
+
+// Interact is a player pressing an interactable.
+func (e *Engine) Interact(id uint32, target string) error {
+	pl := e.byID[id]
+	if pl == nil {
+		return ErrUnknownPlayer
+	}
+	it, ok := e.p.Public.Interactables[target]
+	if !ok {
+		return ErrUnknownTarget
+	}
+	r := it.Range
+	if r == 0 {
+		r = DefaultRange
+	}
+	if !pl.hasPos || dist(pl.pos, it.At) > r+InteractSlack {
+		return ErrTooFar
+	}
+	if e.paused != "" {
+		return ErrPaused
+	}
+	e.fire(event{kind: "interact", target: target, who: id})
+	return nil
+}
+
+// PaneButton is a player pressing a button on a pane they can see. value is
+// what the button sends (a choice, say), at most MaxValueBytes.
+func (e *Engine) PaneButton(id uint32, pane, button, value string) error {
+	pl := e.byID[id]
+	if pl == nil {
+		return ErrUnknownPlayer
+	}
+	if !nameRE.MatchString(button) || len(value) > MaxValueBytes {
+		return ErrBadInput
+	}
+	pub, ok := e.panes[pane]
+	if !ok {
+		return ErrUnknownTarget
+	}
+	if mine := pl.personal[pane]; !pub.Visible && (mine == nil || !mine.Visible) {
+		return ErrUnknownTarget
+	}
+	if e.paused != "" {
+		return ErrPaused
+	}
+	e.fire(event{kind: "pane.button", pane: pane, button: button, value: expr.TextValue(value), who: id})
+	return nil
+}
+
+func dist(a, b [3]float64) float64 {
+	dx, dy, dz := a[0]-b[0], a[1]-b[1], a[2]-b[2]
+	return math.Sqrt(dx*dx + dy*dy + dz*dz)
+}
+
+func (e *Engine) fire(ev event) {
+	e.queue = append(e.queue, ev)
+	e.drain()
+}
+
+func (e *Engine) drain() {
+	if e.draining {
+		return
+	}
+	e.draining = true
+	defer func() { e.draining = false }()
+	for len(e.queue) > 0 && e.paused == "" && e.p.HasRules() {
+		ev := e.queue[0]
+		e.queue = e.queue[1:]
+		if ev.depth > MaxEmitDepth {
+			e.pause(fmt.Sprintf("events caused events more than %d deep (%s)", MaxEmitDepth, ev.describe()))
+			break
+		}
+		e.dispatch(&ev)
+	}
+	e.queue = e.queue[:0]
+}
+
+func (e *Engine) dispatch(ev *event) {
+	e.log = append(e.log, fmt.Sprintf("%s %s", fmtMs(e.now), ev.describe()))
+	if len(e.log) > maxEventLog {
+		e.log = e.log[len(e.log)-maxEventLog:]
+	}
+	for _, r := range e.p.byEvent[ev.kind] {
+		match := true
+		for f, want := range r.filters {
+			if ev.filter(f) != want {
+				match = false
+				break
+			}
+		}
+		if !match {
+			continue
+		}
+		s := &scope{e: e, ev: ev, player: e.byID[ev.who]}
+		if r.cond != nil {
+			ok, err := r.cond.EvalBool(s)
+			if err != nil {
+				e.errorf("%s.if: %v", r.loc, err)
+				continue
+			}
+			if !ok {
+				continue
+			}
+		}
+		s.run(r.do)
+		if e.paused != "" {
+			return
+		}
+	}
+}
+
+func (e *Engine) pause(reason string) {
+	if e.paused != "" {
+		return
+	}
+	e.paused = reason
+	e.queue = e.queue[:0]
+	if e.opts.Log != nil {
+		e.opts.Log("logic paused: " + reason)
+	}
+}
+
+func (e *Engine) errorf(format string, args ...any) {
+	msg := fmt.Sprintf(format, args...)
+	e.errs = append(e.errs, msg)
+	if len(e.errs) > maxErrors {
+		e.errs = e.errs[len(e.errs)-maxErrors:]
+	}
+	if e.opts.Log != nil {
+		e.opts.Log("logic error: " + msg)
+	}
+}
+
+// TakeErrors returns the errors since the last call (at most 50).
+func (e *Engine) TakeErrors() []string {
+	out := e.errs
+	e.errs = nil
+	return out
+}
+
+// EventLog returns the last 50 events, oldest first.
+func (e *Engine) EventLog() []string { return append([]string(nil), e.log...) }
+
+// TakeEffects returns the effects since the last call.
+func (e *Engine) TakeEffects() []Effect {
+	out := e.effects
+	e.effects = nil
+	return out
+}
+
+func fmtMs(d time.Duration) string {
+	return fmt.Sprintf("%.2fs", d.Seconds())
+}
+
+func ms(d time.Duration) int64 { return d.Milliseconds() }
+
+func varsSize(defs []varDef, vals []expr.Value) int {
+	n := 0
+	for i, v := range vals {
+		n += len(defs[i].name) + v.Size()
+	}
+	return n
+}
+
+// ---- state out ----
+
+// TakeChanges returns what changed since the last call, or nil.
+func (e *Engine) TakeChanges() *Changes {
+	d := e.d
+	e.d = newDirty()
+	c := &Changes{}
+	for i := range d.vars {
+		if c.Vars == nil {
+			c.Vars = map[string]expr.Value{}
+		}
+		c.Vars[e.p.vars[i].name] = e.vars[i]
+	}
+	for id, idx := range d.players {
+		pl := e.byID[id]
+		if pl == nil {
+			continue
+		}
+		m := map[string]expr.Value{}
+		for i := range idx {
+			m[e.p.pvars[i].name] = pl.vars[i]
+		}
+		if c.Players == nil {
+			c.Players = map[uint32]map[string]expr.Value{}
+		}
+		c.Players[id] = m
+	}
+	c.Gone = d.gone
+	for i := range d.states {
+		if c.States == nil {
+			c.States = map[string]string{}
+		}
+		c.States[e.p.machines[i].name] = e.states[i]
+	}
+	for i := range d.timers {
+		if c.Timers == nil {
+			c.Timers = map[string]TimerState{}
+		}
+		c.Timers[e.p.timers[i]] = e.timerState(i)
+	}
+	for n := range d.things {
+		if c.Things == nil {
+			c.Things = map[string]ThingState{}
+		}
+		c.Things[n] = *e.things[n]
+	}
+	for n := range d.lights {
+		if c.Lights == nil {
+			c.Lights = map[string]LightState{}
+		}
+		c.Lights[n] = *e.lights[n]
+	}
+	for n := range d.panes {
+		if c.Panes == nil {
+			c.Panes = map[string]PaneState{}
+		}
+		c.Panes[n] = clonePane(e.panes[n])
+	}
+	for id, names := range d.personal {
+		pl := e.byID[id]
+		if pl == nil {
+			continue
+		}
+		m := map[string]PaneState{}
+		for n := range names {
+			if ps := pl.personal[n]; ps != nil {
+				m[n] = clonePane(ps)
+			} else {
+				m[n] = PaneState{}
+			}
+		}
+		if c.Personal == nil {
+			c.Personal = map[uint32]map[string]PaneState{}
+		}
+		c.Personal[id] = m
+	}
+	if c.Empty() {
+		return nil
+	}
+	return c
+}
+
+// Full returns the whole public state, plus the personal panes of player
+// forID (0 for none): what a joining app needs.
+func (e *Engine) Full(forID uint32) *Changes {
+	c := &Changes{Vars: map[string]expr.Value{}, Players: map[uint32]map[string]expr.Value{},
+		States: map[string]string{}, Timers: map[string]TimerState{}, Things: map[string]ThingState{},
+		Lights: map[string]LightState{}, Panes: map[string]PaneState{}}
+	for i, v := range e.p.vars {
+		if !v.private {
+			c.Vars[v.name] = e.vars[i]
+		}
+	}
+	for _, pl := range e.players {
+		m := map[string]expr.Value{}
+		for i, v := range e.p.pvars {
+			if !v.private {
+				m[v.name] = pl.vars[i]
+			}
+		}
+		c.Players[pl.id] = m
+	}
+	for i, m := range e.p.machines {
+		c.States[m.name] = e.states[i]
+	}
+	for i, n := range e.p.timers {
+		c.Timers[n] = e.timerState(i)
+	}
+	for n, t := range e.things {
+		c.Things[n] = *t
+	}
+	for n, l := range e.lights {
+		c.Lights[n] = *l
+	}
+	for n, ps := range e.panes {
+		c.Panes[n] = clonePane(ps)
+	}
+	if pl := e.byID[forID]; pl != nil && len(pl.personal) > 0 {
+		m := map[string]PaneState{}
+		for n, ps := range pl.personal {
+			m[n] = clonePane(ps)
+		}
+		c.Personal = map[uint32]map[string]PaneState{forID: m}
+	}
+	return c
+}
+
+func (e *Engine) timerState(i int) TimerState {
+	t := e.timers[i]
+	if !t.running {
+		return TimerState{}
+	}
+	return TimerState{Running: true, EndMs: ms(t.end)}
+}
+
+func clonePane(p *PaneState) PaneState {
+	out := PaneState{Visible: p.Visible}
+	if len(p.Data) > 0 {
+		out.Data = make(map[string]expr.Value, len(p.Data))
+		for k, v := range p.Data {
+			out.Data[k] = v
+		}
+	}
+	return out
+}
+
+// Debug returns every variable, private ones included, for author tools
+// (wsd logic test, the debug page on a local server). Never send it to apps
+// in a public room.
+func (e *Engine) Debug() map[string]any {
+	vars := map[string]expr.Value{}
+	for i, v := range e.p.vars {
+		vars[v.name] = e.vars[i]
+	}
+	players := map[string]map[string]expr.Value{}
+	for _, pl := range e.players {
+		m := map[string]expr.Value{}
+		for i, v := range e.p.pvars {
+			m[v.name] = pl.vars[i]
+		}
+		players[pl.name] = m
+	}
+	states := map[string]string{}
+	for i, m := range e.p.machines {
+		states[m.name] = e.states[i]
+	}
+	timers := map[string]float64{}
+	for i, n := range e.p.timers {
+		if e.timers[i].running {
+			timers[n] = math.Round((e.timers[i].end-e.now).Seconds()*1000) / 1000
+		}
+	}
+	return map[string]any{"vars": vars, "players": players, "states": states, "timers": timers}
+}
+
+// playerIDs returns the current players' ids in join order.
+func (e *Engine) playerIDs() []uint32 {
+	ids := make([]uint32, len(e.players))
+	for i, p := range e.players {
+		ids[i] = p.id
+	}
+	return ids
+}

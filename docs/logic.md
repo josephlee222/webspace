@@ -1,0 +1,238 @@
+# Space logic
+
+Space logic makes a space react: a button that switches the fountain, a door that opens when someone steps on a pad, a quiz with a shared scoreboard. Logic is **rules written as data** ("when this happens, if this holds, do these actions"). The room runs them on the server; visitors' apps never run author code. They send what the visitor did and draw the state the room sends back.
+
+> Status: v0.2 is adding logic in three steps. The engine, the file formats and `wsd logic test` are here now (M10-A). Rooms run the engine and send state to apps with protocol version 3 (M10-B), and the app draws it (M10-C). Until then, `wsd logic test` is how to try rules.
+
+## Two files
+
+A space's logic is split by who may see it:
+
+| File | Who sees it | Holds |
+| --- | --- | --- |
+| `logic.json`, named by `space.json` `"logic"` | Everyone: apps download it | The parts logic changes and apps draw or send input for: things, lights, zones, interactables, panes, sounds |
+| `logic/rules.json`, plus data files in `logic/` | The server only | Variables, timers, state machines, rules, and read-only data such as quiz questions |
+
+**wsd never serves anything under `logic/`**, however the address is spelled (`Logic/`, `logic./`, `logic%20/`), so rules, private variables and answers cannot be downloaded. Keep secrets there and nowhere else.
+
+```json
+{ "format": "webspace/1", "title": "Plaza", "scene": { "url": "scene.glb" }, "logic": "logic.json" }
+```
+
+JSON Schema files for both formats are in [schemas/](schemas/): point your editor at `logic.schema.json` and `rules.schema.json` for completion and checks. `wsd validate` checks both files more strictly than the schemas can (names that must exist, expressions, limits).
+
+Every name (variables, things, timers, states, ...) is letters, digits and `_`, starting with a letter or `_`, at most 32 long, so it can appear in expressions unchanged.
+
+## logic.json
+
+```json
+{
+  "format": "webspace-logic/1",
+  "things": { "water": { "nodes": ["Fountain_Water"] }, "gate": { "nodes": ["Gate"], "visible": false } },
+  "lights": { "lamps": { "nodes": ["Lamp_1", "Lamp_2"], "on": false } },
+  "zones": { "pad": { "box": [[-1, 0, -1], [1, 2, 1]] } },
+  "interactables": { "button": { "at": [3, 1, 0], "range": 2, "prompt": "Press", "nodes": ["Button"] } },
+  "panes": { "board": {} },
+  "sounds": { "click": { "file": "sounds/click.ogg", "volume": 0.8 } }
+}
+```
+
+| Section | Fields | Notes |
+| --- | --- | --- |
+| `things` | `nodes` (scene node names), `visible` (default true) | Shown, hidden, moved and animated together |
+| `lights` | `nodes` (scene lights), `on` (default true), `color` `#rrggbb`, `energy` 0 to 100 | Switched together |
+| `zones` | `box` `[[min], [max]]` in metres | The room notices avatars entering and leaving; apps never report zones, so a modified app cannot fake one |
+| `interactables` | `at` `[x, y, z]`, `range` (default 2.5, at most 10), `prompt` (up to 40 characters), `nodes` (what can be tapped) | The room refuses a press from anyone farther than `range` from `at` (plus 0.75 m for network delay) |
+| `panes` | `document`, `focus` | 2D surfaces; filled in by M11 |
+| `sounds` | `file` (a file of the space, not in `logic/`), `volume` 0 to 1 | |
+
+At most 64 of each kind, and 32 nodes per thing or light.
+
+## logic/rules.json
+
+```json
+{
+  "format": "webspace-rules/1",
+  "vars": { "presses": 0, "flow": true },
+  "player_vars": { "score": 0 },
+  "private": { "secret": "b" },
+  "private_player_vars": { "answer": "" },
+  "data": { "questions": "questions.json" },
+  "timers": ["round"],
+  "keep_players_seconds": 60,
+  "machines": { "game": { "initial": "idle", "states": { "idle": {}, "asking": { "on_enter": [] } } } },
+  "rules": [
+    { "when": "interact", "target": "button",
+      "do": [ { "add": "presses" }, { "set": "flow", "to": "not flow" }, { "light": "lamps", "on": "not flow" } ] }
+  ]
+}
+```
+
+| Section | What it is |
+| --- | --- |
+| `vars` | Room variables, sent to everyone's app |
+| `player_vars` | Each player's variables (scores), sent to everyone's app |
+| `private` | Room variables that never leave the server |
+| `private_player_vars` | Player variables that never leave the server |
+| `data` | Read-only JSON files in `logic/`, read as `data.<name>` |
+| `timers` | Timer names (declared so typos show) |
+| `keep_players_seconds` | How long a player's variables wait for them to rejoin (default 60, at most 600). Players are recognised by their key, so a dropped phone keeps its score |
+| `machines` | State machines: `initial` and `states`, each with `on_enter` and `on_exit` actions |
+| `rules` | The rules, run in file order |
+
+A variable's starting value sets its kind: a number, `true`/`false`, text or a list. A variable keeps that kind; setting a number variable to text is an error.
+
+### Rules
+
+```json
+{ "when": "pane.button", "pane": "answers", "button": "choice",
+  "if": "state.quiz == 'asking' and player.answer == ''",
+  "do": [ { "set_player": "answer", "to": "event.value" } ] }
+```
+
+`when` names the event, the filter fields narrow it, `if` is an optional condition, and `do` lists the actions (at most 32, counting actions inside `each_player` and `if`).
+
+### Events
+
+| `when` | Filters | Fields (`event.*`) | Has a player |
+| --- | --- | --- | --- |
+| `room.start` | | | |
+| `player.join` | | `who` | yes |
+| `player.leave` | | `who` (variables still readable) | yes |
+| `zone.enter`, `zone.exit` | `zone` | `who`, `zone` | yes |
+| `interact` | `target` | `who`, `target` | yes |
+| `pane.button` | `pane`, `button` | `who`, `pane`, `button`, `value` | yes |
+| `timer.done` | `timer` | `timer` | |
+| `state.enter`, `state.exit` | `machine`, `state` | `machine`, `state`, `from` (enter) | |
+| `var.changed` | `var` | `var`, `value`, `old`, `who` for player variables | for player variables |
+| `emit` | `name` (required) | `name`, `value`, `who` when emitted with a player | |
+
+When a player leaves, their zone exits run first, then `player.leave`.
+
+### Expressions
+
+Conditions (`if`) and values (`to`, `by`, `seconds`, ...) are expressions. In an action, a JSON string is an expression and any other JSON value is used as it is: `"to": 0` and `"to": "0"` are the same, and text needs quotes inside the string: `"to": "'lobby'"`.
+
+| Part | Examples |
+| --- | --- |
+| Values | `12`, `2.5`, `'text'` or `"text"`, `true`, `false`, `null`, `[1, 2, 3]` |
+| Arithmetic | `+ - * / %`; `+` also joins text (`'Q' + round`) and lists |
+| Comparison | `== != < <= > >=` (not chained: write `a < b and b < c`) |
+| Logic | `and`, `or`, `not` (they need true or false, and stop early) |
+| Indexing | `picked[0]`, `data.questions[n].text`, `row['name']` |
+| Room variables | `presses`, `secret` |
+| The player | `player.id`, `player.name`, `player.score` |
+| The event | `event.who`, `event.value`, ... (see the table; absent fields are `null`) |
+| Machines | `state.game` is the state's name |
+| The room | `room.players` (how many), `room.time` (seconds since the room opened) |
+| Data files | `data.questions` |
+
+Functions:
+
+| Function | Gives |
+| --- | --- |
+| `len(x)` | Characters of text, items of a list |
+| `min(a, b, ...)`, `max(...)` | Smallest or largest number (also of one list) |
+| `contains(list, x)`, `contains(text, part)` | true or false |
+| `abs`, `floor`, `ceil`, `round` | Numbers |
+| `text(x)`, `number(text)` | Conversions |
+| `random(n)`, `random(a, b)` | A whole number from 0 to n-1, or a to b |
+| `pick(list, n)`, `shuffle(list)` | n different items in random order; the whole list shuffled |
+| `timer.left('round')`, `timer.running('round')` | Seconds left (0 when stopped); true or false |
+| `players_with('answer', '')` | How many players have that value |
+| `ranking('score', 5)` | The top 5 players: a list of `{id, name, value, place}` (ties share a place) |
+| `player_name(id)` | A player's name, or `''` once they left |
+
+An expression has at most 256 parts and no loops or functions of its own, so every expression is quick. Names are checked when the file loads: a typo such as `player.scroe` is a `wsd validate` problem, not a surprise in a room.
+
+Text fields of actions (`toast`, `chat`, a portal's `title`) are **templates**: plain text with `{{expression}}` parts, such as `"Question {{round}} of 8"`.
+
+### Actions
+
+Each action is one object whose first key is the verb.
+
+| Action | Example | Does |
+| --- | --- | --- |
+| `set` | `{"set": "round", "to": "round + 1"}` | Sets a room variable |
+| `add` | `{"add": "presses", "by": 1}` | Adds to a number (`by` defaults to 1) |
+| `push` | `{"push": "visitors", "value": "player.name"}` | Appends to a list |
+| `set_player` | `{"set_player": "answer", "to": "event.value", "who": "event.who"}` | Sets a player variable; `who` defaults to the current player |
+| `add_player` | `{"add_player": "score", "by": 500}` | Adds to a player's number |
+| `goto` | `{"goto": "asking", "machine": "quiz"}` | Runs the old state's `on_exit`, then the new state's `on_enter`, then `state.exit` and `state.enter` rules; `machine` may be left out when there is one |
+| `start_timer` | `{"start_timer": "round", "seconds": 20}` | Starts or restarts a timer (0.1 s to 24 h); `timer.done` fires when it ends |
+| `stop_timer` | `{"stop_timer": "round"}` | Stops it without `timer.done` |
+| `show`, `hide` | `{"hide": "gate"}` | Shows or hides a thing |
+| `move` | `{"move": "gate", "to": [0, 3, 0], "seconds": 1}` | Moves a thing (relative to where the scene puts it), tweened |
+| `animate` | `{"animate": "gate", "name": "Open", "loop": false}` | Plays one of the scene's animations on a thing |
+| `light` | `{"light": "lamps", "on": "not flow", "color": "#ffd9a0", "energy": 2}` | Switches a light group; each part is optional |
+| `sound` | `{"sound": "click", "to": "event.who"}` | Plays a sound for everyone, or one player |
+| `show_pane`, `hide_pane`, `set_pane` | `{"show_pane": "answers", "to": "player.id", "data": {"q": "question"}}` | Shows, hides or fills a pane; with `to` it is that player's personal pane |
+| `toast` | `{"toast": "You placed {{place}}", "to": "player.id"}` | A short notice for everyone or one player |
+| `chat` | `{"chat": "Round {{round}} starts"}` | A chat line marked as coming from the space |
+| `teleport` | `{"teleport": "stage", "who": "event.who"}` | Moves a player to a spawn point of the scene |
+| `portal` | `{"portal": "../gallery#quiz_door", "title": "Back to the gallery"}` | Offers a portal on the player's portal card; they still tap to go |
+| `emit` | `{"emit": "round_over", "value": "round"}` | Fires a custom event that `"when": "emit"` rules with that `name` hear |
+| `each_player` | `{"each_player": [{"add_player": "score", "by": 100}], "if": "player.answer == secret"}` | Runs actions once per player (in join order) for whom `if` holds |
+| `if` | `{"if": "flow", "then": [{"show": "water"}], "else": [{"hide": "water"}]}` | Runs `then` or `else` |
+
+Targets that name a player (`who`, `to`) take a player id, usually `event.who` or `player.id`; a player who has left is skipped quietly.
+
+If an action fails (a kind mismatch, an index outside a list), the rest of that rule is skipped, the error is logged, and the room carries on.
+
+## State machines
+
+A machine is always in one of its states. `goto` runs the old state's `on_exit` actions, switches, runs the new state's `on_enter` actions, and then fires `state.exit` and `state.enter` for rules. When the room opens, each machine's initial `on_enter` actions run, then `room.start`. `on_enter` and `on_exit` have no current player; use `each_player` there.
+
+## Limits
+
+Logic is bounded so a mistake (or a hostile space) cannot slow the server.
+
+| Limit | Value | Going over |
+| --- | --- | --- |
+| File size (logic.json, rules.json, each data file) | 256 KB | The file is refused |
+| Rules | 500 | Refused |
+| Actions in a rule | 32 (nested ones count) | Refused |
+| Expression parts | 256 | Refused |
+| Timers, machines, states per machine | 64, 16, 32 | Refused |
+| Data files | 8 (lists up to 4 096 items) | Refused |
+| Actions per room per tick (50 ms) | 1 000 | That room's logic pauses |
+| Events caused by events (emit, var.changed, state changes) | 8 deep | That room's logic pauses |
+| All variables of a room, player variables included | 64 KB | That room's logic pauses |
+| Text | 1 KB | The action fails |
+| List items | 256 | The action fails |
+| Pane data | 32 keys, 8 KB | The action fails |
+| Toasts and chat lines | 4 a second, bursts of 8 | Extra ones are dropped |
+
+A paused room keeps its state and ignores input; other rooms and the server carry on. A bad `rules.json` turns logic off for that space (and `wsd validate` names every problem); the space itself still loads.
+
+## Testing rules: `wsd logic test`
+
+`wsd logic test DIR SCRIPT.json` plays a script against the space's rules with fake players and prints what changed after each step, private variables included. It exits with 1 when an expectation fails or a rule reports an error, so CI can run it.
+
+```json
+{
+  "seed": 1,
+  "steps": [
+    { "join": "alice" },
+    { "move": "alice", "to": [3, 1, 1] },
+    { "interact": "button", "who": "alice" },
+    { "press": "answers", "button": "choice", "value": "b", "who": "alice" },
+    { "wait": 5.2 },
+    { "expect": { "presses": 1, "state.game": "idle" } },
+    { "expect": { "player.score": 100 }, "who": "alice" },
+    { "leave": "alice" }
+  ]
+}
+```
+
+| Step | Does |
+| --- | --- |
+| `join`, `leave` | A fake player arrives or leaves (key `key-<name>`, so a rejoin keeps their variables) |
+| `move` + `to` | Moves a player (zones update) |
+| `interact` + `who` | Presses an interactable (refusals print, such as "too far away") |
+| `press` + `button` (+ `value`) + `who` | Presses a pane button |
+| `wait` | Advances the room clock in 50 ms ticks, firing timers |
+| `expect` (+ `who`) | Each key is an expression, each value the JSON it must equal |
+| `note` | Prints a line |
+
+`seed` fixes `random`, `pick` and `shuffle`; `tick_ms` changes the tick; `allow_errors` keeps rule errors from failing the run. `server/internal/logic/testdata/demo` is a complete example with its expected output.

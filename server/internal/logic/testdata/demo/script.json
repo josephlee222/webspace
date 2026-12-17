@@ -1,0 +1,24 @@
+{
+  "steps": [
+    { "join": "alice" },
+    { "join": "bob" },
+    { "move": "alice", "to": [3, 1, 1] },
+    { "interact": "button", "who": "alice" },
+    { "move": "bob", "to": [10, 0, 0] },
+    { "interact": "button", "who": "bob" },
+    { "expect": { "presses": 1, "flow": false, "visitors": ["alice", "bob"] } },
+    { "move": "bob", "to": [0, 0, 0] },
+    { "press": "answers", "button": "choice", "value": "b", "who": "alice" },
+    { "expect": { "player.answer": "b", "timer.left('round') > 4": true }, "who": "alice" },
+    { "press": "answers", "button": "choice", "value": "a", "who": "bob" },
+    { "expect": { "state.game": "idle" } },
+    { "expect": { "player.score": 100 }, "who": "alice" },
+    { "move": "bob", "to": [5, 0, 0] },
+    { "move": "bob", "to": [0, 0, 0] },
+    { "wait": 5.2 },
+    { "expect": { "state.game": "idle", "room.players": 2 } },
+    { "leave": "alice" },
+    { "join": "alice" },
+    { "expect": { "player.score": 100 }, "who": "alice" }
+  ]
+}

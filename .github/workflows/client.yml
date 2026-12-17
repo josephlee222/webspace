@@ -1,6 +1,14 @@
 name: client
 
 # Every step runs through tools/build.py, so CI does what a developer runs.
+#
+# Speed (plan CI-A): C++ goes through sccache (.github/actions/setup-sccache),
+# the Linux checks run as parallel jobs, and the slow checks run only when
+# their code changes: fuzzing (native or protocol), the city walk-through
+# (city sample or streaming) and the Android emulator (Android or input).
+# The nightly run does everything, including the macOS and iOS builds, which
+# never run on pull requests (hosted Mac runners can queue for hours). The
+# "Client checks passed" job is the one result to wait for.
 
 on:
   pull_request:
@@ -8,41 +16,61 @@ on:
   push:
     branches: [main]
     paths: *paths
+  schedule:
+    - cron: "0 19 * * *"  # 03:00 in Singapore
+  workflow_dispatch:
 
 concurrency:
-  group: client-${{ github.ref }}
+  group: client-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
   changes:
-    name: Detect native changes
+    name: Detect what changed
     runs-on: ubuntu-24.04
     outputs:
       native: ${{ steps.diff.outputs.native }}
+      fuzz: ${{ steps.diff.outputs.fuzz }}
+      city: ${{ steps.diff.outputs.city }}
+      android: ${{ steps.diff.outputs.android }}
+      apple: ${{ steps.diff.outputs.apple }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - id: diff
-        name: Native or export files changed?
-        # Pushes to main always build everything. Pull requests build the
-        # platform libraries and exports only when something they depend on
-        # changed; GDScript-only PRs are covered by the Linux build + GUT job.
+        name: Which checks does this change need?
+        # native: platform libraries and exports (pushes to main always build
+        # them, so a release can reuse them). fuzz, city, android: the slow
+        # checks, run when their code changed. apple: macOS and iOS builds,
+        # never on pull requests. The nightly run and manual runs do it all.
         env:
           EVENT: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BASE: ${{ github.event.before }}
         run: |
-          if [ "$EVENT" != "pull_request" ]; then
-            echo "native=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          changed="$(git diff --name-only "$BASE"...HEAD)"
-          echo "$changed"
-          if echo "$changed" | grep -qE '^(client/native/|proto/cpp/|proto/webspace\.fbs|client/export_presets\.cfg|client/project\.godot|client/avatar/models/|client/spaces/|tools/build\.py|\.github/workflows/client\.yml|\.github/actions/)'; then
-            echo "native=true" >> "$GITHUB_OUTPUT"
+          all() { for k in native fuzz city android apple; do echo "$k=$1" >> "$GITHUB_OUTPUT"; done; }
+          if [ "$EVENT" = "schedule" ] || [ "$EVENT" = "workflow_dispatch" ]; then all true; exit 0; fi
+          if [ "$EVENT" = "pull_request" ]; then
+            changed="$(git diff --name-only "$PR_BASE"...HEAD)"
+          elif [ -z "$PUSH_BASE" ] || ! git cat-file -e "$PUSH_BASE^{commit}" 2>/dev/null; then
+            all true; exit 0  # first push or rewritten history: check everything
           else
-            echo "native=false" >> "$GITHUB_OUTPUT"
+            changed="$(git diff --name-only "$PUSH_BASE" HEAD)"
           fi
+          echo "$changed"
+          ci='tools/build\.py|\.github/workflows/client\.yml|\.github/actions/'
+          hit() { if echo "$changed" | grep -qE "^($1|$ci)"; then echo "$2=true"; else echo "$2=false"; fi >> "$GITHUB_OUTPUT"; }
+          if [ "$EVENT" = "push" ]; then
+            echo "native=true" >> "$GITHUB_OUTPUT"
+            hit 'client/native/|proto/cpp/|proto/webspace\.fbs|client/export_presets\.cfg' apple
+          else
+            hit 'client/native/|proto/cpp/|proto/webspace\.fbs|client/export_presets\.cfg|client/project\.godot|client/avatar/models/|client/spaces/' native
+            echo "apple=false" >> "$GITHUB_OUTPUT"
+          fi
+          hit 'client/native/core/|proto/' fuzz
+          hit 'samples/city/|client/runtime/chunk_streamer|client/runtime/quality_manager|client/tests/test_city|tools/pack/' city
+          hit 'client/native/|client/platform/|client/input/|client/export_presets\.cfg|client/project\.godot' android
 
   project:
     name: Godot project opens headless
@@ -61,26 +89,46 @@ jobs:
           godot --headless --path client --quit-after 2 2>&1 | tee run.log
           grep -q "3D Webspace" run.log
 
-  native-linux:
-    name: Native + protocol tests, fuzz, GUT (Linux)
+  # The Linux checks run side by side; each builds the Linux library through
+  # sccache, so the second build is mostly cache hits.
+  core:
+    name: Catch2 tests (core + protocol)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Install build tools
-        run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build libclang-rt-18-dev xvfb libgl1-mesa-dri
+        run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build
       - name: Cache FetchContent downloads
         uses: actions/cache@v4
         with:
           path: build/linux-x64/_deps
           key: native-deps-linux-${{ hashFiles('client/native/CMakeLists.txt', 'client/native/core/CMakeLists.txt', 'proto/cpp/CMakeLists.txt') }}
+      - uses: ./.github/actions/setup-sccache
+        with:
+          key: linux-x64
       - name: Catch2 tests (core + protocol)
         run: python3 tools/build.py test core
-      # Parsers of untrusted input get a short libFuzzer run on every change.
-      - name: Fuzz (60 s per target)
-        env:
-          CC: clang-18
-          CXX: clang++-18
-        run: python3 tools/build.py fuzz --seconds 60
+      - uses: ./.github/actions/save-sccache
+        with:
+          key: linux-x64
+
+  gut:
+    name: GUT tests and UI audit (Linux)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build xvfb libgl1-mesa-dri
+      - name: Cache FetchContent downloads
+        uses: actions/cache@v4
+        with:
+          path: build/linux-x64/_deps
+          key: native-deps-linux-${{ hashFiles('client/native/CMakeLists.txt', 'client/native/core/CMakeLists.txt', 'proto/cpp/CMakeLists.txt') }}
+      - uses: ./.github/actions/setup-sccache
+        with:
+          key: linux-x64
+      - name: Linux library
+        run: python3 tools/build.py native -t linux-x64
       # The room tests (test_presence.gd) run two clients against a real wsd,
       # which build.py builds first.
       - uses: actions/setup-go@v5
@@ -105,20 +153,71 @@ jobs:
       # Gate for plan M6.9: a real crash leaves a report on the next start.
       - name: Crash report after a forced crash
         run: python3 tools/build.py crash-test
-      # Gate M5, CI part: generate (byte-identical to the committed
-      # space.json) and pack the city, then walk through it with streaming.
-      - name: City sample (generate, pack, walk-through)
+
+  # Parsers of untrusted input get a short libFuzzer run when they change,
+  # and every night.
+  fuzz:
+    name: Fuzz (60 s per target)
+    runs-on: ubuntu-24.04
+    needs: changes
+    if: needs.changes.outputs.fuzz == 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build libclang-rt-18-dev
+      - uses: ./.github/actions/setup-sccache
+        with:
+          key: fuzz
+      - name: Fuzz
+        env:
+          CC: clang-18
+          CXX: clang++-18
+        run: python3 tools/build.py fuzz --seconds 60
+      - uses: ./.github/actions/save-sccache
+        with:
+          key: fuzz
+
+  # Gate M5, CI part: generate (byte-identical to the committed space.json)
+  # and pack the city, then walk through it with streaming. Runs when the
+  # city or the streaming code changes, and every night.
+  city:
+    name: City sample (generate, pack, walk-through)
+    runs-on: ubuntu-24.04
+    needs: changes
+    if: needs.changes.outputs.city == 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build
+      - name: Cache FetchContent downloads
+        uses: actions/cache@v4
+        with:
+          path: build/linux-x64/_deps
+          key: native-deps-linux-${{ hashFiles('client/native/CMakeLists.txt', 'client/native/core/CMakeLists.txt', 'proto/cpp/CMakeLists.txt') }}
+      - uses: ./.github/actions/setup-sccache
+        with:
+          key: linux-x64
+      - name: Linux library
+        run: python3 tools/build.py native -t linux-x64
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - uses: ./.github/actions/setup-godot
+      - name: City walk-through
         env:
           WEBSPACE_CITY: "1"
         run: |
           python3 samples/city/generate.py --check
           python3 tools/build.py pack samples/city
+          python3 tools/build.py server
           build/wsd/wsd validate build/packed/city
           python3 tools/build.py test gut -- -gselect=test_city
 
   # Library builds are split by runner OS: hosted macOS runners are often not
   # picked up for hours, and that must not hold back the Windows and Android
-  # exports. Pull requests build debug only; main also builds release.
+  # exports. Pull requests build debug only; main also builds release, which
+  # a release can reuse.
   native-platforms:
     name: GDExtension ${{ matrix.target }}${{ matrix.release && ' release' || '' }}
     runs-on: ${{ matrix.os }}
@@ -147,7 +246,8 @@ jobs:
     name: GDExtension ${{ matrix.target }}${{ matrix.release && ' release' || '' }}
     runs-on: macos-15
     needs: changes
-    if: needs.changes.outputs.native == 'true'
+    # Main pushes that touch native code, nightly and manual runs; never PRs.
+    if: needs.changes.outputs.apple == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -190,7 +290,8 @@ jobs:
     name: Android emulator smoke test
     runs-on: ubuntu-24.04
     needs: changes
-    if: needs.changes.outputs.native == 'true'
+    # Android, platform or input changes, and every night.
+    if: needs.changes.outputs.android == 'true'
     timeout-minutes: 60
     env:
       ANDROID_NDK_VERSION: "29.0.14206865"
@@ -234,7 +335,7 @@ jobs:
     runs-on: ubuntu-24.04
     needs: [changes, native-apple]
     # Only the iOS library is needed; a cancelled macOS dev build must not stop it.
-    if: ${{ !cancelled() && needs.changes.outputs.native == 'true' && needs.native-apple.result != 'failure' }}
+    if: ${{ !cancelled() && needs.changes.outputs.apple == 'true' && needs.native-apple.result != 'failure' }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/export-client
@@ -243,3 +344,21 @@ jobs:
           lib: ios-arm64
           artifact: client-ios-xcode
           ios-team-id: ${{ secrets.IOS_TEAM_ID }}
+
+  # The one result to wait for before merging: every job above that ran
+  # passed (skipped ones are fine). macOS and iOS are left out on purpose;
+  # their nightly results are reported on their own.
+  passed:
+    name: Client checks passed
+    runs-on: ubuntu-24.04
+    needs: [changes, project, core, gut, fuzz, city, native-platforms, export, android-smoke]
+    if: always()
+    steps:
+      - name: Every needed job passed or was skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do
+            case "$r" in success|skipped) ;; *) echo "::error::a client job ended with: $r"; exit 1 ;; esac
+          done

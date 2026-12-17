@@ -35,6 +35,9 @@ runs:
       uses: ilammy/msvc-dev-cmd@v1
       with:
         arch: x64
+    - uses: ./.github/actions/setup-sccache
+      with:
+        key: ${{ inputs.target }}${{ inputs.release == 'true' && '-release' || '' }}
     - name: Build
       shell: bash
       run: python tools/build.py native -t "${{ inputs.target }}" ${{ inputs.release == 'true' && '--release' || '' }}
@@ -42,6 +45,9 @@ runs:
       if: inputs.test == 'true'
       shell: bash
       run: python tools/build.py test core -t "${{ inputs.target }}"
+    - uses: ./.github/actions/save-sccache
+      with:
+        key: ${{ inputs.target }}${{ inputs.release == 'true' && '-release' || '' }}
     - name: Upload library
       uses: actions/upload-artifact@v4
       with:

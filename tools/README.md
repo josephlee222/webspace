@@ -30,5 +30,23 @@ Plain Python 3.10+ (standard library only). Needs on PATH: `cmake` 3.28+, `ninja
 | `theme` | Regenerates `client/ui/theme.tres` from `client/ui/tokens.gd` with `ThemeBuilder` (dark scheme). Run it after changing tokens or the builder; a GUT test fails if the file is stale |
 | `proto [--check]` | Regenerates Go and C++ code from `proto/webspace.fbs` with the pinned flatc (downloaded on first use) |
 
+C++ builds (`native`, `test core`, `fuzz`, `export`) go through a compiler cache when one is on PATH: `sccache` first, then `ccache`, so a rebuild only compiles what changed. `WEBSPACE_CCACHE=sccache|ccache|none` picks one or turns it off. CI installs a pinned sccache and keeps its cache between runs (`.github/actions/setup-sccache`); pull requests read the cache that main writes.
+
+## CI
+
+`client.yml` runs these jobs side by side; "Client checks passed" is the one to wait for.
+
+| Job | Runs |
+| --- | --- |
+| Catch2, GUT and UI audit, project import | Every client change |
+| Platform libraries and exports (Windows, Android) | Pull requests that touch native code, presets or bundled assets; every main push |
+| Fuzz | Native core or protocol changes |
+| City walk-through | City sample, streaming or packing changes |
+| Android emulator | Native, platform, input, preset or project changes |
+| macOS and iOS | Main pushes that touch native code; never on pull requests |
+| Everything | Nightly at 03:00 Singapore time (19:00 UTC) and manual runs |
+
+Changes to `tools/build.py`, `.github/actions/` or `client.yml` run every job.
+
 Go code is one workspace (`go.work` at the root), so `go test ./server/... ./proto/go/... ./tools/loadbot/...` also works from the root.
 

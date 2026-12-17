@@ -152,10 +152,32 @@ def cmd_assets(check: bool = False, city: bool = False) -> None:
 # --- native -----------------------------------------------------------------
 
 
+def compiler_cache(target: str) -> list[str]:
+    """CMake flags that put sccache (or ccache) in front of the compiler, so
+    unchanged godot-cpp and core files are not compiled again; CI keeps the
+    cache between runs (.github/actions/setup-sccache). WEBSPACE_CCACHE picks
+    the tool (sccache, ccache, or none to turn it off); by default the first
+    one on PATH is used, and none is fine."""
+    choice = os.environ.get("WEBSPACE_CCACHE", "").strip().lower()
+    if choice == "none":
+        return []
+    tool = shutil.which(choice) if choice else (shutil.which("sccache") or shutil.which("ccache"))
+    if not tool:
+        if choice:
+            sys.exit(f"WEBSPACE_CCACHE={choice} but it is not on PATH")
+        return []
+    flags = [f"-DCMAKE_C_COMPILER_LAUNCHER={tool}", f"-DCMAKE_CXX_COMPILER_LAUNCHER={tool}"]
+    if target.startswith("windows"):
+        # MSVC's /Zi writes one shared .pdb that no compiler cache can store;
+        # /Z7 keeps debug info in each object instead (CMake policy CMP0141).
+        flags.append("-DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded")
+    return flags
+
+
 def cmd_native(target: str, release: bool) -> Path:
     need("cmake")
     out = build_dir(target, release)
-    configure = ["cmake", "--preset", target, "-B", out]
+    configure = ["cmake", "--preset", target, "-B", out, *compiler_cache(target)]
     if release:
         configure += ["-DCMAKE_BUILD_TYPE=Release", "-DWEBSPACE_GODOT_TARGET=template_release"]
     run(*configure, cwd=NATIVE)
@@ -262,7 +284,8 @@ def cmd_fuzz(seconds: int) -> None:
     out = BUILD / "fuzz"
     env = {"CC": os.environ.get("CC", "clang"), "CXX": os.environ.get("CXX", "clang++")}
     run("cmake", "-S", NATIVE, "-B", out, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
-        "-DWEBSPACE_BUILD_BINDINGS=OFF", "-DWEBSPACE_BUILD_TESTS=OFF", "-DWEBSPACE_FUZZ=ON", env=env)
+        "-DWEBSPACE_BUILD_BINDINGS=OFF", "-DWEBSPACE_BUILD_TESTS=OFF", "-DWEBSPACE_FUZZ=ON",
+        *compiler_cache(host_target()), env=env)
     run("cmake", "--build", out, "--parallel")
     for corpus in sorted((NATIVE / "core" / "fuzz" / "corpus").iterdir()):
         with tempfile.TemporaryDirectory() as work:

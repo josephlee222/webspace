@@ -40,6 +40,9 @@ var _entries: Array[Dictionary] = []  # {node, layer, seq, closable}
 var _seq := 0
 var _hosts := {}  # Layer -> SafeArea
 var _pointer_frame := -1
+## A control that took focus from a tap or click: it lets go once the
+## finger or button comes up (see _on_focus_changed).
+var _drop_focus: WeakRef
 var _return_focus := {}  # overlay instance id -> id of the Control focused before it
 
 
@@ -58,6 +61,13 @@ func _input(event: InputEvent) -> void:
 		if event.is_pressed():
 			keyboard_nav = false
 			_pointer_frame = Engine.get_process_frames()
+		elif _drop_focus:
+			# Deferred: the GUI handles this release first, so the button
+			# under it is pressed before it loses focus.
+			var c := _drop_focus.get_ref() as Control
+			_drop_focus = null
+			if c and c.has_focus():
+				c.release_focus.call_deferred()
 
 
 ## Gamepad B (and any ui_cancel no overlay took as a key) closes the top
@@ -93,10 +103,12 @@ static func first_focusable(node: Node) -> Control:
 
 
 func _on_focus_changed(c: Control) -> void:
-	# Focus from a tap or click: drop it, except in text fields, so no ring
-	# is left on a button and keys keep driving the space.
+	# Focus from a tap or click: drop it when the finger lifts, except in
+	# text fields, so no ring is left on a button and keys keep driving the
+	# space. Not at once: a button that loses focus while held cancels its
+	# press, and every tap and click would do nothing.
 	if Engine.get_process_frames() == _pointer_frame and not (c is LineEdit or c is TextEdit):
-		c.release_focus.call_deferred()
+		_drop_focus = weakref(c)
 
 
 ## Registers `node` (a Control or CanvasLayer) in `layer`. Closable nodes

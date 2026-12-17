@@ -130,6 +130,60 @@ func test_overlays_take_focus_only_from_keys() -> void:
 	await wait_process_frames(2)
 
 
+## Real taps and clicks, through the viewport like on a phone: every kit
+## button must press. (Dropping focus on the finger going down cancelled
+## every press-on-release: nothing worked on Android in 0.1.3.)
+func test_taps_and_clicks_press_buttons() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 120  # above the test runner's own UI
+	add_child_autofree(layer)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(root)
+	var buttons: Array[Control] = [
+		IconButton.make(&"settings", "Settings"),
+		RoundButton.make(&"chevrons-up", "Jump", 80.0),
+	]
+	var plain := Button.new()
+	plain.text = "Resume"
+	plain.focus_mode = Control.FOCUS_ALL
+	buttons.append(plain)
+	var x := 40.0
+	for b in buttons:
+		root.add_child(b)
+		b.position = Vector2(x, 60)
+		b.size = Vector2(80, 80)
+		x += 120.0
+	await wait_process_frames(2)
+	var vp := get_viewport()
+	for touch: bool in [true, false]:
+		for b in buttons:
+			watch_signals(b)
+			var at := b.get_global_transform_with_canvas() * (b.size * 0.5)
+			at = vp.get_final_transform() * at
+			for pressed: bool in [true, false]:
+				var e: InputEvent
+				if touch:
+					var t := InputEventScreenTouch.new()
+					t.position = at
+					t.pressed = pressed
+					e = t
+				else:
+					var m := InputEventMouseButton.new()
+					m.button_index = MOUSE_BUTTON_LEFT
+					m.position = at
+					m.global_position = at
+					m.pressed = pressed
+					m.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+					e = m
+				Input.parse_input_event(e)
+				Input.flush_buffered_events()
+				await wait_process_frames(2)
+			assert_signal_emitted(b, "pressed", "%s pressed by a %s" % [b.name, "tap" if touch else "click"])
+			assert_false(b.has_focus(), "%s: no focus ring left" % b.name)
+
+
 func test_keys_and_pointer_set_navigation_mode() -> void:
 	UiStack._input(_key(KEY_DOWN))
 	assert_true(UiStack.keyboard_nav)
@@ -153,7 +207,12 @@ func test_a_click_leaves_no_focus_on_buttons() -> void:
 	UiStack._pointer_frame = Engine.get_process_frames()
 	b.grab_focus()
 	await wait_process_frames(1)
-	assert_false(b.has_focus(), "focus from a click is dropped")
+	assert_true(b.has_focus(), "kept while the finger is down (else the press is cancelled)")
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	UiStack._input(up)
+	await wait_process_frames(1)
+	assert_false(b.has_focus(), "focus from a click is dropped when it lifts")
 	UiStack._pointer_frame = Engine.get_process_frames()
 	field.grab_focus()
 	await wait_process_frames(1)

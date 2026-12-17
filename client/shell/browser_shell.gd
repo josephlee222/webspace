@@ -1,10 +1,10 @@
 class_name BrowserShell
 extends Control
 ## The browser chrome (plan M2.8): address bar with back, forward and reload,
-## a loading screen (thumbnail, title, progress) and error pages (ErrorPage,
-## plan M6.16). Built in
-## code so it has no scene file to keep in sync; it only talks to a
-## SpaceRuntime through its signals and methods.
+## a loading card (thumbnail, title, progress) and error pages (ErrorPage,
+## plan M6.16). Built in code from the UI kit (U2), so it has no scene file
+## to keep in sync; it only talks to a SpaceRuntime through its signals and
+## methods.
 
 ## The person is typing in the address bar (true) or stopped (false).
 signal typing_changed(typing: bool)
@@ -21,7 +21,7 @@ signal menu_requested
 
 var runtime: SpaceRuntime
 
-var address: LineEdit
+var address: TextField
 var bar: HBoxContainer
 var back_button: IconButton
 var forward_button: IconButton
@@ -29,11 +29,12 @@ var reload_button: IconButton
 var home_button: IconButton
 var star_button: IconButton
 var suggest: AddressSuggest
-var secure_badge: Label
-var loading_panel: PanelContainer
+var secure_badge: StatusChip
+var loading_panel: Card
 var loading_title: Label
-var loading_bar: ProgressRing
-var loading_thumb: TextureRect
+var loading_host: Label
+var loading_bar: LinearProgress
+var loading_thumb: Thumbnail
 var error_page: ErrorPage
 var portal_card: PortalCard
 ## Phones (plan M6.11): the space's title and host in place of the address
@@ -47,6 +48,9 @@ var address_sheet: AddressSheet
 var compact := false
 
 var _title := ""
+
+## Loading card width in dp (the picture is 16:9 above the text).
+const LOADING_W := 320.0
 
 
 func _ready() -> void:
@@ -90,11 +94,16 @@ func show_address(url: String) -> void:
 	_update_pill()
 
 
+## Whether `url` is sent unencrypted (a LAN or test server over http://).
+static func is_insecure(url: String) -> bool:
+	return url.begins_with("http://")
+
+
 func _build_bar() -> void:
 	bar = HBoxContainer.new()
 	bar.name = "Bar"
+	bar.theme_type_variation = &"SnugHBox"
 	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 8)
-	bar.add_theme_constant_override("separation", 4)
 	add_child(bar)
 	back_button = IconButton.make(&"chevron-left", Commands.tooltip(&"back"), func() -> void: runtime.back())
 	forward_button = IconButton.make(&"chevron-right", Commands.tooltip(&"forward"), func() -> void: runtime.forward())
@@ -102,28 +111,30 @@ func _build_bar() -> void:
 	home_button = IconButton.make(&"house", Commands.tooltip(&"home"), func() -> void: home_requested.emit())
 	for b in [back_button, forward_button, reload_button, home_button]:
 		bar.add_child(b)
-	secure_badge = Label.new()
+	secure_badge = StatusChip.make("Not secure", &"lock-open", &"warn")
 	secure_badge.name = "NotSecure"
-	secure_badge.text = "Not secure"
-	secure_badge.add_theme_color_override("font_color", Color(1.0, 0.75, 0.3))
+	secure_badge.tooltip_text = "This space is sent unencrypted (http://)"
+	secure_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	secure_badge.visible = false
 	bar.add_child(secure_badge)
-	address = LineEdit.new()
+	address = TextField.new()
 	address.name = "Address"
-	address.placeholder_text = "Type a space address, e.g. 192.168.1.20:8080/plaza"
+	address.edit_style = &"AddressEdit"
+	address.leading_icon = &"search"
+	address.placeholder = "Type a space address, e.g. 192.168.1.20:8080/plaza"
+	address.edit.accessibility_name = "Address"
 	address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	address.select_all_on_focus = true
-	address.clear_button_enabled = true
-	address.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_URL
-	address.text_submitted.connect(_on_submit)
-	address.focus_entered.connect(func() -> void: typing_changed.emit(true))
-	address.focus_exited.connect(func() -> void: typing_changed.emit(false))
+	address.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	address.keyboard = TextField.KEYBOARD_URL
+	address.submitted.connect(_on_submit)
+	address.edit.focus_entered.connect(func() -> void: typing_changed.emit(true))
+	address.edit.focus_exited.connect(func() -> void: typing_changed.emit(false))
 	bar.add_child(address)
 	suggest = AddressSuggest.new()
 	add_child(suggest)
-	suggest.attach(address)
+	suggest.attach(address.edit)
 	suggest.chosen.connect(func(a: String) -> void:
-		address.release_focus()
+		address.edit.release_focus()
 		runtime.open(a))
 	star_button = IconButton.make(&"star", "Bookmark this space (Ctrl+D)", toggle_bookmark)
 	bar.add_child(star_button)
@@ -151,24 +162,19 @@ func _build_pill() -> void:
 	title_pill.resized.connect(_update_pill)
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", roundi(Ui.dp(8)))
 	title_pill.add_child(row)
 	pill_lock = TextureRect.new()
 	pill_lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill_lock.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	pill_lock.modulate = Ui.color(&"muted")
 	row.add_child(pill_lock)
-	pill_title = Label.new()
-	pill_title.theme_type_variation = &"TitleLabel"
+	pill_title = Text.line("", &"TitleLabel")
+	pill_title.clip_text = false  # its width is set in _update_pill
 	pill_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pill_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	row.add_child(pill_title)
-	pill_host = Label.new()
-	pill_host.theme_type_variation = &"MutedLabel"
+	pill_host = Text.line("", &"MutedLabel")
 	pill_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pill_host.clip_text = true
-	pill_host.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	row.add_child(pill_host)
 	bar.add_child(title_pill)
 	bar.move_child(title_pill, address.get_index())
@@ -201,7 +207,7 @@ func set_compact(on: bool) -> void:
 	compact = on
 	for c: Control in [forward_button, reload_button, home_button, star_button, address]:
 		c.visible = not on
-	secure_badge.visible = not on and address.text.begins_with("http://")
+	secure_badge.visible = not on and is_insecure(address.text)
 	title_pill.visible = on
 	menu_button.style = &"ChipButton" if on else &"FlatButton"
 	if not on and address_sheet:
@@ -222,7 +228,7 @@ func _update_pill() -> void:
 	var want := font.get_string_size(_title, HORIZONTAL_ALIGNMENT_LEFT, -1, pill_title.get_theme_font_size(&"font_size")).x
 	pill_title.custom_minimum_size.x = minf(want + 1.0, maxf(title_pill.size.x * 0.6, Ui.dp(80)))
 	pill_host.text = host if _title != "" else url
-	var secure := not url.begins_with("http://")
+	var secure := not is_insecure(url)
 	pill_lock.texture = Ui.icon(&"lock", 14) if secure else Ui.icon(&"lock-open", 14)
 	pill_lock.modulate = Ui.color(&"muted") if secure else Ui.color(&"warn")
 
@@ -265,38 +271,48 @@ func _update_star() -> void:
 	star_button.tooltip_text = "Remove bookmark (Ctrl+D)" if on else "Bookmark this space (Ctrl+D)"
 
 
+## The loading card (U2): the space's picture (its tint until the
+## thumbnail arrives), title and host, and a progress bar that sweeps while
+## the size is unknown.
 func _build_loading() -> void:
-	loading_panel = _centered_panel("Loading")
-	var box := loading_panel.get_child(0) as VBoxContainer
-	loading_thumb = TextureRect.new()
-	loading_thumb.custom_minimum_size = Vector2(320, 180)
-	loading_thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	loading_thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	box.add_child(loading_thumb)
-	loading_title = Label.new()
-	loading_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(loading_title)
-	loading_bar = ProgressRing.new()
-	loading_bar.name = "Progress"
-	loading_bar.size_dp = 40.0
-	loading_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(loading_bar)
-
-
-func _centered_panel(panel_name: String) -> PanelContainer:
 	var center := CenterContainer.new()
-	center.name = panel_name + "Center"
+	center.name = "LoadingCenter"
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
-	var panel := PanelContainer.new()
-	panel.name = panel_name
-	panel.visible = false
-	center.add_child(panel)
+	loading_panel = Card.new()
+	loading_panel.name = "Loading"
+	loading_panel.clickable = false
+	loading_panel.visible = false
+	center.add_child(loading_panel)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
-	panel.add_child(box)
-	return panel
+	box.theme_type_variation = &"FlushVBox"
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	loading_panel.add_child(box)
+	loading_thumb = Thumbnail.new()
+	loading_thumb.name = "Picture"
+	loading_thumb.top_only = true
+	loading_thumb.custom_minimum_size = Vector2(Ui.dp(LOADING_W), Ui.dp(LOADING_W * 9.0 / 16.0))
+	box.add_child(loading_thumb)
+	var pad := MarginContainer.new()
+	pad.theme_type_variation = &"Pad16"
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(pad)
+	var lines := VBoxContainer.new()
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_child(lines)
+	loading_title = Text.line("", &"TitleLabel")
+	loading_title.name = "Title"
+	lines.add_child(loading_title)
+	loading_host = Text.line("", &"CaptionLabel")
+	loading_host.name = "Host"
+	lines.add_child(loading_host)
+	loading_bar = LinearProgress.new()
+	loading_bar.name = "Progress"
+	loading_bar.indeterminate = true
+	lines.add_child(loading_bar)
+	Ui.scale_changed.connect(func(_s: float) -> void:
+		loading_thumb.custom_minimum_size = Vector2(Ui.dp(LOADING_W), Ui.dp(LOADING_W * 9.0 / 16.0)))
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -328,7 +344,7 @@ func run_command(id: StringName) -> bool:
 
 
 func _on_submit(text: String) -> void:
-	address.release_focus()
+	address.edit.release_focus()
 	if text.strip_edges() != "":
 		runtime.open(text.strip_edges())
 
@@ -341,9 +357,13 @@ func _on_state(s: SpaceRuntime.State) -> void:
 		loading_panel.visible = false
 	if s == SpaceRuntime.State.RESOLVING:
 		loading_title.text = "Finding space…"
+		loading_host.text = ""
 		loading_thumb.texture = null
+		loading_thumb.loading = false
+		loading_thumb.tint = Color(0, 0, 0, 0)
+		loading_bar.indeterminate = true
 	elif s == SpaceRuntime.State.LOADING:
-		loading_title.text = loading_title.text.trim_suffix(" · building")  + " · building"
+		loading_host.text = loading_host.text.trim_suffix(" · building") + " · building"
 	_update_buttons()
 
 
@@ -356,7 +376,9 @@ func _on_progress(fraction: float) -> void:
 func _on_resolved(url: String, manifest: Dictionary) -> void:
 	_title = String(manifest.get("title", ""))
 	show_address(url)
-	loading_title.text = _title
+	loading_title.text = _title if _title != "" else Places.host_of(url)
+	loading_host.text = Places.host_of(url)
+	loading_thumb.tint = Places.tint(url)
 
 
 func _on_thumbnail(path: String) -> void:
@@ -390,12 +412,14 @@ func edit_address(text: String) -> void:
 	if compact:
 		address_sheet.open(text, true)
 	else:
-		address.grab_focus()
-		address.select_all()
+		address.edit.grab_focus()
+		address.edit.select_all()
 
 
 func _update_badge(url: String) -> void:
-	secure_badge.visible = url.begins_with("http://") and not compact
+	var insecure := is_insecure(url)
+	secure_badge.visible = insecure and not compact
+	address.leading_icon = &"search" if url == "" else (&"lock-open" if insecure else &"lock")
 
 
 func _update_buttons() -> void:

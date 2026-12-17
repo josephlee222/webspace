@@ -30,6 +30,7 @@ var _icon: TextureRect
 var _help_text := ""
 var _error := ""
 var _leading := &""
+var _style := &""
 
 
 func _init() -> void:
@@ -97,7 +98,7 @@ var error: String:
 		return _error
 	set(value):
 		_error = value
-		edit.theme_type_variation = &"ErrorEdit" if value != "" else &""
+		edit.theme_type_variation = &"ErrorEdit" if value != "" else _style
 		_update_help()
 		_refresh()
 
@@ -116,6 +117,17 @@ var keyboard: LineEdit.VirtualKeyboardType:
 		return edit.virtual_keyboard_type
 	set(value):
 		edit.virtual_keyboard_type = value
+
+## The field's look: "" (a pill, for forms and search) or "AddressEdit"
+## (compact, on the toolbar colour: address bars).
+var edit_style: StringName:
+	get:
+		return _style
+	set(value):
+		_style = value
+		if _error == "":
+			edit.theme_type_variation = value
+		_refresh()
 
 ## Icon name (res://ui/icons) at the start of the field.
 var leading_icon: StringName:

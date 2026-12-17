@@ -2,44 +2,48 @@ class_name TabStrip
 extends HBoxContainer
 ## The row of tabs on larger screens (plan M6.3; the full desktop toolbar
 ## comes with M6.13): one tab per place, a close button on each, + for a
-## new tab. Phones reach tabs from the menu instead (M6.11).
+## new tab. Phones reach tabs from the menu instead (M6.11). A kit TabRow
+## (U2): closable tabs, middle-click or Delete closes, scrolls when full.
+
+const MAX_TAB_DP := 220.0
 
 var tabs: Tabs
-var bar: TabBar
+var row: TabRow
 var add_button: IconButton
 
 
 func _init() -> void:
 	name = "TabStrip"
-	bar = TabBar.new()
-	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.tab_close_display_policy = TabBar.CLOSE_BUTTON_SHOW_ALWAYS
-	bar.max_tab_width = 220
-	bar.clip_tabs = true
-	bar.focus_mode = Control.FOCUS_NONE
-	add_child(bar)
+	row = TabRow.new()
+	row.name = "Row"
+	row.closable = true
+	row.max_tab_dp = MAX_TAB_DP
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_child(row)
 	add_button = IconButton.make(&"plus", "New tab (Ctrl+T)")
+	add_button.name = "NewTab"
 	add_child(add_button)
 
 
 func attach(t: Tabs) -> void:
 	tabs = t
 	t.changed.connect(refresh)
-	bar.tab_clicked.connect(func(i: int) -> void: tabs.switch_to(i))
-	bar.tab_close_pressed.connect(func(i: int) -> void: tabs.close_tab(i))
+	row.tab_changed.connect(func(i: int) -> void: tabs.switch_to(i))
+	row.tab_close_requested.connect(func(i: int) -> void: tabs.close_tab(i))
 	add_button.pressed.connect(func() -> void: tabs.new_tab())
 	refresh()
 
 
+## Mirrors the Tabs model: one TabRow tab per place, titled, with the
+## address as tooltip, and the current one chosen (without re-emitting).
 func refresh() -> void:
 	if tabs == null:
 		return
-	bar.tab_count = tabs.count()
+	row.set_tab_count(tabs.count())
 	for i in tabs.count():
 		var t := tabs.tab(i)
-		bar.set_tab_title(i, t.title)
-		bar.set_tab_tooltip(i, t.address)
+		row.set_tab(i, t.title if t.title != "" else "New tab", t.address)
 	if tabs.current >= 0:
-		bar.set_block_signals(true)
-		bar.current_tab = tabs.current
-		bar.set_block_signals(false)
+		row.set_block_signals(true)
+		row.current = tabs.current
+		row.set_block_signals(false)

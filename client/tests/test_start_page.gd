@@ -156,11 +156,18 @@ func test_address_field_suggests_and_opens() -> void:
 	add_child_autofree(page)
 	await wait_process_frames(1)
 	watch_signals(page)
-	page.address.grab_focus()
+	page.address.edit.grab_focus()
 	page.address.text = "gall"
-	page.address.text_changed.emit("gall")
+	page.address.edit.text_changed.emit("gall")
 	assert_true(page.suggest.is_open(), "suggestions while typing")
 	page.suggest._rows[0].pressed.emit()
 	assert_signal_emitted_with_parameters(page, "open_requested", ["https://gallery.example/art"])
-	page.address.text_submitted.emit("192.168.1.20:8080/plaza")
+	page.address.text = "192.168.1.20:8080/plaza"
+	page.address.edit.text_submitted.emit(page.address.text)  # Enter
 	assert_signal_emitted_with_parameters(page, "open_requested", ["192.168.1.20:8080/plaza"])
+	assert_signal_emit_count(page, "open_requested", 2, "Enter opens once, not twice")
+	page.address.text = "  "
+	assert_true(page.address.action.disabled, "the Open arrow waits for text")
+	page.address.text = "192.168.1.20:8080/gallery"
+	page.address.action.pressed.emit()
+	assert_signal_emitted_with_parameters(page, "open_requested", ["192.168.1.20:8080/gallery"])

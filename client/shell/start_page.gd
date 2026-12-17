@@ -6,6 +6,7 @@ extends PanelContainer
 ##
 ## The start page only asks to open things (open_requested and friends);
 ## main.gd does the opening, and turns the 3D world off while this shows.
+## Built from the UI kit (U2): TextField, Card, Thumbnail, theme spacing.
 
 signal open_requested(address: String)
 signal sample_requested
@@ -13,15 +14,19 @@ signal history_requested
 signal settings_requested
 
 const RECENT := 12
+## Bookmark dot size, dp.
+const DOT_DP := 32.0
 
-var address: LineEdit
+var address: TextField
 var suggest: AddressSuggest
+var history_button: IconButton
 var bookmarks_box: VBoxContainer
 var bookmarks_flow: HFlowContainer
 var recent_grid: GridContainer
 var recent_empty: EmptyState
 var sample_button: Button
 var _column: VBoxContainer
+var _margin: MarginContainer
 var logo: TextureRect
 var _scroll: ScrollContainer
 ## The open card menu (a popover or action sheet), if any.
@@ -39,12 +44,12 @@ func _ready() -> void:
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(_scroll)
-	var margin := MarginContainer.new()
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scroll.add_child(margin)
+	_margin = MarginContainer.new()
+	_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(_margin)
 	_column = VBoxContainer.new()
 	_column.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	margin.add_child(_column)
+	_margin.add_child(_column)
 	_build()
 	resized.connect(_layout)
 	if get_parent_control():
@@ -79,19 +84,20 @@ func _build() -> void:
 	settings.name = "Settings"
 	head.add_child(settings)
 
-	address = LineEdit.new()
+	address = TextField.new()
 	address.name = "Address"
-	address.placeholder_text = "Type a space address"
-	address.right_icon = Ui.icon(&"search", 20)
-	address.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_URL
-	address.custom_minimum_size.y = Ui.dp(52)
-	address.text_submitted.connect(_submit)
+	address.placeholder = "Type a space address"
+	address.leading_icon = &"search"
+	address.edit.accessibility_name = "Address"
+	address.keyboard = TextField.KEYBOARD_URL
+	# The arrow and Enter both open what is typed.
+	address.set_action(&"chevron-right", "Open", func() -> void: _submit(address.text), true)
 	_column.add_child(address)
 	suggest = AddressSuggest.new()
 	add_child(suggest)
-	suggest.attach(address)
+	suggest.attach(address.edit)
 	suggest.chosen.connect(func(a: String) -> void:
-		address.release_focus()
+		address.edit.release_focus()
 		open_requested.emit(a))
 
 	bookmarks_box = VBoxContainer.new()
@@ -105,14 +111,9 @@ func _build() -> void:
 	recent_box.name = "Recent"
 	_column.add_child(recent_box)
 	var recent_head := _section_head("Recent")
-	var history := Button.new()
-	history.theme_type_variation = &"FlatButton"
-	history.text = "History"
-	history.icon = Ui.icon(&"history", 18)
-	history.tooltip_text = "History (Ctrl+H)"
-	history.focus_mode = Control.FOCUS_ALL
-	history.pressed.connect(func() -> void: history_requested.emit())
-	recent_head.add_child(history)
+	history_button = IconButton.make(&"history", "History (Ctrl+H)", func() -> void: history_requested.emit(), "History")
+	history_button.name = "History"
+	recent_head.add_child(history_button)
 	recent_box.add_child(recent_head)
 	recent_grid = GridContainer.new()
 	recent_box.add_child(recent_grid)
@@ -171,7 +172,7 @@ func appear() -> void:
 
 
 func focus_address() -> void:
-	address.grab_focus()
+	address.edit.grab_focus()
 
 
 func _bookmark_chip(b: Dictionary) -> Card:
@@ -181,18 +182,14 @@ func _bookmark_chip(b: Dictionary) -> Card:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.add_child(row)
-	var dot := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Places.tint(b.address)
-	style.set_corner_radius_all(roundi(Ui.dp(16)))
-	dot.add_theme_stylebox_override("panel", style)
-	dot.custom_minimum_size = Vector2(Ui.dp(32), Ui.dp(32))
-	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var star := TextureRect.new()
-	star.texture = Ui.icon(&"star", 15)
-	star.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	star.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dot.add_child(star)
+	# A round dot in the space's colour with a star (a Thumbnail with no
+	# picture: one rounded draw, no stylebox).
+	var dot := Thumbnail.make(Places.tint(b.address), DOT_DP * 0.5)
+	dot.name = "Dot"
+	dot.fallback_icon = &"star"
+	dot.fallback_icon_dp = 15.0
+	dot.custom_minimum_size = Vector2(Ui.dp(DOT_DP), Ui.dp(DOT_DP))
+	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(dot)
 	var l := Text.body(b.title if b.title != "" else Places.host_of(b.address))
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -211,35 +208,18 @@ func _recent_card(e: Dictionary) -> Card:
 	box.theme_type_variation = &"FlushVBox"
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(box)
-	var picture := Panel.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Places.tint(e.address)
-	style.corner_radius_top_left = roundi(Ui.dp(16))
-	style.corner_radius_top_right = roundi(Ui.dp(16))
-	picture.add_theme_stylebox_override("panel", style)
+	# The picture on top of the card, in the space's colour until it
+	# decodes (on a worker thread), with a pulsing placeholder meanwhile.
+	var picture := Thumbnail.make(Places.tint(e.address))
+	picture.name = "Picture"
+	picture.top_only = true
 	picture.custom_minimum_size.y = Ui.dp(94 if Ui.is_compact(get_viewport()) else 150)
-	picture.clip_contents = true
-	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.loading = e.thumbnail != ""
 	box.add_child(picture)
-	var thumb := TextureRect.new()
-	thumb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	picture.add_child(thumb)
-	# A placeholder while the picture decodes on a worker thread.
-	var placeholder: Skeleton = null
-	if e.thumbnail != "":
-		placeholder = Skeleton.new()
-		placeholder.name = "Skeleton"
-		placeholder.radius_dp = 0.0
-		placeholder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		picture.add_child(placeholder)
 	Places.load_thumbnail(e.thumbnail, func(tex: Texture2D) -> void:
-		if is_instance_valid(placeholder):
-			placeholder.queue_free()
-		if is_instance_valid(thumb):
-			thumb.texture = tex)
+		if is_instance_valid(picture):
+			picture.loading = false
+			picture.texture = tex)
 	var text := MarginContainer.new()
 	text.theme_type_variation = &"Pad12"
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -305,7 +285,7 @@ func _submit(text: String) -> void:
 	text = text.strip_edges()
 	if text == "":
 		return
-	address.release_focus()
+	address.edit.release_focus()
 	suggest.close()
 	open_requested.emit(text)
 
@@ -315,16 +295,12 @@ func _submit(text: String) -> void:
 func _layout() -> void:
 	var compact := Ui.is_compact(get_viewport())
 	var pad := Ui.dp(20 if compact else 40)
-	var margin := _scroll.get_child(0) as MarginContainer
-	for side in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, roundi(pad))
-	margin.add_theme_constant_override("margin_top", roundi(Ui.dp(28 if compact else 40)))
-	margin.add_theme_constant_override("margin_bottom", roundi(Ui.dp(24)))
+	_margin.theme_type_variation = &"Pad20" if compact else &"Pad40"
+	_column.theme_type_variation = &"RoomyVBox" if compact else &"WideVBox"
 	# The parent's width, not our own: our minimum width is the column's, so
 	# after a rotation to portrait our size would still be the old width.
 	var width := get_parent_area_size().x
 	_column.custom_minimum_size.x = minf(maxf(width - pad * 2.0, 0.0), Ui.dp(1040))
-	_column.add_theme_constant_override("separation", roundi(Ui.dp(22 if compact else 28)))
 	# Columns follow the width we get (a narrow desktop window or a split
 	# screen is not "compact" but still has no room for 4 cards).
 	recent_grid.columns = 2 if compact or width < Ui.dp(640) else 4

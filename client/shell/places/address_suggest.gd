@@ -2,7 +2,9 @@ class_name AddressSuggest
 extends PanelContainer
 ## Suggestions under an address field (plan M6.10, M6.13): bookmarks and
 ## history matching what is typed, from Places.suggest. Up/Down pick a row,
-## Enter or a tap opens it. Attach to a LineEdit; it places itself under it.
+## Enter or a tap opens it. Attach to a LineEdit (a TextField's `edit`); it
+## places itself under it. Rows are kit ListRows (U2): title, address and a
+## star or clock.
 
 ## A suggestion was chosen.
 signal chosen(address: String)
@@ -11,7 +13,7 @@ const ROWS := 6
 
 var field: LineEdit
 var list: VBoxContainer
-var _rows: Array[Button] = []
+var _rows: Array[ListRow] = []
 var _addresses := PackedStringArray()
 var _index := -1
 
@@ -21,7 +23,7 @@ func _init() -> void:
 	visible = false
 	top_level = true  # floats above the layout it is declared in
 	list = VBoxContainer.new()
-	list.add_theme_constant_override("separation", 2)
+	list.theme_type_variation = &"TightVBox"
 	add_child(list)
 
 
@@ -38,6 +40,10 @@ func attach(edit: LineEdit) -> void:
 		if is_inside_tree():
 			close())
 	edit.gui_input.connect(_on_field_input)
+	# The field can still be settling (a sheet sliding in, a rotation).
+	edit.resized.connect(func() -> void:
+		if visible:
+			_place())
 
 
 func refresh() -> void:
@@ -53,19 +59,14 @@ func refresh() -> void:
 	_addresses.clear()
 	_index = -1
 	for s: Dictionary in found:
-		var b := Button.new()
-		b.theme_type_variation = &"FlatButton"
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.icon = Ui.icon(&"star" if s.bookmark else &"history", 18)
-		b.text = "%s   %s" % [s.title, s.address] if s.title != "" else s.address
-		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		b.clip_text = true
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
+		var r := ListRow.make(s.title if s.title != "" else s.address, s.address if s.title != "" else "",
+			&"star" if s.bookmark else &"history")
+		r.tooltip_text = s.address
+		r.focus_mode = Control.FOCUS_NONE  # typing stays in the field
 		var address: String = s.address
-		b.pressed.connect(func() -> void: _choose(address))
-		list.add_child(b)
-		_rows.append(b)
+		r.pressed.connect(func() -> void: _choose(address))
+		list.add_child(r)
+		_rows.append(r)
 		_addresses.append(address)
 	if _rows.is_empty():
 		close()
@@ -112,8 +113,7 @@ func _on_field_input(event: InputEvent) -> void:
 func _highlight(i: int) -> void:
 	_index = i
 	for j in _rows.size():
-		_rows[j].button_pressed = j == i
-		_rows[j].toggle_mode = j == i
+		_rows[j].theme_type_variation = &"ListRowHover" if j == i else &"ListRow"
 
 
 func _choose(address: String) -> void:

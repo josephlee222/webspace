@@ -25,10 +25,10 @@ const _ICON_STATES: Array[StringName] = [
 ## Padding variations for MarginContainer (all sides), in dp: screens use
 ## `theme_type_variation = &"Pad16"` instead of four constant overrides, and
 ## the UI size applies to them like any theme size.
-const PADS: Array[int] = [4, 8, 12, 16, 20, 24]
+const PADS: Array[int] = [4, 8, 12, 16, 20, 24, 32, 40]
 ## Separation variations for box containers: Flush* (0), Tight* (2 dp), Snug* (4 dp),
-## Loose* (16 dp), Wide* (32 dp); the default is 8.
-const GAPS := {&"Flush": 0, &"Tight": 2, &"Snug": 4, &"Loose": 16, &"Wide": 32}
+## Loose* (16 dp), Roomy* (24 dp), Wide* (32 dp); the default is 8.
+const GAPS := {&"Flush": 0, &"Tight": 2, &"Snug": 4, &"Loose": 16, &"Roomy": 24, &"Wide": 32}
 
 var p: Dictionary
 var outline := false

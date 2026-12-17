@@ -57,18 +57,33 @@ class Palette:
         self.hex: list[str] = [""]
         self.material: list[str] = [""]
         self.names: dict[str, int] = {}
+        # Water that flows: colour index -> (x, z) in metres a second. Side
+        # faces of any water scroll down (falling water) in the app.
+        self.flow: dict[int, tuple[float, float]] = {}
+        # Glow that lights its surroundings: colour index -> light settings
+        # (see lights.glow_lights): the build puts one point light on each
+        # cluster of these cubes.
+        self.light: dict[int, dict] = {}
 
-    def add(self, name: str, hex_colour: str, material: str = "voxel") -> int:
+    def add(self, name: str, hex_colour: str, material: str = "voxel", flow=None, light: dict | None = None) -> int:
         if name in self.names:
             raise ValueError(f"palette already has {name!r}")
         if material not in MATERIALS:
             raise ValueError(f"material {material!r} is not one of {MATERIALS}")
+        if flow is not None and material != "water":
+            raise ValueError(f"{name}: only water flows")
+        if light is not None and material != "glow":
+            raise ValueError(f"{name}: only glow cubes give light")
         srgb_to_linear(hex_colour)  # validates
         if len(self.hex) > MAX_COLOURS:
             raise ValueError(f"a palette holds at most {MAX_COLOURS} colours")
         self.hex.append(hex_colour.lower())
         self.material.append(material)
         self.names[name] = len(self.hex) - 1
+        if flow is not None:
+            self.flow[self.names[name]] = (float(flow[0]), float(flow[1]))
+        if light is not None:
+            self.light[self.names[name]] = dict(light)
         return self.names[name]
 
     def __getitem__(self, name: str) -> int:

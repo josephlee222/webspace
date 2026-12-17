@@ -20,6 +20,8 @@ Layout (metres, glTF +Y up, the lobby spawn looks towards -Z):
     south:  lobby spawn, notice board, a crate tagged ws:collide
     around: benches, planters, market stalls, lamps, flowerbeds, three kinds
             of trees, grass with flowers, a low wall with four arched gates
+    time:   a timed pastel sky, one day every 30 minutes; street lamps and
+            the pavilion's lanterns light up after dusk; the pool turns slowly
 
 Contracts other code relies on (keep them when editing the layout):
 
@@ -92,9 +94,13 @@ def _add_palette(p: Palette) -> dict:
             out[name] = [p.add(f"{name}{i}", hexc) for i, hexc in enumerate(value)]
         else:
             out[name] = p.add(name, value)
-    out["water"] = p.add("water", "#7cc4e4", "water")
+    out["water"] = p.add("water", "#7cc4e4", "water", flow=(0.12, 0.08))  # the pool turns slowly
     out["foam"] = p.add("foam", "#b4e2f2", "water")
     out["glow"] = p.add("glow", "#fff1c9", "glow")
+    # Street lamps and pavilion lanterns light up after dusk (v0.2 M8.12).
+    out["lamp"] = p.add("lamp", "#fff0c4", "glow", light={"night_only": True, "range": 6.0, "energy": 1.4})
+    out["lantern"] = p.add("lantern", "#ffd896", "glow",
+                           light={"night_only": True, "range": 5.0, "energy": 1.0, "flicker": 0.25})
     return out
 
 
@@ -153,6 +159,7 @@ class Plaza(SpaceScene):
         self.view("above", (34, 28, 34), (0, 0, 0), fov=55)
         self.view("terrace", (31, 4.7, -4.5), (8, 1.5, 6), fov=65)
         self.view("market", (-4.5, 1.7, 8.5), (-9.5, 1.2, 13.5), fov=60)
+        self.view("pool", (3.0, 2.2, 6.6), (0.0, 0.3, 1.5), fov=60)
 
     # ground -----------------------------------------------------------------
     def _ground(self):
@@ -362,7 +369,7 @@ class Plaza(SpaceScene):
         for k in range(4):  # lanterns under the ring
             a = math.pi / 2 * k
             px, pz = cx + 4.5 * math.cos(a), cz + 4.5 * math.sin(a)
-            g.box((px - 0.25, 3.5, pz - 0.25), (px + 0.25, 4.25, pz + 0.25), c["glow"])
+            g.box((px - 0.25, 3.5, pz - 0.25), (px + 0.25, 4.25, pz + 0.25), c["lantern"])
 
     # terrace ---------------------------------------------------------------
     def _terrace(self):
@@ -495,7 +502,7 @@ class Plaza(SpaceScene):
             x, z = x + 0.125, z + 0.125
             g.box((x - 0.375, 0, z - 0.375), (x + 0.375, 0.5, z + 0.375), c["metal"])
             g.box((x - 0.125, 0.5, z - 0.125), (x + 0.125, 3.5, z + 0.125), c["metal"])
-            g.box((x - 0.375, 3.5, z - 0.375), (x + 0.375, 4.25, z + 0.375), c["glow"])
+            g.box((x - 0.375, 3.5, z - 0.375), (x + 0.375, 4.25, z + 0.375), c["lamp"])
             g.box((x - 0.5, 4.25, z - 0.5), (x + 0.5, 4.5, z + 0.5), c["metal"])
             self.col_cyl(f"lamp_{i}", (x, 0, z), 0.4, 4.5)
 
@@ -600,7 +607,9 @@ def main() -> int:
             "ambient": {"color": "#d6e2ff", "energy": 0.6},
             "edges": "crisp",
             # v0.2 apps draw this sky; v0.1 apps keep the colours above.
-            "skybox": {"preset": "pastel", "horizon": "hills", "clouds": {"cover": 0.4}},
+            "skybox": {"preset": "pastel", "horizon": "hills", "clouds": {"cover": 0.4},
+                       # a day every 30 minutes, the same hour for everyone in the room
+                       "time": {"hour": 10, "cycle_minutes": 30}},
         },
     }, (TRI_MIN, TRI_MAX), __doc__)
 

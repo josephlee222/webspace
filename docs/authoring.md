@@ -40,6 +40,21 @@ Portals face the object's local -Y in Blender: people coming back through appear
 
 For a cheap level of detail, keep a detailed object with `ws:visible_until` 60 and a coarse copy with `ws:visible_from` 60 in the same place: the app swaps them at 60 m, with a small margin so they don't flicker. Large props that are only scenery far away can simply stop at `ws:visible_until`.
 
+### Water and lights
+
+Water is a **material** custom property (Material Properties > Custom Properties): `ws:kind` = `water` gives the material the app's animated water (ripples, sky shine, falling water on steep faces), keeping its base colour and alpha; `ws:flow` (2 floats, metres a second along x and z) makes it flow. Water deeper than 0.4 m slows people down.
+
+Point and spot lights export as glTF lights (turn on Punctual Lights in the exporter's Include panel). Phones light each mesh with at most 8 point and 8 spot lights, and `wsd validate` refuses a mesh more lights reach, so keep each light's custom range (Object Data > Light > Custom Distance) short or split big meshes. Custom properties on the light object tune it:
+
+| Property | Value | Effect |
+| --- | --- | --- |
+| `ws:flicker` | 0 to 1 | Wobbles like a flame |
+| `ws:pulse` | seconds | Breathes, one breath this long |
+| `ws:night_only` | `true` | On only after dusk, with a timed sky ([sky.md](sky.md)) |
+| `ws:shadow` | `true` | A spot that casts shadows (High quality only, the 2 nearest) |
+
+On Low quality only the 8 nearest lights are on (16 on Medium); every light fades out with distance.
+
 The OMI glTF extensions (`OMI_physics_body`/`OMI_physics_shape`, `OMI_spawn_point`, `OMI_link`) do the same and win when both are present, for tools that write them ([portals.md](portals.md)).
 
 ## 3. Export

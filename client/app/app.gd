@@ -20,6 +20,7 @@ var chat: ChatPanel
 var quality: QualityManager
 ## The open space's sky, sun, ambient light, fog and edges.
 var space_look: SpaceEnvironment
+var effects: SpaceEffects  # the open space's water and lamps
 var tabs: Tabs
 var tab_strip: TabStrip
 var touch: TouchControls
@@ -137,6 +138,9 @@ func _build_world() -> void:
 	var model := AvatarCatalog.scene(chosen if AvatarCatalog.MODELS.has(chosen) else AvatarCatalog.DEFAULT)
 	if model:
 		avatar.set_model(model)
+	effects = B.named(SpaceEffects.new(), "SpaceEffects")
+	add_child(effects)
+	effects.attach(runtime, avatar, space_look, quality)
 	respawner = Respawner.new()
 	respawner.avatar = avatar
 	add_child(respawner)

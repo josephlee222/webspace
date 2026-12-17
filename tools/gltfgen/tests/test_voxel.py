@@ -366,7 +366,7 @@ class SceneTest(unittest.TestCase):
         self.assertEqual(hashlib.sha256(a).hexdigest(), GOLDEN_SHA256)
 
 
-GOLDEN_SHA256 = "f3637c5112e28639f0547bf45fc062e7be152440ac37d6d29ad668ac1266d11d"
+GOLDEN_SHA256 = "4321a1ae23f869290b73f665e7d2b12f8a22e64a31d8bc065109de689e7c2af7"
 
 if __name__ == "__main__":
     unittest.main()

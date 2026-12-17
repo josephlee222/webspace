@@ -54,6 +54,7 @@ Z_SOUTH, Z_NORTH = 10.0, -20.0  # and 30 m long
 WALL_H = 5.0
 DECK_H, DECK_D = 2.5, 5.0  # mezzanine top and depth
 V = 0.125  # cube size
+SPOT_OUT = 1.6  # painting spotlights hang this far out from the wall
 
 COLOURS = {
     "plank": ("#b98552", "#a8763f", "#c49160", "#9c6c3c"),
@@ -397,6 +398,7 @@ class Gallery(SpaceScene):
             g.box((along - 0.25, y0 - 0.375, face), (along + 0.25, y0 - 0.125, face + V), c["cream"])
             g.box((along - 0.1875, y0 - 0.25, face + V), (along + 0.1875, y0 - 0.1875, face + 2 * V), c["ink"])
             g.box((along - 0.375, y1 + 0.25, face), (along + 0.375, y1 + 0.375, face + 2 * V), c["glow"])
+            self._spotlight(kind, (along, y1 + 0.45, face + SPOT_OUT), 0.0)
             return
         sx = 1 if wall == "east" else -1
         face = sx * HALF_X
@@ -413,6 +415,13 @@ class Gallery(SpaceScene):
         ink = (face - 2 * V, face - V) if sx > 0 else (face + V, face + 2 * V)
         g.box((ink[0], y0 - 0.25, along - 0.1875), (ink[1], y0 - 0.1875, along + 0.1875), c["ink"])
         g.box((inner, y1 + 0.25, along - 0.375), (outer, y1 + 0.375, along + 0.375), c["glow"])
+        self._spotlight(kind, (face - sx * SPOT_OUT, y1 + 0.45, along), -90.0 * sx)
+
+    def _spotlight(self, kind: str, at, yaw: float):
+        """A warm spot from just under the lamp bar onto the picture (v0.2
+        M8.12): lights add no triangles, and no chunk gets more than 8."""
+        self.light(f"spot_{kind}", at, type="spot", yaw=yaw, pitch=-40.0, angle=45.0,
+                   range=5.0, energy=6.0, color="#ffeccc")
 
     # furniture ---------------------------------------------------------------
     def _benches(self):

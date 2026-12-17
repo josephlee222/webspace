@@ -69,3 +69,9 @@ The drawn sky's cost per quality tier (cloud pass resolution, sky lighting cubem
 
 - **Shader baker:** on for the Windows and Android presets, so first frames don't stall on shader compilation. Headless Godot cannot bake, so `build.py export` runs the editor with Vulkan on a virtual display (`xvfb-run` and `mesa-vulkan-drivers` on Linux; CI installs both) and fails if baking did not run. iOS needs Metal shaders, which only a macOS host can bake, so its preset has the baker off. Set `WEBSPACE_NO_BAKE=1` to export without baking.
 - **Texture streaming** (Godot 4.8, experimental): off by default, with a budget of 256 MB on phones and 512 MB on desktop. Turn it on with `-- --texture-streaming=on` (saved in `user://settings.cfg`, used from the next start; `UserSettings` in `client/app/user_settings.gd`).
+
+## Water and lights (`client/runtime/water/`, `client/runtime/lights/`, v0.2 M8)
+
+Water is one shader for every renderer: two 64 px normal maps, no screen or depth texture (shore foam comes from the mesh), and a global uniform for the sky shine, which is off on Low. `SpaceWater` checks the avatar against a 4 m grid of water rectangles once per physics frame, and only while the space has water; ripple rings are a pool of 6.
+
+`SpaceLights` animates every lamp in one `_process` call and re-picks the lit ones 4 times a second: the 8 nearest on Low, 16 on Medium, all on High, each faded out by Godot's distance fade (18, 30 and 50 m). Bloom (Environment glow) is on from Medium in spaces with lights, and shadows only on High, for the 2 nearest spots that ask. The Mobile and Compatibility renderers light a mesh with at most 8 point and 8 spot lights, so the voxel kit and `wsd validate` refuse a mesh more lights reach.

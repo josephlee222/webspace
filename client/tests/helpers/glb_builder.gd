@@ -112,3 +112,57 @@ static func with_triangle(nodes: Array, png := PackedByteArray()) -> PackedByteA
 		doc["materials"] = [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}]
 		primitive["material"] = 0
 	return build_bin(doc, bin)
+
+
+## A level square of water `size` metres wide at height `y` (centred on
+## the origin) with `material` (a glTF material dictionary), and the
+## given lights (KHR_lights_punctual definitions, each on its own node:
+## {"light": {...}, "at": [x, y, z], "extras": {...}}).
+static func water_square(material: Dictionary, y := 0.0, size := 4.0, lights: Array = []) -> PackedByteArray:
+	var h := size * 0.5
+	var corners := [Vector3(-h, y, -h), Vector3(h, y, -h), Vector3(h, y, h), Vector3(-h, y, h)]
+	var bin := PackedByteArray()
+	bin.resize(48 + 12)
+	for i in 4:
+		bin.encode_float(i * 12, corners[i].x)
+		bin.encode_float(i * 12 + 4, corners[i].y)
+		bin.encode_float(i * 12 + 8, corners[i].z)
+	var index := [0, 2, 1, 0, 3, 2]  # counter-clockwise seen from above
+	for i in 6:
+		bin.encode_u16(48 + i * 2, index[i])
+	var nodes: Array = [{"name": "Water", "mesh": 0}]
+	var defs: Array = []
+	for l: Dictionary in lights:
+		var node := {"name": l.get("name", "Lamp%d" % defs.size()), "translation": l.get("at", [0, 2, 0]),
+			"extensions": {"KHR_lights_punctual": {"light": defs.size()}}}
+		if l.has("extras"):
+			node["extras"] = l.extras
+		nodes.append(node)
+		defs.append(l.light)
+	var roots: Array = []
+	for i in nodes.size():
+		roots.append(i)
+	var doc := {
+		"asset": {"version": "2.0", "generator": "webspace tests"},
+		"scene": 0,
+		"scenes": [{"nodes": roots}],
+		"nodes": nodes,
+		"accessors": [
+			{"bufferView": 0, "componentType": 5126, "count": 4, "type": "VEC3",
+				"min": [-h, y, -h], "max": [h, y, h]},
+			{"bufferView": 1, "componentType": 5123, "count": 6, "type": "SCALAR"},
+		],
+		"bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 48},
+			{"buffer": 0, "byteOffset": 48, "byteLength": 12}],
+		"materials": [material],
+		"meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1, "material": 0}]}],
+	}
+	var used: Array = []
+	if material.get("extensions", {}).has("WS_material"):
+		used.append("WS_material")
+	if not defs.is_empty():
+		used.append("KHR_lights_punctual")
+		doc["extensions"] = {"KHR_lights_punctual": {"lights": defs}}
+	if not used.is_empty():
+		doc["extensionsUsed"] = used
+	return build_bin(doc, bin)

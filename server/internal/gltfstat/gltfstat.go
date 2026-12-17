@@ -56,6 +56,27 @@ type Stats struct {
 	Unsupported []string
 	// Notes are non-fatal observations (an image whose size could not be read).
 	Notes []string
+	// Lights counts KHR_lights_punctual point and spot lights in the scene.
+	Lights int
+	// LitMeshes lists mesh instances reached by more than MaxLightsPerMesh
+	// point (or spot) lights: phones light a mesh with at most 8 of each
+	// kind (Godot's Mobile renderer), so the rest would not show there.
+	LitMeshes []LitMesh
+}
+
+// MaxLightsPerMesh is how many point lights and how many spot lights the
+// Mobile renderer applies to one mesh instance.
+const MaxLightsPerMesh = 8
+
+// maxLightChecks caps lights x meshes pairs tested (an untrusted file could
+// ask for billions).
+const maxLightChecks = 20_000_000
+
+// LitMesh is a mesh instance with too many lights on it.
+type LitMesh struct {
+	Node   string // the node's name, or "node N"
+	Kind   string // "point" or "spot"
+	Lights int
 }
 
 type doc struct {
@@ -64,9 +85,23 @@ type doc struct {
 		Nodes []int `json:"nodes"`
 	} `json:"scenes"`
 	Nodes []struct {
-		Mesh     *int  `json:"mesh"`
-		Children []int `json:"children"`
+		Name        string     `json:"name"`
+		Mesh        *int       `json:"mesh"`
+		Children    []int      `json:"children"`
+		Matrix      []float64  `json:"matrix"`
+		Translation []float64  `json:"translation"`
+		Rotation    []float64  `json:"rotation"`
+		Scale       []float64  `json:"scale"`
+		Extensions  nodeExtras `json:"extensions"`
 	} `json:"nodes"`
+	Extensions struct {
+		Lights struct {
+			Lights []struct {
+				Type  string   `json:"type"`
+				Range *float64 `json:"range"`
+			} `json:"lights"`
+		} `json:"KHR_lights_punctual"`
+	} `json:"extensions"`
 	Meshes []struct {
 		Primitives []struct {
 			Mode       *int           `json:"mode"`
@@ -75,7 +110,11 @@ type doc struct {
 		} `json:"primitives"`
 	} `json:"meshes"`
 	Accessors []struct {
-		Count int64 `json:"count"`
+		Count         int64     `json:"count"`
+		ComponentType int       `json:"componentType"`
+		Normalized    bool      `json:"normalized"`
+		Min           []float64 `json:"min"`
+		Max           []float64 `json:"max"`
 	} `json:"accessors"`
 	BufferViews []struct {
 		Buffer     int   `json:"buffer"`
@@ -88,6 +127,12 @@ type doc struct {
 		BufferView *int   `json:"bufferView"`
 	} `json:"images"`
 	ExtensionsRequired []string `json:"extensionsRequired"`
+}
+
+type nodeExtras struct {
+	Light *struct {
+		Light int `json:"light"`
+	} `json:"KHR_lights_punctual"`
 }
 
 const (
@@ -148,6 +193,7 @@ func Read(r io.ReaderAt, size int64) (*Stats, error) {
 	}
 	countMeshes(&d, s)
 	countImages(&d, r, binStart, binLen, s)
+	checkLights(&d, s)
 	return s, nil
 }
 

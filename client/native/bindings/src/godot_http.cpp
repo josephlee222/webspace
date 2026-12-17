@@ -117,13 +117,16 @@ core::HttpResult GodotHttpTransport::fetch(const core::HttpRequest& request, cor
         std::string target = url->path();
         if (url->has_query()) target += "?" + url->query();
         godot::Error sent;
-        if (request.method == "POST") {
+        if (request.method == "POST" || request.method == "PUT") {
             godot::PackedByteArray body;
             body.resize(static_cast<int64_t>(request.body.size()));
             if (!request.body.empty()) std::memcpy(body.ptrw(), request.body.data(), request.body.size());
-            sent = c->request_raw(HTTPClient::METHOD_POST, gs(target), headers, body);
+            sent = c->request_raw(request.method == "PUT" ? HTTPClient::METHOD_PUT : HTTPClient::METHOD_POST,
+                                  gs(target), headers, body);
         } else {
-            sent = c->request(HTTPClient::METHOD_GET, gs(target), headers);
+            // HEAD answers have no body; HTTPClient knows not to wait for one.
+            sent = c->request(request.method == "HEAD" ? HTTPClient::METHOD_HEAD : HTTPClient::METHOD_GET, gs(target),
+                              headers);
         }
         if (sent != godot::OK) {
             if (reused) continue;

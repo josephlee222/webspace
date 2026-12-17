@@ -154,3 +154,19 @@ per_hour = 10        # per client address
 ```
 
 Each report holds the app version, OS, device model, renderer and the last 64 KB of the app's log; wsd logs one line per report. The format is in [protocol.md](protocol.md#crash-reports).
+
+## Shared avatars
+
+People who imported their own avatar (Settings > You > Avatar > Import) can show it to everyone in a room on your server. The app uploads the file with its room session token; others fetch it by its SHA-256. Off by default:
+
+```toml
+[avatars]
+enabled = true
+dir = "avatars"      # next to wsd.toml; one <sha256>.glb per avatar
+quota_mb = 512       # least recently used files are deleted past this
+per_hour = 20        # uploads per person and per client address
+```
+
+Every upload must hash to its name and fit the phone budget in [avatars.md](avatars.md#what-you-can-import) (8 MB, 32 000 triangles, 4 textures up to 2048 px, 8 materials, 128 bones, 32 spring chains); anything else is refused with the reason. Fetching needs no token: a file is only reachable by a hash that only the people in a room learn, and answers are `Cache-Control: immutable`, so any HTTP cache in front of wsd can keep them. Without `[avatars]`, people wear the default built-in avatar on your server.
+
+In the Docker image the writable folder is `/data`: set `dir = "/data/avatars"` and mount a volume at `/data` to keep the files across deploys (without one, apps upload again after a redeploy).

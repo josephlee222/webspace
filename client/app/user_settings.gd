@@ -19,6 +19,7 @@ const UI_SCALE := "webspace/ui_scale"
 const REDUCE_MOTION := "webspace/reduce_motion"
 const DISPLAY_NAME := "webspace/display_name"
 const AVATAR := "webspace/avatar"
+const SHOW_CUSTOM_AVATARS := "webspace/show_custom_avatars"
 ## "auto", "low", "medium", "high" (QualityManager.tier_named).
 const GRAPHICS := "webspace/graphics"
 ## Highest 3D render scale, 0.5 to 1.0.

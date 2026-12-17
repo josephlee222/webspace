@@ -24,6 +24,7 @@ import (
 	protogo "github.com/josephlee222/webspace/proto/go"
 	"github.com/josephlee222/webspace/server/internal/admin"
 	"github.com/josephlee222/webspace/server/internal/auth"
+	"github.com/josephlee222/webspace/server/internal/avatars"
 	"github.com/josephlee222/webspace/server/internal/certs"
 	"github.com/josephlee222/webspace/server/internal/config"
 	"github.com/josephlee222/webspace/server/internal/crash"
@@ -102,9 +103,7 @@ func serve(args []string, stderr io.Writer) int {
 		}
 	}
 	addr := config.DefaultListen
-	realtime := config.Default("").Realtime
-	var adminCfg config.Admin
-	var crashCfg config.Crash
+	opts := handlerOptions{Realtime: config.Default("").Realtime}
 	var tlsCfg config.TLS
 	if *cfgFile != "" {
 		cfg, err := config.Load(*cfgFile)
@@ -113,9 +112,7 @@ func serve(args []string, stderr io.Writer) int {
 			return 1
 		}
 		addr = cfg.Listen
-		realtime = cfg.Realtime
-		adminCfg = cfg.Admin
-		crashCfg = cfg.Crash
+		opts = handlerOptions{Realtime: cfg.Realtime, Admin: cfg.Admin, Crash: cfg.Crash, Avatars: cfg.Avatars}
 		tlsCfg = cfg.TLS
 	}
 	if *listen != "" {
@@ -136,9 +133,9 @@ func serve(args []string, stderr io.Writer) int {
 	defer stop()
 	go h.Watch(ctx, reloadInterval)
 
-	handler, rooms, err := newHandler(log, h, realtime, adminCfg, crashCfg)
+	handler, rooms, err := newHandler(log, h, opts)
 	if err != nil {
-		log.Error("cannot set up crash reports", "err", err)
+		log.Error("cannot set up the server", "err", err)
 		return 1
 	}
 	srv := &http.Server{
@@ -212,10 +209,19 @@ func serve(args []string, stderr io.Writer) int {
 	return code
 }
 
-// newHandler routes the session API, the realtime socket, the admin page and
-// crash reports (when enabled) to their packages and everything else to the
-// site.
-func newHandler(log *slog.Logger, h *site.Site, rtc config.Realtime, adm config.Admin, crc config.Crash) (http.Handler, *room.Manager, error) {
+// handlerOptions are the wsd.toml sections newHandler reads.
+type handlerOptions struct {
+	Realtime config.Realtime
+	Admin    config.Admin
+	Crash    config.Crash
+	Avatars  config.Avatars
+}
+
+// newHandler routes the session API, the realtime socket, the admin page,
+// crash reports and shared avatars (when enabled) to their packages and
+// everything else to the site.
+func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler, *room.Manager, error) {
+	rtc := o.Realtime
 	rooms := room.NewManager(log, room.Options{})
 	sessions := auth.New(log, auth.RulesFunc(func(p string) (config.Space, bool) {
 		sp, _, ok := h.Lookup(p)
@@ -223,10 +229,23 @@ func newHandler(log *slog.Logger, h *site.Site, rtc config.Realtime, adm config.
 	}))
 	sessions.Banned = func(k string) bool { return h.Banned(k) || rooms.Banned(k) }
 	mux := http.NewServeMux()
+	if o.Avatars.Enabled {
+		store, err := avatars.New(avatars.Config{
+			Log: log, Dir: o.Avatars.Dir, QuotaBytes: int64(o.Avatars.QuotaMB) << 20,
+			PerHour: o.Avatars.PerHour, TrustProxy: rtc.TrustProxy, Auth: sessions,
+		})
+		if err != nil {
+			return nil, nil, fmt.Errorf("shared avatars: %w", err)
+		}
+		store.Register(mux)
+		sessions.Avatars = avatars.Path
+		files, bytes := store.Usage()
+		log.Info("shared avatars on", "dir", o.Avatars.Dir, "files", files, "mb", bytes>>20)
+	}
 	sessions.Register(mux)
 	mux.Handle("GET "+config.Reserved[1], rt.New(rt.Config{
 		Log: log, Auth: sessions, Rooms: rooms, Banned: h.Banned,
-		MaxConnsPerIP: rtc.MaxConnsPerIP, TrustProxy: rtc.TrustProxy,
+		MaxConnsPerIP: rtc.MaxConnsPerIP, TrustProxy: rtc.TrustProxy, SharedAvatars: o.Avatars.Enabled,
 		Spaces: func(p string) (room.Space, bool) {
 			sp, m, ok := h.Lookup(p)
 			if !ok {
@@ -240,14 +259,14 @@ func newHandler(log *slog.Logger, h *site.Site, rtc config.Realtime, adm config.
 		},
 	}))
 	admin.New(admin.Config{
-		Log: log, Token: adm.Token, Version: version, Rooms: rooms,
+		Log: log, Token: o.Admin.Token, Version: version, Rooms: rooms,
 		Spaces: h.Spaces, Reload: h.Reload,
 	}).Register(mux)
-	if crc.Enabled {
+	if crc := o.Crash; crc.Enabled {
 		store, err := crash.New(crash.Config{Log: log, Dir: crc.Dir, MaxReports: crc.MaxReports,
 			PerHour: crc.PerHour, TrustProxy: rtc.TrustProxy})
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, fmt.Errorf("crash reports: %w", err)
 		}
 		store.Register(mux)
 		log.Info("crash reports on", "dir", crc.Dir)

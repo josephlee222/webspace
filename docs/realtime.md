@@ -60,8 +60,11 @@ restart the client simply runs the challenge again.
 the client).
 
 1. Client sends `Hello{name, avatar_url, client_version}` within 10 s.
-   Names are cut to 32 printable characters; avatar URLs must be absolute
-   http(s) and at most 512 bytes, else the default avatar is used.
+   Names are cut to 32 printable characters. `avatar_url` is
+   `builtin:<name>` (one of the app's avatars) or, where the server shares
+   avatars, `sha256:<hex>` (a file at `/api/avatars/<hex>`,
+   [avatars.md](avatars.md#sharing-v02-m9-b)); anything else means the
+   default avatar.
 2. Server answers `Welcome{your_id, tick_rate, bounds, server_time_us,
    instance, max_speed, users, snapshot}`. `users` includes the client
    itself; `snapshot` holds everyone else's current state.

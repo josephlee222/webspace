@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <filesystem>
 
 #include "core_bindings.hpp"
 #include "godot_http.hpp"
@@ -122,6 +123,9 @@ void RoomConnection::_bind_methods() {
     ClassDB::bind_method(D_METHOD("start", "session_url", "space_path", "seed", "name", "avatar_url"),
                          &RoomConnection::start);
     ClassDB::bind_method(D_METHOD("stop"), &RoomConnection::stop);
+    ClassDB::bind_method(D_METHOD("set_avatar_file", "path", "sha256"), &RoomConnection::set_avatar_file);
+    ClassDB::bind_method(D_METHOD("get_avatars_url"), &RoomConnection::get_avatars_url);
+    ClassDB::bind_method(D_METHOD("get_avatar_share"), &RoomConnection::get_avatar_share);
     ClassDB::bind_method(D_METHOD("is_running"), &RoomConnection::is_running);
     ClassDB::bind_method(D_METHOD("set_local_pose", "position", "velocity", "rotation", "anim", "flags"),
                          &RoomConnection::set_local_pose);
@@ -161,6 +165,9 @@ bool RoomConnection::start(const String& session_url, const String& space_path, 
     opt.name = to_std(name);
     opt.avatar_url = to_std(avatar_url);
     opt.client_version = std::string(core::version()) + " (" + to_std(godot::OS::get_singleton()->get_name()) + ")";
+    // u8path semantics: non-ASCII user folders on Windows.
+    opt.avatar_file = std::filesystem::path(std::u8string(avatar_file_.begin(), avatar_file_.end()));
+    opt.avatar_sha256 = avatar_sha_;
 
     http_ = std::make_unique<GodotHttpTransport>();
     http_->set_idle_timeout_ms(10000);
@@ -178,6 +185,9 @@ bool RoomConnection::start(const String& session_url, const String& space_path, 
         has_clock_ = false;
         stats_ = {};
         key_ = client_->public_key();
+        avatars_url_.clear();
+        avatar_share_ = core::AvatarShare::None;
+        avatar_share_message_.clear();
     }
     presence_.reset();
     delayed_.clear();
@@ -186,6 +196,24 @@ bool RoomConnection::start(const String& session_url, const String& space_path, 
     left_paused_ = false;
     thread_ = std::thread([this] { run(); });
     return true;
+}
+
+void RoomConnection::set_avatar_file(const String& path, const String& sha256) {
+    avatar_file_ = to_std(path);
+    avatar_sha_ = to_std(sha256);
+}
+
+godot::String RoomConnection::get_avatars_url() const {
+    std::lock_guard lock(mu_);
+    return to_godot(avatars_url_);
+}
+
+godot::Dictionary RoomConnection::get_avatar_share() const {
+    std::lock_guard lock(mu_);
+    godot::Dictionary d;
+    d["state"] = core::to_string(avatar_share_);
+    d["message"] = to_godot(avatar_share_message_);
+    return d;
 }
 
 void RoomConnection::stop() {
@@ -242,6 +270,11 @@ void RoomConnection::run() {
             has_clock_ = client_->has_clock();
             tick_rate_ = client_->tick_rate();
             stats_ = client_->stats();
+            if (avatars_url_ != client_->avatars_url()) avatars_url_ = client_->avatars_url();
+            avatar_share_ = client_->avatar_share();
+            if (avatar_share_message_ != client_->avatar_share_message()) {
+                avatar_share_message_ = client_->avatar_share_message();
+            }
         }
         if (client_->state() == core::RoomState::Stopped) break;
         // 5 ms keeps socket latency low at a negligible CPU cost.

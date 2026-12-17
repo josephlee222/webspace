@@ -54,16 +54,18 @@ func _apply_avatar(value: Variant) -> void:
 	var setting := String(value)
 	_avatar_wanted = setting
 	if AvatarLibrary.is_custom(setting):
-		# Others still see a built-in avatar until avatars are shared (M9-B).
-		app.presence.avatar_url = "builtin:" + String(AvatarCatalog.DEFAULT)
-		var scene := await AvatarLibrary.load_scene(AvatarLibrary.id_of(setting))
+		var id := AvatarLibrary.id_of(setting)
+		var scene := await AvatarLibrary.load_scene(id)
 		if _avatar_wanted != setting:
 			return  # another avatar was picked while this one built
 		if scene and app.avatar.set_model(scene) == OK:
+			# Shared with the room where its server shares avatars; the
+			# default built-in avatar elsewhere.
+			app.presence.set_avatar("builtin:" + String(AvatarCatalog.DEFAULT), id)
 			return
 		setting = String(AvatarCatalog.DEFAULT)  # gone or broken: wear the default
 	if AvatarCatalog.MODELS.has(StringName(setting)):
-		app.presence.avatar_url = "builtin:" + setting
+		app.presence.set_avatar("builtin:" + setting)
 		var model := AvatarCatalog.scene(StringName(setting))
 		if model:
 			app.avatar.set_model(model)

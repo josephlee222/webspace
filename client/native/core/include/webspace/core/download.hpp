@@ -76,6 +76,9 @@ struct DownloadRequest {
     std::vector<std::string> allowed_origins;
     // Pin the object in the cache before on_done; the caller unpins.
     bool pin = false;
+    // A tighter size limit than DownloaderOptions::max_bytes for this one
+    // when the size is unknown (an avatar someone else shared); 0: none.
+    uint64_t max_bytes = 0;
     std::function<void(const DownloadProgress&)> on_progress;  // may be empty
     std::function<void(const DownloadResult&)> on_done;
 };

@@ -8,6 +8,11 @@ extends Node3D
 ##   FULL  under 30 m: animated every frame, casts shadows
 ##   MID   30 to 80 m: animated at 10 Hz, no shadows
 ##   FAR   beyond 80 m: model and animation off, a plain capsule instead
+##
+## Someone who shares their own avatar (v0.2 M9.10, "sha256:<hex>") first
+## wears a built-in stand-in picked from their key, so the same person
+## always gets the same one; PresenceSync puts the shared model on when it
+## is built and the viewer's settings, distance and count allow it.
 
 ## Wire value of AvatarState.anim: AvatarController.State, then gestures.
 const ANIM_SIT := 6
@@ -33,6 +38,13 @@ var animator: AvatarAnimator
 var name_tag: Label3D
 var bubble: Label3D
 var lod: Lod = Lod.FULL
+## The worn model (under visual).
+var model: Node3D
+## Their shared avatar's hex SHA-256, "" when they wear a built-in.
+var custom_id := ""
+## Their shared avatar, once built (PresenceSync loads it when wanted).
+var custom_scene: PackedScene
+var wearing_custom := false
 ## Distance is measured from here; null = the viewport's camera.
 var lod_viewer: Node3D
 ## Shown at FAR instead of the model.
@@ -45,43 +57,94 @@ var _anim := -1
 var _lod_check := 0.0
 var _anim_accum := 0.0
 var _meshes: Array[GeometryInstance3D] = []
+var _stand_in: PackedScene
 
 
-## avatar_url: "builtin:<name>" picks from AvatarCatalog; anything else
-## (custom avatars are M5) falls back to the default model.
 func _init() -> void:
 	# Samples arrive every rendered frame, already interpolated by the
 	# PresenceBuffer; physics interpolation on top would lag a tick behind.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 
 
-func setup(id: int, user_name: String, avatar_url: String) -> void:
+## avatar_url: "builtin:<name>" picks from AvatarCatalog; "sha256:<hex>"
+## is a shared avatar (a stand-in until wear_custom); anything else gets the
+## default model. key: the person's public key (picks the stand-in).
+func setup(id: int, user_name: String, avatar_url: String, key := "") -> void:
 	user_id = id
 	display_name = user_name
 	name = "Remote%d" % id
 	visual = Node3D.new()
 	visual.name = "Visual"
 	add_child(visual)
-	var model_name := StringName(avatar_url.trim_prefix("builtin:")) if avatar_url.begins_with("builtin:") else AvatarCatalog.DEFAULT
-	var scene := AvatarCatalog.scene(model_name)
-	if scene == null:
-		scene = AvatarCatalog.scene(AvatarCatalog.DEFAULT)
-	if scene:
-		var model := scene.instantiate() as Node3D
-		model.name = "Model"
-		visual.add_child(model)
-		animator = AvatarAnimator.new()
-		animator.name = "Animator"
-		visual.add_child(animator)
-		if animator.setup(model) != OK:
-			animator.queue_free()
-			animator = null
-		for g in model.find_children("*", "GeometryInstance3D", true, false):
-			_meshes.append(g)
+	custom_id = SharedAvatars.id_of(avatar_url)
+	_stand_in = AvatarCatalog.scene(stand_in_for(avatar_url, key))
+	if _stand_in == null:
+		_stand_in = AvatarCatalog.scene(AvatarCatalog.DEFAULT)
+	_put_model(_stand_in)
 	name_tag = _label(user_name, TAG_HEIGHT, 48)
 	bubble = _label("", TAG_HEIGHT + 0.3, 40)
 	bubble.modulate = Color(1, 1, 0.85)
 	bubble.visible = false
+
+
+## The built-in avatar someone wears: their pick, or for a shared avatar a
+## stand-in that depends only on their key.
+static func stand_in_for(avatar_url: String, key: String) -> StringName:
+	if avatar_url.begins_with("builtin:"):
+		var pick := StringName(avatar_url.trim_prefix("builtin:"))
+		return pick if AvatarCatalog.MODELS.has(pick) else AvatarCatalog.DEFAULT
+	if SharedAvatars.id_of(avatar_url) != "" and key != "":
+		var names := AvatarCatalog.names()
+		names.sort()
+		return names[posmod(key.hash(), names.size())]
+	return AvatarCatalog.DEFAULT
+
+
+## Puts their shared avatar on (true, once custom_scene is set) or the
+## stand-in back (false). A model that won't animate is dropped for good.
+func wear_custom(on: bool) -> void:
+	on = on and custom_scene != null
+	if on == wearing_custom:
+		return
+	wearing_custom = on
+	if not _put_model(custom_scene if on else _stand_in) and on:
+		custom_scene = null
+		wearing_custom = false
+		_put_model(_stand_in)
+
+
+func _put_model(scene: PackedScene) -> bool:
+	# Freed now, not queued: a swap must not keep two models' meshes and
+	# skeletons around until the frame ends.
+	if model:
+		visual.remove_child(model)
+		model.free()
+		model = null
+	if animator:
+		visual.remove_child(animator)
+		animator.free()
+		animator = null
+	_meshes.clear()
+	_anim = -1
+	if scene == null:
+		return false
+	model = scene.instantiate() as Node3D
+	if model == null:
+		return false
+	model.name = "Model"
+	visual.add_child(model)
+	animator = AvatarAnimator.new()
+	animator.name = "Animator"
+	visual.add_child(animator)
+	var ok := animator.setup(model) == OK
+	if not ok:
+		visual.remove_child(animator)
+		animator.free()
+		animator = null
+	for g in model.find_children("*", "GeometryInstance3D", true, false):
+		_meshes.append(g)
+	_apply_lod()
+	return ok
 
 
 ## Applies one interpolated sample from RoomConnection.sample().
@@ -155,6 +218,11 @@ func set_lod(level: Lod) -> void:
 		return
 	lod = level
 	_anim_accum = 0.0
+	_apply_lod()
+
+
+func _apply_lod() -> void:
+	var level := lod
 	if animator:
 		animator.active = level != Lod.FAR
 		animator.callback_mode_process = (
@@ -169,7 +237,8 @@ func set_lod(level: Lod) -> void:
 		g.cast_shadow = shadows
 	if visual:
 		visual.visible = level != Lod.FAR
-	name_tag.visible = level != Lod.FAR
+	if name_tag:
+		name_tag.visible = level != Lod.FAR
 	if level == Lod.FAR and impostor == null:
 		impostor = _make_impostor()
 	if impostor:

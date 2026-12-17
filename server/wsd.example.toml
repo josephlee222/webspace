@@ -44,6 +44,16 @@ data_dir = "./spaces"          # relative to this file
 # max_reports = 1000           # the oldest are deleted past this
 # per_hour = 10                # reports per client address per hour
 
+# Optional: people in a room see each other's imported avatars. The app
+# uploads its avatar (8 MB at most, checked against the phone budget) with
+# its room session token; others fetch it by hash. Off by default. Read at
+# start. In the Docker image, use dir = "/data/avatars" (a volume keeps it).
+# [avatars]
+# enabled = true
+# dir = "avatars"              # one .glb per avatar, named by its SHA-256
+# quota_mb = 512               # least recently used deleted past this
+# per_hour = 20                # uploads per person and per client address
+
 # Optional: the page browsers get for a space's address (the link people
 # share) has a "Get 3D Webspace" link; point it at your own builds.
 # [page]

@@ -9,6 +9,12 @@ extends Node
 ##
 ## Leaving a space (or opening another) stops the room. Only scene-tree work
 ## happens here; networking and decoding run on RoomConnection's thread.
+##
+## Shared avatars (v0.2 M9.9-M9.11): with custom_avatar set, the room
+## connection uploads that file to the space's server at join and others
+## see it. Others' shared avatars are fetched and built when the "Show
+## custom avatars" setting allows; only the MAX_CUSTOM nearest within
+## CUSTOM_RANGE_M wear theirs, everyone else a built-in stand-in.
 
 ## The room connection changed state: idle, authenticating, connecting,
 ## joining, joined, waiting (retrying), needs_password, stopped.
@@ -36,13 +42,37 @@ const KICK_SERVER_SHUTDOWN := 4
 const KICK_REPLACED := 7
 ## Rejoin delay after the server closed the room or restarted.
 const REJOIN_AFTER_S := 3.0
+## Shared avatars shown at once, and how near (metres) they must be.
+const MAX_CUSTOM := 12
+const CUSTOM_RANGE_M := 25.0
+## Someone wearing theirs keeps it this much further (no flicker at the edge).
+const CUSTOM_HYSTERESIS_M := 2.0
+## A built shared avatar is let go past this (memory); the cache keeps the file.
+const CUSTOM_KEEP_M := 40.0
+const CUSTOM_CHECK_S := 0.5
+## Settings > You > Show custom avatars.
+const SHOW_EVERYONE := "everyone"
+const SHOW_CHATTED := "chatted"
+const SHOW_NOBODY := "nobody"
 
 var runtime: SpaceRuntime
 var avatar: AvatarController
 var identity: IdentityStore
 var display_name := "Guest"
-## "builtin:<name>" from AvatarCatalog (custom avatar URLs come in M5).
+## "builtin:<name>" from AvatarCatalog: what others see when no custom
+## avatar is shared. Change it (and custom_avatar) with set_avatar().
 var avatar_url := "builtin:" + String(AvatarCatalog.DEFAULT)
+## Your imported avatar's id (AvatarLibrary) to share, "" for none.
+var custom_avatar := ""
+## Settings > You > Show custom avatars: SHOW_EVERYONE, SHOW_CHATTED or SHOW_NOBODY.
+var show_custom := SHOW_EVERYONE
+## Builds others' shared avatars.
+var shared := SharedAvatars.new()
+## Keys of people whose chat you saw while in a room with them (this run):
+## SHOW_CHATTED shows their avatars.
+var chatted: Dictionary = {}
+## Distances for shared avatars are measured from here; null = the camera.
+var custom_viewer: Node3D
 ## Where remote avatars go; defaults to this node.
 var remote_parent: Node
 ## Muted user keys (public keys, stable per origin): their chat is hidden.
@@ -59,11 +89,19 @@ var _password_sent := false
 var _manifest: Dictionary = {}
 var _problem := ""
 var _rejoining := false
+var _custom_check := 0.0
+var _custom_loading: Dictionary = {}  # remote id -> true
 
 
 ## Settings > Identity > Separate identity for each server.
 func bind_settings() -> void:
 	Settings.on(UserSettings.SEPARATE_IDENTITY, func(v: Variant) -> void: identity.separate = bool(v))
+	Settings.on(UserSettings.SHOW_CUSTOM_AVATARS, _set_show_custom)
+
+
+func _set_show_custom(value: Variant) -> void:
+	show_custom = String(value)
+	_custom_check = 0.0  # apply at the next frame
 
 
 func _ready() -> void:
@@ -78,6 +116,8 @@ func _ready() -> void:
 ## Hooks the runtime and the local avatar. Safe to call once both exist.
 func attach(rt: SpaceRuntime, local: AvatarController) -> void:
 	runtime = rt
+	shared.fetch = rt.fetch_asset
+	shared.release = rt.release_asset
 	runtime.loaded.connect(_on_space_loaded)
 	runtime.resolved.connect(func(_u: String, _m: Dictionary) -> void: leave())
 	runtime.closed.connect(leave)
@@ -104,12 +144,87 @@ func join(manifest: Dictionary) -> bool:
 	if session == "" or path == "" or not ClassDB.class_exists("RoomConnection"):
 		return false
 	room = ClassDB.instantiate("RoomConnection")
+	if custom_avatar != "" and AvatarLibrary.has(custom_avatar):
+		room.set_avatar_file(ProjectSettings.globalize_path(AvatarLibrary.path_of(custom_avatar)), custom_avatar)
 	if not room.start(session, path, identity.seed_for(session), display_name, avatar_url):
 		room = null
 		return false
 	set_process(true)
 	set_physics_process(true)
 	return true
+
+
+## What others see: `url` ("builtin:<name>") and, to share an imported
+## avatar instead, its id. A change while in a room joins it again, since
+## the room learns avatars only at join.
+func set_avatar(url: String, custom_id := "") -> void:
+	if url == avatar_url and custom_id == custom_avatar:
+		return
+	avatar_url = url
+	custom_avatar = custom_id
+	if room:
+		rejoin()
+
+
+## What became of your shared avatar at the last join: {state: none |
+## unsupported | shared | refused | failed, message}.
+func avatar_share() -> Dictionary:
+	return room.get_avatar_share() if room else {state = "none", message = ""}
+
+
+## Whether `id`'s shared avatar may show (the setting; muted people never).
+func shows_custom(id: int) -> bool:
+	if is_muted(id):
+		return false
+	match show_custom:
+		SHOW_EVERYONE:
+			return true
+		SHOW_CHATTED:
+			return chatted.has(user_key(id))
+	return false
+
+
+## Puts shared avatars on the nearest people the setting allows (M9.11):
+## at most MAX_CUSTOM, within CUSTOM_RANGE_M; the rest wear their stand-in.
+## Wanted ones are fetched and built; far ones are let go. Runs every
+## CUSTOM_CHECK_S (tests call it directly).
+func update_custom_avatars() -> void:
+	var viewer := custom_viewer if custom_viewer else get_viewport().get_camera_3d() as Node3D
+	var near: Array = []
+	for r: RemoteAvatar in _remotes.values():
+		if r.custom_id == "":
+			continue
+		var d := INF
+		if viewer and r.visible and shows_custom(r.user_id):
+			d = viewer.global_position.distance_to(r.global_position)
+		near.append([d, r])
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var base: String = room.get_avatars_url() if room else ""
+	var wanted := 0
+	for e: Array in near:
+		var d: float = e[0]
+		var r: RemoteAvatar = e[1]
+		var reach := CUSTOM_RANGE_M + (CUSTOM_HYSTERESIS_M if r.wearing_custom else 0.0)
+		var want := wanted < MAX_CUSTOM and d < reach
+		if want:
+			wanted += 1
+			if r.custom_scene == null:
+				_load_custom(r, base)
+		r.wear_custom(want)
+		if not want and d > CUSTOM_KEEP_M:
+			r.custom_scene = null
+
+
+func _load_custom(r: RemoteAvatar, base: String) -> void:
+	if _custom_loading.has(r.user_id) or shared.failed(r.custom_id) or base == "":
+		return
+	_custom_loading[r.user_id] = true
+	var id := r.user_id
+	var scene := await shared.scene_for(r.custom_id, base)
+	_custom_loading.erase(id)
+	if is_instance_valid(r) and scene:
+		r.custom_scene = scene
+		_custom_check = 0.0  # wear it at the next frame if still wanted
 
 
 ## Unix seconds on the room server's clock once joined (so everyone in a
@@ -258,7 +373,7 @@ func _physics_process(_delta: float) -> void:
 	room.set_local_pose(avatar.global_position, avatar.velocity, rot, anim_code(avatar), flags)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if room == null:
 		return
 	for e: Dictionary in room.poll():
@@ -281,6 +396,10 @@ func _process(_delta: float) -> void:
 	for id in _remotes.keys():
 		if not _seen.has(id):
 			_remotes[id].visible = false  # out of view for now; Leave frees it
+	_custom_check -= delta
+	if _custom_check <= 0.0:
+		_custom_check = CUSTOM_CHECK_S
+		update_custom_avatars()
 
 
 func _handle(e: Dictionary) -> void:
@@ -311,9 +430,9 @@ func _handle(e: Dictionary) -> void:
 			var u: Dictionary = e.user
 			if not u.is_empty():
 				_users[u.id] = u
-				var r: RemoteAvatar = _remotes.get(u.id)
-				if r:  # we saw them in a snapshot before the Join
-					r.name_tag.text = u.name
+				# Seen in a snapshot before the Join: give them their own
+				# name and avatar (the next sample spawns them again).
+				_remove(u.id)
 				users_changed.emit()
 		"leave":
 			_users.erase(e.id)
@@ -322,6 +441,8 @@ func _handle(e: Dictionary) -> void:
 		"chat":
 			if is_muted(e.id):
 				return
+			if user_key(e.id) != "":
+				chatted[user_key(e.id)] = true
 			var r: RemoteAvatar = _remotes.get(e.id)
 			if r:
 				r.say(e.text)
@@ -355,7 +476,7 @@ func _handle(e: Dictionary) -> void:
 func _spawn(id: int) -> RemoteAvatar:
 	var u: Dictionary = _users.get(id, {})
 	var r := RemoteAvatar.new()
-	r.setup(id, u.get("name", ""), u.get("avatar_url", ""))
+	r.setup(id, u.get("name", ""), u.get("avatar_url", ""), u.get("key", ""))
 	remote_parent.add_child(r)
 	_remotes[id] = r
 	return r
@@ -365,6 +486,7 @@ func _remove(id: int) -> void:
 	var r: RemoteAvatar = _remotes.get(id)
 	if r:
 		_remotes.erase(id)
+		_custom_loading.erase(id)
 		r.queue_free()
 
 

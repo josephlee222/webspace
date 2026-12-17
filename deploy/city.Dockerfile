@@ -48,10 +48,14 @@ COPY server/go.mod server/go.sum ./
 RUN go mod download
 COPY server/ .
 RUN v="${VERSION:-$(cat /src/VERSION)}" && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go build -trimpath -ldflags "-s -w -X main.version=${v}" -o /out/wsd ./cmd/wsd
+    go build -trimpath -ldflags "-s -w -X main.version=${v}" -o /out/wsd ./cmd/wsd \
+    && mkdir -p /out/data
 
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/wsd /usr/local/bin/wsd
+# Writable state ([avatars] dir, [crash] dir): point wsd.toml at /data/...
+# and mount a volume there to keep it across deploys.
+COPY --from=build --chown=nonroot:nonroot /out/data /data
 COPY --from=city --chown=nonroot:nonroot /out/spaces /spaces
 EXPOSE 8080
 USER nonroot:nonroot

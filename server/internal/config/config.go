@@ -33,6 +33,12 @@
 //	max_reports = 1000   # oldest deleted past this
 //	per_hour = 10        # per client address
 //
+//	[avatars]            # share imported avatars with people in the same room
+//	enabled = true       # PUT/GET /api/avatars/<sha256>
+//	dir = "avatars"      # one .glb per avatar, named by its SHA-256
+//	quota_mb = 512       # least recently used avatars deleted past this
+//	per_hour = 20        # uploads per person and per client address
+//
 //	[tls]                # serve HTTPS directly (see docs/hosting.md)
 //	acme = true          # get and renew certificates from Let's Encrypt
 //	domains = ["spaces.example.com"]
@@ -70,6 +76,7 @@ type Config struct {
 	Realtime  Realtime   `toml:"realtime"`
 	Admin     Admin      `toml:"admin"`
 	Crash     Crash      `toml:"crash"`
+	Avatars   Avatars    `toml:"avatars"`
 	Page      Page       `toml:"page"`
 }
 
@@ -91,6 +98,17 @@ type Crash struct {
 	Dir        string `toml:"dir"`         // default "crash", next to wsd.toml
 	MaxReports int    `toml:"max_reports"` // oldest are deleted past this; default 1000
 	PerHour    int    `toml:"per_hour"`    // reports per client address per hour; default 10
+}
+
+// Avatars lets people in a room share the avatars they imported (v0.2
+// M9.8): the app uploads its avatar file to /api/avatars/<sha256> with its
+// room session token, and the others fetch it from there. Off by default;
+// read at start-up.
+type Avatars struct {
+	Enabled bool   `toml:"enabled"`
+	Dir     string `toml:"dir"`      // default "avatars", next to wsd.toml
+	QuotaMB int    `toml:"quota_mb"` // disk use; least recently used past it are deleted; default 512
+	PerHour int    `toml:"per_hour"` // uploads per key and per client address per hour; default 20
 }
 
 // Admin configures the /admin page. It is read at start-up.
@@ -179,6 +197,9 @@ const (
 	DefaultCrashDir   = "crash"
 	DefaultCrashMax   = 1000
 	DefaultCrashRate  = 10
+	DefaultAvatarDir  = "avatars"
+	DefaultAvatarMB   = 512
+	DefaultAvatarRate = 20
 )
 
 // Load reads a wsd.toml file. Relative data_dir values resolve against the
@@ -205,7 +226,10 @@ func Load(file string) (*Config, error) {
 	if c.Crash.Enabled && c.Crash.Dir == "" {
 		c.Crash.Dir = DefaultCrashDir
 	}
-	for _, p := range []*string{&c.TLS.CacheDir, &c.TLS.CertFile, &c.TLS.KeyFile, &c.Crash.Dir} {
+	if c.Avatars.Enabled && c.Avatars.Dir == "" {
+		c.Avatars.Dir = DefaultAvatarDir
+	}
+	for _, p := range []*string{&c.TLS.CacheDir, &c.TLS.CertFile, &c.TLS.KeyFile, &c.Crash.Dir, &c.Avatars.Dir} {
 		if *p != "" && !filepath.IsAbs(*p) {
 			*p = filepath.Join(filepath.Dir(file), *p)
 		}
@@ -242,6 +266,12 @@ func (c *Config) applyDefaults() {
 	}
 	if c.Crash.PerHour <= 0 {
 		c.Crash.PerHour = DefaultCrashRate
+	}
+	if c.Avatars.QuotaMB <= 0 {
+		c.Avatars.QuotaMB = DefaultAvatarMB
+	}
+	if c.Avatars.PerHour <= 0 {
+		c.Avatars.PerHour = DefaultAvatarRate
 	}
 	for i := range c.Spaces {
 		s := &c.Spaces[i]

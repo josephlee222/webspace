@@ -4,10 +4,13 @@
 //
 //	go run . -url http://127.0.0.1:8080/plaza -n 100 -d 60s
 //	go run . -url ... -n 100 -d 60s -max-kbps 25 -min-hz 19   # exit 1 if over
+//	go run . -url ... -avatars 10   # bots share 10 custom avatars (v0.2 M9.12)
 //
 // Each bot runs the real join flow (Ed25519 challenge, token, WebSocket,
 // Hello), sends Input at the tick rate and Ping at 1 Hz, and acks every
-// snapshot so the server sends deltas, like the client does.
+// snapshot so the server sends deltas, like the client does. With -avatars
+// they also share custom avatars like the app (HEAD, then PUT with the
+// session token, "sha256:<hex>" in the Hello) and fetch each other's.
 package main
 
 import (
@@ -15,7 +18,10 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/binary"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -27,6 +33,7 @@ import (
 	"net/url"
 	"os"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -54,6 +61,8 @@ type options struct {
 	idleFrac float64
 	pid      int
 	maxCores float64
+	avatars  int
+	files    [][]byte // -avatars: the shared files
 }
 
 func run(args []string, stdout, stderr io.Writer) int {
@@ -71,6 +80,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fl.BoolVar(&o.jsonOut, "json", false, "print the report as JSON")
 	fl.IntVar(&o.pid, "pid", 0, "server process to measure CPU of (Linux, same machine)")
 	fl.Float64Var(&o.maxCores, "max-cores", 0, "fail if the server uses more CPU cores than this; needs -pid")
+	fl.IntVar(&o.avatars, "avatars", 0, "bots share this many distinct custom avatars (needs [avatars] on the server)")
 	if err := fl.Parse(args); err != nil {
 		return 2
 	}
@@ -80,6 +90,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	o.url = u
+	for i := range o.avatars {
+		o.files = append(o.files, avatarFile(i))
+	}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -110,6 +123,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 		fmt.Fprintf(stderr, "loadbot: %d of %d bots could not join\n", f, o.n)
 		return 1
+	}
+	if o.avatars > 0 {
+		rep := checkAvatars(ctx, bots, &o)
+		fmt.Fprintf(stdout, "shared avatars: %d of %d in the room, %d fetched\n", rep.seen, min(o.avatars, o.n), rep.fetched)
+		if rep.err != nil {
+			fmt.Fprintln(stderr, "FAIL:", rep.err)
+			return 1
+		}
 	}
 	time.Sleep(2 * time.Second) // let deltas settle after the last join
 	for _, b := range bots {
@@ -281,8 +302,14 @@ func (b *bot) join(ctx context.Context, o *options) error {
 	}
 	conn.SetReadLimit(64 << 10)
 	b.conn = conn
+	var avatar string
+	if len(o.files) > 0 {
+		if avatar, err = shareAvatar(ctx, origin, v, o.files[b.id%len(o.files)]); err != nil {
+			return err
+		}
+	}
 	fb := flatbuffers.NewBuilder(256)
-	hello := protogo.EncodeHello(fb, protogo.Hello{Name: fmt.Sprintf("bot-%03d", b.id), ClientVersion: "loadbot"})
+	hello := protogo.EncodeHello(fb, protogo.Hello{Name: fmt.Sprintf("bot-%03d", b.id), AvatarURL: avatar, ClientVersion: "loadbot"})
 	if err := conn.Write(dctx, websocket.MessageBinary, hello); err != nil {
 		return err
 	}
@@ -424,4 +451,101 @@ func (b *bot) read(ctx context.Context) {
 			b.errs.Add(1)
 		}
 	}
+}
+
+// avatarFile is a small rigged GLB, different for each i: the smallest file
+// the server's avatar budget check accepts.
+func avatarFile(i int) []byte {
+	js := []byte(fmt.Sprintf(`{"asset":{"version":"2.0"},"nodes":[{"name":"hips"}],"skins":[{"joints":[0]}],"extras":{"bot":%d}}`, i))
+	for len(js)%4 != 0 {
+		js = append(js, ' ')
+	}
+	var b bytes.Buffer
+	b.WriteString("glTF")
+	_ = binary.Write(&b, binary.LittleEndian, uint32(2))
+	_ = binary.Write(&b, binary.LittleEndian, uint32(20+len(js)))
+	_ = binary.Write(&b, binary.LittleEndian, uint32(len(js)))
+	_ = binary.Write(&b, binary.LittleEndian, uint32(0x4E4F534A)) // "JSON"
+	b.Write(js)
+	return b.Bytes()
+}
+
+// shareAvatar does what the app does at join: HEAD the file's address on
+// the session's avatars endpoint and PUT it only when missing. Returns the
+// Hello's avatar ref.
+func shareAvatar(ctx context.Context, origin string, session map[string]any, file []byte) (string, error) {
+	base, _ := session["avatars"].(string)
+	if base == "" {
+		return "", errors.New("the server does not share avatars (no [avatars] in its wsd.toml)")
+	}
+	sum := sha256.Sum256(file)
+	id := hex.EncodeToString(sum[:])
+	u := origin + base + id
+	head, err := http.NewRequestWithContext(ctx, http.MethodHead, u, nil)
+	if err != nil {
+		return "", err
+	}
+	resp, err := http.DefaultClient.Do(head)
+	if err != nil {
+		return "", err
+	}
+	resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		put, _ := http.NewRequestWithContext(ctx, http.MethodPut, u, bytes.NewReader(file))
+		tok, _ := session["token"].(string)
+		put.Header.Set("Authorization", "Bearer "+tok)
+		put.Header.Set("Content-Type", "model/gltf-binary")
+		if resp, err = http.DefaultClient.Do(put); err != nil {
+			return "", err
+		}
+		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusOK {
+			return "", fmt.Errorf("avatar upload: %d %s", resp.StatusCode, bytes.TrimSpace(msg))
+		}
+	} else if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("avatar HEAD: %d", resp.StatusCode)
+	}
+	return "sha256:" + id, nil
+}
+
+type avatarReport struct {
+	seen, fetched int
+	err           error
+}
+
+// checkAvatars reads the shared avatar refs the last bot's Welcome listed
+// (everyone before it) and fetches each once, as a client would.
+func checkAvatars(ctx context.Context, bots []*bot, o *options) avatarReport {
+	var r avatarReport
+	last := bots[len(bots)-1]
+	refs := map[string]bool{}
+	for _, u := range last.w.Users {
+		if id, ok := strings.CutPrefix(u.AvatarURL, "sha256:"); ok {
+			refs[id] = true
+		}
+	}
+	r.seen = len(refs)
+	if want := min(o.avatars, o.n-1); r.seen < want {
+		r.err = fmt.Errorf("the room shows %d shared avatars, want %d", r.seen, want)
+		return r
+	}
+	origin := o.url.Scheme + "://" + o.url.Host
+	for id := range refs {
+		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, origin+"/api/avatars/"+id, nil)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			r.err = err
+			return r
+		}
+		body, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		sum := sha256.Sum256(body)
+		if resp.StatusCode != http.StatusOK || hex.EncodeToString(sum[:]) != id {
+			r.err = fmt.Errorf("fetching avatar %s: %d, %d bytes", id[:12], resp.StatusCode, len(body))
+			return r
+		}
+		r.fetched++
+	}
+	return r
 }

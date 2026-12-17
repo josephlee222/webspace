@@ -151,6 +151,12 @@ TEST_CASE("Downloader: integrity and size checks", "[download]") {
     small.max_bytes = 4;
     Downloader d2(f.http, *f.cache, small);
     CHECK(get(d2, req("https://example.com/s.glb", {}, false)).status == DownloadStatus::TooLarge);
+
+    auto capped = req("https://example.com/s.glb", "tampered body");
+    capped.max_bytes = 8;  // a shared avatar's limit: tighter than the options'
+    CHECK(get(d, capped).status == DownloadStatus::TooLarge);
+    capped.max_bytes = 64;
+    CHECK(get(d, capped).ok());
 }
 
 TEST_CASE("Downloader: HTTP errors and retries", "[download]") {

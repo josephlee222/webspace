@@ -11,7 +11,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"strings"
 	"time"
 	"unicode"
@@ -23,6 +22,7 @@ import (
 	protogo "github.com/josephlee222/webspace/proto/go"
 	"github.com/josephlee222/webspace/proto/go/wsproto"
 	"github.com/josephlee222/webspace/server/internal/auth"
+	"github.com/josephlee222/webspace/server/internal/avatars"
 	"github.com/josephlee222/webspace/server/internal/room"
 )
 
@@ -33,7 +33,7 @@ const (
 	IdleTimeout    = 30 * time.Second // clients Ping at 1 Hz
 	WriteTimeout   = 5 * time.Second
 	MaxNameRunes   = 32
-	MaxAvatarURL   = 512
+	MaxBuiltinName = 32
 	DefaultName    = "Guest"
 	closeGoingAway = websocket.StatusGoingAway
 )
@@ -50,6 +50,7 @@ type Handler struct {
 	banned     func(key string) bool
 	trustProxy bool
 	perIP      *ipLimiter
+	shared     bool
 }
 
 // Config wires a Handler.
@@ -61,6 +62,9 @@ type Config struct {
 	Banned        func(key string) bool // wsd.toml bans; nil: none
 	MaxConnsPerIP int
 	TrustProxy    bool // take the client address from X-Forwarded-For
+	// SharedAvatars passes "sha256:<hex>" avatar refs on (this server
+	// keeps shared avatars, internal/avatars); otherwise they become "".
+	SharedAvatars bool
 }
 
 // New creates a Handler.
@@ -73,7 +77,7 @@ func New(c Config) *Handler {
 	}
 	return &Handler{
 		log: c.Log, auth: c.Auth, rooms: c.Rooms, spaces: c.Spaces, banned: c.Banned,
-		trustProxy: c.TrustProxy, perIP: newIPLimiter(c.MaxConnsPerIP),
+		trustProxy: c.TrustProxy, perIP: newIPLimiter(c.MaxConnsPerIP), shared: c.SharedAvatars,
 	}
 }
 
@@ -128,7 +132,7 @@ func (h *Handler) serve(ctx context.Context, conn *websocket.Conn, claims auth.C
 		}
 		return
 	}
-	c := room.NewClient(claims.Key, cleanName(hello.Name), cleanAvatarURL(hello.AvatarURL), 0)
+	c := room.NewClient(claims.Key, cleanName(hello.Name), cleanAvatarRef(hello.AvatarURL, h.shared), 0)
 	rm, err := h.rooms.Join(sp, c)
 	if err != nil {
 		reason := wsproto.KickReasonServerShutdown
@@ -278,15 +282,26 @@ func cleanName(n string) string {
 	return n
 }
 
-// cleanAvatarURL keeps only short absolute http(s) URLs; anything else means
-// "default avatar".
-func cleanAvatarURL(s string) string {
-	if s == "" || len(s) > MaxAvatarURL {
-		return ""
+// cleanAvatarRef keeps the avatar refs clients can show; anything else
+// means "default avatar":
+//
+//	builtin:<name>   one of the app's own avatars (lowercase letters, digits, _ and -)
+//	sha256:<hex>     an avatar shared through this server's /api/avatars
+//	                 (only when shared avatars are on)
+func cleanAvatarRef(s string, shared bool) string {
+	if name, ok := strings.CutPrefix(s, "builtin:"); ok {
+		if name == "" || len(name) > MaxBuiltinName {
+			return ""
+		}
+		for _, c := range name {
+			if (c < 'a' || c > 'z') && (c < '0' || c > '9') && c != '_' && c != '-' {
+				return ""
+			}
+		}
+		return s
 	}
-	u, err := url.Parse(s)
-	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
-		return ""
+	if id, ok := strings.CutPrefix(s, avatars.Ref); ok && shared && avatars.ValidID(id) {
+		return s
 	}
-	return s
+	return ""
 }

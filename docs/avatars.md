@@ -79,10 +79,53 @@ Settings > Avatar stores `custom:<sha256>` for an imported avatar.
   in a room. Baking once at load (about 330 frames of 8 clips) gives plain
   animations; a room full of imported avatars costs what built-in ones do.
 
-## Sharing
+## Sharing (v0.2 M9-B)
 
-Others in a room still see you as a built-in avatar. Sharing your imported
-avatar through each space's own server is v0.2 M9-B.
+There is no central avatar service: each space's own server (wsd) keeps
+the avatars of the people who visit it, when its `wsd.toml` has
+`[avatars] enabled = true` (see [hosting](hosting.md#shared-avatars)).
+
+1. **Join.** The session answer names the server's avatar endpoint
+   (`"avatars": "/api/avatars/"`) when it shares avatars. The app only
+   uses an endpoint on the session's own origin, so the room token never
+   goes anywhere else.
+2. **Upload** (`RoomClient::share_avatar`, core, on the room thread before
+   the socket opens): `HEAD /api/avatars/<sha256>`; only a 404 sends the
+   file, `PUT` with `Authorization: Bearer <room session token>`. A server
+   gets each file once, however many people wear it.
+3. **Hello.** The app says `avatar_url = "sha256:<hex>"`; the protocol
+   schema is unchanged. When the server doesn't share avatars, or refused
+   the file, the Hello says `builtin:ada` and the join goes on.
+   `PresenceSync.avatar_share()` says which (`shared`, `unsupported`,
+   `refused` with the server's reason, `failed`).
+4. **Fetch** (`SharedAvatars`): others fetch `/api/avatars/<hex>` through
+   the asset cache, which checks the bytes against the hash (a server can't
+   swap the file) and keeps it for next time, at most 8 MB. The file gets
+   the same budget check and build as an import, on a worker thread.
+   Anything that fails leaves the built-in stand-in on for the session.
+
+The server checks every upload too (`server/internal/avatars`): the token,
+the hash, the same budget (`gltfstat.ReadAvatar`, which reads only the
+JSON and image headers), a disk quota with least-recently-used eviction,
+and a rate limit per person and per address.
+
+### Who wears what
+
+Someone who shares an avatar wears a **built-in stand-in** (picked from
+their key, so the same person always gets the same one) until theirs is
+built, and whenever it shouldn't show:
+
+- **Settings > You > Show custom avatars**: Everyone (default), People who
+  chatted (whose messages you saw in a room this session), No one.
+  Muted people always wear their stand-in.
+- Only the **12 nearest** people **within 25 m** wear their own
+  (`PresenceSync.MAX_CUSTOM`, `CUSTOM_RANGE_M`, with 2 m of hysteresis).
+  Built avatars of people further than 40 m are let go; the cache brings
+  them back.
+
+A change of avatar while in a room joins the room again, since the room
+learns avatars at join. Built-in picks now reach others too: wsd used to
+drop every `avatar_url` that was not an http(s) URL, so everyone saw Ada.
 
 ## Tests
 
@@ -92,4 +135,7 @@ joints in centimetres, one over every budget, one with no skeleton) into
 `client/tests/fixtures/avatars` (`python tools/build.py assets`). No
 third-party model files are committed. `test_avatar_retarget.gd` checks
 every limb of each test avatar points within 3° of the built-in rig's
-through walk, wave and sit.
+through walk, wave and sit. `test_shared_avatars.gd` runs two people in a
+room on a real wsd with `[avatars]` on; `server/internal/avatars` and
+`cmd/wsd/avatars_test.go` test the server side, and the CI load test runs
+100 bots sharing 10 avatars (`loadbot -avatars 10`).

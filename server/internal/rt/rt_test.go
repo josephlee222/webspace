@@ -23,17 +23,28 @@ func TestCleanName(t *testing.T) {
 	}
 }
 
-func TestCleanAvatarURL(t *testing.T) {
-	for in, want := range map[string]string{
-		"https://a.example/x.glb":                      "https://a.example/x.glb",
-		"http://lan.local/x.glb":                       "http://lan.local/x.glb",
-		"file:///etc/passwd":                           "",
-		"javascript:alert(1)":                          "",
-		"/relative.glb":                                "",
-		"https://" + strings.Repeat("a", MaxAvatarURL): "",
+func TestCleanAvatarRef(t *testing.T) {
+	sha := strings.Repeat("ab", 32)
+	for _, c := range []struct {
+		in     string
+		shared bool
+		want   string
+	}{
+		{"builtin:bo", false, "builtin:bo"},
+		{"builtin:ada_2-x", false, "builtin:ada_2-x"},
+		{"builtin:", false, ""},
+		{"builtin:Bo", false, ""},
+		{"builtin:../x", false, ""},
+		{"builtin:" + strings.Repeat("a", MaxBuiltinName+1), false, ""},
+		{"sha256:" + sha, true, "sha256:" + sha},
+		{"sha256:" + sha, false, ""}, // this server keeps no avatars
+		{"sha256:" + strings.ToUpper(sha), true, ""},
+		{"sha256:abc", true, ""},
+		{"https://a.example/x.glb", true, ""}, // apps fetch only from the space's own server
+		{"javascript:alert(1)", true, ""},
 	} {
-		if got := cleanAvatarURL(in); got != want {
-			t.Errorf("cleanAvatarURL(%q) = %q", in, got)
+		if got := cleanAvatarRef(c.in, c.shared); got != c.want {
+			t.Errorf("cleanAvatarRef(%q, %v) = %q, want %q", c.in, c.shared, got, c.want)
 		}
 	}
 }

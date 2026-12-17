@@ -77,6 +77,10 @@ type Service struct {
 	// Banned, when set, refuses keys at verify (wsd.toml bans and bans
 	// issued at runtime).
 	Banned func(key string) bool
+	// Avatars, when set, is the path where this server shares avatars
+	// (internal/avatars); verify answers carry it as "avatars" so apps
+	// know they can upload theirs and fetch others'.
+	Avatars string
 
 	mu      sync.Mutex
 	pending map[string]pending
@@ -222,9 +226,11 @@ func (s *Service) handleVerify(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusInternalServerError, CodeBadRequest, "cannot issue token")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
-		"token": tok, "expires_in": int(TokenTTL.Seconds()), "room": RoomURL(r),
-	})
+	answer := map[string]any{"token": tok, "expires_in": int(TokenTTL.Seconds()), "room": RoomURL(r)}
+	if s.Avatars != "" {
+		answer["avatars"] = s.Avatars
+	}
+	writeJSON(w, http.StatusOK, answer)
 }
 
 // admit applies the space's access mode. It returns an error code and

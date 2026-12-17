@@ -40,6 +40,11 @@ const ENTRIES := [
 	{key = UserSettings.DISPLAY_NAME, default = "Guest", section = "You", group = "Profile", kind = Kind.TEXT, name = "DisplayName",
 		label = "Display name", help = "Others in a space see this name.", max_length = 32, fallback_to_default = true},
 	{key = UserSettings.AVATAR, default = "ada", section = "You", group = "Profile", kind = Kind.CHOICE, label = "Avatar", options = &"avatars"},
+	# Others' own avatars, shared through each space's server (v0.2 M9.11).
+	{key = UserSettings.SHOW_CUSTOM_AVATARS, default = "everyone", section = "You", group = "Other people", kind = Kind.CHOICE,
+		name = "ShowCustomAvatars", label = "Show custom avatars", values = ["everyone", "chatted", "nobody"],
+		labels = ["Everyone", "People who chatted", "No one"],
+		help = "The 12 nearest people within 25 m wear their own. Everyone else wears a built-in avatar."},
 	# Display
 	{key = UserSettings.THEME, default = "dark", section = "Display", group = "Appearance", kind = Kind.CHOICE, label = "Theme",
 		values = UiTokens.SCHEME_IDS, labels = UiTokens.SCHEME_LABELS},

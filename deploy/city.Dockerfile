@@ -40,14 +40,15 @@ RUN python3 samples/city/generate.py \
  && rm -rf samples/city/*.glb
 
 FROM --platform=$BUILDPLATFORM golang:1.27 AS build
-ARG TARGETOS TARGETARCH VERSION=0.1.0-dev
+ARG TARGETOS TARGETARCH VERSION=
 WORKDIR /src/server
+COPY VERSION /src/VERSION
 COPY proto/go /src/proto/go
 COPY server/go.mod server/go.sum ./
 RUN go mod download
 COPY server/ .
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/wsd ./cmd/wsd
+RUN v="${VERSION:-$(cat /src/VERSION)}" && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
+    go build -trimpath -ldflags "-s -w -X main.version=${v}" -o /out/wsd ./cmd/wsd
 
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/wsd /usr/local/bin/wsd

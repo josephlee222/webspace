@@ -1,5 +1,6 @@
 # Only what deploy/city.Dockerfile copies.
 *
+!VERSION
 !server/
 !proto/go/
 !samples/city/

@@ -33,6 +33,9 @@ var bottom_clearance := 0.0:
 			bottom_clearance = value
 			changed.emit()
 
+## Drag to scroll for every ScrollContainer on touch screens.
+var scroller: TouchScroller
+
 ## True after a key or gamepad press, false after a tap or click.
 var keyboard_nav := false
 
@@ -48,6 +51,8 @@ var _return_focus := {}  # overlay instance id -> id of the Control focused befo
 
 func _ready() -> void:
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
+	scroller = TouchScroller.new()
+	add_child(scroller)
 
 
 func _input(event: InputEvent) -> void:

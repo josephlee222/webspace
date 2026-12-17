@@ -6,6 +6,7 @@ extends HBoxContainer
 signal toggled(on: bool)
 
 var check: CheckButton
+var _down := false
 
 
 func _init(title := "", on := false, hint := "") -> void:
@@ -26,11 +27,20 @@ func _init(title := "", on := false, hint := "") -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
+## Flips on release, like a button: a finger that slides off (or starts
+## scrolling the list, TouchScroller) leaves the switch as it was.
 func _gui_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
-	if mb and mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
-		check.button_pressed = not check.button_pressed
+	if mb and mb.button_index == MOUSE_BUTTON_LEFT:
+		if mb.pressed:
+			_down = true
+		elif _down:
+			_down = false
+			if Rect2(Vector2.ZERO, size).has_point(mb.position):
+				check.button_pressed = not check.button_pressed
 		accept_event()
+	elif event is InputEventMouseMotion and _down and not Rect2(Vector2.ZERO, size).has_point(event.position):
+		_down = false
 
 
 var on: bool:

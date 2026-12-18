@@ -230,7 +230,7 @@ type handlerOptions struct {
 // everything else to the site.
 func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler, *room.Manager, error) {
 	rtc := o.Realtime
-	rooms := room.NewManager(log, room.Options{})
+	rooms := room.NewManager(log, room.Options{Logic: h.Logic})
 	sessions := auth.New(log, auth.RulesFunc(func(p string) (config.Space, bool) {
 		sp, _, ok := h.Lookup(p)
 		return sp, ok

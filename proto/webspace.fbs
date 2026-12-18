@@ -18,7 +18,14 @@ enum ProtocolVersion : ushort {
   /// M0: Ping/Pong only.
   V1 = 1,
   /// M4: presence and chat (the full v1 message set).
-  Current = 2,
+  V2 = 2,
+  /// M10: space logic (LogicInput, LogicState, LogicEffect).
+  ///
+  /// Version 3 only appends to version 2, so a client writes V2 on its
+  /// Hello envelope (every v2 server reads it) and names the newest version
+  /// it understands in Hello.protocol; Welcome.protocol says which one the
+  /// server uses with it. Servers send logic messages only at version 3.
+  Current = 3,
 }
 
 /// Client-to-server clock and latency probe, sent at 1 Hz.
@@ -92,6 +99,8 @@ table Hello {
   avatar_url: string;
   /// Client build, for logs: "0.4.0 (android)".
   client_version: string;
+  /// Newest ProtocolVersion the client understands (0: the envelope's).
+  protocol: ushort;
 }
 
 table UserInfo {
@@ -115,6 +124,8 @@ table Welcome {
   max_speed: float;
   users: [UserInfo];
   snapshot: Snapshot;
+  /// ProtocolVersion the server uses with this client (0 from a v2 server).
+  protocol: ushort;
 }
 
 /// The client's own avatar, 20 times a second.
@@ -204,6 +215,128 @@ table Error {
   message: string;
 }
 
+// ---------------------------------------------------------------------------
+// Space logic (version 3, docs/logic.md). The room runs the rules; apps send
+// what the visitor did and draw the state the room sends back. Values of
+// logic variables are JSON text (numbers, true/false, text, lists, maps).
+// ---------------------------------------------------------------------------
+
+enum LogicInputKind : ubyte {
+  Unknown = 0,
+  /// Pressed an interactable (target).
+  Interact,
+  /// Pressed a button (button, value) on a pane (target).
+  PaneButton,
+}
+
+/// Client to server: the visitor did something. Zone entries are never sent:
+/// the room works them out from positions.
+table LogicInput {
+  kind: LogicInputKind;
+  target: string;
+  button: string;
+  /// At most 64 bytes.
+  value: string;
+}
+
+/// One named value: a variable, a player variable or a pane data key.
+table LogicValue {
+  name: string;
+  /// The value as JSON.
+  json: string;
+}
+
+/// Public player variables of one player.
+table LogicPlayer {
+  id: uint;
+  vars: [LogicValue];
+}
+
+table LogicMachine {
+  name: string;
+  state: string;
+}
+
+table LogicTimer {
+  name: string;
+  running: bool;
+  /// When it ends, on the server clock (Welcome/Pong server_time_us).
+  end_us: ulong;
+}
+
+table LogicThing {
+  name: string;
+  visible: bool = true;
+  /// A move: where to (metres, relative to the scene's own placement), over
+  /// move_seconds from move_start_us. has_pos false: never moved.
+  has_pos: bool;
+  pos: Vec3;
+  move_seconds: float;
+  move_start_us: ulong;
+  /// Playing animation ("" for none), from anim_start_us.
+  anim: string;
+  loop: bool;
+  anim_start_us: ulong;
+}
+
+table LogicLight {
+  name: string;
+  on: bool = true;
+  /// "#rrggbb", or "" for the scene's colour.
+  color: string;
+  /// has_energy false: the scene's energy.
+  has_energy: bool;
+  energy: float;
+}
+
+table LogicPane {
+  name: string;
+  visible: bool;
+  /// A personal pane: only this client sees it, as a sheet.
+  personal: bool;
+  /// The pane's whole data (replaces what the client had).
+  data: [LogicValue];
+}
+
+/// Server to client: logic state. full replaces everything the client knew
+/// (sent after Welcome); otherwise only what changed, after a snapshot.
+table LogicState {
+  full: bool;
+  vars: [LogicValue];
+  players: [LogicPlayer];
+  /// Players whose variables to forget (they left).
+  gone: [uint];
+  machines: [LogicMachine];
+  timers: [LogicTimer];
+  things: [LogicThing];
+  lights: [LogicLight];
+  panes: [LogicPane];
+  /// The room's logic stopped (a limit was hit); state stays as it is.
+  paused: bool;
+}
+
+enum LogicEffectKind : ubyte {
+  Unknown = 0,
+  /// A short notice (text), labelled with the space's name.
+  Toast,
+  /// A chat line from the space (text).
+  Chat,
+  /// Play a sound of logic.json (name).
+  Sound,
+  /// Move to a spawn point of the scene (name).
+  Teleport,
+  /// Offer a portal (url, text = title) on the portal card.
+  Portal,
+}
+
+/// Server to client: a one-off happening, for everyone or this client.
+table LogicEffect {
+  kind: LogicEffectKind;
+  text: string;
+  name: string;
+  url: string;
+}
+
 union Message {
   Ping,
   Pong,
@@ -218,6 +351,9 @@ union Message {
   Emote,
   Kick,
   Error,
+  LogicInput,
+  LogicState,
+  LogicEffect,
 }
 
 table Envelope {

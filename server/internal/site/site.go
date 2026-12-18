@@ -35,6 +35,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/manifest"
 	"github.com/josephlee222/webspace/server/internal/rootfs"
+	"github.com/josephlee222/webspace/server/internal/space"
 	"github.com/josephlee222/webspace/server/internal/static"
 )
 
@@ -44,6 +45,7 @@ const WellKnownPath = "/.well-known/webspace"
 // Space is one served space.
 type Space struct {
 	config.Space
+	dir      string // the space folder on disk
 	files    *static.Handler
 	manifest *manifest.Source
 	key      string // path + folder, identifies the space across reloads
@@ -109,6 +111,21 @@ func (s *Site) Lookup(path string) (config.Space, *manifest.Manifest, bool) {
 		return sp.Space, nil, true
 	}
 	return sp.Space, m, true
+}
+
+// Logic loads the logic of the space served at path (space.json "logic"
+// and logic/rules.json): nil without logic, and the problems when its files
+// have any. Rooms call it when they open, so edits apply to the next room.
+func (s *Site) Logic(path string) (*logic.Program, []string) {
+	sp, ok := s.reg.Load().byPath[path]
+	if !ok {
+		return nil, nil
+	}
+	p, problems, err := space.LoadLogic(sp.dir)
+	if err != nil {
+		return nil, []string{err.Error()}
+	}
+	return p, problems
 }
 
 // Banned reports whether wsd.toml bans key ([realtime] banned).
@@ -194,6 +211,7 @@ func openSpace(r config.Resolved, key string) (*Space, error) {
 	}
 	return &Space{
 		Space:    r.Space,
+		dir:      r.Root,
 		files:    static.FromFS(root).Hide(logic.RulesDir), // rules and answers stay on the server
 		manifest: manifest.NewSource(root),
 		key:      key,

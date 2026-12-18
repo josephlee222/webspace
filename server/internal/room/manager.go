@@ -148,6 +148,9 @@ type Detail struct {
 	Space    string `json:"space"`
 	Instance uint16 `json:"instance"`
 	Users    []User `json:"users"`
+	// Logic is the room's logic status: "" (none), "on", "off: ..." or
+	// "paused: ...".
+	Logic string `json:"logic,omitempty"`
 }
 
 // Details lists the open rooms with their members, sorted by space and
@@ -166,7 +169,7 @@ func (m *Manager) Details() []Detail {
 		select {
 		case users := <-ch:
 			if users != nil {
-				out = append(out, Detail{Space: r.space.Path, Instance: r.instance, Users: users})
+				out = append(out, Detail{Space: r.space.Path, Instance: r.instance, Users: users, Logic: r.LogicStatus()})
 			}
 		case <-r.exited:
 		}

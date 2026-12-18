@@ -34,8 +34,16 @@ func startServer(t *testing.T) *httptest.Server {
 
 func startServerWith(t *testing.T, o handlerOptions) *httptest.Server {
 	t.Helper()
+	return startServerFiles(t, o, nil)
+}
+
+// startServerFiles serves the test plaza with files written over it (paths
+// relative to the data folder).
+func startServerFiles(t *testing.T, o handlerOptions, files map[string]string) *httptest.Server {
+	t.Helper()
 	dir := t.TempDir()
 	testspace.Space(t, dir, "plaza", "Plaza")
+	testspace.Write(t, dir, files)
 	log := slog.New(slog.DiscardHandler)
 	h, err := site.New(log, "", dir)
 	if err != nil {

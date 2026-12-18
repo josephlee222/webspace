@@ -68,8 +68,22 @@ func (rcv *Hello) ClientVersion() []byte {
 }
 
 // / Client build, for logs: "0.4.0 (android)".
+// / Newest ProtocolVersion the client understands (0: the envelope's).
+func (rcv *Hello) Protocol() uint16 {
+	o := flatbuffers.UOffsetT(rcv._tab.Offset(10))
+	if o != 0 {
+		return rcv._tab.GetUint16(o + rcv._tab.Pos)
+	}
+	return 0
+}
+
+// / Newest ProtocolVersion the client understands (0: the envelope's).
+func (rcv *Hello) MutateProtocol(n uint16) bool {
+	return rcv._tab.MutateUint16Slot(10, n)
+}
+
 func HelloStart(builder *flatbuffers.Builder) {
-	builder.StartObject(3)
+	builder.StartObject(4)
 }
 func HelloAddName(builder *flatbuffers.Builder, name flatbuffers.UOffsetT) {
 	builder.PrependUOffsetTSlot(0, flatbuffers.UOffsetT(name), 0)
@@ -79,6 +93,9 @@ func HelloAddAvatarUrl(builder *flatbuffers.Builder, avatarUrl flatbuffers.UOffs
 }
 func HelloAddClientVersion(builder *flatbuffers.Builder, clientVersion flatbuffers.UOffsetT) {
 	builder.PrependUOffsetTSlot(2, flatbuffers.UOffsetT(clientVersion), 0)
+}
+func HelloAddProtocol(builder *flatbuffers.Builder, protocol uint16) {
+	builder.PrependUint16Slot(3, protocol, 0)
 }
 func HelloEnd(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
 	return builder.EndObject()

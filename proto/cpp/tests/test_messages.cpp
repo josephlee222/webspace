@@ -70,6 +70,40 @@ TEST_CASE("Go-encoded Welcome decodes in C++", "[proto][golden]") {
     CHECK(s->avatars()->Get(1)->pos().x() == 65535);
     REQUIRE(s->removed()->size() == 2);
     CHECK(s->removed()->Get(1) == 5);
+    CHECK(w->protocol() == 3);
+}
+
+// proto/testdata/golden_logic_state.hex is written by the Go test
+// TestGoldenLogicState from goldenLogicState() in proto/go/logic_test.go.
+TEST_CASE("Go-encoded LogicState decodes in C++", "[proto][golden]") {
+    const auto bytes = read_hex(WEBSPACE_PROTO_TESTDATA "/golden_logic_state.hex");
+    REQUIRE(!bytes.empty());
+    const auto* env = verified(bytes.data(), bytes.size());
+    REQUIRE(env != nullptr);
+    const auto* s = env->message_as_LogicState();
+    REQUIRE(s != nullptr);
+    CHECK(s->full());
+    CHECK(s->paused());
+    REQUIRE(s->vars()->size() == 2);
+    CHECK(s->vars()->Get(1)->name()->str() == "names");
+    CHECK(s->vars()->Get(1)->json()->str() == R"(["a","b"])");
+    REQUIRE(s->players()->size() == 2);
+    CHECK(s->players()->Get(0)->id() == 7);
+    CHECK(s->players()->Get(0)->vars()->Get(0)->json()->str() == "500");
+    CHECK(s->gone()->Get(0) == 4);
+    CHECK(s->machines()->Get(0)->state()->str() == "asking");
+    CHECK(s->timers()->Get(0)->end_us() == 1700000020000000ULL);
+    CHECK_FALSE(s->timers()->Get(1)->running());
+    const auto* gate = s->things()->Get(0);
+    CHECK_FALSE(gate->visible());
+    CHECK(gate->has_pos());
+    CHECK(gate->pos()->y() == 3.0f);
+    CHECK(gate->anim()->str() == "Open");
+    CHECK(s->things()->Get(1)->visible());  // default true
+    CHECK(s->lights()->Get(0)->color()->str() == "#ffd9a0");
+    CHECK(s->lights()->Get(0)->energy() == 2.5f);
+    CHECK(s->lights()->Get(1)->on());
+    CHECK(s->panes()->Get(1)->personal());
 }
 
 TEST_CASE("Input and Snapshot round-trip in C++", "[proto]") {

@@ -19,10 +19,12 @@ go run . -url ... -n 100 -d 60s -max-kbps 25 -min-hz 19 -pid <wsd pid> -max-core
 | `-max-logic-kbps` | fail when a bot receives more logic traffic (LogicState, LogicEffect) or none at all |
 | `-json` | machine-readable report |
 
-Bots speak protocol 3. `testdata/logicroom` is the logic room CI uses (no
-scene file: bots never download one):
+Bots speak protocol 3. `testdata/logicroom` is the logic room CI uses. Its
+scene is an empty glTF that `testdata/make_scene.py` writes (`.glb` files are
+Git LFS, so it is not committed):
 
 ```
+python3 testdata/make_scene.py testdata/logicroom/scene.glb
 go run . -url http://127.0.0.1:8080/logicroom -n 100 -d 30s -press 'pane_button:vote:choice:a|b|c' -max-logic-kbps 2
 ```
 

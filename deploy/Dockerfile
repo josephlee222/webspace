@@ -28,7 +28,7 @@ RUN git init -q meshoptimizer && git -C meshoptimizer fetch -q --depth 1 https:/
  && out/gltfpack -v
 
 # Generated and packed on the build host: the output is the same on every arch.
-FROM --platform=$BUILDPLATFORM python:3.13-slim AS samples
+FROM --platform=$BUILDPLATFORM python:3.15-slim AS samples
 COPY --from=gltfpack /b/out/gltfpack /usr/local/bin/gltfpack
 ENV GLTFPACK=/usr/local/bin/gltfpack
 WORKDIR /src

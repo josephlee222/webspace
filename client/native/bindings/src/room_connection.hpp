@@ -67,13 +67,30 @@ public:
     void send_chat(const godot::String& text);
     void send_emote(int64_t id);
     void submit_password(const godot::String& password);
+    // Space logic (protocol v3): kind "interact" (target = interactable) or
+    // "pane_button" (target = pane, button, value). False when the room does
+    // not speak logic or the press is malformed; the room may still refuse
+    // it (an error event).
+    bool send_logic_input(const godot::String& kind, const godot::String& target, const godot::String& button,
+                          const godot::String& value);
+    // True once the room's Welcome said it speaks logic (v3 and up).
+    bool has_logic() const;
 
     // Events since the last call, oldest first. Each is a Dictionary with
     // "type": state {state, message} | welcome {id, instance, tick_rate,
     // users} | join {user} | leave {id} | chat {id, text} | emote {id, emote}
     // | error {code, message} | kicked {code, message} | correction
-    // {position, velocity, rotation, anim, flags}. A user is {id, name,
-    // avatar_url, key}.
+    // {position, velocity, rotation, anim, flags} | logic {full, paused,
+    // vars, players, gone, machines, timers, things, lights, panes} |
+    // logic_effect {kind, text, name, url}. A user is {id, name, avatar_url,
+    // key}; welcome also has protocol. In logic, values are parsed JSON and
+    // times are server-clock Unix milliseconds (get_server_time_ms): vars
+    // {name: value}, players {id: {name: value}}, gone [id], machines {name:
+    // state}, timers {name: {running, end_ms}}, things {name: {visible,
+    // moved, position, move_seconds, move_start_ms, anim, loop,
+    // anim_start_ms}}, lights {name: {on, color, energy (-1: the scene
+    // value)}}, panes {name: {visible, personal, data {key: value}}}. Only
+    // what changed, unless full.
     godot::Array poll();
     // Remote avatars now, interpolated: [{id, position, velocity, rotation,
     // anim, flags}], sorted by id.
@@ -112,6 +129,7 @@ private:
         bool teleport = false;
         std::vector<std::string> chats;
         std::vector<uint16_t> emotes;
+        std::vector<core::LogicInputData> logic;
         bool has_password = false;
         std::string password;
     };
@@ -138,6 +156,7 @@ private:
     int64_t clock_offset_us_ = 0;
     bool has_clock_ = false;
     uint8_t tick_rate_ = 20;
+    uint16_t room_protocol_ = 0;
     core::RoomStats stats_;
     std::string key_;
     std::string avatars_url_;

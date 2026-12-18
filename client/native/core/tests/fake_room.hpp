@@ -168,7 +168,7 @@ struct Frames {
         const auto snap = wp::CreateSnapshotDirect(fb, 1, 0, 0, &avatars, nullptr);
         std::vector<flatbuffers::Offset<wp::UserInfo>> users{wp::CreateUserInfoDirect(fb, id, "me", "", "k")};
         const wp::Aabb box(wp::Vec3(-256, -64, -256), wp::Vec3(256, 192, 256));
-        const auto w = wp::CreateWelcomeDirect(fb, id, 20, &box, 1000, 1, 10.0f, &users, snap);
+        const auto w = wp::CreateWelcomeDirect(fb, id, 20, &box, 1000, 1, 10.0f, &users, snap, 3);
         return finish(wp::Message::Welcome, w);
     }
 
@@ -184,6 +184,34 @@ struct Frames {
 
     std::vector<uint8_t> kick(wp::KickReason r) {
         return finish(wp::Message::Kick, wp::CreateKickDirect(fb, r, "bye"));
+    }
+
+    std::vector<uint8_t> welcome_v2(uint32_t id) {  // a v0.1 server: no protocol field
+        const auto snap = wp::CreateSnapshotDirect(fb, 1, 0, 0, nullptr, nullptr);
+        const wp::Aabb box(wp::Vec3(-256, -64, -256), wp::Vec3(256, 192, 256));
+        return finish(wp::Message::Welcome, wp::CreateWelcomeDirect(fb, id, 20, &box, 1000, 1, 10.0f, nullptr, snap));
+    }
+
+    std::vector<uint8_t> logic_state(bool full, const char* var, const char* json) {
+        std::vector<flatbuffers::Offset<wp::LogicValue>> vars{wp::CreateLogicValueDirect(fb, var, json)};
+        std::vector<flatbuffers::Offset<wp::LogicMachine>> machines{wp::CreateLogicMachineDirect(fb, "game", "asking")};
+        std::vector<flatbuffers::Offset<wp::LogicValue>> data{
+            wp::CreateLogicValueDirect(fb, "choices", R"(["a","b"])")};
+        std::vector<flatbuffers::Offset<wp::LogicPane>> panes{
+            wp::CreateLogicPaneDirect(fb, "answers", true, true, &data)};
+        const wp::Vec3 to(1, 2, 3);
+        std::vector<flatbuffers::Offset<wp::LogicThing>> things{
+            wp::CreateLogicThingDirect(fb, "gate", false, true, &to, 2.0f, 5000, "open", true, 6000)};
+        std::vector<flatbuffers::Offset<wp::LogicLight>> lights{
+            wp::CreateLogicLightDirect(fb, "lamps", true, "#ffcc00", false, 0)};
+        std::vector<uint32_t> gone{9};
+        const auto st = wp::CreateLogicStateDirect(fb, full, &vars, nullptr, &gone, &machines, nullptr, &things,
+                                                   &lights, &panes, false);
+        return finish(wp::Message::LogicState, st);
+    }
+
+    std::vector<uint8_t> logic_effect(wp::LogicEffectKind kind, const char* text) {
+        return finish(wp::Message::LogicEffect, wp::CreateLogicEffectDirect(fb, kind, text, "", ""));
     }
 
     std::vector<uint8_t> pong(uint64_t client, uint64_t server) {

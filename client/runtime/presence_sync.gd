@@ -29,6 +29,10 @@ signal kicked(message: String)
 ## M6.16): one of PROBLEM_KINDS, for the error catalogue. "ok" when it is
 ## over (joined again).
 signal problem(kind: String, message: String)
+## Space logic from the room (protocol v3): a "logic" or "logic_effect"
+## event of RoomConnection.poll(), for SpaceLogic. A "logic" event with full
+## true replaces everything known (each join sends one).
+signal logic_received(event: Dictionary)
 
 ## Every kind `problem` can carry (ErrorCatalog has an entry for each).
 ## Seconds in the background before the room is left.
@@ -80,6 +84,8 @@ var muted: Dictionary = {}
 
 var room: RefCounted  # RoomConnection
 var your_id := 0
+## The protocol version of the room's last Welcome: 3 and up speak space logic.
+var room_protocol := 0
 var state := "idle"
 
 var _users: Dictionary = {}  # id -> {id, name, avatar_url, key}
@@ -422,6 +428,7 @@ func _handle(e: Dictionary) -> void:
 						_report("not_allowed", e.message)
 		"welcome":
 			your_id = e.id
+			room_protocol = int(e.get("protocol", 2))
 			_users.clear()
 			for u: Dictionary in e.users:
 				_users[u.id] = u
@@ -469,6 +476,8 @@ func _handle(e: Dictionary) -> void:
 				avatar.global_position = e.position
 				avatar.velocity = e.velocity
 				avatar.reset_physics_interpolation()
+		"logic", "logic_effect":
+			logic_received.emit(e)
 		"error":
 			push_warning("room: %s" % e.message)
 

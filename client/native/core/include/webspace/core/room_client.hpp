@@ -19,6 +19,7 @@
 
 #include "webspace/core/http.hpp"
 #include "webspace/core/identity.hpp"
+#include "webspace/core/logic.hpp"
 #include "webspace/core/websocket.hpp"
 
 namespace webspace::core {
@@ -93,16 +94,19 @@ enum class RoomState {
 const char* to_string(RoomState s);
 
 struct RoomEvent {
-    enum class Type { State, Welcome, Join, Leave, Chat, Emote, Error, Kicked, Correction };
+    enum class Type { State, Welcome, Join, Leave, Chat, Emote, Error, Kicked, Correction, Logic, LogicEffect };
     Type type = Type::State;
-    RoomState state = RoomState::Idle;  // State
-    uint32_t id = 0;                    // Welcome: your id; Leave/Chat/Emote: user
-    int code = 0;                       // Error: ErrorCode; Kicked: KickReason; Emote: emote id
-    std::string text;                   // Chat text, Error/Kicked/State message
-    std::vector<RoomUser> users;        // Welcome: everyone (you included); Join: the newcomer
-    Pose pose;                          // Correction: where the server has you
-    uint16_t instance = 0;              // Welcome
-    uint8_t tick_rate = 0;              // Welcome
+    RoomState state = RoomState::Idle;         // State
+    uint32_t id = 0;                           // Welcome: your id; Leave/Chat/Emote: user
+    int code = 0;                              // Error: ErrorCode; Kicked: KickReason; Emote: emote id
+    std::string text;                          // Chat text, Error/Kicked/State message
+    std::vector<RoomUser> users;               // Welcome: everyone (you included); Join: the newcomer
+    Pose pose;                                 // Correction: where the server has you
+    uint16_t instance = 0;                     // Welcome
+    uint8_t tick_rate = 0;                     // Welcome
+    uint16_t protocol = 0;                     // Welcome: the version the room speaks with this client
+    std::shared_ptr<const LogicUpdate> logic;  // Logic (shared: never copied on the way out)
+    LogicEffectData effect;                    // LogicEffect
 };
 
 // Traffic counters for the debug menu (since start).
@@ -127,6 +131,10 @@ public:
     void teleported();                   // the next Input carries the teleport flag
     void chat(const std::string& text);  // trimmed by the server to 500 characters
     void emote(uint16_t id);
+    // Space logic (protocol v3): a press for the room. Refused (false) when
+    // the room does not speak logic, the names are too long or too many
+    // presses wait already; the room rate-limits them too.
+    bool logic_input(const LogicInputData& in);
     void set_password(const std::string& password);  // after NeedsPassword
     // Thread-safe: may be called while step() blocks on the session request.
     void stop();
@@ -143,6 +151,9 @@ public:
     // True once the Welcome or a Pong gave the server's clock.
     bool has_clock() const { return has_clock_; }
     uint8_t tick_rate() const { return tick_rate_; }
+    // The protocol version of the room's last Welcome (0 before; 2 for v0.1
+    // servers): logic needs 3.
+    uint16_t room_protocol() const { return room_protocol_; }
     const std::string& public_key() const { return key_text_; }
     const RoomStats& stats() const { return stats_; }
     // Where this server shares avatars ("" when it does not), from the last
@@ -153,6 +164,8 @@ public:
     const std::string& avatar_share_message() const { return avatar_share_message_; }
     // The protocol version this client speaks (proto ProtocolVersion::Current).
     static int protocol_version();
+    // The first protocol version with space logic.
+    static constexpr uint16_t kLogicProtocol = 3;
 
     // Reconnect delay after the n-th failure in a row (1 s doubling to 30 s).
     static int64_t backoff_us(int failures);
@@ -196,6 +209,8 @@ private:
     Pose local_;
     std::vector<std::string> outbox_chat_;
     std::vector<uint16_t> outbox_emote_;
+    std::vector<LogicInputData> outbox_logic_;
+    uint16_t room_protocol_ = 0;
     std::vector<RoomEvent> events_;
     std::vector<ResolvedSnapshot> snapshots_;
     RoomStats stats_;

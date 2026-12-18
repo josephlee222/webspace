@@ -13,7 +13,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-python@v6
+    - uses: actions/setup-python@v7
       with:
         python-version: "3.13"
     - name: Install Ninja (Linux)
@@ -49,7 +49,7 @@ runs:
       with:
         key: ${{ inputs.target }}${{ inputs.release == 'true' && '-release' || '' }}
     - name: Upload library
-      uses: actions/upload-artifact@v6
+      uses: actions/upload-artifact@v7
       with:
         name: gdextension-${{ inputs.target }}${{ inputs.release == 'true' && '-release' || '' }}
         path: client/bin/*webspace*

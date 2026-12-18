@@ -34,7 +34,7 @@ runs:
         echo "SCCACHE_CACHE_SIZE=2G" >> "$GITHUB_ENV"
         echo "WEBSPACE_CCACHE=sccache" >> "$GITHUB_ENV"
     - name: Restore the compiler cache
-      uses: actions/cache/restore@v5
+      uses: actions/cache/restore@v6
       with:
         path: ${{ runner.temp }}/sccache-cache
         key: sccache-${{ inputs.key }}-${{ github.sha }}

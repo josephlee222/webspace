@@ -54,6 +54,9 @@ func checkPanes(root *os.Root, p *logic.Program, rep *Report) {
 			}
 		}
 		rep.Notes = append(rep.Notes, fmt.Sprintf("pane %s: %d blocks, %.4g x %.4g m", name, info.Blocks, info.Width, info.Height))
+		for _, n := range info.Notes {
+			rep.Notes = append(rep.Notes, fmt.Sprintf("pane %s: %s", name, n))
+		}
 	}
 }
 

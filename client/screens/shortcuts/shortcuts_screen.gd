@@ -18,6 +18,7 @@ const POINTER_RATIO := 2.5
 ## The open dialog (tests).
 var dialog: Dialog
 var rows: VBoxContainer
+var _scroll: ScrollContainer
 var _from_dialog := false
 
 
@@ -45,8 +46,10 @@ func present() -> void:
 	for pair: Array in m.commands():
 		browsing.append(_row(pair[0], KeyCap.parse(pair[1])))
 	rows = B.named(B.vbox(&"Loose", [B.section("Moving", moving), B.section("Browsing", browsing)]), "Rows")
-	var scroll := B.scroll(rows)
-	scroll.custom_minimum_size.y = Ui.dp(LIST_DP)
+	_scroll = B.scroll(rows)
+	ScrollFade.attach(_scroll)  # more rows below the edge
+	rows.minimum_size_changed.connect(_fit_list)
+	_fit_list()
 	dialog = Dialog.make("")
 	dialog.name = "Shortcuts"
 	dialog.desktop_width = WIDTH_DP
@@ -54,7 +57,7 @@ func present() -> void:
 	var head := SheetHeader.make("Keyboard shortcuts")
 	head.closed.connect(close)
 	dialog.add_content(head)
-	dialog.add_content(scroll)
+	dialog.add_content(_scroll)
 	dialog.chosen.connect(func(_id: StringName, _t: String) -> void: _closed_by_dialog())
 	dialog.open(self)
 
@@ -63,6 +66,11 @@ func conceal() -> void:
 	if dialog and dialog.is_open() and not _from_dialog:
 		_from_dialog = true
 		dialog.close()
+
+
+## The list is as tall as its rows, up to LIST_DP; past that it scrolls.
+func _fit_list() -> void:
+	_scroll.custom_minimum_size.y = minf(Ui.dp(LIST_DP), rows.get_combined_minimum_size().y)
 
 
 func _row(label: String, keys: Control) -> Control:

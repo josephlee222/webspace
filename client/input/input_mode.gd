@@ -18,6 +18,9 @@ const PAD_DEADZONE := 0.5
 const MOUSE_MIN_PX := 4.0
 
 var current := Kind.TOUCH
+## A keyboard or gamepad has been used since the app started (a phone with
+## neither need not list their bindings).
+var keys_or_pad_seen := false
 
 
 func _ready() -> void:
@@ -34,6 +37,8 @@ func wants_touch_controls() -> bool:
 ## feed events.
 func note(event: InputEvent) -> void:
 	var kind := _kind_of(event)
+	if kind in [Kind.KEYS, Kind.PAD]:
+		keys_or_pad_seen = true
 	if kind < 0 or kind == current:
 		return
 	current = kind as Kind

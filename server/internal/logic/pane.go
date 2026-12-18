@@ -48,6 +48,7 @@ type PaneDocumentInfo struct {
 	Timers   []string // countdown timer names
 	Buttons  []string // button and choices names
 	TextSize int
+	Notes    []string // advice that does not fail the document
 }
 
 // CheckPaneDocument returns the problems of a pane document. Problems
@@ -277,7 +278,11 @@ func (c *paneChecker) block(b map[string]json.RawMessage, w string, depth int) {
 		for i, col := range cols {
 			c.name(col, fmt.Sprintf("%s.columns[%d]", w, i))
 		}
-		if raw, ok := b["titles"]; ok {
+		raw, ok := b["titles"]
+		if !ok {
+			c.info.Notes = append(c.info.Notes, fmt.Sprintf("%s has no titles: apps head its columns with the keys, capitalised", w))
+		}
+		if ok {
 			var titles []json.RawMessage
 			if json.Unmarshal(raw, &titles) != nil || len(titles) != len(cols) {
 				c.ps.addf("%s.titles must list one heading for each column", w)

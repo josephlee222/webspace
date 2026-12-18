@@ -32,9 +32,20 @@ static func build(custom: StringName, screen: SettingsScreen, box: VBoxContainer
 			_gallery(screen, box)
 
 
+## On a touch phone where no keyboard or gamepad has been used, the
+## bindings wait behind one row (most phones have neither).
 static func _remap(screen: SettingsScreen, box: VBoxContainer) -> void:
 	screen.remap = RemapList.new(Settings.path)
 	box.add_child(screen.remap)
+	if InputMode.current != InputMode.Kind.TOUCH or InputMode.keys_or_pad_seen:
+		return
+	screen.remap.visible = false
+	var row := B.named(ListRow.make("Keyboard and controller", "Change the keys and buttons", &"keyboard"), "ShowKeys") as ListRow
+	row.add_chevron()
+	row.pressed.connect(func() -> void:
+		row.visible = false
+		screen.remap.visible = true)
+	box.add_child(row)
 
 
 static func _identities(screen: SettingsScreen, box: VBoxContainer) -> void:

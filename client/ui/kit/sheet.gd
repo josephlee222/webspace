@@ -4,9 +4,11 @@ extends PanelContainer
 ## phones (compact layout), a side panel on the right on desktop. People,
 ## history and the site panel use it. Put content in `content`.
 ##
-## `edge` pins it (v0.2 M7-A): LEFT and RIGHT are full-height side panels
-## on every size (a list next to the world, which stays visible), BOTTOM is
-## always a bottom sheet. Its top row is a SheetHeader (`header`).
+## `edge` pins it (v0.2 M7-A): LEFT and RIGHT are side panels on every
+## size (a list next to the world, which stays visible), BOTTOM is always a
+## bottom sheet. Its top row is a SheetHeader (`header`). With `fit_to` a
+## sheet is only as tall as its content needs: a bottom sheet up to
+## `sheet_fraction`, a side panel a floating card up to the full height.
 
 signal closed
 
@@ -22,9 +24,10 @@ enum Edge { AUTO, BOTTOM, LEFT, RIGHT }
 @export var side_width := 380.0
 ## Bottom sheet height on phones, as a fraction of the screen.
 @export var sheet_fraction := 0.6
-## A bottom sheet only as tall as this control needs (the list inside its
-## scroll), up to `sheet_fraction`. It follows the control's minimum size,
-## which for wrapped text is only known once the sheet has its width.
+## Only as tall as this control needs (the list inside its scroll): a
+## bottom sheet up to `sheet_fraction`, a side panel up to the full height.
+## It follows the control's minimum size, which for wrapped text is only
+## known once the sheet has its width.
 var fit_to: Control:
 	set(c):
 		if fit_to and fit_to.minimum_size_changed.is_connected(refit):
@@ -123,18 +126,16 @@ func _motion() -> int:
 			return Motion.Kind.SIDE_RIGHT if edge == Edge.RIGHT else Motion.Kind.SLIDE_UP
 
 
-## Bottom-wide sheet, or a full-height side panel inset by the margin.
+## Bottom-wide sheet, or a side panel inset by the margin (full height, or
+## as tall as `fit_to` needs).
 func _place() -> void:
 	_compact = Ui.is_compact(get_viewport())
 	var m := Ui.dp(UiTokens.SPACE_MD)
+	var area := get_parent_area_size() if get_parent() else Vector2(1280.0, 600.0)
 	match current_edge():
 		Edge.BOTTOM:
 			set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-			var area := get_parent_area_size() if get_parent() else Vector2(1280.0, 600.0)
-			var h := area.y * sheet_fraction
-			if fit_to:
-				# The sheet's own minimum (header, padding) plus the list's.
-				h = minf(h, get_combined_minimum_size().y + fit_to.get_combined_minimum_size().y)
+			var h := minf(area.y * sheet_fraction, _fitted_height())
 			var side := 0.0
 			if bottom_max_width > 0.0:
 				side = maxf(0.0, (area.x - Ui.dp(bottom_max_width)) * 0.5)
@@ -142,18 +143,27 @@ func _place() -> void:
 			offset_right = -side
 			offset_top = -h
 			offset_bottom = 0
-		Edge.LEFT:
-			set_anchors_preset(Control.PRESET_LEFT_WIDE)
-			offset_left = m
-			offset_right = m + _side_px()
-			offset_top = m
-			offset_bottom = -m
 		_:
-			set_anchors_preset(Control.PRESET_RIGHT_WIDE)
-			offset_left = -_side_px() - m
-			offset_right = -m
+			var left := current_edge() == Edge.LEFT
+			var h := _fitted_height()
+			if h < area.y - m * 2.0:
+				set_anchors_preset(Control.PRESET_TOP_LEFT if left else Control.PRESET_TOP_RIGHT)
+				offset_bottom = m + h
+			else:
+				set_anchors_preset(Control.PRESET_LEFT_WIDE if left else Control.PRESET_RIGHT_WIDE)
+				offset_bottom = -m
 			offset_top = m
-			offset_bottom = -m
+			offset_left = m if left else -_side_px() - m
+			offset_right = m + _side_px() if left else -m
+	Motion.moved_rest(self)  # a slide in progress ends here, not at the old place
+
+
+## The height `fit_to` asks for: the sheet's own minimum (header, padding)
+## plus the content's. INF without `fit_to`.
+func _fitted_height() -> float:
+	if not fit_to:
+		return INF
+	return get_combined_minimum_size().y + fit_to.get_combined_minimum_size().y
 
 
 ## Places it again once `fit_to`'s rows have their sizes (deferred, and
@@ -166,8 +176,7 @@ func refit() -> void:
 
 func _refit() -> void:
 	_refit_queued = false
-	if current_edge() == Edge.BOTTOM:
-		_place()
+	_place()
 
 
 ## Side width in pixels, never wider than the screen less a margin each side.

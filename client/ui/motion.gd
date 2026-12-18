@@ -130,6 +130,15 @@ func press(node: Control) -> void:
 	tween.tween_callback(_finish.bind(node.get_instance_id()))
 
 
+## `node` was placed again while it may be sliding (a sheet fitted to
+## content that grew): a running slide goes on to the new resting offsets
+## instead of putting the old ones back.
+func moved_rest(node: Control) -> void:
+	var st: Dictionary = _rest.get(node.get_instance_id(), {})
+	if st.has("offsets"):
+		st.offsets = Vector4(node.offset_left, node.offset_top, node.offset_right, node.offset_bottom)
+
+
 ## True while `node` has a Motion animation running.
 func is_animating(node: CanvasItem) -> bool:
 	var tween: Tween = _tweens.get(node.get_instance_id())

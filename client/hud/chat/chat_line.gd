@@ -38,6 +38,7 @@ static func person(who: String, text: String, key: String, over_world: bool, men
 	l.scroll_active = false
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE  # taps go to the world
+	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # people's words
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if over_world:
 		l.theme_type_variation = &"OutlinedRichText"

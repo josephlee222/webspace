@@ -42,6 +42,7 @@ func attach(rt: SpaceRuntime, av: AvatarController) -> void:
 	avatar = av
 	rt.loaded.connect(_on_loaded)
 	rt.state_changed.connect(_on_state)
+	rt.failed.connect(_on_failed)
 	var first := _new_tab()
 	first.history = rt.history
 	tabs.append(first)
@@ -177,6 +178,23 @@ func _on_loaded(url: String, manifest: Dictionary, _root: Node3D, _spawn: Transf
 static func space_color(address: String, manifest: Dictionary) -> Color:
 	var hex := String(manifest.get("accent", ""))
 	return Color.html(hex) if Color.html_is_valid(hex) else Places.tint(address)
+
+
+## The error page shows the address that failed: the tab names its host
+## (as a browser does), or the problem when there is no host, and keeps
+## the address so switching back tries it again.
+func _on_failed(kind: String, _message: String, url: String) -> void:
+	var t := current_tab()
+	if t == null or url == "":
+		return
+	t.address = url
+	t.is_file = not url.contains("://")
+	if kind == "bad_address":
+		t.title = tr(String(ErrorCatalog.describe(kind, url).title))  # no host to name
+	else:
+		t.title = ErrorCatalog.host_of(url) if not t.is_file else url.get_file()
+	t.color = Color(0, 0, 0, 0)
+	changed.emit()
 
 
 func _on_state(state: SpaceRuntime.State) -> void:

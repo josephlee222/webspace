@@ -103,3 +103,12 @@ func test_tab_cap() -> void:
 	for i in Tabs.MAX_TABS + 3:
 		_tabs.new_tab()
 	assert_eq(_tabs.count(), Tabs.MAX_TABS)
+
+
+## Review U7: a failed address names the tab (its host) and stays in it.
+func test_failed_address_names_the_tab() -> void:
+	_runtime.failed.emit("not_found", "", "https://webspace.cat2.link/plazza")
+	assert_eq(_tabs.current_tab().title, "webspace.cat2.link")
+	assert_eq(_tabs.current_tab().address, "https://webspace.cat2.link/plazza")
+	_runtime.failed.emit("bad_address", "", "not an address")
+	assert_eq(_tabs.current_tab().title, "That isn't an address", "no host: the problem")

@@ -59,7 +59,7 @@ func build() -> void:
 	suggest.load_thumb = AddressModel.load_thumb
 	suggest.attach(field.edit, AddressModel.suggest)
 	suggest.chosen.connect(_submit)
-	panel = B.card(B.vbox(&"", [B.hbox(&"", [B.expand(field), cancel]), suggest, chips]), &"Toolbar")
+	panel = B.card(B.vbox(&"", [B.hbox(&"", [B.expand(field), cancel]), suggest, chips]), &"TopSheet")
 	add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE)
 	panel.minimum_size_changed.connect(_fit_panel)

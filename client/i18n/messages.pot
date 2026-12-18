@@ -205,7 +205,7 @@ msgstr ""
 msgid "Box"
 msgstr ""
 
-#: screens/shortcuts/shortcuts_screen.gd:47
+#: screens/shortcuts/shortcuts_screen.gd:48
 msgid "Browsing"
 msgstr ""
 
@@ -229,6 +229,10 @@ msgstr ""
 #: screens/settings/remap_list.gd:52
 #, c-format
 msgid "Change the key for %s"
+msgstr ""
+
+#: screens/settings/setting_custom_rows.gd:43
+msgid "Change the keys and buttons"
 msgstr ""
 
 #: app/settings_schema.gd:59 hud/chat/chat_history.gd:31 input/input_remap.gd:29
@@ -267,11 +271,11 @@ msgstr ""
 msgid "Choose another file"
 msgstr ""
 
-#: screens/history/history_screen.gd:99 screens/settings/setting_custom_rows.gd:50 screens/settings/setting_custom_rows.gd:66 screens/settings/settings_screen.gd:258
+#: screens/history/history_screen.gd:99 screens/settings/setting_custom_rows.gd:61 screens/settings/setting_custom_rows.gd:77 screens/settings/settings_screen.gd:258
 msgid "Clear"
 msgstr ""
 
-#: screens/history/history_screen.gd:50 screens/history/history_screen.gd:50 screens/settings/setting_custom_rows.gd:66
+#: screens/history/history_screen.gd:50 screens/history/history_screen.gd:50 screens/settings/setting_custom_rows.gd:77
 msgid "Clear all history"
 msgstr ""
 
@@ -279,7 +283,7 @@ msgstr ""
 msgid "Clear all history?"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:50
+#: screens/settings/setting_custom_rows.gd:61
 msgid "Clear downloaded spaces"
 msgstr ""
 
@@ -439,11 +443,11 @@ msgstr ""
 msgid "Download stopped"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:46
+#: screens/settings/setting_custom_rows.gd:57
 msgid "Downloaded spaces"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:55
+#: screens/settings/setting_custom_rows.gd:66
 msgid "Downloaded spaces cleared"
 msgstr ""
 
@@ -475,7 +479,7 @@ msgstr ""
 msgid "Esc"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:84
+#: screens/settings/setting_custom_rows.gd:95
 msgid "Every control in every state (debug builds)"
 msgstr ""
 
@@ -601,7 +605,7 @@ msgstr ""
 msgid "High contrast"
 msgstr ""
 
-#: app/commands.gd:19 app/settings_schema.gd:98 screens/history/history_screen.gd:33 screens/settings/setting_custom_rows.gd:63
+#: app/commands.gd:19 app/settings_schema.gd:98 screens/history/history_screen.gd:33 screens/settings/setting_custom_rows.gd:74
 msgid "History"
 msgstr ""
 
@@ -692,7 +696,7 @@ msgstr ""
 msgid "Just now"
 msgstr ""
 
-#: hud/chat/people_sheet.gd:44
+#: hud/chat/people_sheet.gd:45
 msgid "Just you here. People who open this space join you: share its address to invite someone."
 msgstr ""
 
@@ -700,11 +704,11 @@ msgstr ""
 msgid "Keep exploring"
 msgstr ""
 
-#: screens/settings/remap_list.gd:36
+#: screens/settings/remap_list.gd:36 screens/settings/setting_custom_rows.gd:43
 msgid "Keyboard and controller"
 msgstr ""
 
-#: app/commands.gd:25 screens/shortcuts/shortcuts_screen.gd:54
+#: app/commands.gd:25 screens/shortcuts/shortcuts_screen.gd:57
 msgid "Keyboard shortcuts"
 msgstr ""
 
@@ -752,7 +756,7 @@ msgstr ""
 msgid "Left trigger"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:75 screens/settings/settings_screen.gd:276
+#: screens/settings/setting_custom_rows.gd:86 screens/settings/settings_screen.gd:276
 msgid "Licences"
 msgstr ""
 
@@ -772,7 +776,7 @@ msgstr ""
 msgid "Loading"
 msgstr ""
 
-#: hud/panes/pane_document_view.gd:92
+#: hud/panes/pane_document_view.gd:96
 msgid "Loading…"
 msgstr ""
 
@@ -873,11 +877,11 @@ msgstr ""
 msgid "Move: touch anywhere on the left"
 msgstr ""
 
-#: screens/shortcuts/shortcuts_screen.gd:47
+#: screens/shortcuts/shortcuts_screen.gd:48
 msgid "Moving"
 msgstr ""
 
-#: hud/chat/people_sheet.gd:38
+#: hud/chat/people_sheet.gd:39
 msgid "Mute"
 msgstr ""
 
@@ -897,7 +901,7 @@ msgstr ""
 msgid "New"
 msgstr ""
 
-#: app/commands.gd:26 app/tabs.gd:23 app/tabs.gd:130 hud/tab_strip.gd:61
+#: app/commands.gd:26 app/tabs.gd:23 app/tabs.gd:131 hud/tab_strip.gd:61
 msgid "New tab"
 msgstr ""
 
@@ -998,7 +1002,7 @@ msgstr ""
 msgid "Open suggestion"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:75
+#: screens/settings/setting_custom_rows.gd:86
 msgid "Open-source software in this app"
 msgstr ""
 
@@ -1318,7 +1322,7 @@ msgstr ""
 msgid "Space not found"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:59
+#: screens/settings/setting_custom_rows.gd:70
 msgid "Spaces download again when you visit them. The open space is kept."
 msgstr ""
 
@@ -1426,7 +1430,7 @@ msgstr ""
 msgid "The server had a problem"
 msgstr ""
 
-#: hud/panes/pane_document_view.gd:259
+#: hud/panes/pane_document_view.gd:283
 msgid "The space didn't take that"
 msgstr ""
 
@@ -1495,7 +1499,7 @@ msgstr ""
 msgid "Thursday"
 msgstr ""
 
-#: hud/panes/pane_document_view.gd:141
+#: hud/panes/pane_document_view.gd:164
 msgid "Time left"
 msgstr ""
 
@@ -1552,7 +1556,7 @@ msgstr ""
 msgid "UI icons"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:84 screens/settings/settings_screen.gd:281
+#: screens/settings/setting_custom_rows.gd:95 screens/settings/settings_screen.gd:281
 msgid "UI kit gallery"
 msgstr ""
 

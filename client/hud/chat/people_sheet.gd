@@ -18,6 +18,7 @@ func _init() -> void:
 	list = B.vbox(&"Tight")
 	var scroll := B.named(B.scroll(list), "Scroll")
 	content.add_child(scroll)
+	ScrollFade.attach(scroll)  # more people below the sheet's edge
 	fit_to = list
 	bottom_max_width = UiTokens.BOTTOM_SHEET_MAX
 
@@ -30,7 +31,7 @@ func render(chat: ChatModel) -> void:
 	for u: Dictionary in chat.people:
 		var you := chat.is_you(u.id)
 		# A person's name is data; the row's own words are translated here.
-		var row := B.named(B.data(ListRow.make(u.name, tr("You") if you else "")), "Person%d" % u.id) as ListRow
+		var row := B.named(B.data(ListRow.make(u.get("shown", u.name), tr("You") if you else "")), "Person%d" % u.id) as ListRow
 		row.set_leading(PersonChip.initial(u.name, str(u.get("key", ""))))
 		if you:
 			row.clickable = false

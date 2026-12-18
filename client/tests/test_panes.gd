@@ -436,3 +436,30 @@ func _until(done: Callable, timeout_s: float) -> void:
 	var deadline := Time.get_ticks_msec() + int(timeout_s * 1000.0)
 	while not done.call() and Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
+
+
+## Review U4 and U9: the ring goes once the time is up, and a table with no
+## titles heads its columns with the keys as words.
+func test_ring_hides_when_time_is_up_and_untitled_columns_read_as_words() -> void:
+	var doc := {"format": "webspace-pane/1", "blocks": [
+		{"countdown": "question", "seconds": 20},
+		{"table": "data.rows", "columns": ["name", "score"]},
+	]}
+	var r := SpacePanes.parse_document(JSON.stringify(doc).to_utf8_buffer())
+	if not r.get("ok", false):
+		pending("needs the native library")
+		return
+	var src := Source.new()
+	src.timers = {question = {running = true, end_ms = 10_000}}
+	var m := PaneModel.make("board", src)
+	m.clock = func() -> int: return 1_000
+	m.set_document(r.document)
+	var view := PaneDocumentView.make(m, true)
+	add_child_autofree(view)
+	var ring := view.find_children("*", "ProgressRing", true, false)[0] as ProgressRing
+	assert_true(ring.visible, "running: the ring shows")
+	src.timers = {question = {running = false}}
+	view.tick()
+	assert_false(ring.visible, "time up: no empty ring")
+	var table := view.find_children("*", "DataTable", true, false)[0] as DataTable
+	assert_eq(table.columns.map(func(c: Dictionary) -> String: return c.title), ["Name", "Score"])

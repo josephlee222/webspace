@@ -17,5 +17,6 @@ New here? Start with [getting-started.md](getting-started.md) (host a space in a
 | [packing.md](packing.md) | Packing spaces with meshopt and KTX2 |
 | [performance.md](performance.md) | Chunk streaming, quality scaling, avatar LOD, shader baking |
 | [logic.md](logic.md) | Space logic: logic.json, logic/rules.json, events, expressions, actions, limits, `wsd logic test` ([schemas/](schemas/) for editors) |
+| [panes.md](panes.md) | 2D panes: pane nodes, `webspace-pane/1` documents, bindings, personal panes, how the app shows them |
 | [avatars.md](avatars.md) | Importing your own avatar: VRM and glTF files, the phone budget, how built-in clips reach any rig |
 | [ui.md](ui.md) | UI kit, theme, icons, motion, start page, places and tabs |

@@ -188,8 +188,8 @@ func NewEngine(p *Program, opts Options) *Engine {
 		on := l.On == nil || *l.On
 		e.lights[n] = &LightState{On: on, Color: l.Color, Energy: l.Energy}
 	}
-	for n := range p.Public.Panes {
-		e.panes[n] = &PaneState{}
+	for n, pn := range p.Public.Panes {
+		e.panes[n] = &PaneState{Visible: pn.Visible}
 	}
 	return e
 }

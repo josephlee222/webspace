@@ -3,9 +3,11 @@ package space
 import (
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path"
+	"sort"
 	"strings"
 
 	"github.com/josephlee222/webspace/server/internal/logic"
@@ -20,7 +22,72 @@ func checkLogic(root *os.Root, m *Manifest, rep *Report) {
 	}
 	if p != nil && m.Logic != "" {
 		rep.Notes = append(rep.Notes, "logic: "+p.Summary())
+		checkPanes(root, p, rep)
 	}
+}
+
+// checkPanes checks every pane document logic.json names (apps download
+// and draw them; the room never reads them).
+func checkPanes(root *os.Root, p *logic.Program, rep *Report) {
+	for _, name := range sortedNames(p.Public.Panes) {
+		doc := p.Public.Panes[name].Document
+		if doc == "" {
+			rep.addf("logic: panes.%s has no document, so apps have nothing to draw", name)
+			continue
+		}
+		label := fmt.Sprintf("logic: panes.%s document %q", name, doc)
+		data, err := readLimited(root, doc, logic.MaxPaneBytes)
+		if err != nil {
+			rep.addf("%s: %v", label, err)
+			continue
+		}
+		info, problems := logic.CheckPaneDocument(data)
+		for _, pr := range problems {
+			rep.addf("%s: %s", label, pr)
+		}
+		if info == nil {
+			continue
+		}
+		for _, t := range info.Timers {
+			if !p.HasTimer(t) {
+				rep.addf("%s: countdown %q is not a timer in logic/rules.json", label, t)
+			}
+		}
+		rep.Notes = append(rep.Notes, fmt.Sprintf("pane %s: %d blocks, %.4g x %.4g m", name, info.Blocks, info.Width, info.Height))
+	}
+}
+
+func sortedNames[V any](m map[string]V) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// readLimited reads a file of the space, refusing it past max bytes.
+func readLimited(root *os.Root, name string, max int64) ([]byte, error) {
+	lp, err := localPath(name)
+	if err != nil {
+		return nil, err
+	}
+	f, err := root.Open(lp)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, errors.New("file not found")
+		}
+		return nil, err
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, max+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > max {
+		return nil, fmt.Errorf("larger than %d bytes", max)
+	}
+	return data, nil
 }
 
 func loadLogic(root *os.Root, m *Manifest) (*logic.Program, []string) {

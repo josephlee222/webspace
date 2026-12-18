@@ -5,11 +5,13 @@ can read and write without running any code:
 
     my-space/
       voxspace.json        layers, colliders, spawns, portals, cameras, manifest,
-                           and (v0.2) lights, props, zones, interactables, logic
+                           and (v0.2) lights, props, zones, interactables, logic,
+                           panes
       voxels/world.vox     one MagicaVoxel file per layer (Goxel, MagicaVoxel,
       voxels/foliage.vox   Avoyd and others open them)
       props/button.vox     small models that are their own node (logic moves them)
       logic/rules.json     the space's rules (docs/logic.md), read by wsd only
+      panes/board.json     pane documents (docs/panes.md), downloaded by apps
 
 `build()` turns it into the files wsd serves (scene.glb + space.json) with
 the same voxel kit the generators use (voxel.py, voxmesh.py, spacegen.py).
@@ -51,10 +53,14 @@ from voxel import AIR, MATERIALS, Palette, VoxelGrid
 FORMAT = "webspace-voxspace"
 # 2 (v0.2 M8): lights[], material entries that are objects (water flow,
 # light-giving glow). 3 (v0.2 M10): props[], zones[], interactables[] and
-# logic{} (the public parts of logic.json). Older files still load; the
-# kit writes 3.
-VERSION = 3
-READS = (1, 2, 3)
+# logic{} (the public parts of logic.json). 4 (v0.2 M11): panes[], and
+# keys this kit does not know are refused instead of dropped, so an older
+# kit can never lose part of a newer file. Older files still load; the kit
+# writes 4.
+VERSION = 4
+READS = (1, 2, 3, 4)
+KEYS = ("format", "version", "manifest", "budget", "materials", "layers", "lights", "colliders", "spawns",
+        "portals", "views", "props", "zones", "interactables", "logic", "panes")
 SOURCE = "voxspace.json"
 DEFAULT_TRI_MAX = 160_000  # the plaza's budget: a full space on a 2020 phone
 MAX_AUTO_BOXES = 2_000  # per layer; more means the layer is decoration
@@ -460,6 +466,10 @@ def check(doc) -> dict:
     version = doc.get("version")
     if version not in READS:
         raise VoxSpaceError(f"{SOURCE}: version {version!r} is not supported (this kit reads {', '.join(map(str, READS))})")
+    unknown = sorted(set(doc) - set(KEYS))
+    if unknown and version >= 4:
+        raise VoxSpaceError(f"{SOURCE}: unknown key {unknown[0]!r} (made by a newer kit? this one writes version "
+                            f"{VERSION})")
     man = doc.get("manifest", {})
     if not isinstance(man, dict) or "scene" in man or "format" in man:
         raise VoxSpaceError("manifest must be an object of space.json fields, without format or scene")
@@ -593,6 +603,24 @@ def _check_logic(doc: dict, version: int, layer_names: set) -> None:
     for key in ("props", "zones", "interactables", "logic"):
         if key in doc and version < 3:
             raise VoxSpaceError(f"{key} needs {SOURCE} version 3")
+    if "panes" in doc and version < 4:
+        raise VoxSpaceError(f"panes needs {SOURCE} version 4")
+    panes = doc.get("panes", [])
+    if not isinstance(panes, list):
+        raise VoxSpaceError("panes must be a list")
+    for i, pn in enumerate(panes):
+        w = f"panes[{i}]"
+        if not isinstance(pn, dict):
+            raise VoxSpaceError(f"{w} must be an object")
+        _logic_name(pn.get("name"), f"{w}.name")
+        _vec(pn.get("position"), f"{w}.position")
+        size = pn.get("size")
+        if (not isinstance(size, list) or len(size) != 2
+                or not all(isinstance(v, (int, float)) and not isinstance(v, bool) and 0.25 <= v <= 16 for v in size)):
+            raise VoxSpaceError(f"{w}.size must be [width, height], each 0.25 to 16 metres")
+        for k in ("yaw", "pitch"):
+            if k in pn:
+                _num(pn[k], f"{w}.{k}")
     props = doc.get("props", [])
     if not isinstance(props, list):
         raise VoxSpaceError("props must be a list")
@@ -716,6 +744,8 @@ class VoxSpaceScene(SpaceScene):
             self.zone(z["name"], z["box"]["lo"], z["box"]["hi"])
         for it in d.get("interactables", []):
             self.interactable(it["name"], it["position"], it.get("range"), it.get("prompt", ""), it.get("nodes"))
+        for pn in d.get("panes", []):
+            self.pane(pn["name"], pn["position"], pn["size"], pn.get("yaw", 0.0), pn.get("pitch", 0.0))
         self.logic = dict(d.get("logic", {}))
 
     def _grid(self, entry: dict, kind: str) -> VoxelGrid:
@@ -853,6 +883,16 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
                 item["nodes"] = list(it["nodes"])
             items.append(item)
         doc["interactables"] = items
+    if scene.panes:
+        items = []
+        for pn in scene.panes:
+            item = {"name": pn["name"], "position": _clean(pn["t"]), "size": _clean(pn["size"])}
+            if pn["yaw"]:
+                item["yaw"] = r(pn["yaw"])
+            if pn["pitch"]:
+                item["pitch"] = r(pn["pitch"])
+            items.append(item)
+        doc["panes"] = items
     if scene.logic:
         doc["logic"] = {k: scene.logic[k] for k in LOGIC_KEYS if scene.logic.get(k)}
     for rel, data in sorted(scene.logic_files.items()):

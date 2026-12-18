@@ -161,7 +161,7 @@ class FormatTest(unittest.TestCase):
 
     def test_errors_name_the_field(self):
         for change, message in (
-                (lambda d: d.update(version=4), "version 4"),
+                (lambda d: d.update(version=5), "version 5"),
                 (lambda d: d["layers"][0].update(file="../x.vox"), r"layers\[0\]\.file"),
                 (lambda d: d["layers"][0].update(collide="yes"), "collide"),
                 (lambda d: d["layers"][0]["bounds"].update(hi=[4, 0, 4]), "above"),
@@ -209,8 +209,11 @@ def small_scene() -> tuple[SpaceScene, dict]:
     s.add_prop("Button", button, (2, 0, -1), collide="auto")
     s.zone("pad", (-1, 0, 2), (1, 2, 4))
     s.interactable("press", (2, 0.5, -1), 2.0, "Press", ["Button"])
-    s.logic = {"things": {"button": {"nodes": ["Button"]}}, "sounds": {"click": {"file": "sounds/click.wav"}}}
-    s.logic_files = {"logic/rules.json": b'{"format": "webspace-rules/1"}\n', "sounds/click.wav": b"RIFF0000WAVE"}
+    s.pane("board", (0, 1.5, -3.9), (2, 1.125), pitch=5.0)  # v0.2 M11.2
+    s.logic = {"things": {"button": {"nodes": ["Button"]}}, "sounds": {"click": {"file": "sounds/click.wav"}},
+               "panes": {"board": {"document": "panes/board.json", "focus": 2}}}
+    s.logic_files = {"logic/rules.json": b'{"format": "webspace-rules/1"}\n', "sounds/click.wav": b"RIFF0000WAVE",
+                     "panes/board.json": b'{"format": "webspace-pane/1", "blocks": [{"heading": "Hi"}]}\n'}
     return s, {"title": "Small", "description": "test", "spawn": "start", "environment": {"gravity": -9.81}}
 
 
@@ -242,6 +245,26 @@ class FormatTwoTest(unittest.TestCase):
             check(doc)
         doc["version"] = 3
         check(doc)
+
+    def test_panes_need_version_4_and_unknown_keys_are_refused(self):
+        doc = FormatTest().minimal()
+        doc["panes"] = [{"name": "board", "position": [0, 1, 0], "size": [2, 1]}]
+        self.assertIs(check(doc), doc)
+        doc["version"] = 3
+        with self.assertRaisesRegex(VoxSpaceError, "panes needs voxspace.json version 4"):
+            check(doc)
+        doc = FormatTest().minimal()
+        doc["panes"] = [{"name": "board", "position": [0, 1, 0], "size": [20, 1]}]
+        with self.assertRaisesRegex(VoxSpaceError, r"panes\[0\]\.size"):
+            check(doc)
+        doc = FormatTest().minimal()
+        doc["screens"] = []
+        with self.assertRaisesRegex(VoxSpaceError, "unknown key 'screens'"):
+            check(doc)
+        doc["version"] = 3
+        del doc["screens"]
+        doc["extra"] = 1
+        self.assertIs(check(doc), doc, "older versions keep ignoring extra keys")
 
     def test_version_2_features_need_version_2(self):
         doc = FormatTest().minimal()
@@ -330,6 +353,9 @@ class BuildTest(unittest.TestCase):
             self.assertEqual(rebuilt.logic_document(), scene.logic_document(), "the same logic.json")
             self.assertEqual((folder / "logic" / "rules.json").read_bytes(), scene.logic_files["logic/rules.json"])
             self.assertEqual(doc["props"][0]["file"], "props/Button.vox")
+            self.assertEqual(doc["panes"], [{"name": "board", "position": [0, 1.5, -3.9], "size": [2, 1.125],
+                                             "pitch": 5}])
+            self.assertEqual((folder / "panes" / "board.json").read_bytes(), scene.logic_files["panes/board.json"])
 
     def test_build_writes_the_space(self):
         scene, manifest = small_scene()
@@ -347,6 +373,11 @@ class BuildTest(unittest.TestCase):
             self.assertEqual(logic["zones"]["pad"], {"box": [[-1, 0, 2], [1, 2, 4]]})
             node = {n["name"]: n for n in glb_parts((folder / "scene.glb").read_bytes())[0]["nodes"]}["Button"]
             self.assertEqual(node["translation"], [2, 0, -1], "a prop is its own node where it stands")
+            gltf = glb_parts((folder / "scene.glb").read_bytes())[0]
+            pane = {n["name"]: n for n in gltf["nodes"]}["Pane_board_0"]
+            self.assertEqual(pane["extensions"]["WS_pane"], {"pane": "board", "size": [2, 1.125]})
+            self.assertIn("WS_pane", gltf["extensionsUsed"])
+            self.assertEqual(logic["panes"], {"board": {"document": "panes/board.json", "focus": 2}})
             self.assertEqual(m["scene"]["url"], "scene.glb")
             self.assertEqual(quiet(build, folder, True), 0, "--check passes right after a build")
             (folder / SOURCE).write_text((folder / SOURCE).read_text(encoding="utf-8").replace('"Small"', '"Big"'),

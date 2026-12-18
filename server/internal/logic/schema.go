@@ -101,10 +101,14 @@ type Interactable struct {
 	Nodes  []string   `json:"nodes,omitempty"` // what can be tapped in the world
 }
 
-// Pane is a 2D surface (M11 fills in documents and placement).
+// Pane is a 2D surface: the document it shows (a "webspace-pane/1" file of
+// the space, docs/panes.md) and how close a visitor walks before it opens
+// as a sheet (Focus, metres; 0 = only on a tap). Panes start hidden unless
+// Visible is true; rules show, hide and fill them.
 type Pane struct {
 	Document string  `json:"document,omitempty"`
 	Focus    float64 `json:"focus,omitempty"`
+	Visible  bool    `json:"visible,omitempty"`
 }
 
 // Sound is an audio file of the space.

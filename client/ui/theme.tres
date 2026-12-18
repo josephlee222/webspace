@@ -195,6 +195,16 @@ shadow_size = 10
 shadow_offset = Vector2(0, 4)
 anti_aliasing_size = 0.8
 
+[sub_resource type="StyleBoxFlat" id="BarePanel_panel"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.101960786, 0.12941177, 0.1882353, 0)
+draw_center = false
+corner_detail = 6
+anti_aliasing_size = 0.8
+
 [sub_resource type="StyleBoxFlat" id="Button_disabled"]
 content_margin_left = 12.0
 content_margin_top = 10.0
@@ -1045,6 +1055,11 @@ anti_aliasing_size = 0.8
 [sub_resource type="SystemFont" id="mono"]
 font_names = PackedStringArray("monospace", "Consolas", "Menlo", "Roboto Mono", "Droid Sans Mono")
 
+[sub_resource type="FontVariation" id="italic"]
+fallbacks = Array[Font]([SubResource("fallback_bold")])
+base_font = ExtResource("varela")
+variation_transform = Transform2D(1, 0, 0.2, 1, 0, 0)
+
 [sub_resource type="StyleBoxFlat" id="Page_panel"]
 content_margin_left = 0.0
 content_margin_top = 0.0
@@ -1061,6 +1076,15 @@ content_margin_right = 8.0
 content_margin_bottom = 8.0
 bg_color = Color(0.05882353, 0.078431375, 0.1254902, 0)
 draw_center = false
+corner_detail = 6
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="PanePanel_panel"]
+content_margin_left = 20.0
+content_margin_top = 20.0
+content_margin_right = 20.0
+content_margin_bottom = 20.0
+bg_color = Color(0.05882353, 0.078431375, 0.1254902, 1)
 corner_detail = 6
 anti_aliasing_size = 0.8
 
@@ -1856,6 +1880,8 @@ BannerError/base_type = &"PanelContainer"
 BannerError/styles/panel = SubResource("BannerError_panel")
 BannerWarning/base_type = &"PanelContainer"
 BannerWarning/styles/panel = SubResource("BannerWarning_panel")
+BarePanel/base_type = &"PanelContainer"
+BarePanel/styles/panel = SubResource("BarePanel_panel")
 Button/colors/font_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
 Button/colors/font_disabled_color = Color(0.3529412, 0.39215687, 0.47058824, 1)
 Button/colors/font_focus_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
@@ -2083,15 +2109,23 @@ OutlinedRichText/colors/default_color = Color(1, 1, 1, 1)
 OutlinedRichText/colors/font_outline_color = Color(0, 0, 0, 0.8509804)
 OutlinedRichText/constants/outline_size = 4
 OutlinedRichText/font_sizes/bold_font_size = 16
+OutlinedRichText/font_sizes/italics_font_size = 16
+OutlinedRichText/font_sizes/mono_font_size = 13
 OutlinedRichText/font_sizes/normal_font_size = 16
 OutlinedRichText/fonts/bold_font = SubResource("bold")
+OutlinedRichText/fonts/italics_font = SubResource("italic")
+OutlinedRichText/fonts/mono_font = SubResource("mono")
 OutlinedSmallRichText/base_type = &"RichTextLabel"
 OutlinedSmallRichText/colors/default_color = Color(1, 1, 1, 1)
 OutlinedSmallRichText/colors/font_outline_color = Color(0, 0, 0, 0.8509804)
 OutlinedSmallRichText/constants/outline_size = 4
 OutlinedSmallRichText/font_sizes/bold_font_size = 13
+OutlinedSmallRichText/font_sizes/italics_font_size = 13
+OutlinedSmallRichText/font_sizes/mono_font_size = 13
 OutlinedSmallRichText/font_sizes/normal_font_size = 13
 OutlinedSmallRichText/fonts/bold_font = SubResource("bold")
+OutlinedSmallRichText/fonts/italics_font = SubResource("italic")
+OutlinedSmallRichText/fonts/mono_font = SubResource("mono")
 Pad12/base_type = &"MarginContainer"
 Pad12/constants/margin_bottom = 12
 Pad12/constants/margin_left = 12
@@ -2142,6 +2176,10 @@ Palette/colors/accent_pressed = Color(0.2901961, 0.5254902, 0.8784314, 1)
 Palette/colors/bg = Color(0.05882353, 0.078431375, 0.1254902, 1)
 Palette/colors/border = Color(0.16470589, 0.2, 0.27058825, 1)
 Palette/colors/border_strong = Color(0.22745098, 0.27450982, 0.3764706, 1)
+Palette/colors/choice_1 = Color(1, 0.41960785, 0.41960785, 1)
+Palette/colors/choice_2 = Color(0.35686275, 0.6117647, 1, 1)
+Palette/colors/choice_3 = Color(1, 0.7882353, 0.3019608, 1)
+Palette/colors/choice_4 = Color(0.37254903, 0.827451, 0.5529412, 1)
 Palette/colors/chrome = Color(0.043137256, 0.05882353, 0.09411765, 1)
 Palette/colors/danger = Color(1, 0.47843137, 0.47843137, 1)
 Palette/colors/disabled = Color(0.3529412, 0.39215687, 0.47058824, 1)
@@ -2149,6 +2187,7 @@ Palette/colors/good = Color(0.37254903, 0.827451, 0.5529412, 1)
 Palette/colors/link = Color(0.5411765, 0.72156864, 1, 1)
 Palette/colors/muted = Color(0.6039216, 0.6431373, 0.70980394, 1)
 Palette/colors/on_accent = Color(0.043137256, 0.05882353, 0.09411765, 1)
+Palette/colors/on_choice = Color(0.043137256, 0.05882353, 0.09411765, 1)
 Palette/colors/overlay = Color(0.043137256, 0.05882353, 0.09411765, 1)
 Palette/colors/raised = Color(0.14117648, 0.19607843, 0.3019608, 1)
 Palette/colors/scrim = Color(0, 0, 0, 0.5019608)
@@ -2163,6 +2202,8 @@ Palette/colors/warn = Color(1, 0.72156864, 0.3019608, 1)
 Palette/colors/world_note = Color(0.5411765, 0.72156864, 1, 1)
 Palette/colors/world_outline = Color(0, 0, 0, 0.8509804)
 Palette/colors/world_text = Color(1, 1, 1, 1)
+PanePanel/base_type = &"PanelContainer"
+PanePanel/styles/panel = SubResource("PanePanel_panel")
 Panel/styles/panel = SubResource("Panel_panel")
 PanelContainer/styles/panel = SubResource("PanelContainer_panel")
 PillCard/base_type = &"PanelContainer"
@@ -2180,8 +2221,12 @@ ProgressBar/styles/background = SubResource("ProgressBar_background")
 ProgressBar/styles/fill = SubResource("ProgressBar_fill")
 RichTextLabel/colors/default_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
 RichTextLabel/font_sizes/bold_font_size = 16
+RichTextLabel/font_sizes/italics_font_size = 16
+RichTextLabel/font_sizes/mono_font_size = 13
 RichTextLabel/font_sizes/normal_font_size = 16
 RichTextLabel/fonts/bold_font = SubResource("bold")
+RichTextLabel/fonts/italics_font = SubResource("italic")
+RichTextLabel/fonts/mono_font = SubResource("mono")
 RoomyHBox/base_type = &"HBoxContainer"
 RoomyHBox/constants/separation = 24
 RoomyHFlow/base_type = &"HFlowContainer"

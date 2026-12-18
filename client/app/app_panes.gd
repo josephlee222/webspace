@@ -1,0 +1,201 @@
+class_name AppPanes
+extends Node
+## The space's 2D panes in the app (v0.2 M11-A): a PaneModel per pane, a
+## PaneDocumentView on every surface in the world (SpacePanes) and the
+## PaneSheet that shows one up close:
+##
+## - a tap or click on a pane (AppLogic asks tap() after the interactables),
+##   or walking within its `focus` metres, opens it in the sheet;
+## - a personal pane (shown to this visitor alone) opens by itself; closed,
+##   it waits behind a pill above the thumb buttons until the room hides it;
+## - a press the room can't hear shows why, as a snackbar.
+##
+## `app` is the App node: this reads its parts (effects, hud, avatar...).
+
+## Walking away this much past a pane's focus distance before it opens
+## again on the way back.
+const FOCUS_SLACK_M := 1.0
+## The reopen pill (a table, so the icon check sees it).
+const PILL := {"icon": &"presentation"}
+const PILL_DP := 56.0
+
+var app: Node
+var panes: SpacePanes
+var logic: SpaceLogic
+var sheet: PaneSheet
+## pane -> PaneModel
+var models := {}
+## The personal pane's reopen pill (above the thumb buttons).
+var pill: RoundButton
+
+## func() -> String: the space's name, as its notices are labelled (AppLogic).
+var space_name: Callable
+
+var _near := {}  # pane -> true while within focus (opened once per approach)
+var _personal_seen := PackedStringArray()
+
+
+func _init(owner_app: Node) -> void:
+	app = owner_app
+	name = "AppPanes"
+
+
+func build() -> void:
+	panes = app.effects.panes
+	logic = app.effects.logic
+	sheet = PaneSheet.new()
+	app.ui.add_child(sheet)
+	sheet.note_requested.connect(_note)
+	sheet.visibility_changed.connect(_update_pill)
+	pill = B.named(RoundButton.pill(PILL.icon, "Open", PILL_DP, _reopen), "PanePill")
+	pill.visible = false
+	(app.hud as HudLayout).register_above_thumb(pill)
+	panes.surface_added.connect(_on_surface)
+	panes.document_ready.connect(_on_document)
+	panes.image_loaded.connect(func(_path: String) -> void: _refresh_all())
+	panes.cleared.connect(_on_cleared)
+	panes.ticked.connect(_check_focus)
+	logic.panes_changed.connect(func(_names: PackedStringArray) -> void: _refresh_all())
+	logic.changed.connect(_refresh_all)
+
+
+## The model of `pane` (made on first use).
+func model(pane: String) -> PaneModel:
+	if not models.has(pane):
+		var m := PaneModel.make(pane, logic)
+		m.images = panes.image
+		m.clock = _server_ms
+		var doc: Dictionary = panes.documents.get(pane, {})
+		if not doc.is_empty():
+			m.set_document(doc.document, doc.problem)
+		models[pane] = m
+	return models[pane]
+
+
+## Opens `pane` in the sheet.
+func open(pane: String) -> void:
+	var m := model(pane)
+	var mouse: MouseLook = app.mouse_look
+	if mouse.captured:
+		mouse.release()  # the sheet's buttons need the pointer
+	sheet.show_model(m)
+	if not sheet.is_open():
+		sheet.open()
+	_update_pill()
+
+
+## A tap or click at `at` (screen): opens the pane under it. False when
+## there is none.
+func tap(at: Vector2) -> bool:
+	var cam := app.get_viewport().get_camera_3d() as Camera3D
+	if cam == null:
+		return false
+	var s := panes.hit(cam.project_ray_origin(at), cam.project_ray_normal(at))
+	if s == null or not model(s.pane).is_visible():
+		return false
+	open(s.pane)
+	return true
+
+
+func _on_surface(s: PaneSurface) -> void:
+	var m := model(s.pane)
+	var view := PaneDocumentView.make(m)
+	s.set_content(view)
+	s.visible = m.is_visible()
+	m.changed.connect(_on_model_changed.bind(s, m))
+	s.ticked.connect(_on_tick.bind(s, view))
+
+
+func _on_model_changed(s: PaneSurface, m: PaneModel) -> void:
+	if not is_instance_valid(s):
+		return
+	s.visible = m.is_visible()
+	s.request_update()
+
+
+func _on_tick(s: PaneSurface, view: PaneDocumentView) -> void:
+	if view.ticks():
+		view.tick()
+		s.request_update()
+
+
+func _on_document(pane: String, doc: Dictionary, problem: String) -> void:
+	model(pane).set_document(doc, problem)
+
+
+func _on_cleared() -> void:
+	models.clear()
+	_near.clear()
+	_personal_seen = PackedStringArray()
+	if sheet.is_open():
+		sheet.close()
+	sheet.model = null
+	_update_pill()
+
+
+func _refresh_all() -> void:
+	for m: PaneModel in models.values():
+		m.refresh()
+	_check_personal()
+
+
+## A personal pane that appears opens itself; one the room hides closes.
+func _check_personal() -> void:
+	var now := logic.personal_panes()
+	for pane in now:
+		if not _personal_seen.has(pane):
+			open(pane)
+	var shown := sheet.pane()
+	if shown != "" and sheet.is_open() and _personal_seen.has(shown) and not now.has(shown) \
+			and not model(shown).is_visible():
+		sheet.close()
+	_personal_seen = now
+	_update_pill()
+
+
+## Walking up to a pane with a focus distance opens it, once per approach.
+func _check_focus() -> void:
+	var avatar: Node3D = app.avatar
+	if avatar == null or logic.def == null:
+		return
+	for pane: String in panes.pane_names():
+		var focus: float = logic.def.panes.get(pane, {}).get("focus", 0.0)
+		if focus <= 0.0 or not model(pane).is_visible():
+			continue
+		var d := INF
+		for s in panes.surfaces_of(pane):
+			d = minf(d, avatar.global_position.distance_to(s.global_position))
+		if d <= focus and not _near.has(pane):
+			_near[pane] = true
+			open(pane)
+		elif d > focus + FOCUS_SLACK_M:
+			_near.erase(pane)
+
+
+func _reopen() -> void:
+	var now := logic.personal_panes()
+	if not now.is_empty():
+		open(now[0])
+
+
+func _update_pill() -> void:
+	var waiting := logic.personal_panes()
+	pill.visible = not waiting.is_empty() and not sheet.is_open()
+	if pill.visible:
+		var m := model(waiting[0])
+		m.begin()
+		var t := m.title()
+		pill.text = t if t != "" else m.name.capitalize()
+
+
+func _server_ms() -> int:
+	var room: Object = app.presence.room if app.presence else null
+	if room and room.has_method(&"get_server_time_ms"):
+		var t: int = room.get_server_time_ms()
+		if t > 0:
+			return t
+	return int(Time.get_unix_time_from_system() * 1000.0)
+
+
+func _note(text: String) -> void:
+	Snackbar.from_source(space_name.call() if space_name.is_valid() else "", tr(text))

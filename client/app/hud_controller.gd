@@ -18,6 +18,8 @@ var stick_hint: Label
 var room_notice: RoomNotice
 ## Space logic's prompt, Interact button and notices (v0.2 M10-C).
 var logic: AppLogic
+## The space's 2D panes and their sheet (v0.2 M11-A).
+var panes: AppPanes
 ## Spaces on phones only; tablets and the start page rotate (review U9).
 var landscape_locked := false
 ## Settings > Controls > Camera follows.
@@ -44,9 +46,14 @@ func build() -> void:
 	hud.register(jump_button, HudLayout.Slot.THUMB)
 	hud.register(chat.chat_button, HudLayout.Slot.THUMB)
 	hud.register(chat.people_button, HudLayout.Slot.THUMB)
+	panes = AppPanes.new(app)
+	add_child(panes)
+	panes.build()
 	logic = AppLogic.new(app)
 	add_child(logic)
+	logic.panes = panes
 	logic.build()
+	panes.space_name = logic.space_name
 	# Over the world, like the chat log: readable on a light floor (U7).
 	stick_hint = Text.line("Move: touch anywhere on the left", &"OutlinedCaptionLabel")
 	stick_hint.name = "StickHint"

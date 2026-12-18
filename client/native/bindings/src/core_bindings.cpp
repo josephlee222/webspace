@@ -6,11 +6,13 @@
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
+#include <godot_cpp/variant/vector2i.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
 #include "webspace/core/avatar.hpp"
 #include "webspace/core/glb.hpp"
 #include "webspace/core/manifest.hpp"
+#include "webspace/core/pane.hpp"
 #include "webspace/core/url.hpp"
 
 using godot::Array;
@@ -295,6 +297,61 @@ Dictionary WebspaceAvatar::inspect(const godot::PackedByteArray& bytes) {
         springs.append(d);
     }
     out["springs"] = springs;
+    return out;
+}
+
+}  // namespace webspace
+
+namespace webspace {
+
+namespace {
+
+godot::Array pane_blocks(const std::vector<core::PaneBlock>& blocks) {
+    godot::Array out;
+    for (const auto& b : blocks) {
+        Dictionary d;
+        d["kind"] = godot::String(core::to_string(b.kind));
+        d["text"] = to_godot(b.text);
+        d["name"] = to_godot(b.name);
+        d["value"] = to_godot(b.value);
+        d["selected"] = to_godot(b.selected);
+        d["correct"] = to_godot(b.correct);
+        godot::PackedStringArray items;
+        for (const auto& i : b.items) items.append(to_godot(i));
+        d["items"] = items;
+        d["children"] = pane_blocks(b.children);
+        d["number"] = b.number;
+        out.append(d);
+    }
+    return out;
+}
+
+}  // namespace
+
+void WebspacePane::_bind_methods() {
+    godot::ClassDB::bind_static_method("WebspacePane", D_METHOD("parse", "bytes"), &WebspacePane::parse);
+}
+
+Dictionary WebspacePane::parse(const godot::PackedByteArray& bytes) {
+    const core::PaneParseResult r = core::parse_pane_document({bytes.ptr(), static_cast<size_t>(bytes.size())});
+    Dictionary out;
+    out["ok"] = r.ok();
+    out["error"] = godot::String(core::to_string(r.error));
+    out["message"] = to_godot(r.message);
+    godot::PackedStringArray problems;
+    for (const auto& p : r.problems) problems.append(to_godot(p));
+    out["problems"] = problems;
+    if (r.ok()) {
+        const core::PaneDocument& doc = *r.document;
+        Dictionary d;
+        d["width"] = doc.width;
+        d["height"] = doc.height;
+        d["pixels_per_metre"] = doc.pixels_per_metre;
+        d["texture"] = godot::Vector2i(doc.texture_width(), doc.texture_height());
+        d["title"] = to_godot(doc.title);
+        d["blocks"] = pane_blocks(doc.blocks);
+        out["document"] = d;
+    }
     return out;
 }
 

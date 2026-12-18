@@ -19,12 +19,22 @@ extends Control
 		indeterminate = v
 		_update_processing()
 		queue_redraw()
+## Text in the middle, such as a countdown's seconds left (v0.2 M11-A pane
+## countdowns): data, shown as given. Sized to the ring.
+var text := "":
+	set(v):
+		if v == text:
+			return
+		text = v
+		queue_redraw()
 ## Must match ProgressBar's API (max_value is ignored: value is 0 to 1).
 var max_value := 1.0
 
 ## Turns a second, and the arc length breathes.
 const TURN_SPEED := TAU
 const TRACK_ALPHA := 0.25
+## Text height as a share of the ring's radius.
+const TEXT_FRACTION := 0.8
 
 var _angle := 0.0
 var _time := 0.0
@@ -72,3 +82,10 @@ func _draw() -> void:
 	elif value > 0.0:
 		var start := -PI * 0.5
 		draw_arc(center, radius, start, start + TAU * value, maxi(8, roundi(48 * value)), accent, width, true)
+	if text != "":
+		var font := get_theme_font(&"font", &"HeadingLabel")
+		var font_size := maxi(8, roundi(r * TEXT_FRACTION))
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		var base := center.y + (font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5
+		draw_string(font, Vector2(center.x - w * 0.5, base), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size,
+				Ui.color(&"text"))

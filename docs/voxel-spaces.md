@@ -44,12 +44,12 @@ Two ways, which mix freely:
 - **Lights**: a glow colour with `"light"` puts a point light on each cluster of its cubes (lamp heads, lanterns); `lights[]` adds point and spot lights by hand. Phones light a mesh with at most 8 point and 8 spot lights, so the build refuses a chunk more lights reach (shorten `range`, or use fewer), and at most 2 lights may cast shadows. `night_only` lights come on after dusk with a timed sky ([sky.md](sky.md)).
 - **Budget**: `budget.triangles` (default 160 000) is checked on every build; `wsd validate` checks the phone limits too ([authoring.md](authoring.md#1-build-the-scene)).
 
-## voxspace.json (format version 3)
+## voxspace.json (format version 4)
 
 ```json
 {
   "format": "webspace-voxspace",
-  "version": 3,
+  "version": 4,
   "manifest": { "title": "Garden", "spawn": "start", "environment": { "sun": { "yaw": 35, "elevation": 55 } } },
   "budget": { "triangles": 60000 },
   "layers": [
@@ -73,7 +73,9 @@ Two ways, which mix freely:
   "props": [ { "name": "Button", "file": "props/Button.vox", "voxel": 0.125, "bounds": { "lo": [-0.25, 0, -0.25], "hi": [0.25, 0.25, 0.25] }, "position": [2, 1.25, 6.5], "collide": "none" } ],
   "zones": [ { "name": "pad", "box": { "lo": [-1, 0, -1], "hi": [1, 2, 1] } } ],
   "interactables": [ { "name": "press", "position": [2, 1.3, 6.5], "range": 2.5, "prompt": "Switch the fountain", "nodes": ["Button"] } ],
-  "logic": { "things": { "button": { "nodes": ["Button"] } }, "sounds": { "click": { "file": "sounds/click.wav" } } }
+  "panes": [ { "name": "board", "position": [0, 1.75, -5.9], "size": [2, 1], "yaw": 0 } ],
+  "logic": { "things": { "button": { "nodes": ["Button"] } }, "panes": { "board": { "document": "panes/board.json", "visible": true } },
+             "sounds": { "click": { "file": "sounds/click.wav" } } }
 }
 ```
 
@@ -81,7 +83,7 @@ Positions are metres: +Y up, -Z forward (north). Yaw is degrees; 0 faces -Z.
 
 | Field | Meaning |
 | --- | --- |
-| `format`, `version` | Always `"webspace-voxspace"` and `3`. The kit still reads version 2 (no `props`, `zones`, `interactables`, `logic`) and 1 (also no `lights`, plain colour numbers in `materials`), and refuses versions it does not know |
+| `format`, `version` | Always `"webspace-voxspace"` and `4`. The kit still reads version 3 (no `panes`), 2 (also no `props`, `zones`, `interactables`, `logic`) and 1 (also no `lights`, plain colour numbers in `materials`), and refuses versions it does not know. From version 4 a top-level key the kit does not know is refused (a typo never goes unnoticed) |
 | `manifest` | Copied into `space.json` (everything but `format` and `scene`): `title`, `description`, `spawn`, `environment` (sky colours, sun, ambient, fog, edges, and the drawn sky `skybox`, see [sky.md](sky.md); new spaces start with the `pastel` preset and `hills`), `realtime` |
 | `budget.triangles` | Most triangles the built scene may have (default 160 000) |
 | `materials` | Optional: the look of the material kinds (`voxel`, `water`, `glow`), as in `voxmesh.DEFAULT_MATERIALS` |
@@ -103,6 +105,7 @@ Positions are metres: +Y up, -Z forward (north). Yaw is degrees; 0 faces -Z.
 | `props[]` | Small models that are their own node, so [space logic](logic.md) can show, hide, move or press them: the layer fields `name`, `file` (by convention in `props/`), `voxel`, `bounds`, `materials`, `collide`, plus `position` (where the model's world point (0, 0, 0) goes) and `yaw`. `collide: "auto"` needs yaw 0 |
 | `zones[]` | Logic zones: `name` and `box` (`lo`, `hi` in metres). The room notices avatars entering and leaving |
 | `interactables[]` | What visitors can press: `name`, `position`, `range` (default 2.5 m), `prompt` (up to 40 characters), `nodes` (props or layers a tap on screen may hit) |
+| `panes[]` | Where 2D panes show ([panes.md](panes.md)): `name` (a pane of `logic.panes`), `position` (the pane's centre), `size` (`[width, height]` in metres, 0.25 to 16), `yaw`, `pitch` (degrees); the pane faces +Z after yaw, like a portal |
 | `logic` | The rest of `logic.json`: `things`, `lights`, `panes`, `sounds` ([logic.md](logic.md#logicjson)). The rules themselves are a file of the folder, `logic/rules.json`, read by wsd only. A space with `logic`, `zones` or `interactables` gets a built `logic.json` and `"logic"` in its `space.json` |
 
 ### How cubes map to the space

@@ -285,9 +285,19 @@ func _on_resolved(address: String, manifest: Dictionary) -> void:
 	_update()
 
 
+## The space's thumbnail is in the cache: decoded off the main thread, only
+## the texture upload happens here.
 func _on_thumbnail(path: String) -> void:
-	var img := Image.load_from_file(path)
-	if img and not img.is_empty():
+	var want := url
+	WorkerThreadPool.add_task(func() -> void:
+		var img := ImageKind.load_file(path)
+		if img:
+			_set_picture.call_deferred(want, img)
+	)
+
+
+func _set_picture(address: String, img: Image) -> void:
+	if address == url:  # still the same space
 		picture = ImageTexture.create_from_image(img)
 		_update()
 

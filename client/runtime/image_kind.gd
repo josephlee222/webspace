@@ -30,6 +30,17 @@ static func of(data: PackedByteArray) -> int:
 	return UNKNOWN
 
 
+## Reads the image file at `path` and decodes it by its first bytes (PNG,
+## JPEG or WebP), whatever its name: files in the asset cache have no
+## extension, which Image.load_from_file needs. Null if it can't. Any thread.
+static func load_file(path: String) -> Image:
+	var data := FileAccess.get_file_as_bytes(path)
+	if data.is_empty():
+		return null
+	var img := Image.new()
+	return img if decode(data, img) == OK and not img.is_empty() else null
+
+
 ## Decodes PNG, JPEG or WebP into `img` (any thread). KTX files and other
 ## kinds are left to the caller: returns ERR_FILE_UNRECOGNIZED.
 static func decode(data: PackedByteArray, img: Image) -> Error:

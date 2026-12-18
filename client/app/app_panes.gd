@@ -132,7 +132,7 @@ func _on_cleared() -> void:
 	_personal_seen = PackedStringArray()
 	if sheet.is_open():
 		sheet.close()
-	sheet.model = null
+	sheet.clear()
 	_update_pill()
 
 

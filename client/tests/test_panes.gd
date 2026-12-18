@@ -463,3 +463,25 @@ func test_ring_hides_when_time_is_up_and_untitled_columns_read_as_words() -> voi
 	assert_false(ring.visible, "time up: no empty ring")
 	var table := view.find_children("*", "DataTable", true, false)[0] as DataTable
 	assert_eq(table.columns.map(func(c: Dictionary) -> String: return c.title), ["Name", "Score"])
+
+
+# The space closing forgets the sheet's pane: the old model must not drive
+# it any more (0.2 device check: "Nonexistent function 'begin' in base
+# 'Nil'" from PaneSheet._retitle when the old space's model changed).
+func test_sheet_clear_forgets_the_model() -> void:
+	var r := SpacePanes.parse_document(JSON.stringify(DOC).to_utf8_buffer())
+	if not r.get("ok", false):
+		pending("needs the native library")
+		return
+	var m := PaneModel.make("board", Source.new())
+	m.set_document(r.document)
+	var sheet: PaneSheet = add_child_autofree(PaneSheet.new())
+	sheet.show_model(m)
+	assert_eq(sheet.pane(), "board")
+	sheet.clear()
+	assert_eq(sheet.pane(), "", "no pane")
+	assert_null(sheet.view, "its document is gone")
+	assert_false(m.changed.is_connected(sheet._retitle), "the old model no longer retitles it")
+	m.changed.emit()  # an update for the old space: nothing happens
+	sheet.show_model(m)  # and the sheet takes a pane again
+	assert_eq(sheet.pane(), "board")

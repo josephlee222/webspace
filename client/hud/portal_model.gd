@@ -209,8 +209,8 @@ func _on_thumbnail(address: String, path: String) -> void:
 	# Decode off the main thread; only the texture upload happens here.
 	var want := address
 	WorkerThreadPool.add_task(func() -> void:
-		var img := Image.load_from_file(path)
-		if img and not img.is_empty():
+		var img := ImageKind.load_file(path)
+		if img:
 			_set_picture.call_deferred(want, img)
 	)
 

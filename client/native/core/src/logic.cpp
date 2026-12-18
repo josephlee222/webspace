@@ -37,12 +37,13 @@ JsonValue from_yyjson(yyjson_val* v, int depth) {
         }
         case YYJSON_TYPE_OBJ: {
             out.kind = JsonValue::Kind::Map;
-            out.fields.reserve(yyjson_obj_size(v));
+            out.keys.reserve(yyjson_obj_size(v));
+            out.items.reserve(yyjson_obj_size(v));
             size_t i, n;
             yyjson_val *key, *val;
             yyjson_obj_foreach(v, i, n, key, val) {
-                out.fields.emplace_back(std::string(yyjson_get_str(key), yyjson_get_len(key)),
-                                        from_yyjson(val, depth + 1));
+                out.keys.emplace_back(yyjson_get_str(key), yyjson_get_len(key));
+                out.items.push_back(from_yyjson(val, depth + 1));
             }
             break;
         }

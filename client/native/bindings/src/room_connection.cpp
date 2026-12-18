@@ -74,7 +74,9 @@ godot::Variant json_variant(const core::JsonValue& v) {
         }
         case K::Map: {
             Dictionary d;
-            for (const auto& [k, item] : v.fields) d[to_godot(k)] = json_variant(item);
+            for (size_t i = 0; i < v.keys.size() && i < v.items.size(); ++i) {
+                d[to_godot(v.keys[i])] = json_variant(v.items[i]);
+            }
             return d;
         }
     }

@@ -8,21 +8,20 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace webspace::core {
 
-// A parsed JSON value (a variable or pane data). Object keys keep their
-// order.
+// A parsed JSON value (a variable or pane data). A Map's entries are
+// keys[i] -> items[i], in the text's order.
 struct JsonValue {
     enum class Kind : uint8_t { Null, Bool, Number, Text, List, Map };
     Kind kind = Kind::Null;
     bool boolean = false;
     double number = 0;
     std::string text;
-    std::vector<JsonValue> items;                           // List
-    std::vector<std::pair<std::string, JsonValue>> fields;  // Map
+    std::vector<JsonValue> items;   // List items, Map values
+    std::vector<std::string> keys;  // Map keys
 
     // Parses text; anything malformed, deeper than kMaxDepth or longer than
     // kMaxBytes is Null.

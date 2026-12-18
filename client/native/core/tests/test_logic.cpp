@@ -50,13 +50,14 @@ const RoomEvent* find(const std::vector<RoomEvent>& ev, RoomEvent::Type t) {
 TEST_CASE("JsonValue parses values and refuses deep or broken JSON", "[logic]") {
     const auto v = JsonValue::parse(R"({"q":"Pick b","n":3.5,"ok":true,"list":[1,null,"x"]})");
     REQUIRE(v.kind == JsonValue::Kind::Map);
-    REQUIRE(v.fields.size() == 4);
-    REQUIRE(v.fields[0].first == "q");
-    REQUIRE(v.fields[0].second.text == "Pick b");
-    REQUIRE(v.fields[1].second.number == 3.5);
-    REQUIRE(v.fields[2].second.boolean);
-    REQUIRE(v.fields[3].second.items.size() == 3);
-    REQUIRE(v.fields[3].second.items[1].kind == JsonValue::Kind::Null);
+    REQUIRE(v.keys.size() == 4);
+    REQUIRE(v.items.size() == 4);
+    REQUIRE(v.keys[0] == "q");
+    REQUIRE(v.items[0].text == "Pick b");
+    REQUIRE(v.items[1].number == 3.5);
+    REQUIRE(v.items[2].boolean);
+    REQUIRE(v.items[3].items.size() == 3);
+    REQUIRE(v.items[3].items[1].kind == JsonValue::Kind::Null);
 
     REQUIRE(JsonValue::parse("{broken").kind == JsonValue::Kind::Null);
     REQUIRE(JsonValue::parse(std::string(40, '[') + std::string(40, ']')).kind == JsonValue::Kind::Null);

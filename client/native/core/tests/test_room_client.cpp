@@ -78,6 +78,7 @@ TEST_CASE("Session signs the challenge for host and space", "[room]") {
     REQUIRE(r.status == SessionStatus::Ok);
     REQUIRE(r.token == "tok");
     REQUIRE(r.room_url == "wss://rooms.example/rt");
+    REQUIRE(r.token_in_protocol);
     REQUIRE(http.last_key == id.public_key_text());
 
     http.required_password = "sesame";
@@ -87,7 +88,15 @@ TEST_CASE("Session signs the challenge for host and space", "[room]") {
             SessionStatus::WrongPassword);
     REQUIRE(request_session(http, "https://rooms.example/api/session", "/plaza", id, "sesame").status ==
             SessionStatus::Ok);
+    http.refuse = "too_many_tries";
+    http.refuse_status = 429;
+    REQUIRE(request_session(http, "https://rooms.example/api/session", "/plaza", id, "sesame").status ==
+            SessionStatus::WrongPassword);
+    http.refuse = "busy";
+    REQUIRE(request_session(http, "https://rooms.example/api/session", "/plaza", id, "sesame").status ==
+            SessionStatus::Network);
     http.refuse = "banned";
+    http.refuse_status = 403;
     REQUIRE(request_session(http, "https://rooms.example/api/session", "/plaza", id, "sesame").status ==
             SessionStatus::Refused);
     http.down = true;
@@ -96,10 +105,33 @@ TEST_CASE("Session signs the challenge for host and space", "[room]") {
     REQUIRE(request_session(http, "ftp://x/api/session", "/plaza", id, "").status == SessionStatus::Refused);
 }
 
+TEST_CASE("The room token goes in a subprotocol when the server takes it there", "[room]") {
+    SessionResult s;
+    s.token = "a.b-c_d";
+    s.room_url = "wss://rooms.example/rt";
+    s.token_in_protocol = true;
+    const RoomSocket header = room_socket(s);
+    REQUIRE(header.url == "wss://rooms.example/rt");
+    REQUIRE(header.protocols == std::vector<std::string>{"webspace", "webspace.token.a.b-c_d"});
+
+    s.token_in_protocol = false;  // wsd 0.1
+    REQUIRE(room_socket(s).url == "wss://rooms.example/rt?token=a.b-c_d");
+    REQUIRE(room_socket(s).protocols.empty());
+    s.room_url = "wss://rooms.example/rt?x=1";
+    REQUIRE(room_socket(s).url == "wss://rooms.example/rt?x=1&token=a.b-c_d");
+
+    Rig old;
+    old.http.header_token = false;
+    old.step();
+    REQUIRE(old.ws.url == "wss://rooms.example/rt?token=tok");
+    REQUIRE(old.ws.protocols.empty());
+}
+
 TEST_CASE("RoomClient joins, sends Hello, Input and Ping", "[room]") {
     Rig r;
     r.step();
-    REQUIRE(r.ws.url == "wss://rooms.example/rt?token=tok");
+    REQUIRE(r.ws.url == "wss://rooms.example/rt");
+    REQUIRE(r.ws.protocols == std::vector<std::string>{"webspace", "webspace.token.tok"});
     r.step();
     const auto hellos = r.ws.sent_of(wp::Message::Hello);
     REQUIRE(hellos.size() == 1);

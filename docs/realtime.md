@@ -25,8 +25,13 @@ POST /api/session         {"space": "/plaza", "key": "<pubkey>"}
 200                       {"nonce": "<base64url>", "expires_in": 60}
 
 POST /api/session/verify  {"nonce": "…", "signature": "<base64url>", "password": "…"}
-200                       {"token": "<JWT>", "expires_in": 3600, "room": "wss://host/rt"}
+200                       {"token": "<JWT>", "expires_in": 3600, "room": "wss://host/rt",
+                           "room_auth": "subprotocol"}
 ```
+
+`room_auth` (wsd 0.2 and later) says the socket takes the token in its
+`Sec-WebSocket-Protocol` header (step 3). `avatars` is added where the server
+shares avatars ([avatars.md](avatars.md#sharing-v02-m9-b)).
 
 The signature is Ed25519 over the UTF-8 bytes of
 
@@ -47,7 +52,10 @@ Errors come as `{"error": code, "message": text}`:
 | 401 | `password_required` | password space, key not yet known: ask the user, verify again with `password` |
 | 401 | `wrong_password` | |
 | 403 | `not_allowed` | allowlist space, key not listed |
-| 503 | `busy` | too many pending challenges; retry after `Retry-After` |
+| 403 | `banned` | the key, or (from the admin page) the client's address, is banned |
+| 429 | `busy` | this address asked for too many sessions; retry after `Retry-After` |
+| 429 | `too_many_tries` | too many wrong passwords from this key or address; the message says how long to wait (also in `Retry-After`) |
+| 503 | `busy` | too many pending challenges on the whole server; retry after `Retry-After` |
 
 A password is asked once per key; `wsd` then remembers the key until it
 restarts. Tokens are signed with a per-process secret, so after a server
@@ -55,14 +63,20 @@ restart the client simply runs the challenge again.
 
 ## 3. Open the socket
 
-`GET <room>?token=<JWT>` upgrades to a WebSocket. Every frame is one binary
+`GET <room>` with `Sec-WebSocket-Protocol: webspace, webspace.token.<JWT>`
+upgrades to a WebSocket; the server picks `webspace`. A token in the header
+stays out of proxy and access logs, which record addresses. `wsd` also takes
+`GET <room>?token=<JWT>`, which is what servers without `room_auth` (v0.1)
+need and v0.1 apps send. Every frame is one binary
 `Envelope` (file identifier `WSP1`, at most 4 KB from the client).
 
 1. Client sends `Hello{name, avatar_url, client_version, protocol}` within
    10 s, in an envelope marked `V2` (which every server since v0.1 takes);
    `protocol` is the version the client speaks (3 since v0.2). The room
    speaks the lower of the two.
-   Names are cut to 32 printable characters. `avatar_url` is
+   Names are cut to 32 printable characters, without direction overrides
+   and with at most 3 combining marks per letter (chat text is cleaned the
+   same way, see "Rate limits and moderation"). `avatar_url` is
    `builtin:<name>` (one of the app's avatars) or, where the server shares
    avatars, `sha256:<hex>` (a file at `/api/avatars/<hex>`,
    [avatars.md](avatars.md#sharing-v02-m9-b)); anything else means the
@@ -129,12 +143,19 @@ Positions cannot leave the room box: quantisation clamps them.
 
 | What | Limit | Over the limit |
 | --- | --- | --- |
-| Sockets per client address | `max_conns_per_ip` (8) | HTTP 429 |
+| Sockets per client address | `max_conns_per_ip` (32) | HTTP 429 |
+| Session challenges per address | 2 × `max_conns_per_ip` (at least 16) per minute, and as many unanswered at once | HTTP 429 `busy` |
+| Wrong passwords per key and per address | 5, then a lock-out of 1 min that doubles up to 1 h (a right password clears it) | HTTP 429 `too_many_tries` |
 | Frames per socket | 60/s, burst 60 | `Kick{RateLimited}` |
 | Ping | 4/s | ignored |
 | Input | 30/s, burst 15 | dropped |
 | Chat, Emote | 2/s, burst 3 | `Error{RateLimited}` |
 | LogicInput | 10/s, burst 10 | ignored (a strike) |
+
+Chat text loses control and direction-override characters and keeps at most
+3 combining marks per letter (enough for Vietnamese, Thai or Devanagari,
+not for "Zalgo" text that covers the lines around it); a line with nothing
+left is refused like an empty one (`Error{TooLong}`).
 
 Every refused Input, Chat, Emote or LogicInput is a strike (a press out of
 range or at a made-up target too, answered with `Error{NotAllowed}` at most
@@ -144,7 +165,9 @@ once a second); strikes drain at 1/s and the
 Bans: keys in `[realtime] banned` in `wsd.toml` (reloaded live) are refused at
 `/api/session/verify` (`banned`) and at the socket. The room manager also
 bans and kicks at runtime (`Manager.Ban`, `Manager.Kick`), from the admin
-page ([hosting.md](hosting.md#admin-page)). Behind a reverse proxy, set `trust_proxy = true` so the per-address
+page ([hosting.md](hosting.md#admin-page)). An admin-page ban can also
+block the address the key last joined from, for as long, so new keys made
+on the same connection are refused at `/api/session` and at the socket. Behind a reverse proxy, set `trust_proxy = true` so the per-address
 limit uses `X-Forwarded-For` instead of the proxy's address.
 
 ## Load test

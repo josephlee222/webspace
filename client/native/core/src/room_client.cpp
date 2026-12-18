@@ -137,7 +137,7 @@ struct RoomClient::Impl {
     quant::Bounds bounds;
     std::array<View, kViewRing> ring;
     uint32_t ack = 0;
-    std::string room_url;
+    RoomSocket room;  // where the socket opens, and the token's subprotocol
     std::string token;
     std::vector<uint8_t> frame;
     std::vector<Entry> scratch;
@@ -225,7 +225,7 @@ void RoomClient::authenticate() {
     const SessionResult r = request_session(http_, opt_.session_url, opt_.space_path, identity_, password_, &stop_);
     switch (r.status) {
         case SessionStatus::Ok:
-            impl_->room_url = r.room_url + (r.room_url.find('?') == std::string::npos ? "?" : "&") + "token=" + r.token;
+            impl_->room = room_socket(r);
             impl_->token = r.token;
             avatars_url_ = r.avatars_url;
             share_avatar();
@@ -240,7 +240,7 @@ void RoomClient::authenticate() {
             return;
         case SessionStatus::Network:
         case SessionStatus::BadAnswer:
-            impl_->room_url.clear();
+            impl_->room = {};
             set_state(RoomState::Idle, r.message);  // the caller turns this into a backoff
             return;
     }
@@ -324,7 +324,7 @@ void RoomClient::step(int64_t now_us) {
                 }
                 return;
             }
-            if (!ws_.open(impl_->room_url)) {
+            if (!ws_.open(impl_->room.url, impl_->room.protocols)) {
                 drop_connection("cannot open the room socket", true, now_us);
                 return;
             }

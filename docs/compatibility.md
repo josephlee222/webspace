@@ -25,6 +25,7 @@ A v0.1 wsd does not know that `logic/` is private. It serves the folder like any
 
 - **Rooms.** The app's Hello travels in an envelope marked protocol 2 and names its own version in `Hello.protocol`. The Welcome answers the version the room speaks. A v0.1 server leaves that field empty, which means 2. wsd 0.2 sends logic messages only to apps that said 3 ([realtime.md](realtime.md)).
 - **Avatars.** The app uploads an imported avatar only when the session answer names an `avatars` folder, which only wsd 0.2 with `[avatars]` does. Otherwise it keeps the built-in avatar for others ([avatars.md](avatars.md)). A v0.1 app that meets a `sha256:` avatar draws its default model.
+- **Room tokens.** wsd 0.2 says `"room_auth": "subprotocol"` in the session answer, and the v0.2 app then sends the token in the socket's `Sec-WebSocket-Protocol` header. Without it (wsd 0.1) the app puts the token in the address, and wsd 0.2 still takes it there from v0.1 apps.
 - **Built-in picks.** wsd 0.1 dropped `builtin:` avatar names, so everyone looked like the default model. wsd 0.2 passes them on, and v0.1 apps in its rooms now see each other's picks too.
 - **glTF.** The new extensions (`WS_material`, `WS_pane`, lights) are never listed in `extensionsRequired`, so older importers skip them.
 - **Source format.** `voxspace.json` versions 1 to 4 all still build ([voxel-spaces.md](voxel-spaces.md)).

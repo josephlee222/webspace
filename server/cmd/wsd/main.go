@@ -236,6 +236,10 @@ func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler,
 		return sp, ok
 	}))
 	sessions.Banned = func(k string) bool { return h.Banned(k) || rooms.Banned(k) }
+	sessions.BannedAddr = rooms.BannedAddr
+	sessions.TrustProxy = rtc.TrustProxy
+	// Sessions per address: room for reconnects on top of the sockets allowed.
+	sessions.PerAddress = max(2*rtc.MaxConnsPerIP, auth.MinPerAddress)
 	mux := http.NewServeMux()
 	if o.Avatars.Enabled {
 		store, err := avatars.New(avatars.Config{

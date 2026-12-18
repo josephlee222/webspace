@@ -232,3 +232,24 @@ func TestDesktopTierAllowsBiggerScene(t *testing.T) {
 		t.Errorf("budgets %+v", rep.Budgets)
 	}
 }
+
+func TestValidateListsAuthorFiles(t *testing.T) {
+	dir := writeSpace(t, `{"format":"webspace/1","title":"T","scene":{"url":"s.glb"}}`,
+		map[string][]byte{
+			"s.glb":             glb(64),
+			"generate.py":       []byte("x"),
+			"voxspace.json":     []byte("{}"),
+			"voxels/ground.vox": []byte("x"),
+		})
+	rep := mustValidate(t, dir)
+	found := false
+	for _, n := range rep.Notes {
+		if strings.HasPrefix(n, "not served (author files): ") &&
+			strings.Contains(n, "generate.py") && strings.Contains(n, "voxels/ground.vox") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("notes %q, want the author files listed", rep.Notes)
+	}
+}

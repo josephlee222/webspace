@@ -202,6 +202,24 @@ func TestChatAndEmote(t *testing.T) {
 	}
 }
 
+func TestChatIsCleaned(t *testing.T) {
+	m := newManager(t, Options{})
+	a, b := newFake(t, "a"), newFake(t, "b")
+	r, _ := join(t, m, plaza, a)
+	join(t, m, plaza, b)
+	// Control and direction characters go, stacked marks are capped and
+	// text that is nothing but those is refused.
+	r.Chat(a.Client, " hi\u202E\x1b"+strings.Repeat("\u0301", 40)+" ")
+	if _, text, ok := protogo.ReadChat(b.next(wsproto.MessageChat)); !ok || text != "hi\u0301\u0301\u0301" {
+		t.Fatalf("cleaned chat %q", text)
+	}
+	a.next(wsproto.MessageChat)
+	r.Chat(a.Client, "\u202E\x00")
+	if code, _, ok := protogo.ReadError(a.next(wsproto.MessageError)); !ok || code != wsproto.ErrorCodeTooLong {
+		t.Fatalf("empty chat error %v", code)
+	}
+}
+
 func TestSlowClientIsDroppedNotBlocking(t *testing.T) {
 	m := newManager(t, Options{})
 	slow := &fake{t, NewClient("slow", "s", "", 4)} // never read
@@ -361,7 +379,7 @@ func TestKickAndBan(t *testing.T) {
 	}
 	<-a.Done()
 
-	m.Ban("b", time.Hour)
+	m.Ban("b", time.Hour, false)
 	if reason, _, _ := protogo.ReadKick(b.next(wsproto.MessageKick)); reason != wsproto.KickReasonBanned {
 		t.Fatalf("ban kick %v", reason)
 	}
@@ -375,13 +393,52 @@ func TestKickAndBan(t *testing.T) {
 	// Timed bans run out.
 	now := time.Now()
 	m.now = func() time.Time { return now }
-	m.Ban("c", time.Minute)
+	m.Ban("c", time.Minute, false)
 	if !m.Banned("c") {
 		t.Fatal("not banned")
 	}
 	now = now.Add(2 * time.Minute)
 	if m.Banned("c") {
 		t.Fatal("ban did not expire")
+	}
+}
+
+// A ban with its address keeps a new key from that address out too, ends
+// with the key ban, and Unban lifts both.
+func TestBanWithAddress(t *testing.T) {
+	m := newManager(t, Options{})
+	a := newFake(t, "a")
+	a.Client.Addr = "198.51.100.7"
+	join(t, m, plaza, a)
+	if got := m.Ban("a", time.Hour, true); got != "198.51.100.7" {
+		t.Fatalf("Ban returned address %q", got)
+	}
+	<-a.Done()
+	other := newFake(t, "other")
+	other.Client.Addr = "198.51.100.7"
+	if _, err := m.Join(plaza, other.Client); err != ErrBanned {
+		t.Fatalf("new key from the banned address: %v, want ErrBanned", err)
+	}
+	if !m.BannedAddr("198.51.100.7") || m.BannedAddr("203.0.113.9") {
+		t.Fatal("BannedAddr wrong")
+	}
+	if bans := m.Bans(); len(bans) != 1 || bans[0].Address != "198.51.100.7" {
+		t.Fatalf("Bans() = %+v, want the key with its address", bans)
+	}
+	elsewhere := newFake(t, "elsewhere")
+	elsewhere.Client.Addr = "203.0.113.9"
+	join(t, m, plaza, elsewhere)
+
+	m.Unban("a")
+	if m.BannedAddr("198.51.100.7") {
+		t.Fatal("Unban left the address banned")
+	}
+	// Without address, only the key.
+	b := newFake(t, "b")
+	b.Client.Addr = "198.51.100.8"
+	join(t, m, plaza, b)
+	if got := m.Ban("b", time.Hour, false); got != "" || m.BannedAddr("198.51.100.8") {
+		t.Fatalf("key-only ban banned the address %q", got)
 	}
 }
 
@@ -432,8 +489,8 @@ func TestDetailsAndBans(t *testing.T) {
 
 	now := time.Now()
 	m.now = func() time.Time { return now }
-	m.Ban("z", time.Minute)
-	m.Ban("y", 0)
+	m.Ban("z", time.Minute, false)
+	m.Ban("y", 0, false)
 	b := m.Bans()
 	if len(b) != 2 || b[0].Key != "y" || !b[0].Until.IsZero() || b[1].Key != "z" || !b[1].Until.Equal(now.Add(time.Minute)) {
 		t.Fatalf("bans: %+v", b)

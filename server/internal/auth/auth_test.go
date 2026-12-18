@@ -228,3 +228,99 @@ func TestBannedKeyIsRefused(t *testing.T) {
 		t.Fatalf("other key: %d", code)
 	}
 }
+
+// postFrom is post from another client address.
+func postFrom(t *testing.T, h http.Handler, addr, path string, body any) (int, http.Header, map[string]any) {
+	t.Helper()
+	raw, _ := json.Marshal(body)
+	req := httptest.NewRequest(http.MethodPost, path, bytes.NewReader(raw))
+	req.Host = "spaces.example"
+	req.RemoteAddr = addr + ":5000"
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	var out map[string]any
+	_ = json.Unmarshal(rec.Body.Bytes(), &out)
+	return rec.Code, rec.Header(), out
+}
+
+func joinFrom(t *testing.T, h http.Handler, addr string, c client, space, password string) (int, http.Header, map[string]any) {
+	t.Helper()
+	code, _, ch := postFrom(t, h, addr, "/api/session", map[string]string{"space": space, "key": c.pub})
+	if code != http.StatusOK {
+		t.Fatalf("challenge from %s: %d %v", addr, code, ch)
+	}
+	nonce := ch["nonce"].(string)
+	sig := ed25519.Sign(c.priv, SignedMessage("spaces.example", space, nonce))
+	return postFrom(t, h, addr, "/api/session/verify", map[string]string{
+		"nonce": nonce, "signature": b64.EncodeToString(sig), "password": password,
+	})
+}
+
+// One address asking for nonces it never answers can't use up the server's
+// pending nonces for everyone else (it once could: 4,096 in a minute).
+func TestOneAddressCannotStarveAnother(t *testing.T) {
+	by := config.Space{Path: "/plaza", Auth: "open"}
+	s := New(slog.New(slog.DiscardHandler), RulesFunc(func(p string) (config.Space, bool) { return by, p == "/plaza" }))
+	s.PerAddress = 4
+	mux := http.NewServeMux()
+	s.Register(mux)
+	c := newClient(t)
+	ask := map[string]string{"space": "/plaza", "key": c.pub}
+	for i := range 4 {
+		if code, _, out := postFrom(t, mux, "198.51.100.7", "/api/session", ask); code != http.StatusOK {
+			t.Fatalf("request %d: %d %v", i+1, code, out)
+		}
+	}
+	code, hdr, out := postFrom(t, mux, "198.51.100.7", "/api/session", ask)
+	if code != http.StatusTooManyRequests || out["error"] != CodeBusy || hdr.Get("Retry-After") == "" {
+		t.Fatalf("fifth request: %d %v (Retry-After %q), want 429 busy", code, out, hdr.Get("Retry-After"))
+	}
+	if code, _, out := joinFrom(t, mux, "203.0.113.9", newClient(t), "/plaza", ""); code != http.StatusOK {
+		t.Fatalf("another address was refused: %d %v", code, out)
+	}
+	s.mu.Lock()
+	pending, flooding := len(s.pending), s.perAddr["198.51.100.7"]
+	s.mu.Unlock()
+	if pending != 4 || flooding != 4 {
+		t.Fatalf("pending %d (flooding address %d), want 4 and 4: answered nonces must be forgotten", pending, flooding)
+	}
+}
+
+func TestWrongPasswordsLockOut(t *testing.T) {
+	_, h := newService(t, config.Space{Path: "/club", Auth: "password", Password: "door"})
+	c := newClient(t)
+	for i := range FreePasswordTries {
+		if code, _, out := joinFrom(t, h, "198.51.100.7", c, "/club", "guess"); out["error"] != CodeWrongPassword {
+			t.Fatalf("try %d: %d %v, want wrong_password", i+1, code, out)
+		}
+	}
+	code, hdr, out := joinFrom(t, h, "198.51.100.7", c, "/club", "guess")
+	if code != http.StatusTooManyRequests || out["error"] != CodeTooManyTries || hdr.Get("Retry-After") != "60" {
+		t.Fatalf("after %d wrong tries: %d %v (Retry-After %q), want 429 too_many_tries for 60 s",
+			FreePasswordTries+1, code, out, hdr.Get("Retry-After"))
+	}
+	// Locked out even with the right password, and a new key from the same
+	// address gets no fresh tries.
+	if _, _, out := joinFrom(t, h, "198.51.100.7", c, "/club", "door"); out["error"] != CodeTooManyTries {
+		t.Fatalf("right password while locked: %v, want too_many_tries", out)
+	}
+	if _, _, out := joinFrom(t, h, "198.51.100.7", newClient(t), "/club", "door"); out["error"] != CodeTooManyTries {
+		t.Fatalf("new key from the locked address: %v, want too_many_tries", out)
+	}
+	// Someone else is not affected.
+	if code, _, out := joinFrom(t, h, "203.0.113.9", newClient(t), "/club", "door"); code != http.StatusOK {
+		t.Fatalf("another address with the right password: %d %v", code, out)
+	}
+}
+
+func TestBannedAddressIsRefused(t *testing.T) {
+	s, h := newService(t, config.Space{Path: "/plaza", Auth: "open"})
+	s.BannedAddr = func(a string) bool { return a == "198.51.100.7" }
+	code, _, out := postFrom(t, h, "198.51.100.7", "/api/session", map[string]string{"space": "/plaza", "key": newClient(t).pub})
+	if code != http.StatusForbidden || out["error"] != CodeBanned {
+		t.Fatalf("banned address: %d %v, want 403 banned", code, out)
+	}
+	if code, _, out := joinFrom(t, h, "203.0.113.9", newClient(t), "/plaza", ""); code != http.StatusOK {
+		t.Fatalf("other address: %d %v", code, out)
+	}
+}

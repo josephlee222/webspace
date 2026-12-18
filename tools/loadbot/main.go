@@ -429,7 +429,13 @@ func (b *bot) join(ctx context.Context, o *options) error {
 	tok, _ := v["token"].(string)
 	dctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	conn, _, err := websocket.Dial(dctx, room+"?token="+url.QueryEscape(tok), nil)
+	// wsd 0.2 takes the token as a subprotocol (kept out of access logs);
+	// older servers only from the address.
+	addr, opts := room+"?token="+url.QueryEscape(tok), (*websocket.DialOptions)(nil)
+	if v["room_auth"] == "subprotocol" {
+		addr, opts = room, &websocket.DialOptions{Subprotocols: []string{"webspace", "webspace.token." + tok}}
+	}
+	conn, _, err := websocket.Dial(dctx, addr, opts)
 	if err != nil {
 		return err
 	}

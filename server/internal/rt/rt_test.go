@@ -8,13 +8,15 @@ import (
 
 func TestCleanName(t *testing.T) {
 	cases := map[string]string{
-		"Ada":                   "Ada",
-		"  Bo  ":                "Bo",
-		"":                      DefaultName,
-		"\x00\x07":              DefaultName,
-		"Zo​ë":                  "Zoë",
-		"bad\xffutf8":           "badutf8",
-		strings.Repeat("é", 40): strings.Repeat("é", MaxNameRunes),
+		"Ada":                               "Ada",
+		"  Bo  ":                            "Bo",
+		"":                                  DefaultName,
+		"\x00\x07":                          DefaultName,
+		"Zo​ë":                              "Zoë",
+		"bad\xffutf8":                       "badutf8",
+		strings.Repeat("é", 40):             strings.Repeat("é", MaxNameRunes),
+		"Bo" + strings.Repeat("\u0300", 30): "Bo\u0300\u0300\u0300",
+		"\u202Enimda":                       "nimda",
 	}
 	for in, want := range cases {
 		if got := cleanName(in); got != want {

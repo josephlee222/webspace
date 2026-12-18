@@ -178,7 +178,9 @@ func _recent_card(e: Dictionary) -> Card:
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(box)
 	var target: String = e.address
-	card.pressed.connect(model.open.bind(target))
+	card.pressed.connect(func() -> void:
+		Motion.hero_from(picture)  # the picture grows into the loading card
+		model.open(target))
 	card.long_pressed.connect(func() -> void:
 		_open_menu(card, {bookmark = false, address = target, title = title.text, host = e.subtitle,
 			picture = picture.texture, tint = e.tint}))

@@ -19,8 +19,8 @@ static func _collect(n: Node, out: Array[Control]) -> void:
 	for c in n.get_children(true):
 		if c is Control:
 			var ctl := c as Control
-			if not ctl.is_visible_in_tree():
-				continue
+			if not ctl.is_visible_in_tree() or ctl.has_meta(&"motion_lifted"):
+				continue  # hidden, or a page on its way out (Motion.page)
 			if _is_interactive(ctl):
 				out.append(ctl)
 		if c is Window or c is SubViewport:

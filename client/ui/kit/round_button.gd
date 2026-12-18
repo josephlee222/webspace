@@ -176,7 +176,7 @@ func _press(finger: int, down: bool) -> void:
 		_fingers[finger] = true
 		if first:
 			_send_action(true)
-			Motion.press(self)
+			Motion.press(self, true)
 			Haptics.tap()
 			pressed.emit()
 			queue_redraw()

@@ -103,6 +103,37 @@ func close() -> void:
 	closed.emit()
 
 
+## Drag to dismiss (DragDismiss, through TouchScroller): the way that
+## closes it, or none while it is closing.
+func drag_close_direction() -> Vector2:
+	if not is_open():
+		return Vector2.ZERO
+	match current_edge():
+		Edge.BOTTOM:
+			return Vector2.DOWN
+		Edge.LEFT:
+			return Vector2.LEFT
+	return Vector2.RIGHT
+
+
+func drag_moved(shift: Vector2) -> void:
+	if is_open():
+		DragDismiss.follow(self, drag_close_direction(), shift)
+
+
+func drag_released(shift: Vector2, velocity: Vector2) -> void:
+	if not is_open():
+		return
+	var dir := drag_close_direction()
+	var along := shift.dot(dir)
+	var speed := velocity.dot(dir)
+	var close_it := DragDismiss.closes(self, dir, along, speed)
+	DragDismiss.release(self, dir, along, speed, close_it)
+	if close_it:
+		_closing = true
+		closed.emit()
+
+
 func toggle() -> void:
 	if is_open():
 		close()

@@ -99,7 +99,13 @@ func open(parent: Control = null) -> void:
 		return
 	_place()
 	Motion.show(panel, Motion.Kind.SHEET if compact else Motion.Kind.POP, Motion.FAST if not compact else -1.0)
+	_presented()
 	_focus_first()
+
+
+## Called once the panel starts to animate in (a Menu staggers its items).
+func _presented() -> void:
+	pass
 
 
 ## Opens as a popover next to `at` on desktop (an action sheet on phones).

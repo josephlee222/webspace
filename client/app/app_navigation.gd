@@ -295,12 +295,22 @@ func _on_space_loaded(url: String, manifest: Dictionary, root: Node3D, spawn: Tr
 	avatar.process_mode = Node.PROCESS_MODE_INHERIT
 	app.respawner.configure(info, spawn)
 	app.hud_controller.status("%s · %s" % [manifest.get("title", ""), url if url != "" else "local file"])
-	Motion.hide(curtain, Motion.Kind.FADE, Motion.SLOW)
+	_reveal_world()
 	if url != "":
 		Places.record_visit(url, String(manifest.get("title", "")), _thumbnail_source,
 			ViewThumbnails.wants(url, manifest))
 		UserSettings.set_value(UserSettings.LAST_SPACE, url, app.settings_path)
 	_thumbnail_source = ""
+
+
+## The world fades up under the loading card once its first frame is drawn
+## behind the curtain (shaders compiled, textures up), never on a frame that
+## is still building.
+func _reveal_world() -> void:
+	var root := app.runtime.current_root as Node
+	await RenderingServer.frame_post_draw
+	if is_instance_valid(root) and root == app.runtime.current_root and not on_start:
+		Motion.hide(curtain, Motion.Kind.FADE, Motion.SLOW)
 
 
 func _local_space_path() -> String:

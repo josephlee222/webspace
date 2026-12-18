@@ -1212,12 +1212,13 @@ def cmd_portraits(size: int) -> None:
     subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)  # their .import files
 
 
-def cmd_screens(out: Path, update: bool, only: str | None, shards: int = 1) -> None:
+def cmd_screens(out: Path, update: bool, only: str | None, shards: int = 1, motion: bool = False) -> None:
     """Renders every screen fixture state (client/tests/screens) and compares
     each picture with its baseline; writes OUT/report.html. --update copies
     the new pictures over the baselines instead of failing (docs/ui.md,
     Checks). --shards N renders in N processes at once (each its own xvfb
-    display and user:// folder), every Nth state each."""
+    display and user:// folder), every Nth state each. --motion renders the
+    motion strips (ScreenFixtures.MOTIONS, baselines motion-*.png) instead."""
     g = godot()
     cmd_assets()  # the in-space states load the plaza
     subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
@@ -1229,6 +1230,8 @@ def cmd_screens(out: Path, update: bool, only: str | None, shards: int = 1) -> N
             "--", f"--out={out}", f"--baseline={SCREENS_BASELINE}"]
     if only:
         base.append(f"--only={only}")
+    if motion:
+        base.append("--motion")
     shards = max(shards, 1)
     if shards == 1:
         cmd = _xvfb(base, "screens")
@@ -1268,7 +1271,7 @@ def cmd_screens(out: Path, update: bool, only: str | None, shards: int = 1) -> N
         if not only:  # baselines that no state renders any more (one shard can't tell)
             made = {r["name"] for r in data["results"]}
             for png in sorted(SCREENS_BASELINE.glob("*.png")):
-                if png.stem not in made:
+                if png.stem not in made and png.stem.startswith("motion-") == motion:
                     data["results"].append({"name": png.stem, "status": "missing", "changed": 0.0, "audit": []})
                     print(f"{png.stem:<60} missing (no fixture renders it any more)")
                     code = code or 1
@@ -1836,6 +1839,7 @@ def main() -> None:
     sc.add_argument("--update", action="store_true", help="write the new pictures as baselines instead of failing")
     sc.add_argument("--only", metavar="TEXT", help="only pictures whose name contains TEXT")
     sc.add_argument("--shards", type=int, default=1, metavar="N", help="render in N processes at once")
+    sc.add_argument("--motion", action="store_true", help="render the motion strips (one row of frames per transition)")
 
     sub.add_parser("lint", help="gdlint and the UI structure rules (UiLint, ArchLint, StringLint)")
     st = sub.add_parser("strings", help="check the translation template client/i18n/messages.pot")
@@ -1913,7 +1917,7 @@ def main() -> None:
         case "portraits":
             cmd_portraits(args.size)
         case "screens":
-            cmd_screens(args.out, args.update, args.only, args.shards)
+            cmd_screens(args.out, args.update, args.only, args.shards, args.motion)
         case "lint":
             cmd_lint()
         case "strings":

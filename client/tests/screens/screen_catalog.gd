@@ -4,7 +4,12 @@ extends Node
 ## each picture with the committed baseline.
 ##
 ##     godot --path client --rendering-driver opengl3 res://tests/screens/catalog.tscn \
-##         -- --out=DIR [--baseline=DIR] [--only=TEXT] [--shard=K/N]
+##         -- --out=DIR [--baseline=DIR] [--only=TEXT] [--shard=K/N] [--motion]
+##
+## With --motion it renders the motion strips (ScreenFixtures.MOTIONS)
+## instead: each transition as a row of frames taken with Motion's clock
+## held and stepped (Motion.manual), compared like any picture. Their
+## baselines are named motion-*.png; each mode leaves the other's alone.
 ##
 ## writes DIR/shots/<name>.png, DIR/diff/<name>.png for pictures that
 ## changed, and DIR/results.json; quits with 1 if any picture changed, is
@@ -30,6 +35,9 @@ var _shard := 0  # 1-based, 0 = every state
 var _shards := 1
 var _settings := ""
 var _places := ""
+var _motion := false
+## Strip frames are shrunk to at most this wide (px).
+const STRIP_FRAME_W := 320
 
 
 func _ready() -> void:
@@ -38,6 +46,7 @@ func _ready() -> void:
 	if _baseline == "":
 		_baseline = ProjectSettings.globalize_path(BASELINE)
 	_only = _arg("only")
+	_motion = "--motion" in OS.get_cmdline_user_args()
 	var shard := _arg("shard").split("/")
 	if shard.size() == 2 and shard[0].is_valid_int() and shard[1].is_valid_int():
 		_shard = clampi(shard[0].to_int(), 1, maxi(shard[1].to_int(), 1))
@@ -70,7 +79,7 @@ func _run() -> void:
 	var made := {}
 	var failed := 0
 	var index := -1
-	for shot: Dictionary in ScreenFixtures.shots():
+	for shot: Dictionary in (ScreenFixtures.motions() if _motion else ScreenFixtures.shots()):
 		index += 1
 		if _shard > 0 and index % _shards != _shard - 1:
 			continue
@@ -86,7 +95,7 @@ func _run() -> void:
 			(" %.3f%% changed" % (r.changed * 100.0)) if r.status == "changed" else ""])
 	if _only == "" and _shard == 0 and DirAccess.dir_exists_absolute(_baseline):
 		for f in DirAccess.get_files_at(_baseline):
-			if f.ends_with(".png") and not made.has(f.get_basename()):
+			if f.ends_with(".png") and not made.has(f.get_basename()) and f.begins_with("motion-") == _motion:
 				results.append({name = f.get_basename(), status = "missing", changed = 0.0, audit = []})
 				failed += 1
 				print("%-60s missing (no fixture renders it any more)" % f.get_basename())
@@ -127,9 +136,14 @@ func _take(shot: Dictionary) -> Dictionary:
 	# Let every fade and slide finish (the longest Motion is 320 ms).
 	await get_tree().create_timer(SETTLE_S).timeout
 	await _frames(3)
-	await RenderingServer.frame_post_draw
-	var img := get_viewport().get_texture().get_image()
-	var audit := UiAudit.all(get_tree().root)
+	var img: Image
+	var audit: PackedStringArray = []
+	if shot.has("trigger"):
+		img = await _strip(fixtures, main, shot.trigger)
+	else:
+		await RenderingServer.frame_post_draw
+		img = get_viewport().get_texture().get_image()
+		audit = UiAudit.all(get_tree().root)
 	_teardown(main)
 	await _frames(2)
 	var name: String = shot.name
@@ -154,6 +168,36 @@ func _take(shot: Dictionary) -> Dictionary:
 	if r.status == "changed":
 		(diff[1] as Image).save_png(_out.path_join("diff").path_join(name + ".png"))
 	return r
+
+
+## Runs `trigger` with Motion's clock held and returns its frames side by
+## side: the first right after the trigger, then one every MOTION_STEP.
+func _strip(fixtures: ScreenFixtures, main: Node, trigger: StringName) -> Image:
+	Motion.reduce_motion = false
+	Motion.manual = true
+	var frames: Array[Image] = []
+	fixtures.trigger(trigger, main)
+	for i in ScreenFixtures.MOTION_FRAMES:
+		if i > 0:
+			Motion.step(ScreenFixtures.MOTION_STEP)
+		await _frames(2)  # containers sort, overlays place themselves
+		await RenderingServer.frame_post_draw
+		frames.append(get_viewport().get_texture().get_image())
+	Motion.step(10.0)  # everything to its end before teardown
+	Motion.manual = false
+	Motion.reduce_motion = true
+	var w := frames[0].get_width()
+	var h := frames[0].get_height()
+	var k := maxi(1, ceili(float(w) / STRIP_FRAME_W))
+	var fw := w / k
+	var fh := h / k
+	var strip := Image.create_empty(fw * frames.size(), fh, false, Image.FORMAT_RGB8)
+	for i in frames.size():
+		var f := frames[i]
+		f.convert(Image.FORMAT_RGB8)
+		f.resize(fw, fh, Image.INTERPOLATE_BILINEAR)
+		strip.blit_rect(f, Rect2i(0, 0, fw, fh), Vector2i(i * fw, 0))
+	return strip
 
 
 ## [share of changed pixels, a picture: the baseline faded, changes in red].

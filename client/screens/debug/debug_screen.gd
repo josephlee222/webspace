@@ -123,11 +123,16 @@ func _build_logic(page: VBoxContainer) -> void:
 
 
 func _show_tab(title: String) -> void:
+	var was := tab_bar.current
+	var now := DebugModel.TABS.find(title)
 	tab_bar.set_block_signals(true)
-	tab_bar.current = DebugModel.TABS.find(title)
+	tab_bar.current = now
 	tab_bar.set_block_signals(false)
+	var old: Control = pages.get(DebugModel.TABS[was]) if was >= 0 and was != now and is_open() else null
 	for t: String in DebugModel.TABS:
 		(pages[t] as Control).visible = t == title
+	if old:  # content moves the way the tabs did
+		Motion.crossfade(old, pages[title], Motion.FAST, Vector2(Motion.TAB_SHIFT_DP * signf(now - was), 0.0))
 	(model as DebugModel).show_tab(title)
 
 

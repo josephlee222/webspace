@@ -159,11 +159,15 @@ func back() -> bool:
 func show_section(section: String) -> void:
 	remap.cancel()
 	current = section
+	var was_drilled := drilled
 	drilled = true
 	_layout()
 	body_scroll.scroll_vertical = 0
 	if not two_pane:
-		reveal(body_scroll)
+		if was_drilled:
+			reveal(body_scroll)
+		else:
+			turn_page(nav_scroll, body_scroll, true)
 	UiStack.focus_first(body)
 
 
@@ -178,9 +182,19 @@ func back_to_list() -> void:
 	var was := current
 	drilled = false
 	_layout()
-	reveal(nav_scroll)
+	if two_pane:
+		reveal(nav_scroll)
+	else:
+		turn_page(body_scroll, nav_scroll, false)
 	if _nav_rows.has(was):
-		(_nav_rows[was] as Control).grab_focus.call_deferred()
+		_focus_row.call_deferred(_nav_rows[was])
+
+
+## Focus back on the section's row, unless the list left again meanwhile
+## (a quick drill into another section: it is sliding out).
+func _focus_row(row: Control) -> void:
+	if is_instance_valid(row) and row.is_visible_in_tree() and row.get_focus_mode_with_override() != FOCUS_NONE:
+		row.grab_focus()
 
 
 ## Re-reads values that change outside settings (cache size, history).

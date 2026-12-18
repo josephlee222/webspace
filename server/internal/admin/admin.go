@@ -41,7 +41,7 @@ var webFS embed.FS
 type Rooms interface {
 	Details() []room.Detail
 	Bans() []room.Ban
-	Ban(key string, d time.Duration)
+	Ban(key string, d time.Duration, address bool) string
 	Unban(key string)
 	Kick(space string, instance uint16, id uint32)
 	LogicDebug(space string, instance uint16) (room.LogicDebug, bool)
@@ -267,6 +267,9 @@ type KickRequest struct {
 type BanRequest struct {
 	Key     string `json:"key"`
 	Minutes int    `json:"minutes"`
+	// Address also bans the address the key last joined from, for as long:
+	// a new key costs nothing, but everyone on that network is kept out.
+	Address bool `json:"address,omitempty"`
 }
 
 // MaxBanMinutes caps a run-time ban (30 days).
@@ -317,9 +320,9 @@ func (h *Handler) ban(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "minutes must be 0 to 43200", http.StatusBadRequest)
 		return
 	}
-	h.cfg.Rooms.Ban(q.Key, time.Duration(q.Minutes)*time.Minute)
-	h.cfg.Log.Info("admin: ban", "key", q.Key, "minutes", q.Minutes, "remote", r.RemoteAddr)
-	writeJSON(w, map[string]bool{"ok": true})
+	addr := h.cfg.Rooms.Ban(q.Key, time.Duration(q.Minutes)*time.Minute, q.Address)
+	h.cfg.Log.Info("admin: ban", "key", q.Key, "minutes", q.Minutes, "address", addr, "remote", r.RemoteAddr)
+	writeJSON(w, map[string]any{"ok": true, "address": addr})
 }
 
 func (h *Handler) unban(w http.ResponseWriter, r *http.Request) {

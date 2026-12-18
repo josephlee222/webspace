@@ -35,7 +35,9 @@ public:
     std::map<std::string, std::string> stored;
     int heads = 0, puts = 0;
     std::string put_auth;
-    int put_status = 201;  // answer to a PUT (e.g. 422 for over budget)
+    int put_status = 201;      // answer to a PUT (e.g. 422 for over budget)
+    bool header_token = true;  // answer "room_auth":"subprotocol" like wsd 0.2
+    int refuse_status = 403;   // HTTP status that goes with refuse
 
     core::HttpResult fetch(const core::HttpRequest& req, core::HttpSink& sink) override {
         if (down) return {core::HttpOutcome::Network, "connection refused"};
@@ -81,7 +83,7 @@ public:
                 head.status = 401;
                 body = R"({"error":"bad_signature","message":"bad"})";
             } else if (!refuse.empty()) {
-                head.status = 403;
+                head.status = refuse_status;
                 body = "{\"error\":\"" + refuse + "\",\"message\":\"refused\"}";
             } else if (!required_password.empty() && field(req.body, "password") != required_password) {
                 head.status = 401;
@@ -90,7 +92,8 @@ public:
             } else {
                 head.status = 200;
                 body = "{\"token\":\"tok\",\"expires_in\":3600,\"room\":\"wss://" + host + "/rt\"" +
-                       (avatars.empty() ? std::string() : ",\"avatars\":\"" + avatars + "\"") + "}";
+                       (avatars.empty() ? std::string() : ",\"avatars\":\"" + avatars + "\"") +
+                       (header_token ? ",\"room_auth\":\"subprotocol\"" : "") + "}";
             }
         } else {
             head.status = 404;
@@ -113,13 +116,15 @@ class FakeWs : public core::WsTransport {
 public:
     core::WsState st = core::WsState::Closed;
     std::string url;
+    std::vector<std::string> protocols;
     bool accept = true;                      // open() succeeds and the socket opens on poll()
     std::deque<std::vector<uint8_t>> inbox;  // server -> client
     std::vector<std::vector<uint8_t>> sent;  // client -> server
     int opens = 0;
 
-    bool open(const std::string& u) override {
+    bool open(const std::string& u, const std::vector<std::string>& p) override {
         url = u;
+        protocols = p;
         ++opens;
         st = core::WsState::Connecting;
         return true;

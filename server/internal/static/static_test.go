@@ -26,6 +26,12 @@ func newTestHandler(t *testing.T) (*Handler, string) {
 	write("plaza/tex/floor.ktx2", "KTX")
 	write(".env", "SECRET=1")
 	write("plaza/.hidden/x.txt", "no")
+	write("plaza/generate.py", "ANSWERS = ['Pacific']")
+	write("plaza/voxspace.json", "{}")
+	write("plaza/voxels/ground.vox", "VOX ")
+	write("plaza/README.md", "# notes")
+	write("plaza/__pycache__/x.cpython-313.pyc", "pyc")
+	write("plaza/panes/board.json", "{}")
 	h, err := New(dir)
 	if err != nil {
 		t.Fatal(err)
@@ -119,5 +125,36 @@ func TestRejectsWriteMethods(t *testing.T) {
 	}
 	if rec := get(h, http.MethodHead, "/plaza/scene.glb", nil); rec.Code != http.StatusOK {
 		t.Errorf("HEAD: status %d, want 200", rec.Code)
+	}
+}
+
+// Author files are never served, however the address spells them; the
+// files a space loads next to them are.
+func TestAuthorFilesAreNotServed(t *testing.T) {
+	h, _ := newTestHandler(t)
+	for _, p := range []string{
+		"/plaza/generate.py", "/plaza/GENERATE.PY", "/plaza/generate.py.", "/plaza/voxspace.json",
+		"/plaza/VoxSpace.JSON", "/plaza/voxels/ground.vox", "/plaza/README.md",
+		"/plaza/__pycache__/x.cpython-313.pyc",
+	} {
+		if rec := get(h, http.MethodGet, p, nil); rec.Code != http.StatusNotFound {
+			t.Errorf("GET %s = %d, want 404", p, rec.Code)
+		}
+	}
+	for _, p := range []string{"/plaza/space.json", "/plaza/panes/board.json", "/plaza/scene.glb"} {
+		if rec := get(h, http.MethodGet, p, nil); rec.Code != http.StatusOK {
+			t.Errorf("GET %s = %d, want 200", p, rec.Code)
+		}
+	}
+}
+
+func TestAuthorFile(t *testing.T) {
+	for p, want := range map[string]bool{
+		"generate.py": true, "a/b/c.vox": true, "voxspace.json": true, "Notes.MD": true,
+		"scene.glb": false, "space.json": false, "panes/answer.json": false, "voxels": false, "python.png": false,
+	} {
+		if got := AuthorFile(p); got != want {
+			t.Errorf("AuthorFile(%q) = %v, want %v", p, got, want)
+		}
 	}
 }

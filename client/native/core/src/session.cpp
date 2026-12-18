@@ -100,12 +100,13 @@ SessionResult refused(const Answer& a, const std::string& fallback) {
     if (r.message.empty()) r.message = fallback;
     if (code == "password_required") {
         r.status = SessionStatus::PasswordRequired;
-    } else if (code == "wrong_password") {
+    } else if (code == "wrong_password" || code == "too_many_tries") {
         r.status = SessionStatus::WrongPassword;
     } else if (code == "not_allowed" || code == "banned" || code == "no_space" || code == "bad_request") {
         r.status = SessionStatus::Refused;
     } else {
-        r.status = a.status >= 500 ? SessionStatus::Network : SessionStatus::BadAnswer;
+        // 429 "busy": this address asked for too many sessions; wait.
+        r.status = a.status >= 500 || a.status == 429 ? SessionStatus::Network : SessionStatus::BadAnswer;
     }
     return r;
 }
@@ -159,8 +160,21 @@ SessionResult request_session(HttpTransport& http, const std::string& session_ur
         const auto a = url->resolve(avatars);
         if (a && a->origin() == origin) res.avatars_url = a->str();
     }
+    res.token_in_protocol = v.str("room_auth") == "subprotocol";
     res.status = SessionStatus::Ok;
     return res;
+}
+
+RoomSocket room_socket(const SessionResult& session) {
+    RoomSocket s;
+    if (session.token_in_protocol) {
+        s.url = session.room_url;
+        s.protocols = {kRoomProtocol, kTokenProtocolPrefix + session.token};
+    } else {
+        s.url =
+            session.room_url + (session.room_url.find('?') == std::string::npos ? "?" : "&") + "token=" + session.token;
+    }
+    return s;
 }
 
 }  // namespace webspace::core

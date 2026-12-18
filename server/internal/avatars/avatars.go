@@ -78,8 +78,15 @@ type Config struct {
 	TrustProxy bool  // client address from X-Forwarded-For
 	Auth       Verifier
 	Budget     gltfstat.AvatarBudget // zero value: gltfstat.DefaultAvatarBudget
-	Now        func() time.Time
+	// UploadTimeout bounds reading one upload's body, so a stalled or
+	// trickling upload cannot hold a socket and a temporary file. Zero
+	// means DefaultUploadTimeout.
+	UploadTimeout time.Duration
+	Now           func() time.Time
 }
+
+// DefaultUploadTimeout lets an 8 MB avatar arrive at about 0.5 Mbit/s.
+const DefaultUploadTimeout = 2 * time.Minute
 
 type entry struct {
 	size    int64
@@ -108,6 +115,9 @@ func New(cfg Config) (*Store, error) {
 	}
 	if cfg.Budget == (gltfstat.AvatarBudget{}) {
 		cfg.Budget = gltfstat.DefaultAvatarBudget
+	}
+	if cfg.UploadTimeout <= 0 {
+		cfg.UploadTimeout = DefaultUploadTimeout
 	}
 	if cfg.Auth == nil {
 		return nil, errors.New("avatars: Config.Auth is required")
@@ -281,6 +291,9 @@ func (s *Store) receive(w http.ResponseWriter, r *http.Request, id string) (tmp 
 	}
 	tmp = f.Name()
 	h := sha256.New()
+	// The deadline is wall-clock time, not cfg.Now (a test clock). Writers
+	// that cannot set one (httptest.ResponseRecorder) are left as they are.
+	_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(s.cfg.UploadTimeout))
 	size, err = io.Copy(io.MultiWriter(f, h), http.MaxBytesReader(w, r.Body, s.cfg.Budget.Bytes))
 	if err != nil {
 		f.Close()

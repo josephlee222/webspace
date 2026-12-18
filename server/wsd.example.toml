@@ -23,7 +23,8 @@ data_dir = "./spaces"          # relative to this file
 
 # Optional: multiplayer limits.
 # [realtime]
-# max_conns_per_ip = 8         # open sockets per client address
+# max_conns_per_ip = 32        # open sockets per client address (session
+#                              # requests: twice this per minute)
 # trust_proxy = false          # true behind Coolify/Caddy/nginx: use X-Forwarded-For
 # banned = ["<base64url key>"] # keys refused everywhere (reloaded live)
 

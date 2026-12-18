@@ -192,7 +192,7 @@ const (
 	DefaultDataDir    = "./spaces"
 	DefaultAuth       = "open"
 	DefaultMaxUsers   = 64
-	DefaultMaxConns   = 8
+	DefaultMaxConns   = 32 // a class or an office on one Wi-Fi address fills a quiz room
 	DefaultTLSListen  = ":443"
 	DefaultHTTPListen = ":80"
 	DefaultCertCache  = "certs"

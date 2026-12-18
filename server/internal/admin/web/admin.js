@@ -59,8 +59,8 @@ function duration(s) {
 
 async function act(fn, done) {
   try {
-    await fn();
-    toast(done);
+    const res = await fn();
+    toast(typeof done === "function" ? done(res) : done);
     refresh();
     return true;
   } catch (e) {
@@ -102,7 +102,7 @@ function renderBans(bans) {
     const until = b.until.startsWith("0001-") ? "until restart" : "until " + new Date(b.until).toLocaleString();
     return el("tr", null,
       el("td", { class: "key" }, b.key),
-      el("td", { class: "muted" }, until),
+      el("td", { class: "muted" }, until + (b.address ? " · address " + b.address : "")),
       el("td", { class: "actions" },
         el("button", { type: "button", onclick: () => act(() => post("unban", { key: b.key }), "Ban lifted") }, "Lift")));
   }));
@@ -132,8 +132,9 @@ $("reload").addEventListener("click", () => act(async () => {
 $("ban-form").addEventListener("submit", (ev) => {
   ev.preventDefault();
   const key = $("ban-key").value.trim();
-  act(() => post("ban", { key, minutes: Number($("ban-minutes").value) }), "Banned")
-    .then((ok) => { if (ok) $("ban-key").value = ""; });
+  const address = $("ban-address").checked;
+  act(() => post("ban", { key, minutes: Number($("ban-minutes").value), address }), (r) => !address ? "Banned" : r.address ? "Banned, with address " + r.address : "Banned (no address known: they have not joined since wsd started)")
+    .then((ok) => { if (ok) { $("ban-key").value = ""; $("ban-address").checked = false; } });
 });
 
 refresh();

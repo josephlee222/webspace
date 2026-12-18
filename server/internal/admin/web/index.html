@@ -41,9 +41,10 @@
         <option value="10080">7 days</option>
         <option value="0">Until restart</option>
       </select>
+      <label class="check"><input id="ban-address" type="checkbox"> Also block their address</label>
       <button type="submit" class="danger">Ban</button>
     </form>
-    <p class="muted small">Bans here last until they end or wsd restarts. Add lasting bans to <code>[realtime] banned</code> in wsd.toml.</p>
+    <p class="muted small">Bans here last until they end or wsd restarts. Add lasting bans to <code>[realtime] banned</code> in wsd.toml. Blocking the address also stops new keys made on the same connection; it can catch other people who share it (a school, an office, a phone network).</p>
     <p id="bans-empty" class="muted" hidden>No bans.</p>
     <table id="bans"><tbody></tbody></table>
   </section>

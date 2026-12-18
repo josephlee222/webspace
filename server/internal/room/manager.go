@@ -25,6 +25,10 @@ type Manager struct {
 	closed bool
 	wg     sync.WaitGroup
 	bans   map[string]time.Time // key -> end (zero time: permanent)
+	// Address bans made with a key ban, and the address each key last
+	// joined from (bounded: cleared past MaxAddrs).
+	addrBans map[string]addrBan
+	lastAddr map[string]string
 
 	ticks atomic.Uint64 // room ticks run, all rooms
 	sent  atomic.Uint64 // snapshot bytes queued, all clients
@@ -41,7 +45,18 @@ func NewManager(log *slog.Logger, opt Options) *Manager {
 	if opt.MaxSpeed <= 0 {
 		opt.MaxSpeed = DefaultMaxSpeed
 	}
-	return &Manager{log: log, opt: opt, now: time.Now, rooms: map[string][]*Room{}, stop: make(chan struct{}), bans: map[string]time.Time{}}
+	return &Manager{
+		log: log, opt: opt, now: time.Now, rooms: map[string][]*Room{}, stop: make(chan struct{}),
+		bans: map[string]time.Time{}, addrBans: map[string]addrBan{}, lastAddr: map[string]string{},
+	}
+}
+
+// MaxAddrs bounds the remembered key -> address pairs.
+const MaxAddrs = 65536
+
+type addrBan struct {
+	end time.Time // zero: until wsd restarts
+	key string    // the key ban it came with
 }
 
 // Options returns the effective options.
@@ -58,9 +73,15 @@ func (m *Manager) Join(sp Space, c *Client) (*Room, error) {
 		m.mu.Unlock()
 		return nil, ErrClosed
 	}
-	if m.bannedLocked(c.Key) {
+	if m.bannedLocked(c.Key) || (c.Addr != "" && m.bannedAddrLocked(c.Addr)) {
 		m.mu.Unlock()
 		return nil, ErrBanned
+	}
+	if c.Addr != "" {
+		if len(m.lastAddr) >= MaxAddrs {
+			clear(m.lastAddr)
+		}
+		m.lastAddr[c.Key] = c.Addr
 	}
 	var r *Room
 	used := map[uint16]bool{}
@@ -185,8 +206,9 @@ func (m *Manager) Details() []Detail {
 
 // Ban is one active ban made at run time (wsd.toml bans are not listed).
 type Ban struct {
-	Key   string    `json:"key"`
-	Until time.Time `json:"until"` // zero: until wsd restarts
+	Key     string    `json:"key"`
+	Until   time.Time `json:"until"`             // zero: until wsd restarts
+	Address string    `json:"address,omitempty"` // also banned: the key's last client address
 }
 
 // Bans lists the active run-time bans, sorted by key.
@@ -196,7 +218,13 @@ func (m *Manager) Bans() []Ban {
 	out := make([]Ban, 0, len(m.bans))
 	for k := range m.bans {
 		if m.bannedLocked(k) {
-			out = append(out, Ban{Key: k, Until: m.bans[k]})
+			b := Ban{Key: k, Until: m.bans[k]}
+			for a, ab := range m.addrBans {
+				if ab.key == k && m.bannedAddrLocked(a) {
+					b.Address = a
+				}
+			}
+			out = append(out, b)
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
@@ -246,26 +274,61 @@ func (m *Manager) bannedLocked(key string) bool {
 	return true
 }
 
+// BannedAddr reports whether a client address is banned now.
+func (m *Manager) BannedAddr(addr string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.bannedAddrLocked(addr)
+}
+
+func (m *Manager) bannedAddrLocked(addr string) bool {
+	b, ok := m.addrBans[addr]
+	if !ok {
+		return false
+	}
+	if !b.end.IsZero() && !m.now().Before(b.end) {
+		delete(m.addrBans, addr)
+		return false
+	}
+	return true
+}
+
 // Ban keeps key out of every room for d (0: until wsd restarts or Unban)
-// and kicks it from the rooms it is in. Permanent bans belong in wsd.toml.
-func (m *Manager) Ban(key string, d time.Duration) {
+// and kicks it from the rooms it is in. With address, the address key last
+// joined from is banned for as long (a new key costs nothing; an address
+// can be shared by a whole network, so it is the admin's choice). It
+// returns that address, or "" when none was banned. Permanent bans belong
+// in wsd.toml.
+func (m *Manager) Ban(key string, d time.Duration, address bool) string {
 	var end time.Time
 	if d > 0 {
 		end = m.now().Add(d)
 	}
 	m.mu.Lock()
 	m.bans[key] = end
+	addr := ""
+	if address {
+		if addr = m.lastAddr[key]; addr != "" {
+			m.addrBans[addr] = addrBan{end: end, key: key}
+		}
+	}
 	rooms := m.allLocked()
 	m.mu.Unlock()
 	for _, r := range rooms {
 		r.post(event{kind: evKick, key: key, reason: wsproto.KickReasonBanned})
 	}
+	return addr
 }
 
-// Unban lifts a ban.
+// Unban lifts a ban, and the address ban made with it.
 func (m *Manager) Unban(key string) {
 	m.mu.Lock()
 	delete(m.bans, key)
+	for a, b := range m.addrBans {
+		if b.key == key {
+			delete(m.addrBans, a)
+		}
+	}
 	m.mu.Unlock()
 }
 

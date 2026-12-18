@@ -68,7 +68,7 @@ Content-Type: application/json
  "model": "Pixel 4a (5G)", "processor": "...", "renderer": "mobile", "log": "<last 64 KB of the log>"}
 ```
 
-wsd accepts it only with `[crash] enabled = true` (`201 {"id": ...}`; one JSON file per report in `dir`). Limits: 256 KB per report, `per_hour` reports per client address (`429` past it), the oldest files deleted past `max_reports`. Any other answer keeps the report on the device for the next start.
+wsd accepts it only with `[crash] enabled = true` (`201 {"id": ...}`; one JSON file per report in `dir`). Limits: 256 KB per report, read within 10 s, `per_hour` reports per client address (`429` past it), the oldest files deleted past `max_reports`. Any other answer keeps the report on the device for the next start.
 
 ## Shared avatars
 
@@ -80,7 +80,7 @@ GET  /api/avatars/<sha256>     the file: model/gltf-binary, Cache-Control: publi
 PUT  /api/avatars/<sha256>     Authorization: Bearer <room session token>; body: the .glb / .vrm file
 ```
 
-`<sha256>` is the lowercase hex SHA-256 of the file. `PUT` answers `201 {"id"}` (stored), `200 {"id"}` (already there), or `{"error", "message"}` with `401 unauthorized`, `400 hash_mismatch`, `413 too_large` (over 8 MB), `422 not_avatar` / `over_budget` (the message names the measure, e.g. `triangles is 40000, limit 32000`) or `429 rate_limited`. The app then says `avatar_url = "sha256:<hex>"` in its Hello; wsd passes such refs on only when it shares avatars.
+`<sha256>` is the lowercase hex SHA-256 of the file. `PUT` answers `201 {"id"}` (stored), `200 {"id"}` (already there), or `{"error", "message"}` with `401 unauthorized`, `400 hash_mismatch`, `413 too_large` (over 8 MB), `400 bad_request` (upload interrupted, or slower than 2 minutes), `422 not_avatar` / `over_budget` (the message names the measure, e.g. `triangles is 40000, limit 32000`) or `429 rate_limited`. The app then says `avatar_url = "sha256:<hex>"` in its Hello; wsd passes such refs on only when it shares avatars.
 
 ## Versioning
 

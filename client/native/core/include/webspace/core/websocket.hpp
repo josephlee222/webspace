@@ -15,8 +15,10 @@ enum class WsState { Closed, Connecting, Open, Closing };
 class WsTransport {
 public:
     virtual ~WsTransport() = default;
-    // Starts connecting to a ws:// or wss:// URL. False if it cannot start.
-    virtual bool open(const std::string& url) = 0;
+    // Starts connecting to a ws:// or wss:// URL, offering the given
+    // subprotocols (Sec-WebSocket-Protocol; none when empty). When some are
+    // offered the server must pick one of them. False if it cannot start.
+    virtual bool open(const std::string& url, const std::vector<std::string>& protocols) = 0;
     // Moves the connection along; call before state(), receive() and send().
     virtual void poll() = 0;
     virtual WsState state() = 0;

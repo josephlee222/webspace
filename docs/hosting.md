@@ -122,11 +122,28 @@ cannot send.
 ```
 curl -H "Authorization: Bearer $TOKEN" https://spaces.example.com/admin/api/rooms
 curl -X POST -H "Authorization: Bearer $TOKEN" -H "X-WSD-Admin: 1" \
-     -d '{"key":"<base64url key>","minutes":60}' https://spaces.example.com/admin/api/ban
+     -d '{"key":"<base64url key>","minutes":60,"address":true}' https://spaces.example.com/admin/api/ban
 ```
 
 Bans made here last until they run out (at most 30 days) or wsd restarts. For
 a lasting ban, add the key to `[realtime] banned` in `wsd.toml`.
+
+A key costs nothing to make, so a ban can also block **the address** the key
+last joined from (the "Also block their address" box, `"address": true`):
+new keys from that connection are then refused too. Addresses are often
+shared (a school, an office, a phone network), so keep these bans short. The
+answer and the bans list show the address; lifting the key's ban lifts it.
+Behind a reverse proxy, set `[realtime] trust_proxy = true`, or every ban
+lands on the proxy.
+
+## What wsd serves
+
+wsd serves the files of each space folder, except `logic/` (the server's
+rules, which can hold quiz answers) and **author files**, which answer 404:
+`.py`, `.pyc`, `.vox`, `.blend`, `.blend1` and `.md` files, `voxspace.json`
+and `__pycache__/`. So a space can be served straight from its source folder
+without giving away a generator's secrets. `wsd validate DIR` lists the files
+it will not serve.
 
 ## Shared links
 

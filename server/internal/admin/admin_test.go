@@ -32,10 +32,14 @@ func (f *fakeRooms) Details() []room.Detail {
 	return []room.Detail{{Space: "/plaza", Instance: 1, Users: []room.User{{ID: 3, Name: "Ana", Key: testKey}}}}
 }
 func (f *fakeRooms) Bans() []room.Ban { return []room.Ban{} }
-func (f *fakeRooms) Ban(key string, d time.Duration) {
+func (f *fakeRooms) Ban(key string, d time.Duration, address bool) string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.banned[key] = d
+	if address {
+		return "198.51.100.7"
+	}
+	return ""
 }
 func (f *fakeRooms) Unban(key string) {
 	f.mu.Lock()

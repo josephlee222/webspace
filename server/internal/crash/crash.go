@@ -8,6 +8,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -28,6 +29,10 @@ const Path = "/api/crash"
 // log plus a few fields).
 const MaxBytes = 256 << 10
 
+// DefaultReadTimeout bounds reading one report, so a stalled upload cannot
+// hold a socket.
+const DefaultReadTimeout = 10 * time.Second
+
 // Config for New.
 type Config struct {
 	Log        *slog.Logger
@@ -35,7 +40,9 @@ type Config struct {
 	MaxReports int  // oldest files are deleted past this
 	PerHour    int  // reports per client address per hour
 	TrustProxy bool // client address from X-Forwarded-For
-	Now        func() time.Time
+	// ReadTimeout bounds reading one report; zero means DefaultReadTimeout.
+	ReadTimeout time.Duration
+	Now         func() time.Time
 }
 
 // Store receives and keeps reports.
@@ -52,6 +59,9 @@ func New(cfg Config) (*Store, error) {
 	}
 	if cfg.Log == nil {
 		cfg.Log = slog.New(slog.DiscardHandler)
+	}
+	if cfg.ReadTimeout <= 0 {
+		cfg.ReadTimeout = DefaultReadTimeout
 	}
 	if err := os.MkdirAll(cfg.Dir, 0o750); err != nil {
 		return nil, err
@@ -70,9 +80,15 @@ func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "too many reports", http.StatusTooManyRequests)
 		return
 	}
+	_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(s.cfg.ReadTimeout))
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, MaxBytes))
 	if err != nil {
-		http.Error(w, "report too large", http.StatusRequestEntityTooLarge)
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			http.Error(w, "report too large", http.StatusRequestEntityTooLarge)
+		} else {
+			http.Error(w, "report not received", http.StatusBadRequest)
+		}
 		return
 	}
 	var report map[string]any

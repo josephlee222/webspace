@@ -1,4 +1,6 @@
-// Package rt is the realtime WebSocket endpoint, GET /rt?token=<JWT>.
+// Package rt is the realtime WebSocket endpoint, GET /rt with the session
+// token in the subprotocol header (see TokenProtocol) or, from v0.1 apps,
+// /rt?token=<JWT>.
 //
 // It checks the session token, waits for the client's Hello, seats the
 // client in a room and then pumps frames both ways: one goroutine reads the
@@ -24,6 +26,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/auth"
 	"github.com/josephlee222/webspace/server/internal/avatars"
 	"github.com/josephlee222/webspace/server/internal/room"
+	"github.com/josephlee222/webspace/server/internal/textclean"
 )
 
 // Limits and timeouts.
@@ -81,13 +84,36 @@ func New(c Config) *Handler {
 	}
 }
 
+// The app names the WebSocket subprotocol Subprotocol and passes its session
+// token as a second one, TokenProtocol + token, so the token stays out of the
+// address (and so out of proxy access logs). Apps that only know /rt?token=
+// (v0.1) still work: the session answer's "room_auth" tells newer apps that
+// this server takes the header.
+const (
+	Subprotocol   = "webspace"
+	TokenProtocol = "webspace.token."
+)
+
+// tokenOf finds the session token: in the subprotocol header, else the query.
+func tokenOf(r *http.Request) string {
+	for _, v := range r.Header.Values("Sec-WebSocket-Protocol") {
+		for _, p := range strings.Split(v, ",") {
+			if t, ok := strings.CutPrefix(strings.TrimSpace(p), TokenProtocol); ok {
+				return t
+			}
+		}
+	}
+	return r.URL.Query().Get("token")
+}
+
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	claims, err := h.auth.Verify(r.URL.Query().Get("token"))
+	claims, err := h.auth.Verify(tokenOf(r))
 	if err != nil || claims.Host != r.Host {
 		http.Error(w, "invalid or expired session token", http.StatusUnauthorized)
 		return
 	}
-	if h.banned(claims.Key) || h.rooms.Banned(claims.Key) {
+	ip := clientIP(r, h.trustProxy)
+	if h.banned(claims.Key) || h.rooms.Banned(claims.Key) || h.rooms.BannedAddr(ip) {
 		http.Error(w, "banned", http.StatusForbidden)
 		return
 	}
@@ -96,7 +122,6 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "space not found", http.StatusNotFound)
 		return
 	}
-	ip := clientIP(r, h.trustProxy)
 	if !h.perIP.acquire(ip) {
 		w.Header().Set("Retry-After", "10")
 		http.Error(w, "too many connections from this address", http.StatusTooManyRequests)
@@ -111,15 +136,18 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		// Snapshots are small binary frames; deflate costs CPU per client
 		// per tick for little gain.
 		CompressionMode: websocket.CompressionDisabled,
+		// Chosen when the app offers it (it then also offers its token);
+		// never the token itself.
+		Subprotocols: []string{Subprotocol},
 	})
 	if err != nil {
 		return // Accept already answered
 	}
 	conn.SetReadLimit(MaxFrame)
-	h.serve(r.Context(), conn, claims, sp)
+	h.serve(r.Context(), conn, claims, sp, ip)
 }
 
-func (h *Handler) serve(ctx context.Context, conn *websocket.Conn, claims auth.Claims, sp room.Space) {
+func (h *Handler) serve(ctx context.Context, conn *websocket.Conn, claims auth.Claims, sp room.Space, ip string) {
 	defer conn.CloseNow()
 	b := flatbuffers.NewBuilder(256)
 
@@ -134,6 +162,7 @@ func (h *Handler) serve(ctx context.Context, conn *websocket.Conn, claims auth.C
 	}
 	c := room.NewClient(claims.Key, cleanName(hello.Name), cleanAvatarRef(hello.AvatarURL, h.shared), 0)
 	c.Protocol = protocolOf(hello)
+	c.Addr = ip
 	rm, err := h.rooms.Join(sp, c)
 	if err != nil {
 		reason := wsproto.KickReasonServerShutdown
@@ -285,7 +314,7 @@ func cleanName(n string) string {
 			return -1
 		}
 		return r
-	}, strings.ToValidUTF8(n, ""))
+	}, textclean.Clean(n, false))
 	n = strings.TrimSpace(n)
 	if utf8.RuneCountInString(n) > MaxNameRunes {
 		n = string([]rune(n)[:MaxNameRunes])

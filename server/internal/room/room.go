@@ -13,6 +13,7 @@ package room
 
 import (
 	"errors"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -23,6 +24,7 @@ import (
 	protogo "github.com/josephlee222/webspace/proto/go"
 	"github.com/josephlee222/webspace/proto/go/wsproto"
 	"github.com/josephlee222/webspace/server/internal/logic"
+	"github.com/josephlee222/webspace/server/internal/textclean"
 )
 
 // Defaults for Options left at zero.
@@ -62,6 +64,9 @@ type Client struct {
 	// Protocol is the version the client speaks (set before Join); logic
 	// messages go only to LogicProtocol and up.
 	Protocol uint16
+	// Addr is the client address the socket came from (set before Join),
+	// for address bans.
+	Addr string
 
 	out      chan []byte
 	done     chan struct{}
@@ -309,11 +314,15 @@ func (r *Room) handle(ev event) {
 			r.strike(c, now, true)
 			return
 		}
-		if n := utf8.RuneCountInString(ev.text); n == 0 || n > MaxChatRunes || !utf8.ValidString(ev.text) {
+		text := ""
+		if utf8.ValidString(ev.text) && utf8.RuneCountInString(ev.text) <= MaxChatRunes {
+			text = strings.TrimSpace(textclean.Clean(ev.text, false))
+		}
+		if text == "" {
 			r.reliable(c, protogo.EncodeError(r.b, wsproto.ErrorCodeTooLong, "chat must be 1 to 500 characters"))
 			return
 		}
-		r.broadcast(protogo.EncodeChat(r.b, c.id, ev.text), nil)
+		r.broadcast(protogo.EncodeChat(r.b, c.id, text), nil)
 	case evEmote:
 		if !c.emotes.take(now, EmoteRate, EmoteBurst) {
 			r.strike(c, now, true)

@@ -23,6 +23,7 @@ import (
 	"github.com/josephlee222/webspace/proto/go/wsproto"
 	"github.com/josephlee222/webspace/server/internal/auth"
 	"github.com/josephlee222/webspace/server/internal/config"
+	"github.com/josephlee222/webspace/server/internal/rt"
 	"github.com/josephlee222/webspace/server/internal/site"
 	"github.com/josephlee222/webspace/server/internal/testspace"
 )
@@ -109,9 +110,19 @@ func connectWith(t *testing.T, srv *httptest.Server, hello protogo.Hello, before
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	conn, _, err := websocket.Dial(ctx, room+"?token="+url.QueryEscape(v["token"].(string)), nil)
+	// As the app does when the session answer says room_auth "subprotocol":
+	// the token travels in the header, not the address.
+	if v["room_auth"] != "subprotocol" {
+		t.Fatalf("room_auth %v", v["room_auth"])
+	}
+	conn, _, err := websocket.Dial(ctx, room, &websocket.DialOptions{
+		Subprotocols: []string{rt.Subprotocol, rt.TokenProtocol + v["token"].(string)},
+	})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if conn.Subprotocol() != rt.Subprotocol {
+		t.Fatalf("server chose subprotocol %q, want %q", conn.Subprotocol(), rt.Subprotocol)
 	}
 	t.Cleanup(func() { conn.CloseNow() })
 	c := &rtClient{t: t, conn: conn, b: flatbuffers.NewBuilder(256)}
@@ -279,6 +290,39 @@ func TestRealtimeConnectionsPerIPAreCapped(t *testing.T) {
 	_, resp, err := websocket.Dial(ctx, token(t, srv), nil)
 	if err == nil || resp == nil || resp.StatusCode != http.StatusTooManyRequests {
 		t.Fatalf("4th connection: err %v resp %v", err, resp)
+	}
+}
+
+// v0.1 apps pass the token in the address and name no subprotocol.
+func TestRealtimeTokenInAddressStillWorks(t *testing.T) {
+	srv := startServer(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	conn, _, err := websocket.Dial(ctx, token(t, srv), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.CloseNow()
+	if conn.Subprotocol() != "" {
+		t.Fatalf("subprotocol %q chosen for an app that named none", conn.Subprotocol())
+	}
+	c := &rtClient{t: t, conn: conn, b: flatbuffers.NewBuilder(256)}
+	c.send(protogo.EncodeHello(c.b, protogo.Hello{Name: "old", ClientVersion: "test", Protocol: 2}))
+	if _, ok := protogo.ReadWelcome(c.next(wsproto.MessageWelcome)); !ok {
+		t.Fatal("no welcome")
+	}
+}
+
+// A bad token in the header is refused like one in the address.
+func TestRealtimeRejectsBadHeaderToken(t *testing.T) {
+	srv := startServer(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_, resp, err := websocket.Dial(ctx, strings.Replace(srv.URL, "http", "ws", 1)+"/rt", &websocket.DialOptions{
+		Subprotocols: []string{rt.Subprotocol, rt.TokenProtocol + "not.a.token"},
+	})
+	if err == nil || resp == nil || resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("bad header token: err %v resp %v", err, resp)
 	}
 }
 

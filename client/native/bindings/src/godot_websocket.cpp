@@ -1,6 +1,7 @@
 #include "godot_websocket.hpp"
 
 #include <godot_cpp/variant/packed_byte_array.hpp>
+#include <godot_cpp/variant/packed_string_array.hpp>
 
 #include <cstring>
 
@@ -14,13 +15,16 @@ GodotWsTransport::~GodotWsTransport() {
     close();
 }
 
-bool GodotWsTransport::open(const std::string& url) {
+bool GodotWsTransport::open(const std::string& url, const std::vector<std::string>& protocols) {
     close();
     peer_.instantiate();
     // Snapshots are small; 64 KB in and out is plenty and bounds memory.
     peer_->set_inbound_buffer_size(64 * 1024);
     peer_->set_outbound_buffer_size(64 * 1024);
     peer_->set_max_queued_packets(256);
+    godot::PackedStringArray offered;
+    for (const auto& p : protocols) offered.push_back(godot::String::utf8(p.c_str()));
+    peer_->set_supported_protocols(offered);  // the handshake fails unless the server picks one
     return peer_->connect_to_url(godot::String::utf8(url.c_str())) == godot::OK;
 }
 

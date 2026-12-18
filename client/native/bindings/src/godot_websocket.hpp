@@ -14,7 +14,7 @@ public:
     GodotWsTransport();
     ~GodotWsTransport() override;
 
-    bool open(const std::string& url) override;
+    bool open(const std::string& url, const std::vector<std::string>& protocols) override;
     void poll() override;
     core::WsState state() override;
     bool receive(std::vector<uint8_t>& frame) override;

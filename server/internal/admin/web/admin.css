@@ -35,7 +35,9 @@ td.key { font-family: ui-monospace, Consolas, monospace; font-size: 12px; word-b
 td.actions { text-align: right; white-space: nowrap; }
 td.actions button { margin-left: 6px; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; }
-.row input { flex: 1; min-width: 220px; }
+.row input:not([type]) { flex: 1; min-width: 220px; }
+label.check { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: var(--muted); cursor: pointer; }
+label.check input { min-height: 0; width: 18px; height: 18px; accent-color: var(--accent); }
 #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
   background: var(--hover); border: 1px solid var(--border); border-radius: 10px; padding: 10px 16px; }
 #toast.error { color: var(--danger); }

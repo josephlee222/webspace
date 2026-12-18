@@ -17,6 +17,7 @@ import (
 	"mime"
 	"net/http"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/josephlee222/webspace/server/internal/rootfs"
@@ -35,6 +36,33 @@ func init() {
 	} {
 		_ = mime.AddExtensionType(ext, typ)
 	}
+}
+
+// Author files are a space's sources, kept next to what it serves: never
+// served, so hosting straight from a source folder publishes nothing an
+// author did not mean to (generator scripts can hold a quiz's answers).
+var (
+	authorExts  = []string{".py", ".pyc", ".vox", ".blend", ".blend1", ".md"}
+	authorNames = []string{"voxspace.json", "__pycache__"}
+)
+
+// AuthorFile reports whether the path (slash-separated, inside a space
+// folder) is or lies in an author file. Like Hidden, it reads names the way
+// Windows and macOS file systems do: case-insensitive, trailing dots and
+// spaces dropped.
+func AuthorFile(p string) bool {
+	for _, part := range strings.Split(p, "/") {
+		part = strings.ToLower(strings.TrimRight(part, ". "))
+		if slices.Contains(authorNames, part) {
+			return true
+		}
+		for _, ext := range authorExts {
+			if strings.HasSuffix(part, ext) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // Handler serves files from one folder.
@@ -97,7 +125,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	name, ok := cleanName(r.URL.Path)
-	if !ok || h.Hidden(r.URL.Path) {
+	if !ok || h.Hidden(r.URL.Path) || AuthorFile(name) {
 		http.NotFound(w, r)
 		return
 	}

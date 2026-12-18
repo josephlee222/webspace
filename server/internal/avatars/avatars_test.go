@@ -1,11 +1,14 @@
 package avatars
 
 import (
+	"bufio"
 	"bytes"
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
+	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -224,5 +227,43 @@ func TestQuotaEvictsLeastRecentlyUsed(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, ".upload-123")); !errors.Is(err, os.ErrNotExist) {
 		t.Error("partial upload kept")
+	}
+}
+
+func TestStalledUploadIsDropped(t *testing.T) {
+	dir := t.TempDir()
+	s, err := New(Config{Dir: dir, PerHour: 10, Auth: fakeAuth{}, UploadTimeout: 200 * time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	s.Register(mux)
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+
+	// Promise 1000 bytes, send 10, then stall.
+	conn, err := net.Dial("tcp", srv.Listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	id := idOf(avatar(0))
+	fmt.Fprintf(conn, "PUT %s%s HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer good-k\r\nContent-Length: 1000\r\n\r\n0123456789", Path, id)
+	_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+	start := time.Now()
+	resp, err := http.ReadResponse(bufio.NewReader(conn), nil)
+	if err != nil {
+		t.Fatalf("no answer to a stalled upload: %v", err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("status %d, want 400", resp.StatusCode)
+	}
+	if took := time.Since(start); took > 3*time.Second {
+		t.Fatalf("stalled upload held for %v", took)
+	}
+	left, _ := filepath.Glob(filepath.Join(dir, ".upload-*"))
+	if len(left) != 0 {
+		t.Fatalf("temporary files left: %v", left)
 	}
 }

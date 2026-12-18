@@ -23,6 +23,7 @@ import (
 	"strings"
 
 	"github.com/josephlee222/webspace/server/internal/gltfstat"
+	"github.com/josephlee222/webspace/server/internal/static"
 )
 
 // Format is the only manifest format this server understands.
@@ -149,6 +150,14 @@ func Validate(dir string) (*Report, error) {
 		return rep, nil
 	}
 	rep.Manifest = m
+	if author := authorFiles(root); len(author) > 0 {
+		more := ""
+		if len(author) > 5 {
+			more = fmt.Sprintf(" and %d more", len(author)-5)
+			author = author[:5]
+		}
+		rep.Notes = append(rep.Notes, fmt.Sprintf("not served (author files): %s%s", strings.Join(author, ", "), more))
+	}
 
 	if m.Format != Format {
 		rep.addf("format is %q, want %q", m.Format, Format)
@@ -350,4 +359,23 @@ func cleanErr(err error) error {
 		return pe.Err
 	}
 	return err
+}
+
+// authorFiles lists the files and folders wsd never serves from this space
+// (static.AuthorFile), so authors see what stays private.
+func authorFiles(root *os.Root) []string {
+	var out []string
+	_ = fs.WalkDir(root.FS(), ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || p == "." {
+			return nil
+		}
+		if static.AuthorFile(p) {
+			out = append(out, p)
+			if d.IsDir() {
+				return fs.SkipDir
+			}
+		}
+		return nil
+	})
+	return out
 }

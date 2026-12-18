@@ -145,6 +145,26 @@ HUD) keeps snackbars above the thumb cluster.
 "Phone layout" means the viewport's short side is under 600 dp
 (`Ui.is_compact()`).
 
+### Layout helpers
+
+Padding, widths and placement come from named steps, never from numbers in
+a view (`UiLint` fails on a literal `custom_minimum_size` or a
+`MarginContainer.new()` under `client/screens` and `client/hud`).
+
+| Helper | Does |
+| --- | --- |
+| `B.inset(child, spec)` / `Inset` | Padding per side, in CSS order: `&"lg"` all sides, `[&"sm", &"lg"]` top and bottom then left and right, three or four names as in CSS. Steps are `UiTokens.INSETS`: `none`, `xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 20, `xxl` 24, `p32`, `p40`; they follow UI size. `B.pad(&"Pad16")` stays the short form for equal sides |
+| `B.column(child, width)` / `ContentColumn` | Centres its child in a column capped at `&"page"` (960 dp: start page, lists), `&"form"` (680 dp: settings, forms) or `&"narrow"` (480 dp: short dialogs, empty states), `UiTokens.COLUMNS`, with a gutter of 16, 24 or 32 dp per size class (`UiTokens.GUTTERS`) |
+| `B.align(c, h, v)` | Keeps `c` at its own size at `&"start"`, `&"center"` or `&"end"` of its slot (or `&"fill"`), in boxes, grids and `Stack` |
+| `B.spacer()` | Takes what is left in a row or column, pushing what follows to the far end |
+| `B.gap(step)` | A fixed gap of one step, for the one place a box's own gap isn't right |
+| `B.stack(children)` / `Stack` | Children on top of each other, the last on top: a badge over a picture, a placeholder over a card |
+| `B.aspect(child, ratio)` | Keeps `child` at `ratio` (width / height), as large as fits, centred |
+| `B.split(a, b, share)` / `Split` | Side by side when the split itself is at least 600 dp wide (`UiTokens.SPLIT_MIN`, or `min_dp`), stacked below; `share` is the first part's share of the width |
+| `B.by_size(compact, medium, expanded)` / `SizeSwitch` | One child per size class, the others hidden (their state is kept); a missing one falls back to the smaller class |
+
+The kit gallery's Layout section shows each one at both UI sizes.
+
 ### Size classes
 
 Layouts pick by size class, never by pixel width (`UiTokens.SizeClass`):

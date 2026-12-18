@@ -44,6 +44,7 @@ func _init() -> void:
 	_tiles()
 	_tables()
 	_quiz()
+	_layout()
 
 
 func _section(title: String) -> VBoxContainer:
@@ -443,3 +444,39 @@ func _overlay_button(parent: Control, text: String, action: Callable) -> Button:
 	b.pressed.connect(action)
 	parent.add_child(b)
 	return b
+
+
+## v0.3 M13-A: the layout helpers, each with a bordered sample so its
+## padding, column, overlay and split show at both UI sizes.
+func _layout() -> void:
+	var s := _section("Layout")
+	s.add_child(_note("B.inset: top sm, sides lg, bottom xl"))
+	s.add_child(B.card(B.inset(Text.body("Padded by spacing steps"), [&"sm", &"lg", &"xl"])))
+	s.add_child(_note("B.column narrow, centred with gutters"))
+	var col := B.column(B.card(B.pad(&"Pad12", Text.body("At most 480 dp wide"))), &"narrow")
+	s.add_child(col)
+	s.add_child(_note("B.stack with B.align: a badge in the corner"))
+	var pic := TextureRect.new()
+	pic.texture = _sample_picture()
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var badge := Badge.new()
+	badge.count = 3
+	B.align(badge, &"end", &"start")
+	var framed := B.align(B.aspect(B.stack([pic, badge]), 16.0 / 9.0), &"start", &"start")
+	framed.custom_minimum_size = Ui.dp_size(Vector2(192.0, 108.0))
+	s.add_child(framed)
+	s.add_child(_note("B.split: side by side from 600 dp, stacked below"))
+	s.add_child(B.split(B.card(B.pad(&"Pad12", Text.body("First part"))),
+		B.card(B.pad(&"Pad12", Text.body("Second part"))), 0.4))
+	s.add_child(_note("B.hbox with B.spacer and B.gap"))
+	s.add_child(B.hbox(&"Flush", [Text.body("Start"), B.gap(&"md"), Text.body("Next"), B.spacer(), Text.body("End")]))
+	s.add_child(_note("B.by_size: one part per size class"))
+	s.add_child(B.by_size(Text.body("Compact part"), Text.body("Medium part"), Text.body("Expanded part")))
+
+
+## A caption that wraps, so long notes fit a phone at UI size 1.5.
+static func _note(text: String) -> Label:
+	var l := Text.caption(text)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l

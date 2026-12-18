@@ -4,7 +4,9 @@ extends RefCounted
 ## scripts (res://screens, res://hud) must use the kit: TextField not LineEdit, TabRow not
 ## TabBar, LinearProgress or ProgressRing not ProgressBar, Text not
 ## Label.new(), and theme variations (Pad16, SnugVBox, DangerLabel, Card...)
-## instead of per-control overrides and hand-made StyleBoxFlats. The kit
+## instead of per-control overrides and hand-made StyleBoxFlats; sizes are
+## named constants through Ui.dp (no literal minimum sizes) and padding is
+## B.pad or B.inset (no MarginContainer.new()). The kit
 ## itself (res://ui) may do all of these.
 ##
 ## ALLOWED lists what a screen may still do by hand, with the reason; U4
@@ -19,6 +21,10 @@ const RULES := {
 	"raw_label": "(?<![A-Za-z])Label\\.new\\(",
 	"stylebox": "StyleBoxFlat\\.new\\(",
 	"theme_override": "add_theme_(color|stylebox|constant|font_size|font)_override\\(",
+	# v0.3 M13.4: sizes come from named constants through Ui.dp, padding
+	# from B.pad / B.inset, columns from B.column.
+	"literal_size": "custom_minimum_size(\\.[xy])?\\s*=\\s*(Vector2i?\\(\\s*)?[1-9]",
+	"raw_margin": "\\bMarginContainer\\.new\\(",
 }
 
 ## View script (under ROOTS) -> rules it may still break, and the

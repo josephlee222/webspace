@@ -109,7 +109,10 @@ func _on_surface(s: PaneSurface) -> void:
 func _on_model_changed(s: PaneSurface, m: PaneModel) -> void:
 	if not is_instance_valid(s):
 		return
+	var appearing := m.is_visible() and not s.visible
 	s.visible = m.is_visible()
+	if appearing:
+		s.set_live(true)  # draw it now, not its old picture until the next beat ranks it
 	s.request_update()
 
 

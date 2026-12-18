@@ -1434,7 +1434,7 @@ msgstr ""
 msgid "The server had a problem"
 msgstr ""
 
-#: hud/panes/pane_document_view.gd:253
+#: hud/panes/pane_document_view.gd:259
 msgid "The space didn't take that"
 msgstr ""
 
@@ -1503,7 +1503,7 @@ msgstr ""
 msgid "Thursday"
 msgstr ""
 
-#: hud/panes/pane_document_view.gd:137
+#: hud/panes/pane_document_view.gd:141
 msgid "Time left"
 msgstr ""
 

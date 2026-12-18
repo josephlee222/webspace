@@ -2,7 +2,7 @@
 
 Space logic makes a space react: a button that switches the fountain, a door that opens when someone steps on a pad, a quiz with a shared scoreboard. Logic is **rules written as data** ("when this happens, if this holds, do these actions"). The room runs them on the server; visitors' apps never run author code. They send what the visitor did and draw the state the room sends back.
 
-> Status: the engine, the file formats and `wsd logic test` (v0.2 M10-A), rooms that run it and send its state with protocol version 3 (M10-B, [realtime.md](realtime.md#space-logic-protocol-v3)) and the app's side (M10-C, [below](#in-the-app)) are here. Panes are drawn from M11.
+> Status: the engine, the file formats and `wsd logic test` (v0.2 M10-A), rooms that run it and send its state with protocol version 3 (M10-B, [realtime.md](realtime.md#space-logic-protocol-v3)) and the app's side (M10-C, [below](#in-the-app)) are here, with [panes](panes.md) (M11-A). The quiz sample ([samples/quiz](../samples/quiz/README.md), M11-B) is a whole game written this way.
 
 ## Two files
 
@@ -253,4 +253,15 @@ The app downloads `logic.json` with the space (from the same origin as `space.js
 
 `seed` fixes `random`, `pick` and `shuffle`; `tick_ms` changes the tick; `allow_errors` keeps rule errors from failing the run. `server/internal/logic/testdata/demo` is a complete example with its expected output.
 
-Keep a space's scripts in `logic/tests/` (never served, like the rest of `logic/`): `python tools/build.py test logic` runs every `samples/*/logic/tests/*.json`, and CI runs it. The plaza's fountain button (`samples/plaza/logic/tests/fountain.json`) is a small example.
+Keep a space's scripts in `logic/tests/` (never served, like the rest of `logic/`): `python tools/build.py test logic` runs every `samples/*/logic/tests/*.json`, and CI runs it. The plaza's fountain button (`samples/plaza/logic/tests/fountain.json`) is a small example; the quiz's `samples/quiz/logic/tests/full_game.json` plays a whole game with three players, a dropped phone and a leaver.
+
+## Keeping secrets until the right moment
+
+A game that must not give its answers away (a quiz, a hidden object) keeps them where apps never see them, and the quiz sample shows how:
+
+- Answers and anything worked out from them are `private` or `private_player_vars`: the right answer, each player's pick, the points it earns.
+- Public variables change only when the secret is out: the quiz adds the points to the public `score` at the reveal.
+- What one player may see goes to their **personal** pane, never to a public pane or variable: their own pick.
+- A pane's `correct` stays `''` until the reveal; the rules then set it.
+
+`server/internal/logic/quiz_test.go` checks this the way to copy for your own game: it plays every round and searches each message an app would get (split as the room splits them, and the whole state a joining app gets) for the answer, others' picks and private variable names.

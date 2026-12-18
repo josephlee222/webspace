@@ -1,0 +1,33 @@
+{
+  "format": "webspace/1",
+  "title": "Quiz",
+  "description": "Sample space: a voxel quiz hall off the gallery where everyone in the room plays together",
+  "scene": {
+    "url": "scene.glb",
+    "sha256": "859159b6ccaddc7d961223b0a0c3efbde7d8d6ff696bea7e935c1ce3de76e73f",
+    "bytes": 2694272
+  },
+  "thumbnail": "thumbnail.png",
+  "logic": "logic.json",
+  "spawn": "entrance",
+  "environment": {
+    "gravity": -9.81,
+    "sky_colors": {
+      "top": "#4a3f7a",
+      "horizon": "#d9a7c7",
+      "ground": "#3b3260"
+    },
+    "sun": {
+      "yaw": 20,
+      "elevation": 55,
+      "color": "#ffe9d6",
+      "energy": 0.8
+    },
+    "ambient": {
+      "color": "#e6dcff",
+      "energy": 1.0
+    },
+    "edges": "crisp",
+    "accent": "#7c5cff"
+  }
+}

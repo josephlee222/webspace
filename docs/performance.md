@@ -84,3 +84,7 @@ A pane on the wall is a quad textured by a `SubViewport` holding its kit view (a
 - **Live panes**: four times a second the panes on screen within 30 m are ranked by distance; the 4 nearest are live (render changes, tick countdowns and slides at 4 Hz), the rest keep their last picture and catch up when they are live again.
 - **Memory**: a 4 x 2.25 m pane at the default 256 px a metre is 1024 x 576 (2.3 MB); a space has at most 16 panes. Pictures are decoded on a worker thread and shrunk to at most 1024 px a side (4 MB), at most 16 kept. Godot's viewport textures have no mipmaps, so far panes shimmer a little; they are frozen beyond 30 m anyway.
 - **Work off the main thread**: documents (64 KB at most) are parsed by the core (`core/pane.cpp`) and pictures decoded on worker threads.
+
+## The quiz room (`samples/quiz`, v0.2 M11-B)
+
+A whole quiz game played by 16 load bots (CI step "Play a quiz game with 16 bots": bot 0 starts it, each bot answers every question once, 1 to 6 s in): 8 questions in about 85 s, 128 answers, the room using 0.04 cores of wsd held to 2 cores, 1.0 KB/s of logic state a bot (budget 2), every bot still at 20 snapshots a second (measured in the cloud sandbox, 2026-12-18). The hall is about 48k triangles in four 16 m chunks with 6 spot lights; its three screen documents share one 7.2 m pane node and only the one showing renders.

@@ -5,7 +5,8 @@ Sample spaces used by tests, demos and the milestone gates. Each space is a fold
 | Space | What it is for |
 | --- | --- |
 | [`plaza/`](plaza/) | M1 offline space, rebuilt in voxels (VX-3): walking, collision, stairs, ramps, spawn points, about 146k triangles. Its north gate is a portal to the gallery |
-| [`gallery/`](gallery/) | M3 second space: rebuilt in voxels (VX-4): an art gallery with a portal back to the plaza and a same-space link to its mezzanine, about 60k triangles |
+| [`gallery/`](gallery/) | M3 second space: rebuilt in voxels (VX-4): an art gallery with a portal back to the plaza, a door to the quiz and a same-space link to its mezzanine, about 60k triangles |
+| [`quiz/`](quiz/) | v0.2 M11-B: a quiz hall off the gallery where everyone in the room plays together, run by space logic (rules, a state machine, server-only questions) with panes for the screen, the scoreboards and each player's answer sheet; about 48k triangles |
 | [`starter/`](starter/) | The new-space template (`python tools/build.py new-space samples/starter --title Starter`), built from its voxel source (`voxspace.json` + `voxels/*.vox`) with colliders made from the cubes; about 16k triangles |
 | [`gate/`](gate/) | Two wsd configs that serve plaza and gallery from different servers (Gate M3) |
 
@@ -19,7 +20,7 @@ The voxel kit in `tools/gltfgen` (voxel plan) builds spaces out of cubes:
 
 - `voxel.py`: a `Palette` of named sRGB colours (material `voxel`, `water` or `glow`) and a `VoxelGrid` filled with brushes (`box`, `cylinder`, `ring`, `ellipsoid` with leafy `holes`, `cone`, `slope`, `extrude` for pictures drawn with characters) and patterns (`bricks`, `planks`, `slabs`, `stripes`, `noise`, `checker`). Integer maths only, so the bytes match on every OS. `downsampled()` makes a coarser copy for far away. `region(p0, p1, mask)` fills any shape you can write as a numpy mask over world positions (`units()` turns metres into the doubled cube units it uses).
 - `voxspace.py`: voxel space sources: `voxspace.json` plus one MagicaVoxel `.vox` per layer, built with `build.py space`; `new_space()` is the starter template, `auto_boxes()` makes colliders from cubes.
-- `voxfont.py`: a 3 x 5 block font (`text_rows`, `text_width`) for signs, used by the plaza's WELCOME and the gallery's PLAZA.
+- `voxfont.py`: a 3 x 5 block font (`text_rows`, `text_width`) for signs, used by the plaza's WELCOME, the gallery's PLAZA and QUIZ and the quiz's GALLERY.
 - `voxmesh.py`: merges same-coloured faces into large quads, bakes corner shading into the vertex colours and cuts the mesh into 16 m chunks.
 - `vox_import.py`: reads MagicaVoxel / Goxel `.vox` files and `stamp()`s a model into a grid, turned in quarter turns.
 - `SpaceScene.add_voxels(name, grid, visible_from=, visible_until=)` puts a grid in the scene (with the `ws:visible_*` level-of-detail extras), and `run()` refuses a chunk over 40k triangles.

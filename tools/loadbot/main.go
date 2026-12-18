@@ -6,6 +6,7 @@
 //	go run . -url ... -n 100 -d 60s -max-kbps 25 -min-hz 19   # exit 1 if over
 //	go run . -url ... -avatars 10   # bots share 10 custom avatars (v0.2 M9.12)
 //	go run . -url .../logicroom -press pane_button:vote:choice:a|b|c -max-logic-kbps 2   # space logic (M10.9)
+//	go run . -url .../quiz -n 16 -quiz 1 -d 150s -area 7   # play the quiz sample (M11.10)
 //
 // Each bot runs the real join flow (Ed25519 challenge, token, WebSocket,
 // Hello), sends Input at the tick rate and Ping at 1 Hz, and acks every
@@ -66,6 +67,7 @@ type options struct {
 	maxCores float64
 	avatars  int
 	files    [][]byte // -avatars: the shared files
+	quiz     int      // games the bots must finish (-quiz)
 	press    *pressSpec
 	pressHz  float64
 	maxLogic float64
@@ -121,6 +123,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	press := fl.String("press", "", "space logic: each bot presses interact:TARGET or pane_button:PANE:BUTTON[:V1|V2]")
 	fl.Float64Var(&o.pressHz, "press-hz", 0.5, "presses per second per bot, with -press")
 	fl.Float64Var(&o.maxLogic, "max-logic-kbps", 0, "fail if any bot receives more logic traffic than this (KB/s); 0: no check")
+	fl.IntVar(&o.quiz, "quiz", 0, "play the quiz sample (bot 0 starts games, everyone answers each question once); fail unless this many games finish")
 	if err := fl.Parse(args); err != nil {
 		return 2
 	}
@@ -192,7 +195,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	start := time.Now()
-	time.Sleep(o.dur)
+	if o.quiz > 0 {
+		// Play until the games are done (or -d runs out).
+		for time.Since(start) < o.dur && bots[0].games.Load() < int64(o.quiz) {
+			time.Sleep(100 * time.Millisecond)
+		}
+	} else {
+		time.Sleep(o.dur)
+	}
 	elapsed := time.Since(start)
 	rep := report(bots, elapsed)
 	if o.pid != 0 {
@@ -218,9 +228,16 @@ func run(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stdout, "logic per bot:      avg %.2f KB/s, max %.2f KB/s (%d states, %d effects, %d presses)\n",
 				rep.AvgLogicKBps, rep.MaxLogicKBps, rep.LogicStates, rep.LogicEffects, rep.Presses)
 		}
+		if o.quiz > 0 {
+			fmt.Fprintf(stdout, "quiz:               %d games finished, %d answers\n", rep.QuizGames, rep.QuizAnswers)
+		}
 		if o.pid != 0 {
 			fmt.Fprintf(stdout, "server CPU: %.3f cores\n", rep.ServerCores)
 		}
+	}
+	if o.quiz > 0 && rep.QuizGames < int64(o.quiz) {
+		fmt.Fprintf(stderr, "FAIL: %d of %d quiz games finished in %s\n", rep.QuizGames, o.quiz, o.dur)
+		return 1
 	}
 	code := 0
 	if rep.Dropped > 0 {
@@ -270,6 +287,9 @@ type Report struct {
 	LogicStates  int64   `json:"logic_states"`
 	LogicEffects int64   `json:"logic_effects"`
 	Presses      int64   `json:"presses"`
+	// The quiz (-quiz): games bot 0 saw finish, and answers sent.
+	QuizGames   int64 `json:"quiz_games,omitempty"`
+	QuizAnswers int64 `json:"quiz_answers,omitempty"`
 }
 
 func report(bots []*bot, d time.Duration) Report {
@@ -282,6 +302,7 @@ func report(bots []*bot, d time.Duration) Report {
 		r.LogicStates += b.logicStates.Load() - b.states0
 		r.LogicEffects += b.logicEffects.Load() - b.effects0
 		r.Presses += b.presses.Load() - b.press0
+		r.QuizAnswers += b.answers.Load()
 		hz = append(hz, float64(snaps)/d.Seconds())
 		r.MaxGapMS = max(r.MaxGapMS, b.maxGap.Load()/int64(time.Millisecond))
 		r.Kicks += b.kicks.Load()
@@ -297,6 +318,7 @@ func report(bots []*bot, d time.Duration) Report {
 		r.AvgLogicKBps += logic[i] / float64(len(logic))
 	}
 	r.MaxLogicKBps = slices.Max(logic)
+	r.QuizGames = bots[0].games.Load()
 	r.MaxKBps = slices.Max(kbps)
 	r.MinHz = slices.Min(hz)
 	return r
@@ -323,6 +345,38 @@ type bot struct {
 	states0, effects0, press0 int64
 	logicStates, logicEffects atomic.Int64
 	presses                   atomic.Int64
+
+	// The quiz (-quiz): the room's machine state and round as read.
+	quizMu         sync.Mutex
+	quizState      string
+	quizRound      string
+	games, answers atomic.Int64
+}
+
+// quiz returns the quiz's state and round as the room last said.
+func (b *bot) quiz() (string, string) {
+	b.quizMu.Lock()
+	defer b.quizMu.Unlock()
+	return b.quizState, b.quizRound
+}
+
+// readQuiz keeps the quiz's state and round; bot 0 counts finished games.
+func (b *bot) readQuiz(st protogo.LogicState) {
+	b.quizMu.Lock()
+	defer b.quizMu.Unlock()
+	for _, m := range st.Machines {
+		if m.Name == "quiz" {
+			if m.State == "results" && b.quizState != "results" && b.quizState != "" {
+				b.games.Add(1)
+			}
+			b.quizState = m.State
+		}
+	}
+	for _, v := range st.Vars {
+		if v.Name == "round" {
+			b.quizRound = v.JSON
+		}
+	}
 }
 
 // mark starts the measured window.
@@ -439,6 +493,8 @@ func (b *bot) loop(ctx context.Context, o *options) {
 	// Presses come at random moments, -press-hz on average.
 	nextPress := func() float64 { return b.rng.ExpFloat64() / max(o.pressHz, 0.001) }
 	pressIn := nextPress()
+	// The quiz: one answer a question, 1 to 6 s after it shows.
+	answered, answerIn, startIn := "", -1.0, 0.0
 	for {
 		select {
 		case <-ctx.Done():
@@ -484,6 +540,31 @@ func (b *bot) loop(ctx context.Context, o *options) {
 			if pressIn -= dt; pressIn <= 0 {
 				pressIn = nextPress()
 				if err := b.write(ctx, protogo.EncodeLogicInput(fb, o.press.input(b.rng))); err != nil {
+					return
+				}
+				b.presses.Add(1)
+			}
+		}
+		if o.quiz > 0 {
+			var in *protogo.LogicInput
+			state, round := b.quiz()
+			startIn -= dt
+			switch {
+			case state == "lobby" && b.id == 0 && startIn <= 0:
+				startIn = 2 // the lobby screen's Start, again until the room moves on
+				in = &protogo.LogicInput{Kind: wsproto.LogicInputKindPaneButton, Target: "lobby", Button: "start"}
+			case state == "asking" && round != answered:
+				if answerIn < 0 {
+					answerIn = 1 + 5*b.rng.Float64()
+				} else if answerIn -= dt; answerIn <= 0 {
+					answered, answerIn = round, -1
+					in = &protogo.LogicInput{Kind: wsproto.LogicInputKindPaneButton, Target: "answer", Button: "answer",
+						Value: string(rune('a' + b.rng.IntN(4)))}
+					b.answers.Add(1)
+				}
+			}
+			if in != nil {
+				if err := b.write(ctx, protogo.EncodeLogicInput(fb, *in)); err != nil {
 					return
 				}
 				b.presses.Add(1)
@@ -540,6 +621,9 @@ func (b *bot) read(ctx context.Context) {
 		case wsproto.MessageLogicState:
 			b.logicBytes.Add(int64(len(data)) + 4)
 			b.logicStates.Add(1)
+			if st, ok := protogo.ReadLogicState(env); ok {
+				b.readQuiz(st)
+			}
 		case wsproto.MessageLogicEffect:
 			b.logicBytes.Add(int64(len(data)) + 4)
 			b.logicEffects.Add(1)

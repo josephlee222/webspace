@@ -20,6 +20,10 @@ const BACK_COLOR := Color(0.16, 0.17, 0.2)
 
 var pane := ""
 var metres := Vector2(2.0, 1.125)
+## The width the document was made for (its `size`, metres): the view is
+## laid out that wide at the pane's own shape, so a 4 m document on an 8 m
+## pane shows twice as big. 0: the pane's own width.
+var design_width := 0.0
 var viewport: SubViewport
 var quad: MeshInstance3D
 var back: MeshInstance3D
@@ -88,6 +92,18 @@ func set_texture_size(px: Vector2i) -> void:
 	request_update()
 
 
+## The document's texture pixels and the width it was made for.
+func set_design(texture: Vector2i, width_m: float) -> void:
+	design_width = maxf(width_m, 0.0)
+	set_texture_size(texture)
+
+
+## The view's layout size in dp (before the UI scale).
+func layout_size() -> Vector2:
+	var w := design_width if design_width > 0.0 else metres.x
+	return Vector2(w, w * metres.y / metres.x) * DP_PER_METRE
+
+
 ## The pane's 2D view (the owner makes it: runtime knows no HUD classes).
 func set_content(c: Control) -> void:
 	if content:
@@ -98,9 +114,9 @@ func set_content(c: Control) -> void:
 	request_update()
 
 
-## The view's layout size: metres in dp, times the UI scale (Ui.dp units).
+## The view's layout size times the UI scale (Ui.dp units).
 func _fit_view() -> void:
-	viewport.size_2d_override = Vector2i((metres * DP_PER_METRE * Ui.ui_scale).round())
+	viewport.size_2d_override = Vector2i((layout_size() * Ui.ui_scale).round())
 
 
 ## Re-render after a change (now if live, else when it is live again).

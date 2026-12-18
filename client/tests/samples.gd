@@ -13,6 +13,11 @@ static func gallery_glb() -> String:
 	return repo_root().path_join("samples/gallery/scene.glb")
 
 
+## The quiz hall off the gallery (v0.2 M11-B).
+static func quiz_dir() -> String:
+	return repo_root().path_join("samples/quiz")
+
+
 ## The starter template (tools/build.py new-space), built from its voxel source.
 static func starter_glb() -> String:
 	return repo_root().path_join("samples/starter/scene.glb")

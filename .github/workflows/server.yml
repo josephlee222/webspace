@@ -29,11 +29,11 @@ jobs:
         # main and the nightly run test all three.
         os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-24.04", "windows-2025"]' || '["ubuntu-24.04", "windows-2025", "macos-15"]') }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with:
           go-version-file: server/go.mod
           cache-dependency-path: "**/go.sum"
@@ -47,8 +47,8 @@ jobs:
     name: Known vulnerabilities (govulncheck)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: server/go.mod
           cache-dependency-path: "**/go.sum"
@@ -59,8 +59,8 @@ jobs:
     name: Generated protocol code is up to date
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: server/go.mod
           cache-dependency-path: "**/go.sum"
@@ -76,8 +76,8 @@ jobs:
         # committed space.json carries the scene's sha256).
         os: [ubuntu-24.04, windows-2025]
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       # The voxel kit's tests run on both OSes: one pins a GLB's sha256.
@@ -87,7 +87,7 @@ jobs:
         run: python tools/build.py assets --check
       - name: Pack samples (gltfpack, meshopt + KTX2)
         run: python tools/build.py pack
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with:
           go-version-file: server/go.mod
           cache-dependency-path: "**/go.sum"
@@ -97,7 +97,7 @@ jobs:
       # Every sample's logic scripts (samples/*/logic/tests), M10.16.
       - name: Space logic scripts
         run: python tools/build.py test logic
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         if: runner.os == 'Linux'
         with:
           node-version: "24"
@@ -111,7 +111,7 @@ jobs:
           node validate.mjs ../../samples/plaza/scene.glb ../../samples/gallery/scene.glb ../../samples/starter/scene.glb ../../build/packed/*/scene.glb ../../client/avatar/models/avatar_*.glb
       - name: Upload samples
         if: runner.os == 'Linux'
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: sample-spaces
           path: |
@@ -130,8 +130,8 @@ jobs:
     needs: test
     if: ${{ !cancelled() && needs.test.result != 'failure' }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: server/go.mod
           cache-dependency-path: "**/go.sum"
@@ -217,13 +217,13 @@ jobs:
     # hosted runner picked it up must not block the artifacts.
     if: ${{ !cancelled() && needs.test.result != 'failure' }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: server/go.mod
           cache-dependency-path: "**/go.sum"
       - run: python3 tools/build.py server --all
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: wsd
           path: build/wsd/wsd-*
@@ -238,7 +238,7 @@ jobs:
     # hosted runner picked it up must not block the artifacts.
     if: ${{ !cancelled() && needs.test.result != 'failure' }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
       - name: Build image (not pushed)

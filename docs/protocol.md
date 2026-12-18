@@ -5,7 +5,7 @@ What a client and a server exchange, for anyone writing another client, another 
 | Part | Transport | Reference |
 | --- | --- | --- |
 | Finding a space and its files | HTTPS GET | this page |
-| Joining the room, presence, chat | HTTPS POST + WebSocket (FlatBuffers) | [realtime.md](realtime.md), `proto/webspace.fbs` |
+| Joining the room, presence, chat, space logic | HTTPS POST + WebSocket (FlatBuffers) | [realtime.md](realtime.md), `proto/webspace.fbs` |
 | Crash reports (opt-in) | HTTPS POST | this page |
 | Links into the app | `webspace://` URLs | this page, [portals.md](portals.md) |
 
@@ -85,5 +85,5 @@ PUT  /api/avatars/<sha256>     Authorization: Bearer <room session token>; body:
 ## Versioning
 
 - Manifest: `format` major version; a server may add fields, and clients ignore fields they don't know.
-- Realtime: every envelope carries the protocol version; a mismatch closes the socket with `Kick{ProtocolMismatch}` and the app asks to be updated.
+- Realtime: every envelope carries the protocol version. The Hello says the client's version in `Hello.protocol` inside an envelope marked 2, and the Welcome answers the version the room speaks (`Welcome.protocol`): v0.2 apps and servers (protocol 3) work with v0.1 ones (2), without space logic. A Hello the server cannot read closes the socket with `Kick{ProtocolMismatch}` and the app asks to be updated. Messages and fields are only ever appended.
 - App: `VERSION` in the repository; release tags are `v<version>`.

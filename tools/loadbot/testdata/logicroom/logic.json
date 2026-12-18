@@ -1,0 +1,12 @@
+{
+  "format": "webspace-logic/1",
+  "lights": {
+    "lamps": { "nodes": ["Lamp"], "on": false }
+  },
+  "zones": {
+    "middle": { "box": [[-10, -1, -10], [10, 4, 10]] }
+  },
+  "panes": {
+    "vote": {}
+  }
+}

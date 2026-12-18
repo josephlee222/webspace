@@ -139,9 +139,30 @@ jobs:
           "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8080/plaza -n 100 -d 60s -avatars 10 \
             -pid "$(pgrep -f "$RUNNER_TEMP/wsd serve")" \
             -max-kbps 25 -min-hz 19 -max-cores 1.0 | tee "$GITHUB_STEP_SUMMARY"
+      # Space logic (v0.2 M10.9): the same 100 bots in a room with a people
+      # counter zone and a vote pane, each pressing every 2 s on average.
+      - name: Run 100 bots for 30 s in a logic room
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/wsd-logic.toml" <<EOF
+          listen = "127.0.0.1:8081"
+          data_dir = "$GITHUB_WORKSPACE/tools/loadbot/testdata"
+          [realtime]
+          max_conns_per_ip = 200
+          [[space]]
+          path = "/logicroom"
+          dir = "logicroom"
+          max_users = 128
+          EOF
+          GOMAXPROCS=2 "$RUNNER_TEMP/wsd" serve --config "$RUNNER_TEMP/wsd-logic.toml" > wsd-logic.log 2>&1 &
+          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8081/logicroom/space.json > /dev/null && break; sleep 0.5; done
+          "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8081/logicroom -n 100 -d 30s \
+            -press 'pane_button:vote:choice:a|b|c' -press-hz 0.5 \
+            -pid "$(pgrep -f "$RUNNER_TEMP/wsd serve --config $RUNNER_TEMP/wsd-logic.toml")" \
+            -max-kbps 25 -min-hz 19 -max-cores 1.0 -max-logic-kbps 2 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Server log
         if: always()
-        run: tail -n 50 wsd.log || true
+        run: tail -n 50 wsd.log wsd-logic.log || true
 
   build:
     name: Cross-compile wsd (6 OS/arch targets)

@@ -225,7 +225,9 @@ func (r *Room) run() {
 			}
 			r.tick++
 			r.broadcastSnapshot()
-			r.flushLogic()
+			if r.tick%r.logicEvery() == 0 {
+				r.flushLogic()
+			}
 		case <-r.mgr.stop:
 			for len(r.clients) > 0 {
 				r.drop(r.clients[0], wsproto.KickReasonServerShutdown, "server is shutting down")

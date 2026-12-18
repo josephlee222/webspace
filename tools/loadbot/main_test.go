@@ -52,3 +52,29 @@ func TestUnreachableServerFails(t *testing.T) {
 		t.Fatalf("exit %d, stderr %q", code, errb.String())
 	}
 }
+
+func TestParsePress(t *testing.T) {
+	p, err := parsePress("pane_button:vote:choice:a|b|c")
+	if err != nil || p.target != "vote" || p.button != "choice" || len(p.values) != 3 {
+		t.Fatalf("%+v %v", p, err)
+	}
+	if p, err := parsePress("interact:button"); err != nil || p.target != "button" {
+		t.Fatalf("%+v %v", p, err)
+	}
+	for _, bad := range []string{"", "interact", "interact:", "wave:x", "pane_button:vote", "pane_button::x"} {
+		if _, err := parsePress(bad); err == nil {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+}
+
+func TestLogicReport(t *testing.T) {
+	a := &bot{}
+	a.logicBytes.Store(10 * 1024)
+	a.logicStates.Store(30)
+	a.presses.Store(4)
+	r := report([]*bot{a}, 10*time.Second)
+	if r.MaxLogicKBps != 1 || r.LogicStates != 30 || r.Presses != 4 {
+		t.Fatalf("report %+v", r)
+	}
+}

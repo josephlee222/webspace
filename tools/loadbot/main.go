@@ -5,12 +5,15 @@
 //	go run . -url http://127.0.0.1:8080/plaza -n 100 -d 60s
 //	go run . -url ... -n 100 -d 60s -max-kbps 25 -min-hz 19   # exit 1 if over
 //	go run . -url ... -avatars 10   # bots share 10 custom avatars (v0.2 M9.12)
+//	go run . -url .../logicroom -press pane_button:vote:choice:a|b|c -max-logic-kbps 2   # space logic (M10.9)
 //
 // Each bot runs the real join flow (Ed25519 challenge, token, WebSocket,
 // Hello), sends Input at the tick rate and Ping at 1 Hz, and acks every
 // snapshot so the server sends deltas, like the client does. With -avatars
 // they also share custom avatars like the app (HEAD, then PUT with the
-// session token, "sha256:<hex>" in the Hello) and fetch each other's.
+// session token, "sha256:<hex>" in the Hello) and fetch each other's. Bots
+// speak protocol v3, so a space with logic sends them its state; with -press
+// they also press a pane button or an interactable now and then.
 package main
 
 import (
@@ -63,6 +66,40 @@ type options struct {
 	maxCores float64
 	avatars  int
 	files    [][]byte // -avatars: the shared files
+	press    *pressSpec
+	pressHz  float64
+	maxLogic float64
+}
+
+// pressSpec is -press: "interact:TARGET" or
+// "pane_button:PANE:BUTTON[:V1|V2|...]" (a value picked at random).
+type pressSpec struct {
+	kind           wsproto.LogicInputKind
+	target, button string
+	values         []string
+}
+
+func parsePress(s string) (*pressSpec, error) {
+	parts := strings.Split(s, ":")
+	switch {
+	case len(parts) == 2 && parts[0] == "interact" && parts[1] != "":
+		return &pressSpec{kind: wsproto.LogicInputKindInteract, target: parts[1]}, nil
+	case (len(parts) == 3 || len(parts) == 4) && parts[0] == "pane_button" && parts[1] != "" && parts[2] != "":
+		p := &pressSpec{kind: wsproto.LogicInputKindPaneButton, target: parts[1], button: parts[2]}
+		if len(parts) == 4 {
+			p.values = strings.Split(parts[3], "|")
+		}
+		return p, nil
+	}
+	return nil, fmt.Errorf("-press %q: want interact:TARGET or pane_button:PANE:BUTTON[:V1|V2]", s)
+}
+
+func (p *pressSpec) input(rng *mrand.Rand) protogo.LogicInput {
+	in := protogo.LogicInput{Kind: p.kind, Target: p.target, Button: p.button}
+	if len(p.values) > 0 {
+		in.Value = p.values[rng.IntN(len(p.values))]
+	}
+	return in
 }
 
 func run(args []string, stdout, stderr io.Writer) int {
@@ -81,8 +118,19 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fl.IntVar(&o.pid, "pid", 0, "server process to measure CPU of (Linux, same machine)")
 	fl.Float64Var(&o.maxCores, "max-cores", 0, "fail if the server uses more CPU cores than this; needs -pid")
 	fl.IntVar(&o.avatars, "avatars", 0, "bots share this many distinct custom avatars (needs [avatars] on the server)")
+	press := fl.String("press", "", "space logic: each bot presses interact:TARGET or pane_button:PANE:BUTTON[:V1|V2]")
+	fl.Float64Var(&o.pressHz, "press-hz", 0.5, "presses per second per bot, with -press")
+	fl.Float64Var(&o.maxLogic, "max-logic-kbps", 0, "fail if any bot receives more logic traffic than this (KB/s); 0: no check")
 	if err := fl.Parse(args); err != nil {
 		return 2
+	}
+	if *press != "" {
+		p, err := parsePress(*press)
+		if err != nil {
+			fmt.Fprintln(stderr, "loadbot:", err)
+			return 2
+		}
+		o.press = p
 	}
 	u, err := url.Parse(*raw)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
@@ -166,6 +214,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stdout, "downstream per bot: avg %.2f KB/s, max %.2f KB/s\n", rep.AvgKBps, rep.MaxKBps)
 		fmt.Fprintf(stdout, "snapshots per bot:  avg %.2f /s, min %.2f /s, longest gap %d ms\n", rep.AvgHz, rep.MinHz, rep.MaxGapMS)
 		fmt.Fprintf(stdout, "dropped bots %d, kicks %d, errors %d, corrections %d\n", rep.Dropped, rep.Kicks, rep.Errors, rep.Corrections)
+		if rep.LogicStates > 0 || rep.Presses > 0 {
+			fmt.Fprintf(stdout, "logic per bot:      avg %.2f KB/s, max %.2f KB/s (%d states, %d effects, %d presses)\n",
+				rep.AvgLogicKBps, rep.MaxLogicKBps, rep.LogicStates, rep.LogicEffects, rep.Presses)
+		}
 		if o.pid != 0 {
 			fmt.Fprintf(stdout, "server CPU: %.3f cores\n", rep.ServerCores)
 		}
@@ -177,6 +229,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	if o.maxKBps > 0 && rep.MaxKBps > o.maxKBps {
 		fmt.Fprintf(stderr, "FAIL: a bot received %.2f KB/s, over %.2f\n", rep.MaxKBps, o.maxKBps)
+		code = 1
+	}
+	if o.maxLogic > 0 && rep.MaxLogicKBps > o.maxLogic {
+		fmt.Fprintf(stderr, "FAIL: a bot received %.2f KB/s of logic, over %.2f\n", rep.MaxLogicKBps, o.maxLogic)
+		code = 1
+	}
+	if o.maxLogic > 0 && rep.LogicStates == 0 {
+		fmt.Fprintln(stderr, "FAIL: no logic state arrived: does the space have logic?")
 		code = 1
 	}
 	if o.maxCores > 0 && o.pid != 0 && rep.ServerCores > o.maxCores {
@@ -204,14 +264,24 @@ type Report struct {
 	Errors      int64   `json:"errors"`
 	Corrections int64   `json:"corrections"`
 	ServerCores float64 `json:"server_cores,omitempty"`
+	// Space logic: LogicState and LogicEffect bytes (part of the KB/s above).
+	AvgLogicKBps float64 `json:"avg_logic_kbps"`
+	MaxLogicKBps float64 `json:"max_logic_kbps"`
+	LogicStates  int64   `json:"logic_states"`
+	LogicEffects int64   `json:"logic_effects"`
+	Presses      int64   `json:"presses"`
 }
 
 func report(bots []*bot, d time.Duration) Report {
 	r := Report{Bots: len(bots), Seconds: d.Seconds(), MinHz: math.Inf(1)}
-	var kbps, hz []float64
+	var kbps, hz, logic []float64
 	for _, b := range bots {
 		bytes, snaps := b.bytes.Load()-b.bytes0, b.snaps.Load()-b.snaps0
 		kbps = append(kbps, float64(bytes)/1024/d.Seconds())
+		logic = append(logic, float64(b.logicBytes.Load()-b.logicBytes0)/1024/d.Seconds())
+		r.LogicStates += b.logicStates.Load() - b.states0
+		r.LogicEffects += b.logicEffects.Load() - b.effects0
+		r.Presses += b.presses.Load() - b.press0
 		hz = append(hz, float64(snaps)/d.Seconds())
 		r.MaxGapMS = max(r.MaxGapMS, b.maxGap.Load()/int64(time.Millisecond))
 		r.Kicks += b.kicks.Load()
@@ -224,7 +294,9 @@ func report(bots []*bot, d time.Duration) Report {
 	for i := range kbps {
 		r.AvgKBps += kbps[i] / float64(len(kbps))
 		r.AvgHz += hz[i] / float64(len(hz))
+		r.AvgLogicKBps += logic[i] / float64(len(logic))
 	}
+	r.MaxLogicKBps = slices.Max(logic)
 	r.MaxKBps = slices.Max(kbps)
 	r.MinHz = slices.Min(hz)
 	return r
@@ -245,11 +317,18 @@ type bot struct {
 	dropped              atomic.Bool
 	lastTick, lastSnapNs atomic.Int64
 	measuring            atomic.Bool
+
+	logicBytes                atomic.Int64
+	logicBytes0               int64
+	states0, effects0, press0 int64
+	logicStates, logicEffects atomic.Int64
+	presses                   atomic.Int64
 }
 
 // mark starts the measured window.
 func (b *bot) mark() {
-	b.bytes0, b.snaps0 = b.bytes.Load(), b.snaps.Load()
+	b.bytes0, b.snaps0, b.logicBytes0 = b.bytes.Load(), b.snaps.Load(), b.logicBytes.Load()
+	b.states0, b.effects0, b.press0 = b.logicStates.Load(), b.logicEffects.Load(), b.presses.Load()
 	b.maxGap.Store(0)
 	b.measuring.Store(true)
 }
@@ -309,7 +388,8 @@ func (b *bot) join(ctx context.Context, o *options) error {
 		}
 	}
 	fb := flatbuffers.NewBuilder(256)
-	hello := protogo.EncodeHello(fb, protogo.Hello{Name: fmt.Sprintf("bot-%03d", b.id), AvatarURL: avatar, ClientVersion: "loadbot"})
+	hello := protogo.EncodeHello(fb, protogo.Hello{Name: fmt.Sprintf("bot-%03d", b.id), AvatarURL: avatar, ClientVersion: "loadbot",
+		Protocol: uint16(wsproto.ProtocolVersionCurrent)})
 	if err := conn.Write(dctx, websocket.MessageBinary, hello); err != nil {
 		return err
 	}
@@ -356,6 +436,9 @@ func (b *bot) loop(ctx context.Context, o *options) {
 	pick()
 	var seq uint32
 	sinceP := 0
+	// Presses come at random moments, -press-hz on average.
+	nextPress := func() float64 { return b.rng.ExpFloat64() / max(o.pressHz, 0.001) }
+	pressIn := nextPress()
 	for {
 		select {
 		case <-ctx.Done():
@@ -396,6 +479,15 @@ func (b *bot) loop(ctx context.Context, o *options) {
 		}
 		if err := b.write(ctx, protogo.EncodeInput(fb, in)); err != nil {
 			return
+		}
+		if o.press != nil {
+			if pressIn -= dt; pressIn <= 0 {
+				pressIn = nextPress()
+				if err := b.write(ctx, protogo.EncodeLogicInput(fb, o.press.input(b.rng))); err != nil {
+					return
+				}
+				b.presses.Add(1)
+			}
 		}
 		if sinceP++; sinceP >= rate {
 			sinceP = 0
@@ -445,6 +537,12 @@ func (b *bot) read(ctx context.Context) {
 					b.corrections.Add(1)
 				}
 			}
+		case wsproto.MessageLogicState:
+			b.logicBytes.Add(int64(len(data)) + 4)
+			b.logicStates.Add(1)
+		case wsproto.MessageLogicEffect:
+			b.logicBytes.Add(int64(len(data)) + 4)
+			b.logicEffects.Add(1)
 		case wsproto.MessageKick:
 			b.kicks.Add(1)
 		case wsproto.MessageError:

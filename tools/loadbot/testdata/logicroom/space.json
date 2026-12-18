@@ -1,0 +1,7 @@
+{
+  "format": "webspace/1",
+  "title": "Logic load room",
+  "scene": { "url": "scene.glb" },
+  "bounds": [[-64, -8, -64], [64, 24, 64]],
+  "logic": "logic.json"
+}

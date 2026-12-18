@@ -19,6 +19,17 @@ const LogicProtocol = uint16(wsproto.ProtocolVersionCurrent)
 // with refusals counted as strikes.
 const LogicRate, LogicBurst = 10, 10
 
+// LogicHz is how often logic changes go out (with every second snapshot at
+// 20 Hz). Presses in between share a frame: logic is not motion, and moves
+// and timers carry their own start times, so 100 ms more costs nothing a
+// visitor sees while it halves the frames in a busy room.
+const LogicHz = 10
+
+// logicEvery is how many ticks apart logic frames go out.
+func (r *Room) logicEvery() uint32 {
+	return uint32(max(r.mgr.opt.TickRate/LogicHz, 1))
+}
+
 // LogicLoader loads a space's logic when one of its rooms opens: nil when
 // the space has none, problems when its files have any (logic stays off).
 type LogicLoader func(spacePath string) (*logic.Program, []string)
@@ -82,8 +93,7 @@ func (r *Room) handleLogic(c *Client, in protogo.LogicInput, now time.Time) {
 		err = logic.ErrBadInput
 	}
 	if err == nil || errors.Is(err, logic.ErrPaused) {
-		r.flushLogic()
-		return
+		return // what changed goes out with the next tick, one frame for all presses
 	}
 	// A refused press: an honest app at the edge of a range, or a made-up
 	// target. Either way it counts, so a flood ends in a kick.
@@ -110,8 +120,8 @@ func (r *Room) sendFullLogic(c *Client) bool {
 }
 
 // flushLogic sends what changed since the last flush, and any effects, to
-// the clients that speak logic. Called after each tick and each input, so a
-// press shows for everyone within one round trip.
+// the clients that speak logic. Called after a snapshot LogicHz times a
+// second: presses in between share one frame.
 func (r *Room) flushLogic() {
 	if r.engine == nil {
 		return

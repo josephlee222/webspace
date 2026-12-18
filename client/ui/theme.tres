@@ -205,6 +205,20 @@ draw_center = false
 corner_detail = 6
 anti_aliasing_size = 0.8
 
+[sub_resource type="StyleBoxFlat" id="BottomSheet_panel"]
+content_margin_left = 20.0
+content_margin_top = 16.0
+content_margin_right = 20.0
+content_margin_bottom = 20.0
+bg_color = Color(0.078431375, 0.101960786, 0.15294118, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_detail = 6
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_size = 16
+shadow_offset = Vector2(0, 4)
+anti_aliasing_size = 0.8
+
 [sub_resource type="StyleBoxFlat" id="Button_disabled"]
 content_margin_left = 12.0
 content_margin_top = 10.0
@@ -1896,6 +1910,8 @@ BannerWarning/base_type = &"PanelContainer"
 BannerWarning/styles/panel = SubResource("BannerWarning_panel")
 BarePanel/base_type = &"PanelContainer"
 BarePanel/styles/panel = SubResource("BarePanel_panel")
+BottomSheet/base_type = &"PanelContainer"
+BottomSheet/styles/panel = SubResource("BottomSheet_panel")
 Button/colors/font_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
 Button/colors/font_disabled_color = Color(0.3529412, 0.39215687, 0.47058824, 1)
 Button/colors/font_focus_color = Color(0.9098039, 0.9254902, 0.9529412, 1)

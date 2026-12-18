@@ -60,6 +60,9 @@ func _ready() -> void:
 	Ui.bleed(scrim)
 	scrim.color = Ui.color(&"scrim")
 	resized.connect(_queue_place)
+	var area := SafeArea.around(self)
+	if area:
+		area.changed.connect(_queue_place)
 	Ui.scale_changed.connect(func(_s: float) -> void: _queue_place())
 	UiStack.track(self, layer)
 
@@ -191,11 +194,12 @@ func _place() -> void:
 	panel.position = pos.round()
 
 
-## The safe-area inset under the host (the gesture bar), so the sheet's
-## colour reaches the screen edge while its contents stay clear of it.
+## The safe-area inset under the overlay (the gesture bar), so the sheet's
+## colour reaches the screen edge while its contents stay clear of it. The
+## SafeArea may be any number of levels up: a screen that opens a menu
+## hosts it itself (MenuScreen), inside the router's host.
 func _bottom_inset() -> float:
-	var sa := get_parent() as SafeArea
-	return sa.margins.w if sa else 0.0
+	return SafeArea.insets_of(self).w
 
 
 var _pad: Control

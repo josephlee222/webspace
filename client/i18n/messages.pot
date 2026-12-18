@@ -103,7 +103,7 @@ msgstr ""
 msgid "About this avatar"
 msgstr ""
 
-#: screens/address/address_screen.gd:35 screens/site/site_screen.gd:52 screens/site/site_screen.gd:55 screens/start/start_screen.gd:55
+#: screens/address/address_screen.gd:38 screens/site/site_screen.gd:52 screens/site/site_screen.gd:55 screens/start/start_screen.gd:55
 msgid "Address"
 msgstr ""
 
@@ -217,7 +217,7 @@ msgstr ""
 msgid "Can't reach the server"
 msgstr ""
 
-#: screens/address/address_screen.gd:42 screens/start/start_screen.gd:219 ui/kit/dialog.gd:45
+#: screens/address/address_screen.gd:45 screens/start/start_screen.gd:219 ui/kit/dialog.gd:45
 msgid "Cancel"
 msgstr ""
 
@@ -239,7 +239,7 @@ msgstr ""
 msgid "Chat"
 msgstr ""
 
-#: hud/chat/chat_panel.gd:289
+#: hud/chat/chat_panel.gd:286
 msgid "Chat (Enter)"
 msgstr ""
 
@@ -1043,7 +1043,7 @@ msgstr ""
 msgid "Paused until you choose · step back to stay here"
 msgstr ""
 
-#: app/commands.gd:23 hud/chat/chat_panel.gd:295 hud/chat/chat_panel.gd:299 hud/chat/people_sheet.gd:17
+#: app/commands.gd:23 hud/chat/chat_panel.gd:292 hud/chat/chat_panel.gd:296 hud/chat/people_sheet.gd:17
 msgid "People here"
 msgstr ""
 
@@ -1540,7 +1540,7 @@ msgstr ""
 msgid "Tuesday"
 msgstr ""
 
-#: screens/address/address_screen.gd:34 screens/start/start_screen.gd:53
+#: screens/address/address_screen.gd:37 screens/start/start_screen.gd:53
 msgid "Type a space address"
 msgstr ""
 
@@ -1733,7 +1733,7 @@ msgstr ""
 msgid "“{address}” isn't a space address. Type one like example.com/plaza, or pick from your bookmarks."
 msgstr ""
 
-#: hud/chat/chat_panel.gd:344
+#: hud/chat/chat_panel.gd:341
 #, c-format
 msgid "● %d here"
 msgstr ""

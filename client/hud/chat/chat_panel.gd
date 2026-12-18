@@ -248,10 +248,7 @@ func _process(_delta: float) -> void:
 ## on-screen keyboard, and the history panel below the top row.
 func _place_sheet() -> void:
 	var kb := Ui.screen_to_canvas(float(keyboard_source.call()))
-	var safe_bottom := 0.0
-	var sa := get_parent() as SafeArea
-	if sa:
-		safe_bottom = sa.margins.w
+	var safe_bottom := SafeArea.insets_of(self).w
 	var lift := maxf(kb - safe_bottom, 0.0)
 	var m := Ui.dp(HudLayout.MARGIN)
 	var gap := Ui.dp(HudLayout.GAP)

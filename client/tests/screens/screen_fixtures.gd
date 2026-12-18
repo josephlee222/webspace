@@ -44,6 +44,8 @@ const STATES := {
 	"space-people-alone": [&"space_people_alone", PHONE_SPACE, false],
 	"space-people-same-name": [&"space_people_same_name", PHONE_SPACE, false],
 	"space-menu": [&"space_menu", PHONE_SPACE, true],
+	"space-menu-cutout": [&"space_menu_cutout", PHONE_SPACE, false],
+	"space-address-cutout": [&"space_address_cutout", PHONE_SPACE, false],
 	"space-site-panel": [&"space_site_panel", PHONE_SPACE, true],
 	"shortcuts": [&"shortcuts", PHONE, true],
 	"space-settings": [&"space_settings", PHONE_SPACE, false],
@@ -335,6 +337,28 @@ func _people(people: Array) -> Node:
 func space_menu() -> Node:
 	var main := await _space()
 	main.commands.open_menu()
+	await _frames(6)
+	return main
+
+
+## A phone held sideways with its camera cutout on the left and rounded
+## corners elsewhere (dp: left, top, right, bottom): edge-attached panels
+## reach past these to the screen's edge.
+const CUTOUT := Vector4(40, 24, 24, 24)
+
+
+func space_menu_cutout() -> Node:
+	var main := await _space()
+	main.ui.apply(CUTOUT)
+	main.commands.open_menu()
+	await _frames(6)
+	return main
+
+
+func space_address_cutout() -> Node:
+	var main := await _space()
+	main.ui.apply(CUTOUT)
+	main.shell.open_address_sheet(false)
 	await _frames(6)
 	return main
 

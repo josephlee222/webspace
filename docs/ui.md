@@ -208,6 +208,7 @@ Which component for what:
 | Waiting | `LinearProgress` (how far along), `ProgressRing` / `Spinner` (small waits), `Skeleton` (content loading) |
 | Tabs | `TabRow` (`closable` for browser tabs) |
 | A popover or bottom sheet menu | `Menu` / `MenuList`, `Sheet` (`edge` LEFT/RIGHT for full-height side panels) |
+| A panel attached to a screen edge (a top sheet) | `EdgeInset.wrap(content, EdgeInset.TOP \| ...)` inside it: grow the panel by `insets` past the safe area, its contents stay inside (bottom `Sheet`s and phone `Menu`/`Dialog` sheets already do this) |
 | Buttons | `IconButton`, `RoundButton`, or a `Button` with a variation: `AccentButton`, `TextButton`, `FlatButton`, `ChipButton`, `DangerButton`, `FlatDangerButton` |
 | Spacing | `Pad4`...`Pad40` margins; `Flush`/`Tight`/`Snug`/`Loose`/`Roomy`/`Wide` + `VBox`/`HBox`/`HFlow` |
 

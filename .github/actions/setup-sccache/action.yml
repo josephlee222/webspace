@@ -33,9 +33,13 @@ runs:
         echo "SCCACHE_DIR=${RUNNER_TEMP}/sccache-cache" >> "$GITHUB_ENV"
         echo "SCCACHE_CACHE_SIZE=2G" >> "$GITHUB_ENV"
         echo "WEBSPACE_CCACHE=sccache" >> "$GITHUB_ENV"
+    # "-at-" ends the name before the commit: without it the prefix
+    # "sccache-android-arm64-" also matched "sccache-android-arm64-release-",
+    # so debug builds restored the newer release cache and compiled cold
+    # (8.5 min on main against 0.9 min for release, plan M12.5).
     - name: Restore the compiler cache
       uses: actions/cache/restore@v6
       with:
         path: ${{ runner.temp }}/sccache-cache
-        key: sccache-${{ inputs.key }}-${{ github.sha }}
-        restore-keys: sccache-${{ inputs.key }}-
+        key: sccache-${{ inputs.key }}-at-${{ github.sha }}
+        restore-keys: sccache-${{ inputs.key }}-at-

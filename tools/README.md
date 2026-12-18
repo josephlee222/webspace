@@ -28,6 +28,7 @@ Plain Python 3.10+ (standard library only; `lint` also needs gdtoolkit from `req
 | `checksums [FOLDER]` | Writes `SHA256SUMS` for a folder of release files |
 | `version [--check \| --set X.Y.Z \| --bump patch\|minor\|major]` | Prints the app version: `WEBSPACE_VERSION` (a `v0.1.0` tag) or `VERSION`. `--check` fails when they differ. `--set`/`--bump` write a new version to `VERSION`, `project.godot` and the preset version names (a release bump). Exports stamp the version into every preset and `project.godot` |
 | `release-gate [--wait MIN]`, `release-libs` | Release workflow only (GitHub API through `gh`): refuse while main's latest checks are red (waiting for running ones), and find release libraries main's checks built from the same sources so the release can skip building them |
+| `ci-times [--runs N] [--alert]` | Median and slowest wall time (first job start to last job end) of each workflow's last N green pull request and main runs, from the GitHub API through `gh`. `--alert` (the weekly `alerts.yml` run) opens an issue labelled `ci-slow` when client pull requests take over 5 minutes, and closes it when they are back under |
 | `vulncheck` | Builds wsd and the load bot and scans the binaries with the pinned govulncheck for known vulnerabilities in the Go standard library and modules (vuln.go.dev). A finding in the standard library means: raise the `toolchain` line in the go.mod files and `go.work` (and VERSIONS.md) |
 | `main-alert --run-id ID [--dry-run]` | CI only (`alerts.yml`): after a run on main, opens one issue per red workflow (label `main-red`), comments on it while it stays red, and closes it when the workflow is green again |
 | `crash-test` | Starts the client with `--crash-test` (a real crash), starts it again, and fails unless a crash report was written |
@@ -45,7 +46,7 @@ Plain Python 3.10+ (standard library only; `lint` also needs gdtoolkit from `req
 | `docs` | Checks the docs (`tools/docs_check.py`): relative links and `#anchors` resolve in every Markdown file, every page in `docs/` is on its index and follows the page template ([docs/README.md](../docs/README.md#writing-a-page)), every `build.py` command a doc names exists, and [VERSIONS.md](../VERSIONS.md) names every version the build files pin. CI runs it in the `ci` workflow |
 | `proto [--check]` | Regenerates Go and C++ code from `proto/webspace.fbs` with the pinned flatc (downloaded on first use) |
 
-C++ builds (`native`, `test core`, `fuzz`, `export`) go through a compiler cache when one is on PATH: `sccache` first, then `ccache`, so a rebuild only compiles what changed. `WEBSPACE_CCACHE=sccache|ccache|none` picks one or turns it off. CI installs a pinned sccache and keeps its cache between runs (`.github/actions/setup-sccache`); pull requests read the cache that main writes.
+C++ builds (`native`, `test core`, `fuzz`, `export`) go through a compiler cache when one is on PATH: `sccache` first, then `ccache`, so a rebuild only compiles what changed. `WEBSPACE_CCACHE=sccache|ccache|none` picks one or turns it off. CI installs a pinned sccache and keeps its cache between runs (`.github/actions/setup-sccache`); pull requests read the cache that main writes. Each target and build type has its own cache (`sccache-<target>[-release]-at-<commit>`), and every job's summary shows its hit count.
 
 ## CI
 
@@ -66,7 +67,7 @@ C++ builds (`native`, `test core`, `fuzz`, `export`) go through a compiler cache
 
 Changes to `tools/build.py`, `.github/actions/` or `client.yml` run every job.
 
-`server.yml` runs Go tests on Linux and Windows for pull requests and adds macOS on main and in its nightly run (19:30 UTC), along with `vulncheck`, so a new advisory shows up within a day. Its load tests use bare rooms in `tools/loadbot/testdata`, and nothing in it reads `samples/`.
+`server.yml` runs Go tests on Linux and Windows for pull requests and adds macOS on main and in its nightly run (19:30 UTC), along with `vulncheck`, so a new advisory shows up within a day. Its load tests and the cross-compile build their own wsd and run beside the Go tests; pull requests build the Docker image only when the Dockerfile, Go modules or the workflow change. Its load tests use bare rooms in `tools/loadbot/testdata`, and nothing in it reads `samples/`.
 
 `samples.yml` checks the sample spaces on their own: Python tool tests, generate (`assets --check`, Linux and Windows), `pack`, `test samples` (`wsd validate` on every sample and packed copy, the Go tests tagged `samples`, every logic script), the Khronos validator, 16 bots playing the quiz, and the hosting images (`deploy/`) serving them. It runs for changes to the samples, the generator, packer and validator tools, the load bot, `deploy/`, and the server parts that read a space (`cmd/wsd`, `internal/space`, `internal/gltfstat`, `internal/logic`). A Go test that reads `samples/` takes the `samples` build tag and a `TestSample` name, so only this workflow runs it. Dependabot (`.github/dependabot.yml`) opens weekly grouped update PRs for actions, Go modules, npm, pip and Docker base images.
 

@@ -11,10 +11,17 @@ runs:
   steps:
     - name: Compiler cache stats
       shell: bash
-      run: command -v sccache > /dev/null && sccache --show-stats || true
+      # The hit rate also goes to the job summary, so a cold cache shows.
+      run: |
+        command -v sccache > /dev/null || exit 0
+        sccache --show-stats
+        stats="$(sccache --show-stats)"
+        hits="$(echo "$stats" | awk '/^Cache hits  /{print $3; exit}')"
+        misses="$(echo "$stats" | awk '/^Cache misses  /{print $3; exit}')"
+        echo "Compiler cache (${{ inputs.key }}): ${hits:-0} hits, ${misses:-0} misses" >> "$GITHUB_STEP_SUMMARY"
     - name: Save the compiler cache
       if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/sccache-cache
-        key: sccache-${{ inputs.key }}-${{ github.sha }}
+        key: sccache-${{ inputs.key }}-at-${{ github.sha }}

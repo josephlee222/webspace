@@ -4,12 +4,19 @@ name: alerts
 # labelled main-red, and later red runs comment on it; the next green run
 # closes it. The release gate only reads the newest run, so a failure between
 # merges would otherwise go unseen. Logic: tools/build.py main-alert.
+#
+# Weekly, it also checks how long CI takes (build.py ci-times --alert): when
+# the median client pull request run passes 5 minutes, an issue labelled
+# ci-slow opens, and it closes when runs are fast again (plan M12.7).
 
 on:
   workflow_run:
     workflows: [ci, client, server, samples]
     types: [completed]
     branches: [main]
+  schedule:
+    - cron: "0 1 * * 1"  # Mondays, 09:00 in Singapore
+  workflow_dispatch:
 
 permissions:
   actions: read
@@ -27,3 +34,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id }}
         run: python3 tools/build.py main-alert --run-id "$RUN_ID"
+
+  ci-times:
+    name: CI wall times
+    runs-on: ubuntu-24.04
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v7
+      - name: Median times, and the ci-slow issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/build.py ci-times --runs 10 --alert

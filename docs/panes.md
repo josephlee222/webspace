@@ -90,6 +90,7 @@ A personal copy is the place for what only one visitor may see, such as their ow
 - On the wall the document is drawn into a texture that changes only when the pane does. Countdowns and slides move four times a second, and only the 4 nearest panes on screen within 30 m update; the rest keep their last picture and catch up when they are near again.
 - Tapping or clicking a pane (or walking within its `focus`) opens it in a side sheet, where its buttons and answers work with taps, clicks, Tab and Enter, and keys 1 to 4 pick an answer. With the mouse captured, a click on the pane in the middle of the view opens it.
 - Without a room (offline, an old server) panes show as `logic.json` starts them, and a press says why nothing happens.
+- A space has at most 32 panes, and their textures (size times `pixels_per_metre`) add up to at most 8 M pixels: `wsd validate` refuses more. The gallery's 17 artwork labels (`samples/gallery`) are static panes like this: a document with no data, `visible` from the start, no rules.
 - Documents (at most 64 KB) and pictures come only from the space's own server, through the asset cache, and are read and decoded off the main thread.
 
 ## See also

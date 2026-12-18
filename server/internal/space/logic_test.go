@@ -1,6 +1,7 @@
 package space
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -56,4 +57,25 @@ func TestValidateLogicProblems(t *testing.T) {
 		}
 		wantProblem(t, mustValidate(t, writeSpace(t, m, files)), c.want)
 	}
+}
+
+// TestPanesShareATextureBudget: each pane may be big, but apps keep every
+// pane's last picture, so all of a space's panes share MaxPanePixels.
+func TestPanesShareATextureBudget(t *testing.T) {
+	space := func(n int) string {
+		panes, files := []string{}, map[string][]byte{"s.glb": glb(48)}
+		for i := 0; i < n; i++ {
+			name := fmt.Sprintf("p%d", i)
+			panes = append(panes, fmt.Sprintf(`%q: {"document": "panes/%s.json", "visible": true}`, name, name))
+			// 4 x 4 m at 256 px a metre: 1024 x 1024 pixels, the most one pane draws.
+			files["panes/"+name+".json"] = []byte(`{"format": "webspace-pane/1", "size": [4, 4],
+				"blocks": [{"heading": "Hello"}]}`)
+		}
+		files["logic.json"] = []byte(`{"format": "webspace-logic/1", "panes": {` + strings.Join(panes, ",") + `}}`)
+		return writeSpace(t, `{"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"logic":"logic.json"}`, files)
+	}
+	if rep := mustValidate(t, space(8)); !rep.OK() {
+		t.Fatalf("8 M pixels: %q", rep.Problems)
+	}
+	wantProblem(t, mustValidate(t, space(9)), "the panes draw to 9.0 M pixels together, more than 8 M")
 }

@@ -401,6 +401,11 @@ def questions() -> list:
 # question ever asked, so a pick from an earlier question never counts.
 Q = "game[round - 1]"
 QUESTION_DATA = {"number": "round", "of": "rounds", "question": f"{Q}.question", "options": f"{Q}.options"}
+# The big screen shows the question and, after the reveal, the right answer
+# (no options: four long ones don't fit under a long question; everyone
+# reads them on their own sheet).
+SCREEN_DATA = {"number": "round", "of": "rounds", "question": f"{Q}.question"}
+ASK_LINE = "'Pick your answer on your sheet or at a column.'"
 PICK = "'Pick an answer before the time runs out.'"
 SHOW_ANSWER_SHEET = {"show_pane": "answer", "to": "player.id",
                      "data": {**QUESTION_DATA, "picked": "''", "correct": "''", "status": PICK}}
@@ -472,7 +477,7 @@ RULES = {
             {"set": "correct_text", "to": f"{Q}.options[{Q}.answer].text"},
             {"hide_pane": "lobby"},
             {"show_pane": "question",
-             "data": {**QUESTION_DATA, "correct": "''", "answered": 0, "players": "room.players"}},
+             "data": {**SCREEN_DATA, "line": ASK_LINE, "answered": 0, "players": "room.players"}},
             {"each_player": [SHOW_ANSWER_SHEET]},
             *LIGHTS_ON,
             {"sound": "tick"},
@@ -480,7 +485,7 @@ RULES = {
         ]},
         "reveal": {"on_enter": [
             {"stop_timer": "question"},
-            {"set_pane": "question", "data": {"correct": "correct"}},
+            {"set_pane": "question", "data": {"line": "'The answer: ' + correct_text"}},
             *[{"light": f"light_{k}", "on": f"correct == '{k}'"} for k in LETTERS],
             {"each_player": [{"add_player": "score", "by": "player.gain"}, {"set_player": "last", "to": "player.gain"},
                              {"set_pane": "answer", "to": "player.id", "data": {
@@ -579,7 +584,7 @@ PANES = {
                             {"text": "{{data.answered}} of {{data.players}} answered"}]},
                 {"countdown": "question", "seconds": 20}]},
             {"heading": "{{data.question}}"},
-            {"choices": "data.options", "name": "answer", "columns": 2, "correct": "data.correct"},
+            {"text": "**{{data.line}}**"},
         ],
     },
     "results": {

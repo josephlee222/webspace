@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"math"
 	"regexp"
 	"strings"
 )
@@ -14,8 +15,13 @@ import (
 // `wsd validate`, so an author sees every problem before an app drops a
 // block.
 const (
-	PaneFormat     = "webspace-pane/1"
-	MaxPanes       = 16
+	PaneFormat = "webspace-pane/1"
+	MaxPanes   = 32
+	// MaxPaneTexture is the most texture pixels one pane draws to, a side;
+	// MaxPanePixels the most all of a space's panes may draw to together
+	// (8 M pixels, 32 MB): apps keep a frozen pane's last picture.
+	MaxPaneTexture = 1024
+	MaxPanePixels  = 8 << 20
 	MaxPaneBytes   = 64 << 10
 	MaxPaneBlocks  = 64
 	MaxPaneDepth   = 4
@@ -45,6 +51,7 @@ type PaneDocumentInfo struct {
 	Blocks   int
 	Width    float64
 	Height   float64
+	Texture  [2]int   // pixels the app draws it to: size x pixels_per_metre, at most MaxPaneTexture a side
 	Timers   []string // countdown timer names
 	Buttons  []string // button and choices names
 	TextSize int
@@ -81,12 +88,14 @@ func CheckPaneDocument(data []byte) (*PaneDocumentInfo, []string) {
 			c.info.Width, c.info.Height = size[0], size[1]
 		}
 	}
+	ppm := 256.0
 	if raw, ok := root["pixels_per_metre"]; ok {
-		var ppm float64
 		if json.Unmarshal(raw, &ppm) != nil || ppm < 32 || ppm > 512 {
 			ps.addf("pixels_per_metre must be from 32 to 512")
+			ppm = 256
 		}
 	}
+	c.info.Texture = paneTexture(c.info.Width, c.info.Height, ppm)
 	if raw, ok := root["title"]; ok {
 		c.text(raw, "title", 80, true)
 	}
@@ -304,4 +313,15 @@ func contains(list []string, s string) bool {
 		}
 	}
 	return false
+}
+
+// paneTexture is the texture an app draws a document to (client core
+// pane.cpp works it out the same way): its size times pixels_per_metre,
+// shrunk to at most MaxPaneTexture a side.
+func paneTexture(w, h, ppm float64) [2]int {
+	x, y := w*ppm, h*ppm
+	if k := float64(MaxPaneTexture) / max(x, y); k < 1 {
+		x, y = x*k, y*k
+	}
+	return [2]int{int(math.Round(x)), int(math.Round(y))}
 }

@@ -14,22 +14,22 @@ msgstr ""
 msgid "%d KB"
 msgstr ""
 
-#: app/places.gd:284
+#: app/places.gd:283
 #, c-format
 msgid "%d h"
 msgstr ""
 
-#: app/places.gd:248
+#: app/places.gd:247
 #, c-format
 msgid "%d h ago"
 msgstr ""
 
-#: app/places.gd:279
+#: app/places.gd:278
 #, c-format
 msgid "%d min"
 msgstr ""
 
-#: app/places.gd:243
+#: app/places.gd:242
 #, c-format
 msgid "%d min ago"
 msgstr ""
@@ -136,7 +136,7 @@ msgstr ""
 msgid "Appearance"
 msgstr ""
 
-#: app/places.gd:255
+#: app/places.gd:254
 msgid "Apr"
 msgstr ""
 
@@ -144,7 +144,7 @@ msgstr ""
 msgid "Ask before large downloads"
 msgstr ""
 
-#: app/places.gd:255
+#: app/places.gd:254
 msgid "Aug"
 msgstr ""
 
@@ -390,7 +390,7 @@ msgstr ""
 msgid "Debug info"
 msgstr ""
 
-#: app/places.gd:255
+#: app/places.gd:254
 msgid "Dec"
 msgstr ""
 
@@ -499,7 +499,7 @@ msgstr ""
 msgid "Failed"
 msgstr ""
 
-#: app/places.gd:255
+#: app/places.gd:254
 msgid "Feb"
 msgstr ""
 
@@ -523,11 +523,11 @@ msgstr ""
 msgid "Frame rate"
 msgstr ""
 
-#: app/places.gd:289
+#: app/places.gd:288
 msgid "Fri"
 msgstr ""
 
-#: app/places.gd:253
+#: app/places.gd:252
 msgid "Friday"
 msgstr ""
 
@@ -665,7 +665,7 @@ msgstr ""
 msgid "JSON in the native core"
 msgstr ""
 
-#: app/places.gd:255
+#: app/places.gd:254
 msgid "Jan"
 msgstr ""
 
@@ -680,7 +680,7 @@ msgid_plural "Joined · %d people here"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/places.gd:255
+#: app/places.gd:254
 msgid "Jul"
 msgstr ""
 
@@ -688,11 +688,11 @@ msgstr ""
 msgid "Jump"
 msgstr ""
 
-#: app/places.gd:255
+#: app/places.gd:254
 msgid "Jun"
 msgstr ""
 
-#: app/places.gd:241
+#: app/places.gd:240
 msgid "Just now"
 msgstr ""
 
@@ -804,7 +804,7 @@ msgstr ""
 msgid "Lucide icons (only the ones used)"
 msgstr ""
 
-#: app/places.gd:255
+#: app/places.gd:254
 msgid "Mar"
 msgstr ""
 
@@ -816,7 +816,7 @@ msgstr ""
 msgid "Max"
 msgstr ""
 
-#: app/places.gd:255
+#: app/places.gd:254
 msgid "May"
 msgstr ""
 
@@ -836,11 +836,11 @@ msgstr ""
 msgid "Middle mouse"
 msgstr ""
 
-#: app/places.gd:289
+#: app/places.gd:288
 msgid "Mon"
 msgstr ""
 
-#: app/places.gd:253
+#: app/places.gd:252
 msgid "Monday"
 msgstr ""
 
@@ -950,15 +950,15 @@ msgstr ""
 msgid "Nothing yet"
 msgstr ""
 
-#: app/places.gd:255
+#: app/places.gd:254
 msgid "Nov"
 msgstr ""
 
-#: app/places.gd:277
+#: app/places.gd:276
 msgid "Now"
 msgstr ""
 
-#: app/places.gd:255
+#: app/places.gd:254
 msgid "Oct"
 msgstr ""
 
@@ -1219,11 +1219,11 @@ msgstr ""
 msgid "Sample"
 msgstr ""
 
-#: app/places.gd:289
+#: app/places.gd:288
 msgid "Sat"
 msgstr ""
 
-#: app/places.gd:253
+#: app/places.gd:252
 msgid "Saturday"
 msgstr ""
 
@@ -1262,7 +1262,7 @@ msgstr ""
 msgid "Send crash reports"
 msgstr ""
 
-#: app/places.gd:255
+#: app/places.gd:254
 msgid "Sep"
 msgstr ""
 
@@ -1354,11 +1354,11 @@ msgstr ""
 msgid "Storage"
 msgstr ""
 
-#: app/places.gd:289
+#: app/places.gd:288
 msgid "Sun"
 msgstr ""
 
-#: app/places.gd:253
+#: app/places.gd:252
 msgid "Sunday"
 msgstr ""
 
@@ -1491,11 +1491,11 @@ msgstr ""
 msgid "This space needs a newer version of Webspace than {version}."
 msgstr ""
 
-#: app/places.gd:289
+#: app/places.gd:288
 msgid "Thu"
 msgstr ""
 
-#: app/places.gd:253
+#: app/places.gd:252
 msgid "Thursday"
 msgstr ""
 
@@ -1532,11 +1532,11 @@ msgstr ""
 msgid "Trying again in %d s"
 msgstr ""
 
-#: app/places.gd:289
+#: app/places.gd:288
 msgid "Tue"
 msgstr ""
 
-#: app/places.gd:253
+#: app/places.gd:252
 msgid "Tuesday"
 msgstr ""
 
@@ -1617,11 +1617,11 @@ msgstr ""
 msgid "Webspace"
 msgstr ""
 
-#: app/places.gd:289
+#: app/places.gd:288
 msgid "Wed"
 msgstr ""
 
-#: app/places.gd:253
+#: app/places.gd:252
 msgid "Wednesday"
 msgstr ""
 
@@ -1641,7 +1641,7 @@ msgstr ""
 msgid "When the app opens"
 msgstr ""
 
-#: app/places.gd:250 app/places.gd:286 screens/history/history_model.gd:28
+#: app/places.gd:249 app/places.gd:285 screens/history/history_model.gd:28
 msgid "Yesterday"
 msgstr ""
 
@@ -1713,7 +1713,7 @@ msgstr ""
 msgid "{host} kept sending us elsewhere and never reached a space."
 msgstr ""
 
-#: app/places.gd:257
+#: app/places.gd:256
 msgid "{month} {day}"
 msgstr ""
 

@@ -17,10 +17,11 @@ Layout (metres, glTF +Y up; the hall runs along Z, entrance at +Z):
     west (z = 2.5): a doorway under a QUIZ sign to the quiz (v0.2 M11.9);
             spawn "entrance" in front; a reception desk to the east
     middle: six exhibits behind rope barriers (bust, bronze ring, twisted
-            tower, marble spheres, vase, block sculpture), two benches,
-            ten paintings with plaques on the long walls
+            tower, marble spheres, vase, block sculpture), each with a
+            label on a stand by the aisle; two benches; nine paintings on
+            the long walls, each with a label under it
     north:  a 2.5 m mezzanine with stairs on the east side and two more
-            paintings, and a floor pad linking "#mezzanine" (a same-space
+            paintings (labels to their right), and a floor pad linking "#mezzanine" (a same-space
             portal: teleports without leaving the space)
     above:  a coffered ceiling with skylights; space.json sets warm light
 
@@ -31,12 +32,17 @@ Contracts other code relies on: spawns "entrance" (0,0,4), "mezzanine"
 "mezzanine_pad" to #mezzanine at (-3,0,-13). Stair steps
 are 0.25 m (the avatar climbs 0.35 m).
 
+Labels: every artwork has a title and a description (ARTWORKS), shown on
+a small pane "label_<name>" next to it (logic.json panes, visible from the
+start; no rules). Tapping a label opens it in the app's sheet to read.
+
 Cubes are 0.125 m (seen up close indoors). Colliders are authored per
 feature, never per cube.
 """
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -65,7 +71,7 @@ COLOURS = {
     "plaster": ("#f1ebdf", "#ece4d5"), "wainscot": ("#6b4a36", "#5c3f2e"), "rail": "#7e5a42",
     "marble": ("#f4f1ea", "#e4dfd5", "#d3cdc1"), "dark": "#3b3b44", "beam": "#5a3f2d", "coffer": "#e9dfcc",
     "bronze": ("#a8743a", "#8c5e2d"), "gold": "#d9ad48", "rope": "#b02a3a", "cream": "#f6efdc",
-    "ink": "#3a3530", "leaf": ("#5f9e52", "#4f8c46", "#72b162"), "pot": "#c2693f", "soil": "#6e4c35",
+    "leaf": ("#5f9e52", "#4f8c46", "#72b162"), "pot": "#c2693f", "soil": "#6e4c35",
     "glaze": ("#4f7fb8", "#f2ead8", "#2f5c94"), "book": "#a8323e", "desk": ("#8a5a3a", "#7a4e32"),
     "seat": ("#6a4330", "#5e3b2a"),  # walnut, so benches stand out from the floor
 }
@@ -85,6 +91,42 @@ ART = {
     "rings": ("#efe6d2", "#d94f3d", "#2f6db5", "#f2c14e", "#3a3a3a", "#6aa86a"),
     "forest": ("#dfeee0", "#2f7d4a", "#4fa063", "#6b4a32", "#a5d6a7", "#f2e9c9"),
 }
+
+# Every artwork's label: (title, description), by painting kind (ART) or
+# exhibit. A label is 384 x 160 dp (LABEL_DOC at 160 dp a metre): keep a
+# title to one line and a description to three (about 100 characters).
+ARTWORKS = {
+    "sunset": ("Harbour at Dusk", "The sun sinks into a calm sea and lays a path of gold across the water."),
+    "hills": ("Summer Hills", "Green hills roll under a bright sky, with a path winding up between the fields."),
+    "mondrian": ("Red, Blue, Yellow", "Black lines cut the canvas into blocks of pure colour, a nod to early "
+                                      "abstract art."),
+    "night": ("Moonrise", "A full moon climbs over dark hills while the first stars come out."),
+    "portrait": ("Portrait in Blue", "A calm sitter in a blue coat, painted with just six colours."),
+    "still": ("Fruit Bowl", "Three ripe fruits in a white bowl on a wooden table: a classic still life."),
+    "peaks": ("Mountain Lake", "Two snowy peaks rise over a blue lake and a green shore."),
+    "flower": ("Pink Bloom", "One flower on a tall stem, its petals in two shades of pink."),
+    "waves": ("Rolling Surf", "Row after row of waves breaks into white foam under a pale sky."),
+    "city": ("City at Night", "Towers stand against the evening sky, their windows lit one by one."),
+    "rings": ("Three Circles", "Overlapping rings of red, blue and yellow, crossed by a single dark line."),
+    "forest": ("Pine Wood", "Five pines stand in a row on a pale winter morning."),
+    "bust": ("The Listener", "A marble head and shoulders, turned to face the middle of the hall."),
+    "ring": ("Bronze Halo", "An upright bronze ring on a thin stem. Look through it to frame the hall."),
+    "tower": ("Turning Tower", "Eight marble slabs, each turned 12 degrees more than the one below."),
+    "spheres": ("Balance", "Three marble spheres stacked from largest to smallest, each resting on the last."),
+    "vase": ("Blue Vase", "A tall vase glazed in blue and cream, its curves built cube by cube."),
+    "blocks": ("Missing Pieces", "A cube of blocks in gold, bronze, slate and marble, with a few left out."),
+}
+EXHIBITS = ("bust", "ring", "tower", "spheres", "vase", "blocks")
+LABEL_DOC = (2.4, 1.0)  # the label document's size (metres at 160 dp a metre)
+LABEL = (0.96, 0.4)  # a label on a wall: the document at 0.4 times its size
+LECTERN = (0.72, 0.3)  # a label on an exhibit's stand: 0.3 times
+
+
+def label_document(name: str) -> dict:
+    """The pane document for an artwork's label (docs/panes.md)."""
+    title, text = ARTWORKS[name]
+    return {"format": "webspace-pane/1", "size": list(LABEL_DOC), "pixels_per_metre": 256, "title": title,
+            "blocks": [{"heading": title}, {"text": text}]}
 
 
 def _picture(kind: str, w: int, h: int) -> np.ndarray:
@@ -200,6 +242,7 @@ class Gallery(SpaceScene):
         c["quiz"] = pal.add("quiz", "#6a58c8")  # the quiz door: the quiz hall's purple
         self.art = {k: np.asarray([pal.add(f"{k}{i}", h) for i, h in enumerate(v)], np.uint8) for k, v in ART.items()}
         self.c = c
+        self.labels: list[str] = []  # label(): artworks with a label, in order
         self.g = VoxelGrid((-HALF_X - 0.5, -0.25, Z_NORTH - 0.5), (HALF_X + 0.5, WALL_H + 0.25, Z_SOUTH + 0.5), V, pal)
 
         self._shell()
@@ -213,6 +256,10 @@ class Gallery(SpaceScene):
         self._portal_gate()
         self._quiz_door()
         self.add_voxels("gallery", self.g)
+        self.logic = {"panes": {f"label_{n}": {"document": f"panes/label_{n}.json", "visible": True}
+                                for n in self.labels}}
+        for n in self.labels:
+            self.logic_files[f"panes/label_{n}.json"] = (json.dumps(label_document(n), indent=2) + "\n").encode()
 
         self.spawn("entrance", "Entrance", (0, 0, Z_SOUTH - 6.0))
         self.spawn("mezzanine", "Mezzanine", (0, DECK_H, Z_NORTH + 2.5))
@@ -224,6 +271,9 @@ class Gallery(SpaceScene):
         self.view("bust", (-1.4, 1.7, -10.4), (-4.0, 1.6, -10.0), fov=50)
         self.view("desk", (-1.5, 1.7, 1.0), (4.0, 1.4, Z_SOUTH - 1.0), fov=65)
         self.view("quiz_door", (1.5, 1.7, QUIZ_DOOR_Z + 3.5), (-HALF_X, 1.8, QUIZ_DOOR_Z), fov=60)
+        self.view("label", (5.6, 1.6, -1.4), (HALF_X, 1.45, -2.4), fov=50)
+        self.view("lectern", (-1.6, 1.6, -3.0), (-2.8, 1.0, -4.0), fov=50)
+        self.view("mezzanine_art", (3.0, DECK_H + 1.7, -17.5), (4.6, DECK_H + 1.4, Z_NORTH), fov=60)
 
     # shell -------------------------------------------------------------------
     def _shell(self):
@@ -287,6 +337,7 @@ class Gallery(SpaceScene):
         spots = [(-4.0, z) for z in (-10.0, -4.0, 2.0)] + [(4.0, z) for z in (-10.0, -4.0, 2.0)]
         makers = (self._bust, self._ring, self._tower, self._spheres, self._vase_exhibit, self._blocks)
         for i, (x, z) in enumerate(spots):
+            self._lectern(EXHIBITS[i], x, z)
             g.box((x - 0.5, 0, z - 0.5), (x + 0.5, 0.875, z + 0.5), c["dark"])
             g.box((x - 0.625, 0.875, z - 0.625), (x + 0.625, 1.0, z + 0.625), c["marble"][2])
             self.col_box(f"pedestal_{i}", (x, 0.5, z), (1.25, 1.0, 1.25))
@@ -301,6 +352,20 @@ class Gallery(SpaceScene):
                            ((x - r, z - r), (x - r + V, z + r)), ((x + r - V, z - r), (x + r, z + r))):
                 g.box((p0[0], 0.75, p0[1]), (p1[0], 0.875, p1[1]), c["rope"], mode="empty")
             self.col_box(f"rope_{i}", (x, 0.5, z), (2 * r, 1.0, 2 * r))
+
+    def _lectern(self, name: str, x: float, z: float):
+        """A label on a slim stand just outside the exhibit's rope, on the
+        aisle side, tilted back like a lectern."""
+        side = 1 if x < 0 else -1  # towards the aisle (x = 0)
+        post = (x + side * 1.25, x + side * 1.375)
+        self.g.box((min(post), 0, z - 0.125), (max(post), 0.875, z + 0.125), self.c["dark"])
+        self.col_box(f"lectern_{name}", (sum(post) / 2, 0.4375, z), (0.125, 0.875, 0.25))
+        self.label(name, (x + side * 1.2, 1.0, z), 90.0 * side, LECTERN, pitch=30.0)
+
+    def label(self, name: str, at, yaw: float, size=LABEL, pitch: float = 0.0):
+        """Artwork `name`'s label pane at `at`, facing +Z after `yaw`."""
+        self.pane(f"label_{name}", at, size, yaw=yaw, pitch=pitch)
+        self.labels.append(name)
 
     def _bust(self, x, z):
         # A marble head and shoulders looking at the middle of the hall.
@@ -386,7 +451,7 @@ class Gallery(SpaceScene):
             for wall in ("west", "east"):
                 w = 16 if (i + (wall == "east")) % 2 else 14
                 if (wall, z) != ("west", QUIZ_DOOR_Z):  # the quiz door is there
-                    self._painting(kinds[n], wall, z, 2.4, w, 12)
+                    self._painting(kinds[n], wall, z, 2.5, w, 12)
                 n += 1
         for x in (-3.5, 3.5):  # over the mezzanine, on the north wall
             self._painting(kinds[n], "north", x, DECK_H + 1.6, 14, 10)
@@ -404,9 +469,9 @@ class Gallery(SpaceScene):
             face = Z_NORTH
             g.box((a0 - V, y0 - V, face), (a1 + V, y1 + V, face + 2 * V), c["gold"])
             g.place(pic[::-1, :].T[:, :, None], g.index((a0, y0, face + V)))
-            g.box((along - 0.25, y0 - 0.375, face), (along + 0.25, y0 - 0.125, face + V), c["cream"])
-            g.box((along - 0.1875, y0 - 0.25, face + V), (along + 0.1875, y0 - 0.1875, face + 2 * V), c["ink"])
             g.box((along - 0.375, y1 + 0.25, face), (along + 0.375, y1 + 0.375, face + 2 * V), c["glow"])
+            # The label to the right at eye height on the deck (below would be knee high).
+            self.label(kind, (a1 + V + 0.25 + LABEL[0] / 2, DECK_H + 1.35, face + 0.02), 0.0)
             self._spotlight(kind, (along, y1 + 0.45, face + SPOT_OUT), 0.0)
             return
         sx = 1 if wall == "east" else -1
@@ -419,10 +484,8 @@ class Gallery(SpaceScene):
         front = (face - 2 * V, face - V) if sx > 0 else (face + V, face + 2 * V)
         g.box((front[0], y0, a0), (front[1], y1, a1), AIR)
         g.place(cubes[None, :, :], g.index((px, y0, a0)))
-        plaque = (face - V, face) if sx > 0 else (face, face + V)
-        g.box((plaque[0], y0 - 0.375, along - 0.25), (plaque[1], y0 - 0.125, along + 0.25), c["cream"])
-        ink = (face - 2 * V, face - V) if sx > 0 else (face + V, face + 2 * V)
-        g.box((ink[0], y0 - 0.25, along - 0.1875), (ink[1], y0 - 0.1875, along + 0.1875), c["ink"])
+        # The label under the frame, clear of the dado rail (top 1.125 m).
+        self.label(kind, (face - sx * 0.02, y0 - V - 0.05 - LABEL[1] / 2, along), -90.0 * sx)
         g.box((inner, y1 + 0.25, along - 0.375), (outer, y1 + 0.375, along + 0.375), c["glow"])
         self._spotlight(kind, (face - sx * SPOT_OUT, y1 + 0.45, along), -90.0 * sx)
 

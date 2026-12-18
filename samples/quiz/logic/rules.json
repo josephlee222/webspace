@@ -157,8 +157,7 @@
                 "number": "round",
                 "of": "rounds",
                 "question": "game[round - 1].question",
-                "options": "game[round - 1].options",
-                "correct": "''",
+                "line": "'Pick your answer on your sheet or at a column.'",
                 "answered": 0,
                 "players": "room.players"
               }
@@ -213,7 +212,7 @@
             {
               "set_pane": "question",
               "data": {
-                "correct": "correct"
+                "line": "'The answer: ' + correct_text"
               }
             },
             {

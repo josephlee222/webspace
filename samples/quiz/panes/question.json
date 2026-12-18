@@ -29,10 +29,7 @@
       "heading": "{{data.question}}"
     },
     {
-      "choices": "data.options",
-      "name": "answer",
-      "columns": 2,
-      "correct": "data.correct"
+      "text": "**{{data.line}}**"
     }
   ]
 }

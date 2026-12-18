@@ -29,6 +29,13 @@ func checkLogic(root *os.Root, m *Manifest, rep *Report) {
 // checkPanes checks every pane document logic.json names (apps download
 // and draw them; the room never reads them).
 func checkPanes(root *os.Root, p *logic.Program, rep *Report) {
+	pixels := 0
+	defer func() {
+		if pixels > logic.MaxPanePixels {
+			rep.addf("logic: the panes draw to %.1f M pixels together, more than %d M (fewer panes, or a lower pixels_per_metre)",
+				float64(pixels)/(1<<20), logic.MaxPanePixels>>20)
+		}
+	}()
 	for _, name := range sortedNames(p.Public.Panes) {
 		doc := p.Public.Panes[name].Document
 		if doc == "" {
@@ -48,6 +55,7 @@ func checkPanes(root *os.Root, p *logic.Program, rep *Report) {
 		if info == nil {
 			continue
 		}
+		pixels += info.Texture[0] * info.Texture[1]
 		for _, t := range info.Timers {
 			if !p.HasTimer(t) {
 				rep.addf("%s: countdown %q is not a timer in logic/rules.json", label, t)

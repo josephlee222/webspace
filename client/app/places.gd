@@ -192,8 +192,7 @@ func load_thumbnail(path: String, done: Callable) -> void:
 
 
 func _decode(path: String) -> void:
-	var img := Image.load_from_file(path) if FileAccess.file_exists(path) else null
-	_decoded.call_deferred(path, img)
+	_decoded.call_deferred(path, ImageKind.load_file(path))
 
 
 func _decoded(path: String, img: Image) -> void:
@@ -209,8 +208,8 @@ func _decoded(path: String, img: Image) -> void:
 
 
 static func _copy_thumbnail(source: String, dest: String) -> void:
-	var img := Image.load_from_file(source)
-	if img == null or img.is_empty():
+	var img := ImageKind.load_file(source)  # a cache file: no extension
+	if img == null:
 		return
 	var s := img.get_size()
 	var f := minf(1.0, minf(float(THUMB_SIZE.x) / s.x, float(THUMB_SIZE.y) / s.y))

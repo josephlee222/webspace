@@ -56,3 +56,19 @@ func TestPaneDocumentProblems(t *testing.T) {
 		}
 	}
 }
+
+func TestPaneTexture(t *testing.T) {
+	for _, c := range []struct {
+		w, h, ppm float64
+		want      [2]int
+	}{
+		{2, 1.125, 256, [2]int{512, 288}},
+		{2.4, 1, 256, [2]int{614, 256}},
+		{8, 4.5, 256, [2]int{1024, 576}}, // shrunk to 1024 a side
+		{0.5, 4, 512, [2]int{128, 1024}},
+	} {
+		if got := paneTexture(c.w, c.h, c.ppm); got != c.want {
+			t.Errorf("paneTexture(%v, %v, %v) = %v, want %v", c.w, c.h, c.ppm, got, c.want)
+		}
+	}
+}

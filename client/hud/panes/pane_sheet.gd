@@ -54,6 +54,18 @@ func show_model(m: PaneModel) -> void:
 	_retitle()
 
 
+## Forgets the pane (the space closed): its model stops driving the sheet,
+## and its document goes.
+func clear() -> void:
+	if model:
+		model.changed.disconnect(_retitle)
+	model = null
+	fit_to = null
+	if view:
+		view.queue_free()
+		view = null
+
+
 ## The pane shown, or "".
 func pane() -> String:
 	return model.name if model else ""

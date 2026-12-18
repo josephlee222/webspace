@@ -35,8 +35,12 @@ func EncodePong(b *flatbuffers.Builder, clientTimeUS, serverTimeUS uint64) []byt
 }
 
 func finish(b *flatbuffers.Builder, typ wsproto.Message, msg flatbuffers.UOffsetT) []byte {
+	return finishVersion(b, wsproto.ProtocolVersionCurrent, typ, msg)
+}
+
+func finishVersion(b *flatbuffers.Builder, v wsproto.ProtocolVersion, typ wsproto.Message, msg flatbuffers.UOffsetT) []byte {
 	wsproto.EnvelopeStart(b)
-	wsproto.EnvelopeAddVersion(b, wsproto.ProtocolVersionCurrent)
+	wsproto.EnvelopeAddVersion(b, v)
 	wsproto.EnvelopeAddMessageType(b, typ)
 	wsproto.EnvelopeAddMessage(b, msg)
 	env := wsproto.EnvelopeEnd(b)

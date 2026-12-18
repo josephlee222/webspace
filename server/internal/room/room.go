@@ -14,6 +14,7 @@ package room
 import (
 	"errors"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -21,6 +22,7 @@ import (
 
 	protogo "github.com/josephlee222/webspace/proto/go"
 	"github.com/josephlee222/webspace/proto/go/wsproto"
+	"github.com/josephlee222/webspace/server/internal/logic"
 )
 
 // Defaults for Options left at zero.
@@ -43,6 +45,8 @@ type Options struct {
 	TickRate  int           // snapshots per second
 	IdleClose time.Duration // close an empty room after this long
 	MaxSpeed  float32
+	// Logic loads a space's logic when a room opens; nil: no logic.
+	Logic LogicLoader
 }
 
 // Space is what a room needs to know about the space it runs.
@@ -55,6 +59,9 @@ type Space struct {
 // Client is one connected user, seen from the room side.
 type Client struct {
 	Key, Name, AvatarURL string
+	// Protocol is the version the client speaks (set before Join); logic
+	// messages go only to LogicProtocol and up.
+	Protocol uint16
 
 	out      chan []byte
 	done     chan struct{}
@@ -71,6 +78,7 @@ type Client struct {
 	inputs    bucket
 	chats     bucket
 	emotes    bucket
+	logicIn   bucket
 	strikes   bucket // tokens = strikes left before a RateLimited kick
 	lastError time.Time
 }
@@ -114,6 +122,7 @@ const (
 	evEmote
 	evKick
 	evList
+	evLogic
 )
 
 type event struct {
@@ -125,6 +134,7 @@ type event struct {
 	reason wsproto.KickReason // evKick: why
 	target uint32             // evKick: user id, or 0 to match key
 	key    string             // evKick: public key
+	logic  protogo.LogicInput // evLogic
 	joined chan struct{}      // evJoin: closed once the Welcome is queued
 	users  chan []User        // evList: gets the room's users
 }
@@ -148,6 +158,12 @@ type Room struct {
 	b          *flatbuffers.Builder
 	avatars    []protogo.Avatar
 	world      world
+
+	// Space logic (logic.go); engine is nil for spaces without logic.
+	engine      *logic.Engine
+	opened      time.Time // zero of the engine's clock
+	logicPaused bool
+	logicStatus atomic.Value // string, read by the admin page
 }
 
 // Instance is the room's instance number within its space, from 1.
@@ -185,13 +201,22 @@ func (r *Room) run() {
 	t := time.NewTicker(time.Second / time.Duration(opt.TickRate))
 	defer t.Stop()
 	r.emptySince = r.mgr.now()
+	r.openLogic(r.emptySince)
 	for {
 		select {
 		case ev := <-r.events:
 			r.handle(ev)
 		case <-t.C:
 			r.mgr.ticks.Add(1)
+			if r.engine != nil {
+				// Logic runs on while the room is empty, so a game can
+				// time out back to its lobby.
+				r.engine.Tick(r.roomClock(r.mgr.now()))
+			}
 			if len(r.clients) == 0 {
+				if r.engine != nil {
+					r.flushLogic()
+				}
 				if r.mgr.now().Sub(r.emptySince) >= opt.IdleClose && r.mgr.retire(r) {
 					r.drain()
 					return
@@ -200,6 +225,9 @@ func (r *Room) run() {
 			}
 			r.tick++
 			r.broadcastSnapshot()
+			if r.tick%r.logicEvery() == 0 {
+				r.flushLogic()
+			}
 		case <-r.mgr.stop:
 			for len(r.clients) > 0 {
 				r.drop(r.clients[0], wsproto.KickReasonServerShutdown, "server is shutting down")
@@ -286,6 +314,8 @@ func (r *Room) handle(ev event) {
 			return
 		}
 		r.broadcast(protogo.EncodeEmote(r.b, c.id, ev.emote), nil)
+	case evLogic:
+		r.handleLogic(c, ev.logic, now)
 	}
 }
 
@@ -313,6 +343,9 @@ func (r *Room) applyInput(c *Client, in protogo.Input, now time.Time) {
 	}
 	st.Flags &^= FlagTeleport // others see the arrival, not the flag
 	c.state, c.hasState, c.lastSeq = st, true, in.Seq
+	if r.engine != nil {
+		r.engine.Move(c.id, metres(st.Pos, r.space.Bounds))
+	}
 }
 
 // strike counts a refused message. Too many in a short time is a kick.
@@ -363,12 +396,18 @@ func (r *Room) join(c *Client) {
 	welcome := protogo.Welcome{
 		YourID: c.id, TickRate: uint8(r.mgr.opt.TickRate), Bounds: r.space.Bounds,
 		ServerTimeUS: uint64(r.mgr.now().UnixMicro()), Instance: r.instance,
-		MaxSpeed: r.mgr.opt.MaxSpeed, Users: users,
+		MaxSpeed: r.mgr.opt.MaxSpeed, Users: users, Protocol: c.Protocol,
 		// A full state; deltas start once the client acks a snapshot tick.
 		Snapshot: protogo.Snapshot{Tick: r.tick, Avatars: r.collect(c)},
 	}
 	if !r.reliable(c, protogo.EncodeWelcome(r.b, welcome)) {
 		return
+	}
+	if r.engine != nil {
+		r.engine.Join(c.id, c.Key, c.Name)
+		if !r.sendFullLogic(c) {
+			return
+		}
 	}
 	r.broadcast(protogo.EncodeJoin(r.b, users[len(users)-1]), c)
 	r.mgr.log.Debug("join", "space", r.space.Path, "instance", r.instance, "id", c.id, "users", len(r.clients))
@@ -382,6 +421,9 @@ func (r *Room) remove(c *Client) {
 	}
 	r.clients = append(r.clients[:i], r.clients[i+1:]...)
 	c.finish()
+	if r.engine != nil {
+		r.engine.Leave(c.id)
+	}
 	r.mgr.release(r)
 	if len(r.clients) == 0 {
 		r.emptySince = r.mgr.now()

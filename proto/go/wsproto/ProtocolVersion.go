@@ -13,18 +13,27 @@ const (
 	/// M0: Ping/Pong only.
 	ProtocolVersionV1 ProtocolVersion = 1
 	/// M4: presence and chat (the full v1 message set).
-	ProtocolVersionCurrent ProtocolVersion = 2
+	ProtocolVersionV2 ProtocolVersion = 2
+	/// M10: space logic (LogicInput, LogicState, LogicEffect).
+	///
+	/// Version 3 only appends to version 2, so a client writes V2 on its
+	/// Hello envelope (every v2 server reads it) and names the newest version
+	/// it understands in Hello.protocol; Welcome.protocol says which one the
+	/// server uses with it. Servers send logic messages only at version 3.
+	ProtocolVersionCurrent ProtocolVersion = 3
 )
 
 var EnumNamesProtocolVersion = map[ProtocolVersion]string{
 	ProtocolVersionUnknown: "Unknown",
 	ProtocolVersionV1:      "V1",
+	ProtocolVersionV2:      "V2",
 	ProtocolVersionCurrent: "Current",
 }
 
 var EnumValuesProtocolVersion = map[string]ProtocolVersion{
 	"Unknown": ProtocolVersionUnknown,
 	"V1":      ProtocolVersionV1,
+	"V2":      ProtocolVersionV2,
 	"Current": ProtocolVersionCurrent,
 }
 

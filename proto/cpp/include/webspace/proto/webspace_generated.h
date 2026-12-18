@@ -68,6 +68,36 @@ struct KickBuilder;
 struct Error;
 struct ErrorBuilder;
 
+struct LogicInput;
+struct LogicInputBuilder;
+
+struct LogicValue;
+struct LogicValueBuilder;
+
+struct LogicPlayer;
+struct LogicPlayerBuilder;
+
+struct LogicMachine;
+struct LogicMachineBuilder;
+
+struct LogicTimer;
+struct LogicTimerBuilder;
+
+struct LogicThing;
+struct LogicThingBuilder;
+
+struct LogicLight;
+struct LogicLightBuilder;
+
+struct LogicPane;
+struct LogicPaneBuilder;
+
+struct LogicState;
+struct LogicStateBuilder;
+
+struct LogicEffect;
+struct LogicEffectBuilder;
+
 struct Envelope;
 struct EnvelopeBuilder;
 
@@ -78,24 +108,33 @@ enum class ProtocolVersion : uint16_t {
   /// M0: Ping/Pong only.
   V1 = 1,
   /// M4: presence and chat (the full v1 message set).
-  Current = 2,
+  V2 = 2,
+  /// M10: space logic (LogicInput, LogicState, LogicEffect).
+  ///
+  /// Version 3 only appends to version 2, so a client writes V2 on its
+  /// Hello envelope (every v2 server reads it) and names the newest version
+  /// it understands in Hello.protocol; Welcome.protocol says which one the
+  /// server uses with it. Servers send logic messages only at version 3.
+  Current = 3,
   MIN = Unknown,
   MAX = Current
 };
 
-inline const ProtocolVersion (&EnumValuesProtocolVersion())[3] {
+inline const ProtocolVersion (&EnumValuesProtocolVersion())[4] {
   static const ProtocolVersion values[] = {
     ProtocolVersion::Unknown,
     ProtocolVersion::V1,
+    ProtocolVersion::V2,
     ProtocolVersion::Current
   };
   return values;
 }
 
 inline const char * const *EnumNamesProtocolVersion() {
-  static const char * const names[4] = {
+  static const char * const names[5] = {
     "Unknown",
     "V1",
+    "V2",
     "Current",
     nullptr
   };
@@ -203,6 +242,88 @@ inline const char *EnumNameErrorCode(ErrorCode e) {
   return EnumNamesErrorCode()[index];
 }
 
+enum class LogicInputKind : uint8_t {
+  Unknown = 0,
+  /// Pressed an interactable (target).
+  Interact = 1,
+  /// Pressed a button (button, value) on a pane (target).
+  PaneButton = 2,
+  MIN = Unknown,
+  MAX = PaneButton
+};
+
+inline const LogicInputKind (&EnumValuesLogicInputKind())[3] {
+  static const LogicInputKind values[] = {
+    LogicInputKind::Unknown,
+    LogicInputKind::Interact,
+    LogicInputKind::PaneButton
+  };
+  return values;
+}
+
+inline const char * const *EnumNamesLogicInputKind() {
+  static const char * const names[4] = {
+    "Unknown",
+    "Interact",
+    "PaneButton",
+    nullptr
+  };
+  return names;
+}
+
+inline const char *EnumNameLogicInputKind(LogicInputKind e) {
+  if (::flatbuffers::IsOutRange(e, LogicInputKind::Unknown, LogicInputKind::PaneButton)) return "";
+  const size_t index = static_cast<size_t>(e);
+  return EnumNamesLogicInputKind()[index];
+}
+
+enum class LogicEffectKind : uint8_t {
+  Unknown = 0,
+  /// A short notice (text), labelled with the space's name.
+  Toast = 1,
+  /// A chat line from the space (text).
+  Chat = 2,
+  /// Play a sound of logic.json (name).
+  Sound = 3,
+  /// Move to a spawn point of the scene (name).
+  Teleport = 4,
+  /// Offer a portal (url, text = title) on the portal card.
+  Portal = 5,
+  MIN = Unknown,
+  MAX = Portal
+};
+
+inline const LogicEffectKind (&EnumValuesLogicEffectKind())[6] {
+  static const LogicEffectKind values[] = {
+    LogicEffectKind::Unknown,
+    LogicEffectKind::Toast,
+    LogicEffectKind::Chat,
+    LogicEffectKind::Sound,
+    LogicEffectKind::Teleport,
+    LogicEffectKind::Portal
+  };
+  return values;
+}
+
+inline const char * const *EnumNamesLogicEffectKind() {
+  static const char * const names[7] = {
+    "Unknown",
+    "Toast",
+    "Chat",
+    "Sound",
+    "Teleport",
+    "Portal",
+    nullptr
+  };
+  return names;
+}
+
+inline const char *EnumNameLogicEffectKind(LogicEffectKind e) {
+  if (::flatbuffers::IsOutRange(e, LogicEffectKind::Unknown, LogicEffectKind::Portal)) return "";
+  const size_t index = static_cast<size_t>(e);
+  return EnumNamesLogicEffectKind()[index];
+}
+
 enum class Message : uint8_t {
   NONE = 0,
   Ping = 1,
@@ -218,11 +339,14 @@ enum class Message : uint8_t {
   Emote = 11,
   Kick = 12,
   Error = 13,
+  LogicInput = 14,
+  LogicState = 15,
+  LogicEffect = 16,
   MIN = NONE,
-  MAX = Error
+  MAX = LogicEffect
 };
 
-inline const Message (&EnumValuesMessage())[14] {
+inline const Message (&EnumValuesMessage())[17] {
   static const Message values[] = {
     Message::NONE,
     Message::Ping,
@@ -237,13 +361,16 @@ inline const Message (&EnumValuesMessage())[14] {
     Message::ObjectState,
     Message::Emote,
     Message::Kick,
-    Message::Error
+    Message::Error,
+    Message::LogicInput,
+    Message::LogicState,
+    Message::LogicEffect
   };
   return values;
 }
 
 inline const char * const *EnumNamesMessage() {
-  static const char * const names[15] = {
+  static const char * const names[18] = {
     "NONE",
     "Ping",
     "Pong",
@@ -258,13 +385,16 @@ inline const char * const *EnumNamesMessage() {
     "Emote",
     "Kick",
     "Error",
+    "LogicInput",
+    "LogicState",
+    "LogicEffect",
     nullptr
   };
   return names;
 }
 
 inline const char *EnumNameMessage(Message e) {
-  if (::flatbuffers::IsOutRange(e, Message::NONE, Message::Error)) return "";
+  if (::flatbuffers::IsOutRange(e, Message::NONE, Message::LogicEffect)) return "";
   const size_t index = static_cast<size_t>(e);
   return EnumNamesMessage()[index];
 }
@@ -323,6 +453,18 @@ template<> struct MessageTraits<webspace::proto::Kick> {
 
 template<> struct MessageTraits<webspace::proto::Error> {
   static const Message enum_value = Message::Error;
+};
+
+template<> struct MessageTraits<webspace::proto::LogicInput> {
+  static const Message enum_value = Message::LogicInput;
+};
+
+template<> struct MessageTraits<webspace::proto::LogicState> {
+  static const Message enum_value = Message::LogicState;
+};
+
+template<> struct MessageTraits<webspace::proto::LogicEffect> {
+  static const Message enum_value = Message::LogicEffect;
 };
 
 template <bool B = false>
@@ -644,7 +786,8 @@ struct Hello FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
     VT_NAME = 4,
     VT_AVATAR_URL = 6,
-    VT_CLIENT_VERSION = 8
+    VT_CLIENT_VERSION = 8,
+    VT_PROTOCOL = 10
   };
   const ::flatbuffers::String *name() const {
     return GetPointer<const ::flatbuffers::String *>(VT_NAME);
@@ -656,6 +799,10 @@ struct Hello FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const ::flatbuffers::String *client_version() const {
     return GetPointer<const ::flatbuffers::String *>(VT_CLIENT_VERSION);
   }
+  /// Newest ProtocolVersion the client understands (0: the envelope's).
+  uint16_t protocol() const {
+    return GetField<uint16_t>(VT_PROTOCOL, 0);
+  }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
@@ -665,6 +812,7 @@ struct Hello FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            verifier.VerifyString(avatar_url()) &&
            VerifyOffset(verifier, VT_CLIENT_VERSION) &&
            verifier.VerifyString(client_version()) &&
+           VerifyField<uint16_t>(verifier, VT_PROTOCOL, 2) &&
            verifier.EndTable();
   }
 };
@@ -682,6 +830,9 @@ struct HelloBuilder {
   void add_client_version(::flatbuffers::Offset<::flatbuffers::String> client_version) {
     fbb_.AddOffset(Hello::VT_CLIENT_VERSION, client_version);
   }
+  void add_protocol(uint16_t protocol) {
+    fbb_.AddElement<uint16_t>(Hello::VT_PROTOCOL, protocol, 0);
+  }
   explicit HelloBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -697,11 +848,13 @@ inline ::flatbuffers::Offset<Hello> CreateHello(
     ::flatbuffers::FlatBufferBuilder &_fbb,
     ::flatbuffers::Offset<::flatbuffers::String> name = 0,
     ::flatbuffers::Offset<::flatbuffers::String> avatar_url = 0,
-    ::flatbuffers::Offset<::flatbuffers::String> client_version = 0) {
+    ::flatbuffers::Offset<::flatbuffers::String> client_version = 0,
+    uint16_t protocol = 0) {
   HelloBuilder builder_(_fbb);
   builder_.add_client_version(client_version);
   builder_.add_avatar_url(avatar_url);
   builder_.add_name(name);
+  builder_.add_protocol(protocol);
   return builder_.Finish();
 }
 
@@ -714,7 +867,8 @@ inline ::flatbuffers::Offset<Hello> CreateHelloDirect(
     ::flatbuffers::FlatBufferBuilder &_fbb,
     const char *name = nullptr,
     const char *avatar_url = nullptr,
-    const char *client_version = nullptr) {
+    const char *client_version = nullptr,
+    uint16_t protocol = 0) {
   auto name__ = name ? _fbb.CreateString(name) : 0;
   auto avatar_url__ = avatar_url ? _fbb.CreateString(avatar_url) : 0;
   auto client_version__ = client_version ? _fbb.CreateString(client_version) : 0;
@@ -722,7 +876,8 @@ inline ::flatbuffers::Offset<Hello> CreateHelloDirect(
       _fbb,
       name__,
       avatar_url__,
-      client_version__);
+      client_version__,
+      protocol);
 }
 
 struct UserInfo FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
@@ -836,7 +991,8 @@ struct Welcome FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_INSTANCE = 12,
     VT_MAX_SPEED = 14,
     VT_USERS = 16,
-    VT_SNAPSHOT = 18
+    VT_SNAPSHOT = 18,
+    VT_PROTOCOL = 20
   };
   uint32_t your_id() const {
     return GetField<uint32_t>(VT_YOUR_ID, 0);
@@ -865,6 +1021,10 @@ struct Welcome FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const webspace::proto::Snapshot *snapshot() const {
     return GetPointer<const webspace::proto::Snapshot *>(VT_SNAPSHOT);
   }
+  /// ProtocolVersion the server uses with this client (0 from a v2 server).
+  uint16_t protocol() const {
+    return GetField<uint16_t>(VT_PROTOCOL, 0);
+  }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
@@ -879,6 +1039,7 @@ struct Welcome FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            verifier.VerifyVectorOfTables(users()) &&
            VerifyOffset(verifier, VT_SNAPSHOT) &&
            verifier.VerifyTable(snapshot()) &&
+           VerifyField<uint16_t>(verifier, VT_PROTOCOL, 2) &&
            verifier.EndTable();
   }
 };
@@ -911,6 +1072,9 @@ struct WelcomeBuilder {
   void add_snapshot(::flatbuffers::Offset<webspace::proto::Snapshot> snapshot) {
     fbb_.AddOffset(Welcome::VT_SNAPSHOT, snapshot);
   }
+  void add_protocol(uint16_t protocol) {
+    fbb_.AddElement<uint16_t>(Welcome::VT_PROTOCOL, protocol, 0);
+  }
   explicit WelcomeBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -931,7 +1095,8 @@ inline ::flatbuffers::Offset<Welcome> CreateWelcome(
     uint16_t instance = 0,
     float max_speed = 0.0f,
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::UserInfo>>> users = 0,
-    ::flatbuffers::Offset<webspace::proto::Snapshot> snapshot = 0) {
+    ::flatbuffers::Offset<webspace::proto::Snapshot> snapshot = 0,
+    uint16_t protocol = 0) {
   WelcomeBuilder builder_(_fbb);
   builder_.add_server_time_us(server_time_us);
   builder_.add_snapshot(snapshot);
@@ -939,6 +1104,7 @@ inline ::flatbuffers::Offset<Welcome> CreateWelcome(
   builder_.add_max_speed(max_speed);
   builder_.add_bounds(bounds);
   builder_.add_your_id(your_id);
+  builder_.add_protocol(protocol);
   builder_.add_instance(instance);
   builder_.add_tick_rate(tick_rate);
   return builder_.Finish();
@@ -958,7 +1124,8 @@ inline ::flatbuffers::Offset<Welcome> CreateWelcomeDirect(
     uint16_t instance = 0,
     float max_speed = 0.0f,
     const std::vector<::flatbuffers::Offset<webspace::proto::UserInfo>> *users = nullptr,
-    ::flatbuffers::Offset<webspace::proto::Snapshot> snapshot = 0) {
+    ::flatbuffers::Offset<webspace::proto::Snapshot> snapshot = 0,
+    uint16_t protocol = 0) {
   auto users__ = users ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::UserInfo>>(*users) : 0;
   return webspace::proto::CreateWelcome(
       _fbb,
@@ -969,7 +1136,8 @@ inline ::flatbuffers::Offset<Welcome> CreateWelcomeDirect(
       instance,
       max_speed,
       users__,
-      snapshot);
+      snapshot,
+      protocol);
 }
 
 /// The client's own avatar, 20 times a second.
@@ -1646,6 +1814,1066 @@ inline ::flatbuffers::Offset<Error> CreateErrorDirect(
       message__);
 }
 
+/// Client to server: the visitor did something. Zone entries are never sent:
+/// the room works them out from positions.
+struct LogicInput FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef LogicInputBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_KIND = 4,
+    VT_TARGET = 6,
+    VT_BUTTON = 8,
+    VT_VALUE = 10
+  };
+  webspace::proto::LogicInputKind kind() const {
+    return static_cast<webspace::proto::LogicInputKind>(GetField<uint8_t>(VT_KIND, 0));
+  }
+  const ::flatbuffers::String *target() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_TARGET);
+  }
+  const ::flatbuffers::String *button() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_BUTTON);
+  }
+  /// At most 64 bytes.
+  const ::flatbuffers::String *value() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_VALUE);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint8_t>(verifier, VT_KIND, 1) &&
+           VerifyOffset(verifier, VT_TARGET) &&
+           verifier.VerifyString(target()) &&
+           VerifyOffset(verifier, VT_BUTTON) &&
+           verifier.VerifyString(button()) &&
+           VerifyOffset(verifier, VT_VALUE) &&
+           verifier.VerifyString(value()) &&
+           verifier.EndTable();
+  }
+};
+
+struct LogicInputBuilder {
+  typedef LogicInput Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_kind(webspace::proto::LogicInputKind kind) {
+    fbb_.AddElement<uint8_t>(LogicInput::VT_KIND, static_cast<uint8_t>(kind), 0);
+  }
+  void add_target(::flatbuffers::Offset<::flatbuffers::String> target) {
+    fbb_.AddOffset(LogicInput::VT_TARGET, target);
+  }
+  void add_button(::flatbuffers::Offset<::flatbuffers::String> button) {
+    fbb_.AddOffset(LogicInput::VT_BUTTON, button);
+  }
+  void add_value(::flatbuffers::Offset<::flatbuffers::String> value) {
+    fbb_.AddOffset(LogicInput::VT_VALUE, value);
+  }
+  explicit LogicInputBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<LogicInput> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<LogicInput>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<LogicInput> CreateLogicInput(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    webspace::proto::LogicInputKind kind = webspace::proto::LogicInputKind::Unknown,
+    ::flatbuffers::Offset<::flatbuffers::String> target = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> button = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> value = 0) {
+  LogicInputBuilder builder_(_fbb);
+  builder_.add_value(value);
+  builder_.add_button(button);
+  builder_.add_target(target);
+  builder_.add_kind(kind);
+  return builder_.Finish();
+}
+
+struct LogicInput::Traits {
+  using type = LogicInput;
+  static auto constexpr Create = CreateLogicInput;
+};
+
+inline ::flatbuffers::Offset<LogicInput> CreateLogicInputDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    webspace::proto::LogicInputKind kind = webspace::proto::LogicInputKind::Unknown,
+    const char *target = nullptr,
+    const char *button = nullptr,
+    const char *value = nullptr) {
+  auto target__ = target ? _fbb.CreateString(target) : 0;
+  auto button__ = button ? _fbb.CreateString(button) : 0;
+  auto value__ = value ? _fbb.CreateString(value) : 0;
+  return webspace::proto::CreateLogicInput(
+      _fbb,
+      kind,
+      target__,
+      button__,
+      value__);
+}
+
+/// One named value: a variable, a player variable or a pane data key.
+struct LogicValue FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef LogicValueBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_NAME = 4,
+    VT_JSON = 6
+  };
+  const ::flatbuffers::String *name() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_NAME);
+  }
+  /// The value as JSON.
+  const ::flatbuffers::String *json() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_JSON);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_NAME) &&
+           verifier.VerifyString(name()) &&
+           VerifyOffset(verifier, VT_JSON) &&
+           verifier.VerifyString(json()) &&
+           verifier.EndTable();
+  }
+};
+
+struct LogicValueBuilder {
+  typedef LogicValue Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_name(::flatbuffers::Offset<::flatbuffers::String> name) {
+    fbb_.AddOffset(LogicValue::VT_NAME, name);
+  }
+  void add_json(::flatbuffers::Offset<::flatbuffers::String> json) {
+    fbb_.AddOffset(LogicValue::VT_JSON, json);
+  }
+  explicit LogicValueBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<LogicValue> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<LogicValue>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<LogicValue> CreateLogicValue(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::String> name = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> json = 0) {
+  LogicValueBuilder builder_(_fbb);
+  builder_.add_json(json);
+  builder_.add_name(name);
+  return builder_.Finish();
+}
+
+struct LogicValue::Traits {
+  using type = LogicValue;
+  static auto constexpr Create = CreateLogicValue;
+};
+
+inline ::flatbuffers::Offset<LogicValue> CreateLogicValueDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const char *name = nullptr,
+    const char *json = nullptr) {
+  auto name__ = name ? _fbb.CreateString(name) : 0;
+  auto json__ = json ? _fbb.CreateString(json) : 0;
+  return webspace::proto::CreateLogicValue(
+      _fbb,
+      name__,
+      json__);
+}
+
+/// Public player variables of one player.
+struct LogicPlayer FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef LogicPlayerBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_ID = 4,
+    VT_VARS = 6
+  };
+  uint32_t id() const {
+    return GetField<uint32_t>(VT_ID, 0);
+  }
+  const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicValue>> *vars() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicValue>> *>(VT_VARS);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_ID, 4) &&
+           VerifyOffset(verifier, VT_VARS) &&
+           verifier.VerifyVector(vars()) &&
+           verifier.VerifyVectorOfTables(vars()) &&
+           verifier.EndTable();
+  }
+};
+
+struct LogicPlayerBuilder {
+  typedef LogicPlayer Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_id(uint32_t id) {
+    fbb_.AddElement<uint32_t>(LogicPlayer::VT_ID, id, 0);
+  }
+  void add_vars(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicValue>>> vars) {
+    fbb_.AddOffset(LogicPlayer::VT_VARS, vars);
+  }
+  explicit LogicPlayerBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<LogicPlayer> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<LogicPlayer>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<LogicPlayer> CreateLogicPlayer(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t id = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicValue>>> vars = 0) {
+  LogicPlayerBuilder builder_(_fbb);
+  builder_.add_vars(vars);
+  builder_.add_id(id);
+  return builder_.Finish();
+}
+
+struct LogicPlayer::Traits {
+  using type = LogicPlayer;
+  static auto constexpr Create = CreateLogicPlayer;
+};
+
+inline ::flatbuffers::Offset<LogicPlayer> CreateLogicPlayerDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t id = 0,
+    const std::vector<::flatbuffers::Offset<webspace::proto::LogicValue>> *vars = nullptr) {
+  auto vars__ = vars ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicValue>>(*vars) : 0;
+  return webspace::proto::CreateLogicPlayer(
+      _fbb,
+      id,
+      vars__);
+}
+
+struct LogicMachine FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef LogicMachineBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_NAME = 4,
+    VT_STATE = 6
+  };
+  const ::flatbuffers::String *name() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_NAME);
+  }
+  const ::flatbuffers::String *state() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_STATE);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_NAME) &&
+           verifier.VerifyString(name()) &&
+           VerifyOffset(verifier, VT_STATE) &&
+           verifier.VerifyString(state()) &&
+           verifier.EndTable();
+  }
+};
+
+struct LogicMachineBuilder {
+  typedef LogicMachine Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_name(::flatbuffers::Offset<::flatbuffers::String> name) {
+    fbb_.AddOffset(LogicMachine::VT_NAME, name);
+  }
+  void add_state(::flatbuffers::Offset<::flatbuffers::String> state) {
+    fbb_.AddOffset(LogicMachine::VT_STATE, state);
+  }
+  explicit LogicMachineBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<LogicMachine> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<LogicMachine>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<LogicMachine> CreateLogicMachine(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::String> name = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> state = 0) {
+  LogicMachineBuilder builder_(_fbb);
+  builder_.add_state(state);
+  builder_.add_name(name);
+  return builder_.Finish();
+}
+
+struct LogicMachine::Traits {
+  using type = LogicMachine;
+  static auto constexpr Create = CreateLogicMachine;
+};
+
+inline ::flatbuffers::Offset<LogicMachine> CreateLogicMachineDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const char *name = nullptr,
+    const char *state = nullptr) {
+  auto name__ = name ? _fbb.CreateString(name) : 0;
+  auto state__ = state ? _fbb.CreateString(state) : 0;
+  return webspace::proto::CreateLogicMachine(
+      _fbb,
+      name__,
+      state__);
+}
+
+struct LogicTimer FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef LogicTimerBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_NAME = 4,
+    VT_RUNNING = 6,
+    VT_END_US = 8
+  };
+  const ::flatbuffers::String *name() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_NAME);
+  }
+  bool running() const {
+    return GetField<uint8_t>(VT_RUNNING, 0) != 0;
+  }
+  /// When it ends, on the server clock (Welcome/Pong server_time_us).
+  uint64_t end_us() const {
+    return GetField<uint64_t>(VT_END_US, 0);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_NAME) &&
+           verifier.VerifyString(name()) &&
+           VerifyField<uint8_t>(verifier, VT_RUNNING, 1) &&
+           VerifyField<uint64_t>(verifier, VT_END_US, 8) &&
+           verifier.EndTable();
+  }
+};
+
+struct LogicTimerBuilder {
+  typedef LogicTimer Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_name(::flatbuffers::Offset<::flatbuffers::String> name) {
+    fbb_.AddOffset(LogicTimer::VT_NAME, name);
+  }
+  void add_running(bool running) {
+    fbb_.AddElement<uint8_t>(LogicTimer::VT_RUNNING, static_cast<uint8_t>(running), 0);
+  }
+  void add_end_us(uint64_t end_us) {
+    fbb_.AddElement<uint64_t>(LogicTimer::VT_END_US, end_us, 0);
+  }
+  explicit LogicTimerBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<LogicTimer> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<LogicTimer>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<LogicTimer> CreateLogicTimer(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::String> name = 0,
+    bool running = false,
+    uint64_t end_us = 0) {
+  LogicTimerBuilder builder_(_fbb);
+  builder_.add_end_us(end_us);
+  builder_.add_name(name);
+  builder_.add_running(running);
+  return builder_.Finish();
+}
+
+struct LogicTimer::Traits {
+  using type = LogicTimer;
+  static auto constexpr Create = CreateLogicTimer;
+};
+
+inline ::flatbuffers::Offset<LogicTimer> CreateLogicTimerDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const char *name = nullptr,
+    bool running = false,
+    uint64_t end_us = 0) {
+  auto name__ = name ? _fbb.CreateString(name) : 0;
+  return webspace::proto::CreateLogicTimer(
+      _fbb,
+      name__,
+      running,
+      end_us);
+}
+
+struct LogicThing FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef LogicThingBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_NAME = 4,
+    VT_VISIBLE = 6,
+    VT_HAS_POS = 8,
+    VT_POS = 10,
+    VT_MOVE_SECONDS = 12,
+    VT_MOVE_START_US = 14,
+    VT_ANIM = 16,
+    VT_LOOP = 18,
+    VT_ANIM_START_US = 20
+  };
+  const ::flatbuffers::String *name() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_NAME);
+  }
+  bool visible() const {
+    return GetField<uint8_t>(VT_VISIBLE, 1) != 0;
+  }
+  /// A move: where to (metres, relative to the scene's own placement), over
+  /// move_seconds from move_start_us. has_pos false: never moved.
+  bool has_pos() const {
+    return GetField<uint8_t>(VT_HAS_POS, 0) != 0;
+  }
+  const webspace::proto::Vec3 *pos() const {
+    return GetStruct<const webspace::proto::Vec3 *>(VT_POS);
+  }
+  float move_seconds() const {
+    return GetField<float>(VT_MOVE_SECONDS, 0.0f);
+  }
+  uint64_t move_start_us() const {
+    return GetField<uint64_t>(VT_MOVE_START_US, 0);
+  }
+  /// Playing animation ("" for none), from anim_start_us.
+  const ::flatbuffers::String *anim() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_ANIM);
+  }
+  bool loop() const {
+    return GetField<uint8_t>(VT_LOOP, 0) != 0;
+  }
+  uint64_t anim_start_us() const {
+    return GetField<uint64_t>(VT_ANIM_START_US, 0);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_NAME) &&
+           verifier.VerifyString(name()) &&
+           VerifyField<uint8_t>(verifier, VT_VISIBLE, 1) &&
+           VerifyField<uint8_t>(verifier, VT_HAS_POS, 1) &&
+           VerifyField<webspace::proto::Vec3>(verifier, VT_POS, 4) &&
+           VerifyField<float>(verifier, VT_MOVE_SECONDS, 4) &&
+           VerifyField<uint64_t>(verifier, VT_MOVE_START_US, 8) &&
+           VerifyOffset(verifier, VT_ANIM) &&
+           verifier.VerifyString(anim()) &&
+           VerifyField<uint8_t>(verifier, VT_LOOP, 1) &&
+           VerifyField<uint64_t>(verifier, VT_ANIM_START_US, 8) &&
+           verifier.EndTable();
+  }
+};
+
+struct LogicThingBuilder {
+  typedef LogicThing Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_name(::flatbuffers::Offset<::flatbuffers::String> name) {
+    fbb_.AddOffset(LogicThing::VT_NAME, name);
+  }
+  void add_visible(bool visible) {
+    fbb_.AddElement<uint8_t>(LogicThing::VT_VISIBLE, static_cast<uint8_t>(visible), 1);
+  }
+  void add_has_pos(bool has_pos) {
+    fbb_.AddElement<uint8_t>(LogicThing::VT_HAS_POS, static_cast<uint8_t>(has_pos), 0);
+  }
+  void add_pos(const webspace::proto::Vec3 *pos) {
+    fbb_.AddStruct(LogicThing::VT_POS, pos);
+  }
+  void add_move_seconds(float move_seconds) {
+    fbb_.AddElement<float>(LogicThing::VT_MOVE_SECONDS, move_seconds, 0.0f);
+  }
+  void add_move_start_us(uint64_t move_start_us) {
+    fbb_.AddElement<uint64_t>(LogicThing::VT_MOVE_START_US, move_start_us, 0);
+  }
+  void add_anim(::flatbuffers::Offset<::flatbuffers::String> anim) {
+    fbb_.AddOffset(LogicThing::VT_ANIM, anim);
+  }
+  void add_loop(bool loop) {
+    fbb_.AddElement<uint8_t>(LogicThing::VT_LOOP, static_cast<uint8_t>(loop), 0);
+  }
+  void add_anim_start_us(uint64_t anim_start_us) {
+    fbb_.AddElement<uint64_t>(LogicThing::VT_ANIM_START_US, anim_start_us, 0);
+  }
+  explicit LogicThingBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<LogicThing> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<LogicThing>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<LogicThing> CreateLogicThing(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::String> name = 0,
+    bool visible = true,
+    bool has_pos = false,
+    const webspace::proto::Vec3 *pos = nullptr,
+    float move_seconds = 0.0f,
+    uint64_t move_start_us = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> anim = 0,
+    bool loop = false,
+    uint64_t anim_start_us = 0) {
+  LogicThingBuilder builder_(_fbb);
+  builder_.add_anim_start_us(anim_start_us);
+  builder_.add_move_start_us(move_start_us);
+  builder_.add_anim(anim);
+  builder_.add_move_seconds(move_seconds);
+  builder_.add_pos(pos);
+  builder_.add_name(name);
+  builder_.add_loop(loop);
+  builder_.add_has_pos(has_pos);
+  builder_.add_visible(visible);
+  return builder_.Finish();
+}
+
+struct LogicThing::Traits {
+  using type = LogicThing;
+  static auto constexpr Create = CreateLogicThing;
+};
+
+inline ::flatbuffers::Offset<LogicThing> CreateLogicThingDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const char *name = nullptr,
+    bool visible = true,
+    bool has_pos = false,
+    const webspace::proto::Vec3 *pos = nullptr,
+    float move_seconds = 0.0f,
+    uint64_t move_start_us = 0,
+    const char *anim = nullptr,
+    bool loop = false,
+    uint64_t anim_start_us = 0) {
+  auto name__ = name ? _fbb.CreateString(name) : 0;
+  auto anim__ = anim ? _fbb.CreateString(anim) : 0;
+  return webspace::proto::CreateLogicThing(
+      _fbb,
+      name__,
+      visible,
+      has_pos,
+      pos,
+      move_seconds,
+      move_start_us,
+      anim__,
+      loop,
+      anim_start_us);
+}
+
+struct LogicLight FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef LogicLightBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_NAME = 4,
+    VT_ON = 6,
+    VT_COLOR = 8,
+    VT_HAS_ENERGY = 10,
+    VT_ENERGY = 12
+  };
+  const ::flatbuffers::String *name() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_NAME);
+  }
+  bool on() const {
+    return GetField<uint8_t>(VT_ON, 1) != 0;
+  }
+  /// "#rrggbb", or "" for the scene's colour.
+  const ::flatbuffers::String *color() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_COLOR);
+  }
+  /// has_energy false: the scene's energy.
+  bool has_energy() const {
+    return GetField<uint8_t>(VT_HAS_ENERGY, 0) != 0;
+  }
+  float energy() const {
+    return GetField<float>(VT_ENERGY, 0.0f);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_NAME) &&
+           verifier.VerifyString(name()) &&
+           VerifyField<uint8_t>(verifier, VT_ON, 1) &&
+           VerifyOffset(verifier, VT_COLOR) &&
+           verifier.VerifyString(color()) &&
+           VerifyField<uint8_t>(verifier, VT_HAS_ENERGY, 1) &&
+           VerifyField<float>(verifier, VT_ENERGY, 4) &&
+           verifier.EndTable();
+  }
+};
+
+struct LogicLightBuilder {
+  typedef LogicLight Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_name(::flatbuffers::Offset<::flatbuffers::String> name) {
+    fbb_.AddOffset(LogicLight::VT_NAME, name);
+  }
+  void add_on(bool on) {
+    fbb_.AddElement<uint8_t>(LogicLight::VT_ON, static_cast<uint8_t>(on), 1);
+  }
+  void add_color(::flatbuffers::Offset<::flatbuffers::String> color) {
+    fbb_.AddOffset(LogicLight::VT_COLOR, color);
+  }
+  void add_has_energy(bool has_energy) {
+    fbb_.AddElement<uint8_t>(LogicLight::VT_HAS_ENERGY, static_cast<uint8_t>(has_energy), 0);
+  }
+  void add_energy(float energy) {
+    fbb_.AddElement<float>(LogicLight::VT_ENERGY, energy, 0.0f);
+  }
+  explicit LogicLightBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<LogicLight> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<LogicLight>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<LogicLight> CreateLogicLight(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::String> name = 0,
+    bool on = true,
+    ::flatbuffers::Offset<::flatbuffers::String> color = 0,
+    bool has_energy = false,
+    float energy = 0.0f) {
+  LogicLightBuilder builder_(_fbb);
+  builder_.add_energy(energy);
+  builder_.add_color(color);
+  builder_.add_name(name);
+  builder_.add_has_energy(has_energy);
+  builder_.add_on(on);
+  return builder_.Finish();
+}
+
+struct LogicLight::Traits {
+  using type = LogicLight;
+  static auto constexpr Create = CreateLogicLight;
+};
+
+inline ::flatbuffers::Offset<LogicLight> CreateLogicLightDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const char *name = nullptr,
+    bool on = true,
+    const char *color = nullptr,
+    bool has_energy = false,
+    float energy = 0.0f) {
+  auto name__ = name ? _fbb.CreateString(name) : 0;
+  auto color__ = color ? _fbb.CreateString(color) : 0;
+  return webspace::proto::CreateLogicLight(
+      _fbb,
+      name__,
+      on,
+      color__,
+      has_energy,
+      energy);
+}
+
+struct LogicPane FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef LogicPaneBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_NAME = 4,
+    VT_VISIBLE = 6,
+    VT_PERSONAL = 8,
+    VT_DATA = 10
+  };
+  const ::flatbuffers::String *name() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_NAME);
+  }
+  bool visible() const {
+    return GetField<uint8_t>(VT_VISIBLE, 0) != 0;
+  }
+  /// A personal pane: only this client sees it, as a sheet.
+  bool personal() const {
+    return GetField<uint8_t>(VT_PERSONAL, 0) != 0;
+  }
+  /// The pane's whole data (replaces what the client had).
+  const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicValue>> *data() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicValue>> *>(VT_DATA);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_NAME) &&
+           verifier.VerifyString(name()) &&
+           VerifyField<uint8_t>(verifier, VT_VISIBLE, 1) &&
+           VerifyField<uint8_t>(verifier, VT_PERSONAL, 1) &&
+           VerifyOffset(verifier, VT_DATA) &&
+           verifier.VerifyVector(data()) &&
+           verifier.VerifyVectorOfTables(data()) &&
+           verifier.EndTable();
+  }
+};
+
+struct LogicPaneBuilder {
+  typedef LogicPane Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_name(::flatbuffers::Offset<::flatbuffers::String> name) {
+    fbb_.AddOffset(LogicPane::VT_NAME, name);
+  }
+  void add_visible(bool visible) {
+    fbb_.AddElement<uint8_t>(LogicPane::VT_VISIBLE, static_cast<uint8_t>(visible), 0);
+  }
+  void add_personal(bool personal) {
+    fbb_.AddElement<uint8_t>(LogicPane::VT_PERSONAL, static_cast<uint8_t>(personal), 0);
+  }
+  void add_data(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicValue>>> data) {
+    fbb_.AddOffset(LogicPane::VT_DATA, data);
+  }
+  explicit LogicPaneBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<LogicPane> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<LogicPane>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<LogicPane> CreateLogicPane(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::String> name = 0,
+    bool visible = false,
+    bool personal = false,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicValue>>> data = 0) {
+  LogicPaneBuilder builder_(_fbb);
+  builder_.add_data(data);
+  builder_.add_name(name);
+  builder_.add_personal(personal);
+  builder_.add_visible(visible);
+  return builder_.Finish();
+}
+
+struct LogicPane::Traits {
+  using type = LogicPane;
+  static auto constexpr Create = CreateLogicPane;
+};
+
+inline ::flatbuffers::Offset<LogicPane> CreateLogicPaneDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const char *name = nullptr,
+    bool visible = false,
+    bool personal = false,
+    const std::vector<::flatbuffers::Offset<webspace::proto::LogicValue>> *data = nullptr) {
+  auto name__ = name ? _fbb.CreateString(name) : 0;
+  auto data__ = data ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicValue>>(*data) : 0;
+  return webspace::proto::CreateLogicPane(
+      _fbb,
+      name__,
+      visible,
+      personal,
+      data__);
+}
+
+/// Server to client: logic state. full replaces everything the client knew
+/// (sent after Welcome); otherwise only what changed, after a snapshot.
+struct LogicState FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef LogicStateBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_FULL = 4,
+    VT_VARS = 6,
+    VT_PLAYERS = 8,
+    VT_GONE = 10,
+    VT_MACHINES = 12,
+    VT_TIMERS = 14,
+    VT_THINGS = 16,
+    VT_LIGHTS = 18,
+    VT_PANES = 20,
+    VT_PAUSED = 22
+  };
+  bool full() const {
+    return GetField<uint8_t>(VT_FULL, 0) != 0;
+  }
+  const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicValue>> *vars() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicValue>> *>(VT_VARS);
+  }
+  const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicPlayer>> *players() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicPlayer>> *>(VT_PLAYERS);
+  }
+  /// Players whose variables to forget (they left).
+  const ::flatbuffers::Vector<uint32_t> *gone() const {
+    return GetPointer<const ::flatbuffers::Vector<uint32_t> *>(VT_GONE);
+  }
+  const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicMachine>> *machines() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicMachine>> *>(VT_MACHINES);
+  }
+  const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicTimer>> *timers() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicTimer>> *>(VT_TIMERS);
+  }
+  const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicThing>> *things() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicThing>> *>(VT_THINGS);
+  }
+  const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicLight>> *lights() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicLight>> *>(VT_LIGHTS);
+  }
+  const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicPane>> *panes() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicPane>> *>(VT_PANES);
+  }
+  /// The room's logic stopped (a limit was hit); state stays as it is.
+  bool paused() const {
+    return GetField<uint8_t>(VT_PAUSED, 0) != 0;
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint8_t>(verifier, VT_FULL, 1) &&
+           VerifyOffset(verifier, VT_VARS) &&
+           verifier.VerifyVector(vars()) &&
+           verifier.VerifyVectorOfTables(vars()) &&
+           VerifyOffset(verifier, VT_PLAYERS) &&
+           verifier.VerifyVector(players()) &&
+           verifier.VerifyVectorOfTables(players()) &&
+           VerifyOffset(verifier, VT_GONE) &&
+           verifier.VerifyVector(gone()) &&
+           VerifyOffset(verifier, VT_MACHINES) &&
+           verifier.VerifyVector(machines()) &&
+           verifier.VerifyVectorOfTables(machines()) &&
+           VerifyOffset(verifier, VT_TIMERS) &&
+           verifier.VerifyVector(timers()) &&
+           verifier.VerifyVectorOfTables(timers()) &&
+           VerifyOffset(verifier, VT_THINGS) &&
+           verifier.VerifyVector(things()) &&
+           verifier.VerifyVectorOfTables(things()) &&
+           VerifyOffset(verifier, VT_LIGHTS) &&
+           verifier.VerifyVector(lights()) &&
+           verifier.VerifyVectorOfTables(lights()) &&
+           VerifyOffset(verifier, VT_PANES) &&
+           verifier.VerifyVector(panes()) &&
+           verifier.VerifyVectorOfTables(panes()) &&
+           VerifyField<uint8_t>(verifier, VT_PAUSED, 1) &&
+           verifier.EndTable();
+  }
+};
+
+struct LogicStateBuilder {
+  typedef LogicState Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_full(bool full) {
+    fbb_.AddElement<uint8_t>(LogicState::VT_FULL, static_cast<uint8_t>(full), 0);
+  }
+  void add_vars(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicValue>>> vars) {
+    fbb_.AddOffset(LogicState::VT_VARS, vars);
+  }
+  void add_players(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicPlayer>>> players) {
+    fbb_.AddOffset(LogicState::VT_PLAYERS, players);
+  }
+  void add_gone(::flatbuffers::Offset<::flatbuffers::Vector<uint32_t>> gone) {
+    fbb_.AddOffset(LogicState::VT_GONE, gone);
+  }
+  void add_machines(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicMachine>>> machines) {
+    fbb_.AddOffset(LogicState::VT_MACHINES, machines);
+  }
+  void add_timers(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicTimer>>> timers) {
+    fbb_.AddOffset(LogicState::VT_TIMERS, timers);
+  }
+  void add_things(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicThing>>> things) {
+    fbb_.AddOffset(LogicState::VT_THINGS, things);
+  }
+  void add_lights(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicLight>>> lights) {
+    fbb_.AddOffset(LogicState::VT_LIGHTS, lights);
+  }
+  void add_panes(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicPane>>> panes) {
+    fbb_.AddOffset(LogicState::VT_PANES, panes);
+  }
+  void add_paused(bool paused) {
+    fbb_.AddElement<uint8_t>(LogicState::VT_PAUSED, static_cast<uint8_t>(paused), 0);
+  }
+  explicit LogicStateBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<LogicState> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<LogicState>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<LogicState> CreateLogicState(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    bool full = false,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicValue>>> vars = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicPlayer>>> players = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<uint32_t>> gone = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicMachine>>> machines = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicTimer>>> timers = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicThing>>> things = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicLight>>> lights = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicPane>>> panes = 0,
+    bool paused = false) {
+  LogicStateBuilder builder_(_fbb);
+  builder_.add_panes(panes);
+  builder_.add_lights(lights);
+  builder_.add_things(things);
+  builder_.add_timers(timers);
+  builder_.add_machines(machines);
+  builder_.add_gone(gone);
+  builder_.add_players(players);
+  builder_.add_vars(vars);
+  builder_.add_paused(paused);
+  builder_.add_full(full);
+  return builder_.Finish();
+}
+
+struct LogicState::Traits {
+  using type = LogicState;
+  static auto constexpr Create = CreateLogicState;
+};
+
+inline ::flatbuffers::Offset<LogicState> CreateLogicStateDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    bool full = false,
+    const std::vector<::flatbuffers::Offset<webspace::proto::LogicValue>> *vars = nullptr,
+    const std::vector<::flatbuffers::Offset<webspace::proto::LogicPlayer>> *players = nullptr,
+    const std::vector<uint32_t> *gone = nullptr,
+    const std::vector<::flatbuffers::Offset<webspace::proto::LogicMachine>> *machines = nullptr,
+    const std::vector<::flatbuffers::Offset<webspace::proto::LogicTimer>> *timers = nullptr,
+    const std::vector<::flatbuffers::Offset<webspace::proto::LogicThing>> *things = nullptr,
+    const std::vector<::flatbuffers::Offset<webspace::proto::LogicLight>> *lights = nullptr,
+    const std::vector<::flatbuffers::Offset<webspace::proto::LogicPane>> *panes = nullptr,
+    bool paused = false) {
+  auto vars__ = vars ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicValue>>(*vars) : 0;
+  auto players__ = players ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicPlayer>>(*players) : 0;
+  auto gone__ = gone ? _fbb.CreateVector<uint32_t>(*gone) : 0;
+  auto machines__ = machines ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicMachine>>(*machines) : 0;
+  auto timers__ = timers ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicTimer>>(*timers) : 0;
+  auto things__ = things ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicThing>>(*things) : 0;
+  auto lights__ = lights ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicLight>>(*lights) : 0;
+  auto panes__ = panes ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicPane>>(*panes) : 0;
+  return webspace::proto::CreateLogicState(
+      _fbb,
+      full,
+      vars__,
+      players__,
+      gone__,
+      machines__,
+      timers__,
+      things__,
+      lights__,
+      panes__,
+      paused);
+}
+
+/// Server to client: a one-off happening, for everyone or this client.
+struct LogicEffect FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef LogicEffectBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_KIND = 4,
+    VT_TEXT = 6,
+    VT_NAME = 8,
+    VT_URL = 10
+  };
+  webspace::proto::LogicEffectKind kind() const {
+    return static_cast<webspace::proto::LogicEffectKind>(GetField<uint8_t>(VT_KIND, 0));
+  }
+  const ::flatbuffers::String *text() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_TEXT);
+  }
+  const ::flatbuffers::String *name() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_NAME);
+  }
+  const ::flatbuffers::String *url() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_URL);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint8_t>(verifier, VT_KIND, 1) &&
+           VerifyOffset(verifier, VT_TEXT) &&
+           verifier.VerifyString(text()) &&
+           VerifyOffset(verifier, VT_NAME) &&
+           verifier.VerifyString(name()) &&
+           VerifyOffset(verifier, VT_URL) &&
+           verifier.VerifyString(url()) &&
+           verifier.EndTable();
+  }
+};
+
+struct LogicEffectBuilder {
+  typedef LogicEffect Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_kind(webspace::proto::LogicEffectKind kind) {
+    fbb_.AddElement<uint8_t>(LogicEffect::VT_KIND, static_cast<uint8_t>(kind), 0);
+  }
+  void add_text(::flatbuffers::Offset<::flatbuffers::String> text) {
+    fbb_.AddOffset(LogicEffect::VT_TEXT, text);
+  }
+  void add_name(::flatbuffers::Offset<::flatbuffers::String> name) {
+    fbb_.AddOffset(LogicEffect::VT_NAME, name);
+  }
+  void add_url(::flatbuffers::Offset<::flatbuffers::String> url) {
+    fbb_.AddOffset(LogicEffect::VT_URL, url);
+  }
+  explicit LogicEffectBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<LogicEffect> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<LogicEffect>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<LogicEffect> CreateLogicEffect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    webspace::proto::LogicEffectKind kind = webspace::proto::LogicEffectKind::Unknown,
+    ::flatbuffers::Offset<::flatbuffers::String> text = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> name = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> url = 0) {
+  LogicEffectBuilder builder_(_fbb);
+  builder_.add_url(url);
+  builder_.add_name(name);
+  builder_.add_text(text);
+  builder_.add_kind(kind);
+  return builder_.Finish();
+}
+
+struct LogicEffect::Traits {
+  using type = LogicEffect;
+  static auto constexpr Create = CreateLogicEffect;
+};
+
+inline ::flatbuffers::Offset<LogicEffect> CreateLogicEffectDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    webspace::proto::LogicEffectKind kind = webspace::proto::LogicEffectKind::Unknown,
+    const char *text = nullptr,
+    const char *name = nullptr,
+    const char *url = nullptr) {
+  auto text__ = text ? _fbb.CreateString(text) : 0;
+  auto name__ = name ? _fbb.CreateString(name) : 0;
+  auto url__ = url ? _fbb.CreateString(url) : 0;
+  return webspace::proto::CreateLogicEffect(
+      _fbb,
+      kind,
+      text__,
+      name__,
+      url__);
+}
+
 struct Envelope FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   typedef EnvelopeBuilder Builder;
   struct Traits;
@@ -1704,6 +2932,15 @@ struct Envelope FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   }
   const webspace::proto::Error *message_as_Error() const {
     return message_type() == webspace::proto::Message::Error ? static_cast<const webspace::proto::Error *>(message()) : nullptr;
+  }
+  const webspace::proto::LogicInput *message_as_LogicInput() const {
+    return message_type() == webspace::proto::Message::LogicInput ? static_cast<const webspace::proto::LogicInput *>(message()) : nullptr;
+  }
+  const webspace::proto::LogicState *message_as_LogicState() const {
+    return message_type() == webspace::proto::Message::LogicState ? static_cast<const webspace::proto::LogicState *>(message()) : nullptr;
+  }
+  const webspace::proto::LogicEffect *message_as_LogicEffect() const {
+    return message_type() == webspace::proto::Message::LogicEffect ? static_cast<const webspace::proto::LogicEffect *>(message()) : nullptr;
   }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
@@ -1766,6 +3003,18 @@ template<> inline const webspace::proto::Kick *Envelope::message_as<webspace::pr
 
 template<> inline const webspace::proto::Error *Envelope::message_as<webspace::proto::Error>() const {
   return message_as_Error();
+}
+
+template<> inline const webspace::proto::LogicInput *Envelope::message_as<webspace::proto::LogicInput>() const {
+  return message_as_LogicInput();
+}
+
+template<> inline const webspace::proto::LogicState *Envelope::message_as<webspace::proto::LogicState>() const {
+  return message_as_LogicState();
+}
+
+template<> inline const webspace::proto::LogicEffect *Envelope::message_as<webspace::proto::LogicEffect>() const {
+  return message_as_LogicEffect();
 }
 
 struct EnvelopeBuilder {
@@ -1865,6 +3114,18 @@ inline bool VerifyMessage(::flatbuffers::VerifierTemplate<B> &verifier, const vo
     }
     case Message::Error: {
       auto ptr = reinterpret_cast<const webspace::proto::Error *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message::LogicInput: {
+      auto ptr = reinterpret_cast<const webspace::proto::LogicInput *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message::LogicState: {
+      auto ptr = reinterpret_cast<const webspace::proto::LogicState *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message::LogicEffect: {
+      auto ptr = reinterpret_cast<const webspace::proto::LogicEffect *>(obj);
       return verifier.VerifyTable(ptr);
     }
     default: return true;

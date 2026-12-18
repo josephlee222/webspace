@@ -21,6 +21,9 @@ const (
 	MessageEmote       Message = 11
 	MessageKick        Message = 12
 	MessageError       Message = 13
+	MessageLogicInput  Message = 14
+	MessageLogicState  Message = 15
+	MessageLogicEffect Message = 16
 )
 
 var EnumNamesMessage = map[Message]string{
@@ -38,6 +41,9 @@ var EnumNamesMessage = map[Message]string{
 	MessageEmote:       "Emote",
 	MessageKick:        "Kick",
 	MessageError:       "Error",
+	MessageLogicInput:  "LogicInput",
+	MessageLogicState:  "LogicState",
+	MessageLogicEffect: "LogicEffect",
 }
 
 var EnumValuesMessage = map[string]Message{
@@ -55,6 +61,9 @@ var EnumValuesMessage = map[string]Message{
 	"Emote":       MessageEmote,
 	"Kick":        MessageKick,
 	"Error":       MessageError,
+	"LogicInput":  MessageLogicInput,
+	"LogicState":  MessageLogicState,
+	"LogicEffect": MessageLogicEffect,
 }
 
 func (v Message) String() string {

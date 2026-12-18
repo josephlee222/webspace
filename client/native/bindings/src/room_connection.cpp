@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstring>
 #include <filesystem>
 
@@ -51,6 +52,105 @@ Dictionary pose_dict(const core::Pose& p) {
     return d;
 }
 
+// Whole numbers come out as int, so "{score}" shows 100, not 100.0.
+godot::Variant json_variant(const core::JsonValue& v) {
+    using K = core::JsonValue::Kind;
+    switch (v.kind) {
+        case K::Null:
+            break;
+        case K::Bool:
+            return v.boolean;
+        case K::Number:
+            if (std::abs(v.number) < 9.0e15 && v.number == std::floor(v.number)) {
+                return static_cast<int64_t>(v.number);
+            }
+            return v.number;
+        case K::Text:
+            return to_godot(v.text);
+        case K::List: {
+            Array a;
+            for (const auto& item : v.items) a.push_back(json_variant(item));
+            return a;
+        }
+        case K::Map: {
+            Dictionary d;
+            for (size_t i = 0; i < v.keys.size() && i < v.items.size(); ++i) {
+                d[to_godot(v.keys[i])] = json_variant(v.items[i]);
+            }
+            return d;
+        }
+    }
+    return {};
+}
+
+Dictionary named_dict(const std::vector<core::LogicNamed>& vs) {
+    Dictionary d;
+    for (const auto& v : vs) d[to_godot(v.name)] = json_variant(v.value);
+    return d;
+}
+
+int64_t ms_of(uint64_t us) {
+    return static_cast<int64_t>(us / 1000);
+}
+
+Dictionary logic_dict(const core::LogicUpdate& u) {
+    Dictionary d;
+    d["type"] = "logic";
+    d["full"] = u.full;
+    d["paused"] = u.paused;
+    d["vars"] = named_dict(u.vars);
+    Dictionary players;
+    for (const auto& p : u.players) players[p.id] = named_dict(p.vars);
+    d["players"] = players;
+    Array gone;
+    for (const uint32_t id : u.gone) gone.push_back(id);
+    d["gone"] = gone;
+    Dictionary machines;
+    for (const auto& m : u.machines) machines[to_godot(m.name)] = to_godot(m.state);
+    d["machines"] = machines;
+    Dictionary timers;
+    for (const auto& t : u.timers) {
+        Dictionary td;
+        td["running"] = t.running;
+        td["end_ms"] = ms_of(t.end_us);
+        timers[to_godot(t.name)] = td;
+    }
+    d["timers"] = timers;
+    Dictionary things;
+    for (const auto& t : u.things) {
+        Dictionary td;
+        td["visible"] = t.visible;
+        td["moved"] = t.has_pos;
+        td["position"] = godot::Vector3(t.pos[0], t.pos[1], t.pos[2]);
+        td["move_seconds"] = t.move_seconds;
+        td["move_start_ms"] = ms_of(t.move_start_us);
+        td["anim"] = to_godot(t.anim);
+        td["loop"] = t.loop;
+        td["anim_start_ms"] = ms_of(t.anim_start_us);
+        things[to_godot(t.name)] = td;
+    }
+    d["things"] = things;
+    Dictionary lights;
+    for (const auto& l : u.lights) {
+        Dictionary ld;
+        ld["on"] = l.on;
+        ld["color"] = to_godot(l.color);
+        ld["energy"] = l.energy;
+        lights[to_godot(l.name)] = ld;
+    }
+    d["lights"] = lights;
+    Dictionary panes;
+    for (const auto& p : u.panes) {
+        Dictionary pd;
+        pd["visible"] = p.visible;
+        pd["personal"] = p.personal;
+        pd["data"] = named_dict(p.data);
+        panes[to_godot(p.name)] = pd;
+    }
+    d["panes"] = panes;
+    return d;
+}
+
 Dictionary user_dict(const core::RoomUser& u) {
     Dictionary d;
     d["id"] = u.id;
@@ -74,6 +174,7 @@ Dictionary event_dict(const core::RoomEvent& e) {
             d["id"] = e.id;
             d["instance"] = e.instance;
             d["tick_rate"] = e.tick_rate;
+            d["protocol"] = e.protocol;
             Array users;
             for (const auto& u : e.users) users.push_back(user_dict(u));
             d["users"] = users;
@@ -111,6 +212,16 @@ Dictionary event_dict(const core::RoomEvent& e) {
             d = pose_dict(e.pose);
             d["type"] = "correction";
             break;
+        case T::Logic:
+            if (e.logic) d = logic_dict(*e.logic);
+            break;
+        case T::LogicEffect:
+            d["type"] = "logic_effect";
+            d["kind"] = core::to_string(e.effect.kind);
+            d["text"] = to_godot(e.effect.text);
+            d["name"] = to_godot(e.effect.name);
+            d["url"] = to_godot(e.effect.url);
+            break;
     }
     return d;
 }
@@ -133,6 +244,9 @@ void RoomConnection::_bind_methods() {
     ClassDB::bind_method(D_METHOD("send_chat", "text"), &RoomConnection::send_chat);
     ClassDB::bind_method(D_METHOD("send_emote", "id"), &RoomConnection::send_emote);
     ClassDB::bind_method(D_METHOD("submit_password", "password"), &RoomConnection::submit_password);
+    ClassDB::bind_method(D_METHOD("send_logic_input", "kind", "target", "button", "value"),
+                         &RoomConnection::send_logic_input, DEFVAL(String()), DEFVAL(String()));
+    ClassDB::bind_method(D_METHOD("has_logic"), &RoomConnection::has_logic);
     ClassDB::bind_method(D_METHOD("poll"), &RoomConnection::poll);
     ClassDB::bind_method(D_METHOD("sample"), &RoomConnection::sample);
     ClassDB::bind_method(D_METHOD("get_state"), &RoomConnection::get_state);
@@ -183,6 +297,7 @@ bool RoomConnection::start(const String& session_url, const String& space_path, 
         rtt_ms_ = -1;
         clock_offset_us_ = 0;
         has_clock_ = false;
+        room_protocol_ = 0;
         stats_ = {};
         key_ = client_->public_key();
         avatars_url_.clear();
@@ -241,10 +356,12 @@ void RoomConnection::run() {
             if (in_.teleport) client_->teleported();
             for (const auto& c : in_.chats) client_->chat(c);
             for (const uint16_t e : in_.emotes) client_->emote(e);
+            for (const auto& l : in_.logic) client_->logic_input(l);
             if (in_.has_password) client_->set_password(in_.password);
             in_.has_pose = in_.teleport = in_.has_password = false;
             in_.chats.clear();
             in_.emotes.clear();
+            in_.logic.clear();
         }
         const int64_t leave_at = leave_at_us_.load();
         if (leave_at > 0 && now_us() >= leave_at) {
@@ -269,6 +386,7 @@ void RoomConnection::run() {
             clock_offset_us_ = client_->clock_offset_us();
             has_clock_ = client_->has_clock();
             tick_rate_ = client_->tick_rate();
+            room_protocol_ = client_->room_protocol();
             stats_ = client_->stats();
             if (avatars_url_ != client_->avatars_url()) avatars_url_ = client_->avatars_url();
             avatar_share_ = client_->avatar_share();
@@ -314,6 +432,34 @@ void RoomConnection::send_chat(const String& text) {
 void RoomConnection::send_emote(int64_t id) {
     std::lock_guard lock(mu_);
     if (in_.emotes.size() < 8) in_.emotes.push_back(static_cast<uint16_t>(id));
+}
+
+bool RoomConnection::send_logic_input(const String& kind, const String& target, const String& button,
+                                      const String& value) {
+    core::LogicInputData in;
+    if (kind == "interact") {
+        in.kind = core::LogicInputKind::Interact;
+    } else if (kind == "pane_button") {
+        in.kind = core::LogicInputKind::PaneButton;
+    } else {
+        return false;
+    }
+    in.target = to_std(target);
+    in.button = to_std(button);
+    in.value = to_std(value);
+    if (in.target.empty() || in.target.size() > core::kMaxLogicName || in.button.size() > core::kMaxLogicName ||
+        in.value.size() > core::kMaxLogicValue) {
+        return false;
+    }
+    std::lock_guard lock(mu_);
+    if (room_protocol_ < core::RoomClient::kLogicProtocol || in_.logic.size() >= 16) return false;
+    in_.logic.push_back(std::move(in));
+    return true;
+}
+
+bool RoomConnection::has_logic() const {
+    std::lock_guard lock(mu_);
+    return room_protocol_ >= core::RoomClient::kLogicProtocol;
 }
 
 void RoomConnection::submit_password(const String& password) {

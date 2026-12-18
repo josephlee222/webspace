@@ -1,0 +1,126 @@
+#pragma once
+// Space logic as the room sends it (protocol v3, docs/logic.md): LogicState
+// and LogicEffect decoded on the room thread into plain structs, JSON values
+// parsed there too, so the main thread only copies them into Variants.
+
+#include <cstdint>
+#include <memory>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace webspace::core {
+
+// A parsed JSON value (a variable or pane data). A Map's entries are
+// keys[i] -> items[i], in the text's order.
+struct JsonValue {
+    enum class Kind : uint8_t { Null, Bool, Number, Text, List, Map };
+    Kind kind = Kind::Null;
+    bool boolean = false;
+    double number = 0;
+    std::string text;
+    std::vector<JsonValue> items;   // List items, Map values
+    std::vector<std::string> keys;  // Map keys
+
+    // Parses text; anything malformed, deeper than kMaxDepth or longer than
+    // kMaxBytes is Null.
+    static JsonValue parse(std::string_view json);
+    static constexpr int kMaxDepth = 32;
+    static constexpr size_t kMaxBytes = 64 * 1024;
+};
+
+struct LogicNamed {
+    std::string name;
+    JsonValue value;
+};
+
+struct LogicPlayerVars {
+    uint32_t id = 0;
+    std::vector<LogicNamed> vars;
+};
+
+struct LogicMachineState {
+    std::string name;
+    std::string state;
+};
+
+// Times are on the server clock, Unix microseconds.
+struct LogicTimerState {
+    std::string name;
+    bool running = false;
+    uint64_t end_us = 0;
+};
+
+struct LogicThingState {
+    std::string name;
+    bool visible = true;
+    bool has_pos = false;
+    float pos[3] = {0, 0, 0};
+    float move_seconds = 0;
+    uint64_t move_start_us = 0;
+    std::string anim;
+    bool loop = false;
+    uint64_t anim_start_us = 0;
+};
+
+struct LogicLightState {
+    std::string name;
+    bool on = true;
+    std::string color;  // "#rrggbb" or "" for the scene's
+    float energy = -1;  // < 0: the scene's
+};
+
+struct LogicPaneState {
+    std::string name;
+    bool visible = false;
+    bool personal = false;
+    std::vector<LogicNamed> data;
+};
+
+// A LogicState: everything (full) or what changed.
+struct LogicUpdate {
+    bool full = false;
+    bool paused = false;
+    std::vector<LogicNamed> vars;
+    std::vector<LogicPlayerVars> players;
+    std::vector<uint32_t> gone;
+    std::vector<LogicMachineState> machines;
+    std::vector<LogicTimerState> timers;
+    std::vector<LogicThingState> things;
+    std::vector<LogicLightState> lights;
+    std::vector<LogicPaneState> panes;
+};
+
+enum class LogicEffectKind : uint8_t { Unknown, Toast, Chat, Sound, Teleport, Portal };
+
+const char* to_string(LogicEffectKind k);
+
+struct LogicEffectData {
+    LogicEffectKind kind = LogicEffectKind::Unknown;
+    std::string text;
+    std::string name;
+    std::string url;
+};
+
+enum class LogicInputKind : uint8_t { Interact = 1, PaneButton = 2 };
+
+// What a client may send (the server's limits): names up to 64 bytes, a
+// button value up to 64 bytes.
+inline constexpr size_t kMaxLogicName = 64;
+inline constexpr size_t kMaxLogicValue = 64;
+
+struct LogicInputData {
+    LogicInputKind kind = LogicInputKind::Interact;
+    std::string target;
+    std::string button;
+    std::string value;
+};
+
+// Decodes a whole envelope frame (verified here) holding a LogicState or a
+// LogicEffect; the other returns nullptr / false. Untrusted bytes: anything
+// malformed decodes to nothing.
+std::shared_ptr<const LogicUpdate> decode_logic_state(std::span<const uint8_t> frame);
+bool decode_logic_effect(std::span<const uint8_t> frame, LogicEffectData& out);
+
+}  // namespace webspace::core

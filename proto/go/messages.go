@@ -47,11 +47,19 @@ type Welcome struct {
 	MaxSpeed     float32
 	Users        []User
 	Snapshot     Snapshot
+	// Protocol is the version the server uses with this client (0 from a
+	// version 2 server, which means 2).
+	Protocol uint16
 }
 
 // Hello is a Hello table.
 type Hello struct {
 	Name, AvatarURL, ClientVersion string
+	// Protocol is the newest version the client understands (0: the
+	// envelope's version, as from a version 2 client).
+	Protocol uint16
+	// Version is the envelope's version (read only).
+	Version wsproto.ProtocolVersion
 }
 
 // Input is an Input table.
@@ -111,7 +119,10 @@ func EncodeHello(b *flatbuffers.Builder, h Hello) []byte {
 	wsproto.HelloAddName(b, name)
 	wsproto.HelloAddAvatarUrl(b, url)
 	wsproto.HelloAddClientVersion(b, ver)
-	return finish(b, wsproto.MessageHello, wsproto.HelloEnd(b))
+	wsproto.HelloAddProtocol(b, h.Protocol)
+	// V2 on the envelope: every version 2 server reads a Hello, and
+	// Hello.protocol tells newer servers what the client can do.
+	return finishVersion(b, wsproto.ProtocolVersionV2, wsproto.MessageHello, wsproto.HelloEnd(b))
 }
 
 // EncodeWelcome builds an Envelope holding a Welcome.
@@ -138,6 +149,7 @@ func EncodeWelcome(b *flatbuffers.Builder, w Welcome) []byte {
 	wsproto.WelcomeAddMaxSpeed(b, w.MaxSpeed)
 	wsproto.WelcomeAddUsers(b, users)
 	wsproto.WelcomeAddSnapshot(b, snap)
+	wsproto.WelcomeAddProtocol(b, w.Protocol)
 	return finish(b, wsproto.MessageWelcome, wsproto.WelcomeEnd(b))
 }
 
@@ -257,7 +269,8 @@ func ReadHello(env *wsproto.Envelope) (Hello, bool) {
 	}
 	var h wsproto.Hello
 	h.Init(t.Bytes, t.Pos)
-	return Hello{Name: string(h.Name()), AvatarURL: string(h.AvatarUrl()), ClientVersion: string(h.ClientVersion())}, true
+	return Hello{Name: string(h.Name()), AvatarURL: string(h.AvatarUrl()), ClientVersion: string(h.ClientVersion()),
+		Protocol: h.Protocol(), Version: env.Version()}, true
 }
 
 // ReadInput returns the Input in env. An Input without a state is rejected.
@@ -296,7 +309,7 @@ func ReadWelcome(env *wsproto.Envelope) (Welcome, bool) {
 	w.Init(t.Bytes, t.Pos)
 	out := Welcome{
 		YourID: w.YourId(), TickRate: w.TickRate(), ServerTimeUS: w.ServerTimeUs(),
-		Instance: w.Instance(), MaxSpeed: w.MaxSpeed(),
+		Instance: w.Instance(), MaxSpeed: w.MaxSpeed(), Protocol: w.Protocol(),
 	}
 	var box wsproto.Aabb
 	if w.Bounds(&box) != nil {

@@ -56,18 +56,23 @@ restart the client simply runs the challenge again.
 ## 3. Open the socket
 
 `GET <room>?token=<JWT>` upgrades to a WebSocket. Every frame is one binary
-`Envelope` (file identifier `WSP1`, `version` = `Current`, at most 4 KB from
-the client).
+`Envelope` (file identifier `WSP1`, at most 4 KB from the client).
 
-1. Client sends `Hello{name, avatar_url, client_version}` within 10 s.
+1. Client sends `Hello{name, avatar_url, client_version, protocol}` within
+   10 s, in an envelope marked `V2` (which every server since v0.1 takes);
+   `protocol` is the version the client speaks (3 since v0.2). The room
+   speaks the lower of the two.
    Names are cut to 32 printable characters. `avatar_url` is
    `builtin:<name>` (one of the app's avatars) or, where the server shares
    avatars, `sha256:<hex>` (a file at `/api/avatars/<hex>`,
    [avatars.md](avatars.md#sharing-v02-m9-b)); anything else means the
    default avatar.
 2. Server answers `Welcome{your_id, tick_rate, bounds, server_time_us,
-   instance, max_speed, users, snapshot}`. `users` includes the client
-   itself; `snapshot` holds everyone else's current state.
+   instance, max_speed, users, snapshot, protocol}`. `users` includes the
+   client itself; `snapshot` holds everyone else's current state; `protocol`
+   is the version this room speaks with the client (absent, so 0, from v0.1
+   servers: read it as 2). With 3 and a space that has logic, a full
+   `LogicState` follows at once (see "Space logic" below).
 3. Client sends `Input{seq, ack_tick, state}` at the tick rate and `Ping` at
    1 Hz. The server answers each `Ping` with a `Pong`. 30 s without any frame
    closes the socket.
@@ -77,7 +82,9 @@ the client).
    arrive as they happen.
 
 A second connection with the same key replaces the first (`Kick{Replaced}`).
-An envelope from another protocol version gets `Kick{ProtocolMismatch}`.
+A Hello in an envelope of an unknown version (not 2 or 3) gets
+`Kick{ProtocolMismatch}`. Frames after the Hello carry the sender's version;
+receivers do not check it, since union members are only ever appended.
 A client that cannot keep up with reliable frames (Join, Leave, Chat) is
 dropped; snapshots are skipped instead, since the next one is complete.
 
@@ -127,8 +134,11 @@ Positions cannot leave the room box: quantisation clamps them.
 | Ping | 4/s | ignored |
 | Input | 30/s, burst 15 | dropped |
 | Chat, Emote | 2/s, burst 3 | `Error{RateLimited}` |
+| LogicInput | 10/s, burst 10 | ignored (a strike) |
 
-Every refused Input, Chat or Emote is a strike; strikes drain at 1/s and the
+Every refused Input, Chat, Emote or LogicInput is a strike (a press out of
+range or at a made-up target too, answered with `Error{NotAllowed}` at most
+once a second); strikes drain at 1/s and the
 21st within that window is `Kick{RateLimited}`.
 
 Bans: keys in `[realtime] banned` in `wsd.toml` (reloaded live) are refused at
@@ -151,6 +161,41 @@ go run ./tools/loadbot -url http://127.0.0.1:8080/plaza -n 100 -d 30s
 
 (run it from `tools/loadbot`; the server needs `max_conns_per_ip` of at least
 the bot count).
+
+Bots speak protocol 3, so a space with logic sends them its state. CI also
+runs the 100 bots for 30 s in `tools/loadbot/testdata/logicroom` (a people
+counter zone the bots walk through and a vote pane each bot presses every 2 s
+on average, `-press 'pane_button:vote:choice:a|b|c' -press-hz 0.5`) and fails
+over 2 KB/s of logic per bot (`-max-logic-kbps`). Measured: 1.3 KB/s per bot,
+0.13 cores.
+
+## Space logic (protocol v3)
+
+Rooms of a space with logic ([logic.md](logic.md)) run its rules in the room
+goroutine, one engine per room instance, ticking with the room (also while it
+is empty, so a game can time out to its lobby). Only clients that speak
+protocol 3 take part; older apps see the space as it starts.
+
+| Message | Direction | When |
+| --- | --- | --- |
+| `LogicInput{kind, target, button, value}` | client to server | The visitor pressed an interactable (`Interact`, `target`) or a pane button (`PaneButton`, `target` = pane, `button`, `value` up to 64 bytes) |
+| `LogicState{full, vars, players, gone, machines, timers, things, lights, panes, paused}` | server to client | `full` right after the Welcome (everything; replaces what the app knew); then what changed, after every second snapshot (10 Hz), so presses in between share a frame |
+| `LogicEffect{kind, text, name, url}` | server to client | A toast, chat line, sound, teleport or portal offer, for everyone or one player |
+
+- Values (`vars`, player `vars`, pane `data`) are JSON text by name. Lists in
+  a state are sorted by name (players by id); a list left out did not change.
+- Private variables (`private`, `private_player_vars`) and `logic/` data never
+  appear in any message. Personal panes go only to their player.
+- Zones come from the positions the room already accepts (after the
+  movement checks); there is no message to claim one.
+- Times (`end_us`, `move_start_us`, `anim_start_us`) are on the server clock
+  of `Welcome.server_time_us` and `Pong`, so every app shows the same moment.
+- `paused` says the room's logic stopped at a limit; the state stays as it is.
+- A rejoin gets a new full state; a player's variables wait for their key for
+  `keep_players_seconds`.
+
+The admin page shows each room's logic: on, off (with the first problem of
+its files) or paused (with the reason).
 
 ## Quantisation
 
@@ -182,8 +227,8 @@ The Godot client joins a room whenever the open space's manifest has `realtime.s
 | `IdentityStore` | `client/platform/identity_store.gd` | One random 32-byte Ed25519 seed per origin in `user://identity/seeds.cfg`. Storage sits behind `_read`/`_write` so an OS keystore can replace the file. |
 | `RoomClient` | `client/native/core` | Session request, WebSocket, Hello/Welcome, delta snapshots and acks, reconnect with backoff (1 s doubling to 30 s), password prompts. Single-threaded, driven by `step()`; tested with fakes in Catch2. |
 | `PresenceBuffer` | `client/native/core` | Plays remote avatars 100 ms behind the server clock, interpolating between snapshots and extrapolating at most 250 ms. The clock glides (at most 3 %) instead of jumping, so jitter does not show. |
-| `RoomConnection` | `client/native/bindings` | Runs `RoomClient` on its own thread (Godot `HTTPClient` + `WebSocketPeer`). The main thread calls `set_local_pose()`, `poll()` (events) and `sample()` (interpolated poses). |
-| `PresenceSync` | `client/runtime/presence_sync.gd` | Joins on `SpaceRuntime.loaded`, leaves on the next navigation, sends the local pose each physics frame, flags teleports, applies corrections, and keeps one `RemoteAvatar` (model, name tag, 6 s chat bubble) per person. |
+| `RoomConnection` | `client/native/bindings` | Runs `RoomClient` on its own thread (Godot `HTTPClient` + `WebSocketPeer`). The main thread calls `set_local_pose()`, `poll()` (events) and `sample()` (interpolated poses). Logic: `poll()` gives `logic` and `logic_effect` events (JSON already parsed on the room thread, times in server milliseconds), `send_logic_input(kind, target, button, value)` presses, `has_logic()`. |
+| `PresenceSync` | `client/runtime/presence_sync.gd` | Joins on `SpaceRuntime.loaded`, leaves on the next navigation, sends the local pose each physics frame, flags teleports, applies corrections, and keeps one `RemoteAvatar` (model, name tag, 6 s chat bubble) per person. Passes logic events on (`logic_received`) and keeps `room_protocol`. |
 | `ChatPanel` | `client/hud/chat/chat_panel.gd` | Message log, input (Enter), people list with mute (by public key, so it sticks across reconnects), over a `ChatModel`. The room password prompt is `RoomNotice` (`client/hud/`). |
 
 `AvatarState.anim` carries `AvatarController.State` (0 idle … 5 land), then 6 sit and 7 wave. Flags: bit 0 on floor, bit 1 teleported.
@@ -192,4 +237,4 @@ The Godot client joins a room whenever the open space's manifest has `realtime.s
 
 Start-up options: `-- --name=Ada --avatar=bo` sets the display name and built-in avatar.
 
-`client/tests/test_presence.gd` runs two clients against a real wsd when `WSD_BIN` points at a wsd binary (CI builds one).
+`client/tests/test_presence.gd` runs two clients against a real wsd when `WSD_BIN` points at a wsd binary (CI builds one); `test_room_logic.gd` does the same for logic (`tests/helpers/wsd_process.gd` starts the server).

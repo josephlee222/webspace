@@ -1,0 +1,40 @@
+{
+  "format": "webspace-rules/1",
+  "vars": { "round": 0, "inside": 0, "a": 0, "b": 0, "c": 0, "leader": "" },
+  "player_vars": { "score": 0 },
+  "private": { "answer": "b" },
+  "private_player_vars": { "choice": "" },
+  "timers": ["round"],
+  "rules": [
+    {
+      "when": "room.start",
+      "do": [
+        { "show_pane": "vote", "data": { "question": "'Which door?'", "choices": ["a", "b", "c"] } },
+        { "start_timer": "round", "seconds": 10 }
+      ]
+    },
+    { "when": "zone.enter", "zone": "middle", "do": [{ "add": "inside" }, { "light": "lamps", "on": "inside > 0" }] },
+    { "when": "zone.exit", "zone": "middle", "do": [{ "add": "inside", "by": -1 }, { "light": "lamps", "on": "inside > 0" }] },
+    {
+      "when": "pane.button", "pane": "vote", "button": "choice", "if": "player.choice == ''",
+      "do": [
+        { "set_player": "choice", "to": "event.value" },
+        { "if": "event.value == 'a'", "then": [{ "add": "a" }] },
+        { "if": "event.value == 'b'", "then": [{ "add": "b" }] },
+        { "if": "event.value == 'c'", "then": [{ "add": "c" }] }
+      ]
+    },
+    {
+      "when": "timer.done", "timer": "round",
+      "do": [
+        { "each_player": [{ "add_player": "score", "by": 100 }], "if": "player.choice == answer" },
+        { "each_player": [{ "set_player": "choice", "to": "''" }] },
+        { "if": "len(ranking('score', 1)) > 0", "then": [{ "set": "leader", "to": "ranking('score', 1)[0].name" }] },
+        { "set": "a", "to": 0 }, { "set": "b", "to": 0 }, { "set": "c", "to": 0 },
+        { "add": "round" },
+        { "toast": "Round {{round}}: {{leader}} leads" },
+        { "start_timer": "round", "seconds": 10 }
+      ]
+    }
+  ]
+}

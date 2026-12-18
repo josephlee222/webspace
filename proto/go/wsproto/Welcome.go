@@ -154,8 +154,22 @@ func (rcv *Welcome) Snapshot(obj *Snapshot) *Snapshot {
 	return nil
 }
 
+// / ProtocolVersion the server uses with this client (0 from a v2 server).
+func (rcv *Welcome) Protocol() uint16 {
+	o := flatbuffers.UOffsetT(rcv._tab.Offset(20))
+	if o != 0 {
+		return rcv._tab.GetUint16(o + rcv._tab.Pos)
+	}
+	return 0
+}
+
+// / ProtocolVersion the server uses with this client (0 from a v2 server).
+func (rcv *Welcome) MutateProtocol(n uint16) bool {
+	return rcv._tab.MutateUint16Slot(20, n)
+}
+
 func WelcomeStart(builder *flatbuffers.Builder) {
-	builder.StartObject(8)
+	builder.StartObject(9)
 }
 func WelcomeAddYourId(builder *flatbuffers.Builder, yourId uint32) {
 	builder.PrependUint32Slot(0, yourId, 0)
@@ -183,6 +197,9 @@ func WelcomeStartUsersVector(builder *flatbuffers.Builder, numElems int) flatbuf
 }
 func WelcomeAddSnapshot(builder *flatbuffers.Builder, snapshot flatbuffers.UOffsetT) {
 	builder.PrependUOffsetTSlot(7, flatbuffers.UOffsetT(snapshot), 0)
+}
+func WelcomeAddProtocol(builder *flatbuffers.Builder, protocol uint16) {
+	builder.PrependUint16Slot(8, protocol, 0)
 }
 func WelcomeEnd(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
 	return builder.EndObject()

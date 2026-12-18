@@ -207,6 +207,8 @@ std::vector<ResolvedSnapshot> RoomClient::take_snapshots() {
 void RoomClient::drop_connection(const std::string& why, bool retry, int64_t now_us) {
     ws_.close();
     your_id_ = 0;
+    room_protocol_ = 0;
+    outbox_logic_.clear();  // presses were for that session's state
     impl_->ack = 0;
     for (auto& v : impl_->ring) v.valid = false;
     if (!retry) {
@@ -338,10 +340,13 @@ void RoomClient::step(int64_t now_us) {
             if (ws == WsState::Open) {
                 auto& fb = impl_->fb;
                 fb.Clear();
+                // The envelope says v2, which every server takes; the Hello
+                // says what this client speaks (docs/realtime.md).
                 const auto hello =
-                    wp::CreateHelloDirect(fb, opt_.name.c_str(), hello_avatar_.c_str(), opt_.client_version.c_str());
+                    wp::CreateHelloDirect(fb, opt_.name.c_str(), hello_avatar_.c_str(), opt_.client_version.c_str(),
+                                          static_cast<uint16_t>(wp::ProtocolVersion::Current));
                 wp::FinishEnvelopeBuffer(
-                    fb, wp::CreateEnvelope(fb, wp::ProtocolVersion::Current, wp::Message::Hello, hello.Union()));
+                    fb, wp::CreateEnvelope(fb, wp::ProtocolVersion::V2, wp::Message::Hello, hello.Union()));
                 send_frame(fb.GetBufferPointer(), fb.GetSize());
                 last_rx_us_ = now_us;
                 set_state(RoomState::Joining);
@@ -390,8 +395,27 @@ void RoomClient::step(int64_t now_us) {
         send_frame(fb.GetBufferPointer(), fb.GetSize());
     }
     outbox_emote_.clear();
+    for (const auto& in : outbox_logic_) {
+        fb.Clear();
+        const auto l = wp::CreateLogicInputDirect(fb, static_cast<wp::LogicInputKind>(in.kind), in.target.c_str(),
+                                                  in.button.c_str(), in.value.c_str());
+        wp::FinishEnvelopeBuffer(
+            fb, wp::CreateEnvelope(fb, wp::ProtocolVersion::Current, wp::Message::LogicInput, l.Union()));
+        send_frame(fb.GetBufferPointer(), fb.GetSize());
+    }
+    outbox_logic_.clear();
     if (now_us >= next_input_us_) send_input(now_us);
     if (now_us >= next_ping_us_) send_ping(now_us);
+}
+
+bool RoomClient::logic_input(const LogicInputData& in) {
+    if (room_protocol_ < kLogicProtocol || outbox_logic_.size() >= 16) return false;
+    if (in.target.empty() || in.target.size() > kMaxLogicName || in.button.size() > kMaxLogicName ||
+        in.value.size() > kMaxLogicValue) {
+        return false;
+    }
+    outbox_logic_.push_back(in);
+    return true;
 }
 
 void RoomClient::send_input(int64_t now_us) {
@@ -466,6 +490,9 @@ void RoomClient::handle_frame(const std::vector<uint8_t>& frame, int64_t now_us)
             e.id = your_id_;
             e.instance = w->instance();
             e.tick_rate = tick_rate_;
+            // v0.1 servers leave the field out: they speak v2.
+            room_protocol_ = w->protocol() != 0 ? w->protocol() : 2;
+            e.protocol = room_protocol_;
             if (w->users()) {
                 for (const auto* u : *w->users()) e.users.push_back(user_of(u));
             }
@@ -548,6 +575,21 @@ void RoomClient::handle_frame(const std::vector<uint8_t>& frame, int64_t now_us)
             if (snapshots_.size() >= kMaxSnapshots) snapshots_.erase(snapshots_.begin());
             snapshots_.push_back(std::move(rs));
             count_snapshot(now_us);
+            break;
+        }
+        case wp::Message::LogicState: {
+            if (state_ != RoomState::Joined) break;
+            RoomEvent e;
+            e.type = RoomEvent::Type::Logic;
+            e.logic = decode_logic_state(frame);
+            if (e.logic) push(std::move(e));
+            break;
+        }
+        case wp::Message::LogicEffect: {
+            if (state_ != RoomState::Joined) break;
+            RoomEvent e;
+            e.type = RoomEvent::Type::LogicEffect;
+            if (decode_logic_effect(frame, e.effect)) push(std::move(e));
             break;
         }
         case wp::Message::Join: {

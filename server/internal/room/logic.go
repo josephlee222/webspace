@@ -1,0 +1,309 @@
+package room
+
+import (
+	"errors"
+	"sort"
+	"time"
+
+	protogo "github.com/josephlee222/webspace/proto/go"
+	"github.com/josephlee222/webspace/proto/go/wsproto"
+	"github.com/josephlee222/webspace/server/internal/logic"
+	"github.com/josephlee222/webspace/server/internal/logic/expr"
+)
+
+// LogicProtocol is the first protocol version with logic messages. Older
+// clients see the space as it starts.
+const LogicProtocol = uint16(wsproto.ProtocolVersionCurrent)
+
+// LogicInput rate per client (M10.7), like chat: a press a tick at most,
+// with refusals counted as strikes.
+const LogicRate, LogicBurst = 10, 10
+
+// LogicHz is how often logic changes go out (with every second snapshot at
+// 20 Hz). Presses in between share a frame: logic is not motion, and moves
+// and timers carry their own start times, so 100 ms more costs nothing a
+// visitor sees while it halves the frames in a busy room.
+const LogicHz = 10
+
+// logicEvery is how many ticks apart logic frames go out.
+func (r *Room) logicEvery() uint32 {
+	return uint32(max(r.mgr.opt.TickRate/LogicHz, 1))
+}
+
+// LogicLoader loads a space's logic when one of its rooms opens: nil when
+// the space has none, problems when its files have any (logic stays off).
+type LogicLoader func(spacePath string) (*logic.Program, []string)
+
+// Logic is a LogicInput from c.
+func (r *Room) Logic(c *Client, in protogo.LogicInput) {
+	r.post(event{kind: evLogic, client: c, logic: in})
+}
+
+// LogicStatus describes a room's logic for the admin page: "" (none), "on",
+// "off: ..." or "paused: ...".
+func (r *Room) LogicStatus() string {
+	s, _ := r.logicStatus.Load().(string)
+	return s
+}
+
+// openLogic starts the space's logic engine, if it has one.
+func (r *Room) openLogic(now time.Time) {
+	r.opened = now
+	load := r.mgr.opt.Logic
+	if load == nil {
+		return
+	}
+	p, problems := load(r.space.Path)
+	if len(problems) > 0 {
+		r.mgr.log.Warn("logic off: its files have problems", "space", r.space.Path, "problems", len(problems),
+			"first", problems[0])
+		r.logicStatus.Store("off: " + problems[0])
+		return
+	}
+	if p == nil {
+		return
+	}
+	path, inst := r.space.Path, r.instance
+	r.engine = logic.NewEngine(p, logic.Options{Log: func(msg string) {
+		r.mgr.log.Warn(msg, "space", path, "instance", inst)
+	}})
+	r.engine.Start(0)
+	r.logicStatus.Store("on")
+}
+
+// roomClock is the time on the logic engine's clock.
+func (r *Room) roomClock(now time.Time) time.Duration { return now.Sub(r.opened) }
+
+// handleLogic runs a LogicInput.
+func (r *Room) handleLogic(c *Client, in protogo.LogicInput, now time.Time) {
+	if !c.logicIn.take(now, LogicRate, LogicBurst) {
+		r.strike(c, now, true)
+		return
+	}
+	if r.engine == nil {
+		return // a space without logic: nothing to press
+	}
+	var err error
+	switch in.Kind {
+	case wsproto.LogicInputKindInteract:
+		err = r.engine.Interact(c.id, in.Target)
+	case wsproto.LogicInputKindPaneButton:
+		err = r.engine.PaneButton(c.id, in.Target, in.Button, in.Value)
+	default:
+		err = logic.ErrBadInput
+	}
+	if err == nil || errors.Is(err, logic.ErrPaused) {
+		return // what changed goes out with the next tick, one frame for all presses
+	}
+	// A refused press: an honest app at the edge of a range, or a made-up
+	// target. Either way it counts, so a flood ends in a kick.
+	r.strike(c, now, false)
+	if now.Sub(c.lastError) >= time.Second {
+		c.lastError = now
+		msg := "not allowed"
+		if errors.Is(err, logic.ErrTooFar) {
+			msg = "too far away"
+		}
+		r.reliable(c, protogo.EncodeError(r.b, wsproto.ErrorCodeNotAllowed, msg))
+	}
+}
+
+// sendFullLogic gives a joining client everything, after its Welcome.
+func (r *Room) sendFullLogic(c *Client) bool {
+	if r.engine == nil || c.Protocol < LogicProtocol {
+		return true
+	}
+	st := r.toProto(r.engine.Full(c.id), c.id)
+	st.Full = true
+	st.Paused = r.engine.Paused() != ""
+	return r.reliable(c, protogo.EncodeLogicState(r.b, st))
+}
+
+// flushLogic sends what changed since the last flush, and any effects, to
+// the clients that speak logic. Called after a snapshot LogicHz times a
+// second: presses in between share one frame.
+func (r *Room) flushLogic() {
+	if r.engine == nil {
+		return
+	}
+	ch := r.engine.TakeChanges()
+	effects := r.engine.TakeEffects()
+	paused := r.engine.Paused()
+	if paused != "" && !r.logicPaused {
+		r.logicPaused = true
+		r.logicStatus.Store("paused: " + paused)
+		if ch == nil {
+			ch = &logic.Changes{}
+		}
+	}
+	if ch != nil {
+		r.sendChanges(ch)
+	}
+	for _, ef := range effects {
+		frame := protogo.EncodeLogicEffect(r.b, protogo.LogicEffect{Kind: effectKind(ef.Kind), Text: ef.Text,
+			Name: ef.Name, URL: ef.URL})
+		if ef.To != 0 {
+			for _, c := range r.clients {
+				if c.id == ef.To && c.Protocol >= LogicProtocol {
+					r.reliable(c, frame)
+				}
+			}
+			continue
+		}
+		r.broadcastLogic(frame)
+	}
+}
+
+func (r *Room) sendChanges(ch *logic.Changes) {
+	personal := ch.Personal
+	ch.Personal = nil
+	public := r.toProto(ch, 0)
+	public.Paused = r.logicPaused
+	var shared []byte
+	if !ch.Empty() || public.Paused {
+		shared = copyFrame(protogo.EncodeLogicState(r.b, public))
+	}
+	var slow []*Client
+	for _, c := range r.clients {
+		if c.Protocol < LogicProtocol {
+			continue
+		}
+		frame := shared
+		if mine := personal[c.id]; len(mine) > 0 {
+			st := public
+			st.Panes = append(append([]protogo.LogicPane(nil), public.Panes...), personalPanes(mine)...)
+			frame = copyFrame(protogo.EncodeLogicState(r.b, st))
+		}
+		if frame != nil && !c.Send(frame) {
+			slow = append(slow, c)
+		}
+	}
+	for _, c := range slow {
+		r.remove(c)
+	}
+}
+
+// broadcastLogic sends a reliable frame to every client that speaks logic.
+func (r *Room) broadcastLogic(frame []byte) {
+	shared := copyFrame(frame)
+	var slow []*Client
+	for _, c := range r.clients {
+		if c.Protocol >= LogicProtocol && !c.Send(shared) {
+			slow = append(slow, c)
+		}
+	}
+	for _, c := range slow {
+		r.remove(c)
+	}
+}
+
+func effectKind(k string) wsproto.LogicEffectKind {
+	switch k {
+	case "toast":
+		return wsproto.LogicEffectKindToast
+	case "chat":
+		return wsproto.LogicEffectKindChat
+	case "sound":
+		return wsproto.LogicEffectKindSound
+	case "teleport":
+		return wsproto.LogicEffectKindTeleport
+	case "portal":
+		return wsproto.LogicEffectKindPortal
+	}
+	return wsproto.LogicEffectKindUnknown
+}
+
+// serverUS turns a room-clock millisecond into server time (microseconds),
+// the clock apps already track through Welcome and Pong.
+func (r *Room) serverUS(ms int64) uint64 {
+	return uint64(r.opened.UnixMicro() + ms*1000)
+}
+
+func jsonOf(v expr.Value) string {
+	b, err := v.MarshalJSON()
+	if err != nil {
+		return "null"
+	}
+	return string(b)
+}
+
+func values(m map[string]expr.Value) []protogo.LogicValue {
+	out := make([]protogo.LogicValue, 0, len(m))
+	for _, k := range sortedKeys(m) {
+		out = append(out, protogo.LogicValue{Name: k, JSON: jsonOf(m[k])})
+	}
+	return out
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+func personalPanes(m map[string]logic.PaneState) []protogo.LogicPane {
+	out := make([]protogo.LogicPane, 0, len(m))
+	for _, n := range sortedKeys(m) {
+		p := m[n]
+		out = append(out, protogo.LogicPane{Name: n, Visible: p.Visible, Personal: true, Data: values(p.Data)})
+	}
+	return out
+}
+
+// toProto converts engine state to the wire form, names sorted. forID adds
+// that client's personal panes (Full only).
+func (r *Room) toProto(ch *logic.Changes, forID uint32) protogo.LogicState {
+	st := protogo.LogicState{Vars: values(ch.Vars), Gone: ch.Gone}
+	ids := make([]uint32, 0, len(ch.Players))
+	for id := range ch.Players {
+		ids = append(ids, id)
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	for _, id := range ids {
+		st.Players = append(st.Players, protogo.LogicPlayer{ID: id, Vars: values(ch.Players[id])})
+	}
+	for _, n := range sortedKeys(ch.States) {
+		st.Machines = append(st.Machines, protogo.LogicMachine{Name: n, State: ch.States[n]})
+	}
+	for _, n := range sortedKeys(ch.Timers) {
+		t := ch.Timers[n]
+		lt := protogo.LogicTimer{Name: n, Running: t.Running}
+		if t.Running {
+			lt.EndUS = r.serverUS(t.EndMs)
+		}
+		st.Timers = append(st.Timers, lt)
+	}
+	for _, n := range sortedKeys(ch.Things) {
+		t := ch.Things[n]
+		lt := protogo.LogicThing{Name: n, Visible: t.Visible, Anim: t.Anim, Loop: t.Loop}
+		if t.Pos != nil {
+			lt.HasPos = true
+			lt.Pos = [3]float32{float32(t.Pos[0]), float32(t.Pos[1]), float32(t.Pos[2])}
+			lt.MoveSeconds = float32(t.MoveSeconds)
+			lt.MoveStartUS = r.serverUS(t.MoveStartMs)
+		}
+		if t.Anim != "" {
+			lt.AnimStartUS = r.serverUS(t.AnimStartMs)
+		}
+		st.Things = append(st.Things, lt)
+	}
+	for _, n := range sortedKeys(ch.Lights) {
+		l := ch.Lights[n]
+		ll := protogo.LogicLight{Name: n, On: l.On, Color: l.Color}
+		if l.Energy != nil {
+			ll.HasEnergy, ll.Energy = true, float32(*l.Energy)
+		}
+		st.Lights = append(st.Lights, ll)
+	}
+	for _, n := range sortedKeys(ch.Panes) {
+		p := ch.Panes[n]
+		st.Panes = append(st.Panes, protogo.LogicPane{Name: n, Visible: p.Visible, Data: values(p.Data)})
+	}
+	if forID != 0 {
+		st.Panes = append(st.Panes, personalPanes(ch.Personal[forID])...)
+	}
+	return st
+}

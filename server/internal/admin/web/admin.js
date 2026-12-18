@@ -91,7 +91,7 @@ function renderRooms(rooms) {
         el("button", { type: "button", onclick: () => act(() => post("kick", { space: r.space, instance: r.instance, id: u.id }), "Kicked " + u.name) }, "Kick"),
         el("button", { type: "button", class: "danger", onclick: () => act(() => post("ban", { key: u.key, minutes: 60 }), "Banned " + u.name + " for 1 hour") }, "Ban 1 h"))));
     return el("div", { class: "room" },
-      el("h3", null, r.space + " ", el("span", { class: "muted" }, "#" + r.instance + " · " + r.users.length + " users")),
+      el("h3", null, r.space + " ", el("span", { class: "muted" }, "#" + r.instance + " · " + r.users.length + " users" + (r.logic ? " · logic " + r.logic : ""))),
       el("table", null, el("tbody", null, ...rows)));
   }));
 }

@@ -133,6 +133,7 @@ func (h *Handler) serve(ctx context.Context, conn *websocket.Conn, claims auth.C
 		return
 	}
 	c := room.NewClient(claims.Key, cleanName(hello.Name), cleanAvatarRef(hello.AvatarURL, h.shared), 0)
+	c.Protocol = protocolOf(hello)
 	rm, err := h.rooms.Join(sp, c)
 	if err != nil {
 		reason := wsproto.KickReasonServerShutdown
@@ -189,6 +190,10 @@ func (h *Handler) serve(ctx context.Context, conn *websocket.Conn, claims auth.C
 		case wsproto.MessageEmote:
 			if _, id, ok := protogo.ReadEmote(env); ok {
 				rm.Emote(c, id)
+			}
+		case wsproto.MessageLogicInput:
+			if in, ok := protogo.ReadLogicInput(env); ok && c.Protocol >= room.LogicProtocol {
+				rm.Logic(c, in)
 			}
 		}
 	}
@@ -254,7 +259,9 @@ func readHello(ctx context.Context, conn *websocket.Conn) (protogo.Hello, error)
 		if err != nil {
 			continue
 		}
-		if env.Version() != wsproto.ProtocolVersionCurrent {
+		// Version 3 only appends to version 2, so both are welcome; a newer
+		// client names its own version in Hello.protocol.
+		if v := env.Version(); v != wsproto.ProtocolVersionV2 && v != wsproto.ProtocolVersionCurrent {
 			return protogo.Hello{}, kickError{wsproto.KickReasonProtocolMismatch, "protocol version not supported; update the client"}
 		}
 		if h, ok := protogo.ReadHello(env); ok {
@@ -262,6 +269,13 @@ func readHello(ctx context.Context, conn *websocket.Conn) (protogo.Hello, error)
 		}
 		// Ping before Hello is fine; anything else waits for the Hello.
 	}
+}
+
+// protocolOf is the version the server uses with a client: the newer of
+// its Hello envelope's version and Hello.protocol, at most our own.
+func protocolOf(h protogo.Hello) uint16 {
+	v := max(uint16(h.Version), h.Protocol)
+	return min(v, uint16(wsproto.ProtocolVersionCurrent))
 }
 
 // cleanName keeps a display name printable and short.

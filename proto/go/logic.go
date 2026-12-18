@@ -1,0 +1,339 @@
+package protogo
+
+import (
+	flatbuffers "github.com/google/flatbuffers/go"
+
+	"github.com/josephlee222/webspace/proto/go/wsproto"
+)
+
+// Space logic messages (protocol version 3; docs/logic.md).
+
+// LogicInput is a LogicInput table.
+type LogicInput struct {
+	Kind                  wsproto.LogicInputKind
+	Target, Button, Value string
+}
+
+// LogicValue is a name and a JSON value.
+type LogicValue struct {
+	Name, JSON string
+}
+
+// LogicPlayer is one player's public variables.
+type LogicPlayer struct {
+	ID   uint32
+	Vars []LogicValue
+}
+
+// LogicMachine is a machine's current state.
+type LogicMachine struct{ Name, State string }
+
+// LogicTimer is a timer's end on the server clock.
+type LogicTimer struct {
+	Name    string
+	Running bool
+	EndUS   uint64
+}
+
+// LogicThing is a thing's state.
+type LogicThing struct {
+	Name        string
+	Visible     bool
+	HasPos      bool
+	Pos         [3]float32
+	MoveSeconds float32
+	MoveStartUS uint64
+	Anim        string
+	Loop        bool
+	AnimStartUS uint64
+}
+
+// LogicLight is a light group's state.
+type LogicLight struct {
+	Name      string
+	On        bool
+	Color     string
+	HasEnergy bool
+	Energy    float32
+}
+
+// LogicPane is a pane's state.
+type LogicPane struct {
+	Name     string
+	Visible  bool
+	Personal bool
+	Data     []LogicValue
+}
+
+// LogicState is a LogicState table.
+type LogicState struct {
+	Full     bool
+	Vars     []LogicValue
+	Players  []LogicPlayer
+	Gone     []uint32
+	Machines []LogicMachine
+	Timers   []LogicTimer
+	Things   []LogicThing
+	Lights   []LogicLight
+	Panes    []LogicPane
+	Paused   bool
+}
+
+// LogicEffect is a LogicEffect table.
+type LogicEffect struct {
+	Kind            wsproto.LogicEffectKind
+	Text, Name, URL string
+}
+
+// EncodeLogicInput builds an Envelope holding a LogicInput.
+func EncodeLogicInput(b *flatbuffers.Builder, in LogicInput) []byte {
+	b.Reset()
+	target, button, value := b.CreateString(in.Target), b.CreateString(in.Button), b.CreateString(in.Value)
+	wsproto.LogicInputStart(b)
+	wsproto.LogicInputAddKind(b, in.Kind)
+	wsproto.LogicInputAddTarget(b, target)
+	wsproto.LogicInputAddButton(b, button)
+	wsproto.LogicInputAddValue(b, value)
+	return finish(b, wsproto.MessageLogicInput, wsproto.LogicInputEnd(b))
+}
+
+// ReadLogicInput returns the LogicInput in env.
+func ReadLogicInput(env *wsproto.Envelope) (LogicInput, bool) {
+	t, ok := table(env)
+	if !ok || env.MessageType() != wsproto.MessageLogicInput {
+		return LogicInput{}, false
+	}
+	var in wsproto.LogicInput
+	in.Init(t.Bytes, t.Pos)
+	return LogicInput{Kind: in.Kind(), Target: string(in.Target()), Button: string(in.Button()), Value: string(in.Value())}, true
+}
+
+// EncodeLogicEffect builds an Envelope holding a LogicEffect.
+func EncodeLogicEffect(b *flatbuffers.Builder, e LogicEffect) []byte {
+	b.Reset()
+	text, name, url := b.CreateString(e.Text), b.CreateString(e.Name), b.CreateString(e.URL)
+	wsproto.LogicEffectStart(b)
+	wsproto.LogicEffectAddKind(b, e.Kind)
+	wsproto.LogicEffectAddText(b, text)
+	wsproto.LogicEffectAddName(b, name)
+	wsproto.LogicEffectAddUrl(b, url)
+	return finish(b, wsproto.MessageLogicEffect, wsproto.LogicEffectEnd(b))
+}
+
+// ReadLogicEffect returns the LogicEffect in env.
+func ReadLogicEffect(env *wsproto.Envelope) (LogicEffect, bool) {
+	t, ok := table(env)
+	if !ok || env.MessageType() != wsproto.MessageLogicEffect {
+		return LogicEffect{}, false
+	}
+	var e wsproto.LogicEffect
+	e.Init(t.Bytes, t.Pos)
+	return LogicEffect{Kind: e.Kind(), Text: string(e.Text()), Name: string(e.Name()), URL: string(e.Url())}, true
+}
+
+func offsets(b *flatbuffers.Builder, offs []flatbuffers.UOffsetT) flatbuffers.UOffsetT {
+	b.StartVector(4, len(offs), 4)
+	for i := len(offs) - 1; i >= 0; i-- {
+		b.PrependUOffsetT(offs[i])
+	}
+	return b.EndVector(len(offs))
+}
+
+func logicValues(b *flatbuffers.Builder, vs []LogicValue) flatbuffers.UOffsetT {
+	offs := make([]flatbuffers.UOffsetT, len(vs))
+	for i, v := range vs {
+		name, js := b.CreateString(v.Name), b.CreateString(v.JSON)
+		wsproto.LogicValueStart(b)
+		wsproto.LogicValueAddName(b, name)
+		wsproto.LogicValueAddJson(b, js)
+		offs[i] = wsproto.LogicValueEnd(b)
+	}
+	return offsets(b, offs)
+}
+
+// EncodeLogicState builds an Envelope holding a LogicState. Empty lists are
+// left out of the buffer.
+func EncodeLogicState(b *flatbuffers.Builder, s LogicState) []byte {
+	b.Reset()
+	var vars, players, gone, machines, timers, things, lights, panes flatbuffers.UOffsetT
+	if len(s.Vars) > 0 {
+		vars = logicValues(b, s.Vars)
+	}
+	if len(s.Players) > 0 {
+		offs := make([]flatbuffers.UOffsetT, len(s.Players))
+		for i, p := range s.Players {
+			vs := logicValues(b, p.Vars)
+			wsproto.LogicPlayerStart(b)
+			wsproto.LogicPlayerAddId(b, p.ID)
+			wsproto.LogicPlayerAddVars(b, vs)
+			offs[i] = wsproto.LogicPlayerEnd(b)
+		}
+		players = offsets(b, offs)
+	}
+	if len(s.Gone) > 0 {
+		b.StartVector(4, len(s.Gone), 4)
+		for i := len(s.Gone) - 1; i >= 0; i-- {
+			b.PrependUint32(s.Gone[i])
+		}
+		gone = b.EndVector(len(s.Gone))
+	}
+	if len(s.Machines) > 0 {
+		offs := make([]flatbuffers.UOffsetT, len(s.Machines))
+		for i, m := range s.Machines {
+			name, state := b.CreateString(m.Name), b.CreateString(m.State)
+			wsproto.LogicMachineStart(b)
+			wsproto.LogicMachineAddName(b, name)
+			wsproto.LogicMachineAddState(b, state)
+			offs[i] = wsproto.LogicMachineEnd(b)
+		}
+		machines = offsets(b, offs)
+	}
+	if len(s.Timers) > 0 {
+		offs := make([]flatbuffers.UOffsetT, len(s.Timers))
+		for i, t := range s.Timers {
+			name := b.CreateString(t.Name)
+			wsproto.LogicTimerStart(b)
+			wsproto.LogicTimerAddName(b, name)
+			wsproto.LogicTimerAddRunning(b, t.Running)
+			wsproto.LogicTimerAddEndUs(b, t.EndUS)
+			offs[i] = wsproto.LogicTimerEnd(b)
+		}
+		timers = offsets(b, offs)
+	}
+	if len(s.Things) > 0 {
+		offs := make([]flatbuffers.UOffsetT, len(s.Things))
+		for i, t := range s.Things {
+			name, anim := b.CreateString(t.Name), b.CreateString(t.Anim)
+			wsproto.LogicThingStart(b)
+			wsproto.LogicThingAddName(b, name)
+			wsproto.LogicThingAddVisible(b, t.Visible)
+			wsproto.LogicThingAddHasPos(b, t.HasPos)
+			if t.HasPos {
+				wsproto.LogicThingAddPos(b, wsproto.CreateVec3(b, t.Pos[0], t.Pos[1], t.Pos[2]))
+			}
+			wsproto.LogicThingAddMoveSeconds(b, t.MoveSeconds)
+			wsproto.LogicThingAddMoveStartUs(b, t.MoveStartUS)
+			wsproto.LogicThingAddAnim(b, anim)
+			wsproto.LogicThingAddLoop(b, t.Loop)
+			wsproto.LogicThingAddAnimStartUs(b, t.AnimStartUS)
+			offs[i] = wsproto.LogicThingEnd(b)
+		}
+		things = offsets(b, offs)
+	}
+	if len(s.Lights) > 0 {
+		offs := make([]flatbuffers.UOffsetT, len(s.Lights))
+		for i, l := range s.Lights {
+			name, color := b.CreateString(l.Name), b.CreateString(l.Color)
+			wsproto.LogicLightStart(b)
+			wsproto.LogicLightAddName(b, name)
+			wsproto.LogicLightAddOn(b, l.On)
+			wsproto.LogicLightAddColor(b, color)
+			wsproto.LogicLightAddHasEnergy(b, l.HasEnergy)
+			wsproto.LogicLightAddEnergy(b, l.Energy)
+			offs[i] = wsproto.LogicLightEnd(b)
+		}
+		lights = offsets(b, offs)
+	}
+	if len(s.Panes) > 0 {
+		offs := make([]flatbuffers.UOffsetT, len(s.Panes))
+		for i, p := range s.Panes {
+			name := b.CreateString(p.Name)
+			data := logicValues(b, p.Data)
+			wsproto.LogicPaneStart(b)
+			wsproto.LogicPaneAddName(b, name)
+			wsproto.LogicPaneAddVisible(b, p.Visible)
+			wsproto.LogicPaneAddPersonal(b, p.Personal)
+			wsproto.LogicPaneAddData(b, data)
+			offs[i] = wsproto.LogicPaneEnd(b)
+		}
+		panes = offsets(b, offs)
+	}
+	wsproto.LogicStateStart(b)
+	wsproto.LogicStateAddFull(b, s.Full)
+	add := func(off flatbuffers.UOffsetT, f func(*flatbuffers.Builder, flatbuffers.UOffsetT)) {
+		if off != 0 {
+			f(b, off)
+		}
+	}
+	add(vars, wsproto.LogicStateAddVars)
+	add(players, wsproto.LogicStateAddPlayers)
+	add(gone, wsproto.LogicStateAddGone)
+	add(machines, wsproto.LogicStateAddMachines)
+	add(timers, wsproto.LogicStateAddTimers)
+	add(things, wsproto.LogicStateAddThings)
+	add(lights, wsproto.LogicStateAddLights)
+	add(panes, wsproto.LogicStateAddPanes)
+	wsproto.LogicStateAddPaused(b, s.Paused)
+	return finish(b, wsproto.MessageLogicState, wsproto.LogicStateEnd(b))
+}
+
+func readValues(n int, at func(*wsproto.LogicValue, int) bool) []LogicValue {
+	var out []LogicValue
+	var v wsproto.LogicValue
+	for i := range n {
+		if at(&v, i) {
+			out = append(out, LogicValue{Name: string(v.Name()), JSON: string(v.Json())})
+		}
+	}
+	return out
+}
+
+// ReadLogicState returns the LogicState in env.
+func ReadLogicState(env *wsproto.Envelope) (LogicState, bool) {
+	t, ok := table(env)
+	if !ok || env.MessageType() != wsproto.MessageLogicState {
+		return LogicState{}, false
+	}
+	var s wsproto.LogicState
+	s.Init(t.Bytes, t.Pos)
+	out := LogicState{Full: s.Full(), Paused: s.Paused(), Vars: readValues(s.VarsLength(), s.Vars)}
+	var p wsproto.LogicPlayer
+	for i := range s.PlayersLength() {
+		if s.Players(&p, i) {
+			out.Players = append(out.Players, LogicPlayer{ID: p.Id(), Vars: readValues(p.VarsLength(), p.Vars)})
+		}
+	}
+	for i := range s.GoneLength() {
+		out.Gone = append(out.Gone, s.Gone(i))
+	}
+	var m wsproto.LogicMachine
+	for i := range s.MachinesLength() {
+		if s.Machines(&m, i) {
+			out.Machines = append(out.Machines, LogicMachine{Name: string(m.Name()), State: string(m.State())})
+		}
+	}
+	var tm wsproto.LogicTimer
+	for i := range s.TimersLength() {
+		if s.Timers(&tm, i) {
+			out.Timers = append(out.Timers, LogicTimer{Name: string(tm.Name()), Running: tm.Running(), EndUS: tm.EndUs()})
+		}
+	}
+	var th wsproto.LogicThing
+	var v wsproto.Vec3
+	for i := range s.ThingsLength() {
+		if s.Things(&th, i) {
+			x := LogicThing{Name: string(th.Name()), Visible: th.Visible(), HasPos: th.HasPos(),
+				MoveSeconds: th.MoveSeconds(), MoveStartUS: th.MoveStartUs(), Anim: string(th.Anim()),
+				Loop: th.Loop(), AnimStartUS: th.AnimStartUs()}
+			if th.Pos(&v) != nil {
+				x.Pos = [3]float32{v.X(), v.Y(), v.Z()}
+			}
+			out.Things = append(out.Things, x)
+		}
+	}
+	var l wsproto.LogicLight
+	for i := range s.LightsLength() {
+		if s.Lights(&l, i) {
+			out.Lights = append(out.Lights, LogicLight{Name: string(l.Name()), On: l.On(), Color: string(l.Color()),
+				HasEnergy: l.HasEnergy(), Energy: l.Energy()})
+		}
+	}
+	var pn wsproto.LogicPane
+	for i := range s.PanesLength() {
+		if s.Panes(&pn, i) {
+			out.Panes = append(out.Panes, LogicPane{Name: string(pn.Name()), Visible: pn.Visible(),
+				Personal: pn.Personal(), Data: readValues(pn.DataLength(), pn.Data)})
+		}
+	}
+	return out, true
+}

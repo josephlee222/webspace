@@ -21,7 +21,7 @@ const goldenWelcomePath = "../testdata/golden_welcome.hex"
 // C++ test (proto/cpp/tests/test_messages.cpp) checks the same values.
 func goldenWelcome() Welcome {
 	return Welcome{
-		YourID: 7, TickRate: 20, ServerTimeUS: 1_700_000_000_000_000, Instance: 2, MaxSpeed: 6.5,
+		YourID: 7, TickRate: 20, ServerTimeUS: 1_700_000_000_000_000, Instance: 2, MaxSpeed: 6.5, Protocol: 3,
 		Bounds: Bounds{Min: [3]float64{-50, -2, -50}, Max: [3]float64{50, 30, 50}},
 		Users: []User{
 			{ID: 7, Name: "Ada", AvatarURL: "https://a.example/ada.glb", Key: "k7"},
@@ -44,8 +44,12 @@ func decodeOK(t *testing.T, frame []byte) *wsproto.Envelope {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if env.Version() != wsproto.ProtocolVersionCurrent {
-		t.Fatalf("version %v", env.Version())
+	want := wsproto.ProtocolVersionCurrent
+	if env.MessageType() == wsproto.MessageHello {
+		want = wsproto.ProtocolVersionV2 // readable by every version 2 server
+	}
+	if env.Version() != want {
+		t.Fatalf("version %v, want %v", env.Version(), want)
 	}
 	return env
 }
@@ -100,7 +104,7 @@ func TestSnapshotAndInputRoundTrip(t *testing.T) {
 
 func TestSmallMessagesRoundTrip(t *testing.T) {
 	b := flatbuffers.NewBuilder(128)
-	h := Hello{Name: "Ada", AvatarURL: "u", ClientVersion: "0.4.0"}
+	h := Hello{Name: "Ada", AvatarURL: "u", ClientVersion: "0.4.0", Protocol: 3, Version: wsproto.ProtocolVersionV2}
 	if got, ok := ReadHello(decodeOK(t, EncodeHello(b, h))); !ok || got != h {
 		t.Errorf("hello %+v", got)
 	}

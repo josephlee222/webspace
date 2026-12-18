@@ -2,7 +2,7 @@
 
 Space logic makes a space react: a button that switches the fountain, a door that opens when someone steps on a pad, a quiz with a shared scoreboard. Logic is **rules written as data** ("when this happens, if this holds, do these actions"). The room runs them on the server; visitors' apps never run author code. They send what the visitor did and draw the state the room sends back.
 
-> Status: v0.2 is adding logic in three steps. The engine, the file formats and `wsd logic test` are here now (M10-A). Rooms run the engine and send state to apps with protocol version 3 (M10-B), and the app draws it (M10-C). Until then, `wsd logic test` is how to try rules.
+> Status: v0.2 is adding logic in three steps. The engine, the file formats and `wsd logic test` (M10-A) and rooms that run the engine and send its state to apps with protocol version 3 (M10-B, [realtime.md](realtime.md#space-logic-protocol-v3)) are here. The app draws it from M10-C; until then, `wsd logic test` is how to try rules.
 
 ## Two files
 

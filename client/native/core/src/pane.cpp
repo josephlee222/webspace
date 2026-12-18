@@ -61,8 +61,12 @@ constexpr size_t kMaxTitle = 80;
 constexpr size_t kMaxPath = 256;
 constexpr size_t kMaxValue = 64;  // the room's limit for a button value
 
-bool is_letter(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }
-bool is_digit(char c) { return c >= '0' && c <= '9'; }
+bool is_letter(char c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+}
+bool is_digit(char c) {
+    return c >= '0' && c <= '9';
+}
 
 bool is_name(std::string_view s) {
     if (s.empty() || s.size() > kMaxName) return false;
@@ -74,7 +78,9 @@ struct DocFree {
     void operator()(yyjson_doc* d) const { yyjson_doc_free(d); }
 };
 
-std::string_view str_of(yyjson_val* v) { return {yyjson_get_str(v), yyjson_get_len(v)}; }
+std::string_view str_of(yyjson_val* v) {
+    return {yyjson_get_str(v), yyjson_get_len(v)};
+}
 
 struct Reader {
     PaneParseResult* out;
@@ -212,12 +218,18 @@ struct Reader {
             const char* key;
             PaneBlockKind kind;
         } kKinds[] = {
-            {"heading", PaneBlockKind::Heading}, {"text", PaneBlockKind::Text},
-            {"image", PaneBlockKind::Image},     {"slides", PaneBlockKind::Slides},
-            {"row", PaneBlockKind::Row},         {"column", PaneBlockKind::Column},
-            {"button", PaneBlockKind::Button},   {"choices", PaneBlockKind::Choices},
-            {"countdown", PaneBlockKind::Countdown}, {"progress", PaneBlockKind::Progress},
-            {"table", PaneBlockKind::Table},     {"spacer", PaneBlockKind::Spacer},
+            {"heading", PaneBlockKind::Heading},
+            {"text", PaneBlockKind::Text},
+            {"image", PaneBlockKind::Image},
+            {"slides", PaneBlockKind::Slides},
+            {"row", PaneBlockKind::Row},
+            {"column", PaneBlockKind::Column},
+            {"button", PaneBlockKind::Button},
+            {"choices", PaneBlockKind::Choices},
+            {"countdown", PaneBlockKind::Countdown},
+            {"progress", PaneBlockKind::Progress},
+            {"table", PaneBlockKind::Table},
+            {"spacer", PaneBlockKind::Spacer},
         };
         yyjson_val* main = nullptr;
         int found = 0;
@@ -353,8 +365,8 @@ PaneParseResult parse_pane_document(std::span<const uint8_t> bytes) {
         return out;
     }
     yyjson_read_err err{};
-    std::unique_ptr<yyjson_doc, DocFree> doc(
-        yyjson_read_opts(const_cast<char*>(reinterpret_cast<const char*>(bytes.data())), bytes.size(), 0, nullptr, &err));
+    std::unique_ptr<yyjson_doc, DocFree> doc(yyjson_read_opts(
+        const_cast<char*>(reinterpret_cast<const char*>(bytes.data())), bytes.size(), 0, nullptr, &err));
     if (!doc) {
         out.error = PaneError::InvalidJson;
         out.message = err.msg ? err.msg : "invalid JSON";
@@ -378,9 +390,9 @@ PaneParseResult parse_pane_document(std::span<const uint8_t> bytes) {
             r.problem("size must be [width, height] in metres");
         }
     }
-    d.pixels_per_metre = static_cast<int>(std::lround(r.number(yyjson_obj_get(root, "pixels_per_metre"),
-                                                               "pixels_per_metre", kMinPanePixelsPerMetre,
-                                                               kMaxPanePixelsPerMetre, kDefaultPanePixelsPerMetre)));
+    d.pixels_per_metre = static_cast<int>(
+        std::lround(r.number(yyjson_obj_get(root, "pixels_per_metre"), "pixels_per_metre", kMinPanePixelsPerMetre,
+                             kMaxPanePixelsPerMetre, kDefaultPanePixelsPerMetre)));
     if (yyjson_val* t = yyjson_obj_get(root, "title")) r.text_field(t, "title", kMaxTitle, d.title);
     r.blocks_of(yyjson_obj_get(root, "blocks"), "blocks", 1, d.blocks);
     if (r.fatal) return out;

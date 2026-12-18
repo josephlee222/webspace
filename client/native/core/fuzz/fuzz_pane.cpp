@@ -16,8 +16,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     }
     const PaneDocument& d = *r.document;
     // The limits hold for every document the parser keeps.
-    if (d.block_count > kMaxPaneBlocks || d.texture_width() > kMaxPaneTexture ||
-        d.texture_height() > kMaxPaneTexture || d.width < kMinPaneMetres || d.height > kMaxPaneMetres) {
+    if (d.block_count > kMaxPaneBlocks || d.texture_width() > kMaxPaneTexture || d.texture_height() > kMaxPaneTexture ||
+        d.width < kMinPaneMetres || d.height > kMaxPaneMetres) {
         __builtin_trap();
     }
     size_t text = d.title.size();

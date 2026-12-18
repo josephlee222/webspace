@@ -253,7 +253,7 @@ The app downloads `logic.json` with the space (from the same origin as `space.js
 
 `seed` fixes `random`, `pick` and `shuffle`; `tick_ms` changes the tick; `allow_errors` keeps rule errors from failing the run. `server/internal/logic/testdata/demo` is a complete example with its expected output.
 
-Keep a space's scripts in `logic/tests/` (never served, like the rest of `logic/`): `python tools/build.py test logic` runs every `samples/*/logic/tests/*.json`, and CI runs it. The plaza's fountain button (`samples/plaza/logic/tests/fountain.json`) is a small example; the quiz's `samples/quiz/logic/tests/full_game.json` plays a whole game with three players, a dropped phone and a leaver.
+Keep a space's scripts in `logic/tests/` (never served, like the rest of `logic/`): `python tools/build.py test logic` runs every `samples/*/logic/tests/*.json`, and CI runs them in the samples workflow (`build.py test samples`). The plaza's fountain button (`samples/plaza/logic/tests/fountain.json`) is a small example; the quiz's `samples/quiz/logic/tests/full_game.json` plays a whole game with three players, a dropped phone and a leaver.
 
 ## Keeping secrets until the right moment
 

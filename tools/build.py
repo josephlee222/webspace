@@ -368,7 +368,10 @@ def test_logic() -> None:
     `wsd logic test`, after generating the samples (their logic files are
     generated, not committed)."""
     cmd_assets()
-    wsd = str(wsd_bin())
+    run_logic_scripts(str(wsd_bin()))
+
+
+def run_logic_scripts(wsd: str) -> None:
     scripts = sorted((ROOT / "samples").glob("*/logic/tests/*.json"))
     if not scripts:
         sys.exit("no logic scripts under samples/*/logic/tests")
@@ -378,13 +381,39 @@ def test_logic() -> None:
         run(wsd, "logic", "test", str(space), str(script))
 
 
+# Go tests that read the sample spaces carry this build tag, so `test go`
+# (the server's own checks) never depends on samples/; `test samples` runs them.
+SAMPLES_TAG = "samples"
+
+
+def test_samples() -> None:
+    """The sample spaces as a server reads them, after generating them:
+    `wsd validate` on every sample and every packed copy in build/packed
+    (from `pack`, when it ran), the Go tests tagged `samples`, and every
+    space's logic scripts. The samples workflow runs it; server checks don't."""
+    cmd_assets()
+    wsd = str(wsd_bin())
+    spaces = [p.parent for p in sorted((ROOT / "samples").glob("*/space.json")) if p.parent.name not in HEAVY_SAMPLES]
+    spaces += [p.parent for p in sorted((BUILD / "packed").glob("*/space.json"))]
+    run(wsd, "validate", *map(str, spaces))
+    tagged = sorted({f.parent for m in GO_MODULES for f in (ROOT / m).rglob("*_test.go")
+                     if f"//go:build {SAMPLES_TAG}" in f.read_text(encoding="utf-8")})
+    if tagged:
+        need("go")
+        run("go", "test", "-tags", SAMPLES_TAG, "-run", "^TestSample",
+            *(f"./{d.relative_to(ROOT).as_posix()}" for d in tagged), cwd=ROOT)
+    run_logic_scripts(wsd)
+
+
 def cmd_test(what: str, race: bool, target: str, extra: list[str]) -> None:
     if what in ("py", "all"):
         test_py()
     if what in ("go", "all"):
         test_go(race)
-    if what in ("logic", "all"):
+    if what == "logic":
         test_logic()
+    if what in ("samples", "all"):
+        test_samples()
     if what in ("core", "all"):
         test_core(target)
     if what in ("gut", "all"):
@@ -1329,7 +1358,8 @@ def cmd_checksums(folder: Path) -> None:
 # Workflows whose latest result on main must be green before a release. The
 # client workflow is judged by its summary job, which leaves out the macOS and
 # iOS builds (hosted Mac runners are often unavailable).
-RELEASE_CHECKS = {"ci.yml": "", "client.yml": "Client checks passed", "server.yml": "Server checks passed"}
+RELEASE_CHECKS = {"ci.yml": "", "client.yml": "Client checks passed", "server.yml": "Server checks passed",
+                  "samples.yml": "Sample checks passed"}
 # Everything a GDExtension library is built from: a release reuses a library
 # that main's checks built from the same files instead of building it again.
 NATIVE_INPUTS = ("client/native", "proto/cpp", "proto/webspace.fbs", "tools/build.py",
@@ -1524,7 +1554,7 @@ def main() -> None:
     n.add_argument("--release", action="store_true")
 
     t = sub.add_parser("test", help="run tests")
-    t.add_argument("what", nargs="?", default="all", choices=["core", "gut", "go", "py", "logic", "all"])
+    t.add_argument("what", nargs="?", default="all", choices=["core", "gut", "go", "py", "logic", "samples", "all"])
     t.add_argument("--race", action="store_true", help="go test -race (needs cgo)")
     t.add_argument("-t", "--target", choices=["linux-x64", "windows-x64", "macos"], default=host_target(),
                    help="native target for core tests")

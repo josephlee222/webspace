@@ -1,11 +1,12 @@
 name: server
 
-# Go (server, protocol package, load bot) and the sample spaces. Every check
-# runs through tools/build.py, so CI does what a developer runs.
+# Go (server, protocol package, load bot). The sample spaces have their own
+# workflow (samples.yml), so nothing here reads samples/. Every check runs
+# through tools/build.py, so CI does what a developer runs.
 
 on:
   pull_request:
-    paths: &paths ["server/**", "proto/**", "tools/loadbot/**", "tools/build.py", "tools/gltfgen/**", "tools/gltf-validate/**", "tools/pack/**", "tools/tests/**", "tools/docs_check.py", "deploy/**", "samples/**", "client/avatar/models/**", "go.work", ".github/workflows/server.yml"]
+    paths: &paths ["server/**", "proto/**", "tools/loadbot/**", "tools/build.py", "go.work", ".github/workflows/server.yml"]
   push:
     branches: [main]
     paths: *paths
@@ -66,61 +67,6 @@ jobs:
           cache-dependency-path: "**/go.sum"
       - run: python3 tools/build.py proto --check
 
-  samples:
-    name: Sample spaces (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        # Windows proves the generators are byte-identical across OSes (the
-        # committed space.json carries the scene's sha256).
-        os: [ubuntu-24.04, windows-2025]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
-      # The voxel kit's tests run on both OSes: one pins a GLB's sha256.
-      - name: Generator kit tests (unittest)
-        run: python tools/build.py test py
-      - name: Generate (fails if a space.json is stale)
-        run: python tools/build.py assets --check
-      - name: Pack samples (gltfpack, meshopt + KTX2)
-        run: python tools/build.py pack
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: "**/go.sum"
-      - name: wsd validate
-        working-directory: server
-        run: go run ./cmd/wsd validate ../samples/plaza ../samples/gallery ../samples/starter ../build/packed/plaza ../build/packed/gallery ../build/packed/starter
-      # Every sample's logic scripts (samples/*/logic/tests), M10.16.
-      - name: Space logic scripts
-        run: python tools/build.py test logic
-      - uses: actions/setup-node@v7
-        if: runner.os == 'Linux'
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: tools/gltf-validate/package-lock.json
-      - name: Khronos glTF validator (samples, packed samples, avatars)
-        if: runner.os == 'Linux'
-        working-directory: tools/gltf-validate
-        run: |
-          npm ci --no-audit --no-fund
-          node validate.mjs ../../samples/plaza/scene.glb ../../samples/gallery/scene.glb ../../samples/starter/scene.glb ../../build/packed/*/scene.glb ../../client/avatar/models/avatar_*.glb
-      - name: Upload samples
-        if: runner.os == 'Linux'
-        uses: actions/upload-artifact@v7
-        with:
-          name: sample-spaces
-          path: |
-            samples/plaza/
-            samples/gallery/
-            samples/starter/
-            build/packed/
-          retention-days: 14
-
   # Gate M4 (CI part): 100 bots in one room. wsd is held to 2 cores
   # (GOMAXPROCS=2, the gate's 2 vCPU VM) and must use under half of them,
   # while every bot keeps getting 20 snapshots a second at under 25 KB/s.
@@ -135,23 +81,27 @@ jobs:
         with:
           go-version-file: server/go.mod
           cache-dependency-path: "**/go.sum"
+      # The rooms are bare test spaces (tools/loadbot/testdata, empty scene):
+      # bots never download a scene, so the samples aren't needed.
       - name: Build wsd and loadbot
         run: |
           python3 tools/build.py server
           cp build/wsd/wsd "$RUNNER_TEMP/wsd"
           go build -o "$RUNNER_TEMP/loadbot" ./tools/loadbot
-          python3 tools/build.py assets
+          for room in room logicroom; do
+            python3 tools/loadbot/testdata/make_scene.py "tools/loadbot/testdata/$room/scene.glb"
+          done
       - name: Run 100 bots for 60 s (sharing 10 custom avatars)
         run: |
           set -o pipefail
           cat > "$RUNNER_TEMP/wsd.toml" <<EOF
           listen = "127.0.0.1:8080"
-          data_dir = "$GITHUB_WORKSPACE/samples"
+          data_dir = "$GITHUB_WORKSPACE/tools/loadbot/testdata"
           [realtime]
           max_conns_per_ip = 200
           [[space]]
-          path = "/plaza"
-          dir = "plaza"
+          path = "/room"
+          dir = "room"
           max_users = 128
           [avatars]
           enabled = true
@@ -159,8 +109,8 @@ jobs:
           per_hour = 50
           EOF
           GOMAXPROCS=2 "$RUNNER_TEMP/wsd" serve --config "$RUNNER_TEMP/wsd.toml" > wsd.log 2>&1 &
-          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8080/plaza/space.json > /dev/null && break; sleep 0.5; done
-          "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8080/plaza -n 100 -d 60s -avatars 10 \
+          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8080/room/space.json > /dev/null && break; sleep 0.5; done
+          "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8080/room -n 100 -d 60s -avatars 10 \
             -pid "$(pgrep -f "$RUNNER_TEMP/wsd serve")" \
             -max-kbps 25 -min-hz 19 -max-cores 1.0 | tee "$GITHUB_STEP_SUMMARY"
       # Space logic (v0.2 M10.9): the same 100 bots in a room with a people
@@ -168,7 +118,6 @@ jobs:
       - name: Run 100 bots for 30 s in a logic room
         run: |
           set -o pipefail
-          python3 tools/loadbot/testdata/make_scene.py tools/loadbot/testdata/logicroom/scene.glb
           cat > "$RUNNER_TEMP/wsd-logic.toml" <<EOF
           listen = "127.0.0.1:8081"
           data_dir = "$GITHUB_WORKSPACE/tools/loadbot/testdata"
@@ -185,29 +134,9 @@ jobs:
             -press 'pane_button:vote:choice:a|b|c' -press-hz 0.5 \
             -pid "$(pgrep -f "$RUNNER_TEMP/wsd serve --config $RUNNER_TEMP/wsd-logic.toml")" \
             -max-kbps 25 -min-hz 19 -max-cores 1.0 -max-logic-kbps 2 | tee -a "$GITHUB_STEP_SUMMARY"
-      # The quiz sample (v0.2 M11.10): 16 bots play a whole game (bot 0
-      # starts it, everyone answers each question once), room CPU recorded.
-      - name: Play a quiz game with 16 bots
-        run: |
-          set -o pipefail
-          cat > "$RUNNER_TEMP/wsd-quiz.toml" <<EOF
-          listen = "127.0.0.1:8082"
-          data_dir = "$GITHUB_WORKSPACE/samples"
-          [realtime]
-          max_conns_per_ip = 200
-          [[space]]
-          path = "/quiz"
-          dir = "quiz"
-          max_users = 64
-          EOF
-          GOMAXPROCS=2 "$RUNNER_TEMP/wsd" serve --config "$RUNNER_TEMP/wsd-quiz.toml" > wsd-quiz.log 2>&1 &
-          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8082/quiz/space.json > /dev/null && break; sleep 0.5; done
-          "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8082/quiz -n 16 -quiz 1 -d 180s -area 7 \
-            -pid "$(pgrep -f "$RUNNER_TEMP/wsd serve --config $RUNNER_TEMP/wsd-quiz.toml")" \
-            -max-kbps 25 -min-hz 19 -max-cores 0.5 -max-logic-kbps 2 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Server log
         if: always()
-        run: tail -n 50 wsd.log wsd-logic.log wsd-quiz.log || true
+        run: tail -n 50 wsd.log wsd-logic.log || true
 
   build:
     name: Cross-compile wsd (6 OS/arch targets)
@@ -251,42 +180,12 @@ jobs:
           build-args: VERSION=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      # The hosting image (deploy/Dockerfile): wsd plus the sample spaces.
-      - name: Build hosting image and check it serves the samples
-        run: |
-          docker build -f deploy/Dockerfile -t webspace-demo .
-          docker run -d --name demo -p 8080:8080 webspace-demo
-          for _ in $(seq 1 20); do
-            curl -sf -H 'Accept: application/webspace+json' http://127.0.0.1:8080/plaza > m.json && break
-            sleep 1
-          done
-          grep -q '"Plaza"' m.json
-          curl -sf -o /dev/null http://127.0.0.1:8080/plaza/scene.glb
-          curl -sf -H 'Accept: application/webspace+json' http://127.0.0.1:8080/gallery | grep -q '"Gallery"'
-          grep -q '"session": "/api/session"' m.json
-          # The session API answers a challenge for a served space.
-          curl -sf -X POST -d '{"space":"/plaza","key":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"}' \
-            http://127.0.0.1:8080/api/session | grep -q '"nonce"'
-          docker rm -f demo
-      # The city image (deploy/city.Dockerfile) builds gltfpack from source so
-      # it works on ARM64 hosts; build it on any arch and check it serves /city.
-      - name: Build city image and check it serves the city
-        run: |
-          docker build -f deploy/city.Dockerfile -t webspace-city .
-          docker run -d --name city -p 8081:8080 webspace-city
-          for _ in $(seq 1 20); do
-            curl -sf -H 'Accept: application/webspace+json' http://127.0.0.1:8081/city > c.json && break
-            sleep 1
-          done
-          grep -q '"City"' c.json
-          curl -sf -o /dev/null http://127.0.0.1:8081/city/chunk_0_0.glb
-          docker rm -f city
 
   # One check that stands for the whole workflow (release-gate reads it).
   passed:
     name: Server checks passed
     runs-on: ubuntu-24.04
-    needs: [test, vulncheck, proto, samples, load, build, docker]
+    needs: [test, vulncheck, proto, load, build, docker]
     if: always()
     steps:
       - name: Every needed job passed or was skipped

@@ -7,7 +7,7 @@ name: alerts
 
 on:
   workflow_run:
-    workflows: [ci, client, server]
+    workflows: [ci, client, server, samples]
     types: [completed]
     branches: [main]
 

@@ -18,7 +18,7 @@ Plain Python 3.10+ (standard library only; `lint` also needs gdtoolkit from `req
 | --- | --- |
 | `assets [--check] [--city]` | Generates the sample spaces and avatars (not committed) and copies plaza into `client/spaces/` (`export` puts the packed plaza there instead). `--check` fails if a committed `space.json` is stale. `--city` adds the heavy city sample (340 MB). Installs numpy for the voxel kit first when it is missing |
 | `native [-t TARGET] [--release]` | Builds the GDExtension into `client/bin/`. Targets: `linux-x64`, `windows-x64`, `macos`, `android-arm64`, `android-x86_64` (emulator debug), `ios-arm64` (default: this machine). Debug in `build/TARGET`, release in `build/TARGET-release`. Android libraries are checked for 16 KB page alignment (Google Play) with the NDK's `llvm-readelf` |
-| `test [core\|gut\|go\|py\|logic\|all] [--race]` | unittest for the generator kit (`tools/gltfgen/tests`) and the docs check (`tools/tests`), Catch2 (core + protocol round-trips), GUT (installs the pinned GUT, generates and packs assets, builds wsd for the room tests), Go (gofmt, vet, tests for server, proto/go, tools/loadbot), logic (generates the samples, then runs every `samples/*/logic/tests/*.json` with `wsd logic test`). Extra GUT args after `--`, e.g. `test gut -- -gselect=test_portals` |
+| `test [core\|gut\|go\|py\|logic\|samples\|all] [--race]` | unittest for the generator kit (`tools/gltfgen/tests`) and the docs check (`tools/tests`), Catch2 (core + protocol round-trips), GUT (installs the pinned GUT, generates and packs assets, builds wsd for the room tests), Go (gofmt, vet, tests for server, proto/go, tools/loadbot), logic (generates the samples, then runs every `samples/*/logic/tests/*.json` with `wsd logic test`), samples (generates the samples, runs `wsd validate` on each one and each packed copy in `build/packed`, the Go tests with the `samples` build tag, and the logic scripts; `go` never reads `samples/`; `all` runs it instead of `logic`). Extra GUT args after `--`, e.g. `test gut -- -gselect=test_portals` |
 | `fuzz [--seconds N]` | libFuzzer run of each parser (clang; Linux needs `libclang-rt-18-dev`). Every target runs; inputs that crash one are kept in `build/fuzz/crashes/<target>/` (CI uploads them as `fuzz-crashes`). Add one to `client/native/core/fuzz/corpus/<name>/` with the fix, so it stays a regression test |
 | `export windows\|android\|android-emulator\|ios [--release] [--skip-native]` | Builds the library, then exports the app to `export/`. Windows and Android bake shaders, which needs Vulkan on a display (Linux: `xvfb-run` + `mesa-vulkan-drivers`); `WEBSPACE_NO_BAKE=1` skips that |
 | `smoke [--apk APK] [--timeout S]` | Installs an APK (default: the `android-emulator` export) on the connected emulator or phone with `adb`, opens the bundled plaza, waits for `webspace: space ready` in logcat, saves a screenshot to `export/smoke/`, and fails on GDExtension or script errors |
@@ -49,7 +49,7 @@ C++ builds (`native`, `test core`, `fuzz`, `export`) go through a compiler cache
 
 ## CI
 
-`client.yml` runs these jobs side by side; "Client checks passed" is the one to wait for (`server.yml` has "Server checks passed"). The Catch2 job also builds the Linux library and wsd once and shares them (artifact `linux-x64-test`) with the GUT, city and compatibility jobs. A red run on main or a nightly run opens an issue (`alerts.yml`).
+`client.yml` runs these jobs side by side; "Client checks passed" is the one to wait for (`server.yml` has "Server checks passed", `samples.yml` "Sample checks passed"). The Catch2 job also builds the Linux library and wsd once and shares them (artifact `linux-x64-test`) with the GUT, city and compatibility jobs. A red run on main or a nightly run opens an issue (`alerts.yml`).
 
 | Job | Runs |
 | --- | --- |
@@ -64,7 +64,9 @@ C++ builds (`native`, `test core`, `fuzz`, `export`) go through a compiler cache
 
 Changes to `tools/build.py`, `.github/actions/` or `client.yml` run every job.
 
-`server.yml` runs Go tests on Linux and Windows for pull requests and adds macOS on main and in its nightly run (19:30 UTC), along with `vulncheck`, so a new advisory shows up within a day. Dependabot (`.github/dependabot.yml`) opens weekly grouped update PRs for actions, Go modules, npm, pip and Docker base images.
+`server.yml` runs Go tests on Linux and Windows for pull requests and adds macOS on main and in its nightly run (19:30 UTC), along with `vulncheck`, so a new advisory shows up within a day. Its load tests use bare rooms in `tools/loadbot/testdata`, and nothing in it reads `samples/`.
+
+`samples.yml` checks the sample spaces on their own: Python tool tests, generate (`assets --check`, Linux and Windows), `pack`, `test samples` (`wsd validate` on every sample and packed copy, the Go tests tagged `samples`, every logic script), the Khronos validator, 16 bots playing the quiz, and the hosting images (`deploy/`) serving them. It runs for changes to the samples, the generator, packer and validator tools, the load bot, `deploy/`, and the server parts that read a space (`cmd/wsd`, `internal/space`, `internal/gltfstat`, `internal/logic`). A Go test that reads `samples/` takes the `samples` build tag and a `TestSample` name, so only this workflow runs it. Dependabot (`.github/dependabot.yml`) opens weekly grouped update PRs for actions, Go modules, npm, pip and Docker base images.
 
 Artifacts: diagnostics (screens, gallery, shots, logs) are kept 14 days, debug exports 30, debug libraries 14 and release libraries 90 (a release reuses them).
 

@@ -182,19 +182,6 @@ func TestMissingFolderIsAnError(t *testing.T) {
 	}
 }
 
-// TestPlazaSample validates the real sample when it has been generated
-// (python3 samples/plaza/generate.py). CI generates it before go test.
-func TestPlazaSample(t *testing.T) {
-	dir := filepath.Join("..", "..", "..", "samples", "plaza")
-	if _, err := os.Stat(filepath.Join(dir, "scene.glb")); err != nil {
-		t.Skip("samples/plaza/scene.glb not generated")
-	}
-	rep := mustValidate(t, dir)
-	if !rep.OK() {
-		t.Fatalf("plaza: %q", rep.Problems)
-	}
-}
-
 // overBudget is a scene whose JSON claims 400k triangles in one primitive and
 // 250 draw calls: over the mobile budget, inside the desktop one.
 func overBudget() []byte {

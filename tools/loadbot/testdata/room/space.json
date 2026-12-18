@@ -1,0 +1,6 @@
+{
+  "format": "webspace/1",
+  "title": "Load room",
+  "scene": { "url": "scene.glb" },
+  "bounds": [[-64, -8, -64], [64, 24, 64]]
+}

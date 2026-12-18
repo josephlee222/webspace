@@ -50,6 +50,12 @@ const char* to_string(PaneBlockKind k) {
             return "table";
         case PaneBlockKind::Spacer:
             return "spacer";
+        case PaneBlockKind::Divider:
+            return "divider";
+        case PaneBlockKind::Badge:
+            return "badge";
+        case PaneBlockKind::Icon:
+            return "icon";
     }
     return "unknown";
 }
@@ -72,6 +78,24 @@ bool is_name(std::string_view s) {
     if (s.empty() || s.size() > kMaxName) return false;
     if (!is_letter(s[0]) && s[0] != '_') return false;
     return std::all_of(s.begin(), s.end(), [](char c) { return is_letter(c) || is_digit(c) || c == '_'; });
+}
+
+template <size_t N>
+bool one_of(std::string_view s, const char* const (&list)[N]) {
+    return std::any_of(std::begin(list), std::end(list), [s](const char* v) { return s == v; });
+}
+
+template <size_t N>
+std::string joined(const char* const (&list)[N]) {
+    std::string out;
+    for (const char* v : list) out += (out.empty() ? "" : ", ") + std::string(v);
+    return out;
+}
+
+// An icon name: lower-case letters, digits and '-' (the app's icon set).
+bool is_icon_name(std::string_view s) {
+    if (s.empty() || s.size() > kMaxPaneIconName) return false;
+    return std::all_of(s.begin(), s.end(), [](char c) { return (c >= 'a' && c <= 'z') || is_digit(c) || c == '-'; });
 }
 
 struct DocFree {
@@ -186,6 +210,64 @@ struct Reader {
         return n;
     }
 
+    // One of `list`, or "" with a problem (the field is then ignored).
+    template <size_t N>
+    std::string word(yyjson_val* v, const std::string& where, const char* const (&list)[N]) {
+        if (v == nullptr) return {};
+        if (!yyjson_is_str(v) || !one_of(str_of(v), list)) {
+            problem(where + " must be one of " + joined(list) + " (ignored)");
+            return {};
+        }
+        return std::string(str_of(v));
+    }
+
+    // The layout fields every block may have (v0.3 M13.22).
+    void layout(yyjson_val* o, const std::string& w, PaneBlock& b) {
+        if (yyjson_val* v = yyjson_obj_get(o, "pad")) {
+            std::vector<std::string> sides;
+            bool ok = true;
+            if (yyjson_is_str(v)) {
+                sides.emplace_back(str_of(v));
+            } else if (yyjson_is_arr(v) && yyjson_arr_size(v) >= 1 && yyjson_arr_size(v) <= 4) {
+                yyjson_val* item = nullptr;
+                yyjson_arr_iter it = yyjson_arr_iter_with(v);
+                while ((item = yyjson_arr_iter_next(&it)) != nullptr) {
+                    if (!yyjson_is_str(item))
+                        ok = false;
+                    else
+                        sides.emplace_back(str_of(item));
+                }
+            } else {
+                ok = false;
+            }
+            ok = ok &&
+                 std::all_of(sides.begin(), sides.end(), [](const std::string& x) { return one_of(x, kPaneSteps); });
+            if (ok)
+                b.pad = std::move(sides);
+            else
+                problem(w + ".pad must be a spacing step or a list of 1 to 4 (" + joined(kPaneSteps) + ") (ignored)");
+        }
+        b.align = word(yyjson_obj_get(o, "align"), w + ".align", kPaneAligns);
+        b.style = word(yyjson_obj_get(o, "style"), w + ".style", kPaneStyles);
+        if (yyjson_val* v = yyjson_obj_get(o, "width")) {
+            const double n = number(v, w + ".width", kMinPaneWidth, 1.0, 0.0);
+            b.width = n;
+        }
+        const bool box = b.kind == PaneBlockKind::Row || b.kind == PaneBlockKind::Column;
+        if (yyjson_val* v = yyjson_obj_get(o, "gap")) {
+            if (box)
+                b.gap = word(v, w + ".gap", kPaneSteps);
+            else
+                problem(w + ".gap is for rows and columns (ignored)");
+        }
+        if (yyjson_val* v = yyjson_obj_get(o, "valign")) {
+            if (b.kind == PaneBlockKind::Row)
+                b.valign = word(v, w + ".valign", kPaneVAligns);
+            else
+                problem(w + ".valign is for rows (ignored)");
+        }
+    }
+
     void blocks_of(yyjson_val* arr, const std::string& where, int depth, std::vector<PaneBlock>& dst) {
         if (!yyjson_is_arr(arr)) {
             problem(where + " must be a list of blocks");
@@ -230,6 +312,9 @@ struct Reader {
             {"progress", PaneBlockKind::Progress},
             {"table", PaneBlockKind::Table},
             {"spacer", PaneBlockKind::Spacer},
+            {"divider", PaneBlockKind::Divider},
+            {"badge", PaneBlockKind::Badge},
+            {"icon", PaneBlockKind::Icon},
         };
         yyjson_val* main = nullptr;
         int found = 0;
@@ -245,6 +330,7 @@ struct Reader {
             return false;
         }
         const std::string kw = w + "." + to_string(b.kind);
+        layout(o, w, b);
         switch (b.kind) {
             case PaneBlockKind::Heading:
             case PaneBlockKind::Text:
@@ -329,6 +415,19 @@ struct Reader {
             case PaneBlockKind::Spacer:
                 b.number = number(main, kw, 0, 200, 16);
                 return true;
+            case PaneBlockKind::Divider:
+                return text_field(main, kw, kMaxTitle, b.text);  // "" for a plain line
+            case PaneBlockKind::Badge:
+                return text_field(main, kw, kMaxTitle, b.text);
+            case PaneBlockKind::Icon:
+                if (!yyjson_is_str(main) || !is_icon_name(str_of(main))) {
+                    problem(kw + " must be an icon name such as star");
+                    return false;
+                }
+                b.text.assign(str_of(main));
+                b.number =
+                    number(yyjson_obj_get(o, "size"), w + ".size", kMinPaneIconDp, kMaxPaneIconDp, kDefaultPaneIconDp);
+                return true;
         }
         return false;
     }
@@ -410,6 +509,7 @@ PaneParseResult parse_pane_document(std::span<const uint8_t> bytes) {
         std::lround(r.number(yyjson_obj_get(root, "pixels_per_metre"), "pixels_per_metre", kMinPanePixelsPerMetre,
                              kMaxPanePixelsPerMetre, kDefaultPanePixelsPerMetre)));
     if (yyjson_val* t = yyjson_obj_get(root, "title")) r.text_field(t, "title", kMaxTitle, d.title);
+    d.gap = r.word(yyjson_obj_get(root, "gap"), "gap", kPaneSteps);
     r.blocks_of(yyjson_obj_get(root, "blocks"), "blocks", 1, d.blocks);
     if (r.fatal) return out;
     d.block_count = r.blocks;

@@ -27,8 +27,11 @@ const _ICON_STATES: Array[StringName] = [
 ## the UI size applies to them like any theme size.
 const PADS: Array[int] = [4, 8, 12, 16, 20, 24, 32, 40]
 ## Separation variations for box containers: Flush* (0), Tight* (2 dp), Snug* (4 dp),
-## Loose* (16 dp), Roomy* (24 dp), Wide* (32 dp); the default is 8.
-const GAPS := {&"Flush": 0, &"Tight": 2, &"Snug": 4, &"Loose": 16, &"Roomy": 24, &"Wide": 32}
+## Cozy* (12 dp), Loose* (16 dp), Airy* (20 dp), Roomy* (24 dp), Wide* (32 dp),
+## Vast* (40 dp); the default is 8. UiTokens.GAP_STYLES names one per spacing step.
+const GAPS := {
+	&"Flush": 0, &"Tight": 2, &"Snug": 4, &"Cozy": 12, &"Loose": 16, &"Airy": 20, &"Roomy": 24, &"Wide": 32, &"Vast": 40,
+}
 
 var p: Dictionary
 var outline := false
@@ -437,6 +440,11 @@ func _panels() -> void:
 	_panel(&"Page", _flat(_c(&"bg"), 0, 0))
 	# A pane in a space (v0.2 M11-A): the page colour edge to edge.
 	_panel(&"PanePanel", _flat(_c(&"bg"), 0, UiTokens.SPACE_XL))
+	# Block surfaces in a pane document (v0.3 M13.22, `style`): no padding
+	# of their own, the block's `pad` (default lg) gives it.
+	_panel(&"PaneCard", _edge(_flat(surf, UiTokens.RADIUS_LG, 0)))
+	_panel(&"PaneAccent", _bordered(_flat(surf.lerp(_c(&"accent"), 0.14), UiTokens.RADIUS_LG, 0), _c(&"accent")))
+	_panel(&"PaneWarning", _bordered(_flat(surf.lerp(_c(&"warn"), 0.14), UiTokens.RADIUS_LG, 0), _c(&"warn")))
 	# Content laid on whatever is behind it (a pane in its sheet).
 	_panel(&"BarePanel", _flat(Color(surf, 0.0), 0, 0, false))
 	# Suggestions in the layout (SuggestList.inline): no panel of their own.

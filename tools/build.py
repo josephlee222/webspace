@@ -1025,9 +1025,7 @@ def flatc() -> Path:
     exe = cache / ("flatc" + EXE)
     if not exe.exists():
         url = f"https://github.com/google/flatbuffers/releases/download/v{FLATC_VERSION}/{asset}"
-        print(f"downloading {url}")
-        with urllib.request.urlopen(url) as r:
-            zipfile.ZipFile(io.BytesIO(r.read())).extractall(cache)
+        zipfile.ZipFile(io.BytesIO(fetch(url))).extractall(cache)
         exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
     have = subprocess.run([exe, "--version"], capture_output=True, text=True).stdout.split()[-1]
     if have != FLATC_VERSION:
@@ -1066,6 +1064,21 @@ def cmd_proto(check: bool) -> None:
 # --- pack -------------------------------------------------------------------
 
 
+def fetch(url: str, tries: int = 4) -> bytes:
+    """Downloads a pinned tool, trying again after a dropped connection
+    (CI runners see GitHub refuse a release download now and then)."""
+    for attempt in range(1, tries + 1):
+        print(f"downloading {url}" + (f" (try {attempt} of {tries})" if attempt > 1 else ""))
+        try:
+            with urllib.request.urlopen(url, timeout=120) as r:
+                return r.read()
+        except OSError as e:  # urllib.error.URLError and timeouts are OSErrors
+            if attempt == tries:
+                sys.exit(f"could not download {url}: {e}")
+            time.sleep(2 ** attempt)
+    raise AssertionError("unreachable")
+
+
 def tool_cache(name: str) -> Path:
     return Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "webspace" / name
 
@@ -1083,9 +1096,7 @@ def gltfpack() -> str:
     exe = cache / ("gltfpack" + EXE)
     if not exe.exists():
         url = f"https://github.com/zeux/meshoptimizer/releases/download/v{GLTFPACK_VERSION}/{asset}"
-        print(f"downloading {url}")
-        with urllib.request.urlopen(url) as r:
-            data = r.read()
+        data = fetch(url)
         if hashlib.sha256(data).hexdigest() != sha:
             sys.exit(f"{asset}: sha256 mismatch")
         zipfile.ZipFile(io.BytesIO(data)).extractall(cache)

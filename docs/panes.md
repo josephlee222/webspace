@@ -46,6 +46,7 @@ The plaza's notice board is an example: `samples/plaza/generate.py` writes `pane
 | `size` | `[width, height]` in metres, 0.25 to 16 (default `[2, 1.125]`): the size the document is made for. It is laid out at 160 dp a metre of its width, so a 2 m document is 320 dp wide, about a phone held upright. On a pane node of another size it is scaled to the node's width, keeping the node's shape: a 3.2 m document on a 7.2 m screen shows everything 2.25 times as big, to read from far away. Give both the same shape |
 | `pixels_per_metre` | Texture detail, 32 to 512 (default 256); the texture is at most 1024 px a side |
 | `title` | The sheet's title (a template) |
+| `gap` | Space between the top-level blocks, a spacing step (default `lg`; see Layout) |
 | `blocks` | What it shows, top to bottom |
 
 Each block is an object with one kind key:
@@ -56,13 +57,39 @@ Each block is an object with one kind key:
 | `text` | the text (a template) | Markdown: `**bold**`, `*italic*`, `` `code` ``, lines starting `- ` or `1. `, `# ` for a bold line, line breaks. `\` before a marker shows it as written. Nothing else: no links, pictures or HTML |
 | `image` | a file of the space, or one `{{binding}}` naming one | A PNG, JPEG or WebP picture, at most 2 MB and 2048 px a side, from the space's own server |
 | `slides` | a list of up to 16 images, `seconds` (2 to 60, default 5) | The images in turn; everyone in the room sees the same one |
-| `row`, `column` | a list of blocks | Blocks side by side, or stacked (at most 4 deep). In a row, countdowns and spacers keep their own width and the other blocks share the rest |
+| `row`, `column` | a list of blocks, `gap`; a row also `valign` | Blocks side by side, or stacked (at most 4 deep). In a row, countdowns, spacers, badges and icons keep their own width and the other blocks share the rest (by their `width` where given) |
 | `button` | the label (a template), `name`, `value` (a template, at most 64 bytes) | A button; the room gets `pane.button` with `button` = `name` and `value` |
 | `choices` | a list binding, `name`, `columns` (1 to 4, default 2), `selected`, `correct` | Up to four answers (A to D, each with its own colour and shape). An item is text, or `{"text": ..., "value": ...}`; pressing sends `pane.button` with the item's value. `selected` (a binding, usually `me.answer`) marks the visitor's pick; once `correct` has a value the right answer gets a tick, a wrong pick a cross, the rest dim, and no more picks go out |
 | `countdown` | a timer's name, `seconds` (its full length) | A ring with the time left on the room's clock; hidden while the timer is not running |
 | `progress` | a number binding, `of` (a binding) | A bar: the number from 0 to 1, or out of `of` |
 | `table` | a list binding, `columns` (1 to 8 keys), `titles` | Rows (at most 20) of objects or lists, the `columns` in order, under `titles` (one heading of plain text for each column; without them the keys show, capitalised, and `wsd validate` notes it) |
 | `spacer` | dp, 0 to 200 | Empty space |
+| `divider` | text (a template), or `""` | A line across; with text, the text sits in the middle of the line |
+| `badge` | the label (a template) | A small pill; `style` picks its colour (`plain` grey, `accent` the space's colour, `warning` amber; default accent) |
+| `icon` | an icon name, `size` (12 to 128 dp, default 24) | One of the app's icons, in the accent colour (below). A name the app doesn't have shows nothing |
+
+### Layout
+
+Every block may also have these fields (v0.3). Sizes are spacing steps, never pixels, so a pane looks the same at every UI size and on the wall or in a sheet:
+
+| Field | Values | Does |
+| --- | --- | --- |
+| `pad` | a step, or a list of 1 to 4 steps in CSS order (`["sm", "lg"]` = top and bottom `sm`, sides `lg`) | Space inside the block, around its content |
+| `align` | `start`, `center`, `end`, `fill` | Where the block sits across its parent. On `heading` and `text` it lines up the text instead, and the block still fills the width |
+| `width` | 0.05 to 1 | In a row: the block's share of the row. Elsewhere: its share of the pane's width, placed by `align` |
+| `style` | `plain`, `card`, `accent`, `warning` | A surface behind the block in the app's colours (with `pad`, default `lg`, inside it). On a badge it is the badge's colour |
+| `gap` | a step | Rows and columns only: space between their children (default `lg`) |
+| `valign` | `top`, `center`, `bottom`, `fill` | Rows only: where the children sit up and down (default `fill`) |
+
+The steps are `none` 0, `xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 20, `xxl` 24, `p32` 32 and `p40` 40 dp. A wrong value is reported by `wsd validate` and ignored by the app (the block keeps its default).
+
+```json
+{ "row": [ { "icon": "trophy", "size": 40 }, { "heading": "Final scores" } ], "valign": "center", "gap": "md" },
+{ "text": "**{{data.winner}}**", "style": "accent" },
+{ "row": [ { "badge": "Round {{vars.round}}", "style": "plain" }, { "button": "Next", "name": "next", "align": "end" } ] }
+```
+
+Icons a pane can use: the app's set in `client/ui/icons` (Lucide names), among them `star`, `trophy`, `timer`, `flag`, `coins`, `leaf`, `sprout`, `droplets`, `users`, `user`, `hand`, `sparkles`, `party-popper`, `check`, `circle-check`, `circle-x`, `info`, `triangle-alert`, `lock` and `house`. A space can't bring its own.
 
 At most 64 blocks, 1 024 bytes a text field and 4 096 bytes of text in all; the app also cuts the filled-in text at 4 096 bytes. A block the app does not know is skipped (a newer document still shows what an older app can draw), and `wsd validate` lists every problem.
 

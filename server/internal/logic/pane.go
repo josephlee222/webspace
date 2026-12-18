@@ -36,15 +36,34 @@ var (
 	paneTemplate  = regexp.MustCompile(`\{\{\s*([^}]*?)\s*\}\}`)
 )
 
-// paneFields are the fields a block may have beside its kind key
-// (docs/schemas/pane.schema.json lists the same; schema_test.go checks).
+// paneFields are the fields a block may have beside its kind key and the
+// layout fields every block has (docs/schemas/pane.schema.json lists the
+// same; schema_test.go checks).
 var paneFields = map[string][]string{
 	"slides": {"seconds"}, "button": {"name", "value"}, "choices": {"name", "columns", "selected", "correct"},
 	"countdown": {"seconds"}, "progress": {"of"}, "table": {"columns", "titles"},
+	"row": {"gap", "valign"}, "column": {"gap"}, "icon": {"size"},
 }
 
 var paneKinds = []string{"heading", "text", "image", "slides", "row", "column", "button", "choices",
-	"countdown", "progress", "table", "spacer"}
+	"countdown", "progress", "table", "spacer", "divider", "badge", "icon"}
+
+// Layout (v0.3 M13.22): every block may have these. Spacing steps are the
+// app's named insets (UiTokens.INSETS), never pixel numbers, so a pane
+// looks right at every UI scale.
+var (
+	paneLayoutFields = []string{"pad", "align", "width", "style"}
+	paneSteps        = []string{"none", "xs", "sm", "md", "lg", "xl", "xxl", "p32", "p40"}
+	paneAligns       = []string{"start", "center", "end", "fill"}
+	paneVAligns      = []string{"top", "center", "bottom", "fill"}
+	paneStyles       = []string{"plain", "card", "accent", "warning"}
+	paneIconRE       = regexp.MustCompile(`^[a-z0-9-]{1,40}$`)
+)
+
+// paneFieldsOf lists every field a block of `kind` may have beside its kind key.
+func paneFieldsOf(kind string) []string {
+	return append(append([]string{}, paneFields[kind]...), paneLayoutFields...)
+}
 
 // PaneDocumentInfo is what wsd validate notes about a good document.
 type PaneDocumentInfo struct {
@@ -98,6 +117,9 @@ func CheckPaneDocument(data []byte) (*PaneDocumentInfo, []string) {
 	c.info.Texture = paneTexture(c.info.Width, c.info.Height, ppm)
 	if raw, ok := root["title"]; ok {
 		c.text(raw, "title", 80, true)
+	}
+	if raw, ok := root["gap"]; ok {
+		c.word(raw, "gap", paneSteps)
 	}
 	c.blocks(root["blocks"], "blocks", 1)
 	if c.fatal != "" {
@@ -172,6 +194,47 @@ func (c *paneChecker) path(raw json.RawMessage, where string) {
 	}
 }
 
+// word checks that raw is one of list.
+func (c *paneChecker) word(raw json.RawMessage, where string, list []string) {
+	var s string
+	if json.Unmarshal(raw, &s) != nil || !contains(list, s) {
+		c.ps.addf("%s must be one of %s", where, strings.Join(list, ", "))
+	}
+}
+
+// layout checks the layout fields every block may have.
+func (c *paneChecker) layout(b map[string]json.RawMessage, w string) {
+	if raw, ok := b["pad"]; ok {
+		var one string
+		var sides []string
+		good := json.Unmarshal(raw, &one) == nil && contains(paneSteps, one)
+		if !good && json.Unmarshal(raw, &sides) == nil && len(sides) >= 1 && len(sides) <= 4 {
+			good = true
+			for _, x := range sides {
+				good = good && contains(paneSteps, x)
+			}
+		}
+		if !good {
+			c.ps.addf("%s.pad must be a spacing step or a list of 1 to 4 (%s)", w, strings.Join(paneSteps, ", "))
+		}
+	}
+	if raw, ok := b["align"]; ok {
+		c.word(raw, w+".align", paneAligns)
+	}
+	if raw, ok := b["style"]; ok {
+		c.word(raw, w+".style", paneStyles)
+	}
+	if raw, ok := b["width"]; ok {
+		c.number(raw, w+".width", 0.05, 1)
+	}
+	if raw, ok := b["gap"]; ok {
+		c.word(raw, w+".gap", paneSteps)
+	}
+	if raw, ok := b["valign"]; ok {
+		c.word(raw, w+".valign", paneVAligns)
+	}
+}
+
 func (c *paneChecker) number(raw json.RawMessage, where string, lo, hi float64) {
 	var n float64
 	if json.Unmarshal(raw, &n) != nil || !finite(n) || n < lo || n > hi {
@@ -219,12 +282,13 @@ func (c *paneChecker) block(b map[string]json.RawMessage, w string, depth int) {
 	}
 	main := b[kind]
 	kw := w + "." + kind
-	allowed := paneFields[kind]
+	allowed := paneFieldsOf(kind)
 	for k := range b {
 		if k != kind && !contains(allowed, k) {
 			c.ps.addf("%s: %q is not a field of a %s block", w, k, kind)
 		}
 	}
+	c.layout(b, w)
 	switch kind {
 	case "heading", "text":
 		c.text(main, kw, MaxPaneField, true)
@@ -303,6 +367,16 @@ func (c *paneChecker) block(b map[string]json.RawMessage, w string, depth int) {
 		}
 	case "spacer":
 		c.number(main, kw, 0, 200)
+	case "divider", "badge":
+		c.text(main, kw, 80, true)
+	case "icon":
+		var s string
+		if json.Unmarshal(main, &s) != nil || !paneIconRE.MatchString(s) {
+			c.ps.addf("%s must be an icon name such as star (lower-case letters, digits and -)", kw)
+		}
+		if raw, ok := b["size"]; ok {
+			c.number(raw, w+".size", 12, 128)
+		}
 	}
 }
 

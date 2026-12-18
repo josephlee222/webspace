@@ -73,6 +73,7 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 | `ScrimChip` | Pill over the 3D world: icon or keys plus text (`set_key(action)`, `set_keys(names)`, `as_data()`) |
 | `DataTable` | Drawn rows in columns, no node per cell (cheap to refresh several times a second): columns `{title, width_dp or expand, mono, data}`, `set_rows(rows)` keeps the last `MAX_ROWS`, `highlight(i)`, `empty_text`; long cells end in "…" |
 | `IconDisc` | `IconDisc.of(icon, tone, diameter, icon_size)`: an icon in a disc tinted by a palette colour |
+| `IconImage` | `IconImage.of(&"trophy", 32.0, &"accent")`: one icon on its own, tinted by a palette colour; an unknown name shows nothing (pane `icon` blocks) |
 | `TileGrid`, `Tile` | Pick one: `Tile.make(id, title, tag, picture)` (round picture or coloured initial, small tag, accent ring when chosen); the grid fits columns to its width, `chosen(id)`, `selected_id`, `add_add_tile(text, hint)` → `add_pressed` |
 | `CheckRow` | `CheckRow.make(label, value, ok)`: a budget or checklist line; a failed one shows a cross and its value in the danger colour |
 | `ModelPreview` | A model on a turntable in its own small world (at most 384 px, no shadows, drawn only while visible, still with reduced motion, drag to turn): `show_node(node)` (owns it), `frame(aabb)`, `face_front()`, `await capture_portrait(px) -> Image` |

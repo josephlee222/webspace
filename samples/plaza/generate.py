@@ -669,12 +669,15 @@ BOARD_PANE = {
     "format": "webspace-pane/1",
     "size": [2.0, 1.0],
     "title": "Notice board",
+    "gap": "md",
     "blocks": [
-        {"heading": "The fountain is {{vars.fountain}}"},
+        {"row": [{"icon": "droplets", "size": 28}, {"heading": "The fountain is {{vars.fountain}}"}],
+         "valign": "center", "gap": "sm"},
+        {"divider": ""},
         {"row": [
-            {"text": "Switched {{vars.presses}} times"},
-            {"button": "Switch it", "name": "switch"},
-        ]},
+            {"badge": "Switched {{vars.presses}} times", "style": "plain"},
+            {"button": "Switch it", "name": "switch", "align": "end"},
+        ], "valign": "center"},
     ],
 }
 

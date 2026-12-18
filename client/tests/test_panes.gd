@@ -287,6 +287,87 @@ func test_view_draws_blocks_and_sends_presses() -> void:
 	assert_false((wall_grid.get_child(0) as ChoiceButton).clickable, "the wall takes no input")
 
 
+## v0.3 M13.22-M13.24: layout fields and the divider, badge and icon blocks.
+const LAYOUT_DOC := {
+	"format": "webspace-pane/1", "size": [4, 2.25], "gap": "md",
+	"blocks": [
+		{"heading": "Centred", "align": "center"},
+		{"row": [{"text": "Wide", "width": 0.75}, {"button": "Go", "name": "go", "align": "end"}], "gap": "xl", "valign": "center"},
+		{"text": "Boxed", "style": "card", "pad": ["sm", "lg"]},
+		{"divider": ""},
+		{"divider": "{{vars.label}}"},
+		{"badge": "{{vars.count}} left", "style": "warning"},
+		{"icon": "trophy", "size": 40, "align": "center"},
+		{"icon": "no-such-icon"},
+		{"button": "Half", "name": "half", "width": 0.5, "align": "end"},
+	],
+}
+
+
+func test_layout_fields_are_drawn() -> void:
+	var r := SpacePanes.parse_document(JSON.stringify(LAYOUT_DOC).to_utf8_buffer())
+	if not r.get("ok", false):
+		pending("needs the native library")
+		return
+	assert_eq(r.problems, PackedStringArray())
+	var src := Source.new()
+	src.vars = {label = "Scores", count = 3}
+	var m := PaneModel.make("board", src)
+	m.set_document(r.document)
+	var view := PaneDocumentView.make(m)
+	add_child_autofree(view)
+	var blocks := view.content.get_children()
+	assert_eq(view.content.theme_type_variation, &"CozyVBox", "document gap md")
+	assert_eq((blocks[0] as Label).horizontal_alignment, HORIZONTAL_ALIGNMENT_CENTER, "text lines up, the block still fills")
+	var row := blocks[1] as HBoxContainer
+	assert_eq(row.theme_type_variation, &"AiryHBox", "row gap xl")
+	assert_almost_eq(row.get_child(0).size_flags_stretch_ratio, 0.75, 0.001)
+	assert_almost_eq(row.get_child(1).size_flags_stretch_ratio, 0.25, 0.001, "the rest of the row")
+	assert_eq(row.get_child(1).size_flags_horizontal, Control.SIZE_EXPAND | Control.SIZE_SHRINK_END)
+	assert_eq(row.get_child(0).size_flags_vertical, Control.SIZE_SHRINK_CENTER, "valign")
+	assert_eq(row.get_child_count(), 2, "the widths add up to 1: no room left over")
+	var card := blocks[2] as PanelContainer
+	assert_eq(card.theme_type_variation, &"PaneCard")
+	assert_eq((card.get_child(0) as Inset).dp, Vector4(8, 16, 8, 16), "pad inside the surface")
+	assert_true(blocks[3] is HSeparator)
+	var labelled := blocks[4]
+	assert_string_starts_with(String(labelled.name), "TitledDivider")
+	assert_eq((labelled.find_children("", "Label", true, false)[0] as Label).text, "Scores")
+	var chip := blocks[5] as StatusChip
+	assert_eq(chip.text, "3 left")
+	assert_eq(chip.tone, &"warn", "a badge's style is its colour")
+	var icon := blocks[6] as IconImage
+	assert_eq(icon.size_flags_horizontal, Control.SIZE_SHRINK_CENTER)
+	assert_true(icon.visible and icon.texture != null)
+	assert_false((blocks[7] as IconImage).visible, "an unknown icon shows nothing")
+	var line := blocks[8] as HBoxContainer
+	assert_eq(line.get_child_count(), 3)
+	assert_false(line.get_child(2).visible, "aligned to the end: no room after it")
+	assert_almost_eq(line.get_child(1).size_flags_stretch_ratio, 0.5, 0.001)
+	src.vars.label = "Final"
+	m.refresh()
+	m.flush()
+	assert_eq((labelled.find_children("", "Label", true, false)[0] as Label).text, "Final", "bindings refresh")
+
+
+func test_row_widths_are_shares_of_the_row() -> void:
+	var lone := [{"kind": "button", "width": 0.4}, {"kind": "badge"}]
+	assert_almost_eq(PaneLayout.leftover_share(lone), 0.6, 0.001, "a lone 40 % button leaves 60 % empty")
+	assert_eq(PaneLayout.leftover_share([{"kind": "button", "width": 0.4}, {"kind": "text"}]), 0.0, "text takes the rest")
+	assert_almost_eq(PaneLayout.rest_share([{"kind": "button", "width": 0.4}, {"kind": "text"}]), 0.6, 0.001)
+	assert_eq(PaneLayout.rest_share([{"kind": "text"}, {"kind": "text"}]), 1.0, "no widths: equal shares")
+	assert_eq(PaneLayout.leftover_share([{"kind": "icon"}]), 0.0)
+	for what: String in PaneLayout.SPACE_ICONS:
+		assert_true(IconImage.known(PaneLayout.SPACE_ICONS[what]), "%s icon is bundled" % what)
+
+
+func test_gap_styles_match_the_spacing_steps() -> void:
+	for step: StringName in UiTokens.INSETS:
+		var style: StringName = UiTokens.GAP_STYLES[step]
+		var gap: int = ThemeBuilder.GAPS.get(style, UiTokens.SPACE_SM)
+		assert_eq(gap, UiTokens.INSETS[step], "%s is %s" % [step, style])
+
+
 func test_pane_update_is_cheap() -> void:
 	var r := SpacePanes.parse_document(JSON.stringify(DOC).to_utf8_buffer())
 	if not r.get("ok", false):

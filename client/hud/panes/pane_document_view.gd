@@ -21,7 +21,6 @@ const IMAGE_DP := 120.0
 const PROGRESS_DP := 8.0
 const COLUMN_DP := 120.0
 const ANSWER_KEYS := [KEY_1, KEY_2, KEY_3, KEY_4]
-
 var model: PaneModel
 var interactive := false
 var content: VBoxContainer
@@ -99,10 +98,12 @@ func _build() -> void:
 			B.data(note)
 		content.add_child(note)
 		return
+	var gap := PaneLayout.gap_style(model.document.get("gap", ""))
+	content.theme_type_variation = StringName(String(gap) + "VBox") if gap != &"" else &""
 	for block: Dictionary in model.blocks():
 		var c := _block(block)
 		if c:
-			content.add_child(c)
+			content.add_child(PaneLayout.laid_out(block, c, false))
 	built.emit()
 
 
@@ -142,17 +143,15 @@ func _block(block: Dictionary) -> Control:
 			var pic := _picture()
 			_tickers.append(func() -> void: _show(pic, model.image(model.slide(block))))
 			return pic
-		"row", "column":
-			var box: BoxContainer = B.hbox(&"Loose") if block.kind == "row" else B.vbox(&"Loose")
+		"row":
+			return _row(block)
+		"column":
+			var col := B.vbox(PaneLayout.gap_style(block.get("gap", "")))
 			for child: Dictionary in block.children:
 				var c := _block(child)
 				if c:
-					# In a row the rest share the width a countdown or spacer leaves.
-					var fixed: bool = child.kind in ["countdown", "spacer"]
-					if child.kind == "spacer" and block.kind == "row":
-						c.custom_minimum_size = Vector2(c.custom_minimum_size.y, 0.0)  # a gap across
-					box.add_child(B.expand(c) if block.kind == "row" and not fixed else c)
-			return box
+					col.add_child(PaneLayout.laid_out(child, c, false))
+			return col
 		"button":
 			return _button(block)
 		"choices":
@@ -183,12 +182,51 @@ func _block(block: Dictionary) -> Control:
 			table.empty_text = ""
 			_updaters.append(func() -> void: table.set_rows(model.rows(block)))
 			return table
+		"divider":
+			return _divider(block)
+		"badge":
+			var chip := StatusChip.make("", &"", PaneLayout.badge_tone(block))
+			chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			_updaters.append(func() -> void: chip.text = model.fill(block.text))
+			return chip
+		"icon":
+			return IconImage.of(StringName(block.text), float(block.number), &"accent")
 		"spacer":
 			var gap := Control.new()
 			gap.custom_minimum_size.y = Ui.dp(float(block.number))
 			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			return gap
 	return null
+
+
+## Blocks side by side (PaneLayout.place_in_row shares the width).
+func _row(block: Dictionary) -> HBoxContainer:
+	var row := B.hbox(PaneLayout.gap_style(block.get("gap", "")))
+	var rest := PaneLayout.rest_share(block.children)
+	for child: Dictionary in block.children:
+		var c := _block(child)
+		if c:
+			row.add_child(PaneLayout.place_in_row(child, c, rest, block.get("valign", "")))
+	var left := PaneLayout.leftover_share(block.children)
+	if left > 0.0:
+		var room := B.spacer()
+		room.size_flags_stretch_ratio = left
+		row.add_child(room)
+	return row
+
+
+## A line across; with text, the text sits in the middle of it.
+func _divider(block: Dictionary) -> Control:
+	if block.text == "":
+		return B.named(HSeparator.new(), "Divider")
+	var line := B.named(B.hbox(&"Cozy"), "TitledDivider")
+	var label := _label(&"CaptionLabel")
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_updaters.append(func() -> void: label.text = model.fill(block.text))
+	line.add_child(B.align(B.expand(HSeparator.new()), &"fill", &"center"))
+	line.add_child(B.align(label, &"center", &"center"))
+	line.add_child(B.align(B.expand(HSeparator.new()), &"fill", &"center"))
+	return line
 
 
 func _label(style: StringName) -> Label:

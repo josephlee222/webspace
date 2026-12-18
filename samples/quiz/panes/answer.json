@@ -25,7 +25,8 @@
       "correct": "data.correct"
     },
     {
-      "text": "**{{data.status}}**"
+      "text": "**{{data.status}}**",
+      "align": "center"
     }
   ]
 }

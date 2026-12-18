@@ -2,7 +2,10 @@
 // Pane documents ("webspace-pane/1", v0.2 M11.1): what a 2D pane in a space
 // shows. A document is a list of blocks (heading, Markdown text, image,
 // slides, row, column, button, choices, countdown, progress, table,
-// spacer) whose text may hold {{bindings}} to logic values. The app fills
+// spacer, and since v0.3 divider, badge, icon) whose text may hold
+// {{bindings}} to logic values. Every block may also carry layout fields
+// (v0.3 M13.22): pad, align, width, style; rows, columns and the document
+// a gap; rows a valign. The app fills
 // the bindings and draws the blocks with its UI kit; the room never sees
 // the document.
 //
@@ -46,6 +49,18 @@ inline constexpr int kMaxPanePixelsPerMetre = 512;
 inline constexpr int kDefaultPanePixelsPerMetre = 256;
 inline constexpr int kMaxPaneTexture = 1024;  // per side
 
+// Layout field values (v0.3 M13.22). Spacing steps are the app's inset
+// names (UiTokens.INSETS); pad takes 1 to 4 of them in CSS order.
+inline constexpr const char* kPaneSteps[] = {"none", "xs", "sm", "md", "lg", "xl", "xxl", "p32", "p40"};
+inline constexpr const char* kPaneAligns[] = {"start", "center", "end", "fill"};
+inline constexpr const char* kPaneVAligns[] = {"top", "center", "bottom", "fill"};
+inline constexpr const char* kPaneStyles[] = {"plain", "card", "accent", "warning"};
+// Width: a share of the space the block is in, from 0.05 to 1.
+inline constexpr double kMinPaneWidth = 0.05;
+// Icon: a name from the app's icon set, and its size in dp.
+inline constexpr size_t kMaxPaneIconName = 40;
+inline constexpr double kMinPaneIconDp = 12, kMaxPaneIconDp = 128, kDefaultPaneIconDp = 24;
+
 enum class PaneError {
     None,
     TooLarge,     // over kMaxPaneBytes
@@ -69,6 +84,9 @@ enum class PaneBlockKind {
     Progress,   // a bar from a number binding (0..1, or of `of`)
     Table,      // rows from a list binding
     Spacer,
+    Divider,  // a line, with an optional label (v0.3)
+    Badge,    // a short tinted pill
+    Icon,     // an icon from the app's set
 };
 
 const char* to_string(PaneBlockKind k);
@@ -95,8 +113,16 @@ struct PaneBlock {
     // Row, Column.
     std::vector<PaneBlock> children;
     // Spacer: dp. Countdown: the timer's full length (seconds, for the
-    // ring). Slides: seconds per image. Choices: columns.
+    // ring). Slides: seconds per image. Choices: columns. Icon: size in dp.
     double number = 0;
+
+    // Layout (every kind, v0.3 M13.22); empty or 0 when not given.
+    std::vector<std::string> pad;  // 1 to 4 kPaneSteps, CSS order
+    std::string align;             // kPaneAligns
+    double width = 0;              // share, kMinPaneWidth to 1
+    std::string style;             // kPaneStyles
+    std::string gap;               // Row, Column: a kPaneSteps name
+    std::string valign;            // Row: kPaneVAligns
 };
 
 struct PaneDocument {
@@ -104,6 +130,7 @@ struct PaneDocument {
     double height = 1.125;
     int pixels_per_metre = kDefaultPanePixelsPerMetre;
     std::string title;  // template; the sheet's title
+    std::string gap;    // between top-level blocks: a kPaneSteps name, or ""
     std::vector<PaneBlock> blocks;
     size_t block_count = 0;  // including nested ones
 

@@ -168,3 +168,74 @@ TEST_CASE("pane bindings", "[pane]") {
     CHECK_FALSE(is_pane_binding("data.1a"));
     CHECK(pane_template_bindings("a {{x}} b {{ y.z }} {{unclosed") == std::vector<std::string>{"x", "y.z"});
 }
+
+TEST_CASE("pane document: layout fields", "[pane]") {
+    const auto r = parse(doc(R"(
+        {"heading": "Board", "pad": "md", "align": "center", "style": "card"},
+        {"row": [{"text": "Left", "width": 0.6}, {"text": "Right", "width": 0.4, "align": "end"}],
+         "gap": "lg", "valign": "center", "pad": ["sm", "lg"]},
+        {"column": [{"badge": "New", "style": "accent"}], "gap": "none", "style": "warning"},
+        {"divider": ""},
+        {"divider": "Scores"},
+        {"icon": "star", "size": 32, "align": "center"},
+        {"icon": "leaf"})",
+                             R"(, "gap": "xl")"));
+    REQUIRE(r.ok());
+    CHECK(r.problems.empty());
+    const PaneDocument& d = *r.document;
+    CHECK(d.gap == "xl");
+    REQUIRE(d.blocks.size() == 7);
+    CHECK(d.blocks[0].pad == std::vector<std::string>{"md"});
+    CHECK(d.blocks[0].align == "center");
+    CHECK(d.blocks[0].style == "card");
+    CHECK(d.blocks[1].gap == "lg");
+    CHECK(d.blocks[1].valign == "center");
+    CHECK(d.blocks[1].pad == std::vector<std::string>{"sm", "lg"});
+    CHECK(d.blocks[1].children[0].width == 0.6);
+    CHECK(d.blocks[1].children[1].align == "end");
+    CHECK(d.blocks[2].gap == "none");
+    CHECK(d.blocks[2].style == "warning");
+    CHECK(d.blocks[2].children[0].kind == PaneBlockKind::Badge);
+    CHECK(d.blocks[2].children[0].style == "accent");
+    CHECK(d.blocks[3].kind == PaneBlockKind::Divider);
+    CHECK(d.blocks[3].text.empty());
+    CHECK(d.blocks[4].text == "Scores");
+    CHECK(d.blocks[5].kind == PaneBlockKind::Icon);
+    CHECK(d.blocks[5].text == "star");
+    CHECK(d.blocks[5].number == 32);
+    CHECK(d.blocks[6].number == kDefaultPaneIconDp);
+    CHECK(std::string(to_string(PaneBlockKind::Divider)) == "divider");
+}
+
+TEST_CASE("pane document: wrong layout values are reported and ignored", "[pane]") {
+    const auto r = parse(doc(R"(
+        {"text": "a", "pad": "huge"},
+        {"text": "b", "pad": ["sm", "md", "lg", "xl", "xxl"]},
+        {"text": "c", "align": "middle", "style": "loud"},
+        {"text": "d", "width": 2},
+        {"text": "e", "gap": "sm", "valign": "top"},
+        {"column": [], "valign": "top"},
+        {"icon": "Star!"},
+        {"icon": "star", "size": 500})",
+                             R"(, "gap": "big")"));
+    REQUIRE(r.ok());
+    const PaneDocument& d = *r.document;
+    CHECK(d.gap.empty());
+    CHECK(has_problem(r, "blocks[0].pad must be a spacing step"));
+    CHECK(d.blocks[0].pad.empty());
+    CHECK(has_problem(r, "blocks[1].pad"));
+    CHECK(d.blocks[1].pad.empty());
+    CHECK(has_problem(r, "blocks[2].align must be one of start, center, end, fill"));
+    CHECK(has_problem(r, "blocks[2].style"));
+    CHECK(d.blocks[2].align.empty());
+    CHECK(has_problem(r, "blocks[3].width"));
+    CHECK(d.blocks[3].width == 1.0);
+    CHECK(has_problem(r, "blocks[4].gap is for rows and columns"));
+    CHECK(has_problem(r, "blocks[4].valign is for rows"));
+    CHECK(has_problem(r, "blocks[5].valign is for rows"));
+    CHECK(has_problem(r, "blocks[6].icon must be an icon name"));
+    CHECK(d.blocks.size() == 7);  // the bad icon is dropped
+    CHECK(has_problem(r, "blocks[7].size"));
+    CHECK(d.blocks[6].number == kMaxPaneIconDp);
+    CHECK(has_problem(r, "gap must be one of"));
+}

@@ -8,10 +8,21 @@
   "title": "Quiz night",
   "blocks": [
     {
-      "heading": "Quiz night"
+      "row": [
+        {
+          "icon": "trophy",
+          "size": 40
+        },
+        {
+          "heading": "Quiz night"
+        }
+      ],
+      "valign": "center",
+      "gap": "md"
     },
     {
-      "text": "**{{data.status}}**"
+      "text": "**{{data.status}}**",
+      "style": "accent"
     },
     {
       "text": "8 questions, 20 seconds each. Be right and quick for up to a thousand points. Answer on your sheet or at a column."
@@ -20,12 +31,15 @@
       "row": [
         {
           "button": "Start the quiz",
-          "name": "start"
+          "name": "start",
+          "width": 0.4
         },
         {
-          "text": "Players here: **{{data.players}}**"
+          "badge": "Players here: {{data.players}}"
         }
-      ]
+      ],
+      "valign": "center",
+      "gap": "lg"
     }
   ]
 }

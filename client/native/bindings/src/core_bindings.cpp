@@ -324,6 +324,14 @@ godot::Array pane_blocks(const std::vector<core::PaneBlock>& blocks) {
         d["titles"] = titles;
         d["children"] = pane_blocks(b.children);
         d["number"] = b.number;
+        godot::PackedStringArray pad;
+        for (const auto& p : b.pad) pad.append(to_godot(p));
+        d["pad"] = pad;
+        d["align"] = to_godot(b.align);
+        d["width"] = b.width;
+        d["style"] = to_godot(b.style);
+        d["gap"] = to_godot(b.gap);
+        d["valign"] = to_godot(b.valign);
         out.append(d);
     }
     return out;
@@ -352,6 +360,7 @@ Dictionary WebspacePane::parse(const godot::PackedByteArray& bytes) {
         d["pixels_per_metre"] = doc.pixels_per_metre;
         d["texture"] = godot::Vector2i(doc.texture_width(), doc.texture_height());
         d["title"] = to_godot(doc.title);
+        d["gap"] = to_godot(doc.gap);
         d["blocks"] = pane_blocks(doc.blocks);
         out["document"] = d;
     }

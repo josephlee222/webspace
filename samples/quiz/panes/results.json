@@ -8,10 +8,21 @@
   "title": "Final scores",
   "blocks": [
     {
-      "heading": "Final scores"
+      "row": [
+        {
+          "icon": "trophy",
+          "size": 40
+        },
+        {
+          "heading": "Final scores"
+        }
+      ],
+      "valign": "center",
+      "gap": "md"
     },
     {
-      "text": "**{{data.winner}}**"
+      "text": "**{{data.winner}}**",
+      "style": "accent"
     },
     {
       "table": "data.rows",

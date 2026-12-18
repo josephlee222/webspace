@@ -104,10 +104,10 @@ jobs:
           godot --headless --path client --quit-after 2 2>&1 | tee run.log
           grep -q "3D Webspace" run.log
 
-  # The Linux checks run side by side; each builds the Linux library through
-  # sccache, so the second build is mostly cache hits.
+  # The Linux library and wsd are built once here and shared with the GUT,
+  # city and compatibility jobs as the linux-x64-test artifact.
   core:
-    name: Catch2 tests (core + protocol)
+    name: Catch2 tests, Linux library and wsd
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -121,8 +121,23 @@ jobs:
       - uses: ./.github/actions/setup-sccache
         with:
           key: linux-x64
-      - name: Catch2 tests (core + protocol)
+      - name: Catch2 tests (core + protocol), Linux library
         run: python3 tools/build.py test core
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: wsd
+        run: python3 tools/build.py server
+      - name: Share the library and wsd
+        uses: actions/upload-artifact@v6
+        with:
+          name: linux-x64-test
+          path: |
+            client/bin/libwebspace.linux.template_debug.x86_64.so
+            build/wsd/wsd
+          if-no-files-found: error
+          retention-days: 3
       - uses: ./.github/actions/save-sccache
         with:
           key: linux-x64
@@ -130,27 +145,21 @@ jobs:
   gut:
     name: GUT tests and UI audit (Linux)
     runs-on: ubuntu-24.04
-    needs: changes
+    needs: [changes, core]
+    # The room tests (test_presence.gd and others) run clients against the
+    # shared wsd.
+    env:
+      WSD_BIN: build/wsd/wsd
     steps:
       - uses: actions/checkout@v6
       - name: Install build tools
-        run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build xvfb libgl1-mesa-dri
-      - name: Cache FetchContent downloads
-        uses: actions/cache@v5
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri
+      - name: Linux library and wsd from the core job
+        uses: actions/download-artifact@v7
         with:
-          path: build/linux-x64/_deps
-          key: native-deps-linux-${{ hashFiles('client/native/CMakeLists.txt', 'client/native/core/CMakeLists.txt', 'proto/cpp/CMakeLists.txt') }}
-      - uses: ./.github/actions/setup-sccache
-        with:
-          key: linux-x64
-      - name: Linux library
-        run: python3 tools/build.py native -t linux-x64
-      # The room tests (test_presence.gd) run two clients against a real wsd,
-      # which build.py builds first.
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
+          name: linux-x64-test
+      - name: wsd is executable
+        run: chmod +x build/wsd/wsd
       - uses: ./.github/actions/setup-godot
       - name: GUT tests
         run: python3 tools/build.py test gut
@@ -161,11 +170,13 @@ jobs:
         run: python3 tools/build.py gallery
       - name: Upload gallery screenshots
         if: ${{ !cancelled() }}
+        continue-on-error: true  # diagnostics only; the service sometimes times out
         uses: actions/upload-artifact@v6
         with:
           name: ui-gallery
           path: build/gallery/
           if-no-files-found: ignore
+          retention-days: 14
       # UI structure plan S0: every screen state (client/tests/screens) is
       # rendered and compared with its committed baseline picture. On a
       # change, the report shows baseline, new picture and changed pixels.
@@ -173,11 +184,13 @@ jobs:
         run: python3 tools/build.py screens
       - name: Upload screen report
         if: ${{ !cancelled() }}
+        continue-on-error: true  # diagnostics only; the service sometimes times out
         uses: actions/upload-artifact@v6
         with:
           name: screens
           path: build/screens/
           if-no-files-found: ignore
+          retention-days: 14
       # Voxel plan VX-2: pictures of the sample spaces from their generators'
       # cameras, with triangles and draw calls per view, when a sample or
       # the generator kit changed. Mobile renderer on Mesa's Vulkan (lavapipe).
@@ -188,11 +201,13 @@ jobs:
           python3 tools/build.py shots
       - name: Upload sample space pictures
         if: ${{ !cancelled() && needs.changes.outputs.shots == 'true' }}
+        continue-on-error: true  # diagnostics only; the service sometimes times out
         uses: actions/upload-artifact@v6
         with:
           name: space-shots
           path: build/shots/
           if-no-files-found: ignore
+          retention-days: 14
       # Gate for plan M6.9: a real crash leaves a report on the next start.
       - name: Crash report after a forced crash
         run: python3 tools/build.py crash-test
@@ -216,6 +231,16 @@ jobs:
           CC: clang-18
           CXX: clang++-18
         run: python3 tools/build.py fuzz --seconds 60
+      # Inputs that crashed a target: add one to that target's corpus folder
+      # together with the fix, so it stays a regression test.
+      - name: Upload crashing inputs
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: fuzz-crashes
+          path: build/fuzz/crashes/
+          if-no-files-found: ignore
+          retention-days: 30
       - uses: ./.github/actions/save-sccache
         with:
           key: fuzz
@@ -226,26 +251,18 @@ jobs:
   city:
     name: City sample (generate, pack, walk-through)
     runs-on: ubuntu-24.04
-    needs: changes
+    needs: [changes, core]
     if: needs.changes.outputs.city == 'true'
+    env:
+      WSD_BIN: build/wsd/wsd
     steps:
       - uses: actions/checkout@v6
-      - name: Install build tools
-        run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build
-      - name: Cache FetchContent downloads
-        uses: actions/cache@v5
+      - name: Linux library and wsd from the core job
+        uses: actions/download-artifact@v7
         with:
-          path: build/linux-x64/_deps
-          key: native-deps-linux-${{ hashFiles('client/native/CMakeLists.txt', 'client/native/core/CMakeLists.txt', 'proto/cpp/CMakeLists.txt') }}
-      - uses: ./.github/actions/setup-sccache
-        with:
-          key: linux-x64
-      - name: Linux library
-        run: python3 tools/build.py native -t linux-x64
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
+          name: linux-x64-test
+      - name: wsd is executable
+        run: chmod +x build/wsd/wsd
       - uses: ./.github/actions/setup-godot
       - name: City walk-through
         env:
@@ -253,7 +270,6 @@ jobs:
         run: |
           python3 samples/city/generate.py --check
           python3 tools/build.py pack samples/city
-          python3 tools/build.py server
           build/wsd/wsd validate build/packed/city
           python3 tools/build.py test gut -- -gselect=test_city
 
@@ -265,9 +281,11 @@ jobs:
   compat:
     name: Compatibility with the last v0.1 release
     runs-on: ubuntu-24.04
-    needs: changes
+    needs: [changes, core]
     if: needs.changes.outputs.compat == 'true'
     timeout-minutes: 60
+    env:
+      WSD_BIN: build/wsd/wsd
     steps:
       - uses: actions/checkout@v6
       - name: Install build tools
@@ -275,15 +293,18 @@ jobs:
       - name: Cache FetchContent downloads
         uses: actions/cache@v5
         with:
-          path: |
-            build/linux-x64/_deps
-            build/compat/*/build/linux-x64/_deps
+          path: build/compat/*/build/linux-x64/_deps
           key: native-deps-compat-${{ hashFiles('client/native/CMakeLists.txt', 'client/native/core/CMakeLists.txt', 'proto/cpp/CMakeLists.txt', 'tools/build.py') }}
       - uses: ./.github/actions/setup-sccache
         with:
           key: compat
-      - name: Linux library
-        run: python3 tools/build.py native -t linux-x64
+      - name: Linux library and wsd from the core job
+        uses: actions/download-artifact@v7
+        with:
+          name: linux-x64-test
+      - name: wsd is executable
+        run: chmod +x build/wsd/wsd
+      # The v0.1 wsd and the load bots are built from source.
       - uses: actions/setup-go@v6
         with:
           go-version-file: server/go.mod
@@ -293,11 +314,13 @@ jobs:
         run: python3 tools/build.py compat
       - name: Upload server and bot logs
         if: ${{ !cancelled() }}
+        continue-on-error: true  # diagnostics only; the service sometimes times out
         uses: actions/upload-artifact@v6
         with:
           name: compat-logs
           path: build/compat/*.log
           if-no-files-found: ignore
+          retention-days: 14
       - uses: ./.github/actions/save-sccache
         with:
           key: compat
@@ -416,11 +439,13 @@ jobs:
           script: python3 tools/build.py smoke --timeout 300
       - name: Upload screenshot
         if: always()
+        continue-on-error: true  # diagnostics only; the service sometimes times out
         uses: actions/upload-artifact@v6
         with:
           name: android-smoke-screenshot
           path: export/smoke/
           if-no-files-found: ignore
+          retention-days: 14
 
   export-ios:
     name: Export ios

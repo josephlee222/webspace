@@ -28,6 +28,7 @@ macOS and Linux without bash or make.
     python tools/build.py compat [--old X.Y.Z] [--only old-app|old-server]
                                                   the last v0.1 app against the new wsd and
                                                   spaces, and the new app against the old wsd
+    python tools/build.py vulncheck               known vulnerabilities in the wsd and loadbot builds
     python tools/build.py version [--check]       print the app version (VERSION or the tag)
 
 Targets: linux-x64, windows-x64, macos, android-arm64, android-x86_64
@@ -69,6 +70,7 @@ NATIVE = CLIENT / "native"
 BUILD = ROOT / "build"
 
 PEBBLE_VERSION = "v2.8.0"  # ACME test CA for server/internal/certs; keep in sync with VERSIONS.md
+GOVULNCHECK_VERSION = "v1.11.0"  # keep in sync with VERSIONS.md
 GUT_VERSION = "v9.7.1"  # keep in sync with VERSIONS.md
 FLATC_VERSION = "26.12.11"  # keep in sync with VERSIONS.md
 GLTFPACK_VERSION = "1.3"  # keep in sync with VERSIONS.md
@@ -339,7 +341,7 @@ def test_gut(extra: list[str]) -> None:
     cmd_assets()
     cmd_pack([], BUILD / "packed")  # test_packed_space.gd loads build/packed/plaza
     # The room tests (test_presence.gd) run against a real wsd.
-    wsd = os.environ.get("WSD_BIN") or str(build_wsd())
+    wsd = str(wsd_bin())
     g = godot()
     subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
     run(g, "--headless", "--path", CLIENT, "-s", "res://addons/gut/gut_cmdln.gd",
@@ -361,7 +363,7 @@ def test_logic() -> None:
     `wsd logic test`, after generating the samples (their logic files are
     generated, not committed)."""
     cmd_assets()
-    wsd = os.environ.get("WSD_BIN") or str(build_wsd())
+    wsd = str(wsd_bin())
     scripts = sorted((ROOT / "samples").glob("*/logic/tests/*.json"))
     if not scripts:
         sys.exit("no logic scripts under samples/*/logic/tests")
@@ -392,11 +394,28 @@ def cmd_fuzz(seconds: int) -> None:
         "-DWEBSPACE_BUILD_BINDINGS=OFF", "-DWEBSPACE_BUILD_TESTS=OFF", "-DWEBSPACE_FUZZ=ON",
         *compiler_cache(host_target()), env=env)
     run("cmake", "--build", out, "--parallel")
+    # Every target runs even after one fails. A crashing input lands in
+    # build/fuzz/crashes/<target>/ (CI uploads it): copy it into the target's
+    # corpus folder with the fix, so it stays a regression test.
+    crashes = out / "crashes"
+    shutil.rmtree(crashes, ignore_errors=True)
+    failed = []
     for corpus in sorted((NATIVE / "core" / "fuzz" / "corpus").iterdir()):
+        target = f"fuzz_{corpus.name}"
+        keep = crashes / target
+        keep.mkdir(parents=True)
         with tempfile.TemporaryDirectory() as work:
             for f in corpus.iterdir():
                 shutil.copy2(f, work)
-            run(out / "core" / "fuzz" / f"fuzz_{corpus.name}", f"-max_total_time={seconds}", work)
+            cmd = [str(out / "core" / "fuzz" / target), f"-max_total_time={seconds}",
+                   f"-artifact_prefix={keep}{os.sep}", work]
+            print("+", " ".join(cmd), flush=True)
+            if subprocess.run(cmd).returncode != 0:
+                failed.append(target)
+        if not any(keep.iterdir()):
+            keep.rmdir()
+    if failed:
+        sys.exit(f"fuzz: {', '.join(failed)} found crashing inputs; they are in {crashes}")
 
 
 # --- compatibility (v0.2 M11.13) --------------------------------------------
@@ -469,7 +488,7 @@ def _compat_tree(tag: str, dest: Path) -> Path:
 
 
 def _compat_old_app(old_root: Path, work: Path, spaces: Path, names: list[str]) -> None:
-    new_wsd = build_wsd()
+    new_wsd = wsd_bin()
     loadbot = work / ("loadbot" + EXE)
     run("go", "build", "-o", loadbot, "./tools/loadbot", cwd=ROOT)
     # The old app first: its build takes minutes, the bots should not wait.
@@ -810,6 +829,27 @@ def build_wsd(goos: str | None = None, goarch: str | None = None) -> Path:
     run("go", "build", "-trimpath", "-ldflags", f"-s -w -X main.version={version()}", "-o", path, "./cmd/wsd",
         cwd=ROOT / "server", env=env)
     return path
+
+
+def wsd_bin() -> Path:
+    """The wsd that tests run: WSD_BIN when set (CI builds it once and shares
+    it between jobs), otherwise a fresh build for this machine."""
+    given = os.environ.get("WSD_BIN")
+    return Path(given).resolve() if given else build_wsd()
+
+
+def cmd_vulncheck() -> None:
+    """Known vulnerabilities (vuln.go.dev) in what we ship: wsd and the load
+    bot, built here, scanned as binaries. Binary mode reads the Go version
+    and modules compiled in, so a build with an unpatched Go fails too."""
+    need("go")
+    tools = BUILD / "tools"
+    run("go", "install", f"golang.org/x/vuln/cmd/govulncheck@{GOVULNCHECK_VERSION}", env={"GOBIN": str(tools)})
+    scanner = tools / ("govulncheck" + EXE)
+    loadbot = BUILD / "loadbot" / ("loadbot" + EXE)
+    run("go", "build", "-trimpath", "-o", loadbot, "./tools/loadbot", cwd=ROOT)
+    for binary in (build_wsd(), loadbot):
+        run(scanner, "-mode=binary", binary)
 
 
 def cmd_server(all_targets: bool) -> None:
@@ -1284,7 +1324,7 @@ def cmd_checksums(folder: Path) -> None:
 # Workflows whose latest result on main must be green before a release. The
 # client workflow is judged by its summary job, which leaves out the macOS and
 # iOS builds (hosted Mac runners are often unavailable).
-RELEASE_CHECKS = {"ci.yml": "", "client.yml": "Client checks passed", "server.yml": ""}
+RELEASE_CHECKS = {"ci.yml": "", "client.yml": "Client checks passed", "server.yml": "Server checks passed"}
 # Everything a GDExtension library is built from: a release reuses a library
 # that main's checks built from the same files instead of building it again.
 NATIVE_INPUTS = ("client/native", "proto/cpp", "proto/webspace.fbs", "tools/build.py",
@@ -1297,6 +1337,65 @@ def gh_api(path: str) -> dict:
     if p.returncode != 0:
         sys.exit(f"gh api {path} failed: {p.stderr.strip()}")
     return json.loads(p.stdout)
+
+
+def gh_write(method: str, path: str, body: dict) -> dict:
+    p = subprocess.run(["gh", "api", "-X", method, path, "--input", "-"], input=json.dumps(body),
+                       capture_output=True, text=True)
+    if p.returncode != 0:
+        sys.exit(f"gh api {method} {path} failed: {p.stderr.strip()}")
+    return json.loads(p.stdout or "{}")
+
+
+MAIN_RED_LABEL = "main-red"
+
+
+def cmd_main_alert(run_id: str, dry_run: bool) -> None:
+    """A finished run on main (push or nightly) keeps one open issue per
+    workflow up to date: opened, or commented on, when the run fails, and
+    closed when the workflow is green again. The release gate only reads the
+    newest run, so without this a failure between merges goes unseen."""
+    repo = os.environ.get("GITHUB_REPOSITORY", "josephlee222/webspace")
+    run_ = gh_api(f"repos/{repo}/actions/runs/{run_id}")
+    name, result, sha = run_["name"], run_["conclusion"], run_["head_sha"][:7]
+    title = f"main is red: {name}"
+    issues = gh_api(f"repos/{repo}/issues?state=open&labels={MAIN_RED_LABEL}&per_page=100")
+    issue = next((i for i in issues if i["title"] == title and "pull_request" not in i), None)
+
+    def act(what: str, method: str, path: str, body: dict) -> None:
+        print(what)
+        if not dry_run:
+            gh_write(method, path, body)
+
+    if result == "success":
+        if issue:
+            act(f"closing #{issue['number']}: {name} is green at {sha}", "POST",
+                f"repos/{repo}/issues/{issue['number']}/comments",
+                {"body": f"Green again at {sha}: {run_['html_url']}"})
+            act("", "PATCH", f"repos/{repo}/issues/{issue['number']}", {"state": "closed"})
+        else:
+            print(f"{name} is green at {sha}; no open issue")
+        return
+    if result not in ("failure", "timed_out", "startup_failure"):
+        print(f"{name} ended {result}; nothing to report")
+        return
+    jobs = gh_api(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100")["jobs"]
+    bad = [j for j in jobs if j["conclusion"] in ("failure", "timed_out", "cancelled")]
+    lines = [f"- [{j['name']}]({j['html_url']}): {j['conclusion']}" for j in bad] or ["- (no failed job listed)"]
+    text = (f"[{name} run {run_['run_number']}]({run_['html_url']}) on {sha} "
+            f"({run_['event']}) ended {result}.\n\n" + "\n".join(lines))
+    if issue:
+        act(f"commenting on #{issue['number']}", "POST", f"repos/{repo}/issues/{issue['number']}/comments",
+            {"body": text})
+        return
+    if not dry_run:
+        subprocess.run(["gh", "api", "-X", "POST", f"repos/{repo}/labels", "-f", f"name={MAIN_RED_LABEL}",
+                        "-f", "color=d73a4a", "-f", "description=A workflow on main failed"],
+                       capture_output=True)  # already there: 422, fine
+    act(f"opening: {title}", "POST", f"repos/{repo}/issues",
+        {"title": title, "labels": [MAIN_RED_LABEL],
+         "body": text + "\n\nThis issue closes itself when the workflow is green on main again."})
+    print(text)
 
 
 def cmd_release_gate(wait_minutes: int) -> None:
@@ -1482,6 +1581,10 @@ def main() -> None:
     c.add_argument("folder", type=Path, nargs="?", default=DIST)
 
     sub.add_parser("crash-test", help="force a crash and check that a crash report follows")
+    ma = sub.add_parser("main-alert", help="CI: open, update or close the issue for a red workflow on main")
+    ma.add_argument("--run-id", required=True, help="the finished workflow run")
+    ma.add_argument("--dry-run", action="store_true", help="print what would change")
+    sub.add_parser("vulncheck", help="govulncheck over the wsd and loadbot binaries (known vulnerabilities)")
     cp = sub.add_parser("compat", help="the last v0.1 app vs the new wsd and spaces, the new app vs the old wsd")
     cp.add_argument("--old", default=COMPAT_OLD, metavar="X.Y.Z", help=f"the old release (default {COMPAT_OLD})")
     cp.add_argument("--only", choices=["old-app", "old-server"], help="run one direction")
@@ -1542,6 +1645,10 @@ def main() -> None:
             cmd_checksums(args.folder)
         case "crash-test":
             cmd_crash_test()
+        case "vulncheck":
+            cmd_vulncheck()
+        case "main-alert":
+            cmd_main_alert(args.run_id, args.dry_run)
         case "compat":
             cmd_compat(args.old, args.only)
         case "version":

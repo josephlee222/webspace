@@ -45,8 +45,9 @@ CI runs the same `tools/build.py` commands.
 | Workflow | Runs when | What it checks |
 | --- | --- | --- |
 | `ci` | every PR and push to `main` | actionlint, shellcheck, clang-format, `build.py` compiles, no large files outside Git LFS |
+| `alerts` | a run of `ci`, `client` or `server` on `main` finishes | opens an issue for a red workflow on `main`, closes it when green again |
 | `client` | client, protocol, sample or server changes | Godot project opens headless; Catch2 (core + protocol), fuzz and GUT (with a real wsd) on Linux; GDExtension for Windows, Android, iOS, macOS; debug exports for Windows, Android, iOS (artifacts); screen pictures; the last v0.1 release against the new server and spaces and the reverse ([compatibility](docs/compatibility.md)). Pull requests build debug libraries only; `main` adds release |
-| `server` | Go, protocol or sample changes | gofmt, vet, `go test -race` for server, protocol and load bot on Linux, Windows, macOS; generated protocol code up to date; sample spaces byte-identical on Linux and Windows and valid glTF; space logic scripts; load tests (100 bots with shared avatars, 100 bots in a logic room, 16 bots playing the quiz); 6 cross-compiled binaries; Docker image build |
+| `server` | Go, protocol or sample changes | gofmt, vet, `go test -race` for server, protocol and load bot on Linux and Windows (macOS on `main` and nightly); generated protocol code up to date; known vulnerabilities in the wsd and load bot binaries (govulncheck, also nightly); sample spaces byte-identical on Linux and Windows and valid glTF; space logic scripts; load tests (100 bots with shared avatars, 100 bots in a logic room, 16 bots playing the quiz); 6 cross-compiled binaries; Docker image build |
 
 ## Status
 

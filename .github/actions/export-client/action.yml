@@ -136,3 +136,4 @@ runs:
         name: ${{ inputs.artifact }}
         path: export/
         if-no-files-found: error
+        retention-days: 30  # debug builds for device checks

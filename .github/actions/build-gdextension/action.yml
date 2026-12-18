@@ -54,3 +54,5 @@ runs:
         name: gdextension-${{ inputs.target }}${{ inputs.release == 'true' && '-release' || '' }}
         path: client/bin/*webspace*
         if-no-files-found: error
+        # Release libraries are reused by later releases (build.py release-libs).
+        retention-days: ${{ inputs.release == 'true' && 90 || 14 }}

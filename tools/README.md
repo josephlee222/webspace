@@ -19,7 +19,7 @@ Plain Python 3.10+ (standard library only; `lint` also needs gdtoolkit from `req
 | `assets [--check] [--city]` | Generates the sample spaces and avatars (not committed) and copies plaza into `client/spaces/` (`export` puts the packed plaza there instead). `--check` fails if a committed `space.json` is stale. `--city` adds the heavy M5 city (340 MB). Installs numpy for the voxel kit first when it is missing |
 | `native [-t TARGET] [--release]` | Builds the GDExtension into `client/bin/`. Targets: `linux-x64`, `windows-x64`, `macos`, `android-arm64`, `android-x86_64` (emulator debug), `ios-arm64` (default: this machine). Debug in `build/TARGET`, release in `build/TARGET-release`. Android libraries are checked for 16 KB page alignment (Google Play) with the NDK's `llvm-readelf` |
 | `test [core\|gut\|go\|py\|logic\|all] [--race]` | unittest for the generator kit (`tools/gltfgen/tests`), Catch2 (core + protocol round-trips), GUT (installs the pinned GUT, generates and packs assets, builds wsd for the room tests), Go (gofmt, vet, tests for server, proto/go, tools/loadbot), logic (generates the samples, then runs every `samples/*/logic/tests/*.json` with `wsd logic test`). Extra GUT args after `--`, e.g. `test gut -- -gselect=test_portals` |
-| `fuzz [--seconds N]` | libFuzzer run of each parser (clang; Linux needs `libclang-rt-18-dev`) |
+| `fuzz [--seconds N]` | libFuzzer run of each parser (clang; Linux needs `libclang-rt-18-dev`). Every target runs; inputs that crash one are kept in `build/fuzz/crashes/<target>/` (CI uploads them as `fuzz-crashes`). Add one to `client/native/core/fuzz/corpus/<name>/` with the fix, so it stays a regression test |
 | `export windows\|android\|android-emulator\|ios [--release] [--skip-native]` | Builds the library, then exports the app to `export/`. Windows and Android bake shaders, which needs Vulkan on a display (Linux: `xvfb-run` + `mesa-vulkan-drivers`); `WEBSPACE_NO_BAKE=1` skips that |
 | `smoke [--apk APK] [--timeout S]` | Installs an APK (default: the `android-emulator` export) on the connected emulator or phone with `adb`, opens the bundled plaza, waits for `webspace: space ready` in logcat, saves a screenshot to `export/smoke/`, and fails on GDExtension or script errors |
 | `server [--all]` | Builds wsd into `build/wsd/` (`--all`: linux, windows, darwin on amd64 and arm64) |
@@ -28,6 +28,8 @@ Plain Python 3.10+ (standard library only; `lint` also needs gdtoolkit from `req
 | `checksums [FOLDER]` | Writes `SHA256SUMS` for a folder of release files |
 | `version [--check \| --set X.Y.Z \| --bump patch\|minor\|major]` | Prints the app version: `WEBSPACE_VERSION` (a `v0.1.0` tag) or `VERSION`. `--check` fails when they differ. `--set`/`--bump` write a new version to `VERSION`, `project.godot` and the preset version names (a release bump). Exports stamp the version into every preset and `project.godot` |
 | `release-gate [--wait MIN]`, `release-libs` | Release workflow only (GitHub API through `gh`): refuse while main's latest checks are red (waiting for running ones), and find release libraries main's checks built from the same sources so the release can skip building them |
+| `vulncheck` | Builds wsd and the load bot and scans the binaries with the pinned govulncheck for known vulnerabilities in the Go standard library and modules (vuln.go.dev). A finding in the standard library means: raise the `toolchain` line in the go.mod files and `go.work` (and VERSIONS.md) |
+| `main-alert --run-id ID [--dry-run]` | CI only (`alerts.yml`): after a run on main, opens one issue per red workflow (label `main-red`), comments on it while it stays red, and closes it when the workflow is green again |
 | `crash-test` | Gate for M6.9: starts the client with `--crash-test` (a real crash), starts it again, and fails unless a crash report was written |
 | `compat [--old X.Y.Z] [--only old-app\|old-server]` | v0.2 M11.13: builds the last v0.1 release (default 0.1.6) from its tag in `build/compat/` and checks both directions against the packed current samples: that app (running `tools/compat/test_compat_old_app.gd`) against the new wsd with v0.2 load bots in the plaza, and this app (`client/tests/test_compat_old_server.gd`) against that release's wsd ([docs/compatibility.md](../docs/compatibility.md)) |
 | `gallery [-o OUT]` | Renders the UI kit gallery at phone and desktop sizes, UI size 0.8 and 1.5, in every scheme (default `build/gallery/`), and fails on touch-size, clipped-text, accessible-name or focus problems. Needs a display; on Linux without one it uses `xvfb-run` |
@@ -46,7 +48,7 @@ C++ builds (`native`, `test core`, `fuzz`, `export`) go through a compiler cache
 
 ## CI
 
-`client.yml` runs these jobs side by side; "Client checks passed" is the one to wait for.
+`client.yml` runs these jobs side by side; "Client checks passed" is the one to wait for (`server.yml` has "Server checks passed"). The Catch2 job also builds the Linux library and wsd once and shares them (artifact `linux-x64-test`) with the GUT, city and compatibility jobs. A red run on main or a nightly run opens an issue (`alerts.yml`).
 
 | Job | Runs |
 | --- | --- |
@@ -60,6 +62,10 @@ C++ builds (`native`, `test core`, `fuzz`, `export`) go through a compiler cache
 | Everything | Nightly at 03:00 Singapore time (19:00 UTC) and manual runs |
 
 Changes to `tools/build.py`, `.github/actions/` or `client.yml` run every job.
+
+`server.yml` runs Go tests on Linux and Windows for pull requests and adds macOS on main and in its nightly run (19:30 UTC), along with `vulncheck`, so a new advisory shows up within a day. Dependabot (`.github/dependabot.yml`) opens weekly grouped update PRs for actions, Go modules, npm, pip and Docker base images.
+
+Artifacts: diagnostics (screens, gallery, shots, logs) are kept 14 days, debug exports 30, debug libraries 14 and release libraries 90 (a release reuses them).
 
 Go code is one workspace (`go.work` at the root), so `go test ./server/... ./proto/go/... ./tools/loadbot/...` also works from the root.
 

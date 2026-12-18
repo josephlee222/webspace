@@ -1,0 +1,29 @@
+# Weekly update PRs, one per ecosystem (grouped), so pins move on purpose.
+# Changing a pinned version also means updating VERSIONS.md in the same PR.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories: ["/", "/.github/actions/*"]
+    schedule: { interval: weekly }
+    groups:
+      actions: { patterns: ["*"] }
+  - package-ecosystem: gomod
+    directories: ["/server", "/proto/go", "/tools/loadbot"]
+    schedule: { interval: weekly }
+    groups:
+      go: { patterns: ["*"] }
+  - package-ecosystem: npm
+    directory: /tools/gltf-validate
+    schedule: { interval: weekly }
+    groups:
+      npm: { patterns: ["*"] }
+  - package-ecosystem: pip
+    directories: ["/tools", "/tools/gltfgen"]
+    schedule: { interval: weekly }
+    groups:
+      pip: { patterns: ["*"] }
+  - package-ecosystem: docker
+    directories: ["/deploy", "/server"]
+    schedule: { interval: weekly }
+    groups:
+      docker: { patterns: ["*"] }

@@ -39,7 +39,7 @@ RUN python3 samples/city/generate.py \
  && python3 tools/build.py pack samples/city -o /out/spaces \
  && rm -rf samples/city/*.glb
 
-FROM --platform=$BUILDPLATFORM golang:1.27 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5 AS build
 ARG TARGETOS TARGETARCH VERSION=
 WORKDIR /src/server
 COPY VERSION /src/VERSION

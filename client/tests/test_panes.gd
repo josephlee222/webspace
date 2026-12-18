@@ -183,13 +183,17 @@ func test_sheet_only_panes_fetch_once_they_show() -> void:
 	logic.use(LogicDef.parse(JSON.stringify(LOGIC)))
 	var panes := FetchSpy.new()
 	add_child_autofree(panes)
-	panes.logic = logic
+	panes.follow(logic)
 	panes.add(autofree(Node3D.new()))  # no pane nodes at all
 	assert_eq(panes.fetched, PackedStringArray(["board"]), "shown at the start: fetched; a hidden one waits")
-	logic.handle({type = "logic", full = true, panes = {board = {visible = true, data = {}}},
-		personal = {mine = {visible = true, data = {}}}})
-	panes._sync()
-	assert_eq(panes.fetched, PackedStringArray(["board", "mine"]), "a personal sheet shows: fetched, once each")
+	logic.handle({type = "logic", full = true, panes = {board = {visible = true, data = {}}}})
+	assert_eq(panes.fetched, PackedStringArray(["board"]), "the room's start shows no personal sheet")
+	# The quiz shows each player's answer sheet in an ordinary update, not
+	# a full state: that is what left the sheet on "Loading…" (0.2 device check).
+	logic.handle({type = "logic", personal = {mine = {visible = true, data = {}}}})
+	assert_eq(panes.fetched, PackedStringArray(["board", "mine"]), "a personal sheet shows: fetched")
+	logic.handle({type = "logic", personal = {mine = {visible = true, data = {q = "2"}}}})
+	assert_eq(panes.fetched, PackedStringArray(["board", "mine"]), "once each")
 
 
 func test_document_fills_from_the_room() -> void:

@@ -40,6 +40,8 @@ const STATES := {
 	"space-connection-lost": [&"space_connection_lost", PHONE_SPACE, true],
 	"space-chat-typing": [&"space_chat_typing", PHONE_SPACE, false],
 	"space-chat-docked": [&"space_chat_docked", PHONE_SPACE, true],
+	"space-people": [&"space_people", PHONE_SPACE, true],
+	"space-people-alone": [&"space_people_alone", PHONE_SPACE, false],
 	"space-menu": [&"space_menu", PHONE_SPACE, true],
 	"space-site-panel": [&"space_site_panel", PHONE_SPACE, true],
 	"shortcuts": [&"shortcuts", PHONE, true],
@@ -294,6 +296,28 @@ func space_chat_docked() -> Node:
 	chat.model._set_in_room(true)
 	chat._refresh_people()
 	await _frames(4)
+	return main
+
+
+## Who is here, opened from the people button: three people, then alone.
+func space_people() -> Node:
+	return await _people([{id = 1, name = "Ada", key = "k1"}, {id = 2, name = "Bo", key = "k2"},
+		{id = 3, name = "Cy", key = "k3"}])
+
+
+func space_people_alone() -> Node:
+	return await _people([{id = 1, name = "Ada", key = "k1"}])
+
+
+func _people(people: Array) -> Node:
+	var main := await _space()
+	var chat: ChatPanel = main.chat
+	main.presence.your_id = 1
+	chat.model.people = people
+	chat.model._set_in_room(true)
+	chat._refresh_people()
+	chat.people_sheet.open()
+	await _frames(8)
 	return main
 
 

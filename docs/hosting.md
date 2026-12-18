@@ -142,6 +142,16 @@ the app. To send the "Get 3D Webspace" link to your own builds:
 app_url = "https://example.com/download"
 ```
 
+## Home space
+
+A visitor who types only your server's name (`example.com`, or a `webspace://example.com` link) lands on the home space:
+
+```toml
+home = "/plaza"
+```
+
+wsd answers the bare address with a redirect (307) to `/plaza`, so every app version and every web browser follows it, and the address bar then shows the space's own address. Only `/` moves; a space served at `/` itself (`[[space]] path = "/"`) wins over `home`.
+
 ## Crash reports
 
 Apps send crash reports only to a server their user names in Settings > About, and only after turning reports on. To receive them on yours:

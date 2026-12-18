@@ -57,6 +57,7 @@ type registry struct {
 	redirects []config.Redirect // longest path first
 	banned    map[string]bool
 	appURL    string // the space page's "Get the app" link
+	home      string // where "/" redirects ("" or a space at "/": no redirect)
 }
 
 // Site is the wsd HTTP handler.
@@ -186,6 +187,13 @@ func (s *Site) Reload() (bool, error) {
 	if next.appURL == "" {
 		next.appURL = config.DefaultAppURL
 	}
+	if _, rooted := next.byPath["/"]; !rooted {
+		next.home = cfg.Home
+	}
+	if next.home != old.home && next.home != "" {
+		changed = true
+		s.log.Info("home", "to", next.home)
+	}
 	next.redirects = append([]config.Redirect(nil), cfg.Redirects...)
 	sort.Slice(next.redirects, func(i, j int) bool { return len(next.redirects[i].Path) > len(next.redirects[j].Path) })
 	if !slices.Equal(next.redirects, old.redirects) {
@@ -286,6 +294,18 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	p := r.URL.Path
 	if p == WellKnownPath {
 		s.serveIndex(w, r, reg)
+		return
+	}
+	if p == "/" && reg.home != "" {
+		// The bare address (https://host, webspace://host) opens the home
+		// space. Apps follow redirects like browsers, and every app version
+		// does, so the address bar then shows the space's own address.
+		w.Header().Set("Cache-Control", "no-cache")
+		to := reg.home
+		if r.URL.RawQuery != "" {
+			to += "?" + r.URL.RawQuery
+		}
+		http.Redirect(w, r, to, http.StatusTemporaryRedirect)
 		return
 	}
 	for _, rd := range reg.redirects {

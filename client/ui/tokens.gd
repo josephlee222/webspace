@@ -75,6 +75,9 @@ const GROUP_GAP := SPACE_XXL
 ## Width of a side sheet (Sheet.edge LEFT or RIGHT): settings and history
 ## beside the world on a landscape phone, panels on desktop.
 const SIDE_SHEET := 440
+## Widest a bottom sheet gets: on a landscape phone a short list (people)
+## sits in the middle instead of spanning the world.
+const BOTTOM_SHEET_MAX := 560
 
 ## Size classes (UI structure plan, S1): layouts pick by class, never by
 ## pixel width. COMPACT: phones (short side under 600 dp, either way up).

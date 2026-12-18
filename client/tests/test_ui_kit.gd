@@ -249,3 +249,34 @@ func test_sheet_is_a_side_panel_on_desktop_and_a_bottom_sheet_on_phones() -> voi
 	assert_eq(sheet2.anchor_top, 1.0, "phone: anchored to the bottom")
 	assert_eq(sheet2.anchor_left, 0.0)
 	assert_almost_eq(sheet2.offset_top, -sheet2.get_parent_area_size().y * sheet2.sheet_fraction, 1.0, "60% of the screen")
+
+
+func test_bottom_sheet_fits_its_list_and_centres() -> void:
+	var phone := _viewport(Vector2i(1280, 540))  # landscape phone
+	var sheet := Sheet.new()
+	var list := B.vbox()
+	sheet.content.add_child(B.scroll(list))
+	sheet.fit_to = list
+	sheet.bottom_max_width = UiTokens.BOTTOM_SHEET_MAX
+	phone.get_child(0).add_child(sheet)
+	for i in 2:
+		var row := Control.new()
+		row.custom_minimum_size.y = Ui.dp(56)
+		list.add_child(row)
+	sheet.open()
+	Motion.finish_now(sheet)
+	await get_tree().process_frame
+	var area := sheet.get_parent_area_size()
+	var short := -sheet.offset_top
+	assert_lt(short, area.y * sheet.sheet_fraction, "two rows: shorter than 60%")
+	assert_almost_eq(short, sheet.get_combined_minimum_size().y + list.get_combined_minimum_size().y, 1.0,
+		"as tall as header and rows")
+	assert_almost_eq(sheet.size.x, Ui.dp(UiTokens.BOTTOM_SHEET_MAX), 1.0, "no wider than BOTTOM_SHEET_MAX")
+	assert_almost_eq(sheet.offset_left, -sheet.offset_right, 1.0, "centred")
+	for i in 20:
+		var row := Control.new()
+		row.custom_minimum_size.y = Ui.dp(56)
+		list.add_child(row)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_almost_eq(-sheet.offset_top, area.y * sheet.sheet_fraction, 1.0, "a long list: 60%, scrolling")

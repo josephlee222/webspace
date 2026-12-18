@@ -11,7 +11,7 @@ func TestPaneDocumentGood(t *testing.T) {
 	    {"countdown": "question", "seconds": 20},
 	    {"choices": "data.options", "name": "answer", "columns": 2, "selected": "me.answer", "correct": "data.correct"},
 	    {"row": [{"button": "Start", "name": "start", "value": "go"}, {"spacer": 8}]},
-	    {"table": "data.top", "columns": ["name", "score"]}, {"image": "images/a.png"},
+	    {"table": "data.top", "columns": ["name", "score"], "titles": ["Player", "Points"]}, {"image": "images/a.png"},
 	    {"slides": ["a.png", "{{data.pic}}"], "seconds": 4}, {"progress": "data.done", "of": "data.total"}]}`))
 	if len(problems) > 0 || info == nil {
 		t.Fatalf("problems: %v", problems)
@@ -34,6 +34,7 @@ func TestPaneDocumentProblems(t *testing.T) {
 		{`{"format": "webspace-pane/1", "blocks": [{"button": "Go"}]}`, "blocks[0].name"},
 		{`{"format": "webspace-pane/1", "blocks": [{"button": "Go", "name": "go", "colour": "red"}]}`, `"colour" is not a field`},
 		{`{"format": "webspace-pane/1", "size": [40, 1], "blocks": []}`, "size[0]"},
+		{`{"format": "webspace-pane/1", "blocks": [{"table": "data.t", "columns": ["a", "b"], "titles": ["A"]}]}`, "one heading for each column"},
 		{`{"format": "webspace-pane/1", "blocks": [{"row": [{"row": [{"row": [{"row": [{"spacer": 1}]}]}]}]}]}`, "nest deeper"},
 		{`{"format": "webspace-pane/1", "blocks": [` + strings.Repeat(`{"spacer": 1},`, 64) + `{"spacer": 1}]}`, "more than 64 blocks"},
 		{`{"format": "webspace-pane/1", "blocks": [` + strings.Repeat(`{"text": "`+strings.Repeat("a", 1000)+`"},`, 4) + `{"text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}`, "4096 bytes of text"},

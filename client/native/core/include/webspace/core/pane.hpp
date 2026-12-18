@@ -89,6 +89,9 @@ struct PaneBlock {
     std::string correct;
     // Slides: image paths. Table: the column keys.
     std::vector<std::string> items;
+    // Table: the column headings (plain text, one per key); empty shows the
+    // keys.
+    std::vector<std::string> titles;
     // Row, Column.
     std::vector<PaneBlock> children;
     // Spacer: dp. Countdown: the timer's full length (seconds, for the

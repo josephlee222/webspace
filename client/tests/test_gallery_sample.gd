@@ -1,6 +1,6 @@
 extends GutTest
 ## VX-4: the voxel gallery keeps the contracts other spaces and tests rely on
-## (samples/gallery/generate.py docstring): spawns, both portals, a walkable
+## (samples/gallery/generate.py docstring): spawns, the portals, a walkable
 ## stair up to the 2.5 m mezzanine, and solid floors under the voxels.
 
 var _space: Node3D
@@ -30,7 +30,7 @@ func _ray_down(x: float, z: float) -> Dictionary:
 
 
 func test_spawns_and_portals() -> void:
-	assert_eq(_info.spawn_points.keys(), ["entrance", "mezzanine"])
+	assert_eq(_info.spawn_points.keys(), ["entrance", "mezzanine", "quiz_door"])
 	assert_almost_eq(_info.pick_spawn("entrance").origin, Vector3(0, 0, 4), Vector3.ONE * 0.01)
 	assert_almost_eq(_info.pick_spawn("mezzanine").origin, Vector3(0, 2.5, -17.5), Vector3.ONE * 0.01)
 	var links := {}
@@ -39,6 +39,10 @@ func test_spawns_and_portals() -> void:
 			links[String(p.name)] = p.get_meta(OmiLinkExtension.META)
 	assert_eq(links.get("plaza_gate"), "../plaza#gallery_door", "the way back to the plaza")
 	assert_eq(links.get("mezzanine_pad"), "#mezzanine", "the same-space pad")
+	assert_eq(links.get("quiz_gate"), "../quiz#entrance", "the door to the quiz (v0.2 M11.9)")
+	var back := _info.pick_spawn("quiz_door")
+	assert_almost_eq(back.origin, Vector3(-6, 0, 2.5), Vector3.ONE * 0.01, "back from the quiz: in front of its door")
+	assert_almost_eq(-back.basis.z, Vector3.RIGHT, Vector3.ONE * 0.01, "looking into the hall")
 
 
 func test_floor_and_deck_heights() -> void:

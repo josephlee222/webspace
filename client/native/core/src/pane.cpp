@@ -308,6 +308,22 @@ struct Reader {
                     if (!name(item, w + ".columns[" + std::to_string(i++) + "]", k)) return false;
                     b.items.push_back(std::move(k));
                 }
+                if (yyjson_val* t = yyjson_obj_get(o, "titles")) {
+                    if (!yyjson_is_arr(t) || yyjson_arr_size(t) != b.items.size()) {
+                        problem(w + ".titles must list one heading for each column (dropped)");
+                        return true;
+                    }
+                    i = 0;
+                    it = yyjson_arr_iter_with(t);
+                    while ((item = yyjson_arr_iter_next(&it)) != nullptr) {
+                        std::string h;
+                        if (!text_field(item, w + ".titles[" + std::to_string(i++) + "]", kMaxTitle, h)) {
+                            b.titles.clear();
+                            return true;
+                        }
+                        b.titles.push_back(std::move(h));
+                    }
+                }
                 return true;
             }
             case PaneBlockKind::Spacer:

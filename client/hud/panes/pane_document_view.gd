@@ -124,7 +124,11 @@ func _block(block: Dictionary) -> Control:
 			for child: Dictionary in block.children:
 				var c := _block(child)
 				if c:
-					box.add_child(B.expand(c) if block.kind == "row" else c)
+					# In a row the rest share the width a countdown or spacer leaves.
+					var fixed: bool = child.kind in ["countdown", "spacer"]
+					if child.kind == "spacer" and block.kind == "row":
+						c.custom_minimum_size = Vector2(c.custom_minimum_size.y, 0.0)  # a gap across
+					box.add_child(B.expand(c) if block.kind == "row" and not fixed else c)
 			return box
 		"button":
 			return _button(block)
@@ -147,8 +151,10 @@ func _block(block: Dictionary) -> Control:
 			return bar
 		"table":
 			var cols: Array = []
-			for key: String in block.items:
-				cols.append({title = key, expand = true})
+			var titles: PackedStringArray = block.get("titles", PackedStringArray())
+			for i in block.items.size():
+				var key: String = block.items[i]
+				cols.append({title = titles[i] if i < titles.size() else key, expand = true})
 			var table := DataTable.make(cols)
 			table.empty_text = ""
 			_updaters.append(func() -> void: table.set_rows(model.rows(block)))

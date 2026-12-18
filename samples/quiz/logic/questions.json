@@ -1,0 +1,706 @@
+[
+  {
+    "question": "Which planet is known as the Red Planet?",
+    "options": [
+      {
+        "text": "Venus",
+        "value": "a"
+      },
+      {
+        "text": "Mars",
+        "value": "b"
+      },
+      {
+        "text": "Jupiter",
+        "value": "c"
+      },
+      {
+        "text": "Mercury",
+        "value": "d"
+      }
+    ],
+    "answer": 1
+  },
+  {
+    "question": "How many legs does a spider have?",
+    "options": [
+      {
+        "text": "8",
+        "value": "a"
+      },
+      {
+        "text": "6",
+        "value": "b"
+      },
+      {
+        "text": "10",
+        "value": "c"
+      },
+      {
+        "text": "12",
+        "value": "d"
+      }
+    ],
+    "answer": 0
+  },
+  {
+    "question": "What is the largest ocean on Earth?",
+    "options": [
+      {
+        "text": "Atlantic",
+        "value": "a"
+      },
+      {
+        "text": "Indian",
+        "value": "b"
+      },
+      {
+        "text": "Arctic",
+        "value": "c"
+      },
+      {
+        "text": "Pacific",
+        "value": "d"
+      }
+    ],
+    "answer": 3
+  },
+  {
+    "question": "Which gas do plants take from the air to make their food?",
+    "options": [
+      {
+        "text": "Oxygen",
+        "value": "a"
+      },
+      {
+        "text": "Nitrogen",
+        "value": "b"
+      },
+      {
+        "text": "Carbon dioxide",
+        "value": "c"
+      },
+      {
+        "text": "Helium",
+        "value": "d"
+      }
+    ],
+    "answer": 2
+  },
+  {
+    "question": "What is the capital of Japan?",
+    "options": [
+      {
+        "text": "Osaka",
+        "value": "a"
+      },
+      {
+        "text": "Tokyo",
+        "value": "b"
+      },
+      {
+        "text": "Kyoto",
+        "value": "c"
+      },
+      {
+        "text": "Seoul",
+        "value": "d"
+      }
+    ],
+    "answer": 1
+  },
+  {
+    "question": "How many sides does a hexagon have?",
+    "options": [
+      {
+        "text": "6",
+        "value": "a"
+      },
+      {
+        "text": "5",
+        "value": "b"
+      },
+      {
+        "text": "7",
+        "value": "c"
+      },
+      {
+        "text": "8",
+        "value": "d"
+      }
+    ],
+    "answer": 0
+  },
+  {
+    "question": "What is the smallest prime number?",
+    "options": [
+      {
+        "text": "0",
+        "value": "a"
+      },
+      {
+        "text": "1",
+        "value": "b"
+      },
+      {
+        "text": "3",
+        "value": "c"
+      },
+      {
+        "text": "2",
+        "value": "d"
+      }
+    ],
+    "answer": 3
+  },
+  {
+    "question": "What do bees make?",
+    "options": [
+      {
+        "text": "Silk",
+        "value": "a"
+      },
+      {
+        "text": "Butter",
+        "value": "b"
+      },
+      {
+        "text": "Honey",
+        "value": "c"
+      },
+      {
+        "text": "Pearls",
+        "value": "d"
+      }
+    ],
+    "answer": 2
+  },
+  {
+    "question": "At what temperature does water boil at sea level?",
+    "options": [
+      {
+        "text": "90 °C",
+        "value": "a"
+      },
+      {
+        "text": "100 °C",
+        "value": "b"
+      },
+      {
+        "text": "110 °C",
+        "value": "c"
+      },
+      {
+        "text": "120 °C",
+        "value": "d"
+      }
+    ],
+    "answer": 1
+  },
+  {
+    "question": "Which is the largest mammal?",
+    "options": [
+      {
+        "text": "Blue whale",
+        "value": "a"
+      },
+      {
+        "text": "Elephant",
+        "value": "b"
+      },
+      {
+        "text": "Giraffe",
+        "value": "c"
+      },
+      {
+        "text": "Hippo",
+        "value": "d"
+      }
+    ],
+    "answer": 0
+  },
+  {
+    "question": "On which continent is the Sahara Desert?",
+    "options": [
+      {
+        "text": "Asia",
+        "value": "a"
+      },
+      {
+        "text": "Australia",
+        "value": "b"
+      },
+      {
+        "text": "South America",
+        "value": "c"
+      },
+      {
+        "text": "Africa",
+        "value": "d"
+      }
+    ],
+    "answer": 3
+  },
+  {
+    "question": "Which colour do you get by mixing blue and yellow?",
+    "options": [
+      {
+        "text": "Purple",
+        "value": "a"
+      },
+      {
+        "text": "Orange",
+        "value": "b"
+      },
+      {
+        "text": "Green",
+        "value": "c"
+      },
+      {
+        "text": "Brown",
+        "value": "d"
+      }
+    ],
+    "answer": 2
+  },
+  {
+    "question": "How many minutes are there in two hours?",
+    "options": [
+      {
+        "text": "100",
+        "value": "a"
+      },
+      {
+        "text": "120",
+        "value": "b"
+      },
+      {
+        "text": "140",
+        "value": "c"
+      },
+      {
+        "text": "160",
+        "value": "d"
+      }
+    ],
+    "answer": 1
+  },
+  {
+    "question": "Which instrument usually has 88 keys?",
+    "options": [
+      {
+        "text": "Piano",
+        "value": "a"
+      },
+      {
+        "text": "Guitar",
+        "value": "b"
+      },
+      {
+        "text": "Violin",
+        "value": "c"
+      },
+      {
+        "text": "Flute",
+        "value": "d"
+      }
+    ],
+    "answer": 0
+  },
+  {
+    "question": "What is the chemical symbol for gold?",
+    "options": [
+      {
+        "text": "Ag",
+        "value": "a"
+      },
+      {
+        "text": "Go",
+        "value": "b"
+      },
+      {
+        "text": "Gd",
+        "value": "c"
+      },
+      {
+        "text": "Au",
+        "value": "d"
+      }
+    ],
+    "answer": 3
+  },
+  {
+    "question": "How many continents are there?",
+    "options": [
+      {
+        "text": "5",
+        "value": "a"
+      },
+      {
+        "text": "6",
+        "value": "b"
+      },
+      {
+        "text": "7",
+        "value": "c"
+      },
+      {
+        "text": "8",
+        "value": "d"
+      }
+    ],
+    "answer": 2
+  },
+  {
+    "question": "Who painted the Mona Lisa?",
+    "options": [
+      {
+        "text": "Vincent van Gogh",
+        "value": "a"
+      },
+      {
+        "text": "Leonardo da Vinci",
+        "value": "b"
+      },
+      {
+        "text": "Pablo Picasso",
+        "value": "c"
+      },
+      {
+        "text": "Claude Monet",
+        "value": "d"
+      }
+    ],
+    "answer": 1
+  },
+  {
+    "question": "Which planet has the best-known rings?",
+    "options": [
+      {
+        "text": "Saturn",
+        "value": "a"
+      },
+      {
+        "text": "Mars",
+        "value": "b"
+      },
+      {
+        "text": "Mercury",
+        "value": "c"
+      },
+      {
+        "text": "Venus",
+        "value": "d"
+      }
+    ],
+    "answer": 0
+  },
+  {
+    "question": "What is 9 × 7?",
+    "options": [
+      {
+        "text": "56",
+        "value": "a"
+      },
+      {
+        "text": "72",
+        "value": "b"
+      },
+      {
+        "text": "49",
+        "value": "c"
+      },
+      {
+        "text": "63",
+        "value": "d"
+      }
+    ],
+    "answer": 3
+  },
+  {
+    "question": "Where do kangaroos live in the wild?",
+    "options": [
+      {
+        "text": "Brazil",
+        "value": "a"
+      },
+      {
+        "text": "Canada",
+        "value": "b"
+      },
+      {
+        "text": "Australia",
+        "value": "c"
+      },
+      {
+        "text": "India",
+        "value": "d"
+      }
+    ],
+    "answer": 2
+  },
+  {
+    "question": "How many days are there in a leap year?",
+    "options": [
+      {
+        "text": "364",
+        "value": "a"
+      },
+      {
+        "text": "366",
+        "value": "b"
+      },
+      {
+        "text": "365",
+        "value": "c"
+      },
+      {
+        "text": "367",
+        "value": "d"
+      }
+    ],
+    "answer": 1
+  },
+  {
+    "question": "Which metal is liquid at room temperature?",
+    "options": [
+      {
+        "text": "Mercury",
+        "value": "a"
+      },
+      {
+        "text": "Iron",
+        "value": "b"
+      },
+      {
+        "text": "Copper",
+        "value": "c"
+      },
+      {
+        "text": "Aluminium",
+        "value": "d"
+      }
+    ],
+    "answer": 0
+  },
+  {
+    "question": "What is the tallest mountain above sea level?",
+    "options": [
+      {
+        "text": "K2",
+        "value": "a"
+      },
+      {
+        "text": "Kilimanjaro",
+        "value": "b"
+      },
+      {
+        "text": "Denali",
+        "value": "c"
+      },
+      {
+        "text": "Mount Everest",
+        "value": "d"
+      }
+    ],
+    "answer": 3
+  },
+  {
+    "question": "About how long does sunlight take to reach Earth?",
+    "options": [
+      {
+        "text": "8 seconds",
+        "value": "a"
+      },
+      {
+        "text": "8 hours",
+        "value": "b"
+      },
+      {
+        "text": "8 minutes",
+        "value": "c"
+      },
+      {
+        "text": "8 days",
+        "value": "d"
+      }
+    ],
+    "answer": 2
+  },
+  {
+    "question": "How many strings does a violin have?",
+    "options": [
+      {
+        "text": "3",
+        "value": "a"
+      },
+      {
+        "text": "4",
+        "value": "b"
+      },
+      {
+        "text": "5",
+        "value": "c"
+      },
+      {
+        "text": "6",
+        "value": "d"
+      }
+    ],
+    "answer": 1
+  },
+  {
+    "question": "What is a baby cat called?",
+    "options": [
+      {
+        "text": "A kitten",
+        "value": "a"
+      },
+      {
+        "text": "A puppy",
+        "value": "b"
+      },
+      {
+        "text": "A cub",
+        "value": "c"
+      },
+      {
+        "text": "A foal",
+        "value": "d"
+      }
+    ],
+    "answer": 0
+  },
+  {
+    "question": "Which is the longest river in South America?",
+    "options": [
+      {
+        "text": "Paraná",
+        "value": "a"
+      },
+      {
+        "text": "Orinoco",
+        "value": "b"
+      },
+      {
+        "text": "Magdalena",
+        "value": "c"
+      },
+      {
+        "text": "Amazon",
+        "value": "d"
+      }
+    ],
+    "answer": 3
+  },
+  {
+    "question": "How many hours are there in a week?",
+    "options": [
+      {
+        "text": "144",
+        "value": "a"
+      },
+      {
+        "text": "156",
+        "value": "b"
+      },
+      {
+        "text": "168",
+        "value": "c"
+      },
+      {
+        "text": "172",
+        "value": "d"
+      }
+    ],
+    "answer": 2
+  },
+  {
+    "question": "Which part of a plant takes in water from the soil?",
+    "options": [
+      {
+        "text": "The petals",
+        "value": "a"
+      },
+      {
+        "text": "The roots",
+        "value": "b"
+      },
+      {
+        "text": "The leaves",
+        "value": "c"
+      },
+      {
+        "text": "The seeds",
+        "value": "d"
+      }
+    ],
+    "answer": 1
+  },
+  {
+    "question": "Which shape has three sides?",
+    "options": [
+      {
+        "text": "Triangle",
+        "value": "a"
+      },
+      {
+        "text": "Square",
+        "value": "b"
+      },
+      {
+        "text": "Pentagon",
+        "value": "c"
+      },
+      {
+        "text": "Circle",
+        "value": "d"
+      }
+    ],
+    "answer": 0
+  },
+  {
+    "question": "What is the freezing point of water?",
+    "options": [
+      {
+        "text": "10 °C",
+        "value": "a"
+      },
+      {
+        "text": "-10 °C",
+        "value": "b"
+      },
+      {
+        "text": "32 °C",
+        "value": "c"
+      },
+      {
+        "text": "0 °C",
+        "value": "d"
+      }
+    ],
+    "answer": 3
+  },
+  {
+    "question": "Which ocean lies between Africa and Australia?",
+    "options": [
+      {
+        "text": "Atlantic",
+        "value": "a"
+      },
+      {
+        "text": "Pacific",
+        "value": "b"
+      },
+      {
+        "text": "Indian",
+        "value": "c"
+      },
+      {
+        "text": "Southern",
+        "value": "d"
+      }
+    ],
+    "answer": 2
+  }
+]

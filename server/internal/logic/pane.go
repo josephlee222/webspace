@@ -34,7 +34,7 @@ var (
 // (docs/schemas/pane.schema.json lists the same; schema_test.go checks).
 var paneFields = map[string][]string{
 	"slides": {"seconds"}, "button": {"name", "value"}, "choices": {"name", "columns", "selected", "correct"},
-	"countdown": {"seconds"}, "progress": {"of"}, "table": {"columns"},
+	"countdown": {"seconds"}, "progress": {"of"}, "table": {"columns", "titles"},
 }
 
 var paneKinds = []string{"heading", "text", "image", "slides", "row", "column", "button", "choices",
@@ -276,6 +276,16 @@ func (c *paneChecker) block(b map[string]json.RawMessage, w string, depth int) {
 		}
 		for i, col := range cols {
 			c.name(col, fmt.Sprintf("%s.columns[%d]", w, i))
+		}
+		if raw, ok := b["titles"]; ok {
+			var titles []json.RawMessage
+			if json.Unmarshal(raw, &titles) != nil || len(titles) != len(cols) {
+				c.ps.addf("%s.titles must list one heading for each column", w)
+				return
+			}
+			for i, t := range titles {
+				c.text(t, fmt.Sprintf("%s.titles[%d]", w, i), 80, true)
+			}
 		}
 	case "spacer":
 		c.number(main, kw, 0, 200)

@@ -8,7 +8,7 @@ Panes are drawn by the app's own UI kit, not a web page: a document can't run co
 
 | Part | Where | What |
 | --- | --- | --- |
-| A pane node | The scene (`WS_pane`, or `panes[]` in a voxel space) | Where it shows: centred on the node, facing its +Z, `size` in metres |
+| A pane node | The scene (`WS_pane`, or `panes[]` in a voxel space) | Where it shows: centred on the node, facing its +Z, `size` in metres. A pane with no node is a sheet only (a personal answer sheet, say) |
 | The pane in `logic.json` | `"panes": {"board": {"document": "panes/board.json", "focus": 3, "visible": true}}` | Its document, how close a visitor walks before it opens as a sheet (`focus`, metres; 0 = only on a tap), and whether it shows before the rules say (`visible`, default false) |
 | The document | A file of the space, `"webspace-pane/1"` | What it shows (below) |
 
@@ -20,7 +20,7 @@ A voxel space lists panes in `voxspace.json` (format version 4):
 
 In Blender, give an Empty the custom properties `ws:pane` (the name) and `ws:pane_size` (`[2, 1]`); the pane faces the Empty's +Z (Blender's -Y with the usual +Y up export).
 
-The plaza's notice board is an example: `samples/plaza/generate.py` writes `panes/board.json` and the rules that switch the fountain from it.
+The plaza's notice board is an example: `samples/plaza/generate.py` writes `panes/board.json` and the rules that switch the fountain from it. The quiz ([samples/quiz](../samples/quiz/README.md)) is a bigger one: three documents take turns on one screen, a scoreboard is placed twice, and each player's answer sheet is a personal pane with no node.
 
 ## Documents
 
@@ -41,7 +41,7 @@ The plaza's notice board is an example: `samples/plaza/generate.py` writes `pane
 | Field | Meaning |
 | --- | --- |
 | `format` | Always `"webspace-pane/1"` |
-| `size` | `[width, height]` in metres, 0.25 to 16 (default `[2, 1.125]`). The document is laid out at 160 dp a metre, so a 2 m pane is 320 dp wide, about a phone held upright |
+| `size` | `[width, height]` in metres, 0.25 to 16 (default `[2, 1.125]`): the size the document is made for. It is laid out at 160 dp a metre of its width, so a 2 m document is 320 dp wide, about a phone held upright. On a pane node of another size it is scaled to the node's width, keeping the node's shape: a 3.2 m document on a 7.2 m screen shows everything 2.25 times as big, to read from far away. Give both the same shape |
 | `pixels_per_metre` | Texture detail, 32 to 512 (default 256); the texture is at most 1024 px a side |
 | `title` | The sheet's title (a template) |
 | `blocks` | What it shows, top to bottom |
@@ -54,12 +54,12 @@ Each block is an object with one kind key:
 | `text` | the text (a template) | Markdown: `**bold**`, `*italic*`, `` `code` ``, lines starting `- ` or `1. `, `# ` for a bold line, line breaks. `\` before a marker shows it as written. Nothing else: no links, pictures or HTML |
 | `image` | a file of the space, or one `{{binding}}` naming one | A PNG, JPEG or WebP picture, at most 2 MB and 2048 px a side, from the space's own server |
 | `slides` | a list of up to 16 images, `seconds` (2 to 60, default 5) | The images in turn; everyone in the room sees the same one |
-| `row`, `column` | a list of blocks | Blocks side by side, or stacked (at most 4 deep) |
+| `row`, `column` | a list of blocks | Blocks side by side, or stacked (at most 4 deep). In a row, countdowns and spacers keep their own width and the other blocks share the rest |
 | `button` | the label (a template), `name`, `value` (a template, at most 64 bytes) | A button; the room gets `pane.button` with `button` = `name` and `value` |
 | `choices` | a list binding, `name`, `columns` (1 to 4, default 2), `selected`, `correct` | Up to four answers (A to D, each with its own colour and shape). An item is text, or `{"text": ..., "value": ...}`; pressing sends `pane.button` with the item's value. `selected` (a binding, usually `me.answer`) marks the visitor's pick; once `correct` has a value the right answer gets a tick, a wrong pick a cross, the rest dim, and no more picks go out |
 | `countdown` | a timer's name, `seconds` (its full length) | A ring with the time left on the room's clock |
 | `progress` | a number binding, `of` (a binding) | A bar: the number from 0 to 1, or out of `of` |
-| `table` | a list binding, `columns` (1 to 8 keys) | Rows (at most 20) of objects or lists, the `columns` in order |
+| `table` | a list binding, `columns` (1 to 8 keys), `titles` | Rows (at most 20) of objects or lists, the `columns` in order, under `titles` (one heading of plain text for each column; without them the keys show) |
 | `spacer` | dp, 0 to 200 | Empty space |
 
 At most 64 blocks, 1 024 bytes a text field and 4 096 bytes of text in all; the app also cuts the filled-in text at 4 096 bytes. A block the app does not know is skipped (a newer document still shows what an older app can draw), and `wsd validate` lists every problem.
@@ -80,6 +80,8 @@ A binding is a path, never an expression: the room's rules do the sums and put t
 ## Showing, hiding and personal panes
 
 Panes start hidden unless `logic.json` says `"visible": true`. The rules' `show_pane`, `hide_pane` and `set_pane` change a pane for everyone; with `"to": "player.id"` they change that one visitor's **personal** copy, which only they see, in a sheet that opens by itself (closed, it waits behind a button above the thumb buttons until the rules hide it). A pane button press counts only while the pane shows to the one who pressed.
+
+A personal copy is the place for what only one visitor may see, such as their own pick in a quiz: its data goes to them alone. A pane that is only ever personal needs no node; the app fetches its document when it first shows.
 
 ## In the app
 

@@ -37,7 +37,7 @@ TEST_CASE("pane document: every block kind", "[pane]") {
         {"column": [{"progress": "data.done", "of": "data.total"}]},
         {"choices": "data.options", "name": "answer", "columns": 2, "selected": "me.answer", "correct": "data.correct"},
         {"countdown": "question", "seconds": 20},
-        {"table": "data.top5", "columns": ["name", "score"]})",
+        {"table": "data.top5", "columns": ["name", "score"], "titles": ["Player", "Points"]})",
                              R"(, "size": [4, 2.25], "title": "Quiz")"));
     REQUIRE(r.ok());
     CHECK(r.problems.empty());
@@ -57,6 +57,7 @@ TEST_CASE("pane document: every block kind", "[pane]") {
     CHECK(d.blocks[6].correct == "data.correct");
     CHECK(d.blocks[7].text == "question");
     CHECK(d.blocks[8].items == std::vector<std::string>{"name", "score"});
+    CHECK(d.blocks[8].titles == std::vector<std::string>{"Player", "Points"});
     // 4 x 2.25 m at the default 256 px/m is 1024 x 576.
     CHECK(d.texture_width() == 1024);
     CHECK(d.texture_height() == 576);
@@ -117,6 +118,20 @@ TEST_CASE("pane document: bad blocks are dropped with a problem", "[pane]") {
     CHECK(has_problem(r, "blocks[6].name"));
     CHECK(has_problem(r, "{{player.name}}"));
     CHECK(has_problem(r, "1 to 8 keys"));
+}
+
+TEST_CASE("pane document: table titles must match the columns", "[pane]") {
+    const auto r = parse(doc(R"(
+        {"table": "data.rows", "columns": ["place", "name"], "titles": ["#"]},
+        {"table": "data.rows", "columns": ["place"], "titles": [3]})"));
+    REQUIRE(r.ok());
+    const auto& b = r.document->blocks;
+    // Both tables stay, showing their keys.
+    REQUIRE(b.size() == 2);
+    CHECK(b[0].titles.empty());
+    CHECK(b[1].titles.empty());
+    CHECK(has_problem(r, "one heading for each column"));
+    CHECK(has_problem(r, "titles[0] must be text"));
 }
 
 TEST_CASE("pane bindings", "[pane]") {

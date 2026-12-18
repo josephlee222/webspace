@@ -164,9 +164,29 @@ jobs:
             -press 'pane_button:vote:choice:a|b|c' -press-hz 0.5 \
             -pid "$(pgrep -f "$RUNNER_TEMP/wsd serve --config $RUNNER_TEMP/wsd-logic.toml")" \
             -max-kbps 25 -min-hz 19 -max-cores 1.0 -max-logic-kbps 2 | tee -a "$GITHUB_STEP_SUMMARY"
+      # The quiz sample (v0.2 M11.10): 16 bots play a whole game (bot 0
+      # starts it, everyone answers each question once), room CPU recorded.
+      - name: Play a quiz game with 16 bots
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/wsd-quiz.toml" <<EOF
+          listen = "127.0.0.1:8082"
+          data_dir = "$GITHUB_WORKSPACE/samples"
+          [realtime]
+          max_conns_per_ip = 200
+          [[space]]
+          path = "/quiz"
+          dir = "quiz"
+          max_users = 64
+          EOF
+          GOMAXPROCS=2 "$RUNNER_TEMP/wsd" serve --config "$RUNNER_TEMP/wsd-quiz.toml" > wsd-quiz.log 2>&1 &
+          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8082/quiz/space.json > /dev/null && break; sleep 0.5; done
+          "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8082/quiz -n 16 -quiz 1 -d 180s -area 7 \
+            -pid "$(pgrep -f "$RUNNER_TEMP/wsd serve --config $RUNNER_TEMP/wsd-quiz.toml")" \
+            -max-kbps 25 -min-hz 19 -max-cores 0.5 -max-logic-kbps 2 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Server log
         if: always()
-        run: tail -n 50 wsd.log wsd-logic.log || true
+        run: tail -n 50 wsd.log wsd-logic.log wsd-quiz.log || true
 
   build:
     name: Cross-compile wsd (6 OS/arch targets)

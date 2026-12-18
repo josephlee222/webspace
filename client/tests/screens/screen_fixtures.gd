@@ -49,6 +49,8 @@ const STATES := {
 	"space-interact-offline": [&"space_interact_offline", PHONE_SPACE, true],
 	"space-pane-sheet": [&"space_pane_sheet", PHONE_SPACE, true],
 	"space-pane-personal": [&"space_pane_personal", PHONE_SPACE, true],
+	"space-quiz-answer": [&"space_quiz_answer", PHONE_SPACE, true],
+	"space-quiz-reveal": [&"space_quiz_reveal", PHONE_SPACE, true],
 	"avatar-import-done": [&"avatar_import_done", PHONE, true],
 	"avatar-import-refused": [&"avatar_import_refused", PHONE, true],
 }
@@ -419,6 +421,44 @@ func _pane_space(personal: bool) -> Node:
 	logic.handle(state)
 	if not personal:
 		app_panes.open("quiz")
+	await _frames(10)
+	return main
+
+
+## v0.2 M11-B: the quiz sample's own answer sheet (samples/quiz/panes),
+## as it opens by itself when a question starts: picked, waiting.
+func space_quiz_answer() -> Node:
+	return await _quiz_space(false)
+
+
+## The same sheet at the reveal: the right answer ticked, a wrong pick crossed.
+func space_quiz_reveal() -> Node:
+	return await _quiz_space(true)
+
+
+func _quiz_space(revealed: bool) -> Node:
+	var main := await _space()
+	var logic: SpaceLogic = main.effects.logic
+	logic.presence.state = "joined"  # held: no room runs in the catalog
+	var dir := TestSamples.quiz_dir()
+	logic.use(LogicDef.parse(FileAccess.get_file_as_string(dir.path_join("logic.json"))))
+	var bytes := FileAccess.get_file_as_bytes(dir.path_join("panes/answer.json"))
+	main.effects.panes.put_document("answer", SpacePanes.parse_document(bytes).get("document", {}))
+	InputMode.current = InputMode.Kind.TOUCH if Ui.is_compact(main.get_viewport()) else InputMode.Kind.MOUSE
+	var app_panes: AppPanes = main.hud_controller.panes
+	app_panes.model("answer").clock = func() -> int: return 1_000  # 12 s left on every run
+	var options := []
+	for i in 4:
+		options.append({text = ["Atlantic", "Indian", "Arctic", "Pacific"][i], value = "abcd"[i]})
+	var data := {number = 3.0, of = 8.0, question = "What is the largest ocean on Earth?", options = options,
+		picked = "b", correct = "", status = "Locked in. Waiting for the others…"}
+	if revealed:
+		data.merge({correct = "d", status = "Not this time: the answer was Pacific."}, true)
+	logic.handle({
+		type = "logic", full = true, machines = {quiz = "reveal" if revealed else "asking"},
+		timers = {question = {running = not revealed, end_ms = 13_000}},
+		personal = {answer = {visible = true, data = data}},
+	})
 	await _frames(10)
 	return main
 

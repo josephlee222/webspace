@@ -1,0 +1,124 @@
+{
+  "format": "webspace-logic/1",
+  "lights": {
+    "light_a": {
+      "nodes": [
+        "spot_a"
+      ]
+    },
+    "light_b": {
+      "nodes": [
+        "spot_b"
+      ]
+    },
+    "light_c": {
+      "nodes": [
+        "spot_c"
+      ]
+    },
+    "light_d": {
+      "nodes": [
+        "spot_d"
+      ]
+    }
+  },
+  "interactables": {
+    "answer_a": {
+      "at": [
+        -6.0,
+        1.1,
+        -4.0
+      ],
+      "range": 2.0,
+      "prompt": "Answer A",
+      "nodes": [
+        "AnswerA"
+      ]
+    },
+    "answer_b": {
+      "at": [
+        -2.0,
+        1.1,
+        -4.0
+      ],
+      "range": 2.0,
+      "prompt": "Answer B",
+      "nodes": [
+        "AnswerB"
+      ]
+    },
+    "answer_c": {
+      "at": [
+        2.0,
+        1.1,
+        -4.0
+      ],
+      "range": 2.0,
+      "prompt": "Answer C",
+      "nodes": [
+        "AnswerC"
+      ]
+    },
+    "answer_d": {
+      "at": [
+        6.0,
+        1.1,
+        -4.0
+      ],
+      "range": 2.0,
+      "prompt": "Answer D",
+      "nodes": [
+        "AnswerD"
+      ]
+    },
+    "start": {
+      "at": [
+        0.0,
+        1.1,
+        5.0
+      ],
+      "range": 2.5,
+      "prompt": "Start the quiz",
+      "nodes": [
+        "StartButton"
+      ]
+    }
+  },
+  "panes": {
+    "lobby": {
+      "document": "panes/lobby.json",
+      "visible": true
+    },
+    "question": {
+      "document": "panes/question.json"
+    },
+    "results": {
+      "document": "panes/results.json"
+    },
+    "scores": {
+      "document": "panes/scores.json",
+      "visible": true
+    },
+    "answer": {
+      "document": "panes/answer.json"
+    }
+  },
+  "sounds": {
+    "tick": {
+      "file": "sounds/tick.wav",
+      "volume": 0.6
+    },
+    "right": {
+      "file": "sounds/right.wav",
+      "volume": 0.8
+    },
+    "wrong": {
+      "file": "sounds/wrong.wav",
+      "volume": 0.7
+    },
+    "fanfare": {
+      "file": "sounds/fanfare.wav",
+      "volume": 0.8
+    }
+  }
+}

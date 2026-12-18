@@ -1,0 +1,38 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    3.2,
+    1.8
+  ],
+  "pixels_per_metre": 256,
+  "title": "Question {{data.number}} of {{data.of}}",
+  "blocks": [
+    {
+      "row": [
+        {
+          "column": [
+            {
+              "text": "Question {{data.number}} of {{data.of}}"
+            },
+            {
+              "text": "{{data.answered}} of {{data.players}} answered"
+            }
+          ]
+        },
+        {
+          "countdown": "question",
+          "seconds": 20
+        }
+      ]
+    },
+    {
+      "heading": "{{data.question}}"
+    },
+    {
+      "choices": "data.options",
+      "name": "answer",
+      "columns": 2,
+      "correct": "data.correct"
+    }
+  ]
+}

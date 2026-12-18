@@ -167,6 +167,31 @@ func test_room_states_split_public_and_personal() -> void:
 	assert_eq(logic.personal_panes(), PackedStringArray())
 
 
+## Records document fetches instead of downloading.
+class FetchSpy:
+	extends SpacePanes
+	var fetched := PackedStringArray()
+
+	func _fetch_document(pane: String) -> void:
+		_fetching[pane] = true
+		fetched.append(pane)
+
+
+func test_sheet_only_panes_fetch_once_they_show() -> void:
+	var logic := SpaceLogic.new()
+	add_child_autofree(logic)
+	logic.use(LogicDef.parse(JSON.stringify(LOGIC)))
+	var panes := FetchSpy.new()
+	add_child_autofree(panes)
+	panes.logic = logic
+	panes.add(autofree(Node3D.new()))  # no pane nodes at all
+	assert_eq(panes.fetched, PackedStringArray(["board"]), "shown at the start: fetched; a hidden one waits")
+	logic.handle({type = "logic", full = true, panes = {board = {visible = true, data = {}}},
+		personal = {mine = {visible = true, data = {}}}})
+	panes._sync()
+	assert_eq(panes.fetched, PackedStringArray(["board", "mine"]), "a personal sheet shows: fetched, once each")
+
+
 func test_document_fills_from_the_room() -> void:
 	var r := SpacePanes.parse_document(JSON.stringify(DOC).to_utf8_buffer())
 	if not r.get("ok", false):
@@ -320,6 +345,14 @@ func test_only_the_nearest_panes_render() -> void:
 	assert_null(s0.hit(Vector3(s0.position.x, 0, -20), Vector3(0, 0, 1)), "from behind")
 	assert_null(s0.hit(Vector3(s0.position.x + 2, 0, 0), Vector3(0, 0, -1)), "beside")
 	assert_same(panes.hit(Vector3(s0.position.x, 0, 0), Vector3(0, 0, -1)), s0)
+
+
+func test_document_size_scales_the_view() -> void:
+	var s: PaneSurface = autofree(PaneSurface.create("stage", Vector2(8, 4.5), Vector2i(64, 64)))
+	assert_eq(s.layout_size(), Vector2(1280, 720), "160 dp a metre of pane")
+	s.set_design(Vector2i(1024, 576), 4.0)
+	assert_eq(s.layout_size(), Vector2(640, 360), "a 4 m document on an 8 m pane shows twice as big")
+	assert_eq(s.viewport.size, Vector2i(1024, 576))
 
 
 func test_images_decode_within_limits() -> void:

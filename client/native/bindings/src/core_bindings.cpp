@@ -319,6 +319,9 @@ godot::Array pane_blocks(const std::vector<core::PaneBlock>& blocks) {
         godot::PackedStringArray items;
         for (const auto& i : b.items) items.append(to_godot(i));
         d["items"] = items;
+        godot::PackedStringArray titles;
+        for (const auto& t : b.titles) titles.append(to_godot(t));
+        d["titles"] = titles;
         d["children"] = pane_blocks(b.children);
         d["number"] = b.number;
         out.append(d);

@@ -1,0 +1,34 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    3.2,
+    1.8
+  ],
+  "pixels_per_metre": 256,
+  "title": "Final scores",
+  "blocks": [
+    {
+      "heading": "Final scores"
+    },
+    {
+      "text": "**{{data.winner}}**"
+    },
+    {
+      "table": "data.rows",
+      "columns": [
+        "place",
+        "name",
+        "value"
+      ],
+      "titles": [
+        "#",
+        "Player",
+        "Points"
+      ]
+    },
+    {
+      "button": "Play again",
+      "name": "again"
+    }
+  ]
+}

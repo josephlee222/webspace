@@ -1,0 +1,31 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    2.0,
+    2.25
+  ],
+  "title": "Question {{data.number}} of {{data.of}}",
+  "blocks": [
+    {
+      "row": [
+        {
+          "heading": "{{data.question}}"
+        },
+        {
+          "countdown": "question",
+          "seconds": 20
+        }
+      ]
+    },
+    {
+      "choices": "data.options",
+      "name": "answer",
+      "columns": 2,
+      "selected": "data.picked",
+      "correct": "data.correct"
+    },
+    {
+      "text": "**{{data.status}}**"
+    }
+  ]
+}

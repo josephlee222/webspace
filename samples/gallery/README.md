@@ -17,9 +17,10 @@ cd server && go run ./cmd/wsd validate ../samples/gallery
 | --- | --- | --- |
 | Portal `plaza_gate` → `../plaza#gallery_door` | south end, under a PLAZA sign, facing into the hall | M3 cross-space travel and Back |
 | Spawn `entrance` (default), spawn `mezzanine` | in front of the portal; on the deck | arrival, `#fragment` spawns |
+| Portal `quiz_gate` → `../quiz#entrance` (a doorway), spawn `quiz_door` | west wall, under a QUIZ sign, in place of one painting | the quiz sample (v0.2 M11.9); the quiz's way back lands at the spawn |
 | Floor pad `mezzanine_pad` → `#mezzanine` | glowing disc in the floor, north-west | same-space link: teleports, no card |
 | Mezzanine (2.5 m) with 10 stairs of 0.25 m | north end, stairs on the east side | collision, step height (`test_gallery_sample.gd`) |
-| Twelve generated voxel paintings with frames, plaques and lamps | long walls and under the deck | look |
+| Eleven generated voxel paintings with frames, plaques and lamps | long walls and under the deck | look |
 | Six pedestals (bust, ring, tower, spheres, vase, blocks) behind rope barriers | down the middle | collision, look |
 | Coffered ceiling with 20 skylights, pilasters, wainscot, plank floor, benches, plants, reception desk, floor vases | around | triangle and draw-call load |
 

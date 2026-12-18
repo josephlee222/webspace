@@ -14,6 +14,7 @@ a portal back to the plaza, whose north gate leads here.
 Layout (metres, glTF +Y up; the hall runs along Z, entrance at +Z):
 
     south (z = +9): portal to ../plaza#gallery_door under a PLAZA sign;
+    west (z = 2.5): a doorway under a QUIZ sign to the quiz (v0.2 M11.9);
             spawn "entrance" in front; a reception desk to the east
     middle: six exhibits behind rope barriers (bust, bronze ring, twisted
             tower, marble spheres, vase, block sculpture), two benches,
@@ -23,9 +24,11 @@ Layout (metres, glTF +Y up; the hall runs along Z, entrance at +Z):
             portal: teleports without leaving the space)
     above:  a coffered ceiling with skylights; space.json sets warm light
 
-Contracts other code relies on: spawns "entrance" (0,0,4) and "mezzanine"
-(0,2.5,-17.5); portal "plaza_gate" to ../plaza#gallery_door at (0,0,9) facing
-into the hall; pad "mezzanine_pad" to #mezzanine at (-3,0,-13). Stair steps
+Contracts other code relies on: spawns "entrance" (0,0,4), "mezzanine"
+(0,2.5,-17.5) and "quiz_door" (-6,0,2.5) looking +X; portal "plaza_gate" to
+../plaza#gallery_door at (0,0,9) facing into the hall; portal "quiz_gate" to
+../quiz#entrance in a doorway on the west wall at z 2.5 (v0.2 M11.9); pad
+"mezzanine_pad" to #mezzanine at (-3,0,-13). Stair steps
 are 0.25 m (the avatar climbs 0.35 m).
 
 Cubes are 0.125 m (seen up close indoors). Colliders are authored per
@@ -55,6 +58,7 @@ WALL_H = 5.0
 DECK_H, DECK_D = 2.5, 5.0  # mezzanine top and depth
 V = 0.125  # cube size
 SPOT_OUT = 1.6  # painting spotlights hang this far out from the wall
+QUIZ_DOOR_Z = 2.5  # the door to the quiz, in place of a west-wall painting
 
 COLOURS = {
     "plank": ("#b98552", "#a8763f", "#c49160", "#9c6c3c"),
@@ -193,6 +197,7 @@ class Gallery(SpaceScene):
                 else pal.add(name, value)
         c["glow"] = pal.add("glow", "#fff0c8", "glow")
         c["pad"] = pal.add("pad", "#a8dcff", "glow")
+        c["quiz"] = pal.add("quiz", "#6a58c8")  # the quiz door: the quiz hall's purple
         self.art = {k: np.asarray([pal.add(f"{k}{i}", h) for i, h in enumerate(v)], np.uint8) for k, v in ART.items()}
         self.c = c
         self.g = VoxelGrid((-HALF_X - 0.5, -0.25, Z_NORTH - 0.5), (HALF_X + 0.5, WALL_H + 0.25, Z_SOUTH + 0.5), V, pal)
@@ -206,16 +211,19 @@ class Gallery(SpaceScene):
         self._reception()
         self._plants()
         self._portal_gate()
+        self._quiz_door()
         self.add_voxels("gallery", self.g)
 
         self.spawn("entrance", "Entrance", (0, 0, Z_SOUTH - 6.0))
         self.spawn("mezzanine", "Mezzanine", (0, DECK_H, Z_NORTH + 2.5))
+        self.spawn("quiz_door", "Quiz door", (-HALF_X + 2.0, 0, QUIZ_DOOR_Z), yaw=-90.0)
         # Cameras for `build.py shots` (pictures for pull requests).
         self.view("entrance", (0, 1.7, Z_SOUTH - 6.0), (0, 1.6, Z_NORTH))
         self.view("mezzanine", (0, DECK_H + 1.7, Z_NORTH + 2.5), (0, 1.2, Z_SOUTH - 6.0))
         self.view("paintings", (-3.0, 1.6, -0.5), (HALF_X, 2.2, -6.0), fov=60)
         self.view("bust", (-1.4, 1.7, -10.4), (-4.0, 1.6, -10.0), fov=50)
         self.view("desk", (-1.5, 1.7, 1.0), (4.0, 1.4, Z_SOUTH - 1.0), fov=65)
+        self.view("quiz_door", (1.5, 1.7, QUIZ_DOOR_Z + 3.5), (-HALF_X, 1.8, QUIZ_DOOR_Z), fov=60)
 
     # shell -------------------------------------------------------------------
     def _shell(self):
@@ -377,7 +385,8 @@ class Gallery(SpaceScene):
         for i, z in enumerate((-12.5, -7.5, -2.5, 2.5, 7.5)):
             for wall in ("west", "east"):
                 w = 16 if (i + (wall == "east")) % 2 else 14
-                self._painting(kinds[n], wall, z, 2.4, w, 12)
+                if (wall, z) != ("west", QUIZ_DOOR_Z):  # the quiz door is there
+                    self._painting(kinds[n], wall, z, 2.4, w, 12)
                 n += 1
         for x in (-3.5, 3.5):  # over the mezzanine, on the north wall
             self._painting(kinds[n], "north", x, DECK_H + 1.6, 14, 10)
@@ -508,6 +517,29 @@ class Gallery(SpaceScene):
         # read from the hall (looking +z), so the letters are mirrored in x
         g.extrude(text_rows("PLAZA", mirror=True), {"#": c["gold"]}, at=(-width / 2, 3.5, z - 0.25), plane="xy")
         self.link("plaza_gate", "../plaza#gallery_door", (0, 0, z), yaw=180.0, title="Plaza")
+
+    def _quiz_door(self):
+        # West wall (v0.2 M11.9): a glowing doorway to the quiz hall in a
+        # marble frame, a QUIZ sign over it, facing into the hall (+X).
+        g, c = self.g, self.c
+        x, z = -HALF_X, QUIZ_DOOR_Z
+        z0, z1 = z - 1.0, z + 1.0
+        # The opening: three cubes deep into the wall, its back aglow.
+        g.box((x - 3 * V, 0, z0), (x + 2 * V, 3.0, z1), AIR)  # the wainscot and its rail too
+        g.box((x - 3 * V, 0, z0), (x - 2 * V, 3.0, z1), c["quiz"])
+        g.box((x - 3 * V, 0, z0), (x + 2 * V, V, z1), c["marble"][1])  # threshold
+        for za, zb in ((z0 - 0.375, z0), (z1, z1 + 0.375)):
+            g.box((x, 0, za), (x + 0.25, 3.25, zb), c["marble"][1])
+        g.box((x, 3.0, z0 - 0.375), (x + 0.25, 3.375, z1 + 0.375), c["marble"][0])
+        # The sign, read from the hall (looking -x): letters run along -z.
+        width = text_width("QUIZ") * V
+        g.box((x, 3.5, z - width / 2 - V), (x + 2 * V, 4.375, z + width / 2 + V), c["beam"])
+        g.extrude(text_rows("QUIZ", mirror=True), {"#": c["gold"]}, at=(x + V, 3.625, z - width / 2), plane="zy",
+                  mode="replace")  # inlaid, so no sides to draw
+        self.light("quiz_door_light", (x + 1.4, 3.6, z), type="spot", yaw=90.0, pitch=-50.0, angle=45.0,
+                   range=5.0, energy=2.5, color="#e2dcff")
+        self.link("quiz_gate", "../quiz#entrance", (x + 0.5, 0, z), yaw=90.0, title="Quiz",
+                  size=(2.0, 2.8, 0.8))
 
 
 def main() -> int:

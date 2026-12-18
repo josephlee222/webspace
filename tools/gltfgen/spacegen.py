@@ -486,7 +486,8 @@ def write_space(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tupl
     (not committed). A thumbnail.png in `folder` (build.py shots
     --thumbnails) is listed as the space's thumbnail. A scene with logic
     also gets logic.json (listed as the manifest's "logic") and its
-    logic_files (rules, sounds)."""
+    logic_files (rules, sounds); with check, a logic file already there
+    must match too (a space may commit them)."""
     tris = scene.triangles
     if not tri_range[0] <= tris <= tri_range[1]:
         print(f"{scene.name}: {tris} triangles, outside the {tri_range[0]}-{tri_range[1]} budget", file=sys.stderr)
@@ -524,18 +525,26 @@ def write_space(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tupl
 
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "scene.glb").write_bytes(glb)
+    files = dict(scene.logic_files)
     if logic_text:
-        (folder / m["logic"]).write_text(logic_text, encoding="utf-8", newline="\n")
-    for rel, data in sorted(scene.logic_files.items()):
-        (folder / rel).parent.mkdir(parents=True, exist_ok=True)
-        (folder / rel).write_bytes(data)
+        files[m["logic"]] = logic_text.encode()
+    stale = []
+    for rel, data in sorted(files.items()):
+        path = folder / rel
+        if check and path.exists() and path.read_bytes() != data:
+            stale.append(rel)  # committed logic files must match the generator
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
     if scene.views:
         (folder / "views.json").write_text(json.dumps({"space": folder.name, "views": scene.views}, indent=2) + "\n",
                                            encoding="utf-8", newline="\n")
     target = folder / "space.json"
     if check:
         if not target.exists() or target.read_text(encoding="utf-8") != text:
-            print(f"{scene.name}: space.json is stale; {fix_hint or 'build it again'}", file=sys.stderr)
+            stale.insert(0, "space.json")
+        if stale:
+            print(f"{scene.name}: stale {', '.join(stale)}; {fix_hint or 'build it again'}", file=sys.stderr)
             return 1
     else:
         target.write_text(text, encoding="utf-8", newline="\n")

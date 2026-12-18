@@ -4,7 +4,8 @@ extends Node
 ## WS_pane nodes in the scene and its chunks, fetches each pane's document
 ## (logic.json panes.<name>.document) and the images it shows from the
 ## space's own server, and puts a PaneSurface on every node. The app makes
-## the 2D view for each surface (surface_added) and fills it in.
+## the 2D view for each surface (surface_added) and fills it in. A pane
+## with no node is a sheet only: its document comes once it shows.
 ##
 ## Budget: four times a second the panes on screen within FREEZE_M metres
 ## are ranked by distance and the nearest MAX_LIVE are live (they render
@@ -197,7 +198,8 @@ func update_live() -> void:
 		(ranked[i][1] as PaneSurface).set_live(i < MAX_LIVE)
 
 
-## Makes surfaces for pane nodes that logic.json names.
+## Makes surfaces for pane nodes that logic.json names, and fetches the
+## documents of sheet-only panes that show.
 func _sync() -> void:
 	if logic == null or logic.def == null:
 		return
@@ -210,11 +212,19 @@ func _sync() -> void:
 			waiting.append(n)  # maybe a later logic.json (a reload) names it
 			continue
 		var s := PaneSurface.create(meta.name, meta.size, _texture_size(meta.name, meta.size))
+		var doc: Dictionary = documents.get(meta.name, {}).get("document", {})
+		if doc.has("width"):
+			s.set_design(doc.texture, doc.width)  # a chunk's node for a document already here
 		n.add_child(s)
 		surfaces.append(s)
 		surface_added.emit(s)
 		_fetch_document(meta.name)
 	_nodes = waiting
+	# A pane with no node (a sheet only, such as a quiz's personal answer
+	# sheet) needs its document once it shows.
+	for pane: String in logic.def.panes:
+		if not _fetching.has(pane) and logic.pane_state(pane).visible:
+			_fetch_document(pane)
 
 
 func _texture_size(pane: String, size_m: Vector2) -> Vector2i:
@@ -285,7 +295,7 @@ func _done(gen: int, pane: String, doc: Dictionary, problem: String) -> void:
 	documents[pane] = {document = doc, problem = problem}
 	if doc.has("texture"):
 		for s in surfaces_of(pane):
-			s.set_texture_size(doc.texture)
+			s.set_design(doc.texture, doc.width)
 	document_ready.emit(pane, doc, problem)
 
 

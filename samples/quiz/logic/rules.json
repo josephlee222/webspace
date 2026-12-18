@@ -1,0 +1,821 @@
+{
+  "format": "webspace-rules/1",
+  "vars": {
+    "round": 0,
+    "rounds": 8,
+    "games": 0
+  },
+  "player_vars": {
+    "score": 0,
+    "last": 0
+  },
+  "private": {
+    "game": [],
+    "asked": 0,
+    "correct": "",
+    "correct_text": ""
+  },
+  "private_player_vars": {
+    "answer": "",
+    "gain": 0,
+    "answered_in": 0,
+    "game_no": 0
+  },
+  "data": {
+    "questions": "questions.json"
+  },
+  "timers": [
+    "phase",
+    "question",
+    "refresh"
+  ],
+  "keep_players_seconds": 60,
+  "machines": {
+    "quiz": {
+      "initial": "lobby",
+      "states": {
+        "lobby": {
+          "on_enter": [
+            {
+              "set": "round",
+              "to": 0
+            },
+            {
+              "hide_pane": "question"
+            },
+            {
+              "hide_pane": "results"
+            },
+            {
+              "show_pane": "lobby",
+              "data": {
+                "status": "'Press Start when everyone is here.'",
+                "players": "room.players"
+              }
+            },
+            {
+              "each_player": [
+                {
+                  "hide_pane": "answer",
+                  "to": "player.id"
+                }
+              ]
+            },
+            {
+              "light": "light_a",
+              "on": true
+            },
+            {
+              "light": "light_b",
+              "on": true
+            },
+            {
+              "light": "light_c",
+              "on": true
+            },
+            {
+              "light": "light_d",
+              "on": true
+            }
+          ]
+        },
+        "starting": {
+          "on_enter": [
+            {
+              "add": "games"
+            },
+            {
+              "set": "game",
+              "to": "pick(data.questions, rounds)"
+            },
+            {
+              "set": "round",
+              "to": 0
+            },
+            {
+              "each_player": [
+                {
+                  "set_player": "score",
+                  "to": 0
+                },
+                {
+                  "set_player": "last",
+                  "to": 0
+                },
+                {
+                  "set_player": "game_no",
+                  "to": "games"
+                }
+              ]
+            },
+            {
+              "hide_pane": "results"
+            },
+            {
+              "show_pane": "lobby",
+              "data": {
+                "status": "'Get ready: the first question comes in 5 seconds.'"
+              }
+            },
+            {
+              "set_pane": "scores",
+              "data": {
+                "rows": "ranking('score', 8)"
+              }
+            },
+            {
+              "sound": "fanfare"
+            },
+            {
+              "start_timer": "phase",
+              "seconds": 5
+            }
+          ]
+        },
+        "asking": {
+          "on_enter": [
+            {
+              "add": "round"
+            },
+            {
+              "add": "asked"
+            },
+            {
+              "set": "correct",
+              "to": "game[round - 1].options[game[round - 1].answer].value"
+            },
+            {
+              "set": "correct_text",
+              "to": "game[round - 1].options[game[round - 1].answer].text"
+            },
+            {
+              "hide_pane": "lobby"
+            },
+            {
+              "show_pane": "question",
+              "data": {
+                "number": "round",
+                "of": "rounds",
+                "question": "game[round - 1].question",
+                "options": "game[round - 1].options",
+                "correct": "''",
+                "answered": 0,
+                "players": "room.players"
+              }
+            },
+            {
+              "each_player": [
+                {
+                  "show_pane": "answer",
+                  "to": "player.id",
+                  "data": {
+                    "number": "round",
+                    "of": "rounds",
+                    "question": "game[round - 1].question",
+                    "options": "game[round - 1].options",
+                    "picked": "''",
+                    "correct": "''",
+                    "status": "'Pick an answer before the time runs out.'"
+                  }
+                }
+              ]
+            },
+            {
+              "light": "light_a",
+              "on": true
+            },
+            {
+              "light": "light_b",
+              "on": true
+            },
+            {
+              "light": "light_c",
+              "on": true
+            },
+            {
+              "light": "light_d",
+              "on": true
+            },
+            {
+              "sound": "tick"
+            },
+            {
+              "start_timer": "question",
+              "seconds": 20
+            }
+          ]
+        },
+        "reveal": {
+          "on_enter": [
+            {
+              "stop_timer": "question"
+            },
+            {
+              "set_pane": "question",
+              "data": {
+                "correct": "correct"
+              }
+            },
+            {
+              "light": "light_a",
+              "on": "correct == 'a'"
+            },
+            {
+              "light": "light_b",
+              "on": "correct == 'b'"
+            },
+            {
+              "light": "light_c",
+              "on": "correct == 'c'"
+            },
+            {
+              "light": "light_d",
+              "on": "correct == 'd'"
+            },
+            {
+              "each_player": [
+                {
+                  "add_player": "score",
+                  "by": "player.gain"
+                },
+                {
+                  "set_player": "last",
+                  "to": "player.gain"
+                },
+                {
+                  "set_pane": "answer",
+                  "to": "player.id",
+                  "data": {
+                    "correct": "correct",
+                    "status": "'Right! +' + text(player.gain) + ' points.'"
+                  }
+                },
+                {
+                  "sound": "right",
+                  "to": "player.id"
+                }
+              ],
+              "if": "player.answered_in == asked and player.gain > 0"
+            },
+            {
+              "each_player": [
+                {
+                  "set_player": "last",
+                  "to": 0
+                },
+                {
+                  "set_pane": "answer",
+                  "to": "player.id",
+                  "data": {
+                    "correct": "correct",
+                    "status": "'Not this time: the answer was ' + correct_text + '.'"
+                  }
+                },
+                {
+                  "sound": "wrong",
+                  "to": "player.id"
+                }
+              ],
+              "if": "player.answered_in == asked and player.gain == 0"
+            },
+            {
+              "each_player": [
+                {
+                  "set_player": "last",
+                  "to": 0
+                },
+                {
+                  "set_pane": "answer",
+                  "to": "player.id",
+                  "data": {
+                    "correct": "correct",
+                    "status": "'Too late: the answer was ' + correct_text + '.'"
+                  }
+                }
+              ],
+              "if": "player.answered_in != asked"
+            },
+            {
+              "set_pane": "scores",
+              "data": {
+                "rows": "ranking('score', 8)"
+              }
+            },
+            {
+              "start_timer": "phase",
+              "seconds": 5
+            }
+          ]
+        },
+        "results": {
+          "on_enter": [
+            {
+              "hide_pane": "question"
+            },
+            {
+              "each_player": [
+                {
+                  "hide_pane": "answer",
+                  "to": "player.id"
+                }
+              ]
+            },
+            {
+              "show_pane": "results",
+              "data": {
+                "rows": "ranking('score', 5)",
+                "winner": "''"
+              }
+            },
+            {
+              "if": "room.players > 0",
+              "then": [
+                {
+                  "set_pane": "results",
+                  "data": {
+                    "winner": "ranking('score', 1)[0].name + ' wins with ' + text(ranking('score', 1)[0].value) + ' points!'"
+                  }
+                },
+                {
+                  "chat": "{{ranking('score', 1)[0].name}} wins the quiz with {{ranking('score', 1)[0].value}} points!"
+                }
+              ]
+            },
+            {
+              "set_pane": "scores",
+              "data": {
+                "rows": "ranking('score', 8)"
+              }
+            },
+            {
+              "light": "light_a",
+              "on": true
+            },
+            {
+              "light": "light_b",
+              "on": true
+            },
+            {
+              "light": "light_c",
+              "on": true
+            },
+            {
+              "light": "light_d",
+              "on": true
+            },
+            {
+              "sound": "fanfare"
+            },
+            {
+              "start_timer": "phase",
+              "seconds": 20
+            }
+          ]
+        }
+      }
+    }
+  },
+  "rules": [
+    {
+      "when": "interact",
+      "target": "start",
+      "if": "state.quiz == 'lobby'",
+      "do": [
+        {
+          "chat": "{{player.name}} started the quiz"
+        },
+        {
+          "goto": "starting"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "lobby",
+      "button": "start",
+      "if": "state.quiz == 'lobby'",
+      "do": [
+        {
+          "chat": "{{player.name}} started the quiz"
+        },
+        {
+          "goto": "starting"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "results",
+      "button": "again",
+      "if": "state.quiz == 'results'",
+      "do": [
+        {
+          "chat": "{{player.name}} started another game"
+        },
+        {
+          "goto": "starting"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "button": "answer",
+      "if": "state.quiz == 'asking' and player.answered_in != asked and contains(['a', 'b', 'c', 'd'], event.value)",
+      "do": [
+        {
+          "set_player": "answer",
+          "to": "event.value"
+        },
+        {
+          "set_player": "answered_in",
+          "to": "asked"
+        },
+        {
+          "set_player": "gain",
+          "to": 0
+        },
+        {
+          "if": "event.value == correct",
+          "then": [
+            {
+              "set_player": "gain",
+              "to": "round(500 + 500 * timer.left('question') / 20)"
+            }
+          ]
+        },
+        {
+          "set_pane": "answer",
+          "to": "player.id",
+          "data": {
+            "picked": "event.value",
+            "status": "'Locked in. Waiting for the others…'"
+          }
+        },
+        {
+          "set_pane": "question",
+          "data": {
+            "answered": "players_with('answered_in', asked)"
+          }
+        },
+        {
+          "sound": "tick",
+          "to": "player.id"
+        },
+        {
+          "if": "players_with('answered_in', asked) >= room.players",
+          "then": [
+            {
+              "goto": "reveal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "interact",
+      "target": "answer_a",
+      "if": "state.quiz == 'asking' and player.answered_in != asked and contains(['a', 'b', 'c', 'd'], 'a')",
+      "do": [
+        {
+          "set_player": "answer",
+          "to": "'a'"
+        },
+        {
+          "set_player": "answered_in",
+          "to": "asked"
+        },
+        {
+          "set_player": "gain",
+          "to": 0
+        },
+        {
+          "if": "'a' == correct",
+          "then": [
+            {
+              "set_player": "gain",
+              "to": "round(500 + 500 * timer.left('question') / 20)"
+            }
+          ]
+        },
+        {
+          "set_pane": "answer",
+          "to": "player.id",
+          "data": {
+            "picked": "'a'",
+            "status": "'Locked in. Waiting for the others…'"
+          }
+        },
+        {
+          "set_pane": "question",
+          "data": {
+            "answered": "players_with('answered_in', asked)"
+          }
+        },
+        {
+          "sound": "tick",
+          "to": "player.id"
+        },
+        {
+          "if": "players_with('answered_in', asked) >= room.players",
+          "then": [
+            {
+              "goto": "reveal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "interact",
+      "target": "answer_b",
+      "if": "state.quiz == 'asking' and player.answered_in != asked and contains(['a', 'b', 'c', 'd'], 'b')",
+      "do": [
+        {
+          "set_player": "answer",
+          "to": "'b'"
+        },
+        {
+          "set_player": "answered_in",
+          "to": "asked"
+        },
+        {
+          "set_player": "gain",
+          "to": 0
+        },
+        {
+          "if": "'b' == correct",
+          "then": [
+            {
+              "set_player": "gain",
+              "to": "round(500 + 500 * timer.left('question') / 20)"
+            }
+          ]
+        },
+        {
+          "set_pane": "answer",
+          "to": "player.id",
+          "data": {
+            "picked": "'b'",
+            "status": "'Locked in. Waiting for the others…'"
+          }
+        },
+        {
+          "set_pane": "question",
+          "data": {
+            "answered": "players_with('answered_in', asked)"
+          }
+        },
+        {
+          "sound": "tick",
+          "to": "player.id"
+        },
+        {
+          "if": "players_with('answered_in', asked) >= room.players",
+          "then": [
+            {
+              "goto": "reveal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "interact",
+      "target": "answer_c",
+      "if": "state.quiz == 'asking' and player.answered_in != asked and contains(['a', 'b', 'c', 'd'], 'c')",
+      "do": [
+        {
+          "set_player": "answer",
+          "to": "'c'"
+        },
+        {
+          "set_player": "answered_in",
+          "to": "asked"
+        },
+        {
+          "set_player": "gain",
+          "to": 0
+        },
+        {
+          "if": "'c' == correct",
+          "then": [
+            {
+              "set_player": "gain",
+              "to": "round(500 + 500 * timer.left('question') / 20)"
+            }
+          ]
+        },
+        {
+          "set_pane": "answer",
+          "to": "player.id",
+          "data": {
+            "picked": "'c'",
+            "status": "'Locked in. Waiting for the others…'"
+          }
+        },
+        {
+          "set_pane": "question",
+          "data": {
+            "answered": "players_with('answered_in', asked)"
+          }
+        },
+        {
+          "sound": "tick",
+          "to": "player.id"
+        },
+        {
+          "if": "players_with('answered_in', asked) >= room.players",
+          "then": [
+            {
+              "goto": "reveal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "interact",
+      "target": "answer_d",
+      "if": "state.quiz == 'asking' and player.answered_in != asked and contains(['a', 'b', 'c', 'd'], 'd')",
+      "do": [
+        {
+          "set_player": "answer",
+          "to": "'d'"
+        },
+        {
+          "set_player": "answered_in",
+          "to": "asked"
+        },
+        {
+          "set_player": "gain",
+          "to": 0
+        },
+        {
+          "if": "'d' == correct",
+          "then": [
+            {
+              "set_player": "gain",
+              "to": "round(500 + 500 * timer.left('question') / 20)"
+            }
+          ]
+        },
+        {
+          "set_pane": "answer",
+          "to": "player.id",
+          "data": {
+            "picked": "'d'",
+            "status": "'Locked in. Waiting for the others…'"
+          }
+        },
+        {
+          "set_pane": "question",
+          "data": {
+            "answered": "players_with('answered_in', asked)"
+          }
+        },
+        {
+          "sound": "tick",
+          "to": "player.id"
+        },
+        {
+          "if": "players_with('answered_in', asked) >= room.players",
+          "then": [
+            {
+              "goto": "reveal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "phase",
+      "do": [
+        {
+          "if": "state.quiz == 'results'",
+          "then": [
+            {
+              "goto": "lobby"
+            }
+          ],
+          "else": [
+            {
+              "if": "state.quiz == 'starting' or (state.quiz == 'reveal' and round < rounds)",
+              "then": [
+                {
+                  "goto": "asking"
+                }
+              ],
+              "else": [
+                {
+                  "if": "state.quiz == 'reveal'",
+                  "then": [
+                    {
+                      "goto": "results"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "question",
+      "if": "state.quiz == 'asking'",
+      "do": [
+        {
+          "goto": "reveal"
+        }
+      ]
+    },
+    {
+      "when": "player.join",
+      "do": [
+        {
+          "if": "player.game_no != games",
+          "then": [
+            {
+              "set_player": "score",
+              "to": 0
+            },
+            {
+              "set_player": "last",
+              "to": 0
+            },
+            {
+              "set_player": "game_no",
+              "to": "games"
+            }
+          ]
+        },
+        {
+          "if": "state.quiz == 'asking' and player.answered_in != asked",
+          "then": [
+            {
+              "show_pane": "answer",
+              "to": "player.id",
+              "data": {
+                "number": "round",
+                "of": "rounds",
+                "question": "game[round - 1].question",
+                "options": "game[round - 1].options",
+                "picked": "''",
+                "correct": "''",
+                "status": "'Pick an answer before the time runs out.'"
+              }
+            }
+          ]
+        },
+        {
+          "start_timer": "refresh",
+          "seconds": 0.1
+        }
+      ]
+    },
+    {
+      "when": "player.leave",
+      "do": [
+        {
+          "start_timer": "refresh",
+          "seconds": 0.1
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "refresh",
+      "do": [
+        {
+          "set_pane": "lobby",
+          "data": {
+            "players": "room.players"
+          }
+        },
+        {
+          "set_pane": "question",
+          "data": {
+            "players": "room.players",
+            "answered": "players_with('answered_in', asked)"
+          }
+        },
+        {
+          "set_pane": "scores",
+          "data": {
+            "rows": "ranking('score', 8)"
+          }
+        },
+        {
+          "if": "state.quiz == 'asking' and room.players > 0 and players_with('answered_in', asked) >= room.players",
+          "then": [
+            {
+              "goto": "reveal"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

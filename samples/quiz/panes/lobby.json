@@ -1,0 +1,31 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    3.2,
+    1.8
+  ],
+  "pixels_per_metre": 256,
+  "title": "Quiz night",
+  "blocks": [
+    {
+      "heading": "Quiz night"
+    },
+    {
+      "text": "**{{data.status}}**"
+    },
+    {
+      "text": "8 questions, 20 seconds each. Be right and quick for up to a thousand points. Answer on your sheet or at a column."
+    },
+    {
+      "row": [
+        {
+          "button": "Start the quiz",
+          "name": "start"
+        },
+        {
+          "text": "Players here: **{{data.players}}**"
+        }
+      ]
+    }
+  ]
+}

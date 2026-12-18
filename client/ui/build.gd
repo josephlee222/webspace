@@ -114,6 +114,93 @@ static func section(title: String, children: Array = []) -> VBoxContainer:
 	return add(box, children)
 
 
+## Padding per side from spacing steps (v0.3 M13.1): `spec` is a step name
+## (&"lg") or 1 to 4 names in CSS order ([&"sm", &"lg"]); UiTokens.INSETS.
+static func inset(child: Control, spec: Variant) -> Inset:
+	return Inset.of(child, spec)
+
+
+## Centres `child` in a column capped at a named width (v0.3 M13.2):
+## &"page" 960, &"form" 680, &"narrow" 480 dp, with size-class gutters.
+static func column(child: Control, width_name := &"page") -> ContentColumn:
+	return ContentColumn.of(child, width_name)
+
+
+## Places `c` inside its slot (v0.3 M13.3) instead of filling it: `h` and
+## `v` are &"start", &"center", &"end" or &"fill". Works in boxes, grids,
+## Stack and the kit containers.
+static func align(c: Control, h := &"center", v := &"center") -> Control:
+	c.size_flags_horizontal = _align_flags(h, c.size_flags_horizontal)
+	c.size_flags_vertical = _align_flags(v, c.size_flags_vertical)
+	return c
+
+
+static func _align_flags(where: StringName, old: int) -> int:
+	var keep := old & Control.SIZE_EXPAND
+	match where:
+		&"start":
+			return keep | Control.SIZE_SHRINK_BEGIN
+		&"center":
+			return keep | Control.SIZE_SHRINK_CENTER
+		&"end":
+			return keep | Control.SIZE_SHRINK_END
+		&"fill":
+			return keep | Control.SIZE_FILL
+	push_error("B.align: %s is not start, center, end or fill" % where)
+	return old
+
+
+## Empty space that takes what is left in a row or column, pushing what
+## follows to the far end (v0.3 M13.3).
+static func spacer() -> Control:
+	var c := Control.new()
+	c.name = "Spacer"
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	return c
+
+
+## A fixed gap of one spacing step (UiTokens.INSETS), across and down, for
+## the one place a box's own gap isn't right (v0.3 M13.3).
+static func gap(step := &"md") -> Control:
+	var c := Control.new()
+	c.name = "Gap"
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not UiTokens.INSETS.has(step):
+		push_error("B.gap: no spacing step %s (UiTokens.INSETS)" % step)
+	var d := Ui.dp(UiTokens.INSETS.get(step, 0))
+	c.custom_minimum_size = Vector2(d, d)
+	return c
+
+
+## Children on top of each other (Stack, v0.3 M13.3).
+static func stack(children: Array = []) -> Stack:
+	return add(Stack.new(), children)
+
+
+## Keeps `child` at width / height `ratio` (16.0 / 9.0 for a picture),
+## as large as fits and centred (v0.3 M13.3).
+static func aspect(child: Control, ratio: float) -> AspectRatioContainer:
+	var a := AspectRatioContainer.new()
+	a.ratio = ratio
+	a.stretch_mode = AspectRatioContainer.STRETCH_FIT
+	a.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return add(a, [child] if child else [])
+
+
+## Two parts side by side when the split is wide enough, stacked when not
+## (Split, v0.3 M13.3); `share` is the first part's share of the width.
+static func split(first: Control, second: Control, share := 0.5) -> Split:
+	return Split.of(first, second, share)
+
+
+## One child per size class, the others hidden (SizeSwitch, v0.3 M13.3);
+## a missing medium or expanded one falls back to the smaller one.
+static func by_size(compact: Control, medium: Control = null, expanded: Control = null) -> SizeSwitch:
+	return SizeSwitch.of(compact, medium, expanded)
+
+
 ## Takes the free width (and height with `both`).
 static func expand(c: Control, both := false) -> Control:
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL

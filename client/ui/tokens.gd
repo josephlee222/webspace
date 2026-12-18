@@ -80,6 +80,22 @@ const SIDE_SHEET := 440
 ## sits in the middle instead of spanning the world.
 const BOTTOM_SHEET_MAX := 560
 
+## Padding steps for Inset / B.inset() (v0.3 M13.1), by name: none, xs to
+## xxl as the SPACE_ tokens above, p32 and p40 for page margins.
+const INSETS := {
+	&"none": 0, &"xs": SPACE_XS, &"sm": SPACE_SM, &"md": SPACE_MD, &"lg": SPACE_LG,
+	&"xl": SPACE_XL, &"xxl": SPACE_XXL, &"p32": 32, &"p40": 40,
+}
+## Widths a ContentColumn caps its child at (v0.3 M13.2): page for start
+## pages and lists, form for settings pages and forms, narrow for short
+## dialogs and empty states.
+const COLUMNS := {&"page": 960, &"form": 680, &"narrow": 480}
+## Space a ContentColumn keeps on each side, per size class.
+const GUTTERS: Array[int] = [SPACE_LG, SPACE_XXL, 32]
+## A Split puts its two parts side by side from this width up (its own
+## width, in dp), and stacks them below it.
+const SPLIT_MIN := 600
+
 ## Size classes (UI structure plan, S1): layouts pick by class, never by
 ## pixel width. COMPACT: phones (short side under 600 dp, either way up).
 ## MEDIUM: tablets and narrow windows (under 840 dp wide). EXPANDED: the

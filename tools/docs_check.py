@@ -28,6 +28,7 @@ FOR_LINE = re.compile(r"^\*\*For:\*\* \S")
 
 
 def markdown_files(root: Path) -> list[Path]:
+    root = root.resolve()  # Windows: temp paths can be 8.3 short names until resolved
     out = []
     for p in sorted(root.rglob("*.md")):
         rel = p.relative_to(root).parts
@@ -72,6 +73,7 @@ def anchors(path: Path, cache: dict[Path, set[str]]) -> set[str]:
 
 
 def check_links(root: Path, files: list[Path]) -> list[str]:
+    root = root.resolve()  # Windows: temp paths can be 8.3 short names until resolved
     problems, cache = [], {}
     for f in files:
         for n, line in _prose(f.read_text(encoding="utf-8")):
@@ -92,6 +94,7 @@ def check_links(root: Path, files: list[Path]) -> list[str]:
 
 
 def check_index(root: Path) -> list[str]:
+    root = root.resolve()  # Windows: temp paths can be 8.3 short names until resolved
     docs = root / "docs"
     index = (docs / "README.md").read_text(encoding="utf-8")
     linked = {(docs / t.partition("#")[0]).resolve() for t in re.findall(r"\]\(([^)#\s]+)", index)}
@@ -105,6 +108,7 @@ def check_index(root: Path) -> list[str]:
 
 
 def check_template(root: Path) -> list[str]:
+    root = root.resolve()  # Windows: temp paths can be 8.3 short names until resolved
     problems = []
     for p in sorted((root / "docs").glob("*.md")):
         if p.name == "README.md":
@@ -128,6 +132,7 @@ def check_template(root: Path) -> list[str]:
 
 
 def check_commands(root: Path, files: list[Path], commands: set[str]) -> list[str]:
+    root = root.resolve()  # Windows: temp paths can be 8.3 short names until resolved
     problems = []
     for f in files:
         for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):

@@ -148,7 +148,8 @@ func _bookmark_chip(b: Dictionary) -> Card:
 	chip.add_child(row)
 	var target: String = b.address
 	chip.pressed.connect(model.open.bind(target))
-	chip.long_pressed.connect(func() -> void: _open_menu(chip, {bookmark = true, address = target, title = l.text}))
+	chip.long_pressed.connect(func() -> void:
+		_open_menu(chip, {bookmark = true, address = target, title = l.text, host = b.host, tint = b.tint}))
 	return chip
 
 
@@ -178,12 +179,15 @@ func _recent_card(e: Dictionary) -> Card:
 	card.add_child(box)
 	var target: String = e.address
 	card.pressed.connect(model.open.bind(target))
-	card.long_pressed.connect(func() -> void: _open_menu(card, {bookmark = false, address = target, title = title.text}))
+	card.long_pressed.connect(func() -> void:
+		_open_menu(card, {bookmark = false, address = target, title = title.text, host = e.subtitle,
+			picture = picture.texture, tint = e.tint}))
 	return card
 
 
 ## The card menu: Open, then Rename and Remove for bookmarks or Remove for
-## recent spaces. A popover on desktop, an action sheet on phones.
+## recent spaces. A popover on desktop, an action sheet on phones headed
+## by the space it is about (picture, name, host).
 func _open_menu(at: Control, target: Dictionary) -> void:
 	var items: Array = [{id = &"open", text = "Open", icon = &"external-link"}]
 	if target.bookmark:
@@ -192,6 +196,7 @@ func _open_menu(at: Control, target: Dictionary) -> void:
 	else:
 		items.append({id = &"remove_history", text = "Remove from history", icon = &"trash-2", destructive = true})
 	menu = Menu.make(items, target.title)
+	menu.set_header(target.title, target.host, target.get("picture"), target.tint)
 	menu.picked.connect(_on_menu.bind(target))
 	menu.open_at(at)
 

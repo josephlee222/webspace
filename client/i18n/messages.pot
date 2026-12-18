@@ -103,7 +103,7 @@ msgstr ""
 msgid "About this avatar"
 msgstr ""
 
-#: screens/address/address_screen.gd:35 screens/site/site_screen.gd:52 screens/site/site_screen.gd:55 screens/start/start_screen.gd:55
+#: screens/address/address_screen.gd:38 screens/site/site_screen.gd:52 screens/site/site_screen.gd:55 screens/start/start_screen.gd:55
 msgid "Address"
 msgstr ""
 
@@ -189,7 +189,7 @@ msgstr ""
 msgid "Bookmark added"
 msgstr ""
 
-#: screens/start/start_screen.gd:209 hud/browser_shell.gd:122
+#: screens/start/start_screen.gd:214 hud/browser_shell.gd:122
 msgid "Bookmark removed"
 msgstr ""
 
@@ -217,7 +217,7 @@ msgstr ""
 msgid "Can't reach the server"
 msgstr ""
 
-#: screens/address/address_screen.gd:42 screens/start/start_screen.gd:219 ui/kit/dialog.gd:45
+#: screens/address/address_screen.gd:45 screens/start/start_screen.gd:224 ui/kit/dialog.gd:45
 msgid "Cancel"
 msgstr ""
 
@@ -239,7 +239,7 @@ msgstr ""
 msgid "Chat"
 msgstr ""
 
-#: hud/chat/chat_panel.gd:289
+#: hud/chat/chat_panel.gd:286
 msgid "Chat (Enter)"
 msgstr ""
 
@@ -889,7 +889,7 @@ msgstr ""
 msgid "Muted"
 msgstr ""
 
-#: screens/avatar_import/avatar_import_screen.gd:69 screens/start/start_screen.gd:218
+#: screens/avatar_import/avatar_import_screen.gd:69 screens/start/start_screen.gd:223
 msgid "Name"
 msgstr ""
 
@@ -982,7 +982,7 @@ msgstr ""
 msgid "On mobile data, spaces over 20 MB show their size first"
 msgstr ""
 
-#: app/app_panes.gd:50 screens/history/history_screen.gd:115 screens/start/start_screen.gd:58 screens/start/start_screen.gd:188
+#: app/app_panes.gd:50 screens/history/history_screen.gd:115 screens/start/start_screen.gd:58 screens/start/start_screen.gd:192
 msgid "Open"
 msgstr ""
 
@@ -1043,7 +1043,7 @@ msgstr ""
 msgid "Paused until you choose · step back to stay here"
 msgstr ""
 
-#: app/commands.gd:23 hud/chat/chat_panel.gd:295 hud/chat/chat_panel.gd:299 hud/chat/people_sheet.gd:17
+#: app/commands.gd:23 hud/chat/chat_panel.gd:292 hud/chat/chat_panel.gd:296 hud/chat/people_sheet.gd:17
 msgid "People here"
 msgstr ""
 
@@ -1135,23 +1135,23 @@ msgstr ""
 msgid "Reload"
 msgstr ""
 
-#: screens/menu/menu_model.gd:67 screens/start/start_screen.gd:191 hud/space_toolbar.gd:127
+#: screens/menu/menu_model.gd:67 screens/start/start_screen.gd:195 hud/space_toolbar.gd:127
 msgid "Remove bookmark"
 msgstr ""
 
-#: screens/history/history_screen.gd:116 screens/history/history_screen.gd:124 screens/history/history_screen.gd:127 screens/start/start_screen.gd:193
+#: screens/history/history_screen.gd:116 screens/history/history_screen.gd:125 screens/history/history_screen.gd:128 screens/start/start_screen.gd:197
 msgid "Remove from history"
 msgstr ""
 
-#: screens/start/start_screen.gd:212
+#: screens/start/start_screen.gd:217
 msgid "Removed from history"
 msgstr ""
 
-#: screens/start/start_screen.gd:190
+#: screens/start/start_screen.gd:194
 msgid "Rename"
 msgstr ""
 
-#: screens/start/start_screen.gd:217
+#: screens/start/start_screen.gd:222
 msgid "Rename bookmark"
 msgstr ""
 
@@ -1227,7 +1227,7 @@ msgstr ""
 msgid "Saturday"
 msgstr ""
 
-#: screens/start/start_screen.gd:220
+#: screens/start/start_screen.gd:225
 msgid "Save"
 msgstr ""
 
@@ -1540,7 +1540,7 @@ msgstr ""
 msgid "Tuesday"
 msgstr ""
 
-#: screens/address/address_screen.gd:34 screens/start/start_screen.gd:53
+#: screens/address/address_screen.gd:37 screens/start/start_screen.gd:53
 msgid "Type a space address"
 msgstr ""
 
@@ -1564,7 +1564,7 @@ msgstr ""
 msgid "UI size"
 msgstr ""
 
-#: screens/start/start_screen.gd:209 hud/browser_shell.gd:122
+#: screens/start/start_screen.gd:214 hud/browser_shell.gd:122
 msgid "Undo"
 msgstr ""
 
@@ -1733,7 +1733,7 @@ msgstr ""
 msgid "“{address}” isn't a space address. Type one like example.com/plaza, or pick from your bookmarks."
 msgstr ""
 
-#: hud/chat/chat_panel.gd:344
+#: hud/chat/chat_panel.gd:341
 #, c-format
 msgid "● %d here"
 msgstr ""

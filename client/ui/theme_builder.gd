@@ -396,8 +396,13 @@ func _panels() -> void:
 	# The phone chat history (P1): a sheet-coloured panel on the left.
 	_panel(&"HistoryPanel", _edge(_shadow(
 		_flat(_c(&"sheet"), UiTokens.RADIUS_SHEET, [UiTokens.SPACE_LG, UiTokens.SPACE_XS, UiTokens.SPACE_XS, UiTokens.SPACE_SM]), UiTokens.SHADOW_SHEET)))
-	_panel(&"Sheet", _edge(_shadow(
-		_flat(_c(&"sheet"), UiTokens.RADIUS_SHEET, [UiTokens.SPACE_XL, UiTokens.SPACE_LG, UiTokens.SPACE_XL, UiTokens.SPACE_XL]), UiTokens.SHADOW_SHEET)))
+	var sheet_pad := [UiTokens.SPACE_XL, UiTokens.SPACE_LG, UiTokens.SPACE_XL, UiTokens.SPACE_XL]
+	_panel(&"Sheet", _edge(_shadow(_flat(_c(&"sheet"), UiTokens.RADIUS_SHEET, sheet_pad), UiTokens.SHADOW_SHEET)))
+	# A Sheet along the bottom edge: square where it meets the screen.
+	var bottom_sheet := _edge(_shadow(_flat(_c(&"sheet"), UiTokens.RADIUS_SHEET, sheet_pad), UiTokens.SHADOW_SHEET))
+	bottom_sheet.corner_radius_bottom_left = 0
+	bottom_sheet.corner_radius_bottom_right = 0
+	_panel(&"BottomSheet", bottom_sheet)
 	# Dialog cards and action sheets: sheet colour, a little more padding.
 	_panel(&"DialogPanel", _edge(_shadow(_flat(_c(&"sheet"), UiTokens.RADIUS_SHEET, UiTokens.SPACE_XXL), UiTokens.SHADOW_SHEET)))
 	var action_pad := [UiTokens.SPACE_SM, UiTokens.SPACE_MD, UiTokens.SPACE_SM, UiTokens.SPACE_XL]

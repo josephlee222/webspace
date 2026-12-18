@@ -9,6 +9,10 @@ extends PanelContainer
 ## bottom sheet. Its top row is a SheetHeader (`header`). With `fit_to` a
 ## sheet is only as tall as its content needs: a bottom sheet up to
 ## `sheet_fraction`, a side panel a floating card up to the full height.
+##
+## A bottom sheet is attached to the screen's bottom edge: it reaches past
+## the safe area to the edge (square corners there), and its contents stay
+## above the gesture bar (EdgeInset).
 
 signal closed
 
@@ -42,6 +46,9 @@ var header: SheetHeader
 var title_label: Label
 var close_button: IconButton
 var content: VBoxContainer
+## Pads the contents clear of the gesture bar while the sheet is along the
+## bottom edge.
+var edge_inset: EdgeInset
 var _compact := false
 var _closing := false  # sliding out: no longer counts as open
 var _refit_queued := false
@@ -58,7 +65,9 @@ func _init() -> void:
 	title_label = header.title_label
 	close_button = header.close_button
 	content = B.named(B.expand(B.vbox(), true), "Content")
-	add_child(B.vbox(&"", [header, content]))
+	edge_inset = EdgeInset.wrap(B.vbox(&"", [header, content]))
+	edge_inset.changed.connect(_place)
+	add_child(edge_inset)
 
 
 func _ready() -> void:
@@ -132,17 +141,25 @@ func _place() -> void:
 	_compact = Ui.is_compact(get_viewport())
 	var m := Ui.dp(UiTokens.SPACE_MD)
 	var area := get_parent_area_size() if get_parent() else Vector2(1280.0, 600.0)
+	var bottom := current_edge() == Edge.BOTTOM
+	var attached := EdgeInset.BOTTOM if bottom else 0
+	if edge_inset.edges != attached:
+		edge_inset.edges = attached
+	# Square corners where it meets the screen's edge.
+	theme_type_variation = &"BottomSheet" if bottom else &"Sheet"
 	match current_edge():
 		Edge.BOTTOM:
+			# Past the safe area to the edge; the contents keep above it.
+			var under := edge_inset.insets.w
 			set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-			var h := minf(area.y * sheet_fraction, _fitted_height())
+			var h := minf(area.y * sheet_fraction + under, _fitted_height())
 			var side := 0.0
 			if bottom_max_width > 0.0:
 				side = maxf(0.0, (area.x - Ui.dp(bottom_max_width)) * 0.5)
 			offset_left = side
 			offset_right = -side
-			offset_top = -h
-			offset_bottom = 0
+			offset_top = under - h
+			offset_bottom = under
 		_:
 			var left := current_edge() == Edge.LEFT
 			var h := _fitted_height()
@@ -158,8 +175,8 @@ func _place() -> void:
 	Motion.moved_rest(self)  # a slide in progress ends here, not at the old place
 
 
-## The height `fit_to` asks for: the sheet's own minimum (header, padding)
-## plus the content's. INF without `fit_to`.
+## The height `fit_to` asks for: the sheet's own minimum (header, padding,
+## the gesture-bar inset) plus the content's. INF without `fit_to`.
 func _fitted_height() -> float:
 	if not fit_to:
 		return INF

@@ -52,7 +52,7 @@ func _init() -> void:
 	name = "Dialog"
 	_column = VBoxContainer.new()
 	_column.theme_type_variation = &"LooseVBox"
-	panel.add_child(_column)
+	edge_inset.add_child(_column)
 	title_label = Text.title("")
 	title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_column.add_child(title_label)

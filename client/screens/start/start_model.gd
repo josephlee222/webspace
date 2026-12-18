@@ -29,7 +29,7 @@ func bookmarks() -> Array:
 	var out := []
 	for b: Dictionary in places.bookmarks():
 		out.append({address = b.address, title = b.title if b.title != "" else Places.host_of(b.address),
-			tint = Places.tint(b.address)})
+			host = Places.host_of(b.address), tint = Places.tint(b.address)})
 	return out
 
 

@@ -3,8 +3,9 @@ extends Screen
 ## The phone's address and menu sheet (plan M6.11; a Screen since S3): the
 ## title pill opens it to type an address (full width, with suggestions),
 ## and the ⋯ button opens it for the commands that do not fit the compact
-## bar. It covers the top of the screen over a dimmed world; Cancel, Back
-## or a tap outside closes it.
+## bar. It covers the top of the screen over a dimmed world, attached to
+## the top edge and both sides (past the safe area, its contents inside
+## it); Cancel, Back or a tap outside closes it.
 ##
 ## Router.open(&"address", {address = "...", typing = true}): with typing
 ## the field takes focus and the keyboard comes up; from ⋯ it does not.
@@ -13,6 +14,8 @@ var field: TextField
 var panel: PanelContainer
 var chips: HFlowContainer
 var suggest: SuggestList
+## Keeps the rows clear of the notch and rounded corners.
+var edge_inset: EdgeInset
 var _chip_buttons := {}  # id -> IconButton
 
 
@@ -59,10 +62,14 @@ func build() -> void:
 	suggest.load_thumb = AddressModel.load_thumb
 	suggest.attach(field.edit, AddressModel.suggest)
 	suggest.chosen.connect(_submit)
-	panel = B.card(B.vbox(&"", [B.hbox(&"", [B.expand(field), cancel]), suggest, chips]), &"TopSheet")
+	var rows := B.vbox(&"", [B.hbox(&"", [B.expand(field), cancel]), suggest, chips])
+	edge_inset = EdgeInset.wrap(rows, EdgeInset.LEFT | EdgeInset.TOP | EdgeInset.RIGHT)
+	panel = B.card(edge_inset, &"TopSheet")
 	add_child(panel)
-	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE)
+	panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	panel.minimum_size_changed.connect(_fit_panel)
+	edge_inset.changed.connect(_fit_panel)
+	_fit_panel()
 	Bind.changed(self, model, _render)
 
 
@@ -82,9 +89,15 @@ func leave() -> void:
 	suggest.close()
 
 
-## A Control grows with its minimum but never shrinks back by itself:
-## keep the sheet as tall as its rows, so it closes up with the list.
+## Out to the screen's top and side edges, past the safe area (the
+## contents are padded back inside it). A Control grows with its minimum
+## but never shrinks back by itself: keep the sheet as tall as its rows,
+## so it closes up with the list.
 func _fit_panel() -> void:
+	var out := edge_inset.insets
+	panel.offset_left = -out.x
+	panel.offset_right = out.z
+	panel.offset_top = -out.y
 	panel.offset_bottom = panel.offset_top + panel.get_combined_minimum_size().y
 
 

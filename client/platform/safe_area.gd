@@ -6,6 +6,14 @@ extends Control
 ## always report). Put HUD controls inside it and anchor them as usual.
 ##
 ## Recomputed whenever the window size or orientation changes.
+##
+## Panels attached to a screen edge (bottom sheets, action sheets, the
+## phone address sheet) reach past these insets to the edge itself and pad
+## their contents by them instead: `insets_of()` gives the insets for any
+## control under a SafeArea, however deep, and `changed` says when they move.
+
+## The insets changed (rotation, split screen, the cutout moving sides).
+signal changed
 
 ## Minimum inset on touch devices, in UI pixels, for rounded corners.
 @export var mobile_min_margin := 24.0
@@ -22,14 +30,42 @@ func _ready() -> void:
 
 
 func refresh() -> void:
-	if not Platform.is_mobile():
-		margins = Vector4.ZERO  # desktop windows: the work area is not our concern
-	else:
-		margins = _mobile()
-	offset_left = margins.x
-	offset_top = margins.y
-	offset_right = -margins.z
-	offset_bottom = -margins.w
+	# Desktop windows: the work area is not our concern.
+	apply(_mobile() if Platform.is_mobile() else Vector4.ZERO)
+
+
+## Insets the area by `m` (UI pixels: left, top, right, bottom) and tells
+## edge-attached panels when they moved. Tests and the screen catalog call
+## it to stand in for a phone's cutouts.
+func apply(m: Vector4) -> void:
+	var moved := m != margins
+	margins = m
+	offset_left = m.x
+	offset_top = m.y
+	offset_right = -m.z
+	offset_bottom = -m.w
+	if moved:
+		changed.emit()
+
+
+## The nearest SafeArea above `node`, or null.
+static func around(node: Node) -> SafeArea:
+	var n := node.get_parent() if node else null
+	while n:
+		if n is SafeArea:
+			return n
+		n = n.get_parent()
+	return null
+
+
+## The insets between `node` and the screen edges, in UI pixels (x = left,
+## y = top, z = right, w = bottom): the margins of the SafeArea it sits in,
+## at any depth, or zero outside one. A full-rect control under it is that
+## far from each edge, so an edge-attached panel grows by them to reach the
+## edge.
+static func insets_of(node: Node) -> Vector4:
+	var sa := around(node)
+	return sa.margins if sa else Vector4.ZERO
 
 
 func _mobile() -> Vector4:

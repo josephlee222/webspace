@@ -35,3 +35,27 @@ func test_rules_fire_and_comments_do_not() -> void:
 	assert_false(Array(problems).any(func(p: String) -> bool: return p.contains("color_literal")), "allowed")
 	for f in ["views/page.gd", "kit/widget.gd"]:
 		DirAccess.remove_absolute(dir.path_join(f))
+
+
+## Godot runs a parent's _init() only through super(): a subclass that
+## skips it loses the parent's set-up (TitlePill lost Card's focus mode).
+func test_subclass_init_must_call_super() -> void:
+	var dir := OS.get_cache_dir().path_join("webspace-arch-init-%d" % Time.get_ticks_usec())
+	DirAccess.make_dir_recursive_absolute(dir.path_join("views"))
+	DirAccess.make_dir_recursive_absolute(dir.path_join("kit"))
+	var files := {
+		"kit/base.gd": "class_name FakeBase\nextends Control\nfunc _init() -> void:\n\tfocus_mode = FOCUS_ALL\n",
+		"views/skips.gd": "extends FakeBase\nfunc _init() -> void:\n\tname = \"Skips\"\n",
+		"views/calls.gd": "extends FakeBase\nfunc _init() -> void:\n\t# set-up first\n\tsuper()\n\tname = \"Calls\"\n",
+		"views/plain.gd": "extends Control\nfunc _init() -> void:\n\tname = \"Plain\"\n",
+	}
+	for f: String in files:
+		var file := FileAccess.open(dir.path_join(f), FileAccess.WRITE)
+		file.store_string(files[f])
+		file.close()
+	var found := ArchLint.scan([dir.path_join("views")], dir.path_join("kit"))
+	assert_eq(found.get(dir.path_join("views/skips.gd"), {}).get("skips_parent_init"), [2])
+	assert_false(found.has(dir.path_join("views/calls.gd")), "super() first, after a comment")
+	assert_false(found.has(dir.path_join("views/plain.gd")), "engine parents are not ours")
+	for f: String in files:
+		DirAccess.remove_absolute(dir.path_join(f))

@@ -13,6 +13,12 @@ extends Control
 enum Fit { COVER, CONTAIN }
 
 const MASK := preload("res://ui/kit/rounded_mask.gdshader")
+## Covers: how much darker the ground and lighter the letter than the tint,
+## and the letter's height as a share of the box (at most this many dp).
+const COVER_SHADE := 0.5
+const COVER_LIGHT := 0.25
+const COVER_LETTER := 0.42
+const COVER_LETTER_MAX_DP := 56.0
 
 ## Corner radius in dp.
 @export var radius_dp := float(UiTokens.RADIUS_LG):
@@ -62,6 +68,14 @@ var fallback_icon_dp := 0.0:
 var fallback_icon_color := Color(0, 0, 0, 0):
 	set(v):
 		fallback_icon_color = v
+		queue_redraw()
+
+## A cover instead of the fallback icon (v0.3 P3): the first letter of a
+## place's title over a deep shade of its tint, in the tint itself. Empty
+## for the icon.
+var initial := "":
+	set(v):
+		initial = v.strip_edges().left(1).to_upper()
 		queue_redraw()
 
 var _skeleton: Skeleton
@@ -127,10 +141,18 @@ func picture_rects() -> Array[Rect2]:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), tint if tint.a > 0.0 else Ui.color(&"raised"))
+	var base := tint if tint.a > 0.0 else Ui.color(&"raised")
+	var cover := texture == null and not loading and initial != ""
+	draw_rect(Rect2(Vector2.ZERO, size), base.darkened(COVER_SHADE) if cover else base)
 	if texture:
 		var r := picture_rects()
 		draw_texture_rect_region(texture, r[0], r[1])
+	elif cover:
+		var font := get_theme_font(&"font", &"TitleLabel")
+		var px := int(minf(size.y * COVER_LETTER, Ui.dp(COVER_LETTER_MAX_DP)))
+		var w := font.get_string_size(initial, HORIZONTAL_ALIGNMENT_LEFT, -1, px)
+		var at := Vector2((size.x - w.x) * 0.5, (size.y - font.get_height(px)) * 0.5 + font.get_ascent(px))
+		draw_string(font, at.round(), initial, HORIZONTAL_ALIGNMENT_LEFT, -1, px, base.lightened(COVER_LIGHT))
 	elif not loading and fallback_icon != &"":
 		# Two sizes only, so the icon cache stays small.
 		var dp := fallback_icon_dp if fallback_icon_dp > 0.0 else (24.0 if minf(size.x, size.y) < Ui.dp(120) else 40.0)

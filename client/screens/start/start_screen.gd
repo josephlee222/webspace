@@ -11,15 +11,19 @@ extends Screen
 
 ## Bookmark dot, recent card pictures and the sample button, dp.
 const DOT_DP := 32.0
-const PICTURE_DP := 150.0
+const PICTURE_DP := 104.0
 const PICTURE_COMPACT_DP := 94.0
 const SAMPLE_DP := 56.0
-## The column's widest, the page padding, and the width under which Recent
-## shows 2 columns instead of 4, dp.
-const COLUMN_DP := 1040.0
-const PAD_DP := 40.0
-const PAD_COMPACT_DP := 20.0
+## The Continue card's picture (16:9), dp: wide screens, phones.
+const CONTINUE_DP := Vector2(300.0, 168.0)
+const CONTINUE_COMPACT_DP := Vector2(112.0, 72.0)
+## Recent shows 2 columns under NARROW_DP, 5 from WIDE_DP, else 4 (the
+## page column's width, dp).
 const NARROW_DP := 640.0
+const WIDE_DP := 880.0
+## Narrower than this (dp), the Continue card drops its Open button: the
+## card itself opens the space.
+const CONTINUE_BUTTON_DP := 380.0
 
 var page: PanelContainer
 var address: TextField
@@ -30,11 +34,19 @@ var bookmarks_box: VBoxContainer
 var bookmarks_flow: HFlowContainer
 var recent_grid: GridContainer
 var recent_empty: EmptyState
+## The last space, big, with Open (D1): hidden with no history.
+var continue_card: Card
+var continue_picture: Thumbnail
+var continue_title: Label
+var continue_where: Label
+var continue_caption: Label
+var continue_open: Button
+var _continue_address := ""
 var sample_button: Button
 ## The open card menu (a popover or action sheet), if any.
 var menu: Menu
 var _column: VBoxContainer
-var _margin: MarginContainer
+var _inset: Inset
 
 
 func make_model() -> ScreenModel:
@@ -73,10 +85,11 @@ func build() -> void:
 	sample_button.focus_mode = Control.FOCUS_ALL
 	sample_button.custom_minimum_size.y = Ui.dp(SAMPLE_DP)
 
-	_column = B.vbox(&"", [head, address, bookmarks_box, recent_box, sample_button])
-	_column.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_margin = B.pad(&"Pad40", _column)
-	page = B.named(B.card(B.scroll(_margin), &"Page"), "Page")
+	_build_continue()
+	_column = B.vbox(&"", [head, address, continue_card, bookmarks_box, recent_box, sample_button])
+	# One centred column, as wide as a page gets (D1), padded top and bottom.
+	_inset = B.inset(B.column(_column, &"page"), [&"p40", &"none"])
+	page = B.named(B.card(B.scroll(_inset), &"Page"), "Page")
 	add_child(page)
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	suggest = SuggestList.new()
@@ -95,6 +108,40 @@ func build() -> void:
 
 func enter(_args: Dictionary) -> void:
 	refresh()
+
+
+## The Continue card: the last space's picture, name and where it is, and
+## Open. The whole card opens it too.
+func _build_continue() -> void:
+	continue_picture = B.named(Thumbnail.new(), "Picture") as Thumbnail
+	continue_caption = Text.caption("Continue where you left off")
+	continue_title = B.named(Text.title(""), "Title")
+	continue_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # a space's name
+	continue_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	continue_where = B.named(Text.line("", &"CaptionLabel"), "Where")
+	continue_where.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	continue_where.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var open := B.named(B.button("Open", &"AccentButton", func() -> void: _continue()), "Open") as Button
+	open.focus_mode = Control.FOCUS_ALL
+	continue_open = open
+	var words := B.expand(B.vbox(&"Tight", [continue_caption, continue_title, continue_where]))
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	var row := B.hbox(&"Loose", [continue_picture, words, B.align(open, &"end", &"center")])
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The card's tooltip is the address (data); its caption and button are
+	# ours, so they still translate.
+	continue_card = B.named(B.data(B.add(Card.new(), [B.inset(row, &"md")])), "Continue") as Card
+	for ours: Control in [continue_caption, open]:
+		ours.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_ALWAYS
+	continue_card.pressed.connect(_continue)
+	for c: Control in [words, continue_picture]:
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _continue() -> void:
+	if _continue_address != "":
+		Motion.hero_from(continue_picture)
+		model.open(_continue_address)
 
 
 func _section_head(title: String, trailing: Control = null) -> HBoxContainer:
@@ -119,11 +166,27 @@ func refresh() -> void:
 	recent_empty.visible = recent.is_empty()
 	for e: Dictionary in recent:
 		recent_grid.add_child(_recent_card(e))
+	_fill_continue(recent[0] if not recent.is_empty() else {})
+
+
+func _fill_continue(e: Dictionary) -> void:
+	continue_card.visible = not e.is_empty()
+	_continue_address = e.get("address", "")
+	if e.is_empty():
+		return
+	continue_title.text = e.title
+	continue_where.text = "%s · %s" % [e.subtitle, e.when]
+	continue_card.tooltip_text = e.address
+	continue_picture.tint = e.tint
+	continue_picture.initial = e.title
+	continue_picture.texture = null
+	continue_picture.loading = e.thumbnail != ""
+	model.load_thumbnail(e.thumbnail, continue_picture.loaded)
 
 
 ## Cards fade in and rise, 30 ms apart (motion spec: app start).
 func appear() -> void:
-	rise_in(bookmarks_flow.get_children() + recent_grid.get_children())
+	rise_in([continue_card] + bookmarks_flow.get_children() + recent_grid.get_children())
 
 
 func focus_address() -> void:
@@ -162,6 +225,7 @@ func _recent_card(e: Dictionary) -> Card:
 	# decodes (on a worker thread), with a pulsing placeholder meanwhile.
 	var picture := B.named(Thumbnail.make(e.tint), "Picture") as Thumbnail
 	picture.top_only = true
+	picture.initial = e.title  # a cover until (or unless) a picture arrives
 	picture.custom_minimum_size.y = Ui.dp(PICTURE_COMPACT_DP if Ui.is_compact(get_viewport()) else PICTURE_DP)
 	picture.loading = e.thumbnail != ""
 	model.load_thumbnail(e.thumbnail, func(tex: Texture2D) -> void:
@@ -240,20 +304,24 @@ func _submit(text: String) -> void:
 	model.open(text)
 
 
-## One column up to COLUMN_DP wide, centred; 2 recent columns on phones and
-## narrow windows, 4 otherwise.
+## One centred column at most a page wide (ContentColumn); Recent has 2
+## columns on phones and narrow windows, 5 when the column is full width,
+## else 4. The Continue card's picture shrinks on phones.
 func _layout() -> void:
 	var compact := Ui.is_compact(get_viewport())
-	var pad := Ui.dp(PAD_COMPACT_DP if compact else PAD_DP)
-	_margin.theme_type_variation = &"Pad20" if compact else &"Pad40"
+	_inset.set_sides([&"xl", &"none"] if compact else [&"p40", &"none"])
 	_column.theme_type_variation = &"RoomyVBox" if compact else &"WideVBox"
-	# Our own width (the screen fills its host whatever the page's minimum
-	# size, so after a rotation to portrait it is already the new width).
-	var width := size.x
-	_column.custom_minimum_size.x = minf(maxf(width - pad * 2.0, 0.0), Ui.dp(COLUMN_DP))
-	# Columns follow the width we get (a narrow desktop window or a split
-	# screen is not "compact" but still has no room for 4 cards).
-	recent_grid.columns = 2 if compact or width < Ui.dp(NARROW_DP) else 4
+	# Columns follow the width the column gets (a narrow desktop window or a
+	# split screen is not "compact" but still has no room for 4 cards).
+	var column := minf(size.x, Ui.dp(UiTokens.COLUMNS.page))
+	if compact or column < Ui.dp(NARROW_DP):
+		recent_grid.columns = 2
+	else:
+		recent_grid.columns = 5 if column >= Ui.dp(WIDE_DP) else 4
+	var small := compact or column < Ui.dp(NARROW_DP)
+	continue_picture.custom_minimum_size = Ui.dp_size(CONTINUE_COMPACT_DP if small else CONTINUE_DP)
+	continue_caption.text = "Continue" if small else "Continue where you left off"
+	continue_open.visible = size.x >= Ui.dp(CONTINUE_BUTTON_DP)
 
 
 ## Places changed: rebuilt now while shown, else on the next open.

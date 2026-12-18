@@ -12,11 +12,15 @@ extends Screen
 
 var field: TextField
 var panel: PanelContainer
-var chips: HFlowContainer
+## The commands as a grid of icon tiles, three a row (P1); ones that can't
+## run now are left out rather than greyed.
+var chips: GridContainer
 var suggest: SuggestList
 ## Keeps the rows clear of the notch and rounded corners.
 var edge_inset: EdgeInset
 var _chip_buttons := {}  # id -> IconButton
+
+const TILE_COLUMNS := 3
 
 
 func make_model() -> ScreenModel:
@@ -45,11 +49,13 @@ func build() -> void:
 	var cancel := B.named(B.button("Cancel", &"TextButton", close), "Cancel") as Button
 	cancel.focus_mode = Control.FOCUS_ALL
 	B.width(cancel, UiTokens.MIN_TOUCH)
-	chips = B.named(B.flow(), "Commands")
+	chips = B.named(B.grid(TILE_COLUMNS), "Commands")
 	for c: Array in AddressModel.COMMANDS:
 		var id: StringName = c[0]
 		var b := IconButton.make(c[1], c[2], _run.bind(id), c[2])
 		b.style = &"ChipButton"
+		b.stacked = true
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.name = String(id).capitalize()
 		chips.add_child(b)
 		_chip_buttons[id] = b
@@ -107,7 +113,9 @@ func chip(id: StringName) -> IconButton:
 
 func _render() -> void:
 	for id: StringName in _chip_buttons:
-		(_chip_buttons[id] as IconButton).disabled = not model.is_enabled(id)
+		var on: bool = model.is_enabled(id)
+		(_chip_buttons[id] as IconButton).disabled = not on
+		(_chip_buttons[id] as IconButton).visible = on
 
 
 func _run(id: StringName) -> void:

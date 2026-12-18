@@ -16,6 +16,13 @@ const WORLD_LINES_COMPACT := 3
 ## Seconds without news before the lines fade.
 const FADE_AFTER := 10.0
 const FADE_AFTER_COMPACT := 6.0
+## The soft shade behind the lines (review B2): its strongest alpha, on the
+## side the lines start from, fading out towards their ends; how far it
+## reaches past the lines.
+const BACKDROP_ALPHA := 0.6
+## Share of the width at full strength before the fade to the end.
+const BACKDROP_SOLID := 0.5
+const BACKDROP_PAD_DP := float(UiTokens.SPACE_MD)
 
 var box: VBoxContainer
 var input: TextField
@@ -29,6 +36,9 @@ var docked := false:
 		_sync_input()
 ## The Enter keycap shown in the docked bar at rest.
 var enter_cap: KeyCap
+## How bright the world behind is, 0 (night) to 1 (day): the backdrop
+## behind the lines is as strong (set_world_light).
+var world_light := 1.0
 
 var _idle := 0.0
 
@@ -38,6 +48,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box = B.named(B.vbox(), "Log")
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.resized.connect(queue_redraw)
 	add_child(box)
 	# Enter sends through the field's action (an empty line closes it).
 	input = B.named(TextField.new(), "Input")
@@ -79,6 +90,7 @@ func clear() -> void:
 	for c in box.get_children():
 		box.remove_child(c)
 		c.queue_free()
+	queue_redraw()
 
 
 func set_compact(on: bool) -> void:
@@ -122,14 +134,66 @@ func _sync_input() -> void:
 ## Full strength again; fades after FADE_AFTER without news.
 func wake() -> void:
 	_idle = 0.0
-	box.modulate.a = 1.0
+	_set_strength(1.0)
+
+
+## The world behind got brighter or darker (SpaceEnvironment's darkness,
+## turned round by HudController): white outlined text needs the backdrop
+## on a bright day and hardly at night.
+func set_world_light(amount: float) -> void:
+	world_light = clampf(amount, 0.0, 1.0)
+	queue_redraw()
 
 
 func _process(delta: float) -> void:
 	if input.edit.has_focus() or not is_visible_in_tree():
 		return  # typing, or hidden behind the phone's chat bar
 	_idle += delta
-	box.modulate.a = clampf(1.0 - (_idle - (FADE_AFTER_COMPACT if compact else FADE_AFTER)), 0.0, 1.0)
+	_set_strength(clampf(1.0 - (_idle - (FADE_AFTER_COMPACT if compact else FADE_AFTER)), 0.0, 1.0))
+
+
+func _set_strength(alpha: float) -> void:
+	if box.modulate.a != alpha:
+		box.modulate.a = alpha
+		queue_redraw()
+
+
+## Draws under the lines (a container draws before its children): a shade
+## from the start side, where the lines begin, fading out towards their
+## ends and above the top line, so it has no edge to read as a panel.
+func _draw() -> void:
+	var alpha := BACKDROP_ALPHA * world_light * box.modulate.a
+	if alpha <= 0.0 or box.get_child_count() == 0 or box.size.y <= 0.0:
+		return
+	var pad := Ui.dp(BACKDROP_PAD_DP)
+	var rect := Rect2(box.position, box.size).grow(pad)
+	var shade := Ui.color(&"overlay")
+	shade.a = alpha
+	var clear := shade
+	clear.a = 0.0
+	# Columns: full strength over the start share, then a fade to the end
+	# (mirrored right to left); rows: a fade-in band above the top line.
+	var solid := rect.size.x * BACKDROP_SOLID
+	var cols := [Rect2(rect.position.x, 0, solid, 0), Rect2(rect.position.x + solid, 0, rect.size.x - solid, 0)]
+	if is_layout_rtl():
+		cols = [Rect2(rect.end.x - solid, 0, solid, 0), Rect2(rect.position.x, 0, rect.size.x - solid, 0)]
+	var band := minf(pad * 2.0, rect.size.y)
+	for row in [[rect.position.y, band, true], [rect.position.y + band, rect.size.y - band, false]]:
+		var y: float = row[0]
+		var h: float = row[1]
+		var top: bool = row[2]
+		var low := shade
+		var high := clear if top else shade
+		_quad(Rect2(cols[0].position.x, y, cols[0].size.x, h), [high, high, low, low])
+		var fade_from := [high, clear, clear, low] if not is_layout_rtl() else [clear, high, low, clear]
+		_quad(Rect2(cols[1].position.x, y, cols[1].size.x, h), fade_from)
+
+
+func _quad(r: Rect2, colors: Array) -> void:
+	if r.size.y <= 0.0:
+		return
+	var points := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+	draw_polygon(points, PackedColorArray(colors))
 
 
 func _trim() -> void:

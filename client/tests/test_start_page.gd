@@ -128,7 +128,7 @@ func test_page_shrinks_after_turning_to_portrait() -> void:
 	host.add_child(page)
 	page.open()
 	await wait_process_frames(2)
-	assert_gt(page._column.size.x, 1000.0, "wide column on a wide screen")
+	assert_eq(page._column.size.x, Ui.dp(UiTokens.COLUMNS.page), "the page column on a wide screen (D1)")
 	host.size = Vector2(400, 860)  # rotated to portrait
 	await wait_process_frames(3)
 	assert_lte(page._column.size.x, 400.0, "the column fits the narrow screen")

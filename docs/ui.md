@@ -265,7 +265,10 @@ rule sets over the scripts: `UiLint` (build from the kit, above) and
 into services (`SpaceRuntime`, `Places`, `PresenceSync`, `QualityManager`,
 `UserSettings`), open themselves (`Motion.show(self)`, `UiStack.track(self)`), build raw
 containers or buttons, use `Color(...)` literals or `Ui.dp(<number>)` sizes,
-grow past 350 lines, and kit scripts (`res://ui`) that name app classes.
+grow past 350 lines, and kit scripts (`res://ui`) that name app classes. In
+every UI script (views, app and kit), a subclass of one of our classes that
+has its own `_init()` must call `super()` first: Godot does not run the
+parent's `_init()` for it.
 Views are the scripts in `client/screens/` and `client/hud/`; models
 (`*_model.gd`) and the few data files in `ArchLint.NOT_VIEWS` are not.
 `client/app/` is app code: its class names, like those of views, count for

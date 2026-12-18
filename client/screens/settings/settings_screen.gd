@@ -16,7 +16,7 @@ const TWO_PANE_WIDTH := 720.0
 ## Width of the section list in two panes (dp).
 const NAV_WIDTH := 240.0
 ## Widest the settings column gets on big screens (dp).
-const MAX_BODY_WIDTH := 760.0
+const MAX_BODY_WIDTH: float = UiTokens.COLUMNS.form  # every settings page the same width (D2)
 ## Space taken by the page padding, and the gap beside the list (dp).
 const PAGE_PAD := 32.0
 const PANE_GAP := 16.0

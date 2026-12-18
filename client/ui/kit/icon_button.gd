@@ -28,6 +28,16 @@ extends Button
 		_refresh()
 
 
+## A tile: the icon above its label, STACKED_DP tall (the phone address
+## sheet's commands, v0.3 P1).
+@export var stacked := false:
+	set(value):
+		stacked = value
+		_refresh()
+
+const STACKED_DP := 64.0
+
+
 static func make(name: StringName, tip: String, action := Callable(), label := "") -> IconButton:
 	var b := IconButton.new()
 	b.icon_name = name
@@ -64,8 +74,11 @@ func _refresh() -> void:
 		return
 	icon = Ui.icon(icon_name, icon_size) if icon_name != &"" else null
 	var side := Ui.dp(size_dp)
-	custom_minimum_size = Vector2(side, side)
-	if text != "":
+	custom_minimum_size = Vector2(side, maxf(side, Ui.dp(STACKED_DP)) if stacked else side)
+	if stacked:
+		icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	elif text != "":
 		icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 

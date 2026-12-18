@@ -42,12 +42,16 @@ const STATES := {
 	"space-chat-docked": [&"space_chat_docked", PHONE_SPACE, true],
 	"space-people": [&"space_people", PHONE_SPACE, true],
 	"space-people-alone": [&"space_people_alone", PHONE_SPACE, false],
+	"space-people-same-name": [&"space_people_same_name", PHONE_SPACE, false],
 	"space-menu": [&"space_menu", PHONE_SPACE, true],
 	"space-site-panel": [&"space_site_panel", PHONE_SPACE, true],
 	"shortcuts": [&"shortcuts", PHONE, true],
 	"space-settings": [&"space_settings", PHONE_SPACE, false],
 	"space-history": [&"space_history", PHONE_SPACE, false],
 	"space-interact": [&"space_interact", PHONE_SPACE, true],
+	"space-world-noon": [&"space_world_noon", PHONE_SPACE, true],
+	"space-world-dusk": [&"space_world_dusk", PHONE_SPACE, false],
+	"space-world-night": [&"space_world_night", PHONE_SPACE, false],
 	"space-interact-offline": [&"space_interact_offline", PHONE_SPACE, true],
 	"space-pane-sheet": [&"space_pane_sheet", PHONE_SPACE, true],
 	"space-pane-personal": [&"space_pane_personal", PHONE_SPACE, true],
@@ -224,6 +228,7 @@ func _error(kind: String, url: String) -> Node:
 	var space: SpaceModel = main.shell.space
 	space.show_address(url)
 	space._on_state(SpaceRuntime.State.ERROR)
+	main.tabs._on_failed(kind, "", url)  # the tab names the failed address's host
 	await _frames(4)
 	return main
 
@@ -309,11 +314,17 @@ func space_people_alone() -> Node:
 	return await _people([{id = 1, name = "Ada", key = "k1"}])
 
 
+## Two people called Ada (one of them you): each gets a tag from their key.
+func space_people_same_name() -> Node:
+	return await _people([{id = 1, name = "Ada", key = "k1"}, {id = 2, name = "ada", key = "k2"},
+		{id = 3, name = "Bo", key = "k3"}])
+
+
 func _people(people: Array) -> Node:
 	var main := await _space()
 	var chat: ChatPanel = main.chat
 	main.presence.your_id = 1
-	chat.model.people = people
+	chat.model.set_people(people)
 	chat.model._set_in_room(true)
 	chat._refresh_people()
 	chat.people_sheet.open()
@@ -356,6 +367,51 @@ func space_site_panel() -> Node:
 ## phone shows the Interact pill, a desktop the prompt with its key.
 func space_interact() -> Node:
 	return await _logic_space(true)
+
+
+## v0.2 R2: the HUD, chat over the world and the Interact pill over a real
+## plaza frame at noon, dusk and night, so text over a bright sky, a pale
+## floor or the night is checked. The catalog draws no 3D (shots must match
+## on any GPU), so the frame is a picture rendered once by
+## `build.py shots plaza --hours 12,17.6,21` (view "switch").
+func space_world_noon() -> Node:
+	return await _world("noon")
+
+
+func space_world_dusk() -> Node:
+	return await _world("dusk")
+
+
+func space_world_night() -> Node:
+	return await _world("night")
+
+
+const BACKDROPS := "res://tests/screens/backdrops"
+
+
+func _world(hour: String) -> Node:
+	var main := await _logic_space(true)
+	var chat: ChatPanel = main.chat
+	chat.model.set_people([{id = 1, name = "Ada", key = "k1"}, {id = 2, name = "Bo", key = "k2"}])
+	chat.model._set_in_room(true)
+	chat._refresh_people()
+	chat.model.add_line("Bo", "The fountain is on, come and see", "k2")
+	chat.model.add_line("Ada", "On my way!", "k1")
+	var image := Image.load_from_file(ProjectSettings.globalize_path(BACKDROPS.path_join("plaza-%s.jpg" % hour)))
+	var picture := TextureRect.new()
+	picture.name = "Backdrop"
+	picture.texture = ImageTexture.create_from_image(image)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var under := CanvasLayer.new()
+	under.name = "World"
+	under.layer = -100  # under every HUD layer, where the 3D view would be
+	under.add_child(picture)
+	main.add_child(under)
+	await _frames(6)
+	return main
 
 
 ## The same button without a room: the prompt says why pressing can't work.

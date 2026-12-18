@@ -11,8 +11,12 @@ extends PanelContainer
 
 ## A press the room can't hear: the owner shows why (a snackbar).
 signal note_requested(text: String)
+## The controls were built for a new document (the sheet then shows its
+## answers, which a long question may have pushed down).
+signal built
 
 const RING_DP := 72.0
+const RING_COMPACT_DP := 56.0  # in the sheet on a phone
 const IMAGE_DP := 120.0
 const PROGRESS_DP := 8.0
 const COLUMN_DP := 120.0
@@ -99,13 +103,32 @@ func _build() -> void:
 		var c := _block(block)
 		if c:
 			content.add_child(c)
+	built.emit()
+
+
+## Headings a step smaller in the sheet on a phone, so a two-line question
+## leaves room for its answers. On the wall they keep their size.
+func _heading_style() -> StringName:
+	if interactive and is_inside_tree() and Ui.is_compact(get_viewport()):
+		return &"SubtitleLabel"
+	return &"TitleLabel"
+
+
+## The first answers that can still be picked, or null.
+func open_choices() -> Control:
+	for at in _answer_blocks.size():
+		if not model.revealed(_answer_blocks[at]):
+			return _answer_grids[at]
+	return null
 
 
 func _block(block: Dictionary) -> Control:
 	match String(block.kind):
 		"heading":
 			var l := _label(&"TitleLabel")
-			_updaters.append(func() -> void: l.text = model.fill(block.text))
+			_updaters.append(func() -> void:
+				l.text = model.fill(block.text)
+				l.theme_type_variation = _heading_style())
 			return l
 		"text":
 			var t := MarkdownText.make()
@@ -136,11 +159,12 @@ func _block(block: Dictionary) -> Control:
 			return _choices(block)
 		"countdown":
 			var ring := ProgressRing.new()
-			ring.size_dp = RING_DP
+			ring.size_dp = RING_COMPACT_DP if _heading_style() == &"SubtitleLabel" else RING_DP
 			ring.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			ring.accessibility_name = tr("Time left")
 			_tickers.append(func() -> void:
 				var c := model.countdown(block)
+				ring.visible = c.running  # time up: no empty ring left behind
 				ring.value = c.fraction
 				ring.text = PaneModel.countdown_text(c.left) if c.running else "")
 			return ring
@@ -154,7 +178,7 @@ func _block(block: Dictionary) -> Control:
 			var titles: PackedStringArray = block.get("titles", PackedStringArray())
 			for i in block.items.size():
 				var key: String = block.items[i]
-				cols.append({title = titles[i] if i < titles.size() else key, expand = true})
+				cols.append({title = titles[i] if i < titles.size() else key.capitalize(), expand = true})  # a key reads as a word
 			var table := DataTable.make(cols)
 			table.empty_text = ""
 			_updaters.append(func() -> void: table.set_rows(model.rows(block)))

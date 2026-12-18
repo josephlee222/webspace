@@ -33,7 +33,8 @@ var presence: Object
 var overlay := OVERLAY_ALL
 var lines: Array[Dictionary] = []
 var in_room := false
-## The people here (PresenceSync.users()): [{id, name, key}].
+## The people here (PresenceSync.users()): [{id, name, key, shown}];
+## `shown` is the name to show (PresenceSync.shown_name).
 var people: Array = []
 ## The chat is open: new lines are being read, not unread.
 var reading := false
@@ -119,7 +120,18 @@ func mute(id: int, on: bool) -> void:
 
 
 func refresh_people() -> void:
-	people = presence.users() if presence else []
+	set_people(presence.users() if presence else [])
+
+
+## Shows `users` ([{id, name, key}]) as the people here, each with the
+## name to show (tagged when two share a name).
+func set_people(users: Array) -> void:
+	var shown := PresenceSync.shown_names(users)
+	people = []
+	for u: Dictionary in users:
+		var p := u.duplicate()
+		p.shown = shown.get(int(u.id), u.name)
+		people.append(p)
 	people_changed.emit()
 
 

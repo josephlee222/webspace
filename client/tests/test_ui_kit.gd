@@ -280,3 +280,63 @@ func test_bottom_sheet_fits_its_list_and_centres() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_almost_eq(-sheet.offset_top, area.y * sheet.sheet_fraction, 1.0, "a long list: 60%, scrolling")
+
+
+## Review U2: a side panel with fit_to is a card as tall as its content,
+## also when the content grows while it slides in, and full height once the
+## content is taller than the window.
+func test_side_sheet_fits_its_content() -> void:
+	var desk := _viewport(Vector2i(1280, 800))
+	var sheet := Sheet.new()
+	sheet.edge = Sheet.Edge.RIGHT
+	var list := B.vbox()
+	sheet.content.add_child(B.scroll(list))
+	sheet.fit_to = list
+	desk.get_child(0).add_child(sheet)
+	sheet.open()  # sliding in while the rows arrive
+	for i in 3:
+		var row := Control.new()
+		row.custom_minimum_size.y = Ui.dp(56)
+		list.add_child(row)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Motion.finish_now(sheet)
+	var want := sheet.get_combined_minimum_size().y + list.get_combined_minimum_size().y
+	assert_eq(sheet.anchor_bottom, 0.0, "a card, not full height")
+	assert_almost_eq(sheet.size.y, want, 1.0, "as tall as header and rows, after the slide")
+	assert_almost_eq(sheet.offset_top, Ui.dp(UiTokens.SPACE_MD), 1.0)
+	for i in 20:
+		var row := Control.new()
+		row.custom_minimum_size.y = Ui.dp(56)
+		list.add_child(row)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_eq(sheet.anchor_bottom, 1.0, "taller than the window: full height, scrolling")
+
+
+## ScrollFade shows only while more of the list is below.
+func test_scroll_fade_marks_more_below() -> void:
+	var desk := _viewport(Vector2i(400, 300))
+	var list := B.vbox()
+	var scroll := B.scroll(list)
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	desk.get_child(0).add_child(scroll)
+	var fade := ScrollFade.attach(scroll)
+	assert_eq(scroll.get_child_count(), 1, "internal: not part of the scrolled content")
+	var all := scroll.get_children(true)
+	assert_eq(all.find(fade), all.size() - 1, "drawn after the content and bars")
+	var row := Control.new()
+	row.custom_minimum_size.y = 100
+	list.add_child(row)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_false(fade.visible, "everything fits")
+	row.custom_minimum_size.y = 1000
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(fade.visible, "more below")
+	assert_almost_eq(fade.size.y, Ui.dp(ScrollFade.HEIGHT_DP), 0.5, "keeps its size after the scroll sorts")
+	assert_almost_eq(fade.position.y + fade.size.y, scroll.size.y, 0.5, "at the bottom edge")
+	scroll.scroll_vertical = 10000
+	await get_tree().process_frame
+	assert_false(fade.visible, "at the end")

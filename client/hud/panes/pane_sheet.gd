@@ -17,6 +17,7 @@ const TICK_S := 0.25
 var model: PaneModel
 var view: PaneDocumentView
 var scroll: ScrollContainer
+var fade: ScrollFade
 var _beat: Timer
 
 
@@ -27,6 +28,7 @@ func _init() -> void:
 	side_width = UiTokens.SIDE_SHEET
 	scroll = B.named(B.expand(B.scroll(), true), "Scroll")
 	content.add_child(scroll)
+	fade = ScrollFade.attach(scroll)  # more below: answers under a long question
 	_beat = B.named(Timer.new(), "Beat")
 	_beat.wait_time = TICK_S
 	_beat.timeout.connect(_tick)
@@ -45,7 +47,9 @@ func show_model(m: PaneModel) -> void:
 		view.queue_free()
 	view = PaneDocumentView.make(m, true)
 	view.note_requested.connect(note_requested.emit)
+	view.built.connect(_show_answers)
 	scroll.add_child(B.expand(view))
+	fit_to = view  # a card as tall as the document, up to the window
 	m.changed.connect(_retitle)
 	_retitle()
 
@@ -60,6 +64,16 @@ func _retitle() -> void:
 	var t := model.title()
 	B.data(title_label)
 	title = t if t != "" else model.name.capitalize()
+
+
+## Scrolls a new question's answers into view once it is laid out (a
+## question can be long, and the sheet short on a landscape phone).
+func _show_answers() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var answers := view.open_choices() if view else null
+	if answers and is_instance_valid(answers) and answers.is_inside_tree():
+		scroll.ensure_control_visible(answers)
 
 
 func _tick() -> void:

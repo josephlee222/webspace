@@ -275,3 +275,20 @@ static func _remove_dir(path: String) -> void:
 	for sub in d.get_directories():
 		_remove_dir(path.path_join(sub))
 	DirAccess.remove_absolute(path)
+
+
+## Review U3: a name two people use gets each one's key tag, in any case;
+## a unique name stays as it is. Tags are stable and differ by key.
+func test_same_names_get_key_tags() -> void:
+	var users := [{id = 1, name = "Ada", key = "k1"}, {id = 2, name = " ada", key = "k2"}, {id = 3, name = "Bo", key = "k3"}]
+	var shown := PresenceSync.shown_names(users)
+	assert_eq(shown[3], "Bo")
+	assert_eq(shown[1], "Ada " + PresenceSync.key_tag("k1"))
+	assert_eq(shown[2], " ada " + PresenceSync.key_tag("k2"))
+	assert_ne(PresenceSync.key_tag("k1"), PresenceSync.key_tag("k2"))
+	assert_eq(PresenceSync.key_tag("k1"), PresenceSync.key_tag("k1"))
+	assert_eq(PresenceSync.key_tag("k1").length(), 1 + PresenceSync.TAG_CHARS)
+	var chat := ChatModel.new()
+	chat.set_people(users)
+	assert_eq(chat.people[0].shown, shown[1], "the people list shows the tagged name")
+	assert_eq(chat.people[2].shown, "Bo")

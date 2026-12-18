@@ -22,6 +22,17 @@ func TestPaneDocumentGood(t *testing.T) {
 	}
 }
 
+func TestPaneTableWithoutTitlesIsNoted(t *testing.T) {
+	info, problems := CheckPaneDocument([]byte(`{"format": "webspace-pane/1",
+	  "blocks": [{"table": "data.top", "columns": ["name", "score"]}]}`))
+	if len(problems) > 0 || info == nil {
+		t.Fatalf("problems: %v", problems)
+	}
+	if len(info.Notes) != 1 || !strings.Contains(info.Notes[0], "no titles") {
+		t.Fatalf("notes %q", info.Notes)
+	}
+}
+
 func TestPaneDocumentProblems(t *testing.T) {
 	for _, c := range []struct{ doc, want string }{
 		{`{"format": "webspace-logic/1"}`, "format must be"},

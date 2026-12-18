@@ -66,6 +66,13 @@ func _init() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 
 
+## The name over their head (PresenceSync.shown_name).
+func set_display_name(n: String) -> void:
+	display_name = n
+	if name_tag:
+		name_tag.text = n
+
+
 ## avatar_url: "builtin:<name>" picks from AvatarCatalog; "sha256:<hex>"
 ## is a shared avatar (a stand-in until wear_custom); anything else gets the
 ## default model. key: the person's public key (picks the stand-in).

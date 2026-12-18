@@ -1801,6 +1801,20 @@ corner_radius_bottom_left = 8
 corner_detail = 6
 anti_aliasing_size = 0.8
 
+[sub_resource type="StyleBoxFlat" id="TopSheet_panel"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.101960786, 0.12941177, 0.1882353, 1)
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+corner_detail = 6
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_size = 16
+shadow_offset = Vector2(0, 4)
+anti_aliasing_size = 0.8
+
 [sub_resource type="StyleBoxFlat" id="VScrollBar_grabber"]
 content_margin_left = 3.0
 content_margin_top = 3.0
@@ -2289,6 +2303,10 @@ SnugHFlow/constants/h_separation = 4
 SnugHFlow/constants/v_separation = 4
 SnugVBox/base_type = &"VBoxContainer"
 SnugVBox/constants/separation = 4
+SubtitleLabel/base_type = &"Label"
+SubtitleLabel/colors/font_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
+SubtitleLabel/font_sizes/font_size = 18
+SubtitleLabel/fonts/font = SubResource("bold")
 SuggestInline/base_type = &"PanelContainer"
 SuggestInline/styles/panel = SubResource("SuggestInline_panel")
 TabBar/colors/font_hovered_color = Color(0.7882353, 0.81960785, 0.87058824, 1)
@@ -2377,6 +2395,8 @@ Toolbar/styles/panel = SubResource("Toolbar_panel")
 TooltipLabel/colors/font_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
 TooltipLabel/font_sizes/font_size = 13
 TooltipPanel/styles/panel = SubResource("TooltipPanel_panel")
+TopSheet/base_type = &"PanelContainer"
+TopSheet/styles/panel = SubResource("TopSheet_panel")
 VBoxContainer/constants/separation = 8
 VScrollBar/styles/grabber = SubResource("VScrollBar_grabber")
 VScrollBar/styles/grabber_highlight = SubResource("VScrollBar_grabber_highlight")

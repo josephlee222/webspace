@@ -95,6 +95,7 @@ var room_session := ""
 var state := "idle"
 
 var _users: Dictionary = {}  # id -> {id, name, avatar_url, key}
+var _shown: Dictionary = {}  # id -> name as shown (shown_name)
 var _remotes: Dictionary = {}  # id -> RemoteAvatar
 var _seen: Dictionary = {}  # scratch for sample()
 var _password_sent := false
@@ -338,6 +339,54 @@ func user_name(id: int) -> String:
 	return _users.get(id, {}).get("name", "#%d" % id)
 
 
+## The name to show for someone: their name, with a short tag from their
+## key when someone else here uses the same name, so nobody can pass as
+## another person (review U3). People, chat and name tags all use it.
+func shown_name(id: int) -> String:
+	return _shown.get(id, user_name(id))
+
+
+## Letters for key tags: no 0/o, 1/l/i or u, which read alike.
+const TAG_ALPHABET := "23456789abcdefghjkmnpqrstvwxyz"
+const TAG_CHARS := 5
+
+
+## A person's short tag ("#k3f9q"), the same wherever they go: from the
+## SHA-256 of their key, 5 characters of 30 (24 million tags).
+static func key_tag(key: String) -> String:
+	var h := key.sha256_buffer()
+	var tag := "#"
+	for i in TAG_CHARS:
+		tag += TAG_ALPHABET[h[i] % TAG_ALPHABET.length()]
+	return tag
+
+
+## id -> name to show for `users` ([{id, name, key}]): a name that two of
+## them use (in any case) gets each one's key tag.
+static func shown_names(users: Array) -> Dictionary:
+	var count := {}
+	for u: Dictionary in users:
+		var n := String(u.get("name", "")).strip_edges().to_lower()
+		count[n] = int(count.get(n, 0)) + 1
+	var shown := {}
+	for u: Dictionary in users:
+		var n := String(u.get("name", ""))
+		if int(count.get(n.strip_edges().to_lower(), 0)) > 1:
+			var key := String(u.get("key", ""))
+			n += " " + (key_tag(key) if key != "" else "#%d" % int(u.id))
+		shown[int(u.id)] = n
+	return shown
+
+
+## Works out shown names and gives remote name tags theirs; then tells
+## listeners.
+func _users_changed() -> void:
+	_shown = shown_names(_users.values())
+	for id: int in _remotes:
+		(_remotes[id] as RemoteAvatar).set_display_name(shown_name(id))
+	users_changed.emit()
+
+
 func remote(id: int) -> RemoteAvatar:
 	return _remotes.get(id)
 
@@ -441,7 +490,7 @@ func _handle(e: Dictionary) -> void:
 			_users.clear()
 			for u: Dictionary in e.users:
 				_users[u.id] = u
-			users_changed.emit()
+			_users_changed()
 		"join":
 			var u: Dictionary = e.user
 			if not u.is_empty():
@@ -449,11 +498,11 @@ func _handle(e: Dictionary) -> void:
 				# Seen in a snapshot before the Join: give them their own
 				# name and avatar (the next sample spawns them again).
 				_remove(u.id)
-				users_changed.emit()
+				_users_changed()
 		"leave":
 			_users.erase(e.id)
 			_remove(e.id)
-			users_changed.emit()
+			_users_changed()
 		"chat":
 			if is_muted(e.id):
 				return
@@ -462,7 +511,7 @@ func _handle(e: Dictionary) -> void:
 			var r: RemoteAvatar = _remotes.get(e.id)
 			if r:
 				r.say(e.text)
-			chat_received.emit(e.id, user_name(e.id), e.text)
+			chat_received.emit(e.id, shown_name(e.id), e.text)
 		"emote":
 			var r: RemoteAvatar = _remotes.get(e.id)
 			if r and r.animator:
@@ -494,7 +543,7 @@ func _handle(e: Dictionary) -> void:
 func _spawn(id: int) -> RemoteAvatar:
 	var u: Dictionary = _users.get(id, {})
 	var r := RemoteAvatar.new()
-	r.setup(id, u.get("name", ""), u.get("avatar_url", ""), u.get("key", ""))
+	r.setup(id, shown_name(id) if u.has("name") else "", u.get("avatar_url", ""), u.get("key", ""))
 	remote_parent.add_child(r)
 	_remotes[id] = r
 	return r

@@ -55,6 +55,7 @@ const _WORLD := {
 const TYPE_BODY := 16
 const TYPE_HEADING := 15  # bold
 const TYPE_TITLE := 22  # bold
+const TYPE_SUBTITLE := 18  # bold: a title where space is short (a pane heading on a phone)
 const TYPE_MUTED := 13
 const TYPE_CAPTION := 12
 const TYPE_MONO := 13

@@ -303,6 +303,7 @@ func _labels() -> void:
 	theme.set_color(&"font_color", &"Label", _c(&"text"))
 	_label(&"HeadingLabel", _c(&"text2"), UiTokens.TYPE_HEADING, true)
 	_label(&"TitleLabel", _c(&"text"), UiTokens.TYPE_TITLE, true)
+	_label(&"SubtitleLabel", _c(&"text"), UiTokens.TYPE_SUBTITLE, true)
 	_label(&"MutedLabel", _c(&"muted"), UiTokens.TYPE_MUTED)
 	_label(&"CaptionLabel", _c(&"muted"), UiTokens.TYPE_CAPTION)
 	_label(&"DangerLabel", _c(&"danger"), UiTokens.TYPE_MUTED)
@@ -442,6 +443,13 @@ func _panels() -> void:
 	var bar := _flat(surf, 0, [10, 6])
 	bar.set_corner_radius_all(0)
 	_panel(&"Toolbar", bar)
+	# A sheet that drops from the top (the phone address sheet): the
+	# toolbar's colour and padding, rounded below, with a shadow edge over
+	# the dimmed page, like the bottom sheets.
+	var top := _shadow(_flat(surf, UiTokens.RADIUS_SHEET, [10, 6, 10, UiTokens.SPACE_SM]), UiTokens.SHADOW_SHEET)
+	top.corner_radius_top_left = 0
+	top.corner_radius_top_right = 0
+	_panel(&"TopSheet", _edge(top))
 	theme.set_stylebox(&"panel", &"TooltipPanel", _edge(_flat(_c(&"raised"), UiTokens.RADIUS_SM, [10, 6])))
 
 

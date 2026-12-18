@@ -57,9 +57,9 @@ Each block is an object with one kind key:
 | `row`, `column` | a list of blocks | Blocks side by side, or stacked (at most 4 deep). In a row, countdowns and spacers keep their own width and the other blocks share the rest |
 | `button` | the label (a template), `name`, `value` (a template, at most 64 bytes) | A button; the room gets `pane.button` with `button` = `name` and `value` |
 | `choices` | a list binding, `name`, `columns` (1 to 4, default 2), `selected`, `correct` | Up to four answers (A to D, each with its own colour and shape). An item is text, or `{"text": ..., "value": ...}`; pressing sends `pane.button` with the item's value. `selected` (a binding, usually `me.answer`) marks the visitor's pick; once `correct` has a value the right answer gets a tick, a wrong pick a cross, the rest dim, and no more picks go out |
-| `countdown` | a timer's name, `seconds` (its full length) | A ring with the time left on the room's clock |
+| `countdown` | a timer's name, `seconds` (its full length) | A ring with the time left on the room's clock; hidden while the timer is not running |
 | `progress` | a number binding, `of` (a binding) | A bar: the number from 0 to 1, or out of `of` |
-| `table` | a list binding, `columns` (1 to 8 keys), `titles` | Rows (at most 20) of objects or lists, the `columns` in order, under `titles` (one heading of plain text for each column; without them the keys show) |
+| `table` | a list binding, `columns` (1 to 8 keys), `titles` | Rows (at most 20) of objects or lists, the `columns` in order, under `titles` (one heading of plain text for each column; without them the keys show, capitalised, and `wsd validate` notes it) |
 | `spacer` | dp, 0 to 200 | Empty space |
 
 At most 64 blocks, 1 024 bytes a text field and 4 096 bytes of text in all; the app also cuts the filled-in text at 4 096 bytes. A block the app does not know is skipped (a newer document still shows what an older app can draw), and `wsd validate` lists every problem.

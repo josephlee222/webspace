@@ -38,6 +38,8 @@ var action_button: Button
 var duration := LONG
 var _timer: SceneTreeTimer
 var _leaving := false
+var _dragging := false
+var _leave_after_drag := false
 
 
 ## Queues `text` with an optional action button. `urgent` replaces the one
@@ -163,6 +165,9 @@ func is_open() -> bool:
 
 ## Fades out, then the next queued message shows.
 func leave() -> void:
+	if _dragging:
+		_leave_after_drag = true  # its time ran out under the finger
+		return
 	if _leaving:
 		return
 	_leaving = true
@@ -171,6 +176,41 @@ func leave() -> void:
 		tween.finished.connect(_gone)
 	else:
 		_gone()
+
+
+## Swipe sideways to dismiss (DragDismiss, through TouchScroller). It
+## fades with the distance.
+func drag_close_direction() -> Vector2:
+	return Vector2.RIGHT if is_open() else Vector2.ZERO
+
+
+func drag_both_ways() -> bool:
+	return true
+
+
+func drag_moved(shift: Vector2) -> void:
+	if not is_open():
+		return
+	_dragging = true
+	var along := DragDismiss.follow(self, Vector2.RIGHT, shift, true)
+	modulate.a = clampf(1.0 - absf(along) / maxf(size.x, 1.0), 0.2, 1.0)
+
+
+func drag_released(shift: Vector2, velocity: Vector2) -> void:
+	_dragging = false
+	if not is_open():
+		return
+	var close_it := DragDismiss.closes(self, Vector2.RIGHT, shift.x, velocity.x, true)
+	var tween := DragDismiss.release(self, Vector2.RIGHT, shift.x, velocity.x, close_it)
+	if close_it:
+		_leaving = true
+		if tween:
+			tween.finished.connect(_gone)
+		else:
+			_gone()
+	elif _leave_after_drag:
+		_leave_after_drag = false
+		leave()
 
 
 ## The width that fits the message on one line.

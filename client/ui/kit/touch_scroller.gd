@@ -7,6 +7,11 @@ extends Node
 ## is let go without acting: no switch flipped, no button pressed. Godot's
 ## own ScrollContainer only drags from the gaps between controls.
 ##
+## The same finger drags sheets and snackbars away (DragDismiss): a move
+## towards a node's drag_close_direction() moves the node instead, except
+## inside a list that can still scroll that way (a bottom sheet's list
+## scrolls up to its top first).
+##
 ## One instance, made by UiStack, serves every ScrollContainer in the app.
 ## A control that changes on touch-down (a slider jumping to the finger)
 ## puts itself back in cancel_touch(), which runs on the touched control and
@@ -31,6 +36,9 @@ var _origin := Vector2.ZERO  # scroll offsets at take-over
 var _velocity := 0.0  # along the axis, local px/s
 var _last := 0.0  # last offset along the axis
 var _last_usec := 0
+var _dismiss: Control  # the sheet or snackbar being dragged away, or null
+var _drag_velocity := Vector2.ZERO  # local px/s while dragging one
+var _drag_last := Vector2.ZERO
 var _fling: ScrollContainer
 var _fling_v := 0.0
 var _fling_at := 0.0
@@ -48,6 +56,11 @@ func is_scrolling() -> bool:
 	return _scroll != null
 
 
+## True while a finger drags a sheet or snackbar.
+func is_dragging() -> bool:
+	return _dismiss != null
+
+
 func _input(event: InputEvent) -> void:
 	if _injecting:
 		return
@@ -59,13 +72,16 @@ func _input(event: InputEvent) -> void:
 	if drag:
 		if drag.index != _index:
 			return
-		if _scroll == null and not _take(drag.position):
+		if _scroll == null and _dismiss == null and not _take(drag.position):
 			return
-		_follow(drag)
+		if _dismiss:
+			_follow_dismiss(drag)
+		else:
+			_follow(drag)
 		get_viewport().set_input_as_handled()
 		return
 	# The mouse events emulated from the finger that scrolls.
-	if _scroll and event.device == InputEvent.DEVICE_ID_EMULATION:
+	if (_scroll or _dismiss) and event.device == InputEvent.DEVICE_ID_EMULATION:
 		if event is InputEventMouseMotion or event is InputEventMouseButton:
 			get_viewport().set_input_as_handled()
 
@@ -80,6 +96,13 @@ func _on_touch(st: InputEventScreenTouch) -> void:
 	if st.index != _index:
 		return
 	_index = -1
+	if _dismiss:
+		var node := _dismiss
+		_dismiss = null
+		get_viewport().set_input_as_handled()
+		if is_instance_valid(node):
+			node.call(&"drag_released", _drag_last, _drag_velocity)
+		return
 	if _scroll:
 		var was := _scroll
 		_scroll = null
@@ -96,6 +119,15 @@ func _take(at: Vector2) -> bool:
 	var hit := get_viewport().gui_get_hovered_control()
 	_vertical = absf(moved.y) >= absf(moved.x)
 	var sc := scrollable(hit, _vertical)
+	var away := dismissable(hit, moved, sc)
+	if away:
+		_dismiss = away
+		_anchor = at
+		_drag_velocity = Vector2.ZERO
+		_drag_last = Vector2.ZERO
+		_last_usec = Time.get_ticks_usec()
+		_cancel_press(hit, away)
+		return true
 	if sc == null:
 		_index = -1  # not a scroll: leave this finger to the controls
 		return false
@@ -110,6 +142,32 @@ func _take(at: Vector2) -> bool:
 	return true
 
 
+## The sheet or snackbar around `c` that a move of `moved` drags away, or
+## null. A list inside it that can scroll that way scrolls first.
+static func dismissable(c: Node, moved: Vector2, list: ScrollContainer) -> Control:
+	var n := c
+	while n:
+		if n.has_method(&"drag_close_direction"):
+			break
+		n = n.get_parent()
+	if n == null:
+		return null
+	var dir: Vector2 = n.call(&"drag_close_direction")
+	if dir == Vector2.ZERO:
+		return null
+	var vertical := absf(moved.y) >= absf(moved.x)
+	if (absf(dir.y) > 0.5) != vertical:
+		return null  # across the closing axis: a scroll or a tap
+	var both: bool = n.has_method(&"drag_both_ways") and n.call(&"drag_both_ways")
+	if moved.dot(dir) <= 0.0 and not both:
+		return null
+	if list and n.is_ancestor_of(list):
+		# Down on a bottom sheet's list closes only from its top.
+		if not (vertical and dir.y > 0.0 and list.scroll_vertical <= 0):
+			return null
+	return n as Control
+
+
 ## The nearest container around `c` that can scroll along the axis.
 static func scrollable(c: Node, vertical: bool) -> ScrollContainer:
 	while c:
@@ -121,6 +179,19 @@ static func scrollable(c: Node, vertical: bool) -> ScrollContainer:
 				return sc
 		c = c.get_parent()
 	return null
+
+
+func _follow_dismiss(drag: InputEventScreenDrag) -> void:
+	if not is_instance_valid(_dismiss):
+		_dismiss = null
+		return
+	var shift := (drag.position - _anchor) / _dismiss.get_global_transform_with_canvas().get_scale()
+	var now := Time.get_ticks_usec()
+	var dt := maxf((now - _last_usec) / 1000000.0, 0.001)
+	_drag_velocity = _drag_velocity.lerp((shift - _drag_last) / dt, 0.6)
+	_drag_last = shift
+	_last_usec = now
+	_dismiss.call(&"drag_moved", shift)
 
 
 func _follow(drag: InputEventScreenDrag) -> void:
@@ -141,7 +212,7 @@ func _follow(drag: InputEventScreenDrag) -> void:
 ## Lets go of the control the finger pressed without it acting: the mouse
 ## leaves it and comes up elsewhere, as when a finger slides off a button.
 ## Straight up from the press, so a row's sideways swipe does not start.
-func _cancel_press(hit: Control, sc: ScrollContainer) -> void:
+func _cancel_press(hit: Control, sc: Control) -> void:
 	var n: Node = hit
 	while n and n != sc:
 		if n.has_method(&"cancel_touch"):

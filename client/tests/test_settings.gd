@@ -60,6 +60,7 @@ func test_phones_drill_into_sections_two_panes_when_wide() -> void:
 	row.pressed.emit()
 	assert_true(s.drilled)
 	assert_eq(s.current, "Display")
+	Motion.finish_now(s.nav_scroll)  # the list slides out under the section
 	assert_false(s.nav_scroll.visible)
 	assert_true(s.body_scroll.visible)
 	assert_eq(s.head_title.text, "Display", "the header names the section")

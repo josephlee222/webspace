@@ -61,6 +61,7 @@ func enter(_args: Dictionary) -> void:
 	search.text = ""
 	model.query = ""
 	refresh()
+	Motion.stagger(list.rows.get_children(), Motion.Kind.NUDGE)
 
 
 func present() -> void:

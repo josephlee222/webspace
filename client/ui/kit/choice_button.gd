@@ -42,8 +42,11 @@ var key_cap: KeyCap
 var state_icon: TextureRect
 var state := State.NORMAL:
 	set(v):
+		var won := v == State.RIGHT and state == State.CHOSEN
 		state = v
 		_restyle()
+		if won:
+			_celebrate()
 var key_hint := false:
 	set(v):
 		key_hint = v
@@ -95,6 +98,13 @@ func _ready() -> void:
 func _on_scale(_s: float) -> void:
 	custom_minimum_size.y = Ui.dp(ROW_DP)
 	_restyle()
+
+
+## The answer this person picked was right: a burst of dots over it. Only
+## on the screen itself (a pane drawn into the world has its own viewport).
+func _celebrate() -> void:
+	if is_visible_in_tree() and get_viewport() == get_tree().root:
+		Motion.burst(get_global_rect().get_center())
 
 
 ## The shape of answer `i`.

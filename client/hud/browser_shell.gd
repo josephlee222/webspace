@@ -167,6 +167,13 @@ func _on_submit(text: String) -> void:
 		open_typed(text)
 
 
+## A start page card's picture flies into the loading card's once the card
+## has its place (Motion.hero_from / hero_to).
+func _land_hero() -> void:
+	if loading.panel.visible:
+		Motion.hero_to(loading.picture)
+
+
 ## The loading card pops in when a space starts opening and goes when it
 ## is in or failed; the address sheet's commands follow the space.
 func _render() -> void:
@@ -175,6 +182,7 @@ func _render() -> void:
 		loading.render(space)
 		if not card.visible:
 			Motion.show(card, Motion.Kind.POP, Motion.STANDARD)
+			_land_hero.call_deferred()
 	else:
 		card.visible = false
 	var open := space.is_open()

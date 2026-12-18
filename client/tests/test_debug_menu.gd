@@ -211,6 +211,7 @@ func test_tabs_fill_from_the_app() -> void:
 	var space: String = panel.texts["Space"].text
 	for part in ["https://example.com/plaza", "State ready", "Manifest Plaza", "3.00 MiB", "entrance, lobby"]:
 		assert_string_contains(space, part)
+	Motion.finish_now(panel.pages["Network"])  # the old tab slides out
 	assert_true(panel.pages["Space"].visible and not panel.pages["Network"].visible, "one tab at a time")
 	var report := _menu.model.report()
 	for part in ["[Performance]", "[Network]", "[Space]", "Protocol v2"]:

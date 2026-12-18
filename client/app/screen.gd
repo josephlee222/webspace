@@ -96,13 +96,16 @@ func reveal(part: CanvasItem) -> void:
 	Motion.show(part, Motion.Kind.FADE, Motion.FAST)
 
 
-## Fades in and lifts `parts` one after another, `step` seconds apart
-## (the start page's cards at launch; motion spec: app start).
-func rise_in(parts: Array, step := 0.03) -> void:
-	for i in parts.size():
-		var part: CanvasItem = parts[i]
-		part.visible = false
-		Motion.show(part, Motion.Kind.RISE, -1.0, i * step)
+## Fades in and lifts `parts` one after another (the start page's cards at
+## launch; motion spec: app start). Motion.stagger caps the delays.
+func rise_in(parts: Array, step := Motion.STAGGER_STEP) -> void:
+	Motion.stagger(parts, Motion.Kind.RISE, step)
+
+
+## A drill-down's page change inside the screen: `to` slides in (phones)
+## or shifts in (elsewhere) over `from`, which leaves the other way.
+func turn_page(from: CanvasItem, to: CanvasItem, forward: bool) -> void:
+	Motion.page(from, to, forward)
 
 
 ## Opens through the router when it owns this screen, else on its own.

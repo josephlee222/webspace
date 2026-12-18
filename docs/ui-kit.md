@@ -227,6 +227,39 @@ animations", iOS Reduce Motion, Windows "Animation effects") turns every
 kind into a 100 ms fade. Tests that check `visible` right after a hide call
 `Motion.finish_now(node)` first.
 
+Easing (`Motion.Ease`): things that enter use EMPHASIZED (ease-out quint),
+things that leave EXIT (ease-in cubic), fades STANDARD (ease-out cubic), and
+bottom and side sheets a light SPRING (about 3% past their place, then
+still). `Motion.curve(ease, t)` gives the eased value.
+
+| Call | What it does |
+|---|---|
+| `Motion.page(from, to, forward)` | Page push and pop: phones slide by the page's width (the page left behind drifts 30% the other way); bigger screens cross-fade with an 8 dp shift. Either may be null (a PageStack page). Settings' drill-down (`Screen.turn_page`) and `PageStack` use it |
+| `Motion.crossfade(from, to, time, shift)` | Same place, with an optional shift in dp (TabRow content moves 16 dp towards the picked tab) |
+| `Motion.stagger(items, kind)` | Items arrive 30 ms apart (only the first 8 get their own delay); they go transparent, not hidden, so the layout holds. Start page cards, history rows, menu items |
+| `Motion.press(node, pulse)` | Cards and buttons dip to 97% and spring back; round thumb buttons (`pulse`) swell once |
+| `Motion.hero_from(picture)` / `hero_to(picture)` | A start page card's picture flies into the loading card (a throwaway Thumbnail moved by position and scale) |
+| `Motion.count(label, from, to, format)` | A number ticks to its new value over 400 ms |
+| `Motion.burst(at)` | 12 coloured dots (`Burst`, one GPUParticles2D) at a canvas point: a right quiz answer |
+| `Motion.drag(node, shift)`, `settle(node, shift)`, `hide_to(node, shift)` | Follow a finger, spring back, or slide out from where the finger left it (`DragDismiss`) |
+
+A part leaving a container (a drill-down's list) is lifted out of the layout
+while it slides (`top_level`, no taps or focus), so the container lays out
+what stays at once and the screen audit skips it.
+
+Drag to dismiss: `TouchScroller` hands a finger that moves towards a node's
+`drag_close_direction()` to that node (`drag_moved`, `drag_released`);
+`Sheet` and `Snackbar` implement them with `DragDismiss`. Past 30% of its
+size or on a fling (600 dp/s) it closes, else it springs back. A list inside
+a bottom sheet scrolls up to its top before the sheet moves. Back and the
+close button still work.
+
+Bursts, hero flights and staggers are off with Reduce motion. Tests hold the
+clock with `Motion.manual = true` and move it with `Motion.step(seconds)`;
+`build.py screens --motion` does the same to draw each transition in
+`ScreenFixtures.MOTIONS` as a strip of 6 frames 40 ms apart, compared like any
+other baseline (`motion-*.png`).
+
 ## See also
 
 - [ui.md](ui.md): the recipe every view follows, and the checks that enforce it

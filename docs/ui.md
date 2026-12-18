@@ -245,6 +245,11 @@ changed pixels; CI uploads it as the `screens` artifact.
   mouse otherwise; set `InputMode.current` in the fixture for another), so a
   picture never depends on the state before it. CI renders the states in 3
   processes (`screens --shards 3`), each taking every third state.
+- Motion strips: `python tools/build.py screens --motion` draws each
+  transition in `ScreenFixtures.MOTIONS` (a settings drill, a page push, a
+  sheet, a menu, a snackbar, the start page cards) as 6 frames with Motion's
+  clock held, and compares them with `motion-*.png`; `--update` rewrites
+  them. Add a transition there when you add one.
 - Pictures must not depend on the machine: 3D is off, transitions finish
   before the picture, data comes from `ScreenFixtures.SEED`, and live values
   (fps, countdowns, versions) stay out. That is why the debug panel,

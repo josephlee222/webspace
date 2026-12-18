@@ -105,6 +105,11 @@ func _prepare() -> void:
 ## gamepad the first item takes focus (Overlay._focus_first).
 
 
+## The items arrive one after another as the menu opens.
+func _presented() -> void:
+	Motion.stagger(list.get_children(), Motion.Kind.NUDGE)
+
+
 func pick(id: StringName) -> void:
 	if not is_open():
 		return

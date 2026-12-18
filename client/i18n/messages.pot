@@ -46,7 +46,7 @@ msgstr[1] ""
 msgid "%d rows"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:192
+#: screens/settings/settings_screen.gd:206
 #, c-format
 msgid "%d space · bookmarks are kept"
 msgid_plural "%d spaces · bookmarks are kept"
@@ -173,7 +173,7 @@ msgstr ""
 msgid "BSD-2-Clause or CC0"
 msgstr ""
 
-#: app/commands.gd:13 screens/settings/settings_screen.gd:198 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:38
+#: app/commands.gd:13 screens/settings/settings_screen.gd:212 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:38
 msgid "Back"
 msgstr ""
 
@@ -189,7 +189,7 @@ msgstr ""
 msgid "Bookmark added"
 msgstr ""
 
-#: screens/start/start_screen.gd:214 hud/browser_shell.gd:122
+#: screens/start/start_screen.gd:216 hud/browser_shell.gd:122
 msgid "Bookmark removed"
 msgstr ""
 
@@ -217,7 +217,7 @@ msgstr ""
 msgid "Can't reach the server"
 msgstr ""
 
-#: screens/address/address_screen.gd:45 screens/start/start_screen.gd:224 ui/kit/dialog.gd:45
+#: screens/address/address_screen.gd:45 screens/start/start_screen.gd:226 ui/kit/dialog.gd:45
 msgid "Cancel"
 msgstr ""
 
@@ -271,7 +271,7 @@ msgstr ""
 msgid "Choose another file"
 msgstr ""
 
-#: screens/history/history_screen.gd:99 screens/settings/setting_custom_rows.gd:61 screens/settings/setting_custom_rows.gd:77 screens/settings/settings_screen.gd:258
+#: screens/history/history_screen.gd:100 screens/settings/setting_custom_rows.gd:61 screens/settings/setting_custom_rows.gd:77 screens/settings/settings_screen.gd:272
 msgid "Clear"
 msgstr ""
 
@@ -279,7 +279,7 @@ msgstr ""
 msgid "Clear all history"
 msgstr ""
 
-#: screens/history/history_screen.gd:98 screens/settings/settings_screen.gd:257
+#: screens/history/history_screen.gd:99 screens/settings/settings_screen.gd:271
 msgid "Clear all history?"
 msgstr ""
 
@@ -475,7 +475,7 @@ msgstr ""
 msgid "Enter"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:198 hud/space_toolbar.gd:62 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:46
+#: screens/settings/settings_screen.gd:212 hud/space_toolbar.gd:62 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:46
 msgid "Esc"
 msgstr ""
 
@@ -609,7 +609,7 @@ msgstr ""
 msgid "History"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:264
+#: screens/settings/settings_screen.gd:278
 msgid "History cleared"
 msgstr ""
 
@@ -756,7 +756,7 @@ msgstr ""
 msgid "Left trigger"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:86 screens/settings/settings_screen.gd:276
+#: screens/settings/setting_custom_rows.gd:86 screens/settings/settings_screen.gd:290
 msgid "Licences"
 msgstr ""
 
@@ -889,7 +889,7 @@ msgstr ""
 msgid "Muted"
 msgstr ""
 
-#: screens/avatar_import/avatar_import_screen.gd:69 screens/start/start_screen.gd:223
+#: screens/avatar_import/avatar_import_screen.gd:69 screens/start/start_screen.gd:225
 msgid "Name"
 msgstr ""
 
@@ -909,7 +909,7 @@ msgstr ""
 msgid "Next tab"
 msgstr ""
 
-#: screens/history/history_screen.gd:48 screens/history/history_screen.gd:90
+#: screens/history/history_screen.gd:48 screens/history/history_screen.gd:91
 msgid "No history yet"
 msgstr ""
 
@@ -933,11 +933,11 @@ msgstr ""
 msgid "Not secure"
 msgstr ""
 
-#: screens/history/history_screen.gd:92
+#: screens/history/history_screen.gd:93
 msgid "Nothing found"
 msgstr ""
 
-#: screens/history/history_screen.gd:92
+#: screens/history/history_screen.gd:93
 #, c-format
 msgid "Nothing matches “%s”."
 msgstr ""
@@ -982,7 +982,7 @@ msgstr ""
 msgid "On mobile data, spaces over 20 MB show their size first"
 msgstr ""
 
-#: app/app_panes.gd:50 screens/history/history_screen.gd:115 screens/start/start_screen.gd:58 screens/start/start_screen.gd:192
+#: app/app_panes.gd:50 screens/history/history_screen.gd:116 screens/start/start_screen.gd:58 screens/start/start_screen.gd:194
 msgid "Open"
 msgstr ""
 
@@ -1115,11 +1115,11 @@ msgstr ""
 msgid "Recent"
 msgstr ""
 
-#: screens/history/history_screen.gd:98
+#: screens/history/history_screen.gd:99
 msgid "Recent spaces and their pictures are removed from this device."
 msgstr ""
 
-#: screens/settings/settings_screen.gd:257
+#: screens/settings/settings_screen.gd:271
 msgid "Recent spaces and their pictures are removed from this device. Bookmarks are kept."
 msgstr ""
 
@@ -1135,23 +1135,23 @@ msgstr ""
 msgid "Reload"
 msgstr ""
 
-#: screens/menu/menu_model.gd:67 screens/start/start_screen.gd:195 hud/space_toolbar.gd:127
+#: screens/menu/menu_model.gd:67 screens/start/start_screen.gd:197 hud/space_toolbar.gd:127
 msgid "Remove bookmark"
 msgstr ""
 
-#: screens/history/history_screen.gd:116 screens/history/history_screen.gd:125 screens/history/history_screen.gd:128 screens/start/start_screen.gd:197
+#: screens/history/history_screen.gd:117 screens/history/history_screen.gd:126 screens/history/history_screen.gd:129 screens/start/start_screen.gd:199
 msgid "Remove from history"
 msgstr ""
 
-#: screens/start/start_screen.gd:217
+#: screens/start/start_screen.gd:219
 msgid "Removed from history"
 msgstr ""
 
-#: screens/start/start_screen.gd:194
+#: screens/start/start_screen.gd:196
 msgid "Rename"
 msgstr ""
 
-#: screens/start/start_screen.gd:222
+#: screens/start/start_screen.gd:224
 msgid "Rename bookmark"
 msgstr ""
 
@@ -1227,11 +1227,11 @@ msgstr ""
 msgid "Saturday"
 msgstr ""
 
-#: screens/start/start_screen.gd:225
+#: screens/start/start_screen.gd:227
 msgid "Save"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:194
+#: screens/settings/settings_screen.gd:208
 #, c-format
 msgid "Saved identities · %d server"
 msgid_plural "Saved identities · %d servers"
@@ -1274,7 +1274,7 @@ msgstr ""
 msgid "Servers can't tell that you are the same person. Off: one identity everywhere."
 msgstr ""
 
-#: app/commands.gd:20 screens/address/address_model.gd:19 screens/avatar_import/avatar_import_screen.gd:60 screens/settings/settings_screen.gd:199
+#: app/commands.gd:20 screens/address/address_model.gd:19 screens/avatar_import/avatar_import_screen.gd:60 screens/settings/settings_screen.gd:213
 msgid "Settings"
 msgstr ""
 
@@ -1330,7 +1330,7 @@ msgstr ""
 msgid "Spaces you open show up here, with a picture of where you were."
 msgstr ""
 
-#: screens/history/history_screen.gd:48 screens/history/history_screen.gd:90
+#: screens/history/history_screen.gd:48 screens/history/history_screen.gd:91
 msgid "Spaces you visit are listed here."
 msgstr ""
 
@@ -1556,7 +1556,7 @@ msgstr ""
 msgid "UI icons"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:95 screens/settings/settings_screen.gd:281
+#: screens/settings/setting_custom_rows.gd:95 screens/settings/settings_screen.gd:295
 msgid "UI kit gallery"
 msgstr ""
 
@@ -1564,7 +1564,7 @@ msgstr ""
 msgid "UI size"
 msgstr ""
 
-#: screens/start/start_screen.gd:214 hud/browser_shell.gd:122
+#: screens/start/start_screen.gd:216 hud/browser_shell.gd:122
 msgid "Undo"
 msgstr ""
 
@@ -1673,7 +1673,7 @@ msgstr ""
 msgid "Zoom out"
 msgstr ""
 
-#: ui/kit/choice_button.gd:125
+#: ui/kit/choice_button.gd:135
 msgid "chosen"
 msgstr ""
 
@@ -1689,7 +1689,7 @@ msgstr ""
 msgid "not secure"
 msgstr ""
 
-#: ui/kit/choice_button.gd:127
+#: ui/kit/choice_button.gd:137
 msgid "right answer"
 msgstr ""
 
@@ -1697,7 +1697,7 @@ msgstr ""
 msgid "this one"
 msgstr ""
 
-#: ui/kit/choice_button.gd:129
+#: ui/kit/choice_button.gd:139
 msgid "wrong"
 msgstr ""
 

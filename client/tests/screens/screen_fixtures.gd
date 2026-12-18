@@ -64,6 +64,23 @@ const STATES := {
 	"avatar-import-refused": [&"avatar_import_refused", PHONE, true],
 }
 
+## Motion strips (v0.3 M13-B, `build.py screens --motion`): name ->
+## [state builder, trigger method (takes the app), size]. The catalog
+## builds the state, runs the trigger with Motion's clock held, and keeps
+## MOTION_FRAMES frames MOTION_STEP apart side by side in one picture.
+const MOTIONS := {
+	"settings-drill": [&"settings", &"drill_display", PHONE],
+	"settings-back": [&"settings_display", &"press_back", PHONE],
+	"licences-push": [&"settings_storage", &"push_licences", PHONE],
+	"history-sheet": [&"start_places", &"open_history", PHONE],
+	"history-panel": [&"start_places", &"open_history", DESKTOP],
+	"menu-popover": [&"start_places", &"open_menu", DESKTOP],
+	"snackbar": [&"start_places", &"say_something", PHONE],
+	"start-cards": [&"start_places", &"cards_arrive", DESKTOP],
+}
+const MOTION_FRAMES := 6
+const MOTION_STEP := 0.04
+
 ## States also shot in the light and high-contrast schemes, and at UI size
 ## 1.5 on phones (the rest are dark at 1.0 only).
 const DEFAULTS := ["start-places", "history", "settings-display", "error-not-found", "space-hud"]
@@ -111,6 +128,57 @@ static func _shot(state: String, size_name: String, dp: Vector2i, scheme: int, u
 	if ui_size != 1.0:
 		name += "-ui%d" % roundi(ui_size * 100)
 	return {name = name, state = state, size = dp, scheme = scheme, ui_size = ui_size}
+
+
+## Every motion strip as {name, state, trigger, size, scheme, ui_size}.
+static func motions() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for m: String in MOTIONS:
+		var spec: Array = MOTIONS[m]
+		var size_name := "phone" if spec[2] == PHONE else "desktop"
+		out.append({name = "motion-%s-%s" % [m, size_name], state = _state_of(spec[0]),
+			trigger = spec[1], size = spec[2], scheme = UiTokens.Scheme.DARK, ui_size = 1.0})
+	return out
+
+
+static func _state_of(builder: StringName) -> String:
+	for state: String in STATES:
+		if STATES[state][0] == builder:
+			return state
+	return ""
+
+
+## Runs a motion strip's trigger on the built app.
+func trigger(what: StringName, main: Node) -> void:
+	call(what, main)
+
+
+func drill_display(main: Node) -> void:
+	(main.settings as SettingsScreen).show_section("Display")
+
+
+func press_back(_main: Node) -> void:
+	Router.back()
+
+
+func push_licences(main: Node) -> void:
+	(main.settings as SettingsScreen).open_licences()
+
+
+func open_history(_main: Node) -> void:
+	Router.open(&"history")
+
+
+func open_menu(main: Node) -> void:
+	main.commands.open_menu()
+
+
+func say_something(_main: Node) -> void:
+	Snackbar.say("Bookmark removed", "Undo")
+
+
+func cards_arrive(main: Node) -> void:
+	main.start_page.appear()
 
 
 ## Builds `state` and returns the app's main node once it has settled.

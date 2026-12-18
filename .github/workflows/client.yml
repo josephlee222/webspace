@@ -219,13 +219,18 @@ jobs:
       - uses: ./.github/actions/setup-godot
       - name: Screens match their baseline pictures
         run: python3 tools/build.py screens --shards 3
+      - name: Transitions match their motion strips
+        if: ${{ !cancelled() }}
+        run: python3 tools/build.py screens --motion -o build/motion
       - name: Upload screen report
         if: ${{ !cancelled() }}
         continue-on-error: true  # diagnostics only; the service sometimes times out
         uses: actions/upload-artifact@v7
         with:
           name: screens
-          path: build/screens/
+          path: |
+            build/screens/
+            build/motion/
           if-no-files-found: ignore
           retention-days: 14
 

@@ -114,7 +114,7 @@ func push(title: String, content: Control, scroll := true) -> Control:
 	add_child(page)
 	pages.append(page)
 	UiStack.raise(self)
-	Motion.show(page, Motion.Kind.SLIDE_UP)
+	Motion.page(null, page, true)
 	UiStack.focus_first(page)
 	page_pushed.emit(title)
 	return page
@@ -126,7 +126,7 @@ func pop() -> void:
 		return
 	var page: Control = pages.pop_back()
 	var title := str(page.get_meta(&"title", ""))
-	var t := Motion.hide(page, Motion.Kind.SLIDE_UP, Motion.FAST)
+	var t := Motion.page(page, null, false)
 	if t:
 		t.finished.connect(page.queue_free)
 	else:

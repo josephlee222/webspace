@@ -8,8 +8,9 @@ macOS and Linux without bash or make.
                                                   generate sample spaces + avatars
     python tools/build.py native [-t TARGET] [--release]
                                                   build the GDExtension into client/bin
-    python tools/build.py test [core|gut|go|all] [--race]
-                                                  run tests (default: all)
+    python tools/build.py test [core|gut|go|all] [--race] [--shards N]
+                                                  run tests (default: all); --shards N
+                                                  runs GUT in N parallel processes
     python tools/build.py fuzz [--seconds 60]     libFuzzer run of the parsers (clang)
     python tools/build.py export TARGET [--release] [--skip-native]
                                                   export the app to export/TARGET/
@@ -338,7 +339,51 @@ def setup_gut() -> None:
     marker.write_text(GUT_VERSION + "\n")
 
 
-def test_gut(extra: list[str]) -> None:
+GUT_OUT = BUILD / "gut"
+# Seconds per test script from the last full run (build.py test gut
+# --record-durations), used to split scripts evenly over parallel shards.
+GUT_DURATIONS = CLIENT / "tests" / "durations.json"
+GUT_PORT_STRIDE = 1000  # each shard's port range (tests/helpers/free_ports.gd)
+
+
+def gut_scripts() -> list[str]:
+    """Every GUT test script, as GUT finds them (-gdir=res://tests with
+    subfolders, prefix test_, suffix .gd)."""
+    tests = CLIENT / "tests"
+    return sorted("res://" + p.relative_to(CLIENT).as_posix() for p in tests.rglob("test_*.gd"))
+
+
+def split_shards(scripts: list[str], count: int, durations: dict[str, float]) -> list[list[str]]:
+    """Longest first onto the least loaded shard, so shards finish together.
+    A script with no recorded time counts as the median of the known ones."""
+    known = sorted(durations.values())
+    guess = known[len(known) // 2] if known else 1.0
+    cost = {s: float(durations.get(s.removeprefix("res://tests/"), guess)) for s in scripts}
+    shards: list[list[str]] = [[] for _ in range(count)]
+    load = [0.0] * count
+    for s in sorted(scripts, key=lambda x: (-cost[x], x)):
+        i = load.index(min(load))
+        shards[i].append(s)
+        load[i] += cost[s]
+    return [sorted(sh) for sh in shards]
+
+
+def parse_shard(value: str | None) -> tuple[int, int] | None:
+    if not value:
+        return None
+    m = re.fullmatch(r"(\d+)/(\d+)", value)
+    if not m or not 1 <= int(m.group(1)) <= int(m.group(2)):
+        sys.exit(f"test: --shard takes K/N with 1 <= K <= N, not {value!r}")
+    return int(m.group(1)), int(m.group(2))
+
+
+def test_gut(extra: list[str], shards: int = 1, shard: tuple[int, int] | None = None,
+             record: bool = False) -> None:
+    """GUT over client/tests. --shards N runs N Godot processes at once, each
+    on its share of the scripts, with its own user:// folder and port range;
+    --shard K/N runs one of them. The merged JUnit report goes to
+    build/gut/junit.xml; --record-durations also rewrites
+    client/tests/durations.json from it."""
     setup_gut()
     cmd_assets()
     cmd_pack([], BUILD / "packed")  # test_packed_space.gd loads build/packed/plaza
@@ -346,8 +391,74 @@ def test_gut(extra: list[str]) -> None:
     wsd = str(wsd_bin())
     g = godot()
     subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
-    run(g, "--headless", "--path", CLIENT, "-s", "res://addons/gut/gut_cmdln.gd",
-        "-gdir=res://tests", "-ginclude_subdirs", "-gexit", *extra, env={"WSD_BIN": wsd})
+    if GUT_OUT.exists():
+        shutil.rmtree(GUT_OUT)
+    GUT_OUT.mkdir(parents=True)
+    base = [g, "--headless", "--path", str(CLIENT), "-s", "res://addons/gut/gut_cmdln.gd", "-gexit"]
+    picked = any(a.startswith(("-gselect", "-gtest", "-gdir")) for a in extra)
+    count = shard[1] if shard else shards
+    if count <= 1 or picked:
+        if shard or shards > 1:
+            print("test: -gselect/-gtest/-gdir given, so one process runs them")
+        report = GUT_OUT / "shard-1.xml"
+        run(*base, *([] if picked else ["-gdir=res://tests", "-ginclude_subdirs"]),
+            f"-gjunit_xml_file={report}", *extra, env={"WSD_BIN": wsd})
+        _gut_report([report], record)
+        return
+    durations = json.loads(GUT_DURATIONS.read_text()) if GUT_DURATIONS.exists() else {}
+    plan = split_shards(gut_scripts(), count, durations)
+    which = [shard[0]] if shard else list(range(1, count + 1))
+    procs = []
+    for k in which:
+        scripts = plan[k - 1]
+        home = GUT_OUT / f"shard-{k}"
+        env = {**os.environ, "WSD_BIN": wsd, "WEBSPACE_TEST_PORT_OFFSET": str((k - 1) * GUT_PORT_STRIDE),
+               # A user:// and cache folder per shard (Linux, Windows, macOS).
+               "XDG_DATA_HOME": str(home / "data"), "XDG_CACHE_HOME": str(home / "cache"),
+               "APPDATA": str(home / "data"), "LOCALAPPDATA": str(home / "cache")}
+        if platform.system() == "Darwin":
+            env["HOME"] = str(home)
+        for d in ("data", "cache"):
+            (home / d).mkdir(parents=True, exist_ok=True)
+        log = open(GUT_OUT / f"shard-{k}.log", "w", encoding="utf-8")
+        cmd = [*base, "-gtest=" + ",".join(scripts), f"-gjunit_xml_file={GUT_OUT / f'shard-{k}.xml'}", *extra]
+        print(f"+ shard {k}/{count}: {len(scripts)} scripts", flush=True)
+        procs.append((k, subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT), log))
+    failed = []
+    for k, proc, log in procs:
+        code = proc.wait()
+        log.close()
+        print(f"\n===== GUT shard {k}/{count} (exit {code}) =====", flush=True)
+        sys.stdout.write((GUT_OUT / f"shard-{k}.log").read_text(encoding="utf-8", errors="replace"))
+        if code != 0:
+            failed.append(k)
+    _gut_report([GUT_OUT / f"shard-{k}.xml" for k in which], record)
+    if failed:
+        sys.exit(f"test: GUT shard(s) {', '.join(map(str, failed))} failed; logs in {GUT_OUT}")
+
+
+def _gut_report(parts: list[Path], record: bool) -> None:
+    """Merges the shards' JUnit files into build/gut/junit.xml, prints the
+    slowest scripts and, with record, writes client/tests/durations.json."""
+    import xml.etree.ElementTree as ET
+    merged = ET.Element("testsuites")
+    times: dict[str, float] = {}
+    for part in parts:
+        if not part.exists():
+            print(f"test: no JUnit report {part.name} (the run stopped early)")
+            continue
+        for suite in ET.parse(part).getroot().iter("testsuite"):
+            merged.append(suite)
+            name = suite.get("name", "").removeprefix("res://").removeprefix("tests/")
+            times[name] = times.get(name, 0.0) + float(suite.get("time") or 0)
+    ET.ElementTree(merged).write(GUT_OUT / "junit.xml", encoding="utf-8", xml_declaration=True)
+    slow = sorted(times.items(), key=lambda kv: -kv[1])[:8]
+    if slow:
+        print(f"test: {len(times)} scripts, {sum(times.values()):.0f} s in all; slowest: "
+              + ", ".join(f"{n} {t:.1f} s" for n, t in slow))
+    if record and times:
+        GUT_DURATIONS.write_text(json.dumps({n: round(t, 1) for n, t in sorted(times.items())}, indent=1) + "\n")
+        print(f"test: wrote {GUT_DURATIONS.relative_to(ROOT)}")
 
 
 def test_py() -> None:
@@ -405,7 +516,8 @@ def test_samples() -> None:
     run_logic_scripts(wsd)
 
 
-def cmd_test(what: str, race: bool, target: str, extra: list[str]) -> None:
+def cmd_test(what: str, race: bool, target: str, extra: list[str], shards: int = 1,
+             shard: tuple[int, int] | None = None, record: bool = False) -> None:
     if what in ("py", "all"):
         test_py()
     if what in ("go", "all"):
@@ -417,7 +529,7 @@ def cmd_test(what: str, race: bool, target: str, extra: list[str]) -> None:
     if what in ("core", "all"):
         test_core(target)
     if what in ("gut", "all"):
-        test_gut(extra)
+        test_gut(extra, shards, shard, record)
 
 
 def cmd_fuzz(seconds: int) -> None:
@@ -1098,11 +1210,12 @@ def cmd_portraits(size: int) -> None:
     subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)  # their .import files
 
 
-def cmd_screens(out: Path, update: bool, only: str | None) -> None:
+def cmd_screens(out: Path, update: bool, only: str | None, shards: int = 1) -> None:
     """Renders every screen fixture state (client/tests/screens) and compares
     each picture with its baseline; writes OUT/report.html. --update copies
     the new pictures over the baselines instead of failing (docs/ui.md,
-    Checks)."""
+    Checks). --shards N renders in N processes at once (each its own xvfb
+    display and user:// folder), every Nth state each."""
     g = godot()
     cmd_assets()  # the in-space states load the plaza
     subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
@@ -1110,17 +1223,54 @@ def cmd_screens(out: Path, update: bool, only: str | None) -> None:
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    cmd = [g, "--path", str(CLIENT), "--rendering-driver", "opengl3", "res://tests/screens/catalog.tscn",
-           "--", f"--out={out}", f"--baseline={SCREENS_BASELINE}"]
+    base = [g, "--path", str(CLIENT), "--rendering-driver", "opengl3", "res://tests/screens/catalog.tscn",
+            "--", f"--out={out}", f"--baseline={SCREENS_BASELINE}"]
     if only:
-        cmd.append(f"--only={only}")
-    cmd = _xvfb(cmd, "screens")
-    print("+", " ".join(cmd), flush=True)
-    code = subprocess.run(cmd).returncode
-    results_file = out / "results.json"
-    if not results_file.exists():
-        sys.exit(f"screens: the catalog stopped before writing results (exit {code})")
-    data = json.loads(results_file.read_text())
+        base.append(f"--only={only}")
+    shards = max(shards, 1)
+    if shards == 1:
+        cmd = _xvfb(base, "screens")
+        print("+", " ".join(cmd), flush=True)
+        code = subprocess.run(cmd).returncode
+        results_file = out / "results.json"
+        if not results_file.exists():
+            sys.exit(f"screens: the catalog stopped before writing results (exit {code})")
+        data = json.loads(results_file.read_text())
+    else:
+        procs = []
+        for k in range(1, shards + 1):
+            home = out / f"shard-{k}"
+            env = {**os.environ, "XDG_DATA_HOME": str(home / "data"), "XDG_CACHE_HOME": str(home / "cache"),
+                   "APPDATA": str(home / "data"), "LOCALAPPDATA": str(home / "cache")}
+            if platform.system() == "Darwin":
+                env["HOME"] = str(home)
+            for d in ("data", "cache"):
+                (home / d).mkdir(parents=True, exist_ok=True)
+            cmd = _xvfb([*base, f"--shard={k}/{shards}"], "screens")
+            print("+", " ".join(cmd), flush=True)
+            log = open(out / f"shard-{k}.log", "w", encoding="utf-8")
+            procs.append((k, subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT), log))
+        code = 0
+        data = {"results": []}
+        for k, proc, log in procs:
+            c = proc.wait()
+            log.close()
+            print(f"\n===== screens shard {k}/{shards} (exit {c}) =====", flush=True)
+            sys.stdout.write((out / f"shard-{k}.log").read_text(encoding="utf-8", errors="replace"))
+            part = out / f"results-{k}.json"
+            if not part.exists():
+                sys.exit(f"screens: shard {k} stopped before writing results (exit {c})")
+            d = json.loads(part.read_text())
+            data = {**d, "results": data["results"] + d["results"]}
+            code = code or c
+        if not only:  # baselines that no state renders any more (one shard can't tell)
+            made = {r["name"] for r in data["results"]}
+            for png in sorted(SCREENS_BASELINE.glob("*.png")):
+                if png.stem not in made:
+                    data["results"].append({"name": png.stem, "status": "missing", "changed": 0.0, "audit": []})
+                    print(f"{png.stem:<60} missing (no fixture renders it any more)")
+                    code = code or 1
+        (out / "results.json").write_text(json.dumps(data, indent="\t"))
     results = data["results"]
     bad = [r for r in results if r["status"] != "same"]
     write_screens_report(out, data)
@@ -1558,6 +1708,11 @@ def main() -> None:
     t.add_argument("--race", action="store_true", help="go test -race (needs cgo)")
     t.add_argument("-t", "--target", choices=["linux-x64", "windows-x64", "macos"], default=host_target(),
                    help="native target for core tests")
+    t.add_argument("--shards", type=int, default=1, metavar="N",
+                   help="GUT: run N processes at once, scripts split by recorded time")
+    t.add_argument("--shard", metavar="K/N", help="GUT: run only shard K of N")
+    t.add_argument("--record-durations", action="store_true",
+                   help="GUT: rewrite client/tests/durations.json from this run's times")
     t.add_argument("gut_args", nargs="*", help="extra GUT arguments after --, e.g. -- -gselect=test_portals")
 
     f = sub.add_parser("fuzz", help="libFuzzer run of the parsers (clang)")
@@ -1603,6 +1758,7 @@ def main() -> None:
     sc.add_argument("-o", "--out", type=Path, default=BUILD / "screens", help="pictures and report.html (default: build/screens)")
     sc.add_argument("--update", action="store_true", help="write the new pictures as baselines instead of failing")
     sc.add_argument("--only", metavar="TEXT", help="only pictures whose name contains TEXT")
+    sc.add_argument("--shards", type=int, default=1, metavar="N", help="render in N processes at once")
 
     sub.add_parser("lint", help="gdlint and the UI structure rules (UiLint, ArchLint, StringLint)")
     st = sub.add_parser("strings", help="check the translation template client/i18n/messages.pot")
@@ -1654,7 +1810,8 @@ def main() -> None:
         case "native":
             cmd_native(args.target, args.release)
         case "test":
-            cmd_test(args.what, args.race, args.target, args.gut_args)
+            cmd_test(args.what, args.race, args.target, args.gut_args, args.shards,
+                     parse_shard(args.shard), args.record_durations)
         case "fuzz":
             cmd_fuzz(args.seconds)
         case "export":
@@ -1676,7 +1833,7 @@ def main() -> None:
         case "portraits":
             cmd_portraits(args.size)
         case "screens":
-            cmd_screens(args.out, args.update, args.only)
+            cmd_screens(args.out, args.update, args.only, args.shards)
         case "lint":
             cmd_lint()
         case "strings":

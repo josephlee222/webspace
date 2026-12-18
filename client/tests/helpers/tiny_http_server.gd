@@ -3,6 +3,8 @@ extends RefCounted
 ## map of path -> PackedByteArray, honours "Range: bytes=N-", closes each
 ## connection after one response. Call poll() every frame.
 
+const FreePorts := preload("res://tests/helpers/free_ports.gd")
+
 var routes := {}  # path -> PackedByteArray
 var headers := {}  # path -> extra header lines, each ending in \r\n
 var redirects := {}  # path -> absolute URL, answered with 307
@@ -15,7 +17,8 @@ var _buffers := {}  # peer -> String
 
 
 func start() -> bool:
-	for p in range(18700, 18800):
+	var first := 18700 + FreePorts.offset()
+	for p in range(first, first + 100):
 		if _server.listen(p, "127.0.0.1") == OK:
 			port = p
 			return true

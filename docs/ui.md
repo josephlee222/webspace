@@ -239,6 +239,10 @@ changed pixels; CI uploads it as the `screens` artifact.
   `ScreenFixtures.STATES`, then `--update`.
 - Variants (scheme, UI size) are written to the shot's settings file, since
   the app applies its settings when it starts.
+- Each state starts from the same input mode (touch on phone sizes, the
+  mouse otherwise; set `InputMode.current` in the fixture for another), so a
+  picture never depends on the state before it. CI renders the states in 3
+  processes (`screens --shards 3`), each taking every third state.
 - Pictures must not depend on the machine: 3D is off, transitions finish
   before the picture, data comes from `ScreenFixtures.SEED`, and live values
   (fps, countdowns, versions) stay out. That is why the debug panel,

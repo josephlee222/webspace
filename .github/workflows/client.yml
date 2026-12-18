@@ -37,7 +37,8 @@ jobs:
       city: ${{ steps.diff.outputs.city }}
       android: ${{ steps.diff.outputs.android }}
       apple: ${{ steps.diff.outputs.apple }}
-      shots: ${{ steps.diff.outputs.shots }}
+      ui: ${{ steps.diff.outputs.ui }}
+      render: ${{ steps.diff.outputs.render }}
       compat: ${{ steps.diff.outputs.compat }}
     steps:
       - uses: actions/checkout@v7
@@ -54,7 +55,7 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PUSH_BASE: ${{ github.event.before }}
         run: |
-          all() { for k in native fuzz city android apple shots compat; do echo "$k=$1" >> "$GITHUB_OUTPUT"; done; }
+          all() { for k in native fuzz city android apple ui render compat; do echo "$k=$1" >> "$GITHUB_OUTPUT"; done; }
           if [ "$EVENT" = "schedule" ] || [ "$EVENT" = "workflow_dispatch" ]; then all true; exit 0; fi
           if [ "$EVENT" = "pull_request" ]; then
             changed="$(git diff --name-only "$PR_BASE"...HEAD)"
@@ -74,7 +75,20 @@ jobs:
             echo "apple=false" >> "$GITHUB_OUTPUT"
           fi
           hit 'client/native/core/|proto/' fuzz
-          hit 'samples/|tools/gltfgen/|tools/shots/' shots
+          if [ "$EVENT" = "push" ]; then  # main: every picture check
+            echo "ui=true" >> "$GITHUB_OUTPUT"
+            echo "render=true" >> "$GITHUB_OUTPUT"
+          else
+            # ui: anything that can change a screen picture or the kit
+            # gallery. Only GUT scripts and helpers, the server, the bots
+            # and samples the screens don't open are left out.
+            if echo "$changed" | grep -vE '^client/tests/(test_[^/]*\.gd|helpers/|durations\.json)' \
+                | grep -qE "^(client/|proto/|samples/(plaza|quiz|gallery)/|tools/gltfgen/|$ci)"; then
+              echo "ui=true"; else echo "ui=false"; fi >> "$GITHUB_OUTPUT"
+            # render: the sample space pictures (the spaces, their
+            # generators, the loader, materials and shaders).
+            hit 'samples/|tools/gltfgen/|tools/shots/|client/runtime/|client/native/|client/avatar/|client/project\.godot' render
+          fi
           hit 'samples/city/|client/runtime/chunk_streamer|client/runtime/quality_manager|client/tests/test_city|tools/pack/' city
           hit 'client/native/|client/platform/|client/input/|client/export_presets\.cfg|client/project\.godot' android
           hit 'proto/|server/|client/native/|client/runtime/|client/avatar/|samples/|tools/gltfgen/|tools/pack/|tools/loadbot/|tools/compat/|client/tests/test_compat' compat
@@ -142,8 +156,12 @@ jobs:
         with:
           key: linux-x64
 
+  # The Linux checks after the core job run side by side (plan M12-A): GUT,
+  # screen pictures, and sample pictures with the kit gallery. GUT and the
+  # screen catalog each run in 3 processes on the runner's 4 cores
+  # (build.py test gut --shards, build.py screens --shards).
   gut:
-    name: GUT tests and UI audit (Linux)
+    name: GUT tests (Linux)
     runs-on: ubuntu-24.04
     needs: [changes, core]
     # The room tests (test_presence.gd and others) run clients against the
@@ -152,8 +170,6 @@ jobs:
       WSD_BIN: build/wsd/wsd
     steps:
       - uses: actions/checkout@v7
-      - name: Install build tools
-        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri
       - name: Linux library and wsd from the core job
         uses: actions/download-artifact@v8
         with:
@@ -161,27 +177,48 @@ jobs:
       - name: wsd is executable
         run: chmod +x build/wsd/wsd
       - uses: ./.github/actions/setup-godot
+      # Scripts are split by the times in client/tests/durations.json; the
+      # nightly run records fresh ones (artifact gut-report).
       - name: GUT tests
-        run: python3 tools/build.py test gut
-      # UI kit K3: every kit control at phone and desktop sizes, two UI
-      # sizes and all schemes; fails on touch-size, clipping, name or focus
-      # problems. The screenshots are kept for review.
-      - name: UI kit gallery audit
-        run: python3 tools/build.py gallery
-      - name: Upload gallery screenshots
+        env:
+          RECORD: ${{ github.event_name == 'schedule' && '--record-durations' || '' }}
+        run: python3 tools/build.py test gut --shards 3 $RECORD
+      - name: Upload GUT report
         if: ${{ !cancelled() }}
         continue-on-error: true  # diagnostics only; the service sometimes times out
         uses: actions/upload-artifact@v7
         with:
-          name: ui-gallery
-          path: build/gallery/
+          name: gut-report
+          path: |
+            build/gut/*.xml
+            build/gut/*.log
+            client/tests/durations.json
           if-no-files-found: ignore
           retention-days: 14
-      # UI structure plan S0: every screen state (client/tests/screens) is
-      # rendered and compared with its committed baseline picture. On a
-      # change, the report shows baseline, new picture and changed pixels.
+      # Gate for plan M6.9: a real crash leaves a report on the next start.
+      - name: Crash report after a forced crash
+        run: python3 tools/build.py crash-test
+
+  # UI structure plan S0: every screen state (client/tests/screens) is
+  # rendered and compared with its committed baseline picture. On a change,
+  # the report shows baseline, new picture and changed pixels. Runs when
+  # something a screen shows can have changed, on main and every night.
+  screens:
+    name: Screens match their baselines
+    runs-on: ubuntu-24.04
+    needs: [changes, core]
+    if: needs.changes.outputs.ui == 'true'
+    steps:
+      - uses: actions/checkout@v7
+      - name: Display server
+        run: command -v xvfb-run || { sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri; }
+      - name: Linux library from the core job
+        uses: actions/download-artifact@v8
+        with:
+          name: linux-x64-test
+      - uses: ./.github/actions/setup-godot
       - name: Screens match their baseline pictures
-        run: python3 tools/build.py screens
+        run: python3 tools/build.py screens --shards 3
       - name: Upload screen report
         if: ${{ !cancelled() }}
         continue-on-error: true  # diagnostics only; the service sometimes times out
@@ -191,16 +228,45 @@ jobs:
           path: build/screens/
           if-no-files-found: ignore
           retention-days: 14
-      # Voxel plan VX-2: pictures of the sample spaces from their generators'
-      # cameras, with triangles and draw calls per view, when a sample or
-      # the generator kit changed. Mobile renderer on Mesa's Vulkan (lavapipe).
+
+  # UI kit K3: every kit control at phone and desktop sizes, two UI sizes and
+  # all schemes; fails on touch-size, clipping, name or focus problems.
+  # Voxel plan VX-2: pictures of the sample spaces from their generators'
+  # cameras, with triangles and draw calls per view, on the Mobile renderer
+  # with Mesa's Vulkan (lavapipe). Each part runs when its code changed.
+  pictures:
+    name: Sample pictures and kit gallery
+    runs-on: ubuntu-24.04
+    needs: [changes, core]
+    if: needs.changes.outputs.ui == 'true' || needs.changes.outputs.render == 'true'
+    steps:
+      - uses: actions/checkout@v7
+      - name: Display server
+        run: command -v xvfb-run || { sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri; }
+      - name: Linux library from the core job
+        uses: actions/download-artifact@v8
+        with:
+          name: linux-x64-test
+      - uses: ./.github/actions/setup-godot
+      - name: UI kit gallery audit
+        if: needs.changes.outputs.ui == 'true'
+        run: python3 tools/build.py gallery
+      - name: Upload gallery screenshots
+        if: ${{ !cancelled() && needs.changes.outputs.ui == 'true' }}
+        continue-on-error: true  # diagnostics only; the service sometimes times out
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-gallery
+          path: build/gallery/
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Sample space pictures
-        if: ${{ needs.changes.outputs.shots == 'true' }}
+        if: needs.changes.outputs.render == 'true'
         run: |
-          sudo apt-get install -y -q mesa-vulkan-drivers
+          sudo apt-get update -q && sudo apt-get install -y -q mesa-vulkan-drivers
           python3 tools/build.py shots
       - name: Upload sample space pictures
-        if: ${{ !cancelled() && needs.changes.outputs.shots == 'true' }}
+        if: ${{ !cancelled() && needs.changes.outputs.render == 'true' }}
         continue-on-error: true  # diagnostics only; the service sometimes times out
         uses: actions/upload-artifact@v7
         with:
@@ -208,9 +274,6 @@ jobs:
           path: build/shots/
           if-no-files-found: ignore
           retention-days: 14
-      # Gate for plan M6.9: a real crash leaves a report on the next start.
-      - name: Crash report after a forced crash
-        run: python3 tools/build.py crash-test
 
   # Parsers of untrusted input get a short libFuzzer run when they change,
   # and every night.
@@ -469,7 +532,7 @@ jobs:
   passed:
     name: Client checks passed
     runs-on: ubuntu-24.04
-    needs: [changes, project, core, gut, fuzz, city, compat, native-platforms, export, android-smoke]
+    needs: [changes, project, core, gut, screens, pictures, fuzz, city, compat, native-platforms, export, android-smoke]
     if: always()
     steps:
       - name: Every needed job passed or was skipped

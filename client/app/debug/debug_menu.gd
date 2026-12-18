@@ -62,6 +62,11 @@ func _ready() -> void:
 	tools = DebugTools.new()
 	add_child(tools)
 	model.tools = tools
+	var probe := LogicProbe.new()
+	probe.name = "LogicProbe"
+	add_child(probe)
+	model.probe = probe
+	probe.answered.connect(model.refresh.bind(true))
 	model.viewport_rid = get_viewport().get_viewport_rid()
 	var safe := SafeArea.new()  # clear of notches and rounded corners
 	safe.mouse_filter = Control.MOUSE_FILTER_IGNORE

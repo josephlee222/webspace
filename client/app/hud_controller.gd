@@ -16,6 +16,8 @@ var app: Node
 var jump_button: RoundButton
 var stick_hint: Label
 var room_notice: RoomNotice
+## Space logic's prompt, Interact button and notices (v0.2 M10-C).
+var logic: AppLogic
 ## Spaces on phones only; tablets and the start page rotate (review U9).
 var landscape_locked := false
 ## Settings > Controls > Camera follows.
@@ -42,6 +44,9 @@ func build() -> void:
 	hud.register(jump_button, HudLayout.Slot.THUMB)
 	hud.register(chat.chat_button, HudLayout.Slot.THUMB)
 	hud.register(chat.people_button, HudLayout.Slot.THUMB)
+	logic = AppLogic.new(app)
+	add_child(logic)
+	logic.build()
 	# Over the world, like the chat log: readable on a light floor (U7).
 	stick_hint = Text.line("Move: touch anywhere on the left", &"OutlinedCaptionLabel")
 	stick_hint.name = "StickHint"
@@ -112,6 +117,7 @@ func update_touch() -> void:
 	app.hud.slot(HudLayout.Slot.LOG).visible = not error
 	touch.visible = on
 	jump_button.visible = on
+	logic.set_touch_mode(on)
 	stick_hint.visible = on and not stick_hint.has_meta(&"used")
 
 

@@ -281,3 +281,27 @@ func test_redirect_to_another_server() -> void:
 	r = await _do(func() -> void: _runtime.back())
 	assert_eq(_runtime.current_manifest.title, "Plaza")
 	assert_true(r.spawn.is_equal_approx(expected), "back lands in front of the portal")
+
+
+## v0.2 M10.11: a space's logic offers a portal; the card says which space
+## offered it, counts down while paused or not, and lapses by itself.
+func test_logic_offer_lapses_or_goes() -> void:
+	var card := PortalCard.new()
+	add_child_autofree(card)
+	card.model.attach(_runtime)
+	assert_eq((await _open(_a.url("/plaza"))).kind, "loaded")
+	card.model.offer(_a.url("/gallery"), "Gallery", "Plaza")
+	assert_true(card.model.offered)
+	assert_true(card.panel.visible)
+	assert_string_contains(card.model.status_text(), "Plaza", "says which space offered it")
+	assert_eq(card.model.action_text(), "Go")
+	assert_true(card.model.counting())
+	card.model.tick(PortalModel.OFFER_SECONDS + 0.1)
+	assert_false(card.model.is_open(), "an offer lapses by itself")
+	for i in 5:
+		await get_tree().process_frame
+	assert_eq(_runtime.current_manifest.title, "Plaza", "a lapsed offer does not navigate")
+	card.model.offer(_a.url("/gallery"), "Gallery", "Plaza")
+	var r := await _do(func() -> void: card.model.go_now())
+	assert_eq(r.kind, "loaded")
+	assert_eq(_runtime.current_manifest.title, "Gallery")

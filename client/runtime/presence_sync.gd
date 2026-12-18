@@ -86,6 +86,12 @@ var room: RefCounted  # RoomConnection
 var your_id := 0
 ## The protocol version of the room's last Welcome: 3 and up speak space logic.
 var room_protocol := 0
+## The room joined: its space path ("/plaza") and instance (the debug
+## menu's Logic page asks the server about it).
+var room_space := ""
+var room_instance := 0
+## The session API's address (the room's server).
+var room_session := ""
 var state := "idle"
 
 var _users: Dictionary = {}  # id -> {id, name, avatar_url, key}
@@ -155,6 +161,8 @@ func join(manifest: Dictionary) -> bool:
 	if not room.start(session, path, identity.seed_for(session), display_name, avatar_url):
 		room = null
 		return false
+	room_space = path
+	room_session = session
 	set_process(true)
 	set_physics_process(true)
 	return true
@@ -429,6 +437,7 @@ func _handle(e: Dictionary) -> void:
 		"welcome":
 			your_id = e.id
 			room_protocol = int(e.get("protocol", 2))
+			room_instance = int(e.get("instance", 0))
 			_users.clear()
 			for u: Dictionary in e.users:
 				_users[u.id] = u

@@ -1,1 +1,5 @@
 scene.glb
+# Written by generate.py (space logic, v0.2 M10.16)
+/logic.json
+/logic/rules.json
+/sounds/

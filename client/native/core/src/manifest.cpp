@@ -229,6 +229,12 @@ bool read_realtime(Reader& r, yyjson_val* rt, Manifest& m) {
     return true;
 }
 
+void read_logic(yyjson_val* v, Manifest& m) {
+    if (!yyjson_is_str(v)) return;
+    auto u = m.url.resolve({yyjson_get_str(v), yyjson_get_len(v)});
+    if (u && u->origin() == m.url.origin()) m.logic = std::move(*u);
+}
+
 // Optional "#rrggbb" field, stored in lower case.
 bool read_colour(Reader& r, yyjson_val* obj, const char* key, const std::string& where, std::string& out) {
     std::string v;
@@ -496,6 +502,7 @@ Manifest::Result Manifest::parse(std::span<const uint8_t> bytes, const Url& mani
          read_environment(r, yyjson_obj_get(root, "environment"), m) &&
          read_realtime(r, yyjson_obj_get(root, "realtime"), m);
     if (!ok) return fail(r.error, r.message);
+    read_logic(yyjson_obj_get(root, "logic"), m);
 
     res.manifest = std::move(m);
     return res;

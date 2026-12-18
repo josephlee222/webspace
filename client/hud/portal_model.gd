@@ -8,10 +8,17 @@ extends ScreenModel
 ## secure (plain http on a local network), pauses until the person chooses.
 ## It wraps a SpaceRuntime so the card never touches it.
 ##
+## Space logic can also offer a portal (v0.2 M10.11, offer()): the card
+## shows where it leads, from which space, with Go; nothing happens unless
+## the visitor taps it, and the offer lapses after OFFER_SECONDS.
+##
 ## Changes are sent at once (flush): the card shows in the frame the
 ## avatar steps in.
 
 signal going(portal: Portal)
+
+## How long a portal offered by a space's logic stays on the card.
+const OFFER_SECONDS := 20.0
 
 var runtime: SpaceRuntime
 var delay := 1.0
@@ -30,6 +37,9 @@ var elapsed := 0.0
 ## The target's picture once its preview arrives, else null (show `tint`).
 var picture: Texture2D
 var tint := Color(0, 0, 0, 0)
+## Offered by the space's logic (no portal to step out of): `space_name` offered it.
+var offered := false
+var space_name := ""
 
 
 ## Settings > Controls > Portal countdown.
@@ -50,14 +60,31 @@ func is_open() -> bool:
 	return portal != null
 
 
-## How far the countdown is, 0 to 1.
+## How far the countdown is, 0 to 1 (an offer's time left runs down).
 func progress() -> float:
+	if offered:
+		return clampf(1.0 - elapsed / OFFER_SECONDS, 0.0, 1.0)
 	return clampf(elapsed / maxf(delay, 0.001), 0.0, 1.0)
 
 
-## Counts down by `delta` seconds and goes when the time is up.
+## The card's countdown runs (an offer counts down even when paused).
+func counting() -> bool:
+	return portal != null and (offered or not paused)
+
+
+## Counts down by `delta` seconds and goes when the time is up (an offer
+## lapses instead).
 func tick(delta: float) -> void:
-	if paused or portal == null:
+	if portal == null:
+		return
+	if offered:
+		elapsed += delta
+		if elapsed >= OFFER_SECONDS:
+			close()
+		else:
+			_send()
+		return
+	if paused:
 		return
 	elapsed += delta
 	if elapsed >= delay:
@@ -79,12 +106,41 @@ func go_now() -> void:
 func close() -> void:
 	if portal == null and not paused:
 		return
+	if offered and portal:
+		portal.queue_free()  # made by offer(), never in the tree
 	portal = null
 	paused = false
+	offered = false
 	_send()
 
 
+## A space's logic offers a portal to `url` (absolute), titled `label`.
+## Replaces an earlier offer, never a portal the visitor is standing in.
+func offer(url: String, label: String, from_space: String) -> void:
+	if portal and not offered:
+		return
+	if offered:
+		close()
+	var p := Portal.new()
+	p.target = url
+	p.title = label
+	portal = p
+	offered = true
+	space_name = from_space
+	elapsed = 0.0
+	paused = false
+	why = ""
+	picture = null
+	tint = Places.tint(url)
+	title = label if label != "" else "Portal"
+	_set_host(url)
+	_send()
+	runtime.preview(url)
+
+
 func status_text() -> String:
+	if offered and not paused:
+		return tr("From %s") % space_name if space_name != "" else tr("From this space")
 	if paused:
 		return "Not answering" if why == "not answering" else "Not secure"
 	return tr("Going in %.1f s") % maxf(delay - elapsed, 0.0)
@@ -95,15 +151,21 @@ func status_icon() -> StringName:
 
 
 func hint_text() -> String:
+	if offered:
+		return "Go to leave · it goes away by itself"
 	return "Paused until you choose · step back to stay here" if paused else "Step back to cancel"
 
 
 func action_text() -> String:
+	if offered:
+		return "Try anyway" if paused else "Go"
 	return "Try anyway" if paused else "Go now"
 
 
 func _on_entered(p: Portal) -> void:
 	Haptics.bump()
+	if offered:
+		close()  # stepping into a real portal wins over an offer
 	# A link to a spawn point in this space needs no card.
 	if runtime.is_same_space(p.target):
 		runtime.open_portal(p)

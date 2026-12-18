@@ -17,6 +17,12 @@ var enabled := true
 var gate: Callable = func() -> bool: return true
 ## Tests: whether captured, without a real window to capture in.
 var captured := false
+## func(position: Vector2) -> bool: a click on the world went to something
+## in it (a space's button, v0.2 M10.12) instead of capturing the mouse.
+var click_world: Callable
+## func() -> bool: a click with the mouse captured (the centre dot) went
+## to something in the world.
+var click_aimed: Callable
 
 
 ## Settings > Controls > Click to look.
@@ -43,8 +49,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if mb and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and not captured \
 			and mb.device != InputEvent.DEVICE_ID_EMULATION:  # not a touch
+		if click_world.is_valid() and click_world.call(mb.position):
+			get_viewport().set_input_as_handled()
+			return
 		capture()
 		if captured:
+			get_viewport().set_input_as_handled()
+	elif mb and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and captured:
+		if click_aimed.is_valid() and click_aimed.call():
 			get_viewport().set_input_as_handled()
 	elif captured and event.is_action_pressed(InputActions.MENU):
 		release()

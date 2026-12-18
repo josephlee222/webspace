@@ -10,6 +10,7 @@ extends ScrollContainer
 const SECTIONS := [
 	"Text", "Buttons", "Icon and round buttons", "Segments and tabs", "Fields", "Rows", "Lists",
 	"Cards", "Feedback", "People and badges", "Overlays", "Keys and world chips", "Tiles and sections",
+	"Tables",
 ]
 
 var column: VBoxContainer
@@ -41,6 +42,7 @@ func _init() -> void:
 	_overlays()
 	_keys()
 	_tiles()
+	_tables()
 
 
 func _section(title: String) -> VBoxContainer:
@@ -101,6 +103,7 @@ func _icon_buttons() -> void:
 	chat.badge = 3
 	f.add_child(chat)
 	f.add_child(RoundButton.make(&"chevrons-up", "Jump", 64.0))
+	f.add_child(RoundButton.pill(&"pointer", "Interact", 56.0, Callable(), "Switch the fountain"))
 
 
 func _segments() -> void:
@@ -386,6 +389,25 @@ func _tiles() -> void:
 	])
 	s.add_child(list)
 	s.add_child(B.section("Appearance", [ToggleRow.new("Space colours", true)]))
+
+
+func _tables() -> void:
+	var s := _section("Tables")
+	var t := DataTable.make([
+		{title = "Kind", width_dp = 72.0},
+		{title = "Name", width_dp = 120.0, mono = true},
+		{title = "Value", expand = true, mono = true},
+	])
+	t.set_rows([
+		["var", "flow", "true"],
+		["var", "presses", "12"],
+		["timer", "round", "running, 4.2 s left"],
+		["machine", "game", "asking (question 3 of 10, a long value that ends in an ellipsis)"],
+	])
+	t.highlight(1)
+	s.add_child(t)
+	var empty := DataTable.make([{title = "Time", width_dp = 72.0}, {title = "Event", expand = true}])
+	s.add_child(empty)
 
 
 func _overlay_button(parent: Control, text: String, action: Callable) -> Button:

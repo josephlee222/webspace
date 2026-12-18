@@ -351,11 +351,28 @@ def test_py() -> None:
     run(sys.executable, "-m", "unittest", "discover", "-s", packer / "tests", "-t", packer, cwd=packer)
 
 
+def test_logic() -> None:
+    """Runs every space's logic scripts (samples/*/logic/tests/*.json) with
+    `wsd logic test`, after generating the samples (their logic files are
+    generated, not committed)."""
+    cmd_assets()
+    wsd = os.environ.get("WSD_BIN") or str(build_wsd())
+    scripts = sorted((ROOT / "samples").glob("*/logic/tests/*.json"))
+    if not scripts:
+        sys.exit("no logic scripts under samples/*/logic/tests")
+    for script in scripts:
+        space = script.parent.parent.parent
+        print(f"== {script.relative_to(ROOT)}")
+        run(wsd, "logic", "test", str(space), str(script))
+
+
 def cmd_test(what: str, race: bool, target: str, extra: list[str]) -> None:
     if what in ("py", "all"):
         test_py()
     if what in ("go", "all"):
         test_go(race)
+    if what in ("logic", "all"):
+        test_logic()
     if what in ("core", "all"):
         test_core(target)
     if what in ("gut", "all"):
@@ -1234,7 +1251,7 @@ def main() -> None:
     n.add_argument("--release", action="store_true")
 
     t = sub.add_parser("test", help="run tests")
-    t.add_argument("what", nargs="?", default="all", choices=["core", "gut", "go", "py", "all"])
+    t.add_argument("what", nargs="?", default="all", choices=["core", "gut", "go", "py", "logic", "all"])
     t.add_argument("--race", action="store_true", help="go test -race (needs cgo)")
     t.add_argument("-t", "--target", choices=["linux-x64", "windows-x64", "macos"], default=host_target(),
                    help="native target for core tests")

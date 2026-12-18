@@ -18,6 +18,7 @@ import (
 	"net"
 	"net/http"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 
@@ -43,6 +44,7 @@ type Rooms interface {
 	Ban(key string, d time.Duration)
 	Unban(key string)
 	Kick(space string, instance uint16, id uint32)
+	LogicDebug(space string, instance uint16) (room.LogicDebug, bool)
 	Counters() (ticks, snapshotBytes uint64)
 }
 
@@ -78,6 +80,7 @@ func New(cfg Config) *Handler {
 	h.mux.HandleFunc("GET "+Prefix+"/api/status", h.status)
 	h.mux.HandleFunc("GET "+Prefix+"/api/rooms", h.rooms)
 	h.mux.HandleFunc("GET "+Prefix+"/api/bans", h.bans)
+	h.mux.HandleFunc("GET "+Prefix+"/api/logic", h.logic)
 	h.mux.HandleFunc("POST "+Prefix+"/api/kick", h.kick)
 	h.mux.HandleFunc("POST "+Prefix+"/api/ban", h.ban)
 	h.mux.HandleFunc("POST "+Prefix+"/api/unban", h.unban)
@@ -281,6 +284,24 @@ func (h *Handler) kick(w http.ResponseWriter, r *http.Request) {
 	h.cfg.Rooms.Kick(q.Space, q.Instance, q.ID)
 	h.cfg.Log.Info("admin: kick", "space", q.Space, "instance", q.Instance, "id", q.ID, "remote", r.RemoteAddr)
 	writeJSON(w, map[string]bool{"ok": true})
+}
+
+// logic serves one room's logic: variables (private ones too), states,
+// timers and the latest events, for the app's debug menu (M10.15).
+// GET /admin/api/logic?space=/plaza&instance=1
+func (h *Handler) logic(w http.ResponseWriter, r *http.Request) {
+	space := r.URL.Query().Get("space")
+	inst, err := strconv.ParseUint(r.URL.Query().Get("instance"), 10, 16)
+	if space == "" || err != nil || inst == 0 {
+		http.Error(w, "space and instance are required", http.StatusBadRequest)
+		return
+	}
+	d, ok := h.cfg.Rooms.LogicDebug(space, uint16(inst))
+	if !ok {
+		http.Error(w, "no such room", http.StatusNotFound)
+		return
+	}
+	writeJSON(w, d)
 }
 
 func (h *Handler) ban(w http.ResponseWriter, r *http.Request) {

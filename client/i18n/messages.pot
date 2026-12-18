@@ -41,6 +41,11 @@ msgid_plural "%d more bones follow their parents."
 msgstr[0] ""
 msgstr[1] ""
 
+#: ui/kit/data_table.gd:81
+#, c-format
+msgid "%d rows"
+msgstr ""
+
 #: screens/settings/settings_screen.gd:192
 #, c-format
 msgid "%d space · bookmarks are kept"
@@ -73,7 +78,7 @@ msgstr ""
 msgid "%s · building"
 msgstr ""
 
-#: hud/portal_model.gd:172
+#: hud/portal_model.gd:234
 #, c-format
 msgid "%s · not secure"
 msgstr ""
@@ -163,7 +168,7 @@ msgstr ""
 msgid "Avatars need a humanoid skeleton to walk and wave. Export the model with its armature."
 msgstr ""
 
-#: input/input_remap.gd:158
+#: input/input_remap.gd:160
 #, c-format
 msgid "Axis %d"
 msgstr ""
@@ -230,7 +235,7 @@ msgstr ""
 msgid "Change the key for %s"
 msgstr ""
 
-#: app/settings_schema.gd:59 hud/chat/chat_history.gd:31 input/input_remap.gd:27
+#: app/settings_schema.gd:59 hud/chat/chat_history.gd:31 input/input_remap.gd:29
 msgid "Chat"
 msgstr ""
 
@@ -381,7 +386,7 @@ msgstr ""
 msgid "Dark"
 msgstr ""
 
-#: input/input_remap.gd:29
+#: input/input_remap.gd:31
 msgid "Debug info"
 msgstr ""
 
@@ -421,7 +426,7 @@ msgstr ""
 msgid "Display name"
 msgstr ""
 
-#: input/input_remap.gd:172
+#: input/input_remap.gd:174
 msgid "Down"
 msgstr ""
 
@@ -526,6 +531,15 @@ msgstr ""
 msgid "Friday"
 msgstr ""
 
+#: hud/portal_model.gd:143
+#, c-format
+msgid "From %s"
+msgstr ""
+
+#: hud/portal_model.gd:143
+msgid "From this space"
+msgstr ""
+
 #: app/commands.gd:30
 msgid "Full screen"
 msgstr ""
@@ -538,11 +552,15 @@ msgstr ""
 msgid "Get the update"
 msgstr ""
 
+#: hud/portal_model.gd:161
+msgid "Go"
+msgstr ""
+
 #: app/error_catalog.gd:15
 msgid "Go back"
 msgstr ""
 
-#: hud/portal_card.gd:70 hud/portal_model.gd:102
+#: hud/portal_card.gd:70 hud/portal_model.gd:162
 msgid "Go now"
 msgstr ""
 
@@ -550,11 +568,15 @@ msgstr ""
 msgid "Go now (Enter)"
 msgstr ""
 
+#: hud/portal_model.gd:155
+msgid "Go to leave · it goes away by itself"
+msgstr ""
+
 #: screens/settings/licences.gd:9
 msgid "Godot Engine 4.8"
 msgstr ""
 
-#: hud/portal_model.gd:90
+#: hud/portal_model.gd:146
 #, c-format
 msgid "Going in %.1f s"
 msgstr ""
@@ -615,6 +637,10 @@ msgstr ""
 msgid "Instant"
 msgstr ""
 
+#: hud/logic/interact_hud.gd:51 input/input_remap.gd:27
+msgid "Interact"
+msgstr ""
+
 #: app/settings_schema.gd:73
 msgid "Invert look"
 msgstr ""
@@ -658,7 +684,7 @@ msgstr[1] ""
 msgid "Jul"
 msgstr ""
 
-#: app/hud_controller.gd:39 input/input_remap.gd:25
+#: app/hud_controller.gd:41 input/input_remap.gd:26
 msgid "Jump"
 msgstr ""
 
@@ -706,27 +732,27 @@ msgstr ""
 msgid "Leave to start page"
 msgstr ""
 
-#: input/input_remap.gd:172
+#: input/input_remap.gd:174
 msgid "Left"
 msgstr ""
 
-#: input/input_remap.gd:149
+#: input/input_remap.gd:151
 msgid "Left stick down"
 msgstr ""
 
-#: input/input_remap.gd:147
+#: input/input_remap.gd:149
 msgid "Left stick left"
 msgstr ""
 
-#: input/input_remap.gd:147
+#: input/input_remap.gd:149
 msgid "Left stick right"
 msgstr ""
 
-#: input/input_remap.gd:149
+#: input/input_remap.gd:151
 msgid "Left stick up"
 msgstr ""
 
-#: input/input_remap.gd:155
+#: input/input_remap.gd:157
 msgid "Left trigger"
 msgstr ""
 
@@ -754,7 +780,7 @@ msgstr ""
 msgid "Look"
 msgstr ""
 
-#: input/input_remap.gd:30
+#: input/input_remap.gd:32
 msgid "Look (hold)"
 msgstr ""
 
@@ -798,11 +824,11 @@ msgstr ""
 msgid "Mentions only"
 msgstr ""
 
-#: hud/space_toolbar.gd:62 input/input_remap.gd:28
+#: hud/space_toolbar.gd:62 input/input_remap.gd:30
 msgid "Menu"
 msgstr ""
 
-#: input/input_remap.gd:128
+#: input/input_remap.gd:130
 msgid "Middle mouse"
 msgstr ""
 
@@ -818,7 +844,7 @@ msgstr ""
 msgid "Monocypher"
 msgstr ""
 
-#: input/input_remap.gd:133
+#: input/input_remap.gd:135
 #, c-format
 msgid "Mouse %d"
 msgstr ""
@@ -827,23 +853,23 @@ msgstr ""
 msgid "Mouse wheel"
 msgstr ""
 
-#: input/input_remap.gd:22
+#: input/input_remap.gd:23
 msgid "Move back"
 msgstr ""
 
-#: input/input_remap.gd:21
+#: input/input_remap.gd:22
 msgid "Move forward"
 msgstr ""
 
-#: input/input_remap.gd:23
+#: input/input_remap.gd:24
 msgid "Move left"
 msgstr ""
 
-#: input/input_remap.gd:24
+#: input/input_remap.gd:25
 msgid "Move right"
 msgstr ""
 
-#: app/hud_controller.gd:46
+#: app/hud_controller.gd:51
 msgid "Move: touch anywhere on the left"
 msgstr ""
 
@@ -895,11 +921,11 @@ msgstr ""
 msgid "No spaces yet"
 msgstr ""
 
-#: hud/portal_model.gd:89
+#: hud/portal_model.gd:145
 msgid "Not answering"
 msgstr ""
 
-#: app/error_catalog.gd:44 hud/portal_model.gd:89
+#: app/error_catalog.gd:44 hud/portal_model.gd:145
 msgid "Not secure"
 msgstr ""
 
@@ -914,6 +940,10 @@ msgstr ""
 
 #: screens/site/site_model.gd:36
 msgid "Nothing open"
+msgstr ""
+
+#: ui/kit/data_table.gd:26
+msgid "Nothing yet"
 msgstr ""
 
 #: app/places.gd:255
@@ -996,7 +1026,7 @@ msgstr ""
 msgid "Pad"
 msgstr ""
 
-#: input/input_remap.gd:135
+#: input/input_remap.gd:137
 #, c-format
 msgid "Pad %s"
 msgstr ""
@@ -1005,7 +1035,7 @@ msgstr ""
 msgid "Password needed"
 msgstr ""
 
-#: hud/portal_model.gd:98
+#: hud/portal_model.gd:156
 msgid "Paused until you choose · step back to stay here"
 msgstr ""
 
@@ -1033,7 +1063,7 @@ msgstr ""
 msgid "Plaza"
 msgstr ""
 
-#: hud/portal_model.gd:117
+#: hud/portal_model.gd:135 hud/portal_model.gd:179
 msgid "Portal"
 msgstr ""
 
@@ -1145,31 +1175,31 @@ msgstr ""
 msgid "Retry now"
 msgstr ""
 
-#: input/input_remap.gd:173
+#: input/input_remap.gd:175
 msgid "Right"
 msgstr ""
 
-#: input/input_remap.gd:126
+#: input/input_remap.gd:128
 msgid "Right mouse"
 msgstr ""
 
-#: input/input_remap.gd:153
+#: input/input_remap.gd:155
 msgid "Right stick down"
 msgstr ""
 
-#: input/input_remap.gd:151
+#: input/input_remap.gd:153
 msgid "Right stick left"
 msgstr ""
 
-#: input/input_remap.gd:151
+#: input/input_remap.gd:153
 msgid "Right stick right"
 msgstr ""
 
-#: input/input_remap.gd:153
+#: input/input_remap.gd:155
 msgid "Right stick up"
 msgstr ""
 
-#: input/input_remap.gd:157
+#: input/input_remap.gd:159
 msgid "Right trigger"
 msgstr ""
 
@@ -1177,7 +1207,7 @@ msgstr ""
 msgid "Room password"
 msgstr ""
 
-#: input/input_remap.gd:26
+#: input/input_remap.gd:28
 msgid "Run (hold)"
 msgstr ""
 
@@ -1308,7 +1338,7 @@ msgstr ""
 msgid "Spring chains"
 msgstr ""
 
-#: input/input_remap.gd:170
+#: input/input_remap.gd:172
 msgid "Start"
 msgstr ""
 
@@ -1316,7 +1346,7 @@ msgstr ""
 msgid "Start page"
 msgstr ""
 
-#: hud/portal_model.gd:98
+#: hud/portal_model.gd:156
 msgid "Step back to cancel"
 msgstr ""
 
@@ -1433,7 +1463,7 @@ msgstr ""
 msgid "This room is full"
 msgstr ""
 
-#: app/error_catalog.gd:181
+#: app/app_logic.gd:51 app/error_catalog.gd:181
 msgid "This space"
 msgstr ""
 
@@ -1485,7 +1515,7 @@ msgstr ""
 msgid "Try again"
 msgstr ""
 
-#: hud/portal_model.gd:102
+#: hud/portal_model.gd:161 hud/portal_model.gd:162
 msgid "Try anyway"
 msgstr ""
 
@@ -1530,7 +1560,7 @@ msgstr ""
 msgid "Undo"
 msgstr ""
 
-#: input/input_remap.gd:172
+#: input/input_remap.gd:174
 msgid "Up"
 msgstr ""
 
@@ -1591,11 +1621,11 @@ msgstr ""
 msgid "What this space sends, chat included, is encrypted on the way."
 msgstr ""
 
-#: input/input_remap.gd:132
+#: input/input_remap.gd:134
 msgid "Wheel down"
 msgstr ""
 
-#: input/input_remap.gd:130
+#: input/input_remap.gd:132
 msgid "Wheel up"
 msgstr ""
 
@@ -1627,11 +1657,11 @@ msgstr ""
 msgid "Zoom"
 msgstr ""
 
-#: input/input_remap.gd:31
+#: input/input_remap.gd:33
 msgid "Zoom in"
 msgstr ""
 
-#: input/input_remap.gd:32
+#: input/input_remap.gd:34
 msgid "Zoom out"
 msgstr ""
 
@@ -1639,11 +1669,11 @@ msgstr ""
 msgid "meshoptimizer (decoder)"
 msgstr ""
 
-#: hud/portal_model.gd:140
+#: hud/portal_model.gd:202
 msgid "not answering"
 msgstr ""
 
-#: hud/portal_model.gd:176
+#: hud/portal_model.gd:238
 msgid "not secure"
 msgstr ""
 

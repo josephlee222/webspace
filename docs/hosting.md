@@ -113,7 +113,8 @@ Who gets in:
 In a container, requests come from the container network, not loopback, so
 use a token. The token is read at start-up; restart wsd after changing it.
 
-The JSON API behind the page (`GET /admin/api/status`, `rooms`, `bans`;
+The JSON API behind the page (`GET /admin/api/status`, `rooms`, `bans`,
+`logic?space=<path>&instance=<n>`;
 `POST /admin/api/kick`, `ban`, `unban`, `reload`) needs the same access, and
 every POST needs the header `X-WSD-Admin: 1`, which a form on another site
 cannot send.
@@ -174,3 +175,10 @@ In the Docker image the writable folder is `/data`: set `dir = "/data/avatars"` 
 ## Space logic
 
 A space with logic ([logic.md](logic.md)) keeps its rules, private variables and data files in a `logic/` folder inside the space folder. wsd never serves that folder, whatever the spelling of the request (`/plaza/logic/rules.json`, `/plaza/LOGIC/...`, `/plaza/logic./...` all answer 404), so a reverse proxy needs no extra rule. Do not copy `logic/` to a separate static host or CDN in front of wsd: that would publish the answers. `wsd validate` checks the logic files with the rest of the space.
+
+To see what a room's logic is doing, open the app's debug menu (Logic page)
+while in the space: on a wsd you run on the same computer it asks
+`/admin/api/logic` without a token; elsewhere paste the admin token there (the
+app keeps it until it quits). The answer holds the room's whole state,
+private variables included, and its last 50 events, so it needs admin access
+like the rest of the API. Without it the page shows what the app was sent.

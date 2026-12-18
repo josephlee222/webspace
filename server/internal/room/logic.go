@@ -46,6 +46,34 @@ func (r *Room) LogicStatus() string {
 	return s
 }
 
+// LogicDebug is a room's logic as the admin API shows it (the app's debug
+// menu, M10.15): everything, private variables included, so it is only
+// served where the admin page is (loopback or the [admin] token).
+type LogicDebug struct {
+	Status  string         `json:"status"`
+	State   map[string]any `json:"state,omitempty"`
+	Events  []string       `json:"events"`
+	Running bool           `json:"running"`
+}
+
+// DebugEvents is how many of the engine's latest events LogicDebug has.
+const DebugEvents = 50
+
+func (r *Room) logicDebug() LogicDebug {
+	d := LogicDebug{Status: r.LogicStatus(), Events: []string{}}
+	if r.engine == nil {
+		return d
+	}
+	d.Running = true
+	d.State = r.engine.Debug()
+	ev := r.engine.EventLog()
+	if len(ev) > DebugEvents {
+		ev = ev[len(ev)-DebugEvents:]
+	}
+	d.Events = ev
+	return d
+}
+
 // openLogic starts the space's logic engine, if it has one.
 func (r *Room) openLogic(now time.Time) {
 	r.opened = now

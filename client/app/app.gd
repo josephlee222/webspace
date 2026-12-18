@@ -20,7 +20,7 @@ var chat: ChatPanel
 var quality: QualityManager
 ## The open space's sky, sun, ambient light, fog and edges.
 var space_look: SpaceEnvironment
-var effects: SpaceEffects  # the open space's water and lamps
+var effects: SpaceEffects  # the open space's water, lamps and logic
 var tabs: Tabs
 var tab_strip: TabStrip
 var touch: TouchControls
@@ -138,9 +138,6 @@ func _build_world() -> void:
 	var model := AvatarCatalog.scene(chosen if AvatarCatalog.MODELS.has(chosen) else AvatarCatalog.DEFAULT)
 	if model:
 		avatar.set_model(model)
-	effects = B.named(SpaceEffects.new(), "SpaceEffects")
-	add_child(effects)
-	effects.attach(runtime, avatar, space_look, quality)
 	respawner = Respawner.new()
 	respawner.avatar = avatar
 	add_child(respawner)
@@ -156,6 +153,9 @@ func _build_world() -> void:
 		presence.avatar_url = "builtin:" + arg("--avatar=")
 	add_child(presence)
 	presence.attach(runtime, avatar)
+	effects = B.named(SpaceEffects.new(), "SpaceEffects")
+	add_child(effects)
+	effects.attach(runtime, avatar, space_look, quality, presence)
 	presence.problem.connect(func(kind: String, msg: String) -> void:
 		if kind != "ok":
 			hud_controller.status("Room: %s %s" % [kind, msg]))

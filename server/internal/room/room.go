@@ -123,6 +123,7 @@ const (
 	evKick
 	evList
 	evLogic
+	evDebug
 )
 
 type event struct {
@@ -137,6 +138,7 @@ type event struct {
 	logic  protogo.LogicInput // evLogic
 	joined chan struct{}      // evJoin: closed once the Welcome is queued
 	users  chan []User        // evList: gets the room's users
+	debug  chan LogicDebug    // evDebug: gets the room's logic state
 }
 
 // Room is one running instance of a space.
@@ -275,6 +277,10 @@ func (r *Room) handle(ev event) {
 	}
 	if ev.kind == evKick {
 		r.kickWhere(ev)
+		return
+	}
+	if ev.kind == evDebug {
+		ev.debug <- r.logicDebug()
 		return
 	}
 	if ev.kind == evList {

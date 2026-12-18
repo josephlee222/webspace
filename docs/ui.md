@@ -206,6 +206,8 @@ Which component for what:
 | Panel content by its button (not a list) | `Popover.show_at(button, content)` |
 | A sheet's or panel's top row | `SheetHeader` (back, eyebrow, actions, close) |
 | Keys for an action, text over the world | `KeyCap` (`for_action`), `ScrimChip` |
+| Rows of short values in columns (debug pages, live state) | `DataTable.make(columns)`, `set_rows(rows)` |
+| A notice from a space, not from the app | `Snackbar.from_source(space_name, text)` (at most 2 queued per space) |
 | Rows under a caption title | `B.section("Appearance", rows)`; `ListView.section_of` for long lists |
 | Waiting | `LinearProgress` (how far along), `ProgressRing` / `Spinner` (small waits), `Skeleton` (content loading) |
 | Tabs | `TabRow` (`closable` for browser tabs) |
@@ -367,19 +369,20 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 | Control | Use |
 | --- | --- |
 | `IconButton` | Icon (and optional text) button; `size_dp` draws it smaller (40 dp in the phone top row) while it still takes taps over 48 dp |
-| `RoundButton` | Round thumb button that takes any finger (works while the stick is held); can hold an input action (sent as a real `InputEventAction`, so `_unhandled_input` press handlers see it) and show a badge (`badge_tone`); `diameter` is the drawn size, `touch_dp` a larger hit area |
+| `RoundButton` | Round thumb button that takes any finger (works while the stick is held); can hold an input action (sent as a real `InputEventAction`, so `_unhandled_input` press handlers see it) and show a badge (`badge_tone`); `diameter` is the drawn size, `touch_dp` a larger hit area. `RoundButton.pill(icon, tip, size, on_press, label)` is a capsule with the icon and a short text beside it (the Interact button); its `text` is drawn as given |
 | `Card` | Tappable surface: `pressed`, and `long_pressed` on a hold or right click |
 | `Sheet` | Bottom sheet on phones, side panel on desktop; content goes in `content`. `edge` pins it: `LEFT`/`RIGHT` full-height side panels on every size (`side_width`, `UiTokens.SIDE_SHEET` for wide ones), `BOTTOM` always a bottom sheet. Its top row is a `SheetHeader` (`header`) |
 | `SheetHeader` | Back arrow, eyebrow caption, title (`title_is_data()`), text actions (`add_action`), × ; signals `back`, `closed` |
 | `Popover` | Any content anchored to its button: `Popover.show_at(button, content, width_dp)`; an action sheet on phones, like `Menu` |
 | `KeyCap` | Keys as keycaps: `KeyCap.parse("Ctrl+T")`, `make(["Esc"])`, `for_action(&"jump")` (live binding through `InputRemap`, gamepad buttons after gamepad input) |
 | `ScrimChip` | Pill over the 3D world: icon or keys plus text (`set_key(action)`, `set_keys(names)`, `as_data()`) |
+| `DataTable` | Drawn rows in columns, no node per cell (cheap to refresh several times a second): columns `{title, width_dp or expand, mono, data}`, `set_rows(rows)` keeps the last `MAX_ROWS`, `highlight(i)`, `empty_text`; long cells end in "…" (v0.2 M10-C) |
 | `IconDisc` | `IconDisc.of(icon, tone, diameter, icon_size)`: an icon in a disc tinted by a palette colour |
 | `TileGrid`, `Tile` | Pick one: `Tile.make(id, title, tag, picture)` (round picture or coloured initial, small tag, accent ring when chosen); the grid fits columns to its width, `chosen(id)`, `selected_id`, `add_add_tile(text, hint)` → `add_pressed` |
 | `CheckRow` | `CheckRow.make(label, value, ok)`: a budget or checklist line; a failed one shows a cross and its value in the danger colour (v0.2 M9.5) |
 | `ModelPreview` | A model on a turntable in its own small world (at most 384 px, no shadows, drawn only while visible, still with reduced motion, drag to turn): `show_node(node)` (owns it), `frame(aabb)`, `face_front()`, `await capture_portrait(px) -> Image` (v0.2 M9.5) |
 | `Toast` | `Toast.say(parent, "Link copied")`: a short note at the top |
-| `Snackbar` | `Snackbar.say("Bookmark removed", "Undo", undo)`: bottom centre above the thumb cluster, queued, optional action; `urgent` replaces the current one |
+| `Snackbar` | `Snackbar.say("Bookmark removed", "Undo", undo)`: bottom centre above the thumb cluster, queued, optional action; `urgent` replaces the current one; `from_source(space, text)` shows a space's name above its words and keeps one space from flooding the queue |
 | `Dialog` | A question with up to 3 answers and an optional `TextField`: centred card on desktop, bottom sheet on phones. `Dialog.confirm(title, body, "Clear", Dialog.Style.DANGER)`; `add_content(c)` puts any Control above the actions (the shortcuts sheet: a `SheetHeader` and a scroll of `KeyCap` rows) |
 | `Menu` | Actions for one thing: popover by its button on desktop, action sheet on phones. Items have icons, shortcuts, check marks, destructive style, separators (`MenuList`); `set_header(title, subtitle, picture, tint)` heads the phone action sheet |
 | `MenuList` | The item column inside `Menu`; the Esc menu (MenuScreen) uses it directly. Shortcuts show as `KeyCap`s, hidden on touch |

@@ -284,9 +284,15 @@ func test_the_plaza_has_water_and_lamps_and_the_gallery_spotlights() -> void:
 	assert_gt(w.surface_at(Vector3(2.0, 0.25, 0.0)), -1, "the pool, by the fountain's column")
 	var lights := _space_lights(r.root, SpaceLights.Tier.HIGH)
 	var night := 0
+	var switched := 0
 	for lamp in lights.lamps:
-		night += 1 if lamp.night_only else 0
-	assert_eq(night, lights.lamps.size(), "every plaza lamp waits for dusk")
+		if String(lamp.light.name).begins_with("fountain_light"):
+			switched += 1  # the fountain switch's lights (logic), lit by day too
+			assert_false(lamp.night_only)
+		else:
+			night += 1 if lamp.night_only else 0
+	assert_eq(switched, 2, "the fountain's two logic lights")
+	assert_eq(night, lights.lamps.size() - switched, "every plaza street lamp waits for dusk")
 	assert_gt(lights.lamps.size(), 20)
 	var g: SpaceLoader.Result = await SpaceLoader.new().load_glb(TestSamples.gallery_glb())
 	assert_true(g.ok(), g.message)

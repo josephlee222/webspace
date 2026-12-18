@@ -20,6 +20,14 @@ type fakeRooms struct {
 	banned map[string]time.Duration
 }
 
+func (f *fakeRooms) LogicDebug(space string, instance uint16) (room.LogicDebug, bool) {
+	if space != "/plaza" || instance != 1 {
+		return room.LogicDebug{}, false
+	}
+	return room.LogicDebug{Status: "on", Running: true, State: map[string]any{"vars": map[string]any{"presses": 2}},
+		Events: []string{"0.00s room.start"}}, true
+}
+
 func (f *fakeRooms) Details() []room.Detail {
 	return []room.Detail{{Space: "/plaza", Instance: 1, Users: []room.User{{ID: 3, Name: "Ana", Key: testKey}}}}
 }
@@ -239,5 +247,23 @@ func TestPageAndHeaders(t *testing.T) {
 	}
 	if w := do(mux, "GET", "/admin/secret.txt", local, "", nil); w.Code != 404 {
 		t.Fatalf("unknown file: %d", w.Code)
+	}
+}
+
+func TestLogic(t *testing.T) {
+	h, _ := newTest(t, "")
+	w := do(h, "GET", "/admin/api/logic?space=/plaza&instance=1", local, "", nil)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"presses":2`) || !strings.Contains(w.Body.String(), "room.start") {
+		t.Fatalf("logic: %d %s", w.Code, w.Body)
+	}
+	if w := do(h, "GET", "/admin/api/logic?space=/plaza&instance=2", local, "", nil); w.Code != http.StatusNotFound {
+		t.Fatalf("missing room: %d", w.Code)
+	}
+	if w := do(h, "GET", "/admin/api/logic?space=/plaza", local, "", nil); w.Code != http.StatusBadRequest {
+		t.Fatalf("no instance: %d", w.Code)
+	}
+	// Private variables: never for a visitor from elsewhere without the token.
+	if w := do(h, "GET", "/admin/api/logic?space=/plaza&instance=1", remote, "", nil); w.Code != http.StatusForbidden {
+		t.Fatalf("remote: %d", w.Code)
 	}
 }

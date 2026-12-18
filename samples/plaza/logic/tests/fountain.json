@@ -1,0 +1,16 @@
+{
+  "steps": [
+    { "join": "alice" },
+    { "join": "bob" },
+    { "expect": { "flow": true, "presses": 0 } },
+    { "move": "bob", "to": [20, 0, 20] },
+    { "interact": "fountain_button", "who": "bob" },
+    { "expect": { "flow": true, "presses": 0 } },
+    { "move": "alice", "to": [2, 0, 7.5] },
+    { "interact": "fountain_button", "who": "alice" },
+    { "expect": { "flow": false, "presses": 1 } },
+    { "move": "bob", "to": [1, 0, 6] },
+    { "interact": "fountain_button", "who": "bob" },
+    { "expect": { "flow": true, "presses": 2 } }
+  ]
+}

@@ -15,6 +15,11 @@ extends Node
 ## all on High, each fading out with distance (Godot's own distance fade).
 ## Bloom (the Environment's glow) is on from Medium when a space has lights,
 ## and High shadows the nearest MAX_SHADOWED spots that ask for it.
+##
+## Space logic (v0.2 M10.11) switches lamps through set_override(): a lamp
+## switched off by the room stays dark; one switched on behaves as the
+## scene says (a night-only lamp still waits for dusk). Colour and energy
+## can change too.
 
 signal changed
 
@@ -45,6 +50,11 @@ class Lamp:
 	var night_only := false
 	var shadow := false
 	var phase := 0.0
+	## Switched off by space logic.
+	var off := false
+	## The scene's own energy and colour, for when logic lets go.
+	var scene_energy := 1.0
+	var scene_color := Color.WHITE
 
 
 var tier: Tier = Tier.HIGH
@@ -74,6 +84,8 @@ func add(root: Node) -> void:
 		var lamp := Lamp.new()
 		lamp.light = light
 		lamp.energy = light.light_energy / CANDELA_PER_ENERGY
+		lamp.scene_energy = lamp.energy
+		lamp.scene_color = light.light_color
 		var extras = light.get_meta("extras", {})
 		if extras is Dictionary:
 			lamp.flicker = clampf(_number(extras.get("ws:flicker")), 0.0, 1.0)
@@ -110,6 +122,37 @@ func set_quality(quality: int) -> void:
 func set_darkness(amount: float) -> void:
 	darkness = amount
 	_pick_left = 0.0
+
+
+## Space logic: switches `light` off, or on as the scene says, with a
+## colour (null: the scene's) and an energy (below 0: the scene's).
+## Returns false for a light that is not one of the space's lamps.
+func set_override(light: Light3D, on: bool, color: Variant = null, energy := -1.0) -> bool:
+	var lamp := _lamp_of(light)
+	if lamp == null:
+		return false
+	lamp.off = not on
+	lamp.energy = energy if energy >= 0.0 else lamp.scene_energy
+	light.light_color = color if color is Color else lamp.scene_color
+	_pick_left = 0.0
+	return true
+
+
+## Lets every lamp go back to what the scene says (the room left).
+func clear_overrides() -> void:
+	for lamp in lamps:
+		if is_instance_valid(lamp.light):
+			lamp.off = false
+			lamp.energy = lamp.scene_energy
+			lamp.light.light_color = lamp.scene_color
+	_pick_left = 0.0
+
+
+func _lamp_of(light: Light3D) -> Lamp:
+	for lamp in lamps:
+		if lamp.light == light:
+			return lamp
+	return null
 
 
 ## Lights lit now (tests, the debug menu).
@@ -171,8 +214,9 @@ func _pick() -> void:
 		var lamp := lamps[i]
 		if not is_instance_valid(lamp.light):
 			continue
-		if lamp.night_only and darkness < NIGHT_FROM:
+		if lamp.off or (lamp.night_only and darkness < NIGHT_FROM):
 			lamp.light.visible = false
+			lamp.light.shadow_enabled = false
 			continue
 		order.append([eye.distance_squared_to(lamp.light.global_position) if lamp.light.is_inside_tree() else INF, i])
 	order.sort()

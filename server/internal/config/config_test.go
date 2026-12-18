@@ -107,6 +107,9 @@ dir = "g"
 [[redirect]]
 path = "/g"
 to = "https://x.example/g"`: "used twice",
+		`home = "/"`:      "send the site to itself",
+		`home = "plaza"`:  "must start with /",
+		`home = "/admin"`: "reserved",
 		`[realtime]
 banned = ["x"]`: "realtime.banned",
 		`[realtime]

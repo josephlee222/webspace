@@ -6,6 +6,7 @@
 //
 //	listen = ":8080"
 //	data_dir = "./spaces"
+//	home = "/plaza"      # the bare address (https://host/) leads to this space
 //
 //	[[space]]
 //	path = "/museum"
@@ -70,6 +71,7 @@ const ManifestName = "space.json"
 type Config struct {
 	Listen    string     `toml:"listen"`
 	DataDir   string     `toml:"data_dir"`
+	Home      string     `toml:"home"` // where "/" redirects, unless a space is served at "/"
 	TLS       TLS        `toml:"tls"`
 	Spaces    []Space    `toml:"space"`
 	Redirects []Redirect `toml:"redirect"`
@@ -333,6 +335,19 @@ func (c *Config) check() error {
 		errs = append(errs, fmt.Errorf("admin.token must be at least %d characters", MinAdminToken))
 	}
 	errs = append(errs, c.TLS.check()...)
+	if c.Home != "" {
+		p, err := CleanPath(c.Home)
+		switch {
+		case err != nil:
+			errs = append(errs, fmt.Errorf("home: %w", err))
+		case p == "/":
+			errs = append(errs, errors.New(`home: "/" would send the site to itself`))
+		case IsReserved(p):
+			errs = append(errs, fmt.Errorf("home %q is reserved for wsd", p))
+		default:
+			c.Home = p
+		}
+	}
 	for i, r := range c.Redirects {
 		where := fmt.Sprintf("redirect[%d]", i)
 		p, err := CleanPath(r.Path)

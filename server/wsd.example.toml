@@ -6,6 +6,8 @@
 
 listen = ":8080"
 data_dir = "./spaces"          # relative to this file
+# home = "/plaza"              # the bare address (https://host, webspace://host) opens
+                               # this space; a space at path "/" wins over it
 
 # Optional: serve a folder at a different path, or set per-space options.
 # [[space]]

@@ -22,6 +22,18 @@ enum Edge { AUTO, BOTTOM, LEFT, RIGHT }
 @export var side_width := 380.0
 ## Bottom sheet height on phones, as a fraction of the screen.
 @export var sheet_fraction := 0.6
+## A bottom sheet only as tall as this control needs (the list inside its
+## scroll), up to `sheet_fraction`. It follows the control's minimum size,
+## which for wrapped text is only known once the sheet has its width.
+var fit_to: Control:
+	set(c):
+		if fit_to and fit_to.minimum_size_changed.is_connected(refit):
+			fit_to.minimum_size_changed.disconnect(refit)
+		fit_to = c
+		if c:
+			c.minimum_size_changed.connect(refit)
+## Widest a bottom sheet gets, in dp (0: the whole width); it centres.
+@export var bottom_max_width := 0.0
 
 var header: SheetHeader
 var title_label: Label
@@ -29,6 +41,7 @@ var close_button: IconButton
 var content: VBoxContainer
 var _compact := false
 var _closing := false  # sliding out: no longer counts as open
+var _refit_queued := false
 
 
 func _init() -> void:
@@ -117,9 +130,16 @@ func _place() -> void:
 	match current_edge():
 		Edge.BOTTOM:
 			set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-			var h := (get_parent_area_size().y if get_parent() else 600.0) * sheet_fraction
-			offset_left = 0
-			offset_right = 0
+			var area := get_parent_area_size() if get_parent() else Vector2(1280.0, 600.0)
+			var h := area.y * sheet_fraction
+			if fit_to:
+				# The sheet's own minimum (header, padding) plus the list's.
+				h = minf(h, get_combined_minimum_size().y + fit_to.get_combined_minimum_size().y)
+			var side := 0.0
+			if bottom_max_width > 0.0:
+				side = maxf(0.0, (area.x - Ui.dp(bottom_max_width)) * 0.5)
+			offset_left = side
+			offset_right = -side
 			offset_top = -h
 			offset_bottom = 0
 		Edge.LEFT:
@@ -134,6 +154,20 @@ func _place() -> void:
 			offset_right = -m
 			offset_top = m
 			offset_bottom = -m
+
+
+## Places it again once `fit_to`'s rows have their sizes (deferred, and
+## once however many changes come in a frame).
+func refit() -> void:
+	if is_inside_tree() and fit_to and not _refit_queued:
+		_refit_queued = true
+		_refit.call_deferred()
+
+
+func _refit() -> void:
+	_refit_queued = false
+	if current_edge() == Edge.BOTTOM:
+		_place()
 
 
 ## Side width in pixels, never wider than the screen less a margin each side.

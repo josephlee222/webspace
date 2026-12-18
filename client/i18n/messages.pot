@@ -111,10 +111,6 @@ msgstr ""
 msgid "All messages"
 msgstr ""
 
-#: hud/chat/people_sheet.gd:40
-msgid "Alone"
-msgstr ""
-
 #: screens/settings/remap_list.gd:150
 #, c-format
 msgid "Also used for %s"
@@ -696,8 +692,8 @@ msgstr ""
 msgid "Just now"
 msgstr ""
 
-#: hud/chat/people_sheet.gd:39
-msgid "Just you here"
+#: hud/chat/people_sheet.gd:44
+msgid "Just you here. People who open this space join you: share its address to invite someone."
 msgstr ""
 
 #: app/error_catalog.gd:26
@@ -881,7 +877,7 @@ msgstr ""
 msgid "Moving"
 msgstr ""
 
-#: hud/chat/people_sheet.gd:33
+#: hud/chat/people_sheet.gd:38
 msgid "Mute"
 msgstr ""
 
@@ -1043,16 +1039,12 @@ msgstr ""
 msgid "Paused until you choose · step back to stay here"
 msgstr ""
 
-#: app/commands.gd:23 hud/chat/chat_panel.gd:295 hud/chat/chat_panel.gd:299 hud/chat/people_sheet.gd:15
+#: app/commands.gd:23 hud/chat/chat_panel.gd:295 hud/chat/chat_panel.gd:299 hud/chat/people_sheet.gd:17
 msgid "People here"
 msgstr ""
 
 #: app/settings_schema.gd:46
 msgid "People who chatted"
-msgstr ""
-
-#: hud/chat/people_sheet.gd:40
-msgid "People who open this space join you. Share its address to invite someone."
 msgstr ""
 
 #: app/settings_schema.gd:61 app/settings_schema.gd:63 app/settings_schema.gd:65 app/settings_schema.gd:67

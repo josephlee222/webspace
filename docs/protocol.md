@@ -28,7 +28,7 @@ Accept: application/webspace+json
 2. An HTML page may point at the manifest with `<link rel="webspace" href="space.json">`; the client follows it. This is how a space hangs off an ordinary website.
 3. Otherwise (404, or HTML without the link) the client reads `GET /.well-known/webspace` once: `{"format": "webspace-index/1", "spaces": [{"path": "/plaza", "manifest": "/plaza/space.json"}]}`. wsd serves this index for every space; directories and crawlers can use it too.
 
-Manifests and index entries must stay on the address's origin. HTTP redirects (3xx) are followed too, 5 hops at most in all; the address bar shows where the client landed.
+Manifests and index entries must stay on the address's origin. HTTP redirects (3xx) are followed too, 5 hops at most in all; the address bar shows where the client landed. wsd uses this for a server's home space: with `home = "/plaza"`, the bare address `https://host/` answers 307 to `/plaza`.
 
 ## The manifest (space.json)
 

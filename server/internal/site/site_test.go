@@ -294,6 +294,41 @@ to = "https://b.example:8443/gallery"
 	}
 }
 
+// TestHomeOpensFromTheBareAddress: home = "/plaza" sends "/" there (apps
+// and browsers), nothing else; a space served at "/" wins over it.
+func TestHomeOpensFromTheBareAddress(t *testing.T) {
+	dir := t.TempDir()
+	data := filepath.Join(dir, "spaces")
+	testspace.Space(t, data, "plaza", "Plaza")
+	cfg := filepath.Join(dir, "wsd.toml")
+	testspace.Write(t, dir, map[string]string{"wsd.toml": "data_dir = \"spaces\"\nhome = \"/plaza/\"\n"})
+	s := newSite(t, cfg, "")
+	accept := map[string]string{"Accept": manifest.MediaType}
+	for _, h := range []map[string]string{accept, nil} {
+		res := get(t, s, "/", h)
+		if res.StatusCode != http.StatusTemporaryRedirect || res.Header.Get("Location") != "/plaza" {
+			t.Errorf("/ (accept %v): %d -> %q, want 307 -> /plaza", h, res.StatusCode, res.Header.Get("Location"))
+		}
+	}
+	if res := get(t, s, "/?from=link", nil); res.Header.Get("Location") != "/plaza?from=link" {
+		t.Errorf("query dropped: %q", res.Header.Get("Location"))
+	}
+	if res := get(t, s, "/nothing", nil); res.StatusCode != http.StatusNotFound {
+		t.Errorf("/nothing: %d, want 404 (only the bare address moves)", res.StatusCode)
+	}
+	if b := body(t, get(t, s, "/plaza", accept)); !strings.Contains(b, `"Plaza"`) {
+		t.Errorf("the home space itself: %s", b)
+	}
+
+	rooted := t.TempDir()
+	testspace.Space(t, rooted, "lobby", "Lobby")
+	testspace.Write(t, rooted, map[string]string{"wsd.toml": "data_dir = \".\"\nhome = \"/plaza\"\n[[space]]\npath = \"/\"\ndir = \"lobby\"\n"})
+	s = newSite(t, filepath.Join(rooted, "wsd.toml"), "")
+	if b := body(t, get(t, s, "/", accept)); !strings.Contains(b, `"Lobby"`) {
+		t.Errorf("a space at / wins over home: %s", b)
+	}
+}
+
 // TestLogicFolderIsNeverServed: rules and quiz answers stay on the server,
 // however the path is spelled.
 func TestLogicFolderIsNeverServed(t *testing.T) {

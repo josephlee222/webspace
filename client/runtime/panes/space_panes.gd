@@ -63,7 +63,15 @@ func attach(rt: SpaceRuntime, l: SpaceLogic) -> void:
 	rt.closed.connect(clear)
 	if rt.chunks:
 		rt.chunks.chunk_loaded.connect(func(_id: String, root: Node3D) -> void: add(root))
+	follow(l)
+
+
+## Follows a space's logic: its start (a new logic.json, a full state) and
+## each pane that starts showing, which may arrive in any room update.
+func follow(l: SpaceLogic) -> void:
+	logic = l
 	l.changed.connect(_sync)
+	l.panes_changed.connect(_fetch_shown)
 
 
 ## Looks for pane nodes in a scene that came in (the space or a chunk).
@@ -220,10 +228,16 @@ func _sync() -> void:
 		surface_added.emit(s)
 		_fetch_document(meta.name)
 	_nodes = waiting
-	# A pane with no node (a sheet only, such as a quiz's personal answer
-	# sheet) needs its document once it shows.
-	for pane: String in logic.def.panes:
-		if not _fetching.has(pane) and logic.pane_state(pane).visible:
+	_fetch_shown(PackedStringArray(logic.def.panes.keys()))
+
+
+## A pane with no node (a sheet only, such as a quiz's personal answer
+## sheet) needs its document once it shows.
+func _fetch_shown(names: PackedStringArray) -> void:
+	if logic == null or logic.def == null:
+		return
+	for pane in names:
+		if logic.def.panes.has(pane) and not _fetching.has(pane) and logic.pane_state(pane).visible:
 			_fetch_document(pane)
 
 

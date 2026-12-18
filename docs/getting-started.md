@@ -53,7 +53,7 @@ docker run -p 8080:8080 -v "$PWD/spaces:/spaces" ghcr.io/josephlee222/wsd:latest
 
 Open `http://localhost:8080/lobby` in a web browser: wsd answers with a small page that names the space. Add, change or remove space folders while it runs; it picks changes up within 2 seconds.
 
-For more than a quick test, copy `server/wsd.example.toml` to `wsd.toml` next to the binary. It sets the listen address, per-space passwords or allow-lists, player limits, redirects to other servers, the admin page and crash reports.
+For more than a quick test, copy `server/wsd.example.toml` to `wsd.toml` next to the binary. It sets the listen address, the home space the bare address opens (`home = "/lobby"`), per-space passwords or allow-lists, player limits, redirects to other servers, the admin page and crash reports.
 
 ## 4. Put it on the internet
 

@@ -327,14 +327,29 @@ def test_go(race: bool) -> None:
     run("go", "test", *(["-race"] if race else []), *pkgs, env={"PEBBLE": peb} if peb else None)
 
 
-def setup_gut() -> None:
-    dest = CLIENT / "addons" / "gut"
+def setup_gut(client: Path = CLIENT) -> None:
+    """The pinned GUT in client/addons/gut (another checkout's client, the
+    compat run's old app, gets a copy of ours rather than a second clone)."""
+    dest = client / "addons" / "gut"
     marker = dest / ".version"
     if marker.exists() and marker.read_text().strip() == GUT_VERSION:
         return
+    if client != CLIENT:
+        setup_gut()
+        shutil.rmtree(dest, ignore_errors=True)
+        shutil.copytree(CLIENT / "addons" / "gut", dest)
+        return
     need("git")
     with tempfile.TemporaryDirectory() as tmp:
-        run("git", "clone", "-q", "--depth", "1", "--branch", GUT_VERSION, "https://github.com/bitwes/Gut.git", f"{tmp}/gut")
+        for attempt in range(1, 5):
+            shutil.rmtree(f"{tmp}/gut", ignore_errors=True)
+            r = subprocess.run(["git", "clone", "-q", "--depth", "1", "--branch", GUT_VERSION,
+                                "https://github.com/bitwes/Gut.git", f"{tmp}/gut"])
+            if r.returncode == 0:
+                break
+            if attempt == 4:
+                sys.exit(f"could not clone GUT {GUT_VERSION}")
+            time.sleep(2 ** attempt)  # CI runners see GitHub drop a connection now and then
         shutil.rmtree(dest, ignore_errors=True)
         shutil.copytree(Path(tmp) / "gut" / "addons" / "gut", dest)
     marker.write_text(GUT_VERSION + "\n")
@@ -652,6 +667,9 @@ def _compat_old_app(old_root: Path, work: Path, spaces: Path, names: list[str]) 
     report = work / "old-app.json"
     report.unlink(missing_ok=True)
     shutil.copy2(COMPAT_DIR / "test_compat_old_app.gd", old_root / "client" / "tests" / "test_compat_old_app.gd")
+    # The old app pins the same GUT (v0.1.6 and later): it gets ours, so its
+    # own build.py finds it in place and clones nothing.
+    setup_gut(old_root / "client")
     with open(work / "wsd-new.log", "wb") as log, open(work / "loadbot.log", "wb") as bot_log:
         wsd = _start_wsd([new_wsd, "serve", "--config", config], base, log)
         # v0.2 visitors: protocol 3, two shared avatars, logic presses.

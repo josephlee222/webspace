@@ -3,7 +3,7 @@
 # shared protocol module in proto/go):
 #   docker buildx build --platform linux/amd64,linux/arm64 -f server/Dockerfile .
 
-FROM --platform=$BUILDPLATFORM golang:1.27 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5 AS build
 ARG TARGETOS TARGETARCH VERSION=0.1.0-dev
 WORKDIR /src/server
 COPY proto/go /src/proto/go

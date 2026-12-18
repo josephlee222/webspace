@@ -2,6 +2,7 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include <string>
+#include <vector>
 
 #include "webspace/core/pane.hpp"
 
@@ -86,6 +87,28 @@ TEST_CASE("pane document: refused files", "[pane]") {
     const auto big = parse(doc(text));
     CHECK(big.error == PaneError::TooMany);
     CHECK_THAT(big.message, ContainsSubstring("4096"));
+}
+
+TEST_CASE("pane document: rows and columns nest to the limit", "[pane]") {
+    // kMaxPaneDepth levels hold blocks: the leaf sits on the last one, and its
+    // empty child list is not a level of its own (the fuzz harness once
+    // counted it as one).
+    std::string deep = R"({"text": "leaf"})";
+    for (int i = 1; i < kMaxPaneDepth; ++i)
+        deep = std::string(i % 2 ? R"({"row": [)" : R"({"column": [)") + deep + "]}";
+    const auto r = parse(doc(deep));
+    REQUIRE(r.ok());
+    const std::vector<PaneBlock>* level = &r.document->blocks;
+    int depth = 1;
+    while (!level->empty() && !(*level)[0].children.empty()) {
+        level = &(*level)[0].children;
+        ++depth;
+    }
+    CHECK(depth == kMaxPaneDepth);
+    REQUIRE(level->size() == 1);
+    CHECK((*level)[0].kind == PaneBlockKind::Text);
+    CHECK((*level)[0].children.empty());
+    CHECK(parse(doc(R"({"row": [)" + deep + "]}")).error == PaneError::TooMany);
 }
 
 TEST_CASE("pane document: bad blocks are dropped with a problem", "[pane]") {

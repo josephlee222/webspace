@@ -9,6 +9,10 @@ on:
   push:
     branches: [main]
     paths: *paths
+  # Nightly: macOS, and advisories published since the last change.
+  schedule:
+    - cron: "30 19 * * *"
+  workflow_dispatch:
 
 concurrency:
   group: server-${{ github.ref }}
@@ -21,7 +25,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025, macos-15]
+        # Pull requests skip macOS (its runners are the slowest to start);
+        # main and the nightly run test all three.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-24.04", "windows-2025"]' || '["ubuntu-24.04", "windows-2025", "macos-15"]') }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -33,6 +39,20 @@ jobs:
           cache-dependency-path: "**/go.sum"
       # gofmt, go vet and go test -race over server, proto/go and tools/loadbot.
       - run: python tools/build.py test go --race
+
+  # Known vulnerabilities in the binaries we ship (Go standard library and
+  # modules), from vuln.go.dev. A new advisory fails the nightly run: bump the
+  # toolchain line in the go.mod files (and VERSIONS.md) or the module.
+  vulncheck:
+    name: Known vulnerabilities (govulncheck)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: "**/go.sum"
+      - run: python3 tools/build.py vulncheck
 
   # Generated protocol code matches proto/webspace.fbs (pinned flatc).
   proto:
@@ -99,6 +119,7 @@ jobs:
             samples/gallery/
             samples/starter/
             build/packed/
+          retention-days: 14
 
   # Gate M4 (CI part): 100 bots in one room. wsd is held to 2 cores
   # (GOMAXPROCS=2, the gate's 2 vCPU VM) and must use under half of them,
@@ -207,6 +228,7 @@ jobs:
           name: wsd
           path: build/wsd/wsd-*
           if-no-files-found: error
+          retention-days: 14
 
   docker:
     name: Docker image (linux/amd64, linux/arm64)
@@ -259,3 +281,19 @@ jobs:
           grep -q '"City"' c.json
           curl -sf -o /dev/null http://127.0.0.1:8081/city/chunk_0_0.glb
           docker rm -f city
+
+  # One check that stands for the whole workflow (release-gate reads it).
+  passed:
+    name: Server checks passed
+    runs-on: ubuntu-24.04
+    needs: [test, vulncheck, proto, samples, load, build, docker]
+    if: always()
+    steps:
+      - name: Every needed job passed or was skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do
+            case "$r" in success|skipped) ;; *) echo "::error::a server job ended with: $r"; exit 1 ;; esac
+          done

@@ -17,7 +17,8 @@ Every toolchain and dependency version used by the project. Upgrade only in a de
 | iOS | min version | 16.0 | `client/export_presets.cfg`, CMake preset |
 | Samples | Python (generators, stdlib only) | 3.10+ (CI 3.13) | `samples/*/generate.py`, `.github/workflows/server.yml` |
 | Samples | Khronos glTF validator | 2.0.0-dev.3.10 | `tools/gltf-validate/package.json` |
-| Server | Go | 1.27 | `server/go.mod`, CI |
+| Server | Go | 1.27, toolchain go1.27.5 (raise the patch when `build.py vulncheck` finds a standard-library advisory) | `toolchain` in `server/go.mod`, `proto/go/go.mod`, `tools/loadbot/go.mod`, `go.work`; `golang:1.27.5` in `deploy/*Dockerfile`, `server/Dockerfile`; CI reads `server/go.mod` |
+| Server checks | govulncheck | v1.11.0 | `tools/build.py` (`GOVULNCHECK_VERSION`) |
 | Protocol | FlatBuffers (`flatc` + runtime libs) | v26.12.11 | `tools/build.py`, `proto/go.mod`, CMake |
 | Mesh decode (M5) | meshoptimizer (decoder sources only) | v1.3 (commit 9e1f07b) | `client/native/core/CMakeLists.txt` |
 | Space packing (M5) | gltfpack (release binaries, sha256-pinned) | 1.3 | `tools/build.py` |
@@ -28,3 +29,4 @@ Every toolchain and dependency version used by the project. Upgrade only in a de
 | ACME test CA (M6) | Pebble, built with `go install` | v2.8.0 | `tools/build.py` (`PEBBLE_VERSION`) |
 | Crypto | Monocypher | 4.0.2 | `client/native/core/CMakeLists.txt` |
 | CI runners | GitHub Actions | `ubuntu-24.04`, `windows-2025`, `macos-15` | `.github/workflows/` |
+| CI lint | actionlint | v1.7.12 | `.github/workflows/ci.yml` (`ACTIONLINT_VERSION`) |

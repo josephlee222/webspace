@@ -4,6 +4,8 @@
 // so Docker can build server/ without this file.
 go 1.27
 
+toolchain go1.27.5
+
 use (
 	./proto/go
 	./server

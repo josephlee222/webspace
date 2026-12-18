@@ -44,7 +44,7 @@ RUN for g in samples/*/generate.py; do case "$g" in samples/city/*) continue;; e
  && for s in samples/*/voxspace.json; do python3 tools/gltfgen/voxspace.py build "${s%/voxspace.json}" || exit 1; done \
  && python3 tools/build.py pack -o /out/spaces
 
-FROM --platform=$BUILDPLATFORM golang:1.27 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5 AS build
 ARG TARGETOS TARGETARCH VERSION=
 WORKDIR /src/server
 COPY VERSION /src/VERSION

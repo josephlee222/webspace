@@ -21,7 +21,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         __builtin_trap();
     }
     size_t text = d.title.size();
+    // depth counts levels that hold blocks: a leaf at the deepest allowed
+    // level has an empty child list, which is not a level of its own.
     std::function<void(const std::vector<PaneBlock>&, int)> walk = [&](const std::vector<PaneBlock>& bs, int depth) {
+        if (bs.empty()) return;
         if (depth > kMaxPaneDepth) __builtin_trap();
         for (const auto& b : bs) {
             if (b.kind == PaneBlockKind::Heading || b.kind == PaneBlockKind::Text) text += b.text.size();

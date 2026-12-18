@@ -46,6 +46,17 @@ class SpaceScene:
         self.voxel_materials: dict[str, dict] | None = None  # None: voxmesh.DEFAULT_MATERIALS
         self.views: list[dict] = []  # {"name", "eye", "target", "fov"} for build.py shots
         self.lights: list[dict] = []  # light(); glow lights come from the voxel layers
+        # Space logic (v0.2 M10-C, docs/logic.md): props are voxel models
+        # with their own node (logic shows, hides and moves them), zones
+        # and interactables are placed in metres, `logic` holds the other
+        # public sections of logic.json (things, lights, panes, sounds),
+        # and `logic_files` the files the logic needs, by their path in the
+        # space folder ("logic/rules.json", "sounds/click.wav").
+        self.props: list[dict] = []  # add_prop()
+        self.logic: dict = {}
+        self.zones: list[dict] = []  # zone(): {"name", "lo", "hi"}
+        self.interactables: list[dict] = []  # interactable(): {"name", "at", "range", "prompt", "nodes"}
+        self.logic_files: dict[str, bytes] = {}
 
     def build(self) -> None:
         raise NotImplementedError
@@ -53,7 +64,7 @@ class SpaceScene:
     @property
     def triangles(self) -> int:
         return (sum(m.triangles for m in self.meshes.values()) + sum(e["mesh"].triangles for e in self.extra_nodes)
-                + sum(sum(self.chunk_triangles(layer).values()) for layer in self.voxel_layers))
+                + sum(sum(self.chunk_triangles(layer).values()) for layer in [*self.voxel_layers, *self.props]))
 
     # voxels -----------------------------------------------------------------
     def add_voxels(self, name: str, grid, visible_from: float | None = None, visible_until: float | None = None,
@@ -92,7 +103,66 @@ class SpaceScene:
         for layer in self.voxel_layers:
             for (cx, cz), parts in sorted(self._voxel_mesh(layer).items()):
                 add(f"{layer['name']}_{cx}_{cz}", [p for vm in parts.values() for p in vm.pos])
+        for prop in self.props:  # where they start (yaw left out: props are small)
+            t = prop["t"]
+            add(prop["name"], [(p[0] + t[0], p[1] + t[1], p[2] + t[2])
+                               for parts in self._voxel_mesh(prop).values() for vm in parts.values() for p in vm.pos])
         return boxes
+
+    # props and logic -----------------------------------------------------------
+    def add_prop(self, name: str, grid, position=(0.0, 0.0, 0.0), yaw: float = 0.0, collide: str = "none") -> None:
+        """A small voxel model as its own node `name` at `position` (metres,
+        the grid's own frame is relative to it), so space logic can show,
+        hide, move and animate it. collide "auto" adds boxes from its cubes
+        where it starts (they do not follow a move)."""
+        if any(p["name"] == name for p in self.props):
+            raise ValueError(f"prop {name} is added twice")
+        if collide not in ("auto", "none") or (collide == "auto" and yaw):
+            raise ValueError(f"prop {name}: collide is \"auto\" or \"none\", and \"auto\" needs yaw 0")
+        if collide == "auto":
+            from voxspace import add_auto_colliders
+            add_auto_colliders(self, name, grid, position)
+        self.props.append({"name": name, "grid": grid, "t": [r(float(v)) for v in position], "yaw": float(yaw),
+                           "collide": collide, "mesh": None, "chunk": 16.0, "from": None, "until": None})
+
+    def zone(self, name: str, lo, hi) -> None:
+        """A box (metres) the room watches avatars enter and leave."""
+        self.zones.append({"name": name, "lo": [r(float(v)) for v in lo], "hi": [r(float(v)) for v in hi]})
+
+    def interactable(self, name: str, at, range_m: float | None = None, prompt: str = "",
+                     nodes: list[str] | None = None) -> None:
+        """Something to press at `at` (metres): the prompt and the nodes a
+        visitor can tap (docs/logic.md)."""
+        self.interactables.append({"name": name, "at": [r(float(v)) for v in at], "range": range_m,
+                                   "prompt": prompt, "nodes": list(nodes or [])})
+
+    def has_logic(self) -> bool:
+        return bool(self.logic or self.zones or self.interactables)
+
+    def logic_document(self) -> dict:
+        """logic.json ("webspace-logic/1") from the parts above."""
+        doc = {"format": "webspace-logic/1"}
+        for key in ("things", "lights"):
+            if self.logic.get(key):
+                doc[key] = self.logic[key]
+        if self.zones:
+            doc["zones"] = {z["name"]: {"box": [z["lo"], z["hi"]]} for z in self.zones}
+        if self.interactables:
+            items = {}
+            for it in self.interactables:
+                e = {"at": it["at"]}
+                if it["range"] is not None:
+                    e["range"] = r(float(it["range"]))
+                if it["prompt"]:
+                    e["prompt"] = it["prompt"]
+                if it["nodes"]:
+                    e["nodes"] = it["nodes"]
+                items[it["name"]] = e
+            doc["interactables"] = items
+        for key in ("panes", "sounds"):
+            if self.logic.get(key):
+                doc[key] = self.logic[key]
+        return doc
 
     # lights -----------------------------------------------------------------
     def light(self, name: str, position, **settings) -> None:
@@ -162,7 +232,7 @@ class SpaceScene:
 
         for name, png in self.textures.items():
             add_texture(name, png, 0)
-        if self.voxel_layers:
+        if self.voxel_layers or self.props:
             from voxmesh import grain_png
             samplers.append({"magFilter": 9728, "minFilter": 9986, "wrapS": 10497, "wrapT": 10497})
             add_texture("voxel_grain", grain_png(), 1)
@@ -180,7 +250,7 @@ class SpaceScene:
 
         vox_mat_index = {}
         ws_material = False
-        if self.voxel_layers:
+        if self.voxel_layers or self.props:
             from voxmesh import DEFAULT_MATERIALS
             for kind, spec in (self.voxel_materials or DEFAULT_MATERIALS).items():
                 pbr = {"baseColorFactor": [1.0, 1.0, 1.0, spec.get("alpha", 1.0)],
@@ -221,10 +291,9 @@ class SpaceScene:
         if visual:  # glTF forbids an empty children array (all-voxel spaces have none)
             roots.append(add_node({"name": "Visual", "children": visual}))
 
-        for layer in self.voxel_layers:
-            chunks = self._voxel_mesh(layer)
+        def voxel_children(layer: dict) -> list[int]:
             children = []
-            for (cx, cz), parts in sorted(chunks.items()):
+            for (cx, cz), parts in sorted(self._voxel_mesh(layer).items()):
                 prims = []
                 for kind, vm in sorted(parts.items()):
                     if not vm.triangles:
@@ -244,6 +313,10 @@ class SpaceScene:
                 if prims:
                     meshes.append({"name": f"{layer['name']}_{cx}_{cz}", "primitives": prims})
                     children.append(add_node({"name": f"{layer['name']}_{cx}_{cz}", "mesh": len(meshes) - 1}))
+            return children
+
+        for layer in self.voxel_layers:
+            children = voxel_children(layer)
             node = {"name": layer["name"]}
             if children:
                 node["children"] = children
@@ -254,6 +327,17 @@ class SpaceScene:
                 extras["ws:visible_until"] = r(layer["until"])
             if extras:
                 node["extras"] = extras
+            roots.append(add_node(node))
+
+        for prop in self.props:
+            node = {"name": prop["name"]}
+            if any(prop["t"]):
+                node["translation"] = prop["t"]
+            if prop["yaw"]:
+                node["rotation"] = yaw_quat(prop["yaw"])
+            children = voxel_children(prop)
+            if children:
+                node["children"] = children
             roots.append(add_node(node))
 
         for extra in self.extra_nodes:
@@ -377,12 +461,14 @@ def write_space(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tupl
     check, fails if the committed space.json is stale). `manifest` is
     everything but "scene"; the views for `build.py shots` go to views.json
     (not committed). A thumbnail.png in `folder` (build.py shots
-    --thumbnails) is listed as the space's thumbnail."""
+    --thumbnails) is listed as the space's thumbnail. A scene with logic
+    also gets logic.json (listed as the manifest's "logic") and its
+    logic_files (rules, sounds)."""
     tris = scene.triangles
     if not tri_range[0] <= tris <= tri_range[1]:
         print(f"{scene.name}: {tris} triangles, outside the {tri_range[0]}-{tri_range[1]} budget", file=sys.stderr)
         return 1
-    for layer in scene.voxel_layers:
+    for layer in [*scene.voxel_layers, *scene.props]:
         per_chunk = scene.chunk_triangles(layer)
         worst = max(per_chunk.items(), key=lambda kv: kv[1], default=((0, 0), 0))
         if worst[1] > chunk_tri_max:
@@ -406,11 +492,20 @@ def write_space(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tupl
     m["scene"] = {"url": "scene.glb", "sha256": hashlib.sha256(glb).hexdigest(), "bytes": len(glb)}
     if (folder / "thumbnail.png").exists() and "thumbnail" not in manifest:
         m["thumbnail"] = "thumbnail.png"  # build.py shots --thumbnails
+    logic_text = ""
+    if scene.has_logic():
+        logic_text = json.dumps(scene.logic_document(), indent=2) + "\n"
+        m.setdefault("logic", manifest.get("logic", "logic.json"))
     m.update({k: v for k, v in manifest.items() if k not in m})
     text = json.dumps(m, indent=2) + "\n"
 
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "scene.glb").write_bytes(glb)
+    if logic_text:
+        (folder / m["logic"]).write_text(logic_text, encoding="utf-8", newline="\n")
+    for rel, data in sorted(scene.logic_files.items()):
+        (folder / rel).parent.mkdir(parents=True, exist_ok=True)
+        (folder / rel).write_bytes(data)
     if scene.views:
         (folder / "views.json").write_text(json.dumps({"space": folder.name, "views": scene.views}, indent=2) + "\n",
                                            encoding="utf-8", newline="\n")
@@ -423,4 +518,7 @@ def write_space(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tupl
         target.write_text(text, encoding="utf-8", newline="\n")
     print(f"{scene.name}: {tris} triangles, {len(scene.colliders)} colliders, {len(scene.links)} portals, "
           f"{len(glb)} bytes, sha256 {hashlib.sha256(glb).hexdigest()[:12]}")
+    if logic_text:
+        print(f"  logic: {len(scene.props)} props, {len(scene.zones)} zones, {len(scene.interactables)} interactables, "
+              f"{len(scene.logic_files)} files")
     return 0

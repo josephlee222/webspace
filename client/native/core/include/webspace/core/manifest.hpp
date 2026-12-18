@@ -118,6 +118,11 @@ struct Manifest {
     // Session API of the space's room (wsd injects "realtime": {"session":
     // "/api/session"}); none = single-player. Same origin as url.
     std::optional<Url> realtime_session;
+    // Space logic's public file (v0.2, "logic": "logic.json", docs/logic.md),
+    // on the manifest's own origin: the room that runs its rules is there.
+    // A logic key the app cannot use (not a string, another origin) is left
+    // out, and the space loads without logic, as rules problems do.
+    std::optional<Url> logic;
     std::string auth_mode = "open";
     std::vector<std::string> asset_origins;  // normalised origins
     Version min_client{0, 0, 0};

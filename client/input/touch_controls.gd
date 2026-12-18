@@ -30,6 +30,9 @@ extends Control
 
 ## The stick was used for the first time (the HUD hides its hint).
 signal stick_used
+## A short touch that hardly moved, on either side (tapping a thing in the
+## world to interact with it, v0.2 M10.12). Position in viewport pixels.
+signal tapped(position: Vector2)
 
 const _NO_FINGER := -1
 ## Touches that start this close to the left edge are left to Android's
@@ -38,11 +41,15 @@ const EDGE_DP := 24.0
 ## Height of the left-edge band where the Back swipe is turned off (Android
 ## allows 200 dp per edge), above the bottom gesture bar.
 const EXCLUSION_DP := 200.0
+## A tap: lifted within TAP_SECONDS, having moved less than TAP_DP.
+const TAP_SECONDS := 0.3
+const TAP_DP := 12.0
 
 var _stick_finger := _NO_FINGER
 var _stick_origin := Vector2.ZERO
 var _stick_pos := Vector2.ZERO
 var _look_fingers := {}  # index -> last position
+var _taps := {}  # index -> [start position, start ms] while it may still be a tap
 var _pinch_dist := 0.0
 var _stick_used := false
 var _was_running := false
@@ -70,6 +77,7 @@ func release_all() -> void:
 	var had := _stick_finger != _NO_FINGER or not _look_fingers.is_empty()
 	_stick_finger = _NO_FINGER
 	_look_fingers.clear()
+	_taps.clear()
 	_pinch_dist = 0.0
 	_was_running = false
 	if move_input:
@@ -138,6 +146,7 @@ func _on_touch(e: InputEventScreenTouch) -> bool:
 			return false  # a button or panel under the finger gets it
 		if e.position.x < Ui.dp(EDGE_DP):
 			return false  # the system Back swipe starts here
+		_taps[e.index] = [e.position, Time.get_ticks_msec()]
 		if e.position.x < size.x * 0.5 and _stick_finger == _NO_FINGER:
 			_stick_finger = e.index
 			_stick_origin = e.position
@@ -152,6 +161,7 @@ func _on_touch(e: InputEventScreenTouch) -> bool:
 		queue_redraw()
 		return true
 	# released
+	_check_tap(e)
 	if e.index == _stick_finger:
 		_stick_finger = _NO_FINGER
 		_push_move()
@@ -163,7 +173,19 @@ func _on_touch(e: InputEventScreenTouch) -> bool:
 	return false
 
 
+func _check_tap(e: InputEventScreenTouch) -> void:
+	var t: Variant = _taps.get(e.index)
+	_taps.erase(e.index)
+	if t == null:
+		return
+	var quick: bool = Time.get_ticks_msec() - int(t[1]) <= int(TAP_SECONDS * 1000.0)
+	if quick and (e.position - (t[0] as Vector2)).length() < Ui.dp(TAP_DP):
+		tapped.emit(e.position)
+
+
 func _on_drag(e: InputEventScreenDrag) -> bool:
+	if _taps.has(e.index) and (e.position - (_taps[e.index][0] as Vector2)).length() >= Ui.dp(TAP_DP):
+		_taps.erase(e.index)
 	if e.index == _stick_finger:
 		_stick_pos = e.position
 		# Drag the origin along when the finger goes past the rim, so the

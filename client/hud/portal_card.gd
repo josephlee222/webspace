@@ -130,7 +130,7 @@ func _render() -> void:
 		bar.visible = not m.paused
 		status_label.visible = not m.paused
 		status_chip.visible = m.paused
-	set_process(m.is_open() and not m.paused)
+	set_process(m.counting())
 	if m.is_open() == _open:
 		return
 	_open = m.is_open()

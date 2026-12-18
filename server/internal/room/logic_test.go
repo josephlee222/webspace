@@ -10,6 +10,7 @@ import (
 	protogo "github.com/josephlee222/webspace/proto/go"
 	"github.com/josephlee222/webspace/proto/go/wsproto"
 	"github.com/josephlee222/webspace/server/internal/logic"
+	"github.com/josephlee222/webspace/server/internal/logic/expr"
 )
 
 // demoLogic loads the engine's demo space (a button, a zone, a quiz) for
@@ -243,5 +244,25 @@ func TestLogicOffWhenFilesHaveProblems(t *testing.T) {
 		if env.MessageType() == wsproto.MessageLogicState {
 			t.Fatal("logic state from a room without logic")
 		}
+	}
+}
+
+func TestLogicDebugHasPrivateStateAndEvents(t *testing.T) {
+	m := newManager(t, demoLogic(t))
+	a := newLogicFake(t, "a")
+	r, _ := join(t, m, plaza, a)
+	d, ok := m.LogicDebug(plaza.Path, r.instance)
+	if !ok || !d.Running || d.Status != "on" {
+		t.Fatalf("debug %+v %v", d, ok)
+	}
+	vars, _ := d.State["vars"].(map[string]expr.Value)
+	if _, has := vars["secret"]; !has {
+		t.Fatalf("private var missing: %v", d.State)
+	}
+	if len(d.Events) == 0 || len(d.Events) > DebugEvents {
+		t.Fatalf("events %v", d.Events)
+	}
+	if _, ok := m.LogicDebug(plaza.Path, 99); ok {
+		t.Fatal("found a room that does not exist")
 	}
 }

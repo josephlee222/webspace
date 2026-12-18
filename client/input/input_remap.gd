@@ -14,7 +14,8 @@ enum Slot { KEYS, PAD }
 ## The actions the settings screen lets people change, in display order.
 const REMAPPABLE: Array[StringName] = [
 	InputActions.MOVE_FORWARD, InputActions.MOVE_BACK, InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT,
-	InputActions.JUMP, InputActions.RUN, InputActions.CHAT, InputActions.MENU, InputActions.TOGGLE_DEBUG,
+	InputActions.JUMP, InputActions.INTERACT, InputActions.RUN, InputActions.CHAT, InputActions.MENU,
+	InputActions.TOGGLE_DEBUG,
 ]
 
 const LABELS := {
@@ -23,6 +24,7 @@ const LABELS := {
 	InputActions.MOVE_LEFT: "Move left",
 	InputActions.MOVE_RIGHT: "Move right",
 	InputActions.JUMP: "Jump",
+	InputActions.INTERACT: "Interact",
 	InputActions.RUN: "Run (hold)",
 	InputActions.CHAT: "Chat",
 	InputActions.MENU: "Menu",

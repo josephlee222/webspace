@@ -4,9 +4,12 @@ A voxel space source is a folder that a person, a script or a voxel editor
 can read and write without running any code:
 
     my-space/
-      voxspace.json        layers, colliders, spawns, portals, cameras, manifest
+      voxspace.json        layers, colliders, spawns, portals, cameras, manifest,
+                           and (v0.2) lights, props, zones, interactables, logic
       voxels/world.vox     one MagicaVoxel file per layer (Goxel, MagicaVoxel,
       voxels/foliage.vox   Avoyd and others open them)
+      props/button.vox     small models that are their own node (logic moves them)
+      logic/rules.json     the space's rules (docs/logic.md), read by wsd only
 
 `build()` turns it into the files wsd serves (scene.glb + space.json) with
 the same voxel kit the generators use (voxel.py, voxmesh.py, spacegen.py).
@@ -46,14 +49,20 @@ from vox_import import MAX_SIDE, VoxError
 from voxel import AIR, MATERIALS, Palette, VoxelGrid
 
 FORMAT = "webspace-voxspace"
-# 2 (v0.2): lights[], and material entries that are objects (water flow,
-# light-giving glow). Version 1 files still load; saving writes 2.
-VERSION = 2
-READS = (1, 2)
+# 2 (v0.2 M8): lights[], material entries that are objects (water flow,
+# light-giving glow). 3 (v0.2 M10): props[], zones[], interactables[] and
+# logic{} (the public parts of logic.json). Older files still load; the
+# kit writes 3.
+VERSION = 3
+READS = (1, 2, 3)
 SOURCE = "voxspace.json"
 DEFAULT_TRI_MAX = 160_000  # the plaza's budget: a full space on a 2020 phone
 MAX_AUTO_BOXES = 2_000  # per layer; more means the layer is decoration
 COLLIDE = ("auto", "none")
+# logic{} holds these sections of logic.json; zones and interactables are
+# placed with their own keys (an editor moves them like spawns).
+LOGIC_KEYS = ("things", "lights", "panes", "sounds")
+_LOGIC_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,31}$")
 _NAME = re.compile(r"^[A-Za-z0-9_.+-]{1,64}$")
 _IDENTITY = 4  # .vox packed rotation of the identity matrix
 
@@ -353,8 +362,9 @@ def auto_boxes(occupied: np.ndarray) -> list[tuple[tuple[int, int, int], tuple[i
     return boxes
 
 
-def add_auto_colliders(scene: SpaceScene, name: str, grid: VoxelGrid) -> int:
-    """Box colliders over the layer's solid cubes (water lets people wade)."""
+def add_auto_colliders(scene: SpaceScene, name: str, grid: VoxelGrid, offset=(0.0, 0.0, 0.0)) -> int:
+    """Box colliders over the layer's solid cubes (water lets people wade),
+    moved by `offset` metres (a prop's position)."""
     see_through = np.array([m == "water" for m in grid.palette.material], bool)
     boxes = auto_boxes((grid.v != AIR) & ~see_through[grid.v])
     if len(boxes) > MAX_AUTO_BOXES:
@@ -362,7 +372,7 @@ def add_auto_colliders(scene: SpaceScene, name: str, grid: VoxelGrid) -> int:
                             f"to \"none\" and move small decoration into its own layer, or add colliders by hand")
     v = grid.voxel
     for n, (a, b) in enumerate(boxes):
-        centre = [grid.lo[k] + v * (a[k] + b[k]) / 2 for k in range(3)]
+        centre = [offset[k] + grid.lo[k] + v * (a[k] + b[k]) / 2 for k in range(3)]
         size = [v * (b[k] - a[k]) for k in range(3)]
         scene.col_box(f"{name}_{n}", centre, size)
     return len(boxes)
@@ -465,39 +475,12 @@ def check(doc) -> dict:
         raise VoxSpaceError("layers must list at least one layer")
     seen = set()
     for i, layer in enumerate(layers):
+        _check_grid_entry(layer, f"layers[{i}]", seen, version, "voxels")
         w = f"layers[{i}]"
-        if not isinstance(layer, dict):
-            raise VoxSpaceError(f"{w} must be an object")
-        name = _name(layer.get("name"), f"{w}.name")
-        if name in seen:
-            raise VoxSpaceError(f"{w}.name {name!r} is used twice")
-        seen.add(name)
-        f = _str(layer.get("file"), f"{w}.file")
-        pf = PurePosixPath(f)
-        if pf.is_absolute() or ".." in pf.parts or "\\" in f or pf.suffix != ".vox":
-            raise VoxSpaceError(f"{w}.file must be a .vox path inside the folder, like voxels/{name}.vox")
-        _num(layer.get("voxel"), f"{w}.voxel", positive=True)
-        b = layer.get("bounds")
-        if not isinstance(b, dict):
-            raise VoxSpaceError(f"{w}.bounds must be {{\"lo\": [x, y, z], \"hi\": [x, y, z]}} in metres")
-        lo, hi = _vec(b.get("lo"), f"{w}.bounds.lo"), _vec(b.get("hi"), f"{w}.bounds.hi")
-        if any(hi[k] <= lo[k] for k in range(3)):
-            raise VoxSpaceError(f"{w}.bounds.hi must be above bounds.lo on every axis")
-        if "origin" in layer:
-            _vec(layer["origin"], f"{w}.origin")
-        mats = layer.get("materials", {})
-        if not isinstance(mats, dict) or any(k not in MATERIALS or k == "voxel" for k in mats):
-            raise VoxSpaceError(f"{w}.materials maps \"glow\" or \"water\" to lists of colour numbers (1-255)")
-        for k, v in mats.items():
-            if not isinstance(v, list):
-                raise VoxSpaceError(f"{w}.materials.{k} must list colour numbers 1-255")
-            for j, entry in enumerate(v):
-                _material_entry(entry, k, f"{w}.materials.{k}[{j}]", version)
-        if layer.get("collide", "auto") not in COLLIDE:
-            raise VoxSpaceError(f"{w}.collide must be \"auto\" or \"none\"")
         for k in ("visible_from", "visible_until", "chunk"):
             if k in layer:
                 _num(layer[k], f"{w}.{k}", positive=k == "chunk")
+    _check_logic(doc, version, seen)
     lights = doc.get("lights", [])
     if lights and version < 2:
         raise VoxSpaceError(f"lights needs {SOURCE} version 2")
@@ -566,6 +549,101 @@ def check(doc) -> dict:
     return doc
 
 
+def _check_grid_entry(entry, w: str, seen: set, version: int, folder: str) -> None:
+    """A layer or a prop: name, .vox file, cube size, bounds, materials, collide."""
+    if not isinstance(entry, dict):
+        raise VoxSpaceError(f"{w} must be an object")
+    name = _name(entry.get("name"), f"{w}.name")
+    if name in seen:
+        raise VoxSpaceError(f"{w}.name {name!r} is used twice")
+    seen.add(name)
+    f = _str(entry.get("file"), f"{w}.file")
+    pf = PurePosixPath(f)
+    if pf.is_absolute() or ".." in pf.parts or "\\" in f or pf.suffix != ".vox":
+        raise VoxSpaceError(f"{w}.file must be a .vox path inside the folder, like {folder}/{name}.vox")
+    _num(entry.get("voxel"), f"{w}.voxel", positive=True)
+    b = entry.get("bounds")
+    if not isinstance(b, dict):
+        raise VoxSpaceError(f"{w}.bounds must be {{\"lo\": [x, y, z], \"hi\": [x, y, z]}} in metres")
+    lo, hi = _vec(b.get("lo"), f"{w}.bounds.lo"), _vec(b.get("hi"), f"{w}.bounds.hi")
+    if any(hi[k] <= lo[k] for k in range(3)):
+        raise VoxSpaceError(f"{w}.bounds.hi must be above bounds.lo on every axis")
+    if "origin" in entry:
+        _vec(entry["origin"], f"{w}.origin")
+    mats = entry.get("materials", {})
+    if not isinstance(mats, dict) or any(k not in MATERIALS or k == "voxel" for k in mats):
+        raise VoxSpaceError(f"{w}.materials maps \"glow\" or \"water\" to lists of colour numbers (1-255)")
+    for k, v in mats.items():
+        if not isinstance(v, list):
+            raise VoxSpaceError(f"{w}.materials.{k} must list colour numbers 1-255")
+        for j, item in enumerate(v):
+            _material_entry(item, k, f"{w}.materials.{k}[{j}]", version)
+    if entry.get("collide", "auto") not in COLLIDE:
+        raise VoxSpaceError(f"{w}.collide must be \"auto\" or \"none\"")
+
+
+def _logic_name(value, where: str) -> str:
+    if not isinstance(value, str) or not _LOGIC_NAME.match(value):
+        raise VoxSpaceError(f"{where} must be letters, digits and _, starting with a letter or _, at most 32 long")
+    return value
+
+
+def _check_logic(doc: dict, version: int, layer_names: set) -> None:
+    """props[], zones[], interactables[] and logic{} (v0.2 M10.14)."""
+    for key in ("props", "zones", "interactables", "logic"):
+        if key in doc and version < 3:
+            raise VoxSpaceError(f"{key} needs {SOURCE} version 3")
+    props = doc.get("props", [])
+    if not isinstance(props, list):
+        raise VoxSpaceError("props must be a list")
+    for i, p in enumerate(props):
+        w = f"props[{i}]"
+        _check_grid_entry(p, w, layer_names, version, "props")
+        _vec(p.get("position", [0, 0, 0]), f"{w}.position")
+        if "yaw" in p:
+            _num(p["yaw"], f"{w}.yaw")
+        if p.get("collide", "none") == "auto" and p.get("yaw", 0):
+            raise VoxSpaceError(f"{w}: collide \"auto\" needs yaw 0 (add colliders by hand for a turned prop)")
+    for key in ("zones", "interactables"):
+        items = doc.get(key, [])
+        if not isinstance(items, list):
+            raise VoxSpaceError(f"{key} must be a list")
+        names = set()
+        for i, item in enumerate(items):
+            w = f"{key}[{i}]"
+            if not isinstance(item, dict):
+                raise VoxSpaceError(f"{w} must be an object")
+            name = _logic_name(item.get("name"), f"{w}.name")
+            if name in names:
+                raise VoxSpaceError(f"{w}.name {name!r} is used twice")
+            names.add(name)
+            if key == "zones":
+                b = item.get("box")
+                if not isinstance(b, dict):
+                    raise VoxSpaceError(f"{w}.box must be {{\"lo\": [x, y, z], \"hi\": [x, y, z]}} in metres")
+                lo, hi = _vec(b.get("lo"), f"{w}.box.lo"), _vec(b.get("hi"), f"{w}.box.hi")
+                if any(hi[k] <= lo[k] for k in range(3)):
+                    raise VoxSpaceError(f"{w}.box.hi must be above box.lo on every axis")
+            else:
+                _vec(item.get("position"), f"{w}.position")
+                if "range" in item:
+                    _num(item["range"], f"{w}.range", positive=True)
+                if len(_str(item.get("prompt", ""), f"{w}.prompt")) > 40:
+                    raise VoxSpaceError(f"{w}.prompt is at most 40 characters")
+                nodes = item.get("nodes", [])
+                if not isinstance(nodes, list) or not all(isinstance(n, str) and n for n in nodes):
+                    raise VoxSpaceError(f"{w}.nodes must list node names (props, layers)")
+    logic = doc.get("logic", {})
+    if not isinstance(logic, dict) or set(logic) - set(LOGIC_KEYS):
+        raise VoxSpaceError(f"logic holds logic.json's {', '.join(LOGIC_KEYS)} (docs/logic.md); zones and "
+                            f"interactables have their own keys")
+    for k, v in logic.items():
+        if not isinstance(v, dict):
+            raise VoxSpaceError(f"logic.{k} must be an object")
+        for name in v:
+            _logic_name(name, f"logic.{k} name {name!r}")
+
+
 def load(folder: Path) -> dict:
     path = Path(folder) / SOURCE
     if not path.exists():
@@ -608,14 +686,7 @@ class VoxSpaceScene(SpaceScene):
     def build(self) -> None:
         d = self.doc
         for layer in d["layers"]:
-            path = self.folder / layer["file"]
-            if not path.exists():
-                raise VoxSpaceError(f"layer {layer['name']}: {layer['file']} not found")
-            try:
-                grid = vox_to_grid(path.read_bytes(), layer["voxel"], layer["bounds"]["lo"], layer["bounds"]["hi"],
-                                   layer.get("origin", [0, 0, 0]), layer.get("materials", {}), layer["file"])
-            except VoxError as e:
-                raise VoxSpaceError(f"{layer['file']}: {e}") from None
+            grid = self._grid(layer, "layer")
             self.add_voxels(layer["name"], grid, layer.get("visible_from"), layer.get("visible_until"),
                             layer.get("chunk", 16.0))
             if layer.get("collide", "auto") == "auto":
@@ -638,6 +709,24 @@ class VoxSpaceScene(SpaceScene):
             self.link(p["name"], p["uri"], p["position"], p.get("yaw", 0.0), p.get("title", ""), p.get("size"))
         for v in d.get("views", []):
             self.view(v["name"], v["eye"], v["target"], v.get("fov", 60.0))
+        for p in d.get("props", []):
+            self.add_prop(p["name"], self._grid(p, "prop"), p.get("position", [0, 0, 0]), p.get("yaw", 0.0),
+                          p.get("collide", "none"))
+        for z in d.get("zones", []):
+            self.zone(z["name"], z["box"]["lo"], z["box"]["hi"])
+        for it in d.get("interactables", []):
+            self.interactable(it["name"], it["position"], it.get("range"), it.get("prompt", ""), it.get("nodes"))
+        self.logic = dict(d.get("logic", {}))
+
+    def _grid(self, entry: dict, kind: str) -> VoxelGrid:
+        path = self.folder / entry["file"]
+        if not path.exists():
+            raise VoxSpaceError(f"{kind} {entry['name']}: {entry['file']} not found")
+        try:
+            return vox_to_grid(path.read_bytes(), entry["voxel"], entry["bounds"]["lo"], entry["bounds"]["hi"],
+                               entry.get("origin", [0, 0, 0]), entry.get("materials", {}), entry["file"])
+        except VoxError as e:
+            raise VoxSpaceError(f"{entry['file']}: {e}") from None
 
 
 def build(folder: Path, check_only: bool = False) -> int:
@@ -672,8 +761,10 @@ def _clean(values) -> list[float]:
 
 def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int = DEFAULT_TRI_MAX,
                  collide: dict[str, str] | None = None) -> list[str]:
-    """Saves a built SpaceScene as a source folder. Voxel layers become .vox
-    files, colliders, spawns, portals and cameras go to voxspace.json.
+    """Saves a built SpaceScene as a source folder. Voxel layers and props
+    become .vox files; colliders, spawns, portals, cameras, lights, zones,
+    interactables and logic go to voxspace.json, and the logic's files
+    (rules, sounds) are copied.
     `collide` picks "auto" per layer name (default "none": the scene's own
     colliders are saved). Returns notes on what a source cannot hold
     (plain meshes, extra nodes), which are left out."""
@@ -686,28 +777,7 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
     (folder / "voxels").mkdir(parents=True, exist_ok=True)
     layers = []
     for layer in scene.voxel_layers:
-        grid = layer["grid"]
-        origin = layer_origin(grid.lo, grid.voxel)
-        file = f"voxels/{layer['name']}.vox"
-        (folder / file).write_bytes(grid_to_vox(grid, origin))
-        entry = {"name": layer["name"], "file": file, "voxel": r(grid.voxel),
-                 "bounds": {"lo": _clean(grid.lo), "hi": _clean(grid.lo[k] + grid.shape[k] * grid.voxel
-                                                                for k in range(3))}}
-        if any(origin):
-            entry["origin"] = list(origin)
-        mats = {}
-        pal = grid.palette
-        for i in range(1, len(pal)):
-            kind = pal.material[i]
-            if kind != "voxel":
-                item = i
-                if i in pal.flow:
-                    item = {"index": i, "flow": [r(v) for v in pal.flow[i]]}
-                elif i in pal.light:
-                    item = {"index": i, "light": dict(pal.light[i]) or True}
-                mats.setdefault(kind, []).append(item)
-        if mats:
-            entry["materials"] = dict(sorted(mats.items()))
+        entry = _grid_entry(folder, "voxels", layer["name"], layer["grid"])
         entry["collide"] = (collide or {}).get(layer["name"], "none")
         if layer["from"] is not None:
             entry["visible_from"] = r(layer["from"])
@@ -758,8 +828,63 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
                    for v in scene.views]
     if scene.lights:
         doc["lights"] = [_light_source(lt) for lt in scene.lights]
+    if scene.props:
+        (folder / "props").mkdir(parents=True, exist_ok=True)
+        props = []
+        for p in scene.props:
+            entry = _grid_entry(folder, "props", p["name"], p["grid"])
+            entry["position"] = _clean(p["t"])
+            if p["yaw"]:
+                entry["yaw"] = r(p["yaw"])
+            entry["collide"] = "none"  # its boxes, if any, are saved with the colliders
+            props.append(entry)
+        doc["props"] = props
+    if scene.zones:
+        doc["zones"] = [{"name": z["name"], "box": {"lo": _clean(z["lo"]), "hi": _clean(z["hi"])}} for z in scene.zones]
+    if scene.interactables:
+        items = []
+        for it in scene.interactables:
+            item = {"name": it["name"], "position": _clean(it["at"])}
+            if it["range"] is not None:
+                item["range"] = r(float(it["range"]))
+            if it["prompt"]:
+                item["prompt"] = it["prompt"]
+            if it["nodes"]:
+                item["nodes"] = list(it["nodes"])
+            items.append(item)
+        doc["interactables"] = items
+    if scene.logic:
+        doc["logic"] = {k: scene.logic[k] for k in LOGIC_KEYS if scene.logic.get(k)}
+    for rel, data in sorted(scene.logic_files.items()):
+        (folder / rel).parent.mkdir(parents=True, exist_ok=True)
+        (folder / rel).write_bytes(data)
     save(folder, doc)
     return notes
+
+
+def _grid_entry(folder: Path, sub: str, name: str, grid: VoxelGrid) -> dict:
+    """Saves `grid` as sub/name.vox and returns its voxspace.json entry."""
+    origin = layer_origin(grid.lo, grid.voxel)
+    file = f"{sub}/{name}.vox"
+    (folder / file).write_bytes(grid_to_vox(grid, origin))
+    entry = {"name": name, "file": file, "voxel": r(grid.voxel),
+             "bounds": {"lo": _clean(grid.lo), "hi": _clean(grid.lo[k] + grid.shape[k] * grid.voxel for k in range(3))}}
+    if any(origin):
+        entry["origin"] = list(origin)
+    mats = {}
+    pal = grid.palette
+    for i in range(1, len(pal)):
+        kind = pal.material[i]
+        if kind != "voxel":
+            item = i
+            if i in pal.flow:
+                item = {"index": i, "flow": [r(v) for v in pal.flow[i]]}
+            elif i in pal.light:
+                item = {"index": i, "light": dict(pal.light[i]) or True}
+            mats.setdefault(kind, []).append(item)
+    if mats:
+        entry["materials"] = dict(sorted(mats.items()))
+    return entry
 
 
 def _light_source(lt: dict) -> dict:

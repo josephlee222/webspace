@@ -2,7 +2,7 @@
 
 Space logic makes a space react: a button that switches the fountain, a door that opens when someone steps on a pad, a quiz with a shared scoreboard. Logic is **rules written as data** ("when this happens, if this holds, do these actions"). The room runs them on the server; visitors' apps never run author code. They send what the visitor did and draw the state the room sends back.
 
-> Status: v0.2 is adding logic in three steps. The engine, the file formats and `wsd logic test` (M10-A) and rooms that run the engine and send its state to apps with protocol version 3 (M10-B, [realtime.md](realtime.md#space-logic-protocol-v3)) are here. The app draws it from M10-C; until then, `wsd logic test` is how to try rules.
+> Status: the engine, the file formats and `wsd logic test` (v0.2 M10-A), rooms that run it and send its state with protocol version 3 (M10-B, [realtime.md](realtime.md#space-logic-protocol-v3)) and the app's side (M10-C, [below](#in-the-app)) are here. Panes are drawn from M11.
 
 ## Two files
 
@@ -205,6 +205,21 @@ Logic is bounded so a mistake (or a hostile space) cannot slow the server.
 
 A paused room keeps its state and ignores input; other rooms and the server carry on. A bad `rules.json` turns logic off for that space (and `wsd validate` names every problem); the space itself still loads.
 
+## In the app
+
+The app downloads `logic.json` with the space (from the same origin as `space.json`, at most 256 KB) and draws the room's state:
+
+- **Things** show, hide, move (eased over the move's time; an app that joins late lands where the move is now) and play the scene's animations, seeked to the room's clock.
+- **Lights** switch, change colour and energy. A lamp that is on follows the scene (a `night_only` lamp still waits for dusk); off is dark.
+- **Sounds** load in the background (at most 2 MB each, `.ogg`, `.wav` or `.mp3`) and play on four voices.
+- **Toasts** show as a snackbar with the space's name above them; **chat** lines appear in the chat marked with the space's name and a sparkle, so no person can pass for the space. A space queues at most two snackbars at a time.
+- **Portals** offered by rules show the portal card with "From <space>" and a Go button; the offer goes away by itself after 20 seconds.
+- **Teleports** move the visitor to a spawn point.
+
+**Interacting**: when an interactable is in `range`, its `prompt` shows near the bottom with the Interact key (E, or X on a gamepad; Settings > Controls can change it). With the mouse captured, a centre dot appears and the interactable nearest the middle of the view is the one pressed; a click presses it. On touch screens an Interact button with the prompt sits above Jump, and tapping the thing itself (its `nodes`) works too. The pressed thing dips at once; what happens next is the room's answer. Without a room the prompt says "Interactive parts need a connection" (or that logic is off on that server, or paused), and things stay as `logic.json` starts them.
+
+**Debugging**: the debug menu's Logic page lists variables, player variables, machine states, timers and the last 50 events. On a wsd running on the same computer it shows the room's own view, private variables included (through `/admin/api/logic`, see [hosting.md](hosting.md#admin-page)); elsewhere paste the admin token, or it shows what the app was sent.
+
 ## Testing rules: `wsd logic test`
 
 `wsd logic test DIR SCRIPT.json` plays a script against the space's rules with fake players and prints what changed after each step, private variables included. It exits with 1 when an expectation fails or a rule reports an error, so CI can run it.
@@ -236,3 +251,5 @@ A paused room keeps its state and ignores input; other rooms and the server carr
 | `note` | Prints a line |
 
 `seed` fixes `random`, `pick` and `shuffle`; `tick_ms` changes the tick; `allow_errors` keeps rule errors from failing the run. `server/internal/logic/testdata/demo` is a complete example with its expected output.
+
+Keep a space's scripts in `logic/tests/` (never served, like the rest of `logic/`): `python tools/build.py test logic` runs every `samples/*/logic/tests/*.json`, and CI runs it. The plaza's fountain button (`samples/plaza/logic/tests/fountain.json`) is a small example.

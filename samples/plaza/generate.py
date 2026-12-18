@@ -22,6 +22,10 @@ Layout (metres, glTF +Y up, the lobby spawn looks towards -Z):
             of trees, grass with flowers, a low wall with four arched gates
     time:   a timed pastel sky, one day every 30 minutes; street lamps and
             the pavilion's lanterns light up after dusk; the pool turns slowly
+    logic:  a button by the fountain (v0.2 M10.16) switches its falling water
+            (prop FountainFlow) and the lights in its pool for everyone in the
+            room; rules in logic/rules.json (written here), tried by
+            logic/tests/fountain.json (wsd logic test)
 
 Contracts other code relies on (keep them when editing the layout):
 
@@ -34,7 +38,10 @@ Contracts other code relies on (keep them when editing the layout):
     colliders, 2 m high, rising to -Z: 30 degrees at x -24 (height 1 m at its
     centre), 50 degrees at x -28; crate_ws_collide (1 m box, no OMI
     collider) at (5,0.5,18); ground collider out to +-44 m; the perimeter
-    wall's 6 m gaps; the grain texture (packed spaces must have a texture).
+    wall's 6 m gaps; the grain texture (packed spaces must have a texture);
+    interactable fountain_button at (2, 1.3, 6.5), within reach of the
+    fountain spawn; things flow (node FountainFlow) and lights
+    fountain_lights (fountain_light_0, fountain_light_1).
 
 Voxel sizes: 0.25 m for the ground and buildings, 0.125 m for the ramps (so
 feet never float more than 6 cm over the smooth ramp collider), 0.5 m for
@@ -44,7 +51,9 @@ leaves (plus a 1 m copy for far away). Colliders are authored per feature
 
 from __future__ import annotations
 
+import json
 import math
+import struct
 import sys
 from pathlib import Path
 
@@ -101,6 +110,7 @@ def _add_palette(p: Palette) -> dict:
     out["lamp"] = p.add("lamp", "#fff0c4", "glow", light={"night_only": True, "range": 6.0, "energy": 1.4})
     out["lantern"] = p.add("lantern", "#ffd896", "glow",
                            light={"night_only": True, "range": 5.0, "energy": 1.0, "flicker": 0.25})
+    out["button"] = p.add("button", "#e0605a")
     return out
 
 
@@ -143,6 +153,7 @@ class Plaza(SpaceScene):
         self._bushes()
         self._gallery_gate()
         self._crate()
+        self._fountain_switch()
 
         self.add_voxels("plaza", self.g)
         self.add_voxels("ramps", self.ramp_grid)
@@ -160,6 +171,7 @@ class Plaza(SpaceScene):
         self.view("terrace", (31, 4.7, -4.5), (8, 1.5, 6), fov=65)
         self.view("market", (-4.5, 1.7, 8.5), (-9.5, 1.2, 13.5), fov=60)
         self.view("pool", (3.0, 2.2, 6.6), (0.0, 0.3, 1.5), fov=60)
+        self.view("switch", (3.0, 1.9, 9.0), (1.4, 1.0, 5.0), fov=55)
 
     # ground -----------------------------------------------------------------
     def _ground(self):
@@ -309,11 +321,39 @@ class Plaza(SpaceScene):
         g.cylinder((0, 4.0, 0), 1.0, 0.25, c["sand"][1])
         g.cylinder((0, 4.0, 0), 0.75, 0.25, c["foam"])
         g.ellipsoid((0, 4.5, 0), (0.375, 0.5, 0.375), c["gold"])
-        # water falling from the bowl into the pool on four sides
+        self.col_cyl("fountain_column", (0, 0.5, 0), 0.75, 2.0)
+
+    # the fountain's switch (space logic, v0.2 M10.16) -------------------------
+    def _fountain_switch(self):
+        g, c = self.g, self.c
+        # What the switch turns off: water falling from the bowl into the pool
+        # on four sides and a jet over the finial, as their own node.
+        flow = VoxelGrid((-2.25, 0.5, -2.25), (2.25, 6.0, 2.25), 0.25, g.palette)
         for x, z in ((1.875, 0), (-1.875, 0), (0, 1.875), (0, -1.875)):
             sx, sz = (0.125, 0.5) if x else (0.5, 0.125)
-            g.box((x - sx, 0.5, z - sz), (x + sx, 2.75, z + sz), c["foam"])
-        self.col_cyl("fountain_column", (0, 0.5, 0), 0.75, 2.0)
+            flow.box((x - sx, 0.5, z - sz), (x + sx, 2.5, z + sz), c["foam"])
+        flow.box((-0.25, 5.0, -0.25), (0.25, 5.75, 0.25), c["foam"])
+        self.add_prop("FountainFlow", flow)
+        # Lights under the water, switched with it.
+        for i, x in enumerate((-2.75, 2.75)):
+            self.light(f"fountain_light_{i}", (x, 0.4, 0), color="#8fd3ff", energy=1.2, range=4.5, pulse=4.0)
+        # A pedestal by the fountain spawn with a red button on top.
+        x, z = 2.0, 6.5
+        g.box((x - 0.25, 0, z - 0.25), (x + 0.25, 1.0, z + 0.25), c["sand"][0])
+        g.box((x - 0.5, 1.0, z - 0.5), (x + 0.5, 1.25, z + 0.5), c["trim"])
+        self.col_box("fountain_switch", (x, 0.625, z), (1.0, 1.25, 1.0))
+        cap = VoxelGrid((-0.25, 0, -0.25), (0.25, 0.25, 0.25), 0.125, g.palette)
+        cap.cylinder((0, 0, 0), 0.25, 0.125, c["metal"])
+        cap.cylinder((0, 0.125, 0), 0.1875, 0.125, c["button"])
+        self.add_prop("FountainButton", cap, (x, 1.25, z))
+        self.interactable("fountain_button", (x, 1.3, z), 2.5, "Switch the fountain", ["FountainButton"])
+        self.logic = {
+            "things": {"flow": {"nodes": ["FountainFlow"]}},
+            "lights": {"fountain_lights": {"nodes": ["fountain_light_0", "fountain_light_1"]}},
+            "sounds": {"click": {"file": "sounds/click.wav", "volume": 0.7}},
+        }
+        self.logic_files["logic/rules.json"] = (json.dumps(FOUNTAIN_RULES, indent=2) + "\n").encode()
+        self.logic_files["sounds/click.wav"] = click_wav()
 
     # colonnade ----------------------------------------------------------------
     def _colonnade(self):
@@ -593,6 +633,41 @@ class Plaza(SpaceScene):
         box(m, (0, 0, 0), (1.0, 1.0, 1.0))
         self.extra_nodes.append({"name": "crate_ws_collide", "mesh": m, "material": "wood",
                                  "t": (5.0, 0.5, 18.0), "extras": {"ws:collide": True}})
+
+
+# The fountain switch's rules (docs/logic.md): everyone sees the same
+# fountain, and the room says who switched it.
+FOUNTAIN_RULES = {
+    "format": "webspace-rules/1",
+    "vars": {"flow": True, "presses": 0},
+    "rules": [{
+        "when": "interact", "target": "fountain_button",
+        "do": [
+            {"set": "flow", "to": "not flow"},
+            {"add": "presses"},
+            {"sound": "click"},
+            {"if": "flow",
+             "then": [{"show": "flow"}, {"light": "fountain_lights", "on": True},
+                      {"chat": "{{player.name}} turned the fountain on"}],
+             "else": [{"hide": "flow"}, {"light": "fountain_lights", "on": False},
+                      {"chat": "{{player.name}} turned the fountain off"}]},
+        ],
+    }],
+}
+
+
+def click_wav(rate: int = 22050, seconds: float = 0.12) -> bytes:
+    """A short soft click (16-bit mono WAV): a falling tone that dies away."""
+    n = int(rate * seconds)
+    frames = bytearray()
+    phase = 0.0
+    for i in range(n):
+        t = i / n
+        phase += 2 * math.pi * (880.0 - 440.0 * t) / rate
+        frames += struct.pack("<h", int(round(9000 * (1 - t) ** 3 * math.sin(phase))))
+    head = struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", 36 + len(frames), b"WAVE", b"fmt ", 16, 1, 1, rate, rate * 2, 2,
+                       16, b"data", len(frames))
+    return head + bytes(frames)
 
 
 def main() -> int:

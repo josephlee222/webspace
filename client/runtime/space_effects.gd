@@ -1,14 +1,17 @@
 class_name SpaceEffects
 extends Node
-## The open space's water and lamps (v0.2 M8-B): owns SpaceWater and
-## SpaceLights and keeps them in step with the space's scene and streamed
-## chunks, the quality tier and the sky's darkness.
+## The open space's water, lamps and logic (v0.2 M8-B, M10-C): owns
+## SpaceWater, SpaceLights and SpaceLogic and keeps them in step with the
+## space's scene and streamed chunks, the quality tier, the sky's darkness
+## and the room.
 
 var water: SpaceWater
 var lights: SpaceLights
+var logic: SpaceLogic
 
 
-func attach(runtime: SpaceRuntime, avatar: AvatarController, look: SpaceEnvironment, quality: QualityManager) -> void:
+func attach(runtime: SpaceRuntime, avatar: AvatarController, look: SpaceEnvironment, quality: QualityManager,
+		presence: PresenceSync) -> void:
 	water = SpaceWater.new()
 	water.name = "Water"
 	water.avatar = avatar
@@ -28,6 +31,9 @@ func attach(runtime: SpaceRuntime, avatar: AvatarController, look: SpaceEnvironm
 		runtime.chunks.chunk_loaded.connect(_on_chunk)
 	runtime.closed.connect(water.clear)
 	runtime.closed.connect(lights.clear)
+	logic = SpaceLogic.new()
+	add_child(logic)
+	logic.attach(runtime, presence, lights)
 
 
 ## Avatar spring bones (hair, cloth) move on Medium and High only.

@@ -11,7 +11,7 @@ extends ScreenModel
 ## A line to show for a moment ("Report copied").
 signal note(text: String)
 
-const TABS := ["Performance", "Network", "Space", "Tools", "Log"]
+const TABS := ["Performance", "Network", "Space", "Logic", "Tools", "Log"]
 const REFRESH_HZ := 4.0
 ## Seconds of frame times in the Performance graph and the 1% low.
 const HISTORY_SEC := 10.0
@@ -23,6 +23,14 @@ var chunks: ChunkStreamer
 var runtime: Object  # SpaceRuntime
 var presence: Object  # PresenceSync
 var tools: DebugTools
+## The open space's logic (SpaceLogic) and the server's view of it (LogicProbe).
+var logic: Object
+var probe: LogicProbe
+## The Logic tab: [kind, name, value] rows, [time, event] rows, and where
+## they come from.
+var logic_rows: Array = []
+var logic_events: Array = []
+var logic_source := ""
 ## Process start to the first frame, ms (0 = not known yet).
 var startup_ms := 0
 ## The viewport whose render time is measured (DebugMenu sets it).
@@ -92,6 +100,8 @@ func refresh(full: bool) -> void:
 				texts["Network"] = network_text()
 			"Space":
 				texts["Space"] = space_text()
+			"Logic":
+				_read_logic()
 			"Log":
 				texts["Log"] = _log_text()
 	_new_frames = 0
@@ -139,6 +149,98 @@ func set_latency(ms: int) -> void:
 func copy_report() -> void:
 	DisplayServer.clipboard_set(report())
 	note.emit("Report copied")
+
+
+## The admin token for the server's view of the logic (this run only).
+func set_admin_token(token: String) -> void:
+	if probe:
+		probe.token = token.strip_edges()
+		probe.forget()
+	refresh(true)
+
+
+# --- Logic ------------------------------------------------------------------
+
+
+## Fills the Logic tab: the server's view when it answers (private values
+## and its event log), else what the room sent this app.
+func _read_logic() -> void:
+	var origin := _room_origin()
+	if probe and presence and _slow_tick % int(REFRESH_HZ) == 0:
+		probe.ask(origin, String(presence.room_space), int(presence.room_instance))
+	var server: Dictionary = probe.result if probe and probe.error == "" else {}
+	if not server.is_empty():
+		logic_source = tr("Server view, private values included · %s") % String(server.get("status", ""))
+		_server_rows(server)
+		return
+	logic_rows = _app_rows()
+	logic_events = []
+	if logic:
+		for line: String in logic.events:
+			logic_events.append([line.get_slice(" ", 0), line.substr(line.find(" ") + 1)])
+	if logic == null or logic.def == null:
+		logic_source = tr("This space has no logic")
+	elif probe and probe.error != "":
+		logic_source = tr("What this app was sent · server view: %s") % tr(probe.error)
+	elif probe and not probe.can_ask(origin):
+		logic_source = tr("What this app was sent · the server's view needs a space on this computer or the admin token")
+	else:
+		logic_source = tr("What this app was sent")
+
+
+func _server_rows(server: Dictionary) -> void:
+	var st: Dictionary = server.get("state", {}) if server.get("state") is Dictionary else {}
+	var rows: Array = []
+	_add_rows(rows, "var", st.get("vars", {}))
+	var players: Dictionary = st.get("players", {}) if st.get("players") is Dictionary else {}
+	for who: String in players:
+		_add_rows(rows, "player " + who, players[who])
+	_add_rows(rows, "state", st.get("states", {}))
+	var timers: Dictionary = st.get("timers", {}) if st.get("timers") is Dictionary else {}
+	for t: String in timers:
+		rows.append(["timer", t, "%.1f s" % float(timers[t])])
+	logic_rows = rows
+	logic_events = []
+	for line: Variant in server.get("events", []):
+		var text := str(line)
+		logic_events.append([text.get_slice(" ", 0), text.substr(text.find(" ") + 1)])
+
+
+func _app_rows() -> Array:
+	var rows: Array = []
+	if logic == null:
+		return rows
+	_add_rows(rows, "var", logic.vars)
+	var names := {}
+	if presence:
+		for u: Dictionary in presence.users():
+			names[int(u.id)] = String(u.name)
+	for id: int in logic.players:
+		_add_rows(rows, "player " + names.get(id, "#%d" % id), logic.players[id])
+	_add_rows(rows, "state", logic.machines)
+	var now: float = presence.now_unix() if presence else Time.get_unix_time_from_system()
+	for t: String in logic.timers:
+		var td: Dictionary = logic.timers[t]
+		var left := maxf(int(td.get("end_ms", 0)) / 1000.0 - now, 0.0) if td.get("running", false) else 0.0
+		rows.append(["timer", t, "%.1f s" % left if td.get("running", false) else "stopped"])
+	return rows
+
+
+static func _add_rows(rows: Array, kind: String, values: Variant) -> void:
+	if not values is Dictionary:
+		return
+	var keys: Array = (values as Dictionary).keys()
+	keys.sort()
+	for k: Variant in keys:
+		rows.append([kind, str(k), JSON.stringify(values[k]) if not values[k] is String else values[k]])
+
+
+func _room_origin() -> String:
+	var session := String(presence.room_session) if presence else ""
+	if session == "" or not ClassDB.class_exists("WebspaceUrl"):
+		return ""
+	var u: Dictionary = ClassDB.class_call_static("WebspaceUrl", "parse", session)
+	return String(u.get("origin", ""))
 
 
 # --- Text -----------------------------------------------------------------

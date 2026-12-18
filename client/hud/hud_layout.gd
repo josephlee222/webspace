@@ -12,7 +12,8 @@ extends Control
 ##   LOG      chat lines: under the top row on phones (the bottom left is
 ##            the move stick's), bottom left on larger screens
 ##   THUMB    bottom right cluster: the first control (jump) sits in the
-##            corner, the next ones around it
+##            corner, the next ones around it; register_above_thumb()
+##            controls (the Interact button) stack above the cluster
 ##   HINT     bottom left (the move stick hint)
 ##
 ## On phones the chrome fades to 25% after 4 s without a touch on it while
@@ -27,6 +28,7 @@ extends Control
 signal compact_changed(compact: bool)
 
 enum Slot { TOP, TOP_END, BANNER, LOG, THUMB, HINT }
+const ABOVE_THUMB := &"hud_above_thumb"
 
 const MARGIN := 12.0  # dp from the safe area's edge
 ## Phones: the top row sits this close to the top (P1), and the chat lines
@@ -118,6 +120,13 @@ func register(c: Control, s: Slot) -> void:
 	c.visibility_changed.connect(queue_arrange)
 	c.minimum_size_changed.connect(queue_arrange)
 	queue_arrange()
+
+
+## Puts `c` above the thumb cluster, right edges aligned with the corner
+## (the Interact pill above Jump, v0.2 M10.12).
+func register_above_thumb(c: Control) -> void:
+	c.set_meta(ABOVE_THUMB, true)
+	register(c, Slot.THUMB)
 
 
 ## Keeps chrome shown while `key` is held (a sheet, the portal card).
@@ -299,8 +308,7 @@ func _arrange() -> void:
 		compact_changed.emit(compact)
 
 
-## The thumb cluster: control 0 in the corner, 1 to its left, 2 above it,
-## 3 above 1. Returns the cluster's bounding rect.
+## The thumb cluster (ThumbCluster). Returns its bounding rect.
 func _arrange_thumb(corner: Vector2, gap: float) -> Rect2:
 	var box: Control = _slots[Slot.THUMB]
 	box.position = Vector2.ZERO
@@ -309,29 +317,7 @@ func _arrange_thumb(corner: Vector2, gap: float) -> Rect2:
 	for c in _thumb:
 		if c.visible and c.get_parent() == box:
 			shown.append(c)
-	if shown.is_empty():
-		return Rect2(corner, Vector2.ZERO)
-	var rect := Rect2(corner, Vector2.ZERO)
-	var main_size := shown[0].get_combined_minimum_size()
-	var main_pos := corner - main_size
-	for i in shown.size():
-		var c := shown[i]
-		var s := c.get_combined_minimum_size()
-		var p: Vector2
-		match i:
-			0:
-				p = main_pos
-			1:  # left of the main button, bottoms aligned
-				p = Vector2(main_pos.x - gap - s.x, corner.y - s.y)
-			2:  # above the main button, right edges aligned
-				p = Vector2(corner.x - s.x, main_pos.y - gap - s.y)
-			_:  # further left, then further up
-				var prev := shown[i - 2]
-				p = prev.position - Vector2(0, gap + s.y) if i % 2 == 1 else prev.position - Vector2(gap + s.x, 0)
-		c.position = p
-		c.size = s
-		rect = rect.merge(Rect2(p, s))
-	return rect
+	return ThumbCluster.arrange(shown, corner, gap)
 
 
 func _content_size(box: Control) -> Vector2:

@@ -29,6 +29,8 @@ const FOCUS_ADDRESS := &"focus_address_bar"
 const NAV_BACK := &"nav_back"
 const NAV_FORWARD := &"nav_forward"
 const MENU := &"menu"
+## Press the interactable in reach (v0.2 M10.12).
+const INTERACT := &"interact"
 
 ## Analog dead zone for sticks (fraction of full deflection).
 const DEADZONE := 0.2
@@ -88,6 +90,7 @@ static func defaults() -> Dictionary:
 		NAV_BACK: [_key(KEY_LEFT, false, true)],
 		NAV_FORWARD: [_key(KEY_RIGHT, false, true)],
 		MENU: [_key(KEY_ESCAPE), _pad_button(JOY_BUTTON_START)],
+		INTERACT: [_key(KEY_E), _pad_button(JOY_BUTTON_X)],
 	}
 
 

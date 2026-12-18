@@ -6,9 +6,10 @@ extends ScreenModel
 ## wraps a PresenceSync; the chat views (ChatLog, ChatHistory, ChatComposer,
 ## PeopleSheet) read it and ChatPanel puts them together.
 ##
-## A line is a Dictionary: {seq, who, text, key, mention}. `who` "" is a
-## note from the app; `key` (the sender's identity key) picks the name's
-## colour; `mention` means someone wrote your name.
+## A line is a Dictionary: {seq, who, text, key, mention, space}. `who` ""
+## is a note from the app; `key` (the sender's identity key) picks the
+## name's colour; `mention` means someone wrote your name; `space` marks a
+## line from the space's logic (v0.2 M10.11), `who` being the space's name.
 
 signal line_added(line: Dictionary)
 ## Joined (true) or left (false) a room.
@@ -61,7 +62,18 @@ func bind_settings() -> void:
 ## Adds a line; returns it.
 func add_line(who: String, text: String, key := "", mention := false) -> Dictionary:
 	_seq += 1
-	var line := {seq = _seq, who = who, text = text, key = key if key != "" else who, mention = mention}
+	var line := {seq = _seq, who = who, text = text, key = key if key != "" else who, mention = mention, space = false}
+	return _add(line)
+
+
+## Adds a line from the space's logic, labelled with the space's name and
+## drawn so no person's line can look like it.
+func add_space_line(space_name: String, text: String) -> Dictionary:
+	_seq += 1
+	return _add({seq = _seq, who = space_name, text = text, key = "", mention = false, space = true})
+
+
+func _add(line: Dictionary) -> Dictionary:
 	lines.append(line)
 	if lines.size() > KEEP:
 		lines = lines.slice(lines.size() - KEEP)
@@ -78,7 +90,7 @@ func last(n: int) -> Array:
 func shows_over_world(line: Dictionary) -> bool:
 	if overlay == OVERLAY_ALL:
 		return true
-	return overlay == OVERLAY_MENTIONS and (line.mention or line.who == "")
+	return overlay == OVERLAY_MENTIONS and (line.mention or line.who == "" or line.get("space", false))
 
 
 ## Sends `text` (trimmed); false when there was nothing to send. Not added

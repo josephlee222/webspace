@@ -45,6 +45,8 @@ const STATES := {
 	"shortcuts": [&"shortcuts", PHONE, true],
 	"space-settings": [&"space_settings", PHONE_SPACE, false],
 	"space-history": [&"space_history", PHONE_SPACE, false],
+	"space-interact": [&"space_interact", PHONE_SPACE, true],
+	"space-interact-offline": [&"space_interact_offline", PHONE_SPACE, true],
 	"avatar-import-done": [&"avatar_import_done", PHONE, true],
 	"avatar-import-refused": [&"avatar_import_refused", PHONE, true],
 }
@@ -322,6 +324,38 @@ func space_site_panel() -> Node:
 
 ## v0.2 M9.5: the import page after a good file and after one over budget
 ## (the generated test avatars; 3D is off, so the preview is empty).
+## A space with logic (v0.2 M10-C): a button in reach. In a room the
+## phone shows the Interact pill, a desktop the prompt with its key.
+func space_interact() -> Node:
+	return await _logic_space(true)
+
+
+## The same button without a room: the prompt says why pressing can't work.
+func space_interact_offline() -> Node:
+	return await _logic_space(false)
+
+
+func _logic_space(in_room: bool) -> Node:
+	var main := await _space()
+	var at: Vector3 = main.avatar.global_position + Vector3(0, 1, -1)
+	var text := JSON.stringify({
+		format = "webspace-logic/1",
+		interactables = {button = {at = [at.x, at.y, at.z], range = 3, prompt = "Switch the fountain"}},
+	})
+	var logic: SpaceLogic = main.effects.logic
+	if in_room:
+		logic.presence.state = "joined"  # held: no room runs in the catalog
+		logic.live = true
+	logic.use(LogicDef.parse(text))
+	if Ui.is_compact(main.get_viewport()):
+		main.touch.always_show = true  # phones: the Interact pill over Jump
+		InputMode.current = InputMode.Kind.TOUCH
+		main.hud_controller.update_touch()
+	main.hud_controller.logic.hud.model.refresh()
+	await _frames(6)
+	return main
+
+
 func avatar_import_done() -> Node:
 	return await _avatar_import("vrm1.vrm")
 

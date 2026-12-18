@@ -269,6 +269,32 @@ func (m *Manager) Unban(key string) {
 	m.mu.Unlock()
 }
 
+// LogicDebug returns the logic of one room instance; false when there is
+// no such room.
+func (m *Manager) LogicDebug(space string, instance uint16) (LogicDebug, bool) {
+	m.mu.Lock()
+	var target *Room
+	for _, r := range m.rooms[space] {
+		if r.instance == instance {
+			target = r
+		}
+	}
+	m.mu.Unlock()
+	if target == nil {
+		return LogicDebug{}, false
+	}
+	ch := make(chan LogicDebug, 1)
+	if !target.post(event{kind: evDebug, debug: ch}) {
+		return LogicDebug{}, false
+	}
+	select {
+	case d := <-ch:
+		return d, true
+	case <-target.exited:
+		return LogicDebug{}, false
+	}
+}
+
 // Kick removes user id from one room instance of a space.
 func (m *Manager) Kick(space string, instance uint16, id uint32) {
 	m.mu.Lock()

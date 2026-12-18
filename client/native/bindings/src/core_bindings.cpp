@@ -162,6 +162,7 @@ Dictionary manifest_to_dict(const core::Manifest& m) {
     d["sky_faces"] = faces;
     d["realtime_session"] = m.realtime_session ? to_godot(m.realtime_session->str()) : godot::String();
     d["auth_mode"] = to_godot(m.auth_mode);
+    d["logic"] = m.logic ? to_godot(m.logic->str()) : String();
     godot::PackedStringArray origins;
     for (const auto& o : m.asset_origins) origins.push_back(to_godot(o));
     d["asset_origins"] = origins;

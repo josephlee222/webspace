@@ -23,6 +23,7 @@ The output is byte-identical on every OS: the brushes use integer maths only and
 | 30 degree ramp, 50 degree ramp (0.125 m cubes over smooth hull colliders) | west | M1.5 slope limit (45 degrees) |
 | Crate tagged `extras: {"ws:collide": true}` with no OMI collider | south-east of the lobby | M1.3 fallback trimesh collider |
 | Gate with an `OMI_link` portal to `../gallery#entrance` | north | M3 portals |
+| Fountain switch: a red button on a pedestal; pressing it stops or starts the water for everyone, with a click and a chat line (`logic.json`, `logic/rules.json`, `sounds/click.wav`, all generated) | south-east of the fountain | v0.2 M10 space logic; `logic/tests/fountain.json` runs in CI (`build.py test logic`) |
 | Colonnade under a ring architrave with a WELCOME sign, pavilion, benches, planters, flowerbeds, market stalls, lamps, notice board, three kinds of trees, a wall with four arched gates | around | look, triangle and draw-call load |
 
 The generator's docstring lists the layout contracts the tests rely on.

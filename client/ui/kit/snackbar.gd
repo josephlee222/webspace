@@ -8,6 +8,12 @@ extends PanelContainer
 ## Back does not close it (it never blocks anything).
 ##
 ##     Snackbar.say("Bookmark removed", "Undo", func() -> void: Places.add_bookmark(a, t))
+##     Snackbar.from_source("Plaza", "The fountain is off")
+##
+## A message from a space's logic (v0.2 M10.11) carries the space's name
+## above it, so a space can never pass its words off as the app's, and a
+## space can queue at most SOURCE_QUEUE of them: a burst is cut, not
+## spread over the next minute.
 
 signal action_pressed
 signal dismissed
@@ -18,11 +24,16 @@ const LONG := 4.0
 const MIN_WIDTH := 288.0
 const MAX_WIDTH := 560.0
 const MARGIN := 16.0
+## Messages one source may have waiting; more are dropped.
+const SOURCE_QUEUE := 2
 
 static var _queue: Array[Snackbar] = []
 static var _current: Snackbar
 
 var label: Label
+## Who is speaking (a space's name) above the text; hidden for the app.
+var source_label: Label
+var source := ""
 var action_button: Button
 var duration := LONG
 var _timer: SceneTreeTimer
@@ -31,9 +42,13 @@ var _leaving := false
 
 ## Queues `text` with an optional action button. `urgent` replaces the one
 ## showing now (for replies to what the person just did).
-static func say(text: String, action := "", on_action := Callable(), duration := LONG, urgent := false) -> Snackbar:
+static func say(text: String, action := "", on_action := Callable(), duration := LONG, urgent := false,
+		from := "") -> Snackbar:
 	var s := Snackbar.new()
 	s.label.text = text
+	s.source = from
+	s.source_label.text = from
+	s.source_label.visible = from != ""
 	s.duration = duration
 	if action != "":
 		s.action_button.text = action
@@ -52,6 +67,18 @@ static func say(text: String, action := "", on_action := Callable(), duration :=
 		if not is_instance_valid(_current):
 			_next()
 	return s
+
+
+## Queues `text` from `from` (a space's name, shown above it). Returns
+## null when that source already has SOURCE_QUEUE messages waiting.
+static func from_source(from: String, text: String, duration := LONG) -> Snackbar:
+	var waiting := 0
+	for q in _queue:
+		if is_instance_valid(q) and q.source == from:
+			waiting += 1
+	if waiting >= SOURCE_QUEUE:
+		return null
+	return say(text, "", Callable(), duration, false, from)
 
 
 ## The snackbar showing now, or null.
@@ -86,10 +113,19 @@ func _init() -> void:
 	visible = false
 	var row := HBoxContainer.new()
 	add_child(row)
+	var words := B.vbox(&"Flush")
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(words)
+	source_label = Text.line("", &"CaptionLabel")
+	source_label.name = "Source"
+	source_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # a space's name
+	source_label.visible = false
+	words.add_child(source_label)
 	label = Text.wrapped("")
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(label)
+	words.add_child(label)
 	action_button = Button.new()
 	action_button.name = "Action"
 	action_button.theme_type_variation = &"TextButton"
@@ -103,7 +139,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	UiStack.track(self, UiStack.Layer.SNACKBAR, false)
-	label.custom_minimum_size.y = Ui.dp(40)
+	label.custom_minimum_size.y = Ui.dp(UiTokens.MIN_TOUCH - 8.0 if source == "" else UiTokens.TYPE_BODY * 1.5)
 	action_button.custom_minimum_size = Vector2(Ui.dp(64), Ui.dp(UiTokens.MIN_TOUCH))
 	get_viewport().size_changed.connect(_place)
 	UiStack.changed.connect(_place)

@@ -74,6 +74,9 @@ jobs:
       - name: wsd validate
         working-directory: server
         run: go run ./cmd/wsd validate ../samples/plaza ../samples/gallery ../samples/starter ../build/packed/plaza ../build/packed/gallery ../build/packed/starter
+      # Every sample's logic scripts (samples/*/logic/tests), M10.16.
+      - name: Space logic scripts
+        run: python tools/build.py test logic
       - uses: actions/setup-node@v6
         if: runner.os == 'Linux'
         with:

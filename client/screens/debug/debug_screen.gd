@@ -1,7 +1,8 @@
 class_name DebugScreen
 extends Screen
 ## The full debug panel (plan M6.17; a Screen since S5): a side sheet with
-## Performance, Network, Space, Tools and Log tabs and Copy report.
+## Performance, Network, Space, Logic (v0.2 M10.15), Tools and Log tabs and
+## Copy report.
 ## DebugModel has the numbers and runs the tools; DebugMenu opens this
 ## route (F3, a three-finger tap) and feeds the model.
 
@@ -12,6 +13,10 @@ const MARGIN_DP := 8.0
 ## Text inside the panel: its width less the panel's padding, dp.
 const TEXT_INSET_DP := 64.0
 const GRAPH_DP := 96.0
+## Logic tab column widths, dp.
+const KIND_DP := 96.0
+const NAME_DP := 120.0
+const TIME_DP := 72.0
 ## The tools' switches and buttons: [id, label, sub-line].
 const SWITCHES := [
 	["collisions", "Collision shapes", "Reloads the space"],
@@ -28,6 +33,11 @@ var texts := {}  # tab title -> Label
 var perf_graph: FrameGraph
 var log_label: Label
 var tool_rows := {}  # "collisions"... -> row or button
+## The Logic tab: where the values come from, the admin token, the tables.
+var logic_source: Label
+var token_field: TextField
+var logic_table: DataTable
+var events_table: DataTable
 
 
 func make_model() -> ScreenModel:
@@ -56,6 +66,7 @@ func build() -> void:
 	log_label = B.named(texts["Log"], "LogText")
 	log_label.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY  # long paths break anywhere
 	_build_tools(pages["Tools"])
+	_build_logic(pages["Logic"])
 	panel = B.named(B.card(B.vbox(&"", [head, tab_bar, B.scroll(stack)]), &"Sheet"), "Panel")
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel.anchor_left = 1.0
@@ -94,6 +105,23 @@ func _build_tools(page: VBoxContainer) -> void:
 	page.add_child(buttons)
 
 
+func _build_logic(page: VBoxContainer) -> void:
+	var m := model as DebugModel
+	logic_source = B.named(Text.wrapped("", &"CaptionLabel"), "LogicSource")
+	token_field = B.named(TextField.new(), "AdminToken")
+	token_field.placeholder = "Admin token (kept until you quit)"
+	token_field.secret = true
+	token_field.submitted.connect(m.set_admin_token)
+	logic_table = B.named(DataTable.make([
+		{title = "Kind", width_dp = KIND_DP}, {title = "Name", width_dp = NAME_DP}, {title = "Value", mono = true, expand = true},
+	]), "LogicState")
+	logic_table.empty_text = "No values yet"
+	events_table = B.named(DataTable.make([{title = "Time", width_dp = TIME_DP, mono = true}, {title = "Event", expand = true}]),
+		"LogicEvents")
+	events_table.empty_text = "No events yet"
+	B.add(page, [logic_source, token_field, Text.heading("Values"), logic_table, Text.heading("Last events"), events_table])
+
+
 func _show_tab(title: String) -> void:
 	tab_bar.set_block_signals(true)
 	tab_bar.current = DebugModel.TABS.find(title)
@@ -112,6 +140,11 @@ func _render() -> void:
 		perf_graph.set_samples(m.perf_samples)
 	if m.current_tab == "Tools" and m.tools:
 		_sync_tools(m.tools)
+	if m.current_tab == "Logic":
+		logic_source.text = m.logic_source
+		logic_table.set_rows(m.logic_rows)
+		events_table.set_rows(m.logic_events)
+		events_table.highlight(events_table.rows.size() - 1)
 
 
 ## Switches follow the tools (they change from outside too: Turn all off).

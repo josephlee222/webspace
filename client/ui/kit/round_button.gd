@@ -5,6 +5,13 @@ extends Control
 ## finger holds the move stick (Godot only turns the first finger into mouse
 ## clicks). It can hold an input action down while pressed (jump) and show
 ## an unread badge (chat).
+##
+## Pill mode (v0.2 M10.12): with `text` set it draws a capsule `diameter`
+## tall with the icon and the text side by side, as wide as they need (the
+## Interact button: "☝ Press"). The text is data (a space's prompt), shown
+## as given.
+##
+##     RoundButton.pill(&"pointer", "Interact", 56.0, on_press, prompt)
 
 signal pressed
 
@@ -26,6 +33,12 @@ signal pressed
 ## Sent as a real InputEventAction, so both Input.is_action_pressed() and
 ## event handlers (_unhandled_input's is_action_pressed) see the press.
 @export var action := &""
+## Pill mode: the text beside the icon; "" for a round disc.
+var text := "":
+	set(value):
+		text = value
+		accessibility_name = value if value != "" else accessibility_name
+		_refresh()
 ## Number on the badge; 0 hides it.
 var badge := 0:
 	set(value):
@@ -46,6 +59,11 @@ var _badge: Badge
 
 const _MOUSE := -2
 const _KEYS := -3
+## Pill mode: padding at each end and the gap between icon and text, dp.
+const PILL_PAD_DP := 18.0
+const PILL_GAP_DP := 8.0
+## Pill text size, dp (the body size reads at arm's length).
+const PILL_TEXT_DP := UiTokens.TYPE_BODY
 
 
 static func make(name: StringName, tip: String, size_dp := 56.0, on_press := Callable()) -> RoundButton:
@@ -57,6 +75,15 @@ static func make(name: StringName, tip: String, size_dp := 56.0, on_press := Cal
 	b.accessibility_name = tip.left(cut) if cut > 0 else tip
 	if on_press.is_valid():
 		b.pressed.connect(on_press)
+	return b
+
+
+## A capsule with an icon and a short text (pill mode). `tip` is the
+## tooltip (translated); `label` is drawn as given (data, or a `tr()` the
+## caller made), and can change later through `text`.
+static func pill(name: StringName, tip: String, size_dp := 56.0, on_press := Callable(), label := "") -> RoundButton:
+	var b := make(name, tip, size_dp, on_press)
+	b.text = label
 	return b
 
 
@@ -88,10 +115,28 @@ func _refresh() -> void:
 	if not is_inside_tree():
 		return
 	var side := Ui.dp(diameter)
-	custom_minimum_size = Vector2(side, side)
-	size = custom_minimum_size
 	_icon = Ui.icon(icon_name, diameter * 0.42) if icon_name != &"" else null
+	var width := side
+	if text != "":
+		width = Ui.dp(PILL_PAD_DP * 2.0) + _text_width()
+		if _icon:
+			width += _icon.get_size().x + Ui.dp(PILL_GAP_DP)
+		width = maxf(width, side)
+	custom_minimum_size = Vector2(width, side)
+	size = custom_minimum_size
 	queue_redraw()
+
+
+func _text_width() -> float:
+	return _font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size()).x
+
+
+func _font() -> Font:
+	return get_theme_font(&"font", &"Label")
+
+
+func _font_size() -> int:
+	return roundi(Ui.dp(PILL_TEXT_DP))
 
 
 ## Taps this far past each edge still count (see diameter, touch_dp).
@@ -162,10 +207,13 @@ func _notification(what: int) -> void:
 
 
 func _draw() -> void:
-	var r := size.x * 0.5
-	var c := size * 0.5
 	var fill := Ui.color(&"overlay")
 	fill.a = 0.82 if not is_held() else 0.95
+	if text != "":
+		_draw_pill(fill)
+		return
+	var r := size.x * 0.5
+	var c := size * 0.5
 	draw_circle(c, r, fill, true, -1.0, true)
 	draw_arc(c, r - 0.5, 0, TAU, 48, Color(1, 1, 1, 0.14), 1.0, true)
 	if _icon:
@@ -173,3 +221,25 @@ func _draw() -> void:
 	if has_focus() and UiStack.keyboard_nav:
 		draw_arc(c, r - Ui.dp(UiTokens.FOCUS_RING) * 0.5, 0, TAU, 48, Ui.color(&"accent"), Ui.dp(UiTokens.FOCUS_RING), true)
 
+
+
+func _draw_pill(fill: Color) -> void:
+	var r := size.y * 0.5
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.set_corner_radius_all(roundi(r))
+	box.border_color = Color(1, 1, 1, 0.14)
+	box.set_border_width_all(1)
+	box.anti_aliasing = true
+	if has_focus() and UiStack.keyboard_nav:
+		box.border_color = Ui.color(&"accent")
+		box.set_border_width_all(roundi(Ui.dp(UiTokens.FOCUS_RING)))
+	draw_style_box(box, Rect2(Vector2.ZERO, size))
+	var x := Ui.dp(PILL_PAD_DP)
+	if _icon:
+		draw_texture(_icon, Vector2(x, (size.y - _icon.get_size().y) * 0.5))
+		x += _icon.get_size().x + Ui.dp(PILL_GAP_DP)
+	var font := _font()
+	var fs := _font_size()
+	var baseline := (size.y - font.get_height(fs)) * 0.5 + font.get_ascent(fs)
+	draw_string(font, Vector2(x, baseline), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Ui.color(&"world_text"))

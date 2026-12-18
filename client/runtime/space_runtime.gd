@@ -195,7 +195,8 @@ func open_portal(portal: Portal) -> void:
 		var fragment := portal.target.get_slice("#", 1) if portal.target.contains("#") else ""
 		teleport_requested.emit(current_info.pick_spawn(fragment, current_manifest.get("spawn", "")))
 		return
-	if history and current_url != "":
+	# A portal a space's logic offered is not in the scene: no way back to it.
+	if history and current_url != "" and portal.is_inside_tree():
 		history.set_state(var_to_str(portal.return_transform()))
 	open(portal.target)
 

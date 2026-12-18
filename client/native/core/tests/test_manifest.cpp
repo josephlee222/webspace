@@ -372,3 +372,21 @@ TEST_CASE("parse_version", "[manifest]") {
     CHECK(compare({0, 1, 0}, {0, 2, 0}) < 0);
     CHECK(compare({1, 0, 0}, {0, 9, 9}) > 0);
 }
+
+TEST_CASE("Manifest: logic file on the manifest's origin only", "[manifest][logic]") {
+    const auto logic_of = [](std::string_view extra) {
+        const std::string json =
+            R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"assetOrigins":["https://cdn.example.net"])" +
+            std::string(extra) + "}";
+        auto r = parse(json);
+        REQUIRE(r.ok());
+        return r.manifest->logic ? r.manifest->logic->str() : std::string();
+    };
+    CHECK(logic_of(R"(,"logic":"logic.json")") == "https://example.com/museum/logic.json");
+    CHECK(logic_of("").empty());
+    // Not a string, or another origin (even a listed asset origin): the space
+    // loads without logic.
+    CHECK(logic_of(R"(,"logic":{"url":"logic.json"})").empty());
+    CHECK(logic_of(R"(,"logic":"https://cdn.example.net/logic.json")").empty());
+    CHECK(logic_of(R"(,"logic":"http://[bad")").empty());
+}

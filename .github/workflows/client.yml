@@ -12,7 +12,7 @@ name: client
 
 on:
   pull_request:
-    paths: &paths ["client/**", "proto/**", "samples/**", "server/**", "tools/build.py", "tools/requirements.txt", "tools/gltfgen/**", "tools/pack/**", "tools/shots/**", "go.work", ".github/workflows/client.yml", ".github/actions/**"]
+    paths: &paths ["client/**", "proto/**", "samples/**", "server/**", "tools/build.py", "tools/compat/**", "tools/loadbot/**", "tools/requirements.txt", "tools/gltfgen/**", "tools/pack/**", "tools/shots/**", "go.work", ".github/workflows/client.yml", ".github/actions/**"]
   push:
     branches: [main]
     paths: *paths
@@ -38,6 +38,7 @@ jobs:
       android: ${{ steps.diff.outputs.android }}
       apple: ${{ steps.diff.outputs.apple }}
       shots: ${{ steps.diff.outputs.shots }}
+      compat: ${{ steps.diff.outputs.compat }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -53,7 +54,7 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PUSH_BASE: ${{ github.event.before }}
         run: |
-          all() { for k in native fuzz city android apple shots; do echo "$k=$1" >> "$GITHUB_OUTPUT"; done; }
+          all() { for k in native fuzz city android apple shots compat; do echo "$k=$1" >> "$GITHUB_OUTPUT"; done; }
           if [ "$EVENT" = "schedule" ] || [ "$EVENT" = "workflow_dispatch" ]; then all true; exit 0; fi
           if [ "$EVENT" = "pull_request" ]; then
             changed="$(git diff --name-only "$PR_BASE"...HEAD)"
@@ -76,6 +77,7 @@ jobs:
           hit 'samples/|tools/gltfgen/|tools/shots/' shots
           hit 'samples/city/|client/runtime/chunk_streamer|client/runtime/quality_manager|client/tests/test_city|tools/pack/' city
           hit 'client/native/|client/platform/|client/input/|client/export_presets\.cfg|client/project\.godot' android
+          hit 'proto/|server/|client/native/|client/runtime/|client/avatar/|samples/|tools/gltfgen/|tools/pack/|tools/loadbot/|tools/compat/|client/tests/test_compat' compat
 
   project:
     name: Godot project opens headless
@@ -255,6 +257,51 @@ jobs:
           build/wsd/wsd validate build/packed/city
           python3 tools/build.py test gut -- -gselect=test_city
 
+  # v0.2 M11.13 (docs/compatibility.md): the last v0.1 release's app, built
+  # from its tag, against the new wsd and spaces with v0.2 bots in the room,
+  # and this app against that release's wsd. Runs when the protocol, the
+  # server, the runtime or the spaces change, and every night. Its own
+  # compiler cache: the old sources build in another folder.
+  compat:
+    name: Compatibility with the last v0.1 release
+    runs-on: ubuntu-24.04
+    needs: changes
+    if: needs.changes.outputs.compat == 'true'
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install build tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build
+      - name: Cache FetchContent downloads
+        uses: actions/cache@v5
+        with:
+          path: |
+            build/linux-x64/_deps
+            build/compat/*/build/linux-x64/_deps
+          key: native-deps-compat-${{ hashFiles('client/native/CMakeLists.txt', 'client/native/core/CMakeLists.txt', 'proto/cpp/CMakeLists.txt', 'tools/build.py') }}
+      - uses: ./.github/actions/setup-sccache
+        with:
+          key: compat
+      - name: Linux library
+        run: python3 tools/build.py native -t linux-x64
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - uses: ./.github/actions/setup-godot
+      - name: Old app on the new server, new app on the old server
+        run: python3 tools/build.py compat
+      - name: Upload server and bot logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: compat-logs
+          path: build/compat/*.log
+          if-no-files-found: ignore
+      - uses: ./.github/actions/save-sccache
+        with:
+          key: compat
+
   # Library builds are split by runner OS: hosted macOS runners are often not
   # picked up for hours, and that must not hold back the Windows and Android
   # exports. Pull requests build debug only; main also builds release, which
@@ -397,7 +444,7 @@ jobs:
   passed:
     name: Client checks passed
     runs-on: ubuntu-24.04
-    needs: [changes, project, core, gut, fuzz, city, native-platforms, export, android-smoke]
+    needs: [changes, project, core, gut, fuzz, city, compat, native-platforms, export, android-smoke]
     if: always()
     steps:
       - name: Every needed job passed or was skipped

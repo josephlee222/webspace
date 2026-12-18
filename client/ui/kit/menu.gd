@@ -19,6 +19,8 @@ const HEADER_PICTURE_DP := 40.0
 
 var list: MenuList
 var title_label: Label
+## Pads the plain title in line with the items' icons.
+var _title_pad: MarginContainer
 ## Picture, title and subtitle over the items on phones (set_header).
 var header: MarginContainer
 var header_picture: Thumbnail
@@ -42,11 +44,13 @@ func _init() -> void:
 	desktop_width = 240.0
 	_column = VBoxContainer.new()
 	_column.theme_type_variation = &"TightVBox"
-	panel.add_child(_column)
+	edge_inset.add_child(_column)
 	title_label = Text.line("", &"CaptionLabel")
 	title_label.visible = false
 	title_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # the thing's name: data
-	_column.add_child(title_label)
+	_title_pad = B.named(B.pad(&"Pad8", title_label), "Title")
+	_title_pad.visible = false
+	_column.add_child(_title_pad)
 	header_picture = B.named(Thumbnail.make(Color(0, 0, 0, 0), UiTokens.RADIUS_SM), "Picture")
 	header_picture.custom_minimum_size = Vector2.ONE * Ui.dp(HEADER_PICTURE_DP)
 	header_title = B.named(B.data(Text.line("", &"HeadingLabel")), "Title")
@@ -67,7 +71,7 @@ var title: String:
 		return title_label.text
 	set(value):
 		title_label.text = value
-		title_label.visible = value != "" and compact and not _has_header()
+		_prepare()
 
 
 ## A richer heading for phones (v0.2 M7-A): the space's picture (or its
@@ -91,6 +95,7 @@ func _has_header() -> bool:
 func _prepare() -> void:
 	header.visible = _has_header() and compact
 	title_label.visible = title_label.text != "" and compact and not _has_header()
+	_title_pad.visible = title_label.visible
 	if title_label.visible:
 		title_label.custom_minimum_size.y = Ui.dp(32)
 		title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

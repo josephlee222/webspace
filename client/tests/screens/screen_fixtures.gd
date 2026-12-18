@@ -27,6 +27,7 @@ const STATES := {
 	"history-empty": [&"history_empty", PHONE, true],
 	"history-clear-dialog": [&"history_clear_dialog", PHONE, true],
 	"menu": [&"menu", PHONE, true],
+	"card-menu-insets": [&"card_menu_insets", PHONE, false],
 	"settings": [&"settings", PHONE, true],
 	"settings-you": [&"settings_you", PHONE, false],
 	"settings-display": [&"settings_display", PHONE, true],
@@ -345,6 +346,24 @@ func space_menu() -> Node:
 ## corners elsewhere (dp: left, top, right, bottom): edge-attached panels
 ## reach past these to the screen's edge.
 const CUTOUT := Vector4(40, 24, 24, 24)
+
+
+## A phone held upright: status bar above, gesture bar below, rounded
+## corners on the sides (dp).
+const UPRIGHT := Vector4(24, 32, 24, 24)
+
+
+## Long-press on a recent card: the action sheet spans the width, headed
+## by the space's picture, name and host.
+func card_menu_insets() -> Node:
+	_seed()
+	var main := await _start()
+	main.ui.apply(UPRIGHT)
+	await _frames(2)
+	var card: Card = main.start_page.recent_grid.get_child(0)
+	card.long_pressed.emit()
+	await _frames(6)
+	return main
 
 
 func space_menu_cutout() -> Node:

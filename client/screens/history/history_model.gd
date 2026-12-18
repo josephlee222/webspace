@@ -41,7 +41,7 @@ func items() -> Array:
 		var e: Dictionary = found[i]
 		var host := Places.host_of(e.address)
 		out[i] = {address = e.address, title = e.title if e.title != "" else host,
-			subtitle = "%s · %s" % [host, Places.when(e.last_visit)],
+			host = host, subtitle = "%s · %s" % [host, Places.when(e.last_visit)],
 			day = tr(DAYS[Places.day_index(e.last_visit)]),
 			thumb_path = places.thumbnail_path(e.address) if places.has_method(&"thumbnail_path") else ""}
 	return out

@@ -106,7 +106,7 @@ func confirm_clear() -> Dialog:
 
 func _row(item: Dictionary) -> ListRow:
 	var row := B.data(ListRow.make(item.title, item.subtitle)) as ListRow  # a visited space: data
-	row.set_picture(null, item.thumb_path, model.load_thumb, &"box", THUMB_DP)
+	var thumb := row.set_picture(null, item.thumb_path, model.load_thumb, &"box", THUMB_DP)
 	var address: String = item.address
 	row.tooltip_text = address
 	row.pressed.connect(_open.bind(address))
@@ -115,6 +115,7 @@ func _row(item: Dictionary) -> ListRow:
 			{id = &"open", text = "Open", icon = &"external-link"},
 			{id = &"remove", text = "Remove from history", icon = &"trash-2", destructive = true},
 		], item.title)
+		menu.set_header(item.title, item.host, thumb.texture)
 		menu.picked.connect(func(id: StringName) -> void:
 			if id == &"open":
 				_open(address)

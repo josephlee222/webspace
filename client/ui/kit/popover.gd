@@ -36,4 +36,4 @@ func _init() -> void:
 	desktop_style = &"PopoverPanel"
 	column = VBoxContainer.new()
 	column.name = "Column"
-	panel.add_child(column)
+	edge_inset.add_child(column)

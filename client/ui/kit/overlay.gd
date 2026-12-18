@@ -5,7 +5,8 @@ extends Control
 ## and Menu extend it.
 ##
 ## One API, two forms (Ui.is_compact): on phones the panel is an action
-## sheet along the bottom edge, reaching under the gesture bar; on desktop
+## sheet along the bottom edge, reaching under the gesture bar and out to
+## both sides (its contents stay inside the safe area); on desktop
 ## it is a centred card (place = CENTER) or a popover next to an anchor
 ## rectangle (place = ANCHOR).
 
@@ -17,10 +18,15 @@ enum Place { CENTER, ANCHOR }
 @export var desktop_width := 420.0
 ## Phone action sheets never grow past this share of the screen height.
 const MAX_SHEET_FRACTION := 0.85
+## Widest a phone action sheet gets, in dp; wider screens centre it.
+const SHEET_MAX_WIDTH := 640.0
 ## Gap between a popover and its anchor, and the screen edge, in dp.
 const POPOVER_GAP := 6.0
 
 var panel: PanelContainer
+## The panel's only child: subclasses add their contents here. Pads them
+## clear of the gesture bar and cutouts in the phone form.
+var edge_inset: EdgeInset
 var scrim: ColorRect
 ## Where the desktop form goes.
 var place := Place.CENTER
@@ -52,7 +58,11 @@ func _init() -> void:
 	panel.name = "Panel"
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(panel)
+	edge_inset = EdgeInset.new()
+	edge_inset.name = "Body"
+	panel.add_child(edge_inset)
 	panel.minimum_size_changed.connect(_queue_place)
+	edge_inset.changed.connect(_queue_place)
 
 
 func _ready() -> void:
@@ -60,9 +70,6 @@ func _ready() -> void:
 	Ui.bleed(scrim)
 	scrim.color = Ui.color(&"scrim")
 	resized.connect(_queue_place)
-	var area := SafeArea.around(self)
-	if area:
-		area.changed.connect(_queue_place)
 	Ui.scale_changed.connect(func(_s: float) -> void: _queue_place())
 	UiStack.track(self, layer)
 
@@ -167,14 +174,22 @@ func _place() -> void:
 	var area := size
 	var min_size := panel.get_combined_minimum_size()
 	if compact:
-		var under := _bottom_inset()
-		var w := minf(area.x, Ui.dp(640))
-		var h := minf(min_size.y + under, get_viewport().get_visible_rect().size.y * MAX_SHEET_FRACTION)
+		# Along the bottom edge, and out to both sides when it spans the
+		# screen (phones held upright): no strip of page beside or below.
+		var full := area.x <= Ui.dp(SHEET_MAX_WIDTH)
+		var edges := EdgeInset.BOTTOM | (EdgeInset.LEFT | EdgeInset.RIGHT if full else 0)
+		if edge_inset.edges != edges:
+			edge_inset.edges = edges
+			min_size = panel.get_combined_minimum_size()
+		var out := edge_inset.insets
+		var w := area.x + out.x + out.z if full else Ui.dp(SHEET_MAX_WIDTH)
+		var h := minf(min_size.y, get_viewport().get_visible_rect().size.y * MAX_SHEET_FRACTION)
 		panel.size = Vector2(w, h)
-		panel.position = Vector2((area.x - w) * 0.5, area.y + under - h)
-		_set_bottom_pad(under)
+		panel.position = Vector2(-out.x if full else (area.x - w) * 0.5, area.y + out.w - h)
 		return
-	_set_bottom_pad(0.0)
+	if edge_inset.edges != 0:
+		edge_inset.edges = 0
+		min_size = panel.get_combined_minimum_size()
 	var width := maxf(minf(Ui.dp(desktop_width), area.x * 0.9), min_size.x)
 	panel.size = Vector2(width, min_size.y)
 	if place == Place.CENTER or anchor_rect.size == Vector2.ZERO:
@@ -194,35 +209,6 @@ func _place() -> void:
 	panel.position = pos.round()
 
 
-## The safe-area inset under the overlay (the gesture bar), so the sheet's
-## colour reaches the screen edge while its contents stay clear of it. The
-## SafeArea may be any number of levels up: a screen that opens a menu
-## hosts it itself (MenuScreen), inside the router's host.
-func _bottom_inset() -> float:
-	return SafeArea.insets_of(self).w
-
-
-var _pad: Control
-
-
-## Extra space at the bottom of the panel's content (the gesture bar).
-func _set_bottom_pad(h: float) -> void:
-	if _pad == null:
-		var box := _content_box()
-		if box == null:
-			return
-		_pad = Control.new()
-		_pad.name = "BottomPad"
-		_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(_pad)
-	_pad.get_parent().move_child(_pad, -1)
-	_pad.custom_minimum_size.y = h
-	_pad.visible = h > 0.0
-
-
-## The panel's main column (subclasses fill it).
-func _content_box() -> VBoxContainer:
-	return panel.get_child(0) as VBoxContainer if panel.get_child_count() > 0 else null
 
 
 ## Keyboard and gamepad users land on the first button.

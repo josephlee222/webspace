@@ -19,9 +19,9 @@ func after_each() -> void:
 ## A phone held sideways with a SafeArea inset by CUTOUT, and a full-rect
 ## control inside it standing in for a screen (overlays and sheets sit one
 ## or more levels under the SafeArea).
-func _phone() -> Array:
+func _phone(dp := Vector2i(891, 411)) -> Array:
 	var vp := SubViewport.new()
-	vp.size = Vector2i(891, 411)
+	vp.size = dp
 	add_child_autofree(vp)
 	var area := SafeArea.new()
 	vp.add_child(area)
@@ -56,6 +56,28 @@ func test_menu_opened_by_a_screen_reaches_the_bottom_edge() -> void:
 	assert_almost_eq(r.end.y, float(vp.size.y), 1.0, "down to the screen's edge, no strip of world below")
 	var items := m.list.get_global_rect()
 	assert_lte(items.end.y, vp.size.y - CUTOUT.w + 0.5, "the items stay above the gesture bar")
+
+
+func test_upright_action_sheet_spans_the_width_without_a_blank_strip() -> void:
+	var p: Array = await _phone(Vector2i(411, 891))
+	var vp: SubViewport = p[0]
+	var m := Menu.make([{id = &"open", text = "Open"}, {id = &"remove", text = "Remove", destructive = true}], "Gallery")
+	m.set_header("Gallery", "gallery.cat2.link")
+	m.open(p[2])
+	await wait_process_frames(2)
+	Motion.finish_now(m.panel)
+	var r := m.panel.get_global_rect()
+	assert_almost_eq(r.position.x, 0.0, 1.0, "from the left edge")
+	assert_almost_eq(r.end.x, float(vp.size.x), 1.0, "to the right edge")
+	assert_almost_eq(r.end.y, float(vp.size.y), 1.0, "down to the bottom edge")
+	var items := m.list.get_global_rect()
+	assert_gte(items.position.x, CUTOUT.x - 0.5, "items clear the rounded corners")
+	var below := vp.size.y - items.end.y
+	assert_between(below, CUTOUT.w - 0.5, CUTOUT.w + 0.5,
+		"the sheet's own padding counts towards the gesture bar: no blank strip on top of it")
+	assert_true(m.header.visible, "headed by what it is about")
+	assert_false(m.title_label.visible, "the header replaces the plain title")
+	assert_almost_eq(m.header.get_global_rect().position.x, items.position.x, 0.5, "in line with the items")
 
 
 func test_bottom_sheet_reaches_the_edge_with_square_corners() -> void:

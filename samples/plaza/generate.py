@@ -25,7 +25,8 @@ Layout (metres, glTF +Y up, the lobby spawn looks towards -Z):
     logic:  a button by the fountain (v0.2 M10.16) switches its falling water
             (prop FountainFlow) and the lights in its pool for everyone in the
             room; rules in logic/rules.json (written here), tried by
-            logic/tests/fountain.json (wsd logic test)
+            logic/tests/fountain.json (wsd logic test); a pane on the notice
+            board (v0.2 M11-A, panes/board.json) shows it and switches it too
 
 Contracts other code relies on (keep them when editing the layout):
 
@@ -172,6 +173,7 @@ class Plaza(SpaceScene):
         self.view("market", (-4.5, 1.7, 8.5), (-9.5, 1.2, 13.5), fov=60)
         self.view("pool", (3.0, 2.2, 6.6), (0.0, 0.3, 1.5), fov=60)
         self.view("switch", (3.0, 1.9, 9.0), (1.4, 1.0, 5.0), fov=55)
+        self.view("board", (-6.0, 1.8, 26.5), (-7.0, 1.7, 23.0), fov=50)
 
     # ground -----------------------------------------------------------------
     def _ground(self):
@@ -350,9 +352,11 @@ class Plaza(SpaceScene):
         self.logic = {
             "things": {"flow": {"nodes": ["FountainFlow"]}},
             "lights": {"fountain_lights": {"nodes": ["fountain_light_0", "fountain_light_1"]}},
+            "panes": {"board": {"document": "panes/board.json", "visible": True}},
             "sounds": {"click": {"file": "sounds/click.wav", "volume": 0.7}},
         }
         self.logic_files["logic/rules.json"] = (json.dumps(FOUNTAIN_RULES, indent=2) + "\n").encode()
+        self.logic_files["panes/board.json"] = (json.dumps(BOARD_PANE, indent=2) + "\n").encode()
         self.logic_files["sounds/click.wav"] = click_wav()
 
     # colonnade ----------------------------------------------------------------
@@ -560,6 +564,9 @@ class Plaza(SpaceScene):
                                             (1.75, 1.5, 0.25, 0.5))):
             g.box((x0 + px, py, z + 0.5), (x0 + px + w, py + h, z + 0.625), papers[k])
         self.col_box("notice_board", ((x0 + x1) / 2, 1.375, z + 0.25), (x1 - x0, 2.75, 0.5))
+        # v0.2 apps show a pane over the notes (M11-A): the fountain's state
+        # and a button that switches it from here. Older apps see the notes.
+        self.pane("board", ((x0 + x1) / 2, 1.75, z + 0.6875), (2.0, 1.0))
 
     # trees -------------------------------------------------------------------
     def _trees(self):
@@ -636,23 +643,39 @@ class Plaza(SpaceScene):
 
 
 # The fountain switch's rules (docs/logic.md): everyone sees the same
-# fountain, and the room says who switched it.
+# fountain, and the room says who switched it. The button by the fountain
+# and the one on the notice board's pane do the same.
+SWITCH = [
+    {"set": "flow", "to": "not flow"},
+    {"add": "presses"},
+    {"sound": "click"},
+    {"if": "flow",
+     "then": [{"show": "flow"}, {"light": "fountain_lights", "on": True}, {"set": "fountain", "to": "'on'"},
+              {"chat": "{{player.name}} turned the fountain on"}],
+     "else": [{"hide": "flow"}, {"light": "fountain_lights", "on": False}, {"set": "fountain", "to": "'off'"},
+              {"chat": "{{player.name}} turned the fountain off"}]},
+]
 FOUNTAIN_RULES = {
     "format": "webspace-rules/1",
-    "vars": {"flow": True, "presses": 0},
-    "rules": [{
-        "when": "interact", "target": "fountain_button",
-        "do": [
-            {"set": "flow", "to": "not flow"},
-            {"add": "presses"},
-            {"sound": "click"},
-            {"if": "flow",
-             "then": [{"show": "flow"}, {"light": "fountain_lights", "on": True},
-                      {"chat": "{{player.name}} turned the fountain on"}],
-             "else": [{"hide": "flow"}, {"light": "fountain_lights", "on": False},
-                      {"chat": "{{player.name}} turned the fountain off"}]},
-        ],
-    }],
+    "vars": {"flow": True, "presses": 0, "fountain": "on"},
+    "rules": [
+        {"when": "interact", "target": "fountain_button", "do": SWITCH},
+        {"when": "pane.button", "pane": "board", "button": "switch", "do": SWITCH},
+    ],
+}
+
+# The notice board's pane (docs/panes.md): 2 x 1 m, so 320 x 160 dp.
+BOARD_PANE = {
+    "format": "webspace-pane/1",
+    "size": [2.0, 1.0],
+    "title": "Notice board",
+    "blocks": [
+        {"heading": "The fountain is {{vars.fountain}}"},
+        {"row": [
+            {"text": "Switched {{vars.presses}} times"},
+            {"button": "Switch it", "name": "switch"},
+        ]},
+    ],
 }
 
 

@@ -19,3 +19,8 @@ add_executable(fuzz_logic fuzz_logic.cpp)
 target_link_libraries(fuzz_logic PRIVATE webspace_core)
 target_link_options(fuzz_logic PRIVATE -fsanitize=fuzzer,address,undefined)
 target_compile_options(fuzz_logic PRIVATE -fsanitize=fuzzer,address,undefined)
+
+add_executable(fuzz_pane fuzz_pane.cpp)
+target_link_libraries(fuzz_pane PRIVATE webspace_core)
+target_link_options(fuzz_pane PRIVATE -fsanitize=fuzzer,address,undefined)
+target_compile_options(fuzz_pane PRIVATE -fsanitize=fuzzer,address,undefined)

@@ -29,7 +29,7 @@ var lights := {}
 var zones := {}
 ## name -> {at: Vector3, range: float, prompt: String, nodes: PackedStringArray}
 var interactables := {}
-## name -> {document: String, focus: float}
+## name -> {document: String, focus: float, visible: bool}
 var panes := {}
 ## name -> {file: String, volume: float}
 var sounds := {}
@@ -144,8 +144,9 @@ func _interactable(e: Dictionary) -> Variant:
 func _pane(e: Dictionary) -> Variant:
 	var focus := 0.0
 	if e.get("focus") is float or e.get("focus") is int:
-		focus = maxf(float(e.focus), 0.0)
-	return {document = e.get("document") if e.get("document") is String else "", focus = focus}
+		focus = clampf(float(e.focus), 0.0, MAX_RANGE)
+	var doc: String = e.get("document") if e.get("document") is String else ""
+	return {document = doc.left(256), focus = focus, visible = e.get("visible") == true}
 
 
 func _sound(e: Dictionary) -> Variant:

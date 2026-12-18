@@ -1,7 +1,8 @@
 class_name AppLogic
 extends Node
 ## Space logic's part of the HUD (v0.2 M10-C): the interact prompt and
-## button (InteractHud), taps and clicks on things in the world, and the
+## button (InteractHud), taps and clicks on things in the world (then on
+## panes, AppPanes), and the
 ## room's notices: toasts as snackbars and chat lines, both labelled with
 ## the space's name, and portal offers on the portal card.
 ##
@@ -10,6 +11,8 @@ extends Node
 var app: Node
 var logic: SpaceLogic
 var hud: InteractHud
+## The panes (v0.2 M11-A): a tap that is not on an interactable may be on one.
+var panes: AppPanes
 
 
 func _init(owner_app: Node) -> void:
@@ -29,9 +32,10 @@ func build() -> void:
 	model.camera = func() -> Camera3D: return app.get_viewport().get_camera_3d()
 	(app.hud as HudLayout).register_above_thumb(hud.button)
 	var mouse: MouseLook = app.mouse_look
-	mouse.click_world = func(at: Vector2) -> bool: return model.tap(at, Ui.dp(1.0))
-	mouse.click_aimed = model.press
-	app.touch.tapped.connect(func(at: Vector2) -> void: model.tap(at, Ui.dp(1.0)))
+	mouse.click_world = _tap
+	mouse.click_aimed = func() -> bool:
+		return model.press() or (panes != null and panes.tap(app.get_viewport().get_visible_rect().size * 0.5))
+	app.touch.tapped.connect(_tap)
 	logic.toast_requested.connect(_toast)
 	logic.chat_requested.connect(func(text: String) -> void: app.chat.model.add_space_line(space_name(), text))
 	logic.portal_offered.connect(func(url: String, title: String) -> void:
@@ -49,6 +53,11 @@ func set_touch_mode(on: bool) -> void:
 func space_name() -> String:
 	var title := String(app.runtime.current_manifest.get("title", ""))
 	return title if title != "" else tr("This space")
+
+
+## A tap or click on the world: an interactable in reach, else a pane.
+func _tap(at: Vector2) -> bool:
+	return hud.model.tap(at, Ui.dp(1.0)) or (panes != null and panes.tap(at))
 
 
 func _toast(text: String) -> void:

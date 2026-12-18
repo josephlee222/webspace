@@ -87,9 +87,22 @@ func _fonts() -> void:
 	bold.fallbacks = [fallback]
 	bold.variation_embolden = UiTokens.BOLD_EMBOLDEN
 	_bold = bold
+	# Varela Round has one style: italics are slanted (pane Markdown, M11-A).
+	var italic := FontVariation.new()
+	italic.base_font = base
+	italic.fallbacks = [fallback]
+	italic.variation_transform = Transform2D(Vector2(1, 0), Vector2(ITALIC_SLANT, 1), Vector2.ZERO)
+	_italic = italic
+	_mono = SystemFont.new()
+	_mono.font_names = PackedStringArray(["monospace", "Consolas", "Menlo", "Roboto Mono", "Droid Sans Mono"])
 
+
+## How far italics lean (x per y).
+const ITALIC_SLANT := 0.2
 
 var _bold: FontVariation
+var _italic: FontVariation
+var _mono: SystemFont
 
 
 func _palette() -> void:
@@ -314,9 +327,7 @@ func _labels() -> void:
 	theme.set_constant(&"outline_size", &"OutlinedSmallRichText", 4)
 	# Addresses, keys and logs: the system's monospace font.
 	_label(&"MonoLabel", _c(&"text2"), UiTokens.TYPE_MONO)
-	var mono := SystemFont.new()
-	mono.font_names = PackedStringArray(["monospace", "Consolas", "Menlo", "Roboto Mono", "Droid Sans Mono"])
-	theme.set_font(&"font", &"MonoLabel", mono)
+	theme.set_font(&"font", &"MonoLabel", _mono)
 	theme.set_color(&"font_color", &"TooltipLabel", _c(&"text"))
 	theme.set_font_size(&"font_size", &"TooltipLabel", UiTokens.TYPE_MUTED)
 
@@ -332,6 +343,10 @@ func _rich(type: StringName, color: Color, size := UiTokens.TYPE_BODY) -> void:
 	theme.set_font_size(&"normal_font_size", type, size)
 	theme.set_font_size(&"bold_font_size", type, size)
 	theme.set_font(&"bold_font", type, _bold)
+	theme.set_font_size(&"italics_font_size", type, size)
+	theme.set_font(&"italics_font", type, _italic)
+	theme.set_font_size(&"mono_font_size", type, UiTokens.TYPE_MONO)
+	theme.set_font(&"mono_font", type, _mono)
 
 
 func _label(type: StringName, color: Color, size: int, bold := false) -> void:
@@ -414,6 +429,10 @@ func _panels() -> void:
 	# The chosen row of a master list (settings sections in two panes).
 	_panel(&"ListRowSelected", _flat(_c(&"surface_hover").lerp(_c(&"accent"), 0.14), UiTokens.RADIUS_MD, row_m))
 	_panel(&"Page", _flat(_c(&"bg"), 0, 0))
+	# A pane in a space (v0.2 M11-A): the page colour edge to edge.
+	_panel(&"PanePanel", _flat(_c(&"bg"), 0, UiTokens.SPACE_XL))
+	# Content laid on whatever is behind it (a pane in its sheet).
+	_panel(&"BarePanel", _flat(Color(surf, 0.0), 0, 0, false))
 	# Suggestions in the layout (SuggestList.inline): no panel of their own.
 	_panel(&"SuggestInline", _flat(Color(surf, 0.0), 0, 0, false))
 	# The track behind a SegmentedControl's buttons (K3).
@@ -519,7 +538,10 @@ static func save(path: String) -> Error:
 			t.get_stylebox(name, type).set_scene_unique_id("%s_%s" % [type, name])
 		for name in t.get_font_list(type):
 			var f := t.get_font(name, type)
-			f.set_scene_unique_id("bold" if f is FontVariation else "mono")
+			var id := "mono"
+			if f is FontVariation:
+				id = "bold" if (f as FontVariation).variation_transform == Transform2D.IDENTITY else "italic"
+			f.set_scene_unique_id(id)
 			for fb in f.fallbacks:
 				fb.set_scene_unique_id("fallback_bold")
 	return ResourceSaver.save(t, path)

@@ -139,15 +139,18 @@ Dictionary logic_dict(const core::LogicUpdate& u) {
         lights[to_godot(l.name)] = ld;
     }
     d["lights"] = lights;
+    // A pane can be public and, for this client, personal at once (the
+    // quiz board and your own answer sheet): two dictionaries by name.
     Dictionary panes;
+    Dictionary personal;
     for (const auto& p : u.panes) {
         Dictionary pd;
         pd["visible"] = p.visible;
-        pd["personal"] = p.personal;
         pd["data"] = named_dict(p.data);
-        panes[to_godot(p.name)] = pd;
+        (p.personal ? personal : panes)[to_godot(p.name)] = pd;
     }
     d["panes"] = panes;
+    d["personal"] = personal;
     return d;
 }
 

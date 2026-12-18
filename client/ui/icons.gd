@@ -15,9 +15,9 @@ const DIR := "res://ui/icons"
 const NAMES: Array[StringName] = [
 	&"app-window", &"bone", &"box", &"check", &"chevron-down", &"chevron-left", &"chevron-right", &"chevrons-up",
 	&"circle-alert", &"circle-arrow-up", &"circle-check", &"circle-x", &"download", &"ellipsis", &"external-link",
-	&"eye", &"eye-off", &"file-text", &"file-warning", &"gamepad-2", &"hard-drive", &"history", &"house", &"info",
+	&"eye", &"eye-off", &"file-text", &"file-warning", &"gamepad-2", &"hard-drive", &"history", &"house", &"image", &"info",
 	&"key-round", &"keyboard", &"layout-grid", &"loader-circle", &"lock", &"lock-open", &"message-circle",
-	&"message-square-off", &"monitor", &"pencil", &"plus", &"pointer", &"rotate-cw", &"route", &"search", &"search-x", &"send",
+	&"message-square-off", &"monitor", &"pencil", &"plus", &"pointer", &"presentation", &"rotate-cw", &"route", &"search", &"search-x", &"send",
 	&"server-crash", &"settings", &"share-2", &"shield-alert", &"sparkles", &"star", &"star-off", &"trash-2", &"triangle-alert",
 	&"upload", &"user", &"user-x", &"users", &"wifi-off", &"x",
 ]

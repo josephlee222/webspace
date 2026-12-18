@@ -32,7 +32,7 @@ Every name (variables, things, timers, states, ...) is letters, digits and `_`, 
   "lights": { "lamps": { "nodes": ["Lamp_1", "Lamp_2"], "on": false } },
   "zones": { "pad": { "box": [[-1, 0, -1], [1, 2, 1]] } },
   "interactables": { "button": { "at": [3, 1, 0], "range": 2, "prompt": "Press", "nodes": ["Button"] } },
-  "panes": { "board": {} },
+  "panes": { "board": { "document": "panes/board.json", "focus": 3, "visible": true } },
   "sounds": { "click": { "file": "sounds/click.ogg", "volume": 0.8 } }
 }
 ```
@@ -43,7 +43,7 @@ Every name (variables, things, timers, states, ...) is letters, digits and `_`, 
 | `lights` | `nodes` (scene lights), `on` (default true), `color` `#rrggbb`, `energy` 0 to 100 | Switched together |
 | `zones` | `box` `[[min], [max]]` in metres | The room notices avatars entering and leaving; apps never report zones, so a modified app cannot fake one |
 | `interactables` | `at` `[x, y, z]`, `range` (default 2.5, at most 10), `prompt` (up to 40 characters), `nodes` (what can be tapped) | The room refuses a press from anyone farther than `range` from `at` (plus 0.75 m for network delay) |
-| `panes` | `document`, `focus` | 2D surfaces; filled in by M11 |
+| `panes` | `document` (a `webspace-pane/1` file of the space), `focus` (metres, 0 to 10; 0 = open only on a tap), `visible` (default false) | 2D surfaces showing a document filled in with logic values ([panes.md](panes.md)) |
 | `sounds` | `file` (a file of the space, not in `logic/`), `volume` 0 to 1 | |
 
 At most 64 of each kind, and 32 nodes per thing or light.
@@ -215,6 +215,7 @@ The app downloads `logic.json` with the space (from the same origin as `space.js
 - **Toasts** show as a snackbar with the space's name above them; **chat** lines appear in the chat marked with the space's name and a sparkle, so no person can pass for the space. A space queues at most two snackbars at a time.
 - **Portals** offered by rules show the portal card with "From <space>" and a Go button; the offer goes away by itself after 20 seconds.
 - **Teleports** move the visitor to a spawn point.
+- **Panes** show their documents filled in with the room's values; a tap opens one in a sheet where its buttons work, and a personal pane opens by itself ([panes.md](panes.md#in-the-app)).
 
 **Interacting**: when an interactable is in `range`, its `prompt` shows near the bottom with the Interact key (E, or X on a gamepad; Settings > Controls can change it). With the mouse captured, a centre dot appears and the interactable nearest the middle of the view is the one pressed; a click presses it. On touch screens an Interact button with the prompt sits above Jump, and tapping the thing itself (its `nodes`) works too. The pressed thing dips at once; what happens next is the room's answer. Without a room the prompt says "Interactive parts need a connection" (or that logic is off on that server, or paused), and things stay as `logic.json` starts them.
 

@@ -47,6 +47,8 @@ const STATES := {
 	"space-history": [&"space_history", PHONE_SPACE, false],
 	"space-interact": [&"space_interact", PHONE_SPACE, true],
 	"space-interact-offline": [&"space_interact_offline", PHONE_SPACE, true],
+	"space-pane-sheet": [&"space_pane_sheet", PHONE_SPACE, true],
+	"space-pane-personal": [&"space_pane_personal", PHONE_SPACE, true],
 	"avatar-import-done": [&"avatar_import_done", PHONE, true],
 	"avatar-import-refused": [&"avatar_import_refused", PHONE, true],
 }
@@ -353,6 +355,69 @@ func _logic_space(in_room: bool) -> Node:
 		main.hud_controller.update_touch()
 	main.hud_controller.logic.hud.model.refresh()
 	await _frames(6)
+	return main
+
+
+## v0.2 M11-A: a quiz pane opened in its sheet (a question, a countdown
+## held at 12 s, four answers, one picked).
+func space_pane_sheet() -> Node:
+	return await _pane_space(false)
+
+
+## A personal pane: the room showed it to this visitor alone, so it opened
+## by itself.
+func space_pane_personal() -> Node:
+	return await _pane_space(true)
+
+
+const QUIZ_PANE := {
+	"format": "webspace-pane/1", "size": [4, 2.25], "title": "Question {{vars.round}} of 5",
+	"blocks": [
+		{"heading": "{{data.question}}"},
+		{"row": [{"text": "Pick one before the time runs out. Keys **1** to **4** work too."},
+			{"countdown": "question", "seconds": 20}]},
+		{"choices": "data.options", "name": "answer", "columns": 2, "selected": "me.answer"},
+	],
+}
+const MINE_PANE := {
+	"format": "webspace-pane/1", "size": [2, 1.5], "title": "Your round",
+	"blocks": [
+		{"text": "You picked **{{data.pick}}**. The answer shows when the time is up."},
+		{"progress": "data.answered", "of": "data.players"},
+		{"table": "data.scores", "columns": ["name", "score"]},
+	],
+}
+
+
+func _pane_space(personal: bool) -> Node:
+	var main := await _space()
+	var logic: SpaceLogic = main.effects.logic
+	logic.presence.state = "joined"  # held: no room runs in the catalog
+	logic.use(LogicDef.parse(JSON.stringify({
+		format = "webspace-logic/1",
+		panes = {quiz = {document = "panes/quiz.json"}, mine = {document = "panes/mine.json"}},
+	})))
+	var panes: SpacePanes = main.effects.panes
+	for pane: String in {"quiz": QUIZ_PANE, "mine": MINE_PANE}:
+		var doc: Dictionary = QUIZ_PANE if pane == "quiz" else MINE_PANE
+		panes.put_document(pane, SpacePanes.parse_document(JSON.stringify(doc).to_utf8_buffer()).get("document", {}))
+	var app_panes: AppPanes = main.hud_controller.panes
+	app_panes.model("quiz").clock = func() -> int: return 1_000  # 12 s left on every run
+	var me := {answer = "Mars"} if not personal else {}
+	var state := {
+		type = "logic", full = true, vars = {round = 2.0},
+		players = {logic.presence.your_id: me},
+		timers = {question = {running = true, end_ms = 13_000}},
+		panes = {quiz = {visible = true, data = {question = "Which planet is known as the red planet?",
+			options = ["Venus", "Mars", "Jupiter", "Saturn"]}}},
+	}
+	if personal:
+		state.personal = {mine = {visible = true, data = {pick = "Mars", answered = 3, players = 5,
+			scores = [{name = "Ada", score = 3}, {name = "Bo", score = 2}, {name = "Cy", score = 2}]}}}
+	logic.handle(state)
+	if not personal:
+		app_panes.open("quiz")
+	await _frames(10)
 	return main
 
 

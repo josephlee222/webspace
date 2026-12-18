@@ -13,6 +13,7 @@ add_executable(webspace_core_tests
     test_avatar.cpp
     test_places.cpp
     test_logic.cpp
+    test_pane.cpp
 )
 target_link_libraries(webspace_core_tests PRIVATE webspace_core Catch2::Catch2WithMain)
 FetchContent_GetProperties(yyjson)

@@ -10,7 +10,7 @@ extends ScrollContainer
 const SECTIONS := [
 	"Text", "Buttons", "Icon and round buttons", "Segments and tabs", "Fields", "Rows", "Lists",
 	"Cards", "Feedback", "People and badges", "Overlays", "Keys and world chips", "Tiles and sections",
-	"Tables",
+	"Tables", "Quiz and Markdown",
 ]
 
 var column: VBoxContainer
@@ -43,6 +43,7 @@ func _init() -> void:
 	_keys()
 	_tiles()
 	_tables()
+	_quiz()
 
 
 func _section(title: String) -> VBoxContainer:
@@ -408,6 +409,30 @@ func _tables() -> void:
 	s.add_child(t)
 	var empty := DataTable.make([{title = "Time", width_dp = 72.0}, {title = "Event", expand = true}])
 	s.add_child(empty)
+
+
+## Pane parts (v0.2 M11-A): Markdown text, the four answers in each state,
+## a countdown ring.
+func _quiz() -> void:
+	var s := _section("Quiz and Markdown")
+	s.add_child(MarkdownText.make("**Bold**, *italic*, `code` and a [bracket]\n- a list\n1. numbered"))
+	var grid := B.grid(2)
+	var states := [ChoiceButton.State.NORMAL, ChoiceButton.State.CHOSEN, ChoiceButton.State.RIGHT,
+		ChoiceButton.State.WRONG]
+	for i in ChoiceButton.COUNT:
+		var b := ChoiceButton.make(i, ["Venus", "Mars", "Jupiter", "Saturn"][i])
+		b.state = states[i]
+		b.key_hint = i == 0
+		grid.add_child(B.expand(b))
+	s.add_child(grid)
+	var dim := ChoiceButton.make(0, "Dimmed after the reveal")
+	dim.state = ChoiceButton.State.DIMMED
+	s.add_child(dim)
+	var ring := ProgressRing.new()
+	ring.size_dp = 72.0
+	ring.value = 0.6
+	ring.text = "12"
+	s.add_child(ring)
 
 
 func _overlay_button(parent: Control, text: String, action: Callable) -> Button:

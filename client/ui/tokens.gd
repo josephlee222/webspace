@@ -88,6 +88,9 @@ const EXPANDED_WIDTH := 840
 ## (WCAG 2.x, 3:1 for large text and controls).
 const MIN_ACCENT_CONTRAST := 3.0
 
+## choice_1..4 are the answer colours of ChoiceButton (pane quizzes, M11-A),
+## each paired with a shape and a letter so colour is never the only cue;
+## on_choice is the letter drawn on them (4.5:1 in every scheme, tested).
 const _DARK := {
 	&"bg": Color("0f1420"),
 	&"chrome": Color("0b0f18"),
@@ -112,6 +115,11 @@ const _DARK := {
 	&"sheet": Color("141a27"),
 	&"shadow": Color("00000066"),
 	&"scrim": Color("00000080"),
+	&"choice_1": Color("ff6b6b"),
+	&"choice_2": Color("5b9cff"),
+	&"choice_3": Color("ffc94d"),
+	&"choice_4": Color("5fd38d"),
+	&"on_choice": Color("0b0f18"),
 }
 
 const _LIGHT := {
@@ -138,6 +146,11 @@ const _LIGHT := {
 	&"sheet": Color("fbfcfe"),
 	&"shadow": Color("1a223338"),
 	&"scrim": Color("0b0f1866"),
+	&"choice_1": Color("d63a3a"),
+	&"choice_2": Color("2f6fe0"),
+	&"choice_3": Color("946200"),
+	&"choice_4": Color("1d7a45"),
+	&"on_choice": Color("ffffff"),
 }
 
 const _HIGH_CONTRAST := {
@@ -164,6 +177,11 @@ const _HIGH_CONTRAST := {
 	&"sheet": Color("0a0a0a"),
 	&"shadow": Color("000000aa"),
 	&"scrim": Color("000000b3"),
+	&"choice_1": Color("ff9a9a"),
+	&"choice_2": Color("7cc0ff"),
+	&"choice_3": Color("ffd166"),
+	&"choice_4": Color("8cf0b0"),
+	&"on_choice": Color("000000"),
 }
 
 

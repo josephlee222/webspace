@@ -128,3 +128,21 @@ func TestRulesSchemaMatchesTypes(t *testing.T) {
 		}
 	}
 }
+
+func TestPaneSchemaMatchesChecks(t *testing.T) {
+	s := readSchema(t, "pane.schema.json")
+	defs := s["$defs"].(map[string]any)
+	for _, kind := range paneKinds {
+		if _, ok := defs[kind]; !ok {
+			t.Errorf("schema has no block %q", kind)
+			continue
+		}
+		want := append([]string{kind}, paneFields[kind]...)
+		sort.Strings(want)
+		sameList(t, "pane block "+kind, props(t, s, "$defs", kind, "properties"), want)
+	}
+	items := defs["blocks"].(map[string]any)["items"].(map[string]any)["oneOf"].([]any)
+	if len(items) != len(paneKinds) {
+		t.Errorf("schema blocks list %d kinds, the checks %d", len(items), len(paneKinds))
+	}
+}

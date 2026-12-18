@@ -684,7 +684,7 @@ msgstr[1] ""
 msgid "Jul"
 msgstr ""
 
-#: app/hud_controller.gd:41 input/input_remap.gd:26
+#: app/hud_controller.gd:43 input/input_remap.gd:26
 msgid "Jump"
 msgstr ""
 
@@ -772,8 +772,12 @@ msgstr ""
 msgid "Link copied"
 msgstr ""
 
-#: ui/kit/progress_ring.gd:35 ui/kit/skeleton.gd:20
+#: ui/kit/progress_ring.gd:45 ui/kit/skeleton.gd:20
 msgid "Loading"
+msgstr ""
+
+#: hud/panes/pane_document_view.gd:86
+msgid "Loading…"
 msgstr ""
 
 #: screens/shortcuts/shortcuts_model.gd:21
@@ -869,7 +873,7 @@ msgstr ""
 msgid "Move right"
 msgstr ""
 
-#: app/hud_controller.gd:51
+#: app/hud_controller.gd:58
 msgid "Move: touch anywhere on the left"
 msgstr ""
 
@@ -978,7 +982,7 @@ msgstr ""
 msgid "On mobile data, spaces over 20 MB show their size first"
 msgstr ""
 
-#: screens/history/history_screen.gd:115 screens/start/start_screen.gd:58 screens/start/start_screen.gd:188
+#: app/app_panes.gd:50 screens/history/history_screen.gd:115 screens/start/start_screen.gd:58 screens/start/start_screen.gd:188
 msgid "Open"
 msgstr ""
 
@@ -1430,6 +1434,10 @@ msgstr ""
 msgid "The server had a problem"
 msgstr ""
 
+#: hud/panes/pane_document_view.gd:247
+msgid "The space didn't take that"
+msgstr ""
+
 #: app/settings_schema.gd:49
 msgid "Theme"
 msgstr ""
@@ -1463,7 +1471,7 @@ msgstr ""
 msgid "This room is full"
 msgstr ""
 
-#: app/app_logic.gd:51 app/error_catalog.gd:181
+#: app/app_logic.gd:55 app/error_catalog.gd:181
 msgid "This space"
 msgstr ""
 
@@ -1493,6 +1501,10 @@ msgstr ""
 
 #: app/places.gd:253
 msgid "Thursday"
+msgstr ""
+
+#: hud/panes/pane_document_view.gd:131
+msgid "Time left"
 msgstr ""
 
 #: screens/history/history_model.gd:28
@@ -1665,6 +1677,10 @@ msgstr ""
 msgid "Zoom out"
 msgstr ""
 
+#: ui/kit/choice_button.gd:125
+msgid "chosen"
+msgstr ""
+
 #: screens/settings/licences.gd:13
 msgid "meshoptimizer (decoder)"
 msgstr ""
@@ -1677,8 +1693,16 @@ msgstr ""
 msgid "not secure"
 msgstr ""
 
+#: ui/kit/choice_button.gd:127
+msgid "right answer"
+msgstr ""
+
 #: app/error_catalog.gd:162
 msgid "this one"
+msgstr ""
+
+#: ui/kit/choice_button.gd:129
+msgid "wrong"
 msgstr ""
 
 #: app/error_catalog.gd:60

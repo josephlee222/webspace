@@ -90,6 +90,12 @@ type rule struct {
 // describes parts that never change).
 func (p *Program) HasRules() bool { return p.varIndex != nil }
 
+// HasTimer reports whether logic/rules.json declares the timer `name`.
+func (p *Program) HasTimer(name string) bool {
+	_, ok := p.timerIndex[name]
+	return ok
+}
+
 // problems collects what is wrong with the files.
 type problems struct{ list []string }
 
@@ -278,6 +284,9 @@ func checkPublic(p *Public, file string, ps *problems) {
 			ps.addf("%s.prompt is longer than %d characters", label, MaxPrompt)
 		}
 		checkNodes(ps, label, it.Nodes, false)
+	}
+	if len(p.Panes) > MaxPanes {
+		ps.addf("%s: more than %d panes", file, MaxPanes)
 	}
 	for _, n := range sortedKeys(p.Panes) {
 		label := file + ": panes." + n

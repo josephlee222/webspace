@@ -1,0 +1,5 @@
+{"format": "webspace-pane/1", "size": [4, 2.25], "pixels_per_metre": 256, "title": "Question {{vars.round}}",
+ "blocks": [{"heading": "Question {{vars.round}} of {{vars.rounds}}"}, {"text": "**{{data.question}}**\n- one\n- two"},
+  {"countdown": "question", "seconds": 20}, {"choices": "data.options", "name": "answer", "columns": 2, "selected": "me.answer", "correct": "data.correct"},
+  {"row": [{"button": "Start", "name": "start", "value": "go"}, {"spacer": 8}, {"progress": "data.done", "of": "data.total"}]},
+  {"table": "data.top5", "columns": ["name", "score"]}, {"image": "images/a.png"}, {"slides": ["a.png", "{{data.pic}}"], "seconds": 4}]}

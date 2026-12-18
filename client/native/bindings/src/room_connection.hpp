@@ -81,7 +81,8 @@ public:
     // users} | join {user} | leave {id} | chat {id, text} | emote {id, emote}
     // | error {code, message} | kicked {code, message} | correction
     // {position, velocity, rotation, anim, flags} | logic {full, paused,
-    // vars, players, gone, machines, timers, things, lights, panes} |
+    // vars, players, gone, machines, timers, things, lights, panes,
+    // personal} |
     // logic_effect {kind, text, name, url}. A user is {id, name, avatar_url,
     // key}; welcome also has protocol. In logic, values are parsed JSON and
     // times are server-clock Unix milliseconds (get_server_time_ms): vars
@@ -89,8 +90,8 @@ public:
     // state}, timers {name: {running, end_ms}}, things {name: {visible,
     // moved, position, move_seconds, move_start_ms, anim, loop,
     // anim_start_ms}}, lights {name: {on, color, energy (-1: the scene
-    // value)}}, panes {name: {visible, personal, data {key: value}}}. Only
-    // what changed, unless full.
+    // value)}}, panes {name: {visible, data {key: value}}}, personal (this
+    // client's own panes, same shape). Only what changed, unless full.
     godot::Array poll();
     // Remote avatars now, interpolated: [{id, position, velocity, rotation,
     // anim, flags}], sorted by id.

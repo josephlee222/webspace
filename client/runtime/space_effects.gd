@@ -1,13 +1,14 @@
 class_name SpaceEffects
 extends Node
-## The open space's water, lamps and logic (v0.2 M8-B, M10-C): owns
-## SpaceWater, SpaceLights and SpaceLogic and keeps them in step with the
-## space's scene and streamed chunks, the quality tier, the sky's darkness
-## and the room.
+## The open space's water, lamps, logic and panes (v0.2 M8-B, M10-C,
+## M11-A): owns SpaceWater, SpaceLights, SpaceLogic and SpacePanes and
+## keeps them in step with the space's scene and streamed chunks, the
+## quality tier, the sky's darkness and the room.
 
 var water: SpaceWater
 var lights: SpaceLights
 var logic: SpaceLogic
+var panes: SpacePanes
 
 
 func attach(runtime: SpaceRuntime, avatar: AvatarController, look: SpaceEnvironment, quality: QualityManager,
@@ -34,6 +35,9 @@ func attach(runtime: SpaceRuntime, avatar: AvatarController, look: SpaceEnvironm
 	logic = SpaceLogic.new()
 	add_child(logic)
 	logic.attach(runtime, presence, lights)
+	panes = SpacePanes.new()
+	add_child(panes)
+	panes.attach(runtime, logic)
 
 
 ## Avatar spring bones (hair, cloth) move on Medium and High only.

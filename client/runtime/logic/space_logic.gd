@@ -20,11 +20,15 @@ signal chat_requested(text: String)
 signal portal_offered(url: String, title: String)
 ## The visitor pressed an interactable (shown at once, before the room answers).
 signal pressed(name: String)
+## Panes' visibility or data changed (names of the panes, public or personal).
+signal panes_changed(names: PackedStringArray)
 
 enum Status { NONE, OFFLINE, OFF, ON, PAUSED }
 
 const MAX_EVENTS := 50
 const LOGIC_PRIORITY := -5
+## Bytes of a pane button's value (the room refuses more).
+const MAX_VALUE_BYTES := 64
 
 var runtime: SpaceRuntime
 var presence: PresenceSync
@@ -36,6 +40,10 @@ var vars := {}
 var players := {}  # user id -> {name: value}
 var machines := {}
 var timers := {}
+## Pane states from the room: name -> {visible: bool, data: Dictionary}.
+## `personal` holds the panes shown to this visitor alone (a sheet).
+var panes := {}
+var personal := {}
 var paused := false
 ## Received a logic state since joining the room.
 var live := false
@@ -103,6 +111,8 @@ func clear() -> void:
 	players.clear()
 	machines.clear()
 	timers.clear()
+	panes.clear()
+	personal.clear()
 	events.clear()
 	scene.clear()
 	sounds.clear()
@@ -168,11 +178,15 @@ func handle(e: Dictionary) -> void:
 	var was := status()
 	live = true
 	paused = bool(e.get("paused", false))
+	var touched := PackedStringArray()
 	if e.get("full", false):
 		vars.clear()
 		players.clear()
 		machines.clear()
 		timers.clear()
+		touched = _pane_names()
+		panes.clear()
+		personal.clear()
 		scene.reset()
 	vars.merge(e.get("vars", {}), true)
 	machines.merge(e.get("machines", {}), true)
@@ -190,8 +204,74 @@ func handle(e: Dictionary) -> void:
 	var lights: Dictionary = e.get("lights", {})
 	for name: String in lights:
 		scene.apply_light(name, lights[name])
+	for key: String in ["panes", "personal"]:
+		var store: Dictionary = panes if key == "panes" else personal
+		var got: Dictionary = e.get(key, {})
+		for name: String in got:
+			var st: Dictionary = got[name]
+			store[name] = {visible = bool(st.get("visible", false)), data = st.get("data", {})}
+			if not touched.has(name):
+				touched.append(name)
+	if not touched.is_empty() or not e.get("vars", {}).is_empty() or not ps.is_empty() \
+			or not e.get("machines", {}).is_empty() or not e.get("timers", {}).is_empty():
+		# Documents bind to vars, players and states too: every pane looks.
+		panes_changed.emit(touched)
 	if was != status() or e.get("full", false):
 		changed.emit()
+
+
+## A pane's state as it shows here: {visible, data, personal}. Before the
+## room speaks (or without one) it is logic.json's start: shown when the
+## pane says `visible`, with no data.
+func pane_state(name: String) -> Dictionary:
+	if live:
+		var mine: Dictionary = personal.get(name, {})
+		if mine.get("visible", false):
+			return {visible = true, data = mine.get("data", {}), personal = true}
+		var pub: Dictionary = panes.get(name, {})
+		return {visible = pub.get("visible", false), data = pub.get("data", {}), personal = false}
+	var start: bool = def != null and def.panes.has(name) and def.panes[name].visible
+	return {visible = start, data = {}, personal = false}
+
+
+## The panes shown to this visitor alone, now.
+func personal_panes() -> PackedStringArray:
+	var out := PackedStringArray()
+	if live:
+		for name: String in personal:
+			if personal[name].get("visible", false):
+				out.append(name)
+	return out
+
+
+## This visitor's own player variables (a document's `me.`).
+func my_vars() -> Dictionary:
+	var id: int = presence.your_id if presence else 0
+	return players.get(id, {})
+
+
+## Presses a pane's button: the room decides what happens. False when the
+## room can't hear it (status_note() says why). `value` is cut to 64 bytes.
+func press_pane(pane: String, button: String, value := "") -> bool:
+	if def == null or not def.panes.has(pane) or not LogicDef.is_name(button):
+		return false
+	if status() != Status.ON or presence.room == null:
+		return false
+	var v := value
+	while v.to_utf8_buffer().size() > MAX_VALUE_BYTES:
+		v = v.left(v.length() - 1)
+	_log("pane %s %s %s" % [pane, button, v])
+	return presence.room.send_logic_input("pane_button", pane, button, v)
+
+
+func _pane_names() -> PackedStringArray:
+	var out := PackedStringArray()
+	for name: String in panes:
+		out.append(name)
+	for name: String in personal:
+		if not out.has(name):
+			out.append(name)
+	return out
 
 
 func _effect(e: Dictionary) -> void:

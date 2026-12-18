@@ -168,6 +168,9 @@
           "focus": {
             "type": "number",
             "minimum": 0
+          },
+          "visible": {
+            "type": "boolean"
           }
         }
       }

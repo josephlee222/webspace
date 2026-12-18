@@ -57,6 +57,7 @@ class SpaceScene:
         self.zones: list[dict] = []  # zone(): {"name", "lo", "hi"}
         self.interactables: list[dict] = []  # interactable(): {"name", "at", "range", "prompt", "nodes"}
         self.logic_files: dict[str, bytes] = {}
+        self.panes: list[dict] = []  # pane(): {"name", "t", "yaw", "pitch", "size"}
 
     def build(self) -> None:
         raise NotImplementedError
@@ -135,6 +136,18 @@ class SpaceScene:
         visitor can tap (docs/logic.md)."""
         self.interactables.append({"name": name, "at": [r(float(v)) for v in at], "range": range_m,
                                    "prompt": prompt, "nodes": list(nodes or [])})
+
+    def pane(self, name: str, position, size, yaw: float = 0.0, pitch: float = 0.0) -> None:
+        """Where logic pane `name` is drawn (v0.2 M11.2): a WS_pane node
+        centred on `position` (metres), `size` [width, height] metres,
+        facing +Z after `yaw` (so like a portal, face it into the room) and
+        tilted by `pitch` degrees (positive leans the top back). The same
+        pane may be placed more than once."""
+        w, h = (float(v) for v in size)
+        if not (0.25 <= w <= 16 and 0.25 <= h <= 16):
+            raise ValueError(f"pane {name}: size must be 0.25 to 16 m a side")
+        self.panes.append({"name": name, "t": [r(float(v)) for v in position], "yaw": float(yaw),
+                           "pitch": float(pitch), "size": [r(w), r(h)]})
 
     def has_logic(self) -> bool:
         return bool(self.logic or self.zones or self.interactables)
@@ -389,6 +402,14 @@ class SpaceScene:
                 node["extras"] = extras
             roots.append(add_node(node))
 
+        for i, pn in enumerate(self.panes):
+            from lights import yaw_pitch_quat
+            node = {"name": f"Pane_{pn['name']}_{i}", "translation": [r(v) for v in pn["t"]],
+                    "extensions": {"WS_pane": {"pane": pn["name"], "size": pn["size"]}}}
+            if pn["yaw"] or pn["pitch"]:
+                node["rotation"] = yaw_pitch_quat(pn["yaw"], -pn["pitch"])
+            roots.append(add_node(node))
+
         root_ext = {"OMI_physics_shape": {"shapes": shapes}}
         lights = self.all_lights()
         if lights:
@@ -404,6 +425,8 @@ class SpaceScene:
             used.append("KHR_lights_punctual")
         if ws_material:
             used.append("WS_material")
+        if self.panes:
+            used.append("WS_pane")
         doc = {
             "asset": {"version": "2.0", "generator": generator},
             "extensionsUsed": used,

@@ -77,6 +77,7 @@ func _run(views_path: String, folder: String) -> void:
 	look.darkness_changed.connect(_lights.set_darkness)
 	_lights.set_darkness(look.darkness)
 	_lights.add(result.root)
+	_show_panes(folder, manifest, result.root)
 	var camera := Camera3D.new()
 	root.add_child(camera)
 	camera.current = true
@@ -96,6 +97,36 @@ func _run(views_path: String, folder: String) -> void:
 	f.store_string(JSON.stringify(stats, "  ") + "\n")
 	f.close()
 	_tree.quit(0)
+
+
+## The space's panes (v0.2 M11-A) as logic.json starts them: documents
+## read from the folder, no room, so bindings are empty.
+func _show_panes(folder: String, manifest: Dictionary, scene: Node3D) -> void:
+	var logic_file := String(manifest.get("logic", ""))
+	if logic_file == "":
+		return
+	var def := LogicDef.parse(FileAccess.get_file_as_string(folder.path_join(logic_file)))
+	if def == null or def.panes.is_empty():
+		return
+	var logic := SpaceLogic.new()
+	root.add_child(logic)
+	logic.use(def)
+	var panes := SpacePanes.new()
+	root.add_child(panes)
+	panes.logic = logic
+	var models := {}
+	for pane: String in def.panes:
+		var bytes := FileAccess.get_file_as_bytes(folder.path_join(def.panes[pane].document))
+		var r := SpacePanes.parse_document(bytes)
+		var m := PaneModel.make(pane, logic)
+		m.set_document(r.get("document", {}) if r.get("ok", false) else {}, String(r.get("message", "")))
+		models[pane] = m
+		panes.put_document(pane, m.document, m.problem)
+	panes.surface_added.connect(func(s: PaneSurface) -> void:
+		var m: PaneModel = models[s.pane]
+		s.set_content(PaneDocumentView.make(m))
+		s.visible = m.is_visible())
+	panes.add(scene)
 
 
 func _views(views: Dictionary, space: String, camera: Camera3D, suffix: String, stats: Dictionary) -> void:

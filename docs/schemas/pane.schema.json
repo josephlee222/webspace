@@ -1,0 +1,313 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://webspace.cat2.link/schemas/pane.schema.json",
+  "title": "webspace pane document (webspace-pane/1)",
+  "description": "What a 2D pane in a space shows (docs/panes.md). Apps draw it with their UI kit and fill the {{bindings}} from the room's logic state.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "blocks"
+  ],
+  "properties": {
+    "format": {
+      "const": "webspace-pane/1"
+    },
+    "size": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0.25,
+        "maximum": 16
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "Width and height in metres (default [2, 1.125]); the pane node's size places it."
+    },
+    "pixels_per_metre": {
+      "type": "number",
+      "minimum": 32,
+      "maximum": 512,
+      "default": 256,
+      "description": "Texture detail; the texture is at most 1024 px a side."
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "The sheet's title (a template)."
+    },
+    "blocks": {
+      "$ref": "#/$defs/blocks"
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,31}$"
+    },
+    "binding": {
+      "type": "string",
+      "pattern": "^(data|vars|state|me)\\.[A-Za-z_][A-Za-z0-9_]{0,31}$"
+    },
+    "text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "description": "Markdown text: **bold**, *italic*, `code`, lists, line breaks (a template)."
+    },
+    "path": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "blocks": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/heading"
+          },
+          {
+            "$ref": "#/$defs/text"
+          },
+          {
+            "$ref": "#/$defs/image"
+          },
+          {
+            "$ref": "#/$defs/slides"
+          },
+          {
+            "$ref": "#/$defs/row"
+          },
+          {
+            "$ref": "#/$defs/column"
+          },
+          {
+            "$ref": "#/$defs/button"
+          },
+          {
+            "$ref": "#/$defs/choices"
+          },
+          {
+            "$ref": "#/$defs/countdown"
+          },
+          {
+            "$ref": "#/$defs/progress"
+          },
+          {
+            "$ref": "#/$defs/table"
+          },
+          {
+            "$ref": "#/$defs/spacer"
+          }
+        ]
+      }
+    },
+    "heading": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "heading"
+      ],
+      "properties": {
+        "heading": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "description": "A heading line (a template: {{data.x}}, {{vars.x}}, {{state.x}}, {{me.x}})."
+    },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "image"
+      ],
+      "properties": {
+        "image": {
+          "$ref": "#/$defs/path"
+        }
+      },
+      "description": "A PNG, JPEG or WebP file of the space (at most 2 MB and 2048 px a side), or one {{binding}} naming one."
+    },
+    "slides": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slides"
+      ],
+      "properties": {
+        "slides": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 2,
+          "maximum": 60,
+          "default": 5
+        }
+      },
+      "description": "Images shown in turn, `seconds` each, the same one for everyone in the room."
+    },
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "row"
+      ],
+      "properties": {
+        "row": {
+          "$ref": "#/$defs/blocks"
+        }
+      },
+      "description": "Blocks side by side."
+    },
+    "column": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "column"
+      ],
+      "properties": {
+        "column": {
+          "$ref": "#/$defs/blocks"
+        }
+      },
+      "description": "Blocks stacked."
+    },
+    "button": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "button",
+        "name"
+      ],
+      "properties": {
+        "button": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "value": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "description": "A button (its label a template); the room gets pane.button `name` with `value`."
+    },
+    "choices": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "choices",
+        "name"
+      ],
+      "properties": {
+        "choices": {
+          "$ref": "#/$defs/binding"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "columns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "default": 2
+        },
+        "selected": {
+          "$ref": "#/$defs/binding"
+        },
+        "correct": {
+          "$ref": "#/$defs/binding"
+        }
+      },
+      "description": "Up to four answers from a list binding; the room gets pane.button `name` with the answer's value."
+    },
+    "countdown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "countdown"
+      ],
+      "properties": {
+        "countdown": {
+          "$ref": "#/$defs/name"
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3600
+        }
+      },
+      "description": "A ring with the named timer's time left; `seconds` is its full length."
+    },
+    "progress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "progress"
+      ],
+      "properties": {
+        "progress": {
+          "$ref": "#/$defs/binding"
+        },
+        "of": {
+          "$ref": "#/$defs/binding"
+        }
+      },
+      "description": "A bar: a number binding from 0 to 1, or of the `of` binding."
+    },
+    "table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "table",
+        "columns"
+      ],
+      "properties": {
+        "table": {
+          "$ref": "#/$defs/binding"
+        },
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/name"
+          }
+        }
+      },
+      "description": "Rows from a list binding (objects or lists), the `columns` keys in order."
+    },
+    "spacer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "spacer"
+      ],
+      "properties": {
+        "spacer": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200,
+          "default": 16
+        }
+      },
+      "description": "Empty space, in dp."
+    }
+  }
+}

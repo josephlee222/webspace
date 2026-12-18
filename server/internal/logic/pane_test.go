@@ -1,0 +1,46 @@
+package logic
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestPaneDocumentGood(t *testing.T) {
+	info, problems := CheckPaneDocument([]byte(`{"format": "webspace-pane/1", "size": [4, 2.25], "title": "Q {{vars.round}}",
+	  "blocks": [{"heading": "Question {{vars.round}}"}, {"text": "**{{data.q}}**"},
+	    {"countdown": "question", "seconds": 20},
+	    {"choices": "data.options", "name": "answer", "columns": 2, "selected": "me.answer", "correct": "data.correct"},
+	    {"row": [{"button": "Start", "name": "start", "value": "go"}, {"spacer": 8}]},
+	    {"table": "data.top", "columns": ["name", "score"]}, {"image": "images/a.png"},
+	    {"slides": ["a.png", "{{data.pic}}"], "seconds": 4}, {"progress": "data.done", "of": "data.total"}]}`))
+	if len(problems) > 0 || info == nil {
+		t.Fatalf("problems: %v", problems)
+	}
+	if info.Blocks != 11 || info.Width != 4 || strings.Join(info.Timers, ",") != "question" ||
+		strings.Join(info.Buttons, ",") != "answer,start" {
+		t.Fatalf("info %+v", info)
+	}
+}
+
+func TestPaneDocumentProblems(t *testing.T) {
+	for _, c := range []struct{ doc, want string }{
+		{`{"format": "webspace-logic/1"}`, "format must be"},
+		{`[]`, "not a JSON object"},
+		{`{"format": "webspace-pane/1", "blocks": [{"video": "a"}]}`, "no known kind"},
+		{`{"format": "webspace-pane/1", "blocks": [{"heading": "a", "text": "b"}]}`, "more than one kind"},
+		{`{"format": "webspace-pane/1", "blocks": [{"image": "logic/q.json"}]}`, "server-only logic/"},
+		{`{"format": "webspace-pane/1", "blocks": [{"image": "../x.png"}]}`, "leaves the space"},
+		{`{"format": "webspace-pane/1", "blocks": [{"text": "{{player.name}}"}]}`, "{{player.name}}"},
+		{`{"format": "webspace-pane/1", "blocks": [{"button": "Go"}]}`, "blocks[0].name"},
+		{`{"format": "webspace-pane/1", "blocks": [{"button": "Go", "name": "go", "colour": "red"}]}`, `"colour" is not a field`},
+		{`{"format": "webspace-pane/1", "size": [40, 1], "blocks": []}`, "size[0]"},
+		{`{"format": "webspace-pane/1", "blocks": [{"row": [{"row": [{"row": [{"row": [{"spacer": 1}]}]}]}]}]}`, "nest deeper"},
+		{`{"format": "webspace-pane/1", "blocks": [` + strings.Repeat(`{"spacer": 1},`, 64) + `{"spacer": 1}]}`, "more than 64 blocks"},
+		{`{"format": "webspace-pane/1", "blocks": [` + strings.Repeat(`{"text": "`+strings.Repeat("a", 1000)+`"},`, 4) + `{"text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}`, "4096 bytes of text"},
+	} {
+		_, problems := CheckPaneDocument([]byte(c.doc))
+		if !strings.Contains(strings.Join(problems, "\n"), c.want) {
+			t.Errorf("%s: want %q in %v", c.doc[:min(len(c.doc), 60)], c.want, problems)
+		}
+	}
+}

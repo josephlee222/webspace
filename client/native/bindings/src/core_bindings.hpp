@@ -85,4 +85,19 @@ public:
     static godot::Dictionary inspect(const godot::PackedByteArray& bytes);
 };
 
+// Pane documents (v0.2 M11.1, core/pane.hpp), parsed off the main thread:
+//   WebspacePane.parse(bytes) -> {ok, error, message, problems: PackedStringArray,
+//     document: {width, height, pixels_per_metre, texture: Vector2i, title,
+//     blocks: [{kind: "heading", text, name, value, selected, correct,
+//     items: PackedStringArray, children: [...], number}]}}
+class WebspacePane : public godot::Object {
+    GDCLASS(WebspacePane, godot::Object)
+
+protected:
+    static void _bind_methods();
+
+public:
+    static godot::Dictionary parse(const godot::PackedByteArray& bytes);
+};
+
 }  // namespace webspace

@@ -11,6 +11,8 @@
     { "expect": { "flow": false, "presses": 1 } },
     { "move": "bob", "to": [1, 0, 6] },
     { "interact": "fountain_button", "who": "bob" },
-    { "expect": { "flow": true, "presses": 2 } }
+    { "expect": { "flow": true, "presses": 2, "fountain": "on" } },
+    { "press": "board", "button": "switch", "who": "alice" },
+    { "expect": { "flow": false, "presses": 3, "fountain": "off" } }
   ]
 }

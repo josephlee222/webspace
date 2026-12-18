@@ -46,7 +46,7 @@ msgstr[1] ""
 msgid "%d rows"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:199
+#: screens/settings/settings_screen.gd:206
 #, c-format
 msgid "%d space · bookmarks are kept"
 msgid_plural "%d spaces · bookmarks are kept"
@@ -173,7 +173,7 @@ msgstr ""
 msgid "BSD-2-Clause or CC0"
 msgstr ""
 
-#: app/commands.gd:13 screens/settings/settings_screen.gd:205 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:38
+#: app/commands.gd:13 screens/settings/settings_screen.gd:212 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:38
 msgid "Back"
 msgstr ""
 
@@ -271,7 +271,7 @@ msgstr ""
 msgid "Choose another file"
 msgstr ""
 
-#: screens/history/history_screen.gd:100 screens/settings/setting_custom_rows.gd:61 screens/settings/setting_custom_rows.gd:77 screens/settings/settings_screen.gd:265
+#: screens/history/history_screen.gd:100 screens/settings/setting_custom_rows.gd:61 screens/settings/setting_custom_rows.gd:77 screens/settings/settings_screen.gd:272
 msgid "Clear"
 msgstr ""
 
@@ -279,7 +279,7 @@ msgstr ""
 msgid "Clear all history"
 msgstr ""
 
-#: screens/history/history_screen.gd:99 screens/settings/settings_screen.gd:264
+#: screens/history/history_screen.gd:99 screens/settings/settings_screen.gd:271
 msgid "Clear all history?"
 msgstr ""
 
@@ -475,7 +475,7 @@ msgstr ""
 msgid "Enter"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:205 hud/space_toolbar.gd:62 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:46
+#: screens/settings/settings_screen.gd:212 hud/space_toolbar.gd:62 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:46
 msgid "Esc"
 msgstr ""
 
@@ -609,7 +609,7 @@ msgstr ""
 msgid "History"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:271
+#: screens/settings/settings_screen.gd:278
 msgid "History cleared"
 msgstr ""
 
@@ -756,7 +756,7 @@ msgstr ""
 msgid "Left trigger"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:86 screens/settings/settings_screen.gd:283
+#: screens/settings/setting_custom_rows.gd:86 screens/settings/settings_screen.gd:290
 msgid "Licences"
 msgstr ""
 
@@ -1119,7 +1119,7 @@ msgstr ""
 msgid "Recent spaces and their pictures are removed from this device."
 msgstr ""
 
-#: screens/settings/settings_screen.gd:264
+#: screens/settings/settings_screen.gd:271
 msgid "Recent spaces and their pictures are removed from this device. Bookmarks are kept."
 msgstr ""
 
@@ -1231,7 +1231,7 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:201
+#: screens/settings/settings_screen.gd:208
 #, c-format
 msgid "Saved identities · %d server"
 msgid_plural "Saved identities · %d servers"
@@ -1274,7 +1274,7 @@ msgstr ""
 msgid "Servers can't tell that you are the same person. Off: one identity everywhere."
 msgstr ""
 
-#: app/commands.gd:20 screens/address/address_model.gd:19 screens/avatar_import/avatar_import_screen.gd:60 screens/settings/settings_screen.gd:206
+#: app/commands.gd:20 screens/address/address_model.gd:19 screens/avatar_import/avatar_import_screen.gd:60 screens/settings/settings_screen.gd:213
 msgid "Settings"
 msgstr ""
 
@@ -1556,7 +1556,7 @@ msgstr ""
 msgid "UI icons"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:95 screens/settings/settings_screen.gd:288
+#: screens/settings/setting_custom_rows.gd:95 screens/settings/settings_screen.gd:295
 msgid "UI kit gallery"
 msgstr ""
 

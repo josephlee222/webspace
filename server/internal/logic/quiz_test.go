@@ -1,3 +1,5 @@
+//go:build samples
+
 package logic
 
 import (
@@ -14,7 +16,10 @@ import (
 // is open. Messages are split as the room splits them (internal/room
 // logic.go): the public changes to everyone, each player's personal panes
 // to that player alone, and Full(id) to an app that joins.
-func TestQuizSendsNoAnswerBeforeTheReveal(t *testing.T) {
+//
+// It reads samples/, so it carries the `samples` build tag: the samples
+// workflow runs it (`build.py test samples`), the server's `go test` doesn't.
+func TestSampleQuizSendsNoAnswerBeforeTheReveal(t *testing.T) {
 	dir := "../../../samples/quiz"
 	if _, err := os.Stat(dir + "/logic.json"); err != nil {
 		t.Fatalf("samples/quiz/logic.json is committed with the sample: %v", err)

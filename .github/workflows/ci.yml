@@ -1,7 +1,7 @@
 name: ci
 
 # Repository-wide checks that apply to every PR. Area-specific build and test
-# jobs live in client.yml and server.yml, each path-filtered; releases in
+# jobs live in client.yml, server.yml and samples.yml, each path-filtered; releases in
 # release.yml.
 
 on:

@@ -53,6 +53,10 @@ type Manifest struct {
 	// Environment is the space's look and physics (gravity, sky, sun, fog,
 	// ...); checked field by field in environment.go.
 	Environment json.RawMessage `json:"environment,omitempty"`
+	// Logic names the space's public logic.json (things, zones,
+	// interactables, panes, sounds). Rules live in logic/, which wsd never
+	// serves (package logic).
+	Logic string `json:"logic,omitempty"`
 }
 
 // DefaultBounds is the room box when space.json has no bounds: 512 m across
@@ -203,6 +207,7 @@ func Validate(dir string) (*Report, error) {
 		}
 	}
 	checkEnvironment(root, m.Environment, rep)
+	checkLogic(root, m, rep)
 	if m.Thumbnail != "" {
 		if tn, err := localPath(m.Thumbnail); err != nil {
 			rep.addf("thumbnail %q: %v", m.Thumbnail, err)

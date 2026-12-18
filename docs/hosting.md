@@ -170,3 +170,7 @@ per_hour = 20        # uploads per person and per client address
 Every upload must hash to its name and fit the phone budget in [avatars.md](avatars.md#what-you-can-import) (8 MB, 32 000 triangles, 4 textures up to 2048 px, 8 materials, 128 bones, 32 spring chains); anything else is refused with the reason. Fetching needs no token: a file is only reachable by a hash that only the people in a room learn, and answers are `Cache-Control: immutable`, so any HTTP cache in front of wsd can keep them. Without `[avatars]`, people wear the default built-in avatar on your server.
 
 In the Docker image the writable folder is `/data`: set `dir = "/data/avatars"` and mount a volume at `/data` to keep the files across deploys (without one, apps upload again after a redeploy).
+
+## Space logic
+
+A space with logic ([logic.md](logic.md)) keeps its rules, private variables and data files in a `logic/` folder inside the space folder. wsd never serves that folder, whatever the spelling of the request (`/plaza/logic/rules.json`, `/plaza/LOGIC/...`, `/plaza/logic./...` all answer 404), so a reverse proxy needs no extra rule. Do not copy `logic/` to a separate static host or CDN in front of wsd: that would publish the answers. `wsd validate` checks the logic files with the rest of the space.

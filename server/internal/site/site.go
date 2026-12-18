@@ -32,6 +32,7 @@ import (
 	"time"
 
 	"github.com/josephlee222/webspace/server/internal/config"
+	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/manifest"
 	"github.com/josephlee222/webspace/server/internal/rootfs"
 	"github.com/josephlee222/webspace/server/internal/static"
@@ -193,7 +194,7 @@ func openSpace(r config.Resolved, key string) (*Space, error) {
 	}
 	return &Space{
 		Space:    r.Space,
-		files:    static.FromFS(root),
+		files:    static.FromFS(root).Hide(logic.RulesDir), // rules and answers stay on the server
 		manifest: manifest.NewSource(root),
 		key:      key,
 	}, nil

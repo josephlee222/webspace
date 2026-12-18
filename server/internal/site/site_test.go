@@ -293,3 +293,34 @@ to = "https://b.example:8443/gallery"
 		t.Errorf("other spaces still served: %s", b)
 	}
 }
+
+// TestLogicFolderIsNeverServed: rules and quiz answers stay on the server,
+// however the path is spelled.
+func TestLogicFolderIsNeverServed(t *testing.T) {
+	data := t.TempDir()
+	testspace.Space(t, data, "plaza", "Plaza")
+	dir := filepath.Join(data, "plaza")
+	if err := os.MkdirAll(filepath.Join(dir, "logic"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{"logic/rules.json", "logic.json", "logical.txt"} {
+		if err := os.WriteFile(filepath.Join(dir, filepath.FromSlash(f)), []byte(`{"secret":1}`), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s := newSite(t, "", data)
+	for _, p := range []string{"/plaza/logic/rules.json", "/plaza/LOGIC/rules.json", "/plaza/Logic/rules.json",
+		"/plaza/./logic/rules.json", "/plaza/x/../logic/rules.json", "/plaza//logic/rules.json",
+		"/plaza/logic./rules.json", "/plaza/logic%20/rules.json", "/plaza/logic%2frules.json",
+		"/plaza/logic::$INDEX_ALLOCATION/rules.json", "/plaza/logic/", "/plaza/logic"} {
+		if res := get(t, s, p, nil); res.StatusCode != http.StatusNotFound {
+			t.Errorf("%s: %d, want 404", p, res.StatusCode)
+		}
+	}
+	// Files that only start with "logic" are ordinary space files.
+	for _, p := range []string{"/plaza/logic.json", "/plaza/logical.txt"} {
+		if res := get(t, s, p, nil); res.StatusCode != http.StatusOK {
+			t.Errorf("%s: %d, want 200", p, res.StatusCode)
+		}
+	}
+}

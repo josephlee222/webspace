@@ -25,6 +25,9 @@ macOS and Linux without bash or make.
                                                   ios, server) plus dist/SHA256SUMS
     python tools/build.py crash-test              force a crash and check the next start
                                                   writes a crash report (plan M6.9)
+    python tools/build.py compat [--old X.Y.Z] [--only old-app|old-server]
+                                                  the last v0.1 app against the new wsd and
+                                                  spaces, and the new app against the old wsd
     python tools/build.py version [--check]       print the app version (VERSION or the tag)
 
 Targets: linux-x64, windows-x64, macos, android-arm64, android-x86_64
@@ -49,9 +52,11 @@ import os
 import platform
 import re
 import shutil
+import socket
 import stat
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import urllib.request
@@ -392,6 +397,154 @@ def cmd_fuzz(seconds: int) -> None:
             for f in corpus.iterdir():
                 shutil.copy2(f, work)
             run(out / "core" / "fuzz" / f"fuzz_{corpus.name}", f"-max_total_time={seconds}", work)
+
+
+# --- compatibility (v0.2 M11.13) --------------------------------------------
+
+# The newest release before v0.2: protocol 2, no logic, no shared avatars.
+# It is what phones run until 0.2.0 ships, so the new wsd and spaces must
+# keep working for it, and the new app must keep working on its wsd.
+COMPAT_OLD = "0.1.6"
+COMPAT_DIR = ROOT / "tools" / "compat"
+# v0.2 load bots in the plaza while the old app is there.
+COMPAT_BOTS = 3
+
+
+def cmd_compat(old: str, only: str | None) -> None:
+    """docs/compatibility.md: serves the new samples (packed, as the hosted
+    servers do) from two servers and runs one test against each.
+
+    old-app: the new wsd, with v0.2 visitors in the plaza (load bots with
+    shared avatars pressing the notice board), and the v0.1 app built from
+    the tag running tools/compat/test_compat_old_app.gd.
+    old-server: the v0.1 wsd built from the tag, and the new app running
+    client/tests/test_compat_old_server.gd."""
+    need("git")
+    need("go")
+    work = BUILD / "compat"
+    work.mkdir(parents=True, exist_ok=True)
+    tag = f"v{old}"
+    old_root = _compat_tree(tag, work / tag)
+    cmd_assets()
+    spaces = work / "spaces"
+    shutil.rmtree(spaces, ignore_errors=True)
+    cmd_pack([], spaces)
+    names = sorted(p.parent.name for p in spaces.glob("*/space.json"))
+    if only in (None, "old-app"):
+        _compat_old_app(old_root, work, spaces, names)
+    if only in (None, "old-server"):
+        old_wsd = work / f"wsd-{old}{EXE}"
+        run("go", "build", "-trimpath", "-o", old_wsd, "./cmd/wsd", cwd=old_root / "server", env={"CGO_ENABLED": "0"})
+        _compat_old_server(old_wsd, work, spaces, names)
+    print(f"compatibility with {tag}: ok")
+
+
+def _compat_tree(tag: str, dest: Path) -> Path:
+    """The tagged sources in dest (kept between runs, with their build/)."""
+    probe = ["git", "rev-parse", "--verify", "-q", f"{tag}^{{commit}}"]
+    found = subprocess.run(probe, cwd=ROOT, capture_output=True, text=True)
+    if found.returncode != 0:
+        shallow = subprocess.run(["git", "rev-parse", "--is-shallow-repository"], cwd=ROOT,
+                                 capture_output=True, text=True).stdout.strip() == "true"
+        run("git", "fetch", "-q", "--no-tags", *(["--depth=1"] if shallow else []), "origin",
+            f"refs/tags/{tag}:refs/tags/{tag}")
+        found = subprocess.run(probe, cwd=ROOT, capture_output=True, text=True)
+    commit = found.stdout.strip()
+    if not commit:
+        sys.exit(f"no tag {tag}")
+    stamp = dest / ".compat-commit"
+    if stamp.exists() and stamp.read_text().strip() == commit:
+        return dest
+    shutil.rmtree(dest, ignore_errors=True)
+    dest.mkdir(parents=True)
+    # LFS files stay pointers, as in a CI checkout (no LFS download).
+    tar = subprocess.run(["git", "archive", "--format=tar", commit], cwd=ROOT, capture_output=True,
+                         env={**os.environ, "GIT_LFS_SKIP_SMUDGE": "1"})
+    if tar.returncode != 0:
+        sys.exit(f"git archive {tag}: {tar.stderr.decode(errors='replace')}")
+    with tarfile.open(fileobj=io.BytesIO(tar.stdout)) as t:
+        t.extractall(dest, filter="data")
+    stamp.write_text(commit + "\n")
+    return dest
+
+
+def _compat_old_app(old_root: Path, work: Path, spaces: Path, names: list[str]) -> None:
+    new_wsd = build_wsd()
+    loadbot = work / ("loadbot" + EXE)
+    run("go", "build", "-o", loadbot, "./tools/loadbot", cwd=ROOT)
+    # The old app first: its build takes minutes, the bots should not wait.
+    run(sys.executable, old_root / "tools" / "build.py", "native", "-t", host_target(), cwd=old_root)
+    port = _free_port()
+    base = f"http://127.0.0.1:{port}"
+    config = work / "wsd-new.toml"
+    config.write_text(
+        f'listen = "127.0.0.1:{port}"\ndata_dir = {json.dumps(str(spaces))}\n'
+        "[realtime]\nmax_conns_per_ip = 64\n"
+        f"[avatars]\nenabled = true\ndir = {json.dumps(str(work / 'avatars'))}\n")
+    shutil.rmtree(work / "avatars", ignore_errors=True)
+    report = work / "old-app.json"
+    report.unlink(missing_ok=True)
+    shutil.copy2(COMPAT_DIR / "test_compat_old_app.gd", old_root / "client" / "tests" / "test_compat_old_app.gd")
+    with open(work / "wsd-new.log", "wb") as log, open(work / "loadbot.log", "wb") as bot_log:
+        wsd = _start_wsd([new_wsd, "serve", "--config", config], base, log)
+        # v0.2 visitors: protocol 3, two shared avatars, logic presses.
+        bots = subprocess.Popen([str(loadbot), "-url", f"{base}/plaza", "-n", str(COMPAT_BOTS), "-avatars", "2",
+                                 "-press", "pane_button:board:switch", "-press-hz", "0.2", "-area", "6",
+                                 "-ramp", "1s", "-d", "30m"], stdout=bot_log, stderr=subprocess.STDOUT)
+        try:
+            run(sys.executable, old_root / "tools" / "build.py", "test", "gut", "--", "-gselect=test_compat_old_app",
+                cwd=old_root, env={"COMPAT_URL": base, "COMPAT_SPACES": ",".join(names),
+                                   "COMPAT_BOTS": str(COMPAT_BOTS), "COMPAT_REPORT": str(report)})
+            if bots.poll() is not None:
+                sys.exit(f"the load bots stopped early: see {bot_log.name}")
+        finally:
+            bots.kill()
+            wsd.kill()
+    _compat_report(report, "the old app's test")
+
+
+def _compat_old_server(old_wsd: Path, work: Path, spaces: Path, names: list[str]) -> None:
+    port = _free_port()
+    base = f"http://127.0.0.1:{port}"
+    report = work / "old-server.json"
+    report.unlink(missing_ok=True)
+    with open(work / "wsd-old.log", "wb") as log:
+        wsd = _start_wsd([old_wsd, "serve", "-dir", spaces, "-listen", f"127.0.0.1:{port}"], base, log)
+        try:
+            os.environ.update({"COMPAT_OLD_URL": base, "COMPAT_SPACES": ",".join(names),
+                               "COMPAT_REPORT": str(report)})
+            test_gut(["-gselect=test_compat_old_server"])
+        finally:
+            wsd.kill()
+    _compat_report(report, "the new app's test")
+
+
+def _compat_report(report: Path, what: str) -> None:
+    """GUT passes when -gselect finds nothing, so each test writes a report."""
+    if not report.exists():
+        sys.exit(f"{what} did not run to the end (no {report.name})")
+    print(f"{what}: {report.read_text().strip()}")
+
+
+def _free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def _start_wsd(cmd: list, base: str, log) -> subprocess.Popen:
+    p = subprocess.Popen([str(c) for c in cmd], stdout=log, stderr=subprocess.STDOUT)
+    direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # never through a proxy
+    for _ in range(100):
+        if p.poll() is not None:
+            sys.exit(f"{cmd[0]} stopped: see {log.name}")
+        try:
+            direct.open(f"{base}/plaza/space.json", timeout=1).read()
+            return p
+        except OSError:
+            time.sleep(0.1)
+    p.kill()
+    sys.exit(f"{cmd[0]} did not answer on {base}")
 
 
 # --- export -----------------------------------------------------------------
@@ -961,7 +1114,7 @@ def cmd_lint() -> None:
     the client's scripts."""
     if not shutil.which("gdlint"):
         sys.exit("gdlint is not on PATH: pip install -r tools/requirements.txt")
-    run("gdlint", ".", cwd=CLIENT)
+    run("gdlint", ".", COMPAT_DIR, cwd=CLIENT)  # the compatibility test runs in an old checkout
     g = godot()
     subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
     run(g, "--headless", "--path", CLIENT, "-s", "res://tests/screens/lint.gd")
@@ -1329,6 +1482,9 @@ def main() -> None:
     c.add_argument("folder", type=Path, nargs="?", default=DIST)
 
     sub.add_parser("crash-test", help="force a crash and check that a crash report follows")
+    cp = sub.add_parser("compat", help="the last v0.1 app vs the new wsd and spaces, the new app vs the old wsd")
+    cp.add_argument("--old", default=COMPAT_OLD, metavar="X.Y.Z", help=f"the old release (default {COMPAT_OLD})")
+    cp.add_argument("--only", choices=["old-app", "old-server"], help="run one direction")
 
     v = sub.add_parser("version", help="print the app version (VERSION, or WEBSPACE_VERSION from a tag)")
     v.add_argument("--check", action="store_true", help="fail if WEBSPACE_VERSION differs from VERSION")
@@ -1386,6 +1542,8 @@ def main() -> None:
             cmd_checksums(args.folder)
         case "crash-test":
             cmd_crash_test()
+        case "compat":
+            cmd_compat(args.old, args.only)
         case "version":
             cmd_version(args.check, args.set, args.bump)
 

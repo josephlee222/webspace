@@ -13,7 +13,7 @@ The run then:
 - waits for main's checks that are still running, and refuses to release if main's latest checks failed (fix or re-run them, then start again);
 - refuses if the new tag already exists;
 - reuses the Windows, Android and iOS libraries that main's checks built from the same sources, and builds only the ones it can't reuse;
-- once every file is built, commits **Release x.y.z** (the new `VERSION`, `client/project.godot` and preset version names) to `main`, tags that commit and publishes the release with notes listing the pull requests merged since the last one.
+- once every file is built, commits **Release x.y.z** (the new `VERSION`, `client/project.godot` and preset version names) to `main`, tags that commit and publishes the release with notes listing the pull requests merged since the last one. When `docs/releases/<version>.md` exists (for example `docs/releases/0.2.0.md`), its text comes first: write one for each minor or major release, in words for people using the app, and merge it before running the release.
 
 If the run fails after the **Release x.y.z** commit reached `main` (it says so in the "Create the release" step), run it again with bump `none`.
 

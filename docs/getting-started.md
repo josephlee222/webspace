@@ -80,6 +80,18 @@ Install the app (Android: the APK from the release; Windows: the zip; iOS: built
 
 A second person who opens the same address joins the same room; you see each other and can chat. Rooms are open by default; `auth = "password"` or `auth = "allowlist"` on a `[[space]]` entry closes one.
 
+## 6. Bring it to life
+
+From version 0.2 a space can do more than stand there. Each of these is optional, and an app or server that doesn't know about it just leaves it out ([compatibility.md](compatibility.md)):
+
+- **Sky.** Add `"skybox": {"preset": "sunset", "horizon": "hills"}` to `environment` in `space.json`. With `"time": {"hour": 10, "cycle_minutes": 30}` inside it, everyone in the room sees the same day pass ([sky.md](sky.md)).
+- **Water and lamps.** In a voxel space, paint with the water and glow colours and add `lights` to `voxspace.json`. Water moves and slows people who wade in it; lamps light up the cubes, at night only if you like ([voxel-spaces.md](voxel-spaces.md)).
+- **Things to press.** Put a `logic.json` next to `space.json` and the rules in `logic/rules.json`. wsd runs them for the whole room: a button that switches a fountain, a door that opens, a score. Try them without the app first with `wsd logic test` ([logic.md](logic.md)). The `logic/` folder is never served, so answers and secrets stay on the server.
+- **Screens and notice boards.** A pane is a flat surface in the space that shows text, pictures, lists, tables and buttons from a small JSON document, and can show the room's live values ([panes.md](panes.md)).
+- **People's own avatars.** Visitors can import a VRM or glTF avatar in Settings > You. To let others in your rooms see it, turn on `[avatars]` in `wsd.toml` ([hosting.md](hosting.md#shared-avatars)); without it, everyone sees the built-in avatars.
+
+The sample quiz room (`samples/quiz`, linked from the gallery's west wall) puts logic, panes, spot lights and sounds together: everyone in the room answers eight questions on a big screen by walking to a coloured column or tapping their phone. Read its `generate.py` and `logic/rules.json` for a full example.
+
 ## Where to go next
 
 | Doc | For |
@@ -89,3 +101,5 @@ A second person who opens the same address joins the same room; you see each oth
 | [hosting.md](hosting.md) | HTTPS, proxies, the admin page |
 | [protocol.md](protocol.md) | What clients and servers exchange (for writing another client or server) |
 | [packing.md](packing.md) | Smaller downloads with meshopt and KTX2 |
+| [sky.md](sky.md), [logic.md](logic.md), [panes.md](panes.md), [avatars.md](avatars.md) | The v0.2 features in full |
+| [compatibility.md](compatibility.md) | What works when apps and servers are on different versions |

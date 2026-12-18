@@ -1,6 +1,8 @@
-# Skies (v0.2)
+# Skies
 
 A space chooses its sky in `space.json` under `environment.skybox`. The app draws it with its own sky shader (`client/runtime/sky/`), so a space downloads nothing for it. A space can also show its own pictures: one panorama, or six cubemap faces.
+
+**For:** space makers choosing a sky, and contributors to the sky shader.
 
 ```json
 "environment": {
@@ -65,5 +67,11 @@ renders a skybox space at those hours as a timed sky shows them (`plaza-lobby-h1
 - `client/runtime/sky/webspace_sky.gdshaderinc`: the shader; `webspace_sky.gdshader` (half resolution), `_quarter` and `_inline` are its variants.
 - `SkyPresets`: the presets, the space's fields on top (`with_space`), the day-and-night blend (`at_hour`) and the shared clock (`hour_at`).
 - `SpaceSky`: one space's sky, its tier settings, and how a look is applied to the shader, the Environment and the sun.
-- `SpaceEnvironment`: builds the SpaceSky from the manifest, ticks it, shows image and cubemap skies, and emits `darkness_changed`: `SpaceLights` turns `night_only` lamps on after dusk (v0.2 M8-B).
+- `SpaceEnvironment`: builds the SpaceSky from the manifest, ticks it, shows image and cubemap skies, and emits `darkness_changed`: `SpaceLights` turns `night_only` lamps on after dusk.
 - Core `Manifest` parses `environment.skybox`; `wsd validate` checks it (`server/internal/space/environment.go`).
+
+## See also
+
+- [authoring.md](authoring.md): the rest of `space.json`
+- [performance.md](performance.md#sky-clientruntimesky): what a sky costs
+- [voxel-spaces.md](voxel-spaces.md): skies in voxel spaces

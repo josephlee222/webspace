@@ -1,6 +1,10 @@
 # Old and new versions together
 
-Apps update on each phone when its owner gets round to it, and servers when their host does. So every version of the app has to work with servers and spaces that are older or newer than itself. This page says what still works when versions differ, and how CI checks it.
+What still works when the app, the server and a space are on different versions, and how CI checks it.
+
+**For:** hosts deciding when to upgrade wsd, and contributors changing the protocol or a file format.
+
+Apps update on each phone when its owner gets round to it, and servers when their host does. So every version of the app has to work with servers and spaces that are older or newer than itself.
 
 ## What works where
 
@@ -44,3 +48,9 @@ It packs the current samples, as the hosted servers serve them, and checks both 
 CI runs it in the `client` workflow's "Compatibility with the last v0.1 release" job. It runs when the protocol, server, runtime, avatars or samples change, and every night. The server and bot logs are uploaded as `compat-logs`. The first build of the old app takes several minutes; after that its own compiler cache (`compat`) makes it quick.
 
 `COMPAT_OLD` in `tools/build.py` names the old release. It is 0.1.6, the newest release before v0.2 and what phones run until 0.2.0 ships. Once 0.2.0 is out, the next minor release should check against it.
+
+## See also
+
+- [releasing.md](releasing.md): how versions are numbered and published
+- [protocol.md](protocol.md#versioning): the version fields clients and servers exchange
+- [realtime.md](realtime.md): the room protocol and its versions

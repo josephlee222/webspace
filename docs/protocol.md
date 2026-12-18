@@ -2,6 +2,8 @@
 
 What a client and a server exchange, for anyone writing another client, another server, or a static host for spaces. Everything is plain HTTPS plus one WebSocket; there is no central service.
 
+**For:** anyone writing another client, another server, or a static host for spaces.
+
 | Part | Transport | Reference |
 | --- | --- | --- |
 | Finding a space and its files | HTTPS GET | this page |
@@ -87,3 +89,9 @@ PUT  /api/avatars/<sha256>     Authorization: Bearer <room session token>; body:
 - Manifest: `format` major version; a server may add fields, and clients ignore fields they don't know.
 - Realtime: every envelope carries the protocol version. The Hello says the client's version in `Hello.protocol` inside an envelope marked 2, and the Welcome answers the version the room speaks (`Welcome.protocol`): v0.2 apps and servers (protocol 3) work with v0.1 ones (2), without space logic. A Hello the server cannot read closes the socket with `Kick{ProtocolMismatch}` and the app asks to be updated. Messages and fields are only ever appended.
 - App: `VERSION` in the repository; release tags are `v<version>`.
+
+## See also
+
+- [realtime.md](realtime.md): sessions, rooms and the WebSocket protocol in full
+- [compatibility.md](compatibility.md): what happens when versions differ
+- [hosting.md](hosting.md): how wsd implements this

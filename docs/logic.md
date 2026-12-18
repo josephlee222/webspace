@@ -2,7 +2,7 @@
 
 Space logic makes a space react: a button that switches the fountain, a door that opens when someone steps on a pad, a quiz with a shared scoreboard. Logic is **rules written as data** ("when this happens, if this holds, do these actions"). The room runs them on the server; visitors' apps never run author code. They send what the visitor did and draw the state the room sends back.
 
-> Status: the engine, the file formats and `wsd logic test` (v0.2 M10-A), rooms that run it and send its state with protocol version 3 (M10-B, [realtime.md](realtime.md#space-logic-protocol-v3)) and the app's side (M10-C, [below](#in-the-app)) are here, with [panes](panes.md) (M11-A). The quiz sample ([samples/quiz](../samples/quiz/README.md), M11-B) is a whole game written this way.
+**For:** space makers adding buttons, doors, scores or games, and contributors to the engine.
 
 ## Two files
 
@@ -265,3 +265,11 @@ A game that must not give its answers away (a quiz, a hidden object) keeps them 
 - A pane's `correct` stays `''` until the reveal; the rules then set it.
 
 `server/internal/logic/quiz_test.go` checks this the way to copy for your own game: it plays every round and searches each message an app would get (split as the room splits them, and the whole state a joining app gets) for the answer, others' picks and private variable names.
+
+## See also
+
+- [panes.md](panes.md): 2D panes that show logic's values and send its button presses
+- [realtime.md](realtime.md#space-logic-protocol-v3): how a room sends logic's state to apps
+- [compatibility.md](compatibility.md#spaces-with-logic-need-wsd-02): why logic needs wsd 0.2
+- [samples/quiz](../samples/quiz/README.md): a whole game written this way
+- [schemas/](schemas/): JSON schemas for editor checking

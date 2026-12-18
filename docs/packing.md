@@ -1,6 +1,8 @@
-# Packing a space (M5.1–M5.3)
+# Packing a space
 
 A space is served as authored, or packed for smaller downloads, less disk and less video memory. Packing is optional: the client opens both.
+
+**For:** space makers and hosts who want smaller downloads.
 
 ```
 python tools/build.py pack path/to/space -o build/packed
@@ -26,9 +28,14 @@ Limits: nodes that carry extensions need unique names (unnamed ones are handled)
 
 ## How the client loads it
 
-`SpaceLoader` reads the GLB's JSON chunk on its worker thread. If the file uses meshopt, core (`webspace::core::glb_decompress`, through `WebspaceGlb`) decodes it into a plain GLB in memory, and Godot imports that. Plain files go straight to Godot. meshoptimizer decodes at several GB/s on desktop CPUs (phone timings come with Gate M5), so it adds little to a load; the packed file is what crosses the network and sits in the cache.
+`SpaceLoader` reads the GLB's JSON chunk on its worker thread. If the file uses meshopt, core (`webspace::core::glb_decompress`, through `WebspaceGlb`) decodes it into a plain GLB in memory, and Godot imports that. Plain files go straight to Godot. meshoptimizer decodes at several GB/s on desktop CPUs (phone timings are in performance.md), so it adds little to a load; the packed file is what crosses the network and sits in the cache.
 
 ## Checks
 
 - CI packs the samples on Linux and Windows, then runs `wsd validate` and the Khronos validator on the packed files.
 - GUT `test_packed_space.gd` loads the packed plaza and compares it with the original: nodes, transforms, mesh bounds, colliders, the portal, and that KTX2 textures decode with mipmaps.
+
+## See also
+
+- [performance.md](performance.md): what packing saves at run time
+- [voxel-spaces.md](voxel-spaces.md), [authoring.md](authoring.md): making the space first

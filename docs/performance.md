@@ -1,6 +1,10 @@
-# Runtime performance (M5.4–M5.7, M5.9)
+# Runtime performance
 
-What the client does to stay at 60 fps on 2020 mid-range phones. Device numbers come from Gate M5 (Pixel 4a 5G, iPhone SE 2, Iris Xe laptop); the figures below come from the GUT tests on a desktop.
+What the app does to stay at 60 fps on 2020 mid-range phones, and what each part costs.
+
+**For:** contributors changing the runtime, and space makers checking a space against the phone budget.
+
+Device numbers come from the reference devices (Pixel 4a 5G, iPhone SE 2, Iris Xe laptop); the figures below come from the GUT tests on a desktop.
 
 ## Chunk streaming (`client/runtime/chunk_streamer.gd`)
 
@@ -49,7 +53,7 @@ Without the phone default, a 90 or 120 Hz phone would aim at its refresh rate, j
 
 **Touch hit test:** a finger-down checks whether a button is under it before the stick takes it. The walk skips hidden subtrees (closed settings, sheets) and clipped containers the finger is outside of, so it looks at a handful of controls in a space instead of every control in the HUD.
 
-The debug menu (`-- --debug-overlay`, F3 or a three-finger tap; see docs/ui.md) shows the render scale, the tier, the cap and the chunk counts on its Performance and Space tabs.
+The debug menu (`-- --debug-overlay`, F3 or a three-finger tap; see [ui-screens.md](ui-screens.md#debug-menu)) shows the render scale, the tier, the cap and the chunk counts on its Performance and Space tabs.
 
 ## Remote avatar LOD (`client/runtime/remote_avatar.gd`)
 
@@ -61,7 +65,7 @@ The debug menu (`-- --debug-overlay`, F3 or a three-finger tap; see docs/ui.md) 
 
 Each change needs 2 m past the edge, so an avatar on the line does not flicker.
 
-## Sky (`client/runtime/sky/`, v0.2 M8)
+## Sky (`client/runtime/sky/`)
 
 The drawn sky's cost per quality tier (cloud pass resolution, sky lighting cubemap, how often a timed sky moves) is in [sky.md](sky.md#cost-on-phones). Budget: under 0.5 ms for the sky on a Pixel 4a 5G at Medium. Clouds drift through a global shader uniform, so they never re-render the lighting cubemap.
 
@@ -70,13 +74,13 @@ The drawn sky's cost per quality tier (cloud pass resolution, sky lighting cubem
 - **Shader baker:** on for the Windows and Android presets, so first frames don't stall on shader compilation. Headless Godot cannot bake, so `build.py export` runs the editor with Vulkan on a virtual display (`xvfb-run` and `mesa-vulkan-drivers` on Linux; CI installs both) and fails if baking did not run. iOS needs Metal shaders, which only a macOS host can bake, so its preset has the baker off. Set `WEBSPACE_NO_BAKE=1` to export without baking.
 - **Texture streaming** (Godot 4.8, experimental): off by default, with a budget of 256 MB on phones and 512 MB on desktop. Turn it on with `-- --texture-streaming=on` (saved in `user://settings.cfg`, used from the next start; `UserSettings` in `client/app/user_settings.gd`).
 
-## Water and lights (`client/runtime/water/`, `client/runtime/lights/`, v0.2 M8)
+## Water and lights (`client/runtime/water/`, `client/runtime/lights/`)
 
 Water is one shader for every renderer: two 64 px normal maps, no screen or depth texture (shore foam comes from the mesh), and a global uniform for the sky shine, which is off on Low. `SpaceWater` checks the avatar against a 4 m grid of water rectangles once per physics frame, and only while the space has water; ripple rings are a pool of 6.
 
 `SpaceLights` animates every lamp in one `_process` call and re-picks the lit ones 4 times a second: the 8 nearest on Low, 16 on Medium, all on High, each faded out by Godot's distance fade (18, 30 and 50 m). Bloom (Environment glow) is on from Medium in spaces with lights, and shadows only on High, for the 2 nearest spots that ask. The Mobile and Compatibility renderers light a mesh with at most 8 point and 8 spot lights, so the voxel kit and `wsd validate` refuse a mesh more lights reach.
 
-## Panes (`client/runtime/panes/`, v0.2 M11)
+## Panes (`client/runtime/panes/`)
 
 A pane on the wall is a quad textured by a `SubViewport` holding its kit view (at most 1024 px a side, 160 dp a metre). The viewport renders only after a change (`UPDATE_ONCE`, twice so wrapped text settles); otherwise it costs nothing per frame.
 
@@ -85,6 +89,12 @@ A pane on the wall is a quad textured by a `SubViewport` holding its kit view (a
 - **Memory**: a 4 x 2.25 m pane at the default 256 px a metre is 1024 x 576 (2.3 MB); a space has at most 16 panes. Pictures are decoded on a worker thread and shrunk to at most 1024 px a side (4 MB), at most 16 kept. Godot's viewport textures have no mipmaps, so far panes shimmer a little; they are frozen beyond 30 m anyway.
 - **Work off the main thread**: documents (64 KB at most) are parsed by the core (`core/pane.cpp`) and pictures decoded on worker threads.
 
-## The quiz room (`samples/quiz`, v0.2 M11-B)
+## The quiz room (`samples/quiz`)
 
 A whole quiz game played by 16 load bots (CI step "Play a quiz game with 16 bots": bot 0 starts it, each bot answers every question once, 1 to 6 s in): 8 questions in about 85 s, 128 answers, the room using 0.04 cores of wsd held to 2 cores, 1.0 KB/s of logic state a bot (budget 2), every bot still at 20 snapshots a second (measured in the cloud sandbox, 2026-12-18). The hall is about 48k triangles in four 16 m chunks with 6 spot lights; its three screen documents share one 7.2 m pane node and only the one showing renders.
+
+## See also
+
+- [packing.md](packing.md): smaller files and textures
+- [android-testing.md](android-testing.md): measuring on real phones
+- [sky.md](sky.md), [panes.md](panes.md), [avatars.md](avatars.md): the features measured here

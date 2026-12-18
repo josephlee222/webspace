@@ -1,6 +1,6 @@
 # loadbot
 
-Headless load-test clients for a `wsd` room (Gate M4). Each bot runs the real
+Headless load-test clients for a `wsd` room. Each bot runs the real
 join flow, walks random paths at walking or running speed (standing still
 part of the time), acks snapshots and pings once a second.
 

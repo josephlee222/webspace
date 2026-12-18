@@ -28,6 +28,8 @@ macOS and Linux without bash or make.
     python tools/build.py compat [--old X.Y.Z] [--only old-app|old-server]
                                                   the last v0.1 app against the new wsd and
                                                   spaces, and the new app against the old wsd
+    python tools/build.py docs                    check the docs (links, index, page template,
+                                                  commands named, VERSIONS.md)
     python tools/build.py vulncheck               known vulnerabilities in the wsd and loadbot builds
     python tools/build.py version [--check]       print the app version (VERSION or the tag)
 
@@ -349,13 +351,16 @@ def test_gut(extra: list[str]) -> None:
 
 
 def test_py() -> None:
-    """unittest for the generator kit (tools/gltfgen/tests) and the packer
-    (tools/pack/tests; its gltfpack test runs when GLTFPACK is set)."""
+    """unittest for the generator kit (tools/gltfgen/tests), the packer
+    (tools/pack/tests; its gltfpack test runs when GLTFPACK is set) and the
+    docs check (tools/tests)."""
     ensure_gltfgen_deps()
     gen = ROOT / "tools" / "gltfgen"
     run(sys.executable, "-m", "unittest", "discover", "-s", gen / "tests", "-t", gen, cwd=gen)
     packer = ROOT / "tools" / "pack"
     run(sys.executable, "-m", "unittest", "discover", "-s", packer / "tests", "-t", packer, cwd=packer)
+    tools = ROOT / "tools"
+    run(sys.executable, "-m", "unittest", "discover", "-s", tools / "tests", "-t", tools, cwd=tools)
 
 
 def test_logic() -> None:
@@ -1067,8 +1072,8 @@ def cmd_portraits(size: int) -> None:
 def cmd_screens(out: Path, update: bool, only: str | None) -> None:
     """Renders every screen fixture state (client/tests/screens) and compares
     each picture with its baseline; writes OUT/report.html. --update copies
-    the new pictures over the baselines instead of failing (UI structure
-    plan, S0; docs/ui.md, Checks)."""
+    the new pictures over the baselines instead of failing (docs/ui.md,
+    Checks)."""
     g = godot()
     cmd_assets()  # the in-space states load the plaza
     subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
@@ -1467,6 +1472,22 @@ def cmd_release_libs() -> None:
 # --- crash reports (plan M6.9) -----------------------------------------------
 
 
+def cmd_docs(commands: set[str]) -> None:
+    """Docs checks (tools/docs_check.py): links, the index, the page template,
+    build.py commands the docs name, and VERSIONS.md against the build files."""
+    spec = importlib.util.spec_from_file_location("docs_check", ROOT / "tools" / "docs_check.py")
+    docs_check = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(docs_check)
+    tool_pins = {"PEBBLE": PEBBLE_VERSION, "govulncheck": GOVULNCHECK_VERSION, "GUT": GUT_VERSION,
+                 "FlatBuffers": FLATC_VERSION, "gltfpack": GLTFPACK_VERSION}
+    problems = docs_check.check(ROOT, commands, tool_pins)
+    for p in problems:
+        print(p)
+    print(f"docs: {len(problems)} problems")
+    if problems:
+        sys.exit(1)
+
+
 def cmd_crash_test() -> None:
     """Gate for M6.9: a forced crash leaves a crash report on the next start.
     Runs the client headless with --crash-test (OS.crash), then once more;
@@ -1580,6 +1601,7 @@ def main() -> None:
     c = sub.add_parser("checksums", help="write SHA256SUMS for a folder of release files")
     c.add_argument("folder", type=Path, nargs="?", default=DIST)
 
+    sub.add_parser("docs", help="check the docs: links, index, page template, commands named, VERSIONS.md")
     sub.add_parser("crash-test", help="force a crash and check that a crash report follows")
     ma = sub.add_parser("main-alert", help="CI: open, update or close the issue for a red workflow on main")
     ma.add_argument("--run-id", required=True, help="the finished workflow run")
@@ -1643,6 +1665,8 @@ def main() -> None:
             cmd_release_libs()
         case "checksums":
             cmd_checksums(args.folder)
+        case "docs":
+            cmd_docs(set(sub.choices))
         case "crash-test":
             cmd_crash_test()
         case "vulncheck":

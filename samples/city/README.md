@@ -1,6 +1,6 @@
-# City (sample space, M5.8)
+# City (sample space)
 
-A heavy sample for Gate M5: a 384 m × 288 m city in 12 streamed chunks of 96 m, each with four blocks of towers, streets, lamps and trees. The base `scene.glb` holds only the ground, three spawn points (`center`, `west`, `north`) and a portal home (`../plaza`).
+A heavy sample for streaming and performance checks: a 384 m × 288 m city in 12 streamed chunks of 96 m, each with four blocks of towers, streets, lamps and trees. The base `scene.glb` holds only the ground, three spawn points (`center`, `west`, `north`) and a portal home (`../plaza`).
 
 | | Generated | Packed (`tools/pack`) |
 | --- | --- | --- |

@@ -2,6 +2,8 @@
 
 Voxel spaces are the default way to make a space: everything is built from small cubes on a grid, with one colour per cube. They look consistent, stay within the phone budget without hand optimising, and need no 3D modelling skills. The samples (plaza, gallery, starter) are voxel spaces.
 
+**For:** space makers: no 3D modelling skills needed.
+
 Other styles (any glTF scene, for example from Blender) still work but are a manual setup: see [authoring.md](authoring.md).
 
 ## Start one
@@ -127,4 +129,9 @@ The build is deterministic: the same source gives the same `scene.glb` on every 
 - `spacegen.py`: `SpaceScene` (layers, colliders, spawns, portals, cameras) and `write_space()`.
 - `voxspace.py`: sources: `load`, `save`, `build`, `export_scene`, `new_space`, `.vox` world files, `auto_boxes`.
 
-See `samples/README.md` and the generators' docstrings for examples.
+## See also
+
+- [samples/README.md](../samples/README.md): the sample spaces, and their generators' docstrings for examples
+- [authoring.md](authoring.md): other styles, by hand
+- [logic.md](logic.md), [panes.md](panes.md), [sky.md](sky.md): what a voxel space can add
+- [packing.md](packing.md): smaller downloads

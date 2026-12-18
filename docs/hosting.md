@@ -1,5 +1,9 @@
 # Hosting wsd
 
+How to run wsd on the internet: HTTPS, reverse proxies, the admin page, what it serves, limits, bans and its optional features.
+
+**For:** hosts running wsd for others to visit.
+
 Clients open public spaces only over `https://`, so a hosted wsd needs a
 certificate. There are three ways to get one; pick the first that fits.
 
@@ -209,3 +213,10 @@ while in the space: on a wsd you run on the same computer it asks
 app keeps it until it quits). The answer holds the room's whole state,
 private variables included, and its last 50 events, so it needs admin access
 like the rest of the API. Without it the page shows what the app was sent.
+
+## See also
+
+- [getting-started.md](getting-started.md): the first ten minutes, from download to a phone
+- [compatibility.md](compatibility.md): upgrading wsd while older apps still visit
+- [realtime.md](realtime.md): sessions, rooms and their limits in detail
+- [releasing.md](releasing.md): where release binaries and images come from

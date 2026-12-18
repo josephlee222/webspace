@@ -2,6 +2,8 @@
 
 A glTF node with the [`OMI_link`](https://github.com/omigroup/gltf-extensions/tree/main/extensions/2.0/OMI_link) extension becomes a walk-through portal.
 
+**For:** space makers linking spaces, and contributors working on deep links.
+
 ```json
 {
   "name": "ToGallery",
@@ -36,3 +38,9 @@ A portal's link is resolved like any web link, so `../gallery` stays on the same
 | iOS | `CFBundleURLTypes` in the preset's additional plist content | `DeepLinkInbox`, filled by `bindings/src/platform/deep_links_ios.mm` from the UIScene/UIApplication callbacks |
 
 `client/platform/deep_links.gd` (`DeepLinks`) hides the differences: the start-up link is `launch_link`, later ones arrive as `opened(url)`. On Windows a link opens a new window when the app is already running (single-instance hand-off is not built yet).
+
+## See also
+
+- [authoring.md](authoring.md): adding `ws:link` portals in Blender
+- [voxel-spaces.md](voxel-spaces.md): portals in `voxspace.json`
+- [protocol.md](protocol.md#addresses): what an address can be

@@ -4,11 +4,11 @@ Sample spaces used by tests, demos and the milestone gates. Each space is a fold
 
 | Space | What it is for |
 | --- | --- |
-| [`plaza/`](plaza/) | M1 offline space, rebuilt in voxels (VX-3): walking, collision, stairs, ramps, spawn points, about 146k triangles. Its north gate is a portal to the gallery |
-| [`gallery/`](gallery/) | M3 second space: rebuilt in voxels (VX-4): an art gallery with a portal back to the plaza, a door to the quiz and a same-space link to its mezzanine, about 60k triangles |
-| [`quiz/`](quiz/) | v0.2 M11-B: a quiz hall off the gallery where everyone in the room plays together, run by space logic (rules, a state machine, server-only questions) with panes for the screen, the scoreboards and each player's answer sheet; about 48k triangles |
+| [`plaza/`](plaza/) | The first space, in voxels: walking, collision, stairs, ramps, spawn points, about 146k triangles. Its north gate is a portal to the gallery |
+| [`gallery/`](gallery/) | The second space, in voxels: an art gallery with a portal back to the plaza, a door to the quiz and a same-space link to its mezzanine, about 60k triangles |
+| [`quiz/`](quiz/) | A quiz hall off the gallery where everyone in the room plays together, run by space logic (rules, a state machine, server-only questions) with panes for the screen, the scoreboards and each player's answer sheet; about 48k triangles |
 | [`starter/`](starter/) | The new-space template (`python tools/build.py new-space samples/starter --title Starter`), built from its voxel source (`voxspace.json` + `voxels/*.vox`) with colliders made from the cubes; about 16k triangles |
-| [`gate/`](gate/) | Two wsd configs that serve plaza and gallery from different servers (Gate M3) |
+| [`gate/`](gate/) | Two wsd configs that serve plaza and gallery from different servers (a portal from one server to another, below) |
 
 Serve them all locally with `cd server && go run ./cmd/wsd serve --dir ../samples`. Generators share `tools/gltfgen/spacegen.py` (`SpaceScene`: meshes per material, OMI colliders, spawn points, OMI_link portals) and `python tools/build.py assets` runs every `samples/*/generate.py` and builds every voxel source (`samples/*/voxspace.json`).
 
@@ -16,7 +16,7 @@ New spaces are voxel spaces ([docs/voxel-spaces.md](../docs/voxel-spaces.md)): a
 
 ## Voxel spaces
 
-The voxel kit in `tools/gltfgen` (voxel plan) builds spaces out of cubes:
+The voxel kit in `tools/gltfgen` builds spaces out of cubes:
 
 - `voxel.py`: a `Palette` of named sRGB colours (material `voxel`, `water` or `glow`) and a `VoxelGrid` filled with brushes (`box`, `cylinder`, `ring`, `ellipsoid` with leafy `holes`, `cone`, `slope`, `extrude` for pictures drawn with characters) and patterns (`bricks`, `planks`, `slabs`, `stripes`, `noise`, `checker`). Integer maths only, so the bytes match on every OS. `downsampled()` makes a coarser copy for far away. `region(p0, p1, mask)` fills any shape you can write as a numpy mask over world positions (`units()` turns metres into the doubled cube units it uses).
 - `voxspace.py`: voxel space sources: `voxspace.json` plus one MagicaVoxel `.vox` per layer, built with `build.py space`; `new_space()` is the starter template, `auto_boxes()` makes colliders from cubes.
@@ -27,7 +27,7 @@ The voxel kit in `tools/gltfgen` (voxel plan) builds spaces out of cubes:
 
 `SpaceScene.view(name, eye, target)` adds a camera for `python tools/build.py shots`, which renders each sample from its cameras with the app's own loader and lighting into `build/shots/`, with the triangles and draw calls of each view (CI attaches them to pull requests that change a sample or the kit). `python tools/build.py test py` runs the kit's tests.
 
-## Gate M3: a portal from one server to another
+## A portal from one server to another
 
 ```
 cd server

@@ -2,6 +2,8 @@
 
 A release is a `v<version>` tag on `main`; `.github/workflows/release.yml` builds and publishes everything from it.
 
+**For:** maintainers who publish a release.
+
 ## From a phone (one tap)
 
 1. On github.com or in the GitHub app: **Actions > release > Run workflow**, branch `main`.
@@ -62,3 +64,9 @@ keytool -genkeypair -v -keystore release.keystore -alias webspace -keyalg RSA -k
 ```
 
 Windows builds are not code-signed yet, so SmartScreen warns on first run. iOS needs an Apple developer account and a Mac for signing and TestFlight.
+
+## See also
+
+- [releases/](releases/): the release notes for each version
+- [compatibility.md](compatibility.md): the checks a new minor release must pass
+- [android-testing.md](android-testing.md): the phone checklist before publishing

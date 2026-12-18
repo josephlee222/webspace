@@ -1,7 +1,11 @@
 # Avatars
 
+How people wear their own avatar: which files the app imports, the budget that keeps phones fast, and how a room shares avatars.
+
+**For:** anyone importing an avatar, hosts who turn on shared avatars, and contributors.
+
 Everyone starts with one of four built-in avatars (Ada, Bo, Cy, Dee:
-`client/avatar/models/generate.py`). Since v0.2 you can also wear your own:
+`client/avatar/models/generate.py`). You can also wear your own:
 **Settings > You > Avatar > Import**.
 
 ## What you can import
@@ -64,7 +68,7 @@ says what to lower. Files packed with `tools/pack` (meshopt, KTX2) work too.
 
 Settings > Avatar stores `custom:<sha256>` for an imported avatar.
 
-## Choices made (v0.2 M9.1)
+## Choices made
 
 - **Our own reader instead of godot-vrm.** The plan's spike was to try
   [godot-vrm](https://github.com/V-Sekai/godot-vrm) at runtime. We read the
@@ -79,7 +83,7 @@ Settings > Avatar stores `custom:<sha256>` for an imported avatar.
   in a room. Baking once at load (about 330 frames of 8 clips) gives plain
   animations; a room full of imported avatars costs what built-in ones do.
 
-## Sharing (v0.2 M9-B)
+## Sharing
 
 There is no central avatar service: each space's own server (wsd) keeps
 the avatars of the people who visit it, when its `wsd.toml` has
@@ -139,3 +143,9 @@ through walk, wave and sit. `test_shared_avatars.gd` runs two people in a
 room on a real wsd with `[avatars]` on; `server/internal/avatars` and
 `cmd/wsd/avatars_test.go` test the server side, and the CI load test runs
 100 bots sharing 10 avatars (`loadbot -avatars 10`).
+
+## See also
+
+- [hosting.md](hosting.md#shared-avatars): turning on `[avatars]` in wsd.toml
+- [protocol.md](protocol.md#shared-avatars): the avatar API for other clients and servers
+- [compatibility.md](compatibility.md): what older apps and servers do with imported avatars

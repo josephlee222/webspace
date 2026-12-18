@@ -1,6 +1,10 @@
 # Host your first space
 
-This takes about 10 minutes: install the server, publish a space, and open it from a phone. You need a computer or small server that stays on, and for phones outside your network, a domain name.
+Host your first space in about 10 minutes: install the server, publish a space, and open it from a phone.
+
+**For:** anyone hosting a space for the first time; no programming needed.
+
+You need a computer or small server that stays on, and for phones outside your network, a domain name.
 
 ## 1. Install wsd
 
@@ -92,7 +96,7 @@ From version 0.2 a space can do more than stand there. Each of these is optional
 
 The sample quiz room (`samples/quiz`, linked from the gallery's west wall) puts logic, panes, spot lights and sounds together: everyone in the room answers eight questions on a big screen by walking to a coloured column or tapping their phone. Read its `generate.py` and `logic/rules.json` for a full example.
 
-## Where to go next
+## See also
 
 | Doc | For |
 | --- | --- |
@@ -101,5 +105,5 @@ The sample quiz room (`samples/quiz`, linked from the gallery's west wall) puts 
 | [hosting.md](hosting.md) | HTTPS, proxies, the admin page |
 | [protocol.md](protocol.md) | What clients and servers exchange (for writing another client or server) |
 | [packing.md](packing.md) | Smaller downloads with meshopt and KTX2 |
-| [sky.md](sky.md), [logic.md](logic.md), [panes.md](panes.md), [avatars.md](avatars.md) | The v0.2 features in full |
+| [sky.md](sky.md), [logic.md](logic.md), [panes.md](panes.md), [avatars.md](avatars.md) | Skies, rules and games, 2D panes, imported avatars |
 | [compatibility.md](compatibility.md) | What works when apps and servers are on different versions |

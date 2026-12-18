@@ -1,6 +1,6 @@
 # Pinned versions
 
-Every toolchain and dependency version used by the project. Upgrade only in a dedicated PR that changes this file and the matching build file in the same commit.
+Every toolchain and dependency version used by the project. Upgrade only in a dedicated PR that changes this file and the matching build file in the same commit; `python tools/build.py docs` fails when the two disagree. Dependabot opens those PRs weekly for GitHub Actions, Go modules, npm and pip.
 
 | Area | Tool / library | Pinned version | Where it is set |
 | --- | --- | --- | --- |
@@ -15,18 +15,25 @@ Every toolchain and dependency version used by the project. Upgrade only in a de
 | Android | JDK, build-tools | 17, 36.1.0 | CI |
 | Android | min SDK / target SDK | 24 / 36 (Godot 4.8 template defaults; raising min SDK needs a Gradle build) | Godot export template |
 | iOS | min version | 16.0 | `client/export_presets.cfg`, CMake preset |
-| Samples | Python (generators, stdlib only) | 3.10+ (CI 3.13) | `samples/*/generate.py`, `.github/workflows/server.yml` |
-| Samples | Khronos glTF validator | 2.0.0-dev.3.10 | `tools/gltf-validate/package.json` |
+| Samples and tools | Python | 3.10+ (CI 3.13; Docker images `python:3.15-slim`) | `samples/*/generate.py`, `.github/workflows/`, `deploy/*Dockerfile` |
+| Voxel kit | numpy | 2.5.5 (sample bytes depend on it) | `tools/gltfgen/requirements.txt` |
+| GDScript lint | gdtoolkit (gdlint) | 4.8.0 | `tools/requirements.txt` |
+| Samples | Khronos glTF validator (`gltf-validator`) | 2.0.0-dev.3.10 | `tools/gltf-validate/package.json` |
 | Server | Go | 1.27, toolchain go1.27.5 (raise the patch when `build.py vulncheck` finds a standard-library advisory) | `toolchain` in `server/go.mod`, `proto/go/go.mod`, `tools/loadbot/go.mod`, `go.work`; `golang:1.27.5` in `deploy/*Dockerfile`, `server/Dockerfile`; CI reads `server/go.mod` |
 | Server checks | govulncheck | v1.11.0 | `tools/build.py` (`GOVULNCHECK_VERSION`) |
 | Protocol | FlatBuffers (`flatc` + runtime libs) | v26.12.11 | `tools/build.py`, `proto/go.mod`, CMake |
-| Mesh decode (M5) | meshoptimizer (decoder sources only) | v1.3 (commit 9e1f07b) | `client/native/core/CMakeLists.txt` |
-| Space packing (M5) | gltfpack (release binaries, sha256-pinned) | 1.3 | `tools/build.py` |
-| City image (M5) | gltfpack built from source: meshoptimizer 9e1f07b + zeux/basis_universal 88e813c | 1.3 | `deploy/city.Dockerfile` |
-| UI font (M6) | Varela Round (SIL OFL 1.1), from google/fonts `ofl/varelaround`, sha256 e1e47eb6… | 2023 release | `client/ui/fonts/` |
-| UI icons (M6) | Lucide (ISC), copied from `lucide-static` | 1.93.0 | `client/ui/icons/`, `client/ui/icons.gd` |
-| Server HTTPS (M6) | golang.org/x/crypto (acme/autocert) | v0.62.0 | `server/go.mod` |
-| ACME test CA (M6) | Pebble, built with `go install` | v2.8.0 | `tools/build.py` (`PEBBLE_VERSION`) |
+| Mesh decode | meshoptimizer (decoder sources only) | v1.3 (commit 9e1f07b) | `client/native/core/CMakeLists.txt` |
+| Space packing | gltfpack (release binaries, sha256-pinned) | 1.3 | `tools/build.py` |
+| City image | gltfpack built from source: meshoptimizer 9e1f07b + zeux/basis_universal 88e813c | 1.3 | `deploy/city.Dockerfile` |
+| UI font | Varela Round (SIL OFL 1.1), from google/fonts `ofl/varelaround`, sha256 e1e47eb6… | 2023 release | `client/ui/fonts/` |
+| UI icons | Lucide (ISC), copied from `lucide-static` | 1.93.0 | `client/ui/icons/`, `client/ui/icons.gd` |
+| Server HTTPS | golang.org/x/crypto (acme/autocert) | v0.62.0 | `server/go.mod` |
+| ACME test CA | Pebble, built with `go install` | v2.8.0 | `tools/build.py` (`PEBBLE_VERSION`) |
 | Crypto | Monocypher | 4.0.2 | `client/native/core/CMakeLists.txt` |
+| Native JSON | yyjson | 0.13.0 (commit 138b4a7) | `client/native/core/CMakeLists.txt` |
+| Server WebSocket | github.com/coder/websocket | v1.8.16 | `server/go.mod`, `tools/loadbot/go.mod` |
+| Server config | github.com/BurntSushi/toml | v1.6.0 | `server/go.mod` |
+| Server HTTP | golang.org/x/net, golang.org/x/text (indirect) | v0.65.0, v0.45.0 | `server/go.mod` |
 | CI runners | GitHub Actions | `ubuntu-24.04`, `windows-2025`, `macos-15` | `.github/workflows/` |
 | CI lint | actionlint | v1.7.12 | `.github/workflows/ci.yml` (`ACTIONLINT_VERSION`) |
+| CI compiler cache | sccache | 0.21.0 | `.github/actions/setup-sccache/action.yml` (`VERSION`) |

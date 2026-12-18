@@ -18,7 +18,7 @@ env:
 
 jobs:
   lint:
-    name: Lint (workflows, shell, C++ format)
+    name: Lint (workflows, shell, C++ format, docs)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -40,6 +40,8 @@ jobs:
         run: ~/go/bin/actionlint -color
       - name: tools/build.py compiles and parses its arguments
         run: python3 -m py_compile tools/build.py && python3 tools/build.py --help > /dev/null
+      - name: Docs (links, index, page template, commands, VERSIONS.md)
+        run: python3 tools/build.py docs
       - name: shellcheck
         run: git ls-files -z '*.sh' | xargs -0 -r shellcheck
       - name: clang-format (excludes generated code)

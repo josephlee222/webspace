@@ -10,7 +10,7 @@ extends RefCounted
 ##
 ## To add a setting: a key constant here, an entry in SettingsSchema
 ## (default, section, row), and `Settings.on(key, ...)` in the code that
-## uses it (docs/ui.md, Settings).
+## uses it (docs/ui-screens.md, Settings).
 
 const PATH := "user://settings.cfg"
 const TEXTURE_STREAMING := "rendering/textures/streaming/enabled"

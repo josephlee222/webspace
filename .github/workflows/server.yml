@@ -5,7 +5,7 @@ name: server
 
 on:
   pull_request:
-    paths: &paths ["server/**", "proto/**", "tools/loadbot/**", "tools/build.py", "tools/gltfgen/**", "tools/gltf-validate/**", "tools/pack/**", "deploy/**", "samples/**", "client/avatar/models/**", "go.work", ".github/workflows/server.yml"]
+    paths: &paths ["server/**", "proto/**", "tools/loadbot/**", "tools/build.py", "tools/gltfgen/**", "tools/gltf-validate/**", "tools/pack/**", "tools/tests/**", "tools/docs_check.py", "deploy/**", "samples/**", "client/avatar/models/**", "go.work", ".github/workflows/server.yml"]
   push:
     branches: [main]
     paths: *paths

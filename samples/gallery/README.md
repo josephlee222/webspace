@@ -1,6 +1,6 @@
 # gallery
 
-The second sample space (build plan M3.7), rebuilt in voxels (VX-4): a 16 x 30 m art gallery with a mezzanine.
+The second sample space, in voxels: a 16 x 30 m art gallery with a mezzanine.
 
 `generate.py` is the source of truth. It fills a 0.125 m voxel grid with the kit in `tools/gltfgen` (`voxel.py`, `voxmesh.py`, `voxfont.py`; needs numpy, which `python tools/build.py assets` installs) and writes `scene.glb` and `space.json`. The `.glb` is not committed. The output is byte-identical on every OS (integer maths, pinned numpy), so the committed `space.json` carries the scene's sha256.
 
@@ -15,9 +15,9 @@ cd server && go run ./cmd/wsd validate ../samples/gallery
 
 | Feature | Where | Used by |
 | --- | --- | --- |
-| Portal `plaza_gate` → `../plaza#gallery_door` | south end, under a PLAZA sign, facing into the hall | M3 cross-space travel and Back |
+| Portal `plaza_gate` → `../plaza#gallery_door` | south end, under a PLAZA sign, facing into the hall | cross-space travel and Back |
 | Spawn `entrance` (default), spawn `mezzanine` | in front of the portal; on the deck | arrival, `#fragment` spawns |
-| Portal `quiz_gate` → `../quiz#entrance` (a doorway), spawn `quiz_door` | west wall, under a QUIZ sign, in place of one painting | the quiz sample (v0.2 M11.9); the quiz's way back lands at the spawn |
+| Portal `quiz_gate` → `../quiz#entrance` (a doorway), spawn `quiz_door` | west wall, under a QUIZ sign, in place of one painting | the quiz sample; the quiz's way back lands at the spawn |
 | Floor pad `mezzanine_pad` → `#mezzanine` | glowing disc in the floor, north-west | same-space link: teleports, no card |
 | Mezzanine (2.5 m) with 10 stairs of 0.25 m | north end, stairs on the east side | collision, step height (`test_gallery_sample.gd`) |
 | Eleven generated voxel paintings with frames, plaques and lamps | long walls and under the deck | look |

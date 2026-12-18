@@ -48,6 +48,8 @@ func _init() -> void:
 func _ready() -> void:
 	set_process_unhandled_key_input(interactive)
 	model.changed.connect(refresh)
+	if interactive:
+		InputMode.changed.connect(_on_input_mode)  # key hints come and go
 	refresh()
 
 
@@ -59,6 +61,10 @@ func refresh() -> void:
 	for u in _updaters:
 		u.call()
 	tick()
+
+
+func _on_input_mode(_kind: int) -> void:
+	refresh()
 
 
 ## Moves countdowns and slides on (four times a second while shown).

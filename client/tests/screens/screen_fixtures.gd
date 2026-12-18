@@ -401,6 +401,8 @@ func _pane_space(personal: bool) -> Node:
 	for pane: String in {"quiz": QUIZ_PANE, "mine": MINE_PANE}:
 		var doc: Dictionary = QUIZ_PANE if pane == "quiz" else MINE_PANE
 		panes.put_document(pane, SpacePanes.parse_document(JSON.stringify(doc).to_utf8_buffer()).get("document", {}))
+	# Key hints on desktop, none on touch phones (held, so every run matches).
+	InputMode.current = InputMode.Kind.TOUCH if Ui.is_compact(main.get_viewport()) else InputMode.Kind.MOUSE
 	var app_panes: AppPanes = main.hud_controller.panes
 	app_panes.model("quiz").clock = func() -> int: return 1_000  # 12 s left on every run
 	var me := {answer = "Mars"} if not personal else {}

@@ -182,7 +182,7 @@ jobs:
       - name: GUT tests
         env:
           RECORD: ${{ github.event_name == 'schedule' && '--record-durations' || '' }}
-        run: python3 tools/build.py test gut --shards 3 $RECORD
+        run: python3 tools/build.py test gut --shards 3 ${RECORD:+"$RECORD"}
       - name: Upload GUT report
         if: ${{ !cancelled() }}
         continue-on-error: true  # diagnostics only; the service sometimes times out

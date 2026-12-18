@@ -401,7 +401,8 @@ def test_gut(extra: list[str], shards: int = 1, shard: tuple[int, int] | None = 
         if shard or shards > 1:
             print("test: -gselect/-gtest/-gdir given, so one process runs them")
         report = GUT_OUT / "shard-1.xml"
-        run(*base, *([] if picked else ["-gdir=res://tests", "-ginclude_subdirs"]),
+        own_list = any(a.startswith(("-gtest", "-gdir")) for a in extra)  # -gselect filters -gdir
+        run(*base, *([] if own_list else ["-gdir=res://tests", "-ginclude_subdirs"]),
             f"-gjunit_xml_file={report}", *extra, env={"WSD_BIN": wsd})
         _gut_report([report], record)
         return

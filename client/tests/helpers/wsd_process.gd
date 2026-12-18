@@ -7,6 +7,8 @@ extends RefCounted
 ##   if wsd.start({"room/space.json": "...", "room/scene.glb": bytes}): ...
 ##   wsd.stop()  # in after_all
 
+const FreePorts := preload("res://tests/helpers/free_ports.gd")
+
 var port := 0
 var data := ""
 var pid := -1
@@ -59,12 +61,7 @@ func manifest(space: String) -> Dictionary:
 
 
 static func _free_port() -> int:
-	var s := TCPServer.new()
-	for p in range(19300, 19500):
-		if s.listen(p, "127.0.0.1") == OK:
-			s.stop()
-			return p
-	return 0
+	return FreePorts.pick(19300)
 
 
 static func _remove_dir(path: String) -> void:

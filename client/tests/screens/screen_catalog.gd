@@ -4,13 +4,15 @@ extends Node
 ## each picture with the committed baseline.
 ##
 ##     godot --path client --rendering-driver opengl3 res://tests/screens/catalog.tscn \
-##         -- --out=DIR [--baseline=DIR] [--only=TEXT]
+##         -- --out=DIR [--baseline=DIR] [--only=TEXT] [--shard=K/N]
 ##
 ## writes DIR/shots/<name>.png, DIR/diff/<name>.png for pictures that
 ## changed, and DIR/results.json; quits with 1 if any picture changed, is
-## new, or has no picture any more. `python tools/build.py screens` runs it
-## under xvfb, writes the HTML report and, with --update, copies the new
-## pictures over the baselines.
+## new, or has no picture any more. With --shard=K/N it takes every Nth
+## state from the Kth, writes DIR/results-K.json and leaves the check for
+## baselines no state renders to `python tools/build.py screens`, which runs
+## the shards in parallel under xvfb, merges them, writes the HTML report
+## and, with --update, copies the new pictures over the baselines.
 
 ## A pixel counts as changed when a channel moves more than this (0-255),
 ## so tiny anti-aliasing differences between Mesa versions don't.
@@ -24,6 +26,8 @@ const SETTLE_S := 0.6
 var _out := ""
 var _baseline := ""
 var _only := ""
+var _shard := 0  # 1-based, 0 = every state
+var _shards := 1
 var _settings := ""
 var _places := ""
 
@@ -34,6 +38,10 @@ func _ready() -> void:
 	if _baseline == "":
 		_baseline = ProjectSettings.globalize_path(BASELINE)
 	_only = _arg("only")
+	var shard := _arg("shard").split("/")
+	if shard.size() == 2 and shard[0].is_valid_int() and shard[1].is_valid_int():
+		_shard = clampi(shard[0].to_int(), 1, maxi(shard[1].to_int(), 1))
+		_shards = maxi(shard[1].to_int(), 1)
 	if _out == "":
 		push_error("screen catalog: pass -- --out=DIR")
 		get_tree().quit(2)
@@ -61,7 +69,11 @@ func _run() -> void:
 	var results: Array[Dictionary] = []
 	var made := {}
 	var failed := 0
+	var index := -1
 	for shot: Dictionary in ScreenFixtures.shots():
+		index += 1
+		if _shard > 0 and index % _shards != _shard - 1:
+			continue
 		if _only != "" and not (shot.name as String).contains(_only):
 			continue
 		var t0 := Time.get_ticks_msec()
@@ -72,13 +84,14 @@ func _run() -> void:
 			failed += 1
 		print("%-56s %-8s %5d ms%s" % [shot.name, r.status, Time.get_ticks_msec() - t0,
 			(" %.3f%% changed" % (r.changed * 100.0)) if r.status == "changed" else ""])
-	if _only == "" and DirAccess.dir_exists_absolute(_baseline):
+	if _only == "" and _shard == 0 and DirAccess.dir_exists_absolute(_baseline):
 		for f in DirAccess.get_files_at(_baseline):
 			if f.ends_with(".png") and not made.has(f.get_basename()):
 				results.append({name = f.get_basename(), status = "missing", changed = 0.0, audit = []})
 				failed += 1
 				print("%-60s missing (no fixture renders it any more)" % f.get_basename())
-	var f := FileAccess.open(_out.path_join("results.json"), FileAccess.WRITE)
+	var file := "results-%d.json" % _shard if _shard > 0 else "results.json"
+	var f := FileAccess.open(_out.path_join(file), FileAccess.WRITE)
 	f.store_string(JSON.stringify({
 		channel_tolerance = CHANNEL_TOLERANCE, max_changed = MAX_CHANGED, results = results,
 	}, "\t"))
@@ -100,6 +113,12 @@ func _take(shot: Dictionary) -> Dictionary:
 	get_window().size = dp
 	get_tree().root.content_scale_size = dp
 	await _frames(2)
+	# Input mode is global: without this a state showed whatever the state
+	# before it left (key hints, the composer bar), so a picture depended on
+	# the order. Phones start on touch, larger windows on the mouse; a
+	# fixture can still pick another mode.
+	InputMode.current = InputMode.Kind.TOUCH if Ui.is_compact(get_viewport()) else InputMode.Kind.MOUSE
+	InputMode.keys_or_pad_seen = false
 	var fixtures := ScreenFixtures.new(self, _settings, _places)
 	var main: Node = await fixtures.build(shot.state)
 	# The start page turns on low-processor mode, which only draws when

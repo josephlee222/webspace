@@ -4,6 +4,7 @@ extends GutTest
 ## The room tests run against a real wsd: set WSD_BIN to its path (CI builds
 ## it). Without it they are skipped, and the unit tests still run.
 
+const FreePorts := preload("res://tests/helpers/free_ports.gd")
 const GlbBuilder := preload("res://tests/helpers/glb_builder.gd")
 
 var _wsd_pid := -1
@@ -258,12 +259,7 @@ func _until(cond: Callable, seconds: float) -> void:
 
 
 static func _free_port() -> int:
-	var s := TCPServer.new()
-	for p in range(18900, 19100):
-		if s.listen(p, "127.0.0.1") == OK:
-			s.stop()
-			return p
-	return 0
+	return FreePorts.pick(18900)
 
 
 static func _remove_dir(path: String) -> void:

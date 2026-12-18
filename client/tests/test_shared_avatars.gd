@@ -4,6 +4,7 @@ extends GutTest
 ## The room test runs against a real wsd with [avatars] on (WSD_BIN, as in
 ## test_presence.gd); the rest are unit tests.
 
+const FreePorts := preload("res://tests/helpers/free_ports.gd")
 const GlbBuilder := preload("res://tests/helpers/glb_builder.gd")
 const FIXTURES := "res://tests/fixtures/avatars"
 
@@ -314,12 +315,7 @@ static func _sha256(bytes: PackedByteArray) -> String:
 
 
 static func _free_port() -> int:
-	var s := TCPServer.new()
-	for p in range(19100, 19300):
-		if s.listen(p, "127.0.0.1") == OK:
-			s.stop()
-			return p
-	return 0
+	return FreePorts.pick(19100)
 
 
 static func _remove_dir(path: String) -> void:

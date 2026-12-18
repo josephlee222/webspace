@@ -41,6 +41,12 @@ var fit_to: Control:
 			c.minimum_size_changed.connect(refit)
 ## Widest a bottom sheet gets, in dp (0: the whole width); it centres.
 @export var bottom_max_width := 0.0
+## A dimmed layer behind the sheet that closes it on a tap (v0.3 D4): for a
+## sheet over a page (history over the start page). Off for side panels
+## beside the world, which stays in view.
+var use_scrim := false
+## The scrim (made on first open with use_scrim), or null.
+var scrim: ColorRect
 
 var header: SheetHeader
 var title_label: Label
@@ -92,6 +98,11 @@ func is_open() -> bool:
 func open() -> void:
 	_closing = false
 	_place()
+	if use_scrim:
+		_ensure_scrim()
+		Motion.show(scrim, Motion.Kind.FADE, Motion.FAST)
+	elif scrim:
+		scrim.visible = false
 	Motion.show(self, _motion())
 
 
@@ -99,8 +110,41 @@ func close() -> void:
 	if not is_open():
 		return
 	_closing = true
+	_hide_scrim()
 	Motion.hide(self, _motion())
 	closed.emit()
+
+
+func _hide_scrim() -> void:
+	if scrim and scrim.visible:
+		Motion.hide(scrim, Motion.Kind.FADE, Motion.FAST)
+
+
+## The scrim sits just under the sheet in its parent.
+func _ensure_scrim() -> void:
+	if scrim or get_parent() == null:
+		return
+	scrim = ColorRect.new()
+	scrim.name = "%sScrim" % name
+	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	scrim.visible = false
+	scrim.gui_input.connect(_on_scrim_input)
+	get_parent().add_child(scrim)
+	get_parent().move_child(scrim, get_index())
+	Ui.bleed(scrim)
+	Bind.on(scrim, Ui.colors_changed, _color_scrim)
+	_color_scrim()
+
+
+func _color_scrim() -> void:
+	scrim.color = Ui.color(&"scrim")
+
+
+func _on_scrim_input(event: InputEvent) -> void:
+	var press := (event is InputEventMouseButton or event is InputEventScreenTouch) and event.is_pressed()
+	if press and is_open():
+		scrim.accept_event()
+		close()
 
 
 ## Drag to dismiss (DragDismiss, through TouchScroller): the way that
@@ -131,6 +175,7 @@ func drag_released(shift: Vector2, velocity: Vector2) -> void:
 	DragDismiss.release(self, dir, along, speed, close_it)
 	if close_it:
 		_closing = true
+		_hide_scrim()
 		closed.emit()
 
 

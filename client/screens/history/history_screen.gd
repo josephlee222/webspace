@@ -70,6 +70,9 @@ func present() -> void:
 	var left := Ui.is_compact(get_viewport()) and window.x > window.y
 	sheet.edge = Sheet.Edge.LEFT if left else Sheet.Edge.AUTO
 	sheet.side_width = UiTokens.SIDE_SHEET if left else SIDE_DP
+	# Over a page (the start page, a sheet on a phone) the rest dims; the
+	# left panel in a space keeps the world in view.
+	sheet.use_scrim = not left
 	sheet.open()
 
 

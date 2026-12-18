@@ -103,7 +103,7 @@ msgstr ""
 msgid "About this avatar"
 msgstr ""
 
-#: screens/address/address_screen.gd:38 screens/site/site_screen.gd:52 screens/site/site_screen.gd:55 screens/start/start_screen.gd:55
+#: screens/address/address_screen.gd:42 screens/site/site_screen.gd:52 screens/site/site_screen.gd:55 screens/start/start_screen.gd:67
 msgid "Address"
 msgstr ""
 
@@ -189,7 +189,7 @@ msgstr ""
 msgid "Bookmark added"
 msgstr ""
 
-#: screens/start/start_screen.gd:216 hud/browser_shell.gd:122
+#: screens/start/start_screen.gd:280 hud/browser_shell.gd:122
 msgid "Bookmark removed"
 msgstr ""
 
@@ -197,7 +197,7 @@ msgstr ""
 msgid "Bookmark this space"
 msgstr ""
 
-#: screens/start/start_screen.gd:61
+#: screens/start/start_screen.gd:73
 msgid "Bookmarks"
 msgstr ""
 
@@ -205,7 +205,7 @@ msgstr ""
 msgid "Box"
 msgstr ""
 
-#: screens/shortcuts/shortcuts_screen.gd:48
+#: screens/shortcuts/shortcuts_screen.gd:53
 msgid "Browsing"
 msgstr ""
 
@@ -217,7 +217,7 @@ msgstr ""
 msgid "Can't reach the server"
 msgstr ""
 
-#: screens/address/address_screen.gd:45 screens/start/start_screen.gd:226 ui/kit/dialog.gd:45
+#: screens/address/address_screen.gd:49 screens/start/start_screen.gd:290 ui/kit/dialog.gd:45
 msgid "Cancel"
 msgstr ""
 
@@ -247,7 +247,7 @@ msgstr ""
 msgid "Chat history"
 msgstr ""
 
-#: hud/chat/chat_composer.gd:46 hud/chat/chat_history.gd:43 hud/chat/chat_log.gd:45
+#: hud/chat/chat_composer.gd:46 hud/chat/chat_history.gd:43 hud/chat/chat_log.gd:56
 msgid "Chat message"
 msgstr ""
 
@@ -271,7 +271,7 @@ msgstr ""
 msgid "Choose another file"
 msgstr ""
 
-#: screens/history/history_screen.gd:100 screens/settings/setting_custom_rows.gd:61 screens/settings/setting_custom_rows.gd:77 screens/settings/settings_screen.gd:272
+#: screens/history/history_screen.gd:103 screens/settings/setting_custom_rows.gd:61 screens/settings/setting_custom_rows.gd:77 screens/settings/settings_screen.gd:272
 msgid "Clear"
 msgstr ""
 
@@ -279,7 +279,7 @@ msgstr ""
 msgid "Clear all history"
 msgstr ""
 
-#: screens/history/history_screen.gd:99 screens/settings/settings_screen.gd:271
+#: screens/history/history_screen.gd:102 screens/settings/settings_screen.gd:271
 msgid "Clear all history?"
 msgstr ""
 
@@ -348,6 +348,14 @@ msgstr ""
 
 #: hud/room_model.gd:64
 msgid "Connection lost · reconnecting…"
+msgstr ""
+
+#: screens/start/start_screen.gd:323
+msgid "Continue"
+msgstr ""
+
+#: screens/start/start_screen.gd:117 screens/start/start_screen.gd:323
+msgid "Continue where you left off"
 msgstr ""
 
 #: app/settings_schema.gd:31 app/settings_schema.gd:71 app/settings_schema.gd:73 app/settings_schema.gd:75
@@ -471,7 +479,7 @@ msgstr ""
 msgid "Edit address"
 msgstr ""
 
-#: hud/chat/chat_log.gd:55
+#: hud/chat/chat_log.gd:66
 msgid "Enter"
 msgstr ""
 
@@ -684,7 +692,7 @@ msgstr[1] ""
 msgid "Jul"
 msgstr ""
 
-#: app/hud_controller.gd:43 input/input_remap.gd:26
+#: app/hud_controller.gd:47 input/input_remap.gd:26
 msgid "Jump"
 msgstr ""
 
@@ -708,7 +716,7 @@ msgstr ""
 msgid "Keyboard and controller"
 msgstr ""
 
-#: app/commands.gd:25 screens/shortcuts/shortcuts_screen.gd:57
+#: app/commands.gd:25 screens/shortcuts/shortcuts_screen.gd:64
 msgid "Keyboard shortcuts"
 msgstr ""
 
@@ -873,11 +881,11 @@ msgstr ""
 msgid "Move right"
 msgstr ""
 
-#: app/hud_controller.gd:58
+#: app/hud_controller.gd:62
 msgid "Move: touch anywhere on the left"
 msgstr ""
 
-#: screens/shortcuts/shortcuts_screen.gd:48
+#: screens/shortcuts/shortcuts_screen.gd:53
 msgid "Moving"
 msgstr ""
 
@@ -889,7 +897,7 @@ msgstr ""
 msgid "Muted"
 msgstr ""
 
-#: screens/avatar_import/avatar_import_screen.gd:69 screens/start/start_screen.gd:225
+#: screens/avatar_import/avatar_import_screen.gd:69 screens/start/start_screen.gd:289
 msgid "Name"
 msgstr ""
 
@@ -909,7 +917,7 @@ msgstr ""
 msgid "Next tab"
 msgstr ""
 
-#: screens/history/history_screen.gd:48 screens/history/history_screen.gd:91
+#: screens/history/history_screen.gd:48 screens/history/history_screen.gd:94
 msgid "No history yet"
 msgstr ""
 
@@ -921,7 +929,7 @@ msgstr ""
 msgid "No room: you are on your own here"
 msgstr ""
 
-#: screens/start/start_screen.gd:64
+#: screens/start/start_screen.gd:76
 msgid "No spaces yet"
 msgstr ""
 
@@ -933,11 +941,11 @@ msgstr ""
 msgid "Not secure"
 msgstr ""
 
-#: screens/history/history_screen.gd:93
+#: screens/history/history_screen.gd:96
 msgid "Nothing found"
 msgstr ""
 
-#: screens/history/history_screen.gd:93
+#: screens/history/history_screen.gd:96
 #, c-format
 msgid "Nothing matches “%s”."
 msgstr ""
@@ -982,7 +990,7 @@ msgstr ""
 msgid "On mobile data, spaces over 20 MB show their size first"
 msgstr ""
 
-#: app/app_panes.gd:50 screens/history/history_screen.gd:116 screens/start/start_screen.gd:58 screens/start/start_screen.gd:194
+#: app/app_panes.gd:50 screens/history/history_screen.gd:119 screens/start/start_screen.gd:70 screens/start/start_screen.gd:124
 msgid "Open"
 msgstr ""
 
@@ -1079,7 +1087,7 @@ msgstr ""
 msgid "Press Back again to leave"
 msgstr ""
 
-#: hud/chat/chat_log.gd:115
+#: hud/chat/chat_log.gd:127
 msgid "Press Enter to chat"
 msgstr ""
 
@@ -1111,11 +1119,11 @@ msgstr ""
 msgid "Realtime protocol"
 msgstr ""
 
-#: screens/start/start_screen.gd:65
+#: screens/start/start_screen.gd:77
 msgid "Recent"
 msgstr ""
 
-#: screens/history/history_screen.gd:99
+#: screens/history/history_screen.gd:102
 msgid "Recent spaces and their pictures are removed from this device."
 msgstr ""
 
@@ -1135,23 +1143,23 @@ msgstr ""
 msgid "Reload"
 msgstr ""
 
-#: screens/menu/menu_model.gd:67 screens/start/start_screen.gd:197 hud/space_toolbar.gd:127
+#: screens/menu/menu_model.gd:67 screens/start/start_screen.gd:261 hud/space_toolbar.gd:127
 msgid "Remove bookmark"
 msgstr ""
 
-#: screens/history/history_screen.gd:117 screens/history/history_screen.gd:126 screens/history/history_screen.gd:129 screens/start/start_screen.gd:199
+#: screens/history/history_screen.gd:120 screens/history/history_screen.gd:129 screens/history/history_screen.gd:132 screens/start/start_screen.gd:263
 msgid "Remove from history"
 msgstr ""
 
-#: screens/start/start_screen.gd:219
+#: screens/start/start_screen.gd:283
 msgid "Removed from history"
 msgstr ""
 
-#: screens/start/start_screen.gd:196
+#: screens/start/start_screen.gd:260
 msgid "Rename"
 msgstr ""
 
-#: screens/start/start_screen.gd:224
+#: screens/start/start_screen.gd:288
 msgid "Rename bookmark"
 msgstr ""
 
@@ -1215,7 +1223,7 @@ msgstr ""
 msgid "SIL Open Font License 1.1"
 msgstr ""
 
-#: screens/start/start_screen.gd:68
+#: screens/start/start_screen.gd:80
 msgid "Sample"
 msgstr ""
 
@@ -1227,7 +1235,7 @@ msgstr ""
 msgid "Saturday"
 msgstr ""
 
-#: screens/start/start_screen.gd:227
+#: screens/start/start_screen.gd:291
 msgid "Save"
 msgstr ""
 
@@ -1242,7 +1250,7 @@ msgstr[1] ""
 msgid "Say something"
 msgstr ""
 
-#: hud/chat/chat_log.gd:44 hud/chat/chat_log.gd:115
+#: hud/chat/chat_log.gd:55 hud/chat/chat_log.gd:127
 msgid "Say something (Enter to send, Esc to close)"
 msgstr ""
 
@@ -1254,7 +1262,7 @@ msgstr ""
 msgid "Search history"
 msgstr ""
 
-#: hud/chat/chat_composer.gd:50 hud/chat/chat_history.gd:46 hud/chat/chat_log.gd:48
+#: hud/chat/chat_composer.gd:50 hud/chat/chat_history.gd:46 hud/chat/chat_log.gd:59
 msgid "Send"
 msgstr ""
 
@@ -1326,11 +1334,11 @@ msgstr ""
 msgid "Spaces download again when you visit them. The open space is kept."
 msgstr ""
 
-#: screens/start/start_screen.gd:64
+#: screens/start/start_screen.gd:76
 msgid "Spaces you open show up here, with a picture of where you were."
 msgstr ""
 
-#: screens/history/history_screen.gd:48 screens/history/history_screen.gd:91
+#: screens/history/history_screen.gd:48 screens/history/history_screen.gd:94
 msgid "Spaces you visit are listed here."
 msgstr ""
 
@@ -1515,7 +1523,7 @@ msgstr ""
 msgid "Triangles"
 msgstr ""
 
-#: screens/start/start_screen.gd:67
+#: screens/start/start_screen.gd:79
 msgid "Try a sample: Plaza · built into the app, works offline"
 msgstr ""
 
@@ -1540,7 +1548,7 @@ msgstr ""
 msgid "Tuesday"
 msgstr ""
 
-#: screens/address/address_screen.gd:37 screens/start/start_screen.gd:53
+#: screens/address/address_screen.gd:41 screens/start/start_screen.gd:65
 msgid "Type a space address"
 msgstr ""
 
@@ -1564,7 +1572,7 @@ msgstr ""
 msgid "UI size"
 msgstr ""
 
-#: screens/start/start_screen.gd:216 hud/browser_shell.gd:122
+#: screens/start/start_screen.gd:280 hud/browser_shell.gd:122
 msgid "Undo"
 msgstr ""
 
@@ -1613,7 +1621,7 @@ msgstr ""
 msgid "Wearing it"
 msgstr ""
 
-#: screens/start/start_screen.gd:50
+#: screens/start/start_screen.gd:62
 msgid "Webspace"
 msgstr ""
 

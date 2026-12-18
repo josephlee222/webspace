@@ -26,6 +26,7 @@ var _tone := &"muted"
 
 
 func _init() -> void:
+	super()  # Card: focus mode and focus ring
 	name = "TitlePill"
 	theme_type_variation = &"PillCard"
 	mouse_filter = Control.MOUSE_FILTER_STOP

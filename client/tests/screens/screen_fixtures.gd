@@ -498,6 +498,8 @@ func space_world_night() -> Node:
 
 
 const BACKDROPS := "res://tests/screens/backdrops"
+## How dark each backdrop's sky is (SpaceSky.darkness at that hour).
+const BACKDROP_DARKNESS := {"noon": 0.0, "dusk": 0.5, "night": 1.0}
 
 
 func _world(hour: String) -> Node:
@@ -521,6 +523,7 @@ func _world(hour: String) -> Node:
 	under.layer = -100  # under every HUD layer, where the 3D view would be
 	under.add_child(picture)
 	main.add_child(under)
+	main.space_look._set_darkness(BACKDROP_DARKNESS[hour])
 	await _frames(6)
 	return main
 

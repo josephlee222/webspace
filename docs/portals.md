@@ -37,7 +37,7 @@ A portal's link is resolved like any web link, so `../gallery` stays on the same
 | Android | Intent filter added by `client/addons/webspace_export` (needs the Gradle build the Android preset uses) | Activity intent data, read through `AndroidRuntime` at start and on resume |
 | iOS | `CFBundleURLTypes` in the preset's additional plist content | `DeepLinkInbox`, filled by `bindings/src/platform/deep_links_ios.mm` from the UIScene/UIApplication callbacks |
 
-`client/platform/deep_links.gd` (`DeepLinks`) hides the differences: the start-up link is `launch_link`, later ones arrive as `opened(url)`. On Windows a link opens a new window when the app is already running (single-instance hand-off is not built yet).
+`client/platform/deep_links.gd` (`DeepLinks`) hides the differences: the start-up link is `launch_link`, later ones arrive as `opened(url)`. On desktop (Windows, macOS, Linux) only one app runs at a time: a second launch hands its link to the running app (`client/platform/single_instance.gd`, `SingleInstance`, over a loopback port guarded by a token in the user's own app folder) and quits; the running app comes to the front and opens the link in a new tab (or in the current one on the start page). Exported builds always do this; an editor run does it only with `--single-instance` among its arguments.
 
 ## See also
 

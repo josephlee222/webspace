@@ -18,6 +18,10 @@ extends RefCounted
 ## - kit_knows_app: a script under res://ui names a class from the app
 ##   (res://app, res://hud, res://screens), so the kit can't be reused or
 ##   tested alone.
+## - skips_parent_init: a script whose parent is one of ours with its own
+##   _init() defines _init() without calling super() first: Godot doesn't
+##   call the parent's for it, so the parent's set-up (a Card's focus mode
+##   and focus ring) silently never runs.
 ##
 ## test_arch_lint.gd fails on any hit and on an ALLOWED entry that is no
 ## longer needed; ALLOWED is empty since S5.
@@ -96,7 +100,45 @@ static func scan(views: Array = VIEWS, kit := KIT) -> Dictionary:
 					if not out.has(path):
 						out[path] = {}
 					_hit(out[path], "kit_knows_app", i + 1)
+	_parent_inits(views + APP + [kit], out)
 	return out
+
+
+## skips_parent_init over every script under `roots`.
+static func _parent_inits(roots: Array, out: Dictionary) -> void:
+	var sources := {}  # path -> lines
+	var with_init := {}  # class_name -> true when its script has _init()
+	for root: String in roots:
+		for path in UiLint._scripts(root):
+			var lines := FileAccess.get_file_as_string(path).split("\n")
+			sources[path] = lines
+			var name := ""
+			var has_init := false
+			for line in lines:
+				if line.begins_with("class_name "):
+					name = line.trim_prefix("class_name ").strip_edges()
+				elif line.begins_with("func _init("):
+					has_init = true
+			if name != "" and has_init:
+				with_init[name] = true
+	for path: String in sources:
+		var lines: PackedStringArray = sources[path]
+		var parent := ""
+		for line in lines:
+			if line.begins_with("extends "):
+				parent = line.trim_prefix("extends ").strip_edges()
+				break
+		if not with_init.has(parent):
+			continue
+		for i in lines.size():
+			if lines[i].begins_with("func _init("):
+				var first := i + 1
+				while first < lines.size() and _code(lines[first]) == "":
+					first += 1
+				if first >= lines.size() or not _code(lines[first]).begins_with("super("):
+					if not out.has(path):
+						out[path] = {}
+					_hit(out[path], "skips_parent_init", i + 1)
 
 
 ## Problems: a rule broken outside ALLOWED, or an ALLOWED entry no longer

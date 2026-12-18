@@ -40,6 +40,10 @@ func build() -> void:
 	hud.register(app.shell.bar, HudLayout.Slot.TOP)
 	hud.register(chat.people_chip, HudLayout.Slot.TOP_END)
 	hud.register(chat.log_root, HudLayout.Slot.LOG)
+	# The lines' backdrop follows the daylight behind them (review B2).
+	var look: SpaceEnvironment = app.space_look
+	chat.log_root.set_world_light(1.0 - look.darkness)
+	look.darkness_changed.connect(func(dark: float) -> void: chat.log_root.set_world_light(1.0 - dark))
 	jump_button = RoundButton.make(&"chevrons-up", "Jump", JUMP_DP)
 	jump_button.name = "Jump"
 	jump_button.action = InputActions.JUMP

@@ -7,10 +7,14 @@ extends Screen
 ## the cheat sheet the old menu carried. Back, Esc or a click outside
 ## close it.
 
-## Rows scroll past this height, dp.
-const LIST_DP := 420.0
-## The dialog's width on larger screens, dp.
+## The dialog grows up to this share of the window's height, less its
+## header and padding (dp); past that the rows scroll under a fade (D3).
+const HEIGHT_SHARE := 0.85
+const CHROME_DP := 112.0
+## The dialog's width on larger screens, and on expanded ones, where Moving
+## and Browsing sit side by side, dp.
 const WIDTH_DP := 480.0
+const WIDE_DP := 880.0
 
 ## The mouse rows' text takes this many times the label's width.
 const POINTER_RATIO := 2.5
@@ -45,14 +49,17 @@ func present() -> void:
 	var browsing: Array = []
 	for pair: Array in m.commands():
 		browsing.append(_row(pair[0], KeyCap.parse(pair[1])))
-	rows = B.named(B.vbox(&"Loose", [B.section("Moving", moving), B.section("Browsing", browsing)]), "Rows")
+	# Two columns once the dialog is wide enough (Split), one under the other below.
+	var split := B.split(B.section("Moving", moving), B.section("Browsing", browsing))
+	split.gap = &"xxl"
+	rows = B.named(B.vbox(&"Loose", [split]), "Rows")
 	_scroll = B.scroll(rows)
 	ScrollFade.attach(_scroll)  # more rows below the edge
 	rows.minimum_size_changed.connect(_fit_list)
 	_fit_list()
 	dialog = Dialog.make("")
 	dialog.name = "Shortcuts"
-	dialog.desktop_width = WIDTH_DP
+	dialog.desktop_width = WIDE_DP if Ui.size_class(get_viewport()) == UiTokens.SizeClass.EXPANDED else WIDTH_DP
 	dialog.title_label.visible = false
 	var head := SheetHeader.make("Keyboard shortcuts")
 	head.closed.connect(close)
@@ -68,9 +75,11 @@ func conceal() -> void:
 		dialog.close()
 
 
-## The list is as tall as its rows, up to LIST_DP; past that it scrolls.
+## The list is as tall as its rows, up to HEIGHT_SHARE of the window; past
+## that it scrolls.
 func _fit_list() -> void:
-	_scroll.custom_minimum_size.y = minf(Ui.dp(LIST_DP), rows.get_combined_minimum_size().y)
+	var room := get_viewport_rect().size.y * HEIGHT_SHARE - Ui.dp(CHROME_DP)
+	_scroll.custom_minimum_size.y = maxf(0.0, minf(room, rows.get_combined_minimum_size().y))
 
 
 func _row(label: String, keys: Control) -> Control:

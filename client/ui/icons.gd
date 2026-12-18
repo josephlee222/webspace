@@ -13,13 +13,14 @@ extends RefCounted
 
 const DIR := "res://ui/icons"
 const NAMES: Array[StringName] = [
-	&"app-window", &"bone", &"box", &"check", &"chevron-down", &"chevron-left", &"chevron-right", &"chevrons-up",
-	&"circle-alert", &"circle-arrow-up", &"circle-check", &"circle-x", &"download", &"ellipsis", &"external-link",
-	&"eye", &"eye-off", &"file-text", &"file-warning", &"gamepad-2", &"hard-drive", &"history", &"house", &"image", &"info",
-	&"key-round", &"keyboard", &"layout-grid", &"loader-circle", &"lock", &"lock-open", &"message-circle",
-	&"message-square-off", &"monitor", &"pencil", &"plus", &"pointer", &"presentation", &"rotate-cw", &"route", &"search", &"search-x", &"send",
-	&"server-crash", &"settings", &"share-2", &"shield-alert", &"sparkles", &"star", &"star-off", &"trash-2", &"triangle-alert",
-	&"upload", &"user", &"user-x", &"users", &"wifi-off", &"x",
+	&"app-window", &"armchair", &"bone", &"box", &"check", &"chevron-down", &"chevron-left", &"chevron-right",
+	&"chevrons-up", &"circle-alert", &"circle-arrow-up", &"circle-check", &"circle-x", &"download", &"ellipsis",
+	&"external-link", &"eye", &"eye-off", &"file-text", &"file-warning", &"gamepad-2", &"hand", &"hard-drive",
+	&"history", &"house", &"image", &"info", &"key-round", &"keyboard", &"layout-grid", &"loader-circle", &"lock",
+	&"lock-open", &"message-circle", &"message-square-off", &"monitor", &"party-popper", &"pencil", &"plus",
+	&"pointer", &"presentation", &"rotate-cw", &"route", &"search", &"search-x", &"send", &"server-crash",
+	&"settings", &"share-2", &"shield-alert", &"smile", &"sparkles", &"star", &"star-off", &"trash-2",
+	&"triangle-alert", &"upload", &"user", &"user-x", &"users", &"volume-2", &"wifi-off", &"x",
 ]
 
 

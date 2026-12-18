@@ -407,11 +407,9 @@ static func space_path(manifest_url: String) -> String:
 ## Wire value of AvatarState.anim for the local avatar.
 static func anim_code(local: AvatarController) -> int:
 	if local.animator:
-		match local.animator.current_node():
-			&"sit":
-				return RemoteAvatar.ANIM_SIT
-			&"wave":
-				return RemoteAvatar.ANIM_WAVE
+		var code: Variant = RemoteAvatar.GESTURE_OF_ANIM.find_key(local.animator.current_node())
+		if code != null:
+			return code
 	return int(local.state)
 
 
@@ -515,7 +513,7 @@ func _handle(e: Dictionary) -> void:
 		"emote":
 			var r: RemoteAvatar = _remotes.get(e.id)
 			if r and r.animator:
-				r.animator.play_gesture(&"wave" if e.emote == 1 else &"sit")
+				r.animator.play_gesture(RemoteAvatar.GESTURE_OF_EMOTE.get(int(e.emote), &"wave"))
 		"kicked":
 			kicked.emit(e.message)
 			match int(e.get("code", 0)):

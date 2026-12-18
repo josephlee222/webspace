@@ -57,6 +57,12 @@ const CRASH_SERVER := "webspace/crash_server"
 ## Chat lines over the world: "all", "mentions" or "off" (ChatModel.OVERLAY_*).
 const CHAT_OVERLAY := "webspace/chat_overlay"
 const ANIMATED_SKY := "webspace/animated_sky"
+## Settings > Sound (v0.3 M13.19): bus volumes 0..1 (Sfx) and silence while
+## the app is in the background.
+const SOUND_MASTER := "webspace/sound_master"
+const SOUND_SPACE := "webspace/sound_space"
+const SOUND_INTERFACE := "webspace/sound_interface"
+const MUTE_IN_BACKGROUND := "webspace/mute_in_background"
 
 ## Key -> default, from SettingsSchema (one place for defaults).
 # gdlint:ignore = class-variable-name

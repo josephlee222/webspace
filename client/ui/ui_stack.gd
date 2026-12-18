@@ -18,6 +18,9 @@ extends Node
 ## fields keep focus from a pointer), so Space and A still jump in a space.
 
 signal changed
+## A sheet, page, dialog or menu opened or closed (Sfx plays a sound).
+signal opened(node: Node)
+signal closed(node: Node)
 
 enum Layer { HUD, SHEET, PAGE, DIALOG, MENU, SNACKBAR }
 
@@ -227,13 +230,23 @@ func _above(a: Dictionary, b: Dictionary) -> bool:
 	return a.layer > b.layer or (a.layer == b.layer and a.seq > b.seq)
 
 
+func _layer_of(node: Node) -> int:
+	for e in _entries:
+		if e.node == node:
+			return e.layer
+	return -1
+
+
 func _next() -> int:
 	_seq += 1
 	return _seq
 
 
 func _on_visibility(node: Node) -> void:
-	if node is CanvasItem and (node as CanvasItem).visible:
+	var shown := node is CanvasItem and (node as CanvasItem).visible
+	if _layer_of(node) in [Layer.SHEET, Layer.PAGE, Layer.DIALOG, Layer.MENU]:
+		(opened if shown else closed).emit(node)
+	if shown:
 		var owner_ := get_viewport().gui_get_focus_owner()
 		if owner_ and not node.is_ancestor_of(owner_):
 			_return_focus[node.get_instance_id()] = owner_.get_instance_id()

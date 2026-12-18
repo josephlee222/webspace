@@ -258,7 +258,7 @@ The Godot client joins a room whenever the open space's manifest has `realtime.s
 | `PresenceSync` | `client/runtime/presence_sync.gd` | Joins on `SpaceRuntime.loaded`, leaves on the next navigation, sends the local pose each physics frame, flags teleports, applies corrections, and keeps one `RemoteAvatar` (model, name tag, 6 s chat bubble) per person. Passes logic events on (`logic_received`) and keeps `room_protocol`. |
 | `ChatPanel` | `client/hud/chat/chat_panel.gd` | Message log, input (Enter), people list with mute (by public key, so it sticks across reconnects), over a `ChatModel`. The room password prompt is `RoomNotice` (`client/hud/`). |
 
-`AvatarState.anim` carries `AvatarController.State` (0 idle … 5 land), then 6 sit and 7 wave. Flags: bit 0 on floor, bit 1 teleported.
+`AvatarState.anim` carries `AvatarController.State` (0 idle … 5 land), then the held gestures 6 sit, 7 wave, 8 clap and 9 cheer (clap and cheer since v0.3; older apps show an unknown code as a landing). `Emote` ids: 1 wave, 2 sit, 3 clap, 4 cheer (v0.2 apps play any id but 1 as sit). The v0.3 app sends gestures as anim codes only. Flags: bit 0 on floor, bit 1 teleported.
 
 `RoomConnection.get_stats()` gives bytes in and out, frames, snapshots, late snapshots (a gap over two ticks), the tick rate and the protocol version, for the debug menu's Network tab. `set_simulated_latency_ms()` (0 to 2000) holds incoming snapshots back on the main thread to try a space on a slow link.
 

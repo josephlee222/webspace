@@ -31,6 +31,8 @@ const NAV_FORWARD := &"nav_forward"
 const MENU := &"menu"
 ## Press the interactable in reach (v0.2 M10.12).
 const INTERACT := &"interact"
+## Emotes (v0.3 M13.20): a tap waves, holding opens the emote wheel.
+const EMOTE := &"emote"
 
 ## Analog dead zone for sticks (fraction of full deflection).
 const DEADZONE := 0.2
@@ -91,6 +93,7 @@ static func defaults() -> Dictionary:
 		NAV_FORWARD: [_key(KEY_RIGHT, false, true)],
 		MENU: [_key(KEY_ESCAPE), _pad_button(JOY_BUTTON_START)],
 		INTERACT: [_key(KEY_E), _pad_button(JOY_BUTTON_X)],
+		EMOTE: [_key(KEY_G), _pad_button(JOY_BUTTON_DPAD_UP)],
 	}
 
 

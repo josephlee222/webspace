@@ -15,8 +15,16 @@ extends Node3D
 ## is built and the viewer's settings, distance and count allow it.
 
 ## Wire value of AvatarState.anim: AvatarController.State, then gestures.
+## Older apps show codes they don't know as a landing (clap, cheer: v0.3).
 const ANIM_SIT := 6
 const ANIM_WAVE := 7
+const ANIM_CLAP := 8
+const ANIM_CHEER := 9
+## Gesture anim code -> AvatarAnimator gesture.
+const GESTURE_OF_ANIM := {ANIM_SIT: &"sit", ANIM_WAVE: &"wave", ANIM_CLAP: &"clap", ANIM_CHEER: &"cheer"}
+## Emote message id (RoomConnection.send_emote) -> gesture. v0.2 apps play
+## any id but 1 as sit.
+const GESTURE_OF_EMOTE := {1: &"wave", 2: &"sit", 3: &"clap", 4: &"cheer"}
 const FLAG_ON_FLOOR := 1
 const FLAG_TELEPORT := 2
 const BUBBLE_SECONDS := 6.0
@@ -166,16 +174,12 @@ func apply(sample: Dictionary) -> void:
 		return
 	var vel: Vector3 = sample.velocity
 	var anim := int(sample.anim)
-	match anim:
-		ANIM_SIT:
-			if _anim != anim:
-				animator.play_gesture(&"sit")
-		ANIM_WAVE:
-			if _anim != anim:
-				animator.play_gesture(&"wave")
-		_:
-			var state := clampi(anim, 0, AvatarController.State.LAND) as AvatarController.State
-			animator.apply_state(state, Vector2(vel.x, vel.z).length())
+	if GESTURE_OF_ANIM.has(anim):
+		if _anim != anim:
+			animator.play_gesture(GESTURE_OF_ANIM[anim])
+	else:
+		var state := clampi(anim, 0, AvatarController.State.LAND) as AvatarController.State
+		animator.apply_state(state, Vector2(vel.x, vel.z).length())
 	_anim = anim
 
 

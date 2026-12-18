@@ -80,7 +80,7 @@ Settings > Avatar stores `custom:<sha256>` for an imported avatar.
   VRM expressions, look-at and spring colliders are not used yet.
 - **Baking instead of `RetargetModifier3D`.** Retargeting every frame from
   a hidden copy of the built-in rig would cost a second skeleton per avatar
-  in a room. Baking once at load (about 330 frames of 8 clips) gives plain
+  in a room. Baking once at load (about 400 frames of 10 clips) gives plain
   animations; a room full of imported avatars costs what built-in ones do.
 
 ## Sharing

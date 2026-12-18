@@ -26,6 +26,10 @@ func bind() -> void:
 	Settings.on(UserSettings.REDUCE_MOTION, func(v: Variant) -> void: Motion.refresh_reduce_motion(String(v)))
 	Settings.on(UserSettings.SPACE_COLORS, func(v: Variant) -> void: Ui.set_space_colors(bool(v)))
 	Settings.on(UserSettings.HAPTICS, func(v: Variant) -> void: Haptics.enabled = bool(v))
+	Settings.on(UserSettings.SOUND_MASTER, func(v: Variant) -> void: Sfx.set_volume(Sfx.MASTER, float(v)))
+	Settings.on(UserSettings.SOUND_SPACE, func(v: Variant) -> void: Sfx.set_volume(Sfx.SPACE, float(v)))
+	Settings.on(UserSettings.SOUND_INTERFACE, func(v: Variant) -> void: Sfx.set_volume(Sfx.INTERFACE, float(v)))
+	Settings.on(UserSettings.MUTE_IN_BACKGROUND, func(v: Variant) -> void: Sfx.mute_in_background = bool(v))
 	Settings.on(UserSettings.DISPLAY_NAME, func(v: Variant) -> void:
 		if app.arg("--name=") == "":
 			app.presence.display_name = String(v))

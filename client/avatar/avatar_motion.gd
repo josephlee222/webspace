@@ -1,6 +1,6 @@
 class_name AvatarMotion
 extends RefCounted
-## The built-in clips (idle, walk, run, jump, fall, land, sit, wave) as
+## The built-in clips (idle, walk, run, jump, fall, land, sit, wave, clap, cheer) as
 ## humanoid motion that any skeleton can take on (v0.2 M9.4).
 ##
 ## Sampled once from the built-in rig at FPS: for every humanoid bone and
@@ -58,7 +58,7 @@ static func from_model(model: Node) -> AvatarMotion:
 		m.rest_pos[bones[i]] = to_model * rest_global[i].origin
 		rest_q[i] = q_model * rest_global[i].basis.get_rotation_quaternion()
 	var hips := skel.find_bone(AvatarBones.BUILTIN[&"hips"])
-	for clip: String in AvatarAnimator.CLIPS:
+	for clip: String in AvatarAnimator.CLIPS + AvatarAnimator.OPTIONAL:
 		if player.has_animation(clip):
 			m.clips[StringName(clip)] = _sample(player.get_animation(clip), skel, order, bones, rest_q,
 				to_model, hips, clip in AvatarAnimator.LOOPING)

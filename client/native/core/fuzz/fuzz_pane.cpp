@@ -29,6 +29,11 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         for (const auto& b : bs) {
             if (b.kind == PaneBlockKind::Heading || b.kind == PaneBlockKind::Text) text += b.text.size();
             if (b.kind == PaneBlockKind::Choices && (b.number < 1 || b.number > 4)) __builtin_trap();
+            // Layout fields (v0.3) are either absent or valid.
+            if (b.pad.size() > 4 || (b.width != 0 && (b.width < kMinPaneWidth || b.width > 1.0))) __builtin_trap();
+            if (b.kind == PaneBlockKind::Icon &&
+                (b.text.empty() || b.number < kMinPaneIconDp || b.number > kMaxPaneIconDp))
+                __builtin_trap();
             walk(b.children, depth + 1);
         }
     };

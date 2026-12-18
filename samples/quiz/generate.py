@@ -568,11 +568,12 @@ PANES = {
     "lobby": {
         "format": "webspace-pane/1", "size": SCREEN_DOC, "pixels_per_metre": 256, "title": "Quiz night",
         "blocks": [
-            {"heading": "Quiz night"},
-            {"text": "**{{data.status}}**"},
+            {"row": [{"icon": "trophy", "size": 40}, {"heading": "Quiz night"}], "valign": "center", "gap": "md"},
+            {"text": "**{{data.status}}**", "style": "accent"},
             {"text": "8 questions, 20 seconds each. Be right and quick for up to a thousand points. Answer on your "
                      "sheet or at a column."},
-            {"row": [{"button": "Start the quiz", "name": "start"}, {"text": "Players here: **{{data.players}}**"}]},
+            {"row": [{"button": "Start the quiz", "name": "start", "width": 0.4},
+                     {"badge": "Players here: {{data.players}}"}], "valign": "center", "gap": "lg"},
         ],
     },
     "question": {
@@ -580,9 +581,10 @@ PANES = {
         "title": "Question {{data.number}} of {{data.of}}",
         "blocks": [
             {"row": [
-                {"column": [{"text": "Question {{data.number}} of {{data.of}}"},
-                            {"text": "{{data.answered}} of {{data.players}} answered"}]},
-                {"countdown": "question", "seconds": 20}]},
+                {"column": [{"badge": "Question {{data.number}} of {{data.of}}"},
+                            {"text": "{{data.answered}} of {{data.players}} answered"}], "gap": "sm"},
+                {"countdown": "question", "seconds": 20}], "valign": "center"},
+            {"divider": ""},
             {"heading": "{{data.question}}"},
             {"text": "**{{data.line}}**"},
         ],
@@ -590,8 +592,8 @@ PANES = {
     "results": {
         "format": "webspace-pane/1", "size": SCREEN_DOC, "pixels_per_metre": 256, "title": "Final scores",
         "blocks": [
-            {"heading": "Final scores"},
-            {"text": "**{{data.winner}}**"},
+            {"row": [{"icon": "trophy", "size": 40}, {"heading": "Final scores"}], "valign": "center", "gap": "md"},
+            {"text": "**{{data.winner}}**", "style": "accent"},
             {"table": "data.rows", **TABLE},
             {"button": "Play again", "name": "again"},
         ],
@@ -599,7 +601,8 @@ PANES = {
     "scores": {
         "format": "webspace-pane/1", "size": [2.0, 2.0], "title": "Scores",
         "blocks": [
-            {"heading": "Scores"},
+            {"row": [{"icon": "trophy"}, {"heading": "Scores"}], "valign": "center"},
+            {"divider": ""},
             {"table": "data.rows", **TABLE},
         ],
     },
@@ -610,7 +613,7 @@ PANES = {
             {"row": [{"heading": "{{data.question}}"}, {"countdown": "question", "seconds": 20}]},
             {"choices": "data.options", "name": "answer", "columns": 2, "selected": "data.picked",
              "correct": "data.correct"},
-            {"text": "**{{data.status}}**"},
+            {"text": "**{{data.status}}**", "align": "center"},
         ],
     },
 }

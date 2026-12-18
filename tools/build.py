@@ -327,14 +327,29 @@ def test_go(race: bool) -> None:
     run("go", "test", *(["-race"] if race else []), *pkgs, env={"PEBBLE": peb} if peb else None)
 
 
-def setup_gut() -> None:
-    dest = CLIENT / "addons" / "gut"
+def setup_gut(client: Path = CLIENT) -> None:
+    """The pinned GUT in client/addons/gut (another checkout's client, the
+    compat run's old app, gets a copy of ours rather than a second clone)."""
+    dest = client / "addons" / "gut"
     marker = dest / ".version"
     if marker.exists() and marker.read_text().strip() == GUT_VERSION:
         return
+    if client != CLIENT:
+        setup_gut()
+        shutil.rmtree(dest, ignore_errors=True)
+        shutil.copytree(CLIENT / "addons" / "gut", dest)
+        return
     need("git")
     with tempfile.TemporaryDirectory() as tmp:
-        run("git", "clone", "-q", "--depth", "1", "--branch", GUT_VERSION, "https://github.com/bitwes/Gut.git", f"{tmp}/gut")
+        for attempt in range(1, 5):
+            shutil.rmtree(f"{tmp}/gut", ignore_errors=True)
+            r = subprocess.run(["git", "clone", "-q", "--depth", "1", "--branch", GUT_VERSION,
+                                "https://github.com/bitwes/Gut.git", f"{tmp}/gut"])
+            if r.returncode == 0:
+                break
+            if attempt == 4:
+                sys.exit(f"could not clone GUT {GUT_VERSION}")
+            time.sleep(2 ** attempt)  # CI runners see GitHub drop a connection now and then
         shutil.rmtree(dest, ignore_errors=True)
         shutil.copytree(Path(tmp) / "gut" / "addons" / "gut", dest)
     marker.write_text(GUT_VERSION + "\n")
@@ -652,6 +667,9 @@ def _compat_old_app(old_root: Path, work: Path, spaces: Path, names: list[str]) 
     report = work / "old-app.json"
     report.unlink(missing_ok=True)
     shutil.copy2(COMPAT_DIR / "test_compat_old_app.gd", old_root / "client" / "tests" / "test_compat_old_app.gd")
+    # The old app pins the same GUT (v0.1.6 and later): it gets ours, so its
+    # own build.py finds it in place and clones nothing.
+    setup_gut(old_root / "client")
     with open(work / "wsd-new.log", "wb") as log, open(work / "loadbot.log", "wb") as bot_log:
         wsd = _start_wsd([new_wsd, "serve", "--config", config], base, log)
         # v0.2 visitors: protocol 3, two shared avatars, logic presses.
@@ -1025,9 +1043,7 @@ def flatc() -> Path:
     exe = cache / ("flatc" + EXE)
     if not exe.exists():
         url = f"https://github.com/google/flatbuffers/releases/download/v{FLATC_VERSION}/{asset}"
-        print(f"downloading {url}")
-        with urllib.request.urlopen(url) as r:
-            zipfile.ZipFile(io.BytesIO(r.read())).extractall(cache)
+        zipfile.ZipFile(io.BytesIO(fetch(url))).extractall(cache)
         exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
     have = subprocess.run([exe, "--version"], capture_output=True, text=True).stdout.split()[-1]
     if have != FLATC_VERSION:
@@ -1066,6 +1082,21 @@ def cmd_proto(check: bool) -> None:
 # --- pack -------------------------------------------------------------------
 
 
+def fetch(url: str, tries: int = 4) -> bytes:
+    """Downloads a pinned tool, trying again after a dropped connection
+    (CI runners see GitHub refuse a release download now and then)."""
+    for attempt in range(1, tries + 1):
+        print(f"downloading {url}" + (f" (try {attempt} of {tries})" if attempt > 1 else ""))
+        try:
+            with urllib.request.urlopen(url, timeout=120) as r:
+                return r.read()
+        except OSError as e:  # urllib.error.URLError and timeouts are OSErrors
+            if attempt == tries:
+                sys.exit(f"could not download {url}: {e}")
+            time.sleep(2 ** attempt)
+    raise AssertionError("unreachable")
+
+
 def tool_cache(name: str) -> Path:
     return Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "webspace" / name
 
@@ -1083,9 +1114,7 @@ def gltfpack() -> str:
     exe = cache / ("gltfpack" + EXE)
     if not exe.exists():
         url = f"https://github.com/zeux/meshoptimizer/releases/download/v{GLTFPACK_VERSION}/{asset}"
-        print(f"downloading {url}")
-        with urllib.request.urlopen(url) as r:
-            data = r.read()
+        data = fetch(url)
         if hashlib.sha256(data).hexdigest() != sha:
             sys.exit(f"{asset}: sha256 mismatch")
         zipfile.ZipFile(io.BytesIO(data)).extractall(cache)

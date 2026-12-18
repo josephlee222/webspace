@@ -137,7 +137,7 @@ func TestPaneSchemaMatchesChecks(t *testing.T) {
 			t.Errorf("schema has no block %q", kind)
 			continue
 		}
-		want := append([]string{kind}, paneFields[kind]...)
+		want := append([]string{kind}, paneFieldsOf(kind)...)
 		sort.Strings(want)
 		sameList(t, "pane block "+kind, props(t, s, "$defs", kind, "properties"), want)
 	}

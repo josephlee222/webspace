@@ -12,18 +12,23 @@
         {
           "column": [
             {
-              "text": "Question {{data.number}} of {{data.of}}"
+              "badge": "Question {{data.number}} of {{data.of}}"
             },
             {
               "text": "{{data.answered}} of {{data.players}} answered"
             }
-          ]
+          ],
+          "gap": "sm"
         },
         {
           "countdown": "question",
           "seconds": 20
         }
-      ]
+      ],
+      "valign": "center"
+    },
+    {
+      "divider": ""
     },
     {
       "heading": "{{data.question}}"

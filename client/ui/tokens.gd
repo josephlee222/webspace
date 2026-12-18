@@ -86,6 +86,12 @@ const INSETS := {
 	&"none": 0, &"xs": SPACE_XS, &"sm": SPACE_SM, &"md": SPACE_MD, &"lg": SPACE_LG,
 	&"xl": SPACE_XL, &"xxl": SPACE_XXL, &"p32": 32, &"p40": 40,
 }
+## The box theme variation whose gap is each spacing step (ThemeBuilder.GAPS
+## prefixes: &"Cozy" + "VBox"); &"" is the boxes' own 8 dp.
+const GAP_STYLES := {
+	&"none": &"Flush", &"xs": &"Snug", &"sm": &"", &"md": &"Cozy", &"lg": &"Loose",
+	&"xl": &"Airy", &"xxl": &"Roomy", &"p32": &"Wide", &"p40": &"Vast",
+}
 ## Widths a ContentColumn caps its child at (v0.3 M13.2): page for start
 ## pages and lists, form for settings pages and forms, narrow for short
 ## dialogs and empty states.

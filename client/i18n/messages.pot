@@ -205,7 +205,7 @@ msgstr ""
 msgid "Bookmarks"
 msgstr ""
 
-#: screens/error/error_screen.gd:74
+#: screens/error/error_screen.gd:74 hud/panes/pane_layout.gd:130
 msgid "Box"
 msgstr ""
 
@@ -800,6 +800,10 @@ msgstr ""
 msgid "Light ticks on presses, portals and when someone says your name"
 msgstr ""
 
+#: hud/panes/pane_layout.gd:137
+msgid "Line"
+msgstr ""
+
 #: app/app_commands.gd:40 app/app_commands.gd:106
 msgid "Link copied"
 msgstr ""
@@ -808,7 +812,7 @@ msgstr ""
 msgid "Loading"
 msgstr ""
 
-#: hud/panes/pane_document_view.gd:96
+#: hud/panes/pane_document_view.gd:95
 msgid "Loading…"
 msgstr ""
 
@@ -1490,7 +1494,7 @@ msgstr ""
 msgid "The server had a problem"
 msgstr ""
 
-#: hud/panes/pane_document_view.gd:283
+#: hud/panes/pane_document_view.gd:321
 msgid "The space didn't take that"
 msgstr ""
 
@@ -1559,7 +1563,7 @@ msgstr ""
 msgid "Thursday"
 msgstr ""
 
-#: hud/panes/pane_document_view.gd:164
+#: hud/panes/pane_document_view.gd:163
 msgid "Time left"
 msgstr ""
 

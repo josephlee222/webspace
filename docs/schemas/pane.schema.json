@@ -36,6 +36,10 @@
       "maxLength": 80,
       "description": "The sheet's title (a template)."
     },
+    "gap": {
+      "$ref": "#/$defs/step",
+      "description": "Space between the top-level blocks (default lg)."
+    },
     "blocks": {
       "$ref": "#/$defs/blocks"
     }
@@ -57,7 +61,19 @@
       ],
       "properties": {
         "text": {
-          "$ref": "#/$defs/text"
+          "$ref": "#/$defs/template"
+        },
+        "pad": {
+          "$ref": "#/$defs/pad"
+        },
+        "align": {
+          "$ref": "#/$defs/align"
+        },
+        "width": {
+          "$ref": "#/$defs/width"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
         }
       },
       "description": "Markdown text: **bold**, *italic*, `code`, lists, line breaks (a template)."
@@ -106,6 +122,15 @@
           },
           {
             "$ref": "#/$defs/spacer"
+          },
+          {
+            "$ref": "#/$defs/divider"
+          },
+          {
+            "$ref": "#/$defs/badge"
+          },
+          {
+            "$ref": "#/$defs/icon"
           }
         ]
       }
@@ -118,7 +143,19 @@
       ],
       "properties": {
         "heading": {
-          "$ref": "#/$defs/text"
+          "$ref": "#/$defs/template"
+        },
+        "pad": {
+          "$ref": "#/$defs/pad"
+        },
+        "align": {
+          "$ref": "#/$defs/align"
+        },
+        "width": {
+          "$ref": "#/$defs/width"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
         }
       },
       "description": "A heading line (a template: {{data.x}}, {{vars.x}}, {{state.x}}, {{me.x}})."
@@ -132,6 +169,18 @@
       "properties": {
         "image": {
           "$ref": "#/$defs/path"
+        },
+        "pad": {
+          "$ref": "#/$defs/pad"
+        },
+        "align": {
+          "$ref": "#/$defs/align"
+        },
+        "width": {
+          "$ref": "#/$defs/width"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
         }
       },
       "description": "A PNG, JPEG or WebP file of the space (at most 2 MB and 2048 px a side), or one {{binding}} naming one."
@@ -156,6 +205,18 @@
           "minimum": 2,
           "maximum": 60,
           "default": 5
+        },
+        "pad": {
+          "$ref": "#/$defs/pad"
+        },
+        "align": {
+          "$ref": "#/$defs/align"
+        },
+        "width": {
+          "$ref": "#/$defs/width"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
         }
       },
       "description": "Images shown in turn, `seconds` each, the same one for everyone in the room."
@@ -169,6 +230,31 @@
       "properties": {
         "row": {
           "$ref": "#/$defs/blocks"
+        },
+        "pad": {
+          "$ref": "#/$defs/pad"
+        },
+        "align": {
+          "$ref": "#/$defs/align"
+        },
+        "width": {
+          "$ref": "#/$defs/width"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
+        },
+        "gap": {
+          "$ref": "#/$defs/step",
+          "description": "Space between the children (default lg)."
+        },
+        "valign": {
+          "enum": [
+            "top",
+            "center",
+            "bottom",
+            "fill"
+          ],
+          "description": "Where the children sit up and down (default fill: as tall as the row)."
         }
       },
       "description": "Blocks side by side."
@@ -182,6 +268,22 @@
       "properties": {
         "column": {
           "$ref": "#/$defs/blocks"
+        },
+        "pad": {
+          "$ref": "#/$defs/pad"
+        },
+        "align": {
+          "$ref": "#/$defs/align"
+        },
+        "width": {
+          "$ref": "#/$defs/width"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
+        },
+        "gap": {
+          "$ref": "#/$defs/step",
+          "description": "Space between the children (default lg)."
         }
       },
       "description": "Blocks stacked."
@@ -204,6 +306,18 @@
         "value": {
           "type": "string",
           "maxLength": 64
+        },
+        "pad": {
+          "$ref": "#/$defs/pad"
+        },
+        "align": {
+          "$ref": "#/$defs/align"
+        },
+        "width": {
+          "$ref": "#/$defs/width"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
         }
       },
       "description": "A button (its label a template); the room gets pane.button `name` with `value`."
@@ -233,6 +347,18 @@
         },
         "correct": {
           "$ref": "#/$defs/binding"
+        },
+        "pad": {
+          "$ref": "#/$defs/pad"
+        },
+        "align": {
+          "$ref": "#/$defs/align"
+        },
+        "width": {
+          "$ref": "#/$defs/width"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
         }
       },
       "description": "Up to four answers from a list binding; the room gets pane.button `name` with the answer's value."
@@ -251,6 +377,18 @@
           "type": "number",
           "minimum": 0,
           "maximum": 3600
+        },
+        "pad": {
+          "$ref": "#/$defs/pad"
+        },
+        "align": {
+          "$ref": "#/$defs/align"
+        },
+        "width": {
+          "$ref": "#/$defs/width"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
         }
       },
       "description": "A ring with the named timer's time left; `seconds` is its full length."
@@ -267,6 +405,18 @@
         },
         "of": {
           "$ref": "#/$defs/binding"
+        },
+        "pad": {
+          "$ref": "#/$defs/pad"
+        },
+        "align": {
+          "$ref": "#/$defs/align"
+        },
+        "width": {
+          "$ref": "#/$defs/width"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
         }
       },
       "description": "A bar: a number binding from 0 to 1, or of the `of` binding."
@@ -299,6 +449,18 @@
             "maxLength": 80
           },
           "description": "Column headings (plain text), one for each key; without them the keys show."
+        },
+        "pad": {
+          "$ref": "#/$defs/pad"
+        },
+        "align": {
+          "$ref": "#/$defs/align"
+        },
+        "width": {
+          "$ref": "#/$defs/width"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
         }
       },
       "description": "Rows from a list binding (objects or lists), the `columns` keys in order, under `titles` when given."
@@ -315,9 +477,164 @@
           "minimum": 0,
           "maximum": 200,
           "default": 16
+        },
+        "pad": {
+          "$ref": "#/$defs/pad"
+        },
+        "align": {
+          "$ref": "#/$defs/align"
+        },
+        "width": {
+          "$ref": "#/$defs/width"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
         }
       },
       "description": "Empty space, in dp."
+    },
+    "template": {
+      "type": "string",
+      "maxLength": 1024,
+      "description": "Text with {{data.x}}, {{vars.x}}, {{state.x}} or {{me.x}} bindings."
+    },
+    "step": {
+      "enum": [
+        "none",
+        "xs",
+        "sm",
+        "md",
+        "lg",
+        "xl",
+        "xxl",
+        "p32",
+        "p40"
+      ],
+      "description": "A named spacing step of the app's UI kit (none 0, xs 4, sm 8, md 12, lg 16, xl 20, xxl 24, p32 32, p40 40 dp)."
+    },
+    "pad": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/step"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/step"
+          }
+        }
+      ],
+      "description": "Space inside the block: one step for every side, or 2 to 4 like CSS (vertical horizontal / top horizontal bottom / top right bottom left)."
+    },
+    "divider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "divider"
+      ],
+      "properties": {
+        "divider": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "pad": {
+          "$ref": "#/$defs/pad"
+        },
+        "align": {
+          "$ref": "#/$defs/align"
+        },
+        "width": {
+          "$ref": "#/$defs/width"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
+        }
+      },
+      "description": "A line across the pane; with text, the text sits in the line (a template)."
+    },
+    "badge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "badge"
+      ],
+      "properties": {
+        "badge": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "pad": {
+          "$ref": "#/$defs/pad"
+        },
+        "align": {
+          "$ref": "#/$defs/align"
+        },
+        "width": {
+          "$ref": "#/$defs/width"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
+        }
+      },
+      "description": "A small pill with a short label (a template); `style` picks its colour."
+    },
+    "icon": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "icon"
+      ],
+      "properties": {
+        "icon": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]{1,40}$"
+        },
+        "size": {
+          "type": "number",
+          "minimum": 12,
+          "maximum": 128,
+          "default": 24
+        },
+        "pad": {
+          "$ref": "#/$defs/pad"
+        },
+        "align": {
+          "$ref": "#/$defs/align"
+        },
+        "width": {
+          "$ref": "#/$defs/width"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
+        }
+      },
+      "description": "An icon of the app's set (Lucide names such as star or leaf), `size` dp; unknown names show nothing."
+    },
+    "align": {
+      "enum": [
+        "start",
+        "center",
+        "end",
+        "fill"
+      ],
+      "description": "Where the block sits across its parent (and how its text lines up)."
+    },
+    "width": {
+      "type": "number",
+      "minimum": 0.05,
+      "maximum": 1,
+      "description": "The block's share of its row, or of the pane's width outside rows."
+    },
+    "style": {
+      "enum": [
+        "plain",
+        "card",
+        "accent",
+        "warning"
+      ],
+      "description": "A surface behind the block, in the app's colours."
     }
   }
 }

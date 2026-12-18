@@ -1,0 +1,148 @@
+class_name PaneLayout
+extends RefCounted
+## A pane document's layout fields (v0.3 M13.22) applied to the controls
+## PaneDocumentView builds for its blocks: `pad`, `align`, `width`, `style`
+## on every block, `gap` on rows, columns and the document, `valign` on
+## rows. Sizes are spacing steps (UiTokens.INSETS), never pixels, so a pane
+## looks the same at every UI size, on the wall and in its sheet. Values
+## the parser refused arrive empty and leave the block as it was.
+
+## Gap between blocks when a document, row or column names none.
+const DEFAULT_GAP := &"lg"
+## Padding inside a block's surface when it names none.
+const SURFACE_PAD := &"lg"
+const SURFACES := {"card": &"PaneCard", "accent": &"PaneAccent", "warning": &"PaneWarning"}
+const BADGE_TONES := {"plain": &"muted", "card": &"muted", "accent": &"accent", "warning": &"warn"}
+const BADGE_TONE := &"accent"
+const ALIGNS := {
+	"start": Control.SIZE_SHRINK_BEGIN, "center": Control.SIZE_SHRINK_CENTER,
+	"end": Control.SIZE_SHRINK_END, "fill": Control.SIZE_FILL,
+	"top": Control.SIZE_SHRINK_BEGIN, "bottom": Control.SIZE_SHRINK_END,
+}
+const TEXT_ALIGNS := {
+	"start": HORIZONTAL_ALIGNMENT_LEFT, "center": HORIZONTAL_ALIGNMENT_CENTER,
+	"end": HORIZONTAL_ALIGNMENT_RIGHT, "fill": HORIZONTAL_ALIGNMENT_FILL,
+}
+## Blocks whose `align` lines up their text instead of moving the block.
+const TEXT_KINDS := ["heading", "text"]
+## Blocks that keep their own width in a row instead of sharing it.
+const FIXED_IN_ROW := ["countdown", "spacer", "badge", "icon"]
+## Icons the app bundles for spaces' panes only (docs/panes.md lists them
+## with the rest of the set), by what they show: no screen of the app uses
+## them, so they must stay listed here.
+const SPACE_ICONS := {
+	"Coins": &"coins", "Water": &"droplets", "Flag": &"flag", "Leaf": &"leaf", "Sprout": &"sprout",
+	"Timer": &"timer", "Trophy": &"trophy",
+}
+## The smallest share a block without `width` keeps in a row where others
+## have one.
+const MIN_SHARE := 0.05
+
+
+## The B.vbox()/hbox() gap for a spacing step (default lg), e.g. &"Cozy".
+static func gap_style(step: String) -> StringName:
+	return UiTokens.GAP_STYLES.get(StringName(step if step != "" else DEFAULT_GAP), &"Loose")
+
+
+## A badge's colour from its `style` (default the accent).
+static func badge_tone(block: Dictionary) -> StringName:
+	return BADGE_TONES.get(block.get("style", ""), BADGE_TONE)
+
+
+## `block`'s control `c` with its text alignment, padding and surface, set
+## where it sits, and outside a row (`in_row` false) given its `width` of
+## the line. Returns what to add to the parent: `c` or a wrapper.
+static func laid_out(block: Dictionary, c: Control, in_row: bool) -> Control:
+	var align: String = block.get("align", "")
+	var text_block: bool = block.kind in TEXT_KINDS
+	if text_block and align != "":
+		c.set(&"horizontal_alignment", TEXT_ALIGNS[align])
+	var out := _surfaced(block, c)
+	if align != "" and not text_block:
+		out.size_flags_horizontal = ALIGNS[align] | (out.size_flags_horizontal & Control.SIZE_EXPAND)
+	var share: float = block.get("width", 0.0)
+	if in_row or share <= 0.0 or share >= 1.0:
+		return out
+	return _share_of_line(out, share, align)
+
+
+## The share of a row each child without `width` gets: what the others
+## leave, split evenly (1.0 when no child names a width).
+static func rest_share(children: Array) -> float:
+	var given := 0.0
+	var open := 0
+	for child: Dictionary in children:
+		if child.kind in FIXED_IN_ROW:
+			continue
+		var w: float = child.get("width", 0.0)
+		given += w
+		open += 1 if w <= 0.0 else 0
+	return maxf((1.0 - given) / maxi(open, 1), MIN_SHARE) if given > 0.0 else 1.0
+
+
+## The share of a row no child takes: where every sharing child names a
+## `width` and they add up to less than 1 (the row then ends with empty
+## space, so a lone `"width": 0.4` button really is 40 % wide).
+static func leftover_share(children: Array) -> float:
+	var given := 0.0
+	for child: Dictionary in children:
+		if child.kind in FIXED_IN_ROW:
+			continue
+		var w: float = child.get("width", 0.0)
+		if w <= 0.0:
+			return 0.0
+		given += w
+	return maxf(1.0 - given, 0.0) if given > 0.0 else 0.0
+
+
+## `child`'s control laid out for a row: countdowns, spacers, badges and
+## icons keep their width; the rest share it by `width` (or `rest`), placed
+## in their share by `align`, and up and down by the row's `valign`.
+static func place_in_row(child: Dictionary, c: Control, rest: float, valign: String) -> Control:
+	if child.kind == "spacer":
+		c.custom_minimum_size = Vector2(c.custom_minimum_size.y, 0.0)  # a gap across
+	var out := laid_out(child, c, true)
+	if not child.kind in FIXED_IN_ROW:
+		var align: String = child.get("align", "")
+		var place: int = ALIGNS[align] if align != "" and not child.kind in TEXT_KINDS else Control.SIZE_FILL
+		out.size_flags_horizontal = Control.SIZE_EXPAND | place
+		var w: float = child.get("width", 0.0)
+		out.size_flags_stretch_ratio = w if w > 0.0 else rest
+	if valign != "":
+		out.size_flags_vertical = ALIGNS[valign]
+	return out
+
+
+## `c` padded, on a surface when the block has a `style` (a badge's style
+## is its colour instead).
+static func _surfaced(block: Dictionary, c: Control) -> Control:
+	var pad: PackedStringArray = block.get("pad", PackedStringArray())
+	var surface: StringName = SURFACES.get(block.get("style", ""), &"") if block.kind != "badge" else &""
+	if surface == &"" and pad.is_empty():
+		return c
+	var out: Control = B.inset(c, Array(pad) if not pad.is_empty() else [SURFACE_PAD])
+	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if surface != &"":
+		out = B.card(out, surface)
+		out.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	out.size_flags_horizontal = c.size_flags_horizontal
+	out.size_flags_vertical = c.size_flags_vertical
+	out.name = String(c.name) + "Box"
+	return out
+
+
+## `out` across `share` of the line, placed by `align` (spacers either side).
+static func _share_of_line(out: Control, share: float, align: String) -> HBoxContainer:
+	var line := B.hbox(&"Flush")
+	line.name = String(out.name) + "Line"
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	B.expand(out).size_flags_stretch_ratio = share
+	var before := 0.0 if align in ["", "start", "fill"] else (1.0 - share) * (0.5 if align == "center" else 1.0)
+	for part: float in [before, 1.0 - share - before]:
+		var room := B.spacer()
+		room.size_flags_stretch_ratio = maxf(part, 0.001)
+		room.visible = part > 0.0
+		line.add_child(room)
+	line.add_child(out)
+	line.move_child(out, 1)
+	return line

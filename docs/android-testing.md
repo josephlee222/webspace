@@ -1,6 +1,8 @@
 # Android testing
 
-CI covers what an emulator can cover; GPU drivers differ by vendor, so a short checklist runs on real phones before each release (Android review C1, C2).
+CI covers what an emulator can cover; GPU drivers differ by vendor, so a short checklist runs on real phones before each release.
+
+**For:** contributors, and whoever checks a build before a release.
 
 ## In CI
 
@@ -47,3 +49,9 @@ Firebase Test Lab game-loop runs could add real devices to CI, but they cost mon
 | 12 | On the start page, Back | The app goes to the background (not a cold start next time) |
 
 Android 15 and 16 (target SDK 36) force edge-to-edge and turn on predictive Back: on one such phone, confirm that Back still closes sheets first (`NOTIFICATION_WM_GO_BACK_REQUEST`) and insets are right with the keyboard up (review C4). Fix only what fails.
+
+## See also
+
+- [releasing.md](releasing.md): publishing a release after these checks
+- [performance.md](performance.md): the frame-rate and memory measures the checklist relies on
+- [ui-screens.md](ui-screens.md): the phone layout, Back and safe-area rules being checked

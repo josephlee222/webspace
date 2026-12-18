@@ -2,6 +2,8 @@
 
 A pane is a flat surface in a space that shows a small document: a heading, Markdown text, pictures, buttons, multiple-choice answers, a countdown, a progress bar, a table. Its text can hold values from the space's [logic](logic.md), so a pane is how a quiz shows its question, a notice board shows the fountain's state, or a scoreboard shows the top five. Pressing a pane's button sends `pane.button` to the room, where the rules decide what happens.
 
+**For:** space makers who show text, pictures, answers or scores in a space.
+
 Panes are drawn by the app's own UI kit, not a web page: a document can't run code, load fonts or reach other servers, and every pane looks at home in the app on every device.
 
 ## The three parts
@@ -90,4 +92,8 @@ A personal copy is the place for what only one visitor may see, such as their ow
 - Without a room (offline, an old server) panes show as `logic.json` starts them, and a press says why nothing happens.
 - Documents (at most 64 KB) and pictures come only from the space's own server, through the asset cache, and are read and decoded off the main thread.
 
-See [performance.md](performance.md#panes-clientruntimepanes-v02-m11) for the costs, and `docs/schemas/pane.schema.json` for editor checking.
+## See also
+
+- [logic.md](logic.md): the rules that fill panes and answer their buttons
+- [performance.md](performance.md#panes-clientruntimepanes): what panes cost on a phone
+- [schemas/pane.schema.json](schemas/pane.schema.json): the document schema for editor checking

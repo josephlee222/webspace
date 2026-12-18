@@ -1,6 +1,10 @@
 # Realtime: sessions and rooms
 
-How a client joins the room of a space on `wsd` (milestone M4). The wire
+How an app joins the room of a space on wsd: the session API, the WebSocket, presence, chat and space logic on the wire.
+
+**For:** contributors working on rooms, and anyone writing another client or server.
+
+The wire
 format is `proto/webspace.fbs`; Go helpers live in `proto/go`, C++ in the
 generated header plus `webspace/proto/quant.hpp`.
 
@@ -17,7 +21,7 @@ space has no room: the client stays single-player.
 
 ## 2. Prove the identity key
 
-The client keeps one Ed25519 key per origin (M4.2). Keys travel as base64url
+The client keeps one Ed25519 key per origin. Keys travel as base64url
 without padding (43 characters).
 
 ```
@@ -31,7 +35,7 @@ POST /api/session/verify  {"nonce": "…", "signature": "<base64url>", "password
 
 `room_auth` (wsd 0.2 and later) says the socket takes the token in its
 `Sec-WebSocket-Protocol` header (step 3). `avatars` is added where the server
-shares avatars ([avatars.md](avatars.md#sharing-v02-m9-b)).
+shares avatars ([avatars.md](avatars.md#sharing)).
 
 The signature is Ed25519 over the UTF-8 bytes of
 
@@ -79,7 +83,7 @@ need and v0.1 apps send. Every frame is one binary
    same way, see "Rate limits and moderation"). `avatar_url` is
    `builtin:<name>` (one of the app's avatars) or, where the server shares
    avatars, `sha256:<hex>` (a file at `/api/avatars/<hex>`,
-   [avatars.md](avatars.md#sharing-v02-m9-b)); anything else means the
+   [avatars.md](avatars.md#sharing)); anything else means the
    default avatar.
 2. Server answers `Welcome{your_id, tick_rate, bounds, server_time_us,
    instance, max_speed, users, snapshot, protocol}`. `users` includes the
@@ -261,3 +265,9 @@ The Godot client joins a room whenever the open space's manifest has `realtime.s
 Start-up options: `-- --name=Ada --avatar=bo` sets the display name and built-in avatar.
 
 `client/tests/test_presence.gd` runs two clients against a real wsd when `WSD_BIN` points at a wsd binary (CI builds one); `test_room_logic.gd` does the same for logic (`tests/helpers/wsd_process.gd` starts the server).
+
+## See also
+
+- [protocol.md](protocol.md): everything else a client fetches over HTTPS
+- [hosting.md](hosting.md): the limits and bans a host configures
+- [logic.md](logic.md): what the room's logic engine runs

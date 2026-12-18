@@ -1,5 +1,9 @@
 # Making a space in Blender (other styles)
 
+How to make a space in any style other than voxels, by hand: a glTF scene (here from Blender) plus the `space.json` that names it.
+
+**For:** space makers who model in Blender or another glTF tool.
+
 **Voxel spaces are the default** way to make a space: `python tools/build.py new-space DIR` starts one, and a voxel editor or the voxel kit edits it ([voxel-spaces.md](voxel-spaces.md)). This guide is the manual setup for any other style.
 
 A space is a glTF scene (`.glb`) plus a `space.json` that names it. Anything that exports glTF works; this guide uses Blender 4.x, whose built-in glTF exporter needs no add-ons for anything below.
@@ -139,3 +143,11 @@ To publish, copy the folder into the data folder of your public wsd ([getting-st
 | A portal does nothing | `ws:link` is not a valid address, or it points to the space you are in without `#name` |
 | "Needs a newer app" | `minClient` is above the app version, or the scene needs an extension the app lacks (`wsd validate` names it) |
 | Slow on phones | Over budget: check `wsd validate`, join meshes, shrink textures, pack |
+
+## See also
+
+- [voxel-spaces.md](voxel-spaces.md): the default way to make a space
+- [packing.md](packing.md): smaller downloads once the space works
+- [portals.md](portals.md): links between spaces in detail
+- [sky.md](sky.md), [logic.md](logic.md), [panes.md](panes.md): skies, rules and 2D panes for any space
+- [protocol.md](protocol.md): every `space.json` field a client reads

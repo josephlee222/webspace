@@ -32,6 +32,8 @@ static func format(v: float, e: Dictionary) -> String:
 	match e.get("format", ""):
 		"percent":
 			return FORMATS.percent % roundi(v * 100.0)
+		"volume":  # Settings > Sound: 0 is off
+			return "Off" if v <= 0.0 else FORMATS.percent % roundi(v * 100.0)
 		"seconds":
 			return "Instant" if v <= 0.0 else "%.1f s" % v
 		"times":
@@ -88,7 +90,7 @@ static func _choice(e: Dictionary, model: SettingsModel) -> Dictionary:
 
 
 static func _slider(e: Dictionary, model: SettingsModel) -> Dictionary:
-	var row := SliderRow.new(e.label, e.min, e.max, e.step, model.value(e.key))
+	var row := SliderRow.new(e.label, e.min, e.max, e.step, model.value(e.key), e.get("help", ""))
 	_named(row, e)
 	row.format = format.bind(e)
 	if e.has("value_width"):

@@ -33,6 +33,7 @@ const STATES := {
 	"settings-display": [&"settings_display", PHONE, true],
 	"settings-controls": [&"settings_controls", PHONE, true],
 	"settings-storage": [&"settings_storage", PHONE, true],
+	"settings-sound": [&"settings_sound", PHONE, true],
 	"address-sheet": [&"address_sheet", PHONE, false],
 	"error-not-found": [&"error_not_found", PHONE, true],
 	"error-offline": [&"error_offline", PHONE, true],
@@ -52,6 +53,7 @@ const STATES := {
 	"space-settings": [&"space_settings", PHONE_SPACE, false],
 	"space-history": [&"space_history", PHONE_SPACE, false],
 	"space-interact": [&"space_interact", PHONE_SPACE, true],
+	"space-emotes": [&"space_emotes", PHONE_SPACE, true],
 	"space-world-noon": [&"space_world_noon", PHONE_SPACE, true],
 	"space-world-dusk": [&"space_world_dusk", PHONE_SPACE, false],
 	"space-world-night": [&"space_world_night", PHONE_SPACE, false],
@@ -281,6 +283,10 @@ func settings_storage() -> Node:
 	return await _settings("storage")
 
 
+func settings_sound() -> Node:
+	return await _settings("sound")
+
+
 func address_sheet() -> Node:
 	_seed()
 	var main := await _start()
@@ -336,6 +342,15 @@ func _space() -> Node:
 
 func space_hud() -> Node:
 	return await _space()
+
+
+## The emote wheel, opened from the Emotes disc (v0.3 M13.20).
+func space_emotes() -> Node:
+	var main := await _space()
+	var emotes: AppEmotes = main.hud_controller.emotes
+	emotes.open_wheel(true)
+	await _frames(8)
+	return main
 
 
 func space_room_full() -> Node:

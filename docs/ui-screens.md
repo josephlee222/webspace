@@ -59,7 +59,7 @@ register with a slot instead of anchoring themselves:
 | `TOP_END` | nothing: the people count is a badge on People | people count chip |
 | `BANNER` | under the top row (reconnecting banner) | same |
 | `LOG` | 3 small chat lines under the top row, at most 320 dp or 40% wide | bottom left |
-| `THUMB` | jump (68 dp, hit at 80) in the corner, chat to its left, people above (48 dp) | same at 80 / 56 dp, without jump on non-touch screens |
+| `THUMB` | jump (68 dp, hit at 80) in the corner, chat to its left, people above, Emotes above chat (48 dp) | same at 80 / 56 dp, without jump on non-touch screens; with a mouse only Emotes stays (the docked chat bar replaces chat and people) |
 | `HINT` | stick hint, bottom left | same |
 
 On phones the chrome fades to 25% after 4 s while you explore and comes
@@ -264,6 +264,18 @@ shown, frame times go into a `SampleRing` each frame and the text refreshes
 4 times a second for the visible tab only (`test_debug_menu.gd` checks the
 cost stays under 0.3 ms a frame). `FrameGraph` is a kit control
 (`client/ui/kit/`).
+
+## Emotes
+
+`AppEmotes` (`client/app/app_emotes.gd`, v0.3 M13.20) owns the Emotes disc
+and the emote wheel (`RadialMenu`, MENU layer). One input action,
+`InputActions.EMOTE`, drives both: the disc sends it, and so do G and the
+gamepad's D-pad up. A short press waves; holding it for `HOLD_S` opens the
+wheel (wave, clap, sit, cheer) around the disc, or mid-screen for keys.
+Sliding the held finger or pointer to an emote and letting go plays it;
+letting go in the middle, or after a key hold, leaves the wheel open for a
+tap, arrows and Enter. A gesture holds until the avatar moves, and
+others see it through the avatar's anim code (`docs/realtime.md`).
 
 ## See also
 

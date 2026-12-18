@@ -27,6 +27,7 @@ func _ready() -> void:
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
 		p.name = "Voice%d" % i
+		p.bus = Sfx.SPACE  # Settings > Sound > Space sounds
 		add_child(p)
 		_voices.append(p)
 

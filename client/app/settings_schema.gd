@@ -13,7 +13,7 @@ extends RefCounted
 ##   of one group sit together, "" or none for an untitled group.
 ## - label, help, name (the row's node name; tests and UiAudit find it).
 ## - CHOICE: values and labels, or options = &"avatars" (the model lists them).
-## - SLIDER: min, max, step, format ("times", "percent", "seconds"),
+## - SLIDER: min, max, step, format ("times", "percent", "volume", "seconds"),
 ##   value_width (dp), save_on_release (resizing the UI under a dragging
 ##   finger would move the slider).
 ## - TEXT: placeholder, max_length, keyboard ("url"), fallback_to_default
@@ -29,6 +29,7 @@ const SECTIONS := [
 	{title = "You", icon = &"user"},
 	{title = "Display", icon = &"monitor"},
 	{title = "Controls", icon = &"gamepad-2"},
+	{title = "Sound", icon = &"volume-2"},
 	{title = "When the app opens", icon = &"app-window"},
 	{title = "Identity", icon = &"key-round"},
 	{title = "Storage", icon = &"hard-drive"},
@@ -81,6 +82,17 @@ const ENTRIES := [
 	{key = UserSettings.HAPTICS, default = true, section = "Controls", group = "Portals and feedback", kind = Kind.TOGGLE, name = "Haptics", only = "touch",
 		label = "Vibration", help = "Light ticks on presses, portals and when someone says your name"},
 	{section = "Controls", group = "Keys", kind = Kind.CUSTOM, custom = &"remap"},
+	# Sound (v0.3 M13.19): Sfx buses. Interface sounds are off by default.
+	{key = UserSettings.SOUND_MASTER, default = 1.0, section = "Sound", group = "Volume", kind = Kind.SLIDER, name = "SoundMaster",
+		label = "All sounds", min = 0.0, max = 1.0, step = 0.05, format = "volume"},
+	{key = UserSettings.SOUND_SPACE, default = 1.0, section = "Sound", group = "Volume", kind = Kind.SLIDER, name = "SoundSpace",
+		label = "Space sounds", help = "Sounds a space plays: doors, music, game moments.", min = 0.0, max = 1.0, step = 0.05,
+		format = "volume"},
+	{key = UserSettings.SOUND_INTERFACE, default = 0.0, section = "Sound", group = "Volume", kind = Kind.SLIDER, name = "SoundInterface",
+		label = "Interface sounds", help = "Soft clicks when you tap, open and close.", min = 0.0, max = 1.0, step = 0.05,
+		format = "volume"},
+	{key = UserSettings.MUTE_IN_BACKGROUND, default = true, section = "Sound", kind = Kind.TOGGLE, name = "MuteInBackground",
+		label = "Mute in the background", help = "Silent while you use another app or window."},
 	# When the app opens
 	{key = UserSettings.OPEN_AT_LAUNCH, default = "start", section = "When the app opens", kind = Kind.CHOICE, live = false,
 		label = "Show", values = ["start", "last"], labels = ["Start page", "Last space"]},

@@ -63,7 +63,8 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 | --- | --- |
 | `IconButton` | Icon (and optional text) button; `size_dp` draws it smaller (40 dp in the phone top row) while it still takes taps over 48 dp |
 | `RoundButton` | Round thumb button that takes any finger (works while the stick is held); can hold an input action (sent as a real `InputEventAction`, so `_unhandled_input` press handlers see it) and show a badge (`badge_tone`); `diameter` is the drawn size, `touch_dp` a larger hit area. `RoundButton.pill(icon, tip, size, on_press, label)` is a capsule with the icon and a short text beside it (the Interact button); its `text` is drawn as given |
-| `Card` | Tappable surface: `pressed`, and `long_pressed` on a hold or right click |
+| `Card` | Tappable surface: `pressed`, and `long_pressed` on a hold or right click. A subclass with its own `_init()` calls `super()` first (ArchLint `skips_parent_init`), or it loses its focus mode and focus ring |
+| `RadialMenu` | A ring of stacked icon tiles around a point (the emote wheel, v0.3): `RadialMenu.make([{icon, label}, ...])`, `open_at(global_point)` keeps every item on screen; `picked(index)`. Hold and slide: the owner feeds the held finger to `point_at()` and calls `release()`, which picks the item under it or leaves the ring open; arrows / D-pad jump to the item that way. Its owner tracks it in the MENU layer |
 | `Sheet` | Bottom sheet on phones, side panel on desktop; content goes in `content`. `edge` pins it: `LEFT`/`RIGHT` side panels on every size (`side_width`, `UiTokens.SIDE_SHEET` for wide ones), `BOTTOM` always a bottom sheet. `fit_to = list` makes it only as tall as that control needs: a bottom sheet up to `sheet_fraction`, a side panel a floating card up to the full height (`bottom_max_width` centres a narrow bottom sheet). Its top row is a `SheetHeader` (`header`) |
 | `ScrollFade` | `ScrollFade.attach(scroll)`: a soft edge at the bottom of a `ScrollContainer` while more is below, in the colour of the panel behind (`&"sheet"` by default), so a cut-off row doesn't look like the end |
 | `SheetHeader` | Back arrow, eyebrow caption, title (`title_is_data()`), text actions (`add_action`), × ; signals `back`, `closed` |
@@ -140,7 +141,20 @@ Esc menu's Resume, a dialog's Cancel). Register with
 change. Kit overlays live in `UiStack.host(layer)`, one CanvasLayer per
 layer above the HUD, inset by the safe area. Snackbars are tracked but not
 closable, so Back never eats them. `UiStack.bottom_clearance` (set by the
-HUD) keeps snackbars above the thumb cluster.
+HUD) keeps snackbars above the thumb cluster. `UiStack.opened` and
+`closed` fire when a tracked sheet, page, dialog or menu shows or hides.
+
+### Sound (`Sfx`)
+
+The `Sfx` autoload (`client/ui/sfx.gd`, v0.3 M13-D) makes two buses under
+Master: `Space` (a space's own sounds, `LogicSounds`) and `Interface`.
+Settings > Sound sets their volumes through `AppSettings`
+(`Sfx.set_volume(bus, 0..1)`, 0 mutes) and `Sfx.mute_in_background`
+silences Master while the window or app is in the background. Interface
+sounds are short tones made in code, quiet and off by default: every
+button taps, a tracked overlay opening or closing plays `open` / `close`,
+and `Sfx.play(&"success")` is there for good news. Only the most important
+sound of a frame plays (`Sfx.KINDS` priorities).
 
 "Phone layout" means the viewport's short side is under 600 dp
 (`Ui.is_compact()`).

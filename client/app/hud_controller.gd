@@ -20,6 +20,8 @@ var room_notice: RoomNotice
 var logic: AppLogic
 ## The space's 2D panes and their sheet (v0.2 M11-A).
 var panes: AppPanes
+## The Emotes disc and wheel (v0.3 M13.20).
+var emotes: AppEmotes
 ## Spaces on phones only; tablets and the start page rotate (review U9).
 var landscape_locked := false
 ## Settings > Controls > Camera follows.
@@ -50,6 +52,9 @@ func build() -> void:
 	hud.register(jump_button, HudLayout.Slot.THUMB)
 	hud.register(chat.chat_button, HudLayout.Slot.THUMB)
 	hud.register(chat.people_button, HudLayout.Slot.THUMB)
+	emotes = AppEmotes.new(app)
+	add_child(emotes)
+	emotes.build()
 	panes = AppPanes.new(app)
 	add_child(panes)
 	panes.build()
@@ -110,6 +115,7 @@ func layout_top() -> void:
 func _set_compact(on: bool) -> void:
 	jump_button.diameter = JUMP_DP_COMPACT if on else JUMP_DP
 	jump_button.touch_dp = JUMP_DP
+	emotes.set_compact(on)
 	AppState.compact = on
 
 
@@ -128,6 +134,8 @@ func update_touch() -> void:
 	app.hud.slot(HudLayout.Slot.LOG).visible = not error
 	touch.visible = on
 	jump_button.visible = on
+	# Emotes in any space, with a mouse too (the docked bar's cluster, D5).
+	emotes.button.visible = not app.nav.on_start and _typing.is_empty() and not error
 	logic.set_touch_mode(on)
 	stick_hint.visible = on and not stick_hint.has_meta(&"used")
 

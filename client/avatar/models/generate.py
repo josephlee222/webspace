@@ -3,7 +3,7 @@
 
 Each avatar is a rigged, low-poly humanoid (about 5k triangles, one 1024 px
 palette texture) with the shared animation set from the spec: idle, walk,
-run, jump, fall, land, sit, wave. All four use the same skeleton and bone
+run, jump, fall, land, sit, wave, clap, cheer. All four use the same skeleton and bone
 names, so one AnimationTree drives any of them. The character faces -Z
 (Godot's forward) and stands with its feet at the origin.
 
@@ -264,6 +264,24 @@ def clip_wave(p):
             "upper_arm.L": (0, 0, -4), "head": (0, -8, 4)}, (0, 0, 0)
 
 
+def clip_clap(p):
+    # hands meet in front of the chest twice a second (v0.3 M13.20)
+    meet = 0.5 + 0.5 * _s(p * 2)  # 0 apart, 1 together
+    turn = 14 + 8 * meet
+    return {"upper_arm.L": (70, -turn, 0), "upper_arm.R": (70, turn, 0),
+            "lower_arm.L": (25, -(8 + 30 * meet), 0), "lower_arm.R": (25, 8 + 30 * meet, 0),
+            "head": (-4, 0, 0)}, (0, 0, 0)
+
+
+def clip_cheer(p):
+    # both arms up, a small bounce on the knees
+    bounce = abs(_s(p))
+    rot, off = _crouch(0.25 * bounce)
+    rot.update({"upper_arm.L": (0, 0, -155 - 10 * bounce), "upper_arm.R": (0, 0, 155 + 10 * bounce),
+                "lower_arm.L": (0, 0, -15), "lower_arm.R": (0, 0, 15), "head": (-10, 0, 0)})
+    return rot, off
+
+
 # name: (function, seconds, loops)
 CLIPS = {
     "idle": (clip_idle, 3.0, True),
@@ -274,6 +292,8 @@ CLIPS = {
     "land": (clip_land, 0.25, False),
     "sit": (clip_sit, 4.0, True),
     "wave": (clip_wave, 1.2, True),
+    "clap": (clip_clap, 1.0, True),
+    "cheer": (clip_cheer, 0.8, True),
 }
 
 

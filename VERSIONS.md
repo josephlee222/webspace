@@ -23,7 +23,7 @@ Every toolchain and dependency version used by the project. Upgrade only in a de
 | Server checks | govulncheck | v1.11.0 | `tools/build.py` (`GOVULNCHECK_VERSION`) |
 | Protocol | FlatBuffers (`flatc` + runtime libs) | v26.12.11 | `tools/build.py`, `proto/go.mod`, CMake |
 | Mesh decode | meshoptimizer (decoder sources only) | v1.3 (commit 9e1f07b) | `client/native/core/CMakeLists.txt` |
-| Space packing | gltfpack (release binaries, sha256-pinned) | 1.3 | `tools/build.py` |
+| Space packing | gltfpack (release binaries, sha256-pinned; built from the city image's commits on hosts with none, e.g. Linux arm64) | 1.3 | `tools/build.py` |
 | City image | gltfpack built from source: meshoptimizer 9e1f07b + zeux/basis_universal 88e813c | 1.3 | `deploy/city.Dockerfile` |
 | UI font | Varela Round (SIL OFL 1.1), from google/fonts `ofl/varelaround`, sha256 e1e47eb6… | 2023 release | `client/ui/fonts/` |
 | UI icons | Lucide (ISC), copied from `lucide-static` | 1.94.0 | `client/ui/icons/`, `client/ui/icons.gd` (icons added before v0.3 came from 1.93.0) |
@@ -36,5 +36,6 @@ Every toolchain and dependency version used by the project. Upgrade only in a de
 | Server saved data | go.etcd.io/bbolt, golang.org/x/sys (indirect) | v1.5.1, v0.51.0 | `server/go.mod` |
 | Server HTTP | golang.org/x/net, golang.org/x/text (indirect) | v0.65.0, v0.45.0 | `server/go.mod` |
 | CI runners | GitHub Actions | `ubuntu-24.04`, `ubuntu-24.04-arm`, `windows-2025`, `macos-15` | `.github/workflows/` |
+| Self-hosted CI runner | myoung34/github-runner (Ubuntu 24.04) | 2.339.1-ubuntu-noble | `tools/ci-runner/Dockerfile` |
 | CI lint | actionlint | v1.7.12 | `.github/workflows/ci.yml` (`ACTIONLINT_VERSION`) |
 | CI compiler cache | sccache | 0.21.0 | `.github/actions/setup-sccache/action.yml` (`VERSION`) |

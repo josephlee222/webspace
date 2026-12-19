@@ -84,6 +84,12 @@ GLTFPACK_ZIPS = {
     "Darwin": ("gltfpack-macos.zip", "1002fe6a437aa005eca541502c27b8d2b184f91f4ad0c6d282e3614a1e35e75a"),
     "Windows": ("gltfpack-windows.zip", "f6e9c09d66af23da3da71b86f0652d2413e81c734e0aecd1cd3d0e6e6e8645c0"),
 }
+# Hosts with no release binary (Linux arm64) build gltfpack from these
+# sources, as upstream builds its releases: meshoptimizer v1.3 with BasisU
+# from zeux/basis_universal's gltfpack branch. Same commits as
+# deploy/city.Dockerfile; keep in sync with VERSIONS.md.
+GLTFPACK_MESHOPT_COMMIT = "9e1f07b159d3cb777f1c67ed31fc11fd117986f4"
+GLTFPACK_BASISU_COMMIT = "88e813c46b3ff42e56ef947b3fa11eeee7a504b0"
 
 TARGETS = ["linux-x64", "windows-x64", "macos", "android-arm64", "android-x86_64", "ios-arm64"]
 # Godot export preset and output file per export target.
@@ -1164,14 +1170,13 @@ def tool_cache(name: str) -> Path:
 
 
 def gltfpack() -> str:
-    """The pinned gltfpack (set GLTFPACK to use another binary)."""
+    """The pinned gltfpack (set GLTFPACK to use another binary). Hosts with
+    no release binary build it from the pinned sources once."""
     if os.environ.get("GLTFPACK"):
         return os.environ["GLTFPACK"]
-    if platform.machine().lower() not in ("x86_64", "amd64") and platform.system() != "Darwin":
-        sys.exit(f"no prebuilt gltfpack for {platform.system()} {platform.machine()}; set GLTFPACK")
     asset, sha = GLTFPACK_ZIPS.get(platform.system(), (None, None))
-    if asset is None:
-        sys.exit(f"no prebuilt gltfpack for {platform.system()}; set GLTFPACK")
+    if asset is None or (platform.machine().lower() not in ("x86_64", "amd64") and platform.system() != "Darwin"):
+        return gltfpack_from_source()
     cache = tool_cache(f"gltfpack-{GLTFPACK_VERSION}")
     exe = cache / ("gltfpack" + EXE)
     if not exe.exists():
@@ -1181,6 +1186,32 @@ def gltfpack() -> str:
             sys.exit(f"{asset}: sha256 mismatch")
         zipfile.ZipFile(io.BytesIO(data)).extractall(cache)
         exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
+    return str(exe)
+
+
+def gltfpack_from_source() -> str:
+    """Builds the pinned gltfpack with git, CMake and the host's C++
+    compiler into the tool cache (a few minutes, once)."""
+    cache = tool_cache(f"gltfpack-{GLTFPACK_VERSION}-{GLTFPACK_MESHOPT_COMMIT[:7]}-src")
+    exe = cache / "out" / ("gltfpack" + EXE)
+    if exe.exists():
+        return str(exe)
+    for tool in ("git", "cmake"):
+        if not shutil.which(tool):
+            sys.exit(f"no prebuilt gltfpack for {platform.system()} {platform.machine()}: install {tool} to build it, or set GLTFPACK")
+    print(f"building gltfpack {GLTFPACK_VERSION} from source into {cache}")
+    shutil.rmtree(cache, ignore_errors=True)
+    cache.mkdir(parents=True)
+    for name, url, commit in (("meshoptimizer", "https://github.com/zeux/meshoptimizer.git", GLTFPACK_MESHOPT_COMMIT),
+                              ("basis_universal", "https://github.com/zeux/basis_universal.git", GLTFPACK_BASISU_COMMIT)):
+        run("git", "init", "-q", name, cwd=cache)
+        run("git", "-C", name, "fetch", "-q", "--depth", "1", url, commit, cwd=cache)
+        run("git", "-C", name, "checkout", "-q", "FETCH_HEAD", cwd=cache)
+    run("cmake", "-S", "meshoptimizer", "-B", "out", "-DCMAKE_BUILD_TYPE=Release", "-DMESHOPT_BUILD_GLTFPACK=ON",
+        f"-DMESHOPT_GLTFPACK_BASISU_PATH={cache / 'basis_universal'}", cwd=cache)
+    run("cmake", "--build", "out", "--config", "Release", "--target", "gltfpack", "-j", str(os.cpu_count() or 2), cwd=cache)
+    if not exe.exists():
+        sys.exit(f"gltfpack build finished without {exe}")
     return str(exe)
 
 

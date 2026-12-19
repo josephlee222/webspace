@@ -8,6 +8,7 @@
 | `shots/` | Godot script behind `build.py shots` |
 | `gltf-validate/` | Khronos glTF validator wrapper: `cd tools/gltf-validate && npm ci && node validate.mjs FILE.glb`. KTX2 images (which the validator cannot read) are checked for a KTX2 header instead |
 | `icon/make_icons.py` | Draws the Android adaptive and themed launcher icon layers into `client/icon/` (needs Pillow). The PNGs are committed; rerun after changing the drawing |
+| `ci-runner/` | Self-hosted GitHub Actions runner image and compose file for the Linux arm64 checks ([ci-runner/README.md](ci-runner/README.md)) |
 | `pack/pack.py` | Packs a space folder for delivery: gltfpack (meshopt geometry, KTX2/BasisU textures) on every `.glb` the manifest names, OMI extensions put back, `space.json` hashes updated. Run it through `build.py pack` |
 
 ## build.py
@@ -23,7 +24,7 @@ Plain Python 3.10+ (standard library only; `lint` also needs gdtoolkit from `req
 | `export windows\|android\|android-emulator\|ios [--release] [--skip-native]` | Builds the library, then exports the app to `export/`. Windows and Android bake shaders, which needs Vulkan on a display (Linux: `xvfb-run` + `mesa-vulkan-drivers`); `WEBSPACE_NO_BAKE=1` skips that. Android first compiles the app's Java helpers (`client/platform/android`) with `javac` (JDK 17+) against the newest `android.jar` in `ANDROID_HOME` (or `WEBSPACE_ANDROID_JAR`) |
 | `smoke [--apk APK] [--timeout S]` | Installs an APK (default: the `android-emulator` export) on the connected emulator or phone with `adb`, opens the bundled plaza, waits for `webspace: space ready` in logcat, saves a screenshot to `export/smoke/`, and fails on GDExtension or script errors |
 | `server [--all]` | Builds wsd into `build/wsd/` (`--all`: linux, windows, darwin on amd64 and arm64) |
-| `pack [SPACE...] [-o OUT]` | Packs space folders (default: `samples/*`) into `build/packed/NAME/` with the pinned gltfpack (downloaded on first use; set `GLTFPACK` for another binary, e.g. on Linux arm64) |
+| `pack [SPACE...] [-o OUT]` | Packs space folders (default: `samples/*`) into `build/packed/NAME/` with the pinned gltfpack (downloaded on first use; built from the pinned sources with git and CMake where there is no release binary, e.g. Linux arm64; set `GLTFPACK` for another binary) |
 | `package windows\|android\|ios\|server` | Release files into `dist/`, named with the version: the Windows zip, Android APK and App Bundle, iOS Xcode project zip (run `export TARGET --release` first; `export android-aab` makes the bundle), and wsd archives for 6 OS/arch pairs; then `dist/SHA256SUMS` |
 | `checksums [FOLDER]` | Writes `SHA256SUMS` for a folder of release files |
 | `version [--check \| --set X.Y.Z \| --bump patch\|minor\|major]` | Prints the app version: `WEBSPACE_VERSION` (a `v0.1.0` tag) or `VERSION`. `--check` fails when they differ. `--set`/`--bump` write a new version to `VERSION`, `project.godot` and the preset version names (a release bump). Exports stamp the version into every preset and `project.godot` |
@@ -69,7 +70,11 @@ Changes to `tools/build.py`, `.github/actions/` or `client.yml` run every job.
 
 `server.yml` runs Go tests on Linux (x64 and arm64) and Windows for pull requests and adds macOS on main and in its nightly run (19:30 UTC), along with `vulncheck`, so a new advisory shows up within a day. Its load tests and the cross-compile build their own wsd and run beside the Go tests; pull requests build the Docker image only when the Dockerfile, Go modules or the workflow change. Its load tests use bare rooms in `tools/loadbot/testdata`, and nothing in it reads `samples/`.
 
-`samples.yml` checks the sample spaces on their own: Python tool tests, generate (`assets --check`, Linux and Windows), `pack`, `test samples` (`wsd validate` on every sample and packed copy, the Go tests tagged `samples`, every logic script), the Khronos validator, 16 bots playing the quiz, and the hosting images (`deploy/`) serving them. It runs for changes to the samples, the generator, packer and validator tools, the load bot, `deploy/`, and the server parts that read a space (`cmd/wsd`, `internal/space`, `internal/gltfstat`, `internal/logic`). A Go test that reads `samples/` takes the `samples` build tag and a `TestSample` name, so only this workflow runs it. Dependabot (`.github/dependabot.yml`) opens weekly grouped update PRs for actions, Go modules, npm, pip and Docker base images.
+`samples.yml` checks the sample spaces on their own: Python tool tests, generate (`assets --check`, Linux x64 and arm64, Windows), `pack`, `test samples` (`wsd validate` on every sample and packed copy, the Go tests tagged `samples`, every logic script), the Khronos validator, 16 bots playing the quiz, and the hosting images (`deploy/`) serving them. It runs for changes to the samples, the generator, packer and validator tools, the load bot, `deploy/`, and the server parts that read a space (`cmd/wsd`, `internal/space`, `internal/gltfstat`, `internal/logic`). A Go test that reads `samples/` takes the `samples` build tag and a `TestSample` name, so only this workflow runs it.
+
+The Linux arm64 jobs of `server.yml` and `samples.yml` run on GitHub's `ubuntu-24.04-arm`, or on the self-hosted runner in [ci-runner/](ci-runner/README.md) while the repository variable `COOLIFY_RUNNER` names its label (never for pull requests from forks).
+
+Dependabot (`.github/dependabot.yml`) opens weekly grouped update PRs for actions, Go modules, npm, pip and Docker base images.
 
 Artifacts: diagnostics (screens, gallery, shots, logs) are kept 14 days, debug exports 30, debug libraries 14 and release libraries 90 (a release reuses them).
 

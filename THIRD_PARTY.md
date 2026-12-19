@@ -9,7 +9,8 @@ pinned in [VERSIONS.md](VERSIONS.md).
 | Godot Engine 4.8 | Client engine | MIT | https://godotengine.org/license |
 | godot-cpp | GDExtension bindings | MIT | upstream repository |
 | yyjson | JSON in the native core | MIT | upstream repository |
-| Monocypher | Ed25519 identity | BSD-2-Clause or CC0 | upstream repository |
+| Monocypher | Ed25519 identity and backups | BSD-2-Clause or CC0 | upstream repository |
+| BIP-39 English word list | Recovery phrase words | MIT | upstream repository (bitcoin/bips) |
 | meshoptimizer (decoder) | Packed meshes | MIT | upstream repository |
 | FlatBuffers | Realtime protocol | Apache-2.0 | upstream repository |
 | Varela Round | UI font | SIL Open Font License 1.1 | [client/ui/fonts/OFL.txt](client/ui/fonts/OFL.txt) |

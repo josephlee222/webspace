@@ -218,11 +218,13 @@ func _buttons() -> void:
 	var on := _c(&"on_accent")
 	var acc := _c(&"accent")
 	theme.set_type_variation(&"AccentButton", &"Button")
-	_button_colors(&"AccentButton", on, on, on)
+	# Disabled reads as waiting, not as ready: the accent at 40 %.
+	var acc_off := Color(acc, 0.4)
+	_button_colors(&"AccentButton", on, on, Color(on, 0.7))
 	_set_states(&"AccentButton", [
 		_flat(acc, UiTokens.RADIUS_MD, m), _flat(_c(&"accent_hover"), UiTokens.RADIUS_MD, m),
 		_flat(_c(&"accent_pressed"), UiTokens.RADIUS_MD, m), _flat(_c(&"accent_pressed"), UiTokens.RADIUS_MD, m),
-		_flat(acc, UiTokens.RADIUS_MD, m)], UiTokens.RADIUS_MD, m)
+		_flat(acc_off, UiTokens.RADIUS_MD, m)], UiTokens.RADIUS_MD, m)
 
 	# Danger: destructive actions in dialogs and menus.
 	var danger := _c(&"danger")

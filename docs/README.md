@@ -30,6 +30,7 @@ Guides for making and hosting spaces, and how the app and server work inside. Ne
 | --- | --- |
 | [protocol.md](protocol.md) | Addresses, manifest discovery, scenes, shared avatars, crash reports, versioning |
 | [realtime.md](realtime.md) | Sessions, rooms and the realtime protocol |
+| [identity.md](identity.md) | Your identity: the root key, per-server keys, the recovery phrase, `.wsid` backup files |
 | [performance.md](performance.md) | Chunk streaming, quality scaling, avatar LOD, shader baking, sky, water, panes |
 | [ui.md](ui.md) | The recipe every piece of UI follows, and the checks that enforce it |
 | [ui-kit.md](ui-kit.md) | Theme, icons, kit controls, overlays, focus, accessibility, motion |

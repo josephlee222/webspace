@@ -34,6 +34,9 @@ const STATES := {
 	"settings-controls": [&"settings_controls", PHONE, true],
 	"settings-storage": [&"settings_storage", PHONE, true],
 	"settings-sound": [&"settings_sound", PHONE, true],
+	"settings-identity": [&"settings_identity", PHONE, true],
+	"identity-phrase": [&"identity_phrase", PHONE, false],
+	"identity-restore": [&"identity_restore", PHONE, false],
 	"address-sheet": [&"address_sheet", PHONE, false],
 	"error-not-found": [&"error_not_found", PHONE, true],
 	"error-offline": [&"error_offline", PHONE, true],
@@ -285,6 +288,55 @@ func settings_storage() -> Node:
 
 func settings_sound() -> Node:
 	return await _settings("sound")
+
+
+## Settings > Identity (v0.3 M15.5) with a fixed identity: two servers,
+## not backed up.
+func settings_identity() -> Node:
+	var main := await _start()
+	_fixed_identity(main)
+	main.show_settings("identity")
+	await _frames(4)
+	return main
+
+
+## The 24 words of the fixed identity.
+func identity_phrase() -> Node:
+	var main := await _start()
+	_fixed_identity(main)
+	Router.open(&"identity", {phrase = true})
+	await _frames(4)
+	return main
+
+
+## Typing the phrase back, with suggestions for the last word.
+func identity_restore() -> Node:
+	var main := await _start()
+	_fixed_identity(main)
+	var page := Router.open(&"identity", {restore = true}) as IdentityScreen
+	var m := page.model as IdentityModel
+	m.type_phrase()
+	page.words_field.text = "legal winner thank year wave sausage worth use"
+	m.set_typed(page.words_field.text)
+	await _frames(4)
+	return main
+
+
+## An identity whose root, date and servers are the same on every run.
+func _fixed_identity(main: Node) -> void:
+	var root := PackedByteArray()
+	root.resize(32)
+	root.fill(0x7f)
+	var cfg := ConfigFile.new()
+	cfg.set_value("identity", "version", IdentityStore.VERSION)
+	cfg.set_value("identity", "root", Marshalls.raw_to_base64(root))
+	cfg.set_value("identity", "created", 1797638400)  # 2026-12-19
+	cfg.set_value("identity", "known", ["https://webspace.cat2.link", "https://gallery.cat2.link"])
+	var path := settings_path.get_base_dir().path_join("identity.cfg")
+	cfg.save(path)
+	var store := IdentityStore.new(path)
+	main.presence.identity = store
+	Services.provide(Services.IDENTITY, store)
 
 
 func address_sheet() -> Node:

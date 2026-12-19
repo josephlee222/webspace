@@ -1,27 +1,49 @@
 class_name IdentityStore
 extends RefCounted
-## Per-origin identity seeds (spec: Identity). Each origin (scheme://host:port)
-## gets its own random 32-byte Ed25519 seed, so two servers cannot link the
-## same person by key. The seed never leaves the device; RoomConnection only
-## sends the public key and signatures.
+## The person's identity (spec: Identity; v0.3 M15). One random 32-byte
+## root; each origin (scheme://host:port) gets its own Ed25519 seed derived
+## from it (WebspaceIdentity.derive_seed, HKDF-SHA512), so two servers still
+## can't link the same person by key, while one secret backs up them all:
+## the 24-word recovery phrase or a password-protected .wsid file.
 ##
-## Seeds are kept in one small file in the app's private data folder
-## (user://, which Android and iOS sandbox per app and Windows keeps in the
-## user's profile). Storage goes through `_read` / `_write` so an OS keystore
-## (DPAPI, Keychain, Android Keystore) can replace the file later without
-## touching callers.
+## Seeds made before 0.3 (random, one per origin) are kept as pinned
+## overrides, so no server sees a new key after the update. Forget gives an
+## origin a new derived seed by counting a generation for it.
+##
+## The seed never leaves the device; RoomConnection only sends the public
+## key and signatures. Everything is in one small file in the app's private
+## data folder (user://), written through `_read` / `_write` so an OS
+## keystore (M15-B) can wrap it without touching callers.
+
+signal changed
 
 const SEED_BYTES := 32
 const DEFAULT_PATH := "user://identity/seeds.cfg"
+const FORMAT := "webspace-identity/1"
+const VERSION := 2
 
 ## Origin key used for every server when `separate` is off.
 const SHARED := "*"
 
+## How a backup was last made ("" none yet).
+const BACKUP_PHRASE := "phrase"
+const BACKUP_FILE := "file"
+
 var path := DEFAULT_PATH
 ## Settings > Separate identity for each server (default on). Off: one
 ## identity for all servers, so they can tell it is the same person.
-var separate := true
-var _seeds: Dictionary = {}  # origin -> PackedByteArray
+var separate := true:
+	set(v):
+		if v != separate:
+			separate = v
+			changed.emit()
+
+var _root := PackedByteArray()
+var _created := 0  # Unix seconds
+var _backed_up := ""
+var _pinned: Dictionary = {}  # origin -> PackedByteArray (seeds from before 0.3, or restored)
+var _gens: Dictionary = {}  # origin -> int (times forgotten)
+var _known: Dictionary = {}  # origin -> true (servers with their own identity)
 var _loaded := false
 
 
@@ -29,33 +51,159 @@ func _init(file_path := DEFAULT_PATH) -> void:
 	path = file_path
 
 
-## The seed for `url`'s origin, created and saved on first use.
+## The derivation is in the GDExtension; without it (a broken install)
+## seeds are random per origin, as before 0.3.
+static func can_derive() -> bool:
+	return ClassDB.class_exists("WebspaceIdentity")
+
+
+## The seed for `url`'s origin, made and saved on first use.
 func seed_for(url: String) -> PackedByteArray:
 	var origin := origin_of(url)
 	if origin == "":
 		return PackedByteArray()
-	if not separate:
-		origin = SHARED
 	_load()
-	if _seeds.has(origin):
-		return _seeds[origin]
-	var fresh := Crypto.new().generate_random_bytes(SEED_BYTES)
-	_seeds[origin] = fresh
-	_save()
-	return fresh
-
-
-## Forgets the identity for one origin (the next visit is a new person).
-func forget(url: String) -> void:
-	_load()
-	if _seeds.erase(origin_of(url)):
+	if separate and not _known.has(origin):
+		_known[origin] = true
 		_save()
+	return _seed_of(origin if separate else SHARED)
 
 
-## Servers with a saved identity (not counting the shared one).
+func _seed_of(key: String) -> PackedByteArray:
+	if _pinned.has(key):
+		return _pinned[key]
+	if not can_derive():
+		var fresh := Crypto.new().generate_random_bytes(SEED_BYTES)
+		_pinned[key] = fresh
+		_save()
+		return fresh
+	var gen: int = _gens.get(key, 0)
+	var info := key if gen == 0 else "%s#%d" % [key, gen]
+	return ClassDB.class_call_static("WebspaceIdentity", "derive_seed", _root, info)
+
+
+## The public key (base64url) for `url`'s origin.
+func public_key_for(url: String) -> String:
+	var s := seed_for(url)
+	if s.is_empty() or not ClassDB.class_exists("RoomConnection"):
+		return ""
+	return ClassDB.class_call_static("RoomConnection", "public_key_of", s)
+
+
+## The short tag ("#k3f9q") others see for you on `url`'s server.
+func tag_for(url: String) -> String:
+	var key := public_key_for(url)
+	return PresenceSync.key_tag(key) if key != "" else ""
+
+
+## The tag of an origin's own identity (as when `separate` is on), or of
+## the shared one for SHARED.
+func own_tag(origin: String) -> String:
+	_load()
+	if not ClassDB.class_exists("RoomConnection"):
+		return ""
+	var key: String = ClassDB.class_call_static("RoomConnection", "public_key_of", _seed_of(origin))
+	return PresenceSync.key_tag(key) if key != "" else ""
+
+
+## Forgets the identity for one origin: the next visit is a new person.
+func forget(url: String) -> void:
+	var origin := origin_of(url)
+	_load()
+	_pinned.erase(origin)
+	_known.erase(origin)
+	_gens[origin] = int(_gens.get(origin, 0)) + 1
+	_save()
+
+
+## Servers with their own identity (not counting the shared one), sorted.
 func origins() -> Array:
 	_load()
-	return _seeds.keys().filter(func(o: String) -> bool: return o != SHARED)
+	var out := _known.keys()
+	out.sort()
+	return out
+
+
+## When this identity was made (Unix seconds).
+func created() -> int:
+	_load()
+	return _created
+
+
+## "" (never), BACKUP_PHRASE or BACKUP_FILE.
+func backed_up() -> String:
+	_load()
+	return _backed_up
+
+
+func mark_backed_up(how: String) -> void:
+	_load()
+	_backed_up = how
+	_save()
+
+
+## Servers whose identity a recovery phrase can't bring back: their seed
+## was made before 0.3 (only a backup file carries it).
+func pinned_count() -> int:
+	_load()
+	return _pinned.keys().filter(func(o: String) -> bool: return _known.has(o) or o == SHARED).size()
+
+
+## The 24 recovery words.
+func phrase() -> PackedStringArray:
+	_load()
+	if not can_derive():
+		return PackedStringArray()
+	return ClassDB.class_call_static("WebspaceIdentity", "phrase", _root)
+
+
+## Everything a backup file holds, as JSON bytes (sealed by the caller).
+func export_payload() -> PackedByteArray:
+	_load()
+	var pinned := {}
+	for o: String in _pinned:
+		pinned[o] = Marshalls.raw_to_base64(_pinned[o])
+	return JSON.stringify({format = FORMAT, root = Marshalls.raw_to_base64(_root), created = _created,
+		pinned = pinned, gens = _gens, known = origins()}).to_utf8_buffer()
+
+
+## Becomes the person in a backup file's payload. False (and no change)
+## when it is not one.
+func import_payload(bytes: PackedByteArray) -> bool:
+	var d: Variant = JSON.parse_string(bytes.get_string_from_utf8())
+	if not d is Dictionary or d.get("format") != FORMAT:
+		return false
+	var root := Marshalls.base64_to_raw(str(d.get("root", "")))
+	if root.size() != SEED_BYTES:
+		return false
+	_load()
+	_root = root
+	_created = int(d.get("created", Time.get_unix_time_from_system()))
+	_pinned = _seeds_from(d.get("pinned", {}))
+	_gens = _ints_from(d.get("gens", {}))
+	_known = {}
+	for o: Variant in d.get("known", []):
+		if o is String:
+			_known[o] = true
+	_backed_up = BACKUP_FILE
+	_save()
+	return true
+
+
+## Becomes the person with this root (a typed recovery phrase): servers
+## are known again on the next visit.
+func restore_root(root: PackedByteArray) -> bool:
+	if root.size() != SEED_BYTES:
+		return false
+	_load()
+	_root = root
+	_created = int(Time.get_unix_time_from_system())
+	_pinned = {}
+	_gens = {}
+	_known = {}
+	_backed_up = BACKUP_PHRASE
+	_save()
+	return true
 
 
 ## "https://Host:443/a/b" -> "https://host" (default ports dropped).
@@ -76,24 +224,62 @@ func _load() -> void:
 		return
 	_loaded = true
 	var cfg := _read()
-	if cfg == null:
-		return
-	var stored = cfg.get_value("identity", "seeds", {})
-	if not stored is Dictionary:
-		return
-	for origin in stored:
-		var raw := Marshalls.base64_to_raw(str(stored[origin]))
-		if raw.size() == SEED_BYTES:
-			_seeds[str(origin)] = raw
+	if cfg != null:
+		_pinned = _seeds_from(cfg.get_value("identity", "pinned", {}))
+		_root = Marshalls.base64_to_raw(str(cfg.get_value("identity", "root", "")))
+		_created = int(cfg.get_value("identity", "created", 0))
+		_backed_up = str(cfg.get_value("identity", "backed_up", ""))
+		_gens = _ints_from(cfg.get_value("identity", "gens", {}))
+		for o: Variant in cfg.get_value("identity", "known", []):
+			if o is String:
+				_known[o] = true
+		if int(cfg.get_value("identity", "version", 1)) < VERSION:
+			# 0.1/0.2 file: every seed stays as it was (pinned), so no
+			# server sees a new key; each origin is a known server.
+			var old := _seeds_from(cfg.get_value("identity", "seeds", {}))
+			for o: String in old:
+				_pinned[o] = old[o]
+				if o != SHARED:
+					_known[o] = true
+	if _root.size() != SEED_BYTES:
+		_root = Crypto.new().generate_random_bytes(SEED_BYTES)
+		_created = int(Time.get_unix_time_from_system())
+		_save()
+
+
+static func _seeds_from(stored: Variant) -> Dictionary:
+	var out := {}
+	if stored is Dictionary:
+		for o: Variant in stored:
+			var raw := Marshalls.base64_to_raw(str(stored[o]))
+			if raw.size() == SEED_BYTES:
+				out[str(o)] = raw
+	return out
+
+
+static func _ints_from(stored: Variant) -> Dictionary:
+	var out := {}
+	if stored is Dictionary:
+		for o: Variant in stored:
+			if stored[o] is int or stored[o] is float:
+				out[str(o)] = int(stored[o])
+	return out
 
 
 func _save() -> void:
-	var stored := {}
-	for origin in _seeds:
-		stored[origin] = Marshalls.raw_to_base64(_seeds[origin])
+	var pinned := {}
+	for o: String in _pinned:
+		pinned[o] = Marshalls.raw_to_base64(_pinned[o])
 	var cfg := ConfigFile.new()
-	cfg.set_value("identity", "seeds", stored)
+	cfg.set_value("identity", "version", VERSION)
+	cfg.set_value("identity", "root", Marshalls.raw_to_base64(_root))
+	cfg.set_value("identity", "created", _created)
+	cfg.set_value("identity", "backed_up", _backed_up)
+	cfg.set_value("identity", "pinned", pinned)
+	cfg.set_value("identity", "gens", _gens)
+	cfg.set_value("identity", "known", _known.keys())
 	_write(cfg)
+	changed.emit()
 
 
 func _read() -> ConfigFile:

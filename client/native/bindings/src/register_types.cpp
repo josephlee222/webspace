@@ -12,6 +12,7 @@
 #include "places_store.hpp"
 #include "room_connection.hpp"
 #include "space_navigator.hpp"
+#include "webspace_identity.hpp"
 #include "webspace_info.hpp"
 
 void initialize_webspace_module(godot::ModuleInitializationLevel level) {
@@ -24,6 +25,7 @@ void initialize_webspace_module(godot::ModuleInitializationLevel level) {
     GDREGISTER_CLASS(webspace::WebspaceGlb);
     GDREGISTER_CLASS(webspace::WebspaceAvatar);
     GDREGISTER_CLASS(webspace::WebspacePane);
+    GDREGISTER_CLASS(webspace::WebspaceIdentity);
     GDREGISTER_CLASS(webspace::AssetDownloader);
     GDREGISTER_CLASS(webspace::SpaceNavigator);
     GDREGISTER_CLASS(webspace::NavigationHistory);

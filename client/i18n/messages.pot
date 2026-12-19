@@ -41,6 +41,11 @@ msgid_plural "%d more bones follow their parents."
 msgstr[0] ""
 msgstr[1] ""
 
+#: screens/identity/identity_steps.gd:88
+#, c-format
+msgid "%d of 24 words"
+msgstr ""
+
 #: ui/kit/data_table.gd:81
 #, c-format
 msgid "%d rows"
@@ -81,6 +86,18 @@ msgstr ""
 #: hud/portal_model.gd:234
 #, c-format
 msgid "%s · not secure"
+msgstr ""
+
+#: screens/identity/identity_steps.gd:16
+msgid "24 words to write on paper"
+msgstr ""
+
+#: screens/identity/identity_steps.gd:45
+msgid "A .wsid file and its password"
+msgstr ""
+
+#: screens/settings/identity_card.gd:46
+msgid "A different tag on each server"
 msgstr ""
 
 #: hud/space_model.gd:113
@@ -148,6 +165,10 @@ msgstr ""
 msgid "Ask before large downloads"
 msgstr ""
 
+#: screens/identity/identity_steps.gd:33
+msgid "At least 8 characters"
+msgstr ""
+
 #: app/places.gd:254
 msgid "Aug"
 msgstr ""
@@ -173,12 +194,36 @@ msgstr ""
 msgid "Axis %d"
 msgstr ""
 
+#: screens/settings/licences.gd:13
+msgid "BIP-39 English word list"
+msgstr ""
+
 #: screens/settings/licences.gd:12
 msgid "BSD-2-Clause or CC0"
 msgstr ""
 
-#: app/commands.gd:13 screens/settings/settings_screen.gd:212 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:38
+#: app/commands.gd:13 screens/settings/settings_screen.gd:211 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:38
 msgid "Back"
+msgstr ""
+
+#: screens/identity/identity_screen.gd:55 screens/identity/identity_screen.gd:107 screens/settings/identity_card.gd:30 screens/settings/identity_card.gd:52
+msgid "Back up"
+msgstr ""
+
+#: screens/settings/identity_card.gd:52
+msgid "Back up again"
+msgstr ""
+
+#: screens/settings/identity_card.gd:51
+msgid "Backed up to a file"
+msgstr ""
+
+#: screens/settings/identity_card.gd:51
+msgid "Backed up with a recovery phrase"
+msgstr ""
+
+#: screens/identity/identity_steps.gd:96
+msgid "Backup file saved"
 msgstr ""
 
 #: screens/avatar_import/avatar_import_model.gd:16
@@ -207,6 +252,10 @@ msgstr ""
 
 #: screens/error/error_screen.gd:74 hud/panes/pane_layout.gd:130
 msgid "Box"
+msgstr ""
+
+#: screens/identity/identity_steps.gd:43
+msgid "Bring back an identity you backed up: the same you on every server, with what spaces saved."
 msgstr ""
 
 #: screens/shortcuts/shortcuts_screen.gd:53
@@ -279,11 +328,15 @@ msgstr ""
 msgid "Choose another file"
 msgstr ""
 
+#: screens/identity/identity_model.gd:267
+msgid "Choose your identity file"
+msgstr ""
+
 #: app/app_emotes.gd:21
 msgid "Clap"
 msgstr ""
 
-#: screens/history/history_screen.gd:103 screens/settings/setting_custom_rows.gd:61 screens/settings/setting_custom_rows.gd:77 screens/settings/settings_screen.gd:272
+#: screens/history/history_screen.gd:103 screens/settings/setting_custom_rows.gd:61 screens/settings/setting_custom_rows.gd:77 screens/settings/settings_screen.gd:271
 msgid "Clear"
 msgstr ""
 
@@ -291,7 +344,7 @@ msgstr ""
 msgid "Clear all history"
 msgstr ""
 
-#: screens/history/history_screen.gd:102 screens/settings/settings_screen.gd:271
+#: screens/history/history_screen.gd:102 screens/settings/settings_screen.gd:270
 msgid "Clear all history?"
 msgstr ""
 
@@ -446,6 +499,10 @@ msgstr ""
 msgid "Display name"
 msgstr ""
 
+#: screens/identity/identity_steps.gd:30 screens/identity/identity_steps.gd:71
+msgid "Done"
+msgstr ""
+
 #: input/input_remap.gd:175
 msgid "Down"
 msgstr ""
@@ -484,7 +541,7 @@ msgid "Earlier"
 msgstr ""
 
 #: screens/settings/licences.gd:12
-msgid "Ed25519 identity"
+msgid "Ed25519 identity and backups"
 msgstr ""
 
 #: app/commands.gd:17 app/error_catalog.gd:22
@@ -499,16 +556,24 @@ msgstr ""
 msgid "Emotes (hold for more)"
 msgstr ""
 
+#: screens/identity/identity_steps.gd:17
+msgid "Encrypted file"
+msgstr ""
+
 #: hud/chat/chat_log.gd:66
 msgid "Enter"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:212 hud/space_toolbar.gd:62 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:46
+#: screens/settings/settings_screen.gd:211 hud/space_toolbar.gd:62 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:46
 msgid "Esc"
 msgstr ""
 
 #: screens/settings/setting_custom_rows.gd:95
 msgid "Every control in every state (debug builds)"
+msgstr ""
+
+#: screens/identity/identity_model.gd:39
+msgid "Every word is known, but they don't fit together. Check for a typo or two swapped words."
 msgstr ""
 
 #: app/settings_schema.gd:47
@@ -539,8 +604,26 @@ msgstr ""
 msgid "Finding space…"
 msgstr ""
 
+#: screens/identity/identity_steps.gd:49
+msgid "First word, second word…"
+msgstr ""
+
 #: screens/avatar_import/avatar_import_screen.gd:74
 msgid "Fits phones"
+msgstr ""
+
+#: screens/settings/identity_card.gd:62 screens/settings/identity_card.gd:71
+msgid "Forget"
+msgstr ""
+
+#: screens/settings/identity_card.gd:63
+#, c-format
+msgid "Forget %s"
+msgstr ""
+
+#: screens/settings/identity_card.gd:69
+#, c-format
+msgid "Forget your identity on %s?"
 msgstr ""
 
 #: app/commands.gd:14 screens/address/address_model.gd:14
@@ -637,7 +720,7 @@ msgstr ""
 msgid "History"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:278
+#: screens/settings/settings_screen.gd:277
 msgid "History cleared"
 msgstr ""
 
@@ -645,8 +728,16 @@ msgstr ""
 msgid "Home"
 msgstr ""
 
-#: app/settings_schema.gd:34 app/settings_schema.gd:101 app/settings_schema.gd:104
+#: screens/identity/identity_steps.gd:26
+msgid "I wrote them down"
+msgstr ""
+
+#: app/settings_schema.gd:34 app/settings_schema.gd:101 app/settings_schema.gd:102 screens/identity/identity_screen.gd:55
 msgid "Identity"
+msgstr ""
+
+#: screens/identity/identity_steps.gd:97
+msgid "Identity restored"
 msgstr ""
 
 #: screens/settings/setting_rows.gd:64
@@ -736,6 +827,14 @@ msgstr ""
 msgid "Keep exploring"
 msgstr ""
 
+#: screens/identity/identity_steps.gd:100
+msgid "Keep it on another device or in your cloud storage, and remember the password."
+msgstr ""
+
+#: screens/identity/identity_steps.gd:99
+msgid "Keep the paper safe. Settings > Identity can show the words again."
+msgstr ""
+
 #: screens/settings/remap_list.gd:36 screens/settings/setting_custom_rows.gd:43
 msgid "Keyboard and controller"
 msgstr ""
@@ -788,7 +887,7 @@ msgstr ""
 msgid "Left trigger"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:86 screens/settings/settings_screen.gd:290
+#: screens/settings/setting_custom_rows.gd:86 screens/settings/settings_screen.gd:289
 msgid "Licences"
 msgstr ""
 
@@ -832,12 +931,21 @@ msgstr ""
 msgid "Looking"
 msgstr ""
 
+#: screens/identity/identity_steps.gd:15
+msgid "Lose this device and a backup brings back you and what spaces saved for you, on any new device."
+msgstr ""
+
 #: app/settings_schema.gd:63
 msgid "Low"
 msgstr ""
 
-#: screens/settings/licences.gd:16
+#: screens/settings/licences.gd:17
 msgid "Lucide icons (only the ones used)"
+msgstr ""
+
+#: screens/settings/identity_card.gd:47
+#, c-format
+msgid "Made %s"
 msgstr ""
 
 #: app/places.gd:254
@@ -949,6 +1057,10 @@ msgstr ""
 msgid "Next tab"
 msgstr ""
 
+#: screens/identity/identity_steps.gd:25
+msgid "Next you pick three of them, to show you wrote them down."
+msgstr ""
+
 #: screens/history/history_screen.gd:48 screens/history/history_screen.gd:94
 msgid "No history yet"
 msgstr ""
@@ -967,6 +1079,14 @@ msgstr ""
 
 #: hud/portal_model.gd:145
 msgid "Not answering"
+msgstr ""
+
+#: screens/settings/identity_card.gd:28
+msgid "Not backed up. If you lose this device, you lose this identity and what spaces saved for you."
+msgstr ""
+
+#: screens/identity/identity_model.gd:44
+msgid "Not enough memory to open the file. Close other apps and try again."
 msgstr ""
 
 #: app/error_catalog.gd:44 hud/portal_model.gd:145
@@ -1022,8 +1142,12 @@ msgstr ""
 msgid "On mobile data, spaces over 20 MB show their size first"
 msgstr ""
 
-#: app/app_panes.gd:50 screens/history/history_screen.gd:119 screens/start/start_screen.gd:70 screens/start/start_screen.gd:124
+#: app/app_panes.gd:50 screens/history/history_screen.gd:119 screens/identity/identity_steps.gd:63 screens/start/start_screen.gd:70
 msgid "Open"
+msgstr ""
+
+#: screens/identity/identity_steps.gd:45
+msgid "Open a backup file"
 msgstr ""
 
 #: app/error_catalog.gd:117
@@ -1050,6 +1174,10 @@ msgstr ""
 msgid "Opened from a file, so there is no server and no room."
 msgstr ""
 
+#: screens/identity/identity_steps.gd:94
+msgid "Opening your identity…"
+msgstr ""
+
 #: app/commands.gd:63
 msgid "Option"
 msgstr ""
@@ -1062,7 +1190,7 @@ msgstr ""
 msgid "Others in a space see this name."
 msgstr ""
 
-#: screens/settings/licences.gd:13
+#: screens/settings/licences.gd:14
 msgid "Packed meshes"
 msgstr ""
 
@@ -1073,6 +1201,14 @@ msgstr ""
 #: input/input_remap.gd:138
 #, c-format
 msgid "Pad %s"
+msgstr ""
+
+#: screens/identity/identity_steps.gd:33 screens/identity/identity_steps.gd:59
+msgid "Password"
+msgstr ""
+
+#: screens/identity/identity_steps.gd:34
+msgid "Password again"
 msgstr ""
 
 #: app/error_catalog.gd:97
@@ -1097,6 +1233,10 @@ msgstr ""
 
 #: app/error_catalog.gd:134
 msgid "Pick a VRM file (.vrm) or a rigged 3D model in glTF binary format (.glb)."
+msgstr ""
+
+#: screens/identity/identity_steps.gd:31
+msgid "Pick each word from what you wrote down."
 msgstr ""
 
 #: app/app_navigation.gd:174
@@ -1143,11 +1283,15 @@ msgstr ""
 msgid "Progress"
 msgstr ""
 
+#: screens/identity/identity_steps.gd:17
+msgid "Protected by a password you choose"
+msgstr ""
+
 #: app/commands.gd:31
 msgid "Quit"
 msgstr ""
 
-#: screens/settings/licences.gd:14
+#: screens/settings/licences.gd:15
 msgid "Realtime protocol"
 msgstr ""
 
@@ -1159,12 +1303,20 @@ msgstr ""
 msgid "Recent spaces and their pictures are removed from this device."
 msgstr ""
 
-#: screens/settings/settings_screen.gd:271
+#: screens/settings/settings_screen.gd:270
 msgid "Recent spaces and their pictures are removed from this device. Bookmarks are kept."
 msgstr ""
 
 #: app/error_catalog.gd:94
 msgid "Reconnecting to {host}…"
+msgstr ""
+
+#: screens/identity/identity_steps.gd:16 screens/identity/identity_steps.gd:48
+msgid "Recovery phrase"
+msgstr ""
+
+#: screens/settings/licences.gd:13
+msgid "Recovery phrase words"
 msgstr ""
 
 #: app/settings_schema.gd:57
@@ -1199,12 +1351,20 @@ msgstr ""
 msgid "Render scale"
 msgstr ""
 
+#: screens/identity/identity_screen.gd:98
+msgid "Replace the identity on this device?"
+msgstr ""
+
 #: app/settings_schema.gd:120
 msgid "Report server"
 msgstr ""
 
 #: screens/settings/remap_list.gd:38
 msgid "Reset to defaults"
+msgstr ""
+
+#: screens/identity/identity_screen.gd:98 screens/identity/identity_screen.gd:107 screens/identity/identity_steps.gd:53 screens/settings/identity_card.gd:31
+msgid "Restore"
 msgstr ""
 
 #: app/error_catalog.gd:18
@@ -1251,7 +1411,7 @@ msgstr ""
 msgid "Run (hold)"
 msgstr ""
 
-#: screens/settings/licences.gd:15
+#: screens/settings/licences.gd:16
 msgid "SIL Open Font License 1.1"
 msgstr ""
 
@@ -1271,12 +1431,17 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:208
-#, c-format
-msgid "Saved identities · %d server"
-msgid_plural "Saved identities · %d servers"
-msgstr[0] ""
-msgstr[1] ""
+#: screens/identity/identity_steps.gd:27
+msgid "Save an encrypted file instead"
+msgstr ""
+
+#: screens/identity/identity_steps.gd:40
+msgid "Save file"
+msgstr ""
+
+#: screens/identity/identity_model.gd:197
+msgid "Save your identity"
+msgstr ""
 
 #: hud/chat/chat_composer.gd:43 hud/chat/chat_history.gd:42
 msgid "Say something"
@@ -1288,6 +1453,10 @@ msgstr ""
 
 #: app/router.gd:105
 msgid "Screen"
+msgstr ""
+
+#: screens/identity/identity_steps.gd:94
+msgid "Sealing your identity…"
 msgstr ""
 
 #: screens/history/history_screen.gd:41
@@ -1306,15 +1475,31 @@ msgstr ""
 msgid "Sep"
 msgstr ""
 
-#: app/settings_schema.gd:102
+#: app/settings_schema.gd:103
 msgid "Separate identity for each server"
 msgstr ""
 
-#: app/settings_schema.gd:103
+#: app/settings_schema.gd:104
 msgid "Servers can't tell that you are the same person. Off: one identity everywhere."
 msgstr ""
 
-#: app/commands.gd:20 screens/address/address_model.gd:19 screens/avatar_import/avatar_import_screen.gd:60 screens/settings/settings_screen.gd:213
+#: screens/identity/identity_steps.gd:101
+msgid "Servers know you again from your next visit."
+msgstr ""
+
+#: screens/settings/identity_card.gd:35
+msgid "Servers that know you"
+msgstr ""
+
+#: screens/identity/identity_screen.gd:95
+msgid "Servers you have visited will see a different person: the one you restore."
+msgstr ""
+
+#: screens/identity/identity_steps.gd:21
+msgid "Servers you visited before version 0.3 keep their older key, which only an encrypted file carries."
+msgstr ""
+
+#: app/commands.gd:20 screens/address/address_model.gd:19 screens/avatar_import/avatar_import_screen.gd:60 screens/settings/settings_screen.gd:212
 msgid "Settings"
 msgstr ""
 
@@ -1446,8 +1631,17 @@ msgstr ""
 msgid "That password didn't work. Try again, or look around on your own."
 msgstr ""
 
+#: screens/identity/identity_model.gd:36
+#, c-format
+msgid "That's %d words; the phrase has 24."
+msgstr ""
+
 #: app/settings_schema.gd:48
 msgid "The 12 nearest people within 25 m wear their own. Everyone else wears a built-in avatar."
+msgstr ""
+
+#: screens/identity/identity_steps.gd:44
+msgid "The 24 words you wrote down"
 msgstr ""
 
 #: app/settings_schema.gd:77
@@ -1456,6 +1650,18 @@ msgstr ""
 
 #: app/error_catalog.gd:66
 msgid "The connection to {host} dropped before the space finished downloading. Files that arrived are kept, so trying again picks up where it stopped."
+msgstr ""
+
+#: screens/identity/identity_model.gd:49
+msgid "The file couldn't be read."
+msgstr ""
+
+#: screens/identity/identity_model.gd:48
+msgid "The file couldn't be saved."
+msgstr ""
+
+#: screens/identity/identity_steps.gd:38
+msgid "The file holds your identity, sealed with this password. Keep it off this device: nobody can open it without the password."
 msgstr ""
 
 #: app/error_catalog.gd:89
@@ -1472,6 +1678,10 @@ msgstr ""
 
 #: app/error_catalog.gd:103
 msgid "The owner of {title} removed you from the room. You can still look around on your own."
+msgstr ""
+
+#: screens/identity/identity_model.gd:47
+msgid "The passwords don't match."
 msgstr ""
 
 #: app/error_catalog.gd:112
@@ -1494,6 +1704,10 @@ msgstr ""
 msgid "The server had a problem"
 msgstr ""
 
+#: screens/settings/identity_card.gd:70
+msgid "The server will see a new person next time. What it saved for you stays there, but you can't get it back."
+msgstr ""
+
 #: hud/panes/pane_document_view.gd:321
 msgid "The space didn't take that"
 msgstr ""
@@ -1511,16 +1725,40 @@ msgstr ""
 msgid "There's no space at {address}."
 msgstr ""
 
+#: screens/identity/identity_steps.gd:23
+msgid "These 24 words bring back you on any server and device. Write them on paper: anyone with them can be you."
+msgstr ""
+
 #: app/error_catalog.gd:143
 msgid "This avatar is too detailed for phones"
+msgstr ""
+
+#: screens/identity/identity_model.gd:42
+msgid "This file asks for more memory than the app allows."
 msgstr ""
 
 #: app/error_catalog.gd:153
 msgid "This file couldn't be read"
 msgstr ""
 
+#: screens/identity/identity_model.gd:45
+msgid "This file holds no identity the app can use."
+msgstr ""
+
 #: app/error_catalog.gd:128
 msgid "This file is too large"
+msgstr ""
+
+#: screens/identity/identity_model.gd:41
+msgid "This file was made by a newer version of the app. Update the app to open it."
+msgstr ""
+
+#: screens/identity/identity_screen.gd:97
+msgid "This identity isn't backed up, so it can't come back."
+msgstr ""
+
+#: screens/identity/identity_model.gd:40
+msgid "This isn't a Webspace identity file."
 msgstr ""
 
 #: app/error_catalog.gd:138
@@ -1612,15 +1850,23 @@ msgstr ""
 msgid "Type a space address, e.g. 192.168.1.20:8080/plaza"
 msgstr ""
 
-#: screens/settings/licences.gd:15
-msgid "UI font"
+#: screens/identity/identity_steps.gd:55
+msgid "Type the 24 words in order, with a space between them."
+msgstr ""
+
+#: screens/identity/identity_steps.gd:44
+msgid "Type your recovery phrase"
 msgstr ""
 
 #: screens/settings/licences.gd:16
+msgid "UI font"
+msgstr ""
+
+#: screens/settings/licences.gd:17
 msgid "UI icons"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:95 screens/settings/settings_screen.gd:295
+#: screens/settings/setting_custom_rows.gd:95 screens/settings/settings_screen.gd:294
 msgid "UI kit gallery"
 msgstr ""
 
@@ -1640,6 +1886,10 @@ msgstr ""
 msgid "Update needed"
 msgstr ""
 
+#: screens/identity/identity_model.gd:46
+msgid "Use at least 8 characters."
+msgstr ""
+
 #: screens/avatar_import/avatar_import_screen.gd:83 screens/avatar_import/avatar_import_screen.gd:178
 msgid "Use this avatar"
 msgstr ""
@@ -1656,11 +1906,11 @@ msgstr ""
 msgid "VRM 1.0"
 msgstr ""
 
-#: screens/settings/licences.gd:15
+#: screens/settings/licences.gd:16
 msgid "Varela Round"
 msgstr ""
 
-#: screens/settings/settings_model.gd:118
+#: screens/settings/settings_model.gd:149
 #, c-format
 msgid "Version %s · Godot %s"
 msgstr ""
@@ -1713,6 +1963,25 @@ msgstr ""
 msgid "When the app opens"
 msgstr ""
 
+#: screens/identity/identity_steps.gd:157
+#, c-format
+msgid "Word %d"
+msgstr ""
+
+#: screens/identity/identity_model.gd:37
+#, c-format
+msgid "Word %d isn't one of the phrase words. Check its spelling."
+msgstr ""
+
+#: screens/identity/identity_model.gd:38
+#, c-format
+msgid "Word %d isn't right. Look at what you wrote down again."
+msgstr ""
+
+#: screens/identity/identity_model.gd:43
+msgid "Wrong password, or the file is damaged."
+msgstr ""
+
 #: app/places.gd:249 app/places.gd:285 screens/history/history_model.gd:28
 msgid "Yesterday"
 msgstr ""
@@ -1733,6 +2002,10 @@ msgstr ""
 msgid "Your avatar"
 msgstr ""
 
+#: screens/identity/identity_steps.gd:96
+msgid "Your phrase is your backup"
+msgstr ""
+
 #: screens/shortcuts/shortcuts_model.gd:22
 msgid "Zoom"
 msgstr ""
@@ -1749,7 +2022,7 @@ msgstr ""
 msgid "chosen"
 msgstr ""
 
-#: screens/settings/licences.gd:13
+#: screens/settings/licences.gd:14
 msgid "meshoptimizer (decoder)"
 msgstr ""
 

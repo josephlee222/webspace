@@ -125,6 +125,8 @@ type Report struct {
 	Problems []string
 	// Notes are observations that do not fail validation.
 	Notes []string
+
+	links map[string]bool // portal node names in the scenes read, for logic.json portals
 }
 
 // OK reports whether no problems were found.
@@ -351,6 +353,12 @@ func checkFile(root *os.Root, label string, a *Asset, tier Tier, rep *Report) {
 			gltfstat.MaxLightsPerMesh)
 	}
 	checkPortalStyles(root, label, name, st, rep)
+	if rep.links == nil {
+		rep.links = map[string]bool{}
+	}
+	for _, n := range st.Links {
+		rep.links[n] = true
+	}
 	checkBudget(label, size, st, tier, rep)
 }
 

@@ -1,17 +1,23 @@
 package protogo
 
 import (
+	"math"
+
 	flatbuffers "github.com/google/flatbuffers/go"
 
 	"github.com/josephlee222/webspace/proto/go/wsproto"
 )
 
-// Space logic messages (protocol version 3; docs/logic.md).
+// Space logic messages (protocol version 3, portals from version 4;
+// docs/logic.md).
 
-// LogicInput is a LogicInput table.
+// LogicInput is a LogicInput table. With HasIndex, Index is the prop set
+// item pressed (version 4); older clients never send one.
 type LogicInput struct {
 	Kind                  wsproto.LogicInputKind
 	Target, Button, Value string
+	HasIndex              bool
+	Index                 uint32
 }
 
 // LogicValue is a name and a JSON value.
@@ -65,6 +71,12 @@ type LogicPane struct {
 	Data     []LogicValue
 }
 
+// LogicPortal is a portal's state (version 4).
+type LogicPortal struct {
+	Name   string
+	Active bool
+}
+
 // LogicState is a LogicState table.
 type LogicState struct {
 	Full     bool
@@ -77,6 +89,7 @@ type LogicState struct {
 	Lights   []LogicLight
 	Panes    []LogicPane
 	Paused   bool
+	Portals  []LogicPortal // version 4
 }
 
 // LogicEffect is a LogicEffect table.
@@ -94,6 +107,9 @@ func EncodeLogicInput(b *flatbuffers.Builder, in LogicInput) []byte {
 	wsproto.LogicInputAddTarget(b, target)
 	wsproto.LogicInputAddButton(b, button)
 	wsproto.LogicInputAddValue(b, value)
+	if in.HasIndex {
+		wsproto.LogicInputAddIndex(b, int32(min(in.Index, math.MaxInt32)))
+	}
 	return finish(b, wsproto.MessageLogicInput, wsproto.LogicInputEnd(b))
 }
 
@@ -105,7 +121,11 @@ func ReadLogicInput(env *wsproto.Envelope) (LogicInput, bool) {
 	}
 	var in wsproto.LogicInput
 	in.Init(t.Bytes, t.Pos)
-	return LogicInput{Kind: in.Kind(), Target: string(in.Target()), Button: string(in.Button()), Value: string(in.Value())}, true
+	out := LogicInput{Kind: in.Kind(), Target: string(in.Target()), Button: string(in.Button()), Value: string(in.Value())}
+	if i := in.Index(); i >= 0 {
+		out.HasIndex, out.Index = true, uint32(i)
+	}
+	return out, true
 }
 
 // EncodeLogicEffect builds an Envelope holding a LogicEffect.
@@ -155,7 +175,7 @@ func logicValues(b *flatbuffers.Builder, vs []LogicValue) flatbuffers.UOffsetT {
 // left out of the buffer.
 func EncodeLogicState(b *flatbuffers.Builder, s LogicState) []byte {
 	b.Reset()
-	var vars, players, gone, machines, timers, things, lights, panes flatbuffers.UOffsetT
+	var vars, players, gone, machines, timers, things, lights, panes, portals flatbuffers.UOffsetT
 	if len(s.Vars) > 0 {
 		vars = logicValues(b, s.Vars)
 	}
@@ -248,6 +268,17 @@ func EncodeLogicState(b *flatbuffers.Builder, s LogicState) []byte {
 		}
 		panes = offsets(b, offs)
 	}
+	if len(s.Portals) > 0 {
+		offs := make([]flatbuffers.UOffsetT, len(s.Portals))
+		for i, p := range s.Portals {
+			name := b.CreateString(p.Name)
+			wsproto.LogicPortalStart(b)
+			wsproto.LogicPortalAddName(b, name)
+			wsproto.LogicPortalAddActive(b, p.Active)
+			offs[i] = wsproto.LogicPortalEnd(b)
+		}
+		portals = offsets(b, offs)
+	}
 	wsproto.LogicStateStart(b)
 	wsproto.LogicStateAddFull(b, s.Full)
 	add := func(off flatbuffers.UOffsetT, f func(*flatbuffers.Builder, flatbuffers.UOffsetT)) {
@@ -263,6 +294,7 @@ func EncodeLogicState(b *flatbuffers.Builder, s LogicState) []byte {
 	add(things, wsproto.LogicStateAddThings)
 	add(lights, wsproto.LogicStateAddLights)
 	add(panes, wsproto.LogicStateAddPanes)
+	add(portals, wsproto.LogicStateAddPortals)
 	wsproto.LogicStateAddPaused(b, s.Paused)
 	return finish(b, wsproto.MessageLogicState, wsproto.LogicStateEnd(b))
 }
@@ -333,6 +365,12 @@ func ReadLogicState(env *wsproto.Envelope) (LogicState, bool) {
 		if s.Panes(&pn, i) {
 			out.Panes = append(out.Panes, LogicPane{Name: string(pn.Name()), Visible: pn.Visible(),
 				Personal: pn.Personal(), Data: readValues(pn.DataLength(), pn.Data)})
+		}
+	}
+	var pt wsproto.LogicPortal
+	for i := range s.PortalsLength() {
+		if s.Portals(&pt, i) {
+			out.Portals = append(out.Portals, LogicPortal{Name: string(pt.Name()), Active: pt.Active()})
 		}
 	}
 	return out, true

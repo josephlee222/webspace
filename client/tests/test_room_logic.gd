@@ -69,7 +69,7 @@ func test_full_state_on_join_then_a_press_lands() -> void:
 	p.logic_received.connect(func(e: Dictionary) -> void: got.append(e))
 	assert_true(p.join(_wsd.manifest("room")))
 	await _until(func() -> bool: return not got.is_empty(), 10.0)
-	assert_eq(p.room_protocol, 3)
+	assert_eq(p.room_protocol, 4, "a v0.3 wsd speaks protocol 4")
 	assert_true(p.room.has_logic())
 	assert_false(got.is_empty(), "a full state after the Welcome")
 	if got.is_empty():

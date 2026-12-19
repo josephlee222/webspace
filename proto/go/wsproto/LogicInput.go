@@ -81,8 +81,22 @@ func (rcv *LogicInput) Value() []byte {
 }
 
 // / At most 64 bytes.
+// / Version 4: which item of a prop set (target) was pressed; -1 for none.
+func (rcv *LogicInput) Index() int32 {
+	o := flatbuffers.UOffsetT(rcv._tab.Offset(12))
+	if o != 0 {
+		return rcv._tab.GetInt32(o + rcv._tab.Pos)
+	}
+	return -1
+}
+
+// / Version 4: which item of a prop set (target) was pressed; -1 for none.
+func (rcv *LogicInput) MutateIndex(n int32) bool {
+	return rcv._tab.MutateInt32Slot(12, n)
+}
+
 func LogicInputStart(builder *flatbuffers.Builder) {
-	builder.StartObject(4)
+	builder.StartObject(5)
 }
 func LogicInputAddKind(builder *flatbuffers.Builder, kind LogicInputKind) {
 	builder.PrependByteSlot(0, byte(kind), 0)
@@ -95,6 +109,9 @@ func LogicInputAddButton(builder *flatbuffers.Builder, button flatbuffers.UOffse
 }
 func LogicInputAddValue(builder *flatbuffers.Builder, value flatbuffers.UOffsetT) {
 	builder.PrependUOffsetTSlot(3, flatbuffers.UOffsetT(value), 0)
+}
+func LogicInputAddIndex(builder *flatbuffers.Builder, index int32) {
+	builder.PrependInt32Slot(4, index, -1)
 }
 func LogicInputEnd(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
 	return builder.EndObject()

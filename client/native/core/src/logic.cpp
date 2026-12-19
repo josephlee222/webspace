@@ -185,6 +185,11 @@ std::shared_ptr<const LogicUpdate> decode_logic_state(std::span<const uint8_t> f
             if (p && p->name()) u->panes.push_back({p->name()->str(), p->visible(), p->personal(), named(p->data())});
         }
     }
+    if (const auto* ps = s->portals()) {
+        for (const auto* p : *ps) {
+            if (p && p->name()) u->portals.push_back({p->name()->str(), p->active()});
+        }
+    }
     return u;
 }
 

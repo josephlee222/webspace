@@ -435,6 +435,22 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "portal_state",
+            "active"
+          ],
+          "properties": {
+            "portal_state": {
+              "$ref": "#/$defs/name"
+            },
+            "active": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
             "sound"
           ],
           "properties": {

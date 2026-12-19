@@ -48,8 +48,19 @@ func decodeOK(t *testing.T, frame []byte) *wsproto.Envelope {
 	if env.MessageType() == wsproto.MessageHello {
 		want = wsproto.ProtocolVersionV2 // readable by every version 2 server
 	}
-	if env.Version() != want {
-		t.Fatalf("version %v, want %v", env.Version(), want)
+	return decodeAt(t, frame, want)
+}
+
+// decodeAt decodes a frame written at version v (an older server's golden
+// file, or a Hello, which is always V2 so every version 2 server reads it).
+func decodeAt(t *testing.T, frame []byte, v wsproto.ProtocolVersion) *wsproto.Envelope {
+	t.Helper()
+	env, err := Decode(frame)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if env.Version() != v {
+		t.Fatalf("version %v, want %v", env.Version(), v)
 	}
 	return env
 }
@@ -63,13 +74,9 @@ func TestWelcomeRoundTrip(t *testing.T) {
 	}
 }
 
+// TestGoldenWelcome reads the Welcome a version 3 server wrote (kept as it
+// was: newer readers must still read it).
 func TestGoldenWelcome(t *testing.T) {
-	frame := EncodeWelcome(flatbuffers.NewBuilder(256), goldenWelcome())
-	if *update {
-		if err := os.WriteFile(goldenWelcomePath, []byte(hex.EncodeToString(frame)+"\n"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
 	raw, err := os.ReadFile(goldenWelcomePath)
 	if err != nil {
 		t.Fatal(err)
@@ -78,9 +85,9 @@ func TestGoldenWelcome(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, ok := ReadWelcome(decodeOK(t, stored))
+	got, ok := ReadWelcome(decodeAt(t, stored, wsproto.ProtocolVersionV3))
 	if !ok || !reflect.DeepEqual(got, goldenWelcome()) {
-		t.Fatalf("golden file decodes to %+v; run go test -run TestGoldenWelcome -update", got)
+		t.Fatalf("golden file decodes to %+v", got)
 	}
 }
 

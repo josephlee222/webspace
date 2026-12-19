@@ -43,15 +43,25 @@ A portal can have a style: a frame the app builds around the opening, what fills
 | `label` | text, at most 48 characters | A floating name over the frame that fades out beyond 18 m. Skip it when the scene has a sign |
 | `arrive` | `none`, `ring`, `sparkle` | Plays at the spawn point you come out at, in this space or the next |
 | `color` | `#rrggbb` | Frame tint, ring glow, surface, particles and arrive effect |
-| `sound`, `enter_sound`, `transition` | see the schema | Portal sounds and the travel effect (v0.3 M16-B) |
+| `sound` | `none`, `chimes`, `hum`, `wind`, `water`, or an `.ogg` file next to the scene (at most 512 KB) | A loop that plays from the portal. Only the three nearest open portals within 16 m play, so a hall of portals stays a murmur |
+| `enter_sound` | `none`, `whoosh`, `bell`, `pop`, or an `.ogg` file | Plays once as someone goes through |
+| `transition` | `fade`, `iris`, `warp`, `white`, `ink` | How the screen closes while the next space loads and opens on it, in `color` (the default is a fade) |
 
-The full list is [schemas/portal-style.schema.json](schemas/portal-style.schema.json). Every key is optional. An app that does not know a value draws the plain pane, so older apps still walk through a styled portal; `wsd validate` reports bad values and files that are missing. Reduce motion holds surfaces still and stops particles.
+The full list is [schemas/portal-style.schema.json](schemas/portal-style.schema.json). Every key is optional. An app that does not know a value draws the plain pane, so older apps still walk through a styled portal; `wsd validate` reports bad values and files that are missing or too big. Reduce motion holds surfaces still, stops particles and makes every transition a fade. Sounds play on the Space bus (Settings > Sound > Space sounds).
+
+The built-in sounds are made by the app when a space first asks for one (`PortalSynth`: tones and filtered noise, a few seconds each), so they cost no download and every app hears the same thing. The portal card takes the style's colour for its picture tint and countdown bar.
+
+![Transitions at a third, two thirds and nearly closed: fade, iris, warp, white and ink](pictures/portal-transitions.png)
+
+### Closed portals
+
+Space logic can close a portal: list it in `logic.json` `portals` (by name, with its scene `node` if the name differs, and `"active": false` to start closed) and use the `portal_state` action from rules ([logic.md](logic.md)). A closed portal darkens its frame, hides its surface and particles, and takes nobody through: walking in says "This way is closed for now". Apps older than protocol 4 do not hear about closed portals and walk through as before, so close a portal for looks or pacing, never to guard anything.
 
 ![The plaza's gate to the gallery: a stone gate with a purple swirl and sparkles](pictures/portal-plaza-gate.png)
 
 In the samples, the plaza's gate to the gallery swirls, the gallery's way back shows the plaza's picture, and the quiz door shimmers.
 
-Code: `client/runtime/portals/` (`PortalStyle` reads it, `PortalFrames` builds the frames, `PortalLook` draws one portal, `SpacePortals` dresses the open space and plays arrive effects), `server/internal/portalstyle` (checks), `tools/gltfgen/portalstyle.py` (generators).
+Code: `client/runtime/portals/` (`PortalStyle` reads it, `PortalFrames` builds the frames, `PortalLook` draws one portal, `SpacePortals` dresses the open space, opens and closes portals and plays arrive effects, `PortalSounds` and `PortalSynth` play the sounds), `client/ui/kit/transition_curtain.gd` (the transitions), `server/internal/portalstyle` (checks), `tools/gltfgen/portalstyle.py` (generators).
 
 ## In the client
 

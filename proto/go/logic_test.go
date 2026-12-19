@@ -34,9 +34,16 @@ func goldenLogicState() LogicState {
 	}
 }
 
+// goldenLogicStateV4 adds what protocol version 4 sends.
+func goldenLogicStateV4() LogicState {
+	s := goldenLogicState()
+	s.Portals = []LogicPortal{{Name: "gallery_gate", Active: false}, {Name: "farm_gate", Active: true}}
+	return s
+}
+
 func TestLogicMessagesRoundTrip(t *testing.T) {
 	b := flatbuffers.NewBuilder(512)
-	want := goldenLogicState()
+	want := goldenLogicStateV4()
 	got, ok := ReadLogicState(decodeOK(t, EncodeLogicState(b, want)))
 	if !ok || !reflect.DeepEqual(got, want) {
 		t.Fatalf("logic state\n got  %+v\n want %+v", got, want)
@@ -49,6 +56,12 @@ func TestLogicMessagesRoundTrip(t *testing.T) {
 	if gotIn, ok := ReadLogicInput(decodeOK(t, EncodeLogicInput(b, in))); !ok || gotIn != in {
 		t.Errorf("logic input %+v", gotIn)
 	}
+	for _, i := range []uint32{0, 23} {
+		item := LogicInput{Kind: wsproto.LogicInputKindInteract, Target: "plots", HasIndex: true, Index: i}
+		if gotIn, ok := ReadLogicInput(decodeOK(t, EncodeLogicInput(b, item))); !ok || gotIn != item {
+			t.Errorf("logic input with index %+v", gotIn)
+		}
+	}
 	ef := LogicEffect{Kind: wsproto.LogicEffectKindPortal, Text: "Back", URL: "../gallery#quiz_door"}
 	if gotEf, ok := ReadLogicEffect(decodeOK(t, EncodeLogicEffect(b, ef))); !ok || gotEf != ef {
 		t.Errorf("logic effect %+v", gotEf)
@@ -58,18 +71,28 @@ func TestLogicMessagesRoundTrip(t *testing.T) {
 	}
 }
 
-const goldenLogicPath = "../testdata/golden_logic_state.hex"
+const (
+	goldenLogicPath   = "../testdata/golden_logic_state.hex"
+	goldenLogicV4Path = "../testdata/golden_logic_state_v4.hex"
+)
 
-// TestGoldenLogicState writes the LogicState that the C++ test decodes
-// (go test -run TestGoldenLogicState -update).
+// TestGoldenLogicState checks the version 3 frame the C++ test decodes: it
+// was written by a version 3 server and must still read the same (no
+// portals). The version 4 frame is rewritten with -update.
 func TestGoldenLogicState(t *testing.T) {
-	frame := EncodeLogicState(flatbuffers.NewBuilder(512), goldenLogicState())
-	if *update {
-		if err := os.WriteFile(goldenLogicPath, []byte(hex.EncodeToString(frame)+"\n"), 0o644); err != nil {
+	golden(t, goldenLogicPath, goldenLogicState(), wsproto.ProtocolVersionV3, false)
+	golden(t, goldenLogicV4Path, goldenLogicStateV4(), wsproto.ProtocolVersionCurrent, *update)
+}
+
+func golden(t *testing.T, path string, want LogicState, v wsproto.ProtocolVersion, write bool) {
+	t.Helper()
+	if write {
+		frame := EncodeLogicState(flatbuffers.NewBuilder(512), want)
+		if err := os.WriteFile(path, []byte(hex.EncodeToString(frame)+"\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
-	raw, err := os.ReadFile(goldenLogicPath)
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +100,7 @@ func TestGoldenLogicState(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, ok := ReadLogicState(decodeOK(t, stored)); !ok || !reflect.DeepEqual(got, goldenLogicState()) {
-		t.Fatalf("golden file decodes to %+v; run go test -run TestGoldenLogicState -update", got)
+	if got, ok := ReadLogicState(decodeAt(t, stored, v)); !ok || !reflect.DeepEqual(got, want) {
+		t.Fatalf("%s decodes to %+v; run go test -run TestGoldenLogicState -update", path, got)
 	}
 }

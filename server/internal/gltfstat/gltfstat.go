@@ -67,6 +67,9 @@ type Stats struct {
 	// PortalStyles are the "ws:portal_style" extras of the scene's nodes
 	// (internal/portalstyle checks them).
 	PortalStyles []NodeExtra
+	// Links names the scene's portal nodes (OMI_link, or extras ws:link),
+	// which logic.json portals refer to.
+	Links []string
 }
 
 // NodeExtra is one node's value for an extras key.
@@ -162,6 +165,7 @@ type nodeExtras struct {
 	Light *struct {
 		Light int `json:"light"`
 	} `json:"KHR_lights_punctual"`
+	Link *json.RawMessage `json:"OMI_link"`
 }
 
 const (
@@ -194,12 +198,12 @@ func Read(r io.ReaderAt, size int64) (*Stats, error) {
 
 func readPortalStyles(d *doc, s *Stats) {
 	for i, n := range d.Nodes {
-		if len(n.Extras) == 0 || n.Extras[0] != '{' {
-			continue
-		}
 		var ex map[string]json.RawMessage
-		if json.Unmarshal(n.Extras, &ex) != nil {
-			continue
+		if len(n.Extras) > 0 && n.Extras[0] == '{' {
+			_ = json.Unmarshal(n.Extras, &ex) // lenient: other extras are not ours
+		}
+		if _, link := ex["ws:link"]; (link || n.Extensions.Link != nil) && n.Name != "" {
+			s.Links = append(s.Links, n.Name)
 		}
 		if v, ok := ex[portalstyle.Extra]; ok {
 			name := n.Name

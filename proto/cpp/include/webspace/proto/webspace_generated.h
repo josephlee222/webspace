@@ -92,6 +92,18 @@ struct LogicLightBuilder;
 struct LogicPane;
 struct LogicPaneBuilder;
 
+struct LogicPortal;
+struct LogicPortalBuilder;
+
+struct LogicNpc;
+struct LogicNpcBuilder;
+
+struct LogicSetItem;
+struct LogicSetItemBuilder;
+
+struct LogicSet;
+struct LogicSetBuilder;
+
 struct LogicState;
 struct LogicStateBuilder;
 
@@ -115,26 +127,32 @@ enum class ProtocolVersion : uint16_t {
   /// Hello envelope (every v2 server reads it) and names the newest version
   /// it understands in Hello.protocol; Welcome.protocol says which one the
   /// server uses with it. Servers send logic messages only at version 3.
-  Current = 3,
+  V3 = 3,
+  /// v0.3 M16: portal states (LogicState.portals), and NPCs, prop sets and
+  /// LogicInput.index for M17 and M18. Appends to version 3; servers fill
+  /// the new fields only for clients at version 4.
+  Current = 4,
   MIN = Unknown,
   MAX = Current
 };
 
-inline const ProtocolVersion (&EnumValuesProtocolVersion())[4] {
+inline const ProtocolVersion (&EnumValuesProtocolVersion())[5] {
   static const ProtocolVersion values[] = {
     ProtocolVersion::Unknown,
     ProtocolVersion::V1,
     ProtocolVersion::V2,
+    ProtocolVersion::V3,
     ProtocolVersion::Current
   };
   return values;
 }
 
 inline const char * const *EnumNamesProtocolVersion() {
-  static const char * const names[5] = {
+  static const char * const names[6] = {
     "Unknown",
     "V1",
     "V2",
+    "V3",
     "Current",
     nullptr
   };
@@ -244,7 +262,8 @@ inline const char *EnumNameErrorCode(ErrorCode e) {
 
 enum class LogicInputKind : uint8_t {
   Unknown = 0,
-  /// Pressed an interactable (target).
+  /// Pressed an interactable (target), an NPC (target, version 4) or an
+  /// item of a prop set (target, index; version 4).
   Interact = 1,
   /// Pressed a button (button, value) on a pane (target).
   PaneButton = 2,
@@ -1823,7 +1842,8 @@ struct LogicInput FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_KIND = 4,
     VT_TARGET = 6,
     VT_BUTTON = 8,
-    VT_VALUE = 10
+    VT_VALUE = 10,
+    VT_INDEX = 12
   };
   webspace::proto::LogicInputKind kind() const {
     return static_cast<webspace::proto::LogicInputKind>(GetField<uint8_t>(VT_KIND, 0));
@@ -1838,6 +1858,10 @@ struct LogicInput FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const ::flatbuffers::String *value() const {
     return GetPointer<const ::flatbuffers::String *>(VT_VALUE);
   }
+  /// Version 4: which item of a prop set (target) was pressed; -1 for none.
+  int32_t index() const {
+    return GetField<int32_t>(VT_INDEX, -1);
+  }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
@@ -1848,6 +1872,7 @@ struct LogicInput FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            verifier.VerifyString(button()) &&
            VerifyOffset(verifier, VT_VALUE) &&
            verifier.VerifyString(value()) &&
+           VerifyField<int32_t>(verifier, VT_INDEX, 4) &&
            verifier.EndTable();
   }
 };
@@ -1868,6 +1893,9 @@ struct LogicInputBuilder {
   void add_value(::flatbuffers::Offset<::flatbuffers::String> value) {
     fbb_.AddOffset(LogicInput::VT_VALUE, value);
   }
+  void add_index(int32_t index) {
+    fbb_.AddElement<int32_t>(LogicInput::VT_INDEX, index, -1);
+  }
   explicit LogicInputBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -1884,8 +1912,10 @@ inline ::flatbuffers::Offset<LogicInput> CreateLogicInput(
     webspace::proto::LogicInputKind kind = webspace::proto::LogicInputKind::Unknown,
     ::flatbuffers::Offset<::flatbuffers::String> target = 0,
     ::flatbuffers::Offset<::flatbuffers::String> button = 0,
-    ::flatbuffers::Offset<::flatbuffers::String> value = 0) {
+    ::flatbuffers::Offset<::flatbuffers::String> value = 0,
+    int32_t index = -1) {
   LogicInputBuilder builder_(_fbb);
+  builder_.add_index(index);
   builder_.add_value(value);
   builder_.add_button(button);
   builder_.add_target(target);
@@ -1903,7 +1933,8 @@ inline ::flatbuffers::Offset<LogicInput> CreateLogicInputDirect(
     webspace::proto::LogicInputKind kind = webspace::proto::LogicInputKind::Unknown,
     const char *target = nullptr,
     const char *button = nullptr,
-    const char *value = nullptr) {
+    const char *value = nullptr,
+    int32_t index = -1) {
   auto target__ = target ? _fbb.CreateString(target) : 0;
   auto button__ = button ? _fbb.CreateString(button) : 0;
   auto value__ = value ? _fbb.CreateString(value) : 0;
@@ -1912,7 +1943,8 @@ inline ::flatbuffers::Offset<LogicInput> CreateLogicInputDirect(
       kind,
       target__,
       button__,
-      value__);
+      value__,
+      index);
 }
 
 /// One named value: a variable, a player variable or a pane data key.
@@ -2584,6 +2616,457 @@ inline ::flatbuffers::Offset<LogicPane> CreateLogicPaneDirect(
       data__);
 }
 
+/// Version 4: a portal of the scene (by logic.json portals name) open or
+/// closed. A closed portal is dimmed and does not take anyone through.
+struct LogicPortal FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef LogicPortalBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_NAME = 4,
+    VT_ACTIVE = 6
+  };
+  const ::flatbuffers::String *name() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_NAME);
+  }
+  bool active() const {
+    return GetField<uint8_t>(VT_ACTIVE, 1) != 0;
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_NAME) &&
+           verifier.VerifyString(name()) &&
+           VerifyField<uint8_t>(verifier, VT_ACTIVE, 1) &&
+           verifier.EndTable();
+  }
+};
+
+struct LogicPortalBuilder {
+  typedef LogicPortal Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_name(::flatbuffers::Offset<::flatbuffers::String> name) {
+    fbb_.AddOffset(LogicPortal::VT_NAME, name);
+  }
+  void add_active(bool active) {
+    fbb_.AddElement<uint8_t>(LogicPortal::VT_ACTIVE, static_cast<uint8_t>(active), 1);
+  }
+  explicit LogicPortalBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<LogicPortal> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<LogicPortal>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<LogicPortal> CreateLogicPortal(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::String> name = 0,
+    bool active = true) {
+  LogicPortalBuilder builder_(_fbb);
+  builder_.add_name(name);
+  builder_.add_active(active);
+  return builder_.Finish();
+}
+
+struct LogicPortal::Traits {
+  using type = LogicPortal;
+  static auto constexpr Create = CreateLogicPortal;
+};
+
+inline ::flatbuffers::Offset<LogicPortal> CreateLogicPortalDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const char *name = nullptr,
+    bool active = true) {
+  auto name__ = name ? _fbb.CreateString(name) : 0;
+  return webspace::proto::CreateLogicPortal(
+      _fbb,
+      name__,
+      active);
+}
+
+/// Version 4 (used from M17): a non-player character. It walks `route`
+/// (points in metres) from route_start_us at `speed` m/s and then stands at
+/// the last point facing `yaw`; with no route it stands at `pos`.
+struct LogicNpc FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef LogicNpcBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_NAME = 4,
+    VT_VISIBLE = 6,
+    VT_AVATAR = 8,
+    VT_POS = 10,
+    VT_YAW = 12,
+    VT_ROUTE = 14,
+    VT_ROUTE_START_US = 16,
+    VT_SPEED = 18,
+    VT_GESTURE = 20,
+    VT_GESTURE_START_US = 22,
+    VT_SAY = 24,
+    VT_SAY_START_US = 26
+  };
+  const ::flatbuffers::String *name() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_NAME);
+  }
+  bool visible() const {
+    return GetField<uint8_t>(VT_VISIBLE, 1) != 0;
+  }
+  /// "builtin:<id>" or a file of the space; "" keeps logic.json's.
+  const ::flatbuffers::String *avatar() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_AVATAR);
+  }
+  const webspace::proto::Vec3 *pos() const {
+    return GetStruct<const webspace::proto::Vec3 *>(VT_POS);
+  }
+  /// Degrees, 0 looks towards -Z.
+  float yaw() const {
+    return GetField<float>(VT_YAW, 0.0f);
+  }
+  const ::flatbuffers::Vector<const webspace::proto::Vec3 *> *route() const {
+    return GetPointer<const ::flatbuffers::Vector<const webspace::proto::Vec3 *> *>(VT_ROUTE);
+  }
+  uint64_t route_start_us() const {
+    return GetField<uint64_t>(VT_ROUTE_START_US, 0);
+  }
+  float speed() const {
+    return GetField<float>(VT_SPEED, 0.0f);
+  }
+  /// A gesture playing (emote name) since gesture_start_us; "" for none.
+  const ::flatbuffers::String *gesture() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_GESTURE);
+  }
+  uint64_t gesture_start_us() const {
+    return GetField<uint64_t>(VT_GESTURE_START_US, 0);
+  }
+  /// A speech bubble since say_start_us; "" for none.
+  const ::flatbuffers::String *say() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_SAY);
+  }
+  uint64_t say_start_us() const {
+    return GetField<uint64_t>(VT_SAY_START_US, 0);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_NAME) &&
+           verifier.VerifyString(name()) &&
+           VerifyField<uint8_t>(verifier, VT_VISIBLE, 1) &&
+           VerifyOffset(verifier, VT_AVATAR) &&
+           verifier.VerifyString(avatar()) &&
+           VerifyField<webspace::proto::Vec3>(verifier, VT_POS, 4) &&
+           VerifyField<float>(verifier, VT_YAW, 4) &&
+           VerifyOffset(verifier, VT_ROUTE) &&
+           verifier.VerifyVector(route()) &&
+           VerifyField<uint64_t>(verifier, VT_ROUTE_START_US, 8) &&
+           VerifyField<float>(verifier, VT_SPEED, 4) &&
+           VerifyOffset(verifier, VT_GESTURE) &&
+           verifier.VerifyString(gesture()) &&
+           VerifyField<uint64_t>(verifier, VT_GESTURE_START_US, 8) &&
+           VerifyOffset(verifier, VT_SAY) &&
+           verifier.VerifyString(say()) &&
+           VerifyField<uint64_t>(verifier, VT_SAY_START_US, 8) &&
+           verifier.EndTable();
+  }
+};
+
+struct LogicNpcBuilder {
+  typedef LogicNpc Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_name(::flatbuffers::Offset<::flatbuffers::String> name) {
+    fbb_.AddOffset(LogicNpc::VT_NAME, name);
+  }
+  void add_visible(bool visible) {
+    fbb_.AddElement<uint8_t>(LogicNpc::VT_VISIBLE, static_cast<uint8_t>(visible), 1);
+  }
+  void add_avatar(::flatbuffers::Offset<::flatbuffers::String> avatar) {
+    fbb_.AddOffset(LogicNpc::VT_AVATAR, avatar);
+  }
+  void add_pos(const webspace::proto::Vec3 *pos) {
+    fbb_.AddStruct(LogicNpc::VT_POS, pos);
+  }
+  void add_yaw(float yaw) {
+    fbb_.AddElement<float>(LogicNpc::VT_YAW, yaw, 0.0f);
+  }
+  void add_route(::flatbuffers::Offset<::flatbuffers::Vector<const webspace::proto::Vec3 *>> route) {
+    fbb_.AddOffset(LogicNpc::VT_ROUTE, route);
+  }
+  void add_route_start_us(uint64_t route_start_us) {
+    fbb_.AddElement<uint64_t>(LogicNpc::VT_ROUTE_START_US, route_start_us, 0);
+  }
+  void add_speed(float speed) {
+    fbb_.AddElement<float>(LogicNpc::VT_SPEED, speed, 0.0f);
+  }
+  void add_gesture(::flatbuffers::Offset<::flatbuffers::String> gesture) {
+    fbb_.AddOffset(LogicNpc::VT_GESTURE, gesture);
+  }
+  void add_gesture_start_us(uint64_t gesture_start_us) {
+    fbb_.AddElement<uint64_t>(LogicNpc::VT_GESTURE_START_US, gesture_start_us, 0);
+  }
+  void add_say(::flatbuffers::Offset<::flatbuffers::String> say) {
+    fbb_.AddOffset(LogicNpc::VT_SAY, say);
+  }
+  void add_say_start_us(uint64_t say_start_us) {
+    fbb_.AddElement<uint64_t>(LogicNpc::VT_SAY_START_US, say_start_us, 0);
+  }
+  explicit LogicNpcBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<LogicNpc> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<LogicNpc>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<LogicNpc> CreateLogicNpc(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::String> name = 0,
+    bool visible = true,
+    ::flatbuffers::Offset<::flatbuffers::String> avatar = 0,
+    const webspace::proto::Vec3 *pos = nullptr,
+    float yaw = 0.0f,
+    ::flatbuffers::Offset<::flatbuffers::Vector<const webspace::proto::Vec3 *>> route = 0,
+    uint64_t route_start_us = 0,
+    float speed = 0.0f,
+    ::flatbuffers::Offset<::flatbuffers::String> gesture = 0,
+    uint64_t gesture_start_us = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> say = 0,
+    uint64_t say_start_us = 0) {
+  LogicNpcBuilder builder_(_fbb);
+  builder_.add_say_start_us(say_start_us);
+  builder_.add_gesture_start_us(gesture_start_us);
+  builder_.add_route_start_us(route_start_us);
+  builder_.add_say(say);
+  builder_.add_gesture(gesture);
+  builder_.add_speed(speed);
+  builder_.add_route(route);
+  builder_.add_yaw(yaw);
+  builder_.add_pos(pos);
+  builder_.add_avatar(avatar);
+  builder_.add_name(name);
+  builder_.add_visible(visible);
+  return builder_.Finish();
+}
+
+struct LogicNpc::Traits {
+  using type = LogicNpc;
+  static auto constexpr Create = CreateLogicNpc;
+};
+
+inline ::flatbuffers::Offset<LogicNpc> CreateLogicNpcDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const char *name = nullptr,
+    bool visible = true,
+    const char *avatar = nullptr,
+    const webspace::proto::Vec3 *pos = nullptr,
+    float yaw = 0.0f,
+    const std::vector<webspace::proto::Vec3> *route = nullptr,
+    uint64_t route_start_us = 0,
+    float speed = 0.0f,
+    const char *gesture = nullptr,
+    uint64_t gesture_start_us = 0,
+    const char *say = nullptr,
+    uint64_t say_start_us = 0) {
+  auto name__ = name ? _fbb.CreateString(name) : 0;
+  auto avatar__ = avatar ? _fbb.CreateString(avatar) : 0;
+  auto route__ = route ? _fbb.CreateVectorOfStructs<webspace::proto::Vec3>(*route) : 0;
+  auto gesture__ = gesture ? _fbb.CreateString(gesture) : 0;
+  auto say__ = say ? _fbb.CreateString(say) : 0;
+  return webspace::proto::CreateLogicNpc(
+      _fbb,
+      name__,
+      visible,
+      avatar__,
+      pos,
+      yaw,
+      route__,
+      route_start_us,
+      speed,
+      gesture__,
+      gesture_start_us,
+      say__,
+      say_start_us);
+}
+
+/// Version 4 (used from M18): one item of a prop set.
+struct LogicSetItem FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef LogicSetItemBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_INDEX = 4,
+    VT_MODEL = 6,
+    VT_LABEL = 8
+  };
+  uint32_t index() const {
+    return GetField<uint32_t>(VT_INDEX, 0);
+  }
+  /// The model shown ("" for none).
+  const ::flatbuffers::String *model() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_MODEL);
+  }
+  /// A floating label ("" for none).
+  const ::flatbuffers::String *label() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_LABEL);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_INDEX, 4) &&
+           VerifyOffset(verifier, VT_MODEL) &&
+           verifier.VerifyString(model()) &&
+           VerifyOffset(verifier, VT_LABEL) &&
+           verifier.VerifyString(label()) &&
+           verifier.EndTable();
+  }
+};
+
+struct LogicSetItemBuilder {
+  typedef LogicSetItem Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_index(uint32_t index) {
+    fbb_.AddElement<uint32_t>(LogicSetItem::VT_INDEX, index, 0);
+  }
+  void add_model(::flatbuffers::Offset<::flatbuffers::String> model) {
+    fbb_.AddOffset(LogicSetItem::VT_MODEL, model);
+  }
+  void add_label(::flatbuffers::Offset<::flatbuffers::String> label) {
+    fbb_.AddOffset(LogicSetItem::VT_LABEL, label);
+  }
+  explicit LogicSetItemBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<LogicSetItem> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<LogicSetItem>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<LogicSetItem> CreateLogicSetItem(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t index = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> model = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> label = 0) {
+  LogicSetItemBuilder builder_(_fbb);
+  builder_.add_label(label);
+  builder_.add_model(model);
+  builder_.add_index(index);
+  return builder_.Finish();
+}
+
+struct LogicSetItem::Traits {
+  using type = LogicSetItem;
+  static auto constexpr Create = CreateLogicSetItem;
+};
+
+inline ::flatbuffers::Offset<LogicSetItem> CreateLogicSetItemDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t index = 0,
+    const char *model = nullptr,
+    const char *label = nullptr) {
+  auto model__ = model ? _fbb.CreateString(model) : 0;
+  auto label__ = label ? _fbb.CreateString(label) : 0;
+  return webspace::proto::CreateLogicSetItem(
+      _fbb,
+      index,
+      model__,
+      label__);
+}
+
+/// Version 4 (used from M18): a prop set's items (all when full, else the
+/// ones that changed).
+struct LogicSet FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef LogicSetBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_NAME = 4,
+    VT_FULL = 6,
+    VT_ITEMS = 8
+  };
+  const ::flatbuffers::String *name() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_NAME);
+  }
+  bool full() const {
+    return GetField<uint8_t>(VT_FULL, 0) != 0;
+  }
+  const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicSetItem>> *items() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicSetItem>> *>(VT_ITEMS);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_NAME) &&
+           verifier.VerifyString(name()) &&
+           VerifyField<uint8_t>(verifier, VT_FULL, 1) &&
+           VerifyOffset(verifier, VT_ITEMS) &&
+           verifier.VerifyVector(items()) &&
+           verifier.VerifyVectorOfTables(items()) &&
+           verifier.EndTable();
+  }
+};
+
+struct LogicSetBuilder {
+  typedef LogicSet Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_name(::flatbuffers::Offset<::flatbuffers::String> name) {
+    fbb_.AddOffset(LogicSet::VT_NAME, name);
+  }
+  void add_full(bool full) {
+    fbb_.AddElement<uint8_t>(LogicSet::VT_FULL, static_cast<uint8_t>(full), 0);
+  }
+  void add_items(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicSetItem>>> items) {
+    fbb_.AddOffset(LogicSet::VT_ITEMS, items);
+  }
+  explicit LogicSetBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<LogicSet> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<LogicSet>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<LogicSet> CreateLogicSet(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::String> name = 0,
+    bool full = false,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicSetItem>>> items = 0) {
+  LogicSetBuilder builder_(_fbb);
+  builder_.add_items(items);
+  builder_.add_name(name);
+  builder_.add_full(full);
+  return builder_.Finish();
+}
+
+struct LogicSet::Traits {
+  using type = LogicSet;
+  static auto constexpr Create = CreateLogicSet;
+};
+
+inline ::flatbuffers::Offset<LogicSet> CreateLogicSetDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const char *name = nullptr,
+    bool full = false,
+    const std::vector<::flatbuffers::Offset<webspace::proto::LogicSetItem>> *items = nullptr) {
+  auto name__ = name ? _fbb.CreateString(name) : 0;
+  auto items__ = items ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicSetItem>>(*items) : 0;
+  return webspace::proto::CreateLogicSet(
+      _fbb,
+      name__,
+      full,
+      items__);
+}
+
 /// Server to client: logic state. full replaces everything the client knew
 /// (sent after Welcome); otherwise only what changed, after a snapshot.
 struct LogicState FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
@@ -2599,7 +3082,10 @@ struct LogicState FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_THINGS = 16,
     VT_LIGHTS = 18,
     VT_PANES = 20,
-    VT_PAUSED = 22
+    VT_PAUSED = 22,
+    VT_PORTALS = 24,
+    VT_NPCS = 26,
+    VT_SETS = 28
   };
   bool full() const {
     return GetField<uint8_t>(VT_FULL, 0) != 0;
@@ -2633,6 +3119,16 @@ struct LogicState FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   bool paused() const {
     return GetField<uint8_t>(VT_PAUSED, 0) != 0;
   }
+  /// Version 4.
+  const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicPortal>> *portals() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicPortal>> *>(VT_PORTALS);
+  }
+  const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicNpc>> *npcs() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicNpc>> *>(VT_NPCS);
+  }
+  const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicSet>> *sets() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicSet>> *>(VT_SETS);
+  }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
@@ -2661,6 +3157,15 @@ struct LogicState FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            verifier.VerifyVector(panes()) &&
            verifier.VerifyVectorOfTables(panes()) &&
            VerifyField<uint8_t>(verifier, VT_PAUSED, 1) &&
+           VerifyOffset(verifier, VT_PORTALS) &&
+           verifier.VerifyVector(portals()) &&
+           verifier.VerifyVectorOfTables(portals()) &&
+           VerifyOffset(verifier, VT_NPCS) &&
+           verifier.VerifyVector(npcs()) &&
+           verifier.VerifyVectorOfTables(npcs()) &&
+           VerifyOffset(verifier, VT_SETS) &&
+           verifier.VerifyVector(sets()) &&
+           verifier.VerifyVectorOfTables(sets()) &&
            verifier.EndTable();
   }
 };
@@ -2699,6 +3204,15 @@ struct LogicStateBuilder {
   void add_paused(bool paused) {
     fbb_.AddElement<uint8_t>(LogicState::VT_PAUSED, static_cast<uint8_t>(paused), 0);
   }
+  void add_portals(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicPortal>>> portals) {
+    fbb_.AddOffset(LogicState::VT_PORTALS, portals);
+  }
+  void add_npcs(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicNpc>>> npcs) {
+    fbb_.AddOffset(LogicState::VT_NPCS, npcs);
+  }
+  void add_sets(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicSet>>> sets) {
+    fbb_.AddOffset(LogicState::VT_SETS, sets);
+  }
   explicit LogicStateBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -2721,8 +3235,14 @@ inline ::flatbuffers::Offset<LogicState> CreateLogicState(
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicThing>>> things = 0,
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicLight>>> lights = 0,
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicPane>>> panes = 0,
-    bool paused = false) {
+    bool paused = false,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicPortal>>> portals = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicNpc>>> npcs = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicSet>>> sets = 0) {
   LogicStateBuilder builder_(_fbb);
+  builder_.add_sets(sets);
+  builder_.add_npcs(npcs);
+  builder_.add_portals(portals);
   builder_.add_panes(panes);
   builder_.add_lights(lights);
   builder_.add_things(things);
@@ -2752,7 +3272,10 @@ inline ::flatbuffers::Offset<LogicState> CreateLogicStateDirect(
     const std::vector<::flatbuffers::Offset<webspace::proto::LogicThing>> *things = nullptr,
     const std::vector<::flatbuffers::Offset<webspace::proto::LogicLight>> *lights = nullptr,
     const std::vector<::flatbuffers::Offset<webspace::proto::LogicPane>> *panes = nullptr,
-    bool paused = false) {
+    bool paused = false,
+    const std::vector<::flatbuffers::Offset<webspace::proto::LogicPortal>> *portals = nullptr,
+    const std::vector<::flatbuffers::Offset<webspace::proto::LogicNpc>> *npcs = nullptr,
+    const std::vector<::flatbuffers::Offset<webspace::proto::LogicSet>> *sets = nullptr) {
   auto vars__ = vars ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicValue>>(*vars) : 0;
   auto players__ = players ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicPlayer>>(*players) : 0;
   auto gone__ = gone ? _fbb.CreateVector<uint32_t>(*gone) : 0;
@@ -2761,6 +3284,9 @@ inline ::flatbuffers::Offset<LogicState> CreateLogicStateDirect(
   auto things__ = things ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicThing>>(*things) : 0;
   auto lights__ = lights ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicLight>>(*lights) : 0;
   auto panes__ = panes ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicPane>>(*panes) : 0;
+  auto portals__ = portals ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicPortal>>(*portals) : 0;
+  auto npcs__ = npcs ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicNpc>>(*npcs) : 0;
+  auto sets__ = sets ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicSet>>(*sets) : 0;
   return webspace::proto::CreateLogicState(
       _fbb,
       full,
@@ -2772,7 +3298,10 @@ inline ::flatbuffers::Offset<LogicState> CreateLogicStateDirect(
       things__,
       lights__,
       panes__,
-      paused);
+      paused,
+      portals__,
+      npcs__,
+      sets__);
 }
 
 /// Server to client: a one-off happening, for everyone or this client.

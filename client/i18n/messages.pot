@@ -83,7 +83,7 @@ msgstr ""
 msgid "%s · building"
 msgstr ""
 
-#: hud/portal_model.gd:234
+#: hud/portal_model.gd:240
 #, c-format
 msgid "%s · not secure"
 msgstr ""
@@ -667,12 +667,12 @@ msgstr ""
 msgid "Friday"
 msgstr ""
 
-#: hud/portal_model.gd:143
+#: hud/portal_model.gd:146
 #, c-format
 msgid "From %s"
 msgstr ""
 
-#: hud/portal_model.gd:143
+#: hud/portal_model.gd:146
 msgid "From this space"
 msgstr ""
 
@@ -688,7 +688,7 @@ msgstr ""
 msgid "Get the update"
 msgstr ""
 
-#: hud/portal_model.gd:161
+#: hud/portal_model.gd:164
 msgid "Go"
 msgstr ""
 
@@ -696,7 +696,7 @@ msgstr ""
 msgid "Go back"
 msgstr ""
 
-#: hud/portal_card.gd:70 hud/portal_model.gd:162
+#: hud/portal_card.gd:70 hud/portal_model.gd:165
 msgid "Go now"
 msgstr ""
 
@@ -704,7 +704,7 @@ msgstr ""
 msgid "Go now (Enter)"
 msgstr ""
 
-#: hud/portal_model.gd:155
+#: hud/portal_model.gd:158
 msgid "Go to leave · it goes away by itself"
 msgstr ""
 
@@ -712,7 +712,7 @@ msgstr ""
 msgid "Godot Engine 4.8"
 msgstr ""
 
-#: hud/portal_model.gd:146
+#: hud/portal_model.gd:149
 #, c-format
 msgid "Going in %.1f s"
 msgstr ""
@@ -1135,7 +1135,7 @@ msgstr ""
 msgid "No spaces yet"
 msgstr ""
 
-#: hud/portal_model.gd:145
+#: hud/portal_model.gd:148
 msgid "Not answering"
 msgstr ""
 
@@ -1147,7 +1147,7 @@ msgstr ""
 msgid "Not enough memory to open the file. Close other apps and try again."
 msgstr ""
 
-#: app/error_catalog.gd:44 hud/portal_model.gd:145
+#: app/error_catalog.gd:44 hud/portal_model.gd:148
 msgid "Not secure"
 msgstr ""
 
@@ -1277,7 +1277,7 @@ msgstr ""
 msgid "Password needed"
 msgstr ""
 
-#: hud/portal_model.gd:156
+#: hud/portal_model.gd:159
 msgid "Paused until you choose · step back to stay here"
 msgstr ""
 
@@ -1309,11 +1309,11 @@ msgstr ""
 msgid "Pick each word from what you wrote down."
 msgstr ""
 
-#: app/app_navigation.gd:176
+#: app/app_navigation.gd:177
 msgid "Plaza"
 msgstr ""
 
-#: hud/portal_model.gd:135 hud/portal_model.gd:179
+#: hud/portal_model.gd:138 hud/portal_model.gd:185
 msgid "Portal"
 msgstr ""
 
@@ -1325,7 +1325,7 @@ msgstr ""
 msgid "Portals and feedback"
 msgstr ""
 
-#: app/app_navigation.gd:210
+#: app/app_navigation.gd:211
 msgid "Press Back again to leave"
 msgstr ""
 
@@ -1349,7 +1349,7 @@ msgstr ""
 msgid "Profile"
 msgstr ""
 
-#: ui/kit/linear_progress.gd:41
+#: ui/kit/linear_progress.gd:46
 msgid "Progress"
 msgstr ""
 
@@ -1698,7 +1698,7 @@ msgstr ""
 msgid "Start page"
 msgstr ""
 
-#: hud/portal_model.gd:156
+#: hud/portal_model.gd:159
 msgid "Step back to cancel"
 msgstr ""
 
@@ -1791,7 +1791,7 @@ msgstr ""
 msgid "The room didn't let you in"
 msgstr ""
 
-#: app/app_navigation.gd:174
+#: app/app_navigation.gd:175
 msgid "The sample space is missing from this build."
 msgstr ""
 
@@ -1900,7 +1900,7 @@ msgstr ""
 msgid "This server doesn't take reports."
 msgstr ""
 
-#: app/app_logic.gd:58 app/error_catalog.gd:181
+#: app/app_logic.gd:59 app/error_catalog.gd:181
 msgid "This space"
 msgstr ""
 
@@ -1926,6 +1926,10 @@ msgstr ""
 
 #: app/app_backup_nudge.gd:27
 msgid "This space saves your progress. Back up your identity so you can't lose it with this device."
+msgstr ""
+
+#: app/app_logic.gd:46
+msgid "This way is closed for now"
 msgstr ""
 
 #: app/places.gd:288
@@ -1964,7 +1968,7 @@ msgstr ""
 msgid "Try again"
 msgstr ""
 
-#: hud/portal_model.gd:161 hud/portal_model.gd:162
+#: hud/portal_model.gd:164 hud/portal_model.gd:165
 msgid "Try anyway"
 msgstr ""
 
@@ -2206,11 +2210,11 @@ msgstr ""
 msgid "meshoptimizer (decoder)"
 msgstr ""
 
-#: hud/portal_model.gd:202
+#: hud/portal_model.gd:208
 msgid "not answering"
 msgstr ""
 
-#: hud/portal_model.gd:238
+#: hud/portal_model.gd:244
 msgid "not secure"
 msgstr ""
 

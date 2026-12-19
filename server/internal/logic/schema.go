@@ -77,6 +77,23 @@ type Public struct {
 	Interactables map[string]Interactable `json:"interactables,omitempty"`
 	Panes         map[string]Pane         `json:"panes,omitempty"`
 	Sounds        map[string]Sound        `json:"sounds,omitempty"`
+	Portals       map[string]Portal       `json:"portals,omitempty"`
+}
+
+// Portal is a portal of the scene (an OMI_link node) that rules can close
+// and open again (v0.3 M16). A closed portal is dimmed and takes nobody
+// through; apps before protocol version 4 always see it open.
+type Portal struct {
+	Node   string `json:"node,omitempty"`   // the OMI_link node; default: the portal's name
+	Active *bool  `json:"active,omitempty"` // starting state; default true
+}
+
+// NodeOf is the scene node a portal names.
+func (p Portal) NodeOf(name string) string {
+	if p.Node != "" {
+		return p.Node
+	}
+	return name
 }
 
 // Thing is a group of scene nodes that logic can show, hide, move and

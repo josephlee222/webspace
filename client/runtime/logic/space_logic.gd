@@ -22,6 +22,9 @@ signal portal_offered(url: String, title: String)
 signal pressed(name: String)
 ## Panes' visibility or data changed (names of the panes, public or personal).
 signal panes_changed(names: PackedStringArray)
+## A portal of logic.json opened or closed (v0.3 M16): `node` is its scene
+## node (SpacePortals dims it and stops it taking anyone through).
+signal portal_changed(node: String, active: bool)
 
 enum Status { NONE, OFFLINE, OFF, ON, PAUSED }
 
@@ -40,6 +43,8 @@ var vars := {}
 var players := {}  # user id -> {name: value}
 var machines := {}
 var timers := {}
+## Portals by logic.json name -> open (the room's word, else logic.json's).
+var portals := {}
 ## Pane states from the room: name -> {visible: bool, data: Dictionary}.
 ## `personal` holds the panes shown to this visitor alone (a sheet).
 var panes := {}
@@ -113,6 +118,7 @@ func clear() -> void:
 	timers.clear()
 	panes.clear()
 	personal.clear()
+	portals.clear()
 	events.clear()
 	scene.clear()
 	sounds.clear()
@@ -188,6 +194,7 @@ func handle(e: Dictionary) -> void:
 		panes.clear()
 		personal.clear()
 		scene.reset()
+		_reset_portals()
 	vars.merge(e.get("vars", {}), true)
 	machines.merge(e.get("machines", {}), true)
 	timers.merge(e.get("timers", {}), true)
@@ -204,6 +211,9 @@ func handle(e: Dictionary) -> void:
 	var lights: Dictionary = e.get("lights", {})
 	for name: String in lights:
 		scene.apply_light(name, lights[name])
+	var ps_open: Dictionary = e.get("portals", {})
+	for name: String in ps_open:
+		_set_portal(name, bool(ps_open[name]))
 	for key: String in ["panes", "personal"]:
 		var store: Dictionary = panes if key == "panes" else personal
 		var got: Dictionary = e.get(key, {})
@@ -316,6 +326,27 @@ func _on_loaded(_url: String, m: Dictionary, root: Node3D, _at: Transform3D, _in
 	WorkerThreadPool.add_task(_parse.bind(gen, String(r.path), String(r.pin), String(m.get("url", "")), origins))
 
 
+## The room's full state: portals start as logic.json says until it says
+## otherwise.
+func _reset_portals() -> void:
+	portals.clear()
+	_show_portals()
+
+
+## Tells SpacePortals each portal's state: the room's word, else logic.json's.
+func _show_portals() -> void:
+	if def == null:
+		return
+	for name: String in def.portals:
+		portal_changed.emit(String(def.portals[name].node), bool(portals.get(name, def.portals[name].active)))
+
+
+func _set_portal(name: String, active: bool) -> void:
+	portals[name] = active  # kept even before logic.json is in: use() applies it
+	if def and def.portals.has(name):
+		portal_changed.emit(String(def.portals[name].node), active)
+
+
 ## Worker thread: reads and checks logic.json.
 func _parse(gen: int, path: String, pin: String, base: String, origins: Array) -> void:
 	var d := LogicDef.parse(FileAccess.get_file_as_string(path))
@@ -340,6 +371,7 @@ func _parsed(gen: int, d: LogicDef, pin: String, base: String, origins: Array) -
 func use(d: LogicDef, base := "", origins: Array = []) -> void:
 	def = d
 	scene.set_def(d)
+	_show_portals()
 	if base != "":
 		sounds.load_all(d.sounds, base, origins)
 	changed.emit()

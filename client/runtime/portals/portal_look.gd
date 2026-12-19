@@ -23,6 +23,9 @@ const LABEL_OUTLINE := 14
 ## A frame with no colour: weathered stone.
 const STONE := Color(0.76, 0.74, 0.7)
 const RING_GLOW := 0.9
+## A closed portal (space logic): its frame darkens and its label fades.
+const CLOSED_DARKEN := 0.55
+const CLOSED_LABEL_ALPHA := 0.45
 const SURFACE_SHADER := preload("res://runtime/portals/portal_surface.gdshader")
 ## Surface presets in shader order; "preview" and textures draw a picture.
 const PRESETS := ["clear", "swirl", "shimmer", "stars", "fire", "preview"]
@@ -41,6 +44,7 @@ var picture_key := ""
 
 var _tier := QualityManager.Tier.MID
 var _still := false
+var _active := true
 
 
 ## Builds the look for `portal` (already in the tree); null when its style
@@ -75,6 +79,25 @@ func set_still(still: bool) -> void:
 	if mat:
 		mat.set_shader_parameter(&"speed", 0.0 if still else 1.0)
 	_build_particles()
+
+
+## Space logic closed (false) or opened the portal: closed, the surface
+## and particles go, the frame darkens and loses its glow, the label fades.
+func set_active(on: bool) -> void:
+	if on == _active:
+		return
+	_active = on
+	if surface:
+		surface.visible = on
+	if frame:
+		frame.material_override = _frame_material()
+	if label:
+		label.modulate.a = 1.0 if on else CLOSED_LABEL_ALPHA
+	_build_particles()
+
+
+func is_active() -> bool:
+	return _active
 
 
 ## The picture for a "preview" surface or the style's texture.
@@ -133,6 +156,9 @@ func _frame_material() -> StandardMaterial3D:
 	m.vertex_color_use_as_albedo = true
 	m.albedo_color = style.color if style.has_color else STONE
 	m.roughness = 0.9
+	if not _active:
+		m.albedo_color = m.albedo_color.darkened(CLOSED_DARKEN)
+		return m
 	if style.frame == "ring":
 		m.emission_enabled = true
 		m.emission = style.color
@@ -172,7 +198,7 @@ func _build_particles() -> void:
 		particles.queue_free()
 		particles = null
 	var count: int = PARTICLE_COUNT.get(_tier, 0)
-	if _still or count == 0 or style.particles in ["", "none"]:
+	if _still or not _active or count == 0 or style.particles in ["", "none"]:
 		return
 	var cpu := PortalParticles.make(style.particles, count, opening, style.color)
 	if cpu == null:

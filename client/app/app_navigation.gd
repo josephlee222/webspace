@@ -23,9 +23,10 @@ const BACK_AGAIN_MS := 2000
 var app: Node
 ## The start page is up (or fading in).
 var on_start := false
-## Start page colour over the world while a space opens; fades out when it
-## is in (motion spec: open a space, back and forward).
-var curtain: ColorRect
+## Start page colour over the world while a space opens; opens when it is
+## in (motion spec: open a space, back and forward). A styled portal picks
+## how it closes and opens (iris, warp, ...; v0.3 M16.8).
+var curtain: TransitionCurtain
 
 ## When the last "Press Back again to leave" was shown (msec), or 0.
 ## Keeps a picture of spaces without their own (v0.2 M7.20).
@@ -38,8 +39,7 @@ var _thumbnail_source := ""
 func _init(owner_app: Node) -> void:
 	app = owner_app
 	name = "Navigation"
-	curtain = B.named(ColorRect.new(), "Curtain")
-	curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	curtain = B.named(TransitionCurtain.new(), "Curtain")
 	curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Bind.on(curtain, Ui.colors_changed, _on_colors_changed)
 	_on_colors_changed()
@@ -62,6 +62,7 @@ func attach() -> void:
 	var runtime: SpaceRuntime = app.runtime
 	runtime.loaded.connect(_on_space_loaded)
 	runtime.state_changed.connect(_on_runtime_state)
+	runtime.portal_used.connect(_on_portal_used)
 	runtime.thumbnail_ready.connect(func(path: String) -> void: _thumbnail_source = path)
 	thumbnails = B.named(ViewThumbnails.new(), "ViewThumbnails")
 	add_child(thumbnails)
@@ -69,7 +70,7 @@ func attach() -> void:
 	# "preview" portal surfaces show the pictures of places you've been (M16)
 	app.effects.portals.thumbnail_lookup = Places.thumbnail_path
 	runtime.failed.connect(func(kind: String, msg: String, url: String) -> void:
-		Motion.hide(curtain, Motion.Kind.FADE)
+		curtain.open()
 		Router.open(&"error", {kind = kind, message = msg, url = url})
 		app.hud_controller.status("%s: %s (%s)" % [url, msg, kind]))
 	var error := Router.model(&"error") as ErrorModel
@@ -232,8 +233,7 @@ func show_start(on: bool) -> void:
 	if on:
 		Ui.set_space_accent(Color(0, 0, 0, 0))  # the start page is the app's own look
 		app.avatar.process_mode = Node.PROCESS_MODE_DISABLED
-		curtain.visible = true
-		curtain.modulate.a = 1.0
+		curtain.close_now()
 		Router.open(&"start")
 		if not Platform.is_mobile():
 			app.start_page.focus_address.call_deferred()
@@ -255,7 +255,7 @@ func confirm_large_download(url: String, title: String, bytes: int, metered := P
 
 func _on_download_declined(_url: String) -> void:
 	if app.runtime.current_root:
-		Motion.hide(curtain, Motion.Kind.FADE)  # stay in the open space
+		curtain.open()  # stay in the open space
 	else:
 		go_home()
 
@@ -266,8 +266,8 @@ func _on_runtime_state(s: SpaceRuntime.State) -> void:
 		Router.close(&"error")  # the next try (or the old space) takes over
 	# Leaving a space for another (Back, Forward, a portal): fade to the
 	# start page colour, and back in when the new space is ready.
-	if s == SpaceRuntime.State.RESOLVING and runtime.current_root and not curtain.visible:
-		Motion.show(curtain, Motion.Kind.FADE, Motion.SLOW)
+	if s == SpaceRuntime.State.RESOLVING and runtime.current_root and not curtain.is_closing():
+		curtain.close()
 	var exploring := s == SpaceRuntime.State.READY and not on_start
 	# Chrome may fade only while exploring, never while loading or on errors.
 	app.hud.in_space = exploring
@@ -277,6 +277,12 @@ func _on_runtime_state(s: SpaceRuntime.State) -> void:
 	AppState.in_space = exploring
 	if s == SpaceRuntime.State.READY:
 		_apply_space_accent()
+
+
+## Going through a portal to another space: its style picks the curtain.
+func _on_portal_used(p: Portal) -> void:
+	if p.style and not app.runtime.is_same_space(p.target):
+		curtain.use(p.style.transition, p.style.color)
 
 
 ## The space's accent colour (manifest environment.accent) tints the UI
@@ -312,7 +318,7 @@ func _reveal_world() -> void:
 	var root := app.runtime.current_root as Node
 	await RenderingServer.frame_post_draw
 	if is_instance_valid(root) and root == app.runtime.current_root and not on_start:
-		Motion.hide(curtain, Motion.Kind.FADE, Motion.SLOW)
+		curtain.open()
 
 
 func _local_space_path() -> String:

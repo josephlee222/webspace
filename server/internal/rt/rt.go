@@ -288,9 +288,9 @@ func readHello(ctx context.Context, conn *websocket.Conn) (protogo.Hello, error)
 		if err != nil {
 			continue
 		}
-		// Version 3 only appends to version 2, so both are welcome; a newer
-		// client names its own version in Hello.protocol.
-		if v := env.Version(); v != wsproto.ProtocolVersionV2 && v != wsproto.ProtocolVersionCurrent {
+		// Versions 3 and 4 only append to version 2, so all are welcome; a
+		// newer client names its own version in Hello.protocol.
+		if v := env.Version(); v < wsproto.ProtocolVersionV2 || v > wsproto.ProtocolVersionCurrent {
 			return protogo.Hello{}, kickError{wsproto.KickReasonProtocolMismatch, "protocol version not supported; update the client"}
 		}
 		if h, ok := protogo.ReadHello(env); ok {

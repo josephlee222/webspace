@@ -197,7 +197,7 @@ go run ./tools/loadbot -url http://127.0.0.1:8080/plaza -n 100 -d 30s
 (run it from `tools/loadbot`; the server needs `max_conns_per_ip` of at least
 the bot count).
 
-Bots speak protocol 3, so a space with logic sends them its state. CI also
+Bots speak the newest protocol (4), so a space with logic sends them its state. CI also
 runs the 100 bots for 30 s in `tools/loadbot/testdata/logicroom` (a people
 counter zone the bots walk through and a vote pane each bot presses every 2 s
 on average, `-press 'pane_button:vote:choice:a|b|c' -press-hz 0.5`) and fails
@@ -209,7 +209,9 @@ over 2 KB/s of logic per bot (`-max-logic-kbps`). Measured: 1.3 KB/s per bot,
 Rooms of a space with logic ([logic.md](logic.md)) run its rules in the room
 goroutine, one engine per room instance, ticking with the room (also while it
 is empty, so a game can time out to its lobby). Only clients that speak
-protocol 3 take part; older apps see the space as it starts.
+protocol 3 take part; older apps see the space as it starts. Protocol 4 (v0.3)
+adds `LogicState.portals` (rules closing portals); the room leaves it out for
+protocol 3 clients and sends them nothing when only portals changed.
 
 | Message | Direction | When |
 | --- | --- | --- |

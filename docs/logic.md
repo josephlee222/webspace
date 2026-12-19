@@ -45,6 +45,7 @@ Every name (variables, things, timers, states, ...) is letters, digits and `_`, 
 | `interactables` | `at` `[x, y, z]`, `range` (default 2.5, at most 10), `prompt` (up to 40 characters), `nodes` (what can be tapped) | The room refuses a press from anyone farther than `range` from `at` (plus 0.75 m for network delay) |
 | `panes` | `document` (a `webspace-pane/1` file of the space), `focus` (metres, 0 to 10; 0 = open only on a tap), `visible` (default false) | 2D surfaces showing a document filled in with logic values ([panes.md](panes.md)) |
 | `sounds` | `file` (a file of the space, not in `logic/`), `volume` 0 to 1 | |
+| `portals` | `node` (the portal's OMI_link or `ws:link` node; default: the name), `active` (default true) | Rules close and open them with `portal_state`; `wsd validate` checks the node is a portal of the scene. Apps from v0.3 dim a closed portal and stop it taking anyone through; older apps keep it open |
 
 At most 64 of each kind, and 32 nodes per thing or light.
 
@@ -184,6 +185,7 @@ Each action is one object whose first key is the verb.
 | `animate` | `{"animate": "gate", "name": "Open", "loop": false}` | Plays one of the scene's animations on a thing |
 | `light` | `{"light": "lamps", "on": "not flow", "color": "#ffd9a0", "energy": 2}` | Switches a light group; each part is optional |
 | `sound` | `{"sound": "click", "to": "event.who"}` | Plays a sound for everyone, or one player |
+| `portal_state` | `{"portal_state": "farm_gate", "active": "farm_open"}` | Opens or closes a portal of `logic.json` portals for everyone |
 | `show_pane`, `hide_pane`, `set_pane` | `{"show_pane": "answers", "to": "player.id", "data": {"q": "question"}}` | Shows, hides or fills a pane; with `to` it is that player's personal pane |
 | `toast` | `{"toast": "You placed {{place}}", "to": "player.id"}` | A short notice for everyone or one player |
 | `chat` | `{"chat": "Round {{round}} starts"}` | A chat line marked as coming from the space |
@@ -279,6 +281,7 @@ The app downloads `logic.json` with the space (from the same origin as `space.js
 - **Toasts** show as a snackbar with the space's name above them; **chat** lines appear in the chat marked with the space's name and a sparkle, so no person can pass for the space. A space queues at most two snackbars at a time.
 - **Portals** offered by rules show the portal card with "From <space>" and a Go button; the offer goes away by itself after 20 seconds.
 - **Teleports** move the visitor to a spawn point.
+- **Closed portals** dim their frame, hide their surface and particles, and say "This way is closed for now" instead of taking the visitor through.
 - **Panes** show their documents filled in with the room's values; a tap opens one in a sheet where its buttons work, and a personal pane opens by itself ([panes.md](panes.md#in-the-app)).
 
 **Interacting**: when an interactable is in `range`, its `prompt` shows near the bottom with the Interact key (E, or X on a gamepad; Settings > Controls can change it). With the mouse captured, a centre dot appears and the interactable nearest the middle of the view is the one pressed; a click presses it. On touch screens an Interact button with the prompt sits above Jump, and tapping the thing itself (its `nodes`) works too. The pressed thing dips at once; what happens next is the room's answer. Without a room the prompt says "Interactive parts need a connection" (or that logic is off on that server, or paused), and things stay as `logic.json` starts them.

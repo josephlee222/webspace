@@ -37,6 +37,7 @@ const (
 	nTimer
 	nThing
 	nLight
+	nPortal
 	nSound
 	nPane
 	nSpawn
@@ -75,6 +76,7 @@ var verbs = map[string]verbSpec{
 	"move":          {pName, nThing, map[string]param{"to": {pVec, true}, "seconds": {pValue, false}}},
 	"animate":       {pName, nThing, map[string]param{"name": {pText, true}, "loop": {pBool, false}}},
 	"light":         {pName, nLight, map[string]param{"on": {pValue, false}, "color": {pText, false}, "energy": {pValue, false}}},
+	"portal_state":  {pName, nPortal, map[string]param{"active": {pValue, true}}},
 	"sound":         {pName, nSound, map[string]param{"to": {pValue, false}}},
 	"show_pane":     {pName, nPane, map[string]param{"to": {pValue, false}, "data": {pData, false}}},
 	"hide_pane":     {pName, nPane, map[string]param{"to": {pValue, false}}},
@@ -210,7 +212,7 @@ func (c *compiler) action(label string, a Action, ctx ctxInfo) *action {
 			out.key = c.value(pl, raw, ctx)
 		case "at":
 			out.at = c.path(pl, raw, ctx)
-		case "by", "value", "on":
+		case "by", "value", "on", "active":
 			out.val = c.value(pl, raw, ctx)
 		case "seconds":
 			out.secs = c.value(pl, raw, ctx)
@@ -293,6 +295,9 @@ func (c *compiler) checkTarget(label, verb string, kind nkind, a *action, ctx ct
 	case nLight:
 		_, ok = pub.Lights[n]
 		what = "a light in logic.json"
+	case nPortal:
+		_, ok = pub.Portals[n]
+		what = "a portal in logic.json"
 	case nSound:
 		_, ok = pub.Sounds[n]
 		what = "a sound in logic.json"

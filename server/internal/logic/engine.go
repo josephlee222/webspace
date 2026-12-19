@@ -31,7 +31,7 @@ const (
 	// Toasts and chat lines a room may send to everyone, and toasts to one
 	// player (each player has their own budget, so a busy room never drops
 	// someone's own feedback): rate per second and burst.
-	noticeRate, noticeBurst = 4.0, 8.0
+	noticeRate, noticeBurst       = 4.0, 8.0
 	ownNoticeRate, ownNoticeBurst = 2.0, 4.0
 )
 

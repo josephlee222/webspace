@@ -1,21 +1,29 @@
 extends GutTest
-## Compatibility run, old app side (v0.2 M11.13, v0.3 M18.15;
+## Compatibility run, old app side (v0.2 M11.13, v0.3 M18.15, v0.3.1 M19.39;
 ## docs/compatibility.md).
 ##
 ## `python tools/build.py compat` copies this file into a checkout of the
-## last release (COMPAT_OLD, 0.2.1) and runs it there, against the NEW wsd
+## last release (COMPAT_OLD, 0.3.0) and runs it there, against the NEW wsd
 ## serving the NEW sample spaces (packed, as the hosted servers serve them),
 ## while new load bots (protocol 4, shared custom avatars, notice-board
 ## presses that make logic traffic) walk the plaza. So it may only use what
-## the 0.2.1 app has: SpaceRuntime, PresenceSync, RemoteAvatar,
-## AvatarCatalog.
+## the 0.3.0 app has (SpaceRuntime, PresenceSync, RemoteAvatar,
+## AvatarCatalog, SpaceLogic, SpacePanes, PaneModel), as 0.3.0 has them.
 ##
 ##   COMPAT_URL     the new wsd, e.g. http://127.0.0.1:41234
 ##   COMPAT_SPACES  the spaces it serves, comma-separated
+##   COMPAT_SPACES_DIR  the folder it serves them from (pane documents)
 ##   COMPAT_BOTS    how many bots are in the plaza
 ##   COMPAT_REPORT  written when every test ran (build.py checks it)
 
 const OTHER_AVATAR := &"bo"
+## In reach of Mabel's stall on the farm (samples/farm logic.json: at
+## [5.25, 0, 8], range 3), and her carrot seeds' price (logic/crops.json).
+const MABEL_STALL := Vector3(3, 0, 8)
+const CARROT_SEED := 5
+## The block kinds a 0.3.0 app draws (core pane.cpp), so it can't hold a stepper.
+const OLD_KINDS := ["heading", "text", "image", "button", "choices", "table", "progress", "countdown",
+	"slides", "row", "column", "divider", "badge", "icon", "spacer", "each"]
 
 var _base := OS.get_environment("COMPAT_URL")
 var _runtime: SpaceRuntime
@@ -148,41 +156,76 @@ func test_room_with_new_visitors() -> void:
 	_results["room"] = not is_failing()
 
 
-## A space that needs a newer app (logic.json min_app, v0.3 M18.6) still
-## opens, but its room turns the old app away with a kick that names both
-## versions. The old app knows no such reason, so it reports a plain
-## "kicked" problem with the server's message; the report records it for
-## docs/compatibility.md.
-func test_game_space_asks_for_an_update() -> void:
+## The farm's 0.3.1 game on a 0.3.0 app (M19.39): the room lets it in
+## (min_app 0.3.0), Mabel's shop document with its new stepper blocks still
+## parses (this app drops the blocks it doesn't know), and the Buy button's
+## {{input.carrot}} fills with "–", which the rules read as one seed.
+func test_farm_plays_with_new_panes() -> void:
 	if _base == "":
 		pending("run through `python tools/build.py compat`")
 		return
+	var p := _presence("Cy", "builtin:" + String(AvatarCatalog.DEFAULT), MABEL_STALL)
+	var problems := []
+	p.problem.connect(func(kind: String, message: String) -> void: problems.append([kind, message]))
+	var logic := SpaceLogic.new()
+	add_child_autofree(logic)
+	var lights := SpaceLights.new()
+	add_child_autofree(lights)
+	logic.attach(_runtime, p, lights)  # before the space opens: it reads logic.json on loaded
 	var r := await _open(_base + "/farm")
-	assert_eq(r.kind, "loaded", "the farm opens to look around")
+	assert_eq(r.kind, "loaded", "the farm opens")
 	if r.kind != "loaded":
 		return
-	var p := _presence("Cy", "builtin:" + String(AvatarCatalog.DEFAULT))
-	var seen := []
-	p.problem.connect(func(kind: String, message: String) -> void: seen.append([kind, message]))
-	assert_true(p.join(_runtime.current_manifest))
-	await _until(func() -> bool: return not seen.is_empty(), 10.0)
-	assert_eq(seen.size(), 1, "one problem: %s" % [seen])
-	if seen.is_empty():
+	await _until(func() -> bool: return logic.def != null, 10.0)
+	assert_not_null(logic.def, "the farm's logic.json loads")
+	if logic.def == null:
 		return
-	assert_eq(seen[0][0], "kicked")
-	assert_string_contains(seen[0][1], "needs app 0.3.0 or newer")
-	assert_ne(p.state, "joined", "not in the room")
+	assert_true(p.join(_runtime.current_manifest))
+	await _until(func() -> bool: return logic.my_vars().has("coins") or not problems.is_empty(), 10.0)
+	assert_eq(problems, [], "let in: the farm asks for 0.3.0")
+	assert_eq(p.state, "joined")
+	var coins := int(logic.my_vars().get("coins", 0))
+	assert_gt(coins, 0, "a farmer's starting coins")
+
+	# The shop as this app draws it.
+	var bytes := FileAccess.get_file_as_bytes(OS.get_environment("COMPAT_SPACES_DIR").path_join(
+		"farm").path_join(logic.def.panes["mabel_chat"].document))
+	var parsed := SpacePanes.parse_document(bytes)
+	assert_true(parsed.get("ok", false), "Mabel's pane parses: %s" % parsed.get("message", ""))
+	var shop := PaneModel.make("mabel_chat", logic)
+	shop.set_document(parsed.get("document", {}))
+	var buy := _block(shop.blocks(), "buy_carrot")
+	assert_false(buy.is_empty(), "the shop has a carrot Buy button")
+	assert_null(_find(shop.blocks(), func(b: Dictionary) -> bool: return not b.get("kind", "") in OLD_KINDS),
+		"the steppers are left out")
+	var value := shop.fill(String(buy.get("value", "")))
+	assert_eq(value, PaneModel.MISSING, "no stepper, no amount")
+
+	assert_true(logic.interact("mabel"), "talk to Mabel")
+	await _until(func() -> bool: return logic.personal_panes().has("mabel_chat"), 5.0)
+	assert_true(logic.press_pane("mabel_chat", "go", "seeds"))
+	# Seeds are private: the shop's data says how many this farmer has.
+	var held := func() -> int: return int(logic.pane_state("mabel_chat").data.get("carrot_held", -1))
+	await _until(func() -> bool: return held.call() >= 0, 5.0)
+	assert_eq(held.call(), 0, "the seed list shows, none held yet")
+	assert_true(logic.press_pane("mabel_chat", "buy_carrot", value), "Buy")
+	await _until(func() -> bool: return int(logic.my_vars().get("coins", 0)) != coins, 5.0)
+	await _until(func() -> bool: return held.call() == 1, 2.0)
+	assert_eq(held.call(), 1, "one seed bought")
+	var spent := coins - int(logic.my_vars().get("coins", 0))
+	assert_eq(spent, CARROT_SEED, "for one seed's price")
 	p.leave()
-	_results["min_app"] = "%s: %s" % seen[0] if not is_failing() else false
+	_results["farm"] = "one seed for %d coins" % spent if not is_failing() else false
 
 
 # --- helpers ----------------------------------------------------------------
 
 
-func _presence(who: String, avatar_url: String) -> PresenceSync:
+func _presence(who: String, avatar_url: String, at := Vector3.ZERO) -> PresenceSync:
 	var avatar := AvatarController.new()
 	avatar.process_mode = Node.PROCESS_MODE_DISABLED  # posed by the test, not physics
 	add_child_autofree(avatar)
+	avatar.position = at
 	var p := PresenceSync.new()
 	p.identity = IdentityStore.new(_store.path_join("%s.cfg" % who))
 	p.display_name = who
@@ -190,6 +233,27 @@ func _presence(who: String, avatar_url: String) -> PresenceSync:
 	add_child_autofree(p)
 	p.track(avatar)
 	return p
+
+
+## The first parsed button (nested in rows and columns) named `button_name`.
+func _block(blocks: Array, button_name: String) -> Dictionary:
+	var found: Variant = _find(blocks, func(b: Dictionary) -> bool:
+		return b.get("kind", "") == "button" and String(b.get("name", "")) == button_name)
+	return found if found != null else {}
+
+
+## The first parsed block (rows and columns hold theirs in `children`)
+## that passes `test`, or null.
+func _find(blocks: Array, test: Callable) -> Variant:
+	for b: Variant in blocks:
+		if not b is Dictionary:
+			continue
+		if test.call(b):
+			return b
+		var inner: Variant = _find(b.get("children", []), test)
+		if inner != null:
+			return inner
+	return null
 
 
 func _model_of(r: RemoteAvatar) -> String:

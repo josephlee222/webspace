@@ -3,4 +3,4 @@
 package version
 
 // Repo is the repository's VERSION when this file was generated.
-const Repo = "0.3.0"
+const Repo = "0.3.1"

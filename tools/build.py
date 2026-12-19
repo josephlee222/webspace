@@ -589,11 +589,10 @@ def cmd_fuzz(seconds: int) -> None:
 
 # --- compatibility (v0.2 M11.13) --------------------------------------------
 
-# The newest release before v0.3 (protocol 3: logic and shared avatars, no
-# NPCs, prop sets or saved data). It is what phones run until 0.3.0 ships,
-# so the new wsd and spaces must keep working for it, and the new app must
-# keep working on its wsd.
-COMPAT_OLD = "0.2.1"
+# The last release (protocol 4: NPCs, prop sets, saved data; no pane
+# steppers). Phones run it until they update, so the new wsd and spaces
+# must keep working for it, and the new app must keep working on its wsd.
+COMPAT_OLD = "0.3.0"
 COMPAT_DIR = ROOT / "tools" / "compat"
 # New load bots in the plaza while the old app is there.
 COMPAT_BOTS = 3
@@ -686,6 +685,7 @@ def _compat_old_app(old_root: Path, work: Path, spaces: Path, names: list[str]) 
         try:
             run(sys.executable, old_root / "tools" / "build.py", "test", "gut", "--", "-gselect=test_compat_old_app",
                 cwd=old_root, env={"COMPAT_URL": base, "COMPAT_SPACES": ",".join(names),
+                                   "COMPAT_SPACES_DIR": str(spaces.resolve()),
                                    "COMPAT_BOTS": str(COMPAT_BOTS), "COMPAT_REPORT": str(report)})
             if bots.poll() is not None:
                 sys.exit(f"the load bots stopped early: see {bot_log.name}")

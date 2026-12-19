@@ -1,7 +1,7 @@
 extends GutTest
 ## M1.6: the four built-in avatars and their animation state machine.
 
-const CLIPS := ["idle", "walk", "run", "jump", "fall", "land", "sit", "wave"]
+const CLIPS := ["idle", "walk", "run", "jump", "fall", "land", "sit", "wave", "clap", "cheer"]
 
 
 func test_all_four_models_load_with_the_shared_clips() -> void:
@@ -17,12 +17,52 @@ func test_all_four_models_load_with_the_shared_clips() -> void:
 			assert_true(ap.has_animation(clip), "%s has %s" % [n, clip])
 		var skel: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
 		assert_eq(skel.get_bone_count(), 17, "%s skeleton" % n)
-		var mesh: MeshInstance3D = model.find_children("*", "MeshInstance3D", true, false)[0]
-		var tris := 0
-		for s in mesh.mesh.get_surface_count():
-			tris += mesh.mesh.surface_get_array_index_len(s) / 3
-		assert_lt(tris, 15000, "%s triangle budget" % n)
+		var near := model.find_child("%s_mesh" % n) as MeshInstance3D
+		assert_not_null(near, "%s full mesh" % n)
+		if near:
+			assert_true(near.visible)
+			assert_lt(_triangles(near.mesh), 15000, "%s triangle budget" % n)
+			_check_voxel_mesh(near.mesh, n)
 		model.free()
+
+
+## v0.3.1 AV.5: voxel built-ins carry a hidden 5 cm far copy on the same
+## skin, colours in COLOR_0 with no texture, and no automatic LODs (the
+## .import file generate.py writes turns them off).
+func test_voxel_models_have_a_hidden_far_copy() -> void:
+	for n in AvatarCatalog.names():
+		var scene := AvatarCatalog.scene(n)
+		if scene == null:
+			continue
+		var model := scene.instantiate()
+		var near := model.find_child("%s_mesh" % n) as MeshInstance3D
+		var far := model.find_child("%s_far" % n) as MeshInstance3D
+		assert_not_null(far, "%s_far present" % n)
+		if far and near:
+			assert_false(far.visible, "%s_far hidden until the far LOD shows it" % n)
+			assert_eq(far.skeleton, near.skeleton, "the far copy rides the same skeleton")
+			assert_lt(_triangles(far.mesh), 2000, "%s far budget" % n)
+			assert_lt(_triangles(far.mesh) * 3, _triangles(near.mesh), "%s far copy is much lighter" % n)
+			_check_voxel_mesh(far.mesh, n + "_far")
+		model.free()
+
+
+func _triangles(mesh: Mesh) -> int:
+	var tris := 0
+	for s in mesh.get_surface_count():
+		tris += mesh.surface_get_array_index_len(s) / 3
+	return tris
+
+
+func _check_voxel_mesh(mesh: Mesh, what: String) -> void:
+	for s in mesh.get_surface_count():
+		assert_ne(mesh.surface_get_format(s) & Mesh.ARRAY_FORMAT_COLOR, 0, "%s has vertex colours" % what)
+		var mat := mesh.surface_get_material(s) as BaseMaterial3D
+		if mat:
+			assert_null(mat.albedo_texture, "%s has no texture" % what)
+			assert_true(mat.vertex_color_use_as_albedo, "%s colours from its vertices" % what)
+		var surface: Dictionary = RenderingServer.mesh_get_surface(mesh.get_rid(), s)
+		assert_eq((surface.get("lods", []) as Array).size(), 0, "%s has no automatic LODs" % what)
 
 
 func _avatar_with_model() -> AvatarController:

@@ -15,8 +15,8 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from characters import Sculpt, write_vrm  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "gltfgen"))
+from voxchar import Sculpt, write_vrm  # noqa: E402
 from voxel import Palette  # noqa: E402
 
 VS = 0.025

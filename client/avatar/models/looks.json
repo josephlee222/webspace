@@ -1,0 +1,104 @@
+{
+  "$comment": "The built-in avatars' looks (v0.3.1 AV.3): styles from tools/gltfgen/voxchar.py (hair: HAIR, top: TOPS, legs: LEGS, shoe: SHOES) and sRGB colours. generate.py builds avatar_<id>.glb from each; a new built-in also needs its id in AvatarCatalog.MODELS. See docs/avatars.md.",
+  "looks": {
+    "ada": {
+      "hair": "ponytail",
+      "top": "tee",
+      "legs": "trousers",
+      "shoe": "sneaker",
+      "colours": {
+        "skin": "#e9bea0",
+        "skin_d": "#d6a283",
+        "hair": "#3c2319",
+        "hair_d": "#2c1912",
+        "top": "#2696a0",
+        "top_d": "#1f7f88",
+        "top_l": "#3aaab3",
+        "legs": "#323746",
+        "legs_d": "#272b38",
+        "shoe": "#ececec",
+        "shoe_d": "#c9c9c9",
+        "sole": "#9a9a9a",
+        "accent": "#f0c83c",
+        "eye": "#2a1d18",
+        "blush": "#ef9f91",
+        "lip": "#b45a5e"
+      }
+    },
+    "bo": {
+      "hair": "cap",
+      "top": "hoodie",
+      "legs": "jeans",
+      "shoe": "sneaker",
+      "colours": {
+        "skin": "#96644a",
+        "skin_d": "#7f523b",
+        "hair": "#18181a",
+        "hair_d": "#0f0f10",
+        "top": "#e6782a",
+        "top_d": "#c96420",
+        "top_l": "#f08f44",
+        "legs": "#3c5078",
+        "legs_d": "#2f4063",
+        "shoe": "#2a2a2a",
+        "shoe_d": "#1c1c1c",
+        "sole": "#eeeeee",
+        "accent": "#2f3238",
+        "cap_l": "#e6782a",
+        "eye": "#141414",
+        "blush": "#a75d4d",
+        "lip": "#6e3b2f",
+        "string": "#f4f4f4"
+      }
+    },
+    "cy": {
+      "hair": "short",
+      "top": "jacket",
+      "legs": "trousers",
+      "shoe": "sneaker",
+      "colours": {
+        "skin": "#fad7be",
+        "skin_d": "#ebbfa2",
+        "hair": "#d2a85c",
+        "hair_d": "#b88f45",
+        "top": "#7850aa",
+        "top_d": "#634190",
+        "top_l": "#8c66bd",
+        "legs": "#232328",
+        "legs_d": "#18181c",
+        "shoe": "#c8423c",
+        "shoe_d": "#a8332e",
+        "sole": "#f2f2f2",
+        "accent": "#f7f7f7",
+        "eye": "#2f5a8c",
+        "blush": "#f3a99b",
+        "lip": "#c06a6a"
+      }
+    },
+    "dee": {
+      "hair": "bun",
+      "top": "vest",
+      "legs": "cargo",
+      "shoe": "boot",
+      "colours": {
+        "skin": "#6e4b37",
+        "skin_d": "#5c3d2c",
+        "hair": "#231914",
+        "hair_d": "#17100c",
+        "top": "#46824a",
+        "top_d": "#386c3c",
+        "top_l": "#55955a",
+        "legs": "#a08868",
+        "legs_d": "#8a7456",
+        "shoe": "#5a3c28",
+        "shoe_d": "#46301f",
+        "sole": "#2e2018",
+        "accent": "#dc465a",
+        "eye": "#140f0f",
+        "blush": "#8a4a42",
+        "lip": "#5a2f2a",
+        "gold": "#e8c25a"
+      }
+    }
+  }
+}

@@ -198,7 +198,7 @@ func _block(block: Dictionary) -> Control:
 		"divider":
 			return _divider(block)
 		"badge":
-			var chip := StatusChip.make("", &"", PaneLayout.badge_tone(block))
+			var chip := B.data(StatusChip.make("", &"", PaneLayout.badge_tone(block))) as StatusChip  # the space's words
 			chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			_updaters.append(func() -> void: chip.text = model.fill(block.text))
 			return chip

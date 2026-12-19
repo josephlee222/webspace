@@ -1,0 +1,32 @@
+# One self-hosted runner. It may use every core, at a quarter of the CPU
+# weight of other containers (cpu_shares 256 against Docker's default 1024),
+# so the host's live services win whenever both are busy; memory is capped.
+# Coolify: a Docker Compose application with base directory
+# /tools/ci-runner (README.md). ACCESS_TOKEN is a fine-grained
+# token for this repository with "Administration: Read and write"; the
+# runner uses it only to register and unsets it before running jobs.
+services:
+  runner:
+    build:
+      context: .
+    restart: unless-stopped
+    environment:
+      REPO_URL: ${REPO_URL:-https://github.com/josephlee222/webspace}
+      RUNNER_SCOPE: repo
+      ACCESS_TOKEN: ${ACCESS_TOKEN:?}
+      RUNNER_NAME: ${RUNNER_NAME:-coolify-arm64}
+      LABELS: ${RUNNER_LABEL:-webspace-coolify}
+      RUN_AS_ROOT: "false"
+      UNSET_CONFIG_VARS: "true"
+    cpu_shares: 256
+    mem_limit: 8g
+    pids_limit: 4096
+    volumes:
+      - toolcache:/opt/hostedtoolcache
+      - cache:/home/runner/.cache
+      - gopath:/home/runner/go
+
+volumes:
+  toolcache:
+  cache:
+  gopath:

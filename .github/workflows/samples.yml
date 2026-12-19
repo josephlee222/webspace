@@ -40,13 +40,20 @@ concurrency:
 jobs:
   samples:
     name: Sample spaces (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    # Linux arm64 runs on the self-hosted runner named by the COOLIFY_RUNNER
+    # repository variable when it is set (tools/ci-runner), never for pull
+    # requests from forks; otherwise on GitHub's ubuntu-24.04-arm.
+    runs-on: ${{ matrix.os == 'ubuntu-24.04-arm' && vars.COOLIFY_RUNNER != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.COOLIFY_RUNNER || matrix.os }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        # Windows proves the generators are byte-identical across OSes (the
-        # committed space.json carries the scene's sha256).
-        os: [ubuntu-24.04, windows-2025]
+        # Windows and Linux arm64 prove the generators are byte-identical
+        # across OSes and chips (the committed space.json carries the
+        # scene's sha256); hosting images generate the samples on the
+        # host's own chip. The validator, quiz bots and upload run once,
+        # on Linux x64.
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -68,13 +75,13 @@ jobs:
       - name: Server reads the samples
         run: python tools/build.py test samples
       - uses: actions/setup-node@v7
-        if: runner.os == 'Linux'
+        if: matrix.os == 'ubuntu-24.04'
         with:
           node-version: "24"
           cache: npm
           cache-dependency-path: tools/gltf-validate/package-lock.json
       - name: Khronos glTF validator (samples, packed samples, avatars)
-        if: runner.os == 'Linux'
+        if: matrix.os == 'ubuntu-24.04'
         working-directory: tools/gltf-validate
         run: |
           npm ci --no-audit --no-fund
@@ -82,7 +89,7 @@ jobs:
       # The quiz sample (v0.2 M11.10): 16 bots play a whole game (bot 0
       # starts it, everyone answers each question once), room CPU recorded.
       - name: Play a quiz game with 16 bots
-        if: runner.os == 'Linux'
+        if: matrix.os == 'ubuntu-24.04'
         run: |
           set -o pipefail
           go build -o "$RUNNER_TEMP/loadbot" ./tools/loadbot
@@ -102,10 +109,10 @@ jobs:
             -pid "$(pgrep -f "build/wsd/wsd serve --config $RUNNER_TEMP/wsd-quiz.toml")" \
             -max-kbps 25 -min-hz 19 -max-cores 0.5 -max-logic-kbps 2 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Server log
-        if: always() && runner.os == 'Linux'
+        if: always() && matrix.os == 'ubuntu-24.04'
         run: tail -n 50 wsd-quiz.log || true
       - name: Upload samples
-        if: runner.os == 'Linux'
+        if: matrix.os == 'ubuntu-24.04'
         uses: actions/upload-artifact@v7
         with:
           name: sample-spaces

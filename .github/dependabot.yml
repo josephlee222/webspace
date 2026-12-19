@@ -23,7 +23,7 @@ updates:
     groups:
       pip: { patterns: ["*"] }
   - package-ecosystem: docker
-    directories: ["/deploy", "/server"]
+    directories: ["/deploy", "/server", "/tools/ci-runner"]
     schedule: { interval: weekly }
     groups:
       docker: { patterns: ["*"] }

@@ -50,6 +50,12 @@ theme/custom="res://ui/theme.tres"
 
 enabled=PackedStringArray("res://addons/webspace_export/plugin.cfg")
 
+[layer_names]
+
+3d_physics/layer_1="world"
+3d_physics/layer_2="camera_block"
+3d_physics/layer_3="avatar_block"
+
 [physics]
 
 3d/physics_engine="Jolt Physics"

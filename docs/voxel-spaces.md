@@ -46,12 +46,12 @@ Two ways, which mix freely:
 - **Lights**: a glow colour with `"light"` puts a point light on each cluster of its cubes (lamp heads, lanterns); `lights[]` adds point and spot lights by hand. Phones light a mesh with at most 8 point and 8 spot lights, so the build refuses a chunk more lights reach (shorten `range`, or use fewer), and at most 2 lights may cast shadows. `night_only` lights come on after dusk with a timed sky ([sky.md](sky.md)).
 - **Budget**: `budget.triangles` (default 160 000) is checked on every build; `wsd validate` checks the phone limits too ([authoring.md](authoring.md#1-build-the-scene)).
 
-## voxspace.json (format version 7)
+## voxspace.json (format version 8)
 
 ```json
 {
   "format": "webspace-voxspace",
-  "version": 7,
+  "version": 8,
   "manifest": { "title": "Garden", "spawn": "start", "environment": { "sun": { "yaw": 35, "elevation": 55 } } },
   "budget": { "triangles": 60000 },
   "layers": [
@@ -120,6 +120,7 @@ Positions are metres: +Y up, -Z forward (north). Yaw is degrees; 0 faces -Z.
 | `npcs[]` | Characters the room walks ([npcs.md](npcs.md); version 6): `name` (the logic name rules use), `position`, `yaw`, `title` (over its head), `avatar` (`builtin:<id>`, or a `.vrm`/`.glb` of the space) or `model` (a creature `.glb` with idle and walk animations), `speed` (m/s, default 1.4), `prompt` and `range` (something to talk to), `notice` (metres for `npc.near`), `look_at_players`, `visible` |
 | `nav` | Where NPCs can walk (version 6): `"auto"` makes the graph from the colliders on every build ([npcs.md](npcs.md#nav)), or a graph by hand, `{"points": [[x, y, z]...], "links": [[a, b]...]}`. Either way the build writes `logic/nav.json`, which wsd keeps to itself |
 | `sets[]` | Prop sets ([logic.md](logic.md#prop-sets); version 7): `name`, `models` (each a `.vox` with the layer fields `name`, `file` (by convention `sets/<set>/<model>.vox`), `voxel`, `bounds`, `origin`, `materials`; the model's world point (0, 0, 0) sits on the item's point), `positions` or `grid`, and the `logic.json` set fields `yaw`, `initial`, `labels`, `prompts`, `range`. The build packs each model to `sets/<set>/<model>.glb` (at most 1 500 triangles; glow cubes glow but give no light) and lists them in `logic.json`. Set models never collide |
+| `edges` | `"wall"` (the default, for every version) or `"open"` (version 8): invisible walls just outside the box round every collider, from 1 m under the lowest to 6 m over the highest, so people can't walk or run off the world. They stop avatars only: the camera and taps pass through them ([portals.md](portals.md#arriving-and-leaving)) |
 
 ### How cubes map to the space
 

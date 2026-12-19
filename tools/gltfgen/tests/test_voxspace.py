@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 import portalstyle
-from spacegen import SpaceScene
+from spacegen import EDGE_ABOVE, EDGE_THICK, SpaceScene
 from vox_import import VoxError
 from voxel import AIR, Palette, VoxelGrid
 from voxspace import (FORMAT, SOURCE, VERSION, VoxSpaceError, VoxSpaceScene, _chunk, _dict, auto_boxes, build,
@@ -162,7 +162,9 @@ class FormatTest(unittest.TestCase):
 
     def test_errors_name_the_field(self):
         for change, message in (
-                (lambda d: d.update(version=8), "version 8"),
+                (lambda d: d.update(version=9), "version 9"),
+                (lambda d: d.update(edges="fence"), "edges"),
+                (lambda d: d.update(version=7, edges="open"), "version 8"),
                 (lambda d: d["layers"][0].update(file="../x.vox"), r"layers\[0\]\.file"),
                 (lambda d: d["layers"][0].update(collide="yes"), "collide"),
                 (lambda d: d["layers"][0]["bounds"].update(hi=[4, 0, 4]), "above"),
@@ -460,6 +462,46 @@ class LightsTest(unittest.TestCase):
         self.assertEqual(len(water), 1)
         prims = [p for m in doc["meshes"] for p in m["primitives"] if p.get("material") == doc["materials"].index(water[0])]
         self.assertTrue(prims and all("TEXCOORD_1" in p["attributes"] for p in prims), "water carries its shore")
+
+
+class EdgeWallsTest(unittest.TestCase):
+    """v0.3.1 (voxspace 8): invisible walls round the colliders."""
+
+    def test_walls_wrap_every_collider(self):
+        scene, _ = small_scene()
+        (x0, y0, z0), (x1, y1, z1) = scene.collider_bounds()
+        walls = {w["name"]: w for w in scene.edge_walls()}
+        self.assertEqual(sorted(walls), ["east", "north", "south", "west"])
+        self.assertAlmostEqual(walls["north"]["t"][2] + EDGE_THICK / 2, z0, places=3, msg="flush with the edge")
+        self.assertAlmostEqual(walls["east"]["t"][0] - EDGE_THICK / 2, x1, places=3)
+        size = walls["west"]["shape"]["box"]["size"]
+        self.assertAlmostEqual(size[1], (y1 + EDGE_ABOVE) - (y0 - 1.0), places=3, msg="from under the floor to over the roof")
+        # The yawed block and the sphere reach the bounds by their corners.
+        self.assertLessEqual(x0, -3.5)
+        self.assertGreaterEqual(z1, 3.5)
+
+    def test_walls_are_one_avatars_only_body_in_the_scene(self):
+        scene, _ = small_scene()
+        gltf = glb_parts(scene.to_glb("x"))[0]
+        nodes = {n["name"]: n for n in gltf["nodes"]}
+        self.assertEqual(nodes["EdgeWalls"]["extras"], {"ws:blocks": "avatars"})
+        self.assertEqual(len(nodes["EdgeWalls"]["children"]), 4)
+        self.assertNotIn("edge_north", [c["name"] for c in scene.colliders], "NPC routes never see the walls")
+
+    def test_open_edges_and_the_source_round_trip(self):
+        scene, manifest = small_scene()
+        scene.edges = "open"
+        self.assertEqual(scene.edge_walls(), [])
+        self.assertNotIn("EdgeWalls", [n["name"] for n in glb_parts(scene.to_glb("x"))[0]["nodes"]])
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "small"
+            export_scene(scene, manifest, folder)
+            doc = load(folder)
+            self.assertEqual(doc["edges"], "open")
+            self.assertEqual(VoxSpaceScene(folder, doc).edges, "open")
+        doc = FormatTest().minimal()
+        doc["version"] = 7  # an older file gets walls: the key is new, the walls are the default
+        check(doc)
 
 
 class BuildTest(unittest.TestCase):

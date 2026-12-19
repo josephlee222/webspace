@@ -65,7 +65,13 @@ Code: `client/runtime/portals/` (`PortalStyle` reads it, `PortalFrames` builds t
 
 ## In the client
 
-Stepping in shows a preview card for 1 second (title, host, thumbnail); stepping out cancels. The host is always shown, and a portal to another server is labelled "Another server". When the card finishes, the client opens the target and records the way back on the current history entry, so Back returns to the portal instead of the space's default spawn.
+Stepping in shows a preview card for 1 second (title, host, thumbnail); stepping back out the front cancels, and walking or running out through the back goes at once (since 0.3.1), so nobody runs on past a portal. The host is always shown, and a portal to another server is labelled "Another server". When the card finishes, the client opens the target and records the way back on the current history entry, so Back returns to the portal instead of the space's default spawn.
+
+### Arriving and leaving
+
+- **The camera never sits inside a portal.** Each portal has a thin slab on its plane that only the camera's spring arm hits (`PhysicsLayers.CAMERA_BLOCK`), so someone arriving a few metres in front of a portal sees the space, not the portal's surface from behind.
+- **Spawns stand at least 4 m in front of the portals they face away from.** `wsd validate` warns about closer ones, since the default camera sits 3.5 m back.
+- **Edges.** Generated and voxel spaces get invisible walls round their colliders (`edges` in [voxel-spaces.md](voxel-spaces.md#voxspacejson-format-version-8)), so a portal at the world's edge has a wall behind it. The walls stop avatars only (`PhysicsLayers.AVATAR_BLOCK`, from the body extra `"ws:blocks": "avatars"`).
 
 Code: `client/runtime/gltf_ext/omi_link_extension.gd`, `client/runtime/portal.gd`, `client/hud/portal_card.gd`, `SpaceRuntime.open_portal()` (emits `portal_used` first, for the style's arrive effect). History state: `webspace::core::History::set_state()`.
 

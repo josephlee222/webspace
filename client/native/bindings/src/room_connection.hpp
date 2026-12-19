@@ -4,7 +4,7 @@
 //   var room := RoomConnection.new()
 //   room.start(session_url, "/plaza", seed, "Ada", "")
 //   # every frame:
-//   room.set_local_pose(pos, vel, rot, anim, flags)
+//   room.set_local_pose(pos, vel, rot, anim, flags); room.teleport_to(pos, rot)
 //   for e in room.poll(): ...          # events, see poll()
 //   for a in room.sample(): ...        # remote avatars, interpolated
 //
@@ -67,7 +67,9 @@ public:
 
     void set_local_pose(const godot::Vector3& position, const godot::Vector3& velocity,
                         const godot::Quaternion& rotation, int64_t anim, int64_t flags);
-    void teleported();
+    // The local avatar jumped to `position` (spawn, portal, respawn,
+    // teleport). The new pose and the teleport flag travel in one Input.
+    void teleport_to(const godot::Vector3& position, const godot::Quaternion& rotation);
     void send_chat(const godot::String& text);
     void send_emote(int64_t id);
     void submit_password(const godot::String& password);

@@ -282,7 +282,7 @@ void RoomConnection::_bind_methods() {
     ClassDB::bind_method(D_METHOD("is_running"), &RoomConnection::is_running);
     ClassDB::bind_method(D_METHOD("set_local_pose", "position", "velocity", "rotation", "anim", "flags"),
                          &RoomConnection::set_local_pose);
-    ClassDB::bind_method(D_METHOD("teleported"), &RoomConnection::teleported);
+    ClassDB::bind_method(D_METHOD("teleport_to", "position", "rotation"), &RoomConnection::teleport_to);
     ClassDB::bind_method(D_METHOD("send_chat", "text"), &RoomConnection::send_chat);
     ClassDB::bind_method(D_METHOD("send_emote", "id"), &RoomConnection::send_emote);
     ClassDB::bind_method(D_METHOD("submit_password", "password"), &RoomConnection::submit_password);
@@ -405,8 +405,13 @@ void RoomConnection::run() {
     while (!quit_) {
         {
             std::lock_guard lock(mu_);
-            if (in_.has_pose) client_->set_local(in_.pose);
-            if (in_.teleport) client_->teleported();
+            // A teleport's pose and flag go to the client together; any pose
+            // set after it (still at the new spot) rides along with the flag.
+            if (in_.teleport) {
+                client_->teleport_to(in_.pose);
+            } else if (in_.has_pose) {
+                client_->set_local(in_.pose);
+            }
             for (const auto& c : in_.chats) client_->chat(c);
             for (const uint16_t e : in_.emotes) client_->emote(e);
             for (const auto& l : in_.logic) client_->logic_input(l);
@@ -472,8 +477,14 @@ void RoomConnection::set_local_pose(const godot::Vector3& position, const godot:
     in_.has_pose = true;
 }
 
-void RoomConnection::teleported() {
+void RoomConnection::teleport_to(const godot::Vector3& position, const godot::Quaternion& rotation) {
     std::lock_guard lock(mu_);
+    // Keeps the last anim and flags; a teleport stops all motion.
+    in_.pose.pos = {static_cast<float>(position.x), static_cast<float>(position.y), static_cast<float>(position.z)};
+    in_.pose.vel = {0, 0, 0};
+    in_.pose.rot = {static_cast<float>(rotation.x), static_cast<float>(rotation.y), static_cast<float>(rotation.z),
+                    static_cast<float>(rotation.w)};
+    in_.has_pose = true;
     in_.teleport = true;
 }
 

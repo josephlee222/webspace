@@ -27,7 +27,7 @@ Layout (metres; the gate spawn looks north, towards -Z):
 
 Contracts other code relies on (keep them when editing the layout):
 
-    spawn gate (0, 0, 26.5) yaw 0, then yard (0, 0, 3); portal plaza_gate ->
+    spawn gate (0, 0, 25.5) yaw 0, then yard (0, 0, 3); portal plaza_gate ->
     ../plaza#farm_gate at (0, 0, 29.5) yaw 180; set plots: 24 points,
     field-major (plot i is field i // 4, place i % 4: the two by the gate,
     then the two behind); set fields: a sign by each field's gate (the
@@ -170,7 +170,7 @@ class Farm(SpaceScene):
         self.add_voxels("leaves", self.leaves, visible_until=LEAF_FAR)
         self.add_voxels("leaves_far", self.leaves.downsampled(), visible_from=LEAF_FAR)
 
-        self.spawn("gate", "Farm gate", (0, 0, 26.5))
+        self.spawn("gate", "Farm gate", (0, 0, 25.5))
         self.spawn("yard", "Yard", (0, 0, 3.0))
         self._game()
 

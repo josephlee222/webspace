@@ -20,12 +20,20 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import sys
 from pathlib import Path
 
 from gltfgen import GLB, Mesh, pack_glb, r, yaw_quat
 import portalstyle
 
+# Edge walls (v0.3.1, edge_walls()): the extra the app reads to put a body
+# on its avatars-only layer, how thick the walls are and how far they reach
+# over the highest collider, metres.
+EDGE_EXTRA = "ws:blocks"
+EDGE_THICK = 1.0
+EDGE_ABOVE = 6.0
+EDGES = ("wall", "open")
 NAV_FILE = "logic/nav.json"  # the server reads it; apps never download it
 NPC_FIELDS = ("title", "avatar", "model", "speed", "prompt", "range", "notice", "look_at_players", "visible")
 # Prop sets (v0.3 M18): logic.json's sets fields besides models, and the
@@ -48,6 +56,9 @@ class SpaceScene:
         self.meshes = {m: Mesh() for m in materials}
         self.colliders: list[dict] = []  # {"name", "shape", "t", "yaw"}
         self.hulls: list[tuple[str, list]] = []  # convex collider point sets
+        # "wall": invisible walls round the colliders keep avatars on the
+        # world (edge_walls()); "open" leaves the edges open.
+        self.edges = "wall"
         self.spawns: list[dict] = []  # {"name", "title", "t", "yaw"}
         self.links: list[dict] = []  # {"name", "uri", "t", "yaw", "title"?, "size"?, "style"?}
         self.extra_nodes: list[dict] = []  # {"name", "mesh", "material", "t", "extras"}
@@ -340,6 +351,47 @@ class SpaceScene:
         self.colliders.append({"name": name, "shape": {"type": "convex", "hull": len(self.hulls) - 1},
                                "t": center, "yaw": yaw})
 
+    def collider_bounds(self) -> tuple[list[float], list[float]] | None:
+        """The box round every collider (lo, hi), in metres; None without any.
+        Yawed shapes count with their rotated corners."""
+        lo, hi = [math.inf] * 3, [-math.inf] * 3
+        for c in self.colliders:
+            sh = c["shape"]
+            if sh["type"] == "box":
+                sx, sy, sz = sh["box"]["size"]
+                pts = [(x, y, z) for x in (-sx / 2, sx / 2) for y in (-sy / 2, sy / 2) for z in (-sz / 2, sz / 2)]
+            elif sh["type"] == "cylinder":
+                rad, h = sh["cylinder"]["radius"], sh["cylinder"]["height"]
+                pts = [(x, y, z) for x in (-rad, rad) for y in (-h / 2, h / 2) for z in (-rad, rad)]
+            elif sh["type"] == "sphere":
+                rad = sh["sphere"]["radius"]
+                pts = [(x, y, z) for x in (-rad, rad) for y in (-rad, rad) for z in (-rad, rad)]
+            else:
+                pts = [tuple(q) for q in self.hulls[sh["hull"]][1]]
+            cy, sy_ = math.cos(math.radians(c["yaw"])), math.sin(math.radians(c["yaw"]))
+            for x, y, z in pts:
+                w = (c["t"][0] + x * cy + z * sy_, c["t"][1] + y, c["t"][2] - x * sy_ + z * cy)
+                for k in range(3):
+                    lo[k], hi[k] = min(lo[k], w[k]), max(hi[k], w[k])
+        return (lo, hi) if self.colliders else None
+
+    def edge_walls(self) -> list[dict]:
+        """Four invisible walls just outside collider_bounds() when `edges` is
+        "wall" (the default): EDGE_THICK thick, from 1 m under the lowest
+        collider to EDGE_ABOVE over the highest. [] when "open"."""
+        b = self.collider_bounds() if self.edges == "wall" else None
+        if b is None:
+            return []
+        (x0, y0, z0), (x1, y1, z1) = b
+        t = EDGE_THICK
+        ylo, yhi = y0 - 1.0, y1 + EDGE_ABOVE
+        cy, h = (ylo + yhi) / 2, yhi - ylo
+        w, d = x1 - x0 + 2 * t, z1 - z0
+        cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+        return [{"name": n, "t": (px, cy, pz), "shape": {"type": "box", "box": {"size": [r(sx), r(h), r(sz)]}}}
+                for n, px, pz, sx, sz in (("north", cx, z0 - t / 2, w, t), ("south", cx, z1 + t / 2, w, t),
+                                          ("west", x0 - t / 2, cz, t, d), ("east", x1 + t / 2, cz, t, d))]
+
     # people and links -------------------------------------------------------
     def spawn(self, name: str, title: str, t, yaw: float = 0.0) -> None:
         """A spawn point; yaw 0 looks towards -Z."""
@@ -508,6 +560,18 @@ class SpaceScene:
             col_children.append(add_node(node))
         if col_children:
             roots.append(add_node({"name": "Colliders", "children": col_children,
+                                   "extensions": {"OMI_physics_body": {"motion": {"type": "static"}}}}))
+
+        # Edge walls (v0.3.1): invisible, avatars only (the app puts bodies
+        # with "ws:blocks": "avatars" on a layer the camera ignores), so
+        # nobody walks or runs off the world.
+        wall_children = []
+        for w in self.edge_walls():
+            shapes.append(w["shape"])
+            wall_children.append(add_node({"name": f"edge_{w['name']}", "translation": [r(v) for v in w["t"]],
+                                           "extensions": {"OMI_physics_body": {"collider": {"shape": len(shapes) - 1}}}}))
+        if wall_children:
+            roots.append(add_node({"name": "EdgeWalls", "children": wall_children, "extras": {EDGE_EXTRA: "avatars"},
                                    "extensions": {"OMI_physics_body": {"motion": {"type": "static"}}}}))
 
         for s in self.spawns:

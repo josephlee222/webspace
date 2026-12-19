@@ -3,7 +3,9 @@ extends ScreenModel
 ## The portal preview PortalCard shows (plans M3.4, M6.11; split out in
 ## S5): when the avatar steps into a portal, where it leads (title, host,
 ## picture) and a countdown of `delay` seconds (Settings > Portal
-## countdown, 0 to 3 s) before going. Stepping back out cancels. A portal to
+## countdown, 0 to 3 s) before going. Stepping back out cancels; walking or
+## running right through goes at once (v0.3.1), so nobody runs on past the
+## portal and off the world's edge. A portal to
 ## another server is called out, and one that is not answering, or not
 ## secure (plain http on a local network), pauses until the person chooses.
 ## It wraps a SpaceRuntime so the card never touches it.
@@ -53,6 +55,7 @@ func attach(rt: SpaceRuntime) -> void:
 	runtime = rt
 	rt.portal_entered.connect(_on_entered)
 	rt.portal_exited.connect(_on_exited)
+	rt.portal_crossed.connect(_on_crossed)
 	rt.preview_ready.connect(_on_preview)
 	rt.preview_thumbnail.connect(_on_thumbnail)
 	rt.state_changed.connect(func(_s: SpaceRuntime.State) -> void: close())
@@ -195,6 +198,13 @@ func _on_exited(p: Portal) -> void:
 	if p == portal:
 		runtime.cancel_preview()
 		close()
+
+
+# Through the back: the countdown is skipped. A card paused for a choice
+# (not answering, not secure) stays until the person picks.
+func _on_crossed(p: Portal) -> void:
+	if p == portal and not offered and not paused:
+		go_now()
 
 
 func _on_preview(address: String, ok: bool, manifest: Dictionary, landed: String) -> void:

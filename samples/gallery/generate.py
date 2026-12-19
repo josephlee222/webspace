@@ -26,7 +26,7 @@ Layout (metres, glTF +Y up; the hall runs along Z, entrance at +Z):
     above:  a coffered ceiling with skylights; space.json sets warm light
 
 Contracts other code relies on: spawns "entrance" (0,0,4), "mezzanine"
-(0,2.5,-17.5) and "quiz_door" (-6,0,2.5) looking +X; portal "plaza_gate" to
+(0,2.5,-17.5) and "quiz_door" (-4,0,2.5) looking +X; portal "plaza_gate" to
 ../plaza#gallery_door at (0,0,9) facing into the hall; portal "quiz_gate" to
 ../quiz#entrance in a doorway on the west wall at z 2.5 (v0.2 M11.9); pad
 "mezzanine_pad" to #mezzanine at (-3,0,-13). Stair steps
@@ -263,7 +263,7 @@ class Gallery(SpaceScene):
 
         self.spawn("entrance", "Entrance", (0, 0, Z_SOUTH - 6.0))
         self.spawn("mezzanine", "Mezzanine", (0, DECK_H, Z_NORTH + 2.5))
-        self.spawn("quiz_door", "Quiz door", (-HALF_X + 2.0, 0, QUIZ_DOOR_Z), yaw=-90.0)
+        self.spawn("quiz_door", "Quiz door", (-HALF_X + 4.0, 0, QUIZ_DOOR_Z), yaw=-90.0)
         # Cameras for `build.py shots` (pictures for pull requests).
         self.view("entrance", (0, 1.7, Z_SOUTH - 6.0), (0, 1.6, Z_NORTH))
         self.view("mezzanine", (0, DECK_H + 1.7, Z_NORTH + 2.5), (0, 1.2, Z_SOUTH - 6.0))

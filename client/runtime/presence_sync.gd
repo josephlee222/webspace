@@ -169,12 +169,14 @@ func attach(rt: SpaceRuntime, local: AvatarController) -> void:
 
 
 ## The local avatar whose pose is sent. Its teleports (spawn, portal,
-## respawn) are flagged so the server does not treat them as speeding.
+## respawn) go out as the new pose and the teleport flag in one input, so the
+## server never sees the jump without the flag and snaps the avatar back.
 func track(local: AvatarController) -> void:
 	avatar = local
-	avatar.teleported.connect(func(_xf: Transform3D) -> void:
+	avatar.teleported.connect(func(xf: Transform3D) -> void:
 		if room:
-			room.teleported())
+			var rot := avatar.visual.quaternion if avatar.visual else Quaternion.IDENTITY
+			room.teleport_to(xf.origin, rot))
 
 
 ## Joins the room of the space whose manifest is `manifest` (needs

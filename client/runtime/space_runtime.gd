@@ -27,6 +27,8 @@ signal loaded(url: String, manifest: Dictionary, root: Node3D, spawn: Transform3
 ## The avatar walked into / out of a portal of the current space.
 signal portal_entered(portal: Portal)
 signal portal_exited(portal: Portal)
+## The avatar went right through a portal (out of its back), v0.3.1.
+signal portal_crossed(portal: Portal)
 ## A portal to a spawn point in the same space: move the avatar there.
 signal teleport_requested(xf: Transform3D)
 ## open_portal() is taking someone through `portal` (before the teleport or
@@ -576,6 +578,7 @@ func _wire_portals(root: Node, scene_url := "") -> void:
 			push_warning("portal %s: cannot use link '%s'" % [p.get_parent().name, p.uri])
 		p.avatar_entered.connect(func(x: Portal) -> void: portal_entered.emit(x))
 		p.avatar_exited.connect(func(x: Portal) -> void: portal_exited.emit(x))
+		p.avatar_crossed.connect(func(x: Portal) -> void: portal_crossed.emit(x))
 		p.avatar_refused.connect(func(x: Portal) -> void: portal_refused.emit(x))
 
 

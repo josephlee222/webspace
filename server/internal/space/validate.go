@@ -352,6 +352,11 @@ func checkFile(root *os.Root, label string, a *Asset, tier Tier, rep *Report) {
 			"so shorten their ranges, use fewer, or split the mesh", label, name, m.Node, m.Lights, m.Kind,
 			gltfstat.MaxLightsPerMesh)
 	}
+	for _, sp := range st.SpawnsInPortals {
+		rep.Notes = append(rep.Notes, fmt.Sprintf("%s %q: spawn %q stands %.1f m from portal %q, so the camera "+
+			"(%.1f m behind) starts inside the portal; move the spawn at least %.0f m out", label, name, sp.Spawn,
+			sp.Gap, sp.Portal, gltfstat.CameraBack, gltfstat.MinSpawnGap))
+	}
 	checkPortalStyles(root, label, name, st, rep)
 	if rep.links == nil {
 		rep.links = map[string]bool{}

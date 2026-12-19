@@ -43,6 +43,8 @@
 //	[store]              # saved variables of space logic (docs/logic.md, Saved data)
 //	path = "logic.db"    # default data_dir/logic.db; created when a space first saves
 //	max_mb = 16          # saved data of one space
+//	backup_dir = "backups"   # a copy of the store every backup_every_hours (24); "" = none
+//	backup_keep = 14     # newest copies kept
 //
 //	[tls]                # serve HTTPS directly (see docs/hosting.md)
 //	acme = true          # get and renew certificates from Let's Encrypt
@@ -124,6 +126,11 @@ type Avatars struct {
 type Store struct {
 	Path  string `toml:"path"`   // default "logic.db" in data_dir; relative paths are next to wsd.toml
 	MaxMB int    `toml:"max_mb"` // saved data of one space; default 16
+	// BackupDir gets a copy of the store every BackupEveryHours (default
+	// 24); the newest BackupKeep (default 14) stay. "" = no backups.
+	BackupDir        string  `toml:"backup_dir"`
+	BackupEveryHours float64 `toml:"backup_every_hours"`
+	BackupKeep       int     `toml:"backup_keep"`
 }
 
 // Admin configures the /admin page. It is read at start-up.
@@ -201,22 +208,24 @@ func ValidKey(k string) bool {
 
 // Defaults for anything wsd.toml leaves out.
 const (
-	DefaultListen     = ":8080"
-	DefaultDataDir    = "./spaces"
-	DefaultAuth       = "open"
-	DefaultMaxUsers   = 64
-	DefaultMaxConns   = 32 // a class or an office on one Wi-Fi address fills a quiz room
-	DefaultTLSListen  = ":443"
-	DefaultHTTPListen = ":80"
-	DefaultCertCache  = "certs"
-	DefaultCrashDir   = "crash"
-	DefaultCrashMax   = 1000
-	DefaultCrashRate  = 10
-	DefaultAvatarDir  = "avatars"
-	DefaultAvatarMB   = 512
-	DefaultAvatarRate = 20
-	DefaultStoreFile  = "logic.db"
-	DefaultStoreMB    = 16
+	DefaultListen      = ":8080"
+	DefaultDataDir     = "./spaces"
+	DefaultAuth        = "open"
+	DefaultMaxUsers    = 64
+	DefaultMaxConns    = 32 // a class or an office on one Wi-Fi address fills a quiz room
+	DefaultTLSListen   = ":443"
+	DefaultHTTPListen  = ":80"
+	DefaultCertCache   = "certs"
+	DefaultCrashDir    = "crash"
+	DefaultCrashMax    = 1000
+	DefaultCrashRate   = 10
+	DefaultAvatarDir   = "avatars"
+	DefaultAvatarMB    = 512
+	DefaultAvatarRate  = 20
+	DefaultStoreFile   = "logic.db"
+	DefaultStoreMB     = 16
+	DefaultBackupHours = 24
+	DefaultBackupKeep  = 14
 )
 
 // Load reads a wsd.toml file. Relative data_dir values resolve against the
@@ -246,7 +255,8 @@ func Load(file string) (*Config, error) {
 	if c.Avatars.Enabled && c.Avatars.Dir == "" {
 		c.Avatars.Dir = DefaultAvatarDir
 	}
-	for _, p := range []*string{&c.TLS.CacheDir, &c.TLS.CertFile, &c.TLS.KeyFile, &c.Crash.Dir, &c.Avatars.Dir, &c.Store.Path} {
+	for _, p := range []*string{&c.TLS.CacheDir, &c.TLS.CertFile, &c.TLS.KeyFile, &c.Crash.Dir, &c.Avatars.Dir, &c.Store.Path,
+		&c.Store.BackupDir} {
 		if *p != "" && !filepath.IsAbs(*p) {
 			*p = filepath.Join(filepath.Dir(file), *p)
 		}
@@ -295,6 +305,12 @@ func (c *Config) applyDefaults() {
 	}
 	if c.Store.MaxMB <= 0 {
 		c.Store.MaxMB = DefaultStoreMB
+	}
+	if c.Store.BackupEveryHours <= 0 {
+		c.Store.BackupEveryHours = DefaultBackupHours
+	}
+	if c.Store.BackupKeep <= 0 {
+		c.Store.BackupKeep = DefaultBackupKeep
 	}
 	for i := range c.Spaces {
 		s := &c.Spaces[i]

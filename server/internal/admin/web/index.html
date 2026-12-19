@@ -49,6 +49,54 @@
     <table id="bans"><tbody></tbody></table>
   </section>
 
+  <section aria-labelledby="saved-title">
+    <div class="row head">
+      <h2 id="saved-title">Saved data</h2>
+      <span class="grow"></span>
+      <a id="saved-backup" class="button" href="api/saved/backup" download hidden>Download backup</a>
+    </div>
+    <p id="saved-info" class="muted small"></p>
+    <p id="saved-empty" class="muted" hidden>No space has saved anything yet.</p>
+    <table id="saved-spaces" hidden>
+      <thead><tr><th>Space</th><th class="num">Size</th><th class="num">Players</th><th class="num">Room values</th><th class="num">Timers</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div id="saved-detail" class="panel" hidden>
+      <div class="row head">
+        <h3 id="saved-space"></h3>
+        <span class="grow"></span>
+        <a id="saved-export" class="button" download>Export</a>
+        <button id="saved-reset-space" type="button" class="danger">Reset space</button>
+        <button id="saved-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <h4>Room values</h4>
+      <p id="saved-room-empty" class="muted small" hidden>No saved room values.</p>
+      <table id="saved-room" class="values"><tbody></tbody></table>
+      <h4>Players</h4>
+      <form id="saved-search" class="row">
+        <input id="saved-q" type="search" placeholder="Name or key id" autocomplete="off" spellcheck="false">
+        <button type="submit">Search</button>
+      </form>
+      <p id="saved-players-empty" class="muted small" hidden>No saved players match.</p>
+      <table id="saved-players"><tbody></tbody></table>
+      <div id="saved-player" hidden>
+        <div class="row head">
+          <h4 id="saved-player-title"></h4>
+          <span class="grow"></span>
+          <button id="saved-reset-player" type="button" class="danger">Reset player</button>
+        </div>
+        <table id="saved-player-values" class="values"><tbody></tbody></table>
+      </div>
+      <h4>Import</h4>
+      <form id="saved-import" class="row">
+        <input id="saved-file" type="file" accept=".json,application/json" required>
+        <label class="check"><input id="saved-replace" type="checkbox"> Replace everything this space saved</label>
+        <button type="submit">Import</button>
+      </form>
+      <p class="muted small">Values are JSON: numbers, "text", true/false, [lists] and {maps}. An edit keeps the value's kind. Players who are in a room, and spaces with an open room, can't be reset or imported into: their rooms hold the values.</p>
+    </div>
+  </section>
+
   <section>
     <h2>Spaces</h2>
     <table id="spaces">

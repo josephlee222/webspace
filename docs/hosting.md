@@ -99,8 +99,9 @@ http://localhost:8080`, with WebSockets on in the zone (the default).
 
 ## Admin page
 
-`/admin` shows the served spaces, open rooms and their users, and run-time
-bans; it can kick, ban for a while, lift bans and reload `wsd.toml` at once.
+`/admin` shows the served spaces, open rooms and their users, run-time bans
+and saved data; it can kick, ban for a while, lift bans, reload `wsd.toml` at
+once, and look at, edit, reset, export and import saved data.
 
 Who gets in:
 
@@ -118,8 +119,10 @@ In a container, requests come from the container network, not loopback, so
 use a token. The token is read at start-up; restart wsd after changing it.
 
 The JSON API behind the page (`GET /admin/api/status`, `rooms`, `bans`,
-`logic?space=<path>&instance=<n>`;
-`POST /admin/api/kick`, `ban`, `unban`, `reload`) needs the same access, and
+`logic?space=<path>&instance=<n>`, `saved`, `saved/players?space=&q=`,
+`saved/values?space=&key=`, `saved/export?space=`, `saved/backup`;
+`POST /admin/api/kick`, `ban`, `unban`, `reload`, `saved/set`,
+`saved/reset`, `saved/import?space=&replace=1`) needs the same access, and
 every POST needs the header `X-WSD-Admin: 1`, which a form on another site
 cannot send.
 
@@ -211,11 +214,32 @@ Spaces whose rules save variables ([logic.md](logic.md#saved-data)), like a farm
 [store]
 path = "logic.db"    # default: logic.db in data_dir; relative paths are next to wsd.toml
 max_mb = 16          # saved data of one space; past it, new players play unsaved
+backup_dir = "backups"   # optional: a copy of the file every backup_every_hours
+backup_every_hours = 24  # default 24
+backup_keep = 14         # newest copies kept; default 14
 ```
 
 wsd writes changes every 2 seconds in one transaction, soon after a player leaves, when a space's last room closes, and on shutdown (Ctrl+C or SIGTERM, which `docker stop` sends), so a crash loses at most the last 2 seconds. The file is [bbolt](https://github.com/etcd-io/bbolt), safe against power cuts. Only one wsd can have it open; a second one waits 2 seconds and then runs its spaces without saving (the admin page shows the room's logic as "on, not saving").
 
-In the Docker image the writable folder is `/data`: set `path = "/data/logic.db"` with a volume at `/data`, or saved data starts over on every deploy.
+In the Docker image the writable folder is `/data`: set `path = "/data/logic.db"` (and `backup_dir = "/data/backups"`) with a volume at `/data`, or saved data starts over on every deploy.
+
+### Looking after saved data
+
+- **Admin page, Saved data**: every space with saved data and its size; pick one to see and edit its room values, search its players by name or key id, edit or reset one player, export the space as a JSON file (`webspace-saved/1`), import one (into the same or another path), reset the whole space, and download a backup of the file. Edits keep a value's kind (a number stays a number). A room value edited while the space is open reaches its rooms at once; players who are in a room, and spaces with an open room, can't be reset or imported into, because their rooms hold the values.
+- **Backups**: with `backup_dir` set, wsd copies the file there while rooms keep running (named `logic-YYYYMMDD-HHMMSS.db`, UTC) and keeps the newest `backup_keep`. A copy is a whole store file: to restore, stop wsd and put the copy in place of `path`.
+- **`wsd data`**, on the server's own command line, reads the same config (`--config`, `WSD_CONFIG` or `./wsd.toml`) or a file (`--store FILE`):
+
+  ```
+  wsd data list                         # spaces, sizes, players
+  wsd data players /farm ann            # search by name or key id
+  wsd data show /farm [KEY]             # room values, or one player's
+  wsd data export /farm farm.json
+  wsd data import /farm farm.json [--replace]
+  wsd data reset /farm [--player KEY] --yes
+  wsd data backup copy.db
+  ```
+
+  While wsd runs it holds the file: `export` and `backup` then go through the admin page on the same machine (no token needed there, or the config's `[admin] token`); the others ask you to use the admin page or stop wsd.
 
 Before you deploy changed rules, `wsd validate --saved logic.db --as /farm samples/farm` says what they will do to the data already saved: values whose kind changed reset to their start values, and `saved_renames` moves data to new names. It needs a copy of the file, since a running wsd keeps it locked.
 

@@ -44,7 +44,7 @@ var rows := {}  # settings key -> row control (a LineEdit for text)
 var current := "You"
 var cache_row: ListRow
 var history_row: ListRow
-var identities_label: Label
+var identity_card: IdentityCard
 var remap: RemapList
 ## The last confirm opened (tests).
 var dialog: Dialog
@@ -204,8 +204,7 @@ func refresh() -> void:
 	cache_row.subtitle = String.humanize_size(model.cache_bytes())
 	var count: int = model.history_count()
 	history_row.subtitle = tr_n("%d space · bookmarks are kept", "%d spaces · bookmarks are kept", count) % count
-	var n: int = model.identity_count()
-	identities_label.text = tr_n("Saved identities · %d server", "Saved identities · %d servers", n) % n
+	identity_card.render()
 
 
 func _build() -> void:

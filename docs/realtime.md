@@ -251,7 +251,7 @@ The Godot client joins a room whenever the open space's manifest has `realtime.s
 
 | Piece | Where | Job |
 |---|---|---|
-| `IdentityStore` | `client/platform/identity_store.gd` | One random 32-byte Ed25519 seed per origin in `user://identity/seeds.cfg`. Storage sits behind `_read`/`_write` so an OS keystore can replace the file. |
+| `IdentityStore` | `client/platform/identity_store.gd` | One 32-byte root key; each origin's Ed25519 seed is derived from it (HKDF-SHA512), so one recovery phrase or backup file restores every server. Seeds from before v0.3 stay pinned. See [identity.md](identity.md). |
 | `RoomClient` | `client/native/core` | Session request, WebSocket, Hello/Welcome, delta snapshots and acks, reconnect with backoff (1 s doubling to 30 s), password prompts. Single-threaded, driven by `step()`; tested with fakes in Catch2. |
 | `PresenceBuffer` | `client/native/core` | Plays remote avatars 100 ms behind the server clock, interpolating between snapshots and extrapolating at most 250 ms. The clock glides (at most 3 %) instead of jumping, so jitter does not show. |
 | `RoomConnection` | `client/native/bindings` | Runs `RoomClient` on its own thread (Godot `HTTPClient` + `WebSocketPeer`). The main thread calls `set_local_pose()`, `poll()` (events) and `sample()` (interpolated poses). Logic: `poll()` gives `logic` and `logic_effect` events (JSON already parsed on the room thread, times in server milliseconds), `send_logic_input(kind, target, button, value)` presses, `has_logic()`. |

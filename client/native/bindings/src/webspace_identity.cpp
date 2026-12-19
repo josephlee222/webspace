@@ -1,0 +1,111 @@
+#include "webspace_identity.hpp"
+
+#include <algorithm>
+#include <string>
+#include <vector>
+
+#include <godot_cpp/core/class_db.hpp>
+
+#include "core_bindings.hpp"
+#include "webspace/core/root_identity.hpp"
+
+using godot::D_METHOD;
+using godot::Dictionary;
+using godot::PackedByteArray;
+using godot::PackedStringArray;
+using godot::String;
+
+namespace webspace {
+
+namespace {
+
+PackedByteArray to_bytes(const uint8_t* p, size_t n) {
+    PackedByteArray out;
+    out.resize(static_cast<int64_t>(n));
+    std::copy(p, p + n, out.ptrw());
+    return out;
+}
+
+bool to_root(const PackedByteArray& b, core::Root& root) {
+    if (b.size() != static_cast<int64_t>(root.size())) return false;
+    std::copy(b.ptr(), b.ptr() + root.size(), root.begin());
+    return true;
+}
+
+std::span<const uint8_t> view(const PackedByteArray& b) {
+    return {b.ptr(), static_cast<size_t>(b.size())};
+}
+
+}  // namespace
+
+void WebspaceIdentity::_bind_methods() {
+    const char* cls = "WebspaceIdentity";
+    godot::ClassDB::bind_static_method(cls, D_METHOD("derive_seed", "root", "origin"), &WebspaceIdentity::derive_seed);
+    godot::ClassDB::bind_static_method(cls, D_METHOD("phrase", "root"), &WebspaceIdentity::phrase);
+    godot::ClassDB::bind_static_method(cls, D_METHOD("read_phrase", "words"), &WebspaceIdentity::read_phrase);
+    godot::ClassDB::bind_static_method(cls, D_METHOD("word_index", "word"), &WebspaceIdentity::word_index);
+    godot::ClassDB::bind_static_method(cls, D_METHOD("suggest_words", "prefix", "max"),
+                                       &WebspaceIdentity::suggest_words);
+    godot::ClassDB::bind_static_method(cls, D_METHOD("seal_backup", "payload", "password", "random"),
+                                       &WebspaceIdentity::seal_backup);
+    godot::ClassDB::bind_static_method(cls, D_METHOD("open_backup", "file", "password"),
+                                       &WebspaceIdentity::open_backup);
+}
+
+PackedByteArray WebspaceIdentity::derive_seed(const PackedByteArray& root, const String& origin) {
+    core::Root r;
+    if (!to_root(root, r)) return {};
+    const auto seed = core::derive_seed(r, to_std(origin));
+    return to_bytes(seed.data(), seed.size());
+}
+
+PackedStringArray WebspaceIdentity::phrase(const PackedByteArray& root) {
+    PackedStringArray out;
+    core::Root r;
+    if (!to_root(root, r)) return out;
+    for (const auto& w : core::phrase_from_root(r)) out.append(to_godot(w));
+    return out;
+}
+
+Dictionary WebspaceIdentity::read_phrase(const PackedStringArray& words) {
+    std::vector<std::string> list;
+    list.reserve(static_cast<size_t>(words.size()));
+    for (int64_t i = 0; i < words.size(); ++i) list.push_back(to_std(words[i]));
+    const core::PhraseResult r = core::root_from_phrase(list);
+    Dictionary d;
+    d["ok"] = r.root.has_value();
+    d["error"] = to_godot(core::to_string(r.error));
+    d["word"] = static_cast<int64_t>(r.word_index);
+    d["root"] = r.root ? to_bytes(r.root->data(), r.root->size()) : PackedByteArray();
+    return d;
+}
+
+int WebspaceIdentity::word_index(const String& word) {
+    return core::bip39_index(to_std(word));
+}
+
+PackedStringArray WebspaceIdentity::suggest_words(const String& prefix, int max) {
+    PackedStringArray out;
+    for (const auto& w : core::bip39_suggest(to_std(prefix), static_cast<size_t>(std::max(max, 0))))
+        out.append(to_godot(w));
+    return out;
+}
+
+PackedByteArray WebspaceIdentity::seal_backup(const PackedByteArray& payload, const String& password,
+                                              const PackedByteArray& random) {
+    const std::string pw = to_std(password);
+    const auto file = core::seal_backup(view(payload), pw, view(random));
+    return to_bytes(file.data(), file.size());
+}
+
+Dictionary WebspaceIdentity::open_backup(const PackedByteArray& file, const String& password) {
+    const std::string pw = to_std(password);
+    const core::BackupResult r = core::open_backup(view(file), pw);
+    Dictionary d;
+    d["ok"] = r.ok();
+    d["error"] = to_godot(core::to_string(r.error));
+    d["payload"] = to_bytes(r.payload.data(), r.payload.size());
+    return d;
+}
+
+}  // namespace webspace

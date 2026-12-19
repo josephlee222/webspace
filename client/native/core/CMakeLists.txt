@@ -59,6 +59,8 @@ add_library(webspace_core STATIC
     src/download.cpp
     src/navigator.cpp
     src/identity.cpp
+    src/root_identity.cpp
+    src/bip39_english.cpp
     src/session.cpp
     src/room_client.cpp
     src/presence.cpp

@@ -108,9 +108,40 @@ func clear_history() -> void:
 	notify_changed()
 
 
-func identity_count() -> int:
-	var identity := Services.find(Services.IDENTITY)
-	return identity.origins().size() if identity else 0
+## Settings > Identity: {tag ("" when each server has its own), made (a
+## date), backed_up ("", "phrase", "file"), servers [{origin, host, tag}]};
+## {} without the identity service.
+func identity() -> Dictionary:
+	var store := Services.find(Services.IDENTITY) as IdentityStore
+	if store == null:
+		return {}
+	if not store.changed.is_connected(notify_changed):
+		store.changed.connect(notify_changed)  # a backup, restore or forget elsewhere
+	var servers: Array[Dictionary] = []
+	for o: String in store.origins():
+		servers.append({origin = o, host = o.get_slice("://", 1), tag = store.own_tag(o)})
+	var made := store.created()
+	return {
+		tag = "" if store.separate else store.own_tag(IdentityStore.SHARED),
+		made = Time.get_date_string_from_unix_time(made) if made > 0 else "",
+		backed_up = store.backed_up(),
+		servers = servers,
+	}
+
+
+func forget(origin: String) -> void:
+	var store := Services.find(Services.IDENTITY) as IdentityStore
+	if store:
+		store.forget(origin)
+	notify_changed()
+
+
+func open_backup() -> void:
+	Router.open(&"identity")
+
+
+func open_restore() -> void:
+	Router.open(&"identity", {restore = true})
 
 
 func version_text() -> String:

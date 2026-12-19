@@ -98,10 +98,10 @@ const ENTRIES := [
 		label = "Show", values = ["start", "last"], labels = ["Start page", "Last space"]},
 	{key = UserSettings.LAST_SPACE, default = "", kind = Kind.STORED, live = false},
 	# Identity
+	{section = "Identity", kind = Kind.CUSTOM, custom = &"identities"},
 	{key = UserSettings.SEPARATE_IDENTITY, default = true, section = "Identity", kind = Kind.TOGGLE,
 		label = "Separate identity for each server",
 		help = "Servers can't tell that you are the same person. Off: one identity everywhere."},
-	{section = "Identity", kind = Kind.CUSTOM, custom = &"identities"},
 	# Storage
 	{section = "Storage", group = "Downloads", kind = Kind.CUSTOM, custom = &"cache"},
 	{key = UserSettings.ASK_LARGE_DOWNLOADS, default = true, section = "Storage", group = "Downloads", kind = Kind.TOGGLE, live = false,

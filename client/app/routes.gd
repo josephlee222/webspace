@@ -73,6 +73,11 @@ const ROUTES := {
 		model = "res://screens/avatar_import/avatar_import_model.gd",
 		layer = &"PAGE",
 	},
+	&"identity": {
+		screen = "res://screens/identity/identity_screen.gd",
+		model = "res://screens/identity/identity_model.gd",
+		layer = &"PAGE",
+	},
 	# new-screen adds routes above this line
 }
 

@@ -49,8 +49,8 @@ static func _remap(screen: SettingsScreen, box: VBoxContainer) -> void:
 
 
 static func _identities(screen: SettingsScreen, box: VBoxContainer) -> void:
-	screen.identities_label = Text.muted("")
-	box.add_child(screen.identities_label)
+	screen.identity_card = IdentityCard.new(screen.model)
+	box.add_child(screen.identity_card)
 
 
 static func _cache(screen: SettingsScreen, box: VBoxContainer) -> void:

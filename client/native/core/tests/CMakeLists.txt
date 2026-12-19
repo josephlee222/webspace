@@ -7,6 +7,7 @@ add_executable(webspace_core_tests
     test_download.cpp
     test_navigator.cpp
     test_identity.cpp
+    test_root_identity.cpp
     test_room_client.cpp
     test_presence.cpp
     test_glb.cpp

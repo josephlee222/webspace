@@ -1,6 +1,7 @@
 class_name FilePicker
 extends RefCounted
-## Lets the person pick one file to open and reads it (v0.2 M9.2).
+## Lets the person pick one file to open and reads it (v0.2 M9.2), or
+## pick where to save one and writes it (v0.3 M15.4, `save`).
 ##
 ## The OS's own picker where Godot has one (DisplayServer native file dialog:
 ## Android's document picker, Windows, macOS, Linux portals, iOS where
@@ -19,6 +20,8 @@ signal finished_step(result: Dictionary)
 ## Tests (and platforms without any picker) swap this: func(title,
 ## extensions) -> path, "" when cancelled. Awaited.
 static var chooser: Callable
+## The same for save: func(title, file_name, extensions) -> path.
+static var save_chooser: Callable
 
 var _keep: FilePicker
 var _task := -1
@@ -41,7 +44,33 @@ func pick(title: String, extensions: PackedStringArray, max_bytes: int) -> Dicti
 	return out
 
 
-func _choose(title: String, extensions: PackedStringArray) -> String:
+## Asks where to save `bytes` (suggesting `file_name`) and writes them
+## there: {ok, cancelled, path, error}. The files are small (a backup),
+## so the write is not threaded.
+func save(title: String, file_name: String, extensions: PackedStringArray, bytes: PackedByteArray) -> Dictionary:
+	_keep = self
+	var path := ""
+	if save_chooser.is_valid():
+		path = await save_chooser.call(title, file_name, extensions)
+	else:
+		path = await _choose(title, extensions, file_name)
+	_keep = null
+	var out := {ok = false, cancelled = path == "", path = path, error = ""}
+	if path == "":
+		return out
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		out.error = error_string(FileAccess.get_open_error())
+		return out
+	out.ok = f.store_buffer(bytes)
+	f.close()
+	if not out.ok:
+		out.error = "write failed"
+	return out
+
+
+## save_as: "" opens a file; a name saves one under that name.
+func _choose(title: String, extensions: PackedStringArray, save_as := "") -> String:
 	var filters := PackedStringArray()
 	if not OS.has_feature("android"):
 		var globs := PackedStringArray()
@@ -49,12 +78,13 @@ func _choose(title: String, extensions: PackedStringArray) -> String:
 			globs.append("*." + e)
 		filters.append("%s;%s" % [", ".join(globs), title])
 	if DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
-		var err := DisplayServer.file_dialog_show(title, OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS), "", false,
-			DisplayServer.FILE_DIALOG_MODE_OPEN_FILE, filters, _on_native)
+		var mode := DisplayServer.FILE_DIALOG_MODE_SAVE_FILE if save_as != "" else DisplayServer.FILE_DIALOG_MODE_OPEN_FILE
+		var err := DisplayServer.file_dialog_show(title, OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS if save_as != ""
+			else OS.SYSTEM_DIR_DOWNLOADS), save_as, false, mode, filters, _on_native)
 		if err == OK:
 			var picked: Dictionary = await finished_step
 			return picked.path
-	return await _engine_dialog(title, filters)
+	return await _engine_dialog(title, filters, save_as)
 
 
 func _on_native(status: bool, paths: PackedStringArray, _filter: int) -> void:
@@ -63,17 +93,19 @@ func _on_native(status: bool, paths: PackedStringArray, _filter: int) -> void:
 
 
 ## Godot's own dialog, for platforms with no native one.
-func _engine_dialog(title: String, filters: PackedStringArray) -> String:
+func _engine_dialog(title: String, filters: PackedStringArray, save_as := "") -> String:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
 		return ""
 	var dialog := FileDialog.new()
 	dialog.title = title
 	dialog.access = FileDialog.ACCESS_FILESYSTEM
-	dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE if save_as != "" else FileDialog.FILE_MODE_OPEN_FILE
 	dialog.use_native_dialog = false
 	dialog.filters = filters
 	dialog.current_dir = OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)
+	if save_as != "":
+		dialog.current_file = save_as
 	dialog.file_selected.connect(func(p: String) -> void: finished_step.emit({path = p}))
 	dialog.canceled.connect(func() -> void: finished_step.emit({path = ""}))
 	tree.root.add_child(dialog)

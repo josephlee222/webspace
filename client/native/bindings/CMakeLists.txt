@@ -11,6 +11,7 @@ target_sources(webspace PRIVATE
     src/asset_downloader.cpp
     src/asset_downloader.hpp
     src/core_bindings.cpp
+    src/webspace_identity.cpp
     src/core_bindings.hpp
     src/deep_links.cpp
     src/deep_links.hpp

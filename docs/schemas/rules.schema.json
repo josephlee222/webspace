@@ -587,6 +587,31 @@
       "maximum": 600,
       "default": 60
     },
+    "saved": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/name"
+      },
+      "uniqueItems": true,
+      "description": "Variables and player variables kept between visits and server restarts (docs/logic.md, Saved data)"
+    },
+    "saved_keep_days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3650,
+      "default": 180,
+      "description": "Saved data of players who stay away this long is deleted"
+    },
+    "saved_renames": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/name"
+      },
+      "description": "Old name -> new name: saved data under the old name moves to the new one"
+    },
     "machines": {
       "type": "object",
       "maxProperties": 16,

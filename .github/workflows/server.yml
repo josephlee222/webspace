@@ -115,6 +115,8 @@ jobs:
             -max-kbps 25 -min-hz 19 -max-cores 1.0 | tee "$GITHUB_STEP_SUMMARY"
       # Space logic (v0.2 M10.9): the same 100 bots in a room with a people
       # counter zone and a vote pane, each pressing every 2 s on average.
+      # The votes, rounds and scores are saved (v0.3 M14), so every press
+      # also goes through the store.
       - name: Run 100 bots for 30 s in a logic room
         run: |
           set -o pipefail
@@ -127,6 +129,8 @@ jobs:
           path = "/logicroom"
           dir = "logicroom"
           max_users = 128
+          [store]
+          path = "$RUNNER_TEMP/logic.db"
           EOF
           GOMAXPROCS=2 "$RUNNER_TEMP/wsd" serve --config "$RUNNER_TEMP/wsd-logic.toml" > wsd-logic.log 2>&1 &
           for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8081/logicroom/space.json > /dev/null && break; sleep 0.5; done

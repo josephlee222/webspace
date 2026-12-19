@@ -281,3 +281,25 @@ func TestAvatarsDefaults(t *testing.T) {
 		t.Error("avatars are off unless enabled")
 	}
 }
+
+func TestStoreDefaults(t *testing.T) {
+	file := writeConfig(t, `data_dir = "spaces"`)
+	c, err := Load(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Store{Path: filepath.Join(filepath.Dir(file), "spaces", DefaultStoreFile), MaxMB: DefaultStoreMB}
+	if c.Store != want {
+		t.Errorf("store %+v, want %+v", c.Store, want)
+	}
+	c, err = Load(writeConfig(t, "[store]\npath = \"saved/logic.db\"\nmax_mb = 4\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !filepath.IsAbs(c.Store.Path) || !strings.HasSuffix(c.Store.Path, filepath.Join("saved", "logic.db")) || c.Store.MaxMB != 4 {
+		t.Errorf("store %+v", c.Store)
+	}
+	if d := Default("spaces"); d.Store.Path != filepath.Join("spaces", DefaultStoreFile) {
+		t.Errorf("default store %+v", d.Store)
+	}
+}

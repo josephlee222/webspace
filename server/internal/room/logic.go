@@ -40,7 +40,8 @@ func (r *Room) Logic(c *Client, in protogo.LogicInput) {
 }
 
 // LogicStatus describes a room's logic for the admin page: "" (none), "on",
-// "off: ..." or "paused: ...".
+// "on, not saving: ..." (the store would not open), "off: ..." or
+// "paused: ...".
 func (r *Room) LogicStatus() string {
 	s, _ := r.logicStatus.Load().(string)
 	return s
@@ -92,11 +93,22 @@ func (r *Room) openLogic(now time.Time) {
 		return
 	}
 	path, inst := r.space.Path, r.instance
-	r.engine = logic.NewEngine(p, logic.Options{Log: func(msg string) {
+	status := "on"
+	opts := logic.Options{Log: func(msg string) {
 		r.mgr.log.Warn(msg, "space", path, "instance", inst)
-	}})
+	}}
+	if reg := r.mgr.opt.Saved; reg != nil && p.HasSaved() {
+		link, err := reg.Attach(path, p)
+		if err != nil {
+			// The room still runs: its saved variables last as long as it.
+			status = "on, not saving: " + err.Error()
+		} else {
+			r.saved, opts.Saved = link, link
+		}
+	}
+	r.engine = logic.NewEngine(p, opts)
 	r.engine.Start(0)
-	r.logicStatus.Store("on")
+	r.logicStatus.Store(status)
 }
 
 // roomClock is the time on the logic engine's clock.

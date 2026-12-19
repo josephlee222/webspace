@@ -42,3 +42,6 @@ samples/*/views.json
 
 # Shared avatars the gate sample servers receive
 samples/gate/avatars-*/
+
+# Saved logic data (wsd [store], default data_dir/logic.db)
+logic.db

@@ -19,6 +19,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -32,8 +33,10 @@ import (
 	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/room"
 	"github.com/josephlee222/webspace/server/internal/rt"
+	"github.com/josephlee222/webspace/server/internal/saved"
 	"github.com/josephlee222/webspace/server/internal/site"
 	"github.com/josephlee222/webspace/server/internal/space"
+	"github.com/josephlee222/webspace/server/internal/store"
 )
 
 // reloadInterval is how often serve checks wsd.toml and data_dir for changes.
@@ -76,8 +79,11 @@ func usage(w io.Writer) {
   wsd serve [--config FILE] [--dir PATH] [--listen ADDR]
                                            serve space folders (reloads on change);
                                            WSD_CONFIG=FILE also selects the config
-  wsd validate DIR...                      check space folders: manifest, files,
-                                           extensions, content budgets and logic
+  wsd validate [--saved FILE [--as PATH]] DIR...
+                                           check space folders: manifest, files,
+                                           extensions, content budgets and logic;
+                                           --saved also says what the rules do to
+                                           the saved data in a store file
   wsd logic test DIR SCRIPT.json           play a script of fake players against
                                            the space's rules and print the state
                                            after each step (exit 1 on a failed
@@ -111,7 +117,7 @@ func serve(args []string, stderr io.Writer) int {
 		}
 	}
 	addr := config.DefaultListen
-	opts := handlerOptions{Realtime: config.Default("").Realtime}
+	opts := handlerOptions{Realtime: config.Default("").Realtime, Store: config.Default(*dir).Store}
 	var tlsCfg config.TLS
 	if *cfgFile != "" {
 		cfg, err := config.Load(*cfgFile)
@@ -120,7 +126,8 @@ func serve(args []string, stderr io.Writer) int {
 			return 1
 		}
 		addr = cfg.Listen
-		opts = handlerOptions{Realtime: cfg.Realtime, Admin: cfg.Admin, Crash: cfg.Crash, Avatars: cfg.Avatars}
+		opts = handlerOptions{Realtime: cfg.Realtime, Admin: cfg.Admin, Crash: cfg.Crash, Avatars: cfg.Avatars,
+			Store: cfg.Store}
 		tlsCfg = cfg.TLS
 	}
 	if *listen != "" {
@@ -223,6 +230,8 @@ type handlerOptions struct {
 	Admin    config.Admin
 	Crash    config.Crash
 	Avatars  config.Avatars
+	// Store keeps saved logic variables; an empty Path saves nothing.
+	Store config.Store
 }
 
 // newHandler routes the session API, the realtime socket, the admin page,
@@ -230,7 +239,13 @@ type handlerOptions struct {
 // everything else to the site.
 func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler, *room.Manager, error) {
 	rtc := o.Realtime
-	rooms := room.NewManager(log, room.Options{Logic: h.Logic})
+	ropt := room.Options{Logic: h.Logic}
+	if o.Store.Path != "" {
+		// Opened when a space with saved variables first opens a room;
+		// rooms.Close writes what is left and closes it.
+		ropt.Saved = saved.New(saved.Config{Path: o.Store.Path, MaxMB: o.Store.MaxMB, Log: log})
+	}
+	rooms := room.NewManager(log, ropt)
 	sessions := auth.New(log, auth.RulesFunc(func(p string) (config.Space, bool) {
 		sp, _, ok := h.Lookup(p)
 		return sp, ok
@@ -290,9 +305,31 @@ func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler,
 // validate checks each space folder and prints one line per folder plus one
 // line per problem. Exit code 1 if any folder has a problem.
 func validate(args []string, stdout, stderr io.Writer) int {
+	fl := flag.NewFlagSet("validate", flag.ContinueOnError)
+	fl.SetOutput(stderr)
+	storeFile := fl.String("saved", "", "store file (logic.db) to check saved variables against")
+	as := fl.String("as", "", "the space's path on the server, with --saved (default: /FOLDER)")
+	if err := fl.Parse(args); err != nil {
+		return 2
+	}
+	args = fl.Args()
 	if len(args) == 0 {
 		fmt.Fprintln(stderr, "wsd validate: give at least one space folder")
 		return 2
+	}
+	if *as != "" && len(args) > 1 {
+		fmt.Fprintln(stderr, "wsd validate: --as takes one space folder")
+		return 2
+	}
+	var st store.Store
+	if *storeFile != "" {
+		b, err := store.Open(*storeFile, true)
+		if err != nil {
+			fmt.Fprintf(stderr, "wsd validate: --saved %s: %v (a running wsd keeps it locked: check a backup)\n", *storeFile, err)
+			return 1
+		}
+		defer b.Close()
+		st = b
 	}
 	code := 0
 	for _, dir := range args {
@@ -313,8 +350,35 @@ func validate(args []string, stdout, stderr io.Writer) int {
 		}
 		fmt.Fprintf(stdout, "ok   %s: %q, scene %d bytes\n", dir, rep.Manifest.Title, rep.SceneBytes)
 		printBudgets(stdout, rep)
+		if st != nil && !checkSaved(st, dir, *as, stdout, stderr) {
+			code = 1
+		}
 	}
 	return code
+}
+
+// checkSaved prints what a space's rules will do to its saved data.
+func checkSaved(st store.Store, dir, as string, stdout, stderr io.Writer) bool {
+	p, problems, err := space.LoadLogic(dir)
+	if err != nil || len(problems) > 0 || p == nil {
+		return err == nil && len(problems) == 0 // no logic: nothing saved; problems were printed above
+	}
+	if as == "" {
+		abs, _ := filepath.Abs(dir)
+		as = "/" + filepath.Base(abs)
+	}
+	notes, err := saved.Check(st, as, p)
+	if err != nil {
+		fmt.Fprintf(stderr, "     saved data of %s: %v\n", as, err)
+		return false
+	}
+	if len(notes) == 0 {
+		fmt.Fprintf(stdout, "     saved data of %s: nothing changes\n", as)
+	}
+	for _, n := range notes {
+		fmt.Fprintf(stdout, "     saved data of %s: %s\n", as, n)
+	}
+	return true
 }
 
 // printBudgets prints one line per measured file: used / budget.

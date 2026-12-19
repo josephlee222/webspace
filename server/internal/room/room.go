@@ -24,6 +24,7 @@ import (
 	protogo "github.com/josephlee222/webspace/proto/go"
 	"github.com/josephlee222/webspace/proto/go/wsproto"
 	"github.com/josephlee222/webspace/server/internal/logic"
+	"github.com/josephlee222/webspace/server/internal/saved"
 	"github.com/josephlee222/webspace/server/internal/textclean"
 )
 
@@ -49,6 +50,9 @@ type Options struct {
 	MaxSpeed  float32
 	// Logic loads a space's logic when a room opens; nil: no logic.
 	Logic LogicLoader
+	// Saved keeps the variables a space's rules save (v0.3 M14); nil: they
+	// last as long as the room.
+	Saved *saved.Registry
 }
 
 // Space is what a room needs to know about the space it runs.
@@ -168,7 +172,8 @@ type Room struct {
 
 	// Space logic (logic.go); engine is nil for spaces without logic.
 	engine      *logic.Engine
-	opened      time.Time // zero of the engine's clock
+	saved       *saved.Link // nil unless the space saves variables
+	opened      time.Time   // zero of the engine's clock
 	logicPaused bool
 	logicStatus atomic.Value // string, read by the admin page
 }
@@ -209,6 +214,7 @@ func (r *Room) run() {
 	defer t.Stop()
 	r.emptySince = r.mgr.now()
 	r.openLogic(r.emptySince)
+	defer r.saved.Close() // after the last Leave: the space's last room writes its data
 	for {
 		select {
 		case ev := <-r.events:

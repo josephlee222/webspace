@@ -76,6 +76,9 @@ At most 64 of each kind, and 32 nodes per thing or light.
 | `private_player_vars` | Player variables that never leave the server |
 | `data` | Read-only JSON files in `logic/`, read as `data.<name>` |
 | `timers` | Timer names (declared so typos show) |
+| `saved` | Variables and player variables kept between visits and server restarts ([Saved data](#saved-data)) |
+| `saved_keep_days` | Players who stay away this long lose their saved data (default 180, at most 3650) |
+| `saved_renames` | Old name to new name: saved data under the old name moves to the new one |
 | `keep_players_seconds` | How long a player's variables wait for them to rejoin (default 60, at most 600). Players are recognised by their key, so a dropped phone keeps its score |
 | `machines` | State machines: `initial` and `states`, each with `on_enter` and `on_exit` actions |
 | `rules` | The rules, run in file order |
@@ -179,6 +182,28 @@ Targets that name a player (`who`, `to`) take a player id, usually `event.who` o
 
 If an action fails (a kind mismatch, an index outside a list), the rest of that rule is skipped, the error is logged, and the room carries on.
 
+## Saved data
+
+Variables named in `saved` outlive the room: a room variable keeps its value when the room closes and when the server restarts, and a player variable comes back each time that player joins the space again, on any day.
+
+```json
+{
+  "format": "webspace-rules/1",
+  "vars": { "harvests": 0 },
+  "player_vars": { "coins": 50 },
+  "saved": ["harvests", "coins"],
+  "saved_keep_days": 30
+}
+```
+
+- **Players** are recognised by their key, the identity their app keeps, so the same phone always gets its coins back. Saved player variables load before `player.join` runs; a new player starts with the starting values.
+- **Every instance shares saved room variables.** When a busy space opens a second room, a change in one reaches the others within a tick and fires `var.changed` there too, as if it happened there.
+- **Kinds stay fixed.** If you change a saved variable's starting value to another kind (a number becomes text), the stored value resets to the new starting value and the server logs it. To rename a saved variable, add `"saved_renames": { "old_name": "new_name" }` and keep it until every player has been back.
+- **Limits**: 8 KB of saved player variables per player, 256 KB of saved room variables per space, and the server's `max_mb` per space ([hosting.md](hosting.md#saved-data)). A change that would go past one fails like any action error, and the old value stays.
+- Players who stay away for `saved_keep_days` (default 180) are forgotten.
+
+Saved values are written every 2 seconds and when a player leaves, so a server crash loses at most the last 2 seconds. Private variables can be saved too; saving never sends them to apps.
+
 ## State machines
 
 A machine is always in one of its states. `goto` runs the old state's `on_exit` actions, switches, runs the new state's `on_enter` actions, and then fires `state.exit` and `state.enter` for rules. When the room opens, each machine's initial `on_enter` actions run, then `room.start`. `on_enter` and `on_exit` have no current player; use `each_player` there.
@@ -198,6 +223,7 @@ Logic is bounded so a mistake (or a hostile space) cannot slow the server.
 | Actions per room per tick (50 ms) | 1 000 | That room's logic pauses |
 | Events caused by events (emit, var.changed, state changes) | 8 deep | That room's logic pauses |
 | All variables of a room, player variables included | 64 KB | That room's logic pauses |
+| Saved player variables of one player, saved room variables of a space | 8 KB, 256 KB | The action fails |
 | Text | 1 KB | The action fails |
 | List items | 256 | The action fails |
 | Pane data | 32 keys, 8 KB | The action fails |

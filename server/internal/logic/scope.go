@@ -695,6 +695,12 @@ func (s *scope) setVar(i int, v expr.Value) error {
 	if !s.budgetBytes(v.Size() - old.Size()) {
 		return errStop
 	}
+	if def.saved && e.opts.Saved != nil {
+		if err := e.opts.Saved.SetRoom(def.name, v); err != nil {
+			e.varBytes -= v.Size() - old.Size()
+			return err
+		}
+	}
 	e.vars[i] = v
 	if !def.private {
 		e.d.vars[i] = true
@@ -715,6 +721,12 @@ func (s *scope) setPlayerVar(pl *player, i int, v expr.Value) error {
 	}
 	if !s.budgetBytes(v.Size() - old.Size()) {
 		return errStop
+	}
+	if def.saved && e.opts.Saved != nil && pl.key != "" {
+		if err := e.opts.Saved.SetPlayer(pl.key, def.name, v); err != nil {
+			e.varBytes -= v.Size() - old.Size()
+			return err
+		}
 	}
 	pl.vars[i] = v
 	if !def.private {

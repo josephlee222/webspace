@@ -39,6 +39,9 @@ type Options struct {
 	Seed uint64
 	// Log, when set, gets errors and the reason logic paused.
 	Log func(msg string)
+	// Saved, when set, keeps the variables rules.json names in "saved".
+	// Without it they behave like the rest.
+	Saved Saved
 }
 
 // Engine runs one Program for one room. It is not safe for concurrent use:
@@ -166,6 +169,9 @@ func NewEngine(p *Program, opts Options) *Engine {
 	if seed == 0 {
 		seed = rand.Uint64()
 	}
+	if !p.HasSaved() {
+		opts.Saved = nil
+	}
 	e := &Engine{
 		p: p, opts: opts, rng: rand.New(rand.NewPCG(seed, seed^0x9e3779b97f4a7c15)),
 		byID: map[uint32]*player{}, kept: map[string]*keptVars{},
@@ -210,6 +216,7 @@ func (e *Engine) Start(now time.Duration) {
 	if !e.p.HasRules() {
 		return
 	}
+	e.loadSavedRoom()
 	for i, m := range e.p.machines {
 		s := &scope{e: e, ev: &event{kind: "room.start"}}
 		if !s.run(m.states[e.states[i]].enter) {
@@ -231,6 +238,7 @@ func (e *Engine) Tick(now time.Duration) {
 	if e.paused != "" || !e.p.HasRules() {
 		return
 	}
+	e.pullSaved()
 	for key, k := range e.kept {
 		if e.now >= k.until {
 			e.varBytes -= varsSize(e.p.pvars, k.vars)
@@ -310,6 +318,7 @@ func (e *Engine) Join(id uint32, key, name string) {
 		for _, v := range e.p.pvars {
 			pl.vars = append(pl.vars, v.init)
 		}
+		e.loadSavedPlayer(pl)
 		e.varBytes += varsSize(e.p.pvars, pl.vars)
 	}
 	e.players = append(e.players, pl)
@@ -355,6 +364,9 @@ func (e *Engine) Leave(id uint32) {
 	delete(e.d.players, id)
 	delete(e.d.personal, id)
 	e.d.gone = append(e.d.gone, id)
+	if e.opts.Saved != nil && pl.key != "" {
+		e.opts.Saved.Left(pl.key)
+	}
 }
 
 // Move records a player's position (metres); zones update on the next Tick.

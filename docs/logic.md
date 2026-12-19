@@ -33,7 +33,9 @@ Every name (variables, things, timers, states, ...) is letters, digits and `_`, 
   "zones": { "pad": { "box": [[-1, 0, -1], [1, 2, 1]] } },
   "interactables": { "button": { "at": [3, 1, 0], "range": 2, "prompt": "Press", "nodes": ["Button"] } },
   "panes": { "board": { "document": "panes/board.json", "focus": 3, "visible": true } },
-  "sounds": { "click": { "file": "sounds/click.ogg", "volume": 0.8 } }
+  "sounds": { "click": { "file": "sounds/click.ogg", "volume": 0.8 } },
+  "npcs": { "greeter": { "name": "Pip", "avatar": "builtin:bo", "at": [2, 0, 12], "prompt": "Talk", "notice": 4 } },
+  "nav": "logic/nav.json"
 }
 ```
 
@@ -46,6 +48,8 @@ Every name (variables, things, timers, states, ...) is letters, digits and `_`, 
 | `panes` | `document` (a `webspace-pane/1` file of the space), `focus` (metres, 0 to 10; 0 = open only on a tap), `visible` (default false) | 2D surfaces showing a document filled in with logic values ([panes.md](panes.md)) |
 | `sounds` | `file` (a file of the space, not in `logic/`), `volume` 0 to 1 | |
 | `portals` | `node` (the portal's OMI_link or `ws:link` node; default: the name), `active` (default true) | Rules close and open them with `portal_state`; `wsd validate` checks the node is a portal of the scene. Apps from v0.3 dim a closed portal and stop it taking anyone through; older apps keep it open |
+| `npcs` | `name`, `avatar` or `model`, `at`, `yaw`, `speed`, `visible`, `prompt`, `range`, `notice`, `look_at_players` | Characters rules walk and voice ([npcs.md](npcs.md)); at most 32 |
+| `nav` | A graph `{points, links}`, or a file in `logic/` with one | Where NPCs walk ([npcs.md](npcs.md#nav)); at most 1,024 points |
 
 At most 64 of each kind, and 32 nodes per thing or light.
 
@@ -111,6 +115,10 @@ A variable's starting value sets its kind: a number, `true`/`false`, text, a lis
 | `state.enter`, `state.exit` | `machine`, `state` | `machine`, `state`, `from` (enter) | |
 | `var.changed` | `var` | `var`, `value`, `old`, `who` for player variables | for player variables |
 | `emit` | `name` (required) | `name`, `value`, `who` when emitted with a player | |
+| `npc.arrived` | `npc` | `npc`, `who` after `npc_lead` | after `npc_lead` |
+| `npc.near`, `npc.far` | `npc` | `npc`, `who` | yes |
+
+`interact` also fires for an NPC with a `prompt` (`target` is its key; the range counts from where it stands now).
 
 When a player leaves, their zone exits run first, then `player.leave`.
 
@@ -158,6 +166,7 @@ Functions:
 | `players_with('answer', '')` | How many players have that value |
 | `ranking('score', 5)` | The top 5 players: a list of `{id, name, value, place}` (ties share a place) |
 | `player_name(id)` | A player's name, or `''` once they left |
+| `npc_at('greeter')` | Where an NPC is now, `[x, y, z]` |
 
 An expression has at most 256 parts and no loops or functions of its own, so every expression is quick. Names are checked when the file loads: a typo such as `player.scroe` is a `wsd validate` problem, not a surprise in a room.
 
@@ -194,6 +203,7 @@ Each action is one object whose first key is the verb.
 | `emit` | `{"emit": "round_over", "value": "round"}` | Fires a custom event that `"when": "emit"` rules with that `name` hear |
 | `each_player` | `{"each_player": [{"add_player": "score", "by": 100}], "if": "player.answer == secret"}` | Runs actions once per player (in join order) for whom `if` holds |
 | `if` | `{"if": "flow", "then": [{"show": "water"}], "else": [{"hide": "water"}]}` | Runs `then` or `else` |
+| `npc_go`, `npc_lead`, `npc_follow`, `npc_wander`, `npc_stop`, `npc_face`, `npc_gesture`, `npc_say`, `npc_show`, `npc_hide`, `npc_teleport`, `npc_avatar` | `{"npc_lead": "greeter", "to": [0, 0, -14], "who": "event.who"}` | Walk, turn, wave and voice an NPC ([npcs.md](npcs.md#rules)) |
 
 Targets that name a player (`who`, `to`) take a player id, usually `event.who` or `player.id`; a player who has left is skipped quietly.
 
@@ -268,6 +278,8 @@ Logic is bounded so a mistake (or a hostile space) cannot slow the server.
 | List items | 256 | The action fails |
 | Pane data | 32 keys, 8 KB | The action fails |
 | Toasts and chat lines | 4 a second, bursts of 8 | Extra ones are dropped |
+| NPCs, nav points, nav links | 32, 1 024, 8 192 | Refused |
+| `npc_say` text | 160 characters | The action fails |
 
 A paused room keeps its state and ignores input; other rooms and the server carry on. A bad `rules.json` turns logic off for that space (and `wsd validate` names every problem); the space itself still loads.
 
@@ -318,6 +330,7 @@ The app downloads `logic.json` with the space (from the same origin as `space.js
 | `clock` | Moves only the wall clock (`now()`, `today()`, saved timers) by that many seconds: `{"clock": 86400}` is the next day. Before a `restart` it is time the server was off |
 | `restart` | `{"restart": true}`: the server stops (everyone leaves, saved data is written) and starts again; players `join` again |
 | `instance` | `{"instance": 2}`: later joins go to room instance 2 (opened when new); instances share saved room variables |
+| `wait_arrive` (+ `max`) | `{"wait_arrive": "greeter"}`: advances the clock until that NPC's walk ends (fails after `max` seconds, default 60) |
 | `expect` (+ `who`) | Each key is an expression, each value the JSON it must equal; `saved.coins` and `saved.alice.coins` read what the store holds (after writing) |
 | `note` | Prints a line |
 
@@ -339,6 +352,7 @@ A game that must not give its answers away (a quiz, a hidden object) keeps them 
 ## See also
 
 - [panes.md](panes.md): 2D panes that show logic's values and send its button presses
+- [npcs.md](npcs.md): characters that rules walk and voice
 - [realtime.md](realtime.md#space-logic-protocol-v3): how a room sends logic's state to apps
 - [compatibility.md](compatibility.md#spaces-with-logic-need-wsd-02): why logic needs wsd 0.2
 - [samples/quiz](../samples/quiz/README.md): a whole game written this way

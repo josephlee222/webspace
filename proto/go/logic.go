@@ -77,6 +77,24 @@ type LogicPortal struct {
 	Active bool
 }
 
+// LogicNpc is an NPC's state (version 4): where it stands or its route
+// start, the route it walks from RouteStartUS at Speed, and its latest
+// gesture and line.
+type LogicNpc struct {
+	Name           string
+	Visible        bool
+	Avatar         string
+	Pos            [3]float32
+	Yaw            float32
+	Route          [][3]float32
+	RouteStartUS   uint64
+	Speed          float32
+	Gesture        string
+	GestureStartUS uint64
+	Say            string
+	SayStartUS     uint64
+}
+
 // LogicState is a LogicState table.
 type LogicState struct {
 	Full     bool
@@ -90,6 +108,7 @@ type LogicState struct {
 	Panes    []LogicPane
 	Paused   bool
 	Portals  []LogicPortal // version 4
+	Npcs     []LogicNpc    // version 4
 }
 
 // LogicEffect is a LogicEffect table.
@@ -279,6 +298,39 @@ func EncodeLogicState(b *flatbuffers.Builder, s LogicState) []byte {
 		}
 		portals = offsets(b, offs)
 	}
+	var npcs flatbuffers.UOffsetT
+	if len(s.Npcs) > 0 {
+		offs := make([]flatbuffers.UOffsetT, len(s.Npcs))
+		for i, n := range s.Npcs {
+			name, avatar := b.CreateString(n.Name), b.CreateString(n.Avatar)
+			gesture, say := b.CreateString(n.Gesture), b.CreateString(n.Say)
+			var route flatbuffers.UOffsetT
+			if len(n.Route) > 0 {
+				wsproto.LogicNpcStartRouteVector(b, len(n.Route))
+				for k := len(n.Route) - 1; k >= 0; k-- {
+					wsproto.CreateVec3(b, n.Route[k][0], n.Route[k][1], n.Route[k][2])
+				}
+				route = b.EndVector(len(n.Route))
+			}
+			wsproto.LogicNpcStart(b)
+			wsproto.LogicNpcAddName(b, name)
+			wsproto.LogicNpcAddVisible(b, n.Visible)
+			wsproto.LogicNpcAddAvatar(b, avatar)
+			wsproto.LogicNpcAddPos(b, wsproto.CreateVec3(b, n.Pos[0], n.Pos[1], n.Pos[2]))
+			wsproto.LogicNpcAddYaw(b, n.Yaw)
+			if route != 0 {
+				wsproto.LogicNpcAddRoute(b, route)
+			}
+			wsproto.LogicNpcAddRouteStartUs(b, n.RouteStartUS)
+			wsproto.LogicNpcAddSpeed(b, n.Speed)
+			wsproto.LogicNpcAddGesture(b, gesture)
+			wsproto.LogicNpcAddGestureStartUs(b, n.GestureStartUS)
+			wsproto.LogicNpcAddSay(b, say)
+			wsproto.LogicNpcAddSayStartUs(b, n.SayStartUS)
+			offs[i] = wsproto.LogicNpcEnd(b)
+		}
+		npcs = offsets(b, offs)
+	}
 	wsproto.LogicStateStart(b)
 	wsproto.LogicStateAddFull(b, s.Full)
 	add := func(off flatbuffers.UOffsetT, f func(*flatbuffers.Builder, flatbuffers.UOffsetT)) {
@@ -295,6 +347,7 @@ func EncodeLogicState(b *flatbuffers.Builder, s LogicState) []byte {
 	add(lights, wsproto.LogicStateAddLights)
 	add(panes, wsproto.LogicStateAddPanes)
 	add(portals, wsproto.LogicStateAddPortals)
+	add(npcs, wsproto.LogicStateAddNpcs)
 	wsproto.LogicStateAddPaused(b, s.Paused)
 	return finish(b, wsproto.MessageLogicState, wsproto.LogicStateEnd(b))
 }
@@ -372,6 +425,24 @@ func ReadLogicState(env *wsproto.Envelope) (LogicState, bool) {
 		if s.Portals(&pt, i) {
 			out.Portals = append(out.Portals, LogicPortal{Name: string(pt.Name()), Active: pt.Active()})
 		}
+	}
+	var np wsproto.LogicNpc
+	for i := range s.NpcsLength() {
+		if !s.Npcs(&np, i) {
+			continue
+		}
+		x := LogicNpc{Name: string(np.Name()), Visible: np.Visible(), Avatar: string(np.Avatar()), Yaw: np.Yaw(),
+			RouteStartUS: np.RouteStartUs(), Speed: np.Speed(), Gesture: string(np.Gesture()),
+			GestureStartUS: np.GestureStartUs(), Say: string(np.Say()), SayStartUS: np.SayStartUs()}
+		if np.Pos(&v) != nil {
+			x.Pos = [3]float32{v.X(), v.Y(), v.Z()}
+		}
+		for k := range np.RouteLength() {
+			if np.Route(&v, k) {
+				x.Route = append(x.Route, [3]float32{v.X(), v.Y(), v.Z()})
+			}
+		}
+		out.Npcs = append(out.Npcs, x)
 	}
 	return out, true
 }

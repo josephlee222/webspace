@@ -1,6 +1,7 @@
 package space
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -10,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/josephlee222/webspace/server/internal/gltfstat"
 	"github.com/josephlee222/webspace/server/internal/logic"
 )
 
@@ -24,6 +26,46 @@ func checkLogic(root *os.Root, m *Manifest, rep *Report) {
 		rep.Notes = append(rep.Notes, "logic: "+p.Summary())
 		checkPanes(root, p, rep)
 		checkPortals(p, rep)
+		checkNpcFiles(root, p, rep)
+	}
+}
+
+// checkNpcFiles reads the avatar and model files NPCs name, against the
+// app's avatar budget (a phone draws up to 16 of them).
+func checkNpcFiles(root *os.Root, p *logic.Program, rep *Report) {
+	for _, name := range sortedNames(p.Public.Npcs) {
+		d := p.Public.Npcs[name]
+		file, model := d.Avatar, false
+		if d.Model != "" {
+			file, model = d.Model, true
+		}
+		if file == "" || strings.HasPrefix(file, "builtin:") {
+			continue
+		}
+		label := fmt.Sprintf("logic: npcs.%s %q", name, file)
+		data, err := readLimited(root, file, gltfstat.DefaultAvatarBudget.Bytes)
+		if err != nil {
+			rep.addf("%s: %v", label, err)
+			continue
+		}
+		st, err := gltfstat.ReadAvatar(bytes.NewReader(data), int64(len(data)), gltfstat.DefaultAvatarBudget)
+		if err != nil {
+			rep.addf("%s: %v", label, err)
+			continue
+		}
+		problem := st.Problem()
+		if model && !st.Skinned {
+			problem = "" // a creature may move by node animation alone
+			if over := st.Over(); len(over) > 0 {
+				problem = fmt.Sprintf("%s is %d, limit %d", over[0].Key, over[0].Value, over[0].Limit)
+			}
+		}
+		if problem != "" {
+			rep.addf("%s: %s", label, problem)
+		}
+	}
+	if n := p.NavPoints(); n > 0 {
+		rep.Notes = append(rep.Notes, fmt.Sprintf("logic: nav graph of %d points", n))
 	}
 }
 

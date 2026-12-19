@@ -37,6 +37,10 @@ type Step struct {
 	Value    string      `json:"value,omitempty"`
 	Who      string      `json:"who,omitempty"`
 	Wait     float64     `json:"wait,omitempty"` // seconds
+	// WaitArrive ticks until the NPC stops walking (at most Max seconds,
+	// default 60; still walking then is a failure).
+	WaitArrive string  `json:"wait_arrive,omitempty"`
+	Max        float64 `json:"max,omitempty"`
 	// Restart stops the server (everyone leaves, saved data is written)
 	// and starts it again; players join again by name.
 	Restart bool `json:"restart,omitempty"`
@@ -312,12 +316,42 @@ func (r *runner) step(st Step) (string, error) {
 			r.tickAll()
 		}
 		return fmt.Sprintf("wait %gs (now %s)", st.Wait, fmtMs(r.now)), nil
+	case st.WaitArrive != "":
+		return r.waitArrive(st)
 	case st.Expect != nil:
 		return r.expect(st)
 	case st.Note != "":
 		return "note: " + st.Note, nil
 	}
-	return "", errors.New("step does nothing (join, leave, move, interact, press, wait, clock, restart, instance, expect or note)")
+	return "", errors.New("step does nothing (join, leave, move, interact, press, wait, wait_arrive, clock, restart, " +
+		"instance, expect or note)")
+}
+
+// waitArrive ticks the rooms until the current instance's NPC stands still.
+func (r *runner) waitArrive(st Step) (string, error) {
+	limit := st.Max
+	if limit <= 0 {
+		limit = 60
+	}
+	start := r.now
+	end := r.now + time.Duration(limit*float64(time.Second))
+	for {
+		busy, ok := r.e.NpcBusy(st.WaitArrive)
+		if !ok {
+			return "", fmt.Errorf("wait_arrive: no NPC %q", st.WaitArrive)
+		}
+		if !busy {
+			break
+		}
+		if r.now >= end {
+			r.failures++
+			r.lines = append(r.lines, fmt.Sprintf("FAIL wait_arrive %s: still on its way after %gs", st.WaitArrive, limit))
+			break
+		}
+		r.now = min(r.now+r.tick, end)
+		r.tickAll()
+	}
+	return fmt.Sprintf("wait_arrive %s (%s, now %s)", st.WaitArrive, fmtMs(r.now-start), fmtMs(r.now)), nil
 }
 
 func (r *runner) expect(st Step) (string, error) {
@@ -517,6 +551,21 @@ func flattenEngine(e *Engine) map[string]string {
 	}
 	for n, pt := range e.portals {
 		out["portal."+n] = js(pt)
+	}
+	for _, x := range e.npcOrder {
+		pos, _, _, _ := x.at(e.now)
+		doing := x.mode.String()
+		if x.held {
+			doing += ", waiting"
+		} else if x.walking() {
+			doing += ", walking"
+		}
+		line := fmt.Sprintf("%s at %s (%s)", map[bool]string{true: "shown", false: "hidden"}[x.st.Visible],
+			vec(roundVec(pos)), doing)
+		if x.st.Say != "" {
+			line += fmt.Sprintf(" says %q", x.st.Say)
+		}
+		out["npc."+x.name] = line
 	}
 	if e.paused != "" {
 		out["paused"] = e.paused

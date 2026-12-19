@@ -1,0 +1,8 @@
+{
+  "format": "webspace-logic/1",
+  "npcs": {
+    "greeter": {"name": "Pip", "avatar": "builtin:bo", "at": [0, 0, 0], "yaw": 180, "prompt": "Talk", "notice": 4},
+    "hen": {"model": "models/hen.glb", "at": [6, 0, 6], "speed": 1}
+  },
+  "nav": "logic/nav.json"
+}

@@ -38,6 +38,12 @@ func goldenLogicState() LogicState {
 func goldenLogicStateV4() LogicState {
 	s := goldenLogicState()
 	s.Portals = []LogicPortal{{Name: "gallery_gate", Active: false}, {Name: "farm_gate", Active: true}}
+	s.Npcs = []LogicNpc{
+		{Name: "mabel", Visible: true, Avatar: "builtin:farmer", Pos: [3]float32{1, 0, 2}, Yaw: -90,
+			Route: [][3]float32{{1, 0, 6}, {5, 0, 6}}, RouteStartUS: 1_700_000_000_000_000, Speed: 1.4,
+			Gesture: "wave", GestureStartUS: 1_700_000_000_500_000, Say: "Hello!", SayStartUS: 1_700_000_000_500_000},
+		{Name: "hen", Pos: [3]float32{9, 0, 9}},
+	}
 	return s
 }
 

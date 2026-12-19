@@ -19,9 +19,10 @@ go run . -url ... -n 100 -d 60s -max-kbps 25 -min-hz 19 -pid <wsd pid> -max-core
 | `-max-logic-kbps` | fail when a bot receives more logic traffic (LogicState, LogicEffect) or none at all |
 | `-json` | machine-readable report |
 
-Bots speak protocol 3. `testdata/logicroom` is the logic room CI uses. Its
-scene is an empty glTF that `testdata/make_scene.py` writes (`.glb` files are
-Git LFS, so it is not committed):
+Bots speak protocol 4. `testdata/logicroom` is the logic room CI uses, and
+`testdata/npcroom` its NPC room (16 NPCs wandering, walking and greeting, no
+presses needed). Their scene is an empty glTF that `testdata/make_scene.py`
+writes (`.glb` files are Git LFS, so it is not committed):
 
 ```
 python3 testdata/make_scene.py testdata/logicroom/scene.glb

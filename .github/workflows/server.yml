@@ -88,7 +88,7 @@ jobs:
           python3 tools/build.py server
           cp build/wsd/wsd "$RUNNER_TEMP/wsd"
           go build -o "$RUNNER_TEMP/loadbot" ./tools/loadbot
-          for room in room logicroom; do
+          for room in room logicroom npcroom; do
             python3 tools/loadbot/testdata/make_scene.py "tools/loadbot/testdata/$room/scene.glb"
           done
       - name: Run 100 bots for 60 s (sharing 10 custom avatars)
@@ -138,9 +138,29 @@ jobs:
             -press 'pane_button:vote:choice:a|b|c' -press-hz 0.5 \
             -pid "$(pgrep -f "$RUNNER_TEMP/wsd serve --config $RUNNER_TEMP/wsd-logic.toml")" \
             -max-kbps 25 -min-hz 19 -max-cores 1.0 -max-logic-kbps 2 | tee -a "$GITHUB_STEP_SUMMARY"
+      # NPCs (v0.3 M17): 16 of them wandering, walking and greeting (face,
+      # wave, a line) among the same 100 bots; routes go out once per walk.
+      - name: Run 100 bots for 30 s with 16 NPCs
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/wsd-npc.toml" <<EOF
+          listen = "127.0.0.1:8082"
+          data_dir = "$GITHUB_WORKSPACE/tools/loadbot/testdata"
+          [realtime]
+          max_conns_per_ip = 200
+          [[space]]
+          path = "/npcroom"
+          dir = "npcroom"
+          max_users = 128
+          EOF
+          GOMAXPROCS=2 "$RUNNER_TEMP/wsd" serve --config "$RUNNER_TEMP/wsd-npc.toml" > wsd-npc.log 2>&1 &
+          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8082/npcroom/space.json > /dev/null && break; sleep 0.5; done
+          "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8082/npcroom -n 100 -d 30s \
+            -pid "$(pgrep -f "$RUNNER_TEMP/wsd serve --config $RUNNER_TEMP/wsd-npc.toml")" \
+            -max-kbps 25 -min-hz 19 -max-cores 1.0 -max-logic-kbps 2 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Server log
         if: always()
-        run: tail -n 50 wsd.log wsd-logic.log || true
+        run: tail -n 50 wsd.log wsd-logic.log wsd-npc.log || true
 
   build:
     name: Cross-compile wsd (6 OS/arch targets)

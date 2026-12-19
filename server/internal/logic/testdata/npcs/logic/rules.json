@@ -1,0 +1,20 @@
+{
+  "format": "webspace-rules/1",
+  "player_vars": {"greeted": false},
+  "rules": [
+    {"when": "npc.near", "npc": "greeter", "if": "not player.greeted", "do": [
+      {"set_player": "greeted", "to": true},
+      {"npc_face": "greeter"},
+      {"npc_gesture": "greeter", "name": "wave"},
+      {"npc_say": "greeter", "text": "Hello, {{player.name}}! Follow me to the gate."}
+    ]},
+    {"when": "interact", "target": "greeter", "do": [
+      {"npc_lead": "greeter", "to": [8, 0, 8]}
+    ]},
+    {"when": "npc.arrived", "npc": "greeter", "do": [
+      {"npc_say": "greeter", "text": "Here we are, {{player_name(event.who)}}."},
+      {"npc_face": "greeter", "who": "event.who"}
+    ]},
+    {"when": "room.start", "do": [{"npc_wander": "hen", "radius": 2}]}
+  ]
+}

@@ -42,6 +42,7 @@ const (
 	nPane
 	nSpawn
 	nEmit
+	nNpc
 )
 
 type param struct {
@@ -107,6 +108,7 @@ type action struct {
 	text    string // color, animation name, portal url
 	loop    bool
 	data    []dataKV
+	num     *expr.Expr // an NPC action's speed, gap, radius or yaw
 	cond    *expr.Expr
 	kids    []*action
 	elses   []*action
@@ -199,7 +201,7 @@ func (c *compiler) action(label string, a Action, ctx ctxInfo) *action {
 		pl := label + "." + k
 		switch k {
 		case "to":
-			if verb == "move" {
+			if verb == "move" || strings.HasPrefix(verb, "npc_") {
 				out.vec = c.vec(pl, raw, ctx)
 			} else if verb == "set" || verb == "set_player" || verb == "set_at" || verb == "set_at_player" {
 				out.val = c.value(pl, raw, ctx)
@@ -216,6 +218,12 @@ func (c *compiler) action(label string, a Action, ctx ctxInfo) *action {
 			out.val = c.value(pl, raw, ctx)
 		case "seconds":
 			out.secs = c.value(pl, raw, ctx)
+		case "speed", "gap", "radius", "yaw":
+			out.num = c.value(pl, raw, ctx)
+		case "text":
+			out.tmpl = c.templ(pl, raw, ctx)
+		case "avatar":
+			out.text = c.str(pl, raw)
 		case "energy":
 			out.energy = c.value(pl, raw, ctx)
 		case "machine":
@@ -252,6 +260,11 @@ func (c *compiler) action(label string, a Action, ctx ctxInfo) *action {
 		out.kids = c.list(label+"."+verb, raw, inner)
 	}
 	c.checkTarget(label, verb, spec.name, out, ctx)
+	if spec.name == nNpc && out.name != "" {
+		if _, ok := c.p.Public.Npcs[out.name]; ok {
+			c.checkNpcAction(label, out, a, ctx)
+		}
+	}
 	if verb == "portal" {
 		checkPortal(c.ps, label, out.text)
 	}
@@ -310,6 +323,9 @@ func (c *compiler) checkTarget(label, verb string, kind nkind, a *action, ctx ct
 		if (verb == "teleport") && a.who == nil && !ctx.player {
 			c.ps.addf("%s: teleport has no player here; give \"who\"", label)
 		}
+	case nNpc:
+		_, ok = pub.Npcs[n]
+		what = "an NPC in logic.json"
 	case nEmit:
 		ok = c.p.emits[n]
 		what = "an event some rule listens for (when: emit, name: ...)"

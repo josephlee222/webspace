@@ -16,8 +16,8 @@ import (
 const LogicProtocol = uint16(wsproto.ProtocolVersionV3)
 
 // PortalProtocol is the first version told about closed portals (v0.3
-// M16); version 3 apps get the same logic without them and keep every
-// portal open.
+// M16) and NPCs (M17); version 3 apps get the same logic without them:
+// every portal stays open and NPCs are not there.
 const PortalProtocol = uint16(4)
 
 // LogicInput rate per client (M10.7), like chat: a press a tick at most,
@@ -160,7 +160,7 @@ func (r *Room) sendFullLogic(c *Client) bool {
 	}
 	st := r.toProto(r.engine.Full(c.id), c.id)
 	if c.Protocol < PortalProtocol {
-		st.Portals = nil
+		st.Portals, st.Npcs = nil, nil
 	}
 	st.Full = true
 	st.Paused = r.engine.Paused() != ""
@@ -211,13 +211,13 @@ func (r *Room) sendChanges(ch *logic.Changes) {
 	if !ch.Empty() || public.Paused {
 		shared = copyFrame(protogo.EncodeLogicState(r.b, public))
 	}
-	// Version 3 apps: the same without portals (nothing at all if only
-	// portals changed).
+	// Version 3 apps: the same without portals and NPCs (nothing at all if
+	// only those changed).
 	old, oldShared := public, shared
-	if len(public.Portals) > 0 {
-		old.Portals = nil
+	if len(public.Portals)+len(public.Npcs) > 0 {
+		old.Portals, old.Npcs = nil, nil
 		rest := *ch
-		rest.Portals = nil
+		rest.Portals, rest.Npcs = nil, nil
 		oldShared = nil
 		if !rest.Empty() || old.Paused {
 			oldShared = copyFrame(protogo.EncodeLogicState(r.b, old))
@@ -371,5 +371,29 @@ func (r *Room) toProto(ch *logic.Changes, forID uint32) protogo.LogicState {
 	for _, n := range sortedKeys(ch.Portals) {
 		st.Portals = append(st.Portals, protogo.LogicPortal{Name: n, Active: ch.Portals[n].Active})
 	}
+	for _, n := range sortedKeys(ch.Npcs) {
+		st.Npcs = append(st.Npcs, r.npcProto(n, ch.Npcs[n]))
+	}
 	return st
+}
+
+func vec32(v [3]float64) [3]float32 { return [3]float32{float32(v[0]), float32(v[1]), float32(v[2])} }
+
+// npcProto is an NPC on the wire: room-clock times become server time.
+func (r *Room) npcProto(name string, x logic.NpcState) protogo.LogicNpc {
+	out := protogo.LogicNpc{Name: name, Visible: x.Visible, Avatar: x.Avatar, Pos: vec32(x.Pos), Yaw: float32(x.Yaw),
+		Speed: float32(x.Speed), Gesture: x.Gesture, Say: x.Say}
+	for _, p := range x.Route {
+		out.Route = append(out.Route, vec32(p))
+	}
+	if len(x.Route) > 0 {
+		out.RouteStartUS = r.serverUS(x.RouteStartMs)
+	}
+	if x.Gesture != "" {
+		out.GestureStartUS = r.serverUS(x.GestureStartMs)
+	}
+	if x.Say != "" {
+		out.SayStartUS = r.serverUS(x.SayStartMs)
+	}
+	return out
 }

@@ -123,6 +123,17 @@ TEST_CASE("Go-encoded version 4 LogicState decodes in C++", "[proto][golden]") {
     CHECK(s->portals()->Get(0)->name()->str() == "gallery_gate");
     CHECK_FALSE(s->portals()->Get(0)->active());
     CHECK(s->portals()->Get(1)->active());
+    REQUIRE(s->npcs()->size() == 2);
+    const auto* mabel = s->npcs()->Get(0);
+    CHECK(mabel->name()->str() == "mabel");
+    CHECK(mabel->avatar()->str() == "builtin:farmer");
+    CHECK(mabel->yaw() == -90.0f);
+    REQUIRE(mabel->route()->size() == 2);
+    CHECK(mabel->route()->Get(1)->x() == 5.0f);
+    CHECK(mabel->route_start_us() == 1700000000000000ULL);
+    CHECK(mabel->say()->str() == "Hello!");
+    CHECK_FALSE(s->npcs()->Get(1)->visible());
+    CHECK(s->npcs()->Get(1)->route() == nullptr);
 }
 
 TEST_CASE("Input and Snapshot round-trip in C++", "[proto]") {

@@ -26,6 +26,9 @@ from pathlib import Path
 from gltfgen import GLB, Mesh, pack_glb, r, yaw_quat
 import portalstyle
 
+NAV_FILE = "logic/nav.json"  # the server reads it; apps never download it
+NPC_FIELDS = ("title", "avatar", "model", "speed", "prompt", "range", "notice", "look_at_players", "visible")
+
 # name: (base colour RGBA, metallic, roughness, texture name or None, emissive RGB or None)
 Material = tuple
 
@@ -59,6 +62,11 @@ class SpaceScene:
         self.interactables: list[dict] = []  # interactable(): {"name", "at", "range", "prompt", "nodes"}
         self.logic_files: dict[str, bytes] = {}
         self.panes: list[dict] = []  # pane(): {"name", "t", "yaw", "pitch", "size"}
+        # NPCs (v0.3 M17): npc() places them; `nav` is None, "auto" (made
+        # from the colliders by navgen.py) or a graph {"points", "links"};
+        # either way it goes to logic/nav.json, which the server keeps.
+        self.npcs: list[dict] = []
+        self.nav: str | dict | None = None
 
     def build(self) -> None:
         raise NotImplementedError
@@ -150,8 +158,28 @@ class SpaceScene:
         self.panes.append({"name": name, "t": [r(float(v)) for v in position], "yaw": float(yaw),
                            "pitch": float(pitch), "size": [r(w), r(h)]})
 
+    def npc(self, name: str, position, yaw: float = 0.0, **settings) -> None:
+        """A character the room walks (docs/npcs.md): `name` is its logic
+        name; settings are logic.json's npc fields (title -> "name",
+        avatar or model, speed, prompt, range, notice, look_at_players,
+        visible)."""
+        unknown = set(settings) - set(NPC_FIELDS)
+        if unknown:
+            raise ValueError(f"npc {name}: unknown setting {sorted(unknown)[0]!r}")
+        self.npcs.append({"name": name, "t": [r(float(v)) for v in position], "yaw": float(yaw), **settings})
+
+    def nav_text(self) -> str:
+        """logic/nav.json for `nav` ("" without one)."""
+        import navgen
+        if self.nav is None:
+            return ""
+        if self.nav == "auto":
+            starts = [s["t"] for s in self.spawns] + [n["t"] for n in self.npcs]
+            return navgen.dumps(navgen.generate(self.colliders, self.hulls, starts))
+        return navgen.dumps(self.nav)
+
     def has_logic(self) -> bool:
-        return bool(self.logic or self.zones or self.interactables)
+        return bool(self.logic or self.zones or self.interactables or self.npcs or self.nav is not None)
 
     def logic_document(self) -> dict:
         """logic.json ("webspace-logic/1") from the parts above."""
@@ -173,9 +201,32 @@ class SpaceScene:
                     e["nodes"] = it["nodes"]
                 items[it["name"]] = e
             doc["interactables"] = items
-        for key in ("panes", "sounds"):
+        for key in ("panes", "sounds", "portals"):
             if self.logic.get(key):
                 doc[key] = self.logic[key]
+        if self.npcs:
+            items = {}
+            for n in self.npcs:
+                e = {"name": n["title"]} if n.get("title") else {}
+                for k in ("avatar", "model"):
+                    if n.get(k):
+                        e[k] = n[k]
+                e["at"] = n["t"]
+                if n["yaw"]:
+                    e["yaw"] = r(n["yaw"])
+                for k in ("speed", "range", "notice"):
+                    if n.get(k) is not None:
+                        e[k] = r(float(n[k]))
+                if n.get("prompt"):
+                    e["prompt"] = n["prompt"]
+                if n.get("visible") is False:
+                    e["visible"] = False
+                if n.get("look_at_players"):
+                    e["look_at_players"] = True
+                items[n["name"]] = e
+            doc["npcs"] = items
+        if self.nav is not None:
+            doc["nav"] = NAV_FILE
         return doc
 
     # lights -----------------------------------------------------------------
@@ -536,6 +587,8 @@ def write_space(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tupl
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "scene.glb").write_bytes(glb)
     files = dict(scene.logic_files)
+    if scene.nav is not None:
+        files[NAV_FILE] = scene.nav_text().encode()
     if logic_text:
         files[m["logic"]] = logic_text.encode()
     stale = []
@@ -562,5 +615,8 @@ def write_space(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tupl
           f"{len(glb)} bytes, sha256 {hashlib.sha256(glb).hexdigest()[:12]}")
     if logic_text:
         print(f"  logic: {len(scene.props)} props, {len(scene.zones)} zones, {len(scene.interactables)} interactables, "
-              f"{len(scene.logic_files)} files")
+              f"{len(scene.npcs)} npcs, {len(scene.logic_files)} files")
+    if scene.nav is not None:
+        graph = json.loads(files[NAV_FILE])
+        print(f"  nav: {len(graph['points'])} points, {len(graph['links'])} links ({NAV_FILE})")
     return 0

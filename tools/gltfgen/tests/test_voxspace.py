@@ -162,7 +162,7 @@ class FormatTest(unittest.TestCase):
 
     def test_errors_name_the_field(self):
         for change, message in (
-                (lambda d: d.update(version=6), "version 6"),
+                (lambda d: d.update(version=7), "version 7"),
                 (lambda d: d["layers"][0].update(file="../x.vox"), r"layers\[0\]\.file"),
                 (lambda d: d["layers"][0].update(collide="yes"), "collide"),
                 (lambda d: d["layers"][0]["bounds"].update(hi=[4, 0, 4]), "above"),
@@ -212,7 +212,12 @@ def small_scene() -> tuple[SpaceScene, dict]:
     s.interactable("press", (2, 0.5, -1), 2.0, "Press", ["Button"])
     s.pane("board", (0, 1.5, -3.9), (2, 1.125), pitch=5.0)  # v0.2 M11.2
     s.logic = {"things": {"button": {"nodes": ["Button"]}}, "sounds": {"click": {"file": "sounds/click.wav"}},
-               "panes": {"board": {"document": "panes/board.json", "focus": 2}}}
+               "panes": {"board": {"document": "panes/board.json", "focus": 2}},
+               "portals": {"door": {"node": "door"}}}
+    s.npc("pip", (1.5, 0, 2.5), 180.0, title="Pip", avatar="builtin:bo", prompt="Talk", notice=4.0,
+          look_at_players=True)  # v0.3 M17.6
+    s.npc("hen", (-2, 0, 2), model="models/hen.glb", speed=1.0)
+    s.nav = "auto"
     s.logic_files = {"logic/rules.json": b'{"format": "webspace-rules/1"}\n', "sounds/click.wav": b"RIFF0000WAVE",
                      "panes/board.json": b'{"format": "webspace-pane/1", "blocks": [{"heading": "Hi"}]}\n'}
     return s, {"title": "Small", "description": "test", "spawn": "start", "environment": {"gravity": -9.81}}
@@ -282,6 +287,42 @@ class FormatTwoTest(unittest.TestCase):
             doc = FormatTest().minimal()
             doc["portals"] = [{"name": "p", "uri": "../x", "position": [0, 0, 0], "style": bad}]
             with self.subTest(message=message), self.assertRaisesRegex(VoxSpaceError, message):
+                check(doc)
+
+    def test_npcs_and_nav_need_version_6_and_valid_values(self):
+        doc = FormatTest().minimal()
+        doc["npcs"] = [{"name": "pip", "position": [0, 0, 0], "title": "Pip", "avatar": "builtin:bo",
+                        "speed": 2, "notice": 4, "look_at_players": True}]
+        doc["nav"] = "auto"
+        self.assertIs(check(doc), doc)
+        doc["nav"] = {"points": [[0, 0, 0], [4, 0, 0]], "links": [[0, 1]]}
+        self.assertIs(check(doc), doc, "a graph by hand")
+        doc["version"] = 5
+        with self.assertRaisesRegex(VoxSpaceError, "npcs needs voxspace.json version 6"):
+            check(doc)
+        for change, message in (
+                (lambda n: n.update(name="a b"), r"npcs\[0\]\.name"),
+                (lambda n: n.update(model="m.glb"), "not both"),
+                (lambda n: n.update(avatar="../x.vrm"), "avatar"),
+                (lambda n: n.update(avatar="builtin:Big One"), "avatar"),
+                (lambda n: n.update(speed=9), "speed"),
+                (lambda n: n.update(prompt="x" * 41), "prompt"),
+                (lambda n: n.update(look_at_players="yes"), "look_at_players"),
+                (lambda n: n.update(walk=1), "unknown key 'walk'")):
+            doc = FormatTest().minimal()
+            doc["npcs"] = [{"name": "pip", "position": [0, 0, 0], "avatar": "builtin:bo"}]
+            change(doc["npcs"][0])
+            with self.subTest(message=message), self.assertRaisesRegex(VoxSpaceError, message):
+                check(doc)
+        doc = FormatTest().minimal()
+        doc["interactables"] = [{"name": "pip", "position": [0, 0, 0]}]
+        doc["npcs"] = [{"name": "pip", "position": [0, 0, 0]}]
+        with self.assertRaisesRegex(VoxSpaceError, "used twice"):
+            check(doc)
+        for nav in ("yes", {"points": [[0, 0]], "links": []}, {"points": [[0, 0, 0]], "links": [[0, 0]]}):
+            doc = FormatTest().minimal()
+            doc["nav"] = nav
+            with self.subTest(nav=nav), self.assertRaisesRegex(VoxSpaceError, "nav"):
                 check(doc)
 
     def test_portal_style_round_trips_through_the_scene(self):
@@ -415,6 +456,15 @@ class BuildTest(unittest.TestCase):
             self.assertEqual(pane["extensions"]["WS_pane"], {"pane": "board", "size": [2, 1.125]})
             self.assertIn("WS_pane", gltf["extensionsUsed"])
             self.assertEqual(logic["panes"], {"board": {"document": "panes/board.json", "focus": 2}})
+            self.assertEqual(logic["portals"], {"door": {"node": "door"}})
+            self.assertEqual(logic["npcs"]["pip"], {"name": "Pip", "avatar": "builtin:bo", "at": [1.5, 0, 2.5],
+                                                    "yaw": 180, "prompt": "Talk", "notice": 4,
+                                                    "look_at_players": True})
+            self.assertEqual(logic["npcs"]["hen"], {"model": "models/hen.glb", "at": [-2, 0, 2], "speed": 1})
+            self.assertEqual(logic["nav"], "logic/nav.json")
+            nav = json.loads((folder / "logic" / "nav.json").read_text(encoding="utf-8"))
+            self.assertGreater(len(nav["points"]), 3, "the floor round the block has points")
+            self.assertTrue(all(abs(p[1]) < 0.01 for p in nav["points"]), "on the grass, not on the block")
             self.assertEqual(m["scene"]["url"], "scene.glb")
             self.assertEqual(quiet(build, folder, True), 0, "--check passes right after a build")
             (folder / SOURCE).write_text((folder / SOURCE).read_text(encoding="utf-8").replace('"Small"', '"Big"'),

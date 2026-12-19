@@ -1,0 +1,35 @@
+{
+  "format": "webspace-rules/1",
+  "rules": [
+    {"when": "room.start", "do": [
+      {"npc_wander": "wander01", "radius": 10},
+      {"npc_wander": "wander02", "radius": 10},
+      {"npc_wander": "wander03", "radius": 10},
+      {"npc_wander": "wander04", "radius": 10},
+      {"npc_wander": "wander05", "radius": 10},
+      {"npc_wander": "wander06", "radius": 10},
+      {"npc_wander": "wander07", "radius": 10},
+      {"npc_wander": "wander08", "radius": 10},
+      {"npc_go": "walker09", "to": [0, 0, 0]},
+      {"npc_go": "walker10", "to": [0, 0, 0]},
+      {"npc_go": "walker11", "to": [0, 0, 0]},
+      {"npc_go": "walker12", "to": [0, 0, 0]}
+    ]},
+    {"when": "npc.arrived", "npc": "walker09", "do": [{"npc_go": "walker09", "to": ["random(-28, 28)", 0, "random(-28, 28)"]}]},
+    {"when": "npc.arrived", "npc": "walker10", "do": [{"npc_go": "walker10", "to": ["random(-28, 28)", 0, "random(-28, 28)"]}]},
+    {"when": "npc.arrived", "npc": "walker11", "do": [{"npc_go": "walker11", "to": ["random(-28, 28)", 0, "random(-28, 28)"]}]},
+    {"when": "npc.arrived", "npc": "walker12", "do": [{"npc_go": "walker12", "to": ["random(-28, 28)", 0, "random(-28, 28)"]}]},
+    {"when": "npc.near", "npc": "greeter13", "do": [{"npc_face": "greeter13", "who": "event.who"}, {"npc_gesture": "greeter13", "name": "wave"}, {"npc_say": "greeter13", "text": "Hello, {{player.name}}!"}]},
+    {"when": "interact", "target": "greeter13", "do": [{"npc_lead": "greeter13", "to": [0, 0, 0], "who": "event.who"}]},
+    {"when": "npc.arrived", "npc": "greeter13", "do": [{"npc_go": "greeter13", "to": [-0.0, 0, -20.0]}]},
+    {"when": "npc.near", "npc": "greeter14", "do": [{"npc_face": "greeter14", "who": "event.who"}, {"npc_gesture": "greeter14", "name": "wave"}, {"npc_say": "greeter14", "text": "Hello, {{player.name}}!"}]},
+    {"when": "interact", "target": "greeter14", "do": [{"npc_lead": "greeter14", "to": [0, 0, 0], "who": "event.who"}]},
+    {"when": "npc.arrived", "npc": "greeter14", "do": [{"npc_go": "greeter14", "to": [7.65, 0, -18.48]}]},
+    {"when": "npc.near", "npc": "greeter15", "do": [{"npc_face": "greeter15", "who": "event.who"}, {"npc_gesture": "greeter15", "name": "wave"}, {"npc_say": "greeter15", "text": "Hello, {{player.name}}!"}]},
+    {"when": "interact", "target": "greeter15", "do": [{"npc_lead": "greeter15", "to": [0, 0, 0], "who": "event.who"}]},
+    {"when": "npc.arrived", "npc": "greeter15", "do": [{"npc_go": "greeter15", "to": [14.14, 0, -14.14]}]},
+    {"when": "npc.near", "npc": "greeter16", "do": [{"npc_face": "greeter16", "who": "event.who"}, {"npc_gesture": "greeter16", "name": "wave"}, {"npc_say": "greeter16", "text": "Hello, {{player.name}}!"}]},
+    {"when": "interact", "target": "greeter16", "do": [{"npc_lead": "greeter16", "to": [0, 0, 0], "who": "event.who"}]},
+    {"when": "npc.arrived", "npc": "greeter16", "do": [{"npc_go": "greeter16", "to": [18.48, 0, -7.65]}]}
+  ]
+}

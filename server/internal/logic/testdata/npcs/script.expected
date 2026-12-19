@@ -1,0 +1,35 @@
+#0 start
+   npc.greeter = shown at [0, 0, 0] (idle)
+   npc.hen = shown at [6, 0, 6] (wander, walking)
+#1 join ada
+   players.ada.greeted = false
+#2 move ada to [0, 0, -6]
+#3 move ada to [0, 0, -3]
+#4 note: NPCs look around ten times a second
+#5 wait 0.2s (now 0.20s)
+   npc.greeter = shown at [0, 0, 0] (idle) says "Hello, ada! Follow me to the gate."
+   npc.hen = shown at [6.14, 0, 6.14] (wander, walking)
+   players.ada.greeted = true
+#6 expect who=ada
+   pass player.greeted == true
+#7 interact greeter who=ada
+   npc.greeter = shown at [0, 0, 0] (lead, walking) says "Hello, ada! Follow me to the gate."
+#8 note: the greeter cuts across the middle of the square to the gate
+#9 wait 2s (now 2.20s)
+   npc.greeter = shown at [1.98, 0, 1.98] (lead, walking) says "Hello, ada! Follow me to the gate."
+   npc.hen = shown at [7.56, 0, 7.56] (wander, walking)
+#10 move ada to [2, 0, 2]
+#11 wait 2s (now 4.20s)
+   npc.greeter = shown at [3.96, 0, 3.96] (lead, walking) says "Hello, ada! Follow me to the gate."
+   npc.hen = shown at [6.63, 0, 7.98] (wander, walking)
+#12 move ada to [5, 0, 5]
+#13 wait_arrive greeter (4.10s, now 8.30s)
+   npc.greeter = shown at [8, 0, 8] (idle) says "Here we are, ada."
+   npc.hen = shown at [6.14, 0, 7.97] (wander)
+#14 expect
+   pass npc_at('greeter') == [8,0,8]
+#15 wait 5s (now 13.30s)
+   npc.hen = shown at [6.91, 0, 6.91] (wander, walking)
+#16 expect
+   pass npc_at('hen')[1] == 0
+ok

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/josephlee222/webspace/server/internal/logic/expr"
+	"github.com/josephlee222/webspace/server/internal/logic/nav"
 )
 
 // Events rules can listen for, with the filter fields each one takes.
@@ -28,13 +29,16 @@ var eventFilters = map[string][]string{
 	"state.exit":   {"machine", "state"},
 	"var.changed":  {"var"},
 	"emit":         {"name"},
+	"npc.arrived":  {"npc"},
+	"npc.near":     {"npc"},
+	"npc.far":      {"npc"},
 }
 
 // eventFields are the names expressions may read under event.
 var eventFields = map[string]bool{
 	"name": true, "who": true, "value": true, "old": true, "target": true, "zone": true,
 	"pane": true, "button": true, "timer": true, "machine": true, "state": true, "from": true, "var": true,
-	"key": true, "first": true, "away": true,
+	"key": true, "first": true, "away": true, "npc": true,
 }
 
 // Program is a checked logic.json plus logic/rules.json, ready to run in any
@@ -60,6 +64,7 @@ type Program struct {
 	byEvent    map[string][]*rule
 	zones      []zoneDef
 	emits      map[string]bool // custom events some rule listens for
+	nav        *nav.Graph      // nil: NPCs walk straight
 }
 
 type varDef struct {
@@ -143,6 +148,7 @@ func Load(fsys fs.FS, publicPath string) (*Program, []string) {
 	}
 	p := &Program{Public: pub}
 	checkPublic(pub, publicPath, ps)
+	p.loadNav(fsys, publicPath, ps)
 	if rules != nil {
 		p.compileRules(fsys, rules, ps)
 	}
@@ -317,6 +323,7 @@ func checkPublic(p *Public, file string, ps *problems) {
 			ps.addf("%s.volume must be 0 to 1", label)
 		}
 	}
+	checkNpcs(p, file, ps)
 }
 
 // checkRelative requires a plain relative path inside the space that is not
@@ -559,7 +566,8 @@ func (c *compiler) rule(label string, ru Rule) *rule {
 		return nil
 	}
 	set := map[string]string{"target": ru.Target, "zone": ru.Zone, "pane": ru.Pane, "button": ru.Button,
-		"timer": ru.Timer, "machine": ru.Machine, "state": ru.State, "var": ru.Var, "name": ru.Name}
+		"timer": ru.Timer, "machine": ru.Machine, "state": ru.State, "var": ru.Var, "name": ru.Name,
+		"npc": ru.Npc}
 	out := &rule{loc: label, when: ru.When, filters: map[string]string{}}
 	allowed := map[string]bool{}
 	for _, f := range filters {
@@ -578,8 +586,13 @@ func (c *compiler) rule(label string, ru Rule) *rule {
 	}
 	pub := c.p.Public
 	if v := out.filters["target"]; v != "" {
-		if _, ok := pub.Interactables[v]; !ok {
-			c.ps.addf("%s.target %q is not an interactable in logic.json", label, v)
+		if _, ok := pub.Interactables[v]; !ok && pub.Npcs[v].Prompt == "" {
+			c.ps.addf("%s.target %q is not an interactable or an NPC with a prompt in logic.json", label, v)
+		}
+	}
+	if v := out.filters["npc"]; v != "" {
+		if _, ok := pub.Npcs[v]; !ok {
+			c.ps.addf("%s.npc %q is not an NPC in logic.json", label, v)
 		}
 	}
 	if v := out.filters["zone"]; v != "" {
@@ -642,7 +655,7 @@ func (c *compiler) rule(label string, ru Rule) *rule {
 
 // playerEvents carry a player in event.who.
 var playerEvents = map[string]bool{"player.join": true, "player.leave": true, "zone.enter": true,
-	"zone.exit": true, "interact": true, "pane.button": true}
+	"zone.exit": true, "interact": true, "pane.button": true, "npc.near": true, "npc.far": true}
 
 // machineFor resolves an action's or filter's machine name; it may be left
 // out when the rules have one machine.
@@ -742,6 +755,9 @@ func (p *Program) Summary() string {
 	pub := p.Public
 	s := fmt.Sprintf("%d things, %d lights, %d zones, %d interactables, %d panes, %d sounds",
 		len(pub.Things), len(pub.Lights), len(pub.Zones), len(pub.Interactables), len(pub.Panes), len(pub.Sounds))
+	if len(pub.Npcs) > 0 {
+		s += fmt.Sprintf(", %d npcs", len(pub.Npcs))
+	}
 	if len(pub.Portals) > 0 {
 		s += fmt.Sprintf(", %d portals", len(pub.Portals))
 	}

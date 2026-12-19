@@ -202,7 +202,10 @@ runs the 100 bots for 30 s in `tools/loadbot/testdata/logicroom` (a people
 counter zone the bots walk through and a vote pane each bot presses every 2 s
 on average, `-press 'pane_button:vote:choice:a|b|c' -press-hz 0.5`) and fails
 over 2 KB/s of logic per bot (`-max-logic-kbps`). Measured: 1.3 KB/s per bot,
-0.13 cores.
+0.13 cores. A third run puts the bots among 16 NPCs
+(`tools/loadbot/testdata/npcroom`: 8 wandering, 4 walking across the room, 4
+greeting everyone who comes near with a turn, a wave and a line), under the
+same 2 KB/s: measured 0.9 KB/s per bot, since a walk goes out once as a route.
 
 ## Space logic (protocol v3)
 
@@ -210,8 +213,9 @@ Rooms of a space with logic ([logic.md](logic.md)) run its rules in the room
 goroutine, one engine per room instance, ticking with the room (also while it
 is empty, so a game can time out to its lobby). Only clients that speak
 protocol 3 take part; older apps see the space as it starts. Protocol 4 (v0.3)
-adds `LogicState.portals` (rules closing portals); the room leaves it out for
-protocol 3 clients and sends them nothing when only portals changed.
+adds `LogicState.portals` (rules closing portals) and `LogicState.npcs`
+([npcs.md](npcs.md)); the room leaves both out for protocol 3 clients and
+sends them nothing when only those changed.
 
 | Message | Direction | When |
 | --- | --- | --- |
@@ -227,6 +231,12 @@ protocol 3 clients and sends them nothing when only portals changed.
   movement checks); there is no message to claim one.
 - Times (`end_us`, `move_start_us`, `anim_start_us`) are on the server clock
   of `Welcome.server_time_us` and `Pong`, so every app shows the same moment.
+- `LogicNpc{name, visible, avatar, pos, yaw, route, route_start_us, speed,
+  gesture, gesture_start_us, say, say_start_us}` goes out when an NPC starts
+  a walk, stops, turns, gestures or speaks, never per tick: `route` is the
+  whole way (at most 64 points from `pos`) and apps play it at `speed` from
+  `route_start_us`. The room checks routes 10 times a second for visitors in
+  the way and sends a new state only when it stops or walks on.
 - `paused` says the room's logic stopped at a limit; the state stays as it is.
 - A rejoin gets a new full state; a player's variables wait for their key for
   `keep_players_seconds`.

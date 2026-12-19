@@ -70,10 +70,13 @@ every control takes taps over at least 48 dp (`Ui.touch_rect`, so a control draw
 
 - The ⋯ menu and a tap on the title pill open the `address` screen
   (`BrowserShell.open_address_sheet(typing)`): the address field with
-  suggestions and chips for Forward, Reload, Bookmark, Share, Home and
-  Settings. The chips go to `AppCommands.run` like shortcuts
-  (`AddressModel.command`); `BrowserShell` greys out the ones that cannot run
-  (`AddressModel.set_enabled`).
+  suggestions, icon buttons for Forward, Reload, Bookmark, Share, Home and
+  Settings (names in their tooltips) and a close (x) button. On a sheet at
+  least 600 dp wide (a phone held sideways) it is one row, the buttons
+  beside the address, so the world stays in view; narrower, the buttons
+  get a row under the address and its suggestions. The buttons go to
+  `AppCommands.run` like shortcuts (`AddressModel.command`); `BrowserShell`
+  leaves out the ones that cannot run (`AddressModel.set_enabled`).
 - Chat on phones (P1) is a `ChatComposer`: one bar on the on-screen
   keyboard (`Platform.keyboard_height()`) with History, the message field
   with Send, and Close, and the last 3 lines see-through above it. History

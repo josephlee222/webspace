@@ -5,22 +5,31 @@ extends Screen
 ## and the ⋯ button opens it for the commands that do not fit the compact
 ## bar. It covers the top of the screen over a dimmed world, attached to
 ## the top edge and both sides (past the safe area, its contents inside
-## it); Cancel, Back or a tap outside closes it.
+## it); the close (x) button, Back or a tap outside closes it.
+##
+## Kept short so the world stays in view (v0.3, the user's pick of the
+## compact mockups): the commands are icon buttons beside the address on
+## a wide sheet (a phone held sideways), one row, and a row of their own
+## under the address (and its suggestions) on a narrow one.
 ##
 ## Router.open(&"address", {address = "...", typing = true}): with typing
 ## the field takes focus and the keyboard comes up; from ⋯ it does not.
 
 var field: TextField
 var panel: PanelContainer
-## The commands as a grid of icon tiles, three a row (P1); ones that can't
+## The commands as icon buttons (names in their tooltips); ones that can't
 ## run now are left out rather than greyed.
-var chips: GridContainer
+var chips: HBoxContainer
+var close_button: IconButton
 var suggest: SuggestList
 ## Keeps the rows clear of the notch and rounded corners.
 var edge_inset: EdgeInset
 var _chip_buttons := {}  # id -> IconButton
+var _top_row: HBoxContainer
+var _rows: VBoxContainer
 
-const TILE_COLUMNS := 3
+## From this sheet width (dp) the commands sit beside the address.
+const INLINE_MIN_DP := UiTokens.SPLIT_MIN
 
 
 func make_model() -> ScreenModel:
@@ -39,6 +48,9 @@ func build() -> void:
 	field.leading_icon = &"search"
 	field.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	field.placeholder = "Type a space address"
+	# One x on the sheet, the close button: opening selects the whole address,
+	# so typing replaces it without a clear button.
+	field.clearable = false
 	field.edit.accessibility_name = "Address"
 	field.keyboard = TextField.KEYBOARD_URL
 	# The open space's lock is the site button here too (v0.2 M7.15).
@@ -46,16 +58,12 @@ func build() -> void:
 	field.submitted.connect(_submit)
 	field.edit.focus_entered.connect(model.set_typing.bind(true))
 	field.edit.focus_exited.connect(model.set_typing.bind(false))
-	var cancel := B.named(B.button("Cancel", &"TextButton", close), "Cancel") as Button
-	cancel.focus_mode = Control.FOCUS_ALL
-	B.width(cancel, UiTokens.MIN_TOUCH)
-	chips = B.named(B.grid(TILE_COLUMNS), "Commands")
+	close_button = B.named(IconButton.make(&"x", "Close", close), "Close") as IconButton
+	close_button.focus_mode = Control.FOCUS_ALL
+	chips = B.named(B.hbox(&"Snug"), "Commands")
 	for c: Array in AddressModel.COMMANDS:
 		var id: StringName = c[0]
-		var b := IconButton.make(c[1], c[2], _run.bind(id), c[2])
-		b.style = &"ChipButton"
-		b.stacked = true
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var b := IconButton.make(c[1], c[2], _run.bind(id))
 		b.name = String(id).capitalize()
 		chips.add_child(b)
 		_chip_buttons[id] = b
@@ -68,12 +76,15 @@ func build() -> void:
 	suggest.load_thumb = AddressModel.load_thumb
 	suggest.attach(field.edit, AddressModel.suggest)
 	suggest.chosen.connect(_submit)
-	var rows := B.vbox(&"", [B.hbox(&"", [B.expand(field), cancel]), suggest, chips])
-	edge_inset = EdgeInset.wrap(rows, EdgeInset.LEFT | EdgeInset.TOP | EdgeInset.RIGHT)
+	_top_row = B.hbox(&"", [B.expand(field), close_button])
+	_rows = B.vbox(&"", [_top_row, suggest])
+	_place_chips()
+	edge_inset = EdgeInset.wrap(_rows, EdgeInset.LEFT | EdgeInset.TOP | EdgeInset.RIGHT)
 	panel = B.card(edge_inset, &"TopSheet")
 	add_child(panel)
 	panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	panel.minimum_size_changed.connect(_fit_panel)
+	resized.connect(_place_chips)
 	edge_inset.changed.connect(_fit_panel)
 	_fit_panel()
 	Bind.changed(self, model, _render)
@@ -105,6 +116,25 @@ func _fit_panel() -> void:
 	panel.offset_right = out.z
 	panel.offset_top = -out.y
 	panel.offset_bottom = panel.offset_top + panel.get_combined_minimum_size().y
+
+
+## True when the commands sit beside the address (a wide sheet).
+func chips_inline() -> bool:
+	return chips.get_parent() == _top_row
+
+
+## Beside the address when the sheet is wide enough, else in a row of
+## their own under the address and its suggestions.
+func _place_chips() -> void:
+	var inline := size.x >= Ui.dp(INLINE_MIN_DP)
+	var parent: BoxContainer = _top_row if inline else _rows
+	if chips.get_parent() == parent:
+		return
+	if chips.get_parent():
+		chips.get_parent().remove_child(chips)
+	parent.add_child(chips)
+	if inline:
+		_top_row.move_child(chips, close_button.get_index())
 
 
 func chip(id: StringName) -> IconButton:

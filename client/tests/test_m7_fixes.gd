@@ -137,6 +137,25 @@ func test_address_sheet_suggests_only_after_an_edit_and_keeps_its_chips() -> voi
 	sheet.close()
 
 
+func test_address_sheet_is_one_row_on_a_phone_held_sideways() -> void:
+	var main := await _app(PackedStringArray(["--no-start-args"]), Vector2i(860, 400))
+	main.shell.open_address_sheet(false, "https://webspace.cat2.link/plaza")
+	await wait_process_frames(4)
+	var sheet := Router.screen(&"address") as AddressScreen
+	Motion.finish_now(sheet)
+	assert_true(sheet.chips_inline(), "the commands sit beside the address")
+	var field := sheet.field.get_global_rect()
+	var chips := sheet.chips.get_global_rect()
+	assert_almost_eq(chips.get_center().y, field.get_center().y, 2.0, "on the address row")
+	assert_gt(chips.position.x, field.end.x - 0.5, "after the address")
+	assert_gt(sheet.close_button.get_global_rect().position.x, chips.end.x - 0.5, "close last")
+	assert_lt(sheet.panel.size.y, 400.0 / 4.0, "the sheet leaves most of the world in view")
+	assert_false(sheet.field.edit.clear_button_enabled, "one x on the sheet: close")
+	for b: IconButton in sheet.chips.get_children():
+		assert_ne(b.tooltip_text, "", "%s names itself on hover or a long press" % b.name)
+	sheet.close()
+
+
 # --- M7.10 composer and recent cards ------------------------------------------------------
 
 func test_people_button_hides_while_the_phone_composer_is_up() -> void:

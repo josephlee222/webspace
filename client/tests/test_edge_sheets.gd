@@ -131,5 +131,5 @@ func test_address_sheet_reaches_the_top_and_side_edges() -> void:
 	var f := a.field.get_global_rect()
 	assert_gte(f.position.x, CUTOUT.x - 0.5, "the field clears the cutout")
 	assert_gte(f.position.y, CUTOUT.y - 0.5, "and the rounded corner")
-	var cancel := a.find_child("Cancel", true, false) as Control
-	assert_lte(cancel.get_global_rect().end.x, vp.size.x - CUTOUT.z + 0.5, "Cancel clears the right side")
+	var close := a.find_child("Close", true, false) as Control
+	assert_lte(close.get_global_rect().end.x, vp.size.x - CUTOUT.z + 0.5, "Close clears the right side")

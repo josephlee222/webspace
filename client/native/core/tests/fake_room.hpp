@@ -36,8 +36,8 @@ public:
     int heads = 0, puts = 0;
     std::string put_auth;
     int put_status = 201;      // answer to a PUT (e.g. 422 for over budget)
-    bool header_token = true;
-    bool saves = false;  // answer "saves":true (the space keeps visitor data)  // answer "room_auth":"subprotocol" like wsd 0.2
+    bool header_token = true;  // answer "room_auth":"subprotocol" like wsd 0.2
+    bool saves = false;        // answer "saves":true (the space keeps visitor data)
     int refuse_status = 403;   // HTTP status that goes with refuse
 
     core::HttpResult fetch(const core::HttpRequest& req, core::HttpSink& sink) override {
@@ -94,8 +94,7 @@ public:
                 head.status = 200;
                 body = "{\"token\":\"tok\",\"expires_in\":3600,\"room\":\"wss://" + host + "/rt\"" +
                        (avatars.empty() ? std::string() : ",\"avatars\":\"" + avatars + "\"") +
-                       (header_token ? ",\"room_auth\":\"subprotocol\"" : "") + (saves ? ",\"saves\":true" : "") +
-                       "}";
+                       (header_token ? ",\"room_auth\":\"subprotocol\"" : "") + (saves ? ",\"saves\":true" : "") + "}";
             }
         } else {
             head.status = 404;

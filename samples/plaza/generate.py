@@ -36,8 +36,9 @@ Layout (metres, glTF +Y up, the lobby spawn looks towards -Z):
 
 Contracts other code relies on (keep them when editing the layout):
 
-    spawns lobby (0,0,24), fountain (0,0,7.5), gallery_door (0,0,-24.5) yaw
-    180, farm_gate (0,0,40.5), in that order; portal gallery_gate ->
+    spawns lobby (0,0,24), fountain (0,0,7.5), gallery_door (0,0,-23) yaw
+    180, farm_gate (0,0,39.5), in that order (arrival spawns 4 m in front of
+    their portals, so the camera never starts inside one); portal gallery_gate ->
     ../gallery#entrance at z -27; portal farm_arch -> ../farm#gate in the
     south arch (z 43.6, facing the plaza);
     a flat, clear walk along x = 0 from z 24 to z 8; a colonnade pillar at
@@ -175,9 +176,9 @@ class Plaza(SpaceScene):
         self.spawn("lobby", "Lobby", (0, 0, 24))
         self.spawn("fountain", "Fountain", (0, 0, 7.5))
         # Where people arrive from the gallery: in front of the gate, facing the plaza.
-        self.spawn("gallery_door", "Gallery door", (0, 0, -24.5), yaw=180.0)
+        self.spawn("gallery_door", "Gallery door", (0, 0, -23.0), yaw=180.0)
         # Where people arrive from the farm: inside the south arch, facing the plaza.
-        self.spawn("farm_gate", "Farm gate", (0, 0, 40.5))
+        self.spawn("farm_gate", "Farm gate", (0, 0, 39.5))
         # Cameras for `build.py shots` (pictures for pull requests).
         self.view("lobby", (0, 1.7, 27), (0, 1.5, 0))
         self.view("fountain", (6, 2.2, 12), (0, 1.0, 0))

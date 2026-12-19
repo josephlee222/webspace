@@ -35,7 +35,7 @@ func _ray_down(x: float, z: float) -> Dictionary:
 
 func test_spawn_and_the_way_back() -> void:
 	assert_eq(_info.spawn_points.keys(), ["entrance"])
-	assert_almost_eq(_info.pick_spawn("entrance").origin, Vector3(0, 0, 8.5), Vector3.ONE * 0.01)
+	assert_almost_eq(_info.pick_spawn("entrance").origin, Vector3(0, 0, 7.0), Vector3.ONE * 0.01)
 	var links := {}
 	for p in _space.find_children("*", "Node3D", true, false):
 		if p.has_meta(OmiLinkExtension.META):

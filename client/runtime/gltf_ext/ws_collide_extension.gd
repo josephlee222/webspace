@@ -5,8 +5,13 @@ extends GLTFDocumentExtension
 ##
 ## OMI_physics_body / OMI_physics_shape themselves are imported by Godot's
 ## built-in glTF module; this extension only adds the fallback.
+##
+## A body with extras {"ws:blocks": "avatars"} (v0.3.1: the invisible walls
+## round a voxel space's edge) goes on PhysicsLayers.AVATAR_BLOCK, so it
+## stops avatars but not the camera or rays.
 
 const EXTRA_KEY := "ws:collide"
+const BLOCKS_KEY := "ws:blocks"
 
 
 func _import_post(_state: GLTFState, root: Node) -> Error:
@@ -16,7 +21,17 @@ func _import_post(_state: GLTFState, root: Node) -> Error:
 		stack.append_array(node.get_children())
 		if node is MeshInstance3D and _wants_collider(node):
 			_add_trimesh_body(node)
+		elif node is CollisionObject3D and _extra(node, BLOCKS_KEY) == "avatars":
+			(node as CollisionObject3D).collision_layer = PhysicsLayers.AVATAR_BLOCK
+			(node as CollisionObject3D).collision_mask = 0
 	return OK
+
+
+static func _extra(node: Node, key: String) -> Variant:
+	if not node.has_meta("extras"):
+		return null
+	var extras = node.get_meta("extras")
+	return extras.get(key) if extras is Dictionary else null
 
 
 static func _wants_collider(node: Node) -> bool:

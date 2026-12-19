@@ -1,7 +1,7 @@
 {
   "format": "webspace-bots/1",
   "note": "loadbot -play: each bot presses a field's sign and claims it if it is free, presses a plot (its own field's: buy, plant; another's: the field sheet), then buys seeds and sells its basket to Mabel, again and again. Sign and plot points are the sets' own points (logic.json), stall points within Mabel's range.",
-  "start": [0, 0, 26.5],
+  "start": [0, 0, 25.5],
   "places": {
     "signs": [
       [-8.25, 0.0, -4.0],

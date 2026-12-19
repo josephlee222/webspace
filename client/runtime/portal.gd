@@ -7,8 +7,15 @@ extends Area3D
 
 signal avatar_entered(portal: Portal)
 signal avatar_exited(portal: Portal)
+## The avatar left through the back of the portal: it walked or ran right
+## through (v0.3.1). Leaving through the front, the way it came, is
+## avatar_exited (step back to cancel).
+signal avatar_crossed(portal: Portal)
 ## The avatar walked into a closed portal (space logic closed it, v0.3 M16).
 signal avatar_refused(portal: Portal)
+
+## How thick the camera's slab on the portal plane is, metres.
+const CAMERA_SLAB := 0.1
 
 ## As written in the glTF file (may be relative or "#spawn").
 var uri := ""
@@ -45,7 +52,25 @@ static func create(link_uri: String, box: Vector3, label := "", look: PortalStyl
 	shape.shape = b
 	shape.position = Vector3(0, box.y * 0.5, 0)  # node origin sits on the floor
 	p.add_child(shape)
+	p.add_child(_camera_block(box))
 	return p
+
+
+# A thin slab on the portal's plane that only the camera's spring arm hits,
+# so the camera stays on the near side instead of inside the swirl. Avatars
+# and the trigger itself never see it.
+static func _camera_block(box: Vector3) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = "CameraBlock"
+	body.collision_layer = PhysicsLayers.CAMERA_BLOCK
+	body.collision_mask = 0
+	var col := CollisionShape3D.new()
+	var slab := BoxShape3D.new()
+	slab.size = Vector3(box.x, box.y, CAMERA_SLAB)
+	col.shape = slab
+	col.position = Vector3(0, box.y * 0.5, 0)
+	body.add_child(col)
+	return body
 
 
 func _ready() -> void:
@@ -77,7 +102,17 @@ func _on_body_entered(body: Node3D) -> void:
 
 func _on_body_exited(body: Node3D) -> void:
 	if body is AvatarController:
-		avatar_exited.emit(self)
+		if crossed_by(body.global_position):
+			avatar_crossed.emit(self)
+		else:
+			avatar_exited.emit(self)
+
+
+## True when `point` (global) is behind the portal's plane: glTF +Z faces the
+## viewer, so someone who walked in from the front and is now at local z < 0
+## went through rather than stepping back out.
+func crossed_by(point: Vector3) -> bool:
+	return (global_transform.affine_inverse() * point).z < 0.0
 
 
 # The style draws its own surface (PortalLook), or asks for none.

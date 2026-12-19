@@ -50,7 +50,7 @@ from gltfgen import r
 import navgen
 import portalstyle
 from lights import DEFAULTS as LIGHT_DEFAULTS, LightError, check as check_light
-from spacegen import NPC_FIELDS, SET_FIELDS, SET_MAX_ITEMS, SpaceScene, write_space
+from spacegen import EDGES, NPC_FIELDS, SET_FIELDS, SET_MAX_ITEMS, SpaceScene, write_space
 from vox_import import MAX_SIDE, VoxError
 from voxel import AIR, MATERIALS, Palette, VoxelGrid
 
@@ -64,11 +64,13 @@ FORMAT = "webspace-voxspace"
 # M17): npcs[] (characters the room walks) and nav ("auto", or a graph
 # by hand) for their walking routes. 7 (v0.3 M18): sets[] (prop sets: a
 # .vox per model, many copies at points or on a grid) and logic.hud /
-# logic.min_app. Older files still load; the kit writes 7.
-VERSION = 7
-READS = (1, 2, 3, 4, 5, 6, 7)
+# logic.min_app. 8 (v0.3.1): edges ("wall", the default for every
+# version, or "open"): invisible walls round the colliders keep people on
+# the world. Older files still load; the kit writes 8.
+VERSION = 8
+READS = (1, 2, 3, 4, 5, 6, 7, 8)
 KEYS = ("format", "version", "manifest", "budget", "materials", "layers", "lights", "colliders", "spawns",
-        "portals", "views", "props", "zones", "interactables", "logic", "panes", "npcs", "nav", "sets")
+        "portals", "views", "props", "zones", "interactables", "logic", "panes", "npcs", "nav", "sets", "edges")
 SOURCE = "voxspace.json"
 DEFAULT_TRI_MAX = 160_000  # the plaza's budget: a full space on a 2020 phone
 MAX_AUTO_BOXES = 2_000  # per layer; more means the layer is decoration
@@ -480,6 +482,8 @@ def check(doc) -> dict:
     if unknown and version >= 4:
         raise VoxSpaceError(f"{SOURCE}: unknown key {unknown[0]!r} (made by a newer kit? this one writes version "
                             f"{VERSION})")
+    if "edges" in doc and (version < 8 or doc["edges"] not in EDGES):
+        raise VoxSpaceError(f"edges must be \"wall\" or \"open\" (needs {SOURCE} version 8)")
     man = doc.get("manifest", {})
     if not isinstance(man, dict) or "scene" in man or "format" in man:
         raise VoxSpaceError("manifest must be an object of space.json fields, without format or scene")
@@ -853,6 +857,7 @@ class VoxSpaceScene(SpaceScene):
         super().__init__(Path(folder).resolve().name, {})
         self.folder, self.doc = Path(folder), doc
         self.voxel_materials = doc.get("materials")
+        self.edges = doc.get("edges", "wall")
         self.auto_colliders = 0
 
     def build(self) -> None:
@@ -996,6 +1001,8 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
            "budget": {"triangles": int(tri_max)}}
     if scene.voxel_materials is not None:
         doc["materials"] = scene.voxel_materials
+    if scene.edges != "wall":
+        doc["edges"] = scene.edges
     doc["layers"] = layers
     doc["colliders"] = colliders
     doc["spawns"] = [placed(s, {"title": s["title"]}) for s in scene.spawns]

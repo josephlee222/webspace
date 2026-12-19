@@ -158,6 +158,34 @@ func test_card_go_now_and_instant() -> void:
 	assert_false(card.panel.visible)
 
 
+func test_running_through_goes_and_stepping_back_cancels() -> void:
+	var card := PortalCard.new()
+	card.model.delay = 30.0
+	add_child_autofree(card)
+	card.model.attach(_runtime)
+	assert_eq((await _open(_a.url("/plaza"))).kind, "loaded")
+	var p: Portal = _portals().ToGallery
+	# glTF +Z faces the viewer: in front is +Z, through the back is -Z.
+	var front := p.global_transform * Vector3(0, 1, 1)
+	var back := p.global_transform * Vector3(0, 1, -1)
+	assert_false(p.crossed_by(front), "in front: stepped back out")
+	assert_true(p.crossed_by(back), "behind: went through")
+	# Out through the back before the 30 s countdown ends: goes at once.
+	_runtime.portal_entered.emit(p)
+	assert_true(card.model.is_open())
+	var r := await _do(func() -> void: _runtime.portal_crossed.emit(p))
+	assert_eq(r.kind, "loaded")
+	assert_eq(_runtime.current_manifest.title, "Gallery", "running through does not leave you behind the portal")
+	# A card waiting for a choice (not secure) stays when crossed.
+	assert_eq((await _open(_a.url("/plaza"))).kind, "loaded")
+	var to_b: Portal = _portals().ToB
+	_runtime.portal_entered.emit(to_b)
+	assert_true(card.model.paused)
+	_runtime.portal_crossed.emit(to_b)
+	assert_true(card.model.is_open(), "a paused card waits for the person")
+	card.model.close()
+
+
 func test_card_layouts() -> void:
 	var holder := Control.new()
 	holder.size = Vector2(1000, 600)

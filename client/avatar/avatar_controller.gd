@@ -49,6 +49,7 @@ var _visual_offset := Vector3.ZERO
 
 
 func _ready() -> void:
+	collision_mask = PhysicsLayers.AVATAR_MASK  # edge walls stop avatars, not cameras
 	floor_max_angle = deg_to_rad(max_slope_degrees)
 	floor_snap_length = step_height + 0.05  # stay glued to the ground walking down stairs
 	floor_block_on_wall = true

@@ -41,7 +41,7 @@ func test_spawns_and_portals() -> void:
 	assert_eq(links.get("mezzanine_pad"), "#mezzanine", "the same-space pad")
 	assert_eq(links.get("quiz_gate"), "../quiz#entrance", "the door to the quiz (v0.2 M11.9)")
 	var back := _info.pick_spawn("quiz_door")
-	assert_almost_eq(back.origin, Vector3(-6, 0, 2.5), Vector3.ONE * 0.01, "back from the quiz: in front of its door")
+	assert_almost_eq(back.origin, Vector3(-4, 0, 2.5), Vector3.ONE * 0.01, "back from the quiz: in front of its door")
 	assert_almost_eq(-back.basis.z, Vector3.RIGHT, Vector3.ONE * 0.01, "looking into the hall")
 
 

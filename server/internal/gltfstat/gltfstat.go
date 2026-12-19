@@ -70,6 +70,9 @@ type Stats struct {
 	// Links names the scene's portal nodes (OMI_link, or extras ws:link),
 	// which logic.json portals refer to.
 	Links []string
+	// SpawnsInPortals are spawns whose arrival camera would sit inside a
+	// portal (v0.3.1, checkSpawns).
+	SpawnsInPortals []SpawnPortal
 }
 
 // NodeExtra is one node's value for an extras key.
@@ -165,7 +168,8 @@ type nodeExtras struct {
 	Light *struct {
 		Light int `json:"light"`
 	} `json:"KHR_lights_punctual"`
-	Link *json.RawMessage `json:"OMI_link"`
+	Link  *json.RawMessage `json:"OMI_link"`
+	Spawn *json.RawMessage `json:"OMI_spawn_point"`
 }
 
 const (
@@ -193,6 +197,7 @@ func Read(r io.ReaderAt, size int64) (*Stats, error) {
 	countImages(d, r, binStart, binLen, s)
 	checkLights(d, s)
 	readPortalStyles(d, s)
+	checkSpawns(d, s)
 	return s, nil
 }
 

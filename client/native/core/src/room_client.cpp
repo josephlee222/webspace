@@ -175,7 +175,9 @@ void RoomClient::set_local(const Pose& pose) {
     has_local_ = true;
 }
 
-void RoomClient::teleported() {
+void RoomClient::teleport_to(const Pose& pose) {
+    local_ = pose;
+    has_local_ = true;
     teleport_ = true;
 }
 

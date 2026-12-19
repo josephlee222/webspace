@@ -49,6 +49,7 @@ func _ready() -> void:
 	probe.radius = 0.2  # keep the near plane out of walls
 	arm.shape = probe
 	arm.margin = 0.05
+	arm.collision_mask = PhysicsLayers.CAMERA_MASK  # portal planes, not edge walls
 	add_child(arm)
 	camera = Camera3D.new()
 	camera.name = "Camera"

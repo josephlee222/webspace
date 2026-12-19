@@ -88,7 +88,7 @@ msgstr ""
 msgid "%s · building"
 msgstr ""
 
-#: hud/portal_model.gd:240
+#: hud/portal_model.gd:250
 #, c-format
 msgid "%s · not secure"
 msgstr ""
@@ -688,12 +688,12 @@ msgstr ""
 msgid "Friday"
 msgstr ""
 
-#: hud/portal_model.gd:146
+#: hud/portal_model.gd:149
 #, c-format
 msgid "From %s"
 msgstr ""
 
-#: hud/portal_model.gd:146
+#: hud/portal_model.gd:149
 msgid "From this space"
 msgstr ""
 
@@ -709,7 +709,7 @@ msgstr ""
 msgid "Get the update"
 msgstr ""
 
-#: hud/portal_model.gd:164
+#: hud/portal_model.gd:167
 msgid "Go"
 msgstr ""
 
@@ -717,7 +717,7 @@ msgstr ""
 msgid "Go back"
 msgstr ""
 
-#: hud/portal_card.gd:70 hud/portal_model.gd:165
+#: hud/portal_card.gd:70 hud/portal_model.gd:168
 msgid "Go now"
 msgstr ""
 
@@ -725,7 +725,7 @@ msgstr ""
 msgid "Go now (Enter)"
 msgstr ""
 
-#: hud/portal_model.gd:158
+#: hud/portal_model.gd:161
 msgid "Go to leave · it goes away by itself"
 msgstr ""
 
@@ -733,7 +733,7 @@ msgstr ""
 msgid "Godot Engine 4.8"
 msgstr ""
 
-#: hud/portal_model.gd:149
+#: hud/portal_model.gd:152
 #, c-format
 msgid "Going in %.1f s"
 msgstr ""
@@ -1164,7 +1164,7 @@ msgstr ""
 msgid "No spaces yet"
 msgstr ""
 
-#: hud/portal_model.gd:148
+#: hud/portal_model.gd:151
 msgid "Not answering"
 msgstr ""
 
@@ -1176,7 +1176,7 @@ msgstr ""
 msgid "Not enough memory to open the file. Close other apps and try again."
 msgstr ""
 
-#: app/error_catalog.gd:44 hud/portal_model.gd:148
+#: app/error_catalog.gd:44 hud/portal_model.gd:151
 msgid "Not secure"
 msgstr ""
 
@@ -1306,7 +1306,7 @@ msgstr ""
 msgid "Password needed"
 msgstr ""
 
-#: hud/portal_model.gd:159
+#: hud/portal_model.gd:162
 msgid "Paused until you choose · step back to stay here"
 msgstr ""
 
@@ -1342,7 +1342,7 @@ msgstr ""
 msgid "Plaza"
 msgstr ""
 
-#: hud/portal_model.gd:138 hud/portal_model.gd:185
+#: hud/portal_model.gd:141 hud/portal_model.gd:188
 msgid "Portal"
 msgstr ""
 
@@ -1739,7 +1739,7 @@ msgstr ""
 msgid "Start page"
 msgstr ""
 
-#: hud/portal_model.gd:159
+#: hud/portal_model.gd:162
 msgid "Step back to cancel"
 msgstr ""
 
@@ -2009,7 +2009,7 @@ msgstr ""
 msgid "Try again"
 msgstr ""
 
-#: hud/portal_model.gd:164 hud/portal_model.gd:165
+#: hud/portal_model.gd:167 hud/portal_model.gd:168
 msgid "Try anyway"
 msgstr ""
 
@@ -2268,11 +2268,11 @@ msgstr ""
 msgid "meshoptimizer (decoder)"
 msgstr ""
 
-#: hud/portal_model.gd:208
+#: hud/portal_model.gd:218
 msgid "not answering"
 msgstr ""
 
-#: hud/portal_model.gd:244
+#: hud/portal_model.gd:254
 msgid "not secure"
 msgstr ""
 

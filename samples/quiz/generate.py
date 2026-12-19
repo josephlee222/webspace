@@ -35,7 +35,7 @@ screen (one shows at a time); "scores" is on both side walls; "answer" has
 no place in the scene: it is each player's own sheet (a personal pane) with
 the question, their pick and, after the reveal, how they did.
 
-Contracts other code relies on: spawn "entrance" (0,0,8.5); portal
+Contracts other code relies on: spawn "entrance" (0,0,7); portal
 "gallery_gate" to ../gallery#quiz_door at (0,0,11) facing into the hall;
 interactables start (0,1.1,5) and answer_a..answer_d at x -6, -2, 2, 6,
 z -4; machine "quiz" with states lobby, starting, asking, reveal, results;
@@ -118,9 +118,9 @@ class Quiz(SpaceScene):
         self.add_voxels("quiz", self.g)
         self._logic()
 
-        self.spawn("entrance", "Entrance", (0, 0, Z_SOUTH - 3.5))
+        self.spawn("entrance", "Entrance", (0, 0, Z_SOUTH - 5.0))
         # Cameras for `build.py shots` (pictures for pull requests).
-        self.view("entrance", (0, 1.7, Z_SOUTH - 3.5), (0, 2.6, Z_NORTH))
+        self.view("entrance", (0, 1.7, Z_SOUTH - 5.0), (0, 2.6, Z_NORTH))
         self.view("stage", (0, 2.0, 1.0), (0, 3.0, Z_NORTH))
         self.view("columns", (-1.0, 3.0, 4.0), (0, 1.2, COLUMN_Z))
         self.view("scores", (-3.0, 1.8, 4.0), (HALF_X, 2.6, SCORES_Z))

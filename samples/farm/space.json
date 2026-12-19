@@ -4,8 +4,8 @@
   "description": "Sample game space: claim a field, grow crops, sell them to Mabel, top the farmers' board",
   "scene": {
     "url": "scene.glb",
-    "sha256": "aa219fa973588bd96a1f359a828a068224686790eda755087aaf3d520a27a7ca",
-    "bytes": 3662640
+    "sha256": "6c5fa65ce936b2559da1c54c5e0f611be5cf6e822229932512b0d97cab94466b",
+    "bytes": 3663420
   },
   "thumbnail": "thumbnail.png",
   "logic": "logic.json",

@@ -161,11 +161,40 @@ TEST_CASE("RoomClient joins, sends Hello, Input and Ping", "[room]") {
     REQUIRE(st->vel().x() == 150);
     REQUIRE(r.ws.sent_of(wp::Message::Ping).size() >= 1);
 
-    r.client.teleported();
+    Pose far = p;
+    far.pos = {30, 0, 2};
+    r.client.teleport_to(far);
     r.step(50);
-    REQUIRE((r.ws.sent_of(wp::Message::Input).back()->message_as_Input()->state()->flags() & 2) != 0);
+    const auto* jump = r.ws.sent_of(wp::Message::Input).back()->message_as_Input()->state();
+    REQUIRE((jump->flags() & 2) != 0);
+    const auto jumped = quant::dequantize_pos({jump->pos().x(), jump->pos().y(), jump->pos().z()}, kBox);
+    REQUIRE(std::abs(jumped[0] - 30) < 0.01);  // the flag rides on the new pose, never the old one
     r.step(50);
     REQUIRE((r.ws.sent_of(wp::Message::Input).back()->message_as_Input()->state()->flags() & 2) == 0);
+}
+
+TEST_CASE("RoomClient keeps a teleport's flag until its pose is sent", "[room]") {
+    Rig r;
+    r.join(5);
+    Pose p;
+    p.pos = {1, 0, 2};
+    r.client.set_local(p);
+    r.step(50);
+    const size_t before = r.ws.sent_of(wp::Message::Input).size();
+    // Teleport between two input ticks, then a pose update at the new spot
+    // before the next tick: one input goes out, flagged, at the new spot.
+    Pose far = p;
+    far.pos = {30, 0, 2};
+    r.client.teleport_to(far);
+    far.pos = {30.1f, 0, 2};
+    r.client.set_local(far);
+    r.step(50);
+    const auto inputs = r.ws.sent_of(wp::Message::Input);
+    REQUIRE(inputs.size() > before);
+    const auto* st = inputs.back()->message_as_Input()->state();
+    REQUIRE((st->flags() & 2) != 0);
+    const auto pos = quant::dequantize_pos({st->pos().x(), st->pos().y(), st->pos().z()}, kBox);
+    REQUIRE(std::abs(pos[0] - 30.1) < 0.01);
 }
 
 TEST_CASE("RoomClient applies delta snapshots and acks them", "[room]") {

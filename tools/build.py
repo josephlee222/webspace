@@ -589,12 +589,13 @@ def cmd_fuzz(seconds: int) -> None:
 
 # --- compatibility (v0.2 M11.13) --------------------------------------------
 
-# The newest release before v0.2: protocol 2, no logic, no shared avatars.
-# It is what phones run until 0.2.0 ships, so the new wsd and spaces must
-# keep working for it, and the new app must keep working on its wsd.
-COMPAT_OLD = "0.1.6"
+# The newest release before v0.3 (protocol 3: logic and shared avatars, no
+# NPCs, prop sets or saved data). It is what phones run until 0.3.0 ships,
+# so the new wsd and spaces must keep working for it, and the new app must
+# keep working on its wsd.
+COMPAT_OLD = "0.2.1"
 COMPAT_DIR = ROOT / "tools" / "compat"
-# v0.2 load bots in the plaza while the old app is there.
+# New load bots in the plaza while the old app is there.
 COMPAT_BOTS = 3
 
 
@@ -602,10 +603,10 @@ def cmd_compat(old: str, only: str | None) -> None:
     """docs/compatibility.md: serves the new samples (packed, as the hosted
     servers do) from two servers and runs one test against each.
 
-    old-app: the new wsd, with v0.2 visitors in the plaza (load bots with
-    shared avatars pressing the notice board), and the v0.1 app built from
+    old-app: the new wsd, with new visitors in the plaza (load bots with
+    shared avatars pressing the notice board), and the old app built from
     the tag running tools/compat/test_compat_old_app.gd.
-    old-server: the v0.1 wsd built from the tag, and the new app running
+    old-server: the old wsd built from the tag, and the new app running
     client/tests/test_compat_old_server.gd."""
     need("git")
     need("go")
@@ -678,7 +679,7 @@ def _compat_old_app(old_root: Path, work: Path, spaces: Path, names: list[str]) 
     setup_gut(old_root / "client")
     with open(work / "wsd-new.log", "wb") as log, open(work / "loadbot.log", "wb") as bot_log:
         wsd = _start_wsd([new_wsd, "serve", "--config", config], base, log)
-        # v0.2 visitors: protocol 3, two shared avatars, logic presses.
+        # New visitors: protocol 4, two shared avatars, logic presses.
         bots = subprocess.Popen([str(loadbot), "-url", f"{base}/plaza", "-n", str(COMPAT_BOTS), "-avatars", "2",
                                  "-press", "pane_button:board:switch", "-press-hz", "0.2", "-area", "6",
                                  "-ramp", "1s", "-d", "30m"], stdout=bot_log, stderr=subprocess.STDOUT)
@@ -1639,7 +1640,8 @@ RELEASE_CHECKS = {"ci.yml": "", "client.yml": "Client checks passed", "server.ym
                   "samples.yml": "Sample checks passed"}
 # Everything a GDExtension library is built from: a release reuses a library
 # that main's checks built from the same files instead of building it again.
-NATIVE_INPUTS = ("client/native", "proto/cpp", "proto/webspace.fbs", "tools/build.py",
+# VERSION: CMake reads it into core::version() (the app version apps send).
+NATIVE_INPUTS = ("VERSION", "client/native", "proto/cpp", "proto/webspace.fbs", "tools/build.py",
                  ".github/actions/build-gdextension", ".github/actions/setup-sccache")
 RELEASE_LIBS = ("windows-x64", "android-arm64", "ios-arm64")
 

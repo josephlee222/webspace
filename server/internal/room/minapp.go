@@ -10,8 +10,13 @@ import (
 // apps older than that at join, with a ProtocolMismatch kick that names
 // both versions, rather than letting an older app play a game it draws
 // half of (no prop sets, no NPCs). The version comes from Hello's
-// client_version ("0.2.1 (Android)"); a client that names no version (a
+// client_version ("0.3.0 (Android)"); a client that names no version (a
 // tool such as loadbot) is let in.
+//
+// Apps before 0.3.0 always said 0.1.0 (their native core's version was a
+// fixed placeholder), so the message names their version only from 0.3.0 on.
+
+var firstTrueVersion = [3]int{0, 3, 0}
 
 var appVersionRE = regexp.MustCompile(`^(\d{1,3})\.(\d{1,3})\.(\d{1,3})`)
 
@@ -44,9 +49,22 @@ func tooOld(have, need string) string {
 			if got[i] > want[i] {
 				return ""
 			}
-			return fmt.Sprintf("this space needs app %d.%d.%d or newer (you have %d.%d.%d): please update the app",
-				want[0], want[1], want[2], got[0], got[1], got[2])
+			if !older(got, firstTrueVersion) {
+				return fmt.Sprintf("this space needs app %d.%d.%d or newer (you have %d.%d.%d): please update the app",
+					want[0], want[1], want[2], got[0], got[1], got[2])
+			}
+			return fmt.Sprintf("this space needs app %d.%d.%d or newer: please update the app", want[0], want[1], want[2])
 		}
 	}
 	return ""
+}
+
+// older reports whether a comes before b.
+func older(a, b [3]int) bool {
+	for i := range a {
+		if a[i] != b[i] {
+			return a[i] < b[i]
+		}
+	}
+	return false
 }

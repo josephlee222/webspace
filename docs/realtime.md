@@ -100,6 +100,10 @@ need and v0.1 apps send. Every frame is one binary
    arrive as they happen.
 
 A second connection with the same key replaces the first (`Kick{Replaced}`).
+After any `Kick` the server waits up to two seconds (`rt.KickGrace`) for the
+client to close the socket, then closes it: a client closes as soon as it
+reads a Kick. Closing at once could lose the Kick in Godot's WebSocketPeer,
+which drops unread frames when the close handshake ends in the same poll.
 A Hello in an envelope of an unknown version (not 2 or 3) gets
 `Kick{ProtocolMismatch}`. Frames after the Hello carry the sender's version;
 receivers do not check it, since union members are only ever appended.

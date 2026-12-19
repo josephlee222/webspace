@@ -31,10 +31,16 @@ import (
 
 // Limits and timeouts.
 const (
-	MaxFrame       = 4 << 10
-	HelloTimeout   = 10 * time.Second
-	IdleTimeout    = 30 * time.Second // clients Ping at 1 Hz
-	WriteTimeout   = 5 * time.Second
+	MaxFrame     = 4 << 10
+	HelloTimeout = 10 * time.Second
+	IdleTimeout  = 30 * time.Second // clients Ping at 1 Hz
+	WriteTimeout = 5 * time.Second
+	// KickGrace is how long the server lets an app close the socket itself
+	// after a Kick. Closing at once can lose the Kick: Godot's WebSocketPeer
+	// throws away frames it has not handed out yet when the close handshake
+	// ends in the same poll, so the app saw only "connection lost". Apps
+	// close as soon as they read a Kick.
+	KickGrace      = 2 * time.Second
 	MaxNameRunes   = 32
 	MaxBuiltinName = 32
 	DefaultName    = "Guest"
@@ -155,7 +161,9 @@ func (h *Handler) serve(ctx context.Context, conn *websocket.Conn, claims auth.C
 	if err != nil {
 		var kick kickError
 		if errors.As(err, &kick) {
-			writeNow(ctx, conn, protogo.EncodeKick(b, kick.reason, kick.msg))
+			if writeNow(ctx, conn, protogo.EncodeKick(b, kick.reason, kick.msg)) == nil {
+				awaitClose(ctx, conn)
+			}
 			conn.Close(websocket.StatusPolicyViolation, kick.msg)
 		}
 		return
@@ -170,7 +178,9 @@ func (h *Handler) serve(ctx context.Context, conn *websocket.Conn, claims auth.C
 		if errors.Is(err, room.ErrBanned) {
 			reason = wsproto.KickReasonBanned
 		}
-		writeNow(ctx, conn, protogo.EncodeKick(b, reason, err.Error()))
+		if writeNow(ctx, conn, protogo.EncodeKick(b, reason, err.Error())) == nil {
+			awaitClose(ctx, conn)
+		}
 		conn.Close(websocket.StatusPolicyViolation, "not admitted")
 		return
 	}
@@ -190,12 +200,14 @@ func (h *Handler) serve(ctx context.Context, conn *websocket.Conn, claims auth.C
 		}
 		now := time.Now()
 		if !frames.take(now, FrameRate, FrameBurst) {
-			writeNow(ctx, conn, protogo.EncodeKick(b, wsproto.KickReasonRateLimited, "too many messages"))
+			if writeNow(ctx, conn, protogo.EncodeKick(b, wsproto.KickReasonRateLimited, "too many messages")) == nil {
+				awaitClose(ctx, conn)
+			}
 			conn.Close(websocket.StatusPolicyViolation, "rate limited")
 			return
 		}
-		if typ != websocket.MessageBinary {
-			continue
+		if typ != websocket.MessageBinary || c.Finished() {
+			continue // a dropped client's last frames go nowhere
 		}
 		env, err := protogo.Decode(data)
 		if err != nil {
@@ -240,7 +252,9 @@ func (h *Handler) write(ctx context.Context, conn *websocket.Conn, c *room.Clien
 				return
 			}
 		case <-c.Done():
-			// Flush what the room queued last (Kick), then close.
+			// Flush what the room queued last (Kick), give the app
+			// KickGrace to read it and close (the reader then returns and
+			// cancels ctx), then close.
 			for {
 				select {
 				case f := <-c.Out():
@@ -253,9 +267,28 @@ func (h *Handler) write(ctx context.Context, conn *websocket.Conn, c *room.Clien
 				}
 				break
 			}
+			grace := time.NewTimer(KickGrace)
+			select {
+			case <-ctx.Done():
+			case <-grace.C:
+			}
+			grace.Stop()
 			conn.Close(websocket.StatusNormalClosure, "")
 			return
 		case <-ctx.Done():
+			return
+		}
+	}
+}
+
+// awaitClose reads (and drops) frames until the app closes the socket or
+// KickGrace passes, so a Kick just written reaches the app before the
+// server closes. Only for the goroutine that reads conn.
+func awaitClose(ctx context.Context, conn *websocket.Conn) {
+	gctx, cancel := context.WithTimeout(ctx, KickGrace)
+	defer cancel()
+	for {
+		if _, _, err := conn.Read(gctx); err != nil {
 			return
 		}
 	}

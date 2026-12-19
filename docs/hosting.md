@@ -269,7 +269,7 @@ Errors are `{"error", "message"}` with `unauthorized`, `forbidden` (your role do
 
 ## Space logic
 
-A space with logic ([logic.md](logic.md)) keeps its rules, private variables and data files in a `logic/` folder inside the space folder. wsd never serves that folder, whatever the spelling of the request (`/plaza/logic/rules.json`, `/plaza/LOGIC/...`, `/plaza/logic./...` all answer 404), so a reverse proxy needs no extra rule. Do not copy `logic/` to a separate static host or CDN in front of wsd: that would publish the answers. `wsd validate` checks the logic files with the rest of the space. Logic needs wsd 0.2 or newer: wsd 0.1 serves `logic/` like any other folder ([compatibility.md](compatibility.md#spaces-with-logic-need-wsd-02)).
+A space with logic ([logic.md](logic.md)) keeps its rules, private variables and data files in a `logic/` folder inside the space folder. wsd never serves that folder, whatever the spelling of the request (`/plaza/logic/rules.json`, `/plaza/LOGIC/...`, `/plaza/logic./...` all answer 404), so a reverse proxy needs no extra rule. Do not copy `logic/` to a separate static host or CDN in front of wsd: that would publish the answers. `wsd validate` checks the logic files with the rest of the space. Logic needs wsd 0.2 or newer: wsd 0.1 serves `logic/` like any other folder ([compatibility.md](compatibility.md#logic-needs-a-matching-wsd)).
 
 To see what a room's logic is doing, open the app's debug menu (Logic page)
 while in the space: on a wsd you run on the same computer it asks

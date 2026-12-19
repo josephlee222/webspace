@@ -25,7 +25,11 @@ func TestTooOld(t *testing.T) {
 			t.Errorf("tooOld(%q, %q) = %q", c.have, c.need, msg)
 		}
 	}
-	if msg := tooOld("0.2.1 (Android)", "0.3.0"); !strings.Contains(msg, "0.3.0 or newer") || !strings.Contains(msg, "0.2.1") {
+	if msg := tooOld("0.3.0 (Android)", "0.3.5"); !strings.Contains(msg, "0.3.5 or newer") || !strings.Contains(msg, "you have 0.3.0") {
 		t.Errorf("message %q names both versions", msg)
+	}
+	// Apps before 0.3.0 all said 0.1.0, so their version is left out.
+	if msg := tooOld("0.1.0 (Android)", "0.3.0"); msg != "this space needs app 0.3.0 or newer: please update the app" {
+		t.Errorf("old app message %q", msg)
 	}
 }

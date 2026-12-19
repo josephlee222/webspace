@@ -131,15 +131,21 @@ Keep scripts in the space's `logic/tests/`; `python tools/build.py test logic` r
 - **Keep numbers few.** Three HUD chips at most, and on phones they show only an icon and a number: pick the ones a visitor checks every minute (coins, what they carry), and put the rest in a pane.
 - **Let time work while they are away.** Saved timers keep running on the wall clock; a crop planted before bed is ripe in the morning. `player.join`'s `event.away` says how long they were gone.
 - **Make the first minute easy.** A starting gift (`"coins": 50`), one cheap thing to buy, and an NPC who says where to go.
-- **Plan for crowds.** A set item changes for everyone, so a busy field of 24 plots is 24 small updates, not 24 things; keep timers keyed rather than one per player variable, and check a busy room with `loadbot` ([realtime.md](realtime.md#load-test)).
+- **Plan for crowds.** A set item changes for everyone, so a busy field of 24 plots is 24 small updates, not 24 things; keep timers keyed rather than one per player variable. Send feedback as toasts `"to": "player.id"`: each player has their own budget for those (2 a second), while toasts and chat lines to everyone share the room's 4 a second ([logic.md](logic.md#limits)).
+- **Play it with bots.** A bots script (`logic/bots.json`, `webspace-bots/1`) walks bots to places, presses plots and pane buttons and waits; `loadbot -play` runs it with as many bots as you like and reports the traffic and server load ([tools/loadbot/README.md](../tools/loadbot/README.md#bots-scripts)).
+
+## The farm sample
+
+[`samples/farm`](../samples/farm/README.md) is the whole game this page sketches, ready to copy: 24 plots, four crops at three stages, Mabel the shopkeeper NPC, a daily bonus, plots that go back on sale after 30 days away, a Top farmers board and two HUD chips. Its rules are written by a short Python file from two data files (`logic/crops.json`, `logic/farm.json`), so changing a price or adding a crop needs no rule editing. It comes with seven `wsd logic test` scripts (a restart, a full field, the 30-day return) and the bots script CI plays with 50 bots for five minutes.
 
 ## Older apps
 
-Apps before v0.3 don't draw prop sets, HUD stats or `each` blocks. With `"min_app": "0.3.0"` wsd turns them away at the door with "this space needs app 0.3.0 or newer (you have 0.2.1): please update the app", instead of letting them into a field they can't see. Leave `min_app` out for a space that still works without the new parts ([compatibility.md](compatibility.md)).
+Apps before v0.3 don't draw prop sets, HUD stats, NPCs or `each` blocks. With `"min_app": "0.3.0"` wsd turns them away at the door with "this space needs app 0.3.0 or newer: please update the app", instead of letting them into a field they can't see. The space still opens for them to look around. A 0.2 app doesn't know this reason, so it shows its "You were removed" card with that message under Details; 0.3 apps show an "Update to join" card. Leave `min_app` out for a space that still works without the new parts ([compatibility.md](compatibility.md)).
 
 ## See also
 
 - [logic.md](logic.md): every event, expression, action and limit
 - [panes.md](panes.md): documents, bindings, lists and conditions
 - [npcs.md](npcs.md): shopkeepers, guides and animals
+- [samples/farm/README.md](../samples/farm/README.md): the farm game, file by file
 - [voxel-spaces.md](voxel-spaces.md): making the models of a prop set from `.vox` files

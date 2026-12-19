@@ -111,7 +111,8 @@ func NewClient(key, name, avatarURL string, queue int) *Client {
 func (c *Client) Out() <-chan []byte { return c.out }
 
 // Done closes when the room has dropped the client (kick, replace, shutdown).
-// The socket layer then sends what is left in Out and closes the socket.
+// The socket layer then sends what is left in Out, lets the app close the
+// socket (rt.KickGrace) and closes it.
 func (c *Client) Done() <-chan struct{} { return c.done }
 
 // Send queues a frame without blocking. It reports false when the queue is
@@ -119,6 +120,16 @@ func (c *Client) Done() <-chan struct{} { return c.done }
 func (c *Client) Send(frame []byte) bool {
 	select {
 	case c.out <- frame:
+		return true
+	default:
+		return false
+	}
+}
+
+// Finished reports whether the room has dropped the client.
+func (c *Client) Finished() bool {
+	select {
+	case <-c.done:
 		return true
 	default:
 		return false

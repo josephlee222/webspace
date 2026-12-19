@@ -39,3 +39,4 @@ Every toolchain and dependency version used by the project. Upgrade only in a de
 | Self-hosted CI runner | myoung34/github-runner (Ubuntu 24.04) | 2.339.1-ubuntu-noble | `tools/ci-runner/Dockerfile` |
 | CI lint | actionlint | v1.7.12 | `.github/workflows/ci.yml` (`ACTIONLINT_VERSION`) |
 | CI compiler cache | sccache | 0.21.0 | `.github/actions/setup-sccache/action.yml` (`VERSION`) |
+| Compatibility run | the last release, built from its tag | 0.2.1 | `tools/build.py` (`COMPAT_OLD`) |

@@ -116,7 +116,7 @@ Save it as `scene.glb` in a folder named after the space, for example `spaces/lo
 | `environment.skybox` | | The app's drawn sky (v0.2): a preset, clouds, a horizon silhouette and the time of day, or your own panorama or cubemap. See [sky.md](sky.md) |
 | `environment.edges` | | `"crisp"` for blocky or voxel art: phones that can afford it smooth the hard edges (MSAA); `"smooth"` (default) leaves it to the device |
 | `environment.accent` | | `#rrggbb`: buttons and links take this colour while people are in the space (skipped if hard to read; people can turn space colours off) |
-| `minClient` | | Oldest app version that can open the space, e.g. `"0.2.0"` |
+| `minClient` | | Oldest app version that can open the space, e.g. `"0.3.0"`. Apps before 0.3.0 all report 0.1.0, so any value above that turns every one of them away ([compatibility.md](compatibility.md#how-the-versions-meet)) |
 | `assetOrigins` | | Other `https://` origins files may come from (a CDN); by default every file is on the same server |
 
 Any part of the look you leave out keeps the app's own (a light blue sky and a high sun), and leaving the space puts it all back. URLs are relative to `space.json`. You don't write `sha256` or `bytes`: wsd adds them when it serves the manifest.

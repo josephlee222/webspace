@@ -424,7 +424,7 @@ func logicCmd(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "FAIL %v\n", err)
 		return 1
 	}
-	fails, err := logic.RunScript(p, script, stdout)
+	fails, err := logic.RunScriptWith(p, script, stdout, logic.ScriptOptions{NewStore: saved.NewScriptStore})
 	if err != nil {
 		fmt.Fprintf(stderr, "FAIL %s: %v\n", scriptFile, err)
 		return 1

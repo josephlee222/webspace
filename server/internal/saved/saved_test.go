@@ -34,14 +34,9 @@ type clock struct{ t time.Time }
 
 func (c *clock) now() time.Time { return c.t }
 
-// keep is a store a Registry cannot close, so a test can restart wsd over it.
-type keep struct{ store.Store }
-
-func (keep) Close() error { return nil }
-
 func newReg(st store.Store, c *clock) *Registry {
 	if _, mem := st.(*store.Memory); mem {
-		st = keep{st}
+		st = noClose{st}
 	}
 	return New(Config{Path: "test.db", NoLoop: true, Now: c.now, Open: func() (store.Store, error) { return st, nil }})
 }
@@ -124,10 +119,10 @@ func TestSavedSurvivesRestart(t *testing.T) {
 	if got := playerVar(rm.e, "Bo", "coins"); got != "0" {
 		t.Fatalf("new player's coins = %s", got)
 	}
-	if _, known := rm.link.Player("keyA", "Ann"); !known {
+	if !rm.link.Player("keyA", "Ann").Known {
 		t.Fatal("keyA not known")
 	}
-	if _, known := rm.link.Player("keyZ", "Zed"); known {
+	if rm.link.Player("keyZ", "Zed").Known {
 		t.Fatal("keyZ known")
 	}
 	r.Close()
@@ -325,4 +320,49 @@ func TestRestartsAndKills(t *testing.T) {
 			st.Close() // killed: nothing more is written
 		}
 	}
+}
+
+// A saved timer runs out in one room of the space: the one open longest.
+func TestSavedTimerFiresOnce(t *testing.T) {
+	st, c := store.NewMemory(), &clock{time.Unix(1_000_000, 0)}
+	p := program(t, `"vars": {"done": 0}, "timers": ["grow"], "saved": ["done", "grow"],
+	  "rules": [
+	    {"when": "interact", "target": "button", "do": [{"start_timer": "grow", "key": "player.key", "seconds": 1}]},
+	    {"when": "timer.done", "timer": "grow", "do": [{"add": "done"}]}]`)
+	r := newReg(st, c)
+	open1 := func() *room {
+		l, err := r.Attach("/farm", p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		e := logic.NewEngine(p, logic.Options{Seed: 1, Saved: l, Wall: c.now})
+		e.Start(0)
+		return &room{l, e}
+	}
+	a, b := open1(), open1()
+	b.e.Join(1, "k", "K")
+	b.press(t, 1) // started in b, which is not the leader
+	a.e.Tick(100 * time.Millisecond)
+	if got := asJSON(a.e.Debug()["timers"], "", "grow["+logic.KeyID("k")+"]"); got != "1" { // the wall clock stood still
+		t.Fatalf("a's copy of the timer: %s", got)
+	}
+	c.t = c.t.Add(2 * time.Second)
+	b.e.Tick(2 * time.Second)
+	if got := roomVar(b.e, "done"); got != "0" {
+		t.Fatalf("b fired a saved timer: done = %s", got)
+	}
+	a.e.Tick(2 * time.Second)
+	b.e.Tick(2050 * time.Millisecond)
+	if got := roomVar(a.e, "done") + roomVar(b.e, "done"); got != "11" {
+		t.Fatalf("done a+b = %s, want 1 in each (fired once, shared)", got)
+	}
+	if got := asJSON(b.e.Debug()["timers"], "", "grow["+logic.KeyID("k")+"]"); got != "null" {
+		t.Fatalf("b still has the timer: %s", got)
+	}
+	a.link.Close()
+	b.link.Close()
+	if raw, _ := st.Get(timerKey("/farm", "grow")); raw != nil {
+		t.Fatalf("stored timers %s", raw)
+	}
+	r.Close()
 }

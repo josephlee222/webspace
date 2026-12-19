@@ -13,6 +13,7 @@
 //
 //	r\x00<space path>\x00<variable>  a room variable's value (JSON)
 //	p\x00<space path>\x00<key id>    a player: {"name","seen","vars":{...}}
+//	t\x00<space path>\x00<timer>     a saved timer's running keys: {"<key>": end Unix ms}
 //
 // A key id is logic.KeyID of the player's key.
 package saved
@@ -149,7 +150,9 @@ func (r *Registry) Attach(spacePath string, p *logic.Program) (*Link, error) {
 	h := r.hubs[spacePath]
 	if h == nil {
 		h = &Hub{reg: r, st: st, path: spacePath, room: map[string]*roomVal{}, players: map[string]*playerRec{},
-			dirtyRoom: map[string]bool{}, dirtyPlayers: map[string]bool{}, renamedRoom: map[string]int{},
+			timers: map[string]map[string]*timerVal{}, dirtyTimers: map[string]bool{}, ranks: map[string]rankCache{},
+			timerBytes: map[string]int{},
+			dirtyRoom:  map[string]bool{}, dirtyPlayers: map[string]bool{}, renamedRoom: map[string]int{},
 			keepDays: p.SavedKeepDays(), renames: p.SavedRenames()}
 		if err := h.open(p); err != nil {
 			return nil, err
@@ -281,6 +284,10 @@ func (r *Registry) loop() {
 // ---- values in the store ----
 
 func roomKey(space, name string) string  { return "r\x00" + space + "\x00" + name }
+func timerKey(space, name string) string { return "t\x00" + space + "\x00" + name }
+
+// TimerPrefix is the store prefix of a space's saved timers.
+func TimerPrefix(space string) string    { return "t\x00" + space + "\x00" }
 func playerKey(space, key string) string { return "p\x00" + space + "\x00" + key }
 
 // RoomPrefix and PlayerPrefix are the store prefixes of a space's data.

@@ -75,6 +75,10 @@
             },
             "by": {
               "$ref": "#/$defs/value"
+            },
+            "key": {
+              "$ref": "#/$defs/value",
+              "description": "A map key (add) or the instance of a keyed timer"
             }
           }
         },
@@ -90,6 +94,68 @@
               "$ref": "#/$defs/name"
             },
             "value": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "put",
+            "key",
+            "value"
+          ],
+          "properties": {
+            "put": {
+              "$ref": "#/$defs/name"
+            },
+            "key": {
+              "$ref": "#/$defs/value"
+            },
+            "value": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "remove",
+            "key"
+          ],
+          "properties": {
+            "remove": {
+              "$ref": "#/$defs/name"
+            },
+            "key": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "set_at",
+            "at",
+            "to"
+          ],
+          "properties": {
+            "set_at": {
+              "$ref": "#/$defs/name"
+            },
+            "at": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 4,
+              "items": {
+                "$ref": "#/$defs/value"
+              },
+              "description": "Keys (maps) or indexes from 0 (lists), one per level"
+            },
+            "to": {
               "$ref": "#/$defs/value"
             }
           }
@@ -128,6 +194,100 @@
             },
             "who": {
               "$ref": "#/$defs/value"
+            },
+            "key": {
+              "$ref": "#/$defs/value",
+              "description": "A map key (add) or the instance of a keyed timer"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "push_player",
+            "value"
+          ],
+          "properties": {
+            "push_player": {
+              "$ref": "#/$defs/name"
+            },
+            "value": {
+              "$ref": "#/$defs/value"
+            },
+            "who": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "put_player",
+            "key",
+            "value"
+          ],
+          "properties": {
+            "put_player": {
+              "$ref": "#/$defs/name"
+            },
+            "key": {
+              "$ref": "#/$defs/value"
+            },
+            "value": {
+              "$ref": "#/$defs/value"
+            },
+            "who": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "remove_player",
+            "key"
+          ],
+          "properties": {
+            "remove_player": {
+              "$ref": "#/$defs/name"
+            },
+            "key": {
+              "$ref": "#/$defs/value"
+            },
+            "who": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "set_at_player",
+            "at",
+            "to"
+          ],
+          "properties": {
+            "set_at_player": {
+              "$ref": "#/$defs/name"
+            },
+            "at": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 4,
+              "items": {
+                "$ref": "#/$defs/value"
+              },
+              "description": "Keys (maps) or indexes from 0 (lists), one per level"
+            },
+            "to": {
+              "$ref": "#/$defs/value"
+            },
+            "who": {
+              "$ref": "#/$defs/value"
             }
           }
         },
@@ -159,6 +319,10 @@
             },
             "seconds": {
               "$ref": "#/$defs/value"
+            },
+            "key": {
+              "$ref": "#/$defs/value",
+              "description": "A map key (add) or the instance of a keyed timer"
             }
           }
         },
@@ -171,6 +335,10 @@
           "properties": {
             "stop_timer": {
               "$ref": "#/$defs/name"
+            },
+            "key": {
+              "$ref": "#/$defs/value",
+              "description": "A map key (add) or the instance of a keyed timer"
             }
           }
         },
@@ -482,6 +650,10 @@
           {
             "type": "array",
             "maxItems": 256
+          },
+          {
+            "type": "object",
+            "maxProperties": 256
           }
         ]
       }
@@ -507,6 +679,10 @@
           {
             "type": "array",
             "maxItems": 256
+          },
+          {
+            "type": "object",
+            "maxProperties": 256
           }
         ]
       }
@@ -532,6 +708,10 @@
           {
             "type": "array",
             "maxItems": 256
+          },
+          {
+            "type": "object",
+            "maxProperties": 256
           }
         ]
       }
@@ -557,6 +737,10 @@
           {
             "type": "array",
             "maxItems": 256
+          },
+          {
+            "type": "object",
+            "maxProperties": 256
           }
         ]
       }
@@ -593,7 +777,7 @@
         "$ref": "#/$defs/name"
       },
       "uniqueItems": true,
-      "description": "Variables and player variables kept between visits and server restarts (docs/logic.md, Saved data)"
+      "description": "Variables, player variables and timers kept between visits and server restarts (docs/logic.md, Saved data)"
     },
     "saved_keep_days": {
       "type": "integer",
@@ -611,6 +795,10 @@
         "$ref": "#/$defs/name"
       },
       "description": "Old name -> new name: saved data under the old name moves to the new one"
+    },
+    "time_zone": {
+      "type": "string",
+      "description": "IANA time zone name where today() starts a new day, like \"Asia/Singapore\"; default UTC"
     },
     "machines": {
       "type": "object",

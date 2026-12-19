@@ -42,6 +42,9 @@ type Options struct {
 	// Saved, when set, keeps the variables rules.json names in "saved".
 	// Without it they behave like the rest.
 	Saved Saved
+	// Wall is the wall clock for now(), today() and saved timers;
+	// default time.Now.
+	Wall func() time.Time
 }
 
 // Engine runs one Program for one room. It is not safe for concurrent use:
@@ -57,17 +60,20 @@ type Engine struct {
 	players  []*player
 	byID     map[uint32]*player
 	kept     map[string]*keptVars
-	states   []string // by machine index
-	timers   []timer  // by timer index
+	states   []string                   // by machine index
+	timers   []timer                    // by timer index
+	keyed    []map[string]time.Duration // keyed timers' ends, by timer index
+	nKeyed   int
 	things   map[string]*ThingState
 	lights   map[string]*LightState
 	panes    map[string]*PaneState
 
-	queue    []event
-	draining bool
-	budget   int
-	paused   string
-	started  bool
+	queue        []event
+	draining     bool
+	budget       int
+	paused       string
+	pauseCounted bool // wsd logic test counted the pause as a failure
+	started      bool
 
 	d       dirty
 	effects []Effect
@@ -80,6 +86,7 @@ type Engine struct {
 type player struct {
 	id       uint32
 	key      string
+	keyID    string // KeyID(key): player.key
 	name     string
 	vars     []expr.Value
 	pos      [3]float64
@@ -113,6 +120,9 @@ type event struct {
 	state   string
 	from    string
 	varName string
+	key     string  // timer.done of a keyed timer
+	first   bool    // player.join: never seen in this space before
+	away    float64 // player.join: seconds since the last visit
 	value   expr.Value
 	old     expr.Value
 	depth   int
@@ -169,6 +179,9 @@ func NewEngine(p *Program, opts Options) *Engine {
 	if seed == 0 {
 		seed = rand.Uint64()
 	}
+	if opts.Wall == nil {
+		opts.Wall = time.Now
+	}
 	if !p.HasSaved() {
 		opts.Saved = nil
 	}
@@ -186,6 +199,7 @@ func NewEngine(p *Program, opts Options) *Engine {
 		e.states = append(e.states, m.initial)
 	}
 	e.timers = make([]timer, len(p.timers))
+	e.keyed = make([]map[string]time.Duration, len(p.timers))
 	for n, t := range p.Public.Things {
 		vis := t.Visible == nil || *t.Visible
 		e.things[n] = &ThingState{Visible: vis}
@@ -217,6 +231,7 @@ func (e *Engine) Start(now time.Duration) {
 		return
 	}
 	e.loadSavedRoom()
+	e.loadSavedTimers()
 	for i, m := range e.p.machines {
 		s := &scope{e: e, ev: &event{kind: "room.start"}}
 		if !s.run(m.states[e.states[i]].enter) {
@@ -253,20 +268,59 @@ func (e *Engine) Tick(now time.Duration) {
 			}
 		}
 	}
-	for {
-		best := -1
-		for i, t := range e.timers {
-			if t.running && t.end <= e.now && (best < 0 || t.end < e.timers[best].end) {
-				best = i
-			}
-		}
-		if best < 0 || e.paused != "" {
+	for e.paused == "" {
+		i, key, ok := e.dueTimer()
+		if !ok {
 			break
 		}
-		e.timers[best].running = false
-		e.d.timers[best] = true
-		e.fire(event{kind: "timer.done", timer: e.p.timers[best]})
+		if key == "" {
+			e.timers[i].running = false
+			e.d.timers[i] = true
+		} else {
+			delete(e.keyed[i], key)
+			e.nKeyed--
+		}
+		if e.p.timerSaved[i] && e.opts.Saved != nil {
+			if err := e.opts.Saved.SetTimer(e.p.timers[i], key, 0); err != nil {
+				e.errorf("timer %s: %v", e.p.timers[i], err)
+			}
+		}
+		e.fire(event{kind: "timer.done", timer: e.p.timers[i], key: key})
 	}
+}
+
+// dueTimer finds the timer that ended first (ties: declared first, then
+// by key; an unkeyed timer before keyed ones).
+func (e *Engine) dueTimer() (int, string, bool) {
+	bi, bk, found := -1, "", false
+	var bend time.Duration
+	better := func(end time.Duration, i int, k string) bool {
+		if !found || end != bend {
+			return !found || end < bend
+		}
+		return i < bi || (i == bi && k < bk)
+	}
+	for i, t := range e.timers {
+		if t.running && t.end <= e.now && e.mayFire(i) && better(t.end, i, "") {
+			bi, bk, bend, found = i, "", t.end, true
+		}
+	}
+	for i, m := range e.keyed {
+		if len(m) == 0 || !e.mayFire(i) {
+			continue
+		}
+		for k, end := range m {
+			if end <= e.now && better(end, i, k) {
+				bi, bk, bend, found = i, k, end, true
+			}
+		}
+	}
+	return bi, bk, found
+}
+
+// mayFire: a saved timer runs out in one room of the space only.
+func (e *Engine) mayFire(i int) bool {
+	return !e.p.timerSaved[i] || e.opts.Saved == nil || e.opts.Saved.Leader()
 }
 
 func (e *Engine) updateZones(pl *player) {
@@ -311,14 +365,31 @@ func (e *Engine) Join(id uint32, key, name string) {
 		return
 	}
 	pl := &player{id: id, key: key, name: name, personal: map[string]*PaneState{}}
+	if key != "" {
+		pl.keyID = KeyID(key)
+	}
+	first, away := true, 0.0
+	var sp SavedPlayer
+	if e.opts.Saved != nil && key != "" {
+		sp = e.opts.Saved.Player(key, name)
+		if sp.Known {
+			first, away = false, math.Max(0, float64(e.opts.Wall().Unix()-sp.Seen))
+		}
+	}
 	if k := e.kept[key]; k != nil && key != "" {
 		pl.vars = k.vars
 		delete(e.kept, key)
+		first, away = false, math.Max(0, (e.p.keep-(k.until-e.now)).Seconds())
 	} else {
 		for _, v := range e.p.pvars {
 			pl.vars = append(pl.vars, v.init)
 		}
-		e.loadSavedPlayer(pl)
+		for name, v := range sp.Vals {
+			i, ok := e.p.pvarIndex[name]
+			if ok && e.p.pvars[i].saved && v.Kind() == pl.vars[i].Kind() {
+				pl.vars[i] = v
+			}
+		}
 		e.varBytes += varsSize(e.p.pvars, pl.vars)
 	}
 	e.players = append(e.players, pl)
@@ -332,7 +403,7 @@ func (e *Engine) Join(id uint32, key, name string) {
 		e.pause(fmt.Sprintf("variables use more than %d bytes", MaxVarBytes))
 		return
 	}
-	e.fire(event{kind: "player.join", who: id})
+	e.fire(event{kind: "player.join", who: id, first: first, away: math.Round(away)})
 }
 
 // Leave removes a player: zone exits and player.leave run first, so rules
@@ -710,9 +781,13 @@ func (e *Engine) Debug() map[string]any {
 		states[m.name] = e.states[i]
 	}
 	timers := map[string]float64{}
+	left := func(end time.Duration) float64 { return math.Round((end-e.now).Seconds()*1000) / 1000 }
 	for i, n := range e.p.timers {
 		if e.timers[i].running {
-			timers[n] = math.Round((e.timers[i].end-e.now).Seconds()*1000) / 1000
+			timers[n] = left(e.timers[i].end)
+		}
+		for k, end := range e.keyed[i] {
+			timers[n+"["+k+"]"] = left(end)
 		}
 	}
 	return map[string]any{"vars": vars, "players": players, "states": states, "timers": timers}

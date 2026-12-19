@@ -17,6 +17,9 @@ import (
 type Script struct {
 	Seed   uint64 `json:"seed,omitempty"`    // default 1
 	TickMs int    `json:"tick_ms,omitempty"` // default 50, like a room
+	// Start is the wall clock when the script starts (RFC 3339); default
+	// DefaultScriptStart.
+	Start string `json:"start,omitempty"`
 	// AllowErrors keeps rule errors from failing the test.
 	AllowErrors bool   `json:"allow_errors,omitempty"`
 	Steps       []Step `json:"steps"`
@@ -24,25 +27,68 @@ type Script struct {
 
 // Step is one thing that happens. Exactly one of the action fields is set.
 type Step struct {
-	Join     string         `json:"join,omitempty"`
-	Leave    string         `json:"leave,omitempty"`
-	Move     string         `json:"move,omitempty"`
-	To       *[3]float64    `json:"to,omitempty"`
-	Interact string         `json:"interact,omitempty"`
-	Press    string         `json:"press,omitempty"` // a pane
-	Button   string         `json:"button,omitempty"`
-	Value    string         `json:"value,omitempty"`
-	Who      string         `json:"who,omitempty"`
-	Wait     float64        `json:"wait,omitempty"` // seconds
+	Join     string      `json:"join,omitempty"`
+	Leave    string      `json:"leave,omitempty"`
+	Move     string      `json:"move,omitempty"`
+	To       *[3]float64 `json:"to,omitempty"`
+	Interact string      `json:"interact,omitempty"`
+	Press    string      `json:"press,omitempty"` // a pane
+	Button   string      `json:"button,omitempty"`
+	Value    string      `json:"value,omitempty"`
+	Who      string      `json:"who,omitempty"`
+	Wait     float64     `json:"wait,omitempty"` // seconds
+	// Restart stops the server (everyone leaves, saved data is written)
+	// and starts it again; players join again by name.
+	Restart bool `json:"restart,omitempty"`
+	// Clock moves the wall clock (now(), today(), saved timers) by this
+	// many seconds without the room clock: time passing while the server
+	// is off, or a jump past midnight.
+	Clock float64 `json:"clock,omitempty"`
+	// Instance switches to room instance N (from 1; opened if new): later
+	// joins go there. Instances share saved room variables.
+	Instance int            `json:"instance,omitempty"`
 	Expect   map[string]any `json:"expect,omitempty"`
 	Note     string         `json:"note,omitempty"`
 	Extra    map[string]any `json:"-"`
+}
+
+// DefaultScriptStart is a script's wall clock at its start.
+const DefaultScriptStart = "2026-01-01T09:00:00Z"
+
+// MaxScriptInstances bounds the instance step.
+const MaxScriptInstances = 8
+
+// ScriptStore keeps saved data for wsd logic test (package saved gives one
+// in memory).
+type ScriptStore interface {
+	// Attach links a room opening to the space's saved data.
+	Attach(p *Program) (Saved, error)
+	// Detach closes a room's link.
+	Detach(Saved)
+	// Restart writes everything, as wsd does on shutdown, and opens the
+	// store again over the same data.
+	Restart() error
+	// Read writes what is pending and returns a stored value: a room
+	// variable (key "") or a player's, by the player's key.
+	Read(key, name string) (expr.Value, bool, error)
+}
+
+// ScriptOptions add to RunScript.
+type ScriptOptions struct {
+	// NewStore makes the saved data store, on the script's wall clock.
+	// Without it, saved variables last as long as a room.
+	NewStore func(wall func() time.Time) ScriptStore
 }
 
 // RunScript plays script against p and writes what changed after each
 // step to w. It returns how many expectations failed (rule errors count as
 // failures unless the script allows them).
 func RunScript(p *Program, script []byte, w io.Writer) (int, error) {
+	return RunScriptWith(p, script, w, ScriptOptions{})
+}
+
+// RunScriptWith is RunScript with a store for saved data.
+func RunScriptWith(p *Program, script []byte, w io.Writer, opts ScriptOptions) (int, error) {
 	var sc Script
 	dec := json.NewDecoder(bytes.NewReader(script))
 	dec.DisallowUnknownFields()
@@ -55,11 +101,21 @@ func RunScript(p *Program, script []byte, w io.Writer) (int, error) {
 	if sc.TickMs <= 0 {
 		sc.TickMs = 50
 	}
-	r := &runner{p: p, w: w, ids: map[string]uint32{}, names: map[uint32]string{},
-		tick: time.Duration(sc.TickMs) * time.Millisecond, allowErrors: sc.AllowErrors}
-	r.e = NewEngine(p, Options{Seed: sc.Seed})
-	r.e.Start(0)
-	r.e.Tick(0)
+	if sc.Start == "" {
+		sc.Start = DefaultScriptStart
+	}
+	start, err := time.Parse(time.RFC3339, sc.Start)
+	if err != nil {
+		return 0, fmt.Errorf("script: start: %v", err)
+	}
+	r := &runner{p: p, w: w, ids: map[string]uint32{}, names: map[uint32]string{}, at: map[string]int{},
+		tick: time.Duration(sc.TickMs) * time.Millisecond, allowErrors: sc.AllowErrors, seed: sc.Seed, start: start}
+	if opts.NewStore != nil && p.HasSaved() {
+		r.store = opts.NewStore(r.wall)
+	}
+	if err := r.open(); err != nil {
+		return 0, err
+	}
 	r.report("#0 start")
 	for i, st := range sc.Steps {
 		label, err := r.step(st)
@@ -78,7 +134,15 @@ func RunScript(p *Program, script []byte, w io.Writer) (int, error) {
 
 type runner struct {
 	p           *Program
-	e           *Engine
+	e           *Engine   // the current instance
+	rooms       []*Engine // instances, from 1
+	links       []Saved
+	cur         int
+	at          map[string]int // player -> room index
+	store       ScriptStore
+	seed        uint64
+	start       time.Time
+	skew        time.Duration
 	w           io.Writer
 	ids         map[string]uint32
 	names       map[uint32]string
@@ -91,12 +155,71 @@ type runner struct {
 	lines       []string
 }
 
+// wall is the script's wall clock: its start, plus room time, plus clock
+// steps.
+func (r *runner) wall() time.Time { return r.start.Add(r.now + r.skew) }
+
+// open opens the next instance and makes it current.
+func (r *runner) open() error {
+	if len(r.rooms) >= MaxScriptInstances {
+		return fmt.Errorf("more than %d instances", MaxScriptInstances)
+	}
+	opts := Options{Seed: r.seed + uint64(len(r.rooms)), Wall: r.wall}
+	if r.store != nil {
+		link, err := r.store.Attach(r.p)
+		if err != nil {
+			return err
+		}
+		opts.Saved = link
+	}
+	e := NewEngine(r.p, opts)
+	e.Start(r.now)
+	e.Tick(r.now)
+	r.rooms = append(r.rooms, e)
+	r.links = append(r.links, opts.Saved)
+	r.cur = len(r.rooms) - 1
+	r.e = e
+	return nil
+}
+
+// tickAll advances every instance to the room clock.
+func (r *runner) tickAll() {
+	for _, e := range r.rooms {
+		e.Tick(r.now)
+	}
+}
+
 func (r *runner) id(name string) (uint32, error) {
 	id, ok := r.ids[name]
 	if !ok {
 		return 0, fmt.Errorf("%q has not joined", name)
 	}
 	return id, nil
+}
+
+// engineOf is the instance player name is in.
+func (r *runner) engineOf(name string) *Engine { return r.rooms[r.at[name]] }
+
+// restart stops every instance (players leave), writes saved data and
+// opens instance 1 again.
+func (r *runner) restart() error {
+	for i, e := range r.rooms {
+		for _, id := range e.playerIDs() {
+			e.Leave(id)
+		}
+		if r.store != nil && r.links[i] != nil {
+			r.store.Detach(r.links[i])
+		}
+	}
+	r.flushEffects()
+	if r.store != nil {
+		if err := r.store.Restart(); err != nil {
+			return err
+		}
+	}
+	r.rooms, r.links = nil, nil
+	r.ids, r.at = map[string]uint32{}, map[string]int{}
+	return r.open()
 }
 
 func (r *runner) step(st Step) (string, error) {
@@ -109,17 +232,22 @@ func (r *runner) step(st Step) (string, error) {
 		r.nextID++
 		r.ids[st.Join] = r.nextID
 		r.names[r.nextID] = st.Join
-		r.e.Join(r.nextID, "key-"+st.Join, st.Join)
-		r.e.Tick(r.now)
-		return "join " + st.Join, nil
+		r.at[st.Join] = r.cur
+		r.e.Join(r.nextID, ScriptKey(st.Join), st.Join)
+		r.tickAll()
+		label := "join " + st.Join
+		if len(r.rooms) > 1 {
+			label += fmt.Sprintf(" (instance %d)", r.cur+1)
+		}
+		return label, nil
 	case st.Leave != "":
 		id, err := r.id(st.Leave)
 		if err != nil {
 			return "", err
 		}
-		r.e.Leave(id)
+		r.engineOf(st.Leave).Leave(id)
 		delete(r.ids, st.Leave)
-		r.e.Tick(r.now)
+		r.tickAll()
 		return "leave " + st.Leave, nil
 	case st.Move != "":
 		id, err := r.id(st.Move)
@@ -129,16 +257,37 @@ func (r *runner) step(st Step) (string, error) {
 		if st.To == nil {
 			return "", errors.New("move needs to: [x, y, z]")
 		}
-		r.e.Move(id, *st.To)
-		r.e.Tick(r.now)
+		r.engineOf(st.Move).Move(id, *st.To)
+		r.tickAll()
 		return fmt.Sprintf("move %s to %s", st.Move, vec(*st.To)), nil
+	case st.Restart:
+		if err := r.restart(); err != nil {
+			return "", err
+		}
+		return "restart", nil
+	case st.Clock != 0:
+		r.skew += time.Duration(st.Clock * float64(time.Second))
+		r.tickAll()
+		return fmt.Sprintf("clock %+gs (wall %s)", st.Clock, r.wall().UTC().Format(time.RFC3339)), nil
+	case st.Instance != 0:
+		if st.Instance < 1 || st.Instance > len(r.rooms)+1 {
+			return "", fmt.Errorf("instance %d: open %d first", st.Instance, len(r.rooms)+1)
+		}
+		if st.Instance == len(r.rooms)+1 {
+			if err := r.open(); err != nil {
+				return "", err
+			}
+		}
+		r.cur = st.Instance - 1
+		r.e = r.rooms[r.cur]
+		return fmt.Sprintf("instance %d", st.Instance), nil
 	case st.Interact != "":
 		id, err := r.id(st.Who)
 		if err != nil {
 			return "", err
 		}
 		label := fmt.Sprintf("interact %s who=%s", st.Interact, st.Who)
-		if err := r.e.Interact(id, st.Interact); err != nil {
+		if err := r.engineOf(st.Who).Interact(id, st.Interact); err != nil {
 			r.lines = append(r.lines, "refused: "+err.Error())
 		}
 		return label, nil
@@ -152,7 +301,7 @@ func (r *runner) step(st Step) (string, error) {
 			label += " value=" + st.Value
 		}
 		label += " who=" + st.Who
-		if err := r.e.PaneButton(id, st.Press, st.Button, st.Value); err != nil {
+		if err := r.engineOf(st.Who).PaneButton(id, st.Press, st.Button, st.Value); err != nil {
 			r.lines = append(r.lines, "refused: "+err.Error())
 		}
 		return label, nil
@@ -160,7 +309,7 @@ func (r *runner) step(st Step) (string, error) {
 		end := r.now + time.Duration(st.Wait*float64(time.Second))
 		for r.now < end {
 			r.now = min(r.now+r.tick, end)
-			r.e.Tick(r.now)
+			r.tickAll()
 		}
 		return fmt.Sprintf("wait %gs (now %s)", st.Wait, fmtMs(r.now)), nil
 	case st.Expect != nil:
@@ -168,7 +317,7 @@ func (r *runner) step(st Step) (string, error) {
 	case st.Note != "":
 		return "note: " + st.Note, nil
 	}
-	return "", errors.New("step does nothing (join, leave, move, interact, press, wait, expect or note)")
+	return "", errors.New("step does nothing (join, leave, move, interact, press, wait, clock, restart, instance, expect or note)")
 }
 
 func (r *runner) expect(st Step) (string, error) {
@@ -179,7 +328,8 @@ func (r *runner) expect(st Step) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		s.player = r.e.byID[id]
+		s.e = r.engineOf(st.Who)
+		s.player = s.e.byID[id]
 		label += " who=" + st.Who
 	}
 	for _, k := range sortedKeys(st.Expect) {
@@ -187,11 +337,17 @@ func (r *runner) expect(st Step) (string, error) {
 		if err != nil {
 			return "", fmt.Errorf("expect %s: %v", k, err)
 		}
-		x, err := expr.Compile(k, allFuncs)
-		if err != nil {
-			return "", fmt.Errorf("expect %q: %v", k, err)
+		var got expr.Value
+		if strings.HasPrefix(k, "saved.") {
+			got, err = r.readSaved(strings.TrimPrefix(k, "saved."))
+		} else {
+			var x *expr.Expr
+			x, err = expr.Compile(k, allFuncs)
+			if err != nil {
+				return "", fmt.Errorf("expect %q: %v", k, err)
+			}
+			got, err = x.Eval(s)
 		}
-		got, err := x.Eval(s)
 		if err != nil {
 			r.failures++
 			r.lines = append(r.lines, fmt.Sprintf("FAIL %s: %v", k, err))
@@ -208,6 +364,37 @@ func (r *runner) expect(st Step) (string, error) {
 		}
 	}
 	return label, nil
+}
+
+// ScriptKey is the key a script's player joins with.
+func ScriptKey(name string) string { return "key-" + name }
+
+// readSaved reads "var" (a room variable) or "player.var" from the store.
+func (r *runner) readSaved(path string) (expr.Value, error) {
+	if r.store == nil {
+		return expr.Value{}, errors.New("this space saves nothing")
+	}
+	key, name := "", path
+	if who, v, ok := strings.Cut(path, "."); ok {
+		key, name = ScriptKey(who), v
+	}
+	v, ok, err := r.store.Read(key, name)
+	if err != nil {
+		return expr.Value{}, err
+	}
+	if !ok {
+		return expr.NullValue(), nil
+	}
+	return v, nil
+}
+
+// flushEffects drops effects and counts errors of rooms about to close.
+func (r *runner) flushEffects() {
+	for _, e := range r.rooms {
+		if e != r.e {
+			r.printEffects(e)
+		}
+	}
 }
 
 // report prints the step and everything that changed since the last one.
@@ -228,7 +415,14 @@ func (r *runner) report(label string) {
 		}
 	}
 	r.last = cur
-	for _, ef := range r.e.TakeEffects() {
+	for _, e := range r.rooms {
+		r.printEffects(e)
+	}
+}
+
+// printEffects prints an instance's effects and errors.
+func (r *runner) printEffects(e *Engine) {
+	for _, ef := range e.TakeEffects() {
 		to := "everyone"
 		if ef.To != 0 {
 			to = r.names[ef.To]
@@ -242,21 +436,36 @@ func (r *runner) report(label string) {
 			fmt.Fprintf(r.w, "   %s to %s: %s\n", ef.Kind, to, ef.Name)
 		}
 	}
-	for _, msg := range r.e.TakeErrors() {
+	for _, msg := range e.TakeErrors() {
 		fmt.Fprintf(r.w, "   error: %s\n", msg)
 		if !r.allowErrors {
 			r.failures++
 		}
 	}
-	if p := r.e.Paused(); p != "" && r.last["paused"] == "" {
+	if p := e.Paused(); p != "" && !e.pauseCounted {
+		e.pauseCounted = true
 		r.failures++
 	}
-	r.e.TakeChanges() // keep the change set small; the test prints full state
+	e.TakeChanges() // keep the change set small; the test prints full state
 }
 
-// flatten lists all state, private variables included, as key -> JSON.
+// flatten lists all state of every instance, private variables included,
+// as key -> JSON; instance 2 and up have "room2." and so on in front.
 func (r *runner) flatten() map[string]string {
-	e := r.e
+	out := map[string]string{}
+	for i, e := range r.rooms {
+		prefix := ""
+		if i > 0 {
+			prefix = fmt.Sprintf("room%d.", i+1)
+		}
+		for k, v := range flattenEngine(e) {
+			out[prefix+k] = v
+		}
+	}
+	return out
+}
+
+func flattenEngine(e *Engine) map[string]string {
 	out := map[string]string{}
 	js := func(v any) string {
 		b, _ := json.Marshal(v)
@@ -292,6 +501,9 @@ func (r *runner) flatten() map[string]string {
 	for i, n := range e.p.timers {
 		if e.timers[i].running {
 			out["timer."+n] = "ends " + fmtMs(e.timers[i].end)
+		}
+		for k, end := range e.keyed[i] {
+			out["timer."+n+"["+k+"]"] = "ends " + fmtMs(end)
 		}
 	}
 	for n, t := range e.things {

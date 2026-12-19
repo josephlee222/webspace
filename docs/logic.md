@@ -79,11 +79,12 @@ At most 64 of each kind, and 32 nodes per thing or light.
 | `saved` | Variables and player variables kept between visits and server restarts ([Saved data](#saved-data)) |
 | `saved_keep_days` | Players who stay away this long lose their saved data (default 180, at most 3650) |
 | `saved_renames` | Old name to new name: saved data under the old name moves to the new one |
+| `time_zone` | Where `today()` starts a new day, like `"Asia/Singapore"` (default UTC) |
 | `keep_players_seconds` | How long a player's variables wait for them to rejoin (default 60, at most 600). Players are recognised by their key, so a dropped phone keeps its score |
 | `machines` | State machines: `initial` and `states`, each with `on_enter` and `on_exit` actions |
 | `rules` | The rules, run in file order |
 
-A variable's starting value sets its kind: a number, `true`/`false`, text or a list. A variable keeps that kind; setting a number variable to text is an error.
+A variable's starting value sets its kind: a number, `true`/`false`, text, a list or a map (`{}`). A variable keeps that kind; setting a number variable to text is an error. Lists and maps nest up to 4 levels and hold up to 256 items each.
 
 ### Rules
 
@@ -100,17 +101,19 @@ A variable's starting value sets its kind: a number, `true`/`false`, text or a l
 | `when` | Filters | Fields (`event.*`) | Has a player |
 | --- | --- | --- | --- |
 | `room.start` | | | |
-| `player.join` | | `who` | yes |
+| `player.join` | | `who`, `first` (never here before), `away` (seconds since their last visit; 0 the first time) | yes |
 | `player.leave` | | `who` (variables still readable) | yes |
 | `zone.enter`, `zone.exit` | `zone` | `who`, `zone` | yes |
 | `interact` | `target` | `who`, `target` | yes |
 | `pane.button` | `pane`, `button` | `who`, `pane`, `button`, `value` | yes |
-| `timer.done` | `timer` | `timer` | |
+| `timer.done` | `timer` | `timer`, `key` (a keyed timer's key) | |
 | `state.enter`, `state.exit` | `machine`, `state` | `machine`, `state`, `from` (enter) | |
 | `var.changed` | `var` | `var`, `value`, `old`, `who` for player variables | for player variables |
 | `emit` | `name` (required) | `name`, `value`, `who` when emitted with a player | |
 
 When a player leaves, their zone exits run first, then `player.leave`.
+
+`event.first` and `event.away` know players from their last visit when the space saves anything ([Saved data](#saved-data)); otherwise only a rejoin within `keep_players_seconds` counts as a return.
 
 ### Expressions
 
@@ -118,13 +121,13 @@ Conditions (`if`) and values (`to`, `by`, `seconds`, ...) are expressions. In an
 
 | Part | Examples |
 | --- | --- |
-| Values | `12`, `2.5`, `'text'` or `"text"`, `true`, `false`, `null`, `[1, 2, 3]` |
+| Values | `12`, `2.5`, `'text'` or `"text"`, `true`, `false`, `null`, `[1, 2, 3]`; maps come from variables and data files (`plots.a3.crop`, `plots['a3']`) |
 | Arithmetic | `+ - * / %`; `+` also joins text (`'Q' + round`) and lists |
 | Comparison | `== != < <= > >=` (not chained: write `a < b and b < c`) |
 | Logic | `and`, `or`, `not` (they need true or false, and stop early) |
 | Indexing | `picked[0]`, `data.questions[n].text`, `row['name']` |
 | Room variables | `presses`, `secret` |
-| The player | `player.id`, `player.name`, `player.score` |
+| The player | `player.id`, `player.name`, `player.key` (12 characters, the same on every visit to this server), `player.score` |
 | The event | `event.who`, `event.value`, ... (see the table; absent fields are `null`) |
 | Machines | `state.game` is the state's name |
 | The room | `room.players` (how many), `room.time` (seconds since the room opened) |
@@ -142,6 +145,15 @@ Functions:
 | `random(n)`, `random(a, b)` | A whole number from 0 to n-1, or a to b |
 | `pick(list, n)`, `shuffle(list)` | n different items in random order; the whole list shuffled |
 | `timer.left('round')`, `timer.running('round')` | Seconds left (0 when stopped); true or false |
+| `timer.left('grow', key)`, `timer.running('grow', key)` | The same for one key of a keyed timer |
+| `now()` | Seconds since 1970 on the server's clock (store it to compare later) |
+| `today()` | The day number in the rules' `time_zone` (default UTC): it goes up by one at midnight there |
+| `time_text(seconds)` | A short duration: `45 s`, `3 min 20 s`, `2 h 5 min`, `1 d 4 h` |
+| `keys(map)`, `values(map)` | A map's keys, or its values, in key order |
+| `has(map, key)`, `has(list, i)` | true or false |
+| `get(map, key, default)`, `get(list, i, default)` | The item, or the default (`null` without one) |
+| `sum(x)`, `count(x)`, `count(x, value)` | Over a list's items or a map's values |
+| `saved_ranking('coins', 10)` | The space's top players by a saved player variable, here or not: `{key, name, value, place}` |
 | `players_with('answer', '')` | How many players have that value |
 | `ranking('score', 5)` | The top 5 players: a list of `{id, name, value, place}` (ties share a place) |
 | `player_name(id)` | A player's name, or `''` once they left |
@@ -157,13 +169,16 @@ Each action is one object whose first key is the verb.
 | Action | Example | Does |
 | --- | --- | --- |
 | `set` | `{"set": "round", "to": "round + 1"}` | Sets a room variable |
-| `add` | `{"add": "presses", "by": 1}` | Adds to a number (`by` defaults to 1) |
+| `add` | `{"add": "presses", "by": 1}`, `{"add": "sold", "key": "'carrot'"}` | Adds to a number (`by` defaults to 1); with `key`, to that key of a map (a missing key counts as 0) |
 | `push` | `{"push": "visitors", "value": "player.name"}` | Appends to a list |
+| `put` | `{"put": "plots", "key": "player.key", "value": {"crop": "carrot"}}` | Sets one key of a map |
+| `remove` | `{"remove": "plots", "key": "event.value"}` | Removes a map's key (a missing one is fine), or a list's item by index from 0 |
+| `set_at` | `{"set_at": "plots", "at": ["event.key", "'crop'"], "to": "'ready'"}` | Sets an item inside maps and lists (up to 4 levels); only the last key may be new |
 | `set_player` | `{"set_player": "answer", "to": "event.value", "who": "event.who"}` | Sets a player variable; `who` defaults to the current player |
-| `add_player` | `{"add_player": "score", "by": 500}` | Adds to a player's number |
+| `add_player`, `push_player`, `put_player`, `remove_player`, `set_at_player` | `{"add_player": "score", "by": 500}` | The same for a player's variables; each takes `who` |
 | `goto` | `{"goto": "asking", "machine": "quiz"}` | Runs the old state's `on_exit`, then the new state's `on_enter`, then `state.exit` and `state.enter` rules; `machine` may be left out when there is one |
-| `start_timer` | `{"start_timer": "round", "seconds": 20}` | Starts or restarts a timer (0.1 s to 24 h); `timer.done` fires when it ends |
-| `stop_timer` | `{"stop_timer": "round"}` | Stops it without `timer.done` |
+| `start_timer` | `{"start_timer": "round", "seconds": 20}`, `{"start_timer": "grow", "key": "player.key", "seconds": 180}` | Starts or restarts a timer (0.1 s to 24 h); `timer.done` fires when it ends. With `key`, one timer runs per key (up to 1 024 in a room) and `timer.done` carries `event.key` |
+| `stop_timer` | `{"stop_timer": "round"}` | Stops it (or one `key` of it) without `timer.done` |
 | `show`, `hide` | `{"hide": "gate"}` | Shows or hides a thing |
 | `move` | `{"move": "gate", "to": [0, 3, 0], "seconds": 1}` | Moves a thing (relative to where the scene puts it), tweened |
 | `animate` | `{"animate": "gate", "name": "Open", "loop": false}` | Plays one of the scene's animations on a thing |
@@ -203,6 +218,27 @@ Variables named in `saved` outlive the room: a room variable keeps its value whe
 - Players who stay away for `saved_keep_days` (default 180) are forgotten.
 
 Saved values are written every 2 seconds and when a player leaves, so a server crash loses at most the last 2 seconds. Private variables can be saved too; saving never sends them to apps.
+
+**Timers** named in `saved` survive restarts too: they keep running on the wall clock, and one that ran out while the server was off fires as soon as the space opens a room. With several rooms of the space open, a saved timer fires in one of them only (the one open longest), so `timer.done` runs once.
+
+A small farm, saved:
+
+```json
+{
+  "format": "webspace-rules/1",
+  "time_zone": "Asia/Singapore",
+  "player_vars": { "coins": 50, "plots": {}, "last_day": -1 },
+  "timers": ["grow"],
+  "saved": ["coins", "plots", "last_day", "grow"],
+  "rules": [
+    { "when": "player.join", "if": "player.last_day != today()",
+      "do": [ { "add_player": "coins", "by": 10 }, { "set_player": "last_day", "to": "today()" } ] },
+    { "when": "pane.button", "pane": "plots", "button": "plant", "if": "not has(player.plots, event.value)",
+      "do": [ { "put_player": "plots", "key": "event.value", "value": { "crop": "carrot", "ready": false } },
+              { "start_timer": "grow", "key": "player.key + ':' + event.value", "seconds": 180 } ] }
+  ]
+}
+```
 
 ## State machines
 
@@ -273,11 +309,14 @@ The app downloads `logic.json` with the space (from the same origin as `space.js
 | `move` + `to` | Moves a player (zones update) |
 | `interact` + `who` | Presses an interactable (refusals print, such as "too far away") |
 | `press` + `button` (+ `value`) + `who` | Presses a pane button |
-| `wait` | Advances the room clock in 50 ms ticks, firing timers |
-| `expect` (+ `who`) | Each key is an expression, each value the JSON it must equal |
+| `wait` | Advances the room clock in 50 ms ticks, firing timers (the wall clock moves with it) |
+| `clock` | Moves only the wall clock (`now()`, `today()`, saved timers) by that many seconds: `{"clock": 86400}` is the next day. Before a `restart` it is time the server was off |
+| `restart` | `{"restart": true}`: the server stops (everyone leaves, saved data is written) and starts again; players `join` again |
+| `instance` | `{"instance": 2}`: later joins go to room instance 2 (opened when new); instances share saved room variables |
+| `expect` (+ `who`) | Each key is an expression, each value the JSON it must equal; `saved.coins` and `saved.alice.coins` read what the store holds (after writing) |
 | `note` | Prints a line |
 
-`seed` fixes `random`, `pick` and `shuffle`; `tick_ms` changes the tick; `allow_errors` keeps rule errors from failing the run. `server/internal/logic/testdata/demo` is a complete example with its expected output.
+`seed` fixes `random`, `pick` and `shuffle`; `start` sets the wall clock (default `2026-01-01T09:00:00Z`); `tick_ms` changes the tick; `allow_errors` keeps rule errors from failing the run. `server/internal/logic/testdata/demo` is a complete example with its expected output.
 
 Keep a space's scripts in `logic/tests/` (never served, like the rest of `logic/`): `python tools/build.py test logic` runs every `samples/*/logic/tests/*.json`, and CI runs them in the samples workflow (`build.py test samples`). The plaza's fountain button (`samples/plaza/logic/tests/fountain.json`) is a small example; the quiz's `samples/quiz/logic/tests/full_game.json` plays a whole game with three players, a dropped phone and a leaver.
 

@@ -34,6 +34,7 @@ var eventFilters = map[string][]string{
 var eventFields = map[string]bool{
 	"name": true, "who": true, "value": true, "old": true, "target": true, "zone": true,
 	"pane": true, "button": true, "timer": true, "machine": true, "state": true, "from": true, "var": true,
+	"key": true, "first": true, "away": true,
 }
 
 // Program is a checked logic.json plus logic/rules.json, ready to run in any
@@ -49,6 +50,8 @@ type Program struct {
 	timers     []string
 	timerIndex map[string]int
 	keep       time.Duration
+	timerSaved []bool            // by timer index
+	zone       *time.Location    // time_zone
 	keepDays   int               // saved_keep_days
 	renames    map[string]string // saved_renames: old name -> new name
 	machines   []*machine
@@ -335,7 +338,7 @@ func isColour(s string) bool {
 	return true
 }
 
-var valueLimits = expr.Limits{Text: MaxTextBytes, Items: MaxListItems, Depth: 1}
+var valueLimits = expr.Limits{Text: MaxTextBytes, Items: MaxListItems, Depth: MaxValueDepth}
 
 func (p *Program) compileRules(fsys fs.FS, r *Rules, ps *problems) {
 	const file = "logic/rules.json"
@@ -360,8 +363,8 @@ func (p *Program) compileRules(fsys fs.FS, r *Rules, ps *problems) {
 				ps.addf("%s: %v", label, err)
 				continue
 			}
-			if v.Kind() == expr.Null || v.Kind() == expr.Map {
-				ps.addf("%s: starting value must be a number, true/false, text or list", label)
+			if v.Kind() == expr.Null {
+				ps.addf("%s: starting value must be a number, true/false, text, a list or a map", label)
 				continue
 			}
 			index[n] = len(*into)
@@ -372,7 +375,7 @@ func (p *Program) compileRules(fsys fs.FS, r *Rules, ps *problems) {
 	addVars("private", r.Private, true, &p.vars, p.varIndex)
 	addVars("player_vars", r.PlayerVars, false, &p.pvars, p.pvarIndex)
 	addVars("private_player_vars", r.PrivatePlayerVars, true, &p.pvars, p.pvarIndex)
-	for _, n := range []string{"id", "name"} {
+	for _, n := range []string{"id", "name", "key"} {
 		if _, ok := p.pvarIndex[n]; ok {
 			ps.addf("%s: player variable %q clashes with player.%s", file, n, n)
 		}
@@ -432,6 +435,16 @@ func (p *Program) compileRules(fsys fs.FS, r *Rules, ps *problems) {
 		}
 		p.timerIndex[n] = len(p.timers)
 		p.timers = append(p.timers, n)
+	}
+	p.timerSaved = make([]bool, len(p.timers))
+	p.zone = time.UTC
+	if r.TimeZone != "" {
+		loc, err := time.LoadLocation(r.TimeZone)
+		if err != nil || r.TimeZone == "Local" {
+			ps.addf("%s: time_zone %q is not a time zone name like \"Asia/Singapore\"", file, r.TimeZone)
+		} else {
+			p.zone = loc
+		}
 	}
 
 	p.keep = time.Duration(DefaultKeepSecs * float64(time.Second))
@@ -687,7 +700,7 @@ func (c *compiler) checkNames(label string, e *expr.Expr, ctx ctxInfo) {
 			switch {
 			case !ctx.player:
 				bad = "there is no current player here (use each_player, or a player event)"
-			case sub != "id" && sub != "name" && !isVar:
+			case sub != "id" && sub != "name" && sub != "key" && !isVar:
 				bad = fmt.Sprintf("%q is not a player variable", sub)
 			}
 		case "state":

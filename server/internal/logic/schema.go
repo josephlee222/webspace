@@ -41,11 +41,13 @@ const (
 	MaxActionsATick  = 1000 // per room per tick
 	MaxEmitDepth     = 8
 	MaxTimers        = 64
+	MaxKeyedTimers   = 1024 // running keyed timers of a room, all names
 	MinTimerSeconds  = 0.1
 	MaxTimerSeconds  = 24 * 60 * 60
 	MaxVarBytes      = 64 << 10 // all variables of a room, player variables included
 	MaxTextBytes     = 1024
-	MaxListItems     = 256
+	MaxListItems     = 256 // items of a list, keys of a map
+	MaxValueDepth    = 4   // lists and maps inside each other
 	MaxDataFiles     = 8
 	MaxDataItems     = 4096 // items per list or map in a data file
 	MaxNamed         = 64   // things, lights, zones, ... of each kind
@@ -136,11 +138,14 @@ type Rules struct {
 	// Saved names the variables (room or player) kept between visits and
 	// server restarts (v0.3 M14); SavedKeepDays forgets players unseen that
 	// long; SavedRenames (old name -> new name) carries data across a rename.
-	Saved         []string           `json:"saved,omitempty"`
-	SavedKeepDays *float64           `json:"saved_keep_days,omitempty"`
-	SavedRenames  map[string]string  `json:"saved_renames,omitempty"`
-	Machines      map[string]Machine `json:"machines,omitempty"`
-	Rules         []Rule             `json:"rules,omitempty"`
+	Saved         []string          `json:"saved,omitempty"`
+	SavedKeepDays *float64          `json:"saved_keep_days,omitempty"`
+	SavedRenames  map[string]string `json:"saved_renames,omitempty"`
+	// TimeZone is where today() starts a new day: an IANA name like
+	// "Asia/Singapore"; default UTC.
+	TimeZone string             `json:"time_zone,omitempty"`
+	Machines map[string]Machine `json:"machines,omitempty"`
+	Rules    []Rule             `json:"rules,omitempty"`
 }
 
 // Machine is a named state machine.

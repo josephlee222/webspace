@@ -1,32 +1,48 @@
 #!/usr/bin/env python3
 """Generate the four built-in avatars: client/avatar/models/avatar_*.glb.
 
-Each avatar is a rigged, low-poly humanoid (about 5k triangles, one 1024 px
-palette texture) with the shared animation set from the spec: idle, walk,
-run, jump, fall, land, sit, wave, clap, cheer. All four use the same skeleton and bone
-names, so one AnimationTree drives any of them. The character faces -Z
-(Godot's forward) and stands with its feet at the origin.
+Each avatar is a voxel person (v0.3.1 AV.3): 2.5 cm cubes built by the voxel
+character kit (tools/gltfgen/voxchar.py person()) from a look in
+looks.json, coloured with COLOR_0 vertex colours (no texture), on the shared
+17-bone rig with the shared clips from the spec: idle, walk, run, jump,
+fall, land, sit, wave, clap, cheer. All four use the same skeleton and bone
+names, so one AnimationTree drives any of them, and AvatarMotion samples
+Ada's clips to retarget imported avatars. The character faces -Z (Godot's
+forward) and stands with its feet at the origin.
 
-Standard library only; output is byte-identical on every OS. The .glb files
-are generated, not committed: tools/build.py assets (and so CI) runs this script.
+Each file also holds `<id>_far`: the same person at 5 cm cubes (about a
+quarter of the triangles) on the same skin, hidden (KHR_node_visibility),
+for people 30 to 80 m away. Godot's automatic mesh LODs would smear the
+cubes, so this script writes avatar_<id>.glb.import with them off before
+Godot first imports the file.
 
-    python3 client/avatar/models/generate.py
+Output is byte-identical on every OS. The .glb files are generated, not
+committed: tools/build.py assets (and so CI) runs this script.
+
+    python3 client/avatar/models/generate.py [--only ada,bo]
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import math
+import re
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[2] / "tools" / "gltfgen"))
-from gltfgen import GLB, Mesh, box, cylinder, pack_glb, png_rgb, r, sphere  # noqa: E402
+from gltfgen import GLB, pack_glb, r  # noqa: E402
+from voxchar import MATERIALS, person_sculpt, skinned_primitives  # noqa: E402
 
 FPS = 30  # animation sampling rate
 TRI_MAX = 15_000  # spec budget per avatar
-TEXTURE_SIZE = 1024  # spec: one 1024 px texture per avatar
+FAR_TRI_MAX = 2_000  # the far copy
+VOXEL = 0.025  # cube size, metres
+FAR_FACTOR = 2  # the far copy's cubes are this many times bigger
+FAR_MIN_FILLED = 3  # of the 8 small cubes in a big one (thin limbs stay whole)
+LOOKS = HERE / "looks.json"
 
 # ---------------------------------------------------------------------------
 # Skeleton: name, parent, rest position (world, metres). Arms hang slightly
@@ -55,126 +71,6 @@ BONES = [
 BONE_INDEX = {name: i for i, (name, _, _) in enumerate(BONES)}
 BONE_POS = {name: pos for name, _, pos in BONES}
 BONE_PARENT = {name: parent for name, parent, _ in BONES}
-
-# ---------------------------------------------------------------------------
-# Palette texture: an 8 x 8 grid of flat swatches. A part's UVs all point at
-# the centre of its swatch, so one small texture colours the whole avatar.
-# ---------------------------------------------------------------------------
-
-SWATCHES = ["skin", "shirt", "pants", "shoes", "hair", "accent", "eyes", "white"]
-
-
-def swatch_uv(name: str) -> tuple[float, float]:
-    i = SWATCHES.index(name)
-    return ((i % 8 + 0.5) / 8, (i // 8 + 0.5) / 8)
-
-
-def palette_png(colors: dict[str, tuple[int, int, int]]) -> bytes:
-    cell = TEXTURE_SIZE // 8
-    grey = (128, 128, 128)
-    row_bytes = []
-    for gy in range(8):
-        row = b"".join(bytes(colors.get(SWATCHES[gy * 8 + gx], grey) if gy * 8 + gx < len(SWATCHES) else grey) * cell
-                       for gx in range(8))
-        row_bytes.append(row * cell)
-    return png_rgb(TEXTURE_SIZE, TEXTURE_SIZE, b"".join(row_bytes))
-
-
-# ---------------------------------------------------------------------------
-# Avatars
-# ---------------------------------------------------------------------------
-
-AVATARS = {
-    "ada": {"skin": (233, 190, 160), "shirt": (38, 150, 160), "pants": (50, 55, 70), "shoes": (230, 230, 230),
-            "hair": (60, 35, 25), "accent": (240, 200, 60), "eyes": (25, 25, 30), "white": (245, 245, 245),
-            "hair_style": "ponytail"},
-    "bo": {"skin": (150, 100, 70), "shirt": (230, 120, 40), "pants": (60, 80, 120), "shoes": (40, 40, 40),
-           "hair": (20, 20, 20), "accent": (40, 40, 40), "eyes": (20, 20, 20), "white": (245, 245, 245),
-           "hair_style": "cap"},
-    "cy": {"skin": (250, 215, 190), "shirt": (120, 80, 170), "pants": (35, 35, 40), "shoes": (180, 60, 60),
-           "hair": (200, 160, 90), "accent": (250, 250, 250), "eyes": (40, 70, 110), "white": (245, 245, 245),
-           "hair_style": "short"},
-    "dee": {"skin": (110, 75, 55), "shirt": (70, 130, 70), "pants": (150, 130, 100), "shoes": (90, 60, 40),
-            "hair": (35, 25, 20), "accent": (220, 70, 90), "eyes": (20, 15, 15), "white": (245, 245, 245),
-            "hair_style": "bun"},
-}
-
-
-class SkinnedMesh(Mesh):
-    """Mesh where every vertex is bound rigidly to one joint."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.joint: list[int] = []
-        self._bone = 0
-        self._color = (0.5, 0.5)
-
-    def part(self, bone: str, color: str) -> "SkinnedMesh":
-        self._bone = BONE_INDEX[bone]
-        self._color = swatch_uv(color)
-        return self
-
-    def vert(self, p, n, uv) -> int:
-        self.joint.append(self._bone)
-        return super().vert(p, n, self._color)
-
-
-def limb(m: SkinnedMesh, bone: str, child: str, radius: float, color: str, segs: int = 12) -> None:
-    """A cylinder from a bone to its child joint (limbs hang straight down)."""
-    top, bottom = BONE_POS[bone], BONE_POS[child]
-    m.part(bone, color)
-    # Built as a vertical cylinder between the two joints; arms are only
-    # slightly splayed, so a vertical segment centred between them is fine.
-    cx, cz = (top[0] + bottom[0]) / 2, (top[2] + bottom[2]) / 2
-    cylinder(m, (cx, bottom[1], cz), radius, top[1] - bottom[1], segs)
-    sphere(m, top, radius * 1.05, segs, 8)  # rounded joint
-
-
-def build_mesh(style: str) -> SkinnedMesh:
-    m = SkinnedMesh()
-    # torso
-    box(m.part("hips", "pants"), (0, 0.95, 0), (0.32, 0.16, 0.20))
-    box(m.part("spine", "shirt"), (0, 1.15, 0), (0.33, 0.22, 0.20))
-    box(m.part("chest", "shirt"), (0, 1.37, 0), (0.40, 0.24, 0.23))
-    cylinder(m.part("neck", "skin"), (0, 1.48, 0), 0.05, 0.12, 12)
-    # head with eyes and nose on the -Z (front) side
-    sphere(m.part("head", "skin"), (0, 1.71, 0), 0.125, 20, 14)
-    for ex in (-0.045, 0.045):
-        sphere(m.part("head", "white"), (ex, 1.73, -0.105), 0.025, 10, 6)
-        sphere(m.part("head", "eyes"), (ex, 1.73, -0.124), 0.012, 8, 5)
-    box(m.part("head", "skin"), (0, 1.69, -0.125), (0.03, 0.04, 0.03))
-    _hair(m, style)
-    # arms and hands
-    for side in ("L", "R"):
-        limb(m, f"upper_arm.{side}", f"lower_arm.{side}", 0.055, "shirt")
-        limb(m, f"lower_arm.{side}", f"hand.{side}", 0.045, "skin")
-        hx, hy, hz = BONE_POS[f"hand.{side}"]
-        sphere(m.part(f"hand.{side}", "skin"), (hx, hy - 0.06, hz), 0.055, 12, 8, y_scale=1.3)
-    # legs and feet (feet point forward, -Z)
-    for side in ("L", "R"):
-        limb(m, f"upper_leg.{side}", f"lower_leg.{side}", 0.075, "pants")
-        limb(m, f"lower_leg.{side}", f"foot.{side}", 0.06, "pants")
-        fx, _, _ = BONE_POS[f"foot.{side}"]
-        box(m.part(f"foot.{side}", "shoes"), (fx, 0.04, -0.05), (0.11, 0.08, 0.26))
-    return m
-
-
-def _hair(m: SkinnedMesh, style: str) -> None:
-    m.part("head", "hair")
-    # a cap of hair over the top and back of the head
-    sphere(m, (0, 1.73, 0.01), 0.135, 20, 14, hemi=True, y_scale=0.9)
-    if style == "ponytail":
-        sphere(m, (0, 1.70, 0.15), 0.05, 10, 8)
-        cylinder(m, (0, 1.48, 0.17), 0.035, 0.22, 10)
-    elif style == "bun":
-        sphere(m, (0, 1.86, 0.04), 0.065, 12, 10)
-    elif style == "cap":
-        m.part("head", "accent")
-        sphere(m, (0, 1.74, 0.0), 0.14, 20, 14, hemi=True, y_scale=0.75)
-        box(m, (0, 1.765, -0.17), (0.2, 0.02, 0.12))  # visor
-    elif style == "short":
-        box(m, (0, 1.80, -0.06), (0.2, 0.05, 0.1))  # fringe
-
 
 # ---------------------------------------------------------------------------
 # Animations: each clip maps bones to functions of the phase p in [0, 1)
@@ -314,14 +210,23 @@ def euler_quat(deg) -> tuple[float, float, float, float]:
 # ---------------------------------------------------------------------------
 
 
-def build_glb(name: str, spec: dict) -> tuple[bytes, int]:
-    mesh = build_mesh(spec["hair_style"])
-    g = GLB()
-    tex_view = g.image(palette_png({k: v for k, v in spec.items() if k != "hair_style"}))
+def load_looks(path: Path = LOOKS) -> dict[str, dict]:
+    return json.loads(path.read_text(encoding="utf-8"))["looks"]
 
-    # Nodes: 0 = mesh, 1.. = joints. Both the skinned mesh and the skeleton
-    # root sit at the scene root, as glTF recommends for skins.
+
+def build_glb(name: str, look: dict) -> tuple[bytes, int, int]:
+    """avatar_<name>.glb for `look`: the bytes, the full mesh's triangles and
+    the far copy's."""
+    near = person_sculpt(BONES, look, VOXEL)
+    far = near.coarsen(FAR_FACTOR, FAR_MIN_FILLED)
+    g = GLB()
+    prims, tris = skinned_primitives(g, near)
+    far_prims, far_tris = skinned_primitives(g, far)
+
+    # Nodes: 0 = mesh, 1..17 = joints, 18 = the far copy. The skinned meshes
+    # and the skeleton root sit at the scene root, as glTF recommends.
     joint_node = {b: 1 + i for i, (b, _, _) in enumerate(BONES)}
+    far_node = 1 + len(BONES)
     nodes = [{"name": f"{name}_mesh", "mesh": 0, "skin": 0}]
     for b, parent, pos in BONES:
         local = pos if parent is None else tuple(pos[i] - BONE_POS[parent][i] for i in range(3))
@@ -330,23 +235,12 @@ def build_glb(name: str, spec: dict) -> tuple[bytes, int]:
         if kids:
             node["children"] = kids
         nodes.append(node)
+    nodes.append({"name": f"{name}_far", "mesh": 1, "skin": 0,
+                  "extensions": {"KHR_node_visibility": {"visible": False}}})
 
-    prim = {
-        "attributes": {
-            "POSITION": g.accessor_vec(mesh.pos, "VEC3", minmax=True),
-            "NORMAL": g.accessor_vec(mesh.nrm, "VEC3"),
-            "TEXCOORD_0": g.accessor_vec(mesh.uv, "VEC2"),
-            "JOINTS_0": g.accessor_u8([(j, 0, 0, 0) for j in mesh.joint], "VEC4"),
-            "WEIGHTS_0": g.accessor_vec([(1.0, 0.0, 0.0, 0.0)] * len(mesh.joint), "VEC4"),
-        },
-        "indices": g.accessor_idx(mesh.idx),
-        "material": 0,
-    }
     # Inverse bind matrices: joints have no rest rotation, so each is a
     # translation by minus the joint's world position (column-major).
-    ibm = []
-    for b, _, (x, y, z) in BONES:
-        ibm.append((1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, r(-x), r(-y), r(-z), 1))
+    ibm = [(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, r(-x), r(-y), r(-z), 1) for _, _, (x, y, z) in BONES]
     skin = {"name": f"{name}_skin", "joints": [joint_node[b] for b, _, _ in BONES],
             "skeleton": joint_node["hips"],
             "inverseBindMatrices": g.accessor_vec(ibm, "MAT4", target=None)}
@@ -374,40 +268,74 @@ def build_glb(name: str, spec: dict) -> tuple[bytes, int]:
 
     doc = {
         "asset": {"version": "2.0", "generator": "webspace client/avatar/models/generate.py"},
+        "extensionsUsed": ["KHR_node_visibility"],
         "scene": 0,
-        "scenes": [{"name": name, "nodes": [0, joint_node["hips"]]}],
+        "scenes": [{"name": name, "nodes": [0, joint_node["hips"], far_node]}],
         "nodes": nodes,
-        "meshes": [{"name": f"{name}_body", "primitives": [prim]}],
+        "meshes": [{"name": f"{name}_body", "primitives": prims}, {"name": f"{name}_far", "primitives": far_prims}],
         "skins": [skin],
         "animations": animations,
-        "materials": [{"name": f"{name}_palette",
-                       "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0.0,
-                                                "roughnessFactor": 0.8}}],
-        "textures": [{"sampler": 0, "source": 0}],
-        # Nearest filtering keeps the flat swatches crisp; mipmaps stay on.
-        "images": [{"name": f"{name}_palette", "bufferView": tex_view, "mimeType": "image/png"}],
-        "samplers": [{"magFilter": 9728, "minFilter": 9984, "wrapS": 33071, "wrapT": 33071}],
+        "materials": MATERIALS,
         "accessors": g.accessors,
         "bufferViews": g.views,
         "buffers": [{"byteLength": len(g.bin) + (-len(g.bin) % 4)}],
     }
-    return pack_glb(doc, g.bin), mesh.triangles
+    return pack_glb(doc, g.bin), tris, far_tris
+
+
+# The import settings Godot needs for a voxel avatar: no automatic LODs
+# (a simplifier smears cubes; the far copy stands in for them).
+IMPORT_PARAMS = {"meshes/generate_lods": "false"}
+IMPORT_STUB = """[remap]
+
+importer="scene"
+importer_version=1
+type="PackedScene"
+
+[params]
+
+""" + "".join(f"{k}={v}\n" for k, v in IMPORT_PARAMS.items())
+
+
+def write_import_settings(glb: Path) -> bool:
+    """Makes `glb`.import hold IMPORT_PARAMS, keeping everything else Godot
+    wrote there (its uid and cache paths). True if the file changed."""
+    path = glb.with_name(glb.name + ".import")
+    text = path.read_text(encoding="utf-8") if path.exists() else IMPORT_STUB
+    new = text
+    for key, value in IMPORT_PARAMS.items():
+        line = f"{key}={value}"
+        if re.search(rf"(?m)^{re.escape(key)}=", new):
+            new = re.sub(rf"(?m)^{re.escape(key)}=.*$", line, new)
+        else:
+            new = new.replace("[params]\n\n", f"[params]\n\n{line}\n", 1) if "[params]" in new else \
+                new + f"\n[params]\n\n{line}\n"
+    if path.exists() and new == text:
+        return False
+    path.write_text(new, encoding="utf-8")
+    return True
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", type=Path, default=HERE, help="output folder (default: this folder)")
+    ap.add_argument("--only", default="", help="comma-separated ids (default: every look)")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    for name, spec in AVATARS.items():
-        glb, tris = build_glb(name, spec)
-        if tris > TRI_MAX:
-            print(f"{name}: {tris} triangles, over the {TRI_MAX} budget", file=sys.stderr)
+    only = {n for n in args.only.split(",") if n}
+    for name, look in load_looks().items():
+        if only and name not in only:
+            continue
+        glb, tris, far_tris = build_glb(name, look)
+        if tris > TRI_MAX or far_tris > FAR_TRI_MAX:
+            print(f"{name}: {tris} triangles (far {far_tris}), over the {TRI_MAX} ({FAR_TRI_MAX}) budget",
+                  file=sys.stderr)
             return 1
         path = args.out / f"avatar_{name}.glb"
+        write_import_settings(path)  # before Godot sees a new file
         if not path.exists() or path.read_bytes() != glb:  # leave unchanged files alone (no re-import)
             path.write_bytes(glb)
-        print(f"avatar_{name}: {tris} triangles, {len(CLIPS)} animations, {len(glb)} bytes")
+        print(f"avatar_{name}: {tris} triangles (far {far_tris}), {len(CLIPS)} animations, {len(glb)} bytes")
     return 0
 
 

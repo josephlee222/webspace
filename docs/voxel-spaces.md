@@ -138,6 +138,7 @@ The build is deterministic: the same source gives the same `scene.glb` on every 
 - `voxfont.py`: a 3 x 5 block font for signs.
 - `vox_import.py`: stamp a `.vox` prop into a grid, turned in quarter turns.
 - `voxmesh.py`: the greedy mesher (corner shading, chunks, materials).
+- `voxchar.py`: voxel characters: `Sculpt` (a cube grid painted with numpy masks, `coarsen` for a far copy), `write_vrm` (a skinned VRM 1.0 person, such as the farm's Mabel), `write_creature` (a creature with node clips, such as the hen) and `person()` (a person from parts: `SHOES`, `LEGS`, `TOPS`, arms, head, face and `HAIR`, each style one function, coloured from a look), which makes the built-in avatars (`client/avatar/models/looks.json`).
 - `spacegen.py`: `SpaceScene` (layers, colliders, spawns, portals, cameras, `npc()`, `nav`) and `write_space()`.
 - `navgen.py`: NPC walking graphs made from the colliders (`"nav": "auto"`).
 - `voxspace.py`: sources: `load`, `save`, `build`, `export_scene`, `new_space`, `.vox` world files, `auto_boxes`.

@@ -4,7 +4,7 @@
 | --- | --- |
 | `build.py` | The one build entry point (below) |
 | `gltfgen/gltfgen.py` | Shared helpers for the Python glTF generators: meshes, primitives, PNG, GLB writer. Standard library only, byte-identical output on every OS |
-| `gltfgen/voxel.py`, `voxmesh.py`, `vox_import.py` | The voxel kit: grids, brushes and patterns, the greedy mesher with corner shading, `.vox` import ([samples/README.md](../samples/README.md)). Needs the pinned numpy in `gltfgen/requirements.txt`, which `build.py` installs when it is missing |
+| `gltfgen/voxel.py`, `voxmesh.py`, `vox_import.py`, `voxchar.py` | The voxel kit: grids, brushes and patterns, the greedy mesher with corner shading, `.vox` import, voxel characters (people from parts for the built-in avatars, Mabel, the hen) ([samples/README.md](../samples/README.md)). Needs the pinned numpy in `gltfgen/requirements.txt`, which `build.py` installs when it is missing |
 | `shots/` | Godot script behind `build.py shots` |
 | `gltf-validate/` | Khronos glTF validator wrapper: `cd tools/gltf-validate && npm ci && node validate.mjs FILE.glb`. KTX2 images (which the validator cannot read) are checked for a KTX2 header instead |
 | `icon/make_icons.py` | Draws the Android adaptive and themed launcher icon layers into `client/icon/` (needs Pillow). The PNGs are committed; rerun after changing the drawing |

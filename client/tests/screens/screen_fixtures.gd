@@ -70,6 +70,8 @@ const STATES := {
 	"space-quiz-reveal": [&"space_quiz_reveal", PHONE_SPACE, true],
 	"space-npc-dialogue": [&"space_npc_dialogue", PHONE_SPACE, true],
 	"space-game-kit": [&"space_game_kit", PHONE_SPACE, true],
+	"space-farm-plot": [&"space_farm_plot", PHONE_SPACE, true],
+	"space-farm-mabel": [&"space_farm_mabel", PHONE_SPACE, true],
 	"avatar-import-done": [&"avatar_import_done", PHONE, true],
 	"avatar-import-refused": [&"avatar_import_refused", PHONE, true],
 }
@@ -827,6 +829,66 @@ func space_game_kit() -> Node:
 	})
 	await _frames(10)
 	return main
+
+
+## v0.3 M18-B: the farm sample's own logic.json and panes (samples/farm),
+## its HUD chips and the data its rules would send. Mabel's portrait comes
+## from npcs/mabel.vrm, which `build.py screens` generates first.
+func _farm(personal: Dictionary, npcs := {}) -> Node:
+	var main := await _space()
+	var logic: SpaceLogic = main.effects.logic
+	logic.presence.state = "joined"  # held: no room runs in the catalog
+	# The farm's files stand in for the asset cache (as build.py shots does).
+	var dir := TestSamples.farm_dir()
+	var fetch_file := func(url: String, _sha: String, _size: int, _prio: int, _origins: Array, _max: int) -> Dictionary:
+		return {ok = FileAccess.file_exists(url), path = url, pin = url.sha256_text()}
+	var in_folder := func(ref: String) -> String: return dir.path_join(ref)
+	for part: Object in [logic.sets, logic.npcs]:
+		part.set(&"fetch", fetch_file)
+		part.set(&"resolve", in_folder)
+	logic.use(LogicDef.parse(FileAccess.get_file_as_string(dir.path_join("logic.json"))))
+	var panes: SpacePanes = main.effects.panes
+	for pane: String in personal:
+		var doc: String = logic.def.panes[pane].document
+		var bytes := FileAccess.get_file_as_bytes(dir.path_join(doc))
+		panes.put_document(pane, SpacePanes.parse_document(bytes).get("document", {}))
+	InputMode.current = InputMode.Kind.TOUCH if Ui.is_compact(main.get_viewport()) else InputMode.Kind.MOUSE
+	logic.handle({
+		type = "logic", full = true, npcs = npcs, personal = personal,
+		players = {logic.presence.your_id: {coins = 86.0, in_basket = 4.0}},
+	})
+	for i in 300:  # Mabel's portrait renders from her model
+		if not logic.npcs.loading():
+			break
+		await _frames(1)
+	await _frames(10)
+	return main
+
+
+## A plot of yours, bare, with seeds to plant.
+func space_farm_plot() -> Node:
+	var data := {title = "Plot 5", sale = false, plant = true, other = false, growing = false, ripe = false,
+		no_seeds = false, owner = "Ada", price = 60, can_buy = false, full = false, most = 4, crop = "Carrot", left = ""}
+	for crop: String in ["carrot", "tomato", "pumpkin", "sunflower"]:
+		var held: int = {carrot = 3, tomato = 1}.get(crop, 0)
+		data[crop + "_held"] = held
+		data[crop + "_has"] = held > 0
+	return await _farm({plot = {visible = true, data = data}})
+
+
+## Mabel's dialogue, on the seeds page.
+func space_farm_mabel() -> Node:
+	var seeds := {carrot = 5, tomato = 12, pumpkin = 30, sunflower = 60}
+	var data := {menu = false, seeds = true, sell = false, any_sell = true, total = 24}
+	for crop: String in seeds:
+		data[crop + "_seed"] = seeds[crop]
+		data[crop + "_can"] = 86 >= seeds[crop]
+		data[crop + "_held"] = {carrot = 3, tomato = 1}.get(crop, 0)
+		data[crop + "_basket"] = 4 if crop == "carrot" else 0
+		data[crop + "_value"] = 24 if crop == "carrot" else 0
+		data[crop + "_sell"] = crop == "carrot"
+	return await _farm({mabel_chat = {visible = true, data = data}},
+		{mabel = {visible = true, position = Vector3(5.25, 0, 8), yaw = 90.0, gesture = ""}})
 
 
 func avatar_import_done() -> Node:

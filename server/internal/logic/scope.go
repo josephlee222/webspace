@@ -588,7 +588,11 @@ func (s *scope) do(a *action) error {
 			}
 			to = pl.id
 		}
-		if !e.notice() {
+		if to != 0 {
+			if pl := e.byID[to]; pl != nil && !pl.notices.take(e.now, ownNoticeRate, ownNoticeBurst) {
+				return fmt.Errorf("toast to %s dropped: more than %g a second to one player", pl.name, ownNoticeRate)
+			}
+		} else if !e.notices.take(e.now, noticeRate, noticeBurst) {
 			return fmt.Errorf("%s dropped: more than %g a second", a.verb, noticeRate)
 		}
 		e.effects = append(e.effects, Effect{Kind: a.verb, To: to, Text: text})
@@ -674,18 +678,6 @@ func (s *scope) whoID() uint32 {
 		return s.player.id
 	}
 	return 0
-}
-
-// notice takes a token from the room's toast and chat bucket.
-func (e *Engine) notice() bool {
-	dt := (e.now - e.noticeT).Seconds()
-	e.noticeT = e.now
-	e.notices = math.Min(noticeBurst, e.notices+dt*noticeRate)
-	if e.notices < 1 {
-		return false
-	}
-	e.notices--
-	return true
 }
 
 // newValue works out an action's new value for a variable from its current

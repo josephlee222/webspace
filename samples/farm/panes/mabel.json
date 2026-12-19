@@ -1,0 +1,239 @@
+{
+  "format": "webspace-pane/1",
+  "gap": "md",
+  "blocks": [
+    {
+      "column": [
+        {
+          "text": "Hello, dear! Fresh seeds today, and I'll buy whatever you grow. What can I do for you?"
+        },
+        {
+          "row": [
+            {
+              "button": "Buy seeds",
+              "name": "go",
+              "value": "seeds"
+            },
+            {
+              "button": "Sell crops",
+              "name": "go",
+              "value": "sell"
+            },
+            {
+              "button": "Bye",
+              "name": "bye"
+            }
+          ],
+          "gap": "sm"
+        }
+      ],
+      "if": "data.menu"
+    },
+    {
+      "column": [
+        {
+          "text": "Plant them on your own plot. You have {{me.coins}} coins."
+        },
+        {
+          "row": [
+            {
+              "column": [
+                {
+                  "text": "**Carrot** · {{data.carrot_seed}} coins"
+                },
+                {
+                  "text": "You have {{data.carrot_held}}"
+                }
+              ],
+              "gap": "none"
+            },
+            {
+              "button": "Buy",
+              "name": "buy",
+              "value": "carrot",
+              "enabled": "data.carrot_can",
+              "align": "end"
+            }
+          ],
+          "valign": "center"
+        },
+        {
+          "row": [
+            {
+              "column": [
+                {
+                  "text": "**Tomato** · {{data.tomato_seed}} coins"
+                },
+                {
+                  "text": "You have {{data.tomato_held}}"
+                }
+              ],
+              "gap": "none"
+            },
+            {
+              "button": "Buy",
+              "name": "buy",
+              "value": "tomato",
+              "enabled": "data.tomato_can",
+              "align": "end"
+            }
+          ],
+          "valign": "center"
+        },
+        {
+          "row": [
+            {
+              "column": [
+                {
+                  "text": "**Pumpkin** · {{data.pumpkin_seed}} coins"
+                },
+                {
+                  "text": "You have {{data.pumpkin_held}}"
+                }
+              ],
+              "gap": "none"
+            },
+            {
+              "button": "Buy",
+              "name": "buy",
+              "value": "pumpkin",
+              "enabled": "data.pumpkin_can",
+              "align": "end"
+            }
+          ],
+          "valign": "center"
+        },
+        {
+          "row": [
+            {
+              "column": [
+                {
+                  "text": "**Sunflower** · {{data.sunflower_seed}} coins"
+                },
+                {
+                  "text": "You have {{data.sunflower_held}}"
+                }
+              ],
+              "gap": "none"
+            },
+            {
+              "button": "Buy",
+              "name": "buy",
+              "value": "sunflower",
+              "enabled": "data.sunflower_can",
+              "align": "end"
+            }
+          ],
+          "valign": "center"
+        },
+        {
+          "row": [
+            {
+              "button": "Back",
+              "name": "go",
+              "value": "menu"
+            },
+            {
+              "button": "Bye",
+              "name": "bye"
+            }
+          ],
+          "gap": "sm"
+        }
+      ],
+      "if": "data.seeds"
+    },
+    {
+      "column": [
+        {
+          "text": "Let's see that basket!",
+          "if": "data.any_sell"
+        },
+        {
+          "text": "Your basket is empty. Harvest a ripe plot, then come back.",
+          "if": "!data.any_sell"
+        },
+        {
+          "row": [
+            {
+              "text": "**Carrot** × {{data.carrot_basket}} · {{data.carrot_value}} coins"
+            },
+            {
+              "button": "Sell",
+              "name": "sell",
+              "value": "carrot",
+              "enabled": "data.carrot_sell",
+              "align": "end"
+            }
+          ],
+          "valign": "center",
+          "if": "data.carrot_sell"
+        },
+        {
+          "row": [
+            {
+              "text": "**Tomato** × {{data.tomato_basket}} · {{data.tomato_value}} coins"
+            },
+            {
+              "button": "Sell",
+              "name": "sell",
+              "value": "tomato",
+              "enabled": "data.tomato_sell",
+              "align": "end"
+            }
+          ],
+          "valign": "center",
+          "if": "data.tomato_sell"
+        },
+        {
+          "row": [
+            {
+              "text": "**Pumpkin** × {{data.pumpkin_basket}} · {{data.pumpkin_value}} coins"
+            },
+            {
+              "button": "Sell",
+              "name": "sell",
+              "value": "pumpkin",
+              "enabled": "data.pumpkin_sell",
+              "align": "end"
+            }
+          ],
+          "valign": "center",
+          "if": "data.pumpkin_sell"
+        },
+        {
+          "row": [
+            {
+              "text": "**Sunflower** × {{data.sunflower_basket}} · {{data.sunflower_value}} coins"
+            },
+            {
+              "button": "Sell",
+              "name": "sell",
+              "value": "sunflower",
+              "enabled": "data.sunflower_sell",
+              "align": "end"
+            }
+          ],
+          "valign": "center",
+          "if": "data.sunflower_sell"
+        },
+        {
+          "row": [
+            {
+              "button": "Sell all for {{data.total}} coins",
+              "name": "sell_all",
+              "enabled": "data.any_sell"
+            },
+            {
+              "button": "Back",
+              "name": "go",
+              "value": "menu"
+            }
+          ],
+          "gap": "sm"
+        }
+      ],
+      "if": "data.sell"
+    }
+  ]
+}

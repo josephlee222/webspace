@@ -1,0 +1,6 @@
+{
+  "carrot": { "name": "Carrot", "seed": 5, "grow": 180, "yield": 2, "price": 6 },
+  "tomato": { "name": "Tomato", "seed": 12, "grow": 900, "yield": 3, "price": 9 },
+  "pumpkin": { "name": "Pumpkin", "seed": 30, "grow": 7200, "yield": 1, "price": 75 },
+  "sunflower": { "name": "Sunflower", "seed": 60, "grow": 28800, "yield": 2, "price": 80 }
+}

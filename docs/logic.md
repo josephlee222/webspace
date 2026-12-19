@@ -311,7 +311,8 @@ Logic is bounded so a mistake (or a hostile space) cannot slow the server.
 | Text | 1 KB | The action fails |
 | List items | 256 | The action fails |
 | Pane data | 32 keys, 8 KB | The action fails |
-| Toasts and chat lines | 4 a second, bursts of 8 | Extra ones are dropped |
+| Toasts and chat lines to everyone | 4 a second, bursts of 8 | Extra ones are dropped |
+| Toasts to one player (`"to"`) | 2 a second, bursts of 4, for each player | Extra ones are dropped |
 | NPCs, nav points, nav links | 32, 1 024, 8 192 | Refused |
 | Prop sets, items of a set, items in all, models of a set | 16, 256, 1 024, 16 | Refused |
 | A set model | 1 MB, 1 500 triangles | Refused by `wsd validate` |

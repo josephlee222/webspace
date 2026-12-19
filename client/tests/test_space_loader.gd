@@ -21,7 +21,7 @@ func test_loads_plaza_quickly_with_matching_node_count() -> void:
 	# for each OMI_link portal (M3.3).
 	var fallback := r.root.find_children("ws_collide", "StaticBody3D", true, false).size()
 	var portals := r.root.find_children("Portal", "Area3D", true, false).size()
-	assert_eq(portals, 1, "the plaza's gallery gate")
+	assert_eq(portals, 2, "the plaza's gallery gate and farm arch")
 	assert_eq(
 		r.node_count, TestSamples.gltf_node_count(path) + 2 * fallback + 2 * portals, "node count matches the glTF"
 	)

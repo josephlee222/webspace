@@ -1,0 +1,69 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    2.4,
+    1.5
+  ],
+  "title": "Prices",
+  "gap": "sm",
+  "blocks": [
+    {
+      "row": [
+        {
+          "icon": "sprout",
+          "size": 20
+        },
+        {
+          "text": "**Carrot**: seed {{data.carrot_seed}}, ripe in {{data.carrot_time}}, {{data.carrot_yield}} × {{data.carrot_price}} coins"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "row": [
+        {
+          "icon": "leaf",
+          "size": 20
+        },
+        {
+          "text": "**Tomato**: seed {{data.tomato_seed}}, ripe in {{data.tomato_time}}, {{data.tomato_yield}} × {{data.tomato_price}} coins"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "row": [
+        {
+          "icon": "leaf",
+          "size": 20
+        },
+        {
+          "text": "**Pumpkin**: seed {{data.pumpkin_seed}}, ripe in {{data.pumpkin_time}}, {{data.pumpkin_yield}} × {{data.pumpkin_price}} coins"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "row": [
+        {
+          "icon": "sprout",
+          "size": 20
+        },
+        {
+          "text": "**Sunflower**: seed {{data.sunflower_seed}}, ripe in {{data.sunflower_time}}, {{data.sunflower_yield}} × {{data.sunflower_price}} coins"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "divider": ""
+    },
+    {
+      "text": "Plots: {{data.plot_prices}} coins (up to 4). Come back daily for a bonus!"
+    }
+  ]
+}

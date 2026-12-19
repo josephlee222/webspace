@@ -1,0 +1,1537 @@
+{
+ "steps": [
+  {
+   "note": "24 farmers fill the field; the 25th finds nothing for sale"
+  },
+  {
+   "join": "f0"
+  },
+  {
+   "move": "f0",
+   "to": [
+    -19.25,
+    0,
+    -6.5
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 0,
+   "who": "f0"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f0"
+  },
+  {
+   "leave": "f0"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f1"
+  },
+  {
+   "move": "f1",
+   "to": [
+    -16.75,
+    0,
+    -6.5
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 1,
+   "who": "f1"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f1"
+  },
+  {
+   "leave": "f1"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f2"
+  },
+  {
+   "move": "f2",
+   "to": [
+    -14.25,
+    0,
+    -6.5
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 2,
+   "who": "f2"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f2"
+  },
+  {
+   "leave": "f2"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f3"
+  },
+  {
+   "move": "f3",
+   "to": [
+    -11.75,
+    0,
+    -6.5
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 3,
+   "who": "f3"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f3"
+  },
+  {
+   "leave": "f3"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f4"
+  },
+  {
+   "move": "f4",
+   "to": [
+    -9.25,
+    0,
+    -6.5
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 4,
+   "who": "f4"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f4"
+  },
+  {
+   "leave": "f4"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f5"
+  },
+  {
+   "move": "f5",
+   "to": [
+    -6.75,
+    0,
+    -6.5
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 5,
+   "who": "f5"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f5"
+  },
+  {
+   "leave": "f5"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f6"
+  },
+  {
+   "move": "f6",
+   "to": [
+    -19.25,
+    0,
+    -3.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 6,
+   "who": "f6"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f6"
+  },
+  {
+   "leave": "f6"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f7"
+  },
+  {
+   "move": "f7",
+   "to": [
+    -16.75,
+    0,
+    -3.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 7,
+   "who": "f7"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f7"
+  },
+  {
+   "leave": "f7"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f8"
+  },
+  {
+   "move": "f8",
+   "to": [
+    -14.25,
+    0,
+    -3.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 8,
+   "who": "f8"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f8"
+  },
+  {
+   "leave": "f8"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f9"
+  },
+  {
+   "move": "f9",
+   "to": [
+    -11.75,
+    0,
+    -3.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 9,
+   "who": "f9"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f9"
+  },
+  {
+   "leave": "f9"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f10"
+  },
+  {
+   "move": "f10",
+   "to": [
+    -9.25,
+    0,
+    -3.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 10,
+   "who": "f10"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f10"
+  },
+  {
+   "leave": "f10"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f11"
+  },
+  {
+   "move": "f11",
+   "to": [
+    -6.75,
+    0,
+    -3.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 11,
+   "who": "f11"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f11"
+  },
+  {
+   "leave": "f11"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f12"
+  },
+  {
+   "move": "f12",
+   "to": [
+    -19.25,
+    0,
+    -1.0
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 12,
+   "who": "f12"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f12"
+  },
+  {
+   "leave": "f12"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f13"
+  },
+  {
+   "move": "f13",
+   "to": [
+    -16.75,
+    0,
+    -1.0
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 13,
+   "who": "f13"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f13"
+  },
+  {
+   "leave": "f13"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f14"
+  },
+  {
+   "move": "f14",
+   "to": [
+    -14.25,
+    0,
+    -1.0
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 14,
+   "who": "f14"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f14"
+  },
+  {
+   "leave": "f14"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f15"
+  },
+  {
+   "move": "f15",
+   "to": [
+    -11.75,
+    0,
+    -1.0
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 15,
+   "who": "f15"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f15"
+  },
+  {
+   "leave": "f15"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f16"
+  },
+  {
+   "move": "f16",
+   "to": [
+    -9.25,
+    0,
+    -1.0
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 16,
+   "who": "f16"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f16"
+  },
+  {
+   "leave": "f16"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f17"
+  },
+  {
+   "move": "f17",
+   "to": [
+    -6.75,
+    0,
+    -1.0
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 17,
+   "who": "f17"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f17"
+  },
+  {
+   "leave": "f17"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f18"
+  },
+  {
+   "move": "f18",
+   "to": [
+    -19.25,
+    0,
+    1.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 18,
+   "who": "f18"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f18"
+  },
+  {
+   "leave": "f18"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f19"
+  },
+  {
+   "move": "f19",
+   "to": [
+    -16.75,
+    0,
+    1.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 19,
+   "who": "f19"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f19"
+  },
+  {
+   "leave": "f19"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f20"
+  },
+  {
+   "move": "f20",
+   "to": [
+    -14.25,
+    0,
+    1.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 20,
+   "who": "f20"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f20"
+  },
+  {
+   "leave": "f20"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f21"
+  },
+  {
+   "move": "f21",
+   "to": [
+    -11.75,
+    0,
+    1.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 21,
+   "who": "f21"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f21"
+  },
+  {
+   "leave": "f21"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f22"
+  },
+  {
+   "move": "f22",
+   "to": [
+    -9.25,
+    0,
+    1.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 22,
+   "who": "f22"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f22"
+  },
+  {
+   "leave": "f22"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "join": "f23"
+  },
+  {
+   "move": "f23",
+   "to": [
+    -6.75,
+    0,
+    1.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 23,
+   "who": "f23"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "f23"
+  },
+  {
+   "leave": "f23"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "expect": {
+    "len(keys(owner))": 24
+   }
+  },
+  {
+   "join": "late"
+  },
+  {
+   "move": "late",
+   "to": [
+    -16.75,
+    0,
+    -3.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 7,
+   "who": "late"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "late"
+  },
+  {
+   "expect": {
+    "player.coins": 50
+   },
+   "who": "late"
+  },
+  {
+   "note": "A farmer holds at most 4 plots (58 days of bonuses pay for 630 coins)"
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "expect": {
+    "player.coins": 630
+   },
+   "who": "rich"
+  },
+  {
+   "note": "Every farmer gave up a plot after 30 days away: the field is for sale again"
+  },
+  {
+   "expect": {
+    "set_model('plots', 0)": "sign",
+    "set_model('plots', 23)": "sign"
+   }
+  },
+  {
+   "move": "rich",
+   "to": [
+    -19.25,
+    0,
+    -6.5
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 0,
+   "who": "rich"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "rich"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "move": "rich",
+   "to": [
+    -16.75,
+    0,
+    -6.5
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 1,
+   "who": "rich"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "rich"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "move": "rich",
+   "to": [
+    -14.25,
+    0,
+    -6.5
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 2,
+   "who": "rich"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "rich"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "move": "rich",
+   "to": [
+    -11.75,
+    0,
+    -6.5
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 3,
+   "who": "rich"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "rich"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "expect": {
+    "player.coins": 0,
+    "count(owner, player.key)": 4
+   },
+   "who": "rich"
+  },
+  {
+   "leave": "rich"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "rich"
+  },
+  {
+   "move": "rich",
+   "to": [
+    -9.25,
+    0,
+    -6.5
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 4,
+   "who": "rich"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "rich"
+  },
+  {
+   "expect": {
+    "player.coins": 10,
+    "count(owner, player.key)": 4
+   },
+   "who": "rich"
+  },
+  {
+   "expect": {
+    "set_model('plots', 4)": "sign"
+   }
+  }
+ ]
+}

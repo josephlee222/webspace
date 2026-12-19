@@ -310,6 +310,37 @@ func TestToastRateLimit(t *testing.T) {
 	}
 }
 
+// A toast to one player uses that player's budget, not the room's: twenty
+// players pressing at once all hear back, and one player pressing fast loses
+// only their own extra toasts.
+func TestOwnToastsUsePlayerBudget(t *testing.T) {
+	e := newTest(t, `"rules": [{"when": "interact", "do": [{"toast": "pressed", "to": "player.id"}]}]`)
+	for id := uint32(1); id <= 20; id++ {
+		e.Join(id, fmt.Sprintf("k%d", id), "p")
+		e.Move(id, [3]float64{0, 0, 0})
+		if err := e.Interact(id, "button", -1); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := len(e.TakeEffects()); n != 20 {
+		t.Errorf("%d toasts for 20 players, want 20", n)
+	}
+	for range 5 {
+		_ = e.Interact(1, "button", -1)
+	}
+	if n := len(e.TakeEffects()); n != 3 {
+		t.Errorf("%d more toasts to one player, want the 3 left of their burst", n)
+	}
+	if errs := e.TakeErrors(); len(errs) != 2 || !strings.Contains(errs[0], "to one player") {
+		t.Errorf("errors = %q", errs)
+	}
+	e.Tick(2 * time.Second) // their budget refills
+	_ = e.Interact(1, "button", -1)
+	if n := len(e.TakeEffects()); n != 1 {
+		t.Errorf("%d toasts after a pause, want 1", n)
+	}
+}
+
 func TestChangesAreDeltas(t *testing.T) {
 	e := newTest(t, `"vars": {"a": 0, "b": 0}, "timers": ["t"], "rules": [
 		{"when": "interact", "do": [{"add": "a"}, {"hide": "door"}, {"light": "lamp", "energy": 3},

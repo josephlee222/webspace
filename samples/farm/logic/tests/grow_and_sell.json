@@ -1,0 +1,319 @@
+{
+ "steps": [
+  {
+   "note": "Buy a plot, buy seeds, plant, wait, harvest, sell"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -6.75,
+    0,
+    -3.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 11,
+   "who": "ada"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.coins": 30,
+    "get(owner, '11') == player.key": true
+   },
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "set_model('plots', 11)": "soil"
+   }
+  },
+  {
+   "move": "ada",
+   "to": [
+    3,
+    0,
+    8
+   ]
+  },
+  {
+   "interact": "mabel",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "go",
+   "value": "seeds",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "buy",
+   "value": "carrot",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "buy",
+   "value": "carrot",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "bye",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.coins": 20,
+    "player.seeds.carrot": 2
+   },
+   "who": "ada"
+  },
+  {
+   "note": "Seeds cost coins: a pumpkin seed (30) is refused with 20 coins"
+  },
+  {
+   "move": "ada",
+   "to": [
+    3,
+    0,
+    8
+   ]
+  },
+  {
+   "interact": "mabel",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "go",
+   "value": "seeds",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "buy",
+   "value": "pumpkin",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "bye",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.coins": 20,
+    "player.seeds.pumpkin": 0
+   },
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -6.75,
+    0,
+    -3.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 11,
+   "who": "ada"
+  },
+  {
+   "press": "plot",
+   "button": "plant",
+   "value": "carrot",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "set_model('plots', 11)": "carrot_sprout"
+   }
+  },
+  {
+   "expect": {
+    "player.seeds.carrot": 1
+   },
+   "who": "ada"
+  },
+  {
+   "note": "Planting twice on a planted plot is refused"
+  },
+  {
+   "press": "plot",
+   "button": "plant",
+   "value": "carrot",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.seeds.carrot": 1
+   },
+   "who": "ada"
+  },
+  {
+   "wait": 90.2
+  },
+  {
+   "expect": {
+    "set_model('plots', 11)": "carrot_growing"
+   }
+  },
+  {
+   "wait": 90
+  },
+  {
+   "expect": {
+    "set_model('plots', 11)": "carrot_ripe"
+   }
+  },
+  {
+   "note": "Pressing your ripe plot harvests it"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -6.75,
+    0,
+    -3.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 11,
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "set_model('plots', 11)": "soil"
+   }
+  },
+  {
+   "expect": {
+    "player.basket.carrot": 2,
+    "player.in_basket": 2
+   },
+   "who": "ada"
+  },
+  {
+   "note": "Sell one kind to Mabel"
+  },
+  {
+   "move": "ada",
+   "to": [
+    3,
+    0,
+    8
+   ]
+  },
+  {
+   "interact": "mabel",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "go",
+   "value": "sell",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "sell",
+   "value": "carrot",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.coins": 32,
+    "player.basket.carrot": 0,
+    "player.in_basket": 0
+   },
+   "who": "ada"
+  },
+  {
+   "note": "Grow again and sell everything at once"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -6.75,
+    0,
+    -3.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 11,
+   "who": "ada"
+  },
+  {
+   "press": "plot",
+   "button": "plant",
+   "value": "carrot",
+   "who": "ada"
+  },
+  {
+   "wait": 180.2
+  },
+  {
+   "move": "ada",
+   "to": [
+    -6.75,
+    0,
+    -3.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 11,
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    3,
+    0,
+    8
+   ]
+  },
+  {
+   "interact": "mabel",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "go",
+   "value": "sell",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "sell_all",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.coins": 44,
+    "player.in_basket": 0,
+    "sum(player.basket)": 0
+   },
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "bye",
+   "who": "ada"
+  }
+ ]
+}

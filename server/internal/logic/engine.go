@@ -28,8 +28,11 @@ const (
 	MaxValueBytes = 64 // a pane button's value
 	maxErrors     = 50
 	maxEventLog   = 50
-	// Toasts and chat lines a room may send: rate per second and burst.
+	// Toasts and chat lines a room may send to everyone, and toasts to one
+	// player (each player has their own budget, so a busy room never drops
+	// someone's own feedback): rate per second and burst.
 	noticeRate, noticeBurst = 4.0, 8.0
+	ownNoticeRate, ownNoticeBurst = 2.0, 4.0
 )
 
 // Options tune an Engine.
@@ -84,8 +87,7 @@ type Engine struct {
 	effects []Effect
 	errs    []string
 	log     []string
-	notices float64
-	noticeT time.Duration
+	notices bucket // toasts and chat lines to everyone
 }
 
 type player struct {
@@ -99,6 +101,24 @@ type player struct {
 	moved    bool
 	zones    uint64
 	personal map[string]*PaneState
+	notices  bucket // toasts to this player alone
+}
+
+// bucket is a token bucket on the room's clock: rate tokens a second up to
+// burst, full when new.
+type bucket struct {
+	used float64 // tokens taken and not yet refilled
+	t    time.Duration
+}
+
+func (b *bucket) take(now time.Duration, rate, burst float64) bool {
+	b.used = math.Max(0, b.used-(now-b.t).Seconds()*rate)
+	b.t = now
+	if b.used+1 > burst {
+		return false
+	}
+	b.used++
+	return true
 }
 
 type keptVars struct {
@@ -198,7 +218,7 @@ func NewEngine(p *Program, opts Options) *Engine {
 		p: p, opts: opts, rng: rand.New(rand.NewPCG(seed, seed^0x9e3779b97f4a7c15)),
 		byID: map[uint32]*player{}, kept: map[string]*keptVars{},
 		things: map[string]*ThingState{}, lights: map[string]*LightState{}, panes: map[string]*PaneState{},
-		portals: map[string]*PortalState{}, sets: map[string][]SetItem{}, d: newDirty(), budget: MaxActionsATick, notices: noticeBurst,
+		portals: map[string]*PortalState{}, sets: map[string][]SetItem{}, d: newDirty(), budget: MaxActionsATick,
 	}
 	for _, v := range p.vars {
 		e.vars = append(e.vars, v.init)

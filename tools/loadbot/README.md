@@ -16,6 +16,7 @@ go run . -url ... -n 100 -d 60s -max-kbps 25 -min-hz 19 -pid <wsd pid> -max-core
 | `-max-kbps`, `-min-hz` | fail when a bot receives more / gets fewer snapshots per second |
 | `-pid`, `-max-cores` | measure the server's CPU (Linux) and fail above this many cores |
 | `-press`, `-press-hz` | space logic: each bot presses `interact:TARGET` or `pane_button:PANE:BUTTON[:V1\|V2]` (a value at random), this often per second on average |
+| `-play FILE` | follow a bots script instead of walking at random (below); fail unless every bot finishes it at least once |
 | `-max-logic-kbps` | fail when a bot receives more logic traffic (LogicState, LogicEffect) or none at all |
 | `-json` | machine-readable report |
 
@@ -27,6 +28,23 @@ writes (`.glb` files are Git LFS, so it is not committed):
 ```
 python3 testdata/make_scene.py testdata/logicroom/scene.glb
 go run . -url http://127.0.0.1:8080/logicroom -n 100 -d 30s -press 'pane_button:vote:choice:a|b|c' -max-logic-kbps 2
+```
+
+## Bots scripts
+
+`-play FILE` reads a script (`"format": "webspace-bots/1"`) that each bot runs over and over. It names places (lists of points) and steps, each one of:
+
+| Step | What the bot does |
+| --- | --- |
+| `{"go": "plots", "run": true}` | walks (1.6 m/s) or runs (4.5 m/s) to a random point of the place |
+| `{"interact": "plots", "index": true}` | presses an interactable, NPC or prop set; `index` sends the index of the point the last `go` picked, so place points can line up with a set's items |
+| `{"press": "plot", "button": "plant", "values": ["carrot", "tomato"]}` | presses a pane button with a value at random, only if the room shows that pane to the bot (otherwise the press counts as skipped) |
+| `{"wait": [0.5, 1.5]}` | stands still for seconds, a fixed time or a random one between the two |
+
+`"start": [x, y, z]` puts the bots there at first (next to the space's spawn). Unknown keys are refused, so a misspelt step fails at once. Scripts know nothing about any game: `samples/farm/logic/bots.json` plays the farm, and CI runs it with 50 bots for 5 minutes:
+
+```
+go run . -url http://127.0.0.1:8080/farm -n 50 -d 300s -ramp 20s -play ../../samples/farm/logic/bots.json -max-logic-kbps 2
 ```
 
 The server must allow the bots' connections: `[realtime] max_conns_per_ip`

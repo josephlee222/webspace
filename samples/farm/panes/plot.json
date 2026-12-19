@@ -1,0 +1,162 @@
+{
+  "format": "webspace-pane/1",
+  "title": "{{data.title}}",
+  "gap": "md",
+  "blocks": [
+    {
+      "column": [
+        {
+          "heading": "For sale"
+        },
+        {
+          "text": "Grow crops here and sell them to Mabel. Each plot you own costs more than the last."
+        },
+        {
+          "row": [
+            {
+              "icon": "coins",
+              "size": 24
+            },
+            {
+              "badge": "{{data.price}} coins",
+              "style": "plain"
+            },
+            {
+              "button": "Buy plot",
+              "name": "buy",
+              "enabled": "data.can_buy",
+              "align": "end"
+            }
+          ],
+          "valign": "center"
+        },
+        {
+          "text": "You have {{me.coins}} coins.",
+          "if": "!data.can_buy"
+        },
+        {
+          "text": "You own {{data.most}} plots already, the most one farmer can hold.",
+          "if": "data.full"
+        }
+      ],
+      "if": "data.sale"
+    },
+    {
+      "column": [
+        {
+          "heading": "Your plot"
+        },
+        {
+          "text": "Pick a seed to plant:",
+          "if": "!data.no_seeds"
+        },
+        {
+          "row": [
+            {
+              "text": "**Carrot** (you have {{data.carrot_held}})"
+            },
+            {
+              "button": "Plant",
+              "name": "plant",
+              "value": "carrot",
+              "enabled": "data.carrot_has",
+              "align": "end"
+            }
+          ],
+          "valign": "center",
+          "if": "data.carrot_has"
+        },
+        {
+          "row": [
+            {
+              "text": "**Tomato** (you have {{data.tomato_held}})"
+            },
+            {
+              "button": "Plant",
+              "name": "plant",
+              "value": "tomato",
+              "enabled": "data.tomato_has",
+              "align": "end"
+            }
+          ],
+          "valign": "center",
+          "if": "data.tomato_has"
+        },
+        {
+          "row": [
+            {
+              "text": "**Pumpkin** (you have {{data.pumpkin_held}})"
+            },
+            {
+              "button": "Plant",
+              "name": "plant",
+              "value": "pumpkin",
+              "enabled": "data.pumpkin_has",
+              "align": "end"
+            }
+          ],
+          "valign": "center",
+          "if": "data.pumpkin_has"
+        },
+        {
+          "row": [
+            {
+              "text": "**Sunflower** (you have {{data.sunflower_held}})"
+            },
+            {
+              "button": "Plant",
+              "name": "plant",
+              "value": "sunflower",
+              "enabled": "data.sunflower_has",
+              "align": "end"
+            }
+          ],
+          "valign": "center",
+          "if": "data.sunflower_has"
+        },
+        {
+          "text": "You have no seeds yet: Mabel at the stall sells them.",
+          "if": "data.no_seeds"
+        }
+      ],
+      "if": "data.plant"
+    },
+    {
+      "column": [
+        {
+          "row": [
+            {
+              "icon": "timer",
+              "size": 24
+            },
+            {
+              "heading": "{{data.crop}}: ripe in {{data.left}}"
+            }
+          ],
+          "valign": "center"
+        },
+        {
+          "text": "Crops grow while you are away, too."
+        }
+      ],
+      "if": "data.growing"
+    },
+    {
+      "text": "{{data.crop}} is ripe and waiting for its farmer.",
+      "if": "data.ripe"
+    },
+    {
+      "text": "This is {{data.owner}}'s plot.",
+      "if": "data.other"
+    },
+    {
+      "row": [
+        {
+          "button": "Close",
+          "name": "close",
+          "align": "end"
+        }
+      ]
+    }
+  ]
+}

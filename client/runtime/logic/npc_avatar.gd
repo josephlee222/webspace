@@ -60,6 +60,9 @@ func setup_npc(name_: String, title: String, avatar_ref: String) -> void:
 	role_tag.text = tr("NPC")
 	role_tag.modulate = Ui.color(&"accent").lightened(0.3)
 	role_tag.visible = true
+	if title == "":
+		role = ""  # an untitled creature: no name tag and no chip
+		role_tag.visible = false
 	chip_icon = Sprite3D.new()
 	chip_icon.name = "NpcChip"
 	chip_icon.texture = _chip_texture(role_tag)

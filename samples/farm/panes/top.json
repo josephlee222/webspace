@@ -1,0 +1,35 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    2.4,
+    1.5
+  ],
+  "title": "Top farmers",
+  "gap": "sm",
+  "blocks": [
+    {
+      "text": "No farmers yet. Be the first!",
+      "if": "!data.top"
+    },
+    {
+      "each": "data.top",
+      "as": "f",
+      "blocks": [
+        {
+          "row": [
+            {
+              "text": "{{f.place}}. {{f.name}}",
+              "width": 0.7
+            },
+            {
+              "badge": "{{f.value}} coins",
+              "style": "plain",
+              "align": "end"
+            }
+          ],
+          "valign": "center"
+        }
+      ]
+    }
+  ]
+}

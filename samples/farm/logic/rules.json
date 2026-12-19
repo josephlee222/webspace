@@ -1,0 +1,874 @@
+{
+  "format": "webspace-rules/1",
+  "time_zone": "Asia/Singapore",
+  "data": {
+    "crops": "crops.json",
+    "farm": "farm.json"
+  },
+  "private": {
+    "owner": {},
+    "names": {},
+    "crop": {},
+    "ready": {},
+    "seen": {}
+  },
+  "player_vars": {
+    "coins": 50,
+    "in_basket": 0
+  },
+  "private_player_vars": {
+    "basket": {
+      "carrot": 0,
+      "tomato": 0,
+      "pumpkin": 0,
+      "sunflower": 0
+    },
+    "seeds": {
+      "carrot": 0,
+      "tomato": 0,
+      "pumpkin": 0,
+      "sunflower": 0
+    },
+    "last_bonus_day": -1,
+    "at_plot": 0,
+    "mabel_view": "menu",
+    "met_mabel": false
+  },
+  "timers": [
+    "grow",
+    "lease",
+    "board"
+  ],
+  "saved": [
+    "owner",
+    "names",
+    "crop",
+    "ready",
+    "seen",
+    "coins",
+    "in_basket",
+    "basket",
+    "seeds",
+    "last_bonus_day",
+    "plots",
+    "grow",
+    "lease"
+  ],
+  "rules": [
+    {
+      "when": "room.start",
+      "do": [
+        {
+          "set_pane": "prices",
+          "data": {
+            "plot_prices": "text(data.farm.plot_prices[0]) + ', ' + text(data.farm.plot_prices[1]) + ', ' + text(data.farm.plot_prices[2]) + ', ' + text(data.farm.plot_prices[3])",
+            "carrot_seed": "data.crops.carrot.seed",
+            "carrot_time": "time_text(data.crops.carrot.grow)",
+            "carrot_yield": "data.crops.carrot.yield",
+            "carrot_price": "data.crops.carrot.price",
+            "tomato_seed": "data.crops.tomato.seed",
+            "tomato_time": "time_text(data.crops.tomato.grow)",
+            "tomato_yield": "data.crops.tomato.yield",
+            "tomato_price": "data.crops.tomato.price",
+            "pumpkin_seed": "data.crops.pumpkin.seed",
+            "pumpkin_time": "time_text(data.crops.pumpkin.grow)",
+            "pumpkin_yield": "data.crops.pumpkin.yield",
+            "pumpkin_price": "data.crops.pumpkin.price",
+            "sunflower_seed": "data.crops.sunflower.seed",
+            "sunflower_time": "time_text(data.crops.sunflower.grow)",
+            "sunflower_yield": "data.crops.sunflower.yield",
+            "sunflower_price": "data.crops.sunflower.price"
+          }
+        },
+        {
+          "set_pane": "top",
+          "data": {
+            "top": "saved_ranking('coins', 10)"
+          }
+        },
+        {
+          "npc_wander": "hen_1",
+          "radius": 3.5
+        },
+        {
+          "npc_wander": "hen_2",
+          "radius": 3.5
+        },
+        {
+          "npc_wander": "hen_3",
+          "radius": 3.5
+        },
+        {
+          "npc_wander": "hen_4",
+          "radius": 3.5
+        }
+      ]
+    },
+    {
+      "when": "player.join",
+      "do": [
+        {
+          "if": "event.first",
+          "then": [
+            {
+              "set_player": "last_bonus_day",
+              "to": "today()"
+            },
+            {
+              "toast": "Welcome to the farm! Here are {{player.coins}} coins: buy a plot, then get seeds from Mabel",
+              "to": "player.id"
+            }
+          ],
+          "else": [
+            {
+              "if": "player.last_bonus_day != today()",
+              "then": [
+                {
+                  "add_player": "coins",
+                  "by": "data.farm.daily_bonus"
+                },
+                {
+                  "set_player": "last_bonus_day",
+                  "to": "today()"
+                },
+                {
+                  "toast": "Welcome back! Daily bonus: {{data.farm.daily_bonus}} coins",
+                  "to": "player.id"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "if": "count(owner, player.key) > 0",
+          "then": [
+            {
+              "put": "seen",
+              "key": "player.key",
+              "value": "today()"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "player.leave",
+      "if": "count(owner, player.key) > 0",
+      "do": [
+        {
+          "put": "seen",
+          "key": "player.key",
+          "value": "today()"
+        }
+      ]
+    },
+    {
+      "when": "var.changed",
+      "var": "coins",
+      "if": "not timer.running('board')",
+      "do": [
+        {
+          "start_timer": "board",
+          "seconds": 5
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "board",
+      "do": [
+        {
+          "set_pane": "top",
+          "data": {
+            "top": "saved_ranking('coins', 10)"
+          }
+        }
+      ]
+    },
+    {
+      "when": "interact",
+      "target": "plots",
+      "do": [
+        {
+          "set_player": "at_plot",
+          "to": "event.index"
+        },
+        {
+          "if": "contains(set_model('plots', event.index), '_ripe') and get(owner, text(event.index), '') == player.key",
+          "then": [
+            {
+              "toast": "Harvested {{data.crops[get(crop, text(event.index))].yield}} × {{data.crops[get(crop, text(event.index))].name}}: sell them to Mabel",
+              "to": "player.id"
+            },
+            {
+              "add_player": "basket",
+              "key": "get(crop, text(event.index))",
+              "by": "data.crops[get(crop, text(event.index))].yield"
+            },
+            {
+              "add_player": "in_basket",
+              "by": "data.crops[get(crop, text(event.index))].yield"
+            },
+            {
+              "remove": "crop",
+              "key": "text(event.index)"
+            },
+            {
+              "remove": "ready",
+              "key": "text(event.index)"
+            },
+            {
+              "set_item": "plots",
+              "index": "event.index",
+              "model": "'soil'"
+            },
+            {
+              "sound": "pop",
+              "to": "player.id"
+            }
+          ],
+          "else": [
+            {
+              "show_pane": "plot",
+              "to": "player.id",
+              "data": {
+                "title": "'Plot ' + text(player.at_plot + 1)",
+                "owner": "get(names, text(player.at_plot), '')",
+                "sale": "set_model('plots', player.at_plot) == 'sign'",
+                "price": "get(data.farm.plot_prices, count(owner, player.key), 0)",
+                "can_buy": "set_model('plots', player.at_plot) == 'sign' and count(owner, player.key) < len(data.farm.plot_prices) and player.coins >= get(data.farm.plot_prices, count(owner, player.key), 0)",
+                "full": "count(owner, player.key) >= len(data.farm.plot_prices)",
+                "most": "len(data.farm.plot_prices)",
+                "plant": "get(owner, text(player.at_plot), '') == player.key and set_model('plots', player.at_plot) == 'soil'",
+                "other": "set_model('plots', player.at_plot) != 'sign' and not (get(owner, text(player.at_plot), '') == player.key)",
+                "growing": "has(crop, text(player.at_plot)) and not contains(set_model('plots', player.at_plot), '_ripe')",
+                "ripe": "contains(set_model('plots', player.at_plot), '_ripe')",
+                "crop": "data.crops[get(crop, text(player.at_plot), 'carrot')].name",
+                "left": "time_text(max(0, get(ready, text(player.at_plot), 0) - now()))",
+                "no_seeds": "sum(player.seeds) == 0",
+                "carrot_held": "player.seeds.carrot",
+                "carrot_has": "player.seeds.carrot > 0",
+                "tomato_held": "player.seeds.tomato",
+                "tomato_has": "player.seeds.tomato > 0",
+                "pumpkin_held": "player.seeds.pumpkin",
+                "pumpkin_has": "player.seeds.pumpkin > 0",
+                "sunflower_held": "player.seeds.sunflower",
+                "sunflower_has": "player.seeds.sunflower > 0"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "plot",
+      "button": "buy",
+      "do": [
+        {
+          "if": "set_model('plots', player.at_plot) == 'sign' and count(owner, player.key) < len(data.farm.plot_prices) and player.coins >= get(data.farm.plot_prices, count(owner, player.key), 0)",
+          "then": [
+            {
+              "add_player": "coins",
+              "by": "0 - get(data.farm.plot_prices, count(owner, player.key), 0)"
+            },
+            {
+              "put": "owner",
+              "key": "text(player.at_plot)",
+              "value": "player.key"
+            },
+            {
+              "put": "names",
+              "key": "text(player.at_plot)",
+              "value": "player.name"
+            },
+            {
+              "put": "seen",
+              "key": "player.key",
+              "value": "today()"
+            },
+            {
+              "set_item": "plots",
+              "index": "player.at_plot",
+              "model": "'soil'",
+              "label": "{{player.name}}'s plot"
+            },
+            {
+              "start_timer": "lease",
+              "key": "text(player.at_plot)",
+              "seconds": 86400
+            },
+            {
+              "sound": "coin",
+              "to": "player.id"
+            },
+            {
+              "show_pane": "plot",
+              "to": "player.id",
+              "data": {
+                "title": "'Plot ' + text(player.at_plot + 1)",
+                "owner": "get(names, text(player.at_plot), '')",
+                "sale": "set_model('plots', player.at_plot) == 'sign'",
+                "price": "get(data.farm.plot_prices, count(owner, player.key), 0)",
+                "can_buy": "set_model('plots', player.at_plot) == 'sign' and count(owner, player.key) < len(data.farm.plot_prices) and player.coins >= get(data.farm.plot_prices, count(owner, player.key), 0)",
+                "full": "count(owner, player.key) >= len(data.farm.plot_prices)",
+                "most": "len(data.farm.plot_prices)",
+                "plant": "get(owner, text(player.at_plot), '') == player.key and set_model('plots', player.at_plot) == 'soil'",
+                "other": "set_model('plots', player.at_plot) != 'sign' and not (get(owner, text(player.at_plot), '') == player.key)",
+                "growing": "has(crop, text(player.at_plot)) and not contains(set_model('plots', player.at_plot), '_ripe')",
+                "ripe": "contains(set_model('plots', player.at_plot), '_ripe')",
+                "crop": "data.crops[get(crop, text(player.at_plot), 'carrot')].name",
+                "left": "time_text(max(0, get(ready, text(player.at_plot), 0) - now()))",
+                "no_seeds": "sum(player.seeds) == 0",
+                "carrot_held": "player.seeds.carrot",
+                "carrot_has": "player.seeds.carrot > 0",
+                "tomato_held": "player.seeds.tomato",
+                "tomato_has": "player.seeds.tomato > 0",
+                "pumpkin_held": "player.seeds.pumpkin",
+                "pumpkin_has": "player.seeds.pumpkin > 0",
+                "sunflower_held": "player.seeds.sunflower",
+                "sunflower_has": "player.seeds.sunflower > 0"
+              }
+            }
+          ],
+          "else": [
+            {
+              "if": "set_model('plots', player.at_plot) != 'sign'",
+              "then": [
+                {
+                  "toast": "Someone else just bought this plot",
+                  "to": "player.id"
+                }
+              ],
+              "else": [
+                {
+                  "if": "count(owner, player.key) >= len(data.farm.plot_prices)",
+                  "then": [
+                    {
+                      "toast": "You have {{len(data.farm.plot_prices)}} plots, the most one farmer can hold",
+                      "to": "player.id"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "toast": "This plot costs {{get(data.farm.plot_prices, count(owner, player.key), 0)}} coins",
+                      "to": "player.id"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "plot",
+      "button": "plant",
+      "do": [
+        {
+          "if": "get(owner, text(player.at_plot), '') == player.key and set_model('plots', player.at_plot) == 'soil' and has(data.crops, event.value) and get(player.seeds, event.value, 0) > 0",
+          "then": [
+            {
+              "add_player": "seeds",
+              "key": "event.value",
+              "by": -1
+            },
+            {
+              "put": "crop",
+              "key": "text(player.at_plot)",
+              "value": "event.value"
+            },
+            {
+              "put": "ready",
+              "key": "text(player.at_plot)",
+              "value": "now() + data.crops[event.value].grow"
+            },
+            {
+              "set_item": "plots",
+              "index": "player.at_plot",
+              "model": "event.value + '_sprout'"
+            },
+            {
+              "start_timer": "grow",
+              "key": "text(player.at_plot)",
+              "seconds": "data.crops[event.value].grow / 2"
+            },
+            {
+              "sound": "pop",
+              "to": "player.id"
+            },
+            {
+              "hide_pane": "plot",
+              "to": "player.id"
+            },
+            {
+              "toast": "{{data.crops[event.value].name}} planted: ripe in {{time_text(data.crops[event.value].grow)}}",
+              "to": "player.id"
+            }
+          ],
+          "else": [
+            {
+              "toast": "Plant on your own empty plot, with a seed from Mabel",
+              "to": "player.id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "plot",
+      "button": "close",
+      "do": [
+        {
+          "hide_pane": "plot",
+          "to": "player.id"
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "grow",
+      "do": [
+        {
+          "if": "get(crop, event.key, '') != '' and contains(set_model('plots', number(event.key)), '_sprout')",
+          "then": [
+            {
+              "set_item": "plots",
+              "index": "number(event.key)",
+              "model": "get(crop, event.key, '') + '_growing'"
+            },
+            {
+              "start_timer": "grow",
+              "key": "event.key",
+              "seconds": "max(0.1, get(ready, event.key, 0) - now())"
+            }
+          ],
+          "else": [
+            {
+              "if": "get(crop, event.key, '') != '' and contains(set_model('plots', number(event.key)), '_growing')",
+              "then": [
+                {
+                  "set_item": "plots",
+                  "index": "number(event.key)",
+                  "model": "get(crop, event.key, '') + '_ripe'"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "lease",
+      "do": [
+        {
+          "if": "get(owner, event.key, '') != '' and today() - get(seen, get(owner, event.key, ''), today()) >= data.farm.return_days",
+          "then": [
+            {
+              "if": "count(owner, get(owner, event.key, '')) <= 1",
+              "then": [
+                {
+                  "remove": "seen",
+                  "key": "get(owner, event.key, '')"
+                }
+              ]
+            },
+            {
+              "remove": "owner",
+              "key": "event.key"
+            },
+            {
+              "remove": "names",
+              "key": "event.key"
+            },
+            {
+              "remove": "crop",
+              "key": "event.key"
+            },
+            {
+              "remove": "ready",
+              "key": "event.key"
+            },
+            {
+              "stop_timer": "grow",
+              "key": "event.key"
+            },
+            {
+              "set_item": "plots",
+              "index": "number(event.key)",
+              "model": "'sign'",
+              "label": "For sale"
+            }
+          ],
+          "else": [
+            {
+              "if": "get(owner, event.key, '') != ''",
+              "then": [
+                {
+                  "start_timer": "lease",
+                  "key": "event.key",
+                  "seconds": 86400
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "npc.near",
+      "npc": "mabel",
+      "if": "not player.met_mabel",
+      "do": [
+        {
+          "set_player": "met_mabel",
+          "to": "true"
+        },
+        {
+          "npc_face": "mabel",
+          "who": "event.who"
+        },
+        {
+          "npc_gesture": "mabel",
+          "name": "wave"
+        },
+        {
+          "npc_say": "mabel",
+          "text": "Hello {{player.name}}! Come to me for seeds, and bring me your harvest."
+        }
+      ]
+    },
+    {
+      "when": "interact",
+      "target": "mabel",
+      "do": [
+        {
+          "npc_face": "mabel",
+          "who": "event.who"
+        },
+        {
+          "set_player": "mabel_view",
+          "to": "'menu'"
+        },
+        {
+          "show_pane": "mabel_chat",
+          "to": "player.id",
+          "data": {
+            "menu": "player.mabel_view == 'menu'",
+            "seeds": "player.mabel_view == 'seeds'",
+            "sell": "player.mabel_view == 'sell'",
+            "any_sell": "player.in_basket > 0",
+            "total": "player.basket.carrot * data.crops.carrot.price + player.basket.tomato * data.crops.tomato.price + player.basket.pumpkin * data.crops.pumpkin.price + player.basket.sunflower * data.crops.sunflower.price",
+            "carrot_seed": "data.crops.carrot.seed",
+            "carrot_can": "player.coins >= data.crops.carrot.seed",
+            "carrot_held": "player.seeds.carrot",
+            "carrot_basket": "player.basket.carrot",
+            "carrot_value": "player.basket.carrot * data.crops.carrot.price",
+            "carrot_sell": "player.basket.carrot > 0",
+            "tomato_seed": "data.crops.tomato.seed",
+            "tomato_can": "player.coins >= data.crops.tomato.seed",
+            "tomato_held": "player.seeds.tomato",
+            "tomato_basket": "player.basket.tomato",
+            "tomato_value": "player.basket.tomato * data.crops.tomato.price",
+            "tomato_sell": "player.basket.tomato > 0",
+            "pumpkin_seed": "data.crops.pumpkin.seed",
+            "pumpkin_can": "player.coins >= data.crops.pumpkin.seed",
+            "pumpkin_held": "player.seeds.pumpkin",
+            "pumpkin_basket": "player.basket.pumpkin",
+            "pumpkin_value": "player.basket.pumpkin * data.crops.pumpkin.price",
+            "pumpkin_sell": "player.basket.pumpkin > 0",
+            "sunflower_seed": "data.crops.sunflower.seed",
+            "sunflower_can": "player.coins >= data.crops.sunflower.seed",
+            "sunflower_held": "player.seeds.sunflower",
+            "sunflower_basket": "player.basket.sunflower",
+            "sunflower_value": "player.basket.sunflower * data.crops.sunflower.price",
+            "sunflower_sell": "player.basket.sunflower > 0"
+          }
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "mabel_chat",
+      "button": "go",
+      "if": "contains(['menu', 'seeds', 'sell'], event.value)",
+      "do": [
+        {
+          "set_player": "mabel_view",
+          "to": "event.value"
+        },
+        {
+          "show_pane": "mabel_chat",
+          "to": "player.id",
+          "data": {
+            "menu": "player.mabel_view == 'menu'",
+            "seeds": "player.mabel_view == 'seeds'",
+            "sell": "player.mabel_view == 'sell'",
+            "any_sell": "player.in_basket > 0",
+            "total": "player.basket.carrot * data.crops.carrot.price + player.basket.tomato * data.crops.tomato.price + player.basket.pumpkin * data.crops.pumpkin.price + player.basket.sunflower * data.crops.sunflower.price",
+            "carrot_seed": "data.crops.carrot.seed",
+            "carrot_can": "player.coins >= data.crops.carrot.seed",
+            "carrot_held": "player.seeds.carrot",
+            "carrot_basket": "player.basket.carrot",
+            "carrot_value": "player.basket.carrot * data.crops.carrot.price",
+            "carrot_sell": "player.basket.carrot > 0",
+            "tomato_seed": "data.crops.tomato.seed",
+            "tomato_can": "player.coins >= data.crops.tomato.seed",
+            "tomato_held": "player.seeds.tomato",
+            "tomato_basket": "player.basket.tomato",
+            "tomato_value": "player.basket.tomato * data.crops.tomato.price",
+            "tomato_sell": "player.basket.tomato > 0",
+            "pumpkin_seed": "data.crops.pumpkin.seed",
+            "pumpkin_can": "player.coins >= data.crops.pumpkin.seed",
+            "pumpkin_held": "player.seeds.pumpkin",
+            "pumpkin_basket": "player.basket.pumpkin",
+            "pumpkin_value": "player.basket.pumpkin * data.crops.pumpkin.price",
+            "pumpkin_sell": "player.basket.pumpkin > 0",
+            "sunflower_seed": "data.crops.sunflower.seed",
+            "sunflower_can": "player.coins >= data.crops.sunflower.seed",
+            "sunflower_held": "player.seeds.sunflower",
+            "sunflower_basket": "player.basket.sunflower",
+            "sunflower_value": "player.basket.sunflower * data.crops.sunflower.price",
+            "sunflower_sell": "player.basket.sunflower > 0"
+          }
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "mabel_chat",
+      "button": "buy",
+      "do": [
+        {
+          "if": "has(data.crops, event.value) and player.coins >= data.crops[event.value].seed",
+          "then": [
+            {
+              "add_player": "coins",
+              "by": "0 - data.crops[event.value].seed"
+            },
+            {
+              "add_player": "seeds",
+              "key": "event.value",
+              "by": 1
+            },
+            {
+              "sound": "coin",
+              "to": "player.id"
+            },
+            {
+              "show_pane": "mabel_chat",
+              "to": "player.id",
+              "data": {
+                "menu": "player.mabel_view == 'menu'",
+                "seeds": "player.mabel_view == 'seeds'",
+                "sell": "player.mabel_view == 'sell'",
+                "any_sell": "player.in_basket > 0",
+                "total": "player.basket.carrot * data.crops.carrot.price + player.basket.tomato * data.crops.tomato.price + player.basket.pumpkin * data.crops.pumpkin.price + player.basket.sunflower * data.crops.sunflower.price",
+                "carrot_seed": "data.crops.carrot.seed",
+                "carrot_can": "player.coins >= data.crops.carrot.seed",
+                "carrot_held": "player.seeds.carrot",
+                "carrot_basket": "player.basket.carrot",
+                "carrot_value": "player.basket.carrot * data.crops.carrot.price",
+                "carrot_sell": "player.basket.carrot > 0",
+                "tomato_seed": "data.crops.tomato.seed",
+                "tomato_can": "player.coins >= data.crops.tomato.seed",
+                "tomato_held": "player.seeds.tomato",
+                "tomato_basket": "player.basket.tomato",
+                "tomato_value": "player.basket.tomato * data.crops.tomato.price",
+                "tomato_sell": "player.basket.tomato > 0",
+                "pumpkin_seed": "data.crops.pumpkin.seed",
+                "pumpkin_can": "player.coins >= data.crops.pumpkin.seed",
+                "pumpkin_held": "player.seeds.pumpkin",
+                "pumpkin_basket": "player.basket.pumpkin",
+                "pumpkin_value": "player.basket.pumpkin * data.crops.pumpkin.price",
+                "pumpkin_sell": "player.basket.pumpkin > 0",
+                "sunflower_seed": "data.crops.sunflower.seed",
+                "sunflower_can": "player.coins >= data.crops.sunflower.seed",
+                "sunflower_held": "player.seeds.sunflower",
+                "sunflower_basket": "player.basket.sunflower",
+                "sunflower_value": "player.basket.sunflower * data.crops.sunflower.price",
+                "sunflower_sell": "player.basket.sunflower > 0"
+              }
+            }
+          ],
+          "else": [
+            {
+              "toast": "You need {{data.crops[event.value].seed}} coins for that seed",
+              "to": "player.id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "mabel_chat",
+      "button": "sell",
+      "if": "has(data.crops, event.value) and get(player.basket, event.value, 0) > 0",
+      "do": [
+        {
+          "toast": "Sold {{get(player.basket, event.value)}} × {{data.crops[event.value].name}} for {{get(player.basket, event.value) * data.crops[event.value].price}} coins",
+          "to": "player.id"
+        },
+        {
+          "add_player": "coins",
+          "by": "get(player.basket, event.value) * data.crops[event.value].price"
+        },
+        {
+          "add_player": "in_basket",
+          "by": "0 - get(player.basket, event.value)"
+        },
+        {
+          "put_player": "basket",
+          "key": "event.value",
+          "value": 0
+        },
+        {
+          "sound": "coin",
+          "to": "player.id"
+        },
+        {
+          "show_pane": "mabel_chat",
+          "to": "player.id",
+          "data": {
+            "menu": "player.mabel_view == 'menu'",
+            "seeds": "player.mabel_view == 'seeds'",
+            "sell": "player.mabel_view == 'sell'",
+            "any_sell": "player.in_basket > 0",
+            "total": "player.basket.carrot * data.crops.carrot.price + player.basket.tomato * data.crops.tomato.price + player.basket.pumpkin * data.crops.pumpkin.price + player.basket.sunflower * data.crops.sunflower.price",
+            "carrot_seed": "data.crops.carrot.seed",
+            "carrot_can": "player.coins >= data.crops.carrot.seed",
+            "carrot_held": "player.seeds.carrot",
+            "carrot_basket": "player.basket.carrot",
+            "carrot_value": "player.basket.carrot * data.crops.carrot.price",
+            "carrot_sell": "player.basket.carrot > 0",
+            "tomato_seed": "data.crops.tomato.seed",
+            "tomato_can": "player.coins >= data.crops.tomato.seed",
+            "tomato_held": "player.seeds.tomato",
+            "tomato_basket": "player.basket.tomato",
+            "tomato_value": "player.basket.tomato * data.crops.tomato.price",
+            "tomato_sell": "player.basket.tomato > 0",
+            "pumpkin_seed": "data.crops.pumpkin.seed",
+            "pumpkin_can": "player.coins >= data.crops.pumpkin.seed",
+            "pumpkin_held": "player.seeds.pumpkin",
+            "pumpkin_basket": "player.basket.pumpkin",
+            "pumpkin_value": "player.basket.pumpkin * data.crops.pumpkin.price",
+            "pumpkin_sell": "player.basket.pumpkin > 0",
+            "sunflower_seed": "data.crops.sunflower.seed",
+            "sunflower_can": "player.coins >= data.crops.sunflower.seed",
+            "sunflower_held": "player.seeds.sunflower",
+            "sunflower_basket": "player.basket.sunflower",
+            "sunflower_value": "player.basket.sunflower * data.crops.sunflower.price",
+            "sunflower_sell": "player.basket.sunflower > 0"
+          }
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "mabel_chat",
+      "button": "sell_all",
+      "if": "player.in_basket > 0",
+      "do": [
+        {
+          "toast": "Sold your basket for {{player.basket.carrot * data.crops.carrot.price + player.basket.tomato * data.crops.tomato.price + player.basket.pumpkin * data.crops.pumpkin.price + player.basket.sunflower * data.crops.sunflower.price}} coins",
+          "to": "player.id"
+        },
+        {
+          "add_player": "coins",
+          "by": "player.basket.carrot * data.crops.carrot.price + player.basket.tomato * data.crops.tomato.price + player.basket.pumpkin * data.crops.pumpkin.price + player.basket.sunflower * data.crops.sunflower.price"
+        },
+        {
+          "put_player": "basket",
+          "key": "'carrot'",
+          "value": 0
+        },
+        {
+          "put_player": "basket",
+          "key": "'tomato'",
+          "value": 0
+        },
+        {
+          "put_player": "basket",
+          "key": "'pumpkin'",
+          "value": 0
+        },
+        {
+          "put_player": "basket",
+          "key": "'sunflower'",
+          "value": 0
+        },
+        {
+          "set_player": "in_basket",
+          "to": 0
+        },
+        {
+          "sound": "coin",
+          "to": "player.id"
+        },
+        {
+          "npc_gesture": "mabel",
+          "name": "clap"
+        },
+        {
+          "show_pane": "mabel_chat",
+          "to": "player.id",
+          "data": {
+            "menu": "player.mabel_view == 'menu'",
+            "seeds": "player.mabel_view == 'seeds'",
+            "sell": "player.mabel_view == 'sell'",
+            "any_sell": "player.in_basket > 0",
+            "total": "player.basket.carrot * data.crops.carrot.price + player.basket.tomato * data.crops.tomato.price + player.basket.pumpkin * data.crops.pumpkin.price + player.basket.sunflower * data.crops.sunflower.price",
+            "carrot_seed": "data.crops.carrot.seed",
+            "carrot_can": "player.coins >= data.crops.carrot.seed",
+            "carrot_held": "player.seeds.carrot",
+            "carrot_basket": "player.basket.carrot",
+            "carrot_value": "player.basket.carrot * data.crops.carrot.price",
+            "carrot_sell": "player.basket.carrot > 0",
+            "tomato_seed": "data.crops.tomato.seed",
+            "tomato_can": "player.coins >= data.crops.tomato.seed",
+            "tomato_held": "player.seeds.tomato",
+            "tomato_basket": "player.basket.tomato",
+            "tomato_value": "player.basket.tomato * data.crops.tomato.price",
+            "tomato_sell": "player.basket.tomato > 0",
+            "pumpkin_seed": "data.crops.pumpkin.seed",
+            "pumpkin_can": "player.coins >= data.crops.pumpkin.seed",
+            "pumpkin_held": "player.seeds.pumpkin",
+            "pumpkin_basket": "player.basket.pumpkin",
+            "pumpkin_value": "player.basket.pumpkin * data.crops.pumpkin.price",
+            "pumpkin_sell": "player.basket.pumpkin > 0",
+            "sunflower_seed": "data.crops.sunflower.seed",
+            "sunflower_can": "player.coins >= data.crops.sunflower.seed",
+            "sunflower_held": "player.seeds.sunflower",
+            "sunflower_basket": "player.basket.sunflower",
+            "sunflower_value": "player.basket.sunflower * data.crops.sunflower.price",
+            "sunflower_sell": "player.basket.sunflower > 0"
+          }
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "mabel_chat",
+      "button": "bye",
+      "do": [
+        {
+          "hide_pane": "mabel_chat",
+          "to": "player.id"
+        },
+        {
+          "npc_gesture": "mabel",
+          "name": "wave"
+        },
+        {
+          "npc_say": "mabel",
+          "text": "Happy farming, {{player.name}}!"
+        }
+      ]
+    }
+  ]
+}

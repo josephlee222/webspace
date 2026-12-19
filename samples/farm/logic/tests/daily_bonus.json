@@ -1,0 +1,76 @@
+{
+ "steps": [
+  {
+   "note": "10 coins on the first visit of each day, not twice a day"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "expect": {
+    "player.coins": 50
+   },
+   "who": "ada"
+  },
+  {
+   "leave": "ada"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "expect": {
+    "player.coins": 50
+   },
+   "who": "ada"
+  },
+  {
+   "leave": "ada"
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "expect": {
+    "player.coins": 60
+   },
+   "who": "ada"
+  },
+  {
+   "leave": "ada"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "expect": {
+    "player.coins": 60
+   },
+   "who": "ada"
+  },
+  {
+   "note": "Three days away still pays one bonus"
+  },
+  {
+   "leave": "ada"
+  },
+  {
+   "clock": 259200
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "expect": {
+    "player.coins": 70
+   },
+   "who": "ada"
+  }
+ ]
+}

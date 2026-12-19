@@ -1283,7 +1283,19 @@ def _xvfb(cmd: list[str], what: str) -> list[str]:
 SCREENS_BASELINE = CLIENT / "tests" / "screens" / "baseline"
 
 
-def cmd_shots(spaces: list[str], out: Path, size: str, thumbnails: bool = False, hours: str = "") -> None:
+def shot_people(items: list[str]) -> dict[str, list[str]]:
+    """--people SPACE:VIEW items as {space: [view, ...]}."""
+    views: dict[str, list[str]] = {}
+    for item in items:
+        space, _, view = item.partition(":")
+        if not space or not view or ":" in view:
+            sys.exit(f"shots: --people wants SPACE:VIEW, like plaza:lobby (got {item!r})")
+        views.setdefault(space, []).append(view)
+    return views
+
+
+def cmd_shots(spaces: list[str], out: Path, size: str, thumbnails: bool = False, hours: str = "",
+              people: list[str] | None = None) -> None:
     """Pictures of sample spaces from the cameras their generators list
     (SpaceScene.view), rendered by the app's own loader and lighting with
     the Mobile renderer (Vulkan), plus stats.json with triangles and draw
@@ -1292,12 +1304,16 @@ def cmd_shots(spaces: list[str], out: Path, size: str, thumbnails: bool = False,
     --thumbnails also saves each space's first view as <space>/thumbnail.png
     (320 x 180, plain git), which its space.json then lists (v0.2 M7.20).
     --hours 13,18.5,0 renders a space with a skybox at those hours of the day
-    (views named <view>-h18_5), as a timed sky shows them (v0.2 M8.6)."""
+    (views named <view>-h18_5), as a timed sky shows them (v0.2 M8.6).
+    --people plaza:lobby renders that view again with the built-in avatars
+    in front of the camera, near (<view>-people) and with their far copies
+    (<view>-people-far) (v0.3.1 M19.36)."""
     ensure_gltfgen_deps()
     lib = list((CLIENT / "bin").glob("libwebspace.*template_debug*")) + list((CLIENT / "bin").glob("webspace.*.dll"))
     if not lib:
         sys.exit("shots: build the library first (python tools/build.py native)")
     width, height = (int(v) for v in size.lower().split("x"))
+    people_views = shot_people(people or [])
     names = spaces or [p.parent.name for p in sorted([*(ROOT / "samples").glob("*/generate.py"),
                                                       *(ROOT / "samples").glob("*/voxspace.json")])
                        if p.parent.name not in HEAVY_SAMPLES]
@@ -1323,6 +1339,8 @@ def cmd_shots(spaces: list[str], out: Path, size: str, thumbnails: bool = False,
             cmd.append(str((folder / "thumbnail.png").resolve()))
         if hours:
             cmd.append(f"hours={hours}")
+        if name in people_views:
+            cmd.append("people=" + ",".join(people_views[name]))
         run(*_xvfb(cmd, "shots"))
         if thumbnails:  # space.json lists the new thumbnail
             if (folder / "generate.py").exists():
@@ -1969,6 +1987,8 @@ def main() -> None:
     sh.add_argument("--thumbnails", action="store_true",
                     help="also save each space's first view as its thumbnail.png and list it in space.json")
     sh.add_argument("--hours", default="", help="render skybox spaces at these hours, like 13,18.5,0")
+    sh.add_argument("--people", action="append", default=[], metavar="SPACE:VIEW",
+                    help="also render that view with the built-in avatars in front of the camera (repeatable)")
 
     pt = sub.add_parser("portraits", help="render the built-in avatars' portraits for Settings > You")
     pt.add_argument("--size", type=int, default=256, help="square size in pixels (default 256)")
@@ -2052,7 +2072,7 @@ def main() -> None:
         case "gallery":
             cmd_gallery(args.out)
         case "shots":
-            cmd_shots(args.spaces, args.out, args.size, args.thumbnails, args.hours)
+            cmd_shots(args.spaces, args.out, args.size, args.thumbnails, args.hours, args.people)
         case "portraits":
             cmd_portraits(args.size)
         case "screens":

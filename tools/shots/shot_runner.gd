@@ -11,6 +11,10 @@ var _thumb := ""
 ## Hours of the day to render a skybox space at (arg "hours=13,18.5,0");
 ## empty = the space's own sky only.
 var _hours: Array[float] = []
+## Views to render again with the built-in avatars standing in front of
+## the camera (arg "people=lobby,fountain"; v0.3.1 M19.36): <view>-people
+## near, <view>-people-far at mid distance with their far copies.
+var _people: PackedStringArray = []
 var _look: SpaceEnvironment
 var _lights: SpaceLights
 var _tree: SceneTree
@@ -28,6 +32,8 @@ func start(tree: SceneTree, args: PackedStringArray) -> void:
 		if a.begins_with("hours="):
 			for h in a.trim_prefix("hours=").split(",", false):
 				_hours.append(clampf(float(h), 0.0, 24.0))
+		elif a.begins_with("people="):
+			_people = a.trim_prefix("people=").split(",", false)
 		else:
 			_thumb = a
 	await _run(args[0], args[1])
@@ -96,6 +102,9 @@ func _run(views_path: String, folder: String) -> void:
 		timed.skybox["time"] = {"hour": h}
 		look.apply({"look": timed, "sky": sky_url})
 		await _views(views, space, camera, "-h%s" % String.num(h, 1).replace(".", "_"), stats)
+	for v: Dictionary in views.get("views", []):
+		if String(v.name) in _people:
+			await _people_views(v, space, camera, stats)
 	var f := FileAccess.open(_out.path_join("%s-stats.json" % space), FileAccess.WRITE)
 	f.store_string(JSON.stringify(stats, "  ") + "\n")
 	f.close()
@@ -177,3 +186,73 @@ func _views(views: Dictionary, space: String, camera: Camera3D, suffix: String, 
 			"draw_calls": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		}
 		print("shots: %s  %d triangles, %d draw calls" % [name, stats[key].triangles, stats[key].draw_calls])
+
+
+## Where people stand in a row facing the camera of the view: NEAR_M and
+## FAR_M metres ahead of it. The far row shows the far copies, which the
+## app swaps in from 30 m (RemoteAvatar Lod.MID), closer so a reviewer can
+## judge them.
+const PEOPLE_NEAR_M := 3.5
+const PEOPLE_FAR_M := 14.0
+const PEOPLE_GAP_M := 0.9
+
+
+## The view again with each built-in avatar standing on the floor in
+## front of the camera: once near, once far with the far copies showing
+## (what other players see in a crowd).
+func _people_views(v: Dictionary, space: String, camera: Camera3D, stats: Dictionary) -> void:
+	var eye := Vector3(v.eye[0], v.eye[1], v.eye[2])
+	var ahead := Vector3(v.target[0], v.target[1], v.target[2]) - eye
+	ahead.y = 0.0
+	if ahead.length() < 0.01:
+		push_warning("shots.gd: view %s looks straight down; no people" % v.name)
+		return
+	ahead = ahead.normalized()
+	var side := ahead.cross(Vector3.UP)
+	var names: Array = AvatarCatalog.names()
+	for far in [false, true]:
+		var mid := eye + ahead * (PEOPLE_FAR_M if far else PEOPLE_NEAR_M)
+		var gap := PEOPLE_GAP_M * (2.0 if far else 1.0)
+		var bodies: Array[Node3D] = []
+		for i in names.size():
+			var scene := AvatarCatalog.scene(names[i])
+			if scene == null:
+				push_error("shots.gd: avatar %s is missing (python tools/build.py assets)" % names[i])
+				continue
+			var body := scene.instantiate() as Node3D
+			root.add_child(body)
+			var at := mid + side * (i - (names.size() - 1) / 2.0) * gap
+			at.y = await _floor_below(at, eye.y)
+			body.look_at_from_position(at, Vector3(eye.x, at.y, eye.z))
+			_hold_idle(body)
+			if far:
+				var far_mesh := RemoteAvatar.far_copy_of(body)
+				for m: Node in body.find_children("*", "MeshInstance3D", true, false):
+					(m as MeshInstance3D).visible = m == far_mesh
+			bodies.append(body)
+		var view := v.duplicate()
+		view.name = "%s-people%s" % [v.name, "-far" if far else ""]
+		await _views({"views": [view]}, space, camera, "", stats)
+		for body in bodies:
+			body.queue_free()
+		await _tree.process_frame
+
+
+## The height of the first floor under `at`, searched from above the eye,
+## or the eye's height less 1.7 m when nothing is hit.
+func _floor_below(at: Vector3, eye_y: float) -> float:
+	await _tree.physics_frame
+	var from := Vector3(at.x, eye_y + 2.0, at.z)
+	var ray := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 50.0)
+	var hit := root.world_3d.direct_space_state.intersect_ray(ray)
+	return float(hit.position.y) if hit else eye_y - 1.7
+
+
+## Stands the avatar in its idle pose (first frame), as portraits do.
+func _hold_idle(body: Node) -> void:
+	var player := body.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if player == null or not player.has_animation("idle"):
+		return
+	player.play("idle")
+	player.seek(0.0, true)
+	player.pause()

@@ -96,7 +96,8 @@ Check what it made with `wsd validate` (it says how many points) or by reading `
 
 ## In the app
 
-- **Avatars**: a person NPC wears its `avatar` like a visitor (the same models, animations and level of detail); a creature plays its model's `idle` and `walk` clips (names are matched without case), faster or slower with its speed. Models of the space come through the asset cache once per file, however many NPCs wear one. NPCs farther than 40 m away are not drawn.
+- **Avatars**: a person NPC wears its `avatar` like a visitor (the same models, animations and level of detail); a creature plays its model's `idle` and `walk` clips (names are matched without case), faster or slower with its speed. Models of the space come through the asset cache once per file, however many NPCs wear one. NPCs farther than 40 m away are not drawn; a built-in avatar shows its far copy from 30 m, as on visitors ([avatars.md](avatars.md#the-built-in-avatars)).
+- **Making a model**: the voxel character kit (`tools/gltfgen/voxchar.py`) builds people from a look (`person()`, written with `write_vrm`) and creatures from your own `Sculpt` with node clips (`write_creature`); `samples/farm/mabel.py` and `samples/farm/hen.py` are examples.
 - **Walking**: each frame the app works out where the NPC is on its route from the room clock (`NpcRoute`, the same sums as the room's), eases its turns and blends its feet from idle to walk and run with the speed. A jump of more than 3 m (`npc_teleport`) snaps there.
 - **Name tag**: the NPC's `name` with an "NPC" chip and a robot mark under it, so no visitor can pass for one.
 - **Looking**: with `look_at_players`, its head turns (at most 60 degrees) to the nearest visitor within 4 m. Only the app does this; nothing goes over the network.

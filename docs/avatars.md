@@ -8,6 +8,36 @@ Everyone starts with one of four built-in avatars (Ada, Bo, Cy, Dee:
 `client/avatar/models/generate.py`). You can also wear your own:
 **Settings > You > Avatar > Import**.
 
+## The built-in avatars
+
+The four built-ins are voxel people of 2.5 cm cubes (v0.3.1), made by the
+voxel character kit, `tools/gltfgen/voxchar.py`, which also makes the
+farm's Mabel and hen:
+
+- **Looks**: `client/avatar/models/looks.json` gives each one a hair style
+  (ponytail, cap, short, bun), a top (tee, hoodie, jacket, vest), legs
+  (trousers, jeans, cargo), shoes (sneaker, boot) and the colours of each
+  part. `person()` builds the body in stages (shoes, legs, top, arms, head,
+  face, hair), each stage filling only voxels that belong to its bones, so
+  a new style is one function in the kit and one name in a look.
+- **One mesh, no texture**: the cubes' faces are merged per colour and
+  carry vertex colours, about 6.5k triangles (budget 15k), skinned to the
+  shared 17-bone rig with the 10 shared clips, so imported avatars and
+  NPCs animate the same way.
+- **A far copy**: `<id>_far` is the same body at 5 cm cubes (under 2k
+  triangles), on the same skin and hidden in the file
+  (`KHR_node_visibility`). `RemoteAvatar` shows it instead of the full mesh
+  from 30 m (Lod.MID), so a crowd costs what 0.3.0's smooth avatars did.
+  Godot's automatic mesh LODs are off for these files (their `.glb.import`),
+  since they would melt the cubes.
+
+`python tools/build.py assets` writes the `.glb` files (not committed;
+`tools/gltfgen/tests/test_voxchar.py` pins Ada's bytes), `build.py
+portraits` their pictures for Settings > You, and `build.py shots
+--people plaza:lobby` a picture of all four in the plaza, near and far.
+Their ids (`ada`, `bo`, `cy`, `dee`) are unchanged, so apps of any version
+show each other the same person.
+
 ## What you can import
 
 | File | Notes |

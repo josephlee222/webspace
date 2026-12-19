@@ -1,8 +1,10 @@
 package site
 
 import (
+	"bytes"
 	"compress/gzip"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"log/slog"
@@ -357,5 +359,46 @@ func TestLogicFolderIsNeverServed(t *testing.T) {
 		if res := get(t, s, p, nil); res.StatusCode != http.StatusOK {
 			t.Errorf("%s: %d, want 200", p, res.StatusCode)
 		}
+	}
+}
+
+func TestRolesReloadWithTheFile(t *testing.T) {
+	k := func(b byte) string { return base64.RawURLEncoding.EncodeToString(bytes.Repeat([]byte{b}, 32)) }
+	dir := t.TempDir()
+	cfg := filepath.Join(dir, "wsd.toml")
+	testspace.Write(t, dir, map[string]string{"wsd.toml": "data_dir = \".\"\n[roles]\nowner = [\"" + k(1) + "\"]\nmoderator = [\"" + k(1) + "\", \"" + k(2) + "\"]\n"})
+	s := newSite(t, cfg, "")
+	if s.Role(k(1)) != "owner" || s.Role(k(2)) != "moderator" || s.Role(k(3)) != "" {
+		t.Fatalf("roles %q %q %q", s.Role(k(1)), s.Role(k(2)), s.Role(k(3)))
+	}
+	owners, mods := s.Roles()
+	if len(owners) != 1 || len(mods) != 1 || mods[0] != k(2) {
+		t.Fatalf("lists %v %v", owners, mods)
+	}
+	testspace.Write(t, dir, map[string]string{"wsd.toml": "data_dir = \".\"\n[roles]\nmoderator = [\"" + k(3) + "\"]\n"})
+	if _, err := s.Reload(); err != nil {
+		t.Fatal(err)
+	}
+	if s.Role(k(1)) != "" || s.Role(k(3)) != "moderator" {
+		t.Fatalf("after reload %q %q", s.Role(k(1)), s.Role(k(3)))
+	}
+}
+
+func TestSavesFollowsTheRules(t *testing.T) {
+	dir := t.TempDir()
+	testspace.Space(t, dir, "plain", "Plain")
+	testspace.Space(t, dir, "farm", "Farm")
+	testspace.Write(t, dir, map[string]string{
+		"farm/space.json":        `{"format":"webspace/1","title":"Farm","scene":{"url":"scene.glb"},"logic":"logic.json"}`,
+		"farm/logic.json":        `{"format": "webspace-logic/1"}`,
+		"farm/logic/rules.json":  `{"format": "webspace-rules/1", "player_vars": {"coins": 0}, "saved": ["coins"]}`,
+		"plain/logic/rules.json": `{"format": "webspace-rules/1", "vars": {"n": 0}}`,
+	})
+	s := newSite(t, "", dir)
+	if !s.Saves("/farm") {
+		t.Error("the farm saves coins")
+	}
+	if s.Saves("/plain") || s.Saves("/nowhere") {
+		t.Error("spaces without saved variables do not save")
 	}
 }

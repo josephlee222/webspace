@@ -97,6 +97,8 @@ const ENTRIES := [
 	{key = UserSettings.OPEN_AT_LAUNCH, default = "start", section = "When the app opens", kind = Kind.CHOICE, live = false,
 		label = "Show", values = ["start", "last"], labels = ["Start page", "Last space"]},
 	{key = UserSettings.LAST_SPACE, default = "", kind = Kind.STORED, live = false},
+	{key = UserSettings.WELCOMED, default = false, kind = Kind.STORED, live = false},
+	{key = UserSettings.BACKUP_NUDGED, default = false, kind = Kind.STORED, live = false},
 	# Identity
 	{section = "Identity", kind = Kind.CUSTOM, custom = &"identities"},
 	{key = UserSettings.SEPARATE_IDENTITY, default = true, section = "Identity", kind = Kind.TOGGLE,

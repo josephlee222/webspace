@@ -57,6 +57,21 @@ data_dir = "./spaces"          # relative to this file
 # quota_mb = 512               # least recently used deleted past this
 # per_hour = 20                # uploads per person and per client address
 
+# Optional: roles on this server (v0.3). Keys are people's public keys
+# (base64url, as the admin page's People list and the app's person card show
+# them). Moderators can kick and mute visitors in any room; owners can also
+# do that to moderators. Reloaded with the file.
+# [roles]
+# owner = ["<key>"]
+# moderator = ["<key>", "<key>"]
+
+# Reports from the app's person card (on by default): each keeps the room's
+# last 20 chat lines and shows on the admin page's Reports list.
+# [reports]
+# enabled = true
+# per_hour = 5                 # reports per person
+# file = "reports.jsonl"       # relative to this file; 500 kept
+
 # Optional: the page browsers get for a space's address (the link people
 # share) has a "Get 3D Webspace" link; point it at your own builds.
 # [page]

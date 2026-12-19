@@ -2,7 +2,8 @@ class_name IdentityCard
 extends VBoxContainer
 ## Settings > Identity (v0.3 M15.5): your tag and when the identity was
 ## made, whether it is backed up, Back up and Restore, then the servers
-## that know you, each with Forget. Data from SettingsModel.identity().
+## that know you, each with Forget, and the people you blocked (M15.12),
+## each with Unblock. Data from SettingsModel.identity() and blocked().
 
 var tag_label: Label
 var made_label: Label
@@ -14,6 +15,8 @@ var backup_button: Button
 var restore_button: Button
 var servers_title: Label
 var servers: VBoxContainer
+var blocked_title: Label
+var blocked: VBoxContainer
 ## The last confirm opened (tests).
 var dialog: Dialog
 
@@ -40,6 +43,10 @@ func _init(model: SettingsModel) -> void:
 	servers = B.named(B.vbox(&"Flush"), "Servers") as VBoxContainer
 	add_child(servers_title)
 	add_child(servers)
+	blocked_title = Text.caption("People you blocked")
+	blocked = B.named(B.vbox(&"Flush"), "Blocked") as VBoxContainer
+	add_child(blocked_title)
+	add_child(blocked)
 
 
 func render() -> void:
@@ -67,6 +74,24 @@ func render() -> void:
 		row.add_trailing(B.button("Forget", &"FlatDangerButton", confirm_forget.bind(s.origin, s.host),
 			tr("Forget %s") % s.host))
 		servers.add_child(row)
+	_render_blocked()
+
+
+func _render_blocked() -> void:
+	var people := _model.blocked()
+	blocked_title.visible = not people.is_empty()
+	blocked.visible = blocked_title.visible  # an empty box would still add a gap
+	for c in blocked.get_children():
+		c.queue_free()
+	for p: Dictionary in people:
+		var row := ListRow.make(p.name if p.name != "" else p.tag, p.host)
+		B.data(row.title_label)
+		B.data(row.subtitle_label)
+		row.set_leading(PersonChip.initial(p.name, p.key))
+		row.clickable = false
+		row.add_trailing(B.button("Unblock", &"FlatButton", _model.unblock.bind(p.origin, p.key),
+			tr("Unblock %s") % p.name))
+		blocked.add_child(row)
 
 
 ## Asks before forgetting a server's identity: there is no undo.

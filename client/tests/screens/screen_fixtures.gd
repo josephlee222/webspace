@@ -23,6 +23,7 @@ const DESKTOP := Vector2i(1280, 800)
 const STATES := {
 	"start-empty": [&"start_empty", PHONE, true],
 	"start-places": [&"start_places", PHONE, true],
+	"start-welcome": [&"start_welcome", PHONE, true],
 	"history": [&"history", PHONE, true],
 	"history-empty": [&"history_empty", PHONE, true],
 	"history-clear-dialog": [&"history_clear_dialog", PHONE, true],
@@ -48,6 +49,8 @@ const STATES := {
 	"space-people": [&"space_people", PHONE_SPACE, true],
 	"space-people-alone": [&"space_people_alone", PHONE_SPACE, false],
 	"space-people-same-name": [&"space_people_same_name", PHONE_SPACE, false],
+	"space-person-card": [&"space_person_card", PHONE_SPACE, true],
+	"space-person-card-owner": [&"space_person_card_owner", PHONE_SPACE, false],
 	"space-menu": [&"space_menu", PHONE_SPACE, true],
 	"space-menu-cutout": [&"space_menu_cutout", PHONE_SPACE, false],
 	"space-address-cutout": [&"space_address_cutout", PHONE_SPACE, false],
@@ -91,6 +94,10 @@ const MOTION_STEP := 0.04
 const DEFAULTS := ["start-places", "history", "settings-display", "error-not-found", "space-hud"]
 
 ## History and bookmarks every state starts with (most recent last).
+## People in a room with roles: you (Ada) moderate, Cy owns the server.
+const ROLE_PEOPLE := [{id = 1, name = "Ada", key = "k1"}, {id = 2, name = "Bo", key = "k2"},
+	{id = 3, name = "Cy", key = "k3"}]
+const ROLES := {"k1": "moderator", "k3": "owner"}
 const SEED := [
 	["https://gallery.cat2.link/gallery", "Gallery", false],
 	["https://city.cat2.link/city", "City", true],
@@ -226,6 +233,12 @@ func start_empty() -> Node:
 
 func start_places() -> Node:
 	_seed()
+	return await _start()
+
+
+## First launch: the welcome card asks for a name and an avatar.
+func start_welcome() -> Node:
+	UserSettings.set_value(UserSettings.WELCOMED, false, settings_path)
 	return await _start()
 
 
@@ -442,10 +455,30 @@ func space_chat_docked() -> Node:
 	return main
 
 
-## Who is here, opened from the people button: three people, then alone.
+## Who is here, opened from the people button: you (a moderator), Bo
+## (muted) and Cy (the owner); then alone.
 func space_people() -> Node:
-	return await _people([{id = 1, name = "Ada", key = "k1"}, {id = 2, name = "Bo", key = "k2"},
-		{id = 3, name = "Cy", key = "k3"}])
+	var main := await _people(ROLE_PEOPLE)
+	main.chat.model.mute(2, true)
+	await _frames(4)
+	return main
+
+
+## Bo's person card, as a moderator sees it: Mute, Block, Report, then Kick
+## and Mute in this space.
+func space_person_card() -> Node:
+	var main := await _people(ROLE_PEOPLE, false)
+	main.chat.model.person_requested.emit(2)
+	await _frames(8)
+	return main
+
+
+## The owner's card: their role chip, and no moderator actions.
+func space_person_card_owner() -> Node:
+	var main := await _people(ROLE_PEOPLE, false)
+	main.chat.model.person_requested.emit(3)
+	await _frames(8)
+	return main
 
 
 func space_people_alone() -> Node:
@@ -458,14 +491,19 @@ func space_people_same_name() -> Node:
 		{id = 3, name = "Bo", key = "k3"}])
 
 
-func _people(people: Array) -> Node:
+func _people(people: Array, open_sheet := true) -> Node:
 	var main := await _space()
 	var chat: ChatPanel = main.chat
 	main.presence.your_id = 1
+	for u: Dictionary in people:
+		main.presence._users[int(u.id)] = u
+	if people == ROLE_PEOPLE:
+		main.presence.roles = ROLES
 	chat.model.set_people(people)
 	chat.model._set_in_room(true)
 	chat._refresh_people()
-	chat.people_sheet.open()
+	if open_sheet:
+		chat.people_sheet.open()
 	await _frames(8)
 	return main
 

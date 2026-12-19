@@ -37,6 +37,12 @@ func NewBuckets(perMinute, burst int) *Buckets {
 	return &Buckets{perSec: float64(perMinute) / 60, burst: float64(max(burst, 1)), now: time.Now, m: map[string]*bucket{}}
 }
 
+// NewBucketsPerHour is NewBuckets for slow limits: burst at once, then
+// perHour an hour.
+func NewBucketsPerHour(perHour, burst int) *Buckets {
+	return &Buckets{perSec: float64(perHour) / 3600, burst: float64(max(burst, 1)), now: time.Now, m: map[string]*bucket{}}
+}
+
 // Allow takes one token for key. When none is left it returns false and
 // how long until the next one.
 func (b *Buckets) Allow(key string) (bool, time.Duration) {

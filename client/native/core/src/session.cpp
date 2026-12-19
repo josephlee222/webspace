@@ -72,6 +72,10 @@ struct Answer {
         yyjson_val* v = doc ? yyjson_obj_get(yyjson_doc_get_root(doc), key) : nullptr;
         return yyjson_is_str(v) ? std::string(yyjson_get_str(v), yyjson_get_len(v)) : std::string();
     }
+    bool flag(const char* key) const {
+        yyjson_val* v = doc ? yyjson_obj_get(yyjson_doc_get_root(doc), key) : nullptr;
+        return yyjson_is_true(v);
+    }
 };
 
 bool post(HttpTransport& http, const std::string& url, std::string body, const std::atomic<bool>* cancel, Answer& out,
@@ -161,6 +165,7 @@ SessionResult request_session(HttpTransport& http, const std::string& session_ur
         if (a && a->origin() == origin) res.avatars_url = a->str();
     }
     res.token_in_protocol = v.str("room_auth") == "subprotocol";
+    res.saves = v.flag("saves");
     res.status = SessionStatus::Ok;
     return res;
 }

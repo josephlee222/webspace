@@ -228,6 +228,7 @@ void RoomClient::authenticate() {
             impl_->room = room_socket(r);
             impl_->token = r.token;
             avatars_url_ = r.avatars_url;
+            space_saves_ = r.saves;
             share_avatar();
             return;
         case SessionStatus::PasswordRequired:
@@ -250,6 +251,10 @@ void RoomClient::authenticate() {
 // the server already has the file (from an earlier join, or anyone else
 // with the same avatar); only then is it uploaded. Whatever happens, the
 // join goes on, with the built-in avatar if sharing did not work.
+const std::string& RoomClient::session_token() const {
+    return impl_->token;
+}
+
 void RoomClient::share_avatar() {
     hello_avatar_ = opt_.avatar_url;
     avatar_share_message_.clear();

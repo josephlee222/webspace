@@ -95,6 +95,20 @@ func _layout() -> void:
 		var col := i % columns
 		var row := i / columns
 		fit_child_in_rect(cells[i], Rect2(col * (w + gap), row * (h + gap), w, h))
+	_link_focus(cells)
+
+
+## Arrows and the D-pad walk the tiles in reading order and by rows; Godot's
+## nearest-in-direction search skipped tiles beside a wide field above.
+## Edges keep the search, so focus leaves the grid on every side.
+func _link_focus(cells: Array[Control]) -> void:
+	var n := cells.size()
+	for i in n:
+		var c := cells[i]
+		c.focus_neighbor_left = c.get_path_to(cells[i - 1]) if i > 0 else NodePath()
+		c.focus_neighbor_right = c.get_path_to(cells[i + 1]) if i < n - 1 else NodePath()
+		c.focus_neighbor_top = c.get_path_to(cells[i - columns]) if i >= columns else NodePath()
+		c.focus_neighbor_bottom = c.get_path_to(cells[i + columns]) if i + columns < n else NodePath()
 
 
 func add_tile(t: Tile) -> Tile:

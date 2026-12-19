@@ -45,6 +45,9 @@ static func initial(display_name: String, key := "", size_dp := 32.0) -> Control
 	style.set_corner_radius_all(roundi(Ui.dp(size_dp * 0.5)))
 	dot.add_theme_stylebox_override(&"panel", style)
 	dot.custom_minimum_size = Vector2.ONE * Ui.dp(size_dp)
+	# Round in any row: a taller row (a subtitle) stretched it into a pill.
+	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l := Label.new()
 	l.text = display_name.strip_edges().left(1).to_upper() if display_name.strip_edges() != "" else "?"

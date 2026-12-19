@@ -2,7 +2,7 @@
 // Session: the identity challenge that gets a room token (docs/realtime.md).
 //
 //   POST <session>         {"space", "key"}            -> {"nonce"}
-//   POST <session>/verify  {"nonce", "signature", ...}  -> {"token", "room", "avatars"?, "room_auth"?}
+//   POST <session>/verify  {"nonce", "signature", ...}  -> {"token", "room", "avatars"?, "room_auth"?, "saves"?}
 //
 // The token then opens the room socket. wsd 0.2 answers
 // "room_auth":"subprotocol" and takes it in the Sec-WebSocket-Protocol
@@ -43,6 +43,9 @@ struct SessionResult {
     std::string avatars_url;
     // The server takes the token as a subprotocol ("room_auth":"subprotocol").
     bool token_in_protocol = false;
+    // The space keeps data for each visitor ("saves": true, v0.3 M15.14):
+    // the app nudges a backup of the identity once.
+    bool saves = false;
     std::string message;  // for anything but Ok: what went wrong
 };
 

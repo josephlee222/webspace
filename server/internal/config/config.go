@@ -21,6 +21,15 @@
 //	trust_proxy = false  # client address from X-Forwarded-For (behind a proxy)
 //	banned = ["<key>"]   # keys refused everywhere
 //
+//	[roles]              # reloaded with the file (docs/hosting.md, Roles)
+//	owner = ["<key>"]    # can mute and remove moderators and everyone else
+//	moderator = ["<key>"]  # can mute and remove people without a role
+//
+//	[reports]            # people can report someone from the person card
+//	enabled = true       # POST /api/report; the admin page lists them
+//	per_hour = 5         # per reporter
+//	file = "reports.jsonl"   # keep them across restarts (default: memory only)
+//
 //	[[redirect]]         # this path now lives on another server
 //	path = "/gallery"
 //	to = "https://other.example/gallery"
@@ -82,6 +91,8 @@ type Config struct {
 	Spaces    []Space    `toml:"space"`
 	Redirects []Redirect `toml:"redirect"`
 	Realtime  Realtime   `toml:"realtime"`
+	Roles     Roles      `toml:"roles"`
+	Reports   Reports    `toml:"reports"`
 	Admin     Admin      `toml:"admin"`
 	Crash     Crash      `toml:"crash"`
 	Avatars   Avatars    `toml:"avatars"`
@@ -150,6 +161,27 @@ type Realtime struct {
 	TrustProxy    bool     `toml:"trust_proxy"`
 	Banned        []string `toml:"banned"`
 }
+
+// Roles names the keys with a role on this server (v0.3 M15-C). Reloaded
+// with the rest of the file. A key in both lists is an owner.
+type Roles struct {
+	Owner     []string `toml:"owner"`
+	Moderator []string `toml:"moderator"`
+}
+
+// Reports lets people report someone from the app's person card (POST
+// /api/report, room token). On by default; read at start-up.
+type Reports struct {
+	Enabled *bool  `toml:"enabled"` // default true
+	PerHour int    `toml:"per_hour"`
+	File    string `toml:"file"` // JSON lines; "" keeps reports in memory
+}
+
+// On reports whether reports are accepted.
+func (r Reports) On() bool { return r.Enabled == nil || *r.Enabled }
+
+// DefaultReportsPerHour is [reports] per_hour when unset.
+const DefaultReportsPerHour = 5
 
 // Redirect sends a path, and everything under it, to another address with
 // 307 Temporary Redirect. Clients follow it like any link, so a portal on
@@ -256,7 +288,7 @@ func Load(file string) (*Config, error) {
 		c.Avatars.Dir = DefaultAvatarDir
 	}
 	for _, p := range []*string{&c.TLS.CacheDir, &c.TLS.CertFile, &c.TLS.KeyFile, &c.Crash.Dir, &c.Avatars.Dir, &c.Store.Path,
-		&c.Store.BackupDir} {
+		&c.Store.BackupDir, &c.Reports.File} {
 		if *p != "" && !filepath.IsAbs(*p) {
 			*p = filepath.Join(filepath.Dir(file), *p)
 		}
@@ -299,6 +331,9 @@ func (c *Config) applyDefaults() {
 	}
 	if c.Avatars.PerHour <= 0 {
 		c.Avatars.PerHour = DefaultAvatarRate
+	}
+	if c.Reports.PerHour <= 0 {
+		c.Reports.PerHour = DefaultReportsPerHour
 	}
 	if c.Store.Path == "" {
 		c.Store.Path = filepath.Join(c.DataDir, DefaultStoreFile)
@@ -366,6 +401,13 @@ func (c *Config) check() error {
 	for _, k := range c.Realtime.Banned {
 		if !ValidKey(k) {
 			errs = append(errs, fmt.Errorf("realtime.banned: %q is not a base64url Ed25519 public key", k))
+		}
+	}
+	for name, keys := range map[string][]string{"roles.owner": c.Roles.Owner, "roles.moderator": c.Roles.Moderator} {
+		for _, k := range keys {
+			if !ValidKey(k) {
+				errs = append(errs, fmt.Errorf("%s: %q is not a base64url Ed25519 public key", name, k))
+			}
 		}
 	}
 	if t := c.Admin.Token; t != "" && len(t) < MinAdminToken {

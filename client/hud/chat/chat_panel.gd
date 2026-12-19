@@ -14,9 +14,9 @@ extends Control
 ## in view; its history button swaps it for the ChatHistory panel on the
 ## left. Back, Close or a tap on the world closes them. Phones show the
 ## people count as a badge on People instead of the chip. PeopleSheet lists
-## who is here on both. Typing suspends movement through typing_changed.
+## who is here; its rows and names in the history open PersonCard.
 
-signal typing_changed(typing: bool)
+signal typing_changed(typing: bool)  # typing suspends movement
 
 ## The phone history panel: at most this wide (or HISTORY_SHARE of the
 ## screen, at least HISTORY_MIN_DP), below the top row, above the keyboard.
@@ -48,6 +48,7 @@ var people_button: RoundButton
 var people_chip: Button
 var people_sheet: PeopleSheet
 var people_list: VBoxContainer
+var person_card: PersonCard
 ## Phones: the bar on the keyboard, the history panel and the catcher
 ## behind them.
 var composer: ChatComposer
@@ -83,6 +84,9 @@ func _ready() -> void:
 	people_sheet = PeopleSheet.new()
 	people_list = people_sheet.list
 	add_child(people_sheet)
+	person_card = PersonCard.new(model)
+	model.person_requested.connect(func(_id: int) -> void: people_sheet.close())
+	add_child(person_card)
 	# A tap on the world above the bar closes it (and the keyboard).
 	close_catcher = B.named(Control.new(), "ChatCatcher")
 	close_catcher.visible = false
@@ -96,6 +100,7 @@ func _ready() -> void:
 	sheet_scroll = history.list
 	history.send.connect(_on_submit)
 	history.close_requested.connect(close_input)
+	history.person_tapped.connect(model.request_person_by_key)
 	add_child(history)
 	composer = ChatComposer.new()
 	composer.visible = false
@@ -309,6 +314,7 @@ func _on_room(in_room: bool) -> void:
 	if not in_room:
 		close_input()
 		people_sheet.close()
+		person_card.close()
 
 
 func _show_room_ui(on: bool) -> void:

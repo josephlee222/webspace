@@ -8,6 +8,8 @@ extends PanelContainer
 
 signal send(text: String)
 signal close_requested
+## A name was tapped: open the card of whoever has `key`.
+signal person_tapped(key: String)
 
 const HISTORY_LINES := 30
 ## The log keeps at least this much height (two lines), dp.
@@ -34,7 +36,7 @@ func _init() -> void:
 	close_button.size_dp = CLOSE_DP
 	list = B.named(ListView.new(), "Scroll")
 	list.key = &"seq"
-	list.row_builder = func(line: Dictionary) -> Control: return ChatLine.make(line, false)
+	list.row_builder = func(line: Dictionary) -> Control: return ChatLine.make(line, false, false, person_tapped.emit)
 	list.rows.theme_type_variation = &""
 	list.rows.size_flags_vertical = Control.SIZE_SHRINK_END | Control.SIZE_EXPAND  # newest at the bottom
 	# The keyboard stays up after a send; Send (and Enter) waits for text.

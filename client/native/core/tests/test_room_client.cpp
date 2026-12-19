@@ -79,7 +79,11 @@ TEST_CASE("Session signs the challenge for host and space", "[room]") {
     REQUIRE(r.token == "tok");
     REQUIRE(r.room_url == "wss://rooms.example/rt");
     REQUIRE(r.token_in_protocol);
+    REQUIRE_FALSE(r.saves);
     REQUIRE(http.last_key == id.public_key_text());
+    http.saves = true;
+    REQUIRE(request_session(http, "https://rooms.example/api/session", "/plaza", id, "").saves);
+    http.saves = false;
 
     http.required_password = "sesame";
     REQUIRE(request_session(http, "https://rooms.example/api/session", "/plaza", id, "").status ==
@@ -129,7 +133,9 @@ TEST_CASE("The room token goes in a subprotocol when the server takes it there",
 
 TEST_CASE("RoomClient joins, sends Hello, Input and Ping", "[room]") {
     Rig r;
+    REQUIRE(r.client.session_token().empty());
     r.step();
+    REQUIRE(r.client.session_token() == "tok");  // for reports and moderation
     REQUIRE(r.ws.url == "wss://rooms.example/rt");
     REQUIRE(r.ws.protocols == std::vector<std::string>{"webspace", "webspace.token.tok"});
     r.step();

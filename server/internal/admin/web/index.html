@@ -22,6 +22,7 @@
     <div class="stat"><span class="label">Users</span><span id="user-count" class="value">–</span></div>
     <div class="stat"><span class="label">Snapshot data</span><span id="sent" class="value">–</span></div>
     <div class="stat"><span class="label">Memory</span><span id="heap" class="value">–</span></div>
+    <div class="stat"><span class="label">Open reports</span><span id="report-count" class="value">–</span></div>
   </section>
 
   <section>
@@ -47,6 +48,17 @@
     <p class="muted small">Bans here last until they end or wsd restarts. Add lasting bans to <code>[realtime] banned</code> in wsd.toml. Blocking the address also stops new keys made on the same connection; it can catch other people who share it (a school, an office, a phone network).</p>
     <p id="bans-empty" class="muted" hidden>No bans.</p>
     <table id="bans"><tbody></tbody></table>
+  </section>
+
+  <section aria-labelledby="reports-title">
+    <div class="row head">
+      <h2 id="reports-title">Reports</h2>
+      <span class="grow"></span>
+      <label class="check"><input id="reports-all" type="checkbox"> Show resolved</label>
+    </div>
+    <p id="reports-info" class="muted small">People report someone from the person card in the app. Each report keeps the last 20 chat lines of the room it was made in. Give moderators a role with <code>[roles] moderator</code> in wsd.toml.</p>
+    <p id="reports-empty" class="muted" hidden>No reports.</p>
+    <div id="reports"></div>
   </section>
 
   <section aria-labelledby="saved-title">

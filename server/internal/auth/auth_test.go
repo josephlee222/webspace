@@ -202,6 +202,16 @@ func TestTokenChecks(t *testing.T) {
 	if _, err := s.Verify(tok); err != ErrExpiredToken {
 		t.Errorf("expired token: %v", err)
 	}
+	if c, err := s.VerifyWithGrace(tok, time.Hour); err != nil || c.Key == "" {
+		t.Errorf("within the grace: %v", err)
+	}
+	if _, err := s.VerifyWithGrace(forged, time.Hour); err == nil {
+		t.Error("grace accepted a forged token")
+	}
+	s.now = func() time.Time { return time.Now().Add(TokenTTL + 2*time.Hour) }
+	if _, err := s.VerifyWithGrace(tok, time.Hour); err != ErrExpiredToken {
+		t.Errorf("past the grace: %v", err)
+	}
 	other, _ := newService(t)
 	if _, err := other.Verify(tok); err == nil {
 		t.Error("token from another server accepted")
@@ -322,5 +332,16 @@ func TestBannedAddressIsRefused(t *testing.T) {
 	}
 	if code, _, out := joinFrom(t, h, "203.0.113.9", newClient(t), "/plaza", ""); code != http.StatusOK {
 		t.Fatalf("other address: %d %v", code, out)
+	}
+}
+
+func TestVerifySaysWhenTheSpaceSaves(t *testing.T) {
+	s, h := newService(t, config.Space{Path: "/farm", Auth: "open"}, config.Space{Path: "/plaza", Auth: "open"})
+	s.Saves = func(space string) bool { return space == "/farm" }
+	if _, out := join(t, h, newClient(t), "/farm", ""); out["saves"] != true {
+		t.Errorf("farm answer %v", out)
+	}
+	if _, out := join(t, h, newClient(t), "/plaza", ""); out["saves"] != nil {
+		t.Errorf("plaza answer %v", out)
 	}
 }

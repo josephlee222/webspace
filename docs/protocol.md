@@ -84,6 +84,10 @@ PUT  /api/avatars/<sha256>     Authorization: Bearer <room session token>; body:
 
 `<sha256>` is the lowercase hex SHA-256 of the file. `PUT` answers `201 {"id"}` (stored), `200 {"id"}` (already there), or `{"error", "message"}` with `401 unauthorized`, `400 hash_mismatch`, `413 too_large` (over 8 MB), `400 bad_request` (upload interrupted, or slower than 2 minutes), `422 not_avatar` / `over_budget` (the message names the measure, e.g. `triangles is 40000, limit 32000`) or `429 rate_limited`. The app then says `avatar_url = "sha256:<hex>"` in its Hello; wsd passes such refs on only when it shares avatars.
 
+## Saving spaces
+
+When a space's rules save anything ([logic.md](logic.md)), the session verify answer adds `"saves": true`. The app then suggests, once per device, that the person back up their identity ([identity.md](identity.md#in-the-app)): what a space saved belongs to that key.
+
 ## Versioning
 
 - Manifest: `format` major version; a server may add fields, and clients ignore fields they don't know.

@@ -64,6 +64,11 @@ The key is `Argon2id(password, salt, memory, passes, 1 lane)`, 32 bytes; the pay
 - **Back up** (route `identity`, `client/screens/identity/`): show the phrase (3 words checked as a quiz before it counts as backed up), or save a `.wsid` file with a password typed twice (at least 8 characters).
 - **Restore** (route `identity` with `{restore = true}`): type the phrase (up to 6 word suggestions as you type) or open a `.wsid` file. When servers already know the current identity, a dialog asks first.
 
+- **Welcome card** (start page, first launch, `client/screens/start/welcome_card.gd`): a name and one of the built-in avatars, then Done or Skip; it never comes back (setting `webspace/welcomed`).
+- **Backup nudge** (`client/app/app_backup_nudge.gd`): the first time a room's session answer says the space saves data (`"saves": true`) and the identity has no backup, a snackbar offers Back up. Once per device (`webspace/backup_nudged`).
+- **Person card** (`client/hud/chat/person_card.gd`): tap an avatar, a people row or a name in the chat history. It shows the person's tag and role, with Mute, Block and Report; moderators also get Kick and Mute in this space ([hosting.md](hosting.md#roles-and-reports)).
+- **Blocked people** (`client/runtime/people/block_list.gd`, `user://people/blocked.cfg`): kept per server by public key, so a block survives name changes. A blocked person's avatar and chat are hidden on that server; Settings > Identity lists them with Unblock.
+
 Saving uses `FilePicker.save` (the OS save dialog where Godot has one, else the engine dialog in the Documents folder); opening uses `FilePicker.pick`.
 
 ## See also

@@ -57,6 +57,10 @@ public:
     // Where this server shares avatars ("" when it does not): someone's
     // "sha256:<hex>" avatar is at get_avatars_url() + hex.
     godot::String get_avatars_url() const;
+    // The room token of the last session (reports and moderation calls).
+    godot::String get_session_token() const;
+    // The space saves data for you (session answer "saves", v0.3 M15.14).
+    bool get_space_saves() const;
     // What became of the custom avatar at the last join: {state: none |
     // unsupported | shared | refused | failed, message}.
     godot::Dictionary get_avatar_share() const;
@@ -161,6 +165,8 @@ private:
     core::RoomStats stats_;
     std::string key_;
     std::string avatars_url_;
+    bool space_saves_ = false;
+    std::string token_;  // the room token, for reports and moderation
     core::AvatarShare avatar_share_ = core::AvatarShare::None;
     std::string avatar_share_message_;
     std::string avatar_file_;  // main thread: for the next start()

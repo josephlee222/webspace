@@ -44,6 +44,9 @@ var display_name := ""
 var visual: Node3D
 var animator: AvatarAnimator
 var name_tag: Label3D
+## The role under the name ("Moderator", "Owner"); hidden without one.
+var role_tag: Label3D
+var role := ""
 var bubble: Label3D
 var lod: Lod = Lod.FULL
 ## The worn model (under visual).
@@ -81,6 +84,17 @@ func set_display_name(n: String) -> void:
 		name_tag.text = n
 
 
+## Their role on this server (PresenceSync.role_of): "owner", "moderator"
+## or "". Owners' tags are gold (warn), moderators' the accent.
+func set_role(r: String) -> void:
+	role = r
+	if role_tag == null:
+		return
+	role_tag.text = {"owner": tr("Owner"), "moderator": tr("Moderator")}.get(r, "")
+	role_tag.modulate = Ui.color(&"warn" if r == "owner" else &"accent")
+	role_tag.visible = r != "" and lod != Lod.FAR
+
+
 ## avatar_url: "builtin:<name>" picks from AvatarCatalog; "sha256:<hex>"
 ## is a shared avatar (a stand-in until wear_custom); anything else gets the
 ## default model. key: the person's public key (picks the stand-in).
@@ -97,6 +111,8 @@ func setup(id: int, user_name: String, avatar_url: String, key := "") -> void:
 		_stand_in = AvatarCatalog.scene(AvatarCatalog.DEFAULT)
 	_put_model(_stand_in)
 	name_tag = _label(user_name, TAG_HEIGHT, 48)
+	role_tag = _label("", TAG_HEIGHT - 0.14, 30)
+	role_tag.visible = false
 	bubble = _label("", TAG_HEIGHT + 0.3, 40)
 	bubble.modulate = Color(1, 1, 0.85)
 	bubble.visible = false
@@ -250,6 +266,8 @@ func _apply_lod() -> void:
 		visual.visible = level != Lod.FAR
 	if name_tag:
 		name_tag.visible = level != Lod.FAR
+	if role_tag:
+		role_tag.visible = role != "" and level != Lod.FAR
 	if level == Lod.FAR and impostor == null:
 		impostor = _make_impostor()
 	if impostor:

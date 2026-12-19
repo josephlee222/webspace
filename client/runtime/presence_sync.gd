@@ -33,6 +33,12 @@ signal problem(kind: String, message: String)
 ## event of RoomConnection.poll(), for SpaceLogic. A "logic" event with full
 ## true replaces everything known (each join sends one).
 signal logic_received(event: Dictionary)
+## Something the room told you about yourself, for the chat as a note:
+## "a moderator muted you in this room" (an Error the server sent).
+signal notice(text: String)
+## The room just joined is in a space that saves data for you (the session
+## answer's "saves", v0.3 M15.14): the app may suggest a backup.
+signal space_saves
 
 ## Every kind `problem` can carry (ErrorCatalog has an entry for each).
 ## Seconds in the background before the room is left.
@@ -44,6 +50,15 @@ const KICK_BANNED := 2
 const KICK_ROOM_CLOSED := 3
 const KICK_SERVER_SHUTDOWN := 4
 const KICK_REPLACED := 7
+## Error codes from proto/webspace.fbs (ErrorCode): NotAllowed is a
+## moderator's mute.
+const ERROR_NOT_ALLOWED := 3
+## The server's words for a moderator's mute (room.MutedMessage).
+const MUTED_MESSAGE := "a moderator muted you in this room"
+## Role ranks: a role may moderate lower ones (can_moderate).
+const _RANK := {"": 0, "moderator": 1, "owner": 2}
+## How far away a tap can pick a person (person_at), metres.
+const PICK_RANGE := 25.0
 ## Rejoin delay after the server closed the room or restarted.
 const REJOIN_AFTER_S := 3.0
 ## Shared avatars shown at once, and how near (metres) they must be.
@@ -81,6 +96,13 @@ var custom_viewer: Node3D
 var remote_parent: Node
 ## Muted user keys (public keys, stable per origin): their chat is hidden.
 var muted: Dictionary = {}
+## People you blocked, by server (v0.3 M15.12): avatar and chat hidden.
+var blocks := BlockList.new()
+## The room server's people calls (roles, reports, moderation).
+var api: PeopleApi
+## Roles on this server, from its /api/roles at join: key -> "owner" |
+## "moderator" (wsd.toml [roles]).
+var roles: Dictionary = {}
 
 var room: RefCounted  # RoomConnection
 var your_id := 0
@@ -120,6 +142,12 @@ func _set_show_custom(value: Variant) -> void:
 func _ready() -> void:
 	if remote_parent == null:
 		remote_parent = self
+	if api == null:
+		api = PeopleApi.new()
+		api.name = "PeopleApi"
+		add_child(api)
+	api.token = func() -> String: return String(room.get_session_token()) if room and room.has_method(&"get_session_token") else ""
+	blocks.changed.connect(_on_blocks_changed)
 	if identity == null:
 		identity = IdentityStore.new()
 	set_process(false)
@@ -164,6 +192,7 @@ func join(manifest: Dictionary) -> bool:
 		return false
 	room_space = path
 	room_session = session
+	api.origin = IdentityStore.origin_of(session)
 	set_process(true)
 	set_physics_process(true)
 	return true
@@ -187,9 +216,10 @@ func avatar_share() -> Dictionary:
 	return room.get_avatar_share() if room else {state = "none", message = ""}
 
 
-## Whether `id`'s shared avatar may show (the setting; muted people never).
+## Whether `id`'s shared avatar may show (the setting; muted and blocked
+## people never).
 func shows_custom(id: int) -> bool:
-	if is_muted(id):
+	if is_muted(id) or is_blocked(id):
 		return false
 	match show_custom:
 		SHOW_EVERYONE:
@@ -267,6 +297,7 @@ func leave() -> void:
 	for id in _remotes.keys():
 		_remove(id)
 	_users.clear()
+	roles = {}
 	your_id = 0
 	_password_sent = false
 	set_process(false)
@@ -315,6 +346,84 @@ func mute(id: int, on := true) -> void:
 
 func is_muted(id: int) -> bool:
 	return muted.has(_users.get(id, {}).get("key", ""))
+
+
+## The room server's origin ("https://host"), "" outside a room.
+func origin() -> String:
+	return api.origin if room else ""
+
+
+## Blocks (or unblocks) `id` on this server, on this device: their avatar
+## and chat stay hidden here until you unblock them in Settings > Identity.
+func block(id: int, on := true) -> void:
+	blocks.set_blocked(origin(), user_key(id), user_name(id), on)
+
+
+func is_blocked(id: int) -> bool:
+	return blocks.is_blocked(origin(), user_key(id))
+
+
+## "owner", "moderator" or "" (wsd.toml [roles] on this server).
+func role_of(id: int) -> String:
+	return roles.get(user_key(id), "")
+
+
+## Whether you may mute or remove `id` here: your role outranks theirs.
+func can_moderate(id: int) -> bool:
+	return id != your_id and _RANK[role_of(your_id)] > _RANK[role_of(id)]
+
+
+## A moderator action on `id` ("kick", "mute", "unmute"); PeopleApi's answer.
+func moderate(id: int, action: String) -> Dictionary:
+	return await api.moderate(action, user_key(id))
+
+
+## Reports `id` to this server's host (with the room's last chat lines).
+func report(id: int, reason: String, note: String) -> Dictionary:
+	return await api.report(user_key(id), reason, note)
+
+
+## The person whose avatar or name tag is under `at` (screen pixels) as
+## `camera` sees it, within `radius` pixels and PICK_RANGE metres: the
+## nearest; 0 for none. A tap on someone opens their person card.
+func person_at(at: Vector2, camera: Camera3D, radius: float) -> int:
+	if camera == null:
+		return 0
+	var best := 0
+	var best_d := INF
+	for id: int in _remotes:
+		var r: RemoteAvatar = _remotes[id]
+		if not r.visible or not r.is_inside_tree():
+			continue
+		var base := r.global_position
+		if camera.global_position.distance_to(base) > PICK_RANGE:
+			continue
+		# Feet to name tag: the nearest point of that line on screen.
+		for h: float in [0.5, 1.0, 1.5, RemoteAvatar.TAG_HEIGHT]:
+			var p := base + Vector3.UP * h
+			if camera.is_position_behind(p):
+				continue
+			var d := camera.unproject_position(p).distance_to(at)
+			if d < radius and d < best_d:
+				best_d = d
+				best = id
+	return best
+
+
+func _fetch_roles() -> void:
+	var session := room_session
+	var got: Dictionary = await api.roles()
+	if room and room_session == session:
+		roles = got
+		_users_changed()
+
+
+func _on_blocks_changed() -> void:
+	for id: int in _remotes:
+		if is_blocked(id):
+			_remotes[id].visible = false
+	_custom_check = 0.0
+	users_changed.emit()
 
 
 ## Someone in view is moving (keeps the frame rate up, QualityManager).
@@ -384,6 +493,7 @@ func _users_changed() -> void:
 	_shown = shown_names(_users.values())
 	for id: int in _remotes:
 		(_remotes[id] as RemoteAvatar).set_display_name(shown_name(id))
+		(_remotes[id] as RemoteAvatar).set_role(role_of(id))
 	users_changed.emit()
 
 
@@ -452,7 +562,7 @@ func _process(delta: float) -> void:
 		var r: RemoteAvatar = _remotes.get(id)
 		if r == null:
 			r = _spawn(id)
-		r.visible = true
+		r.visible = not is_blocked(id)
 		r.apply(s)
 	for id in _remotes.keys():
 		if not _seen.has(id):
@@ -476,6 +586,9 @@ func _handle(e: Dictionary) -> void:
 					_report("connection_lost", e.message)
 				"joined":
 					_report("ok", "")
+					_fetch_roles()
+					if room.has_method(&"get_space_saves") and room.get_space_saves():
+						space_saves.emit()
 				"stopped":
 					# Refused at the session (ban, allowlist): unless a kick
 					# already said why.
@@ -502,7 +615,7 @@ func _handle(e: Dictionary) -> void:
 			_remove(e.id)
 			_users_changed()
 		"chat":
-			if is_muted(e.id):
+			if is_muted(e.id) or is_blocked(e.id):
 				return
 			if user_key(e.id) != "":
 				chatted[user_key(e.id)] = true
@@ -535,13 +648,17 @@ func _handle(e: Dictionary) -> void:
 		"logic", "logic_effect":
 			logic_received.emit(e)
 		"error":
-			push_warning("room: %s" % e.message)
+			if int(e.get("code", 0)) == ERROR_NOT_ALLOWED and String(e.message) == MUTED_MESSAGE:
+				notice.emit(tr("A moderator muted you in this room."))
+			else:
+				push_warning("room: %s" % e.message)
 
 
 func _spawn(id: int) -> RemoteAvatar:
 	var u: Dictionary = _users.get(id, {})
 	var r := RemoteAvatar.new()
 	r.setup(id, shown_name(id) if u.has("name") else "", u.get("avatar_url", ""), u.get("key", ""))
+	r.set_role(role_of(id))
 	remote_parent.add_child(r)
 	_remotes[id] = r
 	return r

@@ -8,6 +8,9 @@ extends Node
 ##
 ## `app` is the App node: this reads its parts (effects, hud, chat...).
 
+## How near a tap must land to a person's avatar line on screen, dp.
+const PERSON_TAP_DP := 28.0
+
 var app: Node
 var logic: SpaceLogic
 var hud: InteractHud
@@ -55,9 +58,18 @@ func space_name() -> String:
 	return title if title != "" else tr("This space")
 
 
-## A tap or click on the world: an interactable in reach, else a pane.
+## A tap or click on the world: an interactable in reach, else a pane,
+## else a person (their card, v0.3 M15.11).
 func _tap(at: Vector2) -> bool:
-	return hud.model.tap(at, Ui.dp(1.0)) or (panes != null and panes.tap(at))
+	return hud.model.tap(at, Ui.dp(1.0)) or (panes != null and panes.tap(at)) or _tap_person(at)
+
+
+func _tap_person(at: Vector2) -> bool:
+	var id: int = app.presence.person_at(at, app.get_viewport().get_camera_3d(), Ui.dp(PERSON_TAP_DP))
+	if id == 0:
+		return false
+	app.chat.model.person_requested.emit(id)
+	return true
 
 
 func _toast(text: String) -> void:

@@ -216,6 +216,21 @@ std::shared_ptr<const LogicUpdate> decode_logic_state(std::span<const uint8_t> f
             u->npcs.push_back(std::move(x));
         }
     }
+    if (const auto* ss = s->sets()) {
+        for (const auto* st : *ss) {
+            if (!st || !st->name()) continue;
+            LogicSetState x;
+            x.name = st->name()->str();
+            x.full = st->full();
+            if (const auto* items = st->items()) {
+                x.items.reserve(items->size());
+                for (const auto* it : *items) {
+                    if (it) x.items.push_back({it->index(), str(it->model()), str(it->label())});
+                }
+            }
+            u->sets.push_back(std::move(x));
+        }
+    }
     return u;
 }
 

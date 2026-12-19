@@ -41,6 +41,8 @@ var scene: LogicScene
 var sounds: LogicSounds
 ## The space's NPCs (v0.3 M17-B), drawn from the room's routes.
 var npcs: SpaceNpcs
+## The space's prop sets (v0.3 M18.2); their items are "set#index" targets.
+var sets: SpaceSets
 var def: LogicDef
 ## The room's last word (the debug menu's Logic page).
 var vars := {}
@@ -75,6 +77,8 @@ func _init() -> void:
 	npcs.said.connect(func(_npc: String, title: String, text: String) -> void:
 		_log("say %s %s" % [title, text])
 		npc_said.emit(title, text))
+	sets = SpaceSets.new()
+	add_child(sets)
 
 
 func attach(rt: SpaceRuntime, p: PresenceSync, space_lights: SpaceLights) -> void:
@@ -89,6 +93,9 @@ func attach(rt: SpaceRuntime, p: PresenceSync, space_lights: SpaceLights) -> voi
 	npcs.fetch = rt.fetch_asset
 	npcs.release = rt.release_asset
 	npcs.resolve = _resolve
+	sets.fetch = rt.fetch_asset
+	sets.release = rt.release_asset
+	sets.resolve = _resolve
 	rt.loaded.connect(_on_loaded)
 	rt.closed.connect(clear)
 	if rt.chunks:
@@ -137,13 +144,14 @@ func clear() -> void:
 	scene.clear()
 	sounds.clear()
 	npcs.clear()
+	sets.clear()
 	if scene.lights:
 		scene.lights.clear_overrides()
 	changed.emit()
 
 
-## The interactables (and NPCs to talk to) within reach of `at` (world
-## position), nearest first.
+## The interactables (NPCs to talk to, set items to press) within reach
+## of `at` (world position), nearest first.
 func in_reach(at: Vector3) -> PackedStringArray:
 	var found: Array = []
 	if def:
@@ -153,6 +161,7 @@ func in_reach(at: Vector3) -> PackedStringArray:
 			if d <= it.range:
 				found.append([d, name])
 		found.append_array(npcs.in_reach(at))
+		found.append_array(sets.in_reach(at))
 	found.sort()
 	var out := PackedStringArray()
 	for f: Array in found:
@@ -167,6 +176,8 @@ func prompt(name: String) -> String:
 		p = def.interactables[name].prompt
 	elif npcs.can_talk(name):
 		p = def.npcs[name].prompt
+	else:
+		p = sets.prompt(name)
 	return p if p != "" else "Interact"
 
 
@@ -174,6 +185,8 @@ func prompt(name: String) -> String:
 func position_of(name: String) -> Vector3:
 	if def and def.interactables.has(name):
 		return scene.to_world(def.interactables[name].at)
+	if sets.can_press(name):
+		return sets.position_of(name)
 	return npcs.position_of(name)
 
 
@@ -184,6 +197,15 @@ func nodes_of(name: String) -> Array[Node3D]:
 	if def.interactables.has(name):
 		return scene.nodes_named(def.interactables[name].nodes)
 	return npcs.nodes_of(name)
+
+
+## World boxes a tap on `name` may land in, besides its nodes (a set item's model).
+func boxes_of(name: String) -> Array[AABB]:
+	var out: Array[AABB] = []
+	var box := sets.box_of(name) if def else AABB()
+	if box.has_volume():
+		out.append(box)
+	return out
 
 
 ## An NPC's name over its head (dialogue panes), "" for none.
@@ -199,7 +221,7 @@ func npc_portrait(npc: String) -> Texture2D:
 ## Presses an interactable or talks to an NPC: the room decides what
 ## happens. False when the room can't hear it (status_note() says why).
 func interact(name: String) -> bool:
-	if def == null or not (def.interactables.has(name) or npcs.can_talk(name)):
+	if def == null or not (def.interactables.has(name) or npcs.can_talk(name) or sets.can_press(name)):
 		return false
 	pressed.emit(name)
 	if def.interactables.has(name):
@@ -207,6 +229,9 @@ func interact(name: String) -> bool:
 	if status() != Status.ON or presence.room == null:
 		return false
 	_log("press %s" % name)
+	var item := SpaceSets.split(name)
+	if item[1] >= 0 and def.sets.has(item[0]):
+		return presence.room.send_logic_input("interact", item[0], "", "", item[1])
 	return presence.room.send_logic_input("interact", name)
 
 
@@ -231,6 +256,7 @@ func handle(e: Dictionary) -> void:
 		personal.clear()
 		scene.reset()
 		npcs.reset()
+		sets.reset()
 		_reset_portals()
 	vars.merge(e.get("vars", {}), true)
 	machines.merge(e.get("machines", {}), true)
@@ -251,6 +277,9 @@ func handle(e: Dictionary) -> void:
 	var npc_states: Dictionary = e.get("npcs", {})
 	for name: String in npc_states:
 		npcs.apply(name, npc_states[name])
+	var set_states: Dictionary = e.get("sets", {})
+	for name: String in set_states:
+		sets.apply(name, set_states[name])
 	var ps_open: Dictionary = e.get("portals", {})
 	for name: String in ps_open:
 		_set_portal(name, bool(ps_open[name]))
@@ -353,6 +382,8 @@ func _on_loaded(_url: String, m: Dictionary, root: Node3D, _at: Transform3D, _in
 	scene.add_root(root)
 	npcs.root = root
 	npcs.origins = m.get("allowed_origins", [])
+	sets.root = root
+	sets.origins = npcs.origins
 	var logic_url := String(m.get("logic", ""))
 	if logic_url == "":
 		return
@@ -414,6 +445,7 @@ func use(d: LogicDef, base := "", origins: Array = []) -> void:
 	def = d
 	scene.set_def(d)
 	npcs.set_def(d)
+	sets.set_def(d)
 	_show_portals()
 	if base != "":
 		sounds.load_all(d.sounds, base, origins)

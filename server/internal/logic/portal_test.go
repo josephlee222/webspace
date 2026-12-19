@@ -36,14 +36,14 @@ func TestPortalStateClosesAndOpens(t *testing.T) {
 	e.Join(1, "k", "a")
 	e.Move(1, [3]float64{0, 0, 0})
 	e.TakeChanges()
-	if err := e.Interact(1, "lever"); err != nil {
+	if err := e.Interact(1, "lever", -1); err != nil {
 		t.Fatal(err)
 	}
 	got, _ := json.Marshal(e.TakeChanges().Portals)
 	if string(got) != `{"farm":{"active":false},"vault":{"active":true}}` {
 		t.Errorf("changes %s", got)
 	}
-	if err := e.Interact(1, "lever"); err != nil {
+	if err := e.Interact(1, "lever", -1); err != nil {
 		t.Fatal(err)
 	}
 	got, _ = json.Marshal(e.TakeChanges().Portals)

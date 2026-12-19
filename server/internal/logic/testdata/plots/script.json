@@ -1,0 +1,89 @@
+{
+  "seed": 1,
+  "steps": [
+    {
+      "join": "ada"
+    },
+    {
+      "expect": {
+        "player.coins": 60
+      },
+      "who": "ada"
+    },
+    {
+      "move": "ada",
+      "to": [
+        -1,
+        0,
+        -6
+      ]
+    },
+    {
+      "interact": "plots",
+      "index": 1,
+      "who": "ada"
+    },
+    {
+      "expect": {
+        "player.coins": 40,
+        "player.my_plots": [
+          1
+        ],
+        "set_model('plots', 1)": "soil"
+      },
+      "who": "ada"
+    },
+    {
+      "interact": "plots",
+      "index": 1,
+      "who": "ada"
+    },
+    {
+      "expect": {
+        "set_model('plots', 1)": "sprout"
+      }
+    },
+    {
+      "wait": 60.1
+    },
+    {
+      "expect": {
+        "set_model('plots', 1)": "ripe"
+      }
+    },
+    {
+      "interact": "plots",
+      "index": 1,
+      "who": "ada"
+    },
+    {
+      "expect": {
+        "player.coins": 45,
+        "set_model('plots', 1)": "soil"
+      },
+      "who": "ada"
+    },
+    {
+      "join": "bo"
+    },
+    {
+      "move": "bo",
+      "to": [
+        -1,
+        0,
+        -6
+      ]
+    },
+    {
+      "interact": "plots",
+      "index": 1,
+      "who": "bo"
+    },
+    {
+      "expect": {
+        "set_model('plots', 1)": "soil"
+      },
+      "note": "not bo's plot"
+    }
+  ]
+}

@@ -38,7 +38,7 @@ func FuzzLoadAndRun(f *testing.F) {
 		}
 		for tick := 1; tick <= 10; tick++ {
 			e.Tick(time.Duration(tick) * 50 * time.Millisecond)
-			_ = e.Interact(1, "button")
+			_ = e.Interact(1, "button", -1)
 			_ = e.PaneButton(2, "answers", "choice", "b")
 		}
 		e.Leave(1)

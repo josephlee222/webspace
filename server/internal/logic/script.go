@@ -32,11 +32,13 @@ type Step struct {
 	Move     string      `json:"move,omitempty"`
 	To       *[3]float64 `json:"to,omitempty"`
 	Interact string      `json:"interact,omitempty"`
-	Press    string      `json:"press,omitempty"` // a pane
-	Button   string      `json:"button,omitempty"`
-	Value    string      `json:"value,omitempty"`
-	Who      string      `json:"who,omitempty"`
-	Wait     float64     `json:"wait,omitempty"` // seconds
+	// Index is the item of a prop set Interact presses.
+	Index  *int    `json:"index,omitempty"`
+	Press  string  `json:"press,omitempty"` // a pane
+	Button string  `json:"button,omitempty"`
+	Value  string  `json:"value,omitempty"`
+	Who    string  `json:"who,omitempty"`
+	Wait   float64 `json:"wait,omitempty"` // seconds
 	// WaitArrive ticks until the NPC stops walking (at most Max seconds,
 	// default 60; still walking then is a failure).
 	WaitArrive string  `json:"wait_arrive,omitempty"`
@@ -291,7 +293,12 @@ func (r *runner) step(st Step) (string, error) {
 			return "", err
 		}
 		label := fmt.Sprintf("interact %s who=%s", st.Interact, st.Who)
-		if err := r.engineOf(st.Who).Interact(id, st.Interact); err != nil {
+		index := -1
+		if st.Index != nil {
+			index = *st.Index
+			label = fmt.Sprintf("interact %s[%d] who=%s", st.Interact, index, st.Who)
+		}
+		if err := r.engineOf(st.Who).Interact(id, st.Interact, index); err != nil {
 			r.lines = append(r.lines, "refused: "+err.Error())
 		}
 		return label, nil
@@ -566,6 +573,13 @@ func flattenEngine(e *Engine) map[string]string {
 			line += fmt.Sprintf(" says %q", x.st.Say)
 		}
 		out["npc."+x.name] = line
+	}
+	for n, items := range e.sets {
+		for i, it := range items {
+			if it.Model != "" || it.Label != "" {
+				out[fmt.Sprintf("set.%s[%d]", n, i)] = js(it)
+			}
+		}
 	}
 	if e.paused != "" {
 		out["paused"] = e.paused

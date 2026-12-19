@@ -12,6 +12,7 @@ Guides for making and hosting spaces, and how the app and server work inside. Ne
 | [sky.md](sky.md) | Skies: presets, clouds, horizons, the day cycle on the room's clock, images and cubemaps |
 | [logic.md](logic.md) | Space logic: logic.json, logic/rules.json, events, expressions, actions, limits, `wsd logic test` ([schemas/](schemas/) for editors) |
 | [npcs.md](npcs.md) | NPCs: characters in logic.json that rules walk, turn and voice; nav graphs (`"nav": "auto"`) |
+| [games.md](games.md) | Making a game space: prop sets, saved progress, HUD stats, list panes, `min_app`, a worked example |
 | [panes.md](panes.md) | 2D panes: pane nodes, `webspace-pane/1` documents, bindings, personal panes, how the app shows them |
 | [portals.md](portals.md) | Portals and links between spaces, deep links |
 | [avatars.md](avatars.md) | Importing your own avatar: VRM and glTF files, the phone budget, how built-in clips reach any rig, sharing |

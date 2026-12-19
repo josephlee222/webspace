@@ -27,6 +27,37 @@ func checkLogic(root *os.Root, m *Manifest, rep *Report) {
 		checkPanes(root, p, rep)
 		checkPortals(p, rep)
 		checkNpcFiles(root, p, rep)
+		checkSetFiles(root, p, rep)
+	}
+}
+
+// checkSetFiles reads every prop set model (v0.3 M18): a .glb of at most
+// logic.MaxSetModelMB and logic.MaxSetModelTriangles, since apps draw it
+// once for each item.
+func checkSetFiles(root *os.Root, p *logic.Program, rep *Report) {
+	for _, name := range sortedNames(p.Public.Sets) {
+		s := p.Public.Sets[name]
+		most := int64(0)
+		for _, m := range sortedNames(s.Models) {
+			label := fmt.Sprintf("logic: sets.%s.models.%s %q", name, m, s.Models[m])
+			data, err := readLimited(root, s.Models[m], logic.MaxSetModelMB<<20)
+			if err != nil {
+				rep.addf("%s: %v", label, err)
+				continue
+			}
+			st, err := gltfstat.Read(bytes.NewReader(data), int64(len(data)))
+			if err != nil {
+				rep.addf("%s: %v", label, err)
+				continue
+			}
+			if st.Triangles > logic.MaxSetModelTriangles {
+				rep.addf("%s: %d triangles, limit %d (it is drawn once for every item)", label, st.Triangles,
+					logic.MaxSetModelTriangles)
+			}
+			most = max(most, st.Triangles)
+		}
+		rep.Notes = append(rep.Notes, fmt.Sprintf("logic: set %s: %d items, at most %d triangles", name,
+			len(s.Points()), most*int64(len(s.Points()))))
 	}
 }
 

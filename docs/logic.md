@@ -10,7 +10,7 @@ A space's logic is split by who may see it:
 
 | File | Who sees it | Holds |
 | --- | --- | --- |
-| `logic.json`, named by `space.json` `"logic"` | Everyone: apps download it | The parts logic changes and apps draw or send input for: things, lights, zones, interactables, panes, sounds |
+| `logic.json`, named by `space.json` `"logic"` | Everyone: apps download it | The parts logic changes and apps draw or send input for: things, lights, zones, interactables, panes, sounds, portals, NPCs, prop sets, HUD stats |
 | `logic/rules.json`, plus data files in `logic/` | The server only | Variables, timers, state machines, rules, and read-only data such as quiz questions |
 
 **wsd never serves anything under `logic/`**, however the address is spelled (`Logic/`, `logic./`, `logic%20/`), so rules, private variables and answers cannot be downloaded. Keep secrets there and nowhere else.
@@ -35,7 +35,16 @@ Every name (variables, things, timers, states, ...) is letters, digits and `_`, 
   "panes": { "board": { "document": "panes/board.json", "focus": 3, "visible": true } },
   "sounds": { "click": { "file": "sounds/click.ogg", "volume": 0.8 } },
   "npcs": { "greeter": { "name": "Pip", "avatar": "builtin:bo", "at": [2, 0, 12], "prompt": "Talk", "notice": 4 } },
-  "nav": "logic/nav.json"
+  "nav": "logic/nav.json",
+  "sets": {
+    "plots": {
+      "grid": { "at": [-6, 0, 4], "columns": 6, "rows": 4, "step": [2, 2] },
+      "models": { "sign": "sets/plots/sign.glb", "soil": "sets/plots/soil.glb" },
+      "initial": "sign", "prompts": { "sign": "Buy", "soil": "Plant" }, "range": 1.5
+    }
+  },
+  "hud": [{ "icon": "coins", "label": "coins", "value": "me.coins" }],
+  "min_app": "0.3.0"
 }
 ```
 
@@ -50,8 +59,31 @@ Every name (variables, things, timers, states, ...) is letters, digits and `_`, 
 | `portals` | `node` (the portal's OMI_link or `ws:link` node; default: the name), `active` (default true) | Rules close and open them with `portal_state`; `wsd validate` checks the node is a portal of the scene. Apps from v0.3 dim a closed portal and stop it taking anyone through; older apps keep it open |
 | `npcs` | `name`, `avatar` or `model`, `at`, `yaw`, `speed`, `visible`, `prompt`, `range`, `notice`, `look_at_players` | Characters rules walk and voice ([npcs.md](npcs.md)); at most 32 |
 | `nav` | A graph `{points, links}`, or a file in `logic/` with one | Where NPCs walk ([npcs.md](npcs.md#nav)); at most 1,024 points |
+| `sets` | `positions` (a list of `[x, y, z]`) or `grid` (`at`, `columns` along +X, `rows` along +Z, `step` `[x, z]` metres), `yaw`, `models` (name: a `.glb` of the space), `initial` (the model every item starts with), `labels` (by index, up to 40 characters), `prompts` (model name: prompt), `range` | Many copies of a few small models, such as a field of plots ([Prop sets](#prop-sets)); at most 16 sets, 256 items each, 1,024 in all |
+| `hud` | `icon` (an icon name), `label` (up to 24 characters), `value` (`me.x`, `vars.x` or `state.x`) | Up to 3 stat chips under the app's top bar, such as coins ([HUD stats](#hud-stats)) |
+| `min_app` | A version such as `"0.3.0"` | Older apps are turned away with a message to update ([Oldest app](#oldest-app)) |
 
 At most 64 of each kind, and 32 nodes per thing or light.
+
+### Prop sets
+
+A set draws one of its models at each of its points, so a farm's 24 plots or a shop's shelf of items are one entry rather than 24 things. Apps draw each model once for all its items, so a set of 256 costs a few draw calls.
+
+- Items are numbered from 0 in the order of `positions`, or row by row on a `grid` (item `i` is in row `i / columns`).
+- An item shows one of the set's models, or none (`""`), and may carry a floating label; apps show the labels of the 16 items nearest the camera.
+- `set_item` changes an item; `set_model('plots', i)` reads which model it shows. Name the set in `saved` to keep its items across restarts ([Saved data](#saved-data)).
+- An item can be pressed when its model has a prompt: `interact` fires with `event.target` the set's name and `event.index` the item. The room refuses a press from farther than `range` (default 2.5) from the item.
+- Each model is a `.glb` of at most 1 MB and 1,500 triangles (it is drawn once per item). Voxel sources make them from `.vox` files ([voxel-spaces.md](voxel-spaces.md)).
+
+Names are shared with interactables and NPCs: a set can't have the name of either.
+
+### HUD stats
+
+`hud` puts up to three chips under the app's top bar, each an icon, a label and a binding: `me.coins` (the visitor's own player variable), `vars.day` (a room variable) or `state.season` (a state machine). A number that changes counts to its new value; on phones a chip shows only its icon and number. Icons are the names apps bundle for panes ([panes.md](panes.md#layout)); an unknown one shows no icon.
+
+### Oldest app
+
+`min_app` names the oldest app a space works in, for spaces that need newer parts (a farm needs prop sets). wsd turns older apps away when they join, with a message naming both versions and asking the visitor to update; apps that don't say their version (tools, bots) are let in.
 
 ## logic/rules.json
 
@@ -109,7 +141,7 @@ A variable's starting value sets its kind: a number, `true`/`false`, text, a lis
 | `player.join` | | `who`, `first` (never here before), `away` (seconds since their last visit; 0 the first time) | yes |
 | `player.leave` | | `who` (variables still readable) | yes |
 | `zone.enter`, `zone.exit` | `zone` | `who`, `zone` | yes |
-| `interact` | `target` | `who`, `target` | yes |
+| `interact` | `target` | `who`, `target`, `index` (a set item's, else `null`) | yes |
 | `pane.button` | `pane`, `button` | `who`, `pane`, `button`, `value` | yes |
 | `timer.done` | `timer` | `timer`, `key` (a keyed timer's key) | |
 | `state.enter`, `state.exit` | `machine`, `state` | `machine`, `state`, `from` (enter) | |
@@ -118,7 +150,7 @@ A variable's starting value sets its kind: a number, `true`/`false`, text, a lis
 | `npc.arrived` | `npc` | `npc`, `who` after `npc_lead` | after `npc_lead` |
 | `npc.near`, `npc.far` | `npc` | `npc`, `who` | yes |
 
-`interact` also fires for an NPC with a `prompt` (`target` is its key; the range counts from where it stands now).
+`interact` also fires for an NPC with a `prompt` (`target` is its key; the range counts from where it stands now), and for a [prop set](#prop-sets) item whose model has a prompt (`target` is the set's name, `event.index` the item).
 
 When a player leaves, their zone exits run first, then `player.leave`.
 
@@ -167,6 +199,7 @@ Functions:
 | `ranking('score', 5)` | The top 5 players: a list of `{id, name, value, place}` (ties share a place) |
 | `player_name(id)` | A player's name, or `''` once they left |
 | `npc_at('greeter')` | Where an NPC is now, `[x, y, z]` |
+| `set_model('plots', i)` | The model a set item shows now (`''` for none) |
 
 An expression has at most 256 parts and no loops or functions of its own, so every expression is quick. Names are checked when the file loads: a typo such as `player.scroe` is a `wsd validate` problem, not a surprise in a room.
 
@@ -195,6 +228,7 @@ Each action is one object whose first key is the verb.
 | `light` | `{"light": "lamps", "on": "not flow", "color": "#ffd9a0", "energy": 2}` | Switches a light group; each part is optional |
 | `sound` | `{"sound": "click", "to": "event.who"}` | Plays a sound for everyone, or one player |
 | `portal_state` | `{"portal_state": "farm_gate", "active": "farm_open"}` | Opens or closes a portal of `logic.json` portals for everyone |
+| `set_item` | `{"set_item": "plots", "index": "event.index", "model": "'soil'", "label": "{{player.name}}'s plot"}` | Changes a set item for everyone: `model` (a model of the set, or `''` for none) and `label` (a template, cut to 40 characters) are each optional |
 | `show_pane`, `hide_pane`, `set_pane` | `{"show_pane": "answers", "to": "player.id", "data": {"q": "question"}}` | Shows, hides or fills a pane; with `to` it is that player's personal pane |
 | `toast` | `{"toast": "You placed {{place}}", "to": "player.id"}` | A short notice for everyone or one player |
 | `chat` | `{"chat": "Round {{round}} starts"}` | A chat line marked as coming from the space |
@@ -233,7 +267,7 @@ Saved values are written every 2 seconds and when a player leaves, so a server c
 
 While you build, the app's debug menu (Logic tab, server view) marks saved values as `saved var`, `saved player …` and `saved timer`; `wsd logic test` scripts can `restart` the room and expect `saved.<name>` ([Testing rules](#testing-rules-wsd-logic-test)). Whoever runs the server can look at, edit, export and reset saved data on the admin page or with `wsd data` ([hosting.md](hosting.md#looking-after-saved-data)).
 
-**Timers** named in `saved` survive restarts too: they keep running on the wall clock, and one that ran out while the server was off fires as soon as the space opens a room. With several rooms of the space open, a saved timer fires in one of them only (the one open longest), so `timer.done` runs once.
+**Prop sets** named in `saved` keep their items (each item's model and label) across restarts, and rooms of the space share them like saved room variables; a set can't share its name with a variable or timer then. **Timers** named in `saved` survive restarts too: they keep running on the wall clock, and one that ran out while the server was off fires as soon as the space opens a room. With several rooms of the space open, a saved timer fires in one of them only (the one open longest), so `timer.done` runs once.
 
 A small farm, saved:
 
@@ -279,6 +313,9 @@ Logic is bounded so a mistake (or a hostile space) cannot slow the server.
 | Pane data | 32 keys, 8 KB | The action fails |
 | Toasts and chat lines | 4 a second, bursts of 8 | Extra ones are dropped |
 | NPCs, nav points, nav links | 32, 1 024, 8 192 | Refused |
+| Prop sets, items of a set, items in all, models of a set | 16, 256, 1 024, 16 | Refused |
+| A set model | 1 MB, 1 500 triangles | Refused by `wsd validate` |
+| HUD stats | 3 | Refused |
 | `npc_say` text | 160 characters | The action fails |
 
 A paused room keeps its state and ignores input; other rooms and the server carry on. A bad `rules.json` turns logic off for that space (and `wsd validate` names every problem); the space itself still loads.
@@ -295,6 +332,8 @@ The app downloads `logic.json` with the space (from the same origin as `space.js
 - **Teleports** move the visitor to a spawn point.
 - **Closed portals** dim their frame, hide their surface and particles, and say "This way is closed for now" instead of taking the visitor through.
 - **Panes** show their documents filled in with the room's values; a tap opens one in a sheet where its buttons work, and a personal pane opens by itself ([panes.md](panes.md#in-the-app)).
+- **Prop sets** load each model once through the asset cache and draw it once for all its items (a MultiMesh); an item the room changes swaps its model at once, and the 16 labelled items nearest the camera show their labels. Items whose model has a prompt are pressed like interactables: the prompt, the Interact key and button, or a tap on the item.
+- **HUD stats** show as chips under the top bar; a number counts to its new value, and on phones a chip shows only its icon and number.
 
 **Interacting**: when an interactable is in `range`, its `prompt` shows near the bottom with the Interact key (E, or X on a gamepad; Settings > Controls can change it). With the mouse captured, a centre dot appears and the interactable nearest the middle of the view is the one pressed; a click presses it. On touch screens an Interact button with the prompt sits above Jump, and tapping the thing itself (its `nodes`) works too. The pressed thing dips at once; what happens next is the room's answer. Without a room the prompt says "Interactive parts need a connection" (or that logic is off on that server, or paused), and things stay as `logic.json` starts them.
 
@@ -324,7 +363,7 @@ The app downloads `logic.json` with the space (from the same origin as `space.js
 | --- | --- |
 | `join`, `leave` | A fake player arrives or leaves (key `key-<name>`, so a rejoin keeps their variables) |
 | `move` + `to` | Moves a player (zones update) |
-| `interact` + `who` | Presses an interactable (refusals print, such as "too far away") |
+| `interact` + `who` (+ `index`) | Presses an interactable, an NPC, or item `index` of a prop set (refusals print, such as "too far away") |
 | `press` + `button` (+ `value`) + `who` | Presses a pane button |
 | `wait` | Advances the room clock in 50 ms ticks, firing timers (the wall clock moves with it) |
 | `clock` | Moves only the wall clock (`now()`, `today()`, saved timers) by that many seconds: `{"clock": 86400}` is the next day. Before a `restart` it is time the server was off |
@@ -353,6 +392,7 @@ A game that must not give its answers away (a quiz, a hidden object) keeps them 
 
 - [panes.md](panes.md): 2D panes that show logic's values and send its button presses
 - [npcs.md](npcs.md): characters that rules walk and voice
+- [games.md](games.md): making a game space with prop sets, saved data, HUD stats and list panes
 - [realtime.md](realtime.md#space-logic-protocol-v3): how a room sends logic's state to apps
 - [compatibility.md](compatibility.md#spaces-with-logic-need-wsd-02): why logic needs wsd 0.2
 - [samples/quiz](../samples/quiz/README.md): a whole game written this way

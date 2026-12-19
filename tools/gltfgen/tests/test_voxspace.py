@@ -162,7 +162,7 @@ class FormatTest(unittest.TestCase):
 
     def test_errors_name_the_field(self):
         for change, message in (
-                (lambda d: d.update(version=7), "version 7"),
+                (lambda d: d.update(version=8), "version 8"),
                 (lambda d: d["layers"][0].update(file="../x.vox"), r"layers\[0\]\.file"),
                 (lambda d: d["layers"][0].update(collide="yes"), "collide"),
                 (lambda d: d["layers"][0]["bounds"].update(hi=[4, 0, 4]), "above"),
@@ -218,6 +218,15 @@ def small_scene() -> tuple[SpaceScene, dict]:
           look_at_players=True)  # v0.3 M17.6
     s.npc("hen", (-2, 0, 2), model="models/hen.glb", speed=1.0)
     s.nav = "auto"
+    # v0.3 M18: a prop set (two models, on a grid) and HUD stats.
+    soil = VoxelGrid((-0.5, 0, -0.5), (0.5, 0.25, 0.5), 0.125, pal)
+    soil.box((-0.5, 0, -0.5), (0.5, 0.125, 0.5), "stone")
+    sign = VoxelGrid((-0.125, 0, -0.125), (0.125, 0.75, 0.125), 0.125, pal)
+    sign.box((-0.125, 0, -0.125), (0.125, 0.75, 0.125), "lamp")
+    s.prop_set("plots", {"soil": soil, "sign": sign}, grid={"at": (-2, 0, -2), "columns": 3, "rows": 2, "step": (1.5, 1.5)},
+               initial="sign", prompts={"sign": "Buy"}, labels=["For sale"])
+    s.logic["hud"] = [{"icon": "coins", "label": "coins", "value": "me.coins"}]
+    s.logic["min_app"] = "0.3.0"
     s.logic_files = {"logic/rules.json": b'{"format": "webspace-rules/1"}\n', "sounds/click.wav": b"RIFF0000WAVE",
                      "panes/board.json": b'{"format": "webspace-pane/1", "blocks": [{"heading": "Hi"}]}\n'}
     return s, {"title": "Small", "description": "test", "spawn": "start", "environment": {"gravity": -9.81}}
@@ -324,6 +333,45 @@ class FormatTwoTest(unittest.TestCase):
             doc["nav"] = nav
             with self.subTest(nav=nav), self.assertRaisesRegex(VoxSpaceError, "nav"):
                 check(doc)
+
+    def test_sets_need_version_7_and_valid_values(self):
+        def with_set(**extra) -> dict:
+            doc = FormatTest().minimal()
+            doc["sets"] = [{"name": "plots", "models": [
+                {"name": "soil", "file": "sets/plots/soil.vox", "voxel": 0.125,
+                 "bounds": {"lo": [-0.5, 0, -0.5], "hi": [0.5, 0.25, 0.5]}}],
+                "grid": {"at": [0, 0, 0], "columns": 4, "rows": 2, "step": [2, 2]}, "initial": "soil", **extra}]
+            return doc
+        doc = with_set(prompts={"soil": "Plant"})
+        doc["logic"] = {"hud": [{"icon": "coins", "label": "coins", "value": "me.coins"}], "min_app": "0.3.0"}
+        self.assertIs(check(doc), doc)
+        doc["version"] = 6
+        with self.assertRaisesRegex(VoxSpaceError, "sets needs voxspace.json version 7"):
+            check(doc)
+        for change, message in (
+                (lambda st: st.update(positions=[[0, 0, 0]]), "positions or grid"),
+                (lambda st: st["grid"].update(columns=100, rows=100), "256 items"),
+                (lambda st: st.update(initial="rock"), "initial"),
+                (lambda st: st.update(prompts={"rock": "Kick"}), "prompts"),
+                (lambda st: st.update(labels=["x" * 41]), "labels"),
+                (lambda st: st["models"][0].update(collide="auto"), "never collide"),
+                (lambda st: st["models"][0].update(file="soil.png"), "file"),
+                (lambda st: st.update(colour="red"), "unknown key 'colour'")):
+            doc = with_set()
+            change(doc["sets"][0])
+            with self.subTest(message=message), self.assertRaisesRegex(VoxSpaceError, message):
+                check(doc)
+        for logic, message in (({"hud": [{"icon": "coins"}]}, "logic.hud"), ({"min_app": "soon"}, "min_app")):
+            doc = with_set()
+            doc["logic"] = logic
+            with self.subTest(message=message), self.assertRaisesRegex(VoxSpaceError, message):
+                check(doc)
+        scene = SpaceScene("t", {})
+        big = VoxelGrid((0, 0, 0), (4, 4, 4), 0.125, palette())
+        big.sphere((2, 2, 2), 1.9, "stone") if hasattr(big, "sphere") else big.cylinder((2, 0, 2), 1.9, 4, "stone")
+        scene.prop_set("rocks", {"rock": big}, positions=[(0, 0, 0)])
+        with self.assertRaisesRegex(ValueError, "drawn once for every item"):
+            scene.set_model_glbs("x")
 
     def test_portal_style_round_trips_through_the_scene(self):
         style = {"frame": "gate", "surface": "shimmer", "color": "#7cc25d", "arrive": "ring"}
@@ -462,6 +510,16 @@ class BuildTest(unittest.TestCase):
                                                     "look_at_players": True})
             self.assertEqual(logic["npcs"]["hen"], {"model": "models/hen.glb", "at": [-2, 0, 2], "speed": 1})
             self.assertEqual(logic["nav"], "logic/nav.json")
+            self.assertEqual(logic["sets"]["plots"], {
+                "grid": {"at": [-2, 0, -2], "columns": 3, "rows": 2, "step": [1.5, 1.5]},
+                "models": {"soil": "sets/plots/soil.glb", "sign": "sets/plots/sign.glb"},
+                "initial": "sign", "labels": ["For sale"], "prompts": {"sign": "Buy"}})
+            self.assertEqual(logic["hud"], [{"icon": "coins", "label": "coins", "value": "me.coins"}])
+            self.assertEqual(logic["min_app"], "0.3.0")
+            sign = glb_parts((folder / "sets" / "plots" / "sign.glb").read_bytes())[0]
+            self.assertEqual([sign["nodes"][i]["name"] for i in sign["scenes"][0]["nodes"]], ["sign"],
+                             "a set model is one node: no lights for its glow, no colliders")
+            self.assertTrue((folder / "sets" / "plots" / "soil.vox").exists(), "its source")
             nav = json.loads((folder / "logic" / "nav.json").read_text(encoding="utf-8"))
             self.assertGreater(len(nav["points"]), 3, "the floor round the block has points")
             self.assertTrue(all(abs(p[1]) < 0.01 for p in nav["points"]), "on the grass, not on the block")

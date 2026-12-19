@@ -51,7 +51,8 @@
     },
     "binding": {
       "type": "string",
-      "pattern": "^(data|vars|state|me)\\.[A-Za-z_][A-Za-z0-9_]{0,31}$"
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,31}(\\.[A-Za-z_][A-Za-z0-9_]{0,31})?$",
+      "description": "data.x, vars.x, state.x or me.x; inside an each block also its item name (item, or item.x)."
     },
     "text": {
       "type": "object",
@@ -74,6 +75,10 @@
         },
         "style": {
           "$ref": "#/$defs/style"
+        },
+        "if": {
+          "$ref": "#/$defs/condition",
+          "description": "Show the block only when this is true."
         }
       },
       "description": "Markdown text: **bold**, *italic*, `code`, lists, line breaks (a template)."
@@ -131,6 +136,9 @@
           },
           {
             "$ref": "#/$defs/icon"
+          },
+          {
+            "$ref": "#/$defs/each"
           }
         ]
       }
@@ -156,6 +164,10 @@
         },
         "style": {
           "$ref": "#/$defs/style"
+        },
+        "if": {
+          "$ref": "#/$defs/condition",
+          "description": "Show the block only when this is true."
         }
       },
       "description": "A heading line (a template: {{data.x}}, {{vars.x}}, {{state.x}}, {{me.x}})."
@@ -181,6 +193,10 @@
         },
         "style": {
           "$ref": "#/$defs/style"
+        },
+        "if": {
+          "$ref": "#/$defs/condition",
+          "description": "Show the block only when this is true."
         }
       },
       "description": "A PNG, JPEG or WebP file of the space (at most 2 MB and 2048 px a side), or one {{binding}} naming one."
@@ -217,6 +233,10 @@
         },
         "style": {
           "$ref": "#/$defs/style"
+        },
+        "if": {
+          "$ref": "#/$defs/condition",
+          "description": "Show the block only when this is true."
         }
       },
       "description": "Images shown in turn, `seconds` each, the same one for everyone in the room."
@@ -255,6 +275,10 @@
             "fill"
           ],
           "description": "Where the children sit up and down (default fill: as tall as the row)."
+        },
+        "if": {
+          "$ref": "#/$defs/condition",
+          "description": "Show the block only when this is true."
         }
       },
       "description": "Blocks side by side."
@@ -284,6 +308,10 @@
         "gap": {
           "$ref": "#/$defs/step",
           "description": "Space between the children (default lg)."
+        },
+        "if": {
+          "$ref": "#/$defs/condition",
+          "description": "Show the block only when this is true."
         }
       },
       "description": "Blocks stacked."
@@ -318,6 +346,14 @@
         },
         "style": {
           "$ref": "#/$defs/style"
+        },
+        "if": {
+          "$ref": "#/$defs/condition",
+          "description": "Show the block only when this is true."
+        },
+        "enabled": {
+          "$ref": "#/$defs/condition",
+          "description": "Can be pressed only when this is true (default always)."
         }
       },
       "description": "A button (its label a template); the room gets pane.button `name` with `value`."
@@ -359,6 +395,14 @@
         },
         "style": {
           "$ref": "#/$defs/style"
+        },
+        "if": {
+          "$ref": "#/$defs/condition",
+          "description": "Show the block only when this is true."
+        },
+        "enabled": {
+          "$ref": "#/$defs/condition",
+          "description": "Can be pressed only when this is true (default always)."
         }
       },
       "description": "Up to four answers from a list binding; the room gets pane.button `name` with the answer's value."
@@ -389,6 +433,10 @@
         },
         "style": {
           "$ref": "#/$defs/style"
+        },
+        "if": {
+          "$ref": "#/$defs/condition",
+          "description": "Show the block only when this is true."
         }
       },
       "description": "A ring with the named timer's time left; `seconds` is its full length."
@@ -417,6 +465,10 @@
         },
         "style": {
           "$ref": "#/$defs/style"
+        },
+        "if": {
+          "$ref": "#/$defs/condition",
+          "description": "Show the block only when this is true."
         }
       },
       "description": "A bar: a number binding from 0 to 1, or of the `of` binding."
@@ -461,6 +513,10 @@
         },
         "style": {
           "$ref": "#/$defs/style"
+        },
+        "if": {
+          "$ref": "#/$defs/condition",
+          "description": "Show the block only when this is true."
         }
       },
       "description": "Rows from a list binding (objects or lists), the `columns` keys in order, under `titles` when given."
@@ -489,6 +545,10 @@
         },
         "style": {
           "$ref": "#/$defs/style"
+        },
+        "if": {
+          "$ref": "#/$defs/condition",
+          "description": "Show the block only when this is true."
         }
       },
       "description": "Empty space, in dp."
@@ -550,6 +610,10 @@
         },
         "style": {
           "$ref": "#/$defs/style"
+        },
+        "if": {
+          "$ref": "#/$defs/condition",
+          "description": "Show the block only when this is true."
         }
       },
       "description": "A line across the pane; with text, the text sits in the line (a template)."
@@ -576,6 +640,10 @@
         },
         "style": {
           "$ref": "#/$defs/style"
+        },
+        "if": {
+          "$ref": "#/$defs/condition",
+          "description": "Show the block only when this is true."
         }
       },
       "description": "A small pill with a short label (a template); `style` picks its colour."
@@ -608,6 +676,10 @@
         },
         "style": {
           "$ref": "#/$defs/style"
+        },
+        "if": {
+          "$ref": "#/$defs/condition",
+          "description": "Show the block only when this is true."
         }
       },
       "description": "An icon of the app's set (Lucide names such as star or leaf), `size` dp; unknown names show nothing."
@@ -635,6 +707,49 @@
         "warning"
       ],
       "description": "A surface behind the block, in the app's colours."
+    },
+    "condition": {
+      "type": "string",
+      "pattern": "^!?[A-Za-z_][A-Za-z0-9_]{0,31}(\\.[A-Za-z_][A-Za-z0-9_]{0,31})?$",
+      "description": "A binding (shown or enabled when it is true, a non-zero number or non-empty text), or ! and one (the opposite)."
+    },
+    "each": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "each",
+        "blocks"
+      ],
+      "properties": {
+        "each": {
+          "$ref": "#/$defs/binding",
+          "description": "A list (or an object's values) to repeat the blocks for; the first 32 items show."
+        },
+        "as": {
+          "$ref": "#/$defs/name",
+          "description": "The item's name in the blocks (default item): {{item}} or {{item.x}}."
+        },
+        "blocks": {
+          "$ref": "#/$defs/blocks"
+        },
+        "pad": {
+          "$ref": "#/$defs/pad"
+        },
+        "align": {
+          "$ref": "#/$defs/align"
+        },
+        "width": {
+          "$ref": "#/$defs/width"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
+        },
+        "if": {
+          "$ref": "#/$defs/condition",
+          "description": "Show the block only when this is true."
+        }
+      },
+      "description": "The blocks once for each item of a list, stacked."
     }
   }
 }

@@ -451,6 +451,28 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "set_item",
+            "index"
+          ],
+          "properties": {
+            "set_item": {
+              "$ref": "#/$defs/name"
+            },
+            "index": {
+              "$ref": "#/$defs/value"
+            },
+            "model": {
+              "$ref": "#/$defs/value"
+            },
+            "label": {
+              "$ref": "#/$defs/template"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
             "sound"
           ],
           "properties": {

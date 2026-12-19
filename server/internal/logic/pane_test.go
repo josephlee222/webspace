@@ -22,6 +22,37 @@ func TestPaneDocumentGood(t *testing.T) {
 	}
 }
 
+func TestPaneEachIfAndEnabled(t *testing.T) {
+	info, problems := CheckPaneDocument([]byte(`{"format": "webspace-pane/1",
+	  "blocks": [{"heading": "Your plots", "if": "!data.empty"},
+	    {"each": "data.plots", "blocks": [{"row": [{"text": "{{item.crop}} {{item}}"},
+	      {"button": "Harvest", "name": "harvest", "value": "{{item.index}}", "enabled": "item.ready"}]}]},
+	    {"each": "data.seeds", "as": "seed", "blocks": [{"image": "{{seed.picture}}", "if": "seed.owned"},
+	      {"choices": "seed.kinds", "name": "kind", "enabled": "!me.busy"}]}]}`))
+	if len(problems) > 0 || info == nil {
+		t.Fatalf("problems: %v", problems)
+	}
+	if info.Blocks != 8 || strings.Join(info.Buttons, ",") != "harvest,kind" {
+		t.Fatalf("info %+v", info)
+	}
+	for _, c := range []struct{ doc, want string }{
+		{`{"each": "data.p", "blocks": [{"text": "{{seed.x}}"}]}`, "{{seed.x}}"},
+		{`{"each": "data.p", "as": "data", "blocks": []}`, "must not be data"},
+		{`{"each": "data.p", "as": "a b", "blocks": []}`, ".as must be a name"},
+		{`{"each": "item.p", "blocks": []}`, "blocks[0].each must be a binding"},
+		{`{"each": "data.p"}`, "blocks[0].blocks must be a list"},
+		{`{"text": "{{item.x}}"}`, "{{item.x}}"},
+		{`{"text": "a", "if": "data.x == 1"}`, ".if must be a binding"},
+		{`{"text": "a", "enabled": "data.x"}`, `"enabled" is not a field of a text block`},
+		{`{"each": "data.p", "blocks": [{"each": "item.q", "blocks": [{"each": "item.r", "blocks": [{"each": "item.s", "blocks": []}]}]}]}`, "nest deeper"},
+	} {
+		_, problems := CheckPaneDocument([]byte(`{"format": "webspace-pane/1", "blocks": [` + c.doc + `]}`))
+		if !strings.Contains(strings.Join(problems, "\n"), c.want) {
+			t.Errorf("%s: want %q in %v", c.doc, c.want, problems)
+		}
+	}
+}
+
 func TestPaneTableWithoutTitlesIsNoted(t *testing.T) {
 	info, problems := CheckPaneDocument([]byte(`{"format": "webspace-pane/1",
 	  "blocks": [{"table": "data.top", "columns": ["name", "score"]}]}`))

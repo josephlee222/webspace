@@ -74,9 +74,10 @@ public:
     // Space logic (protocol v3): kind "interact" (target = interactable) or
     // "pane_button" (target = pane, button, value). False when the room does
     // not speak logic or the press is malformed; the room may still refuse
-    // it (an error event).
+    // it (an error event). `index` names a prop set's item (target = the
+    // set; protocol 4), -1 for none.
     bool send_logic_input(const godot::String& kind, const godot::String& target, const godot::String& button,
-                          const godot::String& value);
+                          const godot::String& value, int64_t index = -1);
     // True once the room's Welcome said it speaks logic (v3 and up).
     bool has_logic() const;
 

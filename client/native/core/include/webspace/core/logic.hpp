@@ -96,6 +96,20 @@ struct LogicNpcState {
     uint64_t say_start_us = 0;
 };
 
+// Protocol version 4: a prop set's items (logic.json sets): all of them when
+// full, else the ones that changed.
+struct LogicSetItemState {
+    uint32_t index = 0;
+    std::string model;  // "" shows nothing
+    std::string label;
+};
+
+struct LogicSetState {
+    std::string name;
+    bool full = false;
+    std::vector<LogicSetItemState> items;
+};
+
 struct LogicPaneState {
     std::string name;
     bool visible = false;
@@ -117,6 +131,7 @@ struct LogicUpdate {
     std::vector<LogicPaneState> panes;
     std::vector<LogicPortalState> portals;
     std::vector<LogicNpcState> npcs;
+    std::vector<LogicSetState> sets;
 };
 
 enum class LogicEffectKind : uint8_t { Unknown, Toast, Chat, Sound, Teleport, Portal };

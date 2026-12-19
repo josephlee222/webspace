@@ -1,0 +1,127 @@
+{
+  "format": "webspace-rules/1",
+  "vars": {
+    "owner": {}
+  },
+  "player_vars": {
+    "coins": 50,
+    "my_plots": [],
+    "bonus_day": 0
+  },
+  "saved": [
+    "owner",
+    "coins",
+    "my_plots",
+    "bonus_day",
+    "grow",
+    "plots"
+  ],
+  "timers": [
+    "grow"
+  ],
+  "rules": [
+    {
+      "when": "player.join",
+      "if": "player.bonus_day != today()",
+      "do": [
+        {
+          "add_player": "coins",
+          "by": 10
+        },
+        {
+          "set_player": "bonus_day",
+          "to": "today()"
+        },
+        {
+          "toast": "Daily bonus: 10 coins",
+          "to": "player.id"
+        }
+      ]
+    },
+    {
+      "when": "interact",
+      "target": "plots",
+      "if": "set_model('plots', event.index) == 'soil' and get(owner, text(event.index)) == player.key",
+      "do": [
+        {
+          "set_item": "plots",
+          "index": "event.index",
+          "model": "'sprout'"
+        },
+        {
+          "start_timer": "grow",
+          "key": "text(event.index)",
+          "seconds": 60
+        }
+      ]
+    },
+    {
+      "when": "interact",
+      "target": "plots",
+      "if": "set_model('plots', event.index) == 'ripe' and get(owner, text(event.index)) == player.key",
+      "do": [
+        {
+          "add_player": "coins",
+          "by": 5
+        },
+        {
+          "set_item": "plots",
+          "index": "event.index",
+          "model": "'soil'"
+        }
+      ]
+    },
+    {
+      "when": "interact",
+      "target": "plots",
+      "if": "set_model('plots', event.index) == 'sign'",
+      "do": [
+        {
+          "if": "player.coins >= 20",
+          "then": [
+            {
+              "add_player": "coins",
+              "by": -20
+            },
+            {
+              "push_player": "my_plots",
+              "value": "event.index"
+            },
+            {
+              "put": "owner",
+              "key": "text(event.index)",
+              "value": "player.key"
+            },
+            {
+              "set_item": "plots",
+              "index": "event.index",
+              "model": "'soil'",
+              "label": "{{player.name}}'s plot"
+            },
+            {
+              "show_pane": "mine",
+              "to": "player.id"
+            }
+          ],
+          "else": [
+            {
+              "toast": "You need 20 coins",
+              "to": "player.id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "grow",
+      "do": [
+        {
+          "set_item": "plots",
+          "index": "number(event.key)",
+          "model": "'ripe'"
+        }
+      ]
+    }
+  ]
+}

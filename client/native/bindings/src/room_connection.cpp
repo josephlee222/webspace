@@ -161,6 +161,21 @@ Dictionary logic_dict(const core::LogicUpdate& u) {
         npcs[to_godot(n.name)] = nd;
     }
     d["npcs"] = npcs;
+    Dictionary sets;  // protocol 4: name -> {full, items: index -> {model, label}}
+    for (const auto& s : u.sets) {
+        Dictionary items;
+        for (const auto& it : s.items) {
+            Dictionary id;
+            id["model"] = to_godot(it.model);
+            id["label"] = to_godot(it.label);
+            items[static_cast<int64_t>(it.index)] = id;
+        }
+        Dictionary sd;
+        sd["full"] = s.full;
+        sd["items"] = items;
+        sets[to_godot(s.name)] = sd;
+    }
+    d["sets"] = sets;
     // A pane can be public and, for this client, personal at once (the
     // quiz board and your own answer sheet): two dictionaries by name.
     Dictionary panes;
@@ -271,8 +286,8 @@ void RoomConnection::_bind_methods() {
     ClassDB::bind_method(D_METHOD("send_chat", "text"), &RoomConnection::send_chat);
     ClassDB::bind_method(D_METHOD("send_emote", "id"), &RoomConnection::send_emote);
     ClassDB::bind_method(D_METHOD("submit_password", "password"), &RoomConnection::submit_password);
-    ClassDB::bind_method(D_METHOD("send_logic_input", "kind", "target", "button", "value"),
-                         &RoomConnection::send_logic_input, DEFVAL(String()), DEFVAL(String()));
+    ClassDB::bind_method(D_METHOD("send_logic_input", "kind", "target", "button", "value", "index"),
+                         &RoomConnection::send_logic_input, DEFVAL(String()), DEFVAL(String()), DEFVAL(-1));
     ClassDB::bind_method(D_METHOD("has_logic"), &RoomConnection::has_logic);
     ClassDB::bind_method(D_METHOD("poll"), &RoomConnection::poll);
     ClassDB::bind_method(D_METHOD("sample"), &RoomConnection::sample);
@@ -475,7 +490,7 @@ void RoomConnection::send_emote(int64_t id) {
 }
 
 bool RoomConnection::send_logic_input(const String& kind, const String& target, const String& button,
-                                      const String& value) {
+                                      const String& value, int64_t index) {
     core::LogicInputData in;
     if (kind == "interact") {
         in.kind = core::LogicInputKind::Interact;
@@ -487,6 +502,7 @@ bool RoomConnection::send_logic_input(const String& kind, const String& target, 
     in.target = to_std(target);
     in.button = to_std(button);
     in.value = to_std(value);
+    in.index = index >= 0 && index <= 0xFFFF ? static_cast<int32_t>(index) : -1;
     if (in.target.empty() || in.target.size() > core::kMaxLogicName || in.button.size() > core::kMaxLogicName ||
         in.value.size() > core::kMaxLogicValue) {
         return false;

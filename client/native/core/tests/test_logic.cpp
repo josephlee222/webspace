@@ -107,6 +107,15 @@ TEST_CASE("RoomClient says v3 in a v2 envelope and decodes logic", "[room][logic
     REQUIRE(u.npcs[0].route.size() == 2);
     REQUIRE(u.npcs[0].route[1][0] == 4.0f);
     REQUIRE(u.npcs[0].route_start_us == 7000);
+    REQUIRE(u.sets.size() == 1);
+    REQUIRE(u.sets[0].name == "plots");
+    REQUIRE_FALSE(u.sets[0].full);
+    REQUIRE(u.sets[0].items.size() == 2);
+    REQUIRE(u.sets[0].items[0].index == 4);
+    REQUIRE(u.sets[0].items[0].model == "soil");
+    REQUIRE(u.sets[0].items[0].label == "ada's plot");
+    REQUIRE(u.sets[0].items[1].index == 7);
+    REQUIRE(u.sets[0].items[1].model.empty());
     REQUIRE(u.npcs[0].say == "Hi!");
     const RoomEvent* ef = find(ev, RoomEvent::Type::LogicEffect);
     REQUIRE(ef);

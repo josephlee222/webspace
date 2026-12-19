@@ -1,0 +1,16 @@
+{
+  "format": "webspace-logic/1",
+  "sets": {
+    "plots": {
+      "grid": { "at": [-3, 0, -6], "columns": 4, "rows": 1, "step": [2, 2] },
+      "models": { "sign": "sets/plots/sign.glb", "soil": "sets/plots/soil.glb",
+                  "sprout": "sets/plots/sprout.glb", "ripe": "sets/plots/ripe.glb" },
+      "initial": "sign",
+      "prompts": { "sign": "Buy (20 coins)", "soil": "Plant", "ripe": "Harvest" },
+      "range": 1.5
+    }
+  },
+  "panes": { "mine": { "document": "panes/mine.json" } },
+  "hud": [{ "icon": "coins", "label": "coins", "value": "me.coins" }],
+  "min_app": "0.3.0"
+}

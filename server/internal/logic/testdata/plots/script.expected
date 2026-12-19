@@ -1,0 +1,51 @@
+#0 start
+   pane.mine = {"visible":false}
+   set.plots[0] = {"model":"sign"}
+   set.plots[1] = {"model":"sign"}
+   set.plots[2] = {"model":"sign"}
+   set.plots[3] = {"model":"sign"}
+   vars.owner = {}
+#1 join ada
+   players.ada.bonus_day = 20454
+   players.ada.coins = 60
+   players.ada.my_plots = []
+   toast to ada: "Daily bonus: 10 coins"
+#2 expect who=ada
+   pass player.coins == 60
+#3 move ada to [-1, 0, -6]
+#4 interact plots[1] who=ada
+   personal.ada.mine = {"visible":true}
+   players.ada.coins = 40
+   players.ada.my_plots = [1]
+   set.plots[1] = {"model":"soil","label":"ada's plot"}
+   vars.owner = {"1":"oc3we47eqo2x"}
+#5 expect who=ada
+   pass player.coins == 40
+   pass player.my_plots == [1]
+   pass set_model('plots', 1) == "soil"
+#6 interact plots[1] who=ada
+   set.plots[1] = {"model":"sprout","label":"ada's plot"}
+   timer.grow[1] = ends 60.00s
+#7 expect
+   pass set_model('plots', 1) == "sprout"
+#8 wait 60.1s (now 60.10s)
+   set.plots[1] = {"model":"ripe","label":"ada's plot"}
+   timer.grow[1] removed
+#9 expect
+   pass set_model('plots', 1) == "ripe"
+#10 interact plots[1] who=ada
+   players.ada.coins = 45
+   set.plots[1] = {"model":"soil","label":"ada's plot"}
+#11 expect who=ada
+   pass player.coins == 45
+   pass set_model('plots', 1) == "soil"
+#12 join bo
+   players.bo.bonus_day = 20454
+   players.bo.coins = 60
+   players.bo.my_plots = []
+   toast to bo: "Daily bonus: 10 coins"
+#13 move bo to [-1, 0, -6]
+#14 interact plots[1] who=bo
+#15 expect
+   pass set_model('plots', 1) == "soil"
+ok

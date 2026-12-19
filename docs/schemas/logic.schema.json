@@ -203,7 +203,9 @@
             "type": "boolean"
           },
           "style": {
-            "enum": ["dialogue"]
+            "enum": [
+              "dialogue"
+            ]
           },
           "npc": {
             "$ref": "#/$defs/name"
@@ -329,6 +331,150 @@
           }
         }
       }
+    },
+    "sets": {
+      "description": "Prop sets: many copies of a few small models at fixed points, such as a field of plots (docs/games.md). Rules change an item with set_item; pressing one fires interact with target the set's name and event.index.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "maxProperties": 16,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "models"
+        ],
+        "properties": {
+          "positions": {
+            "description": "Each item's point, in metres",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 256,
+            "items": {
+              "$ref": "#/$defs/vec3"
+            }
+          },
+          "grid": {
+            "description": "columns x rows items from at: columns along +X, rows along +Z, step [x, z] metres apart; item i is in row i / columns",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "at",
+              "columns",
+              "rows",
+              "step"
+            ],
+            "properties": {
+              "at": {
+                "$ref": "#/$defs/vec3"
+              },
+              "columns": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 256
+              },
+              "rows": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 256
+              },
+              "step": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "yaw": {
+            "description": "Turns every item's model (degrees; 0 looks towards -Z)",
+            "type": "number"
+          },
+          "models": {
+            "description": "The looks items can show: name -> a .glb file of the space",
+            "type": "object",
+            "propertyNames": {
+              "$ref": "#/$defs/name"
+            },
+            "minProperties": 1,
+            "maxProperties": 16,
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "\\.(glb|GLB)$",
+              "maxLength": 256
+            }
+          },
+          "initial": {
+            "description": "The model every item starts with; left out, items start empty",
+            "$ref": "#/$defs/name"
+          },
+          "labels": {
+            "description": "The labels items start with, by index",
+            "type": "array",
+            "maxItems": 256,
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            }
+          },
+          "prompts": {
+            "description": "Model name -> the Interact prompt of items showing it; items showing other models cannot be pressed",
+            "type": "object",
+            "propertyNames": {
+              "$ref": "#/$defs/name"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
+          "range": {
+            "description": "Metres from an item where it can be pressed (default 2.5)",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          }
+        }
+      }
+    },
+    "hud": {
+      "description": "Up to 3 stats shown as chips under the app's top bar (docs/games.md)",
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "icon",
+          "label",
+          "value"
+        ],
+        "properties": {
+          "icon": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,40}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 24
+          },
+          "value": {
+            "description": "A binding: me.x (your player variable), vars.x or state.x",
+            "type": "string",
+            "pattern": "^(vars|state|me)\\.[A-Za-z_][A-Za-z0-9_]{0,31}$"
+          }
+        }
+      }
+    },
+    "min_app": {
+      "description": "Apps older than this version are refused at join with a message naming it",
+      "type": "string",
+      "pattern": "^[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}$"
     },
     "nav": {
       "description": "Where NPCs walk: points and the links walkable in a straight line between them, or the path of a JSON file in logic/ holding them (kept on the server). Without it NPCs walk in straight lines.",

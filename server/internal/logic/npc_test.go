@@ -144,7 +144,7 @@ func TestNpcNearFarAndInteract(t *testing.T) {
 	e.Join(1, "k1", "ada")
 	e.Move(1, [3]float64{0, 0, 5})
 	run(e, 200*time.Millisecond)
-	if err := e.Interact(1, "mabel"); err == nil {
+	if err := e.Interact(1, "mabel", -1); err == nil {
 		t.Fatal("too far to talk")
 	}
 	e.Move(1, [3]float64{0, 0, 2})
@@ -156,10 +156,10 @@ func TestNpcNearFarAndInteract(t *testing.T) {
 	if st.Gesture != "wave" || st.Yaw != 180 {
 		t.Fatalf("waves and turns to the visitor: %+v", st)
 	}
-	if err := e.Interact(1, "mabel"); err != nil {
+	if err := e.Interact(1, "mabel", -1); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.Interact(1, "hen"); err == nil {
+	if err := e.Interact(1, "hen", -1); err == nil {
 		t.Fatal("an NPC without a prompt is no interact target")
 	}
 	e.Move(1, [3]float64{0, 0, 3.5})
@@ -292,7 +292,7 @@ func TestNpcProblems(t *testing.T) {
 		{pub(`"a": {"at": [0,0,0]}`, ""), `"rules": [{"when": "npc.near", "npc": "b", "do": [{"npc_stop": "a"}]}]`,
 			`.npc "b" is not an NPC`},
 		{pub(`"a": {"at": [0,0,0]}`, ""), `"rules": [{"when": "interact", "target": "a", "do": [{"npc_stop": "a"}]}]`,
-			`not an interactable or an NPC with a prompt`},
+			`not an interactable, a set or an NPC with a prompt`},
 	}
 	for _, c := range cases {
 		var rules []byte

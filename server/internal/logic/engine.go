@@ -70,6 +70,7 @@ type Engine struct {
 	portals  map[string]*PortalState
 	npcs     map[string]*npc
 	npcOrder []*npc // by name
+	sets     map[string][]SetItem
 	npcNext  time.Duration
 
 	queue        []event
@@ -125,6 +126,7 @@ type event struct {
 	from    string
 	varName string
 	npc     string  // npc.arrived, npc.near, npc.far
+	item    int     // interact with a set's item: its index + 1 (0 for none)
 	key     string  // timer.done of a keyed timer
 	first   bool    // player.join: never seen in this space before
 	away    float64 // player.join: seconds since the last visit
@@ -196,7 +198,7 @@ func NewEngine(p *Program, opts Options) *Engine {
 		p: p, opts: opts, rng: rand.New(rand.NewPCG(seed, seed^0x9e3779b97f4a7c15)),
 		byID: map[uint32]*player{}, kept: map[string]*keptVars{},
 		things: map[string]*ThingState{}, lights: map[string]*LightState{}, panes: map[string]*PaneState{},
-		portals: map[string]*PortalState{}, d: newDirty(), budget: MaxActionsATick, notices: noticeBurst,
+		portals: map[string]*PortalState{}, sets: map[string][]SetItem{}, d: newDirty(), budget: MaxActionsATick, notices: noticeBurst,
 	}
 	for _, v := range p.vars {
 		e.vars = append(e.vars, v.init)
@@ -222,8 +224,12 @@ func NewEngine(p *Program, opts Options) *Engine {
 		e.portals[n] = &PortalState{Active: pt.Active == nil || *pt.Active}
 	}
 	e.initNpcs()
+	e.initSets()
 	return e
 }
+
+// MinApp is logic.json's min_app ("" for none).
+func (e *Engine) MinApp() string { return e.p.Public.MinApp }
 
 // Now is the engine's room clock.
 func (e *Engine) Now() time.Duration { return e.now }
@@ -464,13 +470,19 @@ func (e *Engine) Move(id uint32, pos [3]float64) {
 	}
 }
 
-// Interact is a player pressing an interactable.
-func (e *Engine) Interact(id uint32, target string) error {
+// Interact is a player pressing an interactable, an NPC, or item `index`
+// of a prop set (-1 for the others).
+func (e *Engine) Interact(id uint32, target string, index int) error {
 	pl := e.byID[id]
 	if pl == nil {
 		return ErrUnknownPlayer
 	}
 	at, r, ok := e.interactable(target)
+	if _, set := e.sets[target]; set {
+		at, r, ok = e.setItem(target, index)
+	} else if index >= 0 {
+		ok = false
+	}
 	if !ok {
 		return ErrUnknownTarget
 	}
@@ -483,7 +495,11 @@ func (e *Engine) Interact(id uint32, target string) error {
 	if e.paused != "" {
 		return ErrPaused
 	}
-	e.fire(event{kind: "interact", target: target, who: id})
+	item := 0
+	if _, set := e.sets[target]; set {
+		item = index + 1
+	}
+	e.fire(event{kind: "interact", target: target, who: id, item: item})
 	return nil
 }
 
@@ -709,6 +725,16 @@ func (e *Engine) TakeChanges() *Changes {
 		}
 		c.Npcs[n] = e.npcs[n].st
 	}
+	for n, idx := range d.sets {
+		if c.Sets == nil {
+			c.Sets = map[string]map[int]SetItem{}
+		}
+		m := map[int]SetItem{}
+		for i := range idx {
+			m[i] = e.sets[n][i]
+		}
+		c.Sets[n] = m
+	}
 	for id, names := range d.personal {
 		pl := e.byID[id]
 		if pl == nil {
@@ -774,6 +800,16 @@ func (e *Engine) Full(forID uint32) *Changes {
 	}
 	for n, x := range e.npcs {
 		c.Npcs[n] = x.st
+	}
+	for n, items := range e.sets {
+		if c.Sets == nil {
+			c.Sets = map[string]map[int]SetItem{}
+		}
+		m := make(map[int]SetItem, len(items))
+		for i, it := range items {
+			m[i] = it
+		}
+		c.Sets[n] = m
 	}
 	if pl := e.byID[forID]; pl != nil && len(pl.personal) > 0 {
 		m := map[string]PaneState{}

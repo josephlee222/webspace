@@ -73,6 +73,9 @@ type Client struct {
 	// Addr is the client address the socket came from (set before Join),
 	// for address bans.
 	Addr string
+	// Version is the app's client_version from its Hello ("0.3.0
+	// (Android)"), for logic.json min_app.
+	Version string
 
 	out      chan []byte
 	done     chan struct{}
@@ -419,6 +422,14 @@ func (r *Room) kickWhere(ev event) {
 }
 
 func (r *Room) join(c *Client) {
+	if r.engine != nil {
+		if msg := tooOld(c.Version, r.engine.MinApp()); msg != "" {
+			c.Send(copyFrame(protogo.EncodeKick(r.b, wsproto.KickReasonProtocolMismatch, msg)))
+			c.finish()
+			r.mgr.release(r)
+			return
+		}
+	}
 	// One seat per key: a second connection replaces the first (the same
 	// user reconnecting, or on a second device).
 	for _, old := range r.clients {

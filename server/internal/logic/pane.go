@@ -40,19 +40,24 @@ var (
 // layout fields every block has (docs/schemas/pane.schema.json lists the
 // same; schema_test.go checks).
 var paneFields = map[string][]string{
-	"slides": {"seconds"}, "button": {"name", "value"}, "choices": {"name", "columns", "selected", "correct"},
+	"slides": {"seconds"}, "button": {"name", "value", "enabled"},
+	"choices":   {"name", "columns", "selected", "correct", "enabled"},
 	"countdown": {"seconds"}, "progress": {"of"}, "table": {"columns", "titles"},
-	"row": {"gap", "valign"}, "column": {"gap"}, "icon": {"size"},
+	"row": {"gap", "valign"}, "column": {"gap"}, "icon": {"size"}, "each": {"as", "blocks"},
 }
 
 var paneKinds = []string{"heading", "text", "image", "slides", "row", "column", "button", "choices",
-	"countdown", "progress", "table", "spacer", "divider", "badge", "icon"}
+	"countdown", "progress", "table", "spacer", "divider", "badge", "icon", "each"}
+
+// MaxPaneEach is how many items of its list an each block shows (v0.3
+// M18.5); the app draws the first ones and ignores the rest.
+const MaxPaneEach = 32
 
 // Layout (v0.3 M13.22): every block may have these. Spacing steps are the
 // app's named insets (UiTokens.INSETS), never pixel numbers, so a pane
 // looks right at every UI scale.
 var (
-	paneLayoutFields = []string{"pad", "align", "width", "style"}
+	paneLayoutFields = []string{"pad", "align", "width", "style", "if"}
 	paneSteps        = []string{"none", "xs", "sm", "md", "lg", "xl", "xxl", "p32", "p40"}
 	paneAligns       = []string{"start", "center", "end", "fill"}
 	paneVAligns      = []string{"top", "center", "bottom", "fill"}
@@ -131,11 +136,30 @@ func CheckPaneDocument(data []byte) (*PaneDocumentInfo, []string) {
 }
 
 type paneChecker struct {
-	ps    *problems
-	info  *PaneDocumentInfo
-	count int
-	size  int
-	fatal string
+	ps     *problems
+	info   *PaneDocumentInfo
+	count  int
+	size   int
+	fatal  string
+	locals []string // item names of the each blocks around the one checked
+}
+
+// bound reports whether path is a binding here: data.x, vars.x, state.x,
+// me.x, or (inside an each block) its item name alone or item.x.
+func (c *paneChecker) bound(path string) bool {
+	if paneBindingRE.MatchString(path) {
+		return true
+	}
+	root, rest, dotted := strings.Cut(path, ".")
+	return contains(c.locals, root) && (!dotted || nameRE.MatchString(rest))
+}
+
+// condition checks an if or enabled: a binding, or "!" and one.
+func (c *paneChecker) condition(raw json.RawMessage, where string) {
+	var s string
+	if json.Unmarshal(raw, &s) != nil || !c.bound(strings.TrimPrefix(s, "!")) {
+		c.ps.addf("%s must be a binding such as data.ready, or !data.ready", where)
+	}
 }
 
 func (c *paneChecker) text(raw json.RawMessage, where string, max int, counts bool) {
@@ -148,7 +172,7 @@ func (c *paneChecker) text(raw json.RawMessage, where string, max int, counts bo
 		c.ps.addf("%s is longer than %d bytes", where, max)
 	}
 	for _, m := range paneTemplate.FindAllStringSubmatch(s, -1) {
-		if !paneBindingRE.MatchString(m[1]) {
+		if !c.bound(m[1]) {
 			c.ps.addf("%s: {{%s}} is not data.x, vars.x, state.x or me.x", where, m[1])
 		}
 	}
@@ -162,7 +186,7 @@ func (c *paneChecker) text(raw json.RawMessage, where string, max int, counts bo
 
 func (c *paneChecker) binding(raw json.RawMessage, where string) {
 	var s string
-	if json.Unmarshal(raw, &s) != nil || !paneBindingRE.MatchString(s) {
+	if json.Unmarshal(raw, &s) != nil || !c.bound(s) {
 		c.ps.addf("%s must be a binding such as data.options", where)
 	}
 }
@@ -183,7 +207,7 @@ func (c *paneChecker) path(raw json.RawMessage, where string) {
 		return
 	}
 	if m := paneTemplate.FindAllStringSubmatch(s, -1); len(m) > 0 {
-		if len(m) != 1 || strings.TrimSpace(s) != m[0][0] || !paneBindingRE.MatchString(m[0][1]) {
+		if len(m) != 1 || strings.TrimSpace(s) != m[0][0] || !c.bound(m[0][1]) {
 			c.ps.addf("%s must be a file or one binding such as {{data.image}}", where)
 		}
 		return
@@ -233,6 +257,12 @@ func (c *paneChecker) layout(b map[string]json.RawMessage, w string) {
 	if raw, ok := b["valign"]; ok {
 		c.word(raw, w+".valign", paneVAligns)
 	}
+	if raw, ok := b["if"]; ok {
+		c.condition(raw, w+".if")
+	}
+	if raw, ok := b["enabled"]; ok {
+		c.condition(raw, w+".enabled")
+	}
 }
 
 func (c *paneChecker) number(raw json.RawMessage, where string, lo, hi float64) {
@@ -249,7 +279,7 @@ func (c *paneChecker) blocks(raw json.RawMessage, where string, depth int) {
 		return
 	}
 	if depth > MaxPaneDepth {
-		c.fatal = fmt.Sprintf("rows and columns nest deeper than %d", MaxPaneDepth)
+		c.fatal = fmt.Sprintf("rows, columns and each blocks nest deeper than %d", MaxPaneDepth)
 		return
 	}
 	for i, b := range list {
@@ -308,6 +338,21 @@ func (c *paneChecker) block(b map[string]json.RawMessage, w string, depth int) {
 		}
 	case "row", "column":
 		c.blocks(main, kw, depth+1)
+	case "each":
+		c.binding(main, kw)
+		item := "item"
+		if raw, ok := b["as"]; ok {
+			if item = c.name(raw, w+".as"); item == "" {
+				return
+			}
+			if contains([]string{"data", "vars", "state", "me"}, item) {
+				c.ps.addf("%s.as must not be data, vars, state or me", w)
+				return
+			}
+		}
+		c.locals = append(c.locals, item)
+		c.blocks(b["blocks"], w+".blocks", depth+1)
+		c.locals = c.locals[:len(c.locals)-1]
 	case "button":
 		c.text(main, kw, 80, true)
 		if n := c.name(b["name"], w+".name"); n != "" {

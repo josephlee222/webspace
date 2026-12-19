@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"math"
 	"path"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -39,7 +40,7 @@ var eventFilters = map[string][]string{
 var eventFields = map[string]bool{
 	"name": true, "who": true, "value": true, "old": true, "target": true, "zone": true,
 	"pane": true, "button": true, "timer": true, "machine": true, "state": true, "from": true, "var": true,
-	"key": true, "first": true, "away": true, "npc": true,
+	"key": true, "first": true, "away": true, "npc": true, "index": true,
 }
 
 // Program is a checked logic.json plus logic/rules.json, ready to run in any
@@ -56,6 +57,7 @@ type Program struct {
 	timerIndex map[string]int
 	keep       time.Duration
 	timerSaved []bool            // by timer index
+	setSaved   map[string]bool   // prop sets named in saved (their items)
 	zone       *time.Location    // time_zone
 	keepDays   int               // saved_keep_days
 	renames    map[string]string // saved_renames: old name -> new name
@@ -332,7 +334,14 @@ func checkPublic(p *Public, file string, ps *problems) {
 		}
 	}
 	checkNpcs(p, file, ps)
+	checkSets(p, file, ps)
+	checkHud(p, file, ps)
+	if p.MinApp != "" && !versionRE.MatchString(p.MinApp) {
+		ps.addf("%s: min_app %q must be a version such as 0.3.0", file, p.MinApp)
+	}
 }
+
+var versionRE = regexp.MustCompile(`^\d{1,3}\.\d{1,3}\.\d{1,3}$`)
 
 // checkRelative requires a plain relative path inside the space that is not
 // under the server-only logic/ folder.
@@ -594,8 +603,9 @@ func (c *compiler) rule(label string, ru Rule) *rule {
 	}
 	pub := c.p.Public
 	if v := out.filters["target"]; v != "" {
-		if _, ok := pub.Interactables[v]; !ok && pub.Npcs[v].Prompt == "" {
-			c.ps.addf("%s.target %q is not an interactable or an NPC with a prompt in logic.json", label, v)
+		_, set := pub.Sets[v]
+		if _, ok := pub.Interactables[v]; !ok && pub.Npcs[v].Prompt == "" && !set {
+			c.ps.addf("%s.target %q is not an interactable, a set or an NPC with a prompt in logic.json", label, v)
 		}
 	}
 	if v := out.filters["npc"]; v != "" {

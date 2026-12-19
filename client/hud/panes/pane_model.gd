@@ -10,6 +10,12 @@ extends ScreenModel
 ## evaluated: a binding is a path, not an expression. All filled text
 ## together is cut at MAX_TEXT bytes, as the document's own text is.
 ##
+## Game panes (v0.3 M18.5): an `each` block repeats its blocks for the
+## items of a list (at most MAX_EACH), and inside it the item's name
+## (`item`, or its `as`) binds too: {{item}}, {{item.crop}}. `if` on any
+## block and `enabled` on buttons and choices are conditions: a binding,
+## or "!" and one (truthy()).
+##
 ## The model knows the room only through SpaceLogic; tests give it a
 ## stand-in `source` with the same few methods.
 
@@ -20,6 +26,8 @@ const MAX_ROWS := 20
 const MAX_CHOICES := 4
 ## Bytes of a button's value (the room refuses more).
 const MAX_VALUE := 64
+## Items an each block shows (the server and core say the same).
+const MAX_EACH := 32
 const ELLIPSIS := "…"
 ## Shown for a binding with no value yet (offline, before the room speaks).
 const MISSING := "–"
@@ -47,6 +55,8 @@ var npc := ""
 var state := {visible = false, data = {}, personal = false}
 
 var _budget := MAX_TEXT
+## The items of the each blocks being filled: [[name, value]...], innermost last.
+var _locals: Array = []
 
 
 static func make(pane_name: String, logic: Object) -> PaneModel:
@@ -141,10 +151,17 @@ func _fill(template: String, markdown := false) -> String:
 ## The value at a binding path, or null.
 func value(path: String) -> Variant:
 	var dot := path.find(".")
+	var root := path.left(dot) if dot >= 0 else path
+	var key := path.substr(dot + 1) if dot >= 0 else ""
+	for i in range(_locals.size() - 1, -1, -1):
+		if _locals[i][0] == root:
+			var item: Variant = _locals[i][1]
+			if dot < 0:
+				return item
+			return (item as Dictionary).get(key) if item is Dictionary else null
 	if dot < 0 or source == null:
 		return null
-	var key := path.substr(dot + 1)
-	match path.left(dot):
+	match root:
 		"data":
 			return (state.get("data", {}) as Dictionary).get(key)
 		"vars":
@@ -167,6 +184,41 @@ static func text_of(v: Variant) -> String:
 	if v is Array or v is Dictionary:
 		return JSON.stringify(v).left(MAX_VALUE * 4)
 	return str(v)
+
+
+## A condition (a block's `if`, a button's `enabled`): true when its
+## binding is true, a non-zero number, non-empty text or a non-empty list;
+## "!" turns it round. "" (no condition) is true.
+func truthy(condition: String) -> bool:
+	if condition == "":
+		return true
+	var negate := condition.begins_with("!")
+	var v: Variant = value(condition.trim_prefix("!"))
+	var yes := false
+	if v is bool:
+		yes = v
+	elif v is float or v is int:
+		yes = v != 0
+	elif v is String or v is Array or v is Dictionary:
+		yes = not v.is_empty()
+	return yes != negate
+
+
+## An each block's items now (a list, or an object's values), at most MAX_EACH.
+func each_items(block: Dictionary) -> Array:
+	var v: Variant = value(block.text)
+	if v is Dictionary:
+		v = (v as Dictionary).values()
+	return (v as Array).slice(0, MAX_EACH) if v is Array else []
+
+
+## Fills inside an each block's item: its name binds to `item` until leave().
+func enter(item_name: String, item: Variant) -> void:
+	_locals.append([item_name, item])
+
+
+func leave() -> void:
+	_locals.pop_back()
 
 
 ## A number binding (progress), 0 when it is not a number.

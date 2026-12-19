@@ -28,6 +28,11 @@ import portalstyle
 
 NAV_FILE = "logic/nav.json"  # the server reads it; apps never download it
 NPC_FIELDS = ("title", "avatar", "model", "speed", "prompt", "range", "notice", "look_at_players", "visible")
+# Prop sets (v0.3 M18): logic.json's sets fields besides models, and the
+# server's limits (server/internal/logic/sets.go).
+SET_FIELDS = ("positions", "grid", "yaw", "initial", "labels", "prompts", "range")
+SET_MODEL_TRI_MAX = 1500  # a set model is drawn once for every item
+SET_MAX_ITEMS = 256
 
 # name: (base colour RGBA, metallic, roughness, texture name or None, emissive RGB or None)
 Material = tuple
@@ -67,6 +72,13 @@ class SpaceScene:
         # either way it goes to logic/nav.json, which the server keeps.
         self.npcs: list[dict] = []
         self.nav: str | dict | None = None
+        # Prop sets (v0.3 M18): prop_set() places many copies of a few
+        # small voxel models; each model is its own small .glb (set_model_file).
+        # logic["hud"] and logic["min_app"] go to logic.json as they are.
+        self.sets: list[dict] = []
+        # Glow cubes give lights (all_lights); a set model's glow only glows,
+        # or a field of 256 lamps would be 256 lights.
+        self.glow_lights = True
 
     def build(self) -> None:
         raise NotImplementedError
@@ -168,6 +180,53 @@ class SpaceScene:
             raise ValueError(f"npc {name}: unknown setting {sorted(unknown)[0]!r}")
         self.npcs.append({"name": name, "t": [r(float(v)) for v in position], "yaw": float(yaw), **settings})
 
+    def prop_set(self, name: str, models: dict, positions=None, grid: dict | None = None, **settings) -> None:
+        """Many copies of a few small voxel models (docs/games.md): `models`
+        maps a model name to its VoxelGrid (the grid's origin is the item's
+        point), `positions` lists every item's point or `grid` lays them out
+        ({"at", "columns", "rows", "step": [x, z]}); settings are the rest of
+        logic.json's set fields (yaw, initial, labels, prompts, range)."""
+        unknown = set(settings) - set(SET_FIELDS)
+        if unknown:
+            raise ValueError(f"set {name}: unknown setting {sorted(unknown)[0]!r}")
+        if (positions is None) == (grid is None):
+            raise ValueError(f"set {name}: give positions or grid")
+        if any(x["name"] == name for x in self.sets):
+            raise ValueError(f"set {name} is added twice")
+        if not models:
+            raise ValueError(f"set {name}: needs a model")
+        count = len(positions) if positions is not None else int(grid["columns"]) * int(grid["rows"])
+        if not 1 <= count <= SET_MAX_ITEMS:
+            raise ValueError(f"set {name}: 1 to {SET_MAX_ITEMS} items")
+        entry = {"name": name, "models": dict(models), **settings}
+        if positions is not None:
+            entry["positions"] = [[r(float(v)) for v in p] for p in positions]
+        else:
+            entry["grid"] = {"at": [r(float(v)) for v in grid["at"]], "columns": int(grid["columns"]),
+                             "rows": int(grid["rows"]), "step": [r(float(v)) for v in grid["step"]]}
+        self.sets.append(entry)
+
+    @staticmethod
+    def set_model_file(set_name: str, model: str) -> str:
+        """Where a set model's .glb goes in the space folder."""
+        return f"sets/{set_name}/{model}.glb"
+
+    def set_model_glbs(self, generator: str) -> dict[str, bytes]:
+        """Each set model as a small .glb, by its path in the space folder.
+        Raises ValueError for a model over SET_MODEL_TRI_MAX triangles."""
+        out = {}
+        for st in self.sets:
+            for m, grid in st["models"].items():
+                model = SpaceScene(f"{st['name']}_{m}", {})
+                model.voxel_materials = self.voxel_materials
+                model.glow_lights = False
+                model.add_voxels(m, grid)
+                if model.triangles > SET_MODEL_TRI_MAX:
+                    raise ValueError(f"set {st['name']} model {m}: {model.triangles} triangles, more than "
+                                     f"{SET_MODEL_TRI_MAX} (it is drawn once for every item)")
+                out[self.set_model_file(st["name"], m)] = model.to_glb(generator)
+        return out
+
     def nav_text(self) -> str:
         """logic/nav.json for `nav` ("" without one)."""
         import navgen
@@ -179,7 +238,7 @@ class SpaceScene:
         return navgen.dumps(self.nav)
 
     def has_logic(self) -> bool:
-        return bool(self.logic or self.zones or self.interactables or self.npcs or self.nav is not None)
+        return bool(self.logic or self.zones or self.interactables or self.npcs or self.sets or self.nav is not None)
 
     def logic_document(self) -> dict:
         """logic.json ("webspace-logic/1") from the parts above."""
@@ -225,6 +284,15 @@ class SpaceScene:
                     e["look_at_players"] = True
                 items[n["name"]] = e
             doc["npcs"] = items
+        if self.sets:
+            doc["sets"] = {st["name"]: {
+                **{k: st[k] for k in ("positions", "grid") if k in st},
+                "models": {m: self.set_model_file(st["name"], m) for m in st["models"]},
+                **{k: st[k] for k in SET_FIELDS[2:] if st.get(k) not in (None, "", [], {}, 0, 0.0)},
+            } for st in self.sets}
+        for key in ("hud", "min_app"):
+            if self.logic.get(key):
+                doc[key] = self.logic[key]
         if self.nav is not None:
             doc["nav"] = NAV_FILE
         return doc
@@ -242,7 +310,7 @@ class SpaceScene:
         share the palette)."""
         from lights import glow_lights
         out = list(self.lights)
-        for layer in self.voxel_layers:
+        for layer in self.voxel_layers if self.glow_lights else []:
             if layer["from"] is None:
                 out += glow_lights(layer["grid"], layer["name"])
         return out
@@ -584,9 +652,15 @@ def write_space(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tupl
     m.update({k: v for k, v in manifest.items() if k not in m})
     text = json.dumps(m, indent=2) + "\n"
 
+    try:
+        set_models = scene.set_model_glbs(generator)
+    except ValueError as e:
+        print(f"{scene.name}: {e}", file=sys.stderr)
+        return 1
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "scene.glb").write_bytes(glb)
     files = dict(scene.logic_files)
+    files.update(set_models)
     if scene.nav is not None:
         files[NAV_FILE] = scene.nav_text().encode()
     if logic_text:
@@ -615,7 +689,8 @@ def write_space(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tupl
           f"{len(glb)} bytes, sha256 {hashlib.sha256(glb).hexdigest()[:12]}")
     if logic_text:
         print(f"  logic: {len(scene.props)} props, {len(scene.zones)} zones, {len(scene.interactables)} interactables, "
-              f"{len(scene.npcs)} npcs, {len(scene.logic_files)} files")
+              f"{len(scene.npcs)} npcs, {len(scene.sets)} sets ({len(set_models)} models), "
+              f"{len(scene.logic_files)} files")
     if scene.nav is not None:
         graph = json.loads(files[NAV_FILE])
         print(f"  nav: {len(graph['points'])} points, {len(graph['links'])} links ({NAV_FILE})")

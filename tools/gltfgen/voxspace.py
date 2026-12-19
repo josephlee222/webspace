@@ -6,10 +6,11 @@ can read and write without running any code:
     my-space/
       voxspace.json        layers, colliders, spawns, portals, cameras, manifest,
                            and (v0.2) lights, props, zones, interactables, logic,
-                           panes, (v0.3) npcs and nav
+                           panes, (v0.3) npcs, nav and sets
       voxels/world.vox     one MagicaVoxel file per layer (Goxel, MagicaVoxel,
       voxels/foliage.vox   Avoyd and others open them)
       props/button.vox     small models that are their own node (logic moves them)
+      sets/plots/soil.vox  prop set models (many copies; the build packs each to a .glb)
       logic/rules.json     the space's rules (docs/logic.md), read by wsd only
       logic/nav.json       NPC walking graph, written by the build ("nav": "auto")
       panes/board.json     pane documents (docs/panes.md), downloaded by apps
@@ -49,7 +50,7 @@ from gltfgen import r
 import navgen
 import portalstyle
 from lights import DEFAULTS as LIGHT_DEFAULTS, LightError, check as check_light
-from spacegen import NPC_FIELDS, SpaceScene, write_space
+from spacegen import NPC_FIELDS, SET_FIELDS, SET_MAX_ITEMS, SpaceScene, write_space
 from vox_import import MAX_SIDE, VoxError
 from voxel import AIR, MATERIALS, Palette, VoxelGrid
 
@@ -61,12 +62,13 @@ FORMAT = "webspace-voxspace"
 # kit can never lose part of a newer file. 5 (v0.3 M16): portals[].style
 # (portalstyle.py) and logic.portals (rules open and close them). 6 (v0.3
 # M17): npcs[] (characters the room walks) and nav ("auto", or a graph
-# by hand) for their walking routes. Older files still load; the kit
-# writes 6.
-VERSION = 6
-READS = (1, 2, 3, 4, 5, 6)
+# by hand) for their walking routes. 7 (v0.3 M18): sets[] (prop sets: a
+# .vox per model, many copies at points or on a grid) and logic.hud /
+# logic.min_app. Older files still load; the kit writes 7.
+VERSION = 7
+READS = (1, 2, 3, 4, 5, 6, 7)
 KEYS = ("format", "version", "manifest", "budget", "materials", "layers", "lights", "colliders", "spawns",
-        "portals", "views", "props", "zones", "interactables", "logic", "panes", "npcs", "nav")
+        "portals", "views", "props", "zones", "interactables", "logic", "panes", "npcs", "nav", "sets")
 SOURCE = "voxspace.json"
 DEFAULT_TRI_MAX = 160_000  # the plaza's budget: a full space on a 2020 phone
 MAX_AUTO_BOXES = 2_000  # per layer; more means the layer is decoration
@@ -74,6 +76,8 @@ COLLIDE = ("auto", "none")
 # logic{} holds these sections of logic.json; zones and interactables are
 # placed with their own keys (an editor moves them like spawns).
 LOGIC_KEYS = ("things", "lights", "panes", "sounds", "portals")  # portals: version 5
+# logic{} also holds these, which are not named sections (version 7).
+LOGIC_VALUES = ("hud", "min_app")
 _LOGIC_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,31}$")
 _NAME = re.compile(r"^[A-Za-z0-9_.+-]{1,64}$")
 _IDENTITY = 4  # .vox packed rotation of the identity matrix
@@ -674,13 +678,25 @@ def _check_logic(doc: dict, version: int, layer_names: set) -> None:
                 if not isinstance(nodes, list) or not all(isinstance(n, str) and n for n in nodes):
                     raise VoxSpaceError(f"{w}.nodes must list node names (props, layers)")
     _check_npcs(doc, version)
+    _check_sets(doc, version)
     logic = doc.get("logic", {})
-    if not isinstance(logic, dict) or set(logic) - set(LOGIC_KEYS):
-        raise VoxSpaceError(f"logic holds logic.json's {', '.join(LOGIC_KEYS)} (docs/logic.md); zones and "
-                            f"interactables have their own keys")
+    if not isinstance(logic, dict) or set(logic) - set(LOGIC_KEYS) - set(LOGIC_VALUES):
+        raise VoxSpaceError(f"logic holds logic.json's {', '.join(LOGIC_KEYS + LOGIC_VALUES)} (docs/logic.md); "
+                            f"zones, interactables, npcs and sets have their own keys")
     if "portals" in logic and version < 5:
         raise VoxSpaceError(f"logic.portals needs {SOURCE} version 5")
+    for k in LOGIC_VALUES:
+        if k in logic and version < 7:
+            raise VoxSpaceError(f"logic.{k} needs {SOURCE} version 7")
+    hud = logic.get("hud", [])
+    if not isinstance(hud, list) or len(hud) > 3 or not all(
+            isinstance(h, dict) and set(h) == {"icon", "label", "value"} for h in hud):
+        raise VoxSpaceError("logic.hud lists at most 3 stats, each {\"icon\", \"label\", \"value\"}")
+    if "min_app" in logic and not re.match(r"^\d{1,3}\.\d{1,3}\.\d{1,3}$", _str(logic["min_app"], "logic.min_app")):
+        raise VoxSpaceError("logic.min_app must be a version such as 0.3.0")
     for k, v in logic.items():
+        if k in LOGIC_VALUES:
+            continue
         if not isinstance(v, dict):
             raise VoxSpaceError(f"logic.{k} must be an object")
         for name in v:
@@ -736,6 +752,68 @@ def _check_npcs(doc: dict, version: int) -> None:
         problems = navgen.check(doc["nav"])
         if problems:
             raise VoxSpaceError(problems[0])
+
+
+def _check_sets(doc: dict, version: int) -> None:
+    """sets[] (version 7): a .vox per model, and where the items stand; the
+    server checks the rest (wsd validate)."""
+    if "sets" in doc and version < 7:
+        raise VoxSpaceError(f"sets needs {SOURCE} version 7")
+    sets = doc.get("sets", [])
+    if not isinstance(sets, list) or len(sets) > 16:
+        raise VoxSpaceError("sets must be a list of at most 16 sets")
+    taken = {it.get("name") for key in ("interactables", "npcs") for it in doc.get(key, []) if isinstance(it, dict)}
+    for i, st in enumerate(sets):
+        w = f"sets[{i}]"
+        if not isinstance(st, dict):
+            raise VoxSpaceError(f"{w} must be an object")
+        unknown = sorted(set(st) - {"name", "models", *SET_FIELDS})
+        if unknown:
+            raise VoxSpaceError(f"{w}: unknown key {unknown[0]!r}")
+        name = _logic_name(st.get("name"), f"{w}.name")
+        if name in taken:
+            raise VoxSpaceError(f"{w}.name {name!r} is used twice (sets, npcs and interactables share names)")
+        taken.add(name)
+        models = st.get("models")
+        if not isinstance(models, list) or not 1 <= len(models) <= 16:
+            raise VoxSpaceError(f"{w}.models lists 1 to 16 models, each a .vox like a prop's")
+        seen: set = set()
+        for j, m in enumerate(models):
+            _check_grid_entry(m, f"{w}.models[{j}]", seen, version, f"sets/{name}")
+            _logic_name(m["name"], f"{w}.models[{j}].name")
+            if m.get("collide", "none") != "none":
+                raise VoxSpaceError(f"{w}.models[{j}]: set models never collide")
+        if ("positions" in st) == ("grid" in st):
+            raise VoxSpaceError(f"{w}: give positions or grid")
+        if "positions" in st:
+            pts = st["positions"]
+            if not isinstance(pts, list) or not 1 <= len(pts) <= SET_MAX_ITEMS:
+                raise VoxSpaceError(f"{w}.positions lists 1 to {SET_MAX_ITEMS} points")
+            for j, p in enumerate(pts):
+                _vec(p, f"{w}.positions[{j}]")
+        else:
+            g = st["grid"]
+            if not isinstance(g, dict) or set(g) != {"at", "columns", "rows", "step"}:
+                raise VoxSpaceError(f"{w}.grid is {{\"at\", \"columns\", \"rows\", \"step\": [x, z]}}")
+            _vec(g["at"], f"{w}.grid.at")
+            _vec(g["step"], f"{w}.grid.step", 2)
+            cols, rows = g["columns"], g["rows"]
+            if not (isinstance(cols, int) and isinstance(rows, int) and cols >= 1 and rows >= 1
+                    and cols * rows <= SET_MAX_ITEMS):
+                raise VoxSpaceError(f"{w}.grid: columns and rows are whole numbers, {SET_MAX_ITEMS} items at most")
+        names = {m["name"] for m in models}
+        if st.get("initial", "") not in ("", *names):
+            raise VoxSpaceError(f"{w}.initial must name one of its models")
+        prompts = st.get("prompts", {})
+        if not isinstance(prompts, dict) or set(prompts) - names or any(
+                not isinstance(v, str) or len(v) > 40 for v in prompts.values()):
+            raise VoxSpaceError(f"{w}.prompts maps its model names to prompts of at most 40 characters")
+        labels = st.get("labels", [])
+        if not isinstance(labels, list) or any(not isinstance(v, str) or len(v) > 40 for v in labels):
+            raise VoxSpaceError(f"{w}.labels lists texts of at most 40 characters")
+        for k in ("yaw", "range"):
+            if k in st:
+                _num(st[k], f"{w}.{k}")
 
 
 def load(folder: Path) -> dict:
@@ -818,6 +896,9 @@ class VoxSpaceScene(SpaceScene):
             self.npc(n["name"], n["position"], n.get("yaw", 0.0),
                      **{k: v for k, v in n.items() if k not in ("name", "position", "yaw")})
         self.nav = d.get("nav")
+        for st in d.get("sets", []):
+            self.prop_set(st["name"], {m["name"]: self._grid(m, "set model") for m in st["models"]},
+                          **{k: v for k, v in st.items() if k in SET_FIELDS})
 
     def _grid(self, entry: dict, kind: str) -> VoxelGrid:
         path = self.folder / entry["file"]
@@ -967,12 +1048,16 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
             items.append(item)
         doc["panes"] = items
     if scene.logic:
-        doc["logic"] = {k: scene.logic[k] for k in LOGIC_KEYS if scene.logic.get(k)}
+        doc["logic"] = {k: scene.logic[k] for k in LOGIC_KEYS + LOGIC_VALUES if scene.logic.get(k)}
     if scene.npcs:
         doc["npcs"] = [{"name": n["name"], "position": _clean(n["t"]), **({"yaw": r(n["yaw"])} if n["yaw"] else {}),
                         **{k: n[k] for k in NPC_FIELDS if k in n}} for n in scene.npcs]
     if scene.nav is not None:
         doc["nav"] = scene.nav  # "auto" is made again on every build
+    if scene.sets:
+        doc["sets"] = [{"name": st["name"],
+                        "models": [_grid_entry(folder, f"sets/{st['name']}", m, grid) for m, grid in st["models"].items()],
+                        **{k: st[k] for k in SET_FIELDS if k in st}} for st in scene.sets]
     for rel, data in sorted(scene.logic_files.items()):
         (folder / rel).parent.mkdir(parents=True, exist_ok=True)
         (folder / rel).write_bytes(data)
@@ -984,6 +1069,7 @@ def _grid_entry(folder: Path, sub: str, name: str, grid: VoxelGrid) -> dict:
     """Saves `grid` as sub/name.vox and returns its voxspace.json entry."""
     origin = layer_origin(grid.lo, grid.voxel)
     file = f"{sub}/{name}.vox"
+    (folder / file).parent.mkdir(parents=True, exist_ok=True)
     (folder / file).write_bytes(grid_to_vox(grid, origin))
     entry = {"name": name, "file": file, "voxel": r(grid.voxel),
              "bounds": {"lo": _clean(grid.lo), "hi": _clean(grid.lo[k] + grid.shape[k] * grid.voxel for k in range(3))}}

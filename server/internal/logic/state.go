@@ -56,6 +56,8 @@ type Changes struct {
 	Panes   map[string]PaneState             `json:"panes,omitempty"`
 	Portals map[string]PortalState           `json:"portals,omitempty"`
 	Npcs    map[string]NpcState              `json:"npcs,omitempty"`
+	// Sets: the items that changed by index (all of them in a full state).
+	Sets map[string]map[int]SetItem `json:"sets,omitempty"`
 	// Personal panes, by the one player who sees each.
 	Personal map[uint32]map[string]PaneState `json:"personal,omitempty"`
 }
@@ -63,7 +65,7 @@ type Changes struct {
 // Empty reports whether nothing changed.
 func (c *Changes) Empty() bool {
 	return c == nil || len(c.Vars)+len(c.Players)+len(c.Gone)+len(c.States)+len(c.Timers)+len(c.Things)+
-		len(c.Lights)+len(c.Panes)+len(c.Portals)+len(c.Npcs)+len(c.Personal) == 0
+		len(c.Lights)+len(c.Panes)+len(c.Portals)+len(c.Npcs)+len(c.Sets)+len(c.Personal) == 0
 }
 
 // Effect is a one-off happening sent to one player (To) or everyone (To 0).
@@ -87,13 +89,14 @@ type dirty struct {
 	panes    map[string]bool
 	portals  map[string]bool
 	npcs     map[string]bool
+	sets     map[string]map[int]bool
 	personal map[uint32]map[string]bool
 }
 
 func newDirty() dirty {
 	return dirty{vars: map[int]bool{}, players: map[uint32]map[int]bool{}, states: map[int]bool{},
 		timers: map[int]bool{}, things: map[string]bool{}, lights: map[string]bool{}, panes: map[string]bool{},
-		portals: map[string]bool{}, npcs: map[string]bool{}, personal: map[uint32]map[string]bool{}}
+		portals: map[string]bool{}, npcs: map[string]bool{}, sets: map[string]map[int]bool{}, personal: map[uint32]map[string]bool{}}
 }
 
 func (d *dirty) player(id uint32, i int) {

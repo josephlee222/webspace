@@ -14,6 +14,8 @@ const PERSON_TAP_DP := 28.0
 var app: Node
 var logic: SpaceLogic
 var hud: InteractHud
+## A game's stat chips under the top bar (v0.3 M18.4).
+var stats: HudStats
 ## The panes (v0.2 M11-A): a tap that is not on an interactable may be on one.
 var panes: AppPanes
 
@@ -34,6 +36,12 @@ func build() -> void:
 	model.captured = func() -> bool: return app.mouse_look.captured
 	model.camera = func() -> Camera3D: return app.get_viewport().get_camera_3d()
 	(app.hud as HudLayout).register_above_thumb(hud.button)
+	stats = HudStats.new()
+	stats.model.attach(logic)
+	var layout := app.hud as HudLayout
+	layout.register(stats, HudLayout.Slot.STATS)
+	layout.compact_changed.connect(func(c: bool) -> void: stats.compact = c)
+	stats.compact = layout.compact
 	var mouse: MouseLook = app.mouse_look
 	mouse.click_world = _tap
 	mouse.click_aimed = func() -> bool:

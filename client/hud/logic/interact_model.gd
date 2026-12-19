@@ -103,8 +103,11 @@ func tap(at: Vector2, dp_scale: float) -> bool:
 func _screen_distance(cam: Camera3D, name: String, at: Vector2) -> float:
 	for node in logic.nodes_of(name):
 		for vi in _visuals(node):
-			if vi.is_visible_in_tree() and _screen_rect(cam, vi).has_point(at):
+			if vi.is_visible_in_tree() and _screen_rect(cam, vi.global_transform * vi.get_aabb()).has_point(at):
 				return 0.0
+	for box in logic.boxes_of(name):
+		if _screen_rect(cam, box).has_point(at):
+			return 0.0
 	var p := logic.position_of(name)
 	if cam.is_position_behind(p):
 		return INF
@@ -125,8 +128,7 @@ static func _visuals(node: Node) -> Array[VisualInstance3D]:
 	return out
 
 
-static func _screen_rect(cam: Camera3D, vi: VisualInstance3D) -> Rect2:
-	var box := vi.global_transform * vi.get_aabb()
+static func _screen_rect(cam: Camera3D, box: AABB) -> Rect2:
 	var rect := Rect2()
 	var first := true
 	for i in 8:

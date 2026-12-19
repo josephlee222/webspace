@@ -67,6 +67,7 @@ Each block is an object with one kind key:
 | `divider` | text (a template), or `""` | A line across; with text, the text sits in the middle of the line |
 | `badge` | the label (a template) | A small pill; `style` picks its colour (`plain` grey, `accent` the space's colour, `warning` amber; default accent) |
 | `icon` | an icon name, `size` (12 to 128 dp, default 24) | One of the app's icons, in the accent colour (below). A name the app doesn't have shows nothing |
+| `each` | a list binding, `as` (default `item`), `blocks` | The blocks once for each item of the list (or of an object's values), stacked; at most 32 items show ([Lists and conditions](#lists-and-conditions)) |
 
 ### Layout
 
@@ -80,6 +81,7 @@ Every block may also have these fields (v0.3). Sizes are spacing steps, never pi
 | `style` | `plain`, `card`, `accent`, `warning` | A surface behind the block in the app's colours (with `pad`, default `lg`, inside it). On a badge it is the badge's colour |
 | `gap` | a step | Rows and columns only: space between their children (default `lg`) |
 | `valign` | `top`, `center`, `bottom`, `fill` | Rows only: where the children sit up and down (default `fill`) |
+| `if` | a condition | The block shows only while the condition holds ([Lists and conditions](#lists-and-conditions)) |
 
 The steps are `none` 0, `xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 20, `xxl` 24, `p32` 32 and `p40` 40 dp. A wrong value is reported by `wsd validate` and ignored by the app (the block keeps its default).
 
@@ -103,8 +105,29 @@ Templates hold `{{path}}` and list, number and image fields name a path directly
 | `vars.x` | A room variable (not the `private` ones) |
 | `state.x` | A state machine's current state |
 | `me.x` | This visitor's own player variable |
+| `item`, `item.x` | Inside an `each` block: the item, or one of its fields (or the name given by `as`) |
 
 A binding is a path, never an expression: the room's rules do the sums and put the result in `data`. A value with no value yet shows as "–"; whole numbers show without ".0"; values filled into Markdown show as written (a name with `*` in it stays a name).
+
+### Lists and conditions
+
+Game panes (v0.3) list things and change with them: a player's plots, a shop's stock, the seeds in a basket.
+
+- **`each`** repeats its `blocks` for every item of a list binding. Inside, the item's name binds too: `{{item}}` is the item itself and `{{item.crop}}` one of its fields; `as` picks another name (`"as": "seed"`), so an `each` inside an `each` can reach both items. At most 32 items show, and the blocks inside count once towards the 64.
+- **`if`** on any block shows it only while a condition holds; **`enabled`** on a `button` or `choices` greys it out until one does.
+- A condition is a binding, or `!` and a binding: it holds when the value is `true`, a number other than 0, non-empty text, or a non-empty list or object. `"if": "!me.plots"` shows a block only while the visitor has no plots.
+
+```json
+{ "text": "No plots yet: buy one from Mabel", "if": "!me.plots" },
+{ "each": "me.plots", "as": "plot", "blocks": [
+  { "row": [
+    { "text": "**{{plot.crop}}**, ready in {{plot.left}}" },
+    { "button": "Harvest", "name": "harvest", "value": "{{plot.index}}", "enabled": "plot.ready" }
+  ], "valign": "center" }
+] }
+```
+
+As everywhere in panes, a condition is a path, not a sum: the rules work out `ready` or `left` and put them in the list.
 
 ## Showing, hiding and personal panes
 

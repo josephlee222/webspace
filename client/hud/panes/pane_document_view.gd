@@ -7,7 +7,11 @@ extends PanelContainer
 ## rows are rebuilt only when their count changes).
 ##
 ## `interactive` (the sheet): buttons and answers take taps, clicks and
-## keys (1-4 pick an answer). On the wall nothing takes input.
+## keys (1-4 pick an answer, PaneAnswers). On the wall nothing takes input.
+##
+## Game panes (v0.3 M18.5): an each block builds its blocks once per item
+## and again only when the list's length changes; a block's `if` hides it
+## and a button's `enabled` greys it, both on every refresh.
 
 ## A press the room can't hear: the owner shows why (a snackbar).
 signal note_requested(text: String)
@@ -19,18 +23,13 @@ const RING_DP := 72.0
 const RING_COMPACT_DP := 56.0  # in the sheet on a phone
 const IMAGE_DP := 120.0
 const PROGRESS_DP := 8.0
-const COLUMN_DP := 120.0
-const ANSWER_KEYS := [KEY_1, KEY_2, KEY_3, KEY_4]
 var model: PaneModel
 var interactive := false
 var content: VBoxContainer
 var _drawn: Variant = null  # the document the controls were built for
 var _updaters: Array[Callable] = []
 var _tickers: Array[Callable] = []
-## Answers picked here before the room says (choices without `selected`).
-var _picked := {}
-var _answer_blocks: Array[Dictionary] = []
-var _answer_grids: Array[GridContainer] = []
+var _answers: PaneAnswers
 
 
 static func make(m: PaneModel, interactive_ := false) -> PaneDocumentView:
@@ -38,6 +37,8 @@ static func make(m: PaneModel, interactive_ := false) -> PaneDocumentView:
 	v.model = m
 	v.interactive = interactive_
 	v.theme_type_variation = &"BarePanel" if interactive_ else &"PanePanel"
+	v._answers = PaneAnswers.new(m, interactive_, v._press)
+	v._answers.picked.connect(v.refresh)
 	return v
 
 
@@ -85,9 +86,7 @@ func _build() -> void:
 	_drawn = model.document
 	_updaters.clear()
 	_tickers.clear()
-	_answer_blocks.clear()
-	_answer_grids.clear()
-	_picked.clear()
+	_answers.clear()
 	for c in content.get_children():
 		c.queue_free()
 	if model.document.is_empty():
@@ -101,9 +100,9 @@ func _build() -> void:
 	var gap := PaneLayout.gap_style(model.document.get("gap", ""))
 	content.theme_type_variation = StringName(String(gap) + "VBox") if gap != &"" else &""
 	for block: Dictionary in model.blocks():
-		var c := _block(block)
+		var c := _laid(block)
 		if c:
-			content.add_child(PaneLayout.laid_out(block, c, false))
+			content.add_child(c)
 	built.emit()
 
 
@@ -117,10 +116,21 @@ func _heading_style() -> StringName:
 
 ## The first answers that can still be picked, or null.
 func open_choices() -> Control:
-	for at in _answer_blocks.size():
-		if not model.revealed(_answer_blocks[at]):
-			return _answer_grids[at]
-	return null
+	return _answers.open_grid()
+
+
+## `block` built and laid out (its pad, align, style), hidden while its
+## `if` is false; null for a block this app doesn't know.
+func _laid(block: Dictionary) -> Control:
+	var c := _block(block)
+	return _when(block, PaneLayout.laid_out(block, c, false)) if c else null
+
+
+func _when(block: Dictionary, c: Control) -> Control:
+	var condition := String(block.get("if", ""))
+	if condition != "":
+		_updaters.append(func() -> void: c.visible = model.truthy(condition))
+	return c
 
 
 func _block(block: Dictionary) -> Control:
@@ -148,10 +158,12 @@ func _block(block: Dictionary) -> Control:
 		"column":
 			var col := B.vbox(PaneLayout.gap_style(block.get("gap", "")))
 			for child: Dictionary in block.children:
-				var c := _block(child)
+				var c := _laid(child)
 				if c:
-					col.add_child(PaneLayout.laid_out(child, c, false))
+					col.add_child(c)
 			return col
+		"each":
+			return _each(block)
 		"button":
 			return _button(block)
 		"choices":
@@ -206,13 +218,57 @@ func _row(block: Dictionary) -> HBoxContainer:
 	for child: Dictionary in block.children:
 		var c := _block(child)
 		if c:
-			row.add_child(PaneLayout.place_in_row(child, c, rest, block.get("valign", "")))
+			row.add_child(_when(child, PaneLayout.place_in_row(child, c, rest, block.get("valign", ""))))
 	var left := PaneLayout.leftover_share(block.children)
 	if left > 0.0:
 		var room := B.spacer()
 		room.size_flags_stretch_ratio = left
 		row.add_child(room)
 	return row
+
+
+## The blocks once for each item of a list, the item's name bound while
+## they fill (PaneModel.enter). Built again only when the length changes.
+func _each(block: Dictionary) -> Control:
+	var box := B.named(B.vbox(PaneLayout.gap_style(model.document.get("gap", ""))), "Each")
+	var built: Array = []  # per item: [updaters, tickers]
+	var run := func(ticking: bool) -> void:
+		var items := model.each_items(block)
+		if not ticking and items.size() != built.size():
+			_build_items(box, block, items.size(), built)
+		for i in mini(items.size(), built.size()):
+			model.enter(block.name, items[i])
+			for f: Callable in built[i][1 if ticking else 0]:
+				f.call()
+			model.leave()
+	_updaters.append(run.bind(false))
+	if _ticks(block.children):
+		_tickers.append(run.bind(true))
+	return box
+
+
+func _build_items(box: Container, block: Dictionary, count: int, built: Array) -> void:
+	for c in box.get_children():
+		box.remove_child(c)
+		c.queue_free()
+	built.clear()
+	var outer := [_updaters, _tickers]
+	for i in count:
+		_updaters = [] as Array[Callable]
+		_tickers = [] as Array[Callable]
+		for child: Dictionary in block.children:
+			var c := _laid(child)
+			if c:
+				box.add_child(c)
+		built.append([_updaters, _tickers])
+	_updaters = outer[0]
+	_tickers = outer[1]
+
+
+## True when `blocks` hold something that moves by itself.
+static func _ticks(blocks: Array) -> bool:
+	return blocks.any(func(b: Dictionary) -> bool:
+		return b.kind in ["countdown", "slides"] or _ticks(b.children))
 
 
 ## A line across; with text, the text sits in the middle of it.
@@ -256,60 +312,20 @@ func _button(block: Dictionary) -> Button:
 	b.mouse_filter = Control.MOUSE_FILTER_STOP if interactive else Control.MOUSE_FILTER_IGNORE
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var value := {text = ""}
+	var enabled := String(block.get("enabled", ""))
 	_updaters.append(func() -> void:
 		b.text = model.fill(block.text)
+		b.disabled = not model.truthy(enabled)
 		value.text = model.fill(block.value))
 	b.pressed.connect(func() -> void: _press(block.name, value.text))
 	return b
 
 
 func _choices(block: Dictionary) -> Control:
-	var grid := B.grid(int(block.number))
-	grid.name = "Choices"
-	_answer_blocks.append(block)
-	_answer_grids.append(grid)
-	_updaters.append(_fill_choices.bind(grid, block, _answer_blocks.size() - 1))
+	var grid := _answers.grid_for(block)
+	var enabled := String(block.get("enabled", ""))
+	_updaters.append(func() -> void: _answers.fill(grid, block, model.truthy(enabled)))
 	return grid
-
-
-func _fill_choices(grid: GridContainer, block: Dictionary, at: int) -> void:
-	var items := model.choices(block)
-	var revealed := model.revealed(block)
-	var key: String = block.name
-	if grid.get_child_count() != items.size():
-		for c in grid.get_children():
-			c.free()
-		for i in items.size():
-			var b := ChoiceButton.make(i, "")
-			B.expand(b)
-			b.custom_minimum_size.x = Ui.dp(COLUMN_DP)
-			b.clickable = interactive
-			b.chosen.connect(_choose.bind(at))
-			grid.add_child(b)
-	# Until the room says what was picked, the pick made here shows.
-	var said := items.any(func(it: Dictionary) -> bool: return it.state != ChoiceButton.State.NORMAL)
-	for i in items.size():
-		var b := grid.get_child(i) as ChoiceButton
-		var item: Dictionary = items[i]
-		b.label.text = item.text
-		b.set_meta(&"value", item.value)
-		var st: ChoiceButton.State = item.state
-		if not said and _picked.get(key) == item.value:
-			st = ChoiceButton.State.CHOSEN
-		b.state = st
-		b.clickable = interactive and not revealed
-		b.key_hint = interactive and not revealed and InputMode.current != InputMode.Kind.TOUCH
-
-
-func _choose(i: int, at: int) -> void:
-	var grid := _answer_grids[at]
-	var block := _answer_blocks[at]
-	if i >= grid.get_child_count():
-		return
-	var value: String = grid.get_child(i).get_meta(&"value", "")
-	if _press(block.name, value):
-		_picked[String(block.name)] = value
-		refresh()
 
 
 func _press(button: String, value: String) -> bool:
@@ -327,11 +343,5 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var k := event as InputEventKey
 	if k == null or not k.pressed or k.echo or not is_visible_in_tree():
 		return
-	var i := ANSWER_KEYS.find(k.keycode)
-	if i < 0:
-		return
-	for at in _answer_blocks.size():
-		if not model.revealed(_answer_blocks[at]) and i < _answer_grids[at].get_child_count():
-			_choose(i, at)
-			get_viewport().set_input_as_handled()
-			return
+	if _answers.key(k.keycode):
+		get_viewport().set_input_as_handled()

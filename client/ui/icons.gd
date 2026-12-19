@@ -14,7 +14,7 @@ extends RefCounted
 const DIR := "res://ui/icons"
 const NAMES: Array[StringName] = [
 	&"app-window", &"armchair", &"bone", &"bot", &"box", &"check", &"chevron-down", &"chevron-left", &"chevron-right",
-	&"chevrons-up", &"circle-alert", &"circle-arrow-up", &"circle-check", &"circle-x", &"coins", &"download",
+	&"chevrons-up", &"circle-alert", &"circle-arrow-up", &"circle-check", &"circle-x", &"coins", &"copy", &"download",
 	&"droplets", &"ellipsis", &"external-link", &"eye", &"eye-off", &"file-text", &"file-warning", &"flag",
 	&"gamepad-2", &"hand", &"hard-drive", &"history", &"house", &"image", &"info", &"key-round", &"keyboard",
 	&"layout-grid", &"leaf", &"loader-circle", &"lock", &"lock-open", &"message-circle", &"message-square-off",

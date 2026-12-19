@@ -36,6 +36,7 @@ const STATES := {
 	"settings-storage": [&"settings_storage", PHONE, true],
 	"settings-sound": [&"settings_sound", PHONE, true],
 	"settings-identity": [&"settings_identity", PHONE, true],
+	"settings-identity-backed": [&"settings_identity_backed", PHONE, false],
 	"identity-phrase": [&"identity_phrase", PHONE, false],
 	"identity-restore": [&"identity_restore", PHONE, false],
 	"address-sheet": [&"address_sheet", PHONE, false],
@@ -55,6 +56,7 @@ const STATES := {
 	"space-menu-cutout": [&"space_menu_cutout", PHONE_SPACE, false],
 	"space-address-cutout": [&"space_address_cutout", PHONE_SPACE, false],
 	"space-site-panel": [&"space_site_panel", PHONE_SPACE, true],
+	"space-site-panel-room": [&"space_site_panel_room", PHONE_SPACE, true],
 	"shortcuts": [&"shortcuts", PHONE, true],
 	"space-settings": [&"space_settings", PHONE_SPACE, false],
 	"space-history": [&"space_history", PHONE_SPACE, false],
@@ -312,6 +314,16 @@ func settings_sound() -> Node:
 func settings_identity() -> Node:
 	var main := await _start()
 	_fixed_identity(main)
+	main.show_settings("identity")
+	await _frames(4)
+	return main
+
+
+## Backed up with the recovery phrase: the green status, Back up again.
+func settings_identity_backed() -> Node:
+	var main := await _start()
+	_fixed_identity(main)
+	(main.presence.identity as IdentityStore).mark_backed_up(IdentityStore.BACKUP_PHRASE)
 	main.show_settings("identity")
 	await _frames(4)
 	return main
@@ -577,6 +589,16 @@ func space_history() -> Node:
 func space_site_panel() -> Node:
 	var main := await _space()
 	main.commands.open_site_panel()
+	await _frames(6)
+	return main
+
+
+## A secure space in a room (device session 2): the server and room card
+## beside the address on a phone held sideways, stacked on desktop.
+func space_site_panel_room() -> Node:
+	var main := await _space()
+	Router.open(&"site", {anchor = main.shell.site_anchor(), url = "https://gallery.cat2.link/quiz#entrance",
+		in_room = true, people = 3})
 	await _frames(6)
 	return main
 

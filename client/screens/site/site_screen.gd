@@ -3,10 +3,20 @@ extends Screen
 ## The site panel (v0.2 M7.15, review D4): one place for what the
 ## address's lock knows. A Popover under the lock on larger screens, an
 ## action sheet on phones: the connection (with what it means), the
-## server, the room and who is in it, and the address to select and copy.
-## Back, Esc or a click outside closes it.
+## server and the room in one small card, and the address with a Copy
+## button. Back, Esc or a click outside closes it.
+##
+## Kept low so the world stays in view (device session 2, the user's pick
+## of the mockups): on a wide sheet (a phone held sideways) the card and
+## the address sit side by side, in a Split; on a narrow one they stack.
 ##
 ## Router.open(&"site", {anchor, url, file, failed, in_room, people}).
+
+## Below this width (dp) the card and the address stack: a phone's
+## sideways sheet (UiTokens' 640 dp at most, less its padding) fits both.
+const SPLIT_MIN_DP := 520.0
+## The desktop popover's width: room for "Connection is not secure".
+const POPOVER_DP := 420.0
 
 ## The open panel (tests).
 var popover: Popover
@@ -15,6 +25,9 @@ var detail: Label
 var server_row: ListRow
 var room_row: ListRow
 var address_field: TextField
+## The server and room card, and the card beside the address when wide.
+var facts: PanelContainer
+var split: Split
 var _anchor: Control
 var _from_popover := false
 
@@ -40,25 +53,40 @@ func present() -> void:
 	header.closed.connect(close)
 	var disc := IconDisc.of(m.icon(), m.tone(), UiTokens.MIN_TOUCH, UiTokens.SPACE_XL)
 	detail = B.named(Text.wrapped(m.detail(), &"MutedLabel"), "Detail")
-	server_row = B.named(B.data(ListRow.make(m.server(), "", &"hard-drive")), "Server")
-	server_row.clickable = false
-	server_row.visible = m.server() != ""
-	room_row = B.named(B.data(ListRow.make(m.room(), "", &"users")), "Room")
-	room_row.clickable = false
-	room_row.visible = m.room() != ""
+	server_row = _fact(m.server(), &"hard-drive", "Server", "Server")
+	room_row = _fact(m.room(), &"users", "Room", "Room")
+	facts = B.named(B.card(B.vbox(&"Flush", [server_row, room_row])), "Facts")
+	facts.visible = server_row.visible or room_row.visible
 	address_field = B.named(TextField.new(), "Address")
 	address_field.text = m.address()
 	address_field.read_only = true
 	address_field.edit.accessibility_name = "Address"
+	address_field.set_action(&"copy", tr("Copy address"), _copy)
 	B.data(address_field.edit)
-	var body := B.vbox(&"", [B.hbox(&"", [disc, B.expand(header)]), detail, server_row, room_row,
-		B.section("Address", [address_field])])
-	popover = Popover.make(body)
+	split = B.split(facts, B.section("Address", [address_field]))
+	split.min_dp = SPLIT_MIN_DP
+	var body := B.vbox(&"", [B.hbox(&"", [disc, B.expand(header)]), detail, split])
+	popover = Popover.make(body, POPOVER_DP)
 	popover.closed.connect(_on_popover_closed.bind(popover))
 	if is_instance_valid(_anchor) and _anchor.is_visible_in_tree():
 		popover.open_at(_anchor, self)
 	else:
 		popover.open(self)
+
+
+## One line of the card: what it says, with its kind ("Server") at the end.
+func _fact(text: String, icon_name: StringName, kind: String, node_name: String) -> ListRow:
+	var row := B.named(B.data(ListRow.make(text, "", icon_name)), node_name) as ListRow
+	row.clickable = false
+	row.add_trailing(Text.caption(kind))
+	row.visible = text != ""
+	return row
+
+
+## Puts the address on the clipboard and says so.
+func _copy() -> void:
+	DisplayServer.clipboard_set((model as SiteModel).address())
+	Toast.say(popover, tr("Address copied"))
 
 
 func conceal() -> void:

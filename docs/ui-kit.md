@@ -32,7 +32,9 @@ The parts every screen shares: the theme and UI size, icons, the kit controls in
 - Colours for code come from the theme's `Palette` type: `Ui.color(&"accent")`.
   Listen to `Ui.colors_changed` if you bake a colour into a node.
 - Type variations: buttons `FlatButton`, `AccentButton`, `DangerButton`,
-  `FlatDangerButton`, `TextButton`, `ChipButton`, `DashedButton`; labels
+  `FlatDangerButton`, `OutlineButton` (a second action beside an accent one,
+  or a row's action on a card), `OutlineDangerButton`, `TextButton`,
+  `ChipButton`, `DashedButton`; labels
   `HeadingLabel`, `TitleLabel`, `MutedLabel`, `CaptionLabel`, `DangerLabel`,
   `MonoLabel`, `OutlinedLabel`; fields `AddressEdit`, `ErrorEdit`; panels
   `Card`, `ChipCard`, `Sheet`, `DialogPanel`, `ActionSheet`, `MenuPanel`,
@@ -92,7 +94,7 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 | `ChoiceButton` | `ChoiceButton.make(index, text)`: answer A to D, each with its own colour (`choice_1..4`), shape and letter, so colour is never the only cue; `state` NORMAL, CHOSEN, RIGHT (tick, thicker ring), WRONG (cross), DIMMED; `chosen(index)`; `key_hint` shows 1 to 4 (the owner handles the keys) |
 | `Skeleton` | Pulsing placeholder while content loads (start page thumbnails); still with Reduce motion |
 | `EmptyState` | `EmptyState.make(&"history", "No spaces yet", "…", "Open the plaza")`: icon, title, line, optional action |
-| `Banner` | Inline message: `Banner.make(Banner.Kind.WARNING, text, "Retry now", dismissible)`; INFO, WARNING, ERROR (theme variations `Banner*`) |
+| `Banner` | Inline message: `Banner.make(Banner.Kind.WARNING, text, "Retry now", dismissible)`; INFO, WARNING, ERROR, SUCCESS (theme variations `Banner*`); `flat = true` inside a card (no shadow, `Banner*Flat`) |
 | `PersonChip` | Coloured initial plus name, `muted` icon and `speaking` ring; `PersonChip.color_for(key)` gives a stable colour per identity key |
 | `Badge` | `Badge.attach(button)`: count (99+) or `dot` at the top-right corner; `tone` (accent for news, text for a plain count) and `noun` ("3 new", "3 here") |
 | `TouchTooltip` | `TouchTooltip.attach(button)`: hold 500 ms on a touchscreen to see the tooltip (IconButton does this itself) |

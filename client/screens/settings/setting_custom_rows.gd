@@ -7,7 +7,7 @@ extends RefCounted
 
 
 ## Every builder (SettingsSchema `custom` values).
-const NAMES: Array[StringName] = [&"remap", &"identities", &"cache", &"history", &"version", &"licences", &"gallery"]
+const NAMES: Array[StringName] = [&"remap", &"identities", &"identity_lists", &"cache", &"history", &"version", &"licences", &"gallery"]
 
 
 static func has(custom: StringName) -> bool:
@@ -20,6 +20,8 @@ static func build(custom: StringName, screen: SettingsScreen, box: VBoxContainer
 			_remap(screen, box)
 		&"identities":
 			_identities(screen, box)
+		&"identity_lists":
+			box.add_child(screen.identity_card.lists)
 		&"cache":
 			_cache(screen, box)
 		&"history":

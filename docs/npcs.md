@@ -19,7 +19,7 @@ NPCs are characters that a space's rules walk around, turn, wave and voice (v0.3
 | Field | Meaning |
 | --- | --- |
 | key | The NPC's logic name: rules, `target` and `npc_at()` use it. It may not also be an interactable's name |
-| `name` | Shown over its head (up to 32 characters); default: the key |
+| `name` | Shown over its head (up to 32 characters); default: the key for a person, nothing for a creature (a `model` without a `name` has no name tag) |
 | `avatar` | A person: `builtin:<id>` (an avatar the app ships), or a `.vrm` or `.glb` file of the space. `wsd validate` checks a file against the shared-avatar budget |
 | `model` | A creature instead: a `.glb` of the space with `idle` and `walk` animations |
 | `at`, `yaw` | Where it starts, in metres, and which way it faces (degrees; 0 looks towards -Z) |

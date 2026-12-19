@@ -18,6 +18,12 @@ static func quiz_dir() -> String:
 	return repo_root().path_join("samples/quiz")
 
 
+## The farm game off the plaza (v0.3 M18-B); its logic.json and panes are
+## committed, its models and Mabel are generated.
+static func farm_dir() -> String:
+	return repo_root().path_join("samples/farm")
+
+
 ## The starter template (tools/build.py new-space), built from its voxel source.
 static func starter_glb() -> String:
 	return repo_root().path_join("samples/starter/scene.glb")

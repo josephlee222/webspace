@@ -1,0 +1,43 @@
+{
+  "format": "webspace/1",
+  "title": "Farm",
+  "description": "Sample game space: buy a plot, grow crops, sell them to Mabel, top the farmers' board",
+  "scene": {
+    "url": "scene.glb",
+    "sha256": "e86ec2c23e826a11ae289ceb2cee560f66aa747ca96cdb4fd133150954646b52",
+    "bytes": 3526872
+  },
+  "thumbnail": "thumbnail.png",
+  "logic": "logic.json",
+  "spawn": "gate",
+  "environment": {
+    "gravity": -9.81,
+    "sky_colors": {
+      "top": "#7fb2e8",
+      "horizon": "#fbe6cc",
+      "ground": "#93a383"
+    },
+    "sun": {
+      "yaw": -35,
+      "elevation": 50,
+      "color": "#fff0d8",
+      "energy": 1.1
+    },
+    "ambient": {
+      "color": "#d6e2ff",
+      "energy": 0.6
+    },
+    "edges": "crisp",
+    "skybox": {
+      "preset": "pastel",
+      "horizon": "hills",
+      "clouds": {
+        "cover": 0.35
+      },
+      "time": {
+        "hour": 10,
+        "cycle_minutes": 30
+      }
+    }
+  }
+}

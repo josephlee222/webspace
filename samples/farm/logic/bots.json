@@ -1,0 +1,63 @@
+{
+  "format": "webspace-bots/1",
+  "note": "loadbot -play: each bot buys a plot if one is free, plants, buys seeds and sells its basket to Mabel, again and again. Plot points stand 1.25 m east of each plot (plots grid in logic.json), stall points within Mabel's range.",
+  "start": [0, 0, 26.5],
+  "places": {
+    "plots": [
+      [-19.25, 0, -6.5],
+      [-16.75, 0, -6.5],
+      [-14.25, 0, -6.5],
+      [-11.75, 0, -6.5],
+      [-9.25, 0, -6.5],
+      [-6.75, 0, -6.5],
+      [-19.25, 0, -3.75],
+      [-16.75, 0, -3.75],
+      [-14.25, 0, -3.75],
+      [-11.75, 0, -3.75],
+      [-9.25, 0, -3.75],
+      [-6.75, 0, -3.75],
+      [-19.25, 0, -1.0],
+      [-16.75, 0, -1.0],
+      [-14.25, 0, -1.0],
+      [-11.75, 0, -1.0],
+      [-9.25, 0, -1.0],
+      [-6.75, 0, -1.0],
+      [-19.25, 0, 1.75],
+      [-16.75, 0, 1.75],
+      [-14.25, 0, 1.75],
+      [-11.75, 0, 1.75],
+      [-9.25, 0, 1.75],
+      [-6.75, 0, 1.75]
+    ],
+    "stall": [
+      [3, 0, 6.5],
+      [3, 0, 8],
+      [3, 0, 9.5],
+      [2.5, 0, 7.25],
+      [2.5, 0, 8.75]
+    ]
+  },
+  "steps": [
+    {"go": "plots", "run": true},
+    {"interact": "plots", "index": true},
+    {"wait": [0.5, 1.5]},
+    {"press": "plot", "button": "buy"},
+    {"wait": [0.3, 0.8]},
+    {"press": "plot", "button": "plant", "values": ["carrot", "carrot", "tomato"]},
+    {"wait": [0.3, 0.8]},
+    {"press": "plot", "button": "close"},
+    {"go": "stall"},
+    {"interact": "mabel"},
+    {"wait": [0.5, 1.0]},
+    {"press": "mabel_chat", "button": "go", "values": ["seeds"]},
+    {"wait": [0.5, 1.0]},
+    {"press": "mabel_chat", "button": "buy", "values": ["carrot", "carrot", "tomato"]},
+    {"wait": [0.5, 1.0]},
+    {"press": "mabel_chat", "button": "go", "values": ["sell"]},
+    {"wait": [0.5, 1.0]},
+    {"press": "mabel_chat", "button": "sell_all"},
+    {"wait": [0.3, 0.8]},
+    {"press": "mabel_chat", "button": "bye"},
+    {"wait": [1, 4]}
+  ]
+}

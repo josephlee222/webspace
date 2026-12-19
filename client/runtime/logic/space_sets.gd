@@ -112,6 +112,11 @@ func apply(s: String, st: Dictionary) -> void:
 	_label_wait = 0.0
 
 
+## True while a model is still being fetched or read.
+func loading() -> bool:
+	return not _loading.is_empty()
+
+
 func clear() -> void:
 	_gen += 1
 	_free_drawn()

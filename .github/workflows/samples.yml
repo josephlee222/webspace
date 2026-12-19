@@ -51,7 +51,7 @@ jobs:
         # Windows and Linux arm64 prove the generators are byte-identical
         # across OSes and chips (the committed space.json carries the
         # scene's sha256); hosting images generate the samples on the
-        # host's own chip. The validator, quiz bots and upload run once,
+        # host's own chip. The validator, quiz and farm bots and upload run once,
         # on Linux x64.
         os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025]
     steps:
@@ -85,7 +85,7 @@ jobs:
         working-directory: tools/gltf-validate
         run: |
           npm ci --no-audit --no-fund
-          node validate.mjs ../../samples/plaza/scene.glb ../../samples/gallery/scene.glb ../../samples/starter/scene.glb ../../samples/quiz/scene.glb ../../build/packed/*/scene.glb ../../client/avatar/models/avatar_*.glb
+          node validate.mjs ../../samples/plaza/scene.glb ../../samples/gallery/scene.glb ../../samples/starter/scene.glb ../../samples/quiz/scene.glb ../../samples/farm/scene.glb ../../samples/farm/npcs/hen.glb ../../samples/farm/npcs/mabel.vrm ../../samples/farm/sets/plots/*.glb ../../build/packed/*/scene.glb ../../client/avatar/models/avatar_*.glb
       # The quiz sample (v0.2 M11.10): 16 bots play a whole game (bot 0
       # starts it, everyone answers each question once), room CPU recorded.
       - name: Play a quiz game with 16 bots
@@ -108,9 +108,37 @@ jobs:
           "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8082/quiz -n 16 -quiz 1 -d 180s -area 7 \
             -pid "$(pgrep -f "build/wsd/wsd serve --config $RUNNER_TEMP/wsd-quiz.toml")" \
             -max-kbps 25 -min-hz 19 -max-cores 0.5 -max-logic-kbps 2 | tee -a "$GITHUB_STEP_SUMMARY"
+      # The farm sample (v0.3 M18.12): 50 bots follow its bots script
+      # (samples/farm/logic/bots.json: buy, plant, buy seeds, sell) for
+      # 5 minutes, saving to a store like a hosted server.
+      - name: Play the farm with 50 bots
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/wsd-farm.toml" <<EOT
+          listen = "127.0.0.1:8083"
+          data_dir = "$GITHUB_WORKSPACE/samples"
+          [realtime]
+          max_conns_per_ip = 200
+          [store]
+          path = "$RUNNER_TEMP/farm.db"
+          [[space]]
+          path = "/farm"
+          dir = "farm"
+          max_users = 64
+          EOT
+          GOMAXPROCS=2 build/wsd/wsd serve --config "$RUNNER_TEMP/wsd-farm.toml" > wsd-farm.log 2>&1 &
+          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8083/farm/space.json > /dev/null && break; sleep 0.5; done
+          "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8083/farm -n 50 -d 300s -ramp 20s \
+            -play samples/farm/logic/bots.json \
+            -pid "$(pgrep -f "build/wsd/wsd serve --config $RUNNER_TEMP/wsd-farm.toml")" \
+            -max-kbps 25 -min-hz 19 -max-cores 0.5 -max-logic-kbps 2 | tee -a "$GITHUB_STEP_SUMMARY"
+          if grep -q 'level=WARN' wsd-farm.log; then grep 'level=WARN' wsd-farm.log | head -20; echo "farm logic logged errors"; exit 1; fi
       - name: Server log
         if: always() && matrix.os == 'ubuntu-24.04'
-        run: tail -n 50 wsd-quiz.log || true
+        run: |
+          tail -n 50 wsd-quiz.log || true
+          tail -n 50 wsd-farm.log || true
       - name: Upload samples
         if: matrix.os == 'ubuntu-24.04'
         uses: actions/upload-artifact@v7
@@ -121,6 +149,7 @@ jobs:
             samples/gallery/
             samples/starter/
             samples/quiz/
+            samples/farm/
             build/packed/
           retention-days: 14
 
@@ -143,6 +172,8 @@ jobs:
           grep -q '"Plaza"' m.json
           curl -sf -o /dev/null http://127.0.0.1:8080/plaza/scene.glb
           curl -sf -H 'Accept: application/webspace+json' http://127.0.0.1:8080/gallery | grep -q '"Gallery"'
+          curl -sf -H 'Accept: application/webspace+json' http://127.0.0.1:8080/farm | grep -q '"Farm"'
+          curl -sf -o /dev/null http://127.0.0.1:8080/farm/npcs/mabel.vrm
           grep -q '"session": "/api/session"' m.json
           # The session API answers a challenge for a served space.
           curl -sf -X POST -d '{"space":"/plaza","key":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"}' \

@@ -32,7 +32,7 @@ func test_logic_file_reads_npcs_and_dialogue_panes() -> void:
 	assert_eq(g.speed, LogicDef.DEFAULT_NPC_SPEED)
 	assert_eq(g.prompt, "Talk")
 	assert_true(g.look_at_players)
-	assert_eq(d.npcs.hen.title, "hen", "the title defaults to its name")
+	assert_eq(d.npcs.hen.title, "", "a creature with no title has no name tag (v0.3 M18-B)")
 	assert_false(d.npcs.hen.visible)
 	assert_eq(d.panes.chat.style, "dialogue")
 	assert_eq(d.panes.chat.npc, "greeter")

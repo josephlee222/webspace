@@ -1,0 +1,177 @@
+{
+  "format": "webspace-logic/1",
+  "panes": {
+    "prices": {
+      "document": "panes/prices.json",
+      "visible": true
+    },
+    "top": {
+      "document": "panes/top.json",
+      "visible": true
+    },
+    "plot": {
+      "document": "panes/plot.json"
+    },
+    "mabel_chat": {
+      "document": "panes/mabel.json",
+      "style": "dialogue",
+      "npc": "mabel"
+    }
+  },
+  "sounds": {
+    "coin": {
+      "file": "sounds/coin.wav",
+      "volume": 0.7
+    },
+    "pop": {
+      "file": "sounds/pop.wav",
+      "volume": 0.7
+    }
+  },
+  "npcs": {
+    "mabel": {
+      "name": "Mabel",
+      "avatar": "npcs/mabel.vrm",
+      "at": [
+        5.25,
+        0.0,
+        8.0
+      ],
+      "yaw": 90.0,
+      "range": 3.0,
+      "notice": 5.0,
+      "prompt": "Talk",
+      "look_at_players": true
+    },
+    "hen_1": {
+      "model": "npcs/hen.glb",
+      "at": [
+        -14.0,
+        0.0,
+        -17.0
+      ],
+      "speed": 0.6
+    },
+    "hen_2": {
+      "model": "npcs/hen.glb",
+      "at": [
+        -12.0,
+        0.0,
+        -22.0
+      ],
+      "yaw": 90.0,
+      "speed": 0.6
+    },
+    "hen_3": {
+      "model": "npcs/hen.glb",
+      "at": [
+        -21.0,
+        0.0,
+        -16.5
+      ],
+      "yaw": 180.0,
+      "speed": 0.6
+    },
+    "hen_4": {
+      "model": "npcs/hen.glb",
+      "at": [
+        -11.5,
+        0.0,
+        -16.0
+      ],
+      "yaw": 270.0,
+      "speed": 0.6
+    }
+  },
+  "sets": {
+    "plots": {
+      "grid": {
+        "at": [
+          -20.5,
+          0.0,
+          -6.5
+        ],
+        "columns": 6,
+        "rows": 4,
+        "step": [
+          2.5,
+          2.75
+        ]
+      },
+      "models": {
+        "sign": "sets/plots/sign.glb",
+        "soil": "sets/plots/soil.glb",
+        "carrot_sprout": "sets/plots/carrot_sprout.glb",
+        "carrot_growing": "sets/plots/carrot_growing.glb",
+        "carrot_ripe": "sets/plots/carrot_ripe.glb",
+        "tomato_sprout": "sets/plots/tomato_sprout.glb",
+        "tomato_growing": "sets/plots/tomato_growing.glb",
+        "tomato_ripe": "sets/plots/tomato_ripe.glb",
+        "pumpkin_sprout": "sets/plots/pumpkin_sprout.glb",
+        "pumpkin_growing": "sets/plots/pumpkin_growing.glb",
+        "pumpkin_ripe": "sets/plots/pumpkin_ripe.glb",
+        "sunflower_sprout": "sets/plots/sunflower_sprout.glb",
+        "sunflower_growing": "sets/plots/sunflower_growing.glb",
+        "sunflower_ripe": "sets/plots/sunflower_ripe.glb"
+      },
+      "initial": "sign",
+      "labels": [
+        "For sale",
+        "For sale",
+        "For sale",
+        "For sale",
+        "For sale",
+        "For sale",
+        "For sale",
+        "For sale",
+        "For sale",
+        "For sale",
+        "For sale",
+        "For sale",
+        "For sale",
+        "For sale",
+        "For sale",
+        "For sale",
+        "For sale",
+        "For sale",
+        "For sale",
+        "For sale",
+        "For sale",
+        "For sale",
+        "For sale",
+        "For sale"
+      ],
+      "prompts": {
+        "sign": "Buy plot",
+        "soil": "Plant",
+        "carrot_sprout": "Look",
+        "carrot_growing": "Look",
+        "carrot_ripe": "Harvest",
+        "tomato_sprout": "Look",
+        "tomato_growing": "Look",
+        "tomato_ripe": "Harvest",
+        "pumpkin_sprout": "Look",
+        "pumpkin_growing": "Look",
+        "pumpkin_ripe": "Harvest",
+        "sunflower_sprout": "Look",
+        "sunflower_growing": "Look",
+        "sunflower_ripe": "Harvest"
+      },
+      "range": 1.6
+    }
+  },
+  "hud": [
+    {
+      "icon": "coins",
+      "label": "coins",
+      "value": "me.coins"
+    },
+    {
+      "icon": "leaf",
+      "label": "in basket",
+      "value": "me.in_basket"
+    }
+  ],
+  "min_app": "0.3.0",
+  "nav": "logic/nav.json"
+}

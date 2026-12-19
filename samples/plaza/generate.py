@@ -27,6 +27,7 @@ Layout (metres, glTF +Y up, the lobby spawn looks towards -Z):
             room; rules in logic/rules.json (written here), tried by
             logic/tests/fountain.json (wsd logic test); a pane on the notice
             board (v0.2 M11-A, panes/board.json) shows it and switches it too
+    farm:   a leafy portal in the south arch (v0.3 M18.13) to the farm sample
     greeter: Pip (an NPC, v0.3 M17.12) stands by the lobby spawn, waves at
             newcomers and, when talked to, offers in a dialogue pane
             (panes/greeter.json) to lead them to the gallery gate, then walks
@@ -36,7 +37,9 @@ Layout (metres, glTF +Y up, the lobby spawn looks towards -Z):
 Contracts other code relies on (keep them when editing the layout):
 
     spawns lobby (0,0,24), fountain (0,0,7.5), gallery_door (0,0,-24.5) yaw
-    180, in that order; portal gallery_gate -> ../gallery#entrance at z -27;
+    180, farm_gate (0,0,40.5), in that order; portal gallery_gate ->
+    ../gallery#entrance at z -27; portal farm_arch -> ../farm#gate in the
+    south arch (z 43.6, facing the plaza);
     a flat, clear walk along x = 0 from z 24 to z 8; a colonnade pillar at
     (20,0,0) and nothing else between x 20.5 and the first step at x 22;
     stairs from x 22 (12 steps, 0.25 m high, 0.5 m deep) to a terrace top at
@@ -159,6 +162,7 @@ class Plaza(SpaceScene):
         self._trees()
         self._bushes()
         self._gallery_gate()
+        self._farm_gate()
         self._crate()
         self._fountain_switch()
         self._greeter()
@@ -172,6 +176,8 @@ class Plaza(SpaceScene):
         self.spawn("fountain", "Fountain", (0, 0, 7.5))
         # Where people arrive from the gallery: in front of the gate, facing the plaza.
         self.spawn("gallery_door", "Gallery door", (0, 0, -24.5), yaw=180.0)
+        # Where people arrive from the farm: inside the south arch, facing the plaza.
+        self.spawn("farm_gate", "Farm gate", (0, 0, 40.5))
         # Cameras for `build.py shots` (pictures for pull requests).
         self.view("lobby", (0, 1.7, 27), (0, 1.5, 0))
         self.view("fountain", (6, 2.2, 12), (0, 1.0, 0))
@@ -182,6 +188,7 @@ class Plaza(SpaceScene):
         self.view("switch", (3.0, 1.9, 9.0), (1.4, 1.0, 5.0), fov=55)
         self.view("board", (-6.0, 1.8, 26.5), (-7.0, 1.7, 23.0), fov=50)
         self.view("gallery_gate", (2.5, 1.8, -20.5), (0, 1.8, -27.0), fov=55)
+        self.view("farm_gate", (2.5, 1.8, 36.5), (0, 1.9, 43.6), fov=60)
 
     # ground -----------------------------------------------------------------
     def _ground(self):
@@ -655,6 +662,16 @@ class Plaza(SpaceScene):
         self.link("gallery_gate", "../gallery#entrance", (0, 0, z), title="Gallery", size=(2.0, 3.0, 0.6),
                   style={"surface": "swirl", "particles": "sparkles", "color": "#b48cff", "arrive": "sparkle",
                          "sound": "chimes", "enter_sound": "whoosh", "transition": "warp"})
+
+    def _farm_gate(self):
+        # South: the arched gate in the perimeter wall (6 m clear, 4.2 m high
+        # at |x| = 2) holds a leafy portal to the farm sample (M18.13). Its
+        # front (+Z after yaw 180) faces the plaza; the farm's own gate
+        # matches it (same colour, particles and sound).
+        self.link("farm_arch", "../farm#gate", (0, 0, WORLD_HALF - 0.4), yaw=180.0, title="Farm",
+                  size=(4.0, 3.5, 0.6),
+                  style={"surface": "shimmer", "particles": "leaves", "color": "#8fd16a", "arrive": "ring",
+                         "sound": "wind", "enter_sound": "whoosh", "transition": "fade"})
 
     def _crate(self):
         # A crate with no OMI collider, only extras {"ws:collide": true}:

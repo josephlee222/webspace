@@ -83,7 +83,7 @@ jobs:
             # gallery. Only GUT scripts and helpers, the server, the bots
             # and samples the screens don't open are left out.
             if echo "$changed" | grep -vE '^client/tests/(test_[^/]*\.gd|helpers/|durations\.json)' \
-                | grep -qE "^(client/|proto/|samples/(plaza|quiz|gallery)/|tools/gltfgen/|$ci)"; then
+                | grep -qE "^(client/|proto/|samples/(plaza|quiz|gallery|farm)/|tools/gltfgen/|$ci)"; then
               echo "ui=true"; else echo "ui=false"; fi >> "$GITHUB_OUTPUT"
             # render: the sample space pictures (the spaces, their
             # generators, the loader, materials and shaders).

@@ -93,8 +93,8 @@ static func parse(text: String) -> LogicDef:
 	d.hud = d._hud(data.get("hud", []))
 	d.min_app = _text(data.get("min_app"), 16)
 	for name: String in d.npcs:
-		if d.npcs[name].title == "":
-			d.npcs[name].title = name
+		if d.npcs[name].title == "" and d.npcs[name].model == "":
+			d.npcs[name].title = name  # a person shows its key; an untitled creature shows no tag
 		if d.interactables.has(name):  # wsd refuses the file; keep the interactable
 			d.npcs.erase(name)
 			d.problems.append("npcs.%s: an interactable has the same name" % name)

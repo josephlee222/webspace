@@ -1,0 +1,169 @@
+{
+ "steps": [
+  {
+   "note": "Everything survives a restart; crops grow while the server is off"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -6.75,
+    0,
+    -6.5
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 5,
+   "who": "ada"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    3,
+    0,
+    8
+   ]
+  },
+  {
+   "interact": "mabel",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "go",
+   "value": "seeds",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "buy",
+   "value": "carrot",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "buy",
+   "value": "carrot",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "bye",
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -6.75,
+    0,
+    -6.5
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 5,
+   "who": "ada"
+  },
+  {
+   "press": "plot",
+   "button": "plant",
+   "value": "carrot",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "set_model('plots', 5)": "carrot_sprout"
+   }
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "expect": {
+    "player.coins": 20,
+    "player.seeds.carrot": 1,
+    "get(owner, '5') == player.key": true
+   },
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "set_model('plots', 5)": "carrot_sprout",
+    "saved.ada.coins": 20
+   }
+  },
+  {
+   "note": "The server is off for 4 minutes: the crop is ripe when it comes back"
+  },
+  {
+   "leave": "ada"
+  },
+  {
+   "clock": 240
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "expect": {
+    "set_model('plots', 5)": "carrot_ripe"
+   }
+  },
+  {
+   "move": "ada",
+   "to": [
+    -6.75,
+    0,
+    -6.5
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 5,
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.in_basket": 2,
+    "player.basket.carrot": 2
+   },
+   "who": "ada"
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "expect": {
+    "player.in_basket": 2,
+    "player.basket.carrot": 2
+   },
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "set_model('plots', 5)": "soil",
+    "saved.ada.in_basket": 2
+   }
+  }
+ ]
+}

@@ -1,0 +1,75 @@
+{
+ "steps": [
+  {
+   "note": "A new farmer gets 50 coins and no bonus; the field starts for sale"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "expect": {
+    "player.coins": 50,
+    "player.in_basket": 0,
+    "player.last_bonus_day == today()": true,
+    "sum(player.seeds)": 0
+   },
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "set_model('plots', 0)": "sign",
+    "set_model('plots', 23)": "sign"
+   }
+  },
+  {
+   "note": "Pressing a sign shows the plot pane; nothing is bought yet"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -6.75,
+    0,
+    -3.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 11,
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.coins": 50,
+    "player.at_plot": 11
+   },
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "set_model('plots', 11)": "sign"
+   }
+  },
+  {
+   "note": "Too far away: the press is refused"
+  },
+  {
+   "move": "ada",
+   "to": [
+    0,
+    0,
+    20
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 3,
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.at_plot": 11
+   },
+   "who": "ada"
+  }
+ ]
+}

@@ -1,0 +1,240 @@
+{
+ "steps": [
+  {
+   "note": "A second farmer can't touch the first one's plot"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "join": "bob"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -6.75,
+    0,
+    -3.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 11,
+   "who": "ada"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "ada"
+  },
+  {
+   "move": "bob",
+   "to": [
+    3,
+    0,
+    8
+   ]
+  },
+  {
+   "interact": "mabel",
+   "who": "bob"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "go",
+   "value": "seeds",
+   "who": "bob"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "buy",
+   "value": "carrot",
+   "who": "bob"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "bye",
+   "who": "bob"
+  },
+  {
+   "move": "bob",
+   "to": [
+    -6.75,
+    0,
+    -3.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 11,
+   "who": "bob"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "bob"
+  },
+  {
+   "press": "plot",
+   "button": "plant",
+   "value": "carrot",
+   "who": "bob"
+  },
+  {
+   "expect": {
+    "set_model('plots', 11)": "soil"
+   }
+  },
+  {
+   "expect": {
+    "player.coins": 45,
+    "player.seeds.carrot": 1
+   },
+   "who": "bob"
+  },
+  {
+   "expect": {
+    "player.coins": 30
+   },
+   "who": "ada"
+  },
+  {
+   "note": "Bob buys his own plot next door for 20: prices go by how many you own"
+  },
+  {
+   "move": "bob",
+   "to": [
+    -9.25,
+    0,
+    -3.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 10,
+   "who": "bob"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "bob"
+  },
+  {
+   "expect": {
+    "player.coins": 25
+   },
+   "who": "bob"
+  },
+  {
+   "expect": {
+    "set_model('plots', 10)": "soil"
+   }
+  },
+  {
+   "note": "Ada's second plot costs 60: refused with 30 coins"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -11.75,
+    0,
+    -3.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 9,
+   "who": "ada"
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "set_model('plots', 9)": "sign"
+   }
+  },
+  {
+   "expect": {
+    "player.coins": 30,
+    "count(owner, player.key)": 1
+   },
+   "who": "ada"
+  },
+  {
+   "note": "Ada can't harvest Bob's ripe crop"
+  },
+  {
+   "move": "bob",
+   "to": [
+    -9.25,
+    0,
+    -3.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 10,
+   "who": "bob"
+  },
+  {
+   "press": "plot",
+   "button": "plant",
+   "value": "carrot",
+   "who": "bob"
+  },
+  {
+   "wait": 180.2
+  },
+  {
+   "expect": {
+    "set_model('plots', 10)": "carrot_ripe"
+   }
+  },
+  {
+   "move": "ada",
+   "to": [
+    -9.25,
+    0,
+    -3.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 10,
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "set_model('plots', 10)": "carrot_ripe"
+   }
+  },
+  {
+   "expect": {
+    "player.in_basket": 0
+   },
+   "who": "ada"
+  },
+  {
+   "move": "bob",
+   "to": [
+    -9.25,
+    0,
+    -3.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 10,
+   "who": "bob"
+  },
+  {
+   "expect": {
+    "player.in_basket": 2
+   },
+   "who": "bob"
+  }
+ ]
+}

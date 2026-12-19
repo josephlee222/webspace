@@ -114,6 +114,11 @@ func reset() -> void:
 			(avatars[n] as NpcAvatar).set_shown(def.npcs[n].visible)
 
 
+## True while an NPC's model is still being fetched or read.
+func loading() -> bool:
+	return not _waiting.is_empty()
+
+
 func clear() -> void:
 	_gen += 1
 	_free_avatars()

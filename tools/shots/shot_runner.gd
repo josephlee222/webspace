@@ -80,7 +80,7 @@ func _run(views_path: String, folder: String) -> void:
 	for node in result.root.find_children("*", "Area3D", true, false):
 		if node is Portal:
 			PortalLook.dress(node, QualityManager.Tier.HIGH, false)  # styled portals (v0.3 M16)
-	_show_panes(folder, manifest, result.root)
+	await _show_logic(folder, manifest, result.root)
 	var camera := Camera3D.new()
 	root.add_child(camera)
 	camera.current = true
@@ -102,18 +102,37 @@ func _run(views_path: String, folder: String) -> void:
 	_tree.quit(0)
 
 
-## The space's panes (v0.2 M11-A) as logic.json starts them: documents
-## read from the folder, no room, so bindings are empty.
-func _show_panes(folder: String, manifest: Dictionary, scene: Node3D) -> void:
+## The space's logic as logic.json starts it, without a room: panes
+## (v0.2 M11-A; bindings are empty), prop sets (v0.3 M18) with their
+## starting models and labels, and NPCs standing where they start (v0.3
+## M17), their models read from the folder.
+func _show_logic(folder: String, manifest: Dictionary, scene: Node3D) -> void:
 	var logic_file := String(manifest.get("logic", ""))
 	if logic_file == "":
 		return
 	var def := LogicDef.parse(FileAccess.get_file_as_string(folder.path_join(logic_file)))
-	if def == null or def.panes.is_empty():
+	if def == null:
 		return
 	var logic := SpaceLogic.new()
 	root.add_child(logic)
+	# Files of the space stand in for the asset cache.
+	var file := func(url: String, _sha: String, _size: int, _prio: int, _origins: Array, _max: int) -> Dictionary:
+		return {ok = FileAccess.file_exists(url), path = url, pin = url.sha256_text()}
+	var in_folder := func(ref: String) -> String: return folder.path_join(ref)
+	logic.sets.root = scene
+	logic.sets.fetch = file
+	logic.sets.resolve = in_folder
+	logic.npcs.root = scene
+	logic.npcs.fetch = file
+	logic.npcs.resolve = in_folder
+	logic.npcs.clock = func() -> float: return 0.0
 	logic.use(def)
+	for i in 900:  # models load in the background; give them 15 s at most
+		if not logic.sets.loading() and not logic.npcs.loading():
+			break
+		await _tree.process_frame
+	if def.panes.is_empty():
+		return
 	var panes := SpacePanes.new()
 	root.add_child(panes)
 	panes.logic = logic

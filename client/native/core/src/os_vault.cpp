@@ -7,8 +7,9 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <wincrypt.h>
 #include <windows.h>
+// wincrypt.h needs windows.h first (CryptProtectData, DATA_BLOB).
+#include <wincrypt.h>
 #endif
 
 #include <limits>

@@ -73,8 +73,12 @@ const SKY_PRIORITY := 90  # just behind the scene: the sky colours show meanwhil
 
 ## Parent for space roots; defaults to this node.
 var space_parent: Node
-## Asset cache folder; empty = Platform.asset_cache_dir(). Set before _ready.
+## Asset cache folder; empty = default_cache_dir. Set before _ready.
 var cache_dir := ""
+## Every runtime's cache folder when its own is empty; empty =
+## Platform.asset_cache_dir(). The screen catalog points it at its run's
+## own folder, so pictures never show what this machine has downloaded.
+static var default_cache_dir := ""
 var state: State = State.IDLE
 var current_url := ""
 ## The scene file when the open space came from open_file (no URL).
@@ -131,7 +135,9 @@ func _ready() -> void:
 	_navigator = ClassDB.instantiate("SpaceNavigator")
 	_downloader = ClassDB.instantiate("AssetDownloader")
 	history = ClassDB.instantiate("NavigationHistory")
-	var dir := cache_dir if cache_dir != "" else Platform.asset_cache_dir()
+	var dir := cache_dir if cache_dir != "" else default_cache_dir
+	if dir == "":
+		dir = Platform.asset_cache_dir()
 	if not _downloader.open(dir, Platform.asset_cache_cap_mb()):
 		push_error("SpaceRuntime: cannot open the asset cache at %s" % dir)
 	_preview_nav = ClassDB.instantiate("SpaceNavigator")

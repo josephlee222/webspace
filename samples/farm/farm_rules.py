@@ -11,14 +11,19 @@ The field is FIELDS small fields of PER plots (plot i is field i // PER,
 place i % PER). A farmer claims a free field by its sign while they are in
 the farm; their crops are saved with them, not with a field, so they come
 back on whichever field they claim, grown for the time they were away. A
-field empties again when its farmer leaves.
+field empties again when its farmer has been gone for
+farm.keep_field_seconds (v0.3.1: a dropped connection or a quick trip to
+the plaza keeps it).
 
 State (all checks run in the room, never in the app):
 
-    claim, claim_names  field number -> farmer's player.id / name (this room)
+    claim, claim_names  field number -> farmer's player.id (-1 while they are
+                        away) / name (this room)
+    away                player.key -> the field they left (timer `release`)
     crop, ready         plot number -> crop id / unix time it is ripe, for
                         claimed fields (copied from the farmer when painted)
     coins, in_basket    the HUD chips (player variables everyone sees)
+    earned              coins earned from sales, ever: the Top farmers board
     owned               how many plots the farmer has bought (0 to PER)
     my_crop, my_ready   place in a field -> crop id / unix time it is ripe
     basket, seeds       crop id -> how many (private player variables)
@@ -46,6 +51,8 @@ FARM = json.loads((HERE / "logic" / "farm.json").read_text(encoding="utf-8"))
 STAGES = ("sprout", "growing", "ripe")
 START_COINS = 50
 HENS = ("hen_1", "hen_2", "hen_3", "hen_4")
+# How often the room looks for a new day (the bonus for farmers who stay).
+DAY_CHECK_SECONDS = 60
 FIELDS = 6
 PER = len(FARM["plot_prices"])  # plots in a field = the most one farmer can buy
 
@@ -117,8 +124,8 @@ def _paint(index: str) -> dict:
 
 
 def _release() -> list:
-    """Empties the field the current player holds (they left)."""
-    fi = "player.field"
+    """Empties field `releasing` (its farmer left and did not come back)."""
+    fi = "releasing"
     actions = [{"remove": "claim", "key": f"text({fi})"},
                {"remove": "claim_names", "key": f"text({fi})"},
                {"set_item": "fields", "index": fi, "model": "'free'", "label": "Free field"}]
@@ -133,9 +140,32 @@ def _release() -> list:
         {"each_player": [{"toast": "Field {{freed}} is free: press its sign to claim it", "to": "player.id"},
                          {"set_player": "waiting", "to": "false"}],
          "if": "player.waiting and player.field < 0"},
-        {"set_player": "field", "to": -1},
     ]
     return actions
+
+
+def _leave() -> list:
+    """The farmer leaves: their field waits keep_field_seconds for them
+    (at once without a key, which nobody could come back with)."""
+    return [{"if": "player.key != ''",
+             "then": [{"put": "away", "key": "player.key", "value": "player.field"},
+                      {"put": "claim", "key": "text(player.field)", "value": -1},
+                      {"start_timer": "release", "key": "player.key", "seconds": "data.farm.keep_field_seconds"}],
+             "else": [{"set": "releasing", "to": "player.field"}, *_release()]},
+            {"set_player": "field", "to": -1}]
+
+
+def _come_back() -> list:
+    """A farmer back within keep_field_seconds takes their field again."""
+    fi = "get(away, player.key, -1)"
+    return [{"if": "player.key != '' and has(away, player.key)", "then": [
+        {"stop_timer": "release", "key": "player.key"},
+        {"set_player": "field", "to": fi},
+        {"put": "claim", "key": f"text({fi})", "value": "player.id"},
+        {"put": "claim_names", "key": f"text({fi})", "value": "player.name"},
+        {"set_item": "fields", "index": fi, "model": "'taken'", "label": "{{player.name}}'s field"},
+        {"toast": "Welcome back! Field {{player.field + 1}} is still yours", "to": "player.id"},
+        {"remove": "away", "key": "player.key"}]}]
 
 
 def field_rules() -> list:
@@ -169,7 +199,11 @@ def field_rules() -> list:
                        "then": [{"toast": "You already farm field {{player.field + 1}}", "to": "player.id"}],
                        "else": [{"toast": "Someone just claimed this field", "to": "player.id"}, show_field()]}]}]},
         {"when": "pane.button", "pane": "field", "button": "close", "do": [{"hide_pane": "field", "to": "player.id"}]},
-        {"when": "player.leave", "if": "player.field >= 0", "do": _release()},
+        {"when": "player.leave", "if": "player.field >= 0", "do": _leave()},
+        {"when": "timer.done", "timer": "release", "do": [
+            {"set": "releasing", "to": "get(away, event.key, -1)"},
+            {"remove": "away", "key": "event.key"},
+            {"if": "releasing >= 0", "then": _release()}]},
     ]
 
 
@@ -190,7 +224,8 @@ def _plot_data() -> dict:
     with the plot they pressed, worked out in the room."""
     ripe = f"contains({MODEL}, '_ripe')"
     data = {
-        "title": f"'Plot ' + text({SLOT} + 1)",
+        "title": f"'Plot ' + text({SLOT} + 1) + ' · field ' + text({FIELD_OF} + 1)",
+        "more_empty": "player.owned - len(keys(player.my_crop)) - 1 > 0",
         "next": f"{SLOT} == player.owned",
         "later": f"{SLOT} > player.owned",
         "next_n": "player.owned + 1",
@@ -265,6 +300,18 @@ def _paint_rule() -> dict:
                                             "seconds": f"max(0.1, {left} - {half})"}]}]}]}]}]}]}
 
 
+def _plant_at(slot: int, crop: str) -> dict:
+    """Plants `crop` on place `slot` of the farmer's field when it is
+    bought, empty, and a seed is left (plant-all)."""
+    grow = f"data.crops[{crop}].grow"
+    return {"if": f"{slot} < player.owned and not has(player.my_crop, '{slot}') and get(player.seeds, {crop}, 0) > 0",
+            "then": [{"add_player": "seeds", "key": crop, "by": -1},
+                     {"put_player": "my_crop", "key": f"'{slot}'", "value": crop},
+                     {"put_player": "my_ready", "key": f"'{slot}'", "value": f"now() + {grow}"},
+                     _paint(f"player.field * {PER} + {slot}"),
+                     {"add": "planted", "by": 1}]}
+
+
 def plot_rules() -> list:
     buy = [
         {"add_player": "coins", "by": f"0 - {PRICE}"},
@@ -311,6 +358,15 @@ def plot_rules() -> list:
                    "and has(data.crops, event.value) and get(player.seeds, event.value, 0) > 0",
              "then": plant,
              "else": [{"toast": "Plant on an empty plot of your field, with a seed from Mabel", "to": "player.id"}]}]},
+        {"when": "pane.button", "pane": "plot", "button": "plant_all", "do": [
+            {"if": f"{MINE_PLOT} and has(data.crops, event.value) and get(player.seeds, event.value, 0) > 0",
+             "then": [{"set": "planted", "to": 0},
+                      *[_plant_at(s, "event.value") for s in range(PER)],
+                      {"sound": "pop", "to": "player.id"},
+                      {"hide_pane": "plot", "to": "player.id"},
+                      {"toast": "Planted {{planted}} × {{data.crops[event.value].name}}: ripe in "
+                                "{{time_text(data.crops[event.value].grow)}}", "to": "player.id"}],
+             "else": [{"toast": "Plant on an empty plot of your field, with a seed from Mabel", "to": "player.id"}]}]},
         {"when": "pane.button", "pane": "plot", "button": "close", "do": [{"hide_pane": "plot", "to": "player.id"}]},
         _paint_rule(),
         # Growing: sprout -> growing at half time -> ripe at `ready`.
@@ -331,17 +387,18 @@ def _shop_data() -> dict:
         "menu": "player.mabel_view == 'menu'",
         "seeds": "player.mabel_view == 'seeds'",
         "sell": "player.mabel_view == 'sell'",
-        "any_sell": "player.in_basket > 0",
+        "sell_list": "player.mabel_view == 'sell' and player.in_basket > 0",
+        "sell_empty": "player.mabel_view == 'sell' and player.in_basket == 0",
         "total": total,
+        "sold": "player.last_sale",
     }
     for c in CROPS:
         data.update({
             f"{c}_seed": f"data.crops.{c}.seed",
-            f"{c}_can": f"player.coins >= data.crops.{c}.seed",
+            f"{c}_need": f"max(0, data.crops.{c}.seed - player.coins)",
             f"{c}_held": f"player.seeds.{c}",
             f"{c}_basket": f"player.basket.{c}",
             f"{c}_value": f"player.basket.{c} * data.crops.{c}.price",
-            f"{c}_sell": f"player.basket.{c} > 0",
         })
     return data
 
@@ -361,19 +418,15 @@ def mabel_rules() -> list:
             show_shop()]},
         {"when": "pane.button", "pane": "mabel_chat", "button": "go",
          "if": f"contains(['menu', 'seeds', 'sell'], {v})",
-         "do": [{"set_player": "mabel_view", "to": v}, show_shop()]},
-        {"when": "pane.button", "pane": "mabel_chat", "button": "buy", "do": [
-            {"if": f"has(data.crops, {v}) and player.coins >= data.crops[{v}].seed",
-             "then": [{"add_player": "coins", "by": f"0 - data.crops[{v}].seed"},
-                      {"add_player": "seeds", "key": v, "by": 1},
-                      {"sound": "coin", "to": "player.id"},
-                      show_shop()],
-             "else": [{"toast": "You need {{data.crops[event.value].seed}} coins for that seed", "to": "player.id"}]}]},
+         "do": [{"set_player": "mabel_view", "to": v}, {"set_player": "last_sale", "to": 0}, show_shop()]},
+        *[_buy_rule(c) for c in CROPS],
         {"when": "pane.button", "pane": "mabel_chat", "button": "sell",
          "if": f"has(data.crops, {v}) and get(player.basket, {v}, 0) > 0", "do": [
              {"toast": f"Sold {{{{get(player.basket, {v})}}}} × {{{{data.crops[{v}].name}}}} for "
                        f"{{{{get(player.basket, {v}) * data.crops[{v}].price}}}} coins", "to": "player.id"},
              {"add_player": "coins", "by": f"get(player.basket, {v}) * data.crops[{v}].price"},
+             {"add_player": "earned", "by": f"get(player.basket, {v}) * data.crops[{v}].price"},
+             {"set_player": "last_sale", "to": f"get(player.basket, {v}) * data.crops[{v}].price"},
              {"add_player": "in_basket", "by": f"0 - get(player.basket, {v})"},
              {"put_player": "basket", "key": v, "value": 0},
              {"sound": "coin", "to": "player.id"},
@@ -381,16 +434,37 @@ def mabel_rules() -> list:
         {"when": "pane.button", "pane": "mabel_chat", "button": "sell_all", "if": "player.in_basket > 0", "do": [
             {"toast": f"Sold your basket for {{{{{total}}}}} coins", "to": "player.id"},
             {"add_player": "coins", "by": total},
+            {"add_player": "earned", "by": total},
+            {"set_player": "last_sale", "to": total},
             *[{"put_player": "basket", "key": f"'{c}'", "value": 0} for c in CROPS],
             {"set_player": "in_basket", "to": 0},
             {"sound": "coin", "to": "player.id"},
             {"npc_gesture": "mabel", "name": "clap"},
             show_shop()]},
-        {"when": "pane.button", "pane": "mabel_chat", "button": "bye", "do": [
+        # Bye, or the visitor closing the conversation (the app sends close).
+        *[{"when": "pane.button", "pane": "mabel_chat", "button": b, "do": [
             {"hide_pane": "mabel_chat", "to": "player.id"},
             {"npc_gesture": "mabel", "name": "wave"},
-            {"npc_say": "mabel", "text": "Happy farming, {{player.name}}!"}]},
+            {"npc_say": "mabel", "text": "Happy farming, {{player.name}}!"}]} for b in ("bye", "close")],
     ]
+
+
+def _buy_rule(c: str) -> dict:
+    """Buying seeds of crop `c`: as many as the stepper says (1 when an
+    app without steppers sends none), or as many as the coins cover."""
+    seed = f"data.crops.{c}.seed"
+    want = "min(9, max(1, floor(number(event.value, 1))))"
+    n = f"min({want}, floor(player.coins / {seed}))"
+    return {"when": "pane.button", "pane": "mabel_chat", "button": f"buy_{c}", "do": [
+        {"if": f"{n} >= 1",
+         "then": [{"if": f"{n} < {want}",
+                   "then": [{"toast": f"Your coins cover {{{{{n}}}}} × {CROPS[c]['name']}", "to": "player.id"}]},
+                  {"add_player": "seeds", "key": f"'{c}'", "by": n},
+                  {"add_player": "coins", "by": f"0 - {n} * {seed}"},
+                  {"sound": "coin", "to": "player.id"},
+                  show_shop()],
+         "else": [{"toast": f"You need {{{{{seed}}}}} coins for a {CROPS[c]['name'].lower()} seed",
+                   "to": "player.id"}]}]}
 
 
 # --- arriving, boards, hens -----------------------------------------------------
@@ -404,10 +478,16 @@ def visit_rules() -> list:
     return [
         {"when": "room.start", "do": [
             {"set_pane": "prices", "data": board},
-            {"set_pane": "top", "data": {"top": "saved_ranking('coins', 10)"}},
+            {"set_pane": "top", "data": {"top": "saved_ranking('earned', 10)"}},
+            {"start_timer": "day", "seconds": DAY_CHECK_SECONDS},
             *[{"npc_wander": h, "radius": 3.5} for h in HENS]]},
         {"when": "player.join", "do": [
             {"set_player": "field", "to": -1},
+            # Coins earned (v0.3.1): farmers from before it start at their coins.
+            {"if": "player.earned < 0", "then": [
+                {"if": "event.first", "then": [{"set_player": "earned", "to": 0}],
+                 "else": [{"set_player": "earned", "to": "player.coins"}]}]},
+            *_come_back(),
             {"if": "event.first",
              "then": [{"set_player": "last_bonus_day", "to": "today()"},
                       {"toast": "Welcome to the farm! Here are {{player.coins}} coins: claim a free field by its "
@@ -417,14 +497,22 @@ def visit_rules() -> list:
                                 {"set_player": "last_bonus_day", "to": "today()"},
                                 {"toast": "Welcome back! Daily bonus: {{data.farm.daily_bonus}} coins",
                                  "to": "player.id"}]},
-                      {"if": "len(keys(player.my_crop)) > 0",
+                      {"if": "len(keys(player.my_crop)) > 0 and player.field < 0",
                        "then": [{"toast": "Claim a free field by its sign and your crops come back",
                                  "to": "player.id"}]}]}]},
-        # The Top farmers board, at most every 5 seconds.
-        {"when": "var.changed", "var": "coins", "if": "not timer.running('board')",
+        # The daily bonus for farmers who are here when the day turns.
+        {"when": "timer.done", "timer": "day", "do": [
+            {"each_player": [
+                {"add_player": "coins", "by": "data.farm.daily_bonus"},
+                {"set_player": "last_bonus_day", "to": "today()"},
+                {"toast": "A new day on the farm! Daily bonus: {{data.farm.daily_bonus}} coins", "to": "player.id"}],
+             "if": "player.last_bonus_day != today()"},
+            {"start_timer": "day", "seconds": DAY_CHECK_SECONDS}]},
+        # The Top farmers board (coins earned), at most every 5 seconds.
+        {"when": "var.changed", "var": "earned", "if": "not timer.running('board')",
          "do": [{"start_timer": "board", "seconds": 5}]},
         {"when": "timer.done", "timer": "board",
-         "do": [{"set_pane": "top", "data": {"top": "saved_ranking('coins', 10)"}}]},
+         "do": [{"set_pane": "top", "data": {"top": "saved_ranking('earned', 10)"}}]},
     ]
 
 
@@ -434,13 +522,17 @@ def rules() -> dict:
         "format": "webspace-rules/1",
         "time_zone": "Asia/Singapore",
         "data": {"crops": "crops.json", "farm": "farm.json"},
-        "private": {"claim": {}, "claim_names": {}, "crop": {}, "ready": {}, "freed": 0},
+        "private": {"claim": {}, "claim_names": {}, "crop": {}, "ready": {}, "freed": 0, "away": {},
+                    "releasing": -1, "planted": 0},
         "player_vars": {"coins": START_COINS, "in_basket": 0},
         "private_player_vars": {"basket": dict(zero), "seeds": dict(zero), "last_bonus_day": -1, "owned": 0,
                                 "my_crop": {}, "my_ready": {}, "field": -1, "at_field": 0, "waiting": False,
-                                "at_plot": 0, "mabel_view": "menu", "met_mabel": False},
-        "timers": ["grow", "board"],
-        "saved": ["coins", "in_basket", "basket", "seeds", "last_bonus_day", "owned", "my_crop", "my_ready"],
+                                "at_plot": 0, "mabel_view": "menu", "met_mabel": False, "earned": -1,
+                                "last_sale": 0},
+        "keep_players_seconds": FARM["keep_field_seconds"],
+        "timers": ["grow", "board", "release", "day"],
+        "saved": ["coins", "in_basket", "basket", "seeds", "last_bonus_day", "owned", "my_crop", "my_ready",
+                  "earned"],
         "rules": visit_rules() + field_rules() + plot_rules() + mabel_rules(),
     }
 
@@ -453,8 +545,9 @@ ICONS = {"carrot": "sprout", "tomato": "leaf", "pumpkin": "leaf", "sunflower": "
 def plot_pane() -> dict:
     """The farmer's own sheet for a plot of their field."""
     plant_rows = [{"row": [
-        {"text": f"**{crop['name']}** (you have {{{{data.{c}_held}}}})"},
-        {"button": "Plant", "name": "plant", "value": c, "enabled": f"data.{c}_has", "align": "end"}],
+        {"text": f"**{crop['name']}**  \nseeds: {{{{data.{c}_held}}}}", "width": 0.4},
+        {"button": "Plant all", "name": "plant_all", "value": c, "style": "plain", "if": "data.more_empty"},
+        {"button": "Plant", "name": "plant", "value": c, "style": "accent", "enabled": f"data.{c}_has"}],
         "valign": "center", "if": f"data.{c}_has"} for c, crop in CROPS.items()]
     return {
         "format": "webspace-pane/1",
@@ -462,9 +555,9 @@ def plot_pane() -> dict:
         "gap": "md",
         "blocks": [
             {"column": [
-                {"heading": "Not yours yet"},
-                {"text": "Buy this plot to grow crops here. Each plot costs more than the last, and they come "
-                         "with you to any field you claim."},
+                {"heading": "Buy this plot for {{data.price}} coins"},
+                {"text": "Each plot costs more than the last, and your plots come with you to any field you "
+                         "claim."},
                 {"row": [{"icon": "coins", "size": 24}, {"badge": "{{data.price}} coins", "style": "plain"},
                          {"button": "Buy plot", "name": "buy", "enabled": "data.can_buy", "align": "end"}],
                  "valign": "center"},
@@ -472,17 +565,18 @@ def plot_pane() -> dict:
             ], "if": "data.next"},
             {"text": "Buy plot {{data.next_n}} of this field first.", "if": "data.later"},
             {"column": [
-                {"heading": "Your plot"},
-                {"text": "Pick a seed to plant:", "if": "!data.no_seeds"},
+                {"heading": "Empty and yours"},
+                {"text": "Pick a seed to plant. **Plant all** fills every empty plot of yours here.",
+                 "if": "data.more_empty"},
+                {"text": "Pick a seed to plant:", "if": "!data.more_empty"},
                 *plant_rows,
-                {"text": "You have no seeds yet: Mabel at the stall sells them.", "if": "data.no_seeds"},
+                {"text": "You have no seeds: Mabel at the stall sells them.", "if": "data.no_seeds"},
             ], "if": "data.plant"},
             {"column": [
                 {"row": [{"icon": "timer", "size": 24}, {"heading": "{{data.crop}}: ripe in {{data.left}}"}],
                  "valign": "center"},
                 {"text": "Crops keep growing while you are away, and come back with you."},
             ], "if": "data.growing"},
-            {"row": [{"button": "Close", "name": "close", "align": "end", "style": "plain"}]},
         ],
     }
 
@@ -506,13 +600,11 @@ def field_pane() -> dict:
                          "were away.", "if": "data.crops"},
                 {"text": "This field is free. Claim it to farm here while you visit.", "if": "data.no_crops"},
                 {"column": rows, "style": "card", "gap": "sm", "if": "data.crops"},
-                {"text": "It stays yours until you leave the farm."},
-                {"button": "Claim this field", "name": "claim", "align": "fill"},
+                {"text": "It stays yours while you farm here, and for a few minutes after you leave."},
             ], "if": "data.can_claim"},
-            {"column": [
-                {"text": "This is your field. It stays yours until you leave the farm."},
-                {"row": [{"button": "Close", "name": "close", "align": "end", "style": "plain"}]},
-            ], "if": "data.mine"},
+            {"button": "Claim this field", "name": "claim", "align": "fill", "pin": "bottom", "if": "data.can_claim"},
+            {"text": "This is your field. It stays yours while you farm here, and for a few minutes after you "
+                     "leave.", "if": "data.mine"},
             {"column": [
                 {"text": "This is {{data.owner}}'s field.", "if": "data.other"},
                 {"text": "You farm field {{data.my_n}}. Fields belong to one farmer at a time.",
@@ -524,22 +616,30 @@ def field_pane() -> dict:
                     {"row": [{"icon": "timer", "size": 20},
                              {"text": "You'll get a notice when a field is free."}], "valign": "center", "gap": "sm"},
                 ], "if": "data.all_taken"},
-                {"row": [{"button": "Close", "name": "close", "align": "end", "style": "plain"}]},
             ], "if": "data.look"},
         ],
     }
 
 
 def mabel_pane() -> dict:
+    """Mabel's stall (a dialogue): seeds by the handful, crops to sell. The
+    view's buttons are pinned under the list, so they never scroll away."""
     seed_rows = [{"row": [
-        {"column": [{"text": f"**{crop['name']}** · {{{{data.{c}_seed}}}} coins"},
-                    {"text": f"You have {{{{data.{c}_held}}}}"}], "gap": "none"},
-        {"button": "Buy", "name": "buy", "value": c, "enabled": f"data.{c}_can", "align": "end"}],
+        {"text": f"**{crop['name']}**  \n{{{{data.{c}_seed}}}} coins · you have {{{{data.{c}_held}}}}",
+         "width": 0.6},
+        {"stepper": c, "min": 1, "max": 9, "if": f"!data.{c}_need"},
+        {"button": "Buy", "name": f"buy_{c}", "value": f"{{{{input.{c}}}}}", "if": f"!data.{c}_need"},
+        {"text": f"Need {{{{data.{c}_need}}}} more", "align": "end", "width": 0.4, "if": f"data.{c}_need"}],
         "valign": "center"} for c, crop in CROPS.items()]
     sell_rows = [{"row": [
         {"text": f"**{crop['name']}** × {{{{data.{c}_basket}}}} · {{{{data.{c}_value}}}} coins"},
-        {"button": "Sell", "name": "sell", "value": c, "enabled": f"data.{c}_sell", "align": "end"}],
-        "valign": "center", "if": f"data.{c}_sell"} for c, crop in CROPS.items()]
+        {"button": "Sell", "name": "sell", "value": c, "align": "end"}],
+        "valign": "center", "if": f"data.{c}_basket"} for c, crop in CROPS.items()]
+
+    def plain(label: str, name: str, value: str = "") -> dict:
+        b = {"button": label, "name": name, "style": "plain"}
+        return {**b, "value": value} if value else b
+
     return {
         "format": "webspace-pane/1",
         "gap": "md",
@@ -547,23 +647,26 @@ def mabel_pane() -> dict:
             {"column": [
                 {"text": "Hello, dear! Fresh seeds today, and I'll buy whatever you grow. What can I do for you?"},
                 {"row": [{"button": "Buy seeds", "name": "go", "value": "seeds"},
-                         {"button": "Sell crops", "name": "go", "value": "sell"},
-                         {"button": "Bye", "name": "bye"}], "gap": "sm"},
+                         plain("Sell crops", "go", "sell"), plain("Bye", "bye")], "gap": "sm"},
             ], "if": "data.menu"},
             {"column": [
                 {"text": "Plant them on your own plot. You have {{me.coins}} coins."},
                 *seed_rows,
-                {"row": [{"button": "Back", "name": "go", "value": "menu", "style": "plain"}, {"button": "Bye", "name": "bye"}],
-                 "gap": "sm"},
             ], "if": "data.seeds"},
+            {"row": [plain("Back", "go", "menu"), plain("Sell crops", "go", "sell"), plain("Bye", "bye")],
+             "gap": "sm", "pin": "bottom", "if": "data.seeds"},
             {"column": [
-                {"text": "Let's see that basket!", "if": "data.any_sell"},
-                {"text": "Your basket is empty. Harvest a ripe plot, then come back.", "if": "!data.any_sell"},
+                {"text": "Let's see that basket!"},
                 *sell_rows,
-                {"row": [{"button": "Sell all for {{data.total}} coins", "name": "sell_all",
-                          "enabled": "data.any_sell"},
-                         {"button": "Back", "name": "go", "value": "menu", "style": "plain"}], "gap": "sm"},
-            ], "if": "data.sell"},
+                {"button": "Sell all for {{data.total}} coins", "name": "sell_all", "align": "fill"},
+            ], "if": "data.sell_list"},
+            {"column": [
+                {"heading": "Sold! +{{data.sold}} coins", "align": "center", "if": "data.sold"},
+                {"text": "Nothing left to sell. Harvest a ripe plot, then come back.", "align": "center"},
+                {"button": "Buy seeds", "name": "go", "value": "seeds", "align": "center"},
+            ], "if": "data.sell_empty"},
+            {"row": [plain("Back", "go", "menu"), plain("Bye", "bye")], "gap": "sm", "pin": "bottom",
+             "if": "data.sell"},
         ],
     }
 
@@ -595,6 +698,7 @@ def top_pane() -> dict:
         "title": "Top farmers",
         "gap": "sm",
         "blocks": [
+            {"text": "Coins earned from sales.", "if": "data.top"},
             {"text": "No farmers yet. Be the first!", "if": "!data.top"},
             {"each": "data.top", "as": "f", "blocks": [
                 {"row": [{"text": "{{f.place}}. {{f.name}}", "width": 0.7},

@@ -76,6 +76,7 @@ const STATES := {
 	"space-farm-plot": [&"space_farm_plot", PHONE_SPACE, true],
 	"space-farm-field": [&"space_farm_field", PHONE_SPACE, true],
 	"space-farm-mabel": [&"space_farm_mabel", PHONE_SPACE, true],
+	"space-farm-sell-empty": [&"space_farm_sell_empty", PHONE_SPACE, true],
 	"avatar-import-done": [&"avatar_import_done", PHONE, true],
 	"avatar-import-refused": [&"avatar_import_refused", PHONE, true],
 }
@@ -872,7 +873,7 @@ func space_game_kit() -> Node:
 ## v0.3 M18-B: the farm sample's own logic.json and panes (samples/farm),
 ## its HUD chips and the data its rules would send. Mabel's portrait comes
 ## from npcs/mabel.vrm, which `build.py screens` generates first.
-func _farm(personal: Dictionary, npcs := {}) -> Node:
+func _farm(personal: Dictionary, npcs := {}, coins := 86) -> Node:
 	var main := await _space()
 	var logic: SpaceLogic = main.effects.logic
 	logic.presence.state = "joined"  # held: no room runs in the catalog
@@ -893,7 +894,7 @@ func _farm(personal: Dictionary, npcs := {}) -> Node:
 	InputMode.current = InputMode.Kind.TOUCH if Ui.is_compact(main.get_viewport()) else InputMode.Kind.MOUSE
 	logic.handle({
 		type = "logic", full = true, npcs = npcs, personal = personal,
-		players = {logic.presence.your_id: {coins = 86.0, in_basket = 4.0}},
+		players = {logic.presence.your_id: {coins = float(coins), in_basket = 4.0 if coins == 86 else 0.0}},
 	})
 	for i in 300:  # Mabel's portrait renders from her model
 		if not logic.npcs.loading():
@@ -905,8 +906,9 @@ func _farm(personal: Dictionary, npcs := {}) -> Node:
 
 ## A plot of your field, bare, with seeds to plant.
 func space_farm_plot() -> Node:
-	var data := {title = "Plot 2", next = false, later = false, next_n = 3, price = 150, can_buy = false,
-		poor = false, plant = true, growing = false, ripe = false, no_seeds = false, crop = "Carrot", left = ""}
+	var data := {title = "Plot 1 · field 3", next = false, later = false, next_n = 3, price = 150, can_buy = false,
+		poor = false, plant = true, growing = false, ripe = false, no_seeds = false, crop = "Carrot", left = "",
+		more_empty = true}
 	for crop: String in ["carrot", "tomato", "pumpkin", "sunflower"]:
 		var held: int = {carrot = 3, tomato = 1}.get(crop, 0)
 		data[crop + "_held"] = held
@@ -923,19 +925,30 @@ func space_farm_field() -> Node:
 	return await _farm({field = {visible = true, data = data}})
 
 
-## Mabel's dialogue, on the seeds page.
+## Mabel's dialogue, on the seeds page (v0.3.1: steppers, "Need 40 more",
+## buttons pinned under the list).
 func space_farm_mabel() -> Node:
+	return await _mabel({seeds = true}, 20, 4)
+
+
+## Mabel's sell page after selling everything (v0.3.1 board SellEmpty).
+func space_farm_sell_empty() -> Node:
+	return await _mabel({sell = true, sell_empty = true, sold = 12}, 32, 0)
+
+
+func _mabel(view: Dictionary, coins: int, carrots: int) -> Node:
 	var seeds := {carrot = 5, tomato = 12, pumpkin = 30, sunflower = 60}
-	var data := {menu = false, seeds = true, sell = false, any_sell = true, total = 24}
+	var data := {menu = false, seeds = false, sell = false, sell_list = false, sell_empty = false, total = 6 * carrots,
+		sold = 0}
+	data.merge(view, true)
 	for crop: String in seeds:
 		data[crop + "_seed"] = seeds[crop]
-		data[crop + "_can"] = 86 >= seeds[crop]
+		data[crop + "_need"] = maxi(0, seeds[crop] - coins)
 		data[crop + "_held"] = {carrot = 3, tomato = 1}.get(crop, 0)
-		data[crop + "_basket"] = 4 if crop == "carrot" else 0
-		data[crop + "_value"] = 24 if crop == "carrot" else 0
-		data[crop + "_sell"] = crop == "carrot"
+		data[crop + "_basket"] = carrots if crop == "carrot" else 0
+		data[crop + "_value"] = 6 * carrots if crop == "carrot" else 0
 	return await _farm({mabel_chat = {visible = true, data = data}},
-		{mabel = {visible = true, position = Vector3(5.25, 0, 8), yaw = 90.0, gesture = ""}})
+		{mabel = {visible = true, position = Vector3(5.25, 0, 8), yaw = 90.0, gesture = ""}}, coins)
 
 
 func avatar_import_done() -> Node:

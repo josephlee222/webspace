@@ -71,14 +71,8 @@
   },
   {
    "press": "mabel_chat",
-   "button": "buy",
-   "value": "carrot",
-   "who": "ada"
-  },
-  {
-   "press": "mabel_chat",
-   "button": "buy",
-   "value": "carrot",
+   "button": "buy_carrot",
+   "value": "2",
    "who": "ada"
   },
   {
@@ -115,13 +109,13 @@
    }
   },
   {
-   "note": "Leaving frees the field"
+   "note": "Leaving frees the field once it has waited 3 minutes"
   },
   {
    "leave": "ada"
   },
   {
-   "wait": 0.2
+   "wait": 180.2
   },
   {
    "expect": {
@@ -144,10 +138,7 @@
    "who": "ada"
   },
   {
-   "note": "A minute later on another field: still a sprout, then it grows on"
-  },
-  {
-   "wait": 60
+   "note": "A field claimed at once: ripe, since it grew while she was away"
   },
   {
    "move": "ada",
@@ -172,17 +163,12 @@
   },
   {
    "expect": {
-    "set_model('plots', 16)": "carrot_sprout",
+    "set_model('plots', 16)": "carrot_ripe",
     "set_model('plots', 17)": "locked"
    }
   },
   {
-   "wait": 30.2
-  },
-  {
-   "expect": {
-    "set_model('plots', 16)": "carrot_growing"
-   }
+   "note": "A restart: fields are free again, saved crops are not lost"
   },
   {
    "note": "A restart: fields are free again, saved crops are not lost"

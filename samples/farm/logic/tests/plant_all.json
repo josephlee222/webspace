@@ -1,0 +1,301 @@
+{
+ "steps": [
+  {
+   "note": "Seven days of bonuses (paid while she stays, at the day's turn) buy two plots"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -8.25,
+    0.0,
+    -4.0
+   ]
+  },
+  {
+   "interact": "fields",
+   "index": 0,
+   "who": "ada"
+  },
+  {
+   "press": "field",
+   "button": "claim",
+   "who": "ada"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "wait": 60.5
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "wait": 60.5
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "wait": 60.5
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "wait": 60.5
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "wait": 60.5
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "wait": 60.5
+  },
+  {
+   "clock": 86400
+  },
+  {
+   "wait": 60.5
+  },
+  {
+   "expect": {
+    "player.coins": 120,
+    "player.last_bonus_day == today()": true
+   },
+   "who": "ada"
+  },
+  {
+   "note": "The day's bonus is paid once"
+  },
+  {
+   "wait": 61
+  },
+  {
+   "expect": {
+    "player.coins": 120
+   },
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -11.25,
+    0.0,
+    -6.25
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 0,
+   "who": "ada"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "ada"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    -8.75,
+    0.0,
+    -6.25
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 1,
+   "who": "ada"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "ada"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "expect": {
+    "player.coins": 40,
+    "player.owned": 2
+   },
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    3,
+    0,
+    8
+   ]
+  },
+  {
+   "interact": "mabel",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "go",
+   "value": "seeds",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "buy_carrot",
+   "value": "1",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "bye",
+   "who": "ada"
+  },
+  {
+   "note": "Plant all with 1 seed and 2 empty plots: fills 1"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -11.25,
+    0.0,
+    -6.25
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 0,
+   "who": "ada"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "press": "plot",
+   "button": "plant_all",
+   "value": "carrot",
+   "who": "ada"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "expect": {
+    "player.seeds.carrot": 0,
+    "len(keys(player.my_crop))": 1,
+    "planted": 1
+   },
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "set_model('plots', 0)": "carrot_sprout",
+    "set_model('plots', 1)": "soil"
+   }
+  },
+  {
+   "move": "ada",
+   "to": [
+    3,
+    0,
+    8
+   ]
+  },
+  {
+   "interact": "mabel",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "go",
+   "value": "seeds",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "buy_carrot",
+   "value": "3",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "bye",
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -8.75,
+    0.0,
+    -6.25
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 1,
+   "who": "ada"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "press": "plot",
+   "button": "plant_all",
+   "value": "carrot",
+   "who": "ada"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "expect": {
+    "player.seeds.carrot": 2,
+    "len(keys(player.my_crop))": 2
+   },
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "set_model('plots', 0)": "carrot_sprout",
+    "set_model('plots', 1)": "carrot_sprout",
+    "set_model('plots', 2)": "locked"
+   }
+  },
+  {
+   "note": "No seeds of that kind: refused"
+  },
+  {
+   "press": "plot",
+   "button": "plant_all",
+   "value": "pumpkin",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.seeds.pumpkin": 0
+   },
+   "who": "ada"
+  }
+ ]
+}

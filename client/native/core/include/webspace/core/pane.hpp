@@ -2,8 +2,8 @@
 // Pane documents ("webspace-pane/1", v0.2 M11.1): what a 2D pane in a space
 // shows. A document is a list of blocks (heading, Markdown text, image,
 // slides, row, column, button, choices, countdown, progress, table,
-// spacer, and since v0.3 divider, badge, icon, each) whose text may hold
-// {{bindings}} to logic values. Every block may also carry layout fields
+// spacer, and since v0.3 divider, badge, icon, each, and since v0.3.1
+// stepper) whose text may hold {{bindings}} to logic values. Every block may also carry layout fields
 // (v0.3 M13.22): pad, align, width, style; rows, columns and the document
 // a gap; rows a valign. The app fills
 // the bindings and draws the blocks with its UI kit; the room never sees
@@ -66,6 +66,11 @@ inline constexpr double kMinPaneWidth = 0.05;
 // Icon: a name from the app's icon set, and its size in dp.
 inline constexpr size_t kMaxPaneIconName = 40;
 inline constexpr double kMinPaneIconDp = 12, kMaxPaneIconDp = 128, kDefaultPaneIconDp = 24;
+// Stepper (v0.3.1): a whole number the visitor sets with - and +, from
+// min to max (both within these), starting at default. Buttons read it as
+// {{input.<name>}}; it never leaves the app on its own.
+inline constexpr double kMinPaneStepper = 0, kMaxPaneStepper = 999;
+inline constexpr double kDefaultPaneStepperMin = 1, kDefaultPaneStepperMax = 9;
 
 enum class PaneError {
     None,
@@ -94,6 +99,7 @@ enum class PaneBlockKind {
     Badge,    // a short tinted pill
     Icon,     // an icon from the app's set
     Each,     // its children once for each item of a list binding (v0.3 M18.5)
+    Stepper,  // a number the visitor sets with - and +, read as {{input.name}} (v0.3.1)
 };
 
 const char* to_string(PaneBlockKind k);
@@ -106,6 +112,7 @@ struct PaneBlock {
     std::string text;
     // Button and Choices: the button name the room gets ("pane.button").
     // Each: the item's name in its blocks' bindings ("item": {{item.x}}).
+    // Stepper: its input's name ({{input.<name>}}).
     std::string name;
     // Button: the value template. Progress: the "of" binding path, or "".
     std::string value;
@@ -122,7 +129,11 @@ struct PaneBlock {
     std::vector<PaneBlock> children;
     // Spacer: dp. Countdown: the timer's full length (seconds, for the
     // ring). Slides: seconds per image. Choices: columns. Icon: size in dp.
+    // Stepper: the number it starts at.
     double number = 0;
+    // Stepper: the lowest and highest number (whole, low <= number <= high).
+    double low = 0;
+    double high = 0;
 
     // Layout (every kind, v0.3 M13.22); empty or 0 when not given.
     std::vector<std::string> pad;  // 1 to 4 kPaneSteps, CSS order
@@ -166,7 +177,8 @@ struct PaneParseResult {
 
 PaneParseResult parse_pane_document(std::span<const uint8_t> bytes);
 
-// A binding path: data.x, vars.x, state.x or me.x (x a logic name).
+// A binding path: data.x, vars.x, state.x, me.x or (v0.3.1) input.x, a
+// stepper's number (x a logic name).
 bool is_pane_binding(std::string_view path);
 
 // A binding inside `each` blocks: the above, or one of `locals` (each's

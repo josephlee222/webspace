@@ -1,0 +1,194 @@
+{
+ "steps": [
+  {
+   "note": "The Top farmers board ranks coins earned from sales, not coins held"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "join": "bob"
+  },
+  {
+   "expect": {
+    "player.earned": 0
+   },
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -8.25,
+    0.0,
+    -4.0
+   ]
+  },
+  {
+   "interact": "fields",
+   "index": 0,
+   "who": "ada"
+  },
+  {
+   "press": "field",
+   "button": "claim",
+   "who": "ada"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "move": "ada",
+   "to": [
+    -11.25,
+    0.0,
+    -6.25
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 0,
+   "who": "ada"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "ada"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    3,
+    0,
+    8
+   ]
+  },
+  {
+   "interact": "mabel",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "go",
+   "value": "seeds",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "buy_carrot",
+   "value": "2",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "bye",
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -11.25,
+    0.0,
+    -6.25
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 0,
+   "who": "ada"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "press": "plot",
+   "button": "plant",
+   "value": "carrot",
+   "who": "ada"
+  },
+  {
+   "wait": 180.2
+  },
+  {
+   "move": "ada",
+   "to": [
+    -11.25,
+    0.0,
+    -6.25
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 0,
+   "who": "ada"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    3,
+    0,
+    8
+   ]
+  },
+  {
+   "interact": "mabel",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "go",
+   "value": "sell",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "sell_all",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.coins": 32,
+    "player.earned": 12,
+    "player.last_sale": 12
+   },
+   "who": "ada"
+  },
+  {
+   "note": "Spending lowers coins, not earnings: Ada still tops Bob, who holds more coins"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "go",
+   "value": "seeds",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "buy_carrot",
+   "value": "6",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.coins": 2,
+    "player.earned": 12,
+    "player.last_sale": 0
+   },
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "saved_ranking('earned', 2)[0].name": "ada",
+    "saved_ranking('earned', 2)[0].value": 12
+   }
+  }
+ ]
+}

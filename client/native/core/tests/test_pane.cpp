@@ -256,6 +256,40 @@ TEST_CASE("pane document: pin keeps a document's own block under the scroll", "[
     CHECK(d.blocks[2].pin.empty());
 }
 
+TEST_CASE("pane document: a stepper holds a number buttons read as input", "[pane]") {
+    const auto r = parse(doc(R"(
+        {"row": [{"stepper": "carrot", "min": 1, "max": 9},
+                 {"button": "Buy {{input.carrot}}", "name": "buy_carrot", "value": "{{input.carrot}}",
+                  "enabled": "input.carrot"}]},
+        {"stepper": "few", "min": 5, "max": 2, "default": 7},
+        {"stepper": "far", "max": 5000, "default": 2.6},
+        {"stepper": "bad name"},
+        {"each": "data.x", "as": "input", "blocks": []})"));
+    REQUIRE(r.ok());
+    const PaneDocument& d = *r.document;
+    REQUIRE(d.blocks.size() == 3);  // the bad name and the each named input are dropped
+    const PaneBlock& s = d.blocks[0].children[0];
+    CHECK(s.kind == PaneBlockKind::Stepper);
+    CHECK(s.name == "carrot");
+    CHECK(s.low == 1);
+    CHECK(s.high == 9);
+    CHECK(s.number == 1);  // default: min
+    CHECK(d.blocks[0].children[1].value == "{{input.carrot}}");
+    CHECK(d.blocks[0].children[1].enabled == "input.carrot");
+    CHECK(has_problem(r, "blocks[1].max must not be less than min"));
+    CHECK(d.blocks[1].high == 5);
+    CHECK(has_problem(r, "blocks[1].default must be from min to max"));
+    CHECK(d.blocks[1].number == 5);
+    CHECK(has_problem(r, "blocks[2].max must be from 0 to 999"));
+    CHECK(d.blocks[2].high == kMaxPaneStepper);
+    CHECK(d.blocks[2].number == 3);  // whole numbers
+    CHECK(has_problem(r, "blocks[3].stepper must be a name"));
+    CHECK(has_problem(r, "blocks[4].as must not be data, vars, state, me or input"));
+    CHECK(std::string(to_string(PaneBlockKind::Stepper)) == "stepper");
+    CHECK(is_pane_binding("input.carrot"));
+    CHECK_FALSE(is_pane_binding("input"));
+}
+
 TEST_CASE("pane document: each, if and enabled", "[pane]") {
     const auto r = parse(doc(R"(
         {"heading": "Seeds", "if": "data.open"},
@@ -297,7 +331,7 @@ TEST_CASE("pane document: item names only bind inside their each", "[pane]") {
     CHECK(has_problem(r, "blocks[2].if must be a binding"));
     CHECK(r.document->blocks[2].when.empty());
     CHECK(has_problem(r, "blocks[3].enabled is for buttons and choices"));
-    CHECK(has_problem(r, "blocks[4].as must not be data, vars, state or me"));
+    CHECK(has_problem(r, "blocks[4].as must not be data, vars, state, me or input"));
     CHECK(has_problem(r, "blocks[5].each must be a binding"));
     const std::vector<std::string> locals{"seed"};
     CHECK(is_pane_binding("seed", locals));

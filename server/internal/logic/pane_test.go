@@ -120,3 +120,30 @@ func TestPanePinIsForTheDocumentsOwnBlocks(t *testing.T) {
 		}
 	}
 }
+
+func TestPaneStepperIsReadAsInput(t *testing.T) {
+	info, problems := CheckPaneDocument([]byte(`{"format": "webspace-pane/1", "blocks": [
+	  {"row": [{"stepper": "carrot", "min": 1, "max": 9, "default": 2},
+	           {"button": "Buy {{input.carrot}}", "name": "buy_carrot", "value": "{{input.carrot}}"}]},
+	  {"stepper": "spare"}]}`))
+	if len(problems) > 0 {
+		t.Fatalf("problems: %v", problems)
+	}
+	if !strings.Contains(strings.Join(info.Notes, "\n"), "stepper spare is not read") {
+		t.Errorf("notes: %v", info.Notes)
+	}
+	for _, c := range []struct{ doc, want string }{
+		{`{"text": "{{input.tomato}}"}`, "{{input.tomato}}: the document has no stepper named tomato"},
+		{`{"stepper": "n", "min": 5, "max": 2}`, "blocks[0].max must not be less than min"},
+		{`{"stepper": "n", "max": 4, "default": 7}`, "blocks[0].default must be from min to max"},
+		{`{"stepper": "n", "max": 1.5}`, "blocks[0].max must be a whole number from 0 to 999"},
+		{`{"stepper": "n", "step": 2}`, `"step" is not a field of a stepper block`},
+		{`{"stepper": "n"}, {"stepper": "n"}`, "blocks[1].stepper: another stepper is named n"},
+		{`{"each": "data.x", "as": "input", "blocks": []}`, "blocks[0].as must not be data, vars, state, me or input"},
+	} {
+		_, problems := CheckPaneDocument([]byte(`{"format": "webspace-pane/1", "blocks": [` + c.doc + `]}`))
+		if !strings.Contains(strings.Join(problems, "\n"), c.want) {
+			t.Errorf("%s: want %q in %v", c.doc, c.want, problems)
+		}
+	}
+}

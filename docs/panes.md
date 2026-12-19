@@ -57,7 +57,7 @@ Each block is an object with one kind key:
 | `text` | the text (a template) | Markdown: `**bold**`, `*italic*`, `` `code` ``, lines starting `- ` or `1. `, `# ` for a bold line, line breaks. `\` before a marker shows it as written. Nothing else: no links, pictures or HTML |
 | `image` | a file of the space, or one `{{binding}}` naming one | A PNG, JPEG or WebP picture, at most 2 MB and 2048 px a side, from the space's own server |
 | `slides` | a list of up to 16 images, `seconds` (2 to 60, default 5) | The images in turn; everyone in the room sees the same one |
-| `row`, `column` | a list of blocks, `gap`; a row also `valign` | Blocks side by side, or stacked (at most 4 deep). In a row, countdowns, spacers, badges and icons keep their own width and the other blocks share the rest (by their `width` where given) |
+| `row`, `column` | a list of blocks, `gap`; a row also `valign` | Blocks side by side, or stacked (at most 4 deep). In a row, countdowns, spacers, badges, icons and steppers keep their own width and the other blocks share the rest (by their `width` where given) |
 | `button` | the label (a template), `name`, `value` (a template, at most 64 bytes) | A button; the room gets `pane.button` with `button` = `name` and `value` |
 | `choices` | a list binding, `name`, `columns` (1 to 4, default 2), `selected`, `correct` | Up to four answers (A to D, each with its own colour and shape). An item is text, or `{"text": ..., "value": ...}`; pressing sends `pane.button` with the item's value. `selected` (a binding, usually `me.answer`) marks the visitor's pick; once `correct` has a value the right answer gets a tick, a wrong pick a cross, the rest dim, and no more picks go out |
 | `countdown` | a timer's name, `seconds` (its full length) | A ring with the time left on the room's clock; hidden while the timer is not running |
@@ -68,6 +68,7 @@ Each block is an object with one kind key:
 | `badge` | the label (a template) | A small pill; `style` picks its colour (`plain` grey, `accent` the space's colour, `warning` amber; default accent) |
 | `icon` | an icon name, `size` (12 to 128 dp, default 24) | One of the app's icons, in the accent colour (below). A name the app doesn't have shows nothing |
 | `each` | a list binding, `as` (default `item`), `blocks` | The blocks once for each item of the list (or of an object's values), stacked; at most 32 items show ([Lists and conditions](#lists-and-conditions)) |
+| `stepper` | a name, `min`, `max` (whole numbers 0 to 999, default 1 and 9), `default` (default `min`) | A number the visitor sets with − and + (v0.3.1), such as how many seeds to buy. It stays in the app: a button sends it as `"value": "{{input.<name>}}"`. It starts again at `default` each time the pane shows ([Steppers](#steppers)) |
 
 ### Layout
 
@@ -108,8 +109,21 @@ Templates hold `{{path}}` and list, number and image fields name a path directly
 | `state.x` | A state machine's current state |
 | `me.x` | This visitor's own player variable |
 | `item`, `item.x` | Inside an `each` block: the item, or one of its fields (or the name given by `as`) |
+| `input.x` | The number of the stepper named `x` in this document (v0.3.1) |
 
 A binding is a path, never an expression: the room's rules do the sums and put the result in `data`. A value with no value yet shows as "–"; whole numbers show without ".0"; values filled into Markdown show as written (a name with `*` in it stays a name).
+
+### Steppers
+
+A stepper is the only block whose value the visitor changes without asking the room. Its number reaches the room in a button's value, so a shop row is a stepper and a Buy button side by side:
+
+```json
+{ "row": [ { "text": "**Carrot**  \n5 coins each" },
+           { "stepper": "carrot", "min": 1, "max": 9 },
+           { "button": "Buy", "name": "buy_carrot", "value": "{{input.carrot}}" } ], "valign": "center" }
+```
+
+The rule reads the amount with `number(event.value, 1)` and checks it as it checks anything a visitor sends (here: at least 1, at most 9, no more than the coins cover). Apps before 0.3.1 leave the stepper out and send no number, which `number(event.value, 1)` turns into 1, so the button still buys one. `wsd validate` refuses an `{{input.x}}` with no stepper named `x` and notes a stepper no button reads.
 
 ### Lists and conditions
 
@@ -133,7 +147,7 @@ As everywhere in panes, a condition is a path, not a sum: the rules work out `re
 
 ## Showing, hiding and personal panes
 
-Panes start hidden unless `logic.json` says `"visible": true`. The rules' `show_pane`, `hide_pane` and `set_pane` change a pane for everyone; with `"to": "player.id"` they change that one visitor's **personal** copy, which only they see, in a sheet that opens by itself (closed, it waits behind a button above the thumb buttons until the rules hide it). A pane button press counts only while the pane shows to the one who pressed.
+Panes start hidden unless `logic.json` says `"visible": true`. The rules' `show_pane`, `hide_pane` and `set_pane` change a pane for everyone; with `"to": "player.id"` they change that one visitor's **personal** copy, which only they see, in a sheet that opens by itself. When the visitor closes that sheet (its X, a swipe, Back, or walking away) the room gets `pane.button` with `button` = `close` (v0.3.1): a rule that hides the pane on it means the pane needs no Close button of its own. Without such a rule the pane waits behind a button above the thumb buttons until the rules hide it. A pane button press counts only while the pane shows to the one who pressed.
 
 A personal copy is the place for what only one visitor may see, such as their own pick in a quiz: its data goes to them alone. A pane that is only ever personal needs no node; the app fetches its document when it first shows.
 

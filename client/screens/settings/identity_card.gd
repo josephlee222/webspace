@@ -7,6 +7,8 @@ extends VBoxContainer
 var tag_label: Label
 var made_label: Label
 var warning: Banner
+## The saved identity was sealed on another device or OS account (M15-B).
+var locked: Banner
 var backed_label: Label
 var backup_button: Button
 var restore_button: Button
@@ -26,10 +28,12 @@ func _init(model: SettingsModel) -> void:
 	made_label = B.data(Text.caption("")) as Label
 	warning = B.named(Banner.make(Banner.Kind.WARNING,
 		"Not backed up. If you lose this device, you lose this identity and what spaces saved for you."), "NotBackedUp")
+	locked = B.named(Banner.make(Banner.Kind.ERROR,
+		"This device couldn't open your saved identity, so it made a new one. Restore your old one from its recovery phrase or backup file."), "LockedOut")
 	backed_label = B.named(Text.caption(""), "BackedUp") as Label
 	backup_button = B.named(B.button("Back up", &"AccentButton", model.open_backup), "BackUp")
 	restore_button = B.named(B.button("Restore", &"Button", model.open_restore), "Restore")
-	var card := B.card(B.vbox(&"", [B.vbox(&"Snug", [tag_label, made_label]), warning, backed_label,
+	var card := B.card(B.vbox(&"", [B.vbox(&"Snug", [tag_label, made_label]), locked, warning, backed_label,
 		B.flow(&"Snug", [backup_button, restore_button])]))
 	add_child(card)
 	servers_title = Text.caption("Servers that know you")
@@ -46,7 +50,8 @@ func render() -> void:
 	tag_label.text = info.tag if info.tag != "" else tr("A different tag on each server")
 	made_label.text = tr("Made %s") % info.made if info.made != "" else ""
 	var how: String = info.backed_up
-	warning.visible = how == ""
+	locked.visible = info.get("locked_out", false)
+	warning.visible = how == "" and not locked.visible
 	backed_label.visible = how != ""
 	backed_label.text = tr("Backed up with a recovery phrase") if how == "phrase" else tr("Backed up to a file")
 	backup_button.text = tr("Back up") if how == "" else tr("Back up again")

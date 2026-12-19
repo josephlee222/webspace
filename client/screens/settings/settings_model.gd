@@ -125,6 +125,7 @@ func identity() -> Dictionary:
 		tag = "" if store.separate else store.own_tag(IdentityStore.SHARED),
 		made = Time.get_date_string_from_unix_time(made) if made > 0 else "",
 		backed_up = store.backed_up(),
+		locked_out = store.locked_out,
 		servers = servers,
 	}
 

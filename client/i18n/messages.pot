@@ -96,7 +96,7 @@ msgstr ""
 msgid "A .wsid file and its password"
 msgstr ""
 
-#: screens/settings/identity_card.gd:46
+#: screens/settings/identity_card.gd:50
 msgid "A different tag on each server"
 msgstr ""
 
@@ -206,19 +206,19 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: screens/identity/identity_screen.gd:55 screens/identity/identity_screen.gd:107 screens/settings/identity_card.gd:30 screens/settings/identity_card.gd:52
+#: screens/identity/identity_screen.gd:55 screens/identity/identity_screen.gd:107 screens/settings/identity_card.gd:34 screens/settings/identity_card.gd:57
 msgid "Back up"
 msgstr ""
 
-#: screens/settings/identity_card.gd:52
+#: screens/settings/identity_card.gd:57
 msgid "Back up again"
 msgstr ""
 
-#: screens/settings/identity_card.gd:51
+#: screens/settings/identity_card.gd:56
 msgid "Backed up to a file"
 msgstr ""
 
-#: screens/settings/identity_card.gd:51
+#: screens/settings/identity_card.gd:56
 msgid "Backed up with a recovery phrase"
 msgstr ""
 
@@ -612,16 +612,16 @@ msgstr ""
 msgid "Fits phones"
 msgstr ""
 
-#: screens/settings/identity_card.gd:62 screens/settings/identity_card.gd:71
+#: screens/settings/identity_card.gd:67 screens/settings/identity_card.gd:76
 msgid "Forget"
 msgstr ""
 
-#: screens/settings/identity_card.gd:63
+#: screens/settings/identity_card.gd:68
 #, c-format
 msgid "Forget %s"
 msgstr ""
 
-#: screens/settings/identity_card.gd:69
+#: screens/settings/identity_card.gd:74
 #, c-format
 msgid "Forget your identity on %s?"
 msgstr ""
@@ -943,7 +943,7 @@ msgstr ""
 msgid "Lucide icons (only the ones used)"
 msgstr ""
 
-#: screens/settings/identity_card.gd:47
+#: screens/settings/identity_card.gd:51
 #, c-format
 msgid "Made %s"
 msgstr ""
@@ -1081,7 +1081,7 @@ msgstr ""
 msgid "Not answering"
 msgstr ""
 
-#: screens/settings/identity_card.gd:28
+#: screens/settings/identity_card.gd:30
 msgid "Not backed up. If you lose this device, you lose this identity and what spaces saved for you."
 msgstr ""
 
@@ -1363,7 +1363,7 @@ msgstr ""
 msgid "Reset to defaults"
 msgstr ""
 
-#: screens/identity/identity_screen.gd:98 screens/identity/identity_screen.gd:107 screens/identity/identity_steps.gd:53 screens/settings/identity_card.gd:31
+#: screens/identity/identity_screen.gd:98 screens/identity/identity_screen.gd:107 screens/identity/identity_steps.gd:53 screens/settings/identity_card.gd:35
 msgid "Restore"
 msgstr ""
 
@@ -1487,7 +1487,7 @@ msgstr ""
 msgid "Servers know you again from your next visit."
 msgstr ""
 
-#: screens/settings/identity_card.gd:35
+#: screens/settings/identity_card.gd:39
 msgid "Servers that know you"
 msgstr ""
 
@@ -1704,7 +1704,7 @@ msgstr ""
 msgid "The server had a problem"
 msgstr ""
 
-#: screens/settings/identity_card.gd:70
+#: screens/settings/identity_card.gd:75
 msgid "The server will see a new person next time. What it saved for you stays there, but you can't get it back."
 msgstr ""
 
@@ -1731,6 +1731,10 @@ msgstr ""
 
 #: app/error_catalog.gd:143
 msgid "This avatar is too detailed for phones"
+msgstr ""
+
+#: screens/settings/identity_card.gd:32
+msgid "This device couldn't open your saved identity, so it made a new one. Restore your old one from its recovery phrase or backup file."
 msgstr ""
 
 #: screens/identity/identity_model.gd:42
@@ -1910,7 +1914,7 @@ msgstr ""
 msgid "Varela Round"
 msgstr ""
 
-#: screens/settings/settings_model.gd:149
+#: screens/settings/settings_model.gd:150
 #, c-format
 msgid "Version %s · Godot %s"
 msgstr ""

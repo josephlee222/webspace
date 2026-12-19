@@ -45,3 +45,4 @@ samples/gate/avatars-*/
 
 # Saved logic data (wsd [store], default data_dir/logic.db)
 logic.db
+client/addons/webspace_export/android/

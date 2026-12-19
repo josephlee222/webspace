@@ -258,7 +258,7 @@ func _open(args: Dictionary, provide := true) -> IdentityScreen:
 	return Router.open(&"identity", args) as IdentityScreen
 
 
+## The saved file as the store reads it (sealed on Windows).
 func _cfg(store: IdentityStore) -> ConfigFile:
-	var cfg := ConfigFile.new()
-	cfg.load(store.path)
-	return cfg
+	var cfg := store._read()
+	return cfg if cfg != null else ConfigFile.new()

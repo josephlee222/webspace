@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Library manifest for the app's own Java helpers (tools/build.py android_platform_aar). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.josephlee222.webspace.platform" />

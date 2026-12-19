@@ -7,6 +7,7 @@
 #include <godot_cpp/core/class_db.hpp>
 
 #include "core_bindings.hpp"
+#include "webspace/core/os_vault.hpp"
 #include "webspace/core/root_identity.hpp"
 
 using godot::D_METHOD;
@@ -50,6 +51,9 @@ void WebspaceIdentity::_bind_methods() {
                                        &WebspaceIdentity::seal_backup);
     godot::ClassDB::bind_static_method(cls, D_METHOD("open_backup", "file", "password"),
                                        &WebspaceIdentity::open_backup);
+    godot::ClassDB::bind_static_method(cls, D_METHOD("vault_kind"), &WebspaceIdentity::vault_kind);
+    godot::ClassDB::bind_static_method(cls, D_METHOD("vault_protect", "secret"), &WebspaceIdentity::vault_protect);
+    godot::ClassDB::bind_static_method(cls, D_METHOD("vault_unprotect", "blob"), &WebspaceIdentity::vault_unprotect);
 }
 
 PackedByteArray WebspaceIdentity::derive_seed(const PackedByteArray& root, const String& origin) {
@@ -106,6 +110,20 @@ Dictionary WebspaceIdentity::open_backup(const PackedByteArray& file, const Stri
     d["error"] = to_godot(core::to_string(r.error));
     d["payload"] = to_bytes(r.payload.data(), r.payload.size());
     return d;
+}
+
+String WebspaceIdentity::vault_kind() {
+    return core::os_vault_kind() == core::OsVaultKind::Dpapi ? String("dpapi") : String();
+}
+
+PackedByteArray WebspaceIdentity::vault_protect(const PackedByteArray& secret) {
+    const auto out = core::os_vault_protect(view(secret));
+    return to_bytes(out.data(), out.size());
+}
+
+PackedByteArray WebspaceIdentity::vault_unprotect(const PackedByteArray& blob) {
+    const auto out = core::os_vault_unprotect(view(blob));
+    return to_bytes(out.data(), out.size());
 }
 
 }  // namespace webspace

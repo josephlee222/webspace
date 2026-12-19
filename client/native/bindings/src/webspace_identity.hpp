@@ -31,6 +31,12 @@ public:
                                               const godot::PackedByteArray& random);
     // {ok, payload, error ("not_backup", "version", "cost", "wrong_password", "out_of_memory")}
     static godot::Dictionary open_backup(const godot::PackedByteArray& file, const godot::String& password);
+    // The OS vault for the identity file (M15-B): "dpapi" on Windows, ""
+    // where the native side has none (Android's is in Java).
+    static godot::String vault_kind();
+    // Empty when the OS refused or there is no vault.
+    static godot::PackedByteArray vault_protect(const godot::PackedByteArray& secret);
+    static godot::PackedByteArray vault_unprotect(const godot::PackedByteArray& blob);
 };
 
 }  // namespace webspace

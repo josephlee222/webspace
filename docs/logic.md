@@ -182,7 +182,7 @@ Functions:
 | `min(a, b, ...)`, `max(...)` | Smallest or largest number (also of one list) |
 | `contains(list, x)`, `contains(text, part)` | true or false |
 | `abs`, `floor`, `ceil`, `round` | Numbers |
-| `text(x)`, `number(text)` | Conversions |
+| `text(x)`, `number(text)`, `number(text, fallback)` | Conversions; with a fallback, text that is not a number gives the fallback instead of an error (v0.3.1) |
 | `random(n)`, `random(a, b)` | A whole number from 0 to n-1, or a to b |
 | `pick(list, n)`, `shuffle(list)` | n different items in random order; the whole list shuffled |
 | `timer.left('round')`, `timer.running('round')` | Seconds left (0 when stopped); true or false |

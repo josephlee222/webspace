@@ -1,0 +1,173 @@
+{
+ "steps": [
+  {
+   "note": "A field waits 3 minutes for its farmer: back in time, it is still theirs"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -16.0,
+    0.0,
+    -4.0
+   ]
+  },
+  {
+   "interact": "fields",
+   "index": 2,
+   "who": "ada"
+  },
+  {
+   "press": "field",
+   "button": "claim",
+   "who": "ada"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "move": "ada",
+   "to": [
+    -19.0,
+    0.0,
+    -6.25
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 8,
+   "who": "ada"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "ada"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "leave": "ada"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "expect": {
+    "set_model('fields', 2)": "taken",
+    "set_model('plots', 8)": "soil",
+    "get(claim, '2')": -1,
+    "len(keys(away))": 1
+   }
+  },
+  {
+   "note": "Nobody else can claim it meanwhile"
+  },
+  {
+   "join": "bob"
+  },
+  {
+   "move": "bob",
+   "to": [
+    -16.0,
+    0.0,
+    -4.0
+   ]
+  },
+  {
+   "interact": "fields",
+   "index": 2,
+   "who": "bob"
+  },
+  {
+   "press": "field",
+   "button": "claim",
+   "who": "bob"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "expect": {
+    "player.field": -1
+   },
+   "who": "bob"
+  },
+  {
+   "wait": 120
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "expect": {
+    "player.field": 2,
+    "get(claim, '2') == player.id": true
+   },
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "set_model('fields', 2)": "taken",
+    "len(keys(away))": 0
+   }
+  },
+  {
+   "note": "The release timer stopped: the field is still hers after another 3 minutes"
+  },
+  {
+   "wait": 120
+  },
+  {
+   "expect": {
+    "player.field": 2
+   },
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "set_model('fields', 2)": "taken",
+    "set_model('plots', 8)": "soil"
+   }
+  },
+  {
+   "note": "Gone longer than 3 minutes: the field is free"
+  },
+  {
+   "leave": "ada"
+  },
+  {
+   "wait": 179
+  },
+  {
+   "expect": {
+    "set_model('fields', 2)": "taken"
+   }
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "expect": {
+    "set_model('fields', 2)": "free",
+    "set_model('plots', 8)": "fallow",
+    "has(claim, '2')": false
+   }
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "expect": {
+    "player.field": -1,
+    "player.owned": 1
+   },
+   "who": "ada"
+  }
+ ]
+}

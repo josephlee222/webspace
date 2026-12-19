@@ -101,32 +101,20 @@
           "if": "data.crops"
         },
         {
-          "text": "It stays yours until you leave the farm."
-        },
-        {
-          "button": "Claim this field",
-          "name": "claim",
-          "align": "fill"
+          "text": "It stays yours while you farm here, and for a few minutes after you leave."
         }
       ],
       "if": "data.can_claim"
     },
     {
-      "column": [
-        {
-          "text": "This is your field. It stays yours until you leave the farm."
-        },
-        {
-          "row": [
-            {
-              "button": "Close",
-              "name": "close",
-              "align": "end",
-              "style": "plain"
-            }
-          ]
-        }
-      ],
+      "button": "Claim this field",
+      "name": "claim",
+      "align": "fill",
+      "pin": "bottom",
+      "if": "data.can_claim"
+    },
+    {
+      "text": "This is your field. It stays yours while you farm here, and for a few minutes after you leave.",
       "if": "data.mine"
     },
     {
@@ -163,16 +151,6 @@
             }
           ],
           "if": "data.all_taken"
-        },
-        {
-          "row": [
-            {
-              "button": "Close",
-              "name": "close",
-              "align": "end",
-              "style": "plain"
-            }
-          ]
         }
       ],
       "if": "data.look"

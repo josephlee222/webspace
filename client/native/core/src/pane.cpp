@@ -58,6 +58,8 @@ const char* to_string(PaneBlockKind k) {
             return "icon";
         case PaneBlockKind::Each:
             return "each";
+        case PaneBlockKind::Stepper:
+            return "stepper";
     }
     return "unknown";
 }
@@ -142,7 +144,7 @@ struct Reader {
             return false;
         }
         for (const auto& b : pane_template_bindings(s)) {
-            if (!bound(b)) problem(where + ": {{" + b + "}} is not data.x, vars.x, state.x or me.x");
+            if (!bound(b)) problem(where + ": {{" + b + "}} is not data.x, vars.x, state.x, me.x or input.x");
         }
         if (counts) {
             text += s.size();
@@ -293,6 +295,27 @@ struct Reader {
         }
     }
 
+    // A stepper: its input's name, and whole min <= default <= max.
+    bool stepper(yyjson_val* o, yyjson_val* main, const std::string& w, const std::string& kw, PaneBlock& b) {
+        if (!name(main, kw, b.name)) return false;
+        auto whole = [&](const char* key, double fallback) {
+            return std::round(
+                number(yyjson_obj_get(o, key), w + "." + key, kMinPaneStepper, kMaxPaneStepper, fallback));
+        };
+        b.low = whole("min", kDefaultPaneStepperMin);
+        b.high = whole("max", std::max(b.low, kDefaultPaneStepperMax));
+        if (b.high < b.low) {
+            problem(w + ".max must not be less than min (max is min)");
+            b.high = b.low;
+        }
+        b.number = whole("default", b.low);
+        if (b.number < b.low || b.number > b.high) {
+            problem(w + ".default must be from min to max");
+            b.number = std::clamp(b.number, b.low, b.high);
+        }
+        return true;
+    }
+
     void blocks_of(yyjson_val* arr, const std::string& where, int depth, std::vector<PaneBlock>& dst) {
         if (!yyjson_is_arr(arr)) {
             problem(where + " must be a list of blocks");
@@ -341,6 +364,7 @@ struct Reader {
             {"badge", PaneBlockKind::Badge},
             {"icon", PaneBlockKind::Icon},
             {"each", PaneBlockKind::Each},
+            {"stepper", PaneBlockKind::Stepper},
         };
         yyjson_val* main = nullptr;
         int found = 0;
@@ -393,8 +417,9 @@ struct Reader {
                 b.name = "item";
                 if (yyjson_val* v = yyjson_obj_get(o, "as")) {
                     if (!name(v, w + ".as", b.name)) return false;
-                    if (b.name == "data" || b.name == "vars" || b.name == "state" || b.name == "me") {
-                        problem(w + ".as must not be data, vars, state or me");
+                    if (b.name == "data" || b.name == "vars" || b.name == "state" || b.name == "me" ||
+                        b.name == "input") {
+                        problem(w + ".as must not be data, vars, state, me or input");
                         return false;
                     }
                 }
@@ -475,6 +500,8 @@ struct Reader {
                 b.number =
                     number(yyjson_obj_get(o, "size"), w + ".size", kMinPaneIconDp, kMaxPaneIconDp, kDefaultPaneIconDp);
                 return true;
+            case PaneBlockKind::Stepper:
+                return stepper(o, main, w, kw, b);
         }
         return false;
     }
@@ -486,7 +513,7 @@ bool is_pane_binding(std::string_view path) {
     const size_t dot = path.find('.');
     if (dot == std::string_view::npos) return false;
     const std::string_view root = path.substr(0, dot);
-    if (root != "data" && root != "vars" && root != "state" && root != "me") return false;
+    if (root != "data" && root != "vars" && root != "state" && root != "me" && root != "input") return false;
     return is_name(path.substr(dot + 1));
 }
 

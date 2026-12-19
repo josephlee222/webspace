@@ -10,7 +10,10 @@
     "claim_names": {},
     "crop": {},
     "ready": {},
-    "freed": 0
+    "freed": 0,
+    "away": {},
+    "releasing": -1,
+    "planted": 0
   },
   "player_vars": {
     "coins": 50,
@@ -38,11 +41,16 @@
     "waiting": false,
     "at_plot": 0,
     "mabel_view": "menu",
-    "met_mabel": false
+    "met_mabel": false,
+    "earned": -1,
+    "last_sale": 0
   },
+  "keep_players_seconds": 180,
   "timers": [
     "grow",
-    "board"
+    "board",
+    "release",
+    "day"
   ],
   "saved": [
     "coins",
@@ -52,7 +60,8 @@
     "last_bonus_day",
     "owned",
     "my_crop",
-    "my_ready"
+    "my_ready",
+    "earned"
   ],
   "rules": [
     {
@@ -83,8 +92,12 @@
         {
           "set_pane": "top",
           "data": {
-            "top": "saved_ranking('coins', 10)"
+            "top": "saved_ranking('earned', 10)"
           }
+        },
+        {
+          "start_timer": "day",
+          "seconds": 60
         },
         {
           "npc_wander": "hen_1",
@@ -110,6 +123,63 @@
         {
           "set_player": "field",
           "to": -1
+        },
+        {
+          "if": "player.earned < 0",
+          "then": [
+            {
+              "if": "event.first",
+              "then": [
+                {
+                  "set_player": "earned",
+                  "to": 0
+                }
+              ],
+              "else": [
+                {
+                  "set_player": "earned",
+                  "to": "player.coins"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "if": "player.key != '' and has(away, player.key)",
+          "then": [
+            {
+              "stop_timer": "release",
+              "key": "player.key"
+            },
+            {
+              "set_player": "field",
+              "to": "get(away, player.key, -1)"
+            },
+            {
+              "put": "claim",
+              "key": "text(get(away, player.key, -1))",
+              "value": "player.id"
+            },
+            {
+              "put": "claim_names",
+              "key": "text(get(away, player.key, -1))",
+              "value": "player.name"
+            },
+            {
+              "set_item": "fields",
+              "index": "get(away, player.key, -1)",
+              "model": "'taken'",
+              "label": "{{player.name}}'s field"
+            },
+            {
+              "toast": "Welcome back! Field {{player.field + 1}} is still yours",
+              "to": "player.id"
+            },
+            {
+              "remove": "away",
+              "key": "player.key"
+            }
+          ]
         },
         {
           "if": "event.first",
@@ -142,7 +212,7 @@
               ]
             },
             {
-              "if": "len(keys(player.my_crop)) > 0",
+              "if": "len(keys(player.my_crop)) > 0 and player.field < 0",
               "then": [
                 {
                   "toast": "Claim a free field by its sign and your crops come back",
@@ -155,8 +225,35 @@
       ]
     },
     {
+      "when": "timer.done",
+      "timer": "day",
+      "do": [
+        {
+          "each_player": [
+            {
+              "add_player": "coins",
+              "by": "data.farm.daily_bonus"
+            },
+            {
+              "set_player": "last_bonus_day",
+              "to": "today()"
+            },
+            {
+              "toast": "A new day on the farm! Daily bonus: {{data.farm.daily_bonus}} coins",
+              "to": "player.id"
+            }
+          ],
+          "if": "player.last_bonus_day != today()"
+        },
+        {
+          "start_timer": "day",
+          "seconds": 60
+        }
+      ]
+    },
+    {
       "when": "var.changed",
-      "var": "coins",
+      "var": "earned",
       "if": "not timer.running('board')",
       "do": [
         {
@@ -172,7 +269,7 @@
         {
           "set_pane": "top",
           "data": {
-            "top": "saved_ranking('coins', 10)"
+            "top": "saved_ranking('earned', 10)"
           }
         }
       ]
@@ -387,111 +484,259 @@
       "if": "player.field >= 0",
       "do": [
         {
-          "remove": "claim",
-          "key": "text(player.field)"
-        },
-        {
-          "remove": "claim_names",
-          "key": "text(player.field)"
-        },
-        {
-          "set_item": "fields",
-          "index": "player.field",
-          "model": "'free'",
-          "label": "Free field"
-        },
-        {
-          "set_item": "plots",
-          "index": "player.field * 4 + 0",
-          "model": "'fallow'",
-          "label": ""
-        },
-        {
-          "stop_timer": "grow",
-          "key": "text(player.field * 4 + 0)"
-        },
-        {
-          "remove": "crop",
-          "key": "text(player.field * 4 + 0)"
-        },
-        {
-          "remove": "ready",
-          "key": "text(player.field * 4 + 0)"
-        },
-        {
-          "set_item": "plots",
-          "index": "player.field * 4 + 1",
-          "model": "'fallow'",
-          "label": ""
-        },
-        {
-          "stop_timer": "grow",
-          "key": "text(player.field * 4 + 1)"
-        },
-        {
-          "remove": "crop",
-          "key": "text(player.field * 4 + 1)"
-        },
-        {
-          "remove": "ready",
-          "key": "text(player.field * 4 + 1)"
-        },
-        {
-          "set_item": "plots",
-          "index": "player.field * 4 + 2",
-          "model": "'fallow'",
-          "label": ""
-        },
-        {
-          "stop_timer": "grow",
-          "key": "text(player.field * 4 + 2)"
-        },
-        {
-          "remove": "crop",
-          "key": "text(player.field * 4 + 2)"
-        },
-        {
-          "remove": "ready",
-          "key": "text(player.field * 4 + 2)"
-        },
-        {
-          "set_item": "plots",
-          "index": "player.field * 4 + 3",
-          "model": "'fallow'",
-          "label": ""
-        },
-        {
-          "stop_timer": "grow",
-          "key": "text(player.field * 4 + 3)"
-        },
-        {
-          "remove": "crop",
-          "key": "text(player.field * 4 + 3)"
-        },
-        {
-          "remove": "ready",
-          "key": "text(player.field * 4 + 3)"
-        },
-        {
-          "set": "freed",
-          "to": "player.field + 1"
-        },
-        {
-          "each_player": [
+          "if": "player.key != ''",
+          "then": [
             {
-              "toast": "Field {{freed}} is free: press its sign to claim it",
-              "to": "player.id"
+              "put": "away",
+              "key": "player.key",
+              "value": "player.field"
             },
             {
-              "set_player": "waiting",
-              "to": "false"
+              "put": "claim",
+              "key": "text(player.field)",
+              "value": -1
+            },
+            {
+              "start_timer": "release",
+              "key": "player.key",
+              "seconds": "data.farm.keep_field_seconds"
             }
           ],
-          "if": "player.waiting and player.field < 0"
+          "else": [
+            {
+              "set": "releasing",
+              "to": "player.field"
+            },
+            {
+              "remove": "claim",
+              "key": "text(releasing)"
+            },
+            {
+              "remove": "claim_names",
+              "key": "text(releasing)"
+            },
+            {
+              "set_item": "fields",
+              "index": "releasing",
+              "model": "'free'",
+              "label": "Free field"
+            },
+            {
+              "set_item": "plots",
+              "index": "releasing * 4 + 0",
+              "model": "'fallow'",
+              "label": ""
+            },
+            {
+              "stop_timer": "grow",
+              "key": "text(releasing * 4 + 0)"
+            },
+            {
+              "remove": "crop",
+              "key": "text(releasing * 4 + 0)"
+            },
+            {
+              "remove": "ready",
+              "key": "text(releasing * 4 + 0)"
+            },
+            {
+              "set_item": "plots",
+              "index": "releasing * 4 + 1",
+              "model": "'fallow'",
+              "label": ""
+            },
+            {
+              "stop_timer": "grow",
+              "key": "text(releasing * 4 + 1)"
+            },
+            {
+              "remove": "crop",
+              "key": "text(releasing * 4 + 1)"
+            },
+            {
+              "remove": "ready",
+              "key": "text(releasing * 4 + 1)"
+            },
+            {
+              "set_item": "plots",
+              "index": "releasing * 4 + 2",
+              "model": "'fallow'",
+              "label": ""
+            },
+            {
+              "stop_timer": "grow",
+              "key": "text(releasing * 4 + 2)"
+            },
+            {
+              "remove": "crop",
+              "key": "text(releasing * 4 + 2)"
+            },
+            {
+              "remove": "ready",
+              "key": "text(releasing * 4 + 2)"
+            },
+            {
+              "set_item": "plots",
+              "index": "releasing * 4 + 3",
+              "model": "'fallow'",
+              "label": ""
+            },
+            {
+              "stop_timer": "grow",
+              "key": "text(releasing * 4 + 3)"
+            },
+            {
+              "remove": "crop",
+              "key": "text(releasing * 4 + 3)"
+            },
+            {
+              "remove": "ready",
+              "key": "text(releasing * 4 + 3)"
+            },
+            {
+              "set": "freed",
+              "to": "releasing + 1"
+            },
+            {
+              "each_player": [
+                {
+                  "toast": "Field {{freed}} is free: press its sign to claim it",
+                  "to": "player.id"
+                },
+                {
+                  "set_player": "waiting",
+                  "to": "false"
+                }
+              ],
+              "if": "player.waiting and player.field < 0"
+            }
+          ]
         },
         {
           "set_player": "field",
           "to": -1
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "release",
+      "do": [
+        {
+          "set": "releasing",
+          "to": "get(away, event.key, -1)"
+        },
+        {
+          "remove": "away",
+          "key": "event.key"
+        },
+        {
+          "if": "releasing >= 0",
+          "then": [
+            {
+              "remove": "claim",
+              "key": "text(releasing)"
+            },
+            {
+              "remove": "claim_names",
+              "key": "text(releasing)"
+            },
+            {
+              "set_item": "fields",
+              "index": "releasing",
+              "model": "'free'",
+              "label": "Free field"
+            },
+            {
+              "set_item": "plots",
+              "index": "releasing * 4 + 0",
+              "model": "'fallow'",
+              "label": ""
+            },
+            {
+              "stop_timer": "grow",
+              "key": "text(releasing * 4 + 0)"
+            },
+            {
+              "remove": "crop",
+              "key": "text(releasing * 4 + 0)"
+            },
+            {
+              "remove": "ready",
+              "key": "text(releasing * 4 + 0)"
+            },
+            {
+              "set_item": "plots",
+              "index": "releasing * 4 + 1",
+              "model": "'fallow'",
+              "label": ""
+            },
+            {
+              "stop_timer": "grow",
+              "key": "text(releasing * 4 + 1)"
+            },
+            {
+              "remove": "crop",
+              "key": "text(releasing * 4 + 1)"
+            },
+            {
+              "remove": "ready",
+              "key": "text(releasing * 4 + 1)"
+            },
+            {
+              "set_item": "plots",
+              "index": "releasing * 4 + 2",
+              "model": "'fallow'",
+              "label": ""
+            },
+            {
+              "stop_timer": "grow",
+              "key": "text(releasing * 4 + 2)"
+            },
+            {
+              "remove": "crop",
+              "key": "text(releasing * 4 + 2)"
+            },
+            {
+              "remove": "ready",
+              "key": "text(releasing * 4 + 2)"
+            },
+            {
+              "set_item": "plots",
+              "index": "releasing * 4 + 3",
+              "model": "'fallow'",
+              "label": ""
+            },
+            {
+              "stop_timer": "grow",
+              "key": "text(releasing * 4 + 3)"
+            },
+            {
+              "remove": "crop",
+              "key": "text(releasing * 4 + 3)"
+            },
+            {
+              "remove": "ready",
+              "key": "text(releasing * 4 + 3)"
+            },
+            {
+              "set": "freed",
+              "to": "releasing + 1"
+            },
+            {
+              "each_player": [
+                {
+                  "toast": "Field {{freed}} is free: press its sign to claim it",
+                  "to": "player.id"
+                },
+                {
+                  "set_player": "waiting",
+                  "to": "false"
+                }
+              ],
+              "if": "player.waiting and player.field < 0"
+            }
+          ]
         }
       ]
     },
@@ -595,7 +840,8 @@
                   "show_pane": "plot",
                   "to": "player.id",
                   "data": {
-                    "title": "'Plot ' + text(player.at_plot % 4 + 1)",
+                    "title": "'Plot ' + text(player.at_plot % 4 + 1) + ' · field ' + text(floor(player.at_plot / 4) + 1)",
+                    "more_empty": "player.owned - len(keys(player.my_crop)) - 1 > 0",
                     "next": "player.at_plot % 4 == player.owned",
                     "later": "player.at_plot % 4 > player.owned",
                     "next_n": "player.owned + 1",
@@ -661,7 +907,8 @@
               "show_pane": "plot",
               "to": "player.id",
               "data": {
-                "title": "'Plot ' + text(player.at_plot % 4 + 1)",
+                "title": "'Plot ' + text(player.at_plot % 4 + 1) + ' · field ' + text(floor(player.at_plot / 4) + 1)",
+                "more_empty": "player.owned - len(keys(player.my_crop)) - 1 > 0",
                 "next": "player.at_plot % 4 == player.owned",
                 "later": "player.at_plot % 4 > player.owned",
                 "next_n": "player.owned + 1",
@@ -758,6 +1005,152 @@
             },
             {
               "toast": "{{data.crops[event.value].name}} planted: ripe in {{time_text(data.crops[event.value].grow)}}",
+              "to": "player.id"
+            }
+          ],
+          "else": [
+            {
+              "toast": "Plant on an empty plot of your field, with a seed from Mabel",
+              "to": "player.id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "plot",
+      "button": "plant_all",
+      "do": [
+        {
+          "if": "get(claim, text(floor(player.at_plot / 4)), -1) == player.id and has(data.crops, event.value) and get(player.seeds, event.value, 0) > 0",
+          "then": [
+            {
+              "set": "planted",
+              "to": 0
+            },
+            {
+              "if": "0 < player.owned and not has(player.my_crop, '0') and get(player.seeds, event.value, 0) > 0",
+              "then": [
+                {
+                  "add_player": "seeds",
+                  "key": "event.value",
+                  "by": -1
+                },
+                {
+                  "put_player": "my_crop",
+                  "key": "'0'",
+                  "value": "event.value"
+                },
+                {
+                  "put_player": "my_ready",
+                  "key": "'0'",
+                  "value": "now() + data.crops[event.value].grow"
+                },
+                {
+                  "emit": "paint",
+                  "value": "player.field * 4 + 0"
+                },
+                {
+                  "add": "planted",
+                  "by": 1
+                }
+              ]
+            },
+            {
+              "if": "1 < player.owned and not has(player.my_crop, '1') and get(player.seeds, event.value, 0) > 0",
+              "then": [
+                {
+                  "add_player": "seeds",
+                  "key": "event.value",
+                  "by": -1
+                },
+                {
+                  "put_player": "my_crop",
+                  "key": "'1'",
+                  "value": "event.value"
+                },
+                {
+                  "put_player": "my_ready",
+                  "key": "'1'",
+                  "value": "now() + data.crops[event.value].grow"
+                },
+                {
+                  "emit": "paint",
+                  "value": "player.field * 4 + 1"
+                },
+                {
+                  "add": "planted",
+                  "by": 1
+                }
+              ]
+            },
+            {
+              "if": "2 < player.owned and not has(player.my_crop, '2') and get(player.seeds, event.value, 0) > 0",
+              "then": [
+                {
+                  "add_player": "seeds",
+                  "key": "event.value",
+                  "by": -1
+                },
+                {
+                  "put_player": "my_crop",
+                  "key": "'2'",
+                  "value": "event.value"
+                },
+                {
+                  "put_player": "my_ready",
+                  "key": "'2'",
+                  "value": "now() + data.crops[event.value].grow"
+                },
+                {
+                  "emit": "paint",
+                  "value": "player.field * 4 + 2"
+                },
+                {
+                  "add": "planted",
+                  "by": 1
+                }
+              ]
+            },
+            {
+              "if": "3 < player.owned and not has(player.my_crop, '3') and get(player.seeds, event.value, 0) > 0",
+              "then": [
+                {
+                  "add_player": "seeds",
+                  "key": "event.value",
+                  "by": -1
+                },
+                {
+                  "put_player": "my_crop",
+                  "key": "'3'",
+                  "value": "event.value"
+                },
+                {
+                  "put_player": "my_ready",
+                  "key": "'3'",
+                  "value": "now() + data.crops[event.value].grow"
+                },
+                {
+                  "emit": "paint",
+                  "value": "player.field * 4 + 3"
+                },
+                {
+                  "add": "planted",
+                  "by": 1
+                }
+              ]
+            },
+            {
+              "sound": "pop",
+              "to": "player.id"
+            },
+            {
+              "hide_pane": "plot",
+              "to": "player.id"
+            },
+            {
+              "toast": "Planted {{planted}} × {{data.crops[event.value].name}}: ripe in {{time_text(data.crops[event.value].grow)}}",
               "to": "player.id"
             }
           ],
@@ -986,32 +1379,30 @@
             "menu": "player.mabel_view == 'menu'",
             "seeds": "player.mabel_view == 'seeds'",
             "sell": "player.mabel_view == 'sell'",
-            "any_sell": "player.in_basket > 0",
+            "sell_list": "player.mabel_view == 'sell' and player.in_basket > 0",
+            "sell_empty": "player.mabel_view == 'sell' and player.in_basket == 0",
             "total": "player.basket.carrot * data.crops.carrot.price + player.basket.tomato * data.crops.tomato.price + player.basket.pumpkin * data.crops.pumpkin.price + player.basket.sunflower * data.crops.sunflower.price",
+            "sold": "player.last_sale",
             "carrot_seed": "data.crops.carrot.seed",
-            "carrot_can": "player.coins >= data.crops.carrot.seed",
+            "carrot_need": "max(0, data.crops.carrot.seed - player.coins)",
             "carrot_held": "player.seeds.carrot",
             "carrot_basket": "player.basket.carrot",
             "carrot_value": "player.basket.carrot * data.crops.carrot.price",
-            "carrot_sell": "player.basket.carrot > 0",
             "tomato_seed": "data.crops.tomato.seed",
-            "tomato_can": "player.coins >= data.crops.tomato.seed",
+            "tomato_need": "max(0, data.crops.tomato.seed - player.coins)",
             "tomato_held": "player.seeds.tomato",
             "tomato_basket": "player.basket.tomato",
             "tomato_value": "player.basket.tomato * data.crops.tomato.price",
-            "tomato_sell": "player.basket.tomato > 0",
             "pumpkin_seed": "data.crops.pumpkin.seed",
-            "pumpkin_can": "player.coins >= data.crops.pumpkin.seed",
+            "pumpkin_need": "max(0, data.crops.pumpkin.seed - player.coins)",
             "pumpkin_held": "player.seeds.pumpkin",
             "pumpkin_basket": "player.basket.pumpkin",
             "pumpkin_value": "player.basket.pumpkin * data.crops.pumpkin.price",
-            "pumpkin_sell": "player.basket.pumpkin > 0",
             "sunflower_seed": "data.crops.sunflower.seed",
-            "sunflower_can": "player.coins >= data.crops.sunflower.seed",
+            "sunflower_need": "max(0, data.crops.sunflower.seed - player.coins)",
             "sunflower_held": "player.seeds.sunflower",
             "sunflower_basket": "player.basket.sunflower",
-            "sunflower_value": "player.basket.sunflower * data.crops.sunflower.price",
-            "sunflower_sell": "player.basket.sunflower > 0"
+            "sunflower_value": "player.basket.sunflower * data.crops.sunflower.price"
           }
         }
       ]
@@ -1027,38 +1418,40 @@
           "to": "event.value"
         },
         {
+          "set_player": "last_sale",
+          "to": 0
+        },
+        {
           "show_pane": "mabel_chat",
           "to": "player.id",
           "data": {
             "menu": "player.mabel_view == 'menu'",
             "seeds": "player.mabel_view == 'seeds'",
             "sell": "player.mabel_view == 'sell'",
-            "any_sell": "player.in_basket > 0",
+            "sell_list": "player.mabel_view == 'sell' and player.in_basket > 0",
+            "sell_empty": "player.mabel_view == 'sell' and player.in_basket == 0",
             "total": "player.basket.carrot * data.crops.carrot.price + player.basket.tomato * data.crops.tomato.price + player.basket.pumpkin * data.crops.pumpkin.price + player.basket.sunflower * data.crops.sunflower.price",
+            "sold": "player.last_sale",
             "carrot_seed": "data.crops.carrot.seed",
-            "carrot_can": "player.coins >= data.crops.carrot.seed",
+            "carrot_need": "max(0, data.crops.carrot.seed - player.coins)",
             "carrot_held": "player.seeds.carrot",
             "carrot_basket": "player.basket.carrot",
             "carrot_value": "player.basket.carrot * data.crops.carrot.price",
-            "carrot_sell": "player.basket.carrot > 0",
             "tomato_seed": "data.crops.tomato.seed",
-            "tomato_can": "player.coins >= data.crops.tomato.seed",
+            "tomato_need": "max(0, data.crops.tomato.seed - player.coins)",
             "tomato_held": "player.seeds.tomato",
             "tomato_basket": "player.basket.tomato",
             "tomato_value": "player.basket.tomato * data.crops.tomato.price",
-            "tomato_sell": "player.basket.tomato > 0",
             "pumpkin_seed": "data.crops.pumpkin.seed",
-            "pumpkin_can": "player.coins >= data.crops.pumpkin.seed",
+            "pumpkin_need": "max(0, data.crops.pumpkin.seed - player.coins)",
             "pumpkin_held": "player.seeds.pumpkin",
             "pumpkin_basket": "player.basket.pumpkin",
             "pumpkin_value": "player.basket.pumpkin * data.crops.pumpkin.price",
-            "pumpkin_sell": "player.basket.pumpkin > 0",
             "sunflower_seed": "data.crops.sunflower.seed",
-            "sunflower_can": "player.coins >= data.crops.sunflower.seed",
+            "sunflower_need": "max(0, data.crops.sunflower.seed - player.coins)",
             "sunflower_held": "player.seeds.sunflower",
             "sunflower_basket": "player.basket.sunflower",
-            "sunflower_value": "player.basket.sunflower * data.crops.sunflower.price",
-            "sunflower_sell": "player.basket.sunflower > 0"
+            "sunflower_value": "player.basket.sunflower * data.crops.sunflower.price"
           }
         }
       ]
@@ -1066,19 +1459,28 @@
     {
       "when": "pane.button",
       "pane": "mabel_chat",
-      "button": "buy",
+      "button": "buy_carrot",
       "do": [
         {
-          "if": "has(data.crops, event.value) and player.coins >= data.crops[event.value].seed",
+          "if": "min(min(9, max(1, floor(number(event.value, 1)))), floor(player.coins / data.crops.carrot.seed)) >= 1",
           "then": [
             {
-              "add_player": "coins",
-              "by": "0 - data.crops[event.value].seed"
+              "if": "min(min(9, max(1, floor(number(event.value, 1)))), floor(player.coins / data.crops.carrot.seed)) < min(9, max(1, floor(number(event.value, 1))))",
+              "then": [
+                {
+                  "toast": "Your coins cover {{min(min(9, max(1, floor(number(event.value, 1)))), floor(player.coins / data.crops.carrot.seed))}} × Carrot",
+                  "to": "player.id"
+                }
+              ]
             },
             {
               "add_player": "seeds",
-              "key": "event.value",
-              "by": 1
+              "key": "'carrot'",
+              "by": "min(min(9, max(1, floor(number(event.value, 1)))), floor(player.coins / data.crops.carrot.seed))"
+            },
+            {
+              "add_player": "coins",
+              "by": "0 - min(min(9, max(1, floor(number(event.value, 1)))), floor(player.coins / data.crops.carrot.seed)) * data.crops.carrot.seed"
             },
             {
               "sound": "coin",
@@ -1091,38 +1493,255 @@
                 "menu": "player.mabel_view == 'menu'",
                 "seeds": "player.mabel_view == 'seeds'",
                 "sell": "player.mabel_view == 'sell'",
-                "any_sell": "player.in_basket > 0",
+                "sell_list": "player.mabel_view == 'sell' and player.in_basket > 0",
+                "sell_empty": "player.mabel_view == 'sell' and player.in_basket == 0",
                 "total": "player.basket.carrot * data.crops.carrot.price + player.basket.tomato * data.crops.tomato.price + player.basket.pumpkin * data.crops.pumpkin.price + player.basket.sunflower * data.crops.sunflower.price",
+                "sold": "player.last_sale",
                 "carrot_seed": "data.crops.carrot.seed",
-                "carrot_can": "player.coins >= data.crops.carrot.seed",
+                "carrot_need": "max(0, data.crops.carrot.seed - player.coins)",
                 "carrot_held": "player.seeds.carrot",
                 "carrot_basket": "player.basket.carrot",
                 "carrot_value": "player.basket.carrot * data.crops.carrot.price",
-                "carrot_sell": "player.basket.carrot > 0",
                 "tomato_seed": "data.crops.tomato.seed",
-                "tomato_can": "player.coins >= data.crops.tomato.seed",
+                "tomato_need": "max(0, data.crops.tomato.seed - player.coins)",
                 "tomato_held": "player.seeds.tomato",
                 "tomato_basket": "player.basket.tomato",
                 "tomato_value": "player.basket.tomato * data.crops.tomato.price",
-                "tomato_sell": "player.basket.tomato > 0",
                 "pumpkin_seed": "data.crops.pumpkin.seed",
-                "pumpkin_can": "player.coins >= data.crops.pumpkin.seed",
+                "pumpkin_need": "max(0, data.crops.pumpkin.seed - player.coins)",
                 "pumpkin_held": "player.seeds.pumpkin",
                 "pumpkin_basket": "player.basket.pumpkin",
                 "pumpkin_value": "player.basket.pumpkin * data.crops.pumpkin.price",
-                "pumpkin_sell": "player.basket.pumpkin > 0",
                 "sunflower_seed": "data.crops.sunflower.seed",
-                "sunflower_can": "player.coins >= data.crops.sunflower.seed",
+                "sunflower_need": "max(0, data.crops.sunflower.seed - player.coins)",
                 "sunflower_held": "player.seeds.sunflower",
                 "sunflower_basket": "player.basket.sunflower",
-                "sunflower_value": "player.basket.sunflower * data.crops.sunflower.price",
-                "sunflower_sell": "player.basket.sunflower > 0"
+                "sunflower_value": "player.basket.sunflower * data.crops.sunflower.price"
               }
             }
           ],
           "else": [
             {
-              "toast": "You need {{data.crops[event.value].seed}} coins for that seed",
+              "toast": "You need {{data.crops.carrot.seed}} coins for a carrot seed",
+              "to": "player.id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "mabel_chat",
+      "button": "buy_tomato",
+      "do": [
+        {
+          "if": "min(min(9, max(1, floor(number(event.value, 1)))), floor(player.coins / data.crops.tomato.seed)) >= 1",
+          "then": [
+            {
+              "if": "min(min(9, max(1, floor(number(event.value, 1)))), floor(player.coins / data.crops.tomato.seed)) < min(9, max(1, floor(number(event.value, 1))))",
+              "then": [
+                {
+                  "toast": "Your coins cover {{min(min(9, max(1, floor(number(event.value, 1)))), floor(player.coins / data.crops.tomato.seed))}} × Tomato",
+                  "to": "player.id"
+                }
+              ]
+            },
+            {
+              "add_player": "seeds",
+              "key": "'tomato'",
+              "by": "min(min(9, max(1, floor(number(event.value, 1)))), floor(player.coins / data.crops.tomato.seed))"
+            },
+            {
+              "add_player": "coins",
+              "by": "0 - min(min(9, max(1, floor(number(event.value, 1)))), floor(player.coins / data.crops.tomato.seed)) * data.crops.tomato.seed"
+            },
+            {
+              "sound": "coin",
+              "to": "player.id"
+            },
+            {
+              "show_pane": "mabel_chat",
+              "to": "player.id",
+              "data": {
+                "menu": "player.mabel_view == 'menu'",
+                "seeds": "player.mabel_view == 'seeds'",
+                "sell": "player.mabel_view == 'sell'",
+                "sell_list": "player.mabel_view == 'sell' and player.in_basket > 0",
+                "sell_empty": "player.mabel_view == 'sell' and player.in_basket == 0",
+                "total": "player.basket.carrot * data.crops.carrot.price + player.basket.tomato * data.crops.tomato.price + player.basket.pumpkin * data.crops.pumpkin.price + player.basket.sunflower * data.crops.sunflower.price",
+                "sold": "player.last_sale",
+                "carrot_seed": "data.crops.carrot.seed",
+                "carrot_need": "max(0, data.crops.carrot.seed - player.coins)",
+                "carrot_held": "player.seeds.carrot",
+                "carrot_basket": "player.basket.carrot",
+                "carrot_value": "player.basket.carrot * data.crops.carrot.price",
+                "tomato_seed": "data.crops.tomato.seed",
+                "tomato_need": "max(0, data.crops.tomato.seed - player.coins)",
+                "tomato_held": "player.seeds.tomato",
+                "tomato_basket": "player.basket.tomato",
+                "tomato_value": "player.basket.tomato * data.crops.tomato.price",
+                "pumpkin_seed": "data.crops.pumpkin.seed",
+                "pumpkin_need": "max(0, data.crops.pumpkin.seed - player.coins)",
+                "pumpkin_held": "player.seeds.pumpkin",
+                "pumpkin_basket": "player.basket.pumpkin",
+                "pumpkin_value": "player.basket.pumpkin * data.crops.pumpkin.price",
+                "sunflower_seed": "data.crops.sunflower.seed",
+                "sunflower_need": "max(0, data.crops.sunflower.seed - player.coins)",
+                "sunflower_held": "player.seeds.sunflower",
+                "sunflower_basket": "player.basket.sunflower",
+                "sunflower_value": "player.basket.sunflower * data.crops.sunflower.price"
+              }
+            }
+          ],
+          "else": [
+            {
+              "toast": "You need {{data.crops.tomato.seed}} coins for a tomato seed",
+              "to": "player.id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "mabel_chat",
+      "button": "buy_pumpkin",
+      "do": [
+        {
+          "if": "min(min(9, max(1, floor(number(event.value, 1)))), floor(player.coins / data.crops.pumpkin.seed)) >= 1",
+          "then": [
+            {
+              "if": "min(min(9, max(1, floor(number(event.value, 1)))), floor(player.coins / data.crops.pumpkin.seed)) < min(9, max(1, floor(number(event.value, 1))))",
+              "then": [
+                {
+                  "toast": "Your coins cover {{min(min(9, max(1, floor(number(event.value, 1)))), floor(player.coins / data.crops.pumpkin.seed))}} × Pumpkin",
+                  "to": "player.id"
+                }
+              ]
+            },
+            {
+              "add_player": "seeds",
+              "key": "'pumpkin'",
+              "by": "min(min(9, max(1, floor(number(event.value, 1)))), floor(player.coins / data.crops.pumpkin.seed))"
+            },
+            {
+              "add_player": "coins",
+              "by": "0 - min(min(9, max(1, floor(number(event.value, 1)))), floor(player.coins / data.crops.pumpkin.seed)) * data.crops.pumpkin.seed"
+            },
+            {
+              "sound": "coin",
+              "to": "player.id"
+            },
+            {
+              "show_pane": "mabel_chat",
+              "to": "player.id",
+              "data": {
+                "menu": "player.mabel_view == 'menu'",
+                "seeds": "player.mabel_view == 'seeds'",
+                "sell": "player.mabel_view == 'sell'",
+                "sell_list": "player.mabel_view == 'sell' and player.in_basket > 0",
+                "sell_empty": "player.mabel_view == 'sell' and player.in_basket == 0",
+                "total": "player.basket.carrot * data.crops.carrot.price + player.basket.tomato * data.crops.tomato.price + player.basket.pumpkin * data.crops.pumpkin.price + player.basket.sunflower * data.crops.sunflower.price",
+                "sold": "player.last_sale",
+                "carrot_seed": "data.crops.carrot.seed",
+                "carrot_need": "max(0, data.crops.carrot.seed - player.coins)",
+                "carrot_held": "player.seeds.carrot",
+                "carrot_basket": "player.basket.carrot",
+                "carrot_value": "player.basket.carrot * data.crops.carrot.price",
+                "tomato_seed": "data.crops.tomato.seed",
+                "tomato_need": "max(0, data.crops.tomato.seed - player.coins)",
+                "tomato_held": "player.seeds.tomato",
+                "tomato_basket": "player.basket.tomato",
+                "tomato_value": "player.basket.tomato * data.crops.tomato.price",
+                "pumpkin_seed": "data.crops.pumpkin.seed",
+                "pumpkin_need": "max(0, data.crops.pumpkin.seed - player.coins)",
+                "pumpkin_held": "player.seeds.pumpkin",
+                "pumpkin_basket": "player.basket.pumpkin",
+                "pumpkin_value": "player.basket.pumpkin * data.crops.pumpkin.price",
+                "sunflower_seed": "data.crops.sunflower.seed",
+                "sunflower_need": "max(0, data.crops.sunflower.seed - player.coins)",
+                "sunflower_held": "player.seeds.sunflower",
+                "sunflower_basket": "player.basket.sunflower",
+                "sunflower_value": "player.basket.sunflower * data.crops.sunflower.price"
+              }
+            }
+          ],
+          "else": [
+            {
+              "toast": "You need {{data.crops.pumpkin.seed}} coins for a pumpkin seed",
+              "to": "player.id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "mabel_chat",
+      "button": "buy_sunflower",
+      "do": [
+        {
+          "if": "min(min(9, max(1, floor(number(event.value, 1)))), floor(player.coins / data.crops.sunflower.seed)) >= 1",
+          "then": [
+            {
+              "if": "min(min(9, max(1, floor(number(event.value, 1)))), floor(player.coins / data.crops.sunflower.seed)) < min(9, max(1, floor(number(event.value, 1))))",
+              "then": [
+                {
+                  "toast": "Your coins cover {{min(min(9, max(1, floor(number(event.value, 1)))), floor(player.coins / data.crops.sunflower.seed))}} × Sunflower",
+                  "to": "player.id"
+                }
+              ]
+            },
+            {
+              "add_player": "seeds",
+              "key": "'sunflower'",
+              "by": "min(min(9, max(1, floor(number(event.value, 1)))), floor(player.coins / data.crops.sunflower.seed))"
+            },
+            {
+              "add_player": "coins",
+              "by": "0 - min(min(9, max(1, floor(number(event.value, 1)))), floor(player.coins / data.crops.sunflower.seed)) * data.crops.sunflower.seed"
+            },
+            {
+              "sound": "coin",
+              "to": "player.id"
+            },
+            {
+              "show_pane": "mabel_chat",
+              "to": "player.id",
+              "data": {
+                "menu": "player.mabel_view == 'menu'",
+                "seeds": "player.mabel_view == 'seeds'",
+                "sell": "player.mabel_view == 'sell'",
+                "sell_list": "player.mabel_view == 'sell' and player.in_basket > 0",
+                "sell_empty": "player.mabel_view == 'sell' and player.in_basket == 0",
+                "total": "player.basket.carrot * data.crops.carrot.price + player.basket.tomato * data.crops.tomato.price + player.basket.pumpkin * data.crops.pumpkin.price + player.basket.sunflower * data.crops.sunflower.price",
+                "sold": "player.last_sale",
+                "carrot_seed": "data.crops.carrot.seed",
+                "carrot_need": "max(0, data.crops.carrot.seed - player.coins)",
+                "carrot_held": "player.seeds.carrot",
+                "carrot_basket": "player.basket.carrot",
+                "carrot_value": "player.basket.carrot * data.crops.carrot.price",
+                "tomato_seed": "data.crops.tomato.seed",
+                "tomato_need": "max(0, data.crops.tomato.seed - player.coins)",
+                "tomato_held": "player.seeds.tomato",
+                "tomato_basket": "player.basket.tomato",
+                "tomato_value": "player.basket.tomato * data.crops.tomato.price",
+                "pumpkin_seed": "data.crops.pumpkin.seed",
+                "pumpkin_need": "max(0, data.crops.pumpkin.seed - player.coins)",
+                "pumpkin_held": "player.seeds.pumpkin",
+                "pumpkin_basket": "player.basket.pumpkin",
+                "pumpkin_value": "player.basket.pumpkin * data.crops.pumpkin.price",
+                "sunflower_seed": "data.crops.sunflower.seed",
+                "sunflower_need": "max(0, data.crops.sunflower.seed - player.coins)",
+                "sunflower_held": "player.seeds.sunflower",
+                "sunflower_basket": "player.basket.sunflower",
+                "sunflower_value": "player.basket.sunflower * data.crops.sunflower.price"
+              }
+            }
+          ],
+          "else": [
+            {
+              "toast": "You need {{data.crops.sunflower.seed}} coins for a sunflower seed",
               "to": "player.id"
             }
           ]
@@ -1144,6 +1763,14 @@
           "by": "get(player.basket, event.value) * data.crops[event.value].price"
         },
         {
+          "add_player": "earned",
+          "by": "get(player.basket, event.value) * data.crops[event.value].price"
+        },
+        {
+          "set_player": "last_sale",
+          "to": "get(player.basket, event.value) * data.crops[event.value].price"
+        },
+        {
           "add_player": "in_basket",
           "by": "0 - get(player.basket, event.value)"
         },
@@ -1163,32 +1790,30 @@
             "menu": "player.mabel_view == 'menu'",
             "seeds": "player.mabel_view == 'seeds'",
             "sell": "player.mabel_view == 'sell'",
-            "any_sell": "player.in_basket > 0",
+            "sell_list": "player.mabel_view == 'sell' and player.in_basket > 0",
+            "sell_empty": "player.mabel_view == 'sell' and player.in_basket == 0",
             "total": "player.basket.carrot * data.crops.carrot.price + player.basket.tomato * data.crops.tomato.price + player.basket.pumpkin * data.crops.pumpkin.price + player.basket.sunflower * data.crops.sunflower.price",
+            "sold": "player.last_sale",
             "carrot_seed": "data.crops.carrot.seed",
-            "carrot_can": "player.coins >= data.crops.carrot.seed",
+            "carrot_need": "max(0, data.crops.carrot.seed - player.coins)",
             "carrot_held": "player.seeds.carrot",
             "carrot_basket": "player.basket.carrot",
             "carrot_value": "player.basket.carrot * data.crops.carrot.price",
-            "carrot_sell": "player.basket.carrot > 0",
             "tomato_seed": "data.crops.tomato.seed",
-            "tomato_can": "player.coins >= data.crops.tomato.seed",
+            "tomato_need": "max(0, data.crops.tomato.seed - player.coins)",
             "tomato_held": "player.seeds.tomato",
             "tomato_basket": "player.basket.tomato",
             "tomato_value": "player.basket.tomato * data.crops.tomato.price",
-            "tomato_sell": "player.basket.tomato > 0",
             "pumpkin_seed": "data.crops.pumpkin.seed",
-            "pumpkin_can": "player.coins >= data.crops.pumpkin.seed",
+            "pumpkin_need": "max(0, data.crops.pumpkin.seed - player.coins)",
             "pumpkin_held": "player.seeds.pumpkin",
             "pumpkin_basket": "player.basket.pumpkin",
             "pumpkin_value": "player.basket.pumpkin * data.crops.pumpkin.price",
-            "pumpkin_sell": "player.basket.pumpkin > 0",
             "sunflower_seed": "data.crops.sunflower.seed",
-            "sunflower_can": "player.coins >= data.crops.sunflower.seed",
+            "sunflower_need": "max(0, data.crops.sunflower.seed - player.coins)",
             "sunflower_held": "player.seeds.sunflower",
             "sunflower_basket": "player.basket.sunflower",
-            "sunflower_value": "player.basket.sunflower * data.crops.sunflower.price",
-            "sunflower_sell": "player.basket.sunflower > 0"
+            "sunflower_value": "player.basket.sunflower * data.crops.sunflower.price"
           }
         }
       ]
@@ -1206,6 +1831,14 @@
         {
           "add_player": "coins",
           "by": "player.basket.carrot * data.crops.carrot.price + player.basket.tomato * data.crops.tomato.price + player.basket.pumpkin * data.crops.pumpkin.price + player.basket.sunflower * data.crops.sunflower.price"
+        },
+        {
+          "add_player": "earned",
+          "by": "player.basket.carrot * data.crops.carrot.price + player.basket.tomato * data.crops.tomato.price + player.basket.pumpkin * data.crops.pumpkin.price + player.basket.sunflower * data.crops.sunflower.price"
+        },
+        {
+          "set_player": "last_sale",
+          "to": "player.basket.carrot * data.crops.carrot.price + player.basket.tomato * data.crops.tomato.price + player.basket.pumpkin * data.crops.pumpkin.price + player.basket.sunflower * data.crops.sunflower.price"
         },
         {
           "put_player": "basket",
@@ -1246,32 +1879,30 @@
             "menu": "player.mabel_view == 'menu'",
             "seeds": "player.mabel_view == 'seeds'",
             "sell": "player.mabel_view == 'sell'",
-            "any_sell": "player.in_basket > 0",
+            "sell_list": "player.mabel_view == 'sell' and player.in_basket > 0",
+            "sell_empty": "player.mabel_view == 'sell' and player.in_basket == 0",
             "total": "player.basket.carrot * data.crops.carrot.price + player.basket.tomato * data.crops.tomato.price + player.basket.pumpkin * data.crops.pumpkin.price + player.basket.sunflower * data.crops.sunflower.price",
+            "sold": "player.last_sale",
             "carrot_seed": "data.crops.carrot.seed",
-            "carrot_can": "player.coins >= data.crops.carrot.seed",
+            "carrot_need": "max(0, data.crops.carrot.seed - player.coins)",
             "carrot_held": "player.seeds.carrot",
             "carrot_basket": "player.basket.carrot",
             "carrot_value": "player.basket.carrot * data.crops.carrot.price",
-            "carrot_sell": "player.basket.carrot > 0",
             "tomato_seed": "data.crops.tomato.seed",
-            "tomato_can": "player.coins >= data.crops.tomato.seed",
+            "tomato_need": "max(0, data.crops.tomato.seed - player.coins)",
             "tomato_held": "player.seeds.tomato",
             "tomato_basket": "player.basket.tomato",
             "tomato_value": "player.basket.tomato * data.crops.tomato.price",
-            "tomato_sell": "player.basket.tomato > 0",
             "pumpkin_seed": "data.crops.pumpkin.seed",
-            "pumpkin_can": "player.coins >= data.crops.pumpkin.seed",
+            "pumpkin_need": "max(0, data.crops.pumpkin.seed - player.coins)",
             "pumpkin_held": "player.seeds.pumpkin",
             "pumpkin_basket": "player.basket.pumpkin",
             "pumpkin_value": "player.basket.pumpkin * data.crops.pumpkin.price",
-            "pumpkin_sell": "player.basket.pumpkin > 0",
             "sunflower_seed": "data.crops.sunflower.seed",
-            "sunflower_can": "player.coins >= data.crops.sunflower.seed",
+            "sunflower_need": "max(0, data.crops.sunflower.seed - player.coins)",
             "sunflower_held": "player.seeds.sunflower",
             "sunflower_basket": "player.basket.sunflower",
-            "sunflower_value": "player.basket.sunflower * data.crops.sunflower.price",
-            "sunflower_sell": "player.basket.sunflower > 0"
+            "sunflower_value": "player.basket.sunflower * data.crops.sunflower.price"
           }
         }
       ]
@@ -1280,6 +1911,25 @@
       "when": "pane.button",
       "pane": "mabel_chat",
       "button": "bye",
+      "do": [
+        {
+          "hide_pane": "mabel_chat",
+          "to": "player.id"
+        },
+        {
+          "npc_gesture": "mabel",
+          "name": "wave"
+        },
+        {
+          "npc_say": "mabel",
+          "text": "Happy farming, {{player.name}}!"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "mabel_chat",
+      "button": "close",
       "do": [
         {
           "hide_pane": "mabel_chat",

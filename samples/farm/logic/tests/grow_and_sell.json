@@ -118,14 +118,8 @@
   },
   {
    "press": "mabel_chat",
-   "button": "buy",
-   "value": "carrot",
-   "who": "ada"
-  },
-  {
-   "press": "mabel_chat",
-   "button": "buy",
-   "value": "carrot",
+   "button": "buy_carrot",
+   "value": "2",
    "who": "ada"
   },
   {
@@ -163,8 +157,8 @@
   },
   {
    "press": "mabel_chat",
-   "button": "buy",
-   "value": "pumpkin",
+   "button": "buy_pumpkin",
+   "value": "1",
    "who": "ada"
   },
   {

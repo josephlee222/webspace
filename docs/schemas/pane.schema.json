@@ -52,7 +52,7 @@
     "binding": {
       "type": "string",
       "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,31}(\\.[A-Za-z_][A-Za-z0-9_]{0,31})?$",
-      "description": "data.x, vars.x, state.x or me.x; inside an each block also its item name (item, or item.x)."
+      "description": "data.x, vars.x, state.x, me.x or input.x (a stepper's number); inside an each block also its item name (item, or item.x)."
     },
     "text": {
       "type": "object",
@@ -142,6 +142,9 @@
           },
           {
             "$ref": "#/$defs/each"
+          },
+          {
+            "$ref": "#/$defs/stepper"
           }
         ]
       }
@@ -592,7 +595,7 @@
     "template": {
       "type": "string",
       "maxLength": 1024,
-      "description": "Text with {{data.x}}, {{vars.x}}, {{state.x}} or {{me.x}} bindings."
+      "description": "Text with {{data.x}}, {{vars.x}}, {{state.x}}, {{me.x}} or {{input.x}} bindings."
     },
     "step": {
       "enum": [
@@ -804,6 +807,57 @@
         "bottom"
       ],
       "description": "Only on the document's own blocks: \"bottom\" keeps the block under the scroll in the app's pane sheet (its buttons never scroll away); on the pane in the world it stays where it is (v0.3.1)."
+    },
+    "stepper": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stepper"
+      ],
+      "properties": {
+        "stepper": {
+          "$ref": "#/$defs/name",
+          "description": "The input's name: buttons read the number as {{input.<name>}}."
+        },
+        "min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999,
+          "default": 1
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999,
+          "default": 9
+        },
+        "default": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999,
+          "description": "The number it starts at (default min)."
+        },
+        "pad": {
+          "$ref": "#/$defs/pad"
+        },
+        "align": {
+          "$ref": "#/$defs/align"
+        },
+        "width": {
+          "$ref": "#/$defs/width"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
+        },
+        "if": {
+          "$ref": "#/$defs/condition",
+          "description": "Show the block only when this is true."
+        },
+        "pin": {
+          "$ref": "#/$defs/pin"
+        }
+      },
+      "description": "A whole number the visitor sets with - and + (v0.3.1), from min to max; it stays in the app until a button sends it, e.g. \"value\": \"{{input.amount}}\". Apps before 0.3.1 skip it."
     }
   }
 }

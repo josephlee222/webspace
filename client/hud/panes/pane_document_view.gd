@@ -10,7 +10,8 @@ extends PanelContainer
 ## keys (1-4 pick an answer, PaneAnswers). On the wall nothing takes input.
 ##
 ## Game panes (v0.3 M18.5): an each block builds its blocks once per item and again only
-## when the list's length changes; `if` hides a block, `enabled` greys a button.
+## when the list's length changes; `if` hides a block, `enabled` greys a button. A
+## stepper's number lives in the model (input.x, PaneLayout.stepper).
 
 ## A press the room can't hear: the owner shows why (a snackbar).
 signal note_requested(text: String)
@@ -20,7 +21,6 @@ signal built
 
 const RING_DP := 72.0
 const RING_COMPACT_DP := 56.0  # in the sheet on a phone
-const IMAGE_DP := 120.0
 const PROGRESS_DP := 8.0
 var model: PaneModel
 var interactive := false
@@ -148,12 +148,12 @@ func _block(block: Dictionary) -> Control:
 			_updaters.append(func() -> void: t.set_markdown(model.fill(block.text, true)))
 			return t
 		"image":
-			var pic := _picture()
-			_updaters.append(func() -> void: _show(pic, model.image(model.image_path(block.text))))
+			var pic := PaneLayout.picture()
+			_updaters.append(func() -> void: PaneLayout.show_picture(pic, model.image(model.image_path(block.text))))
 			return pic
 		"slides":
-			var pic := _picture()
-			_tickers.append(func() -> void: _show(pic, model.image(model.slide(block))))
+			var pic := PaneLayout.picture()
+			_tickers.append(func() -> void: PaneLayout.show_picture(pic, model.image(model.slide(block))))
 			return pic
 		"row":
 			return _row(block)
@@ -205,6 +205,10 @@ func _block(block: Dictionary) -> Control:
 			return chip
 		"icon":
 			return IconImage.of(StringName(block.text), float(block.number), &"accent")
+		"stepper":
+			var st := PaneLayout.stepper(model, block, interactive)
+			_updaters.append(func() -> void: st.set_value(model.input(block.name, block.number), false))
+			return st
 		"spacer":
 			var gap := Control.new()
 			gap.custom_minimum_size.y = Ui.dp(float(block.number))
@@ -291,20 +295,6 @@ func _label(style: StringName) -> Label:
 	var l := Text.wrapped("", style)
 	B.data(l)
 	return l
-
-
-func _picture() -> Thumbnail:
-	var pic := Thumbnail.make()
-	pic.fit = Thumbnail.Fit.CONTAIN
-	pic.fallback_icon = &"image"
-	pic.custom_minimum_size.y = Ui.dp(IMAGE_DP)
-	B.expand(pic, true)
-	return pic
-
-
-static func _show(pic: Thumbnail, tex: Texture2D) -> void:
-	if tex != pic.texture:
-		pic.texture = tex
 
 
 func _button(block: Dictionary) -> Button:

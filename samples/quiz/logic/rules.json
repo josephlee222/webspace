@@ -19,7 +19,8 @@
     "answer": "",
     "gain": 0,
     "answered_in": 0,
-    "game_no": 0
+    "game_no": 0,
+    "right": 0
   },
   "data": {
     "questions": "questions.json"
@@ -103,6 +104,10 @@
                   "to": 0
                 },
                 {
+                  "set_player": "right",
+                  "to": 0
+                },
+                {
                   "set_player": "game_no",
                   "to": "games"
                 }
@@ -120,7 +125,7 @@
             {
               "set_pane": "scores",
               "data": {
-                "rows": "ranking('score', 8)"
+                "rows": "ranking('score', 6)"
               }
             },
             {
@@ -242,6 +247,10 @@
                   "to": "player.gain"
                 },
                 {
+                  "add_player": "right",
+                  "by": 1
+                },
+                {
                   "set_pane": "answer",
                   "to": "player.id",
                   "data": {
@@ -297,7 +306,7 @@
             {
               "set_pane": "scores",
               "data": {
-                "rows": "ranking('score', 8)"
+                "rows": "ranking('score', 6)"
               }
             },
             {
@@ -327,23 +336,40 @@
               }
             },
             {
-              "if": "room.players > 0",
+              "if": "room.players == 1",
               "then": [
                 {
-                  "set_pane": "results",
-                  "data": {
-                    "winner": "ranking('score', 1)[0].name + ' wins with ' + text(ranking('score', 1)[0].value) + ' points!'"
-                  }
-                },
+                  "each_player": [
+                    {
+                      "set_pane": "results",
+                      "data": {
+                        "winner": "'You scored ' + text(player.right) + ' of ' + text(rounds) + ', ' + text(player.score) + ' points!'"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "else": [
                 {
-                  "chat": "{{ranking('score', 1)[0].name}} wins the quiz with {{ranking('score', 1)[0].value}} points!"
+                  "if": "room.players > 1",
+                  "then": [
+                    {
+                      "set_pane": "results",
+                      "data": {
+                        "winner": "ranking('score', 1)[0].name + ' wins with ' + text(ranking('score', 1)[0].value) + ' points!'"
+                      }
+                    },
+                    {
+                      "chat": "{{ranking('score', 1)[0].name}} wins the quiz with {{ranking('score', 1)[0].value}} points!"
+                    }
+                  ]
                 }
               ]
             },
             {
               "set_pane": "scores",
               "data": {
-                "rows": "ranking('score', 8)"
+                "rows": "ranking('score', 6)"
               }
             },
             {
@@ -803,7 +829,7 @@
         {
           "set_pane": "scores",
           "data": {
-            "rows": "ranking('score', 8)"
+            "rows": "ranking('score', 6)"
           }
         },
         {

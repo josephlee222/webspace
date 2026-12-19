@@ -411,6 +411,56 @@ func test_each_if_and_enabled() -> void:
 	assert_eq(each.get_child_count(), 2)
 
 
+const STEPPER_DOC := {
+	"format": "webspace-pane/1",
+	"blocks": [
+		{"row": [{"stepper": "carrot", "min": 1, "max": 4, "default": 2},
+			{"button": "Buy {{input.carrot}}", "name": "buy_carrot", "value": "{{input.carrot}}"}]},
+	],
+}
+
+
+func test_stepper_clamps_and_the_button_sends_its_number() -> void:
+	var r := SpacePanes.parse_document(JSON.stringify(STEPPER_DOC).to_utf8_buffer())
+	if not r.get("ok", false):
+		pending("needs the native library")
+		return
+	assert_eq(r.problems, PackedStringArray())
+	var src := Source.new()
+	var m := PaneModel.make("shop", src)
+	m.set_document(r.document)
+	var view := PaneDocumentView.make(m, true)
+	add_child_autofree(view)
+	var s := view.find_children("", "Stepper", true, false)[0] as Stepper
+	var buy := view.find_children("", "Button", true, false).filter(func(b: Button) -> bool:
+		return b.text.begins_with("Buy"))[0] as Button
+	assert_eq(s.value, 2, "starts at its default")
+	assert_eq(buy.text, "Buy 2")
+	s.plus.pressed.emit()
+	m.flush()
+	assert_eq(buy.text, "Buy 3", "the button's label follows the stepper")
+	buy.pressed.emit()
+	assert_eq(src.presses, [["shop", "buy_carrot", "3"]], "the number goes to the room")
+	s.plus.pressed.emit()
+	s.plus.pressed.emit()
+	assert_eq(s.value, 4, "never past max")
+	assert_true(s.plus.disabled, "+ greys out at max")
+	for i in 5:
+		s.minus.pressed.emit()
+	assert_eq(s.value, 1, "never under min")
+	assert_true(s.minus.disabled)
+	# A refresh from the room keeps the visitor's number; hiding starts again.
+	m.refresh()
+	m.flush()
+	assert_eq(s.value, 1)
+	src.state = {visible = false, data = {}, personal = false}
+	m.refresh()
+	src.state = {visible = true, data = {}, personal = false}
+	m.refresh()
+	m.flush()
+	assert_eq(s.value, 2, "shown again: back to the default")
+
+
 func test_conditions_and_items() -> void:
 	var src := Source.new()
 	src.vars = {n = 0, word = "", on = true, list = [], dict = {a = 1}}

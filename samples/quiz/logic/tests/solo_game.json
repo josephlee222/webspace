@@ -1,0 +1,111 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "Alone, the quiz ends with how you did, not who won"
+  },
+  {
+   "join": "alice"
+  },
+  {
+   "move": "alice",
+   "to": [
+    0,
+    0,
+    6
+   ]
+  },
+  {
+   "interact": "start",
+   "who": "alice"
+  },
+  {
+   "wait": 5
+  },
+  {
+   "press": "answer",
+   "button": "answer",
+   "value": "a",
+   "who": "alice"
+  },
+  {
+   "wait": 5
+  },
+  {
+   "press": "answer",
+   "button": "answer",
+   "value": "a",
+   "who": "alice"
+  },
+  {
+   "wait": 5
+  },
+  {
+   "press": "answer",
+   "button": "answer",
+   "value": "a",
+   "who": "alice"
+  },
+  {
+   "wait": 5
+  },
+  {
+   "press": "answer",
+   "button": "answer",
+   "value": "a",
+   "who": "alice"
+  },
+  {
+   "wait": 5
+  },
+  {
+   "press": "answer",
+   "button": "answer",
+   "value": "a",
+   "who": "alice"
+  },
+  {
+   "wait": 5
+  },
+  {
+   "press": "answer",
+   "button": "answer",
+   "value": "a",
+   "who": "alice"
+  },
+  {
+   "wait": 5
+  },
+  {
+   "press": "answer",
+   "button": "answer",
+   "value": "a",
+   "who": "alice"
+  },
+  {
+   "wait": 5
+  },
+  {
+   "press": "answer",
+   "button": "answer",
+   "value": "a",
+   "who": "alice"
+  },
+  {
+   "wait": 5
+  },
+  {
+   "expect": {
+    "state.quiz": "results",
+    "room.players": 1
+   }
+  },
+  {
+   "expect": {
+    "player.right": 3,
+    "player.score": 3000
+   },
+   "who": "alice"
+  }
+ ]
+}

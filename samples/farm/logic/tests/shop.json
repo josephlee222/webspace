@@ -1,0 +1,144 @@
+{
+ "steps": [
+  {
+   "note": "Mabel sells seeds by the handful, as many as the coins cover"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    3,
+    0,
+    8
+   ]
+  },
+  {
+   "interact": "mabel",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "go",
+   "value": "seeds",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "buy_carrot",
+   "value": "3",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.coins": 35,
+    "player.seeds.carrot": 3
+   },
+   "who": "ada"
+  },
+  {
+   "note": "An app without steppers sends no number: one seed"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "buy_carrot",
+   "value": "–",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "buy_carrot",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.coins": 25,
+    "player.seeds.carrot": 5
+   },
+   "who": "ada"
+  },
+  {
+   "note": "Too few coins: no pumpkin (30) with 25; five tomatoes wanted, the two the coins cover bought"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "buy_pumpkin",
+   "value": "2",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.coins": 25,
+    "player.seeds.pumpkin": 0
+   },
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "buy_tomato",
+   "value": "5",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.coins": 1,
+    "player.seeds.tomato": 2
+   },
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "buy_sunflower",
+   "value": "1",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.coins": 1,
+    "player.seeds.sunflower": 0
+   },
+   "who": "ada"
+  },
+  {
+   "note": "More than 9 is 9 at most; nonsense is one"
+  },
+  {
+   "expect": {
+    "min(9, max(1, floor(number('40', 1))))": 9,
+    "min(9, max(1, floor(number('x', 1))))": 1
+   }
+  },
+  {
+   "note": "Selling with an empty basket: nothing sold, the empty view"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "go",
+   "value": "sell",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "sell_all",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.coins": 1,
+    "player.last_sale": 0,
+    "player.mabel_view": "sell",
+    "player.earned": 0
+   },
+   "who": "ada"
+  },
+  {
+   "note": "Closing the conversation in the app says goodbye, as Bye does"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "close",
+   "who": "ada"
+  }
+ ]
+}

@@ -10,6 +10,9 @@ extends ScreenModel
 ## evaluated: a binding is a path, not an expression. All filled text
 ## together is cut at MAX_TEXT bytes, as the document's own text is.
 ##
+## Steppers (v0.3.1) hold numbers in the app, input.x, that buttons send:
+## "value": "{{input.amount}}". They start again when the pane is hidden.
+##
 ## Game panes (v0.3 M18.5): an `each` block repeats its blocks for the
 ## items of a list (at most MAX_EACH), and inside it the item's name
 ## (`item`, or its `as`) binds too: {{item}}, {{item.crop}}. `if` on any
@@ -54,6 +57,9 @@ var npc := ""
 ## {visible, data, personal}: the room's word on this pane.
 var state := {visible = false, data = {}, personal = false}
 
+## Stepper name -> its number now (input.x).
+var inputs := {}
+
 var _budget := MAX_TEXT
 ## The items of the each blocks being filled: [[name, value]...], innermost last.
 var _locals: Array = []
@@ -93,6 +99,8 @@ func set_document(doc: Dictionary, why := "") -> void:
 func refresh() -> void:
 	if source and source.has_method(&"pane_state"):
 		state = source.pane_state(name)
+	if not is_visible():
+		inputs.clear()
 	var def: Variant = source.get(&"def") if source else null
 	if def is LogicDef and (def as LogicDef).panes.has(name):
 		style = def.panes[name].style
@@ -205,7 +213,7 @@ func value(path: String) -> Variant:
 			if dot < 0:
 				return item
 			return (item as Dictionary).get(key) if item is Dictionary else null
-	if dot < 0 or source == null:
+	if dot < 0 or (source == null and root != "input"):
 		return null
 	match root:
 		"data":
@@ -216,7 +224,22 @@ func value(path: String) -> Variant:
 			return (source.machines as Dictionary).get(key)
 		"me":
 			return (source.my_vars() as Dictionary).get(key)
+		"input":
+			return inputs.get(key)
 	return null
+
+
+## A stepper's number: `start` until the visitor changes it.
+func input(input_name: String, start: float) -> int:
+	if not inputs.has(input_name):
+		inputs[input_name] = float(start)
+	return int(inputs[input_name])
+
+
+## A stepper changed: buttons that read {{input.x}} fill again.
+func set_input(input_name: String, n: int) -> void:
+	inputs[input_name] = float(n)
+	notify_changed()
 
 
 ## A value as text: whole numbers without ".0", lists and objects as JSON.

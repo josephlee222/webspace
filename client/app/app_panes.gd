@@ -7,7 +7,9 @@ extends Node
 ## - a tap or click on a pane (AppLogic asks tap() after the interactables),
 ##   or walking within its `focus` metres, opens it in the sheet;
 ## - a personal pane (shown to this visitor alone) opens by itself; closed,
-##   it waits behind a pill above the thumb buttons until the room hides it;
+##   it waits behind a pill above the thumb buttons until the room hides it.
+##   Closing it presses its CLOSE_BUTTON (v0.3.1): a rule that hides the
+##   pane then also takes the pill away, so a pane needs no Close button;
 ## - a press the room can't hear shows why, as a snackbar;
 ## - a conversation with an NPC, or a pane opened by walking up to it,
 ##   closes once you walk or teleport away (v0.3.1): past the NPC's talk
@@ -23,6 +25,8 @@ const AWAY_SLACK_M := 2.0
 ## The reopen pill (a table, so the icon check sees it).
 const PILL := {"icon": &"presentation"}
 const PILL_DP := 56.0
+## The button a personal pane's close sends to the room (docs/panes.md).
+const CLOSE_BUTTON := "close"
 
 var app: Node
 var panes: SpacePanes
@@ -53,6 +57,7 @@ func build() -> void:
 	app.ui.add_child(sheet)
 	sheet.note_requested.connect(_note)
 	sheet.visibility_changed.connect(_update_pill)
+	sheet.closed.connect(_on_sheet_closed)
 	pill = B.named(RoundButton.pill(PILL.icon, "Open", PILL_DP, _reopen), "PanePill")
 	pill.visible = false
 	(app.hud as HudLayout).register_above_thumb(pill)
@@ -206,6 +211,15 @@ func _check_focus() -> void:
 			open(pane)
 		elif d > focus + FOCUS_SLACK_M:
 			_near.erase(pane)
+
+
+## The visitor closed the sheet (X, a swipe, Back, walking away): a
+## personal pane the room still shows hears its close button. One the room
+## hid itself is already gone and hears nothing.
+func _on_sheet_closed() -> void:
+	var pane := sheet.pane()
+	if pane != "" and logic.personal_panes().has(pane) and model(pane).is_visible():
+		model(pane).press(CLOSE_BUTTON)
 
 
 func _reopen() -> void:

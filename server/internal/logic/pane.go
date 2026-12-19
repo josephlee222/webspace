@@ -32,7 +32,7 @@ const (
 )
 
 var (
-	paneBindingRE = regexp.MustCompile(`^(data|vars|state|me)\.[A-Za-z_][A-Za-z0-9_]{0,31}$`)
+	paneBindingRE = regexp.MustCompile(`^(data|vars|state|me|input)\.[A-Za-z_][A-Za-z0-9_]{0,31}$`)
 	paneTemplate  = regexp.MustCompile(`\{\{\s*([^}]*?)\s*\}\}`)
 )
 
@@ -44,10 +44,21 @@ var paneFields = map[string][]string{
 	"choices":   {"name", "columns", "selected", "correct", "enabled"},
 	"countdown": {"seconds"}, "progress": {"of"}, "table": {"columns", "titles"},
 	"row": {"gap", "valign"}, "column": {"gap"}, "icon": {"size"}, "each": {"as", "blocks"},
+	"stepper": {"min", "max", "default"},
 }
 
 var paneKinds = []string{"heading", "text", "image", "slides", "row", "column", "button", "choices",
-	"countdown", "progress", "table", "spacer", "divider", "badge", "icon", "each"}
+	"countdown", "progress", "table", "spacer", "divider", "badge", "icon", "each", "stepper"}
+
+// A stepper (v0.3.1) holds a whole number from min to max, both within
+// these, that buttons read as {{input.<name>}}. Apps before 0.3.1 skip
+// the block and fill {{input.x}} with nothing they can count, so rules
+// take a missing amount as 1: number(event.value, 1).
+const (
+	MaxPaneStepper     = 999
+	defaultStepperLow  = 1
+	defaultStepperHigh = 9
+)
 
 // MaxPaneEach is how many items of its list an each block shows (v0.3
 // M18.5); the app draws the first ones and ignores the rest.
@@ -130,6 +141,7 @@ func CheckPaneDocument(data []byte) (*PaneDocumentInfo, []string) {
 		c.word(raw, "gap", paneSteps)
 	}
 	c.blocks(root["blocks"], "blocks", 1)
+	c.checkInputs()
 	if c.fatal != "" {
 		return nil, append([]string{c.fatal}, ps.list...)
 	}
@@ -145,16 +157,35 @@ type paneChecker struct {
 	size   int
 	fatal  string
 	locals []string // item names of the each blocks around the one checked
+	// Stepper names, and the input.x names bindings read (v0.3.1).
+	steppers, inputs []string
 }
 
 // bound reports whether path is a binding here: data.x, vars.x, state.x,
 // me.x, or (inside an each block) its item name alone or item.x.
 func (c *paneChecker) bound(path string) bool {
 	if paneBindingRE.MatchString(path) {
+		if name, ok := strings.CutPrefix(path, "input."); ok && !contains(c.inputs, name) {
+			c.inputs = append(c.inputs, name)
+		}
 		return true
 	}
 	root, rest, dotted := strings.Cut(path, ".")
 	return contains(c.locals, root) && (!dotted || nameRE.MatchString(rest))
+}
+
+// checkInputs matches {{input.x}} with the steppers once the document is read.
+func (c *paneChecker) checkInputs() {
+	for _, in := range c.inputs {
+		if !contains(c.steppers, in) {
+			c.ps.addf("{{input.%s}}: the document has no stepper named %s", in, in)
+		}
+	}
+	for _, s := range c.steppers {
+		if !contains(c.inputs, s) {
+			c.info.Notes = append(c.info.Notes, fmt.Sprintf("stepper %s is not read by any {{input.%s}}", s, s))
+		}
+	}
 }
 
 // condition checks an if or enabled: a binding, or "!" and one.
@@ -176,7 +207,7 @@ func (c *paneChecker) text(raw json.RawMessage, where string, max int, counts bo
 	}
 	for _, m := range paneTemplate.FindAllStringSubmatch(s, -1) {
 		if !c.bound(m[1]) {
-			c.ps.addf("%s: {{%s}} is not data.x, vars.x, state.x or me.x", where, m[1])
+			c.ps.addf("%s: {{%s}} is not data.x, vars.x, state.x, me.x or input.x", where, m[1])
 		}
 	}
 	if counts {
@@ -355,8 +386,8 @@ func (c *paneChecker) block(b map[string]json.RawMessage, w string, depth int) {
 			if item = c.name(raw, w+".as"); item == "" {
 				return
 			}
-			if contains([]string{"data", "vars", "state", "me"}, item) {
-				c.ps.addf("%s.as must not be data, vars, state or me", w)
+			if contains([]string{"data", "vars", "state", "me", "input"}, item) {
+				c.ps.addf("%s.as must not be data, vars, state, me or input", w)
 				return
 			}
 		}
@@ -420,6 +451,8 @@ func (c *paneChecker) block(b map[string]json.RawMessage, w string, depth int) {
 				c.text(t, fmt.Sprintf("%s.titles[%d]", w, i), 80, true)
 			}
 		}
+	case "stepper":
+		c.stepper(b, main, w, kw)
 	case "spacer":
 		c.number(main, kw, 0, 200)
 	case "divider", "badge":
@@ -432,6 +465,38 @@ func (c *paneChecker) block(b map[string]json.RawMessage, w string, depth int) {
 		if raw, ok := b["size"]; ok {
 			c.number(raw, w+".size", 12, 128)
 		}
+	}
+}
+
+// stepper checks a stepper: a name, and whole min <= default <= max.
+func (c *paneChecker) stepper(b map[string]json.RawMessage, main json.RawMessage, w, kw string) {
+	if n := c.name(main, kw); n != "" {
+		if contains(c.steppers, n) {
+			c.ps.addf("%s: another stepper is named %s", kw, n)
+		}
+		c.steppers = append(c.steppers, n)
+	}
+	got := map[string]float64{"min": defaultStepperLow, "max": defaultStepperHigh}
+	for _, k := range []string{"min", "max", "default"} {
+		raw, ok := b[k]
+		if !ok {
+			continue
+		}
+		var n float64
+		if json.Unmarshal(raw, &n) != nil || !finite(n) || n < 0 || n > MaxPaneStepper || n != math.Round(n) {
+			c.ps.addf("%s.%s must be a whole number from 0 to %d", w, k, MaxPaneStepper)
+			continue
+		}
+		got[k] = n
+	}
+	if _, ok := b["max"]; !ok && got["min"] > got["max"] {
+		got["max"] = got["min"]
+	}
+	if got["max"] < got["min"] {
+		c.ps.addf("%s.max must not be less than min", w)
+	}
+	if d, ok := got["default"]; ok && (d < got["min"] || d > got["max"]) {
+		c.ps.addf("%s.default must be from min to max", w)
 	}
 }
 

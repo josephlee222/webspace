@@ -221,6 +221,44 @@ func test_a_conversation_closes_when_you_walk_away() -> void:
 	assert_true(ap.sheet.is_open(), "opened from afar: stays")
 
 
+class PressSpy:
+	extends SpaceLogic
+	var presses: Array = []
+
+	func press_pane(pane: String, button: String, value := "") -> bool:
+		presses.append([pane, button, value])
+		return true
+
+
+## v0.3.1 M19.22: closing a personal pane's sheet tells the room (its
+## `close` button), so its rule can hide it and the reopen pill goes too.
+## A pane the room hid first hears nothing.
+func test_closing_a_personal_pane_sends_close() -> void:
+	var spy := PressSpy.new()
+	add_child_autofree(spy)
+	spy.use(LogicDef.parse(JSON.stringify(LOGIC)))
+	spy.live = true
+	spy.personal = {"chat": {visible = true, data = {}}}
+	var app := FakeApp.new()
+	add_child_autofree(app)
+	add_child_autofree(app.mouse_look)
+	var ap := AppPanes.new(app)
+	add_child_autofree(ap)
+	ap.logic = spy
+	ap.panes = add_child_autofree(SpacePanes.new())
+	ap.sheet = add_child_autofree(PaneSheet.new())
+	ap.pill = add_child_autofree(RoundButton.new())
+	ap.sheet.closed.connect(ap._on_sheet_closed)
+	ap.open("chat")
+	ap.sheet.close()
+	assert_eq(spy.presses, [["chat", "close", ""]], "the visitor closed it: the room hears close")
+	spy.personal = {"chat": {visible = false, data = {}}}
+	ap.model("chat").refresh()
+	ap.open("chat")
+	ap.sheet.close()
+	assert_eq(spy.presses.size(), 1, "hidden by the room already: nothing more")
+
+
 func _npcs() -> Dictionary:
 	var root := Node3D.new()
 	root.name = "Space"

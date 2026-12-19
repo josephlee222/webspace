@@ -196,8 +196,8 @@
   },
   {
    "press": "mabel_chat",
-   "button": "buy",
-   "value": "carrot",
+   "button": "buy_carrot",
+   "value": "1",
    "who": "bob"
   },
   {
@@ -285,13 +285,13 @@
    "who": "bob"
   },
   {
-   "note": "Ada leaves: her field is free for Bob's friend, Bob keeps his"
+   "note": "Ada leaves: three minutes on, her field is free for Bob's friend, Bob keeps his"
   },
   {
    "leave": "ada"
   },
   {
-   "wait": 0.2
+   "wait": 180.2
   },
   {
    "expect": {

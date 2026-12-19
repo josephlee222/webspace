@@ -276,7 +276,7 @@ msgstr ""
 msgid "Bookmarks"
 msgstr ""
 
-#: screens/error/error_screen.gd:74 hud/panes/pane_layout.gd:160
+#: screens/error/error_screen.gd:74 hud/panes/pane_layout.gd:162
 msgid "Box"
 msgstr ""
 
@@ -634,6 +634,10 @@ msgstr ""
 msgid "Feb"
 msgstr ""
 
+#: ui/kit/stepper.gd:42
+msgid "Fewer"
+msgstr ""
+
 #: screens/avatar_import/avatar_import_model.gd:11
 msgid "File size"
 msgstr ""
@@ -966,7 +970,7 @@ msgstr ""
 msgid "Light ticks on presses, portals and when someone says your name"
 msgstr ""
 
-#: hud/panes/pane_layout.gd:167
+#: hud/panes/pane_layout.gd:169
 msgid "Line"
 msgstr ""
 
@@ -1061,6 +1065,10 @@ msgstr ""
 
 #: screens/settings/licences.gd:12
 msgid "Monocypher"
+msgstr ""
+
+#: ui/kit/stepper.gd:43
+msgid "More"
 msgstr ""
 
 #: input/input_remap.gd:136
@@ -1233,7 +1241,7 @@ msgstr ""
 msgid "On mobile data, spaces over 20 MB show their size first"
 msgstr ""
 
-#: app/app_panes.gd:56 screens/history/history_screen.gd:119 screens/identity/identity_steps.gd:63 screens/start/start_screen.gd:72
+#: app/app_panes.gd:61 screens/history/history_screen.gd:119 screens/identity/identity_steps.gd:63 screens/start/start_screen.gd:72
 msgid "Open"
 msgstr ""
 
@@ -1860,7 +1868,7 @@ msgstr ""
 msgid "The server will see a new person next time. What it saved for you stays there, but you can't get it back."
 msgstr ""
 
-#: hud/panes/pane_document_view.gd:339
+#: hud/panes/pane_document_view.gd:329
 msgid "The space didn't take that"
 msgstr ""
 

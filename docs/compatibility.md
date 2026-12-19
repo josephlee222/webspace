@@ -23,6 +23,12 @@ A space can name the oldest app it works with: `"min_app": "0.3.0"` in `logic.js
 - **0.2 apps** don't know this reason. They show their "You were removed" card (the owner of the space removed you from the room, keep exploring or go to the start page) with the server's message under Details, and the status line reads "Room: kicked this space needs app 0.3.0 or newer…". They can still walk around the space on their own. The compatibility run checks exactly this.
 - Tools that name no version (`loadbot`) are let in.
 
+## 0.3.1 panes on 0.3.0 apps
+
+0.3.1 adds the pane `stepper` block and `{{input.x}}` bindings ([panes.md](panes.md#steppers)). A 0.3.0 app leaves the stepper out and fills `{{input.x}}` with "–", so its buttons still work: rules read the amount with `number(event.value, 1)` and get 1. The farm's shop is built that way: on a 0.3.0 app each Buy buys one seed. `pin: "bottom"` is ignored there (the row scrolls with the rest), and 0.3.0 apps don't send `close` when a personal pane is closed, so on those apps a closed plot or field sheet waits behind the reopen button until a rule hides it (planting, claiming). The farm keeps `min_app` 0.3.0.
+
+wsd 0.3.0 runs 0.3.1 rules only if they avoid `number(x, fallback)`, which it refuses ("number() takes 1 argument"); `wsd validate` from 0.3.0 lists the stepper blocks it can't read.
+
 ## Logic needs a matching wsd
 
 wsd 0.1 knows nothing of logic: it serves the `logic/` folder like any other, answers included. Never put a space with logic on it.

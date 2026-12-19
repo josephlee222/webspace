@@ -6,10 +6,10 @@
     {
       "column": [
         {
-          "heading": "Not yours yet"
+          "heading": "Buy this plot for {{data.price}} coins"
         },
         {
-          "text": "Buy this plot to grow crops here. Each plot costs more than the last, and they come with you to any field you claim."
+          "text": "Each plot costs more than the last, and your plots come with you to any field you claim."
         },
         {
           "row": [
@@ -44,23 +44,35 @@
     {
       "column": [
         {
-          "heading": "Your plot"
+          "heading": "Empty and yours"
+        },
+        {
+          "text": "Pick a seed to plant. **Plant all** fills every empty plot of yours here.",
+          "if": "data.more_empty"
         },
         {
           "text": "Pick a seed to plant:",
-          "if": "!data.no_seeds"
+          "if": "!data.more_empty"
         },
         {
           "row": [
             {
-              "text": "**Carrot** (you have {{data.carrot_held}})"
+              "text": "**Carrot**  \nseeds: {{data.carrot_held}}",
+              "width": 0.4
+            },
+            {
+              "button": "Plant all",
+              "name": "plant_all",
+              "value": "carrot",
+              "style": "plain",
+              "if": "data.more_empty"
             },
             {
               "button": "Plant",
               "name": "plant",
               "value": "carrot",
-              "enabled": "data.carrot_has",
-              "align": "end"
+              "style": "accent",
+              "enabled": "data.carrot_has"
             }
           ],
           "valign": "center",
@@ -69,14 +81,22 @@
         {
           "row": [
             {
-              "text": "**Tomato** (you have {{data.tomato_held}})"
+              "text": "**Tomato**  \nseeds: {{data.tomato_held}}",
+              "width": 0.4
+            },
+            {
+              "button": "Plant all",
+              "name": "plant_all",
+              "value": "tomato",
+              "style": "plain",
+              "if": "data.more_empty"
             },
             {
               "button": "Plant",
               "name": "plant",
               "value": "tomato",
-              "enabled": "data.tomato_has",
-              "align": "end"
+              "style": "accent",
+              "enabled": "data.tomato_has"
             }
           ],
           "valign": "center",
@@ -85,14 +105,22 @@
         {
           "row": [
             {
-              "text": "**Pumpkin** (you have {{data.pumpkin_held}})"
+              "text": "**Pumpkin**  \nseeds: {{data.pumpkin_held}}",
+              "width": 0.4
+            },
+            {
+              "button": "Plant all",
+              "name": "plant_all",
+              "value": "pumpkin",
+              "style": "plain",
+              "if": "data.more_empty"
             },
             {
               "button": "Plant",
               "name": "plant",
               "value": "pumpkin",
-              "enabled": "data.pumpkin_has",
-              "align": "end"
+              "style": "accent",
+              "enabled": "data.pumpkin_has"
             }
           ],
           "valign": "center",
@@ -101,21 +129,29 @@
         {
           "row": [
             {
-              "text": "**Sunflower** (you have {{data.sunflower_held}})"
+              "text": "**Sunflower**  \nseeds: {{data.sunflower_held}}",
+              "width": 0.4
+            },
+            {
+              "button": "Plant all",
+              "name": "plant_all",
+              "value": "sunflower",
+              "style": "plain",
+              "if": "data.more_empty"
             },
             {
               "button": "Plant",
               "name": "plant",
               "value": "sunflower",
-              "enabled": "data.sunflower_has",
-              "align": "end"
+              "style": "accent",
+              "enabled": "data.sunflower_has"
             }
           ],
           "valign": "center",
           "if": "data.sunflower_has"
         },
         {
-          "text": "You have no seeds yet: Mabel at the stall sells them.",
+          "text": "You have no seeds: Mabel at the stall sells them.",
           "if": "data.no_seeds"
         }
       ],
@@ -140,16 +176,6 @@
         }
       ],
       "if": "data.growing"
-    },
-    {
-      "row": [
-        {
-          "button": "Close",
-          "name": "close",
-          "align": "end",
-          "style": "plain"
-        }
-      ]
     }
   ]
 }

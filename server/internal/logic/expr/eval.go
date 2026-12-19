@@ -84,24 +84,35 @@ var Builtins = map[string]*Func{
 	"text": {1, 1, func(_ Env, a []Value) (Value, error) {
 		return TextValue(a[0].String()), nil
 	}},
-	"number": {1, 1, func(_ Env, a []Value) (Value, error) {
-		switch a[0].k {
-		case Num:
-			return a[0], nil
-		case Text:
-			f, err := strconv.ParseFloat(strings.TrimSpace(a[0].s), 64)
-			if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
-				return Value{}, &Error{Msg: "number(): " + strconv.Quote(a[0].s) + " is not a number"}
-			}
-			return NumValue(f), nil
-		case Bool:
-			if a[0].b {
-				return NumValue(1), nil
-			}
-			return NumValue(0), nil
+	// number(x) is x as a number, an error when it is not one; number(x,
+	// fallback) gives fallback instead (v0.3.1), e.g. a button's amount
+	// that an older app sent empty: number(event.value, 1).
+	"number": {1, 2, func(_ Env, a []Value) (Value, error) {
+		n, err := toNumber(a[0])
+		if err != nil && len(a) == 2 {
+			return a[1], nil
 		}
-		return Value{}, kindErr("number", a[0])
+		return n, err
 	}},
+}
+
+func toNumber(v Value) (Value, error) {
+	switch v.k {
+	case Num:
+		return v, nil
+	case Text:
+		f, err := strconv.ParseFloat(strings.TrimSpace(v.s), 64)
+		if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
+			return Value{}, &Error{Msg: "number(): " + strconv.Quote(v.s) + " is not a number"}
+		}
+		return NumValue(f), nil
+	case Bool:
+		if v.b {
+			return NumValue(1), nil
+		}
+		return NumValue(0), nil
+	}
+	return Value{}, kindErr("number", v)
 }
 
 func num1(name string, f func(float64) float64) func(Env, []Value) (Value, error) {

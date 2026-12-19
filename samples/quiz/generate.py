@@ -281,8 +281,9 @@ class Quiz(SpaceScene):
             a, b = sorted((face, face - sx * V))
             g.box((a, y - h / 2 - 0.25, SCORES_Z - w / 2 - 0.25), (b, y + h / 2 + 0.25, SCORES_Z + w / 2 + 0.25), c["frame"])
             a2, b2 = sorted((face - sx * V, face - sx * 2 * V))
+            # A glowing strip over the board lights it from above (v0.3.1).
             g.box((a2, y + h / 2 + 0.25, SCORES_Z - w / 2 - 0.375), (b2, y + h / 2 + 0.375, SCORES_Z + w / 2 + 0.375),
-                  c["gold"])
+                  c["strip"])
             self.pane("scores", (face - sx * 0.1875, y, SCORES_Z), (w, h), yaw=-90.0 * sx)
 
     # furniture --------------------------------------------------------------------
@@ -410,7 +411,8 @@ PICK = "'Pick an answer before the time runs out.'"
 SHOW_ANSWER_SHEET = {"show_pane": "answer", "to": "player.id",
                      "data": {**QUESTION_DATA, "picked": "''", "correct": "''", "status": PICK}}
 ANSWERED = "players_with('answered_in', asked)"
-SCORES = {"set_pane": "scores", "data": {"rows": "ranking('score', 8)"}}
+SCORE_ROWS = 6
+SCORES = {"set_pane": "scores", "data": {"rows": f"ranking('score', {SCORE_ROWS})"}}
 LIGHTS_ON = [{"light": f"light_{k}", "on": True} for k in LETTERS]
 
 
@@ -445,7 +447,7 @@ RULES = {
     "vars": {"round": 0, "rounds": 8, "games": 0},
     "player_vars": {"score": 0, "last": 0},
     "private": {"game": [], "asked": 0, "correct": "", "correct_text": ""},
-    "private_player_vars": {"answer": "", "gain": 0, "answered_in": 0, "game_no": 0},
+    "private_player_vars": {"answer": "", "gain": 0, "answered_in": 0, "game_no": 0, "right": 0},
     "data": {"questions": "questions.json"},
     "timers": ["phase", "question", "refresh"],
     "keep_players_seconds": 60,
@@ -463,7 +465,7 @@ RULES = {
             {"set": "game", "to": "pick(data.questions, rounds)"},
             {"set": "round", "to": 0},
             {"each_player": [{"set_player": "score", "to": 0}, {"set_player": "last", "to": 0},
-                             {"set_player": "game_no", "to": "games"}]},
+                             {"set_player": "right", "to": 0}, {"set_player": "game_no", "to": "games"}]},
             {"hide_pane": "results"},
             {"show_pane": "lobby", "data": {"status": "'Get ready: the first question comes in 5 seconds.'"}},
             SCORES,
@@ -488,6 +490,7 @@ RULES = {
             {"set_pane": "question", "data": {"line": "'The answer: ' + correct_text"}},
             *[{"light": f"light_{k}", "on": f"correct == '{k}'"} for k in LETTERS],
             {"each_player": [{"add_player": "score", "by": "player.gain"}, {"set_player": "last", "to": "player.gain"},
+                             {"add_player": "right", "by": 1},
                              {"set_pane": "answer", "to": "player.id", "data": {
                                  "correct": "correct",
                                  "status": "'Right! +' + text(player.gain) + ' points.'"}},
@@ -511,12 +514,16 @@ RULES = {
             {"hide_pane": "question"},
             {"each_player": [{"hide_pane": "answer", "to": "player.id"}]},
             {"show_pane": "results", "data": {"rows": "ranking('score', 5)", "winner": "''"}},
-            {"if": "room.players > 0", "then": [
+            # Alone, nobody "wins": the player hears how they did (v0.3.1).
+            {"if": "room.players == 1", "then": [{"each_player": [{"set_pane": "results", "data": {
+                "winner": "'You scored ' + text(player.right) + ' of ' + text(rounds) + ', '"
+                          " + text(player.score) + ' points!'"}}]}],
+             "else": [{"if": "room.players > 1", "then": [
                 {"set_pane": "results", "data": {
                     "winner": "ranking('score', 1)[0].name + ' wins with ' + text(ranking('score', 1)[0].value) "
                               "+ ' points!'"}},
                 {"chat": "{{ranking('score', 1)[0].name}} wins the quiz with {{ranking('score', 1)[0].value}} "
-                         "points!"}]},
+                         "points!"}]}]},
             SCORES,
             *LIGHTS_ON,
             {"sound": "fanfare"},
@@ -598,8 +605,10 @@ PANES = {
             {"button": "Play again", "name": "again"},
         ],
     },
+    # Made smaller than its 3 m board (v0.3.1), so its text reads from the
+    # far side of the hall; SCORE_ROWS rows fit.
     "scores": {
-        "format": "webspace-pane/1", "size": [2.0, 2.0], "title": "Scores",
+        "format": "webspace-pane/1", "size": [1.6, 1.6], "title": "Scores",
         "blocks": [
             {"row": [{"icon": "trophy"}, {"heading": "Scores"}], "valign": "center"},
             {"divider": ""},

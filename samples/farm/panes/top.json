@@ -8,6 +8,10 @@
   "gap": "sm",
   "blocks": [
     {
+      "text": "Coins earned from sales.",
+      "if": "data.top"
+    },
+    {
       "text": "No farmers yet. Be the first!",
       "if": "!data.top"
     },

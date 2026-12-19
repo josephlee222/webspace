@@ -18,6 +18,8 @@ const BADGE_TONE := &"accent"
 ## main action, plain a secondary one (outlined), warning a risky one.
 const BUTTON_LOOKS := {"plain": &"OutlineButton", "card": &"OutlineButton", "warning": &"OutlineDangerButton"}
 const BUTTON_LOOK := &"AccentButton"
+## An image block's height.
+const IMAGE_DP := 120.0
 ## Blocks whose `style` is their own look, not a surface behind them.
 const SELF_STYLED := ["badge", "button"]
 const ALIGNS := {
@@ -32,7 +34,7 @@ const TEXT_ALIGNS := {
 ## Blocks whose `align` lines up their text instead of moving the block.
 const TEXT_KINDS := ["heading", "text"]
 ## Blocks that keep their own width in a row instead of sharing it.
-const FIXED_IN_ROW := ["countdown", "spacer", "badge", "icon"]
+const FIXED_IN_ROW := ["countdown", "spacer", "badge", "icon", "stepper"]
 ## Icons the app bundles for spaces' panes only (docs/panes.md lists them
 ## with the rest of the set), by what they show: no screen of the app uses
 ## them, so they must stay listed here.
@@ -125,8 +127,8 @@ static func leftover_share(children: Array) -> float:
 	return maxf(1.0 - given, 0.0) if given > 0.0 else 0.0
 
 
-## `child`'s control laid out for a row: countdowns, spacers, badges and
-## icons keep their width; the rest share it by `width` (or `rest`), placed
+## `child`'s control laid out for a row: countdowns, spacers, badges,
+## icons and steppers keep their width; the rest share it by `width` (or `rest`), placed
 ## in their share by `align`, and up and down by the row's `valign`.
 static func place_in_row(child: Dictionary, c: Control, rest: float, valign: String) -> Control:
 	if child.kind == "spacer":
@@ -176,3 +178,28 @@ static func _share_of_line(out: Control, share: float, align: String) -> HBoxCon
 	line.add_child(out)
 	line.move_child(out, 1)
 	return line
+
+
+## A stepper block's control (v0.3.1): its number lives in the model
+## (input.<name>), so a refresh never resets it.
+static func stepper(model: PaneModel, block: Dictionary, interactive: bool) -> Stepper:
+	var n := model.input(block.name, block.number)
+	var s := Stepper.make(int(block.low), int(block.high), n, String(block.name).capitalize())
+	s.set_interactive(interactive)
+	s.value_changed.connect(func(v: int) -> void: model.set_input(block.name, v))
+	return s
+
+
+## An image or slides block's picture (fitted inside, IMAGE_DP high).
+static func picture() -> Thumbnail:
+	var pic := Thumbnail.make()
+	pic.fit = Thumbnail.Fit.CONTAIN
+	pic.fallback_icon = &"image"
+	pic.custom_minimum_size.y = Ui.dp(IMAGE_DP)
+	B.expand(pic, true)
+	return pic
+
+
+static func show_picture(pic: Thumbnail, tex: Texture2D) -> void:
+	if tex != pic.texture:
+		pic.texture = tex

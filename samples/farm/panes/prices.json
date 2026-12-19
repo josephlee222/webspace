@@ -63,7 +63,7 @@
       "divider": ""
     },
     {
-      "text": "Plots: {{data.plot_prices}} coins (up to 4). Come back daily for a bonus!"
+      "text": "Plots: {{data.plot_prices}} coins (up to 4), in any free field you claim. Come back daily for a bonus!"
     }
   ]
 }

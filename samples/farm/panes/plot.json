@@ -6,10 +6,10 @@
     {
       "column": [
         {
-          "heading": "For sale"
+          "heading": "Not yours yet"
         },
         {
-          "text": "Grow crops here and sell them to Mabel. Each plot you own costs more than the last."
+          "text": "Buy this plot to grow crops here. Each plot costs more than the last, and they come with you to any field you claim."
         },
         {
           "row": [
@@ -32,14 +32,14 @@
         },
         {
           "text": "You have {{me.coins}} coins.",
-          "if": "!data.can_buy"
-        },
-        {
-          "text": "You own {{data.most}} plots already, the most one farmer can hold.",
-          "if": "data.full"
+          "if": "data.poor"
         }
       ],
-      "if": "data.sale"
+      "if": "data.next"
+    },
+    {
+      "text": "Buy plot {{data.next_n}} of this field first.",
+      "if": "data.later"
     },
     {
       "column": [
@@ -136,18 +136,10 @@
           "valign": "center"
         },
         {
-          "text": "Crops grow while you are away, too."
+          "text": "Crops keep growing while you are away, and come back with you."
         }
       ],
       "if": "data.growing"
-    },
-    {
-      "text": "{{data.crop}} is ripe and waiting for its farmer.",
-      "if": "data.ripe"
-    },
-    {
-      "text": "This is {{data.owner}}'s plot.",
-      "if": "data.other"
     },
     {
       "row": [

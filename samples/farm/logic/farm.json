@@ -1,5 +1,4 @@
 {
   "plot_prices": [20, 60, 150, 400],
-  "daily_bonus": 10,
-  "return_days": 30
+  "daily_bonus": 10
 }

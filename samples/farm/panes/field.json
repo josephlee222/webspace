@@ -1,0 +1,179 @@
+{
+  "format": "webspace-pane/1",
+  "title": "{{data.title}}",
+  "gap": "md",
+  "blocks": [
+    {
+      "column": [
+        {
+          "text": "This field is free. Claim it and your crops come back here, grown for the time you were away.",
+          "if": "data.crops"
+        },
+        {
+          "text": "This field is free. Claim it to farm here while you visit.",
+          "if": "data.no_crops"
+        },
+        {
+          "column": [
+            {
+              "row": [
+                {
+                  "text": "{{data.p0_name}}"
+                },
+                {
+                  "badge": "Ripe",
+                  "style": "accent",
+                  "align": "end",
+                  "if": "data.p0_ripe"
+                },
+                {
+                  "text": "Ripe in {{data.p0_left}}",
+                  "align": "end",
+                  "if": "!data.p0_ripe"
+                }
+              ],
+              "valign": "center",
+              "if": "data.p0_has"
+            },
+            {
+              "row": [
+                {
+                  "text": "{{data.p1_name}}"
+                },
+                {
+                  "badge": "Ripe",
+                  "style": "accent",
+                  "align": "end",
+                  "if": "data.p1_ripe"
+                },
+                {
+                  "text": "Ripe in {{data.p1_left}}",
+                  "align": "end",
+                  "if": "!data.p1_ripe"
+                }
+              ],
+              "valign": "center",
+              "if": "data.p1_has"
+            },
+            {
+              "row": [
+                {
+                  "text": "{{data.p2_name}}"
+                },
+                {
+                  "badge": "Ripe",
+                  "style": "accent",
+                  "align": "end",
+                  "if": "data.p2_ripe"
+                },
+                {
+                  "text": "Ripe in {{data.p2_left}}",
+                  "align": "end",
+                  "if": "!data.p2_ripe"
+                }
+              ],
+              "valign": "center",
+              "if": "data.p2_has"
+            },
+            {
+              "row": [
+                {
+                  "text": "{{data.p3_name}}"
+                },
+                {
+                  "badge": "Ripe",
+                  "style": "accent",
+                  "align": "end",
+                  "if": "data.p3_ripe"
+                },
+                {
+                  "text": "Ripe in {{data.p3_left}}",
+                  "align": "end",
+                  "if": "!data.p3_ripe"
+                }
+              ],
+              "valign": "center",
+              "if": "data.p3_has"
+            }
+          ],
+          "style": "card",
+          "gap": "sm",
+          "if": "data.crops"
+        },
+        {
+          "text": "It stays yours until you leave the farm."
+        },
+        {
+          "button": "Claim this field",
+          "name": "claim",
+          "align": "fill"
+        }
+      ],
+      "if": "data.can_claim"
+    },
+    {
+      "column": [
+        {
+          "text": "This is your field. It stays yours until you leave the farm."
+        },
+        {
+          "row": [
+            {
+              "button": "Close",
+              "name": "close",
+              "align": "end"
+            }
+          ]
+        }
+      ],
+      "if": "data.mine"
+    },
+    {
+      "column": [
+        {
+          "text": "This is {{data.owner}}'s field.",
+          "if": "data.other"
+        },
+        {
+          "text": "You farm field {{data.my_n}}. Fields belong to one farmer at a time.",
+          "if": "data.elsewhere"
+        },
+        {
+          "text": "This is {{data.owner}}'s field. Another field is still free.",
+          "if": "data.taken_free"
+        },
+        {
+          "column": [
+            {
+              "text": "All {{data.fields}} fields are in use right now. Your crops are safe and keep growing while you wait."
+            },
+            {
+              "row": [
+                {
+                  "icon": "timer",
+                  "size": 20
+                },
+                {
+                  "text": "You'll get a notice when a field is free."
+                }
+              ],
+              "valign": "center",
+              "gap": "sm"
+            }
+          ],
+          "if": "data.all_taken"
+        },
+        {
+          "row": [
+            {
+              "button": "Close",
+              "name": "close",
+              "align": "end"
+            }
+          ]
+        }
+      ],
+      "if": "data.look"
+    }
+  ]
+}

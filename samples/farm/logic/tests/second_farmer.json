@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "A second farmer can't touch the first one's plot"
+   "note": "Fields belong to one farmer: others can look, not claim or harvest"
   },
   {
    "join": "ada"
@@ -12,20 +12,169 @@
   {
    "move": "ada",
    "to": [
-    -6.75,
-    0,
-    -3.75
+    -8.25,
+    0.0,
+    -4.0
+   ]
+  },
+  {
+   "interact": "fields",
+   "index": 0,
+   "who": "ada"
+  },
+  {
+   "press": "field",
+   "button": "claim",
+   "who": "ada"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "move": "bob",
+   "to": [
+    -8.25,
+    0.0,
+    -4.0
+   ]
+  },
+  {
+   "interact": "fields",
+   "index": 0,
+   "who": "bob"
+  },
+  {
+   "press": "field",
+   "button": "claim",
+   "who": "bob"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "expect": {
+    "player.field": -1
+   },
+   "who": "bob"
+  },
+  {
+   "expect": {
+    "get(claim, '0') == player.id": true
+   },
+   "who": "ada"
+  },
+  {
+   "move": "bob",
+   "to": [
+    -8.25,
+    0.0,
+    -2.0
+   ]
+  },
+  {
+   "interact": "fields",
+   "index": 1,
+   "who": "bob"
+  },
+  {
+   "press": "field",
+   "button": "claim",
+   "who": "bob"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "expect": {
+    "player.field": 1
+   },
+   "who": "bob"
+  },
+  {
+   "expect": {
+    "set_model('fields', 0)": "taken",
+    "set_model('fields', 1)": "taken"
+   }
+  },
+  {
+   "note": "Bob pressing Ada's plot looks at her field; buying there is refused"
+  },
+  {
+   "move": "bob",
+   "to": [
+    -11.25,
+    0.0,
+    -6.25
    ]
   },
   {
    "interact": "plots",
-   "index": 11,
-   "who": "ada"
+   "index": 0,
+   "who": "bob"
+  },
+  {
+   "wait": 0.1
   },
   {
    "press": "plot",
    "button": "buy",
-   "who": "ada"
+   "who": "bob"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "expect": {
+    "player.coins": 50,
+    "player.owned": 0,
+    "player.at_field": 0
+   },
+   "who": "bob"
+  },
+  {
+   "expect": {
+    "set_model('plots', 0)": "locked"
+   }
+  },
+  {
+   "move": "bob",
+   "to": [
+    -11.25,
+    0.0,
+    0.25
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 4,
+   "who": "bob"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "bob"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "expect": {
+    "player.coins": 30,
+    "player.owned": 1
+   },
+   "who": "bob"
+  },
+  {
+   "expect": {
+    "set_model('plots', 4)": "soil",
+    "set_model('plots', 5)": "locked"
+   }
+  },
+  {
+   "note": "Ada can't harvest Bob's ripe crop"
   },
   {
    "move": "bob",
@@ -59,125 +208,18 @@
   {
    "move": "bob",
    "to": [
-    -6.75,
-    0,
-    -3.75
+    -11.25,
+    0.0,
+    0.25
    ]
   },
   {
    "interact": "plots",
-   "index": 11,
+   "index": 4,
    "who": "bob"
   },
   {
-   "press": "plot",
-   "button": "buy",
-   "who": "bob"
-  },
-  {
-   "press": "plot",
-   "button": "plant",
-   "value": "carrot",
-   "who": "bob"
-  },
-  {
-   "expect": {
-    "set_model('plots', 11)": "soil"
-   }
-  },
-  {
-   "expect": {
-    "player.coins": 45,
-    "player.seeds.carrot": 1
-   },
-   "who": "bob"
-  },
-  {
-   "expect": {
-    "player.coins": 30
-   },
-   "who": "ada"
-  },
-  {
-   "note": "Bob buys his own plot next door for 20: prices go by how many you own"
-  },
-  {
-   "move": "bob",
-   "to": [
-    -9.25,
-    0,
-    -3.75
-   ]
-  },
-  {
-   "interact": "plots",
-   "index": 10,
-   "who": "bob"
-  },
-  {
-   "press": "plot",
-   "button": "buy",
-   "who": "bob"
-  },
-  {
-   "expect": {
-    "player.coins": 25
-   },
-   "who": "bob"
-  },
-  {
-   "expect": {
-    "set_model('plots', 10)": "soil"
-   }
-  },
-  {
-   "note": "Ada's second plot costs 60: refused with 30 coins"
-  },
-  {
-   "move": "ada",
-   "to": [
-    -11.75,
-    0,
-    -3.75
-   ]
-  },
-  {
-   "interact": "plots",
-   "index": 9,
-   "who": "ada"
-  },
-  {
-   "press": "plot",
-   "button": "buy",
-   "who": "ada"
-  },
-  {
-   "expect": {
-    "set_model('plots', 9)": "sign"
-   }
-  },
-  {
-   "expect": {
-    "player.coins": 30,
-    "count(owner, player.key)": 1
-   },
-   "who": "ada"
-  },
-  {
-   "note": "Ada can't harvest Bob's ripe crop"
-  },
-  {
-   "move": "bob",
-   "to": [
-    -9.25,
-    0,
-    -3.75
-   ]
-  },
-  {
-   "interact": "plots",
-   "index": 10,
-   "who": "bob"
+   "wait": 0.1
   },
   {
    "press": "plot",
@@ -190,25 +232,28 @@
   },
   {
    "expect": {
-    "set_model('plots', 10)": "carrot_ripe"
+    "set_model('plots', 4)": "carrot_ripe"
    }
   },
   {
    "move": "ada",
    "to": [
-    -9.25,
-    0,
-    -3.75
+    -11.25,
+    0.0,
+    0.25
    ]
   },
   {
    "interact": "plots",
-   "index": 10,
+   "index": 4,
    "who": "ada"
   },
   {
+   "wait": 0.1
+  },
+  {
    "expect": {
-    "set_model('plots', 10)": "carrot_ripe"
+    "set_model('plots', 4)": "carrot_ripe"
    }
   },
   {
@@ -220,21 +265,41 @@
   {
    "move": "bob",
    "to": [
-    -9.25,
-    0,
-    -3.75
+    -11.25,
+    0.0,
+    0.25
    ]
   },
   {
    "interact": "plots",
-   "index": 10,
+   "index": 4,
    "who": "bob"
+  },
+  {
+   "wait": 0.1
   },
   {
    "expect": {
     "player.in_basket": 2
    },
    "who": "bob"
+  },
+  {
+   "note": "Ada leaves: her field is free for Bob's friend, Bob keeps his"
+  },
+  {
+   "leave": "ada"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "expect": {
+    "set_model('fields', 0)": "free",
+    "set_model('plots', 0)": "fallow",
+    "set_model('fields', 1)": "taken",
+    "set_model('plots', 4)": "soil"
+   }
   }
  ]
 }

@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "Buy a plot, buy seeds, plant, wait, harvest, sell"
+   "note": "Claim a field, buy a plot, buy seeds, plant, wait, harvest, sell"
   },
   {
    "join": "ada"
@@ -9,15 +9,39 @@
   {
    "move": "ada",
    "to": [
-    -6.75,
-    0,
-    -3.75
+    -8.25,
+    0.0,
+    -4.0
+   ]
+  },
+  {
+   "interact": "fields",
+   "index": 0,
+   "who": "ada"
+  },
+  {
+   "press": "field",
+   "button": "claim",
+   "who": "ada"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "move": "ada",
+   "to": [
+    -11.25,
+    0.0,
+    -6.25
    ]
   },
   {
    "interact": "plots",
-   "index": 11,
+   "index": 0,
    "who": "ada"
+  },
+  {
+   "wait": 0.1
   },
   {
    "press": "plot",
@@ -25,16 +49,54 @@
    "who": "ada"
   },
   {
+   "wait": 0.1
+  },
+  {
    "expect": {
     "player.coins": 30,
-    "get(owner, '11') == player.key": true
+    "player.owned": 1
    },
    "who": "ada"
   },
   {
    "expect": {
-    "set_model('plots', 11)": "soil"
+    "set_model('plots', 0)": "soil",
+    "set_model('plots', 1)": "locked"
    }
+  },
+  {
+   "note": "Plots are bought in order: plot 3 first is refused"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -11.25,
+    0.0,
+    -8.75
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 2,
+   "who": "ada"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "ada"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "expect": {
+    "player.coins": 30,
+    "player.owned": 1
+   },
+   "who": "ada"
   },
   {
    "move": "ada",
@@ -120,15 +182,18 @@
   {
    "move": "ada",
    "to": [
-    -6.75,
-    0,
-    -3.75
+    -11.25,
+    0.0,
+    -6.25
    ]
   },
   {
    "interact": "plots",
-   "index": 11,
+   "index": 0,
    "who": "ada"
+  },
+  {
+   "wait": 0.1
   },
   {
    "press": "plot",
@@ -138,12 +203,13 @@
   },
   {
    "expect": {
-    "set_model('plots', 11)": "carrot_sprout"
+    "set_model('plots', 0)": "carrot_sprout"
    }
   },
   {
    "expect": {
-    "player.seeds.carrot": 1
+    "player.seeds.carrot": 1,
+    "player.my_crop['0']": "carrot"
    },
    "who": "ada"
   },
@@ -167,7 +233,7 @@
   },
   {
    "expect": {
-    "set_model('plots', 11)": "carrot_growing"
+    "set_model('plots', 0)": "carrot_growing"
    }
   },
   {
@@ -175,7 +241,7 @@
   },
   {
    "expect": {
-    "set_model('plots', 11)": "carrot_ripe"
+    "set_model('plots', 0)": "carrot_ripe"
    }
   },
   {
@@ -184,25 +250,29 @@
   {
    "move": "ada",
    "to": [
-    -6.75,
-    0,
-    -3.75
+    -11.25,
+    0.0,
+    -6.25
    ]
   },
   {
    "interact": "plots",
-   "index": 11,
+   "index": 0,
    "who": "ada"
   },
   {
+   "wait": 0.1
+  },
+  {
    "expect": {
-    "set_model('plots', 11)": "soil"
+    "set_model('plots', 0)": "soil"
    }
   },
   {
    "expect": {
     "player.basket.carrot": 2,
-    "player.in_basket": 2
+    "player.in_basket": 2,
+    "len(keys(player.my_crop))": 0
    },
    "who": "ada"
   },
@@ -247,15 +317,18 @@
   {
    "move": "ada",
    "to": [
-    -6.75,
-    0,
-    -3.75
+    -11.25,
+    0.0,
+    -6.25
    ]
   },
   {
    "interact": "plots",
-   "index": 11,
+   "index": 0,
    "who": "ada"
+  },
+  {
+   "wait": 0.1
   },
   {
    "press": "plot",
@@ -269,15 +342,18 @@
   {
    "move": "ada",
    "to": [
-    -6.75,
-    0,
-    -3.75
+    -11.25,
+    0.0,
+    -6.25
    ]
   },
   {
    "interact": "plots",
-   "index": 11,
+   "index": 0,
    "who": "ada"
+  },
+  {
+   "wait": 0.1
   },
   {
    "move": "ada",

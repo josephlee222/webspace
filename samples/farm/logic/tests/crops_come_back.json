@@ -1,0 +1,332 @@
+{
+ "steps": [
+  {
+   "note": "Crops and plots go with the farmer: any field they claim next time shows them, grown"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -16.0,
+    0.0,
+    -4.0
+   ]
+  },
+  {
+   "interact": "fields",
+   "index": 2,
+   "who": "ada"
+  },
+  {
+   "press": "field",
+   "button": "claim",
+   "who": "ada"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "move": "ada",
+   "to": [
+    -19.0,
+    0.0,
+    -6.25
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 8,
+   "who": "ada"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "ada"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    3,
+    0,
+    8
+   ]
+  },
+  {
+   "interact": "mabel",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "go",
+   "value": "seeds",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "buy",
+   "value": "carrot",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "buy",
+   "value": "carrot",
+   "who": "ada"
+  },
+  {
+   "press": "mabel_chat",
+   "button": "bye",
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -19.0,
+    0.0,
+    -6.25
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 8,
+   "who": "ada"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "press": "plot",
+   "button": "plant",
+   "value": "carrot",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "set_model('plots', 8)": "carrot_sprout",
+    "set_model('fields', 2)": "taken"
+   }
+  },
+  {
+   "note": "Leaving frees the field"
+  },
+  {
+   "leave": "ada"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "expect": {
+    "set_model('plots', 8)": "fallow",
+    "set_model('fields', 2)": "free",
+    "has(claim, '2')": false,
+    "has(crop, '8')": false
+   }
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "expect": {
+    "player.field": -1,
+    "player.owned": 1,
+    "player.my_crop['0']": "carrot",
+    "player.coins": 20
+   },
+   "who": "ada"
+  },
+  {
+   "note": "A minute later on another field: still a sprout, then it grows on"
+  },
+  {
+   "wait": 60
+  },
+  {
+   "move": "ada",
+   "to": [
+    -23.75,
+    0.0,
+    -4.0
+   ]
+  },
+  {
+   "interact": "fields",
+   "index": 4,
+   "who": "ada"
+  },
+  {
+   "press": "field",
+   "button": "claim",
+   "who": "ada"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "expect": {
+    "set_model('plots', 16)": "carrot_sprout",
+    "set_model('plots', 17)": "locked"
+   }
+  },
+  {
+   "wait": 30.2
+  },
+  {
+   "expect": {
+    "set_model('plots', 16)": "carrot_growing"
+   }
+  },
+  {
+   "note": "A restart: fields are free again, saved crops are not lost"
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "expect": {
+    "set_model('plots', 16)": "fallow",
+    "set_model('fields', 4)": "free"
+   }
+  },
+  {
+   "expect": {
+    "player.coins": 20,
+    "player.seeds.carrot": 1,
+    "player.owned": 1,
+    "saved.ada.owned": 1,
+    "player.my_crop['0']": "carrot"
+   },
+   "who": "ada"
+  },
+  {
+   "note": "Four minutes with the server off: ripe on the field claimed next"
+  },
+  {
+   "leave": "ada"
+  },
+  {
+   "clock": 240
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -8.25,
+    0.0,
+    -4.0
+   ]
+  },
+  {
+   "interact": "fields",
+   "index": 0,
+   "who": "ada"
+  },
+  {
+   "press": "field",
+   "button": "claim",
+   "who": "ada"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "expect": {
+    "set_model('plots', 0)": "carrot_ripe",
+    "set_model('plots', 1)": "locked"
+   }
+  },
+  {
+   "move": "ada",
+   "to": [
+    -11.25,
+    0.0,
+    -6.25
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 0,
+   "who": "ada"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "expect": {
+    "set_model('plots', 0)": "soil"
+   }
+  },
+  {
+   "expect": {
+    "player.in_basket": 2,
+    "player.basket.carrot": 2,
+    "len(keys(player.my_crop))": 0
+   },
+   "who": "ada"
+  },
+  {
+   "note": "The next plot costs 60 in any field"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -8.75,
+    0.0,
+    -6.25
+   ]
+  },
+  {
+   "interact": "plots",
+   "index": 1,
+   "who": "ada"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "press": "plot",
+   "button": "buy",
+   "who": "ada"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "expect": {
+    "player.coins": 20,
+    "player.owned": 1
+   },
+   "who": "ada"
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "expect": {
+    "player.in_basket": 2,
+    "player.basket.carrot": 2,
+    "saved.ada.in_basket": 2
+   },
+   "who": "ada"
+  }
+ ]
+}

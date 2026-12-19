@@ -1095,6 +1095,10 @@ msgstr ""
 msgid "Muted in this space: their messages no longer reach anyone."
 msgstr ""
 
+#: hud/panes/pane_sheet.gd:45
+msgid "NPC"
+msgstr ""
+
 #: app/settings_schema.gd:63
 msgid "NPC lines in chat"
 msgstr ""

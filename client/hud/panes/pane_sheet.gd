@@ -42,7 +42,7 @@ func _init() -> void:
 	speaker_portrait.visible = false
 	header.add_child(speaker_portrait)
 	header.move_child(speaker_portrait, header.back_button.get_index() + 1)
-	speaker_chip = B.named(B.align(StatusChip.make("NPC", &"bot", &"accent"), &"start"), "NpcChip")
+	speaker_chip = B.named(B.align(StatusChip.make(tr("NPC"), &"bot", &"accent"), &"start"), "NpcChip")
 	speaker_chip.visible = false
 	title_label.get_parent().add_child(speaker_chip)
 	scroll = B.named(B.expand(B.scroll(), true), "Scroll")

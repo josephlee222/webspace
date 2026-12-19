@@ -56,6 +56,7 @@ type Config struct {
 	Rooms   Rooms
 	Spaces  func() []config.Space
 	Reload  func() (bool, error)
+	Saved   SavedData        // nil: no [store]
 	Now     func() time.Time // for tests; default time.Now
 }
 
@@ -85,6 +86,7 @@ func New(cfg Config) *Handler {
 	h.mux.HandleFunc("POST "+Prefix+"/api/ban", h.ban)
 	h.mux.HandleFunc("POST "+Prefix+"/api/unban", h.unban)
 	h.mux.HandleFunc("POST "+Prefix+"/api/reload", h.reload)
+	h.registerSaved()
 	h.mux.HandleFunc("GET "+Prefix+"/{file}", h.static)
 	h.mux.HandleFunc("GET "+Prefix+"/{$}", h.static)
 	h.mux.HandleFunc("GET "+Prefix, func(w http.ResponseWriter, r *http.Request) {
@@ -350,7 +352,11 @@ func (h *Handler) reload(w http.ResponseWriter, r *http.Request) {
 }
 
 func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10))
+	return readJSONMax(w, r, v, 4<<10)
+}
+
+func readJSONMax(w http.ResponseWriter, r *http.Request, v any, limit int64) bool {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
 		var mbe *http.MaxBytesError

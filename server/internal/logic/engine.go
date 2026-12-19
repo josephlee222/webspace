@@ -790,7 +790,24 @@ func (e *Engine) Debug() map[string]any {
 			timers[n+"["+k+"]"] = left(end)
 		}
 	}
-	return map[string]any{"vars": vars, "players": players, "states": states, "timers": timers}
+	out := map[string]any{"vars": vars, "players": players, "states": states, "timers": timers}
+	if e.p.HasSaved() {
+		// Which of these outlive the room (v0.3 M14.14), so the debug
+		// menu can mark them.
+		sv := map[string][]string{"vars": {}, "player_vars": {}, "timers": e.p.SavedTimers()}
+		for _, v := range e.p.SavedVars() {
+			if v.Player {
+				sv["player_vars"] = append(sv["player_vars"], v.Name)
+			} else {
+				sv["vars"] = append(sv["vars"], v.Name)
+			}
+		}
+		if sv["timers"] == nil {
+			sv["timers"] = []string{}
+		}
+		out["saved"] = sv
+	}
+	return out
 }
 
 // playerIDs returns the current players' ids in join order.

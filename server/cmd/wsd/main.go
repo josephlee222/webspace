@@ -61,6 +61,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return validate(args[1:], stdout, stderr)
 	case "logic":
 		return logicCmd(args[1:], stdout, stderr)
+	case "data":
+		return dataCmd(args[1:], stdout, stderr)
 	case "version", "--version", "-v":
 		fmt.Fprintln(stdout, "wsd", version)
 		return 0
@@ -88,6 +90,9 @@ func usage(w io.Writer) {
                                            the space's rules and print the state
                                            after each step (exit 1 on a failed
                                            expectation)
+  wsd data [--config FILE | --store FILE] list|players|show|export|import|reset|backup ...
+                                           look at, export, import and reset
+                                           saved data (wsd data --help)
   wsd version                              print the version
 `)
 }
@@ -243,7 +248,10 @@ func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler,
 	if o.Store.Path != "" {
 		// Opened when a space with saved variables first opens a room;
 		// rooms.Close writes what is left and closes it.
-		ropt.Saved = saved.New(saved.Config{Path: o.Store.Path, MaxMB: o.Store.MaxMB, Log: log})
+		ropt.Saved = saved.New(saved.Config{Path: o.Store.Path, MaxMB: o.Store.MaxMB, Log: log,
+			BackupDir:   o.Store.BackupDir,
+			BackupEvery: time.Duration(o.Store.BackupEveryHours * float64(time.Hour)),
+			BackupKeep:  o.Store.BackupKeep})
 	}
 	rooms := room.NewManager(log, ropt)
 	sessions := auth.New(log, auth.RulesFunc(func(p string) (config.Space, bool) {
@@ -285,10 +293,14 @@ func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler,
 			return room.Space{Path: sp.Path, MaxUsers: sp.MaxUsers, Bounds: protogo.Bounds{Min: b[0], Max: b[1]}}, true
 		},
 	}))
-	admin.New(admin.Config{
+	acfg := admin.Config{
 		Log: log, Token: o.Admin.Token, Version: version, Rooms: rooms,
 		Spaces: h.Spaces, Reload: h.Reload,
-	}).Register(mux)
+	}
+	if ropt.Saved != nil {
+		acfg.Saved = ropt.Saved.Data()
+	}
+	admin.New(acfg).Register(mux)
 	if crc := o.Crash; crc.Enabled {
 		store, err := crash.New(crash.Config{Log: log, Dir: crc.Dir, MaxReports: crc.MaxReports,
 			PerHour: crc.PerHour, TrustProxy: rtc.TrustProxy})

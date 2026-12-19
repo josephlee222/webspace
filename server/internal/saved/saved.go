@@ -59,6 +59,11 @@ type Config struct {
 	Now func() time.Time
 	// NoLoop leaves writing to Flush calls (tests).
 	NoLoop bool
+	// BackupDir, when set, gets a copy of the store every BackupEvery
+	// (default a day); the newest BackupKeep (default 14) are kept.
+	BackupDir   string
+	BackupEvery time.Duration
+	BackupKeep  int
 }
 
 // Registry hands out hubs and writes their changes.
@@ -66,12 +71,13 @@ type Registry struct {
 	cfg Config
 	log *slog.Logger
 
-	mu       sync.Mutex
-	st       store.Store
-	openErr  error
-	openedAt time.Time
-	hubs     map[string]*Hub
-	closed   bool
+	mu         sync.Mutex
+	st         store.Store
+	openErr    error
+	openedAt   time.Time
+	hubs       map[string]*Hub
+	closed     bool
+	lastBackup time.Time
 
 	flushMu sync.Mutex // one flush at a time
 	kick    chan struct{}
@@ -86,6 +92,12 @@ func New(cfg Config) *Registry {
 	}
 	if cfg.Now == nil {
 		cfg.Now = time.Now
+	}
+	if cfg.BackupEvery <= 0 {
+		cfg.BackupEvery = DefaultBackupEvery
+	}
+	if cfg.BackupKeep <= 0 {
+		cfg.BackupKeep = DefaultBackupKeep
 	}
 	if cfg.Log == nil {
 		cfg.Log = slog.New(slog.DiscardHandler)
@@ -278,6 +290,7 @@ func (r *Registry) loop() {
 			r.log.Error("saved data not written; trying again", "err", err)
 		}
 		r.Prune()
+		r.backupIfDue()
 	}
 }
 

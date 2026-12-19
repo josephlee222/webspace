@@ -219,6 +219,8 @@ Variables named in `saved` outlive the room: a room variable keeps its value whe
 
 Saved values are written every 2 seconds and when a player leaves, so a server crash loses at most the last 2 seconds. Private variables can be saved too; saving never sends them to apps.
 
+While you build, the app's debug menu (Logic tab, server view) marks saved values as `saved var`, `saved player …` and `saved timer`; `wsd logic test` scripts can `restart` the room and expect `saved.<name>` ([Testing rules](#testing-rules-wsd-logic-test)). Whoever runs the server can look at, edit, export and reset saved data on the admin page or with `wsd data` ([hosting.md](hosting.md#looking-after-saved-data)).
+
 **Timers** named in `saved` survive restarts too: they keep running on the wall clock, and one that ran out while the server was off fires as soon as the space opens a room. With several rooms of the space open, a saved timer fires in one of them only (the one open longest), so `timer.done` runs once.
 
 A small farm, saved:

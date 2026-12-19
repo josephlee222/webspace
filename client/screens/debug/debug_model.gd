@@ -191,14 +191,20 @@ func _read_logic() -> void:
 func _server_rows(server: Dictionary) -> void:
 	var st: Dictionary = server.get("state", {}) if server.get("state") is Dictionary else {}
 	var rows: Array = []
-	_add_rows(rows, "var", st.get("vars", {}))
+	# Saved values (v0.3) outlive the room: their kind reads "saved var".
+	var saved: Dictionary = st.get("saved", {}) if st.get("saved") is Dictionary else {}
+	_add_rows(rows, "var", st.get("vars", {}), _names(saved.get("vars")))
 	var players: Dictionary = st.get("players", {}) if st.get("players") is Dictionary else {}
+	var saved_pvars := _names(saved.get("player_vars"))
 	for who: String in players:
-		_add_rows(rows, "player " + who, players[who])
+		_add_rows(rows, "player " + who, players[who], saved_pvars)
 	_add_rows(rows, "state", st.get("states", {}))
 	var timers: Dictionary = st.get("timers", {}) if st.get("timers") is Dictionary else {}
+	var saved_timers := _names(saved.get("timers"))
 	for t: String in timers:
-		rows.append(["timer", t, "%.1f s" % float(timers[t])])
+		# Keyed timers are listed as name[key].
+		var kind := "saved timer" if saved_timers.has(t.get_slice("[", 0)) else "timer"
+		rows.append([kind, t, "%.1f s" % float(timers[t])])
 	logic_rows = rows
 	logic_events = []
 	for line: Variant in server.get("events", []):
@@ -226,13 +232,23 @@ func _app_rows() -> Array:
 	return rows
 
 
-static func _add_rows(rows: Array, kind: String, values: Variant) -> void:
+static func _add_rows(rows: Array, kind: String, values: Variant, saved := {}) -> void:
 	if not values is Dictionary:
 		return
 	var keys: Array = (values as Dictionary).keys()
 	keys.sort()
 	for k: Variant in keys:
-		rows.append([kind, str(k), JSON.stringify(values[k]) if not values[k] is String else values[k]])
+		var text: String = JSON.stringify(values[k]) if not values[k] is String else values[k]
+		rows.append(["saved " + kind if saved.has(str(k)) else kind, str(k), text])
+
+
+## A set of the names in a JSON list (anything else: none).
+static func _names(list: Variant) -> Dictionary:
+	var out := {}
+	if list is Array:
+		for n: Variant in list:
+			out[str(n)] = true
+	return out
 
 
 func _room_origin() -> String:

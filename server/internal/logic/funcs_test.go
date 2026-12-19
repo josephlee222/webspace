@@ -1,6 +1,7 @@
 package logic
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -154,5 +155,17 @@ func TestJoinFirstAndPlayerKey(t *testing.T) {
 	}
 	if got := varOf(t, e, "log"); got != `[["`+id+`",true,0],["`+id+`",false,15]]` {
 		t.Fatalf("log = %s", got)
+	}
+}
+
+func TestDebugListsSaved(t *testing.T) {
+	e := newTest(t, `"vars": {"coins": 0, "round": 0}, "player_vars": {"bag": []}, "timers": ["grow", "tick"],
+	  "saved": ["coins", "bag", "grow"]`)
+	b, _ := json.Marshal(e.Debug()["saved"])
+	if string(b) != `{"player_vars":["bag"],"timers":["grow"],"vars":["coins"]}` {
+		t.Fatalf("saved = %s", b)
+	}
+	if _, ok := newTest(t, `"vars": {"n": 0}`).Debug()["saved"]; ok {
+		t.Fatal("saved listed without saved variables")
 	}
 }

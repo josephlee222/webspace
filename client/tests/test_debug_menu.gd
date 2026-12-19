@@ -309,3 +309,25 @@ func test_cost_per_frame() -> void:
 	for i in 20:
 		_menu.refresh()
 	assert_lt((Time.get_ticks_usec() - t1) / 20.0 / 15.0, 300.0, "card")
+
+
+## The server's view marks values that outlive the room (v0.3 saved data),
+## keyed timers by their name before the key.
+func test_server_view_marks_saved_values() -> void:
+	var model := DebugModel.new()
+	model._server_rows({"state": {
+		"vars": {"coins": 5, "round": 2},
+		"players": {"Ann": {"bag": [1], "ready": true}},
+		"states": {"game": "idle"},
+		"timers": {"grow[a1]": 12.0, "tick": 1.0},
+		"saved": {"vars": ["coins"], "player_vars": ["bag"], "timers": ["grow"]},
+	}, "events": []})
+	var kinds := {}
+	for row: Array in model.logic_rows:
+		kinds[row[1]] = row[0]
+	assert_eq(kinds["coins"], "saved var")
+	assert_eq(kinds["round"], "var")
+	assert_eq(kinds["bag"], "saved player Ann")
+	assert_eq(kinds["ready"], "player Ann")
+	assert_eq(kinds["grow[a1]"], "saved timer")
+	assert_eq(kinds["tick"], "timer")

@@ -61,6 +61,7 @@ async function act(fn, done) {
   try {
     const res = await fn();
     toast(typeof done === "function" ? done(res) : done);
+    pollCount = 0; // the next poll lists saved data again
     refresh();
     return true;
   } catch (e) {
@@ -108,6 +109,170 @@ function renderBans(bans) {
   }));
 }
 
+// Saved data (v0.3): spaces by size, one space's room values, player
+// search, edits, resets, export and import. Polled less often than rooms:
+// listing scans the whole store.
+const SAVED_EVERY = 5; // polls
+let savedSpace = "";
+let savedKey = "";
+let savedOpen = false;
+let pollCount = 0;
+
+function when(iso) {
+  return iso ? new Date(iso).toLocaleString() : "never";
+}
+
+function q(params) {
+  return new URLSearchParams(params).toString();
+}
+
+function renderSaved(ov) {
+  const info = $("saved-info");
+  $("saved-backup").hidden = !ov.on || ov.spaces.length === 0;
+  if (!ov.on) {
+    info.textContent = "Saved data is off: set [store] path in wsd.toml.";
+    $("saved-empty").hidden = true;
+    $("saved-spaces").hidden = true;
+    return;
+  }
+  const st = ov.store;
+  const parts = [(st.path || "store") + " · " + bytes(st.bytes)];
+  parts.push(st.backup_dir ? "backups in " + st.backup_dir + ", newest " + when(st.last_backup) : "no backup folder ([store] backup_dir)");
+  if (st.error) parts.push("error: " + st.error);
+  info.textContent = parts.join(" · ");
+  $("saved-empty").hidden = ov.spaces.length > 0;
+  $("saved-spaces").hidden = ov.spaces.length === 0;
+  $("saved-spaces").tBodies[0].replaceChildren(...ov.spaces.map((s) => {
+    const name = el("td", null, s.space);
+    if (s.open) name.append(el("span", { class: "badge" }, "open"));
+    return el("tr", { class: s.space === savedSpace ? "picked" : "" },
+      name,
+      el("td", { class: "num" }, bytes(s.bytes)),
+      el("td", { class: "num" }, String(s.players)),
+      el("td", { class: "num" }, String(s.room)),
+      el("td", { class: "num" }, String(s.timers)),
+      el("td", { class: "actions" }, el("button", { type: "button", onclick: () => openSpace(s.space, s.open) }, "View")));
+  }));
+  const cur = ov.spaces.find((s) => s.space === savedSpace);
+  if (cur) savedOpen = cur.open;
+  $("saved-reset-space").disabled = savedOpen;
+  $("saved-reset-space").title = savedOpen ? "A room of this space is open" : "";
+}
+
+// valueRows makes one editable row per value; save posts it as JSON.
+function valueRows(vals, key) {
+  return Object.keys(vals).sort().map((name) => {
+    const input = el("input", { value: JSON.stringify(vals[name]), "aria-label": name, spellcheck: "false" });
+    const save = el("button", { type: "button", onclick: () => {
+      let v;
+      try { v = JSON.parse(input.value); } catch (e) { toast(name + ": not JSON (" + e.message + ")", true); return; }
+      act(() => post("saved/set", { space: savedSpace, key, name, value: v }), "Saved " + name);
+    } }, "Save");
+    input.addEventListener("keydown", (ev) => { if (ev.key === "Enter") save.click(); });
+    return el("tr", null, el("td", { class: "name" }, name), el("td", { class: "value" }, input), el("td", { class: "actions" }, save));
+  });
+}
+
+async function loadRoomValues() {
+  const vals = await get("saved/values?" + q({ space: savedSpace }));
+  const rows = valueRows(vals, "");
+  $("saved-room-empty").hidden = rows.length > 0;
+  $("saved-room").tBodies[0].replaceChildren(...rows);
+}
+
+async function searchPlayers() {
+  const list = await get("saved/players?" + q({ space: savedSpace, q: $("saved-q").value.trim() }));
+  $("saved-players-empty").hidden = list.length > 0;
+  $("saved-players").tBodies[0].replaceChildren(...list.map((p) => el("tr", { class: p.key === savedKey ? "picked" : "" },
+    el("td", null, p.name || "(no name)", p.online ? el("span", { class: "badge" }, "in a room") : ""),
+    el("td", { class: "key" }, p.key),
+    el("td", { class: "muted small" }, when(p.seen)),
+    el("td", { class: "num" }, bytes(p.bytes)),
+    el("td", { class: "actions" }, el("button", { type: "button", onclick: () => openPlayer(p) }, "View")))));
+}
+
+async function openPlayer(p) {
+  try {
+    const vals = await get("saved/values?" + q({ space: savedSpace, key: p.key }));
+    savedKey = p.key;
+    $("saved-player-title").textContent = (p.name || "(no name)") + " · " + p.key;
+    $("saved-player-values").tBodies[0].replaceChildren(...valueRows(vals, p.key));
+    $("saved-reset-player").disabled = p.online;
+    $("saved-reset-player").title = p.online ? "They are in a room" : "";
+    $("saved-player").hidden = false;
+    searchPlayers();
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+async function openSpace(space, open) {
+  savedSpace = space;
+  savedKey = "";
+  savedOpen = open;
+  $("saved-space").textContent = space;
+  $("saved-export").href = "api/saved/export?" + q({ space });
+  $("saved-reset-space").disabled = open;
+  $("saved-player").hidden = true;
+  $("saved-q").value = "";
+  $("saved-detail").hidden = false;
+  try {
+    await Promise.all([loadRoomValues(), searchPlayers(), refreshSaved()]);
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+async function refreshSaved() {
+  renderSaved(await get("saved"));
+}
+
+$("saved-close").addEventListener("click", () => {
+  savedSpace = "";
+  savedKey = "";
+  $("saved-detail").hidden = true;
+  refreshSaved().catch((e) => toast(e.message, true));
+});
+
+$("saved-search").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  searchPlayers().catch((e) => toast(e.message, true));
+});
+
+$("saved-reset-player").addEventListener("click", () => {
+  if (!confirm("Delete everything " + savedSpace + " saved for this player? They start over on their next visit.")) return;
+  act(() => post("saved/reset", { space: savedSpace, key: savedKey }), "Player reset").then((ok) => {
+    if (ok) { $("saved-player").hidden = true; savedKey = ""; searchPlayers(); }
+  });
+});
+
+$("saved-reset-space").addEventListener("click", () => {
+  if (!confirm("Delete everything " + savedSpace + " saved, for every player? Export it first if you may want it back.")) return;
+  act(() => post("saved/reset", { space: savedSpace }), "Space reset").then((ok) => {
+    if (ok) { $("saved-detail").hidden = true; savedSpace = ""; }
+  });
+});
+
+$("saved-import").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const file = $("saved-file").files[0];
+  const replace = $("saved-replace").checked;
+  if (!file) return;
+  if (replace && !confirm("Replace everything " + savedSpace + " saved with " + file.name + "?")) return;
+  act(async () => {
+    const r = await fetch(API + "saved/import?" + q({ space: savedSpace, replace: replace ? "1" : "0" }), {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-WSD-Admin": "1" },
+      body: file,
+    });
+    if (!r.ok) throw new Error(await r.text());
+    return r.json();
+  }, (r) => "Imported " + r.players + " players").then((ok) => {
+    if (ok) { $("saved-import").reset(); openSpace(savedSpace, savedOpen); }
+  });
+});
+
 let polling = false;
 async function refresh() {
   if (polling) return;
@@ -117,6 +282,7 @@ async function refresh() {
     renderStatus(st);
     renderRooms(rooms);
     renderBans(bans);
+    if (pollCount++ % SAVED_EVERY === 0) await refreshSaved();
   } catch (e) {
     toast(e.message, true);
   } finally {

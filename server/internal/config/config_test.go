@@ -288,15 +288,17 @@ func TestStoreDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Store{Path: filepath.Join(filepath.Dir(file), "spaces", DefaultStoreFile), MaxMB: DefaultStoreMB}
+	want := Store{Path: filepath.Join(filepath.Dir(file), "spaces", DefaultStoreFile), MaxMB: DefaultStoreMB,
+		BackupEveryHours: DefaultBackupHours, BackupKeep: DefaultBackupKeep}
 	if c.Store != want {
 		t.Errorf("store %+v, want %+v", c.Store, want)
 	}
-	c, err = Load(writeConfig(t, "[store]\npath = \"saved/logic.db\"\nmax_mb = 4\n"))
+	c, err = Load(writeConfig(t, "[store]\npath = \"saved/logic.db\"\nmax_mb = 4\nbackup_dir = \"backups\"\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !filepath.IsAbs(c.Store.Path) || !strings.HasSuffix(c.Store.Path, filepath.Join("saved", "logic.db")) || c.Store.MaxMB != 4 {
+	if !filepath.IsAbs(c.Store.Path) || !strings.HasSuffix(c.Store.Path, filepath.Join("saved", "logic.db")) || c.Store.MaxMB != 4 ||
+		!filepath.IsAbs(c.Store.BackupDir) {
 		t.Errorf("store %+v", c.Store)
 	}
 	if d := Default("spaces"); d.Store.Path != filepath.Join("spaces", DefaultStoreFile) {

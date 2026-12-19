@@ -100,6 +100,14 @@ TEST_CASE("RoomClient says v3 in a v2 envelope and decodes logic", "[room][logic
     REQUIRE(u.portals.size() == 1);  // protocol 4
     REQUIRE(u.portals[0].name == "gallery_gate");
     REQUIRE_FALSE(u.portals[0].active);
+    REQUIRE(u.npcs.size() == 1);
+    REQUIRE(u.npcs[0].name == "pip");
+    REQUIRE(u.npcs[0].avatar == "builtin:explorer");
+    REQUIRE(u.npcs[0].yaw == 90.0f);
+    REQUIRE(u.npcs[0].route.size() == 2);
+    REQUIRE(u.npcs[0].route[1][0] == 4.0f);
+    REQUIRE(u.npcs[0].route_start_us == 7000);
+    REQUIRE(u.npcs[0].say == "Hi!");
     const RoomEvent* ef = find(ev, RoomEvent::Type::LogicEffect);
     REQUIRE(ef);
     REQUIRE(ef->effect.kind == LogicEffectKind::Toast);

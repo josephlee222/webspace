@@ -625,6 +625,245 @@
               "$ref": "#/$defs/actions"
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "npc_go",
+            "to"
+          ],
+          "properties": {
+            "npc_go": {
+              "$ref": "#/$defs/name",
+              "description": "walks the NPC to a position along the nav graph; npc.arrived when it gets there"
+            },
+            "to": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/value"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "speed": {
+              "$ref": "#/$defs/value",
+              "description": "metres a second"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "npc_follow"
+          ],
+          "properties": {
+            "npc_follow": {
+              "$ref": "#/$defs/name",
+              "description": "keeps the NPC a gap behind a player (who, default the event's player)"
+            },
+            "who": {
+              "$ref": "#/$defs/value"
+            },
+            "gap": {
+              "$ref": "#/$defs/value",
+              "description": "metres, default 1.5"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "npc_lead",
+            "to"
+          ],
+          "properties": {
+            "npc_lead": {
+              "$ref": "#/$defs/name",
+              "description": "walks to a position, waiting whenever the player falls 6 m behind; npc.arrived with event.who"
+            },
+            "to": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/value"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "who": {
+              "$ref": "#/$defs/value"
+            },
+            "speed": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "npc_wander"
+          ],
+          "properties": {
+            "npc_wander": {
+              "$ref": "#/$defs/name",
+              "description": "strolls between random spots within radius (default 4 m) of where it stands"
+            },
+            "radius": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "npc_stop"
+          ],
+          "properties": {
+            "npc_stop": {
+              "$ref": "#/$defs/name",
+              "description": "stops walking, following, leading or wandering"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "npc_face"
+          ],
+          "properties": {
+            "npc_face": {
+              "$ref": "#/$defs/name",
+              "description": "turns towards a player (who, default the event's), a position (to) or a yaw in degrees"
+            },
+            "who": {
+              "$ref": "#/$defs/value"
+            },
+            "to": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/value"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "yaw": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "npc_gesture",
+            "name"
+          ],
+          "properties": {
+            "npc_gesture": {
+              "$ref": "#/$defs/name",
+              "description": "plays a gesture"
+            },
+            "name": {
+              "enum": [
+                "wave",
+                "sit",
+                "clap",
+                "cheer"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "npc_say",
+            "text"
+          ],
+          "properties": {
+            "npc_say": {
+              "$ref": "#/$defs/name",
+              "description": "shows a speech bubble (and a chat line)"
+            },
+            "text": {
+              "$ref": "#/$defs/template",
+              "maxLength": 160
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "npc_show"
+          ],
+          "properties": {
+            "npc_show": {
+              "$ref": "#/$defs/name"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "npc_hide"
+          ],
+          "properties": {
+            "npc_hide": {
+              "$ref": "#/$defs/name",
+              "description": "hides the NPC and stops it"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "npc_teleport",
+            "to"
+          ],
+          "properties": {
+            "npc_teleport": {
+              "$ref": "#/$defs/name",
+              "description": "puts the NPC at a position at once"
+            },
+            "to": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/value"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "yaw": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "npc_avatar",
+            "avatar"
+          ],
+          "properties": {
+            "npc_avatar": {
+              "$ref": "#/$defs/name",
+              "description": "changes a person NPC's avatar"
+            },
+            "avatar": {
+              "type": "string",
+              "maxLength": 256,
+              "description": "builtin:<id>, or a .vrm or .glb of the space"
+            }
+          }
         }
       ]
     },
@@ -871,7 +1110,10 @@
               "state.enter",
               "state.exit",
               "var.changed",
-              "emit"
+              "emit",
+              "npc.arrived",
+              "npc.near",
+              "npc.far"
             ]
           },
           "target": {
@@ -899,6 +1141,9 @@
             "$ref": "#/$defs/name"
           },
           "name": {
+            "$ref": "#/$defs/name"
+          },
+          "npc": {
             "$ref": "#/$defs/name"
           },
           "if": {

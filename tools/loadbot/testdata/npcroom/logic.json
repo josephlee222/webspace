@@ -1,0 +1,22 @@
+{
+  "format": "webspace-logic/1",
+  "npcs": {
+    "wander01": {"at": [20.0, 0, 0.0]},
+    "wander02": {"at": [18.48, 0, 7.65]},
+    "wander03": {"at": [14.14, 0, 14.14]},
+    "wander04": {"at": [7.65, 0, 18.48]},
+    "wander05": {"at": [0.0, 0, 20.0]},
+    "wander06": {"at": [-7.65, 0, 18.48]},
+    "wander07": {"at": [-14.14, 0, 14.14]},
+    "wander08": {"at": [-18.48, 0, 7.65]},
+    "walker09": {"at": [-20.0, 0, 0.0]},
+    "walker10": {"at": [-18.48, 0, -7.65]},
+    "walker11": {"at": [-14.14, 0, -14.14]},
+    "walker12": {"at": [-7.65, 0, -18.48]},
+    "greeter13": {"at": [-0.0, 0, -20.0], "prompt": "Talk", "notice": 3},
+    "greeter14": {"at": [7.65, 0, -18.48], "prompt": "Talk", "notice": 3},
+    "greeter15": {"at": [14.14, 0, -14.14], "prompt": "Talk", "notice": 3},
+    "greeter16": {"at": [18.48, 0, -7.65], "prompt": "Talk", "notice": 3}
+  },
+  "nav": "logic/nav.json"
+}

@@ -33,6 +33,36 @@
     "colour": {
       "type": "string",
       "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "nav": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "points",
+        "links"
+      ],
+      "properties": {
+        "points": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/$defs/vec3"
+          }
+        },
+        "links": {
+          "type": "array",
+          "maxItems": 8192,
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      }
     }
   },
   "properties": {
@@ -222,6 +252,89 @@
           }
         }
       }
+    },
+    "npcs": {
+      "description": "Characters the room walks around the nav graph and voices (docs/npcs.md).",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "maxProperties": 32,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "at"
+        ],
+        "properties": {
+          "name": {
+            "description": "Shown over its head; default: the NPC's key",
+            "type": "string",
+            "maxLength": 32
+          },
+          "avatar": {
+            "description": "A person: builtin:<id>, or a .vrm or .glb of the space",
+            "type": "string",
+            "maxLength": 256
+          },
+          "model": {
+            "description": "A creature instead: a .glb of the space with idle and walk animations",
+            "type": "string",
+            "maxLength": 256
+          },
+          "at": {
+            "$ref": "#/$defs/vec3"
+          },
+          "yaw": {
+            "description": "Degrees; 0 looks towards -Z",
+            "type": "number"
+          },
+          "speed": {
+            "description": "Metres a second",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 6,
+            "default": 1.4
+          },
+          "visible": {
+            "type": "boolean",
+            "default": true
+          },
+          "prompt": {
+            "description": "Something to interact with (rules: when interact, target: this NPC)",
+            "type": "string",
+            "maxLength": 40
+          },
+          "range": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "default": 2.5
+          },
+          "notice": {
+            "description": "npc.near within this many metres, npc.far a metre past it; 0 = never",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "look_at_players": {
+            "description": "Turns its head to the nearest visitor within 4 m (in the app)",
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "nav": {
+      "description": "Where NPCs walk: points and the links walkable in a straight line between them, or the path of a JSON file in logic/ holding them (kept on the server). Without it NPCs walk in straight lines.",
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^logic/[^/]+\\.json$"
+        },
+        {
+          "$ref": "#/$defs/nav"
+        }
+      ]
     }
   }
 }

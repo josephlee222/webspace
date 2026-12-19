@@ -68,6 +68,9 @@ type Engine struct {
 	lights   map[string]*LightState
 	panes    map[string]*PaneState
 	portals  map[string]*PortalState
+	npcs     map[string]*npc
+	npcOrder []*npc // by name
+	npcNext  time.Duration
 
 	queue        []event
 	draining     bool
@@ -121,6 +124,7 @@ type event struct {
 	state   string
 	from    string
 	varName string
+	npc     string  // npc.arrived, npc.near, npc.far
 	key     string  // timer.done of a keyed timer
 	first   bool    // player.join: never seen in this space before
 	away    float64 // player.join: seconds since the last visit
@@ -149,6 +153,8 @@ func (ev *event) filter(field string) string {
 		return ev.varName
 	case "name":
 		return ev.name
+	case "npc":
+		return ev.npc
 	}
 	return ""
 }
@@ -157,7 +163,7 @@ func (ev *event) describe() string {
 	var b strings.Builder
 	b.WriteString(ev.kind)
 	for _, kv := range [][2]string{{"name", ev.name}, {"target", ev.target}, {"zone", ev.zone}, {"pane", ev.pane},
-		{"button", ev.button}, {"timer", ev.timer}, {"machine", ev.machine}, {"state", ev.state}, {"var", ev.varName}} {
+		{"button", ev.button}, {"timer", ev.timer}, {"machine", ev.machine}, {"state", ev.state}, {"var", ev.varName}, {"npc", ev.npc}} {
 		if kv[1] != "" {
 			fmt.Fprintf(&b, " %s=%s", kv[0], kv[1])
 		}
@@ -215,6 +221,7 @@ func NewEngine(p *Program, opts Options) *Engine {
 	for n, pt := range p.Public.Portals {
 		e.portals[n] = &PortalState{Active: pt.Active == nil || *pt.Active}
 	}
+	e.initNpcs()
 	return e
 }
 
@@ -272,6 +279,7 @@ func (e *Engine) Tick(now time.Duration) {
 			}
 		}
 	}
+	e.updateNpcs()
 	for e.paused == "" {
 		i, key, ok := e.dueTimer()
 		if !ok {
@@ -421,6 +429,7 @@ func (e *Engine) Leave(id uint32) {
 		e.zoneChange(pl, 0)
 	}
 	e.fire(event{kind: "player.leave", who: id})
+	e.forgetPlayer(id)
 	delete(e.byID, id)
 	for i, q := range e.players {
 		if q == pl {
@@ -461,15 +470,14 @@ func (e *Engine) Interact(id uint32, target string) error {
 	if pl == nil {
 		return ErrUnknownPlayer
 	}
-	it, ok := e.p.Public.Interactables[target]
+	at, r, ok := e.interactable(target)
 	if !ok {
 		return ErrUnknownTarget
 	}
-	r := it.Range
 	if r == 0 {
 		r = DefaultRange
 	}
-	if !pl.hasPos || dist(pl.pos, it.At) > r+InteractSlack {
+	if !pl.hasPos || dist(pl.pos, at) > r+InteractSlack {
 		return ErrTooFar
 	}
 	if e.paused != "" {
@@ -477,6 +485,19 @@ func (e *Engine) Interact(id uint32, target string) error {
 	}
 	e.fire(event{kind: "interact", target: target, who: id})
 	return nil
+}
+
+// interactable finds an interact target: an interactable, or a visible
+// NPC with a prompt (where it is now).
+func (e *Engine) interactable(target string) ([3]float64, float64, bool) {
+	if it, ok := e.p.Public.Interactables[target]; ok {
+		return it.At, it.Range, true
+	}
+	if x := e.npcs[target]; x != nil && x.def.Prompt != "" && x.st.Visible {
+		pos, _ := e.npcPos(target)
+		return pos, x.def.Range, true
+	}
+	return [3]float64{}, 0, false
 }
 
 // PaneButton is a player pressing a button on a pane they can see. value is
@@ -682,6 +703,12 @@ func (e *Engine) TakeChanges() *Changes {
 		}
 		c.Portals[n] = *e.portals[n]
 	}
+	for n := range d.npcs {
+		if c.Npcs == nil {
+			c.Npcs = map[string]NpcState{}
+		}
+		c.Npcs[n] = e.npcs[n].st
+	}
 	for id, names := range d.personal {
 		pl := e.byID[id]
 		if pl == nil {
@@ -711,7 +738,8 @@ func (e *Engine) TakeChanges() *Changes {
 func (e *Engine) Full(forID uint32) *Changes {
 	c := &Changes{Vars: map[string]expr.Value{}, Players: map[uint32]map[string]expr.Value{},
 		States: map[string]string{}, Timers: map[string]TimerState{}, Things: map[string]ThingState{},
-		Lights: map[string]LightState{}, Panes: map[string]PaneState{}, Portals: map[string]PortalState{}}
+		Lights: map[string]LightState{}, Panes: map[string]PaneState{}, Portals: map[string]PortalState{},
+		Npcs: map[string]NpcState{}}
 	for i, v := range e.p.vars {
 		if !v.private {
 			c.Vars[v.name] = e.vars[i]
@@ -743,6 +771,9 @@ func (e *Engine) Full(forID uint32) *Changes {
 	}
 	for n, pt := range e.portals {
 		c.Portals[n] = *pt
+	}
+	for n, x := range e.npcs {
+		c.Npcs[n] = x.st
 	}
 	if pl := e.byID[forID]; pl != nil && len(pl.personal) > 0 {
 		m := map[string]PaneState{}
@@ -804,6 +835,15 @@ func (e *Engine) Debug() map[string]any {
 		}
 	}
 	out := map[string]any{"vars": vars, "players": players, "states": states, "timers": timers}
+	if len(e.npcOrder) > 0 {
+		npcs := map[string]any{}
+		for _, x := range e.npcOrder {
+			pos, _, _, _ := x.at(e.now)
+			npcs[x.name] = map[string]any{"at": roundVec(pos), "doing": x.mode.String(), "walking": x.walking(),
+				"held": x.held, "visible": x.st.Visible}
+		}
+		out["npcs"] = npcs
+	}
 	if e.p.HasSaved() {
 		// Which of these outlive the room (v0.3 M14.14), so the debug
 		// menu can mark them.

@@ -46,12 +46,12 @@ Two ways, which mix freely:
 - **Lights**: a glow colour with `"light"` puts a point light on each cluster of its cubes (lamp heads, lanterns); `lights[]` adds point and spot lights by hand. Phones light a mesh with at most 8 point and 8 spot lights, so the build refuses a chunk more lights reach (shorten `range`, or use fewer), and at most 2 lights may cast shadows. `night_only` lights come on after dusk with a timed sky ([sky.md](sky.md)).
 - **Budget**: `budget.triangles` (default 160 000) is checked on every build; `wsd validate` checks the phone limits too ([authoring.md](authoring.md#1-build-the-scene)).
 
-## voxspace.json (format version 5)
+## voxspace.json (format version 6)
 
 ```json
 {
   "format": "webspace-voxspace",
-  "version": 5,
+  "version": 6,
   "manifest": { "title": "Garden", "spawn": "start", "environment": { "sun": { "yaw": 35, "elevation": 55 } } },
   "budget": { "triangles": 60000 },
   "layers": [
@@ -78,7 +78,10 @@ Two ways, which mix freely:
   "interactables": [ { "name": "press", "position": [2, 1.3, 6.5], "range": 2.5, "prompt": "Switch the fountain", "nodes": ["Button"] } ],
   "panes": [ { "name": "board", "position": [0, 1.75, -5.9], "size": [2, 1], "yaw": 0 } ],
   "logic": { "things": { "button": { "nodes": ["Button"] } }, "panes": { "board": { "document": "panes/board.json", "visible": true } },
-             "sounds": { "click": { "file": "sounds/click.wav" } } }
+             "sounds": { "click": { "file": "sounds/click.wav" } } },
+  "npcs": [ { "name": "greeter", "title": "Pip", "avatar": "builtin:bo", "position": [2, 0, 12], "yaw": 180,
+              "prompt": "Talk", "notice": 4, "look_at_players": true } ],
+  "nav": "auto"
 }
 ```
 
@@ -86,7 +89,7 @@ Positions are metres: +Y up, -Z forward (north). Yaw is degrees; 0 faces -Z.
 
 | Field | Meaning |
 | --- | --- |
-| `format`, `version` | Always `"webspace-voxspace"` and `5`. The kit still reads version 4 (no `portals[].style`), 3 (no `panes`), 2 (also no `props`, `zones`, `interactables`, `logic`) and 1 (also no `lights`, plain colour numbers in `materials`), and refuses versions it does not know. From version 4 a top-level key the kit does not know is refused (a typo never goes unnoticed) |
+| `format`, `version` | Always `"webspace-voxspace"` and `6`. The kit still reads version 5 (no `npcs`, `nav`), 4 (also no `portals[].style`), 3 (no `panes`), 2 (also no `props`, `zones`, `interactables`, `logic`) and 1 (also no `lights`, plain colour numbers in `materials`), and refuses versions it does not know. From version 4 a top-level key the kit does not know is refused (a typo never goes unnoticed) |
 | `manifest` | Copied into `space.json` (everything but `format` and `scene`): `title`, `description`, `spawn`, `environment` (sky colours, sun, ambient, fog, edges, and the drawn sky `skybox`, see [sky.md](sky.md); new spaces start with the `pastel` preset and `hills`), `realtime` |
 | `budget.triangles` | Most triangles the built scene may have (default 160 000) |
 | `materials` | Optional: the look of the material kinds (`voxel`, `water`, `glow`), as in `voxmesh.DEFAULT_MATERIALS` |
@@ -109,7 +112,9 @@ Positions are metres: +Y up, -Z forward (north). Yaw is degrees; 0 faces -Z.
 | `zones[]` | Logic zones: `name` and `box` (`lo`, `hi` in metres). The room notices avatars entering and leaving |
 | `interactables[]` | What visitors can press: `name`, `position`, `range` (default 2.5 m), `prompt` (up to 40 characters), `nodes` (props or layers a tap on screen may hit) |
 | `panes[]` | Where 2D panes show ([panes.md](panes.md)): `name` (a pane of `logic.panes`), `position` (the pane's centre), `size` (`[width, height]` in metres, 0.25 to 16), `yaw`, `pitch` (degrees); the pane faces +Z after yaw, like a portal |
-| `logic` | The rest of `logic.json`: `things`, `lights`, `panes`, `sounds` and (version 5) `portals` ([logic.md](logic.md#logicjson)). The rules themselves are a file of the folder, `logic/rules.json`, read by wsd only. A space with `logic`, `zones` or `interactables` gets a built `logic.json` and `"logic"` in its `space.json` |
+| `logic` | The rest of `logic.json`: `things`, `lights`, `panes`, `sounds` and (version 5) `portals` ([logic.md](logic.md#logicjson)). The rules themselves are a file of the folder, `logic/rules.json`, read by wsd only. A space with `logic`, `zones`, `interactables` or `npcs` gets a built `logic.json` and `"logic"` in its `space.json` |
+| `npcs[]` | Characters the room walks ([npcs.md](npcs.md); version 6): `name` (the logic name rules use), `position`, `yaw`, `title` (over its head), `avatar` (`builtin:<id>`, or a `.vrm`/`.glb` of the space) or `model` (a creature `.glb` with idle and walk animations), `speed` (m/s, default 1.4), `prompt` and `range` (something to talk to), `notice` (metres for `npc.near`), `look_at_players`, `visible` |
+| `nav` | Where NPCs can walk (version 6): `"auto"` makes the graph from the colliders on every build ([npcs.md](npcs.md#nav)), or a graph by hand, `{"points": [[x, y, z]...], "links": [[a, b]...]}`. Either way the build writes `logic/nav.json`, which wsd keeps to itself |
 
 ### How cubes map to the space
 
@@ -127,12 +132,13 @@ The build is deterministic: the same source gives the same `scene.glb` on every 
 - `voxfont.py`: a 3 x 5 block font for signs.
 - `vox_import.py`: stamp a `.vox` prop into a grid, turned in quarter turns.
 - `voxmesh.py`: the greedy mesher (corner shading, chunks, materials).
-- `spacegen.py`: `SpaceScene` (layers, colliders, spawns, portals, cameras) and `write_space()`.
+- `spacegen.py`: `SpaceScene` (layers, colliders, spawns, portals, cameras, `npc()`, `nav`) and `write_space()`.
+- `navgen.py`: NPC walking graphs made from the colliders (`"nav": "auto"`).
 - `voxspace.py`: sources: `load`, `save`, `build`, `export_scene`, `new_space`, `.vox` world files, `auto_boxes`.
 
 ## See also
 
 - [samples/README.md](../samples/README.md): the sample spaces, and their generators' docstrings for examples
 - [authoring.md](authoring.md): other styles, by hand
-- [logic.md](logic.md), [panes.md](panes.md), [sky.md](sky.md): what a voxel space can add
+- [logic.md](logic.md), [npcs.md](npcs.md), [panes.md](panes.md), [sky.md](sky.md): what a voxel space can add
 - [packing.md](packing.md): smaller downloads

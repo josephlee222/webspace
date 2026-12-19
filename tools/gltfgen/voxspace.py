@@ -6,11 +6,12 @@ can read and write without running any code:
     my-space/
       voxspace.json        layers, colliders, spawns, portals, cameras, manifest,
                            and (v0.2) lights, props, zones, interactables, logic,
-                           panes
+                           panes, (v0.3) npcs and nav
       voxels/world.vox     one MagicaVoxel file per layer (Goxel, MagicaVoxel,
       voxels/foliage.vox   Avoyd and others open them)
       props/button.vox     small models that are their own node (logic moves them)
       logic/rules.json     the space's rules (docs/logic.md), read by wsd only
+      logic/nav.json       NPC walking graph, written by the build ("nav": "auto")
       panes/board.json     pane documents (docs/panes.md), downloaded by apps
 
 `build()` turns it into the files wsd serves (scene.glb + space.json) with
@@ -45,9 +46,10 @@ from pathlib import Path, PurePosixPath
 import numpy as np
 
 from gltfgen import r
+import navgen
 import portalstyle
 from lights import DEFAULTS as LIGHT_DEFAULTS, LightError, check as check_light
-from spacegen import SpaceScene, write_space
+from spacegen import NPC_FIELDS, SpaceScene, write_space
 from vox_import import MAX_SIDE, VoxError
 from voxel import AIR, MATERIALS, Palette, VoxelGrid
 
@@ -57,12 +59,14 @@ FORMAT = "webspace-voxspace"
 # logic{} (the public parts of logic.json). 4 (v0.2 M11): panes[], and
 # keys this kit does not know are refused instead of dropped, so an older
 # kit can never lose part of a newer file. 5 (v0.3 M16): portals[].style
-# (portalstyle.py) and logic.portals (rules open and close them). Older
-# files still load; the kit writes 5.
-VERSION = 5
-READS = (1, 2, 3, 4, 5)
+# (portalstyle.py) and logic.portals (rules open and close them). 6 (v0.3
+# M17): npcs[] (characters the room walks) and nav ("auto", or a graph
+# by hand) for their walking routes. Older files still load; the kit
+# writes 6.
+VERSION = 6
+READS = (1, 2, 3, 4, 5, 6)
 KEYS = ("format", "version", "manifest", "budget", "materials", "layers", "lights", "colliders", "spawns",
-        "portals", "views", "props", "zones", "interactables", "logic", "panes")
+        "portals", "views", "props", "zones", "interactables", "logic", "panes", "npcs", "nav")
 SOURCE = "voxspace.json"
 DEFAULT_TRI_MAX = 160_000  # the plaza's budget: a full space on a 2020 phone
 MAX_AUTO_BOXES = 2_000  # per layer; more means the layer is decoration
@@ -669,6 +673,7 @@ def _check_logic(doc: dict, version: int, layer_names: set) -> None:
                 nodes = item.get("nodes", [])
                 if not isinstance(nodes, list) or not all(isinstance(n, str) and n for n in nodes):
                     raise VoxSpaceError(f"{w}.nodes must list node names (props, layers)")
+    _check_npcs(doc, version)
     logic = doc.get("logic", {})
     if not isinstance(logic, dict) or set(logic) - set(LOGIC_KEYS):
         raise VoxSpaceError(f"logic holds logic.json's {', '.join(LOGIC_KEYS)} (docs/logic.md); zones and "
@@ -680,6 +685,57 @@ def _check_logic(doc: dict, version: int, layer_names: set) -> None:
             raise VoxSpaceError(f"logic.{k} must be an object")
         for name in v:
             _logic_name(name, f"logic.{k} name {name!r}")
+
+
+_AVATAR = re.compile(r"^builtin:[a-z0-9_-]{1,32}$")
+_FILE = re.compile(r"^(?!/)(?!.*(?:^|/)\.\.(?:/|$))[A-Za-z0-9_./-]+\.(glb|vrm)$")
+
+
+def _check_npcs(doc: dict, version: int) -> None:
+    """npcs[] and nav (version 6); the server checks the rest (wsd validate)."""
+    for key in ("npcs", "nav"):
+        if key in doc and version < 6:
+            raise VoxSpaceError(f"{key} needs {SOURCE} version 6")
+    npcs = doc.get("npcs", [])
+    if not isinstance(npcs, list):
+        raise VoxSpaceError("npcs must be a list")
+    if len(npcs) > 32:
+        raise VoxSpaceError("npcs lists at most 32 characters")
+    names = {it.get("name") for it in doc.get("interactables", []) if isinstance(it, dict)}
+    for i, n in enumerate(npcs):
+        w = f"npcs[{i}]"
+        if not isinstance(n, dict):
+            raise VoxSpaceError(f"{w} must be an object")
+        unknown = sorted(set(n) - {"name", "position", "yaw", *NPC_FIELDS})
+        if unknown:
+            raise VoxSpaceError(f"{w}: unknown key {unknown[0]!r}")
+        name = _logic_name(n.get("name"), f"{w}.name")
+        if name in names:
+            raise VoxSpaceError(f"{w}.name {name!r} is used twice (npcs and interactables share names)")
+        names.add(name)
+        _vec(n.get("position"), f"{w}.position")
+        if "yaw" in n:
+            _num(n["yaw"], f"{w}.yaw")
+        if len(_str(n.get("title", ""), f"{w}.title")) > 32:
+            raise VoxSpaceError(f"{w}.title is at most 32 characters")
+        if "avatar" in n and "model" in n:
+            raise VoxSpaceError(f"{w}: give avatar (a person) or model (a creature), not both")
+        if "avatar" in n and not (_AVATAR.match(_str(n["avatar"], f"{w}.avatar")) or _FILE.match(n["avatar"])):
+            raise VoxSpaceError(f"{w}.avatar must be builtin:<id>, or a .vrm or .glb file in the space")
+        if "model" in n and not (_FILE.match(_str(n["model"], f"{w}.model")) and n["model"].endswith(".glb")):
+            raise VoxSpaceError(f"{w}.model must be a .glb file in the space")
+        for k, top in (("speed", 6), ("range", 10), ("notice", 20)):
+            if k in n and not 0 < _num(n[k], f"{w}.{k}") <= top:
+                raise VoxSpaceError(f"{w}.{k} must be above 0 and at most {top}")
+        if len(_str(n.get("prompt", ""), f"{w}.prompt")) > 40:
+            raise VoxSpaceError(f"{w}.prompt is at most 40 characters")
+        for k in ("look_at_players", "visible"):
+            if k in n and not isinstance(n[k], bool):
+                raise VoxSpaceError(f"{w}.{k} must be true or false")
+    if "nav" in doc and doc["nav"] != "auto":
+        problems = navgen.check(doc["nav"])
+        if problems:
+            raise VoxSpaceError(problems[0])
 
 
 def load(folder: Path) -> dict:
@@ -758,6 +814,10 @@ class VoxSpaceScene(SpaceScene):
         for pn in d.get("panes", []):
             self.pane(pn["name"], pn["position"], pn["size"], pn.get("yaw", 0.0), pn.get("pitch", 0.0))
         self.logic = dict(d.get("logic", {}))
+        for n in d.get("npcs", []):
+            self.npc(n["name"], n["position"], n.get("yaw", 0.0),
+                     **{k: v for k, v in n.items() if k not in ("name", "position", "yaw")})
+        self.nav = d.get("nav")
 
     def _grid(self, entry: dict, kind: str) -> VoxelGrid:
         path = self.folder / entry["file"]
@@ -908,6 +968,11 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
         doc["panes"] = items
     if scene.logic:
         doc["logic"] = {k: scene.logic[k] for k in LOGIC_KEYS if scene.logic.get(k)}
+    if scene.npcs:
+        doc["npcs"] = [{"name": n["name"], "position": _clean(n["t"]), **({"yaw": r(n["yaw"])} if n["yaw"] else {}),
+                        **{k: n[k] for k in NPC_FIELDS if k in n}} for n in scene.npcs]
+    if scene.nav is not None:
+        doc["nav"] = scene.nav  # "auto" is made again on every build
     for rel, data in sorted(scene.logic_files.items()):
         (folder / rel).parent.mkdir(parents=True, exist_ok=True)
         (folder / rel).write_bytes(data)

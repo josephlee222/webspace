@@ -190,6 +190,32 @@ std::shared_ptr<const LogicUpdate> decode_logic_state(std::span<const uint8_t> f
             if (p && p->name()) u->portals.push_back({p->name()->str(), p->active()});
         }
     }
+    if (const auto* ns = s->npcs()) {
+        for (const auto* n : *ns) {
+            if (!n || !n->name()) continue;
+            LogicNpcState x;
+            x.name = n->name()->str();
+            x.visible = n->visible();
+            x.avatar = str(n->avatar());
+            if (const auto* p = n->pos()) {
+                x.pos[0] = p->x();
+                x.pos[1] = p->y();
+                x.pos[2] = p->z();
+            }
+            x.yaw = n->yaw();
+            if (const auto* r = n->route()) {
+                x.route.reserve(r->size());
+                for (const auto* p : *r) x.route.push_back({p->x(), p->y(), p->z()});
+            }
+            x.route_start_us = n->route_start_us();
+            x.speed = n->speed();
+            x.gesture = str(n->gesture());
+            x.gesture_start_us = n->gesture_start_us();
+            x.say = str(n->say());
+            x.say_start_us = n->say_start_us();
+            u->npcs.push_back(std::move(x));
+        }
+    }
     return u;
 }
 

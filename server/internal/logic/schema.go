@@ -66,7 +66,23 @@ const (
 	MaxSavedRoomBytes    = 256 << 10
 	DefaultSavedKeepDays = 180
 	MaxSavedKeepDays     = 3650
+	// NPCs (M17).
+	MaxNpcs         = 32
+	DefaultNpcSpeed = 1.4 // walking
+	MaxNpcSpeed     = 6.0
+	MaxNpcSay       = 160 // bytes of a speech bubble
+	MaxNotice       = 20.0
+	NoticeGap       = 1.0
+	// PoliteGap: a visitor this close ahead of a walking NPC stops it until
+	// the way is clear.
+	PoliteGap = 0.6
+	// NpcHz is how often NPCs look around (polite stops, near and far,
+	// following).
+	NpcHz = 10
 )
+
+// NpcGestures are the gestures npc_gesture plays (the app's emotes).
+var NpcGestures = []string{"wave", "sit", "clap", "cheer"}
 
 // Public is logic.json.
 type Public struct {
@@ -78,6 +94,43 @@ type Public struct {
 	Panes         map[string]Pane         `json:"panes,omitempty"`
 	Sounds        map[string]Sound        `json:"sounds,omitempty"`
 	Portals       map[string]Portal       `json:"portals,omitempty"`
+	Npcs          map[string]Npc          `json:"npcs,omitempty"`
+	// Nav is where NPCs can walk: a graph object, or the path of a JSON
+	// file under logic/ holding one (server only; voxspace "nav": "auto"
+	// writes logic/nav.json). Without it NPCs walk in straight lines.
+	Nav json.RawMessage `json:"nav,omitempty"`
+}
+
+// Npc is a character the room moves and voices (v0.3 M17, docs/npcs.md).
+type Npc struct {
+	Name string `json:"name,omitempty"` // over its head; default: the NPC's key
+	// Avatar is a humanoid: "builtin:<id>" or a .vrm or .glb of the space.
+	// Model is a creature instead: a .glb of the space with idle and walk
+	// animations. Neither: the app's default avatar.
+	Avatar string     `json:"avatar,omitempty"`
+	Model  string     `json:"model,omitempty"`
+	At     [3]float64 `json:"at"`
+	Yaw    float64    `json:"yaw,omitempty"`   // degrees; 0 looks towards -Z
+	Speed  float64    `json:"speed,omitempty"` // metres a second; default DefaultNpcSpeed
+	// Visible is the starting state; default true.
+	Visible *bool `json:"visible,omitempty"`
+	// Prompt makes it something to interact with (rules: when interact,
+	// target: the NPC's key) within Range of where it stands.
+	Prompt string  `json:"prompt,omitempty"`
+	Range  float64 `json:"range,omitempty"`
+	// Notice fires npc.near when a visitor comes this close (metres), and
+	// npc.far when they go NoticeGap farther; 0 = never.
+	Notice float64 `json:"notice,omitempty"`
+	// LookAtPlayers turns its head towards the nearest visitor (the app
+	// does it; the room does not).
+	LookAtPlayers bool `json:"look_at_players,omitempty"`
+}
+
+// NavGraph is a nav graph: points (metres) and links between them that
+// are walkable in a straight line.
+type NavGraph struct {
+	Points [][3]float64 `json:"points"`
+	Links  [][2]int     `json:"links"`
 }
 
 // Portal is a portal of the scene (an OMI_link node) that rules can close
@@ -190,6 +243,7 @@ type Rule struct {
 	State   string   `json:"state,omitempty"`   // state.enter, state.exit
 	Var     string   `json:"var,omitempty"`     // var.changed
 	Name    string   `json:"name,omitempty"`    // emit
+	Npc     string   `json:"npc,omitempty"`     // npc.arrived, npc.near, npc.far
 	If      string   `json:"if,omitempty"`
 	Do      []Action `json:"do"`
 }

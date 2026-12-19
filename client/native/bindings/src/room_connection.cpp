@@ -142,6 +142,25 @@ Dictionary logic_dict(const core::LogicUpdate& u) {
     Dictionary portals;  // protocol 4: name -> open
     for (const auto& p : u.portals) portals[to_godot(p.name)] = p.active;
     d["portals"] = portals;
+    Dictionary npcs;  // protocol 4: name -> state (times in ms on the server clock)
+    for (const auto& n : u.npcs) {
+        Dictionary nd;
+        nd["visible"] = n.visible;
+        nd["avatar"] = to_godot(n.avatar);
+        nd["position"] = godot::Vector3(n.pos[0], n.pos[1], n.pos[2]);
+        nd["yaw"] = n.yaw;
+        godot::PackedVector3Array route;
+        for (const auto& p : n.route) route.push_back(godot::Vector3(p[0], p[1], p[2]));
+        nd["route"] = route;
+        nd["route_start_ms"] = ms_of(n.route_start_us);
+        nd["speed"] = n.speed;
+        nd["gesture"] = to_godot(n.gesture);
+        nd["gesture_start_ms"] = ms_of(n.gesture_start_us);
+        nd["say"] = to_godot(n.say);
+        nd["say_start_ms"] = ms_of(n.say_start_us);
+        npcs[to_godot(n.name)] = nd;
+    }
+    d["npcs"] = npcs;
     // A pane can be public and, for this client, personal at once (the
     // quiz board and your own answer sheet): two dictionaries by name.
     Dictionary panes;

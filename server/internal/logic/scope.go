@@ -135,6 +135,8 @@ func (s *scope) eventField(f string) expr.Value {
 		return text(ev.varName)
 	case "key":
 		return text(ev.key)
+	case "npc":
+		return text(ev.npc)
 	case "first":
 		if ev.kind == "player.join" {
 			return expr.BoolValue(ev.first)
@@ -204,6 +206,7 @@ var allFuncs = func() map[string]*expr.Func {
 		return expr.NumValue(float64(n)), nil
 	}}
 	m["ranking"] = &expr.Func{Min: 2, Max: 2, Fn: fnRanking}
+	m["npc_at"] = &expr.Func{Min: 1, Max: 1, Fn: fnNpcAt}
 	m["player_name"] = &expr.Func{Min: 1, Max: 1, Fn: func(env expr.Env, a []expr.Value) (expr.Value, error) {
 		id, ok := a[0].Num()
 		if !ok {
@@ -558,6 +561,9 @@ func (s *scope) do(a *action) error {
 		}
 	case "show_pane", "hide_pane", "set_pane":
 		return s.pane(a)
+	case "npc_go", "npc_follow", "npc_lead", "npc_wander", "npc_stop", "npc_face", "npc_gesture", "npc_say",
+		"npc_show", "npc_hide", "npc_teleport", "npc_avatar":
+		return s.doNpc(a)
 	case "toast", "chat":
 		text, err := a.tmpl.Render(s)
 		if err != nil {

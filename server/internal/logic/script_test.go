@@ -10,10 +10,15 @@ import (
 
 var update = flag.Bool("update", false, "rewrite golden files")
 
-// TestDemoScript plays testdata/demo/script.json and compares the output
-// with testdata/demo/script.expected (go test -run DemoScript -update rewrites it).
-func TestDemoScript(t *testing.T) {
-	dir := filepath.Join("testdata", "demo")
+// TestScripts plays testdata/*/script.json and compares the output with
+// script.expected next to it (go test -run Scripts -update rewrites them).
+func TestScripts(t *testing.T) {
+	for _, name := range []string{"demo", "npcs"} {
+		t.Run(name, func(t *testing.T) { playScript(t, filepath.Join("testdata", name)) })
+	}
+}
+
+func playScript(t *testing.T, dir string) {
 	p, problems := Load(os.DirFS(dir), "logic.json")
 	if len(problems) > 0 {
 		t.Fatalf("problems: %v", problems)

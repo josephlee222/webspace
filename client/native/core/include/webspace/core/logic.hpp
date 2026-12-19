@@ -3,6 +3,7 @@
 // and LogicEffect decoded on the room thread into plain structs, JSON values
 // parsed there too, so the main thread only copies them into Variants.
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <span>
@@ -77,6 +78,24 @@ struct LogicPortalState {
     bool active = true;
 };
 
+// Protocol version 4: an NPC (logic.json npcs). It stands at pos, or walks
+// route (the points after pos) from route_start_us at speed; gesture and
+// say started at their times (server clock, microseconds).
+struct LogicNpcState {
+    std::string name;
+    bool visible = true;
+    std::string avatar;  // "" keeps logic.json's
+    float pos[3] = {0, 0, 0};
+    float yaw = 0;  // degrees, 0 looks towards -Z
+    std::vector<std::array<float, 3>> route;
+    uint64_t route_start_us = 0;
+    float speed = 0;
+    std::string gesture;
+    uint64_t gesture_start_us = 0;
+    std::string say;
+    uint64_t say_start_us = 0;
+};
+
 struct LogicPaneState {
     std::string name;
     bool visible = false;
@@ -97,6 +116,7 @@ struct LogicUpdate {
     std::vector<LogicLightState> lights;
     std::vector<LogicPaneState> panes;
     std::vector<LogicPortalState> portals;
+    std::vector<LogicNpcState> npcs;
 };
 
 enum class LogicEffectKind : uint8_t { Unknown, Toast, Chat, Sound, Teleport, Portal };

@@ -28,8 +28,8 @@ extends Button
 		_refresh()
 
 
-## A tile: the icon above its label, STACKED_DP tall (the phone address
-## sheet's commands, v0.3 P1).
+## wheel's emotes, RadialMenu).
+## wheel's emotes, RadialMenu).
 @export var stacked := false:
 	set(value):
 		stacked = value

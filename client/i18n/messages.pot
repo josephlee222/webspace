@@ -103,7 +103,7 @@ msgstr ""
 msgid "About this avatar"
 msgstr ""
 
-#: screens/address/address_screen.gd:42 screens/site/site_screen.gd:52 screens/site/site_screen.gd:55 screens/start/start_screen.gd:67
+#: screens/address/address_screen.gd:54 screens/site/site_screen.gd:52 screens/site/site_screen.gd:55 screens/start/start_screen.gd:67
 msgid "Address"
 msgstr ""
 
@@ -221,7 +221,7 @@ msgstr ""
 msgid "Can't reach the server"
 msgstr ""
 
-#: screens/address/address_screen.gd:49 screens/start/start_screen.gd:290 ui/kit/dialog.gd:45
+#: screens/start/start_screen.gd:290 ui/kit/dialog.gd:45
 msgid "Cancel"
 msgstr ""
 
@@ -316,7 +316,7 @@ msgstr ""
 msgid "Client engine"
 msgstr ""
 
-#: ui/kit/sheet_header.gd:46
+#: screens/address/address_screen.gd:61 ui/kit/sheet_header.gd:46
 msgid "Close"
 msgstr ""
 
@@ -1604,7 +1604,7 @@ msgstr ""
 msgid "Tuesday"
 msgstr ""
 
-#: screens/address/address_screen.gd:41 screens/start/start_screen.gd:65
+#: screens/address/address_screen.gd:50 screens/start/start_screen.gd:65
 msgid "Type a space address"
 msgstr ""
 

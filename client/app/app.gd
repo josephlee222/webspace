@@ -42,6 +42,8 @@ var ui: SafeArea
 var settings_path := UserSettings.PATH
 ## Start-up arguments in place of the command line (tests).
 var args_override := PackedStringArray()
+## Asset cache folder in place of the platform's (tests); "" for the platform's.
+var cache_dir := ""
 
 ## Screens, opened through the Router.
 var start_page: StartScreen:
@@ -109,6 +111,7 @@ func _build_world() -> void:
 	add_child(quality)
 	overlay.model.quality = quality
 	runtime = B.named(SpaceRuntime.new(), "SpaceRuntime")
+	runtime.cache_dir = cache_dir
 	add_child(runtime)
 	overlay.model.chunks = runtime.chunks
 	if runtime.chunks:

@@ -218,6 +218,9 @@ func _main(args := PackedStringArray(["--no-start-args"])) -> Node:
 	var main: Node = load("res://app/app.tscn").instantiate()
 	main.args_override = args
 	main.settings_path = settings_path
+	# The run's own empty cache: Settings > Storage shows the same size on
+	# every machine, not what this one happens to have downloaded.
+	main.cache_dir = settings_path.get_base_dir().path_join("cache")
 	host.add_child(main)
 	await _frames(2)
 	return main

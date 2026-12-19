@@ -395,6 +395,6 @@ A game that must not give its answers away (a quiz, a hidden object) keeps them 
 - [npcs.md](npcs.md): characters that rules walk and voice
 - [games.md](games.md): making a game space with prop sets, saved data, HUD stats and list panes
 - [realtime.md](realtime.md#space-logic-protocol-v3): how a room sends logic's state to apps
-- [compatibility.md](compatibility.md#spaces-with-logic-need-wsd-02): why logic needs wsd 0.2
+- [compatibility.md](compatibility.md#logic-needs-a-matching-wsd): which wsd a space's logic needs
 - [samples/quiz](../samples/quiz/README.md): a whole game written this way
 - [schemas/](schemas/): JSON schemas for editor checking

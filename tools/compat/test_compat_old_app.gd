@@ -1,12 +1,14 @@
 extends GutTest
-## Compatibility run, old app side (v0.2 M11.13, docs/compatibility.md).
+## Compatibility run, old app side (v0.2 M11.13, v0.3 M18.15;
+## docs/compatibility.md).
 ##
 ## `python tools/build.py compat` copies this file into a checkout of the
-## last v0.1 release and runs it there, against the NEW wsd serving the NEW
-## sample spaces (packed, as the hosted servers serve them), while v0.2 load
-## bots (protocol 3, shared custom avatars, notice-board presses that make
-## logic traffic) walk the plaza. So it may only use what the v0.1 app has:
-## SpaceRuntime, PresenceSync, RemoteAvatar, AvatarCatalog.
+## last release (COMPAT_OLD, 0.2.1) and runs it there, against the NEW wsd
+## serving the NEW sample spaces (packed, as the hosted servers serve them),
+## while new load bots (protocol 4, shared custom avatars, notice-board
+## presses that make logic traffic) walk the plaza. So it may only use what
+## the 0.2.1 app has: SpaceRuntime, PresenceSync, RemoteAvatar,
+## AvatarCatalog.
 ##
 ##   COMPAT_URL     the new wsd, e.g. http://127.0.0.1:41234
 ##   COMPAT_SPACES  the spaces it serves, comma-separated
@@ -38,7 +40,7 @@ func after_each() -> void:
 
 func after_all() -> void:
 	var path := OS.get_environment("COMPAT_REPORT")
-	if path == "" or _results.size() < 2 or _results.values().has(false):
+	if path == "" or _results.size() < 3 or _results.values().has(false):
 		return
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_string(JSON.stringify(_results))
@@ -91,12 +93,12 @@ func test_new_spaces_open() -> void:
 	_results["spaces"] = ok and not is_failing()
 
 
-## The old app in a room of the new wsd, with v0.2 visitors: two old apps
-## see each other (and, new since the server fix, each other's built-in
-## avatar picks), see the bots with the default avatar in place of their
-## shared custom ones, chat, and stay joined while the bots press the
-## notice board (logic messages only go to protocol 3 apps).
-func test_room_with_v02_visitors() -> void:
+## The old app in a room of the new wsd, with new visitors: two old apps
+## see each other and each other's built-in avatar picks, see the bots
+## (whose shared avatars they know of), chat, and stay joined while the
+## bots press the notice board and Pip the greeter walks about (protocol 3
+## apps get the room's logic without the NPCs, sets and portals of 4).
+func test_room_with_new_visitors() -> void:
 	if _base == "":
 		pending("run through `python tools/build.py compat`")
 		return
@@ -124,15 +126,15 @@ func test_room_with_v02_visitors() -> void:
 		assert_eq(_model_of(ada), AvatarCatalog.scene(OTHER_AVATAR).resource_path, "Ada's pick reaches Bo")
 	var people := [pa.your_id, pb.your_id]
 	await _until(func() -> bool: return _bot_models(pb, people).size() == bots, 10.0)
-	var bot_models := _bot_models(pb, people)
-	assert_eq(bot_models.size(), bots, "the bots are drawn")
-	for m: String in bot_models:
-		assert_eq(m, AvatarCatalog.scene(AvatarCatalog.DEFAULT).resource_path, "a shared avatar falls back to the default")
+	assert_eq(_bot_models(pb, people).size(), bots, "the bots are drawn")
+	for u: Dictionary in pb.users():
+		if not people.has(u.id):
+			assert_true(String(u.get("avatar_url", "")).begins_with("sha256:"), "a bot's shared avatar is offered")
 
 	watch_signals(pb)
-	pa.send_chat("hello from v0.1")
+	pa.send_chat("hello from an old app")
 	await _until(func() -> bool: return get_signal_emit_count(pb, "chat_received") > 0, 5.0)
-	assert_signal_emitted_with_parameters(pb, "chat_received", [pa.your_id, "Ada", "hello from v0.1"])
+	assert_signal_emitted_with_parameters(pb, "chat_received", [pa.your_id, "Ada", "hello from an old app"])
 
 	# Five seconds among the bots' presses.
 	var end := Time.get_ticks_msec() + 5000
@@ -144,6 +146,34 @@ func test_room_with_v02_visitors() -> void:
 	pa.leave()
 	pb.leave()
 	_results["room"] = not is_failing()
+
+
+## A space that needs a newer app (logic.json min_app, v0.3 M18.6) still
+## opens, but its room turns the old app away with a kick that names both
+## versions. The old app knows no such reason, so it reports a plain
+## "kicked" problem with the server's message; the report records it for
+## docs/compatibility.md.
+func test_game_space_asks_for_an_update() -> void:
+	if _base == "":
+		pending("run through `python tools/build.py compat`")
+		return
+	var r := await _open(_base + "/farm")
+	assert_eq(r.kind, "loaded", "the farm opens to look around")
+	if r.kind != "loaded":
+		return
+	var p := _presence("Cy", "builtin:" + String(AvatarCatalog.DEFAULT))
+	var seen := []
+	p.problem.connect(func(kind: String, message: String) -> void: seen.append([kind, message]))
+	assert_true(p.join(_runtime.current_manifest))
+	await _until(func() -> bool: return not seen.is_empty(), 10.0)
+	assert_eq(seen.size(), 1, "one problem: %s" % [seen])
+	if seen.is_empty():
+		return
+	assert_eq(seen[0][0], "kicked")
+	assert_string_contains(seen[0][1], "needs app 0.3.0 or newer")
+	assert_ne(p.state, "joined", "not in the room")
+	p.leave()
+	_results["min_app"] = "%s: %s" % seen[0] if not is_failing() else false
 
 
 # --- helpers ----------------------------------------------------------------

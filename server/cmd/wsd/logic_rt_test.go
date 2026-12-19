@@ -4,8 +4,11 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/coder/websocket"
 
 	protogo "github.com/josephlee222/webspace/proto/go"
 	"github.com/josephlee222/webspace/proto/go/wsproto"
@@ -73,5 +76,32 @@ func TestRealtimeLogic(t *testing.T) {
 		case wsproto.MessageLogicState, wsproto.MessageLogicEffect:
 			t.Fatalf("v2 app got %s", wsproto.EnumNamesMessage[env.MessageType()])
 		}
+	}
+}
+
+// TestRealtimeMinAppKick: a space with min_app turns an older app away with
+// a Kick that names the version, then leaves the socket open for the app to
+// close (rt.KickGrace): closing at once let Godot's WebSocketPeer drop the
+// Kick, and a 0.2.1 app showed "connection lost". A new enough app joins.
+func TestRealtimeMinAppKick(t *testing.T) {
+	srv := startServerFiles(t, handlerOptions{Realtime: config.Realtime{MaxConnsPerIP: 3}}, map[string]string{
+		"plaza/space.json":       `{"format":"webspace/1","title":"Plaza","scene":{"url":"scene.glb"},"logic":"logic.json"}`,
+		"plaza/logic.json":       `{"format": "webspace-logic/1", "min_app": "0.3.0"}`,
+		"plaza/logic/rules.json": `{"format": "webspace-rules/1", "rules": []}`,
+	})
+	old, _ := sendHello(t, srv, protogo.Hello{Name: "Old", ClientVersion: "0.2.1 (Android)", Protocol: 3}, nil)
+	reason, msg, ok := protogo.ReadKick(old.next(wsproto.MessageKick))
+	if !ok || reason != wsproto.KickReasonProtocolMismatch || !strings.Contains(msg, "0.3.0 or newer") {
+		t.Fatalf("kick %v %q", reason, msg)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+	_, _, err := old.conn.Read(ctx)
+	cancel()
+	if st := websocket.CloseStatus(err); st != -1 {
+		t.Fatalf("server closed (%v) before the app could: %v", st, err)
+	}
+
+	if _, w, _ := connectWith(t, srv, protogo.Hello{Name: "Ada", ClientVersion: "0.3.0 (Linux)", Protocol: 4}, nil); w.YourID == 0 {
+		t.Fatalf("welcome %+v", w)
 	}
 }

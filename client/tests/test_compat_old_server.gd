@@ -1,9 +1,12 @@
 extends GutTest
-## Compatibility run, new app side (v0.2 M11.13, docs/compatibility.md): this
-## app against the last v0.1 wsd serving the new sample spaces. The old
-## server has no space logic and no shared avatars, so the app must open
-## every space, meet people in its rooms, keep the built-in avatar and say
-## that interactive parts are off instead of offering dead buttons.
+## Compatibility run, new app side (v0.2 M11.13, v0.3 M18.15;
+## docs/compatibility.md): this app against the last release's wsd (0.2.1)
+## serving the new sample spaces. That server speaks protocol 3. It runs
+## logic that sticks to v0.2 (the quiz), but turns off logic whose files
+## it can't read (the plaza's NPC, the farm's time zone); it shares no
+## avatars without [avatars]. The app must open every space, meet people in
+## its rooms, keep the built-in avatar, play the quiz, and say that
+## interactive parts are off instead of offering dead buttons.
 ##
 ## Run by `python tools/build.py compat`, which starts the old wsd and sets
 ## COMPAT_OLD_URL, COMPAT_SPACES and COMPAT_REPORT; skipped otherwise.
@@ -31,7 +34,7 @@ func after_each() -> void:
 
 func after_all() -> void:
 	var path := OS.get_environment("COMPAT_REPORT")
-	if path == "" or _results.size() < 2 or _results.values().has(false):
+	if path == "" or _results.size() < 3 or _results.values().has(false):
 		return
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_string(JSON.stringify(_results))
@@ -51,7 +54,7 @@ func test_new_spaces_open_from_an_old_server() -> void:
 	_results["spaces"] = ok and not is_failing()
 
 
-func test_quiz_room_on_an_old_server() -> void:
+func test_room_on_an_old_server() -> void:
 	if _base == "":
 		pending("run through `python tools/build.py compat`")
 		return
@@ -77,20 +80,19 @@ func test_quiz_room_on_an_old_server() -> void:
 	var events: Array[Dictionary] = []
 	pa.logic_received.connect(func(e: Dictionary) -> void: events.append(e))
 
-	var r := await _open(runtime, _base + "/quiz")
+	var r := await _open(runtime, _base + "/plaza")
 	assert_eq(r.kind, "loaded")
 	if r.kind != "loaded":
 		return
 	await _until(func() -> bool: return logic.def != null, 10.0)
-	assert_not_null(logic.def, "the quiz's logic.json still loads (to show the room as it starts)")
+	assert_not_null(logic.def, "the plaza's logic.json still loads (to show the space as it starts)")
 	var manifest := runtime.current_manifest
 	assert_true(pa.join(manifest) and pb.join(manifest))
 	await _until(func() -> bool: return pa.state == "joined" and pb.state == "joined", 10.0)
 	assert_eq(pa.state, "joined")
 	assert_eq(pb.state, "joined")
-	assert_eq(pa.room_protocol, 2, "a v0.1 room")
-	assert_false(pa.room.has_logic())
-	assert_eq(pa.avatar_share().state, "unsupported", "no avatar upload on an old server")
+	assert_eq(pa.room_protocol, 3, "a v0.2 room")
+	assert_eq(pa.avatar_share().state, "unsupported", "no avatar upload without [avatars]")
 
 	await _until(func() -> bool: return pb.remote(pa.your_id) != null, 5.0)
 	var seen := pb.remote(pa.your_id)
@@ -104,15 +106,45 @@ func test_quiz_room_on_an_old_server() -> void:
 	await _until(func() -> bool: return get_signal_emit_count(pb, "chat_received") > 0, 5.0)
 	assert_signal_emitted_with_parameters(pb, "chat_received", [pa.your_id, "Ada", "hello old server"])
 
-	# The room never speaks logic: the HUD gets a reason, presses go nowhere.
+	# The room's logic is off (Pip the greeter is new in 0.3): the HUD gets
+	# a reason, presses go nowhere.
 	await _until(func() -> bool: return false, 1.0)
 	assert_eq(events, [] as Array[Dictionary])
 	assert_eq(logic.status(), SpaceLogic.Status.OFF)
 	assert_eq(logic.status_note(), "Interactive parts are off on this server")
-	assert_false(logic.interact("start"))
+	assert_false(logic.interact("board"))
 	pa.leave()
 	pb.leave()
 	_results["room"] = not is_failing()
+
+
+func test_quiz_runs_on_an_old_server() -> void:
+	if _base == "":
+		pending("run through `python tools/build.py compat`")
+		return
+	var runtime := _runtime()
+	var p := _presence("Cy")
+	var logic := SpaceLogic.new()
+	add_child_autofree(logic)
+	var lights := SpaceLights.new()
+	add_child_autofree(lights)
+	logic.attach(runtime, p, lights)
+	var full := []
+	p.logic_received.connect(func(e: Dictionary) -> void:
+		if e.get("full", false):
+			full.append(e))
+
+	var r := await _open(runtime, _base + "/quiz")
+	assert_eq(r.kind, "loaded")
+	if r.kind != "loaded":
+		return
+	assert_true(p.join(runtime.current_manifest))
+	await _until(func() -> bool: return not full.is_empty(), 10.0)
+	assert_eq(p.room_protocol, 3, "a v0.2 room")
+	assert_false(full.is_empty(), "the quiz's state arrives: its logic is all v0.2")
+	assert_eq(logic.status(), SpaceLogic.Status.ON)
+	p.leave()
+	_results["quiz"] = not is_failing()
 
 
 # --- helpers ----------------------------------------------------------------

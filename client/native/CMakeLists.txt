@@ -12,7 +12,21 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND CMAKE_OSX_SYSROOT AND NOT IS_ABSOLUTE "$
     set(CMAKE_OSX_SYSROOT "${_webspace_sdk_path}" CACHE PATH "iOS SDK path" FORCE)
 endif()
 
-project(webspace_native VERSION 0.1.0 LANGUAGES C CXX)
+# The app's version (core::version(): Hello.client_version, the HTTP
+# User-Agent, manifest minClient) comes from the repo's VERSION file, which
+# `build.py version --set` and the release workflow write. Before 0.3.0 it
+# was a fixed 0.1.0 here, so every released app reported 0.1.0.
+set(WEBSPACE_VERSION_FILE "${CMAKE_CURRENT_SOURCE_DIR}/../../VERSION")
+if(NOT EXISTS "${WEBSPACE_VERSION_FILE}")
+    message(FATAL_ERROR "VERSION not found at ${WEBSPACE_VERSION_FILE}")
+endif()
+file(STRINGS "${WEBSPACE_VERSION_FILE}" WEBSPACE_VERSION LIMIT_COUNT 1 REGEX "^[0-9]+\\.[0-9]+\\.[0-9]+$")
+if(NOT WEBSPACE_VERSION)
+    message(FATAL_ERROR "VERSION must hold MAJOR.MINOR.PATCH")
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${WEBSPACE_VERSION_FILE}")
+
+project(webspace_native VERSION ${WEBSPACE_VERSION} LANGUAGES C CXX)
 
 # ---------------------------------------------------------------------------
 # Options

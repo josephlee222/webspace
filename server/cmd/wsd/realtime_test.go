@@ -93,6 +93,18 @@ func connect(t *testing.T, srv *httptest.Server, name string) (*rtClient, protog
 // session answer before the socket opens.
 func connectWith(t *testing.T, srv *httptest.Server, hello protogo.Hello, beforeHello func(session map[string]any)) (*rtClient, protogo.Welcome, map[string]any) {
 	t.Helper()
+	c, v := sendHello(t, srv, hello, beforeHello)
+	w, ok := protogo.ReadWelcome(c.next(wsproto.MessageWelcome))
+	if !ok {
+		t.Fatal("bad welcome")
+	}
+	return c, w, v
+}
+
+// sendHello opens the socket and sends hello without waiting for the
+// answer (a Welcome, or a Kick for an app the space turns away).
+func sendHello(t *testing.T, srv *httptest.Server, hello protogo.Hello, beforeHello func(session map[string]any)) (*rtClient, map[string]any) {
+	t.Helper()
 	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
 	key := base64.RawURLEncoding.EncodeToString(pub)
 	ch := postJSON(t, srv.URL+"/api/session", map[string]string{"space": "/plaza", "key": key})
@@ -127,11 +139,7 @@ func connectWith(t *testing.T, srv *httptest.Server, hello protogo.Hello, before
 	t.Cleanup(func() { conn.CloseNow() })
 	c := &rtClient{t: t, conn: conn, b: flatbuffers.NewBuilder(256)}
 	c.send(protogo.EncodeHello(c.b, hello))
-	w, ok := protogo.ReadWelcome(c.next(wsproto.MessageWelcome))
-	if !ok {
-		t.Fatal("bad welcome")
-	}
-	return c, w, v
+	return c, v
 }
 
 func (c *rtClient) send(frame []byte) {

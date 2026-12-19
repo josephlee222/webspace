@@ -69,9 +69,9 @@ jobs:
           hit() { if echo "$changed" | grep -qE "^($1|$ci)"; then echo "$2=true"; else echo "$2=false"; fi >> "$GITHUB_OUTPUT"; }
           if [ "$EVENT" = "push" ]; then
             echo "native=true" >> "$GITHUB_OUTPUT"
-            hit 'client/native/|proto/cpp/|proto/webspace\.fbs|client/export_presets\.cfg' apple
+            hit 'VERSION$|client/native/|proto/cpp/|proto/webspace\.fbs|client/export_presets\.cfg' apple
           else
-            hit 'client/native/|proto/cpp/|proto/webspace\.fbs|client/export_presets\.cfg|client/project\.godot|client/avatar/models/|client/spaces/' native
+            hit 'VERSION$|client/native/|proto/cpp/|proto/webspace\.fbs|client/export_presets\.cfg|client/project\.godot|client/avatar/models/|client/spaces/' native
             echo "apple=false" >> "$GITHUB_OUTPUT"
           fi
           hit 'client/native/core/|proto/' fuzz
@@ -341,13 +341,13 @@ jobs:
           build/wsd/wsd validate build/packed/city
           python3 tools/build.py test gut -- -gselect=test_city
 
-  # v0.2 M11.13 (docs/compatibility.md): the last v0.1 release's app, built
-  # from its tag, against the new wsd and spaces with v0.2 bots in the room,
+  # v0.2 M11.13, v0.3 M18.15 (docs/compatibility.md): the last release's app, built
+  # from its tag, against the new wsd and spaces with new bots in the room,
   # and this app against that release's wsd. Runs when the protocol, the
   # server, the runtime or the spaces change, and every night. Its own
   # compiler cache: the old sources build in another folder.
   compat:
-    name: Compatibility with the last v0.1 release
+    name: Compatibility with the last release
     runs-on: ubuntu-24.04
     needs: [changes, core]
     if: needs.changes.outputs.compat == 'true'

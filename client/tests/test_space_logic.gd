@@ -84,14 +84,17 @@ func test_effects_become_notices() -> void:
 func test_a_space_cannot_flood_notices() -> void:
 	for i in 6:
 		Snackbar.from_source("Plaza", "Message %d" % i)
-	var shown := 0
-	for i in 6:
-		if Snackbar.from_source("Gallery", "Other %d" % i):
-			shown += 1
-	assert_eq(shown, Snackbar.SOURCE_QUEUE, "each space queues at most SOURCE_QUEUE")
-	var current := Snackbar.current()
-	assert_not_null(current)
-	assert_eq(current.source_label.text, "Plaza", "the space's name is shown above its words")
+	var shown := Snackbar.notices()
+	assert_eq(shown.size(), Snackbar.MAX_NOTICES, "a burst is cut, not queued")
+	assert_eq(shown[0].label.text, "Message 5", "newest first")
+	assert_eq(shown[1].label.text, "Message 4")
+	assert_eq(shown[0].source_label.text, "Plaza", "the space's name is shown above its words")
+	assert_null(Snackbar.current(), "the bottom stays free for the app's own messages")
+	UiStack.top_clearance = 60.0
+	Snackbar._place_notices()
+	assert_gte(shown[0].position.y, 60.0, "under the top bar")
+	assert_gt(shown[1].position.y, shown[0].position.y + shown[0].size.y - 0.5, "older ones below")
+	UiStack.top_clearance = 0.0
 
 
 func test_space_chat_lines_are_marked() -> void:

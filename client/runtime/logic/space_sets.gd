@@ -292,7 +292,8 @@ static func _read(path: String) -> Variant:
 	return {parts = parts, box = box} if not parts.is_empty() else null
 
 
-## The LABELS labelled items nearest the camera get a Label3D.
+## The LABELS labelled items nearest the camera get a Label3D, sized to
+## stay readable (WorldText).
 func _show_labels() -> void:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var near := []
@@ -316,6 +317,7 @@ func _show_labels() -> void:
 			var top: float = (m.box as AABB).end.y if m else 0.0
 			l.text = String(items[s][i][1])
 			l.position = (def.sets[s].points[i] as Vector3) + Vector3.UP * (top + LABEL_GAP)
+			WorldText.fit(l, LABEL_FONT * LABEL_PIXEL, cam)  # readable near and far (v0.3.1)
 
 
 func _new_label() -> Label3D:

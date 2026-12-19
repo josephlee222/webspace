@@ -1,14 +1,18 @@
 class_name SpeechBubble
 extends Node3D
-## What an NPC says, over its head (v0.3 M17.10): at most two lines of
-## dark text on a light rounded card that faces the camera, for SECONDS,
-## then it fades. A longer line is cut at a word with "…" (the chat keeps
-## it whole). Text and card are measured with the app's font, so the card
-## fits the words on every OS.
+## What an NPC or a person says, over its head (v0.3 M17.10): at most
+## three lines of dark text on a light rounded card that faces the camera,
+## for SECONDS, then it fades. A longer line is cut at a word with "…" (the
+## chat keeps it whole). Text and card are measured with the app's font, so
+## the card fits the words on every OS. It stays readable from near and far
+## (WorldText: between MIN_DP and MAX_DP a line on screen, v0.3.1) and
+## fades out past `range_m`.
 
 const SECONDS := 4.0
 const FADE_S := 0.4
-const MAX_LINES := 2
+const MAX_LINES := 3
+## Past range_m it fades out over this many metres.
+const RANGE_FADE_M := 5.0
 ## Text size and line width, in Label3D units (pixel_size metres each).
 const FONT_SIZE := 40
 const WIDTH_PX := 520
@@ -17,12 +21,18 @@ const PIXEL := 0.004
 const PAD := Vector2(0.07, 0.045)
 const TEXT_COLOR := Color(0.12, 0.13, 0.16)
 const CARD_COLOR := Color(1.0, 1.0, 0.96, 0.92)
+## One line's height in metres (for WorldText).
+const LINE_M := FONT_SIZE * PIXEL
 
 static var _font: Font
 static var _shader: Shader
 
 var label: Label3D
 var card: MeshInstance3D
+## Readable up to this far (metres); it fades out beyond.
+var range_m := 20.0
+## The camera it is sized for; null = the viewport's (tests set one).
+var viewer: Camera3D
 var _material: ShaderMaterial
 var _left := 0.0
 
@@ -58,8 +68,8 @@ func _init() -> void:
 	add_child(label)
 
 
-## Shows `text` for SECONDS (a new line replaces the one showing).
-func say(text: String) -> void:
+## Shows `text` for `seconds` (a new line replaces the one showing).
+func say(text: String, seconds := SECONDS) -> void:
 	var shown := fit(text.strip_edges())
 	if shown == "":
 		hide_now()
@@ -72,8 +82,9 @@ func say(text: String) -> void:
 	label.position.y = size.y * 0.5
 	_material.set_shader_parameter(&"fade", 1.0)
 	label.modulate.a = 1.0
-	_left = SECONDS
+	_left = seconds
 	visible = true
+	_update()
 
 
 func hide_now() -> void:
@@ -104,11 +115,18 @@ func _process(delta: float) -> void:
 	if _left <= 0.0:
 		return
 	_left -= delta
-	var a := clampf(_left / FADE_S, 0.0, 1.0)
-	_material.set_shader_parameter(&"fade", a)
-	label.modulate.a = a
+	_update()
 	if _left <= 0.0:
 		visible = false
+
+
+## Size for the camera, and fade by time left and distance.
+func _update() -> void:
+	var cam := viewer if viewer else (get_viewport().get_camera_3d() if is_inside_tree() else null)
+	var dist := WorldText.fit(self, LINE_M, cam)
+	var a := clampf(_left / FADE_S, 0.0, 1.0) * WorldText.fade(dist, range_m, range_m + RANGE_FADE_M)
+	_material.set_shader_parameter(&"fade", a)
+	label.modulate.a = a
 
 
 static func _lines(text: String) -> int:

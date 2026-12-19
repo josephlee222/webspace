@@ -46,6 +46,7 @@ func _init(model: SpaceModel = null) -> void:
 	address.edit_style = &"AddressEdit"
 	address.leading_icon = &"search"
 	address.placeholder = "Type a space address, e.g. 192.168.1.20:8080/plaza"
+	address.placeholder_short = "Type a space address"
 	address.edit.accessibility_name = "Address"
 	address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	address.size_flags_vertical = Control.SIZE_SHRINK_CENTER

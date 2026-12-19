@@ -125,7 +125,7 @@ msgstr ""
 msgid "About this avatar"
 msgstr ""
 
-#: screens/address/address_screen.gd:54 screens/site/site_screen.gd:63 screens/site/site_screen.gd:66 screens/start/start_screen.gd:70
+#: screens/address/address_screen.gd:55 screens/site/site_screen.gd:63 screens/site/site_screen.gd:66 screens/start/start_screen.gd:69
 msgid "Address"
 msgstr ""
 
@@ -215,7 +215,7 @@ msgstr ""
 msgid "BSD-2-Clause or CC0"
 msgstr ""
 
-#: app/commands.gd:13 screens/settings/settings_screen.gd:211 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:38
+#: app/commands.gd:13 screens/settings/settings_screen.gd:213 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:38
 msgid "Back"
 msgstr ""
 
@@ -264,15 +264,15 @@ msgstr ""
 msgid "Bookmark added"
 msgstr ""
 
-#: screens/start/start_screen.gd:285 hud/browser_shell.gd:122
+#: screens/start/start_screen.gd:289 hud/browser_shell.gd:122
 msgid "Bookmark removed"
 msgstr ""
 
-#: hud/space_toolbar.gd:127
+#: hud/space_toolbar.gd:128
 msgid "Bookmark this space"
 msgstr ""
 
-#: screens/start/start_screen.gd:76
+#: screens/start/start_screen.gd:75
 msgid "Bookmarks"
 msgstr ""
 
@@ -296,7 +296,7 @@ msgstr ""
 msgid "Can't reach the server"
 msgstr ""
 
-#: screens/start/start_screen.gd:295 hud/chat/person_card.gd:187 ui/kit/dialog.gd:45
+#: screens/start/start_screen.gd:299 hud/chat/person_card.gd:187 ui/kit/dialog.gd:45
 msgid "Cancel"
 msgstr ""
 
@@ -366,7 +366,7 @@ msgstr ""
 msgid "Clap"
 msgstr ""
 
-#: screens/history/history_screen.gd:103 screens/settings/setting_custom_rows.gd:63 screens/settings/setting_custom_rows.gd:79 screens/settings/settings_screen.gd:271
+#: screens/history/history_screen.gd:103 screens/settings/setting_custom_rows.gd:63 screens/settings/setting_custom_rows.gd:79 screens/settings/settings_screen.gd:273
 msgid "Clear"
 msgstr ""
 
@@ -374,7 +374,7 @@ msgstr ""
 msgid "Clear all history"
 msgstr ""
 
-#: screens/history/history_screen.gd:102 screens/settings/settings_screen.gd:270
+#: screens/history/history_screen.gd:102 screens/settings/settings_screen.gd:272
 msgid "Clear all history?"
 msgstr ""
 
@@ -399,7 +399,7 @@ msgstr ""
 msgid "Client engine"
 msgstr ""
 
-#: screens/address/address_screen.gd:61 ui/kit/menu.gd:79 ui/kit/sheet_header.gd:46
+#: screens/address/address_screen.gd:62 ui/kit/menu.gd:79 ui/kit/sheet_header.gd:46
 msgid "Close"
 msgstr ""
 
@@ -445,11 +445,11 @@ msgstr ""
 msgid "Connection lost · reconnecting…"
 msgstr ""
 
-#: screens/start/start_screen.gd:328
+#: screens/start/start_screen.gd:335
 msgid "Continue"
 msgstr ""
 
-#: screens/start/start_screen.gd:121 screens/start/start_screen.gd:328
+#: screens/start/start_screen.gd:119 screens/start/start_screen.gd:335
 msgid "Continue where you left off"
 msgstr ""
 
@@ -602,7 +602,7 @@ msgstr ""
 msgid "Enter"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:211 hud/space_toolbar.gd:62 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:46
+#: screens/settings/settings_screen.gd:213 hud/space_toolbar.gd:63 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:46
 msgid "Esc"
 msgstr ""
 
@@ -725,6 +725,10 @@ msgstr ""
 msgid "Go now (Enter)"
 msgstr ""
 
+#: screens/address/address_screen.gd:51 screens/start/start_screen.gd:67
+msgid "Go to address"
+msgstr ""
+
 #: hud/portal_model.gd:161
 msgid "Go to leave · it goes away by itself"
 msgstr ""
@@ -754,7 +758,7 @@ msgstr ""
 msgid "Harassment or bullying"
 msgstr ""
 
-#: ui/kit/text_field.gd:242
+#: ui/kit/text_field.gd:267
 msgid "Hide password"
 msgstr ""
 
@@ -770,7 +774,7 @@ msgstr ""
 msgid "History"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:277
+#: screens/settings/settings_screen.gd:279
 msgid "History cleared"
 msgstr ""
 
@@ -950,7 +954,7 @@ msgstr ""
 msgid "Left trigger"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:88 screens/settings/settings_screen.gd:289
+#: screens/settings/setting_custom_rows.gd:88 screens/settings/settings_screen.gd:291
 msgid "Licences"
 msgstr ""
 
@@ -1035,7 +1039,7 @@ msgstr ""
 msgid "Mentions only"
 msgstr ""
 
-#: hud/space_toolbar.gd:62 input/input_remap.gd:31
+#: hud/space_toolbar.gd:63 input/input_remap.gd:31
 msgid "Menu"
 msgstr ""
 
@@ -1124,7 +1128,7 @@ msgstr ""
 msgid "NPC lines in chat"
 msgstr ""
 
-#: screens/avatar_import/avatar_import_screen.gd:69 screens/start/start_screen.gd:294
+#: screens/avatar_import/avatar_import_screen.gd:69 screens/start/start_screen.gd:298
 msgid "Name"
 msgstr ""
 
@@ -1148,7 +1152,7 @@ msgstr ""
 msgid "Next you pick three of them, to show you wrote them down."
 msgstr ""
 
-#: screens/history/history_screen.gd:48 screens/history/history_screen.gd:94
+#: screens/history/history_screen.gd:48 screens/history/history_screen.gd:94 screens/settings/settings_screen.gd:207
 msgid "No history yet"
 msgstr ""
 
@@ -1160,7 +1164,7 @@ msgstr ""
 msgid "No room: you are on your own here"
 msgstr ""
 
-#: screens/start/start_screen.gd:79
+#: screens/start/start_screen.gd:78
 msgid "No spaces yet"
 msgstr ""
 
@@ -1229,7 +1233,7 @@ msgstr ""
 msgid "On mobile data, spaces over 20 MB show their size first"
 msgstr ""
 
-#: app/app_panes.gd:56 screens/history/history_screen.gd:119 screens/identity/identity_steps.gd:63 screens/start/start_screen.gd:73
+#: app/app_panes.gd:56 screens/history/history_screen.gd:119 screens/identity/identity_steps.gd:63 screens/start/start_screen.gd:72
 msgid "Open"
 msgstr ""
 
@@ -1398,7 +1402,7 @@ msgstr ""
 msgid "Realtime protocol"
 msgstr ""
 
-#: screens/start/start_screen.gd:80
+#: screens/start/start_screen.gd:79
 msgid "Recent"
 msgstr ""
 
@@ -1406,7 +1410,7 @@ msgstr ""
 msgid "Recent spaces and their pictures are removed from this device."
 msgstr ""
 
-#: screens/settings/settings_screen.gd:270
+#: screens/settings/settings_screen.gd:272
 msgid "Recent spaces and their pictures are removed from this device. Bookmarks are kept."
 msgstr ""
 
@@ -1430,15 +1434,15 @@ msgstr ""
 msgid "Reload"
 msgstr ""
 
-#: screens/menu/menu_model.gd:100 screens/start/start_screen.gd:266 hud/space_toolbar.gd:127
+#: screens/menu/menu_model.gd:100 screens/start/start_screen.gd:270 hud/space_toolbar.gd:128
 msgid "Remove bookmark"
 msgstr ""
 
-#: screens/history/history_screen.gd:120 screens/history/history_screen.gd:129 screens/history/history_screen.gd:132 screens/start/start_screen.gd:268
+#: screens/history/history_screen.gd:120 screens/history/history_screen.gd:129 screens/history/history_screen.gd:132 screens/start/start_screen.gd:272
 msgid "Remove from history"
 msgstr ""
 
-#: screens/start/start_screen.gd:288
+#: screens/start/start_screen.gd:292
 msgid "Removed from history"
 msgstr ""
 
@@ -1446,11 +1450,11 @@ msgstr ""
 msgid "Removed from this room."
 msgstr ""
 
-#: screens/start/start_screen.gd:265
+#: screens/start/start_screen.gd:269
 msgid "Rename"
 msgstr ""
 
-#: screens/start/start_screen.gd:293
+#: screens/start/start_screen.gd:297
 msgid "Rename bookmark"
 msgstr ""
 
@@ -1539,7 +1543,7 @@ msgstr ""
 msgid "SIL Open Font License 1.1"
 msgstr ""
 
-#: screens/start/start_screen.gd:83
+#: screens/start/start_screen.gd:82
 msgid "Sample"
 msgstr ""
 
@@ -1551,7 +1555,7 @@ msgstr ""
 msgid "Saturday"
 msgstr ""
 
-#: screens/start/start_screen.gd:296
+#: screens/start/start_screen.gd:300
 msgid "Save"
 msgstr ""
 
@@ -1631,7 +1635,7 @@ msgstr ""
 msgid "Servers you visited before version 0.3 keep their older key, which only an encrypted file carries."
 msgstr ""
 
-#: app/commands.gd:20 screens/address/address_model.gd:19 screens/avatar_import/avatar_import_screen.gd:60 screens/settings/settings_screen.gd:212
+#: app/commands.gd:20 screens/address/address_model.gd:19 screens/avatar_import/avatar_import_screen.gd:60 screens/settings/settings_screen.gd:214
 msgid "Settings"
 msgstr ""
 
@@ -1655,7 +1659,7 @@ msgstr ""
 msgid "Show frame rate"
 msgstr ""
 
-#: ui/kit/text_field.gd:236 ui/kit/text_field.gd:242
+#: ui/kit/text_field.gd:261 ui/kit/text_field.gd:267
 msgid "Show password"
 msgstr ""
 
@@ -1715,7 +1719,7 @@ msgstr ""
 msgid "Spaces download again when you visit them. The open space is kept."
 msgstr ""
 
-#: screens/start/start_screen.gd:79
+#: screens/start/start_screen.gd:78
 msgid "Spaces you open show up here, with a picture of where you were."
 msgstr ""
 
@@ -2005,7 +2009,7 @@ msgstr ""
 msgid "Triangles"
 msgstr ""
 
-#: screens/start/start_screen.gd:82
+#: screens/start/start_screen.gd:81
 msgid "Try a sample: Plaza · built into the app, works offline"
 msgstr ""
 
@@ -2030,7 +2034,7 @@ msgstr ""
 msgid "Tuesday"
 msgstr ""
 
-#: screens/address/address_screen.gd:50 screens/start/start_screen.gd:68
+#: screens/address/address_screen.gd:50 screens/start/start_screen.gd:66 hud/space_toolbar.gd:49
 msgid "Type a space address"
 msgstr ""
 
@@ -2054,7 +2058,7 @@ msgstr ""
 msgid "UI icons"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:97 screens/settings/settings_screen.gd:294
+#: screens/settings/setting_custom_rows.gd:97 screens/settings/settings_screen.gd:296
 msgid "UI kit gallery"
 msgstr ""
 
@@ -2071,7 +2075,7 @@ msgstr ""
 msgid "Unblock %s"
 msgstr ""
 
-#: screens/start/start_screen.gd:285 hud/browser_shell.gd:122
+#: screens/start/start_screen.gd:289 hud/browser_shell.gd:122
 msgid "Undo"
 msgstr ""
 
@@ -2144,7 +2148,7 @@ msgstr ""
 msgid "Wearing it"
 msgstr ""
 
-#: screens/start/start_screen.gd:65
+#: screens/start/start_screen.gd:63
 msgid "Webspace"
 msgstr ""
 

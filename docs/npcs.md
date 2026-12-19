@@ -100,7 +100,7 @@ Check what it made with `wsd validate` (it says how many points) or by reading `
 - **Walking**: each frame the app works out where the NPC is on its route from the room clock (`NpcRoute`, the same sums as the room's), eases its turns and blends its feet from idle to walk and run with the speed. A jump of more than 3 m (`npc_teleport`) snaps there.
 - **Name tag**: the NPC's `name` with an "NPC" chip and a robot mark under it, so no visitor can pass for one.
 - **Looking**: with `look_at_players`, its head turns (at most 60 degrees) to the nearest visitor within 4 m. Only the app does this; nothing goes over the network.
-- **Speech**: `npc_say` shows in a bubble over its head for 4 seconds (2 lines at most; longer text is cut with "…") and as a chat line with the robot mark. Settings > Display > Chat > "NPC lines in chat" turns the chat lines off; the bubbles stay. Lines said before you arrived are not shown.
+- **Speech**: `npc_say` shows in a bubble over its head for 4 seconds (3 lines at most; longer text is cut with "…"; it stays readable near and far and fades past 20 m) and as a chat line with the robot mark. Settings > Display > Chat > "NPC lines in chat" turns the chat lines off; the bubbles stay. Lines said before you arrived are not shown.
 - **Talking**: an NPC with a `prompt` is one more thing for the Interact button and taps: the prompt shows within its `range` of where it stands now.
 
 ### Dialogue panes

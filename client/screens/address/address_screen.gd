@@ -48,6 +48,7 @@ func build() -> void:
 	field.leading_icon = &"search"
 	field.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	field.placeholder = "Type a space address"
+	field.placeholder_short = "Go to address"
 	# One x on the sheet, the close button: opening selects the whole address,
 	# so typing replaces it without a clear button.
 	field.clearable = false

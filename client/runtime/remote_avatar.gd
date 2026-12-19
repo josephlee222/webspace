@@ -13,6 +13,10 @@ extends Node3D
 ## wears a built-in stand-in picked from their key, so the same person
 ## always gets the same one; PresenceSync puts the shared model on when it
 ## is built and the viewer's settings, distance and count allow it.
+##
+## Its name tag and chat bubble stay readable near and far (WorldText,
+## v0.3.1), and it fades out right in front of the camera (within
+## WorldText.NEAR_FADE_M), so it never fills the screen.
 
 ## Wire value of AvatarState.anim: AvatarController.State, then gestures.
 ## Older apps show codes they don't know as a landing (clap, cheer: v0.3).
@@ -29,6 +33,11 @@ const FLAG_ON_FLOOR := 1
 const FLAG_TELEPORT := 2
 const BUBBLE_SECONDS := 6.0
 const TAG_HEIGHT := 2.05
+## Name tag text size, and metres per Label3D pixel.
+const NAME_PX := 48
+const TAG_PIXEL := 0.004
+## Half a person's height: the near fade measures from there.
+const BODY_MID := 0.9
 const LOD_FULL_M := 30.0
 const LOD_FAR_M := 80.0
 ## A level changes only this far past its edge, so an avatar standing on the
@@ -47,7 +56,7 @@ var name_tag: Label3D
 ## The role under the name ("Moderator", "Owner"); hidden without one.
 var role_tag: Label3D
 var role := ""
-var bubble: Label3D
+var bubble: SpeechBubble
 var lod: Lod = Lod.FULL
 ## The worn model (under visual).
 var model: Node3D
@@ -63,7 +72,10 @@ var impostor: MeshInstance3D
 
 ## Speed of the last sample, m/s (QualityManager's "someone is moving").
 var speed := 0.0
-var _bubble_left := 0.0
+## The name and role tags, sized together (WorldText).
+var tags: Node3D
+## How much of it shows by its distance from the camera (WorldText.near_alpha).
+var near_alpha := 1.0
 var _anim := -1
 var _lod_check := 0.0
 var _anim_accum := 0.0
@@ -92,6 +104,7 @@ func set_role(r: String) -> void:
 		return
 	role_tag.text = {"owner": tr("Owner"), "moderator": tr("Moderator")}.get(r, "")
 	role_tag.modulate = Ui.color(&"warn" if r == "owner" else &"accent")
+	role_tag.modulate.a = near_alpha
 	role_tag.visible = r != "" and lod != Lod.FAR
 
 
@@ -110,12 +123,16 @@ func setup(id: int, user_name: String, avatar_url: String, key := "") -> void:
 	if _stand_in == null:
 		_stand_in = AvatarCatalog.scene(AvatarCatalog.DEFAULT)
 	_put_model(_stand_in)
-	name_tag = _label(user_name, TAG_HEIGHT, 48)
-	role_tag = _label("", TAG_HEIGHT - 0.14, 30)
+	tags = Node3D.new()
+	tags.name = "Tags"
+	tags.position.y = TAG_HEIGHT
+	add_child(tags)
+	name_tag = _label(user_name, 0.0, NAME_PX)
+	role_tag = _label("", -0.14, 30)
 	role_tag.visible = false
-	bubble = _label("", TAG_HEIGHT + 0.3, 40)
-	bubble.modulate = Color(1, 1, 0.85)
-	bubble.visible = false
+	bubble = SpeechBubble.new()
+	bubble.position.y = TAG_HEIGHT + 0.16  # its bottom edge, just over the name
+	add_child(bubble)
 
 
 ## The built-in avatar someone wears: their pick, or for a shared avatar a
@@ -200,16 +217,11 @@ func apply(sample: Dictionary) -> void:
 
 
 func say(text: String) -> void:
-	bubble.text = text if text.length() <= 80 else text.left(77) + "..."
-	bubble.visible = true
-	_bubble_left = BUBBLE_SECONDS
+	bubble.say(text, BUBBLE_SECONDS)
 
 
 func _process(delta: float) -> void:
-	if _bubble_left > 0.0:
-		_bubble_left -= delta
-		if _bubble_left <= 0.0:
-			bubble.visible = false
+	_fit_to_camera()
 	_lod_check -= delta
 	if _lod_check <= 0.0:
 		_lod_check = LOD_CHECK_S
@@ -219,6 +231,37 @@ func _process(delta: float) -> void:
 		if _anim_accum >= 1.0 / MID_ANIM_HZ:
 			animator.advance(_anim_accum)
 			_anim_accum = 0.0
+
+
+## Sizes the tags for the camera and fades it up close (every frame: the
+## camera moves fast; only while the tags show).
+func _fit_to_camera() -> void:
+	if tags == null or lod == Lod.FAR:
+		return
+	var cam := lod_viewer as Camera3D if lod_viewer is Camera3D else get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	WorldText.fit(tags, NAME_PX * TAG_PIXEL, cam)
+	var body := global_position + Vector3.UP * BODY_MID
+	set_near_alpha(WorldText.near_alpha(body.distance_to(cam.global_position)))
+
+
+## Fades the model and tags (1 shows them, 0 hides them). Writes the
+## meshes only when it changes; at 1 they are opaque again (no extra
+## transparent pass).
+func set_near_alpha(a: float) -> void:
+	if is_equal_approx(a, near_alpha):
+		return
+	near_alpha = a
+	for g in _meshes:
+		if is_instance_valid(g):
+			g.transparency = 1.0 - a
+	tags.visible = a > 0.0
+	for l: Label3D in [name_tag, role_tag]:
+		l.modulate.a = a
+		l.outline_modulate.a = a
+	if visual:
+		visual.visible = a > 0.0 and lod != Lod.FAR
 
 
 ## Picks the level for the current camera distance (normally every
@@ -263,7 +306,7 @@ func _apply_lod() -> void:
 	for g in _meshes:
 		g.cast_shadow = shadows
 	if visual:
-		visual.visible = level != Lod.FAR
+		visual.visible = level != Lod.FAR and near_alpha > 0.0
 	if name_tag:
 		name_tag.visible = level != Lod.FAR
 	if role_tag:
@@ -300,11 +343,11 @@ func _label(text: String, height: float, size: int) -> Label3D:
 	l.position.y = height
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.fixed_size = false
-	l.pixel_size = 0.004
+	l.pixel_size = TAG_PIXEL
 	l.font_size = size
 	l.outline_size = 8
 	l.no_depth_test = false
 	l.width = 600
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(l)
+	tags.add_child(l)
 	return l

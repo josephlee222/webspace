@@ -172,11 +172,37 @@ func test_hud_stats_show_and_count() -> void:
 	Motion.manual = false
 	assert_eq(coins.label.text, "80 coins")
 	stats.compact = true
-	assert_eq(coins.label.text, "80", "phones: the number and its icon")
+	assert_eq(coins.label.text, "80 coins", "phones too say what the number is (v0.3.1)")
 	assert_eq(coins.accessibility_name, "80 coins")
 	logic.use(LogicDef.parse(JSON.stringify({"format": "webspace-logic/1"})))
 	stats.model.flush()
 	assert_false(stats.visible, "no stats: nothing under the bar")
+
+
+## v0.3.1 M19.13: when the chips don't fit their share of a narrow window,
+## the labels go first, from the last chip back; the values always show.
+func test_hud_labels_shrink_before_values() -> void:
+	var s := _space()
+	var logic: SpaceLogic = s.logic
+	var vp := SubViewport.new()
+	vp.size = Vector2i(480, 300)
+	vp.disable_3d = true
+	add_child_autofree(vp)
+	var stats := HudStats.new()
+	stats.compact = true
+	vp.add_child(stats)
+	stats.model.attach(logic)
+	stats.model.flush()
+	var texts := func() -> Array: return stats.get_children().map(func(c: ScrimChip) -> String: return c.label.text)
+	var t: Array = texts.call()
+	assert_eq(String(t[0]), "%s coins" % PaneModel.MISSING, "the first keeps its label")
+	assert_eq(String(t[2]), PaneModel.MISSING, "the last loses its label first")
+	assert_eq((stats.get_child(2) as ScrimChip).accessibility_name, "%s Season" % PaneModel.MISSING,
+		"its accessible name still says what it is")
+	vp.size = Vector2i(2400, 300)
+	await wait_process_frames(1)
+	t = texts.call()
+	assert_eq(String(t[2]), "%s Season" % PaneModel.MISSING, "room again: labels come back")
 
 
 func test_stats_sit_under_the_top_row() -> void:

@@ -203,7 +203,9 @@ func refresh() -> void:
 		return
 	cache_row.subtitle = String.humanize_size(model.cache_bytes())
 	var count: int = model.history_count()
-	history_row.subtitle = tr_n("%d space · bookmarks are kept", "%d spaces · bookmarks are kept", count) % count
+	history_row.subtitle = tr_n("%d space · bookmarks are kept", "%d spaces · bookmarks are kept", count) % count \
+		if count > 0 else tr("No history yet")
+	(history_row.trailing.get_node(^"ClearHistory") as Button).disabled = count == 0  # nothing to clear
 	identity_card.render()
 
 
@@ -313,8 +315,12 @@ func _layout() -> void:
 		var row := _nav_rows[s] as ListRow
 		row.selected = two_pane and s == current
 		(row.trailing.get_node(^"Chevron") as Control).visible = not two_pane
-	# Content stops at MAX_BODY_WIDTH on big screens and keeps to the left.
+	# Content stops at MAX_BODY_WIDTH on big screens, and the list and the
+	# section sit in the middle together, like the start page (v0.3.1).
 	var room := frame.size.x - Ui.dp(PAGE_PAD) - (Ui.dp(NAV_WIDTH + PANE_GAP) if two_pane else 0.0)
 	var capped := room > Ui.dp(MAX_BODY_WIDTH)
 	body.custom_minimum_size.x = Ui.dp(MAX_BODY_WIDTH) if capped else 0.0
 	body.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if capped else Control.SIZE_EXPAND_FILL
+	var side := floorf((room - Ui.dp(MAX_BODY_WIDTH)) * 0.5) if capped else 0.0
+	margin.offset_left = side
+	margin.offset_right = -side

@@ -12,6 +12,11 @@ extends Node
 ## inside a list that can still scroll that way (a bottom sheet's list
 ## scrolls up to its top first).
 ##
+## A finger the system takes (Android's back swipe with gesture navigation
+## starts on the app, then the app gets a canceled lift) is no tap either:
+## Godot's controls would act on that lift as if the finger came up, so the
+## row under the screen's edge opened before Back closed it again.
+##
 ## One instance, made by UiStack, serves every ScrollContainer in the app.
 ## A control that changes on touch-down (a slider jumping to the finger)
 ## puts itself back in cancel_touch(), which runs on the touched control and
@@ -64,6 +69,12 @@ func is_dragging() -> bool:
 func _input(event: InputEvent) -> void:
 	if _injecting:
 		return
+	var mb := event as InputEventMouseButton
+	if mb and mb.canceled and not mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		# Before the GUI sees it: let go of what the finger pressed instead.
+		get_viewport().set_input_as_handled()
+		_let_go(get_viewport().gui_get_hovered_control(), null, mb.position)
+		return
 	var st := event as InputEventScreenTouch
 	if st:
 		_on_touch(st)
@@ -107,7 +118,8 @@ func _on_touch(st: InputEventScreenTouch) -> void:
 		var was := _scroll
 		_scroll = null
 		get_viewport().set_input_as_handled()  # not a tap on what is under it
-		_start_fling(was)
+		if not st.canceled:  # the system took the finger: no fling
+			_start_fling(was)
 
 
 ## Takes the gesture when it moved past the slop along an axis that a
@@ -209,10 +221,26 @@ func _follow(drag: InputEventScreenDrag) -> void:
 	_last_usec = now
 
 
-## Lets go of the control the finger pressed without it acting: the mouse
-## leaves it and comes up elsewhere, as when a finger slides off a button.
-## Straight up from the press, so a row's sideways swipe does not start.
+## Lets go of the control the finger pressed without it acting, and of the
+## finger itself, so its next drags go nowhere old.
 func _cancel_press(hit: Control, sc: Control) -> void:
+	var away := _let_go(hit, sc, _from)
+	_injecting = true
+	var lift := InputEventScreenTouch.new()
+	lift.index = _index
+	lift.position = away
+	lift.pressed = false
+	lift.canceled = true
+	get_viewport().push_input(lift, true)
+	_injecting = false
+
+
+## Lets go of the mouse press on `hit` without it acting: the mouse leaves
+## it and comes up elsewhere, as when a finger slides off a button.
+## Straight up from `from`, so a row's sideways swipe does not start.
+## Runs cancel_touch() on `hit` and its parents up to `sc` (null: all).
+## Returns where the mouse came up.
+func _let_go(hit: Control, sc: Control, from: Vector2) -> Vector2:
 	var n: Node = hit
 	while n and n != sc:
 		if n.has_method(&"cancel_touch"):
@@ -221,7 +249,7 @@ func _cancel_press(hit: Control, sc: Control) -> void:
 	# Text fields would select up to the far point and sliders follow it:
 	# they come up where they went down (neither acts on release).
 	var in_place := hit is LineEdit or hit is TextEdit or hit is Range
-	var away := _from if in_place else Vector2(_from.x, -100000.0)
+	var away := from if in_place else Vector2(from.x, -100000.0)
 	_injecting = true
 	if not in_place:
 		var mm := InputEventMouseMotion.new()
@@ -237,14 +265,8 @@ func _cancel_press(hit: Control, sc: Control) -> void:
 	up.position = away
 	up.global_position = away
 	get_viewport().push_input(up, true)
-	# The GUI lets go of the finger too, so its next drags go nowhere old.
-	var lift := InputEventScreenTouch.new()
-	lift.index = _index
-	lift.position = away
-	lift.pressed = false
-	lift.canceled = true
-	get_viewport().push_input(lift, true)
 	_injecting = false
+	return away
 
 
 func _start_fling(sc: ScrollContainer) -> void:

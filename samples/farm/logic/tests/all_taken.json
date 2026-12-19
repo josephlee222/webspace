@@ -1,0 +1,232 @@
+{
+ "steps": [
+  {
+   "note": "Six farmers hold the six fields; the seventh waits and hears when one is free"
+  },
+  {
+   "join": "f0"
+  },
+  {
+   "move": "f0",
+   "to": [
+    -8.25,
+    0.0,
+    -4.0
+   ]
+  },
+  {
+   "interact": "fields",
+   "index": 0,
+   "who": "f0"
+  },
+  {
+   "press": "field",
+   "button": "claim",
+   "who": "f0"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "join": "f1"
+  },
+  {
+   "move": "f1",
+   "to": [
+    -8.25,
+    0.0,
+    -2.0
+   ]
+  },
+  {
+   "interact": "fields",
+   "index": 1,
+   "who": "f1"
+  },
+  {
+   "press": "field",
+   "button": "claim",
+   "who": "f1"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "join": "f2"
+  },
+  {
+   "move": "f2",
+   "to": [
+    -16.0,
+    0.0,
+    -4.0
+   ]
+  },
+  {
+   "interact": "fields",
+   "index": 2,
+   "who": "f2"
+  },
+  {
+   "press": "field",
+   "button": "claim",
+   "who": "f2"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "join": "f3"
+  },
+  {
+   "move": "f3",
+   "to": [
+    -16.0,
+    0.0,
+    -2.0
+   ]
+  },
+  {
+   "interact": "fields",
+   "index": 3,
+   "who": "f3"
+  },
+  {
+   "press": "field",
+   "button": "claim",
+   "who": "f3"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "join": "f4"
+  },
+  {
+   "move": "f4",
+   "to": [
+    -23.75,
+    0.0,
+    -4.0
+   ]
+  },
+  {
+   "interact": "fields",
+   "index": 4,
+   "who": "f4"
+  },
+  {
+   "press": "field",
+   "button": "claim",
+   "who": "f4"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "join": "f5"
+  },
+  {
+   "move": "f5",
+   "to": [
+    -23.75,
+    0.0,
+    -2.0
+   ]
+  },
+  {
+   "interact": "fields",
+   "index": 5,
+   "who": "f5"
+  },
+  {
+   "press": "field",
+   "button": "claim",
+   "who": "f5"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "expect": {
+    "len(keys(claim))": 6
+   }
+  },
+  {
+   "join": "late"
+  },
+  {
+   "move": "late",
+   "to": [
+    -16.0,
+    0.0,
+    -2.0
+   ]
+  },
+  {
+   "interact": "fields",
+   "index": 3,
+   "who": "late"
+  },
+  {
+   "press": "field",
+   "button": "claim",
+   "who": "late"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "expect": {
+    "player.field": -1,
+    "player.waiting": true
+   },
+   "who": "late"
+  },
+  {
+   "leave": "f3"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "expect": {
+    "player.waiting": false,
+    "has(claim, '3')": false
+   },
+   "who": "late"
+  },
+  {
+   "move": "late",
+   "to": [
+    -16.0,
+    0.0,
+    -2.0
+   ]
+  },
+  {
+   "interact": "fields",
+   "index": 3,
+   "who": "late"
+  },
+  {
+   "press": "field",
+   "button": "claim",
+   "who": "late"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "expect": {
+    "player.field": 3
+   },
+   "who": "late"
+  },
+  {
+   "expect": {
+    "set_model('fields', 3)": "taken"
+   }
+  }
+ ]
+}

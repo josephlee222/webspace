@@ -102,10 +102,13 @@ const ENTRIES := [
 	{key = UserSettings.WELCOMED, default = false, kind = Kind.STORED, live = false},
 	{key = UserSettings.BACKUP_NUDGED, default = false, kind = Kind.STORED, live = false},
 	# Identity
+	# Identity: the card, the Privacy toggle, then the servers and blocked
+	# people (IdentityCard.lists), as the device session 2 mockups have it.
 	{section = "Identity", kind = Kind.CUSTOM, custom = &"identities"},
-	{key = UserSettings.SEPARATE_IDENTITY, default = true, section = "Identity", kind = Kind.TOGGLE,
+	{key = UserSettings.SEPARATE_IDENTITY, default = true, section = "Identity", group = "Privacy", kind = Kind.TOGGLE,
 		label = "Separate identity for each server",
 		help = "Servers can't tell that you are the same person. Off: one identity everywhere."},
+	{section = "Identity", kind = Kind.CUSTOM, custom = &"identity_lists"},
 	# Storage
 	{section = "Storage", group = "Downloads", kind = Kind.CUSTOM, custom = &"cache"},
 	{key = UserSettings.ASK_LARGE_DOWNLOADS, default = true, section = "Storage", group = "Downloads", kind = Kind.TOGGLE, live = false,

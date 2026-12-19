@@ -234,6 +234,17 @@ func _buttons() -> void:
 		_flat(surf, UiTokens.RADIUS_MD, m), _flat(hov, UiTokens.RADIUS_MD, m), _flat(prs, UiTokens.RADIUS_MD, m),
 		_flat(prs, UiTokens.RADIUS_MD, m), _flat(surf, UiTokens.RADIUS_MD, m)], UiTokens.RADIUS_MD, m)
 
+	# Outline: a second action beside an Accent one, or a row's action on a
+	# card (a filled Button would sink into the card's surface). Outline
+	# danger: a destructive action in a list (Settings > Identity's Forget).
+	for o: Array in [[&"OutlineButton", text, _c(&"border_strong")], [&"OutlineDangerButton", danger, Color(danger, 0.6)]]:
+		theme.set_type_variation(o[0], &"Button")
+		_button_colors(o[0], o[1], o[1], dis)
+		_set_states(o[0], [
+			_bordered(_flat(clear, UiTokens.RADIUS_MD, m), o[2]), _bordered(_flat(hov, UiTokens.RADIUS_MD, m), o[2]),
+			_bordered(_flat(prs, UiTokens.RADIUS_MD, m), o[2]), _bordered(_flat(prs, UiTokens.RADIUS_MD, m), o[2]),
+			_bordered(_flat(clear, UiTokens.RADIUS_MD, m), Color(o[2], 0.4))], UiTokens.RADIUS_MD, m)
+
 	# Chip: pill-shaped toggles and filters.
 	var cm := [10, UiTokens.SPACE_SM, UiTokens.SPACE_LG, UiTokens.SPACE_SM]
 	theme.set_type_variation(&"ChipButton", &"Button")
@@ -426,13 +437,19 @@ func _panels() -> void:
 	_panel(&"Toast", _edge(_shadow(_flat(_c(&"raised"), UiTokens.RADIUS_TOAST, [18, UiTokens.SPACE_MD]), UiTokens.SHADOW_TOAST)))
 	var snack_pad := [UiTokens.SPACE_LG, UiTokens.SPACE_XS, UiTokens.SPACE_XS, UiTokens.SPACE_XS]
 	_panel(&"Snackbar", _edge(_shadow(_flat(_c(&"raised"), UiTokens.RADIUS_MD, snack_pad), UiTokens.SHADOW_TOAST)))
-	# Banners (K2): inline, persistent messages; warning and error kinds
-	# tint the surface and edge with their colour.
+	# Banners (K2): inline, persistent messages; warning, error and success
+	# kinds tint the surface and edge with their colour. The Flat ones sit
+	# inside a card (a status line), so they keep to the card's surface and
+	# cast no shadow.
 	var bm := [UiTokens.SPACE_LG, UiTokens.SPACE_XS, UiTokens.SPACE_XS, UiTokens.SPACE_XS]
+	var flat_m := [UiTokens.SPACE_MD, UiTokens.SPACE_SM]
 	var raised := _c(&"raised")
-	_panel(&"Banner", _bordered(_shadow(_flat(raised, UiTokens.RADIUS_MD, bm), UiTokens.SHADOW_TOAST), _c(&"border_strong")))
-	_panel(&"BannerWarning", _bordered(_shadow(_flat(raised.lerp(_c(&"warn"), 0.14), UiTokens.RADIUS_MD, bm), UiTokens.SHADOW_TOAST), _c(&"warn")))
-	_panel(&"BannerError", _bordered(_shadow(_flat(raised.lerp(_c(&"danger"), 0.14), UiTokens.RADIUS_MD, bm), UiTokens.SHADOW_TOAST), _c(&"danger")))
+	for k: Array in [[&"Banner", &"border_strong", &"accent", 0.0], [&"BannerWarning", &"warn", &"warn", 0.14],
+			[&"BannerError", &"danger", &"danger", 0.14], [&"BannerSuccess", &"good", &"good", 0.14]]:
+		var edge := _c(k[1])
+		_panel(k[0], _bordered(_shadow(_flat(raised.lerp(_c(k[2]), k[3]), UiTokens.RADIUS_MD, bm), UiTokens.SHADOW_TOAST), edge))
+		_panel(StringName(String(k[0]) + "Flat"), _bordered(_flat(surf.lerp(_c(k[2]), 0.08), UiTokens.RADIUS_MD, flat_m),
+			Color(edge, 0.6)))
 	# List rows: no fill until hovered.
 	var row_m := [UiTokens.SPACE_MD, UiTokens.SPACE_SM]
 	_panel(&"ListRow", _flat(Color(surf, 0.0), UiTokens.RADIUS_MD, row_m, false))

@@ -36,6 +36,7 @@ var renders := 0
 var _frames := 0
 var _dirty := false
 var _rendered := false
+var _shown := Callable()
 
 
 static func create(pane_name: String, size_m: Vector2, texture: Vector2i) -> PaneSurface:
@@ -117,6 +118,26 @@ func set_content(c: Control) -> void:
 ## The view's layout size times the UI scale (Ui.dp units).
 func _fit_view() -> void:
 	viewport.size_2d_override = Vector2i((layout_size() * Ui.ui_scale).round())
+
+
+## Shows, hides and repaints with the app's model of its pane (runtime
+## knows no HUD classes): `changed` fires after each change, `shown`
+## says whether the pane shows now. The connection is the surface's own,
+## so every surface of a pane follows it (Godot keeps one connection per
+## signal and method, whatever arguments are bound) and it goes when the
+## surface does.
+func follow(changed: Signal, shown: Callable) -> void:
+	_shown = shown
+	visible = shown.call()
+	changed.connect(_on_followed_change)
+
+
+func _on_followed_change() -> void:
+	var appearing: bool = _shown.call() and not visible
+	visible = _shown.call()
+	if appearing:
+		set_live(true)  # draw it now, not its old picture until the next beat ranks it
+	request_update()
 
 
 ## Re-render after a change (now if live, else when it is live again).

@@ -102,19 +102,8 @@ func _on_surface(s: PaneSurface) -> void:
 	var m := model(s.pane)
 	var view := PaneDocumentView.make(m)
 	s.set_content(view)
-	s.visible = m.is_visible()
-	m.changed.connect(_on_model_changed.bind(s, m))
+	s.follow(m.changed, m.is_visible)
 	s.ticked.connect(_on_tick.bind(s, view))
-
-
-func _on_model_changed(s: PaneSurface, m: PaneModel) -> void:
-	if not is_instance_valid(s):
-		return
-	var appearing := m.is_visible() and not s.visible
-	s.visible = m.is_visible()
-	if appearing:
-		s.set_live(true)  # draw it now, not its old picture until the next beat ranks it
-	s.request_update()
 
 
 func _on_tick(s: PaneSurface, view: PaneDocumentView) -> void:

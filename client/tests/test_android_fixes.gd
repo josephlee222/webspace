@@ -98,6 +98,23 @@ func test_edge_touches_are_left_to_the_back_swipe() -> void:
 	assert_true(t.exclusion_rects().is_empty(), "cleared when hidden")
 
 
+## A finger the system takes (a Back swipe from the right edge) comes up
+## canceled: no tap on the world under it.
+func test_a_canceled_lift_is_no_tap() -> void:
+	var t := _touch_controls()
+	var taps := []
+	t.tapped.connect(func(at: Vector2) -> void: taps.append(at))
+	var at := Vector2(1200, 300)
+	t.handle_touch(_touch(0, at, true))
+	var up := _touch(0, at, false)
+	up.canceled = true
+	t.handle_touch(up)
+	assert_eq(taps.size(), 0, "canceled")
+	t.handle_touch(_touch(0, at, true))
+	t.handle_touch(_touch(0, at, false))
+	assert_eq(taps.size(), 1, "a real tap still counts")
+
+
 func test_chat_history_stays_inside_the_safe_area() -> void:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(891, 360)  # a small phone held sideways, in dp

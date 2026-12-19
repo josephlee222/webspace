@@ -19,7 +19,8 @@ Layout (metres; the gate spawn looks north, towards -Z):
             board (east) facing it
     east:   Mabel's market stall (she sells seeds and buys crops)
     centre: the yard around the stone well
-    west:   the field: 24 plots (6 x 4) inside a low fence, open to the yard
+    west:   six small fields of four plots (three by two), fenced, their
+            gates and signs on the lane that runs west from the yard
     north:  the coop with four hens in a fenced run (north-west) and the red
             barn with hay bales (north-east); an orchard east of the yard
     time:   the plaza's timed pastel sky, one day every 30 minutes
@@ -27,8 +28,10 @@ Layout (metres; the gate spawn looks north, towards -Z):
 Contracts other code relies on (keep them when editing the layout):
 
     spawn gate (0, 0, 26.5) yaw 0, then yard (0, 0, 3); portal plaza_gate ->
-    ../plaza#farm_gate at (0, 0, 29.5) yaw 180; set plots: grid at
-    (-20.5, 0, -6.5), 6 columns, 4 rows, step [2.5, 2.75]; NPC mabel at
+    ../plaza#farm_gate at (0, 0, 29.5) yaw 180; set plots: 24 points,
+    field-major (plot i is field i // 4, place i % 4: the two by the gate,
+    then the two behind); set fields: a sign by each field's gate (the
+    lane is z -4.5 to -1.5, fields 1 and 2 nearest the yard); NPC mabel at
     (5.25, 0, 8) yaw 90 behind the stall counter (x 3.25 to 4.5), its front
     clear of colliders out to x 1.5; hens in the coop run (x -24 to -10,
     z -27 to -14), fenced all round; panes prices at (-3.25, 1.75, 16) yaw
@@ -61,9 +64,15 @@ TRI_MIN, TRI_MAX = 30_000, 160_000
 HALF = 30.0  # the farm is 60 x 60 m inside its hedge
 LEAF_FAR = 45.0
 
-PLOT_GRID = {"at": [-20.5, 0.0, -6.5], "columns": 6, "rows": 4, "step": [2.5, 2.75]}
-FIELD = (-23.0, -9.0, -5.5, 3.75)  # fence: x0, z0, x1, z1
-FIELD_GAP = (-3.0, 0.5)  # z range of the fence's opening on the east side
+# The fields: three columns (x0, x1) by two rows (z0, z1) of 6 m squares,
+# either side of a lane (z0, z1) that runs west from the yard.
+FIELD_COLUMNS = ((-13.0, -7.0), (-20.75, -14.75), (-28.5, -22.5))  # nearest the yard first
+FIELD_ROWS = ((-10.5, -4.5), (-1.5, 4.5))  # north, south
+LANE = (-4.5, -1.5)
+FIELD_AREA = (-28.5, -10.5, -7.0, 4.5)  # all six: x0, z0, x1, z1
+PLOT_OFFSET = 1.25  # plots sit this far from a field's middle, both ways
+GATE_HALF = 0.75  # half the width of a field's gate
+SIGN_AT = (1.75, 0.5)  # a sign: east of the gate (x), into the lane (z)
 RUN = (-24.0, -27.0, -10.0, -14.0)  # the hens' run: x0, z0, x1, z1
 MABEL = (5.25, 0.0, 8.0)
 WELL = (0.0, -4.0)
@@ -81,6 +90,38 @@ COLOURS = {
     "produce": ("#f08a2e", "#e2463a", "#f0902c", "#f8cf3a", "#a9d65b"), "metal": "#5b6675", "board": "#55739a",
     "sign": "#e9d6a6", "letter": "#6b4423", "rope": "#c9b27f",
 }
+
+
+def fields() -> list[tuple[float, float, float, float]]:
+    """Each field's fence (x0, z0, x1, z1), in field order: north then
+    south of the lane, nearest the yard first."""
+    return [(x0, z0, x1, z1) for x0, x1 in FIELD_COLUMNS for z0, z1 in FIELD_ROWS]
+
+
+def _toward_lane(z0: float, z1: float) -> float:
+    """+1 for a field north of the lane (its gate is on its south side), -1 south."""
+    return 1.0 if z1 <= LANE[0] else -1.0
+
+
+def plot_points() -> list[list[float]]:
+    """The plots, field by field: the two by the gate, then the two behind."""
+    out = []
+    for x0, z0, x1, z1 in fields():
+        cx, cz, t = (x0 + x1) / 2, (z0 + z1) / 2, _toward_lane(z0, z1)
+        for dz in (PLOT_OFFSET, -PLOT_OFFSET):
+            for dx in (-PLOT_OFFSET, PLOT_OFFSET):
+                out.append([cx + dx, 0.0, cz + t * dz])
+    return out
+
+
+def sign_points() -> list[list[float]]:
+    """Each field's sign, east of its gate, in the lane."""
+    out = []
+    for x0, z0, x1, z1 in fields():
+        t = _toward_lane(z0, z1)
+        gate_z = z1 if t > 0 else z0
+        out.append([(x0 + x1) / 2 + SIGN_AT[0], 0.0, gate_z + t * SIGN_AT[1]])
+    return out
 
 
 def _add_palette(p: Palette) -> dict:
@@ -137,7 +178,7 @@ class Farm(SpaceScene):
         self.view("above", (26, 30, 30), (-4, 0, -2), fov=55)
         self.view("gate", (0, 1.7, 27.5), (0, 1.5, 0))
         self.view("leafy_gate", (0, 2.0, 21.0), (0, 2.0, 30.0), fov=60)
-        self.view("field", (-3.0, 4.5, 8.0), (-15, 0.5, -3.0), fov=60)
+        self.view("field", (-4.0, 4.0, 1.0), (-17.0, 0.5, -3.0), fov=60)
         self.view("stall", (0.5, 1.8, 11.5), (5.5, 1.3, 7.5), fov=55)
         self.view("boards", (0, 1.8, 20.5), (0, 1.6, 15.0), fov=60)
         self.view("coop", (-6.5, 3.5, -10.0), (-17.0, 0.5, -20.0), fov=60)
@@ -154,10 +195,11 @@ class Farm(SpaceScene):
         g.region((-7.0, -0.25, -11.0), (7.0, 0, 3.0),
                  lambda u, v, w: (u - g.units(WELL[0])) ** 2 + (w - g.units(WELL[1])) ** 2 <= g.units(6.5) ** 2,
                  noise(c["yard"], seed=7, cell=2))
-        g.box((FIELD[2], -0.25, FIELD_GAP[0]), (-1.5, 0, FIELD_GAP[1]), path)
+        g.box((FIELD_AREA[0], -0.25, LANE[0]), (-1.5, 0, LANE[1]), path)
         g.box((1.5, -0.25, 6.0), (3.0, 0, 10.0), path)  # in front of the stall
-        # the field's ground: dark furrows between the plots
-        g.box((FIELD[0], -0.25, FIELD[1]), (FIELD[2], 0, FIELD[3]), noise(c["furrow"], seed=8, cell=2))
+        # the fields' ground: dark furrows between the plots
+        for x0, z0, x1, z1 in fields():
+            g.box((x0, -0.25, z0), (x1, 0, z1), noise(c["furrow"], seed=8, cell=2))
         # flowers dotted in the grass
         flowers = c["flower"]
         g.region((-HALF, 0, -HALF), (HALF, 0.25, HALF),
@@ -170,7 +212,8 @@ class Farm(SpaceScene):
         """True where flowers should not grow: paths, yard, field, buildings."""
         x, z = u / g.units(1.0), w / g.units(1.0)
         return ((np.abs(x) < 2.5) | ((x - WELL[0]) ** 2 + (z - WELL[1]) ** 2 < 49)
-                | ((x > FIELD[0] - 1) & (x < FIELD[2] + 1) & (z > FIELD[1] - 1) & (z < FIELD[3] + 1))
+                | ((x > FIELD_AREA[0] - 1) & (x < FIELD_AREA[2] + 1) & (z > FIELD_AREA[1] - 1)
+                   & (z < FIELD_AREA[3] + 1))
                 | ((x > 6) & (z < -14)) | ((x > RUN[0] - 1) & (x < RUN[2] + 1) & (z < RUN[3] + 1))
                 | ((x > 2) & (x < 9) & (z > 5) & (z < 11)))
 
@@ -208,18 +251,21 @@ class Farm(SpaceScene):
                   style={"surface": "shimmer", "particles": "leaves", "color": "#8fd16a", "arrive": "ring",
                          "sound": "wind", "enter_sound": "whoosh", "transition": "fade"})
 
-    # the field -------------------------------------------------------------------
+    # the fields ------------------------------------------------------------------
     def _field(self):
         g, c = self.g, self.c
-        x0, z0, x1, z1 = FIELD
         rail = c["fence"][0]
-        # a low fence on the north, west and south sides, open to the yard (east)
-        segments = [((x0, z0), (x1, z0)), ((x0, z0), (x0, z1)), ((x0, z1), (x1, z1)),
-                    ((x1, z0), (x1, FIELD_GAP[0])), ((x1, FIELD_GAP[1]), (x1, z1))]
-        for k, ((ax, az), (bx, bz)) in enumerate(segments):
-            self._fence(g, (ax, az), (bx, bz), rail, f"field_fence_{k}")
-        # a scarecrow in the north-west corner
-        sx, sz = x0 + 1.0, z0 + 1.0
+        # a low fence round each field, its gate on the lane
+        for f, (x0, z0, x1, z1) in enumerate(fields()):
+            cx = (x0 + x1) / 2
+            gate_z = z1 if z1 <= LANE[0] else z0
+            back_z = z0 if gate_z == z1 else z1
+            segments = [((x0, back_z), (x1, back_z)), ((x0, z0), (x0, z1)), ((x1, z0), (x1, z1)),
+                        ((x0, gate_z), (cx - GATE_HALF, gate_z)), ((cx + GATE_HALF, gate_z), (x1, gate_z))]
+            for k, (a, b) in enumerate(segments):
+                self._fence(g, a, b, rail, f"field_{f}_fence_{k}")
+        # a scarecrow between the two northern fields furthest west
+        sx, sz = -21.75, -9.5
         g.box((sx, 0, sz), (sx + 0.25, 2.0, sz + 0.25), c["post"])
         g.box((sx - 0.75, 1.5, sz), (sx + 1.0, 1.75, sz + 0.25), c["post"])
         g.box((sx - 0.375, 1.0, sz - 0.25), (sx + 0.375, 1.75, sz + 0.25), c["awning_a"])
@@ -409,7 +455,7 @@ class Farm(SpaceScene):
                 self._tree(x, z + (1.0 if x == 19.0 else 0.0), float(s), k, fruit=True)
                 k += 1
         for x, z in ((-26.0, 12.0), (-20.0, 20.0), (-26.0, 24.0), (20.0, 22.0), (25.0, 14.0), (-8.0, -26.0),
-                     (26.0, -27.0), (-27.0, -6.0)):
+                     (26.0, -27.0)):
             s = 1.0 + 0.25 * (hash3(int(x), 1, int(z), 78) % 100) / 100
             self._tree(x, z, float(s), k)
             k += 1
@@ -417,7 +463,8 @@ class Farm(SpaceScene):
     # lamps ---------------------------------------------------------------------------------
     def _lamps(self):
         g, c = self.g, self.c
-        for i, (x, z) in enumerate(((2.25, 21.0), (-2.25, 11.0), (2.25, 0.5), (-2.25, -9.0), (-4.75, -4.5))):
+        for i, (x, z) in enumerate(((2.25, 21.0), (-2.25, 11.0), (2.25, 0.5), (-2.25, -9.0), (-5.0, -5.75),
+                                     (-21.75, -5.75), (-14.0, -0.5))):
             x, z = x + 0.125, z + 0.125
             g.box((x - 0.375, 0, z - 0.375), (x + 0.375, 0.5, z + 0.375), c["metal"])
             g.box((x - 0.125, 0.5, z - 0.125), (x + 0.125, 3.0, z + 0.125), c["metal"])
@@ -448,9 +495,10 @@ class Farm(SpaceScene):
     # the game --------------------------------------------------------------------------------
     def _game(self):
         pal = self.g.palette
-        self.prop_set("plots", plot_models.models(pal, farm_rules.CROPS, farm_rules.STAGES), grid=PLOT_GRID,
-                      initial="sign", labels=["For sale"] * (PLOT_GRID["columns"] * PLOT_GRID["rows"]),
-                      prompts=farm_rules.prompts(), range=1.6)
+        self.prop_set("plots", plot_models.models(pal, farm_rules.CROPS, farm_rules.STAGES), positions=plot_points(),
+                      initial="fallow", prompts=farm_rules.prompts(), range=1.6)
+        self.prop_set("fields", plot_models.signs(pal), positions=sign_points(), initial="free",
+                      labels=["Free field"] * farm_rules.FIELDS, prompts=farm_rules.sign_prompts(), range=2.0)
         self.npc("mabel", MABEL, yaw=90.0, title="Mabel", avatar="npcs/mabel.vrm", prompt="Talk",
                  range=3.0, notice=5.0, look_at_players=True)
         for i, (x, z) in enumerate(((-14.0, -17.0), (-12.0, -22.0), (-21.0, -16.5), (-11.5, -16.0))):
@@ -460,6 +508,7 @@ class Farm(SpaceScene):
             "prices": {"document": "panes/prices.json", "visible": True},
             "top": {"document": "panes/top.json", "visible": True},
             "plot": {"document": "panes/plot.json"},
+            "field": {"document": "panes/field.json"},
             "mabel_chat": {"document": "panes/mabel.json", "style": "dialogue", "npc": "mabel"},
         }
         self.logic["sounds"] = {"coin": {"file": "sounds/coin.wav", "volume": 0.7},
@@ -508,7 +557,7 @@ def pop_wav(rate: int = 22050, seconds: float = 0.1) -> bytes:
 def main() -> int:
     return run(Farm(), HERE, {
         "title": "Farm",
-        "description": "Sample game space: buy a plot, grow crops, sell them to Mabel, top the farmers' board",
+        "description": "Sample game space: claim a field, grow crops, sell them to Mabel, top the farmers' board",
         "spawn": "gate",
         "environment": {
             "gravity": -9.81,

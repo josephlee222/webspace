@@ -99,7 +99,8 @@ func _build() -> void:
 		return
 	var gap := PaneLayout.gap_style(model.document.get("gap", ""))
 	content.theme_type_variation = StringName(String(gap) + "VBox") if gap != &"" else &""
-	for block: Dictionary in model.blocks():
+	# In the sheet its header names the pane: no title twice.
+	for block: Dictionary in (model.sheet_blocks() if interactive else model.blocks()):
 		var c := _laid(block)
 		if c:
 			content.add_child(c)
@@ -197,7 +198,7 @@ func _block(block: Dictionary) -> Control:
 		"divider":
 			return _divider(block)
 		"badge":
-			var chip := StatusChip.make("", &"", PaneLayout.badge_tone(block))
+			var chip := B.data(StatusChip.make("", &"", PaneLayout.badge_tone(block))) as StatusChip  # the space's words
 			chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			_updaters.append(func() -> void: chip.text = model.fill(block.text))
 			return chip

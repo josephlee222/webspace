@@ -517,6 +517,38 @@ func test_only_the_nearest_panes_render() -> void:
 	assert_same(panes.hit(Vector3(s0.position.x, 0, 0), Vector3(0, 0, -1)), s0)
 
 
+## Two walls show one pane (the quiz's scores): both repaint, show and hide
+## with it, and the one that drew first is not the only one that follows.
+func test_every_surface_of_a_pane_follows_it() -> void:
+	var src := Source.new()
+	src.state = {visible = true, data = {}, personal = false}
+	var m := PaneModel.make("scores", src)
+	var room := Node3D.new()
+	add_child_autofree(room)
+	var walls: Array[PaneSurface] = []
+	for i in 2:
+		var s := PaneSurface.create("scores", Vector2(1, 1), Vector2i(64, 64))
+		room.add_child(s)
+		s.follow(m.changed, m.is_visible)
+		walls.append(s)
+	await wait_process_frames(4)
+	var before := [walls[0].renders, walls[1].renders]
+	src.state = {visible = true, data = {rows = [{name = "Ada"}]}, personal = false}
+	m.refresh()
+	await wait_process_frames(4)
+	for i in 2:
+		assert_gt(walls[i].renders, before[i], "wall %d repaints with new rows" % i)
+	src.state = {visible = false, data = {}, personal = false}
+	m.refresh()
+	m.flush()
+	assert_false(walls[0].visible or walls[1].visible, "both hide")
+	walls[1].free()
+	src.state = {visible = true, data = {}, personal = false}
+	m.refresh()
+	m.flush()
+	assert_true(walls[0].visible, "a wall that is gone leaves the others following")
+
+
 func test_document_size_scales_the_view() -> void:
 	var s: PaneSurface = autofree(PaneSurface.create("stage", Vector2(8, 4.5), Vector2i(64, 64)))
 	assert_eq(s.layout_size(), Vector2(1280, 720), "160 dp a metre of pane")
@@ -651,3 +683,39 @@ func test_sheet_clear_forgets_the_model() -> void:
 	m.changed.emit()  # an update for the old space: nothing happens
 	sheet.show_model(m)  # and the sheet takes a pane again
 	assert_eq(sheet.pane(), "board")
+
+
+## Device session 2: a wall pane opens with its title as a heading (beside
+## an icon, a line under it); the sheet's header already says it, so the
+## sheet leaves those out. The wall keeps them.
+func test_sheet_shows_the_title_once() -> void:
+	var doc := {format = "webspace-pane/1", title = "Scores", blocks = [
+		{row = [{icon = "trophy", size = 40}, {heading = "Scores"}], valign = "center"},
+		{divider = ""},
+		{text = "Round {{data.round}}"},
+	]}
+	var r := SpacePanes.parse_document(JSON.stringify(doc).to_utf8_buffer())
+	if not r.get("ok", false):
+		pending("needs the native library")
+		return
+	var m := PaneModel.make("scores", Source.new())
+	m.set_document(r.document)
+	assert_eq(m.sheet_blocks().size(), 1, "title row and its line left out")
+	assert_eq(m.blocks().size(), 3, "the wall keeps them")
+	var sheet: PaneSheet = add_child_autofree(PaneSheet.new())
+	sheet.show_model(m)
+	await wait_process_frames(1)
+	assert_eq(sheet.title_label.text, "Scores", "named once, in the header")
+	assert_null(sheet.view.find_child("*Heading*", true, false), "no heading in the sheet")
+	var wall := PaneDocumentView.make(m)
+	add_child_autofree(wall)
+	await wait_process_frames(1)
+	assert_gt(wall.content.get_child_count(), 2, "the wall draws all three")
+	# Content that only looks like a title stays.
+	for block: Dictionary in [
+		{"kind": "heading", "text": "Scores", "if": "data.over"},
+		{kind = "heading", text = "Final scores"},
+		{kind = "row", children = [{kind = "heading", text = "Scores"}, {kind = "button", text = "Next"}]},
+	]:
+		assert_false(m.repeats_title(block), str(block))
+	assert_true(m.repeats_title({kind = "heading", text = " Scores "}))

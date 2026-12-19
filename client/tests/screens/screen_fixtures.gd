@@ -36,6 +36,7 @@ const STATES := {
 	"settings-storage": [&"settings_storage", PHONE, true],
 	"settings-sound": [&"settings_sound", PHONE, true],
 	"settings-identity": [&"settings_identity", PHONE, true],
+	"settings-identity-backed": [&"settings_identity_backed", PHONE, false],
 	"identity-phrase": [&"identity_phrase", PHONE, false],
 	"identity-restore": [&"identity_restore", PHONE, false],
 	"address-sheet": [&"address_sheet", PHONE, false],
@@ -55,6 +56,7 @@ const STATES := {
 	"space-menu-cutout": [&"space_menu_cutout", PHONE_SPACE, false],
 	"space-address-cutout": [&"space_address_cutout", PHONE_SPACE, false],
 	"space-site-panel": [&"space_site_panel", PHONE_SPACE, true],
+	"space-site-panel-room": [&"space_site_panel_room", PHONE_SPACE, true],
 	"shortcuts": [&"shortcuts", PHONE, true],
 	"space-settings": [&"space_settings", PHONE_SPACE, false],
 	"space-history": [&"space_history", PHONE_SPACE, false],
@@ -71,6 +73,7 @@ const STATES := {
 	"space-npc-dialogue": [&"space_npc_dialogue", PHONE_SPACE, true],
 	"space-game-kit": [&"space_game_kit", PHONE_SPACE, true],
 	"space-farm-plot": [&"space_farm_plot", PHONE_SPACE, true],
+	"space-farm-field": [&"space_farm_field", PHONE_SPACE, true],
 	"space-farm-mabel": [&"space_farm_mabel", PHONE_SPACE, true],
 	"avatar-import-done": [&"avatar_import_done", PHONE, true],
 	"avatar-import-refused": [&"avatar_import_refused", PHONE, true],
@@ -312,6 +315,16 @@ func settings_sound() -> Node:
 func settings_identity() -> Node:
 	var main := await _start()
 	_fixed_identity(main)
+	main.show_settings("identity")
+	await _frames(4)
+	return main
+
+
+## Backed up with the recovery phrase: the green status, Back up again.
+func settings_identity_backed() -> Node:
+	var main := await _start()
+	_fixed_identity(main)
+	(main.presence.identity as IdentityStore).mark_backed_up(IdentityStore.BACKUP_PHRASE)
 	main.show_settings("identity")
 	await _frames(4)
 	return main
@@ -577,6 +590,16 @@ func space_history() -> Node:
 func space_site_panel() -> Node:
 	var main := await _space()
 	main.commands.open_site_panel()
+	await _frames(6)
+	return main
+
+
+## A secure space in a room (device session 2): the server and room card
+## beside the address on a phone held sideways, stacked on desktop.
+func space_site_panel_room() -> Node:
+	var main := await _space()
+	Router.open(&"site", {anchor = main.shell.site_anchor(), url = "https://gallery.cat2.link/quiz#entrance",
+		in_room = true, people = 3})
 	await _frames(6)
 	return main
 
@@ -865,15 +888,24 @@ func _farm(personal: Dictionary, npcs := {}) -> Node:
 	return main
 
 
-## A plot of yours, bare, with seeds to plant.
+## A plot of your field, bare, with seeds to plant.
 func space_farm_plot() -> Node:
-	var data := {title = "Plot 5", sale = false, plant = true, other = false, growing = false, ripe = false,
-		no_seeds = false, owner = "Ada", price = 60, can_buy = false, full = false, most = 4, crop = "Carrot", left = ""}
+	var data := {title = "Plot 2", next = false, later = false, next_n = 3, price = 150, can_buy = false,
+		poor = false, plant = true, growing = false, ripe = false, no_seeds = false, crop = "Carrot", left = ""}
 	for crop: String in ["carrot", "tomato", "pumpkin", "sunflower"]:
 		var held: int = {carrot = 3, tomato = 1}.get(crop, 0)
 		data[crop + "_held"] = held
 		data[crop + "_has"] = held > 0
 	return await _farm({plot = {visible = true, data = data}})
+
+
+## A free field's sign, pressed by a farmer whose crops wait to come back
+## (v0.3 device session 2: claimable fields).
+func space_farm_field() -> Node:
+	var data := {title = "Field 3", can_claim = true, crops = true, no_crops = false, mine = false, look = false,
+		fields = 6, p0_has = true, p0_name = "Carrot", p0_ripe = true, p0_left = "",
+		p1_has = true, p1_name = "Tomato", p1_ripe = false, p1_left = "6 min", p2_has = false, p3_has = false}
+	return await _farm({field = {visible = true, data = data}})
 
 
 ## Mabel's dialogue, on the seeds page.

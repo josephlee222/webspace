@@ -109,7 +109,7 @@ jobs:
             -pid "$(pgrep -f "build/wsd/wsd serve --config $RUNNER_TEMP/wsd-quiz.toml")" \
             -max-kbps 25 -min-hz 19 -max-cores 0.5 -max-logic-kbps 2 | tee -a "$GITHUB_STEP_SUMMARY"
       # The farm sample (v0.3 M18.12): 50 bots follow its bots script
-      # (samples/farm/logic/bots.json: buy, plant, buy seeds, sell) for
+      # (samples/farm/logic/bots.json: claim a field, buy, plant, buy seeds, sell) for
       # 5 minutes, saving to a store like a hosted server.
       - name: Play the farm with 50 bots
         if: matrix.os == 'ubuntu-24.04'

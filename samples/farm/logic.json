@@ -12,6 +12,9 @@
     "plot": {
       "document": "panes/plot.json"
     },
+    "field": {
+      "document": "panes/field.json"
+    },
     "mabel_chat": {
       "document": "panes/mabel.json",
       "style": "dialogue",
@@ -85,21 +88,131 @@
   },
   "sets": {
     "plots": {
-      "grid": {
-        "at": [
-          -20.5,
+      "positions": [
+        [
+          -11.25,
           0.0,
-          -6.5
+          -6.25
         ],
-        "columns": 6,
-        "rows": 4,
-        "step": [
-          2.5,
+        [
+          -8.75,
+          0.0,
+          -6.25
+        ],
+        [
+          -11.25,
+          0.0,
+          -8.75
+        ],
+        [
+          -8.75,
+          0.0,
+          -8.75
+        ],
+        [
+          -11.25,
+          0.0,
+          0.25
+        ],
+        [
+          -8.75,
+          0.0,
+          0.25
+        ],
+        [
+          -11.25,
+          0.0,
+          2.75
+        ],
+        [
+          -8.75,
+          0.0,
+          2.75
+        ],
+        [
+          -19.0,
+          0.0,
+          -6.25
+        ],
+        [
+          -16.5,
+          0.0,
+          -6.25
+        ],
+        [
+          -19.0,
+          0.0,
+          -8.75
+        ],
+        [
+          -16.5,
+          0.0,
+          -8.75
+        ],
+        [
+          -19.0,
+          0.0,
+          0.25
+        ],
+        [
+          -16.5,
+          0.0,
+          0.25
+        ],
+        [
+          -19.0,
+          0.0,
+          2.75
+        ],
+        [
+          -16.5,
+          0.0,
+          2.75
+        ],
+        [
+          -26.75,
+          0.0,
+          -6.25
+        ],
+        [
+          -24.25,
+          0.0,
+          -6.25
+        ],
+        [
+          -26.75,
+          0.0,
+          -8.75
+        ],
+        [
+          -24.25,
+          0.0,
+          -8.75
+        ],
+        [
+          -26.75,
+          0.0,
+          0.25
+        ],
+        [
+          -24.25,
+          0.0,
+          0.25
+        ],
+        [
+          -26.75,
+          0.0,
+          2.75
+        ],
+        [
+          -24.25,
+          0.0,
           2.75
         ]
-      },
+      ],
       "models": {
-        "sign": "sets/plots/sign.glb",
+        "fallow": "sets/plots/fallow.glb",
+        "locked": "sets/plots/locked.glb",
         "soil": "sets/plots/soil.glb",
         "carrot_sprout": "sets/plots/carrot_sprout.glb",
         "carrot_growing": "sets/plots/carrot_growing.glb",
@@ -114,35 +227,10 @@
         "sunflower_growing": "sets/plots/sunflower_growing.glb",
         "sunflower_ripe": "sets/plots/sunflower_ripe.glb"
       },
-      "initial": "sign",
-      "labels": [
-        "For sale",
-        "For sale",
-        "For sale",
-        "For sale",
-        "For sale",
-        "For sale",
-        "For sale",
-        "For sale",
-        "For sale",
-        "For sale",
-        "For sale",
-        "For sale",
-        "For sale",
-        "For sale",
-        "For sale",
-        "For sale",
-        "For sale",
-        "For sale",
-        "For sale",
-        "For sale",
-        "For sale",
-        "For sale",
-        "For sale",
-        "For sale"
-      ],
+      "initial": "fallow",
       "prompts": {
-        "sign": "Buy plot",
+        "fallow": "Look",
+        "locked": "Buy plot",
         "soil": "Plant",
         "carrot_sprout": "Look",
         "carrot_growing": "Look",
@@ -158,6 +246,58 @@
         "sunflower_ripe": "Harvest"
       },
       "range": 1.6
+    },
+    "fields": {
+      "positions": [
+        [
+          -8.25,
+          0.0,
+          -4.0
+        ],
+        [
+          -8.25,
+          0.0,
+          -2.0
+        ],
+        [
+          -16.0,
+          0.0,
+          -4.0
+        ],
+        [
+          -16.0,
+          0.0,
+          -2.0
+        ],
+        [
+          -23.75,
+          0.0,
+          -4.0
+        ],
+        [
+          -23.75,
+          0.0,
+          -2.0
+        ]
+      ],
+      "models": {
+        "free": "sets/fields/free.glb",
+        "taken": "sets/fields/taken.glb"
+      },
+      "initial": "free",
+      "labels": [
+        "Free field",
+        "Free field",
+        "Free field",
+        "Free field",
+        "Free field",
+        "Free field"
+      ],
+      "prompts": {
+        "free": "Claim",
+        "taken": "Look"
+      },
+      "range": 2.0
     }
   },
   "hud": [

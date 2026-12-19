@@ -1,7 +1,10 @@
 """The farm plot's looks (v0.3 M18.8): the prop set `plots` shows one of
-these small voxel models on each plot.
+these small voxel models on each plot, and the set `fields` one of the
+two signs at each field's gate.
 
-    sign                 untilled grass with a "for sale" sign (a gold coin)
+    fallow               untilled grass (a field nobody has claimed)
+    locked               the grass with a "for sale" sign (a gold coin):
+                         a plot of the field's farmer they haven't bought
     soil                 a tilled bed: three ridges of dark earth
     <crop>_sprout        the bed with seedlings
     <crop>_growing       half grown
@@ -25,7 +28,7 @@ BED = 0.25  # bed height (ridges); furrows are one cube lower
 
 COLOURS = {
     "earth": "#7a5236", "earth_d": "#634229", "earth_l": "#8e6142", "grass": "#93c46f", "grass_d": "#7fb35f",
-    "post": "#8b6343", "board": "#e9d6a6", "coin": "#f2c14e", "coin_d": "#d9a23a",
+    "post": "#8b6343", "sign_face": "#e9d6a6", "coin": "#f2c14e", "coin_d": "#d9a23a",
     "leaf": "#6fb35a", "leaf_d": "#4f9444", "leaf_l": "#8fcd6c", "stem": "#5d8f3c",
     "carrot": "#f08a2e", "tomato": "#e2463a", "tomato_g": "#a8cf5a", "stake": "#b48a5e",
     "pumpkin": "#f0902c", "pumpkin_d": "#d4741f", "pumpkin_g": "#9ccf5f", "petal": "#f8cf3a", "seeds": "#6b4423",
@@ -37,9 +40,14 @@ FOUR = [(x, z) for z in (-0.375, 0.375) for x in (-0.5, 0.5)]
 
 
 def add_palette(p: Palette) -> None:
+    """Adds these colours to a palette (the farm's own, shared with the
+    scene). A name the scene already uses must mean the same colour, or a
+    model would quietly take the scene's."""
     for name, hexc in COLOURS.items():
         if name not in p.names:
             p.add(name, hexc)
+        elif p.hex[p.names[name]] != hexc.lower():
+            raise ValueError(f"colour {name!r} is {p.hex[p.names[name]]} in the scene, {hexc} here: rename one")
 
 
 def _grid(pal: Palette, height: float) -> VoxelGrid:
@@ -62,14 +70,27 @@ def _tuft(g: VoxelGrid, x: float, z: float, h: float, colour: str = "leaf") -> N
         g.box((x - V / 2, BED + h - V, z - 1.5 * V), (x + V / 2, BED + h, z + 1.5 * V), colour)
 
 
-def sign(pal: Palette) -> VoxelGrid:
-    g = _grid(pal, 1.25)
+def _grass(g: VoxelGrid) -> None:
     g.box((-HALF, 0, -HALF), (HALF, V, HALF), "grass")
     g.region((-HALF, 0, -HALF), (HALF, V, HALF), lambda u, v, w: hash3(u, 0, w, 5) % 4 == 0, "grass_d",
              mode="replace")
+
+
+def fallow(pal: Palette) -> VoxelGrid:
+    g = _grid(pal, 2 * V)
+    _grass(g)
+    # a few tufts, so an unclaimed field reads as resting ground
+    for x, z in ((-0.5, -0.375), (0.375, 0.25), (-0.125, 0.5)):
+        g.box((x, V, z), (x + V, 2 * V, z + V), "grass_d")
+    return g
+
+
+def locked(pal: Palette) -> VoxelGrid:
+    g = _grid(pal, 1.25)
+    _grass(g)
     # a post with a board facing south (+Z), a gold coin painted on it
     g.box((0.375, V, 0.5), (0.5, 1.0, 0.625), "post")
-    g.box((0.0, 0.625, 0.625), (0.875, 1.125, 0.75), "board")
+    g.box((0.0, 0.625, 0.625), (0.875, 1.125, 0.75), "sign_face")
     g.extrude([".##.", "#..#", "#..#", ".##."], {"#": "coin_d"}, at=(0.1875, 0.625, 0.75), plane="xy")
     g.extrude(["##", "##"], {"#": "coin"}, at=(0.3125, 0.75, 0.75), plane="xy")
     return g
@@ -156,10 +177,30 @@ def crop(pal: Palette, kind: str, stage: int) -> VoxelGrid:
     return g
 
 
-def models(pal: Palette, crops, stages) -> dict[str, VoxelGrid]:
-    """Every model of the set: sign, soil, then each crop's stages."""
+def field_sign(pal: Palette, taken: bool) -> VoxelGrid:
+    """A field's sign by its gate: a board on two posts, the same from both
+    sides (its label says whose field it is). Free fields wear a cream board
+    with a gold rim, claimed ones a dark wooden board."""
     add_palette(pal)
-    out = {"sign": sign(pal), "soil": soil(pal)}
+    g = VoxelGrid((-0.75, 0.0, -0.125), (0.75, 1.5, 0.125), V, pal)
+    for x in (-0.625, 0.5):
+        g.box((x, 0, -V / 2), (x + V, 1.5, V / 2), "post")
+    face, rim = ("earth_l", "earth_d") if taken else ("sign_face", "coin")
+    g.box((-0.75, 0.75, -V), (0.75, 1.375, V), rim)
+    g.box((-0.625, 0.875, -V), (0.625, 1.25, V), face)
+    return g
+
+
+def signs(pal: Palette) -> dict[str, VoxelGrid]:
+    """The models of the field signs' set."""
+    return {"free": field_sign(pal, False), "taken": field_sign(pal, True)}
+
+
+def models(pal: Palette, crops, stages) -> dict[str, VoxelGrid]:
+    """Every model of the plots' set: fallow, locked, soil, then each
+    crop's stages."""
+    add_palette(pal)
+    out = {"fallow": fallow(pal), "locked": locked(pal), "soil": soil(pal)}
     for c in crops:
         if c not in CROP_DRAW:
             raise ValueError(f"crop {c!r} has no look: add a drawing to plot_models.CROP_DRAW")

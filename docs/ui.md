@@ -104,7 +104,11 @@ gaps and padding, so views read like their layout:
 (dp), `B.named`, and the layout helpers of v0.3 (table in
 [ui-kit.md](ui-kit.md#layout-helpers)): `B.inset`, `B.column`, `B.align`,
 `B.spacer`, `B.gap`, `B.stack`, `B.aspect`, `B.split`, `B.by_size`. `Bind.on(view, model.changed, refresh)` keeps a connection
-only while the view is in the tree. `ListView` (`client/ui/kit/list_view.gd`)
+only while the view is in the tree. Godot keeps one connection per signal and
+method whatever arguments are bound, so connecting `model.changed` to
+`_on_change.bind(a)` and then `.bind(b)` leaves `b` out: when several things
+follow one model, connect each one's own method (as `PaneSurface.follow` does).
+`ListView` (`client/ui/kit/list_view.gd`)
 shows long lists: rows are kept per key while their item is unchanged, and
 built a page (40) at a time as the list scrolls; History lists up to 500
 visits this way.

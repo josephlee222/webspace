@@ -73,6 +73,11 @@ msgstr ""
 msgid "%s of %s"
 msgstr ""
 
+#: screens/settings/identity_card.gd:73
+#, c-format
+msgid "%s on every server"
+msgstr ""
+
 #: screens/avatar_import/avatar_import_model.gd:21
 #, c-format
 msgid "%s px"
@@ -96,7 +101,7 @@ msgstr ""
 msgid "A .wsid file and its password"
 msgstr ""
 
-#: screens/settings/identity_card.gd:57
+#: screens/settings/identity_card.gd:73
 msgid "A different tag on each server"
 msgstr ""
 
@@ -108,11 +113,11 @@ msgstr ""
 msgid "A space may tint buttons and links with its own colour."
 msgstr ""
 
-#: app/settings_schema.gd:125
+#: app/settings_schema.gd:128
 msgid "A wsd server with crash reports turned on. Reports hold the app version, device model and the end of the app's log."
 msgstr ""
 
-#: app/settings_schema.gd:36 app/settings_schema.gd:116 app/settings_schema.gd:117 app/settings_schema.gd:121
+#: app/settings_schema.gd:36 app/settings_schema.gd:119 app/settings_schema.gd:120 app/settings_schema.gd:124
 msgid "About"
 msgstr ""
 
@@ -120,8 +125,12 @@ msgstr ""
 msgid "About this avatar"
 msgstr ""
 
-#: screens/address/address_screen.gd:54 screens/site/site_screen.gd:52 screens/site/site_screen.gd:55 screens/start/start_screen.gd:70
+#: screens/address/address_screen.gd:54 screens/site/site_screen.gd:63 screens/site/site_screen.gd:66 screens/start/start_screen.gd:70
 msgid "Address"
+msgstr ""
+
+#: screens/site/site_screen.gd:89
+msgid "Address copied"
 msgstr ""
 
 #: app/settings_schema.gd:61
@@ -153,7 +162,7 @@ msgstr ""
 msgid "Anything else the host should know (optional)"
 msgstr ""
 
-#: app/settings_schema.gd:116 app/settings_schema.gd:117
+#: app/settings_schema.gd:119 app/settings_schema.gd:120
 msgid "App"
 msgstr ""
 
@@ -165,7 +174,7 @@ msgstr ""
 msgid "Apr"
 msgstr ""
 
-#: app/settings_schema.gd:112
+#: app/settings_schema.gd:115
 msgid "Ask before large downloads"
 msgstr ""
 
@@ -210,19 +219,19 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: app/app_backup_nudge.gd:28 screens/identity/identity_screen.gd:55 screens/identity/identity_screen.gd:107 screens/settings/identity_card.gd:37
+#: app/app_backup_nudge.gd:28 screens/identity/identity_screen.gd:55 screens/identity/identity_screen.gd:107 screens/settings/identity_card.gd:54
 msgid "Back up"
 msgstr ""
 
-#: screens/settings/identity_card.gd:64
+#: screens/settings/identity_card.gd:81
 msgid "Back up again"
 msgstr ""
 
-#: screens/settings/identity_card.gd:63
+#: screens/settings/identity_card.gd:80
 msgid "Backed up to a file"
 msgstr ""
 
-#: screens/settings/identity_card.gd:63
+#: screens/settings/identity_card.gd:80
 msgid "Backed up with a recovery phrase"
 msgstr ""
 
@@ -301,7 +310,7 @@ msgstr ""
 msgid "Change the key for %s"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:43
+#: screens/settings/setting_custom_rows.gd:45
 msgid "Change the keys and buttons"
 msgstr ""
 
@@ -357,11 +366,11 @@ msgstr ""
 msgid "Clap"
 msgstr ""
 
-#: screens/history/history_screen.gd:103 screens/settings/setting_custom_rows.gd:61 screens/settings/setting_custom_rows.gd:77 screens/settings/settings_screen.gd:271
+#: screens/history/history_screen.gd:103 screens/settings/setting_custom_rows.gd:63 screens/settings/setting_custom_rows.gd:79 screens/settings/settings_screen.gd:271
 msgid "Clear"
 msgstr ""
 
-#: screens/history/history_screen.gd:50 screens/history/history_screen.gd:50 screens/settings/setting_custom_rows.gd:77
+#: screens/history/history_screen.gd:50 screens/history/history_screen.gd:50 screens/settings/setting_custom_rows.gd:79
 msgid "Clear all history"
 msgstr ""
 
@@ -369,7 +378,7 @@ msgstr ""
 msgid "Clear all history?"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:61
+#: screens/settings/setting_custom_rows.gd:63
 msgid "Clear downloaded spaces"
 msgstr ""
 
@@ -448,6 +457,10 @@ msgstr ""
 msgid "Controls"
 msgstr ""
 
+#: screens/site/site_screen.gd:64
+msgid "Copy address"
+msgstr ""
+
 #: app/error_catalog.gd:21
 msgid "Copy details"
 msgstr ""
@@ -472,7 +485,7 @@ msgstr ""
 msgid "Couldn't reach the server. Try again."
 msgstr ""
 
-#: app/settings_schema.gd:121 app/settings_schema.gd:123
+#: app/settings_schema.gd:124 app/settings_schema.gd:126
 msgid "Crash reports"
 msgstr ""
 
@@ -508,11 +521,11 @@ msgstr ""
 msgid "Details copied"
 msgstr ""
 
-#: app/settings_schema.gd:117
+#: app/settings_schema.gd:120
 msgid "Developer tools"
 msgstr ""
 
-#: ui/kit/banner.gd:68
+#: ui/kit/banner.gd:75
 msgid "Dismiss"
 msgstr ""
 
@@ -545,15 +558,15 @@ msgstr ""
 msgid "Download stopped"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:57
+#: screens/settings/setting_custom_rows.gd:59
 msgid "Downloaded spaces"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:66
+#: screens/settings/setting_custom_rows.gd:68
 msgid "Downloaded spaces cleared"
 msgstr ""
 
-#: app/settings_schema.gd:110 app/settings_schema.gd:111
+#: app/settings_schema.gd:113 app/settings_schema.gd:114
 msgid "Downloads"
 msgstr ""
 
@@ -593,7 +606,7 @@ msgstr ""
 msgid "Esc"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:95
+#: screens/settings/setting_custom_rows.gd:97
 msgid "Every control in every state (debug builds)"
 msgstr ""
 
@@ -609,7 +622,7 @@ msgstr ""
 msgid "Explore alone"
 msgstr ""
 
-#: app/settings_schema.gd:118
+#: app/settings_schema.gd:121
 msgid "F3 or a three-finger tap cycles the debug panel: network, space and tools tabs."
 msgstr ""
 
@@ -637,16 +650,24 @@ msgstr ""
 msgid "Fits phones"
 msgstr ""
 
-#: screens/settings/identity_card.gd:74 screens/settings/identity_card.gd:101
+#: ui/kit/banner.gd:116
+msgid "Flat"
+msgstr ""
+
+#: screens/settings/identity_card.gd:93 screens/settings/identity_card.gd:119
 msgid "Forget"
 msgstr ""
 
-#: screens/settings/identity_card.gd:75
+#: screens/settings/identity_card.gd:94
 #, c-format
 msgid "Forget %s"
 msgstr ""
 
-#: screens/settings/identity_card.gd:99
+#: screens/settings/identity_card.gd:61
+msgid "Forget makes you a new person on that server. What it saved for you stays there."
+msgstr ""
+
+#: screens/settings/identity_card.gd:117
 #, c-format
 msgid "Forget your identity on %s?"
 msgstr ""
@@ -745,7 +766,7 @@ msgstr ""
 msgid "High contrast"
 msgstr ""
 
-#: app/commands.gd:19 app/settings_schema.gd:114 screens/history/history_screen.gd:33 screens/settings/setting_custom_rows.gd:74
+#: app/commands.gd:19 app/settings_schema.gd:117 screens/history/history_screen.gd:33 screens/settings/setting_custom_rows.gd:76
 msgid "History"
 msgstr ""
 
@@ -761,7 +782,7 @@ msgstr ""
 msgid "I wrote them down"
 msgstr ""
 
-#: app/settings_schema.gd:34 app/settings_schema.gd:105 app/settings_schema.gd:106 screens/identity/identity_screen.gd:55
+#: app/settings_schema.gd:34 app/settings_schema.gd:107 app/settings_schema.gd:108 app/settings_schema.gd:111
 msgid "Identity"
 msgstr ""
 
@@ -868,7 +889,7 @@ msgstr ""
 msgid "Keep the paper safe. Settings > Identity can show the words again."
 msgstr ""
 
-#: screens/settings/remap_list.gd:36 screens/settings/setting_custom_rows.gd:43
+#: screens/settings/remap_list.gd:36 screens/settings/setting_custom_rows.gd:45
 msgid "Keyboard and controller"
 msgstr ""
 
@@ -929,7 +950,7 @@ msgstr ""
 msgid "Left trigger"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:86 screens/settings/settings_screen.gd:289
+#: screens/settings/setting_custom_rows.gd:88 screens/settings/settings_screen.gd:289
 msgid "Licences"
 msgstr ""
 
@@ -985,7 +1006,7 @@ msgstr ""
 msgid "Lucide icons (only the ones used)"
 msgstr ""
 
-#: screens/settings/identity_card.gd:58
+#: screens/settings/identity_card.gd:74
 #, c-format
 msgid "Made %s"
 msgstr ""
@@ -1147,7 +1168,7 @@ msgstr ""
 msgid "Not answering"
 msgstr ""
 
-#: screens/settings/identity_card.gd:33
+#: screens/settings/identity_card.gd:48
 msgid "Not backed up. If you lose this device, you lose this identity and what spaces saved for you."
 msgstr ""
 
@@ -1192,7 +1213,7 @@ msgstr ""
 msgid "Off"
 msgstr ""
 
-#: app/settings_schema.gd:122
+#: app/settings_schema.gd:125
 msgid "Off: reports are only kept on this device."
 msgstr ""
 
@@ -1204,7 +1225,7 @@ msgstr ""
 msgid "On"
 msgstr ""
 
-#: app/settings_schema.gd:113
+#: app/settings_schema.gd:116
 msgid "On mobile data, spaces over 20 MB show their size first"
 msgstr ""
 
@@ -1220,7 +1241,7 @@ msgstr ""
 msgid "Open somewhere else"
 msgstr ""
 
-#: app/settings_schema.gd:126 app/settings_schema.gd:127
+#: app/settings_schema.gd:129 app/settings_schema.gd:130
 msgid "Open source"
 msgstr ""
 
@@ -1232,7 +1253,7 @@ msgstr ""
 msgid "Open suggestion"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:86
+#: screens/settings/setting_custom_rows.gd:88
 msgid "Open-source software in this app"
 msgstr ""
 
@@ -1297,7 +1318,7 @@ msgstr ""
 msgid "People who chatted"
 msgstr ""
 
-#: screens/settings/identity_card.gd:46
+#: screens/settings/identity_card.gd:63
 msgid "People you blocked"
 msgstr ""
 
@@ -1351,6 +1372,10 @@ msgstr ""
 
 #: app/commands.gd:29
 msgid "Previous tab"
+msgstr ""
+
+#: app/settings_schema.gd:108
+msgid "Privacy"
 msgstr ""
 
 #: app/settings_schema.gd:41 app/settings_schema.gd:43
@@ -1450,7 +1475,7 @@ msgstr ""
 msgid "Report sent. Thanks for looking out for this space."
 msgstr ""
 
-#: app/settings_schema.gd:124
+#: app/settings_schema.gd:127
 msgid "Report server"
 msgstr ""
 
@@ -1458,7 +1483,7 @@ msgstr ""
 msgid "Reset to defaults"
 msgstr ""
 
-#: screens/identity/identity_screen.gd:98 screens/identity/identity_screen.gd:107 screens/identity/identity_steps.gd:53 screens/settings/identity_card.gd:38
+#: screens/identity/identity_screen.gd:98 screens/identity/identity_screen.gd:107 screens/identity/identity_steps.gd:53 screens/settings/identity_card.gd:55
 msgid "Restore"
 msgstr ""
 
@@ -1496,6 +1521,10 @@ msgstr ""
 
 #: input/input_remap.gd:160
 msgid "Right trigger"
+msgstr ""
+
+#: screens/site/site_screen.gd:57 screens/site/site_screen.gd:57
+msgid "Room"
 msgstr ""
 
 #: hud/room_notice.gd:71 hud/room_notice.gd:72
@@ -1562,7 +1591,7 @@ msgstr ""
 msgid "Send"
 msgstr ""
 
-#: app/settings_schema.gd:122
+#: app/settings_schema.gd:125
 msgid "Send crash reports"
 msgstr ""
 
@@ -1574,11 +1603,15 @@ msgstr ""
 msgid "Sep"
 msgstr ""
 
-#: app/settings_schema.gd:107
+#: app/settings_schema.gd:109
 msgid "Separate identity for each server"
 msgstr ""
 
-#: app/settings_schema.gd:108
+#: screens/site/site_screen.gd:56 screens/site/site_screen.gd:56
+msgid "Server"
+msgstr ""
+
+#: app/settings_schema.gd:110
 msgid "Servers can't tell that you are the same person. Off: one identity everywhere."
 msgstr ""
 
@@ -1586,7 +1619,7 @@ msgstr ""
 msgid "Servers know you again from your next visit."
 msgstr ""
 
-#: screens/settings/identity_card.gd:42
+#: screens/settings/identity_card.gd:60
 msgid "Servers that know you"
 msgstr ""
 
@@ -1678,7 +1711,7 @@ msgstr ""
 msgid "Space sounds"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:70
+#: screens/settings/setting_custom_rows.gd:72
 msgid "Spaces download again when you visit them. The open space is kept."
 msgstr ""
 
@@ -1710,7 +1743,7 @@ msgstr ""
 msgid "Step back to cancel"
 msgstr ""
 
-#: app/settings_schema.gd:35 app/settings_schema.gd:110 app/settings_schema.gd:111 app/settings_schema.gd:114
+#: app/settings_schema.gd:35 app/settings_schema.gd:113 app/settings_schema.gd:114 app/settings_schema.gd:117
 msgid "Storage"
 msgstr ""
 
@@ -1815,11 +1848,11 @@ msgstr ""
 msgid "The server had a problem"
 msgstr ""
 
-#: screens/settings/identity_card.gd:100
+#: screens/settings/identity_card.gd:118
 msgid "The server will see a new person next time. What it saved for you stays there, but you can't get it back."
 msgstr ""
 
-#: hud/panes/pane_document_view.gd:337
+#: hud/panes/pane_document_view.gd:338
 msgid "The space didn't take that"
 msgstr ""
 
@@ -1860,7 +1893,7 @@ msgstr ""
 msgid "This avatar is too detailed for phones"
 msgstr ""
 
-#: screens/settings/identity_card.gd:35
+#: screens/settings/identity_card.gd:50
 msgid "This device couldn't open your saved identity, so it made a new one. Restore your old one from its recovery phrase or backup file."
 msgstr ""
 
@@ -1948,7 +1981,7 @@ msgstr ""
 msgid "Thursday"
 msgstr ""
 
-#: hud/panes/pane_document_view.gd:175
+#: hud/panes/pane_document_view.gd:176
 msgid "Time left"
 msgstr ""
 
@@ -2017,7 +2050,7 @@ msgstr ""
 msgid "UI icons"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:95 screens/settings/settings_screen.gd:294
+#: screens/settings/setting_custom_rows.gd:97 screens/settings/settings_screen.gd:294
 msgid "UI kit gallery"
 msgstr ""
 
@@ -2025,11 +2058,11 @@ msgstr ""
 msgid "UI size"
 msgstr ""
 
-#: screens/settings/identity_card.gd:92 hud/chat/person_card.gd:108
+#: screens/settings/identity_card.gd:110 hud/chat/person_card.gd:108
 msgid "Unblock"
 msgstr ""
 
-#: screens/settings/identity_card.gd:93
+#: screens/settings/identity_card.gd:111
 #, c-format
 msgid "Unblock %s"
 msgstr ""
@@ -2170,6 +2203,11 @@ msgstr ""
 msgid "You"
 msgstr ""
 
+#: screens/settings/identity_card.gd:88
+#, c-format
+msgid "You are %s here"
+msgstr ""
+
 #: app/error_catalog.gd:118
 msgid "You joined {title} from another window or device, so this one left the room."
 msgstr ""
@@ -2188,6 +2226,10 @@ msgstr ""
 
 #: screens/avatar_import/avatar_import_screen.gd:60 screens/avatar_import/avatar_import_screen.gd:164
 msgid "Your avatar"
+msgstr ""
+
+#: screens/settings/identity_card.gd:44
+msgid "Your identity"
 msgstr ""
 
 #: screens/start/welcome_card.gd:22 screens/start/welcome_card.gd:25

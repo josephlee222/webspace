@@ -2,7 +2,9 @@ class_name Banner
 extends PanelContainer
 ## An inline, persistent message with an icon and an action (K2): it stays
 ## until the problem goes away, unlike a Snackbar. Used for the reconnect
-## notice (RoomNotice), offline and download prompts.
+## notice (RoomNotice), offline and download prompts. `flat` is for one
+## inside a card (Settings > Identity's backup status): no shadow, the
+## card's surface tinted.
 ##
 ##     var b := Banner.make(Banner.Kind.WARNING, "Connection lost", "Retry")
 ##     b.action_pressed.connect(retry)
@@ -10,14 +12,19 @@ extends PanelContainer
 signal action_pressed
 signal dismissed
 
-enum Kind { INFO, WARNING, ERROR }
+enum Kind { INFO, WARNING, ERROR, SUCCESS }
 
-const STYLES := [&"Banner", &"BannerWarning", &"BannerError"]
-const COLORS := [&"accent", &"warn", &"danger"]
+const STYLES := [&"Banner", &"BannerWarning", &"BannerError", &"BannerSuccess"]
+const COLORS := [&"accent", &"warn", &"danger", &"good"]
 
 var kind := Kind.INFO:
 	set(v):
 		kind = v
+		_restyle()
+## Inside a card: no shadow (theme variations ending in Flat).
+var flat := false:
+	set(v):
+		flat = v
 		_restyle()
 var text := "":
 	set(v):
@@ -106,12 +113,14 @@ func set_action(action_text: String) -> void:
 
 
 func _restyle() -> void:
-	theme_type_variation = STYLES[kind]
+	theme_type_variation = StringName(String(STYLES[kind]) + ("Flat" if flat else ""))
 	match kind:
 		Kind.WARNING:
 			icon_rect.texture = Ui.icon(&"triangle-alert", 20)
 		Kind.ERROR:
 			icon_rect.texture = Ui.icon(&"circle-alert", 20)
+		Kind.SUCCESS:
+			icon_rect.texture = Ui.icon(&"circle-check", 20)
 		_:
 			icon_rect.texture = Ui.icon(&"info", 20)
 	icon_rect.modulate = Ui.color(COLORS[kind])

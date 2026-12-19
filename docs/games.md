@@ -136,7 +136,7 @@ Keep scripts in the space's `logic/tests/`; `python tools/build.py test logic` r
 
 ## The farm sample
 
-[`samples/farm`](../samples/farm/README.md) is the whole game this page sketches, ready to copy: 24 plots, four crops at three stages, Mabel the shopkeeper NPC, a daily bonus, plots that go back on sale after 30 days away, a Top farmers board and two HUD chips. Its rules are written by a short Python file from two data files (`logic/crops.json`, `logic/farm.json`), so changing a price or adding a crop needs no rule editing. It comes with seven `wsd logic test` scripts (a restart, a full field, the 30-day return) and the bots script CI plays with 50 bots for five minutes.
+[`samples/farm`](../samples/farm/README.md) is the whole game this page sketches, ready to copy: six fields of four plots that farmers claim while they visit (their crops come back on whichever field they claim), four crops at three stages, Mabel the shopkeeper NPC, a daily bonus, a Top farmers board and two HUD chips. Its rules are written by a short Python file from two data files (`logic/crops.json`, `logic/farm.json`), so changing a price or adding a crop needs no rule editing. It comes with six `wsd logic test` scripts (crops coming back after a restart, all fields taken) and the bots script CI plays with 50 bots for five minutes.
 
 ## Older apps
 

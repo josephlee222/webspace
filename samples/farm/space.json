@@ -1,11 +1,11 @@
 {
   "format": "webspace/1",
   "title": "Farm",
-  "description": "Sample game space: buy a plot, grow crops, sell them to Mabel, top the farmers' board",
+  "description": "Sample game space: claim a field, grow crops, sell them to Mabel, top the farmers' board",
   "scene": {
     "url": "scene.glb",
-    "sha256": "e86ec2c23e826a11ae289ceb2cee560f66aa747ca96cdb4fd133150954646b52",
-    "bytes": 3526872
+    "sha256": "aa219fa973588bd96a1f359a828a068224686790eda755087aaf3d520a27a7ca",
+    "bytes": 3662640
   },
   "thumbnail": "thumbnail.png",
   "logic": "logic.json",

@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "A new farmer gets 50 coins and no bonus; the field starts for sale"
+   "note": "A new farmer gets 50 coins; every field is free and fallow"
   },
   {
    "join": "ada"
@@ -11,46 +11,49 @@
     "player.coins": 50,
     "player.in_basket": 0,
     "player.last_bonus_day == today()": true,
-    "sum(player.seeds)": 0
+    "sum(player.seeds)": 0,
+    "player.field": -1,
+    "player.owned": 0
    },
    "who": "ada"
   },
   {
    "expect": {
-    "set_model('plots', 0)": "sign",
-    "set_model('plots', 23)": "sign"
+    "set_model('plots', 0)": "fallow",
+    "set_model('plots', 23)": "fallow",
+    "set_model('fields', 0)": "free",
+    "set_model('fields', 5)": "free"
    }
   },
   {
-   "note": "Pressing a sign shows the plot pane; nothing is bought yet"
+   "note": "Pressing a plot of a free field shows the field's sheet, not a sale"
   },
   {
    "move": "ada",
    "to": [
-    -6.75,
-    0,
-    -3.75
+    -8.75,
+    0.0,
+    0.25
    ]
   },
   {
    "interact": "plots",
-   "index": 11,
+   "index": 5,
    "who": "ada"
   },
   {
+   "wait": 0.1
+  },
+  {
    "expect": {
+    "player.at_field": 1,
     "player.coins": 50,
-    "player.at_plot": 11
+    "player.field": -1
    },
    "who": "ada"
   },
   {
-   "expect": {
-    "set_model('plots', 11)": "sign"
-   }
-  },
-  {
-   "note": "Too far away: the press is refused"
+   "note": "Too far from a sign: the press is refused"
   },
   {
    "move": "ada",
@@ -61,15 +64,92 @@
    ]
   },
   {
-   "interact": "plots",
-   "index": 3,
+   "interact": "fields",
+   "index": 0,
    "who": "ada"
   },
   {
    "expect": {
-    "player.at_plot": 11
+    "player.at_field": 1
    },
    "who": "ada"
+  },
+  {
+   "note": "Claiming field 1: the sign is taken, plot 1 wears its price"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -8.25,
+    0.0,
+    -4.0
+   ]
+  },
+  {
+   "interact": "fields",
+   "index": 0,
+   "who": "ada"
+  },
+  {
+   "press": "field",
+   "button": "claim",
+   "who": "ada"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "expect": {
+    "player.field": 0,
+    "get(claim, '0') == player.id": true,
+    "claim_names['0']": "ada"
+   },
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "set_model('fields', 0)": "taken",
+    "set_model('plots', 0)": "locked",
+    "set_model('plots', 1)": "locked",
+    "set_model('plots', 3)": "locked",
+    "set_model('plots', 4)": "fallow"
+   }
+  },
+  {
+   "note": "One field at a time"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -8.25,
+    0.0,
+    -2.0
+   ]
+  },
+  {
+   "interact": "fields",
+   "index": 1,
+   "who": "ada"
+  },
+  {
+   "press": "field",
+   "button": "claim",
+   "who": "ada"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "expect": {
+    "player.field": 0,
+    "has(claim, '1')": false
+   },
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "set_model('fields', 1)": "free"
+   }
   }
  ]
 }

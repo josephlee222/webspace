@@ -99,7 +99,8 @@ func _build() -> void:
 		return
 	var gap := PaneLayout.gap_style(model.document.get("gap", ""))
 	content.theme_type_variation = StringName(String(gap) + "VBox") if gap != &"" else &""
-	for block: Dictionary in model.blocks():
+	# In the sheet its header names the pane: no title twice.
+	for block: Dictionary in (model.sheet_blocks() if interactive else model.blocks()):
 		var c := _laid(block)
 		if c:
 			content.add_child(c)

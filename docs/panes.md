@@ -45,7 +45,7 @@ The plaza's notice board is an example: `samples/plaza/generate.py` writes `pane
 | `format` | Always `"webspace-pane/1"` |
 | `size` | `[width, height]` in metres, 0.25 to 16 (default `[2, 1.125]`): the size the document is made for. It is laid out at 160 dp a metre of its width, so a 2 m document is 320 dp wide, about a phone held upright. On a pane node of another size it is scaled to the node's width, keeping the node's shape: a 3.2 m document on a 7.2 m screen shows everything 2.25 times as big, to read from far away. Give both the same shape |
 | `pixels_per_metre` | Texture detail, 32 to 512 (default 256); the texture is at most 1024 px a side |
-| `title` | The sheet's title (a template) |
+| `title` | The sheet's title (a template). A wall pane usually opens with the same words as a `heading` (alone, or in a row beside an `icon`); the sheet leaves that first block out, and a plain `divider` right under it, so the title shows once |
 | `gap` | Space between the top-level blocks, a spacing step (default `lg`; see Layout) |
 | `blocks` | What it shows, top to bottom |
 

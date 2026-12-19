@@ -111,6 +111,48 @@ func blocks() -> Array:
 	return document.get("blocks", [])
 
 
+## The blocks to show in the sheet, whose header already names the pane: a
+## first block that only repeats the document's title (a heading of the
+## same text, maybe in a row beside an icon, as a wall pane opens with)
+## is left out there, with a plain divider under it. On the wall it stays:
+## it is the pane's only title.
+func sheet_blocks() -> Array:
+	var all := blocks()
+	if all.is_empty() or not repeats_title(all[0]):
+		return all
+	var skip := 1
+	if all.size() > 1 and _kind(all[1]) == "divider" and String(all[1].get("text", "")) == "" \
+			and String(all[1].get("if", "")) == "":
+		skip = 2
+	return all.slice(skip)
+
+
+## True when a parsed `block` says nothing but the document's title: a
+## heading with the same template, alone or in a row with icons, dividers
+## and spacers, and no `if` (a heading that comes and goes is content).
+func repeats_title(block: Dictionary) -> bool:
+	var t := String(document.get("title", "")).strip_edges()
+	if t == "" or String(block.get("if", "")) != "":
+		return false
+	match _kind(block):
+		"heading":
+			return String(block.get("text", "")).strip_edges() == t
+		"row":
+			var headings := 0
+			for part: Variant in block.get("children", []):
+				var kind := _kind(part)
+				if kind == "heading" and repeats_title(part):
+					headings += 1
+				elif not kind in ["icon", "divider", "spacer"] or String(part.get("if", "")) != "":
+					return false
+			return headings == 1
+	return false
+
+
+static func _kind(block: Variant) -> String:
+	return String(block.get("kind", "")) if block is Dictionary else ""
+
+
 ## Starts a fill: views call this before reading a document's text, so the
 ## MAX_TEXT budget counts each refresh once.
 func begin() -> void:

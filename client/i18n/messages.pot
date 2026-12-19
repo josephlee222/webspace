@@ -1852,7 +1852,7 @@ msgstr ""
 msgid "The server will see a new person next time. What it saved for you stays there, but you can't get it back."
 msgstr ""
 
-#: hud/panes/pane_document_view.gd:337
+#: hud/panes/pane_document_view.gd:338
 msgid "The space didn't take that"
 msgstr ""
 
@@ -1981,7 +1981,7 @@ msgstr ""
 msgid "Thursday"
 msgstr ""
 
-#: hud/panes/pane_document_view.gd:175
+#: hud/panes/pane_document_view.gd:176
 msgid "Time left"
 msgstr ""
 

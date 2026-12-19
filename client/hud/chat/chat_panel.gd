@@ -84,7 +84,7 @@ func _ready() -> void:
 	people_sheet = PeopleSheet.new()
 	people_list = people_sheet.list
 	add_child(people_sheet)
-	person_card = PersonCard.new(model)
+	person_card = PersonCard.new(model, people_sheet)
 	model.person_requested.connect(func(_id: int) -> void: people_sheet.close())
 	add_child(person_card)
 	# A tap on the world above the bar closes it (and the keyboard).

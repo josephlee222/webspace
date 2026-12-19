@@ -131,7 +131,8 @@
             {
               "button": "Back",
               "name": "go",
-              "value": "menu"
+              "value": "menu",
+              "style": "plain"
             },
             {
               "button": "Bye",
@@ -227,7 +228,8 @@
             {
               "button": "Back",
               "name": "go",
-              "value": "menu"
+              "value": "menu",
+              "style": "plain"
             }
           ],
           "gap": "sm"

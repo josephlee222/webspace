@@ -50,6 +50,8 @@ func run(id: StringName) -> void:
 			app.tabs.new_tab()
 		&"close_tab":
 			app.tabs.close_tab()
+		&"tabs":
+			open_tabs()
 		&"next_tab":
 			app.tabs.cycle(1)
 		&"previous_tab":
@@ -59,6 +61,9 @@ func run(id: StringName) -> void:
 		&"quit":
 			get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 			get_tree().quit()
+		_:
+			if MenuModel.tab_index(id) >= 0:
+				app.tabs.switch_to(MenuModel.tab_index(id))
 
 
 ## The app menu, dropping from the ⋯ button: keycaps on desktop, an action
@@ -74,6 +79,19 @@ func open_menu() -> void:
 		title = space.pill_title(), host = space.host() if space.url != "" else "",
 		picture = space.picture, tint = space.tint,
 		bookmarked = space.is_bookmarked() if space.is_open() else false,
+	})
+
+
+## The open tabs as a menu (v0.3.1 X6): phones have no tab strip, so the
+## app menu's Tabs item opens this list. A pick switches tabs.
+func open_tabs() -> void:
+	var list: Array = []
+	for i in app.tabs.count():
+		list.append({title = app.tabs.tab(i).title, current = i == app.tabs.current})
+	var shell: BrowserShell = app.shell
+	Router.open(&"menu", {
+		page = &"tabs", tabs = list, touch = true,
+		anchor = shell.bar.menu_button if shell.bar.is_visible_in_tree() else null,
 	})
 
 

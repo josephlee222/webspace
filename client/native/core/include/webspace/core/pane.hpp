@@ -57,6 +57,10 @@ inline constexpr const char* kPaneSteps[] = {"none", "xs", "sm", "md", "lg", "xl
 inline constexpr const char* kPaneAligns[] = {"start", "center", "end", "fill"};
 inline constexpr const char* kPaneVAligns[] = {"top", "center", "bottom", "fill"};
 inline constexpr const char* kPaneStyles[] = {"plain", "card", "accent", "warning"};
+// v0.3.1: a document's own block with "pin": "bottom" stays under the
+// scroll in the app's pane sheet (its buttons never scroll away); on the
+// pane in the world it stays where it is.
+inline constexpr const char* kPanePins[] = {"bottom"};
 // Width: a share of the space the block is in, from 0.05 to 1.
 inline constexpr double kMinPaneWidth = 0.05;
 // Icon: a name from the app's icon set, and its size in dp.
@@ -132,6 +136,8 @@ struct PaneBlock {
     // "!" and a binding for its opposite; "" when not given.
     std::string when;
     std::string enabled;
+    // v0.3.1: "bottom" or "" (kPanePins); only the document's own blocks.
+    std::string pin;
 };
 
 struct PaneDocument {

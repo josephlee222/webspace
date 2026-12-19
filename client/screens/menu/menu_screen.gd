@@ -7,8 +7,9 @@ extends Screen
 ## A pick, Back, Esc or a click outside closes it.
 ##
 ## Router.open(&"menu", {in_space, anchor, touch, title, host, picture,
-## tint, bookmarked}): `anchor` is the Control it drops from (the ⋯
-## button); without one it hangs from the top-right corner.
+## tint, bookmarked, page, tabs}): `anchor` is the Control it drops from
+## (the ⋯ button); without one it hangs from the top-right corner. `page`
+## &"tabs" with `tabs` [{title, current}] lists the open tabs (MenuModel).
 
 ## The open menu (tests).
 var menu: Menu
@@ -33,6 +34,8 @@ func enter(args: Dictionary) -> void:
 	m.space_picture = args.get("picture")
 	m.space_tint = args.get("tint", MenuModel.NO_TINT)
 	m.bookmarked = args.get("bookmarked", false)
+	m.page = args.get("page", &"")
+	m.tab_list = args.get("tabs", [])
 	_anchor = args.get("anchor")
 
 
@@ -42,7 +45,9 @@ func present() -> void:
 	var m := model as MenuModel
 	menu = Menu.make(m.items())
 	menu.name = "AppMenu"
-	if m.touch and m.in_space and m.space_title != "":
+	if m.page == &"tabs":
+		menu.title = tr("Tabs")
+	elif m.touch and m.in_space and m.space_title != "":
 		menu.set_header(m.space_title, m.space_host, m.space_picture, m.space_tint)
 	menu.picked.connect(pick)
 	menu.closed.connect(_on_menu_closed.bind(menu))
@@ -63,7 +68,7 @@ func conceal() -> void:
 
 ## The item for `id` (tests), or null when not listed.
 func button(id: StringName) -> Button:
-	return menu.list.item(id) if menu else null
+	return menu.item(id) if menu else null
 
 
 func pick(id: StringName) -> void:

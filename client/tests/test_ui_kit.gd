@@ -241,7 +241,7 @@ func test_sheet_is_a_side_panel_on_desktop_and_a_bottom_sheet_on_phones() -> voi
 	sheet.close()
 	Motion.finish_now(sheet)
 	assert_false(sheet.visible)
-	var phone := _viewport(Vector2i(1280, 540))  # landscape phone, short side under 600
+	var phone := _viewport(Vector2i(540, 1170))  # upright phone, short side under 600
 	var sheet2 := Sheet.new()
 	phone.get_child(0).add_child(sheet2)
 	sheet2.open()
@@ -249,10 +249,18 @@ func test_sheet_is_a_side_panel_on_desktop_and_a_bottom_sheet_on_phones() -> voi
 	assert_eq(sheet2.anchor_top, 1.0, "phone: anchored to the bottom")
 	assert_eq(sheet2.anchor_left, 0.0)
 	assert_almost_eq(sheet2.offset_top, -sheet2.get_parent_area_size().y * sheet2.sheet_fraction, 1.0, "60% of the screen")
+	# v0.3.1 B5: held sideways it is too short for that, so a side panel.
+	var sideways := _viewport(Vector2i(1280, 540))
+	var sheet3 := Sheet.new()
+	sideways.get_child(0).add_child(sheet3)
+	sheet3.open()
+	Motion.finish_now(sheet3)
+	assert_eq(sheet3.current_edge(), Sheet.Edge.RIGHT, "a sideways phone: side panel")
+	assert_eq(sheet3.anchor_left, 1.0)
 
 
 func test_bottom_sheet_fits_its_list_and_centres() -> void:
-	var phone := _viewport(Vector2i(1280, 540))  # landscape phone
+	var phone := _viewport(Vector2i(590, 1280))  # upright phone wider than BOTTOM_SHEET_MAX
 	var sheet := Sheet.new()
 	var list := B.vbox()
 	sheet.content.add_child(B.scroll(list))

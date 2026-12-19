@@ -10,6 +10,7 @@ extends VBoxContainer
 ##     {id = &"rename", text = "Rename", icon = &"pencil"}
 ##     {id = &"grid", text = "Show grid", checked = true}
 ##     {id = &"remove", text = "Remove", icon = &"trash-2", destructive = true}
+##     {id = &"tab:0", text = space_title, data = true}  # shown as is, never translated
 ##     {separator = true}
 
 signal picked(id: StringName)
@@ -48,8 +49,10 @@ func add(items: Array) -> void:
 		elif it.has("title"):
 			add_title(it.title)
 		else:
-			add_item(it.id, it.get("text", String(it.id)), it.get("icon", &""), it.get("shortcut", ""),
+			var b := add_item(it.id, it.get("text", String(it.id)), it.get("icon", &""), it.get("shortcut", ""),
 				it.get("checked", null), it.get("destructive", false), it.get("disabled", false))
+			if it.get("data", false):
+				B.data(b)
 
 
 ## Adds one item. `checked` null makes a plain item, true/false a checkable

@@ -286,5 +286,8 @@ func test_same_names_get_key_tags() -> void:
 	assert_eq(PresenceSync.key_tag("k1").length(), 1 + PresenceSync.TAG_CHARS)
 	var chat := ChatModel.new()
 	chat.set_people(users)
-	assert_eq(chat.people[0].shown, shown[1], "the people list shows the tagged name")
-	assert_eq(chat.people[2].shown, "Bo")
+	var by_id := {}
+	for p: Dictionary in chat.people:
+		by_id[int(p.id)] = p.shown
+	assert_eq(by_id[1], shown[1], "the people list shows the tagged name")
+	assert_eq(by_id[3], "Bo")

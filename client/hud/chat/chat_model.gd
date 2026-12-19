@@ -239,7 +239,31 @@ func set_people(users: Array) -> void:
 			p.muted = bool(u.get("muted", false))
 			p.blocked = bool(u.get("blocked", false))
 		people.append(p)
+	_sort_people()
 	people_changed.emit()
+
+
+## Puts `people` in order again: you first, then the nearest (v0.3.1
+## review B8: in join order you were last on a busy space). Emits
+## people_changed only when the order changed, so the open People sheet can
+## ask every second without rebuilding its rows.
+func reorder_people() -> void:
+	var before := people.map(func(p: Dictionary) -> int: return int(p.id))
+	_sort_people()
+	if people.map(func(p: Dictionary) -> int: return int(p.id)) != before:
+		people_changed.emit()
+
+
+func _sort_people() -> void:
+	var far := {}
+	for p: Dictionary in people:
+		far[int(p.id)] = -1.0 if is_you(int(p.id)) else (presence.distance_to(int(p.id)) if presence else INF)
+	people.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var da: float = far[int(a.id)]
+		var db: float = far[int(b.id)]
+		if da != db:
+			return da < db
+		return String(a.shown).naturalnocasecmp_to(String(b.shown)) < 0)
 
 
 ## True when `text` has `name` as a whole word (any case). The default

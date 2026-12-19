@@ -22,7 +22,11 @@ const SPEAKER_DP := 56.0
 
 var model: PaneModel
 var view: PaneDocumentView
+## The document's pinned blocks ("pin": "bottom", v0.3.1) in the sheet's
+## footer, under the scroll: Back and Bye never scroll away.
+var footer_view: PaneDocumentView
 var scroll: ScrollContainer
+var _answer_frames := 0
 var fade: ScrollFade
 ## A dialogue's speaker in the header: a portrait left of the title (its
 ## name) and an NPC chip under it.
@@ -62,13 +66,14 @@ func show_model(m: PaneModel) -> void:
 	if model:
 		model.changed.disconnect(_retitle)
 	model = m
-	if view:
-		view.queue_free()
+	_drop_views()
 	view = PaneDocumentView.make(m, true)
 	view.note_requested.connect(note_requested.emit)
 	view.built.connect(_show_answers)
 	scroll.add_child(B.expand(view))
 	fit_to = view  # a card as tall as the document, up to the window
+	view.built.connect(_sync_footer)  # a new document may pin blocks, or none
+	_sync_footer()
 	m.changed.connect(_retitle)
 	_retitle()
 
@@ -80,9 +85,31 @@ func clear() -> void:
 		model.changed.disconnect(_retitle)
 	model = null
 	fit_to = null
-	if view:
-		view.queue_free()
-		view = null
+	_drop_views()
+
+
+# The footer view while the document pins blocks; none otherwise.
+func _sync_footer() -> void:
+	var wants := model != null and not model.sheet_blocks(true).is_empty()
+	if wants == (footer_view != null):
+		return
+	if footer_view:
+		footer.remove_child(footer_view)
+		footer_view.queue_free()
+		footer_view = null
+	else:
+		footer_view = PaneDocumentView.make(model, true, true)
+		footer_view.note_requested.connect(note_requested.emit)
+		footer.add_child(footer_view)
+
+
+func _drop_views() -> void:
+	for v: PaneDocumentView in [view, footer_view]:
+		if v:
+			v.get_parent().remove_child(v)
+			v.queue_free()
+	view = null
+	footer_view = null
 
 
 ## The pane shown, or "".
@@ -109,10 +136,20 @@ func _retitle() -> void:
 
 
 ## Scrolls a new question's answers into view once it is laid out (a
-## question can be long, and the sheet short on a landscape phone).
+## question can be long, and the sheet short on a landscape phone): two
+## frames on. A connection, not an await, so a sheet freed meanwhile is
+## simply dropped from the signal (an await would resume on it).
 func _show_answers() -> void:
-	await get_tree().process_frame
-	await get_tree().process_frame
+	_answer_frames = 2
+	if is_inside_tree() and not get_tree().process_frame.is_connected(_scroll_to_answers):
+		get_tree().process_frame.connect(_scroll_to_answers)
+
+
+func _scroll_to_answers() -> void:
+	_answer_frames -= 1
+	if _answer_frames > 0:
+		return
+	get_tree().process_frame.disconnect(_scroll_to_answers)
 	var answers := view.open_choices() if view else null
 	if answers and is_instance_valid(answers) and answers.is_inside_tree():
 		scroll.ensure_control_visible(answers)
@@ -121,6 +158,8 @@ func _show_answers() -> void:
 func _tick() -> void:
 	if view:
 		view.tick()
+	if footer_view:
+		footer_view.tick()
 
 
 func _on_visibility() -> void:

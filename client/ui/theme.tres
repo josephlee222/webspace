@@ -1794,6 +1794,20 @@ shadow_size = 16
 shadow_offset = Vector2(0, 4)
 anti_aliasing_size = 0.8
 
+[sub_resource type="StyleBoxFlat" id="SideActionSheet_panel"]
+content_margin_left = 8.0
+content_margin_top = 12.0
+content_margin_right = 8.0
+content_margin_bottom = 20.0
+bg_color = Color(0.078431375, 0.101960786, 0.15294118, 1)
+corner_radius_top_left = 20
+corner_radius_bottom_left = 20
+corner_detail = 6
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_size = 16
+shadow_offset = Vector2(0, 4)
+anti_aliasing_size = 0.8
+
 [sub_resource type="StyleBoxFlat" id="Snackbar_panel"]
 content_margin_left = 16.0
 content_margin_top = 4.0
@@ -2740,6 +2754,8 @@ Segmented/base_type = &"PanelContainer"
 Segmented/styles/panel = SubResource("Segmented_panel")
 Sheet/base_type = &"PanelContainer"
 Sheet/styles/panel = SubResource("Sheet_panel")
+SideActionSheet/base_type = &"PanelContainer"
+SideActionSheet/styles/panel = SubResource("SideActionSheet_panel")
 Snackbar/base_type = &"PanelContainer"
 Snackbar/styles/panel = SubResource("Snackbar_panel")
 SnugHBox/base_type = &"HBoxContainer"

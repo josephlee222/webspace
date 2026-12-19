@@ -13,6 +13,13 @@ extends PanelContainer
 ## A bottom sheet is attached to the screen's bottom edge: it reaches past
 ## the safe area to the edge (square corners there), and its contents stay
 ## above the gesture bar (EdgeInset).
+##
+## v0.3.1: AUTO is a bottom sheet only on a phone held upright; held
+## sideways (or any short, wide window) it is a side panel, which has the
+## height a bottom sheet lacks there. Side panels start under the app's top
+## bar (UiStack.top_clearance), so the bar's buttons stay in reach. Put
+## controls that must never scroll away in `footer` (pane buttons pinned to
+## the bottom).
 
 signal closed
 
@@ -52,12 +59,16 @@ var header: SheetHeader
 var title_label: Label
 var close_button: IconButton
 var content: VBoxContainer
+## Under the content, never scrolled: empty and hidden until something is
+## added (it shows by itself then).
+var footer: VBoxContainer
 ## Pads the contents clear of the gesture bar while the sheet is along the
 ## bottom edge.
 var edge_inset: EdgeInset
 var _compact := false
 var _closing := false  # sliding out: no longer counts as open
 var _refit_queued := false
+var _clear_top := -1.0  # UiStack.top_clearance at the last placing
 
 
 func _init() -> void:
@@ -71,13 +82,22 @@ func _init() -> void:
 	title_label = header.title_label
 	close_button = header.close_button
 	content = B.named(B.expand(B.vbox(), true), "Content")
-	edge_inset = EdgeInset.wrap(B.vbox(&"", [header, content]))
+	footer = B.named(B.vbox(), "Footer")
+	footer.visible = false
+	footer.child_entered_tree.connect(func(_c: Node) -> void: footer.visible = true)
+	footer.child_exiting_tree.connect(func(_c: Node) -> void: _hide_empty_footer.call_deferred())
+	edge_inset = EdgeInset.wrap(B.vbox(&"", [header, content, footer]))
 	edge_inset.changed.connect(_place)
 	add_child(edge_inset)
 
 
+func _hide_empty_footer() -> void:
+	footer.visible = footer.get_child_count() > 0
+
+
 func _ready() -> void:
 	get_viewport().size_changed.connect(_place)
+	UiStack.changed.connect(_on_stack_changed)
 	Ui.scale_changed.connect(func(_s: float) -> void: _place())
 	_place()
 
@@ -192,11 +212,24 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## The edge in use now: AUTO resolves by the layout.
+## The edge in use now: AUTO resolves by the layout (bottom only on an
+## upright phone: see bottom_fits()).
 func current_edge() -> Edge:
 	if edge != Edge.AUTO:
 		return edge
-	return Edge.BOTTOM if Ui.is_compact(get_viewport()) else Edge.RIGHT
+	return Edge.BOTTOM if bottom_fits(get_viewport()) else Edge.RIGHT
+
+
+## True where AUTO sheets go along the bottom: phone layout and narrower
+## than UiTokens.SIDE_PANEL_MIN_W. A phone held sideways is wide enough for
+## a side panel and too short for a bottom sheet (v0.3.1 review B5).
+static func bottom_fits(viewport: Viewport) -> bool:
+	return Ui.is_compact(viewport) and not Ui.is_phone_sideways(viewport)
+
+
+func _on_stack_changed() -> void:
+	if not is_equal_approx(_clear_top, UiStack.top_clearance):
+		_place()
 
 
 func _motion() -> int:
@@ -239,13 +272,16 @@ func _place() -> void:
 		_:
 			var left := current_edge() == Edge.LEFT
 			var h := _fitted_height()
-			if h < area.y - m * 2.0:
+			# Under the top bar: its bottom edge plus the margin.
+			_clear_top = UiStack.top_clearance
+			var top := maxf(m, _clear_top + m)
+			if h < area.y - top - m:
 				set_anchors_preset(Control.PRESET_TOP_LEFT if left else Control.PRESET_TOP_RIGHT)
-				offset_bottom = m + h
+				offset_bottom = top + h
 			else:
 				set_anchors_preset(Control.PRESET_LEFT_WIDE if left else Control.PRESET_RIGHT_WIDE)
 				offset_bottom = -m
-			offset_top = m
+			offset_top = top
 			offset_left = m if left else -_side_px() - m
 			offset_right = m + _side_px() if left else -m
 	Motion.moved_rest(self)  # a slide in progress ends here, not at the old place

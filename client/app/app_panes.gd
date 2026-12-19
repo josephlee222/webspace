@@ -8,13 +8,18 @@ extends Node
 ##   or walking within its `focus` metres, opens it in the sheet;
 ## - a personal pane (shown to this visitor alone) opens by itself; closed,
 ##   it waits behind a pill above the thumb buttons until the room hides it;
-## - a press the room can't hear shows why, as a snackbar.
+## - a press the room can't hear shows why, as a snackbar;
+## - a conversation with an NPC, or a pane opened by walking up to it,
+##   closes once you walk or teleport away (v0.3.1): past the NPC's talk
+##   range, or the pane's focus, plus AWAY_SLACK_M.
 ##
 ## `app` is the App node: this reads its parts (effects, hud, avatar...).
 
 ## Walking away this much past a pane's focus distance before it opens
 ## again on the way back.
 const FOCUS_SLACK_M := 1.0
+## How far past its reach an open pane follows you before it closes.
+const AWAY_SLACK_M := 2.0
 ## The reopen pill (a table, so the icon check sees it).
 const PILL := {"icon": &"presentation"}
 const PILL_DP := 56.0
@@ -32,6 +37,7 @@ var pill: RoundButton
 var space_name: Callable
 
 var _near := {}  # pane -> true while within focus (opened once per approach)
+var _close_away := ""  # the open pane that closes when you walk away, or ""
 var _personal_seen := PackedStringArray()
 
 
@@ -82,7 +88,42 @@ func open(pane: String) -> void:
 	sheet.show_model(m)
 	if not sheet.is_open():
 		sheet.open()
+	# Opened up close (talking, walking up): it closes when you leave. One
+	# tapped from across the room stays.
+	_close_away = pane if _away_from(pane) == 0.0 else ""
 	_update_pill()
+
+
+## How far beyond its reach the avatar is from `pane`: 0 within it, INF
+## when the pane has no reach (no NPC, no focus distance) or there is no
+## avatar. Reach is the NPC's talk range for a conversation, else the
+## pane's focus distance to its nearest surface.
+func _away_from(pane: String) -> float:
+	var avatar: Node3D = app.avatar
+	if avatar == null or logic.def == null:
+		return INF
+	var e: Dictionary = logic.def.panes.get(pane, {})
+	var npc: String = e.get("npc", "")
+	if e.get("style", "") == "dialogue" and logic.def.npcs.has(npc) and logic.npcs.avatars.has(npc):
+		var a: Node3D = logic.npcs.avatars[npc]
+		return maxf(avatar.global_position.distance_to(a.global_position) - float(logic.def.npcs[npc].range), 0.0)
+	var focus: float = e.get("focus", 0.0)
+	if focus <= 0.0:
+		return INF
+	var d := INF
+	for s in panes.surfaces_of(pane):
+		d = minf(d, avatar.global_position.distance_to(s.global_position))
+	return maxf(d - focus, 0.0)
+
+
+func _check_away() -> void:
+	if _close_away == "" or not sheet.is_open() or sheet.pane() != _close_away:
+		_close_away = ""
+		return
+	if _away_from(_close_away) > AWAY_SLACK_M:
+		_close_away = ""
+		sheet.close()
+		_update_pill()
 
 
 ## A tap or click at `at` (screen): opens the pane under it. False when
@@ -146,8 +187,10 @@ func _check_personal() -> void:
 	_update_pill()
 
 
-## Walking up to a pane with a focus distance opens it, once per approach.
+## Walking up to a pane with a focus distance opens it, once per approach;
+## walking away closes it again (_check_away).
 func _check_focus() -> void:
+	_check_away()
 	var avatar: Node3D = app.avatar
 	if avatar == null or logic.def == null:
 		return

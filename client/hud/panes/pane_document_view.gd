@@ -9,9 +9,8 @@ extends PanelContainer
 ## `interactive` (the sheet): buttons and answers take taps, clicks and
 ## keys (1-4 pick an answer, PaneAnswers). On the wall nothing takes input.
 ##
-## Game panes (v0.3 M18.5): an each block builds its blocks once per item
-## and again only when the list's length changes; a block's `if` hides it
-## and a button's `enabled` greys it, both on every refresh.
+## Game panes (v0.3 M18.5): an each block builds its blocks once per item and again only
+## when the list's length changes; `if` hides a block, `enabled` greys a button.
 
 ## A press the room can't hear: the owner shows why (a snackbar).
 signal note_requested(text: String)
@@ -25,6 +24,7 @@ const IMAGE_DP := 120.0
 const PROGRESS_DP := 8.0
 var model: PaneModel
 var interactive := false
+var pinned := false  ## Only the sheet footer's blocks ("pin": "bottom"), or the rest.
 var content: VBoxContainer
 var _drawn: Variant = null  # the document the controls were built for
 var _updaters: Array[Callable] = []
@@ -32,10 +32,11 @@ var _tickers: Array[Callable] = []
 var _answers: PaneAnswers
 
 
-static func make(m: PaneModel, interactive_ := false) -> PaneDocumentView:
+static func make(m: PaneModel, interactive_ := false, pinned_ := false) -> PaneDocumentView:
 	var v := PaneDocumentView.new()
 	v.model = m
 	v.interactive = interactive_
+	v.pinned = pinned_
 	v.theme_type_variation = &"BarePanel" if interactive_ else &"PanePanel"
 	v._answers = PaneAnswers.new(m, interactive_, v._press)
 	v._answers.picked.connect(v.refresh)
@@ -100,7 +101,7 @@ func _build() -> void:
 	var gap := PaneLayout.gap_style(model.document.get("gap", ""))
 	content.theme_type_variation = StringName(String(gap) + "VBox") if gap != &"" else &""
 	# In the sheet its header names the pane: no title twice.
-	for block: Dictionary in (model.sheet_blocks() if interactive else model.blocks()):
+	for block: Dictionary in (model.sheet_blocks(pinned) if interactive else model.blocks()):
 		var c := _laid(block)
 		if c:
 			content.add_child(c)
@@ -307,7 +308,7 @@ static func _show(pic: Thumbnail, tex: Texture2D) -> void:
 
 
 func _button(block: Dictionary) -> Button:
-	var b := B.button("", &"AccentButton")
+	var b := B.button("", PaneLayout.button_look(block))
 	B.data(b)
 	b.focus_mode = Control.FOCUS_ALL if interactive else Control.FOCUS_NONE
 	b.mouse_filter = Control.MOUSE_FILTER_STOP if interactive else Control.MOUSE_FILTER_IGNORE

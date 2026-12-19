@@ -183,6 +183,44 @@ func test_dialogue_sheet_shows_the_speaker() -> void:
 	assert_false(sheet.speaker_chip.visible)
 
 
+class FakeApp:
+	extends Node
+	var avatar: Node3D
+	var mouse_look := MouseLook.new()
+	var presence: Object = null
+
+
+## v0.3.1 M19.10: a conversation closes once you walk away (talk range +
+## AppPanes.AWAY_SLACK_M); a small step doesn't, and a pane opened from
+## across the room stays.
+func test_a_conversation_closes_when_you_walk_away() -> void:
+	var s := _npcs()
+	var app := FakeApp.new()
+	add_child_autofree(app)
+	add_child_autofree(app.mouse_look)
+	app.avatar = Node3D.new()
+	app.add_child(app.avatar)
+	app.avatar.position = Vector3(0, 0, 4)
+	var ap := AppPanes.new(app)
+	add_child_autofree(ap)
+	ap.logic = s.logic
+	ap.panes = add_child_autofree(SpacePanes.new())
+	ap.sheet = add_child_autofree(PaneSheet.new())
+	ap.pill = add_child_autofree(RoundButton.new())
+	ap.open("chat")
+	assert_true(ap.sheet.is_open())
+	app.avatar.position = Vector3(0, 0, 6.5)  # 4.5 m: 1.5 past the talk range
+	ap._check_away()
+	assert_true(ap.sheet.is_open(), "a small step keeps talking")
+	app.avatar.position = Vector3(0, 0, 8.5)
+	ap._check_away()
+	assert_false(ap.sheet.is_open(), "walked away: closed")
+	app.avatar.position = Vector3(0, 0, 30)
+	ap.open("chat")
+	ap._check_away()
+	assert_true(ap.sheet.is_open(), "opened from afar: stays")
+
+
 func _npcs() -> Dictionary:
 	var root := Node3D.new()
 	root.name = "Space"

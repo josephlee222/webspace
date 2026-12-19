@@ -79,6 +79,9 @@
         "if": {
           "$ref": "#/$defs/condition",
           "description": "Show the block only when this is true."
+        },
+        "pin": {
+          "$ref": "#/$defs/pin"
         }
       },
       "description": "Markdown text: **bold**, *italic*, `code`, lists, line breaks (a template)."
@@ -168,6 +171,9 @@
         "if": {
           "$ref": "#/$defs/condition",
           "description": "Show the block only when this is true."
+        },
+        "pin": {
+          "$ref": "#/$defs/pin"
         }
       },
       "description": "A heading line (a template: {{data.x}}, {{vars.x}}, {{state.x}}, {{me.x}})."
@@ -197,6 +203,9 @@
         "if": {
           "$ref": "#/$defs/condition",
           "description": "Show the block only when this is true."
+        },
+        "pin": {
+          "$ref": "#/$defs/pin"
         }
       },
       "description": "A PNG, JPEG or WebP file of the space (at most 2 MB and 2048 px a side), or one {{binding}} naming one."
@@ -237,6 +246,9 @@
         "if": {
           "$ref": "#/$defs/condition",
           "description": "Show the block only when this is true."
+        },
+        "pin": {
+          "$ref": "#/$defs/pin"
         }
       },
       "description": "Images shown in turn, `seconds` each, the same one for everyone in the room."
@@ -279,6 +291,9 @@
         "if": {
           "$ref": "#/$defs/condition",
           "description": "Show the block only when this is true."
+        },
+        "pin": {
+          "$ref": "#/$defs/pin"
         }
       },
       "description": "Blocks side by side."
@@ -312,6 +327,9 @@
         "if": {
           "$ref": "#/$defs/condition",
           "description": "Show the block only when this is true."
+        },
+        "pin": {
+          "$ref": "#/$defs/pin"
         }
       },
       "description": "Blocks stacked."
@@ -350,6 +368,9 @@
         "if": {
           "$ref": "#/$defs/condition",
           "description": "Show the block only when this is true."
+        },
+        "pin": {
+          "$ref": "#/$defs/pin"
         },
         "enabled": {
           "$ref": "#/$defs/condition",
@@ -400,6 +421,9 @@
           "$ref": "#/$defs/condition",
           "description": "Show the block only when this is true."
         },
+        "pin": {
+          "$ref": "#/$defs/pin"
+        },
         "enabled": {
           "$ref": "#/$defs/condition",
           "description": "Can be pressed only when this is true (default always)."
@@ -437,6 +461,9 @@
         "if": {
           "$ref": "#/$defs/condition",
           "description": "Show the block only when this is true."
+        },
+        "pin": {
+          "$ref": "#/$defs/pin"
         }
       },
       "description": "A ring with the named timer's time left; `seconds` is its full length."
@@ -469,6 +496,9 @@
         "if": {
           "$ref": "#/$defs/condition",
           "description": "Show the block only when this is true."
+        },
+        "pin": {
+          "$ref": "#/$defs/pin"
         }
       },
       "description": "A bar: a number binding from 0 to 1, or of the `of` binding."
@@ -517,6 +547,9 @@
         "if": {
           "$ref": "#/$defs/condition",
           "description": "Show the block only when this is true."
+        },
+        "pin": {
+          "$ref": "#/$defs/pin"
         }
       },
       "description": "Rows from a list binding (objects or lists), the `columns` keys in order, under `titles` when given."
@@ -549,6 +582,9 @@
         "if": {
           "$ref": "#/$defs/condition",
           "description": "Show the block only when this is true."
+        },
+        "pin": {
+          "$ref": "#/$defs/pin"
         }
       },
       "description": "Empty space, in dp."
@@ -614,6 +650,9 @@
         "if": {
           "$ref": "#/$defs/condition",
           "description": "Show the block only when this is true."
+        },
+        "pin": {
+          "$ref": "#/$defs/pin"
         }
       },
       "description": "A line across the pane; with text, the text sits in the line (a template)."
@@ -644,6 +683,9 @@
         "if": {
           "$ref": "#/$defs/condition",
           "description": "Show the block only when this is true."
+        },
+        "pin": {
+          "$ref": "#/$defs/pin"
         }
       },
       "description": "A small pill with a short label (a template); `style` picks its colour."
@@ -680,6 +722,9 @@
         "if": {
           "$ref": "#/$defs/condition",
           "description": "Show the block only when this is true."
+        },
+        "pin": {
+          "$ref": "#/$defs/pin"
         }
       },
       "description": "An icon of the app's set (Lucide names such as star or leaf), `size` dp; unknown names show nothing."
@@ -747,9 +792,18 @@
         "if": {
           "$ref": "#/$defs/condition",
           "description": "Show the block only when this is true."
+        },
+        "pin": {
+          "$ref": "#/$defs/pin"
         }
       },
       "description": "The blocks once for each item of a list, stacked."
+    },
+    "pin": {
+      "enum": [
+        "bottom"
+      ],
+      "description": "Only on the document's own blocks: \"bottom\" keeps the block under the scroll in the app's pane sheet (its buttons never scroll away); on the pane in the world it stays where it is (v0.3.1)."
     }
   }
 }

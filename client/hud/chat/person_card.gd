@@ -7,6 +7,9 @@ extends Sheet
 ## (ChatModel.person_requested). Mute and Block stay on this device;
 ## Report and the moderator actions go to the room's server, and the answer
 ## shows as a snackbar.
+##
+## Opened from the People list it is a step into it (v0.3.1): a Back arrow
+## in its header returns to the list (back_to_people).
 
 ## Report reasons, as the server takes them (internal/moderation Reasons).
 const REASONS := [
@@ -35,6 +38,9 @@ var mod_box: VBoxContainer
 var kick_button: Button
 var room_mute_button: Button
 var footnote: Label
+## The People list, when the card can step back to it: is_open() says
+## whether it was open as a person was picked, open() goes back to it.
+var people: Sheet
 ## The last dialog opened (tests).
 var dialog: Dialog
 ## The reason picked in the open report dialog.
@@ -43,10 +49,11 @@ var reason := &""
 var _body: VBoxContainer
 
 
-func _init(chat: ChatModel) -> void:
+func _init(chat: ChatModel, people_list: Sheet = null) -> void:
 	super()
 	name = "PersonCard"
 	model = chat
+	people = people_list
 	B.data(title_label)  # a person's name
 	portrait_box = B.named(B.center(), "Portrait")
 	tag_label = B.data(Text.caption("")) as Label
@@ -74,6 +81,14 @@ func _init(chat: ChatModel) -> void:
 	model.person_requested.connect(show_person)
 	model.people_changed.connect(_on_people_changed)
 	closed.connect(func() -> void: person_id = 0)
+	header.back.connect(back_to_people)
+
+
+## Back to the People list it was opened from.
+func back_to_people() -> void:
+	close()
+	if people:
+		people.open()
 
 
 ## Opens the card for `id` (someone here).
@@ -81,6 +96,9 @@ func show_person(id: int) -> void:
 	if model.person(id).is_empty():
 		return
 	person_id = id
+	# Picked in the People list (still open, it closes after this): a step
+	# into it, with a way back.
+	header.back_button.visible = people != null and people.is_open()
 	render()
 	if not is_open():
 		open()

@@ -57,12 +57,15 @@ const MaxPaneEach = 32
 // app's named insets (UiTokens.INSETS), never pixel numbers, so a pane
 // looks right at every UI scale.
 var (
-	paneLayoutFields = []string{"pad", "align", "width", "style", "if"}
-	paneSteps        = []string{"none", "xs", "sm", "md", "lg", "xl", "xxl", "p32", "p40"}
-	paneAligns       = []string{"start", "center", "end", "fill"}
-	paneVAligns      = []string{"top", "center", "bottom", "fill"}
-	paneStyles       = []string{"plain", "card", "accent", "warning"}
-	paneIconRE       = regexp.MustCompile(`^[a-z0-9-]{1,40}$`)
+	paneLayoutFields = []string{"pad", "align", "width", "style", "if", "pin"}
+	// panePins: "pin" keeps a document's own block under the scroll in the
+	// app's pane sheet (v0.3.1).
+	panePins    = []string{"bottom"}
+	paneSteps   = []string{"none", "xs", "sm", "md", "lg", "xl", "xxl", "p32", "p40"}
+	paneAligns  = []string{"start", "center", "end", "fill"}
+	paneVAligns = []string{"top", "center", "bottom", "fill"}
+	paneStyles  = []string{"plain", "card", "accent", "warning"}
+	paneIconRE  = regexp.MustCompile(`^[a-z0-9-]{1,40}$`)
 )
 
 // paneFieldsOf lists every field a block of `kind` may have beside its kind key.
@@ -319,6 +322,13 @@ func (c *paneChecker) block(b map[string]json.RawMessage, w string, depth int) {
 		}
 	}
 	c.layout(b, w)
+	if raw, ok := b["pin"]; ok {
+		if depth == 1 {
+			c.word(raw, w+".pin", panePins)
+		} else {
+			c.ps.addf("%s.pin is for the document's own blocks, not ones inside a row, column or each", w)
+		}
+	}
 	switch kind {
 	case "heading", "text":
 		c.text(main, kw, MaxPaneField, true)

@@ -84,6 +84,7 @@ func speaker_portrait() -> Texture2D:
 
 func set_document(doc: Dictionary, why := "") -> void:
 	document = doc
+	PaneLayout.default_button_styles(doc.get("blocks", []))
 	problem = why
 	notify_changed()
 
@@ -116,9 +117,12 @@ func blocks() -> Array:
 ## same text, maybe in a row beside an icon, as a wall pane opens with)
 ## is left out there, with a plain divider under it. On the wall it stays:
 ## it is the pane's only title.
-func sheet_blocks() -> Array:
-	var all := blocks()
-	if all.is_empty() or not repeats_title(all[0]):
+##
+## `pinned` (v0.3.1): only the blocks pinned to the bottom ("pin":
+## "bottom"), which the sheet keeps in its footer; without it, the rest.
+func sheet_blocks(pinned := false) -> Array:
+	var all := blocks().filter(func(b: Dictionary) -> bool: return (String(b.get("pin", "")) != "") == pinned)
+	if pinned or all.is_empty() or not repeats_title(all[0]):
 		return all
 	var skip := 1
 	if all.size() > 1 and _kind(all[1]) == "divider" and String(all[1].get("text", "")) == "" \

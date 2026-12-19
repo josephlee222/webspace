@@ -840,12 +840,72 @@ def preset_overrides(preset: str, options: dict[str, str]) -> str | None:
     return text
 
 
+# The app's own Java helpers (client/platform/android: IdentityVault, M15-B).
+# javac and a zip make the AAR; Godot's Gradle build dexes it (the export
+# plugin lists it in _get_android_libraries). No Gradle project of our own.
+ANDROID_JAVA_SRC = CLIENT / "platform" / "android"
+ANDROID_AAR = CLIENT / "addons" / "webspace_export" / "android" / "webspace-platform.aar"
+ANDROID_JAVA_CLASSES = ("io/github/josephlee222/webspace/platform/IdentityVault",)
+
+
+def android_jar() -> Path:
+    """android.jar to compile against: WEBSPACE_ANDROID_JAR, else the newest
+    platform in ANDROID_HOME (or ANDROID_SDK_ROOT)."""
+    if os.environ.get("WEBSPACE_ANDROID_JAR"):
+        return Path(os.environ["WEBSPACE_ANDROID_JAR"])
+    sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or ""
+    jars = sorted(Path(sdk, "platforms").glob("android-*/android.jar"),
+                  key=lambda j: [int(n) for n in re.findall(r"\d+", j.parent.name)]) if sdk else []
+    if not jars:
+        sys.exit("android.jar not found: install an Android platform (sdkmanager \"platforms;android-36\") "
+                 "or set WEBSPACE_ANDROID_JAR")
+    return jars[-1]
+
+
+def android_platform_aar() -> Path:
+    """Compiles client/platform/android into ANDROID_AAR (classes.jar, the
+    library manifest and its keep rules)."""
+    javac = shutil.which("javac", path=str(Path(os.environ["JAVA_HOME"], "bin")) if os.environ.get("JAVA_HOME") else None) \
+        or shutil.which("javac")
+    if not javac:
+        sys.exit("javac not found (install a JDK 17+ or set JAVA_HOME)")
+    sources = sorted(str(f) for f in (ANDROID_JAVA_SRC / "src").rglob("*.java"))
+    with tempfile.TemporaryDirectory() as tmp:
+        classes = Path(tmp, "classes")
+        run(javac, "--release", "11", "-Xlint:all", "-Werror", "-cp", str(android_jar()), "-d", str(classes), *sources)
+        jar = io.BytesIO()
+        with zipfile.ZipFile(jar, "w", zipfile.ZIP_DEFLATED) as z:
+            for f in sorted(classes.rglob("*.class")):
+                z.write(f, f.relative_to(classes).as_posix())
+        ANDROID_AAR.parent.mkdir(parents=True, exist_ok=True)
+        (ANDROID_AAR.parent / ".gdignore").touch()  # not a Godot resource
+        with zipfile.ZipFile(ANDROID_AAR, "w", zipfile.ZIP_DEFLATED) as aar:
+            aar.write(ANDROID_JAVA_SRC / "AndroidManifest.xml", "AndroidManifest.xml")
+            aar.write(ANDROID_JAVA_SRC / "proguard.txt", "proguard.txt")
+            aar.writestr("classes.jar", jar.getvalue())
+            aar.writestr("R.txt", "")
+    print(f"built {ANDROID_AAR.relative_to(ROOT)}")
+    return ANDROID_AAR
+
+
+def check_android_classes(package: Path) -> None:
+    """Fails when the exported APK/AAB lacks the app's Java helpers (the
+    Gradle build would otherwise drop them without a word)."""
+    with zipfile.ZipFile(package) as z:
+        dex = b"".join(z.read(n) for n in z.namelist() if re.fullmatch(r"(base/dex/)?classes\d*\.dex", n))
+    missing = [c for c in ANDROID_JAVA_CLASSES if f"L{c};".encode() not in dex]
+    if missing:
+        sys.exit(f"{package.name} lacks {', '.join(missing)}: is the webspace_export plugin enabled?")
+
+
 def cmd_export(name: str, release: bool, skip_native: bool) -> None:
     preset, lib, out = EXPORTS[name]
     if not skip_native:
         cmd_native(lib, release)
     cmd_assets()
     bundle_plaza(packed=True)
+    if preset.startswith("Android"):
+        android_platform_aar()
     g = godot()
     subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
     dest = ROOT / "export" / out
@@ -875,6 +935,8 @@ def cmd_export(name: str, release: bool, skip_native: bool) -> None:
         sys.exit(f"export of {preset} failed")
     if "--headless" not in editor and "Baking shaders" not in log:
         sys.exit(f"export of {preset}: the shader baker did not run")
+    if preset.startswith("Android"):
+        check_android_classes(dest)
     print(f"exported {dest}")
 
 

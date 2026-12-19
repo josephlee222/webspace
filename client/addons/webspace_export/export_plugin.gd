@@ -5,8 +5,14 @@ extends EditorExportPlugin
 ## builds, which is why the Android preset uses gradle_build/use_gradle_build.
 ## iOS needs no plugin: CFBundleURLTypes is in the preset's
 ## application/additional_plist_content.
+##
+## It also adds the app's own Java helpers (client/platform/android, e.g.
+## IdentityVault for the Android Keystore), which `tools/build.py export`
+## compiles into android/webspace-platform.aar before exporting.
 
 const SCHEME := "webspace"
+## Relative to res://addons/, as _get_android_libraries wants.
+const PLATFORM_AAR := "webspace_export/android/webspace-platform.aar"
 
 
 func _get_name() -> String:
@@ -26,3 +32,10 @@ func _get_android_manifest_activity_element_contents(_platform: EditorExportPlat
 			<data android:scheme="%s" />
 		</intent-filter>
 """ % SCHEME
+
+
+func _get_android_libraries(_platform: EditorExportPlatform, _debug: bool) -> PackedStringArray:
+	if not FileAccess.file_exists("res://addons/" + PLATFORM_AAR):
+		push_warning("WebspaceExport: %s is missing; export through tools/build.py (the identity stays unwrapped)" % PLATFORM_AAR)
+		return PackedStringArray()
+	return PackedStringArray([PLATFORM_AAR])

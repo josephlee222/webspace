@@ -1,0 +1,2 @@
+# GDScript calls these through JavaClassWrapper (reflection): keep names.
+-keep class io.github.josephlee222.webspace.platform.** { *; }

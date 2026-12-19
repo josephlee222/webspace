@@ -15,7 +15,22 @@ The app keeps one secret, the root key, and makes a different key for each serve
 
 The derivation is `webspace::core::derive_seed` (`client/native/core/include/webspace/core/root_identity.hpp`, Monocypher's `crypto_sha512_hkdf`), exposed to GDScript as the static class `WebspaceIdentity`. Test vectors (root bytes 0..31): `https://example.org` gives `d25606cd…dfed`, `*` gives `1d965245…e259` (`client/native/core/tests/test_root_identity.cpp`).
 
-The identity file is `user://identity/seeds.cfg` (format `webspace-identity/1`, version 2): `root`, `created`, `backed_up` (`phrase`, `file` or empty), `pinned`, `gens` and `known` (servers that have seen this person, for the Settings list). Reads and writes go through `_read` / `_write`, so an OS keystore can wrap the file without changing callers.
+The identity file is `user://identity/seeds.cfg` (format `webspace-identity/1`, version 2): `root`, `created`, `backed_up` (`phrase`, `file` or empty), `pinned`, `gens` and `known` (servers that have seen this person, for the Settings list).
+
+## The file on the device
+
+`KeyVault` (`client/platform/key_vault.gd`) ties the file to this device, so a copied file is useless elsewhere. The phrase and the `.wsid` file are how a person moves to another device.
+
+| System | How the file is kept |
+| --- | --- |
+| Windows | DPAPI for the current user (`CryptProtectData`, `webspace::core::os_vault_protect`, through `WebspaceIdentity.vault_*`) |
+| Android | AES-256-GCM with a key that never leaves the Android Keystore (`client/platform/android/.../IdentityVault.java`, called through `JavaClassWrapper`) |
+| Linux, macOS | Plain, readable only by its owner (0600) |
+| iOS | Plain in the app sandbox, which iOS encrypts; the Keychain waits for a test on a Mac |
+
+A sealed file starts with `WSKV`, a format version (1) and the vault kind (1 DPAPI, 2 Android Keystore), then the vault's blob. A plain file (from 0.2, or written before the vault) still opens and is sealed on the next start. When the vault refuses to seal, the file stays plain rather than being lost. When a sealed file can't be opened (copied from another device, or the OS key is gone), it is renamed to `seeds.cfg.locked-<time>`, never deleted, a new identity is made, and Settings > Identity says to restore the old one from its phrase or backup file.
+
+The Java helper is not a Gradle project: `tools/build.py export` compiles `client/platform/android` with `javac` against the SDK's `android.jar` into `client/addons/webspace_export/android/webspace-platform.aar`, the `webspace_export` plugin hands it to Godot's Gradle build (`_get_android_libraries`), and the export fails if the APK or bundle lacks the class.
 
 ## Recovery phrase
 

@@ -61,6 +61,7 @@ add_library(webspace_core STATIC
     src/identity.cpp
     src/root_identity.cpp
     src/bip39_english.cpp
+    src/os_vault.cpp
     src/session.cpp
     src/room_client.cpp
     src/presence.cpp
@@ -88,6 +89,9 @@ target_include_directories(webspace_core
         ${meshoptimizer_SOURCE_DIR}/src
 )
 target_link_libraries(webspace_core PUBLIC webspace::proto)
+if(WIN32)
+    target_link_libraries(webspace_core PUBLIC crypt32)  # DPAPI (os_vault.cpp)
+endif()
 target_compile_features(webspace_core PUBLIC cxx_std_20)
 
 # Warnings for our C++ only (third-party sources compile quietly).

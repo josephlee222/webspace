@@ -12,8 +12,10 @@ extends RefCounted
 ##
 ## The seed never leaves the device; RoomConnection only sends the public
 ## key and signatures. Everything is in one small file in the app's private
-## data folder (user://), written through `_read` / `_write` so an OS
-## keystore (M15-B) can wrap it without touching callers.
+## data folder (user://), sealed by the OS vault where there is one
+## (KeyVault, M15-B: DPAPI on Windows, Android Keystore) and readable only
+## by its owner elsewhere. A sealed file this device can't open (copied from
+## another device) is set aside, never deleted, and `locked_out` is set.
 
 signal changed
 
@@ -30,6 +32,11 @@ const BACKUP_PHRASE := "phrase"
 const BACKUP_FILE := "file"
 
 var path := DEFAULT_PATH
+## Seals the file; tests swap in a fake.
+var vault := KeyVault.new()
+## The saved identity was sealed by a vault this device can't open, so a
+## new one was made (Settings shows how to restore the old one).
+var locked_out := false
 ## Settings > Separate identity for each server (default on). Off: one
 ## identity for all servers, so they can tell it is the same person.
 var separate := true:
@@ -45,6 +52,7 @@ var _pinned: Dictionary = {}  # origin -> PackedByteArray (seeds from before 0.3
 var _gens: Dictionary = {}  # origin -> int (times forgotten)
 var _known: Dictionary = {}  # origin -> true (servers with their own identity)
 var _loaded := false
+var _reseal := false  # a plain file on a device that has a vault
 
 
 func _init(file_path := DEFAULT_PATH) -> void:
@@ -186,6 +194,7 @@ func import_payload(bytes: PackedByteArray) -> bool:
 		if o is String:
 			_known[o] = true
 	_backed_up = BACKUP_FILE
+	locked_out = false
 	_save()
 	return true
 
@@ -202,6 +211,7 @@ func restore_root(root: PackedByteArray) -> bool:
 	_gens = {}
 	_known = {}
 	_backed_up = BACKUP_PHRASE
+	locked_out = false
 	_save()
 	return true
 
@@ -245,6 +255,8 @@ func _load() -> void:
 		_root = Crypto.new().generate_random_bytes(SEED_BYTES)
 		_created = int(Time.get_unix_time_from_system())
 		_save()
+	elif _reseal:
+		_save()  # seal a file written before the vault (or by 0.2)
 
 
 static func _seeds_from(stored: Variant) -> Dictionary:
@@ -285,14 +297,35 @@ func _save() -> void:
 func _read() -> ConfigFile:
 	if not FileAccess.file_exists(path):
 		return null
+	var data := FileAccess.get_file_as_bytes(path)
+	var opened := vault.open(data)
+	if not opened.ok:
+		_set_aside()
+		return null
+	_reseal = opened.kind == KeyVault.Kind.NONE and vault.kind() != KeyVault.Kind.NONE
 	var cfg := ConfigFile.new()
-	return cfg if cfg.load(path) == OK else null
+	return cfg if cfg.parse(opened.secret.get_string_from_utf8()) == OK else null
+
+
+## Keeps a file this device can't open next to the new one, so nothing is
+## lost if the vault comes back (or for support).
+func _set_aside() -> void:
+	var aside := "%s.locked-%d" % [path, int(Time.get_unix_time_from_system())]
+	DirAccess.rename_absolute(path, aside)
+	locked_out = true
+	push_warning("IdentityStore: this device can't open %s (moved to %s); made a new identity" % [path, aside])
 
 
 func _write(cfg: ConfigFile) -> void:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var tmp := path + ".tmp"
-	if cfg.save(tmp) != OK:
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
 		push_error("IdentityStore: cannot write %s" % tmp)
 		return
+	if OS.get_name() != "Windows":  # owner only (Windows: the profile folder's ACL, and DPAPI)
+		FileAccess.set_unix_permissions(tmp, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
+	f.store_buffer(vault.seal(cfg.encode_to_text().to_utf8_buffer()))
+	f.close()
+	_reseal = false
 	DirAccess.rename_absolute(tmp, path)  # replace in one step

@@ -377,14 +377,15 @@ class SpaceScene:
 
     def edge_walls(self) -> list[dict]:
         """Four invisible walls just outside collider_bounds() when `edges` is
-        "wall" (the default): EDGE_THICK thick, from 1 m under the lowest
-        collider to EDGE_ABOVE over the highest. [] when "open"."""
+        "wall" (the default): EDGE_THICK thick, from the bottom of the lowest
+        collider (so the respawn floor, SpaceInfo.lowest_collider_y, stays
+        where the ground is) to EDGE_ABOVE over the highest. [] when "open"."""
         b = self.collider_bounds() if self.edges == "wall" else None
         if b is None:
             return []
         (x0, y0, z0), (x1, y1, z1) = b
         t = EDGE_THICK
-        ylo, yhi = y0 - 1.0, y1 + EDGE_ABOVE
+        ylo, yhi = y0, y1 + EDGE_ABOVE
         cy, h = (ylo + yhi) / 2, yhi - ylo
         w, d = x1 - x0 + 2 * t, z1 - z0
         cx, cz = (x0 + x1) / 2, (z0 + z1) / 2

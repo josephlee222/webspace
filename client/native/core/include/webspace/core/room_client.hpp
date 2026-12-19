@@ -127,7 +127,7 @@ public:
 
     void step(int64_t now_us);
 
-    void set_local(const Pose& pose);    // latest local avatar state
+    void set_local(const Pose& pose);  // latest local avatar state
     // Moves the local avatar to `pose` by teleport: the pose and the flag go
     // out in the same Input, so the room never sees the jump unflagged.
     void teleport_to(const Pose& pose);

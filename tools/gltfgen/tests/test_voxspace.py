@@ -475,7 +475,7 @@ class EdgeWallsTest(unittest.TestCase):
         self.assertAlmostEqual(walls["north"]["t"][2] + EDGE_THICK / 2, z0, places=3, msg="flush with the edge")
         self.assertAlmostEqual(walls["east"]["t"][0] - EDGE_THICK / 2, x1, places=3)
         size = walls["west"]["shape"]["box"]["size"]
-        self.assertAlmostEqual(size[1], (y1 + EDGE_ABOVE) - (y0 - 1.0), places=3, msg="from under the floor to over the roof")
+        self.assertAlmostEqual(size[1], (y1 + EDGE_ABOVE) - y0, places=3, msg="from the bottom of the floor to over the roof")
         # The yawed block and the sphere reach the bounds by their corners.
         self.assertLessEqual(x0, -3.5)
         self.assertGreaterEqual(z1, 3.5)

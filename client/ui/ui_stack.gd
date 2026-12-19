@@ -36,6 +36,16 @@ var bottom_clearance := 0.0:
 			bottom_clearance = value
 			changed.emit()
 
+## Height kept clear at the top for the app's top bar (set by HudLayout:
+## the toolbar band on larger screens, the floating top row on phones), so
+## side panels open under it instead of over the star, ⋯ and people chip
+## (v0.3.1).
+var top_clearance := 0.0:
+	set(value):
+		if not is_equal_approx(value, top_clearance):
+			top_clearance = value
+			changed.emit()
+
 ## Drag to scroll for every ScrollContainer on touch screens.
 var scroller: TouchScroller
 

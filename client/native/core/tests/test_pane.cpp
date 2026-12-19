@@ -240,6 +240,22 @@ TEST_CASE("pane document: wrong layout values are reported and ignored", "[pane]
     CHECK(has_problem(r, "gap must be one of"));
 }
 
+TEST_CASE("pane document: pin keeps a document's own block under the scroll", "[pane]") {
+    const auto r = parse(doc(R"(
+        {"text": "Pick one"},
+        {"row": [{"button": "Back", "name": "back", "pin": "bottom"}], "pin": "bottom"},
+        {"button": "Bye", "name": "bye", "pin": "top"})"));
+    REQUIRE(r.ok());
+    const PaneDocument& d = *r.document;
+    REQUIRE(d.blocks.size() == 3);
+    CHECK(d.blocks[0].pin.empty());
+    CHECK(d.blocks[1].pin == "bottom");
+    CHECK(d.blocks[1].children[0].pin.empty());
+    CHECK(has_problem(r, "blocks[1].row[0].pin is for the document's own blocks"));
+    CHECK(has_problem(r, "blocks[2].pin must be one of bottom"));
+    CHECK(d.blocks[2].pin.empty());
+}
+
 TEST_CASE("pane document: each, if and enabled", "[pane]") {
     const auto r = parse(doc(R"(
         {"heading": "Seeds", "if": "data.open"},

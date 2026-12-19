@@ -78,17 +78,19 @@ Every block may also have these fields (v0.3). Sizes are spacing steps, never pi
 | `pad` | a step, or a list of 1 to 4 steps in CSS order (`["sm", "lg"]` = top and bottom `sm`, sides `lg`) | Space inside the block, around its content |
 | `align` | `start`, `center`, `end`, `fill` | Where the block sits across its parent. On `heading` and `text` it lines up the text instead, and the block still fills the width |
 | `width` | 0.05 to 1 | In a row: the block's share of the row. Elsewhere: its share of the pane's width, placed by `align` |
-| `style` | `plain`, `card`, `accent`, `warning` | A surface behind the block in the app's colours (with `pad`, default `lg`, inside it). On a badge it is the badge's colour |
+| `style` | `plain`, `card`, `accent`, `warning` | A surface behind the block in the app's colours (with `pad`, default `lg`, inside it). On a badge it is the badge's colour. On a button it is its look (v0.3.1): `accent` filled for the main action, `plain` (or `card`) outlined for the others (Back, Not now, Bye), `warning` outlined red for a risky one. Without a `style`, the first button in a row is `accent` and the buttons after it `plain`; a button alone on its line is `accent` |
 | `gap` | a step | Rows and columns only: space between their children (default `lg`) |
 | `valign` | `top`, `center`, `bottom`, `fill` | Rows only: where the children sit up and down (default `fill`) |
 | `if` | a condition | The block shows only while the condition holds ([Lists and conditions](#lists-and-conditions)) |
+| `pin` | `bottom` | The document's own blocks only (not ones inside a row, column or each; v0.3.1): in the app's pane sheet the block stays under the scrolling part, so its buttons (Back, Bye) are always in reach however long the document is. On the pane in the world it stays where it is. Apps before 0.3.1 ignore it |
 
 The steps are `none` 0, `xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 20, `xxl` 24, `p32` 32 and `p40` 40 dp. A wrong value is reported by `wsd validate` and ignored by the app (the block keeps its default).
 
 ```json
 { "row": [ { "icon": "trophy", "size": 40 }, { "heading": "Final scores" } ], "valign": "center", "gap": "md" },
 { "text": "**{{data.winner}}**", "style": "accent" },
-{ "row": [ { "badge": "Round {{vars.round}}", "style": "plain" }, { "button": "Next", "name": "next", "align": "end" } ] }
+{ "row": [ { "badge": "Round {{vars.round}}", "style": "plain" }, { "button": "Next", "name": "next", "align": "end" } ] },
+{ "row": [ { "button": "Back", "name": "back", "style": "plain" }, { "button": "Bye", "name": "bye", "style": "plain" } ], "pin": "bottom" }
 ```
 
 Icons a pane can use: the app's set in `client/ui/icons` (Lucide names), among them `star`, `trophy`, `timer`, `flag`, `coins`, `leaf`, `sprout`, `droplets`, `users`, `user`, `hand`, `sparkles`, `party-popper`, `check`, `circle-check`, `circle-x`, `info`, `triangle-alert`, `lock` and `house`. A space can't bring its own.

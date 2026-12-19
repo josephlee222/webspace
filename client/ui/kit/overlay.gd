@@ -6,7 +6,9 @@ extends Control
 ##
 ## One API, two forms (Ui.is_compact): on phones the panel is an action
 ## sheet along the bottom edge, reaching under the gesture bar and out to
-## both sides (its contents stay inside the safe area); on desktop
+## both sides (its contents stay inside the safe area), or along the right
+## edge on a phone held sideways where the overlay asks for it
+## (side_when_sideways: the app menu, v0.3.1 X6); on desktop
 ## it is a centred card (place = CENTER) or a popover next to an anchor
 ## rectangle (place = ANCHOR).
 
@@ -38,6 +40,17 @@ var free_on_close := true
 var layer := 3  # UiStack.Layer.DIALOG
 ## The phone form is in use.
 var compact := false
+## On a phone held sideways (Ui.is_phone_sideways) the phone form runs the
+## full height of the right edge instead of along the bottom, where a long
+## list would be cut short. Set by overlays whose contents can use the
+## width (Menu lays its items out in two columns there).
+var side_when_sideways := false
+## The right-edge phone form is in use (set on open).
+var side := false
+## Width of the right-edge form in dp (at most 60% of the screen).
+var side_width := 420.0
+## Its theme variation.
+var side_style := &"SideActionSheet"
 ## The panel's theme variation on desktop and on phones.
 var desktop_style := &"DialogPanel"
 var compact_style := &"ActionSheet"
@@ -80,7 +93,8 @@ func open(parent: Control = null) -> void:
 		(parent if parent else UiStack.host(layer)).add_child(self)
 	_closing = false
 	compact = Ui.is_compact(get_viewport())
-	panel.theme_type_variation = compact_style if compact else desktop_style
+	side = compact and side_when_sideways and Ui.is_phone_sideways(get_viewport())
+	panel.theme_type_variation = side_style if side else (compact_style if compact else desktop_style)
 	_prepare()
 	visible = true
 	UiStack.raise(self)
@@ -98,7 +112,7 @@ func open(parent: Control = null) -> void:
 	if not is_open():
 		return
 	_place()
-	Motion.show(panel, Motion.Kind.SHEET if compact else Motion.Kind.POP, Motion.FAST if not compact else -1.0)
+	Motion.show(panel, _motion(), Motion.FAST if not compact else -1.0)
 	_presented()
 	_focus_first()
 
@@ -126,12 +140,18 @@ func close() -> void:
 		return
 	_closing = true
 	Motion.hide(scrim, Motion.Kind.FADE, Motion.FAST)
-	var tween := Motion.hide(panel, Motion.Kind.SHEET if compact else Motion.Kind.FADE, Motion.FAST)
+	var tween := Motion.hide(panel, _motion() if compact else Motion.Kind.FADE, Motion.FAST)
 	if tween:
 		tween.finished.connect(_after_close)
 	else:
 		_after_close()
 	closed.emit()
+
+
+func _motion() -> Motion.Kind:
+	if side:
+		return Motion.Kind.SIDE_RIGHT
+	return Motion.Kind.SHEET if compact else Motion.Kind.POP
 
 
 func is_open() -> bool:
@@ -179,6 +199,9 @@ func _place() -> void:
 		return
 	var area := size
 	var min_size := panel.get_combined_minimum_size()
+	if side:
+		_place_side(area)
+		return
 	if compact:
 		# Along the bottom edge, and out to both sides when it spans the
 		# screen (phones held upright): no strip of page beside or below.
@@ -215,6 +238,16 @@ func _place() -> void:
 	panel.position = pos.round()
 
 
+## The right-edge form: full height, reaching under the status bar, the
+## gesture bar and the cutout on that side (contents stay inside).
+func _place_side(area: Vector2) -> void:
+	var edges := EdgeInset.TOP | EdgeInset.BOTTOM | EdgeInset.RIGHT
+	if edge_inset.edges != edges:
+		edge_inset.edges = edges
+	var out := edge_inset.insets
+	var w := minf(Ui.dp(side_width), area.x * 0.6) + out.z
+	panel.size = Vector2(w, area.y + out.y + out.w)
+	panel.position = Vector2(area.x + out.z - w, -out.y)
 
 
 ## Keyboard and gamepad users land on the first button.

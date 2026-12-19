@@ -451,6 +451,17 @@ func people_positions() -> PackedVector3Array:
 	return out
 
 
+## How far person `id` stands from you, metres: 0 for you, INF when they
+## are not in view (People lists the nearest first, v0.3.1).
+func distance_to(id: int) -> float:
+	if id == your_id:
+		return 0.0
+	var r: RemoteAvatar = _remotes.get(id)
+	if r == null or not r.visible or not r.is_inside_tree() or not is_instance_valid(avatar) or not avatar.is_inside_tree():
+		return INF
+	return avatar.global_position.distance_to(r.global_position)
+
+
 ## Everyone in the room, you included: [{id, name, avatar_url, key}].
 func users() -> Array:
 	return _users.values()

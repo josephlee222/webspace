@@ -482,7 +482,7 @@ def plot_pane() -> dict:
                  "valign": "center"},
                 {"text": "Crops keep growing while you are away, and come back with you."},
             ], "if": "data.growing"},
-            {"row": [{"button": "Close", "name": "close", "align": "end"}]},
+            {"row": [{"button": "Close", "name": "close", "align": "end", "style": "plain"}]},
         ],
     }
 
@@ -511,7 +511,7 @@ def field_pane() -> dict:
             ], "if": "data.can_claim"},
             {"column": [
                 {"text": "This is your field. It stays yours until you leave the farm."},
-                {"row": [{"button": "Close", "name": "close", "align": "end"}]},
+                {"row": [{"button": "Close", "name": "close", "align": "end", "style": "plain"}]},
             ], "if": "data.mine"},
             {"column": [
                 {"text": "This is {{data.owner}}'s field.", "if": "data.other"},
@@ -524,7 +524,7 @@ def field_pane() -> dict:
                     {"row": [{"icon": "timer", "size": 20},
                              {"text": "You'll get a notice when a field is free."}], "valign": "center", "gap": "sm"},
                 ], "if": "data.all_taken"},
-                {"row": [{"button": "Close", "name": "close", "align": "end"}]},
+                {"row": [{"button": "Close", "name": "close", "align": "end", "style": "plain"}]},
             ], "if": "data.look"},
         ],
     }
@@ -553,7 +553,7 @@ def mabel_pane() -> dict:
             {"column": [
                 {"text": "Plant them on your own plot. You have {{me.coins}} coins."},
                 *seed_rows,
-                {"row": [{"button": "Back", "name": "go", "value": "menu"}, {"button": "Bye", "name": "bye"}],
+                {"row": [{"button": "Back", "name": "go", "value": "menu", "style": "plain"}, {"button": "Bye", "name": "bye"}],
                  "gap": "sm"},
             ], "if": "data.seeds"},
             {"column": [
@@ -562,7 +562,7 @@ def mabel_pane() -> dict:
                 *sell_rows,
                 {"row": [{"button": "Sell all for {{data.total}} coins", "name": "sell_all",
                           "enabled": "data.any_sell"},
-                         {"button": "Back", "name": "go", "value": "menu"}], "gap": "sm"},
+                         {"button": "Back", "name": "go", "value": "menu", "style": "plain"}], "gap": "sm"},
             ], "if": "data.sell"},
         ],
     }

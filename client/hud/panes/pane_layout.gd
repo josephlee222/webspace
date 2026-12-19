@@ -14,6 +14,12 @@ const SURFACE_PAD := &"lg"
 const SURFACES := {"card": &"PaneCard", "accent": &"PaneAccent", "warning": &"PaneWarning"}
 const BADGE_TONES := {"plain": &"muted", "card": &"muted", "accent": &"accent", "warning": &"warn"}
 const BADGE_TONE := &"accent"
+## A button's look from its `style` (v0.3.1): accent (the default) is the
+## main action, plain a secondary one (outlined), warning a risky one.
+const BUTTON_LOOKS := {"plain": &"OutlineButton", "card": &"OutlineButton", "warning": &"OutlineDangerButton"}
+const BUTTON_LOOK := &"AccentButton"
+## Blocks whose `style` is their own look, not a surface behind them.
+const SELF_STYLED := ["badge", "button"]
 const ALIGNS := {
 	"start": Control.SIZE_SHRINK_BEGIN, "center": Control.SIZE_SHRINK_CENTER,
 	"end": Control.SIZE_SHRINK_END, "fill": Control.SIZE_FILL,
@@ -42,6 +48,30 @@ const MIN_SHARE := 0.05
 ## The B.vbox()/hbox() gap for a spacing step (default lg), e.g. &"Cozy".
 static func gap_style(step: String) -> StringName:
 	return UiTokens.GAP_STYLES.get(StringName(step if step != "" else DEFAULT_GAP), &"Loose")
+
+
+## A button's theme variation from its `style` (default AccentButton).
+static func button_look(block: Dictionary) -> StringName:
+	return BUTTON_LOOKS.get(block.get("style", ""), BUTTON_LOOK)
+
+
+## Gives buttons without a `style` their default look (v0.3.1 X4): in a row
+## the first button is the accent one and the buttons after it "plain", so
+## a row such as Buy · Sell · Bye has one main action. Buttons alone on
+## their line stay accent. Walks every row, column and each in `blocks`
+## (a parsed document's, changed in place).
+static func default_button_styles(blocks: Array) -> void:
+	for block: Dictionary in blocks:
+		var kids: Array = block.get("children", [])
+		if block.get("kind", "") == "row":
+			var buttons := 0
+			for child: Dictionary in kids:
+				if child.get("kind", "") != "button":
+					continue
+				if buttons > 0 and String(child.get("style", "")) == "":
+					child["style"] = "plain"
+				buttons += 1
+		default_button_styles(kids)
 
 
 ## A badge's colour from its `style` (default the accent).
@@ -114,10 +144,10 @@ static func place_in_row(child: Dictionary, c: Control, rest: float, valign: Str
 
 
 ## `c` padded, on a surface when the block has a `style` (a badge's style
-## is its colour instead).
+## is its colour, a button's its look).
 static func _surfaced(block: Dictionary, c: Control) -> Control:
 	var pad: PackedStringArray = block.get("pad", PackedStringArray())
-	var surface: StringName = SURFACES.get(block.get("style", ""), &"") if block.kind != "badge" else &""
+	var surface: StringName = SURFACES.get(block.get("style", ""), &"") if not block.kind in SELF_STYLED else &""
 	if surface == &"" and pad.is_empty():
 		return c
 	var out: Control = B.inset(c, Array(pad) if not pad.is_empty() else [SURFACE_PAD])

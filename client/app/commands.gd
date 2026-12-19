@@ -25,6 +25,7 @@ const LIST := {
 	&"shortcuts": ["Keyboard shortcuts", KEY_SLASH, true, false, false],
 	&"new_tab": ["New tab", KEY_T, true, false, false],
 	&"close_tab": ["Close tab", KEY_W, true, false, false],
+	&"tabs": ["Tabs", KEY_NONE, false, false, false],
 	&"next_tab": ["Next tab", KEY_TAB, true, false, false],
 	&"previous_tab": ["Previous tab", KEY_TAB, true, true, false],
 	&"fullscreen": ["Full screen", KEY_F11, false, false, false],

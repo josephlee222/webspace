@@ -426,6 +426,12 @@ func _panels() -> void:
 	action.corner_radius_bottom_left = 0
 	action.corner_radius_bottom_right = 0
 	_panel(&"ActionSheet", action)
+	# The action sheet of a phone held sideways (Overlay.side_when_sideways):
+	# along the right edge, square where it meets the screen.
+	var side_action := _edge(_shadow(_flat(_c(&"sheet"), UiTokens.RADIUS_SHEET, action_pad), UiTokens.SHADOW_SHEET))
+	side_action.corner_radius_top_right = 0
+	side_action.corner_radius_bottom_right = 0
+	_panel(&"SideActionSheet", side_action)
 	# Popover menus on desktop.
 	_panel(&"MenuPanel", _bordered(_shadow(_flat(surf, UiTokens.RADIUS_MD, 6), UiTokens.SHADOW_MENU), _c(&"border")))
 	# Popovers with any content on desktop (v0.2 M7-A): the site panel.

@@ -54,6 +54,7 @@ const STATES := {
 	"space-person-card-owner": [&"space_person_card_owner", PHONE_SPACE, false],
 	"space-menu": [&"space_menu", PHONE_SPACE, true],
 	"space-menu-cutout": [&"space_menu_cutout", PHONE_SPACE, false],
+	"space-menu-tabs": [&"space_menu_tabs", PHONE_SPACE, false],
 	"space-address-cutout": [&"space_address_cutout", PHONE_SPACE, false],
 	"space-site-panel": [&"space_site_panel", PHONE_SPACE, true],
 	"space-site-panel-room": [&"space_site_panel_room", PHONE_SPACE, true],
@@ -528,6 +529,17 @@ func _people(people: Array, open_sheet := true) -> Node:
 func space_menu() -> Node:
 	var main := await _space()
 	main.commands.open_menu()
+	await _frames(6)
+	return main
+
+
+## The menu's Tabs item on a phone (no tab strip there, v0.3.1 X6): the
+## open tabs, the current one checked, then New tab and Close tab.
+func space_menu_tabs() -> Node:
+	var main := await _space()
+	main.tabs.new_tab()
+	await _frames(2)
+	main.commands.run(&"tabs")
 	await _frames(6)
 	return main
 

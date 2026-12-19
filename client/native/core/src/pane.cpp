@@ -357,6 +357,12 @@ struct Reader {
         }
         const std::string kw = w + "." + to_string(b.kind);
         layout(o, w, b);
+        if (yyjson_val* v = yyjson_obj_get(o, "pin")) {
+            if (depth == 1)
+                b.pin = word(v, w + ".pin", kPanePins);
+            else
+                problem(w + ".pin is for the document's own blocks, not ones inside a row, column or each (ignored)");
+        }
         switch (b.kind) {
             case PaneBlockKind::Heading:
             case PaneBlockKind::Text:

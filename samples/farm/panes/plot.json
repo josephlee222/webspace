@@ -146,7 +146,8 @@
         {
           "button": "Close",
           "name": "close",
-          "align": "end"
+          "align": "end",
+          "style": "plain"
         }
       ]
     }

@@ -103,3 +103,20 @@ func TestPaneTexture(t *testing.T) {
 		}
 	}
 }
+
+func TestPanePinIsForTheDocumentsOwnBlocks(t *testing.T) {
+	_, problems := CheckPaneDocument([]byte(`{"format": "webspace-pane/1", "blocks": [{"text": "Pick"},
+	  {"row": [{"button": "Back", "name": "back"}, {"button": "Bye", "name": "bye", "style": "plain"}], "pin": "bottom"}]}`))
+	if len(problems) > 0 {
+		t.Fatalf("problems: %v", problems)
+	}
+	for _, c := range []struct{ doc, want string }{
+		{`{"row": [{"button": "Back", "name": "back", "pin": "bottom"}]}`, "blocks[0].row[0].pin is for the document's own blocks"},
+		{`{"button": "Bye", "name": "bye", "pin": "top"}`, "blocks[0].pin must be one of bottom"},
+	} {
+		_, problems := CheckPaneDocument([]byte(`{"format": "webspace-pane/1", "blocks": [` + c.doc + `]}`))
+		if !strings.Contains(strings.Join(problems, "\n"), c.want) {
+			t.Errorf("%s: want %q in %v", c.doc, c.want, problems)
+		}
+	}
+}

@@ -334,6 +334,7 @@ godot::Array pane_blocks(const std::vector<core::PaneBlock>& blocks) {
         d["valign"] = to_godot(b.valign);
         d["if"] = to_godot(b.when);
         d["enabled"] = to_godot(b.enabled);
+        d["pin"] = to_godot(b.pin);
         out.append(d);
     }
     return out;

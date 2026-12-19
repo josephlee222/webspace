@@ -8,12 +8,18 @@ extends Sheet
 ## render() fills it from a ChatModel. On phones it is only as tall as its
 ## rows and no wider than BOTTOM_SHEET_MAX, so the world stays in view
 ## (v0.2 device check: a bottom sheet of 60% hid half the space).
+## You come first, then the nearest: while it is open the order is checked
+## every REORDER_S (ChatModel.reorder_people), and the rows are rebuilt only
+## when it changes.
 
 ## Muted and blocked rows are drawn at this opacity.
 const DIM := 0.55
+## How often the open sheet puts the nearest people first again.
+const REORDER_S := 1.0
 
 var list: VBoxContainer
 var model: ChatModel
+var _reorder: Timer
 
 
 func _init() -> void:
@@ -26,6 +32,17 @@ func _init() -> void:
 	ScrollFade.attach(scroll)  # more people below the sheet's edge
 	fit_to = list
 	bottom_max_width = UiTokens.BOTTOM_SHEET_MAX
+	_reorder = B.named(Timer.new(), "Reorder")
+	_reorder.wait_time = REORDER_S
+	_reorder.timeout.connect(func() -> void:
+		if model:
+			model.reorder_people())
+	add_child(_reorder)
+	visibility_changed.connect(func() -> void:
+		if visible:
+			_reorder.start()
+		else:
+			_reorder.stop())
 
 
 func render(chat: ChatModel) -> void:

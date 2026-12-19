@@ -111,7 +111,7 @@ func test_phone_menu_is_an_action_sheet_headed_by_the_space() -> void:
 	var m := MenuModel.new()
 	m.touch = true
 	m.can_quit = false
-	assert_eq(_ids(m), [&"share", &"bookmark", &"people", &"settings", &"home"] as Array[StringName])
+	assert_eq(_ids(m), [&"share", &"bookmark", &"people", &"history", &"tabs", &"settings", &"home"] as Array[StringName])
 	for item: Dictionary in m.items():
 		assert_eq(item.get("shortcut", ""), "", "no shortcuts on touch")
 	m.bookmarked = true
@@ -131,7 +131,40 @@ func test_phone_menu_is_an_action_sheet_headed_by_the_space() -> void:
 	assert_eq(menu.menu.header_title.text, "Plaza")
 	assert_eq(menu.menu.header_subtitle.text, "webspace.cat2.link")
 	assert_null(menu.button(&"shortcuts"), "no shortcuts sheet on phones")
+	# v0.3.1 X6: held sideways it runs down the right edge in two columns,
+	# Leave along the bottom, with a close button in the header.
+	var mn := menu.menu
+	assert_true(mn.side, "a side panel on a sideways phone")
+	assert_eq(mn.panel.theme_type_variation, &"SideActionSheet")
+	assert_true(mn.header_close.visible, "a close button in the header")
+	assert_eq(mn.list.ids(), [&"share", &"people", &"tabs"] as Array[StringName], "left column, row by row")
+	assert_eq(mn.list_right.ids(), [&"bookmark", &"history", &"settings"] as Array[StringName], "right column")
+	assert_eq(mn.footer_list.ids()[0], &"home", "the last group (Leave, Quit on desktop) along the bottom")
+	assert_almost_eq(mn.panel.get_rect().end.x, 844.0 + mn.edge_inset.insets.z, 1.0, "flush with the right edge")
+	assert_almost_eq(mn.panel.size.y, 390.0 + mn.edge_inset.insets.y + mn.edge_inset.insets.w, 1.0, "full height")
+	assert_true(mn.item(&"home").get_global_rect().end.y <= 390.0 + 0.5, "Leave is on the screen")
+	assert_eq(mn.list.item(&"share").get_global_rect().position.y, mn.list_right.item(&"bookmark").get_global_rect().position.y,
+		"the columns' rows line up")
+	mn.header_close.pressed.emit()
+	await wait_process_frames(1)
+	assert_false(Router.is_open(&"menu"), "the close button closes it")
 	Router.reset()
+
+
+func test_tabs_page_lists_the_open_tabs() -> void:
+	var m := MenuModel.new()
+	m.touch = true
+	m.page = &"tabs"
+	m.tab_list = [{title = "Plaza", current = false}, {title = "Farm", current = true}]
+	assert_eq(_ids(m), [&"tab:0", &"tab:1", &"new_tab", &"close_tab"] as Array[StringName])
+	var items := m.items()
+	assert_true(items[1].checked, "the current tab has the check mark")
+	assert_true(items[0].data, "tab titles are data")
+	assert_eq(MenuModel.tab_index(&"tab:1"), 1)
+	assert_eq(MenuModel.tab_index(&"history"), -1)
+	var menu := Menu.make(items, "Tabs")
+	assert_eq(menu.item(&"tab:1").auto_translate_mode, Node.AUTO_TRANSLATE_MODE_DISABLED, "titles shown as they are")
+	menu.free()
 
 
 func test_ctrl_slash_opens_the_shortcuts_sheet_from_the_tables() -> void:
@@ -206,3 +239,20 @@ func test_desktop_chat_is_a_docked_bar_with_an_enter_keycap() -> void:
 	await wait_process_frames(2)
 	assert_false(chat.log_view.docked, "touch keeps the discs")
 	assert_true(chat.chat_button.visible)
+
+
+func test_the_tabs_item_lists_tabs_and_a_pick_switches() -> void:
+	var main := await _space(Vector2i(844, 390))
+	main.tabs.new_tab()
+	await wait_process_frames(1)
+	assert_eq(main.tabs.current, 1)
+	main.commands.run(&"tabs")
+	await wait_process_frames(2)
+	assert_true(Router.is_open(&"menu"), "Tabs opens the tab list")
+	var screen := Router.screen(&"menu") as MenuScreen
+	assert_eq(screen.menu.header_title.text, "Tabs")
+	assert_true(screen.menu.list.is_checked(&"tab:1"), "the new tab is the current one")
+	screen.button(&"tab:0").pressed.emit()
+	await wait_process_frames(1)
+	assert_eq(main.tabs.current, 0, "a pick switches to that tab")
+	assert_false(Router.is_open(&"menu"), "and closes the list")

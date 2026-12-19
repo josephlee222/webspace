@@ -104,6 +104,11 @@ func _ready() -> void:
 	queue_arrange()
 
 
+## No bar once the HUD is gone (a closed app, tests): panels use the top.
+func _exit_tree() -> void:
+	UiStack.top_clearance = 0.0
+
+
 ## The container of `slot` (tests and callers that need its rect).
 func slot(s: Slot) -> Control:
 	return _slots[s]
@@ -267,6 +272,10 @@ func _arrange() -> void:
 	top.size = Vector2(maxf(w - 2.0 * m - end_w, 0.0), top_h)
 
 	var below := y0 + top_h + gap
+	# Side panels open under the bar (the band's bottom edge, or the
+	# phone's floating row), never over it.
+	var bar_bottom := (top_inset + top_h + 2.0 * gap) if band else (y0 + top_h)
+	UiStack.top_clearance = bar_bottom if _shows_any(top) and is_visible_in_tree() else top_inset
 	# The banner gets a set width (the screen, up to BANNER_MAX_W) and is as
 	# tall as its text needs at that width. Sizing it by its minimum width
 	# instead let a wrapping message shrink it to one word per line.

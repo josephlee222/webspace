@@ -63,6 +63,10 @@ const SOUND_MASTER := "webspace/sound_master"
 const SOUND_SPACE := "webspace/sound_space"
 const SOUND_INTERFACE := "webspace/sound_interface"
 const MUTE_IN_BACKGROUND := "webspace/mute_in_background"
+## The start page's welcome card was answered (Done or Skip, v0.3 M15.14).
+const WELCOMED := "webspace/welcomed"
+## The one-time "back up your identity" nudge was shown (M15.14).
+const BACKUP_NUDGED := "webspace/backup_nudged"
 
 ## Key -> default, from SettingsSchema (one place for defaults).
 # gdlint:ignore = class-variable-name

@@ -160,6 +160,11 @@ public:
     // session: others' "sha256:<hex>" avatars are at avatars_url() + hex.
     const std::string& avatars_url() const { return avatars_url_; }
     AvatarShare avatar_share() const { return avatar_share_; }
+    // The last session's room token, for the server's in-room HTTP calls
+    // (reports and moderation, v0.3 M15-C); "" before the first session.
+    const std::string& session_token() const;
+    // The last session said this space saves data for you ("saves").
+    bool space_saves() const { return space_saves_; }
     // Why the avatar was not shared (Refused / Failed).
     const std::string& avatar_share_message() const { return avatar_share_message_; }
     // The protocol version this client speaks (proto ProtocolVersion::Current).
@@ -216,6 +221,7 @@ private:
     RoomStats stats_;
     int64_t last_snapshot_us_ = -1;
     std::string avatars_url_;
+    bool space_saves_ = false;
     std::string hello_avatar_;  // what the Hello says
     AvatarShare avatar_share_ = AvatarShare::None;
     std::string avatar_share_message_;

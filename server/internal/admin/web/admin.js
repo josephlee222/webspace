@@ -77,6 +77,7 @@ function renderStatus(st) {
   $("user-count").textContent = st.users;
   $("sent").textContent = bytes(st.snapshot_bytes);
   $("heap").textContent = bytes(st.heap_bytes);
+  $("report-count").textContent = st.open_reports;
   const body = $("spaces").tBodies[0];
   body.replaceChildren(...st.spaces.map((s) =>
     el("tr", null, el("td", null, s.path), el("td", null, s.dir), el("td", null, s.auth), el("td", null, String(s.max_users)))));
@@ -108,6 +109,46 @@ function renderBans(bans) {
         el("button", { type: "button", onclick: () => act(() => post("unban", { key: b.key }), "Ban lifted") }, "Lift")));
   }));
 }
+
+// Reports (v0.3): newest first, open ones unless "Show resolved"; each with
+// the room's last chat lines, Resolve and a one-day ban of the reported key.
+let reportsSeen = -1;
+
+function renderReports(ans) {
+  if (!ans.on) {
+    $("reports-info").textContent = "Reports are off ([reports] enabled = false in wsd.toml).";
+    $("reports-empty").hidden = true;
+    $("reports").replaceChildren();
+    return;
+  }
+  const list = ans.reports.filter((r) => $("reports-all").checked || !r.resolved);
+  $("reports-empty").hidden = list.length > 0;
+  $("reports").replaceChildren(...list.map((r) => {
+    const chat = el("details", null, el("summary", { class: "muted small" }, r.chat.length + " chat lines"),
+      el("table", { class: "chat" }, el("tbody", null, ...r.chat.map((c) => el("tr", { class: c.key === r.target ? "picked" : "" },
+        el("td", { class: "muted small" }, new Date(c.at).toLocaleTimeString()),
+        el("td", { class: "name" }, c.name || "(no name)"),
+        el("td", null, c.text))))));
+    const who = r.target_name || "(left before the report)";
+    return el("div", { class: "room" + (r.resolved ? " resolved" : "") },
+      el("div", { class: "row head" },
+        el("h3", null, who + " ", el("span", { class: "badge" }, r.reason), r.resolved ? el("span", { class: "badge muted" }, "resolved") : ""),
+        el("span", { class: "grow" }),
+        el("button", { type: "button", onclick: () => act(() => post("reports/resolve", { id: r.id, done: !r.resolved }), r.resolved ? "Opened again" : "Resolved") }, r.resolved ? "Reopen" : "Resolve"),
+        el("button", { type: "button", class: "danger", onclick: () => act(() => post("ban", { key: r.target, minutes: 1440 }), "Banned " + who + " for 1 day") }, "Ban 1 day")),
+      el("p", { class: "muted small" }, r.space + " #" + r.instance + " · " + new Date(r.at).toLocaleString()),
+      r.note ? el("p", null, r.note) : "",
+      el("p", { class: "key small" }, "Reported: " + r.target),
+      el("p", { class: "key small" }, "By: " + r.reporter),
+      chat);
+  }));
+}
+
+async function refreshReports() {
+  renderReports(await get("reports"));
+}
+
+$("reports-all").addEventListener("change", () => refreshReports().catch((e) => toast(e.message, true)));
 
 // Saved data (v0.3): spaces by size, one space's room values, player
 // search, edits, resets, export and import. Polled less often than rooms:
@@ -282,6 +323,10 @@ async function refresh() {
     renderStatus(st);
     renderRooms(rooms);
     renderBans(bans);
+    if (pollCount % SAVED_EVERY === 0 || st.open_reports !== reportsSeen) {
+      reportsSeen = st.open_reports;
+      await refreshReports();
+    }
     if (pollCount++ % SAVED_EVERY === 0) await refreshSaved();
   } catch (e) {
     toast(e.message, true);

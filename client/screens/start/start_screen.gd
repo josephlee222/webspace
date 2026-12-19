@@ -3,7 +3,8 @@ extends Screen
 ## The page shown at launch and from Home (plan M6.10; a Screen since S3):
 ## an address field with suggestions, Bookmarks, Recent (the last 12
 ## spaces) and a card for the bundled sample, which works offline. It is
-## also the new-tab page.
+## also the new-tab page. On first launch a WelcomeCard asks for a name and
+## an avatar.
 ##
 ## It only asks to open things (StartModel's signals); main does the
 ## opening, and turns the 3D world off while this shows. Route "start" sits
@@ -43,6 +44,8 @@ var continue_caption: Label
 var continue_open: Button
 var _continue_address := ""
 var sample_button: Button
+## First launch: a name and an avatar (v0.3 M15.14).
+var welcome: WelcomeCard
 ## The open card menu (a popover or action sheet), if any.
 var menu: Menu
 var _column: VBoxContainer
@@ -86,7 +89,8 @@ func build() -> void:
 	sample_button.custom_minimum_size.y = Ui.dp(SAMPLE_DP)
 
 	_build_continue()
-	_column = B.vbox(&"", [head, address, continue_card, bookmarks_box, recent_box, sample_button])
+	welcome = WelcomeCard.new(model)
+	_column = B.vbox(&"", [head, welcome, address, continue_card, bookmarks_box, recent_box, sample_button])
 	# One centred column, as wide as a page gets (D1), padded top and bottom.
 	_inset = B.inset(B.column(_column, &"page"), [&"p40", &"none"])
 	page = B.named(B.card(B.scroll(_inset), &"Page"), "Page")
@@ -154,6 +158,7 @@ func _section_head(title: String, trailing: Control = null) -> HBoxContainer:
 ## bookmarks and 12 history entries become nodes, whatever the history size.
 func refresh() -> void:
 	ensure_built()
+	welcome.render()
 	for box: Node in [bookmarks_flow, recent_grid]:
 		for c in box.get_children():
 			box.remove_child(c)

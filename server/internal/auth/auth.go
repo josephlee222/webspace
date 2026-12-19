@@ -104,6 +104,9 @@ type Service struct {
 	// (internal/avatars); verify answers carry it as "avatars" so apps
 	// know they can upload theirs and fetch others'.
 	Avatars string
+	// Saves, when set, reports whether a space keeps data for each visitor;
+	// verify answers then carry "saves": true (apps nudge a backup).
+	Saves func(space string) bool
 	// TrustProxy takes the client address from X-Forwarded-For.
 	TrustProxy bool
 	// PerAddress is the per-address limit (package comment); set before
@@ -143,6 +146,14 @@ func (s *Service) perAddress() int {
 // Verify checks a session token and returns its claims.
 func (s *Service) Verify(token string) (Claims, error) {
 	return s.sign.verify(token, s.now())
+}
+
+// VerifyWithGrace is Verify for calls made from inside a room (reports,
+// moderation): a token up to grace past its expiry still proves who signed
+// in, because the caller also checks that the key is seated in a room now.
+// Rooms outlive the token's hour; the socket needs a fresh one.
+func (s *Service) VerifyWithGrace(token string, grace time.Duration) (Claims, error) {
+	return s.sign.verify(token, s.now().Add(-grace))
 }
 
 // Issue makes a token directly, without the challenge. For tests and tools
@@ -301,6 +312,9 @@ func (s *Service) handleVerify(w http.ResponseWriter, r *http.Request) {
 	}
 	if s.Avatars != "" {
 		answer["avatars"] = s.Avatars
+	}
+	if s.Saves != nil && s.Saves(p.space) {
+		answer["saves"] = true
 	}
 	writeJSON(w, http.StatusOK, answer)
 }

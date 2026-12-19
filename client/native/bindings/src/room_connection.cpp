@@ -239,7 +239,9 @@ void RoomConnection::_bind_methods() {
     ClassDB::bind_method(D_METHOD("stop"), &RoomConnection::stop);
     ClassDB::bind_method(D_METHOD("set_avatar_file", "path", "sha256"), &RoomConnection::set_avatar_file);
     ClassDB::bind_method(D_METHOD("get_avatars_url"), &RoomConnection::get_avatars_url);
+    ClassDB::bind_method(D_METHOD("get_space_saves"), &RoomConnection::get_space_saves);
     ClassDB::bind_method(D_METHOD("get_avatar_share"), &RoomConnection::get_avatar_share);
+    ClassDB::bind_method(D_METHOD("get_session_token"), &RoomConnection::get_session_token);
     ClassDB::bind_method(D_METHOD("is_running"), &RoomConnection::is_running);
     ClassDB::bind_method(D_METHOD("set_local_pose", "position", "velocity", "rotation", "anim", "flags"),
                          &RoomConnection::set_local_pose);
@@ -304,6 +306,7 @@ bool RoomConnection::start(const String& session_url, const String& space_path, 
         stats_ = {};
         key_ = client_->public_key();
         avatars_url_.clear();
+        space_saves_ = false;
         avatar_share_ = core::AvatarShare::None;
         avatar_share_message_.clear();
     }
@@ -324,6 +327,16 @@ void RoomConnection::set_avatar_file(const String& path, const String& sha256) {
 godot::String RoomConnection::get_avatars_url() const {
     std::lock_guard lock(mu_);
     return to_godot(avatars_url_);
+}
+
+bool RoomConnection::get_space_saves() const {
+    std::lock_guard lock(mu_);
+    return space_saves_;
+}
+
+godot::String RoomConnection::get_session_token() const {
+    std::lock_guard lock(mu_);
+    return to_godot(token_);
 }
 
 godot::Dictionary RoomConnection::get_avatar_share() const {
@@ -392,6 +405,8 @@ void RoomConnection::run() {
             room_protocol_ = client_->room_protocol();
             stats_ = client_->stats();
             if (avatars_url_ != client_->avatars_url()) avatars_url_ = client_->avatars_url();
+            if (token_ != client_->session_token()) token_ = client_->session_token();
+            space_saves_ = client_->space_saves();
             avatar_share_ = client_->avatar_share();
             if (avatar_share_message_ != client_->avatar_share_message()) {
                 avatar_share_message_ = client_->avatar_share_message();

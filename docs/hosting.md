@@ -243,6 +243,30 @@ In the Docker image the writable folder is `/data`: set `path = "/data/logic.db"
 
 Before you deploy changed rules, `wsd validate --saved logic.db --as /farm samples/farm` says what they will do to the data already saved: values whose kind changed reset to their start values, and `saved_renames` moves data to new names. It needs a copy of the file, since a running wsd keeps it locked.
 
+## Roles and reports
+
+People find each other's tag and person card by tapping a name, a people row or an avatar. On that card everyone can **Mute** and **Block** (both stay on their device) and **Report**. To give someone more say, put their public key in `wsd.toml`:
+
+```toml
+[roles]
+owner = ["<key>"]
+moderator = ["<key>", "<key>"]
+```
+
+Moderators can **Kick** a visitor out of a room and **Mute in this space** (nobody gets their chat until unmuted or the room closes); owners can do the same to moderators. Roles show as a chip on name tags, chat lines and people rows. The file is reloaded live, like the space list.
+
+Reports are on by default: each holds the reason, an optional note and the room's last 20 chat lines, and appears in the admin page's **Reports** list, where you can mark it done. `[reports]` sets `enabled`, `per_hour` (per reporter, default 5) and `file` (JSON lines next to `wsd.toml`; the newest 500 are kept). A reporter's name never reaches the reported person.
+
+The app calls these with its room token, which wsd still accepts for 24 hours after it expires as long as the person is in a room of that space:
+
+```
+GET  /api/roles      {"owner": [keys], "moderator": [keys]}
+POST /api/moderate   {"action": "kick" | "mute" | "unmute", "key": target}
+POST /api/report     {"key": target, "reason": "spam" | "harassment" | "inappropriate" | "cheating" | "other", "note": "..."}
+```
+
+Errors are `{"error", "message"}` with `unauthorized`, `forbidden` (your role does not outrank theirs), `not_found` (not in your room), `rate_limited` (30 moderator actions a minute) or `reports_off`.
+
 ## Space logic
 
 A space with logic ([logic.md](logic.md)) keeps its rules, private variables and data files in a `logic/` folder inside the space folder. wsd never serves that folder, whatever the spelling of the request (`/plaza/logic/rules.json`, `/plaza/LOGIC/...`, `/plaza/logic./...` all answer 404), so a reverse proxy needs no extra rule. Do not copy `logic/` to a separate static host or CDN in front of wsd: that would publish the answers. `wsd validate` checks the logic files with the rest of the space. Logic needs wsd 0.2 or newer: wsd 0.1 serves `logic/` like any other folder ([compatibility.md](compatibility.md#spaces-with-logic-need-wsd-02)).

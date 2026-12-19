@@ -3,8 +3,10 @@ extends RefCounted
 ## Makes the label for one chat line (ChatModel's line Dictionaries), the
 ## same way over the world (outlined, smaller on phones, cut short) and in
 ## the history panel. A person's line has the name bold in their colour
-## (PersonChip's colour, lightened on dark backgrounds), then the text;
-## BBCode in names and text is shown as typed.
+## (PersonChip's colour, lightened on dark backgrounds), then their role on
+## this server when they have one (v0.3 M15.9), then the text; BBCode in
+## names and text is shown as typed. In the history a name is a link that
+## opens the person card (meta is the sender's key).
 
 ## Over-world lines on phones are cut to this many characters; the history
 ## has them whole.
@@ -12,14 +14,15 @@ const WORLD_CHARS_COMPACT := 90
 
 
 ## The label for `line`; `over_world` for the outlined lines over the 3D
-## view, `compact` for the phone's smaller, shorter ones.
-static func make(line: Dictionary, over_world: bool, compact := false) -> Control:
+## view, `compact` for the phone's smaller, shorter ones; `on_name` (in the
+## history) makes the name a link: it is called with the sender's key.
+static func make(line: Dictionary, over_world: bool, compact := false, on_name := Callable()) -> Control:
 	if line.get("space", false):
 		return space(line.who, line.text, over_world, WORLD_CHARS_COMPACT if over_world and compact else 0, compact)
 	if line.who == "":
 		return Text.wrapped(line.text, &"OutlinedNoteLabel" if over_world else &"LinkLabel")
 	var l := person(line.who, line.text, line.key, over_world, line.mention,
-		WORLD_CHARS_COMPACT if over_world and compact else 0)
+		WORLD_CHARS_COMPACT if over_world and compact else 0, str(line.get("role", "")), on_name)
 	if over_world:
 		l.theme_type_variation = world_style(compact)
 	return l
@@ -30,8 +33,25 @@ static func world_style(compact: bool) -> StringName:
 	return &"OutlinedSmallRichText" if compact else &"OutlinedRichText"
 
 
+## A role's word, translated: "Owner", "Moderator" or "".
+static func role_text(role: String) -> String:
+	match role:
+		"owner":
+			return TranslationServer.translate("Owner")
+		"moderator":
+			return TranslationServer.translate("Moderator")
+	return ""
+
+
+## A role's colour (the role chips use the same tones: warn, accent).
+static func role_color(role: String, light: bool) -> Color:
+	var c := Ui.color(&"warn") if role == "owner" else Ui.color(&"accent")
+	return c.lightened(0.3) if light else c
+
+
 ## One person's line.
-static func person(who: String, text: String, key: String, over_world: bool, mention := false, max_chars := 0) -> RichTextLabel:
+static func person(who: String, text: String, key: String, over_world: bool, mention := false, max_chars := 0,
+		role := "", on_name := Callable()) -> RichTextLabel:
 	var l := RichTextLabel.new()
 	l.bbcode_enabled = true
 	l.fit_content = true
@@ -49,8 +69,18 @@ static func person(who: String, text: String, key: String, over_world: bool, men
 	var body := _escape(shown)
 	if mention:
 		body = "[b]%s[/b]" % body
-	l.text = "[b][color=#%s]%s[/color][/b]: %s" % [c.to_html(false), _escape(who), body]
-	l.set_meta(&"plain", "%s: %s" % [who, text])
+	var name_part := "[b][color=#%s]%s[/color][/b]" % [c.to_html(false), _escape(who)]
+	if on_name.is_valid() and key != "":
+		name_part = "[url=%s]%s[/url]" % [key.uri_encode(), name_part]
+		l.meta_underlined = false
+		l.mouse_filter = Control.MOUSE_FILTER_PASS  # still scrolls the history
+		l.meta_clicked.connect(func(meta: Variant) -> void: on_name.call(str(meta).uri_decode()))
+	var tag := role_text(role)
+	if tag != "":
+		var light := over_world or Ui.color(&"text").get_luminance() > 0.5
+		name_part += " [color=#%s]%s[/color]" % [role_color(role, light).to_html(false), _escape(tag)]
+	l.text = "%s: %s" % [name_part, body]
+	l.set_meta(&"plain", "%s: %s" % [who + (" · " + tag if tag != "" else ""), text])
 	return l
 
 

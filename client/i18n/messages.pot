@@ -96,7 +96,7 @@ msgstr ""
 msgid "A .wsid file and its password"
 msgstr ""
 
-#: screens/settings/identity_card.gd:50
+#: screens/settings/identity_card.gd:57
 msgid "A different tag on each server"
 msgstr ""
 
@@ -108,11 +108,11 @@ msgstr ""
 msgid "A space may tint buttons and links with its own colour."
 msgstr ""
 
-#: app/settings_schema.gd:121
+#: app/settings_schema.gd:123
 msgid "A wsd server with crash reports turned on. Reports hold the app version, device model and the end of the app's log."
 msgstr ""
 
-#: app/settings_schema.gd:36 app/settings_schema.gd:112 app/settings_schema.gd:113 app/settings_schema.gd:117
+#: app/settings_schema.gd:36 app/settings_schema.gd:114 app/settings_schema.gd:115 app/settings_schema.gd:119
 msgid "About"
 msgstr ""
 
@@ -120,7 +120,7 @@ msgstr ""
 msgid "About this avatar"
 msgstr ""
 
-#: screens/address/address_screen.gd:54 screens/site/site_screen.gd:52 screens/site/site_screen.gd:55 screens/start/start_screen.gd:67
+#: screens/address/address_screen.gd:54 screens/site/site_screen.gd:52 screens/site/site_screen.gd:55 screens/start/start_screen.gd:70
 msgid "Address"
 msgstr ""
 
@@ -149,7 +149,11 @@ msgstr ""
 msgid "Another server"
 msgstr ""
 
-#: app/settings_schema.gd:112 app/settings_schema.gd:113
+#: hud/chat/person_card.gd:167
+msgid "Anything else the host should know (optional)"
+msgstr ""
+
+#: app/settings_schema.gd:114 app/settings_schema.gd:115
 msgid "App"
 msgstr ""
 
@@ -161,7 +165,7 @@ msgstr ""
 msgid "Apr"
 msgstr ""
 
-#: app/settings_schema.gd:108
+#: app/settings_schema.gd:110
 msgid "Ask before large downloads"
 msgstr ""
 
@@ -206,24 +210,37 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: screens/identity/identity_screen.gd:55 screens/identity/identity_screen.gd:107 screens/settings/identity_card.gd:34 screens/settings/identity_card.gd:57
+#: app/app_backup_nudge.gd:28 screens/identity/identity_screen.gd:55 screens/identity/identity_screen.gd:107 screens/settings/identity_card.gd:37
 msgid "Back up"
 msgstr ""
 
-#: screens/settings/identity_card.gd:57
+#: screens/settings/identity_card.gd:64
 msgid "Back up again"
 msgstr ""
 
-#: screens/settings/identity_card.gd:56
+#: screens/settings/identity_card.gd:63
 msgid "Backed up to a file"
 msgstr ""
 
-#: screens/settings/identity_card.gd:56
+#: screens/settings/identity_card.gd:63
 msgid "Backed up with a recovery phrase"
 msgstr ""
 
 #: screens/identity/identity_steps.gd:96
 msgid "Backup file saved"
+msgstr ""
+
+#: hud/chat/person_card.gd:58 hud/chat/person_card.gd:108 hud/chat/person_card.gd:142
+msgid "Block"
+msgstr ""
+
+#: hud/chat/person_card.gd:140
+#, c-format
+msgid "Block %s?"
+msgstr ""
+
+#: hud/chat/people_sheet.gd:47
+msgid "Blocked"
 msgstr ""
 
 #: screens/avatar_import/avatar_import_model.gd:16
@@ -238,7 +255,7 @@ msgstr ""
 msgid "Bookmark added"
 msgstr ""
 
-#: screens/start/start_screen.gd:280 hud/browser_shell.gd:122
+#: screens/start/start_screen.gd:285 hud/browser_shell.gd:122
 msgid "Bookmark removed"
 msgstr ""
 
@@ -246,7 +263,7 @@ msgstr ""
 msgid "Bookmark this space"
 msgstr ""
 
-#: screens/start/start_screen.gd:73
+#: screens/start/start_screen.gd:76
 msgid "Bookmarks"
 msgstr ""
 
@@ -270,7 +287,7 @@ msgstr ""
 msgid "Can't reach the server"
 msgstr ""
 
-#: screens/start/start_screen.gd:290 ui/kit/dialog.gd:45
+#: screens/start/start_screen.gd:295 hud/chat/person_card.gd:169 ui/kit/dialog.gd:45
 msgid "Cancel"
 msgstr ""
 
@@ -288,11 +305,11 @@ msgstr ""
 msgid "Change the keys and buttons"
 msgstr ""
 
-#: app/settings_schema.gd:60 hud/chat/chat_history.gd:31 input/input_remap.gd:30
+#: app/settings_schema.gd:60 hud/chat/chat_history.gd:33 input/input_remap.gd:30
 msgid "Chat"
 msgstr ""
 
-#: hud/chat/chat_panel.gd:286
+#: hud/chat/chat_panel.gd:291
 msgid "Chat (Enter)"
 msgstr ""
 
@@ -300,12 +317,16 @@ msgstr ""
 msgid "Chat history"
 msgstr ""
 
-#: hud/chat/chat_composer.gd:46 hud/chat/chat_history.gd:43 hud/chat/chat_log.gd:56
+#: hud/chat/chat_composer.gd:46 hud/chat/chat_history.gd:45 hud/chat/chat_log.gd:56
 msgid "Chat message"
 msgstr ""
 
 #: app/settings_schema.gd:61
 msgid "Chat over the world"
+msgstr ""
+
+#: hud/chat/person_card.gd:16
+msgid "Cheating"
 msgstr ""
 
 #: screens/error/error_model.gd:132
@@ -378,7 +399,7 @@ msgstr ""
 msgid "Close %s"
 msgstr ""
 
-#: hud/chat/chat_composer.gd:54 hud/chat/chat_history.gd:33
+#: hud/chat/chat_composer.gd:54 hud/chat/chat_history.gd:35
 msgid "Close chat"
 msgstr ""
 
@@ -415,11 +436,11 @@ msgstr ""
 msgid "Connection lost · reconnecting…"
 msgstr ""
 
-#: screens/start/start_screen.gd:323
+#: screens/start/start_screen.gd:328
 msgid "Continue"
 msgstr ""
 
-#: screens/start/start_screen.gd:117 screens/start/start_screen.gd:323
+#: screens/start/start_screen.gd:121 screens/start/start_screen.gd:328
 msgid "Continue where you left off"
 msgstr ""
 
@@ -447,7 +468,11 @@ msgstr ""
 msgid "Couldn't open this space"
 msgstr ""
 
-#: app/settings_schema.gd:117 app/settings_schema.gd:119
+#: hud/chat/person_card.gd:236
+msgid "Couldn't reach the server. Try again."
+msgstr ""
+
+#: app/settings_schema.gd:119 app/settings_schema.gd:121
 msgid "Crash reports"
 msgstr ""
 
@@ -483,7 +508,7 @@ msgstr ""
 msgid "Details copied"
 msgstr ""
 
-#: app/settings_schema.gd:113
+#: app/settings_schema.gd:115
 msgid "Developer tools"
 msgstr ""
 
@@ -499,7 +524,7 @@ msgstr ""
 msgid "Display name"
 msgstr ""
 
-#: screens/identity/identity_steps.gd:30 screens/identity/identity_steps.gd:71
+#: screens/identity/identity_steps.gd:30 screens/identity/identity_steps.gd:71 screens/start/welcome_card.gd:28
 msgid "Done"
 msgstr ""
 
@@ -528,7 +553,7 @@ msgstr ""
 msgid "Downloaded spaces cleared"
 msgstr ""
 
-#: app/settings_schema.gd:106 app/settings_schema.gd:107
+#: app/settings_schema.gd:108 app/settings_schema.gd:109
 msgid "Downloads"
 msgstr ""
 
@@ -584,7 +609,7 @@ msgstr ""
 msgid "Explore alone"
 msgstr ""
 
-#: app/settings_schema.gd:114
+#: app/settings_schema.gd:116
 msgid "F3 or a three-finger tap cycles the debug panel: network, space and tools tabs."
 msgstr ""
 
@@ -612,16 +637,16 @@ msgstr ""
 msgid "Fits phones"
 msgstr ""
 
-#: screens/settings/identity_card.gd:67 screens/settings/identity_card.gd:76
+#: screens/settings/identity_card.gd:74 screens/settings/identity_card.gd:101
 msgid "Forget"
 msgstr ""
 
-#: screens/settings/identity_card.gd:68
+#: screens/settings/identity_card.gd:75
 #, c-format
 msgid "Forget %s"
 msgstr ""
 
-#: screens/settings/identity_card.gd:74
+#: screens/settings/identity_card.gd:99
 #, c-format
 msgid "Forget your identity on %s?"
 msgstr ""
@@ -696,12 +721,16 @@ msgstr ""
 msgid "Graphics quality"
 msgstr ""
 
-#: app/settings_schema.gd:41
+#: app/settings_schema.gd:41 screens/start/welcome_card.gd:23
 msgid "Guest"
 msgstr ""
 
 #: app/settings_schema.gd:82
 msgid "Haptics"
+msgstr ""
+
+#: hud/chat/person_card.gd:14
+msgid "Harassment or bullying"
 msgstr ""
 
 #: ui/kit/text_field.gd:242
@@ -716,7 +745,7 @@ msgstr ""
 msgid "High contrast"
 msgstr ""
 
-#: app/commands.gd:19 app/settings_schema.gd:110 screens/history/history_screen.gd:33 screens/settings/setting_custom_rows.gd:74
+#: app/commands.gd:19 app/settings_schema.gd:112 screens/history/history_screen.gd:33 screens/settings/setting_custom_rows.gd:74
 msgid "History"
 msgstr ""
 
@@ -732,7 +761,7 @@ msgstr ""
 msgid "I wrote them down"
 msgstr ""
 
-#: app/settings_schema.gd:34 app/settings_schema.gd:101 app/settings_schema.gd:102 screens/identity/identity_screen.gd:55
+#: app/settings_schema.gd:34 app/settings_schema.gd:103 app/settings_schema.gd:104 screens/identity/identity_screen.gd:55
 msgid "Identity"
 msgstr ""
 
@@ -750,6 +779,10 @@ msgstr ""
 
 #: screens/avatar_import/avatar_import_screen.gd:148
 msgid "Importing…"
+msgstr ""
+
+#: hud/chat/person_card.gd:15
+msgid "Inappropriate name, avatar or chat"
 msgstr ""
 
 #: screens/settings/setting_rows.gd:38
@@ -819,7 +852,7 @@ msgstr ""
 msgid "Just now"
 msgstr ""
 
-#: hud/chat/people_sheet.gd:45
+#: hud/chat/people_sheet.gd:58
 msgid "Just you here. People who open this space join you: share its address to invite someone."
 msgstr ""
 
@@ -845,6 +878,15 @@ msgstr ""
 
 #: app/settings_schema.gd:84
 msgid "Keys"
+msgstr ""
+
+#: hud/chat/person_card.gd:61 hud/chat/person_card.gd:187
+msgid "Kick"
+msgstr ""
+
+#: hud/chat/person_card.gd:186
+#, c-format
+msgid "Kick %s?"
 msgstr ""
 
 #: screens/avatar_import/avatar_import_model.gd:14
@@ -943,7 +985,7 @@ msgstr ""
 msgid "Lucide icons (only the ones used)"
 msgstr ""
 
-#: screens/settings/identity_card.gd:51
+#: screens/settings/identity_card.gd:58
 #, c-format
 msgid "Made %s"
 msgstr ""
@@ -978,6 +1020,10 @@ msgstr ""
 
 #: input/input_remap.gd:131
 msgid "Middle mouse"
+msgstr ""
+
+#: hud/chat/chat_line.gd:42 hud/chat/person_card.gd:64
+msgid "Moderator"
 msgstr ""
 
 #: app/places.gd:288
@@ -1025,19 +1071,31 @@ msgstr ""
 msgid "Moving"
 msgstr ""
 
-#: hud/chat/people_sheet.gd:39
+#: hud/chat/person_card.gd:57 hud/chat/person_card.gd:107
 msgid "Mute"
+msgstr ""
+
+#: hud/chat/person_card.gd:66
+msgid "Mute and Block stay on this device for this server. Report sends the room's last 20 chat lines to the space's host."
 msgstr ""
 
 #: app/settings_schema.gd:95
 msgid "Mute in the background"
 msgstr ""
 
-#: ui/kit/person_chip.gd:67
+#: hud/chat/person_card.gd:62 hud/chat/person_card.gd:110
+msgid "Mute in this space"
+msgstr ""
+
+#: hud/chat/people_sheet.gd:47 ui/kit/person_chip.gd:70
 msgid "Muted"
 msgstr ""
 
-#: screens/avatar_import/avatar_import_screen.gd:69 screens/start/start_screen.gd:289
+#: hud/chat/person_card.gd:210
+msgid "Muted in this space: their messages no longer reach anyone."
+msgstr ""
+
+#: screens/avatar_import/avatar_import_screen.gd:69 screens/start/start_screen.gd:294
 msgid "Name"
 msgstr ""
 
@@ -1073,7 +1131,7 @@ msgstr ""
 msgid "No room: you are on your own here"
 msgstr ""
 
-#: screens/start/start_screen.gd:76
+#: screens/start/start_screen.gd:79
 msgid "No spaces yet"
 msgstr ""
 
@@ -1081,7 +1139,7 @@ msgstr ""
 msgid "Not answering"
 msgstr ""
 
-#: screens/settings/identity_card.gd:30
+#: screens/settings/identity_card.gd:33
 msgid "Not backed up. If you lose this device, you lose this identity and what spaces saved for you."
 msgstr ""
 
@@ -1126,7 +1184,7 @@ msgstr ""
 msgid "Off"
 msgstr ""
 
-#: app/settings_schema.gd:118
+#: app/settings_schema.gd:120
 msgid "Off: reports are only kept on this device."
 msgstr ""
 
@@ -1138,11 +1196,11 @@ msgstr ""
 msgid "On"
 msgstr ""
 
-#: app/settings_schema.gd:109
+#: app/settings_schema.gd:111
 msgid "On mobile data, spaces over 20 MB show their size first"
 msgstr ""
 
-#: app/app_panes.gd:50 screens/history/history_screen.gd:119 screens/identity/identity_steps.gd:63 screens/start/start_screen.gd:70
+#: app/app_panes.gd:50 screens/history/history_screen.gd:119 screens/identity/identity_steps.gd:63 screens/start/start_screen.gd:73
 msgid "Open"
 msgstr ""
 
@@ -1154,7 +1212,7 @@ msgstr ""
 msgid "Open somewhere else"
 msgstr ""
 
-#: app/settings_schema.gd:122 app/settings_schema.gd:123
+#: app/settings_schema.gd:124 app/settings_schema.gd:125
 msgid "Open source"
 msgstr ""
 
@@ -1190,6 +1248,10 @@ msgstr ""
 msgid "Others in a space see this name."
 msgstr ""
 
+#: hud/chat/chat_line.gd:40
+msgid "Owner"
+msgstr ""
+
 #: screens/settings/licences.gd:14
 msgid "Packed meshes"
 msgstr ""
@@ -1219,12 +1281,16 @@ msgstr ""
 msgid "Paused until you choose · step back to stay here"
 msgstr ""
 
-#: app/commands.gd:23 hud/chat/chat_panel.gd:292 hud/chat/chat_panel.gd:296 hud/chat/people_sheet.gd:17
+#: app/commands.gd:23 hud/chat/chat_panel.gd:297 hud/chat/chat_panel.gd:301 hud/chat/people_sheet.gd:22
 msgid "People here"
 msgstr ""
 
 #: app/settings_schema.gd:47
 msgid "People who chatted"
+msgstr ""
+
+#: screens/settings/identity_card.gd:46
+msgid "People you blocked"
 msgstr ""
 
 #: app/settings_schema.gd:62 app/settings_schema.gd:64 app/settings_schema.gd:66 app/settings_schema.gd:68
@@ -1233,6 +1299,10 @@ msgstr ""
 
 #: app/error_catalog.gd:134
 msgid "Pick a VRM file (.vrm) or a rigged 3D model in glTF binary format (.glb)."
+msgstr ""
+
+#: screens/start/welcome_card.gd:20
+msgid "Pick a name and a look. People see them in every space you visit."
 msgstr ""
 
 #: screens/identity/identity_steps.gd:31
@@ -1295,7 +1365,7 @@ msgstr ""
 msgid "Realtime protocol"
 msgstr ""
 
-#: screens/start/start_screen.gd:77
+#: screens/start/start_screen.gd:80
 msgid "Recent"
 msgstr ""
 
@@ -1327,23 +1397,27 @@ msgstr ""
 msgid "Reload"
 msgstr ""
 
-#: screens/menu/menu_model.gd:67 screens/start/start_screen.gd:261 hud/space_toolbar.gd:127
+#: screens/menu/menu_model.gd:67 screens/start/start_screen.gd:266 hud/space_toolbar.gd:127
 msgid "Remove bookmark"
 msgstr ""
 
-#: screens/history/history_screen.gd:120 screens/history/history_screen.gd:129 screens/history/history_screen.gd:132 screens/start/start_screen.gd:263
+#: screens/history/history_screen.gd:120 screens/history/history_screen.gd:129 screens/history/history_screen.gd:132 screens/start/start_screen.gd:268
 msgid "Remove from history"
 msgstr ""
 
-#: screens/start/start_screen.gd:283
+#: screens/start/start_screen.gd:288
 msgid "Removed from history"
 msgstr ""
 
-#: screens/start/start_screen.gd:260
+#: hud/chat/person_card.gd:207
+msgid "Removed from this room."
+msgstr ""
+
+#: screens/start/start_screen.gd:265
 msgid "Rename"
 msgstr ""
 
-#: screens/start/start_screen.gd:288
+#: screens/start/start_screen.gd:293
 msgid "Rename bookmark"
 msgstr ""
 
@@ -1355,7 +1429,20 @@ msgstr ""
 msgid "Replace the identity on this device?"
 msgstr ""
 
-#: app/settings_schema.gd:120
+#: hud/chat/person_card.gd:59
+msgid "Report"
+msgstr ""
+
+#: hud/chat/person_card.gd:154
+#, c-format
+msgid "Report %s"
+msgstr ""
+
+#: hud/chat/person_card.gd:180
+msgid "Report sent. Thanks for looking out for this space."
+msgstr ""
+
+#: app/settings_schema.gd:122
 msgid "Report server"
 msgstr ""
 
@@ -1363,7 +1450,7 @@ msgstr ""
 msgid "Reset to defaults"
 msgstr ""
 
-#: screens/identity/identity_screen.gd:98 screens/identity/identity_screen.gd:107 screens/identity/identity_steps.gd:53 screens/settings/identity_card.gd:35
+#: screens/identity/identity_screen.gd:98 screens/identity/identity_screen.gd:107 screens/identity/identity_steps.gd:53 screens/settings/identity_card.gd:38
 msgid "Restore"
 msgstr ""
 
@@ -1415,7 +1502,7 @@ msgstr ""
 msgid "SIL Open Font License 1.1"
 msgstr ""
 
-#: screens/start/start_screen.gd:80
+#: screens/start/start_screen.gd:83
 msgid "Sample"
 msgstr ""
 
@@ -1427,7 +1514,7 @@ msgstr ""
 msgid "Saturday"
 msgstr ""
 
-#: screens/start/start_screen.gd:291
+#: screens/start/start_screen.gd:296
 msgid "Save"
 msgstr ""
 
@@ -1443,7 +1530,7 @@ msgstr ""
 msgid "Save your identity"
 msgstr ""
 
-#: hud/chat/chat_composer.gd:43 hud/chat/chat_history.gd:42
+#: hud/chat/chat_composer.gd:43 hud/chat/chat_history.gd:44
 msgid "Say something"
 msgstr ""
 
@@ -1463,23 +1550,27 @@ msgstr ""
 msgid "Search history"
 msgstr ""
 
-#: hud/chat/chat_composer.gd:50 hud/chat/chat_history.gd:46 hud/chat/chat_log.gd:59
+#: hud/chat/chat_composer.gd:50 hud/chat/chat_history.gd:48 hud/chat/chat_log.gd:59
 msgid "Send"
 msgstr ""
 
-#: app/settings_schema.gd:118
+#: app/settings_schema.gd:120
 msgid "Send crash reports"
+msgstr ""
+
+#: hud/chat/person_card.gd:170
+msgid "Send report"
 msgstr ""
 
 #: app/places.gd:254
 msgid "Sep"
 msgstr ""
 
-#: app/settings_schema.gd:103
+#: app/settings_schema.gd:105
 msgid "Separate identity for each server"
 msgstr ""
 
-#: app/settings_schema.gd:104
+#: app/settings_schema.gd:106
 msgid "Servers can't tell that you are the same person. Off: one identity everywhere."
 msgstr ""
 
@@ -1487,7 +1578,7 @@ msgstr ""
 msgid "Servers know you again from your next visit."
 msgstr ""
 
-#: screens/settings/identity_card.gd:39
+#: screens/settings/identity_card.gd:42
 msgid "Servers that know you"
 msgstr ""
 
@@ -1539,12 +1630,20 @@ msgstr ""
 msgid "Site information"
 msgstr ""
 
+#: screens/start/welcome_card.gd:27
+msgid "Skip"
+msgstr ""
+
 #: app/settings_schema.gd:92
 msgid "Soft clicks when you tap, open and close."
 msgstr ""
 
 #: app/error_catalog.gd:148
 msgid "Some body bones are missing"
+msgstr ""
+
+#: hud/chat/person_card.gd:17
+msgid "Something else"
 msgstr ""
 
 #: app/error_catalog.gd:174
@@ -1575,12 +1674,16 @@ msgstr ""
 msgid "Spaces download again when you visit them. The open space is kept."
 msgstr ""
 
-#: screens/start/start_screen.gd:76
+#: screens/start/start_screen.gd:79
 msgid "Spaces you open show up here, with a picture of where you were."
 msgstr ""
 
 #: screens/history/history_screen.gd:48 screens/history/history_screen.gd:94
 msgid "Spaces you visit are listed here."
+msgstr ""
+
+#: hud/chat/person_card.gd:13
+msgid "Spam"
 msgstr ""
 
 #: screens/avatar_import/avatar_import_model.gd:17
@@ -1599,7 +1702,7 @@ msgstr ""
 msgid "Step back to cancel"
 msgstr ""
 
-#: app/settings_schema.gd:35 app/settings_schema.gd:106 app/settings_schema.gd:107 app/settings_schema.gd:110
+#: app/settings_schema.gd:35 app/settings_schema.gd:108 app/settings_schema.gd:109 app/settings_schema.gd:112
 msgid "Storage"
 msgstr ""
 
@@ -1704,12 +1807,16 @@ msgstr ""
 msgid "The server had a problem"
 msgstr ""
 
-#: screens/settings/identity_card.gd:75
+#: screens/settings/identity_card.gd:100
 msgid "The server will see a new person next time. What it saved for you stays there, but you can't get it back."
 msgstr ""
 
 #: hud/panes/pane_document_view.gd:321
 msgid "The space didn't take that"
+msgstr ""
+
+#: hud/chat/person_card.gd:155
+msgid "The space's host gets your report with the room's last 20 chat lines. They won't see who sent it."
 msgstr ""
 
 #: app/settings_schema.gd:50
@@ -1729,11 +1836,23 @@ msgstr ""
 msgid "These 24 words bring back you on any server and device. Write them on paper: anyone with them can be you."
 msgstr ""
 
+#: hud/chat/person_card.gd:212
+msgid "They can chat in this space again."
+msgstr ""
+
+#: hud/chat/person_card.gd:186
+msgid "They leave this room now. They can come back later."
+msgstr ""
+
+#: hud/chat/person_card.gd:231
+msgid "They're no longer in this room."
+msgstr ""
+
 #: app/error_catalog.gd:143
 msgid "This avatar is too detailed for phones"
 msgstr ""
 
-#: screens/settings/identity_card.gd:32
+#: screens/settings/identity_card.gd:35
 msgid "This device couldn't open your saved identity, so it made a new one. Restore your old one from its recovery phrase or backup file."
 msgstr ""
 
@@ -1761,6 +1880,10 @@ msgstr ""
 msgid "This identity isn't backed up, so it can't come back."
 msgstr ""
 
+#: hud/chat/person_card.gd:54
+msgid "This is you."
+msgstr ""
+
 #: screens/identity/identity_model.gd:40
 msgid "This isn't a Webspace identity file."
 msgstr ""
@@ -1773,7 +1896,11 @@ msgstr ""
 msgid "This room is full"
 msgstr ""
 
-#: app/app_logic.gd:55 app/error_catalog.gd:181
+#: hud/chat/person_card.gd:229
+msgid "This server doesn't take reports."
+msgstr ""
+
+#: app/app_logic.gd:58 app/error_catalog.gd:181
 msgid "This space"
 msgstr ""
 
@@ -1797,6 +1924,10 @@ msgstr ""
 msgid "This space needs a newer version of Webspace than {version}."
 msgstr ""
 
+#: app/app_backup_nudge.gd:27
+msgid "This space saves your progress. Back up your identity so you can't lose it with this device."
+msgstr ""
+
 #: app/places.gd:288
 msgid "Thu"
 msgstr ""
@@ -1813,6 +1944,10 @@ msgstr ""
 msgid "Today"
 msgstr ""
 
+#: hud/chat/person_card.gd:227
+msgid "Too many at once. Try again in a while."
+msgstr ""
+
 #: app/error_catalog.gd:84
 msgid "Too many redirects"
 msgstr ""
@@ -1821,7 +1956,7 @@ msgstr ""
 msgid "Triangles"
 msgstr ""
 
-#: screens/start/start_screen.gd:79
+#: screens/start/start_screen.gd:82
 msgid "Try a sample: Plaza · built into the app, works offline"
 msgstr ""
 
@@ -1846,7 +1981,7 @@ msgstr ""
 msgid "Tuesday"
 msgstr ""
 
-#: screens/address/address_screen.gd:50 screens/start/start_screen.gd:65
+#: screens/address/address_screen.gd:50 screens/start/start_screen.gd:68
 msgid "Type a space address"
 msgstr ""
 
@@ -1878,8 +2013,25 @@ msgstr ""
 msgid "UI size"
 msgstr ""
 
-#: screens/start/start_screen.gd:280 hud/browser_shell.gd:122
+#: screens/settings/identity_card.gd:92 hud/chat/person_card.gd:108
+msgid "Unblock"
+msgstr ""
+
+#: screens/settings/identity_card.gd:93
+#, c-format
+msgid "Unblock %s"
+msgstr ""
+
+#: screens/start/start_screen.gd:285 hud/browser_shell.gd:122
 msgid "Undo"
+msgstr ""
+
+#: hud/chat/person_card.gd:107
+msgid "Unmute"
+msgstr ""
+
+#: hud/chat/person_card.gd:110
+msgid "Unmute in this space"
 msgstr ""
 
 #: input/input_remap.gd:175
@@ -1914,7 +2066,7 @@ msgstr ""
 msgid "Varela Round"
 msgstr ""
 
-#: screens/settings/settings_model.gd:150
+#: screens/settings/settings_model.gd:175
 #, c-format
 msgid "Version %s · Godot %s"
 msgstr ""
@@ -1939,7 +2091,7 @@ msgstr ""
 msgid "Wearing it"
 msgstr ""
 
-#: screens/start/start_screen.gd:62
+#: screens/start/start_screen.gd:65
 msgid "Webspace"
 msgstr ""
 
@@ -1949,6 +2101,10 @@ msgstr ""
 
 #: app/places.gd:252
 msgid "Wednesday"
+msgstr ""
+
+#: screens/start/welcome_card.gd:19
+msgid "Welcome to Webspace"
 msgstr ""
 
 #: screens/site/site_model.gd:43
@@ -1998,16 +2154,36 @@ msgstr ""
 msgid "You joined {title} from another window or device, so this one left the room."
 msgstr ""
 
+#: hud/chat/person_card.gd:63
+msgid "You moderate this space"
+msgstr ""
+
 #: app/error_catalog.gd:102 app/error_catalog.gd:107
 msgid "You were removed"
+msgstr ""
+
+#: hud/chat/person_card.gd:141
+msgid "You won't see them or their messages on this server. Unblock them in Settings > Identity."
 msgstr ""
 
 #: screens/avatar_import/avatar_import_screen.gd:60 screens/avatar_import/avatar_import_screen.gd:164
 msgid "Your avatar"
 msgstr ""
 
+#: screens/start/welcome_card.gd:22 screens/start/welcome_card.gd:25
+msgid "Your name"
+msgstr ""
+
 #: screens/identity/identity_steps.gd:96
 msgid "Your phrase is your backup"
+msgstr ""
+
+#: hud/chat/person_card.gd:233
+msgid "Your role can't do that to them."
+msgstr ""
+
+#: hud/chat/person_card.gd:235
+msgid "Your room session ended. Join again and retry."
 msgstr ""
 
 #: screens/shortcuts/shortcuts_model.gd:22
@@ -2082,7 +2258,7 @@ msgstr ""
 msgid "“{address}” isn't a space address. Type one like example.com/plaza, or pick from your bookmarks."
 msgstr ""
 
-#: hud/chat/chat_panel.gd:341
+#: hud/chat/chat_panel.gd:347
 #, c-format
 msgid "● %d here"
 msgstr ""

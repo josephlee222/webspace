@@ -112,6 +112,10 @@ to = "https://x.example/g"`: "used twice",
 		`home = "/admin"`: "reserved",
 		`[realtime]
 banned = ["x"]`: "realtime.banned",
+		`[roles]
+moderator = ["x"]`: "roles.moderator",
+		`[roles]
+owner = ["x"]`: "roles.owner",
 		`[realtime]
 max_conns_per_ip = -1`: "max_conns_per_ip",
 		`[[space]]

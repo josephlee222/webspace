@@ -57,6 +57,7 @@ type Config struct {
 	Spaces  func() []config.Space
 	Reload  func() (bool, error)
 	Saved   SavedData        // nil: no [store]
+	Reports ReportList       // nil: [reports] off
 	Now     func() time.Time // for tests; default time.Now
 }
 
@@ -87,6 +88,7 @@ func New(cfg Config) *Handler {
 	h.mux.HandleFunc("POST "+Prefix+"/api/unban", h.unban)
 	h.mux.HandleFunc("POST "+Prefix+"/api/reload", h.reload)
 	h.registerSaved()
+	h.registerReports()
 	h.mux.HandleFunc("GET "+Prefix+"/{file}", h.static)
 	h.mux.HandleFunc("GET "+Prefix+"/{$}", h.static)
 	h.mux.HandleFunc("GET "+Prefix, func(w http.ResponseWriter, r *http.Request) {
@@ -222,6 +224,7 @@ type Status struct {
 	HeapBytes     uint64      `json:"heap_bytes"`
 	Goroutines    int         `json:"goroutines"`
 	OS            string      `json:"os"`
+	OpenReports   int         `json:"open_reports"`
 }
 
 func (h *Handler) status(w http.ResponseWriter, r *http.Request) {
@@ -234,6 +237,9 @@ func (h *Handler) status(w http.ResponseWriter, r *http.Request) {
 		HeapBytes:     ms.HeapAlloc,
 		Goroutines:    runtime.NumGoroutine(),
 		OS:            runtime.GOOS + "/" + runtime.GOARCH,
+	}
+	if h.cfg.Reports != nil {
+		st.OpenReports = h.cfg.Reports.Open()
 	}
 	if h.cfg.Spaces != nil {
 		for _, sp := range h.cfg.Spaces() {

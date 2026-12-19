@@ -130,6 +130,31 @@ func identity() -> Dictionary:
 	}
 
 
+## People you blocked (v0.3 M15.12), newest first: [{origin, host, key,
+## tag, name, at}]; [] without presence.
+func blocked() -> Array[Dictionary]:
+	var blocks := _blocks()
+	if blocks == null:
+		return []
+	if not blocks.changed.is_connected(notify_changed):
+		blocks.changed.connect(notify_changed)
+	var out := blocks.all()
+	for p: Dictionary in out:
+		p.tag = PresenceSync.key_tag(p.key)
+	return out
+
+
+func unblock(origin: String, key: String) -> void:
+	var blocks := _blocks()
+	if blocks:
+		blocks.set_blocked(origin, key, "", false)
+
+
+func _blocks() -> BlockList:
+	var presence := Services.find(Services.PRESENCE)
+	return presence.get(&"blocks") as BlockList if presence else null
+
+
 func forget(origin: String) -> void:
 	var store := Services.find(Services.IDENTITY) as IdentityStore
 	if store:

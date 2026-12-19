@@ -174,6 +174,14 @@ block the address the key last joined from, for as long, so new keys made
 on the same connection are refused at `/api/session` and at the socket. Behind a reverse proxy, set `trust_proxy = true` so the per-address
 limit uses `X-Forwarded-For` instead of the proxy's address.
 
+Roles (`[roles]` in `wsd.toml`, v0.3): a moderator can kick a visitor
+(`Kick{Kicked}`, "removed by a moderator") or mute them in the room; a muted
+person's Chat is answered `Error{NotAllowed}` with the message "a moderator
+muted you in this room" (the app shows it as a note) and goes to nobody.
+Owners can do both to moderators. Rooms keep their last 20 chat lines for
+reports. These go over HTTP with the room token, not the socket
+([hosting.md](hosting.md#roles-and-reports)).
+
 ## Load test
 
 `tools/loadbot` joins a room with many headless bots that walk random paths

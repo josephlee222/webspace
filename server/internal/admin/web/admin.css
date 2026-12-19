@@ -51,6 +51,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .panel input[type=file] { max-width: 100%; min-width: 0; }
 .row.head h3, .row.head h4 { min-width: 0; overflow-wrap: anywhere; }
 tr.picked td { background: var(--hover); }
+p.key { font-family: ui-monospace, Consolas, monospace; word-break: break-all; color: var(--muted); margin: 2px 0; }
+.room.resolved { opacity: .7; }
+.room p { margin: 4px 0; }
+details summary { cursor: pointer; padding: 4px 0; }
+table.chat td.name { white-space: nowrap; color: var(--accent); }
+.badge.muted { color: var(--muted); border-color: var(--border); }
 .row { display: flex; gap: 8px; flex-wrap: wrap; }
 .row input:not([type]) { flex: 1; min-width: 220px; }
 label.check { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: var(--muted); cursor: pointer; }

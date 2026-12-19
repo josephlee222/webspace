@@ -53,6 +53,8 @@ type Options struct {
 	// Saved keeps the variables a space's rules save (v0.3 M14); nil: they
 	// last as long as the room.
 	Saved *saved.Registry
+	// Roles gives a key's wsd.toml role (v0.3 M15-C); nil: nobody has one.
+	Roles func(key string) Role
 }
 
 // Space is what a room needs to know about the space it runs.
@@ -90,6 +92,7 @@ type Client struct {
 	logicIn   bucket
 	strikes   bucket // tokens = strikes left before a RateLimited kick
 	lastError time.Time
+	muted     bool // a moderator muted their chat in this room
 }
 
 // NewClient makes a client with an outgoing queue of queue frames
@@ -133,6 +136,8 @@ const (
 	evList
 	evLogic
 	evDebug
+	evModerate
+	evReport
 )
 
 type event struct {
@@ -148,6 +153,8 @@ type event struct {
 	joined chan struct{}      // evJoin: closed once the Welcome is queued
 	users  chan []User        // evList: gets the room's users
 	debug  chan LogicDebug    // evDebug: gets the room's logic state
+	mod    *modRequest        // evModerate
+	report *reportRequest     // evReport
 }
 
 // Room is one running instance of a space.
@@ -169,6 +176,7 @@ type Room struct {
 	b          *flatbuffers.Builder
 	avatars    []protogo.Avatar
 	world      world
+	chatLog    []ChatLine // the last ChatMemory lines, for reports
 
 	// Space logic (logic.go); engine is nil for spaces without logic.
 	engine      *logic.Engine
@@ -294,6 +302,14 @@ func (r *Room) handle(ev event) {
 		ev.debug <- r.logicDebug()
 		return
 	}
+	if ev.kind == evModerate {
+		r.moderate(ev.mod)
+		return
+	}
+	if ev.kind == evReport {
+		r.reportContext(ev.report)
+		return
+	}
 	if ev.kind == evList {
 		out := make([]User, len(r.clients))
 		for i, x := range r.clients {
@@ -328,6 +344,11 @@ func (r *Room) handle(ev event) {
 			r.reliable(c, protogo.EncodeError(r.b, wsproto.ErrorCodeTooLong, "chat must be 1 to 500 characters"))
 			return
 		}
+		if c.muted {
+			r.reliable(c, protogo.EncodeError(r.b, wsproto.ErrorCodeNotAllowed, MutedMessage))
+			return
+		}
+		r.remember(c, text, now)
 		r.broadcast(protogo.EncodeChat(r.b, c.id, text), nil)
 	case evEmote:
 		if !c.emotes.take(now, EmoteRate, EmoteBurst) {

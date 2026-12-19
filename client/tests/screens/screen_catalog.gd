@@ -116,6 +116,7 @@ func _take(shot: Dictionary) -> Dictionary:
 	# UI 1.5 pictures came out dark at 1.0x; fixed in S2).
 	UserSettings.set_value(UserSettings.THEME, UiTokens.SCHEME_IDS[shot.scheme], _settings)
 	UserSettings.set_value(UserSettings.UI_SCALE, shot.ui_size, _settings)
+	UserSettings.set_value(UserSettings.WELCOMED, true, _settings)  # start_welcome shows it
 	Ui.set_scheme(shot.scheme)
 	Ui.set_ui_scale(shot.ui_size)
 	var dp: Vector2i = shot.size

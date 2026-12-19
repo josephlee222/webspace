@@ -56,8 +56,9 @@ type registry struct {
 	ordered   []*Space          // longest path first, for prefix matching
 	redirects []config.Redirect // longest path first
 	banned    map[string]bool
-	appURL    string // the space page's "Get the app" link
-	home      string // where "/" redirects ("" or a space at "/": no redirect)
+	roles     map[string]string // key -> "owner" | "moderator"
+	appURL    string            // the space page's "Get the app" link
+	home      string            // where "/" redirects ("" or a space at "/": no redirect)
 }
 
 // Site is the wsd HTTP handler.
@@ -69,6 +70,17 @@ type Site struct {
 	reg      atomic.Pointer[registry]
 	reloadMu sync.Mutex
 	stamp    string // fingerprint of what the last reload saw
+
+	saves sync.Map // space path -> savesEntry (Saves)
+}
+
+// SavesTTL is how long Saves remembers a space's answer: sessions ask on
+// every join, and loading the logic files each time would be wasteful.
+const SavesTTL = time.Minute
+
+type savesEntry struct {
+	at    time.Time
+	saves bool
 }
 
 // New creates a site from a wsd.toml file, or, when configFile is "", from
@@ -129,8 +141,40 @@ func (s *Site) Logic(path string) (*logic.Program, []string) {
 	return p, problems
 }
 
+// Saves reports whether the space at path keeps saved data (any saved
+// variable or timer in its rules, v0.3 M14); session answers say so, so
+// apps can suggest backing up the identity that owns that data.
+func (s *Site) Saves(path string) bool {
+	now := time.Now()
+	if e, ok := s.saves.Load(path); ok && now.Sub(e.(savesEntry).at) < SavesTTL {
+		return e.(savesEntry).saves
+	}
+	p, _ := s.Logic(path)
+	v := p != nil && p.HasSaved()
+	s.saves.Store(path, savesEntry{at: now, saves: v})
+	return v
+}
+
 // Banned reports whether wsd.toml bans key ([realtime] banned).
 func (s *Site) Banned(key string) bool { return s.reg.Load().banned[key] }
+
+// Role is key's role in wsd.toml [roles]: "owner", "moderator" or "".
+func (s *Site) Role(key string) string { return s.reg.Load().roles[key] }
+
+// Roles lists the keys with a role, sorted, for GET /api/roles.
+func (s *Site) Roles() (owners, moderators []string) {
+	owners, moderators = []string{}, []string{}
+	for k, r := range s.reg.Load().roles {
+		if r == "owner" {
+			owners = append(owners, k)
+		} else {
+			moderators = append(moderators, k)
+		}
+	}
+	sort.Strings(owners)
+	sort.Strings(moderators)
+	return owners, moderators
+}
 
 // Reload rereads the configuration and rescans data_dir. Spaces that did not
 // change keep their open folder and manifest cache. It reports whether the
@@ -182,6 +226,13 @@ func (s *Site) Reload() (bool, error) {
 	next.banned = map[string]bool{}
 	for _, k := range cfg.Realtime.Banned {
 		next.banned[k] = true
+	}
+	next.roles = map[string]string{}
+	for _, k := range cfg.Roles.Moderator {
+		next.roles[k] = "moderator"
+	}
+	for _, k := range cfg.Roles.Owner {
+		next.roles[k] = "owner" // owner wins over moderator
 	}
 	next.appURL = cfg.Page.AppURL
 	if next.appURL == "" {

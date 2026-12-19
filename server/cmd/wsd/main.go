@@ -31,6 +31,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/config"
 	"github.com/josephlee222/webspace/server/internal/crash"
 	"github.com/josephlee222/webspace/server/internal/logic"
+	"github.com/josephlee222/webspace/server/internal/moderation"
 	"github.com/josephlee222/webspace/server/internal/room"
 	"github.com/josephlee222/webspace/server/internal/rt"
 	"github.com/josephlee222/webspace/server/internal/saved"
@@ -122,7 +123,8 @@ func serve(args []string, stderr io.Writer) int {
 		}
 	}
 	addr := config.DefaultListen
-	opts := handlerOptions{Realtime: config.Default("").Realtime, Store: config.Default(*dir).Store}
+	opts := handlerOptions{Realtime: config.Default("").Realtime, Store: config.Default(*dir).Store,
+		Reports: config.Default(*dir).Reports}
 	var tlsCfg config.TLS
 	if *cfgFile != "" {
 		cfg, err := config.Load(*cfgFile)
@@ -132,7 +134,7 @@ func serve(args []string, stderr io.Writer) int {
 		}
 		addr = cfg.Listen
 		opts = handlerOptions{Realtime: cfg.Realtime, Admin: cfg.Admin, Crash: cfg.Crash, Avatars: cfg.Avatars,
-			Store: cfg.Store}
+			Store: cfg.Store, Reports: cfg.Reports}
 		tlsCfg = cfg.TLS
 	}
 	if *listen != "" {
@@ -237,6 +239,8 @@ type handlerOptions struct {
 	Avatars  config.Avatars
 	// Store keeps saved logic variables; an empty Path saves nothing.
 	Store config.Store
+	// Reports from the app's person card (on unless enabled = false).
+	Reports config.Reports
 }
 
 // newHandler routes the session API, the realtime socket, the admin page,
@@ -244,7 +248,15 @@ type handlerOptions struct {
 // everything else to the site.
 func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler, *room.Manager, error) {
 	rtc := o.Realtime
-	ropt := room.Options{Logic: h.Logic}
+	ropt := room.Options{Logic: h.Logic, Roles: func(key string) room.Role {
+		switch h.Role(key) {
+		case "owner":
+			return room.RoleOwner
+		case "moderator":
+			return room.RoleModerator
+		}
+		return room.RoleNone
+	}}
 	if o.Store.Path != "" {
 		// Opened when a space with saved variables first opens a room;
 		// rooms.Close writes what is left and closes it.
@@ -260,6 +272,7 @@ func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler,
 	}))
 	sessions.Banned = func(k string) bool { return h.Banned(k) || rooms.Banned(k) }
 	sessions.BannedAddr = rooms.BannedAddr
+	sessions.Saves = h.Saves
 	sessions.TrustProxy = rtc.TrustProxy
 	// Sessions per address: room for reconnects on top of the sockets allowed.
 	sessions.PerAddress = max(2*rtc.MaxConnsPerIP, auth.MinPerAddress)
@@ -293,10 +306,19 @@ func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler,
 			return room.Space{Path: sp.Path, MaxUsers: sp.MaxUsers, Bounds: protogo.Bounds{Min: b[0], Max: b[1]}}, true
 		},
 	}))
+	mcfg := moderation.Config{Log: log, Auth: sessions, Rooms: rooms, Roles: h.Roles, PerHour: o.Reports.PerHour}
 	acfg := admin.Config{
 		Log: log, Token: o.Admin.Token, Version: version, Rooms: rooms,
 		Spaces: h.Spaces, Reload: h.Reload,
 	}
+	if o.Reports.On() {
+		reports, err := moderation.NewReports(o.Reports.File)
+		if err != nil {
+			return nil, nil, fmt.Errorf("reports: %w", err)
+		}
+		mcfg.Reports, acfg.Reports = reports, reports
+	}
+	moderation.New(mcfg).Register(mux)
 	if ropt.Saved != nil {
 		acfg.Saved = ropt.Saved.Data()
 	}

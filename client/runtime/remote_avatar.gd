@@ -6,7 +6,8 @@ extends Node3D
 ##
 ## Level of detail by distance from the camera (plan M5.6):
 ##   FULL  under 30 m: animated every frame, casts shadows
-##   MID   30 to 80 m: animated at 10 Hz, no shadows
+##   MID   30 to 80 m: animated at 10 Hz, no shadows; a built-in shows
+##         its 5 cm far copy (`<id>_far`, v0.3.1) instead of its full mesh
 ##   FAR   beyond 80 m: model and animation off, a plain capsule instead
 ##
 ## Someone who shares their own avatar (v0.2 M9.10, "sha256:<hex>") first
@@ -69,6 +70,9 @@ var wearing_custom := false
 var lod_viewer: Node3D
 ## Shown at FAR instead of the model.
 var impostor: MeshInstance3D
+## A built-in's far copy, shown at MID instead of the full mesh (null for
+## shared avatars, which have none).
+var far_mesh: MeshInstance3D
 
 ## Speed of the last sample, m/s (QualityManager's "someone is moving").
 var speed := 0.0
@@ -173,6 +177,7 @@ func _put_model(scene: PackedScene) -> bool:
 		animator.free()
 		animator = null
 	_meshes.clear()
+	far_mesh = null
 	_anim = -1
 	if scene == null:
 		return false
@@ -191,8 +196,18 @@ func _put_model(scene: PackedScene) -> bool:
 		animator = null
 	for g in model.find_children("*", "GeometryInstance3D", true, false):
 		_meshes.append(g)
+	if scene != custom_scene:  # built-ins only: a shared file's node names are anyone's
+		far_mesh = far_copy_of(model)
 	_apply_lod()
 	return ok
+
+
+## The far copy a built-in avatar file carries (generate.py: a mesh node
+## named "<id>_far" on the same skin), or null.
+static func far_copy_of(root: Node) -> MeshInstance3D:
+	for g: MeshInstance3D in root.find_children("*_far", "MeshInstance3D", true, false):
+		return g
+	return null
 
 
 ## Applies one interpolated sample from RoomConnection.sample().
@@ -305,6 +320,8 @@ func _apply_lod() -> void:
 	)
 	for g in _meshes:
 		g.cast_shadow = shadows
+		if far_mesh:  # one mesh at a time: the far copy at MID, the full mesh otherwise
+			g.visible = (g == far_mesh) == (level == Lod.MID)
 	if visual:
 		visual.visible = level != Lod.FAR and near_alpha > 0.0
 	if name_tag:

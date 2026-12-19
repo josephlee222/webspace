@@ -60,7 +60,7 @@ The debug menu (`-- --debug-overlay`, F3 or a three-finger tap; see [ui-screens.
 | Distance from camera | Model | Animation | Shadows | Name tag |
 | --- | --- | --- | --- | --- |
 | Under 30 m | Full | Every frame | Yes | Yes |
-| 30 to 80 m | Full (Godot's mesh LOD applies) | 10 Hz | No | Yes |
+| 30 to 80 m | A built-in's far copy (5 cm cubes, under 2k triangles); an imported avatar's own mesh with Godot's mesh LOD | 10 Hz | No | Yes |
 | Beyond 80 m | Coloured capsule | Off | No | No |
 
 Each change needs 2 m past the edge, so an avatar on the line does not flicker.

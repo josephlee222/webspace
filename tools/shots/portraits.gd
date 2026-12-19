@@ -7,6 +7,9 @@ extends SceneTree
 
 const RENDER := 2  # rendered this many times larger, then shrunk (smooth edges)
 const SETTLE_FRAMES := 6
+## Where the camera looks: the middle of the head (v0.3.1 voxel heads are
+## about 10% bigger than the old ones, which framed at 1.58 m).
+const LOOK_AT_Y := 1.70
 
 var _out := ""
 var _size := 256
@@ -47,8 +50,9 @@ func _run() -> void:
 	cam.fov = 26.0
 	vp.add_child(cam)
 	# Avatars face -Z (glTF front): the camera stands in front, a little
-	# to the side, framing head and shoulders.
-	cam.look_at_from_position(Vector3(-0.35, 1.72, -1.7), Vector3(0, 1.58, 0))
+	# to the side and above, framing from the top of the hair (a bun or a
+	# cap button near 2 m on the voxel built-ins, v0.3.1) to the shoulders.
+	cam.look_at_from_position(Vector3(-0.35, 1.82, -1.75), Vector3(0, LOOK_AT_Y, 0))
 	var models: Dictionary = load("res://avatar/avatar_catalog.gd").MODELS
 	for avatar_name: StringName in models:
 		var scene := load(models[avatar_name]) as PackedScene

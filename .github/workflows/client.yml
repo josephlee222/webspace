@@ -269,7 +269,7 @@ jobs:
         if: needs.changes.outputs.render == 'true'
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q mesa-vulkan-drivers
-          python3 tools/build.py shots
+          python3 tools/build.py shots --people plaza:lobby
       - name: Upload sample space pictures
         if: ${{ !cancelled() && needs.changes.outputs.render == 'true' }}
         continue-on-error: true  # diagnostics only; the service sometimes times out

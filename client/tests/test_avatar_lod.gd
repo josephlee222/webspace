@@ -73,3 +73,38 @@ func test_mid_still_animates_at_10_hz() -> void:
 	# advance() ran: the tree has a playback position past zero.
 	var playback: AnimationNodeStateMachinePlayback = _av.animator.get("parameters/playback")
 	assert_gt(playback.get_current_play_position(), 0.0, "animation moved at MID (was %s)" % [before])
+
+
+## v0.3.1 AV.6: a built-in shows its 5 cm far copy at MID and its full mesh
+## otherwise, one at a time, keeping the hysteresis.
+func test_built_ins_swap_to_their_far_copy_at_mid() -> void:
+	var far := _av.far_mesh
+	assert_not_null(far, "ada carries ada_far")
+	if far == null:
+		return
+	var full := _av.model.find_child("ada_mesh") as MeshInstance3D
+	_at(5.0)
+	assert_true(full.visible)
+	assert_false(far.visible, "FULL: the full mesh only")
+	_at(50.0)
+	assert_false(full.visible)
+	assert_true(far.visible, "MID: the far copy only")
+	_at(29.0)
+	assert_true(far.visible, "still MID inside the hysteresis")
+	_at(27.0)
+	assert_true(full.visible)
+	assert_false(far.visible, "back to FULL")
+	_at(120.0)
+	assert_false(_av.visual.visible, "FAR: the capsule instead")
+
+
+func test_shared_avatars_keep_their_own_meshes() -> void:
+	# A shared file's node names are anyone's: even one with a node named
+	# like a far copy (here a built-in file shared as a custom avatar) is
+	# shown as its author made it.
+	_av.custom_scene = AvatarCatalog.scene(&"bo")
+	_av.wear_custom(true)
+	assert_true(_av.wearing_custom)
+	assert_null(_av.far_mesh, "no far copy for a shared avatar")
+	_at(50.0)
+	assert_true((_av.model.find_child("bo_mesh") as MeshInstance3D).visible, "MID keeps its own mesh")

@@ -9,6 +9,7 @@ add_executable(webspace_core_tests
     test_identity.cpp
     test_root_identity.cpp
     test_os_vault.cpp
+    test_run_lock.cpp
     test_room_client.cpp
     test_presence.cpp
     test_glb.cpp

@@ -59,7 +59,7 @@ PlacesStore::~PlacesStore() {
 
 String PlacesStore::open(const String& path) {
     saver_.reset();
-    storage_ = std::make_shared<core::FilePlacesStorage>(std::filesystem::path(to_std(path)));
+    storage_ = std::make_shared<core::FilePlacesStorage>(to_path(path));
     auto loaded = places_.load(*storage_);
     saver_ = std::make_unique<core::PlacesSaver>(storage_);
     emit_signal("changed");

@@ -38,13 +38,16 @@ import (
 	"github.com/josephlee222/webspace/server/internal/site"
 	"github.com/josephlee222/webspace/server/internal/space"
 	"github.com/josephlee222/webspace/server/internal/store"
+	repoversion "github.com/josephlee222/webspace/server/internal/version"
 )
 
 // reloadInterval is how often serve checks wsd.toml and data_dir for changes.
 const reloadInterval = 2 * time.Second
 
-// version is set at build time with -ldflags "-X main.version=...".
-var version = "0.1.0-dev"
+// version is what this build reports: release builds set it with
+// -ldflags "-X main.version=..."; a plain build reports the repository's
+// VERSION with "-dev" (internal/version, M19.27).
+var version = repoversion.Dev
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))

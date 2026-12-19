@@ -2,10 +2,14 @@ extends GutTest
 ## CrashReporter (plan M6.9): a run that ends without a clean exit leaves a
 ## report on the next start; reports go only to the user's own server, and
 ## only when they turned that on. build.py crash-test covers a real crash.
+## Run markers are held under an OS lock (M19.25), so another instance that
+## is still running is never taken for a crash.
 
 var _root := ""
 var _wsd_pid := -1
 var _port := 0
+var _child_pid := -1
+var _reporters: Array[CrashReporter] = []
 
 
 func before_each() -> void:
@@ -14,6 +18,14 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	if _child_pid > 0:
+		OS.kill(_child_pid)
+		_child_pid = -1
+	for r in _reporters:
+		r.clear_marker()
+		if not r.is_inside_tree():
+			r.free()
+	_reporters.clear()
 	_remove(_root)
 
 
@@ -27,6 +39,7 @@ func _reporter() -> CrashReporter:
 	r.dir = _root.path_join("crash")
 	r.logs_dir = _root.path_join("logs")
 	r.settings_path = _root.path_join("settings.cfg")
+	_reporters.append(r)
 	return r
 
 
@@ -46,14 +59,16 @@ func test_clean_exit_leaves_no_report() -> void:
 func test_unclean_exit_leaves_a_report_with_the_log() -> void:
 	var r := _reporter()
 	r.start()
+	r.simulate_kill()  # the app was killed: its marker stays, its lock goes
 	# Godot renames the last run's godot.log at start-up; the newest wins.
 	_write(_root.path_join("logs/godot2026-12-16T10.00.00.log"), "older run\n")
 	_write(_root.path_join("logs/godot2026-12-17T09.30.00.log"), "webspace: space ready\nProgram crashed with signal 11\n")
 	_write(_root.path_join("logs/godot.log"), "this run\n")
-	watch_signals(r)
-	var path := r.start()  # the app was killed: the marker is still there
+	var next := _reporter()
+	watch_signals(next)
+	var path := next.start()  # the next start finds it
 	assert_ne(path, "", "a report is saved")
-	assert_signal_emitted(r, "report_saved")
+	assert_signal_emitted(next, "report_saved")
 	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	assert_eq(report.reason, "unclean_exit")
 	assert_true(report.crashed, "the crash handler's line marks a crash")
@@ -71,7 +86,71 @@ func test_going_to_the_background_is_not_a_crash() -> void:
 	r._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	assert_eq(_reporter().start(), "", "killed while paused: no report")
 	r._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	assert_true(r.has_marker(), "back in front: marked again")
+	r.simulate_kill()
 	assert_ne(_reporter().start(), "", "killed while in front: a report")
+
+
+func test_another_running_instance_is_not_a_crash() -> void:
+	var first := _reporter()
+	var second := _reporter()
+	assert_eq(first.start(), "")
+	assert_eq(second.start(), "", "the first instance still runs: no report")
+	assert_eq(_reporter().start(), "", "nor for a third")
+	first.clear_marker()
+	second.clear_marker()
+	assert_eq(_reporter().start(), "", "both closed cleanly")
+	assert_eq(first.reports().size(), 0)
+
+
+func test_a_0_3_0_marker_counts_once() -> void:
+	DirAccess.make_dir_recursive_absolute(_root.path_join("crash"))
+	_write(_root.path_join("crash").path_join(CrashReporter.LEGACY_MARKER), "1766000000")
+	assert_ne(_reporter().start(), "", "the old marker means the last run ended abruptly")
+	assert_eq(_reporter().start(), "", "and it is gone after that")
+
+
+func test_a_killed_app_process_leaves_a_report() -> void:
+	# A real second process: the OS, not the app, has to let go of the lock.
+	var dir := _root.path_join("crash")
+	DirAccess.make_dir_recursive_absolute(dir)
+	var args := [
+		"--headless", "--path", ProjectSettings.globalize_path("res://"),
+		"-s", "res://tests/helpers/run_marker_child.gd",
+		"--", "--marker-dir=" + ProjectSettings.globalize_path(dir),
+	]
+	_child_pid = OS.create_process(OS.get_executable_path(), args)
+	assert_gt(_child_pid, 0, "started a second app process")
+	var marker := await _wait_for_child_marker(dir, true)
+	assert_ne(marker, "", "the other process holds its marker")
+	assert_eq(_reporter().start(), "", "it is running: no report")
+	OS.kill(_child_pid)
+	_forget_child_app_marker(_child_pid)
+	_child_pid = -1
+	assert_eq(await _wait_for_child_marker(dir, false), marker, "killed: the lock is gone, the file stays")
+	assert_ne(_reporter().start(), "", "killed: a report")
+
+
+## The child's marker path once its lock is `live` (or "" after 20 s).
+func _wait_for_child_marker(dir: String, live: bool) -> String:
+	for i in 400:
+		for f in DirAccess.get_files_at(dir):
+			if f.begins_with(RunMarker.PREFIX) and f.ends_with(RunMarker.SUFFIX):
+				var p := dir.path_join(f)
+				if p.get_file().begins_with("%s%d-" % [RunMarker.PREFIX, _child_pid]) or not live:
+					if RunMarker.is_live(p) == live:
+						return p
+		await wait_seconds(0.05)
+	return ""
+
+
+## The killed child also ran the CrashReports autoload, whose marker sits in
+## this machine's real crash folder: take it away so the next real start
+## doesn't report this test's kill.
+func _forget_child_app_marker(pid: int) -> void:
+	for f in DirAccess.get_files_at(CrashReporter.DIR):
+		if f.begins_with("%s%d-" % [RunMarker.PREFIX, pid]):
+			DirAccess.remove_absolute(CrashReporter.DIR.path_join(f))
 
 
 func test_only_the_newest_reports_are_kept() -> void:

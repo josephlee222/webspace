@@ -8,6 +8,8 @@
 //	                            anything else -> an HTML page that links it
 //	GET /plaza/space.json       the filled manifest
 //	GET /plaza/<file>           static files from the space folder
+//	GET /                       browsers: the space list ([page] index);
+//	                            apps: a redirect to the home space
 //
 // Reload is cheap and safe to call at any time: requests in flight keep the
 // registry they started with.
@@ -58,6 +60,7 @@ type registry struct {
 	banned    map[string]bool
 	roles     map[string]string // key -> "owner" | "moderator"
 	appURL    string            // the space page's "Get the app" link
+	index     bool              // browsers get the space list at "/"
 	home      string            // where "/" redirects ("" or a space at "/": no redirect)
 }
 
@@ -235,6 +238,7 @@ func (s *Site) Reload() (bool, error) {
 		next.roles[k] = "owner" // owner wins over moderator
 	}
 	next.appURL = cfg.Page.AppURL
+	next.index = cfg.Page.IndexOn()
 	if next.appURL == "" {
 		next.appURL = config.DefaultAppURL
 	}
@@ -347,11 +351,16 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.serveIndex(w, r, reg)
 		return
 	}
+	if p == "/" && s.serveFront(w, r, reg) {
+		return
+	}
 	if p == "/" && reg.home != "" {
 		// The bare address (https://host, webspace://host) opens the home
-		// space. Apps follow redirects like browsers, and every app version
-		// does, so the address bar then shows the space's own address.
+		// space in the app. Apps follow redirects like browsers, and every
+		// app version does, so the address bar then shows the space's own
+		// address.
 		w.Header().Set("Cache-Control", "no-cache")
+		w.Header().Add("Vary", "Accept")
 		to := reg.home
 		if r.URL.RawQuery != "" {
 			to += "?" + r.URL.RawQuery
@@ -491,13 +500,20 @@ func (s *Site) servePage(w http.ResponseWriter, r *http.Request, sp *Space) {
 	}
 	var b bytes.Buffer
 	_ = pageTmpl.Execute(&b, data)
+	writePage(w, b.Bytes())
+}
+
+// writePage sends one of wsd's own HTML pages: no scripts, pictures only
+// from this server, and Vary: Accept since the same address gives apps a
+// manifest or a redirect.
+func writePage(w http.ResponseWriter, body []byte) {
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	h.Set("Cache-Control", "no-cache")
 	h.Add("Vary", "Accept")
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'")
-	_, _ = w.Write(b.Bytes())
+	_, _ = w.Write(body)
 }
 
 // requestOrigin is the scheme and host the browser used, for absolute

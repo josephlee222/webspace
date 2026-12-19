@@ -4,14 +4,15 @@
 #   docker buildx build --platform linux/amd64,linux/arm64 -f server/Dockerfile .
 
 FROM --platform=$BUILDPLATFORM golang:1.27.5 AS build
-ARG TARGETOS TARGETARCH VERSION=0.1.0-dev
+ARG TARGETOS TARGETARCH VERSION=
 WORKDIR /src/server
 COPY proto/go /src/proto/go
 COPY server/go.mod server/go.sum ./
 RUN go mod download
 COPY server/ .
+# Without VERSION, wsd reports the repository's VERSION + "-dev" (internal/version).
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/wsd ./cmd/wsd
+    go build -trimpath -ldflags "-s -w ${VERSION:+-X main.version=${VERSION}}" -o /out/wsd ./cmd/wsd
 
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/wsd /usr/local/bin/wsd

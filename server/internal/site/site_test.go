@@ -306,13 +306,14 @@ func TestHomeOpensFromTheBareAddress(t *testing.T) {
 	testspace.Write(t, dir, map[string]string{"wsd.toml": "data_dir = \"spaces\"\nhome = \"/plaza/\"\n"})
 	s := newSite(t, cfg, "")
 	accept := map[string]string{"Accept": manifest.MediaType}
-	for _, h := range []map[string]string{accept, nil} {
-		res := get(t, s, "/", h)
-		if res.StatusCode != http.StatusTemporaryRedirect || res.Header.Get("Location") != "/plaza" {
-			t.Errorf("/ (accept %v): %d -> %q, want 307 -> /plaza", h, res.StatusCode, res.Header.Get("Location"))
-		}
+	res := get(t, s, "/", accept)
+	if res.StatusCode != http.StatusTemporaryRedirect || res.Header.Get("Location") != "/plaza" {
+		t.Errorf("/ (app): %d -> %q, want 307 -> /plaza", res.StatusCode, res.Header.Get("Location"))
 	}
-	if res := get(t, s, "/?from=link", nil); res.Header.Get("Location") != "/plaza?from=link" {
+	if res := get(t, s, "/", nil); res.StatusCode != http.StatusOK || !strings.Contains(body(t, res), "Open in app") {
+		t.Errorf("/ (browser): %d, want the space list", res.StatusCode)
+	}
+	if res := get(t, s, "/?from=link", accept); res.Header.Get("Location") != "/plaza?from=link" {
 		t.Errorf("query dropped: %q", res.Header.Get("Location"))
 	}
 	if res := get(t, s, "/nothing", nil); res.StatusCode != http.StatusNotFound {
@@ -400,5 +401,101 @@ func TestSavesFollowsTheRules(t *testing.T) {
 	}
 	if s.Saves("/plain") || s.Saves("/nowhere") {
 		t.Error("spaces without saved variables do not save")
+	}
+}
+
+// TestFrontPageListsTheSpaces: a browser at the bare address gets the
+// server's spaces (v0.3.1 M19.26), home first, each with an Open in app
+// link; apps still get the home redirect; [page] index = false turns it off.
+func TestFrontPageListsTheSpaces(t *testing.T) {
+	dir := t.TempDir()
+	data := filepath.Join(dir, "spaces")
+	testspace.Write(t, data, map[string]string{
+		"plaza/space.json": `{"format":"webspace/1","title":"Plaza <b>","description":"A sunny square & fountain",` +
+			`"thumbnail":"thumb.png","scene":{"url":"scene.glb"}}`,
+		"plaza/scene.glb": string(testspace.GLB(`{"asset":{"version":"2.0"}}`)),
+		"plaza/thumb.png": "\x89PNG\r\n\x1a\n",
+	})
+	testspace.Space(t, data, "attic", "Attic")
+	testspace.Space(t, data, "vault", "Vault")
+	cfg := filepath.Join(dir, "wsd.toml")
+	toml := "data_dir = \"spaces\"\nhome = \"/plaza\"\n[[space]]\npath = \"/vault\"\ndir = \"vault\"\nauth = \"password\"\npassword = \"open-sesame-1\"\n"
+	testspace.Write(t, dir, map[string]string{"wsd.toml": toml})
+	s := newSite(t, cfg, "")
+	res := get(t, s, "/", map[string]string{"Accept": "text/html,application/xhtml+xml,*/*;q=0.8"})
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("/: %d", res.StatusCode)
+	}
+	b := body(t, res)
+	for _, want := range []string{
+		"<title>lan.test:8080 · 3D Webspace</title>",
+		`href="webspace://lan.test:8080/plaza"`,
+		`href="webspace://lan.test:8080/attic"`,
+		`<img src="/plaza/thumb.png"`,
+		"Plaza &lt;b&gt;",
+		"A sunny square &amp; fountain",
+		`<span class="tag">Home</span>`,
+		`<span class="tag">Password</span>`,
+		`href="` + config.DefaultAppURL + `"`,
+	} {
+		if !strings.Contains(b, want) {
+			t.Errorf("front page lacks %s\n%s", want, b)
+		}
+	}
+	if strings.Contains(b, "<script") || strings.Contains(b, "<b>") {
+		t.Error("no scripts, and titles are escaped")
+	}
+	if strings.Index(b, "/plaza") > strings.Index(b, "/attic") {
+		t.Error("the home space comes first")
+	}
+	if !strings.Contains(res.Header.Get("Content-Security-Policy"), "default-src 'none'") || res.Header.Get("Vary") != "Accept" {
+		t.Errorf("headers: %v", res.Header)
+	}
+
+	testspace.Write(t, dir, map[string]string{"wsd.toml": toml + "[page]\nindex = false\n"})
+	if _, err := s.Reload(); err != nil {
+		t.Fatal(err)
+	}
+	if res := get(t, s, "/", nil); res.StatusCode != http.StatusTemporaryRedirect {
+		t.Errorf("index = false: %d, want the home redirect", res.StatusCode)
+	}
+	testspace.Write(t, dir, map[string]string{"wsd.toml": "data_dir = \"spaces\"\n[page]\nindex = false\n"})
+	if _, err := s.Reload(); err != nil {
+		t.Fatal(err)
+	}
+	if res := get(t, s, "/", nil); res.StatusCode != http.StatusNotFound {
+		t.Errorf("no index, no home: %d, want 404", res.StatusCode)
+	}
+}
+
+// TestFrontPageForTheSamples renders the bare address over the repository's
+// sample spaces: every one is listed with its app link.
+func TestFrontPageForTheSamples(t *testing.T) {
+	samples, err := filepath.Abs("../../../samples")
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir(samples)
+	if err != nil {
+		t.Skip("no samples folder")
+	}
+	s := newSite(t, "", samples)
+	res := get(t, s, "/", nil)
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("/: %d", res.StatusCode)
+	}
+	b := body(t, res)
+	listed := 0
+	for _, e := range entries {
+		if _, err := os.Stat(filepath.Join(samples, e.Name(), config.ManifestName)); err != nil {
+			continue
+		}
+		listed++
+		if want := `href="webspace://lan.test:8080/` + e.Name() + `"`; !strings.Contains(b, want) {
+			t.Errorf("front page lacks %s", want)
+		}
+	}
+	if listed == 0 || strings.Count(b, "Open in app") != listed {
+		t.Errorf("%d samples, %d app links", listed, strings.Count(b, "Open in app"))
 	}
 }

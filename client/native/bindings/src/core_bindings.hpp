@@ -9,6 +9,7 @@
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 
+#include <filesystem>
 #include <string>
 #include <string_view>
 
@@ -20,6 +21,9 @@ struct Manifest;
 
 godot::String to_godot(std::string_view s);
 std::string to_std(const godot::String& s);
+// A file path from Godot (UTF-8): u8path semantics, so non-ASCII user
+// folders work on Windows, where a narrow string means the ANSI code page.
+std::filesystem::path to_path(const godot::String& s);
 // The manifest as the Dictionary WebspaceManifest.parse() returns under "manifest".
 godot::Dictionary manifest_to_dict(const core::Manifest& m);
 

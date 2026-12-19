@@ -15,7 +15,7 @@ The run then:
 - waits for main's checks that are still running, and refuses to release if main's latest checks failed (fix or re-run them, then start again);
 - refuses if the new tag already exists;
 - reuses the Windows, Android and iOS libraries that main's checks built from the same sources, and builds only the ones it can't reuse;
-- once every file is built, commits **Release x.y.z** (the new `VERSION`, `client/project.godot` and preset version names) to `main`, tags that commit and publishes the release with notes listing the pull requests merged since the last one. When `docs/releases/<version>.md` exists (for example `docs/releases/0.2.0.md`), its text comes first: write one for each minor or major release, in words for people using the app, and merge it before running the release.
+- once every file is built, commits **Release x.y.z** (the new `VERSION`, wsd's `server/internal/version/version_gen.go`, `client/project.godot` and preset version names) to `main`, tags that commit and publishes the release with notes listing the pull requests merged since the last one. When `docs/releases/<version>.md` exists (for example `docs/releases/0.2.0.md`), its text comes first: write one for each minor or major release, in words for people using the app, and merge it before running the release.
 
 If the run fails after the **Release x.y.z** commit reached `main` (it says so in the "Create the release" step), run it again with bump `none`.
 
@@ -47,6 +47,7 @@ To build the same files without publishing, run the workflow by hand with **Publ
 - Android `versionCode` is `major * 1000000 + minor * 1000 + patch` (0.1.0 is 1000), so it grows with every release.
 - Windows file and product versions are `<v>.0`; iOS `CFBundleShortVersionString` is `<v>` and `CFBundleVersion` the same number as Android's code.
 - The app shows its version in Settings > About and puts it in crash reports.
+- wsd built with release flags reports the release version; a plain `go build` reports `VERSION` with `-dev` (for example `0.3.1-dev`) through `server/internal/version/version_gen.go`. After changing `VERSION` by hand, run `go generate ./internal/version` in `server/` (`build.py version --set` does it for you); a Go test fails while the two differ.
 
 ## Signing
 

@@ -74,8 +74,11 @@ data_dir = "./spaces"          # relative to this file
 
 # Optional: the page browsers get for a space's address (the link people
 # share) has a "Get 3D Webspace" link; point it at your own builds.
+# Browsers at the bare address get a list of this server's spaces; index =
+# false turns that off (apps always get the home redirect).
 # [page]
 # app_url = "https://github.com/josephlee222/webspace/releases/latest"
+# index = true
 
 # Optional: serve HTTPS directly instead of behind a proxy (docs/hosting.md).
 # Read at start-up. With [tls], listen defaults to ":443".

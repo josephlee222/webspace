@@ -40,6 +40,10 @@
 //	quota_mb = 512       # least recently used avatars deleted past this
 //	per_hour = 20        # uploads per person and per client address
 //
+//	[store]              # saved variables of space logic (docs/logic.md, Saved data)
+//	path = "logic.db"    # default data_dir/logic.db; created when a space first saves
+//	max_mb = 16          # saved data of one space
+//
 //	[tls]                # serve HTTPS directly (see docs/hosting.md)
 //	acme = true          # get and renew certificates from Let's Encrypt
 //	domains = ["spaces.example.com"]
@@ -79,6 +83,7 @@ type Config struct {
 	Admin     Admin      `toml:"admin"`
 	Crash     Crash      `toml:"crash"`
 	Avatars   Avatars    `toml:"avatars"`
+	Store     Store      `toml:"store"`
 	Page      Page       `toml:"page"`
 }
 
@@ -111,6 +116,14 @@ type Avatars struct {
 	Dir     string `toml:"dir"`      // default "avatars", next to wsd.toml
 	QuotaMB int    `toml:"quota_mb"` // disk use; least recently used past it are deleted; default 512
 	PerHour int    `toml:"per_hour"` // uploads per key and per client address per hour; default 20
+}
+
+// Store is where wsd keeps the saved data of space logic (v0.3 M14): one
+// bbolt file, opened the first time a space with saved variables opens a
+// room. Read at start-up.
+type Store struct {
+	Path  string `toml:"path"`   // default "logic.db" in data_dir; relative paths are next to wsd.toml
+	MaxMB int    `toml:"max_mb"` // saved data of one space; default 16
 }
 
 // Admin configures the /admin page. It is read at start-up.
@@ -202,6 +215,8 @@ const (
 	DefaultAvatarDir  = "avatars"
 	DefaultAvatarMB   = 512
 	DefaultAvatarRate = 20
+	DefaultStoreFile  = "logic.db"
+	DefaultStoreMB    = 16
 )
 
 // Load reads a wsd.toml file. Relative data_dir values resolve against the
@@ -231,7 +246,7 @@ func Load(file string) (*Config, error) {
 	if c.Avatars.Enabled && c.Avatars.Dir == "" {
 		c.Avatars.Dir = DefaultAvatarDir
 	}
-	for _, p := range []*string{&c.TLS.CacheDir, &c.TLS.CertFile, &c.TLS.KeyFile, &c.Crash.Dir, &c.Avatars.Dir} {
+	for _, p := range []*string{&c.TLS.CacheDir, &c.TLS.CertFile, &c.TLS.KeyFile, &c.Crash.Dir, &c.Avatars.Dir, &c.Store.Path} {
 		if *p != "" && !filepath.IsAbs(*p) {
 			*p = filepath.Join(filepath.Dir(file), *p)
 		}
@@ -274,6 +289,12 @@ func (c *Config) applyDefaults() {
 	}
 	if c.Avatars.PerHour <= 0 {
 		c.Avatars.PerHour = DefaultAvatarRate
+	}
+	if c.Store.Path == "" {
+		c.Store.Path = filepath.Join(c.DataDir, DefaultStoreFile)
+	}
+	if c.Store.MaxMB <= 0 {
+		c.Store.MaxMB = DefaultStoreMB
 	}
 	for i := range c.Spaces {
 		s := &c.Spaces[i]

@@ -16,6 +16,7 @@ pinned in [VERSIONS.md](VERSIONS.md).
 | Lucide icons (only the ones used) | UI icons | ISC | [client/ui/icons/LICENSE](client/ui/icons/LICENSE) |
 | BurntSushi/toml | wsd.toml parsing (server) | MIT | upstream repository |
 | coder/websocket | Realtime socket (server) | ISC | upstream repository |
-| golang.org/x/crypto, x/net, x/text | ACME certificates (server) | BSD-3-Clause | upstream repository |
+| bbolt (go.etcd.io/bbolt) | Saved logic data (server) | MIT | upstream repository |
+| golang.org/x/crypto, x/net, x/text, x/sys | ACME certificates, HTTP and system calls (server) | BSD-3-Clause | upstream repository |
 | Pebble (test tool, not shipped) | ACME tests | MPL-2.0 | upstream repository |
 | gltfpack (build tool, not shipped) | Packing spaces | MIT | upstream repository |

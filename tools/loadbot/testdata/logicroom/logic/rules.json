@@ -5,6 +5,7 @@
   "private": { "answer": "b" },
   "private_player_vars": { "choice": "" },
   "timers": ["round"],
+  "saved": ["round", "a", "b", "c", "leader", "score"],
   "rules": [
     {
       "when": "room.start",

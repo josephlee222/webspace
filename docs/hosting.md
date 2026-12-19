@@ -203,6 +203,22 @@ Every upload must hash to its name and fit the phone budget in [avatars.md](avat
 
 In the Docker image the writable folder is `/data`: set `dir = "/data/avatars"` and mount a volume at `/data` to keep the files across deploys (without one, apps upload again after a redeploy).
 
+## Saved data
+
+Spaces whose rules save variables ([logic.md](logic.md#saved-data)), like a farm's coins and plots, keep them in one file that wsd opens the first time such a space opens a room (a server whose spaces save nothing never creates it):
+
+```toml
+[store]
+path = "logic.db"    # default: logic.db in data_dir; relative paths are next to wsd.toml
+max_mb = 16          # saved data of one space; past it, new players play unsaved
+```
+
+wsd writes changes every 2 seconds in one transaction, soon after a player leaves, when a space's last room closes, and on shutdown (Ctrl+C or SIGTERM, which `docker stop` sends), so a crash loses at most the last 2 seconds. The file is [bbolt](https://github.com/etcd-io/bbolt), safe against power cuts. Only one wsd can have it open; a second one waits 2 seconds and then runs its spaces without saving (the admin page shows the room's logic as "on, not saving").
+
+In the Docker image the writable folder is `/data`: set `path = "/data/logic.db"` with a volume at `/data`, or saved data starts over on every deploy.
+
+Before you deploy changed rules, `wsd validate --saved logic.db --as /farm samples/farm` says what they will do to the data already saved: values whose kind changed reset to their start values, and `saved_renames` moves data to new names. It needs a copy of the file, since a running wsd keeps it locked.
+
 ## Space logic
 
 A space with logic ([logic.md](logic.md)) keeps its rules, private variables and data files in a `logic/` folder inside the space folder. wsd never serves that folder, whatever the spelling of the request (`/plaza/logic/rules.json`, `/plaza/LOGIC/...`, `/plaza/logic./...` all answer 404), so a reverse proxy needs no extra rule. Do not copy `logic/` to a separate static host or CDN in front of wsd: that would publish the answers. `wsd validate` checks the logic files with the rest of the space. Logic needs wsd 0.2 or newer: wsd 0.1 serves `logic/` like any other folder ([compatibility.md](compatibility.md#spaces-with-logic-need-wsd-02)).

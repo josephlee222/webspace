@@ -244,7 +244,8 @@ func (m *Manager) Rooms() []Stats {
 	return out
 }
 
-// Close kicks everyone with ServerShutdown and waits for the rooms to stop.
+// Close kicks everyone with ServerShutdown, waits for the rooms to stop and
+// closes the saved data store.
 func (m *Manager) Close() {
 	m.mu.Lock()
 	if !m.closed {
@@ -253,6 +254,13 @@ func (m *Manager) Close() {
 	}
 	m.mu.Unlock()
 	m.wg.Wait()
+	// Every room has left its players and written its space's data; this
+	// writes the rest and closes the store (wsd's SIGTERM path).
+	if m.opt.Saved != nil {
+		if err := m.opt.Saved.Close(); err != nil {
+			m.log.Error("saved data not written at shutdown", "err", err)
+		}
+	}
 }
 
 // Banned reports whether key is banned now.

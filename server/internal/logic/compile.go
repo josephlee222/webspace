@@ -49,6 +49,8 @@ type Program struct {
 	timers     []string
 	timerIndex map[string]int
 	keep       time.Duration
+	keepDays   int               // saved_keep_days
+	renames    map[string]string // saved_renames: old name -> new name
 	machines   []*machine
 	machineIdx map[string]*machine
 	rules      []*rule
@@ -61,6 +63,7 @@ type varDef struct {
 	name    string
 	init    expr.Value
 	private bool
+	saved   bool // kept between visits and restarts (rules "saved")
 }
 
 type machine struct {
@@ -438,6 +441,7 @@ func (p *Program) compileRules(fsys fs.FS, r *Rules, ps *problems) {
 		}
 		p.keep = time.Duration(*k * float64(time.Second))
 	}
+	p.compileSaved(r, ps)
 
 	for _, n := range sortedKeys(p.Public.Zones) {
 		z := p.Public.Zones[n]

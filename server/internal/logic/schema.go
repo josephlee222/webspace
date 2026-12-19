@@ -58,6 +58,12 @@ const (
 	DefaultRange     = 2.5
 	DefaultKeepSecs  = 60.0
 	MaxKeepSecs      = 600.0
+	// Saved data (M14): stored values of one player in one space, and of
+	// a space's room variables; players unseen this long are forgotten.
+	MaxSavedPlayerBytes  = 8 << 10
+	MaxSavedRoomBytes    = 256 << 10
+	DefaultSavedKeepDays = 180
+	MaxSavedKeepDays     = 3650
 )
 
 // Public is logic.json.
@@ -119,16 +125,22 @@ type Sound struct {
 
 // Rules is logic/rules.json.
 type Rules struct {
-	Format             string             `json:"format"`
-	Vars               map[string]any     `json:"vars,omitempty"`
-	PlayerVars         map[string]any     `json:"player_vars,omitempty"`
-	Private            map[string]any     `json:"private,omitempty"`
-	PrivatePlayerVars  map[string]any     `json:"private_player_vars,omitempty"`
-	Data               map[string]string  `json:"data,omitempty"`
-	Timers             []string           `json:"timers,omitempty"`
-	KeepPlayersSeconds *float64           `json:"keep_players_seconds,omitempty"`
-	Machines           map[string]Machine `json:"machines,omitempty"`
-	Rules              []Rule             `json:"rules,omitempty"`
+	Format             string            `json:"format"`
+	Vars               map[string]any    `json:"vars,omitempty"`
+	PlayerVars         map[string]any    `json:"player_vars,omitempty"`
+	Private            map[string]any    `json:"private,omitempty"`
+	PrivatePlayerVars  map[string]any    `json:"private_player_vars,omitempty"`
+	Data               map[string]string `json:"data,omitempty"`
+	Timers             []string          `json:"timers,omitempty"`
+	KeepPlayersSeconds *float64          `json:"keep_players_seconds,omitempty"`
+	// Saved names the variables (room or player) kept between visits and
+	// server restarts (v0.3 M14); SavedKeepDays forgets players unseen that
+	// long; SavedRenames (old name -> new name) carries data across a rename.
+	Saved         []string           `json:"saved,omitempty"`
+	SavedKeepDays *float64           `json:"saved_keep_days,omitempty"`
+	SavedRenames  map[string]string  `json:"saved_renames,omitempty"`
+	Machines      map[string]Machine `json:"machines,omitempty"`
+	Rules         []Rule             `json:"rules,omitempty"`
 }
 
 // Machine is a named state machine.

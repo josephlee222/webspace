@@ -27,8 +27,9 @@ jobs:
       fail-fast: false
       matrix:
         # Pull requests skip macOS (its runners are the slowest to start);
-        # main and the nightly run test all three.
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-24.04", "windows-2025"]' || '["ubuntu-24.04", "windows-2025", "macos-15"]') }}
+        # main and the nightly run test all four. Linux arm64 is the chip
+        # most self-hosted wsd servers run on (Ampere, Graviton, Raspberry Pi).
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-24.04", "ubuntu-24.04-arm", "windows-2025"]' || '["ubuntu-24.04", "ubuntu-24.04-arm", "windows-2025", "macos-15"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

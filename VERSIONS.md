@@ -35,6 +35,6 @@ Every toolchain and dependency version used by the project. Upgrade only in a de
 | Server config | github.com/BurntSushi/toml | v1.6.0 | `server/go.mod` |
 | Server saved data | go.etcd.io/bbolt, golang.org/x/sys (indirect) | v1.5.1, v0.51.0 | `server/go.mod` |
 | Server HTTP | golang.org/x/net, golang.org/x/text (indirect) | v0.65.0, v0.45.0 | `server/go.mod` |
-| CI runners | GitHub Actions | `ubuntu-24.04`, `windows-2025`, `macos-15` | `.github/workflows/` |
+| CI runners | GitHub Actions | `ubuntu-24.04`, `ubuntu-24.04-arm`, `windows-2025`, `macos-15` | `.github/workflows/` |
 | CI lint | actionlint | v1.7.12 | `.github/workflows/ci.yml` (`ACTIONLINT_VERSION`) |
 | CI compiler cache | sccache | 0.21.0 | `.github/actions/setup-sccache/action.yml` (`VERSION`) |

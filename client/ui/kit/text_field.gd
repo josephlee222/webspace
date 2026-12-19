@@ -91,7 +91,21 @@ func _init() -> void:
 func _ready() -> void:
 	Ui.scale_changed.connect(func(_s: float) -> void: _refresh())
 	Ui.colors_changed.connect(_refresh)
+	edit.resized.connect(_fit_placeholder)
 	_refresh()
+
+
+## The placeholder, or the short one when the long one (translated) is
+## wider than the room for text in the field.
+func _fit_placeholder() -> void:
+	var shown := _placeholder
+	if placeholder_short != "" and edit.is_inside_tree():
+		var font := edit.get_theme_font(&"font")
+		var px := edit.get_theme_font_size(&"font_size")
+		var room := edit.size.x - edit.get_theme_stylebox(&"normal").get_minimum_size().x
+		if font.get_string_size(edit.tr(_placeholder), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room:
+			shown = placeholder_short
+	edit.placeholder_text = shown
 
 
 var text: String:
@@ -103,9 +117,20 @@ var text: String:
 
 var placeholder: String:
 	get:
-		return edit.placeholder_text
+		return _placeholder
 	set(value):
-		edit.placeholder_text = value
+		_placeholder = value
+		_fit_placeholder()
+
+## Shown instead of `placeholder` when that doesn't fit the field (a big UI
+## size or a narrow window, v0.3.1): "Go to address" for "Type a space
+## address". Empty: the placeholder is cut as it is.
+var placeholder_short := "":
+	set(value):
+		placeholder_short = value
+		_fit_placeholder()
+
+var _placeholder := ""
 
 ## Shown above the field; empty hides it.
 var label_text: String:

@@ -122,6 +122,9 @@ func _init(at: Node, settings: String, places: String) -> void:
 	host = at
 	settings_path = settings
 	places_path = places
+	# The run's own empty cache: Settings > Storage shows the same size on
+	# every machine, not what this one happens to have downloaded.
+	SpaceRuntime.default_cache_dir = settings.get_base_dir().path_join("cache")
 
 
 ## Every shot as {name, state, size (dp), scheme, ui_size}, in a stable order.

@@ -1,14 +1,13 @@
 class_name StartScreen
 extends Screen
 ## The page shown at launch and from Home (plan M6.10; a Screen since S3):
-## an address field with suggestions, Bookmarks, Recent (the last 12
-## spaces) and a card for the bundled sample, which works offline. It is
-## also the new-tab page. On first launch a WelcomeCard asks for a name and
-## an avatar.
+## an address field with suggestions, Bookmarks, Recent (the last 12 spaces)
+## and the bundled sample, offline. Also the new-tab page. On first launch a
+## WelcomeCard asks for a name and an avatar.
 ##
-## It only asks to open things (StartModel's signals); main does the
-## opening, and turns the 3D world off while this shows. Route "start" sits
-## in the HUD layer and is not closable: Back from here leaves the app.
+## It only asks to open things (StartModel's signals); main opens them and
+## turns the 3D world off meanwhile. Route "start" sits in the HUD layer and
+## is not closable: Back from here leaves the app.
 
 ## Bookmark dot, recent card pictures and the sample button, dp.
 const DOT_DP := 32.0
@@ -18,13 +17,11 @@ const SAMPLE_DP := 56.0
 ## The Continue card's picture (16:9), dp: wide screens, phones.
 const CONTINUE_DP := Vector2(300.0, 168.0)
 const CONTINUE_COMPACT_DP := Vector2(112.0, 72.0)
-## Recent shows 2 columns under NARROW_DP, 5 from WIDE_DP, else 4 (the
-## page column's width, dp).
+## Recent: 2 columns under NARROW_DP, 5 from WIDE_DP, else 4 (column dp).
 const NARROW_DP := 640.0
 const WIDE_DP := 880.0
-## Narrower than this (dp), the Continue card drops its Open button: the
-## card itself opens the space.
-const CONTINUE_BUTTON_DP := 380.0
+## Narrower (dp), the Continue card stacks: picture, words, full-width Open.
+const CONTINUE_STACK_DP := 380.0
 
 var page: PanelContainer
 var address: TextField
@@ -42,6 +39,7 @@ var continue_title: Label
 var continue_where: Label
 var continue_caption: Label
 var continue_open: Button
+var _continue_row: BoxContainer
 var _continue_address := ""
 var sample_button: Button
 ## First launch: a name and an avatar (v0.3 M15.14).
@@ -66,6 +64,7 @@ func build() -> void:
 
 	address = B.named(TextField.new(), "Address")
 	address.placeholder = "Type a space address"
+	address.placeholder_short = "Go to address"
 	address.leading_icon = &"search"
 	address.edit.accessibility_name = "Address"
 	address.keyboard = TextField.KEYBOARD_URL
@@ -114,8 +113,7 @@ func enter(_args: Dictionary) -> void:
 	refresh()
 
 
-## The Continue card: the last space's picture, name and where it is, and
-## Open. The whole card opens it too.
+## The Continue card: the last space's picture, name, where, and Open.
 func _build_continue() -> void:
 	continue_picture = B.named(Thumbnail.new(), "Picture") as Thumbnail
 	continue_caption = Text.caption("Continue where you left off")
@@ -130,16 +128,26 @@ func _build_continue() -> void:
 	continue_open = open
 	var words := B.expand(B.vbox(&"Tight", [continue_caption, continue_title, continue_where]))
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	var row := B.hbox(&"Loose", [continue_picture, words, B.align(open, &"end", &"center")])
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# The card's tooltip is the address (data); its caption and button are
-	# ours, so they still translate.
-	continue_card = B.named(B.data(B.add(Card.new(), [B.inset(row, &"md")])), "Continue") as Card
+	open.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_continue_row = BoxContainer.new()  # a column when narrow (_layout); HBoxContainer can't turn
+	_continue_row.theme_type_variation = &"LooseHBox"
+	B.add(_continue_row, [continue_picture, words, open])
+	_continue_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The tooltip is the address (data); its caption and button translate.
+	continue_card = B.named(B.data(B.add(Card.new(), [B.inset(_continue_row, &"md")])), "Continue") as Card
 	for ours: Control in [continue_caption, open]:
 		ours.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_ALWAYS
 	continue_card.pressed.connect(_continue)
+	continue_card.resized.connect(_fit_continue_picture)
 	for c: Control in [words, continue_picture]:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## Stacked, the Continue picture spans the card at 16:9.
+func _fit_continue_picture() -> void:
+	if _continue_row.vertical:
+		var w := continue_card.size.x - Ui.dp(UiTokens.SPACE_MD * 2.0)
+		continue_picture.custom_minimum_size = Vector2(0.0, roundf(maxf(w, 0.0) * 9.0 / 16.0))
 
 
 func _continue() -> void:
@@ -202,8 +210,7 @@ func _bookmark_chip(b: Dictionary) -> Card:
 	var chip := B.data(Card.new()) as Card  # bookmark title and address: data
 	chip.theme_type_variation = &"ChipCard"
 	chip.tooltip_text = b.address
-	# A round dot in the space's colour with a star (a Thumbnail with no
-	# picture: one rounded draw, no stylebox).
+	# A round dot in the space's colour with a star (one rounded draw).
 	var dot := B.named(Thumbnail.make(b.tint, DOT_DP * 0.5), "Dot") as Thumbnail
 	dot.fallback_icon = &"star"
 	dot.fallback_icon_dp = 15.0
@@ -233,10 +240,7 @@ func _recent_card(e: Dictionary) -> Card:
 	picture.initial = e.title  # a cover until (or unless) a picture arrives
 	picture.custom_minimum_size.y = Ui.dp(PICTURE_COMPACT_DP if Ui.is_compact(get_viewport()) else PICTURE_DP)
 	picture.loading = e.thumbnail != ""
-	model.load_thumbnail(e.thumbnail, func(tex: Texture2D) -> void:
-		if is_instance_valid(picture):
-			picture.loading = false
-			picture.texture = tex)
+	model.load_thumbnail(e.thumbnail, picture.loaded)  # a method: dropped once the card is freed
 	var title := Text.line(e.title)
 	# The host may be cut with "…"; the time keeps its own place (review M5).
 	var when := B.named(Text.caption(e.when), "When")
@@ -309,24 +313,26 @@ func _submit(text: String) -> void:
 	model.open(text)
 
 
-## One centred column at most a page wide (ContentColumn); Recent has 2
-## columns on phones and narrow windows, 5 when the column is full width,
-## else 4. The Continue card's picture shrinks on phones.
+## One centred column at most a page wide (ContentColumn); Recent's
+## columns and the Continue card's layout follow its width.
 func _layout() -> void:
 	var compact := Ui.is_compact(get_viewport())
 	_inset.set_sides([&"xl", &"none"] if compact else [&"p40", &"none"])
 	_column.theme_type_variation = &"RoomyVBox" if compact else &"WideVBox"
-	# Columns follow the width the column gets (a narrow desktop window or a
-	# split screen is not "compact" but still has no room for 4 cards).
+	# Columns follow the column's width (a narrow window has no room for 4).
 	var column := minf(size.x, Ui.dp(UiTokens.COLUMNS.page))
 	if compact or column < Ui.dp(NARROW_DP):
 		recent_grid.columns = 2
 	else:
 		recent_grid.columns = 5 if column >= Ui.dp(WIDE_DP) else 4
 	var small := compact or column < Ui.dp(NARROW_DP)
+	var stacked := column < Ui.dp(CONTINUE_STACK_DP)
+	_continue_row.vertical = stacked
 	continue_picture.custom_minimum_size = Ui.dp_size(CONTINUE_COMPACT_DP if small else CONTINUE_DP)
+	_fit_continue_picture()
+	continue_picture.size_flags_horizontal = Control.SIZE_FILL if stacked else Control.SIZE_SHRINK_BEGIN
+	continue_open.size_flags_horizontal = Control.SIZE_FILL if stacked else Control.SIZE_SHRINK_END
 	continue_caption.text = "Continue" if small else "Continue where you left off"
-	continue_open.visible = size.x >= Ui.dp(CONTINUE_BUTTON_DP)
 
 
 ## Places changed: rebuilt now while shown, else on the next open.

@@ -72,9 +72,7 @@ func setup_npc(name_: String, title: String, avatar_ref: String) -> void:
 	chip_icon.no_depth_test = role_tag.no_depth_test
 	chip_icon.offset.x = -(_chip_width() * 0.5 + tall * 0.75) / chip_icon.pixel_size  # beside the text, facing you
 	role_tag.add_child(chip_icon)  # shown and hidden with it (far away)
-	speech = SpeechBubble.new()
-	speech.position.y = TAG_HEIGHT + 0.16  # its bottom edge, just over the name
-	add_child(speech)
+	speech = bubble  # the same bubble as a person's
 	_look_target = Marker3D.new()
 	_look_target.name = "LookAt"
 	add_child(_look_target)

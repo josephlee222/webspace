@@ -2,7 +2,8 @@ class_name Toast
 extends PanelContainer
 ## A short message at the top ("Bookmark added", "Link copied", plan
 ## M6.15): slides in from the top, stays 2 s, fades out, then frees itself.
-## A new toast in the same parent replaces the old one.
+## A new toast in the same parent replaces the old one. It keeps clear of
+## the app's top bar (UiStack.top_clearance, v0.3.1).
 
 const STAY := 2.0
 
@@ -30,7 +31,9 @@ func _init() -> void:
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_CENTER_TOP)
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
-	position.y = Ui.dp(16)
+	var parent := get_parent_control()
+	var top := parent.get_global_rect().position.y if parent else 0.0
+	position.y = maxf(Ui.dp(16), UiStack.top_clearance - top + Ui.dp(8))
 	visible = false
 	Motion.show(self, Motion.Kind.DROP)
 	var timer := get_tree().create_timer(STAY + Motion.STANDARD)

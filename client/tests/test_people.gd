@@ -329,9 +329,9 @@ func test_backup_nudge_comes_once_for_a_saving_space() -> void:
 	add_child_autofree(nudge)
 	(p.room as FakeRoom).saves = true
 	p._handle({type = "state", state = "joined", message = ""})
-	assert_not_null(Snackbar.current(), "a space that saves: back up")
+	assert_eq(Snackbar.notices().size(), 1, "a space that saves: back up, under the top bar")
 	assert_true(bool(Settings.get_value(UserSettings.BACKUP_NUDGED)))
 	Snackbar.clear_all()
 	p._handle({type = "state", state = "joined", message = ""})
-	assert_null(Snackbar.current(), "only once")
+	assert_eq(Snackbar.notices().size(), 0, "only once")
 	Settings.open(UserSettings.PATH)

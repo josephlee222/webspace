@@ -148,7 +148,7 @@ func test_two_people_see_each_other_and_chat() -> void:
 	await _until(func() -> bool: return get_signal_emit_count(pb, "chat_received") > 0, 5.0)
 	assert_signal_emitted_with_parameters(pb, "chat_received", [pa.your_id, "Ada", "hello bo"])
 	assert_true(seen.bubble.visible)
-	assert_eq(seen.bubble.text, "hello bo")
+	assert_eq(seen.bubble.label.text, "hello bo")
 
 	# Muted people's messages are dropped.
 	pb.mute(pa.your_id)

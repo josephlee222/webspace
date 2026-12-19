@@ -1309,7 +1309,7 @@ msgstr ""
 msgid "Pick each word from what you wrote down."
 msgstr ""
 
-#: app/app_navigation.gd:174
+#: app/app_navigation.gd:176
 msgid "Plaza"
 msgstr ""
 
@@ -1325,7 +1325,7 @@ msgstr ""
 msgid "Portals and feedback"
 msgstr ""
 
-#: app/app_navigation.gd:208
+#: app/app_navigation.gd:210
 msgid "Press Back again to leave"
 msgstr ""
 
@@ -1791,7 +1791,7 @@ msgstr ""
 msgid "The room didn't let you in"
 msgstr ""
 
-#: app/app_navigation.gd:172
+#: app/app_navigation.gd:174
 msgid "The sample space is missing from this build."
 msgstr ""
 

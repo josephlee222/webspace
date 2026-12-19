@@ -205,3 +205,13 @@ func test_problem_cards() -> void:
 	presence.problem.emit("room_full", "")
 	notice.run("leave")
 	assert_signal_emitted(notice, "home_requested")
+	# v0.3 M18.6: a space whose min_app is newer turns the app away; the
+	# kick says so with a way to the update.
+	watch_signals(presence)
+	presence._handle({type = "kicked", code = PresenceSync.KICK_PROTOCOL_MISMATCH,
+		message = "this space needs app 0.3.0 or newer (you have 0.2.1): please update the app"})
+	assert_signal_emitted_with_parameters(presence, "problem",
+		["app_too_old", "this space needs app 0.3.0 or newer (you have 0.2.1): please update the app"])
+	Motion.finish_now(notice.card)
+	assert_eq(notice.card_title.text, "Update to join")
+	assert_not_null(notice.button("update"))

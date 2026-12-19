@@ -217,8 +217,11 @@ struct Frames {
         const wp::Vec3 at(0, 0, 0);
         std::vector<flatbuffers::Offset<wp::LogicNpc>> npcs{wp::CreateLogicNpcDirect(
             fb, "pip", true, "builtin:explorer", &at, 90.0f, &route, 7000, 1.4f, "wave", 7000, "Hi!", 7000)};
+        std::vector<flatbuffers::Offset<wp::LogicSetItem>> items{
+            wp::CreateLogicSetItemDirect(fb, 4, "soil", "ada's plot"), wp::CreateLogicSetItemDirect(fb, 7, "", "")};
+        std::vector<flatbuffers::Offset<wp::LogicSet>> sets{wp::CreateLogicSetDirect(fb, "plots", false, &items)};
         const auto st = wp::CreateLogicStateDirect(fb, full, &vars, nullptr, &gone, &machines, nullptr, &things,
-                                                   &lights, &panes, false, &portals, &npcs);
+                                                   &lights, &panes, false, &portals, &npcs, &sets);
         return finish(wp::Message::LogicState, st);
     }
 

@@ -2,6 +2,8 @@ package room
 
 import (
 	"errors"
+	"maps"
+	"slices"
 	"sort"
 	"time"
 
@@ -131,7 +133,11 @@ func (r *Room) handleLogic(c *Client, in protogo.LogicInput, now time.Time) {
 	var err error
 	switch in.Kind {
 	case wsproto.LogicInputKindInteract:
-		err = r.engine.Interact(c.id, in.Target)
+		index := -1
+		if in.HasIndex && c.Protocol >= PortalProtocol {
+			index = int(min(in.Index, uint32(logic.MaxAllItems)))
+		}
+		err = r.engine.Interact(c.id, in.Target, index)
 	case wsproto.LogicInputKindPaneButton:
 		err = r.engine.PaneButton(c.id, in.Target, in.Button, in.Value)
 	default:
@@ -160,9 +166,12 @@ func (r *Room) sendFullLogic(c *Client) bool {
 	}
 	st := r.toProto(r.engine.Full(c.id), c.id)
 	if c.Protocol < PortalProtocol {
-		st.Portals, st.Npcs = nil, nil
+		st.Portals, st.Npcs, st.Sets = nil, nil, nil
 	}
 	st.Full = true
+	for i := range st.Sets {
+		st.Sets[i].Full = true
+	}
 	st.Paused = r.engine.Paused() != ""
 	return r.reliable(c, protogo.EncodeLogicState(r.b, st))
 }
@@ -211,13 +220,13 @@ func (r *Room) sendChanges(ch *logic.Changes) {
 	if !ch.Empty() || public.Paused {
 		shared = copyFrame(protogo.EncodeLogicState(r.b, public))
 	}
-	// Version 3 apps: the same without portals and NPCs (nothing at all if
+	// Version 3 apps: the same without portals, NPCs and sets (nothing at all if
 	// only those changed).
 	old, oldShared := public, shared
-	if len(public.Portals)+len(public.Npcs) > 0 {
-		old.Portals, old.Npcs = nil, nil
+	if len(public.Portals)+len(public.Npcs)+len(public.Sets) > 0 {
+		old.Portals, old.Npcs, old.Sets = nil, nil, nil
 		rest := *ch
-		rest.Portals, rest.Npcs = nil, nil
+		rest.Portals, rest.Npcs, rest.Sets = nil, nil, nil
 		oldShared = nil
 		if !rest.Empty() || old.Paused {
 			oldShared = copyFrame(protogo.EncodeLogicState(r.b, old))
@@ -373,6 +382,14 @@ func (r *Room) toProto(ch *logic.Changes, forID uint32) protogo.LogicState {
 	}
 	for _, n := range sortedKeys(ch.Npcs) {
 		st.Npcs = append(st.Npcs, r.npcProto(n, ch.Npcs[n]))
+	}
+	for _, n := range sortedKeys(ch.Sets) {
+		items := ch.Sets[n]
+		set := protogo.LogicSet{Name: n, Items: make([]protogo.LogicSetItem, 0, len(items))}
+		for _, i := range slices.Sorted(maps.Keys(items)) {
+			set.Items = append(set.Items, protogo.LogicSetItem{Index: uint32(i), Model: items[i].Model, Label: items[i].Label})
+		}
+		st.Sets = append(st.Sets, set)
 	}
 	return st
 }

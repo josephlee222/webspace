@@ -43,12 +43,15 @@ signal space_saves
 ## Every kind `problem` can carry (ErrorCatalog has an entry for each).
 ## Seconds in the background before the room is left.
 const PAUSE_GRACE_S := 10.0
-const PROBLEM_KINDS := ["connection_lost", "needs_password", "kicked", "banned", "not_allowed", "replaced", "room_full"]
+const PROBLEM_KINDS := ["connection_lost", "needs_password", "kicked", "banned", "not_allowed", "replaced", "room_full",
+	"app_too_old"]
 ## Kick reasons from proto/webspace.fbs (KickReason).
 const KICK_KICKED := 1
 const KICK_BANNED := 2
 const KICK_ROOM_CLOSED := 3
 const KICK_SERVER_SHUTDOWN := 4
+## The space needs a newer app (logic.json min_app, v0.3 M18.6).
+const KICK_PROTOCOL_MISMATCH := 5
 const KICK_REPLACED := 7
 ## Error codes from proto/webspace.fbs (ErrorCode): NotAllowed is a
 ## moderator's mute.
@@ -646,6 +649,8 @@ func _handle(e: Dictionary) -> void:
 					_report("banned", e.message)
 				KICK_REPLACED:
 					_report("replaced", e.message)
+				KICK_PROTOCOL_MISMATCH:
+					_report("app_too_old", e.message)
 				KICK_ROOM_CLOSED, KICK_SERVER_SHUTDOWN:
 					# The space is still here: come back when the server is.
 					_report("connection_lost", e.message)

@@ -68,7 +68,7 @@ func TestSampleQuizSendsNoAnswerBeforeTheReveal(t *testing.T) {
 
 	e.Move(1, [3]float64{0, 0, 6})
 	tick(100 * time.Millisecond)
-	if err := e.Interact(1, "start"); err != nil {
+	if err := e.Interact(1, "start", -1); err != nil {
 		t.Fatalf("start: %v", err)
 	}
 	tick(5050 * time.Millisecond)

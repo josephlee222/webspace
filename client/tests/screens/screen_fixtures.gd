@@ -69,6 +69,7 @@ const STATES := {
 	"space-quiz-answer": [&"space_quiz_answer", PHONE_SPACE, true],
 	"space-quiz-reveal": [&"space_quiz_reveal", PHONE_SPACE, true],
 	"space-npc-dialogue": [&"space_npc_dialogue", PHONE_SPACE, true],
+	"space-game-kit": [&"space_game_kit", PHONE_SPACE, true],
 	"avatar-import-done": [&"avatar_import_done", PHONE, true],
 	"avatar-import-refused": [&"avatar_import_refused", PHONE, true],
 }
@@ -779,6 +780,50 @@ func space_npc_dialogue() -> Node:
 		type = "logic", full = true, personal = {greeter_chat = {visible = true, data = {}}},
 		npcs = {greeter = {visible = true, position = Vector3(3, 0, 22), yaw = 125.0, gesture = "",
 			say = "Hi Ada, welcome to the plaza! Talk to me if you'd like a guide.", say_start_ms = now_ms}},
+	})
+	await _frames(10)
+	return main
+
+
+## v0.3 M18-A: a game's HUD stats under the top bar, and a personal pane
+## that lists your plots (each), says when you have none (if) and greys
+## Harvest until a crop is ready (enabled).
+const PLOTS_PANE := {
+	"format": "webspace-pane/1", "title": "Your plots",
+	"blocks": [
+		{"text": "No plots yet: buy one from Mabel", "if": "!me.plots"},
+		{"each": "me.plots", "as": "plot", "blocks": [
+			{"row": [
+				{"icon": "sprout", "size": 28},
+				{"text": "**{{plot.crop}}** · {{plot.status}}"},
+				{"button": "Harvest", "name": "harvest", "value": "{{plot.index}}", "enabled": "plot.ready", "width": 0.3},
+			], "valign": "center", "gap": "md", "style": "card", "pad": "md"},
+		]},
+		{"text": "Crops keep growing while you're away.", "style": "plain"},
+	],
+}
+
+
+func space_game_kit() -> Node:
+	var main := await _space()
+	var logic: SpaceLogic = main.effects.logic
+	logic.presence.state = "joined"  # held: no room runs in the catalog
+	logic.use(LogicDef.parse(JSON.stringify({
+		format = "webspace-logic/1",
+		panes = {plots = {document = "panes/plots.json"}},
+		hud = [{icon = "coins", label = "coins", value = "me.coins"},
+			{icon = "leaf", label = "in basket", value = "me.basket"}, {icon = "trophy", label = "harvests", value = "me.harvests"}],
+	})))
+	var panes: SpacePanes = main.effects.panes
+	panes.put_document("plots", SpacePanes.parse_document(JSON.stringify(PLOTS_PANE).to_utf8_buffer()).get("document", {}))
+	InputMode.current = InputMode.Kind.TOUCH if Ui.is_compact(main.get_viewport()) else InputMode.Kind.MOUSE
+	logic.handle({
+		type = "logic", full = true,
+		players = {logic.presence.your_id: {coins = 120.0, basket = 3.0, harvests = 14.0, plots = [
+			{index = 4, crop = "Carrot", status = "ready to pick", ready = true},
+			{index = 5, crop = "Tomato", status = "ready in 6 min", ready = false},
+		]}},
+		personal = {plots = {visible = true, data = {}}},
 	})
 	await _frames(10)
 	return main

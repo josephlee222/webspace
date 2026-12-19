@@ -163,6 +163,7 @@ func (h *Handler) serve(ctx context.Context, conn *websocket.Conn, claims auth.C
 	c := room.NewClient(claims.Key, cleanName(hello.Name), cleanAvatarRef(hello.AvatarURL, h.shared), 0)
 	c.Protocol = protocolOf(hello)
 	c.Addr = ip
+	c.Version = hello.ClientVersion
 	rm, err := h.rooms.Join(sp, c)
 	if err != nil {
 		reason := wsproto.KickReasonServerShutdown

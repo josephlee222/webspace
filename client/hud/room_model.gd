@@ -83,6 +83,9 @@ func run(id: String, password := "") -> void:
 				home_requested.emit()
 		"keep_exploring":
 			clear()
+		"update":
+			OS.shell_open(ErrorCatalog.UPDATE_URL)
+			clear()
 		"start_page":
 			clear()
 			home_requested.emit()

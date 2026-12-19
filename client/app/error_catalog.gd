@@ -118,6 +118,11 @@ const ENTRIES := {
 		"text": "You joined {title} from another window or device, so this one left the room.",
 		"actions": ["retry_now", "keep_exploring"],
 	},
+	"app_too_old": {
+		"icon": &"circle-arrow-up", "tone": &"accent", "title": "Update to join",
+		"text": "{title} needs a newer version of Webspace to join its room. You can still look around on your own.",
+		"actions": ["update", "keep_exploring"],
+	},
 	"room_full": {
 		"icon": &"users", "tone": &"accent", "title": "This room is full",
 		"text": "{title} has no free places right now. You can look around on your own; we'll join you when a place opens up.",

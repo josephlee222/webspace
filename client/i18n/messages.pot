@@ -58,7 +58,7 @@ msgid_plural "%d spaces · bookmarks are kept"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/error_catalog.gd:190
+#: app/error_catalog.gd:195
 #, c-format
 msgid "%s Did you mean %s?"
 msgstr ""
@@ -185,11 +185,11 @@ msgstr ""
 msgid "Avatar"
 msgstr ""
 
-#: app/error_catalog.gd:129
+#: app/error_catalog.gd:134
 msgid "Avatars can be up to 8 MB so they load quickly on phones. Try a lighter version of the model."
 msgstr ""
 
-#: app/error_catalog.gd:139
+#: app/error_catalog.gd:144
 msgid "Avatars need a humanoid skeleton to walk and wave. Export the model with its armature."
 msgstr ""
 
@@ -464,7 +464,7 @@ msgstr ""
 msgid "Couldn't build the space"
 msgstr ""
 
-#: app/error_catalog.gd:173
+#: app/error_catalog.gd:178
 msgid "Couldn't open this space"
 msgstr ""
 
@@ -805,7 +805,7 @@ msgstr ""
 msgid "It is removed from this device. If you're wearing it, you go back to a built-in avatar."
 msgstr ""
 
-#: app/error_catalog.gd:154
+#: app/error_catalog.gd:159
 msgid "It looks like a 3D model, but this device couldn't load it. It may be damaged or use features we don't support yet."
 msgstr ""
 
@@ -953,7 +953,7 @@ msgstr ""
 msgid "Loading"
 msgstr ""
 
-#: hud/panes/pane_document_view.gd:95
+#: hud/panes/pane_document_view.gd:94
 msgid "Loading…"
 msgstr ""
 
@@ -1305,7 +1305,7 @@ msgstr ""
 msgid "Performance"
 msgstr ""
 
-#: app/error_catalog.gd:134
+#: app/error_catalog.gd:139
 msgid "Pick a VRM file (.vrm) or a rigged 3D model in glTF binary format (.glb)."
 msgstr ""
 
@@ -1646,7 +1646,7 @@ msgstr ""
 msgid "Soft clicks when you tap, open and close."
 msgstr ""
 
-#: app/error_catalog.gd:148
+#: app/error_catalog.gd:153
 msgid "Some body bones are missing"
 msgstr ""
 
@@ -1654,7 +1654,7 @@ msgstr ""
 msgid "Something else"
 msgstr ""
 
-#: app/error_catalog.gd:174
+#: app/error_catalog.gd:179
 msgid "Something went wrong opening {address}."
 msgstr ""
 
@@ -1734,11 +1734,11 @@ msgstr ""
 msgid "That isn't an address"
 msgstr ""
 
-#: app/error_catalog.gd:133
+#: app/error_catalog.gd:138
 msgid "That isn't an avatar file"
 msgstr ""
 
-#: app/error_catalog.gd:194
+#: app/error_catalog.gd:199
 msgid "That password didn't work. Try again, or look around on your own."
 msgstr ""
 
@@ -1779,7 +1779,7 @@ msgstr ""
 msgid "The files arrived but the scene failed to load on this device."
 msgstr ""
 
-#: app/error_catalog.gd:144
+#: app/error_catalog.gd:149
 msgid "The lines below show what is over the limit. Lower those in your 3D tool, then import it again."
 msgstr ""
 
@@ -1803,7 +1803,7 @@ msgstr ""
 msgid "The sample space is missing from this build."
 msgstr ""
 
-#: app/error_catalog.gd:180
+#: app/error_catalog.gd:185
 msgid "The server"
 msgstr ""
 
@@ -1819,7 +1819,7 @@ msgstr ""
 msgid "The server will see a new person next time. What it saved for you stays there, but you can't get it back."
 msgstr ""
 
-#: hud/panes/pane_document_view.gd:321
+#: hud/panes/pane_document_view.gd:337
 msgid "The space didn't take that"
 msgstr ""
 
@@ -1856,7 +1856,7 @@ msgstr ""
 msgid "They're no longer in this room."
 msgstr ""
 
-#: app/error_catalog.gd:143
+#: app/error_catalog.gd:148
 msgid "This avatar is too detailed for phones"
 msgstr ""
 
@@ -1868,7 +1868,7 @@ msgstr ""
 msgid "This file asks for more memory than the app allows."
 msgstr ""
 
-#: app/error_catalog.gd:153
+#: app/error_catalog.gd:158
 msgid "This file couldn't be read"
 msgstr ""
 
@@ -1876,7 +1876,7 @@ msgstr ""
 msgid "This file holds no identity the app can use."
 msgstr ""
 
-#: app/error_catalog.gd:128
+#: app/error_catalog.gd:133
 msgid "This file is too large"
 msgstr ""
 
@@ -1896,11 +1896,11 @@ msgstr ""
 msgid "This isn't a Webspace identity file."
 msgstr ""
 
-#: app/error_catalog.gd:138
+#: app/error_catalog.gd:143
 msgid "This model has no skeleton"
 msgstr ""
 
-#: app/error_catalog.gd:122
+#: app/error_catalog.gd:127
 msgid "This room is full"
 msgstr ""
 
@@ -1908,7 +1908,7 @@ msgstr ""
 msgid "This server doesn't take reports."
 msgstr ""
 
-#: app/app_logic.gd:60 app/error_catalog.gd:181
+#: app/app_logic.gd:68 app/error_catalog.gd:186
 msgid "This space"
 msgstr ""
 
@@ -1936,7 +1936,7 @@ msgstr ""
 msgid "This space saves your progress. Back up your identity so you can't lose it with this device."
 msgstr ""
 
-#: app/app_logic.gd:47
+#: app/app_logic.gd:55
 msgid "This way is closed for now"
 msgstr ""
 
@@ -1948,7 +1948,7 @@ msgstr ""
 msgid "Thursday"
 msgstr ""
 
-#: hud/panes/pane_document_view.gd:163
+#: hud/panes/pane_document_view.gd:175
 msgid "Time left"
 msgstr ""
 
@@ -2054,6 +2054,10 @@ msgstr ""
 msgid "Update needed"
 msgstr ""
 
+#: app/error_catalog.gd:122
+msgid "Update to join"
+msgstr ""
+
 #: screens/identity/identity_model.gd:46
 msgid "Use at least 8 characters."
 msgstr ""
@@ -2095,7 +2099,7 @@ msgstr ""
 msgid "Wave"
 msgstr ""
 
-#: app/error_catalog.gd:149
+#: app/error_catalog.gd:154
 msgid "We couldn't find the bones listed below, so the avatar can't be animated. Rename them, or export it as VRM."
 msgstr ""
 
@@ -2234,7 +2238,7 @@ msgstr ""
 msgid "right answer"
 msgstr ""
 
-#: app/error_catalog.gd:162
+#: app/error_catalog.gd:167
 msgid "this one"
 msgstr ""
 
@@ -2258,12 +2262,16 @@ msgstr ""
 msgid "{month} {day}"
 msgstr ""
 
-#: app/error_catalog.gd:123
+#: app/error_catalog.gd:128
 msgid "{title} has no free places right now. You can look around on your own; we'll join you when a place opens up."
 msgstr ""
 
 #: app/error_catalog.gd:98
 msgid "{title} is protected. Enter the password the owner gave you, or look around on your own."
+msgstr ""
+
+#: app/error_catalog.gd:123
+msgid "{title} needs a newer version of Webspace to join its room. You can still look around on your own."
 msgstr ""
 
 #: app/error_catalog.gd:113

@@ -95,6 +95,13 @@ type Public struct {
 	Sounds        map[string]Sound        `json:"sounds,omitempty"`
 	Portals       map[string]Portal       `json:"portals,omitempty"`
 	Npcs          map[string]Npc          `json:"npcs,omitempty"`
+	// Sets are prop sets (v0.3 M18): many copies of a few models.
+	Sets map[string]Set `json:"sets,omitempty"`
+	// Hud lists up to 3 stats shown as chips under the app's top bar.
+	Hud []Hud `json:"hud,omitempty"`
+	// MinApp refuses apps older than this version ("0.3.0") at join: a
+	// game that needs sets or NPCs is not played half-drawn.
+	MinApp string `json:"min_app,omitempty"`
 	// Nav is where NPCs can walk: a graph object, or the path of a JSON
 	// file under logic/ holding one (server only; voxspace "nav": "auto"
 	// writes logic/nav.json). Without it NPCs walk in straight lines.

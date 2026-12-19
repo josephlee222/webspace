@@ -60,7 +60,7 @@ func open(t *testing.T, r *Registry, p *logic.Program) *room {
 func (rm *room) press(t *testing.T, id uint32) {
 	t.Helper()
 	rm.e.Move(id, [3]float64{0, 0, 0})
-	if err := rm.e.Interact(id, "button"); err != nil {
+	if err := rm.e.Interact(id, "button", -1); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -365,4 +365,55 @@ func TestSavedTimerFiresOnce(t *testing.T) {
 		t.Fatalf("stored timers %s", raw)
 	}
 	r.Close()
+}
+
+// v0.3 M18: a prop set named in saved keeps its items across restarts, and
+// rooms of the space share them.
+func TestSavedSetsSurviveAndShare(t *testing.T) {
+	st, c := store.NewMemory(), &clock{time.Unix(1_000_000, 0)}
+	pub := `{"format": "webspace-logic/1", "sets": {"plots": {"positions": [[0,0,0], [1,0,0], [2,0,0]],
+	  "models": {"sign": "s.glb", "soil": "d.glb"}, "initial": "sign", "labels": ["For sale"],
+	  "prompts": {"sign": "Buy"}}}}`
+	rules := `{"format": "webspace-rules/1", "saved": ["plots"], "rules": [
+	  {"when": "interact", "target": "plots", "do": [
+	    {"set_item": "plots", "index": "event.index", "model": "'soil'", "label": "{{player.name}}"}]}]}`
+	p, problems := logic.LoadBytes([]byte(pub), []byte(rules), nil)
+	if len(problems) > 0 {
+		t.Fatal(problems)
+	}
+	r := newReg(st, c)
+	a, b := open(t, r, p), open(t, r, p)
+	a.e.Join(1, "keyA", "Ann")
+	a.e.Move(1, [3]float64{0, 0, 0})
+	if err := a.e.Interact(1, "plots", 0); err != nil {
+		t.Fatal(err)
+	}
+	b.e.TakeChanges()
+	b.e.Tick(50 * time.Millisecond)
+	ch := b.e.TakeChanges()
+	if ch == nil || ch.Sets["plots"][0] != (logic.SetItem{Model: "soil", Label: "Ann"}) {
+		t.Fatalf("b's changes = %+v", ch)
+	}
+	a.link.Close()
+	b.link.Close()
+	if err := r.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if raw, _ := st.Get(roomKey("/farm", logic.SavedSetName("plots"))); string(raw) != `{"0":{"label":"Ann","model":"soil"}}` {
+		t.Fatalf("stored = %s (only items that differ from the start)", raw)
+	}
+
+	r = newReg(st, c)
+	rm := open(t, r, p)
+	full := rm.e.Full(0).Sets["plots"]
+	if full[0] != (logic.SetItem{Model: "soil", Label: "Ann"}) || full[1] != (logic.SetItem{Model: "sign"}) {
+		t.Fatalf("after restart: %+v", full)
+	}
+	r.Close()
+
+	_, problems = logic.LoadBytes([]byte(pub), []byte(`{"format": "webspace-rules/1", "vars": {"plots": 0},
+	  "saved": ["plots"]}`), nil)
+	if !strings.Contains(strings.Join(problems, "\n"), "a prop set and a variable") {
+		t.Fatalf("ambiguous saved name: %v", problems)
+	}
 }

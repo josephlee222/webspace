@@ -46,12 +46,12 @@ Two ways, which mix freely:
 - **Lights**: a glow colour with `"light"` puts a point light on each cluster of its cubes (lamp heads, lanterns); `lights[]` adds point and spot lights by hand. Phones light a mesh with at most 8 point and 8 spot lights, so the build refuses a chunk more lights reach (shorten `range`, or use fewer), and at most 2 lights may cast shadows. `night_only` lights come on after dusk with a timed sky ([sky.md](sky.md)).
 - **Budget**: `budget.triangles` (default 160 000) is checked on every build; `wsd validate` checks the phone limits too ([authoring.md](authoring.md#1-build-the-scene)).
 
-## voxspace.json (format version 6)
+## voxspace.json (format version 7)
 
 ```json
 {
   "format": "webspace-voxspace",
-  "version": 6,
+  "version": 7,
   "manifest": { "title": "Garden", "spawn": "start", "environment": { "sun": { "yaw": 35, "elevation": 55 } } },
   "budget": { "triangles": 60000 },
   "layers": [
@@ -78,10 +78,14 @@ Two ways, which mix freely:
   "interactables": [ { "name": "press", "position": [2, 1.3, 6.5], "range": 2.5, "prompt": "Switch the fountain", "nodes": ["Button"] } ],
   "panes": [ { "name": "board", "position": [0, 1.75, -5.9], "size": [2, 1], "yaw": 0 } ],
   "logic": { "things": { "button": { "nodes": ["Button"] } }, "panes": { "board": { "document": "panes/board.json", "visible": true } },
-             "sounds": { "click": { "file": "sounds/click.wav" } } },
+             "sounds": { "click": { "file": "sounds/click.wav" } },
+             "hud": [ { "icon": "coins", "label": "coins", "value": "me.coins" } ], "min_app": "0.3.0" },
   "npcs": [ { "name": "greeter", "title": "Pip", "avatar": "builtin:bo", "position": [2, 0, 12], "yaw": 180,
               "prompt": "Talk", "notice": 4, "look_at_players": true } ],
-  "nav": "auto"
+  "nav": "auto",
+  "sets": [ { "name": "plots", "grid": { "at": [-6, 0, 4], "columns": 6, "rows": 4, "step": [2, 2] },
+              "models": [ { "name": "soil", "file": "sets/plots/soil.vox", "voxel": 0.125, "bounds": { "lo": [-0.75, 0, -0.75], "hi": [0.75, 0.25, 0.75] } } ],
+              "initial": "soil", "prompts": { "soil": "Plant" }, "range": 1.5 } ]
 }
 ```
 
@@ -89,7 +93,7 @@ Positions are metres: +Y up, -Z forward (north). Yaw is degrees; 0 faces -Z.
 
 | Field | Meaning |
 | --- | --- |
-| `format`, `version` | Always `"webspace-voxspace"` and `6`. The kit still reads version 5 (no `npcs`, `nav`), 4 (also no `portals[].style`), 3 (no `panes`), 2 (also no `props`, `zones`, `interactables`, `logic`) and 1 (also no `lights`, plain colour numbers in `materials`), and refuses versions it does not know. From version 4 a top-level key the kit does not know is refused (a typo never goes unnoticed) |
+| `format`, `version` | Always `"webspace-voxspace"` and `7`. The kit still reads version 6 (no `sets`, `logic.hud`, `logic.min_app`), 5 (also no `npcs`, `nav`), 4 (also no `portals[].style`), 3 (no `panes`), 2 (also no `props`, `zones`, `interactables`, `logic`) and 1 (also no `lights`, plain colour numbers in `materials`), and refuses versions it does not know. From version 4 a top-level key the kit does not know is refused (a typo never goes unnoticed) |
 | `manifest` | Copied into `space.json` (everything but `format` and `scene`): `title`, `description`, `spawn`, `environment` (sky colours, sun, ambient, fog, edges, and the drawn sky `skybox`, see [sky.md](sky.md); new spaces start with the `pastel` preset and `hills`), `realtime` |
 | `budget.triangles` | Most triangles the built scene may have (default 160 000) |
 | `materials` | Optional: the look of the material kinds (`voxel`, `water`, `glow`), as in `voxmesh.DEFAULT_MATERIALS` |
@@ -112,9 +116,10 @@ Positions are metres: +Y up, -Z forward (north). Yaw is degrees; 0 faces -Z.
 | `zones[]` | Logic zones: `name` and `box` (`lo`, `hi` in metres). The room notices avatars entering and leaving |
 | `interactables[]` | What visitors can press: `name`, `position`, `range` (default 2.5 m), `prompt` (up to 40 characters), `nodes` (props or layers a tap on screen may hit) |
 | `panes[]` | Where 2D panes show ([panes.md](panes.md)): `name` (a pane of `logic.panes`), `position` (the pane's centre), `size` (`[width, height]` in metres, 0.25 to 16), `yaw`, `pitch` (degrees); the pane faces +Z after yaw, like a portal |
-| `logic` | The rest of `logic.json`: `things`, `lights`, `panes`, `sounds` and (version 5) `portals` ([logic.md](logic.md#logicjson)). The rules themselves are a file of the folder, `logic/rules.json`, read by wsd only. A space with `logic`, `zones`, `interactables` or `npcs` gets a built `logic.json` and `"logic"` in its `space.json` |
+| `logic` | The rest of `logic.json`: `things`, `lights`, `panes`, `sounds`, (version 5) `portals`, and (version 7) `hud` and `min_app` ([logic.md](logic.md#logicjson)). The rules themselves are a file of the folder, `logic/rules.json`, read by wsd only. A space with `logic`, `zones`, `interactables` or `npcs` gets a built `logic.json` and `"logic"` in its `space.json` |
 | `npcs[]` | Characters the room walks ([npcs.md](npcs.md); version 6): `name` (the logic name rules use), `position`, `yaw`, `title` (over its head), `avatar` (`builtin:<id>`, or a `.vrm`/`.glb` of the space) or `model` (a creature `.glb` with idle and walk animations), `speed` (m/s, default 1.4), `prompt` and `range` (something to talk to), `notice` (metres for `npc.near`), `look_at_players`, `visible` |
 | `nav` | Where NPCs can walk (version 6): `"auto"` makes the graph from the colliders on every build ([npcs.md](npcs.md#nav)), or a graph by hand, `{"points": [[x, y, z]...], "links": [[a, b]...]}`. Either way the build writes `logic/nav.json`, which wsd keeps to itself |
+| `sets[]` | Prop sets ([logic.md](logic.md#prop-sets); version 7): `name`, `models` (each a `.vox` with the layer fields `name`, `file` (by convention `sets/<set>/<model>.vox`), `voxel`, `bounds`, `origin`, `materials`; the model's world point (0, 0, 0) sits on the item's point), `positions` or `grid`, and the `logic.json` set fields `yaw`, `initial`, `labels`, `prompts`, `range`. The build packs each model to `sets/<set>/<model>.glb` (at most 1 500 triangles; glow cubes glow but give no light) and lists them in `logic.json`. Set models never collide |
 
 ### How cubes map to the space
 

@@ -56,6 +56,8 @@ const char* to_string(PaneBlockKind k) {
             return "badge";
         case PaneBlockKind::Icon:
             return "icon";
+        case PaneBlockKind::Each:
+            return "each";
     }
     return "unknown";
 }
@@ -111,6 +113,10 @@ struct Reader {
     size_t blocks = 0;
     size_t text = 0;
     bool fatal = false;
+    // Item names of the `each` blocks around the block being read.
+    std::vector<std::string> locals;
+
+    bool bound(std::string_view path) const { return is_pane_binding(path, locals); }
 
     void problem(std::string line) {
         if (out->problems.size() < 64) out->problems.push_back(std::move(line));
@@ -136,7 +142,7 @@ struct Reader {
             return false;
         }
         for (const auto& b : pane_template_bindings(s)) {
-            if (!is_pane_binding(b)) problem(where + ": {{" + b + "}} is not data.x, vars.x, state.x or me.x");
+            if (!bound(b)) problem(where + ": {{" + b + "}} is not data.x, vars.x, state.x or me.x");
         }
         if (counts) {
             text += s.size();
@@ -147,12 +153,24 @@ struct Reader {
     }
 
     bool binding(yyjson_val* v, const std::string& where, std::string& dst) {
-        if (!yyjson_is_str(v) || !is_pane_binding(str_of(v))) {
+        if (!yyjson_is_str(v) || !bound(str_of(v))) {
             problem(where + " must be a binding such as data.options");
             return false;
         }
         dst.assign(str_of(v));
         return true;
+    }
+
+    // A condition: a binding, or "!" and one (if, enabled).
+    void condition(yyjson_val* v, const std::string& where, std::string& dst) {
+        if (v == nullptr) return;
+        std::string_view s = yyjson_is_str(v) ? str_of(v) : std::string_view{};
+        const std::string_view path = !s.empty() && s[0] == '!' ? s.substr(1) : s;
+        if (!bound(path)) {
+            problem(where + " must be a binding such as data.ready, or !data.ready (ignored)");
+            return;
+        }
+        dst.assign(s);
     }
 
     bool name(yyjson_val* v, const std::string& where, std::string& dst) {
@@ -173,7 +191,7 @@ struct Reader {
         const std::string_view s = str_of(v);
         const auto binds = pane_template_bindings(s);
         if (!binds.empty()) {
-            if (binds.size() != 1 || s.size() != binds[0].size() + 4 || !is_pane_binding(binds[0])) {
+            if (binds.size() != 1 || s.size() != binds[0].size() + 4 || !bound(binds[0])) {
                 problem(where + " must be a file or one binding such as {{data.image}}");
                 return false;
             }
@@ -266,6 +284,13 @@ struct Reader {
             else
                 problem(w + ".valign is for rows (ignored)");
         }
+        condition(yyjson_obj_get(o, "if"), w + ".if", b.when);
+        if (yyjson_val* v = yyjson_obj_get(o, "enabled")) {
+            if (b.kind == PaneBlockKind::Button || b.kind == PaneBlockKind::Choices)
+                condition(v, w + ".enabled", b.enabled);
+            else
+                problem(w + ".enabled is for buttons and choices (ignored)");
+        }
     }
 
     void blocks_of(yyjson_val* arr, const std::string& where, int depth, std::vector<PaneBlock>& dst) {
@@ -274,7 +299,7 @@ struct Reader {
             return;
         }
         if (depth > kMaxPaneDepth) {
-            fail(PaneError::TooMany, "rows and columns nest deeper than 4");
+            fail(PaneError::TooMany, "rows, columns and each blocks nest deeper than 4");
             return;
         }
         size_t i = 0;
@@ -315,6 +340,7 @@ struct Reader {
             {"divider", PaneBlockKind::Divider},
             {"badge", PaneBlockKind::Badge},
             {"icon", PaneBlockKind::Icon},
+            {"each", PaneBlockKind::Each},
         };
         yyjson_val* main = nullptr;
         int found = 0;
@@ -356,6 +382,21 @@ struct Reader {
             case PaneBlockKind::Column:
                 blocks_of(main, kw, depth + 1, b.children);
                 return !fatal;
+            case PaneBlockKind::Each: {
+                if (!binding(main, kw, b.text)) return false;
+                b.name = "item";
+                if (yyjson_val* v = yyjson_obj_get(o, "as")) {
+                    if (!name(v, w + ".as", b.name)) return false;
+                    if (b.name == "data" || b.name == "vars" || b.name == "state" || b.name == "me") {
+                        problem(w + ".as must not be data, vars, state or me");
+                        return false;
+                    }
+                }
+                locals.push_back(b.name);
+                blocks_of(yyjson_obj_get(o, "blocks"), w + ".blocks", depth + 1, b.children);
+                locals.pop_back();
+                return !fatal;
+            }
             case PaneBlockKind::Button: {
                 if (!text_field(main, kw, kMaxTitle, b.text) || !name(yyjson_obj_get(o, "name"), w + ".name", b.name)) {
                     return false;
@@ -441,6 +482,14 @@ bool is_pane_binding(std::string_view path) {
     const std::string_view root = path.substr(0, dot);
     if (root != "data" && root != "vars" && root != "state" && root != "me") return false;
     return is_name(path.substr(dot + 1));
+}
+
+bool is_pane_binding(std::string_view path, std::span<const std::string> locals) {
+    if (is_pane_binding(path)) return true;
+    const size_t dot = path.find('.');
+    const std::string_view root = path.substr(0, dot);
+    if (std::find(locals.begin(), locals.end(), root) == locals.end()) return false;
+    return dot == std::string_view::npos || is_name(path.substr(dot + 1));
 }
 
 std::vector<std::string> pane_template_bindings(std::string_view text) {

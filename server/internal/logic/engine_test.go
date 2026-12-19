@@ -133,7 +133,7 @@ func TestEmitDepthPauses(t *testing.T) {
 	}
 	// Paused logic ignores input but keeps its state.
 	e.Join(1, "k", "a")
-	if err := e.Interact(1, "button"); err == nil || (!errors.Is(err, ErrPaused) && !errors.Is(err, ErrTooFar)) {
+	if err := e.Interact(1, "button", -1); err == nil || (!errors.Is(err, ErrPaused) && !errors.Is(err, ErrTooFar)) {
 		t.Errorf("interact while paused = %v", err)
 	}
 }
@@ -156,7 +156,7 @@ func TestBudgetResetsEachTick(t *testing.T) {
 	e.Move(1, [3]float64{0, 0, 0})
 	for i := 0; i < 30; i++ {
 		e.Tick(time.Duration(i) * 50 * time.Millisecond)
-		if err := e.Interact(1, "button"); err != nil {
+		if err := e.Interact(1, "button", -1); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -164,7 +164,7 @@ func TestBudgetResetsEachTick(t *testing.T) {
 		t.Fatalf("paused with one press a tick: %s", e.Paused())
 	}
 	for i := 0; i < 30 && e.Paused() == ""; i++ {
-		_ = e.Interact(1, "button")
+		_ = e.Interact(1, "button", -1)
 	}
 	if e.Paused() == "" {
 		t.Fatal("30 presses in one tick did not pause")
@@ -232,22 +232,22 @@ func TestPrivateVarsNeverLeave(t *testing.T) {
 
 func TestInteractChecks(t *testing.T) {
 	e := newTest(t, `"vars": {"n": 0}, "rules": [{"when": "interact", "target": "button", "do": [{"add": "n"}]}]`)
-	if err := e.Interact(9, "button"); !errors.Is(err, ErrUnknownPlayer) {
+	if err := e.Interact(9, "button", -1); !errors.Is(err, ErrUnknownPlayer) {
 		t.Errorf("unknown player: %v", err)
 	}
 	e.Join(1, "k", "a")
-	if err := e.Interact(1, "button"); !errors.Is(err, ErrTooFar) {
+	if err := e.Interact(1, "button", -1); !errors.Is(err, ErrTooFar) {
 		t.Errorf("no position yet: %v", err)
 	}
 	e.Move(1, [3]float64{0, 0, 3.2}) // range 2.5 + 0.75 slack
-	if err := e.Interact(1, "button"); err != nil {
+	if err := e.Interact(1, "button", -1); err != nil {
 		t.Errorf("within slack: %v", err)
 	}
 	e.Move(1, [3]float64{0, 0, 3.3})
-	if err := e.Interact(1, "button"); !errors.Is(err, ErrTooFar) {
+	if err := e.Interact(1, "button", -1); !errors.Is(err, ErrTooFar) {
 		t.Errorf("too far: %v", err)
 	}
-	if err := e.Interact(1, "nope"); !errors.Is(err, ErrUnknownTarget) {
+	if err := e.Interact(1, "nope", -1); !errors.Is(err, ErrUnknownTarget) {
 		t.Errorf("unknown target: %v", err)
 	}
 	if err := e.PaneButton(1, "board", "ok", ""); !errors.Is(err, ErrUnknownTarget) {
@@ -318,7 +318,7 @@ func TestChangesAreDeltas(t *testing.T) {
 	e.Join(1, "k", "a")
 	e.Move(1, [3]float64{0, 0, 0})
 	e.TakeChanges()
-	if err := e.Interact(1, "button"); err != nil {
+	if err := e.Interact(1, "button", -1); err != nil {
 		t.Fatal(err)
 	}
 	c := e.TakeChanges()

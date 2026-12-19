@@ -15,6 +15,8 @@ extends Control
 ##            corner, the next ones around it; register_above_thumb()
 ##            controls (the Interact button) stack above the cluster
 ##   HINT     bottom left (the move stick hint)
+##   STATS    under the top row at the left, clear of side sheets (a
+##            game's HUD stats); on phones the chat lines go under it
 ##
 ## On phones the chrome fades to 25% after 4 s without a touch on it while
 ## you explore, and comes back on a tap on it or in the top 48 dp. It stays
@@ -27,7 +29,7 @@ extends Control
 
 signal compact_changed(compact: bool)
 
-enum Slot { TOP, TOP_END, BANNER, LOG, THUMB, HINT }
+enum Slot { TOP, TOP_END, BANNER, LOG, THUMB, HINT, STATS }
 const ABOVE_THUMB := &"hud_above_thumb"
 
 const MARGIN := 12.0  # dp from the safe area's edge
@@ -80,7 +82,7 @@ func _init() -> void:
 	for slot in Slot.values():
 		var c: Control
 		match slot:
-			Slot.TOP, Slot.TOP_END:
+			Slot.TOP, Slot.TOP_END, Slot.STATS:
 				c = B.hbox()
 			Slot.LOG:
 				c = B.vbox()
@@ -298,9 +300,13 @@ func _arrange() -> void:
 	for c: Control in hint.get_children():
 		c.position = Vector2.ZERO
 		c.size = hs
+	var banner_h := b.y + gap if b.y > 0.0 else 0.0
+	var stats: Control = _slots[Slot.STATS]
+	var ss := stats.get_combined_minimum_size() if _shows_any(stats) else Vector2.ZERO
+	stats.size = ss
+	stats.position = Vector2(m, below + banner_h + (gap if band else 0.0))  # clear of the toolbar band
 	if compact:
-		var banner_h := b.y + gap if b.y > 0.0 else 0.0
-		log.position = Vector2(m, below + banner_h)
+		log.position = Vector2(m, below + banner_h + (ss.y + gap if ss.y > 0.0 else 0.0))
 	else:
 		log.position = Vector2(m, h - m - log_size.y - (hs.y + gap if hs.y > 0.0 else 0.0))
 	log.size = log_size

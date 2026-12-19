@@ -350,6 +350,91 @@ func test_layout_fields_are_drawn() -> void:
 	assert_eq((labelled.find_children("", "Label", true, false)[0] as Label).text, "Final", "bindings refresh")
 
 
+const GAME_DOC := {
+	"format": "webspace-pane/1",
+	"blocks": [
+		{"text": "No plots yet", "if": "!me.plots"},
+		{"each": "me.plots", "as": "plot", "blocks": [
+			{"row": [{"text": "{{plot.crop}}"}, {"button": "Harvest", "name": "harvest", "value": "{{plot.at}}",
+				"enabled": "plot.ready"}]},
+			{"badge": "Ready", "if": "plot.ready"},
+		]},
+		{"choices": "data.seeds", "name": "seed", "enabled": "!me.busy"},
+	],
+}
+
+
+func test_each_if_and_enabled() -> void:
+	var r := SpacePanes.parse_document(JSON.stringify(GAME_DOC).to_utf8_buffer())
+	if not r.get("ok", false):
+		pending("needs the native library")
+		return
+	assert_eq(r.problems, PackedStringArray())
+	var src := Source.new()
+	src.state.data = {seeds = ["Carrot", "Tomato"]}
+	var m := PaneModel.make("plot", src)
+	m.set_document(r.document)
+	var view := PaneDocumentView.make(m, true)
+	add_child_autofree(view)
+	var blocks := view.content.get_children()
+	var each := blocks[1]
+	assert_true(blocks[0].visible, "no plots: the note shows")
+	assert_eq(each.get_child_count(), 0)
+	src.me = {plots = [{crop = "Carrot", at = 3, ready = true}, {crop = "Tomato", at = 7, ready = false}]}
+	m.refresh()
+	m.flush()
+	assert_false(blocks[0].visible, "plots: the note hides")
+	assert_eq(each.get_child_count(), 4, "a row and a badge for each plot")
+	var texts := each.find_children("", "RichTextLabel", true, false).map(func(t: RichTextLabel) -> String:
+		return t.get_parsed_text().strip_edges())
+	assert_eq(texts, ["Carrot", "Tomato"], "item bindings fill per item")
+	var buttons: Array = each.find_children("", "Button", true, false).filter(func(b: Button) -> bool:
+		return b.text == "Harvest")
+	assert_eq(buttons.size(), 2)
+	assert_false(buttons[0].disabled, "ready")
+	assert_true(buttons[1].disabled, "not ready: greyed")
+	assert_true(each.get_child(1).visible, "the ready plot's badge")
+	assert_false(each.get_child(3).visible, "no badge on the growing one")
+	buttons[0].pressed.emit()
+	assert_eq(src.presses, [["plot", "harvest", "3"]], "the item's value goes to the room")
+	var grid := view.open_choices() as GridContainer
+	assert_not_null(grid)
+	src.me.busy = true
+	m.refresh()
+	m.flush()
+	assert_false((grid.get_child(0) as ChoiceButton).clickable, "enabled false: no picking")
+	assert_null(view.open_choices())
+	# The list shrinks: rebuilt; values change: filled in place.
+	src.me.plots = [{crop = "Pumpkin", at = 1, ready = true}]
+	m.refresh()
+	m.flush()
+	assert_eq(each.get_child_count(), 2)
+
+
+func test_conditions_and_items() -> void:
+	var src := Source.new()
+	src.vars = {n = 0, word = "", on = true, list = [], dict = {a = 1}}
+	var m := PaneModel.make("p", src)
+	assert_true(m.truthy(""), "no condition")
+	assert_false(m.truthy("vars.n"))
+	assert_true(m.truthy("!vars.n"))
+	assert_false(m.truthy("vars.word"))
+	assert_true(m.truthy("vars.on"))
+	assert_false(m.truthy("vars.list"))
+	assert_false(m.truthy("vars.missing"))
+	assert_true(m.truthy("!vars.missing"))
+	src.vars.many = range(40)
+	assert_eq(m.each_items({text = "vars.many"}).size(), PaneModel.MAX_EACH)
+	assert_eq(m.each_items({text = "vars.dict"}), [1], "an object's values")
+	assert_eq(m.each_items({text = "vars.n"}), [], "not a list")
+	m.enter("item", {crop = "Carrot"})
+	m.enter("seed", "Tomato")
+	assert_eq(m.fill("{{item.crop}} {{seed}} {{item}}"), "Carrot Tomato {\"crop\":\"Carrot\"}")
+	m.leave()
+	m.leave()
+	assert_eq(m.fill("{{item.crop}}"), PaneModel.MISSING, "outside the each")
+
+
 func test_row_widths_are_shares_of_the_row() -> void:
 	var lone := [{"kind": "button", "width": 0.4}, {"kind": "badge"}]
 	assert_almost_eq(PaneLayout.leftover_share(lone), 0.6, 0.001, "a lone 40 % button leaves 60 % empty")

@@ -44,6 +44,11 @@ func goldenLogicStateV4() LogicState {
 			Gesture: "wave", GestureStartUS: 1_700_000_000_500_000, Say: "Hello!", SayStartUS: 1_700_000_000_500_000},
 		{Name: "hen", Pos: [3]float32{9, 0, 9}},
 	}
+	s.Sets = []LogicSet{
+		{Name: "plots", Full: true, Items: []LogicSetItem{{Index: 0, Model: "sign", Label: "For sale"},
+			{Index: 1, Model: "carrot_3", Label: "Ada's plot"}, {Index: 2}}},
+		{Name: "eggs", Items: []LogicSetItem{{Index: 5, Model: "egg"}}},
+	}
 	return s
 }
 

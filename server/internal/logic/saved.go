@@ -99,8 +99,12 @@ func (p *Program) HasSaved() bool {
 			return true
 		}
 	}
-	return false
+	return len(p.setSaved) > 0
 }
+
+// SavedSetName is the store's name for a saved prop set's items (v0.3
+// M18): "@" and the set's name, which no variable can have.
+func SavedSetName(set string) string { return "@" + set }
 
 // SavedTimers lists the timers named in saved.
 func (p *Program) SavedTimers() []string {
@@ -127,6 +131,10 @@ func (p *Program) SavedVars() []SavedVar {
 			out = append(out, SavedVar{Name: v.name, Player: true, Private: v.private, Init: v.init})
 		}
 	}
+	for _, n := range sortedKeys(p.setSaved) {
+		// The items that differ from logic.json's start: {"4": {"model": "soil", "label": "..."}}.
+		out = append(out, SavedVar{Name: SavedSetName(n), Init: expr.MapValue(map[string]expr.Value{})})
+	}
 	return out
 }
 
@@ -139,6 +147,7 @@ func (p *Program) SavedRenames() map[string]string { return p.renames }
 func (p *Program) compileSaved(r *Rules, ps *problems) {
 	const file = "logic/rules.json"
 	seen := map[string]bool{}
+	p.setSaved = map[string]bool{}
 	for i, n := range r.Saved {
 		label := fmt.Sprintf("%s: saved[%d]", file, i)
 		if seen[n] {
@@ -146,14 +155,24 @@ func (p *Program) compileSaved(r *Rules, ps *problems) {
 			continue
 		}
 		seen[n] = true
+		_, isSet := p.Public.Sets[n]
+		_, isVar := p.varIndex[n]
+		_, isPvar := p.pvarIndex[n]
+		_, isTimer := p.timerIndex[n]
+		if isSet && (isVar || isPvar || isTimer) {
+			ps.addf("%s: %q is a prop set and a variable or timer: rename one so saved says which", label, n)
+			continue
+		}
 		if j, ok := p.varIndex[n]; ok {
 			p.vars[j].saved = true
 		} else if j, ok := p.pvarIndex[n]; ok {
 			p.pvars[j].saved = true
 		} else if j, ok := p.timerIndex[n]; ok {
 			p.timerSaved[j] = true
+		} else if _, ok := p.Public.Sets[n]; ok {
+			p.setSaved[n] = true
 		} else {
-			ps.addf("%s: %q is not a variable, player variable or timer", label, n)
+			ps.addf("%s: %q is not a variable, player variable, timer or prop set", label, n)
 		}
 	}
 	p.keepDays = DefaultSavedKeepDays
@@ -201,6 +220,10 @@ func (e *Engine) loadSavedRoom() {
 		return
 	}
 	for name, v := range e.opts.Saved.Room() {
+		if set, ok := strings.CutPrefix(name, "@"); ok {
+			e.loadSetItems(set, v)
+			continue
+		}
 		i, ok := e.p.varIndex[name]
 		if !ok || !e.p.vars[i].saved || v.Kind() != e.vars[i].Kind() {
 			continue
@@ -294,6 +317,10 @@ func (e *Engine) pullSaved() {
 					e.setTimerEnd(i, c.Key, e.now+time.Duration(max(c.EndMs-nowMs, 0))*time.Millisecond)
 				}
 			}
+			continue
+		}
+		if set, ok := strings.CutPrefix(c.Name, "@"); ok {
+			e.loadSetItems(set, c.Value)
 			continue
 		}
 		i, ok := e.p.varIndex[c.Name]

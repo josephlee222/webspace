@@ -239,3 +239,53 @@ TEST_CASE("pane document: wrong layout values are reported and ignored", "[pane]
     CHECK(d.blocks[6].number == kMaxPaneIconDp);
     CHECK(has_problem(r, "gap must be one of"));
 }
+
+TEST_CASE("pane document: each, if and enabled", "[pane]") {
+    const auto r = parse(doc(R"(
+        {"heading": "Seeds", "if": "data.open"},
+        {"each": "data.seeds", "as": "seed", "blocks": [
+            {"row": [{"text": "**{{seed.name}}** {{seed.price}} coins"},
+                     {"button": "Buy", "name": "buy", "value": "{{seed.id}}", "enabled": "seed.affordable"}]},
+            {"badge": "{{seed}}", "if": "!seed.hidden"}]},
+        {"each": "me.plots", "blocks": [{"text": "{{item.crop}}"}]},
+        {"choices": "data.options", "name": "pick", "enabled": "!data.locked"})"));
+    REQUIRE(r.ok());
+    CHECK(r.problems.empty());
+    const PaneDocument& d = *r.document;
+    REQUIRE(d.blocks.size() == 4);
+    CHECK(d.blocks[0].when == "data.open");
+    const PaneBlock& each = d.blocks[1];
+    CHECK(each.kind == PaneBlockKind::Each);
+    CHECK(each.text == "data.seeds");
+    CHECK(each.name == "seed");
+    REQUIRE(each.children.size() == 2);
+    CHECK(each.children[0].children[1].enabled == "seed.affordable");
+    CHECK(each.children[1].when == "!seed.hidden");
+    CHECK(d.blocks[2].name == "item");
+    CHECK(d.blocks[3].enabled == "!data.locked");
+    CHECK(std::string(to_string(PaneBlockKind::Each)) == "each");
+    CHECK(d.block_count == 9);
+}
+
+TEST_CASE("pane document: item names only bind inside their each", "[pane]") {
+    const auto r = parse(doc(R"(
+        {"each": "data.seeds", "blocks": [{"text": "{{item.name}}"}]},
+        {"text": "{{item.name}}"},
+        {"text": "x", "if": "item.ready"},
+        {"text": "y", "enabled": "data.ok"},
+        {"each": "data.seeds", "as": "vars", "blocks": []},
+        {"each": "seeds", "blocks": []})"));
+    REQUIRE(r.ok());
+    CHECK_FALSE(has_problem(r, "blocks[0]"));
+    CHECK(has_problem(r, "blocks[1].text: {{item.name}} is not"));
+    CHECK(has_problem(r, "blocks[2].if must be a binding"));
+    CHECK(r.document->blocks[2].when.empty());
+    CHECK(has_problem(r, "blocks[3].enabled is for buttons and choices"));
+    CHECK(has_problem(r, "blocks[4].as must not be data, vars, state or me"));
+    CHECK(has_problem(r, "blocks[5].each must be a binding"));
+    const std::vector<std::string> locals{"seed"};
+    CHECK(is_pane_binding("seed", locals));
+    CHECK(is_pane_binding("seed.price", locals));
+    CHECK_FALSE(is_pane_binding("seed.a.b", locals));
+    CHECK_FALSE(is_pane_binding("item.price", locals));
+}

@@ -2,7 +2,7 @@
 // Pane documents ("webspace-pane/1", v0.2 M11.1): what a 2D pane in a space
 // shows. A document is a list of blocks (heading, Markdown text, image,
 // slides, row, column, button, choices, countdown, progress, table,
-// spacer, and since v0.3 divider, badge, icon) whose text may hold
+// spacer, and since v0.3 divider, badge, icon, each) whose text may hold
 // {{bindings}} to logic values. Every block may also carry layout fields
 // (v0.3 M13.22): pad, align, width, style; rows, columns and the document
 // a gap; rows a valign. The app fills
@@ -41,6 +41,8 @@ inline constexpr size_t kMaxPaneText = 4096;
 inline constexpr size_t kMaxPaneChoices = 4;
 inline constexpr size_t kMaxPaneColumns = 8;
 inline constexpr size_t kMaxPaneSlides = 16;
+// Each (v0.3 M18.5): its blocks repeat for at most this many list items.
+inline constexpr size_t kMaxPaneEach = 32;
 // Size of the pane in the world, metres, and its texture.
 inline constexpr double kMinPaneMetres = 0.25;
 inline constexpr double kMaxPaneMetres = 16.0;
@@ -87,6 +89,7 @@ enum class PaneBlockKind {
     Divider,  // a line, with an optional label (v0.3)
     Badge,    // a short tinted pill
     Icon,     // an icon from the app's set
+    Each,     // its children once for each item of a list binding (v0.3 M18.5)
 };
 
 const char* to_string(PaneBlockKind k);
@@ -98,6 +101,7 @@ struct PaneBlock {
     // the binding path of the list or number.
     std::string text;
     // Button and Choices: the button name the room gets ("pane.button").
+    // Each: the item's name in its blocks' bindings ("item": {{item.x}}).
     std::string name;
     // Button: the value template. Progress: the "of" binding path, or "".
     std::string value;
@@ -110,7 +114,7 @@ struct PaneBlock {
     // Table: the column headings (plain text, one per key); empty shows the
     // keys.
     std::vector<std::string> titles;
-    // Row, Column.
+    // Row, Column, Each.
     std::vector<PaneBlock> children;
     // Spacer: dp. Countdown: the timer's full length (seconds, for the
     // ring). Slides: seconds per image. Choices: columns. Icon: size in dp.
@@ -123,6 +127,11 @@ struct PaneBlock {
     std::string style;             // kPaneStyles
     std::string gap;               // Row, Column: a kPaneSteps name
     std::string valign;            // Row: kPaneVAligns
+    // v0.3 M18.5: shown only while `when` (the "if" field) is true, and a
+    // Button or Choices pressable only while `enabled` is: a binding, or
+    // "!" and a binding for its opposite; "" when not given.
+    std::string when;
+    std::string enabled;
 };
 
 struct PaneDocument {
@@ -153,6 +162,10 @@ PaneParseResult parse_pane_document(std::span<const uint8_t> bytes);
 
 // A binding path: data.x, vars.x, state.x or me.x (x a logic name).
 bool is_pane_binding(std::string_view path);
+
+// A binding inside `each` blocks: the above, or one of `locals` (each's
+// item names) alone or with a field ("item", "item.crop").
+bool is_pane_binding(std::string_view path, std::span<const std::string> locals);
 
 // The {{...}} parts of a template, in order (without the braces).
 std::vector<std::string> pane_template_bindings(std::string_view text);

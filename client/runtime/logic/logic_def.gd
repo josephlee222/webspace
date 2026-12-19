@@ -26,6 +26,13 @@ const MAX_NPC_SPEED := 6.0
 const MAX_NOTICE := 20.0
 ## Pane styles: a dialogue pane (v0.3 M17.11) shows its NPC's portrait.
 const PANE_STYLES := ["", "dialogue"]
+## Prop sets and HUD stats (v0.3 M18, server/internal/logic/sets.go).
+const MAX_SETS := 16
+const MAX_SET_ITEMS := 256
+const MAX_SET_MODELS := 16
+const MAX_SET_LABEL := 40
+const MAX_HUD := 3
+const MAX_HUD_LABEL := 24
 
 ## name -> {nodes: PackedStringArray, visible: bool}
 var things := {}
@@ -45,6 +52,14 @@ var portals := {}
 ## speed: float, visible: bool, prompt: String, range: float, notice: float,
 ## look_at_players: bool} (v0.3 M17). title is the name over its head.
 var npcs := {}
+## name -> {points: PackedVector3Array, yaw: float (degrees), models: {model: file},
+## initial: String, labels: PackedStringArray, prompts: {model: prompt}, range: float}
+## (v0.3 M18). Items are addressed by index into points.
+var sets := {}
+## HUD stat chips: [{icon: StringName, label: String, value: String (a binding)}].
+var hud: Array[Dictionary] = []
+## The oldest app the space works in ("" any); wsd turns older ones away.
+var min_app := ""
 ## What was skipped and why (the debug menu shows them).
 var problems: PackedStringArray = []
 
@@ -68,6 +83,15 @@ static func parse(text: String) -> LogicDef:
 	d.sounds = d._section(data, "sounds", d._sound)
 	d.portals = d._section(data, "portals", d._portal)
 	d.npcs = d._section(data, "npcs", d._npc)
+	d.sets = d._section(data, "sets", d._prop_set)
+	if d.sets.size() > MAX_SETS:
+		d.problems.append("sets: more than %d" % MAX_SETS)
+	for name: String in d.sets.keys():
+		if d.interactables.has(name) or d.npcs.has(name):
+			d.sets.erase(name)
+			d.problems.append("sets.%s: an interactable or NPC has the same name" % name)
+	d.hud = d._hud(data.get("hud", []))
+	d.min_app = _text(data.get("min_app"), 16)
 	for name: String in d.npcs:
 		if d.npcs[name].title == "":
 			d.npcs[name].title = name
@@ -98,7 +122,7 @@ static func is_name(s: Variant) -> bool:
 ## True when the file has nothing a visitor can press.
 func is_empty() -> bool:
 	return things.is_empty() and lights.is_empty() and interactables.is_empty() and panes.is_empty() \
-		and npcs.is_empty()
+		and npcs.is_empty() and sets.is_empty()
 
 
 func _section(data: Dictionary, key: String, read: Callable) -> Dictionary:
@@ -193,6 +217,68 @@ func _npc(e: Dictionary) -> Variant:
 	out.speed = _num(e.get("speed"), DEFAULT_NPC_SPEED, 0.01, MAX_NPC_SPEED)
 	out.range = _num(e.get("range"), DEFAULT_RANGE, 0.1, MAX_RANGE)
 	out.notice = _num(e.get("notice"), 0.0, 0.0, MAX_NOTICE)
+	return out
+
+
+func _prop_set(e: Dictionary) -> Variant:
+	var points := PackedVector3Array()
+	var grid: Variant = e.get("grid")
+	if grid is Dictionary:
+		var at: Variant = _vec(grid.get("at"))
+		var step: Variant = grid.get("step")
+		var cols := int(_num(grid.get("columns"), 0, 0, MAX_SET_ITEMS))
+		var rows := int(_num(grid.get("rows"), 0, 0, MAX_SET_ITEMS))
+		if at == null or not step is Array or step.size() != 2 or cols * rows > MAX_SET_ITEMS:
+			return null
+		var dx := _num(step[0], 0.0, -1000.0, 1000.0)
+		var dz := _num(step[1], 0.0, -1000.0, 1000.0)
+		for r in rows:
+			for c in cols:
+				points.append(at + Vector3(c * dx, 0, r * dz))
+	elif e.get("positions") is Array:
+		for p: Variant in e.positions:
+			var v: Variant = _vec(p)
+			if v == null or points.size() >= MAX_SET_ITEMS:
+				return null
+			points.append(v)
+	var models := {}
+	if e.get("models") is Dictionary:
+		for m: Variant in e.models:
+			var file := _text(e.models[m], 256)
+			if is_name(m) and file.get_extension().to_lower() == "glb" and models.size() < MAX_SET_MODELS:
+				models[m] = file
+	if points.is_empty() or models.is_empty():
+		return null
+	var prompts := {}
+	if e.get("prompts") is Dictionary:
+		for m: Variant in e.prompts:
+			if models.has(m):
+				prompts[m] = _text(e.prompts[m], MAX_PROMPT)
+	var labels := PackedStringArray()
+	if e.get("labels") is Array:
+		for l: Variant in (e.labels as Array).slice(0, points.size()):
+			labels.append(_text(l, MAX_SET_LABEL))
+	var initial := _text(e.get("initial"), MAX_NAME)
+	return {points = points, yaw = _num(e.get("yaw"), 0.0, -360.0, 360.0), models = models,
+		initial = initial if models.has(initial) else "", labels = labels, prompts = prompts,
+		range = _num(e.get("range"), DEFAULT_RANGE, 0.1, MAX_RANGE)}
+
+
+func _hud(v: Variant) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not v is Array:
+		problems.append("hud: not a list")
+		return out
+	for e: Variant in v:
+		if out.size() >= MAX_HUD:
+			problems.append("hud: more than %d" % MAX_HUD)
+			break
+		var value := _text(e.get("value"), 64) if e is Dictionary else ""
+		var label := _text(e.get("label"), MAX_HUD_LABEL) if e is Dictionary else ""
+		if value.count(".") != 1 or label == "":
+			problems.append("hud[%d]: skipped" % out.size())
+			continue
+		out.append({icon = StringName(_text(e.get("icon"), 40)), label = label, value = value})
 	return out
 
 

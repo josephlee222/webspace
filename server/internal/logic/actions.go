@@ -43,6 +43,7 @@ const (
 	nSpawn
 	nEmit
 	nNpc
+	nSet
 )
 
 type param struct {
@@ -78,17 +79,19 @@ var verbs = map[string]verbSpec{
 	"animate":       {pName, nThing, map[string]param{"name": {pText, true}, "loop": {pBool, false}}},
 	"light":         {pName, nLight, map[string]param{"on": {pValue, false}, "color": {pText, false}, "energy": {pValue, false}}},
 	"portal_state":  {pName, nPortal, map[string]param{"active": {pValue, true}}},
-	"sound":         {pName, nSound, map[string]param{"to": {pValue, false}}},
-	"show_pane":     {pName, nPane, map[string]param{"to": {pValue, false}, "data": {pData, false}}},
-	"hide_pane":     {pName, nPane, map[string]param{"to": {pValue, false}}},
-	"set_pane":      {pName, nPane, map[string]param{"to": {pValue, false}, "data": {pData, true}}},
-	"toast":         {pTemplate, nNone, map[string]param{"to": {pValue, false}}},
-	"chat":          {pTemplate, nNone, nil},
-	"teleport":      {pName, nSpawn, map[string]param{"who": {pValue, false}}},
-	"portal":        {pText, nNone, map[string]param{"title": {pTemplate, false}, "who": {pValue, false}}},
-	"emit":          {pName, nEmit, map[string]param{"value": {pValue, false}}},
-	"each_player":   {pActions, nNone, map[string]param{"if": {pCond, false}}},
-	"if":            {pCond, nNone, map[string]param{"then": {pActions, true}, "else": {pActions, false}}},
+	"set_item": {pName, nSet, map[string]param{"index": {pValue, true}, "model": {pValue, false},
+		"label": {pTemplate, false}}},
+	"sound":       {pName, nSound, map[string]param{"to": {pValue, false}}},
+	"show_pane":   {pName, nPane, map[string]param{"to": {pValue, false}, "data": {pData, false}}},
+	"hide_pane":   {pName, nPane, map[string]param{"to": {pValue, false}}},
+	"set_pane":    {pName, nPane, map[string]param{"to": {pValue, false}, "data": {pData, true}}},
+	"toast":       {pTemplate, nNone, map[string]param{"to": {pValue, false}}},
+	"chat":        {pTemplate, nNone, nil},
+	"teleport":    {pName, nSpawn, map[string]param{"who": {pValue, false}}},
+	"portal":      {pText, nNone, map[string]param{"title": {pTemplate, false}, "who": {pValue, false}}},
+	"emit":        {pName, nEmit, map[string]param{"value": {pValue, false}}},
+	"each_player": {pActions, nNone, map[string]param{"if": {pCond, false}}},
+	"if":          {pCond, nNone, map[string]param{"then": {pActions, true}, "else": {pActions, false}}},
 }
 
 // action is one compiled action.
@@ -210,8 +213,12 @@ func (c *compiler) action(label string, a Action, ctx ctxInfo) *action {
 			}
 		case "who":
 			out.who = c.value(pl, raw, ctx)
-		case "key":
+		case "key", "index":
 			out.key = c.value(pl, raw, ctx)
+		case "model":
+			out.val = c.value(pl, raw, ctx)
+		case "label":
+			out.tmpl = c.templ(pl, raw, ctx)
 		case "at":
 			out.at = c.path(pl, raw, ctx)
 		case "by", "value", "on", "active":
@@ -326,6 +333,9 @@ func (c *compiler) checkTarget(label, verb string, kind nkind, a *action, ctx ct
 	case nNpc:
 		_, ok = pub.Npcs[n]
 		what = "an NPC in logic.json"
+	case nSet:
+		_, ok = pub.Sets[n]
+		what = "a set in logic.json"
 	case nEmit:
 		ok = c.p.emits[n]
 		what = "an event some rule listens for (when: emit, name: ...)"

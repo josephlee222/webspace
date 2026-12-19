@@ -95,6 +95,21 @@ type LogicNpc struct {
 	SayStartUS     uint64
 }
 
+// LogicSetItem is one item of a prop set (version 4): the model it shows
+// and its label ("" for none).
+type LogicSetItem struct {
+	Index        uint32
+	Model, Label string
+}
+
+// LogicSet is a prop set's items: all of them when Full, else those that
+// changed (version 4).
+type LogicSet struct {
+	Name  string
+	Full  bool
+	Items []LogicSetItem
+}
+
 // LogicState is a LogicState table.
 type LogicState struct {
 	Full     bool
@@ -109,6 +124,7 @@ type LogicState struct {
 	Paused   bool
 	Portals  []LogicPortal // version 4
 	Npcs     []LogicNpc    // version 4
+	Sets     []LogicSet    // version 4
 }
 
 // LogicEffect is a LogicEffect table.
@@ -331,6 +347,31 @@ func EncodeLogicState(b *flatbuffers.Builder, s LogicState) []byte {
 		}
 		npcs = offsets(b, offs)
 	}
+	var sets flatbuffers.UOffsetT
+	if len(s.Sets) > 0 {
+		offs := make([]flatbuffers.UOffsetT, len(s.Sets))
+		for i, set := range s.Sets {
+			items := make([]flatbuffers.UOffsetT, len(set.Items))
+			for k, it := range set.Items {
+				model, label := b.CreateString(it.Model), b.CreateString(it.Label)
+				wsproto.LogicSetItemStart(b)
+				wsproto.LogicSetItemAddIndex(b, it.Index)
+				wsproto.LogicSetItemAddModel(b, model)
+				wsproto.LogicSetItemAddLabel(b, label)
+				items[k] = wsproto.LogicSetItemEnd(b)
+			}
+			list := offsets(b, items)
+			name := b.CreateString(set.Name)
+			wsproto.LogicSetStart(b)
+			wsproto.LogicSetAddName(b, name)
+			wsproto.LogicSetAddFull(b, set.Full)
+			if list != 0 {
+				wsproto.LogicSetAddItems(b, list)
+			}
+			offs[i] = wsproto.LogicSetEnd(b)
+		}
+		sets = offsets(b, offs)
+	}
 	wsproto.LogicStateStart(b)
 	wsproto.LogicStateAddFull(b, s.Full)
 	add := func(off flatbuffers.UOffsetT, f func(*flatbuffers.Builder, flatbuffers.UOffsetT)) {
@@ -348,6 +389,7 @@ func EncodeLogicState(b *flatbuffers.Builder, s LogicState) []byte {
 	add(panes, wsproto.LogicStateAddPanes)
 	add(portals, wsproto.LogicStateAddPortals)
 	add(npcs, wsproto.LogicStateAddNpcs)
+	add(sets, wsproto.LogicStateAddSets)
 	wsproto.LogicStateAddPaused(b, s.Paused)
 	return finish(b, wsproto.MessageLogicState, wsproto.LogicStateEnd(b))
 }
@@ -443,6 +485,20 @@ func ReadLogicState(env *wsproto.Envelope) (LogicState, bool) {
 			}
 		}
 		out.Npcs = append(out.Npcs, x)
+	}
+	var st wsproto.LogicSet
+	var it wsproto.LogicSetItem
+	for i := range s.SetsLength() {
+		if !s.Sets(&st, i) {
+			continue
+		}
+		x := LogicSet{Name: string(st.Name()), Full: st.Full()}
+		for k := range st.ItemsLength() {
+			if st.Items(&it, k) {
+				x.Items = append(x.Items, LogicSetItem{Index: it.Index(), Model: string(it.Model()), Label: string(it.Label())})
+			}
+		}
+		out.Sets = append(out.Sets, x)
 	}
 	return out, true
 }

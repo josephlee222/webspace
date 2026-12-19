@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/josephlee222/webspace/server/internal/logic/expr"
@@ -37,6 +38,8 @@ func (s *scope) Lookup(path []string) (expr.Value, error) {
 			v = expr.NumValue(float64(s.player.id))
 		case "name":
 			v = expr.TextValue(s.player.name)
+		case "key":
+			v = expr.TextValue(s.player.keyID)
 		default:
 			i, ok := e.p.pvarIndex[path[1]]
 			if !ok {
@@ -130,6 +133,16 @@ func (s *scope) eventField(f string) expr.Value {
 		return text(ev.from)
 	case "var":
 		return text(ev.varName)
+	case "key":
+		return text(ev.key)
+	case "first":
+		if ev.kind == "player.join" {
+			return expr.BoolValue(ev.first)
+		}
+	case "away":
+		if ev.kind == "player.join" {
+			return expr.NumValue(ev.away)
+		}
 	}
 	return expr.NullValue()
 }
@@ -158,24 +171,24 @@ var allFuncs = func() map[string]*expr.Func {
 		}
 		return pick(env.(*scope).e, l, len(l)), nil
 	}}
-	m["timer.left"] = &expr.Func{Min: 1, Max: 1, Fn: func(env expr.Env, a []expr.Value) (expr.Value, error) {
-		e, i, err := timerArg(env, a[0])
+	m["timer.left"] = &expr.Func{Min: 1, Max: 2, Fn: func(env expr.Env, a []expr.Value) (expr.Value, error) {
+		e, end, running, err := timerArg(env, a)
 		if err != nil {
 			return expr.Value{}, err
 		}
-		t := e.timers[i]
-		if !t.running || t.end <= e.now {
+		if !running || end <= e.now {
 			return expr.NumValue(0), nil
 		}
-		return expr.NumValue(math.Round((t.end-e.now).Seconds()*1000) / 1000), nil
+		return expr.NumValue(math.Round((end-e.now).Seconds()*1000) / 1000), nil
 	}}
-	m["timer.running"] = &expr.Func{Min: 1, Max: 1, Fn: func(env expr.Env, a []expr.Value) (expr.Value, error) {
-		e, i, err := timerArg(env, a[0])
+	m["timer.running"] = &expr.Func{Min: 1, Max: 2, Fn: func(env expr.Env, a []expr.Value) (expr.Value, error) {
+		_, _, running, err := timerArg(env, a)
 		if err != nil {
 			return expr.Value{}, err
 		}
-		return expr.BoolValue(e.timers[i].running), nil
+		return expr.BoolValue(running), nil
 	}}
+	addSavedFuncs(m)
 	m["players_with"] = &expr.Func{Min: 2, Max: 2, Fn: func(env expr.Env, a []expr.Value) (expr.Value, error) {
 		e := env.(*scope).e
 		i, err := pvarArg(e, a[0], "players_with")
@@ -204,17 +217,26 @@ var allFuncs = func() map[string]*expr.Func {
 	return m
 }()
 
-func timerArg(env expr.Env, v expr.Value) (*Engine, int, error) {
-	e := env.(*scope).e
-	n, ok := v.Text()
+// timerArg finds timer.left/running's timer: (name) or (name, key).
+func timerArg(env expr.Env, a []expr.Value) (e *Engine, end time.Duration, running bool, err error) {
+	e = env.(*scope).e
+	n, ok := a[0].Text()
 	if !ok {
-		return nil, 0, errors.New("name the timer as text, like timer.left('question')")
+		return nil, 0, false, errors.New("name the timer as text, like timer.left('question')")
 	}
 	i, ok := e.p.timerIndex[n]
 	if !ok {
-		return nil, 0, fmt.Errorf("no timer %q", n)
+		return nil, 0, false, fmt.Errorf("no timer %q", n)
 	}
-	return e, i, nil
+	if len(a) == 1 {
+		return e, e.timers[i].end, e.timers[i].running, nil
+	}
+	k, err := mapKey(a[1])
+	if err != nil {
+		return nil, 0, false, err
+	}
+	end, running = e.keyed[i][k]
+	return e, end, running, nil
 }
 
 func pvarArg(e *Engine, v expr.Value, fn string) (int, error) {
@@ -352,6 +374,18 @@ func (s *scope) run(list []*action) bool {
 	return true
 }
 
+// timerKey evaluates a timer action's key ("" without one).
+func (s *scope) timerKey(a *action) (string, error) {
+	if a.key == nil {
+		return "", nil
+	}
+	k, err := s.keyOf(a.key)
+	if err == nil && (k == "" || len(k) > 64) {
+		err = errors.New("a timer key must be 1 to 64 characters")
+	}
+	return k, err
+}
+
 // errStop ends an action list without reporting anything more.
 var errStop = errors.New("stop")
 
@@ -397,7 +431,7 @@ func (s *scope) target(x *expr.Expr) (*player, error) {
 func (s *scope) do(a *action) error {
 	e := s.e
 	switch a.verb {
-	case "set", "add", "push":
+	case "set", "add", "push", "put", "remove", "set_at":
 		i := e.p.varIndex[a.name]
 		cur := e.vars[i]
 		nv, err := s.newValue(a, cur)
@@ -405,7 +439,7 @@ func (s *scope) do(a *action) error {
 			return err
 		}
 		return s.setVar(i, nv)
-	case "set_player", "add_player":
+	case "set_player", "add_player", "push_player", "put_player", "remove_player", "set_at_player":
 		pl := s.player
 		if a.who != nil {
 			var err error
@@ -431,13 +465,27 @@ func (s *scope) do(a *action) error {
 		}
 		secs = math.Max(MinTimerSeconds, math.Min(MaxTimerSeconds, secs))
 		i := e.p.timerIndex[a.name]
-		e.timers[i] = timer{running: true, end: e.now + time.Duration(secs*float64(time.Second))}
-		e.d.timers[i] = true
+		key, err := s.timerKey(a)
+		if err != nil {
+			return err
+		}
+		end := e.now + time.Duration(secs*float64(time.Second))
+		if e.p.timerSaved[i] && e.opts.Saved != nil {
+			if err := e.opts.Saved.SetTimer(a.name, key, e.wallMs(end)); err != nil {
+				return err
+			}
+		}
+		if !e.setTimerEnd(i, key, end) {
+			return fmt.Errorf("start_timer: more than %d keyed timers running", MaxKeyedTimers)
+		}
 	case "stop_timer":
 		i := e.p.timerIndex[a.name]
-		if e.timers[i].running {
-			e.timers[i].running = false
-			e.d.timers[i] = true
+		key, err := s.timerKey(a)
+		if err != nil {
+			return err
+		}
+		if e.stopTimer(i, key) && e.p.timerSaved[i] && e.opts.Saved != nil {
+			return e.opts.Saved.SetTimer(a.name, key, 0)
 		}
 	case "show", "hide":
 		t := e.things[a.name]
@@ -613,12 +661,15 @@ func (e *Engine) notice() bool {
 	return true
 }
 
-// newValue works out set/add/push's new value from the current one.
+// newValue works out an action's new value for a variable from its current
+// one. Values are shared (with other rooms, kept players, the saved store),
+// so lists and maps are copied, never changed in place.
 func (s *scope) newValue(a *action, cur expr.Value) (expr.Value, error) {
-	switch a.verb {
-	case "set", "set_player":
+	verb := strings.TrimSuffix(a.verb, "_player")
+	switch verb {
+	case "set":
 		return s.eval(a.val)
-	case "add", "add_player":
+	case "add":
 		by := 1.0
 		if a.val != nil {
 			var err error
@@ -626,28 +677,194 @@ func (s *scope) newValue(a *action, cur expr.Value) (expr.Value, error) {
 				return expr.Value{}, err
 			}
 		}
-		n, ok := cur.Num()
+		if a.key != nil {
+			m, ok := cur.Map()
+			if !ok {
+				return expr.Value{}, fmt.Errorf("add with key: %q is a %s, not a map", a.name, cur.Kind())
+			}
+			k, err := s.keyOf(a.key)
+			if err != nil {
+				return expr.Value{}, err
+			}
+			old := expr.NumValue(0)
+			if x, ok := m[k]; ok {
+				old = x
+			}
+			n, err := addNum(a.name+"."+k, old, by)
+			if err != nil {
+				return expr.Value{}, err
+			}
+			return putKey(m, k, n), nil
+		}
+		return addNum(a.name, cur, by)
+	case "push":
+		l, ok := cur.List()
 		if !ok {
-			return expr.Value{}, fmt.Errorf("add: %q is a %s, not a number", a.name, cur.Kind())
+			return expr.Value{}, fmt.Errorf("push: %q is a %s, not a list", a.name, cur.Kind())
 		}
-		r := n + by
-		if math.IsInf(r, 0) || math.IsNaN(r) {
-			return expr.Value{}, errors.New("add: number out of range")
+		v, err := s.eval(a.val)
+		if err != nil {
+			return expr.Value{}, err
 		}
-		return expr.NumValue(r), nil
+		out := make([]expr.Value, len(l), len(l)+1)
+		copy(out, l)
+		return expr.ListValue(append(out, v)), nil
+	case "put":
+		m, ok := cur.Map()
+		if !ok {
+			return expr.Value{}, fmt.Errorf("put: %q is a %s, not a map", a.name, cur.Kind())
+		}
+		k, err := s.keyOf(a.key)
+		if err != nil {
+			return expr.Value{}, err
+		}
+		v, err := s.eval(a.val)
+		if err != nil {
+			return expr.Value{}, err
+		}
+		return putKey(m, k, v), nil
+	case "remove":
+		kv, err := s.eval(a.key)
+		if err != nil {
+			return expr.Value{}, err
+		}
+		return removeAt(a.name, cur, kv)
+	case "set_at":
+		path := make([]expr.Value, len(a.at))
+		for i, x := range a.at {
+			v, err := s.eval(x)
+			if err != nil {
+				return expr.Value{}, err
+			}
+			path[i] = v
+		}
+		v, err := s.eval(a.val)
+		if err != nil {
+			return expr.Value{}, err
+		}
+		return setIn(a.name, cur, path, v)
 	}
-	// push
-	l, ok := cur.List()
+	return expr.Value{}, fmt.Errorf("unknown action %q", a.verb)
+}
+
+func addNum(name string, cur expr.Value, by float64) (expr.Value, error) {
+	n, ok := cur.Num()
 	if !ok {
-		return expr.Value{}, fmt.Errorf("push: %q is a %s, not a list", a.name, cur.Kind())
+		return expr.Value{}, fmt.Errorf("add: %q is a %s, not a number", name, cur.Kind())
 	}
-	v, err := s.eval(a.val)
+	r := n + by
+	if math.IsInf(r, 0) || math.IsNaN(r) {
+		return expr.Value{}, errors.New("add: number out of range")
+	}
+	return expr.NumValue(r), nil
+}
+
+// keyOf evaluates a map key: text, or a number written as text.
+func (s *scope) keyOf(x *expr.Expr) (string, error) {
+	v, err := s.eval(x)
 	if err != nil {
-		return expr.Value{}, err
+		return "", err
 	}
-	out := make([]expr.Value, len(l), len(l)+1)
-	copy(out, l)
-	return expr.ListValue(append(out, v)), nil
+	return mapKey(v)
+}
+
+func mapKey(v expr.Value) (string, error) {
+	if t, ok := v.Text(); ok {
+		return t, nil
+	}
+	if n, ok := v.Num(); ok {
+		return expr.FormatNum(n), nil
+	}
+	return "", fmt.Errorf("a map key must be text or a number, not a %s", v.Kind())
+}
+
+func putKey(m map[string]expr.Value, k string, v expr.Value) expr.Value {
+	out := make(map[string]expr.Value, len(m)+1)
+	for x, y := range m {
+		out[x] = y
+	}
+	out[k] = v
+	return expr.MapValue(out)
+}
+
+// listIndex turns v into an index of a list of n items.
+func listIndex(v expr.Value, n int) (int, error) {
+	f, ok := v.Num()
+	if !ok || f != math.Trunc(f) {
+		return 0, fmt.Errorf("a list index must be a whole number, not %s", v.String())
+	}
+	if f < 0 || int(f) >= n {
+		return 0, fmt.Errorf("index %s is outside the list (%d items)", expr.FormatNum(f), n)
+	}
+	return int(f), nil
+}
+
+// removeAt removes a map's key (missing keys are fine) or a list's item.
+func removeAt(name string, cur, key expr.Value) (expr.Value, error) {
+	if m, ok := cur.Map(); ok {
+		k, err := mapKey(key)
+		if err != nil {
+			return expr.Value{}, err
+		}
+		if _, has := m[k]; !has {
+			return cur, nil
+		}
+		out := make(map[string]expr.Value, len(m))
+		for x, y := range m {
+			if x != k {
+				out[x] = y
+			}
+		}
+		return expr.MapValue(out), nil
+	}
+	if l, ok := cur.List(); ok {
+		i, err := listIndex(key, len(l))
+		if err != nil {
+			return expr.Value{}, err
+		}
+		out := make([]expr.Value, 0, len(l)-1)
+		out = append(append(out, l[:i]...), l[i+1:]...)
+		return expr.ListValue(out), nil
+	}
+	return expr.Value{}, fmt.Errorf("remove: %q is a %s, not a map or list", name, cur.Kind())
+}
+
+// setIn returns cur with the item at path set to v: map keys may be new at
+// the last step only; list indexes must exist.
+func setIn(name string, cur expr.Value, path []expr.Value, v expr.Value) (expr.Value, error) {
+	if len(path) == 0 {
+		return v, nil
+	}
+	if m, ok := cur.Map(); ok {
+		k, err := mapKey(path[0])
+		if err != nil {
+			return expr.Value{}, err
+		}
+		inner, has := m[k]
+		if !has && len(path) > 1 {
+			return expr.Value{}, fmt.Errorf("set_at: %q has no %q", name, k)
+		}
+		nv, err := setIn(name+"."+k, inner, path[1:], v)
+		if err != nil {
+			return expr.Value{}, err
+		}
+		return putKey(m, k, nv), nil
+	}
+	if l, ok := cur.List(); ok {
+		i, err := listIndex(path[0], len(l))
+		if err != nil {
+			return expr.Value{}, err
+		}
+		nv, err := setIn(fmt.Sprintf("%s[%d]", name, i), l[i], path[1:], v)
+		if err != nil {
+			return expr.Value{}, err
+		}
+		out := make([]expr.Value, len(l))
+		copy(out, l)
+		out[i] = nv
+		return expr.ListValue(out), nil
+	}
+	return expr.Value{}, fmt.Errorf("set_at: %q is a %s, not a map or list", name, cur.Kind())
 }
 
 // checkValue enforces the value limits and keeps a variable's kind.
@@ -658,25 +875,34 @@ func checkValue(name string, old, v expr.Value) error {
 	return checkSize(v)
 }
 
-func checkSize(v expr.Value) error {
+func checkSize(v expr.Value) error { return checkSizeAt(v, 0) }
+
+func checkSizeAt(v expr.Value, depth int) error {
 	if t, ok := v.Text(); ok && len(t) > MaxTextBytes {
 		return fmt.Errorf("text is longer than %d bytes", MaxTextBytes)
 	}
-	if l, ok := v.List(); ok {
-		if len(l) > MaxListItems {
-			return fmt.Errorf("list has more than %d items", MaxListItems)
-		}
-		for _, it := range l {
-			if err := checkSize(it); err != nil {
-				return err
-			}
+	l, isList := v.List()
+	m, isMap := v.Map()
+	if !isList && !isMap {
+		return nil
+	}
+	if depth >= MaxValueDepth {
+		return fmt.Errorf("lists and maps nest more than %d deep", MaxValueDepth)
+	}
+	if len(l) > MaxListItems || len(m) > MaxListItems {
+		return fmt.Errorf("%s has more than %d items", v.Kind(), MaxListItems)
+	}
+	for _, it := range l {
+		if err := checkSizeAt(it, depth+1); err != nil {
+			return err
 		}
 	}
-	if m, ok := v.Map(); ok {
-		for _, it := range m {
-			if err := checkSize(it); err != nil {
-				return err
-			}
+	for k, it := range m {
+		if len(k) > MaxTextBytes {
+			return fmt.Errorf("map key is longer than %d bytes", MaxTextBytes)
+		}
+		if err := checkSizeAt(it, depth+1); err != nil {
+			return err
 		}
 	}
 	return nil

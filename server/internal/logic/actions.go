@@ -23,6 +23,7 @@ const (
 	pActions               // a list of actions
 	pData                  // {"key": value, ...}
 	pCond                  // an expression that must give true or false
+	pPath                  // [key or index, ...] into lists and maps, each a value
 )
 
 // What a verb's main name refers to.
@@ -54,30 +55,37 @@ type verbSpec struct {
 }
 
 var verbs = map[string]verbSpec{
-	"set":         {pName, nVar, map[string]param{"to": {pValue, true}}},
-	"add":         {pName, nVar, map[string]param{"by": {pValue, false}}},
-	"push":        {pName, nVar, map[string]param{"value": {pValue, true}}},
-	"set_player":  {pName, nPlayerVar, map[string]param{"to": {pValue, true}, "who": {pValue, false}}},
-	"add_player":  {pName, nPlayerVar, map[string]param{"by": {pValue, false}, "who": {pValue, false}}},
-	"goto":        {pName, nState, map[string]param{"machine": {pText, false}}},
-	"start_timer": {pName, nTimer, map[string]param{"seconds": {pValue, true}}},
-	"stop_timer":  {pName, nTimer, nil},
-	"show":        {pName, nThing, nil},
-	"hide":        {pName, nThing, nil},
-	"move":        {pName, nThing, map[string]param{"to": {pVec, true}, "seconds": {pValue, false}}},
-	"animate":     {pName, nThing, map[string]param{"name": {pText, true}, "loop": {pBool, false}}},
-	"light":       {pName, nLight, map[string]param{"on": {pValue, false}, "color": {pText, false}, "energy": {pValue, false}}},
-	"sound":       {pName, nSound, map[string]param{"to": {pValue, false}}},
-	"show_pane":   {pName, nPane, map[string]param{"to": {pValue, false}, "data": {pData, false}}},
-	"hide_pane":   {pName, nPane, map[string]param{"to": {pValue, false}}},
-	"set_pane":    {pName, nPane, map[string]param{"to": {pValue, false}, "data": {pData, true}}},
-	"toast":       {pTemplate, nNone, map[string]param{"to": {pValue, false}}},
-	"chat":        {pTemplate, nNone, nil},
-	"teleport":    {pName, nSpawn, map[string]param{"who": {pValue, false}}},
-	"portal":      {pText, nNone, map[string]param{"title": {pTemplate, false}, "who": {pValue, false}}},
-	"emit":        {pName, nEmit, map[string]param{"value": {pValue, false}}},
-	"each_player": {pActions, nNone, map[string]param{"if": {pCond, false}}},
-	"if":          {pCond, nNone, map[string]param{"then": {pActions, true}, "else": {pActions, false}}},
+	"set":           {pName, nVar, map[string]param{"to": {pValue, true}}},
+	"add":           {pName, nVar, map[string]param{"by": {pValue, false}, "key": {pValue, false}}},
+	"push":          {pName, nVar, map[string]param{"value": {pValue, true}}},
+	"put":           {pName, nVar, map[string]param{"key": {pValue, true}, "value": {pValue, true}}},
+	"remove":        {pName, nVar, map[string]param{"key": {pValue, true}}},
+	"set_at":        {pName, nVar, map[string]param{"at": {pPath, true}, "to": {pValue, true}}},
+	"set_player":    {pName, nPlayerVar, map[string]param{"to": {pValue, true}, "who": {pValue, false}}},
+	"add_player":    {pName, nPlayerVar, map[string]param{"by": {pValue, false}, "key": {pValue, false}, "who": {pValue, false}}},
+	"push_player":   {pName, nPlayerVar, map[string]param{"value": {pValue, true}, "who": {pValue, false}}},
+	"put_player":    {pName, nPlayerVar, map[string]param{"key": {pValue, true}, "value": {pValue, true}, "who": {pValue, false}}},
+	"remove_player": {pName, nPlayerVar, map[string]param{"key": {pValue, true}, "who": {pValue, false}}},
+	"set_at_player": {pName, nPlayerVar, map[string]param{"at": {pPath, true}, "to": {pValue, true}, "who": {pValue, false}}},
+	"goto":          {pName, nState, map[string]param{"machine": {pText, false}}},
+	"start_timer":   {pName, nTimer, map[string]param{"seconds": {pValue, true}, "key": {pValue, false}}},
+	"stop_timer":    {pName, nTimer, map[string]param{"key": {pValue, false}}},
+	"show":          {pName, nThing, nil},
+	"hide":          {pName, nThing, nil},
+	"move":          {pName, nThing, map[string]param{"to": {pVec, true}, "seconds": {pValue, false}}},
+	"animate":       {pName, nThing, map[string]param{"name": {pText, true}, "loop": {pBool, false}}},
+	"light":         {pName, nLight, map[string]param{"on": {pValue, false}, "color": {pText, false}, "energy": {pValue, false}}},
+	"sound":         {pName, nSound, map[string]param{"to": {pValue, false}}},
+	"show_pane":     {pName, nPane, map[string]param{"to": {pValue, false}, "data": {pData, false}}},
+	"hide_pane":     {pName, nPane, map[string]param{"to": {pValue, false}}},
+	"set_pane":      {pName, nPane, map[string]param{"to": {pValue, false}, "data": {pData, true}}},
+	"toast":         {pTemplate, nNone, map[string]param{"to": {pValue, false}}},
+	"chat":          {pTemplate, nNone, nil},
+	"teleport":      {pName, nSpawn, map[string]param{"who": {pValue, false}}},
+	"portal":        {pText, nNone, map[string]param{"title": {pTemplate, false}, "who": {pValue, false}}},
+	"emit":          {pName, nEmit, map[string]param{"value": {pValue, false}}},
+	"each_player":   {pActions, nNone, map[string]param{"if": {pCond, false}}},
+	"if":            {pCond, nNone, map[string]param{"then": {pActions, true}, "else": {pActions, false}}},
 }
 
 // action is one compiled action.
@@ -87,7 +95,9 @@ type action struct {
 	name    string   // the verb's main name
 	machine *machine // goto
 	val     *expr.Expr
-	who     *expr.Expr // who / to: a player id, or nil for everyone
+	key     *expr.Expr   // put, remove, add, timers: a map key
+	at      []*expr.Expr // set_at: the path
+	who     *expr.Expr   // who / to: a player id, or nil for everyone
 	secs    *expr.Expr
 	energy  *expr.Expr
 	vec     [3]*expr.Expr
@@ -189,13 +199,17 @@ func (c *compiler) action(label string, a Action, ctx ctxInfo) *action {
 		case "to":
 			if verb == "move" {
 				out.vec = c.vec(pl, raw, ctx)
-			} else if verb == "set" || verb == "set_player" {
+			} else if verb == "set" || verb == "set_player" || verb == "set_at" || verb == "set_at_player" {
 				out.val = c.value(pl, raw, ctx)
 			} else {
 				out.who = c.value(pl, raw, ctx)
 			}
 		case "who":
 			out.who = c.value(pl, raw, ctx)
+		case "key":
+			out.key = c.value(pl, raw, ctx)
+		case "at":
+			out.at = c.path(pl, raw, ctx)
 		case "by", "value", "on":
 			out.val = c.value(pl, raw, ctx)
 		case "seconds":
@@ -357,6 +371,19 @@ func (c *compiler) vec(label string, raw json.RawMessage, ctx ctxInfo) [3]*expr.
 		c.ps.addf("%s must be [x, y, z]", label)
 		return out
 	}
+	for i, p := range parts {
+		out[i] = c.value(fmt.Sprintf("%s[%d]", label, i), p, ctx)
+	}
+	return out
+}
+
+func (c *compiler) path(label string, raw json.RawMessage, ctx ctxInfo) []*expr.Expr {
+	var parts []json.RawMessage
+	if err := json.Unmarshal(raw, &parts); err != nil || len(parts) == 0 || len(parts) > MaxValueDepth {
+		c.ps.addf("%s must be a list of 1 to %d keys or indexes", label, MaxValueDepth)
+		return nil
+	}
+	out := make([]*expr.Expr, len(parts))
 	for i, p := range parts {
 		out[i] = c.value(fmt.Sprintf("%s[%d]", label, i), p, ctx)
 	}

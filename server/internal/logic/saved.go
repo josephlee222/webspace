@@ -1,11 +1,14 @@
 package logic
 
 import (
+	_ "time/tzdata" // today() in any time_zone, also where the OS has no zone files (Windows, small images)
+
 	"crypto/sha256"
 	"encoding/base32"
 	"fmt"
 	"math"
 	"strings"
+	"time"
 
 	"github.com/josephlee222/webspace/server/internal/logic/expr"
 )
@@ -18,9 +21,9 @@ type Saved interface {
 	// Room returns the stored values of saved room variables, by name, with
 	// renames applied and values of the wrong kind left out. Start calls it.
 	Room() map[string]expr.Value
-	// Player returns the stored values of the player with key, and whether
-	// the space has seen that player before. Join calls it.
-	Player(key, name string) (vals map[string]expr.Value, known bool)
+	// Player returns what the store has of the player with key. Join
+	// calls it.
+	Player(key, name string) SavedPlayer
 	// SetRoom records a saved room variable's new value. An error (a
 	// limit) refuses the change.
 	SetRoom(name string, v expr.Value) error
@@ -28,15 +31,44 @@ type Saved interface {
 	SetPlayer(key, name string, v expr.Value) error
 	// Left tells the store a player left; it writes them soon.
 	Left(key string)
-	// Changes returns the saved room values other rooms of the space set
-	// since the last call (instances share saved room variables).
+	// Timers returns the running saved timers: name -> key ("" for an
+	// unkeyed timer) -> end on the wall clock (Unix milliseconds).
+	Timers() map[string]map[string]int64
+	// SetTimer records a saved timer's end (0: stopped or done).
+	SetTimer(name, key string, endMs int64) error
+	// Leader reports whether this room fires saved timers: one room of a
+	// space does, so timer.done runs once however many rooms are open.
+	Leader() bool
+	// Changes returns the saved room values and timers other rooms of the
+	// space set since the last call (instances share them).
 	Changes() []SavedChange
+	// Ranking returns the top n players of the whole space (present or
+	// not) by a saved number player variable.
+	Ranking(name string, n int) []SavedRank
 }
 
-// SavedChange is a saved room variable another room changed.
+// SavedPlayer is what the store has of a joining player.
+type SavedPlayer struct {
+	Vals  map[string]expr.Value
+	Known bool  // the space has seen them before
+	Seen  int64 // Unix seconds of their last visit (Known only)
+}
+
+// SavedChange is a saved room variable or timer another room changed.
 type SavedChange struct {
 	Name  string
 	Value expr.Value
+	// Timer changes: Key and EndMs (0: stopped).
+	Timer bool
+	Key   string
+	EndMs int64
+}
+
+// SavedRank is one line of saved_ranking().
+type SavedRank struct {
+	Key   string // KeyID
+	Name  string
+	Value float64
 }
 
 // SavedVar describes one saved variable, for the store.
@@ -62,7 +94,23 @@ func (p *Program) HasSaved() bool {
 			return true
 		}
 	}
+	for _, s := range p.timerSaved {
+		if s {
+			return true
+		}
+	}
 	return false
+}
+
+// SavedTimers lists the timers named in saved.
+func (p *Program) SavedTimers() []string {
+	var out []string
+	for i, s := range p.timerSaved {
+		if s {
+			out = append(out, p.timers[i])
+		}
+	}
+	return out
 }
 
 // SavedVars lists the saved variables: room variables first, each group by
@@ -102,8 +150,10 @@ func (p *Program) compileSaved(r *Rules, ps *problems) {
 			p.vars[j].saved = true
 		} else if j, ok := p.pvarIndex[n]; ok {
 			p.pvars[j].saved = true
+		} else if j, ok := p.timerIndex[n]; ok {
+			p.timerSaved[j] = true
 		} else {
-			ps.addf("%s: %q is not a variable or player variable", label, n)
+			ps.addf("%s: %q is not a variable, player variable or timer", label, n)
 		}
 	}
 	p.keepDays = DefaultSavedKeepDays
@@ -163,19 +213,68 @@ func (e *Engine) loadSavedRoom() {
 	}
 }
 
-// loadSavedPlayer puts a joining player's stored values in place of the
-// starting ones.
-func (e *Engine) loadSavedPlayer(pl *player) {
-	if e.opts.Saved == nil || pl.key == "" {
+// loadSavedTimers restarts the saved timers that were running: the time
+// the server was away counts, so one that ran out meanwhile fires on the
+// first tick.
+func (e *Engine) loadSavedTimers() {
+	if e.opts.Saved == nil {
 		return
 	}
-	vals, _ := e.opts.Saved.Player(pl.key, pl.name)
-	for name, v := range vals {
-		i, ok := e.p.pvarIndex[name]
-		if ok && e.p.pvars[i].saved && v.Kind() == pl.vars[i].Kind() {
-			pl.vars[i] = v
+	nowMs := e.opts.Wall().UnixMilli()
+	timers := e.opts.Saved.Timers()
+	for _, name := range sortedKeys(timers) {
+		i, ok := e.p.timerIndex[name]
+		if !ok || !e.p.timerSaved[i] {
+			continue
+		}
+		for _, k := range sortedKeys(timers[name]) {
+			e.setTimerEnd(i, k, e.now+time.Duration(max(timers[name][k]-nowMs, 0))*time.Millisecond)
 		}
 	}
+}
+
+// setTimerEnd starts (or moves) timer i's instance key; false when the room
+// has MaxKeyedTimers keyed timers already.
+func (e *Engine) setTimerEnd(i int, key string, end time.Duration) bool {
+	if key == "" {
+		e.timers[i] = timer{running: true, end: end}
+		e.d.timers[i] = true
+		return true
+	}
+	if e.keyed[i] == nil {
+		e.keyed[i] = map[string]time.Duration{}
+	}
+	if _, has := e.keyed[i][key]; !has {
+		if e.nKeyed >= MaxKeyedTimers {
+			return false
+		}
+		e.nKeyed++
+	}
+	e.keyed[i][key] = end
+	return true
+}
+
+// stopTimer stops timer i's instance key; false if it was not running.
+func (e *Engine) stopTimer(i int, key string) bool {
+	if key == "" {
+		if !e.timers[i].running {
+			return false
+		}
+		e.timers[i].running = false
+		e.d.timers[i] = true
+		return true
+	}
+	if _, has := e.keyed[i][key]; !has {
+		return false
+	}
+	delete(e.keyed[i], key)
+	e.nKeyed--
+	return true
+}
+
+// wallMs is the wall-clock time (Unix ms) of room time t.
+func (e *Engine) wallMs(t time.Duration) int64 {
+	return e.opts.Wall().UnixMilli() + (t - e.now).Milliseconds()
 }
 
 // pullSaved applies saved room values other rooms of the space set: each
@@ -185,7 +284,18 @@ func (e *Engine) pullSaved() {
 		return
 	}
 	changes := e.opts.Saved.Changes()
+	nowMs := e.opts.Wall().UnixMilli()
 	for _, c := range changes {
+		if c.Timer {
+			if i, ok := e.p.timerIndex[c.Name]; ok && e.p.timerSaved[i] {
+				if c.EndMs == 0 {
+					e.stopTimer(i, c.Key)
+				} else {
+					e.setTimerEnd(i, c.Key, e.now+time.Duration(max(c.EndMs-nowMs, 0))*time.Millisecond)
+				}
+			}
+			continue
+		}
 		i, ok := e.p.varIndex[c.Name]
 		if !ok || !e.p.vars[i].saved {
 			continue

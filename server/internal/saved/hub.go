@@ -2,6 +2,7 @@ package saved
 
 import (
 	"encoding/json"
+	"fmt"
 	"sort"
 	"strings"
 	"sync"
@@ -26,8 +27,14 @@ type Hub struct {
 	dirtyRoom    map[string]bool
 	dirtyPlayers map[string]bool
 	renamedRoom  map[string]int // old names to delete, with their bytes in the store
-	bytes        int64          // the space's data in the store
-	count        int            // players in the store
+	timers       map[string]map[string]*timerVal
+	dirtyTimers  map[string]bool
+	timerBytes   map[string]int // bytes in the store, by timer name
+	nTimers      int            // running saved timers
+	links        []*Link        // open rooms; the first fires saved timers
+	ranks        map[string]rankCache
+	bytes        int64 // the space's data in the store
+	count        int   // players in the store
 	keepDays     int
 	renames      map[string]string // saved_renames of the program that opened the hub
 	pruned       int64             // unix seconds of the last prune
@@ -39,6 +46,23 @@ type roomVal struct {
 	from   *Link  // who changed it
 	stored int    // bytes in the store
 }
+
+type timerVal struct {
+	end  int64 // Unix ms; 0: stopped (kept until every room saw it)
+	seq  uint64
+	from *Link
+}
+
+type rankCache struct {
+	at   int64 // Unix ms
+	rows []logic.SavedRank
+}
+
+// MaxTimers caps a space's running saved timers.
+const MaxTimers = 4096
+
+// RankCacheMs is how long a saved_ranking() answer is reused.
+const RankCacheMs = 5000
 
 type playerRec struct {
 	doc     PlayerDoc
@@ -92,6 +116,30 @@ func (h *Hub) open(p *logic.Program) error {
 		h.renamedRoom[old] = sizes[old]
 		delete(stored, old)
 	}
+	saved := map[string]bool{}
+	for _, n := range p.SavedTimers() {
+		saved[n] = true
+	}
+	err = h.st.Scan(TimerPrefix(h.path), func(k string, v []byte) error {
+		name := strings.TrimPrefix(k, TimerPrefix(h.path))
+		h.bytes += int64(len(k) + len(v))
+		h.timerBytes[name] = len(k) + len(v)
+		var m map[string]int64
+		if !saved[name] || json.Unmarshal(v, &m) != nil {
+			return nil
+		}
+		h.timers[name] = map[string]*timerVal{}
+		for key, end := range m {
+			if end > 0 {
+				h.timers[name][key] = &timerVal{end: end}
+				h.nTimers++
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
 	for name, raw := range stored {
 		def, ok := defs[name]
 		if !ok {
@@ -124,7 +172,7 @@ func sortedNames[V any](m map[string]V) []string {
 func (h *Hub) collect() ([]store.Op, func(ok bool)) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if len(h.dirtyRoom)+len(h.dirtyPlayers)+len(h.renamedRoom) == 0 {
+	if len(h.dirtyRoom)+len(h.dirtyPlayers)+len(h.renamedRoom)+len(h.dirtyTimers) == 0 {
 		return nil, nil
 	}
 	var ops []store.Op
@@ -141,6 +189,24 @@ func (h *Hub) collect() ([]store.Op, func(ok bool)) {
 		ops = append(ops, store.Put(k, b))
 		sizes["r"+name] = len(k) + len(b)
 	}
+	for name := range h.dirtyTimers {
+		m := map[string]int64{}
+		for key, tv := range h.timers[name] {
+			if tv.end > 0 {
+				m[key] = tv.end
+			}
+		}
+		k := timerKey(h.path, name)
+		if len(m) == 0 {
+			ops = append(ops, store.Delete(k))
+			sizes["t"+name] = 0
+			continue
+		}
+		b, _ := json.Marshal(m)
+		ops = append(ops, store.Put(k, b))
+		sizes["t"+name] = len(k) + len(b)
+	}
+	h.forgetStopped()
 	now := h.reg.cfg.Now().Unix()
 	for key := range h.dirtyPlayers {
 		rec := h.players[key]
@@ -162,8 +228,9 @@ func (h *Hub) collect() ([]store.Op, func(ok bool)) {
 		ops = append(ops, store.Put(k, b))
 		sizes["p"+key] = len(k) + len(b)
 	}
-	room, players, renamed := h.dirtyRoom, h.dirtyPlayers, h.renamedRoom
+	room, players, renamed, timers := h.dirtyRoom, h.dirtyPlayers, h.renamedRoom, h.dirtyTimers
 	h.dirtyRoom, h.dirtyPlayers, h.renamedRoom = map[string]bool{}, map[string]bool{}, map[string]int{}
+	h.dirtyTimers = map[string]bool{}
 	return ops, func(ok bool) {
 		h.mu.Lock()
 		defer h.mu.Unlock()
@@ -177,7 +244,14 @@ func (h *Hub) collect() ([]store.Op, func(ok bool)) {
 			for n, size := range renamed {
 				h.renamedRoom[n] = size
 			}
+			for n := range timers {
+				h.dirtyTimers[n] = true
+			}
 			return
+		}
+		for n := range timers {
+			h.bytes += int64(sizes["t"+n] - h.timerBytes[n])
+			h.timerBytes[n] = sizes["t"+n]
 		}
 		for _, size := range renamed {
 			h.bytes -= int64(size)
@@ -288,6 +362,7 @@ func newLink(h *Hub, p *logic.Program) *Link {
 	}
 	h.mu.Lock()
 	l.seen = h.seq
+	h.links = append(h.links, l)
 	h.mu.Unlock()
 	return l
 }
@@ -298,7 +373,156 @@ func (l *Link) Close() {
 		return
 	}
 	l.closed = true
-	l.hub.reg.detach(l.hub)
+	h := l.hub
+	h.mu.Lock()
+	for i, x := range h.links {
+		if x == l {
+			h.links = append(h.links[:i], h.links[i+1:]...)
+			break
+		}
+	}
+	h.mu.Unlock()
+	h.reg.detach(h)
+}
+
+// Leader implements logic.Saved: the room open longest fires saved timers.
+func (l *Link) Leader() bool {
+	h := l.hub
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return len(h.links) > 0 && h.links[0] == l
+}
+
+// Timers implements logic.Saved.
+func (l *Link) Timers() map[string]map[string]int64 {
+	h := l.hub
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	out := map[string]map[string]int64{}
+	for name, m := range h.timers {
+		for k, tv := range m {
+			if tv.end > 0 {
+				if out[name] == nil {
+					out[name] = map[string]int64{}
+				}
+				out[name][k] = tv.end
+			}
+		}
+	}
+	return out
+}
+
+// SetTimer implements logic.Saved.
+func (l *Link) SetTimer(name, key string, endMs int64) error {
+	h := l.hub
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	m := h.timers[name]
+	if m == nil {
+		m = map[string]*timerVal{}
+		h.timers[name] = m
+	}
+	tv := m[key]
+	running := tv != nil && tv.end > 0
+	if endMs > 0 && !running && h.nTimers >= MaxTimers {
+		return fmt.Errorf("a space runs at most %d saved timers", MaxTimers)
+	}
+	if endMs <= 0 && !running {
+		return nil
+	}
+	switch {
+	case endMs > 0 && !running:
+		h.nTimers++
+	case endMs <= 0:
+		h.nTimers--
+		endMs = 0
+	}
+	if tv == nil {
+		tv = &timerVal{}
+		m[key] = tv
+	}
+	h.seq++
+	tv.end, tv.seq, tv.from = endMs, h.seq, l
+	h.dirtyTimers[name] = true
+	return nil
+}
+
+// forgetStopped drops stopped timers every room has seen.
+func (h *Hub) forgetStopped() {
+	low := h.seq
+	for _, l := range h.links {
+		low = min(low, l.seen)
+	}
+	for name, m := range h.timers {
+		for k, tv := range m {
+			if tv.end == 0 && tv.seq <= low {
+				delete(m, k)
+			}
+		}
+		if len(m) == 0 {
+			delete(h.timers, name)
+		}
+	}
+}
+
+// Ranking implements logic.Saved: the store's players merged with the ones
+// in memory (newer), cached for RankCacheMs.
+func (l *Link) Ranking(name string, n int) []logic.SavedRank {
+	h := l.hub
+	now := h.reg.cfg.Now().UnixMilli()
+	h.mu.Lock()
+	c, ok := h.ranks[name]
+	h.mu.Unlock()
+	if !ok || now-c.at >= RankCacheMs {
+		c = rankCache{at: now, rows: h.rank(name)}
+		h.mu.Lock()
+		h.ranks[name] = c
+		h.mu.Unlock()
+	}
+	if n < len(c.rows) {
+		return append([]logic.SavedRank(nil), c.rows[:n]...)
+	}
+	return append([]logic.SavedRank(nil), c.rows...)
+}
+
+// MaxRanked is how many players a ranking keeps.
+const MaxRanked = logic.MaxListItems
+
+func (h *Hub) rank(name string) []logic.SavedRank {
+	prefix := PlayerPrefix(h.path)
+	byKey := map[string]logic.SavedRank{}
+	_ = h.st.Scan(prefix, func(k string, v []byte) error {
+		var doc PlayerDoc
+		if json.Unmarshal(v, &doc) != nil {
+			return nil
+		}
+		if raw, ok := doc.Vars[name]; ok {
+			var f float64
+			if json.Unmarshal(raw, &f) == nil {
+				key := strings.TrimPrefix(k, prefix)
+				byKey[key] = logic.SavedRank{Key: key, Name: doc.Name, Value: f}
+			}
+		}
+		return nil
+	})
+	h.mu.Lock()
+	for key, rec := range h.players {
+		if v, ok := rec.vals[name]; ok {
+			if f, isNum := v.Num(); isNum {
+				byKey[key] = logic.SavedRank{Key: key, Name: rec.doc.Name, Value: f}
+			}
+		}
+	}
+	h.mu.Unlock()
+	rows := make([]logic.SavedRank, 0, len(byKey))
+	for _, r := range byKey {
+		rows = append(rows, r)
+	}
+	logic.SortRanks(rows)
+	if len(rows) > MaxRanked {
+		rows = rows[:MaxRanked]
+	}
+	return rows
 }
 
 // Hub is the link's space hub.
@@ -335,7 +559,19 @@ func (l *Link) Changes() []logic.SavedChange {
 			}
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	for name, m := range h.timers {
+		for k, tv := range m {
+			if tv.seq > l.seen && tv.from != l {
+				out = append(out, logic.SavedChange{Name: name, Timer: true, Key: k, EndMs: tv.end})
+			}
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Name != out[j].Name {
+			return out[i].Name < out[j].Name
+		}
+		return out[i].Key < out[j].Key
+	})
 	l.seen = h.seq
 	return out
 }
@@ -372,7 +608,7 @@ func (l *Link) SetRoom(name string, v expr.Value) error {
 func (h *Hub) maxBytes() int64 { return int64(h.reg.cfg.MaxMB) << 20 }
 
 // Player implements logic.Saved.
-func (l *Link) Player(key, name string) (map[string]expr.Value, bool) {
+func (l *Link) Player(key, name string) logic.SavedPlayer {
 	key = logic.KeyID(key)
 	h := l.hub
 	h.mu.Lock()
@@ -397,7 +633,7 @@ func (l *Link) Player(key, name string) (map[string]expr.Value, bool) {
 			out[n] = v
 		}
 	}
-	return out, rec.stored > 0
+	return logic.SavedPlayer{Vals: out, Known: rec.stored > 0, Seen: rec.doc.Seen}
 }
 
 // loadPlayer reads a player's record (renames applied); a new player gets

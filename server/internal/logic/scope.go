@@ -543,6 +543,19 @@ func (s *scope) do(a *action) error {
 			l.Energy = &n
 		}
 		e.d.lights[a.name] = true
+	case "portal_state":
+		v, err := a.val.Eval(s)
+		if err != nil {
+			return err
+		}
+		on, ok := v.Bool()
+		if !ok {
+			return fmt.Errorf("portal_state active: %q gave a %s, need true or false", a.val.Source(), v.Kind())
+		}
+		if pt := e.portals[a.name]; pt.Active != on {
+			pt.Active = on
+			e.d.portals[a.name] = true
+		}
 	case "show_pane", "hide_pane", "set_pane":
 		return s.pane(a)
 	case "toast", "chat":

@@ -13,7 +13,12 @@ import (
 
 // LogicProtocol is the first protocol version with logic messages. Older
 // clients see the space as it starts.
-const LogicProtocol = uint16(wsproto.ProtocolVersionCurrent)
+const LogicProtocol = uint16(wsproto.ProtocolVersionV3)
+
+// PortalProtocol is the first version told about closed portals (v0.3
+// M16); version 3 apps get the same logic without them and keep every
+// portal open.
+const PortalProtocol = uint16(4)
 
 // LogicInput rate per client (M10.7), like chat: a press a tick at most,
 // with refusals counted as strikes.
@@ -154,6 +159,9 @@ func (r *Room) sendFullLogic(c *Client) bool {
 		return true
 	}
 	st := r.toProto(r.engine.Full(c.id), c.id)
+	if c.Protocol < PortalProtocol {
+		st.Portals = nil
+	}
 	st.Full = true
 	st.Paused = r.engine.Paused() != ""
 	return r.reliable(c, protogo.EncodeLogicState(r.b, st))
@@ -203,15 +211,30 @@ func (r *Room) sendChanges(ch *logic.Changes) {
 	if !ch.Empty() || public.Paused {
 		shared = copyFrame(protogo.EncodeLogicState(r.b, public))
 	}
+	// Version 3 apps: the same without portals (nothing at all if only
+	// portals changed).
+	old, oldShared := public, shared
+	if len(public.Portals) > 0 {
+		old.Portals = nil
+		rest := *ch
+		rest.Portals = nil
+		oldShared = nil
+		if !rest.Empty() || old.Paused {
+			oldShared = copyFrame(protogo.EncodeLogicState(r.b, old))
+		}
+	}
 	var slow []*Client
 	for _, c := range r.clients {
 		if c.Protocol < LogicProtocol {
 			continue
 		}
-		frame := shared
+		pub, frame := public, shared
+		if c.Protocol < PortalProtocol {
+			pub, frame = old, oldShared
+		}
 		if mine := personal[c.id]; len(mine) > 0 {
-			st := public
-			st.Panes = append(append([]protogo.LogicPane(nil), public.Panes...), personalPanes(mine)...)
+			st := pub
+			st.Panes = append(append([]protogo.LogicPane(nil), pub.Panes...), personalPanes(mine)...)
 			frame = copyFrame(protogo.EncodeLogicState(r.b, st))
 		}
 		if frame != nil && !c.Send(frame) {
@@ -344,6 +367,9 @@ func (r *Room) toProto(ch *logic.Changes, forID uint32) protogo.LogicState {
 	}
 	if forID != 0 {
 		st.Panes = append(st.Panes, personalPanes(ch.Personal[forID])...)
+	}
+	for _, n := range sortedKeys(ch.Portals) {
+		st.Portals = append(st.Portals, protogo.LogicPortal{Name: n, Active: ch.Portals[n].Active})
 	}
 	return st
 }

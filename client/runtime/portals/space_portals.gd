@@ -20,16 +20,32 @@ const TEXTURE_MAX_BYTES := 4 << 20
 var thumbnail_lookup := Callable()
 ## Looks in the open space, for tests and the debug menu.
 var looks: Array[PortalLook] = []
+## Every portal in the open space (styled or not), for set_active.
+var portals: Array[Portal] = []
 var tier := QualityManager.Tier.MID
 var still := false
+
+## The styles' loops and enter sounds.
+var sounds: PortalSounds
 
 var _runtime: SpaceRuntime
 var _pictures := {}  # key -> Texture2D
 var _arrive: PortalStyle  # set while travelling through a styled portal
+## Scene node names space logic keeps closed; chunks loaded later honour it.
+var _closed := {}
+
+
+func _init() -> void:
+	sounds = PortalSounds.new()
+	sounds.name = "Sounds"
+	add_child(sounds)
 
 
 func attach(runtime: SpaceRuntime, quality: QualityManager) -> void:
 	_runtime = runtime
+	sounds.fetch = runtime.fetch_asset
+	sounds.release = runtime.release_asset
+	sounds.origins = func() -> Array: return runtime.current_manifest.get("allowed_origins", [])
 	tier = quality.tier
 	quality.tier_changed.connect(set_tier)
 	still = Motion.reduce_motion
@@ -46,11 +62,16 @@ func attach(runtime: SpaceRuntime, quality: QualityManager) -> void:
 func add(root: Node) -> void:
 	for node in root.find_children("*", "Area3D", true, false):
 		var p := node as Portal
-		if p == null or p.has_node("Look"):
+		if p == null or p.has_node("Look") or portals.has(p):
 			continue
+		portals.append(p)
+		p.tree_exiting.connect(func() -> void: portals.erase(p), CONNECT_ONE_SHOT)
+		sounds.add(p)
 		var look := PortalLook.dress(p, tier, still)
+		p.active = not _closed.has(_node_of(p))
 		if look == null:
 			continue
+		look.set_active(p.active)
 		looks.append(look)
 		look.tree_exiting.connect(func() -> void: looks.erase(look), CONNECT_ONE_SHOT)
 		if p.style.texture != "":
@@ -62,6 +83,32 @@ func add(root: Node) -> void:
 ## The space closed.
 func clear() -> void:
 	looks.clear()
+	portals.clear()
+	_closed.clear()
+	sounds.clear()
+
+
+## Space logic opened or closed the portal on scene node `node`
+## (SpaceLogic.portal_changed): a closed one is dimmed and takes nobody
+## through until it opens again.
+func set_active(node: String, active: bool) -> void:
+	if active:
+		_closed.erase(node)
+	else:
+		_closed[node] = true
+	for p in portals:
+		if _node_of(p) != node or p.active == active:
+			continue
+		p.active = active
+		var look := p.get_node_or_null("Look") as PortalLook
+		if look:
+			look.set_active(active)
+
+
+## The scene node a portal belongs to (OmiLinkExtension adds it as a child).
+static func _node_of(p: Portal) -> String:
+	var parent := p.get_parent()
+	return String(parent.name) if parent else ""
 
 
 func set_tier(t: QualityManager.Tier) -> void:
@@ -77,6 +124,7 @@ func set_still(on: bool) -> void:
 
 
 func _on_portal_used(portal: Portal) -> void:
+	sounds.entered(portal)
 	var s := portal.style
 	_arrive = s if s and s.arrive in ["ring", "sparkle"] else null
 

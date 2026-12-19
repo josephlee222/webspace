@@ -91,7 +91,7 @@ When a space's rules save anything ([logic.md](logic.md)), the session verify an
 ## Versioning
 
 - Manifest: `format` major version; a server may add fields, and clients ignore fields they don't know.
-- Realtime: every envelope carries the protocol version. The Hello says the client's version in `Hello.protocol` inside an envelope marked 2, and the Welcome answers the version the room speaks (`Welcome.protocol`): v0.2 apps and servers (protocol 3) work with v0.1 ones (2), without space logic. A Hello the server cannot read closes the socket with `Kick{ProtocolMismatch}` and the app asks to be updated. Messages and fields are only ever appended.
+- Realtime: every envelope carries the protocol version. The Hello says the client's version in `Hello.protocol` inside an envelope marked 2, and the Welcome answers the version the room speaks (`Welcome.protocol`): v0.2 apps and servers (protocol 3) work with v0.1 ones (2), without space logic; v0.3 (protocol 4) adds closed portals (`LogicState.portals`) and defines NPCs, prop sets and `LogicInput.index` for later, and a v0.3 server sends version 3 apps the same logic without them. A Hello the server cannot read closes the socket with `Kick{ProtocolMismatch}` and the app asks to be updated. Messages and fields are only ever appended.
 - App: `VERSION` in the repository; release tags are `v<version>`.
 
 ## See also

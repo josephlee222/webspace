@@ -71,6 +71,12 @@ struct LogicLightState {
     float energy = -1;  // < 0: the scene's
 };
 
+// Protocol version 4: a portal open or closed (logic.json portals).
+struct LogicPortalState {
+    std::string name;
+    bool active = true;
+};
+
 struct LogicPaneState {
     std::string name;
     bool visible = false;
@@ -90,6 +96,7 @@ struct LogicUpdate {
     std::vector<LogicThingState> things;
     std::vector<LogicLightState> lights;
     std::vector<LogicPaneState> panes;
+    std::vector<LogicPortalState> portals;
 };
 
 enum class LogicEffectKind : uint8_t { Unknown, Toast, Chat, Sound, Teleport, Portal };
@@ -115,6 +122,9 @@ struct LogicInputData {
     std::string target;
     std::string button;
     std::string value;
+    // Protocol version 4: the prop set item pressed (target is the set); -1
+    // for none.
+    int32_t index = -1;
 };
 
 // Decodes a whole envelope frame (verified here) holding a LogicState or a

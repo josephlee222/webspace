@@ -67,6 +67,7 @@ type Engine struct {
 	things   map[string]*ThingState
 	lights   map[string]*LightState
 	panes    map[string]*PaneState
+	portals  map[string]*PortalState
 
 	queue        []event
 	draining     bool
@@ -189,7 +190,7 @@ func NewEngine(p *Program, opts Options) *Engine {
 		p: p, opts: opts, rng: rand.New(rand.NewPCG(seed, seed^0x9e3779b97f4a7c15)),
 		byID: map[uint32]*player{}, kept: map[string]*keptVars{},
 		things: map[string]*ThingState{}, lights: map[string]*LightState{}, panes: map[string]*PaneState{},
-		d: newDirty(), budget: MaxActionsATick, notices: noticeBurst,
+		portals: map[string]*PortalState{}, d: newDirty(), budget: MaxActionsATick, notices: noticeBurst,
 	}
 	for _, v := range p.vars {
 		e.vars = append(e.vars, v.init)
@@ -210,6 +211,9 @@ func NewEngine(p *Program, opts Options) *Engine {
 	}
 	for n, pn := range p.Public.Panes {
 		e.panes[n] = &PaneState{Visible: pn.Visible}
+	}
+	for n, pt := range p.Public.Portals {
+		e.portals[n] = &PortalState{Active: pt.Active == nil || *pt.Active}
 	}
 	return e
 }
@@ -672,6 +676,12 @@ func (e *Engine) TakeChanges() *Changes {
 		}
 		c.Panes[n] = clonePane(e.panes[n])
 	}
+	for n := range d.portals {
+		if c.Portals == nil {
+			c.Portals = map[string]PortalState{}
+		}
+		c.Portals[n] = *e.portals[n]
+	}
 	for id, names := range d.personal {
 		pl := e.byID[id]
 		if pl == nil {
@@ -701,7 +711,7 @@ func (e *Engine) TakeChanges() *Changes {
 func (e *Engine) Full(forID uint32) *Changes {
 	c := &Changes{Vars: map[string]expr.Value{}, Players: map[uint32]map[string]expr.Value{},
 		States: map[string]string{}, Timers: map[string]TimerState{}, Things: map[string]ThingState{},
-		Lights: map[string]LightState{}, Panes: map[string]PaneState{}}
+		Lights: map[string]LightState{}, Panes: map[string]PaneState{}, Portals: map[string]PortalState{}}
 	for i, v := range e.p.vars {
 		if !v.private {
 			c.Vars[v.name] = e.vars[i]
@@ -730,6 +740,9 @@ func (e *Engine) Full(forID uint32) *Changes {
 	}
 	for n, ps := range e.panes {
 		c.Panes[n] = clonePane(ps)
+	}
+	for n, pt := range e.portals {
+		c.Portals[n] = *pt
 	}
 	if pl := e.byID[forID]; pl != nil && len(pl.personal) > 0 {
 		m := map[string]PaneState{}

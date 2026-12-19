@@ -23,6 +23,20 @@ func checkLogic(root *os.Root, m *Manifest, rep *Report) {
 	if p != nil && m.Logic != "" {
 		rep.Notes = append(rep.Notes, "logic: "+p.Summary())
 		checkPanes(root, p, rep)
+		checkPortals(p, rep)
+	}
+}
+
+// checkPortals makes sure every portal logic.json names is a portal node of
+// the scene (once a scene could be read).
+func checkPortals(p *logic.Program, rep *Report) {
+	if rep.links == nil {
+		return
+	}
+	for _, name := range sortedNames(p.Public.Portals) {
+		if node := p.Public.Portals[name].NodeOf(name); !rep.links[node] {
+			rep.addf("logic: portals.%s: the scene has no portal node %q (an OMI_link or ws:link node)", name, node)
+		}
 	}
 }
 

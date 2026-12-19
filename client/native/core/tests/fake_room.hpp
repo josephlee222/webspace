@@ -211,8 +211,10 @@ struct Frames {
         std::vector<flatbuffers::Offset<wp::LogicLight>> lights{
             wp::CreateLogicLightDirect(fb, "lamps", true, "#ffcc00", false, 0)};
         std::vector<uint32_t> gone{9};
+        std::vector<flatbuffers::Offset<wp::LogicPortal>> portals{
+            wp::CreateLogicPortalDirect(fb, "gallery_gate", false)};
         const auto st = wp::CreateLogicStateDirect(fb, full, &vars, nullptr, &gone, &machines, nullptr, &things,
-                                                   &lights, &panes, false);
+                                                   &lights, &panes, false, &portals);
         return finish(wp::Message::LogicState, st);
     }
 

@@ -26,6 +26,11 @@ extends Control
 		queue_redraw()
 ## Must match ProgressBar's API (max_value is ignored: value is 0 to 1).
 var max_value := 1.0
+## The filled part's colour; alpha 0 means the theme's accent.
+var color := Color(0, 0, 0, 0):
+	set(c):
+		color = c
+		queue_redraw()
 
 ## Seconds for the segment to cross the bar.
 const SWEEP_SEC := 1.4
@@ -86,6 +91,6 @@ func _draw() -> void:
 	if w <= 0.0:
 		return
 	var bar := StyleBoxFlat.new()
-	bar.bg_color = Ui.color(&"accent")
+	bar.bg_color = color if color.a > 0.0 else Ui.color(&"accent")
 	bar.set_corner_radius_all(r)
 	draw_style_box(bar, Rect2(f.x * size.x, y, maxf(w, h), h))

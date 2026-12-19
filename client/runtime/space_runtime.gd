@@ -32,6 +32,8 @@ signal teleport_requested(xf: Transform3D)
 ## open_portal() is taking someone through `portal` (before the teleport or
 ## the load starts), for its style's arrive effect and sounds.
 signal portal_used(portal: Portal)
+## The avatar walked into a portal space logic has closed.
+signal portal_refused(portal: Portal)
 ## preview() results, for the portal card.
 signal preview_ready(address: String, ok: bool, manifest: Dictionary, landed: String)
 signal preview_thumbnail(address: String, path: String)
@@ -193,7 +195,7 @@ func forward() -> void:
 ## anything else records the way back on the current history entry and
 ## opens the target.
 func open_portal(portal: Portal) -> void:
-	if portal.target == "":
+	if portal.target == "" or not portal.active:
 		return
 	portal_used.emit(portal)
 	if is_same_space(portal.target) and current_info:
@@ -574,6 +576,7 @@ func _wire_portals(root: Node, scene_url := "") -> void:
 			push_warning("portal %s: cannot use link '%s'" % [p.get_parent().name, p.uri])
 		p.avatar_entered.connect(func(x: Portal) -> void: portal_entered.emit(x))
 		p.avatar_exited.connect(func(x: Portal) -> void: portal_exited.emit(x))
+		p.avatar_refused.connect(func(x: Portal) -> void: portal_refused.emit(x))
 
 
 func _chunk_url(id: String) -> String:

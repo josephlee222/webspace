@@ -20,13 +20,18 @@ const (
 	/// Hello envelope (every v2 server reads it) and names the newest version
 	/// it understands in Hello.protocol; Welcome.protocol says which one the
 	/// server uses with it. Servers send logic messages only at version 3.
-	ProtocolVersionCurrent ProtocolVersion = 3
+	ProtocolVersionV3 ProtocolVersion = 3
+	/// v0.3 M16: portal states (LogicState.portals), and NPCs, prop sets and
+	/// LogicInput.index for M17 and M18. Appends to version 3; servers fill
+	/// the new fields only for clients at version 4.
+	ProtocolVersionCurrent ProtocolVersion = 4
 )
 
 var EnumNamesProtocolVersion = map[ProtocolVersion]string{
 	ProtocolVersionUnknown: "Unknown",
 	ProtocolVersionV1:      "V1",
 	ProtocolVersionV2:      "V2",
+	ProtocolVersionV3:      "V3",
 	ProtocolVersionCurrent: "Current",
 }
 
@@ -34,6 +39,7 @@ var EnumValuesProtocolVersion = map[string]ProtocolVersion{
 	"Unknown": ProtocolVersionUnknown,
 	"V1":      ProtocolVersionV1,
 	"V2":      ProtocolVersionV2,
+	"V3":      ProtocolVersionV3,
 	"Current": ProtocolVersionCurrent,
 }
 

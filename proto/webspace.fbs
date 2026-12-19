@@ -25,7 +25,11 @@ enum ProtocolVersion : ushort {
   /// Hello envelope (every v2 server reads it) and names the newest version
   /// it understands in Hello.protocol; Welcome.protocol says which one the
   /// server uses with it. Servers send logic messages only at version 3.
-  Current = 3,
+  V3 = 3,
+  /// v0.3 M16: portal states (LogicState.portals), and NPCs, prop sets and
+  /// LogicInput.index for M17 and M18. Appends to version 3; servers fill
+  /// the new fields only for clients at version 4.
+  Current = 4,
 }
 
 /// Client-to-server clock and latency probe, sent at 1 Hz.
@@ -223,7 +227,8 @@ table Error {
 
 enum LogicInputKind : ubyte {
   Unknown = 0,
-  /// Pressed an interactable (target).
+  /// Pressed an interactable (target), an NPC (target, version 4) or an
+  /// item of a prop set (target, index; version 4).
   Interact,
   /// Pressed a button (button, value) on a pane (target).
   PaneButton,
@@ -237,6 +242,8 @@ table LogicInput {
   button: string;
   /// At most 64 bytes.
   value: string;
+  /// Version 4: which item of a prop set (target) was pressed; -1 for none.
+  index: int = -1;
 }
 
 /// One named value: a variable, a player variable or a pane data key.
@@ -298,6 +305,52 @@ table LogicPane {
   data: [LogicValue];
 }
 
+/// Version 4: a portal of the scene (by logic.json portals name) open or
+/// closed. A closed portal is dimmed and does not take anyone through.
+table LogicPortal {
+  name: string;
+  active: bool = true;
+}
+
+/// Version 4 (used from M17): a non-player character. It walks `route`
+/// (points in metres) from route_start_us at `speed` m/s and then stands at
+/// the last point facing `yaw`; with no route it stands at `pos`.
+table LogicNpc {
+  name: string;
+  visible: bool = true;
+  /// "builtin:<id>" or a file of the space; "" keeps logic.json's.
+  avatar: string;
+  pos: Vec3;
+  /// Degrees, 0 looks towards -Z.
+  yaw: float;
+  route: [Vec3];
+  route_start_us: ulong;
+  speed: float;
+  /// A gesture playing (emote name) since gesture_start_us; "" for none.
+  gesture: string;
+  gesture_start_us: ulong;
+  /// A speech bubble since say_start_us; "" for none.
+  say: string;
+  say_start_us: ulong;
+}
+
+/// Version 4 (used from M18): one item of a prop set.
+table LogicSetItem {
+  index: uint;
+  /// The model shown ("" for none).
+  model: string;
+  /// A floating label ("" for none).
+  label: string;
+}
+
+/// Version 4 (used from M18): a prop set's items (all when full, else the
+/// ones that changed).
+table LogicSet {
+  name: string;
+  full: bool;
+  items: [LogicSetItem];
+}
+
 /// Server to client: logic state. full replaces everything the client knew
 /// (sent after Welcome); otherwise only what changed, after a snapshot.
 table LogicState {
@@ -313,6 +366,10 @@ table LogicState {
   panes: [LogicPane];
   /// The room's logic stopped (a limit was hit); state stays as it is.
   paused: bool;
+  /// Version 4.
+  portals: [LogicPortal];
+  npcs: [LogicNpc];
+  sets: [LogicSet];
 }
 
 enum LogicEffectKind : ubyte {

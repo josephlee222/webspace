@@ -33,6 +33,8 @@ var interactables := {}
 var panes := {}
 ## name -> {file: String, volume: float}
 var sounds := {}
+## name -> {node: String (the portal's node), active: bool} (v0.3 M16)
+var portals := {}
 ## What was skipped and why (the debug menu shows them).
 var problems: PackedStringArray = []
 
@@ -54,6 +56,10 @@ static func parse(text: String) -> LogicDef:
 	d.interactables = d._section(data, "interactables", d._interactable)
 	d.panes = d._section(data, "panes", d._pane)
 	d.sounds = d._section(data, "sounds", d._sound)
+	d.portals = d._section(data, "portals", d._portal)
+	for name: String in d.portals:
+		if d.portals[name].node == "":
+			d.portals[name].node = name
 	return d
 
 
@@ -117,6 +123,13 @@ func _light(e: Dictionary) -> Variant:
 	if e.get("energy") is float or e.get("energy") is int:
 		energy = clampf(float(e.energy), 0.0, MAX_ENERGY)
 	return {nodes = nodes, on = e.get("on", true) != false, color = color, energy = energy}
+
+
+func _portal(e: Dictionary) -> Variant:
+	var node: Variant = e.get("node", "")
+	if not node is String or node.length() > 128:
+		return null
+	return {node = node, active = e.get("active", true) != false}
 
 
 func _zone(e: Dictionary) -> Variant:

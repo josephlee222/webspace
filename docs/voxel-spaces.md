@@ -109,7 +109,7 @@ Positions are metres: +Y up, -Z forward (north). Yaw is degrees; 0 faces -Z.
 | `zones[]` | Logic zones: `name` and `box` (`lo`, `hi` in metres). The room notices avatars entering and leaving |
 | `interactables[]` | What visitors can press: `name`, `position`, `range` (default 2.5 m), `prompt` (up to 40 characters), `nodes` (props or layers a tap on screen may hit) |
 | `panes[]` | Where 2D panes show ([panes.md](panes.md)): `name` (a pane of `logic.panes`), `position` (the pane's centre), `size` (`[width, height]` in metres, 0.25 to 16), `yaw`, `pitch` (degrees); the pane faces +Z after yaw, like a portal |
-| `logic` | The rest of `logic.json`: `things`, `lights`, `panes`, `sounds` ([logic.md](logic.md#logicjson)). The rules themselves are a file of the folder, `logic/rules.json`, read by wsd only. A space with `logic`, `zones` or `interactables` gets a built `logic.json` and `"logic"` in its `space.json` |
+| `logic` | The rest of `logic.json`: `things`, `lights`, `panes`, `sounds` and (version 5) `portals` ([logic.md](logic.md#logicjson)). The rules themselves are a file of the folder, `logic/rules.json`, read by wsd only. A space with `logic`, `zones` or `interactables` gets a built `logic.json` and `"logic"` in its `space.json` |
 
 ### How cubes map to the space
 

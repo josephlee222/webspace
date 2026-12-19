@@ -515,6 +515,9 @@ func flattenEngine(e *Engine) map[string]string {
 	for n, ps := range e.panes {
 		out["pane."+n] = js(ps)
 	}
+	for n, pt := range e.portals {
+		out["portal."+n] = js(pt)
+	}
 	if e.paused != "" {
 		out["paused"] = e.paused
 	}

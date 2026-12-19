@@ -37,6 +37,8 @@ var elapsed := 0.0
 ## The target's picture once its preview arrives, else null (show `tint`).
 var picture: Texture2D
 var tint := Color(0, 0, 0, 0)
+## A styled portal's colour for the countdown bar (alpha 0: the app accent).
+var accent := Color(0, 0, 0, 0)
 ## Offered by the space's logic (no portal to step out of): `space_name` offered it.
 var offered := false
 var space_name := ""
@@ -132,6 +134,7 @@ func offer(url: String, label: String, from_space: String) -> void:
 	why = ""
 	picture = null
 	tint = Places.tint(url)
+	accent = Color(0, 0, 0, 0)
 	title = label if label != "" else "Portal"
 	_set_host(url)
 	_send()
@@ -175,7 +178,10 @@ func _on_entered(p: Portal) -> void:
 	paused = false
 	why = ""
 	picture = null
-	tint = Places.tint(p.target)  # until the preview's picture, if it has one
+	# Until the preview's picture, if it has one: the portal's own colour
+	# (its style, v0.3 M16.11), else a steady tint of the target.
+	tint = p.style.color if p.style and p.style.has_color else Places.tint(p.target)
+	accent = p.style.color if p.style and p.style.has_color else Color(0, 0, 0, 0)
 	title = p.title if p.title != "" else "Portal"
 	_set_host(p.target)
 	if why == "" and delay <= 0.0:

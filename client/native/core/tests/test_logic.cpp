@@ -97,6 +97,9 @@ TEST_CASE("RoomClient says v3 in a v2 envelope and decodes logic", "[room][logic
     REQUIRE(u.things[0].anim == "open");
     REQUIRE(u.lights[0].color == "#ffcc00");
     REQUIRE(u.lights[0].energy < 0);
+    REQUIRE(u.portals.size() == 1);  // protocol 4
+    REQUIRE(u.portals[0].name == "gallery_gate");
+    REQUIRE_FALSE(u.portals[0].active);
     const RoomEvent* ef = find(ev, RoomEvent::Type::LogicEffect);
     REQUIRE(ef);
     REQUIRE(ef->effect.kind == LogicEffectKind::Toast);
@@ -112,6 +115,7 @@ TEST_CASE("RoomClient says v3 in a v2 envelope and decodes logic", "[room][logic
     REQUIRE(in->kind() == wp::LogicInputKind::PaneButton);
     REQUIRE(in->target()->str() == "answers");
     REQUIRE(in->value()->str() == "b");
+    REQUIRE(in->index() == -1);  // no prop set item
 }
 
 TEST_CASE("RoomClient sends no logic to a v0.1 room", "[room][logic]") {

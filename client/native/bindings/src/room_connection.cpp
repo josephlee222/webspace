@@ -139,6 +139,9 @@ Dictionary logic_dict(const core::LogicUpdate& u) {
         lights[to_godot(l.name)] = ld;
     }
     d["lights"] = lights;
+    Dictionary portals;  // protocol 4: name -> open
+    for (const auto& p : u.portals) portals[to_godot(p.name)] = p.active;
+    d["portals"] = portals;
     // A pane can be public and, for this client, personal at once (the
     // quiz board and your own answer sheet): two dictionaries by name.
     Dictionary panes;

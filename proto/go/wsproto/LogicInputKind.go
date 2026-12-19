@@ -8,7 +8,8 @@ type LogicInputKind byte
 
 const (
 	LogicInputKindUnknown LogicInputKind = 0
-	/// Pressed an interactable (target).
+	/// Pressed an interactable (target), an NPC (target, version 4) or an
+	/// item of a prop set (target, index; version 4).
 	LogicInputKindInteract LogicInputKind = 1
 	/// Pressed a button (button, value) on a pane (target).
 	LogicInputKindPaneButton LogicInputKind = 2

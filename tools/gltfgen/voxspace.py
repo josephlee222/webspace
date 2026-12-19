@@ -57,7 +57,8 @@ FORMAT = "webspace-voxspace"
 # logic{} (the public parts of logic.json). 4 (v0.2 M11): panes[], and
 # keys this kit does not know are refused instead of dropped, so an older
 # kit can never lose part of a newer file. 5 (v0.3 M16): portals[].style
-# (portalstyle.py). Older files still load; the kit writes 5.
+# (portalstyle.py) and logic.portals (rules open and close them). Older
+# files still load; the kit writes 5.
 VERSION = 5
 READS = (1, 2, 3, 4, 5)
 KEYS = ("format", "version", "manifest", "budget", "materials", "layers", "lights", "colliders", "spawns",
@@ -68,7 +69,7 @@ MAX_AUTO_BOXES = 2_000  # per layer; more means the layer is decoration
 COLLIDE = ("auto", "none")
 # logic{} holds these sections of logic.json; zones and interactables are
 # placed with their own keys (an editor moves them like spawns).
-LOGIC_KEYS = ("things", "lights", "panes", "sounds")
+LOGIC_KEYS = ("things", "lights", "panes", "sounds", "portals")  # portals: version 5
 _LOGIC_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,31}$")
 _NAME = re.compile(r"^[A-Za-z0-9_.+-]{1,64}$")
 _IDENTITY = 4  # .vox packed rotation of the identity matrix
@@ -672,6 +673,8 @@ def _check_logic(doc: dict, version: int, layer_names: set) -> None:
     if not isinstance(logic, dict) or set(logic) - set(LOGIC_KEYS):
         raise VoxSpaceError(f"logic holds logic.json's {', '.join(LOGIC_KEYS)} (docs/logic.md); zones and "
                             f"interactables have their own keys")
+    if "portals" in logic and version < 5:
+        raise VoxSpaceError(f"logic.portals needs {SOURCE} version 5")
     for k, v in logic.items():
         if not isinstance(v, dict):
             raise VoxSpaceError(f"logic.{k} must be an object")

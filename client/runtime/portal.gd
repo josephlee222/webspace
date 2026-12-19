@@ -7,6 +7,8 @@ extends Area3D
 
 signal avatar_entered(portal: Portal)
 signal avatar_exited(portal: Portal)
+## The avatar walked into a closed portal (space logic closed it, v0.3 M16).
+signal avatar_refused(portal: Portal)
 
 ## As written in the glTF file (may be relative or "#spawn").
 var uri := ""
@@ -19,6 +21,14 @@ var size := OmiLinkExtension.DEFAULT_SIZE
 var style: PortalStyle
 ## The URL of the scene file it came from, for files its style names.
 var asset_base := ""
+## False while space logic keeps it closed (SpacePortals.set_active): it is
+## dimmed and takes nobody through.
+var active := true:
+	set(on):
+		active = on
+		var pane := get_node_or_null("PortalSurface") as Node3D
+		if pane:
+			pane.visible = on
 
 
 static func create(link_uri: String, box: Vector3, label := "", look: PortalStyle = null) -> Portal:
@@ -42,7 +52,9 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 	if get_parent() is Node3D and not _parent_has_mesh() and not _styled_surface():
-		add_child(_surface())
+		var pane := _surface()
+		pane.visible = active
+		add_child(pane)
 
 
 ## Where to put someone coming back through this portal: in front of it,
@@ -57,7 +69,10 @@ func return_transform() -> Transform3D:
 
 func _on_body_entered(body: Node3D) -> void:
 	if body is AvatarController and target != "":
-		avatar_entered.emit(self)
+		if active:
+			avatar_entered.emit(self)
+		else:
+			avatar_refused.emit(self)
 
 
 func _on_body_exited(body: Node3D) -> void:

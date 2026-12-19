@@ -242,7 +242,7 @@ func finite(vs ...float64) bool {
 
 func checkPublic(p *Public, file string, ps *problems) {
 	counts := map[string]int{"things": len(p.Things), "lights": len(p.Lights), "zones": len(p.Zones),
-		"interactables": len(p.Interactables), "panes": len(p.Panes), "sounds": len(p.Sounds)}
+		"interactables": len(p.Interactables), "panes": len(p.Panes), "sounds": len(p.Sounds), "portals": len(p.Portals)}
 	for _, k := range sortedKeys(counts) {
 		if counts[k] > MaxNamed {
 			ps.addf("%s: more than %d %s", file, MaxNamed, k)
@@ -263,6 +263,13 @@ func checkPublic(p *Public, file string, ps *problems) {
 		}
 		if l.Energy != nil && (*l.Energy < 0 || *l.Energy > 100) {
 			ps.addf("%s.energy must be 0 to 100", label)
+		}
+	}
+	for _, n := range sortedKeys(p.Portals) {
+		label := file + ": portals." + n
+		checkName(ps, label, n)
+		if node := p.Portals[n].Node; len(node) > 128 {
+			ps.addf("%s.node must be a scene node name", label)
 		}
 	}
 	for _, n := range sortedKeys(p.Zones) {
@@ -735,6 +742,9 @@ func (p *Program) Summary() string {
 	pub := p.Public
 	s := fmt.Sprintf("%d things, %d lights, %d zones, %d interactables, %d panes, %d sounds",
 		len(pub.Things), len(pub.Lights), len(pub.Zones), len(pub.Interactables), len(pub.Panes), len(pub.Sounds))
+	if len(pub.Portals) > 0 {
+		s += fmt.Sprintf(", %d portals", len(pub.Portals))
+	}
 	if p.HasRules() {
 		s += fmt.Sprintf("; %d rules, %d machines, %d timers, %d variables, %d player variables",
 			len(p.rules), len(p.machines), len(p.timers), len(p.vars), len(p.pvars))

@@ -582,7 +582,8 @@ class Gallery(SpaceScene):
         g.extrude(text_rows("PLAZA", mirror=True), {"#": c["gold"]}, at=(-width / 2, 3.5, z - 0.25), plane="xy")
         # Styled (v0.3 M16): the plaza's own picture, once you have been there.
         self.link("plaza_gate", "../plaza#gallery_door", (0, 0, z), yaw=180.0, title="Plaza", size=(1.75, 3.0, 0.6),
-                  style={"surface": "preview", "particles": "sparkles", "color": "#ffd27a", "arrive": "ring"})
+                  style={"surface": "preview", "particles": "sparkles", "color": "#ffd27a", "arrive": "ring",
+                         "sound": "wind", "enter_sound": "bell", "transition": "iris"})
 
     def _quiz_door(self):
         # West wall (v0.2 M11.9): a glowing doorway to the quiz hall in a
@@ -606,7 +607,8 @@ class Gallery(SpaceScene):
                    range=5.0, energy=2.5, color="#e2dcff")
         # On the frame's plane, so the styled surface fills the opening (v0.3 M16).
         self.link("quiz_gate", "../quiz#entrance", (x + V, 0, z), yaw=90.0, title="Quiz",
-                  size=(2.0, 2.8, 0.8), style={"surface": "shimmer", "color": "#8f7bff", "arrive": "ring"})
+                  size=(2.0, 2.8, 0.8), style={"surface": "shimmer", "color": "#8f7bff", "arrive": "ring",
+                         "enter_sound": "pop", "transition": "white"})
 
 
 def main() -> int:

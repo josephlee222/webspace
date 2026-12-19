@@ -634,7 +634,8 @@ class Plaza(SpaceScene):
         g.box((-0.25, 3.5, z - 0.5), (0.25, 4.0, z + 0.5), c["gold"])
         # Styled (v0.3 M16): a purple swirl that fills the stone opening.
         self.link("gallery_gate", "../gallery#entrance", (0, 0, z), title="Gallery", size=(2.0, 3.0, 0.6),
-                  style={"surface": "swirl", "particles": "sparkles", "color": "#b48cff", "arrive": "sparkle"})
+                  style={"surface": "swirl", "particles": "sparkles", "color": "#b48cff", "arrive": "sparkle",
+                         "sound": "chimes", "enter_sound": "whoosh", "transition": "warp"})
 
     def _crate(self):
         # A crate with no OMI collider, only extras {"ws:collide": true}:

@@ -30,3 +30,24 @@ func TestPortalStylesAreChecked(t *testing.T) {
 		t.Errorf("notes %q", rep.Notes)
 	}
 }
+
+// logic.json portals must name portal nodes of the scene (v0.3 M16).
+func TestLogicPortalsNamePortalNodes(t *testing.T) {
+	scene := glbJSON(`{"asset":{"version":"2.0"},"nodes":[
+		{"name":"farm_gate","extensions":{"OMI_link":{"uri":"../farm"}}},
+		{"name":"door","extras":{"ws:link":"#up"}},
+		{"name":"rock"}]}`)
+	dir := writeSpace(t, `{"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"logic":"logic.json"}`, map[string][]byte{
+		"s.glb": scene,
+		"logic.json": []byte(`{"format":"webspace-logic/1","portals":{"farm":{"node":"farm_gate"},"door":{},
+			"rock":{},"lost":{"node":"nowhere"}}}`),
+	})
+	rep := mustValidate(t, dir)
+	wantProblem(t, rep, `portals.rock: the scene has no portal node "rock"`)
+	wantProblem(t, rep, `portals.lost: the scene has no portal node "nowhere"`)
+	for _, p := range rep.Problems {
+		if strings.Contains(p, "portals.farm") || strings.Contains(p, "portals.door") {
+			t.Errorf("a portal node is fine: %s", p)
+		}
+	}
+}

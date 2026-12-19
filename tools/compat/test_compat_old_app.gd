@@ -76,6 +76,18 @@ func test_new_spaces_open() -> void:
 		if portal:
 			assert_eq(portal.target, _base + link[1])
 		ok = ok and portal != null and portal.target == _base + link[1]
+	# A styled portal (v0.3 M16: frame, swirl, sounds, warp) is a plain
+	# portal to this app, and it still walks through.
+	var plaza := await _open(_base + "/plaza")
+	var gate := _portal("gallery_gate") if plaza.kind == "loaded" else null
+	assert_not_null(gate, "the plaza has its styled gallery gate")
+	if gate:
+		var through := await _open("", func() -> void: _runtime.open_portal(gate))
+		assert_eq(through.kind, "loaded", "the old app walks through a styled portal")
+		assert_true(String(_runtime.current_url).begins_with(_base + "/gallery"), "into the gallery")
+		ok = ok and through.kind == "loaded"
+	else:
+		ok = false
 	_results["spaces"] = ok and not is_failing()
 
 
@@ -173,8 +185,9 @@ func _portal(node_name: String) -> Portal:
 	return null
 
 
-## Opens an address and waits for loaded/failed: {kind, message?}.
-func _open(address: String) -> Dictionary:
+## Opens an address (or calls `start`) and waits for loaded/failed:
+## {kind, message?}.
+func _open(address: String, start := Callable()) -> Dictionary:
 	var out := {}
 	var on_loaded := func(_u: String, _m: Dictionary, _r: Node3D, _s: Transform3D, _i: SpaceInfo) -> void:
 		if out.is_empty():
@@ -184,7 +197,10 @@ func _open(address: String) -> Dictionary:
 			out.merge({"kind": kind, "message": message})
 	_runtime.loaded.connect(on_loaded)
 	_runtime.failed.connect(on_failed)
-	_runtime.open(address)
+	if start.is_valid():
+		start.call()
+	else:
+		_runtime.open(address)
 	await _until(func() -> bool: return not out.is_empty(), 60.0)
 	_runtime.loaded.disconnect(on_loaded)
 	_runtime.failed.disconnect(on_failed)

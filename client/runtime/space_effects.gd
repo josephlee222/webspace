@@ -44,6 +44,7 @@ func attach(runtime: SpaceRuntime, avatar: AvatarController, look: SpaceEnvironm
 	portals.name = "Portals"
 	add_child(portals)
 	portals.attach(runtime, quality)
+	logic.portal_changed.connect(portals.set_active)
 	if runtime.chunks:
 		runtime.chunks.chunk_loaded.connect(func(_id: String, root: Node3D) -> void: portals.add(root))
 

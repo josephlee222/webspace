@@ -403,7 +403,7 @@ void RoomClient::step(int64_t now_us) {
     for (const auto& in : outbox_logic_) {
         fb.Clear();
         const auto l = wp::CreateLogicInputDirect(fb, static_cast<wp::LogicInputKind>(in.kind), in.target.c_str(),
-                                                  in.button.c_str(), in.value.c_str());
+                                                  in.button.c_str(), in.value.c_str(), in.index < 0 ? -1 : in.index);
         wp::FinishEnvelopeBuffer(
             fb, wp::CreateEnvelope(fb, wp::ProtocolVersion::Current, wp::Message::LogicInput, l.Union()));
         send_frame(fb.GetBufferPointer(), fb.GetSize());

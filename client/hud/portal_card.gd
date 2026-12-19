@@ -121,6 +121,7 @@ func _render() -> void:
 		host_label.text = m.host
 		thumb.texture = m.picture
 		thumb.tint = m.tint
+		bar.color = m.accent
 		bar.value = 0.0 if m.paused else m.progress()
 		status_label.text = m.status_text()
 		status_chip.text = status_label.text

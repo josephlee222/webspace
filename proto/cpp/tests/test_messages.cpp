@@ -35,14 +35,15 @@ const wp::Envelope* verified(const std::uint8_t* data, std::size_t size) {
 
 }  // namespace
 
-// proto/testdata/golden_welcome.hex is written by the Go test TestGoldenWelcome
-// from goldenWelcome() in proto/go/messages_test.go; the values below match it.
+// proto/testdata/golden_welcome.hex was written by a version 3 server (Go
+// goldenWelcome() in proto/go/messages_test.go); the values below match it,
+// and newer readers must keep reading it.
 TEST_CASE("Go-encoded Welcome decodes in C++", "[proto][golden]") {
     const auto bytes = read_hex(WEBSPACE_PROTO_TESTDATA "/golden_welcome.hex");
     REQUIRE(!bytes.empty());
     const auto* env = verified(bytes.data(), bytes.size());
     REQUIRE(env != nullptr);
-    REQUIRE(env->version() == wp::ProtocolVersion::Current);
+    REQUIRE(env->version() == wp::ProtocolVersion::V3);
     const auto* w = env->message_as_Welcome();
     REQUIRE(w != nullptr);
     CHECK(w->your_id() == 7);
@@ -104,6 +105,24 @@ TEST_CASE("Go-encoded LogicState decodes in C++", "[proto][golden]") {
     CHECK(s->lights()->Get(0)->energy() == 2.5f);
     CHECK(s->lights()->Get(1)->on());
     CHECK(s->panes()->Get(1)->personal());
+    CHECK(env->version() == wp::ProtocolVersion::V3);
+    CHECK(s->portals() == nullptr);  // a version 3 server sends none
+}
+
+// The same state from a version 4 server: portals too (goldenLogicStateV4).
+TEST_CASE("Go-encoded version 4 LogicState decodes in C++", "[proto][golden]") {
+    const auto bytes = read_hex(WEBSPACE_PROTO_TESTDATA "/golden_logic_state_v4.hex");
+    REQUIRE(!bytes.empty());
+    const auto* env = verified(bytes.data(), bytes.size());
+    REQUIRE(env != nullptr);
+    CHECK(env->version() == wp::ProtocolVersion::Current);
+    const auto* s = env->message_as_LogicState();
+    REQUIRE(s != nullptr);
+    CHECK(s->lights()->Get(0)->energy() == 2.5f);
+    REQUIRE(s->portals()->size() == 2);
+    CHECK(s->portals()->Get(0)->name()->str() == "gallery_gate");
+    CHECK_FALSE(s->portals()->Get(0)->active());
+    CHECK(s->portals()->Get(1)->active());
 }
 
 TEST_CASE("Input and Snapshot round-trip in C++", "[proto]") {

@@ -131,6 +131,14 @@ Godot's own container only drags from the gaps between controls. Switches
 touch-down puts itself back in `cancel_touch()` (`SliderRow` does).
 `test_touch_scroll.gd` drives it with real touch events.
 
+A finger the system takes is no tap either. Android's Back swipe with
+gesture navigation starts on the app, then the app gets a canceled lift;
+Godot's buttons act on that lift as on any other, so the row under the
+screen's edge used to open before Back closed it (Back took two swipes).
+`TouchScroller` turns the canceled mouse lift into a let-go, and controls
+that read fingers themselves (`Card`, `TouchControls`) skip a lift whose
+`canceled` is true. New touch-reading controls do the same.
+
 ### Overlays and Back (`UiStack`)
 
 The `UiStack` autoload (`client/ui/ui_stack.gd`) knows every sheet, page,

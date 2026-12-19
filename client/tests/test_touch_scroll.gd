@@ -53,8 +53,8 @@ func _at(c: Control, fraction := Vector2(0.5, 0.5)) -> Vector2:
 
 
 ## A finger from `from` (window pixels), moved by `by` (viewport pixels)
-## in `steps`, then lifted.
-func _drag(from: Vector2, by: Vector2, steps := 8) -> void:
+## in `steps`, then lifted (or taken by the system: `canceled`).
+func _drag(from: Vector2, by: Vector2, steps := 8, canceled := false) -> void:
 	by = get_viewport().get_final_transform().basis_xform(by)
 	var t := InputEventScreenTouch.new()
 	t.position = from
@@ -72,6 +72,7 @@ func _drag(from: Vector2, by: Vector2, steps := 8) -> void:
 	t = InputEventScreenTouch.new()
 	t.position = from + by
 	t.pressed = false
+	t.canceled = canceled
 	Input.parse_input_event(t)
 	Input.flush_buffered_events()
 	await wait_process_frames(1)
@@ -96,6 +97,42 @@ func test_a_drag_on_a_button_or_slider_scrolls_without_using_them() -> void:
 	assert_almost_eq(slider.value, 0.5, 0.001, "a slider that jumped to the finger goes back")
 	await _drag(_at(slider.slider, Vector2(0.5, 0.5)), Vector2(100, 0))
 	assert_gt(slider.value, 0.5, "a sideways drag still moves the slider")
+
+
+## Android's back swipe (gesture navigation) starts as a touch on the app:
+## the system takes the finger once it sees the gesture and the app gets a
+## canceled lift. That is no tap, so the row under the screen's edge does
+## not open before Back closes things (Back needed two swipes).
+func test_a_finger_the_system_takes_is_no_tap() -> void:
+	var edge := _at(button, Vector2(0.02, 0.5))
+	await _drag(edge, Vector2(30, 0), 4, true)
+	assert_eq(presses, 0, "a canceled lift does not press the button")
+	await _drag(_at(toggles[2], Vector2(0.02, 0.5)), Vector2(30, 0), 4, true)
+	assert_false(toggles[2].on, "nor flip a switch")
+	await _drag(_at(toggles[0]), Vector2(0, -150), 8, true)
+	assert_gt(scroll.scroll_vertical, 100, "a scroll the system takes stays where it was")
+	var stopped := scroll.scroll_vertical
+	await wait_process_frames(5)
+	assert_eq(scroll.scroll_vertical, stopped, "without a fling")
+	await _top()
+	await _drag(_at(button), Vector2.ZERO, 1)
+	assert_eq(presses, 1, "the next tap works")
+
+
+## The same for the kit's rows (Settings, menus), which read the finger
+## themselves; the system can take it before it moves past their slop.
+func test_a_finger_the_system_takes_leaves_rows_alone() -> void:
+	var row := ListRow.make("Appearance", "Theme and text size")
+	var taps := [0]
+	row.pressed.connect(func() -> void: taps[0] += 1)
+	row.custom_minimum_size = Vector2(380, 56)
+	scroll.get_child(0).add_child(row)
+	scroll.get_child(0).move_child(row, 0)
+	await wait_process_frames(2)
+	await _drag(_at(row, Vector2(0.02, 0.5)), Vector2(4, 0), 2, true)
+	assert_eq(taps[0], 0, "a canceled lift does not open the row")
+	await _drag(_at(row), Vector2.ZERO, 1)
+	assert_eq(taps[0], 1, "a tap still does")
 
 
 func test_a_quick_flick_keeps_scrolling() -> void:

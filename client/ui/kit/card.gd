@@ -50,11 +50,17 @@ func _gui_input(event: InputEvent) -> void:
 			long_pressed.emit()
 			accept_event()
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
-			_press(mb.pressed, mb.position)
+			if mb.canceled:
+				_cancel()
+			else:
+				_press(mb.pressed, mb.position)
 		return
 	var st := event as InputEventScreenTouch
 	if st:
-		_press(st.pressed, st.position)
+		if st.canceled:
+			_cancel()  # the system took the finger (Android's back swipe): no tap
+		else:
+			_press(st.pressed, st.position)
 		return
 	var motion := event as InputEventMouseMotion
 	if motion and _down and motion.position.distance_to(_down_at) > Ui.dp(SLOP_DP):

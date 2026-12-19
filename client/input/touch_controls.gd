@@ -176,8 +176,8 @@ func _on_touch(e: InputEventScreenTouch) -> bool:
 func _check_tap(e: InputEventScreenTouch) -> void:
 	var t: Variant = _taps.get(e.index)
 	_taps.erase(e.index)
-	if t == null:
-		return
+	if t == null or e.canceled:
+		return  # a finger the system took (a Back swipe) is no tap
 	var quick: bool = Time.get_ticks_msec() - int(t[1]) <= int(TAP_SECONDS * 1000.0)
 	if quick and (e.position - (t[0] as Vector2)).length() < Ui.dp(TAP_DP):
 		tapped.emit(e.position)

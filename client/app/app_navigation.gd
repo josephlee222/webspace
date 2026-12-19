@@ -66,6 +66,8 @@ func attach() -> void:
 	thumbnails = B.named(ViewThumbnails.new(), "ViewThumbnails")
 	add_child(thumbnails)
 	thumbnails.attach(runtime)
+	# "preview" portal surfaces show the pictures of places you've been (M16)
+	app.effects.portals.thumbnail_lookup = Places.thumbnail_path
 	runtime.failed.connect(func(kind: String, msg: String, url: String) -> void:
 		Motion.hide(curtain, Motion.Kind.FADE)
 		Router.open(&"error", {kind = kind, message = msg, url = url})

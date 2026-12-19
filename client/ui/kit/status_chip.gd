@@ -61,6 +61,12 @@ func _ready() -> void:
 	Ui.colors_changed.connect(queue_redraw)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		update_minimum_size()
+		queue_redraw()
+
+
 func _height() -> float:
 	return Ui.dp(SMALL_HEIGHT_DP if small else HEIGHT_DP)
 
@@ -81,8 +87,13 @@ func _font_size() -> int:
 	return get_theme_font_size(&"font_size", &"CaptionLabel")
 
 
+## The text as shown: translated, unless the chip shows data (B.data()).
+func _shown() -> String:
+	return atr(text)
+
+
 func _text_width() -> float:
-	return _font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size()).x if text != "" else 0.0
+	return _font().get_string_size(_shown(), HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size()).x if text != "" else 0.0
 
 
 func _get_minimum_size() -> Vector2:
@@ -110,4 +121,4 @@ func _draw() -> void:
 		var font := _font()
 		var fs := _font_size()
 		var base := y0 + (h - font.get_height(fs)) * 0.5 + font.get_ascent(fs)
-		draw_string(font, Vector2(x, base).round(), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
+		draw_string(font, Vector2(x, base).round(), _shown(), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)

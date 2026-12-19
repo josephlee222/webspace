@@ -41,6 +41,7 @@ func build() -> void:
 	app.touch.tapped.connect(_tap)
 	logic.toast_requested.connect(_toast)
 	logic.chat_requested.connect(func(text: String) -> void: app.chat.model.add_space_line(space_name(), text))
+	logic.npc_said.connect(func(title: String, text: String) -> void: app.chat.model.add_npc_line(title, text))
 	logic.portal_offered.connect(func(url: String, title: String) -> void:
 		app.shell.portal_card.model.offer(url, title, space_name()))
 	app.runtime.portal_refused.connect(func(_p: Portal) -> void: _toast(tr("This way is closed for now")))

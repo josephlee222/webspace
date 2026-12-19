@@ -24,6 +24,7 @@ The output is byte-identical on every OS: the brushes use integer maths only and
 | Crate tagged `extras: {"ws:collide": true}` with no OMI collider | south-east of the lobby | fallback trimesh collider |
 | Gate with an `OMI_link` portal to `../gallery#entrance` | north | portals |
 | Fountain switch: a red button on a pedestal; pressing it stops or starts the water for everyone, with a click and a chat line (`logic.json`, `logic/rules.json`, `sounds/click.wav`, all generated) | south-east of the fountain | space logic; `logic/tests/fountain.json` runs in CI (`build.py test logic`) |
+| Pip the greeter (an NPC): waves at newcomers and, when you talk to it, offers in a dialogue pane to walk you to the gallery gate, then walks back (`logic/nav.json`, `panes/greeter.json`, generated) | beside the lobby spawn | NPCs ([docs/npcs.md](../../docs/npcs.md)); `logic/tests/greeter.json` |
 | Colonnade under a ring architrave with a WELCOME sign, pavilion, benches, planters, flowerbeds, market stalls, lamps, notice board, three kinds of trees, a wall with four arched gates | around | look, triangle and draw-call load |
 
 The generator's docstring lists the layout contracts the tests rely on.

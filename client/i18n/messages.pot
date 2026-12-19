@@ -108,11 +108,11 @@ msgstr ""
 msgid "A space may tint buttons and links with its own colour."
 msgstr ""
 
-#: app/settings_schema.gd:123
+#: app/settings_schema.gd:125
 msgid "A wsd server with crash reports turned on. Reports hold the app version, device model and the end of the app's log."
 msgstr ""
 
-#: app/settings_schema.gd:36 app/settings_schema.gd:114 app/settings_schema.gd:115 app/settings_schema.gd:119
+#: app/settings_schema.gd:36 app/settings_schema.gd:116 app/settings_schema.gd:117 app/settings_schema.gd:121
 msgid "About"
 msgstr ""
 
@@ -128,7 +128,7 @@ msgstr ""
 msgid "All messages"
 msgstr ""
 
-#: app/settings_schema.gd:87
+#: app/settings_schema.gd:89
 msgid "All sounds"
 msgstr ""
 
@@ -141,7 +141,7 @@ msgstr ""
 msgid "Alt"
 msgstr ""
 
-#: app/settings_schema.gd:68
+#: app/settings_schema.gd:70
 msgid "Animated sky"
 msgstr ""
 
@@ -153,7 +153,7 @@ msgstr ""
 msgid "Anything else the host should know (optional)"
 msgstr ""
 
-#: app/settings_schema.gd:114 app/settings_schema.gd:115
+#: app/settings_schema.gd:116 app/settings_schema.gd:117
 msgid "App"
 msgstr ""
 
@@ -165,7 +165,7 @@ msgstr ""
 msgid "Apr"
 msgstr ""
 
-#: app/settings_schema.gd:110
+#: app/settings_schema.gd:112
 msgid "Ask before large downloads"
 msgstr ""
 
@@ -177,7 +177,7 @@ msgstr ""
 msgid "Aug"
 msgstr ""
 
-#: app/settings_schema.gd:63 app/settings_schema.gd:67
+#: app/settings_schema.gd:65 app/settings_schema.gd:69
 msgid "Auto"
 msgstr ""
 
@@ -279,7 +279,7 @@ msgstr ""
 msgid "Browsing"
 msgstr ""
 
-#: app/settings_schema.gd:77
+#: app/settings_schema.gd:79
 msgid "Camera follows"
 msgstr ""
 
@@ -305,7 +305,7 @@ msgstr ""
 msgid "Change the keys and buttons"
 msgstr ""
 
-#: app/settings_schema.gd:60 hud/chat/chat_history.gd:33 input/input_remap.gd:30
+#: app/settings_schema.gd:60 app/settings_schema.gd:62 hud/chat/chat_history.gd:33 input/input_remap.gd:30
 msgid "Chat"
 msgstr ""
 
@@ -373,11 +373,11 @@ msgstr ""
 msgid "Clear downloaded spaces"
 msgstr ""
 
-#: app/settings_schema.gd:79
+#: app/settings_schema.gd:81
 msgid "Click the space to steer with the mouse. Esc gives the pointer back."
 msgstr ""
 
-#: app/settings_schema.gd:79
+#: app/settings_schema.gd:81
 msgid "Click to look"
 msgstr ""
 
@@ -407,7 +407,7 @@ msgstr ""
 msgid "Close tab"
 msgstr ""
 
-#: app/settings_schema.gd:69
+#: app/settings_schema.gd:71
 msgid "Clouds drift across the sky (not on Low quality)"
 msgstr ""
 
@@ -444,7 +444,7 @@ msgstr ""
 msgid "Continue where you left off"
 msgstr ""
 
-#: app/settings_schema.gd:31 app/settings_schema.gd:72 app/settings_schema.gd:74 app/settings_schema.gd:76
+#: app/settings_schema.gd:31 app/settings_schema.gd:74 app/settings_schema.gd:76 app/settings_schema.gd:78
 msgid "Controls"
 msgstr ""
 
@@ -472,7 +472,7 @@ msgstr ""
 msgid "Couldn't reach the server. Try again."
 msgstr ""
 
-#: app/settings_schema.gd:119 app/settings_schema.gd:121
+#: app/settings_schema.gd:121 app/settings_schema.gd:123
 msgid "Crash reports"
 msgstr ""
 
@@ -508,7 +508,7 @@ msgstr ""
 msgid "Details copied"
 msgstr ""
 
-#: app/settings_schema.gd:115
+#: app/settings_schema.gd:117
 msgid "Developer tools"
 msgstr ""
 
@@ -553,11 +553,11 @@ msgstr ""
 msgid "Downloaded spaces cleared"
 msgstr ""
 
-#: app/settings_schema.gd:108 app/settings_schema.gd:109
+#: app/settings_schema.gd:110 app/settings_schema.gd:111
 msgid "Downloads"
 msgstr ""
 
-#: app/settings_schema.gd:75
+#: app/settings_schema.gd:77
 msgid "Drag or push up to look down"
 msgstr ""
 
@@ -609,7 +609,7 @@ msgstr ""
 msgid "Explore alone"
 msgstr ""
 
-#: app/settings_schema.gd:116
+#: app/settings_schema.gd:118
 msgid "F3 or a three-finger tap cycles the debug panel: network, space and tools tabs."
 msgstr ""
 
@@ -655,7 +655,7 @@ msgstr ""
 msgid "Forward"
 msgstr ""
 
-#: app/settings_schema.gd:66
+#: app/settings_schema.gd:68
 msgid "Frame rate"
 msgstr ""
 
@@ -717,7 +717,7 @@ msgstr ""
 msgid "Going in %.1f s"
 msgstr ""
 
-#: app/settings_schema.gd:62
+#: app/settings_schema.gd:64
 msgid "Graphics quality"
 msgstr ""
 
@@ -725,7 +725,7 @@ msgstr ""
 msgid "Guest"
 msgstr ""
 
-#: app/settings_schema.gd:82
+#: app/settings_schema.gd:84
 msgid "Haptics"
 msgstr ""
 
@@ -737,7 +737,7 @@ msgstr ""
 msgid "Hide password"
 msgstr ""
 
-#: app/settings_schema.gd:63
+#: app/settings_schema.gd:65
 msgid "High"
 msgstr ""
 
@@ -745,7 +745,7 @@ msgstr ""
 msgid "High contrast"
 msgstr ""
 
-#: app/commands.gd:19 app/settings_schema.gd:112 screens/history/history_screen.gd:33 screens/settings/setting_custom_rows.gd:74
+#: app/commands.gd:19 app/settings_schema.gd:114 screens/history/history_screen.gd:33 screens/settings/setting_custom_rows.gd:74
 msgid "History"
 msgstr ""
 
@@ -761,7 +761,7 @@ msgstr ""
 msgid "I wrote them down"
 msgstr ""
 
-#: app/settings_schema.gd:34 app/settings_schema.gd:103 app/settings_schema.gd:104 screens/identity/identity_screen.gd:55
+#: app/settings_schema.gd:34 app/settings_schema.gd:105 app/settings_schema.gd:106 screens/identity/identity_screen.gd:55
 msgid "Identity"
 msgstr ""
 
@@ -793,11 +793,11 @@ msgstr ""
 msgid "Interact"
 msgstr ""
 
-#: app/settings_schema.gd:92
+#: app/settings_schema.gd:94
 msgid "Interface sounds"
 msgstr ""
 
-#: app/settings_schema.gd:74
+#: app/settings_schema.gd:76
 msgid "Invert look"
 msgstr ""
 
@@ -876,7 +876,7 @@ msgstr ""
 msgid "Keyboard shortcuts"
 msgstr ""
 
-#: app/settings_schema.gd:84
+#: app/settings_schema.gd:86
 msgid "Keys"
 msgstr ""
 
@@ -893,7 +893,7 @@ msgstr ""
 msgid "Largest texture"
 msgstr ""
 
-#: app/settings_schema.gd:98
+#: app/settings_schema.gd:100
 msgid "Last space"
 msgstr ""
 
@@ -937,7 +937,7 @@ msgstr ""
 msgid "Light"
 msgstr ""
 
-#: app/settings_schema.gd:83
+#: app/settings_schema.gd:85
 msgid "Light ticks on presses, portals and when someone says your name"
 msgstr ""
 
@@ -965,11 +965,11 @@ msgstr ""
 msgid "Look (hold)"
 msgstr ""
 
-#: app/settings_schema.gd:72
+#: app/settings_schema.gd:74
 msgid "Look speed"
 msgstr ""
 
-#: app/settings_schema.gd:72 app/settings_schema.gd:74 app/settings_schema.gd:76 app/settings_schema.gd:78
+#: app/settings_schema.gd:74 app/settings_schema.gd:76 app/settings_schema.gd:78 app/settings_schema.gd:80
 msgid "Looking"
 msgstr ""
 
@@ -977,7 +977,7 @@ msgstr ""
 msgid "Lose this device and a backup brings back you and what spaces saved for you, on any new device."
 msgstr ""
 
-#: app/settings_schema.gd:63
+#: app/settings_schema.gd:65
 msgid "Low"
 msgstr ""
 
@@ -998,7 +998,7 @@ msgstr ""
 msgid "Materials"
 msgstr ""
 
-#: app/settings_schema.gd:67
+#: app/settings_schema.gd:69
 msgid "Max"
 msgstr ""
 
@@ -1006,7 +1006,7 @@ msgstr ""
 msgid "May"
 msgstr ""
 
-#: app/settings_schema.gd:63
+#: app/settings_schema.gd:65
 msgid "Medium"
 msgstr ""
 
@@ -1022,7 +1022,7 @@ msgstr ""
 msgid "Middle mouse"
 msgstr ""
 
-#: hud/chat/chat_line.gd:42 hud/chat/person_card.gd:64
+#: hud/chat/chat_line.gd:43 hud/chat/person_card.gd:64
 msgid "Moderator"
 msgstr ""
 
@@ -1079,7 +1079,7 @@ msgstr ""
 msgid "Mute and Block stay on this device for this server. Report sends the room's last 20 chat lines to the space's host."
 msgstr ""
 
-#: app/settings_schema.gd:95
+#: app/settings_schema.gd:97
 msgid "Mute in the background"
 msgstr ""
 
@@ -1093,6 +1093,14 @@ msgstr ""
 
 #: hud/chat/person_card.gd:210
 msgid "Muted in this space: their messages no longer reach anyone."
+msgstr ""
+
+#: hud/panes/pane_sheet.gd:45
+msgid "NPC"
+msgstr ""
+
+#: app/settings_schema.gd:63
+msgid "NPC lines in chat"
 msgstr ""
 
 #: screens/avatar_import/avatar_import_screen.gd:69 screens/start/start_screen.gd:294
@@ -1184,7 +1192,7 @@ msgstr ""
 msgid "Off"
 msgstr ""
 
-#: app/settings_schema.gd:120
+#: app/settings_schema.gd:122
 msgid "Off: reports are only kept on this device."
 msgstr ""
 
@@ -1196,7 +1204,7 @@ msgstr ""
 msgid "On"
 msgstr ""
 
-#: app/settings_schema.gd:111
+#: app/settings_schema.gd:113
 msgid "On mobile data, spaces over 20 MB show their size first"
 msgstr ""
 
@@ -1212,7 +1220,7 @@ msgstr ""
 msgid "Open somewhere else"
 msgstr ""
 
-#: app/settings_schema.gd:124 app/settings_schema.gd:125
+#: app/settings_schema.gd:126 app/settings_schema.gd:127
 msgid "Open source"
 msgstr ""
 
@@ -1248,7 +1256,7 @@ msgstr ""
 msgid "Others in a space see this name."
 msgstr ""
 
-#: hud/chat/chat_line.gd:40
+#: hud/chat/chat_line.gd:41
 msgid "Owner"
 msgstr ""
 
@@ -1293,7 +1301,7 @@ msgstr ""
 msgid "People you blocked"
 msgstr ""
 
-#: app/settings_schema.gd:62 app/settings_schema.gd:64 app/settings_schema.gd:66 app/settings_schema.gd:68
+#: app/settings_schema.gd:64 app/settings_schema.gd:66 app/settings_schema.gd:68 app/settings_schema.gd:70
 msgid "Performance"
 msgstr ""
 
@@ -1317,11 +1325,11 @@ msgstr ""
 msgid "Portal"
 msgstr ""
 
-#: app/settings_schema.gd:80
+#: app/settings_schema.gd:82
 msgid "Portal countdown"
 msgstr ""
 
-#: app/settings_schema.gd:80 app/settings_schema.gd:82
+#: app/settings_schema.gd:82 app/settings_schema.gd:84
 msgid "Portals and feedback"
 msgstr ""
 
@@ -1421,7 +1429,7 @@ msgstr ""
 msgid "Rename bookmark"
 msgstr ""
 
-#: app/settings_schema.gd:64
+#: app/settings_schema.gd:66
 msgid "Render scale"
 msgstr ""
 
@@ -1442,7 +1450,7 @@ msgstr ""
 msgid "Report sent. Thanks for looking out for this space."
 msgstr ""
 
-#: app/settings_schema.gd:122
+#: app/settings_schema.gd:124
 msgid "Report server"
 msgstr ""
 
@@ -1554,7 +1562,7 @@ msgstr ""
 msgid "Send"
 msgstr ""
 
-#: app/settings_schema.gd:120
+#: app/settings_schema.gd:122
 msgid "Send crash reports"
 msgstr ""
 
@@ -1566,11 +1574,11 @@ msgstr ""
 msgid "Sep"
 msgstr ""
 
-#: app/settings_schema.gd:105
+#: app/settings_schema.gd:107
 msgid "Separate identity for each server"
 msgstr ""
 
-#: app/settings_schema.gd:106
+#: app/settings_schema.gd:108
 msgid "Servers can't tell that you are the same person. Off: one identity everywhere."
 msgstr ""
 
@@ -1602,7 +1610,7 @@ msgstr ""
 msgid "Shift"
 msgstr ""
 
-#: app/settings_schema.gd:98
+#: app/settings_schema.gd:100
 msgid "Show"
 msgstr ""
 
@@ -1610,7 +1618,7 @@ msgstr ""
 msgid "Show custom avatars"
 msgstr ""
 
-#: app/settings_schema.gd:70
+#: app/settings_schema.gd:72
 msgid "Show frame rate"
 msgstr ""
 
@@ -1618,7 +1626,7 @@ msgstr ""
 msgid "Show password"
 msgstr ""
 
-#: app/settings_schema.gd:95
+#: app/settings_schema.gd:97
 msgid "Silent while you use another app or window."
 msgstr ""
 
@@ -1634,7 +1642,7 @@ msgstr ""
 msgid "Skip"
 msgstr ""
 
-#: app/settings_schema.gd:92
+#: app/settings_schema.gd:94
 msgid "Soft clicks when you tap, open and close."
 msgstr ""
 
@@ -1650,11 +1658,11 @@ msgstr ""
 msgid "Something went wrong opening {address}."
 msgstr ""
 
-#: app/settings_schema.gd:32 app/settings_schema.gd:86 app/settings_schema.gd:88 app/settings_schema.gd:91
+#: app/settings_schema.gd:32 app/settings_schema.gd:88 app/settings_schema.gd:90 app/settings_schema.gd:93
 msgid "Sound"
 msgstr ""
 
-#: app/settings_schema.gd:89
+#: app/settings_schema.gd:91
 msgid "Sounds a space plays: doors, music, game moments."
 msgstr ""
 
@@ -1666,7 +1674,7 @@ msgstr ""
 msgid "Space not found"
 msgstr ""
 
-#: app/settings_schema.gd:89
+#: app/settings_schema.gd:91
 msgid "Space sounds"
 msgstr ""
 
@@ -1694,7 +1702,7 @@ msgstr ""
 msgid "Start"
 msgstr ""
 
-#: app/error_catalog.gd:16 app/settings_schema.gd:98
+#: app/error_catalog.gd:16 app/settings_schema.gd:100
 msgid "Start page"
 msgstr ""
 
@@ -1702,7 +1710,7 @@ msgstr ""
 msgid "Step back to cancel"
 msgstr ""
 
-#: app/settings_schema.gd:35 app/settings_schema.gd:108 app/settings_schema.gd:109 app/settings_schema.gd:112
+#: app/settings_schema.gd:35 app/settings_schema.gd:110 app/settings_schema.gd:111 app/settings_schema.gd:114
 msgid "Storage"
 msgstr ""
 
@@ -1747,7 +1755,7 @@ msgstr ""
 msgid "The 24 words you wrote down"
 msgstr ""
 
-#: app/settings_schema.gd:77
+#: app/settings_schema.gd:79
 msgid "The camera swings behind you while you walk with the touch stick or a gamepad"
 msgstr ""
 
@@ -1900,7 +1908,7 @@ msgstr ""
 msgid "This server doesn't take reports."
 msgstr ""
 
-#: app/app_logic.gd:59 app/error_catalog.gd:181
+#: app/app_logic.gd:60 app/error_catalog.gd:181
 msgid "This space"
 msgstr ""
 
@@ -1928,7 +1936,7 @@ msgstr ""
 msgid "This space saves your progress. Back up your identity so you can't lose it with this device."
 msgstr ""
 
-#: app/app_logic.gd:46
+#: app/app_logic.gd:47
 msgid "This way is closed for now"
 msgstr ""
 
@@ -2075,11 +2083,11 @@ msgstr ""
 msgid "Version %s · Godot %s"
 msgstr ""
 
-#: app/settings_schema.gd:83
+#: app/settings_schema.gd:85
 msgid "Vibration"
 msgstr ""
 
-#: app/settings_schema.gd:86 app/settings_schema.gd:88 app/settings_schema.gd:91
+#: app/settings_schema.gd:88 app/settings_schema.gd:90 app/settings_schema.gd:93
 msgid "Volume"
 msgstr ""
 
@@ -2111,6 +2119,10 @@ msgstr ""
 msgid "Welcome to Webspace"
 msgstr ""
 
+#: app/settings_schema.gd:63
+msgid "What characters in a space say shows in the chat too, not only over their heads."
+msgstr ""
+
 #: screens/site/site_model.gd:43
 msgid "What this space sends, chat included, is encrypted on the way."
 msgstr ""
@@ -2123,7 +2135,7 @@ msgstr ""
 msgid "Wheel up"
 msgstr ""
 
-#: app/settings_schema.gd:33 app/settings_schema.gd:97
+#: app/settings_schema.gd:33 app/settings_schema.gd:99
 msgid "When the app opens"
 msgstr ""
 

@@ -434,6 +434,18 @@ func anyone_moving() -> bool:
 	return false
 
 
+## Where everyone in view stands (world), you first: NPCs look at them
+## (SpaceNpcs, v0.3 M17.9).
+func people_positions() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if is_instance_valid(avatar) and avatar.is_inside_tree():
+		out.append(avatar.global_position)
+	for r: RemoteAvatar in _remotes.values():
+		if r.visible and r.is_inside_tree():
+			out.append(r.global_position)
+	return out
+
+
 ## Everyone in the room, you included: [{id, name, avatar_url, key}].
 func users() -> Array:
 	return _users.values()

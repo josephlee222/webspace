@@ -80,6 +80,14 @@ func play_gesture(clip: StringName) -> void:
 	_current = clip
 
 
+## Ends a gesture (back to standing or walking); nothing when none plays.
+## NPCs' waves end by themselves (v0.3 M17.8); people's end when they move.
+func end_gesture() -> void:
+	if _sm and _current in GESTURES:
+		_sm.travel(&"locomotion")
+		_current = &"locomotion"
+
+
 func current_node() -> StringName:
 	return _sm.get_current_node() if _sm else &""
 

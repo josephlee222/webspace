@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"math"
 	"path"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -310,8 +311,15 @@ func checkPublic(p *Public, file string, ps *problems) {
 	for _, n := range sortedKeys(p.Panes) {
 		label := file + ": panes." + n
 		checkName(ps, label, n)
-		if d := p.Panes[n].Document; d != "" {
-			checkRelative(ps, label+".document", d)
+		pn := p.Panes[n]
+		if pn.Document != "" {
+			checkRelative(ps, label+".document", pn.Document)
+		}
+		if !slices.Contains(PaneStyles, pn.Style) {
+			ps.addf("%s.style %q must be \"dialogue\" or left out", label, pn.Style)
+		}
+		if _, ok := p.Npcs[pn.Npc]; pn.Npc != "" && !ok {
+			ps.addf("%s.npc %q is not an NPC in npcs", label, pn.Npc)
 		}
 	}
 	for _, n := range sortedKeys(p.Sounds) {

@@ -13,7 +13,7 @@ extends RefCounted
 
 const DIR := "res://ui/icons"
 const NAMES: Array[StringName] = [
-	&"app-window", &"armchair", &"bone", &"box", &"check", &"chevron-down", &"chevron-left", &"chevron-right",
+	&"app-window", &"armchair", &"bone", &"bot", &"box", &"check", &"chevron-down", &"chevron-left", &"chevron-right",
 	&"chevrons-up", &"circle-alert", &"circle-arrow-up", &"circle-check", &"circle-x", &"coins", &"download",
 	&"droplets", &"ellipsis", &"external-link", &"eye", &"eye-off", &"file-text", &"file-warning", &"flag",
 	&"gamepad-2", &"hand", &"hard-drive", &"history", &"house", &"image", &"info", &"key-round", &"keyboard",
@@ -42,12 +42,29 @@ static func texture(name: StringName, px: int, logical: float, tint := Color.WHI
 	return tex
 
 
-static func _rasterise(name: StringName, px: int, tint := Color.WHITE) -> Image:
+## `name` with a `ring` coloured edge `ring_px` wide round its strokes, so
+## it reads over any background like an outlined Label3D (tags over
+## avatars, v0.3 M17.9). An Image `px` square, or null.
+static func outlined(name: StringName, px: int, tint: Color, ring: Color, ring_px: float) -> Image:
+	var back := _rasterise(name, px, ring, 2.0 + 2.0 * ring_px * 24.0 / px)
+	var front := _rasterise(name, px, tint)
+	if back == null or front == null:
+		return null
+	back.clear_mipmaps()
+	front.clear_mipmaps()
+	back.blend_rect(front, Rect2i(Vector2i.ZERO, front.get_size()), Vector2i.ZERO)
+	back.generate_mipmaps()
+	return back
+
+
+static func _rasterise(name: StringName, px: int, tint := Color.WHITE, stroke := 0.0) -> Image:
 	if not has(name):
 		return null
 	var svg := FileAccess.get_file_as_string("%s/%s.svg" % [DIR, name])
 	if svg.is_empty():
 		return null
+	if stroke > 0.0:
+		svg = svg.replace("stroke-width=\"2\"", "stroke-width=\"%.2f\"" % stroke)
 	# White strokes by default, so Button icon colours and modulate tint
 	# the icon.
 	svg = svg.replace("currentColor", "#" + tint.to_html(false))

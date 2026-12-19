@@ -57,6 +57,7 @@ func build() -> void:
 	panes.ticked.connect(_check_focus)
 	logic.panes_changed.connect(func(_names: PackedStringArray) -> void: _refresh_all())
 	logic.changed.connect(_refresh_all)
+	logic.npcs.portrait_ready.connect(func(_npc: String) -> void: _refresh_all())
 
 
 ## The model of `pane` (made on first use).

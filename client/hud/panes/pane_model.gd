@@ -39,6 +39,10 @@ var clock := func() -> int: return int(Time.get_unix_time_from_system() * 1000.0
 ## path -> Texture2D or null; asks for the image when it is not loaded
 ## (SpacePanes.image). Unset: images show their placeholder.
 var images := Callable()
+## logic.json's look for it (v0.3 M17.11): "" or "dialogue", and a
+## dialogue's NPC (its logic name, "" for none).
+var style := ""
+var npc := ""
 ## {visible, data, personal}: the room's word on this pane.
 var state := {visible = false, data = {}, personal = false}
 
@@ -53,6 +57,21 @@ static func make(pane_name: String, logic: Object) -> PaneModel:
 	return m
 
 
+## A dialogue pane's speaker: its NPC's name ("" for none).
+func speaker() -> String:
+	if npc == "" or source == null or not source.has_method(&"npc_title"):
+		return ""
+	return source.npc_title(npc)
+
+
+## The speaker's picture, or null (not captured yet: refresh() again on
+## SpaceNpcs.portrait_ready).
+func speaker_portrait() -> Texture2D:
+	if npc == "" or source == null or not source.has_method(&"npc_portrait"):
+		return null
+	return source.npc_portrait(npc)
+
+
 func set_document(doc: Dictionary, why := "") -> void:
 	document = doc
 	problem = why
@@ -63,6 +82,10 @@ func set_document(doc: Dictionary, why := "") -> void:
 func refresh() -> void:
 	if source and source.has_method(&"pane_state"):
 		state = source.pane_state(name)
+	var def: Variant = source.get(&"def") if source else null
+	if def is LogicDef and (def as LogicDef).panes.has(name):
+		style = def.panes[name].style
+		npc = def.panes[name].npc
 	notify_changed()
 
 

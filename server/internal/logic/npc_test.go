@@ -324,3 +324,14 @@ func TestWalkAtAndHeading(t *testing.T) {
 		t.Fatalf("towards +X is -90, got %g", h)
 	}
 }
+
+func TestDialoguePanesNameAnNpc(t *testing.T) {
+	pub := `{"format": "webspace-logic/1", "npcs": {"pip": {"at": [0, 0, 0]}},
+	  "panes": {"talk": {"style": "dialogue", "npc": "pip"}, "bad": {"style": "chat", "npc": "nobody"}}}`
+	_, problems := LoadBytes([]byte(pub), []byte(rulesJSON(`"rules": []`)), nil)
+	all := strings.Join(problems, "\n")
+	if strings.Contains(all, "panes.talk") || !strings.Contains(all, `panes.bad.style "chat"`) ||
+		!strings.Contains(all, `panes.bad.npc "nobody"`) {
+		t.Fatal(all)
+	}
+}

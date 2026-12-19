@@ -31,6 +31,11 @@ std::string to_std(const String& s) {
     return {c.get_data(), static_cast<size_t>(c.length())};
 }
 
+std::filesystem::path to_path(const String& s) {
+    const std::string u = to_std(s);
+    return std::filesystem::path(std::u8string(u.begin(), u.end()));
+}
+
 namespace {
 
 Dictionary url_dict(const std::optional<core::Url>& u, core::UrlError err) {

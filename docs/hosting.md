@@ -166,6 +166,18 @@ the app. To send the "Get 3D Webspace" link to your own builds:
 app_url = "https://example.com/download"
 ```
 
+The bare address (`https://example.com/`) opened in a browser lists every
+space the server hosts: picture, title, description, an **Open in app**
+link each, the home space first, and a tag on spaces that need a password
+or an invite. Like the space page it is plain HTML with no scripts. Apps
+asking for the same address still get the home space (below). To turn the
+list off (browsers then follow the home redirect, or get 404 without one):
+
+```toml
+[page]
+index = false
+```
+
 ## Home space
 
 A visitor who types only your server's name (`example.com`, or a `webspace://example.com` link) lands on the home space:
@@ -174,7 +186,7 @@ A visitor who types only your server's name (`example.com`, or a `webspace://exa
 home = "/plaza"
 ```
 
-wsd answers the bare address with a redirect (307) to `/plaza`, so every app version and every web browser follows it, and the address bar then shows the space's own address. Only `/` moves; a space served at `/` itself (`[[space]] path = "/"`) wins over `home`.
+wsd answers an app at the bare address with a redirect (307) to `/plaza`, so every app version follows it and the address bar then shows the space's own address. A web browser gets the space list instead (see above), unless `[page] index = false`. Only `/` moves; a space served at `/` itself (`[[space]] path = "/"`) wins over `home` and the list.
 
 ## Crash reports
 

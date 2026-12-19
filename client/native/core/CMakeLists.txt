@@ -62,6 +62,7 @@ add_library(webspace_core STATIC
     src/root_identity.cpp
     src/bip39_english.cpp
     src/os_vault.cpp
+    src/run_lock.cpp
     src/session.cpp
     src/room_client.cpp
     src/presence.cpp

@@ -4,11 +4,14 @@ extends Node
 ## unless the user turns on "Send crash reports" in Settings and names a
 ## server of their own; there is no central service.
 ##
-## How a crash is noticed: a marker file exists while the app runs and is
-## removed on a clean exit and while the app is in the background (the OS
-## may close a paused app; that is not a crash). A marker found at start-up
-## means the last run ended abruptly; the report gets the end of that run's
-## log (Godot keeps the last few in user://logs, see project.godot).
+## How a crash is noticed: each run keeps a marker file (RunMarker) under
+## an OS lock while it runs, and removes it on a clean exit and while the
+## app is in the background (the OS may close a paused app; that is not a
+## crash). A marker found at start-up whose lock is free means a run ended
+## abruptly; one whose lock is held is another instance that is still
+## running (two windows, a test run), not a crash. The report gets the end
+## of the last run's log (Godot keeps the last few in user://logs, see
+## project.godot).
 ##
 ## Registered as the CrashReports autoload, so it runs before anything else
 ## can crash. `-- --crash-test` crashes on purpose (build.py crash-test).
@@ -21,7 +24,9 @@ const MAX_REPORTS := 10
 const LOG_TAIL_BYTES := 64 * 1024
 ## wsd stores reports POSTed here when its [crash] section enables it.
 const UPLOAD_PATH := "/api/crash"
-const MARKER := "running"
+## The single unlocked marker of 0.3.0 and older; found at start-up, it
+## counts as an unclean exit once.
+const LEGACY_MARKER := "running"
 ## Log lines Godot's crash handler writes.
 const CRASH_SIGNS: Array[String] = ["Program crashed", "CrashHandlerException", "Dumping the backtrace"]
 
@@ -31,6 +36,7 @@ var logs_dir := "user://logs"
 var settings_path := UserSettings.PATH
 var uploading := false
 var _settings_bound := false
+var _marker: RunMarker
 
 
 func _init() -> void:
@@ -71,21 +77,34 @@ func _notification(what: int) -> void:
 func start() -> String:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var saved := ""
-	if FileAccess.file_exists(_marker_path()):
+	if _left_unclean():
 		saved = save_report("unclean_exit", _previous_log())
 	write_marker()
 	return saved
 
 
 func write_marker() -> void:
-	var f := FileAccess.open(_marker_path(), FileAccess.WRITE)
-	if f:
-		f.store_string(str(Time.get_unix_time_from_system()))
+	if _marker == null:
+		_marker = RunMarker.create(dir)
 
 
 func clear_marker() -> void:
-	if FileAccess.file_exists(_marker_path()):
-		DirAccess.remove_absolute(_marker_path())
+	if _marker:
+		_marker.finish()
+		_marker = null
+
+
+## This run's marker is in place and locked.
+func has_marker() -> bool:
+	return _marker != null and _marker.is_held()
+
+
+## Stands in for the OS ending this process abruptly: the marker stays but
+## its lock goes (tests).
+func simulate_kill() -> void:
+	if _marker:
+		_marker.abandon()
+		_marker = null
 
 
 ## Writes a report with `reason` and `log` (the end of a log) and returns
@@ -187,8 +206,14 @@ func upload_pending() -> void:
 	upload_finished.emit(sent, failed)
 
 
-func _marker_path() -> String:
-	return dir.path_join(MARKER)
+## Claims the markers of runs that ended without a clean exit; true if any.
+func _left_unclean() -> bool:
+	var found := not RunMarker.claim_orphans(dir).is_empty()
+	var legacy := dir.path_join(LEGACY_MARKER)
+	if FileAccess.file_exists(legacy):
+		DirAccess.remove_absolute(legacy)
+		found = true
+	return found
 
 
 ## The end of the previous run's log: Godot renames the last godot.log to

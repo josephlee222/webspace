@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/josephlee222/webspace/server/internal/testspace"
+	repoversion "github.com/josephlee222/webspace/server/internal/version"
 )
 
 func TestVersionCommand(t *testing.T) {
@@ -14,8 +15,9 @@ func TestVersionCommand(t *testing.T) {
 	if code := run([]string{"version"}, &out, &errb); code != 0 {
 		t.Fatalf("exit %d, stderr %q", code, errb.String())
 	}
-	if !strings.HasPrefix(out.String(), "wsd ") {
-		t.Errorf("output %q", out.String())
+	// A plain build (no -ldflags) reports the repository's VERSION + "-dev".
+	if want := "wsd " + repoversion.Repo + "-dev\n"; out.String() != want {
+		t.Errorf("output %q, want %q", out.String(), want)
 	}
 }
 

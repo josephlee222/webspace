@@ -89,7 +89,7 @@ jobs:
             # generators, the loader, materials and shaders).
             hit 'samples/|tools/gltfgen/|tools/shots/|client/runtime/|client/native/|client/avatar/|client/project\.godot' render
           fi
-          hit 'samples/city/|client/runtime/chunk_streamer|client/runtime/quality_manager|client/tests/test_city|tools/pack/' city
+          hit 'samples/city/|tools/gltfgen/gltfgen.py|tools/gltfgen/spacegen.py|client/runtime/chunk_streamer|client/runtime/quality_manager|client/tests/test_city|tools/pack/' city
           hit 'client/native/|client/platform/|client/input/|client/export_presets\.cfg|client/project\.godot' android
           hit 'proto/|server/|client/native/|client/runtime/|client/avatar/|samples/|tools/gltfgen/|tools/pack/|tools/loadbot/|tools/compat/|client/tests/test_compat' compat
 
@@ -315,7 +315,8 @@ jobs:
 
   # Gate M5, CI part: generate (byte-identical to the committed space.json)
   # and pack the city, then walk through it with streaming. Runs when the
-  # city or the streaming code changes, and every night.
+  # city, its generator kit (gltfgen, spacegen) or the streaming code
+  # changes, and every night.
   city:
     name: City sample (generate, pack, walk-through)
     runs-on: ubuntu-24.04

@@ -106,7 +106,13 @@ type Page struct {
 	// AppURL is where the page's "Get the app" link goes; default
 	// DefaultAppURL. Point it at your own builds if you ship them.
 	AppURL string `toml:"app_url"`
+	// Index turns the space list browsers get at "/" on or off (default on,
+	// v0.3.1 M19.26). A space served at "/" always wins over it.
+	Index *bool `toml:"index"`
 }
+
+// IndexOn reports whether browsers get the space list at "/".
+func (p Page) IndexOn() bool { return p.Index == nil || *p.Index }
 
 // DefaultAppURL is the 3D Webspace release page.
 const DefaultAppURL = "https://github.com/josephlee222/webspace/releases/latest"

@@ -29,6 +29,8 @@ target_sources(webspace PRIVATE
     src/register_types.hpp
     src/room_connection.cpp
     src/room_connection.hpp
+    src/run_lock.cpp
+    src/run_lock.hpp
     src/space_navigator.cpp
     src/space_navigator.hpp
     src/webspace_info.cpp

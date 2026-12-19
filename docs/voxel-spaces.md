@@ -46,12 +46,12 @@ Two ways, which mix freely:
 - **Lights**: a glow colour with `"light"` puts a point light on each cluster of its cubes (lamp heads, lanterns); `lights[]` adds point and spot lights by hand. Phones light a mesh with at most 8 point and 8 spot lights, so the build refuses a chunk more lights reach (shorten `range`, or use fewer), and at most 2 lights may cast shadows. `night_only` lights come on after dusk with a timed sky ([sky.md](sky.md)).
 - **Budget**: `budget.triangles` (default 160 000) is checked on every build; `wsd validate` checks the phone limits too ([authoring.md](authoring.md#1-build-the-scene)).
 
-## voxspace.json (format version 4)
+## voxspace.json (format version 5)
 
 ```json
 {
   "format": "webspace-voxspace",
-  "version": 4,
+  "version": 5,
   "manifest": { "title": "Garden", "spawn": "start", "environment": { "sun": { "yaw": 35, "elevation": 55 } } },
   "budget": { "triangles": 60000 },
   "layers": [
@@ -70,7 +70,8 @@ Two ways, which mix freely:
   "lights": [ { "name": "stage", "type": "spot", "position": [0, 4, -6], "yaw": 0, "pitch": -60, "angle": 30, "range": 8, "shadow": true } ],
   "colliders": [ { "name": "rail", "box": { "center": [0, 0.5, 4], "size": [6, 1, 0.2] }, "yaw": 0 } ],
   "spawns": [ { "name": "start", "title": "Start", "position": [0.0, 0.0, 14.0], "yaw": 0 } ],
-  "portals": [ { "name": "to_plaza", "uri": "../plaza#lobby", "title": "Plaza", "position": [0, 0, -15], "yaw": 0 } ],
+  "portals": [ { "name": "to_plaza", "uri": "../plaza#lobby", "title": "Plaza", "position": [0, 0, -15], "yaw": 0,
+                 "style": { "frame": "gate", "surface": "shimmer", "color": "#7cc25d", "arrive": "ring" } } ],
   "views": [ { "name": "start", "eye": [0.0, 1.7, 14.0], "target": [0.0, 1.2, 0.0], "fov": 60.0 } ],
   "props": [ { "name": "Button", "file": "props/Button.vox", "voxel": 0.125, "bounds": { "lo": [-0.25, 0, -0.25], "hi": [0.25, 0.25, 0.25] }, "position": [2, 1.25, 6.5], "collide": "none" } ],
   "zones": [ { "name": "pad", "box": { "lo": [-1, 0, -1], "hi": [1, 2, 1] } } ],
@@ -85,7 +86,7 @@ Positions are metres: +Y up, -Z forward (north). Yaw is degrees; 0 faces -Z.
 
 | Field | Meaning |
 | --- | --- |
-| `format`, `version` | Always `"webspace-voxspace"` and `4`. The kit still reads version 3 (no `panes`), 2 (also no `props`, `zones`, `interactables`, `logic`) and 1 (also no `lights`, plain colour numbers in `materials`), and refuses versions it does not know. From version 4 a top-level key the kit does not know is refused (a typo never goes unnoticed) |
+| `format`, `version` | Always `"webspace-voxspace"` and `5`. The kit still reads version 4 (no `portals[].style`), 3 (no `panes`), 2 (also no `props`, `zones`, `interactables`, `logic`) and 1 (also no `lights`, plain colour numbers in `materials`), and refuses versions it does not know. From version 4 a top-level key the kit does not know is refused (a typo never goes unnoticed) |
 | `manifest` | Copied into `space.json` (everything but `format` and `scene`): `title`, `description`, `spawn`, `environment` (sky colours, sun, ambient, fog, edges, and the drawn sky `skybox`, see [sky.md](sky.md); new spaces start with the `pastel` preset and `hills`), `realtime` |
 | `budget.triangles` | Most triangles the built scene may have (default 160 000) |
 | `materials` | Optional: the look of the material kinds (`voxel`, `water`, `glow`), as in `voxmesh.DEFAULT_MATERIALS` |
@@ -102,7 +103,7 @@ Positions are metres: +Y up, -Z forward (north). Yaw is degrees; 0 faces -Z.
 | `lights[]` | Lights by hand: `name`, `position`, `type` (`point` or `spot`), `color` (`#rrggbb`), `energy` (0 to 16, 1 is a bright lamp), `range` (m), `flicker` (0 to 1, like a flame), `pulse` (seconds a breath), `night_only`, `shadow` (spots only, at most 2 a space, High quality only); spots also `yaw`, `pitch` (degrees, -90 straight down) and `angle` (half the cone, degrees) |
 | `colliders[]` | Hand-made colliders: one of `box` (`center`, `size`, plus `yaw`), `cylinder` (`base`, `radius`, `height`), `sphere` (`center`, `radius`), `hull` (`center`, 6 `points` of a wedge, plus `yaw`) |
 | `spawns[]` | Spawn points: `name`, `title`, `position`, `yaw`. The first is the default unless `manifest.spawn` names another |
-| `portals[]` | Links ([portals.md](portals.md)): `name`, `uri`, `position`, `yaw` (the front faces +Z after yaw), `title`, `size` |
+| `portals[]` | Links ([portals.md](portals.md)): `name`, `uri`, `position`, `yaw` (the front faces +Z after yaw), `title`, `size`, `style` (frame, surface, particles, label, arrive: [portals.md](portals.md#styles); version 5) |
 | `views[]` | Cameras for `build.py shots`: `name`, `eye`, `target`, `fov` |
 | `props[]` | Small models that are their own node, so [space logic](logic.md) can show, hide, move or press them: the layer fields `name`, `file` (by convention in `props/`), `voxel`, `bounds`, `materials`, `collide`, plus `position` (where the model's world point (0, 0, 0) goes) and `yaw`. `collide: "auto"` needs yaw 0 |
 | `zones[]` | Logic zones: `name` and `box` (`lo`, `hi` in metres). The room notices avatars entering and leaving |

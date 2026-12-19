@@ -31,14 +31,18 @@ static func of(data: PackedByteArray) -> int:
 
 
 ## Reads the image file at `path` and decodes it by its first bytes (PNG,
-## JPEG or WebP), whatever its name: files in the asset cache have no
-## extension, which Image.load_from_file needs. Null if it can't. Any thread.
+## JPEG, WebP, KTX or KTX2), whatever its name: files in the asset cache
+## have no extension, which Image.load_from_file needs. Null if it can't.
+## Any thread.
 static func load_file(path: String) -> Image:
 	var data := FileAccess.get_file_as_bytes(path)
 	if data.is_empty():
 		return null
 	var img := Image.new()
-	return img if decode(data, img) == OK and not img.is_empty() else null
+	var err := decode(data, img)
+	if of(data) in [KTX, KTX2]:
+		err = img.load_ktx_from_buffer(data)
+	return img if err == OK and not img.is_empty() else null
 
 
 ## Decodes PNG, JPEG or WebP into `img` (any thread). KTX files and other

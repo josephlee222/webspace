@@ -15,14 +15,19 @@ var target := ""
 ## Shown on the card until the target's manifest answers.
 var title := ""
 var size := OmiLinkExtension.DEFAULT_SIZE
+## How it looks and travels (ws:portal_style, v0.3 M16); null = plain.
+var style: PortalStyle
+## The URL of the scene file it came from, for files its style names.
+var asset_base := ""
 
 
-static func create(link_uri: String, box: Vector3, label := "") -> Portal:
+static func create(link_uri: String, box: Vector3, label := "", look: PortalStyle = null) -> Portal:
 	var p := Portal.new()
 	p.name = "Portal"
 	p.uri = link_uri
 	p.title = label
 	p.size = box
+	p.style = look
 	p.monitorable = false
 	var shape := CollisionShape3D.new()
 	var b := BoxShape3D.new()
@@ -36,7 +41,7 @@ static func create(link_uri: String, box: Vector3, label := "") -> Portal:
 func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
-	if get_parent() is Node3D and not _parent_has_mesh():
+	if get_parent() is Node3D and not _parent_has_mesh() and not _styled_surface():
 		add_child(_surface())
 
 
@@ -58,6 +63,11 @@ func _on_body_entered(body: Node3D) -> void:
 func _on_body_exited(body: Node3D) -> void:
 	if body is AvatarController:
 		avatar_exited.emit(self)
+
+
+# The style draws its own surface (PortalLook), or asks for none.
+func _styled_surface() -> bool:
+	return style != null and (style.surface != "" or style.texture != "")
 
 
 func _parent_has_mesh() -> bool:

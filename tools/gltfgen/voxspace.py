@@ -45,6 +45,7 @@ from pathlib import Path, PurePosixPath
 import numpy as np
 
 from gltfgen import r
+import portalstyle
 from lights import DEFAULTS as LIGHT_DEFAULTS, LightError, check as check_light
 from spacegen import SpaceScene, write_space
 from vox_import import MAX_SIDE, VoxError
@@ -55,10 +56,10 @@ FORMAT = "webspace-voxspace"
 # light-giving glow). 3 (v0.2 M10): props[], zones[], interactables[] and
 # logic{} (the public parts of logic.json). 4 (v0.2 M11): panes[], and
 # keys this kit does not know are refused instead of dropped, so an older
-# kit can never lose part of a newer file. Older files still load; the kit
-# writes 4.
-VERSION = 4
-READS = (1, 2, 3, 4)
+# kit can never lose part of a newer file. 5 (v0.3 M16): portals[].style
+# (portalstyle.py). Older files still load; the kit writes 5.
+VERSION = 5
+READS = (1, 2, 3, 4, 5)
 KEYS = ("format", "version", "manifest", "budget", "materials", "layers", "lights", "colliders", "spawns",
         "portals", "views", "props", "zones", "interactables", "logic", "panes")
 SOURCE = "voxspace.json"
@@ -552,6 +553,12 @@ def check(doc) -> dict:
                 _str(item.get("title", ""), f"{w}.title")
                 if "size" in item:
                     _vec(item["size"], f"{w}.size")
+                if "style" in item:
+                    if version < 5:
+                        raise VoxSpaceError(f"{w}.style needs version 5 (this file is version {version})")
+                    problems = portalstyle.check(item["style"])
+                    if problems:
+                        raise VoxSpaceError(f"{w}.style: {problems[0]}")
             else:
                 _vec(item.get("eye"), f"{w}.eye"), _vec(item.get("target"), f"{w}.target")
                 if "fov" in item:
@@ -734,7 +741,8 @@ class VoxSpaceScene(SpaceScene):
         for s in d.get("spawns", []):
             self.spawn(s["name"], s.get("title", ""), s["position"], s.get("yaw", 0.0))
         for p in d.get("portals", []):
-            self.link(p["name"], p["uri"], p["position"], p.get("yaw", 0.0), p.get("title", ""), p.get("size"))
+            self.link(p["name"], p["uri"], p["position"], p.get("yaw", 0.0), p.get("title", ""), p.get("size"),
+                      p.get("style"))
         for v in d.get("views", []):
             self.view(v["name"], v["eye"], v["target"], v.get("fov", 60.0))
         for p in d.get("props", []):
@@ -852,6 +860,8 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
         p = placed(ln, {"uri": ln["uri"], "title": ln["title"]} if ln["title"] else {"uri": ln["uri"]})
         if ln["size"]:
             p["size"] = _clean(ln["size"])
+        if ln.get("style"):
+            p["style"] = dict(ln["style"])
         portals.append(p)
     doc["portals"] = portals
     doc["views"] = [{"name": v["name"], "eye": _clean(v["eye"]), "target": _clean(v["target"]), "fov": r(float(v["fov"]))}

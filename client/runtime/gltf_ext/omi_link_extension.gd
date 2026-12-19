@@ -11,6 +11,8 @@ extends GLTFDocumentExtension
 ##   "ws:title": label shown on the preview card before the target answers
 ##   "ws:link": the uri, for nodes without OMI_link: Blender exports custom
 ##     properties as extras, so authors need no add-on (docs/authoring.md)
+##   "ws:portal_style": frame, surface, particles, label... (PortalStyle,
+##     docs/portals.md#styles)
 
 const EXTENSION := "OMI_link"
 const EXTRA_LINK := "ws:link"
@@ -47,7 +49,8 @@ func _import_node(_state: GLTFState, gltf_node: GLTFNode, json: Dictionary, node
 		size = Vector3(
 			clampf(float(s[0]), 0.2, 50.0), clampf(float(s[1]), 0.2, 50.0), clampf(float(s[2]), 0.2, 50.0)
 		)
-	var portal := Portal.create(uri, size, str(extras.get("ws:title", "")))
+	var style := PortalStyle.parse(extras.get(PortalStyle.EXTRA))
+	var portal := Portal.create(uri, size, str(extras.get("ws:title", "")), style)
 	node.add_child(portal)
 	node.set_meta(META, uri)
 	return OK

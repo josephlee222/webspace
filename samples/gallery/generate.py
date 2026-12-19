@@ -273,6 +273,7 @@ class Gallery(SpaceScene):
         self.view("quiz_door", (1.5, 1.7, QUIZ_DOOR_Z + 3.5), (-HALF_X, 1.8, QUIZ_DOOR_Z), fov=60)
         self.view("label", (5.6, 1.6, -1.4), (HALF_X, 1.45, -2.4), fov=50)
         self.view("lectern", (-1.6, 1.6, -3.0), (-2.8, 1.0, -4.0), fov=50)
+        self.view("plaza_gate", (1.5, 1.7, Z_SOUTH - 6.5), (0, 1.8, Z_SOUTH - 1.0), fov=55)
         self.view("mezzanine_art", (3.0, DECK_H + 1.7, -17.5), (4.6, DECK_H + 1.4, Z_NORTH), fov=60)
 
     # shell -------------------------------------------------------------------
@@ -579,7 +580,9 @@ class Gallery(SpaceScene):
         g.box((-width / 2 - V, 3.375, z - 0.125), (width / 2 + V, 4.25, z + 0.125), c["beam"])
         # read from the hall (looking +z), so the letters are mirrored in x
         g.extrude(text_rows("PLAZA", mirror=True), {"#": c["gold"]}, at=(-width / 2, 3.5, z - 0.25), plane="xy")
-        self.link("plaza_gate", "../plaza#gallery_door", (0, 0, z), yaw=180.0, title="Plaza")
+        # Styled (v0.3 M16): the plaza's own picture, once you have been there.
+        self.link("plaza_gate", "../plaza#gallery_door", (0, 0, z), yaw=180.0, title="Plaza", size=(1.75, 3.0, 0.6),
+                  style={"surface": "preview", "particles": "sparkles", "color": "#ffd27a", "arrive": "ring"})
 
     def _quiz_door(self):
         # West wall (v0.2 M11.9): a glowing doorway to the quiz hall in a
@@ -601,8 +604,9 @@ class Gallery(SpaceScene):
                   mode="replace")  # inlaid, so no sides to draw
         self.light("quiz_door_light", (x + 1.4, 3.6, z), type="spot", yaw=90.0, pitch=-50.0, angle=45.0,
                    range=5.0, energy=2.5, color="#e2dcff")
-        self.link("quiz_gate", "../quiz#entrance", (x + 0.5, 0, z), yaw=90.0, title="Quiz",
-                  size=(2.0, 2.8, 0.8))
+        # On the frame's plane, so the styled surface fills the opening (v0.3 M16).
+        self.link("quiz_gate", "../quiz#entrance", (x + V, 0, z), yaw=90.0, title="Quiz",
+                  size=(2.0, 2.8, 0.8), style={"surface": "shimmer", "color": "#8f7bff", "arrive": "ring"})
 
 
 def main() -> int:

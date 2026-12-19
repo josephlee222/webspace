@@ -14,7 +14,7 @@ Panes are drawn by the app's own UI kit, not a web page: a document can't run co
 | The pane in `logic.json` | `"panes": {"board": {"document": "panes/board.json", "focus": 3, "visible": true}}` | Its document, how close a visitor walks before it opens as a sheet (`focus`, metres; 0 = only on a tap), and whether it shows before the rules say (`visible`, default false) |
 | The document | A file of the space, `"webspace-pane/1"` | What it shows (below) |
 
-A voxel space lists panes in `voxspace.json` (format version 4):
+A voxel space lists panes in `voxspace.json` (format version 4 or later):
 
 ```json
 "panes": [ { "name": "board", "position": [-7, 1.75, 23.2], "size": [2, 1], "yaw": 0, "pitch": 0 } ]

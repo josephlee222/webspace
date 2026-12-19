@@ -17,6 +17,9 @@ extends Node
 ## and burst(). Reduce motion turns every kind into a short fade and
 ## switches off hero flights, staggers and bursts.
 
+## Reduce motion was turned on or off.
+signal reduce_motion_changed(on: bool)
+
 ## Durations in seconds (motion spec).
 const FAST := 0.12
 const STANDARD := 0.2
@@ -64,7 +67,11 @@ enum Kind {
 }
 
 ## Effective setting: the user's choice, else the OS's.
-var reduce_motion := false
+var reduce_motion := false:
+	set(on):
+		if on != reduce_motion:
+			reduce_motion = on
+			reduce_motion_changed.emit(on)
 ## Tests and the screen catalog's motion strips: Motion's tweens wait for
 ## step() instead of running with the clock, so a frame is the same on
 ## every machine.

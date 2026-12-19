@@ -12,6 +12,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+
+	"github.com/josephlee222/webspace/server/internal/portalstyle"
 )
 
 // Limits for what this package will read.
@@ -62,6 +64,15 @@ type Stats struct {
 	// point (or spot) lights: phones light a mesh with at most 8 of each
 	// kind (Godot's Mobile renderer), so the rest would not show there.
 	LitMeshes []LitMesh
+	// PortalStyles are the "ws:portal_style" extras of the scene's nodes
+	// (internal/portalstyle checks them).
+	PortalStyles []NodeExtra
+}
+
+// NodeExtra is one node's value for an extras key.
+type NodeExtra struct {
+	Node  string // the node's name, or "node N"
+	Value json.RawMessage
 }
 
 // MaxLightsPerMesh is how many point lights and how many spot lights the
@@ -85,14 +96,15 @@ type doc struct {
 		Nodes []int `json:"nodes"`
 	} `json:"scenes"`
 	Nodes []struct {
-		Name        string     `json:"name"`
-		Mesh        *int       `json:"mesh"`
-		Children    []int      `json:"children"`
-		Matrix      []float64  `json:"matrix"`
-		Translation []float64  `json:"translation"`
-		Rotation    []float64  `json:"rotation"`
-		Scale       []float64  `json:"scale"`
-		Extensions  nodeExtras `json:"extensions"`
+		Name        string          `json:"name"`
+		Mesh        *int            `json:"mesh"`
+		Children    []int           `json:"children"`
+		Matrix      []float64       `json:"matrix"`
+		Translation []float64       `json:"translation"`
+		Rotation    []float64       `json:"rotation"`
+		Scale       []float64       `json:"scale"`
+		Extensions  nodeExtras      `json:"extensions"`
+		Extras      json.RawMessage `json:"extras"` // read leniently: any JSON
 	} `json:"nodes"`
 	Extensions struct {
 		Lights struct {
@@ -176,7 +188,27 @@ func Read(r io.ReaderAt, size int64) (*Stats, error) {
 	countMeshes(d, s)
 	countImages(d, r, binStart, binLen, s)
 	checkLights(d, s)
+	readPortalStyles(d, s)
 	return s, nil
+}
+
+func readPortalStyles(d *doc, s *Stats) {
+	for i, n := range d.Nodes {
+		if len(n.Extras) == 0 || n.Extras[0] != '{' {
+			continue
+		}
+		var ex map[string]json.RawMessage
+		if json.Unmarshal(n.Extras, &ex) != nil {
+			continue
+		}
+		if v, ok := ex[portalstyle.Extra]; ok {
+			name := n.Name
+			if name == "" {
+				name = fmt.Sprintf("node %d", i)
+			}
+			s.PortalStyles = append(s.PortalStyles, NodeExtra{Node: name, Value: v})
+		}
+	}
 }
 
 // glb is a GLB's parsed JSON and where its BIN chunk sits.

@@ -37,6 +37,7 @@ Add these as **custom properties on the object** (Object Properties > Custom Pro
 | `ws:link` | an address | an Empty or a mesh | A walk-through portal. `../gallery` is a space next to this one on the same server; `https://other.example/hall` or `webspace://...` go further; `#Balcony` moves within this space |
 | `ws:title` | text | a portal | Shown on the portal card until the target answers |
 | `ws:portal_size` | 3 floats, metres | a portal | The trigger box (default 1.6 x 2.4 x 0.6), bottom on the object's origin |
+| `ws:portal_style` | JSON text, e.g. `{"frame": "arch", "surface": "swirl", "color": "#b48cff"}` | a portal | Frame, surface, particles, label and arrive effect ([portals.md](portals.md#styles)) |
 | `ws:pane` | a pane name | an Empty | A 2D pane ([panes.md](panes.md)) centred on the Empty, facing its -Y (glTF +Z); the name is a pane in `logic.json` |
 | `ws:pane_size` | 2 floats, metres | a pane | Width and height (default 2 x 1.125) |
 | `ws:visible_from` | metres | a mesh or an Empty | Drawn only when the camera is at least this far away (the far half of a level-of-detail pair). On an Empty it applies to every mesh under it |

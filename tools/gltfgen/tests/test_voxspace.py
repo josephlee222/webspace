@@ -14,6 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
+import portalstyle
 from spacegen import SpaceScene
 from vox_import import VoxError
 from voxel import AIR, Palette, VoxelGrid
@@ -161,7 +162,7 @@ class FormatTest(unittest.TestCase):
 
     def test_errors_name_the_field(self):
         for change, message in (
-                (lambda d: d.update(version=5), "version 5"),
+                (lambda d: d.update(version=6), "version 6"),
                 (lambda d: d["layers"][0].update(file="../x.vox"), r"layers\[0\]\.file"),
                 (lambda d: d["layers"][0].update(collide="yes"), "collide"),
                 (lambda d: d["layers"][0]["bounds"].update(hi=[4, 0, 4]), "above"),
@@ -265,6 +266,42 @@ class FormatTwoTest(unittest.TestCase):
         del doc["screens"]
         doc["extra"] = 1
         self.assertIs(check(doc), doc, "older versions keep ignoring extra keys")
+
+    def test_portal_styles_need_version_5_and_valid_values(self):
+        doc = FormatTest().minimal()
+        style = {"frame": "arch", "surface": "swirl", "particles": "sparkles", "color": "#b48cff",
+                 "label": "Gallery", "future_key": 1}
+        doc["portals"] = [{"name": "p", "uri": "../x", "position": [0, 0, 0], "style": style}]
+        self.assertIs(check(doc), doc, "unknown style keys are kept for newer apps")
+        doc["version"] = 4
+        with self.assertRaisesRegex(VoxSpaceError, r"portals\[0\]\.style needs version 5"):
+            check(doc)
+        for bad, message in (({"frame": "hoop"}, "frame 'hoop'"), ({"color": "red"}, "color"),
+                             ({"texture": "../x.png"}, "texture"), ({"scroll": [9, 0]}, "scroll"),
+                             ({"sound": "boom.wav"}, "sound"), ({"label": "x" * 49}, "label")):
+            doc = FormatTest().minimal()
+            doc["portals"] = [{"name": "p", "uri": "../x", "position": [0, 0, 0], "style": bad}]
+            with self.subTest(message=message), self.assertRaisesRegex(VoxSpaceError, message):
+                check(doc)
+
+    def test_portal_style_round_trips_through_the_scene(self):
+        style = {"frame": "gate", "surface": "shimmer", "color": "#7cc25d", "arrive": "ring"}
+        scene = SpaceScene("t", {})
+        scene.link("farm_gate", "../farm", (0, 0, 0), title="Farm", style=style)
+        node = next(n for n in glb_parts(scene.to_glb("x"))[0]["nodes"] if n["name"] == "farm_gate")
+        self.assertEqual(node["extras"]["ws:portal_style"], style)
+        with self.assertRaisesRegex(ValueError, "frame"):
+            scene.link("bad", "../x", (0, 0, 0), style={"frame": "hoop"})
+
+    def test_portal_style_lists_match_the_schema(self):
+        schema = json.loads((ROOT / "docs" / "schemas" / "portal-style.schema.json").read_text())
+        props = schema["properties"]
+        self.assertEqual(sorted(props), sorted(portalstyle.KEYS))
+        for key, values in (("frame", portalstyle.FRAMES), ("surface", portalstyle.SURFACES),
+                            ("particles", portalstyle.PARTICLES), ("transition", portalstyle.TRANSITIONS),
+                            ("arrive", portalstyle.ARRIVES)):
+            self.assertEqual(props[key]["enum"], list(values), key)
+        self.assertEqual(props["label"]["maxLength"], portalstyle.MAX_LABEL)
 
     def test_version_2_features_need_version_2(self):
         doc = FormatTest().minimal()

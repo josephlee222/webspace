@@ -77,6 +77,9 @@ func _run(views_path: String, folder: String) -> void:
 	look.darkness_changed.connect(_lights.set_darkness)
 	_lights.set_darkness(look.darkness)
 	_lights.add(result.root)
+	for node in result.root.find_children("*", "Area3D", true, false):
+		if node is Portal:
+			PortalLook.dress(node, QualityManager.Tier.HIGH, false)  # styled portals (v0.3 M16)
 	_show_panes(folder, manifest, result.root)
 	var camera := Camera3D.new()
 	root.add_child(camera)

@@ -27,6 +27,11 @@ Layout (metres, glTF +Y up, the lobby spawn looks towards -Z):
             room; rules in logic/rules.json (written here), tried by
             logic/tests/fountain.json (wsd logic test); a pane on the notice
             board (v0.2 M11-A, panes/board.json) shows it and switches it too
+    greeter: Pip (an NPC, v0.3 M17.12) stands by the lobby spawn, waves at
+            newcomers and, when talked to, offers in a dialogue pane
+            (panes/greeter.json) to lead them to the gallery gate, then walks
+            back; the room walks it over logic/nav.json (made from the
+            colliders); tried by logic/tests/greeter.json
 
 Contracts other code relies on (keep them when editing the layout):
 
@@ -42,7 +47,8 @@ Contracts other code relies on (keep them when editing the layout):
     wall's 6 m gaps; the grain texture (packed spaces must have a texture);
     interactable fountain_button at (2, 1.3, 6.5), within reach of the
     fountain spawn; things flow (node FountainFlow) and lights
-    fountain_lights (fountain_light_0, fountain_light_1).
+    fountain_lights (fountain_light_0, fountain_light_1); NPC greeter at
+    (3,0,22), its walk to (0,0,-22.5) open on the nav graph.
 
 Voxel sizes: 0.25 m for the ground and buildings, 0.125 m for the ramps (so
 feet never float more than 6 cm over the smooth ramp collider), 0.5 m for
@@ -155,6 +161,7 @@ class Plaza(SpaceScene):
         self._gallery_gate()
         self._crate()
         self._fountain_switch()
+        self._greeter()
 
         self.add_voxels("plaza", self.g)
         self.add_voxels("ramps", self.ramp_grid)
@@ -356,9 +363,21 @@ class Plaza(SpaceScene):
             "panes": {"board": {"document": "panes/board.json", "visible": True}},
             "sounds": {"click": {"file": "sounds/click.wav", "volume": 0.7}},
         }
-        self.logic_files["logic/rules.json"] = (json.dumps(FOUNTAIN_RULES, indent=2) + "\n").encode()
+        self.logic_files["logic/rules.json"] = (json.dumps(PLAZA_RULES, indent=2) + "\n").encode()
         self.logic_files["panes/board.json"] = (json.dumps(BOARD_PANE, indent=2) + "\n").encode()
         self.logic_files["sounds/click.wav"] = click_wav()
+
+    # the greeter (NPCs, v0.3 M17.12) -------------------------------------------
+    def _greeter(self):
+        # Pip stands beside the lobby spawn, waves at newcomers and, when
+        # asked, leads them through the plaza to the gallery gate, then walks
+        # back. The room walks it over a nav graph made from the colliders.
+        self.npc("greeter", GREETER_HOME, yaw=GREETER_YAW, title="Pip", avatar="builtin:bo", prompt="Talk",
+                 range=3, notice=5, look_at_players=True)
+        self.nav = "auto"
+        self.logic["panes"]["greeter_chat"] = {"document": "panes/greeter.json", "style": "dialogue",
+                                               "npc": "greeter"}
+        self.logic_files["panes/greeter.json"] = (json.dumps(GREETER_PANE, indent=2) + "\n").encode()
 
     # colonnade ----------------------------------------------------------------
     def _colonnade(self):
@@ -665,6 +684,76 @@ FOUNTAIN_RULES = {
     "rules": [
         {"when": "interact", "target": "fountain_button", "do": SWITCH},
         {"when": "pane.button", "pane": "board", "button": "switch", "do": SWITCH},
+    ],
+}
+
+# The greeter (docs/npcs.md): where Pip stands, facing the lobby spawn, and
+# where it leads visitors (in front of the gallery gate).
+GREETER_HOME = (3.0, 0.0, 22.0)
+GREETER_YAW = 125.0
+GALLERY_GATE = [0, 0, -22.5]
+# `guide` is home, leading (a visitor follows), waving (arrived) or
+# returning; `guided` is who it leads.
+GREETER = [
+    {"when": "npc.near", "npc": "greeter", "if": "guide == 'home' and not player.greeted", "do": [
+        {"set_player": "greeted", "to": "true"},
+        {"npc_face": "greeter", "who": "event.who"},
+        {"npc_gesture": "greeter", "name": "wave"},
+        {"npc_say": "greeter", "text": "Hi {{player.name}}, welcome to the plaza! Talk to me if you'd like a guide."}]},
+    {"when": "interact", "target": "greeter", "do": [
+        {"if": "guide == 'home'",
+         "then": [{"npc_face": "greeter", "who": "event.who"}, {"show_pane": "greeter_chat", "to": "event.who"}],
+         "else": [{"toast": "Pip is showing someone around. Back soon!", "to": "event.who"}]}]},
+    {"when": "pane.button", "pane": "greeter_chat", "button": "lead", "do": [
+        {"hide_pane": "greeter_chat", "to": "event.who"},
+        {"if": "guide == 'home'",
+         "then": [{"set": "guide", "to": "'leading'"}, {"set": "guided", "to": "event.who"},
+                  {"npc_say": "greeter", "text": "Follow me, {{player.name}}!"},
+                  {"npc_lead": "greeter", "to": GALLERY_GATE, "who": "event.who"},
+                  {"start_timer": "guide", "seconds": 120}],
+         "else": [{"toast": "Pip is showing someone around. Back soon!", "to": "event.who"}]}]},
+    {"when": "pane.button", "pane": "greeter_chat", "button": "later", "do": [
+        {"hide_pane": "greeter_chat", "to": "event.who"},
+        {"npc_gesture": "greeter", "name": "wave"},
+        {"npc_say": "greeter", "text": "Enjoy the plaza! Try the button by the fountain."}]},
+    {"when": "npc.arrived", "npc": "greeter", "do": [
+        {"if": "guide == 'leading'",
+         "then": [{"set": "guide", "to": "'waving'"},
+                  {"npc_face": "greeter", "who": "event.who"},
+                  {"npc_gesture": "greeter", "name": "wave"},
+                  {"npc_say": "greeter", "text": "Here's the gallery gate. Step through and enjoy!"},
+                  {"start_timer": "guide", "seconds": 4}],
+         "else": [{"set": "guide", "to": "'home'"}, {"npc_face": "greeter", "yaw": GREETER_YAW}]}]},
+    # Back home after waving, or when the visitor wandered off or left.
+    {"when": "timer.done", "timer": "guide", "do": [
+        {"if": "guide == 'leading'", "then": [
+            {"npc_say": "greeter", "text": "I'll head back now. The gallery is just past the pavilion!"}]},
+        {"set": "guide", "to": "'returning'"},
+        {"npc_go": "greeter", "to": list(GREETER_HOME)}]},
+    {"when": "player.leave", "if": "guide == 'leading' and event.who == guided", "do": [
+        {"stop_timer": "guide"},
+        {"set": "guide", "to": "'returning'"},
+        {"npc_go": "greeter", "to": list(GREETER_HOME)}]},
+]
+PLAZA_RULES = {
+    **FOUNTAIN_RULES,
+    "private": {"guide": "home", "guided": 0},
+    "private_player_vars": {"greeted": False},
+    "timers": ["guide"],
+    "rules": FOUNTAIN_RULES["rules"] + GREETER,
+}
+
+# The greeter's dialogue (a personal sheet with no node): what Pip says,
+# and the visitor's replies.
+GREETER_PANE = {
+    "format": "webspace-pane/1",
+    "blocks": [
+        {"text": "Hello! I'm Pip, and I look after the plaza. The gallery is through the gate past the pavilion. "
+                 "Shall I walk you there?"},
+        {"row": [
+            {"button": "Show me the way", "name": "lead"},
+            {"button": "Not now", "name": "later"},
+        ], "gap": "sm"},
     ],
 }
 

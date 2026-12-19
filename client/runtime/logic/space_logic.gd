@@ -25,6 +25,8 @@ signal panes_changed(names: PackedStringArray)
 ## A portal of logic.json opened or closed (v0.3 M16): `node` is its scene
 ## node (SpacePortals dims it and stops it taking anyone through).
 signal portal_changed(node: String, active: bool)
+## An NPC said a line (v0.3 M17.10): its bubble shows it; the chat may too.
+signal npc_said(title: String, text: String)
 
 enum Status { NONE, OFFLINE, OFF, ON, PAUSED }
 
@@ -37,6 +39,8 @@ var runtime: SpaceRuntime
 var presence: PresenceSync
 var scene: LogicScene
 var sounds: LogicSounds
+## The space's NPCs (v0.3 M17-B), drawn from the room's routes.
+var npcs: SpaceNpcs
 var def: LogicDef
 ## The room's last word (the debug menu's Logic page).
 var vars := {}
@@ -66,6 +70,11 @@ func _init() -> void:
 	sounds = LogicSounds.new()
 	sounds.name = "Sounds"
 	add_child(sounds)
+	npcs = SpaceNpcs.new()
+	add_child(npcs)
+	npcs.said.connect(func(_npc: String, title: String, text: String) -> void:
+		_log("say %s %s" % [title, text])
+		npc_said.emit(title, text))
 
 
 func attach(rt: SpaceRuntime, p: PresenceSync, space_lights: SpaceLights) -> void:
@@ -75,6 +84,11 @@ func attach(rt: SpaceRuntime, p: PresenceSync, space_lights: SpaceLights) -> voi
 	scene.clock = p.now_unix
 	sounds.fetch = rt.fetch_asset
 	sounds.release = rt.release_asset
+	npcs.clock = p.now_unix
+	npcs.people = p.people_positions
+	npcs.fetch = rt.fetch_asset
+	npcs.release = rt.release_asset
+	npcs.resolve = _resolve
 	rt.loaded.connect(_on_loaded)
 	rt.closed.connect(clear)
 	if rt.chunks:
@@ -122,12 +136,14 @@ func clear() -> void:
 	events.clear()
 	scene.clear()
 	sounds.clear()
+	npcs.clear()
 	if scene.lights:
 		scene.lights.clear_overrides()
 	changed.emit()
 
 
-## The interactables within reach of `at` (world position), nearest first.
+## The interactables (and NPCs to talk to) within reach of `at` (world
+## position), nearest first.
 func in_reach(at: Vector3) -> PackedStringArray:
 	var found: Array = []
 	if def:
@@ -136,6 +152,7 @@ func in_reach(at: Vector3) -> PackedStringArray:
 			var d := at.distance_to(scene.to_world(it.at))
 			if d <= it.range:
 				found.append([d, name])
+		found.append_array(npcs.in_reach(at))
 	found.sort()
 	var out := PackedStringArray()
 	for f: Array in found:
@@ -145,29 +162,48 @@ func in_reach(at: Vector3) -> PackedStringArray:
 
 ## An interactable's prompt ("Press"), or a default.
 func prompt(name: String) -> String:
-	var p: String = def.interactables[name].prompt if def and def.interactables.has(name) else ""
+	var p := ""
+	if def and def.interactables.has(name):
+		p = def.interactables[name].prompt
+	elif npcs.can_talk(name):
+		p = def.npcs[name].prompt
 	return p if p != "" else "Interact"
 
 
-## Where an interactable is, in the world.
+## Where an interactable (or an NPC) is, in the world.
 func position_of(name: String) -> Vector3:
-	return scene.to_world(def.interactables[name].at) if def and def.interactables.has(name) else Vector3.ZERO
+	if def and def.interactables.has(name):
+		return scene.to_world(def.interactables[name].at)
+	return npcs.position_of(name)
 
 
-## The nodes a visitor can tap for `name` (its `nodes`).
+## The nodes a visitor can tap for `name` (its `nodes`, an NPC's model).
 func nodes_of(name: String) -> Array[Node3D]:
-	if def == null or not def.interactables.has(name):
+	if def == null:
 		return []
-	return scene.nodes_named(def.interactables[name].nodes)
+	if def.interactables.has(name):
+		return scene.nodes_named(def.interactables[name].nodes)
+	return npcs.nodes_of(name)
 
 
-## Presses an interactable: the room decides what happens. False when the
-## room can't hear it (status_note() says why).
+## An NPC's name over its head (dialogue panes), "" for none.
+func npc_title(npc: String) -> String:
+	return npcs.title(npc)
+
+
+## An NPC's portrait for its dialogue panes, or null until it is captured.
+func npc_portrait(npc: String) -> Texture2D:
+	return npcs.portrait(npc)
+
+
+## Presses an interactable or talks to an NPC: the room decides what
+## happens. False when the room can't hear it (status_note() says why).
 func interact(name: String) -> bool:
-	if def == null or not def.interactables.has(name):
+	if def == null or not (def.interactables.has(name) or npcs.can_talk(name)):
 		return false
 	pressed.emit(name)
-	scene.pulse(nodes_of(name))
+	if def.interactables.has(name):
+		scene.pulse(nodes_of(name))
 	if status() != Status.ON or presence.room == null:
 		return false
 	_log("press %s" % name)
@@ -194,6 +230,7 @@ func handle(e: Dictionary) -> void:
 		panes.clear()
 		personal.clear()
 		scene.reset()
+		npcs.reset()
 		_reset_portals()
 	vars.merge(e.get("vars", {}), true)
 	machines.merge(e.get("machines", {}), true)
@@ -211,6 +248,9 @@ func handle(e: Dictionary) -> void:
 	var lights: Dictionary = e.get("lights", {})
 	for name: String in lights:
 		scene.apply_light(name, lights[name])
+	var npc_states: Dictionary = e.get("npcs", {})
+	for name: String in npc_states:
+		npcs.apply(name, npc_states[name])
 	var ps_open: Dictionary = e.get("portals", {})
 	for name: String in ps_open:
 		_set_portal(name, bool(ps_open[name]))
@@ -311,6 +351,8 @@ func _effect(e: Dictionary) -> void:
 func _on_loaded(_url: String, m: Dictionary, root: Node3D, _at: Transform3D, _info: SpaceInfo) -> void:
 	clear()
 	scene.add_root(root)
+	npcs.root = root
+	npcs.origins = m.get("allowed_origins", [])
 	var logic_url := String(m.get("logic", ""))
 	if logic_url == "":
 		return
@@ -371,6 +413,7 @@ func _parsed(gen: int, d: LogicDef, pin: String, base: String, origins: Array) -
 func use(d: LogicDef, base := "", origins: Array = []) -> void:
 	def = d
 	scene.set_def(d)
+	npcs.set_def(d)
 	_show_portals()
 	if base != "":
 		sounds.load_all(d.sounds, base, origins)

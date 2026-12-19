@@ -142,7 +142,7 @@ func test_ws_pane_nodes_read_safely() -> void:
 
 func test_logic_file_pane_start_and_focus() -> void:
 	var d := LogicDef.parse(JSON.stringify(LOGIC))
-	assert_eq(d.panes.board, {document = "panes/board.json", focus = 3.0, visible = true})
+	assert_eq(d.panes.board, {document = "panes/board.json", focus = 3.0, visible = true, style = "", npc = ""})
 	assert_false(d.panes.mine.visible, "panes start hidden")
 	var logic := SpaceLogic.new()
 	add_child_autofree(logic)

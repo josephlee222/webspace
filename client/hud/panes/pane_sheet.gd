@@ -6,6 +6,10 @@ extends Sheet
 ## `focus` distance, and a personal pane (one shown to this visitor alone)
 ## opens in it by itself. The world stays visible on the left.
 ##
+## A dialogue pane (logic.json "style": "dialogue", v0.3 M17.11) is a
+## conversation with an NPC: its portrait, name and NPC chip head the
+## sheet, the document's text is what it says and its buttons the replies.
+##
 ## AppPanes owns it: it picks the pane (show_model) and opens and closes it.
 
 ## A press the room couldn't hear: the owner shows why.
@@ -13,11 +17,17 @@ signal note_requested(text: String)
 
 ## Countdowns and slides move this often while it is open.
 const TICK_S := 0.25
+## A dialogue speaker's portrait.
+const SPEAKER_DP := 56.0
 
 var model: PaneModel
 var view: PaneDocumentView
 var scroll: ScrollContainer
 var fade: ScrollFade
+## A dialogue's speaker in the header: a portrait left of the title (its
+## name) and an NPC chip under it.
+var speaker_portrait: Thumbnail
+var speaker_chip: Control
 var _beat: Timer
 
 
@@ -26,6 +36,15 @@ func _init() -> void:
 	name = "PaneSheet"
 	edge = Sheet.Edge.RIGHT
 	side_width = UiTokens.SIDE_SHEET
+	speaker_portrait = B.named(Thumbnail.make(Ui.color(&"surface_hover")), "Portrait") as Thumbnail
+	speaker_portrait.custom_minimum_size = Ui.dp_size(Vector2.ONE * SPEAKER_DP)
+	speaker_portrait.fallback_icon = &"bot"
+	speaker_portrait.visible = false
+	header.add_child(speaker_portrait)
+	header.move_child(speaker_portrait, header.back_button.get_index() + 1)
+	speaker_chip = B.named(B.align(StatusChip.make("NPC", &"bot", &"accent"), &"start"), "NpcChip")
+	speaker_chip.visible = false
+	title_label.get_parent().add_child(speaker_chip)
 	scroll = B.named(B.expand(B.scroll(), true), "Scroll")
 	content.add_child(scroll)
 	fade = ScrollFade.attach(scroll)  # more below: answers under a long question
@@ -75,7 +94,18 @@ func _retitle() -> void:
 	model.begin()
 	var t := model.title()
 	B.data(title_label)
-	title = t if t != "" else model.name.capitalize()
+	B.data(header.eyebrow_label)
+	# A dialogue is headed by who speaks: their portrait and name, with the
+	# document's own title (if any) as the eyebrow over it.
+	var who := model.speaker() if model.style == "dialogue" else ""
+	speaker_portrait.visible = who != ""
+	speaker_chip.visible = who != ""
+	header.eyebrow = t if who != "" else ""
+	if who != "":
+		speaker_portrait.texture = model.speaker_portrait()
+		title = who
+	else:
+		title = t if t != "" else model.name.capitalize()
 
 
 ## Scrolls a new question's answers into view once it is laid out (a

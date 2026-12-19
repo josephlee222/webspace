@@ -38,6 +38,8 @@ const OVERLAY_OFF := "off"
 var presence: Object
 ## OVERLAY_ALL, OVERLAY_MENTIONS or OVERLAY_OFF; unread counts everything.
 var overlay := OVERLAY_ALL
+## Settings > Display > NPC lines in chat.
+var npc_lines := true
 var lines: Array[Dictionary] = []
 var in_room := false
 ## The people here (PresenceSync.users()): [{id, name, key, shown, tag,
@@ -71,6 +73,7 @@ func attach(p: Object) -> void:
 ## Settings > Display > Chat over the world.
 func bind_settings() -> void:
 	Settings.on(UserSettings.CHAT_OVERLAY, func(v: Variant) -> void: overlay = String(v))
+	Settings.on(UserSettings.NPC_CHAT, func(v: Variant) -> void: npc_lines = bool(v))
 
 
 ## Adds a line; returns it.
@@ -88,6 +91,16 @@ func add_space_line(space_name: String, text: String) -> Dictionary:
 	return _add({seq = _seq, who = space_name, text = text, key = "", mention = false, space = true})
 
 
+## Adds what an NPC said (v0.3 M17.10), marked with a robot so no person
+## can pass for one; nothing when Settings > Display > NPC lines in chat is
+## off (the bubble over its head still shows it). Returns the line or {}.
+func add_npc_line(npc_name: String, text: String) -> Dictionary:
+	if not npc_lines:
+		return {}
+	_seq += 1
+	return _add({seq = _seq, who = npc_name, text = text, key = "", mention = false, space = false, npc = true})
+
+
 func _add(line: Dictionary) -> Dictionary:
 	lines.append(line)
 	if lines.size() > KEEP:
@@ -103,6 +116,8 @@ func last(n: int) -> Array:
 
 ## Whether `line` shows over the world (the history has every line).
 func shows_over_world(line: Dictionary) -> bool:
+	if line.get("npc", false):
+		return false  # its speech bubble is over the world already
 	if overlay == OVERLAY_ALL:
 		return true
 	return overlay == OVERLAY_MENTIONS and (line.mention or line.who == "" or line.get("space", false))

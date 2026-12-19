@@ -187,7 +187,14 @@ type Pane struct {
 	Document string  `json:"document,omitempty"`
 	Focus    float64 `json:"focus,omitempty"`
 	Visible  bool    `json:"visible,omitempty"`
+	// Style is how apps show it: "" (a pane) or "dialogue" (v0.3 M17.11, a
+	// conversation with Npc: its portrait and name head the sheet).
+	Style string `json:"style,omitempty"`
+	Npc   string `json:"npc,omitempty"`
 }
+
+// PaneStyles are the values of Pane.Style.
+var PaneStyles = []string{"", "dialogue"}
 
 // Sound is an audio file of the space.
 type Sound struct {

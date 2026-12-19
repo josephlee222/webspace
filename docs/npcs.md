@@ -94,6 +94,34 @@ Voxel spaces and generators make it for you: `"nav": "auto"` in `voxspace.json` 
 
 Check what it made with `wsd validate` (it says how many points) or by reading `logic/nav.json`. Give a graph by hand where the automatic one is wrong, such as a bridge with no colliders under its rails.
 
+## In the app
+
+- **Avatars**: a person NPC wears its `avatar` like a visitor (the same models, animations and level of detail); a creature plays its model's `idle` and `walk` clips (names are matched without case), faster or slower with its speed. Models of the space come through the asset cache once per file, however many NPCs wear one. NPCs farther than 40 m away are not drawn.
+- **Walking**: each frame the app works out where the NPC is on its route from the room clock (`NpcRoute`, the same sums as the room's), eases its turns and blends its feet from idle to walk and run with the speed. A jump of more than 3 m (`npc_teleport`) snaps there.
+- **Name tag**: the NPC's `name` with an "NPC" chip and a robot mark under it, so no visitor can pass for one.
+- **Looking**: with `look_at_players`, its head turns (at most 60 degrees) to the nearest visitor within 4 m. Only the app does this; nothing goes over the network.
+- **Speech**: `npc_say` shows in a bubble over its head for 4 seconds (2 lines at most; longer text is cut with "…") and as a chat line with the robot mark. Settings > Display > Chat > "NPC lines in chat" turns the chat lines off; the bubbles stay. Lines said before you arrived are not shown.
+- **Talking**: an NPC with a `prompt` is one more thing for the Interact button and taps: the prompt shows within its `range` of where it stands now.
+
+### Dialogue panes
+
+A pane with `"style": "dialogue"` and `"npc"` in `logic.json` is a conversation: its sheet opens with the NPC's portrait, name and NPC chip, the document's text is what it says and its buttons are your replies. Show it as a personal pane when a visitor talks to the NPC, and hide it once they answer:
+
+```json
+"panes": { "greeter_chat": { "document": "panes/greeter.json", "style": "dialogue", "npc": "greeter" } }
+```
+
+```json
+{ "when": "interact", "target": "greeter", "do": [ { "show_pane": "greeter_chat", "to": "event.who" } ] },
+{ "when": "pane.button", "pane": "greeter_chat", "button": "lead", "do": [
+    { "hide_pane": "greeter_chat", "to": "event.who" },
+    { "npc_lead": "greeter", "to": [0, 0, -22.5], "who": "event.who" } ] }
+```
+
+A built-in avatar's portrait is the one the avatar picker shows; a model of the space is pictured once, the first time its dialogue opens. An untitled dialogue takes the NPC's name as its title.
+
+The plaza's greeter, Pip, is a complete example: `samples/plaza/generate.py` writes its rules, its dialogue and `logic/tests/greeter.json`.
+
 ## Testing
 
 `wsd logic test` scripts ([logic.md](logic.md#testing-rules-wsd-logic-test)) see NPCs in their output (`npc.greeter = shown at [2, 0, 12] (lead, walking)`), can `expect` on `npc_at('greeter')`, and wait for walks to end:

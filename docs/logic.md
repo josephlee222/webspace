@@ -45,7 +45,7 @@ Every name (variables, things, timers, states, ...) is letters, digits and `_`, 
 | `lights` | `nodes` (scene lights), `on` (default true), `color` `#rrggbb`, `energy` 0 to 100 | Switched together |
 | `zones` | `box` `[[min], [max]]` in metres | The room notices avatars entering and leaving; apps never report zones, so a modified app cannot fake one |
 | `interactables` | `at` `[x, y, z]`, `range` (default 2.5, at most 10), `prompt` (up to 40 characters), `nodes` (what can be tapped) | The room refuses a press from anyone farther than `range` from `at` (plus 0.75 m for network delay) |
-| `panes` | `document` (a `webspace-pane/1` file of the space), `focus` (metres, 0 to 10; 0 = open only on a tap), `visible` (default false) | 2D surfaces showing a document filled in with logic values ([panes.md](panes.md)) |
+| `panes` | `document` (a `webspace-pane/1` file of the space), `focus` (metres, 0 to 10; 0 = open only on a tap), `visible` (default false), `style` (`"dialogue"`) and `npc` (the NPC who speaks) | 2D surfaces showing a document filled in with logic values ([panes.md](panes.md); dialogues: [npcs.md](npcs.md#dialogue-panes)) |
 | `sounds` | `file` (a file of the space, not in `logic/`), `volume` 0 to 1 | |
 | `portals` | `node` (the portal's OMI_link or `ws:link` node; default: the name), `active` (default true) | Rules close and open them with `portal_state`; `wsd validate` checks the node is a portal of the scene. Apps from v0.3 dim a closed portal and stop it taking anyone through; older apps keep it open |
 | `npcs` | `name`, `avatar` or `model`, `at`, `yaw`, `speed`, `visible`, `prompt`, `range`, `notice`, `look_at_players` | Characters rules walk and voice ([npcs.md](npcs.md)); at most 32 |

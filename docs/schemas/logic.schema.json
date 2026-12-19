@@ -201,6 +201,12 @@
           },
           "visible": {
             "type": "boolean"
+          },
+          "style": {
+            "enum": ["dialogue"]
+          },
+          "npc": {
+            "$ref": "#/$defs/name"
           }
         }
       }

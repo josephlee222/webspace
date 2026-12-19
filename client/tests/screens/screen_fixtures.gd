@@ -68,6 +68,7 @@ const STATES := {
 	"space-pane-personal": [&"space_pane_personal", PHONE_SPACE, true],
 	"space-quiz-answer": [&"space_quiz_answer", PHONE_SPACE, true],
 	"space-quiz-reveal": [&"space_quiz_reveal", PHONE_SPACE, true],
+	"space-npc-dialogue": [&"space_npc_dialogue", PHONE_SPACE, true],
 	"avatar-import-done": [&"avatar_import_done", PHONE, true],
 	"avatar-import-refused": [&"avatar_import_refused", PHONE, true],
 }
@@ -757,6 +758,27 @@ func _quiz_space(revealed: bool) -> Node:
 		type = "logic", full = true, machines = {quiz = "reveal" if revealed else "asking"},
 		timers = {question = {running = not revealed, end_ms = 13_000}},
 		personal = {answer = {visible = true, data = data}},
+	})
+	await _frames(10)
+	return main
+
+
+## v0.3 M17-B: the plaza's greeter talking to you: its line in a bubble
+## over its head, and its dialogue pane (portrait, name, NPC chip, replies).
+func space_npc_dialogue() -> Node:
+	var main := await _space()
+	var logic: SpaceLogic = main.effects.logic
+	logic.presence.state = "joined"  # held: no room runs in the catalog
+	var dir := TestSamples.plaza_glb().get_base_dir()
+	logic.use(LogicDef.parse(FileAccess.get_file_as_string(dir.path_join("logic.json"))))
+	var bytes := FileAccess.get_file_as_bytes(dir.path_join("panes/greeter.json"))
+	main.effects.panes.put_document("greeter_chat", SpacePanes.parse_document(bytes).get("document", {}))
+	InputMode.current = InputMode.Kind.TOUCH if Ui.is_compact(main.get_viewport()) else InputMode.Kind.MOUSE
+	var now_ms := int(logic.npcs.clock.call() * 1000.0)
+	logic.handle({
+		type = "logic", full = true, personal = {greeter_chat = {visible = true, data = {}}},
+		npcs = {greeter = {visible = true, position = Vector3(3, 0, 22), yaw = 125.0, gesture = "",
+			say = "Hi Ada, welcome to the plaza! Talk to me if you'd like a guide.", say_start_ms = now_ms}},
 	})
 	await _frames(10)
 	return main

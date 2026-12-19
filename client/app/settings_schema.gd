@@ -59,6 +59,8 @@ const ENTRIES := [
 	# Lines over the world (P1); the chat button still counts every message.
 	{key = UserSettings.CHAT_OVERLAY, default = "all", section = "Display", group = "Chat", kind = Kind.CHOICE, name = "ChatOverlay",
 		label = "Chat over the world", values = ["all", "mentions", "off"], labels = ["All messages", "Mentions only", "Off"]},
+	{key = UserSettings.NPC_CHAT, default = true, section = "Display", group = "Chat", kind = Kind.TOGGLE, name = "NpcChat",
+		label = "NPC lines in chat", help = "What characters in a space say shows in the chat too, not only over their heads."},
 	{key = UserSettings.GRAPHICS, default = "auto", section = "Display", group = "Performance", kind = Kind.CHOICE, label = "Graphics quality",
 		values = ["auto", "low", "medium", "high"], labels = ["Auto", "Low", "Medium", "High"]},
 	{key = UserSettings.RENDER_SCALE, default = 1.0, section = "Display", group = "Performance", kind = Kind.SLIDER, label = "Render scale",

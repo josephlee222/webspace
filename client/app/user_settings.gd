@@ -56,6 +56,8 @@ const HAPTICS := "webspace/haptics"
 const CRASH_SERVER := "webspace/crash_server"
 ## Chat lines over the world: "all", "mentions" or "off" (ChatModel.OVERLAY_*).
 const CHAT_OVERLAY := "webspace/chat_overlay"
+## NPCs' lines in the chat too, not only in their bubbles (v0.3 M17.10).
+const NPC_CHAT := "webspace/npc_chat"
 const ANIMATED_SKY := "webspace/animated_sky"
 ## Settings > Sound (v0.3 M13.19): bus volumes 0..1 (Sfx) and silence while
 ## the app is in the background.

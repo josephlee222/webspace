@@ -20,6 +20,12 @@ const MAX_PROMPT := 40
 const DEFAULT_RANGE := 2.5
 const MAX_RANGE := 10.0
 const MAX_ENERGY := 100.0
+## NPCs (v0.3 M17): metres a second, and how near a visitor fires npc.near.
+const DEFAULT_NPC_SPEED := 1.4
+const MAX_NPC_SPEED := 6.0
+const MAX_NOTICE := 20.0
+## Pane styles: a dialogue pane (v0.3 M17.11) shows its NPC's portrait.
+const PANE_STYLES := ["", "dialogue"]
 
 ## name -> {nodes: PackedStringArray, visible: bool}
 var things := {}
@@ -29,12 +35,16 @@ var lights := {}
 var zones := {}
 ## name -> {at: Vector3, range: float, prompt: String, nodes: PackedStringArray}
 var interactables := {}
-## name -> {document: String, focus: float, visible: bool}
+## name -> {document: String, focus: float, visible: bool, style: String, npc: String}
 var panes := {}
 ## name -> {file: String, volume: float}
 var sounds := {}
 ## name -> {node: String (the portal's node), active: bool} (v0.3 M16)
 var portals := {}
+## name -> {title: String, avatar: String, model: String, at: Vector3, yaw: float,
+## speed: float, visible: bool, prompt: String, range: float, notice: float,
+## look_at_players: bool} (v0.3 M17). title is the name over its head.
+var npcs := {}
 ## What was skipped and why (the debug menu shows them).
 var problems: PackedStringArray = []
 
@@ -57,6 +67,13 @@ static func parse(text: String) -> LogicDef:
 	d.panes = d._section(data, "panes", d._pane)
 	d.sounds = d._section(data, "sounds", d._sound)
 	d.portals = d._section(data, "portals", d._portal)
+	d.npcs = d._section(data, "npcs", d._npc)
+	for name: String in d.npcs:
+		if d.npcs[name].title == "":
+			d.npcs[name].title = name
+		if d.interactables.has(name):  # wsd refuses the file; keep the interactable
+			d.npcs.erase(name)
+			d.problems.append("npcs.%s: an interactable has the same name" % name)
 	for name: String in d.portals:
 		if d.portals[name].node == "":
 			d.portals[name].node = name
@@ -80,7 +97,8 @@ static func is_name(s: Variant) -> bool:
 
 ## True when the file has nothing a visitor can press.
 func is_empty() -> bool:
-	return things.is_empty() and lights.is_empty() and interactables.is_empty() and panes.is_empty()
+	return things.is_empty() and lights.is_empty() and interactables.is_empty() and panes.is_empty() \
+		and npcs.is_empty()
 
 
 func _section(data: Dictionary, key: String, read: Callable) -> Dictionary:
@@ -159,7 +177,33 @@ func _pane(e: Dictionary) -> Variant:
 	if e.get("focus") is float or e.get("focus") is int:
 		focus = clampf(float(e.focus), 0.0, MAX_RANGE)
 	var doc: String = e.get("document") if e.get("document") is String else ""
-	return {document = doc.left(256), focus = focus, visible = e.get("visible") == true}
+	var style: String = e.get("style") if e.get("style") in PANE_STYLES else ""
+	var npc: String = e.get("npc") if is_name(e.get("npc")) else ""
+	return {document = doc.left(256), focus = focus, visible = e.get("visible") == true, style = style, npc = npc}
+
+
+func _npc(e: Dictionary) -> Variant:
+	var at: Variant = _vec(e.get("at"))
+	if at == null:
+		return null
+	var out := {at = at, title = _text(e.get("name"), MAX_NAME), avatar = _text(e.get("avatar"), 256),
+		model = _text(e.get("model"), 256), prompt = _text(e.get("prompt"), MAX_PROMPT),
+		visible = e.get("visible", true) != false, look_at_players = e.get("look_at_players") == true}
+	out.yaw = _num(e.get("yaw"), 0.0, -360.0, 360.0)
+	out.speed = _num(e.get("speed"), DEFAULT_NPC_SPEED, 0.01, MAX_NPC_SPEED)
+	out.range = _num(e.get("range"), DEFAULT_RANGE, 0.1, MAX_RANGE)
+	out.notice = _num(e.get("notice"), 0.0, 0.0, MAX_NOTICE)
+	return out
+
+
+static func _text(v: Variant, most: int) -> String:
+	return (v as String).left(most) if v is String else ""
+
+
+static func _num(v: Variant, default: float, lo: float, hi: float) -> float:
+	if (v is float or v is int) and is_finite(float(v)) and float(v) != 0.0:
+		return clampf(float(v), lo, hi)
+	return default
 
 
 func _sound(e: Dictionary) -> Variant:

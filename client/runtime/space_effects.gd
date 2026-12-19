@@ -1,7 +1,8 @@
 class_name SpaceEffects
 extends Node
-## The open space's water, lamps, logic and panes (v0.2 M8-B, M10-C,
-## M11-A): owns SpaceWater, SpaceLights, SpaceLogic and SpacePanes and
+## The open space's water, lamps, logic, panes and portal looks (v0.2 M8-B,
+## M10-C, M11-A, v0.3 M16): owns SpaceWater, SpaceLights, SpaceLogic,
+## SpacePanes and SpacePortals and
 ## keeps them in step with the space's scene and streamed chunks, the
 ## quality tier, the sky's darkness and the room.
 
@@ -9,6 +10,7 @@ var water: SpaceWater
 var lights: SpaceLights
 var logic: SpaceLogic
 var panes: SpacePanes
+var portals: SpacePortals
 
 
 func attach(runtime: SpaceRuntime, avatar: AvatarController, look: SpaceEnvironment, quality: QualityManager,
@@ -38,6 +40,12 @@ func attach(runtime: SpaceRuntime, avatar: AvatarController, look: SpaceEnvironm
 	panes = SpacePanes.new()
 	add_child(panes)
 	panes.attach(runtime, logic)
+	portals = SpacePortals.new()
+	portals.name = "Portals"
+	add_child(portals)
+	portals.attach(runtime, quality)
+	if runtime.chunks:
+		runtime.chunks.chunk_loaded.connect(func(_id: String, root: Node3D) -> void: portals.add(root))
 
 
 ## Avatar spring bones (hair, cloth) move on Medium and High only.

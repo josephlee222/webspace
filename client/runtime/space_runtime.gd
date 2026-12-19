@@ -29,6 +29,9 @@ signal portal_entered(portal: Portal)
 signal portal_exited(portal: Portal)
 ## A portal to a spawn point in the same space: move the avatar there.
 signal teleport_requested(xf: Transform3D)
+## open_portal() is taking someone through `portal` (before the teleport or
+## the load starts), for its style's arrive effect and sounds.
+signal portal_used(portal: Portal)
 ## preview() results, for the portal card.
 signal preview_ready(address: String, ok: bool, manifest: Dictionary, landed: String)
 signal preview_thumbnail(address: String, path: String)
@@ -99,6 +102,7 @@ var _pending_url := ""
 var _pending_manifest: Dictionary = {}
 var _pending_fragment := ""
 var _pending_file := ""
+var _pending_scene_url := ""  # the scene file's URL; "" for local files
 var _current_pin := ""
 var _push_history := true
 # A Transform3D (var_to_str) to spawn at instead of the usual spawn: set by
@@ -135,7 +139,7 @@ func _ready() -> void:
 	chunks.name = "Chunks"
 	chunks.fetch = _fetch_chunk
 	chunks.release = release_asset
-	chunks.chunk_loaded.connect(func(_id: String, root: Node3D) -> void: _wire_portals(root))
+	chunks.chunk_loaded.connect(func(id: String, root: Node3D) -> void: _wire_portals(root, _chunk_url(id)))
 	add_child(chunks)
 
 
@@ -191,6 +195,7 @@ func forward() -> void:
 func open_portal(portal: Portal) -> void:
 	if portal.target == "":
 		return
+	portal_used.emit(portal)
 	if is_same_space(portal.target) and current_info:
 		var fragment := portal.target.get_slice("#", 1) if portal.target.contains("#") else ""
 		teleport_requested.emit(current_info.pick_spawn(fragment, current_manifest.get("spawn", "")))
@@ -238,6 +243,7 @@ func open_file(path: String, title := "") -> void:
 	_generation += 1
 	_pending_url = ""
 	_pending_file = path
+	_pending_scene_url = ""
 	_pending_manifest = {"title": title if title != "" else path.get_file(), "spawn": ""}
 	_pending_fragment = ""
 	_load_scene(path, "", _generation)
@@ -295,6 +301,7 @@ func _start(address: String, push_history: bool) -> void:
 	_cancel_pending()
 	_generation += 1
 	_pending_file = ""
+	_pending_scene_url = ""
 	_push_history = push_history
 	_set_state(State.RESOLVING)
 	progress.emit(-1.0)
@@ -344,6 +351,7 @@ func _on_resolved(id: int, r: Dictionary) -> void:
 		history.visit(r.url)
 	resolved.emit(r.url, m)
 	var scene := _scene_of(m)
+	_pending_scene_url = scene.url
 	if m.thumbnail != "":
 		_thumb_ticket = _downloader.request(m.thumbnail, "", 0, THUMBNAIL_PRIORITY, m.allowed_origins)
 	_sky_url = String(m.get("sky", ""))
@@ -477,7 +485,7 @@ func _swap(root: Node3D, pin: String) -> void:
 	_apply_environment(current_manifest)
 	var info := SpaceInfo.from_scene(root)
 	current_info = info
-	_wire_portals(root)
+	_wire_portals(root, _pending_scene_url)
 	var spawn := info.pick_spawn(_pending_fragment, current_manifest.get("spawn", ""))
 	var back_to = str_to_var(_return_state) if _return_state != "" else null
 	if back_to is Transform3D:
@@ -547,7 +555,9 @@ func _cancel_chunk_downloads() -> void:
 
 ## Resolves each portal's uri against the manifest URL (M3.3) and forwards
 ## its signals. Local files have no URL: only absolute links work there.
-func _wire_portals(root: Node) -> void:
+## `scene_url` is the file the portals came from: their styles' files are
+## next to it.
+func _wire_portals(root: Node, scene_url := "") -> void:
 	var base: String = current_manifest.get("url", "")
 	for node in root.find_children("*", "Area3D", true, false):
 		var p := node as Portal
@@ -559,10 +569,18 @@ func _wire_portals(root: Node) -> void:
 		elif ClassDB.class_exists("WebspaceUrl"):
 			r = ClassDB.class_call_static("WebspaceUrl", "parse", p.uri)
 		p.target = r.url if r.get("ok", false) else ""
+		p.asset_base = scene_url
 		if p.target == "":
 			push_warning("portal %s: cannot use link '%s'" % [p.get_parent().name, p.uri])
 		p.avatar_entered.connect(func(x: Portal) -> void: portal_entered.emit(x))
 		p.avatar_exited.connect(func(x: Portal) -> void: portal_exited.emit(x))
+
+
+func _chunk_url(id: String) -> String:
+	for c: Dictionary in current_manifest.get("chunks", []):
+		if String(c.get("id", "")) == id:
+			return String(c.get("url", ""))
+	return ""
 
 
 func _apply_environment(m: Dictionary) -> void:

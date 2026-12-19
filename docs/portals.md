@@ -18,12 +18,46 @@ A glTF node with the [`OMI_link`](https://github.com/omigroup/gltf-extensions/tr
 - The trigger is a box of `ws:portal_size` metres (default 1.6 x 2.4 x 0.6, each side clamped to 0.2–50) with its bottom on the node's origin. The node's +Z is the front: people coming back through the portal appear 1 m in front of it, facing away.
 - If the node has no mesh, the client draws a translucent pane so the portal can be seen.
 - `ws:title` is shown on the preview card until the target's manifest answers.
+- `ws:portal_style` gives it a look (see [Styles](#styles)).
+
+## Styles
+
+![The four frames: an arch with a swirl and sparkles, a glowing ring with stars, a stone door showing a preview, a leafy gate with a shimmer](pictures/portal-styles.png)
+
+A portal can have a style: a frame the app builds around the opening, what fills it, particles, a floating label and an effect where you arrive. Put it in the node's extras as an object, or as JSON text (a Blender custom property, [authoring.md](authoring.md)), in a generator's `link(..., style={...})` or in `voxspace.json` `portals[].style`:
+
+```json
+"extras": {
+  "ws:title": "Gallery",
+  "ws:portal_size": [2.0, 3.0, 0.6],
+  "ws:portal_style": { "frame": "arch", "surface": "swirl", "particles": "sparkles", "color": "#b48cff", "label": "Gallery", "arrive": "sparkle" }
+}
+```
+
+| Key | Values | What it does |
+| --- | --- | --- |
+| `frame` | `none`, `arch`, `ring`, `door`, `gate` | A small voxel frame around the opening, tinted by `color` (weathered stone without one). A ring glows and stands on its rim. Leave it out (or `none`) when the scene models its own frame |
+| `surface` | `none`, `clear`, `swirl`, `shimmer`, `stars`, `fire`, `preview` | What fills the opening, shaped to the frame. `preview` shows the target's picture: the place's own thumbnail if you have been there, else the one the portal card fetches. `none` draws nothing; leaving it out keeps the plain pane |
+| `texture`, `scroll` | a `.png`, `.jpg` or `.ktx2` file next to the scene; `[x, y]` repeats a second (at most 4) | A picture instead of a preset, drifting by `scroll` |
+| `particles` | `none`, `sparkles`, `embers`, `snow`, `bubbles`, `leaves` | Around the portal: 64 on Medium, 256 on High, none on Low |
+| `label` | text, at most 48 characters | A floating name over the frame that fades out beyond 18 m. Skip it when the scene has a sign |
+| `arrive` | `none`, `ring`, `sparkle` | Plays at the spawn point you come out at, in this space or the next |
+| `color` | `#rrggbb` | Frame tint, ring glow, surface, particles and arrive effect |
+| `sound`, `enter_sound`, `transition` | see the schema | Portal sounds and the travel effect (v0.3 M16-B) |
+
+The full list is [schemas/portal-style.schema.json](schemas/portal-style.schema.json). Every key is optional. An app that does not know a value draws the plain pane, so older apps still walk through a styled portal; `wsd validate` reports bad values and files that are missing. Reduce motion holds surfaces still and stops particles.
+
+![The plaza's gate to the gallery: a stone gate with a purple swirl and sparkles](pictures/portal-plaza-gate.png)
+
+In the samples, the plaza's gate to the gallery swirls, the gallery's way back shows the plaza's picture, and the quiz door shimmers.
+
+Code: `client/runtime/portals/` (`PortalStyle` reads it, `PortalFrames` builds the frames, `PortalLook` draws one portal, `SpacePortals` dresses the open space and plays arrive effects), `server/internal/portalstyle` (checks), `tools/gltfgen/portalstyle.py` (generators).
 
 ## In the client
 
 Stepping in shows a preview card for 1 second (title, host, thumbnail); stepping out cancels. The host is always shown, and a portal to another server is labelled "Another server". When the card finishes, the client opens the target and records the way back on the current history entry, so Back returns to the portal instead of the space's default spawn.
 
-Code: `client/runtime/gltf_ext/omi_link_extension.gd`, `client/runtime/portal.gd`, `client/hud/portal_card.gd`, `SpaceRuntime.open_portal()`. History state: `webspace::core::History::set_state()`.
+Code: `client/runtime/gltf_ext/omi_link_extension.gd`, `client/runtime/portal.gd`, `client/hud/portal_card.gd`, `SpaceRuntime.open_portal()` (emits `portal_used` first, for the style's arrive effect). History state: `webspace::core::History::set_state()`.
 
 ## Portals between servers
 

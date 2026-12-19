@@ -24,6 +24,7 @@ import sys
 from pathlib import Path
 
 from gltfgen import GLB, Mesh, pack_glb, r, yaw_quat
+import portalstyle
 
 # name: (base colour RGBA, metallic, roughness, texture name or None, emissive RGB or None)
 Material = tuple
@@ -40,7 +41,7 @@ class SpaceScene:
         self.colliders: list[dict] = []  # {"name", "shape", "t", "yaw"}
         self.hulls: list[tuple[str, list]] = []  # convex collider point sets
         self.spawns: list[dict] = []  # {"name", "title", "t", "yaw"}
-        self.links: list[dict] = []  # {"name", "uri", "t", "yaw", "title"?, "size"?}
+        self.links: list[dict] = []  # {"name", "uri", "t", "yaw", "title"?, "size"?, "style"?}
         self.extra_nodes: list[dict] = []  # {"name", "mesh", "material", "t", "extras"}
         self.voxel_layers: list[dict] = []  # add_voxels()
         self.voxel_materials: dict[str, dict] | None = None  # None: voxmesh.DEFAULT_MATERIALS
@@ -225,10 +226,17 @@ class SpaceScene:
         """A spawn point; yaw 0 looks towards -Z."""
         self.spawns.append({"name": name, "title": title, "t": t, "yaw": yaw})
 
-    def link(self, name: str, uri: str, t, yaw: float = 0.0, title: str = "", size=None) -> None:
+    def link(self, name: str, uri: str, t, yaw: float = 0.0, title: str = "", size=None, style=None) -> None:
         """An OMI_link portal standing on t. Its front (+Z after yaw) is where
-        people come back out, so face it towards the room."""
-        self.links.append({"name": name, "uri": uri, "t": t, "yaw": yaw, "title": title, "size": size})
+        people come back out, so face it towards the room. `style` is a
+        portal style (frame, surface, particles, label...; portalstyle.py,
+        docs/portals.md#styles)."""
+        if style:
+            problems = portalstyle.check(style)
+            if problems:
+                raise ValueError(f"portal {name!r}: style {problems[0]}")
+        self.links.append({"name": name, "uri": uri, "t": t, "yaw": yaw, "title": title, "size": size,
+                           "style": dict(style) if style else None})
 
     # writer -----------------------------------------------------------------
     def to_glb(self, generator: str) -> bytes:
@@ -398,6 +406,8 @@ class SpaceScene:
                 extras["ws:title"] = ln["title"]
             if ln["size"]:
                 extras["ws:portal_size"] = [r(v) for v in ln["size"]]
+            if ln.get("style"):
+                extras[portalstyle.EXTRA] = ln["style"]
             if extras:
                 node["extras"] = extras
             roots.append(add_node(node))

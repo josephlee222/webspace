@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/josephlee222/webspace/docs/schemas/portal-style.schema.json",
+  "title": "Portal style (ws:portal_style, voxspace portals[].style)",
+  "description": "How a portal looks, sounds and travels (docs/portals.md#styles). Every key is optional; an app that does not know a value draws the plain translucent pane.",
+  "type": "object",
+  "properties": {
+    "frame": {"description": "A frame the app builds around the opening, tinted by color. none keeps the node's own mesh.", "enum": ["none", "arch", "ring", "door", "gate"]},
+    "surface": {"description": "What fills the opening. preview shows the target space's picture.", "enum": ["none", "clear", "swirl", "shimmer", "stars", "fire", "preview"]},
+    "texture": {"description": "A picture (.png, .jpg or .ktx2 in the space folder) for the opening instead of a surface preset.", "type": "string", "maxLength": 256},
+    "scroll": {"description": "How fast texture drifts, in repeats per second (x, y).", "type": "array", "items": {"type": "number", "minimum": -4, "maximum": 4}, "minItems": 2, "maxItems": 2},
+    "particles": {"description": "Particles around the portal (64 on Medium, 256 on High, none on Low).", "enum": ["none", "sparkles", "embers", "snow", "bubbles", "leaves"]},
+    "sound": {"description": "A loop near the portal: a built-in name or an .ogg file in the space folder (at most 512 KB).", "type": "string", "maxLength": 256},
+    "enter_sound": {"description": "Played when someone goes through: a built-in name or an .ogg file.", "type": "string", "maxLength": 256},
+    "transition": {"description": "The screen effect while travelling. Reduce motion makes every one a fade.", "enum": ["fade", "iris", "warp", "white", "ink"]},
+    "arrive": {"description": "An effect at the spawn point where you arrive.", "enum": ["none", "ring", "sparkle"]},
+    "color": {"description": "The style's colour (#rrggbb): frame tint, glow, particles and the portal card.", "type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+    "label": {"description": "A floating name over the portal, fading with distance.", "type": "string", "maxLength": 48}
+  },
+  "additionalProperties": true
+}

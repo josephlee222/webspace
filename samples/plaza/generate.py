@@ -174,6 +174,7 @@ class Plaza(SpaceScene):
         self.view("pool", (3.0, 2.2, 6.6), (0.0, 0.3, 1.5), fov=60)
         self.view("switch", (3.0, 1.9, 9.0), (1.4, 1.0, 5.0), fov=55)
         self.view("board", (-6.0, 1.8, 26.5), (-7.0, 1.7, 23.0), fov=50)
+        self.view("gallery_gate", (2.5, 1.8, -20.5), (0, 1.8, -27.0), fov=55)
 
     # ground -----------------------------------------------------------------
     def _ground(self):
@@ -631,7 +632,9 @@ class Plaza(SpaceScene):
         g.box((-2.0, 3.0, z - 0.5), (2.0, 3.5, z + 0.5), c["trim"])
         g.box((-1.5, 3.5, z - 0.25), (1.5, 3.75, z + 0.25), c["sand"][1])
         g.box((-0.25, 3.5, z - 0.5), (0.25, 4.0, z + 0.5), c["gold"])
-        self.link("gallery_gate", "../gallery#entrance", (0, 0, z), title="Gallery")
+        # Styled (v0.3 M16): a purple swirl that fills the stone opening.
+        self.link("gallery_gate", "../gallery#entrance", (0, 0, z), title="Gallery", size=(2.0, 3.0, 0.6),
+                  style={"surface": "swirl", "particles": "sparkles", "color": "#b48cff", "arrive": "sparkle"})
 
     def _crate(self):
         # A crate with no OMI collider, only extras {"ws:collide": true}:

@@ -19,7 +19,7 @@ static func build(doc: Dictionary) -> PackedByteArray:
 
 
 ## A space with named spawn points and OMI_link portals.
-## spawns: {name: [x, y, z]}; links: [{name, uri, at: [x, y, z], title?}]
+## spawns: {name: [x, y, z]}; links: [{name, uri, at: [x, y, z], title?, style?}]
 static func space(spawns: Dictionary, links: Array) -> PackedByteArray:
 	var nodes: Array = []
 	var used: Array[String] = ["OMI_spawn_point"]
@@ -35,8 +35,13 @@ static func space(spawns: Dictionary, links: Array) -> PackedByteArray:
 			"translation": l.get("at", [0, 0, 0]),
 			"extensions": {"OMI_link": {"uri": l.uri}},
 		}
+		var extras := {}
 		if l.has("title"):
-			node["extras"] = {"ws:title": l.title}
+			extras["ws:title"] = l.title
+		if l.has("style"):
+			extras["ws:portal_style"] = l.style
+		if not extras.is_empty():
+			node["extras"] = extras
 		nodes.append(node)
 		if not used.has("OMI_link"):
 			used.append("OMI_link")

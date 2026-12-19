@@ -23,6 +23,7 @@ import (
 	"strings"
 
 	"github.com/josephlee222/webspace/server/internal/gltfstat"
+	"github.com/josephlee222/webspace/server/internal/portalstyle"
 	"github.com/josephlee222/webspace/server/internal/static"
 )
 
@@ -349,7 +350,34 @@ func checkFile(root *os.Root, label string, a *Asset, tier Tier, rep *Report) {
 			"so shorten their ranges, use fewer, or split the mesh", label, name, m.Node, m.Lights, m.Kind,
 			gltfstat.MaxLightsPerMesh)
 	}
+	checkPortalStyles(root, label, name, st, rep)
 	checkBudget(label, size, st, tier, rep)
+}
+
+// checkPortalStyles reports bad portal styles (v0.3 M16) and files they
+// name that are missing or too big. Paths are relative to the scene file.
+func checkPortalStyles(root *os.Root, label, scene string, st *gltfstat.Stats, rep *Report) {
+	dir := path.Dir(scene)
+	for _, ps := range st.PortalStyles {
+		r := portalstyle.Check(ps.Value)
+		for _, p := range r.Problems {
+			rep.addf("%s %q: portal %q: style %s", label, scene, ps.Node, p)
+		}
+		for _, n := range r.Notes {
+			rep.Notes = append(rep.Notes, fmt.Sprintf("%s %q: portal %q: style %s", label, scene, ps.Node, n))
+		}
+		for _, f := range r.Files {
+			p := path.Join(dir, f.Path)
+			info, err := root.Stat(p)
+			switch {
+			case err != nil:
+				rep.addf("%s %q: portal %q: style %s %q: %v", label, scene, ps.Node, f.Key, f.Path, cleanErr(err))
+			case f.Key != "texture" && info.Size() > portalstyle.MaxSoundBytes:
+				rep.addf("%s %q: portal %q: style %s %q is %d KB, at most %d KB", label, scene, ps.Node, f.Key,
+					f.Path, info.Size()>>10, portalstyle.MaxSoundBytes>>10)
+			}
+		}
+	}
 }
 
 // cleanErr drops the path from fs errors (it is already in the message).

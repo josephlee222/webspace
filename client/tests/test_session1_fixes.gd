@@ -72,6 +72,27 @@ func test_older_notices_wait_behind_the_newest() -> void:
 	assert_true(first.behind)
 
 
+func test_placing_the_front_notice_never_loops() -> void:
+	# A crash on the phone after a few toasts: each placing of the front one
+	# queued a re-stack, whose placing queued another, until the message
+	# queue ran out. Placing it again where it already is queues nothing.
+	var notes: Array[Snackbar] = []
+	for i in 3:
+		notes.append(Snackbar.from_source("Debug space", "Toast %d of 3" % (i + 1)))
+	await wait_process_frames(3)
+	var front: Snackbar = Snackbar.notices()[0]
+	for i in 5:
+		front._place()
+	assert_false(Snackbar._restack_queued, "no re-stack for a notice that did not move")
+	notes[0]._gone()
+	notes[1]._gone()
+	assert_true(Snackbar._restack_queued, "two leaving: one re-stack queued")
+	await wait_process_frames(2)
+	assert_false(Snackbar._restack_queued)
+	assert_eq(Snackbar.notices().size(), 1)
+	assert_false(Snackbar.notices()[0].behind)
+
+
 func test_a_name_tag_card_holds_both_lines() -> void:
 	var tag := NameTag.new()
 	add_child_autofree(tag)

@@ -1350,10 +1350,6 @@ msgstr ""
 msgid "Pick each word from what you wrote down."
 msgstr ""
 
-#: app/app_navigation.gd:177
-msgid "Plaza"
-msgstr ""
-
 #: hud/portal_model.gd:141 hud/portal_model.gd:188
 msgid "Portal"
 msgstr ""
@@ -1366,7 +1362,7 @@ msgstr ""
 msgid "Portals and feedback"
 msgstr ""
 
-#: app/app_navigation.gd:211
+#: app/app_navigation.gd:210
 msgid "Press Back again to leave"
 msgstr ""
 
@@ -1848,7 +1844,7 @@ msgstr ""
 msgid "The room didn't let you in"
 msgstr ""
 
-#: app/app_navigation.gd:175
+#: app/app_navigation.gd:174
 msgid "The sample space is missing from this build."
 msgstr ""
 
@@ -2018,7 +2014,8 @@ msgid "Triangles"
 msgstr ""
 
 #: screens/start/start_screen.gd:81
-msgid "Try a sample: Plaza · built into the app, works offline"
+#, c-format
+msgid "Try a sample: %s · built into the app, works offline"
 msgstr ""
 
 #: app/error_catalog.gd:14

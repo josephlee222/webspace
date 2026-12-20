@@ -9,13 +9,12 @@ extends Node
 ##   1. command line: -- --url=<address>, or a webspace:// link (DeepLinks)
 ##   2. command line: -- --space=/path/to/scene.glb  (a local file)
 ##   3. Settings > When the app opens > Last space
-##   4. the start page, whose sample card opens the plaza: the repo's
-##      samples/plaza/scene.glb from a checkout, else the copy bundled with
-##      the app (res://spaces/plaza/scene.glb), offline.
+##   4. the start page, whose sample card opens the bundled sample
+##      (BundledSample: the plaza unless webspace/bundled_sample says
+##      otherwise), offline.
 ## While the start page shows there is no 3D world: no space loaded, 3D
 ## rendering off, avatar and touch stick off, low-processor mode on.
 
-const BUNDLED_SPACE := "res://spaces/plaza/scene.glb"
 ## Spawn for local files, which have no manifest.
 const HOME_SPAWN := "lobby"
 const BACK_AGAIN_MS := 2000
@@ -167,14 +166,14 @@ func open_file(path: String, title: String) -> void:
 	app.runtime.open_file(path, title)
 
 
-## The bundled sample (plaza), which needs no network.
+## The bundled sample (BundledSample), which needs no network.
 func open_sample() -> void:
-	var path := _local_space_path()
+	var path := BundledSample.scene_path()
 	if path.is_empty():
-		app.hud_controller.status("The sample is missing. Run: python3 samples/plaza/generate.py")
+		app.hud_controller.status("The sample is missing. Run: python tools/build.py assets")
 		Snackbar.say("The sample space is missing from this build.")
 		return
-	open_file(path, "Plaza")
+	open_file(path, BundledSample.title())
 
 
 ## Home: the current tab shows the start page.
@@ -321,10 +320,3 @@ func _reveal_world() -> void:
 		curtain.open()
 
 
-func _local_space_path() -> String:
-	var repo_sample := ProjectSettings.globalize_path("res://").path_join("../samples/plaza/scene.glb").simplify_path()
-	if not OS.has_feature("template") and FileAccess.file_exists(repo_sample):
-		return repo_sample
-	if FileAccess.file_exists(BUNDLED_SPACE):
-		return BUNDLED_SPACE
-	return ""

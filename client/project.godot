@@ -94,3 +94,7 @@ ws_crisp={
 "type": "float",
 "value": 0.0
 }
+
+[webspace]
+
+bundled_sample="plaza"

@@ -71,6 +71,11 @@ func open(address: String) -> bool:
 	return true
 
 
+## The bundled sample's name for its card ("Plaza").
+func sample_title() -> String:
+	return BundledSample.title()
+
+
 func open_sample() -> void:
 	sample_requested.emit()
 

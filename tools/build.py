@@ -191,7 +191,7 @@ def cmd_assets(check: bool = False, city: bool = False) -> None:
         run(py, gen, *(["--check"] if check else []))
     for source in sorted((ROOT / "samples").glob("*/voxspace.json")):
         run(py, VOXSPACE, "build", source.parent, *(["--check"] if check else []))
-    bundle_plaza(packed=False)
+    bundle_sample(packed=False)
     run(py, CLIENT / "avatar" / "models" / "generate.py")
     run(py, ROOT / "tools" / "gltfgen" / "avatar_fixtures.py")  # test avatars (v0.2 M9.7)
 
@@ -222,19 +222,45 @@ def _space_folder(name: str) -> Path:
     return folder if folder.is_dir() and "/" not in name and "\\" not in name else Path(name).resolve()
 
 
-def bundle_plaza(packed: bool) -> None:
-    """Copies the plaza into the app (res://spaces/plaza) so it opens
-    offline. Exports bundle the packed copy (meshopt + KTX2, about a sixth of
-    the size, the same file wsd serves); the editor and tests use the plain
-    one, which needs no gltfpack."""
-    src = ROOT / "samples" / "plaza"
+# Where the bundled sample goes in the app (BundledSample.DIR), whichever
+# sample it is.
+BUNDLED_SAMPLE_DIR = CLIENT / "spaces" / "sample"
+
+
+def bundled_sample() -> str:
+    """The sample built into the app: webspace/bundled_sample in
+    client/project.godot (BundledSample.SETTING), "plaza" when unset."""
+    section = ""
+    for line in (CLIENT / "project.godot").read_text().splitlines():
+        line = line.strip()
+        if line.startswith("["):
+            section = line
+        elif section == "[webspace]" and line.startswith("bundled_sample="):
+            name = line.split("=", 1)[1].strip().strip('"')
+            if not re.fullmatch(r"[A-Za-z0-9_-]+", name) or not (ROOT / "samples" / name).is_dir():
+                sys.exit(f"webspace/bundled_sample: no sample named {name!r} under samples/")
+            return name
+    return "plaza"
+
+
+def bundle_sample(packed: bool) -> None:
+    """Copies the bundled sample into the app (res://spaces/sample) so it
+    opens offline. Exports bundle the packed copy (meshopt + KTX2, about a
+    sixth of the size, the same file wsd serves); the editor and tests use the
+    plain one, which needs no gltfpack. Other folders under client/spaces/
+    (an earlier bundle, such as 0.3's spaces/plaza) are generated copies and
+    are removed, so an export never carries two samples."""
+    name = bundled_sample()
+    src = ROOT / "samples" / name
     if packed:
         cmd_pack([src], BUILD / "bundle")
-        src = BUILD / "bundle" / "plaza"
-    bundled = CLIENT / "spaces" / "plaza"
-    bundled.mkdir(parents=True, exist_ok=True)
-    for name in ("scene.glb", "space.json"):
-        shutil.copy2(src / name, bundled / name)
+        src = BUILD / "bundle" / name
+    for old in (CLIENT / "spaces").iterdir():
+        if old.is_dir() and old != BUNDLED_SAMPLE_DIR:
+            shutil.rmtree(old)
+    BUNDLED_SAMPLE_DIR.mkdir(parents=True, exist_ok=True)
+    for f in ("scene.glb", "space.json"):
+        shutil.copy2(src / f, BUNDLED_SAMPLE_DIR / f)
 
 
 # --- native -----------------------------------------------------------------
@@ -925,7 +951,7 @@ def cmd_export(name: str, release: bool, skip_native: bool) -> None:
     if not skip_native:
         cmd_native(lib, release)
     cmd_assets()
-    bundle_plaza(packed=True)
+    bundle_sample(packed=True)
     if preset.startswith("Android"):
         android_platform_aar()
     g = godot()

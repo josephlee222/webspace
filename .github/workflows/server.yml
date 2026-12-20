@@ -1,12 +1,13 @@
 name: server
 
 # Go (server, protocol package, load bot). The sample spaces have their own
-# workflow (samples.yml), so nothing here reads samples/. Every check runs
+# workflow (samples.yml), so nothing here builds them (the admin test only
+# copies their committed files). Every check runs
 # through tools/build.py, so CI does what a developer runs.
 
 on:
   pull_request:
-    paths: &paths ["server/**", "proto/**", "tools/loadbot/**", "tools/build.py", "go.work", ".github/workflows/server.yml"]
+    paths: &paths ["server/**", "proto/**", "tools/loadbot/**", "tools/build.py", "tools/admin_smoke.py", "tools/requirements-admin.txt", "go.work", ".github/workflows/server.yml"]
   push:
     branches: [main]
     paths: *paths
@@ -167,6 +168,32 @@ jobs:
         if: always()
         run: tail -n 50 wsd.log wsd-logic.log wsd-npc.log || true
 
+  # The admin web app in Chromium (0.4.0 R.18): every tab on an empty and a
+  # busy server, desktop and phone widths. Uses the runner's Chrome.
+  admin:
+    name: Admin page in Chromium
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: "**/go.sum"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Click through every tab
+        run: |
+          pip install -q -r tools/requirements-admin.txt
+          WEBSPACE_CHROME="$(command -v google-chrome || command -v chromium)" python3 tools/build.py admin-test --out build/admin-test
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: admin-screens
+          path: build/admin-test
+          if-no-files-found: ignore
+          retention-days: 7
+
   build:
     name: Cross-compile wsd (6 OS/arch targets)
     runs-on: ubuntu-24.04
@@ -229,7 +256,7 @@ jobs:
   passed:
     name: Server checks passed
     runs-on: ubuntu-24.04
-    needs: [test, vulncheck, proto, load, build, changes, docker]
+    needs: [test, vulncheck, proto, load, admin, build, changes, docker]
     if: always()
     steps:
       - name: Every needed job passed or was skipped

@@ -15,9 +15,11 @@ import (
 )
 
 type fakeRooms struct {
-	mu     sync.Mutex
-	kicked []KickRequest
-	banned map[string]time.Duration
+	mu       sync.Mutex
+	kicked   []KickRequest
+	banned   map[string]time.Duration
+	messages []MessageRequest
+	closed   []CloseRequest
 }
 
 func (f *fakeRooms) LogicDebug(space string, instance uint16) (room.LogicDebug, bool) {
@@ -49,10 +51,32 @@ func (f *fakeRooms) Unban(key string) error {
 	return nil
 }
 func (f *fakeRooms) Kick(space string, instance uint16, id uint32) {
+	f.KickWith(space, instance, id, "")
+}
+func (f *fakeRooms) KickWith(space string, instance uint16, id uint32, reason string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.kicked = append(f.kicked, KickRequest{space, instance, id})
+	f.kicked = append(f.kicked, KickRequest{Space: space, Instance: instance, ID: id, Reason: reason})
 }
+func (f *fakeRooms) Message(space string, instance uint16, id uint32, text string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if space != "/plaza" || instance != 1 {
+		return false
+	}
+	f.messages = append(f.messages, MessageRequest{Space: space, Instance: instance, ID: id, Text: text})
+	return true
+}
+func (f *fakeRooms) CloseRoom(space string, instance uint16, reason string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if space != "/plaza" || instance != 1 {
+		return false
+	}
+	f.closed = append(f.closed, CloseRequest{Space: space, Instance: instance, Reason: reason})
+	return true
+}
+func (f *fakeRooms) PeakToday() int             { return 4 }
 func (f *fakeRooms) Counters() (uint64, uint64) { return 10, 2048 }
 
 var testKey = base64.RawURLEncoding.EncodeToString(make([]byte, 32))
@@ -260,7 +284,7 @@ func TestPostNeedsHeader(t *testing.T) {
 	if w := do(h, "POST", "/admin/api/kick", local, body, map[string]string{CSRFHeader: "1"}); w.Code != 200 {
 		t.Fatalf("kick: %d %s", w.Code, w.Body)
 	}
-	if len(f.kicked) != 1 || f.kicked[0] != (KickRequest{"/plaza", 1, 3}) {
+	if len(f.kicked) != 1 || f.kicked[0] != (KickRequest{Space: "/plaza", Instance: 1, ID: 3}) {
 		t.Fatalf("kicked %+v", f.kicked)
 	}
 }
@@ -327,9 +351,11 @@ func TestPageAndHeaders(t *testing.T) {
 		t.Fatalf("/admin: %d", w.Code)
 	}
 	for p, want := range map[string]string{
-		"/admin/":          "<title>wsd admin</title>",
-		"/admin/admin.js":  "X-WSD-Admin",
-		"/admin/admin.css": "--accent",
+		"/admin/":              "<title>wsd admin</title>",
+		"/admin/api.js":        "X-WSD-Admin",
+		"/admin/app.js":        "tab-overview.js",
+		"/admin/tab-people.js": "People",
+		"/admin/admin.css":     "--accent",
 	} {
 		w := do(mux, "GET", p, local, "", nil)
 		if w.Code != 200 || !strings.Contains(w.Body.String(), want) {
@@ -340,6 +366,11 @@ func TestPageAndHeaders(t *testing.T) {
 		}
 		if w.Header().Get("Cache-Control") != "no-store" {
 			t.Fatalf("%s: cacheable", p)
+		}
+	}
+	for _, p := range []string{"/admin/secret.txt", "/admin/.hidden", "/admin/..%2fadmin.go"} {
+		if w := do(mux, "GET", p, local, "", nil); w.Code != 404 {
+			t.Fatalf("%s: %d", p, w.Code)
 		}
 	}
 	if w := do(mux, "GET", "/admin/secret.txt", local, "", nil); w.Code != 404 {

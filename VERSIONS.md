@@ -18,6 +18,7 @@ Every toolchain and dependency version used by the project. Upgrade only in a de
 | Samples and tools | Python | 3.10+ (CI 3.13; Docker images `python:3.15-slim`) | `samples/*/generate.py`, `.github/workflows/`, `deploy/*Dockerfile` |
 | Voxel kit | numpy | 2.5.5 (sample bytes depend on it) | `tools/gltfgen/requirements.txt` |
 | GDScript lint | gdtoolkit (gdlint) | 4.8.0 | `tools/requirements.txt` |
+| Admin page test | playwright (Python; drives the runner's Chrome) | 1.63.0 | `tools/requirements-admin.txt` |
 | Samples | Khronos glTF validator (`gltf-validator`) | 2.0.0-dev.3.10 | `tools/gltf-validate/package.json` |
 | Server | Go | 1.27, toolchain go1.27.5 (raise the patch when `build.py vulncheck` finds a standard-library advisory) | `toolchain` in `server/go.mod`, `proto/go/go.mod`, `tools/loadbot/go.mod`, `go.work`; `golang:1.27.5` in `deploy/*Dockerfile`, `server/Dockerfile`; CI reads `server/go.mod` |
 | Server checks | govulncheck | v1.11.0 | `tools/build.py` (`GOVULNCHECK_VERSION`) |

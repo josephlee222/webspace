@@ -14,6 +14,7 @@ package moderation
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -21,6 +22,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/josephlee222/webspace/server/internal/audit"
 	"github.com/josephlee222/webspace/server/internal/auth"
 	"github.com/josephlee222/webspace/server/internal/config"
 	"github.com/josephlee222/webspace/server/internal/ratelimit"
@@ -83,6 +85,8 @@ type Config struct {
 	// Reports keeps reports; nil turns POST /api/report off.
 	Reports *Reports
 	PerHour int // reports per reporter key
+	// Audit records in-app kicks and mutes for the admin page; nil: none.
+	Audit *audit.Log
 }
 
 // Handler serves the three routes.
@@ -158,6 +162,8 @@ func (h *Handler) moderateHandler(w http.ResponseWriter, r *http.Request) {
 	err := h.cfg.Rooms.Moderate(c.Space, c.Key, req.Key, req.Action)
 	switch {
 	case err == nil:
+		h.cfg.Audit.Add("moderator "+audit.Short(c.Key), req.Action,
+			fmt.Sprintf("%s %s in %s (in the app)", pastTense(req.Action), audit.Short(req.Key), c.Space))
 		writeJSON(w, http.StatusOK, map[string]string{"action": req.Action, "key": req.Key})
 	case errors.Is(err, room.ErrBadAction):
 		fail(w, http.StatusBadRequest, CodeBadRequest, "action must be kick, mute or unmute")
@@ -166,6 +172,18 @@ func (h *Handler) moderateHandler(w http.ResponseWriter, r *http.Request) {
 	default:
 		fail(w, http.StatusNotFound, CodeNotFound, "they are not in your room")
 	}
+}
+
+func pastTense(action string) string {
+	switch action {
+	case "kick":
+		return "Kicked"
+	case "mute":
+		return "Muted"
+	case "unmute":
+		return "Unmuted"
+	}
+	return action
 }
 
 func (h *Handler) report(w http.ResponseWriter, r *http.Request) {

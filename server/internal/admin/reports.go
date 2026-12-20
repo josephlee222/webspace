@@ -60,5 +60,10 @@ func (h *Handler) reportResolve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.cfg.Log.Info("admin: report", "id", q.ID, "resolved", q.Done)
+	if q.Done {
+		h.cfg.Audit.Add("admin", "report", "Resolved report "+q.ID)
+	} else {
+		h.cfg.Audit.Add("admin", "report", "Reopened report "+q.ID)
+	}
 	writeJSON(w, map[string]any{"id": q.ID, "resolved": q.Done})
 }

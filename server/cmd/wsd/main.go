@@ -26,6 +26,7 @@ import (
 
 	protogo "github.com/josephlee222/webspace/proto/go"
 	"github.com/josephlee222/webspace/server/internal/admin"
+	"github.com/josephlee222/webspace/server/internal/audit"
 	"github.com/josephlee222/webspace/server/internal/auth"
 	"github.com/josephlee222/webspace/server/internal/avatars"
 	"github.com/josephlee222/webspace/server/internal/certs"
@@ -341,24 +342,33 @@ func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler,
 			return room.Space{Path: sp.Path, MaxUsers: sp.MaxUsers, Bounds: protogo.Bounds{Min: b[0], Max: b[1]}}, true
 		},
 	}))
+	actions := audit.New(nil) // Recent actions on the admin page
 	mcfg := moderation.Config{Log: log, Auth: sessions, Rooms: rooms, Roles: func() ([]string, []string) {
 		return mergeRoles(h, mod)
-	}, PerHour: o.Reports.PerHour}
+	}, PerHour: o.Reports.PerHour, Audit: actions}
+	hc := health.Config{Version: version, Stalled: rooms.Stalled}
+	if ropt.Saved != nil {
+		hc.Store = ropt.Saved.OpenError
+	}
 	acfg := admin.Config{
 		Log: log, Token: o.Admin.Token, Version: version, Rooms: rooms,
 		Spaces: h.Spaces, Reload: h.Reload, Mod: mod, Roles: h.Roles,
 		TrustProxy: rtc.TrustProxy, Broadcast: rooms.Broadcast, Stats: rooms,
+		Audit: actions, Players: rooms.Players, TickRate: rooms.TickRate(),
+		Health: func() health.Answer { return health.Check(hc) },
+		Summary: func(p string) (admin.SpaceSummary, bool) {
+			sum, ok := h.Summary(p)
+			return admin.SpaceSummary{Title: sum.Title, Description: sum.Description, Thumbnail: sum.Thumbnail,
+				Hidden: sum.Hidden, Bytes: sum.Bytes}, ok
+		},
 		Check: func(p string) admin.SpaceCheck {
 			c, _ := h.Check(p)
-			problem := c.Problem
-			if problem == "" && c.Logic != "" {
-				problem = "logic off: " + c.Logic
-			}
-			return admin.SpaceCheck{Problem: problem, MinApp: c.MinApp}
+			return admin.SpaceCheck{Problem: c.Problem, Logic: c.Logic, MinApp: c.MinApp}
 		},
 	}
 	if h.HasConfig() {
 		acfg.TokenNow = h.AdminToken // Reload config re-reads it
+		acfg.Preview = h.Preview
 	}
 	if o.Reports.On() {
 		reports, err := moderation.NewReports(o.Reports.File)
@@ -381,10 +391,7 @@ func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler,
 		store.Register(mux)
 		log.Info("crash reports on", "dir", crc.Dir)
 	}
-	hc := health.Config{Version: version, Stalled: rooms.Stalled}
-	if ropt.Saved != nil {
-		hc.Store = ropt.Saved.OpenError
-	}
+
 	mux.Handle(health.Path, health.Handler(hc))
 	mux.Handle("GET "+site.SpacesPath, h.SpacesHandler(rooms.Players))
 	mux.Handle("/", h)

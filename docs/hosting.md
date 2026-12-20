@@ -99,11 +99,32 @@ http://localhost:8080`, with WebSockets on in the zone (the default).
 
 ## Admin page
 
-`/admin` shows the served spaces (with a status: a space whose manifest or
-scene is broken says why, and one whose logic does not compile says so),
-open rooms and their users, bans, roles, mutes and saved data; it can kick,
-ban, lift bans, grant roles, mute, reload `wsd.toml` at once, and look at,
-edit, reset, export and import saved data.
+`/admin` is a small web app with seven tabs, the same on a desktop (a side
+rail) and a phone (a top bar with the tabs as pills):
+
+- **Overview**: players now (and the peak today), open rooms, tick time
+  against its budget, bandwidth, open reports, the last backup; the busiest
+  rooms, health checks (saved data, stalled rooms, spaces that do not load or
+  run without logic), **Message everyone** and the recent actions.
+- **Rooms**: every open room; pick one to see its logic (variables, running
+  timers, recent events, which you can filter and pause), its players (with
+  their app version, ping and when they joined), its chat and saved data.
+  **Message room…** writes to that room only; **Close room…** sends everyone
+  in it back with your reason.
+- **People**: who is online (search by name or key; Online, All, Banned,
+  Staff); a person's card shows where they are, their app and ping, their ban
+  and reports, their role, and their last chat, with **Message**, **Mute
+  here…**, **Kick…**, **Ban…** and **Lift ban**. The bans list is below.
+- **Reports**, **Saved data**, **Spaces** (each served space with its
+  picture, status, people now, minimum app, size and access) and
+  **Settings** (roles, **Reload config…**, this server, sign out).
+
+**Reload config…** first lists what the new `wsd.toml` changes (spaces added
+or removed, their access, roles, bans, home, redirects, the admin token)
+and applies it only when you confirm. Kicks, bans, roles, mutes, messages,
+closed rooms, reloads and saved data changes, from this page or a moderator
+in the app, are listed under **Recent actions** (the last 200, kept until
+wsd restarts). Ping is measured with a WebSocket ping every 10 seconds.
 
 Who gets in:
 
@@ -127,8 +148,9 @@ reloaded and signs everyone out.
 The JSON API behind the page (`GET /admin/api/status`, `rooms`, `bans`,
 `roles`, `mutes`, `reports`, `logic?space=<path>&instance=<n>`, `saved`,
 `saved/players?space=&q=`, `saved/values?space=&key=`,
-`saved/export?space=`, `saved/backup`, `stats`; `POST /admin/api/kick`, `ban`,
-`unban`, `role`, `mute`, `unmute`, `reload`, `broadcast`, `reports/resolve`,
+`saved/export?space=`, `saved/backup`, `stats`, `actions`, `reload/preview`;
+`POST /admin/api/kick`, `ban`, `unban`, `role`, `mute`, `unmute`, `reload`,
+`broadcast`, `message`, `close`, `reports/resolve`,
 `saved/set`, `saved/reset`, `saved/import?space=&replace=1`) needs the same
 access, lists `[]` (never `null`) when a list is empty, and
 every POST needs the header `X-WSD-Admin: 1`, which a form on another site

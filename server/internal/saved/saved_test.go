@@ -2,6 +2,7 @@ package saved
 
 import (
 	"encoding/json"
+	"errors"
 	"math/rand/v2"
 	"path/filepath"
 	"strings"
@@ -415,5 +416,21 @@ func TestSavedSetsSurviveAndShare(t *testing.T) {
 	  "saved": ["plots"]}`), nil)
 	if !strings.Contains(strings.Join(problems, "\n"), "a prop set and a variable") {
 		t.Fatalf("ambiguous saved name: %v", problems)
+	}
+}
+
+// OpenError reports a store that would not open, without opening one.
+func TestOpenError(t *testing.T) {
+	opened := 0
+	fail := errors.New("locked by another wsd")
+	r := New(Config{NoLoop: true, Open: func() (store.Store, error) { opened++; return nil, fail }})
+	if r.OpenError() != nil || opened != 0 {
+		t.Fatal("asking opened the store")
+	}
+	if _, err := r.Store(); err == nil {
+		t.Fatal("want the open error")
+	}
+	if !errors.Is(r.OpenError(), fail) {
+		t.Fatalf("OpenError = %v", r.OpenError())
 	}
 }

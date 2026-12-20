@@ -19,5 +19,7 @@ COPY --from=build /out/wsd /usr/local/bin/wsd
 VOLUME ["/spaces"]
 EXPOSE 8080
 USER nonroot:nonroot
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD ["/usr/local/bin/wsd", "health", "--url", "http://127.0.0.1:8080/healthz"]
 ENTRYPOINT ["/usr/local/bin/wsd"]
 CMD ["serve", "--dir", "/spaces", "--listen", ":8080"]

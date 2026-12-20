@@ -6,6 +6,7 @@ import (
 
 	protogo "github.com/josephlee222/webspace/proto/go"
 	"github.com/josephlee222/webspace/proto/go/wsproto"
+	"github.com/josephlee222/webspace/server/internal/modstate"
 )
 
 // Role is what wsd.toml [roles] makes a key (v0.3 M15-C).
@@ -16,6 +17,18 @@ const (
 	RoleModerator
 	RoleOwner
 )
+
+// RoleNamed is the role with name ("owner", "moderator"); RoleNone for
+// any other name.
+func RoleNamed(name string) Role {
+	switch name {
+	case "owner":
+		return RoleOwner
+	case "moderator":
+		return RoleModerator
+	}
+	return RoleNone
+}
 
 // String is the role's name in the API ("" for none).
 func (r Role) String() string {
@@ -34,6 +47,10 @@ const (
 	ActionMute   = "mute"
 	ActionUnmute = "unmute"
 )
+
+// MuteFor is how long a mute from the app lasts (the admin page can lift
+// it sooner or set another length).
+const MuteFor = 24 * time.Hour
 
 // MutedMessage is the Error text a muted person gets (the app knows it and
 // shows its own words).
@@ -81,12 +98,17 @@ type reportReply struct {
 	err error
 }
 
-func (m *Manager) role(key string) Role {
-	if m.opt.Roles == nil {
-		return RoleNone
+// Role is key's role: its wsd.toml role or the one granted on the admin
+// page, whichever is higher.
+func (m *Manager) Role(key string) Role {
+	r := RoleNamed(m.opt.Mod.Role(key))
+	if m.opt.Roles != nil {
+		r = max(r, m.opt.Roles(key))
 	}
-	return m.opt.Roles(key)
+	return r
 }
+
+func (m *Manager) role(key string) Role { return m.Role(key) }
 
 // roomsOf lists the open rooms of space. Each room goroutine owns its
 // client list, so callers ask every room in turn.
@@ -167,10 +189,17 @@ func (r *Room) moderate(q *modRequest) {
 	case ActionKick:
 		r.drop(t, wsproto.KickReasonKicked, "removed by a moderator")
 	case ActionMute:
-		t.muted = true
+		// Saved per space, so leaving and coming back keeps it.
+		now := r.mgr.now()
+		if err := r.mgr.opt.Mod.Mute(modstate.Mute{Space: r.space.Path, Key: t.Key, By: q.actor,
+			At: now, Until: now.Add(MuteFor)}); err != nil {
+			r.mgr.log.Warn("mute not saved", "space", r.space.Path, "err", err)
+		}
 		r.reliable(t, protogo.EncodeError(r.b, wsproto.ErrorCodeNotAllowed, MutedMessage))
 	case ActionUnmute:
-		t.muted = false
+		if _, err := r.mgr.opt.Mod.Unmute(r.space.Path, t.Key); err != nil {
+			r.mgr.log.Warn("unmute not saved", "space", r.space.Path, "err", err)
+		}
 	}
 	r.mgr.log.Info("moderation", "space", r.space.Path, "instance", r.instance, "action", q.action,
 		"by", q.actor, "target", q.target)

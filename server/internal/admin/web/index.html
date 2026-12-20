@@ -40,12 +40,13 @@
         <option value="60">1 hour</option>
         <option value="1440">1 day</option>
         <option value="10080">7 days</option>
-        <option value="0">Until restart</option>
+        <option value="0">No end</option>
       </select>
+      <input id="ban-reason" placeholder="Reason (optional)" maxlength="200" autocomplete="off">
       <label class="check"><input id="ban-address" type="checkbox"> Also block their address</label>
       <button type="submit" class="danger">Ban</button>
     </form>
-    <p class="muted small">Bans here last until they end or wsd restarts. Add lasting bans to <code>[realtime] banned</code> in wsd.toml. Blocking the address also stops new keys made on the same connection; it can catch other people who share it (a school, an office, a phone network).</p>
+    <p class="muted small">Bans are kept in the saved data file (<code>[store]</code>), so they outlast a restart; without a store they end when wsd restarts. Blocking the address also stops new keys made on the same connection; it can catch other people who share it (a school, an office, a phone network).</p>
     <p id="bans-empty" class="muted" hidden>No bans.</p>
     <table id="bans"><tbody></tbody></table>
   </section>
@@ -112,7 +113,7 @@
   <section>
     <h2>Spaces</h2>
     <table id="spaces">
-      <thead><tr><th>Path</th><th>Folder</th><th>Access</th><th>Max users</th></tr></thead>
+      <thead><tr><th>Path</th><th>Folder</th><th>Access</th><th>Max users</th><th>Status</th></tr></thead>
       <tbody></tbody>
     </table>
   </section>

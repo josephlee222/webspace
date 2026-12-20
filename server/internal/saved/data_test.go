@@ -25,6 +25,10 @@ func TestDataTools(t *testing.T) {
 	rm.e.Join(2, "keyB", "Bob")
 	rm.e.Leave(2)
 	d := r.Data()
+	// Moderation entries share the file; they are not a space.
+	if err := st.Batch([]store.Op{store.Put("m\x00b\x00someone", []byte(`{}`))}); err != nil {
+		t.Fatal(err)
+	}
 
 	sp, err := d.Spaces()
 	if err != nil || len(sp) != 1 || sp[0].Space != "/farm" || sp[0].Players != 2 || sp[0].Room != 1 || !sp[0].Open {

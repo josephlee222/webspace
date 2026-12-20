@@ -24,6 +24,7 @@ import (
 	protogo "github.com/josephlee222/webspace/proto/go"
 	"github.com/josephlee222/webspace/proto/go/wsproto"
 	"github.com/josephlee222/webspace/server/internal/logic"
+	"github.com/josephlee222/webspace/server/internal/modstate"
 	"github.com/josephlee222/webspace/server/internal/saved"
 	"github.com/josephlee222/webspace/server/internal/textclean"
 )
@@ -54,7 +55,11 @@ type Options struct {
 	// last as long as the room.
 	Saved *saved.Registry
 	// Roles gives a key's wsd.toml role (v0.3 M15-C); nil: nobody has one.
+	// Roles granted on the admin page (Mod) add to it.
 	Roles func(key string) Role
+	// Mod keeps bans, granted roles and space mutes (0.4.0 R-A); nil: a
+	// memory-only state.
+	Mod *modstate.State
 }
 
 // Space is what a room needs to know about the space it runs.
@@ -95,7 +100,6 @@ type Client struct {
 	logicIn   bucket
 	strikes   bucket // tokens = strikes left before a RateLimited kick
 	lastError time.Time
-	muted     bool // a moderator muted their chat in this room
 }
 
 // NewClient makes a client with an outgoing queue of queue frames
@@ -173,6 +177,7 @@ type event struct {
 
 // Room is one running instance of a space.
 type Room struct {
+	lastTick atomic.Int64 // unix nanos of the last tick, for health checks
 	mgr      *Manager
 	space    Space
 	instance uint16
@@ -235,6 +240,7 @@ func (r *Room) run() {
 	t := time.NewTicker(time.Second / time.Duration(opt.TickRate))
 	defer t.Stop()
 	r.emptySince = r.mgr.now()
+	r.lastTick.Store(r.emptySince.UnixNano())
 	r.openLogic(r.emptySince)
 	defer r.saved.Close() // after the last Leave: the space's last room writes its data
 	for {
@@ -243,6 +249,7 @@ func (r *Room) run() {
 			r.handle(ev)
 		case <-t.C:
 			r.mgr.ticks.Add(1)
+			r.lastTick.Store(r.mgr.now().UnixNano())
 			if r.engine != nil {
 				// Logic runs on while the room is empty, so a game can
 				// time out back to its lobby.
@@ -358,7 +365,7 @@ func (r *Room) handle(ev event) {
 			r.reliable(c, protogo.EncodeError(r.b, wsproto.ErrorCodeTooLong, "chat must be 1 to 500 characters"))
 			return
 		}
-		if c.muted {
+		if r.mgr.opt.Mod.Muted(r.space.Path, c.Key) {
 			r.reliable(c, protogo.EncodeError(r.b, wsproto.ErrorCodeNotAllowed, MutedMessage))
 			return
 		}

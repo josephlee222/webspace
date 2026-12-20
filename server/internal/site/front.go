@@ -81,7 +81,9 @@ func (s *Site) serveFront(w http.ResponseWriter, r *http.Request, reg *registry)
 	}
 	spaces := make([]frontSpace, 0, len(reg.byPath))
 	for _, sp := range reg.byPath {
-		spaces = append(spaces, s.frontSpace(r, sp, reg.home))
+		if s.serves(sp) { // a broken space would only answer 503
+			spaces = append(spaces, s.frontSpace(r, sp, reg.home))
+		}
 	}
 	sort.Slice(spaces, func(i, j int) bool {
 		if spaces[i].Home != spaces[j].Home {

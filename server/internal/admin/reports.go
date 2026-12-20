@@ -35,7 +35,9 @@ func (h *Handler) registerReports() {
 func (h *Handler) reportList(w http.ResponseWriter, _ *http.Request) {
 	a := ReportsAnswer{On: h.cfg.Reports != nil, Reports: []moderation.Report{}}
 	if a.On {
-		a.Reports = h.cfg.Reports.List()
+		if list := h.cfg.Reports.List(); list != nil {
+			a.Reports = list
+		}
 	}
 	writeJSON(w, a)
 }

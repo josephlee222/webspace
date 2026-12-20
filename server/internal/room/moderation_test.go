@@ -8,6 +8,7 @@ import (
 
 	protogo "github.com/josephlee222/webspace/proto/go"
 	"github.com/josephlee222/webspace/proto/go/wsproto"
+	"github.com/josephlee222/webspace/server/internal/modstate"
 )
 
 func rolesOf(m map[string]Role) func(string) Role {
@@ -68,6 +69,42 @@ func TestModeratorMutesAndRemoves(t *testing.T) {
 	}
 	if err := m.Moderate("/plaza", "mod", "x", ActionKick); !errors.Is(err, ErrNotInRoom) {
 		t.Errorf("a removed moderator still acts: %v", err)
+	}
+}
+
+// A mute is kept per space: leaving and coming back keeps it, and it ends
+// after MuteFor. A role granted on the admin page acts like a wsd.toml one.
+func TestMuteOutlastsARejoinAndGrantsAct(t *testing.T) {
+	st := modstate.New(modstate.Config{})
+	if err := st.Grant(modstate.Grant{Key: "mod", Role: modstate.RoleModerator}); err != nil {
+		t.Fatal(err)
+	}
+	m := newManager(t, Options{Mod: st})
+	if m.Role("mod") != RoleModerator || m.Role("x") != RoleNone {
+		t.Fatal("granted role not seen")
+	}
+	mod, x := newFake(t, "mod"), newFake(t, "x")
+	join(t, m, plaza, mod)
+	rx, _ := join(t, m, plaza, x)
+	if err := m.Moderate("/plaza", "mod", "x", ActionMute); err != nil {
+		t.Fatal(err)
+	}
+	x.next(wsproto.MessageError)
+	rx.Leave(x.Client)
+	<-x.Done()
+
+	again := newFake(t, "x")
+	r, _ := join(t, m, plaza, again)
+	r.Chat(again.Client, "still here?")
+	if code, _, _ := protogo.ReadError(again.next(wsproto.MessageError)); code != wsproto.ErrorCodeNotAllowed {
+		t.Fatalf("rejoined muted person's chat answered %v", code)
+	}
+	mutes := st.Mutes()
+	if len(mutes) != 1 || mutes[0].Space != "/plaza" || mutes[0].By != "mod" || mutes[0].Until.Sub(mutes[0].At) != MuteFor {
+		t.Fatalf("mutes %+v", mutes)
+	}
+	if st.Muted("/gallery", "x") {
+		t.Fatal("a mute is per space")
 	}
 }
 

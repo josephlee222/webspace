@@ -123,6 +123,20 @@ func (r *Registry) Store() (store.Store, error) {
 	return r.storeLocked()
 }
 
+// OpenError is why the store last failed to open, nil when it is open or
+// has not been needed yet (health checks: asking does not create the file).
+func (r *Registry) OpenError() error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.closed {
+		return store.ErrClosed
+	}
+	if r.st != nil {
+		return nil
+	}
+	return r.openErr
+}
+
 func (r *Registry) storeLocked() (store.Store, error) {
 	if r.closed {
 		return nil, store.ErrClosed

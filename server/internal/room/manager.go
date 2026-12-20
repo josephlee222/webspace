@@ -1,8 +1,10 @@
 package room
 
 import (
+	"errors"
 	"log/slog"
 	"sort"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -10,6 +12,7 @@ import (
 	flatbuffers "github.com/google/flatbuffers/go"
 
 	"github.com/josephlee222/webspace/proto/go/wsproto"
+	"github.com/josephlee222/webspace/server/internal/modstate"
 )
 
 // Manager hands out seats in rooms, opening and closing instances as users
@@ -24,10 +27,8 @@ type Manager struct {
 	stop   chan struct{}
 	closed bool
 	wg     sync.WaitGroup
-	bans   map[string]time.Time // key -> end (zero time: permanent)
-	// Address bans made with a key ban, and the address each key last
-	// joined from (bounded: cleared past MaxAddrs).
-	addrBans map[string]addrBan
+	// The address each key last joined from, for address bans (bounded:
+	// cleared past MaxAddrs).
 	lastAddr map[string]string
 
 	ticks atomic.Uint64 // room ticks run, all rooms
@@ -45,19 +46,18 @@ func NewManager(log *slog.Logger, opt Options) *Manager {
 	if opt.MaxSpeed <= 0 {
 		opt.MaxSpeed = DefaultMaxSpeed
 	}
-	return &Manager{
+	m := &Manager{
 		log: log, opt: opt, now: time.Now, rooms: map[string][]*Room{}, stop: make(chan struct{}),
-		bans: map[string]time.Time{}, addrBans: map[string]addrBan{}, lastAddr: map[string]string{},
+		lastAddr: map[string]string{},
 	}
+	if m.opt.Mod == nil {
+		m.opt.Mod = modstate.New(modstate.Config{Now: func() time.Time { return m.now() }, Log: log})
+	}
+	return m
 }
 
 // MaxAddrs bounds the remembered key -> address pairs.
 const MaxAddrs = 65536
-
-type addrBan struct {
-	end time.Time // zero: until wsd restarts
-	key string    // the key ban it came with
-}
 
 // Options returns the effective options.
 func (m *Manager) Options() Options { return m.opt }
@@ -68,14 +68,14 @@ func (m *Manager) Join(sp Space, c *Client) (*Room, error) {
 	if sp.MaxUsers < 1 {
 		sp.MaxUsers = 1
 	}
+	// Checked before taking mu: the first check may open the store.
+	if m.Banned(c.Key) || m.BannedAddr(c.Addr) {
+		return nil, ErrBanned
+	}
 	m.mu.Lock()
 	if m.closed {
 		m.mu.Unlock()
 		return nil, ErrClosed
-	}
-	if m.bannedLocked(c.Key) || (c.Addr != "" && m.bannedAddrLocked(c.Addr)) {
-		m.mu.Unlock()
-		return nil, ErrBanned
 	}
 	if c.Addr != "" {
 		if len(m.lastAddr) >= MaxAddrs {
@@ -204,32 +204,14 @@ func (m *Manager) Details() []Detail {
 	return out
 }
 
-// Ban is one active ban made at run time (wsd.toml bans are not listed).
-type Ban struct {
-	Key     string    `json:"key"`
-	Until   time.Time `json:"until"`             // zero: until wsd restarts
-	Address string    `json:"address,omitempty"` // also banned: the key's last client address
-}
+// Ban is one active ban (wsd.toml bans are not listed).
+type Ban = modstate.Ban
 
-// Bans lists the active run-time bans, sorted by key.
-func (m *Manager) Bans() []Ban {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	out := make([]Ban, 0, len(m.bans))
-	for k := range m.bans {
-		if m.bannedLocked(k) {
-			b := Ban{Key: k, Until: m.bans[k]}
-			for a, ab := range m.addrBans {
-				if ab.key == k && m.bannedAddrLocked(a) {
-					b.Address = a
-				}
-			}
-			out = append(out, b)
-		}
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
-	return out
-}
+// Bans lists the active bans, newest first.
+func (m *Manager) Bans() []Ban { return m.opt.Mod.Bans() }
+
+// Mod is the moderation state (bans, granted roles, mutes).
+func (m *Manager) Mod() *modstate.State { return m.opt.Mod }
 
 // Rooms lists the open rooms.
 func (m *Manager) Rooms() []Stats {
@@ -265,79 +247,47 @@ func (m *Manager) Close() {
 
 // Banned reports whether key is banned now.
 func (m *Manager) Banned(key string) bool {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.bannedLocked(key)
-}
-
-func (m *Manager) bannedLocked(key string) bool {
-	end, ok := m.bans[key]
-	if !ok {
-		return false
-	}
-	if !end.IsZero() && !m.now().Before(end) {
-		delete(m.bans, key)
-		return false
-	}
-	return true
+	_, ok := m.opt.Mod.Banned(key)
+	return ok
 }
 
 // BannedAddr reports whether a client address is banned now.
 func (m *Manager) BannedAddr(addr string) bool {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.bannedAddrLocked(addr)
+	_, ok := m.opt.Mod.BannedAddr(addr)
+	return ok
 }
 
-func (m *Manager) bannedAddrLocked(addr string) bool {
-	b, ok := m.addrBans[addr]
-	if !ok {
-		return false
-	}
-	if !b.end.IsZero() && !m.now().Before(b.end) {
-		delete(m.addrBans, addr)
-		return false
-	}
-	return true
-}
-
-// Ban keeps key out of every room for d (0: until wsd restarts or Unban)
-// and kicks it from the rooms it is in. With address, the address key last
-// joined from is banned for as long (a new key costs nothing; an address
-// can be shared by a whole network, so it is the admin's choice). It
-// returns that address, or "" when none was banned. Permanent bans belong
-// in wsd.toml.
-func (m *Manager) Ban(key string, d time.Duration, address bool) string {
-	var end time.Time
+// Ban keeps key out of every room for d (0: no end) and kicks it from the
+// rooms it is in. With address, the address key last joined from is banned
+// for as long (a new key costs nothing; an address can be shared by a whole
+// network, so it is the admin's choice). by is who banned ("admin" or a
+// key). With a store the ban outlasts a restart; the error says when it
+// applies but could not be saved.
+func (m *Manager) Ban(key string, d time.Duration, address bool, reason, by string) (Ban, error) {
+	b := Ban{Key: key, Reason: reason, By: by, At: m.now()}
 	if d > 0 {
-		end = m.now().Add(d)
+		b.Until = b.At.Add(d)
 	}
 	m.mu.Lock()
-	m.bans[key] = end
-	addr := ""
 	if address {
-		if addr = m.lastAddr[key]; addr != "" {
-			m.addrBans[addr] = addrBan{end: end, key: key}
-		}
+		b.Address = m.lastAddr[key]
 	}
 	rooms := m.allLocked()
 	m.mu.Unlock()
+	err := m.opt.Mod.Ban(b)
+	if errors.Is(err, modstate.ErrFull) || errors.Is(err, modstate.ErrEmptyKey) {
+		return Ban{}, err
+	}
 	for _, r := range rooms {
 		r.post(event{kind: evKick, key: key, reason: wsproto.KickReasonBanned})
 	}
-	return addr
+	return b, err
 }
 
 // Unban lifts a ban, and the address ban made with it.
-func (m *Manager) Unban(key string) {
-	m.mu.Lock()
-	delete(m.bans, key)
-	for a, b := range m.addrBans {
-		if b.key == key {
-			delete(m.addrBans, a)
-		}
-	}
-	m.mu.Unlock()
+func (m *Manager) Unban(key string) error {
+	_, err := m.opt.Mod.Unban(key)
+	return err
 }
 
 // LogicDebug returns the logic of one room instance; false when there is
@@ -386,6 +336,27 @@ func (m *Manager) allLocked() []*Room {
 	for _, list := range m.rooms {
 		out = append(out, list...)
 	}
+	return out
+}
+
+// StallAfter is how long a room may go without a tick before the health
+// check calls it stuck.
+const StallAfter = 5 * time.Second
+
+// Stalled lists the open rooms ("/plaza#1") that have not ticked for
+// StallAfter: a room goroutine stuck in a rule or a lock.
+func (m *Manager) Stalled() []string {
+	m.mu.Lock()
+	rooms := m.allLocked()
+	m.mu.Unlock()
+	now := m.now()
+	out := []string{}
+	for _, r := range rooms {
+		if now.Sub(time.Unix(0, r.lastTick.Load())) > StallAfter {
+			out = append(out, r.space.Path+"#"+strconv.Itoa(int(r.instance)))
+		}
+	}
+	sort.Strings(out)
 	return out
 }
 

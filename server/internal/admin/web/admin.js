@@ -60,7 +60,9 @@ function duration(s) {
 async function act(fn, done) {
   try {
     const res = await fn();
-    toast(typeof done === "function" ? done(res) : done);
+    const text = typeof done === "function" ? done(res) : done;
+    // A change that applies but was not saved ends when wsd restarts.
+    toast(res && res.warning ? text + " (not saved: " + res.warning + ")" : text, !!(res && res.warning));
     pollCount = 0; // the next poll lists saved data again
     refresh();
     return true;
@@ -80,7 +82,9 @@ function renderStatus(st) {
   $("report-count").textContent = st.open_reports;
   const body = $("spaces").tBodies[0];
   body.replaceChildren(...st.spaces.map((s) =>
-    el("tr", null, el("td", null, s.path), el("td", null, s.dir), el("td", null, s.auth), el("td", null, String(s.max_users)))));
+    el("tr", null, el("td", null, s.path), el("td", null, s.dir), el("td", null, s.auth), el("td", null, String(s.max_users)),
+      el("td", { class: s.ok && !s.problem ? "muted" : "warn" },
+        !s.ok ? "Broken: " + s.problem : s.problem ? s.problem : "OK" + (s.min_app ? " · app " + s.min_app + "+" : "")))));
 }
 
 function renderRooms(rooms) {
@@ -101,10 +105,14 @@ function renderRooms(rooms) {
 function renderBans(bans) {
   $("bans-empty").hidden = bans.length > 0;
   $("bans").tBodies[0].replaceChildren(...bans.map((b) => {
-    const until = b.until.startsWith("0001-") ? "until restart" : "until " + new Date(b.until).toLocaleString();
+    const until = b.until.startsWith("0001-") ? "no end" : "until " + new Date(b.until).toLocaleString();
+    const notes = [until];
+    if (b.address) notes.push("address " + b.address);
+    if (b.reason) notes.push("“" + b.reason + "”");
+    if (b.by && b.by !== "admin") notes.push("by " + b.by);
     return el("tr", null,
       el("td", { class: "key" }, b.key),
-      el("td", { class: "muted" }, until + (b.address ? " · address " + b.address : "")),
+      el("td", { class: "muted" }, notes.join(" · ")),
       el("td", { class: "actions" },
         el("button", { type: "button", onclick: () => act(() => post("unban", { key: b.key }), "Ban lifted") }, "Lift")));
   }));
@@ -319,17 +327,28 @@ async function refresh() {
   if (polling) return;
   polling = true;
   try {
-    const [st, rooms, bans] = await Promise.all([get("status"), get("rooms"), get("bans")]);
-    renderStatus(st);
-    renderRooms(rooms);
-    renderBans(bans);
-    if (pollCount % SAVED_EVERY === 0 || st.open_reports !== reportsSeen) {
-      reportsSeen = st.open_reports;
-      await refreshReports();
+    // Each section loads on its own: one that fails shows its error and
+    // the rest still load (0.4.0 R1).
+    const [st, rooms, bans] = await Promise.allSettled([get("status"), get("rooms"), get("bans")]);
+    const errors = [];
+    const show = (res, render) => {
+      if (res.status !== "fulfilled") { errors.push(res.reason.message); return; }
+      try { render(res.value); } catch (e) { errors.push(e.message); }
+    };
+    show(st, renderStatus);
+    show(rooms, renderRooms);
+    show(bans, renderBans);
+    const openReports = st.status === "fulfilled" ? st.value.open_reports : reportsSeen;
+    const parts = [];
+    if (pollCount % SAVED_EVERY === 0 || openReports !== reportsSeen) {
+      reportsSeen = openReports;
+      parts.push(refreshReports());
     }
-    if (pollCount++ % SAVED_EVERY === 0) await refreshSaved();
-  } catch (e) {
-    toast(e.message, true);
+    if (pollCount++ % SAVED_EVERY === 0) parts.push(refreshSaved());
+    for (const res of await Promise.allSettled(parts)) {
+      if (res.status !== "fulfilled") errors.push(res.reason.message);
+    }
+    if (errors.length) toast(errors[0], true);
   } finally {
     polling = false;
   }
@@ -344,8 +363,9 @@ $("ban-form").addEventListener("submit", (ev) => {
   ev.preventDefault();
   const key = $("ban-key").value.trim();
   const address = $("ban-address").checked;
-  act(() => post("ban", { key, minutes: Number($("ban-minutes").value), address }), (r) => !address ? "Banned" : r.address ? "Banned, with address " + r.address : "Banned (no address known: they have not joined since wsd started)")
-    .then((ok) => { if (ok) { $("ban-key").value = ""; $("ban-address").checked = false; } });
+  const reason = $("ban-reason").value.trim();
+  act(() => post("ban", { key, minutes: Number($("ban-minutes").value), address, reason }), (r) => !address ? "Banned" : r.address ? "Banned, with address " + r.address : "Banned (no address known: they have not joined since wsd started)")
+    .then((ok) => { if (ok) { $("ban-key").value = ""; $("ban-reason").value = ""; $("ban-address").checked = false; } });
 });
 
 refresh();

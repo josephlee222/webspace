@@ -40,14 +40,17 @@ RUN python3 samples/city/generate.py \
  && rm -rf samples/city/*.glb
 
 FROM --platform=$BUILDPLATFORM golang:1.27.5 AS build
-ARG TARGETOS TARGETARCH VERSION=
+# VERSION (release builds pass it) is reported as is; without it wsd
+# reports the repository's VERSION + "-dev", with SOURCE_COMMIT beside it
+# when the host passes one (Coolify: "Include source commit in build").
+ARG TARGETOS TARGETARCH VERSION= SOURCE_COMMIT=
 WORKDIR /src/server
 COPY VERSION /src/VERSION
 COPY proto/go /src/proto/go
 COPY server/go.mod server/go.sum ./
 RUN go mod download
 COPY server/ .
-RUN v="${VERSION:-$(cat /src/VERSION)}" && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
+RUN c="$(printf %.7s "$SOURCE_COMMIT")" && v="${VERSION:-$(cat /src/VERSION)-dev${c:++$c}}" && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -ldflags "-s -w -X main.version=${v}" -o /out/wsd ./cmd/wsd \
     && mkdir -p /out/data
 
@@ -59,5 +62,9 @@ COPY --from=build --chown=nonroot:nonroot /out/data /data
 COPY --from=city --chown=nonroot:nonroot /out/spaces /spaces
 EXPOSE 8080
 USER nonroot:nonroot
+# GET /healthz: the saved data store opens and every room ticks. The image
+# has no shell or curl, so wsd asks itself.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD ["/usr/local/bin/wsd", "health", "--url", "http://127.0.0.1:8080/healthz"]
 ENTRYPOINT ["/usr/local/bin/wsd"]
 CMD ["serve", "--dir", "/spaces", "--listen", ":8080"]

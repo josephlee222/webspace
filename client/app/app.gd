@@ -34,6 +34,7 @@ var memory_watch: MemoryWatch
 var nav: AppNavigation
 var hud_controller: HudController
 var commands: AppCommands
+var creator: AppCreator  # the space editor: its route, 3D stage and Walk here
 ## Where routed screens go (Router.mount).
 var screens: Control
 ## HUD root inset from notches and rounded corners; all on-screen UI goes here.
@@ -200,12 +201,11 @@ func _build_ui() -> void:
 	tab_strip.attach(tabs)
 	mouse_look = MouseLook.new()
 	add_child(mouse_look)
-	mouse_look.gate = func() -> bool:
-		return (runtime.state == SpaceRuntime.State.READY and not nav.on_start and UiStack.top() == null
-			and not Router.is_open(&"error"))
+	mouse_look.gate = nav.mouse_look_allowed
 	overlay.mode_changed.connect(func(m: DebugMenu.Mode) -> void:
 		if m == DebugMenu.Mode.FULL:
 			mouse_look.release())
+	creator = AppCreator.attach(self)
 	nav.attach()
 	commands.attach()
 	hud_controller.build()

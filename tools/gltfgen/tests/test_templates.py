@@ -6,7 +6,8 @@ from __future__ import annotations
 import json
 import unittest
 
-from templates import NAMES, OUT, build
+import voxiso
+from templates import NAMES, OUT, THUMBS, build, thumbs
 
 
 class TemplatesTest(unittest.TestCase):
@@ -18,6 +19,13 @@ class TemplatesTest(unittest.TestCase):
             self.assertEqual(path.read_bytes(), data, f"{rel} is out of date: run python3 tools/gltfgen/templates.py")
         committed = sorted(p.relative_to(OUT).as_posix() for p in OUT.rglob("*") if p.is_file())
         self.assertEqual(committed, sorted(files))
+
+    def test_template_pictures_are_current(self) -> None:
+        for name, png in thumbs(build()).items():
+            path = THUMBS / f"{name}.png"
+            self.assertTrue(path.exists(), f"{path} is missing: run python3 tools/gltfgen/templates.py")
+            self.assertTrue(voxiso.same_picture(path.read_bytes(), png),
+                            f"{path} is out of date: run python3 tools/gltfgen/templates.py")
 
     def test_templates_follow_the_editor_defaults(self) -> None:
         files = build()

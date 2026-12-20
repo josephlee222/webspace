@@ -1,0 +1,338 @@
+class_name CreatorScreen
+extends Screen
+## The space editor (0.4.0 M23-B, docs/creating.md, mockups "Main" and
+## "PhoneEditor"): the top bar (CreatorTopBar), the tool rail on the left
+## (CreatorRail), the tool's options over the world (CreatorToolBar), the
+## grid height on the right, the colours along the bottom (PaletteBar) and
+## the inspector (CreatorInspector): docked on the right on desktop, in a
+## sheet on a phone. The rest of the screen is the world, drawn by
+## AppCreator's CreatorStage behind this view.
+##
+## Pointer: BuildGestures sorts touches and the left button into tap, turn,
+## pinch, pan and draw. On desktop the right button erases on a click and
+## turns on a drag, the middle button pans, the wheel zooms towards the
+## pointer and Alt+click takes a colour. Keys: CreatorKeys.
+##
+## Args: project (the CreatorProjects id).
+
+const MARGIN_DP := 12.0
+const GAP_DP := 8.0
+const PANEL_DP := 320.0
+const SWATCH_DP := 34.0
+const SHOWN_PHONE := 9
+const SHOWN_DESK := 16
+const SHOWN_MIN := 5
+const SLOP_DP := 10.0
+const PLANE_BUTTON_DP := 40.0
+## The right stick turns this many dp-pixels a second.
+const STICK_TURN_DP := 360.0
+
+var top_bar: CreatorTopBar
+var rail: CreatorRail
+var tool_bar: CreatorToolBar
+var palette: PaletteBar
+var panel: PanelContainer
+var inspector: CreatorInspector
+var inspector_sheet: Sheet
+var problems: CreatorProblems
+var plane_box: PanelContainer
+var plane_label: Label
+var hint: Label
+var box_pill: PanelContainer
+var box_label: Label
+var status: EmptyState
+var gestures := BuildGestures.new()
+var dialogs: CreatorDialogs
+var pointer: CreatorPointer
+var _compact := false
+var _panel_open := true
+var _fitted := []  # what the palette was last fitted to: [width, compact, colours]
+
+
+func make_model() -> ScreenModel:
+	return CreatorModel.new()
+
+
+func build() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	focus_mode = Control.FOCUS_NONE
+	var m: CreatorModel = model
+	dialogs = CreatorDialogs.new(m)
+	top_bar = CreatorTopBar.new()
+	top_bar.back_pressed.connect(func() -> void: Router.back())
+	top_bar.rename_pressed.connect(dialogs.rename)
+	top_bar.undo_pressed.connect(m.undo)
+	top_bar.redo_pressed.connect(m.redo)
+	top_bar.budget_pressed.connect(_open_problems)
+	top_bar.walk_pressed.connect(m.walk_here)
+	rail = CreatorRail.new()
+	rail.tool_picked.connect(m.set_tool)
+	rail.layers_pressed.connect(_toggle_inspector)
+	tool_bar = CreatorToolBar.new()
+	tool_bar.shape_picked.connect(m.set_shape)
+	tool_bar.paint_picked.connect(m.set_paint)
+	tool_bar.erase_pressed.connect(m.toggle_erase)
+	tool_bar.mirror_pressed.connect(m.cycle_mirror)
+	tool_bar.pick_pressed.connect(m.toggle_picking)
+	palette = B.named(PaletteBar.make(SHOWN_DESK, SWATCH_DP, true), "Palette") as PaletteBar
+	palette.picked.connect(m.set_colour)  # PaletteBar indexes are 1-based, like colours
+	palette.more_pressed.connect(_open_inspector)
+	_build_inspector(m)
+	_build_overlays(m)
+	B.add(self, [panel, rail, top_bar, tool_bar, plane_box, hint, box_pill, palette, status, inspector_sheet, problems])
+	gestures.tapped.connect(m.tap)
+	gestures.turned.connect(m.turn)
+	gestures.zoomed.connect(func(steps: float) -> void: m.zoom(steps, pointer.last))
+	gestures.panned.connect(func(px: Vector2) -> void: m.pan(px, size.y))
+	gestures.paint_started.connect(func(at: Vector2) -> void:
+		Haptics.long_press()
+		m.begin(at))
+	gestures.painted.connect(m.drag)
+	gestures.paint_ended.connect(m.end)
+	pointer = CreatorPointer.new(m, gestures)
+	Bind.on(self, model.changed, refresh)
+	Bind.on(self, InputMode.changed, func(_k: int) -> void: _layout())
+	resized.connect(_layout)
+	Ui.scale_changed.connect(func(_s: float) -> void: _layout())
+
+
+func _build_inspector(m: CreatorModel) -> void:
+	inspector = CreatorInspector.new()
+	inspector.layer_picked.connect(m.select_layer)
+	inspector.visible_toggled.connect(m.set_layer_visible)
+	inspector.locked_toggled.connect(func(on: bool) -> void: m.set_layer_locked(m.layer(), on))
+	inspector.collide_toggled.connect(func(on: bool) -> void: m.set_layer_collide(m.layer(), on))
+	inspector.kind_picked.connect(func(k: CreatorPalette.Kind) -> void: m.set_colour_kind(m.colour(), k))
+	inspector.colour_edited.connect(func(c: Color) -> void: m.edit_colour(m.colour(), c))
+	inspector.add_layer_pressed.connect(dialogs.add_layer)
+	inspector.delete_layer_pressed.connect(dialogs.delete_layer)
+	panel = B.named(B.card(B.scroll(B.inset(inspector, &"lg")), &"Page"), "Panel") as PanelContainer
+	inspector_sheet = Sheet.new()
+	inspector_sheet.name = "InspectorSheet"
+	inspector_sheet.title = tr("Layer and colour")
+	inspector_sheet.sheet_fraction = 0.7
+	inspector_sheet.closed.connect(func() -> void: _move_inspector(false))
+	problems = CreatorProblems.new()
+	problems.show_me.connect(m.show_problem)
+
+
+func _build_overlays(m: CreatorModel) -> void:
+	var up := IconButton.make(&"chevron-up", B.shortcut_tip(tr("Raise the grid"), "Page Up"), func() -> void: m.step_plane(1))
+	var down := IconButton.make(&"chevron-down", B.shortcut_tip(tr("Lower the grid"), "Page Down"),
+		func() -> void: m.step_plane(-1))
+	for b: IconButton in [up, down]:
+		b.size_dp = PLANE_BUTTON_DP
+	plane_label = B.data(Text.caption("")) as Label
+	plane_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	plane_box = B.named(B.card(B.vbox(&"Tight", [up, plane_label, down]), &"ScrimChip"), "Plane") as PanelContainer
+	hint = B.named(Text.body(""), "Hint") as Label
+	hint.theme_type_variation = &"OutlinedCaptionLabel"
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box_label = B.data(Text.body("")) as Label
+	var place := B.button(tr("Place"), &"AccentButton", m.commit_box)
+	var cancel := B.button(tr("Cancel"), &"TextButton", func() -> void: m.cancel())
+	box_pill = B.named(B.card(B.hbox(&"", [box_label, cancel, place]), &"ScrimChip"), "BoxPill") as PanelContainer
+	status = EmptyState.make(&"loader-circle", tr("Opening the space…"), "")
+	status.name = "Status"
+
+
+func enter(args: Dictionary) -> void:
+	gestures.slop = Ui.dp(SLOP_DP)
+	pointer.slop = gestures.slop
+	var m: CreatorModel = model
+	var id := String(args.get("project", ""))
+	if id != "" and (id != m.project_id or m.state == CreatorModel.State.CLOSED):
+		m.open(id)
+	refresh()
+	_layout()
+
+
+func leave() -> void:
+	gestures.cancel()
+	for s: Sheet in [inspector_sheet, problems]:
+		if s.is_open():
+			s.close()
+	(model as CreatorModel).close()
+
+
+## Back ends Walk here, or drops a shape being drawn, before it leaves.
+func back() -> bool:
+	var m: CreatorModel = model
+	if m.walking:
+		m.stop_walking()
+		return true
+	return m.cancel()
+
+
+func refresh() -> void:
+	var m: CreatorModel = model
+	top_bar.show_state(m)
+	rail.show_state(m, _inspector_showing())
+	tool_bar.show_state(m)
+	palette.set_colours(m.palette())
+	palette.set_selected(m.colour())
+	if _inspector_showing():
+		inspector.show_state(m)
+	if problems.is_open():
+		problems.show_problems(m.problems)
+	plane_label.text = tr("%s m") % String.num(snappedf(m.plane_height, 0.001))
+	hint.text = m.hint(InputMode.current == InputMode.Kind.TOUCH)
+	hint.visible = hint.text != "" and m.is_ready()
+	box_pill.visible = m.has_pending_box()
+	box_label.text = m.hint(true).get_slice(" · ", 0) if m.has_pending_box() else ""
+	var ready := m.is_ready()
+	status.visible = not ready
+	if m.state == CreatorModel.State.FAILED:
+		status.set_content(&"triangle-alert", tr("Couldn't open the space"), m.error)
+	tool_bar.visible = tool_bar.visible and ready
+	plane_box.visible = ready
+	palette.visible = ready
+	if is_inside_tree():
+		_place()
+
+
+func _inspector_showing() -> bool:
+	return inspector_sheet.is_open() if _compact else _panel_open
+
+
+## Shapes the parts for a phone or desktop and docks the panel; refresh()
+## then places them (their sizes change with the state).
+func _layout() -> void:
+	if not is_inside_tree():
+		return
+	_compact = AppState.compact
+	top_bar.arrange(_compact)
+	rail.arrange(_compact)
+	tool_bar.arrange(_compact)
+	if not _compact and inspector.get_parent() != panel.get_child(0).get_child(0):
+		_move_inspector(false)
+	panel.visible = not _compact and _panel_open
+	_fitted = []
+	refresh()
+
+
+## The world area: what the bars and the docked panel leave.
+func _world() -> Rect2:
+	var top := top_bar.get_combined_minimum_size().y
+	var left := rail.get_combined_minimum_size().x
+	var right := Ui.dp(PANEL_DP) if panel.visible else 0.0
+	return Rect2(left, top, size.x - left - right, size.y - top)
+
+
+## As many swatches as fit across `width` (a narrow phone shows fewer; the
+## rest are behind More). Only when the width or the colours changed.
+func _fit_palette(width: float) -> void:
+	var key := [width, _compact, palette.colours.size()]
+	if key == _fitted:
+		return
+	_fitted = key
+	var n := SHOWN_PHONE if _compact else SHOWN_DESK
+	palette.set_layout(n, SWATCH_DP, not _compact)
+	while n > SHOWN_MIN and palette.get_combined_minimum_size().x > width:
+		n -= 1
+		palette.set_layout(n, SWATCH_DP, not _compact)
+
+
+## Puts the floating parts where they go for their current sizes.
+func _place() -> void:
+	var m := Ui.dp(MARGIN_DP)
+	var gap := Ui.dp(GAP_DP)
+	var world := _world()
+	_fit_palette(world.size.x - 2.0 * m)
+	# Re-anchored each time: a bar whose minimum shrank (phone shape, shorter
+	# title) must shrink back to the screen's width.
+	top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE)
+	rail.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE, Control.PRESET_MODE_MINSIZE)
+	rail.offset_top = world.position.y
+	panel.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	panel.offset_left = -Ui.dp(PANEL_DP) if panel.visible else 0.0
+	panel.offset_top = world.position.y
+	status.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	pointer.view_height = size.y
+	_put(tool_bar, world.position + Vector2(m, m))
+	_put(plane_box, Vector2(world.end.x - m - plane_box.get_combined_minimum_size().x, world.position.y + m))
+	var pal := palette.get_combined_minimum_size()
+	_put(palette, Vector2(world.position.x + (world.size.x - pal.x) * 0.5, world.end.y - m - pal.y))
+	var above := palette.position.y - gap
+	var pill := box_pill.get_combined_minimum_size()
+	_put(box_pill, Vector2(world.position.x + (world.size.x - pill.x) * 0.5, above - pill.y))
+	var h := _wrap(hint, world.size.x - 2.0 * m)
+	_put(hint, Vector2(world.position.x + (world.size.x - h.x) * 0.5, above - h.y))
+
+
+## One line when it fits, else wrapped to `width`; returns the label's size.
+static func _wrap(label: Label, width: float) -> Vector2:
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.custom_minimum_size.x = 0.0
+	if label.get_combined_minimum_size().x <= width:
+		return label.get_combined_minimum_size()
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = width
+	label.size.x = width
+	return Vector2(width, label.get_combined_minimum_size().y)
+
+
+static func _put(c: Control, at: Vector2) -> void:
+	c.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	c.size = c.get_combined_minimum_size()
+	c.position = at.round()
+
+
+## Desktop: shows or hides the docked panel. Phone: opens the sheet.
+func _toggle_inspector() -> void:
+	if _compact:
+		_open_inspector()
+		return
+	_panel_open = not _panel_open
+	_layout()
+
+
+func _open_inspector() -> void:
+	if not _compact:
+		_panel_open = true
+		_layout()
+		return
+	_move_inspector(true)
+	inspector_sheet.open()
+	refresh()
+
+
+## The one inspector moves between the docked panel and the phone's sheet.
+func _move_inspector(to_sheet: bool) -> void:
+	var dock: Control = panel.get_child(0).get_child(0)  # the panel's scroll's inset
+	var target: Control = inspector_sheet.content if to_sheet else dock
+	if inspector.get_parent() != target:
+		inspector.get_parent().remove_child(inspector)
+		target.add_child(inspector)
+
+
+func _open_problems() -> void:
+	problems.show_problems((model as CreatorModel).problems)
+	problems.open()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if pointer.handle(event, get_global_transform_with_canvas()):
+		accept_event()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var m: CreatorModel = model
+	if not is_visible_in_tree() or not m.is_ready():
+		return
+	if CreatorKeys.handle(event, m, pointer.last if pointer.last.x >= 0.0 else size * 0.5):
+		get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	var m: CreatorModel = model
+	m.tick(delta)
+	if not m.is_ready():
+		return
+	gestures.update(Time.get_ticks_msec())
+	if get_viewport().gui_get_focus_owner() is LineEdit:
+		return  # typing a name, not flying
+	m.fly(CreatorKeys.fly_input(), delta)
+	var look := CreatorKeys.look_input()
+	if look != Vector2.ZERO:
+		m.turn(look * Ui.dp(STICK_TURN_DP) * delta)

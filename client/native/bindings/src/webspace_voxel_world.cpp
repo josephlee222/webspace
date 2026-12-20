@@ -144,6 +144,8 @@ void WebspaceVoxelWorld::_bind_methods() {
     godot::ClassDB::bind_method(D_METHOD("get_palette", "layer"), &C::get_palette);
     godot::ClassDB::bind_method(D_METHOD("set_colour", "layer", "colour", "srgb"), &C::set_colour);
     godot::ClassDB::bind_method(D_METHOD("memory"), &C::memory);
+    godot::ClassDB::bind_method(D_METHOD("colour_counts", "layer"), &C::colour_counts);
+    godot::ClassDB::bind_method(D_METHOD("layer_extent", "layer"), &C::layer_extent);
     godot::ClassDB::bind_method(D_METHOD("get_cell", "layer", "cell"), &C::get_cell);
     godot::ClassDB::bind_method(D_METHOD("set_cell", "layer", "cell", "colour", "mode"), &C::set_cell, DEFVAL(0));
     godot::ClassDB::bind_method(D_METHOD("box", "layer", "a", "b", "colour", "mode", "hollow"), &C::box, DEFVAL(0),
@@ -170,6 +172,7 @@ void WebspaceVoxelWorld::_bind_methods() {
     godot::ClassDB::bind_method(D_METHOD("take_dirty"), &C::take_dirty);
     godot::ClassDB::bind_method(D_METHOD("layer_bricks", "layer"), &C::layer_bricks);
     godot::ClassDB::bind_method(D_METHOD("mesh_brick", "layer", "brick", "factor"), &C::mesh_brick, DEFVAL(1));
+    godot::ClassDB::bind_method(D_METHOD("pick", "layers", "origin", "dir", "max_metres"), &C::pick);
     godot::ClassDB::bind_method(D_METHOD("auto_boxes", "layer"), &C::auto_boxes);
 }
 
@@ -308,6 +311,25 @@ int64_t WebspaceVoxelWorld::memory() const {
     size_t total = world_.history_bytes();
     for (const auto& L : world_.layers) total += L.memory();
     return static_cast<int64_t>(total);
+}
+
+godot::PackedInt64Array WebspaceVoxelWorld::colour_counts(int64_t layer) const {
+    std::lock_guard lock(mu_);
+    godot::PackedInt64Array out;
+    out.resize(256);
+    const std::array<int64_t, 256> n = world_.colour_counts(int(layer));
+    for (int i = 0; i < 256; ++i) out.set(i, n[size_t(i)]);
+    return out;
+}
+
+Dictionary WebspaceVoxelWorld::layer_extent(int64_t layer) const {
+    std::lock_guard lock(mu_);
+    Dictionary d;
+    core::Cell lo{}, hi{};
+    if (!valid(layer) || !world_.layers[size_t(layer)].extent(lo, hi)) return d;
+    d["lo"] = Vector3i(lo[0], lo[1], lo[2]);
+    d["hi"] = Vector3i(hi[0], hi[1], hi[2]);
+    return d;
 }
 
 // --- edits ----------------------------------------------------------------------
@@ -496,6 +518,32 @@ Dictionary WebspaceVoxelWorld::mesh_brick(int64_t layer, const Vector3i& brick, 
     d["water"] = canvas_mesh_arrays(m.water);
     d["origin"] = Vector3(float(origin[0] + side * brick.x), float(origin[1] + side * brick.y),
                           float(origin[2] + side * brick.z));
+    return d;
+}
+
+Dictionary WebspaceVoxelWorld::pick(const PackedInt32Array& layers, const Vector3& origin, const Vector3& dir,
+                                    double max_metres) const {
+    std::lock_guard lock(mu_);
+    core::VoxelHit best;
+    int64_t best_layer = -1;
+    for (int64_t i = 0; i < layers.size(); ++i) {
+        const int64_t l = layers[i];
+        if (!valid(l)) continue;
+        const core::VoxelHit h = core::pick_layer(world_.layers[size_t(l)], {origin.x, origin.y, origin.z},
+                                                  {dir.x, dir.y, dir.z}, best.hit ? best.distance : max_metres);
+        if (h.hit && (!best.hit || h.distance < best.distance)) {
+            best = h;
+            best_layer = l;
+        }
+    }
+    Dictionary d;
+    d["hit"] = best.hit;
+    if (best.hit) {
+        d["layer"] = best_layer;
+        d["cell"] = Vector3i(best.cell[0], best.cell[1], best.cell[2]);
+        d["normal"] = Vector3i(best.normal[0], best.normal[1], best.normal[2]);
+        d["distance"] = best.distance;
+    }
     return d;
 }
 

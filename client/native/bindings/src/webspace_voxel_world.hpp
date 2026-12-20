@@ -28,6 +28,7 @@
 #include <godot_cpp/variant/packed_color_array.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
+#include <godot_cpp/variant/packed_int64_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/variant.hpp>
 #include <godot_cpp/variant/vector3.hpp>
@@ -70,6 +71,10 @@ public:
     godot::PackedColorArray get_palette(int64_t layer) const;  // 255 sRGB colours, colour 1 first
     void set_colour(int64_t layer, int64_t colour, const godot::Color& srgb);
     int64_t memory() const;
+    // Cubes of each colour (256 entries, index 0 unused).
+    godot::PackedInt64Array colour_counts(int64_t layer) const;
+    // {lo: Vector3i, hi: Vector3i} round the layer's cubes; {} when none.
+    godot::Dictionary layer_extent(int64_t layer) const;
 
     // Cells and edits.
     int64_t get_cell(int64_t layer, const godot::Vector3i& cell) const;
@@ -103,6 +108,10 @@ public:
     // (bx, by, bz) per brick of a layer (its first meshing).
     godot::PackedInt32Array layer_bricks(int64_t layer) const;
     godot::Dictionary mesh_brick(int64_t layer, const godot::Vector3i& brick, int64_t factor) const;
+    // The nearest cube a ray (metres in the space) meets among `layers`:
+    // {hit, layer, cell: Vector3i, normal: Vector3i, distance (metres)}.
+    godot::Dictionary pick(const godot::PackedInt32Array& layers, const godot::Vector3& origin,
+                           const godot::Vector3& dir, double max_metres) const;
     // (centre x, y, z, size x, y, z) per box, metres in the space.
     godot::PackedFloat32Array auto_boxes(int64_t layer) const;
 

@@ -1,16 +1,17 @@
 class_name StartScreen
 extends Screen
 ## The page shown at launch and from Home (plan M6.10; a Screen since S3):
-## an address field, Continue, its server's spaces (ServerSpacesRow, R.29),
-## Bookmarks, Recent (the last 12) and the offline sample. Also the new-tab
-## page. On first launch a WelcomeCard asks for a name and an avatar.
+## an address field, then Places (Continue, its server's spaces
+## (ServerSpacesRow, R.29), Bookmarks, Recent (the last 12) and the offline
+## sample) or Create (My spaces and New space, CreateSection, 0.4.0 M23.6).
+## Also the new-tab page. On first launch a WelcomeCard asks for a name and
+## an avatar.
 ##
 ## It only asks to open things (StartModel's signals); main opens them and
 ## turns the 3D world off meanwhile. Route "start" sits in the HUD layer and
 ## is not closable: Back from here leaves the app.
 
-## Bookmark dot, recent card pictures and the sample button, dp.
-const DOT_DP := 32.0
+## Recent card pictures and the sample button, dp.
 const PICTURE_DP := 104.0
 const PICTURE_COMPACT_DP := 94.0
 const SAMPLE_DP := 56.0
@@ -43,6 +44,10 @@ var _continue_row: BoxContainer
 var _continue_address := ""
 var sample_button: Button
 var server_row: ServerSpacesRow
+## Places or Create (0.4.0 M23.6), and the Create section.
+var section_switch: SegmentedControl
+var create: CreateSection
+var _places_parts: Array[Control] = []
 ## First launch: a name and an avatar (v0.3 M15.14).
 var welcome: WelcomeCard
 ## The open card menu (a popover or action sheet), if any.
@@ -91,12 +96,19 @@ func build() -> void:
 	_build_continue()
 	welcome = WelcomeCard.new(model)
 	server_row = ServerSpacesRow.new(model.open, model.open_spaces)
-	_column = B.vbox(&"", [head, welcome, address, continue_card, server_row, bookmarks_box, recent_box, sample_button])
+	section_switch = B.named(SegmentedControl.make([tr("Places"), tr("Create")]), "Section") as SegmentedControl
+	section_switch.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # shrunk, it would stack its two options
+	section_switch.selected.connect(func(i: int) -> void: model.set_section(i as StartModel.Section))
+	create = CreateSection.new(model)
+	_places_parts = [continue_card, server_row, bookmarks_box, recent_box, sample_button]
+	_column = B.vbox(&"", [head, welcome, address, section_switch, continue_card, server_row, bookmarks_box, recent_box,
+		sample_button, create])
 	# One centred column, as wide as a page gets (D1), padded top and bottom.
 	_inset = B.inset(B.column(_column, &"page"), [&"p40", &"none"])
 	page = B.named(B.card(B.scroll(_inset), &"Page"), "Page")
 	add_child(page)
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	create.attach_sheet(self)
 	suggest = SuggestList.new()
 	add_child(suggest)
 	suggest.attach(address.edit, model.suggest)
@@ -176,13 +188,29 @@ func refresh() -> void:
 	var marks: Array = model.bookmarks()
 	bookmarks_box.visible = not marks.is_empty()
 	for b: Dictionary in marks:
-		bookmarks_flow.add_child(_bookmark_chip(b))
+		bookmarks_flow.add_child(StartCards.bookmark(b, model, _open_menu))
 	var recent: Array = model.recent()
 	recent_empty.visible = recent.is_empty()
 	for e: Dictionary in recent:
-		recent_grid.add_child(_recent_card(e))
+		recent_grid.add_child(StartCards.recent(e, model, _open_menu, PICTURE_COMPACT_DP if Ui.is_compact(get_viewport()) else PICTURE_DP))
 	_fill_continue(recent[0] if not recent.is_empty() else {})
 	server_row.show_for(model.server_origin(), recent_grid.columns, Ui.is_compact(get_viewport()))
+	_show_section()
+
+
+## Places or Create: the other's parts hide (their own rules still decide
+## whether a Places part shows at all).
+func _show_section() -> void:
+	var making: bool = model.section == StartModel.Section.CREATE
+	section_switch.index = model.section
+	create.visible = making
+	if making:
+		create.render()
+		for c in _places_parts:
+			c.visible = false
+	else:  # Recent and the sample always show on Places; the rest decided above
+		_places_parts[3].visible = true
+		sample_button.visible = true
 
 
 func _fill_continue(e: Dictionary) -> void:
@@ -207,60 +235,6 @@ func appear() -> void:
 
 func focus_address() -> void:
 	address.edit.grab_focus()
-
-
-func _bookmark_chip(b: Dictionary) -> Card:
-	var chip := B.data(Card.new()) as Card  # bookmark title and address: data
-	chip.theme_type_variation = &"ChipCard"
-	chip.tooltip_text = b.address
-	# A round dot in the space's colour with a star (one rounded draw).
-	var dot := B.named(Thumbnail.make(b.tint, DOT_DP * 0.5), "Dot") as Thumbnail
-	dot.fallback_icon = &"star"
-	dot.fallback_icon_dp = 15.0
-	dot.custom_minimum_size = Vector2(Ui.dp(DOT_DP), Ui.dp(DOT_DP))
-	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var l := Text.body(b.title)
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var row := B.hbox(&"", [dot, l])
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	chip.add_child(row)
-	var target: String = b.address
-	chip.pressed.connect(model.open.bind(target))
-	chip.long_pressed.connect(func() -> void:
-		_open_menu(chip, {bookmark = true, address = target, title = l.text, host = b.host, tint = b.tint}))
-	return chip
-
-
-## A recent card from a StartModel.card() row.
-func _recent_card(e: Dictionary) -> Card:
-	var card := B.data(Card.new()) as Card  # title, address, when: data
-	card.tooltip_text = e.address
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# The picture on top of the card, in the space's colour until it
-	# decodes (on a worker thread), with a pulsing placeholder meanwhile.
-	var picture := B.named(Thumbnail.make(e.tint), "Picture") as Thumbnail
-	picture.top_only = true
-	picture.initial = e.title  # a cover until (or unless) a picture arrives
-	picture.custom_minimum_size.y = Ui.dp(PICTURE_COMPACT_DP if Ui.is_compact(get_viewport()) else PICTURE_DP)
-	picture.loading = e.thumbnail != ""
-	model.load_thumbnail(e.thumbnail, picture.loaded)  # a method: dropped once the card is freed
-	var title := Text.line(e.title)
-	# The host may be cut with "…"; the time keeps its own place (review M5).
-	var when := B.named(Text.caption(e.when), "When")
-	var host := B.expand(Text.line(e.subtitle, &"CaptionLabel"))
-	var text := B.pad(&"Pad12", B.vbox(&"Tight", [title, B.hbox(&"", [host, when])]))
-	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := B.vbox(&"Flush", [picture, text])
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(box)
-	var target: String = e.address
-	card.pressed.connect(func() -> void:
-		Motion.hero_from(picture)  # the picture grows into the loading card
-		model.open(target))
-	card.long_pressed.connect(func() -> void:
-		_open_menu(card, {bookmark = false, address = target, title = title.text, host = e.subtitle,
-			picture = picture.texture, tint = e.tint}))
-	return card
 
 
 ## The card menu: Open, then Rename and Remove for bookmarks or Remove for

@@ -63,6 +63,11 @@ msgid_plural "%d people here now"
 msgstr[0] ""
 msgstr[1] ""
 
+#: screens/creator/creator_top_bar.gd:124
+#, c-format
+msgid "%d problems to fix"
+msgstr ""
+
 #: ui/kit/data_table.gd:81
 #, c-format
 msgid "%d rows"
@@ -80,6 +85,21 @@ msgstr[1] ""
 msgid "%s Did you mean %s?"
 msgstr ""
 
+#: screens/creator/creator_inspector.gd:108
+#, c-format
+msgid "%s cubes"
+msgstr ""
+
+#: screens/creator/creator_dialogs.gd:30 screens/creator/creator_inspector.gd:96 screens/creator/creator_screen.gd:178
+#, c-format
+msgid "%s m"
+msgstr ""
+
+#: screens/creator/creator_inspector.gd:123
+#, c-format
+msgid "%s m · %s cubes"
+msgstr ""
+
 #: screens/download/download_model.gd:27
 #, c-format
 msgid "%s needs up to %s. Wi-Fi saves your data plan."
@@ -88,6 +108,11 @@ msgstr ""
 #: screens/avatar_import/avatar_import_model.gd:20
 #, c-format
 msgid "%s of %s"
+msgstr ""
+
+#: screens/creator/creator_model.gd:765
+#, c-format
+msgid "%s of %s triangles"
 msgstr ""
 
 #: screens/settings/identity_card.gd:73
@@ -114,6 +139,10 @@ msgstr ""
 msgid "24 words to write on paper"
 msgstr ""
 
+#: screens/start/start_model.gd:200
+msgid "32 m of grass"
+msgstr ""
+
 #: screens/identity/identity_steps.gd:45
 msgid "A .wsid file and its password"
 msgstr ""
@@ -124,6 +153,10 @@ msgstr ""
 
 #: hud/space_model.gd:113
 msgid "A file on this device"
+msgstr ""
+
+#: screens/start/start_model.gd:200
+msgid "A pond, a stage and a tree"
 msgstr ""
 
 #: app/settings_schema.gd:56
@@ -142,12 +175,25 @@ msgstr ""
 msgid "About this avatar"
 msgstr ""
 
-#: screens/address/address_screen.gd:55 screens/site/site_screen.gd:71 screens/site/site_screen.gd:74 screens/start/start_screen.gd:70
+#: screens/creator/creator_tool_bar.gd:94
+#, c-format
+msgid "Across %s"
+msgstr ""
+
+#: screens/creator/creator_dialogs.gd:27 screens/creator/creator_inspector.gd:57
+msgid "Add a layer"
+msgstr ""
+
+#: screens/address/address_screen.gd:55 screens/site/site_screen.gd:71 screens/site/site_screen.gd:74 screens/start/start_screen.gd:75
 msgid "Address"
 msgstr ""
 
 #: screens/site/site_screen.gd:97
 msgid "Address copied"
+msgstr ""
+
+#: screens/creator/creator_problems.gd:22
+msgid "All good"
 msgstr ""
 
 #: app/settings_schema.gd:61
@@ -163,7 +209,7 @@ msgstr ""
 msgid "Also used for %s"
 msgstr ""
 
-#: app/commands.gd:64 screens/build/build_keys.gd:27 input/input_remap.gd:220
+#: app/commands.gd:64 screens/build/build_keys.gd:27 input/input_remap.gd:244
 msgid "Alt"
 msgstr ""
 
@@ -223,7 +269,7 @@ msgstr ""
 msgid "Avatars need a humanoid skeleton to walk and wave. Export the model with its armature."
 msgstr ""
 
-#: input/input_remap.gd:205
+#: input/input_remap.gd:229
 #, c-format
 msgid "Axis %d"
 msgstr ""
@@ -238,6 +284,14 @@ msgstr ""
 
 #: app/commands.gd:13 screens/settings/settings_screen.gd:213 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:38
 msgid "Back"
+msgstr ""
+
+#: screens/creator/creator_top_bar.gd:38
+msgid "Back to my spaces"
+msgstr ""
+
+#: app/app_creator.gd:70
+msgid "Back to the editor"
 msgstr ""
 
 #: screens/build/build_keys.gd:34
@@ -281,6 +335,10 @@ msgstr ""
 msgid "Blocked"
 msgstr ""
 
+#: screens/creator/creator_rail.gd:24 screens/creator/creator_rail.gd:25 screens/creator/creator_rail.gd:25
+msgid "Blocks"
+msgstr ""
+
 #: screens/avatar_import/avatar_import_model.gd:16
 msgid "Bones"
 msgstr ""
@@ -293,7 +351,7 @@ msgstr ""
 msgid "Bookmark added"
 msgstr ""
 
-#: screens/start/start_screen.gd:292 hud/browser_shell.gd:122
+#: screens/start/start_screen.gd:266 hud/browser_shell.gd:122
 msgid "Bookmark removed"
 msgstr ""
 
@@ -301,12 +359,26 @@ msgstr ""
 msgid "Bookmark this space"
 msgstr ""
 
-#: screens/start/start_screen.gd:76
+#: screens/start/start_screen.gd:81
 msgid "Bookmarks"
 msgstr ""
 
-#: screens/error/error_screen.gd:74 hud/panes/pane_layout.gd:176
+#: screens/creator/creator_tool_bar.gd:18 screens/error/error_screen.gd:74 hud/panes/pane_layout.gd:176
 msgid "Box"
+msgstr ""
+
+#: screens/creator/creator_model.gd:787
+#, c-format
+msgid "Box: %d × %d × %d cubes · drag the round handles · tap Place"
+msgstr ""
+
+#: screens/creator/creator_model.gd:796
+#, c-format
+msgid "Box: %s corner to corner"
+msgstr ""
+
+#: screens/creator/creator_inspector.gd:80
+msgid "Brightness"
 msgstr ""
 
 #: screens/identity/identity_steps.gd:43
@@ -317,11 +389,15 @@ msgstr ""
 msgid "Browsing"
 msgstr ""
 
+#: screens/creator/creator_tool_bar.gd:51 screens/creator/creator_tool_bar.gd:52 screens/creator/creator_tool_bar.gd:52
+msgid "Brush"
+msgstr ""
+
 #: screens/build/build_model.gd:66
 msgid "Build"
 msgstr ""
 
-#: input/input_remap.gd:36
+#: input/input_remap.gd:44
 msgid "Building"
 msgstr ""
 
@@ -333,7 +409,7 @@ msgstr ""
 msgid "Can't reach the server"
 msgstr ""
 
-#: screens/start/start_screen.gd:302 hud/chat/person_card.gd:187 ui/kit/dialog.gd:45
+#: screens/creator/creator_dialogs.gd:17 screens/creator/creator_screen.gd:133 screens/start/create_section.gd:106 screens/start/start_screen.gd:276
 msgid "Cancel"
 msgstr ""
 
@@ -355,7 +431,7 @@ msgstr ""
 msgid "Change them in Settings › Controls › Building"
 msgstr ""
 
-#: app/settings_schema.gd:60 app/settings_schema.gd:62 hud/chat/chat_history.gd:33 input/input_remap.gd:48
+#: app/settings_schema.gd:60 app/settings_schema.gd:62 hud/chat/chat_history.gd:33 input/input_remap.gd:57
 msgid "Chat"
 msgstr ""
 
@@ -381,6 +457,10 @@ msgstr ""
 
 #: screens/error/error_model.gd:132
 msgid "Checking…"
+msgstr ""
+
+#: screens/creator/creator_problems.gd:18
+msgid "Checks"
 msgstr ""
 
 #: app/app_emotes.gd:23
@@ -427,12 +507,24 @@ msgstr ""
 msgid "Click"
 msgstr ""
 
+#: screens/creator/creator_model.gd:792
+msgid "Click or drag over cubes to paint them"
+msgstr ""
+
 #: app/settings_schema.gd:81
 msgid "Click the space to steer with the mouse. Esc gives the pointer back."
 msgstr ""
 
 #: app/settings_schema.gd:81
 msgid "Click to look"
+msgstr ""
+
+#: screens/creator/creator_model.gd:808
+msgid "Click to place · drag to paint · right-click removes"
+msgstr ""
+
+#: screens/creator/creator_model.gd:806
+msgid "Click to remove · drag to remove more"
 msgstr ""
 
 #: screens/shortcuts/shortcuts_model.gd:21
@@ -465,13 +557,21 @@ msgstr ""
 msgid "Clouds drift across the sky (not on Low quality)"
 msgstr ""
 
-#: app/commands.gd:62 input/input_remap.gd:216
+#: app/commands.gd:62 input/input_remap.gd:240
 msgid "Cmd"
 msgstr ""
 
-#: ui/kit/palette_bar.gd:95 ui/kit/palette_sheet.gd:35
+#: screens/creator/creator_inspector.gd:79 screens/creator/creator_inspector.gd:86
+msgid "Colour"
+msgstr ""
+
+#: screens/creator/creator_inspector.gd:105 ui/kit/palette_bar.gd:95 ui/kit/palette_sheet.gd:35
 #, c-format
 msgid "Colour %d"
+msgstr ""
+
+#: screens/creator/creator_inspector.gd:68
+msgid "Colour in use"
 msgstr ""
 
 #: screens/build/build_keys.gd:28 ui/kit/palette_sheet.gd:20
@@ -499,11 +599,11 @@ msgstr ""
 msgid "Connection lost · reconnecting…"
 msgstr ""
 
-#: screens/start/start_screen.gd:338
+#: screens/start/start_screen.gd:312
 msgid "Continue"
 msgstr ""
 
-#: screens/start/start_screen.gd:121 screens/start/start_screen.gd:338
+#: screens/start/start_screen.gd:133 screens/start/start_screen.gd:312
 msgid "Continue where you left off"
 msgstr ""
 
@@ -531,6 +631,14 @@ msgstr ""
 msgid "Couldn't build the space"
 msgstr ""
 
+#: screens/start/start_model.gd:232
+msgid "Couldn't make the space: is the device's storage full?"
+msgstr ""
+
+#: screens/creator/creator_screen.gd:186
+msgid "Couldn't open the space"
+msgstr ""
+
 #: app/error_catalog.gd:178
 msgid "Couldn't open this space"
 msgstr ""
@@ -539,19 +647,43 @@ msgstr ""
 msgid "Couldn't reach the server. Try again."
 msgstr ""
 
+#: screens/creator/creator_model.gd:757
+msgid "Couldn't save"
+msgstr ""
+
 #: app/settings_schema.gd:124 app/settings_schema.gd:126
 msgid "Crash reports"
 msgstr ""
 
-#: app/commands.gd:62 input/input_remap.gd:216 input/input_remap.gd:218
+#: screens/start/start_screen.gd:99
+msgid "Create"
+msgstr ""
+
+#: screens/start/new_space_sheet.gd:32
+msgid "Create and open the editor"
+msgstr ""
+
+#: input/input_remap.gd:45
+msgid "Creating"
+msgstr ""
+
+#: screens/start/start_model.gd:217
+msgid "Creator new space"
+msgstr ""
+
+#: app/commands.gd:62 input/input_remap.gd:240 input/input_remap.gd:242
 msgid "Ctrl"
+msgstr ""
+
+#: screens/creator/creator_inspector.gd:52
+msgid "Cube size"
 msgstr ""
 
 #: ui/tokens.gd:16
 msgid "Dark"
 msgstr ""
 
-#: input/input_remap.gd:50
+#: input/input_remap.gd:59
 msgid "Debug info"
 msgstr ""
 
@@ -559,12 +691,21 @@ msgstr ""
 msgid "Dec"
 msgstr ""
 
-#: screens/avatar_import/avatar_import_screen.gd:84 screens/avatar_import/avatar_import_screen.gd:120
+#: screens/avatar_import/avatar_import_screen.gd:84 screens/avatar_import/avatar_import_screen.gd:120 screens/creator/creator_dialogs.gd:46 screens/start/create_section.gd:87
 msgid "Delete"
+msgstr ""
+
+#: screens/creator/creator_dialogs.gd:45 screens/start/create_section.gd:115
+#, c-format
+msgid "Delete %s?"
 msgstr ""
 
 #: screens/avatar_import/avatar_import_screen.gd:118
 msgid "Delete this avatar?"
+msgstr ""
+
+#: screens/creator/creator_inspector.gd:60
+msgid "Delete this layer"
 msgstr ""
 
 #: screens/avatar_import/avatar_import_screen.gd:88 screens/error/error_screen.gd:61
@@ -595,7 +736,7 @@ msgstr ""
 msgid "Done"
 msgstr ""
 
-#: input/input_remap.gd:244
+#: input/input_remap.gd:268
 msgid "Down"
 msgstr ""
 
@@ -648,8 +789,12 @@ msgstr ""
 msgid "Emotes (G, hold for more)"
 msgstr ""
 
-#: input/input_remap.gd:46
+#: input/input_remap.gd:55
 msgid "Emotes (hold for more)"
+msgstr ""
+
+#: screens/start/start_model.gd:200
+msgid "Empty lawn"
 msgstr ""
 
 #: screens/identity/identity_steps.gd:17
@@ -664,8 +809,16 @@ msgstr ""
 msgid "Erase"
 msgstr ""
 
-#: input/input_remap.gd:55
+#: input/input_remap.gd:64
 msgid "Erase a block"
+msgstr ""
+
+#: screens/creator/creator_tool_bar.gd:55 screens/creator/creator_tool_bar.gd:56
+msgid "Eraser"
+msgstr ""
+
+#: input/input_remap.gd:74
+msgid "Eraser on or off"
 msgstr ""
 
 #: screens/build/build_keys.gd:34 screens/settings/settings_screen.gd:213 hud/space_toolbar.gd:63 ui/kit/page_stack.gd:85
@@ -688,6 +841,15 @@ msgstr ""
 msgid "Explore alone"
 msgstr ""
 
+#: screens/creator/creator_tool_bar.gd:22
+msgid "Extrude"
+msgstr ""
+
+#: screens/creator/creator_model.gd:804
+#, c-format
+msgid "Extrude: %s a face out or in"
+msgstr ""
+
 #: app/settings_schema.gd:121
 msgid "F3 or a three-finger tap cycles the debug panel: network, space and tools tabs."
 msgstr ""
@@ -708,6 +870,18 @@ msgstr ""
 msgid "File size"
 msgstr ""
 
+#: screens/creator/creator_tool_bar.gd:21
+msgid "Fill"
+msgstr ""
+
+#: screens/creator/creator_model.gd:802
+msgid "Fill: click a flat area"
+msgstr ""
+
+#: screens/creator/creator_model.gd:802
+msgid "Fill: tap a flat area"
+msgstr ""
+
 #: hud/space_model.gd:151
 msgid "Finding space…"
 msgstr ""
@@ -722,6 +896,18 @@ msgstr ""
 
 #: ui/kit/banner.gd:116
 msgid "Flat"
+msgstr ""
+
+#: input/input_remap.gd:80
+msgid "Fly down"
+msgstr ""
+
+#: input/input_remap.gd:79
+msgid "Fly up"
+msgstr ""
+
+#: screens/creator/creator_dialogs.gd:28
+msgid "For example trees"
 msgstr ""
 
 #: screens/settings/identity_card.gd:93 screens/settings/identity_card.gd:119
@@ -750,6 +936,10 @@ msgstr ""
 msgid "Frame rate"
 msgstr ""
 
+#: input/input_remap.gd:83
+msgid "Frame the space"
+msgstr ""
+
 #: app/places.gd:288
 msgid "Fri"
 msgstr ""
@@ -775,8 +965,20 @@ msgstr ""
 msgid "GDExtension bindings"
 msgstr ""
 
+#: screens/start/start_model.gd:200
+msgid "Garden"
+msgstr ""
+
 #: app/error_catalog.gd:20
 msgid "Get the update"
+msgstr ""
+
+#: screens/creator/creator_inspector.gd:73
+msgid "Glow"
+msgstr ""
+
+#: screens/creator/creator_inspector.gd:76
+msgid "Glow cubes light up at night; water is see-through and people wade through it."
 msgstr ""
 
 #: hud/portal_model.gd:167
@@ -795,7 +997,7 @@ msgstr ""
 msgid "Go now (Enter)"
 msgstr ""
 
-#: screens/address/address_screen.gd:51 screens/start/start_screen.gd:68
+#: screens/address/address_screen.gd:51 screens/start/start_screen.gd:73
 msgid "Go to address"
 msgstr ""
 
@@ -828,6 +1030,10 @@ msgstr ""
 msgid "Harassment or bullying"
 msgstr ""
 
+#: screens/creator/creator_inspector.gd:127
+msgid "Hide"
+msgstr ""
+
 #: screens/build/build_keys.gd:21
 msgid "Hide keys"
 msgstr ""
@@ -854,6 +1060,10 @@ msgstr ""
 
 #: screens/address/address_model.gd:18
 msgid "Home"
+msgstr ""
+
+#: screens/creator/creator_inspector.gd:78
+msgid "Hue"
 msgstr ""
 
 #: screens/identity/identity_steps.gd:26
@@ -884,11 +1094,15 @@ msgstr ""
 msgid "Inappropriate name, avatar or chat"
 msgstr ""
 
+#: screens/start/start_model.gd:201
+msgid "Indoor room"
+msgstr ""
+
 #: screens/settings/setting_rows.gd:38
 msgid "Instant"
 msgstr ""
 
-#: hud/logic/interact_hud.gd:52 input/input_remap.gd:45
+#: hud/logic/interact_hud.gd:52 input/input_remap.gd:54
 msgid "Interact"
 msgstr ""
 
@@ -898,6 +1112,14 @@ msgstr ""
 
 #: app/settings_schema.gd:76
 msgid "Invert look"
+msgstr ""
+
+#: screens/start/start_model.gd:201
+msgid "Island"
+msgstr ""
+
+#: screens/start/create_section.gd:116
+msgid "It goes from this device. A copy published to a server stays there."
 msgstr ""
 
 #: screens/avatar_import/avatar_import_screen.gd:119
@@ -910,6 +1132,11 @@ msgstr ""
 
 #: app/error_catalog.gd:71
 msgid "It needs more storage than this device allows for spaces. Free some space, or raise the limit in Settings > Storage."
+msgstr ""
+
+#: screens/creator/creator_dialogs.gd:45
+#, c-format
+msgid "Its %s cubes go too, and Undo can't bring them back."
 msgstr ""
 
 #: app/error_catalog.gd:80
@@ -943,7 +1170,7 @@ msgstr[1] ""
 msgid "Jul"
 msgstr ""
 
-#: app/hud_controller.gd:55 input/input_remap.gd:44
+#: app/hud_controller.gd:55 input/input_remap.gd:53
 msgid "Jump"
 msgstr ""
 
@@ -1000,6 +1227,18 @@ msgstr ""
 msgid "Last space"
 msgstr ""
 
+#: screens/creator/creator_inspector.gd:52
+msgid "Layer"
+msgstr ""
+
+#: screens/creator/creator_screen.gd:112
+msgid "Layer and colour"
+msgstr ""
+
+#: screens/creator/creator_inspector.gd:63 screens/creator/creator_rail.gd:28 screens/creator/creator_rail.gd:28 screens/creator/creator_rail.gd:28
+msgid "Layers"
+msgstr ""
+
 #: app/error_catalog.gd:27
 msgid "Leave"
 msgstr ""
@@ -1008,27 +1247,27 @@ msgstr ""
 msgid "Leave to start page"
 msgstr ""
 
-#: input/input_remap.gd:244
+#: input/input_remap.gd:268
 msgid "Left"
 msgstr ""
 
-#: input/input_remap.gd:196
+#: input/input_remap.gd:220
 msgid "Left stick down"
 msgstr ""
 
-#: input/input_remap.gd:194
+#: input/input_remap.gd:218
 msgid "Left stick left"
 msgstr ""
 
-#: input/input_remap.gd:194
+#: input/input_remap.gd:218
 msgid "Left stick right"
 msgstr ""
 
-#: input/input_remap.gd:196
+#: input/input_remap.gd:220
 msgid "Left stick up"
 msgstr ""
 
-#: input/input_remap.gd:202
+#: input/input_remap.gd:226
 msgid "Left trigger"
 msgstr ""
 
@@ -1044,8 +1283,13 @@ msgstr ""
 msgid "Light ticks on presses, portals and when someone says your name"
 msgstr ""
 
-#: hud/panes/pane_layout.gd:183
+#: screens/creator/creator_tool_bar.gd:19 hud/panes/pane_layout.gd:183
 msgid "Line"
+msgstr ""
+
+#: screens/creator/creator_model.gd:798
+#, c-format
+msgid "Line: %s from end to end"
 msgstr ""
 
 #: app/app_commands.gd:40 app/app_commands.gd:124
@@ -1060,11 +1304,15 @@ msgstr ""
 msgid "Loading…"
 msgstr ""
 
+#: screens/creator/creator_inspector.gd:50
+msgid "Locked"
+msgstr ""
+
 #: screens/shortcuts/shortcuts_model.gd:21
 msgid "Look"
 msgstr ""
 
-#: input/input_remap.gd:51
+#: input/input_remap.gd:60
 msgid "Look (hold)"
 msgstr ""
 
@@ -1084,6 +1332,10 @@ msgstr ""
 msgid "Low"
 msgstr ""
 
+#: screens/creator/creator_screen.gd:121 input/input_remap.gd:82
+msgid "Lower the grid"
+msgstr ""
+
 #: screens/settings/licences.gd:17
 msgid "Lucide icons (only the ones used)"
 msgstr ""
@@ -1091,6 +1343,10 @@ msgstr ""
 #: screens/settings/identity_card.gd:74
 #, c-format
 msgid "Made %s"
+msgstr ""
+
+#: screens/start/create_section.gd:28
+msgid "Make your first space"
 msgstr ""
 
 #: app/places.gd:254
@@ -1117,11 +1373,11 @@ msgstr ""
 msgid "Mentions only"
 msgstr ""
 
-#: hud/space_toolbar.gd:63 input/input_remap.gd:49
+#: hud/space_toolbar.gd:63 input/input_remap.gd:58
 msgid "Menu"
 msgstr ""
 
-#: input/input_remap.gd:175
+#: input/input_remap.gd:199
 msgid "Middle mouse"
 msgstr ""
 
@@ -1129,7 +1385,7 @@ msgstr ""
 msgid "Middle-drag"
 msgstr ""
 
-#: screens/build/build_tools.gd:30 screens/build/build_tools.gd:30 input/input_remap.gd:57
+#: screens/build/build_tools.gd:30 screens/build/build_tools.gd:30 screens/creator/creator_tool_bar.gd:57 screens/creator/creator_tool_bar.gd:58
 msgid "Mirror"
 msgstr ""
 
@@ -1161,7 +1417,12 @@ msgstr ""
 msgid "More colours"
 msgstr ""
 
-#: input/input_remap.gd:180
+#: screens/start/create_section.gd:76
+#, c-format
+msgid "More for %s"
+msgstr ""
+
+#: input/input_remap.gd:204
 #, c-format
 msgid "Mouse %d"
 msgstr ""
@@ -1170,7 +1431,7 @@ msgstr ""
 msgid "Mouse wheel"
 msgstr ""
 
-#: input/input_remap.gd:41
+#: input/input_remap.gd:50
 msgid "Move back"
 msgstr ""
 
@@ -1178,15 +1439,15 @@ msgstr ""
 msgid "Move closer"
 msgstr ""
 
-#: input/input_remap.gd:40
+#: input/input_remap.gd:49
 msgid "Move forward"
 msgstr ""
 
-#: input/input_remap.gd:42
+#: input/input_remap.gd:51
 msgid "Move left"
 msgstr ""
 
-#: input/input_remap.gd:43
+#: input/input_remap.gd:52
 msgid "Move right"
 msgstr ""
 
@@ -1222,6 +1483,14 @@ msgstr ""
 msgid "Muted in this space: their messages no longer reach anyone."
 msgstr ""
 
+#: screens/start/new_space_sheet.gd:30 screens/start/start_model.gd:215
+msgid "My space"
+msgstr ""
+
+#: screens/start/create_section.gd:25
+msgid "My spaces"
+msgstr ""
+
 #: hud/panes/pane_sheet.gd:52
 msgid "NPC"
 msgstr ""
@@ -1230,7 +1499,7 @@ msgstr ""
 msgid "NPC lines in chat"
 msgstr ""
 
-#: screens/avatar_import/avatar_import_screen.gd:69 screens/start/start_screen.gd:301
+#: screens/avatar_import/avatar_import_screen.gd:69 screens/creator/creator_dialogs.gd:28 screens/start/start_screen.gd:275
 msgid "Name"
 msgstr ""
 
@@ -1242,11 +1511,15 @@ msgstr ""
 msgid "New"
 msgstr ""
 
+#: screens/start/create_section.gd:22 screens/start/create_section.gd:29 screens/start/new_space_sheet.gd:23
+msgid "New space"
+msgstr ""
+
 #: app/commands.gd:26 app/tabs.gd:23 app/tabs.gd:131 hud/tab_strip.gd:61
 msgid "New tab"
 msgstr ""
 
-#: input/input_remap.gd:60
+#: input/input_remap.gd:69 input/input_remap.gd:84
 msgid "Next colour"
 msgstr ""
 
@@ -1274,7 +1547,7 @@ msgstr ""
 msgid "No spaces to show"
 msgstr ""
 
-#: screens/start/start_screen.gd:79
+#: screens/start/start_screen.gd:84
 msgid "No spaces yet"
 msgstr ""
 
@@ -1294,12 +1567,20 @@ msgstr ""
 msgid "Not rated"
 msgstr ""
 
+#: screens/creator/creator_model.gd:755
+msgid "Not saved yet"
+msgstr ""
+
 #: app/error_catalog.gd:44 hud/portal_model.gd:151
 msgid "Not secure"
 msgstr ""
 
 #: screens/history/history_screen.gd:96
 msgid "Nothing found"
+msgstr ""
+
+#: screens/creator/creator_problems.gd:22
+msgid "Nothing here would stop the space from being published."
 msgstr ""
 
 #: screens/history/history_screen.gd:96
@@ -1327,7 +1608,7 @@ msgstr ""
 msgid "Oct"
 msgstr ""
 
-#: app/settings_schema.gd:58 app/settings_schema.gd:61 screens/build/build_tools.gd:58 screens/settings/setting_rows.gd:36
+#: app/settings_schema.gd:58 app/settings_schema.gd:61 screens/build/build_tools.gd:58 screens/creator/creator_tool_bar.gd:90
 msgid "Off"
 msgstr ""
 
@@ -1343,7 +1624,7 @@ msgstr ""
 msgid "Ok"
 msgstr ""
 
-#: app/settings_schema.gd:58 screens/build/build_tools.gd:58
+#: app/settings_schema.gd:58 screens/build/build_tools.gd:58 screens/creator/creator_tool_bar.gd:90
 msgid "On"
 msgstr ""
 
@@ -1357,6 +1638,10 @@ msgstr ""
 
 #: screens/identity/identity_steps.gd:45
 msgid "Open a backup file"
+msgstr ""
+
+#: screens/start/create_section.gd:85
+msgid "Open in the editor"
 msgstr ""
 
 #: app/error_catalog.gd:117
@@ -1383,11 +1668,15 @@ msgstr ""
 msgid "Opened from a file, so there is no server and no room."
 msgstr ""
 
+#: screens/creator/creator_screen.gd:135
+msgid "Opening the space…"
+msgstr ""
+
 #: screens/identity/identity_steps.gd:94
 msgid "Opening your identity…"
 msgstr ""
 
-#: app/commands.gd:64 input/input_remap.gd:220
+#: app/commands.gd:64 input/input_remap.gd:244
 msgid "Option"
 msgstr ""
 
@@ -1411,9 +1700,21 @@ msgstr ""
 msgid "Pad"
 msgstr ""
 
-#: input/input_remap.gd:182
+#: input/input_remap.gd:206
 #, c-format
 msgid "Pad %s"
+msgstr ""
+
+#: screens/creator/creator_screen.gd:121
+msgid "Page Down"
+msgstr ""
+
+#: screens/creator/creator_screen.gd:120
+msgid "Page Up"
+msgstr ""
+
+#: screens/creator/creator_rail.gd:26 screens/creator/creator_rail.gd:27 screens/creator/creator_rail.gd:27
+msgid "Paint"
 msgstr ""
 
 #: screens/build/build_keys.gd:28
@@ -1440,6 +1741,10 @@ msgstr ""
 msgid "People"
 msgstr ""
 
+#: screens/creator/creator_inspector.gd:46
+msgid "People can't walk through its cubes"
+msgstr ""
+
 #: app/commands.gd:23 hud/chat/chat_panel.gd:297 hud/chat/chat_panel.gd:301 hud/chat/people_sheet.gd:28
 msgid "People here"
 msgstr ""
@@ -1456,7 +1761,7 @@ msgstr ""
 msgid "Performance"
 msgstr ""
 
-#: screens/build/build_tools.gd:29 screens/build/build_tools.gd:29
+#: screens/build/build_tools.gd:29 screens/build/build_tools.gd:29 screens/creator/creator_tool_bar.gd:60
 msgid "Pick"
 msgstr ""
 
@@ -1464,7 +1769,7 @@ msgstr ""
 msgid "Pick a VRM file (.vrm) or a rigged 3D model in glTF binary format (.glb)."
 msgstr ""
 
-#: screens/build/build_keys.gd:27 input/input_remap.gd:56
+#: screens/build/build_keys.gd:27 screens/creator/creator_tool_bar.gd:59 input/input_remap.gd:65 input/input_remap.gd:73
 msgid "Pick a colour"
 msgstr ""
 
@@ -1476,12 +1781,24 @@ msgstr ""
 msgid "Pick each word from what you wrote down."
 msgstr ""
 
-#: screens/build/build_tools.gd:27 screens/build/build_tools.gd:27
+#: screens/creator/creator_dialogs.gd:27
+msgid "Pick its cube size: small cubes for detail, big ones for hills."
+msgstr ""
+
+#: screens/build/build_tools.gd:27 screens/build/build_tools.gd:27 screens/creator/creator_screen.gd:132 screens/creator/creator_tool_bar.gd:17
 msgid "Place"
 msgstr ""
 
-#: screens/build/build_keys.gd:26 input/input_remap.gd:54
+#: screens/build/build_keys.gd:26 input/input_remap.gd:63
 msgid "Place a block"
+msgstr ""
+
+#: input/input_remap.gd:78
+msgid "Place the box"
+msgstr ""
+
+#: screens/start/start_screen.gd:99
+msgid "Places"
 msgstr ""
 
 #: hud/portal_model.gd:141 hud/portal_model.gd:188
@@ -1496,7 +1813,7 @@ msgstr ""
 msgid "Portals and feedback"
 msgstr ""
 
-#: app/app_navigation.gd:216
+#: app/app_navigation.gd:225
 msgid "Press Back again to leave"
 msgstr ""
 
@@ -1512,7 +1829,7 @@ msgstr ""
 msgid "Press a key…"
 msgstr ""
 
-#: input/input_remap.gd:61
+#: input/input_remap.gd:70 input/input_remap.gd:85
 msgid "Previous colour"
 msgstr ""
 
@@ -1540,11 +1857,15 @@ msgstr ""
 msgid "Quit"
 msgstr ""
 
+#: screens/creator/creator_screen.gd:120 input/input_remap.gd:81
+msgid "Raise the grid"
+msgstr ""
+
 #: screens/settings/licences.gd:15
 msgid "Realtime protocol"
 msgstr ""
 
-#: screens/start/start_screen.gd:80
+#: screens/start/start_screen.gd:85
 msgid "Recent"
 msgstr ""
 
@@ -1568,7 +1889,7 @@ msgstr ""
 msgid "Recovery phrase words"
 msgstr ""
 
-#: screens/build/build_tools.gd:32 screens/build/build_tools.gd:32 input/input_remap.gd:59
+#: screens/build/build_tools.gd:32 screens/build/build_tools.gd:32 screens/creator/creator_top_bar.gd:48 screens/creator/creator_top_bar.gd:49
 msgid "Redo"
 msgstr ""
 
@@ -1580,15 +1901,19 @@ msgstr ""
 msgid "Reload"
 msgstr ""
 
-#: screens/menu/menu_model.gd:107 screens/start/start_screen.gd:273 hud/space_toolbar.gd:128
+#: input/input_remap.gd:72
+msgid "Remove"
+msgstr ""
+
+#: screens/menu/menu_model.gd:107 screens/start/start_screen.gd:247 hud/space_toolbar.gd:128
 msgid "Remove bookmark"
 msgstr ""
 
-#: screens/history/history_screen.gd:120 screens/history/history_screen.gd:129 screens/history/history_screen.gd:132 screens/start/start_screen.gd:275
+#: screens/history/history_screen.gd:120 screens/history/history_screen.gd:129 screens/history/history_screen.gd:132 screens/start/start_screen.gd:249
 msgid "Remove from history"
 msgstr ""
 
-#: screens/start/start_screen.gd:295
+#: screens/start/start_screen.gd:269
 msgid "Removed from history"
 msgstr ""
 
@@ -1596,16 +1921,28 @@ msgstr ""
 msgid "Removed from this room."
 msgstr ""
 
-#: screens/start/start_screen.gd:272
+#: screens/creator/creator_top_bar.gd:40 screens/start/create_section.gd:86 screens/start/start_screen.gd:246
 msgid "Rename"
 msgstr ""
 
-#: screens/start/start_screen.gd:300
+#: screens/start/start_screen.gd:274
 msgid "Rename bookmark"
+msgstr ""
+
+#: screens/creator/creator_dialogs.gd:15 screens/start/create_section.gd:104
+msgid "Rename the space"
 msgstr ""
 
 #: app/settings_schema.gd:66
 msgid "Render scale"
+msgstr ""
+
+#: screens/creator/creator_tool_bar.gd:54 screens/creator/creator_tool_bar.gd:54
+msgid "Replace"
+msgstr ""
+
+#: screens/creator/creator_tool_bar.gd:53
+msgid "Replace a colour"
 msgstr ""
 
 #: screens/identity/identity_screen.gd:98
@@ -1645,31 +1982,31 @@ msgstr ""
 msgid "Retry now"
 msgstr ""
 
-#: input/input_remap.gd:245
+#: input/input_remap.gd:269
 msgid "Right"
 msgstr ""
 
-#: input/input_remap.gd:173
+#: input/input_remap.gd:197
 msgid "Right mouse"
 msgstr ""
 
-#: input/input_remap.gd:200
+#: input/input_remap.gd:224
 msgid "Right stick down"
 msgstr ""
 
-#: input/input_remap.gd:198
+#: input/input_remap.gd:222
 msgid "Right stick left"
 msgstr ""
 
-#: input/input_remap.gd:198
+#: input/input_remap.gd:222
 msgid "Right stick right"
 msgstr ""
 
-#: input/input_remap.gd:200
+#: input/input_remap.gd:224
 msgid "Right stick up"
 msgstr ""
 
-#: input/input_remap.gd:204
+#: input/input_remap.gd:228
 msgid "Right trigger"
 msgstr ""
 
@@ -1685,7 +2022,7 @@ msgstr ""
 msgid "Room password"
 msgstr ""
 
-#: input/input_remap.gd:47
+#: input/input_remap.gd:56
 msgid "Run (hold)"
 msgstr ""
 
@@ -1693,8 +2030,12 @@ msgstr ""
 msgid "SIL Open Font License 1.1"
 msgstr ""
 
-#: screens/start/start_screen.gd:83
+#: screens/start/start_screen.gd:88
 msgid "Sample"
+msgstr ""
+
+#: screens/start/start_model.gd:201
+msgid "Sand, sea, a jetty"
 msgstr ""
 
 #: app/places.gd:288
@@ -1705,7 +2046,7 @@ msgstr ""
 msgid "Saturday"
 msgstr ""
 
-#: screens/start/start_screen.gd:303
+#: screens/creator/creator_dialogs.gd:18 screens/start/create_section.gd:107 screens/start/start_screen.gd:277
 msgid "Save"
 msgstr ""
 
@@ -1719,6 +2060,14 @@ msgstr ""
 
 #: screens/identity/identity_model.gd:197
 msgid "Save your identity"
+msgstr ""
+
+#: screens/creator/creator_model.gd:758
+msgid "Saved on this device"
+msgstr ""
+
+#: screens/creator/creator_model.gd:753
+msgid "Saving…"
 msgstr ""
 
 #: hud/chat/chat_composer.gd:43 hud/chat/chat_history.gd:44
@@ -1793,15 +2142,19 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
+#: screens/creator/creator_tool_bar.gd:49 screens/creator/creator_tool_bar.gd:102
+msgid "Shape"
+msgstr ""
+
 #: app/commands.gd:22 screens/address/address_model.gd:17
 msgid "Share"
 msgstr ""
 
-#: app/commands.gd:66 screens/build/build_keys.gd:28 input/input_remap.gd:222
+#: app/commands.gd:66 screens/build/build_keys.gd:28 input/input_remap.gd:246
 msgid "Shift"
 msgstr ""
 
-#: app/settings_schema.gd:100
+#: app/settings_schema.gd:100 screens/creator/creator_inspector.gd:127
 msgid "Show"
 msgstr ""
 
@@ -1811,6 +2164,10 @@ msgstr ""
 
 #: app/settings_schema.gd:72
 msgid "Show frame rate"
+msgstr ""
+
+#: screens/creator/creator_problems.gd:42
+msgid "Show me"
 msgstr ""
 
 #: ui/kit/text_field.gd:261 ui/kit/text_field.gd:267
@@ -1835,6 +2192,10 @@ msgstr ""
 
 #: app/settings_schema.gd:94
 msgid "Soft clicks when you tap, open and close."
+msgstr ""
+
+#: screens/creator/creator_inspector.gd:46 screens/creator/creator_inspector.gd:73
+msgid "Solid"
 msgstr ""
 
 #: app/error_catalog.gd:153
@@ -1882,7 +2243,7 @@ msgstr ""
 msgid "Spaces on this server"
 msgstr ""
 
-#: screens/start/start_screen.gd:79
+#: screens/start/start_screen.gd:84
 msgid "Spaces you open show up here, with a picture of where you were."
 msgstr ""
 
@@ -1894,12 +2255,25 @@ msgstr ""
 msgid "Spam"
 msgstr ""
 
+#: screens/creator/creator_tool_bar.gd:20
+msgid "Sphere"
+msgstr ""
+
+#: screens/creator/creator_model.gd:800
+#, c-format
+msgid "Sphere: %s out from the middle"
+msgstr ""
+
 #: screens/avatar_import/avatar_import_model.gd:17
 msgid "Spring chains"
 msgstr ""
 
-#: input/input_remap.gd:242
+#: input/input_remap.gd:266
 msgid "Start"
+msgstr ""
+
+#: screens/start/create_section.gd:29
+msgid "Start from a lawn, a garden, an island or a room, then build it with blocks."
 msgstr ""
 
 #: app/error_catalog.gd:16 app/settings_schema.gd:100
@@ -1908,6 +2282,10 @@ msgstr ""
 
 #: hud/portal_model.gd:162
 msgid "Step back to cancel"
+msgstr ""
+
+#: screens/creator/creator_inspector.gd:50
+msgid "Stops edits on this layer"
 msgstr ""
 
 #: app/settings_schema.gd:35 app/settings_schema.gd:113 app/settings_schema.gd:114 app/settings_schema.gd:117
@@ -1928,6 +2306,28 @@ msgstr ""
 
 #: app/commands.gd:28 screens/menu/menu_screen.gd:50
 msgid "Tabs"
+msgstr ""
+
+#: screens/creator/creator_model.gd:791
+msgid "Tap a cube to recolour every cube of its colour"
+msgstr ""
+
+#: screens/creator/creator_model.gd:784
+msgid "Tap a cube to take its colour"
+msgstr ""
+
+#: screens/creator/creator_model.gd:792
+msgid "Tap or drag over cubes to paint them"
+msgstr ""
+
+#: screens/creator/creator_model.gd:807
+#, c-format
+msgid "Tap to place · %s to paint · drag to turn"
+msgstr ""
+
+#: screens/creator/creator_model.gd:806
+#, c-format
+msgid "Tap to remove · %s to remove more"
 msgstr ""
 
 #: screens/avatar_import/avatar_import_model.gd:13
@@ -2003,7 +2403,7 @@ msgstr ""
 msgid "The room didn't let you in"
 msgstr ""
 
-#: app/app_navigation.gd:180
+#: app/app_navigation.gd:189
 msgid "The sample space is missing from this build."
 msgstr ""
 
@@ -2037,6 +2437,11 @@ msgstr ""
 
 #: app/settings_schema.gd:50
 msgid "Theme"
+msgstr ""
+
+#: screens/creator/creator_model.gd:596
+#, c-format
+msgid "There is already a layer called %s."
 msgstr ""
 
 #: app/router.gd:166
@@ -2104,6 +2509,10 @@ msgstr ""
 msgid "This isn't a Webspace identity file."
 msgstr ""
 
+#: screens/creator/creator_model.gd:789
+msgid "This layer is locked"
+msgstr ""
+
 #: app/error_catalog.gd:143
 msgid "This model has no skeleton"
 msgstr ""
@@ -2168,8 +2577,16 @@ msgstr ""
 msgid "Time left"
 msgstr ""
 
+#: screens/creator/creator_dialogs.gd:16 screens/creator/creator_top_bar.gd:40 screens/start/create_section.gd:105 screens/start/new_space_sheet.gd:29
+msgid "Title"
+msgstr ""
+
 #: screens/history/history_model.gd:28
 msgid "Today"
+msgstr ""
+
+#: screens/creator/creator_model.gd:403
+msgid "Too big to do at once: try a smaller shape"
 msgstr ""
 
 #: hud/chat/person_card.gd:245
@@ -2184,7 +2601,11 @@ msgstr ""
 msgid "Triangles"
 msgstr ""
 
-#: screens/start/start_screen.gd:82
+#: screens/creator/creator_top_bar.gd:125
+msgid "Triangles used of this space's budget"
+msgstr ""
+
+#: screens/start/start_screen.gd:87
 #, c-format
 msgid "Try a sample: %s · built into the app, works offline"
 msgstr ""
@@ -2218,7 +2639,7 @@ msgstr ""
 msgid "Turn with keys"
 msgstr ""
 
-#: screens/address/address_screen.gd:50 screens/start/start_screen.gd:67 hud/space_toolbar.gd:49
+#: screens/address/address_screen.gd:50 screens/start/start_screen.gd:72 hud/space_toolbar.gd:49
 msgid "Type a space address"
 msgstr ""
 
@@ -2259,7 +2680,7 @@ msgstr ""
 msgid "Unblock %s"
 msgstr ""
 
-#: screens/build/build_tools.gd:31 screens/build/build_tools.gd:31 screens/start/start_screen.gd:292 hud/browser_shell.gd:122
+#: screens/build/build_tools.gd:31 screens/build/build_tools.gd:31 screens/creator/creator_top_bar.gd:46 screens/creator/creator_top_bar.gd:47
 msgid "Undo"
 msgstr ""
 
@@ -2271,7 +2692,7 @@ msgstr ""
 msgid "Unmute in this space"
 msgstr ""
 
-#: input/input_remap.gd:244
+#: input/input_remap.gd:268
 msgid "Up"
 msgstr ""
 
@@ -2285,6 +2706,10 @@ msgstr ""
 
 #: screens/identity/identity_model.gd:46
 msgid "Use at least 8 characters."
+msgstr ""
+
+#: screens/creator/creator_model.gd:593
+msgid "Use letters, digits, _ . + or - in a layer's name."
 msgstr ""
 
 #: screens/avatar_import/avatar_import_screen.gd:83 screens/avatar_import/avatar_import_screen.gd:178
@@ -2316,12 +2741,32 @@ msgstr ""
 msgid "Vibration"
 msgstr ""
 
+#: screens/creator/creator_inspector.gd:48
+msgid "Visible"
+msgstr ""
+
 #: app/settings_schema.gd:88 app/settings_schema.gd:90 app/settings_schema.gd:93
 msgid "Volume"
 msgstr ""
 
-#: input/input_remap.gd:35
+#: screens/creator/creator_top_bar.gd:52
+msgid "Walk"
+msgstr ""
+
+#: screens/creator/creator_top_bar.gd:51 screens/creator/creator_top_bar.gd:51 screens/creator/creator_top_bar.gd:80
+msgid "Walk here"
+msgstr ""
+
+#: input/input_remap.gd:43
 msgid "Walking"
+msgstr ""
+
+#: screens/start/start_model.gd:201
+msgid "Walls, floor, a door"
+msgstr ""
+
+#: screens/creator/creator_inspector.gd:73
+msgid "Water"
 msgstr ""
 
 #: app/app_emotes.gd:20
@@ -2336,7 +2781,7 @@ msgstr ""
 msgid "Wearing it"
 msgstr ""
 
-#: screens/start/start_screen.gd:64
+#: screens/start/start_screen.gd:69
 msgid "Webspace"
 msgstr ""
 
@@ -2364,11 +2809,11 @@ msgstr ""
 msgid "Wheel"
 msgstr ""
 
-#: input/input_remap.gd:179
+#: input/input_remap.gd:203
 msgid "Wheel down"
 msgstr ""
 
-#: input/input_remap.gd:177
+#: input/input_remap.gd:201
 msgid "Wheel up"
 msgstr ""
 
@@ -2456,11 +2901,11 @@ msgstr ""
 msgid "Zoom"
 msgstr ""
 
-#: input/input_remap.gd:52
+#: input/input_remap.gd:61
 msgid "Zoom in"
 msgstr ""
 
-#: input/input_remap.gd:53
+#: input/input_remap.gd:62
 msgid "Zoom out"
 msgstr ""
 
@@ -2468,8 +2913,24 @@ msgstr ""
 msgid "chosen"
 msgstr ""
 
+#: screens/creator/creator_model.gd:169
+msgid "could not open the space"
+msgstr ""
+
+#: screens/creator/creator_model.gd:793
+msgid "drag"
+msgstr ""
+
+#: screens/creator/creator_model.gd:793
+msgid "hold, then drag"
+msgstr ""
+
 #: screens/settings/licences.gd:14
 msgid "meshoptimizer (decoder)"
+msgstr ""
+
+#: screens/creator/creator_model.gd:590
+msgid "no space open"
 msgstr ""
 
 #: screens/spaces/spaces_model.gd:97

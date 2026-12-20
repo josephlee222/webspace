@@ -1,0 +1,47 @@
+{
+  "format": "webspace-voxspace",
+  "version": 9,
+  "manifest": {
+    "title": "Open"
+  },
+  "edges": "open",
+  "layers": [
+    {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.5,
+      "bounds": {
+        "lo": [10.5, -1.0, 20.0],
+        "hi": [14.5, 1.0, 24.0]
+      },
+      "materials": {
+        "glow": [
+          {
+            "index": 2,
+            "anim": "flicker"
+          },
+          {
+            "index": 3,
+            "strength": 0.5,
+            "anim": "flicker"
+          }
+        ]
+      }
+    }
+  ],
+  "colliders": [
+    {
+      "name": "ground",
+      "box": {
+        "center": [12.5, -0.75, 22],
+        "size": [4, 0.5, 4]
+      }
+    }
+  ],
+  "spawns": [
+    {
+      "name": "start",
+      "position": [12.5, -0.5, 23.5]
+    }
+  ]
+}

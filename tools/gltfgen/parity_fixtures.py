@@ -1,0 +1,402 @@
+#!/usr/bin/env python3
+"""Cross-language fixtures for wsd's voxel space builder (0.4.0 M22.1).
+
+wsd builds voxel space sources in Go (server/internal/voxbuild), a port of
+this kit that must write the same bytes. This writes what the kit makes of
+small, tricky inputs, and the Go tests read the same files and compare:
+
+    server/internal/pyjson/testdata/format.json
+        floats with Python's repr, round(x, 5) and gltfgen.r; JSON texts
+        with what json.loads then json.dumps (compact and indent=2) write;
+        reprs of strings
+    server/internal/voxbuild/testdata/kit.json
+        srgb_to_linear of every 8-bit channel value; voxspace.check
+        messages for broken sources
+    server/internal/voxbuild/testdata/<case>/
+        small sources (voxspace.json + .vox) using what plaza and gallery
+        do not: neon spill across layers, animations, holograms, water
+        flow, glow lights, spot lights, every collider shape, portal
+        styles, panes, far layers, turned props, whole numbers where the
+        kit keeps them, and expected.glb, the kit's build of each
+    server/internal/voxbuild/voxel_grain.png
+        voxmesh.grain_png() (wsd embeds the kit's own PNG: zlib and Go's
+        flate write different bytes)
+    server/internal/voxbuild/srgb_table.go
+        srgb_to_linear of every channel value as Go literals (Go's
+        math.Pow and C's pow differ in the last bit for many of them)
+
+The whole spaces (starter, plaza, gallery and the rest) are compared by
+`python tools/build.py parity` in CI. The files here are small and
+committed; tools/gltfgen/tests/test_parity_fixtures.py fails when they are
+out of date. Regenerate with:
+
+    python3 tools/gltfgen/parity_fixtures.py
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import math
+import random
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from gltfgen import r  # noqa: E402
+from voxel import Palette, VoxelGrid, checker, srgb_to_linear  # noqa: E402
+from voxmesh import grain_png  # noqa: E402
+import voxspace  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+PYJSON = ROOT / "server" / "internal" / "pyjson" / "testdata"
+VOXBUILD = ROOT / "server" / "internal" / "voxbuild"
+
+
+# ---------------------------------------------------------------------------
+# Formatting rules
+# ---------------------------------------------------------------------------
+
+
+def _floats() -> list[float]:
+    out = [0.0, -0.0, 1.0, -1.0, 0.1, 0.5, 1.5, 2.5, 1e-4, 1.2345e-4, 1e-5, 9.99999e-5, 1e15, 1e16, 1e17,
+           1234567890123456.0, 12345678901234567.0, 5e-324, 1.7976931348623157e308, 0.015625, 0.03125,
+           2.675, 1.000005, 0.000005, -0.000004, 123.456789, 0.3333333333333333, math.pi, 4 * math.pi]
+    rnd = random.Random(7)
+    for _ in range(300):
+        out.append(rnd.choice((1, -1)) * rnd.random() * 10 ** rnd.randint(-12, 20))
+    for _ in range(100):  # ties at the fifth place and their neighbours
+        k = rnd.randint(0, 10 ** 7)
+        out.append((k + 0.5) / 1e5)
+        out.append(math.nextafter((k + 0.5) / 1e5, math.inf))
+    for _ in range(60):  # exact binary ties
+        n = rnd.randint(1, 20)
+        out.append((2 * rnd.randint(0, 5000) + 1) / 2 ** n)
+    return out
+
+
+JSON_TEXTS = [
+    '{"b": 1, "a": [1.0, 2, -0.0, 1e-07, 1E5, 2.50], "c": {"x": null, "y": true, "z": false}}',
+    '{"k": "Zürich \\u2713 \\ud83d\\ude00 tab\\t nl\\n quote\\" back\\\\ slash\\/ ctl\\u0001 del\\u007f"}',
+    '[[], {}, [[]], {"e": []}, "", 0, -12, 3.0e2, 12345678901234567890.5]',
+    '{"dup": 1, "other": 2, "dup": 3}',
+    '  {"spaces" :  [ 1 ,2 ]  }  ',
+]
+
+REPR_STRINGS = ["plain", "it's", 'say "hi"', "both ' and \"", "tab\there", "new\nline", "back\\slash", "ü"]
+
+
+def format_fixture() -> str:
+    floats = []
+    for x in _floats():
+        floats.append({"x": x.hex(), "repr": repr(x), "round5": repr(round(x, 5)), "r": repr(r(x))})
+    texts = []
+    for t in JSON_TEXTS:
+        v = json.loads(t)
+        texts.append({"text": t, "compact": json.dumps(v, separators=(",", ":")), "indent": json.dumps(v, indent=2)})
+    return json.dumps({"floats": floats, "json": texts,
+                       "repr": [{"s": s, "repr": repr(s)} for s in REPR_STRINGS]}, indent=1) + "\n"
+
+
+# ---------------------------------------------------------------------------
+# Kit tables and check messages
+# ---------------------------------------------------------------------------
+
+
+def _lights_doc() -> dict:
+    return {"format": "webspace-voxspace", "version": 9, "manifest": {"title": "Messages"},
+            "layers": [{"name": "world", "file": "voxels/world.vox", "voxel": 0.25,
+                        "bounds": {"lo": [-1, 0, -1], "hi": [1, 1, 1]}}]}
+
+
+def _set(path: str, value):
+    def f(doc: dict) -> None:
+        keys = path.split(".")
+        cur = doc
+        for k in keys[:-1]:
+            cur = cur[int(k)] if isinstance(cur, list) else cur.setdefault(k, {})
+        if value is _DELETE:
+            del cur[keys[-1]]
+        elif isinstance(cur, list):
+            cur[int(keys[-1])] = value
+        else:
+            cur[keys[-1]] = value
+    return f
+
+
+_DELETE = object()
+
+# (what it breaks, change) pairs; each is applied to _lights_doc().
+BROKEN = [
+    ("format", _set("format", "other")),
+    ("version", _set("version", 10)),
+    ("version text", _set("version", "9")),
+    ("unknown key", _set("extra", 1)),
+    ("edges", _set("edges", "fence")),
+    ("old edges", lambda d: (d.update(version=7), d.update(edges="open"))),
+    ("manifest scene", _set("manifest.scene", {})),
+    ("budget", _set("budget", [])),
+    ("budget triangles", _set("budget", {"triangles": 0})),
+    ("materials", _set("materials", [])),
+    ("no layers", _set("layers", [])),
+    ("layer name", _set("layers.0.name", "bad name")),
+    ("layer file", _set("layers.0.file", "../world.vox")),
+    ("layer file suffix", _set("layers.0.file", "voxels/.vox")),
+    ("layer voxel", _set("layers.0.voxel", -1)),
+    ("layer bounds", _set("layers.0.bounds", {"lo": [0, 0, 0], "hi": [1, 0, 1]})),
+    ("layer bounds list", _set("layers.0.bounds", {"lo": [0, 0], "hi": [1, 1, 1]})),
+    ("layer materials", _set("layers.0.materials", {"voxel": [1]})),
+    ("layer material number", _set("layers.0.materials", {"glow": [0]})),
+    ("layer material object", _set("layers.0.materials", {"glow": [{"index": 3, "flow": [1, 0]}]})),
+    ("water flow", _set("layers.0.materials", {"water": [{"index": 3, "flow": [30, 0]}]})),
+    ("glow light", _set("layers.0.materials", {"glow": [{"index": 3, "light": {"range": 100}}]})),
+    ("glow light key", _set("layers.0.materials", {"glow": [{"index": 3, "light": {"shadow": True}}]})),
+    ("neon strength", _set("layers.0.materials", {"glow": [{"index": 3, "strength": 9}]})),
+    ("neon anim", _set("layers.0.materials", {"glow": [{"index": 3, "anim": "spin"}]})),
+    ("neon anim speed", _set("layers.0.materials", {"glow": [{"index": 3, "anim": {"kind": "blink", "speed": 5}}]})),
+    ("neon spill", _set("layers.0.materials", {"glow": [{"index": 3, "spill": {"radius": 3, "colour": 1}}]})),
+    ("neon holo", _set("layers.0.materials", {"glow": [{"index": 3, "holo": 1}]})),
+    ("neon old", lambda d: (d.update(version=8), _set("layers.0.materials", {"glow": [{"index": 3, "strength": 2}]})(d))),
+    ("collide", _set("layers.0.collide", "box")),
+    ("chunk", _set("layers.0.chunk", 0)),
+    ("lights", _set("lights", [{"name": "a", "position": [0, 1, 0], "energy": 20}])),
+    ("light type", _set("lights", [{"name": "a", "type": "area", "position": [0, 1, 0]}])),
+    ("light colour", _set("lights", [{"name": "a", "position": [0, 1, 0], "color": "red"}])),
+    ("light shadow", _set("lights", [{"name": "a", "position": [0, 1, 0], "shadow": True}])),
+    ("light twice", _set("lights", [{"name": "a", "position": [0, 1, 0]}, {"name": "a", "position": [0, 2, 0]}])),
+    ("collider shapes", _set("colliders", [{"name": "c", "box": {"center": [0, 0, 0], "size": [1, 1, 1]},
+                                            "sphere": {"center": [0, 0, 0], "radius": 1}}])),
+    ("collider hull", _set("colliders", [{"name": "c", "hull": {"center": [0, 0, 0], "points": [[0, 0, 0]]}}])),
+    ("collider twice", _set("colliders", [{"name": "c", "sphere": {"center": [0, 0, 0], "radius": 1}},
+                                          {"name": "c", "sphere": {"center": [1, 0, 0], "radius": 1}}])),
+    ("spawn title", _set("spawns", [{"name": "s", "position": [0, 0, 0], "title": 3}])),
+    ("portal style", _set("portals", [{"name": "p", "uri": "../x", "position": [0, 0, 0],
+                                       "style": {"frame": "round", "color": "#12345"}}])),
+    ("portal style scroll", _set("portals", [{"name": "p", "uri": "../x", "position": [0, 0, 0],
+                                              "style": {"scroll": [9, 0]}}])),
+    ("portal style sound", _set("portals", [{"name": "p", "uri": "../x", "position": [0, 0, 0],
+                                             "style": {"sound": "../a.ogg"}}])),
+    ("view fov", _set("views", [{"name": "v", "eye": [0, 1, 0], "target": [0, 0, 0], "fov": 0}])),
+    ("pane size", _set("panes", [{"name": "board", "position": [0, 1, 0], "size": [20, 1]}])),
+    ("pane name", _set("panes", [{"name": "1board", "position": [0, 1, 0], "size": [1, 1]}])),
+    ("prop auto yaw", _set("props", [{"name": "p", "file": "props/p.vox", "voxel": 0.25,
+                                      "bounds": {"lo": [0, 0, 0], "hi": [1, 1, 1]}, "collide": "auto", "yaw": 90}])),
+    ("prop name taken", _set("props", [{"name": "world", "file": "props/p.vox", "voxel": 0.25,
+                                        "bounds": {"lo": [0, 0, 0], "hi": [1, 1, 1]}}])),
+    ("zone box", _set("zones", [{"name": "z", "box": {"lo": [0, 0, 0], "hi": [0, 1, 1]}}])),
+    ("interactable prompt", _set("interactables", [{"name": "i", "position": [0, 0, 0], "prompt": "x" * 41}])),
+    ("interactable nodes", _set("interactables", [{"name": "i", "position": [0, 0, 0], "nodes": [""]}])),
+    ("logic key", _set("logic", {"zones": {}})),
+    ("logic hud", _set("logic", {"hud": [{"icon": "star", "label": "Stars"}]})),
+    ("logic palettes", _set("logic", {"palettes": {"wood": ["#fff"]}})),
+    ("logic min_app", _set("logic", {"min_app": "1.2"})),
+    ("logic name", _set("logic", {"things": {"bad-name": {}}})),
+    ("npc avatar", _set("npcs", [{"name": "n", "position": [0, 0, 0], "avatar": "robot"}])),
+    ("npc speed", _set("npcs", [{"name": "n", "position": [0, 0, 0], "speed": 7}])),
+    ("npc visible", _set("npcs", [{"name": "n", "position": [0, 0, 0], "visible": 1}])),
+    ("nav", _set("nav", {"points": [[0, 0, 0]], "links": [[0, 0]]})),
+    ("set grid", _set("sets", [{"name": "s", "models": [{"name": "m", "file": "sets/s/m.vox", "voxel": 0.25,
+                                                        "bounds": {"lo": [0, 0, 0], "hi": [1, 1, 1]}}],
+                                "grid": {"at": [0, 0, 0], "columns": 20, "rows": 20, "step": [1, 1]}}])),
+    ("set initial", _set("sets", [{"name": "s", "models": [{"name": "m", "file": "sets/s/m.vox", "voxel": 0.25,
+                                                           "bounds": {"lo": [0, 0, 0], "hi": [1, 1, 1]}}],
+                                   "positions": [[0, 0, 0]], "initial": "other"}])),
+    ("canvas size", _set("canvases", [{"name": "c", "position": [0, 0, 0], "size": [40, 1, 1], "voxel": 0.25,
+                                       "palette": ["#ffffff"]}])),
+    ("canvas yaw", _set("canvases", [{"name": "c", "position": [0, 0, 0], "size": [4, 4, 4], "voxel": 0.25,
+                                      "palette": ["#ffffff"], "yaw": 45}])),
+    ("canvas palette", _set("canvases", [{"name": "c", "position": [0, 0, 0], "size": [4, 4, 4], "voxel": 0.25,
+                                          "palette": "wood"}])),
+    ("canvas initial", _set("canvases", [{"name": "c", "position": [0, 0, 0], "size": [4, 4, 4], "voxel": 0.25,
+                                          "palette": ["#ffffff"], "initial": "../c.vox"}])),
+]
+
+
+def kit_fixture() -> str:
+    srgb = [srgb_to_linear(f"#{c:02x}0000")[0].hex() for c in range(256)]
+    messages = []
+    for what, change in BROKEN:
+        doc = _lights_doc()
+        change(doc)
+        try:
+            voxspace.check(copy.deepcopy(doc))
+        except voxspace.VoxSpaceError as e:
+            messages.append({"what": what, "doc": doc, "message": str(e)})
+        else:
+            raise SystemExit(f"parity_fixtures: {what!r} did not break the source")
+    return json.dumps({"srgb": srgb, "messages": messages}, indent=1, ensure_ascii=False) + "\n"
+
+
+# ---------------------------------------------------------------------------
+# Sources
+# ---------------------------------------------------------------------------
+
+
+def _neon_case(folder: Path) -> None:
+    """Neon across layers, water, glow lights, every collider, portals,
+    panes, props, a far layer, whole numbers and text past ASCII."""
+    pal = Palette()
+    stone = pal.add("stone", "#8a8f99")
+    dark = pal.add("dark", "#3b3f47")
+    water = pal.add("water", "#2f6fb5", "water", flow=(0.5, -0.25))
+    still = pal.add("still", "#3a86c8", "water")
+    lamp = pal.add("lamp", "#ffd27f", "glow", light={"range": 4, "flicker": 0.3})
+    pink = pal.add("pink", "#ff3df2", "glow", neon={"strength": 2, "spill": {"radius": 1.5, "strength": 1.5},
+                                                     "anim": {"kind": "blink", "speed": 1.5}})
+    holo = pal.add("holo", "#55ffee", "glow", neon={"holo": True, "anim": "pulse"})
+    glow = pal.add("glow", "#fff5c0", "glow")
+    g = VoxelGrid((-4, 0, -4), (4, 2.5, 4), 0.25, pal)
+    g.box((-4, 0, -4), (4, 0.25, 4), checker(stone, dark, 4))
+    g.box((-4, 0.25, -4), (4, 2, -3.75), stone)  # back wall
+    g.box((-4, 0.25, -4), (-3.75, 1.5, 4), dark)  # side wall
+    g.box((1, 0, 1), (3, 0.25, 3), 0)  # a pool
+    g.box((1, 0, 1), (2, 0.25, 3), water)
+    g.box((2, 0, 1), (3, 0.25, 3), still)
+    g.box((-1, 0.25, -1), (0, 1.25, 0), stone)  # a pillar
+    g.box((-1, 1.25, -1), (0, 1.5, 0), lamp)
+    g.box((-3, 1, -3.75), (-1, 1.25, -3.5), pink)
+    g.box((0.5, 0.5, -3.75), (1.5, 1.5, -3.5), holo)
+    g.box((-3.75, 0.5, 2), (-3.5, 0.75, 3), glow)
+    world = voxspace._grid_entry(folder, "voxels", "world", g)
+
+    spal = Palette()
+    cyan = spal.add("cyan", "#28e0ff", "glow", neon={"strength": 3, "spill": 1, "anim": "scroll"})
+    blink = spal.add("blink", "#ff3df2", "glow", neon={"strength": 2, "anim": {"kind": "blink", "speed": 1.5}})
+    s = VoxelGrid((-2.0625, 1.5, -3.5), (2.0625, 2.0, -3.375), 0.125, spal)
+    s.box((-2, 1.625, -3.5), (2, 1.75, -3.375), cyan)
+    s.box((-2, 1.75, -3.5), (-1, 1.875, -3.375), blink)
+    signs = voxspace._grid_entry(folder, "voxels", "signs", s)
+
+    far = VoxelGrid((-4, 0, -4), (4, 2.5, 4), 0.5, pal)
+    far.v[:] = g.downsampled(2).v
+    far_entry = voxspace._grid_entry(folder, "voxels", "far", far)
+
+    ppal = Palette()
+    wood = ppal.add("wood", "#a0703c")
+    bulb = ppal.add("bulb", "#ff9f40", "glow", neon={"strength": 1.5, "spill": 0.5})
+    p = VoxelGrid((-0.25, 0, -0.25), (0.25, 0.75, 0.25), 0.125, ppal)
+    p.box((-0.25, 0, -0.25), (0.25, 0.5, 0.25), wood)
+    p.box((-0.125, 0.5, -0.125), (0.125, 0.75, 0.125), bulb)
+    crate = voxspace._grid_entry(folder, "props", "crate", p)
+    q = VoxelGrid((0, 0, 0), (1, 0.5, 1), 0.25, ppal)
+    q.box((0, 0, 0), (1, 0.5, 1), wood)
+    step = voxspace._grid_entry(folder, "props", "step", q)
+
+    world["collide"] = "auto"
+    world["bounds"]["lo"] = [-4, 0, -4]  # whole numbers stay whole in the kit
+    signs["collide"] = "none"
+    far_entry.update(collide="none", visible_from=12, chunk=8)
+    doc = {
+        "format": "webspace-voxspace", "version": 9,
+        "manifest": {"title": "Neon fixture ✓", "description": "Zürich at night", "spawn": "start"},
+        "budget": {"triangles": 40000},
+        "materials": {"voxel": {"rough": 1, "metal": 0}, "water": {"rough": 0.1, "alpha": 0.5, "grain": False},
+                      "glow": {"emissive": [1, 1, 1], "rough": 0.5}},
+        "layers": [world, signs, far_entry],
+        "lights": [
+            {"name": "lamp", "type": "point", "position": [2, 2, 2], "energy": 2, "range": 5, "pulse": 2},
+            {"name": "spot", "type": "spot", "position": [-2, 2.5, 1.5], "yaw": 30, "pitch": -60, "angle": 40,
+             "shadow": True, "night_only": True, "color": "#A0C8FF"},
+        ],
+        "colliders": [
+            {"name": "crate_box", "box": {"center": [3, 0.5, -2], "size": [1, 1, 1]}, "yaw": 45},
+            {"name": "barrel", "cylinder": {"base": [-2, 0.25, 2], "radius": 0.5, "height": 1}},
+            {"name": "ball", "sphere": {"center": [0, 3, 3], "radius": 0.75}},
+            {"name": "ramp", "hull": {"center": [2, 0.25, 0],
+                                      "points": [[-1, 0, 1], [1, 0, 1], [-1, 0, -1], [1, 0, -1], [-1, 0.5, -1],
+                                                 [1, 0.5, -1]]}, "yaw": -90},
+        ],
+        "spawns": [{"name": "start", "title": "Start", "position": [0, 0.25, 3]},
+                   {"name": "side", "title": "Seite ü", "position": [-3, 0.25, 0], "yaw": 90}],
+        "portals": [
+            {"name": "home", "uri": "../plaza", "title": "Plaza ✓", "position": [3, 0.25, 3.5], "yaw": 180,
+             "size": [1.5, 2.5, 0.25], "style": {"frame": "arch", "surface": "swirl", "color": "#8fb6ff",
+                                                  "label": "Zürich", "scroll": [0.5, 0], "future": 1}},
+            {"name": "back", "uri": "../gallery#door", "position": [-3, 0.25, -3]},
+        ],
+        "views": [{"name": "start", "eye": [0, 1.7, 3.5], "target": [0, 1, -3]}],
+        "props": [dict(crate, position=[1, 0.25, -1], yaw=90),
+                  dict(step, position=[-2, 0.25, -2], collide="auto")],
+        "panes": [{"name": "board", "position": [0, 1.25, -3.6], "size": [2, 1], "yaw": 180, "pitch": 15},
+                  {"name": "board", "position": [3.6, 1.25, 0], "size": [1.5, 1], "yaw": -90}],
+    }
+    voxspace.save(folder, doc)
+
+
+def _open_case(folder: Path) -> None:
+    """Open edges, the default materials, neon with no spill and a shared
+    animation, a layer that starts away from the origin."""
+    pal = Palette()
+    grass = pal.add("grass", "#6aa84f")
+    sign = pal.add("sign", "#ffee55", "glow", neon={"anim": "flicker"})
+    sign2 = pal.add("sign2", "#ee55ff", "glow", neon={"anim": "flicker", "strength": 0.5})
+    g = VoxelGrid((10.5, -1, 20), (14.5, 1, 24), 0.5, pal)
+    g.box((10.5, -1, 20), (14.5, -0.5, 24), grass)
+    g.box((11, -0.5, 21), (12, 0, 21.5), sign)
+    g.box((13, -0.5, 22), (14, 0.5, 22.5), sign2)
+    world = voxspace._grid_entry(folder, "voxels", "world", g)
+    doc = {"format": "webspace-voxspace", "version": 9, "manifest": {"title": "Open"}, "edges": "open",
+           "layers": [world],
+           "colliders": [{"name": "ground", "box": {"center": [12.5, -0.75, 22], "size": [4, 0.5, 4]}}],
+           "spawns": [{"name": "start", "position": [12.5, -0.5, 23.5]}]}
+    voxspace.save(folder, doc)
+
+
+CASES = {"neon": _neon_case, "open": _open_case}
+
+
+def build_case(name: str, out: Path) -> None:
+    """Writes source `name` into out/<name>/ with the kit's expected.glb."""
+    folder = out / name
+    if folder.exists():
+        shutil.rmtree(folder)
+    folder.mkdir(parents=True)
+    CASES[name](folder)
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp) / name
+        shutil.copytree(folder, work)
+        if voxspace.build(work) != 0:
+            raise SystemExit(f"parity_fixtures: case {name} does not build")
+        (folder / "expected.glb").write_bytes((work / "scene.glb").read_bytes())
+
+
+def srgb_go() -> str:
+    """srgb_table.go: the kit's srgb_to_linear for each channel value."""
+    rows = "".join(f"\t{srgb_to_linear(f'#{c:02x}0000')[0].hex()},\n" for c in range(256))
+    return ("// Code generated by tools/gltfgen/parity_fixtures.py; DO NOT EDIT.\n\n"
+            "package voxbuild\n\n"
+            "// srgbTable is the voxel kit's srgb_to_linear for each 8-bit channel value,\n"
+            "// exactly as Python works it out (C's pow, which Go's math.Pow does not\n"
+            "// always match in the last bit), from 0 to 255.\n"
+            "var srgbTable = [256]float64{\n" + rows + "}\n")
+
+
+def build(out_pyjson: Path = PYJSON, out_voxbuild: Path = VOXBUILD) -> list[Path]:
+    """Writes every fixture; returns the files written."""
+    out_pyjson.mkdir(parents=True, exist_ok=True)
+    (out_pyjson / "format.json").write_text(format_fixture(), encoding="utf-8", newline="\n")
+    data = out_voxbuild / "testdata"
+    data.mkdir(parents=True, exist_ok=True)
+    (data / "kit.json").write_text(kit_fixture(), encoding="utf-8", newline="\n")
+    for name in CASES:
+        build_case(name, data)
+    (out_voxbuild / "voxel_grain.png").write_bytes(grain_png())
+    (out_voxbuild / "srgb_table.go").write_text(srgb_go(), encoding="utf-8", newline="\n")
+    files = [out_pyjson / "format.json", data / "kit.json", out_voxbuild / "voxel_grain.png",
+             out_voxbuild / "srgb_table.go"]
+    for name in CASES:
+        files += sorted(p for p in (data / name).rglob("*") if p.is_file())
+    return files
+
+
+def main() -> int:
+    for f in build():
+        print(f"  {f.relative_to(ROOT)} ({f.stat().st_size} bytes)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -9,6 +9,8 @@ signal open_requested(address: String)
 signal sample_requested
 signal history_requested
 signal settings_requested
+## See all on the "Spaces on <host>" row (v0.4.0 R.29).
+signal spaces_requested(origin: String)
 
 ## Recent spaces shown as cards.
 const RECENT := 12
@@ -78,6 +80,23 @@ func sample_title() -> String:
 
 func open_sample() -> void:
 	sample_requested.emit()
+
+
+## The server of the last space visited from one ("https://host"), or ""
+## (only files and the sample so far): the start page lists its spaces.
+func server_origin() -> String:
+	var places := Services.places
+	if places == null:
+		return ""
+	for e: Dictionary in places.history(RECENT):
+		var origin := ServerSpaces.origin_of(e.address)
+		if origin != "":
+			return origin
+	return ""
+
+
+func open_spaces(origin: String) -> void:
+	spaces_requested.emit(origin)
 
 
 func open_history() -> void:

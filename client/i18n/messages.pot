@@ -24,6 +24,11 @@ msgstr ""
 msgid "%d h ago"
 msgstr ""
 
+#: screens/spaces/spaces_model.gd:97
+#, c-format
+msgid "%d here"
+msgstr ""
+
 #: app/places.gd:278
 #, c-format
 msgid "%d min"
@@ -45,6 +50,13 @@ msgstr[1] ""
 #, c-format
 msgid "%d of 24 words"
 msgstr ""
+
+#: screens/spaces/spaces_model.gd:89
+#, c-format
+msgid "%d person here now"
+msgid_plural "%d people here now"
+msgstr[0] ""
+msgstr[1] ""
 
 #: ui/kit/data_table.gd:81
 #, c-format
@@ -125,11 +137,11 @@ msgstr ""
 msgid "About this avatar"
 msgstr ""
 
-#: screens/address/address_screen.gd:55 screens/site/site_screen.gd:63 screens/site/site_screen.gd:66 screens/start/start_screen.gd:69
+#: screens/address/address_screen.gd:55 screens/site/site_screen.gd:71 screens/site/site_screen.gd:74 screens/start/start_screen.gd:70
 msgid "Address"
 msgstr ""
 
-#: screens/site/site_screen.gd:89
+#: screens/site/site_screen.gd:97
 msgid "Address copied"
 msgstr ""
 
@@ -176,6 +188,10 @@ msgstr ""
 
 #: app/settings_schema.gd:115
 msgid "Ask before large downloads"
+msgstr ""
+
+#: screens/spaces/spaces_screen.gd:85
+msgid "Asking the server…"
 msgstr ""
 
 #: screens/identity/identity_steps.gd:33
@@ -264,7 +280,7 @@ msgstr ""
 msgid "Bookmark added"
 msgstr ""
 
-#: screens/start/start_screen.gd:289 hud/browser_shell.gd:122
+#: screens/start/start_screen.gd:292 hud/browser_shell.gd:122
 msgid "Bookmark removed"
 msgstr ""
 
@@ -272,7 +288,7 @@ msgstr ""
 msgid "Bookmark this space"
 msgstr ""
 
-#: screens/start/start_screen.gd:75
+#: screens/start/start_screen.gd:76
 msgid "Bookmarks"
 msgstr ""
 
@@ -296,7 +312,7 @@ msgstr ""
 msgid "Can't reach the server"
 msgstr ""
 
-#: screens/start/start_screen.gd:299 hud/chat/person_card.gd:187 ui/kit/dialog.gd:45
+#: screens/start/start_screen.gd:302 hud/chat/person_card.gd:187 ui/kit/dialog.gd:45
 msgid "Cancel"
 msgstr ""
 
@@ -326,7 +342,7 @@ msgstr ""
 msgid "Chat history"
 msgstr ""
 
-#: hud/chat/chat_composer.gd:46 hud/chat/chat_history.gd:45 hud/chat/chat_log.gd:56
+#: hud/chat/chat_composer.gd:46 hud/chat/chat_history.gd:45 hud/chat/chat_log.gd:55
 msgid "Chat message"
 msgstr ""
 
@@ -445,11 +461,11 @@ msgstr ""
 msgid "Connection lost · reconnecting…"
 msgstr ""
 
-#: screens/start/start_screen.gd:335
+#: screens/start/start_screen.gd:338
 msgid "Continue"
 msgstr ""
 
-#: screens/start/start_screen.gd:119 screens/start/start_screen.gd:335
+#: screens/start/start_screen.gd:121 screens/start/start_screen.gd:338
 msgid "Continue where you left off"
 msgstr ""
 
@@ -457,7 +473,7 @@ msgstr ""
 msgid "Controls"
 msgstr ""
 
-#: screens/site/site_screen.gd:64
+#: screens/site/site_screen.gd:72
 msgid "Copy address"
 msgstr ""
 
@@ -598,7 +614,7 @@ msgstr ""
 msgid "Encrypted file"
 msgstr ""
 
-#: hud/chat/chat_log.gd:66
+#: hud/chat/chat_log.gd:65
 msgid "Enter"
 msgstr ""
 
@@ -729,7 +745,7 @@ msgstr ""
 msgid "Go now (Enter)"
 msgstr ""
 
-#: screens/address/address_screen.gd:51 screens/start/start_screen.gd:67
+#: screens/address/address_screen.gd:51 screens/start/start_screen.gd:68
 msgid "Go to address"
 msgstr ""
 
@@ -846,6 +862,10 @@ msgstr ""
 msgid "Its space.json on {host} couldn't be read, so it can't open. Let the owner know."
 msgstr ""
 
+#: screens/spaces/spaces_screen.gd:87
+msgid "Its spaces show here once it does."
+msgstr ""
+
 #: screens/settings/licences.gd:11
 msgid "JSON in the native core"
 msgstr ""
@@ -858,7 +878,7 @@ msgstr ""
 msgid "Join"
 msgstr ""
 
-#: screens/site/site_model.gd:64
+#: screens/site/site_model.gd:68
 #, c-format
 msgid "Joined · %d person here"
 msgid_plural "Joined · %d people here"
@@ -1088,7 +1108,7 @@ msgstr ""
 msgid "Move back"
 msgstr ""
 
-#: app/app_logic.gd:92
+#: app/app_logic.gd:95
 msgid "Move closer"
 msgstr ""
 
@@ -1144,7 +1164,7 @@ msgstr ""
 msgid "NPC lines in chat"
 msgstr ""
 
-#: screens/avatar_import/avatar_import_screen.gd:69 screens/start/start_screen.gd:298
+#: screens/avatar_import/avatar_import_screen.gd:69 screens/start/start_screen.gd:301
 msgid "Name"
 msgstr ""
 
@@ -1176,11 +1196,15 @@ msgstr ""
 msgid "No one"
 msgstr ""
 
-#: screens/site/site_model.gd:63
+#: screens/site/site_model.gd:67
 msgid "No room: you are on your own here"
 msgstr ""
 
-#: screens/start/start_screen.gd:78
+#: screens/spaces/spaces_screen.gd:45 screens/spaces/spaces_screen.gd:89
+msgid "No spaces to show"
+msgstr ""
+
+#: screens/start/start_screen.gd:79
 msgid "No spaces yet"
 msgstr ""
 
@@ -1209,7 +1233,7 @@ msgstr ""
 msgid "Nothing matches “%s”."
 msgstr ""
 
-#: screens/site/site_model.gd:36
+#: screens/site/site_model.gd:40
 msgid "Nothing open"
 msgstr ""
 
@@ -1237,6 +1261,10 @@ msgstr ""
 msgid "Off: reports are only kept on this device."
 msgstr ""
 
+#: screens/spaces/spaces_model.gd:85
+msgid "Offline · as last seen"
+msgstr ""
+
 #: ui/kit/check_row.gd:55
 msgid "Ok"
 msgstr ""
@@ -1249,7 +1277,7 @@ msgstr ""
 msgid "On mobile data, spaces over 20 MB show their size first"
 msgstr ""
 
-#: app/app_panes.gd:71 screens/history/history_screen.gd:119 screens/identity/identity_steps.gd:63 screens/start/start_screen.gd:72
+#: app/app_panes.gd:77 screens/history/history_screen.gd:119 screens/identity/identity_steps.gd:63 screens/start/start_screen.gd:73
 msgid "Open"
 msgstr ""
 
@@ -1277,7 +1305,7 @@ msgstr ""
 msgid "Open-source software in this app"
 msgstr ""
 
-#: screens/site/site_model.gd:47
+#: screens/site/site_model.gd:51
 msgid "Opened from a file, so there is no server and no room."
 msgstr ""
 
@@ -1330,6 +1358,10 @@ msgstr ""
 msgid "Paused until you choose · step back to stay here"
 msgstr ""
 
+#: screens/spaces/space_card.gd:28
+msgid "People"
+msgstr ""
+
 #: app/commands.gd:23 hud/chat/chat_panel.gd:297 hud/chat/chat_panel.gd:301 hud/chat/people_sheet.gd:28
 msgid "People here"
 msgstr ""
@@ -1370,11 +1402,11 @@ msgstr ""
 msgid "Portals and feedback"
 msgstr ""
 
-#: app/app_navigation.gd:210
+#: app/app_navigation.gd:214
 msgid "Press Back again to leave"
 msgstr ""
 
-#: hud/chat/chat_log.gd:127
+#: hud/chat/chat_log.gd:126
 msgid "Press Enter to chat"
 msgstr ""
 
@@ -1410,11 +1442,19 @@ msgstr ""
 msgid "Quit"
 msgstr ""
 
+#: app/app_panes.gd:144
+msgid "Read"
+msgstr ""
+
+#: app/app_panes.gd:144
+msgid "Read {title}"
+msgstr ""
+
 #: screens/settings/licences.gd:15
 msgid "Realtime protocol"
 msgstr ""
 
-#: screens/start/start_screen.gd:79
+#: screens/start/start_screen.gd:80
 msgid "Recent"
 msgstr ""
 
@@ -1446,15 +1486,15 @@ msgstr ""
 msgid "Reload"
 msgstr ""
 
-#: screens/menu/menu_model.gd:107 screens/start/start_screen.gd:270 hud/space_toolbar.gd:128
+#: screens/menu/menu_model.gd:107 screens/start/start_screen.gd:273 hud/space_toolbar.gd:128
 msgid "Remove bookmark"
 msgstr ""
 
-#: screens/history/history_screen.gd:120 screens/history/history_screen.gd:129 screens/history/history_screen.gd:132 screens/start/start_screen.gd:272
+#: screens/history/history_screen.gd:120 screens/history/history_screen.gd:129 screens/history/history_screen.gd:132 screens/start/start_screen.gd:275
 msgid "Remove from history"
 msgstr ""
 
-#: screens/start/start_screen.gd:292
+#: screens/start/start_screen.gd:295
 msgid "Removed from history"
 msgstr ""
 
@@ -1462,11 +1502,11 @@ msgstr ""
 msgid "Removed from this room."
 msgstr ""
 
-#: screens/start/start_screen.gd:269
+#: screens/start/start_screen.gd:272
 msgid "Rename"
 msgstr ""
 
-#: screens/start/start_screen.gd:297
+#: screens/start/start_screen.gd:300
 msgid "Rename bookmark"
 msgstr ""
 
@@ -1539,7 +1579,7 @@ msgstr ""
 msgid "Right trigger"
 msgstr ""
 
-#: screens/site/site_screen.gd:57 screens/site/site_screen.gd:57
+#: screens/site/site_screen.gd:59 screens/site/site_screen.gd:59
 msgid "Room"
 msgstr ""
 
@@ -1555,7 +1595,7 @@ msgstr ""
 msgid "SIL Open Font License 1.1"
 msgstr ""
 
-#: screens/start/start_screen.gd:82
+#: screens/start/start_screen.gd:83
 msgid "Sample"
 msgstr ""
 
@@ -1567,7 +1607,7 @@ msgstr ""
 msgid "Saturday"
 msgstr ""
 
-#: screens/start/start_screen.gd:300
+#: screens/start/start_screen.gd:303
 msgid "Save"
 msgstr ""
 
@@ -1587,7 +1627,7 @@ msgstr ""
 msgid "Say something"
 msgstr ""
 
-#: hud/chat/chat_log.gd:55 hud/chat/chat_log.gd:127
+#: hud/chat/chat_log.gd:54 hud/chat/chat_log.gd:126
 msgid "Say something (Enter to send, Esc to close)"
 msgstr ""
 
@@ -1603,7 +1643,11 @@ msgstr ""
 msgid "Search history"
 msgstr ""
 
-#: hud/chat/chat_composer.gd:50 hud/chat/chat_history.gd:48 hud/chat/chat_log.gd:59
+#: screens/start/server_spaces_row.gd:32
+msgid "See all"
+msgstr ""
+
+#: hud/chat/chat_composer.gd:50 hud/chat/chat_history.gd:48 hud/chat/chat_log.gd:58
 msgid "Send"
 msgstr ""
 
@@ -1623,7 +1667,7 @@ msgstr ""
 msgid "Separate identity for each server"
 msgstr ""
 
-#: screens/site/site_screen.gd:56 screens/site/site_screen.gd:56 hud/chat/chat_model.gd:293
+#: screens/site/site_screen.gd:58 screens/site/site_screen.gd:58 hud/chat/chat_model.gd:293
 msgid "Server"
 msgstr ""
 
@@ -1731,7 +1775,16 @@ msgstr ""
 msgid "Spaces download again when you visit them. The open space is kept."
 msgstr ""
 
-#: screens/start/start_screen.gd:78
+#: screens/spaces/spaces_model.gd:79
+#, c-format
+msgid "Spaces on %s"
+msgstr ""
+
+#: screens/site/site_screen.gd:60
+msgid "Spaces on this server"
+msgstr ""
+
+#: screens/start/start_screen.gd:79
 msgid "Spaces you open show up here, with a picture of where you were."
 msgstr ""
 
@@ -1852,7 +1905,7 @@ msgstr ""
 msgid "The room didn't let you in"
 msgstr ""
 
-#: app/app_navigation.gd:174
+#: app/app_navigation.gd:178
 msgid "The sample space is missing from this build."
 msgstr ""
 
@@ -1860,8 +1913,12 @@ msgstr ""
 msgid "The server"
 msgstr ""
 
-#: screens/site/site_model.gd:49
+#: screens/site/site_model.gd:53
 msgid "The server did not give the space. The page below says why."
+msgstr ""
+
+#: screens/spaces/spaces_screen.gd:87
+msgid "The server didn't answer"
 msgstr ""
 
 #: app/error_catalog.gd:59
@@ -1961,7 +2018,11 @@ msgstr ""
 msgid "This server doesn't take reports."
 msgstr ""
 
-#: app/app_logic.gd:70 app/error_catalog.gd:186
+#: screens/spaces/spaces_screen.gd:89
+msgid "This server lists none."
+msgstr ""
+
+#: app/app_logic.gd:73 app/error_catalog.gd:186
 msgid "This space"
 msgstr ""
 
@@ -1973,7 +2034,7 @@ msgstr ""
 msgid "This space is broken"
 msgstr ""
 
-#: screens/site/site_model.gd:45
+#: screens/site/site_model.gd:49
 msgid "This space is sent unencrypted (http://). Anyone on the same network can see it and your chat."
 msgstr ""
 
@@ -1989,7 +2050,7 @@ msgstr ""
 msgid "This space saves your progress. Back up your identity so you can't lose it with this device."
 msgstr ""
 
-#: app/app_logic.gd:55
+#: app/app_logic.gd:58
 msgid "This way is closed for now"
 msgstr ""
 
@@ -2021,7 +2082,7 @@ msgstr ""
 msgid "Triangles"
 msgstr ""
 
-#: screens/start/start_screen.gd:81
+#: screens/start/start_screen.gd:82
 #, c-format
 msgid "Try a sample: %s · built into the app, works offline"
 msgstr ""
@@ -2047,7 +2108,7 @@ msgstr ""
 msgid "Tuesday"
 msgstr ""
 
-#: screens/address/address_screen.gd:50 screens/start/start_screen.gd:66 hud/space_toolbar.gd:49
+#: screens/address/address_screen.gd:50 screens/start/start_screen.gd:67 hud/space_toolbar.gd:49
 msgid "Type a space address"
 msgstr ""
 
@@ -2088,7 +2149,7 @@ msgstr ""
 msgid "Unblock %s"
 msgstr ""
 
-#: screens/start/start_screen.gd:289 hud/browser_shell.gd:122
+#: screens/start/start_screen.gd:292 hud/browser_shell.gd:122
 msgid "Undo"
 msgstr ""
 
@@ -2161,7 +2222,7 @@ msgstr ""
 msgid "Wearing it"
 msgstr ""
 
-#: screens/start/start_screen.gd:63
+#: screens/start/start_screen.gd:64
 msgid "Webspace"
 msgstr ""
 
@@ -2181,7 +2242,7 @@ msgstr ""
 msgid "What characters in a space say shows in the chat too, not only over their heads."
 msgstr ""
 
-#: screens/site/site_model.gd:43
+#: screens/site/site_model.gd:47
 msgid "What this space sends, chat included, is encrypted on the way."
 msgstr ""
 
@@ -2245,6 +2306,10 @@ msgstr ""
 msgid "You won't see them or their messages on this server. Unblock them in Settings > Identity."
 msgstr ""
 
+#: screens/spaces/spaces_model.gd:95
+msgid "You're here"
+msgstr ""
+
 #: screens/avatar_import/avatar_import_screen.gd:60 screens/avatar_import/avatar_import_screen.gd:164
 msgid "Your avatar"
 msgstr ""
@@ -2287,6 +2352,10 @@ msgstr ""
 
 #: screens/settings/licences.gd:14
 msgid "meshoptimizer (decoder)"
+msgstr ""
+
+#: screens/spaces/spaces_model.gd:97
+msgid "nobody yet"
 msgstr ""
 
 #: hud/portal_model.gd:218

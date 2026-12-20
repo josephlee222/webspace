@@ -8,6 +8,11 @@ extends ScreenModel
 ## The target is the nearest interactable in reach; with the mouse
 ## captured (desktop mouse look) it is the one nearest the middle of the
 ## view, so the centre dot picks between two buttons side by side.
+##
+## World panes in reach count too (v0.4.0 R.25, tap to read): their prompt
+## is "Read <title>" and pressing opens the pane as a sheet, buttons
+## included. `readables` lists them (AppPanes.readable); their targets
+## start with READ, and reading needs no room.
 
 ## The visitor pressed (the view answers at once, before the room does).
 signal pressed
@@ -20,6 +25,8 @@ const TAP_DP := 40.0
 const MAX_VISUALS := 16
 ## Seconds between looking for a target (walking speed is slow).
 const EVERY := 0.1
+## A target that is a world pane to read: READ + the pane's name.
+const READ := "read:"
 
 var logic: SpaceLogic
 var avatar: Node3D
@@ -27,6 +34,11 @@ var avatar: Node3D
 var captured: Callable = func() -> bool: return false
 ## func() -> Camera3D: the camera the world is seen through.
 var camera: Callable = func() -> Camera3D: return null
+## func(at: Vector3) -> Array[Dictionary]: world panes to read from `at`,
+## each {name, at (Vector3, its surface), prompt}.
+var readables: Callable = func(_at: Vector3) -> Array[Dictionary]: return []
+## func(pane: String): opens `pane` to read.
+var read: Callable = func(_pane: String) -> void: pass
 
 ## The interactable in reach ("" when none) and its prompt.
 var target := ""
@@ -39,6 +51,7 @@ var active := false
 var aiming := false
 
 var _wait := 0.0
+var _reads := {}  # READ target -> its readables entry, from the last look
 
 
 func attach(l: SpaceLogic, body: Node3D) -> void:
@@ -61,8 +74,9 @@ func refresh() -> void:
 	active = logic != null and logic.def != null and is_instance_valid(avatar) and avatar.is_inside_tree()
 	aiming = active and bool(captured.call())
 	target = _pick() if active else ""
-	prompt = logic.prompt(target) if target != "" else ""
-	note = logic.status_note() if target != "" else ""
+	var reading := _reads.has(target)
+	prompt = String(_reads[target].prompt) if reading else (logic.prompt(target) if target != "" else "")
+	note = logic.status_note() if target != "" and not reading else ""
 	if was != [target, prompt, note, active, aiming]:
 		notify_changed()
 
@@ -73,6 +87,10 @@ func press() -> bool:
 	refresh()
 	if target == "":
 		return false
+	if _reads.has(target):
+		read.call(target.trim_prefix(READ))
+		pressed.emit()
+		return true
 	return logic.interact(target)
 
 
@@ -141,20 +159,30 @@ static func _screen_rect(cam: Camera3D, box: AABB) -> Rect2:
 	return rect
 
 
+## The target: nearest of what is in reach, or with the mouse captured the
+## one nearest the middle of the view (within AIM_DEGREES).
 func _pick() -> String:
-	var near := logic.in_reach(avatar.global_position)
-	if near.is_empty():
-		return ""
+	var at := avatar.global_position
 	var cam: Camera3D = camera.call()
-	if not aiming or cam == null:
-		return near[0]
-	var forward := -cam.global_transform.basis.z
+	var aim := aiming and cam != null
+	var spots := {}  # target -> where it is
+	for name in logic.in_reach(at):  # nearest first: walking up, only the nearest competes
+		spots[name] = logic.position_of(name)
+		if not aim:
+			break
+	_reads.clear()
+	for e: Dictionary in readables.call(at):
+		_reads[READ + String(e.name)] = e
+		spots[READ + String(e.name)] = e.at
+	if spots.is_empty():
+		return ""
+	var forward := -cam.global_transform.basis.z if aim else Vector3.ZERO
 	var best := ""
-	var best_angle := deg_to_rad(AIM_DEGREES)
-	for name in near:
-		var to := logic.position_of(name) - cam.global_position
-		var angle := forward.angle_to(to)
-		if angle < best_angle:
-			best_angle = angle
+	var best_score := deg_to_rad(AIM_DEGREES) if aim else INF
+	for name: String in spots:
+		var p: Vector3 = spots[name]
+		var score := forward.angle_to(p - cam.global_position) if aim else at.distance_to(p)
+		if score < best_score:
+			best_score = score
 			best = name
 	return best

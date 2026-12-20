@@ -77,7 +77,7 @@ func set_def(d: LogicDef) -> void:
 		var e: Dictionary = d.npcs[n]
 		var a := NpcAvatar.new()
 		a.look_at_players = e.look_at_players
-		a.setup_npc(n, e.title, e.avatar)
+		a.setup_npc(n, e.title, e.avatar, String(e.get("prompt", "")))
 		a.set_shown(e.visible)
 		root.add_child(a)
 		a.pose(e.at, e.yaw, false, 0.0, 1.0)

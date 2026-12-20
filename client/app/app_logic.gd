@@ -35,6 +35,9 @@ func build() -> void:
 	model.attach(logic, app.avatar)
 	model.captured = func() -> bool: return app.mouse_look.captured
 	model.camera = func() -> Camera3D: return app.get_viewport().get_camera_3d()
+	if panes:  # tap to read (v0.4.0 R.25): world panes in reach are targets too
+		model.readables = panes.readable
+		model.read = panes.open
 	(app.hud as HudLayout).register_above_thumb(hud.button)
 	stats = HudStats.new()
 	stats.model.attach(logic)

@@ -6,6 +6,25 @@ extends RefCounted
 ## v0.2 M10.12; a pane's reopen pill) sit in a row above the whole
 ## cluster, right to left from the corner in registration order, and wrap
 ## to a new row above when a row reaches `left` (v0.4.0 R.19).
+##
+## The corner is the free area's bottom right (UiStack.free_area): when a
+## side panel opens the cluster slides to its left edge, and back when it
+## closes (v0.4.0 R.27, mockup board 7), so no button hides under it.
+
+## How fast the cluster slides to a new corner (1/s): about 0.2 s.
+const SLIDE_RATE := 18.0
+
+
+## The corner for a HUD of `size` with `margin` to the screen's edges: the
+## free area's bottom right, inside the margins.
+static func corner_in(free: Rect2, size: Vector2, margin: float) -> Vector2:
+	return Vector2(minf(size.x - margin, free.end.x), minf(size.y - margin, free.end.y)).round()
+
+
+## One frame of sliding from `at` to `to`; lands on `to` within half a pixel.
+static func slide(at: Vector2, to: Vector2, delta: float) -> Vector2:
+	var next := at.lerp(to, 1.0 - exp(-SLIDE_RATE * delta))
+	return to if next.distance_to(to) < 0.5 else next
 
 
 ## Places `shown` (visible, in registration order) and returns the

@@ -1,9 +1,9 @@
 class_name StartScreen
 extends Screen
 ## The page shown at launch and from Home (plan M6.10; a Screen since S3):
-## an address field with suggestions, Bookmarks, Recent (the last 12 spaces)
-## and the bundled sample, offline. Also the new-tab page. On first launch a
-## WelcomeCard asks for a name and an avatar.
+## an address field, Continue, its server's spaces (ServerSpacesRow, R.29),
+## Bookmarks, Recent (the last 12) and the offline sample. Also the new-tab
+## page. On first launch a WelcomeCard asks for a name and an avatar.
 ##
 ## It only asks to open things (StartModel's signals); main opens them and
 ## turns the 3D world off meanwhile. Route "start" sits in the HUD layer and
@@ -42,6 +42,7 @@ var continue_open: Button
 var _continue_row: BoxContainer
 var _continue_address := ""
 var sample_button: Button
+var server_row: ServerSpacesRow
 ## First launch: a name and an avatar (v0.3 M15.14).
 var welcome: WelcomeCard
 ## The open card menu (a popover or action sheet), if any.
@@ -89,7 +90,8 @@ func build() -> void:
 
 	_build_continue()
 	welcome = WelcomeCard.new(model)
-	_column = B.vbox(&"", [head, welcome, address, continue_card, bookmarks_box, recent_box, sample_button])
+	server_row = ServerSpacesRow.new(model.open, model.open_spaces)
+	_column = B.vbox(&"", [head, welcome, address, continue_card, server_row, bookmarks_box, recent_box, sample_button])
 	# One centred column, as wide as a page gets (D1), padded top and bottom.
 	_inset = B.inset(B.column(_column, &"page"), [&"p40", &"none"])
 	page = B.named(B.card(B.scroll(_inset), &"Page"), "Page")
@@ -102,7 +104,7 @@ func build() -> void:
 		address.edit.release_focus()
 		model.open(a))
 	resized.connect(_layout)
-	Bind.on(self, Ui.scale_changed, _on_scale_changed)
+	Bind.on(self, Ui.scale_changed, func(_s: float) -> void: _layout())
 	Bind.on(self, Ui.colors_changed, _on_colors_changed)
 	Bind.on(self, model.changed, _on_changed)
 	_on_colors_changed()
@@ -180,6 +182,7 @@ func refresh() -> void:
 	for e: Dictionary in recent:
 		recent_grid.add_child(_recent_card(e))
 	_fill_continue(recent[0] if not recent.is_empty() else {})
+	server_row.show_for(model.server_origin(), recent_grid.columns, Ui.is_compact(get_viewport()))
 
 
 func _fill_continue(e: Dictionary) -> void:
@@ -339,10 +342,6 @@ func _layout() -> void:
 func _on_changed() -> void:
 	if is_open():
 		refresh()
-
-
-func _on_scale_changed(_s: float) -> void:
-	_layout()
 
 
 func _on_colors_changed() -> void:

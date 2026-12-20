@@ -30,6 +30,14 @@ A space chooses its sky in `space.json` under `environment.skybox`. The app draw
 
 Every other field of the look still applies, on top of the preset: `sky_colors`, `sun` (with a timed sky, its `elevation` is the noon height and `yaw` the noon direction; the sun turns 15 degrees an hour), `ambient` and `fog`.
 
+## Nights on phones
+
+The same night reads much darker on the Mobile renderer (Android, iPhone) and
+the Compatibility renderer than on desktop Forward+. The app keeps a floor
+there (0.4.0, `NightFloor`): a drawn sky's ambient light never drops below a
+set level and the exposure rises a little as night falls, so lamps, signs and
+paths still read. Desktop and every daytime look are drawn as made.
+
 ## Older apps
 
 v0.1 apps refuse a whole manifest whose `environment.sky` is not a string, which is why the new settings sit in their own `skybox` object: a v0.1 app skips it and draws its gradient from `sky_colors`, and lights the space from `sun` and `ambient`. Keep those fields (the samples do) so a space looks right in both. `environment.sky` stays the v0.1 panorama; `skybox.image` overrides it in v0.2 apps.

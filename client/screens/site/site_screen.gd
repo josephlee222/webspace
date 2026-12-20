@@ -4,7 +4,8 @@ extends Screen
 ## address's lock knows. A Popover under the lock on larger screens, an
 ## action sheet on phones: the connection (with what it means), the
 ## server and the room in one small card, and the address with a Copy
-## button. Back, Esc or a click outside closes it.
+## button. Back, Esc or a click outside closes it. A space from a server
+## has "Spaces on this server" in the card (v0.4.0 R.29, mockup board 8).
 ##
 ## Kept low so the world stays in view (device session 2, the user's pick
 ## of the mockups): on a wide sheet (a phone held sideways) the card and
@@ -24,6 +25,7 @@ var header: SheetHeader
 var detail: Label
 var server_row: ListRow
 var room_row: ListRow
+var spaces_row: ListRow
 var address_field: TextField
 ## The server and room card, and the card beside the address when wide.
 var facts: PanelContainer
@@ -55,7 +57,13 @@ func present() -> void:
 	detail = B.named(Text.wrapped(m.detail(), &"MutedLabel"), "Detail")
 	server_row = _fact(m.server(), &"hard-drive", "Server", "Server")
 	room_row = _fact(m.room(), &"users", "Room", "Room")
-	facts = B.named(B.card(B.vbox(&"Flush", [server_row, room_row])), "Facts")
+	spaces_row = B.named(ListRow.make(tr("Spaces on this server"), "", &"layout-grid"), "Spaces") as ListRow
+	spaces_row.add_chevron()
+	spaces_row.visible = m.has_spaces()
+	spaces_row.pressed.connect(func() -> void:
+		popover.close()
+		m.open_spaces())
+	facts = B.named(B.card(B.vbox(&"Flush", [server_row, room_row, spaces_row])), "Facts")
 	facts.visible = server_row.visible or room_row.visible
 	address_field = B.named(TextField.new(), "Address")
 	address_field.text = m.address()

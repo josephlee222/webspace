@@ -14,6 +14,10 @@ extends Node
 ##   surfaces, or the spot the visitor stood on). The pill shows only while
 ##   they are near it, named after the NPC or the pane, and walking or
 ##   teleporting away presses CLOSE_BUTTON once, as closing the sheet does;
+## - v0.4.0 R.25, tap to read: every world pane within READ_M (or its
+##   focus distance) is something to press, "Read <title>" (InteractModel
+##   asks readable()); pressing opens it here, buttons included. The pane
+##   in the world doesn't change, so spaces need nothing new;
 ## - a press the room can't hear shows why, as a snackbar;
 ## - a conversation with an NPC, or a pane opened by walking up to it,
 ##   closes once you walk or teleport away (v0.3.1): past the NPC's talk
@@ -35,6 +39,8 @@ const PILL_DP := 48.0
 const SPOT_REACH_M := 4.0
 ## The button a personal pane's close sends to the room (docs/panes.md).
 const CLOSE_BUTTON := "close"
+## A world pane this near (metres, to its surface) offers Read.
+const READ_M := 4.0
 
 var app: Node
 var panes: SpacePanes
@@ -109,10 +115,39 @@ func open(pane: String) -> void:
 	_update_pill()
 
 
+## World panes to read from `at` (v0.4.0 R.25), nearest surface first:
+## shown, drawn in the world, within READ_M (or the pane's focus, if
+## farther) and not open already. Each {name, at, dist, prompt}.
+func readable(at: Vector3) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if logic.def == null:
+		return out
+	for pane: String in panes.pane_names():
+		if (sheet.is_open() and sheet.pane() == pane) or not model(pane).is_visible():
+			continue
+		var reach := maxf(READ_M, float(logic.def.panes.get(pane, {}).get("focus", 0.0)))
+		var near: PaneSurface = null
+		var d := INF
+		for surface in panes.surfaces_of(pane):
+			var sd := at.distance_to(surface.global_position)
+			if sd < d:
+				d = sd
+				near = surface
+		if near and d <= reach:
+			out.append({name = pane, at = near.global_position, dist = d, prompt = _read_prompt(pane)})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.dist < b.dist)
+	return out
+
+
+func _read_prompt(pane: String) -> String:
+	var t := model(pane).title()
+	return tr("Read {title}").format({title = t}) if t != "" else tr("Read")
+
+
 ## How far beyond its reach the avatar is from `pane`: 0 within it, INF
-## when the pane has no reach (no NPC, no focus distance) or there is no
-## avatar. Reach is the NPC's talk range for a conversation, else the
-## pane's focus distance to its nearest surface.
+## when there is no avatar or pane. Reach is the NPC's talk range for a
+## conversation, else the pane's focus distance (at least READ_M) to its
+## nearest surface.
 func _away_from(pane: String) -> float:
 	var avatar: Node3D = app.avatar
 	if avatar == null or logic.def == null:
@@ -122,9 +157,9 @@ func _away_from(pane: String) -> float:
 	if e.get("style", "") == "dialogue" and logic.def.npcs.has(npc) and logic.npcs.avatars.has(npc):
 		var a: Node3D = logic.npcs.avatars[npc]
 		return maxf(avatar.global_position.distance_to(a.global_position) - float(logic.def.npcs[npc].range), 0.0)
-	var focus: float = e.get("focus", 0.0)
-	if focus <= 0.0:
+	if not e.has("document"):
 		return INF
+	var focus := maxf(float(e.get("focus", 0.0)), READ_M)  # one opened to read closes as you leave too
 	var d := INF
 	for s in panes.surfaces_of(pane):
 		d = minf(d, avatar.global_position.distance_to(s.global_position))

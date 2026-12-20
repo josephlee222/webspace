@@ -322,6 +322,7 @@ func _labels() -> void:
 	_label(&"SubtitleLabel", _c(&"text"), UiTokens.TYPE_SUBTITLE, true)
 	_label(&"MutedLabel", _c(&"muted"), UiTokens.TYPE_MUTED)
 	_label(&"CaptionLabel", _c(&"muted"), UiTokens.TYPE_CAPTION)
+	_label(&"GoodCaptionLabel", _c(&"good"), UiTokens.TYPE_CAPTION)  # "22 here" (v0.4.0 R.29)
 	_label(&"DangerLabel", _c(&"danger"), UiTokens.TYPE_MUTED)
 	_label(&"LinkLabel", _c(&"link"), UiTokens.TYPE_BODY)
 	# Text over the 3D world: white with an outline in every scheme, so it
@@ -406,6 +407,10 @@ func _panels() -> void:
 	theme.set_stylebox(&"panel", &"PanelContainer", _edge(_flat(surf, UiTokens.RADIUS_LG, UiTokens.SPACE_LG)))
 	theme.set_stylebox(&"panel", &"Panel", _edge(_flat(surf, UiTokens.RADIUS_LG, 0)))
 	_panel(&"Card", _edge(_flat(surf, UiTokens.RADIUS_LG, 0)))
+	# A chat line's backing over the world (v0.4.0 R.26), like a bubble's.
+	var shade := _c(&"overlay")
+	shade.a = 0.7
+	_panel(&"ChatLineBacking", _flat(shade, UiTokens.RADIUS_SM, 0))
 	_panel(&"ChipCard", _edge(_flat(surf, UiTokens.RADIUS_PILL, [UiTokens.SPACE_SM, UiTokens.SPACE_SM, UiTokens.SPACE_LG, UiTokens.SPACE_SM])))
 	# The phone title pill (P1): two lines in a 40 dp chip.
 	_panel(&"PillCard", _edge(_flat(surf, UiTokens.RADIUS_PILL, [UiTokens.SPACE_MD, 2, UiTokens.SPACE_LG, 2])))

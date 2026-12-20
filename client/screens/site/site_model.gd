@@ -3,7 +3,11 @@ extends ScreenModel
 ## The site panel's data (v0.2 M7.15): what the address's lock knows about
 ## the open space. Its connection (https, http or a file on this device),
 ## the server, whether the room is joined and how many are in it, or that
-## the space failed. The app passes it all on open (AppCommands).
+## the space failed. The app passes it all on open (AppCommands). A space
+## from a server offers that server's other spaces (v0.4.0 R.29).
+
+## Spaces on this server: `origin` is the server, `here` the open space's path.
+signal spaces_requested(origin: String, here: String)
 
 ## How the space came (SpaceModel.Site): https, http, a file, failed.
 var kind := SpaceModel.Site.NONE
@@ -62,6 +66,15 @@ func room() -> String:
 	if not in_room:
 		return tr("No room: you are on your own here")
 	return tr_n("Joined · %d person here", "Joined · %d people here", people) % people
+
+
+## The space came from a server whose spaces can be listed.
+func has_spaces() -> bool:
+	return kind in [SpaceModel.Site.SECURE, SpaceModel.Site.INSECURE] and ServerSpaces.origin_of(url) != ""
+
+
+func open_spaces() -> void:
+	spaces_requested.emit(ServerSpaces.origin_of(url), ServerSpaces.path_of(url))
 
 
 ## What the address row shows: the address, or the file's path.

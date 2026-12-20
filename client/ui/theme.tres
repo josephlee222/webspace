@@ -409,6 +409,19 @@ corner_radius_bottom_left = 16
 corner_detail = 6
 anti_aliasing_size = 0.8
 
+[sub_resource type="StyleBoxFlat" id="ChatLineBacking_panel"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.043137256, 0.05882353, 0.09411765, 0.7)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 6
+anti_aliasing_size = 0.8
+
 [sub_resource type="StyleBoxEmpty" id="CheckButton_focus"]
 
 [sub_resource type="StyleBoxEmpty" id="CheckButton_hover"]
@@ -2327,6 +2340,8 @@ CaptionLabel/colors/font_color = Color(0.6039216, 0.6431373, 0.70980394, 1)
 CaptionLabel/font_sizes/font_size = 12
 Card/base_type = &"PanelContainer"
 Card/styles/panel = SubResource("Card_panel")
+ChatLineBacking/base_type = &"PanelContainer"
+ChatLineBacking/styles/panel = SubResource("ChatLineBacking_panel")
 CheckButton/colors/font_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
 CheckButton/colors/font_focus_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
 CheckButton/colors/font_hover_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
@@ -2461,6 +2476,9 @@ FlushHFlow/constants/h_separation = 0
 FlushHFlow/constants/v_separation = 0
 FlushVBox/base_type = &"VBoxContainer"
 FlushVBox/constants/separation = 0
+GoodCaptionLabel/base_type = &"Label"
+GoodCaptionLabel/colors/font_color = Color(0.37254903, 0.827451, 0.5529412, 1)
+GoodCaptionLabel/font_sizes/font_size = 12
 GridContainer/constants/h_separation = 12
 GridContainer/constants/v_separation = 12
 HBoxContainer/constants/separation = 8

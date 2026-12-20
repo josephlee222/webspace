@@ -26,3 +26,4 @@ client/tests/screens/baseline/*.png -filter -diff -merge binary
 # kit's builds its tests compare with, small, plain git (CI checks out no LFS)
 server/internal/voxbuild/voxel_grain.png -filter -diff -merge binary
 server/internal/voxbuild/testdata/**/*.glb -filter -diff -merge binary
+server/internal/voxbuild/testdata/**/*.png -filter -diff -merge binary

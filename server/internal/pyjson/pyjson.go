@@ -590,24 +590,49 @@ func (p *parser) object(depth int) (*Object, error) {
 // Compact is json.dumps(v, separators=(",", ":")).
 func Compact(v any) []byte {
 	var sb strings.Builder
-	write(&sb, v, -1, 0)
+	writer{indent: -1}.write(&sb, v, 0)
+	return []byte(sb.String())
+}
+
+// Dumps is json.dumps(v): one line, with Python's default separators
+// (", " and ": ").
+func Dumps(v any) []byte {
+	var sb strings.Builder
+	writer{indent: -1, spaced: true}.write(&sb, v, 0)
 	return []byte(sb.String())
 }
 
 // Indent is json.dumps(v, indent=n).
 func Indent(v any, n int) []byte {
 	var sb strings.Builder
-	write(&sb, v, n, 0)
+	writer{indent: n}.write(&sb, v, 0)
 	return []byte(sb.String())
 }
 
-func write(sb *strings.Builder, v any, indent, level int) {
-	newline := func(l int) {
-		if indent >= 0 {
-			sb.WriteByte('\n')
-			sb.WriteString(strings.Repeat(" ", indent*l))
-		}
+// writer holds json.dumps's layout: indent < 0 writes one line, spaced
+// puts a space after "," on that line (": " always comes with indent or
+// spaced).
+type writer struct {
+	indent int
+	spaced bool
+}
+
+// newline starts a line at depth l when indenting.
+func (w writer) newline(sb *strings.Builder, l int) {
+	if w.indent >= 0 {
+		sb.WriteByte('\n')
+		sb.WriteString(strings.Repeat(" ", w.indent*l))
 	}
+}
+
+// sep is the space after "," on one spaced line.
+func (w writer) sep(sb *strings.Builder) {
+	if w.indent < 0 && w.spaced {
+		sb.WriteByte(' ')
+	}
+}
+
+func (w writer) write(sb *strings.Builder, v any, level int) {
 	switch x := v.(type) {
 	case nil:
 		sb.WriteString("null")
@@ -636,11 +661,12 @@ func write(sb *strings.Builder, v any, indent, level int) {
 		for i, e := range x {
 			if i > 0 {
 				sb.WriteByte(',')
+				w.sep(sb)
 			}
-			newline(level + 1)
-			write(sb, e, indent, level+1)
+			w.newline(sb, level+1)
+			w.write(sb, e, level+1)
 		}
-		newline(level)
+		w.newline(sb, level)
 		sb.WriteByte(']')
 	case *Object:
 		if x.Len() == 0 {
@@ -651,16 +677,17 @@ func write(sb *strings.Builder, v any, indent, level int) {
 		for i, k := range x.keys {
 			if i > 0 {
 				sb.WriteByte(',')
+				w.sep(sb)
 			}
-			newline(level + 1)
+			w.newline(sb, level+1)
 			Quote(sb, k)
 			sb.WriteByte(':')
-			if indent >= 0 {
+			if w.indent >= 0 || w.spaced {
 				sb.WriteByte(' ')
 			}
-			write(sb, x.vals[k], indent, level+1)
+			w.write(sb, x.vals[k], level+1)
 		}
-		newline(level)
+		w.newline(sb, level)
 		sb.WriteByte('}')
 	default:
 		panic(fmt.Sprintf("pyjson: cannot write %T", v))

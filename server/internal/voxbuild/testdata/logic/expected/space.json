@@ -1,0 +1,14 @@
+{
+  "format": "webspace/1",
+  "description": "Logic",
+  "title": "Logic fixture",
+  "scene": {
+    "url": "scene.glb",
+    "sha256": "59f145d24ce7ff1bfd2158d731541a711ff3900d96a85a4c4221c1284c7fc488",
+    "bytes": 14352
+  },
+  "thumbnail": "thumbnail.png",
+  "logic": "rules/logic.json",
+  "min_app": "0.4.0",
+  "spawn": "start"
+}

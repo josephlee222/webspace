@@ -12,10 +12,10 @@ import (
 // makes of the same floats and JSON texts.
 type formatFixture struct {
 	Floats []struct {
-		X, Repr, Round5, R string
+		X, Repr, Round5, Round2, R string
 	}
 	JSON []struct {
-		Text, Compact, Indent string
+		Text, Compact, Indent, Dumps string
 	}
 	Repr []struct {
 		S, Repr string
@@ -51,6 +51,9 @@ func TestFloatsLikePython(t *testing.T) {
 		if got := Repr(Round(x, 5)); got != c.Round5 {
 			t.Errorf("Round(%s, 5) = %s, Python %s", c.Repr, got, c.Round5)
 		}
+		if got := Repr(Round(x, 2)); got != c.Round2 {
+			t.Errorf("Round(%s, 2) = %s, Python %s (navgen)", c.Repr, got, c.Round2)
+		}
 		if got := Repr(RF(x)); got != c.R {
 			t.Errorf("RF(%s) = %s, Python r() %s", c.Repr, got, c.R)
 		}
@@ -68,6 +71,9 @@ func TestJSONLikePython(t *testing.T) {
 		}
 		if got := string(Indent(v, 2)); got != c.Indent {
 			t.Errorf("Indent(%s)\n got  %s\n want %s", c.Text, got, c.Indent)
+		}
+		if got := string(Dumps(v)); got != c.Dumps {
+			t.Errorf("Dumps(%s)\n got  %s\n want %s", c.Text, got, c.Dumps)
 		}
 	}
 }

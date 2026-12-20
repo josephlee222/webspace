@@ -4,15 +4,19 @@ import (
 	"bytes"
 	"encoding/binary"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
 // TestParity builds the sources listed in VOXBUILD_PARITY (folders, by the
-// OS path list separator) and compares each scene.glb with the one the
-// kit wrote there (`build.py parity` sets it up). A mismatch leaves wsd's
-// file beside it as scene.wsd.glb.
+// OS path list separator) into a temporary folder and compares every file
+// wsd writes with the one the kit wrote in the source folder (`build.py
+// parity` sets it up): scene.glb, space.json, logic.json, logic/nav.json,
+// the set models and views.json byte for byte, blueprint pictures pixel for
+// pixel. A mismatch leaves wsd's file beside the kit's as NAME.wsd.EXT.
 func TestParity(t *testing.T) {
 	dirs := os.Getenv("VOXBUILD_PARITY")
 	if dirs == "" {
@@ -20,26 +24,90 @@ func TestParity(t *testing.T) {
 	}
 	for _, dir := range filepath.SplitList(dirs) {
 		t.Run(filepath.Base(dir), func(t *testing.T) {
-			want, err := os.ReadFile(filepath.Join(dir, "scene.glb"))
-			if err != nil {
-				t.Fatal(err)
-			}
 			sp, err := Build(dir)
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, err := sp.SceneGLB()
+			out := filepath.Join(t.TempDir(), filepath.Base(dir))
+			if err := sp.CopySource(out); err != nil {
+				t.Fatal(err)
+			}
+			res, err := sp.Write(out, false)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !bytes.Equal(got, want) {
-				out := filepath.Join(dir, "scene.wsd.glb")
-				_ = os.WriteFile(out, got, 0o644)
-				t.Fatalf("scene.glb differs from the kit's (%d vs %d bytes): %s; wsd's is in %s", len(got), len(want),
-					firstDifference(got, want), out)
+			wrote := map[string]bool{}
+			for _, rel := range res.Wrote {
+				wrote[rel] = true
+				compareOutput(t, dir, out, rel)
+			}
+			for _, sub := range []string{"sets", "blueprints/thumbs"} {
+				_ = filepath.WalkDir(filepath.Join(dir, filepath.FromSlash(sub)), func(p string, d fs.DirEntry, err error) error {
+					if err == nil && !d.IsDir() && !strings.Contains(d.Name(), ".wsd.") && !strings.HasSuffix(d.Name(), ".vox") {
+						rel, _ := filepath.Rel(dir, p)
+						if !wrote[filepath.ToSlash(rel)] {
+							t.Errorf("the kit wrote %s; wsd did not", filepath.ToSlash(rel))
+						}
+					}
+					return nil
+				})
+			}
+			if !wrote["scene.glb"] || !wrote["space.json"] {
+				t.Errorf("wsd wrote %v", res.Wrote)
 			}
 		})
 	}
+}
+
+// compareOutput compares one file wsd wrote (in out) with the kit's (in dir).
+func compareOutput(t *testing.T, dir, out, rel string) {
+	t.Helper()
+	got, err := os.ReadFile(filepath.Join(out, filepath.FromSlash(rel)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	kitPath := filepath.Join(dir, filepath.FromSlash(rel))
+	want, err := os.ReadFile(kitPath)
+	if err != nil {
+		t.Errorf("wsd wrote %s; the kit did not (%v)", rel, err)
+		return
+	}
+	var why string
+	switch ext := filepath.Ext(rel); {
+	case strings.HasPrefix(rel, "blueprints/thumbs/"):
+		if samePicture(got, want) {
+			return
+		}
+		why = "other pixels"
+	case bytes.Equal(got, want):
+		return
+	case ext == ".glb":
+		why = firstDifference(got, want)
+	default:
+		why = firstLineDifference(got, want)
+	}
+	ext := filepath.Ext(kitPath)
+	keep := strings.TrimSuffix(kitPath, ext) + ".wsd" + ext
+	_ = os.WriteFile(keep, got, 0o644)
+	t.Errorf("%s differs from the kit's (%d vs %d bytes): %s; wsd's is in %s", rel, len(got), len(want), why, keep)
+}
+
+// firstLineDifference shows the first line where two texts part.
+func firstLineDifference(a, b []byte) string {
+	la, lb := strings.Split(string(a), "\n"), strings.Split(string(b), "\n")
+	for i := range max(len(la), len(lb)) {
+		var x, y string
+		if i < len(la) {
+			x = la[i]
+		}
+		if i < len(lb) {
+			y = lb[i]
+		}
+		if x != y {
+			return fmt.Sprintf("line %d:\n wsd: %s\n kit: %s", i+1, x, y)
+		}
+	}
+	return "same lines"
 }
 
 // firstDifference says where two .glb files part: in the JSON (with the

@@ -193,8 +193,8 @@ def cmd_assets(check: bool = False, city: bool = False, jobs: int = 0) -> None:
     flag = ["--check"] if check else []
     builds = [[py, gen, *flag] for gen in sorted((ROOT / "samples").glob("*/generate.py"))
               if gen.parent.name not in HEAVY_SAMPLES or city]
-    builds += [[py, VOXSPACE, "build", source.parent, *flag]
-               for source in sorted((ROOT / "samples").glob("*/voxspace.json"))]
+    sources = sorted((ROOT / "samples").glob("*/voxspace.json"))
+    builds += [[*space_builder(), *flag, source.parent] for source in sources]
     builds += [[py, CLIENT / "avatar" / "models" / "generate.py"],
                [py, ROOT / "tools" / "gltfgen" / "avatar_fixtures.py"],  # test avatars (v0.2 M9.7)
                [py, ROOT / "tools" / "gltfgen" / "neon_fixtures.py"],  # neon test corner (0.4.0 M20-A)
@@ -231,12 +231,33 @@ def run_parallel(commands: list[list], jobs: int) -> None:
 VOXSPACE = ROOT / "tools" / "gltfgen" / "voxspace.py"
 
 
-def cmd_space(folders: list[Path], check: bool) -> None:
+BUILDERS = ("auto", "wsd", "python")
+_space_builder: list | None = None
+
+
+def space_builder(choice: str = "auto") -> list:
+    """The command that builds a voxel space source: `wsd build` (0.4.0
+    M22, server/internal/voxbuild) or the kit's `voxspace.py build`. Both
+    write the same bytes (build.py parity), so "auto" takes wsd when Go
+    (or WSD_BIN) is there and the kit otherwise."""
+    global _space_builder
+    if choice == "python":
+        ensure_gltfgen_deps()
+        return [sys.executable, VOXSPACE, "build"]
+    if choice == "auto" and not (os.environ.get("WSD_BIN") or shutil.which("go")):
+        print("space: Go is not on PATH, so the kit builds (same bytes as wsd build)", flush=True)
+        return space_builder("python")
+    if _space_builder is None:
+        _space_builder = [wsd_bin(), "build"]
+    return _space_builder
+
+
+def cmd_space(folders: list[Path], check: bool, builder: str = "auto") -> None:
     """Builds voxel space sources (voxspace.json + voxels/*.vox) into
-    scene.glb + space.json; docs/voxel-spaces.md."""
-    ensure_gltfgen_deps()
+    scene.glb + space.json and logic files; docs/voxel-spaces.md."""
+    cmd = space_builder(builder)
     for folder in folders:
-        run(sys.executable, VOXSPACE, "build", folder, *(["--check"] if check else []))
+        run(*cmd, *(["--check"] if check else []), folder)
 
 
 # Sample spaces the parity check builds both ways: starter is a voxel
@@ -250,7 +271,9 @@ FUSED_OPS = re.compile(r"\b(FMADD[DS]|FMSUB[DS]|FNMADD[DS]|FNMSUB[DS]|FMADD|FMSU
 def cmd_parity(names: list[str], out: Path) -> None:
     """wsd's voxel space builder (server/internal/voxbuild, 0.4.0 M22)
     against the kit: each sample as a voxel source, built by the kit and
-    then by wsd (go test TestParity), must give the same scene.glb bytes.
+    then by wsd (go test TestParity), must give the same scene.glb,
+    space.json, logic.json, logic/nav.json, set models and views.json bytes
+    and the same blueprint pictures.
     Also refuses fused multiply-adds in the builder's code for chips that
     have them (they would round differently from Python)."""
     ensure_gltfgen_deps()
@@ -1461,7 +1484,7 @@ def cmd_shots(spaces: list[str], out: Path, size: str, thumbnails: bool = False,
         if (folder / "generate.py").exists():
             run(sys.executable, folder / "generate.py")
         elif (folder / "voxspace.json").exists():
-            run(sys.executable, VOXSPACE, "build", folder)
+            run(*space_builder(), folder)
         elif not (folder / "space.json").exists():  # a built space (the neon test corner) is shot as it is
             sys.exit(f"shots: {name} is neither a sample space nor a folder with generate.py, voxspace.json "
                      "or a built space.json")
@@ -1482,7 +1505,7 @@ def cmd_shots(spaces: list[str], out: Path, size: str, thumbnails: bool = False,
             if (folder / "generate.py").exists():
                 run(sys.executable, folder / "generate.py")
             else:
-                run(sys.executable, VOXSPACE, "build", folder)
+                run(*space_builder(), folder)
     print(f"shots: pictures in {out}")
 
 
@@ -2230,7 +2253,9 @@ def main() -> None:
     sp = sub.add_parser("space", help="build voxel space sources (voxspace.json + .vox) into scene.glb + space.json")
     sp.add_argument("folders", nargs="+", type=Path)
     sp.add_argument("--check", action="store_true", help="fail if a committed space.json is stale")
-    pa = sub.add_parser("parity", help="wsd's Go voxel builder against the kit: the samples' scene.glb byte for byte")
+    sp.add_argument("--builder", choices=BUILDERS, default="auto",
+                    help="wsd build (Go), the kit (Python) or wsd when Go is installed (default)")
+    pa = sub.add_parser("parity", help="wsd's Go voxel builder against the kit: every file it builds from the samples")
     pa.add_argument("spaces", nargs="*", default=PARITY_SPACES, help=f"samples (default {' '.join(PARITY_SPACES)})")
     pa.add_argument("--out", type=Path, default=BUILD / "parity", help="where the sources and builds go")
     bp = sub.add_parser("blueprints", help="draw isometric pictures of a space's blueprints/*.vox (blueprints/thumbs)")
@@ -2316,7 +2341,7 @@ def main() -> None:
         case "parity":
             cmd_parity(args.spaces, args.out)
         case "space":
-            cmd_space(args.folders, args.check)
+            cmd_space(args.folders, args.check, args.builder)
         case "blueprints":
             cmd_blueprints(args.folders, args.check)
         case "new-space":

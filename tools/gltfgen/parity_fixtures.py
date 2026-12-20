@@ -7,7 +7,7 @@ small, tricky inputs, and the Go tests read the same files and compare:
 
     server/internal/pyjson/testdata/format.json
         floats with Python's repr, round(x, 5) and gltfgen.r; JSON texts
-        with what json.loads then json.dumps (compact and indent=2) write;
+        with what json.loads then json.dumps (compact, indent=2 and plain) write;
         reprs of strings
     server/internal/voxbuild/testdata/kit.json
         srgb_to_linear of every 8-bit channel value; voxspace.check
@@ -43,6 +43,8 @@ import shutil
 import sys
 import tempfile
 from pathlib import Path
+
+import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -92,11 +94,13 @@ REPR_STRINGS = ["plain", "it's", 'say "hi"', "both ' and \"", "tab\there", "new\
 def format_fixture() -> str:
     floats = []
     for x in _floats():
-        floats.append({"x": x.hex(), "repr": repr(x), "round5": repr(round(x, 5)), "r": repr(r(x))})
+        floats.append({"x": x.hex(), "repr": repr(x), "round5": repr(round(x, 5)), "round2": repr(round(x, 2)),
+                       "r": repr(r(x))})
     texts = []
     for t in JSON_TEXTS:
         v = json.loads(t)
-        texts.append({"text": t, "compact": json.dumps(v, separators=(",", ":")), "indent": json.dumps(v, indent=2)})
+        texts.append({"text": t, "compact": json.dumps(v, separators=(",", ":")), "indent": json.dumps(v, indent=2),
+                      "dumps": json.dumps(v)})
     return json.dumps({"floats": floats, "json": texts,
                        "repr": [{"s": s, "repr": repr(s)} for s in REPR_STRINGS]}, indent=1) + "\n"
 
@@ -341,26 +345,98 @@ def _open_case(folder: Path) -> None:
     doc = {"format": "webspace-voxspace", "version": 9, "manifest": {"title": "Open"}, "edges": "open",
            "layers": [world],
            "colliders": [{"name": "ground", "box": {"center": [12.5, -0.75, 22], "size": [4, 0.5, 4]}}],
-           "spawns": [{"name": "start", "position": [12.5, -0.5, 23.5]}]}
+           "spawns": [{"name": "start", "position": [12.5, -0.5, 23.5]}],
+           "nav": {"points": [[11, -0.5, 21], [12.5, -0.5, 23.25], [14.0, -0.5, 21.5]], "links": [[0, 1], [1, 2]]}}
     voxspace.save(folder, doc)
 
 
-CASES = {"neon": _neon_case, "open": _open_case}
+def _logic_case(folder: Path) -> None:
+    """Everything that goes to logic.json and beside it: zones,
+    interactables, NPCs, prop sets (positions and a grid), canvases, the
+    logic sections, nav made from the colliders, a blueprint picture, a
+    thumbnail and the triangle budget given as a fraction."""
+    pal = Palette()
+    floor = pal.add("floor", "#b8a27a")
+    wall = pal.add("wall", "#6d7280")
+    g = VoxelGrid((-8, 0, -8), (8, 3, 8), 0.5, pal)
+    g.box((-8, 0, -8), (8, 0.5, 8), floor)
+    g.box((-2, 0.5, -2), (2, 2.5, -1.5), wall)
+    g.box((3, 0.5, 3), (5, 1, 5), wall)  # a step up
+    world = voxspace._grid_entry(folder, "voxels", "world", g)
+    spal = Palette()
+    soil = spal.add("soil", "#5a3d22")
+    leaf = spal.add("leaf", "#4caf50")
+    bulb = spal.add("bulb", "#fff1a8", "glow", light={"range": 3})
+    a = VoxelGrid((-0.5, 0, -0.5), (0.5, 0.5, 0.5), 0.25, spal)
+    a.box((-0.5, 0, -0.5), (0.5, 0.25, 0.5), soil)
+    b = VoxelGrid((-0.5, 0, -0.5), (0.5, 0.75, 0.5), 0.25, spal)
+    b.box((-0.5, 0, -0.5), (0.5, 0.25, 0.5), soil)
+    b.box((-0.25, 0.25, -0.25), (0.25, 0.5, 0.25), leaf)
+    b.box((-0.25, 0.5, -0.25), (0, 0.75, 0), bulb)
+    plots = [voxspace._grid_entry(folder, "sets/plots", "bare", a), voxspace._grid_entry(folder, "sets/plots", "leafy", b)]
+    (folder / "blueprints").mkdir()
+    bp = np.zeros((4, 3, 4), np.uint8)  # canvas cells (x, y up, z), colour i = palette entry i - 1
+    bp[:, 0, :] = 1
+    bp[1:3, 1, 1:3] = 2
+    bp[1, 2, 1] = 3
+    cubes = np.ascontiguousarray(bp.transpose(0, 2, 1)[:, ::-1, :])  # file cube (x, size_z - 1 - z, y)
+    rgba = [(200, 60, 60, 255), (240, 200, 80, 255), (60, 120, 220, 255)] + [(0, 0, 0, 255)] * 253
+    (folder / "blueprints" / "hut.vox").write_bytes(voxspace.write_vox_world(cubes, (0, 0, 0), rgba))
+    (folder / "canvases").mkdir()
+    (folder / "canvases" / "start.vox").write_bytes((folder / "blueprints" / "hut.vox").read_bytes())
+    (folder / "thumbnail.png").write_bytes(b"\x89PNG\r\n\x1a\n")  # only its name counts
+    doc = {
+        "format": "webspace-voxspace", "version": 9,
+        "manifest": {"description": "Logic", "title": "Logic fixture", "logic": "rules/logic.json", "min_app": "0.4.0"},
+        "budget": {"triangles": 9000.7},
+        "layers": [world],
+        "spawns": [{"name": "start", "position": [0, 0.5, 6]}],
+        "views": [{"name": "start", "eye": [0, 2, 7], "target": [0, 1, 0], "fov": 50}, {"name": "top", "eye": [0.5, 12, 0.25],
+                                                                                         "target": [0, 0, 0]}],
+        "zones": [{"name": "yard", "box": {"lo": [-8, 0, -8], "hi": [8, 3, 8]}}],
+        "interactables": [{"name": "bell", "position": [1, 1, 1], "range": 2, "prompt": "Ring ✓", "nodes": ["bell_node"]},
+                          {"name": "gate", "position": [-3, 1, 0]}],
+        "logic": {"things": {"floor": {"nodes": ["world"], "visible": True}}, "hud": [{"icon": "star", "label": "Stars", "value": "me.stars"}],
+                  "palettes": {"warm": ["#c83c3c", "#f0c850", "#3c78dc"]}, "min_app": "0.4.0", "sounds": {}},
+        "npcs": [{"name": "ada", "position": [-4, 0.5, 4], "yaw": 90, "title": "Ada", "avatar": "builtin:ada",
+                  "speed": 1, "range": 3, "notice": 5, "prompt": "Talk", "look_at_players": True},
+                 {"name": "hen", "position": [4.25, 0.5, -4], "model": "npcs/hen.glb", "visible": False}],
+        "nav": "auto",
+        "sets": [{"name": "plots", "models": plots, "grid": {"at": [-6, 0.5, -6], "columns": 3, "rows": 2, "step": [1.5, 1.5]},
+                  "initial": "bare", "prompts": {"bare": "Plant"}, "labels": [], "yaw": 0},
+                 {"name": "beds", "models": plots[:1], "positions": [[5, 0.5, -6], [6, 0.5, -6]], "range": 2.5}],
+        "canvases": [{"name": "bench", "position": [-1, 0.5, 2], "size": [4, 3, 4], "voxel": 0.25, "palette": "warm",
+                      "yaw": 90, "builders": "everyone", "prompt": "Build", "range": 3, "initial": "canvases/start.vox"},
+                     {"name": "wall", "position": [2, 0.5, 2], "size": [4, 2, 1], "voxel": 0.5,
+                      "palette": ["#ffffff", "#000000"]}],
+    }
+    voxspace.save(folder, doc)
+
+
+CASES = {"neon": _neon_case, "open": _open_case, "logic": _logic_case}
 
 
 def build_case(name: str, out: Path) -> None:
-    """Writes source `name` into out/<name>/ with the kit's expected.glb."""
+    """Writes source `name` into out/<name>/ and everything the kit builds
+    from it into out/<name>/expected/ (scene.glb, space.json, logic.json,
+    logic/nav.json, set models, views.json, blueprint pictures)."""
     folder = out / name
     if folder.exists():
         shutil.rmtree(folder)
     folder.mkdir(parents=True)
     CASES[name](folder)
+    sources = {p.relative_to(folder) for p in folder.rglob("*") if p.is_file()}
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp) / name
         shutil.copytree(folder, work)
         if voxspace.build(work) != 0:
             raise SystemExit(f"parity_fixtures: case {name} does not build")
-        (folder / "expected.glb").write_bytes((work / "scene.glb").read_bytes())
+        for p in sorted(work.rglob("*")):
+            rel = p.relative_to(work)
+            if p.is_file() and rel not in sources:
+                dest = folder / "expected" / rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(p.read_bytes())
 
 
 def srgb_go() -> str:

@@ -297,7 +297,7 @@ def _bridge(floor: _Floor, comp: list[int], pts: list[int], links: list[tuple[in
                 a = parent[a]
             return a
 
-        for a, b in links:
+        for a, b in sorted(links):  # in order: which point is a group's root picks the bridge
             parent[find(a)] = find(b)
         index = {cid: n for n, cid in enumerate(pts)}
         groups: dict[int, list[int]] = {}

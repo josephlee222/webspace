@@ -34,7 +34,15 @@ class ParityFixturesTest(unittest.TestCase):
         self.assertTrue(any(lt["type"] == "spot" for lt in neon["lights"]))
         self.assertTrue(any("visible_from" in layer for layer in neon["layers"]))
         self.assertTrue(any("style" in p for p in neon["portals"]))
-        self.assertEqual(set(CASES), {"neon", "open"})
+        logic = json.loads((VOXBUILD / "testdata" / "logic" / "voxspace.json").read_text(encoding="utf-8"))
+        for key in ("zones", "interactables", "npcs", "sets", "canvases", "views", "logic"):
+            self.assertIn(key, logic)
+        self.assertEqual(logic["nav"], "auto")
+        expected = VOXBUILD / "testdata" / "logic" / "expected"
+        for rel in ("logic/nav.json", "rules/logic.json", "sets/plots/leafy.glb", "blueprints/thumbs/hut.png",
+                    "views.json"):
+            self.assertTrue((expected / rel).exists(), rel)
+        self.assertEqual(set(CASES), {"neon", "open", "logic"})
         self.assertGreaterEqual(len(BROKEN), 60)
 
     def test_grain_is_the_kits(self) -> None:

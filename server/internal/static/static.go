@@ -8,11 +8,14 @@
 //   - no path part with ':' (Windows alternate data streams),
 //   - optional server-only top-level folders (Hide), such as a space's logic/,
 //   - correct content types for space assets (.glb, .ktx2, ...),
-//   - ETag + Last-Modified so clients revalidate cheaply.
+//   - ETag + Last-Modified so clients revalidate cheaply,
+//   - gzip for big models and JSON when the client asks (gzip.go).
 package static
 
 import (
+	"bytes"
 	"fmt"
+	"io"
 	"io/fs"
 	"mime"
 	"net/http"
@@ -79,6 +82,7 @@ func AuthorFile(p string) bool {
 type Handler struct {
 	fsys   fs.FS
 	hidden []string
+	id     uint64 // names this handler's files in the shared gzip cache
 }
 
 // Hide makes the top-level folders names (lower case) answer 404, however
@@ -115,12 +119,12 @@ func New(dir string) (*Handler, error) {
 	if err := d.Check(); err != nil {
 		return nil, fmt.Errorf("static: open root %q: %w", dir, err)
 	}
-	return &Handler{fsys: d}, nil
+	return &Handler{fsys: d, id: handlerIDs.Add(1)}, nil
 }
 
 // FromFS serves fsys. Its files must implement io.Seeker.
 func FromFS(fsys fs.FS) *Handler {
-	return &Handler{fsys: fsys}
+	return &Handler{fsys: fsys, id: handlerIDs.Add(1)}
 }
 
 // Close is kept for callers that defer it; the handler holds nothing open.
@@ -166,11 +170,27 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Weak ETag from size and modification time: cheap, no hashing on the hot path.
-	w.Header().Set("ETag", fmt.Sprintf(`W/"%x-%x"`, info.Size(), info.ModTime().UnixNano()))
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	if typ := mime.TypeByExtension(path.Ext(name)); typ != "" {
-		w.Header().Set("Content-Type", typ)
+	etag := fmt.Sprintf(`W/"%x-%x"`, info.Size(), info.ModTime().UnixNano())
+	hd := w.Header()
+	hd.Set("X-Content-Type-Options", "nosniff")
+	ext := strings.ToLower(path.Ext(name))
+	if typ := mime.TypeByExtension(ext); typ != "" {
+		hd.Set("Content-Type", typ)
 	}
+	if gzipTypes[ext] && info.Size() >= gzipMinBytes && info.Size() <= gzipMaxBytes {
+		hd.Add("Vary", "Accept-Encoding")
+		if r.Header.Get("Range") == "" && AcceptsGzip(r.Header.Get("Accept-Encoding")) {
+			key := gzipKey{h.id, name, info.Size(), info.ModTime().UnixNano()}
+			body := sharedGzip.get(key, func() (io.ReadCloser, error) { return h.fsys.Open(name) })
+			if body != nil {
+				hd.Set("ETag", strings.TrimSuffix(etag, `"`)+`-gz"`)
+				hd.Set("Content-Encoding", "gzip")
+				http.ServeContent(w, r, info.Name(), info.ModTime(), bytes.NewReader(body))
+				return
+			}
+		}
+	}
+	hd.Set("ETag", etag)
 	http.ServeContent(w, r, info.Name(), info.ModTime(), rs)
 }
 

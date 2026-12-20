@@ -1,11 +1,11 @@
 {
   "format": "webspace/1",
   "title": "Debug space",
-  "description": "Test lab: trigger toasts, try every kind of pane and talk to sample NPCs",
+  "description": "Test lab: toasts, every kind of pane, sample NPCs, a build canvas and neon",
   "scene": {
     "url": "scene.glb",
-    "sha256": "d11c8b261c6b721e8ef11a3d6b8ccbbe80593b9f882dbd30ad33fdad96546cea",
-    "bytes": 762268
+    "sha256": "eb344ce5daf57ee2203f78a50bf4316499731150439a73ffadfae75ec5d2f996",
+    "bytes": 1025760
   },
   "thumbnail": "thumbnail.png",
   "logic": "logic.json",

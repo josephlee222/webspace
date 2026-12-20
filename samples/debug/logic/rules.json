@@ -16,11 +16,20 @@
       "Yellow"
     ],
     "correct": "",
-    "picks": 0
+    "picks": 0,
+    "blocks": 0,
+    "ghost_on": false,
+    "locked": false,
+    "votes": 0,
+    "vote_total": 0,
+    "vote_avg": 0
   },
   "player_vars": {
     "presses": 0,
-    "answer": ""
+    "answer": "",
+    "at_build": false,
+    "match": "",
+    "my_vote": 0
   },
   "private": {
     "ada_mode": "home",
@@ -66,7 +75,8 @@
     "later",
     "count",
     "ada_back",
-    "dee_back"
+    "dee_back",
+    "round"
   ],
   "procs": {
     "log": {
@@ -1106,6 +1116,233 @@
       ]
     },
     {
+      "when": "zone.enter",
+      "zone": "build_area",
+      "do": [
+        {
+          "set_player": "at_build",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": "zone.exit",
+      "zone": "build_area",
+      "do": [
+        {
+          "set_player": "at_build",
+          "to": false
+        }
+      ]
+    },
+    {
+      "when": "canvas.changed",
+      "canvas": "bench",
+      "do": [
+        {
+          "set": "blocks",
+          "to": "event.count"
+        },
+        {
+          "set_player": "match",
+          "to": "text(canvas_match('bench', 'blueprints/hut.vox').percent) + '%'"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "build",
+      "button": "ghost",
+      "do": [
+        {
+          "set": "ghost_on",
+          "to": "not ghost_on"
+        },
+        {
+          "if": "ghost_on",
+          "then": [
+            {
+              "canvas_ghost": "bench",
+              "blueprint": "'blueprints/hut.vox'"
+            }
+          ],
+          "else": [
+            {
+              "canvas_ghost": "bench",
+              "blueprint": "''"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "build",
+      "button": "score",
+      "do": [
+        {
+          "set_player": "match",
+          "to": "text(canvas_match('bench', 'blueprints/hut.vox').percent) + '%'"
+        },
+        {
+          "toast": "Your bench matches the hut {{player.match}}",
+          "to": "player.id"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "build",
+      "button": "round",
+      "do": [
+        {
+          "start_timer": "round",
+          "seconds": 60
+        },
+        {
+          "set": "locked",
+          "to": false
+        },
+        {
+          "canvas_allow": "bench",
+          "who": "'everyone'"
+        },
+        {
+          "canvas_label": "bench",
+          "text": "{{player.name}}'s round"
+        },
+        {
+          "toast": "{{player.name}} started a 60 s build round"
+        }
+      ],
+      "if": "not timer.running('round')"
+    },
+    {
+      "when": "timer.done",
+      "timer": "round",
+      "do": [
+        {
+          "set": "locked",
+          "to": true
+        },
+        {
+          "canvas_allow": "bench",
+          "who": "'nobody'"
+        },
+        {
+          "canvas_label": "bench",
+          "text": "Time's up: vote on the board"
+        },
+        {
+          "toast": "Time's up! The bench is locked: vote with the stars, or open it again"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "build",
+      "button": "lock",
+      "do": [
+        {
+          "set": "locked",
+          "to": "not locked"
+        },
+        {
+          "if": "locked",
+          "then": [
+            {
+              "canvas_allow": "bench",
+              "who": "'nobody'"
+            }
+          ],
+          "else": [
+            {
+              "canvas_allow": "bench",
+              "who": "'everyone'"
+            },
+            {
+              "canvas_label": "bench",
+              "text": "''"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "build",
+      "button": "clear",
+      "do": [
+        {
+          "canvas_clear": "bench"
+        },
+        {
+          "set": "blocks",
+          "to": 0
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "build",
+      "button": "keep",
+      "do": [
+        {
+          "canvas_store": "bench",
+          "slot": "'debug:' + player.key",
+          "player": true
+        },
+        {
+          "toast": "Kept a copy of the bench for you",
+          "to": "player.id"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "build",
+      "button": "load",
+      "do": [
+        {
+          "canvas_load": "bench",
+          "slot": "'debug:' + player.key"
+        },
+        {
+          "toast": "Your copy is back",
+          "to": "player.id"
+        }
+      ],
+      "if": "canvas_slot('debug:' + player.key) != null"
+    },
+    {
+      "when": "pane.button",
+      "pane": "vote",
+      "button": "stars",
+      "if": "number(event.value, 0) >= 1 and number(event.value, 0) <= 5",
+      "do": [
+        {
+          "if": "player.my_vote == 0",
+          "then": [
+            {
+              "add": "votes"
+            }
+          ]
+        },
+        {
+          "set": "vote_total",
+          "to": "vote_total - player.my_vote + number(event.value, 0)"
+        },
+        {
+          "set_player": "my_vote",
+          "to": "number(event.value, 0)"
+        },
+        {
+          "set": "vote_avg",
+          "to": "round(vote_total * 10 / votes) / 10"
+        }
+      ]
+    },
+    {
       "when": "pane.button",
       "pane": "welcome",
       "button": "go",
@@ -1137,6 +1374,30 @@
       "do": [
         {
           "teleport": "npcs",
+          "who": "event.who"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "welcome",
+      "button": "go",
+      "if": "event.value == 'build'",
+      "do": [
+        {
+          "teleport": "build",
+          "who": "event.who"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "welcome",
+      "button": "go",
+      "if": "event.value == 'neon'",
+      "do": [
+        {
+          "teleport": "neon",
           "who": "event.who"
         }
       ]

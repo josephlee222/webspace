@@ -202,7 +202,15 @@ def keep_material_streams(doc: dict) -> dict:
         for slot, tex_coord in zip(free, streams):
             mat[slot] = {"index": 0, "texCoord": tex_coord}
             borrowed.append(slot)
+        # Which primitives carry each stream now: a material can be shared
+        # by meshes that have a stream and meshes that never had it (a lit
+        # voxel layer and an unlit prop share voxel_voxel; the shader reads
+        # 0 where it is missing), and only a stream that was there can go.
+        prims = [p for mesh in doc.get("meshes", []) for p in mesh.get("primitives", []) if p.get("material") == i]
+        had = {n: [f"TEXCOORD_{n}" in p.get("attributes", {}) for p in prims] for n in streams}
         out[name] = {"extensions": ext, "borrowed": borrowed, "streams": streams,
+                     "some": [n for n in streams if any(had[n])],
+                     "every": [n for n in streams if prims and all(had[n])],
                      "temp": name.startswith(TEMP_MATERIAL_PREFIX)}
         del mat["extensions"]
     return out
@@ -219,13 +227,14 @@ def restore_materials(doc: dict, saved: dict[str, dict]) -> None:
         mat.setdefault("extensions", {}).update(keep["extensions"])
         if keep["temp"]:
             del mat["name"]
-        for mesh in doc.get("meshes", []):
-            for prim in mesh.get("primitives", []):
-                if prim.get("material") != i:
-                    continue
-                missing = [n for n in keep["streams"] if f"TEXCOORD_{n}" not in prim.get("attributes", {})]
-                if missing:
-                    raise PackError(f"gltfpack dropped TEXCOORD_{missing[0]} of material {name!r}")
+        prims = [p for mesh in doc.get("meshes", []) for p in mesh.get("primitives", []) if p.get("material") == i]
+        for n in keep.get("streams", []):
+            has = [f"TEXCOORD_{n}" in p.get("attributes", {}) for p in prims]
+            # Every primitive had it before: every one still must. Some did:
+            # gltfpack must not have dropped it from all of them.
+            if prims and ((n in keep.get("every", keep["streams"]) and not all(has))
+                          or (n in keep.get("some", keep["streams"]) and not any(has))):
+                raise PackError(f"gltfpack dropped TEXCOORD_{n} of material {name!r}")
 
 
 def remove_nodes(doc: dict, drop: set[int]) -> None:

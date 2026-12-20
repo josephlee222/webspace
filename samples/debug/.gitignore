@@ -7,3 +7,5 @@ __pycache__/
 /npcs/
 /panes/images/
 /logic/nav.json
+/blueprints/
+/canvases/

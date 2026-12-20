@@ -21,7 +21,7 @@
       "gap": "sm"
     },
     {
-      "text": "Toasts to the west, panes to the north, NPCs to the east."
+      "text": "Toasts west, panes north, NPCs east; building and neon south."
     },
     {
       "row": [
@@ -41,6 +41,23 @@
           "button": "NPCs",
           "name": "go",
           "value": "npcs",
+          "style": "plain"
+        }
+      ],
+      "gap": "sm"
+    },
+    {
+      "row": [
+        {
+          "button": "Build",
+          "name": "go",
+          "value": "build",
+          "style": "plain"
+        },
+        {
+          "button": "Neon",
+          "name": "go",
+          "value": "neon",
           "style": "plain"
         }
       ],

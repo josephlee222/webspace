@@ -15,6 +15,11 @@ stand in generate.py:
     npcs:   Ada (dialogue: wave, cheer, follow, lead, stop), Dee (a puppet:
             gestures, lines, looks, jump, vanish), Bo (wanders), Cy
             (patrols a loop) and a hen (a creature model, wanders)
+    build:  a canvas with a blueprint, the Build lab board (blueprint,
+            score, a 60 s round, lock, clear, keep a copy) and a vote with
+            stars; HUD chips that change while you stand there (0.4.0)
+    neon:   a dark wall of neon in every animation, a hologram and a plain
+            lamp to compare, explained on a small pane (0.4.0)
     hub:    the welcome board's buttons teleport to each station
 """
 
@@ -37,6 +42,17 @@ LONG_TOAST = ("This is a long toast, to check how the notice wraps and how long 
               "while so you can see two or three lines on a narrow phone held upright.")
 
 PANE = "webspace-pane/1"
+
+# The build station's canvas (generate.py places it).
+BENCH = "bench"
+BENCH_AT = [-13.5, 0.0, 15.5]
+BENCH_SIZE = [12, 10, 12]
+BENCH_VOXEL = 0.125
+BLUEPRINT = "blueprints/hut.vox"
+BENCH_INITIAL = "canvases/bench.vox"  # the hut's floor
+BUILD_COLOURS = ["#ece6d6", "#d9443a", "#3b3f4a", "#f6cf4a", "#9096a0", "#7a5234", "#4caa4a", "#2f6e36",
+                 "#5a9be0", "#f0913a", "#a77ee0", "#f28bb8", "#1f2330", "#ffffff"]
+ROUND_S = 60
 
 
 def _toast_me(text: str) -> dict:
@@ -386,6 +402,104 @@ NPC_RULES = [
         {"npc_show": "dee"}, {"npc_say": "dee", "text": "Ta-da!"}]},
 ]
 
+# ----------------------------------------------------------------- build ---
+# 0.4.0: a canvas anyone may build on, a blueprint to copy, a score, a
+# timed round that locks the bench at the end (the build view closes), a
+# copy kept per visitor, and a vote with stars. Standing in the build area
+# swaps the HUD chips (`if`), and the round shows as a timer chip.
+_BP = f"'{BLUEPRINT}'"
+_SCORE = {"set_player": "match", "to": f"text(canvas_match('{BENCH}', {_BP}).percent) + '%'"}
+_VOTE = "number(event.value, 0)"
+
+
+def _lab(button: str, do: list, cond: str = "") -> dict:
+    rule = {"when": "pane.button", "pane": "build", "button": button, "do": do}
+    if cond:
+        rule["if"] = cond
+    return rule
+
+
+BUILD_RULES = [
+    {"when": "zone.enter", "zone": "build_area", "do": [{"set_player": "at_build", "to": True}]},
+    {"when": "zone.exit", "zone": "build_area", "do": [{"set_player": "at_build", "to": False}]},
+    {"when": "canvas.changed", "canvas": BENCH, "do": [{"set": "blocks", "to": "event.count"}, _SCORE]},
+    _lab("ghost", [{"set": "ghost_on", "to": "not ghost_on"},
+                   {"if": "ghost_on", "then": [{"canvas_ghost": BENCH, "blueprint": _BP}],
+                    "else": [{"canvas_ghost": BENCH, "blueprint": "''"}]}]),
+    _lab("score", [_SCORE, _toast_me("Your bench matches the hut {{player.match}}")]),
+    _lab("round", [{"start_timer": "round", "seconds": ROUND_S}, {"set": "locked", "to": False},
+                   {"canvas_allow": BENCH, "who": "'everyone'"},
+                   {"canvas_label": BENCH, "text": "{{player.name}}'s round"},
+                   {"toast": f"{{{{player.name}}}} started a {ROUND_S} s build round"}],
+         "not timer.running('round')"),
+    {"when": "timer.done", "timer": "round", "do": [
+        {"set": "locked", "to": True}, {"canvas_allow": BENCH, "who": "'nobody'"},
+        {"canvas_label": BENCH, "text": "Time's up: vote on the board"},
+        {"toast": "Time's up! The bench is locked: vote with the stars, or open it again"}]},
+    _lab("lock", [{"set": "locked", "to": "not locked"},
+                  {"if": "locked", "then": [{"canvas_allow": BENCH, "who": "'nobody'"}],
+                   "else": [{"canvas_allow": BENCH, "who": "'everyone'"}, {"canvas_label": BENCH, "text": "''"}]}]),
+    _lab("clear", [{"canvas_clear": BENCH}, {"set": "blocks", "to": 0}]),  # back to empty, not the floor
+    _lab("keep", [{"canvas_store": BENCH, "slot": "'debug:' + player.key", "player": True},
+                  _toast_me("Kept a copy of the bench for you")]),
+    _lab("load", [{"canvas_load": BENCH, "slot": "'debug:' + player.key"}, _toast_me("Your copy is back")],
+         "canvas_slot('debug:' + player.key) != null"),
+    {"when": "pane.button", "pane": "vote", "button": "stars", "if": f"{_VOTE} >= 1 and {_VOTE} <= 5", "do": [
+        {"if": "player.my_vote == 0", "then": [{"add": "votes"}]},
+        {"set": "vote_total", "to": f"vote_total - player.my_vote + {_VOTE}"},
+        {"set_player": "my_vote", "to": _VOTE},
+        {"set": "vote_avg", "to": "round(vote_total * 10 / votes) / 10"}]},
+]
+
+BUILD_PANE = {
+    "format": PANE,
+    "size": [2.8, 1.75],
+    "title": "Build lab",
+    "gap": "md",
+    "blocks": [
+        {"row": [{"icon": "hammer", "size": 28}, {"heading": "Build lab"}, {"badge": "{{vars.blocks}} blocks",
+                                                                          "style": "plain", "align": "end"}],
+         "valign": "center", "gap": "sm"},
+        {"text": "Walk up to the bench and press **Build**. Copy the hut: show its blueprint, then score it."},
+        {"row": [{"button": "Blueprint", "name": "ghost"}, {"button": "Score it", "name": "score", "style": "plain"},
+                 {"button": "Clear", "name": "clear", "style": "warning"}], "gap": "sm"},
+        {"row": [{"button": "Start a %d s round" % ROUND_S, "name": "round", "style": "plain"},
+                 {"countdown": "round", "seconds": ROUND_S},
+                 {"button": "Open the bench", "name": "lock", "style": "plain", "if": "vars.locked"},
+                 {"button": "Lock the bench", "name": "lock", "style": "plain", "if": "!vars.locked"}],
+         "valign": "center", "gap": "sm"},
+        {"row": [{"button": "Keep a copy", "name": "keep", "style": "plain"},
+                 {"button": "Put my copy back", "name": "load", "style": "plain"}], "gap": "sm"},
+    ],
+}
+
+VOTE_PANE = {
+    "format": PANE,
+    "size": [2.0, 1.25],
+    "title": "Rate the bench",
+    "gap": "md",
+    "blocks": [
+        {"row": [{"icon": "star", "size": 28}, {"heading": "Rate the bench"}], "valign": "center", "gap": "sm"},
+        {"rating": "stars", "of": 5, "selected": "me.my_vote", "align": "center"},
+        {"text": "Average **{{vars.vote_avg}}** from {{vars.votes}} votes. Tap again to change yours.",
+         "align": "center"},
+    ],
+}
+
+# ------------------------------------------------------------------ neon ---
+NEON_PANE = {
+    "format": PANE,
+    "size": [1.6, 1.2],
+    "title": "Neon",
+    "gap": "sm",
+    "blocks": [
+        {"heading": "Neon"},
+        {"text": "Top to bottom: **pink** pulses, **cyan** blinks, **purple** scrolls, **amber** flickers, "
+                 "the **blue** panel is a hologram and the warm strip is a plain lamp. Their light spills onto "
+                 "the floor and walls; it shows best at night."},
+    ],
+}
+
 # ------------------------------------------------------------------- hub ---
 WELCOME_PANE = {
     "format": PANE,
@@ -394,15 +508,19 @@ WELCOME_PANE = {
     "gap": "md",
     "blocks": [
         {"row": [{"icon": "settings", "size": 28}, {"heading": "Debug space"}], "valign": "center", "gap": "sm"},
-        {"text": "Toasts to the west, panes to the north, NPCs to the east."},
+        {"text": "Toasts west, panes north, NPCs east; building and neon south."},
         {"row": [
             {"button": "Toasts", "name": "go", "value": "toasts", "style": "plain"},
             {"button": "Panes", "name": "go", "value": "panes", "style": "plain"},
             {"button": "NPCs", "name": "go", "value": "npcs", "style": "plain"},
         ], "gap": "sm"},
+        {"row": [
+            {"button": "Build", "name": "go", "value": "build", "style": "plain"},
+            {"button": "Neon", "name": "go", "value": "neon", "style": "plain"},
+        ], "gap": "sm"},
     ],
 }
-STATIONS = ("toasts", "panes", "npcs")  # spawn names
+STATIONS = ("toasts", "panes", "npcs", "build", "neon")  # spawn names
 HUB_RULES = [
     {"when": "pane.button", "pane": "welcome", "button": "go", "if": f"event.value == '{s}'",
      "do": [{"teleport": s, "who": "event.who"}]}
@@ -427,19 +545,20 @@ RULES = {
         "toasts": 0, "later_by": "", "log": [], "top": [],
         "progress": 40, "goal": 100, "can_add": True, "counting": False,
         "options": ["Red", "Green", "Blue", "Yellow"], "correct": "", "picks": 0,
+        "blocks": 0, "ghost_on": False, "locked": False, "votes": 0, "vote_total": 0, "vote_avg": 0,
     },
-    "player_vars": {"presses": 0, "answer": ""},
+    "player_vars": {"presses": 0, "answer": "", "at_build": False, "match": "", "my_vote": 0},
     "private": {
         "ada_mode": "home", "ada_with": -1, "corner": 0, "corners": CY_LOOP, "look": 0, "dee_away": False,
         "lines": DEE_LINES,
     },
     "private_player_vars": {"greeted": False, "burst": 0, "opened": 0},
-    "timers": ["later", "count", "ada_back", "dee_back"],
+    "timers": ["later", "count", "ada_back", "dee_back", "round"],
     "procs": PROCS,
     "rules": [
         # The Lists pane's table follows everyone's presses.
         {"when": "var.changed", "var": "presses", "do": [{"set": "top", "to": "ranking('presses', 5)"}]},
-        *TOAST_RULES, *PANE_RULES, *NPC_RULES, *HUB_RULES,
+        *TOAST_RULES, *PANE_RULES, *NPC_RULES, *BUILD_RULES, *HUB_RULES,
     ],
 }
 
@@ -447,4 +566,16 @@ PANES = {
     "toasts": TOASTS_PANE, "layout": LAYOUT_PANE, "live": LIVE_PANE, "choices": CHOICES_PANE,
     "lists": LISTS_PANE, "media": MEDIA_PANE, "focus": FOCUS_PANE, "mine": MINE_PANE,
     "ada_chat": ADA_CHAT, "dee_chat": DEE_CHAT, "welcome": WELCOME_PANE,
+    "build": BUILD_PANE, "vote": VOTE_PANE, "neon": NEON_PANE,
 }
+
+# The HUD (0.4.0): the first three chips whose `if` holds show, so the
+# walking chips give way to the build chips in the build area. Apps before
+# 0.4.0 show the first three and skip the timer.
+HUD = [
+    {"icon": "party-popper", "label": "toasts", "value": "vars.toasts", "if": "!me.at_build"},
+    {"icon": "hand", "label": "my presses", "value": "me.presses", "if": "!me.at_build"},
+    {"icon": "circle-check", "label": "match", "value": "me.match", "if": "me.at_build"},
+    {"icon": "timer", "label": "left", "timer": "round", "if": "me.at_build"},
+    {"icon": "star", "label": "my vote", "value": "me.my_vote", "if": "me.at_build"},
+]

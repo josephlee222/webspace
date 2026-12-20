@@ -1,0 +1,93 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    2.8,
+    1.75
+  ],
+  "title": "Build lab",
+  "gap": "md",
+  "blocks": [
+    {
+      "row": [
+        {
+          "icon": "hammer",
+          "size": 28
+        },
+        {
+          "heading": "Build lab"
+        },
+        {
+          "badge": "{{vars.blocks}} blocks",
+          "style": "plain",
+          "align": "end"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "text": "Walk up to the bench and press **Build**. Copy the hut: show its blueprint, then score it."
+    },
+    {
+      "row": [
+        {
+          "button": "Blueprint",
+          "name": "ghost"
+        },
+        {
+          "button": "Score it",
+          "name": "score",
+          "style": "plain"
+        },
+        {
+          "button": "Clear",
+          "name": "clear",
+          "style": "warning"
+        }
+      ],
+      "gap": "sm"
+    },
+    {
+      "row": [
+        {
+          "button": "Start a 60 s round",
+          "name": "round",
+          "style": "plain"
+        },
+        {
+          "countdown": "round",
+          "seconds": 60
+        },
+        {
+          "button": "Open the bench",
+          "name": "lock",
+          "style": "plain",
+          "if": "vars.locked"
+        },
+        {
+          "button": "Lock the bench",
+          "name": "lock",
+          "style": "plain",
+          "if": "!vars.locked"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "row": [
+        {
+          "button": "Keep a copy",
+          "name": "keep",
+          "style": "plain"
+        },
+        {
+          "button": "Put my copy back",
+          "name": "load",
+          "style": "plain"
+        }
+      ],
+      "gap": "sm"
+    }
+  ]
+}

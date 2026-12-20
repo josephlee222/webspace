@@ -1,0 +1,17 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    1.6,
+    1.2
+  ],
+  "title": "Neon",
+  "gap": "sm",
+  "blocks": [
+    {
+      "heading": "Neon"
+    },
+    {
+      "text": "Top to bottom: **pink** pulses, **cyan** blinks, **purple** scrolls, **amber** flickers, the **blue** panel is a hologram and the warm strip is a plain lamp. Their light spills onto the floor and walls; it shows best at night."
+    }
+  ]
+}

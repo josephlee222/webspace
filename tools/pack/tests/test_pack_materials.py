@@ -66,6 +66,19 @@ class MaterialStreamsTest(unittest.TestCase):
         with self.assertRaisesRegex(pack.PackError, "TEXCOORD_2"):
             pack.restore_materials(doc, saved)
 
+    def test_a_material_shared_with_meshes_without_the_stream(self):
+        # A lit voxel layer (TEXCOORD_1 = baked light) and an unlit prop
+        # share voxel_voxel: the prop never had the stream.
+        lit = {"WS_material": {"kind": "voxel", "light": "TEXCOORD_1"}}
+        doc = doc_with([{"name": "voxel_voxel", "extensions": lit}])
+        doc["meshes"].append({"primitives": [{"attributes": {"POSITION": 0, "TEXCOORD_0": 1}, "material": 0}]})
+        saved = pack.keep_material_streams(doc)
+        pack.restore_materials(doc, saved)
+        self.assertEqual(doc["materials"][0]["extensions"], lit)
+        del doc["meshes"][0]["primitives"][0]["attributes"]["TEXCOORD_1"]
+        with self.assertRaisesRegex(pack.PackError, "TEXCOORD_1"):
+            pack.restore_materials(doc, saved)  # the layer lost it too
+
     def test_an_unused_material_may_go(self):
         doc = doc_with([{"name": "water", "extensions": WATER}])
         saved = pack.keep_material_streams(doc)

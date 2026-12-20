@@ -180,6 +180,7 @@ jobs:
           curl -sf -o /dev/null http://127.0.0.1:8080/farm/npcs/mabel.vrm
           curl -sf -H 'Accept: application/webspace+json' http://127.0.0.1:8080/debug | grep -q '"Debug space"'
           curl -sf -o /dev/null http://127.0.0.1:8080/debug/panes/images/test_card.png
+          curl -sf -o /dev/null http://127.0.0.1:8080/debug/blueprints/hut.vox
           grep -q '"session": "/api/session"' m.json
           # The session API answers a challenge for a served space.
           curl -sf -X POST -d '{"space":"/plaza","key":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"}' \

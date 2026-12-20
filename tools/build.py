@@ -1236,7 +1236,17 @@ def build_wsd(goos: str | None = None, goarch: str | None = None) -> Path:
         env |= {"GOOS": goos, "GOARCH": goarch}
     run("go", "build", "-trimpath", "-ldflags", f"-s -w -X main.version={version()}", "-o", path, "./cmd/wsd",
         cwd=ROOT / "server", env=env)
+    if not goos:
+        make_executable(path)
     return path
+
+
+def make_executable(path: Path) -> None:
+    """CI artifacts come back without the executable bit, and go build -o
+    writes over an existing file keeping its mode, so a wsd restored from
+    an artifact stays unrunnable after a fresh build too."""
+    if os.name != "nt" and path.is_file() and not os.access(path, os.X_OK):
+        path.chmod(path.stat().st_mode | 0o111)
 
 
 def wsd_bin() -> Path:
@@ -1246,8 +1256,7 @@ def wsd_bin() -> Path:
     if not given:
         return build_wsd()
     path = Path(given).resolve()
-    if os.name != "nt" and path.is_file() and not os.access(path, os.X_OK):
-        path.chmod(path.stat().st_mode | 0o111)  # artifacts lose the executable bit between CI jobs
+    make_executable(path)
     return path
 
 

@@ -83,15 +83,7 @@ def glow_lights(grid, layer: str) -> list[dict]:
         if not len(cells):
             continue
         centres = np.asarray(grid.lo, float) + (cells + 0.5) * grid.voxel
-        clusters: list[list] = []  # [sum xyz, count]
-        for c in centres:  # argwhere order is deterministic
-            for cl in clusters:
-                if np.linalg.norm(cl[0] / cl[1] - c) <= MERGE_M:
-                    cl[0] = cl[0] + c
-                    cl[1] += 1
-                    break
-            else:
-                clusters.append([c.copy(), 1])
+        clusters = _clusters(centres)
         name = grid.palette.hex[index].lstrip("#")
         for i, (total, n) in enumerate(clusters):
             pos = total / n
@@ -100,6 +92,42 @@ def glow_lights(grid, layer: str) -> list[dict]:
             light.update({k: v for k, v in spec.items() if k in DEFAULTS and k not in ("yaw", "pitch", "angle")})
             lights.append(check(light, f"{layer} glow light"))
     return lights
+
+
+def _clusters(centres) -> list[list]:
+    """Glow cubes merged into clusters: each cube joins the first cluster
+    (in the order they were made) whose centre is within MERGE_M, else
+    starts one; [sum xyz, count] each. Cluster centres sit in a grid of
+    MERGE_M cells, so a cube only looks at the clusters in the 27 cells
+    round it: thousands of lamp and window cubes stay fast (0.4.0 M20-A),
+    with the same clusters as checking every one."""
+    import numpy as np
+
+    clusters: list[list] = []
+    cells: dict[tuple[int, int, int], set[int]] = {}
+
+    def cell_of(p) -> tuple[int, int, int]:
+        return int(math.floor(p[0] / MERGE_M)), int(math.floor(p[1] / MERGE_M)), int(math.floor(p[2] / MERGE_M))
+
+    for c in centres:  # argwhere order is deterministic
+        cx, cy, cz = cell_of(c)
+        near = sorted(i for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1)
+                      for i in cells.get((cx + dx, cy + dy, cz + dz), ()))
+        for i in near:
+            cl = clusters[i]
+            if np.linalg.norm(cl[0] / cl[1] - c) <= MERGE_M:
+                old = cell_of(cl[0] / cl[1])
+                cl[0] = cl[0] + c
+                cl[1] += 1
+                new = cell_of(cl[0] / cl[1])
+                if new != old:
+                    cells[old].discard(i)
+                    cells.setdefault(new, set()).add(i)
+                break
+        else:
+            clusters.append([c.copy(), 1])
+            cells.setdefault((cx, cy, cz), set()).add(len(clusters) - 1)
+    return clusters
 
 
 def reaches(light: dict, lo, hi) -> bool:

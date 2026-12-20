@@ -44,14 +44,17 @@ Two ways, which mix freely:
 - **Colours**: a layer's palette has up to 255 colours. Colour numbers listed under `materials` glow (`glow`, lamps and windows) or are see-through water (`water`, people wade through it).
 - **Water**: water is animated in the app: ripples, foam where it meets a solid cube at its level, side faces scroll down like falling water, and a colour can flow (`"flow": [x, z]`, metres a second). Water deeper than 0.4 m slows people down; under the surface the view takes the water's colour.
 - **Lights**: a glow colour with `"light"` puts a point light on each cluster of its cubes (lamp heads, lanterns); `lights[]` adds point and spot lights by hand. Phones light a mesh with at most 8 point and 8 spot lights, so the build refuses a chunk more lights reach (shorten `range`, or use fewer), and at most 2 lights may cast shadows. `night_only` lights come on after dusk with a timed sky ([sky.md](sky.md)).
+- **Neon** (version 9): a glow colour can be a neon sign. `strength` (0.2 to 4) sets how bright it glows, `spill` (a radius in metres, 0.25 to 8, or `{"radius", "strength"}`) bakes its coloured light onto nearby cubes (no light, so no cost on phones), `anim` (`blink`, `pulse`, `scroll` or `flicker`, or `{"kind", "speed", "phase"}`) animates it, and `holo: true` makes it a see-through hologram. Blink and flicker stay at or under 3 flashes a second, and Reduce motion holds every sign steady. Spill reaches cubes of every layer shown at the same distances (`visible_from`, `visible_until`), not props. Apps before 0.4.0 draw neon as plain glow without spill.
 - **Budget**: `budget.triangles` (default 160 000) is checked on every build; `wsd validate` checks the phone limits too ([authoring.md](authoring.md#1-build-the-scene)).
 
-## voxspace.json (format version 8)
+## voxspace.json (format version 9)
+
+Version 9 is still open while 0.4.0 is being built: new 0.4.0 fields (neon, canvases, pieces) join it, and it is fixed when 0.4.0 ships. Version 8 files keep building.
 
 ```json
 {
   "format": "webspace-voxspace",
-  "version": 8,
+  "version": 9,
   "manifest": { "title": "Garden", "spawn": "start", "environment": { "sun": { "yaw": 35, "elevation": 55 } } },
   "budget": { "triangles": 60000 },
   "layers": [
@@ -103,7 +106,7 @@ Positions are metres: +Y up, -Z forward (north). Yaw is degrees; 0 faces -Z.
 | `layers[].voxel` | Cube size in metres |
 | `layers[].bounds` | `lo` and `hi` corners in metres: the build area. The bottom faces of the lowest row are never drawn (ground) |
 | `layers[].origin` | Optional, default `[0, 0, 0]`: where the file's world point (0, 0, 0) lies in the space |
-| `layers[].materials` | `glow` and `water` colours (1 to 255); every other colour is a solid cube. An entry is a colour number, or an object with `index` and, for water, `flow` (`[x, z]` in metres a second), for glow, `light` (`true`, or the light fields below except `name`, `type`, `position`, `yaw`, `pitch`, `angle`) |
+| `layers[].materials` | `glow` and `water` colours (1 to 255); every other colour is a solid cube. An entry is a colour number, or an object with `index` and, for water, `flow` (`[x, z]` in metres a second), for glow, `light` (`true`, or the light fields below except `name`, `type`, `position`, `yaw`, `pitch`, `angle`) and (version 9) the neon fields `strength`, `spill`, `anim`, `holo` (see Neon above) |
 | `layers[].collide` | `"auto"`: box colliders made from the layer's solid cubes (water excluded), at most 2 000 boxes; `"none"`: walk-through, or colliders listed by hand |
 | `layers[].visible_from`, `visible_until` | Optional distances in metres: show the layer only that far (pair a detailed layer with a coarse copy for far away) |
 | `layers[].chunk` | Optional mesh chunk size in metres (default 16) |
@@ -137,7 +140,8 @@ The build is deterministic: the same source gives the same `scene.glb` on every 
 - `voxel.py`: `Palette` and `VoxelGrid` with brushes (`box`, `cylinder`, `ring`, `ellipsoid`, `cone`, `slope`, `region` for any numpy mask, `extrude` for character pictures) and patterns (`bricks`, `planks`, `slabs`, `stripes`, `noise`, `checker`), integer maths only.
 - `voxfont.py`: a 3 x 5 block font for signs.
 - `vox_import.py`: stamp a `.vox` prop into a grid, turned in quarter turns.
-- `voxmesh.py`: the greedy mesher (corner shading, chunks, materials).
+- `voxmesh.py`: the greedy mesher (corner shading, chunks, materials, baked neon light).
+- `neon.py`: neon settings, the animation table and the spill bake (an integer flood fill through open cells, stored per 1 m lattice point in `TEXCOORD_1`).
 - `voxchar.py`: voxel characters: `Sculpt` (a cube grid painted with numpy masks, `coarsen` for a far copy), `write_vrm` (a skinned VRM 1.0 person, such as the farm's Mabel), `write_creature` (a creature with node clips, such as the hen) and `person()` (a person from parts: `SHOES`, `LEGS`, `TOPS`, arms, head, face and `HAIR`, each style one function, coloured from a look), which makes the built-in avatars (`client/avatar/models/looks.json`).
 - `spacegen.py`: `SpaceScene` (layers, colliders, spawns, portals, cameras, `npc()`, `nav`) and `write_space()`.
 - `navgen.py`: NPC walking graphs made from the colliders (`"nav": "auto"`).

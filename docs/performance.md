@@ -80,6 +80,10 @@ Water is one shader for every renderer: two 64 px normal maps, no screen or dept
 
 `SpaceLights` animates every lamp in one `_process` call and re-picks the lit ones 4 times a second: the 8 nearest on Low, 16 on Medium, all on High, each faded out by Godot's distance fade (18, 30 and 50 m). Bloom (Environment glow) is on from Medium in spaces with lights, and shadows only on High, for the 2 nearest spots that ask. The Mobile and Compatibility renderers light a mesh with at most 8 point and 8 spot lights, so the voxel kit and `wsd validate` refuse a mesh more lights reach.
 
+## Neon (`client/runtime/neon/`)
+
+Neon signs cost no lights: their spill onto nearby cubes is baked into the mesh at build time (one 6-bit RGB value per 1 m lattice point in `TEXCOORD_1`, interpolated across each face), and a sign's animation is a few instructions in its shader, read from a 16-row table per material and the global `ws_motion` (0 holds signs steady). Lit faces merge only within one 1 m light cell, so spill adds triangles where it falls: about a third more on the 0.4.0 prototype night crossing (259k with neon against 196k plain). Holograms are unshaded and additive, so they never need sorting against each other.
+
 ## Panes (`client/runtime/panes/`)
 
 A pane on the wall is a quad textured by a `SubViewport` holding its kit view (at most 1024 px a side, 160 dp a metre). The viewport renders only after a change (`UPDATE_ONCE`, twice so wrapped text settles); otherwise it costs nothing per frame.

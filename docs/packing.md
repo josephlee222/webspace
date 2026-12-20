@@ -11,13 +11,14 @@ wsd validate build/packed/space
 
 ## What packing does
 
-`tools/pack/pack.py` runs the pinned [gltfpack](https://github.com/zeux/meshoptimizer/tree/master/gltf) on every local `.glb` that `space.json` names (`scene`, `scene_desktop`, `chunks`), with `-c -tc -kn -km -ke -vpf`:
+`tools/pack/pack.py` runs the pinned [gltfpack](https://github.com/zeux/meshoptimizer/tree/master/gltf) on every local `.glb` that `space.json` names (`scene`, `scene_desktop`, `chunks`), with `-c -tc -kn -km -ke -vpf -vtf`:
 
 | Part | Result |
 | --- | --- |
-| Geometry | `EXT_meshopt_compression` + `KHR_mesh_quantization`. Positions stay floats (`-vpf`), so node transforms do not change and colliders, spawns and portals line up exactly |
+| Geometry | `EXT_meshopt_compression` + `KHR_mesh_quantization`. Positions stay floats (`-vpf`), so node transforms do not change and colliders, spawns and portals line up exactly. Texture coordinates stay floats too (`-vtf`): water flow, neon strength and baked light ride in them, and on the kit's spaces floats pack a little smaller |
 | Textures | KTX2 with BasisU (`KHR_texture_basisu`). Godot transcodes them to the GPU's own compressed format (BCn on desktop, ETC2/ASTC on phones), so they also take less video memory |
 | Names, materials, extras | Kept (`-kn -km -ke`), so `ws:*` hints keep working |
+| `WS_material` | gltfpack drops material extensions it does not know, and texture coordinates no texture reads. The packer saves each such material by name, lends every stream it names (`TEXCOORD_1`, ...) a spare texture slot so gltfpack keeps it, and afterwards gives the extension back and the slot up. Packing fails if a stream still goes missing. (Before 0.4.0 the packed samples lost their water shader this way.) |
 | OMI extensions | gltfpack drops them; the packer puts node extensions back by node name and restores `OMI_physics_shape`, keeping the meshes of convex and trimesh shapes |
 
 Sky pictures in a skybox (`environment.skybox.image` and the six `cubemap` faces; [sky.md](sky.md)) in PNG or JPEG become KTX2 too, with UASTC (smooth gradients band less than with ETC1S) and mipmaps: each is wrapped in a one-triangle glTF, packed with `-tc -tu`, and taken out again, so no other encoder is needed. `environment.sky`, which v0.1 apps read, is left as it is.

@@ -174,7 +174,7 @@ def thumbnails(folder: Path, size: int = THUMB_SIZE, check: bool = False) -> lis
                 p.write_bytes(want[p])
             else:
                 p.unlink()
-    return [str(p.relative_to(folder)) for p in changed]
+    return [p.relative_to(folder).as_posix() for p in changed]
 
 
 def main(argv: list[str] | None = None) -> int:

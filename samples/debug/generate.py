@@ -42,7 +42,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "gltfgen"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "farm"))  # the farm's hen
+sys.path.append(str(Path(__file__).resolve().parents[1] / "farm"))  # the farm's hen (after this folder)
 import debug_rules as dr  # noqa: E402
 import hen  # noqa: E402
 from gltfgen import png_rgb  # noqa: E402
@@ -54,6 +54,7 @@ HERE = Path(__file__).resolve().parent
 GENERATOR = "webspace samples/debug/generate.py"
 TRI_MIN, TRI_MAX = 5_000, 60_000
 HALF = 20.0  # floor 40 x 40 m
+CUBE = 0.25  # the room's cube size
 WALL_H = 5.0  # the three station walls
 LABEL_Y = 3.6  # bottom of the block letters on them
 PANE_Y = 1.9  # centre of the wall panes
@@ -75,9 +76,9 @@ WELCOME = (0.0, 10.0)
 PEN = (13.5, 8.5, 17.5, 11.5)  # x0, z0, x1, z1
 
 COLOURS = {
-    "floor": ("#d9dde3", "#c9ced6"), "toast_floor": ("#f6d2b0", "#efc39b"),
-    "pane_floor": ("#c4d6f0", "#b2c8e8"), "npc_floor": ("#c9e5c0", "#b8dbad"),
-    "wall": "#f4f1ea", "trim": "#8b93a1", "board": "#3d4a5c", "letter_toast": "#e0803a",
+    "floor": ("#a3aab4", "#959ca7"), "toast_floor": ("#e0a271", "#d69563"),
+    "pane_floor": ("#93b1dc", "#84a4d2"), "npc_floor": ("#a2cf92", "#93c483"),
+    "wall": "#e2ddd2", "trim": "#8b93a1", "board": "#3d4a5c", "letter_toast": "#e0803a",
     "letter_pane": "#4a7fc8", "letter_npc": "#4f9e57", "post": "#6b7380", "stand": "#e4e0d6",
     "btn_red": "#e0605a", "btn_blue": "#5a8fe0", "btn_yellow": "#f1c84b", "btn_green": "#5cc26a",
     "btn_violet": "#a77ee0", "metal": "#5b6675", "fence": "#c69567", "straw": "#e9c95f",
@@ -162,11 +163,11 @@ class Debug(SpaceScene):
         self._wall("toasts_wall", (WEST_FACE - 0.5, 0, -8.5), (WEST_FACE, WALL_H, 12.5))
         self._wall("npcs_wall", (EAST_FACE, 0, -10.5), (EAST_FACE + 0.5, WALL_H, 12.5))
         g.extrude(text_rows("PANES"), {"#": c["letter_pane"]},
-                  at=(-text_width("PANES") * 0.125, LABEL_Y, NORTH_FACE), plane="xy")
+                  at=(-(text_width("PANES") // 2) * CUBE, LABEL_Y, NORTH_FACE), plane="xy")
         # Read from the east, so the letters run towards -z: mirrored.
-        tz = TOAST_BOARD[0] - text_width("TOASTS") * 0.125
+        tz = TOAST_BOARD[0] - (text_width("TOASTS") // 2) * CUBE
         g.extrude(text_rows("TOASTS", mirror=True), {"#": c["letter_toast"]}, at=(WEST_FACE, LABEL_Y, tz), plane="zy")
-        nz = 1.0 - text_width("NPCS") * 0.125
+        nz = 1.0 - (text_width("NPCS") // 2) * CUBE
         g.extrude(text_rows("NPCS"), {"#": c["letter_npc"]}, at=(EAST_FACE - 0.25, LABEL_Y, nz), plane="zy")
         # The way back: a portal on the south wall, facing the room.
         self.link("plaza_gate", "../plaza#lobby", (0, 0, HALF - 0.6), yaw=180.0, title="Plaza", size=(2.0, 3.0, 0.6),
@@ -180,9 +181,10 @@ class Debug(SpaceScene):
     def _col(self, name, lo, hi):
         self.col_box(name, [(a + b) / 2 for a, b in zip(lo, hi)], [b - a for a, b in zip(lo, hi)])
 
-    def _board(self, name, lo, hi):
-        """A dark board a pane hangs on (no collider: it is flat on a wall)."""
-        self.g.box(lo, hi, self.c["board"])
+    def _board(self, lo, hi):
+        """A dark board a pane hangs on, grown out to whole cubes (no
+        collider: it is flat on a wall or on a stand that has one)."""
+        self.g.box([math.floor(v / CUBE) * CUBE for v in lo], [math.ceil(v / CUBE) * CUBE for v in hi], self.c["board"])
 
     def _pedestal(self, name: str, x: float, z: float, cap_colour: str, prompt: str):
         """A waist-high stand with a round button on top (a prop, so it dips
@@ -201,19 +203,21 @@ class Debug(SpaceScene):
     # stations -----------------------------------------------------------------
     def _hub(self):
         g, c = self.g, self.c
+        # Two posts and a board, 0.25 m deep from z, the pane on its south face.
         x, z = WELCOME
         w, h = dr.WELCOME_PANE["size"]
-        for px in (x - w / 2 - 0.25, x + w / 2):
-            g.box((px, 0, z - 0.125), (px + 0.25, 2.75, z + 0.125), c["post"])
-        y0 = 1.65 - h / 2
-        self._board("welcome_board", (x - w / 2 - 0.125, y0 - 0.125, z - 0.125), (x + w / 2 + 0.125, y0 + h + 0.125, z + 0.125))
-        self.col_box("welcome_stand", (x, 1.375, z), (w + 0.75, 2.75, 0.25))
-        self.pane("welcome", (x, 1.65, z + 0.125 + PANE_LIFT), (w, h))
+        y = 1.65
+        half = math.ceil((w / 2 + 0.05) / CUBE) * CUBE  # the board's half width, whole cubes
+        for px in (x - half - CUBE, x + half):
+            g.box((px, 0, z), (px + CUBE, 2.75, z + CUBE), c["post"])
+        self._board((x - half, y - h / 2 - 0.1, z), (x + half, y + h / 2 + 0.1, z + CUBE))
+        self.col_box("welcome_stand", (x, 1.375, z + CUBE / 2), (2 * half + 2 * CUBE, 2.75, CUBE))
+        self.pane("welcome", (x, y, z + CUBE + PANE_LIFT), (w, h))
         self.logic["panes"]["welcome"] = {"document": "panes/welcome.json", "visible": True}
 
     def _toasts(self):
         zc, w, h = TOAST_BOARD
-        self._board("toast_board", (WEST_FACE, PANE_Y - h / 2 - 0.125, zc - w / 2 - 0.125),
+        self._board((WEST_FACE, PANE_Y - h / 2 - 0.125, zc - w / 2 - 0.125),
                     (WEST_FACE + 0.25, PANE_Y + h / 2 + 0.125, zc + w / 2 + 0.125))
         self.pane("toasts", (WEST_FACE + 0.25 + PANE_LIFT, PANE_Y, zc), (w, h), yaw=90.0)
         self.logic["panes"]["toasts"] = {"document": "panes/toasts.json", "visible": True}
@@ -224,17 +228,17 @@ class Debug(SpaceScene):
         g, c = self.g, self.c
         w, h = WALL_PANE
         for name, x in zip(WALL_PANES, WALL_PANE_X):
-            self._board(f"{name}_board", (x - w / 2 - 0.125, PANE_Y - h / 2 - 0.125, NORTH_FACE),
+            self._board((x - w / 2 - 0.125, PANE_Y - h / 2 - 0.125, NORTH_FACE),
                         (x + w / 2 + 0.125, PANE_Y + h / 2 + 0.125, NORTH_FACE + 0.25))
             self.pane(name, (x, PANE_Y, NORTH_FACE + 0.25 + PANE_LIFT), (w, h))
             self.logic["panes"][name] = {"document": f"panes/{name}.json", "visible": True}
         # A lectern whose pane opens as a sheet when someone walks up (focus).
         x, z = LECTERN
-        g.box((x - 0.375, 0, z - 0.25), (x + 0.375, 1.0, z + 0.25), c["stand"])
-        g.box((x - 0.75, 1.0, z - 0.5), (x + 0.75, 1.125, z + 0.5), c["board"])
-        self.col_box("lectern", (x, 0.5625, z), (1.5, 1.125, 1.0))
+        g.box((x - 0.25, 0, z - 0.25), (x + 0.25, 1.0, z + 0.25), c["stand"])
+        g.box((x - 0.75, 1.0, z - 0.5), (x + 0.75, 1.25, z + 0.5), c["board"])
+        self.col_box("lectern", (x, 0.625, z), (1.5, 1.25, 1.0))
         fw, fh = dr.FOCUS_PANE["size"]
-        self.pane("focus", (x, 1.125 + 0.2 + PANE_LIFT, z), (fw, fh), pitch=60.0)
+        self.pane("focus", (x, 1.25 + 0.2 + PANE_LIFT, z), (fw, fh), pitch=60.0)
         self.logic["panes"]["focus"] = {"document": "panes/focus.json", "focus": 2.5, "visible": True}
         # A stand that opens a pane only the presser sees.
         self._pedestal("mine_stand", *MINE_STAND, "btn_violet", "Open my own pane")
@@ -331,7 +335,7 @@ def main() -> int:
             "gravity": -9.81,
             "sky_colors": {"top": "#7fb2e8", "horizon": "#fbe6cc", "ground": "#93a383"},
             "sun": {"yaw": -35, "elevation": 55, "color": "#fff0d8", "energy": 1.1},
-            "ambient": {"color": "#d6e2ff", "energy": 0.7},
+            "ambient": {"color": "#d6e2ff", "energy": 0.6},
             "edges": "crisp",
             # Always midday: light that never changes is easier to compare.
             "skybox": {"preset": "pastel", "horizon": "hills", "clouds": {"cover": 0.3}},

@@ -4,9 +4,10 @@
   "description": "Test lab: trigger toasts, try every kind of pane and talk to sample NPCs",
   "scene": {
     "url": "scene.glb",
-    "sha256": "7ffe1147c22aeed0d26604ef75fd9fd8474e44d9b3c61fdaa724c90332200e70",
-    "bytes": 757804
+    "sha256": "d11c8b261c6b721e8ef11a3d6b8ccbbe80593b9f882dbd30ad33fdad96546cea",
+    "bytes": 762268
   },
+  "thumbnail": "thumbnail.png",
   "logic": "logic.json",
   "spawn": "start",
   "environment": {
@@ -24,7 +25,7 @@
     },
     "ambient": {
       "color": "#d6e2ff",
-      "energy": 0.7
+      "energy": 0.6
     },
     "edges": "crisp",
     "skybox": {

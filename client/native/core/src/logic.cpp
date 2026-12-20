@@ -1,5 +1,7 @@
 #include "webspace/core/logic.hpp"
 
+#include "webspace/core/canvas.hpp"
+
 #include <flatbuffers/flatbuffers.h>
 #include <yyjson.h>
 
@@ -231,6 +233,29 @@ std::shared_ptr<const LogicUpdate> decode_logic_state(std::span<const uint8_t> f
             u->sets.push_back(std::move(x));
         }
     }
+    if (const auto* cs = s->canvases()) {
+        for (const auto* c : *cs) {
+            if (!c || !c->name()) continue;
+            LogicCanvasState x;
+            x.name = c->name()->str();
+            x.rev = c->rev();
+            x.size = {c->size_x(), c->size_y(), c->size_z()};
+            if (c->has_cells() && c->cells()) {
+                const size_t n = size_t(x.size[0]) * x.size[1] * x.size[2];
+                const std::span<const uint8_t> rle(c->cells()->data(), c->cells()->size());
+                // Bad runs or a bad size: keep the flags, wait for good cells.
+                x.has_cells = n > 0 && x.size[0] <= kCanvasMaxSide && x.size[1] <= kCanvasMaxSide &&
+                              x.size[2] <= kCanvasMaxSide && decode_canvas_cells(rle, n, x.cells);
+                if (!x.has_cells) x.cells.clear();
+            }
+            x.can_build = c->can_build();
+            x.mine = c->mine();
+            x.ghost = str(c->ghost());
+            x.label = str(c->label());
+            x.owner = str(c->owner());
+            u->canvases.push_back(std::move(x));
+        }
+    }
     return u;
 }
 
@@ -244,6 +269,30 @@ bool decode_logic_effect(std::span<const uint8_t> frame, LogicEffectData& out) {
     out.text = str(e->text());
     out.name = str(e->name());
     out.url = str(e->url());
+    return true;
+}
+
+bool decode_logic_canvas_edits(std::span<const uint8_t> frame, std::vector<LogicCanvasBatchData>& out) {
+    out.clear();
+    const wp::Envelope* env = verified(frame);
+    const wp::LogicCanvasEdits* e = env ? env->message_as_LogicCanvasEdits() : nullptr;
+    if (!e) return false;
+    if (const auto* bs = e->batches()) {
+        out.reserve(bs->size());
+        for (const auto* b : *bs) {
+            if (!b || !b->canvas()) continue;
+            LogicCanvasBatchData x;
+            x.canvas = b->canvas()->str();
+            x.rev = b->rev();
+            x.by = b->by();
+            x.seq = b->seq();
+            if (const auto* ed = b->edits()) {
+                if (ed->size() % kCanvasEditBytes != 0) continue;
+                x.edits.assign(ed->begin(), ed->end());
+            }
+            out.push_back(std::move(x));
+        }
+    }
     return true;
 }
 

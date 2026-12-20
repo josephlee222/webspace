@@ -71,6 +71,8 @@ add_library(webspace_core STATIC
     src/places.cpp
     src/logic.cpp
     src/pane.cpp
+    src/canvas.cpp
+    src/vox.cpp
     ${yyjson_SOURCE_DIR}/src/yyjson.c
     ${WEBSPACE_MESHOPT_SOURCES}
     ${monocypher_SOURCE_DIR}/src/monocypher.c

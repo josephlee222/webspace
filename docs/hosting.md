@@ -219,7 +219,9 @@ served there.
 wsd serves the files of each space folder, except `logic/` (the server's
 rules, which can hold quiz answers) and **author files**, which answer 404:
 `.py`, `.pyc`, `.vox`, `.blend`, `.blend1` and `.md` files, `voxspace.json`
-and `__pycache__/`. So a space can be served straight from its source folder
+and `__pycache__/`. The one exception is a `.vox` directly inside a
+`blueprints/` folder: those are the blueprints of canvases, which apps draw as
+outlines ([logic.md](logic.md#canvases)). So a space can be served straight from its source folder
 without giving away a generator's secrets. `wsd validate DIR` lists the files
 it will not serve.
 

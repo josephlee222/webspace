@@ -152,6 +152,8 @@ func TestAuthorFile(t *testing.T) {
 	for p, want := range map[string]bool{
 		"generate.py": true, "a/b/c.vox": true, "voxspace.json": true, "Notes.MD": true,
 		"scene.glb": false, "space.json": false, "panes/answer.json": false, "voxels": false, "python.png": false,
+		"blueprints/hut.vox": false, "plaza/Blueprints/HUT.VOX": false, "blueprints/old/hut.vox": true,
+		"blueprints.vox": true, "voxels/blueprints/../x.vox": true,
 	} {
 		if got := AuthorFile(p); got != want {
 			t.Errorf("AuthorFile(%q) = %v, want %v", p, got, want)

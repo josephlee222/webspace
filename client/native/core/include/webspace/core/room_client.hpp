@@ -94,19 +94,33 @@ enum class RoomState {
 const char* to_string(RoomState s);
 
 struct RoomEvent {
-    enum class Type { State, Welcome, Join, Leave, Chat, Emote, Error, Kicked, Correction, Logic, LogicEffect };
+    enum class Type {
+        State,
+        Welcome,
+        Join,
+        Leave,
+        Chat,
+        Emote,
+        Error,
+        Kicked,
+        Correction,
+        Logic,
+        LogicEffect,
+        CanvasEdits
+    };
     Type type = Type::State;
-    RoomState state = RoomState::Idle;         // State
-    uint32_t id = 0;                           // Welcome: your id; Leave/Chat/Emote: user
-    int code = 0;                              // Error: ErrorCode; Kicked: KickReason; Emote: emote id
-    std::string text;                          // Chat text, Error/Kicked/State message
-    std::vector<RoomUser> users;               // Welcome: everyone (you included); Join: the newcomer
-    Pose pose;                                 // Correction: where the server has you
-    uint16_t instance = 0;                     // Welcome
-    uint8_t tick_rate = 0;                     // Welcome
-    uint16_t protocol = 0;                     // Welcome: the version the room speaks with this client
-    std::shared_ptr<const LogicUpdate> logic;  // Logic (shared: never copied on the way out)
-    LogicEffectData effect;                    // LogicEffect
+    RoomState state = RoomState::Idle;                 // State
+    uint32_t id = 0;                                   // Welcome: your id; Leave/Chat/Emote: user
+    int code = 0;                                      // Error: ErrorCode; Kicked: KickReason; Emote: emote id
+    std::string text;                                  // Chat text, Error/Kicked/State message
+    std::vector<RoomUser> users;                       // Welcome: everyone (you included); Join: the newcomer
+    Pose pose;                                         // Correction: where the server has you
+    uint16_t instance = 0;                             // Welcome
+    uint8_t tick_rate = 0;                             // Welcome
+    uint16_t protocol = 0;                             // Welcome: the version the room speaks with this client
+    std::shared_ptr<const LogicUpdate> logic;          // Logic (shared: never copied on the way out)
+    LogicEffectData effect;                            // LogicEffect
+    std::vector<LogicCanvasBatchData> canvas_batches;  // CanvasEdits (protocol 5)
 };
 
 // Traffic counters for the debug menu (since start).
@@ -173,6 +187,8 @@ public:
     static int protocol_version();
     // The first protocol version with space logic.
     static constexpr uint16_t kLogicProtocol = 3;
+    // The first protocol version with build canvases (LogicInputKind::Build).
+    static constexpr uint16_t kCanvasProtocol = 5;
 
     // Reconnect delay after the n-th failure in a row (1 s doubling to 30 s).
     static int64_t backoff_us(int failures);

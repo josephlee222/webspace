@@ -17,6 +17,7 @@ add_executable(webspace_core_tests
     test_places.cpp
     test_logic.cpp
     test_pane.cpp
+    test_canvas.cpp
 )
 target_link_libraries(webspace_core_tests PRIVATE webspace_core Catch2::Catch2WithMain)
 FetchContent_GetProperties(yyjson)
@@ -26,5 +27,9 @@ FetchContent_GetProperties(meshoptimizer)
 target_include_directories(webspace_core_tests PRIVATE
     ${yyjson_SOURCE_DIR}/src
     ${meshoptimizer_SOURCE_DIR}/src
+)
+# Canvas mesher fixtures written by tools/gltfgen/canvas_fixtures.py.
+target_compile_definitions(webspace_core_tests PRIVATE
+    WEBSPACE_TESTDATA="${CMAKE_CURRENT_SOURCE_DIR}/testdata"
 )
 catch_discover_tests(webspace_core_tests)

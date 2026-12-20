@@ -43,6 +43,8 @@ var sounds: LogicSounds
 var npcs: SpaceNpcs
 ## The space's prop sets (v0.3 M18.2); their items are "set#index" targets.
 var sets: SpaceSets
+## The space's build canvases (0.4.0 M20-C); "canvas:<name>" targets.
+var canvases: SpaceCanvases
 var def: LogicDef
 ## The room's last word (the debug menu's Logic page).
 var vars := {}
@@ -79,6 +81,8 @@ func _init() -> void:
 		npc_said.emit(title, text))
 	sets = SpaceSets.new()
 	add_child(sets)
+	canvases = SpaceCanvases.new()
+	add_child(canvases)
 
 
 func attach(rt: SpaceRuntime, p: PresenceSync, space_lights: SpaceLights) -> void:
@@ -96,6 +100,12 @@ func attach(rt: SpaceRuntime, p: PresenceSync, space_lights: SpaceLights) -> voi
 	sets.fetch = rt.fetch_asset
 	sets.release = rt.release_asset
 	sets.resolve = _resolve
+	canvases.fetch = rt.fetch_asset
+	canvases.release = rt.release_asset
+	canvases.resolve = _resolve
+	canvases.presence = p
+	canvases.blocked_ids = p.blocked_key_ids
+	p.blocks.changed.connect(canvases.refresh_hidden)
 	rt.loaded.connect(_on_loaded)
 	rt.closed.connect(clear)
 	if rt.chunks:
@@ -145,6 +155,7 @@ func clear() -> void:
 	sounds.clear()
 	npcs.clear()
 	sets.clear()
+	canvases.clear()
 	if scene.lights:
 		scene.lights.clear_overrides()
 	changed.emit()
@@ -162,6 +173,7 @@ func in_reach(at: Vector3) -> PackedStringArray:
 				found.append([d, name])
 		found.append_array(npcs.in_reach(at))
 		found.append_array(sets.in_reach(at))
+		found.append_array(canvases.in_reach(at))
 	found.sort()
 	var out := PackedStringArray()
 	for f: Array in found:
@@ -176,6 +188,8 @@ func prompt(name: String) -> String:
 		p = def.interactables[name].prompt
 	elif npcs.can_talk(name):
 		p = def.npcs[name].prompt
+	elif canvases.can_press(name):
+		p = canvases.prompt(name)
 	else:
 		p = sets.prompt(name)
 	return p if p != "" else "Interact"
@@ -187,6 +201,8 @@ func position_of(name: String) -> Vector3:
 		return scene.to_world(def.interactables[name].at)
 	if sets.can_press(name):
 		return sets.position_of(name)
+	if canvases.can_press(name):
+		return canvases.position_of(name)
 	return npcs.position_of(name)
 
 
@@ -221,6 +237,8 @@ func npc_portrait(npc: String) -> Texture2D:
 ## Presses an interactable or talks to an NPC: the room decides what
 ## happens. False when the room can't hear it (status_note() says why).
 func interact(name: String) -> bool:
+	if def and canvases.can_press(name):
+		return canvases.press(name)  # the build view; builds go through canvases.build
 	if def == null or not (def.interactables.has(name) or npcs.can_talk(name) or sets.can_press(name)):
 		return false
 	pressed.emit(name)
@@ -240,6 +258,9 @@ func handle(e: Dictionary) -> void:
 	if e.get("type") == "logic_effect":
 		_effect(e)
 		return
+	if e.get("type") == "canvas_edits":
+		canvases.apply_edits(e)
+		return
 	if e.get("type") != "logic":
 		return
 	var was := status()
@@ -257,6 +278,7 @@ func handle(e: Dictionary) -> void:
 		scene.reset()
 		npcs.reset()
 		sets.reset()
+		canvases.reset()
 		_reset_portals()
 	vars.merge(e.get("vars", {}), true)
 	machines.merge(e.get("machines", {}), true)
@@ -280,6 +302,9 @@ func handle(e: Dictionary) -> void:
 	var set_states: Dictionary = e.get("sets", {})
 	for name: String in set_states:
 		sets.apply(name, set_states[name])
+	var canvas_states: Dictionary = e.get("canvases", {})
+	for name: String in canvas_states:
+		canvases.apply(name, canvas_states[name])
 	var ps_open: Dictionary = e.get("portals", {})
 	for name: String in ps_open:
 		_set_portal(name, bool(ps_open[name]))
@@ -384,6 +409,8 @@ func _on_loaded(_url: String, m: Dictionary, root: Node3D, _at: Transform3D, _in
 	npcs.origins = m.get("allowed_origins", [])
 	sets.root = root
 	sets.origins = npcs.origins
+	canvases.root = root
+	canvases.origins = npcs.origins
 	var logic_url := String(m.get("logic", ""))
 	if logic_url == "":
 		return
@@ -446,6 +473,7 @@ func use(d: LogicDef, base := "", origins: Array = []) -> void:
 	scene.set_def(d)
 	npcs.set_def(d)
 	sets.set_def(d)
+	canvases.set_def(d)
 	_show_portals()
 	if base != "":
 		sounds.load_all(d.sounds, base, origins)

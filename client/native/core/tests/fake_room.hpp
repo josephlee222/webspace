@@ -170,11 +170,11 @@ struct Frames {
         return out;
     }
 
-    std::vector<uint8_t> welcome(uint32_t id, std::vector<wp::AvatarState> avatars = {}) {
+    std::vector<uint8_t> welcome(uint32_t id, std::vector<wp::AvatarState> avatars = {}, uint16_t protocol = 3) {
         const auto snap = wp::CreateSnapshotDirect(fb, 1, 0, 0, &avatars, nullptr);
         std::vector<flatbuffers::Offset<wp::UserInfo>> users{wp::CreateUserInfoDirect(fb, id, "me", "", "k")};
         const wp::Aabb box(wp::Vec3(-256, -64, -256), wp::Vec3(256, 192, 256));
-        const auto w = wp::CreateWelcomeDirect(fb, id, 20, &box, 1000, 1, 10.0f, &users, snap, 3);
+        const auto w = wp::CreateWelcomeDirect(fb, id, 20, &box, 1000, 1, 10.0f, &users, snap, protocol);
         return finish(wp::Message::Welcome, w);
     }
 
@@ -223,6 +223,25 @@ struct Frames {
         const auto st = wp::CreateLogicStateDirect(fb, full, &vars, nullptr, &gone, &machines, nullptr, &things,
                                                    &lights, &panes, false, &portals, &npcs, &sets);
         return finish(wp::Message::LogicState, st);
+    }
+
+    // Protocol 5: one canvas with cells (run-length bytes) and one with flags only.
+    std::vector<uint8_t> canvas_state(const std::vector<uint8_t>& rle) {
+        std::vector<flatbuffers::Offset<wp::LogicCanvas>> canvases{
+            wp::CreateLogicCanvasDirect(fb, "bench1", 7, 4, 2, 3, true, &rle, true, false, "blueprints/hut.vox",
+                                        "Ada's hut", "abcdefghijkl"),
+            wp::CreateLogicCanvasDirect(fb, "bench2", 2, 4, 2, 3, false, nullptr, false, true)};
+        const auto list = fb.CreateVector(canvases);
+        wp::LogicStateBuilder b(fb);
+        b.add_canvases(list);
+        return finish(wp::Message::LogicState, b.Finish());
+    }
+
+    std::vector<uint8_t> canvas_edits(const char* canvas, uint32_t rev, uint32_t by, uint32_t seq,
+                                      const std::vector<uint8_t>& edits) {
+        std::vector<flatbuffers::Offset<wp::LogicCanvasBatch>> batches{
+            wp::CreateLogicCanvasBatchDirect(fb, canvas, rev, by, seq, &edits)};
+        return finish(wp::Message::LogicCanvasEdits, wp::CreateLogicCanvasEditsDirect(fb, &batches));
     }
 
     std::vector<uint8_t> logic_effect(wp::LogicEffectKind kind, const char* text) {

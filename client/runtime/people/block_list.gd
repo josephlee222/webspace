@@ -25,6 +25,12 @@ func is_blocked(origin: String, key: String) -> bool:
 	return key != "" and _blocked.get(origin, {}).has(key)
 
 
+## The keys blocked on `origin`.
+func keys_of(origin: String) -> PackedStringArray:
+	_load()
+	return PackedStringArray(_blocked.get(origin, {}).keys())
+
+
 ## Blocks (or unblocks) `key` on `origin`; `display_name` is what the list
 ## in Settings shows.
 func set_blocked(origin: String, key: String, display_name: String, on: bool) -> void:

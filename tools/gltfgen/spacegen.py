@@ -323,7 +323,7 @@ class SpaceScene:
                 "models": {m: self.set_model_file(st["name"], m) for m in st["models"]},
                 **{k: st[k] for k in SET_FIELDS[2:] if st.get(k) not in (None, "", [], {}, 0, 0.0)},
             } for st in self.sets}
-        for key in ("hud", "min_app"):
+        for key in ("hud", "min_app", "palettes", "canvases"):
             if self.logic.get(key):
                 doc[key] = self.logic[key]
         if self.nav is not None:

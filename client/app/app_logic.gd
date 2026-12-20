@@ -58,6 +58,7 @@ func build() -> void:
 	app.runtime.portal_refused.connect(func(_p: Portal) -> void: _toast(tr("This way is closed for now")))
 	if app.presence:
 		app.presence.refused.connect(_on_refused)
+		app.presence.space_updated.connect(_on_space_updated)
 
 
 ## Touch controls showing (HudController.update_touch): the Interact pill
@@ -85,6 +86,12 @@ func _tap_person(at: Vector2) -> bool:
 		return false
 	app.chat.model.person_requested.emit(id)
 	return true
+
+
+## The room sent everyone away to load the space's new build (protocol 5).
+func _on_space_updated() -> void:
+	_toast(tr("This space was updated"))
+	app.runtime.reload()
 
 
 ## The room refused a press (v0.4.0 R.21): from out of its range, it says

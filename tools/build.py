@@ -26,6 +26,8 @@ macOS and Linux without bash or make.
                                                   ios, server) plus dist/SHA256SUMS
     python tools/build.py crash-test              force a crash and check the next start
                                                   writes a crash report (plan M6.9)
+    python tools/build.py admin-test [--out DIR]  Chromium smoke test of the wsd admin page,
+                                                  empty and busy, desktop and phone widths
     python tools/build.py compat [--old X.Y.Z] [--only old-app|old-server]
                                                   the last v0.1 app against the new wsd and
                                                   spaces, and the new app against the old wsd
@@ -1955,6 +1957,86 @@ def cmd_docs(commands: set[str]) -> None:
         sys.exit(1)
 
 
+def cmd_admin_test(out: Path) -> None:
+    """0.4.0 R.18: the admin page in Chromium (tools/admin_smoke.py), on an
+    empty and then a busy server (load bots in two spaces, a report), at a
+    desktop and a phone width. Fails on any console error, uncaught
+    exception, failed request or sideways scroll; screenshots go to out."""
+    need("go")
+    try:
+        import playwright  # noqa: F401
+    except ImportError:
+        sys.exit("admin-test needs playwright: pip install -r tools/requirements-admin.txt, then python -m playwright install chromium "
+                 "(or set WEBSPACE_CHROME to a Chrome or Chromium binary)")
+    sys.path.insert(0, str(ROOT / "tools"))
+    import admin_smoke
+
+    wsd = wsd_bin()
+    loadbot = BUILD / "loadbot" / ("loadbot" + EXE)
+    run("go", "build", "-o", loadbot, "./tools/loadbot", cwd=ROOT)
+    work = Path(tempfile.mkdtemp(prefix="wsd-admin-test-"))
+    shutil.rmtree(out, ignore_errors=True)
+    problems: list[str] = []
+    try:
+        data = work / "spaces"
+        for src in sorted(p.parent for p in (ROOT / "samples").glob("*/space.json")):
+            dst = data / src.name
+            shutil.copytree(src, dst, ignore=shutil.ignore_patterns("*.vox", "*.py", "__pycache__", "*.md", "*.blend*"))
+            # Ungenerated samples get a stand-in scene, except the city, which
+            # stays broken so the page shows a broken space.
+            if not (dst / "scene.glb").exists() and src.name != "city":
+                (dst / "scene.glb").write_bytes(_tiny_glb())
+        token = "admin-test-token-0123456789"
+        reports = work / "reports.jsonl"
+        port = _free_port()
+        base = f"http://127.0.0.1:{port}"
+        config = work / "wsd.toml"
+        config.write_text(
+            f'listen = "127.0.0.1:{port}"\ndata_dir = {json.dumps(str(data))}\n'
+            f"[admin]\ntoken = {json.dumps(token)}\n"
+            f"[store]\npath = {json.dumps(str(work / 'logic.db'))}\n"
+            f"[reports]\nfile = {json.dumps(str(reports))}\n"
+            "[realtime]\nmax_conns_per_ip = 64\n")
+        with open(work / "wsd.log", "wb") as log:
+            server = _start_wsd([wsd, "serve", "--config", config], base, log)
+            try:
+                problems += admin_smoke.run(base, out, "empty", token)
+            finally:
+                server.kill()
+                server.wait()
+        reports.write_text(json.dumps({
+            "id": "r1", "at": "2026-12-20T08:30:00Z", "space": "/plaza", "instance": 1,
+            "reporter": "A" * 43, "target": "B" * 43, "target_name": "Mosswick", "reason": "spam",
+            "note": "Keeps posting links", "chat": [{"key": "B" * 43, "name": "Mosswick", "text": "buy coins", "at": "2026-12-20T08:29:00Z"}],
+        }) + "\n")
+        with open(work / "wsd-busy.log", "wb") as log, open(work / "loadbot.log", "wb") as bot_log:
+            server = _start_wsd([wsd, "serve", "--config", config], base, log)
+            bots = [subprocess.Popen([str(loadbot), "-url", f"{base}/{space}", "-n", str(n), "-ramp", "1s", "-d", "10m"],
+                                     stdout=bot_log, stderr=subprocess.STDOUT) for space, n in (("plaza", 6), ("farm", 3))]
+            try:
+                time.sleep(3)
+                problems += admin_smoke.run(base, out, "busy", token)
+            finally:
+                for b in bots:
+                    b.kill()
+                server.kill()
+                server.wait()
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    if problems:
+        print("\n".join(problems))
+        sys.exit(f"admin-test: {len(problems)} problems (screenshots in {out})")
+    print(f"admin-test: every tab is clean at desktop and phone widths (screenshots in {out})")
+
+
+def _tiny_glb() -> bytes:
+    """A minimal valid GLB (an empty glTF 2.0 scene)."""
+    js = json.dumps({"asset": {"version": "2.0"}}).encode()
+    js += b" " * (-len(js) % 4)
+    return b"glTF" + (2).to_bytes(4, "little") + (20 + len(js)).to_bytes(4, "little") + \
+        len(js).to_bytes(4, "little") + (0x4E4F534A).to_bytes(4, "little") + js
+
+
 def cmd_crash_test() -> None:
     """Gate for M6.9: a forced crash leaves a crash report on the next start.
     Runs the client headless with --crash-test (OS.crash), then once more;
@@ -2079,6 +2161,8 @@ def main() -> None:
 
     sub.add_parser("docs", help="check the docs: links, index, page template, commands named, VERSIONS.md")
     sub.add_parser("crash-test", help="force a crash and check that a crash report follows")
+    at = sub.add_parser("admin-test", help="Chromium smoke test of the wsd admin page, empty and busy, desktop and phone")
+    at.add_argument("--out", type=Path, default=BUILD / "admin-test", help="where the screenshots go")
     ma = sub.add_parser("main-alert", help="CI: open, update or close the issue for a red workflow on main")
     ma.add_argument("--run-id", required=True, help="the finished workflow run")
     ma.add_argument("--dry-run", action="store_true", help="print what would change")
@@ -2149,6 +2233,8 @@ def main() -> None:
             cmd_docs(set(sub.choices))
         case "crash-test":
             cmd_crash_test()
+        case "admin-test":
+            cmd_admin_test(args.out)
         case "vulncheck":
             cmd_vulncheck()
         case "ci-times":

@@ -145,7 +145,7 @@ def check_commands(root: Path, files: list[Path], commands: set[str]) -> list[st
 def pins(root: Path, tool_pins: dict[str, str]) -> dict[str, str]:
     """Name -> version for everything a build file pins."""
     out = dict(tool_pins)
-    for req in ["tools/requirements.txt", "tools/gltfgen/requirements.txt"]:
+    for req in ["tools/requirements.txt", "tools/requirements-admin.txt", "tools/gltfgen/requirements.txt"]:
         for line in (root / req).read_text(encoding="utf-8").splitlines():
             m = re.match(r"^([A-Za-z0-9_.-]+)==(\S+)", line.strip())
             if m:

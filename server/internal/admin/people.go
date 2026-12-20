@@ -2,6 +2,8 @@ package admin
 
 import (
 	"errors"
+	"fmt"
+	"github.com/josephlee222/webspace/server/internal/audit"
 	"net/http"
 	"sort"
 	"time"
@@ -24,6 +26,7 @@ type RoleEntry struct {
 type RoleRequest struct {
 	Key  string `json:"key"`
 	Role string `json:"role"`
+	Name string `json:"name,omitempty"` // who, for Recent actions
 }
 
 // MuteRequest is POST /admin/api/mute and /unmute. Minutes 0 mutes with
@@ -32,6 +35,7 @@ type MuteRequest struct {
 	Space   string `json:"space"`
 	Key     string `json:"key"`
 	Minutes int    `json:"minutes,omitempty"`
+	Name    string `json:"name,omitempty"` // who, for Recent actions
 }
 
 // MaxMuteMinutes caps a mute set here (30 days), like bans.
@@ -98,6 +102,11 @@ func (h *Handler) roleSet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.cfg.Log.Info("admin: role", "key", q.Key, "role", q.Role, "remote", r.RemoteAddr)
+	if q.Role == "" {
+		h.cfg.Audit.Add("admin", "role", "Took the granted role from "+nameOr(q.Name, audit.Short(q.Key)))
+	} else {
+		h.cfg.Audit.Add("admin", "role", fmt.Sprintf("Made %s %s", nameOr(q.Name, audit.Short(q.Key)), q.Role))
+	}
 	writeJSON(w, changed(map[string]any{"ok": true}, err))
 }
 
@@ -140,6 +149,7 @@ func (h *Handler) mute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.cfg.Log.Info("admin: mute", "space", q.Space, "key", q.Key, "minutes", q.Minutes, "remote", r.RemoteAddr)
+	h.cfg.Audit.Add("admin", "mute", fmt.Sprintf("Muted %s in %s", nameOr(q.Name, audit.Short(q.Key)), q.Space))
 	writeJSON(w, changed(map[string]any{"ok": true}, err))
 }
 
@@ -150,5 +160,6 @@ func (h *Handler) unmute(w http.ResponseWriter, r *http.Request) {
 	}
 	_, err := h.cfg.Mod.Unmute(q.Space, q.Key)
 	h.cfg.Log.Info("admin: unmute", "space", q.Space, "key", q.Key, "remote", r.RemoteAddr)
+	h.cfg.Audit.Add("admin", "unmute", fmt.Sprintf("Unmuted %s in %s", nameOr(q.Name, audit.Short(q.Key)), q.Space))
 	writeJSON(w, changed(map[string]any{"ok": true}, err))
 }

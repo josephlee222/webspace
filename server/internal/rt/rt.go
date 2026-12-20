@@ -189,6 +189,7 @@ func (h *Handler) serve(ctx context.Context, conn *websocket.Conn, claims auth.C
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	go h.write(ctx, conn, c)
+	go measurePing(ctx, conn, c)
 
 	var frames, pings rate
 	for {
@@ -243,6 +244,34 @@ func (h *Handler) serve(ctx context.Context, conn *websocket.Conn, claims auth.C
 
 // write copies the client's queue to the socket until the room drops the
 // client or the reader stops.
+// PingEvery is how often the admin page's ping column is refreshed: a
+// WebSocket ping (a control frame every app answers by itself, so no
+// protocol change) timed to its pong.
+const PingEvery = 10 * time.Second
+
+func measurePing(ctx context.Context, conn *websocket.Conn, c *room.Client) {
+	t := time.NewTicker(PingEvery)
+	defer t.Stop()
+	for {
+		pctx, cancel := context.WithTimeout(ctx, PingEvery)
+		start := time.Now()
+		err := conn.Ping(pctx)
+		cancel()
+		if err != nil {
+			if ctx.Err() != nil {
+				return
+			}
+		} else {
+			c.SetPing(time.Since(start))
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
+}
+
 func (h *Handler) write(ctx context.Context, conn *websocket.Conn, c *room.Client) {
 	for {
 		select {

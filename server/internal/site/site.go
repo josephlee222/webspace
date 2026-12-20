@@ -76,6 +76,7 @@ type Site struct {
 
 	saves  sync.Map // space path -> savesEntry (Saves)
 	checks sync.Map // space key -> checkEntry (Check)
+	sizes  sync.Map // space key -> sizeEntry (Summary)
 }
 
 // SavesTTL is how long Saves remembers a space's answer: sessions ask on
@@ -255,8 +256,7 @@ func (s *Site) Reload() (bool, error) {
 		changed = true
 		s.log.Info("home", "to", next.home)
 	}
-	next.redirects = append([]config.Redirect(nil), cfg.Redirects...)
-	sort.Slice(next.redirects, func(i, j int) bool { return len(next.redirects[i].Path) > len(next.redirects[j].Path) })
+	next.redirects = sortedRedirects(cfg.Redirects)
 	if !slices.Equal(next.redirects, old.redirects) {
 		changed = true
 		for _, rd := range next.redirects {
@@ -272,6 +272,13 @@ func (s *Site) Reload() (bool, error) {
 	}
 	s.stamp = s.fingerprint(cfg)
 	return changed, nil
+}
+
+// sortedRedirects copies redirects, longest path first.
+func sortedRedirects(in []config.Redirect) []config.Redirect {
+	out := append([]config.Redirect(nil), in...)
+	sort.SliceStable(out, func(i, j int) bool { return len(out[i].Path) > len(out[j].Path) })
+	return out
 }
 
 func openSpace(r config.Resolved, key string) (*Space, error) {

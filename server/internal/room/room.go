@@ -82,12 +82,17 @@ type Client struct {
 	// (Android)"), for logic.json min_app.
 	Version string
 
+	// pingNanos is the last WebSocket ping round trip (rt measures it), 0
+	// before the first; any goroutine.
+	pingNanos atomic.Int64
+
 	out      chan []byte
 	done     chan struct{}
 	doneOnce sync.Once
 
 	// Owned by the room goroutine after Join.
 	id        uint32
+	joinedAt  time.Time
 	state     protogo.Avatar
 	hasState  bool
 	lastSeq   uint32
@@ -140,6 +145,10 @@ func (c *Client) Finished() bool {
 	}
 }
 
+// SetPing records the connection's latest round trip (rt measures it
+// with WebSocket pings, which every app answers by itself).
+func (c *Client) SetPing(d time.Duration) { c.pingNanos.Store(int64(d)) }
+
 func (c *Client) finish() { c.doneOnce.Do(func() { close(c.done) }) }
 
 type eventKind uint8
@@ -157,6 +166,7 @@ const (
 	evModerate
 	evReport
 	evBroadcast
+	evClose
 )
 
 type event struct {
@@ -170,7 +180,7 @@ type event struct {
 	key    string             // evKick: public key
 	logic  protogo.LogicInput // evLogic
 	joined chan struct{}      // evJoin: closed once the Welcome is queued
-	users  chan []User        // evList: gets the room's users
+	list   chan roomList      // evList: gets the room's users and recent chat
 	debug  chan LogicDebug    // evDebug: gets the room's logic state
 	mod    *modRequest        // evModerate
 	report *reportRequest     // evReport
@@ -219,6 +229,8 @@ type Room struct {
 	avatars    []protogo.Avatar
 	world      world
 	chatLog    []ChatLine // the last ChatMemory lines, for reports
+	tickTimes  [roomTickSamples]time.Duration
+	tickN      int
 
 	// Space logic (logic.go); engine is nil for spaces without logic.
 	engine      *logic.Engine
@@ -275,7 +287,10 @@ func (r *Room) run() {
 			r.mgr.ticks.Add(1)
 			r.lastTick.Store(r.mgr.now().UnixNano())
 			retired := r.tickWork(opt)
-			r.mgr.tickTimes.add(time.Since(start))
+			took := time.Since(start)
+			r.mgr.tickTimes.add(took)
+			r.tickTimes[r.tickN%roomTickSamples] = took
+			r.tickN++
 			if retired {
 				r.drain()
 				return
@@ -300,8 +315,8 @@ func (r *Room) drain() {
 				ev.client.finish()
 				close(ev.joined)
 			}
-			if ev.users != nil {
-				ev.users <- nil
+			if ev.list != nil {
+				ev.list <- roomList{}
 			}
 		default:
 			return
@@ -343,16 +358,23 @@ func (r *Room) handle(ev event) {
 	}
 	if ev.kind == evBroadcast {
 		// A chat line from id 0, which no person has: apps from 0.4.0 show
-		// it as the server's, older ones as "#0".
-		r.broadcast(protogo.EncodeChat(r.b, 0, ev.text), nil)
+		// it as the server's, older ones as "#0". target: one person only.
+		frame := protogo.EncodeChat(r.b, 0, ev.text)
+		if ev.target == 0 {
+			r.broadcast(frame, nil)
+		} else if x := r.byID(ev.target); x != nil {
+			r.reliable(x, frame)
+		}
+		return
+	}
+	if ev.kind == evClose {
+		for len(r.clients) > 0 {
+			r.drop(r.clients[0], wsproto.KickReasonKicked, withReason("the server owner closed this room", ev.text))
+		}
 		return
 	}
 	if ev.kind == evList {
-		out := make([]User, len(r.clients))
-		for i, x := range r.clients {
-			out[i] = User{ID: x.id, Name: x.Name, Key: x.Key}
-		}
-		ev.users <- out
+		ev.list <- r.listing()
 		return
 	}
 	if r.index(c) < 0 {
@@ -448,7 +470,7 @@ func (r *Room) kickWhere(ev event) {
 			if ev.reason == wsproto.KickReasonBanned {
 				msg = "banned by the server owner"
 			}
-			r.drop(c, ev.reason, msg)
+			r.drop(c, ev.reason, withReason(msg, ev.text))
 			continue
 		}
 		i++
@@ -474,6 +496,7 @@ func (r *Room) join(c *Client) {
 	}
 	r.nextID++
 	c.id = r.nextID
+	c.joinedAt = r.mgr.now()
 	users := make([]protogo.User, 0, len(r.clients)+1)
 	for _, x := range r.clients {
 		users = append(users, protogo.User{ID: x.id, Name: x.Name, AvatarURL: x.AvatarURL, Key: x.Key})

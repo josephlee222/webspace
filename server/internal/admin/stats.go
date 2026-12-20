@@ -145,5 +145,10 @@ func (h *Handler) broadcast(w http.ResponseWriter, r *http.Request) {
 	}
 	n := h.cfg.Broadcast(q.Space, text)
 	h.cfg.Log.Info("admin: broadcast", "space", q.Space, "rooms", n, "text", text, "remote", r.RemoteAddr)
+	where := "every room"
+	if q.Space != "" {
+		where = q.Space
+	}
+	h.cfg.Audit.Add("admin", "broadcast", fmt.Sprintf("Message to %s: %s", where, clip(text, 80)))
 	writeJSON(w, map[string]any{"ok": true, "rooms": n})
 }

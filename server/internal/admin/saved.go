@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"github.com/josephlee222/webspace/server/internal/audit"
 	"io"
 	"net/http"
 	"strconv"
@@ -147,6 +149,7 @@ func (h *Handler) savedSet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.cfg.Log.Info("admin: saved value set", "space", q.Space, "key", q.Key, "name", q.Name, "remote", r.RemoteAddr)
+	h.cfg.Audit.Add("admin", "saved", fmt.Sprintf("Set %s in %s's saved data", q.Name, q.Space))
 	writeJSON(w, map[string]bool{"ok": true})
 }
 
@@ -180,6 +183,11 @@ func (h *Handler) savedReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.cfg.Log.Info("admin: saved data reset", "space", q.Space, "key", q.Key, "remote", r.RemoteAddr)
+	if q.Key == "" {
+		h.cfg.Audit.Add("admin", "saved", "Reset all saved data of "+q.Space)
+	} else {
+		h.cfg.Audit.Add("admin", "saved", fmt.Sprintf("Reset %s's saved data in %s", audit.Short(q.Key), q.Space))
+	}
 	writeJSON(w, map[string]bool{"ok": true})
 }
 
@@ -225,6 +233,7 @@ func (h *Handler) savedImport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.cfg.Log.Info("admin: saved data imported", "space", sp, "players", n, "replace", replace, "remote", r.RemoteAddr)
+	h.cfg.Audit.Add("admin", "saved", fmt.Sprintf("Imported saved data of %d players into %s", n, sp))
 	writeJSON(w, map[string]any{"ok": true, "players": n})
 }
 
@@ -239,6 +248,7 @@ func (h *Handler) savedBackup(w http.ResponseWriter, r *http.Request) {
 		savedError(w, err)
 		return
 	}
+	h.cfg.Audit.Add("admin", "backup", "Downloaded a backup of the saved data")
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+saved.BackupName(h.cfg.Now())+`"`)
 	w.Header().Set("Content-Length", strconv.Itoa(buf.Len()))

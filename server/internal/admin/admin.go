@@ -15,6 +15,7 @@ import (
 	"embed"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
@@ -23,7 +24,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/josephlee222/webspace/server/internal/audit"
 	"github.com/josephlee222/webspace/server/internal/config"
+	"github.com/josephlee222/webspace/server/internal/health"
 	"github.com/josephlee222/webspace/server/internal/modstate"
 	"github.com/josephlee222/webspace/server/internal/room"
 )
@@ -44,6 +47,10 @@ type Rooms interface {
 	Ban(key string, d time.Duration, address bool, reason, by string) (room.Ban, error)
 	Unban(key string) error
 	Kick(space string, instance uint16, id uint32)
+	KickWith(space string, instance uint16, id uint32, reason string)
+	Message(space string, instance uint16, id uint32, text string) bool
+	CloseRoom(space string, instance uint16, reason string) bool
+	PeakToday() int
 	LogicDebug(space string, instance uint16) (room.LogicDebug, bool)
 	Counters() (ticks, snapshotBytes uint64)
 }
@@ -77,13 +84,36 @@ type Config struct {
 	Roles func() (owners, moderators []string)
 	// Check is a space's health (site.Site.Check); nil: every space is ok.
 	Check func(path string) SpaceCheck
+	// Summary describes a space for the Spaces tab (site.Site.Summary);
+	// nil: path only.
+	Summary func(path string) (SpaceSummary, bool)
+	// Health is what /healthz answers (health.Check); nil: not shown.
+	Health func() health.Answer
+	// Preview lists what Reload config would change (site.Site.Preview);
+	// nil: the page reloads without a preview.
+	Preview func() ([]string, error)
+	// Players counts the people in a space's rooms (room.Manager.Players).
+	Players func(space string) int
+	// TickRate is the rooms' tick rate, for the tick time budget.
+	TickRate int
+	// Audit remembers actions for Recent actions; nil: New makes one.
+	Audit *audit.Log
+}
+
+// SpaceSummary is the Spaces tab's view of a space (site.Summary).
+type SpaceSummary struct {
+	Title, Description, Thumbnail string
+	Hidden                        bool
+	Bytes                         int64
 }
 
 // SpaceCheck is what a space check found: Problem "" means the space
 // serves; MinApp is the oldest app version its logic allows.
 type SpaceCheck struct {
 	Problem string
-	MinApp  string
+	// Logic says why the space's logic is off; the space still serves.
+	Logic  string
+	MinApp string
 }
 
 // Handler serves /admin and /admin/....
@@ -103,6 +133,9 @@ func New(cfg Config) *Handler {
 	if cfg.Log == nil {
 		cfg.Log = slog.New(slog.DiscardHandler)
 	}
+	if cfg.Audit == nil {
+		cfg.Audit = audit.New(cfg.Now)
+	}
 	h := &Handler{cfg: cfg, started: cfg.Now(), mux: http.NewServeMux(),
 		sessions: newSessions()}
 	h.mux.HandleFunc("GET "+Prefix+"/api/status", h.status)
@@ -120,6 +153,7 @@ func New(cfg Config) *Handler {
 	h.registerPeople()
 	h.registerSaved()
 	h.registerReports()
+	h.registerControl()
 	h.mux.HandleFunc("GET "+Prefix+"/{file}", h.static)
 	h.mux.HandleFunc("GET "+Prefix+"/{$}", h.static)
 	h.mux.HandleFunc("GET "+Prefix, func(w http.ResponseWriter, r *http.Request) {
@@ -248,9 +282,7 @@ func (h *Handler) static(w http.ResponseWriter, r *http.Request) {
 	if f == "" {
 		f = "index.html"
 	}
-	switch f {
-	case "index.html", "admin.js", "admin.css", "login.html", "login.js":
-	default:
+	if strings.ContainsAny(f, "/\\") || strings.HasPrefix(f, ".") {
 		http.NotFound(w, r)
 		return
 	}
@@ -285,7 +317,15 @@ type SpaceInfo struct {
 	// space stays off the front page and the space list.
 	OK      bool   `json:"ok"`
 	Problem string `json:"problem,omitempty"`
-	MinApp  string `json:"min_app,omitempty"`
+	// Logic says why the space's logic is off (it serves without its game).
+	Logic  string `json:"logic,omitempty"`
+	MinApp string `json:"min_app,omitempty"`
+	// From the space's manifest and folder (Spaces tab).
+	Title     string `json:"title,omitempty"`
+	Thumbnail string `json:"thumbnail,omitempty"`
+	Hidden    bool   `json:"hidden,omitempty"`
+	Bytes     int64  `json:"bytes"`
+	Players   int    `json:"players"`
 }
 
 // Status is the body of GET /admin/api/status.
@@ -301,6 +341,11 @@ type Status struct {
 	Goroutines    int         `json:"goroutines"`
 	OS            string      `json:"os"`
 	OpenReports   int         `json:"open_reports"`
+	PeakToday     int         `json:"peak_today"`
+	// TickBudgetMs is one tick's share of time (1000 / tick rate).
+	TickBudgetMs float64 `json:"tick_budget_ms"`
+	// Health is what /healthz answers; omitted when not wired.
+	Health *health.Answer `json:"health,omitempty"`
 }
 
 func (h *Handler) status(w http.ResponseWriter, r *http.Request) {
@@ -320,10 +365,18 @@ func (h *Handler) status(w http.ResponseWriter, r *http.Request) {
 	if h.cfg.Spaces != nil {
 		for _, sp := range h.cfg.Spaces() {
 			// No passwords or allowlists: the page never needs secrets.
-			info := SpaceInfo{Path: sp.Path, Dir: sp.Dir, Auth: sp.Auth, MaxUsers: sp.MaxUsers, OK: true}
+			info := SpaceInfo{Path: sp.Path, Dir: sp.Dir, Auth: sp.Auth, MaxUsers: sp.MaxUsers, OK: true, Hidden: sp.Hidden}
+			if h.cfg.Summary != nil {
+				if sum, ok := h.cfg.Summary(sp.Path); ok {
+					info.Title, info.Thumbnail, info.Bytes = sum.Title, sum.Thumbnail, sum.Bytes
+				}
+			}
+			if h.cfg.Players != nil {
+				info.Players = h.cfg.Players(sp.Path)
+			}
 			if h.cfg.Check != nil {
 				c := h.cfg.Check(sp.Path)
-				info.OK, info.Problem, info.MinApp = c.Problem == "", c.Problem, c.MinApp
+				info.OK, info.Problem, info.Logic, info.MinApp = c.Problem == "", c.Problem, c.Logic, c.MinApp
 			}
 			st.Spaces = append(st.Spaces, info)
 		}
@@ -333,6 +386,14 @@ func (h *Handler) status(w http.ResponseWriter, r *http.Request) {
 		st.Users += len(d.Users)
 	}
 	st.Ticks, st.SnapshotBytes = h.cfg.Rooms.Counters()
+	st.PeakToday = max(h.cfg.Rooms.PeakToday(), st.Users)
+	if h.cfg.TickRate > 0 {
+		st.TickBudgetMs = 1000 / float64(h.cfg.TickRate)
+	}
+	if h.cfg.Health != nil {
+		a := h.cfg.Health()
+		st.Health = &a
+	}
 	writeJSON(w, st)
 }
 
@@ -349,6 +410,9 @@ type KickRequest struct {
 	Space    string `json:"space"`
 	Instance uint16 `json:"instance"`
 	ID       uint32 `json:"id"`
+	// Name is who is kicked, for Recent actions; Reason is shown to them.
+	Name   string `json:"name,omitempty"`
+	Reason string `json:"reason,omitempty"`
 }
 
 // BanRequest is the body of POST /admin/api/ban and /unban. Minutes 0 bans
@@ -361,6 +425,8 @@ type BanRequest struct {
 	// Address also bans the address the key last joined from, for as long:
 	// a new key costs nothing, but everyone on that network is kept out.
 	Address bool `json:"address,omitempty"`
+	// Name is who is banned, for Recent actions.
+	Name string `json:"name,omitempty"`
 }
 
 // MaxBanMinutes caps a run-time ban (30 days).
@@ -375,8 +441,9 @@ func (h *Handler) kick(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "space, instance and id are required", http.StatusBadRequest)
 		return
 	}
-	h.cfg.Rooms.Kick(q.Space, q.Instance, q.ID)
-	h.cfg.Log.Info("admin: kick", "space", q.Space, "instance", q.Instance, "id", q.ID, "remote", r.RemoteAddr)
+	h.cfg.Rooms.KickWith(q.Space, q.Instance, q.ID, clip(q.Reason, MaxReason))
+	h.cfg.Log.Info("admin: kick", "space", q.Space, "instance", q.Instance, "id", q.ID, "reason", q.Reason, "remote", r.RemoteAddr)
+	h.cfg.Audit.Add("admin", "kick", withReason(fmt.Sprintf("Kicked %s from %s #%d", nameOr(q.Name, fmt.Sprint("#", q.ID)), q.Space, q.Instance), q.Reason))
 	writeJSON(w, map[string]bool{"ok": true})
 }
 
@@ -418,6 +485,7 @@ func (h *Handler) ban(w http.ResponseWriter, r *http.Request) {
 	}
 	h.cfg.Log.Info("admin: ban", "key", q.Key, "minutes", q.Minutes, "address", b.Address, "reason", b.Reason,
 		"remote", r.RemoteAddr)
+	h.cfg.Audit.Add("admin", "ban", withReason(fmt.Sprintf("Banned %s %s", nameOr(q.Name, audit.Short(q.Key)), forMinutes(q.Minutes)), b.Reason))
 	writeJSON(w, changed(map[string]any{"ok": true, "address": b.Address, "ban": b}, err))
 }
 
@@ -437,6 +505,7 @@ func (h *Handler) unban(w http.ResponseWriter, r *http.Request) {
 	}
 	err := h.cfg.Rooms.Unban(q.Key)
 	h.cfg.Log.Info("admin: unban", "key", q.Key, "remote", r.RemoteAddr)
+	h.cfg.Audit.Add("admin", "unban", "Lifted the ban on "+nameOr(q.Name, audit.Short(q.Key)))
 	writeJSON(w, changed(map[string]any{"ok": true}, err))
 }
 
@@ -451,6 +520,9 @@ func (h *Handler) reload(w http.ResponseWriter, r *http.Request) {
 		out["error"] = err.Error()
 	}
 	h.cfg.Log.Info("admin: reload", "changed", changed, "err", err, "remote", r.RemoteAddr)
+	if err == nil {
+		h.cfg.Audit.Add("admin", "reload", "Reloaded wsd.toml")
+	}
 	writeJSON(w, out)
 }
 

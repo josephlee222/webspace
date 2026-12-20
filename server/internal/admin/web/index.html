@@ -4,131 +4,44 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
 <title>wsd admin</title>
 <link rel="stylesheet" href="admin.css">
-<script src="admin.js" defer></script>
+<script type="module" src="app.js"></script>
 </head>
 <body>
-<header>
-  <h1>wsd admin</h1>
-  <span id="version" class="muted"></span>
-  <span class="grow"></span>
-  <button id="reload" type="button">Reload config</button>
-  <button id="logout" type="button" hidden>Log out</button>
-</header>
-<main>
-  <section class="stats" aria-label="Server">
-    <div class="stat"><span class="label">Uptime</span><span id="uptime" class="value">–</span></div>
-    <div class="stat"><span class="label">Rooms</span><span id="room-count" class="value">–</span></div>
-    <div class="stat"><span class="label">Users</span><span id="user-count" class="value">–</span></div>
-    <div class="stat"><span class="label">Tick time p95</span><span id="tick" class="value">–</span></div>
-    <div class="stat"><span class="label">Data out</span><span id="rate" class="value">–</span></div>
-    <div class="stat"><span class="label">Logic errors</span><span id="logic-errors" class="value">–</span></div>
-    <div class="stat"><span class="label">Memory</span><span id="heap" class="value">–</span></div>
-    <div class="stat"><span class="label">Open reports</span><span id="report-count" class="value">–</span></div>
-  </section>
-
-  <section>
-    <h2>Message everyone</h2>
-    <form id="broadcast-form" class="row">
-      <input id="broadcast-text" class="grow" placeholder="A line every room sees in chat" maxlength="500" autocomplete="off" required>
-      <button type="submit">Send</button>
-    </form>
-  </section>
-
-  <section>
-    <h2>Rooms</h2>
-    <p id="rooms-empty" class="muted" hidden>No one is in a room.</p>
-    <div id="rooms"></div>
-  </section>
-
-  <section>
-    <h2>Bans</h2>
-    <form id="ban-form" class="row">
-      <input id="ban-key" placeholder="Public key" autocomplete="off" spellcheck="false" required>
-      <select id="ban-minutes" aria-label="Ban length">
-        <option value="10">10 minutes</option>
-        <option value="60">1 hour</option>
-        <option value="1440">1 day</option>
-        <option value="10080">7 days</option>
-        <option value="0">No end</option>
-      </select>
-      <input id="ban-reason" placeholder="Reason (optional)" maxlength="200" autocomplete="off">
-      <label class="check"><input id="ban-address" type="checkbox"> Also block their address</label>
-      <button type="submit" class="danger">Ban</button>
-    </form>
-    <p class="muted small">Bans are kept in the saved data file (<code>[store]</code>), so they outlast a restart; without a store they end when wsd restarts. Blocking the address also stops new keys made on the same connection; it can catch other people who share it (a school, an office, a phone network).</p>
-    <p id="bans-empty" class="muted" hidden>No bans.</p>
-    <table id="bans"><tbody></tbody></table>
-  </section>
-
-  <section aria-labelledby="reports-title">
-    <div class="row head">
-      <h2 id="reports-title">Reports</h2>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="layout">
+  <nav class="rail" aria-label="Admin sections">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">w</div>
+      <div class="brand-text"><span class="brand-name">wsd admin</span><span id="rail-host" class="muted small"></span></div>
+    </div>
+    <div id="rail-tabs" class="rail-tabs"></div>
+    <div class="rail-foot">
+      <span id="rail-version" class="muted small"></span>
+      <button id="rail-logout" type="button">Log out</button>
+    </div>
+  </nav>
+  <header class="phone-bar">
+    <div class="phone-top">
+      <div class="logo" aria-hidden="true">w</div>
+      <span class="brand-name">wsd admin</span>
       <span class="grow"></span>
-      <label class="check"><input id="reports-all" type="checkbox"> Show resolved</label>
-    </div>
-    <p id="reports-info" class="muted small">People report someone from the person card in the app. Each report keeps the last 20 chat lines of the room it was made in. Give moderators a role with <code>[roles] moderator</code> in wsd.toml.</p>
-    <p id="reports-empty" class="muted" hidden>No reports.</p>
-    <div id="reports"></div>
-  </section>
-
-  <section aria-labelledby="saved-title">
-    <div class="row head">
-      <h2 id="saved-title">Saved data</h2>
-      <span class="grow"></span>
-      <a id="saved-backup" class="button" href="api/saved/backup" download hidden>Download backup</a>
-    </div>
-    <p id="saved-info" class="muted small"></p>
-    <p id="saved-empty" class="muted" hidden>No space has saved anything yet.</p>
-    <table id="saved-spaces" hidden>
-      <thead><tr><th>Space</th><th class="num">Size</th><th class="num">Players</th><th class="num">Room values</th><th class="num">Timers</th><th></th></tr></thead>
-      <tbody></tbody>
-    </table>
-    <div id="saved-detail" class="panel" hidden>
-      <div class="row head">
-        <h3 id="saved-space"></h3>
-        <span class="grow"></span>
-        <a id="saved-export" class="button" download>Export</a>
-        <button id="saved-reset-space" type="button" class="danger">Reset space</button>
-        <button id="saved-close" type="button" aria-label="Close">✕</button>
+      <span class="health-pill" role="status"><span class="dot" aria-hidden="true"></span><span>…</span></span>
+      <button id="phone-more" type="button" class="icon-button" aria-label="More" aria-haspopup="true" aria-expanded="false" aria-controls="phone-menu">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+      </button>
+      <div id="phone-menu" class="menu" role="menu" hidden>
+        <button id="menu-reload" type="button" role="menuitem">Reload config…</button>
+        <button id="menu-logout" type="button" role="menuitem">Log out</button>
+        <span id="menu-version" class="muted small"></span>
       </div>
-      <h4>Room values</h4>
-      <p id="saved-room-empty" class="muted small" hidden>No saved room values.</p>
-      <table id="saved-room" class="values"><tbody></tbody></table>
-      <h4>Players</h4>
-      <form id="saved-search" class="row">
-        <input id="saved-q" type="search" placeholder="Name or key id" autocomplete="off" spellcheck="false">
-        <button type="submit">Search</button>
-      </form>
-      <p id="saved-players-empty" class="muted small" hidden>No saved players match.</p>
-      <table id="saved-players"><tbody></tbody></table>
-      <div id="saved-player" hidden>
-        <div class="row head">
-          <h4 id="saved-player-title"></h4>
-          <span class="grow"></span>
-          <button id="saved-reset-player" type="button" class="danger">Reset player</button>
-        </div>
-        <table id="saved-player-values" class="values"><tbody></tbody></table>
-      </div>
-      <h4>Import</h4>
-      <form id="saved-import" class="row">
-        <input id="saved-file" type="file" accept=".json,application/json" required>
-        <label class="check"><input id="saved-replace" type="checkbox"> Replace everything this space saved</label>
-        <button type="submit">Import</button>
-      </form>
-      <p class="muted small">Values are JSON: numbers, "text", true/false, [lists] and {maps}. An edit keeps the value's kind. Players who are in a room, and spaces with an open room, can't be reset or imported into: their rooms hold the values.</p>
     </div>
-  </section>
-
-  <section>
-    <h2>Spaces</h2>
-    <table id="spaces">
-      <thead><tr><th>Path</th><th>Folder</th><th>Access</th><th>Max users</th><th>Status</th></tr></thead>
-      <tbody></tbody>
-    </table>
-  </section>
-</main>
-<div id="toast" role="status" hidden></div>
+    <nav id="tabbar" class="tabbar" aria-label="Admin sections"></nav>
+  </header>
+  <main id="main" tabindex="-1"></main>
+</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

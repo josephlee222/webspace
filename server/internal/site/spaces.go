@@ -38,20 +38,9 @@ func (s *Site) SpacesHandler(players func(path string) int) http.Handler {
 			if !s.listed(sp) {
 				continue
 			}
-			e := SpaceEntry{Path: sp.Path, Title: strings.TrimPrefix(sp.Path, "/"), Auth: sp.Auth,
-				Home: sp.Path == reg.home, MinApp: s.check(sp).MinApp}
-			if e.Auth == "" {
-				e.Auth = "open"
-			}
-			if m, err := sp.manifest.Get(); err == nil {
-				if m.Title != "" {
-					e.Title = m.Title
-				}
-				e.Description = m.Description
-				if m.Thumbnail != "" {
-					e.Thumbnail = strings.TrimSuffix(sp.Path, "/") + "/" + strings.TrimPrefix(m.Thumbnail, "./")
-				}
-			}
+			d := describe(sp)
+			e := SpaceEntry{Path: sp.Path, Title: d.Title, Description: d.Description, Thumbnail: d.Thumbnail,
+				Auth: authName(sp.Auth), Home: sp.Path == reg.home, MinApp: s.check(sp).MinApp}
 			if players != nil {
 				e.Players = players(sp.Path)
 			}

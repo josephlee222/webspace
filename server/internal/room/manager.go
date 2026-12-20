@@ -5,7 +5,6 @@ import (
 	"log/slog"
 	"sort"
 	"strconv"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -14,7 +13,6 @@ import (
 
 	"github.com/josephlee222/webspace/proto/go/wsproto"
 	"github.com/josephlee222/webspace/server/internal/modstate"
-	"github.com/josephlee222/webspace/server/internal/textclean"
 )
 
 // Manager hands out seats in rooms, opening and closing instances as users
@@ -37,6 +35,8 @@ type Manager struct {
 	sent        atomic.Uint64 // snapshot bytes queued, all clients
 	logicErrors atomic.Uint64 // logic errors logged, all rooms
 	tickTimes   tickRing      // how long recent ticks took
+	peakDay     string        // guarded by mu: the local date peak counts
+	peak        int           // guarded by mu
 }
 
 // NewManager creates a Manager.
@@ -112,6 +112,7 @@ func (m *Manager) Join(sp Space, c *Client) (*Room, error) {
 		m.log.Info("room opened", "space", sp.Path, "instance", inst)
 	}
 	r.seats++
+	m.notePeak()
 	m.mu.Unlock()
 
 	joined := make(chan struct{})
@@ -161,53 +162,6 @@ type Stats struct {
 	Users    int
 }
 
-// User is one member of a room, for the admin page.
-type User struct {
-	ID   uint32 `json:"id"`
-	Name string `json:"name"`
-	Key  string `json:"key"`
-}
-
-// Detail is an open room with its members.
-type Detail struct {
-	Space    string `json:"space"`
-	Instance uint16 `json:"instance"`
-	Users    []User `json:"users"`
-	// Logic is the room's logic status: "" (none), "on", "off: ..." or
-	// "paused: ...".
-	Logic string `json:"logic,omitempty"`
-}
-
-// Details lists the open rooms with their members, sorted by space and
-// instance. Each room answers from its own goroutine, so this waits at most
-// one event per room; a room that closes meanwhile is left out.
-func (m *Manager) Details() []Detail {
-	m.mu.Lock()
-	rooms := m.allLocked()
-	m.mu.Unlock()
-	out := make([]Detail, 0, len(rooms))
-	for _, r := range rooms {
-		ch := make(chan []User, 1)
-		if !r.post(event{kind: evList, users: ch}) {
-			continue
-		}
-		select {
-		case users := <-ch:
-			if users != nil {
-				out = append(out, Detail{Space: r.space.Path, Instance: r.instance, Users: users, Logic: r.LogicStatus()})
-			}
-		case <-r.exited:
-		}
-	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Space != out[j].Space {
-			return out[i].Space < out[j].Space
-		}
-		return out[i].Instance < out[j].Instance
-	})
-	return out
-}
-
 // Ban is one active ban (wsd.toml bans are not listed).
 type Ban = modstate.Ban
 
@@ -242,11 +196,7 @@ const ShutdownGrace = 5 * time.Second
 // ("" for every room) and returns how many rooms got it. The text is
 // cleaned and cut to MaxChatRunes.
 func (m *Manager) Broadcast(space, text string) int {
-	text = strings.TrimSpace(textclean.Clean(text, false))
-	if r := []rune(text); len(r) > MaxChatRunes {
-		text = string(r[:MaxChatRunes])
-	}
-	if text == "" {
+	if text = cleanLine(text); text == "" {
 		return 0
 	}
 	m.mu.Lock()
@@ -277,13 +227,7 @@ func (m *Manager) Shutdown(grace time.Duration) {
 func (m *Manager) seated() int {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	n := 0
-	for _, list := range m.rooms {
-		for _, r := range list {
-			n += r.seats
-		}
-	}
-	return n
+	return m.seatedLocked()
 }
 
 // Close kicks everyone with ServerShutdown, waits for the rooms to stop and
@@ -339,7 +283,7 @@ func (m *Manager) Ban(key string, d time.Duration, address bool, reason, by stri
 		return Ban{}, err
 	}
 	for _, r := range rooms {
-		r.post(event{kind: evKick, key: key, reason: wsproto.KickReasonBanned})
+		r.post(event{kind: evKick, key: key, reason: wsproto.KickReasonBanned, text: b.Reason})
 	}
 	return b, err
 }

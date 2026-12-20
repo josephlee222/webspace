@@ -35,22 +35,28 @@ type Answer struct {
 	Stalled []string `json:"stalled"`
 }
 
+// Check runs the checks.
+func Check(c Config) Answer {
+	a := Answer{OK: true, Version: c.Version, Store: "off", Stalled: []string{}}
+	if c.Store != nil {
+		if err := c.Store(); err != nil {
+			a.OK, a.Store = false, err.Error()
+		} else {
+			a.Store = "ok"
+		}
+	}
+	if c.Stalled != nil {
+		if s := c.Stalled(); len(s) > 0 {
+			a.OK, a.Stalled = false, s
+		}
+	}
+	return a
+}
+
 // Handler answers the check.
 func Handler(c Config) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		a := Answer{OK: true, Version: c.Version, Store: "off", Stalled: []string{}}
-		if c.Store != nil {
-			if err := c.Store(); err != nil {
-				a.OK, a.Store = false, err.Error()
-			} else {
-				a.Store = "ok"
-			}
-		}
-		if c.Stalled != nil {
-			if s := c.Stalled(); len(s) > 0 {
-				a.OK, a.Stalled = false, s
-			}
-		}
+		a := Check(c)
 		code := http.StatusOK
 		if !a.OK {
 			code = http.StatusServiceUnavailable

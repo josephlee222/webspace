@@ -99,7 +99,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	resized.connect(queue_arrange)
+	resized.connect(func() -> void: _thumb_at.x = -1.0; queue_arrange())  # a new size: no slide
 	Ui.scale_changed.connect(func(_s: float) -> void: queue_arrange())
 	Ui.colors_changed.connect(_on_colors_changed)
 	UiStack.changed.connect(queue_arrange)  # a side panel came or went: the cluster slides

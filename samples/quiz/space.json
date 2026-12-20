@@ -4,8 +4,8 @@
   "description": "Sample space: a voxel quiz hall off the gallery where everyone in the room plays together",
   "scene": {
     "url": "scene.glb",
-    "sha256": "808d592f835e09420b20bf71ab8f4963e989d283d1cd38051808ea8c95126dae",
-    "bytes": 2695048
+    "sha256": "344875af87ed49aaa5cf14b25ea5d7b3a87c4d62196ae7b71bc55a6d5eae45fc",
+    "bytes": 2695044
   },
   "thumbnail": "thumbnail.png",
   "logic": "logic.json",

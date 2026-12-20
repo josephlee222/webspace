@@ -54,7 +54,7 @@ import farm_rules  # noqa: E402
 import hen  # noqa: E402
 import mabel  # noqa: E402
 import plot_models  # noqa: E402
-from spacegen import SpaceScene, run  # noqa: E402
+from spacegen import PANE_LIFT, SpaceScene, run  # noqa: E402
 from voxel import Palette, VoxelGrid, bricks, hash3, noise, planks  # noqa: E402
 from voxfont import text_rows, text_width  # noqa: E402
 
@@ -363,8 +363,8 @@ class Farm(SpaceScene):
             g.box((back - 0.125, 0.875, z - 1.375), (back + 0.125, 2.625, z + 1.375), c["wood"][0])
             g.box((back - 0.25, 2.625, z - 1.625), (back + 0.25, 2.875, z + 1.625), c["red_roof"][0])
             self.col_box(f"board_{name}", (back, 1.375, z), (0.5, 2.75, 2.75))
-            # the pane sits just in front of the board, facing the path
-            self.pane(name, (side * 3.25, 1.75, z), (2.4, 1.5), yaw=90.0 if side < 0 else -90.0)
+            # the pane is fixed to the board's face, facing the path
+            self.pane(name, (side * (3.5 - PANE_LIFT), 1.75, z), (2.4, 1.5), yaw=90.0 if side < 0 else -90.0)
 
     # the barn ---------------------------------------------------------------------------
     def _barn(self):

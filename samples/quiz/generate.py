@@ -54,7 +54,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "gltfgen"))
-from spacegen import SpaceScene, run  # noqa: E402
+from spacegen import PANE_LIFT, SpaceScene, run  # noqa: E402
 from voxel import AIR, Palette, VoxelGrid, noise, planks, stripes  # noqa: E402
 from voxfont import GLYPHS, text_rows, text_width  # noqa: E402
 
@@ -70,7 +70,7 @@ STAGE_FRONT, STAGE_H = -9.0, 0.5
 COLUMN_Z = -4.0
 COLUMN_XS = (-6.0, -2.0, 2.0, 6.0)
 LETTERS = "abcd"
-SCREEN = (0.0, 3.0, Z_NORTH + 0.1875)  # the big screen's centre
+SCREEN = (0.0, 3.0, Z_NORTH + V + PANE_LIFT)  # the big screen's centre, on its frame
 SCREEN_SIZE = (7.2, 4.05)
 SCORES_Z = 0.0
 
@@ -284,7 +284,7 @@ class Quiz(SpaceScene):
             # A glowing strip over the board lights it from above (v0.3.1).
             g.box((a2, y + h / 2 + 0.25, SCORES_Z - w / 2 - 0.375), (b2, y + h / 2 + 0.375, SCORES_Z + w / 2 + 0.375),
                   c["strip"])
-            self.pane("scores", (face - sx * 0.1875, y, SCORES_Z), (w, h), yaw=-90.0 * sx)
+            self.pane("scores", (face - sx * (V + PANE_LIFT), y, SCORES_Z), (w, h), yaw=-90.0 * sx)
 
     # furniture --------------------------------------------------------------------
     def _benches(self):

@@ -2,8 +2,9 @@
 .godot/
 export/
 client/android/
-# Native build
-build/
+# Native build (anchored: client/screens/build/ is source)
+/build/
+client/native/**/build/
 out/
 *.o
 *.obj

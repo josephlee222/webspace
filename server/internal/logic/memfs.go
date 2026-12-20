@@ -3,6 +3,9 @@ package logic
 import (
 	"bytes"
 	"io/fs"
+	"path"
+	"sort"
+	"strings"
 	"time"
 )
 
@@ -15,6 +18,21 @@ func (m memFS) Open(name string) (fs.File, error) {
 		return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrNotExist}
 	}
 	return &memFile{name: name, Reader: bytes.NewReader(b), size: int64(len(b))}, nil
+}
+
+// ReadDir lists the files directly in dir (blueprints/), sorted by name.
+func (m memFS) ReadDir(dir string) ([]fs.DirEntry, error) {
+	var out []fs.DirEntry
+	for name, b := range m {
+		if path.Dir(name) == dir && !strings.HasSuffix(name, "/") {
+			out = append(out, fs.FileInfoToDirEntry(memInfo{path.Base(name), int64(len(b))}))
+		}
+	}
+	if len(out) == 0 {
+		return nil, &fs.PathError{Op: "readdir", Path: dir, Err: fs.ErrNotExist}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name() < out[j].Name() })
+	return out, nil
 }
 
 type memFile struct {

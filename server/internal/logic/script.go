@@ -33,12 +33,16 @@ type Step struct {
 	To       *[3]float64 `json:"to,omitempty"`
 	Interact string      `json:"interact,omitempty"`
 	// Index is the item of a prop set Interact presses.
-	Index  *int    `json:"index,omitempty"`
-	Press  string  `json:"press,omitempty"` // a pane
-	Button string  `json:"button,omitempty"`
-	Value  string  `json:"value,omitempty"`
-	Who    string  `json:"who,omitempty"`
-	Wait   float64 `json:"wait,omitempty"` // seconds
+	Index *int   `json:"index,omitempty"`
+	Press string `json:"press,omitempty"` // a pane
+	// Build places blocks on a canvas: Place lists [x, y, z, colour] cells
+	// (colour 0 erases), sent 64 to a message like an app does.
+	Build  string       `json:"build,omitempty"`
+	Place  [][4]float64 `json:"place,omitempty"`
+	Button string       `json:"button,omitempty"`
+	Value  string       `json:"value,omitempty"`
+	Who    string       `json:"who,omitempty"`
+	Wait   float64      `json:"wait,omitempty"` // seconds
 	// WaitArrive ticks until the NPC stops walking (at most Max seconds,
 	// default 60; still walking then is a failure).
 	WaitArrive string  `json:"wait_arrive,omitempty"`
@@ -153,6 +157,7 @@ type runner struct {
 	ids         map[string]uint32
 	names       map[uint32]string
 	nextID      uint32
+	seq         uint32 // Build sequence numbers
 	now         time.Duration
 	tick        time.Duration
 	last        map[string]string
@@ -302,6 +307,8 @@ func (r *runner) step(st Step) (string, error) {
 			r.lines = append(r.lines, "refused: "+err.Error())
 		}
 		return label, nil
+	case st.Build != "":
+		return r.build(st)
 	case st.Press != "":
 		id, err := r.id(st.Who)
 		if err != nil {
@@ -330,8 +337,39 @@ func (r *runner) step(st Step) (string, error) {
 	case st.Note != "":
 		return "note: " + st.Note, nil
 	}
-	return "", errors.New("step does nothing (join, leave, move, interact, press, wait, wait_arrive, clock, restart, " +
-		"instance, expect or note)")
+	return "", errors.New("step does nothing (join, leave, move, interact, press, build, wait, wait_arrive, clock, " +
+		"restart, instance, expect or note)")
+}
+
+// build sends a player's block edits, then ticks once so canvas.changed
+// runs.
+func (r *runner) build(st Step) (string, error) {
+	id, err := r.id(st.Who)
+	if err != nil {
+		return "", err
+	}
+	e := r.engineOf(st.Who)
+	def, ok := e.p.Public.Canvases[st.Build]
+	if !ok {
+		return "", fmt.Errorf("build: no canvas %q", st.Build)
+	}
+	edits := make([]Edit, 0, len(st.Place))
+	for _, c := range st.Place {
+		x, y, z := int(c[0]), int(c[1]), int(c[2])
+		if x < 0 || y < 0 || z < 0 || x >= def.Size[0] || y >= def.Size[1] || z >= def.Size[2] || c[3] < 0 || c[3] > 255 {
+			return "", fmt.Errorf("build: cell %v is outside %s %v or its colour is not 0-255", c, st.Build, def.Size)
+		}
+		edits = append(edits, Edit{Index: uint16(def.Index(x, y, z)), Colour: uint8(c[3])})
+	}
+	for i := 0; i < len(edits); i += MaxEditsAMessage {
+		r.seq++
+		if err := e.Build(id, st.Build, r.seq, EncodeEdits(edits[i:min(i+MaxEditsAMessage, len(edits))])); err != nil {
+			r.lines = append(r.lines, "refused: "+err.Error())
+		}
+	}
+	e.TakeCanvasBatches()
+	r.tickAll()
+	return fmt.Sprintf("build %s %d cells who=%s", st.Build, len(edits), st.Who), nil
 }
 
 // waitArrive ticks the rooms until the current instance's NPC stands still.
@@ -573,6 +611,22 @@ func flattenEngine(e *Engine) map[string]string {
 			line += fmt.Sprintf(" says %q", x.st.Say)
 		}
 		out["npc."+x.name] = line
+	}
+	for n, cv := range e.canvases {
+		line := fmt.Sprintf("%d blocks, rev %d", cv.count, cv.rev)
+		switch {
+		case cv.everyone:
+			line += ", everyone builds"
+		case len(cv.builders) > 0:
+			line += fmt.Sprintf(", %d may build", len(cv.builders))
+		}
+		if cv.label != "" {
+			line += fmt.Sprintf(", label %q", cv.label)
+		}
+		if cv.ghost != "" {
+			line += ", ghost " + cv.ghost
+		}
+		out["canvas."+n] = line
 	}
 	for n, items := range e.sets {
 		for i, it := range items {

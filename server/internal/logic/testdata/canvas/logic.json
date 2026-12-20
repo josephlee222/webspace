@@ -1,0 +1,13 @@
+{
+  "format": "webspace-logic/1",
+  "interactables": {
+    "start": {"at": [1, 0, -2], "prompt": "Start building"},
+    "reset": {"at": [-1, 0, -2], "prompt": "Clear the bench"}
+  },
+  "palettes": {
+    "hut": ["#c83c28", "#f0c850"]
+  },
+  "canvases": {
+    "bench": {"at": [0, 0, 0], "size": [8, 8, 8], "voxel": 0.25, "palette": "hut", "prompt": "Build"}
+  }
+}

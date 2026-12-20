@@ -29,6 +29,7 @@ const dataUsage = `usage: wsd data [--config FILE | --store FILE] COMMAND
   reset SPACE [--player KEY] --yes
                                 delete a space's saved data, or one player's
   backup FILE                   copy the whole store to FILE
+  canvas list|export|clear ...  saved build canvases and slots (wsd data canvas for help)
 While wsd runs it holds the store: use its admin page (Saved data), or
 stop it. export and backup then go through the local admin page.
 `
@@ -68,14 +69,18 @@ func dataCmd(args []string, stdout, stderr io.Writer) int {
 
 	need := map[string][2]int{ // command: min, max arguments
 		"list": {0, 0}, "players": {1, 2}, "show": {1, 2}, "export": {1, 2},
-		"import": {2, 2}, "reset": {1, 1}, "backup": {1, 1},
+		"import": {2, 2}, "reset": {1, 1}, "backup": {1, 1}, "canvas": {0, 4},
 	}
 	n, ok := need[cmd]
 	if !ok || len(rest) < n[0] || len(rest) > n[1] {
 		fl.Usage()
 		return 2
 	}
-	writes := cmd == "import" || cmd == "reset"
+	if cmd == "canvas" && len(rest) < 2 {
+		fmt.Fprint(stderr, canvasUsage)
+		return 2
+	}
+	writes := cmd == "import" || cmd == "reset" || (cmd == "canvas" && rest[0] == "clear")
 	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) && !writes {
 		if cmd == "list" {
 			fmt.Fprintf(stdout, "nothing saved yet (%s does not exist)\n", path)
@@ -139,6 +144,8 @@ func dataCmd(args []string, stdout, stderr io.Writer) int {
 		if err == nil {
 			fmt.Fprintln(stdout, "reset")
 		}
+	case "canvas":
+		return dataCanvas(d, cfg, rest, flags, stdout, stderr)
 	case "backup":
 		err = writeFile(rest[0], d.Backup)
 		if err == nil {
@@ -152,15 +159,18 @@ func dataCmd(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-// splitFlags takes --replace, --yes and --player KEY from anywhere after
+// splitFlags takes --replace, --yes, --slot, --player KEY and --canvas NAME from anywhere after
 // the command (flag.Parse stops at the first argument).
 func splitFlags(args []string) (map[string]string, []string) {
 	flags := map[string]string{}
 	var rest []string
 	for i := 0; i < len(args); i++ {
 		switch a := strings.TrimLeft(args[i], "-"); {
-		case args[i] == "--replace" || args[i] == "--yes":
+		case args[i] == "--replace" || args[i] == "--yes" || args[i] == "--slot":
 			flags[a] = "1"
+		case args[i] == "--canvas" && i+1 < len(args):
+			flags["canvas"] = args[i+1]
+			i++
 		case args[i] == "--player" && i+1 < len(args):
 			flags["player"] = args[i+1]
 			i++

@@ -13,7 +13,7 @@ var update = flag.Bool("update", false, "rewrite golden files")
 // TestScripts plays testdata/*/script.json and compares the output with
 // script.expected next to it (go test -run Scripts -update rewrites them).
 func TestScripts(t *testing.T) {
-	for _, name := range []string{"demo", "npcs", "plots"} {
+	for _, name := range []string{"demo", "npcs", "plots", "canvas"} {
 		t.Run(name, func(t *testing.T) { playScript(t, filepath.Join("testdata", name)) })
 	}
 }

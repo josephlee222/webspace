@@ -299,8 +299,30 @@ func (rcv *LogicState) SetsLength() int {
 	return 0
 }
 
+// / Version 5: canvases (all when full, else those that changed).
+func (rcv *LogicState) Canvases(obj *LogicCanvas, j int) bool {
+	o := flatbuffers.UOffsetT(rcv._tab.Offset(30))
+	if o != 0 {
+		x := rcv._tab.Vector(o)
+		x += flatbuffers.UOffsetT(j) * 4
+		x = rcv._tab.Indirect(x)
+		obj.Init(rcv._tab.Bytes, x)
+		return true
+	}
+	return false
+}
+
+func (rcv *LogicState) CanvasesLength() int {
+	o := flatbuffers.UOffsetT(rcv._tab.Offset(30))
+	if o != 0 {
+		return rcv._tab.VectorLen(o)
+	}
+	return 0
+}
+
+// / Version 5: canvases (all when full, else those that changed).
 func LogicStateStart(builder *flatbuffers.Builder) {
-	builder.StartObject(13)
+	builder.StartObject(14)
 }
 func LogicStateAddFull(builder *flatbuffers.Builder, full bool) {
 	builder.PrependBoolSlot(0, full, false)
@@ -372,6 +394,12 @@ func LogicStateAddSets(builder *flatbuffers.Builder, sets flatbuffers.UOffsetT) 
 	builder.PrependUOffsetTSlot(12, flatbuffers.UOffsetT(sets), 0)
 }
 func LogicStateStartSetsVector(builder *flatbuffers.Builder, numElems int) flatbuffers.UOffsetT {
+	return builder.StartVector(4, numElems, 4)
+}
+func LogicStateAddCanvases(builder *flatbuffers.Builder, canvases flatbuffers.UOffsetT) {
+	builder.PrependUOffsetTSlot(13, flatbuffers.UOffsetT(canvases), 0)
+}
+func LogicStateStartCanvasesVector(builder *flatbuffers.Builder, numElems int) flatbuffers.UOffsetT {
 	return builder.StartVector(4, numElems, 4)
 }
 func LogicStateEnd(builder *flatbuffers.Builder) flatbuffers.UOffsetT {

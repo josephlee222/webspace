@@ -45,6 +45,16 @@ type Saved interface {
 	// Ranking returns the top n players of the whole space (present or
 	// not) by a saved number player variable.
 	Ranking(name string, n int) []SavedRank
+	// Canvases returns saved canvases (PackCanvas), by name. Start calls
+	// it.
+	Canvases() map[string][]byte
+	// SetCanvas records a saved canvas (PackCanvas).
+	SetCanvas(name string, packed []byte) error
+	// Slot returns a stored copy of a build; SetSlot stores one and
+	// DropSlot forgets it (0.4.0 M20.12).
+	Slot(key string) (SavedSlot, bool)
+	SetSlot(key string, s SavedSlot) error
+	DropSlot(key string) error
 }
 
 // SavedPlayer is what the store has of a joining player.
@@ -54,10 +64,14 @@ type SavedPlayer struct {
 	Seen  int64 // Unix seconds of their last visit (Known only)
 }
 
-// SavedChange is a saved room variable or timer another room changed.
+// SavedChange is a saved room variable, timer or canvas another room
+// changed.
 type SavedChange struct {
 	Name  string
 	Value expr.Value
+	// Canvas changes: the canvas's new cells (run-length).
+	Canvas bool
+	Cells  []byte
 	// Timer changes: Key and EndMs (0: stopped).
 	Timer bool
 	Key   string
@@ -99,8 +113,12 @@ func (p *Program) HasSaved() bool {
 			return true
 		}
 	}
-	return len(p.setSaved) > 0
+	// A space with canvases keeps its slots (copies of builds) in the store.
+	return len(p.setSaved) > 0 || len(p.canvasSaved) > 0 || (p.HasRules() && len(p.Public.Canvases) > 0)
 }
+
+// SavedCanvases lists the canvases named in saved.
+func (p *Program) SavedCanvases() []string { return sortedKeys(p.canvasSaved) }
 
 // SavedSetName is the store's name for a saved prop set's items (v0.3
 // M18): "@" and the set's name, which no variable can have.
@@ -148,6 +166,7 @@ func (p *Program) compileSaved(r *Rules, ps *problems) {
 	const file = "logic/rules.json"
 	seen := map[string]bool{}
 	p.setSaved = map[string]bool{}
+	p.canvasSaved = map[string]bool{}
 	for i, n := range r.Saved {
 		label := fmt.Sprintf("%s: saved[%d]", file, i)
 		if seen[n] {
@@ -159,8 +178,13 @@ func (p *Program) compileSaved(r *Rules, ps *problems) {
 		_, isVar := p.varIndex[n]
 		_, isPvar := p.pvarIndex[n]
 		_, isTimer := p.timerIndex[n]
-		if isSet && (isVar || isPvar || isTimer) {
-			ps.addf("%s: %q is a prop set and a variable or timer: rename one so saved says which", label, n)
+		_, isCanvas := p.Public.Canvases[n]
+		if (isSet || isCanvas) && (isVar || isPvar || isTimer) {
+			kind := "prop set"
+			if isCanvas {
+				kind = "canvas"
+			}
+			ps.addf("%s: %q is a %s and a variable or timer: rename one so saved says which", label, n, kind)
 			continue
 		}
 		if j, ok := p.varIndex[n]; ok {
@@ -171,8 +195,10 @@ func (p *Program) compileSaved(r *Rules, ps *problems) {
 			p.timerSaved[j] = true
 		} else if _, ok := p.Public.Sets[n]; ok {
 			p.setSaved[n] = true
+		} else if isCanvas {
+			p.canvasSaved[n] = true
 		} else {
-			ps.addf("%s: %q is not a variable, player variable, timer or prop set", label, n)
+			ps.addf("%s: %q is not a variable, player variable, timer, prop set or canvas", label, n)
 		}
 	}
 	p.keepDays = DefaultSavedKeepDays
@@ -218,6 +244,10 @@ func (p *Program) compileSaved(r *Rules, ps *problems) {
 func (e *Engine) loadSavedRoom() {
 	if e.opts.Saved == nil {
 		return
+	}
+	stored := e.opts.Saved.Canvases()
+	for _, n := range sortedKeys(stored) {
+		e.loadCanvasCells(n, stored[n])
 	}
 	for name, v := range e.opts.Saved.Room() {
 		if set, ok := strings.CutPrefix(name, "@"); ok {
@@ -309,6 +339,10 @@ func (e *Engine) pullSaved() {
 	changes := e.opts.Saved.Changes()
 	nowMs := e.opts.Wall().UnixMilli()
 	for _, c := range changes {
+		if c.Canvas {
+			e.loadCanvasCells(c.Name, c.Cells)
+			continue
+		}
 		if c.Timer {
 			if i, ok := e.p.timerIndex[c.Name]; ok && e.p.timerSaved[i] {
 				if c.EndMs == 0 {

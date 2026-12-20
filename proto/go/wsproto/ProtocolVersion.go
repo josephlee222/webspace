@@ -24,7 +24,11 @@ const (
 	/// v0.3 M16: portal states (LogicState.portals), and NPCs, prop sets and
 	/// LogicInput.index for M17 and M18. Appends to version 3; servers fill
 	/// the new fields only for clients at version 4.
-	ProtocolVersionCurrent ProtocolVersion = 4
+	ProtocolVersionV4 ProtocolVersion = 4
+	/// v0.4.0 M20: build canvases (LogicState.canvases, LogicInput Build,
+	/// LogicCanvasEdits) and KickReason.SpaceUpdated. Appends to version 4;
+	/// servers send canvases only to clients at version 5.
+	ProtocolVersionCurrent ProtocolVersion = 5
 )
 
 var EnumNamesProtocolVersion = map[ProtocolVersion]string{
@@ -32,6 +36,7 @@ var EnumNamesProtocolVersion = map[ProtocolVersion]string{
 	ProtocolVersionV1:      "V1",
 	ProtocolVersionV2:      "V2",
 	ProtocolVersionV3:      "V3",
+	ProtocolVersionV4:      "V4",
 	ProtocolVersionCurrent: "Current",
 }
 
@@ -40,6 +45,7 @@ var EnumValuesProtocolVersion = map[string]ProtocolVersion{
 	"V1":      ProtocolVersionV1,
 	"V2":      ProtocolVersionV2,
 	"V3":      ProtocolVersionV3,
+	"V4":      ProtocolVersionV4,
 	"Current": ProtocolVersionCurrent,
 }
 

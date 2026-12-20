@@ -159,6 +159,7 @@ Positions cannot leave the room box: quantisation clamps them.
 | Input | 30/s, burst 15 | dropped |
 | Chat, Emote | 2/s, burst 3 | `Error{RateLimited}` |
 | LogicInput | 10/s, burst 10 | ignored (a strike) |
+| LogicInput `Build` (protocol 5) | 30/s, burst 120, up to 64 edits each | refused and rolled back (no strike) |
 
 Chat text loses control and direction-override characters and keeps at most
 3 combining marks per letter (enough for Vietnamese, Thai or Devanagari,
@@ -224,13 +225,17 @@ is empty, so a game can time out to its lobby). Only clients that speak
 protocol 3 take part; older apps see the space as it starts. Protocol 4 (v0.3)
 adds `LogicState.portals` (rules closing portals) and `LogicState.npcs`
 ([npcs.md](npcs.md)); the room leaves both out for protocol 3 clients and
-sends them nothing when only those changed.
+sends them nothing when only those changed. Protocol 5 (0.4.0) adds build
+canvases ([logic.md](logic.md#canvases)): `LogicState.canvases`,
+`LogicInput{kind: Build}` and `LogicCanvasEdits`, left out for older apps.
 
 | Message | Direction | When |
 | --- | --- | --- |
 | `LogicInput{kind, target, button, value}` | client to server | The visitor pressed an interactable (`Interact`, `target`) or a pane button (`PaneButton`, `target` = pane, `button`, `value` up to 64 bytes) |
 | `LogicState{full, vars, players, gone, machines, timers, things, lights, panes, paused}` | server to client | `full` right after the Welcome (everything; replaces what the app knew); then what changed, after every second snapshot (10 Hz), so presses in between share a frame |
 | `LogicEffect{kind, text, name, url}` | server to client | A toast, chat line, sound, teleport or portal offer, for everyone or one player |
+| `LogicInput{kind: Build, target, edits, seq}` | client to server | Protocol 5: block edits to a canvas, up to 64 of 3 bytes (cell index, uint16 little-endian, then a colour; 0 erases), with the app's sequence number |
+| `LogicCanvasEdits{batches}` | server to client | Protocol 5: every tick (20 Hz) while anyone builds, each `LogicCanvasBatch{canvas, rev, by, seq, edits}` one player's applied edits to one canvas |
 
 - Values (`vars`, player `vars`, pane `data`) are JSON text by name. Lists in
   a state are sorted by name (players by id); a list left out did not change.
@@ -247,6 +252,20 @@ sends them nothing when only those changed.
   `route_start_us`. The room checks routes 10 times a second for visitors in
   the way and sends a new state only when it stops or walks on.
 - `paused` says the room's logic stopped at a limit; the state stays as it is.
+- `LogicCanvas{name, rev, size_x, size_y, size_z, has_cells, cells, can_build,
+  mine, ghost, label, owner}` (`owner` is the owner's key id, so an app can
+  hide the builds of people its visitor blocked): `cells` (run-length pairs of run length - 1 and
+  colour) come whole on joining and when rules replace them (clear, copy,
+  load); `can_build` and `mine` are worked out for each app, so the room
+  sends one frame per combination (usually one or two).
+- Canvas revisions: each batch carries the canvas's `rev` after it. An app
+  applies a batch only when its `rev` is newer than its own, and takes whole
+  cells when their `rev` is at least its own, so the two kinds of message
+  can arrive in either order. A builder's app shows its edits at once
+  (predicted), then on its own batch drops the predictions up to `seq` and
+  keeps newer ones; predicted edits missing from the batch were refused
+  (out of range, not allowed, over the budget or the 6 000-face limit) and
+  roll back. Every Build gets an answer, empty when nothing applied.
 - A rejoin gets a new full state; a player's variables wait for their key for
   `keep_players_seconds`.
 

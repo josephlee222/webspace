@@ -336,7 +336,12 @@ In the Docker image the writable folder is `/data`: set `path = "/data/logic.db"
   wsd data import /farm farm.json [--replace]
   wsd data reset /farm [--player KEY] --yes
   wsd data backup copy.db
+  wsd data canvas list /yard            # saved build canvases and slots
+  wsd data canvas export /yard bench1 bench1.vox [--slot] [--canvas NAME]
+  wsd data canvas clear /yard bench1 [--slot] --yes
   ```
+
+  `canvas export` writes a MagicaVoxel file with the canvas's palette when the config finds the space's files (a slot takes its colours from `--canvas NAME`), so a visitor's build can become part of a space.
 
   While wsd runs it holds the file: `export` and `backup` then go through the admin page on the same machine (no token needed there, or the config's `[admin] token`); the others ask you to use the admin page or stop wsd.
 

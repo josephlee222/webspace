@@ -123,7 +123,10 @@ type SpaceUsage struct {
 	Players int    `json:"players"`
 	Room    int    `json:"room"`   // saved room variables
 	Timers  int    `json:"timers"` // saved timers with running keys
-	Open    bool   `json:"open"`   // a room of the space is open
+	// Canvases saved and slots (copies of builds), 0.4.0 M20.12.
+	Canvases int  `json:"canvases"`
+	Slots    int  `json:"slots"`
+	Open     bool `json:"open"` // a room of the space is open
 }
 
 // Spaces lists every space with saved data, by path.
@@ -138,7 +141,7 @@ func (d *Data) Spaces() ([]SpaceUsage, error) {
 	by := map[string]*SpaceUsage{}
 	err = st.Scan("", func(k string, v []byte) error {
 		kind, rest, ok := strings.Cut(k, "\x00")
-		if !ok || (kind != "r" && kind != "p" && kind != "t") {
+		if !ok || (kind != "r" && kind != "p" && kind != "t" && kind != "c" && kind != "s") {
 			return nil // other kinds share the file (modstate's "m")
 		}
 		space, _, ok := strings.Cut(rest, "\x00")
@@ -156,8 +159,12 @@ func (d *Data) Spaces() ([]SpaceUsage, error) {
 			u.Room++
 		case "p":
 			u.Players++
-		default:
+		case "t":
 			u.Timers++
+		case "c":
+			u.Canvases++
+		default:
+			u.Slots++
 		}
 		return nil
 	})
@@ -410,7 +417,8 @@ func (d *Data) ResetSpace(space string) error {
 		return err
 	}
 	var ops []store.Op
-	for _, prefix := range []string{RoomPrefix(space), PlayerPrefix(space), TimerPrefix(space)} {
+	for _, prefix := range []string{RoomPrefix(space), PlayerPrefix(space), TimerPrefix(space), CanvasPrefix(space),
+		SlotPrefix(space)} {
 		err := st.Scan(prefix, func(k string, _ []byte) error {
 			ops = append(ops, store.Delete(k))
 			return nil

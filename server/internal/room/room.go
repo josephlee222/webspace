@@ -103,6 +103,8 @@ type Client struct {
 	chats     bucket
 	emotes    bucket
 	logicIn   bucket
+	editsIn   bucket // Build inputs (canvas.go)
+	keyID     string // logic.KeyID(Key), for canvas builders and owners
 	strikes   bucket // tokens = strikes left before a RateLimited kick
 	lastError time.Time
 }
@@ -196,12 +198,14 @@ func (r *Room) tickWork(opt Options) bool {
 	}
 	if len(r.clients) == 0 {
 		if r.engine != nil {
+			r.engine.TakeCanvasBatches() // nobody to tell
 			r.flushLogic()
 		}
 		return r.mgr.now().Sub(r.emptySince) >= opt.IdleClose && r.mgr.retire(r)
 	}
 	r.tick++
 	r.broadcastSnapshot()
+	r.flushCanvasEdits()
 	if r.tick%r.logicEvery() == 0 {
 		r.flushLogic()
 	}
@@ -369,7 +373,15 @@ func (r *Room) handle(ev event) {
 	}
 	if ev.kind == evClose {
 		for len(r.clients) > 0 {
-			r.drop(r.clients[0], wsproto.KickReasonKicked, withReason("the server owner closed this room", ev.text))
+			c := r.clients[0]
+			switch {
+			case ev.reason != wsproto.KickReasonSpaceUpdated:
+				r.drop(c, wsproto.KickReasonKicked, withReason("the server owner closed this room", ev.text))
+			case c.Protocol >= CanvasProtocol:
+				r.drop(c, wsproto.KickReasonSpaceUpdated, ev.text)
+			default:
+				r.drop(c, wsproto.KickReasonRoomClosed, ev.text)
+			}
 		}
 		return
 	}
@@ -497,6 +509,7 @@ func (r *Room) join(c *Client) {
 	r.nextID++
 	c.id = r.nextID
 	c.joinedAt = r.mgr.now()
+	c.keyID = logic.KeyID(c.Key)
 	users := make([]protogo.User, 0, len(r.clients)+1)
 	for _, x := range r.clients {
 		users = append(users, protogo.User{ID: x.id, Name: x.Name, AvatarURL: x.AvatarURL, Key: x.Key})

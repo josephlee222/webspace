@@ -101,6 +101,10 @@ type Public struct {
 	Npcs          map[string]Npc          `json:"npcs,omitempty"`
 	// Sets are prop sets (v0.3 M18): many copies of a few models.
 	Sets map[string]Set `json:"sets,omitempty"`
+	// Canvases are build canvases (0.4.0 M20-B): block grids visitors
+	// edit; Palettes are colour lists canvases may share by name.
+	Canvases map[string]Canvas   `json:"canvases,omitempty"`
+	Palettes map[string][]string `json:"palettes,omitempty"`
 	// Hud lists up to 3 stats shown as chips under the app's top bar.
 	Hud []Hud `json:"hud,omitempty"`
 	// MinApp refuses apps older than this version ("0.3.0") at join: a
@@ -274,6 +278,7 @@ type Rule struct {
 	Var     string   `json:"var,omitempty"`     // var.changed
 	Name    string   `json:"name,omitempty"`    // emit
 	Npc     string   `json:"npc,omitempty"`     // npc.arrived, npc.near, npc.far
+	Canvas  string   `json:"canvas,omitempty"`  // canvas.changed
 	If      string   `json:"if,omitempty"`
 	Do      []Action `json:"do"`
 }

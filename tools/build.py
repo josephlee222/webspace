@@ -1243,7 +1243,12 @@ def wsd_bin() -> Path:
     """The wsd that tests run: WSD_BIN when set (CI builds it once and shares
     it between jobs), otherwise a fresh build for this machine."""
     given = os.environ.get("WSD_BIN")
-    return Path(given).resolve() if given else build_wsd()
+    if not given:
+        return build_wsd()
+    path = Path(given).resolve()
+    if os.name != "nt" and path.is_file() and not os.access(path, os.X_OK):
+        path.chmod(path.stat().st_mode | 0o111)  # artifacts lose the executable bit between CI jobs
+    return path
 
 
 def cmd_vulncheck() -> None:

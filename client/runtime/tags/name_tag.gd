@@ -12,10 +12,11 @@ extends Node3D
 const NAME_PX := 48
 const LINE_PX := 30
 const PIXEL := 0.004
-## The second line's centre under the name's, metres.
-const LINE_GAP := 0.14
+## Space between the name's line and the second line, metres (the lines
+## are as tall as the font's ascent plus descent, as Label3D lays them out).
+const LINE_GAP := -0.01
 ## Card padding around the text, metres.
-const PAD := Vector2(0.08, 0.035)
+const PAD := Vector2(0.08, 0.03)
 const CARD := Color(0.06, 0.07, 0.09, 0.7)
 ## How fast a lifted tag moves to its new height (1/s).
 const LIFT_RATE := 12.0
@@ -26,8 +27,14 @@ static var _shader: Shader
 var name_label: Label3D
 var line_label: Label3D
 var card: MeshInstance3D
-## Room left of the second line (metres): its icon.
-var lead := 0.0
+## Room left of the second line (metres): its icon. The line and its icon
+## centre together under the name.
+var lead := 0.0:
+	set(v):
+		lead = v
+		if line_label:
+			line_label.position.x = lead * 0.5
+			refit()
 ## Its resting height over the avatar's feet (metres).
 var base_y := 2.05
 ## Metres TagStack lifts it by, and where it is on the way there.
@@ -53,7 +60,7 @@ func _init() -> void:
 	card.material_override = _material
 	add_child(card)
 	name_label = _label(0.0, NAME_PX)
-	line_label = _label(-LINE_GAP, LINE_PX)
+	line_label = _label(0.0, LINE_PX)
 	line_label.visible = false
 
 
@@ -79,18 +86,46 @@ func set_lines(name_text: String, line_text: String) -> void:
 	refit()
 
 
-## Fits the card to the lines that show.
+## Fits the card to the lines that show: the text boxes as Label3D lays
+## them out (a line is the font's height, centred on its label), so the
+## words sit in the middle of the card, not on its edges. The bottom line
+## sits at the tag's height and a name over a second line goes up, so the
+## card never comes down over the head.
 func refit() -> void:
+	var two := line_label.visible and line_label.text != ""
+	name_label.position.y = line_drop() if two else 0.0
+	line_label.position.y = 0.0
 	var w := _width(name_label)
-	var top := NAME_PX * PIXEL * 0.5
-	var bottom := -top
-	if line_label.visible and line_label.text != "":
-		w = maxf(w, _width(line_label) + lead * 2.0)
-		bottom = -LINE_GAP - LINE_PX * PIXEL * 0.5
+	var top := name_label.position.y + line_m(NAME_PX) * 0.5
+	var bottom := -line_m(NAME_PX) * 0.5
+	if two:
+		w = maxf(w, _width(line_label) + lead)
+		bottom = -line_m(LINE_PX) * 0.5
 	var size := Vector2(w, top - bottom) + PAD * 2.0
 	_material.set_shader_parameter(&"size", size)
 	card.position.y = (top + bottom) * 0.5
 	card.visible = name_label.text != "" or line_label.visible
+
+
+## How tall a line of `px` text is, metres (ascent plus descent).
+static func line_m(px: int) -> float:
+	if _font == null:
+		_font = load(ThemeBuilder.FONT_PATH)
+	return _font.get_height(px) * PIXEL
+
+
+## How far the second line's centre is under the name's, metres.
+static func line_drop() -> float:
+	return (line_m(NAME_PX) + line_m(LINE_PX)) * 0.5 + LINE_GAP
+
+
+## The card's top edge over the avatar's feet, metres, with the tag's
+## scale and lift (a speech bubble goes above it).
+func top_y() -> float:
+	if not card.visible:
+		return position.y
+	var s: Vector2 = _material.get_shader_parameter(&"size")
+	return position.y + scale.y * (card.position.y + s.y * 0.5)
 
 
 ## The card's size (metres, unscaled) and its centre's height in the tag.

@@ -93,7 +93,10 @@ func test_a_space_cannot_flood_notices() -> void:
 	UiStack.top_clearance = 60.0
 	Snackbar._place_notices()
 	assert_gte(shown[0].position.y, 60.0, "under the top bar")
-	assert_gt(shown[1].position.y, shown[0].position.y + shown[0].size.y - 0.5, "older ones below")
+	assert_false(shown[0].behind, "the newest in front")
+	assert_true(shown[1].behind, "older ones wait behind it")
+	assert_gt(shown[1].get_rect().end.y, shown[0].get_rect().end.y, "an older one's edge peeks out under it")
+	assert_lt(shown[1].size.x, shown[0].size.x, "a step narrower")
 	UiStack.top_clearance = 0.0
 
 

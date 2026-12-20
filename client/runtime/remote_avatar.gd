@@ -34,6 +34,8 @@ const FLAG_ON_FLOOR := 1
 const FLAG_TELEPORT := 2
 const BUBBLE_SECONDS := 6.0
 const TAG_HEIGHT := 2.05
+## Gap between the tag's card and a speech bubble over it, metres (scaled with the tag).
+const BUBBLE_GAP_M := 0.04
 ## Name tag text size, and metres per Label3D pixel.
 const NAME_PX := NameTag.NAME_PX
 const TAG_PIXEL := NameTag.PIXEL
@@ -144,7 +146,7 @@ func setup(id: int, user_name: String, avatar_url: String, key := "") -> void:
 	role_tag = tags.line_label
 	tags.set_lines(user_name, "")
 	bubble = SpeechBubble.new()
-	bubble.position.y = TAG_HEIGHT + 0.16  # its bottom edge, just over the name
+	bubble.position.y = TAG_HEIGHT + 0.16  # its bottom edge, just over the name (_fit_to_camera moves it)
 	add_child(bubble)
 
 
@@ -276,6 +278,9 @@ func _fit_to_camera() -> void:
 	var body := global_position + Vector3.UP * BODY_MID
 	set_near_alpha(WorldText.near_alpha(body.distance_to(cam.global_position)))
 	tags.set_alpha(near_alpha * far_alpha)
+	if bubble.visible:
+		# Just over the tag's card, which grows with its scale and lift.
+		bubble.position.y = maxf(tags.top_y(), TAG_HEIGHT) + BUBBLE_GAP_M * tags.scale.y
 
 
 ## Fades the model and tags (1 shows them, 0 hides them). Writes the

@@ -100,7 +100,7 @@ the order as one table; add a row when a screen changes it.
 **Layout helpers.** `B` (`client/ui/build.gd`) builds trees with theme
 gaps and padding, so views read like their layout:
 `B.card(B.pad(&"Pad20", B.hbox(&"Wide", [left, right])))`; also `B.vbox`,
-`B.flow`, `B.grid(columns)`, `B.center`, `B.scroll`, `B.scrim(on_tap)`, `B.expand`, `B.width`
+`B.flow`, `B.wrap_row` (a row shared like `B.hbox` that wraps when its children don't fit), `B.grid(columns)`, `B.center`, `B.scroll`, `B.scrim(on_tap)`, `B.expand`, `B.width`
 (dp), `B.named`, and the layout helpers of v0.3 (table in
 [ui-kit.md](ui-kit.md#layout-helpers)): `B.inset`, `B.column`, `B.align`,
 `B.spacer`, `B.gap`, `B.stack`, `B.aspect`, `B.split`, `B.by_size`. `Bind.on(view, model.changed, refresh)` keeps a connection
@@ -173,8 +173,11 @@ returns it; nothing else decides where these go.
   beside Back, the title and ⋯; under the toolbar band on larger screens)
   and what is in it (`UiStack.notice_blockers`: the bar's buttons, the
   people chip, a game's stat chips, the reconnect banner). A notice takes
-  the widest clear span of a row, or the next row down; older notices stack
-  under newer ones.
+  the widest clear span of a row, or the next row down, and lines up with
+  the HUD there (the start of the span; centred when the lane is empty).
+  The newest shows in front and older ones wait behind it as card edges
+  (their time stands still until they come forward); the same words from
+  the same source again count up on the card ("×3").
 - **Prompts** (the interact chip) centre low in the free area.
 - **Pills** registered with `HudLayout.register_above_thumb` sit in a row
   above the thumb cluster, right to left, wrapping to a row above.

@@ -111,7 +111,7 @@ TOASTS_PANE = {
     "blocks": [
         {"row": [{"icon": "party-popper", "size": 32}, {"heading": "Toast lab"}], "valign": "center", "gap": "sm"},
         {"text": "The room sends each visitor 2 toasts a second (bursts of 4) and everyone 4 a second "
-                 "(bursts of 8), and drops the rest. The app shows two at a time."},
+                 "(bursts of 8), and drops the rest. The app shows the newest with up to two waiting behind it."},
         {"row": [
             {"button": "Toast me", "name": "me"},
             {"button": "Toast everyone", "name": "all", "style": "plain"},

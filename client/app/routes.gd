@@ -6,6 +6,9 @@ extends RefCounted
 ## Sheet or Dialog); the router tracks the rest at `layer`, closable on
 ## Back unless `closable` is false (the start page: Back there leaves).
 ## `host` names the Router.mount() host to use instead of the main one.
+## `closes_on_open` screens pick somewhere to go (the history, a server's
+## spaces, the site panel): they close once a space starts opening
+## (Router.close_pickers), so the new space isn't left under them.
 ##
 ## `python tools/build.py new-screen <name>` adds a line here.
 
@@ -38,6 +41,7 @@ const ROUTES := {
 		model = "res://screens/history/history_model.gd",
 		layer = &"SHEET",
 		self_tracked = true,
+		closes_on_open = true,
 	},
 	&"menu": {
 		screen = "res://screens/menu/menu_screen.gd",
@@ -67,6 +71,7 @@ const ROUTES := {
 		model = "res://screens/site/site_model.gd",
 		layer = &"MENU",
 		self_tracked = true,
+		closes_on_open = true,
 	},
 	&"avatar_import": {
 		screen = "res://screens/avatar_import/avatar_import_screen.gd",
@@ -82,6 +87,7 @@ const ROUTES := {
 		screen = "res://screens/spaces/spaces_screen.gd",
 		model = "res://screens/spaces/spaces_model.gd",
 		layer = &"SHEET",
+		closes_on_open = true,
 	},
 	&"build": {
 		screen = "res://screens/build/build_screen.gd",

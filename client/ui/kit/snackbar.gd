@@ -16,8 +16,15 @@ extends PanelContainer
 ## Notices (v0.3.1 review: they covered the interact button and the
 ## thumbs): a space's messages and nudges about the space (notice()) drop
 ## in under the app's top bar instead (UiStack.top_clearance), at most
-## MAX_NOTICES at once, newest first. A new one sends the oldest away, so a
-## burst is cut, not spread over the next minute.
+## MAX_NOTICES at once. A new one sends the oldest away, so a burst is cut,
+## not spread over the next minute.
+##
+## They stack (device session 1: two full cards took a third of a phone's
+## height): the newest in front, the older ones as card edges peeking out
+## under it, which wait (their time stands still) and come forward when
+## the front one leaves or is swiped away. The same words again from the
+## same source count up on the card that shows them ("×3") instead of
+## adding a card.
 
 signal action_pressed
 signal dismissed
@@ -28,8 +35,17 @@ const LONG := 4.0
 const MIN_WIDTH := 288.0
 const MAX_WIDTH := 560.0
 const MARGIN := 16.0
-## Notices shown at once under the top bar.
-const MAX_NOTICES := 2
+## Notices kept at once under the top bar: the front one and the ones
+## peeking out under it.
+const MAX_NOTICES := 3
+## How far each card behind the front one shows under it, and how much
+## narrower it is each side, in dp; and how much it fades per step back.
+const PEEK := 8.0
+const PEEK_INSET := 10.0
+const PEEK_FADE := 0.25
+## A card behind is lit a little, so its edge reads against the front
+## card's shadow.
+const PEEK_LIGHT := 1.3
 ## A notice narrower than this wraps under what is in the way instead of
 ## squeezing beside it, in dp.
 const MIN_NOTICE_WIDTH := 200.0
@@ -49,8 +65,16 @@ var source := ""
 ## Under the top bar (a notice) rather than at the bottom.
 var at_top := false
 var action_button: Button
+## "×2" when the same notice came again.
+var count_label: Label
+## How many times this notice came (its count shows from 2).
+var repeats := 1
 var duration := LONG
-var _timer: SceneTreeTimer
+## Behind the front notice: only its edge shows, and its time waits.
+var behind := false
+var _row: HBoxContainer
+var _life: Timer
+var _rest := Rect2()  # where a notice sits when not animating
 var _leaving := false
 var _dragging := false
 var _leave_after_drag := false
@@ -100,6 +124,14 @@ static func from_source(from: String, text: String, duration := LONG) -> Snackba
 ## Shows a notice under the top bar at once: a space's message (`from` its
 ## name) or a nudge about the space. The oldest of MAX_NOTICES leaves.
 static func notice(text: String, action := "", on_action := Callable(), duration := LONG, from := "") -> Snackbar:
+	if action == "":
+		for n in notices():
+			if n.source == from and n.label.text == text and not n.action_button.visible:
+				n.repeat()
+				_notices.erase(n)
+				_notices.push_front(n)
+				_place_notices()
+				return n
 	var s := _make(text, action, on_action, duration, from)
 	s.at_top = true
 	var live := notices()
@@ -142,17 +174,18 @@ static func clear_all() -> void:
 	_notices.clear()
 
 
-## Stacks the notices again, newest at the top: older ones finish coming
-## in first (their slide would undo the move).
+## Stacks the notices again, the newest in front: older ones finish coming
+## in first (their slide would undo the move) and wait behind it.
 static func _place_notices() -> void:
-	for i in _notices.size():
-		var v: Variant = _notices[i]
-		if not is_instance_valid(v):
-			continue
-		var n := v as Snackbar
+	var live := notices()
+	for i in range(live.size() - 1, -1, -1):  # oldest first: the front draws last
+		var n := live[i]
+		n.move_to_front()
+		if i > 0:
+			Motion.finish_now(n)
+		n._set_behind(i)
+	for n in live:
 		if n.is_inside_tree():
-			if i > 0 and not n._leaving:
-				Motion.finish_now(n)
 			n._place()
 
 
@@ -172,6 +205,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 	var row := HBoxContainer.new()
+	_row = row
 	add_child(row)
 	var words := B.vbox(&"Flush")
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -186,6 +220,16 @@ func _init() -> void:
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	words.add_child(label)
+	count_label = Text.caption("")
+	count_label.name = "Count"
+	count_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	count_label.visible = false
+	row.add_child(count_label)
+	_life = Timer.new()
+	_life.name = "Life"
+	_life.one_shot = true
+	_life.timeout.connect(leave)
+	add_child(_life)
 	action_button = Button.new()
 	action_button.name = "Action"
 	action_button.theme_type_variation = &"TextButton"
@@ -212,9 +256,47 @@ func _ready() -> void:
 	if _leaving or not is_inside_tree():
 		return
 	_place()
-	Motion.show(self, Motion.Kind.DROP if at_top else Motion.Kind.RISE)
-	_timer = get_tree().create_timer(duration + Motion.STANDARD)
-	_timer.timeout.connect(leave)
+	if behind:  # a newer notice came first: wait behind it
+		modulate = _behind_tint()
+	else:
+		Motion.show(self, Motion.Kind.DROP if at_top else Motion.Kind.RISE)
+	_life.start(duration + Motion.STANDARD)
+	_life.paused = behind
+
+
+## The same notice came again: count it and give it its full time.
+func repeat() -> void:
+	repeats += 1
+	count_label.text = "×%d" % repeats
+	count_label.visible = true
+	if _life.is_inside_tree() and not _life.is_stopped():
+		_life.start(duration)
+
+
+## Puts it `index` places behind the front notice (0: the front). Behind,
+## its words hide (the card's edge is all that shows) and its time waits;
+## coming forward it gets at least SHORT to be read.
+func _set_behind(index: int) -> void:
+	var was := behind
+	behind = index > 0
+	_row.visible = not behind
+	mouse_filter = Control.MOUSE_FILTER_IGNORE if behind else Control.MOUSE_FILTER_STOP
+	if behind:
+		set_meta(&"stack_index", index)
+		if not _leaving:
+			modulate = _behind_tint()
+	elif was and not _leaving:
+		modulate = Color(1, 1, 1, 1)
+	if _life.is_stopped():
+		return  # not started yet (_ready starts it)
+	_life.paused = behind
+	if was and not behind and _life.time_left < SHORT:
+		_life.start(SHORT)
+
+
+func _behind_tint() -> Color:
+	var a := clampf(1.0 - PEEK_FADE * float(get_meta(&"stack_index", 1)), 0.2, 1.0)
+	return Color(PEEK_LIGHT, PEEK_LIGHT, PEEK_LIGHT, a)
 
 
 func is_open() -> bool:
@@ -239,7 +321,7 @@ func leave() -> void:
 ## Swipe sideways to dismiss (DragDismiss, through TouchScroller). It
 ## fades with the distance.
 func drag_close_direction() -> Vector2:
-	return Vector2.RIGHT if is_open() else Vector2.ZERO
+	return Vector2.RIGHT if is_open() and not behind else Vector2.ZERO
 
 
 func drag_both_ways() -> bool:
@@ -306,11 +388,19 @@ func _place() -> void:
 	var lane := Rect2(free.position.x + m, free.position.y, maxf(free.size.x - 2.0 * m, 0.0), free.size.y)
 	var w := minf(lane.size.x, Ui.dp(MAX_WIDTH))
 	if at_top:
+		if behind:
+			_place_behind()
+			return
+		# Room under it for the edges of the ones behind.
+		var peek := Ui.dp(PEEK) * float(maxi(notices().size() - 1, 0))
 		var r := NoticeLane.place(lane, UiStack.notice_top if UiStack.notice_top >= 0.0 else free.position.y + Ui.dp(NOTICE_GAP),
-			_lane_blockers(), minf(Ui.dp(MIN_NOTICE_WIDTH), w), minf(_natural_width(), w), _height_at, Ui.dp(NOTICE_GAP))
+			_lane_blockers(), minf(Ui.dp(MIN_NOTICE_WIDTH), w), minf(_natural_width(), w),
+			func(at_w: float) -> float: return _height_at(at_w) + peek, Ui.dp(NOTICE_GAP))
+		r.size.y -= peek
 		var moved := r.size != size or not position.is_equal_approx(r.position.round())
 		size = r.size
 		position = r.position.round()
+		_rest = Rect2(position, size)
 		if moved and self in _notices and _notices.find(self) < _notices.size() - 1:
 			_place_notices.call_deferred()  # the older ones under it move with it
 		return
@@ -320,6 +410,20 @@ func _place() -> void:
 	size = Vector2(w, h)
 	var bottom := maxf(area.y - free.end.y, UiStack.bottom_clearance)
 	position = Vector2(lane.position.x + (lane.size.x - w) * 0.5, area.y - m - bottom - h).round()
+
+
+## Behind the front notice: as wide less PEEK_INSET a side per step back,
+## as tall, PEEK lower per step, so only its bottom edge shows.
+func _place_behind() -> void:
+	var live := notices()
+	if live.is_empty() or live[0] == self:
+		return
+	var front: Rect2 = live[0]._rest
+	var i := float(get_meta(&"stack_index", 1))
+	var inset := Ui.dp(PEEK_INSET) * i
+	size = Vector2(maxf(front.size.x - 2.0 * inset, 0.0), front.size.y)
+	position = (front.position + Vector2(inset, Ui.dp(PEEK) * i)).round()
+	_rest = Rect2(position, size)
 
 
 ## The height at width `w` (wrapped text reports its height for the

@@ -15,7 +15,7 @@ extends Node
 ##   they are near it, named after the NPC or the pane, and walking or
 ##   teleporting away presses CLOSE_BUTTON once, as closing the sheet does;
 ## - v0.4.0 R.25, tap to read: every world pane within READ_M (or its
-##   focus distance) is something to press, "Read <title>" (InteractModel
+##   focus distance) is something to press, its title (InteractModel
 ##   asks readable()); pressing opens it here, buttons included. The pane
 ##   in the world doesn't change, so spaces need nothing new;
 ## - a press the room can't hear shows why, as a snackbar;
@@ -139,9 +139,11 @@ func readable(at: Vector3) -> Array[Dictionary]:
 	return out
 
 
+## The pill names what is there (its title, v0.4.0 device session 1: no
+## "Read" in front, the hand icon says it opens); untitled: "Open".
 func _read_prompt(pane: String) -> String:
 	var t := model(pane).title()
-	return tr("Read {title}").format({title = t}) if t != "" else tr("Read")
+	return t if t != "" else tr("Open")
 
 
 ## How far beyond its reach the avatar is from `pane`: 0 within it, INF

@@ -68,7 +68,7 @@ func test_app_panes_lists_world_panes_in_reach() -> void:
 	ap.model("board").set_document({"format": "webspace-pane/1", "title": "Plaza board", "blocks": []}, "")
 	var near := ap.readable(Vector3.ZERO)
 	assert_eq(near.size(), 1, "3.4 m away: in reach")
-	assert_eq(near[0].prompt, "Read Plaza board")
+	assert_eq(near[0].prompt, "Plaza board", "the title alone: the hand icon says it opens")
 	assert_eq(ap.readable(Vector3(0, 0, 20)).size(), 0, "too far to read")
 
 

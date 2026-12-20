@@ -7,6 +7,11 @@ extends RefCounted
 ## room for it sends it under what is in the way, then under that, so it
 ## never covers the bar, a game's stat chips or the people chip.
 ##
+## With HUD in the lane (any blocker) it lines up with it: at the start of
+## its clear span, beside the bar or under the chips, the way the chips
+## line up under the bar (device session 1: centred in the gap it hung in
+## mid-air). With nothing there (a desktop window) it centres.
+##
 ##     var r := NoticeLane.place(free, top, blockers, min_w, want_w, height_for, gap)
 ##
 ## Pure geometry: Snackbar asks it, a test can too.
@@ -18,7 +23,7 @@ const MAX_TRIES := 8
 ## The rect for a notice in `free` (its x range; the lane starts at `top`)
 ## at least `min_w` and at most `want_w` wide (the width its text wants),
 ## `height_for.call(w)` tall at width w, at least `gap` from every rect in
-## `blockers`. It is centred in the widest clear span of its row.
+## `blockers`. It starts at the widest clear span of its row (centred in it when there are no blockers).
 static func place(free: Rect2, top: float, blockers: Array[Rect2], min_w: float, want_w: float,
 		height_for: Callable, gap: float) -> Rect2:
 	var lo := free.position.x
@@ -36,13 +41,34 @@ static func place(free: Rect2, top: float, blockers: Array[Rect2], min_w: float,
 			h = float(height_for.call(w))
 			var fits := widest(clear_spans(span.x, span.y, y, h, blockers, gap))
 			if fits.y - fits.x >= w:
-				return Rect2(fits.x + (fits.y - fits.x - w) * 0.5, y, w, h).abs()
+				if w < want_w:
+					w = balanced(w, min_w, height_for)
+				var x := fits.x if not blockers.is_empty() else fits.x + (fits.y - fits.x - w) * 0.5
+				return Rect2(x, y, w, h).abs()
 		var below := _under(lo, hi, y, h, blockers, gap)
 		if below <= y:
 			break
 		y = below
 	var h_last := float(height_for.call(want_w))
-	return Rect2(lo + (room - want_w) * 0.5, y, want_w, h_last)
+	return Rect2(lo if not blockers.is_empty() else lo + (room - want_w) * 0.5, y, want_w, h_last)
+
+
+## The narrowest width down to `min_w` at which wrapped text is still as
+## tall as at `w`: its lines come out even, so a squeezed notice reads
+## "Ada switched the / fountain on" instead of leaving "on" alone.
+static func balanced(w: float, min_w: float, height_for: Callable) -> float:
+	var h := float(height_for.call(w))
+	var lo := min_w
+	var hi := w
+	if float(height_for.call(lo)) <= h:
+		return lo
+	for _step in 8:
+		var mid := (lo + hi) * 0.5
+		if float(height_for.call(mid)) <= h:
+			hi = mid
+		else:
+			lo = mid
+	return ceilf(hi)
 
 
 ## The parts of [lo, hi] that no blocker (grown by `gap`) overlaps between

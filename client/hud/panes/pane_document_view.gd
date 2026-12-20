@@ -222,9 +222,11 @@ func _block(block: Dictionary) -> Control:
 	return null
 
 
-## Blocks side by side (PaneLayout.place_in_row shares the width).
-func _row(block: Dictionary) -> HBoxContainer:
-	var row := B.hbox(PaneLayout.gap_style(block.get("gap", "")))
+## Blocks side by side (PaneLayout.place_in_row shares the width). A row
+## wider than its pane wraps onto more lines instead of pushing the pane
+## past its width (four buttons on a phone's side sheet, device session 1).
+func _row(block: Dictionary) -> WrapRow:
+	var row := B.wrap_row(PaneLayout.gap_style(block.get("gap", "")))
 	var rest := PaneLayout.rest_share(block.children)
 	for child: Dictionary in block.children:
 		var c := _block(child)

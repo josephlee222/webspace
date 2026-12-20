@@ -10,7 +10,7 @@ extends ScreenModel
 ## view, so the centre dot picks between two buttons side by side.
 ##
 ## World panes in reach count too (v0.4.0 R.25, tap to read): their prompt
-## is "Read <title>" and pressing opens the pane as a sheet, buttons
+## is its title and pressing opens the pane as a sheet, buttons
 ## included. `readables` lists them (AppPanes.readable); their targets
 ## start with READ, and reading needs no room.
 

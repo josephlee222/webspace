@@ -42,6 +42,7 @@ func _init() -> void:
 	name = "PaneSheet"
 	edge = Sheet.Edge.RIGHT
 	side_width = UiTokens.SIDE_SHEET
+	compact_side_width = UiTokens.SIDE_SHEET_COMPACT
 	speaker_portrait = B.named(Thumbnail.make(Ui.color(&"surface_hover")), "Portrait") as Thumbnail
 	speaker_portrait.custom_minimum_size = Ui.dp_size(Vector2.ONE * SPEAKER_DP)
 	speaker_portrait.fallback_icon = &"bot"

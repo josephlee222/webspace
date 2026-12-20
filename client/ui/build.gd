@@ -34,6 +34,15 @@ static func flow(gap := &"", children: Array = []) -> HFlowContainer:
 	return add(box, children)
 
 
+## A row that wraps when its children don't fit (WrapRow), shared like
+## an hbox() while they do; `gap` as in vbox().
+static func wrap_row(gap := &"", children: Array = []) -> WrapRow:
+	var box := WrapRow.new()
+	if gap != &"":
+		box.theme_type_variation = StringName(String(gap) + "HBox")
+	return add(box, children)
+
+
 ## A grid of `columns` columns (theme separations).
 static func grid(columns: int, children: Array = []) -> GridContainer:
 	var g := GridContainer.new()

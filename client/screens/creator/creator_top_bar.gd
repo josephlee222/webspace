@@ -105,15 +105,15 @@ func _fit_title() -> void:
 
 
 func show_state(m: CreatorModel) -> void:
-	if title_button.text != m.title or saved_label.text != m.saved_text():
+	if title_button.text != m.title or saved_label.text != CreatorHints.saved_text(m):
 		title_button.text = m.title
-		saved_label.text = m.saved_text()
+		saved_label.text = CreatorHints.saved_text(m)
 		_fit_title()
 	undo.disabled = not m.can_undo()
 	redo.disabled = not m.can_redo()
 	walk.disabled = not m.is_ready()
-	budget_label.text = m.budget_text(_compact)
-	var used := m.budget_used()
+	budget_label.text = CreatorHints.budget_text(m, _compact)
+	var used := CreatorHints.budget_used(m)
 	budget_bar.max_value = 1.0
 	budget_bar.value = minf(used, 1.0)
 	var problem := CreatorChecks.blocks(m.problems)

@@ -3,7 +3,9 @@ extends ScreenModel
 ## The editor's data and actions (0.4.0 M23-B, docs/creating.md): one
 ## project open, its source (CreatorSource: voxspace.json and a
 ## WebspaceVoxelWorld), the tool, the layer and colour, the camera, saving
-## and the local checks. The 3D parts (CreatorStage, CreatorCamera) are
+## and the local checks. M23-C adds the Select tool and stamps
+## (CreatorSelect), pieces (CreatorPieceTool) and one undo for both
+## (CreatorHistory). The 3D parts (CreatorStage, CreatorCamera) are
 ## made by AppCreator, which owns where they sit in the scene; tests give
 ## their own.
 ##
@@ -19,7 +21,7 @@ signal walk_requested(at: Vector3, yaw: float)
 signal walk_end_requested
 
 enum State { CLOSED, LOADING, READY, FAILED }
-enum Tool { BLOCKS, PAINT }
+enum Tool { BLOCKS, PAINT, SELECT, PIECES, STAMPS }
 enum Saved { SAVED, UNSAVED, SAVING, FAILED }
 
 ## Seconds between check runs while something changes.
@@ -30,7 +32,6 @@ const PLANE_MAX := 96.0
 ## A new layer's build area, metres either side of the middle and up.
 const NEW_LAYER_HALF := 16.0
 const NEW_LAYER_UP := 8.0
-const LAYER_NAME_MAX := 24
 const CUBE_SIZES: Array[float] = [0.125, 0.25, 0.5, 1.0]
 
 var projects := CreatorProjects.new()
@@ -40,6 +41,10 @@ var source: CreatorSource
 var stage: CreatorStage
 var cam: CreatorCamera
 var edit := CreatorEdit.new()
+var select := CreatorSelect.new(edit)
+var pieces: CreatorPieces
+var piece_tool := CreatorPieceTool.new()
+var history := CreatorHistory.new()
 var state := State.CLOSED
 var error := ""
 var tool := Tool.BLOCKS
@@ -61,6 +66,8 @@ var walking := false
 var hover := {}
 ## The colour last used on each layer.
 var colours := {}
+## The stamp the Stamps tool writes ("" before one is chosen).
+var stamp_name := ""
 
 var _load_task := -1
 var _loaded: CreatorSource
@@ -69,6 +76,12 @@ var _save_error := ""
 var _check_wait := 0.0
 var _checks_dirty := true
 var _hover_at := Vector2(-1, -1)
+var _stamps: CreatorStamps
+
+
+func _init() -> void:
+	piece_tool.edit = edit
+	piece_tool.edited.connect(_after_pieces)
 
 
 ## Opens project `id`: the source loads on a worker; state LOADING until
@@ -104,6 +117,10 @@ func close() -> void:
 	source = null
 	edit.world = null
 	edit.cancel()
+	select.clear()
+	pieces = null
+	piece_tool.selected = ""
+	piece_tool.placing = ""
 	state = State.CLOSED
 	hover = {}
 	problems = []
@@ -183,6 +200,12 @@ func _ready(src: CreatorSource) -> void:
 			stage.camera = cam.camera
 	_restore_editor()
 	_sync_layers()
+	pieces = CreatorPieces.new(src.doc)
+	history.reset(src.world, pieces)
+	piece_tool.markers = stage.markers if stage else null
+	piece_tool.cam = cam
+	piece_tool.reset(pieces, history)
+	select.clear()
 	_checks_dirty = true
 	_check_wait = 0.0
 	notify_changed()
@@ -195,6 +218,10 @@ func set_tool(t: Tool) -> void:
 	edit.painting = t == Tool.PAINT
 	edit.cancel()
 	picking = false
+	if t != Tool.PIECES:
+		piece_tool.placing = ""
+	if t != Tool.SELECT and t != Tool.PIECES:
+		piece_tool.select("")
 	_update_ghost()
 	notify_changed()
 
@@ -267,7 +294,7 @@ func _place_grid() -> void:
 ## The pointer moved over the world with no button down (desktop).
 func pointer_moved(at: Vector2) -> void:
 	_hover_at = at
-	if edit.stroke.is_empty() and edit.grabbed == CreatorEdit.Handle.NONE:
+	if edit.stroke.is_empty() and edit.grabbed == CreatorEdit.Handle.NONE and select.dragging == "":
 		hover = _target(at)
 		_update_ghost()
 
@@ -282,9 +309,21 @@ func pointer_left() -> void:
 func tap(at: Vector2) -> void:
 	if not _can_build():
 		return
+	if tool == Tool.PIECES or tool == Tool.SELECT:
+		if piece_tool.tap(at):
+			Haptics.tick()
+		elif tool == Tool.SELECT and piece_tool.selected == "" and not _over_selection(at):
+			select.clear()
+		notify_changed()
+		_update_ghost()
+		return
 	var t := _target(at)
 	if picking:
 		pick_at(at)
+		return
+	if tool == Tool.STAMPS:
+		_after_edit(select.place_stamp(t, source.doc.layers[edit.layer]))
+		_after_stamp()
 		return
 	if not edit.pending.is_empty():
 		commit_box()
@@ -296,26 +335,21 @@ func tap(at: Vector2) -> void:
 
 ## A right click: erases what is under the pointer whatever the tool.
 func erase_at(at: Vector2) -> void:
-	if not _can_build():
+	if not _can_build() or cam == null:
 		return
-	var was := [edit.erase, edit.painting]
-	edit.erase = true
-	edit.painting = false
-	_after_edit(edit.tap(_target(at)))
-	edit.erase = was[0]
-	edit.painting = was[1]
+	var r := cam.ray(at)
+	var shape := edit.shape if tool == Tool.BLOCKS else CreatorEdit.Shape.PLACE
+	_after_edit(edit.erase_tap(edit.target_as(r[0], r[1], shape, true, false), shape))
 	hover = _target(at)
 	_update_ghost()
 
 
-## Takes the colour under the pointer (Alt+click, the pipette).
+## Takes the colour under the pointer (Alt+click, the pipette): cubes of
+## the layer only.
 func pick_at(at: Vector2) -> void:
 	picking = false
-	var was := [edit.erase, edit.painting]
-	edit.painting = true  # picks only cubes of the layer
-	var c := edit.colour_at(_target(at))
-	edit.erase = was[0]
-	edit.painting = was[1]
+	var r := cam.ray(at) if cam else [Vector3.ZERO, Vector3.FORWARD]
+	var c := edit.colour_at(edit.target_as(r[0], r[1], edit.shape, false, true)) if source else 0
 	if c > 0:
 		set_colour(c)
 		Haptics.tick()
@@ -325,6 +359,19 @@ func pick_at(at: Vector2) -> void:
 ## A drag starts: a box handle, else the tool's stroke.
 func begin(at: Vector2) -> void:
 	if not _can_build():
+		return
+	if tool == Tool.PIECES or tool == Tool.SELECT:
+		if piece_tool.begin(at):
+			Haptics.tick()
+		elif tool == Tool.SELECT:
+			piece_tool.select("")
+			var r := cam.ray(at) if cam else [Vector3.ZERO, Vector3.FORWARD]
+			if select.begin(_target(at), r[0], r[1]):
+				Haptics.tick()
+		_update_ghost()
+		notify_changed()
+		return
+	if tool == Tool.STAMPS:
 		return
 	if not edit.pending.is_empty() and cam and edit.grab(at, cam.camera.unproject_position):
 		return
@@ -339,6 +386,16 @@ func drag(at: Vector2) -> void:
 	if cam == null:
 		return
 	var r := cam.ray(at)
+	if piece_tool.dragging != "":
+		piece_tool.drag(at)
+		return
+	if select.dragging != "":
+		var n := select.drag(r[0], r[1])
+		if n > 0:
+			Haptics.tick()
+		_update_ghost()
+		notify_changed()
+		return
 	if edit.grabbed != CreatorEdit.Handle.NONE:
 		edit.move_handle(r[0], r[1])
 	else:
@@ -351,6 +408,15 @@ func drag(at: Vector2) -> void:
 
 
 func end() -> void:
+	if piece_tool.dragging != "":
+		piece_tool.end()
+		return
+	if select.dragging != "":
+		if select.end():
+			_after_edit(1)
+		_update_ghost()
+		notify_changed()
+		return
 	if edit.grabbed != CreatorEdit.Handle.NONE:
 		edit.grabbed = CreatorEdit.Handle.NONE
 	else:
@@ -361,9 +427,14 @@ func end() -> void:
 
 ## Esc, or a second finger: drops what is being drawn.
 func cancel() -> bool:
-	var any := not edit.stroke.is_empty() or not edit.pending.is_empty() or picking
+	var any := not edit.stroke.is_empty() or not edit.pending.is_empty() or picking or piece_tool.placing != "" \
+		or piece_tool.selected != "" or select.has_selection()
 	edit.cancel()
 	picking = false
+	piece_tool.placing = ""
+	piece_tool.select("")
+	if select.dragging == "":
+		select.clear()
 	_update_ghost()
 	notify_changed()
 	return any
@@ -383,7 +454,9 @@ func _target(at: Vector2) -> Dictionary:
 	if cam == null or source == null:
 		return {}
 	var r := cam.ray(at)
-	return edit.target(r[0], r[1])
+	if tool != Tool.SELECT and tool != Tool.STAMPS:
+		return edit.target(r[0], r[1])
+	return edit.target_as(r[0], r[1], CreatorEdit.Shape.PLACE, false, false)  # aim like Place
 
 
 func _can_build() -> bool:
@@ -392,6 +465,7 @@ func _can_build() -> bool:
 
 func _after_edit(n: int) -> void:
 	if n > 0:
+		history.world_step()
 		source.note_edit(edit.layer)
 		if mirror_axis >= 0:
 			source.note_edit(edit.layer)
@@ -408,13 +482,158 @@ func _update_ghost() -> void:
 	if stage == null or source == null:
 		return
 	var g := stage.ghost
-	var area: Variant = edit.preview(hover) if not picking else null
+	var area: Variant = null
+	var kind := CreatorGhost.Kind.ERASE if edit.erase and not edit.painting else CreatorGhost.Kind.PLACE
+	match tool:
+		Tool.SELECT:
+			area = select.area()
+			kind = CreatorGhost.Kind.SELECT
+		Tool.STAMPS:
+			area = select.stamp_area(hover) if not picking else null
+			kind = CreatorGhost.Kind.PLACE
+		Tool.PIECES:
+			area = null
+		_:
+			area = edit.preview(hover) if not picking else null
 	if area == null:
 		g.hide_box()
 	else:
-		var kind := CreatorGhost.Kind.ERASE if edit.erase and not edit.painting else CreatorGhost.Kind.PLACE
 		g.show_box(area, kind)
 	g.show_handles(edit.handle_points(), cam.eye() if cam else Vector3.ZERO)
+
+
+# --- select, stamps and pieces (M23-C) ----------------------------------------
+
+func stamps() -> CreatorStamps:
+	if _stamps == null:
+		_stamps = CreatorStamps.new()
+	return _stamps
+
+
+## The Stamps tool with stamp `name` (from the Stamps sheet).
+func choose_stamp(name: String) -> void:
+	var s := stamps().stamp(name)
+	if s.is_empty():
+		return
+	stamp_name = name
+	select.set_stamp(s)
+	set_tool(Tool.STAMPS)
+
+
+## R: turns the stamp, the selected piece or the selection.
+func turn_thing() -> void:
+	if tool == Tool.STAMPS:
+		select.turn_stamp()
+	elif piece_tool.selected != "":
+		piece_tool.turn(1)
+	elif tool == Tool.SELECT and _can_build():
+		_after_edit(select.turn())
+	_update_ghost()
+	notify_changed()
+
+
+## Raises (+1) or lowers (-1) the selected piece or the selection.
+func raise_thing(by: int) -> void:
+	if piece_tool.selected != "":
+		piece_tool.raise(by)
+	elif tool == Tool.SELECT and _can_build():
+		_after_edit(select.nudge(Vector3i(0, by, 0)))
+	_update_ghost()
+	notify_changed()
+
+
+func copy_selection() -> void:
+	if piece_tool.selected != "":
+		piece_tool.duplicate_selected()
+		return
+	if source and select.copy(source.doc.layers[edit.layer]):
+		Snackbar.say(tr("Copied %d × %d × %d cubes") % [select.size().x, select.size().z, select.size().y], "",
+			Callable(), Snackbar.SHORT)
+	notify_changed()
+
+
+## Pastes what was copied at the pointer `at` (or the camera's focus); it
+## stays selected to move.
+func paste(at := Vector2(-1, -1)) -> void:
+	if not _can_build() or select.clipboard.is_empty():
+		return
+	var t := _target(at) if at.x >= 0.0 else {}
+	var cell: Vector3i = t.cell if not t.is_empty() else edit.cell_at(cam.focus if cam else Vector3.ZERO)
+	if tool != Tool.SELECT:
+		set_tool(Tool.SELECT)
+	_after_edit(select.paste(cell, source.doc.layers[edit.layer]))
+	_after_stamp()
+
+
+## Delete: the selected piece, else the selected cubes.
+func delete_thing() -> void:
+	if piece_tool.selected != "":
+		piece_tool.remove_selected()
+	elif tool == Tool.SELECT and _can_build():
+		_after_edit(select.delete())
+		select.clear()
+	_update_ghost()
+	notify_changed()
+
+
+## Saves the selection as a stamp called `title`: "" or why not.
+func save_stamp(title: String) -> String:
+	var why := select.save_stamp(stamps(), title, source.doc.layers[edit.layer]) if source else "no space open"
+	notify_changed()
+	return why
+
+
+func deselect() -> void:
+	select.clear()
+	piece_tool.select("")
+	_update_ghost()
+	notify_changed()
+
+
+## Pieces: the next tap places a `kind`.
+func add_piece(kind: String) -> void:
+	if tool != Tool.PIECES:
+		set_tool(Tool.PIECES)
+	piece_tool.start_placing(kind)
+	notify_changed()
+
+
+func selected_piece() -> String:
+	return piece_tool.selected
+
+
+## Frames the selected piece (Show me in the inspector).
+func frame_piece() -> void:
+	if cam and pieces and piece_tool.selected != "":
+		cam.frame(pieces.box_of(piece_tool.selected).grow(2.0))
+		_place_grid()
+
+
+func _over_selection(at: Vector2) -> bool:
+	if cam == null:
+		return false
+	var r := cam.ray(at)
+	return select.over(r[0], r[1])
+
+
+func _after_pieces() -> void:
+	if source == null:
+		return
+	source.note_doc()
+	saved = Saved.UNSAVED
+	_checks_dirty = true
+	notify_changed()
+
+
+## A paste or stamp may have added colours (and glow or water) to the layer.
+func _after_stamp() -> void:
+	if select.palette_changed and source:
+		select.palette_changed = false
+		source.note_doc()
+		if stage:
+			stage.queue_layer(edit.layer)
+	_update_ghost()
+	notify_changed()
 
 
 # --- camera --------------------------------------------------------------
@@ -476,18 +695,12 @@ func walk_here() -> void:
 	if source == null:
 		return
 	save()
-	var at := Vector3.ZERO
-	var found := false
+	var spawns := pieces.spawn_points()
+	var at: Vector3 = spawns[0].position if not spawns.is_empty() else Vector3.ZERO
 	if cam:
-		var h: Dictionary = source.world.pick(edit.visible_layers, cam.focus + Vector3.UP * 60.0, Vector3.DOWN, 200.0)
-		if h.get("hit", false):
-			at = cam.focus + Vector3.UP * 60.0 + Vector3.DOWN * float(h.distance)
-			found = true
-	if not found:
-		var spawns: Array = source.doc.get("spawns", []) if source.doc.get("spawns") is Array else []
-		if not spawns.is_empty() and spawns[0] is Dictionary and spawns[0].get("position") is Array:
-			var p: Array = spawns[0].position
-			at = Vector3(float(p[0]), float(p[1]), float(p[2]))
+		var top := cam.focus + Vector3.UP * 60.0
+		var h: Dictionary = source.world.pick(edit.visible_layers, top, Vector3.DOWN, 200.0)
+		at = top + Vector3.DOWN * float(h.distance) if h.get("hit", false) else at
 	walk_requested.emit(at, cam.yaw if cam else 0.0)
 
 
@@ -499,24 +712,30 @@ func stop_walking() -> void:
 # --- history -------------------------------------------------------------
 
 func can_undo() -> bool:
-	return source != null and source.world.can_undo()
+	return source != null and history.can_undo()
 
 
 func can_redo() -> bool:
-	return source != null and source.world.can_redo()
+	return source != null and history.can_redo()
 
 
 func undo() -> void:
-	if source and edit.stroke.is_empty() and source.world.undo():
-		_after_history()
+	if source and edit.stroke.is_empty() and select.dragging == "" and piece_tool.dragging == "":
+		_after_history(history.undo())
 
 
 func redo() -> void:
-	if source and edit.stroke.is_empty() and source.world.redo():
-		_after_history()
+	if source and edit.stroke.is_empty() and select.dragging == "" and piece_tool.dragging == "":
+		_after_history(history.redo())
 
 
-func _after_history() -> void:
+func _after_history(what: String) -> void:
+	if what == "pieces":
+		piece_tool.after_history()
+		_after_pieces()
+		return
+	if what == "":
+		return
 	edit.pending = {}
 	for i in source.world.layer_count():
 		source.note_edit(i)  # a step may touch any layer; unchanged files write the same bytes
@@ -588,7 +807,7 @@ func set_layer_collide(i: int, on: bool) -> void:
 func add_layer(name: String, voxel: float) -> String:
 	if source == null:
 		return "no space open"
-	name = clean_layer_name(name)
+	name = CreatorSource.clean_layer_name(name)
 	if name == "":
 		return tr("Use letters, digits, _ . + or - in a layer's name.")
 	for l: Dictionary in layers():
@@ -642,15 +861,6 @@ func _after_structure() -> void:
 	_checks_dirty = true
 	_sync_layers()
 	notify_changed()
-
-
-## A layer name the kit accepts (letters, digits, _ . + -), or "".
-static func clean_layer_name(name: String) -> String:
-	var out := ""
-	for ch in name.strip_edges().replace(" ", "_"):
-		if (ch >= "a" and ch <= "z") or (ch >= "A" and ch <= "Z") or (ch >= "0" and ch <= "9") or ch in "_.+-":
-			out += ch
-	return out.left(LAYER_NAME_MAX)
 
 
 func _change_entry(i: int, change: Callable) -> void:
@@ -747,84 +957,16 @@ func rename(new_title: String) -> void:
 	notify_changed()
 
 
-func saved_text() -> String:
-	match saved:
-		Saved.SAVING:
-			return tr("Saving…")
-		Saved.UNSAVED:
-			return tr("Not saved yet")
-		Saved.FAILED:
-			return tr("Couldn't save")
-	return tr("Saved on this device")
-
-
-## "61k of 160k triangles".
-func budget_text(short := false) -> String:
-	if short:
-		return compact(triangles)
-	return tr("%s of %s triangles") % [compact(triangles), compact(budget)]
-
-
-## 0..1+ of the budget used.
-func budget_used() -> float:
-	return float(triangles) / float(maxi(budget, 1))
-
-
-static func compact(n: int) -> String:
-	if n >= 10000:
-		return "%dk" % roundi(n / 1000.0)
-	if n >= 1000:
-		return "%.1fk" % (n / 1000.0)
-	return str(n)
-
-
 ## The line under the world saying what the tool does now.
 func hint(touch: bool) -> String:
-	if picking:
-		return tr("Tap a cube to take its colour")
-	if not edit.pending.is_empty():
-		var s := edit.shape_size()
-		return tr("Box: %d × %d × %d cubes · drag the round handles · tap Place") % [s.x, s.z, s.y]
-	if edit.locked.has(edit.layer):
-		return tr("This layer is locked")
-	if tool == Tool.PAINT:
-		return tr("Tap a cube to recolour every cube of its colour") if edit.paint == CreatorEdit.Paint.REPLACE \
-			else (tr("Tap or drag over cubes to paint them") if touch else tr("Click or drag over cubes to paint them"))
-	var hold := tr("hold, then drag") if touch else tr("drag")
-	match edit.shape:
-		CreatorEdit.Shape.BOX:
-			return tr("Box: %s corner to corner") % hold
-		CreatorEdit.Shape.LINE:
-			return tr("Line: %s from end to end") % hold
-		CreatorEdit.Shape.SPHERE:
-			return tr("Sphere: %s out from the middle") % hold
-		CreatorEdit.Shape.FILL:
-			return tr("Fill: tap a flat area") if touch else tr("Fill: click a flat area")
-		CreatorEdit.Shape.EXTRUDE:
-			return tr("Extrude: %s a face out or in") % hold
-	if edit.erase:
-		return tr("Tap to remove · %s to remove more") % hold if touch else tr("Click to remove · drag to remove more")
-	return tr("Tap to place · %s to paint · drag to turn") % hold if touch else \
-		tr("Click to place · drag to paint · right-click removes")
+	return CreatorHints.text(self, touch)
 
 
 # --- editor state in voxspace.json -----------------------------------------
 
 func _remember_editor() -> void:
-	if source == null or cam == null:
-		return
-	var ed: Dictionary = (source.doc.get("editor", {}) as Dictionary).duplicate() if source.doc.get("editor") is Dictionary else {}
-	var now := {"camera": {"focus": [snappedf(cam.focus.x, 0.01), snappedf(cam.focus.y, 0.01), snappedf(cam.focus.z, 0.01)],
-		"yaw": snappedf(rad_to_deg(cam.yaw), 0.1), "pitch": snappedf(rad_to_deg(cam.pitch), 0.1),
-		"distance": snappedf(cam.distance, 0.01)}, "grid": plane_height, "layer": edit.layer}
-	var changed := false
-	for k: String in now:
-		if str(ed.get(k)) != str(now[k]):
-			ed[k] = now[k]
-			changed = true
-	if changed:
-		source.doc["editor"] = ed
-		source.note_doc()
+	if source and cam:
+		CreatorHints.remember_view(source, cam, plane_height, edit.layer)
 
 
 func _restore_editor() -> void:

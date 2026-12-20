@@ -86,6 +86,32 @@ func target(origin: Vector3, dir: Vector3) -> Dictionary:
 	return {cell = on, hit = on - Vector3i.UP, normal = Vector3i.UP, on_grid = true}
 
 
+## target() as if the tool were `as_shape`, erasing or painting.
+func target_as(origin: Vector3, dir: Vector3, as_shape: Shape, as_erase: bool, as_paint: bool) -> Dictionary:
+	var was := [shape, erase, painting]
+	shape = as_shape
+	erase = as_erase
+	painting = as_paint
+	var t := target(origin, dir)
+	shape = was[0]
+	erase = was[1]
+	painting = was[2]
+	return t
+
+
+## tap() with the eraser and shape `as_shape`, whatever the tool.
+func erase_tap(t: Dictionary, as_shape: Shape) -> int:
+	var was := [shape, erase, painting]
+	shape = as_shape
+	erase = true
+	painting = false
+	var n := tap(t)
+	shape = was[0]
+	erase = was[1]
+	painting = was[2]
+	return n
+
+
 ## The current layer's cell holding the point `p` (metres).
 func cell_at(p: Vector3) -> Vector3i:
 	var v := world.layer_voxel(layer)

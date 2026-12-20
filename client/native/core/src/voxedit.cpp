@@ -227,6 +227,89 @@ VoxStamp turn_stamp(const VoxStamp& stamp, int turns, bool flip) {
     return out;
 }
 
+bool stamp_from_vox(const VoxWorld& world, VoxStamp& out) {
+    // The file's z is up and its y points north (-Z in the space).
+    const int sx = world.size[0], sy = world.size[2], sz = world.size[1];
+    out = {};
+    if (sx <= 0 || sy <= 0 || sz <= 0 || sx > kStampMaxSide || sy > kStampMaxSide || sz > kStampMaxSide) return false;
+    if (world.cells.size() != size_t(sx) * size_t(sy) * size_t(sz)) return false;
+    out.size = {sx, sy, sz};
+    out.cells.assign(world.cells.size(), 0);
+    bool any = false;
+    for (int y = 0; y < sy; ++y) {
+        for (int z = 0; z < sz; ++z) {
+            for (int x = 0; x < sx; ++x) {
+                const uint8_t c = world.cells[size_t(x) + size_t(sx) * (size_t(sz - 1 - z) + size_t(sz) * y)];
+                out.cells[size_t(x) + size_t(sx) * (size_t(z) + size_t(sz) * y)] = c;
+                any = any || c != 0;
+            }
+        }
+    }
+    if (!any) out = {};
+    return any;
+}
+
+VoxStamp scale_stamp(const VoxStamp& stamp, int up, int down) {
+    if (stamp.empty() || up < 1 || down < 1 || (up > 1 && down > 1)) return {};
+    if (up == 1 && down == 1) return stamp;
+    VoxStamp out;
+    Cell n{0, 0, 0};
+    int64_t cells = 1;
+    for (int a = 0; a < 3; ++a) {
+        n[a] = up > 1 ? stamp.size[a] * up : (stamp.size[a] + down - 1) / down;
+        if (n[a] > kStampMaxSide) return {};
+        cells *= n[a];
+    }
+    if (cells > kStampMaxCells) return {};
+    out.size = n;
+    out.cells.assign(size_t(cells), 0);
+    if (up > 1) {
+        for (int y = 0; y < n[1]; ++y) {
+            for (int z = 0; z < n[2]; ++z) {
+                for (int x = 0; x < n[0]; ++x) {
+                    out.cells[size_t(x + n[0] * (z + n[2] * y))] = stamp.at(x / up, y / up, z / up);
+                }
+            }
+        }
+        return out;
+    }
+    const int need = std::max(1, down * down * down / 4);
+    std::array<int, 256> count{};
+    for (int y = 0; y < n[1]; ++y) {
+        for (int z = 0; z < n[2]; ++z) {
+            for (int x = 0; x < n[0]; ++x) {
+                count.fill(0);
+                int filled = 0;
+                for (int dy = 0; dy < down; ++dy) {
+                    for (int dz = 0; dz < down; ++dz) {
+                        for (int dx = 0; dx < down; ++dx) {
+                            const int sx = x * down + dx, sy = y * down + dy, sz = z * down + dz;
+                            if (sx >= stamp.size[0] || sy >= stamp.size[1] || sz >= stamp.size[2]) continue;
+                            const uint8_t c = stamp.at(sx, sy, sz);
+                            if (c == 0) continue;
+                            ++count[c];
+                            ++filled;
+                        }
+                    }
+                }
+                if (filled < need) continue;
+                int best = 1;
+                for (int c = 2; c < 256; ++c) {
+                    if (count[size_t(c)] > count[size_t(best)]) best = c;
+                }
+                out.cells[size_t(x + n[0] * (z + n[2] * y))] = uint8_t(best);
+            }
+        }
+    }
+    return out;
+}
+
+void map_stamp(VoxStamp& stamp, const std::array<uint8_t, 256>& map) {
+    for (uint8_t& c : stamp.cells) {
+        if (c != 0) c = map[c];
+    }
+}
+
 // ---------------------------------------------------------------------------
 // VoxelWorld: writes and history
 

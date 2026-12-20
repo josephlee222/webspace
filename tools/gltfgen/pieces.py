@@ -846,16 +846,29 @@ def example_doc(kind: str, lib: Library | None = None) -> dict:
 # ---------------------------------------------------------------------------
 
 SERVER_COPY = Path(__file__).resolve().parents[2] / "server" / "internal" / "pieces" / "library"
+# The app's copy (0.4.0 M23-C): the templates and steps the editor's
+# Pieces sheet and inspector read, and the block font its previews draw.
+APP_COPY = Path(__file__).resolve().parents[2] / "client" / "creator" / "pieces"
 GOLDENS = LIBRARY / "goldens"
+
+
+def font_json() -> bytes:
+    """The block font ($model letters) for the app's piece previews."""
+    return (json.dumps({"height": FONT_HEIGHT, "glyphs": {k: list(v) for k, v in GLYPHS.items()}},
+                       indent=1, sort_keys=True) + "\n").encode()
 
 
 def outputs(lib: Library | None = None) -> dict[Path, bytes]:
     """What `build.py pieces` writes: the server's copy of the library
-    (templates, steps, sounds) and a golden per template's example."""
+    (templates, steps, sounds), the app's (templates, steps, font) and a
+    golden per template's example."""
     lib = lib or load_library()
     out: dict[Path, bytes] = {}
     for path in sorted(LIBRARY.glob("*.json")) + sorted((LIBRARY / "sounds").glob("*.wav")):
         out[SERVER_COPY / path.relative_to(LIBRARY)] = path.read_bytes()
+    for path in sorted(LIBRARY.glob("*.json")):
+        out[APP_COPY / path.name] = path.read_bytes()
+    out[APP_COPY / "font.json"] = font_json()
     for kind in sorted(lib.templates):
         exp = expand(example_doc(kind, lib), None, lib)
         out[GOLDENS / f"{kind}.json"] = (json.dumps(golden(exp), indent=2) + "\n").encode()
@@ -864,14 +877,14 @@ def outputs(lib: Library | None = None) -> dict[Path, bytes]:
 
 def main(argv: list[str] | None = None) -> int:
     import argparse
-    ap = argparse.ArgumentParser(description="Writes the server's copy of the piece library and the goldens.")
+    ap = argparse.ArgumentParser(description="Writes the server's and the app's copies of the piece library and the goldens.")
     ap.add_argument("--check", action="store_true", help="fail when a file is out of date instead of writing it")
     args = ap.parse_args(argv)
     want = outputs()
     stale = []
-    for folder in (SERVER_COPY, SERVER_COPY / "sounds", GOLDENS):
+    for folder in (SERVER_COPY, SERVER_COPY / "sounds", APP_COPY, GOLDENS):
         for path in sorted(folder.glob("*")) if folder.exists() else []:
-            if path.is_file() and path not in want:
+            if path.is_file() and path not in want and path.suffix not in (".import", ".uid"):
                 stale.append(path)
                 if not args.check:
                     path.unlink()

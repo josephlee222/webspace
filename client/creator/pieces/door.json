@@ -1,0 +1,231 @@
+{
+  "format": "webspace-piece/1",
+  "kind": "door",
+  "title": "Door",
+  "category": "interactive",
+  "summary": "A door that buttons and pads open and close",
+  "answers": [
+    "open",
+    "close"
+  ],
+  "params": [
+    {
+      "name": "colour",
+      "type": "colour",
+      "title": "Colour",
+      "default": "#8a5a3a"
+    },
+    {
+      "name": "starts",
+      "type": "choice",
+      "title": "Starts",
+      "choices": [
+        "closed",
+        "open"
+      ],
+      "default": "closed"
+    },
+    {
+      "name": "open_for",
+      "type": "number",
+      "title": "Closes after (s)",
+      "min": 0,
+      "max": 600,
+      "help": "0 stays open until closed",
+      "default": 0
+    },
+    {
+      "name": "style",
+      "type": "choice",
+      "title": "Opens by",
+      "choices": [
+        "slide",
+        "vanish"
+      ],
+      "default": "slide"
+    }
+  ],
+  "example": {
+    "name": "gate",
+    "position": [6, 0, -2],
+    "settings": {
+      "open_for": 5,
+      "starts": "open"
+    }
+  },
+  "build": {
+    "props": [
+      {
+        "name": "${name}",
+        "$model": {
+          "voxel": 0.125,
+          "colours": [
+            "${colour}",
+            "#d8c070"
+          ],
+          "boxes": [
+            [
+              [-8, 0, -1],
+              [8, 20, 1],
+              1
+            ],
+            [
+              [5, 9, 1],
+              [6, 10, 2],
+              2
+            ]
+          ]
+        },
+        "position": {
+          "$at": [0, 0, 0]
+        },
+        "yaw": {
+          "$yaw": 0
+        }
+      }
+    ],
+    "colliders": [
+      {
+        "name": "${name}_col",
+        "box": {
+          "center": {
+            "$at": [0, 1.25, 0]
+          },
+          "size": [2, 2.5, 0.25]
+        },
+        "yaw": {
+          "$yaw": 0
+        }
+      }
+    ],
+    "logic": {
+      "things": {
+        "${name}": {
+          "nodes": [
+            "${name}",
+            "col_${name}_col"
+          ]
+        }
+      }
+    },
+    "rules": {
+      "vars": {
+        "${name}_open": false
+      },
+      "timers": [
+        "${name}_t"
+      ],
+      "procs": {
+        "${name}_opens": {
+          "do": [
+            {
+              "set": "${name}_open",
+              "to": true
+            },
+            {
+              "$if": "style",
+              "is": "slide",
+              "then": {
+                "move": "${name}",
+                "to": {
+                  "$dir": [1.9, 0, 0]
+                },
+                "seconds": 0.8
+              },
+              "else": {
+                "hide": "${name}"
+              }
+            },
+            {
+              "$if": "style",
+              "is": "vanish",
+              "then": {
+                "move": "${name}",
+                "to": [0, -20, 0],
+                "seconds": 0
+              }
+            },
+            {
+              "$if": "open_for",
+              "then": {
+                "start_timer": "${name}_t",
+                "seconds": "${open_for}"
+              }
+            }
+          ]
+        },
+        "${name}_closes": {
+          "do": [
+            {
+              "set": "${name}_open",
+              "to": false
+            },
+            {
+              "stop_timer": "${name}_t"
+            },
+            {
+              "move": "${name}",
+              "to": [0, 0, 0],
+              "seconds": {
+                "$if": "style",
+                "is": "slide",
+                "then": 0.8,
+                "else": 0
+              }
+            },
+            {
+              "$if": "style",
+              "is": "vanish",
+              "then": {
+                "show": "${name}"
+              }
+            }
+          ]
+        }
+      },
+      "rules": [
+        {
+          "when": "emit",
+          "name": "${name}_open",
+          "if": "not ${name}_open",
+          "do": [
+            {
+              "call": "${name}_opens"
+            }
+          ]
+        },
+        {
+          "when": "emit",
+          "name": "${name}_close",
+          "if": "${name}_open",
+          "do": [
+            {
+              "call": "${name}_closes"
+            }
+          ]
+        },
+        {
+          "when": "timer.done",
+          "timer": "${name}_t",
+          "do": [
+            {
+              "call": "${name}_closes"
+            }
+          ]
+        },
+        {
+          "$if": "starts",
+          "is": "open",
+          "then": {
+            "when": "room.start",
+            "do": [
+              {
+                "call": "${name}_opens"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

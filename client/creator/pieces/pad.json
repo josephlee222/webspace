@@ -1,0 +1,162 @@
+{
+  "format": "webspace-piece/1",
+  "kind": "pad",
+  "title": "Pad",
+  "category": "interactive",
+  "summary": "A plate on the floor: When stepped on or off, then up to 6 things happen",
+  "params": [
+    {
+      "name": "colour",
+      "type": "colour",
+      "title": "Colour",
+      "default": "#3c8cd2"
+    },
+    {
+      "name": "step_on",
+      "type": "steps",
+      "title": "When stepped on",
+      "player": true,
+      "default": []
+    },
+    {
+      "name": "step_off",
+      "type": "steps",
+      "title": "When stepped off",
+      "player": true,
+      "default": []
+    },
+    {
+      "name": "timer_ends",
+      "type": "steps",
+      "title": "When the timer ends",
+      "default": []
+    }
+  ],
+  "example": {
+    "name": "plate",
+    "position": [-2, 0, -2],
+    "settings": {
+      "step_on": [
+        {
+          "do": "light_on",
+          "piece": "lamp1"
+        },
+        {
+          "do": "add_score",
+          "game": "hunt",
+          "by": 1
+        }
+      ],
+      "step_off": [
+        {
+          "do": "light_off",
+          "piece": "lamp1"
+        }
+      ]
+    },
+    "with": [
+      {
+        "kind": "lamp",
+        "name": "lamp1",
+        "position": [-4, 0, -2]
+      },
+      {
+        "kind": "coin_hunt",
+        "name": "hunt",
+        "position": [8, 0, 8],
+        "settings": {
+          "coins": [
+            [8, 0, 10]
+          ],
+          "board": false
+        }
+      }
+    ]
+  },
+  "build": {
+    "props": [
+      {
+        "name": "${name}",
+        "$model": {
+          "voxel": 0.125,
+          "colours": [
+            "${colour}",
+            "#2a2e36"
+          ],
+          "boxes": [
+            [
+              [-8, 0, -8],
+              [8, 1, 8],
+              2
+            ],
+            [
+              [-7, 1, -7],
+              [7, 2, 7],
+              1
+            ]
+          ]
+        },
+        "position": {
+          "$at": [0, 0, 0]
+        },
+        "yaw": {
+          "$yaw": 0
+        }
+      }
+    ],
+    "zones": [
+      {
+        "name": "${name}",
+        "box": {
+          "$box": [
+            [-1, 0, -1],
+            [1, 2, 1]
+          ]
+        }
+      }
+    ],
+    "rules": {
+      "timers": [
+        "${name}_t"
+      ],
+      "rules": [
+        {
+          "$if": "step_on",
+          "then": {
+            "when": "zone.enter",
+            "zone": "${name}",
+            "do": [
+              {
+                "$steps": "step_on"
+              }
+            ]
+          }
+        },
+        {
+          "$if": "step_off",
+          "then": {
+            "when": "zone.exit",
+            "zone": "${name}",
+            "do": [
+              {
+                "$steps": "step_off"
+              }
+            ]
+          }
+        },
+        {
+          "$if": "timer_ends",
+          "then": {
+            "when": "timer.done",
+            "timer": "${name}_t",
+            "do": [
+              {
+                "$steps": "timer_ends"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

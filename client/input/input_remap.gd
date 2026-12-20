@@ -34,7 +34,8 @@ const CREATING: Array[StringName] = [
 	InputActions.CREATE_MIRROR, InputActions.CREATE_UNDO, InputActions.CREATE_REDO, InputActions.CREATE_CONFIRM,
 	InputActions.CREATE_FLY_UP, InputActions.CREATE_FLY_DOWN, InputActions.CREATE_PLANE_UP,
 	InputActions.CREATE_PLANE_DOWN, InputActions.CREATE_FRAME, InputActions.CREATE_COLOUR_NEXT,
-	InputActions.CREATE_COLOUR_PREV,
+	InputActions.CREATE_COLOUR_PREV, InputActions.CREATE_COPY, InputActions.CREATE_PASTE, InputActions.CREATE_DELETE,
+	InputActions.CREATE_TURN,
 ]
 
 ## Settings > Controls lists each group under its own heading, and only
@@ -83,6 +84,10 @@ const LABELS := {
 	InputActions.CREATE_FRAME: "Frame the space",
 	InputActions.CREATE_COLOUR_NEXT: "Next colour",
 	InputActions.CREATE_COLOUR_PREV: "Previous colour",
+	InputActions.CREATE_COPY: "Copy",
+	InputActions.CREATE_PASTE: "Paste",
+	InputActions.CREATE_DELETE: "Delete",
+	InputActions.CREATE_TURN: "Turn",
 }
 
 

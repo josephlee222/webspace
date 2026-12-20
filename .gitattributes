@@ -17,6 +17,8 @@ samples/*/thumbnail.png -filter -diff -merge binary
 client/avatar/portraits/*.png -filter -diff -merge binary
 # The New space sheet's template pictures (templates.py).
 client/creator/thumbs/*.png -filter -diff -merge binary
+# The Stamps sheet's pictures (stamps.py): small, plain git
+client/creator/stamps/thumbs/*.png -filter -diff -merge binary
 # Doc pictures: small, plain git
 docs/pictures/*.png -filter -diff -merge binary
 # Screen baselines (client/tests/screens): plain git so any session can update them

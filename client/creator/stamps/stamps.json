@@ -1,0 +1,606 @@
+{
+  "format": "webspace-stamps/1",
+  "categories": [
+    {
+      "name": "trees",
+      "title": "Trees"
+    },
+    {
+      "name": "plants",
+      "title": "Plants and rocks"
+    },
+    {
+      "name": "furniture",
+      "title": "Seats and tables"
+    },
+    {
+      "name": "street",
+      "title": "Lamps and fences"
+    },
+    {
+      "name": "things",
+      "title": "Crates and things"
+    },
+    {
+      "name": "build",
+      "title": "Building parts"
+    }
+  ],
+  "stamps": [
+    {
+      "name": "oak",
+      "title": "Oak",
+      "category": "trees",
+      "voxel": 0.25,
+      "size": [
+        19,
+        25,
+        18
+      ]
+    },
+    {
+      "name": "pine",
+      "title": "Pine",
+      "category": "trees",
+      "voxel": 0.25,
+      "size": [
+        18,
+        28,
+        18
+      ]
+    },
+    {
+      "name": "blossom",
+      "title": "Blossom tree",
+      "category": "trees",
+      "voxel": 0.25,
+      "size": [
+        17,
+        21,
+        16
+      ]
+    },
+    {
+      "name": "birch",
+      "title": "Birch",
+      "category": "trees",
+      "voxel": 0.25,
+      "size": [
+        12,
+        27,
+        12
+      ]
+    },
+    {
+      "name": "palm",
+      "title": "Palm",
+      "category": "trees",
+      "voxel": 0.25,
+      "size": [
+        23,
+        22,
+        20
+      ]
+    },
+    {
+      "name": "small_tree",
+      "title": "Young tree",
+      "category": "trees",
+      "voxel": 0.25,
+      "size": [
+        8,
+        9,
+        8
+      ]
+    },
+    {
+      "name": "bare_tree",
+      "title": "Bare tree",
+      "category": "trees",
+      "voxel": 0.25,
+      "size": [
+        16,
+        21,
+        16
+      ]
+    },
+    {
+      "name": "bush",
+      "title": "Bush",
+      "category": "plants",
+      "voxel": 0.25,
+      "size": [
+        8,
+        5,
+        8
+      ]
+    },
+    {
+      "name": "hedge",
+      "title": "Hedge",
+      "category": "plants",
+      "voxel": 0.25,
+      "size": [
+        16,
+        5,
+        4
+      ]
+    },
+    {
+      "name": "flowers_red",
+      "title": "Red flowers",
+      "category": "plants",
+      "voxel": 0.125,
+      "size": [
+        9,
+        4,
+        3
+      ]
+    },
+    {
+      "name": "flowers_yellow",
+      "title": "Yellow flowers",
+      "category": "plants",
+      "voxel": 0.125,
+      "size": [
+        11,
+        4,
+        4
+      ]
+    },
+    {
+      "name": "flowers_blue",
+      "title": "Blue flowers",
+      "category": "plants",
+      "voxel": 0.125,
+      "size": [
+        14,
+        4,
+        4
+      ]
+    },
+    {
+      "name": "tall_grass",
+      "title": "Tall grass",
+      "category": "plants",
+      "voxel": 0.125,
+      "size": [
+        10,
+        5,
+        2
+      ]
+    },
+    {
+      "name": "potted_plant",
+      "title": "Potted plant",
+      "category": "plants",
+      "voxel": 0.125,
+      "size": [
+        6,
+        12,
+        6
+      ]
+    },
+    {
+      "name": "cactus",
+      "title": "Cactus",
+      "category": "plants",
+      "voxel": 0.25,
+      "size": [
+        6,
+        12,
+        2
+      ]
+    },
+    {
+      "name": "mushrooms",
+      "title": "Mushrooms",
+      "category": "plants",
+      "voxel": 0.125,
+      "size": [
+        9,
+        6,
+        8
+      ]
+    },
+    {
+      "name": "rock",
+      "title": "Rock",
+      "category": "plants",
+      "voxel": 0.25,
+      "size": [
+        6,
+        3,
+        4
+      ]
+    },
+    {
+      "name": "boulder",
+      "title": "Boulder",
+      "category": "plants",
+      "voxel": 0.25,
+      "size": [
+        13,
+        9,
+        10
+      ]
+    },
+    {
+      "name": "stepping_stones",
+      "title": "Stepping stones",
+      "category": "plants",
+      "voxel": 0.25,
+      "size": [
+        6,
+        1,
+        16
+      ]
+    },
+    {
+      "name": "bench",
+      "title": "Bench",
+      "category": "furniture",
+      "voxel": 0.25,
+      "size": [
+        10,
+        4,
+        4
+      ]
+    },
+    {
+      "name": "picnic_table",
+      "title": "Picnic table",
+      "category": "furniture",
+      "voxel": 0.25,
+      "size": [
+        10,
+        4,
+        10
+      ]
+    },
+    {
+      "name": "chair",
+      "title": "Chair",
+      "category": "furniture",
+      "voxel": 0.125,
+      "size": [
+        6,
+        10,
+        6
+      ]
+    },
+    {
+      "name": "table",
+      "title": "Table",
+      "category": "furniture",
+      "voxel": 0.125,
+      "size": [
+        12,
+        7,
+        12
+      ]
+    },
+    {
+      "name": "sofa",
+      "title": "Sofa",
+      "category": "furniture",
+      "voxel": 0.25,
+      "size": [
+        10,
+        4,
+        4
+      ]
+    },
+    {
+      "name": "deck_chair",
+      "title": "Deck chair",
+      "category": "furniture",
+      "voxel": 0.125,
+      "size": [
+        8,
+        7,
+        13
+      ]
+    },
+    {
+      "name": "lamp_post",
+      "title": "Lamp post",
+      "category": "street",
+      "voxel": 0.125,
+      "size": [
+        6,
+        27,
+        6
+      ],
+      "kinds": {
+        "2": "glow"
+      }
+    },
+    {
+      "name": "street_lamp",
+      "title": "Street lamp",
+      "category": "street",
+      "voxel": 0.125,
+      "size": [
+        14,
+        31,
+        4
+      ],
+      "kinds": {
+        "2": "glow"
+      }
+    },
+    {
+      "name": "lantern",
+      "title": "Lantern",
+      "category": "street",
+      "voxel": 0.125,
+      "size": [
+        4,
+        6,
+        4
+      ],
+      "kinds": {
+        "2": "glow"
+      }
+    },
+    {
+      "name": "campfire",
+      "title": "Campfire",
+      "category": "street",
+      "voxel": 0.125,
+      "size": [
+        12,
+        6,
+        12
+      ],
+      "kinds": {
+        "3": "glow",
+        "4": "glow"
+      }
+    },
+    {
+      "name": "fence",
+      "title": "Fence",
+      "category": "street",
+      "voxel": 0.125,
+      "size": [
+        32,
+        10,
+        2
+      ]
+    },
+    {
+      "name": "picket_fence",
+      "title": "Picket fence",
+      "category": "street",
+      "voxel": 0.125,
+      "size": [
+        32,
+        8,
+        2
+      ]
+    },
+    {
+      "name": "stone_wall",
+      "title": "Stone wall",
+      "category": "street",
+      "voxel": 0.25,
+      "size": [
+        16,
+        5,
+        2
+      ]
+    },
+    {
+      "name": "signpost",
+      "title": "Signpost",
+      "category": "street",
+      "voxel": 0.125,
+      "size": [
+        12,
+        18,
+        2
+      ]
+    },
+    {
+      "name": "crate",
+      "title": "Crate",
+      "category": "things",
+      "voxel": 0.25,
+      "size": [
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "name": "crate_stack",
+      "title": "Crate stack",
+      "category": "things",
+      "voxel": 0.25,
+      "size": [
+        8,
+        8,
+        4
+      ]
+    },
+    {
+      "name": "barrel",
+      "title": "Barrel",
+      "category": "things",
+      "voxel": 0.125,
+      "size": [
+        8,
+        10,
+        8
+      ]
+    },
+    {
+      "name": "well",
+      "title": "Well",
+      "category": "things",
+      "voxel": 0.25,
+      "size": [
+        10,
+        12,
+        10
+      ],
+      "kinds": {
+        "6": "water"
+      }
+    },
+    {
+      "name": "fountain",
+      "title": "Fountain",
+      "category": "things",
+      "voxel": 0.25,
+      "size": [
+        20,
+        10,
+        20
+      ],
+      "kinds": {
+        "3": "water"
+      }
+    },
+    {
+      "name": "market_stall",
+      "title": "Market stall",
+      "category": "things",
+      "voxel": 0.25,
+      "size": [
+        12,
+        12,
+        8
+      ]
+    },
+    {
+      "name": "mailbox",
+      "title": "Mailbox",
+      "category": "things",
+      "voxel": 0.125,
+      "size": [
+        4,
+        11,
+        6
+      ]
+    },
+    {
+      "name": "bin",
+      "title": "Bin",
+      "category": "things",
+      "voxel": 0.125,
+      "size": [
+        6,
+        8,
+        6
+      ]
+    },
+    {
+      "name": "stairs",
+      "title": "Stairs",
+      "category": "build",
+      "voxel": 0.25,
+      "size": [
+        8,
+        8,
+        16
+      ]
+    },
+    {
+      "name": "arch",
+      "title": "Arch",
+      "category": "build",
+      "voxel": 0.25,
+      "size": [
+        16,
+        16,
+        4
+      ]
+    },
+    {
+      "name": "wall_window",
+      "title": "Wall with a window",
+      "category": "build",
+      "voxel": 0.25,
+      "size": [
+        16,
+        12,
+        2
+      ],
+      "kinds": {
+        "4": "water"
+      }
+    },
+    {
+      "name": "wall_door",
+      "title": "Wall with a doorway",
+      "category": "build",
+      "voxel": 0.25,
+      "size": [
+        16,
+        12,
+        2
+      ]
+    },
+    {
+      "name": "bridge",
+      "title": "Bridge",
+      "category": "build",
+      "voxel": 0.25,
+      "size": [
+        8,
+        7,
+        24
+      ]
+    },
+    {
+      "name": "hut",
+      "title": "Hut",
+      "category": "build",
+      "voxel": 0.25,
+      "size": [
+        20,
+        18,
+        20
+      ]
+    },
+    {
+      "name": "tent",
+      "title": "Tent",
+      "category": "build",
+      "voxel": 0.25,
+      "size": [
+        12,
+        8,
+        13
+      ]
+    },
+    {
+      "name": "pillar",
+      "title": "Pillar",
+      "category": "build",
+      "voxel": 0.25,
+      "size": [
+        6,
+        16,
+        6
+      ]
+    },
+    {
+      "name": "pond",
+      "title": "Pond",
+      "category": "build",
+      "voxel": 0.25,
+      "size": [
+        18,
+        2,
+        14
+      ],
+      "kinds": {
+        "3": "water"
+      }
+    }
+  ]
+}

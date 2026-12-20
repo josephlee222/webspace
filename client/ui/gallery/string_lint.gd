@@ -26,12 +26,18 @@ extends RefCounted
 const RULES := ["untranslated_format", "untranslated_concat"]
 ## Folders (and single scripts) whose strings are shown. UiTokens holds
 ## the colour scheme names.
-const ROOTS := ["res://app", "res://screens", "res://hud", "res://ui/kit", "res://input",
+const ROOTS := ["res://app", "res://screens", "res://hud", "res://ui/kit", "res://input", "res://creator",
 	"res://ui/tokens.gd"]
 ## Developer tools stay in English: their readings are numbers and engine
 ## names, and only developers open them.
 const DEV_ONLY := ["res://app/debug", "res://screens/debug", "res://hud/debug_card.gd"]
 const POT_PATH := "res://i18n/messages.pot"
+## Bundled data the app shows through tr(): the piece library (titles,
+## summaries, help, and choices as CreatorParamFields labels them) and the
+## stamp catalog (category and stamp titles).
+const DATA_DIRS := ["res://creator/pieces", "res://creator/stamps"]
+const DATA_KEYS := ["title", "summary", "help"]
+const DATA_SKIP := ["font.json"]
 ## Calls whose strings are for developers (logs, asserts), never shown.
 ## The HUD's status line (HudController.status) is a diagnostic line too.
 const DEV_CALLS := "\\b(push_error|push_warning|printerr|print|prints|print_verbose|assert|status)\\("
@@ -140,12 +146,48 @@ static func extract(roots: Array = ROOTS) -> Dictionary:
 				if plural_call.search(before) and k + 1 < lits.size():
 					out[msgid].plural = _unescape(lits[k + 1].text)
 				(out[msgid].refs as Array).append(ref)
+	_extract_data(out)
 	# A plural's second form is not a msgid of its own.
 	for msgid: String in out.keys():
 		var p: String = out.get(msgid, {}).get("plural", "")
 		if p != "" and out.has(p) and (out[p].refs as Array).all(func(r: String) -> bool: return r in out[msgid].refs):
 			out.erase(p)
 	return out
+
+
+## Adds DATA_DIRS' shown strings to `out` (extract()).
+static func _extract_data(out: Dictionary) -> void:
+	for dir: String in DATA_DIRS:
+		var files := DirAccess.get_files_at(dir)
+		files.sort()
+		for f in files:
+			if f.ends_with(".json") and f not in DATA_SKIP:
+				_data_strings(JSON.parse_string(FileAccess.get_file_as_string(dir.path_join(f))),
+					dir.path_join(f).trim_prefix("res://"), out)
+
+
+static func _data_strings(v: Variant, ref: String, out: Dictionary) -> void:
+	var found := PackedStringArray()
+	if v is Dictionary:
+		for k: Variant in v:
+			var item: Variant = v[k]
+			if String(k) in DATA_KEYS and item is String:
+				found.append(item)
+			elif String(k) == "choices" and item is Array:
+				for ch: Variant in item:
+					found.append(String(ch).capitalize())
+			else:
+				_data_strings(item, ref, out)
+	elif v is Array:
+		for item: Variant in v:
+			_data_strings(item, ref, out)
+	for text in found:
+		if text.strip_edges() == "":
+			continue
+		if not out.has(text):
+			out[text] = {"plural": "", "refs": []}
+		if ref not in out[text].refs:
+			(out[text].refs as Array).append(ref)
 
 
 ## The gettext template for `strings` (extract()), sorted by msgid.

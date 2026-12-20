@@ -13,8 +13,9 @@ extends Node3D
 ## the real count whatever is shown.
 ##
 ## Also here: the grid plane building on air uses (CreatorGrid), the ghost
-## cube and shape preview with handles (CreatorGhost), and Walk here's
-## colliders (make_colliders).
+## cube and shape preview with handles (CreatorGhost), the pieces' previews
+## and markers (CreatorMarkers, M23-C) and Walk here's colliders
+## (make_colliders).
 
 signal meshed
 
@@ -62,6 +63,7 @@ class Results:
 var world: WebspaceVoxelWorld
 var grid: CreatorGrid
 var ghost: CreatorGhost
+var markers: CreatorMarkers
 ## Materials for solid, glow and water cubes.
 var materials: Array[Material] = []
 ## The camera tiers follow (the editor's; Walk here's while walking).
@@ -89,6 +91,8 @@ func _init() -> void:
 	add_child(grid)
 	ghost = CreatorGhost.new()
 	add_child(ghost)
+	markers = CreatorMarkers.new()
+	add_child(markers)
 
 
 ## Shows `w`: every brick of every layer is queued for meshing.
@@ -153,6 +157,7 @@ func clear() -> void:
 	_queue.clear()
 	_urgent.clear()
 	remove_colliders()
+	markers.clear()
 	world = null
 
 

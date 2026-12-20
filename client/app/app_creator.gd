@@ -134,6 +134,8 @@ func walk(at: Vector3, yaw: float) -> void:
 		if model.layers()[i].collide:
 			solid.append(i)
 	stage.make_colliders(solid)
+	stage.markers.show_markers(false)  # the pieces' previews stay, their markers go
+	stage.ghost.hide_all()
 	stage.camera = null  # the tiers follow whichever camera is current
 	walking = true
 	model.walking = true
@@ -163,6 +165,7 @@ func end_walk() -> void:
 	avatar.visible = false
 	avatar.process_mode = Node.PROCESS_MODE_DISABLED
 	stage.remove_colliders()
+	stage.markers.show_markers(true)
 	stage.camera = cam.camera
 	cam.make_current()
 	var screen := Router.screen(ROUTE)

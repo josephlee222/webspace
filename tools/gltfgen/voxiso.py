@@ -147,6 +147,60 @@ def png_rgba(img: np.ndarray) -> bytes:
             + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b""))
 
 
+def png_pixels(data: bytes) -> tuple[int, int, bytes] | None:
+    """(width, height, RGBA bytes) of an 8-bit RGBA PNG without interlacing,
+    any row filters (what png_rgba and wsd write), or None for anything
+    else. wsd's builder draws the same pixels into other PNG bytes."""
+    import struct
+    import zlib
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        return None
+    pos, idat, head = 8, [], None
+    while pos + 8 <= len(data):
+        n, tag = struct.unpack_from(">I4s", data, pos)
+        body = data[pos + 8:pos + 8 + n]
+        if tag == b"IHDR":
+            head = struct.unpack(">IIBBBBB", body)
+        elif tag == b"IDAT":
+            idat.append(body)
+        pos += 12 + n
+    if head is None or head[2:] != (8, 6, 0, 0, 0):
+        return None
+    w, h = head[0], head[1]
+    try:
+        raw = zlib.decompress(b"".join(idat))
+    except zlib.error:
+        return None
+    stride = w * 4
+    if len(raw) != h * (stride + 1):
+        return None
+    out, prev = bytearray(), bytearray(stride)
+    for y in range(h):
+        kind, row = raw[y * (stride + 1)], bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        for i in range(stride):
+            a = row[i - 4] if i >= 4 else 0
+            b, c = prev[i], (prev[i - 4] if i >= 4 else 0)
+            if kind == 1:
+                row[i] = (row[i] + a) & 255
+            elif kind == 2:
+                row[i] = (row[i] + b) & 255
+            elif kind == 3:
+                row[i] = (row[i] + (a + b) // 2) & 255
+            elif kind == 4:
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                row[i] = (row[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+            elif kind != 0:
+                return None
+        out += row
+        prev = row
+    return w, h, bytes(out)
+
+
+def same_picture(a: bytes, b: bytes) -> bool:
+    """Whether two PNGs hold the same pixels (byte-equal ones always do)."""
+    return a == b or (png_pixels(a) or 0) == (png_pixels(b) or 1)
+
+
 def thumbnail(data: bytes, colours=None, size: int = THUMB_SIZE, turn: int = 0) -> bytes:
     """A .vox file's isometric picture as a PNG. `colours` replaces the
     file's palette (a canvas palette, "#rrggbb" for colours 1, 2, ...).
@@ -176,7 +230,7 @@ def thumbnails(folder: Path, size: int = THUMB_SIZE, check: bool = False) -> lis
     for vox in sorted(src.glob("*.vox")) if src.is_dir() else []:
         want[out_dir / (vox.stem + ".png")] = thumbnail(vox.read_bytes(), size=size)
     stale = [p for p in sorted(out_dir.glob("*.png")) if p not in want] if out_dir.is_dir() else []
-    changed = [p for p, png in want.items() if not p.exists() or p.read_bytes() != png] + stale
+    changed = [p for p, png in want.items() if not p.exists() or not same_picture(p.read_bytes(), png)] + stale
     if not check:
         if want:
             out_dir.mkdir(parents=True, exist_ok=True)

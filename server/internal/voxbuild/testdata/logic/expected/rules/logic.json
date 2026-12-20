@@ -1,0 +1,171 @@
+{
+  "format": "webspace-logic/1",
+  "things": {
+    "floor": {
+      "nodes": [
+        "world"
+      ],
+      "visible": true
+    }
+  },
+  "zones": {
+    "yard": {
+      "box": [
+        [
+          -8.0,
+          0.0,
+          -8.0
+        ],
+        [
+          8.0,
+          3.0,
+          8.0
+        ]
+      ]
+    }
+  },
+  "interactables": {
+    "bell": {
+      "at": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "range": 2.0,
+      "prompt": "Ring \u2713",
+      "nodes": [
+        "bell_node"
+      ]
+    },
+    "gate": {
+      "at": [
+        -3.0,
+        1.0,
+        0.0
+      ]
+    }
+  },
+  "npcs": {
+    "ada": {
+      "name": "Ada",
+      "avatar": "builtin:ada",
+      "at": [
+        -4.0,
+        0.5,
+        4.0
+      ],
+      "yaw": 90.0,
+      "speed": 1.0,
+      "range": 3.0,
+      "notice": 5.0,
+      "prompt": "Talk",
+      "look_at_players": true
+    },
+    "hen": {
+      "model": "npcs/hen.glb",
+      "at": [
+        4.25,
+        0.5,
+        -4.0
+      ],
+      "visible": false
+    }
+  },
+  "sets": {
+    "plots": {
+      "grid": {
+        "at": [
+          -6.0,
+          0.5,
+          -6.0
+        ],
+        "columns": 3,
+        "rows": 2,
+        "step": [
+          1.5,
+          1.5
+        ]
+      },
+      "models": {
+        "bare": "sets/plots/bare.glb",
+        "leafy": "sets/plots/leafy.glb"
+      },
+      "initial": "bare",
+      "prompts": {
+        "bare": "Plant"
+      }
+    },
+    "beds": {
+      "positions": [
+        [
+          5.0,
+          0.5,
+          -6.0
+        ],
+        [
+          6.0,
+          0.5,
+          -6.0
+        ]
+      ],
+      "models": {
+        "bare": "sets/beds/bare.glb"
+      },
+      "range": 2.5
+    }
+  },
+  "hud": [
+    {
+      "icon": "star",
+      "label": "Stars",
+      "value": "me.stars"
+    }
+  ],
+  "min_app": "0.4.0",
+  "palettes": {
+    "warm": [
+      "#c83c3c",
+      "#f0c850",
+      "#3c78dc"
+    ]
+  },
+  "canvases": {
+    "bench": {
+      "at": [
+        -1.0,
+        0.5,
+        2.0
+      ],
+      "size": [
+        4,
+        3,
+        4
+      ],
+      "voxel": 0.25,
+      "yaw": 90.0,
+      "palette": "warm",
+      "builders": "everyone",
+      "prompt": "Build",
+      "range": 3,
+      "initial": "canvases/start.vox"
+    },
+    "wall": {
+      "at": [
+        2.0,
+        0.5,
+        2.0
+      ],
+      "size": [
+        4,
+        2,
+        1
+      ],
+      "voxel": 0.5,
+      "palette": [
+        "#ffffff",
+        "#000000"
+      ]
+    }
+  },
+  "nav": "logic/nav.json"
+}

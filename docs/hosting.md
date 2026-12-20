@@ -234,6 +234,30 @@ outlines ([logic.md](logic.md#canvases)). So a space can be served straight from
 without giving away a generator's secrets. `wsd validate DIR` lists the files
 it will not serve.
 
+## Building on the server
+
+wsd builds voxel space sources itself, so a server needs no Python or
+numpy to turn a `voxspace.json` and its `.vox` files into a space
+([voxel-spaces.md](voxel-spaces.md#building-with-wsd)):
+
+```sh
+wsd build /srv/sources/garden --out /srv/spaces/garden
+wsd build /srv/spaces/garden          # or build in place: the source folder is served as it is
+```
+
+Each build checks the source, keeps to the triangle and light budgets,
+writes the same files as `python tools/build.py space`, then checks the
+result like `wsd validate` (exit 1 on any problem). In place, the author
+files stay in the folder and wsd never serves them (above). With `--out`,
+only what the space serves goes over. Builds take about a second for a
+plaza-sized space; the creator kit's publishing runs them one at a time.
+
+Big models and JSON (`.glb`, `.gltf`, `.vrm`, `.bin`, `.json` over 1 KiB)
+go out gzipped to clients that ask for it (`Accept-Encoding: gzip`), when
+that saves at least a tenth. Each file is compressed once per version and
+kept in memory (256 MiB at most, least recently used out). A request with
+`Range` (a resumed download) gets the file as it is.
+
 ## Shared links
 
 A space's address opened in a web browser (`https://example.com/plaza`)

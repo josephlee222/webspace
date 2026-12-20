@@ -3,6 +3,7 @@ package voxbuild
 import (
 	"bytes"
 	"encoding/json"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -16,25 +17,36 @@ import (
 // with the kit's builds, its colour table and its check messages.
 
 func TestFixturesBuildLikeTheKit(t *testing.T) {
-	for _, name := range []string{"neon", "open"} {
+	for _, name := range []string{"neon", "open", "logic"} {
 		t.Run(name, func(t *testing.T) {
 			dir := filepath.Join("testdata", name)
-			want, err := os.ReadFile(filepath.Join(dir, "expected.glb"))
-			if err != nil {
-				t.Fatal(err)
-			}
+			expected := filepath.Join(dir, "expected")
 			sp, err := Build(dir)
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, err := sp.SceneGLB()
+			out := filepath.Join(t.TempDir(), name)
+			if err := sp.CopySource(out); err != nil {
+				t.Fatal(err)
+			}
+			res, err := sp.Write(out, false)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !bytes.Equal(got, want) {
-				t.Fatalf("scene.glb differs from the kit's (%d vs %d bytes): %s", len(got), len(want),
-					firstDifference(got, want))
+			wrote := map[string]bool{}
+			for _, rel := range res.Wrote {
+				wrote[rel] = true
+				compareOutput(t, expected, out, rel)
 			}
+			_ = filepath.WalkDir(expected, func(p string, d fs.DirEntry, err error) error {
+				if err == nil && !d.IsDir() && !strings.Contains(d.Name(), ".wsd.") {
+					rel, _ := filepath.Rel(expected, p)
+					if !wrote[filepath.ToSlash(rel)] {
+						t.Errorf("the kit wrote %s; wsd did not", filepath.ToSlash(rel))
+					}
+				}
+				return nil
+			})
 		})
 	}
 }
@@ -217,5 +229,90 @@ func TestAutoBoxesCoverEveryCellOnce(t *testing.T) {
 		if (covered[i] == 1) != want[i] || covered[i] > 1 {
 			t.Fatalf("cell %d covered %d times, filled %v", i, covered[i], want[i])
 		}
+	}
+}
+
+func TestWriteKeepsToTheBudgets(t *testing.T) {
+	light := func(name string, shadow bool) *pyjson.Object {
+		return pyjson.NewObject("name", name, "type", "spot", "position", floats(12.5, 1, 22), "range", pyjson.Float(8),
+			"shadow", shadow)
+	}
+	cases := []struct {
+		name, want string
+		edit       func(doc *pyjson.Object)
+	}{
+		{"triangles", "open: 92 triangles, outside the 1-50 budget", func(doc *pyjson.Object) {
+			doc.Set("budget", pyjson.NewObject("triangles", pyjson.Float(50.9)))
+		}},
+		{"lights on a mesh", "is reached by 9 spot lights (at most 8", func(doc *pyjson.Object) {
+			var ls []any
+			for i := range 9 {
+				ls = append(ls, light("l"+strconv.Itoa(i), false))
+			}
+			doc.Set("lights", ls)
+		}},
+		{"shadows", "open: 3 lights cast shadows (a, b, c); at most 2", func(doc *pyjson.Object) {
+			doc.Set("lights", []any{light("a", true), light("b", true), light("c", true)})
+		}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := copySource(t, filepath.Join("testdata", "open"), "open")
+			editSource(t, dir, c.edit)
+			sp, err := Build(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := sp.Write(dir, false); err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Fatalf("err = %v, want %q", err, c.want)
+			}
+			if _, err := os.Stat(filepath.Join(dir, "scene.glb")); err == nil {
+				t.Error("a build over budget wrote scene.glb")
+			}
+		})
+	}
+}
+
+func TestThumbnailsFollowTheBlueprints(t *testing.T) {
+	dir := t.TempDir()
+	hut, err := os.ReadFile(filepath.Join("testdata", "logic", "blueprints", "hut.vox"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "blueprints"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "blueprints", "hut.vox"), hut, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := Thumbnails(dir); err != nil || strings.Join(got, ",") != "blueprints/thumbs/hut.png" {
+		t.Fatalf("first run = %v, %v", got, err)
+	}
+	if got, _ := Thumbnails(dir); len(got) != 0 {
+		t.Errorf("an up-to-date picture was written again: %v", got)
+	}
+	kit, _ := os.ReadFile(filepath.Join("testdata", "logic", "expected", "blueprints", "thumbs", "hut.png"))
+	_ = os.WriteFile(filepath.Join(dir, "blueprints", "thumbs", "hut.png"), kit, 0o644)
+	if got, _ := Thumbnails(dir); len(got) != 0 {
+		t.Errorf("the kit's picture (same pixels, other bytes) was written again: %v", got)
+	}
+	_ = os.Remove(filepath.Join(dir, "blueprints", "hut.vox"))
+	if got, _ := Thumbnails(dir); strings.Join(got, ",") != "blueprints/thumbs/hut.png" {
+		t.Errorf("a gone blueprint's picture stayed: %v", got)
+	}
+	if got, err := Thumbnails(t.TempDir()); err != nil || len(got) != 0 {
+		t.Errorf("no blueprints folder = %v, %v", got, err)
+	}
+}
+
+func TestEmptyNavIsTheKitsText(t *testing.T) {
+	// navgen.dumps({"points": [], "links": []})
+	want := "{\n  \"points\": [\n    \n  ],\n  \"links\": [\n    \n  ]\n}\n"
+	if got := string((&NavGraph{}).Text()); got != want {
+		t.Errorf("got %q", got)
+	}
+	g, err := NewScene("x").navGenerate(nil)
+	if err != nil || len(g.Points) != 0 {
+		t.Errorf("no colliders = %v, %v", g, err)
 	}
 }

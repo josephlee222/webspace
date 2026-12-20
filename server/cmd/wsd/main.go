@@ -4,6 +4,7 @@
 //	wsd serve --config /etc/wsd.toml
 //	wsd serve --dir ./spaces --listen :8080
 //	wsd validate samples/plaza
+//	wsd build samples/starter
 //	wsd logic test samples/quiz samples/quiz/tests/full_game.json
 //	wsd version
 package main
@@ -67,6 +68,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return serve(args[1:], stderr)
 	case "validate":
 		return validate(args[1:], stdout, stderr)
+	case "build":
+		return buildCmd(args[1:], stdout, stderr)
 	case "logic":
 		return logicCmd(args[1:], stdout, stderr)
 	case "data":
@@ -96,6 +99,14 @@ func usage(w io.Writer) {
                                            extensions, content budgets and logic;
                                            --saved also says what the rules do to
                                            the saved data in a store file
+  wsd build [--check] [--out DIR] SOURCE...
+                                           build voxel space sources (voxspace.json
+                                           and .vox files) into scene.glb,
+                                           space.json and logic files, then check
+                                           them like validate; --out builds into
+                                           another folder with the files it serves;
+                                           --check fails when committed space.json
+                                           or logic files are out of date
   wsd logic test DIR SCRIPT.json           play a script of fake players against
                                            the space's rules and print the state
                                            after each step (exit 1 on a failed
@@ -458,28 +469,36 @@ func validate(args []string, stdout, stderr io.Writer) int {
 	}
 	code := 0
 	for _, dir := range args {
-		rep, err := space.Validate(dir)
-		if err != nil {
-			fmt.Fprintf(stderr, "FAIL %s: %v\n", dir, err)
+		if !validateOne(dir, stdout, stderr) {
 			code = 1
 			continue
 		}
-		if !rep.OK() {
-			fmt.Fprintf(stderr, "FAIL %s\n", dir)
-			for _, p := range rep.Problems {
-				fmt.Fprintf(stderr, "  - %s\n", p)
-			}
-			printBudgets(stderr, rep)
-			code = 1
-			continue
-		}
-		fmt.Fprintf(stdout, "ok   %s: %q, scene %d bytes\n", dir, rep.Manifest.Title, rep.SceneBytes)
-		printBudgets(stdout, rep)
 		if st != nil && !checkSaved(st, dir, *as, stdout, stderr) {
 			code = 1
 		}
 	}
 	return code
+}
+
+// validateOne checks one space folder and prints the result (wsd validate,
+// and wsd build after building).
+func validateOne(dir string, stdout, stderr io.Writer) bool {
+	rep, err := space.Validate(dir)
+	if err != nil {
+		fmt.Fprintf(stderr, "FAIL %s: %v\n", dir, err)
+		return false
+	}
+	if !rep.OK() {
+		fmt.Fprintf(stderr, "FAIL %s\n", dir)
+		for _, p := range rep.Problems {
+			fmt.Fprintf(stderr, "  - %s\n", p)
+		}
+		printBudgets(stderr, rep)
+		return false
+	}
+	fmt.Fprintf(stdout, "ok   %s: %q, scene %d bytes\n", dir, rep.Manifest.Title, rep.SceneBytes)
+	printBudgets(stdout, rep)
+	return true
 }
 
 // checkSaved prints what a space's rules will do to its saved data.

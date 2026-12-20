@@ -161,6 +161,9 @@ func Build(dir string) (*Space, error) {
 			yaw: num(getOr(o, "yaw", pyjson.Float(0))), pitch: num(getOr(o, "pitch", pyjson.Float(0))),
 			size: floats(pyjson.RF(w), pyjson.RF(h))})
 	}
+	if err := sp.addLogic(doc); err != nil {
+		return nil, err
+	}
 	for _, x := range list(doc, "canvases") {
 		o := x.(*pyjson.Object)
 		if ini, ok := get(o, "initial").(string); ok && ini != "" {

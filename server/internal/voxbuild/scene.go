@@ -92,6 +92,7 @@ type Scene struct {
 	anims          *animTable
 	glowLights     bool
 	meshedAll      bool
+	sceneLogic
 }
 
 // NewScene makes an empty scene named name (the source folder's name).

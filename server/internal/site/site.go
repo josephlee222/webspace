@@ -27,7 +27,6 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
-	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -569,19 +568,5 @@ func writeJSON(w http.ResponseWriter, r *http.Request, body []byte, etag string)
 	_, _ = w.Write(body)
 }
 
-func acceptsGzip(ae string) bool {
-	for _, part := range strings.Split(ae, ",") {
-		f := strings.Fields(strings.ReplaceAll(part, ";", " "))
-		if len(f) == 0 || !strings.EqualFold(f[0], "gzip") {
-			continue
-		}
-		for _, p := range f[1:] {
-			if v, ok := strings.CutPrefix(p, "q="); ok {
-				q, err := strconv.ParseFloat(v, 64)
-				return err == nil && q > 0
-			}
-		}
-		return true
-	}
-	return false
-}
+// acceptsGzip reports whether an Accept-Encoding header allows gzip.
+var acceptsGzip = static.AcceptsGzip

@@ -134,7 +134,7 @@ A layer file is a MagicaVoxel `.vox` (version 150 or 200). Models are placed by 
 
 File cube (X, Y, Z) is the space cube whose low corner is `origin + voxel * (X, Z, -Y - 1)`: the editor's Z is up, and its Y points away from the viewer, which is north (-Z) in the space. So the editor's front view looks north, as a person who just arrived does.
 
-The build is deterministic: the same source gives the same `scene.glb` on every OS, so `space.json` can carry its hash, and `python tools/build.py space DIR --check` fails when the committed `space.json` is stale. Loading and saving `voxspace.json` (`voxspace.load` / `voxspace.save`) rewrites it byte for byte, so an editor can round-trip it.
+The build is deterministic: the same source gives the same `scene.glb` on every OS, so `space.json` can carry its hash, and `python tools/build.py space DIR --check` (or `wsd build --check DIR`) fails when the committed `space.json` is stale. Loading and saving `voxspace.json` (`voxspace.load` / `voxspace.save`) rewrites it byte for byte, so an editor can round-trip it.
 
 ## The voxel kit (generators)
 
@@ -152,12 +152,22 @@ The build is deterministic: the same source gives the same `scene.glb` on every 
 
 ## Building with wsd
 
-wsd has its own copy of the build, in Go (`server/internal/voxbuild`, 0.4.0), so a server can build a source without Python: the creator kit uploads sources and wsd builds them. It writes the same `scene.glb` as the kit, byte for byte, and checks a source with the same messages. What it reads and writes today: layers (with neon spill, animations and holograms), props, authored and glow lights, colliders (by hand and from voxels), edge walls, spawns, portals and panes. The rest of a build (`logic.json`, set models, NPC walking graphs, `space.json`) and the `wsd build` command follow in the next bundle.
+wsd has its own copy of the build, in Go (`server/internal/voxbuild`, 0.4.0), so a server can build a source without Python (the creator kit uploads sources and wsd builds them):
 
-Both copies must stay equal, so a change to the kit's build (`voxmesh.py`, `spacegen.py`'s writer, `neon.py`, `lights.py`, `voxspace.py`) changes `voxbuild` in the same pull request:
+```sh
+wsd build spaces/garden                  # scene.glb, space.json, logic files, then checks them like wsd validate
+wsd build --check samples/starter        # fails when the committed space.json or logic files are stale
+wsd build --out /srv/spaces/garden spaces/garden   # build into another folder, with the files the space serves
+```
 
-- `python tools/build.py parity` builds every sample with the kit and with wsd and compares the bytes (CI runs it on x64 and arm64). It also refuses fused multiply-adds in the Go code: in Go, a product that is then added must be rounded first (`float64(a*b) + c`), as Python does, or arm64 rounds once where Python rounds twice.
-- `python3 tools/gltfgen/parity_fixtures.py` rewrites the small fixtures the Go tests read (Python's float and JSON formatting, its colour table and check messages, and two tricky sources with the kit's builds); `build.py test py` fails when they are stale.
+`python tools/build.py space DIR` runs `wsd build` when Go is installed (`--builder python` runs the kit instead; `--builder wsd` insists on wsd). The two write the same files byte for byte: `scene.glb`, `space.json`, `logic.json`, `logic/nav.json` (with `"nav": "auto"`), the set models and `views.json`, and the same blueprint pictures (wsd's PNG bytes differ, so the kit compares pictures by their pixels). wsd checks a source with the same messages as the kit. It builds the plaza in under a second.
+
+`--out` copies what the space serves or the server reads (panes, sounds, rules, avatars, blueprints, canvas starts) and leaves the sources behind (`voxspace.json`, the layer, prop and set `.vox` files, scripts, READMEs). It builds into an empty folder or over an earlier build, never into a folder of other files.
+
+Both copies must stay equal, so a change to the kit's build (`voxmesh.py`, `spacegen.py`'s writer, `neon.py`, `lights.py`, `navgen.py`, `voxiso.py`, `voxspace.py`) changes `voxbuild` in the same pull request:
+
+- `python tools/build.py parity` builds every sample with the kit and with wsd and compares every file (CI runs it on x64 and arm64). It also refuses fused multiply-adds in the Go code: in Go, a product that is then added must be rounded first (`float64(a*b) + c`), as Python does, or arm64 rounds once where Python rounds twice. Go also works out constant expressions exactly (`1 - 2*0.06`), where Python rounds each step: compute such values from variables.
+- `python3 tools/gltfgen/parity_fixtures.py` rewrites the small fixtures the Go tests read (Python's float and JSON formatting, its colour table and check messages, and three tricky sources with everything the kit builds from them); `build.py test py` fails when they are stale.
 - Numbers keep Python's kinds: a whole number in `voxspace.json` stays whole in the file the kit writes (`server/internal/pyjson`).
 
 ## See also

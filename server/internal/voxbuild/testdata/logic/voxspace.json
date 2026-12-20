@@ -1,0 +1,224 @@
+{
+  "format": "webspace-voxspace",
+  "version": 9,
+  "manifest": {
+    "description": "Logic",
+    "title": "Logic fixture",
+    "logic": "rules/logic.json",
+    "min_app": "0.4.0"
+  },
+  "budget": {
+    "triangles": 9000.7
+  },
+  "layers": [
+    {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.5,
+      "bounds": {
+        "lo": [-8.0, 0.0, -8.0],
+        "hi": [8.0, 3.0, 8.0]
+      }
+    }
+  ],
+  "spawns": [
+    {
+      "name": "start",
+      "position": [0, 0.5, 6]
+    }
+  ],
+  "views": [
+    {
+      "name": "start",
+      "eye": [0, 2, 7],
+      "target": [0, 1, 0],
+      "fov": 50
+    },
+    {
+      "name": "top",
+      "eye": [0.5, 12, 0.25],
+      "target": [0, 0, 0]
+    }
+  ],
+  "zones": [
+    {
+      "name": "yard",
+      "box": {
+        "lo": [-8, 0, -8],
+        "hi": [8, 3, 8]
+      }
+    }
+  ],
+  "interactables": [
+    {
+      "name": "bell",
+      "position": [1, 1, 1],
+      "range": 2,
+      "prompt": "Ring ✓",
+      "nodes": [
+        "bell_node"
+      ]
+    },
+    {
+      "name": "gate",
+      "position": [-3, 1, 0]
+    }
+  ],
+  "logic": {
+    "things": {
+      "floor": {
+        "nodes": [
+          "world"
+        ],
+        "visible": true
+      }
+    },
+    "hud": [
+      {
+        "icon": "star",
+        "label": "Stars",
+        "value": "me.stars"
+      }
+    ],
+    "palettes": {
+      "warm": [
+        "#c83c3c",
+        "#f0c850",
+        "#3c78dc"
+      ]
+    },
+    "min_app": "0.4.0",
+    "sounds": {}
+  },
+  "npcs": [
+    {
+      "name": "ada",
+      "position": [-4, 0.5, 4],
+      "yaw": 90,
+      "title": "Ada",
+      "avatar": "builtin:ada",
+      "speed": 1,
+      "range": 3,
+      "notice": 5,
+      "prompt": "Talk",
+      "look_at_players": true
+    },
+    {
+      "name": "hen",
+      "position": [4.25, 0.5, -4],
+      "model": "npcs/hen.glb",
+      "visible": false
+    }
+  ],
+  "nav": "auto",
+  "sets": [
+    {
+      "name": "plots",
+      "models": [
+        {
+          "name": "bare",
+          "file": "sets/plots/bare.vox",
+          "voxel": 0.25,
+          "bounds": {
+            "lo": [-0.5, 0.0, -0.5],
+            "hi": [0.5, 0.5, 0.5]
+          },
+          "materials": {
+            "glow": [
+              {
+                "index": 3,
+                "light": {
+                  "range": 3
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "leafy",
+          "file": "sets/plots/leafy.vox",
+          "voxel": 0.25,
+          "bounds": {
+            "lo": [-0.5, 0.0, -0.5],
+            "hi": [0.5, 0.75, 0.5]
+          },
+          "materials": {
+            "glow": [
+              {
+                "index": 3,
+                "light": {
+                  "range": 3
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "grid": {
+        "at": [-6, 0.5, -6],
+        "columns": 3,
+        "rows": 2,
+        "step": [1.5, 1.5]
+      },
+      "initial": "bare",
+      "prompts": {
+        "bare": "Plant"
+      },
+      "labels": [],
+      "yaw": 0
+    },
+    {
+      "name": "beds",
+      "models": [
+        {
+          "name": "bare",
+          "file": "sets/plots/bare.vox",
+          "voxel": 0.25,
+          "bounds": {
+            "lo": [-0.5, 0.0, -0.5],
+            "hi": [0.5, 0.5, 0.5]
+          },
+          "materials": {
+            "glow": [
+              {
+                "index": 3,
+                "light": {
+                  "range": 3
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "positions": [
+        [5, 0.5, -6],
+        [6, 0.5, -6]
+      ],
+      "range": 2.5
+    }
+  ],
+  "canvases": [
+    {
+      "name": "bench",
+      "position": [-1, 0.5, 2],
+      "size": [4, 3, 4],
+      "voxel": 0.25,
+      "palette": "warm",
+      "yaw": 90,
+      "builders": "everyone",
+      "prompt": "Build",
+      "range": 3,
+      "initial": "canvases/start.vox"
+    },
+    {
+      "name": "wall",
+      "position": [2, 0.5, 2],
+      "size": [4, 2, 1],
+      "voxel": 0.5,
+      "palette": [
+        "#ffffff",
+        "#000000"
+      ]
+    }
+  ]
+}

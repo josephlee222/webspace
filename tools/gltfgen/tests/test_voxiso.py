@@ -102,6 +102,31 @@ class FileTest(unittest.TestCase):
         self.assertNotEqual(png, voxiso.thumbnail(as_file(hut(6, 5, 6)), ["#00ff00"] * 6, size=96),
                             "a canvas palette replaces the file's")
 
+    def test_filtered_pngs_read_as_the_same_pixels(self):
+        img = voxiso.render(hut(6, 5, 6), [RED, BLUE, RED, BLUE, RED, BLUE], 48)
+        h, w = img.shape[:2]
+        rows, prev = [], np.zeros(w * 4, np.int64)
+        for y in range(h):  # each row filter in turn, as other encoders (wsd's) choose them
+            cur, kind = img[y].reshape(-1).astype(np.int64), y % 5
+            left = np.concatenate([np.zeros(4, np.int64), cur[:-4]])
+            up_left = np.concatenate([np.zeros(4, np.int64), prev[:-4]])
+            if kind == 4:
+                pa, pb, pc = abs(prev - up_left), abs(left - up_left), abs(left + prev - 2 * up_left)
+                pred = np.where((pa <= pb) & (pa <= pc), left, np.where(pb <= pc, prev, up_left))
+            else:
+                pred = [0, left, prev, (left + prev) // 2][kind]
+            rows.append(bytes([kind]) + ((cur - pred) & 255).astype(np.uint8).tobytes())
+            prev = cur
+        plain = voxiso.png_rgba(img)
+        body = zlib.compress(b"".join(rows), 9)
+        filtered = (plain[:33] + struct.pack(">I", len(body)) + b"IDAT" + body
+                    + struct.pack(">I", zlib.crc32(b"IDAT" + body) & 0xFFFFFFFF) + plain[-12:])
+        self.assertNotEqual(filtered, plain)
+        self.assertEqual(voxiso.png_pixels(filtered), (w, h, img.tobytes()))
+        self.assertTrue(voxiso.same_picture(filtered, plain))
+        self.assertFalse(voxiso.same_picture(filtered, voxiso.png_rgba(img[::-1].copy())))
+        self.assertIsNone(voxiso.png_pixels(b"not a png"))
+
     def test_a_space_folder_gets_a_picture_for_each_blueprint(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)

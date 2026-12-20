@@ -90,8 +90,12 @@ func consume_zoom() -> float:
 	return z
 
 
-## True once per jump press, within the jump buffer.
+## True once per jump press, within the jump buffer; never while
+## suspended (a gamepad A while typing, or placing a block in the build view).
 func consume_jump() -> bool:
+	if suspended:
+		_jump_until_msec = 0
+		return false
 	if Time.get_ticks_msec() <= _jump_until_msec:
 		_jump_until_msec = 0
 		return true

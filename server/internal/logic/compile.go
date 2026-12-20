@@ -173,6 +173,7 @@ func Load(fsys fs.FS, publicPath string) (*Program, []string) {
 	if rules != nil {
 		p.compileRules(fsys, rules, ps)
 	}
+	p.checkHudTimers(publicPath, ps)
 	if len(ps.list) > 0 {
 		return nil, ps.list
 	}

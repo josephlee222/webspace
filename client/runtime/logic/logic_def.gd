@@ -31,7 +31,10 @@ const MAX_SETS := 16
 const MAX_SET_ITEMS := 256
 const MAX_SET_MODELS := 16
 const MAX_SET_LABEL := 40
-const MAX_HUD := 3
+## Chips a space may declare (0.4.0: 6); the app shows the first
+## MAX_HUD_SHOWN whose `if` holds.
+const MAX_HUD := 6
+const MAX_HUD_SHOWN := 3
 const MAX_HUD_LABEL := 24
 ## Build canvases (0.4.0 M20, server/internal/logic/canvas.go).
 const MAX_CANVASES := 32
@@ -73,7 +76,9 @@ var sets := {}
 var canvases := {}
 ## name -> PackedColorArray: palettes canvases share.
 var palettes := {}
-## HUD stat chips: [{icon: StringName, label: String, value: String (a binding)}].
+## HUD stat chips: [{icon: StringName, label: String, value: String (a
+## binding, or "" for a timer chip), timer: String (a timer's name, or ""),
+## when: String (a condition: a binding or "!" and one, or "" for always)}].
 var hud: Array[Dictionary] = []
 ## The oldest app the space works in ("" any); wsd turns older ones away.
 var min_app := ""
@@ -352,12 +357,16 @@ func _hud(v: Variant) -> Array[Dictionary]:
 		if out.size() >= MAX_HUD:
 			problems.append("hud: more than %d" % MAX_HUD)
 			break
-		var value := _text(e.get("value"), 64) if e is Dictionary else ""
-		var label := _text(e.get("label"), MAX_HUD_LABEL) if e is Dictionary else ""
-		if value.count(".") != 1 or label == "":
+		var d: Dictionary = e if e is Dictionary else {}
+		var value := _text(d.get("value"), 64)
+		var timer := _text(d.get("timer"), 32)
+		var when := _text(d.get("if"), 64)
+		var label := _text(d.get("label"), MAX_HUD_LABEL)
+		var bound := value.count(".") == 1 if timer == "" else value == ""
+		if not bound or label == "" or (when != "" and when.trim_prefix("!").count(".") != 1):
 			problems.append("hud[%d]: skipped" % out.size())
 			continue
-		out.append({icon = StringName(_text(e.get("icon"), 40)), label = label, value = value})
+		out.append({icon = StringName(_text(d.get("icon"), 40)), label = label, value = value, timer = timer, when = when})
 	return out
 
 

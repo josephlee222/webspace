@@ -71,6 +71,9 @@ inline constexpr double kMinPaneIconDp = 12, kMaxPaneIconDp = 128, kDefaultPaneI
 // {{input.<name>}}; it never leaves the app on its own.
 inline constexpr double kMinPaneStepper = 0, kMaxPaneStepper = 999;
 inline constexpr double kDefaultPaneStepperMin = 1, kDefaultPaneStepperMax = 9;
+// Rating (0.4.0): 3 to 5 stars; a press sends pane.button with the
+// rating's name and the stars ("1" to "5") as the value.
+inline constexpr double kMinPaneRating = 3, kMaxPaneRating = 5, kDefaultPaneRating = 5;
 
 enum class PaneError {
     None,
@@ -100,6 +103,7 @@ enum class PaneBlockKind {
     Icon,     // an icon from the app's set
     Each,     // its children once for each item of a list binding (v0.3 M18.5)
     Stepper,  // a number the visitor sets with - and +, read as {{input.name}} (v0.3.1)
+    Rating,   // 3 to 5 stars that press pane.button `name` with the stars (0.4.0)
 };
 
 const char* to_string(PaneBlockKind k);
@@ -110,14 +114,14 @@ struct PaneBlock {
     // path template. Countdown: the timer's name. Choices, Table, Progress:
     // the binding path of the list or number.
     std::string text;
-    // Button and Choices: the button name the room gets ("pane.button").
+    // Button, Choices and Rating: the button name the room gets ("pane.button").
     // Each: the item's name in its blocks' bindings ("item": {{item.x}}).
     // Stepper: its input's name ({{input.<name>}}).
     std::string name;
     // Button: the value template. Progress: the "of" binding path, or "".
     std::string value;
     // Choices: binding paths of the visitor's pick and the right answer
-    // (shown after reveal); "" when unused.
+    // (shown after reveal); "" when unused. Rating: the stars shown filled.
     std::string selected;
     std::string correct;
     // Slides: image paths. Table: the column keys.
@@ -129,7 +133,7 @@ struct PaneBlock {
     std::vector<PaneBlock> children;
     // Spacer: dp. Countdown: the timer's full length (seconds, for the
     // ring). Slides: seconds per image. Choices: columns. Icon: size in dp.
-    // Stepper: the number it starts at.
+    // Stepper: the number it starts at. Rating: how many stars.
     double number = 0;
     // Stepper: the lowest and highest number (whole, low <= number <= high).
     double low = 0;

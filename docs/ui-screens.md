@@ -134,6 +134,16 @@ every control takes taps over at least 48 dp (`Ui.touch_rect`, so a control draw
   and a monochrome layer for themed icons (Android 13+), drawn by
   `tools/icon/make_icons.py` into `client/icon/`.
 
+## Build view
+
+The build view (`client/screens/build/`, route `build`, layer HUD; 0.4.0 M20-D) opens from a canvas's Build prompt (`AppBuild`) and closes on Back, Esc, gamepad Start (B erases while building), leaving the space, or when the room stops letting the visitor build there. The players' guide is [building.md](building.md).
+
+- `BuildModel` (a `ScreenModel`) owns the camera (`CameraRig.orbit()` round the canvas, `follow_avatar()` back), the tool (Place, Erase, Pick), mirror, the colour, undo and redo (`BuildHistory`, 64 steps; a painted line is one step) and sends edits in batches of at most 64 every 0.1 s. Walking input is suspended while it is open (`MoveInput.suspended`), so pad A places instead of jumping.
+- `BuildScreen` draws Back and the canvas's name where the walking bar's row was (`UiStack.bar_row`, round 40 dp discs on phones), so the space's stat chips stay just under it; the walking bar, chat lines, thumb cluster and Interact pill step aside (`HudController.set_building`).
+- Three shapes from named sizes: a phone held sideways has the tools in two columns on the right and 10 colours along the bottom; upright, one row of six tools over 7 colours; desktops a column of tools on the right, 10 numbered colours and the keys card (`BuildKeys`, built from the live bindings). `⋯` in the colour bar opens every colour in a `PaletteSheet`.
+- `BuildGestures` sorts input: touch drag turns, hold 280 ms then drag paints, two fingers pinch (zoom) and pan; mouse left places (left-drag paints), right erases, Alt+click picks, middle-drag turns, Shift+middle-drag pans, wheel zooms. A gamepad moves a cursor with the left stick.
+- Screen states: `space-build` (phone sideways, desktop), `space-build-upright` and `space-pane-rating` (`client/tests/screens/build_fixtures.gd`).
+
 ## Settings
 
 Settings is a screen (`client/screens/settings/`, route `settings`) drawn

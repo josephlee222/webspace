@@ -80,6 +80,9 @@ const STATES := {
 	"space-farm-field": [&"space_farm_field", PHONE_SPACE, true],
 	"space-farm-mabel": [&"space_farm_mabel", PHONE_SPACE, true],
 	"space-farm-sell-empty": [&"space_farm_sell_empty", PHONE_SPACE, true],
+	"space-build": [&"space_build", PHONE_SPACE, true],
+	"space-build-upright": [&"space_build", PHONE, false],
+	"space-pane-rating": [&"space_pane_rating", PHONE_SPACE, true],
 	"avatar-import-done": [&"avatar_import_done", PHONE, true],
 	"avatar-import-refused": [&"avatar_import_refused", PHONE, true],
 }
@@ -230,7 +233,10 @@ func build(state: String) -> Node:
 	if has_method(builder):
 		return await call(builder)
 	var games := GameFixtures.new(self)  # held by this call until it returns
-	var main: Node = await games.call(builder)
+	if games.has_method(builder):
+		return await games.call(builder)
+	var builds := BuildFixtures.new(self)
+	var main: Node = await builds.call(builder)
 	return main
 
 

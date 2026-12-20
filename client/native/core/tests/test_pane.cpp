@@ -330,7 +330,7 @@ TEST_CASE("pane document: item names only bind inside their each", "[pane]") {
     CHECK(has_problem(r, "blocks[1].text: {{item.name}} is not"));
     CHECK(has_problem(r, "blocks[2].if must be a binding"));
     CHECK(r.document->blocks[2].when.empty());
-    CHECK(has_problem(r, "blocks[3].enabled is for buttons and choices"));
+    CHECK(has_problem(r, "blocks[3].enabled is for buttons, choices and ratings"));
     CHECK(has_problem(r, "blocks[4].as must not be data, vars, state, me or input"));
     CHECK(has_problem(r, "blocks[5].each must be a binding"));
     const std::vector<std::string> locals{"seed"};
@@ -338,4 +338,25 @@ TEST_CASE("pane document: item names only bind inside their each", "[pane]") {
     CHECK(is_pane_binding("seed.price", locals));
     CHECK_FALSE(is_pane_binding("seed.a.b", locals));
     CHECK_FALSE(is_pane_binding("item.price", locals));
+}
+
+TEST_CASE("pane document: a rating is 3 to 5 stars that press a pane button", "[pane]") {
+    const auto r = parse(doc(R"(
+        {"rating": "vote", "of": 4, "selected": "me.my_vote", "enabled": "!me.voted"},
+        {"rating": "stars"},
+        {"rating": "many", "of": 9},
+        {"rating": "bad name"})"));
+    REQUIRE(r.ok());
+    const PaneDocument& d = *r.document;
+    REQUIRE(d.blocks.size() == 3);  // the bad name is dropped
+    CHECK(d.blocks[0].kind == PaneBlockKind::Rating);
+    CHECK(d.blocks[0].name == "vote");
+    CHECK(d.blocks[0].number == 4);
+    CHECK(d.blocks[0].selected == "me.my_vote");
+    CHECK(d.blocks[0].enabled == "!me.voted");
+    CHECK(d.blocks[1].number == kDefaultPaneRating);
+    CHECK(has_problem(r, "blocks[2].of must be from 3 to 5"));
+    CHECK(d.blocks[2].number == kMaxPaneRating);
+    CHECK(has_problem(r, "blocks[3].rating must be a name"));
+    CHECK(std::string(to_string(PaneBlockKind::Rating)) == "rating");
 }

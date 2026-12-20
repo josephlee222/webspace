@@ -145,6 +145,9 @@
           },
           {
             "$ref": "#/$defs/stepper"
+          },
+          {
+            "$ref": "#/$defs/rating"
           }
         ]
       }
@@ -858,6 +861,54 @@
         }
       },
       "description": "A whole number the visitor sets with - and + (v0.3.1), from min to max; it stays in the app until a button sends it, e.g. \"value\": \"{{input.amount}}\". Apps before 0.3.1 skip it."
+    },
+    "rating": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rating"
+      ],
+      "properties": {
+        "rating": {
+          "$ref": "#/$defs/name",
+          "description": "The button name a press sends with pane.button; event.value is the stars picked, \"1\" to \"5\"."
+        },
+        "of": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 5,
+          "default": 5,
+          "description": "How many stars."
+        },
+        "selected": {
+          "$ref": "#/$defs/binding",
+          "description": "The stars to show filled (a number), e.g. me.my_vote."
+        },
+        "enabled": {
+          "$ref": "#/$defs/condition",
+          "description": "Can be pressed only when this is true (default always)."
+        },
+        "pad": {
+          "$ref": "#/$defs/pad"
+        },
+        "align": {
+          "$ref": "#/$defs/align"
+        },
+        "width": {
+          "$ref": "#/$defs/width"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
+        },
+        "if": {
+          "$ref": "#/$defs/condition",
+          "description": "Show the block only when this is true."
+        },
+        "pin": {
+          "$ref": "#/$defs/pin"
+        }
+      },
+      "description": "A row of 3 to 5 stars to rate something (0.4.0), each a 48 dp target; a press sends pane.button with the rating's name and the stars as the value. Apps before 0.4.0 skip it."
     }
   }
 }

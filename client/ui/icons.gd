@@ -15,13 +15,13 @@ const DIR := "res://ui/icons"
 const NAMES: Array[StringName] = [
 	&"app-window", &"armchair", &"bone", &"bot", &"box", &"check", &"chevron-down", &"chevron-left", &"chevron-right",
 	&"chevrons-up", &"circle-alert", &"circle-arrow-up", &"circle-check", &"circle-x", &"coins", &"copy", &"download",
-	&"droplets", &"ellipsis", &"external-link", &"eye", &"eye-off", &"file-text", &"file-warning", &"flag",
-	&"gamepad-2", &"hand", &"hard-drive", &"history", &"house", &"image", &"info", &"key-round", &"keyboard",
-	&"layout-grid", &"leaf", &"loader-circle", &"lock", &"lock-open", &"message-circle", &"message-square-off", &"minus",
-	&"monitor", &"party-popper", &"pencil", &"plus", &"pointer", &"presentation", &"rotate-cw", &"route", &"search",
-	&"search-x", &"send", &"server-crash", &"settings", &"share-2", &"shield-alert", &"smile", &"sparkles", &"sprout",
-	&"star", &"star-off", &"timer", &"trash-2", &"triangle-alert", &"trophy", &"upload", &"user", &"user-x", &"users",
-	&"volume-2", &"wifi-off", &"x",
+	&"droplets", &"ellipsis", &"eraser", &"external-link", &"eye", &"eye-off", &"file-text", &"file-warning", &"flag",
+	&"flip-horizontal-2", &"gamepad-2", &"hammer", &"hand", &"hard-drive", &"history", &"house", &"image", &"info",
+	&"key-round", &"keyboard", &"layout-grid", &"leaf", &"loader-circle", &"lock", &"lock-open", &"message-circle",
+	&"message-square-off", &"minus", &"monitor", &"party-popper", &"pencil", &"pipette", &"plus", &"pointer",
+	&"presentation", &"redo-2", &"rotate-cw", &"route", &"search", &"search-x", &"send", &"server-crash", &"settings",
+	&"share-2", &"shield-alert", &"smile", &"sparkles", &"sprout", &"star", &"star-off", &"timer", &"trash-2",
+	&"triangle-alert", &"trophy", &"undo-2", &"upload", &"user", &"user-x", &"users", &"volume-2", &"wifi-off", &"x",
 ]
 
 

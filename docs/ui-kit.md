@@ -100,6 +100,8 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 | `TouchTooltip` | `TouchTooltip.attach(button)`: hold 500 ms on a touchscreen to see the tooltip (IconButton does this itself) |
 | `SegmentedControl` | 2 to 5 options in one row (`make(["Low", "High"], 0)` or `{text, icon, tip}` dicts), `selected(i)`, `set_badge(i, n)`; stacks the options vertically when the widest no longer fits |
 | `Stepper` | A whole number set with − and + in a rounded track (`make(low, high, start, "Carrots to buy")`), `value_changed(n)`, `set_value(n, notify)`; each button is a full 48 dp target and greys out at its end; `set_interactive(false)` for a picture of one (pane steppers on the wall) |
+| `RatingStars` | `RatingStars.make(5, "Rate this build")`: 3 to 5 star buttons drawn as shapes (48 dp each), `rated(n)`, `value` fills that many, hover previews with a mouse, Left/Right on a gamepad; `set_interactive(false)` for a picture of one (pane `rating` blocks on the wall) |
+| `ColourSwatch`, `PaletteBar`, `PaletteSheet` | Colours to pick (the build view): a swatch draws a rounded colour, a ring when chosen and an optional number key; `PaletteBar.make(shown, swatch_dp)` on a `ScrimChip` shows `shown` colours (keeping the chosen one in view) and a More button (`more_pressed`); `PaletteSheet` (a `Sheet`) shows them all. Both emit `picked(index)` |
 | `TabRow` | Tabs with an animated underline, `tab_changed(i)`, badges; scrolls sideways when the tabs don't fit. Browser tabs: `closable` (close button, middle click or Delete, `tab_close_requested(i)`), `max_tab_dp` (fixed width, "…", full title as tooltip), `set_tab(i, text, tip)`, `remove_tab(i)`, `set_tab_count(n)` to mirror a model; `set_tab_lead(i, &"dot"/&"loading", color)` puts a dot or spinner before a title |
 | `LinearProgress` | Thin bar, `value` 0..1 or `indeterminate`; same properties as ProgressBar; animates only while indeterminate and visible |
 | `Thumbnail` | A place's picture with rounded corners (`top_only` for card tops), `tint` behind it, `loading` shows a Skeleton (`loaded(tex)` ends it), `fallback_icon` (size `fallback_icon_dp`) when there is none, so a tinted dot with an icon is a Thumbnail too; `fit` COVER or CONTAIN. One shader pass rounds it, no clip buffer |
@@ -113,9 +115,11 @@ history"); keyboard and gamepad users reach the same action through the
 row's long press menu.
 
 `Haptics.tap()`, `long_press()`, `bump()` (walking into a portal) and
-`mention()` (your name in chat) give short vibrations on phones
+`mention()` (your name in chat), `tick()` (a block placed, 5 ms) and
+`refuse()` ("Move closer") give short vibrations on phones
 (Settings, Controls, Vibration). Buttons, cards and round buttons call them;
-they do nothing on desktop or when the setting is off.
+they do nothing on desktop or when the setting is off. They go through
+`Vibrator` (`client/platform/vibrator.gd`), whose `driver` tests replace.
 
 `Dialog` and `Menu` extend `Overlay`: a scrim and one panel, laid out one
 frame before they animate in so wrapped text has its height.

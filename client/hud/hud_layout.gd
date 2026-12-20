@@ -90,6 +90,7 @@ func _init() -> void:
 				c = Control.new()
 		c.name = Slot.keys()[slot]
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE  # boxes keep the theme's 8 dp (GAP)
+		c.visibility_changed.connect(queue_arrange)  # a whole slot hidden (the build view hides the bar)
 		add_child(c)
 		_slots[slot] = c
 	(_slots[Slot.TOP_END] as HBoxContainer).alignment = BoxContainer.ALIGNMENT_END
@@ -224,10 +225,7 @@ func toolbar_rect() -> Rect2:
 
 
 func _shows_any(box: Control) -> bool:
-	for c: Control in box.get_children():
-		if c.visible:
-			return true
-	return false
+	return box.visible and box.get_children().any(func(c: Node) -> bool: return (c as Control).visible)
 
 
 func _on_colors_changed() -> void:
@@ -275,6 +273,7 @@ func _arrange() -> void:
 	top.size = Vector2(maxf(w - 2.0 * m - end_w, 0.0), top_h)
 
 	var below := y0 + top_h + gap
+	UiStack.bar_row = Rect2(m, y0, top.size.x, top_h)
 	# Side panels open under the bar (the band's bottom edge, or the
 	# phone's floating row), never over it.
 	var bar_bottom := (top_inset + top_h + 2.0 * gap) if band else (y0 + top_h)

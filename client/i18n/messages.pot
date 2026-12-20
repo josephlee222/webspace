@@ -46,6 +46,11 @@ msgid_plural "%d more bones follow their parents."
 msgstr[0] ""
 msgstr[1] ""
 
+#: ui/kit/rating_stars.gd:79 ui/kit/rating_stars.gd:101
+#, c-format
+msgid "%d of %d stars"
+msgstr ""
+
 #: screens/identity/identity_steps.gd:88
 #, c-format
 msgid "%d of 24 words"
@@ -153,12 +158,12 @@ msgstr ""
 msgid "All sounds"
 msgstr ""
 
-#: screens/settings/remap_list.gd:150
+#: screens/settings/remap_list.gd:155
 #, c-format
 msgid "Also used for %s"
 msgstr ""
 
-#: app/commands.gd:64
+#: app/commands.gd:64 screens/build/build_keys.gd:27 input/input_remap.gd:220
 msgid "Alt"
 msgstr ""
 
@@ -218,7 +223,7 @@ msgstr ""
 msgid "Avatars need a humanoid skeleton to walk and wave. Export the model with its armature."
 msgstr ""
 
-#: input/input_remap.gd:161
+#: input/input_remap.gd:205
 #, c-format
 msgid "Axis %d"
 msgstr ""
@@ -233,6 +238,14 @@ msgstr ""
 
 #: app/commands.gd:13 screens/settings/settings_screen.gd:213 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:38
 msgid "Back"
+msgstr ""
+
+#: screens/build/build_keys.gd:34
+msgid "Back to walking"
+msgstr ""
+
+#: screens/build/build_screen.gd:64
+msgid "Back to walking (Esc)"
 msgstr ""
 
 #: app/app_backup_nudge.gd:28 screens/identity/identity_screen.gd:55 screens/identity/identity_screen.gd:107 screens/settings/identity_card.gd:54
@@ -304,6 +317,14 @@ msgstr ""
 msgid "Browsing"
 msgstr ""
 
+#: screens/build/build_model.gd:66
+msgid "Build"
+msgstr ""
+
+#: input/input_remap.gd:36
+msgid "Building"
+msgstr ""
+
 #: app/settings_schema.gd:79
 msgid "Camera follows"
 msgstr ""
@@ -316,12 +337,12 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: screens/settings/remap_list.gd:52
+#: screens/settings/remap_list.gd:57
 #, c-format
 msgid "Change the controller button for %s"
 msgstr ""
 
-#: screens/settings/remap_list.gd:52
+#: screens/settings/remap_list.gd:57
 #, c-format
 msgid "Change the key for %s"
 msgstr ""
@@ -330,7 +351,11 @@ msgstr ""
 msgid "Change the keys and buttons"
 msgstr ""
 
-#: app/settings_schema.gd:60 app/settings_schema.gd:62 hud/chat/chat_history.gd:33 input/input_remap.gd:30
+#: screens/build/build_keys.gd:35
+msgid "Change them in Settings › Controls › Building"
+msgstr ""
+
+#: app/settings_schema.gd:60 app/settings_schema.gd:62 hud/chat/chat_history.gd:33 input/input_remap.gd:48
 msgid "Chat"
 msgstr ""
 
@@ -398,6 +423,10 @@ msgstr ""
 msgid "Clear downloaded spaces"
 msgstr ""
 
+#: screens/build/build_keys.gd:26 screens/build/build_keys.gd:27
+msgid "Click"
+msgstr ""
+
 #: app/settings_schema.gd:81
 msgid "Click the space to steer with the mouse. Esc gives the pointer back."
 msgstr ""
@@ -436,8 +465,17 @@ msgstr ""
 msgid "Clouds drift across the sky (not on Low quality)"
 msgstr ""
 
-#: app/commands.gd:62
+#: app/commands.gd:62 input/input_remap.gd:216
 msgid "Cmd"
+msgstr ""
+
+#: ui/kit/palette_bar.gd:95 ui/kit/palette_sheet.gd:35
+#, c-format
+msgid "Colour %d"
+msgstr ""
+
+#: screens/build/build_keys.gd:28 ui/kit/palette_sheet.gd:20
+msgid "Colours"
 msgstr ""
 
 #: hud/space_model.gd:111
@@ -505,7 +543,7 @@ msgstr ""
 msgid "Crash reports"
 msgstr ""
 
-#: app/commands.gd:62
+#: app/commands.gd:62 input/input_remap.gd:216 input/input_remap.gd:218
 msgid "Ctrl"
 msgstr ""
 
@@ -513,7 +551,7 @@ msgstr ""
 msgid "Dark"
 msgstr ""
 
-#: input/input_remap.gd:32
+#: input/input_remap.gd:50
 msgid "Debug info"
 msgstr ""
 
@@ -557,7 +595,7 @@ msgstr ""
 msgid "Done"
 msgstr ""
 
-#: input/input_remap.gd:175
+#: input/input_remap.gd:244
 msgid "Down"
 msgstr ""
 
@@ -590,6 +628,10 @@ msgstr ""
 msgid "Drag or push up to look down"
 msgstr ""
 
+#: screens/build/build_screen.gd:86
+msgid "Drag to turn · pinch to zoom\nTap to place · hold, then drag, to paint"
+msgstr ""
+
 #: screens/history/history_model.gd:28
 msgid "Earlier"
 msgstr ""
@@ -606,7 +648,7 @@ msgstr ""
 msgid "Emotes (G, hold for more)"
 msgstr ""
 
-#: input/input_remap.gd:28
+#: input/input_remap.gd:46
 msgid "Emotes (hold for more)"
 msgstr ""
 
@@ -618,7 +660,15 @@ msgstr ""
 msgid "Enter"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:213 hud/space_toolbar.gd:63 ui/kit/page_stack.gd:85 ui/kit/sheet_header.gd:46
+#: screens/build/build_keys.gd:26 screens/build/build_tools.gd:28
+msgid "Erase"
+msgstr ""
+
+#: input/input_remap.gd:55
+msgid "Erase a block"
+msgstr ""
+
+#: screens/build/build_keys.gd:34 screens/settings/settings_screen.gd:213 hud/space_toolbar.gd:63 ui/kit/page_stack.gd:85
 msgid "Esc"
 msgstr ""
 
@@ -778,6 +828,10 @@ msgstr ""
 msgid "Harassment or bullying"
 msgstr ""
 
+#: screens/build/build_keys.gd:21
+msgid "Hide keys"
+msgstr ""
+
 #: ui/kit/text_field.gd:267
 msgid "Hide password"
 msgstr ""
@@ -834,7 +888,7 @@ msgstr ""
 msgid "Instant"
 msgstr ""
 
-#: hud/logic/interact_hud.gd:52 input/input_remap.gd:27
+#: hud/logic/interact_hud.gd:52 input/input_remap.gd:45
 msgid "Interact"
 msgstr ""
 
@@ -889,7 +943,7 @@ msgstr[1] ""
 msgid "Jul"
 msgstr ""
 
-#: app/hud_controller.gd:49 input/input_remap.gd:26
+#: app/hud_controller.gd:55 input/input_remap.gd:44
 msgid "Jump"
 msgstr ""
 
@@ -917,7 +971,7 @@ msgstr ""
 msgid "Keep the paper safe. Settings > Identity can show the words again."
 msgstr ""
 
-#: screens/settings/remap_list.gd:36 screens/settings/setting_custom_rows.gd:45
+#: screens/settings/remap_list.gd:37 screens/settings/setting_custom_rows.gd:45
 msgid "Keyboard and controller"
 msgstr ""
 
@@ -925,7 +979,7 @@ msgstr ""
 msgid "Keyboard shortcuts"
 msgstr ""
 
-#: app/settings_schema.gd:86
+#: app/settings_schema.gd:86 screens/build/build_keys.gd:20
 msgid "Keys"
 msgstr ""
 
@@ -954,27 +1008,27 @@ msgstr ""
 msgid "Leave to start page"
 msgstr ""
 
-#: input/input_remap.gd:175
+#: input/input_remap.gd:244
 msgid "Left"
 msgstr ""
 
-#: input/input_remap.gd:152
+#: input/input_remap.gd:196
 msgid "Left stick down"
 msgstr ""
 
-#: input/input_remap.gd:150
+#: input/input_remap.gd:194
 msgid "Left stick left"
 msgstr ""
 
-#: input/input_remap.gd:150
+#: input/input_remap.gd:194
 msgid "Left stick right"
 msgstr ""
 
-#: input/input_remap.gd:152
+#: input/input_remap.gd:196
 msgid "Left stick up"
 msgstr ""
 
-#: input/input_remap.gd:158
+#: input/input_remap.gd:202
 msgid "Left trigger"
 msgstr ""
 
@@ -1010,7 +1064,7 @@ msgstr ""
 msgid "Look"
 msgstr ""
 
-#: input/input_remap.gd:33
+#: input/input_remap.gd:51
 msgid "Look (hold)"
 msgstr ""
 
@@ -1063,12 +1117,20 @@ msgstr ""
 msgid "Mentions only"
 msgstr ""
 
-#: hud/space_toolbar.gd:63 input/input_remap.gd:31
+#: hud/space_toolbar.gd:63 input/input_remap.gd:49
 msgid "Menu"
 msgstr ""
 
-#: input/input_remap.gd:131
+#: input/input_remap.gd:175
 msgid "Middle mouse"
+msgstr ""
+
+#: screens/build/build_keys.gd:27 screens/build/build_keys.gd:28
+msgid "Middle-drag"
+msgstr ""
+
+#: screens/build/build_tools.gd:30 input/input_remap.gd:57
+msgid "Mirror"
 msgstr ""
 
 #: hud/chat/chat_line.gd:43 hud/chat/person_card.gd:71
@@ -1095,7 +1157,11 @@ msgstr ""
 msgid "More below"
 msgstr ""
 
-#: input/input_remap.gd:136
+#: ui/kit/palette_bar.gd:39
+msgid "More colours"
+msgstr ""
+
+#: input/input_remap.gd:180
 #, c-format
 msgid "Mouse %d"
 msgstr ""
@@ -1104,27 +1170,27 @@ msgstr ""
 msgid "Mouse wheel"
 msgstr ""
 
-#: input/input_remap.gd:23
+#: input/input_remap.gd:41
 msgid "Move back"
 msgstr ""
 
-#: app/app_logic.gd:102
+#: app/app_logic.gd:103
 msgid "Move closer"
 msgstr ""
 
-#: input/input_remap.gd:22
+#: input/input_remap.gd:40
 msgid "Move forward"
 msgstr ""
 
-#: input/input_remap.gd:24
+#: input/input_remap.gd:42
 msgid "Move left"
 msgstr ""
 
-#: input/input_remap.gd:25
+#: input/input_remap.gd:43
 msgid "Move right"
 msgstr ""
 
-#: app/hud_controller.gd:67
+#: app/hud_controller.gd:76
 msgid "Move: touch anywhere on the left"
 msgstr ""
 
@@ -1180,6 +1246,10 @@ msgstr ""
 msgid "New tab"
 msgstr ""
 
+#: input/input_remap.gd:60
+msgid "Next colour"
+msgstr ""
+
 #: app/commands.gd:29
 msgid "Next tab"
 msgstr ""
@@ -1220,6 +1290,10 @@ msgstr ""
 msgid "Not enough memory to open the file. Close other apps and try again."
 msgstr ""
 
+#: ui/kit/rating_stars.gd:101
+msgid "Not rated"
+msgstr ""
+
 #: app/error_catalog.gd:44 hud/portal_model.gd:151
 msgid "Not secure"
 msgstr ""
@@ -1253,7 +1327,7 @@ msgstr ""
 msgid "Oct"
 msgstr ""
 
-#: app/settings_schema.gd:58 app/settings_schema.gd:61 screens/settings/setting_rows.gd:36
+#: app/settings_schema.gd:58 app/settings_schema.gd:61 screens/build/build_tools.gd:58 screens/settings/setting_rows.gd:36
 msgid "Off"
 msgstr ""
 
@@ -1269,7 +1343,7 @@ msgstr ""
 msgid "Ok"
 msgstr ""
 
-#: app/settings_schema.gd:58
+#: app/settings_schema.gd:58 screens/build/build_tools.gd:58
 msgid "On"
 msgstr ""
 
@@ -1313,7 +1387,7 @@ msgstr ""
 msgid "Opening your identity…"
 msgstr ""
 
-#: app/commands.gd:64
+#: app/commands.gd:64 input/input_remap.gd:220
 msgid "Option"
 msgstr ""
 
@@ -1333,13 +1407,17 @@ msgstr ""
 msgid "Packed meshes"
 msgstr ""
 
-#: screens/settings/remap_list.gd:54
+#: screens/settings/remap_list.gd:59
 msgid "Pad"
 msgstr ""
 
-#: input/input_remap.gd:138
+#: input/input_remap.gd:182
 #, c-format
 msgid "Pad %s"
+msgstr ""
+
+#: screens/build/build_keys.gd:28
+msgid "Pan"
 msgstr ""
 
 #: screens/identity/identity_steps.gd:33 screens/identity/identity_steps.gd:59
@@ -1378,8 +1456,16 @@ msgstr ""
 msgid "Performance"
 msgstr ""
 
+#: screens/build/build_tools.gd:29
+msgid "Pick"
+msgstr ""
+
 #: app/error_catalog.gd:139
 msgid "Pick a VRM file (.vrm) or a rigged 3D model in glTF binary format (.glb)."
+msgstr ""
+
+#: screens/build/build_keys.gd:27 input/input_remap.gd:56
+msgid "Pick a colour"
 msgstr ""
 
 #: screens/start/welcome_card.gd:20
@@ -1388,6 +1474,14 @@ msgstr ""
 
 #: screens/identity/identity_steps.gd:31
 msgid "Pick each word from what you wrote down."
+msgstr ""
+
+#: screens/build/build_tools.gd:27
+msgid "Place"
+msgstr ""
+
+#: screens/build/build_keys.gd:26 input/input_remap.gd:54
+msgid "Place a block"
 msgstr ""
 
 #: hud/portal_model.gd:141 hud/portal_model.gd:188
@@ -1410,12 +1504,16 @@ msgstr ""
 msgid "Press Enter to chat"
 msgstr ""
 
-#: screens/settings/remap_list.gd:12
+#: screens/settings/remap_list.gd:13
 msgid "Press a button…"
 msgstr ""
 
-#: screens/settings/remap_list.gd:11
+#: screens/settings/remap_list.gd:12
 msgid "Press a key…"
+msgstr ""
+
+#: input/input_remap.gd:61
+msgid "Previous colour"
 msgstr ""
 
 #: app/commands.gd:30
@@ -1478,6 +1576,10 @@ msgstr ""
 msgid "Recovery phrase words"
 msgstr ""
 
+#: screens/build/build_tools.gd:32 input/input_remap.gd:59
+msgid "Redo"
+msgstr ""
+
 #: app/settings_schema.gd:57
 msgid "Reduce motion"
 msgstr ""
@@ -1535,7 +1637,7 @@ msgstr ""
 msgid "Report server"
 msgstr ""
 
-#: screens/settings/remap_list.gd:38
+#: screens/settings/remap_list.gd:39
 msgid "Reset to defaults"
 msgstr ""
 
@@ -1551,32 +1653,36 @@ msgstr ""
 msgid "Retry now"
 msgstr ""
 
-#: input/input_remap.gd:176
+#: input/input_remap.gd:245
 msgid "Right"
 msgstr ""
 
-#: input/input_remap.gd:129
+#: input/input_remap.gd:173
 msgid "Right mouse"
 msgstr ""
 
-#: input/input_remap.gd:156
+#: input/input_remap.gd:200
 msgid "Right stick down"
 msgstr ""
 
-#: input/input_remap.gd:154
+#: input/input_remap.gd:198
 msgid "Right stick left"
 msgstr ""
 
-#: input/input_remap.gd:154
+#: input/input_remap.gd:198
 msgid "Right stick right"
 msgstr ""
 
-#: input/input_remap.gd:156
+#: input/input_remap.gd:200
 msgid "Right stick up"
 msgstr ""
 
-#: input/input_remap.gd:160
+#: input/input_remap.gd:204
 msgid "Right trigger"
+msgstr ""
+
+#: screens/build/build_keys.gd:26
+msgid "Right-click"
 msgstr ""
 
 #: screens/site/site_screen.gd:59 screens/site/site_screen.gd:59
@@ -1587,7 +1693,7 @@ msgstr ""
 msgid "Room password"
 msgstr ""
 
-#: input/input_remap.gd:29
+#: input/input_remap.gd:47
 msgid "Run (hold)"
 msgstr ""
 
@@ -1699,7 +1805,7 @@ msgstr ""
 msgid "Share"
 msgstr ""
 
-#: app/commands.gd:66
+#: app/commands.gd:66 screens/build/build_keys.gd:28 input/input_remap.gd:222
 msgid "Shift"
 msgstr ""
 
@@ -1800,7 +1906,7 @@ msgstr ""
 msgid "Spring chains"
 msgstr ""
 
-#: input/input_remap.gd:173
+#: input/input_remap.gd:242
 msgid "Start"
 msgstr ""
 
@@ -1929,7 +2035,7 @@ msgstr ""
 msgid "The server will see a new person next time. What it saved for you stays there, but you can't get it back."
 msgstr ""
 
-#: hud/panes/pane_document_view.gd:329
+#: hud/panes/pane_document_view.gd:334
 msgid "The space didn't take that"
 msgstr ""
 
@@ -2112,6 +2218,14 @@ msgstr ""
 msgid "Tuesday"
 msgstr ""
 
+#: screens/build/build_keys.gd:27
+msgid "Turn and tilt"
+msgstr ""
+
+#: screens/build/build_keys.gd:29
+msgid "Turn with keys"
+msgstr ""
+
 #: screens/address/address_screen.gd:50 screens/start/start_screen.gd:67 hud/space_toolbar.gd:49
 msgid "Type a space address"
 msgstr ""
@@ -2153,7 +2267,7 @@ msgstr ""
 msgid "Unblock %s"
 msgstr ""
 
-#: screens/start/start_screen.gd:292 hud/browser_shell.gd:122
+#: screens/build/build_tools.gd:31 screens/start/start_screen.gd:292 hud/browser_shell.gd:122 input/input_remap.gd:58
 msgid "Undo"
 msgstr ""
 
@@ -2165,7 +2279,7 @@ msgstr ""
 msgid "Unmute in this space"
 msgstr ""
 
-#: input/input_remap.gd:175
+#: input/input_remap.gd:244
 msgid "Up"
 msgstr ""
 
@@ -2214,6 +2328,10 @@ msgstr ""
 msgid "Volume"
 msgstr ""
 
+#: input/input_remap.gd:35
+msgid "Walking"
+msgstr ""
+
 #: app/app_emotes.gd:20
 msgid "Wave"
 msgstr ""
@@ -2250,11 +2368,15 @@ msgstr ""
 msgid "What this space sends, chat included, is encrypted on the way."
 msgstr ""
 
-#: input/input_remap.gd:135
+#: screens/build/build_keys.gd:28
+msgid "Wheel"
+msgstr ""
+
+#: input/input_remap.gd:179
 msgid "Wheel down"
 msgstr ""
 
-#: input/input_remap.gd:133
+#: input/input_remap.gd:177
 msgid "Wheel up"
 msgstr ""
 
@@ -2338,15 +2460,15 @@ msgstr ""
 msgid "Your room session ended. Join again and retry."
 msgstr ""
 
-#: screens/shortcuts/shortcuts_model.gd:22
+#: screens/build/build_keys.gd:28 screens/shortcuts/shortcuts_model.gd:22
 msgid "Zoom"
 msgstr ""
 
-#: input/input_remap.gd:34
+#: input/input_remap.gd:52
 msgid "Zoom in"
 msgstr ""
 
-#: input/input_remap.gd:35
+#: input/input_remap.gd:53
 msgid "Zoom out"
 msgstr ""
 

@@ -66,7 +66,7 @@ Every name (variables, things, timers, states, ...) is letters, digits and `_`, 
 | `sets` | `positions` (a list of `[x, y, z]`) or `grid` (`at`, `columns` along +X, `rows` along +Z, `step` `[x, z]` metres), `yaw`, `models` (name: a `.glb` of the space), `initial` (the model every item starts with), `labels` (by index, up to 40 characters), `prompts` (model name: prompt), `range` | Many copies of a few small models, such as a field of plots ([Prop sets](#prop-sets)); at most 16 sets, 256 items each, 1,024 in all |
 | `canvases` | `at` (the low corner), `size` `[x, y, z]` cells (1 to 32 each), `voxel` (a cell's side, 0.0625 to 1 m), `yaw` (0, 90, 180 or 270), `palette` (up to 63 colours, or a `palettes` name), `initial` (a `.vox` of the space), `builders` (`"nobody"` or `"everyone"`), `prompt`, `range` (default 4) | Boxes of small blocks that visitors build in ([Canvases](#canvases)); at most 32, 131 072 cells in all |
 | `palettes` | A name: a list of `#rrggbb` colours (up to 63) | Colours canvases share; at most 16 |
-| `hud` | `icon` (an icon name), `label` (up to 24 characters), `value` (`me.x`, `vars.x` or `state.x`) | Up to 3 stat chips under the app's top bar, such as coins ([HUD stats](#hud-stats)) |
+| `hud` | `icon` (an icon name), `label` (up to 24 characters), `value` (`me.x`, `vars.x` or `state.x`) or `timer` (a timer's name), `if` (a binding, or `!` and one) | Up to 6 stat chips under the app's top bar, such as coins, of which the first 3 whose `if` holds show ([HUD stats](#hud-stats)) |
 | `min_app` | A version such as `"0.3.0"` | Older apps are turned away with a message to update ([Oldest app](#oldest-app)) |
 
 At most 64 of each kind, and 32 nodes per thing or light.
@@ -108,7 +108,22 @@ To try many canvases at once, `python tools/build.py assets` builds a test yard 
 
 ### HUD stats
 
-`hud` puts up to three chips under the app's top bar, each an icon, a label and a binding: `me.coins` (the visitor's own player variable), `vars.day` (a room variable) or `state.season` (a state machine). A number that changes counts to its new value; on phones a chip shows only its icon and number. Icons are the names apps bundle for panes ([panes.md](panes.md#layout)); an unknown one shows no icon.
+`hud` lists up to six chips for under the app's top bar, each an icon, a label and a binding: `me.coins` (the visitor's own player variable), `vars.day` (a room variable) or `state.season` (a state machine). A number that changes counts to its new value; on phones a chip shows only its icon and number. Icons are the names apps bundle for panes ([panes.md](panes.md#layout)); an unknown one shows no icon.
+
+From 0.4.0 a chip can also have:
+
+- `if`: a binding (`me.building`, `vars.voting`, `state.round`), or `!` and one; the chip shows only while it holds (any value but nothing, `false`, `0` and `""`). At most three chips show at once: the first three in the list whose `if` holds. So a game lists its walking chips and its building chips together and lets `if` pick.
+- `timer` instead of `value`: the name of a timer in `rules.json`; the chip shows the time left ("3:12 left", on phones "3:12") on the room's clock and hides while the timer is not running.
+
+```json
+"hud": [
+  { "icon": "star", "label": "stars", "value": "me.stars" },
+  { "icon": "circle-check", "label": "match", "value": "me.match", "if": "me.building" },
+  { "icon": "timer", "label": "left", "timer": "round", "if": "me.building" }
+]
+```
+
+`wsd validate` refuses a chip with both or neither of `value` and `timer`, a timer the rules don't have, and an `if` that is not a binding. Apps before 0.4.0 show the first three chips, ignore `if`, and skip timer chips, so put the chips every app should see first.
 
 ### Oldest app
 
@@ -397,7 +412,8 @@ The app downloads `logic.json` with the space (from the same origin as `space.js
 - **Closed portals** dim their frame, hide their surface and particles, and say "This way is closed for now" instead of taking the visitor through.
 - **Panes** show their documents filled in with the room's values; a tap opens one in a sheet where its buttons work, and a personal pane opens by itself ([panes.md](panes.md#in-the-app)).
 - **Prop sets** load each model once through the asset cache and draw it once for all its items (a MultiMesh); an item the room changes swaps its model at once, and the 16 labelled items nearest the camera show their labels. Items whose model has a prompt are pressed like interactables: the prompt, the Interact key and button, or a tap on the item.
-- **HUD stats** show as chips under the top bar; a number counts to its new value, and on phones a chip shows only its icon and number.
+- **HUD stats** show as chips under the top bar; a number counts to its new value, and on phones a chip shows only its icon and number. Timer chips tick once a second, only while one shows.
+- **Building** (0.4.0): a canvas the visitor may build on offers "Build" as its prompt; pressing opens the build view, where the camera turns round the canvas and the walking controls step aside ([building.md](building.md)).
 
 **Interacting**: when an interactable is in `range`, its `prompt` shows near the bottom with the Interact key (E, or X on a gamepad; Settings > Controls can change it). With the mouse captured, a centre dot appears and the interactable nearest the middle of the view is the one pressed; a click presses it. On touch screens an Interact button with the prompt sits above Jump, and tapping the thing itself (its `nodes`) works too. The pressed thing dips at once; what happens next is the room's answer. If the room finds the visitor too far away (it checks with its own copy of their position), the app says "Move closer". Without a room the prompt says "Interactive parts need a connection" (or that logic is off on that server, or paused), and things stay as `logic.json` starts them.
 

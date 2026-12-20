@@ -88,6 +88,10 @@ func TestSetProblems(t *testing.T) {
 		`"interactables": {"a": {"at": [0,0,0]}}, "sets": {"a": {"positions": [[0,0,0]], "models": {"m": "m.glb"}}}`:   "an interactable has the same name",
 		`"hud": [{"icon": "coins", "label": "Coins", "value": "data.coins"}]`:                                          "hud[0].value must be a binding",
 		`"hud": [{"icon": "Coins!", "label": "", "value": "me.coins"}]`:                                                "hud[0].icon must be an icon name",
+		`"hud": [{"icon": "clock", "label": "Left", "value": "vars.a", "timer": "round"}]`:                             "hud[0] has both value and timer",
+		`"hud": [{"icon": "clock", "label": "Left", "value": "vars.a", "if": "data.x"}]`:                               "hud[0].if must be a binding",
+		`"hud": [{"icon": "clock", "label": "Left", "timer": "round"}]`:                                                `hud[0].timer "round" is not a timer in rules.json`,
+		`"hud": [` + strings.Repeat(`{"icon": "a", "label": "A", "value": "me.a"},`, 6) + `{"icon": "a", "label": "A", "value": "me.a"}]`: "more than 6 stats",
 		`"min_app": "soon"`: `min_app "soon" must be a version`,
 	}
 	for public, want := range cases {
@@ -105,6 +109,24 @@ func TestSetProblems(t *testing.T) {
 		if !strings.Contains(strings.Join(problems, "\n"), want) {
 			t.Errorf("%s: want %q, got %v", r, want, problems)
 		}
+	}
+}
+
+// Six chips may be declared (0.4.0), with conditions and timer chips.
+func TestHudConditionsAndTimers(t *testing.T) {
+	public := `{"format": "webspace-logic/1", "hud": [
+		{"icon": "coins", "label": "Coins", "value": "me.coins"},
+		{"icon": "target", "label": "match", "value": "me.match", "if": "me.building"},
+		{"icon": "clock", "label": "left", "timer": "round", "if": "!vars.idle"},
+		{"icon": "star", "label": "stars", "value": "me.stars"},
+		{"icon": "trophy", "label": "wins", "value": "me.wins"},
+		{"icon": "users", "label": "here", "value": "vars.here"}]}`
+	p, problems := LoadBytes([]byte(public), []byte(rulesJSON(`"timers": ["round"], "rules": []`)), nil)
+	if len(problems) > 0 {
+		t.Fatal(problems)
+	}
+	if h := p.Public.Hud[2]; h.Timer != "round" || h.If != "!vars.idle" || h.Value != "" {
+		t.Errorf("timer chip %+v", h)
 	}
 }
 

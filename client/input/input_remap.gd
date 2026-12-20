@@ -9,13 +9,31 @@ extends RefCounted
 ## Not "input": settings.cfg also overrides project settings, where
 ## input/<action> is the engine's own action table.
 const SECTION := "webspace_input"
+
+## Keys that only change other keys: never shown as "Shift+Shift".
+const MODIFIER_KEYS: Array[Key] = [KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META]
 enum Slot { KEYS, PAD }
 
-## The actions the settings screen lets people change, in display order.
+## The walking actions the settings screen lets people change, in display order.
 const REMAPPABLE: Array[StringName] = [
 	InputActions.MOVE_FORWARD, InputActions.MOVE_BACK, InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT,
 	InputActions.JUMP, InputActions.INTERACT, InputActions.EMOTE, InputActions.RUN, InputActions.CHAT, InputActions.MENU,
 	InputActions.TOGGLE_DEBUG,
+]
+
+## Building on a canvas (0.4.0), its own group: the same key may do one
+## thing walking and another building.
+const BUILDING: Array[StringName] = [
+	InputActions.BUILD_PLACE, InputActions.BUILD_ERASE, InputActions.BUILD_PICK, InputActions.BUILD_MIRROR,
+	InputActions.BUILD_UNDO, InputActions.BUILD_REDO, InputActions.BUILD_COLOUR_NEXT, InputActions.BUILD_COLOUR_PREV,
+]
+
+## Settings > Controls lists each group under its own heading, and only
+## warns about a key used twice within a group. A new mode (the creator's
+## Creating group) adds a line here.
+const GROUPS: Array[Dictionary] = [
+	{name = &"walking", title = "Walking", actions = REMAPPABLE},
+	{name = &"building", title = "Building", actions = BUILDING},
 ]
 
 const LABELS := {
@@ -33,7 +51,31 @@ const LABELS := {
 	InputActions.LOOK_DRAG: "Look (hold)",
 	InputActions.ZOOM_IN: "Zoom in",
 	InputActions.ZOOM_OUT: "Zoom out",
+	InputActions.BUILD_PLACE: "Place a block",
+	InputActions.BUILD_ERASE: "Erase a block",
+	InputActions.BUILD_PICK: "Pick a colour",
+	InputActions.BUILD_MIRROR: "Mirror",
+	InputActions.BUILD_UNDO: "Undo",
+	InputActions.BUILD_REDO: "Redo",
+	InputActions.BUILD_COLOUR_NEXT: "Next colour",
+	InputActions.BUILD_COLOUR_PREV: "Previous colour",
 }
+
+
+## Every action of every group, in display order.
+static func all_remappable() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for g: Dictionary in GROUPS:
+		out.append_array(g.actions)
+	return out
+
+
+## The group `action` belongs to (its actions), or [] for none.
+static func group_of(action: StringName) -> Array[StringName]:
+	for g: Dictionary in GROUPS:
+		if action in (g.actions as Array):
+			return g.actions
+	return []
 
 
 ## Applies saved bindings over the InputMap (after ensure_registered).
@@ -122,7 +164,9 @@ static func describe(e: InputEvent) -> String:
 		var code: Key = e.physical_keycode if e.physical_keycode != KEY_NONE else e.keycode
 		if e.physical_keycode != KEY_NONE and _has_layouts():
 			code = DisplayServer.keyboard_get_keycode_from_physical(e.physical_keycode)
-		return OS.get_keycode_string(code)
+		var parts := _modifier_names(e, code)
+		parts.append(_key_name(code))
+		return "+".join(parts)
 	if e is InputEventMouseButton:
 		match e.button_index:
 			MOUSE_BUTTON_RIGHT:
@@ -161,6 +205,31 @@ static func _axis_name(axis: JoyAxis, value: float) -> String:
 	return TranslationServer.translate("Axis %d") % axis
 
 
+## "Ctrl", "Shift"... held with a key (Cmd and Option on macOS). A lone
+## modifier key bound as an action shows only its own name.
+static func _modifier_names(e: InputEventKey, code: Key) -> PackedStringArray:
+	var parts := PackedStringArray()
+	if code in MODIFIER_KEYS:
+		return parts
+	var mac := OS.has_feature("macos")
+	if e.command_or_control_autoremap or (e.ctrl_pressed and not mac) or (e.meta_pressed and mac):
+		parts.append("Cmd" if mac else "Ctrl")
+	elif e.ctrl_pressed:
+		parts.append("Ctrl")
+	if e.alt_pressed:
+		parts.append("Option" if mac else "Alt")
+	if e.shift_pressed:
+		parts.append("Shift")
+	return parts
+
+
+## "[" rather than "BracketLeft": printable keys show their character.
+static func _key_name(code: Key) -> String:
+	if code > KEY_SPACE and code <= KEY_ASCIITILDE:
+		return String.chr(code)
+	return OS.get_keycode_string(code)
+
+
 ## Display servers that can name a physical key in the current layout
 ## ("Z" for the W position on AZERTY); others show the US name.
 static func _has_layouts() -> bool:
@@ -183,6 +252,11 @@ static func _clean(e: InputEvent) -> InputEvent:
 	if e is InputEventKey:
 		var k := InputEventKey.new()
 		k.physical_keycode = e.physical_keycode if e.physical_keycode != KEY_NONE else e.keycode
+		if not k.physical_keycode in MODIFIER_KEYS:  # keep Ctrl+Z, drop Shift on Shift itself
+			var mac := OS.has_feature("macos")
+			k.command_or_control_autoremap = e.meta_pressed if mac else e.ctrl_pressed
+			k.alt_pressed = e.alt_pressed
+			k.shift_pressed = e.shift_pressed
 		return k
 	if e is InputEventMouseButton:
 		var m := InputEventMouseButton.new()

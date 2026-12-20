@@ -262,15 +262,19 @@ func truthy(condition: String) -> bool:
 	if condition == "":
 		return true
 	var negate := condition.begins_with("!")
-	var v: Variant = value(condition.trim_prefix("!"))
-	var yes := false
+	return is_true(value(condition.trim_prefix("!"))) != negate
+
+
+## A value read as a condition: true, a non-zero number, non-empty text or
+## a non-empty list (HUD chips' `if` reads values the same way).
+static func is_true(v: Variant) -> bool:
 	if v is bool:
-		yes = v
-	elif v is float or v is int:
-		yes = v != 0
-	elif v is String or v is Array or v is Dictionary:
-		yes = not v.is_empty()
-	return yes != negate
+		return v
+	if v is float or v is int:
+		return v != 0
+	if v is String or v is Array or v is Dictionary:
+		return not v.is_empty()
+	return false
 
 
 ## An each block's items now (a list, or an object's values), at most MAX_EACH.
@@ -323,6 +327,16 @@ func choices(block: Dictionary) -> Array:
 			st = ChoiceButton.State.CHOSEN
 		out.append({text = _spend(text), value = val, state = st})
 	return out
+
+
+## A rating block's filled stars (0.4.0): its `selected` binding as a
+## whole number within 0..of, 0 when unbound or not a number.
+func rating(block: Dictionary) -> int:
+	var path: String = block.get("selected", "")
+	var v: Variant = value(path) if path != "" else null
+	if v is String and (v as String).is_valid_float():
+		v = float(v)
+	return clampi(int(roundf(float(v))), 0, int(block.number)) if v is float or v is int else 0
 
 
 ## True once a choices block's right answer is shown: no more picking.

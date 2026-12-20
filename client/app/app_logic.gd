@@ -99,6 +99,7 @@ func _on_space_updated() -> void:
 ## log (the room only refuses made-up or stale presses otherwise).
 func _on_refused(message: String) -> void:
 	if message == PresenceSync.TOO_FAR_MESSAGE:
+		Haptics.refuse()
 		Snackbar.notice(tr("Move closer"), "", Callable(), Snackbar.SHORT)
 	else:
 		push_warning("room: %s" % message)

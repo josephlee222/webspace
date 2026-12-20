@@ -69,6 +69,7 @@ Each block is an object with one kind key:
 | `icon` | an icon name, `size` (12 to 128 dp, default 24) | One of the app's icons, in the accent colour (below). A name the app doesn't have shows nothing |
 | `each` | a list binding, `as` (default `item`), `blocks` | The blocks once for each item of the list (or of an object's values), stacked; at most 32 items show ([Lists and conditions](#lists-and-conditions)) |
 | `stepper` | a name, `min`, `max` (whole numbers 0 to 999, default 1 and 9), `default` (default `min`) | A number the visitor sets with − and + (v0.3.1), such as how many seeds to buy. It stays in the app: a button sends it as `"value": "{{input.<name>}}"`. It starts again at `default` each time the pane shows ([Steppers](#steppers)) |
+| `rating` | a name, `of` (3 to 5 stars, default 5), `selected`, `enabled` | A row of stars (0.4.0), such as a vote on a build. Tapping a star sends `pane.button` with `button` = the name and `value` = the stars (1 to `of`); `selected` (a binding, usually `me.my_vote`) fills the visitor's pick. With a mouse the stars light up under the pointer first; on a gamepad Left and Right move along them ([Ratings](#ratings)) |
 
 ### Layout
 
@@ -124,6 +125,16 @@ A stepper is the only block whose value the visitor changes without asking the r
 ```
 
 The rule reads the amount with `number(event.value, 1)` and checks it as it checks anything a visitor sends (here: at least 1, at most 9, no more than the coins cover). Apps before 0.3.1 leave the stepper out and send no number, which `number(event.value, 1)` turns into 1, so the button still buys one. `wsd validate` refuses an `{{input.x}}` with no stepper named `x` and notes a stepper no button reads.
+
+### Ratings
+
+A rating is a row of stars the visitor taps once, for votes such as the build yard's "Rate this build":
+
+```json
+{ "rating": "vote", "of": 5, "selected": "me.my_vote", "enabled": "vars.voting" }
+```
+
+The rule reads the stars with `number(event.value, 0)`, checks they are 1 to 5, and stores them, usually in the player variable that `selected` names so the stars stay filled. While `enabled` is false the stars show the pick but take no taps. Apps before 0.4.0 skip the block (the rest of the pane still shows), so a vote pane should say in its text that voting needs the new app. `wsd validate` refuses an `of` outside 3 to 5 and a `selected` that is not a binding.
 
 ### Lists and conditions
 

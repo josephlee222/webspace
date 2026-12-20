@@ -60,6 +60,7 @@ func test_open_sheets_take_their_edge_from_the_free_area() -> void:
 	sheet.edge = Sheet.Edge.RIGHT
 	holder.add_child(sheet)
 	sheet.open()
+	Motion.finish_now(sheet)  # where it settles, not where its slide-in is
 	await wait_process_frames(2)
 	var free := UiStack.free_area(Vector2(1280, 800))
 	assert_almost_eq(free.end.x, sheet.get_rect().position.x - Ui.dp(UiTokens.SPACE_MD), 1.0,

@@ -3,13 +3,19 @@ extends GutTest
 ## key remapping, single instance and the saved window.
 
 var _path := ""
+var _mode: InputMode.Kind = InputMode.Kind.MOUSE
 
 
 func before_each() -> void:
 	_path = OS.get_cache_dir().path_join("webspace-gut-desktop-%d.cfg" % Time.get_ticks_usec())
+	# A mouse and keyboard, whatever an earlier script's touches left behind
+	# (Settings shows the key list only then).
+	_mode = InputMode.current
+	InputMode.current = InputMode.Kind.MOUSE
 
 
 func after_each() -> void:
+	InputMode.current = _mode
 	InputRemap.reset(_path)  # the InputMap is global: leave the defaults
 	DirAccess.remove_absolute(_path)
 	get_viewport().disable_3d = false

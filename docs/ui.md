@@ -156,6 +156,31 @@ In-space views sit in `client/hud/`, each a view over a model:
 - `DebugCard` is the debug menu's compact card; the full panel is the
   `debug` screen. Both read one `DebugModel` (below).
 
+#### The free area
+
+Over a space, things that come and go (notices, the interact prompt, a
+pane's reopen pill) go in the **free area**: the screen less the top bar,
+any open side panel and any bottom sheet (0.4.0). `UiStack.free_area(size)`
+returns it; nothing else decides where these go.
+
+- A `Sheet` reports what it covers while it is open (`UiStack.cover`, a side
+  panel its width plus a margin each side, a bottom sheet its height) and
+  gives it back the moment it starts closing. Something else that takes an
+  edge for a while does the same and calls `UiStack.uncover` when done.
+- **Notices** (`Snackbar.notice`, `Snackbar.from_source`) stack in the free
+  area's top lane (`NoticeLane`). `HudLayout` publishes (`HudLane`) where the lane
+  starts (`UiStack.notice_top`: the phone's top row, so a notice can sit
+  beside Back, the title and ⋯; under the toolbar band on larger screens)
+  and what is in it (`UiStack.notice_blockers`: the bar's buttons, the
+  people chip, a game's stat chips, the reconnect banner). A notice takes
+  the widest clear span of a row, or the next row down; older notices stack
+  under newer ones.
+- **Prompts** (the interact chip) centre low in the free area.
+- **Pills** registered with `HudLayout.register_above_thumb` sit in a row
+  above the thumb cluster, right to left, wrapping to a row above.
+- Bottom snackbars centre in the free area, above the thumb cluster and any
+  bottom sheet.
+
 ### Adding a screen
 
 1. `python tools/build.py new-screen bookmarks [--layer SHEET|PAGE|DIALOG|MENU]`

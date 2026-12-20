@@ -36,6 +36,9 @@ signal logic_received(event: Dictionary)
 ## Something the room told you about yourself, for the chat as a note:
 ## "a moderator muted you in this room" (an Error the server sent).
 signal notice(text: String)
+## The room refused something this visitor sent (Error NotAllowed, other
+## than a mute): a press from too far away says TOO_FAR_MESSAGE.
+signal refused(message: String)
 ## The room just joined is in a space that saves data for you (the session
 ## answer's "saves", v0.3 M15.14): the app may suggest a backup.
 signal space_saves
@@ -58,6 +61,8 @@ const KICK_REPLACED := 7
 const ERROR_NOT_ALLOWED := 3
 ## The server's words for a moderator's mute (room.MutedMessage).
 const MUTED_MESSAGE := "a moderator muted you in this room"
+## The room's words for a logic press from out of range (server room/logic.go).
+const TOO_FAR_MESSAGE := "too far away"
 ## Role ranks: a role may moderate lower ones (can_moderate).
 const _RANK := {"": 0, "moderator": 1, "owner": 2}
 ## How far away a tap can pick a person (person_at), metres.
@@ -678,10 +683,12 @@ func _handle(e: Dictionary) -> void:
 		"logic", "logic_effect":
 			logic_received.emit(e)
 		"error":
-			if int(e.get("code", 0)) == ERROR_NOT_ALLOWED and String(e.message) == MUTED_MESSAGE:
+			if int(e.get("code", 0)) != ERROR_NOT_ALLOWED:
+				push_warning("room: %s" % e.message)
+			elif String(e.message) == MUTED_MESSAGE:
 				notice.emit(tr("A moderator muted you in this room."))
 			else:
-				push_warning("room: %s" % e.message)
+				refused.emit(String(e.message))
 
 
 func _spawn(id: int) -> RemoteAvatar:

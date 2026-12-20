@@ -276,7 +276,7 @@ msgstr ""
 msgid "Bookmarks"
 msgstr ""
 
-#: screens/error/error_screen.gd:74 hud/panes/pane_layout.gd:162
+#: screens/error/error_screen.gd:74 hud/panes/pane_layout.gd:176
 msgid "Box"
 msgstr ""
 
@@ -818,7 +818,7 @@ msgstr ""
 msgid "Instant"
 msgstr ""
 
-#: hud/logic/interact_hud.gd:51 input/input_remap.gd:27
+#: hud/logic/interact_hud.gd:52 input/input_remap.gd:27
 msgid "Interact"
 msgstr ""
 
@@ -970,7 +970,7 @@ msgstr ""
 msgid "Light ticks on presses, portals and when someone says your name"
 msgstr ""
 
-#: hud/panes/pane_layout.gd:169
+#: hud/panes/pane_layout.gd:183
 msgid "Line"
 msgstr ""
 
@@ -1071,6 +1071,10 @@ msgstr ""
 msgid "More"
 msgstr ""
 
+#: ui/kit/scroll_fade.gd:42
+msgid "More below"
+msgstr ""
+
 #: input/input_remap.gd:136
 #, c-format
 msgid "Mouse %d"
@@ -1082,6 +1086,10 @@ msgstr ""
 
 #: input/input_remap.gd:23
 msgid "Move back"
+msgstr ""
+
+#: app/app_logic.gd:92
+msgid "Move closer"
 msgstr ""
 
 #: input/input_remap.gd:22
@@ -1128,7 +1136,7 @@ msgstr ""
 msgid "Muted in this space: their messages no longer reach anyone."
 msgstr ""
 
-#: hud/panes/pane_sheet.gd:49
+#: hud/panes/pane_sheet.gd:51
 msgid "NPC"
 msgstr ""
 
@@ -1241,7 +1249,7 @@ msgstr ""
 msgid "On mobile data, spaces over 20 MB show their size first"
 msgstr ""
 
-#: app/app_panes.gd:61 screens/history/history_screen.gd:119 screens/identity/identity_steps.gd:63 screens/start/start_screen.gd:72
+#: app/app_panes.gd:71 screens/history/history_screen.gd:119 screens/identity/identity_steps.gd:63 screens/start/start_screen.gd:72
 msgid "Open"
 msgstr ""
 
@@ -1438,7 +1446,7 @@ msgstr ""
 msgid "Reload"
 msgstr ""
 
-#: screens/menu/menu_model.gd:100 screens/start/start_screen.gd:270 hud/space_toolbar.gd:128
+#: screens/menu/menu_model.gd:107 screens/start/start_screen.gd:270 hud/space_toolbar.gd:128
 msgid "Remove bookmark"
 msgstr ""
 
@@ -1767,7 +1775,7 @@ msgstr ""
 msgid "System"
 msgstr ""
 
-#: app/commands.gd:28 screens/menu/menu_screen.gd:49
+#: app/commands.gd:28 screens/menu/menu_screen.gd:50
 msgid "Tabs"
 msgstr ""
 
@@ -1953,7 +1961,7 @@ msgstr ""
 msgid "This server doesn't take reports."
 msgstr ""
 
-#: app/app_logic.gd:68 app/error_catalog.gd:186
+#: app/app_logic.gd:70 app/error_catalog.gd:186
 msgid "This space"
 msgstr ""
 

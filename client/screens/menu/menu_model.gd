@@ -47,6 +47,11 @@ var bookmarked := false
 var page := &""
 ## The open tabs for the tabs page: [{title, current}], in tab order.
 var tab_list: Array = []
+## A keyboard is at hand (v0.4.0 R.23): always on desktop, on a phone or
+## tablet (a mouse on a tablet gets the desktop menu) once a key or gamepad
+## button was pressed. Keyboard shortcuts is offered only then (set on
+## open; touch menus never list it).
+var has_keys := not OS.has_feature("android") and not OS.has_feature("ios")
 ## Whether the app may quit itself here (desktop only).
 var can_quit := not OS.has_feature("android") and not OS.has_feature("ios")
 
@@ -91,6 +96,8 @@ static func tab_index(id: StringName) -> int:
 
 func shows(id: StringName) -> bool:
 	if id == &"quit" and not can_quit:
+		return false
+	if id == &"shortcuts" and not has_keys:
 		return false
 	return in_space or id not in SPACE_ITEMS
 

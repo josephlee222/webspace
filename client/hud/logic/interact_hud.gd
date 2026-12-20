@@ -9,6 +9,7 @@ extends Control
 ## - Touch screens: `button`, a 56 dp Interact pill with the thing's prompt,
 ##   which the HUD puts above Jump (HudController); tapping the thing in the
 ##   world does the same (TouchControls.tapped).
+## - The chip keeps to the free area (UiStack.free_area, v0.4.0 R.19).
 ## - When the room can't hear a press (offline, an old server, paused) the
 ##   chip says why ("Interactive parts need a connection") in place of the
 ##   prompt, and there is no button to press in vain.
@@ -54,6 +55,7 @@ func _ready() -> void:
 	model.pressed.connect(_on_pressed)
 	resized.connect(_place)
 	chip.resized.connect(_place)
+	UiStack.changed.connect(_place)  # a side panel or sheet came or went
 	_render()
 
 
@@ -98,10 +100,16 @@ func _place() -> void:
 	dot.size = Vector2(side, side)
 	dot.position = (size - dot.size) * 0.5
 	var s := chip.get_combined_minimum_size()
-	var low := LOW_DP_COMPACT if Ui.is_compact(get_viewport()) else LOW_DP
-	var y := size.y * 0.5 + Ui.dp(DOT_GAP_DP) if model.aiming else size.y - Ui.dp(low) - s.y
 	chip.size = s
-	chip.position = Vector2((size.x - s.x) * 0.5, y).round()
+	if model.aiming:  # under the dot in the middle of the view
+		chip.position = Vector2((size.x - s.x) * 0.5, size.y * 0.5 + Ui.dp(DOT_GAP_DP)).round()
+		return
+	# Low in the middle of the free area (v0.4.0 R.19): beside an open side
+	# panel, above a bottom sheet, never half under either.
+	var free := UiStack.free_area(size)
+	var low := LOW_DP_COMPACT if Ui.is_compact(get_viewport()) else LOW_DP
+	var x := clampf(free.position.x + (free.size.x - s.x) * 0.5, 0.0, maxf(size.x - s.x, 0.0))
+	chip.position = Vector2(x, minf(free.end.y, size.y) - Ui.dp(low) - s.y).round()
 
 
 func _on_pressed() -> void:

@@ -10,6 +10,10 @@ extends Node
 ##   it waits behind a pill above the thumb buttons until the room hides it.
 ##   Closing it presses its CLOSE_BUTTON (v0.3.1): a rule that hides the
 ##   pane then also takes the pill away, so a pane needs no Close button;
+## - v0.4.0 R.20: a personal pane belongs where it opened (its NPC, its
+##   surfaces, or the spot the visitor stood on). The pill shows only while
+##   they are near it, named after the NPC or the pane, and walking or
+##   teleporting away presses CLOSE_BUTTON once, as closing the sheet does;
 ## - a press the room can't hear shows why, as a snackbar;
 ## - a conversation with an NPC, or a pane opened by walking up to it,
 ##   closes once you walk or teleport away (v0.3.1): past the NPC's talk
@@ -22,9 +26,13 @@ extends Node
 const FOCUS_SLACK_M := 1.0
 ## How far past its reach an open pane follows you before it closes.
 const AWAY_SLACK_M := 2.0
-## The reopen pill (a table, so the icon check sees it).
-const PILL := {"icon": &"presentation"}
-const PILL_DP := 56.0
+## The reopen pill's icon, and a conversation's (a table, so the icon
+## check sees them).
+const PILL := {"icon": &"presentation", "talk": &"message-circle"}
+const PILL_DP := 48.0
+## A personal pane with no NPC and no surface belongs to where the visitor
+## stood when it opened: it counts as near within this many metres.
+const SPOT_REACH_M := 4.0
 ## The button a personal pane's close sends to the room (docs/panes.md).
 const CLOSE_BUTTON := "close"
 
@@ -43,6 +51,8 @@ var space_name: Callable
 var _near := {}  # pane -> true while within focus (opened once per approach)
 var _close_away := ""  # the open pane that closes when you walk away, or ""
 var _personal_seen := PackedStringArray()
+var _spots := {}  # personal pane -> where the avatar stood when it opened
+var _closed := {}  # personal pane -> true once the room heard its close
 
 
 func _init(owner_app: Node) -> void:
@@ -165,6 +175,8 @@ func _on_document(pane: String, doc: Dictionary, problem: String) -> void:
 func _on_cleared() -> void:
 	models.clear()
 	_near.clear()
+	_spots.clear()
+	_closed.clear()
 	_personal_seen = PackedStringArray()
 	if sheet.is_open():
 		sheet.close()
@@ -183,7 +195,15 @@ func _check_personal() -> void:
 	var now := logic.personal_panes()
 	for pane in now:
 		if not _personal_seen.has(pane):
+			_closed.erase(pane)
+			var avatar: Node3D = app.avatar
+			if avatar:
+				_spots[pane] = avatar.global_position
 			open(pane)
+	for pane: String in _spots.keys():
+		if not now.has(pane):
+			_spots.erase(pane)
+			_closed.erase(pane)
 	var shown := sheet.pane()
 	if shown != "" and sheet.is_open() and _personal_seen.has(shown) and not now.has(shown) \
 			and not model(shown).is_visible():
@@ -196,6 +216,7 @@ func _check_personal() -> void:
 ## walking away closes it again (_check_away).
 func _check_focus() -> void:
 	_check_away()
+	_check_personal_reach()
 	var avatar: Node3D = app.avatar
 	if avatar == null or logic.def == null:
 		return
@@ -217,25 +238,74 @@ func _check_focus() -> void:
 ## personal pane the room still shows hears its close button. One the room
 ## hid itself is already gone and hears nothing.
 func _on_sheet_closed() -> void:
-	var pane := sheet.pane()
-	if pane != "" and logic.personal_panes().has(pane) and model(pane).is_visible():
-		model(pane).press(CLOSE_BUTTON)
+	_send_close(sheet.pane())
+	_update_pill()
+
+
+## Tells the room the visitor is done with personal pane `pane` (its
+## CLOSE_BUTTON), once per showing.
+func _send_close(pane: String) -> void:
+	if pane == "" or _closed.has(pane) or not logic.personal_panes().has(pane) or not model(pane).is_visible():
+		return
+	_closed[pane] = true
+	model(pane).press(CLOSE_BUTTON)
+
+
+## How far past its reach the visitor is from personal pane `pane`: its
+## NPC or surfaces (as _away_from), else the spot where it opened.
+func _personal_away(pane: String) -> float:
+	var d := _away_from(pane)
+	if d < INF:
+		return d
+	var avatar: Node3D = app.avatar
+	if avatar == null or not _spots.has(pane):
+		return 0.0  # nothing to measure from: it stays reachable
+	return maxf(avatar.global_position.distance_to(_spots[pane]) - SPOT_REACH_M, 0.0)
+
+
+## Walking or teleporting away from a personal pane ends it: the sheet
+## closes (which sends close) or, already closed, the room hears close.
+func _check_personal_reach() -> void:
+	if logic == null or logic.def == null:
+		return
+	for pane in logic.personal_panes():
+		if _personal_away(pane) <= AWAY_SLACK_M:
+			continue
+		if sheet.is_open() and sheet.pane() == pane:
+			sheet.close()
+		else:
+			_send_close(pane)
+	_update_pill()
+
+
+## The personal pane the pill reopens: the first one the visitor is near,
+## or "".
+func _waiting() -> String:
+	for pane in logic.personal_panes():
+		if _personal_away(pane) <= AWAY_SLACK_M:
+			return pane
+	return ""
 
 
 func _reopen() -> void:
-	var now := logic.personal_panes()
-	if not now.is_empty():
-		open(now[0])
+	var pane := _waiting()
+	if pane != "":
+		open(pane)
 
 
+## The pill: a personal pane waits nearby and its sheet is closed. It is
+## named after who you were talking to, else the pane's title.
 func _update_pill() -> void:
-	var waiting := logic.personal_panes()
-	pill.visible = not waiting.is_empty() and not sheet.is_open()
-	if pill.visible:
-		var m := model(waiting[0])
-		m.begin()
-		var t := m.title()
-		pill.text = t if t != "" else m.name.capitalize()
+	var pane := _waiting() if logic else ""
+	pill.visible = pane != "" and not sheet.is_open()
+	if not pill.visible:
+		return
+	var m := model(pane)
+	m.begin()
+	var who := m.speaker() if m.style == "dialogue" else ""
+	var t := who if who != "" else m.title()
+	pill.text = t if t != "" else m.name.capitalize()
+	pill.icon_name = PILL.talk if who != "" else PILL.icon
 
 
 func _server_ms() -> int:

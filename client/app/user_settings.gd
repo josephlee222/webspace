@@ -101,13 +101,19 @@ static func set_texture_streaming(on: bool, path := PATH) -> Error:
 
 
 ## UI size, 0.8 to 1.5 (plan M6.18); applies live through Ui.set_ui_scale.
-## The UI size: the person's choice, else the OS text size (K3), within
-## Ui's 0.8x to 1.5x.
+## The UI size: the person's choice, else Auto: the OS text size (K3), one
+## step up on a laptop-sized screen (Platform.auto_ui_step, v0.4.0 R.23),
+## within Ui's 0.8x to 1.5x.
 static func ui_scale(path := PATH) -> float:
 	var v: Variant = _read(UI_SCALE, null, path)
 	if v == null:
-		return clampf(snappedf(Platform.font_scale(), 0.05), 0.8, 1.5)
+		return auto_ui_scale(Platform.font_scale(), Platform.auto_ui_step())
 	return float(v)
+
+
+## Auto UI size from the OS text size and the screen's step.
+static func auto_ui_scale(font_scale: float, step: float) -> float:
+	return clampf(snappedf(font_scale * step, 0.05), 0.8, 1.5)
 
 
 ## True once `key` is saved (the person chose it), false while its default

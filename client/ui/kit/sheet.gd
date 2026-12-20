@@ -99,6 +99,8 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_place)
 	UiStack.changed.connect(_on_stack_changed)
 	Ui.scale_changed.connect(func(_s: float) -> void: _place())
+	visibility_changed.connect(_report_cover)
+	tree_exiting.connect(UiStack.uncover.bind(self))
 	_place()
 
 
@@ -124,12 +126,14 @@ func open() -> void:
 	elif scrim:
 		scrim.visible = false
 	Motion.show(self, _motion())
+	_report_cover()
 
 
 func close() -> void:
 	if not is_open():
 		return
 	_closing = true
+	UiStack.uncover(self)  # notices and prompts move back at once
 	_hide_scrim()
 	Motion.hide(self, _motion())
 	closed.emit()
@@ -285,6 +289,24 @@ func _place() -> void:
 			offset_left = m if left else -_side_px() - m
 			offset_right = m + _side_px() if left else -m
 	Motion.moved_rest(self)  # a slide in progress ends here, not at the old place
+	_report_cover()
+
+
+## While open, what it takes from the free area (UiStack.free_area, v0.4.0
+## R.19): a side panel its width and a margin each side, a bottom sheet
+## its height above the safe area's edge.
+func _report_cover() -> void:
+	if not is_open() or not is_visible_in_tree():  # a hidden parent (a screen put away) hides it too
+		UiStack.uncover(self)
+		return
+	var m := Ui.dp(UiTokens.SPACE_MD)
+	match current_edge():
+		Edge.BOTTOM:
+			UiStack.cover(self, 0.0, 0.0, -offset_top)
+		Edge.LEFT:
+			UiStack.cover(self, _side_px() + 2.0 * m)
+		_:
+			UiStack.cover(self, 0.0, _side_px() + 2.0 * m)
 
 
 ## The height `fit_to` asks for: the sheet's own minimum (header, padding,

@@ -19,6 +19,8 @@ signal note_requested(text: String)
 const TICK_S := 0.25
 ## A dialogue speaker's portrait.
 const SPEAKER_DP := 56.0
+## Space under the document's last line (a spacing step, v0.4.0 R.22).
+const BOTTOM_INSET := &"md"
 
 var model: PaneModel
 var view: PaneDocumentView
@@ -51,7 +53,9 @@ func _init() -> void:
 	title_label.get_parent().add_child(speaker_chip)
 	scroll = B.named(B.expand(B.scroll(), true), "Scroll")
 	content.add_child(scroll)
-	fade = ScrollFade.attach(scroll)  # more below: answers under a long question
+	# More below (answers under a long question, the status line under
+	# the answers): a fade with a cue that scrolls (v0.4.0 R.22).
+	fade = ScrollFade.attach(scroll, &"sheet", true)
 	_beat = B.named(Timer.new(), "Beat")
 	_beat.wait_time = TICK_S
 	_beat.timeout.connect(_tick)
@@ -70,8 +74,10 @@ func show_model(m: PaneModel) -> void:
 	view = PaneDocumentView.make(m, true)
 	view.note_requested.connect(note_requested.emit)
 	view.built.connect(_show_answers)
-	scroll.add_child(B.expand(view))
-	fit_to = view  # a card as tall as the document, up to the window
+	# The last line ends BOTTOM_INSET above the sheet's edge, not on it.
+	var body := B.named(B.vbox(&"Flush", [view, B.gap(BOTTOM_INSET)]), "Body") as VBoxContainer
+	scroll.add_child(B.expand(body))
+	fit_to = body  # a card as tall as the document, up to the window
 	view.built.connect(_sync_footer)  # a new document may pin blocks, or none
 	_sync_footer()
 	m.changed.connect(_retitle)
@@ -104,10 +110,13 @@ func _sync_footer() -> void:
 
 
 func _drop_views() -> void:
-	for v: PaneDocumentView in [view, footer_view]:
-		if v:
-			v.get_parent().remove_child(v)
-			v.queue_free()
+	if view:
+		var body := view.get_parent()
+		body.get_parent().remove_child(body)
+		body.queue_free()
+	if footer_view:
+		footer_view.get_parent().remove_child(footer_view)
+		footer_view.queue_free()
 	view = null
 	footer_view = null
 

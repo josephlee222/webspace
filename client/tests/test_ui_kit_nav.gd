@@ -320,7 +320,7 @@ func test_list_row_swipe_actions() -> void:
 
 func test_ui_size_follows_the_os_until_chosen() -> void:
 	assert_false(UserSettings.is_set(UserSettings.UI_SCALE, _path))
-	assert_eq(UserSettings.ui_scale(_path), clampf(snappedf(Platform.font_scale(), 0.05), 0.8, 1.5))
+	assert_eq(UserSettings.ui_scale(_path), UserSettings.auto_ui_scale(Platform.font_scale(), Platform.auto_ui_step()))
 	UserSettings.set_value(UserSettings.UI_SCALE, 1.25, _path)
 	assert_true(UserSettings.is_set(UserSettings.UI_SCALE, _path))
 	assert_eq(UserSettings.ui_scale(_path), 1.25)

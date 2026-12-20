@@ -212,8 +212,12 @@ public:
     // (0, 1, 2): cells of start's colour (air too, then within the bounds),
     // edge-connected, at most kFillMaxCells.
     int64_t fill(int layer, const Cell& start, int axis, uint8_t colour);
-    // Recolours every `from` cube in the box to `to`.
+    // Recolours every `from` cube in the box to `to`. Recolouring cubes
+    // (from > 0) walks only existing bricks, so the box may be the whole
+    // layer; recolouring air is held to kEditMaxCells.
     int64_t replace(int layer, const Cell& a, const Cell& b, uint8_t from, uint8_t to);
+    // Cubes of each colour in a layer (index 0 unused).
+    std::array<int64_t, 256> colour_counts(int layer) const;
     // Pushes (distance > 0) or pulls (< 0) the flat face of same-colour
     // cubes at `start` whose `normal` side is open, by whole cubes.
     int64_t extrude(int layer, const Cell& start, const Cell& normal, int distance);
@@ -298,6 +302,18 @@ struct BrickMeshes {
 // VoxelLayer::linear_palette().
 BrickMeshes mesh_patch(const BrickPatch& patch, const std::array<std::array<float, 3>, 256>& linear,
                        const std::array<VoxMaterial, 256>& material, double voxel);
+
+// Picking: the first cube a ray (metres in the space, from origin along
+// dir) meets in a layer within max_metres; normal is the face it entered
+// through ({0, 0, 0} when the ray starts inside a cube).
+struct VoxelHit {
+    bool hit = false;
+    Cell cell{0, 0, 0};
+    Cell normal{0, 0, 0};
+    double distance = 0.0;  // metres along the ray
+};
+VoxelHit pick_layer(const VoxelLayer& layer, const std::array<double, 3>& origin, const std::array<double, 3>& dir,
+                    double max_metres);
 
 // Colliders: the kit's auto_boxes over a layer's solid cubes (water lets
 // people wade), as [lo, hi) cells.

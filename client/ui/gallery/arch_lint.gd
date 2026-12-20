@@ -160,11 +160,31 @@ static func problems(allowed := ALLOWED, views: Array = VIEWS, kit := KIT) -> Pa
 
 
 ## The line without its comment and surrounding space ("" for none).
+## The code of a line: no comment, and string literals emptied (a tab
+## called tr("Places") or a "#ff0000" is text, not a service or a comment).
 static func _code(line: String) -> String:
-	var cut := line.find("#")
-	if cut >= 0:
-		line = line.left(cut)
-	return line.strip_edges()
+	if not (line.contains("\"") or line.contains("'")):
+		var cut := line.find("#")
+		return (line.left(cut) if cut >= 0 else line).strip_edges()
+	var out := ""
+	var quote := ""
+	var i := 0
+	while i < line.length():
+		var ch := line[i]
+		if quote != "":
+			if ch == "\\":
+				i += 1  # an escaped character stays in the string
+			elif ch == quote:
+				quote = ""
+				out += ch
+		elif ch == "#":
+			break
+		else:
+			if ch == "\"" or ch == "'":
+				quote = ch
+			out += ch
+		i += 1
+	return out.strip_edges()
 
 
 static func _hit(hits: Dictionary, rule: String, line: int) -> void:

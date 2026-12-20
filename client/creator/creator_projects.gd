@@ -20,12 +20,16 @@ const ID_CHARS := "abcdefghijklmnopqrstuvwxyz234567"
 const ID_LENGTH := 10
 const TITLE_MAX := 64
 
+## Where new CreatorProjects look when given no folder (the screen catalog
+## points it at a scratch folder for the models the app makes itself).
+static var default_root := ROOT
+
 ## Where projects live; tests point it at a scratch folder.
 var root := ROOT
 
 
-func _init(folder := ROOT) -> void:
-	root = folder
+func _init(folder := "") -> void:
+	root = folder if folder != "" else default_root
 
 
 ## Every project, last saved first: [{id, title, template, made, changed}]

@@ -15,17 +15,18 @@ func test_rules_fire_and_comments_do_not() -> void:
 	var view := FileAccess.open(dir.path_join("views/page.gd"), FileAccess.WRITE)
 	view.store_string("class_name FakePage\nextends Control\n# Color(1, 0, 0) in a comment is fine\n"
 		+ "var c := Color(1, 0, 0)\nvar b := Button.new()\nfunc _ready():\n\tMotion.show(self)\n"
-		+ "\tPlaces.history()\n\tcustom_minimum_size.x = Ui.dp(12)\n\tMotion.show(panel)\n")
+		+ "\tPlaces.history()\n\tcustom_minimum_size.x = Ui.dp(12)\n\tMotion.show(panel)\n"
+		+ "\tvar t := tr(\"Places\") + \"#Color(\\\"\" # Places\n\tvar u := tr('Places') + \"\\\\\" + Color(0, 0, 0)\n")
 	view.close()
 	var kit := FileAccess.open(dir.path_join("kit/widget.gd"), FileAccess.WRITE)
 	kit.store_string("extends Control\nvar page: FakePage\n")
 	kit.close()
 	var found := ArchLint.scan([dir.path_join("views")], dir.path_join("kit"))
 	var page: Dictionary = found[dir.path_join("views/page.gd")]
-	assert_eq(page.get("color_literal"), [4], "comment skipped, code caught")
+	assert_eq(page.get("color_literal"), [4, 12], "comment and strings skipped, code after a string caught")
 	assert_eq(page.get("raw_container"), [5])
 	assert_eq(page.get("opens_itself"), [7], "showing itself is caught; showing a part (line 10) is fine")
-	assert_eq(page.get("services_in_view"), [8])
+	assert_eq(page.get("services_in_view"), [8], "a word in a string (line 11) is text")
 	assert_eq(page.get("dp_literal"), [9])
 	assert_eq(found[dir.path_join("kit/widget.gd")], {"kit_knows_app": [2]})
 	var problems := ArchLint.problems({dir.path_join("views/page.gd"): ["color_literal", "long_file"]},

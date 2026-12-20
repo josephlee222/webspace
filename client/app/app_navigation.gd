@@ -56,6 +56,14 @@ func trim_memory() -> void:
 	print("webspace: low memory, streaming radius halved for %d s" % int(ChunkStreamer.RELAX_AFTER_S))
 
 
+## MouseLook's gate: an open space with nothing over it, or Walk here.
+func mouse_look_allowed() -> bool:
+	if app.creator.walking:
+		return app.creator.look_allowed()
+	return (app.runtime.state == SpaceRuntime.State.READY and not on_start and UiStack.top() == null
+		and not Router.is_open(&"error"))
+
+
 ## Hooks the runtime and the screens that ask to open things.
 func attach() -> void:
 	var runtime: SpaceRuntime = app.runtime
@@ -84,6 +92,7 @@ func attach() -> void:
 	start.sample_requested.connect(open_sample)
 	start.history_requested.connect(func() -> void: Router.open(&"history"))
 	start.spaces_requested.connect(func(origin: String) -> void: Router.open(&"spaces", {origin = origin}))
+	start.project_requested.connect(func(id: String) -> void: app.creator.open_project(id))
 	(Router.model(&"spaces") as SpacesModel).open_requested.connect(open_address)
 	(Router.model(&"site") as SiteModel).spaces_requested.connect(func(origin: String, here: String) -> void:
 		Router.open(&"spaces", {origin = origin, here = here}))

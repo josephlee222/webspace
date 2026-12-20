@@ -84,6 +84,13 @@ const STATES := {
 	"space-yard-bench": [&"space_yard_bench", PHONE_SPACE, true],
 	"space-yard-finished": [&"space_yard_finished", PHONE_SPACE, true],
 	"space-yard-vote": [&"space_yard_vote", PHONE_SPACE, true],
+	"start-create-empty": [&"start_create_empty", PHONE, false],
+	"start-create": [&"start_create", PHONE, true],
+	"start-new-space": [&"start_new_space", PHONE, true],
+	"editor": [&"editor", PHONE_SPACE, true],
+	"editor-upright": [&"editor", PHONE, false],
+	"editor-inspector": [&"editor_inspector", PHONE_SPACE, false],
+	"editor-problems": [&"editor_problems", PHONE_SPACE, true],
 	"space-build": [&"space_build", PHONE_SPACE, true],
 	"space-build-upright": [&"space_build", PHONE, false],
 	"space-pane-rating": [&"space_pane_rating", PHONE_SPACE, true],
@@ -239,6 +246,9 @@ func build(state: String) -> Node:
 	var games := GameFixtures.new(self)  # held by this call until it returns
 	if games.has_method(builder):
 		return await games.call(builder)
+	var creator := CreatorFixtures.new(self)
+	if creator.has_method(builder):
+		return await creator.call(builder)
 	var builds := BuildFixtures.new(self)
 	var main: Node = await builds.call(builder)
 	return main

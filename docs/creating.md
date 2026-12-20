@@ -1,6 +1,6 @@
 # Making spaces in the app
 
-The app has its own voxel editor (0.4.0): a creator starts a space from a template, builds it with block tools, places pieces, tests it on a server and publishes it. The screens arrive in M23-B to M23-D; this page grows with them. Hosts turn creators on in [hosting.md](hosting.md).
+The app has its own voxel editor (0.4.0): a creator starts a space from a template, builds it with block tools, places pieces, tests it on a server and publishes it. The start page's Create section and the editor screen came in M23-B; pieces and publishing follow in M23-C and M23-D, and this page grows with them. Hosts turn creators on in [hosting.md](hosting.md).
 
 **For:** creators using the app's editor, and contributors working on it.
 
@@ -32,6 +32,39 @@ New space starts from one of four sources made by `python3 tools/gltfgen/templat
 | Indoor room | Plank floor, walls with windows and a door, lamps | ground 0.25 m, details 0.125 m |
 
 Layers follow the editor's defaults: ground (0.25 m cubes, people collide), details (0.125 m, collide) and foliage (0.5 m, walk-through).
+
+## The editor screen
+
+The start page has a **Places | Create** switch under the address. Create lists My spaces (last edited first; each row's menu opens, renames or deletes) and **New space**, a sheet with the four templates and a title. Creating opens the editor straight away.
+
+The editor (`client/screens/creator/`, drawn over `CreatorStage` in `client/creator/`):
+
+- **Top bar:** back to the start page (it saves first), the title (tap to rename), whether it is saved, Undo and Redo, the triangle budget (green, amber near 90 %, red past it or with a problem; tap for the Checks sheet with a **Show me** for each problem that has a place) and **Walk here**, which drops your avatar where the camera looks, with the space's colliders, until **Back to the editor**.
+- **Rail:** Blocks, Paint and Layers. Layers shows or hides the inspector: docked on the right on a desktop, a sheet on a phone.
+- **Tool bar:** for Blocks the shapes Place, Box, Line, Sphere, Fill and Extrude (one Shape button with a menu on a phone), the eraser, mirror (off, across X, across Z, through the point the camera turns around) and the pipette; for Paint a brush or replace a colour everywhere in the layer.
+- **Grid height** on the right: the plane new cubes sit on when nothing is under the pointer.
+- **Colours** along the bottom: as many as fit, the rest behind More; numbered 1 to 0 on a desktop.
+- **Inspector:** the layer (cube size, Solid, Visible, Locked), the colour (hex, how many cubes use it, Solid, Glow or Water, and hue, saturation and brightness) and the list of layers with Add and Delete. Add asks for a name and a cube size (0.125, 0.25, 0.5 or 1 m).
+
+Box draws corner to corner, then waits with round handles (drag a corner across, the top one up) until **Place**; Line and Sphere apply when the drag ends. Erasing, painting, Fill and Extrude only touch the selected layer; placing lands against any visible layer's cubes.
+
+| | Touch | Mouse and keys | Gamepad |
+| --- | --- | --- | --- |
+| Place / use the tool | tap | click | A |
+| Paint or draw a shape | hold, then drag | drag | |
+| Remove | eraser, then tap | right-click | B |
+| Turn the camera | drag | right-drag, Shift+middle-drag | right stick |
+| Pan | two fingers | middle-drag | |
+| Zoom | pinch | wheel (towards the pointer) | |
+| Fly | | W A S D, E up, Q down | left stick, RB up, LB down |
+| Take a colour | pipette, then tap | Alt+click or I | X |
+| Eraser, mirror | buttons | X, M | Y (mirror) |
+| Undo, redo | top bar | Ctrl+Z, Ctrl+Y | D-pad down, up |
+| Grid height | the arrows | Page Up, Page Down | RT, LT |
+| Next, previous colour | the colours | ], [ or 1 to 0 | D-pad right, left |
+| Frame the space | | F | |
+
+Every key and button is in Settings > Controls under Creating. The checks run on the open space twice a second at most: no cubes, over or near the triangle budget (160k unless `budget.triangles` in voxspace.json says otherwise), wider than 128 m, and a spawn point missing, inside cubes or floating.
 
 ## Editor core
 

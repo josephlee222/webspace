@@ -11,6 +11,10 @@ signal history_requested
 signal settings_requested
 ## See all on the "Spaces on <host>" row (v0.4.0 R.29).
 signal spaces_requested(origin: String)
+## Open a project in the editor (0.4.0 M23-B: Create, My spaces).
+signal project_requested(id: String)
+
+enum Section { PLACES, CREATE }
 
 ## Recent spaces shown as cards.
 const RECENT := 12
@@ -18,6 +22,13 @@ const RECENT := 12
 const WELCOME_NAME_CHARS := 32
 
 var _places: Object
+## Places (bookmarks, recent) or Create (my spaces).
+var section := Section.PLACES
+## The spaces made in the app's editor (tests point it elsewhere).
+var projects := CreatorProjects.new()
+## A New space being made on a worker (-1 when none).
+var _create_task := -1
+var _created := ""
 
 
 func _init() -> void:
@@ -164,6 +175,79 @@ func finish_welcome(display_name: String, avatar: StringName) -> void:
 func skip_welcome() -> void:
 	Settings.set_value(UserSettings.WELCOMED, true)
 	notify_changed()
+
+
+func set_section(s: Section) -> void:
+	section = s
+	notify_changed()
+
+
+## My spaces, last edited first: [{id, title, when, tint, picture (its
+## template's, or null)}].
+func my_spaces() -> Array:
+	var out := []
+	for m: Dictionary in projects.list():
+		var path := "res://creator/thumbs/%s.png" % m.template
+		out.append({id = m.id, title = m.title, tint = Places.tint(m.id),
+			picture = load(path) if ResourceLoader.exists(path) else null,
+			when = Places.when(int(m.changed))})  # "Just now", "5 min ago", "Yesterday"
+	return out
+
+
+## The New space sheet's templates: [{name, title, line, picture}].
+static func templates() -> Array:
+	var lines := {
+		"lawn": ["Empty lawn", "32 m of grass"], "garden": ["Garden", "A pond, a stage and a tree"],
+		"island": ["Island", "Sand, sea, a jetty"], "room": ["Indoor room", "Walls, floor, a door"],
+	}
+	var out := []
+	for n: String in CreatorProjects.TEMPLATE_NAMES:
+		var path := "res://creator/thumbs/%s.png" % n
+		out.append({name = n, title = lines[n][0], line = lines[n][1],
+			picture = load(path) if ResourceLoader.exists(path) else null})
+	return out
+
+
+## Makes a space from `template` on a worker, then asks to open it.
+func create_space(title: String, template: String) -> void:
+	if _create_task >= 0:
+		return
+	var t := title.strip_edges() if title.strip_edges() != "" else tr("My space")
+	_create_task = WorkerThreadPool.add_task(func() -> void: _created = projects.create(t, template), false,
+		"Creator new space")
+	_wait_create.call_deferred()
+
+
+func _wait_create() -> void:
+	while _create_task >= 0 and not WorkerThreadPool.is_task_completed(_create_task):
+		await (Engine.get_main_loop() as SceneTree).process_frame
+	if _create_task < 0:
+		return
+	WorkerThreadPool.wait_for_task_completion(_create_task)
+	_create_task = -1
+	notify_changed()
+	if _created != "":
+		project_requested.emit(_created)
+	else:
+		Snackbar.say(tr("Couldn't make the space: is the device's storage full?"))
+
+
+func creating() -> bool:
+	return _create_task >= 0
+
+
+func open_project(id: String) -> void:
+	project_requested.emit(id)
+
+
+func rename_project(id: String, title: String) -> void:
+	if projects.rename(id, title):
+		notify_changed()
+
+
+func remove_project(id: String) -> void:
+	if projects.remove(id):
+		notify_changed()
 
 
 func suggest(text: String, limit: int) -> Array:

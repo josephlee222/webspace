@@ -3,7 +3,7 @@ extends VBoxContainer
 ## Settings > Controls > Keyboard and controller (plan M6.13): one row per
 ## remappable action with a key chip and a controller chip, beside the name
 ## when there is room and under it (sharing the width) on phones, grouped
-## under InputRemap.GROUPS' headings (Walking, Building: 0.4.0). Press a
+## under InputRemap.GROUPS' headings (Walking, Building, Creating: 0.4.0). Press a
 ## button, then the new key, mouse button or pad button; Esc cancels. All
 ## storage goes through InputRemap, so this is only the screen.
 

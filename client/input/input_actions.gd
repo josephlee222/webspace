@@ -46,6 +46,25 @@ const BUILD_REDO := &"build_redo"
 const BUILD_COLOUR_NEXT := &"build_colour_next"
 const BUILD_COLOUR_PREV := &"build_colour_prev"
 
+## The space editor (0.4.0 M23.10): Settings > Controls > Creating. The
+## editor also flies with the moving keys (and the left stick) and turns
+## with the right stick.
+const CREATE_PLACE := &"create_place"
+const CREATE_ERASE := &"create_erase"
+const CREATE_PICK := &"create_pick"
+const CREATE_ERASER := &"create_eraser"
+const CREATE_MIRROR := &"create_mirror"
+const CREATE_UNDO := &"create_undo"
+const CREATE_REDO := &"create_redo"
+const CREATE_CONFIRM := &"create_confirm"
+const CREATE_FLY_UP := &"create_fly_up"
+const CREATE_FLY_DOWN := &"create_fly_down"
+const CREATE_PLANE_UP := &"create_plane_up"
+const CREATE_PLANE_DOWN := &"create_plane_down"
+const CREATE_FRAME := &"create_frame"
+const CREATE_COLOUR_NEXT := &"create_colour_next"
+const CREATE_COLOUR_PREV := &"create_colour_prev"
+
 ## Analog dead zone for sticks (fraction of full deflection).
 const DEADZONE := 0.2
 
@@ -116,6 +135,22 @@ static func defaults() -> Dictionary:
 		BUILD_REDO: [_key(KEY_Y, true), _pad_button(JOY_BUTTON_DPAD_UP)],
 		BUILD_COLOUR_NEXT: [_key(KEY_BRACKETRIGHT), _pad_button(JOY_BUTTON_DPAD_RIGHT)],
 		BUILD_COLOUR_PREV: [_key(KEY_BRACKETLEFT), _pad_button(JOY_BUTTON_DPAD_LEFT)],
+		# Creating: a click places, right-click erases, the moving keys fly.
+		CREATE_PLACE: [_pad_button(JOY_BUTTON_A)],
+		CREATE_ERASE: [_mouse(MOUSE_BUTTON_RIGHT), _pad_button(JOY_BUTTON_B)],
+		CREATE_PICK: [_key(KEY_I), _pad_button(JOY_BUTTON_X)],
+		CREATE_ERASER: [_key(KEY_X)],
+		CREATE_MIRROR: [_key(KEY_M), _pad_button(JOY_BUTTON_Y)],
+		CREATE_UNDO: [_key(KEY_Z, true), _pad_button(JOY_BUTTON_DPAD_DOWN)],
+		CREATE_REDO: [_key(KEY_Y, true), _pad_button(JOY_BUTTON_DPAD_UP)],
+		CREATE_CONFIRM: [_key(KEY_ENTER)],
+		CREATE_FLY_UP: [_key(KEY_E), _pad_button(JOY_BUTTON_RIGHT_SHOULDER)],
+		CREATE_FLY_DOWN: [_key(KEY_Q), _pad_button(JOY_BUTTON_LEFT_SHOULDER)],
+		CREATE_PLANE_UP: [_key(KEY_PAGEUP), _pad_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)],
+		CREATE_PLANE_DOWN: [_key(KEY_PAGEDOWN), _pad_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)],
+		CREATE_FRAME: [_key(KEY_F)],
+		CREATE_COLOUR_NEXT: [_key(KEY_BRACKETRIGHT), _pad_button(JOY_BUTTON_DPAD_RIGHT)],
+		CREATE_COLOUR_PREV: [_key(KEY_BRACKETLEFT), _pad_button(JOY_BUTTON_DPAD_LEFT)],
 	}
 
 

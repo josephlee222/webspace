@@ -28,12 +28,21 @@ const BUILDING: Array[StringName] = [
 	InputActions.BUILD_UNDO, InputActions.BUILD_REDO, InputActions.BUILD_COLOUR_NEXT, InputActions.BUILD_COLOUR_PREV,
 ]
 
+## The space editor (0.4.0 M23.10), its own group.
+const CREATING: Array[StringName] = [
+	InputActions.CREATE_PLACE, InputActions.CREATE_ERASE, InputActions.CREATE_PICK, InputActions.CREATE_ERASER,
+	InputActions.CREATE_MIRROR, InputActions.CREATE_UNDO, InputActions.CREATE_REDO, InputActions.CREATE_CONFIRM,
+	InputActions.CREATE_FLY_UP, InputActions.CREATE_FLY_DOWN, InputActions.CREATE_PLANE_UP,
+	InputActions.CREATE_PLANE_DOWN, InputActions.CREATE_FRAME, InputActions.CREATE_COLOUR_NEXT,
+	InputActions.CREATE_COLOUR_PREV,
+]
+
 ## Settings > Controls lists each group under its own heading, and only
-## warns about a key used twice within a group. A new mode (the creator's
-## Creating group) adds a line here.
+## warns about a key used twice within a group. A new mode adds a line here.
 const GROUPS: Array[Dictionary] = [
 	{name = &"walking", title = "Walking", actions = REMAPPABLE},
 	{name = &"building", title = "Building", actions = BUILDING},
+	{name = &"creating", title = "Creating", actions = CREATING},
 ]
 
 const LABELS := {
@@ -59,6 +68,21 @@ const LABELS := {
 	InputActions.BUILD_REDO: "Redo",
 	InputActions.BUILD_COLOUR_NEXT: "Next colour",
 	InputActions.BUILD_COLOUR_PREV: "Previous colour",
+	InputActions.CREATE_PLACE: "Place",
+	InputActions.CREATE_ERASE: "Remove",
+	InputActions.CREATE_PICK: "Pick a colour",
+	InputActions.CREATE_ERASER: "Eraser on or off",
+	InputActions.CREATE_MIRROR: "Mirror",
+	InputActions.CREATE_UNDO: "Undo",
+	InputActions.CREATE_REDO: "Redo",
+	InputActions.CREATE_CONFIRM: "Place the box",
+	InputActions.CREATE_FLY_UP: "Fly up",
+	InputActions.CREATE_FLY_DOWN: "Fly down",
+	InputActions.CREATE_PLANE_UP: "Raise the grid",
+	InputActions.CREATE_PLANE_DOWN: "Lower the grid",
+	InputActions.CREATE_FRAME: "Frame the space",
+	InputActions.CREATE_COLOUR_NEXT: "Next colour",
+	InputActions.CREATE_COLOUR_PREV: "Previous colour",
 }
 
 

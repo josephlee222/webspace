@@ -415,3 +415,56 @@ TEST_CASE("an empty layer file reads as no cubes with its palette", "[voxedit]")
     CHECK(back.palette[0] == std::array<uint8_t, 4>{10, 20, 30, 255});
     CHECK(write_vox_layer(back) == bytes);
 }
+
+TEST_CASE("picking finds the first cube and the face it entered", "[voxedit]") {
+    VoxelWorld w = one_layer_world();   // 0.25 m cubes, origin 0
+    w.box(0, {0, 0, 0}, {3, 0, 3}, 1);  // a floor slab at y 0..0.25 m
+    w.set(0, {2, 1, 2}, 2);
+    const VoxelLayer& L = w.layers[0];
+    VoxelHit h = pick_layer(L, {0.6, 5.0, 0.6}, {0, -1, 0}, 20.0);
+    REQUIRE(h.hit);
+    CHECK(h.cell == Cell{2, 1, 2});
+    CHECK(h.normal == Cell{0, 1, 0});
+    CHECK(std::abs(h.distance - (5.0 - 0.5)) < 1e-9);
+    h = pick_layer(L, {0.1, 5.0, 0.1}, {0, -1, 0}, 20.0);
+    CHECK(h.cell == Cell{0, 0, 0});
+    h = pick_layer(L, {-3.0, 0.1, 0.1}, {1, 0, 0}, 20.0);
+    CHECK(h.cell == Cell{0, 0, 0});
+    CHECK(h.normal == Cell{-1, 0, 0});
+    CHECK(!pick_layer(L, {-3.0, 0.1, 0.1}, {1, 0, 0}, 2.0).hit);  // too short
+    CHECK(!pick_layer(L, {0.1, 5.0, 0.1}, {0, 1, 0}, 20.0).hit);  // away from it
+    // Negative cells and a slanted ray.
+    w.set(0, {-9, 0, -9}, 3);
+    h = pick_layer(L, {-2.125, 3.0, -2.125}, {-0.1, -1.0, -0.1}, 30.0);
+    CHECK(!h.hit);
+    h = pick_layer(L, {-2.125 + 0.3, 3.0, -2.125 + 0.3}, {-0.1, -1.0, -0.1}, 30.0);
+    CHECK(h.hit);
+    CHECK(h.cell == Cell{-9, 0, -9});
+}
+
+TEST_CASE("replacing a colour over a whole layer walks only its bricks", "[voxedit]") {
+    VoxelWorld w = one_layer_world();
+    w.box(0, {0, 0, 0}, {20, 1, 20}, 4);
+    w.set(0, {-300, 5, 900}, 4);
+    w.set(0, {3, 3, 3}, 6);
+    const VoxelLayer& L = w.layers[0];
+    auto counts = w.colour_counts(0);
+    CHECK(counts[4] == 21 * 2 * 21 + 1);
+    CHECK(counts[6] == 1);
+    CHECK(counts[0] == 0);
+    // A box far past kEditMaxCells is fine when recolouring cubes.
+    const Cell lo{-kCellLimit + 1, -kCellLimit + 1, -kCellLimit + 1};
+    const Cell hi{kCellLimit - 1, kCellLimit - 1, kCellLimit - 1};
+    CHECK(w.replace(0, lo, hi, 4, 9) == 21 * 2 * 21 + 1);
+    CHECK(L.at({-300, 5, 900}) == 9);
+    CHECK(L.at({3, 3, 3}) == 6);
+    CHECK(w.colour_counts(0)[9] == 21 * 2 * 21 + 1);
+    // Inside a smaller box only.
+    CHECK(w.replace(0, {0, 0, 0}, {1, 0, 1}, 9, 2) == 4);
+    // Air still has the cell limit, and is one undo step.
+    CHECK(w.replace(0, lo, hi, 0, 3) == -1);
+    CHECK(w.undo());
+    CHECK(L.at({0, 0, 0}) == 9);
+    CHECK(w.undo());
+    CHECK(L.at({-300, 5, 900}) == 4);
+}

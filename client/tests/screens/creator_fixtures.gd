@@ -1,0 +1,119 @@
+class_name CreatorFixtures
+extends RefCounted
+## Screen catalog states for the space editor (0.4.0 M23-B): the start
+## page's Create section and New space sheet, and the editor over a
+## template (docked inspector on desktop, sheet on a phone, the problems
+## sheet). Projects go into a scratch folder that each state empties, so
+## shots never see a person's own spaces. 3D is off once the space is open.
+
+const ROOT := "user://screens-creator"
+
+var f: ScreenFixtures
+
+
+func _init(fixtures: ScreenFixtures) -> void:
+	f = fixtures
+
+
+## Create with nothing made yet: the empty state says how to start.
+func start_create_empty() -> Node:
+	_projects([])
+	return await _create_section()
+
+
+## Two spaces of mine, last edited first.
+func start_create() -> Node:
+	_projects([["Pond garden", "garden"], ["Beach day", "island"]])
+	return await _create_section()
+
+
+## The New space sheet: four templates, the lawn picked.
+func start_new_space() -> Node:
+	_projects([])
+	var main := await _create_section()
+	(main.start_page as StartScreen).create.open_new()
+	await f._frames(8)
+	return main
+
+
+## The editor over the garden template, Place picked.
+func editor() -> Node:
+	return await _editor("garden")
+
+
+## A phone's inspector sheet over the editor (layers, the colour).
+func editor_inspector() -> Node:
+	var main := await _editor("garden")
+	(Router.screen(AppCreator.ROUTE) as CreatorScreen)._open_inspector()
+	await f._frames(8)
+	return main
+
+
+## The problems sheet: a layer too wide and no spawn point.
+func editor_problems() -> Node:
+	var main := await _editor("lawn")
+	var screen := Router.screen(AppCreator.ROUTE) as CreatorScreen
+	var m: CreatorModel = screen.model
+	m.problems = [
+		{id = &"no_spawn", level = CreatorChecks.Level.PROBLEM,
+			text = "There is no spawn point: people would have nowhere to arrive.", where = null},
+		{id = &"too_wide", level = CreatorChecks.Level.PROBLEM, text = "The space is 140 m across: keep it within 128 m.",
+			where = AABB(Vector3(-70, 0, -8), Vector3(140, 8, 16))},
+		{id = &"budget_near", level = CreatorChecks.Level.WARNING,
+			text = "152k of 160k triangles used: near the budget.", where = null},
+	]
+	screen._open_problems()
+	screen.refresh()
+	await f._frames(8)
+	return main
+
+
+static func reset() -> void:
+	CreatorProjects._remove_tree(ROOT)
+	CreatorProjects.default_root = CreatorProjects.ROOT
+
+
+## A fresh scratch folder holding `spaces` ([title, template] each).
+func _projects(spaces: Array) -> CreatorProjects:
+	CreatorProjects._remove_tree(ROOT)
+	DirAccess.make_dir_recursive_absolute(ROOT)
+	CreatorProjects.default_root = ROOT
+	var p := CreatorProjects.new()
+	var now := Time.get_unix_time_from_system()
+	for i in spaces.size():
+		var made := p.create(spaces[i][0], spaces[i][1])
+		# A fixed id (its tint) and edit time (the order, "2 min ago"): shots
+		# must match on every run.
+		var id := "fixture" + "abcdefgh"[i].repeat(3)  # ID_CHARS only
+		if made == "" or DirAccess.rename_absolute(p.folder(made), p.folder(id)) != OK:
+			push_error("creator fixtures: could not make %s" % spaces[i][0])
+			continue
+		var m := p.meta(id)
+		m.erase("id")
+		m.changed = now - 30.0 - 120.0 * i
+		p._write_meta(id, m)
+	return p
+
+
+func _create_section() -> Node:
+	var main := await f._start()
+	var start := main.start_page as StartScreen
+	(start.model as StartModel).set_section(StartModel.Section.CREATE)
+	await f._frames(4)
+	return main
+
+
+func _editor(template: String) -> Node:
+	_projects([["My garden" if template == "garden" else "My lawn", template]])
+	var id := "fixtureaaa"
+	var main := await f._start()
+	(main.creator as AppCreator).open_project(id)
+	var m := Router.model(AppCreator.ROUTE) as CreatorModel
+	var deadline := Time.get_ticks_msec() + 30000
+	while (m.state == CreatorModel.State.LOADING or m.stage.busy()) and Time.get_ticks_msec() < deadline:
+		await f._frames(1)
+	if m.state != CreatorModel.State.READY:
+		push_error("creator fixtures: the space did not open: %s" % m.error)
+	f.host.get_viewport().disable_3d = true
+	await f._frames(8)
+	return main

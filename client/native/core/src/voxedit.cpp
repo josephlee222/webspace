@@ -525,21 +525,64 @@ int64_t VoxelWorld::fill(int layer, const Cell& start, int axis, uint8_t colour)
 int64_t VoxelWorld::replace(int layer, const Cell& a, const Cell& b, uint8_t from, uint8_t to) {
     Cell lo{}, hi{};
     order(a, b, lo, hi);
-    if (!valid(layer) || !within_limit(lo) || !within_limit(hi) || volume(lo, hi) > kEditMaxCells) return -1;
+    if (!valid(layer) || !within_limit(lo) || !within_limit(hi)) return -1;
+    // Recolouring air walks every cell of the box; recolouring cubes walks
+    // only the bricks that exist, so a whole layer is cheap.
+    if (from == 0 && volume(lo, hi) > kEditMaxCells) return -1;
     if (from == to) return 0;
     const VoxelLayer& L = layers[size_t(layer)];
     begin_step();
     const int64_t before = changed_;
-    for (int y = lo[1]; y <= hi[1]; ++y) {
-        for (int z = lo[2]; z <= hi[2]; ++z) {
-            for (int x = lo[0]; x <= hi[0]; ++x) {
-                if (L.at({x, y, z}) == from) write(layer, {x, y, z}, to, EditMode::Set);
+    if (from == 0) {
+        for (int y = lo[1]; y <= hi[1]; ++y) {
+            for (int z = lo[2]; z <= hi[2]; ++z) {
+                for (int x = lo[0]; x <= hi[0]; ++x) {
+                    if (L.at({x, y, z}) == 0) write(layer, {x, y, z}, to, EditMode::Set);
+                }
+            }
+        }
+    } else {
+        std::vector<uint64_t> keys;
+        const Cell blo = brick_of_cell(lo), bhi = brick_of_cell(hi);
+        for (const auto& [key, brick] : L.bricks()) {
+            const Cell bc = brick_of_key(key);
+            if (brick.count > 0 && bc[0] >= blo[0] && bc[0] <= bhi[0] && bc[1] >= blo[1] && bc[1] <= bhi[1] &&
+                bc[2] >= blo[2] && bc[2] <= bhi[2]) {
+                keys.push_back(key);
+            }
+        }
+        std::sort(keys.begin(), keys.end());  // the same undo step whatever the map's order
+        for (uint64_t key : keys) {
+            const Cell base = brick_of_key(key);
+            const Brick* brick = L.brick(base);
+            if (brick == nullptr) continue;
+            const std::array<uint8_t, kBrickCells> cells = brick->cells;  // write() may change the brick
+            for (int i = 0; i < kBrickCells; ++i) {
+                if (cells[size_t(i)] != from) continue;
+                const Cell c{base[0] * kBrickSide + i % kBrickSide,
+                             base[1] * kBrickSide + i / (kBrickSide * kBrickSide),
+                             base[2] * kBrickSide + (i / kBrickSide) % kBrickSide};
+                if (c[0] < lo[0] || c[0] > hi[0] || c[1] < lo[1] || c[1] > hi[1] || c[2] < lo[2] || c[2] > hi[2]) {
+                    continue;
+                }
+                write(layer, c, to, EditMode::Set);
             }
         }
     }
     const int64_t n = changed_ - before;
     end_step();
     return n;
+}
+
+std::array<int64_t, 256> VoxelWorld::colour_counts(int layer) const {
+    std::array<int64_t, 256> out{};
+    if (!valid(layer)) return out;
+    for (const auto& [key, brick] : layers[size_t(layer)].bricks()) {
+        if (brick.count == 0) continue;
+        for (uint8_t c : brick.cells) ++out[c];
+    }
+    out[0] = 0;
+    return out;
 }
 
 int64_t VoxelWorld::extrude(int layer, const Cell& start, const Cell& normal, int distance) {

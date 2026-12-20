@@ -619,6 +619,70 @@ BrickMeshes mesh_patch(const BrickPatch& patch, const std::array<std::array<floa
 }
 
 // ---------------------------------------------------------------------------
+// Picking
+
+VoxelHit pick_layer(const VoxelLayer& layer, const std::array<double, 3>& origin, const std::array<double, 3>& dir,
+                    double max_metres) {
+    VoxelHit hit;
+    const double len = std::sqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+    if (len <= 0.0 || !(max_metres > 0.0) || !(layer.voxel > 0.0) || layer.count() == 0) return hit;
+    // In cube units from the layer's origin.
+    std::array<double, 3> o{}, d{};
+    for (int k = 0; k < 3; ++k) {
+        o[size_t(k)] = (origin[size_t(k)] - layer.origin[size_t(k)]) / layer.voxel;
+        d[size_t(k)] = dir[size_t(k)] / len;
+    }
+    const double max_t = max_metres / layer.voxel;
+    Cell cell{}, step{};
+    std::array<double, 3> t_max{}, t_delta{};
+    for (int k = 0; k < 3; ++k) {
+        const size_t i = size_t(k);
+        if (std::abs(o[i]) >= kCellLimit) return hit;
+        cell[i] = int(std::floor(o[i]));
+        step[i] = d[i] > 0 ? 1 : (d[i] < 0 ? -1 : 0);
+        if (step[i] == 0) {
+            t_max[i] = t_delta[i] = 1e300;
+        } else {
+            const double next = d[i] > 0 ? std::floor(o[i]) + 1.0 : std::floor(o[i]);
+            t_max[i] = (next - o[i]) / d[i];
+            t_delta[i] = 1.0 / std::abs(d[i]);
+        }
+    }
+    Cell normal{0, 0, 0};
+    double t = 0.0;
+    const Brick* brick = nullptr;
+    uint64_t brick_at = ~uint64_t(0);
+    while (t <= max_t) {
+        const uint64_t key = brick_key(brick_of_cell(cell));
+        if (key != brick_at) {
+            brick_at = key;
+            brick = layer.brick(brick_of_cell(cell));
+        }
+        if (brick != nullptr) {
+            const Cell l{cell[0] - floor_div(cell[0], kBrickSide) * kBrickSide,
+                         cell[1] - floor_div(cell[1], kBrickSide) * kBrickSide,
+                         cell[2] - floor_div(cell[2], kBrickSide) * kBrickSide};
+            if (brick->cells[size_t(l[0] + kBrickSide * (l[2] + kBrickSide * l[1]))] != 0) {
+                hit.hit = true;
+                hit.cell = cell;
+                hit.normal = normal;
+                hit.distance = t * layer.voxel;
+                return hit;
+            }
+        }
+        const int k = t_max[0] < t_max[1] ? (t_max[0] < t_max[2] ? 0 : 2) : (t_max[1] < t_max[2] ? 1 : 2);
+        const size_t i = size_t(k);
+        t = t_max[i];
+        t_max[i] += t_delta[i];
+        cell[i] += step[i];
+        if (std::abs(cell[i]) >= kCellLimit) break;
+        normal = {0, 0, 0};
+        normal[i] = -step[i];
+    }
+    return hit;
+}
+
+// ---------------------------------------------------------------------------
 // Colliders (voxspace.py auto_boxes)
 
 std::vector<std::pair<Cell, Cell>> layer_auto_boxes(const VoxelLayer& layer) {

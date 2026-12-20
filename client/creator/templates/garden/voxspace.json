@@ -1,0 +1,84 @@
+{
+  "format": "webspace-voxspace",
+  "version": 9,
+  "manifest": {
+    "title": "My space",
+    "description": "A garden with a pond, a stage and a tree",
+    "spawn": "start",
+    "environment": {
+      "gravity": -9.81,
+      "sky_colors": {
+        "top": "#7fb2e8",
+        "horizon": "#dcecf7",
+        "ground": "#8a9a7a"
+      },
+      "sun": {
+        "yaw": 35,
+        "elevation": 55,
+        "color": "#fff4e0",
+        "energy": 1.2
+      },
+      "ambient": {
+        "color": "#e8f0ff",
+        "energy": 0.6
+      },
+      "edges": "crisp",
+      "skybox": {
+        "preset": "pastel",
+        "horizon": "hills"
+      }
+    }
+  },
+  "budget": {
+    "triangles": 60000
+  },
+  "layers": [
+    {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+        "lo": [-17.0, -0.5, -17.0],
+        "hi": [17.0, 6.0, 17.0]
+      },
+      "materials": {
+        "glow": [15],
+        "water": [14]
+      },
+      "collide": "auto"
+    },
+    {
+      "name": "foliage",
+      "file": "voxels/foliage.vox",
+      "voxel": 0.5,
+      "bounds": {
+        "lo": [5.0, 2.0, -11.0],
+        "hi": [11.0, 7.0, -5.0]
+      },
+      "collide": "none"
+    }
+  ],
+  "colliders": [],
+  "spawns": [
+    {
+      "name": "start",
+      "title": "Start",
+      "position": [0.0, 0.0, 14.0]
+    }
+  ],
+  "portals": [],
+  "views": [
+    {
+      "name": "start",
+      "eye": [0.0, 1.7, 14.0],
+      "target": [0.0, 1.2, 0.0],
+      "fov": 60.0
+    },
+    {
+      "name": "overview",
+      "eye": [14.4, 12.8, 14.4],
+      "target": [0.0, 0.0, 0.0],
+      "fov": 55.0
+    }
+  ]
+}

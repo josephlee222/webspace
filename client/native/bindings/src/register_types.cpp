@@ -16,6 +16,7 @@
 #include "webspace_canvas.hpp"
 #include "webspace_identity.hpp"
 #include "webspace_info.hpp"
+#include "webspace_voxel_world.hpp"
 
 void initialize_webspace_module(godot::ModuleInitializationLevel level) {
     if (level != godot::MODULE_INITIALIZATION_LEVEL_SCENE) {
@@ -38,6 +39,7 @@ void initialize_webspace_module(godot::ModuleInitializationLevel level) {
     GDREGISTER_CLASS(webspace::RoomConnection);
     GDREGISTER_CLASS(webspace::WebspaceRunLock);
     GDREGISTER_CLASS(webspace::WebspaceCanvas);
+    GDREGISTER_CLASS(webspace::WebspaceVoxelWorld);
     webspace::deep_links::install_platform_hook();
 }
 

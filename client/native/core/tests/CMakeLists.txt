@@ -18,6 +18,7 @@ add_executable(webspace_core_tests
     test_logic.cpp
     test_pane.cpp
     test_canvas.cpp
+    test_voxedit.cpp
 )
 target_link_libraries(webspace_core_tests PRIVATE webspace_core Catch2::Catch2WithMain)
 FetchContent_GetProperties(yyjson)

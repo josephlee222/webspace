@@ -1,0 +1,88 @@
+{
+  "format": "webspace-voxspace",
+  "version": 9,
+  "manifest": {
+    "title": "My space",
+    "description": "An island in a shallow sea",
+    "spawn": "start",
+    "environment": {
+      "gravity": -9.81,
+      "sky_colors": {
+        "top": "#6fb0f0",
+        "horizon": "#d8f0fa",
+        "ground": "#9ab8c8"
+      },
+      "sun": {
+        "yaw": 35,
+        "elevation": 55,
+        "color": "#fff4e0",
+        "energy": 1.2
+      },
+      "ambient": {
+        "color": "#e8f0ff",
+        "energy": 0.6
+      },
+      "edges": "crisp",
+      "skybox": {
+        "preset": "pastel",
+        "horizon": "hills"
+      }
+    }
+  },
+  "budget": {
+    "triangles": 60000
+  },
+  "layers": [
+    {
+      "name": "ground",
+      "file": "voxels/ground.vox",
+      "voxel": 0.25,
+      "bounds": {
+        "lo": [-16.0, -1.0, -16.0],
+        "hi": [16.0, 4.0, 16.0]
+      },
+      "materials": {
+        "water": [
+          {
+            "index": 9,
+            "flow": [0.05, 0.02]
+          }
+        ]
+      },
+      "collide": "auto"
+    },
+    {
+      "name": "foliage",
+      "file": "voxels/foliage.vox",
+      "voxel": 0.5,
+      "bounds": {
+        "lo": [-8.0, 1.5, -9.0],
+        "hi": [9.0, 4.5, 6.0]
+      },
+      "collide": "none"
+    }
+  ],
+  "colliders": [],
+  "spawns": [
+    {
+      "name": "start",
+      "title": "Start",
+      "position": [0.0, 0.0, 6.0]
+    }
+  ],
+  "portals": [],
+  "views": [
+    {
+      "name": "start",
+      "eye": [0.0, 1.7, 9.0],
+      "target": [0.0, 0.5, 0.0],
+      "fov": 60.0
+    },
+    {
+      "name": "overview",
+      "eye": [15.0, 12.0, 15.0],
+      "target": [0.0, 0.0, 0.0],
+      "fov": 55.0
+    }
+  ]
+}

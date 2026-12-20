@@ -128,7 +128,7 @@ bool parse_translation(const std::string& s, std::array<int, 3>& out) {
 
 }  // namespace
 
-bool read_vox(std::span<const uint8_t> data, VoxWorld& out, std::string* error) {
+bool read_vox(std::span<const uint8_t> data, VoxWorld& out, std::string* error, bool allow_empty) {
     out = VoxWorld{};
     if (data.size() < 20 || std::memcmp(data.data(), "VOX ", 4) != 0) return fail(error, "not a .vox file");
     const int32_t version = le32(&data[4]);
@@ -202,8 +202,9 @@ bool read_vox(std::span<const uint8_t> data, VoxWorld& out, std::string* error) 
             nodes[id] = std::move(nd);
         }
     }
-    if (models.empty()) return fail(error, "no models in the file");
+    if (models.empty() && !(allow_empty && has_palette)) return fail(error, "no models in the file");
     if (!has_palette) return fail(error, "the file has no palette (RGBA chunk)");
+    if (models.empty()) return true;
 
     std::vector<Placed> placed;
     if (nodes.empty()) {

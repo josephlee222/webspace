@@ -20,6 +20,11 @@ struct JsonValue {
     Kind kind = Kind::Null;
     bool boolean = false;
     double number = 0;
+    // A Number written without a fraction or exponent ("3", not "3.0"),
+    // exactly in `whole`: JSON writers that keep Python's int and float
+    // apart (voxspace.json) need the difference.
+    bool integer = false;
+    int64_t whole = 0;
     std::string text;
     std::vector<JsonValue> items;   // List items, Map values
     std::vector<std::string> keys;  // Map keys
@@ -27,6 +32,7 @@ struct JsonValue {
     // Parses text; anything malformed, deeper than kMaxDepth or longer than
     // kMaxBytes is Null.
     static JsonValue parse(std::string_view json);
+    static JsonValue parse(std::string_view json, size_t max_bytes, int max_depth);
     static constexpr int kMaxDepth = 32;
     static constexpr size_t kMaxBytes = 64 * 1024;
 };

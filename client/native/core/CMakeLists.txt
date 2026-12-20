@@ -73,6 +73,8 @@ add_library(webspace_core STATIC
     src/pane.cpp
     src/canvas.cpp
     src/vox.cpp
+    src/voxedit.cpp
+    src/voxsource.cpp
     ${yyjson_SOURCE_DIR}/src/yyjson.c
     ${WEBSPACE_MESHOPT_SOURCES}
     ${monocypher_SOURCE_DIR}/src/monocypher.c

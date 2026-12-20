@@ -1,0 +1,198 @@
+class_name CreatorProjects
+extends RefCounted
+## The spaces a creator makes in the app (0.4.0 M23-A, docs/creating.md):
+## one folder each under user://creator/<id>/, holding project.json (title,
+## template, when it was made and last saved) and source/, the voxel space
+## source (voxspace.json + voxels/*.vox) the editor saves and wsd builds.
+## New spaces start as a copy of a bundled template (res://creator/
+## templates, made by tools/gltfgen/templates.py). File work: call from a
+## worker thread (rule 4) when it may be slow (create copies a few hundred
+## kilobytes).
+
+const ROOT := "user://creator"
+const TEMPLATES := "res://creator/templates"
+## The bundled templates, in the order New space shows them.
+const TEMPLATE_NAMES: Array[String] = ["lawn", "garden", "island", "room"]
+const META := "project.json"
+const SOURCE_DIR := "source"
+const SOURCE_FILE := "voxspace.json"
+const ID_CHARS := "abcdefghijklmnopqrstuvwxyz234567"
+const ID_LENGTH := 10
+const TITLE_MAX := 64
+
+## Where projects live; tests point it at a scratch folder.
+var root := ROOT
+
+
+func _init(folder := ROOT) -> void:
+	root = folder
+
+
+## Every project, last saved first: [{id, title, template, made, changed}]
+## (times in Unix seconds).
+func list() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for id in DirAccess.get_directories_at(root):
+		var m := meta(id)
+		if not m.is_empty():
+			out.append(m)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a.changed) > float(b.changed) if a.changed != b.changed else String(a.id) < String(b.id))
+	return out
+
+
+## A new project from a template, titled `title`: its id, or "" when the
+## template is unknown or the files could not be written.
+func create(title: String, template: String) -> String:
+	if template not in TEMPLATE_NAMES:
+		return ""
+	var id := _new_id()
+	var dir := folder(id)
+	if DirAccess.make_dir_recursive_absolute(source_dir(id)) != OK:
+		return ""
+	if not _copy_tree(TEMPLATES.path_join(template), source_dir(id)) or not _set_source_title(id, title):
+		_remove_tree(dir)
+		return ""
+	var now := Time.get_unix_time_from_system()
+	if not _write_meta(id, {"title": clean_title(title), "template": template, "made": now, "changed": now}):
+		_remove_tree(dir)
+		return ""
+	return id
+
+
+func remove(id: String) -> bool:
+	if not _valid_id(id) or not DirAccess.dir_exists_absolute(folder(id)):
+		return false
+	return _remove_tree(folder(id))
+
+
+## Renames a project and its space (voxspace.json manifest.title).
+func rename(id: String, title: String) -> bool:
+	var m := meta(id)
+	if m.is_empty() or not _set_source_title(id, title):
+		return false
+	m.title = clean_title(title)
+	m.changed = Time.get_unix_time_from_system()
+	return _write_meta(id, m)
+
+
+## Marks a project saved now (the editor calls it after each save).
+func touch(id: String) -> void:
+	var m := meta(id)
+	if not m.is_empty():
+		m.changed = Time.get_unix_time_from_system()
+		_write_meta(id, m)
+
+
+## {id, title, template, made, changed}, or {} for no such project.
+func meta(id: String) -> Dictionary:
+	if not _valid_id(id):
+		return {}
+	var text := FileAccess.get_file_as_string(folder(id).path_join(META))
+	var data: Variant = JSON.parse_string(text) if text != "" else null
+	if not data is Dictionary:
+		return {}
+	var d: Dictionary = data
+	return {
+		"id": id,
+		"title": String(d.get("title", "")),
+		"template": String(d.get("template", "")),
+		"made": float(d.get("made", 0.0)),
+		"changed": float(d.get("changed", 0.0)),
+	}
+
+
+func folder(id: String) -> String:
+	return root.path_join(id)
+
+
+func source_dir(id: String) -> String:
+	return folder(id).path_join(SOURCE_DIR)
+
+
+## A title as projects keep it: trimmed, one line, at most TITLE_MAX
+## characters, never empty.
+static func clean_title(title: String) -> String:
+	var t := title.replace("\n", " ").replace("\r", " ").replace("\t", " ").strip_edges()
+	t = t.substr(0, TITLE_MAX).strip_edges()
+	return t if t != "" else "My space"
+
+
+func _new_id() -> String:
+	var bytes := Crypto.new().generate_random_bytes(ID_LENGTH)
+	while true:
+		var id := ""
+		for b in bytes:
+			id += ID_CHARS[b % ID_CHARS.length()]
+		if not DirAccess.dir_exists_absolute(folder(id)):
+			return id
+		bytes = Crypto.new().generate_random_bytes(ID_LENGTH)
+	return ""
+
+
+static func _valid_id(id: String) -> bool:
+	if id.length() != ID_LENGTH:
+		return false
+	for c in id:
+		if ID_CHARS.find(c) < 0:
+			return false
+	return true
+
+
+func _set_source_title(id: String, title: String) -> bool:
+	var path := source_dir(id).path_join(SOURCE_FILE)
+	var doc: Variant = WebspaceVoxelWorld.parse_source(FileAccess.get_file_as_string(path))
+	if not doc is Dictionary:
+		return false
+	var manifest: Dictionary = doc.get("manifest", {})
+	manifest["title"] = clean_title(title)
+	doc["manifest"] = manifest
+	return write_file(path, WebspaceVoxelWorld.dump_source(doc).to_utf8_buffer())
+
+
+func _write_meta(id: String, m: Dictionary) -> bool:
+	var keep := {"title": m.title, "template": m.template, "made": m.made, "changed": m.changed}
+	return write_file(folder(id).path_join(META), JSON.stringify(keep, "  ").to_utf8_buffer())
+
+
+## Writes a file whole or not at all: a .part file renamed over the old one,
+## so a crash mid-save never leaves half a source.
+static func write_file(path: String, bytes: PackedByteArray) -> bool:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var part := path + ".part"
+	var f := FileAccess.open(part, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_buffer(bytes)
+	var ok := f.get_error() == OK
+	f.close()
+	if not ok:
+		DirAccess.remove_absolute(part)
+		return false
+	return DirAccess.rename_absolute(part, path) == OK
+
+
+static func _copy_tree(from: String, to: String) -> bool:
+	if not DirAccess.dir_exists_absolute(from):
+		return false
+	DirAccess.make_dir_recursive_absolute(to)
+	for name in DirAccess.get_files_at(from):
+		if name.ends_with(".import") or name.ends_with(".uid"):
+			continue
+		var bytes := FileAccess.get_file_as_bytes(from.path_join(name))
+		if not write_file(to.path_join(name), bytes):
+			return false
+	for name in DirAccess.get_directories_at(from):
+		if not _copy_tree(from.path_join(name), to.path_join(name)):
+			return false
+	return true
+
+
+static func _remove_tree(path: String) -> bool:
+	if not DirAccess.dir_exists_absolute(path):
+		return true
+	for name in DirAccess.get_files_at(path):
+		DirAccess.remove_absolute(path.path_join(name))
+	for name in DirAccess.get_directories_at(path):
+		_remove_tree(path.path_join(name))
+	return DirAccess.remove_absolute(path) == OK

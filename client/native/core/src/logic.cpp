@@ -5,6 +5,8 @@
 #include <flatbuffers/flatbuffers.h>
 #include <yyjson.h>
 
+#include <limits>
+
 #include "webspace/proto/webspace_generated.h"
 
 namespace webspace::core {
@@ -13,9 +15,9 @@ namespace wp = webspace::proto;
 
 namespace {
 
-JsonValue from_yyjson(yyjson_val* v, int depth) {
+JsonValue from_yyjson(yyjson_val* v, int depth, int max_depth) {
     JsonValue out;
-    if (!v || depth > JsonValue::kMaxDepth) return out;
+    if (!v || depth > max_depth) return out;
     switch (yyjson_get_type(v)) {
         case YYJSON_TYPE_BOOL:
             out.kind = JsonValue::Kind::Bool;
@@ -24,6 +26,15 @@ JsonValue from_yyjson(yyjson_val* v, int depth) {
         case YYJSON_TYPE_NUM:
             out.kind = JsonValue::Kind::Number;
             out.number = yyjson_get_num(v);
+            out.integer = !yyjson_is_real(v);
+            if (yyjson_is_sint(v)) {
+                out.whole = yyjson_get_sint(v);
+            } else if (yyjson_is_uint(v)) {
+                // Past int64 it stays exact only as a double.
+                const uint64_t u = yyjson_get_uint(v);
+                out.integer = u <= uint64_t(std::numeric_limits<int64_t>::max());
+                out.whole = out.integer ? int64_t(u) : 0;
+            }
             break;
         case YYJSON_TYPE_STR:
             out.kind = JsonValue::Kind::Text;
@@ -34,7 +45,7 @@ JsonValue from_yyjson(yyjson_val* v, int depth) {
             out.items.reserve(yyjson_arr_size(v));
             size_t i, n;
             yyjson_val* item;
-            yyjson_arr_foreach(v, i, n, item) out.items.push_back(from_yyjson(item, depth + 1));
+            yyjson_arr_foreach(v, i, n, item) out.items.push_back(from_yyjson(item, depth + 1, max_depth));
             break;
         }
         case YYJSON_TYPE_OBJ: {
@@ -45,7 +56,7 @@ JsonValue from_yyjson(yyjson_val* v, int depth) {
             yyjson_val *key, *val;
             yyjson_obj_foreach(v, i, n, key, val) {
                 out.keys.emplace_back(yyjson_get_str(key), yyjson_get_len(key));
-                out.items.push_back(from_yyjson(val, depth + 1));
+                out.items.push_back(from_yyjson(val, depth + 1, max_depth));
             }
             break;
         }
@@ -57,7 +68,7 @@ JsonValue from_yyjson(yyjson_val* v, int depth) {
 
 // Depth check before building anything: yyjson itself has no nesting limit
 // and from_yyjson recurses.
-bool too_deep(std::string_view json) {
+bool too_deep(std::string_view json, int max_depth) {
     int depth = 0;
     bool in_string = false, escaped = false;
     for (const char c : json) {
@@ -72,7 +83,7 @@ bool too_deep(std::string_view json) {
         } else if (c == '"') {
             in_string = true;
         } else if (c == '[' || c == '{') {
-            if (++depth > JsonValue::kMaxDepth) return true;
+            if (++depth > max_depth) return true;
         } else if (c == ']' || c == '}') {
             --depth;
         }
@@ -106,10 +117,14 @@ const wp::Envelope* verified(std::span<const uint8_t> frame) {
 }  // namespace
 
 JsonValue JsonValue::parse(std::string_view json) {
-    if (json.size() > kMaxBytes || too_deep(json)) return {};
+    return parse(json, kMaxBytes, kMaxDepth);
+}
+
+JsonValue JsonValue::parse(std::string_view json, size_t max_bytes, int max_depth) {
+    if (json.size() > max_bytes || too_deep(json, max_depth)) return {};
     yyjson_doc* doc = yyjson_read(json.data(), json.size(), 0);
     if (!doc) return {};
-    JsonValue out = from_yyjson(yyjson_doc_get_root(doc), 0);
+    JsonValue out = from_yyjson(yyjson_doc_get_root(doc), 0, max_depth);
     yyjson_doc_free(doc);
     return out;
 }

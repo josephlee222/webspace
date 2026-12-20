@@ -35,6 +35,8 @@ target_sources(webspace PRIVATE
     src/space_navigator.hpp
     src/webspace_canvas.cpp
     src/webspace_canvas.hpp
+    src/webspace_voxel_world.cpp
+    src/webspace_voxel_world.hpp
     src/webspace_info.cpp
     src/webspace_info.hpp
 )

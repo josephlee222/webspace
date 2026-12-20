@@ -35,6 +35,9 @@
 
 namespace webspace {
 
+// ArrayMesh arrays of a core mesh (winding turned for Godot); [] when empty.
+godot::Array canvas_mesh_arrays(const core::CanvasMesh& m);
+
 class WebspaceCanvas : public godot::RefCounted {
     GDCLASS(WebspaceCanvas, godot::RefCounted)
 

@@ -1,0 +1,78 @@
+{
+  "format": "webspace-voxspace",
+  "version": 9,
+  "manifest": {
+    "title": "Wide fixture",
+    "description": "Layers past the .vox model limit",
+    "spawn": "start"
+  },
+  "budget": {
+    "triangles": 200000
+  },
+  "layers": [
+    {
+      "name": "ground",
+      "file": "voxels/ground.vox",
+      "voxel": 0.125,
+      "bounds": {
+        "lo": [-20.0625, -0.25, -17.0],
+        "hi": [17.9375, 2.0, 17.0]
+      },
+      "origin": [0.0625, 0.0, 0.0],
+      "materials": {
+        "glow": [
+          {
+            "index": 6,
+            "light": {
+              "energy": 2.0,
+              "range": 6.0
+            }
+          },
+          {
+            "index": 7,
+            "spill": 2.0,
+            "anim": {
+              "kind": "pulse",
+              "speed": 1.5
+            }
+          },
+          8
+        ],
+        "water": [
+          {
+            "index": 5,
+            "flow": [0.2, -0.1]
+          }
+        ]
+      },
+      "collide": "auto"
+    },
+    {
+      "name": "foliage",
+      "file": "voxels/foliage.vox",
+      "voxel": 0.5,
+      "bounds": {
+        "lo": [-6.0, 1.0, -6.0],
+        "hi": [6.0, 4.0, 6.0]
+      },
+      "collide": "none"
+    }
+  ],
+  "colliders": [],
+  "spawns": [
+    {
+      "name": "start",
+      "title": "Start",
+      "position": [0.0, 0.0, 10.0]
+    }
+  ],
+  "portals": [],
+  "views": [
+    {
+      "name": "start",
+      "eye": [0.0, 1.7, 10.0],
+      "target": [0.0, 1.0, 0.0],
+      "fov": 60.0
+    }
+  ]
+}

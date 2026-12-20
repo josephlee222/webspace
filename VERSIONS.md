@@ -35,6 +35,7 @@ Every toolchain and dependency version used by the project. Upgrade only in a de
 | Server WebSocket | github.com/coder/websocket | v1.8.16 | `server/go.mod`, `tools/loadbot/go.mod` |
 | Server config | github.com/BurntSushi/toml | v1.6.0 | `server/go.mod` |
 | Server saved data | go.etcd.io/bbolt, golang.org/x/sys (indirect) | v1.5.1, v0.51.0 | `server/go.mod` |
+| Server QR codes (admin invite links) | rsc.io/qr | v0.2.0 | `server/go.mod` |
 | Server HTTP | golang.org/x/net, golang.org/x/text (indirect) | v0.65.0, v0.45.0 | `server/go.mod` |
 | CI runners | GitHub Actions | `ubuntu-24.04`, `ubuntu-24.04-arm`, `windows-2025`, `macos-15` | `.github/workflows/` |
 | Self-hosted CI runner | myoung34/github-runner (Ubuntu 24.04) | 2.339.1-ubuntu-noble | `tools/ci-runner/Dockerfile` |

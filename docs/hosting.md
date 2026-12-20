@@ -123,7 +123,9 @@ rail) and a phone (a top bar with the tabs as pills):
   **Delete…**. A saved canvas can only be deleted while its space has no
   open room, since the room holds its blocks; clear it from the room instead.
 - **Reports**, **Saved data**, **Spaces** (each served space with its
-  picture, status, people now, minimum app, size and access) and
+  picture, status, people now, minimum app, size and access; with
+  `[creator]` on, also the creator spaces, creators and invite links, see
+  [Letting people make spaces](#letting-people-make-spaces)) and
   **Settings** (roles, **Reload config…**, this server, sign out).
 
 **Reload config…** first lists what the new `wsd.toml` changes (spaces added
@@ -250,7 +252,8 @@ writes the same files as `python tools/build.py space`, then checks the
 result like `wsd validate` (exit 1 on any problem). In place, the author
 files stay in the folder and wsd never serves them (above). With `--out`,
 only what the space serves goes over. Builds take about a second for a
-plaza-sized space; the creator kit's publishing runs them one at a time.
+plaza-sized space; creator publishing ([below](#letting-people-make-spaces))
+runs them one at a time.
 
 Big models and JSON (`.glb`, `.gltf`, `.vrm`, `.bin`, `.json` over 1 KiB)
 go out gzipped to clients that ask for it (`Accept-Encoding: gzip`), when
@@ -381,6 +384,108 @@ In the Docker image the writable folder is `/data`: set `path = "/data/logic.db"
   While wsd runs it holds the file: `export` and `backup` then go through the admin page on the same machine (no token needed there, or the config's `[admin] token`); the others ask you to use the admin page or stop wsd.
 
 Before you deploy changed rules, `wsd validate --saved logic.db --as /farm samples/farm` says what they will do to the data already saved: values whose kind changed reset to their start values, and `saved_renames` moves data to new names. It needs a copy of the file, since a running wsd keeps it locked.
+
+## Letting people make spaces
+
+People you name can make voxel spaces in the app and publish them on your
+server: no files to copy, no Python, no redeploy (0.4.0). It is off until
+you turn it on:
+
+```toml
+[roles]
+creator = ["<key>"]      # beside owner and moderator; invites add more
+
+[creator]
+enabled = true
+dir = "creator"          # sources, drafts and revisions; next to wsd.toml
+prefix = "/"             # creator spaces live under this path ("/make" puts them at /make/...)
+spaces_per_creator = 5
+source_mb = 32           # one space's source: voxspace.json, .vox files, panes, sounds
+revisions_kept = 10      # published revisions kept per space (the live one always stays)
+builds_per_hour = 20     # draft builds per creator
+```
+
+| Who | May |
+| --- | --- |
+| Owner (`[roles] owner`, or granted on the admin page) | Everything below, on every creator space, plus invites |
+| Creator (`[roles] creator`, or an invite) | Make up to `spaces_per_creator` spaces under `prefix`; edit, test, publish, roll back and delete their own; choose their editors |
+| Editor of one space | Edit, test and publish that space only |
+| Everyone else | Visit published spaces as today |
+
+Spaces from `wsd.toml` and `data_dir` are never editable this way, and keep
+their paths: a creator can't take an address that is in use (or `/api`,
+`/rt`, `/admin`, `/healthz`).
+
+**How a space goes live.** The app uploads the source by hash (only files
+wsd doesn't have yet travel, so an edit usually sends one `.vox`). **Test
+on server** builds it into a draft at `/<path>~draft`, which only the
+space's editors can open: their app adds its creator token to the
+downloads, its room is separate from visitors', and its saved data starts
+empty and is thrown away with the room. The build report lists problems,
+the triangle and download budgets, the oldest app the space lets in (from
+the pieces it uses), and what the new rules do to the published space's
+saved data. **Publish** renames the draft into a new revision and points
+the address at it in one step, so a visitor never gets half a space; people
+in the old one see "This space was updated" with Reload. Saved data carries
+over. A publish says which revision it started from; if someone else
+published since, it is refused, and nothing changes.
+
+**Builds** run one at a time per server, each in its own `wsd` process at
+low priority, stopped after 60 s, with its Go heap held near 1 GB
+(`GOMEMLIMIT`), so a big build can't starve the rooms. Nothing a creator
+uploads runs: the builder reads JSON, `.vox` files and the pictures,
+sounds and avatars a space shows. Uploads take only those file types, with
+short plain names (letters, digits, `.`, `_`, `-`); zips are checked for
+paths, links and real sizes before anything is kept.
+
+**Taking things down.** On the admin page's **Spaces** tab, every creator
+space shows its address, creator, revisions and draft, with **Upload
+source** (a zip of a voxel space folder: Goxel users and generator authors
+can publish without the app), **Revisions** (make an older one live,
+download any revision's source), **Delete** and, for 7 days after,
+**Restore**. **Creators** lists who may make spaces; **Revoke** takes the
+role away and their spaces offline in one step. **Make invite link** makes
+a `webspace://<host>/_invite/<code>` link for one person, up to 10 or
+anyone, lasting 1, 7 or 30 days, shown once as a link and a QR code. The
+same from a shell, which a running wsd picks up within seconds:
+
+```sh
+wsd creator list                       # spaces, creators, open invites
+wsd creator invite --uses 1 --days 7   # prints the link (host from tls.domains, or --host)
+wsd creator add <key>                  # or revoke <key>, delete <id>, restore <id>
+```
+
+The folder holds `creators.json` (creators from invites, and the invites;
+only a hash of each code), and per space `meta.json`, the uploaded files by
+SHA-256 in `blobs/`, the draft and each kept revision. Back it up with
+`data_dir`.
+
+**The API** (for the app; `docs/realtime.md` has the session handshake it
+shares): `POST /api/create/session {"key"}` answers a nonce; the app signs
+`webspace-create-v1\n<host>\n<nonce>` and `POST
+/api/create/session/verify {"nonce", "signature"}` answers a token for an
+hour. Every call then sends `Authorization: Bearer <token>`, and every
+write `X-WSD-Create: 1`:
+
+```
+GET    /api/create/me                    role, quota, the spaces this key may edit
+POST   /api/create/invite/redeem         {"code"}
+POST   /api/create/spaces                {"path", "title"} -> the space
+GET    /api/create/spaces/<id>           path, title, live revision, revisions, editors, draft and its report
+PUT    /api/create/spaces/<id>/files     {"files": [{"path", "sha256", "size"}]} -> {"missing": [sha256...]}
+PUT    /api/create/spaces/<id>/blobs/<sha256>   one missing file; then PUT files again
+PUT    /api/create/spaces/<id>/zip       a zipped voxel space folder instead
+POST   /api/create/spaces/<id>/draft     build -> the report
+POST   /api/create/spaces/<id>/publish   {"base": the live revision you started from (0: none)}
+POST   /api/create/spaces/<id>/rollback  {"revision"}
+PUT    /api/create/spaces/<id>/editors   {"editors": [keys]}
+DELETE /api/create/spaces/<id>           offline now, removed after 7 days
+GET    /api/create/spaces/<id>/source.zip[?revision=n]
+```
+
+Errors are `{"error", "message"}` with `unauthorized` (sign in again),
+`forbidden`, `not_found`, `conflict` (taken address, stale publish, nothing
+uploaded or built yet), `limit` (a quota) or `busy` (a build is running).
 
 ## Roles and reports
 

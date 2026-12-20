@@ -26,6 +26,7 @@ import (
 
 	"github.com/josephlee222/webspace/server/internal/audit"
 	"github.com/josephlee222/webspace/server/internal/config"
+	"github.com/josephlee222/webspace/server/internal/creator"
 	"github.com/josephlee222/webspace/server/internal/health"
 	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/modstate"
@@ -105,6 +106,9 @@ type Config struct {
 	// Logic is a space's logic (room.Options.Logic), for canvas names and
 	// palettes; nil: saved builds are drawn in greys.
 	Logic func(space string) (*logic.Program, []string)
+	// Creator is the creator store ([creator] on); nil: the Spaces tab
+	// shows no creator spaces, creators or invites.
+	Creator *creator.Service
 }
 
 // SpaceSummary is the Spaces tab's view of a space (site.Summary).
@@ -162,6 +166,7 @@ func New(cfg Config) *Handler {
 	h.registerReports()
 	h.registerControl()
 	h.registerBuilds()
+	h.registerCreator()
 	h.mux.HandleFunc("GET "+Prefix+"/{file}", h.static)
 	h.mux.HandleFunc("GET "+Prefix+"/{$}", h.static)
 	h.mux.HandleFunc("GET "+Prefix, func(w http.ResponseWriter, r *http.Request) {

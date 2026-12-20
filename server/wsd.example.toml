@@ -64,6 +64,18 @@ data_dir = "./spaces"          # relative to this file
 # [roles]
 # owner = ["<key>"]
 # moderator = ["<key>", "<key>"]
+# creator = ["<key>"]        # may make and publish spaces when [creator] is on
+
+# People you name make, test and publish voxel spaces from the app (0.4.0,
+# docs/hosting.md "Letting people make spaces"). Off by default.
+# [creator]
+# enabled = true
+# dir = "creator"            # sources, drafts and revisions; next to this file
+# prefix = "/"               # creator spaces live under this path
+# spaces_per_creator = 5
+# source_mb = 32
+# revisions_kept = 10
+# builds_per_hour = 20
 
 # Reports from the app's person card (on by default): each keeps the room's
 # last 20 chat lines and shows on the admin page's Reports list.

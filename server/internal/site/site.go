@@ -57,6 +57,7 @@ type registry struct {
 	redirects []config.Redirect // longest path first
 	banned    map[string]bool
 	roles     map[string]string // key -> "owner" | "moderator"
+	creators  []string          // [roles] creator
 	appURL    string            // the space page's "Get the app" link
 	index     bool              // browsers get the space list at "/"
 	home      string            // where "/" redirects ("" or a space at "/": no redirect)
@@ -72,6 +73,7 @@ type Site struct {
 	reg      atomic.Pointer[registry]
 	reloadMu sync.Mutex
 	stamp    string // fingerprint of what the last reload saw
+	extra    Extra  // spaces wsd keeps itself (creator spaces); nil: none
 
 	saves  sync.Map // space path -> savesEntry (Saves)
 	checks sync.Map // space key -> checkEntry (Check)
@@ -103,6 +105,50 @@ func (s *Site) loadConfig() (*config.Config, error) {
 		return config.Default(s.dataDir), nil
 	}
 	return config.Load(s.configFile)
+}
+
+// Extra is a source of spaces wsd keeps itself, beside wsd.toml and the
+// data_dir scan: the creator store's live revisions and drafts (0.4.0
+// M22-D). A wsd.toml or scanned space keeps its path; an extra space that
+// asks for a taken path is skipped.
+type Extra interface {
+	Resolved() []config.Resolved
+	// Stamp changes whenever Resolved would answer differently, so Watch
+	// notices without reloading every tick.
+	Stamp() string
+}
+
+// ExtraReloaded is an Extra that wants to know when the site serves what
+// Resolved last answered (the creator store then tells open rooms).
+type ExtraReloaded interface {
+	Reloaded()
+}
+
+// SetExtra adds the spaces of e and reloads. Call it before Watch.
+func (s *Site) SetExtra(e Extra) error {
+	s.reloadMu.Lock()
+	s.extra = e
+	s.reloadMu.Unlock()
+	_, err := s.Reload()
+	return err
+}
+
+// Taken reports whether p is a space's path, a redirect's or wsd's own,
+// so the creator API never hands out an address that is in use.
+func (s *Site) Taken(p string) bool {
+	if config.IsReserved(p) || p == WellKnownPath || strings.HasPrefix(p, "/.well-known/") {
+		return true
+	}
+	reg := s.reg.Load()
+	if _, ok := reg.byPath[p]; ok {
+		return true
+	}
+	for _, rd := range reg.redirects {
+		if p == rd.Path || strings.HasPrefix(p, rd.Path+"/") {
+			return true
+		}
+	}
+	return false
 }
 
 // Spaces lists the served spaces, sorted by path.
@@ -168,6 +214,9 @@ func (s *Site) AdminToken() string { return s.reg.Load().admin }
 // Role is key's role in wsd.toml [roles]: "owner", "moderator" or "".
 func (s *Site) Role(key string) string { return s.reg.Load().roles[key] }
 
+// Creators is wsd.toml's [roles] creator as of the last reload.
+func (s *Site) Creators() []string { return s.reg.Load().creators }
+
 // Roles lists the keys with a role, sorted, for GET /api/roles.
 func (s *Site) Roles() (owners, moderators []string) {
 	owners, moderators = []string{}, []string{}
@@ -197,6 +246,23 @@ func (s *Site) Reload() (bool, error) {
 	resolved, err := cfg.Resolve()
 	if err != nil {
 		return false, err
+	}
+	if s.extra != nil {
+		taken := map[string]bool{}
+		for _, r := range resolved {
+			taken[r.Path] = true
+		}
+		for _, rd := range cfg.Redirects {
+			taken[rd.Path] = true
+		}
+		for _, r := range s.extra.Resolved() {
+			if taken[r.Path] || config.IsReserved(r.Path) {
+				s.log.Warn("creator space skipped: its path is taken", "path", r.Path)
+				continue
+			}
+			taken[r.Path] = true
+			resolved = append(resolved, r)
+		}
 	}
 	old := s.reg.Load()
 	oldByKey := map[string]*Space{}
@@ -243,6 +309,7 @@ func (s *Site) Reload() (bool, error) {
 		next.roles[k] = "owner" // owner wins over moderator
 	}
 	next.admin = cfg.Admin.Token
+	next.creators = slices.Clone(cfg.Roles.Creator)
 	next.appURL = cfg.Page.AppURL
 	next.index = cfg.Page.IndexOn()
 	if next.appURL == "" {
@@ -270,8 +337,36 @@ func (s *Site) Reload() (bool, error) {
 		// Requests that already opened a file finish; new ones get 404.
 	}
 	s.stamp = s.fingerprint(cfg)
+	if er, ok := s.extra.(ExtraReloaded); ok {
+		er.Reloaded()
+	}
 	return changed, nil
 }
+
+// privateWriter keeps a response out of shared caches whatever the handler
+// sets: "private, no-store" is written last, just before the header goes.
+type privateWriter struct {
+	http.ResponseWriter
+	sent bool
+}
+
+func (p *privateWriter) WriteHeader(code int) {
+	if !p.sent {
+		p.sent = true
+		p.Header().Set("Cache-Control", "private, no-store")
+	}
+	p.ResponseWriter.WriteHeader(code)
+}
+
+func (p *privateWriter) Write(b []byte) (int, error) {
+	if !p.sent {
+		p.WriteHeader(http.StatusOK)
+	}
+	return p.ResponseWriter.Write(b)
+}
+
+// Unwrap lets http.ResponseController reach the connection.
+func (p *privateWriter) Unwrap() http.ResponseWriter { return p.ResponseWriter }
 
 // sortedRedirects copies redirects, longest path first.
 func sortedRedirects(in []config.Redirect) []config.Redirect {
@@ -303,6 +398,10 @@ func (s *Site) fingerprint(cfg *config.Config) string {
 		if fi, err := os.Stat(s.configFile); err == nil {
 			fmt.Fprintf(&b, "%d %d|", fi.Size(), fi.ModTime().UnixNano())
 		}
+	}
+	if s.extra != nil {
+		b.WriteString(s.extra.Stamp())
+		b.WriteByte('|')
 	}
 	ents, _ := os.ReadDir(cfg.DataDir)
 	for _, e := range ents {
@@ -392,6 +491,18 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, sp := range reg.ordered {
 		base := strings.TrimSuffix(sp.Path, "/") // "" for the root space
+		if p != sp.Path && !strings.HasPrefix(p, base+"/") {
+			continue
+		}
+		if sp.Gate != nil {
+			// A creator draft: its editors' apps send their creator token.
+			// Nothing of it may sit in a shared cache.
+			w = &privateWriter{ResponseWriter: w}
+			if !sp.Gate(r) {
+				http.Error(w, "only this space's editors can open its draft", http.StatusForbidden)
+				return
+			}
+		}
 		switch {
 		case p == sp.Path || p == base+"/":
 			if manifest.WantsManifest(r.Header.Get("Accept")) {

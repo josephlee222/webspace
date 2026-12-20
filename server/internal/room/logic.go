@@ -105,7 +105,9 @@ func (r *Room) openLogic(now time.Time) {
 		r.mgr.logicErrors.Add(1)
 		r.mgr.log.Warn(msg, "space", path, "instance", inst)
 	}, Role: func(key string) string { return r.mgr.Role(key).String() }}
-	if reg := r.mgr.opt.Saved; reg != nil && p.HasSaved() {
+	if th := r.mgr.opt.Throwaway; th != nil && p.HasSaved() && th(path) {
+		status = "on, a draft: saved data lasts as long as the room"
+	} else if reg := r.mgr.opt.Saved; reg != nil && p.HasSaved() {
 		link, err := reg.Attach(path, p)
 		if err != nil {
 			// The room still runs: its saved variables last as long as it.

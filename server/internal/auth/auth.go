@@ -338,6 +338,10 @@ func (s *Service) admit(sp config.Space, key, addr, password string) (string, st
 		return CodeBanned, "this address is banned from this server", 0
 	}
 	switch sp.Auth {
+	case config.AuthEditors: // a creator draft: its editors only
+		if sp.Editors == nil || !sp.Editors(key) {
+			return CodeNotAllowed, "only this space's editors can test its draft", 0
+		}
 	case "allowlist":
 		if !slices.Contains(sp.Allow, key) {
 			return CodeNotAllowed, "this space only admits listed keys", 0

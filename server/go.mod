@@ -17,6 +17,7 @@ require (
 require (
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
+	rsc.io/qr v0.2.0 // indirect
 )
 
 replace github.com/josephlee222/webspace/proto/go => ../proto/go

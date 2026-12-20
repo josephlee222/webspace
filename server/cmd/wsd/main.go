@@ -33,6 +33,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/certs"
 	"github.com/josephlee222/webspace/server/internal/config"
 	"github.com/josephlee222/webspace/server/internal/crash"
+	"github.com/josephlee222/webspace/server/internal/creator"
 	"github.com/josephlee222/webspace/server/internal/health"
 	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/moderation"
@@ -76,6 +77,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return dataCmd(args[1:], stdout, stderr)
 	case "health":
 		return healthCmd(args[1:], stdout, stderr)
+	case "creator":
+		return creatorCmd(args[1:], stdout, stderr)
+	case "creator-build": // the build worker's child process (internal)
+		return creatorBuildCmd(args[1:], stdout, stderr)
 	case "version", "--version", "-v":
 		fmt.Fprintln(stdout, "wsd", version)
 		return 0
@@ -117,6 +122,9 @@ func usage(w io.Writer) {
   wsd data [--config FILE | --store FILE] list|players|show|export|import|reset|backup ...
                                            look at, export, import and reset
                                            saved data (wsd data --help)
+  wsd creator [--config FILE] list|invite|add|revoke|delete|restore ...
+                                           look after creator spaces and creators
+                                           ([creator] in wsd.toml; wsd creator --help)
   wsd version                              print the version
 `)
 }
@@ -157,7 +165,7 @@ func serve(args []string, stderr io.Writer) int {
 		}
 		addr = cfg.Listen
 		opts = handlerOptions{Realtime: cfg.Realtime, Admin: cfg.Admin, Crash: cfg.Crash, Avatars: cfg.Avatars,
-			Store: cfg.Store, Reports: cfg.Reports}
+			Store: cfg.Store, Reports: cfg.Reports, Creator: cfg.Creator}
 		tlsCfg = cfg.TLS
 	}
 	if *listen != "" {
@@ -178,6 +186,7 @@ func serve(args []string, stderr io.Writer) int {
 	defer stop()
 	go h.Watch(ctx, reloadInterval)
 
+	opts.Context = ctx
 	handler, rooms, err := newHandler(log, h, opts)
 	if err != nil {
 		log.Error("cannot set up the server", "err", err)
@@ -288,6 +297,12 @@ type handlerOptions struct {
 	Store config.Store
 	// Reports from the app's person card (on unless enabled = false).
 	Reports config.Reports
+	// Creator turns on the creator API (off unless enabled = true).
+	Creator config.Creator
+	// Builder builds creator drafts; nil: wsd itself in a child process.
+	Builder creator.Builder
+	// Context ends background work (the creator janitor); nil: never.
+	Context context.Context
 }
 
 // newHandler routes the session API, the realtime socket, the admin page,
@@ -295,7 +310,9 @@ type handlerOptions struct {
 // everything else to the site.
 func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler, *room.Manager, error) {
 	rtc := o.Realtime
-	ropt := room.Options{Logic: h.Logic, Roles: func(key string) room.Role { return room.RoleNamed(h.Role(key)) }}
+	var creators *creator.Service // set below when [creator] is on
+	ropt := room.Options{Logic: h.Logic, Roles: func(key string) room.Role { return room.RoleNamed(h.Role(key)) },
+		Throwaway: func(space string) bool { return creators != nil && creators.IsDraft(space) }}
 	if o.Store.Path != "" {
 		// Opened when a space with saved variables first opens a room;
 		// rooms.Close writes what is left and closes it.
@@ -338,6 +355,14 @@ func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler,
 		log.Info("shared avatars on", "dir", o.Avatars.Dir, "files", files, "mb", bytes>>20)
 	}
 	sessions.Register(mux)
+	if o.Creator.Enabled {
+		svc, err := newCreator(log, h, o, ropt.Saved, rooms, sessions)
+		if err != nil {
+			return nil, nil, fmt.Errorf("creator: %w", err)
+		}
+		creators = svc
+		svc.Register(mux)
+	}
 	mux.Handle("GET "+config.Reserved[1], rt.New(rt.Config{
 		Log: log, Auth: sessions, Rooms: rooms, Banned: h.Banned,
 		MaxConnsPerIP: rtc.MaxConnsPerIP, TrustProxy: rtc.TrustProxy, SharedAvatars: o.Avatars.Enabled,
@@ -391,6 +416,9 @@ func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler,
 	moderation.New(mcfg).Register(mux)
 	if ropt.Saved != nil {
 		acfg.Saved = ropt.Saved.Data()
+	}
+	if creators != nil {
+		acfg.Creator = creators
 	}
 	admin.New(acfg).Register(mux)
 	if crc := o.Crash; crc.Enabled {

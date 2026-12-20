@@ -24,6 +24,16 @@
 //	[roles]              # reloaded with the file (docs/hosting.md, Roles)
 //	owner = ["<key>"]    # can mute and remove moderators and everyone else
 //	moderator = ["<key>"]  # can mute and remove people without a role
+//	creator = ["<key>"]  # can make and publish spaces ([creator]; invites add more)
+//
+//	[creator]            # people make and publish spaces from the app (docs/hosting.md)
+//	enabled = true       # the creator API at /api/create; off by default
+//	dir = "creator"      # sources, drafts and revisions; next to wsd.toml
+//	prefix = "/"         # creator spaces live under this path
+//	spaces_per_creator = 5
+//	source_mb = 32       # the source of one space (voxspace.json, .vox, panes, sounds)
+//	revisions_kept = 10  # published revisions kept per space (the live one always)
+//	builds_per_hour = 20 # draft builds per creator
 //
 //	[reports]            # people can report someone from the person card
 //	enabled = true       # POST /api/report; the admin page lists them
@@ -69,6 +79,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
 	"os"
 	"path"
@@ -98,6 +109,20 @@ type Config struct {
 	Avatars   Avatars    `toml:"avatars"`
 	Store     Store      `toml:"store"`
 	Page      Page       `toml:"page"`
+	Creator   Creator    `toml:"creator"`
+}
+
+// Creator turns on the creator API (0.4.0 M22-D, docs/hosting.md "Letting
+// people make spaces"): people the host names make, test and publish voxel
+// spaces from the app. Off by default; read at start-up.
+type Creator struct {
+	Enabled          bool   `toml:"enabled"`
+	Dir              string `toml:"dir"`    // default "creator", next to wsd.toml
+	Prefix           string `toml:"prefix"` // default "/": creator spaces live under it
+	SpacesPerCreator int    `toml:"spaces_per_creator"`
+	SourceMB         int    `toml:"source_mb"`
+	RevisionsKept    int    `toml:"revisions_kept"`
+	BuildsPerHour    int    `toml:"builds_per_hour"`
 }
 
 // Page configures the HTML page browsers get for a space's address, the
@@ -173,6 +198,9 @@ type Realtime struct {
 type Roles struct {
 	Owner     []string `toml:"owner"`
 	Moderator []string `toml:"moderator"`
+	// Creator keys may make and publish spaces when [creator] is on;
+	// invites made on the admin page add more (kept in [creator] dir).
+	Creator []string `toml:"creator"`
 }
 
 // Reports lets people report someone from the app's person card (POST
@@ -225,7 +253,17 @@ type Space struct {
 	// Hidden leaves the space off the front page and the space lists
 	// (/.well-known/webspace, /api/spaces); its link still works.
 	Hidden bool `toml:"hidden"`
+
+	// Set by wsd for spaces it adds itself (creator drafts), never by
+	// wsd.toml: Editors decides who may join a space whose Auth is
+	// AuthEditors, and Gate who may download its files.
+	Editors func(key string) bool      `toml:"-"`
+	Gate    func(r *http.Request) bool `toml:"-"`
 }
+
+// AuthEditors is the access mode of a creator space's draft: only the
+// keys Editors accepts may join. wsd.toml cannot set it.
+const AuthEditors = "editors"
 
 // Reserved paths belong to wsd itself (session API, realtime socket, admin
 // page, health check), so no space, redirect or scanned folder can use them.
@@ -267,6 +305,11 @@ const (
 	DefaultStoreMB     = 16
 	DefaultBackupHours = 24
 	DefaultBackupKeep  = 14
+	DefaultCreatorDir  = "creator"
+	DefaultCreatorMax  = 5
+	DefaultCreatorMB   = 32
+	DefaultCreatorRevs = 10
+	DefaultCreatorRate = 20
 )
 
 // Load reads a wsd.toml file. Relative data_dir values resolve against the
@@ -296,8 +339,11 @@ func Load(file string) (*Config, error) {
 	if c.Avatars.Enabled && c.Avatars.Dir == "" {
 		c.Avatars.Dir = DefaultAvatarDir
 	}
+	if c.Creator.Enabled && c.Creator.Dir == "" {
+		c.Creator.Dir = DefaultCreatorDir
+	}
 	for _, p := range []*string{&c.TLS.CacheDir, &c.TLS.CertFile, &c.TLS.KeyFile, &c.Crash.Dir, &c.Avatars.Dir, &c.Store.Path,
-		&c.Store.BackupDir, &c.Reports.File} {
+		&c.Store.BackupDir, &c.Reports.File, &c.Creator.Dir} {
 		if *p != "" && !filepath.IsAbs(*p) {
 			*p = filepath.Join(filepath.Dir(file), *p)
 		}
@@ -356,6 +402,22 @@ func (c *Config) applyDefaults() {
 	if c.Store.BackupKeep <= 0 {
 		c.Store.BackupKeep = DefaultBackupKeep
 	}
+	cr := &c.Creator
+	if cr.Prefix == "" {
+		cr.Prefix = "/"
+	}
+	if cr.SpacesPerCreator <= 0 {
+		cr.SpacesPerCreator = DefaultCreatorMax
+	}
+	if cr.SourceMB <= 0 {
+		cr.SourceMB = DefaultCreatorMB
+	}
+	if cr.RevisionsKept <= 0 {
+		cr.RevisionsKept = DefaultCreatorRevs
+	}
+	if cr.BuildsPerHour <= 0 {
+		cr.BuildsPerHour = DefaultCreatorRate
+	}
 	for i := range c.Spaces {
 		s := &c.Spaces[i]
 		if s.Auth == "" {
@@ -387,6 +449,8 @@ func (c *Config) check() error {
 		}
 		switch s.Auth {
 		case "open":
+		case AuthEditors:
+			errs = append(errs, fmt.Errorf("%s.auth %q is for creator drafts only", where, s.Auth))
 		case "password":
 			if s.Password == "" {
 				errs = append(errs, fmt.Errorf("%s: auth \"password\" needs a password", where))
@@ -412,12 +476,20 @@ func (c *Config) check() error {
 			errs = append(errs, fmt.Errorf("realtime.banned: %q is not a base64url Ed25519 public key", k))
 		}
 	}
-	for name, keys := range map[string][]string{"roles.owner": c.Roles.Owner, "roles.moderator": c.Roles.Moderator} {
+	for name, keys := range map[string][]string{"roles.owner": c.Roles.Owner, "roles.moderator": c.Roles.Moderator,
+		"roles.creator": c.Roles.Creator} {
 		for _, k := range keys {
 			if !ValidKey(k) {
 				errs = append(errs, fmt.Errorf("%s: %q is not a base64url Ed25519 public key", name, k))
 			}
 		}
+	}
+	if p, err := CleanPath(c.Creator.Prefix); err != nil {
+		errs = append(errs, fmt.Errorf("creator.prefix: %w", err))
+	} else if IsReserved(p) {
+		errs = append(errs, fmt.Errorf("creator.prefix %q is reserved for wsd", p))
+	} else {
+		c.Creator.Prefix = p
 	}
 	if t := c.Admin.Token; t != "" && len(t) < MinAdminToken {
 		errs = append(errs, fmt.Errorf("admin.token must be at least %d characters", MinAdminToken))

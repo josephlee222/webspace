@@ -2122,6 +2122,12 @@ def cmd_admin_test(out: Path) -> None:
         (data / "buildroom" / "scene.glb").write_bytes(_tiny_glb())
         token = "admin-test-token-0123456789"
         reports = work / "reports.jsonl"
+        # A zipped voxel space folder for the Spaces tab's Upload source.
+        source_zip = work / "starter-source.zip"
+        with zipfile.ZipFile(source_zip, "w") as z:
+            starter = ROOT / "samples" / "starter"
+            for f in [starter / "voxspace.json", *sorted((starter / "voxels").glob("*.vox"))]:
+                z.write(f, "starter/" + f.relative_to(starter).as_posix())
         port = _free_port()
         base = f"http://127.0.0.1:{port}"
         config = work / "wsd.toml"
@@ -2130,11 +2136,12 @@ def cmd_admin_test(out: Path) -> None:
             f"[admin]\ntoken = {json.dumps(token)}\n"
             f"[store]\npath = {json.dumps(str(work / 'logic.db'))}\n"
             f"[reports]\nfile = {json.dumps(str(reports))}\n"
-            "[realtime]\nmax_conns_per_ip = 64\n")
+            "[realtime]\nmax_conns_per_ip = 64\n"
+            f"[creator]\nenabled = true\ndir = {json.dumps(str(work / 'creator'))}\n")
         with open(work / "wsd.log", "wb") as log:
             server = _start_wsd([wsd, "serve", "--config", config], base, log)
             try:
-                problems += admin_smoke.run(base, out, "empty", token)
+                problems += admin_smoke.run(base, out, "empty", token, source_zip)
             finally:
                 server.kill()
                 server.wait()

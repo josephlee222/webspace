@@ -8,8 +8,8 @@ import (
 	"github.com/josephlee222/webspace/proto/go/wsproto"
 )
 
-// Space logic messages (protocol version 3, portals from version 4;
-// docs/logic.md).
+// Space logic messages (protocol version 3, portals from version 4,
+// canvases from version 5; docs/logic.md).
 
 // LogicInput is a LogicInput table. With HasIndex, Index is the prop set
 // item pressed (version 4); older clients never send one.
@@ -18,6 +18,9 @@ type LogicInput struct {
 	Target, Button, Value string
 	HasIndex              bool
 	Index                 uint32
+	// Build (version 5): packed edits and the app's sequence number.
+	Edits []byte
+	Seq   uint32
 }
 
 // LogicValue is a name and a JSON value.
@@ -125,6 +128,31 @@ type LogicState struct {
 	Portals  []LogicPortal // version 4
 	Npcs     []LogicNpc    // version 4
 	Sets     []LogicSet    // version 4
+	Canvases []LogicCanvas // version 5
+}
+
+// LogicCanvas is a build canvas's state (version 5). Cells (run-length) is
+// set when HasCells.
+type LogicCanvas struct {
+	Name     string
+	Rev      uint32
+	Size     [3]uint8
+	HasCells bool
+	Cells    []byte
+	CanBuild bool
+	Mine     bool
+	Ghost    string
+	Label    string
+	Owner    string // key id
+}
+
+// LogicCanvasBatch is one player's applied edits to one canvas (version 5).
+type LogicCanvasBatch struct {
+	Canvas string
+	Rev    uint32
+	By     uint32
+	Seq    uint32
+	Edits  []byte
 }
 
 // LogicEffect is a LogicEffect table.
@@ -137,6 +165,10 @@ type LogicEffect struct {
 func EncodeLogicInput(b *flatbuffers.Builder, in LogicInput) []byte {
 	b.Reset()
 	target, button, value := b.CreateString(in.Target), b.CreateString(in.Button), b.CreateString(in.Value)
+	var edits flatbuffers.UOffsetT
+	if len(in.Edits) > 0 {
+		edits = b.CreateByteVector(in.Edits)
+	}
 	wsproto.LogicInputStart(b)
 	wsproto.LogicInputAddKind(b, in.Kind)
 	wsproto.LogicInputAddTarget(b, target)
@@ -144,6 +176,12 @@ func EncodeLogicInput(b *flatbuffers.Builder, in LogicInput) []byte {
 	wsproto.LogicInputAddValue(b, value)
 	if in.HasIndex {
 		wsproto.LogicInputAddIndex(b, int32(min(in.Index, math.MaxInt32)))
+	}
+	if edits != 0 {
+		wsproto.LogicInputAddEdits(b, edits)
+	}
+	if in.Seq != 0 {
+		wsproto.LogicInputAddSeq(b, in.Seq)
 	}
 	return finish(b, wsproto.MessageLogicInput, wsproto.LogicInputEnd(b))
 }
@@ -160,6 +198,10 @@ func ReadLogicInput(env *wsproto.Envelope) (LogicInput, bool) {
 	if i := in.Index(); i >= 0 {
 		out.HasIndex, out.Index = true, uint32(i)
 	}
+	if e := in.EditsBytes(); len(e) > 0 {
+		out.Edits = append([]byte(nil), e...)
+	}
+	out.Seq = in.Seq()
 	return out, true
 }
 
@@ -372,6 +414,35 @@ func EncodeLogicState(b *flatbuffers.Builder, s LogicState) []byte {
 		}
 		sets = offsets(b, offs)
 	}
+	var canvases flatbuffers.UOffsetT
+	if len(s.Canvases) > 0 {
+		offs := make([]flatbuffers.UOffsetT, len(s.Canvases))
+		for i, c := range s.Canvases {
+			var cells flatbuffers.UOffsetT
+			if c.HasCells {
+				cells = b.CreateByteVector(c.Cells)
+			}
+			name, ghost, label := b.CreateString(c.Name), b.CreateString(c.Ghost), b.CreateString(c.Label)
+			owner := b.CreateString(c.Owner)
+			wsproto.LogicCanvasStart(b)
+			wsproto.LogicCanvasAddName(b, name)
+			wsproto.LogicCanvasAddRev(b, c.Rev)
+			wsproto.LogicCanvasAddSizeX(b, c.Size[0])
+			wsproto.LogicCanvasAddSizeY(b, c.Size[1])
+			wsproto.LogicCanvasAddSizeZ(b, c.Size[2])
+			wsproto.LogicCanvasAddHasCells(b, c.HasCells)
+			if cells != 0 {
+				wsproto.LogicCanvasAddCells(b, cells)
+			}
+			wsproto.LogicCanvasAddCanBuild(b, c.CanBuild)
+			wsproto.LogicCanvasAddMine(b, c.Mine)
+			wsproto.LogicCanvasAddGhost(b, ghost)
+			wsproto.LogicCanvasAddLabel(b, label)
+			wsproto.LogicCanvasAddOwner(b, owner)
+			offs[i] = wsproto.LogicCanvasEnd(b)
+		}
+		canvases = offsets(b, offs)
+	}
 	wsproto.LogicStateStart(b)
 	wsproto.LogicStateAddFull(b, s.Full)
 	add := func(off flatbuffers.UOffsetT, f func(*flatbuffers.Builder, flatbuffers.UOffsetT)) {
@@ -390,6 +461,7 @@ func EncodeLogicState(b *flatbuffers.Builder, s LogicState) []byte {
 	add(portals, wsproto.LogicStateAddPortals)
 	add(npcs, wsproto.LogicStateAddNpcs)
 	add(sets, wsproto.LogicStateAddSets)
+	add(canvases, wsproto.LogicStateAddCanvases)
 	wsproto.LogicStateAddPaused(b, s.Paused)
 	return finish(b, wsproto.MessageLogicState, wsproto.LogicStateEnd(b))
 }
@@ -499,6 +571,64 @@ func ReadLogicState(env *wsproto.Envelope) (LogicState, bool) {
 			}
 		}
 		out.Sets = append(out.Sets, x)
+	}
+	var cv wsproto.LogicCanvas
+	for i := range s.CanvasesLength() {
+		if !s.Canvases(&cv, i) {
+			continue
+		}
+		x := LogicCanvas{Name: string(cv.Name()), Rev: cv.Rev(), Size: [3]uint8{cv.SizeX(), cv.SizeY(), cv.SizeZ()},
+			HasCells: cv.HasCells(), CanBuild: cv.CanBuild(), Mine: cv.Mine(), Ghost: string(cv.Ghost()),
+			Label: string(cv.Label()), Owner: string(cv.Owner())}
+		if x.HasCells {
+			x.Cells = append([]byte{}, cv.CellsBytes()...)
+		}
+		out.Canvases = append(out.Canvases, x)
+	}
+	return out, true
+}
+
+// EncodeLogicCanvasEdits builds an Envelope holding LogicCanvasEdits.
+func EncodeLogicCanvasEdits(b *flatbuffers.Builder, batches []LogicCanvasBatch) []byte {
+	b.Reset()
+	offs := make([]flatbuffers.UOffsetT, len(batches))
+	for i, x := range batches {
+		var edits flatbuffers.UOffsetT
+		if len(x.Edits) > 0 {
+			edits = b.CreateByteVector(x.Edits)
+		}
+		name := b.CreateString(x.Canvas)
+		wsproto.LogicCanvasBatchStart(b)
+		wsproto.LogicCanvasBatchAddCanvas(b, name)
+		wsproto.LogicCanvasBatchAddRev(b, x.Rev)
+		wsproto.LogicCanvasBatchAddBy(b, x.By)
+		wsproto.LogicCanvasBatchAddSeq(b, x.Seq)
+		if edits != 0 {
+			wsproto.LogicCanvasBatchAddEdits(b, edits)
+		}
+		offs[i] = wsproto.LogicCanvasBatchEnd(b)
+	}
+	list := offsets(b, offs)
+	wsproto.LogicCanvasEditsStart(b)
+	wsproto.LogicCanvasEditsAddBatches(b, list)
+	return finish(b, wsproto.MessageLogicCanvasEdits, wsproto.LogicCanvasEditsEnd(b))
+}
+
+// ReadLogicCanvasEdits returns the batches in env.
+func ReadLogicCanvasEdits(env *wsproto.Envelope) ([]LogicCanvasBatch, bool) {
+	t, ok := table(env)
+	if !ok || env.MessageType() != wsproto.MessageLogicCanvasEdits {
+		return nil, false
+	}
+	var e wsproto.LogicCanvasEdits
+	e.Init(t.Bytes, t.Pos)
+	var out []LogicCanvasBatch
+	var x wsproto.LogicCanvasBatch
+	for i := range e.BatchesLength() {
+		if e.Batches(&x, i) {
+			out = append(out, LogicCanvasBatch{Canvas: string(x.Canvas()), Rev: x.Rev(), By: x.By(), Seq: x.Seq(),
+				Edits: append([]byte(nil), x.EditsBytes()...)})
+		}
 	}
 	return out, true
 }

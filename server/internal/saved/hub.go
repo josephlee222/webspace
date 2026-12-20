@@ -38,6 +38,12 @@ type Hub struct {
 	keepDays     int
 	renames      map[string]string // saved_renames of the program that opened the hub
 	pruned       int64             // unix seconds of the last prune
+	// Build canvases (canvas.go): saved canvases' cells, and the slots'
+	// index with the number filed under each player.
+	canvases      map[string]*canvasVal
+	dirtyCanvases map[string]bool
+	slots         map[string]*slotMeta
+	slotOwners    map[string]int
 }
 
 type roomVal struct {
@@ -155,7 +161,7 @@ func (h *Hub) open(p *logic.Program) error {
 		h.room[name] = &roomVal{v: v, stored: sizes[name]}
 		h.roomBytes += len(name) + v.Size()
 	}
-	return nil
+	return h.openCanvases(p)
 }
 
 func sortedNames[V any](m map[string]V) []string {
@@ -172,10 +178,11 @@ func sortedNames[V any](m map[string]V) []string {
 func (h *Hub) collect() ([]store.Op, func(ok bool)) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if len(h.dirtyRoom)+len(h.dirtyPlayers)+len(h.renamedRoom)+len(h.dirtyTimers) == 0 {
+	canvasOps, canvasDone := h.collectCanvases()
+	if len(h.dirtyRoom)+len(h.dirtyPlayers)+len(h.renamedRoom)+len(h.dirtyTimers)+len(canvasOps) == 0 {
 		return nil, nil
 	}
-	var ops []store.Op
+	ops := canvasOps
 	sizes := map[string]int{}
 	for old := range h.renamedRoom {
 		ops = append(ops, store.Delete(roomKey(h.path, old)))
@@ -234,6 +241,7 @@ func (h *Hub) collect() ([]store.Op, func(ok bool)) {
 	return ops, func(ok bool) {
 		h.mu.Lock()
 		defer h.mu.Unlock()
+		canvasDone(ok)
 		if !ok {
 			for n := range room {
 				h.dirtyRoom[n] = true
@@ -310,14 +318,17 @@ func (h *Hub) prune() {
 	}
 	h.mu.Lock()
 	var ops []store.Op
+	forgotten := map[string]bool{}
 	for _, g := range old {
 		if h.players[g.key] != nil {
 			continue // here now, or written soon
 		}
 		ops = append(ops, store.Delete(playerKey(h.path, g.key)))
+		forgotten[g.key] = true
 		h.bytes -= int64(g.size)
 		h.count--
 	}
+	ops = append(ops, h.pruneSlots(forgotten)...)
 	h.mu.Unlock()
 	if len(ops) == 0 {
 		return
@@ -340,19 +351,20 @@ func (h *Hub) Usage() (bytes int64, players int) {
 
 // Link is one room's logic.Saved.
 type Link struct {
-	hub     *Hub
-	room    map[string]logic.SavedVar
-	player  map[string]logic.SavedVar
-	renames map[string]string
-	seen    uint64
-	closed  bool
+	hub      *Hub
+	canvases []string // saved canvases of the program
+	room     map[string]logic.SavedVar
+	player   map[string]logic.SavedVar
+	renames  map[string]string
+	seen     uint64
+	closed   bool
 }
 
 var _ logic.Saved = (*Link)(nil)
 
 func newLink(h *Hub, p *logic.Program) *Link {
 	l := &Link{hub: h, room: map[string]logic.SavedVar{}, player: map[string]logic.SavedVar{},
-		renames: p.SavedRenames()}
+		renames: p.SavedRenames(), canvases: p.SavedCanvases()}
 	for _, v := range p.SavedVars() {
 		if v.Player {
 			l.player[v.Name] = v
@@ -566,6 +578,7 @@ func (l *Link) Changes() []logic.SavedChange {
 			}
 		}
 	}
+	out = l.canvasChanges(out)
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].Name != out[j].Name {
 			return out[i].Name < out[j].Name

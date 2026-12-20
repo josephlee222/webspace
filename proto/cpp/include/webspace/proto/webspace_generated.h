@@ -104,11 +104,20 @@ struct LogicSetItemBuilder;
 struct LogicSet;
 struct LogicSetBuilder;
 
+struct LogicCanvas;
+struct LogicCanvasBuilder;
+
 struct LogicState;
 struct LogicStateBuilder;
 
 struct LogicEffect;
 struct LogicEffectBuilder;
+
+struct LogicCanvasBatch;
+struct LogicCanvasBatchBuilder;
+
+struct LogicCanvasEdits;
+struct LogicCanvasEditsBuilder;
 
 struct Envelope;
 struct EnvelopeBuilder;
@@ -131,28 +140,34 @@ enum class ProtocolVersion : uint16_t {
   /// v0.3 M16: portal states (LogicState.portals), and NPCs, prop sets and
   /// LogicInput.index for M17 and M18. Appends to version 3; servers fill
   /// the new fields only for clients at version 4.
-  Current = 4,
+  V4 = 4,
+  /// v0.4.0 M20: build canvases (LogicState.canvases, LogicInput Build,
+  /// LogicCanvasEdits) and KickReason.SpaceUpdated. Appends to version 4;
+  /// servers send canvases only to clients at version 5.
+  Current = 5,
   MIN = Unknown,
   MAX = Current
 };
 
-inline const ProtocolVersion (&EnumValuesProtocolVersion())[5] {
+inline const ProtocolVersion (&EnumValuesProtocolVersion())[6] {
   static const ProtocolVersion values[] = {
     ProtocolVersion::Unknown,
     ProtocolVersion::V1,
     ProtocolVersion::V2,
     ProtocolVersion::V3,
+    ProtocolVersion::V4,
     ProtocolVersion::Current
   };
   return values;
 }
 
 inline const char * const *EnumNamesProtocolVersion() {
-  static const char * const names[6] = {
+  static const char * const names[7] = {
     "Unknown",
     "V1",
     "V2",
     "V3",
+    "V4",
     "Current",
     nullptr
   };
@@ -177,11 +192,14 @@ enum class KickReason : uint8_t {
   Replaced = 7,
   /// No Hello, or no Input for too long.
   Timeout = 8,
+  /// Version 5: the space was updated (a new build was published); join
+  /// again to load it. Older clients get RoomClosed.
+  SpaceUpdated = 9,
   MIN = Unknown,
-  MAX = Timeout
+  MAX = SpaceUpdated
 };
 
-inline const KickReason (&EnumValuesKickReason())[9] {
+inline const KickReason (&EnumValuesKickReason())[10] {
   static const KickReason values[] = {
     KickReason::Unknown,
     KickReason::Kicked,
@@ -191,13 +209,14 @@ inline const KickReason (&EnumValuesKickReason())[9] {
     KickReason::ProtocolMismatch,
     KickReason::RateLimited,
     KickReason::Replaced,
-    KickReason::Timeout
+    KickReason::Timeout,
+    KickReason::SpaceUpdated
   };
   return values;
 }
 
 inline const char * const *EnumNamesKickReason() {
-  static const char * const names[10] = {
+  static const char * const names[11] = {
     "Unknown",
     "Kicked",
     "Banned",
@@ -207,13 +226,14 @@ inline const char * const *EnumNamesKickReason() {
     "RateLimited",
     "Replaced",
     "Timeout",
+    "SpaceUpdated",
     nullptr
   };
   return names;
 }
 
 inline const char *EnumNameKickReason(KickReason e) {
-  if (::flatbuffers::IsOutRange(e, KickReason::Unknown, KickReason::Timeout)) return "";
+  if (::flatbuffers::IsOutRange(e, KickReason::Unknown, KickReason::SpaceUpdated)) return "";
   const size_t index = static_cast<size_t>(e);
   return EnumNamesKickReason()[index];
 }
@@ -267,31 +287,35 @@ enum class LogicInputKind : uint8_t {
   Interact = 1,
   /// Pressed a button (button, value) on a pane (target).
   PaneButton = 2,
+  /// Version 5: block edits (edits, seq) to a build canvas (target).
+  Build = 3,
   MIN = Unknown,
-  MAX = PaneButton
+  MAX = Build
 };
 
-inline const LogicInputKind (&EnumValuesLogicInputKind())[3] {
+inline const LogicInputKind (&EnumValuesLogicInputKind())[4] {
   static const LogicInputKind values[] = {
     LogicInputKind::Unknown,
     LogicInputKind::Interact,
-    LogicInputKind::PaneButton
+    LogicInputKind::PaneButton,
+    LogicInputKind::Build
   };
   return values;
 }
 
 inline const char * const *EnumNamesLogicInputKind() {
-  static const char * const names[4] = {
+  static const char * const names[5] = {
     "Unknown",
     "Interact",
     "PaneButton",
+    "Build",
     nullptr
   };
   return names;
 }
 
 inline const char *EnumNameLogicInputKind(LogicInputKind e) {
-  if (::flatbuffers::IsOutRange(e, LogicInputKind::Unknown, LogicInputKind::PaneButton)) return "";
+  if (::flatbuffers::IsOutRange(e, LogicInputKind::Unknown, LogicInputKind::Build)) return "";
   const size_t index = static_cast<size_t>(e);
   return EnumNamesLogicInputKind()[index];
 }
@@ -361,11 +385,12 @@ enum class Message : uint8_t {
   LogicInput = 14,
   LogicState = 15,
   LogicEffect = 16,
+  LogicCanvasEdits = 17,
   MIN = NONE,
-  MAX = LogicEffect
+  MAX = LogicCanvasEdits
 };
 
-inline const Message (&EnumValuesMessage())[17] {
+inline const Message (&EnumValuesMessage())[18] {
   static const Message values[] = {
     Message::NONE,
     Message::Ping,
@@ -383,13 +408,14 @@ inline const Message (&EnumValuesMessage())[17] {
     Message::Error,
     Message::LogicInput,
     Message::LogicState,
-    Message::LogicEffect
+    Message::LogicEffect,
+    Message::LogicCanvasEdits
   };
   return values;
 }
 
 inline const char * const *EnumNamesMessage() {
-  static const char * const names[18] = {
+  static const char * const names[19] = {
     "NONE",
     "Ping",
     "Pong",
@@ -407,13 +433,14 @@ inline const char * const *EnumNamesMessage() {
     "LogicInput",
     "LogicState",
     "LogicEffect",
+    "LogicCanvasEdits",
     nullptr
   };
   return names;
 }
 
 inline const char *EnumNameMessage(Message e) {
-  if (::flatbuffers::IsOutRange(e, Message::NONE, Message::LogicEffect)) return "";
+  if (::flatbuffers::IsOutRange(e, Message::NONE, Message::LogicCanvasEdits)) return "";
   const size_t index = static_cast<size_t>(e);
   return EnumNamesMessage()[index];
 }
@@ -484,6 +511,10 @@ template<> struct MessageTraits<webspace::proto::LogicState> {
 
 template<> struct MessageTraits<webspace::proto::LogicEffect> {
   static const Message enum_value = Message::LogicEffect;
+};
+
+template<> struct MessageTraits<webspace::proto::LogicCanvasEdits> {
+  static const Message enum_value = Message::LogicCanvasEdits;
 };
 
 template <bool B = false>
@@ -1843,7 +1874,9 @@ struct LogicInput FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_TARGET = 6,
     VT_BUTTON = 8,
     VT_VALUE = 10,
-    VT_INDEX = 12
+    VT_INDEX = 12,
+    VT_EDITS = 14,
+    VT_SEQ = 16
   };
   webspace::proto::LogicInputKind kind() const {
     return static_cast<webspace::proto::LogicInputKind>(GetField<uint8_t>(VT_KIND, 0));
@@ -1862,6 +1895,17 @@ struct LogicInput FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   int32_t index() const {
     return GetField<int32_t>(VT_INDEX, -1);
   }
+  /// Version 5, Build: up to 64 edits of 3 bytes each, a cell index
+  /// (uint16, little-endian; x + size_x * (z + size_z * y)) and a palette
+  /// colour (0 erases).
+  const ::flatbuffers::Vector<uint8_t> *edits() const {
+    return GetPointer<const ::flatbuffers::Vector<uint8_t> *>(VT_EDITS);
+  }
+  /// Version 5, Build: the app's sequence number for these edits; the room
+  /// echoes it in LogicCanvasBatch.seq.
+  uint32_t seq() const {
+    return GetField<uint32_t>(VT_SEQ, 0);
+  }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
@@ -1873,6 +1917,9 @@ struct LogicInput FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            VerifyOffset(verifier, VT_VALUE) &&
            verifier.VerifyString(value()) &&
            VerifyField<int32_t>(verifier, VT_INDEX, 4) &&
+           VerifyOffset(verifier, VT_EDITS) &&
+           verifier.VerifyVector(edits()) &&
+           VerifyField<uint32_t>(verifier, VT_SEQ, 4) &&
            verifier.EndTable();
   }
 };
@@ -1896,6 +1943,12 @@ struct LogicInputBuilder {
   void add_index(int32_t index) {
     fbb_.AddElement<int32_t>(LogicInput::VT_INDEX, index, -1);
   }
+  void add_edits(::flatbuffers::Offset<::flatbuffers::Vector<uint8_t>> edits) {
+    fbb_.AddOffset(LogicInput::VT_EDITS, edits);
+  }
+  void add_seq(uint32_t seq) {
+    fbb_.AddElement<uint32_t>(LogicInput::VT_SEQ, seq, 0);
+  }
   explicit LogicInputBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -1913,8 +1966,12 @@ inline ::flatbuffers::Offset<LogicInput> CreateLogicInput(
     ::flatbuffers::Offset<::flatbuffers::String> target = 0,
     ::flatbuffers::Offset<::flatbuffers::String> button = 0,
     ::flatbuffers::Offset<::flatbuffers::String> value = 0,
-    int32_t index = -1) {
+    int32_t index = -1,
+    ::flatbuffers::Offset<::flatbuffers::Vector<uint8_t>> edits = 0,
+    uint32_t seq = 0) {
   LogicInputBuilder builder_(_fbb);
+  builder_.add_seq(seq);
+  builder_.add_edits(edits);
   builder_.add_index(index);
   builder_.add_value(value);
   builder_.add_button(button);
@@ -1934,17 +1991,22 @@ inline ::flatbuffers::Offset<LogicInput> CreateLogicInputDirect(
     const char *target = nullptr,
     const char *button = nullptr,
     const char *value = nullptr,
-    int32_t index = -1) {
+    int32_t index = -1,
+    const std::vector<uint8_t> *edits = nullptr,
+    uint32_t seq = 0) {
   auto target__ = target ? _fbb.CreateString(target) : 0;
   auto button__ = button ? _fbb.CreateString(button) : 0;
   auto value__ = value ? _fbb.CreateString(value) : 0;
+  auto edits__ = edits ? _fbb.CreateVector<uint8_t>(*edits) : 0;
   return webspace::proto::CreateLogicInput(
       _fbb,
       kind,
       target__,
       button__,
       value__,
-      index);
+      index,
+      edits__,
+      seq);
 }
 
 /// One named value: a variable, a player variable or a pane data key.
@@ -3067,6 +3129,217 @@ inline ::flatbuffers::Offset<LogicSet> CreateLogicSetDirect(
       items__);
 }
 
+/// Version 5: a build canvas (by logic.json canvases name). Cells come
+/// whole when they were replaced (has_cells); single edits travel in
+/// LogicCanvasEdits.
+struct LogicCanvas FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef LogicCanvasBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_NAME = 4,
+    VT_REV = 6,
+    VT_SIZE_X = 8,
+    VT_SIZE_Y = 10,
+    VT_SIZE_Z = 12,
+    VT_HAS_CELLS = 14,
+    VT_CELLS = 16,
+    VT_CAN_BUILD = 18,
+    VT_MINE = 20,
+    VT_GHOST = 22,
+    VT_LABEL = 24,
+    VT_OWNER = 26
+  };
+  const ::flatbuffers::String *name() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_NAME);
+  }
+  /// Revision of the cells: each applied batch or replacement adds one or more.
+  uint32_t rev() const {
+    return GetField<uint32_t>(VT_REV, 0);
+  }
+  uint8_t size_x() const {
+    return GetField<uint8_t>(VT_SIZE_X, 0);
+  }
+  uint8_t size_y() const {
+    return GetField<uint8_t>(VT_SIZE_Y, 0);
+  }
+  uint8_t size_z() const {
+    return GetField<uint8_t>(VT_SIZE_Z, 0);
+  }
+  /// cells is present: replace every cell with it, as of rev.
+  bool has_cells() const {
+    return GetField<uint8_t>(VT_HAS_CELLS, 0) != 0;
+  }
+  /// Run-length cells: pairs of (run length - 1, palette colour).
+  const ::flatbuffers::Vector<uint8_t> *cells() const {
+    return GetPointer<const ::flatbuffers::Vector<uint8_t> *>(VT_CELLS);
+  }
+  /// This client may build here now.
+  bool can_build() const {
+    return GetField<uint8_t>(VT_CAN_BUILD, 0) != 0;
+  }
+  /// This client owns the canvas (canvas_owner).
+  bool mine() const {
+    return GetField<uint8_t>(VT_MINE, 0) != 0;
+  }
+  /// A blueprint file of the space to show as an outline ("" for none).
+  const ::flatbuffers::String *ghost() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_GHOST);
+  }
+  /// A short text shown by the canvas ("" for none).
+  const ::flatbuffers::String *label() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_LABEL);
+  }
+  /// The owner's key id (canvas_owner; "" for none): the first 12
+  /// characters of the lower-case base32 SHA-256 of their public key, so
+  /// an app can hide the builds of people its visitor blocked.
+  const ::flatbuffers::String *owner() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_OWNER);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_NAME) &&
+           verifier.VerifyString(name()) &&
+           VerifyField<uint32_t>(verifier, VT_REV, 4) &&
+           VerifyField<uint8_t>(verifier, VT_SIZE_X, 1) &&
+           VerifyField<uint8_t>(verifier, VT_SIZE_Y, 1) &&
+           VerifyField<uint8_t>(verifier, VT_SIZE_Z, 1) &&
+           VerifyField<uint8_t>(verifier, VT_HAS_CELLS, 1) &&
+           VerifyOffset(verifier, VT_CELLS) &&
+           verifier.VerifyVector(cells()) &&
+           VerifyField<uint8_t>(verifier, VT_CAN_BUILD, 1) &&
+           VerifyField<uint8_t>(verifier, VT_MINE, 1) &&
+           VerifyOffset(verifier, VT_GHOST) &&
+           verifier.VerifyString(ghost()) &&
+           VerifyOffset(verifier, VT_LABEL) &&
+           verifier.VerifyString(label()) &&
+           VerifyOffset(verifier, VT_OWNER) &&
+           verifier.VerifyString(owner()) &&
+           verifier.EndTable();
+  }
+};
+
+struct LogicCanvasBuilder {
+  typedef LogicCanvas Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_name(::flatbuffers::Offset<::flatbuffers::String> name) {
+    fbb_.AddOffset(LogicCanvas::VT_NAME, name);
+  }
+  void add_rev(uint32_t rev) {
+    fbb_.AddElement<uint32_t>(LogicCanvas::VT_REV, rev, 0);
+  }
+  void add_size_x(uint8_t size_x) {
+    fbb_.AddElement<uint8_t>(LogicCanvas::VT_SIZE_X, size_x, 0);
+  }
+  void add_size_y(uint8_t size_y) {
+    fbb_.AddElement<uint8_t>(LogicCanvas::VT_SIZE_Y, size_y, 0);
+  }
+  void add_size_z(uint8_t size_z) {
+    fbb_.AddElement<uint8_t>(LogicCanvas::VT_SIZE_Z, size_z, 0);
+  }
+  void add_has_cells(bool has_cells) {
+    fbb_.AddElement<uint8_t>(LogicCanvas::VT_HAS_CELLS, static_cast<uint8_t>(has_cells), 0);
+  }
+  void add_cells(::flatbuffers::Offset<::flatbuffers::Vector<uint8_t>> cells) {
+    fbb_.AddOffset(LogicCanvas::VT_CELLS, cells);
+  }
+  void add_can_build(bool can_build) {
+    fbb_.AddElement<uint8_t>(LogicCanvas::VT_CAN_BUILD, static_cast<uint8_t>(can_build), 0);
+  }
+  void add_mine(bool mine) {
+    fbb_.AddElement<uint8_t>(LogicCanvas::VT_MINE, static_cast<uint8_t>(mine), 0);
+  }
+  void add_ghost(::flatbuffers::Offset<::flatbuffers::String> ghost) {
+    fbb_.AddOffset(LogicCanvas::VT_GHOST, ghost);
+  }
+  void add_label(::flatbuffers::Offset<::flatbuffers::String> label) {
+    fbb_.AddOffset(LogicCanvas::VT_LABEL, label);
+  }
+  void add_owner(::flatbuffers::Offset<::flatbuffers::String> owner) {
+    fbb_.AddOffset(LogicCanvas::VT_OWNER, owner);
+  }
+  explicit LogicCanvasBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<LogicCanvas> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<LogicCanvas>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<LogicCanvas> CreateLogicCanvas(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::String> name = 0,
+    uint32_t rev = 0,
+    uint8_t size_x = 0,
+    uint8_t size_y = 0,
+    uint8_t size_z = 0,
+    bool has_cells = false,
+    ::flatbuffers::Offset<::flatbuffers::Vector<uint8_t>> cells = 0,
+    bool can_build = false,
+    bool mine = false,
+    ::flatbuffers::Offset<::flatbuffers::String> ghost = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> label = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> owner = 0) {
+  LogicCanvasBuilder builder_(_fbb);
+  builder_.add_owner(owner);
+  builder_.add_label(label);
+  builder_.add_ghost(ghost);
+  builder_.add_cells(cells);
+  builder_.add_rev(rev);
+  builder_.add_name(name);
+  builder_.add_mine(mine);
+  builder_.add_can_build(can_build);
+  builder_.add_has_cells(has_cells);
+  builder_.add_size_z(size_z);
+  builder_.add_size_y(size_y);
+  builder_.add_size_x(size_x);
+  return builder_.Finish();
+}
+
+struct LogicCanvas::Traits {
+  using type = LogicCanvas;
+  static auto constexpr Create = CreateLogicCanvas;
+};
+
+inline ::flatbuffers::Offset<LogicCanvas> CreateLogicCanvasDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const char *name = nullptr,
+    uint32_t rev = 0,
+    uint8_t size_x = 0,
+    uint8_t size_y = 0,
+    uint8_t size_z = 0,
+    bool has_cells = false,
+    const std::vector<uint8_t> *cells = nullptr,
+    bool can_build = false,
+    bool mine = false,
+    const char *ghost = nullptr,
+    const char *label = nullptr,
+    const char *owner = nullptr) {
+  auto name__ = name ? _fbb.CreateString(name) : 0;
+  auto cells__ = cells ? _fbb.CreateVector<uint8_t>(*cells) : 0;
+  auto ghost__ = ghost ? _fbb.CreateString(ghost) : 0;
+  auto label__ = label ? _fbb.CreateString(label) : 0;
+  auto owner__ = owner ? _fbb.CreateString(owner) : 0;
+  return webspace::proto::CreateLogicCanvas(
+      _fbb,
+      name__,
+      rev,
+      size_x,
+      size_y,
+      size_z,
+      has_cells,
+      cells__,
+      can_build,
+      mine,
+      ghost__,
+      label__,
+      owner__);
+}
+
 /// Server to client: logic state. full replaces everything the client knew
 /// (sent after Welcome); otherwise only what changed, after a snapshot.
 struct LogicState FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
@@ -3085,7 +3358,8 @@ struct LogicState FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_PAUSED = 22,
     VT_PORTALS = 24,
     VT_NPCS = 26,
-    VT_SETS = 28
+    VT_SETS = 28,
+    VT_CANVASES = 30
   };
   bool full() const {
     return GetField<uint8_t>(VT_FULL, 0) != 0;
@@ -3129,6 +3403,10 @@ struct LogicState FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicSet>> *sets() const {
     return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicSet>> *>(VT_SETS);
   }
+  /// Version 5: canvases (all when full, else those that changed).
+  const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicCanvas>> *canvases() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicCanvas>> *>(VT_CANVASES);
+  }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
@@ -3166,6 +3444,9 @@ struct LogicState FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            VerifyOffset(verifier, VT_SETS) &&
            verifier.VerifyVector(sets()) &&
            verifier.VerifyVectorOfTables(sets()) &&
+           VerifyOffset(verifier, VT_CANVASES) &&
+           verifier.VerifyVector(canvases()) &&
+           verifier.VerifyVectorOfTables(canvases()) &&
            verifier.EndTable();
   }
 };
@@ -3213,6 +3494,9 @@ struct LogicStateBuilder {
   void add_sets(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicSet>>> sets) {
     fbb_.AddOffset(LogicState::VT_SETS, sets);
   }
+  void add_canvases(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicCanvas>>> canvases) {
+    fbb_.AddOffset(LogicState::VT_CANVASES, canvases);
+  }
   explicit LogicStateBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -3238,8 +3522,10 @@ inline ::flatbuffers::Offset<LogicState> CreateLogicState(
     bool paused = false,
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicPortal>>> portals = 0,
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicNpc>>> npcs = 0,
-    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicSet>>> sets = 0) {
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicSet>>> sets = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicCanvas>>> canvases = 0) {
   LogicStateBuilder builder_(_fbb);
+  builder_.add_canvases(canvases);
   builder_.add_sets(sets);
   builder_.add_npcs(npcs);
   builder_.add_portals(portals);
@@ -3275,7 +3561,8 @@ inline ::flatbuffers::Offset<LogicState> CreateLogicStateDirect(
     bool paused = false,
     const std::vector<::flatbuffers::Offset<webspace::proto::LogicPortal>> *portals = nullptr,
     const std::vector<::flatbuffers::Offset<webspace::proto::LogicNpc>> *npcs = nullptr,
-    const std::vector<::flatbuffers::Offset<webspace::proto::LogicSet>> *sets = nullptr) {
+    const std::vector<::flatbuffers::Offset<webspace::proto::LogicSet>> *sets = nullptr,
+    const std::vector<::flatbuffers::Offset<webspace::proto::LogicCanvas>> *canvases = nullptr) {
   auto vars__ = vars ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicValue>>(*vars) : 0;
   auto players__ = players ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicPlayer>>(*players) : 0;
   auto gone__ = gone ? _fbb.CreateVector<uint32_t>(*gone) : 0;
@@ -3287,6 +3574,7 @@ inline ::flatbuffers::Offset<LogicState> CreateLogicStateDirect(
   auto portals__ = portals ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicPortal>>(*portals) : 0;
   auto npcs__ = npcs ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicNpc>>(*npcs) : 0;
   auto sets__ = sets ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicSet>>(*sets) : 0;
+  auto canvases__ = canvases ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicCanvas>>(*canvases) : 0;
   return webspace::proto::CreateLogicState(
       _fbb,
       full,
@@ -3301,7 +3589,8 @@ inline ::flatbuffers::Offset<LogicState> CreateLogicStateDirect(
       paused,
       portals__,
       npcs__,
-      sets__);
+      sets__,
+      canvases__);
 }
 
 /// Server to client: a one-off happening, for everyone or this client.
@@ -3403,6 +3692,183 @@ inline ::flatbuffers::Offset<LogicEffect> CreateLogicEffectDirect(
       url__);
 }
 
+/// Version 5: one player's edits to one canvas, as the room applied them.
+struct LogicCanvasBatch FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef LogicCanvasBatchBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_CANVAS = 4,
+    VT_REV = 6,
+    VT_BY = 8,
+    VT_SEQ = 10,
+    VT_EDITS = 12
+  };
+  const ::flatbuffers::String *canvas() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_CANVAS);
+  }
+  /// The canvas's revision after these edits. A client applies a batch
+  /// only when rev is newer than its own, so whole cells sent later win.
+  uint32_t rev() const {
+    return GetField<uint32_t>(VT_REV, 0);
+  }
+  /// The player who built (0 for the room).
+  uint32_t by() const {
+    return GetField<uint32_t>(VT_BY, 0);
+  }
+  /// The builder's last LogicInput.seq these edits answer. The builder's
+  /// app drops its predicted edits up to seq and keeps the newer ones;
+  /// edits it predicted that are not here were refused.
+  uint32_t seq() const {
+    return GetField<uint32_t>(VT_SEQ, 0);
+  }
+  /// Edits as in LogicInput.edits.
+  const ::flatbuffers::Vector<uint8_t> *edits() const {
+    return GetPointer<const ::flatbuffers::Vector<uint8_t> *>(VT_EDITS);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_CANVAS) &&
+           verifier.VerifyString(canvas()) &&
+           VerifyField<uint32_t>(verifier, VT_REV, 4) &&
+           VerifyField<uint32_t>(verifier, VT_BY, 4) &&
+           VerifyField<uint32_t>(verifier, VT_SEQ, 4) &&
+           VerifyOffset(verifier, VT_EDITS) &&
+           verifier.VerifyVector(edits()) &&
+           verifier.EndTable();
+  }
+};
+
+struct LogicCanvasBatchBuilder {
+  typedef LogicCanvasBatch Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_canvas(::flatbuffers::Offset<::flatbuffers::String> canvas) {
+    fbb_.AddOffset(LogicCanvasBatch::VT_CANVAS, canvas);
+  }
+  void add_rev(uint32_t rev) {
+    fbb_.AddElement<uint32_t>(LogicCanvasBatch::VT_REV, rev, 0);
+  }
+  void add_by(uint32_t by) {
+    fbb_.AddElement<uint32_t>(LogicCanvasBatch::VT_BY, by, 0);
+  }
+  void add_seq(uint32_t seq) {
+    fbb_.AddElement<uint32_t>(LogicCanvasBatch::VT_SEQ, seq, 0);
+  }
+  void add_edits(::flatbuffers::Offset<::flatbuffers::Vector<uint8_t>> edits) {
+    fbb_.AddOffset(LogicCanvasBatch::VT_EDITS, edits);
+  }
+  explicit LogicCanvasBatchBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<LogicCanvasBatch> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<LogicCanvasBatch>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<LogicCanvasBatch> CreateLogicCanvasBatch(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::String> canvas = 0,
+    uint32_t rev = 0,
+    uint32_t by = 0,
+    uint32_t seq = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<uint8_t>> edits = 0) {
+  LogicCanvasBatchBuilder builder_(_fbb);
+  builder_.add_edits(edits);
+  builder_.add_seq(seq);
+  builder_.add_by(by);
+  builder_.add_rev(rev);
+  builder_.add_canvas(canvas);
+  return builder_.Finish();
+}
+
+struct LogicCanvasBatch::Traits {
+  using type = LogicCanvasBatch;
+  static auto constexpr Create = CreateLogicCanvasBatch;
+};
+
+inline ::flatbuffers::Offset<LogicCanvasBatch> CreateLogicCanvasBatchDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const char *canvas = nullptr,
+    uint32_t rev = 0,
+    uint32_t by = 0,
+    uint32_t seq = 0,
+    const std::vector<uint8_t> *edits = nullptr) {
+  auto canvas__ = canvas ? _fbb.CreateString(canvas) : 0;
+  auto edits__ = edits ? _fbb.CreateVector<uint8_t>(*edits) : 0;
+  return webspace::proto::CreateLogicCanvasBatch(
+      _fbb,
+      canvas__,
+      rev,
+      by,
+      seq,
+      edits__);
+}
+
+/// Server to client, version 5: canvas edits since the last tick, sent
+/// every tick while anyone builds.
+struct LogicCanvasEdits FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef LogicCanvasEditsBuilder Builder;
+  struct Traits;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_BATCHES = 4
+  };
+  const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicCanvasBatch>> *batches() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicCanvasBatch>> *>(VT_BATCHES);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_BATCHES) &&
+           verifier.VerifyVector(batches()) &&
+           verifier.VerifyVectorOfTables(batches()) &&
+           verifier.EndTable();
+  }
+};
+
+struct LogicCanvasEditsBuilder {
+  typedef LogicCanvasEdits Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_batches(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicCanvasBatch>>> batches) {
+    fbb_.AddOffset(LogicCanvasEdits::VT_BATCHES, batches);
+  }
+  explicit LogicCanvasEditsBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<LogicCanvasEdits> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<LogicCanvasEdits>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<LogicCanvasEdits> CreateLogicCanvasEdits(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<webspace::proto::LogicCanvasBatch>>> batches = 0) {
+  LogicCanvasEditsBuilder builder_(_fbb);
+  builder_.add_batches(batches);
+  return builder_.Finish();
+}
+
+struct LogicCanvasEdits::Traits {
+  using type = LogicCanvasEdits;
+  static auto constexpr Create = CreateLogicCanvasEdits;
+};
+
+inline ::flatbuffers::Offset<LogicCanvasEdits> CreateLogicCanvasEditsDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const std::vector<::flatbuffers::Offset<webspace::proto::LogicCanvasBatch>> *batches = nullptr) {
+  auto batches__ = batches ? _fbb.CreateVector<::flatbuffers::Offset<webspace::proto::LogicCanvasBatch>>(*batches) : 0;
+  return webspace::proto::CreateLogicCanvasEdits(
+      _fbb,
+      batches__);
+}
+
 struct Envelope FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   typedef EnvelopeBuilder Builder;
   struct Traits;
@@ -3470,6 +3936,9 @@ struct Envelope FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   }
   const webspace::proto::LogicEffect *message_as_LogicEffect() const {
     return message_type() == webspace::proto::Message::LogicEffect ? static_cast<const webspace::proto::LogicEffect *>(message()) : nullptr;
+  }
+  const webspace::proto::LogicCanvasEdits *message_as_LogicCanvasEdits() const {
+    return message_type() == webspace::proto::Message::LogicCanvasEdits ? static_cast<const webspace::proto::LogicCanvasEdits *>(message()) : nullptr;
   }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
@@ -3544,6 +4013,10 @@ template<> inline const webspace::proto::LogicState *Envelope::message_as<webspa
 
 template<> inline const webspace::proto::LogicEffect *Envelope::message_as<webspace::proto::LogicEffect>() const {
   return message_as_LogicEffect();
+}
+
+template<> inline const webspace::proto::LogicCanvasEdits *Envelope::message_as<webspace::proto::LogicCanvasEdits>() const {
+  return message_as_LogicCanvasEdits();
 }
 
 struct EnvelopeBuilder {
@@ -3655,6 +4128,10 @@ inline bool VerifyMessage(::flatbuffers::VerifierTemplate<B> &verifier, const vo
     }
     case Message::LogicEffect: {
       auto ptr = reinterpret_cast<const webspace::proto::LogicEffect *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message::LogicCanvasEdits: {
+      auto ptr = reinterpret_cast<const webspace::proto::LogicCanvasEdits *>(obj);
       return verifier.VerifyTable(ptr);
     }
     default: return true;

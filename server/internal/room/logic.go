@@ -124,6 +124,10 @@ func (r *Room) roomClock(now time.Time) time.Duration { return now.Sub(r.opened)
 
 // handleLogic runs a LogicInput.
 func (r *Room) handleLogic(c *Client, in protogo.LogicInput, now time.Time) {
+	if in.Kind == wsproto.LogicInputKindBuild && c.Protocol >= CanvasProtocol {
+		r.handleBuild(c, in, now)
+		return
+	}
 	if !c.logicIn.take(now, LogicRate, LogicBurst) {
 		r.strike(c, now, true)
 		return
@@ -150,14 +154,23 @@ func (r *Room) handleLogic(c *Client, in protogo.LogicInput, now time.Time) {
 	// A refused press: an honest app at the edge of a range, or a made-up
 	// target. Either way it counts, so a flood ends in a kick.
 	r.strike(c, now, false)
-	if now.Sub(c.lastError) >= time.Second {
-		c.lastError = now
-		msg := "not allowed"
-		if errors.Is(err, logic.ErrTooFar) {
-			msg = "too far away"
-		}
-		r.reliable(c, protogo.EncodeError(r.b, wsproto.ErrorCodeNotAllowed, msg))
+	r.refused(c, err, now)
+}
+
+// refused tells the app why the room said no, once a second at most.
+func (r *Room) refused(c *Client, err error, now time.Time) {
+	if now.Sub(c.lastError) < time.Second {
+		return
 	}
+	c.lastError = now
+	msg := "not allowed"
+	switch {
+	case errors.Is(err, logic.ErrTooFar):
+		msg = "too far away"
+	case errors.Is(err, logic.ErrTooDetailed):
+		msg = "too detailed"
+	}
+	r.reliable(c, protogo.EncodeError(r.b, wsproto.ErrorCodeNotAllowed, msg))
 }
 
 // sendFullLogic gives a joining client everything, after its Welcome.
@@ -165,9 +178,13 @@ func (r *Room) sendFullLogic(c *Client) bool {
 	if r.engine == nil || c.Protocol < LogicProtocol {
 		return true
 	}
-	st := r.toProto(r.engine.Full(c.id), c.id)
+	full := r.engine.Full(c.id)
+	st := r.toProto(full, c.id)
 	if c.Protocol < PortalProtocol {
 		st.Portals, st.Npcs, st.Sets = nil, nil, nil
+	}
+	if c.Protocol >= CanvasProtocol {
+		st.Canvases, _ = canvasProto(full.Canvases, c.keyID)
 	}
 	st.Full = true
 	for i := range st.Sets {
@@ -213,41 +230,50 @@ func (r *Room) flushLogic() {
 }
 
 func (r *Room) sendChanges(ch *logic.Changes) {
-	personal := ch.Personal
-	ch.Personal = nil
+	personal, canvases := ch.Personal, ch.Canvases
+	ch.Personal, ch.Canvases = nil, nil
 	public := r.toProto(ch, 0)
 	public.Paused = r.logicPaused
-	var shared []byte
-	if !ch.Empty() || public.Paused {
-		shared = copyFrame(protogo.EncodeLogicState(r.b, public))
-	}
-	// Version 3 apps: the same without portals, NPCs and sets (nothing at all if
-	// only those changed).
-	old, oldShared := public, shared
+	empty := ch.Empty() && !public.Paused
+	// Version 3 apps: the same without portals, NPCs and sets (nothing at
+	// all if only those changed).
+	old, oldEmpty := public, empty
 	if len(public.Portals)+len(public.Npcs)+len(public.Sets) > 0 {
 		old.Portals, old.Npcs, old.Sets = nil, nil, nil
 		rest := *ch
 		rest.Portals, rest.Npcs, rest.Sets = nil, nil, nil
-		oldShared = nil
-		if !rest.Empty() || old.Paused {
-			oldShared = copyFrame(protogo.EncodeLogicState(r.b, old))
-		}
+		oldEmpty = rest.Empty() && !old.Paused
 	}
+	// Frames by what they hold: version, and for version 5 which changed
+	// canvases this client may build on or owns (most rooms: one or two).
+	frames := map[string][]byte{}
 	var slow []*Client
 	for _, c := range r.clients {
 		if c.Protocol < LogicProtocol {
 			continue
 		}
-		pub, frame := public, shared
-		if c.Protocol < PortalProtocol {
-			pub, frame = old, oldShared
+		st, none, kind := public, empty, "4"
+		switch {
+		case c.Protocol < PortalProtocol:
+			st, none, kind = old, oldEmpty, "3"
+		case c.Protocol >= CanvasProtocol && len(canvases) > 0:
+			var sig string
+			st.Canvases, sig = canvasProto(canvases, c.keyID)
+			none, kind = false, "5"+sig
 		}
-		if mine := personal[c.id]; len(mine) > 0 {
-			st := pub
-			st.Panes = append(append([]protogo.LogicPane(nil), pub.Panes...), personalPanes(mine)...)
+		mine := personal[c.id]
+		if none && len(mine) == 0 {
+			continue
+		}
+		frame := frames[kind]
+		if len(mine) > 0 {
+			st.Panes = append(append([]protogo.LogicPane(nil), st.Panes...), personalPanes(mine)...)
 			frame = copyFrame(protogo.EncodeLogicState(r.b, st))
+		} else if frame == nil {
+			frame = copyFrame(protogo.EncodeLogicState(r.b, st))
+			frames[kind] = frame
 		}
-		if frame != nil && !c.Send(frame) {
+		if !c.Send(frame) {
 			slow = append(slow, c)
 		}
 	}

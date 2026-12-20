@@ -24,6 +24,7 @@ const (
 	pData                  // {"key": value, ...}
 	pCond                  // an expression that must give true or false
 	pPath                  // [key or index, ...] into lists and maps, each a value
+	pCanvas                // a canvas name: text with {{expression}} parts
 )
 
 // What a verb's main name refers to.
@@ -45,6 +46,7 @@ const (
 	nNpc
 	nSet
 	nProc
+	nCanvas
 )
 
 type param struct {
@@ -82,18 +84,29 @@ var verbs = map[string]verbSpec{
 	"portal_state":  {pName, nPortal, map[string]param{"active": {pValue, true}}},
 	"set_item": {pName, nSet, map[string]param{"index": {pValue, true}, "model": {pValue, false},
 		"label": {pTemplate, false}}},
-	"sound":       {pName, nSound, map[string]param{"to": {pValue, false}}},
-	"show_pane":   {pName, nPane, map[string]param{"to": {pValue, false}, "data": {pData, false}}},
-	"hide_pane":   {pName, nPane, map[string]param{"to": {pValue, false}}},
-	"set_pane":    {pName, nPane, map[string]param{"to": {pValue, false}, "data": {pData, true}}},
-	"toast":       {pTemplate, nNone, map[string]param{"to": {pValue, false}}},
-	"chat":        {pTemplate, nNone, nil},
-	"teleport":    {pName, nSpawn, map[string]param{"who": {pValue, false}}},
-	"portal":      {pText, nNone, map[string]param{"title": {pTemplate, false}, "who": {pValue, false}}},
-	"emit":        {pName, nEmit, map[string]param{"value": {pValue, false}}},
-	"call":        {pName, nProc, map[string]param{"args": {pData, false}}},
-	"each_player": {pActions, nNone, map[string]param{"if": {pCond, false}}},
-	"if":          {pCond, nNone, map[string]param{"then": {pActions, true}, "else": {pActions, false}}},
+	// Build canvases (0.4.0 M20-B); the canvas may be a template, such
+	// as "bench{{arg.n}}".
+	"canvas_clear": {pCanvas, nCanvas, nil},
+	"canvas_copy":  {pCanvas, nCanvas, map[string]param{"from": {pTemplate, true}}},
+	"canvas_allow": {pCanvas, nCanvas, map[string]param{"who": {pValue, true}}},
+	"canvas_ghost": {pCanvas, nCanvas, map[string]param{"blueprint": {pValue, true}}},
+	"canvas_label": {pCanvas, nCanvas, map[string]param{"text": {pTemplate, true}}},
+	"canvas_owner": {pCanvas, nCanvas, map[string]param{"who": {pValue, false}}},
+	"canvas_store": {pCanvas, nCanvas, map[string]param{"slot": {pValue, true}, "player": {pBool, false}}},
+	"canvas_load":  {pCanvas, nCanvas, map[string]param{"slot": {pValue, true}}},
+	"canvas_drop":  {pValue, nNone, nil},
+	"sound":        {pName, nSound, map[string]param{"to": {pValue, false}}},
+	"show_pane":    {pName, nPane, map[string]param{"to": {pValue, false}, "data": {pData, false}}},
+	"hide_pane":    {pName, nPane, map[string]param{"to": {pValue, false}}},
+	"set_pane":     {pName, nPane, map[string]param{"to": {pValue, false}, "data": {pData, true}}},
+	"toast":        {pTemplate, nNone, map[string]param{"to": {pValue, false}}},
+	"chat":         {pTemplate, nNone, nil},
+	"teleport":     {pName, nSpawn, map[string]param{"who": {pValue, false}}},
+	"portal":       {pText, nNone, map[string]param{"title": {pTemplate, false}, "who": {pValue, false}}},
+	"emit":         {pName, nEmit, map[string]param{"value": {pValue, false}}},
+	"call":         {pName, nProc, map[string]param{"args": {pData, false}}},
+	"each_player":  {pActions, nNone, map[string]param{"if": {pCond, false}}},
+	"if":           {pCond, nNone, map[string]param{"then": {pActions, true}, "else": {pActions, false}}},
 }
 
 // action is one compiled action.
@@ -112,6 +125,8 @@ type action struct {
 	tmpl    *expr.Template
 	text    string // color, animation name, portal url
 	loop    bool
+	player  bool           // canvas_store: file the slot under the current player
+	canvas  *expr.Template // canvas actions: the canvas
 	data    []dataKV
 	num     *expr.Expr // an NPC action's speed, gap, radius or yaw
 	cond    *expr.Expr
@@ -195,6 +210,11 @@ func (c *compiler) action(label string, a Action, ctx ctxInfo) *action {
 		inner.player = true
 	case pCond:
 		out.cond = c.cond(label+"."+verb, raw, ctx)
+	case pCanvas:
+		out.canvas = c.templ(label+"."+verb, raw, ctx)
+		c.checkCanvas(label+"."+verb, out.canvas)
+	case pValue:
+		out.val = c.value(label+"."+verb, raw, ctx)
 	}
 
 	// Parameters.
@@ -215,8 +235,20 @@ func (c *compiler) action(label string, a Action, ctx ctxInfo) *action {
 			}
 		case "who":
 			out.who = c.value(pl, raw, ctx)
-		case "key", "index":
+		case "key", "index", "slot":
 			out.key = c.value(pl, raw, ctx)
+		case "blueprint":
+			out.val = c.value(pl, raw, ctx)
+		case "from":
+			out.tmpl = c.templ(pl, raw, ctx)
+			c.checkCanvas(pl, out.tmpl)
+		case "player":
+			if err := json.Unmarshal(raw, &out.player); err != nil {
+				c.ps.addf("%s must be true or false", pl)
+			}
+			if out.player && !ctx.player {
+				c.ps.addf("%s: there is no current player here (use each_player, or a player event)", pl)
+			}
 		case "model":
 			out.val = c.value(pl, raw, ctx)
 		case "label":
@@ -475,4 +507,15 @@ func (c *compiler) list(label string, raw json.RawMessage, ctx ctxInfo) []*actio
 		return nil
 	}
 	return c.actions(label, list, ctx)
+}
+
+// checkCanvas makes sure a canvas named by plain text exists (a template
+// with {{...}} parts is checked when it runs).
+func (c *compiler) checkCanvas(label string, t *expr.Template) {
+	if t == nil || len(t.Exprs()) > 0 {
+		return
+	}
+	if _, ok := c.p.Public.Canvases[t.Source()]; !ok {
+		c.ps.addf("%s: %q is not a canvas in logic.json", label, t.Source())
+	}
 }

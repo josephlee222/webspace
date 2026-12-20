@@ -145,6 +145,13 @@ func (s *scope) eventField(f string) expr.Value {
 		return text(ev.key)
 	case "npc":
 		return text(ev.npc)
+	case "canvas":
+		return text(ev.canvas)
+	case "placed", "erased", "count":
+		if ev.kind != "canvas.changed" {
+			return expr.NullValue()
+		}
+		return expr.NumValue(float64(map[string]int{"placed": ev.placed, "erased": ev.erased, "count": ev.count}[f]))
 	case "index":
 		if ev.item == 0 {
 			return expr.NullValue()
@@ -205,6 +212,7 @@ var allFuncs = func() map[string]*expr.Func {
 		return expr.BoolValue(running), nil
 	}}
 	addSavedFuncs(m)
+	addCanvasFuncs(m)
 	m["players_with"] = &expr.Func{Min: 2, Max: 2, Fn: func(env expr.Env, a []expr.Value) (expr.Value, error) {
 		e := env.(*scope).e
 		i, err := pvarArg(e, a[0], "players_with")
@@ -577,6 +585,9 @@ func (s *scope) do(a *action) error {
 		return s.pane(a)
 	case "set_item":
 		return s.doSetItem(a)
+	case "canvas_clear", "canvas_copy", "canvas_allow", "canvas_ghost", "canvas_label", "canvas_owner",
+		"canvas_store", "canvas_load", "canvas_drop":
+		return s.doCanvas(a)
 	case "npc_go", "npc_follow", "npc_lead", "npc_wander", "npc_stop", "npc_face", "npc_gesture", "npc_say",
 		"npc_show", "npc_hide", "npc_teleport", "npc_avatar":
 		return s.doNpc(a)

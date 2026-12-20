@@ -1,0 +1,41 @@
+#0 start
+   canvas.bench = 0 blocks, rev 0, label "Build the hut", ghost blueprints/hut.vox
+   vars.builder = ""
+   vars.done = 0
+#1 join ada
+   players.ada.huts = 0
+#2 join bo
+   players.bo.huts = 0
+#3 move ada to [1, 0, -1.5]
+#4 move bo to [0, 0, -1.5]
+#5 note: nobody may build until someone starts
+#6 build bench 1 cells who=ada
+   refused: logic: not allowed to build here
+#7 interact start who=ada
+   canvas.bench = 0 blocks, rev 0, 1 may build, label "ada is building", ghost blueprints/hut.vox
+   vars.builder = "oc3we47eqo2x"
+#8 build bench 5 cells who=ada
+   canvas.bench = 5 blocks, rev 1, 1 may build, label "ada is building", ghost blueprints/hut.vox
+#9 expect
+   pass canvas_count('bench') == 5
+   pass canvas_match('bench', 'blueprints/hut.vox') == {"correct":4,"extra":1,"missing":5,"percent":40}
+#10 build bench 1 cells who=bo
+   refused: logic: not allowed to build here
+#11 build bench 6 cells who=ada
+   canvas.bench = 9 blocks, rev 2, label "ada built the hut", ghost blueprints/hut.vox
+   players.ada.huts = 1
+   vars.builder = ""
+   vars.done = 1
+   toast to everyone: "Hut done in 9 blocks"
+#12 expect who=ada
+   pass canvas_slot('hut:' + player.key).count == 9
+   pass done == 1
+   pass player.huts == 1
+#13 build bench 1 cells who=ada
+   refused: logic: not allowed to build here
+#14 interact reset who=bo
+   canvas.bench = 0 blocks, rev 3, label "Build the hut", ghost blueprints/hut.vox
+#15 expect
+   pass blueprint_size('blueprints/hut.vox') == {"count":9,"x":2,"y":3,"z":2}
+   pass canvas_count('bench') == 0
+ok

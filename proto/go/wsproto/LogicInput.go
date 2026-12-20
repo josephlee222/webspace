@@ -95,8 +95,64 @@ func (rcv *LogicInput) MutateIndex(n int32) bool {
 	return rcv._tab.MutateInt32Slot(12, n)
 }
 
+// / Version 5, Build: up to 64 edits of 3 bytes each, a cell index
+// / (uint16, little-endian; x + size_x * (z + size_z * y)) and a palette
+// / colour (0 erases).
+func (rcv *LogicInput) Edits(j int) byte {
+	o := flatbuffers.UOffsetT(rcv._tab.Offset(14))
+	if o != 0 {
+		a := rcv._tab.Vector(o)
+		return rcv._tab.GetByte(a + flatbuffers.UOffsetT(j*1))
+	}
+	return 0
+}
+
+func (rcv *LogicInput) EditsLength() int {
+	o := flatbuffers.UOffsetT(rcv._tab.Offset(14))
+	if o != 0 {
+		return rcv._tab.VectorLen(o)
+	}
+	return 0
+}
+
+func (rcv *LogicInput) EditsBytes() []byte {
+	o := flatbuffers.UOffsetT(rcv._tab.Offset(14))
+	if o != 0 {
+		return rcv._tab.ByteVector(o + rcv._tab.Pos)
+	}
+	return nil
+}
+
+// / Version 5, Build: up to 64 edits of 3 bytes each, a cell index
+// / (uint16, little-endian; x + size_x * (z + size_z * y)) and a palette
+// / colour (0 erases).
+func (rcv *LogicInput) MutateEdits(j int, n byte) bool {
+	o := flatbuffers.UOffsetT(rcv._tab.Offset(14))
+	if o != 0 {
+		a := rcv._tab.Vector(o)
+		return rcv._tab.MutateByte(a+flatbuffers.UOffsetT(j*1), n)
+	}
+	return false
+}
+
+// / Version 5, Build: the app's sequence number for these edits; the room
+// / echoes it in LogicCanvasBatch.seq.
+func (rcv *LogicInput) Seq() uint32 {
+	o := flatbuffers.UOffsetT(rcv._tab.Offset(16))
+	if o != 0 {
+		return rcv._tab.GetUint32(o + rcv._tab.Pos)
+	}
+	return 0
+}
+
+// / Version 5, Build: the app's sequence number for these edits; the room
+// / echoes it in LogicCanvasBatch.seq.
+func (rcv *LogicInput) MutateSeq(n uint32) bool {
+	return rcv._tab.MutateUint32Slot(16, n)
+}
+
 func LogicInputStart(builder *flatbuffers.Builder) {
-	builder.StartObject(5)
+	builder.StartObject(7)
 }
 func LogicInputAddKind(builder *flatbuffers.Builder, kind LogicInputKind) {
 	builder.PrependByteSlot(0, byte(kind), 0)
@@ -112,6 +168,15 @@ func LogicInputAddValue(builder *flatbuffers.Builder, value flatbuffers.UOffsetT
 }
 func LogicInputAddIndex(builder *flatbuffers.Builder, index int32) {
 	builder.PrependInt32Slot(4, index, -1)
+}
+func LogicInputAddEdits(builder *flatbuffers.Builder, edits flatbuffers.UOffsetT) {
+	builder.PrependUOffsetTSlot(5, flatbuffers.UOffsetT(edits), 0)
+}
+func LogicInputStartEditsVector(builder *flatbuffers.Builder, numElems int) flatbuffers.UOffsetT {
+	return builder.StartVector(1, numElems, 1)
+}
+func LogicInputAddSeq(builder *flatbuffers.Builder, seq uint32) {
+	builder.PrependUint32Slot(6, seq, 0)
 }
 func LogicInputEnd(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
 	return builder.EndObject()

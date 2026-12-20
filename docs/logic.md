@@ -43,6 +43,10 @@ Every name (variables, things, timers, states, ...) is letters, digits and `_`, 
       "initial": "sign", "prompts": { "sign": "Buy", "soil": "Plant" }, "range": 1.5
     }
   },
+  "palettes": { "brick": ["#c83c28", "#f0c850", "#3a6ea5"] },
+  "canvases": {
+    "bench1": { "at": [4, 0, -2], "size": [16, 16, 16], "voxel": 0.125, "palette": "brick", "prompt": "Build" }
+  },
   "hud": [{ "icon": "coins", "label": "coins", "value": "me.coins" }],
   "min_app": "0.3.0"
 }
@@ -60,6 +64,8 @@ Every name (variables, things, timers, states, ...) is letters, digits and `_`, 
 | `npcs` | `name`, `avatar` or `model`, `at`, `yaw`, `speed`, `visible`, `prompt`, `range`, `notice`, `look_at_players` | Characters rules walk and voice ([npcs.md](npcs.md)); at most 32 |
 | `nav` | A graph `{points, links}`, or a file in `logic/` with one | Where NPCs walk ([npcs.md](npcs.md#nav)); at most 1,024 points |
 | `sets` | `positions` (a list of `[x, y, z]`) or `grid` (`at`, `columns` along +X, `rows` along +Z, `step` `[x, z]` metres), `yaw`, `models` (name: a `.glb` of the space), `initial` (the model every item starts with), `labels` (by index, up to 40 characters), `prompts` (model name: prompt), `range` | Many copies of a few small models, such as a field of plots ([Prop sets](#prop-sets)); at most 16 sets, 256 items each, 1,024 in all |
+| `canvases` | `at` (the low corner), `size` `[x, y, z]` cells (1 to 32 each), `voxel` (a cell's side, 0.0625 to 1 m), `yaw` (0, 90, 180 or 270), `palette` (up to 63 colours, or a `palettes` name), `initial` (a `.vox` of the space), `builders` (`"nobody"` or `"everyone"`), `prompt`, `range` (default 4) | Boxes of small blocks that visitors build in ([Canvases](#canvases)); at most 32, 131 072 cells in all |
+| `palettes` | A name: a list of `#rrggbb` colours (up to 63) | Colours canvases share; at most 16 |
 | `hud` | `icon` (an icon name), `label` (up to 24 characters), `value` (`me.x`, `vars.x` or `state.x`) | Up to 3 stat chips under the app's top bar, such as coins ([HUD stats](#hud-stats)) |
 | `min_app` | A version such as `"0.3.0"` | Older apps are turned away with a message to update ([Oldest app](#oldest-app)) |
 
@@ -76,6 +82,21 @@ A set draws one of its models at each of its points, so a farm's 24 plots or a s
 - Each model is a `.glb` of at most 1 MB and 1,500 triangles (it is drawn once per item). Voxel sources make them from `.vox` files ([voxel-spaces.md](voxel-spaces.md)).
 
 Names are shared with interactables and NPCs: a set can't have the name of either.
+
+### Canvases
+
+A canvas is a box of small blocks in the space that visitors build in: the build yard's benches, a shared mural, a sandbox. The room holds every cell, checks each edit and sends the edits to everyone, so a build looks the same on every phone.
+
+- Cells are numbered `x + size_x * (z + size_z * y)` from the low corner, `y` up. Each holds 0 (empty) or a colour of the canvas's palette, from 1.
+- Who may build: `builders` sets it at first; `canvas_allow` changes it to `"everyone"`, `"nobody"` or a list of players (`[player.id]`, or keys from `player.key`). The room refuses edits from anyone else, or from farther than `range` metres from the canvas's box (plus 0.75 m for network delay).
+- **Blueprints** are `.vox` files in the space's `blueprints/` folder (served, so apps can show them): `canvas_ghost` shows one as an outline for builders, `canvas_match` scores a build against one. A blueprint's colour `i` is palette colour `i`; MagicaVoxel's `z` is the canvas's `y` (up).
+- `initial` fills the canvas at the start from a `.vox` of the space the same way.
+- `canvas.changed` fires once a tick for each canvas and builder with `event.placed`, `event.erased` and `event.count` (blocks on the canvas now), so a rule can check the build without running for every block.
+- A canvas has at most 6 000 visible block faces, so any build draws quickly on a phone; past that the room refuses the edits that would add faces and tells the builder the build is as detailed as it can be.
+- **Slots** keep copies of builds by a text key: `canvas_store` copies a canvas into one, `canvas_load` puts one back (into any canvas; what does not fit is left out), `canvas_drop` forgets it. A slot stored with `"player": true` belongs to that player and goes when the store forgets them; a player may keep 16. Slots last as long as the room without saved data, and in the store with it.
+- Name a canvas in `saved` to keep its blocks across restarts and share them between the space's rooms; slots are saved whenever the space saves anything.
+
+Apps from 0.4.0 draw canvases and build on them; older apps see the space without them. `wsd data canvas` lists, exports (as `.vox`) and clears saved builds ([hosting.md](hosting.md#looking-after-saved-data)).
 
 ### HUD stats
 
@@ -149,6 +170,7 @@ A variable's starting value sets its kind: a number, `true`/`false`, text, a lis
 | `emit` | `name` (required) | `name`, `value`, `who` when emitted with a player | |
 | `npc.arrived` | `npc` | `npc`, `who` after `npc_lead` | after `npc_lead` |
 | `npc.near`, `npc.far` | `npc` | `npc`, `who` | yes |
+| `canvas.changed` | `canvas` | `canvas`, `who`, `placed`, `erased`, `count` | yes |
 
 `interact` also fires for an NPC with a `prompt` (`target` is its key; the range counts from where it stands now), and for a [prop set](#prop-sets) item whose model has a prompt (`target` is the set's name, `event.index` the item).
 
@@ -200,6 +222,10 @@ Functions:
 | `player_name(id)` | A player's name, or `''` once they left |
 | `npc_at('greeter')` | Where an NPC is now, `[x, y, z]` |
 | `set_model('plots', i)` | The model a set item shows now (`''` for none) |
+| `canvas_count('bench1')` | Blocks on a canvas now |
+| `canvas_match('bench1', 'blueprints/hut.vox')` | `{percent, correct, missing, extra}`: blocks in the blueprint's place and colour, blueprint blocks not built, blocks where it has none; `percent` is `correct / (blueprint blocks + extra)`, rounded down to 0.1 |
+| `canvas_slot('hut:' + player.key)` | A slot's `{count, saved_at}`, or `null` when nothing is stored there |
+| `blueprint_size('blueprints/hut.vox')` | `{x, y, z, count}` |
 
 An expression has at most 256 parts and no loops or functions of its own, so every expression is quick. Names are checked when the file loads: a typo such as `player.scroe` is a `wsd validate` problem, not a surprise in a room.
 
@@ -238,6 +264,10 @@ Each action is one object whose first key is the verb.
 | `call` | `{"call": "pay", "args": {"amount": 5, "why": "'eggs'"}}` | Runs a proc with `arg.amount` and `arg.why` set ([Procs](#procs)) |
 | `each_player` | `{"each_player": [{"add_player": "score", "by": 100}], "if": "player.answer == secret"}` | Runs actions once per player (in join order) for whom `if` holds |
 | `if` | `{"if": "flow", "then": [{"show": "water"}], "else": [{"hide": "water"}]}` | Runs `then` or `else` |
+| `canvas_allow` | `{"canvas_allow": "bench1", "who": "[player.id]"}` | Who may build: `"everyone"`, `"nobody"` or a list of players |
+| `canvas_ghost`, `canvas_label`, `canvas_owner` | `{"canvas_label": "bench1", "text": "{{player.name}}'s bench"}` | A blueprint outline (`''` hides it), a short label (40 characters), the player it belongs to (apps mark it as yours) |
+| `canvas_clear`, `canvas_copy` | `{"canvas_copy": "bench1", "from": "bench2"}` | Empties a canvas, or copies another's blocks into it |
+| `canvas_store`, `canvas_load`, `canvas_drop` | `{"canvas_store": "bench1", "slot": "'free:' + player.key", "player": true}` | Keeps a copy of a build in a slot, puts one back, forgets one ([Canvases](#canvases)) |
 | `npc_go`, `npc_lead`, `npc_follow`, `npc_wander`, `npc_stop`, `npc_face`, `npc_gesture`, `npc_say`, `npc_show`, `npc_hide`, `npc_teleport`, `npc_avatar` | `{"npc_lead": "greeter", "to": [0, 0, -14], "who": "event.who"}` | Walk, turn, wave and voice an NPC ([npcs.md](npcs.md#rules)) |
 
 Targets that name a player (`who`, `to`) take a player id, usually `event.who` or `player.id`; a player who has left is skipped quietly.
@@ -268,7 +298,7 @@ Saved values are written every 2 seconds and when a player leaves, so a server c
 
 While you build, the app's debug menu (Logic tab, server view) marks saved values as `saved var`, `saved player …` and `saved timer`; `wsd logic test` scripts can `restart` the room and expect `saved.<name>` ([Testing rules](#testing-rules-wsd-logic-test)). Whoever runs the server can look at, edit, export and reset saved data on the admin page or with `wsd data` ([hosting.md](hosting.md#looking-after-saved-data)).
 
-**Prop sets** named in `saved` keep their items (each item's model and label) across restarts, and rooms of the space share them like saved room variables; a set can't share its name with a variable or timer then. **Timers** named in `saved` survive restarts too: they keep running on the wall clock, and one that ran out while the server was off fires as soon as the space opens a room. With several rooms of the space open, a saved timer fires in one of them only (the one open longest), so `timer.done` runs once.
+**Canvases** named in `saved` keep their blocks the same way ([Canvases](#canvases)), and a space with canvases and rules keeps their slots in the store. **Prop sets** named in `saved` keep their items (each item's model and label) across restarts, and rooms of the space share them like saved room variables; a set can't share its name with a variable or timer then. **Timers** named in `saved` survive restarts too: they keep running on the wall clock, and one that ran out while the server was off fires as soon as the space opens a room. With several rooms of the space open, a saved timer fires in one of them only (the one open longest), so `timer.done` runs once.
 
 A small farm, saved:
 
@@ -338,6 +368,11 @@ Logic is bounded so a mistake (or a hostile space) cannot slow the server.
 | A set model | 1 MB, 1 500 triangles | Refused by `wsd validate` |
 | HUD stats | 3 | Refused |
 | `npc_say` text | 160 characters | The action fails |
+| Canvases, cells of one, cells in all, palettes, colours of a palette | 32, 32 768, 131 072, 16, 63 | Refused |
+| Blueprints, size of one | 64, 256 KB | Refused |
+| Visible faces of a canvas | 6 000 | The edits that add faces are refused |
+| Edits in a message, edit messages a second | 64, 30 (bursts of 120) for each player | Extra ones are refused and rolled back |
+| Slots of a space, of a player, size of one | 4 096, 16, 8 KB | The action fails |
 
 A paused room keeps its state and ignores input; other rooms and the server carry on. A bad `rules.json` turns logic off for that space (and `wsd validate` names every problem); the space itself still loads.
 
@@ -386,6 +421,7 @@ The app downloads `logic.json` with the space (from the same origin as `space.js
 | `move` + `to` | Moves a player (zones update) |
 | `interact` + `who` (+ `index`) | Presses an interactable, an NPC, or item `index` of a prop set (refusals print, such as "too far away") |
 | `press` + `button` (+ `value`) + `who` | Presses a pane button |
+| `build` + `place` + `who` | `{"build": "bench1", "place": [[0, 0, 0, 1], [1, 0, 0, 2]], "who": "alice"}`: places `[x, y, z, colour]` cells (colour 0 erases) as the app would, then one tick so `canvas.changed` runs |
 | `wait` | Advances the room clock in 50 ms ticks, firing timers (the wall clock moves with it) |
 | `clock` | Moves only the wall clock (`now()`, `today()`, saved timers) by that many seconds: `{"clock": 86400}` is the next day. Before a `restart` it is time the server was off |
 | `restart` | `{"restart": true}`: the server stops (everyone leaves, saved data is written) and starts again; players `join` again |

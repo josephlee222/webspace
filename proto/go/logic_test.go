@@ -64,12 +64,12 @@ func TestLogicMessagesRoundTrip(t *testing.T) {
 		t.Errorf("empty logic state %+v", empty)
 	}
 	in := LogicInput{Kind: wsproto.LogicInputKindPaneButton, Target: "answers", Button: "choice", Value: "b"}
-	if gotIn, ok := ReadLogicInput(decodeOK(t, EncodeLogicInput(b, in))); !ok || gotIn != in {
+	if gotIn, ok := ReadLogicInput(decodeOK(t, EncodeLogicInput(b, in))); !ok || !reflect.DeepEqual(gotIn, in) {
 		t.Errorf("logic input %+v", gotIn)
 	}
 	for _, i := range []uint32{0, 23} {
 		item := LogicInput{Kind: wsproto.LogicInputKindInteract, Target: "plots", HasIndex: true, Index: i}
-		if gotIn, ok := ReadLogicInput(decodeOK(t, EncodeLogicInput(b, item))); !ok || gotIn != item {
+		if gotIn, ok := ReadLogicInput(decodeOK(t, EncodeLogicInput(b, item))); !ok || !reflect.DeepEqual(gotIn, item) {
 			t.Errorf("logic input with index %+v", gotIn)
 		}
 	}
@@ -85,14 +85,46 @@ func TestLogicMessagesRoundTrip(t *testing.T) {
 const (
 	goldenLogicPath   = "../testdata/golden_logic_state.hex"
 	goldenLogicV4Path = "../testdata/golden_logic_state_v4.hex"
+	goldenLogicV5Path = "../testdata/golden_logic_state_v5.hex"
 )
 
-// TestGoldenLogicState checks the version 3 frame the C++ test decodes: it
-// was written by a version 3 server and must still read the same (no
-// portals). The version 4 frame is rewritten with -update.
+// goldenLogicStateV5 adds what protocol version 5 sends: canvases.
+func goldenLogicStateV5() LogicState {
+	s := goldenLogicStateV4()
+	s.Canvases = []LogicCanvas{
+		{Name: "bench1", Rev: 12, Size: [3]uint8{16, 16, 16}, HasCells: true, Cells: []byte{255, 0, 0, 3, 254, 0},
+			CanBuild: true, Mine: true, Ghost: "blueprints/house.vox", Label: "Ann's bench",
+			Owner: "abcdefghijkl"},
+		{Name: "bench2", Rev: 3, Size: [3]uint8{8, 4, 8}},
+	}
+	return s
+}
+
+// TestGoldenLogicState checks the frames the C++ test decodes: the version
+// 3 and 4 frames were written by servers of those versions and must still
+// read the same (no portals in 3, no canvases in 4). The version 5 frame
+// is rewritten with -update.
 func TestGoldenLogicState(t *testing.T) {
 	golden(t, goldenLogicPath, goldenLogicState(), wsproto.ProtocolVersionV3, false)
-	golden(t, goldenLogicV4Path, goldenLogicStateV4(), wsproto.ProtocolVersionCurrent, *update)
+	golden(t, goldenLogicV4Path, goldenLogicStateV4(), wsproto.ProtocolVersionV4, false)
+	golden(t, goldenLogicV5Path, goldenLogicStateV5(), wsproto.ProtocolVersionCurrent, *update)
+}
+
+func TestCanvasMessagesRoundTrip(t *testing.T) {
+	b := flatbuffers.NewBuilder(256)
+	in := LogicInput{Kind: wsproto.LogicInputKindBuild, Target: "bench1", Edits: []byte{1, 0, 3, 2, 1, 0}, Seq: 77}
+	if got, ok := ReadLogicInput(decodeOK(t, EncodeLogicInput(b, in))); !ok || !reflect.DeepEqual(got, in) {
+		t.Errorf("build input %+v", got)
+	}
+	batches := []LogicCanvasBatch{{Canvas: "bench1", Rev: 13, By: 7, Seq: 77, Edits: []byte{1, 0, 3}},
+		{Canvas: "bench2", Rev: 4, By: 9, Seq: 1}}
+	got, ok := ReadLogicCanvasEdits(decodeOK(t, EncodeLogicCanvasEdits(b, batches)))
+	if !ok || !reflect.DeepEqual(got, batches) {
+		t.Errorf("canvas edits\n got  %+v\n want %+v", got, batches)
+	}
+	if _, ok := ReadLogicCanvasEdits(decodeOK(t, EncodeLogicInput(b, in))); ok {
+		t.Error("ReadLogicCanvasEdits accepted a LogicInput")
+	}
 }
 
 func golden(t *testing.T, path string, want LogicState, v wsproto.ProtocolVersion, write bool) {

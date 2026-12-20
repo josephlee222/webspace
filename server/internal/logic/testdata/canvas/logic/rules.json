@@ -1,0 +1,32 @@
+{
+  "format": "webspace-rules/1",
+  "vars": {"builder": "", "done": 0},
+  "player_vars": {"huts": 0},
+  "rules": [
+    {"when": "room.start", "do": [
+      {"canvas_ghost": "bench", "blueprint": "'blueprints/hut.vox'"},
+      {"canvas_label": "bench", "text": "Build the hut"}
+    ]},
+    {"when": "interact", "target": "start", "if": "builder == ''", "do": [
+      {"set": "builder", "to": "player.key"},
+      {"canvas_allow": "bench", "who": "[player.id]"},
+      {"canvas_owner": "bench", "who": "player.id"},
+      {"canvas_label": "bench", "text": "{{player.name}} is building"}
+    ]},
+    {"when": "canvas.changed", "canvas": "bench",
+     "if": "canvas_match('bench', 'blueprints/hut.vox').percent == 100", "do": [
+      {"add": "done"},
+      {"add_player": "huts"},
+      {"canvas_store": "bench", "slot": "'hut:' + player.key", "player": true},
+      {"canvas_allow": "bench", "who": "'nobody'"},
+      {"canvas_label": "bench", "text": "{{player.name}} built the hut"},
+      {"set": "builder", "to": "''"},
+      {"toast": "Hut done in {{event.count}} blocks"}
+    ]},
+    {"when": "interact", "target": "reset", "do": [
+      {"canvas_clear": "bench"},
+      {"canvas_ghost": "bench", "blueprint": "'blueprints/hut.vox'"},
+      {"canvas_label": "bench", "text": "Build the hut"}
+    ]}
+  ]
+}

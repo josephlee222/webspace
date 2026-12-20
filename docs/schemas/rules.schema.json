@@ -909,6 +909,161 @@
               "description": "builtin:<id>, or a .vrm or .glb of the space"
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "canvas_clear"
+          ],
+          "properties": {
+            "canvas_clear": {
+              "$ref": "#/$defs/template",
+              "description": "The canvas's name (text with {{expression}} parts): empties every cell"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "canvas_copy",
+            "from"
+          ],
+          "properties": {
+            "canvas_copy": {
+              "$ref": "#/$defs/template",
+              "description": "The canvas's name (text with {{expression}} parts): copies another canvas's cells into it"
+            },
+            "from": {
+              "$ref": "#/$defs/template",
+              "description": "The canvas to copy from; cells outside this canvas are dropped"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "canvas_allow",
+            "who"
+          ],
+          "properties": {
+            "canvas_allow": {
+              "$ref": "#/$defs/template",
+              "description": "The canvas's name (text with {{expression}} parts): sets who may build"
+            },
+            "who": {
+              "$ref": "#/$defs/value",
+              "description": "\"everyone\", \"nobody\", a player key or a list of player keys"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "canvas_ghost",
+            "blueprint"
+          ],
+          "properties": {
+            "canvas_ghost": {
+              "$ref": "#/$defs/template",
+              "description": "The canvas's name (text with {{expression}} parts): shows a blueprint's outline to builders"
+            },
+            "blueprint": {
+              "$ref": "#/$defs/value",
+              "description": "A blueprint, such as \"blueprints/house.vox\", or \"\" to hide the outline"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "canvas_label",
+            "text"
+          ],
+          "properties": {
+            "canvas_label": {
+              "$ref": "#/$defs/template",
+              "description": "The canvas's name (text with {{expression}} parts): the short text the app shows by the canvas"
+            },
+            "text": {
+              "$ref": "#/$defs/template",
+              "description": "At most 40 characters; \"\" hides it"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "canvas_owner"
+          ],
+          "properties": {
+            "canvas_owner": {
+              "$ref": "#/$defs/template",
+              "description": "The canvas's name (text with {{expression}} parts): the player the canvas belongs to (shown on its label)"
+            },
+            "who": {
+              "$ref": "#/$defs/value",
+              "description": "A player key; leave out for nobody"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "canvas_store",
+            "slot"
+          ],
+          "properties": {
+            "canvas_store": {
+              "$ref": "#/$defs/template",
+              "description": "The canvas's name (text with {{expression}} parts): saves the cells in a slot"
+            },
+            "slot": {
+              "$ref": "#/$defs/value",
+              "description": "The slot's key"
+            },
+            "player": {
+              "type": "boolean",
+              "description": "File the slot under the current player (removed with them)"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "canvas_load",
+            "slot"
+          ],
+          "properties": {
+            "canvas_load": {
+              "$ref": "#/$defs/template",
+              "description": "The canvas's name (text with {{expression}} parts): puts a slot's cells back (fitted to this canvas)"
+            },
+            "slot": {
+              "$ref": "#/$defs/value",
+              "description": "The slot's key"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "canvas_drop"
+          ],
+          "properties": {
+            "canvas_drop": {
+              "$ref": "#/$defs/value",
+              "description": "A slot's key: forgets that slot"
+            }
+          }
         }
       ]
     },
@@ -1077,7 +1232,7 @@
         "$ref": "#/$defs/name"
       },
       "uniqueItems": true,
-      "description": "Variables, player variables and timers kept between visits and server restarts (docs/logic.md, Saved data)"
+      "description": "Variables, player variables, timers, prop sets and canvases kept between visits and server restarts (docs/logic.md, Saved data)"
     },
     "saved_keep_days": {
       "type": "integer",
@@ -1190,7 +1345,8 @@
               "emit",
               "npc.arrived",
               "npc.near",
-              "npc.far"
+              "npc.far",
+              "canvas.changed"
             ]
           },
           "target": {
@@ -1222,6 +1378,10 @@
           },
           "npc": {
             "$ref": "#/$defs/name"
+          },
+          "canvas": {
+            "$ref": "#/$defs/name",
+            "description": "canvas.changed: only this canvas"
           },
           "if": {
             "$ref": "#/$defs/condition"

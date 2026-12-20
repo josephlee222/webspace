@@ -13,18 +13,22 @@ const (
 	LogicInputKindInteract LogicInputKind = 1
 	/// Pressed a button (button, value) on a pane (target).
 	LogicInputKindPaneButton LogicInputKind = 2
+	/// Version 5: block edits (edits, seq) to a build canvas (target).
+	LogicInputKindBuild LogicInputKind = 3
 )
 
 var EnumNamesLogicInputKind = map[LogicInputKind]string{
 	LogicInputKindUnknown:    "Unknown",
 	LogicInputKindInteract:   "Interact",
 	LogicInputKindPaneButton: "PaneButton",
+	LogicInputKindBuild:      "Build",
 }
 
 var EnumValuesLogicInputKind = map[string]LogicInputKind{
 	"Unknown":    LogicInputKindUnknown,
 	"Interact":   LogicInputKindInteract,
 	"PaneButton": LogicInputKindPaneButton,
+	"Build":      LogicInputKindBuild,
 }
 
 func (v LogicInputKind) String() string {

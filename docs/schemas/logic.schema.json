@@ -441,6 +441,111 @@
         }
       }
     },
+    "canvases": {
+      "description": "Build canvases: boxes of small blocks that visitors build in (docs/logic.md, Canvases). Rules change who may build with canvas_allow and hear canvas.changed.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "maxProperties": 32,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "at",
+          "size",
+          "voxel",
+          "palette"
+        ],
+        "properties": {
+          "at": {
+            "$ref": "#/$defs/vec3",
+            "description": "The canvas's low corner, in metres; it turns about this point"
+          },
+          "size": {
+            "description": "Cells along x, y (up) and z, 1 to 32 each, 32768 at most in all",
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            }
+          },
+          "voxel": {
+            "description": "A cell's side in metres, 0.0625 to 1",
+            "type": "number",
+            "minimum": 0.0625,
+            "maximum": 1
+          },
+          "yaw": {
+            "description": "Turns the canvas about at (degrees: 0, 90, 180 or 270)",
+            "enum": [
+              0,
+              90,
+              180,
+              270
+            ]
+          },
+          "palette": {
+            "description": "The colours builders pick from: a list of up to 63 colours, or the name of one in palettes",
+            "oneOf": [
+              {
+                "$ref": "#/$defs/name"
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 63,
+                "items": {
+                  "$ref": "#/$defs/colour"
+                }
+              }
+            ]
+          },
+          "initial": {
+            "description": "A .vox file of the space with the starting blocks (its colours must be in the palette)",
+            "type": "string",
+            "maxLength": 256
+          },
+          "builders": {
+            "description": "Who may build at first (canvas_allow changes it)",
+            "enum": [
+              "nobody",
+              "everyone"
+            ]
+          },
+          "prompt": {
+            "description": "Shown to visitors allowed to build when they are near",
+            "type": "string",
+            "maxLength": 40
+          },
+          "range": {
+            "description": "How near (metres from the canvas's box) a builder must be; default 4",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          }
+        }
+      }
+    },
+    "palettes": {
+      "description": "Named colour lists that canvases share (up to 16)",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "maxProperties": 16,
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 63,
+        "items": {
+          "$ref": "#/$defs/colour"
+        }
+      }
+    },
     "hud": {
       "description": "Up to 3 stats shown as chips under the app's top bar (docs/games.md)",
       "type": "array",

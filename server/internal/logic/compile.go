@@ -34,6 +34,8 @@ var eventFilters = map[string][]string{
 	"npc.arrived":  {"npc"},
 	"npc.near":     {"npc"},
 	"npc.far":      {"npc"},
+	// Build canvases (0.4.0 M20-B): once per canvas and builder per tick.
+	"canvas.changed": {"canvas"},
 }
 
 // eventFields are the names expressions may read under event.
@@ -41,6 +43,7 @@ var eventFields = map[string]bool{
 	"name": true, "who": true, "value": true, "old": true, "target": true, "zone": true,
 	"pane": true, "button": true, "timer": true, "machine": true, "state": true, "from": true, "var": true,
 	"key": true, "first": true, "away": true, "npc": true, "index": true,
+	"canvas": true, "placed": true, "erased": true, "count": true,
 }
 
 // Program is a checked logic.json plus logic/rules.json, ready to run in any
@@ -69,6 +72,11 @@ type Program struct {
 	emits      map[string]bool // custom events some rule listens for
 	procs      map[string]*proc
 	nav        *nav.Graph // nil: NPCs walk straight
+	// Build canvases: what Load worked out for each, the space's
+	// blueprints by path, and the canvases named in saved.
+	canvases    map[string]*canvasProg
+	blueprints  map[string]*blueprint
+	canvasSaved map[string]bool
 }
 
 type varDef struct {
@@ -161,6 +169,7 @@ func Load(fsys fs.FS, publicPath string) (*Program, []string) {
 	p := &Program{Public: pub}
 	checkPublic(pub, publicPath, ps)
 	p.loadNav(fsys, publicPath, ps)
+	p.loadCanvases(fsys, publicPath, ps)
 	if rules != nil {
 		p.compileRules(fsys, rules, ps)
 	}
@@ -597,7 +606,7 @@ func (c *compiler) rule(label string, ru Rule) *rule {
 	}
 	set := map[string]string{"target": ru.Target, "zone": ru.Zone, "pane": ru.Pane, "button": ru.Button,
 		"timer": ru.Timer, "machine": ru.Machine, "state": ru.State, "var": ru.Var, "name": ru.Name,
-		"npc": ru.Npc}
+		"npc": ru.Npc, "canvas": ru.Canvas}
 	out := &rule{loc: label, when: ru.When, filters: map[string]string{}}
 	allowed := map[string]bool{}
 	for _, f := range filters {
@@ -624,6 +633,11 @@ func (c *compiler) rule(label string, ru Rule) *rule {
 	if v := out.filters["npc"]; v != "" {
 		if _, ok := pub.Npcs[v]; !ok {
 			c.ps.addf("%s.npc %q is not an NPC in logic.json", label, v)
+		}
+	}
+	if v := out.filters["canvas"]; v != "" {
+		if _, ok := pub.Canvases[v]; !ok {
+			c.ps.addf("%s.canvas %q is not a canvas in logic.json", label, v)
 		}
 	}
 	if v := out.filters["zone"]; v != "" {
@@ -761,7 +775,8 @@ func (c *compiler) compileProcs(file string, r *Rules) {
 
 // playerEvents carry a player in event.who.
 var playerEvents = map[string]bool{"player.join": true, "player.leave": true, "zone.enter": true,
-	"zone.exit": true, "interact": true, "pane.button": true, "npc.near": true, "npc.far": true}
+	"zone.exit": true, "interact": true, "pane.button": true, "npc.near": true, "npc.far": true,
+	"canvas.changed": true}
 
 // machineFor resolves an action's or filter's machine name; it may be left
 // out when the rules have one machine.

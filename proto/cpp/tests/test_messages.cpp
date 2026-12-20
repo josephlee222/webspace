@@ -115,7 +115,7 @@ TEST_CASE("Go-encoded version 4 LogicState decodes in C++", "[proto][golden]") {
     REQUIRE(!bytes.empty());
     const auto* env = verified(bytes.data(), bytes.size());
     REQUIRE(env != nullptr);
-    CHECK(env->version() == wp::ProtocolVersion::Current);
+    CHECK(env->version() == wp::ProtocolVersion::V4);
     const auto* s = env->message_as_LogicState();
     REQUIRE(s != nullptr);
     CHECK(s->lights()->Get(0)->energy() == 2.5f);
@@ -134,6 +134,68 @@ TEST_CASE("Go-encoded version 4 LogicState decodes in C++", "[proto][golden]") {
     CHECK(mabel->say()->str() == "Hello!");
     CHECK_FALSE(s->npcs()->Get(1)->visible());
     CHECK(s->npcs()->Get(1)->route() == nullptr);
+}
+
+// Version 5 adds build canvases (goldenLogicStateV5).
+TEST_CASE("Go-encoded version 5 LogicState decodes in C++", "[proto][golden]") {
+    const auto bytes = read_hex(WEBSPACE_PROTO_TESTDATA "/golden_logic_state_v5.hex");
+    REQUIRE(!bytes.empty());
+    const auto* env = verified(bytes.data(), bytes.size());
+    REQUIRE(env != nullptr);
+    CHECK(env->version() == wp::ProtocolVersion::Current);
+    const auto* s = env->message_as_LogicState();
+    REQUIRE(s != nullptr);
+    REQUIRE(s->npcs()->size() == 2);
+    REQUIRE(s->canvases()->size() == 2);
+    const auto* bench = s->canvases()->Get(0);
+    CHECK(bench->name()->str() == "bench1");
+    CHECK(bench->rev() == 12);
+    CHECK(bench->size_x() == 16);
+    CHECK(bench->has_cells());
+    REQUIRE(bench->cells()->size() == 6);
+    CHECK(bench->cells()->Get(3) == 3);
+    CHECK(bench->can_build());
+    CHECK(bench->mine());
+    CHECK(bench->ghost()->str() == "blueprints/house.vox");
+    CHECK(bench->label()->str() == "Ann's bench");
+    CHECK(bench->owner()->str() == "abcdefghijkl");
+    const auto* other = s->canvases()->Get(1);
+    CHECK_FALSE(other->has_cells());
+    CHECK(other->cells() == nullptr);
+    CHECK(other->size_y() == 4);
+    CHECK_FALSE(other->can_build());
+}
+
+TEST_CASE("Build input and canvas edits round-trip in C++", "[proto]") {
+    flatbuffers::FlatBufferBuilder b(256);
+    const std::vector<uint8_t> edits{1, 0, 3, 2, 1, 0};
+    const auto in =
+        wp::CreateLogicInputDirect(b, wp::LogicInputKind::Build, "bench1", nullptr, nullptr, -1, &edits, 77);
+    wp::FinishEnvelopeBuffer(b,
+                             wp::CreateEnvelope(b, wp::ProtocolVersion::Current, wp::Message::LogicInput, in.Union()));
+    const auto* env = verified(b.GetBufferPointer(), b.GetSize());
+    REQUIRE(env != nullptr);
+    const auto* li = env->message_as_LogicInput();
+    REQUIRE(li != nullptr);
+    CHECK(li->kind() == wp::LogicInputKind::Build);
+    CHECK(li->seq() == 77);
+    REQUIRE(li->edits()->size() == 6);
+    CHECK(li->edits()->Get(2) == 3);
+
+    b.Clear();
+    std::vector<flatbuffers::Offset<wp::LogicCanvasBatch>> list{
+        wp::CreateLogicCanvasBatchDirect(b, "bench1", 13, 7, 77, &edits)};
+    const auto msg = wp::CreateLogicCanvasEditsDirect(b, &list);
+    wp::FinishEnvelopeBuffer(
+        b, wp::CreateEnvelope(b, wp::ProtocolVersion::Current, wp::Message::LogicCanvasEdits, msg.Union()));
+    const auto* env2 = verified(b.GetBufferPointer(), b.GetSize());
+    REQUIRE(env2 != nullptr);
+    const auto* ce = env2->message_as_LogicCanvasEdits();
+    REQUIRE(ce != nullptr);
+    REQUIRE(ce->batches()->size() == 1);
+    CHECK(ce->batches()->Get(0)->rev() == 13);
+    CHECK(ce->batches()->Get(0)->by() == 7);
+    CHECK(ce->batches()->Get(0)->edits()->size() == 6);
 }
 
 TEST_CASE("Input and Snapshot round-trip in C++", "[proto]") {

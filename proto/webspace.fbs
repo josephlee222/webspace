@@ -29,7 +29,11 @@ enum ProtocolVersion : ushort {
   /// v0.3 M16: portal states (LogicState.portals), and NPCs, prop sets and
   /// LogicInput.index for M17 and M18. Appends to version 3; servers fill
   /// the new fields only for clients at version 4.
-  Current = 4,
+  V4 = 4,
+  /// v0.4.0 M20: build canvases (LogicState.canvases, LogicInput Build,
+  /// LogicCanvasEdits) and KickReason.SpaceUpdated. Appends to version 4;
+  /// servers send canvases only to clients at version 5.
+  Current = 5,
 }
 
 /// Client-to-server clock and latency probe, sent at 1 Hz.
@@ -197,6 +201,9 @@ enum KickReason : ubyte {
   Replaced,
   /// No Hello, or no Input for too long.
   Timeout,
+  /// Version 5: the space was updated (a new build was published); join
+  /// again to load it. Older clients get RoomClosed.
+  SpaceUpdated,
 }
 
 table Kick {
@@ -232,6 +239,8 @@ enum LogicInputKind : ubyte {
   Interact,
   /// Pressed a button (button, value) on a pane (target).
   PaneButton,
+  /// Version 5: block edits (edits, seq) to a build canvas (target).
+  Build,
 }
 
 /// Client to server: the visitor did something. Zone entries are never sent:
@@ -244,6 +253,13 @@ table LogicInput {
   value: string;
   /// Version 4: which item of a prop set (target) was pressed; -1 for none.
   index: int = -1;
+  /// Version 5, Build: up to 64 edits of 3 bytes each, a cell index
+  /// (uint16, little-endian; x + size_x * (z + size_z * y)) and a palette
+  /// colour (0 erases).
+  edits: [ubyte];
+  /// Version 5, Build: the app's sequence number for these edits; the room
+  /// echoes it in LogicCanvasBatch.seq.
+  seq: uint;
 }
 
 /// One named value: a variable, a player variable or a pane data key.
@@ -351,6 +367,34 @@ table LogicSet {
   items: [LogicSetItem];
 }
 
+/// Version 5: a build canvas (by logic.json canvases name). Cells come
+/// whole when they were replaced (has_cells); single edits travel in
+/// LogicCanvasEdits.
+table LogicCanvas {
+  name: string;
+  /// Revision of the cells: each applied batch or replacement adds one or more.
+  rev: uint;
+  size_x: ubyte;
+  size_y: ubyte;
+  size_z: ubyte;
+  /// cells is present: replace every cell with it, as of rev.
+  has_cells: bool;
+  /// Run-length cells: pairs of (run length - 1, palette colour).
+  cells: [ubyte];
+  /// This client may build here now.
+  can_build: bool;
+  /// This client owns the canvas (canvas_owner).
+  mine: bool;
+  /// A blueprint file of the space to show as an outline ("" for none).
+  ghost: string;
+  /// A short text shown by the canvas ("" for none).
+  label: string;
+  /// The owner's key id (canvas_owner; "" for none): the first 12
+  /// characters of the lower-case base32 SHA-256 of their public key, so
+  /// an app can hide the builds of people its visitor blocked.
+  owner: string;
+}
+
 /// Server to client: logic state. full replaces everything the client knew
 /// (sent after Welcome); otherwise only what changed, after a snapshot.
 table LogicState {
@@ -370,6 +414,8 @@ table LogicState {
   portals: [LogicPortal];
   npcs: [LogicNpc];
   sets: [LogicSet];
+  /// Version 5: canvases (all when full, else those that changed).
+  canvases: [LogicCanvas];
 }
 
 enum LogicEffectKind : ubyte {
@@ -394,6 +440,28 @@ table LogicEffect {
   url: string;
 }
 
+/// Version 5: one player's edits to one canvas, as the room applied them.
+table LogicCanvasBatch {
+  canvas: string;
+  /// The canvas's revision after these edits. A client applies a batch
+  /// only when rev is newer than its own, so whole cells sent later win.
+  rev: uint;
+  /// The player who built (0 for the room).
+  by: uint;
+  /// The builder's last LogicInput.seq these edits answer. The builder's
+  /// app drops its predicted edits up to seq and keeps the newer ones;
+  /// edits it predicted that are not here were refused.
+  seq: uint;
+  /// Edits as in LogicInput.edits.
+  edits: [ubyte];
+}
+
+/// Server to client, version 5: canvas edits since the last tick, sent
+/// every tick while anyone builds.
+table LogicCanvasEdits {
+  batches: [LogicCanvasBatch];
+}
+
 union Message {
   Ping,
   Pong,
@@ -411,6 +479,7 @@ union Message {
   LogicInput,
   LogicState,
   LogicEffect,
+  LogicCanvasEdits,
 }
 
 table Envelope {

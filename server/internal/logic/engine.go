@@ -75,6 +75,12 @@ type Engine struct {
 	npcOrder []*npc // by name
 	sets     map[string][]SetItem
 	npcNext  time.Duration
+	// Build canvases: their state, this tick's canvas.changed and the
+	// edits to send; slots live here when there is no store.
+	canvases  map[string]*canvasState
+	canvasEvs []*canvasEvent
+	batches   []CanvasBatch
+	memSlots  map[string]SavedSlot
 
 	queue        []event
 	draining     bool
@@ -145,7 +151,11 @@ type event struct {
 	state   string
 	from    string
 	varName string
-	npc     string  // npc.arrived, npc.near, npc.far
+	npc     string // npc.arrived, npc.near, npc.far
+	canvas  string // canvas.changed, with placed, erased and count
+	placed  int
+	erased  int
+	count   int
 	item    int     // interact with a set's item: its index + 1 (0 for none)
 	key     string  // timer.done of a keyed timer
 	first   bool    // player.join: never seen in this space before
@@ -177,6 +187,8 @@ func (ev *event) filter(field string) string {
 		return ev.name
 	case "npc":
 		return ev.npc
+	case "canvas":
+		return ev.canvas
 	}
 	return ""
 }
@@ -185,7 +197,7 @@ func (ev *event) describe() string {
 	var b strings.Builder
 	b.WriteString(ev.kind)
 	for _, kv := range [][2]string{{"name", ev.name}, {"target", ev.target}, {"zone", ev.zone}, {"pane", ev.pane},
-		{"button", ev.button}, {"timer", ev.timer}, {"machine", ev.machine}, {"state", ev.state}, {"var", ev.varName}, {"npc", ev.npc}} {
+		{"button", ev.button}, {"timer", ev.timer}, {"machine", ev.machine}, {"state", ev.state}, {"var", ev.varName}, {"npc", ev.npc}, {"canvas", ev.canvas}} {
 		if kv[1] != "" {
 			fmt.Fprintf(&b, " %s=%s", kv[0], kv[1])
 		}
@@ -219,6 +231,7 @@ func NewEngine(p *Program, opts Options) *Engine {
 		byID: map[uint32]*player{}, kept: map[string]*keptVars{},
 		things: map[string]*ThingState{}, lights: map[string]*LightState{}, panes: map[string]*PaneState{},
 		portals: map[string]*PortalState{}, sets: map[string][]SetItem{}, d: newDirty(), budget: MaxActionsATick,
+		memSlots: map[string]SavedSlot{},
 	}
 	for _, v := range p.vars {
 		e.vars = append(e.vars, v.init)
@@ -245,6 +258,7 @@ func NewEngine(p *Program, opts Options) *Engine {
 	}
 	e.initNpcs()
 	e.initSets()
+	e.initCanvases()
 	return e
 }
 
@@ -287,6 +301,7 @@ func (e *Engine) Tick(now time.Duration) {
 		e.now = now
 	}
 	e.budget = MaxActionsATick
+	e.fireCanvasEvents()
 	if e.paused != "" || !e.p.HasRules() {
 		return
 	}
@@ -755,6 +770,12 @@ func (e *Engine) TakeChanges() *Changes {
 		}
 		c.Sets[n] = m
 	}
+	for n := range d.canvases {
+		if c.Canvases == nil {
+			c.Canvases = map[string]CanvasState{}
+		}
+		c.Canvases[n] = e.canvases[n].state(d.canvasCells[n])
+	}
 	for id, names := range d.personal {
 		pl := e.byID[id]
 		if pl == nil {
@@ -830,6 +851,12 @@ func (e *Engine) Full(forID uint32) *Changes {
 			m[i] = it
 		}
 		c.Sets[n] = m
+	}
+	for n, cv := range e.canvases {
+		if c.Canvases == nil {
+			c.Canvases = map[string]CanvasState{}
+		}
+		c.Canvases[n] = cv.state(true)
 	}
 	if pl := e.byID[forID]; pl != nil && len(pl.personal) > 0 {
 		m := map[string]PaneState{}

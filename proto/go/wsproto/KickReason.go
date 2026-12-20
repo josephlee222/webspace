@@ -18,6 +18,9 @@ const (
 	KickReasonReplaced KickReason = 7
 	/// No Hello, or no Input for too long.
 	KickReasonTimeout KickReason = 8
+	/// Version 5: the space was updated (a new build was published); join
+	/// again to load it. Older clients get RoomClosed.
+	KickReasonSpaceUpdated KickReason = 9
 )
 
 var EnumNamesKickReason = map[KickReason]string{
@@ -30,6 +33,7 @@ var EnumNamesKickReason = map[KickReason]string{
 	KickReasonRateLimited:      "RateLimited",
 	KickReasonReplaced:         "Replaced",
 	KickReasonTimeout:          "Timeout",
+	KickReasonSpaceUpdated:     "SpaceUpdated",
 }
 
 var EnumValuesKickReason = map[string]KickReason{
@@ -42,6 +46,7 @@ var EnumValuesKickReason = map[string]KickReason{
 	"RateLimited":      KickReasonRateLimited,
 	"Replaced":         KickReasonReplaced,
 	"Timeout":          KickReasonTimeout,
+	"SpaceUpdated":     KickReasonSpaceUpdated,
 }
 
 func (v KickReason) String() string {

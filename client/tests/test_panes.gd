@@ -319,7 +319,7 @@ func test_layout_fields_are_drawn() -> void:
 	var blocks := view.content.get_children()
 	assert_eq(view.content.theme_type_variation, &"CozyVBox", "document gap md")
 	assert_eq((blocks[0] as Label).horizontal_alignment, HORIZONTAL_ALIGNMENT_CENTER, "text lines up, the block still fills")
-	var row := blocks[1] as HBoxContainer
+	var row := blocks[1] as WrapRow
 	assert_eq(row.theme_type_variation, &"AiryHBox", "row gap xl")
 	assert_almost_eq(row.get_child(0).size_flags_stretch_ratio, 0.75, 0.001)
 	assert_almost_eq(row.get_child(1).size_flags_stretch_ratio, 0.25, 0.001, "the rest of the row")

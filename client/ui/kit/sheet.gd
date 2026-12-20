@@ -33,6 +33,9 @@ enum Edge { AUTO, BOTTOM, LEFT, RIGHT }
 			_place()
 ## Side panel width in dp (UiTokens.SIDE_SHEET for the wide left panels).
 @export var side_width := 380.0
+## Side panel width in dp on a phone held sideways (Ui.is_compact), where
+## side_width would take half the screen; 0 keeps side_width.
+@export var compact_side_width := 0.0
 ## Bottom sheet height on phones, as a fraction of the screen.
 @export var sheet_fraction := 0.6
 ## Only as tall as this control needs (the list inside its scroll): a
@@ -288,6 +291,9 @@ func _place() -> void:
 			offset_top = top
 			offset_left = m if left else -_side_px() - m
 			offset_right = m + _side_px() if left else -m
+			# Content wider than the panel grows it away from its screen
+			# edge, never off the screen.
+			grow_horizontal = Control.GROW_DIRECTION_END if left else Control.GROW_DIRECTION_BEGIN
 	Motion.moved_rest(self)  # a slide in progress ends here, not at the old place
 	_report_cover()
 
@@ -333,4 +339,5 @@ func _refit() -> void:
 ## Side width in pixels, never wider than the screen less a margin each side.
 func _side_px() -> float:
 	var room := (get_parent_area_size().x if get_parent() else 1280.0) - Ui.dp(UiTokens.SPACE_MD) * 2.0
-	return minf(Ui.dp(side_width), room)
+	var want := compact_side_width if compact_side_width > 0.0 and Ui.is_compact(get_viewport()) else side_width
+	return minf(Ui.dp(want), room)

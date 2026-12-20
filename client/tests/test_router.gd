@@ -98,6 +98,14 @@ func test_sheet_closing_itself_closes_the_route() -> void:
 	assert_true(Router.is_open(&"history"), "Screen.open() goes through the router")
 
 
+func test_opening_a_space_closes_the_lists_that_pick_one() -> void:
+	Router.open(&"drill")
+	Router.open(&"history")
+	Router.close_pickers()
+	assert_false(Router.is_open(&"history"), "the history goes once a space opens from it")
+	assert_true(Router.is_open(&"drill"), "other screens stay")
+
+
 func test_model_changes_coalesce() -> void:
 	var m := ScreenModel.new()
 	var count := [0]

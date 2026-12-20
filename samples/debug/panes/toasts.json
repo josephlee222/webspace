@@ -21,7 +21,7 @@
       "gap": "sm"
     },
     {
-      "text": "The room sends each visitor 2 toasts a second (bursts of 4) and everyone 4 a second (bursts of 8), and drops the rest. The app shows two at a time."
+      "text": "The room sends each visitor 2 toasts a second (bursts of 4) and everyone 4 a second (bursts of 8), and drops the rest. The app shows the newest with up to two waiting behind it."
     },
     {
       "row": [

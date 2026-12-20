@@ -140,6 +140,14 @@ func close(id: StringName) -> void:
 	route_changed.emit(id, false)
 
 
+## Closes the open screens that pick somewhere to go (`closes_on_open`
+## routes): a space is opening.
+func close_pickers() -> void:
+	for id: StringName in _open.duplicate():
+		if _routes.get(id, {}).get("closes_on_open", false):
+			close(id)
+
+
 ## Opens an about: page typed in an address field (Routes.ABOUT and
 ## about_handlers): about:history, about:settings/display, about:start.
 ## False when `uri` is not an about: address (open it as a space).

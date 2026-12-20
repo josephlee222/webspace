@@ -159,6 +159,7 @@ static func launch_arg(prefix: String, override: PackedStringArray) -> String:
 func open_address(url: String) -> void:
 	if Router.open_uri(url):  # about:settings and friends
 		return
+	Router.close_pickers()  # the list it came from goes (device session 1)
 	show_start(false)
 	app.shell.show_address(url)
 	_thumbnail_source = ""
@@ -166,6 +167,7 @@ func open_address(url: String) -> void:
 
 
 func open_file(path: String, title: String) -> void:
+	Router.close_pickers()
 	show_start(false)
 	app.runtime.open_file(path, title)
 

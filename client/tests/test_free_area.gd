@@ -112,7 +112,8 @@ func test_notices_stay_left_of_an_open_panel_and_off_the_chips() -> void:
 		assert_lte(n.get_rect().end.x, panel_x + 0.5, "left of the panel")
 		for c in chips:
 			assert_false(n.get_rect().intersects(c), "not on the bar or the chips")
-	assert_false(a.get_rect().intersects(b.get_rect()), "notices do not stack on each other")
+	assert_true(a.behind, "the older notice waits behind the newer one")
+	assert_lte(a.get_rect().end.y - b.get_rect().end.y, Ui.dp(Snackbar.PEEK) + 0.5, "only its edge shows")
 	sheet.close()
 
 

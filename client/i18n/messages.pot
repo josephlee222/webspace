@@ -1222,7 +1222,7 @@ msgstr ""
 msgid "Muted in this space: their messages no longer reach anyone."
 msgstr ""
 
-#: hud/panes/pane_sheet.gd:51
+#: hud/panes/pane_sheet.gd:52
 msgid "NPC"
 msgstr ""
 
@@ -1351,7 +1351,7 @@ msgstr ""
 msgid "On mobile data, spaces over 20 MB show their size first"
 msgstr ""
 
-#: app/app_panes.gd:77 screens/history/history_screen.gd:119 screens/identity/identity_steps.gd:63 screens/start/start_screen.gd:73
+#: app/app_panes.gd:77 app/app_panes.gd:146 screens/history/history_screen.gd:119 screens/identity/identity_steps.gd:63
 msgid "Open"
 msgstr ""
 
@@ -1496,7 +1496,7 @@ msgstr ""
 msgid "Portals and feedback"
 msgstr ""
 
-#: app/app_navigation.gd:214
+#: app/app_navigation.gd:216
 msgid "Press Back again to leave"
 msgstr ""
 
@@ -1538,14 +1538,6 @@ msgstr ""
 
 #: app/commands.gd:32
 msgid "Quit"
-msgstr ""
-
-#: app/app_panes.gd:144
-msgid "Read"
-msgstr ""
-
-#: app/app_panes.gd:144
-msgid "Read {title}"
 msgstr ""
 
 #: screens/settings/licences.gd:15
@@ -2011,7 +2003,7 @@ msgstr ""
 msgid "The room didn't let you in"
 msgstr ""
 
-#: app/app_navigation.gd:178
+#: app/app_navigation.gd:180
 msgid "The sample space is missing from this build."
 msgstr ""
 
@@ -2035,7 +2027,7 @@ msgstr ""
 msgid "The server will see a new person next time. What it saved for you stays there, but you can't get it back."
 msgstr ""
 
-#: hud/panes/pane_document_view.gd:334
+#: hud/panes/pane_document_view.gd:336
 msgid "The space didn't take that"
 msgstr ""
 
@@ -2047,7 +2039,7 @@ msgstr ""
 msgid "Theme"
 msgstr ""
 
-#: app/router.gd:158
+#: app/router.gd:166
 #, c-format
 msgid "There is no page called about:%s"
 msgstr ""

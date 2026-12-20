@@ -4,14 +4,17 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
 uniform vec4 color : source_color = vec4(1.0, 1.0, 0.96, 0.92);
-uniform vec2 size = vec2(1.0, 0.4);  // metres
-uniform float radius = 0.08;  // metres
+uniform vec2 size = vec2(1.0, 0.4);  // metres, before the node's scale
+uniform float radius = 0.08;  // metres, before the node's scale
 uniform float fade = 1.0;
 
 void vertex() {
-	// Billboard: keep the node's position, face the view.
+	// Billboard at the node's position, keeping its scale: WorldText sizes
+	// the bubble by scaling it, and the Label3D over the card keeps that
+	// scale too (without it, far text outgrew its card).
+	float s = length(MODEL_MATRIX[0].xyz);
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
-	VERTEX.xy *= size;
+	VERTEX.xy *= size * s;
 }
 
 void fragment() {

@@ -76,6 +76,9 @@ const GROUP_GAP := SPACE_XXL
 ## Width of a side sheet (Sheet.edge LEFT or RIGHT): settings and history
 ## beside the world on a landscape phone, panels on desktop.
 const SIDE_SHEET := 440
+## A side sheet on a phone held sideways (Sheet.compact_side_width): a pane
+## up close takes about two fifths of the screen, the world keeps the rest.
+const SIDE_SHEET_COMPACT := 360
 ## Narrowest window (dp) where an AUTO sheet is a side panel on a phone: a
 ## phone held sideways (v0.3.1, Ui.is_phone_sideways).
 const SIDE_PANEL_MIN_W := 640

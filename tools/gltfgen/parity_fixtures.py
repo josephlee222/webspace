@@ -433,7 +433,7 @@ def _pieces_case(folder: Path) -> None:
     (folder / "logic").mkdir()
     (folder / "logic" / "rules.json").write_text(json.dumps({
         "format": "webspace-rules/1", "include": ["pieces.json"], "vars": {"rings": 0},
-        "rules": [{"when": "emit", "name": "rang", "do": [{"add": "rings"}]}]}, indent=2) + "\n", encoding="utf-8")
+        "rules": [{"when": "emit", "name": "rang", "do": [{"add": "rings"}]}]}, indent=2) + "\n", encoding="utf-8", newline="\n")
     pieces_list = [
         {"kind": "spawn", "name": "arrive", "position": [0, 0, 12], "yaw": 180, "settings": {"title": "Gate"}},
         {"kind": "spawn", "name": "pond", "position": [-12, 0, -12]},

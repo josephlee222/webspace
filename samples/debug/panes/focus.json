@@ -1,0 +1,21 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    1.2,
+    0.675
+  ],
+  "title": "Walk-up pane",
+  "gap": "sm",
+  "blocks": [
+    {
+      "heading": "Walk-up pane"
+    },
+    {
+      "text": "Opens by itself within 2.5 m (`focus`)."
+    },
+    {
+      "button": "Toast me",
+      "name": "toast"
+    }
+  ]
+}

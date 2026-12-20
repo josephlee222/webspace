@@ -1,0 +1,85 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    3.2,
+    2.4
+  ],
+  "title": "Live values",
+  "gap": "md",
+  "blocks": [
+    {
+      "row": [
+        {
+          "icon": "timer",
+          "size": 32
+        },
+        {
+          "heading": "Live values"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "row": [
+        {
+          "text": "Progress **{{vars.progress}}** of {{vars.goal}}"
+        },
+        {
+          "badge": "Empty",
+          "style": "warning",
+          "if": "!vars.progress"
+        },
+        {
+          "badge": "Full",
+          "if": "!vars.can_add"
+        }
+      ],
+      "valign": "center"
+    },
+    {
+      "progress": "vars.progress",
+      "of": "vars.goal"
+    },
+    {
+      "row": [
+        {
+          "button": "- 10",
+          "name": "minus",
+          "style": "plain",
+          "enabled": "vars.progress"
+        },
+        {
+          "button": "+ 10",
+          "name": "plus",
+          "enabled": "vars.can_add"
+        },
+        {
+          "button": "Reset",
+          "name": "reset",
+          "style": "plain"
+        }
+      ],
+      "gap": "sm"
+    },
+    {
+      "row": [
+        {
+          "button": "Start a 10 s timer",
+          "name": "timer",
+          "style": "plain"
+        },
+        {
+          "countdown": "count",
+          "seconds": 10
+        },
+        {
+          "text": "Not running",
+          "if": "!vars.counting"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    }
+  ]
+}

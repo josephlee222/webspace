@@ -1,0 +1,210 @@
+{
+  "format": "webspace-logic/1",
+  "zones": {
+    "pad": {
+      "box": [
+        [
+          -16.5,
+          0.0,
+          6.0
+        ],
+        [
+          -14.5,
+          2.0,
+          8.0
+        ]
+      ]
+    }
+  },
+  "interactables": {
+    "toast_me": {
+      "at": [
+        -15.5,
+        1.3,
+        -1.5
+      ],
+      "range": 1.8,
+      "prompt": "Toast just me",
+      "nodes": [
+        "Btn_toast_me"
+      ]
+    },
+    "toast_all": {
+      "at": [
+        -15.5,
+        1.3,
+        -3.5
+      ],
+      "range": 1.8,
+      "prompt": "Toast everyone",
+      "nodes": [
+        "Btn_toast_all"
+      ]
+    },
+    "toast_long": {
+      "at": [
+        -15.5,
+        1.3,
+        -5.5
+      ],
+      "range": 1.8,
+      "prompt": "Long toast",
+      "nodes": [
+        "Btn_toast_long"
+      ]
+    },
+    "toast_sound": {
+      "at": [
+        -15.5,
+        1.3,
+        -7.5
+      ],
+      "range": 1.8,
+      "prompt": "Toast with a sound",
+      "nodes": [
+        "Btn_toast_sound"
+      ]
+    },
+    "mine_stand": {
+      "at": [
+        6.0,
+        1.3,
+        -11.0
+      ],
+      "range": 1.8,
+      "prompt": "Open my own pane",
+      "nodes": [
+        "Btn_mine_stand"
+      ]
+    }
+  },
+  "panes": {
+    "welcome": {
+      "document": "panes/welcome.json",
+      "visible": true
+    },
+    "toasts": {
+      "document": "panes/toasts.json",
+      "visible": true
+    },
+    "layout": {
+      "document": "panes/layout.json",
+      "visible": true
+    },
+    "live": {
+      "document": "panes/live.json",
+      "visible": true
+    },
+    "choices": {
+      "document": "panes/choices.json",
+      "visible": true
+    },
+    "lists": {
+      "document": "panes/lists.json",
+      "visible": true
+    },
+    "media": {
+      "document": "panes/media.json",
+      "visible": true
+    },
+    "focus": {
+      "document": "panes/focus.json",
+      "focus": 2.5,
+      "visible": true
+    },
+    "mine": {
+      "document": "panes/mine.json"
+    },
+    "ada_chat": {
+      "document": "panes/ada_chat.json",
+      "style": "dialogue",
+      "npc": "ada"
+    },
+    "dee_chat": {
+      "document": "panes/dee_chat.json",
+      "style": "dialogue",
+      "npc": "dee"
+    }
+  },
+  "sounds": {
+    "ding": {
+      "file": "sounds/ding.wav",
+      "volume": 0.8
+    }
+  },
+  "npcs": {
+    "ada": {
+      "name": "Ada",
+      "avatar": "builtin:ada",
+      "at": [
+        15.0,
+        0.0,
+        6.0
+      ],
+      "yaw": 90.0,
+      "range": 3.0,
+      "notice": 5.0,
+      "prompt": "Talk",
+      "look_at_players": true
+    },
+    "dee": {
+      "name": "Dee",
+      "avatar": "builtin:dee",
+      "at": [
+        15.0,
+        0.0,
+        2.0
+      ],
+      "yaw": 90.0,
+      "range": 3.0,
+      "prompt": "Talk",
+      "look_at_players": true
+    },
+    "bo": {
+      "name": "Bo (wanders)",
+      "avatar": "builtin:bo",
+      "at": [
+        11.5,
+        0.0,
+        -1.5
+      ],
+      "yaw": -90.0,
+      "speed": 1.0
+    },
+    "cy": {
+      "name": "Cy (patrols)",
+      "avatar": "builtin:cy",
+      "at": [
+        7.0,
+        0.0,
+        -9.0
+      ],
+      "yaw": -90.0,
+      "speed": 1.6
+    },
+    "hen": {
+      "name": "Hen",
+      "model": "npcs/hen.glb",
+      "at": [
+        15.5,
+        0.0,
+        10.0
+      ],
+      "speed": 0.6
+    }
+  },
+  "hud": [
+    {
+      "icon": "party-popper",
+      "label": "toasts",
+      "value": "vars.toasts"
+    },
+    {
+      "icon": "hand",
+      "label": "my presses",
+      "value": "me.presses"
+    }
+  ],
+  "min_app": "0.3.0",
+  "nav": "logic/nav.json"
+}

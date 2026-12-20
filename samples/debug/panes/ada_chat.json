@@ -1,0 +1,52 @@
+{
+  "format": "webspace-pane/1",
+  "blocks": [
+    {
+      "text": "I'm Ada, the host here. Pick something for me to do."
+    },
+    {
+      "row": [
+        {
+          "button": "Wave",
+          "name": "wave",
+          "style": "plain"
+        },
+        {
+          "button": "Cheer",
+          "name": "cheer",
+          "style": "plain"
+        }
+      ],
+      "gap": "sm"
+    },
+    {
+      "row": [
+        {
+          "button": "Follow me",
+          "name": "follow"
+        },
+        {
+          "button": "Stop following",
+          "name": "stop",
+          "style": "plain"
+        }
+      ],
+      "gap": "sm"
+    },
+    {
+      "button": "Walk me to the panes",
+      "name": "lead",
+      "style": "plain"
+    },
+    {
+      "row": [
+        {
+          "button": "Bye",
+          "name": "bye",
+          "style": "plain"
+        }
+      ],
+      "pin": "bottom"
+    }
+  ]
+}

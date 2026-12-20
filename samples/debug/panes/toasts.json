@@ -1,0 +1,90 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    3.2,
+    2.0
+  ],
+  "title": "Toast lab",
+  "gap": "md",
+  "blocks": [
+    {
+      "row": [
+        {
+          "icon": "party-popper",
+          "size": 32
+        },
+        {
+          "heading": "Toast lab"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "text": "The room sends each visitor 2 toasts a second (bursts of 4) and everyone 4 a second (bursts of 8), and drops the rest. The app shows two at a time."
+    },
+    {
+      "row": [
+        {
+          "button": "Toast me",
+          "name": "me"
+        },
+        {
+          "button": "Toast everyone",
+          "name": "all",
+          "style": "plain"
+        },
+        {
+          "button": "Chat line",
+          "name": "chat",
+          "style": "plain"
+        },
+        {
+          "button": "Portal card",
+          "name": "portal",
+          "style": "plain"
+        }
+      ],
+      "gap": "sm"
+    },
+    {
+      "row": [
+        {
+          "text": "**Burst**"
+        },
+        {
+          "stepper": "count",
+          "min": 1,
+          "max": 4,
+          "default": 3
+        },
+        {
+          "button": "Send {{input.count}}",
+          "name": "burst",
+          "value": "{{input.count}}"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "row": [
+        {
+          "button": "Toast everyone in 3 s",
+          "name": "later",
+          "style": "plain"
+        },
+        {
+          "countdown": "later",
+          "seconds": 3
+        },
+        {
+          "badge": "{{vars.toasts}} sent",
+          "style": "plain"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ Sample spaces used by tests, demos and the milestone gates. Each space is a fold
 | [`gallery/`](gallery/) | The second space, in voxels: an art gallery with a portal back to the plaza, a door to the quiz and a same-space link to its mezzanine, about 60k triangles |
 | [`quiz/`](quiz/) | A quiz hall off the gallery where everyone in the room plays together, run by space logic (rules, a state machine, server-only questions) with panes for the screen, the scoreboards and each player's answer sheet; about 48k triangles |
 | [`farm/`](farm/) | A farm game off the plaza: buy plots, grow crops, sell them to Mabel (an NPC) and top the farmers' board; prop sets, saved data, NPCs and HUD stats (the v0.3 game kit), about 47k triangles |
+| [`debug/`](debug/) | A test lab for space logic: buttons and a board that trigger toasts, a pane of every kind (text, live values, choices, lists, pictures, walk-up and personal panes) and sample NPCs (a dialogue host, a puppet, a wanderer, a patrol and a hen); about 13k triangles |
 | [`starter/`](starter/) | The new-space template (`python tools/build.py new-space samples/starter --title Starter`), built from its voxel source (`voxspace.json` + `voxels/*.vox`) with colliders made from the cubes; about 16k triangles |
 | [`gate/`](gate/) | Two wsd configs that serve plaza and gallery from different servers (a portal from one server to another, below) |
 

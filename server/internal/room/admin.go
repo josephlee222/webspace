@@ -1,11 +1,13 @@
 package room
 
 import (
+	"errors"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/josephlee222/webspace/proto/go/wsproto"
+	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/textclean"
 )
 
@@ -193,4 +195,91 @@ func (m *Manager) seatedLocked() int {
 		}
 	}
 	return n
+}
+
+// RoomCanvases is an open room's build canvases, for the admin page's
+// Builds tab (0.4.0 M21.24).
+type RoomCanvases struct {
+	Space    string         `json:"space"`
+	Instance uint16         `json:"instance"`
+	Canvases []CanvasDetail `json:"canvases"`
+}
+
+// CanvasDetail is a canvas with its owner's name when they are in the room.
+type CanvasDetail struct {
+	logic.AdminCanvas
+	OwnerName string `json:"owner_name,omitempty"`
+}
+
+// do runs fn on r's goroutine and waits for it; false if the room closed.
+func (r *Room) do(fn func()) bool {
+	done := make(chan struct{})
+	if !r.post(event{kind: evDo, do: func() { fn(); close(done) }}) {
+		return false
+	}
+	select {
+	case <-done:
+		return true
+	case <-r.exited:
+		return false
+	}
+}
+
+// Canvases lists the canvases of every open room that has any, sorted by
+// space and instance.
+func (m *Manager) Canvases() []RoomCanvases {
+	m.mu.Lock()
+	rooms := m.allLocked()
+	m.mu.Unlock()
+	out := []RoomCanvases{}
+	for _, r := range rooms {
+		var list []CanvasDetail
+		ok := r.do(func() {
+			if r.engine == nil {
+				return
+			}
+			names := map[string]string{}
+			for _, c := range r.clients {
+				if c.Key != "" {
+					names[logic.KeyID(c.Key)] = c.Name
+				}
+			}
+			for _, cv := range r.engine.AdminCanvases() {
+				list = append(list, CanvasDetail{AdminCanvas: cv, OwnerName: names[cv.Owner]})
+			}
+		})
+		if ok && len(list) > 0 {
+			out = append(out, RoomCanvases{Space: r.space.Path, Instance: r.instance, Canvases: list})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Space != out[j].Space {
+			return out[i].Space < out[j].Space
+		}
+		return out[i].Instance < out[j].Instance
+	})
+	return out
+}
+
+// ErrNoRoom: no such open room.
+var ErrNoRoom = errors.New("no such room")
+
+// ClearCanvas empties a canvas in one open room (the admin page's Clear);
+// everyone there sees it at once.
+func (m *Manager) ClearCanvas(space string, instance uint16, canvas string) error {
+	r := m.room(space, instance)
+	if r == nil {
+		return ErrNoRoom
+	}
+	var err error
+	if !r.do(func() {
+		if r.engine == nil {
+			err = errors.New("this room runs no logic")
+			return
+		}
+		err = r.engine.ClearCanvas(canvas)
+	}) {
+		return ErrNoRoom
+	}
+	return err
 }

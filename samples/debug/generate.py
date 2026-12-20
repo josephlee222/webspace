@@ -321,9 +321,8 @@ class Debug(SpaceScene):
         v = dr.BENCH_VOXEL
         g.box((bx - 0.25, -0.25, bz - 0.25), (bx + sx * v + 0.25, 0, bz + sz * v + 0.25), c["plinth"])
         self.logic.setdefault("palettes", {})["build"] = dr.BUILD_COLOURS
-        self.logic["canvases"] = {dr.BENCH: {
-            "at": dr.BENCH_AT, "size": dr.BENCH_SIZE, "voxel": v, "palette": "build", "builders": "everyone",
-            "prompt": "Build", "range": 4, "initial": dr.BENCH_INITIAL}}
+        self.canvas(dr.BENCH, dr.BENCH_AT, dr.BENCH_SIZE, v, "build", initial=dr.BENCH_INITIAL,
+                    builders="everyone", prompt="Build", range_m=4)
         self._stand_board("build", *BUILD_BOARD, dr.BUILD_PANE)
         self._stand_board("vote", *VOTE_BOARD, dr.VOTE_PANE)
 

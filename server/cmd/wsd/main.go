@@ -354,7 +354,7 @@ func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler,
 		Log: log, Token: o.Admin.Token, Version: version, Rooms: rooms,
 		Spaces: h.Spaces, Reload: h.Reload, Mod: mod, Roles: h.Roles,
 		TrustProxy: rtc.TrustProxy, Broadcast: rooms.Broadcast, Stats: rooms,
-		Audit: actions, Players: rooms.Players, TickRate: rooms.TickRate(),
+		Audit: actions, Players: rooms.Players, TickRate: rooms.TickRate(), Builds: rooms, Logic: h.Logic,
 		Health: func() health.Answer { return health.Check(hc) },
 		Summary: func(p string) (admin.SpaceSummary, bool) {
 			sum, ok := h.Summary(p)

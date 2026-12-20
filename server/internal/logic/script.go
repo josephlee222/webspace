@@ -27,7 +27,10 @@ type Script struct {
 
 // Step is one thing that happens. Exactly one of the action fields is set.
 type Step struct {
-	Join     string      `json:"join,omitempty"`
+	Join string `json:"join,omitempty"`
+	// Role is a player's role (player.role): with Join, the one they come
+	// with; alone, with Who, a change ("owner", "moderator" or "none").
+	Role     string      `json:"role,omitempty"`
 	Leave    string      `json:"leave,omitempty"`
 	Move     string      `json:"move,omitempty"`
 	To       *[3]float64 `json:"to,omitempty"`
@@ -119,7 +122,8 @@ func RunScriptWith(p *Program, script []byte, w io.Writer, opts ScriptOptions) (
 		return 0, fmt.Errorf("script: start: %v", err)
 	}
 	r := &runner{p: p, w: w, ids: map[string]uint32{}, names: map[uint32]string{}, at: map[string]int{},
-		tick: time.Duration(sc.TickMs) * time.Millisecond, allowErrors: sc.AllowErrors, seed: sc.Seed, start: start}
+		roles: map[string]string{},
+		tick:  time.Duration(sc.TickMs) * time.Millisecond, allowErrors: sc.AllowErrors, seed: sc.Seed, start: start}
 	if opts.NewStore != nil && p.HasSaved() {
 		r.store = opts.NewStore(r.wall)
 	}
@@ -164,6 +168,7 @@ type runner struct {
 	failures    int
 	allowErrors bool
 	lines       []string
+	roles       map[string]string // key -> role (Step.Role)
 }
 
 // wall is the script's wall clock: its start, plus room time, plus clock
@@ -175,7 +180,8 @@ func (r *runner) open() error {
 	if len(r.rooms) >= MaxScriptInstances {
 		return fmt.Errorf("more than %d instances", MaxScriptInstances)
 	}
-	opts := Options{Seed: r.seed + uint64(len(r.rooms)), Wall: r.wall}
+	opts := Options{Seed: r.seed + uint64(len(r.rooms)), Wall: r.wall,
+		Role: func(key string) string { return r.roles[key] }}
 	if r.store != nil {
 		link, err := r.store.Attach(r.p)
 		if err != nil {
@@ -244,13 +250,28 @@ func (r *runner) step(st Step) (string, error) {
 		r.ids[st.Join] = r.nextID
 		r.names[r.nextID] = st.Join
 		r.at[st.Join] = r.cur
+		if err := r.setRole(st.Join, st.Role); err != nil {
+			return "", err
+		}
 		r.e.Join(r.nextID, ScriptKey(st.Join), st.Join)
 		r.tickAll()
 		label := "join " + st.Join
+		if st.Role != "" {
+			label += " as " + st.Role
+		}
 		if len(r.rooms) > 1 {
 			label += fmt.Sprintf(" (instance %d)", r.cur+1)
 		}
 		return label, nil
+	case st.Role != "":
+		if _, err := r.id(st.Who); err != nil {
+			return "", err
+		}
+		if err := r.setRole(st.Who, st.Role); err != nil {
+			return "", err
+		}
+		r.tickAll()
+		return fmt.Sprintf("role %s who=%s", st.Role, st.Who), nil
 	case st.Leave != "":
 		id, err := r.id(st.Leave)
 		if err != nil {
@@ -447,6 +468,19 @@ func (r *runner) expect(st Step) (string, error) {
 
 // ScriptKey is the key a script's player joins with.
 func ScriptKey(name string) string { return "key-" + name }
+
+// setRole gives the player named name a role ("" or "none" takes it away).
+func (r *runner) setRole(name, role string) error {
+	switch role {
+	case "", "none":
+		delete(r.roles, ScriptKey(name))
+	case "owner", "moderator":
+		r.roles[ScriptKey(name)] = role
+	default:
+		return fmt.Errorf("role %q: owner, moderator or none", role)
+	}
+	return nil
+}
 
 // readSaved reads "var" (a room variable) or "player.var" from the store.
 func (r *runner) readSaved(path string) (expr.Value, error) {

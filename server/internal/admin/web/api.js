@@ -5,6 +5,21 @@ import { toast } from "./ui.js";
 
 const API = "api/";
 
+// Signing out aborts every request still running and refuses new ones,
+// so a poll that races the sign-out never comes back as a 403.
+const requests = new AbortController();
+let leaving = false;
+
+async function send(path, init) {
+  if (leaving) throw new Error("signed out");
+  try {
+    return await fetch(API + path, { credentials: "same-origin", signal: requests.signal, ...init });
+  } catch (e) {
+    if (leaving) throw new Error("signed out");
+    throw e;
+  }
+}
+
 async function answer(r, path) {
   if (r.status === 403 && path !== "session") {
     location.reload(); // signed out (or the token changed): back to the sign-in page
@@ -15,17 +30,28 @@ async function answer(r, path) {
 }
 
 export async function get(path) {
-  return answer(await fetch(API + path, { credentials: "same-origin" }), path);
+  return answer(await send(path), path);
 }
 
 export async function post(path, body, raw) {
-  const r = await fetch(API + path, {
+  const r = await send(path, {
     method: "POST",
-    credentials: "same-origin",
     headers: { "Content-Type": "application/json", "X-WSD-Admin": "1" },
     body: raw !== undefined ? raw : JSON.stringify(body || {}),
   });
   return answer(r, path);
+}
+
+// signOut ends this browser's session and reloads to the sign-in page.
+export async function signOut() {
+  leaving = true;
+  requests.abort();
+  try {
+    await fetch(API + "logout", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-WSD-Admin": "1" }, body: "{}" });
+  } catch {
+    // signed in from this machine: there is no session to end
+  }
+  location.reload();
 }
 
 export function query(params) {

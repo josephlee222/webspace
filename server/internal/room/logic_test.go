@@ -266,3 +266,29 @@ func TestLogicDebugHasPrivateStateAndEvents(t *testing.T) {
 		t.Fatal("found a room that does not exist")
 	}
 }
+
+// TestLogicPlayerRole: rules read player.role from the room's roles
+// (wsd.toml and the admin page), 0.4.0 M21.3.
+func TestLogicPlayerRole(t *testing.T) {
+	p, problems := logic.LoadBytes([]byte(`{"format": "webspace-logic/1"}`), []byte(`{"format": "webspace-rules/1",
+	  "player_vars": {"role_seen": ""},
+	  "rules": [{"when": "player.join", "do": [{"set_player": "role_seen", "to": "player.role"}]}]}`), nil)
+	if len(problems) > 0 {
+		t.Fatal(problems)
+	}
+	m := newManager(t, Options{Logic: func(string) (*logic.Program, []string) { return p, nil },
+		Roles: rolesOf(map[string]Role{"boss": RoleOwner})})
+	boss, x := newLogicFake(t, "boss"), newLogicFake(t, "x")
+	join(t, m, plaza, boss)
+	join(t, m, plaza, x)
+	roles := map[uint32]string{}
+	x.nextState(func(st protogo.LogicState) bool {
+		for _, pl := range st.Players {
+			roles[pl.ID] = value(pl.Vars, "role_seen")
+		}
+		return len(roles) == 2
+	})
+	if roles[boss.id] != `"owner"` || roles[x.id] != `""` {
+		t.Fatalf("roles seen %v", roles)
+	}
+}

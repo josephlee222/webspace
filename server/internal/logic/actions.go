@@ -212,7 +212,7 @@ func (c *compiler) action(label string, a Action, ctx ctxInfo) *action {
 		out.cond = c.cond(label+"."+verb, raw, ctx)
 	case pCanvas:
 		out.canvas = c.templ(label+"."+verb, raw, ctx)
-		c.checkCanvas(label+"."+verb, out.canvas)
+		c.checkCanvas(label+"."+verb, out.canvas, true)
 	case pValue:
 		out.val = c.value(label+"."+verb, raw, ctx)
 	}
@@ -239,9 +239,10 @@ func (c *compiler) action(label string, a Action, ctx ctxInfo) *action {
 			out.key = c.value(pl, raw, ctx)
 		case "blueprint":
 			out.val = c.value(pl, raw, ctx)
+			c.checkBlueprint(pl, out.val, out.canvas)
 		case "from":
 			out.tmpl = c.templ(pl, raw, ctx)
-			c.checkCanvas(pl, out.tmpl)
+			c.checkCanvas(pl, out.tmpl, false)
 		case "player":
 			if err := json.Unmarshal(raw, &out.player); err != nil {
 				c.ps.addf("%s must be true or false", pl)
@@ -510,12 +511,54 @@ func (c *compiler) list(label string, raw json.RawMessage, ctx ctxInfo) []*actio
 }
 
 // checkCanvas makes sure a canvas named by plain text exists (a template
-// with {{...}} parts is checked when it runs).
-func (c *compiler) checkCanvas(label string, t *expr.Template) {
-	if t == nil || len(t.Exprs()) > 0 {
+// with {{...}} parts is checked when it runs). changes: the action changes
+// that canvas (CanvasNotes), rather than reading it.
+func (c *compiler) checkCanvas(label string, t *expr.Template, changes bool) {
+	if t == nil {
+		return
+	}
+	if c.p.canvasRuled == nil {
+		c.p.canvasRuled = map[string]bool{}
+	}
+	name := t.Source()
+	if len(t.Exprs()) > 0 {
+		name = "*"
+	}
+	if changes {
+		c.p.canvasRuled[name] = true
+	}
+	if name == "*" {
 		return
 	}
 	if _, ok := c.p.Public.Canvases[t.Source()]; !ok {
 		c.ps.addf("%s: %q is not a canvas in logic.json", label, t.Source())
+	}
+}
+
+// checkBlueprint makes sure a blueprint named by a constant is one of the
+// space's, and fits a canvas named by plain text (others are checked when
+// the action runs).
+func (c *compiler) checkBlueprint(label string, x *expr.Expr, canvas *expr.Template) {
+	if x == nil {
+		return
+	}
+	v, ok := x.Const()
+	ref, text := v.Text()
+	if !ok || !text || ref == "" {
+		return
+	}
+	b := c.p.blueprints[ref]
+	if b == nil {
+		c.ps.addf("%s: %q is not a blueprint (a .vox in %s/)", label, ref, BlueprintDir)
+		return
+	}
+	if canvas == nil || len(canvas.Exprs()) > 0 {
+		return
+	}
+	def, ok := c.p.Public.Canvases[canvas.Source()]
+	cp := c.p.canvases[canvas.Source()]
+	if ok && cp != nil && (!fits(b, &def) || int(b.top) > cp.colours) {
+		c.ps.addf("%s: %s (%v cells, colour %d) does not fit canvas %s (%v cells, %d colours)", label, ref, b.size,
+			b.top, canvas.Source(), def.Size, cp.colours)
 	}
 }

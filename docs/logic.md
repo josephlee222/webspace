@@ -95,6 +95,8 @@ A canvas is a box of small blocks in the space that visitors build in: the build
 - A canvas has at most 6 000 visible block faces, so any build draws quickly on a phone; past that the room refuses the edits that would add faces and tells the builder the build is as detailed as it can be.
 - **Slots** keep copies of builds by a text key: `canvas_store` copies a canvas into one, `canvas_load` puts one back (into any canvas; what does not fit is left out), `canvas_drop` forgets it. A slot stored with `"player": true` belongs to that player and goes when the store forgets them; a player may keep 16. Slots last as long as the room without saved data, and in the store with it.
 - Name a canvas in `saved` to keep its blocks across restarts and share them between the space's rooms; slots are saved whenever the space saves anything.
+- `wsd validate` lists each canvas (size, cells, who builds, saved or not) and says when canvases overlap (a problem: two boxes would hold the same blocks), when nobody may build on a canvas and no rule changes that, and when a blueprint fits no canvas. A `canvas_ghost` with a fixed blueprint name must name a file of `blueprints/` that fits the canvas.
+- `python tools/build.py blueprints DIR` draws every blueprint as a small picture, `blueprints/thumbs/<name>.png` (an isometric view in the file's own colours, so keep its palette in step with the canvas's; the voxel kit does it on every build), for a pane to show beside the canvas: `{"image": "blueprints/thumbs/hut.png"}`. The admin page draws builds the same way ([hosting.md](hosting.md#admin-page)).
 
 Apps from 0.4.0 draw canvases and build on them; older apps see the space without them. How the app draws them:
 
@@ -213,7 +215,7 @@ Conditions (`if`) and values (`to`, `by`, `seconds`, ...) are expressions. In an
 | Logic | `and`, `or`, `not` (they need true or false, and stop early) |
 | Indexing | `picked[0]`, `data.questions[n].text`, `row['name']` |
 | Room variables | `presses`, `secret` |
-| The player | `player.id`, `player.name`, `player.key` (12 characters, the same on every visit to this server), `player.score` |
+| The player | `player.id`, `player.name`, `player.key` (12 characters, the same on every visit to this server), `player.score`, `player.role` (`'owner'`, `'moderator'` or `'none'`: roles from `wsd.toml` and roles granted in the app, read when the rule runs, so a moderator-only button needs no list of keys) |
 | The event | `event.who`, `event.value`, ... (see the table; absent fields are `null`) |
 | Machines | `state.game` is the state's name |
 | The room | `room.players` (how many), `room.time` (seconds since the room opened) |
@@ -442,6 +444,7 @@ The app downloads `logic.json` with the space (from the same origin as `space.js
 | Step | Does |
 | --- | --- |
 | `join`, `leave` | A fake player arrives or leaves (key `key-<name>`, so a rejoin keeps their variables) |
+| `role` (+ `who`) | `{"join": "ada", "role": "owner"}` joins with a role; `{"role": "moderator", "who": "ada"}` grants one mid-visit (`"none"` takes it away), as `wsd.toml` or the app would |
 | `move` + `to` | Moves a player (zones update) |
 | `interact` + `who` (+ `index`) | Presses an interactable, an NPC, or item `index` of a prop set (refusals print, such as "too far away") |
 | `press` + `button` (+ `value`) + `who` | Presses a pane button |

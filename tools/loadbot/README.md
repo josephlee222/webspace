@@ -20,9 +20,11 @@ go run . -url ... -n 100 -d 60s -max-kbps 25 -min-hz 19 -pid <wsd pid> -max-core
 | `-max-logic-kbps` | fail when a bot receives more logic traffic (LogicState, LogicEffect) or none at all |
 | `-json` | machine-readable report |
 
-Bots speak protocol 4. `testdata/logicroom` is the logic room CI uses, and
+Bots speak the current protocol (5). `testdata/logicroom` is the logic room CI uses,
 `testdata/npcroom` its NPC room (16 NPCs wandering, walking and greeting, no
-presses needed). Their scene is an empty glTF that `testdata/make_scene.py`
+presses needed), and `testdata/buildroom` its build room (two 16³ canvases
+anyone may build on, one of them saved, plus rules that store, copy and clear
+builds as they fill). Their scene is an empty glTF that `testdata/make_scene.py`
 writes (`.glb` files are Git LFS, so it is not committed):
 
 ```
@@ -39,12 +41,24 @@ go run . -url http://127.0.0.1:8080/logicroom -n 100 -d 30s -press 'pane_button:
 | `{"go": "plots", "run": true}` | walks (1.6 m/s) or runs (4.5 m/s) to a random point of the place |
 | `{"interact": "plots", "index": true}` | presses an interactable, NPC or prop set; `index` sends the index of the point the last `go` picked, so place points can line up with a set's items |
 | `{"press": "plot", "button": "plant", "values": ["carrot", "tomato"]}` | presses a pane button with a value at random, only if the room shows that pane to the bot (otherwise the press counts as skipped) |
+| `{"build": "bench", "blocks": 40, "per_second": 8, "colours": [1, 2], "erase": 0.2}` | builds on a canvas (0.4.0): `blocks` edits in random cells, `per_second` of them a second (sent in messages of up to 64, as the app does), colours at random from `colours` (default 1), and that share of them erasing instead. `"*"` picks a canvas the bot may build on, its own first. It needs the bot within the canvas's reach, so `go` there first; a canvas it may not build on counts as skipped |
 | `{"wait": [0.5, 1.5]}` | stands still for seconds, a fixed time or a random one between the two |
 
 `"start": [x, y, z]` puts the bots there at first (next to the space's spawn). Unknown keys are refused, so a misspelt step fails at once. Scripts know nothing about any game: `samples/farm/logic/bots.json` plays the farm, and CI runs it with 50 bots for 5 minutes:
 
 ```
 go run . -url http://127.0.0.1:8080/farm -n 50 -d 300s -ramp 20s -play ../../samples/farm/logic/bots.json -max-logic-kbps 2
+```
+
+With build steps the report adds a `build:` line: blocks sent, messages
+that changed nothing (refused, or the cells already held those colours) and
+edit batches received. The admin smoke test (`python tools/build.py
+admin-test`) plays `testdata/buildroom/bots.json` with three bots, so the
+Builds tab has live canvases to draw:
+
+```
+python3 testdata/make_scene.py testdata/buildroom/scene.glb
+go run . -url http://127.0.0.1:8080/buildroom -n 30 -d 30s -play testdata/buildroom/bots.json -max-kbps 25 -min-hz 19
 ```
 
 The server must allow the bots' connections: `[realtime] max_conns_per_ip`

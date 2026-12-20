@@ -50,6 +50,10 @@ func (s *scope) Lookup(path []string) (expr.Value, error) {
 			v = expr.TextValue(s.player.keyID)
 		default:
 			i, ok := e.p.pvarIndex[path[1]]
+			if !ok && path[1] == "role" {
+				v = expr.TextValue(e.role(s.player)) // a player variable named role shadows it (older spaces)
+				break
+			}
 			if !ok {
 				return expr.Value{}, fmt.Errorf("no player variable %q", path[1])
 			}

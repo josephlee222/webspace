@@ -153,3 +153,71 @@ func TestBuildFloodIsRefusedNotKicked(t *testing.T) {
 		}
 	}
 }
+
+// The admin page lists open rooms' canvases with their owner's name, and
+// a Clear empties one for everyone there (0.4.0 M21.24).
+func TestAdminCanvases(t *testing.T) {
+	m := newManager(t, canvasLogic(t))
+	a := newLogicFake(t, "a")
+	a.Protocol = CanvasProtocol
+	r, _ := join(t, m, plaza, a)
+	a.nextState(func(protogo.LogicState) bool { return true })
+	moveTo(r, a, 1, [3]float64{0, 0, 0})
+	build(r, a, 1, logic.Edit{Index: 0, Colour: 2}, logic.Edit{Index: 1, Colour: 1})
+	a.nextEdits()
+	r.Logic(a.Client, protogo.LogicInput{Kind: wsproto.LogicInputKindInteract, Target: "desk"})
+	time.Sleep(100 * time.Millisecond)
+
+	list := m.Canvases()
+	if len(list) != 1 || list[0].Space != plaza.Path || len(list[0].Canvases) != 2 {
+		t.Fatalf("canvases %+v", list)
+	}
+	bench, mine := list[0].Canvases[0], list[0].Canvases[1]
+	if bench.Name != "bench" || bench.Count != 2 || !bench.Everyone || len(bench.Colours) != 2 {
+		t.Errorf("bench %+v", bench)
+	}
+	if mine.Owner != logic.KeyID(a.Key) || mine.OwnerName != a.Name || mine.Label != a.Name+"'s" {
+		t.Errorf("mine %+v", mine)
+	}
+
+	if err := m.ClearCanvas(plaza.Path, 1, "bench"); err != nil {
+		t.Fatal(err)
+	}
+	st := a.nextState(func(s protogo.LogicState) bool { c, ok := canvasNamed(s, "bench"); return ok && c.HasCells })
+	if c, _ := canvasNamed(st, "bench"); len(c.Cells) == 0 {
+		t.Fatal("no cells")
+	} else if cells, _ := logic.DecodeCells(c.Cells, 64); cells[0] != 0 || cells[1] != 0 {
+		t.Errorf("not cleared: %v", cells[:4])
+	}
+	if err := m.ClearCanvas(plaza.Path, 1, "gone"); err == nil {
+		t.Error("an unknown canvas")
+	}
+	if err := m.ClearCanvas(plaza.Path, 9, "bench"); err != ErrNoRoom {
+		t.Errorf("an unknown room: %v", err)
+	}
+}
+
+// An edit batch with nothing applied (refused, or nothing to change) goes
+// to its builder alone; one with edits goes to everyone.
+func TestEmptyEchoGoesToItsBuilderOnly(t *testing.T) {
+	m := newManager(t, canvasLogic(t))
+	a, b := newLogicFake(t, "a"), newLogicFake(t, "b")
+	a.Protocol, b.Protocol = CanvasProtocol, CanvasProtocol
+	r, _ := join(t, m, plaza, a)
+	join(t, m, plaza, b)
+	moveTo(r, a, 1, [3]float64{0, 0, 0})
+	time.Sleep(50 * time.Millisecond)
+	build(r, a, 1, logic.Edit{Index: 5, Colour: 0}) // erasing an empty cell changes nothing
+	if got := a.nextEdits(); len(got) != 1 || got[0].Seq != 1 || len(got[0].Edits) != 0 {
+		t.Fatalf("echo to the builder %+v", got)
+	}
+	for _, env := range b.frames(200 * time.Millisecond) {
+		if env.MessageType() == wsproto.MessageLogicCanvasEdits {
+			t.Fatal("the other app got an empty batch")
+		}
+	}
+	build(r, a, 2, logic.Edit{Index: 5, Colour: 1})
+	if got := b.nextEdits(); len(got) != 1 || got[0].By != a.id || len(got[0].Edits) != 3 {
+		t.Fatalf("edits to everyone %+v", got)
+	}
+}

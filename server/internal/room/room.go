@@ -169,6 +169,7 @@ const (
 	evReport
 	evBroadcast
 	evClose
+	evDo
 )
 
 type event struct {
@@ -186,6 +187,7 @@ type event struct {
 	debug  chan LogicDebug    // evDebug: gets the room's logic state
 	mod    *modRequest        // evModerate
 	report *reportRequest     // evReport
+	do     func()             // evDo: runs on the room goroutine
 }
 
 // tickWork is one tick: logic, then the snapshot when anyone is here. It
@@ -350,6 +352,10 @@ func (r *Room) handle(ev event) {
 	}
 	if ev.kind == evDebug {
 		ev.debug <- r.logicDebug()
+		return
+	}
+	if ev.kind == evDo {
+		ev.do()
 		return
 	}
 	if ev.kind == evModerate {

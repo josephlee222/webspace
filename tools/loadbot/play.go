@@ -27,7 +27,8 @@ import (
 //	   {"go": "plots"},
 //	   {"interact": "plots", "index": true},
 //	   {"wait": [0.5, 1.5]},
-//	   {"press": "plot", "button": "plant", "values": ["carrot", "tomato"]}]}
+//	   {"press": "plot", "button": "plant", "values": ["carrot", "tomato"]},
+//	   {"build": "bench", "blocks": 40, "per_second": 8, "colours": [1, 2]}]}
 type playScript struct {
 	Format string                  `json:"format"`
 	Note   string                  `json:"note,omitempty"` // for people; bots ignore it
@@ -45,6 +46,17 @@ type playStep struct {
 	Button   string    `json:"button,omitempty"`
 	Values   []string  `json:"values,omitempty"` // the button's value, one at random
 	Wait     []float64 `json:"wait,omitempty"`   // seconds: [s] or [min, max]
+	// Build places Blocks blocks on a canvas (0.4.0), PerSecond a second,
+	// in random cells with a colour from Colours (default 1); Erase is the
+	// share of edits that take a block away instead. "*" builds on a
+	// canvas the room lets this bot build on (its own first). Skipped when
+	// the bot may not build there; the bot must stand within the canvas's
+	// range (a go step first).
+	Build     string  `json:"build,omitempty"`
+	Blocks    int     `json:"blocks,omitempty"`
+	PerSecond float64 `json:"per_second,omitempty"`
+	Colours   []int   `json:"colours,omitempty"`
+	Erase     float64 `json:"erase,omitempty"`
 }
 
 const (
@@ -52,6 +64,12 @@ const (
 	maxPlaySteps = 256
 	walkSpeed    = 1.6
 	runSpeed     = 4.5
+	// Build steps: a message holds at most maxEditsAMessage edits (3 bytes
+	// each, as the server reads them); a bot places at most
+	// maxBuildPerSecond blocks a second.
+	maxEditsAMessage  = 64
+	maxBuildPerSecond = 600
+	maxBuildBlocks    = 100_000
 )
 
 func loadPlay(path string) (*playScript, error) {
@@ -86,13 +104,13 @@ func (s *playScript) check() error {
 	picked, takesTime := false, false
 	for i, st := range s.Steps {
 		kinds := 0
-		for _, set := range []bool{st.Go != "", st.Interact != "", st.Press != "", st.Wait != nil} {
+		for _, set := range []bool{st.Go != "", st.Interact != "", st.Press != "", st.Wait != nil, st.Build != ""} {
 			if set {
 				kinds++
 			}
 		}
 		if kinds != 1 {
-			return fmt.Errorf("step %d: want exactly one of go, interact, press, wait", i+1)
+			return fmt.Errorf("step %d: want exactly one of go, interact, press, wait, build", i+1)
 		}
 		switch {
 		case st.Go != "":
@@ -104,6 +122,20 @@ func (s *playScript) check() error {
 			if st.Index && !picked {
 				return fmt.Errorf("step %d: index needs a go step before it", i+1)
 			}
+		case st.Build != "":
+			if st.Blocks < 1 || st.Blocks > maxBuildBlocks || st.PerSecond <= 0 || st.PerSecond > maxBuildPerSecond {
+				return fmt.Errorf("step %d: build needs blocks (1 to %d) and per_second (over 0, at most %d)", i+1,
+					maxBuildBlocks, maxBuildPerSecond)
+			}
+			for _, c := range st.Colours {
+				if c < 1 || c > 255 {
+					return fmt.Errorf("step %d: colours are 1 to 255", i+1)
+				}
+			}
+			if st.Erase < 0 || st.Erase > 1 {
+				return fmt.Errorf("step %d: erase is a share, 0 to 1", i+1)
+			}
+			takesTime = true
 		case st.Press != "":
 			if st.Button == "" {
 				return fmt.Errorf("step %d: press needs a button", i+1)
@@ -136,26 +168,68 @@ type player struct {
 	wait  float64 // seconds left of a wait step
 	busy  bool    // the current step has started
 
-	mu    sync.Mutex
-	panes map[string]bool // panes shown to this bot, from LogicState
-	loops int64           // times the bot finished the script
-	skips int64           // presses skipped because the pane was hidden
+	// A build step: the canvas, blocks still to place, a fraction of a
+	// block carried to the next tick, and the Build sequence number.
+	canvas string
+	left   int
+	carry  float64
+	seq    uint32
+
+	mu       sync.Mutex
+	panes    map[string]bool       // panes shown to this bot, from LogicState
+	canvases map[string]canvasInfo // canvases, from LogicState
+	loops    int64                 // times the bot finished the script
+	skips    int64                 // presses and builds skipped (pane hidden, may not build)
+	edits    int64                 // blocks placed or erased
+}
+
+// canvasInfo is what a bot knows of a canvas.
+type canvasInfo struct {
+	size     [3]int
+	canBuild bool
+	mine     bool
 }
 
 func newPlayer(s *playScript) *player {
-	return &player{s: s, panes: map[string]bool{}}
+	return &player{s: s, panes: map[string]bool{}, canvases: map[string]canvasInfo{}}
 }
 
-// readPanes keeps which panes the room shows this bot.
+// readPanes keeps which panes the room shows this bot, and its canvases.
 func (p *player) readPanes(st protogo.LogicState) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if st.Full {
 		clear(p.panes)
+		clear(p.canvases)
 	}
 	for _, pn := range st.Panes {
 		p.panes[pn.Name] = pn.Visible
 	}
+	for _, c := range st.Canvases {
+		p.canvases[c.Name] = canvasInfo{size: [3]int{int(c.Size[0]), int(c.Size[1]), int(c.Size[2])},
+			canBuild: c.CanBuild, mine: c.Mine}
+	}
+}
+
+// buildTarget is the canvas a build step uses: name if this bot may build
+// there, or for "*" one it may build on (its own first, then by name).
+func (p *player) buildTarget(name string) (string, canvasInfo, bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if name != "*" {
+		c, ok := p.canvases[name]
+		return name, c, ok && c.canBuild
+	}
+	best, found := "", false
+	for n, c := range p.canvases {
+		if !c.canBuild {
+			continue
+		}
+		if !found || (c.mine && !p.canvases[best].mine) || (c.mine == p.canvases[best].mine && n < best) {
+			best, found = n, true
+		}
+	}
+	return best, p.canvases[best], found
 }
 
 func (p *player) shown(pane string) bool {
@@ -164,10 +238,10 @@ func (p *player) shown(pane string) bool {
 	return p.panes[pane]
 }
 
-func (p *player) stats() (loops, skips int64) {
+func (p *player) stats() (loops, skips, edits int64) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return p.loops, p.skips
+	return p.loops, p.skips, p.edits
 }
 
 func (p *player) next() {
@@ -215,6 +289,23 @@ func (p *player) tick(dt float64, pos [3]float64, rng *mrand.Rand) ([3]float64, 
 				return pos, [3]float64{}, nil
 			}
 			p.next()
+		case st.Build != "":
+			if !p.busy {
+				name, c, ok := p.buildTarget(st.Build)
+				if !ok || c.size[0]*c.size[1]*c.size[2] == 0 {
+					p.next()
+					p.mu.Lock()
+					p.skips++
+					p.mu.Unlock()
+					continue
+				}
+				p.canvas, p.left, p.carry, p.busy = name, st.Blocks, 0, true
+			}
+			in := p.buildTick(st, dt, rng)
+			if p.left == 0 {
+				p.next()
+			}
+			return pos, [3]float64{}, in
 		case st.Interact != "":
 			in := &protogo.LogicInput{Kind: wsproto.LogicInputKindInteract, Target: st.Interact}
 			if st.Index {
@@ -238,4 +329,37 @@ func (p *player) tick(dt float64, pos [3]float64, rng *mrand.Rand) ([3]float64, 
 		}
 	}
 	return pos, [3]float64{}, nil // one round of the script a tick at most
+}
+
+// buildTick places this tick's share of a build step's blocks: one Build
+// message of up to maxEditsAMessage edits, or nil when none are due yet.
+func (p *player) buildTick(st *playStep, dt float64, rng *mrand.Rand) *protogo.LogicInput {
+	p.mu.Lock()
+	c := p.canvases[p.canvas]
+	p.mu.Unlock()
+	p.carry += st.PerSecond * dt
+	n := min(int(p.carry), p.left, maxEditsAMessage)
+	if n == 0 {
+		return nil
+	}
+	p.carry -= float64(n)
+	p.left -= n
+	cells := c.size[0] * c.size[1] * c.size[2]
+	edits := make([]byte, 0, 3*n)
+	for range n {
+		idx := rng.IntN(cells) // x + size_x * (z + size_z * y)
+		colour := 1
+		if len(st.Colours) > 0 {
+			colour = st.Colours[rng.IntN(len(st.Colours))]
+		}
+		if rng.Float64() < st.Erase {
+			colour = 0
+		}
+		edits = append(edits, byte(idx), byte(idx>>8), byte(colour))
+	}
+	p.seq++
+	p.mu.Lock()
+	p.edits += int64(n)
+	p.mu.Unlock()
+	return &protogo.LogicInput{Kind: wsproto.LogicInputKindBuild, Target: p.canvas, Seq: p.seq, Edits: edits}
 }

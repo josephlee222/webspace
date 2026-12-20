@@ -14,7 +14,8 @@
 // snapshot so the server sends deltas, like the client does. With -avatars
 // they also share custom avatars like the app (HEAD, then PUT with the
 // session token, "sha256:<hex>" in the Hello) and fetch each other's. Bots
-// speak protocol v3, so a space with logic sends them its state; with -press
+// speak the current protocol, so a space with logic sends them its state
+// and its build canvases; with -press
 // they also press a pane button or an interactable now and then; with -play
 // they follow a bots script instead of walking at random.
 package main
@@ -247,8 +248,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stdout, "quiz:               %d games finished, %d answers\n", rep.QuizGames, rep.QuizAnswers)
 		}
 		if o.play != nil {
-			fmt.Fprintf(stdout, "play:               %d rounds finished (fewest by one bot %d), %d presses skipped (pane hidden)\n",
+			fmt.Fprintf(stdout, "play:               %d rounds finished (fewest by one bot %d), %d steps skipped (pane hidden, may not build)\n",
 				rep.PlayRounds, rep.PlayFewest, rep.PlaySkipped)
+			if rep.BuildEdits > 0 {
+				fmt.Fprintf(stdout, "build:              %d blocks sent, %d messages changed nothing (refused or no change), %d edit batches received\n",
+					rep.BuildEdits, rep.BuildRefused, rep.CanvasBatches)
+			}
 		}
 		if o.pid != 0 {
 			fmt.Fprintf(stdout, "server CPU: %.3f cores\n", rep.ServerCores)
@@ -318,6 +323,12 @@ type Report struct {
 	PlayRounds  int64 `json:"play_rounds,omitempty"`
 	PlayFewest  int64 `json:"play_fewest,omitempty"`
 	PlaySkipped int64 `json:"play_skipped,omitempty"`
+	// Build steps: blocks the bots sent, Build messages that changed
+	// nothing (refused, or no change), and edit batches the bots received
+	// (everyone's).
+	BuildEdits    int64 `json:"build_edits,omitempty"`
+	BuildRefused  int64 `json:"build_refused,omitempty"`
+	CanvasBatches int64 `json:"canvas_batches,omitempty"`
 }
 
 func report(bots []*bot, d time.Duration) Report {
@@ -339,10 +350,13 @@ func report(bots []*bot, d time.Duration) Report {
 		if b.dropped.Load() {
 			r.Dropped++
 		}
+		r.BuildRefused += b.refused.Load()
+		r.CanvasBatches += b.canvasBatches.Load()
 		if b.plr != nil {
-			loops, skips := b.plr.stats()
+			loops, skips, edits := b.plr.stats()
 			r.PlayRounds += loops
 			r.PlaySkipped += skips
+			r.BuildEdits += edits
 			if r.PlayFewest < 0 || loops < r.PlayFewest {
 				r.PlayFewest = loops
 			}
@@ -382,6 +396,10 @@ type bot struct {
 	states0, effects0, press0 int64
 	logicStates, logicEffects atomic.Int64
 	presses                   atomic.Int64
+	// Build canvases (0.4.0): edit batches received, and this bot's own
+	// Build messages echoed back empty: refused, or nothing to change
+	// (erasing an empty cell).
+	canvasBatches, refused atomic.Int64
 
 	// The quiz (-quiz): the room's machine state and round as read.
 	quizMu         sync.Mutex
@@ -696,6 +714,15 @@ func (b *bot) read(ctx context.Context) {
 		case wsproto.MessageLogicEffect:
 			b.logicBytes.Add(int64(len(data)) + 4)
 			b.logicEffects.Add(1)
+		case wsproto.MessageLogicCanvasEdits:
+			b.logicBytes.Add(int64(len(data)) + 4)
+			batches, _ := protogo.ReadLogicCanvasEdits(env)
+			b.canvasBatches.Add(int64(len(batches)))
+			for _, x := range batches {
+				if x.By == b.w.YourID && len(x.Edits) == 0 {
+					b.refused.Add(1)
+				}
+			}
 		case wsproto.MessageKick:
 			b.kicks.Add(1)
 		case wsproto.MessageError:

@@ -104,7 +104,7 @@ func (r *Room) openLogic(now time.Time) {
 	opts := logic.Options{Log: func(msg string) {
 		r.mgr.logicErrors.Add(1)
 		r.mgr.log.Warn(msg, "space", path, "instance", inst)
-	}}
+	}, Role: func(key string) string { return r.mgr.Role(key).String() }}
 	if reg := r.mgr.opt.Saved; reg != nil && p.HasSaved() {
 		link, err := reg.Attach(path, p)
 		if err != nil {

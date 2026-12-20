@@ -99,7 +99,7 @@ http://localhost:8080`, with WebSockets on in the zone (the default).
 
 ## Admin page
 
-`/admin` is a small web app with seven tabs, the same on a desktop (a side
+`/admin` is a small web app with eight tabs, the same on a desktop (a side
 rail) and a phone (a top bar with the tabs as pills):
 
 - **Overview**: players now (and the peak today), open rooms, tick time
@@ -115,6 +115,13 @@ rail) and a phone (a top bar with the tabs as pills):
   Staff); a person's card shows where they are, their app and ping, their ban
   and reports, their role, and their last chat, with **Message**, **Mute
   here…**, **Kick…**, **Ban…** and **Lift ban**. The bans list is below.
+- **Builds**: every canvas of the open rooms, drawn as a small picture
+  (block count, who builds, its label and owner, who last changed it), with
+  **Clear…** for one that needs it (it empties for everyone at once), and below
+  them the saved builds of each space: saved canvases and slots (a slot
+  stored with `"player": true` shows its player), with **View** and
+  **Delete…**. A saved canvas can only be deleted while its space has no
+  open room, since the room holds its blocks; clear it from the room instead.
 - **Reports**, **Saved data**, **Spaces** (each served space with its
   picture, status, people now, minimum app, size and access) and
   **Settings** (roles, **Reload config…**, this server, sign out).
@@ -148,10 +155,12 @@ reloaded and signs everyone out.
 The JSON API behind the page (`GET /admin/api/status`, `rooms`, `bans`,
 `roles`, `mutes`, `reports`, `logic?space=<path>&instance=<n>`, `saved`,
 `saved/players?space=&q=`, `saved/values?space=&key=`,
-`saved/export?space=`, `saved/backup`, `stats`, `actions`, `reload/preview`;
+`saved/export?space=`, `saved/backup`, `stats`, `actions`, `reload/preview`,
+`builds` (`?saved=1` adds saved builds), `builds/cells?space=&kind=&name=`;
 `POST /admin/api/kick`, `ban`, `unban`, `role`, `mute`, `unmute`, `reload`,
 `broadcast`, `message`, `close`, `reports/resolve`,
-`saved/set`, `saved/reset`, `saved/import?space=&replace=1`) needs the same
+`saved/set`, `saved/reset`, `saved/import?space=&replace=1`, `builds/clear`,
+`builds/delete`) needs the same
 access, lists `[]` (never `null`) when a list is empty, and
 every POST needs the header `X-WSD-Admin: 1`, which a form on another site
 cannot send.

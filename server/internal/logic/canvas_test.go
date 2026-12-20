@@ -137,6 +137,59 @@ func TestCanvasLoad(t *testing.T) {
 	}
 }
 
+// TestCanvasChecks covers what wsd validate adds (0.4.0 M21.22): overlapping
+// canvases, blueprints named by rules, and the advice in CanvasNotes.
+func TestCanvasChecks(t *testing.T) {
+	overlapping := `{"format": "webspace-logic/1", "canvases": {
+	  "a": {"at": [0, 0, 0], "size": [4, 4, 4], "voxel": 0.5, "palette": ["#ffffff"]},
+	  "b": {"at": [1.5, 1, 1.5], "size": [4, 4, 4], "voxel": 0.5, "palette": ["#ffffff"]},
+	  "c": {"at": [4, 0, 4], "size": [4, 4, 4], "voxel": 0.5, "palette": ["#ffffff"], "yaw": 180}}}`
+	_, problems := LoadBytes([]byte(overlapping), nil, nil)
+	got := strings.Join(problems, "\n")
+	if !strings.Contains(got, "canvases a and b overlap") || !strings.Contains(got, "canvases b and c overlap") ||
+		strings.Contains(got, "a and c") {
+		t.Errorf("overlaps (c turns away from a, so they only touch): %v", problems)
+	}
+	for rules, want := range map[string]string{
+		`{"canvas_ghost": "bench", "blueprint": "'blueprints/gone.vox'"}`:  `"blueprints/gone.vox" is not a blueprint`,
+		`{"canvas_ghost": "small", "blueprint": "'blueprints/tower.vox'"}`: `does not fit canvas small`,
+	} {
+		_, problems := LoadBytes([]byte(canvasPublic), []byte(rulesJSON(`"rules": [{"when": "room.start", "do": [`+
+			rules+`]}]`)), canvasFiles())
+		if !strings.Contains(strings.Join(problems, "\n"), want) {
+			t.Errorf("%s: want %q, got %v", rules, want, problems)
+		}
+	}
+	files := canvasFiles()
+	files["blueprints/long.vox"] = voxfile.Write(&voxfile.World{Size: [3]int{5, 1, 1}, Cells: []uint8{1, 1, 1, 1, 1}})
+	p, problems := LoadBytes([]byte(canvasPublic), []byte(rulesJSON(`"rules": [{"when": "room.start",
+	  "do": [{"canvas_ghost": "bench", "blueprint": "'blueprints/tower.vox'"}]}]`)), files)
+	if len(problems) > 0 {
+		t.Fatal(problems)
+	}
+	notes := strings.Join(p.CanvasNotes(), "\n")
+	for _, want := range []string{
+		"canvas bench: 4x4x4 cells of 0.25 m (1 x 1 x 1 m), 3 colours, 0 blocks and 0 of 6000 faces at the start",
+		"canvas small: nobody may build on it and no rule changes it",
+		"blueprints/long.vox: 5x1x1 cells using colour 1 fits no canvas",
+	} {
+		if !strings.Contains(notes, want) {
+			t.Errorf("notes want %q:\n%s", want, notes)
+		}
+	}
+	if strings.Contains(notes, "tower.vox") || strings.Contains(notes, "canvas bench: nobody") {
+		t.Errorf("tower fits bench, and everyone may build there:\n%s", notes)
+	}
+	if !strings.Contains(p.Summary(), "2 canvases (72 cells), 3 blueprints") {
+		t.Errorf("summary %q", p.Summary())
+	}
+	p, _ = LoadBytes([]byte(canvasPublic), []byte(rulesJSON(`"rules": [{"when": "room.start",
+	  "do": [{"canvas_allow": "{{'sm' + 'all'}}", "who": "'everyone'"}]}]`)), canvasFiles())
+	if p == nil || strings.Contains(strings.Join(p.CanvasNotes(), "\n"), "nobody may build") {
+		t.Error("a rule naming a canvas by template may change any canvas")
+	}
+}
+
 func near3(a, b [3]float64) bool {
 	for k := range 3 {
 		if d := a[k] - b[k]; d > 1e-9 || d < -1e-9 {
@@ -285,7 +338,7 @@ func TestCanvasActions(t *testing.T) {
 	    {"when": "emit", "name": "clear", "do": [{"canvas_clear": "bench"}]},
 	    {"when": "emit", "name": "load", "do": [{"canvas_load": "{{'bench'}}", "slot": "'room1'"}]},
 	    {"when": "emit", "name": "drop", "do": [{"canvas_drop": "'room1'"}]},
-	    {"when": "emit", "name": "badghost", "do": [{"canvas_ghost": "small", "blueprint": "'blueprints/tower.vox'"}]},
+	    {"when": "emit", "name": "badghost", "do": [{"canvas_ghost": "small", "blueprint": "'blueprints/' + 'tower.vox'"}]},
 	    {"when": "interact", "target": "desk", "do": [{"canvas_store": "bench", "slot": "'room1'"},
 	      {"canvas_store": "bench", "slot": "'mine:' + 'key'", "player": true}]}]`)
 	e.Join(1, "key", "ada")

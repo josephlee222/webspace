@@ -58,6 +58,7 @@ const STATES := {
 	"space-menu-tabs": [&"space_menu_tabs", PHONE_SPACE, false],
 	"space-address-cutout": [&"space_address_cutout", PHONE_SPACE, false],
 	"space-site-panel": [&"space_site_panel", PHONE_SPACE, true],
+	"space-spaces": [&"space_spaces", PHONE_SPACE, true],
 	"space-site-panel-room": [&"space_site_panel_room", PHONE_SPACE, true],
 	"shortcuts": [&"shortcuts", PHONE, true],
 	"space-settings": [&"space_settings", PHONE_SPACE, false],
@@ -128,6 +129,22 @@ func _init(at: Node, settings: String, places: String) -> void:
 	# The run's own empty cache: Settings > Storage shows the same size on
 	# every machine, not what this one happens to have downloaded.
 	SpaceRuntime.default_cache_dir = settings.get_base_dir().path_join("cache")
+	# The servers' space lists (v0.4.0 R.29) come from here, never the network.
+	ServerSpaces.cache_dir = settings.get_base_dir().path_join("server_spaces")
+	ServerSpaces.fake = server_answer
+
+
+## What every server answers in the catalog: five spaces with people in
+## them for GET /api/spaces (mockup board 8), nothing else (no pictures, so
+## cards show their colour and initial).
+static func server_answer(url: String) -> PackedByteArray:
+	if not url.ends_with(ServerSpaces.PATH):
+		return PackedByteArray()
+	var spaces := []
+	for e: Array in [["/plaza", "Plaza", 22], ["/farm", "Farm", 9], ["/quiz", "Quiz", 4], ["/gallery", "Gallery", 2],
+			["/starter", "Starter", 0]]:
+		spaces.append({path = e[0], title = e[1], players = e[2], auth = "open"})
+	return JSON.stringify({spaces = spaces}).to_utf8_buffer()
 
 
 ## Every shot as {name, state, size (dp), scheme, ui_size}, in a stable order.
@@ -612,6 +629,19 @@ func space_history() -> Node:
 func space_site_panel() -> Node:
 	var main := await _space()
 	main.commands.open_site_panel()
+	await _frames(6)
+	return main
+
+
+## v0.4.0 R.29 (mockup board 8): Spaces on this server from the site panel,
+## the plaza marked as the one you're in.
+func space_spaces() -> Node:
+	var main := await _space()
+	Router.open(&"spaces", {origin = "https://webspace.cat2.link", here = "/plaza"})
+	for i in 30:  # the canned answer lands after an await
+		if (Router.model(&"spaces") as SpacesModel).state == SpacesModel.State.READY:
+			break
+		await _frames(1)
 	await _frames(6)
 	return main
 

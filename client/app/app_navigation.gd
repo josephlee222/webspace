@@ -83,6 +83,10 @@ func attach() -> void:
 	start.open_requested.connect(open_address)
 	start.sample_requested.connect(open_sample)
 	start.history_requested.connect(func() -> void: Router.open(&"history"))
+	start.spaces_requested.connect(func(origin: String) -> void: Router.open(&"spaces", {origin = origin}))
+	(Router.model(&"spaces") as SpacesModel).open_requested.connect(open_address)
+	(Router.model(&"site") as SiteModel).spaces_requested.connect(func(origin: String, here: String) -> void:
+		Router.open(&"spaces", {origin = origin, here = here}))
 	start.settings_requested.connect(app.show_settings.bind(""))
 	(Router.model(&"history") as HistoryModel).open_requested.connect(open_address)
 	app.tabs.start_page_wanted.connect(show_start)

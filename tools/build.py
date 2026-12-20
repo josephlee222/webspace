@@ -444,7 +444,9 @@ def test_gut(extra: list[str], shards: int = 1, shard: tuple[int, int] | None = 
     if GUT_OUT.exists():
         shutil.rmtree(GUT_OUT)
     GUT_OUT.mkdir(parents=True)
-    base = [g, "--headless", "--path", str(CLIENT), "-s", "res://addons/gut/gut_cmdln.gd", "-gexit"]
+    # The pre-run hook keeps every test off real servers (tests/helpers/gut_pre_run.gd).
+    base = [g, "--headless", "--path", str(CLIENT), "-s", "res://addons/gut/gut_cmdln.gd", "-gexit",
+            "-gpre_run_script=res://tests/helpers/gut_pre_run.gd"]
     picked = any(a.startswith(("-gselect", "-gtest", "-gdir")) for a in extra)
     count = shard[1] if shard else shards
     if count <= 1 or picked:

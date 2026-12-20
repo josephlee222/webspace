@@ -27,13 +27,16 @@ const NEAR_HIDE_M := 0.5
 static func scale_for(line_m: float, dist: float, camera: Camera3D, view_h: float) -> float:
 	if camera == null or line_m <= 0.0 or dist <= 0.01 or view_h <= 0.0:
 		return 1.0
-	var per_m: float
-	if camera.projection == Camera3D.PROJECTION_ORTHOGONAL:
-		per_m = view_h / maxf(camera.size, 0.01)
-	else:
-		per_m = view_h / (2.0 * dist * tan(deg_to_rad(camera.fov) * 0.5))
-	var px := line_m * per_m
+	var px := line_m * pixels_per_metre(dist, camera, view_h)
 	return clampf(px, Ui.dp(MIN_DP), Ui.dp(MAX_DP)) / px
+
+
+## How many pixels one metre takes on screen `dist` metres from `camera`,
+## on a viewport `view_h` pixels tall.
+static func pixels_per_metre(dist: float, camera: Camera3D, view_h: float) -> float:
+	if camera.projection == Camera3D.PROJECTION_ORTHOGONAL:
+		return view_h / maxf(camera.size, 0.01)
+	return view_h / (2.0 * maxf(dist, 0.01) * tan(deg_to_rad(camera.fov) * 0.5))
 
 
 ## Scales `node` (a label, or a bubble with its card) for `camera`; returns

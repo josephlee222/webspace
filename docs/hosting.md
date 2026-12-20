@@ -260,6 +260,11 @@ another site: `{"spaces": [{"path", "title", "description", "thumbnail",
 `"open"`, `"password"` or `"allowlist"`. It sends `Access-Control-Allow-Origin: *`
 and leaves hidden and broken spaces out.
 
+The app (0.4.0) shows this list on its start page for the last server you
+visited ("Spaces on play.example.net", with how many people are in each now)
+and in the site panel inside a space ("Spaces on this server"). It keeps the
+last answer and the pictures on the device, so the list still shows offline.
+
 ## Home space
 
 A visitor who types only your server's name (`example.com`, or a `webspace://example.com` link) lands on the home space:

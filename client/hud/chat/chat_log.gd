@@ -16,13 +16,12 @@ const WORLD_LINES_COMPACT := 3
 ## Seconds without news before the lines fade.
 const FADE_AFTER := 10.0
 const FADE_AFTER_COMPACT := 6.0
-## The soft shade behind the lines (review B2): its strongest alpha, on the
-## side the lines start from, fading out towards their ends; how far it
-## reaches past the lines.
-const BACKDROP_ALPHA := 0.6
-## Share of the width at full strength before the fade to the end.
-const BACKDROP_SOLID := 0.5
-const BACKDROP_PAD_DP := float(UiTokens.SPACE_MD)
+## Each line's backing (v0.4.0 R.26, mockup board 6): a dark rounded card
+## behind its words like a speech bubble's (the theme's ChatLineBacking,
+## 70%), a little lighter at night (BACKING_NIGHT of it), padded this
+## much (dp).
+const BACKING_NIGHT := 0.7
+const BACKING_PAD := Vector2(UiTokens.SPACE_SM, 2.0)
 
 var box: VBoxContainer
 var input: TextField
@@ -36,8 +35,8 @@ var docked := false:
 		_sync_input()
 ## The Enter keycap shown in the docked bar at rest.
 var enter_cap: KeyCap
-## How bright the world behind is, 0 (night) to 1 (day): the backdrop
-## behind the lines is as strong (set_world_light).
+## How bright the world behind is, 0 (night) to 1 (day): the backing
+## behind the lines is a little lighter at night (set_world_light).
 var world_light := 1.0
 
 var _idle := 0.0
@@ -138,11 +137,11 @@ func wake() -> void:
 
 
 ## The world behind got brighter or darker (SpaceEnvironment's darkness,
-## turned round by HudController): white outlined text needs the backdrop
-## on a bright day and hardly at night.
+## turned round by HudController): the backing is strongest on a bright
+## day.
 func set_world_light(amount: float) -> void:
 	world_light = clampf(amount, 0.0, 1.0)
-	queue_redraw()
+	_fit_backing()
 
 
 func _process(delta: float) -> void:
@@ -155,45 +154,42 @@ func _process(delta: float) -> void:
 func _set_strength(alpha: float) -> void:
 	if box.modulate.a != alpha:
 		box.modulate.a = alpha
-		queue_redraw()
+		_fit_backing()
 
 
-## Draws under the lines (a container draws before its children): a shade
-## from the start side, where the lines begin, fading out towards their
-## ends and above the top line, so it has no edge to read as a panel.
+## The backings' strength follows the light and the lines' fade. Set here,
+## never in _draw: a change there asks for another draw, over and over.
+func _fit_backing() -> void:
+	self_modulate.a = lerpf(BACKING_NIGHT, 1.0, world_light) * box.modulate.a  # only what this draws
+	queue_redraw()
+
+
+## Draws under the lines (a container draws before its children): each
+## line on its own backing, as wide as its words.
 func _draw() -> void:
-	var alpha := BACKDROP_ALPHA * world_light * box.modulate.a
-	if alpha <= 0.0 or box.get_child_count() == 0 or box.size.y <= 0.0:
+	if self_modulate.a <= 0.0:
 		return
-	var pad := Ui.dp(BACKDROP_PAD_DP)
-	var rect := Rect2(box.position, box.size).grow(pad)
-	var shade := Ui.color(&"overlay")
-	shade.a = alpha
-	var clear := shade
-	clear.a = 0.0
-	# Columns: full strength over the start share, then a fade to the end
-	# (mirrored right to left); rows: a fade-in band above the top line.
-	var solid := rect.size.x * BACKDROP_SOLID
-	var cols := [Rect2(rect.position.x, 0, solid, 0), Rect2(rect.position.x + solid, 0, rect.size.x - solid, 0)]
-	if is_layout_rtl():
-		cols = [Rect2(rect.end.x - solid, 0, solid, 0), Rect2(rect.position.x, 0, rect.size.x - solid, 0)]
-	var band := minf(pad * 2.0, rect.size.y)
-	for row in [[rect.position.y, band, true], [rect.position.y + band, rect.size.y - band, false]]:
-		var y: float = row[0]
-		var h: float = row[1]
-		var top: bool = row[2]
-		var low := shade
-		var high := clear if top else shade
-		_quad(Rect2(cols[0].position.x, y, cols[0].size.x, h), [high, high, low, low])
-		var fade_from := [high, clear, clear, low] if not is_layout_rtl() else [clear, high, low, clear]
-		_quad(Rect2(cols[1].position.x, y, cols[1].size.x, h), fade_from)
+	var backing := get_theme_stylebox(&"panel", &"ChatLineBacking")
+	var pad := Vector2(Ui.dp(BACKING_PAD.x), Ui.dp(BACKING_PAD.y))
+	for l: Node in box.get_children():
+		var line := l as Control
+		if line == null or not line.visible or line.size.y <= 0.0:
+			continue
+		var w := minf(_words_width(line), line.size.x)
+		var x := line.position.x + (line.size.x - w if is_layout_rtl() else 0.0)
+		draw_style_box(backing, Rect2(box.position + Vector2(x, line.position.y), Vector2(w, line.size.y)).grow_individual(
+			pad.x, pad.y, pad.x, pad.y))
 
 
-func _quad(r: Rect2, colors: Array) -> void:
-	if r.size.y <= 0.0:
-		return
-	var points := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
-	draw_polygon(points, PackedColorArray(colors))
+## How wide a line's words are (its first row, when it wraps, is the widest).
+static func _words_width(line: Control) -> float:
+	if line is RichTextLabel:
+		return (line as RichTextLabel).get_content_width()
+	if line is Label:
+		var l := line as Label
+		var font := l.get_theme_font(&"font")
+		return font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size(&"font_size")).x
+	return line.size.x
 
 
 func _trim() -> void:

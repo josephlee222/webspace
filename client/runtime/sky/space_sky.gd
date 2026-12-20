@@ -139,7 +139,10 @@ func apply(l: Dictionary, env: Environment, light: DirectionalLight3D) -> void:
 			env.sky = sky
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = l.ambient_color
-		env.ambient_light_energy = l.ambient_energy
+		# Nights keep a floor on the renderers that draw them darkest (R.28).
+		var floor := NightFloor.for_renderer()
+		env.ambient_light_energy = NightFloor.ambient(l.ambient_energy, l.ambient_color, floor.ambient)
+		env.tonemap_exposure = NightFloor.exposure(darkness(), floor)
 		env.reflected_light_source = (Environment.REFLECTION_SOURCE_SKY if TIERS[tier].reflections
 				else Environment.REFLECTION_SOURCE_DISABLED)
 		env.fog_enabled = float(l.fog_density) > 0.0

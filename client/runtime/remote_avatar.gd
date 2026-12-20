@@ -35,8 +35,13 @@ const FLAG_TELEPORT := 2
 const BUBBLE_SECONDS := 6.0
 const TAG_HEIGHT := 2.05
 ## Name tag text size, and metres per Label3D pixel.
-const NAME_PX := 48
-const TAG_PIXEL := 0.004
+const NAME_PX := NameTag.NAME_PX
+const TAG_PIXEL := NameTag.PIXEL
+## Tags fade out from TAG_FADE_M to TAG_HIDE_M from the camera (v0.4.0
+## R.26), except for someone who spoke in the last TALK_KEEP_S seconds.
+const TAG_FADE_M := 10.0
+const TAG_HIDE_M := 14.0
+const TALK_KEEP_S := 30.0
 ## Half a person's height: the near fade measures from there.
 const BODY_MID := 0.9
 const LOD_FULL_M := 30.0
@@ -76,10 +81,13 @@ var far_mesh: MeshInstance3D
 
 ## Speed of the last sample, m/s (QualityManager's "someone is moving").
 var speed := 0.0
-## The name and role tags, sized together (WorldText).
-var tags: Node3D
+## The name and role tags on their card, sized together (WorldText).
+var tags: NameTag
 ## How much of it shows by its distance from the camera (WorldText.near_alpha).
 var near_alpha := 1.0
+## How much of the tag shows by distance (TAG_FADE_M to TAG_HIDE_M).
+var far_alpha := 1.0
+var _said_ms := -1
 var _anim := -1
 var _lod_check := 0.0
 var _anim_accum := 0.0
@@ -98,6 +106,7 @@ func set_display_name(n: String) -> void:
 	display_name = n
 	if name_tag:
 		name_tag.text = n
+		tags.refit()
 
 
 ## Their role on this server (PresenceSync.role_of): "owner", "moderator"
@@ -107,9 +116,10 @@ func set_role(r: String) -> void:
 	if role_tag == null:
 		return
 	role_tag.text = {"owner": tr("Owner"), "moderator": tr("Moderator")}.get(r, "")
-	role_tag.modulate = Ui.color(&"warn" if r == "owner" else &"accent")
-	role_tag.modulate.a = near_alpha
+	role_tag.modulate = Ui.color(&"warn" if r == "owner" else &"accent").lightened(0.3)  # on the dark card
+	role_tag.modulate.a = tags.alpha
 	role_tag.visible = r != "" and lod != Lod.FAR
+	tags.refit()
 
 
 ## avatar_url: "builtin:<name>" picks from AvatarCatalog; "sha256:<hex>"
@@ -127,13 +137,12 @@ func setup(id: int, user_name: String, avatar_url: String, key := "") -> void:
 	if _stand_in == null:
 		_stand_in = AvatarCatalog.scene(AvatarCatalog.DEFAULT)
 	_put_model(_stand_in)
-	tags = Node3D.new()
-	tags.name = "Tags"
-	tags.position.y = TAG_HEIGHT
+	tags = NameTag.new()
+	tags.rest_at(TAG_HEIGHT)
 	add_child(tags)
-	name_tag = _label(user_name, 0.0, NAME_PX)
-	role_tag = _label("", -0.14, 30)
-	role_tag.visible = false
+	name_tag = tags.name_label
+	role_tag = tags.line_label
+	tags.set_lines(user_name, "")
 	bubble = SpeechBubble.new()
 	bubble.position.y = TAG_HEIGHT + 0.16  # its bottom edge, just over the name
 	add_child(bubble)
@@ -233,6 +242,12 @@ func apply(sample: Dictionary) -> void:
 
 func say(text: String) -> void:
 	bubble.say(text, BUBBLE_SECONDS)
+	_said_ms = Time.get_ticks_msec()
+
+
+## Their tag shows past TAG_HIDE_M: they are talking, or spoke lately.
+func tag_kept() -> bool:
+	return bubble.visible or (_said_ms >= 0 and Time.get_ticks_msec() - _said_ms < TALK_KEEP_S * 1000.0)
 
 
 func _process(delta: float) -> void:
@@ -256,9 +271,11 @@ func _fit_to_camera() -> void:
 	var cam := lod_viewer as Camera3D if lod_viewer is Camera3D else get_viewport().get_camera_3d()
 	if cam == null:
 		return
-	WorldText.fit(tags, NAME_PX * TAG_PIXEL, cam)
+	var dist := WorldText.fit(tags, NAME_PX * TAG_PIXEL, cam)
+	far_alpha = 1.0 if tag_kept() else WorldText.fade(dist, TAG_FADE_M, TAG_HIDE_M)
 	var body := global_position + Vector3.UP * BODY_MID
 	set_near_alpha(WorldText.near_alpha(body.distance_to(cam.global_position)))
+	tags.set_alpha(near_alpha * far_alpha)
 
 
 ## Fades the model and tags (1 shows them, 0 hides them). Writes the
@@ -271,10 +288,7 @@ func set_near_alpha(a: float) -> void:
 	for g in _meshes:
 		if is_instance_valid(g):
 			g.transparency = 1.0 - a
-	tags.visible = a > 0.0
-	for l: Label3D in [name_tag, role_tag]:
-		l.modulate.a = a
-		l.outline_modulate.a = a
+	tags.set_alpha(a * far_alpha)
 	if visual:
 		visual.visible = a > 0.0 and lod != Lod.FAR
 
@@ -324,10 +338,10 @@ func _apply_lod() -> void:
 			g.visible = (g == far_mesh) == (level == Lod.MID)
 	if visual:
 		visual.visible = level != Lod.FAR and near_alpha > 0.0
-	if name_tag:
+	if tags:
 		name_tag.visible = level != Lod.FAR
-	if role_tag:
 		role_tag.visible = role != "" and level != Lod.FAR
+		tags.set_alpha(0.0 if level == Lod.FAR else near_alpha * far_alpha)
 	if level == Lod.FAR and impostor == null:
 		impostor = _make_impostor()
 	if impostor:
@@ -352,19 +366,3 @@ func _make_impostor() -> MeshInstance3D:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	return mi
-
-
-func _label(text: String, height: float, size: int) -> Label3D:
-	var l := Label3D.new()
-	l.text = text
-	l.position.y = height
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.fixed_size = false
-	l.pixel_size = TAG_PIXEL
-	l.font_size = size
-	l.outline_size = 8
-	l.no_depth_test = false
-	l.width = 600
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tags.add_child(l)
-	return l

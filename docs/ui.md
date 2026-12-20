@@ -180,6 +180,19 @@ returns it; nothing else decides where these go.
   above the thumb cluster, right to left, wrapping to a row above.
 - Bottom snackbars centre in the free area, above the thumb cluster and any
   bottom sheet.
+- The **thumb cluster** (jump in the corner, chat, people and emotes around
+  it) stays in the screen's bottom right; side panels open over it.
+
+#### Text over the world
+
+- **Name tags** (`NameTag`): the name and a second line (a role, or "NPC ·
+  Talk" for an NPC) on one dark rounded card, drawn over the world so walls
+  never cut them. They fade out from 10 to 14 m from the camera, except for
+  someone who spoke in the last 30 s, and `TagStack` lifts a tag that would
+  overlap a nearer one on screen.
+- **Chat lines** over the world each sit on their own backing (the theme's
+  `ChatLineBacking`, a bubble's dark card at 70%), as wide as their words,
+  a little lighter at night.
 
 ### Adding a screen
 

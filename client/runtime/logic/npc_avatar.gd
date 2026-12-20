@@ -11,8 +11,9 @@ extends RemoteAvatar
 ## - It shares the people's level of detail (RemoteAvatar: full under 30 m,
 ##   10 Hz and no shadows beyond) and hides beyond HIDE_M: nobody can talk
 ##   to an NPC that far away, and a space may have 32 of them.
-## - Its name tag has an NPC chip, so no person can pass for one; what it
-##   says shows in a SpeechBubble; with look_at_players its head turns to
+## - One tag (NameTag): its name, and under it a robot chip with "NPC"
+##   and what pressing does ("NPC · Talk", v0.4.0 R.26), so no person can
+##   pass for one; what it says shows in a SpeechBubble; with look_at_players its head turns to
 ##   the nearest visitor (SpaceNpcs picks them; this only aims the head).
 
 const HIDE_M := 40.0
@@ -51,13 +52,14 @@ var _looking := false
 
 
 ## Sets up a person in `avatar_ref` ("builtin:<id>", else the default
-## until wear() puts a space's model on) named `title`.
-func setup_npc(name_: String, title: String, avatar_ref: String) -> void:
+## until wear() puts a space's model on) named `title`; `prompt` (what
+## pressing it does, the space's word) goes on its tag's second line.
+func setup_npc(name_: String, title: String, avatar_ref: String, prompt := "") -> void:
 	npc_name = name_
 	setup(0, title, avatar_ref if avatar_ref.begins_with("builtin:") else "")
 	name = "Npc_" + name_
 	role = "npc"  # keeps the chip shown with the name tag (RemoteAvatar's LOD)
-	role_tag.text = tr("NPC")
+	role_tag.text = tr("NPC") if prompt == "" else "%s · %s" % [tr("NPC"), prompt]
 	role_tag.modulate = Ui.color(&"accent").lightened(0.3)
 	role_tag.visible = true
 	if title == "":
@@ -70,8 +72,11 @@ func setup_npc(name_: String, title: String, avatar_ref: String) -> void:
 	chip_icon.pixel_size = tall / CHIP_ICON_PX
 	chip_icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	chip_icon.no_depth_test = role_tag.no_depth_test
+	chip_icon.render_priority = role_tag.render_priority
 	chip_icon.offset.x = -(_chip_width() * 0.5 + tall * 0.75) / chip_icon.pixel_size  # beside the text, facing you
 	role_tag.add_child(chip_icon)  # shown and hidden with it (far away)
+	tags.lead = tall * 1.25  # the card makes room for the chip
+	tags.refit()
 	speech = bubble  # the same bubble as a person's
 	_look_target = Marker3D.new()
 	_look_target.name = "LookAt"

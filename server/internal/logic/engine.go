@@ -48,6 +48,11 @@ type Options struct {
 	// Wall is the wall clock for now(), today() and saved timers;
 	// default time.Now.
 	Wall func() time.Time
+	// Role gives a player's role by their key (0.4.0 M21.3): "owner",
+	// "moderator" or "" (player.role). It is asked each time a rule reads
+	// it, so a role granted on the admin page counts at once. Nil: nobody
+	// has a role.
+	Role func(key string) string
 }
 
 // Engine runs one Program for one room. It is not safe for concurrent use:
@@ -413,6 +418,14 @@ func inBox(p, lo, hi [3]float64) bool {
 
 // Join adds a player. A player who left less than keep_players_seconds ago
 // with the same key gets their variables back.
+// role is pl's role: "owner", "moderator" or "" (Options.Role).
+func (e *Engine) role(pl *player) string {
+	if e.opts.Role == nil || pl.key == "" {
+		return ""
+	}
+	return e.opts.Role(pl.key)
+}
+
 func (e *Engine) Join(id uint32, key, name string) {
 	if _, ok := e.byID[id]; ok || id == 0 {
 		return

@@ -69,11 +69,15 @@ FORMAT = "webspace-voxspace"
 # version, or "open"): invisible walls round the colliders keep people on
 # the world. 9 (0.4.0, open until 0.4.0 ships: later 0.4.0 bundles add
 # their fields to it): neon glow colours (strength, spill, anim, holo;
-# neon.py). Older files still load; the kit writes 9.
+# neon.py); canvases[] (build canvases placed in the world) with
+# logic.palettes, their .vox files (initial blocks, blueprints/) beside
+# the layers; logic.hud up to 6 stats with if and timer. Older files still
+# load; the kit writes 9.
 VERSION = 9
 READS = (1, 2, 3, 4, 5, 6, 7, 8, 9)
 KEYS = ("format", "version", "manifest", "budget", "materials", "layers", "lights", "colliders", "spawns",
-        "portals", "views", "props", "zones", "interactables", "logic", "panes", "npcs", "nav", "sets", "edges")
+        "portals", "views", "props", "zones", "interactables", "logic", "panes", "npcs", "nav", "sets", "edges",
+        "canvases")
 SOURCE = "voxspace.json"
 DEFAULT_TRI_MAX = 160_000  # the plaza's budget: a full space on a 2020 phone
 MAX_AUTO_BOXES = 2_000  # per layer; more means the layer is decoration
@@ -81,8 +85,24 @@ COLLIDE = ("auto", "none")
 # logic{} holds these sections of logic.json; zones and interactables are
 # placed with their own keys (an editor moves them like spawns).
 LOGIC_KEYS = ("things", "lights", "panes", "sounds", "portals")  # portals: version 5
-# logic{} also holds these, which are not named sections (version 7).
-LOGIC_VALUES = ("hud", "min_app")
+# logic{} also holds these, which are not named sections (version 7;
+# palettes, named colour lists for canvases, version 9).
+LOGIC_VALUES = ("hud", "min_app", "palettes")
+# Canvas limits, as the server keeps them (server/internal/logic/canvas.go).
+MAX_CANVASES = 32
+MAX_CANVAS_SIDE = 32
+MAX_CANVAS_CELLS = 32768
+MAX_ALL_CELLS = 131072
+MAX_PALETTE = 63
+MAX_PALETTES = 16
+CANVAS_VOXEL = (0.0625, 1.0)
+CANVAS_BUILDERS = ("nobody", "everyone")
+CANVAS_FIELDS = ("size", "voxel", "palette", "initial", "builders", "prompt", "range")
+# HUD stats (logic.json "hud"): declared, and shown at once.
+MAX_HUD = 6
+HUD_KEYS = ("icon", "label", "value", "timer", "if")
+_COLOUR = re.compile(r"^#[0-9a-fA-F]{6}$")
+_VOX_FILE = re.compile(r"^(?!/)(?!.*(?:^|/)\.\.(?:/|$))[A-Za-z0-9_./-]+\.vox$")
 _LOGIC_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,31}$")
 _NAME = re.compile(r"^[A-Za-z0-9_.+-]{1,64}$")
 _IDENTITY = 4  # .vox packed rotation of the identity matrix
@@ -517,6 +537,7 @@ def check(doc) -> dict:
             if k in layer:
                 _num(layer[k], f"{w}.{k}", positive=k == "chunk")
     _check_logic(doc, version, seen)
+    _check_canvases(doc, version)
     lights = doc.get("lights", [])
     if lights and version < 2:
         raise VoxSpaceError(f"lights needs {SOURCE} version 2")
@@ -702,12 +723,22 @@ def _check_logic(doc: dict, version: int, layer_names: set) -> None:
     if "portals" in logic and version < 5:
         raise VoxSpaceError(f"logic.portals needs {SOURCE} version 5")
     for k in LOGIC_VALUES:
-        if k in logic and version < 7:
-            raise VoxSpaceError(f"logic.{k} needs {SOURCE} version 7")
+        if k in logic and version < (9 if k == "palettes" else 7):
+            raise VoxSpaceError(f"logic.{k} needs {SOURCE} version {9 if k == 'palettes' else 7}")
     hud = logic.get("hud", [])
-    if not isinstance(hud, list) or len(hud) > 3 or not all(
-            isinstance(h, dict) and set(h) == {"icon", "label", "value"} for h in hud):
-        raise VoxSpaceError("logic.hud lists at most 3 stats, each {\"icon\", \"label\", \"value\"}")
+    most = MAX_HUD if version >= 9 else 3
+    extra = set(HUD_KEYS) if version >= 9 else {"icon", "label", "value"}
+    if not isinstance(hud, list) or len(hud) > most or not all(
+            isinstance(h, dict) and {"icon", "label"} <= set(h) <= extra and ("value" in h or "timer" in h)
+            for h in hud):
+        raise VoxSpaceError(f"logic.hud lists at most {most} stats, each {{\"icon\", \"label\", \"value\"}}"
+                            + (" (or \"timer\"), and \"if\" if it shows only sometimes" if version >= 9 else ""))
+    palettes = logic.get("palettes", {})
+    if not isinstance(palettes, dict) or len(palettes) > MAX_PALETTES:
+        raise VoxSpaceError(f"logic.palettes holds at most {MAX_PALETTES} named colour lists")
+    for name, colours in palettes.items():
+        _logic_name(name, f"logic.palettes name {name!r}")
+        _check_colours(colours, f"logic.palettes.{name}")
     if "min_app" in logic and not re.match(r"^\d{1,3}\.\d{1,3}\.\d{1,3}$", _str(logic["min_app"], "logic.min_app")):
         raise VoxSpaceError("logic.min_app must be a version such as 0.3.0")
     for k, v in logic.items():
@@ -717,6 +748,66 @@ def _check_logic(doc: dict, version: int, layer_names: set) -> None:
             raise VoxSpaceError(f"logic.{k} must be an object")
         for name in v:
             _logic_name(name, f"logic.{k} name {name!r}")
+
+
+def _check_colours(colours, where: str) -> None:
+    if not isinstance(colours, list) or not 1 <= len(colours) <= MAX_PALETTE or not all(
+            isinstance(c, str) and _COLOUR.match(c) for c in colours):
+        raise VoxSpaceError(f"{where} lists 1 to {MAX_PALETTE} colours as \"#rrggbb\"")
+
+
+def _check_canvases(doc: dict, version: int) -> None:
+    """canvases[] (version 9): build canvases placed in the world. The
+    server checks the rest (wsd validate: names shared with sets, NPCs and
+    interactables, faces of the initial blocks)."""
+    canvases = doc.get("canvases", [])
+    if canvases and version < 9:
+        raise VoxSpaceError(f"canvases needs {SOURCE} version 9")
+    if not isinstance(canvases, list) or len(canvases) > MAX_CANVASES:
+        raise VoxSpaceError(f"canvases lists at most {MAX_CANVASES} canvases")
+    palettes = doc.get("logic", {}).get("palettes", {})
+    names, cells = set(), 0
+    for i, c in enumerate(canvases):
+        w = f"canvases[{i}]"
+        if not isinstance(c, dict):
+            raise VoxSpaceError(f"{w} must be an object")
+        unknown = sorted(set(c) - {"name", "position", "yaw", *CANVAS_FIELDS})
+        if unknown:
+            raise VoxSpaceError(f"{w}: unknown key {unknown[0]!r}")
+        name = _logic_name(c.get("name"), f"{w}.name")
+        if name in names:
+            raise VoxSpaceError(f"{w}.name {name!r} is used twice")
+        names.add(name)
+        _vec(c.get("position"), f"{w}.position")
+        size = c.get("size")
+        if not isinstance(size, list) or len(size) != 3 or not all(
+                isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= MAX_CANVAS_SIDE for v in size):
+            raise VoxSpaceError(f"{w}.size is 3 whole numbers of cells, 1 to {MAX_CANVAS_SIDE} each")
+        n = size[0] * size[1] * size[2]
+        if n > MAX_CANVAS_CELLS:
+            raise VoxSpaceError(f"{w}: {n} cells, more than {MAX_CANVAS_CELLS}")
+        cells += n
+        voxel = _num(c.get("voxel"), f"{w}.voxel", positive=True)
+        if not CANVAS_VOXEL[0] <= voxel <= CANVAS_VOXEL[1]:
+            raise VoxSpaceError(f"{w}.voxel is {CANVAS_VOXEL[0]} to {CANVAS_VOXEL[1]} metres")
+        if c.get("yaw", 0) not in (0, 90, 180, 270):
+            raise VoxSpaceError(f"{w}.yaw is 0, 90, 180 or 270")
+        pal = c.get("palette")
+        if isinstance(pal, str):
+            if pal not in palettes:
+                raise VoxSpaceError(f"{w}.palette {pal!r} is not in logic.palettes")
+        else:
+            _check_colours(pal, f"{w}.palette")
+        if "initial" in c and not _VOX_FILE.match(_str(c["initial"], f"{w}.initial")):
+            raise VoxSpaceError(f"{w}.initial is a .vox file in the space folder (\"canvases/bench.vox\")")
+        if c.get("builders", "nobody") not in CANVAS_BUILDERS:
+            raise VoxSpaceError(f"{w}.builders is \"nobody\" or \"everyone\" (rules change it: canvas_allow)")
+        if "prompt" in c:
+            _str(c["prompt"], f"{w}.prompt")
+        if "range" in c:
+            _num(c["range"], f"{w}.range", positive=True)
+    if cells > MAX_ALL_CELLS:
+        raise VoxSpaceError(f"canvases: {cells} cells in all, more than {MAX_ALL_CELLS}")
 
 
 _AVATAR = re.compile(r"^builtin:[a-z0-9_-]{1,32}$")
@@ -916,6 +1007,11 @@ class VoxSpaceScene(SpaceScene):
         for st in d.get("sets", []):
             self.prop_set(st["name"], {m["name"]: self._grid(m, "set model") for m in st["models"]},
                           **{k: v for k, v in st.items() if k in SET_FIELDS})
+        for c in d.get("canvases", []):
+            if c.get("initial") and not (self.folder / c["initial"]).exists():
+                raise VoxSpaceError(f"canvas {c['name']}: {c['initial']} not found")
+            self.canvas(c["name"], c["position"], c["size"], c["voxel"], c["palette"], c.get("yaw", 0.0),
+                        c.get("initial", ""), c.get("builders", ""), c.get("prompt", ""), c.get("range"))
 
     def _grid(self, entry: dict, kind: str) -> VoxelGrid:
         path = self.folder / entry["file"]
@@ -1073,6 +1169,10 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
                         **{k: n[k] for k in NPC_FIELDS if k in n}} for n in scene.npcs]
     if scene.nav is not None:
         doc["nav"] = scene.nav  # "auto" is made again on every build
+    if scene.canvases:
+        doc["canvases"] = [{"name": c["name"], "position": c["at"], **({"yaw": r(c["yaw"])} if c["yaw"] else {}),
+                            **{k: v for k, v in scene.canvas_entry(c).items() if k in CANVAS_FIELDS}}
+                           for c in scene.canvases]
     if scene.sets:
         doc["sets"] = [{"name": st["name"],
                         "models": [_grid_entry(folder, f"sets/{st['name']}", m, grid) for m, grid in st["models"].items()],

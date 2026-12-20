@@ -28,6 +28,9 @@ func checkLogic(root *os.Root, m *Manifest, rep *Report) {
 		checkPortals(p, rep)
 		checkNpcFiles(root, p, rep)
 		checkSetFiles(root, p, rep)
+		for _, n := range p.CanvasNotes() {
+			rep.Notes = append(rep.Notes, "logic: "+n)
+		}
 	}
 }
 

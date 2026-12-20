@@ -11,12 +11,13 @@ import overview from "./tab-overview.js";
 import rooms from "./tab-rooms.js";
 import people from "./tab-people.js";
 import reports from "./tab-reports.js";
+import builds from "./tab-builds.js";
 import saved from "./tab-saved.js";
 import spaces from "./tab-spaces.js";
 import settings from "./tab-settings.js";
 
 export const POLL_MS = 3000;
-const TABS = [overview, rooms, people, reports, saved, spaces, settings];
+const TABS = [overview, rooms, people, reports, builds, saved, spaces, settings];
 
 // app is what tabs see: the latest status and rooms, navigation, and a
 // way to refresh at once after a change.

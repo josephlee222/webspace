@@ -1,0 +1,80 @@
+package main
+
+import (
+	mrand "math/rand/v2"
+	"strings"
+	"testing"
+
+	protogo "github.com/josephlee222/webspace/proto/go"
+	"github.com/josephlee222/webspace/proto/go/wsproto"
+)
+
+// A build step places its blocks at its rate in messages of at most 64
+// edits, on a canvas the room lets the bot build on, and is skipped where
+// it may not (0.4.0 M21.25).
+func TestPlayerBuilds(t *testing.T) {
+	s := script(t, `{"format": "webspace-bots/1",
+		"steps": [{"build": "*", "blocks": 100, "per_second": 40, "colours": [2, 3], "erase": 0.25}, {"wait": [1]}]}`)
+	if err := s.check(); err != nil {
+		t.Fatal(err)
+	}
+	p := newPlayer(s)
+	rng := mrand.New(mrand.NewPCG(1, 2))
+	var inputs []protogo.LogicInput
+	run := func(seconds float64) {
+		for range int(seconds * 20) {
+			if _, _, in := p.tick(0.05, [3]float64{}, rng); in != nil {
+				inputs = append(inputs, *in)
+			}
+		}
+	}
+	run(0.5)
+	if _, skips, _ := p.stats(); skips != 1 || len(inputs) != 0 {
+		t.Fatalf("no canvas yet: skips %d, inputs %d", skips, len(inputs))
+	}
+	p.readPanes(protogo.LogicState{Full: true, Canvases: []protogo.LogicCanvas{
+		{Name: "a", Size: [3]uint8{4, 4, 4}},
+		{Name: "b", Size: [3]uint8{4, 4, 4}, CanBuild: true},
+		{Name: "c", Size: [3]uint8{2, 2, 2}, CanBuild: true, Mine: true}}})
+	run(0.5) // the rest of the wait
+	run(2.7) // building on c (its own) at 40 a second, then waiting again
+	_, _, edits := p.stats()
+	if edits != 100 {
+		t.Fatalf("placed %d blocks in %d messages, want 100", edits, len(inputs))
+	}
+	erased, seqs := 0, map[uint32]bool{}
+	for _, in := range inputs {
+		if in.Kind != wsproto.LogicInputKindBuild || in.Target != "c" || len(in.Edits)%3 != 0 || len(in.Edits) > 3*maxEditsAMessage {
+			t.Fatalf("input %+v", in)
+		}
+		seqs[in.Seq] = true
+		for i := 0; i < len(in.Edits); i += 3 {
+			idx, colour := int(in.Edits[i])|int(in.Edits[i+1])<<8, in.Edits[i+2]
+			if idx >= 8 || (colour != 0 && colour != 2 && colour != 3) {
+				t.Fatalf("edit %d colour %d on a 2x2x2 canvas", idx, colour)
+			}
+			if colour == 0 {
+				erased++
+			}
+		}
+	}
+	if len(seqs) != len(inputs) || erased == 0 || erased > 50 {
+		t.Errorf("%d messages with %d sequence numbers, %d erased", len(inputs), len(seqs), erased)
+	}
+	if len(inputs) < 40 {
+		t.Errorf("40 a second at 20 ticks a second is 2 a message: %d messages", len(inputs))
+	}
+
+	for body, want := range map[string]string{
+		`{"build": "a", "per_second": 5}`:                              "blocks",
+		`{"build": "a", "blocks": 5}`:                                  "per_second",
+		`{"build": "a", "blocks": 5, "per_second": 9999}`:              "per_second",
+		`{"build": "a", "blocks": 5, "per_second": 5, "colours": [0]}`: "colours",
+		`{"build": "a", "blocks": 5, "per_second": 5, "erase": 2}`:     "erase",
+	} {
+		bad := script(t, `{"format": "webspace-bots/1", "steps": [`+body+`]}`)
+		if err := bad.check(); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", body, err, want)
+		}
+	}
+}

@@ -338,6 +338,7 @@ func (p *Program) loadCanvases(fsys fs.FS, file string, ps *problems) {
 	if total > MaxAllCells {
 		ps.addf("%s: canvases have %d cells in all, at most %d", file, total, MaxAllCells)
 	}
+	checkOverlaps(pub.Canvases, file, ps)
 	entries, err := fs.ReadDir(fsys, BlueprintDir)
 	if err != nil {
 		return // no blueprints folder
@@ -361,6 +362,70 @@ func (p *Program) loadCanvases(fsys fs.FS, file string, ps *problems) {
 		}
 		p.blueprints[ref] = b
 	}
+}
+
+// checkOverlaps refuses canvases whose boxes share space: their blocks
+// would grow into each other and a tap could pick either.
+func checkOverlaps(canvases map[string]Canvas, file string, ps *problems) {
+	names := sortedKeys(canvases)
+	for i, a := range names {
+		ca := canvases[a]
+		alo, ahi := ca.Box()
+		for _, b := range names[i+1:] {
+			cb := canvases[b]
+			blo, bhi := cb.Box()
+			if overlap(alo, ahi, blo, bhi) {
+				ps.addf("%s: canvases %s and %s overlap (move one, or make it smaller)", file, a, b)
+			}
+		}
+	}
+}
+
+// overlap reports whether two boxes share space (touching is fine).
+func overlap(alo, ahi, blo, bhi [3]float64) bool {
+	const eps = 1e-6
+	for k := range 3 {
+		if ahi[k] <= blo[k]+eps || bhi[k] <= alo[k]+eps {
+			return false
+		}
+	}
+	return true
+}
+
+// CanvasNotes is advice about the canvases and blueprints that does not
+// fail a space (wsd validate prints it): each canvas's size and starting
+// blocks, canvases nobody can ever change, blueprints no canvas can hold.
+func (p *Program) CanvasNotes() []string {
+	var out []string
+	pub := p.Public
+	for _, n := range sortedKeys(pub.Canvases) {
+		c, cp := pub.Canvases[n], p.canvases[n]
+		if cp == nil {
+			continue
+		}
+		lo, hi := c.Box()
+		out = append(out, fmt.Sprintf("canvas %s: %dx%dx%d cells of %g m (%.4g x %.4g x %.4g m), %d colours, %d blocks "+
+			"and %d of %d faces at the start", n, c.Size[0], c.Size[1], c.Size[2], c.Voxel, hi[0]-lo[0], hi[1]-lo[1],
+			hi[2]-lo[2], cp.colours, cp.count, cp.faces, MaxCanvasFaces))
+		if c.Builders != BuildersEveryone && !p.canvasRuled[n] && !p.canvasRuled["*"] {
+			out = append(out, fmt.Sprintf("canvas %s: nobody may build on it and no rule changes it "+
+				"(builders \"everyone\", or canvas_allow in a rule)", n))
+		}
+	}
+	for _, ref := range sortedKeys(p.blueprints) {
+		b, fitsOne := p.blueprints[ref], false
+		for n, c := range pub.Canvases {
+			if cp := p.canvases[n]; cp != nil && fits(b, &c) && int(b.top) <= cp.colours {
+				fitsOne = true
+				break
+			}
+		}
+		if !fitsOne {
+			out = append(out, fmt.Sprintf("%s: %dx%dx%d cells using colour %d fits no canvas, so canvas_ghost and "+
+				"canvas_match can not use it", ref, b.size[0], b.size[1], b.size[2], b.top))
+		}
+	}
+	return out
 }
 
 func has[V any](m map[string]V, k string) bool {
@@ -1149,4 +1214,71 @@ func Match(cells []byte, c *Canvas, b *blueprint) (correct, missing, extra int) 
 		}
 	}
 	return correct, missing, extra
+}
+
+// ---- the admin page (0.4.0 M21.24) ----
+
+// AdminCanvas is a canvas as the admin page's Builds tab draws it.
+type AdminCanvas struct {
+	Name  string  `json:"name"`
+	Size  [3]int  `json:"size"`
+	Voxel float64 `json:"voxel"`
+	// Colours are the palette, "#rrggbb" for colours 1, 2, ...
+	Colours  []string `json:"colours"`
+	Rev      uint32   `json:"rev"`
+	Count    int      `json:"count"` // filled cells
+	Faces    int      `json:"faces"`
+	Everyone bool     `json:"everyone,omitempty"`
+	Builders int      `json:"builders,omitempty"` // named builders, when not everyone
+	Owner    string   `json:"owner,omitempty"`    // KeyID
+	Label    string   `json:"label,omitempty"`
+	Ghost    string   `json:"ghost,omitempty"`
+	// Cells are run-length (EncodeCells), base64 in JSON.
+	Cells []byte `json:"cells"`
+}
+
+// Colours is canvas name's palette ("#rrggbb" for colours 1, 2, ...), or
+// nil if the space has no such canvas.
+func (p *Program) Colours(name string) []string {
+	def, ok := p.Public.Canvases[name]
+	if !ok {
+		return nil
+	}
+	var named string
+	if json.Unmarshal(def.Palette, &named) == nil {
+		return p.Public.Palettes[named]
+	}
+	var list []string
+	_ = json.Unmarshal(def.Palette, &list)
+	return list
+}
+
+// CanvasNames lists the space's canvases, sorted.
+func (p *Program) CanvasNames() []string { return sortedKeys(p.Public.Canvases) }
+
+// AdminCanvases lists the room's canvases now, sorted by name.
+func (e *Engine) AdminCanvases() []AdminCanvas {
+	out := make([]AdminCanvas, 0, len(e.canvases))
+	for _, n := range sortedKeys(e.canvases) {
+		cv := e.canvases[n]
+		out = append(out, AdminCanvas{Name: n, Size: cv.def.Size, Voxel: cv.def.Voxel, Colours: e.p.Colours(n),
+			Rev: cv.rev, Count: cv.count, Faces: cv.faces, Everyone: cv.everyone, Builders: len(cv.builders),
+			Owner: cv.owner, Label: cv.label, Ghost: cv.ghost, Cells: EncodeCells(cv.cells)})
+	}
+	return out
+}
+
+// ClearCanvas empties a canvas, as canvas_clear does (a moderator's
+// clear from the admin page); a saved canvas is saved empty.
+func (e *Engine) ClearCanvas(name string) error {
+	cv := e.canvases[name]
+	if cv == nil {
+		return fmt.Errorf("no canvas %q", name)
+	}
+	if cv.count == 0 {
+		return nil
+	}
+	e.setCells(name, cv, make([]byte, len(cv.cells)))
+	cv.saveDue = e.p.canvasSaved[name]
+	return nil
 }

@@ -213,7 +213,6 @@ def yard(out: Path) -> int:
     ground.box((-w / 2, -0.5, -d / 2), (w / 2, 0, d / 2), noise([p["grass"], p["grass2"]], [3, 2], seed=4, cell=2))
     s = SpaceScene("canvas yard", {})
     rgba = [tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) + (255,) for h in COLOURS]
-    canvases = {}
     sx, sy, sz = YARD_SIZE
     for i in range(YARD_COUNT):
         at = ((i % 6) * YARD_GAP - 2.5 * YARD_GAP - sx * YARD_VOXEL / 2, 0.0,
@@ -224,11 +223,9 @@ def yard(out: Path) -> int:
         name = f"bench{i + 1:02d}"
         file_cubes = np.ascontiguousarray(v.transpose(0, 2, 1)[:, ::-1, :])
         s.logic_files[f"canvases/{name}.vox"] = write_vox_world(file_cubes, (0, 0, 0), rgba)
-        canvases[name] = {"at": [r(at[0]), 0, r(at[2])], "size": list(YARD_SIZE), "voxel": YARD_VOXEL,
-                          "palette": "blocks", "initial": f"canvases/{name}.vox", "builders": "everyone",
-                          "prompt": "Build"}
+        s.canvas(name, (r(at[0]), 0, r(at[2])), YARD_SIZE, YARD_VOXEL, "blocks", initial=f"canvases/{name}.vox",
+                 builders="everyone", prompt="Build")
     s.logic["palettes"] = {"blocks": COLOURS}
-    s.logic["canvases"] = canvases
     s.add_voxels("ground", ground)
     s.col_box("ground", (0, -0.25, 0), (w, 0.5, d))
     s.spawn("start", "Start", (0, 0, d / 2 - 2), 0)

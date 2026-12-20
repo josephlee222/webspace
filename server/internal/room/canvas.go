@@ -43,6 +43,9 @@ func (r *Room) handleBuild(c *Client, in protogo.LogicInput, now time.Time) {
 
 // flushCanvasEdits sends the edits applied since the last tick to every
 // version 5 app, one frame for all; every tick, so building feels direct.
+// A batch with no edits (refused, or nothing to change) only tells its
+// builder's app to roll back, so it goes to that app alone: under load it
+// was a third of what every app received.
 func (r *Room) flushCanvasEdits() {
 	if r.engine == nil {
 		return
@@ -51,20 +54,38 @@ func (r *Room) flushCanvasEdits() {
 	if len(batches) == 0 {
 		return
 	}
-	out := make([]protogo.LogicCanvasBatch, len(batches))
-	for i, b := range batches {
-		out[i] = protogo.LogicCanvasBatch{Canvas: b.Canvas, Rev: b.Rev, By: b.By, Seq: b.Seq,
-			Edits: logic.EncodeEdits(b.Edits)}
+	var shared []protogo.LogicCanvasBatch
+	var own map[uint32][]protogo.LogicCanvasBatch
+	for _, b := range batches {
+		x := protogo.LogicCanvasBatch{Canvas: b.Canvas, Rev: b.Rev, By: b.By, Seq: b.Seq, Edits: logic.EncodeEdits(b.Edits)}
+		if len(b.Edits) > 0 {
+			shared = append(shared, x)
+			continue
+		}
+		if own == nil {
+			own = map[uint32][]protogo.LogicCanvasBatch{}
+		}
+		own[b.By] = append(own[b.By], x)
 	}
-	frame := copyFrame(protogo.EncodeLogicCanvasEdits(r.b, out))
 	var slow []*Client
-	for _, c := range r.clients {
-		if c.Protocol >= CanvasProtocol && !c.Send(frame) {
+	if len(shared) > 0 {
+		frame := copyFrame(protogo.EncodeLogicCanvasEdits(r.b, shared))
+		for _, c := range r.clients {
+			if c.Protocol >= CanvasProtocol && !c.Send(frame) {
+				slow = append(slow, c)
+			}
+		}
+	}
+	for id, list := range own {
+		if c := r.byID(id); c != nil && c.Protocol >= CanvasProtocol &&
+			!c.Send(copyFrame(protogo.EncodeLogicCanvasEdits(r.b, list))) {
 			slow = append(slow, c)
 		}
 	}
 	for _, c := range slow {
-		r.remove(c)
+		if r.index(c) >= 0 {
+			r.remove(c)
+		}
 	}
 }
 

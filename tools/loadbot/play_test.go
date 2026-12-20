@@ -99,7 +99,7 @@ func TestPlayerRunsScript(t *testing.T) {
 		t.Fatalf("interact %+v (picked %d)", in, p.pick)
 	}
 	run(0.3) // the press is skipped (no pane yet), the wait ends, the bot is already at a plot
-	if loops, skips := p.stats(); loops != 1 || skips != 2 || len(inputs) != 2 {
+	if loops, skips, _ := p.stats(); loops != 1 || skips != 2 || len(inputs) != 2 {
 		t.Fatalf("loops %d skips %d inputs %d, want 1, 2 (pane not shown yet) and 2", loops, skips, len(inputs))
 	}
 	p.readPanes(protogo.LogicState{Full: true, Panes: []protogo.LogicPane{{Name: "plot", Visible: true, Personal: true}}})

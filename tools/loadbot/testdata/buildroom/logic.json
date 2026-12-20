@@ -1,0 +1,9 @@
+{
+  "format": "webspace-logic/1",
+  "palettes": {"blocks": ["#e8e4da", "#c0392b", "#2e86de", "#27ae60", "#f1c40f", "#8e5b3a"]},
+  "canvases": {
+    "north": {"at": [-4, 0, -6], "size": [16, 16, 16], "voxel": 0.25, "palette": "blocks", "builders": "everyone", "prompt": "Build"},
+    "south": {"at": [-4, 0, 2], "size": [16, 16, 16], "voxel": 0.25, "palette": "blocks", "builders": "everyone", "prompt": "Build"},
+    "shelf": {"at": [6, 0, -2], "size": [8, 8, 8], "voxel": 0.25, "palette": "blocks"}
+  }
+}

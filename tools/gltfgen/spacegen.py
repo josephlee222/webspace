@@ -91,6 +91,9 @@ class SpaceScene:
         # small voxel models; each model is its own small .glb (set_model_file).
         # logic["hud"] and logic["min_app"] go to logic.json as they are.
         self.sets: list[dict] = []
+        # Build canvases (0.4.0, docs/logic.md#canvases): canvas() places
+        # them; logic["palettes"] holds the named colour lists they use.
+        self.canvases: list[dict] = []
         # Glow cubes give lights (all_lights); a set model's glow only glows,
         # or a field of 256 lamps would be 256 lights.
         self.glow_lights = True
@@ -183,6 +186,33 @@ class SpaceScene:
         """A box (metres) the room watches avatars enter and leave."""
         self.zones.append({"name": name, "lo": [r(float(v)) for v in lo], "hi": [r(float(v)) for v in hi]})
 
+    def canvas(self, name: str, at, size, voxel: float, palette, yaw: float = 0.0, initial: str = "",
+               builders: str = "", prompt: str = "", range_m: float | None = None) -> None:
+        """A build canvas (0.4.0): `size` cells of `voxel` metres along x, y
+        (up) and z from its low corner `at`, turned by `yaw` (0, 90, 180,
+        270) about it. `palette` is a list of "#rrggbb" colours or the name
+        of one in logic["palettes"]; `initial` a .vox file of the space with
+        the starting blocks; `builders` "everyone" or "nobody" (default);
+        `prompt` shows to builders within `range_m` of its box."""
+        self.canvases.append({"name": name, "at": [r(float(v)) for v in at], "size": [int(v) for v in size],
+                              "voxel": float(voxel), "yaw": float(yaw), "palette": palette, "initial": initial,
+                              "builders": builders, "prompt": prompt, "range": range_m})
+
+    def canvas_entry(self, c: dict) -> dict:
+        """logic.json's entry for canvas `c` (canvas())."""
+        e = {"at": c["at"], "size": c["size"], "voxel": r(c["voxel"])}
+        if c["yaw"]:
+            e["yaw"] = r(c["yaw"])
+        e["palette"] = c["palette"]
+        for k in ("builders", "prompt"):
+            if c[k]:
+                e[k] = c[k]
+        if c["range"] is not None:
+            e["range"] = c["range"]
+        if c["initial"]:
+            e["initial"] = c["initial"]
+        return e
+
     def interactable(self, name: str, at, range_m: float | None = None, prompt: str = "",
                      nodes: list[str] | None = None) -> None:
         """Something to press at `at` (metres): the prompt and the nodes a
@@ -271,7 +301,8 @@ class SpaceScene:
         return navgen.dumps(self.nav)
 
     def has_logic(self) -> bool:
-        return bool(self.logic or self.zones or self.interactables or self.npcs or self.sets or self.nav is not None)
+        return bool(self.logic or self.zones or self.interactables or self.npcs or self.sets or self.canvases
+                    or self.nav is not None)
 
     def logic_document(self) -> dict:
         """logic.json ("webspace-logic/1") from the parts above."""
@@ -323,9 +354,11 @@ class SpaceScene:
                 "models": {m: self.set_model_file(st["name"], m) for m in st["models"]},
                 **{k: st[k] for k in SET_FIELDS[2:] if st.get(k) not in (None, "", [], {}, 0, 0.0)},
             } for st in self.sets}
-        for key in ("hud", "min_app", "palettes", "canvases"):
+        for key in ("hud", "min_app", "palettes"):
             if self.logic.get(key):
                 doc[key] = self.logic[key]
+        if self.canvases:
+            doc["canvases"] = {c["name"]: self.canvas_entry(c) for c in self.canvases}
         if self.nav is not None:
             doc["nav"] = NAV_FILE
         return doc
@@ -722,7 +755,8 @@ def write_space(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tupl
     --thumbnails) is listed as the space's thumbnail. A scene with logic
     also gets logic.json (listed as the manifest's "logic") and its
     logic_files (rules, sounds); with check, a logic file already there
-    must match too (a space may commit them)."""
+    must match too (a space may commit them). Every blueprints/*.vox gets
+    an isometric picture, blueprints/thumbs/<name>.png (voxiso.py)."""
     tris = scene.triangles
     if not tri_range[0] <= tris <= tri_range[1]:
         print(f"{scene.name}: {tris} triangles, outside the {tri_range[0]}-{tri_range[1]} budget", file=sys.stderr)
@@ -779,6 +813,11 @@ def write_space(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tupl
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
+    if not check:
+        from voxiso import thumbnails
+        made = thumbnails(folder)  # blueprints/thumbs/*.png for panes and the admin page
+        if made:
+            print(f"  blueprint pictures: {', '.join(made)}")
     if scene.views:
         (folder / "views.json").write_text(json.dumps({"space": folder.name, "views": scene.views}, indent=2) + "\n",
                                            encoding="utf-8", newline="\n")

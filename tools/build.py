@@ -239,6 +239,14 @@ def cmd_space(folders: list[Path], check: bool) -> None:
         run(sys.executable, VOXSPACE, "build", folder, *(["--check"] if check else []))
 
 
+def cmd_blueprints(folders: list[Path], check: bool) -> None:
+    """Draws blueprints/thumbs/<name>.png for every blueprints/*.vox of
+    space folders (isometric pictures for panes and the admin page;
+    building a space does it too)."""
+    ensure_gltfgen_deps()
+    run(sys.executable, ROOT / "tools" / "gltfgen" / "voxiso.py", *folders, *(["--check"] if check else []))
+
+
 def cmd_new_space(folder: Path, title: str, size: float, voxel: float, force: bool) -> None:
     """Writes the starter voxel space into FOLDER and builds it."""
     ensure_gltfgen_deps()
@@ -1992,7 +2000,8 @@ def cmd_docs(commands: set[str]) -> None:
 
 def cmd_admin_test(out: Path) -> None:
     """0.4.0 R.18: the admin page in Chromium (tools/admin_smoke.py), on an
-    empty and then a busy server (load bots in two spaces, a report), at a
+    empty and then a busy server (load bots in three spaces, one building
+    on canvases, a report), at a
     desktop and a phone width. Fails on any console error, uncaught
     exception, failed request or sideways scroll; screenshots go to out."""
     need("go")
@@ -2019,6 +2028,10 @@ def cmd_admin_test(out: Path) -> None:
             # stays broken so the page shows a broken space.
             if not (dst / "scene.glb").exists() and src.name != "city":
                 (dst / "scene.glb").write_bytes(_tiny_glb())
+        # A room with build canvases for the Builds tab (bots build there).
+        buildroom = ROOT / "tools" / "loadbot" / "testdata" / "buildroom"
+        shutil.copytree(buildroom, data / "buildroom")
+        (data / "buildroom" / "scene.glb").write_bytes(_tiny_glb())
         token = "admin-test-token-0123456789"
         reports = work / "reports.jsonl"
         port = _free_port()
@@ -2044,8 +2057,9 @@ def cmd_admin_test(out: Path) -> None:
         }) + "\n")
         with open(work / "wsd-busy.log", "wb") as log, open(work / "loadbot.log", "wb") as bot_log:
             server = _start_wsd([wsd, "serve", "--config", config], base, log)
-            bots = [subprocess.Popen([str(loadbot), "-url", f"{base}/{space}", "-n", str(n), "-ramp", "1s", "-d", "10m"],
-                                     stdout=bot_log, stderr=subprocess.STDOUT) for space, n in (("plaza", 6), ("farm", 3))]
+            plans = (("plaza", 6, []), ("farm", 3, []), ("buildroom", 3, ["-play", str(buildroom / "bots.json")]))
+            bots = [subprocess.Popen([str(loadbot), "-url", f"{base}/{space}", "-n", str(n), "-ramp", "1s", "-d", "10m", *extra],
+                                     stdout=bot_log, stderr=subprocess.STDOUT) for space, n, extra in plans]
             try:
                 time.sleep(3)
                 problems += admin_smoke.run(base, out, "busy", token)
@@ -2173,6 +2187,9 @@ def main() -> None:
     sp = sub.add_parser("space", help="build voxel space sources (voxspace.json + .vox) into scene.glb + space.json")
     sp.add_argument("folders", nargs="+", type=Path)
     sp.add_argument("--check", action="store_true", help="fail if a committed space.json is stale")
+    bp = sub.add_parser("blueprints", help="draw isometric pictures of a space's blueprints/*.vox (blueprints/thumbs)")
+    bp.add_argument("folders", nargs="+", type=Path)
+    bp.add_argument("--check", action="store_true", help="fail if a picture is missing or stale")
     nsp = sub.add_parser("new-space", help="start a voxel space from the starter template (docs/voxel-spaces.md)")
     nsp.add_argument("folder", type=Path)
     nsp.add_argument("--title", default="My space")
@@ -2252,6 +2269,8 @@ def main() -> None:
             cmd_strings(args.update)
         case "space":
             cmd_space(args.folders, args.check)
+        case "blueprints":
+            cmd_blueprints(args.folders, args.check)
         case "new-space":
             cmd_new_space(args.folder, args.title, args.size, args.voxel, args.force)
         case "new-screen":

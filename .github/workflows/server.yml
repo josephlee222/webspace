@@ -94,7 +94,7 @@ jobs:
           python3 tools/build.py server
           cp build/wsd/wsd "$RUNNER_TEMP/wsd"
           go build -o "$RUNNER_TEMP/loadbot" ./tools/loadbot
-          for room in room logicroom npcroom; do
+          for room in room logicroom npcroom buildroom; do
             python3 tools/loadbot/testdata/make_scene.py "tools/loadbot/testdata/$room/scene.glb"
           done
       - name: Run 100 bots for 60 s (sharing 10 custom avatars)
@@ -164,9 +164,34 @@ jobs:
           "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8082/npcroom -n 100 -d 30s \
             -pid "$(pgrep -f "$RUNNER_TEMP/wsd serve --config $RUNNER_TEMP/wsd-npc.toml")" \
             -max-kbps 25 -min-hz 19 -max-cores 1.0 -max-logic-kbps 2 | tee -a "$GITHUB_STEP_SUMMARY"
+      # Canvases (0.4.0 M21.5): 30 bots building on two 16^3 canvases at
+      # 10 blocks a second each (a third of them erasing), with rules that
+      # store, copy and clear builds as they fill. Every edit batch goes to
+      # everyone, so logic traffic is far above the other rooms'.
+      - name: Run 30 bots for 30 s building on canvases
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/wsd-build.toml" <<EOF
+          listen = "127.0.0.1:8083"
+          data_dir = "$GITHUB_WORKSPACE/tools/loadbot/testdata"
+          [realtime]
+          max_conns_per_ip = 200
+          [store]
+          path = "$RUNNER_TEMP/build.db"
+          [[space]]
+          path = "/buildroom"
+          dir = "buildroom"
+          max_users = 64
+          EOF
+          GOMAXPROCS=2 "$RUNNER_TEMP/wsd" serve --config "$RUNNER_TEMP/wsd-build.toml" > wsd-build.log 2>&1 &
+          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8083/buildroom/space.json > /dev/null && break; sleep 0.5; done
+          "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8083/buildroom -n 30 -d 30s \
+            -play tools/loadbot/testdata/buildroom/bots.json \
+            -pid "$(pgrep -f "$RUNNER_TEMP/wsd serve --config $RUNNER_TEMP/wsd-build.toml")" \
+            -max-kbps 25 -min-hz 19 -max-cores 1.0 -max-logic-kbps 12 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Server log
         if: always()
-        run: tail -n 50 wsd.log wsd-logic.log wsd-npc.log || true
+        run: tail -n 50 wsd.log wsd-logic.log wsd-npc.log wsd-build.log || true
 
   # The admin web app in Chromium (0.4.0 R.18): every tab on an empty and a
   # busy server, desktop and phone widths. Uses the runner's Chrome.

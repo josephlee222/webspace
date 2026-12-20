@@ -77,6 +77,9 @@ type Program struct {
 	canvases    map[string]*canvasProg
 	blueprints  map[string]*blueprint
 	canvasSaved map[string]bool
+	// canvasRuled: canvases some action names by plain text, or "*" when
+	// one names a canvas with a {{template}} (CanvasNotes).
+	canvasRuled map[string]bool
 }
 
 type varDef struct {
@@ -842,7 +845,7 @@ func (c *compiler) checkNames(label string, e *expr.Expr, ctx ctxInfo) {
 			switch {
 			case !ctx.player:
 				bad = "there is no current player here (use each_player, or a player event)"
-			case sub != "id" && sub != "name" && sub != "key" && !isVar:
+			case sub != "id" && sub != "name" && sub != "key" && sub != "role" && !isVar:
 				bad = fmt.Sprintf("%q is not a player variable", sub)
 			}
 		case "state":
@@ -890,6 +893,13 @@ func (p *Program) Summary() string {
 	}
 	if len(pub.Portals) > 0 {
 		s += fmt.Sprintf(", %d portals", len(pub.Portals))
+	}
+	if len(pub.Canvases) > 0 {
+		cells := 0
+		for _, c := range pub.Canvases {
+			cells += c.Cells()
+		}
+		s += fmt.Sprintf(", %d canvases (%d cells), %d blueprints", len(pub.Canvases), cells, len(p.blueprints))
 	}
 	if p.HasRules() {
 		s += fmt.Sprintf("; %d rules, %d machines, %d timers, %d variables, %d player variables",

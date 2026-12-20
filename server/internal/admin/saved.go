@@ -28,6 +28,10 @@ type SavedData interface {
 	Export(space string, w io.Writer) error
 	Import(space string, r io.Reader, replace bool) (int, error)
 	Backup(w io.Writer) error
+	// Build canvases (0.4.0 M21.24): the Builds tab.
+	Canvases(space string) ([]saved.CanvasInfo, error)
+	CanvasCells(space, kind, name string) ([]byte, [3]int, error)
+	ClearCanvas(space, kind, name string) error
 }
 
 // Body limits: one edited value can be a whole map (a player holds at most

@@ -3,6 +3,8 @@
   "steps": [
     {"join": "ada"},
     {"join": "bo"},
+    {"join": "cy", "role": "owner"},
+    {"expect": {"player.role": "owner"}, "who": "cy"},
     {"move": "ada", "to": [1, 0, -1.5]},
     {"move": "bo", "to": [0, 0, -1.5]},
     {"note": "nobody may build until someone starts"},
@@ -14,6 +16,10 @@
     {"build": "bench", "who": "ada", "place": [[5, 0, 5, 0], [0, 1, 0, 1], [1, 1, 0, 1], [0, 1, 1, 1], [1, 1, 1, 1], [0, 2, 1, 2]]},
     {"expect": {"done": 1, "player.huts": 1, "canvas_slot('hut:' + player.key).count": 9}, "who": "ada"},
     {"build": "bench", "who": "ada", "place": [[3, 3, 3, 1]]},
+    {"interact": "reset", "who": "bo"},
+    {"expect": {"canvas_count('bench')": 9, "player.role": ""}, "who": "bo"},
+    {"note": "a role granted mid-visit counts at once"},
+    {"role": "moderator", "who": "bo"},
     {"interact": "reset", "who": "bo"},
     {"expect": {"canvas_count('bench')": 0, "blueprint_size('blueprints/hut.vox')": {"x": 2, "y": 3, "z": 2, "count": 9}}}
   ]

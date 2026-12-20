@@ -125,6 +125,19 @@ Buying shows it to the buyer alone (`"to": "player.id"`). For a richer list, hav
 
 Keep scripts in the space's `logic/tests/`; `python tools/build.py test logic` runs them all ([logic.md](logic.md#testing-rules-wsd-logic-test)).
 
+## A building game
+
+Canvases ([logic.md](logic.md#canvases)) are boxes of small blocks visitors build in; with rules round them they make a building game: copy a model against the clock, build freely and keep it, or vote on the best build.
+
+1. **The canvas.** In a voxel space, list it under `canvases` in `voxspace.json` (or `self.canvas(...)` in a generator): where it stands, its size in cells, the cell size and its colours. Start with `"builders": "nobody"` when rules decide who builds, and keep canvases apart (`wsd validate` refuses boxes that overlap).
+2. **The model to copy.** Draw it in MagicaVoxel with the canvas's colours and save it as `blueprints/hut.vox`. The build draws `blueprints/thumbs/hut.png`, so a pane can show the picture beside the bench (`{"image": "blueprints/thumbs/hut.png"}`), and `{"canvas_ghost": "bench", "blueprint": "'blueprints/hut.vox'"}` shows it as an outline to build into.
+3. **A round.** On a pane button: `canvas_clear`, `canvas_allow` to `[player.id]`, `canvas_owner`, `canvas_ghost`, and `start_timer`. On `timer.done`: `canvas_allow` back to `"nobody"`, then score with `canvas_match('bench', 'blueprints/hut.vox')` (`percent`, `correct`, `missing`, `extra`) and keep the best score in a saved variable.
+4. **Keeping builds.** `{"canvas_store": "bench", "slot": "'free:' + player.key", "player": true}` keeps a visitor's build (up to 16 each, forgotten with the player), and `canvas_load` brings it back on their next visit.
+5. **Looking after it.** Visitors build what they like, so give moderators a way to clear one: a pane button whose rule checks `player.role != 'none'`, plus the admin page's **Builds** tab, which draws every live canvas and saved build and clears or deletes them ([hosting.md](hosting.md#admin-page)).
+6. **Test it.** A `wsd logic test` script places blocks with the `build` step and checks the score with `expect`; the `role` step tries the moderator button. Then play it with bots: a bots script's `build` step builds on the canvases, and `loadbot -play` reports the traffic ([tools/loadbot/README.md](../tools/loadbot/README.md#bots-scripts)).
+
+The debug space's build station (`samples/debug`, `logic/tests/build.json`) has every piece on one bench.
+
 ## Making it feel good
 
 - **Answer every press.** A sale should change something the visitor sees at once: the plot's model, its label, the coin chip counting down. A refusal gets a toast that says what to do ("You need 20 coins"), not silence.

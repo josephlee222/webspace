@@ -1,0 +1,13 @@
+{
+  "format": "webspace-rules/1",
+  "saved": ["north"],
+  "vars": {"edits": 0},
+  "rules": [
+    {"when": "canvas.changed", "do": [{"add": "edits", "by": "event.placed + event.erased"}]},
+    {"when": "canvas.changed", "canvas": "south", "if": "canvas_count('south') > 600", "do": [
+      {"canvas_store": "south", "slot": "'busy'"},
+      {"canvas_copy": "shelf", "from": "south"},
+      {"canvas_clear": "south"}
+    ]}
+  ]
+}

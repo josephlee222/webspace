@@ -1,0 +1,13 @@
+{
+  "format": "webspace-bots/1",
+  "note": "Each bot walks to one of the two big canvases and builds there, over and over.",
+  "start": [0, 0, 0],
+  "places": {"north": [[-3, 0, -1], [0, 0, -1], [3, 0, -1]], "south": [[-3, 0, 1], [0, 0, 1], [3, 0, 1]]},
+  "steps": [
+    {"go": "north"},
+    {"build": "north", "blocks": 40, "per_second": 10, "colours": [1, 2, 3, 4, 5, 6], "erase": 0.3},
+    {"go": "south"},
+    {"build": "south", "blocks": 40, "per_second": 10, "colours": [1, 2, 3, 4, 5, 6], "erase": 0.3},
+    {"wait": [0.5, 2]}
+  ]
+}

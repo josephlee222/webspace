@@ -2,7 +2,7 @@
   "format": "webspace-pane/1",
   "size": [
     2.8,
-    1.75
+    2.3
   ],
   "title": "Build lab",
   "gap": "md",
@@ -26,7 +26,18 @@
       "gap": "sm"
     },
     {
-      "text": "Walk up to the bench and press **Build**. Copy the hut: show its blueprint, then score it."
+      "row": [
+        {
+          "image": "blueprints/thumbs/hut.png",
+          "width": 1
+        },
+        {
+          "text": "Walk up to the bench and press **Build**. Copy the hut in the picture: show its blueprint, then score it.",
+          "width": 2
+        }
+      ],
+      "valign": "center",
+      "gap": "md"
     },
     {
       "row": [

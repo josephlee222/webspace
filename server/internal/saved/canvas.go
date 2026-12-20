@@ -36,6 +36,8 @@ var (
 	ErrSlotsFull     = fmt.Errorf("a space keeps at most %d slots", logic.MaxSlots)
 	ErrPlayerSlots   = fmt.Errorf("a player keeps at most %d slots", logic.MaxPlayerSlots)
 	errSlotUnreadble = errors.New("slot unreadable")
+	// ErrNoBuild: no saved canvas or slot by that name.
+	ErrNoBuild = errors.New("no saved")
 )
 
 type canvasVal struct {
@@ -357,19 +359,25 @@ func (l *Link) SetSlot(key string, s logic.SavedSlot) error {
 
 // DropSlot implements logic.Saved.
 func (l *Link) DropSlot(key string) error {
-	h := l.hub
+	l.hub.dropSlot(key)
+	return nil
+}
+
+// dropSlot deletes a slot (written out with the next flush); false if
+// there was none.
+func (h *Hub) dropSlot(key string) bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	m := h.slots[key]
 	if m == nil || m.dropped {
-		return nil
+		return false
 	}
 	if m.owner != "" {
 		h.slotOwners[m.owner]--
 	}
 	m.dropped, m.pending = true, nil
 	h.reg.soon()
-	return nil
+	return true
 }
 
 // ---- wsd data canvas ----
@@ -467,7 +475,7 @@ func (d *Data) CanvasCells(space, kind, name string) ([]byte, [3]int, error) {
 		return nil, [3]int{}, err
 	}
 	if raw == nil {
-		return nil, [3]int{}, fmt.Errorf("no saved %s %q", kind, name)
+		return nil, [3]int{}, fmt.Errorf("%w %s %q", ErrNoBuild, kind, name)
 	}
 	if kind == "slot" {
 		s, err := decodeSlot(raw)
@@ -485,10 +493,18 @@ func (d *Data) CanvasCells(space, kind, name string) ([]byte, [3]int, error) {
 	return cells, size, err
 }
 
-// ClearCanvas deletes a saved canvas or slot (an open space refuses).
+// ClearCanvas deletes a saved canvas or slot. While the space is open a
+// slot is dropped through its rooms' hub (so no room writes it back), and
+// a saved canvas is refused: clear it in the room instead (it is live).
 func (d *Data) ClearCanvas(space, kind, name string) error {
-	if d.hub(space) != nil {
-		return ErrInUse
+	if h := d.hub(space); h != nil {
+		if kind != "slot" {
+			return ErrInUse
+		}
+		if !h.dropSlot(name) {
+			return fmt.Errorf("%w slot %q", ErrNoBuild, name)
+		}
+		return d.flush()
 	}
 	st, err := d.store()
 	if err != nil {
@@ -503,7 +519,7 @@ func (d *Data) ClearCanvas(space, kind, name string) error {
 		return err
 	}
 	if raw == nil {
-		return fmt.Errorf("no saved %s %q", kind, name)
+		return fmt.Errorf("%w %s %q", ErrNoBuild, kind, name)
 	}
 	return st.Batch([]store.Op{store.Delete(key)})
 }

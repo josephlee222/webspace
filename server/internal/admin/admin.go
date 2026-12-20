@@ -27,6 +27,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/audit"
 	"github.com/josephlee222/webspace/server/internal/config"
 	"github.com/josephlee222/webspace/server/internal/health"
+	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/modstate"
 	"github.com/josephlee222/webspace/server/internal/room"
 )
@@ -98,6 +99,12 @@ type Config struct {
 	TickRate int
 	// Audit remembers actions for Recent actions; nil: New makes one.
 	Audit *audit.Log
+	// Builds lists and clears the canvases of open rooms (room.Manager);
+	// nil: the Builds tab shows saved builds only.
+	Builds BuildRooms
+	// Logic is a space's logic (room.Options.Logic), for canvas names and
+	// palettes; nil: saved builds are drawn in greys.
+	Logic func(space string) (*logic.Program, []string)
 }
 
 // SpaceSummary is the Spaces tab's view of a space (site.Summary).
@@ -154,6 +161,7 @@ func New(cfg Config) *Handler {
 	h.registerSaved()
 	h.registerReports()
 	h.registerControl()
+	h.registerBuilds()
 	h.mux.HandleFunc("GET "+Prefix+"/{file}", h.static)
 	h.mux.HandleFunc("GET "+Prefix+"/{$}", h.static)
 	h.mux.HandleFunc("GET "+Prefix, func(w http.ResponseWriter, r *http.Request) {

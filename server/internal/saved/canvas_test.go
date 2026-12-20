@@ -1,6 +1,7 @@
 package saved
 
 import (
+	"errors"
 	"math/rand/v2"
 	"strings"
 	"testing"
@@ -13,7 +14,7 @@ import (
 const canvasPub = `{"format": "webspace-logic/1", "interactables": {"desk": {"at": [0,0,0]}},
   "canvases": {
     "wall": {"at": [0,0,0], "size": [4,4,4], "voxel": 0.25, "palette": ["#ff0000", "#00ff00"], "builders": "everyone"},
-    "free": {"at": [0,0,0], "size": [4,4,4], "voxel": 0.25, "palette": ["#ff0000", "#00ff00"], "builders": "everyone"}}}`
+    "free": {"at": [2,0,0], "size": [4,4,4], "voxel": 0.25, "palette": ["#ff0000", "#00ff00"], "builders": "everyone"}}}`
 
 const canvasRules = `{"format": "webspace-rules/1", "saved": ["wall"], "rules": [
   {"when": "interact", "target": "desk", "do": [
@@ -179,5 +180,36 @@ func TestSlotRecord(t *testing.T) {
 		if _, err := decodeSlot(bad); err == nil {
 			t.Errorf("% x read", bad)
 		}
+	}
+}
+
+// The admin page deletes a slot while its space is open (through the hub,
+// so no room writes it back) and refuses a live saved canvas (0.4.0 M21.24).
+func TestClearBuildsWhileOpen(t *testing.T) {
+	st, c := store.NewMemory(), &clock{time.Unix(1_000_000, 0)}
+	r := newReg(st, c)
+	defer r.Close()
+	rm := open(t, r, canvasProgram(t, canvasRules))
+	if err := rm.link.SetSlot("room", logic.SavedSlot{Size: [3]int{1, 1, 1}, Cells: []byte{0, 1}, Owner: "k"}); err != nil {
+		t.Fatal(err)
+	}
+	d := r.Data()
+	if list, err := d.Canvases("/farm"); err != nil || len(list) != 1 || list[0].Name != "room" {
+		t.Fatalf("listed %v %v", list, err)
+	}
+	if err := d.ClearCanvas("/farm", "slot", "room"); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := rm.link.Slot("room"); ok {
+		t.Error("the room still has the slot")
+	}
+	if list, _ := d.Canvases("/farm"); len(list) != 0 {
+		t.Errorf("still stored: %v", list)
+	}
+	if err := d.ClearCanvas("/farm", "slot", "room"); !errors.Is(err, ErrNoBuild) {
+		t.Errorf("gone slot: %v", err)
+	}
+	if err := d.ClearCanvas("/farm", "canvas", "wall"); !errors.Is(err, ErrInUse) {
+		t.Errorf("a live saved canvas: %v", err)
 	}
 }

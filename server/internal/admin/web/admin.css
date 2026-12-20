@@ -233,6 +233,13 @@ details summary { cursor: pointer; padding: 4px 0; }
 
 /* Settings */
 .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.builds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; margin-bottom: 24px; }
+.builds-grid > .state { grid-column: 1 / -1; }
+.build-card { background: var(--surface); border-radius: var(--radius); padding: 12px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: start; }
+.build-card > button { grid-column: 2; justify-self: start; margin-top: 6px; }
+.build-picture { grid-row: span 2; background: var(--bg); border-radius: 10px; display: block; }
+.build-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+tr.build-preview td { padding-top: 0; }
 .settings-grid .card { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
 .settings-grid .card > table, .settings-grid .card > div, .settings-grid .card > form { align-self: stretch; }
 dl.facts-list { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; }

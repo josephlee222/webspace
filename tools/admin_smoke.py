@@ -15,7 +15,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-TABS = ["overview", "rooms", "people", "reports", "saved", "spaces", "settings"]
+TABS = ["overview", "rooms", "people", "reports", "builds", "saved", "spaces", "settings"]
 SIZES = {"desktop": (1440, 900), "phone": (390, 844)}
 
 
@@ -99,6 +99,22 @@ def _busy_steps(page, base: str, out: Path, where: str, size: str, problems: lis
     page.screenshot(path=str(out / f"busy-{size}-ban-sheet.png"))
     page.keyboard.press("Escape")
     page.wait_for_selector(".sheet", state="detached")
+    page.goto(base + "/admin/#builds")
+    page.wait_for_selector("#tab-builds .build-card canvas", timeout=10000)
+    if page.evaluate("[...document.querySelectorAll('#tab-builds .build-card canvas')].every(c => !c.width)"):
+        problems.append(f"{where}: the Builds tab drew no canvas pictures")
+    clear = page.locator("#tab-builds .build-card button:has-text('Clear'):not([disabled])")
+    if clear.count():  # a canvas with blocks: the bots build from their first seconds
+        clear.first.click()
+        page.wait_for_selector(".sheet")
+        page.screenshot(path=str(out / f"busy-{size}-clear-sheet.png"))
+        page.keyboard.press("Escape")
+        page.wait_for_selector(".sheet", state="detached")
+    view = page.locator("#tab-builds tbody button:has-text('View')")
+    if view.count():
+        view.first.click()
+        page.wait_for_selector("#tab-builds tr.build-preview:not([hidden]) canvas")
+    page.screenshot(path=str(out / f"busy-{size}-builds.png"), full_page=True)
     page.goto(base + "/admin/#overview")
     page.wait_for_selector(".chip-button")
     page.click(".chip-button >> nth=1")

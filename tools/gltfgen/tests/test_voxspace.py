@@ -229,8 +229,17 @@ def small_scene() -> tuple[SpaceScene, dict]:
                initial="sign", prompts={"sign": "Buy"}, labels=["For sale"])
     s.logic["hud"] = [{"icon": "coins", "label": "coins", "value": "me.coins"}]
     s.logic["min_app"] = "0.3.0"
+    # 0.4.0 M21.1: a build canvas with a named palette, starting blocks and
+    # a blueprint beside it (blueprints/ is read by the server and the app).
+    s.logic["palettes"] = {"build": ["#c0c0c0", "#6a8f5a", "#ffe0a0"]}
+    s.canvas("bench", (1, 0, -3), (8, 6, 8), 0.125, "build", yaw=90, initial="canvases/bench.vox",
+             builders="everyone", prompt="Build", range_m=3)
+    blocks = np.zeros((8, 6, 8), np.uint8)
+    blocks[:, 0, :] = 1
+    hut = write_vox_world(blocks, (0, 0, 0), [(192, 192, 192, 255)] * 255)
     s.logic_files = {"logic/rules.json": b'{"format": "webspace-rules/1"}\n', "sounds/click.wav": b"RIFF0000WAVE",
-                     "panes/board.json": b'{"format": "webspace-pane/1", "blocks": [{"heading": "Hi"}]}\n'}
+                     "panes/board.json": b'{"format": "webspace-pane/1", "blocks": [{"heading": "Hi"}]}\n',
+                     "canvases/bench.vox": hut, "blueprints/hut.vox": hut}
     return s, {"title": "Small", "description": "test", "spawn": "start", "environment": {"gravity": -9.81}}
 
 
@@ -374,6 +383,60 @@ class FormatTwoTest(unittest.TestCase):
         scene.prop_set("rocks", {"rock": big}, positions=[(0, 0, 0)])
         with self.assertRaisesRegex(ValueError, "drawn once for every item"):
             scene.set_model_glbs("x")
+
+    def test_canvases_need_version_9_and_valid_values(self):
+        def with_canvas(**extra) -> dict:
+            doc = FormatTest().minimal()
+            doc["logic"] = {"palettes": {"build": ["#ffffff", "#000000"]}}
+            doc["canvases"] = [{"name": "bench", "position": [0, 0, 0], "size": [16, 16, 16], "voxel": 0.125,
+                                "palette": "build", **extra}]
+            return doc
+        doc = with_canvas(yaw=270, initial="canvases/bench.vox", builders="everyone", prompt="Build", range=4)
+        self.assertIs(check(doc), doc)
+        doc["version"] = 8
+        with self.assertRaisesRegex(VoxSpaceError, "needs voxspace.json version 9"):
+            check(doc)
+        for change, message in (
+                (lambda c: c.update(size=[33, 1, 1]), "size"),
+                (lambda c: c.update(size=[16, 16.0, 16]), "size"),
+                (lambda c: c.update(voxel=2), "voxel"),
+                (lambda c: c.update(yaw=45), "yaw"),
+                (lambda c: c.update(palette="neon"), "not in logic.palettes"),
+                (lambda c: c.update(palette=["red"]), "palette lists"),
+                (lambda c: c.update(palette=["#ffffff"] * 64), "palette lists"),
+                (lambda c: c.update(initial="../x.vox"), "initial"),
+                (lambda c: c.update(builders="friends"), "builders"),
+                (lambda c: c.update(name="has space"), "name"),
+                (lambda c: c.update(colour="red"), "unknown key 'colour'")):
+            doc = with_canvas()
+            change(doc["canvases"][0])
+            with self.subTest(message=message), self.assertRaisesRegex(VoxSpaceError, message):
+                check(doc)
+        doc = with_canvas()
+        doc["canvases"].append(dict(doc["canvases"][0]))
+        with self.assertRaisesRegex(VoxSpaceError, "used twice"):
+            check(doc)
+        doc = with_canvas()
+        doc["canvases"] = [dict(doc["canvases"][0], name=f"c{i}", size=[32, 32, 32]) for i in range(5)]
+        with self.assertRaisesRegex(VoxSpaceError, "cells in all"):
+            check(doc)
+
+    def test_hud_takes_six_stats_with_if_and_timer_from_version_9(self):
+        doc = FormatTest().minimal()
+        doc["logic"] = {"hud": [{"icon": "coins", "label": "coins", "value": "me.coins"}] * 5
+                        + [{"icon": "timer", "label": "round", "timer": "round", "if": "round_on"}]}
+        self.assertIs(check(doc), doc)
+        doc["version"] = 8
+        with self.assertRaisesRegex(VoxSpaceError, "at most 3 stats"):
+            check(doc)
+        doc = FormatTest().minimal()
+        doc["logic"] = {"hud": [{"icon": "coins", "label": "coins"}]}
+        with self.assertRaisesRegex(VoxSpaceError, "logic.hud"):
+            check(doc)
+        doc["logic"] = {"palettes": {"build": ["#ffffff"]}}
+        doc["version"] = 8
+        with self.assertRaisesRegex(VoxSpaceError, "logic.palettes needs voxspace.json version 9"):
+            check(doc)
 
     def test_portal_style_round_trips_through_the_scene(self):
         style = {"frame": "gate", "surface": "shimmer", "color": "#7cc25d", "arrive": "ring"}
@@ -524,6 +587,15 @@ class BuildTest(unittest.TestCase):
             self.assertEqual(doc["panes"], [{"name": "board", "position": [0, 1.5, -3.9], "size": [2, 1.125],
                                              "pitch": 5}])
             self.assertEqual((folder / "panes" / "board.json").read_bytes(), scene.logic_files["panes/board.json"])
+            self.assertEqual(doc["canvases"], [{"name": "bench", "position": [1, 0, -3], "yaw": 90, "size": [8, 6, 8],
+                                                "voxel": 0.125, "palette": "build", "builders": "everyone",
+                                                "prompt": "Build", "range": 3, "initial": "canvases/bench.vox"}])
+            self.assertEqual(doc["logic"]["palettes"], {"build": ["#c0c0c0", "#6a8f5a", "#ffe0a0"]})
+            for f in ("canvases/bench.vox", "blueprints/hut.vox"):
+                self.assertEqual((folder / f).read_bytes(), scene.logic_files[f], f)
+            (folder / "canvases" / "bench.vox").unlink()
+            with self.assertRaisesRegex(VoxSpaceError, "canvas bench: canvases/bench.vox not found"):
+                VoxSpaceScene(folder, doc).build()
 
     def test_build_writes_the_space(self):
         scene, manifest = small_scene()
@@ -558,6 +630,10 @@ class BuildTest(unittest.TestCase):
                 "initial": "sign", "labels": ["For sale"], "prompts": {"sign": "Buy"}})
             self.assertEqual(logic["hud"], [{"icon": "coins", "label": "coins", "value": "me.coins"}])
             self.assertEqual(logic["min_app"], "0.3.0")
+            self.assertEqual(logic["palettes"], {"build": ["#c0c0c0", "#6a8f5a", "#ffe0a0"]})
+            self.assertEqual(logic["canvases"], {"bench": {
+                "at": [1, 0, -3], "size": [8, 6, 8], "voxel": 0.125, "yaw": 90, "palette": "build",
+                "builders": "everyone", "prompt": "Build", "range": 3, "initial": "canvases/bench.vox"}})
             sign = glb_parts((folder / "sets" / "plots" / "sign.glb").read_bytes())[0]
             self.assertEqual([sign["nodes"][i]["name"] for i in sign["scenes"][0]["nodes"]], ["sign"],
                              "a set model is one node: no lights for its glow, no colliders")

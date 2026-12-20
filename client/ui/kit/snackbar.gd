@@ -30,6 +30,11 @@ const MAX_WIDTH := 560.0
 const MARGIN := 16.0
 ## Notices shown at once under the top bar.
 const MAX_NOTICES := 2
+## A notice narrower than this wraps under what is in the way instead of
+## squeezing beside it, in dp.
+const MIN_NOTICE_WIDTH := 200.0
+## Wider than any screen: a newer notice blocks its whole row of the lane.
+const LANE_WIDE := 100000.0
 ## Gap between stacked notices, and under the bar, in dp.
 const NOTICE_GAP := 8.0
 
@@ -76,6 +81,8 @@ static func _make(text: String, action: String, on_action: Callable, duration: f
 	s.source = from
 	s.source_label.text = from
 	s.source_label.visible = from != ""
+	if from != "":  # a space's own words: shown as sent, never looked up
+		B.data(s.label)
 	s.duration = duration
 	if action != "":
 		s.action_button.text = action
@@ -112,7 +119,13 @@ static func current() -> Snackbar:
 
 ## The notices showing under the top bar, newest first.
 static func notices() -> Array[Snackbar]:
-	return _notices.filter(func(n: Snackbar) -> bool: return is_instance_valid(n) and n.is_open())
+	# Untyped on purpose: a notice freed by its parent (a torn-down screen)
+	# is a dead reference here, and a typed parameter can't take one.
+	var live: Array[Snackbar] = []
+	for n: Variant in _notices:
+		if is_instance_valid(n) and (n as Snackbar).is_open():
+			live.append(n)
+	return live
 
 
 ## Drops the queue and removes the ones showing (tests, leaving a space).
@@ -123,9 +136,9 @@ static func clear_all() -> void:
 	if is_instance_valid(_current):
 		_current.queue_free()
 	_current = null
-	for n in _notices:
+	for n: Variant in _notices:
 		if is_instance_valid(n):
-			n.queue_free()
+			(n as Node).queue_free()
 	_notices.clear()
 
 
@@ -133,8 +146,11 @@ static func clear_all() -> void:
 ## in first (their slide would undo the move).
 static func _place_notices() -> void:
 	for i in _notices.size():
-		var n := _notices[i]
-		if is_instance_valid(n) and n.is_inside_tree():
+		var v: Variant = _notices[i]
+		if not is_instance_valid(v):
+			continue
+		var n := v as Snackbar
+		if n.is_inside_tree():
 			if i > 0 and not n._leaving:
 				Motion.finish_now(n)
 			n._place()
@@ -275,32 +291,56 @@ func _gone() -> void:
 	queue_free()
 
 
-## Bottom centre: full width less margins on phones, fitted to the text on
-## desktop; above the thumb cluster when one is showing. A notice: top
-## centre under the bar, fitted to the text everywhere, below the newer
-## ones.
+## Bottom centre of the free area (UiStack.free_area, v0.4.0 R.19): full
+## width less margins on phones, fitted to the text on desktop; above the
+## thumb cluster when one is showing, and above an open bottom sheet. A
+## notice: in the free area's top lane (NoticeLane), fitted to the text,
+## beside or under what sits there and under the newer notices.
 func _place() -> void:
 	var parent := get_parent_control()
 	if parent == null or Motion.is_animating(self) and not _leaving and modulate.a > 0.0:
 		return
 	var area := parent.size
+	var free := UiStack.free_area(area)
 	var m := Ui.dp(MARGIN)
-	var compact := Ui.is_compact(get_viewport()) and not at_top
-	var w := minf(area.x - 2.0 * m, Ui.dp(MAX_WIDTH))
-	if not compact:
-		w = clampf(_natural_width(), Ui.dp(MIN_WIDTH), w)
-	# Wrapping labels report their height for the width they get.
+	var lane := Rect2(free.position.x + m, free.position.y, maxf(free.size.x - 2.0 * m, 0.0), free.size.y)
+	var w := minf(lane.size.x, Ui.dp(MAX_WIDTH))
+	if at_top:
+		var r := NoticeLane.place(lane, UiStack.notice_top if UiStack.notice_top >= 0.0 else free.position.y + Ui.dp(NOTICE_GAP),
+			_lane_blockers(), minf(Ui.dp(MIN_NOTICE_WIDTH), w), minf(_natural_width(), w), _height_at, Ui.dp(NOTICE_GAP))
+		var moved := r.size != size or not position.is_equal_approx(r.position.round())
+		size = r.size
+		position = r.position.round()
+		if moved and self in _notices and _notices.find(self) < _notices.size() - 1:
+			_place_notices.call_deferred()  # the older ones under it move with it
+		return
+	if not Ui.is_compact(get_viewport()):
+		w = clampf(_natural_width(), minf(Ui.dp(MIN_WIDTH), w), w)
+	var h := _height_at(w)
+	size = Vector2(w, h)
+	var bottom := maxf(area.y - free.end.y, UiStack.bottom_clearance)
+	position = Vector2(lane.position.x + (lane.size.x - w) * 0.5, area.y - m - bottom - h).round()
+
+
+## The height at width `w` (wrapped text reports its height for the
+## width it gets).
+func _height_at(w: float) -> float:
 	label.custom_minimum_size.x = w - get_theme_stylebox(&"panel").get_minimum_size().x \
 		- (action_button.get_combined_minimum_size().x + Ui.dp(UiTokens.SPACE_SM) if action_button.visible else 0.0)
-	var h := get_combined_minimum_size().y
-	size = Vector2(w, h)
-	if at_top:
-		var y := UiStack.top_clearance + Ui.dp(NOTICE_GAP)
-		for n in _notices:
-			if n == self:
-				break
-			if is_instance_valid(n) and n.is_open():
-				y += n.size.y + Ui.dp(NOTICE_GAP)
-		position = Vector2((area.x - w) * 0.5, y).round()
-		return
-	position = Vector2(((area.x - w) * 0.5), area.y - m - UiStack.bottom_clearance - h).round()
+	return get_combined_minimum_size().y
+
+
+## What a notice keeps clear of: the HUD's (UiStack.notice_blockers) and
+## the newer notices, each across the whole lane so the older ones stack
+## under it rather than beside it.
+func _lane_blockers() -> Array[Rect2]:
+	var out: Array[Rect2] = UiStack.notice_blockers.duplicate()
+	for v: Variant in _notices:
+		if not is_instance_valid(v):
+			continue
+		var n := v as Snackbar
+		if n == self:
+			break
+		if n.is_open():
+			out.append(Rect2(-LANE_WIDE * 0.5, n.position.y, LANE_WIDE, n.size.y))
+	return out

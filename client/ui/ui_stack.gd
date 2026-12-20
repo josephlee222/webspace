@@ -46,6 +46,24 @@ var top_clearance := 0.0:
 			top_clearance = value
 			changed.emit()
 
+## Where notices start (v0.4.0 R.19, set by HudLayout): the top of the
+## phone's top row, so a notice can sit beside the bar's buttons, or under
+## the toolbar band on larger screens. Below 0: top_clearance.
+var notice_top := -1.0:
+	set(value):
+		if not is_equal_approx(value, notice_top):
+			notice_top = value
+			changed.emit()
+
+## What notices keep clear of in the top lane (set by HudLayout): the
+## bar's buttons, the people chip, a game's stat chips, the reconnect
+## banner. Rects in the same canvas units as top_clearance.
+var notice_blockers: Array[Rect2] = []:
+	set(value):
+		if value != notice_blockers:
+			notice_blockers = value
+			changed.emit()
+
 ## Drag to scroll for every ScrollContainer on touch screens.
 var scroller: TouchScroller
 
@@ -53,6 +71,7 @@ var scroller: TouchScroller
 var keyboard_nav := false
 
 var _entries: Array[Dictionary] = []  # {node, layer, seq, closable}
+var _covers := {}  # node id -> [WeakRef, Vector3(left, right, bottom)]: screen edges an open sheet takes
 var _seq := 0
 var _hosts := {}  # Layer -> SafeArea
 var _pointer_frame := -1
@@ -127,6 +146,44 @@ func _on_focus_changed(c: Control) -> void:
 	# press, and every tap and click would do nothing.
 	if Engine.get_process_frames() == _pointer_frame and not (c is LineEdit or c is TextEdit):
 		_drop_focus = weakref(c)
+
+
+## The free area (v0.4.0 R.19, docs/ui.md "The free area"): the part of
+## a screen of `area` size that no bar, side panel or bottom sheet covers,
+## where notices, prompts and pills go so they never hide under a panel.
+## Its top is under the top bar (top_clearance). Only sheets that are in
+## the tree and shown count, so one freed or put away without closing
+## takes nothing.
+func free_area(area: Vector2) -> Rect2:
+	var edges := Vector3.ZERO
+	for id: int in _covers.keys():
+		var node := (_covers[id][0] as WeakRef).get_ref() as Node
+		if node == null:
+			_covers.erase(id)
+		elif node.is_inside_tree() and (not node is CanvasItem or (node as CanvasItem).is_visible_in_tree()):
+			edges = edges.max(_covers[id][1])
+	var left := minf(edges.x, area.x)
+	var right := minf(edges.y, area.x - left)
+	var top := minf(top_clearance, area.y)
+	return Rect2(left, top, area.x - left - right, maxf(area.y - top - edges.z, 0.0))
+
+
+## An open sheet takes `left` or `right` (a side panel and its margins) or
+## `bottom` (a bottom sheet) from the free area, until uncover(). Calling
+## it again replaces what `node` takes.
+func cover(node: Node, left := 0.0, right := 0.0, bottom := 0.0) -> void:
+	var c := Vector3(maxf(left, 0.0), maxf(right, 0.0), maxf(bottom, 0.0))
+	var id := node.get_instance_id()
+	if _covers.has(id) and _covers[id][1] == c:
+		return
+	_covers[id] = [weakref(node), c]
+	changed.emit()
+
+
+## `node` takes nothing from the free area any more.
+func uncover(node: Node) -> void:
+	if _covers.erase(node.get_instance_id()):
+		changed.emit()
 
 
 ## Registers `node` (a Control or CanvasLayer) in `layer`. Closable nodes

@@ -127,6 +127,20 @@ static func leftover_share(children: Array) -> float:
 	return maxf(1.0 - given, 0.0) if given > 0.0 else 0.0
 
 
+## How a row places its blocks up and down: its own `valign`, else at the
+## top when a countdown ring shares the row (v0.4.0 R.22), so a question
+## that wraps reads down from beside the ring instead of growing past the
+## row's top and bottom.
+static func row_valign(block: Dictionary) -> String:
+	var v: String = block.get("valign", "")
+	if v != "":
+		return v
+	for child: Dictionary in block.get("children", []):
+		if child.get("kind", "") == "countdown":
+			return "start"
+	return ""
+
+
 ## `child`'s control laid out for a row: countdowns, spacers, badges,
 ## icons and steppers keep their width; the rest share it by `width` (or `rest`), placed
 ## in their share by `align`, and up and down by the row's `valign`.

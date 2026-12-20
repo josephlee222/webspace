@@ -224,7 +224,7 @@ func _row(block: Dictionary) -> HBoxContainer:
 	for child: Dictionary in block.children:
 		var c := _block(child)
 		if c:
-			row.add_child(_when(child, PaneLayout.place_in_row(child, c, rest, block.get("valign", ""))))
+			row.add_child(_when(child, PaneLayout.place_in_row(child, c, rest, PaneLayout.row_valign(block))))
 	var left := PaneLayout.leftover_share(block.children)
 	if left > 0.0:
 		var room := B.spacer()

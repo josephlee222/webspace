@@ -24,6 +24,27 @@ static func is_mobile() -> bool:
 	return OS.has_feature("mobile")
 
 
+## Desktop screens narrower than this (dp) are laptop-sized (v0.4.0 R.23,
+## review U10: text read small at 1280x720 on a laptop).
+const LAPTOP_SCREEN_DP := 1600.0
+## The Auto UI size there: one step up.
+const LAPTOP_UI_STEP := 1.1
+
+
+## How much Auto UI size grows on `screen` (-1: the window's): one step on
+## a laptop-sized desktop screen, none elsewhere (phones and tablets size
+## by their own density and text size).
+static func auto_ui_step(screen := -1) -> float:
+	if is_mobile() or DisplayServer.get_name() == "headless":
+		return 1.0
+	return ui_step_for(float(DisplayServer.screen_get_size(screen).x) / dp_scale(screen))
+
+
+## The step for a desktop screen `width_dp` wide (0: unknown).
+static func ui_step_for(width_dp: float) -> float:
+	return LAPTOP_UI_STEP if width_dp > 0.0 and width_dp < LAPTOP_SCREEN_DP else 1.0
+
+
 ## Physical pixels per dp on `screen` (-1: the window's screen), for UI size
 ## from screen density (plan M6.11). dp follow each OS's own unit: Android's
 ## 160 dpi baseline, points on iOS and macOS, 96 dpi on Windows; elsewhere

@@ -3,23 +3,32 @@ extends RefCounted
 ## Where HudLayout puts the bottom-right thumb buttons: control 0 (jump) in
 ## the corner, 1 to its left, 2 above it, 3 above 1, and so on. Controls
 ## registered with HudLayout.register_above_thumb() (the Interact pill,
-## v0.2 M10.12) stack above the whole cluster, right edges at the corner.
+## v0.2 M10.12; a pane's reopen pill) sit in a row above the whole
+## cluster, right to left from the corner in registration order, and wrap
+## to a new row above when a row reaches `left` (v0.4.0 R.19).
 
 
 ## Places `shown` (visible, in registration order) and returns the
 ## bounding rect.
-static func arrange(shown: Array[Control], corner: Vector2, gap: float) -> Rect2:
+static func arrange(shown: Array[Control], corner: Vector2, gap: float, left := -INF) -> Rect2:
 	var ring: Array[Control] = []
 	var above: Array[Control] = []
 	for c in shown:
 		(above if c.has_meta(HudLayout.ABOVE_THUMB) else ring).append(c)
 	var rect := _ring(ring, corner, gap)
-	var top := rect.position.y
+	var bottom := rect.position.y - (gap if rect.size.y > 0.0 else 0.0)
+	var x := corner.x
+	var row_h := 0.0
 	for c in above:
 		var s := c.get_combined_minimum_size()
-		c.position = Vector2(corner.x - s.x, top - (gap if rect.size.y > 0.0 else 0.0) - s.y)
+		if x < corner.x and x - s.x < left:  # this row is full: start one above it
+			bottom -= row_h + gap
+			x = corner.x
+			row_h = 0.0
+		c.position = Vector2(x - s.x, bottom - s.y)
 		c.size = s
-		top = c.position.y
+		x = c.position.x - gap
+		row_h = maxf(row_h, s.y)
 		rect = rect.merge(Rect2(c.position, s))
 	return rect
 

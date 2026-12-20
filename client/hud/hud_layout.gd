@@ -107,6 +107,8 @@ func _ready() -> void:
 ## No bar once the HUD is gone (a closed app, tests): panels use the top.
 func _exit_tree() -> void:
 	UiStack.top_clearance = 0.0
+	UiStack.notice_top = -1.0
+	UiStack.notice_blockers = []
 
 
 ## The container of `slot` (tests and callers that need its rect).
@@ -164,6 +166,7 @@ func queue_arrange() -> void:
 
 
 func _process(delta: float) -> void:
+	HudLane.publish(self)
 	if not compact or not in_space or not _holds.is_empty() or _faded:
 		_idle = 0.0
 		return
@@ -332,7 +335,7 @@ func _arrange_thumb(corner: Vector2, gap: float) -> Rect2:
 	for c in _thumb:
 		if c.visible and c.get_parent() == box:
 			shown.append(c)
-	return ThumbCluster.arrange(shown, corner, gap)
+	return ThumbCluster.arrange(shown, corner, gap, Ui.dp(MARGIN))
 
 
 func _content_size(box: Control) -> Vector2:

@@ -53,6 +53,8 @@ func build() -> void:
 	logic.portal_offered.connect(func(url: String, title: String) -> void:
 		app.shell.portal_card.model.offer(url, title, space_name()))
 	app.runtime.portal_refused.connect(func(_p: Portal) -> void: _toast(tr("This way is closed for now")))
+	if app.presence:
+		app.presence.refused.connect(_on_refused)
 
 
 ## Touch controls showing (HudController.update_touch): the Interact pill
@@ -80,6 +82,16 @@ func _tap_person(at: Vector2) -> bool:
 		return false
 	app.chat.model.person_requested.emit(id)
 	return true
+
+
+## The room refused a press (v0.4.0 R.21): from out of its range, it says
+## so, briefly, instead of nothing happening. Anything else stays in the
+## log (the room only refuses made-up or stale presses otherwise).
+func _on_refused(message: String) -> void:
+	if message == PresenceSync.TOO_FAR_MESSAGE:
+		Snackbar.notice(tr("Move closer"), "", Callable(), Snackbar.SHORT)
+	else:
+		push_warning("room: %s" % message)
 
 
 func _toast(text: String) -> void:

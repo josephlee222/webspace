@@ -1615,7 +1615,7 @@ msgstr ""
 msgid "Separate identity for each server"
 msgstr ""
 
-#: screens/site/site_screen.gd:56 screens/site/site_screen.gd:56
+#: screens/site/site_screen.gd:56 screens/site/site_screen.gd:56 hud/chat/chat_model.gd:293
 msgid "Server"
 msgstr ""
 

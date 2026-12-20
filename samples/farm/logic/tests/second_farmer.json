@@ -97,7 +97,7 @@
    }
   },
   {
-   "note": "Bob pressing Ada's plot looks at her field; buying there is refused"
+   "note": "Bob pressing Ada's plot gets a notice saying whose field it is (no sheet); buying there is refused"
   },
   {
    "move": "bob",
@@ -127,7 +127,7 @@
    "expect": {
     "player.coins": 50,
     "player.owned": 0,
-    "player.at_field": 0
+    "player.at_field": 1
    },
    "who": "bob"
   },

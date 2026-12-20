@@ -222,6 +222,9 @@ type Space struct {
 	Password string   `toml:"password"`
 	Allow    []string `toml:"allow"` // base64url (no padding) Ed25519 public keys
 	MaxUsers int      `toml:"max_users"`
+	// Hidden leaves the space off the front page and the space lists
+	// (/.well-known/webspace, /api/spaces); its link still works.
+	Hidden bool `toml:"hidden"`
 }
 
 // Reserved paths belong to wsd itself (session API, realtime socket, admin

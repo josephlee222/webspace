@@ -8,6 +8,7 @@ const $ = (id) => document.getElementById(id);
 
 async function get(path) {
   const r = await fetch(API + path, { credentials: "same-origin" });
+  if (r.status === 403 && path !== "session") location.reload(); // signed out: back to the sign-in page
   if (!r.ok) throw new Error(await r.text());
   return r.json();
 }
@@ -77,7 +78,6 @@ function renderStatus(st) {
   $("uptime").textContent = duration(st.uptime_seconds);
   $("room-count").textContent = st.rooms;
   $("user-count").textContent = st.users;
-  $("sent").textContent = bytes(st.snapshot_bytes);
   $("heap").textContent = bytes(st.heap_bytes);
   $("report-count").textContent = st.open_reports;
   const body = $("spaces").tBodies[0];
@@ -85,6 +85,14 @@ function renderStatus(st) {
     el("tr", null, el("td", null, s.path), el("td", null, s.dir), el("td", null, s.auth), el("td", null, String(s.max_users)),
       el("td", { class: s.ok && !s.problem ? "muted" : "warn" },
         !s.ok ? "Broken: " + s.problem : s.problem ? s.problem : "OK" + (s.min_app ? " · app " + s.min_app + "+" : "")))));
+}
+
+function renderStats(s) {
+  $("tick").textContent = s.tick_ms_p95.toFixed(1) + " ms";
+  $("tick").title = "median " + s.tick_ms_p50.toFixed(1) + " ms over the last ticks";
+  $("rate").textContent = bytes(s.bytes_per_second) + "/s";
+  $("rate").title = bytes(s.snapshot_bytes) + " since start";
+  $("logic-errors").textContent = s.logic_errors;
 }
 
 function renderRooms(rooms) {
@@ -329,7 +337,7 @@ async function refresh() {
   try {
     // Each section loads on its own: one that fails shows its error and
     // the rest still load (0.4.0 R1).
-    const [st, rooms, bans] = await Promise.allSettled([get("status"), get("rooms"), get("bans")]);
+    const [st, rooms, bans, stats] = await Promise.allSettled([get("status"), get("rooms"), get("bans"), get("stats")]);
     const errors = [];
     const show = (res, render) => {
       if (res.status !== "fulfilled") { errors.push(res.reason.message); return; }
@@ -338,6 +346,7 @@ async function refresh() {
     show(st, renderStatus);
     show(rooms, renderRooms);
     show(bans, renderBans);
+    show(stats, renderStats);
     const openReports = st.status === "fulfilled" ? st.value.open_reports : reportsSeen;
     const parts = [];
     if (pollCount % SAVED_EVERY === 0 || openReports !== reportsSeen) {
@@ -367,6 +376,19 @@ $("ban-form").addEventListener("submit", (ev) => {
   act(() => post("ban", { key, minutes: Number($("ban-minutes").value), address, reason }), (r) => !address ? "Banned" : r.address ? "Banned, with address " + r.address : "Banned (no address known: they have not joined since wsd started)")
     .then((ok) => { if (ok) { $("ban-key").value = ""; $("ban-reason").value = ""; $("ban-address").checked = false; } });
 });
+
+$("broadcast-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const text = $("broadcast-text").value.trim();
+  act(() => post("broadcast", { text }), (r) => "Sent to " + r.rooms + (r.rooms === 1 ? " room" : " rooms"))
+    .then((ok) => { if (ok) $("broadcast-text").value = ""; });
+});
+
+$("logout").addEventListener("click", async () => {
+  await post("logout").catch(() => {});
+  location.reload();
+});
+get("session").then((s) => { $("logout").hidden = s.local; }).catch(() => {});
 
 refresh();
 setInterval(() => { if (!document.hidden) refresh(); }, POLL_MS);

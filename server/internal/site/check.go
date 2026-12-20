@@ -92,6 +92,6 @@ func loadLogicOf(sp *Space) (*logic.Program, []string) {
 	return p, problems
 }
 
-// serves reports whether a space can be listed: its check found no
-// problem.
-func (s *Site) serves(sp *Space) bool { return s.check(sp).Problem == "" }
+// listed reports whether a space goes on the front page and the space
+// lists: not hidden, and its check found no problem.
+func (s *Site) listed(sp *Space) bool { return !sp.Hidden && s.check(sp).Problem == "" }

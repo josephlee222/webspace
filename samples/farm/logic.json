@@ -282,7 +282,8 @@
       ],
       "models": {
         "free": "sets/fields/free.glb",
-        "taken": "sets/fields/taken.glb"
+        "taken": "sets/fields/taken.glb",
+        "held": "sets/fields/held.glb"
       },
       "initial": "free",
       "labels": [
@@ -295,7 +296,8 @@
       ],
       "prompts": {
         "free": "Claim",
-        "taken": "Look"
+        "taken": "Look",
+        "held": "Look"
       },
       "range": 2.0
     }

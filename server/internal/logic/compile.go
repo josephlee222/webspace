@@ -67,7 +67,8 @@ type Program struct {
 	byEvent    map[string][]*rule
 	zones      []zoneDef
 	emits      map[string]bool // custom events some rule listens for
-	nav        *nav.Graph      // nil: NPCs walk straight
+	procs      map[string]*proc
+	nav        *nav.Graph // nil: NPCs walk straight
 }
 
 type varDef struct {
@@ -75,6 +76,14 @@ type varDef struct {
 	init    expr.Value
 	private bool
 	saved   bool // kept between visits and restarts (rules "saved")
+}
+
+// proc is a compiled proc.
+type proc struct {
+	name   string
+	args   []string
+	player bool
+	do     []*action
 }
 
 type machine struct {
@@ -530,7 +539,8 @@ func (p *Program) compileRules(fsys fs.FS, r *Rules, ps *problems) {
 		}
 	}
 
-	c := &compiler{p: p, ps: ps}
+	c := &compiler{p: p, ps: ps, calls: map[string][]string{}}
+	c.compileProcs(file, r)
 	for _, m := range p.machines {
 		md := r.Machines[m.name]
 		for _, s := range sortedKeys(md.States) {
@@ -567,13 +577,16 @@ func (p *Program) compileRules(fsys fs.FS, r *Rules, ps *problems) {
 
 // ctxInfo is what an action list can rely on.
 type ctxInfo struct {
-	player bool // a current player exists (event.who or each_player)
+	player bool            // a current player exists (event.who or each_player)
+	proc   string          // the proc being compiled ("" outside procs)
+	args   map[string]bool // its arguments (arg.<name>)
 }
 
 type compiler struct {
 	p     *Program
 	ps    *problems
-	count int // actions in the rule being compiled
+	count int                 // actions in the rule being compiled
+	calls map[string][]string // proc -> the procs it calls
 }
 
 func (c *compiler) rule(label string, ru Rule) *rule {
@@ -671,6 +684,81 @@ func (c *compiler) rule(label string, ru Rule) *rule {
 	return out
 }
 
+// compileProcs compiles the procs (names first, so they may call each
+// other) and refuses recursion and chains deeper than MaxCallDepth.
+func (c *compiler) compileProcs(file string, r *Rules) {
+	p, ps := c.p, c.ps
+	p.procs = map[string]*proc{}
+	if len(r.Procs) > MaxProcs {
+		ps.addf("%s: more than %d procs", file, MaxProcs)
+	}
+	for _, n := range sortedKeys(r.Procs) {
+		label := file + ": procs." + n
+		if !checkName(ps, label, n) {
+			continue
+		}
+		pd := r.Procs[n]
+		if len(pd.Args) > MaxProcArgs {
+			ps.addf("%s: more than %d args", label, MaxProcArgs)
+		}
+		seen := map[string]bool{}
+		for _, a := range pd.Args {
+			if checkName(ps, label+".args", a) && seen[a] {
+				ps.addf("%s.args: %q twice", label, a)
+			}
+			seen[a] = true
+		}
+		p.procs[n] = &proc{name: n, args: pd.Args, player: pd.Player}
+	}
+	for _, n := range sortedKeys(p.procs) {
+		pr, pd := p.procs[n], r.Procs[n]
+		label := file + ": procs." + n
+		args := map[string]bool{}
+		for _, a := range pr.args {
+			args[a] = true
+		}
+		c.count = 0
+		pr.do = c.actions(label+".do", pd.Do, ctxInfo{player: pr.player, proc: n, args: args})
+		if c.count > MaxActionsARule {
+			ps.addf("%s: %d actions, more than %d", label, c.count, MaxActionsARule)
+		}
+		if len(pd.Do) == 0 {
+			ps.addf("%s.do is empty", label)
+		}
+	}
+	c.count = 0
+	// Longest chain of calls from each proc; a proc met again on its own
+	// chain is recursion (reported once).
+	depth := map[string]int{}
+	recursive := false
+	var walk func(n string, path []string) int
+	walk = func(n string, path []string) int {
+		for _, x := range path {
+			if x == n {
+				if !recursive {
+					ps.addf("%s: procs call themselves: %s", file, strings.Join(append(path, n), " -> "))
+				}
+				recursive = true
+				return 0
+			}
+		}
+		if d, ok := depth[n]; ok {
+			return d
+		}
+		d := 1
+		for _, callee := range c.calls[n] {
+			d = max(d, 1+walk(callee, append(path, n)))
+		}
+		depth[n] = d
+		return d
+	}
+	for _, n := range sortedKeys(p.procs) {
+		if d := walk(n, nil); d > MaxCallDepth && !recursive {
+			ps.addf("%s: procs.%s calls procs %d deep, more than %d", file, n, d, MaxCallDepth)
+		}
+	}
+}
+
 // playerEvents carry a player in event.who.
 var playerEvents = map[string]bool{"player.join": true, "player.leave": true, "zone.enter": true,
 	"zone.exit": true, "interact": true, "pane.button": true, "npc.near": true, "npc.far": true}
@@ -755,6 +843,14 @@ func (c *compiler) checkNames(label string, e *expr.Expr, ctx ctxInfo) {
 			}
 		case "timer":
 			bad = "use timer.left(name) or timer.running(name)"
+		case "arg":
+			switch {
+			case ctx.args == nil:
+				bad = "arg is only inside procs"
+			case !ctx.args[sub]:
+				bad = fmt.Sprintf("%q is not an argument of %s (args: %s)", sub, ctx.proc,
+					strings.Join(sortedKeys(ctx.args), ", "))
+			}
 		default:
 			if _, ok := c.p.varIndex[root]; !ok {
 				bad = fmt.Sprintf("%q is not a variable", root)

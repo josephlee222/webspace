@@ -618,6 +618,29 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "call"
+          ],
+          "description": "Runs a proc with arg.<name> set to these values (0.4.0).",
+          "properties": {
+            "call": {
+              "$ref": "#/$defs/name"
+            },
+            "args": {
+              "type": "object",
+              "maxProperties": 8,
+              "propertyNames": {
+                "$ref": "#/$defs/name"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/value"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
             "each_player"
           ],
           "properties": {
@@ -1104,6 +1127,38 @@
             "additionalProperties": {
               "$ref": "#/$defs/state"
             }
+          }
+        }
+      }
+    },
+    "procs": {
+      "type": "object",
+      "maxProperties": 64,
+      "description": "Named action lists a call runs with arguments (arg.<name>). No recursion; at most 4 deep.",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "do"
+        ],
+        "properties": {
+          "args": {
+            "type": "array",
+            "maxItems": 8,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/name"
+            }
+          },
+          "player": {
+            "type": "boolean",
+            "description": "Uses the current player: callable only where there is one."
+          },
+          "do": {
+            "$ref": "#/$defs/actions"
           }
         }
       }

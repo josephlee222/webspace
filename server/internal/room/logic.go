@@ -102,6 +102,7 @@ func (r *Room) openLogic(now time.Time) {
 	path, inst := r.space.Path, r.instance
 	status := "on"
 	opts := logic.Options{Log: func(msg string) {
+		r.mgr.logicErrors.Add(1)
 		r.mgr.log.Warn(msg, "space", path, "instance", inst)
 	}}
 	if reg := r.mgr.opt.Saved; reg != nil && p.HasSaved() {

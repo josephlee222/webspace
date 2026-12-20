@@ -121,7 +121,21 @@
       "column": [
         {
           "text": "This is {{data.owner}}'s field.",
-          "if": "data.other"
+          "if": "data.other_now"
+        },
+        {
+          "row": [
+            {
+              "icon": "timer",
+              "size": 20
+            },
+            {
+              "text": "Held for {{data.owner}}, who stepped away. Free in {{data.free_in}} unless they come back."
+            }
+          ],
+          "valign": "center",
+          "gap": "sm",
+          "if": "data.held"
         },
         {
           "text": "You farm field {{data.my_n}}. Fields belong to one farmer at a time.",
@@ -134,7 +148,7 @@
         {
           "column": [
             {
-              "text": "All {{data.fields}} fields are in use right now. Your crops are safe and keep growing while you wait."
+              "text": "All 6 fields are in use right now. Your crops are safe and keep growing while you wait."
             },
             {
               "row": [
@@ -147,13 +161,21 @@
                 }
               ],
               "valign": "center",
-              "gap": "sm"
+              "gap": "sm",
+              "if": "data.waiting"
             }
           ],
           "if": "data.all_taken"
         }
       ],
       "if": "data.look"
+    },
+    {
+      "button": "Tell me when one is free",
+      "name": "notify",
+      "align": "fill",
+      "pin": "bottom",
+      "if": "data.notify"
     }
   ]
 }

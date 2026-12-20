@@ -186,6 +186,11 @@ Owners can do both to moderators. Rooms keep their last 20 chat lines for
 reports. These go over HTTP with the room token, not the socket
 ([hosting.md](hosting.md#roles-and-reports)).
 
+A `Chat` from id 0 comes from the server itself (the admin page's
+**Message everyone**, and the "Restarting, back in a moment" notice when wsd
+stops). Id 0 is never a player; apps from 0.4.0 show these lines as
+**Server**, older apps as `#0`.
+
 ## Load test
 
 `tools/loadbot` joins a room with many headless bots that walk random paths

@@ -19,7 +19,10 @@ State (all checks run in the room, never in the app):
 
     claim, claim_names  field number -> farmer's player.id (-1 while they are
                         away) / name (this room)
-    away                player.key -> the field they left (timer `release`)
+    away                player.key -> the field they left (timer `release`;
+                        timer `held_tick` relabels its sign every 10 s:
+                        "Held for Ada, free in 2 min 40 s")
+    held_key            field number -> the away farmer's player.key
     crop, ready         plot number -> crop id / unix time it is ripe, for
                         claimed fields (copied from the farmer when painted)
     coins, in_basket    the HUD chips (player variables everyone sees)
@@ -81,14 +84,28 @@ def prompts() -> dict[str, str]:
 
 
 def sign_prompts() -> dict[str, str]:
-    return {"free": "Claim", "taken": "Look"}
+    return {"free": "Claim", "taken": "Look", "held": "Look"}
+
+
+# How often a held field's sign and open sheets count down.
+HELD_TICK_SECONDS = 10
 
 
 # --- fields -----------------------------------------------------------------
 
 def show_field() -> dict:
     """Shows (or refreshes) the field pane of the visitor who pressed."""
-    return {"show_pane": "field", "to": "player.id", "data": _field_data()}
+    return {"call": "show_field"}
+
+
+def _held_left(fi: str) -> str:
+    """Seconds until held field `fi` is free."""
+    return f"timer.left('release', get(held_key, text({fi}), '-'))"
+
+
+def _held_label(fi: str) -> str:
+    return (f"Held for {{{{get(claim_names, text({fi}), '')}}}}, free in "
+            f"{{{{time_text({_held_left(fi)})}}}}")
 
 
 def _field_data() -> dict:
@@ -101,14 +118,16 @@ def _field_data() -> dict:
         "my_n": "player.field + 1",
         "mine": mine,
         "look": f"not ({free} and player.field < 0) and not ({mine})",
-        "other": f"has(claim, {F}) and not ({mine}) and player.field >= 0",
         "owner": f"get(claim_names, {F}, '')",
+        "held": f"get(claim, {F}, 0) == -1",
+        "free_in": f"time_text({_held_left('player.at_field')})",
+        "waiting": "player.waiting",
+        "other_now": f"has(claim, {F}) and get(claim, {F}, 0) != -1 and not ({mine}) and player.field >= 0",
+        "notify": f"has(claim, {F}) and player.field < 0 and len(keys(claim)) >= {FIELDS} and not player.waiting",
         "all_taken": f"has(claim, {F}) and player.field < 0 and len(keys(claim)) >= {FIELDS}",
         "taken_free": f"has(claim, {F}) and player.field < 0 and len(keys(claim)) < {FIELDS}",
         "crops": "len(keys(player.my_crop)) > 0",
         "no_crops": "len(keys(player.my_crop)) == 0",
-        "owned": "player.owned",
-        "fields": FIELDS,
     }
     for s in range(PER):
         r = f"get(player.my_ready, '{s}', 0)"
@@ -124,10 +143,12 @@ def _paint(index: str) -> dict:
 
 
 def _release() -> list:
-    """Empties field `releasing` (its farmer left and did not come back)."""
-    fi = "releasing"
+    """Empties field arg.field (its farmer left and did not come back): the
+    proc release_field."""
+    fi = "arg.field"
     actions = [{"remove": "claim", "key": f"text({fi})"},
                {"remove": "claim_names", "key": f"text({fi})"},
+               {"remove": "held_key", "key": f"text({fi})"},
                {"set_item": "fields", "index": fi, "model": "'free'", "label": "Free field"}]
     for s in range(PER):
         i = f"{fi} * {PER} + {s}"
@@ -144,14 +165,31 @@ def _release() -> list:
     return actions
 
 
+def procs() -> dict:
+    """Steps several rules share (0.4.0 R.11)."""
+    return {
+        "show_field": {"player": True, "do": [{"show_pane": "field", "to": "player.id", "data": _field_data()}]},
+        "release_field": {"args": ["field"], "do": _release()},
+        "paint_field": {"args": ["field"], "do": [_paint(f"arg.field * {PER} + {s}") for s in range(PER)]},
+        # A held field's sign, and the sheets open on it, count down.
+        "show_held": {"args": ["field"], "do": [
+            {"set_item": "fields", "index": "arg.field", "model": "'held'", "label": _held_label("arg.field")},
+            {"each_player": [{"call": "show_field"}], "if": "player.at_field == arg.field and player.field != arg.field"},
+        ]},
+    }
+
+
 def _leave() -> list:
     """The farmer leaves: their field waits keep_field_seconds for them
     (at once without a key, which nobody could come back with)."""
     return [{"if": "player.key != ''",
              "then": [{"put": "away", "key": "player.key", "value": "player.field"},
                       {"put": "claim", "key": "text(player.field)", "value": -1},
-                      {"start_timer": "release", "key": "player.key", "seconds": "data.farm.keep_field_seconds"}],
-             "else": [{"set": "releasing", "to": "player.field"}, *_release()]},
+                      {"put": "held_key", "key": "text(player.field)", "value": "player.key"},
+                      {"start_timer": "release", "key": "player.key", "seconds": "data.farm.keep_field_seconds"},
+                      {"start_timer": "held_tick", "key": "player.key", "seconds": HELD_TICK_SECONDS},
+                      {"call": "show_held", "args": {"field": "player.field"}}],
+             "else": [{"call": "release_field", "args": {"field": "player.field"}}]},
             {"set_player": "field", "to": -1}]
 
 
@@ -160,6 +198,8 @@ def _come_back() -> list:
     fi = "get(away, player.key, -1)"
     return [{"if": "player.key != '' and has(away, player.key)", "then": [
         {"stop_timer": "release", "key": "player.key"},
+        {"stop_timer": "held_tick", "key": "player.key"},
+        {"remove": "held_key", "key": f"text({fi})"},
         {"set_player": "field", "to": fi},
         {"put": "claim", "key": f"text({fi})", "value": "player.id"},
         {"put": "claim_names", "key": f"text({fi})", "value": "player.name"},
@@ -175,7 +215,7 @@ def field_rules() -> list:
         {"set_player": "field", "to": "player.at_field"},
         {"set_player": "waiting", "to": "false"},
         {"set_item": "fields", "index": "player.at_field", "model": "'taken'", "label": "{{player.name}}'s field"},
-        *[_paint(f"player.at_field * {PER} + {s}") for s in range(PER)],
+        {"call": "paint_field", "args": {"field": "player.at_field"}},
         {"sound": "pop", "to": "player.id"},
         {"hide_pane": "field", "to": "player.id"},
         {"if": "len(keys(player.my_crop)) > 0",
@@ -189,21 +229,33 @@ def field_rules() -> list:
     return [
         {"when": "interact", "target": "fields", "do": [
             {"set_player": "at_field", "to": "event.index"},
-            {"if": f"has(claim, text(event.index)) and player.field < 0 and len(keys(claim)) >= {FIELDS}",
-             "then": [{"set_player": "waiting", "to": "true"}]},
             show_field()]},
+        # All fields in use: the visitor asks to hear when one is free.
+        {"when": "pane.button", "pane": "field", "button": "notify", "do": [
+            {"set_player": "waiting", "to": "true"},
+            {"toast": "You'll get a notice when a field is free", "to": "player.id"},
+            {"hide_pane": "field", "to": "player.id"},
+            {"set_player": "at_field", "to": -1}]},
         {"when": "pane.button", "pane": "field", "button": "claim", "do": [
             {"if": f"not has(claim, {F}) and player.field < 0",
              "then": claim,
              "else": [{"if": "player.field >= 0",
                        "then": [{"toast": "You already farm field {{player.field + 1}}", "to": "player.id"}],
                        "else": [{"toast": "Someone just claimed this field", "to": "player.id"}, show_field()]}]}]},
-        {"when": "pane.button", "pane": "field", "button": "close", "do": [{"hide_pane": "field", "to": "player.id"}]},
+        {"when": "pane.button", "pane": "field", "button": "close", "do": [
+            {"hide_pane": "field", "to": "player.id"},
+            {"set_player": "at_field", "to": -1}]},  # no more refreshes for a closed sheet
         {"when": "player.leave", "if": "player.field >= 0", "do": _leave()},
         {"when": "timer.done", "timer": "release", "do": [
             {"set": "releasing", "to": "get(away, event.key, -1)"},
             {"remove": "away", "key": "event.key"},
-            {"if": "releasing >= 0", "then": _release()}]},
+            {"stop_timer": "held_tick", "key": "event.key"},
+            {"if": "releasing >= 0", "then": [{"call": "release_field", "args": {"field": "releasing"}}]}]},
+        {"when": "timer.done", "timer": "held_tick", "do": [
+            {"set": "releasing", "to": "get(away, event.key, -1)"},
+            {"if": "releasing >= 0", "then": [
+                {"call": "show_held", "args": {"field": "releasing"}},
+                {"start_timer": "held_tick", "key": "event.key", "seconds": HELD_TICK_SECONDS}]}]},
     ]
 
 
@@ -341,14 +393,20 @@ def plot_rules() -> list:
     gc = "get(crop, event.key, '')"
     return [
         # Pressing a plot: on your own field, harvest a ripe crop at once,
-        # else look at it; anywhere else, see whose field it is.
+        # else look at it; on a free field, its sheet (claim it); on someone
+        # else's, a notice saying whose it is (0.4.0 R.12).
         {"when": "interact", "target": "plots", "do": [
             {"set_player": "at_plot", "to": "event.index"},
-            {"if": f"get(claim, text(floor(event.index / {PER})), -1) != player.id",
-             "then": [{"set_player": "at_field", "to": f"floor(event.index / {PER})"}, show_field()],
-             "else": [{"if": "contains(set_model('plots', event.index), '_ripe')",
-                       "then": _harvest(),
-                       "else": [show_plot()]}]}]},
+            {"set": "releasing", "to": f"floor(event.index / {PER})"},
+            {"if": "get(claim, text(releasing), -2) == -1",
+             "then": [{"toast": _held_label("releasing"), "to": "player.id"}],
+             "else": [{"if": "has(claim, text(releasing)) and get(claim, text(releasing), -1) != player.id",
+                       "then": [{"toast": "This is {{get(claim_names, text(releasing), '')}}'s field", "to": "player.id"}],
+                       "else": [{"if": "get(claim, text(releasing), -1) != player.id",
+                                 "then": [{"set_player": "at_field", "to": "releasing"}, show_field()],
+                                 "else": [{"if": "contains(set_model('plots', event.index), '_ripe')",
+                                           "then": _harvest(),
+                                           "else": [show_plot()]}]}]}]}]},
         {"when": "pane.button", "pane": "plot", "button": "buy", "do": [
             {"if": f"{MINE_PLOT} and {SLOT} == player.owned and player.owned < {PER} "
                    f"and player.coins >= {PRICE}",
@@ -522,7 +580,7 @@ def rules() -> dict:
         "format": "webspace-rules/1",
         "time_zone": "Asia/Singapore",
         "data": {"crops": "crops.json", "farm": "farm.json"},
-        "private": {"claim": {}, "claim_names": {}, "crop": {}, "ready": {}, "freed": 0, "away": {},
+        "private": {"claim": {}, "claim_names": {}, "crop": {}, "ready": {}, "freed": 0, "away": {}, "held_key": {},
                     "releasing": -1, "planted": 0},
         "player_vars": {"coins": START_COINS, "in_basket": 0},
         "private_player_vars": {"basket": dict(zero), "seeds": dict(zero), "last_bonus_day": -1, "owned": 0,
@@ -530,9 +588,10 @@ def rules() -> dict:
                                 "at_plot": 0, "mabel_view": "menu", "met_mabel": False, "earned": -1,
                                 "last_sale": 0},
         "keep_players_seconds": FARM["keep_field_seconds"],
-        "timers": ["grow", "board", "release", "day"],
+        "timers": ["grow", "board", "release", "day", "held_tick"],
         "saved": ["coins", "in_basket", "basket", "seeds", "last_bonus_day", "owned", "my_crop", "my_ready",
                   "earned"],
+        "procs": procs(),
         "rules": visit_rules() + field_rules() + plot_rules() + mabel_rules(),
     }
 
@@ -606,17 +665,23 @@ def field_pane() -> dict:
             {"text": "This is your field. It stays yours while you farm here, and for a few minutes after you "
                      "leave.", "if": "data.mine"},
             {"column": [
-                {"text": "This is {{data.owner}}'s field.", "if": "data.other"},
+                {"text": "This is {{data.owner}}'s field.", "if": "data.other_now"},
+                {"row": [{"icon": "timer", "size": 20},
+                         {"text": "Held for {{data.owner}}, who stepped away. Free in {{data.free_in}} unless they "
+                                  "come back."}], "valign": "center", "gap": "sm", "if": "data.held"},
                 {"text": "You farm field {{data.my_n}}. Fields belong to one farmer at a time.",
                  "if": "data.elsewhere"},
                 {"text": "This is {{data.owner}}'s field. Another field is still free.", "if": "data.taken_free"},
                 {"column": [
-                    {"text": "All {{data.fields}} fields are in use right now. Your crops are safe and keep "
+                    {"text": f"All {FIELDS} fields are in use right now. Your crops are safe and keep "
                              "growing while you wait."},
                     {"row": [{"icon": "timer", "size": 20},
-                             {"text": "You'll get a notice when a field is free."}], "valign": "center", "gap": "sm"},
+                             {"text": "You'll get a notice when a field is free."}], "valign": "center", "gap": "sm",
+                     "if": "data.waiting"},
                 ], "if": "data.all_taken"},
             ], "if": "data.look"},
+            {"button": "Tell me when one is free", "name": "notify", "align": "fill", "pin": "bottom",
+             "if": "data.notify"},
         ],
     }
 

@@ -1,5 +1,5 @@
 extends GutTest
-## Compatibility run, old app side (v0.2 M11.13, v0.3 M18.15, v0.3.1 M19.39;
+## Compatibility run, old app side (v0.2 M11.13, v0.3 M18.15, v0.3.1 M19.39, 0.4.0 R.9;
 ## docs/compatibility.md).
 ##
 ## `python tools/build.py compat` copies this file into a checkout of the
@@ -143,6 +143,14 @@ func test_room_with_new_visitors() -> void:
 	pa.send_chat("hello from an old app")
 	await _until(func() -> bool: return get_signal_emit_count(pb, "chat_received") > 0, 5.0)
 	assert_signal_emitted_with_parameters(pb, "chat_received", [pa.your_id, "Ada", "hello from an old app"])
+
+	# The admin page's Message everyone (0.4.0 R.9) reaches the old app as
+	# a chat line from id 0, which it shows as "#0".
+	var said := []
+	pb.chat_received.connect(func(id: int, _who: String, text: String) -> void: said.append([id, text]))
+	assert_eq(await _admin_post("broadcast", {"text": "Server note", "space": "/plaza"}), 200, "broadcast sent")
+	await _until(func() -> bool: return said.has([0, "Server note"]), 5.0)
+	assert_has(said, [0, "Server note"], "the server's line reaches the old app")
 
 	# Five seconds among the bots' presses.
 	var end := Time.get_ticks_msec() + 5000
@@ -301,6 +309,18 @@ func _open(address: String, start := Callable()) -> Dictionary:
 	if out.is_empty():
 		out.kind = "timeout"
 	return out
+
+
+## POSTs to the new wsd's admin API (open from this machine) and returns
+## the HTTP status.
+func _admin_post(what: String, body: Dictionary) -> int:
+	var req := HTTPRequest.new()
+	add_child_autofree(req)
+	var headers := PackedStringArray(["Content-Type: application/json", "X-WSD-Admin: 1"])
+	if req.request(_base + "/admin/api/" + what, headers, HTTPClient.METHOD_POST, JSON.stringify(body)) != OK:
+		return 0
+	var res: Array = await req.request_completed
+	return int(res[1])
 
 
 func _until(cond: Callable, seconds: float) -> void:

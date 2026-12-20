@@ -19,7 +19,7 @@ TABS = ["overview", "rooms", "people", "reports", "builds", "saved", "spaces", "
 SIZES = {"desktop": (1440, 900), "phone": (390, 844)}
 
 
-def run(base: str, out: Path, scenario: str, token: str) -> list[str]:
+def run(base: str, out: Path, scenario: str, token: str, source_zip: Path | None = None) -> list[str]:
     """Visits every tab of base/admin/ and returns the problems found."""
     from playwright.sync_api import sync_playwright
 
@@ -58,6 +58,8 @@ def run(base: str, out: Path, scenario: str, token: str) -> list[str]:
                     page.screenshot(path=str(out / f"{scenario}-{size}-{tab}.png"))
                 if scenario == "busy":
                     _busy_steps(page, base, out, where, size, problems)
+                if source_zip and size == "desktop":
+                    _creator_steps(page, base, out, where, source_zip, problems)
                 page.click("#rail-logout" if size == "desktop" else "#phone-more")
                 if size == "phone":
                     page.click("#menu-logout")
@@ -75,6 +77,41 @@ def _check_tab(page, tab: str, where: str, problems: list[str]) -> None:
     over = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
     if over > 1:
         problems.append(f"{where}: the {tab} tab scrolls sideways by {over} px")
+
+
+def _creator_steps(page, base: str, out: Path, where: str, source_zip: Path, problems: list[str]) -> None:
+    """[creator] on: make a space, upload a zipped source, build, publish,
+    and make an invite link with its QR code."""
+    page.goto(base + "/admin/#spaces")
+    page.wait_for_selector("#tab-spaces .creator:not([hidden])", timeout=10000)
+    page.click("#tab-spaces .creator button:has-text('New space')")
+    page.fill("#sheet-path", "/made-here")
+    page.fill("#sheet-name", "Made here")
+    page.click(".sheet button[type=submit]")
+    card = "#tab-spaces .creator .space-card:has-text('/made-here')"
+    page.wait_for_selector(card)
+    with page.expect_file_chooser() as chooser:
+        page.click(card + " button:has-text('Upload source')")
+    chooser.value.set_files(str(source_zip))
+    page.wait_for_selector(".sheet .build-report", timeout=90000)
+    page.screenshot(path=str(out / "creator-draft-report.png"))
+    if not page.locator(".sheet .build-report .good-text").count():
+        problems.append(f"{where}: the starter source did not build: {page.inner_text('.sheet .build-report')}")
+        page.keyboard.press("Escape")
+        return
+    page.click(".sheet button[type=submit]")  # Publish
+    page.wait_for_selector(card + " .good-text:has-text('Live: revision 1')", timeout=10000)
+    if page.request.get(base + "/made-here/space.json").status != 200:
+        problems.append(f"{where}: the published space is not served")
+    page.click("#tab-spaces .creator button:has-text('Make invite link')")
+    page.click(".sheet button[type=submit]")
+    page.wait_for_selector(".sheet .invite img.qr")
+    if "webspace://" not in page.input_value(".sheet .invite input"):
+        problems.append(f"{where}: the invite link is not a webspace:// link")
+    page.screenshot(path=str(out / "creator-invite.png"))
+    page.keyboard.press("Escape")
+    page.wait_for_selector(".sheet", state="detached")
+    page.screenshot(path=str(out / "creator-spaces.png"), full_page=True)
 
 
 def _busy_steps(page, base: str, out: Path, where: str, size: str, problems: list[str]) -> None:

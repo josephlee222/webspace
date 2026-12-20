@@ -54,6 +54,10 @@ type Options struct {
 	// Saved keeps the variables a space's rules save (v0.3 M14); nil: they
 	// last as long as the room.
 	Saved *saved.Registry
+	// Throwaway, when set, names spaces whose rooms save nothing (creator
+	// drafts, 0.4.0 M22-D): their saved variables start empty and last as
+	// long as the room.
+	Throwaway func(space string) bool
 	// Roles gives a key's wsd.toml role (v0.3 M15-C); nil: nobody has one.
 	// Roles granted on the admin page (Mod) add to it.
 	Roles func(key string) Role

@@ -309,3 +309,30 @@ func TestStoreDefaults(t *testing.T) {
 		t.Errorf("default store %+v", d.Store)
 	}
 }
+
+func TestCreatorDefaults(t *testing.T) {
+	file := writeConfig(t, "[creator]\nenabled = true\n[roles]\ncreator = [\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"]\n")
+	c, err := Load(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Creator{Enabled: true, Dir: filepath.Join(filepath.Dir(file), DefaultCreatorDir), Prefix: "/",
+		SpacesPerCreator: DefaultCreatorMax, SourceMB: DefaultCreatorMB, RevisionsKept: DefaultCreatorRevs,
+		BuildsPerHour: DefaultCreatorRate}
+	if c.Creator != want || len(c.Roles.Creator) != 1 {
+		t.Errorf("creator %+v, want %+v", c.Creator, want)
+	}
+	if c, _ = Load(writeConfig(t, "[creator]\nprefix = \"/make/\"\n")); c.Creator.Enabled || c.Creator.Prefix != "/make" {
+		t.Errorf("creator %+v", c.Creator)
+	}
+	for body, msg := range map[string]string{
+		"[creator]\nprefix = \"make\"\n":                              "creator.prefix",
+		"[creator]\nprefix = \"/admin\"\n":                            "reserved",
+		"[roles]\ncreator = [\"nope\"]\n":                             "roles.creator",
+		"[[space]]\npath = \"/x\"\ndir = \"x\"\nauth = \"editors\"\n": "creator drafts only",
+	} {
+		if _, err := Load(writeConfig(t, body)); err == nil || !strings.Contains(err.Error(), msg) {
+			t.Errorf("%q: %v, want %q", body, err, msg)
+		}
+	}
+}

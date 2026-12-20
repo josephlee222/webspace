@@ -144,7 +144,18 @@ CanvasMesh mesh_canvas(const VoxelCanvas& canvas, std::span<const std::array<flo
     }
     const int chunk = std::max(1, options.chunk);
     const float vs = options.voxel;
-    auto opaque = [&](int x, int y, int z) -> int { return canvas.at(x, y, z) != 0 ? 1 : 0; };
+    const bool kinds = options.group.size() >= 256;
+    const bool some = options.emit.size() >= 256;
+    auto opaque = [&](int x, int y, int z) -> int {
+        const uint8_t v = canvas.at(x, y, z);
+        return v != 0 && (!kinds || options.group[v] == 0) ? 1 : 0;
+    };
+    // Whether the face of colour v towards neighbour n is hidden.
+    auto covered = [&](uint8_t v, uint8_t n) {
+        if (n == 0) return false;
+        if (!kinds) return true;
+        return options.group[n] == 0 || options.group[n] == options.group[v];
+    };
     auto colour_of = [&](int c) -> std::array<float, 3> {
         if (palette.size() < 2) return {1.0f, 1.0f, 1.0f};
         return palette[std::min<size_t>(size_t(c), palette.size() - 1)];
@@ -174,8 +185,9 @@ CanvasMesh mesh_canvas(const VoxelCanvas& canvas, std::span<const std::array<flo
                         p[b_ax] = lo[b_ax] + b;
                         p[c_ax] = lo[c_ax] + c;
                         const uint8_t v = canvas.at(p[0], p[1], p[2]);
-                        if (v == 0 || canvas.at(p[0] + d[0], p[1] + d[1], p[2] + d[2]) != 0) continue;
-                        if (options.hide_bottom && axis == 1 && sign < 0 && p[1] == 0) continue;
+                        if (v == 0 || (some && options.emit[v] == 0)) continue;
+                        if (covered(v, canvas.at(p[0] + d[0], p[1] + d[1], p[2] + d[2]))) continue;
+                        if (options.hide_bottom && axis == 1 && sign < 0 && p[1] == options.bottom) continue;
                         auto occ = [&](int db, int dc) {
                             std::array<int, 3> q{p[0] + d[0], p[1] + d[1], p[2] + d[2]};
                             q[b_ax] += db;

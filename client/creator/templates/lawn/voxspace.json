@@ -1,0 +1,80 @@
+{
+  "format": "webspace-voxspace",
+  "version": 9,
+  "manifest": {
+    "title": "My space",
+    "description": "A lawn to build on",
+    "spawn": "start",
+    "environment": {
+      "gravity": -9.81,
+      "sky_colors": {
+        "top": "#7fb2e8",
+        "horizon": "#dcecf7",
+        "ground": "#8a9a7a"
+      },
+      "sun": {
+        "yaw": 35,
+        "elevation": 55,
+        "color": "#fff4e0",
+        "energy": 1.2
+      },
+      "ambient": {
+        "color": "#e8f0ff",
+        "energy": 0.6
+      },
+      "edges": "crisp",
+      "skybox": {
+        "preset": "pastel",
+        "horizon": "hills"
+      }
+    }
+  },
+  "budget": {
+    "triangles": 60000
+  },
+  "layers": [
+    {
+      "name": "ground",
+      "file": "voxels/ground.vox",
+      "voxel": 0.25,
+      "bounds": {
+        "lo": [-17.0, -0.25, -17.0],
+        "hi": [17.0, 1.0, 17.0]
+      },
+      "collide": "auto"
+    },
+    {
+      "name": "details",
+      "file": "voxels/details.vox",
+      "voxel": 0.125,
+      "bounds": {
+        "lo": [-16.0, 0.0, -16.0],
+        "hi": [16.0, 0.5, 16.0]
+      },
+      "collide": "auto"
+    }
+  ],
+  "colliders": [],
+  "spawns": [
+    {
+      "name": "start",
+      "title": "Start",
+      "position": [0.0, 0.0, 14.0]
+    }
+  ],
+  "portals": [],
+  "views": [
+    {
+      "name": "start",
+      "eye": [0.0, 1.7, 14.0],
+      "target": [0.0, 1.2, 0.0],
+      "fov": 60.0
+    },
+    {
+      "name": "overview",
+      "eye": [15.0, 13.0, 15.0],
+      "target": [0.0, 0.0, 0.0],
+      "fov": 55.0
+    }
+  ]
+}

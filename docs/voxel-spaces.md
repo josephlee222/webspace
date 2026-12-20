@@ -170,6 +170,7 @@ wsd build --out /srv/spaces/garden spaces/garden   # build into another folder, 
 Both copies must stay equal, so a change to the kit's build (`voxmesh.py`, `spacegen.py`'s writer, `neon.py`, `lights.py`, `navgen.py`, `voxiso.py`, `voxspace.py`, `pieces.py`) changes `voxbuild` in the same pull request:
 
 - `python tools/build.py parity` builds every sample with the kit and with wsd and compares every file (CI runs it on x64 and arm64). It also refuses fused multiply-adds in the Go code: in Go, a product that is then added must be rounded first (`float64(a*b) + c`), as Python does, or arm64 rounds once where Python rounds twice. Go also works out constant expressions exactly (`1 - 2*0.06`), where Python rounds each step: compute such values from variables.
+- `python3 tools/gltfgen/voxedit_fixtures.py` rewrites the app editor's fixtures (a source past the `.vox` model limit, voxspace.json formatting, colliders) and `python3 tools/gltfgen/templates.py` the editor's start templates ([creating.md](creating.md)); `build.py test py` fails when either is stale.
 - `python3 tools/gltfgen/parity_fixtures.py` rewrites the small fixtures the Go tests read (Python's float and JSON formatting, its colour table and check messages, and three tricky sources with everything the kit builds from them); `build.py test py` fails when they are stale.
 - Numbers keep Python's kinds: a whole number in `voxspace.json` stays whole in the file the kit writes (`server/internal/pyjson`).
 

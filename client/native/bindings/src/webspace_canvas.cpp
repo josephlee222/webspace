@@ -91,6 +91,10 @@ Vector3i origin_of(const core::VoxelCanvas& c, int64_t id) {
 
 }  // namespace
 
+Array canvas_mesh_arrays(const core::CanvasMesh& m) {
+    return arrays_of(m);
+}
+
 void WebspaceCanvas::_bind_methods() {
     using C = WebspaceCanvas;
     godot::ClassDB::bind_method(D_METHOD("resize", "size"), &C::resize);

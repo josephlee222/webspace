@@ -107,6 +107,16 @@ struct CanvasMeshOptions {
     int chunk = kCanvasBlock;
     // Faces looking down out of the bottom layer are never seen.
     bool hide_bottom = true;
+    // The cell row whose downward faces hide_bottom drops (the editor's
+    // padded bricks put a layer's floor above row 0).
+    int bottom = 0;
+    // Materials (the editor's layers; empty spans = every colour opaque, as
+    // canvases are). group[c]: 0 opaque (hides any neighbour's face and
+    // shades corners), otherwise a see-through kind (water) that hides only
+    // faces of its own kind. emit[c] != 0: colour c gets faces in this mesh.
+    // Both hold 256 entries when given.
+    std::span<const uint8_t> group;
+    std::span<const uint8_t> emit;
 };
 
 // The visible faces of a region, merged. palette[i] is colour i's linear
@@ -150,7 +160,9 @@ struct VoxWorld {
     std::array<std::array<uint8_t, 4>, 256> palette{};
 };
 
-bool read_vox(std::span<const uint8_t> data, VoxWorld& out, std::string* error = nullptr);
+// allow_empty: a file with no models (an empty layer the kit saved) reads
+// as no cells and its palette instead of an error.
+bool read_vox(std::span<const uint8_t> data, VoxWorld& out, std::string* error = nullptr, bool allow_empty = false);
 
 // A .vox as canvas cells: x stays, the file's z is the canvas's y (up) and
 // the file's y runs along the canvas's -z. False when it is larger than

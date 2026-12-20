@@ -34,17 +34,17 @@ func TestProcsRunWithArgs(t *testing.T) {
 
 func TestProcProblems(t *testing.T) {
 	cases := map[string]string{
-		`"procs": {"a": {"do": [{"call": "a"}]}}`: `procs call themselves: a -> a`,
+		`"procs": {"a": {"do": [{"call": "a"}]}}`:                               `procs call themselves: a -> a`,
 		`"procs": {"a": {"do": [{"call": "b"}]}, "b": {"do": [{"call": "a"}]}}`: `procs call themselves`,
 		`"procs": {"a": {"do": [{"call": "b"}]}, "b": {"do": [{"call": "c"}]}, "c": {"do": [{"call": "d"}]},
 		  "d": {"do": [{"call": "e"}]}, "e": {"do": [{"chat": "hi"}]}}`: `procs.a calls procs 5 deep, more than 4`,
-		`"vars": {"x": 0}, "procs": {"a": {"args": ["n"], "do": [{"set": "x", "to": "arg.m"}]}}`: `"m" is not an argument of a`,
+		`"vars": {"x": 0}, "procs": {"a": {"args": ["n"], "do": [{"set": "x", "to": "arg.m"}]}}`:   `"m" is not an argument of a`,
 		`"vars": {"x": 0}, "rules": [{"when": "room.start", "do": [{"set": "x", "to": "arg.n"}]}]`: `arg is only inside procs`,
 		`"procs": {"a": {"args": ["n"], "do": [{"chat": "hi"}]}},
 		  "rules": [{"when": "room.start", "do": [{"call": "a", "args": {"z": 1}}]}]`: `a takes no argument "z"`,
 		`"procs": {"a": {"player": true, "do": [{"chat": "hi"}]}},
 		  "rules": [{"when": "room.start", "do": [{"call": "a"}]}]`: `uses the current player and there is none here`,
-		`"rules": [{"when": "room.start", "do": [{"call": "nope"}]}]`: `call "nope" is not a proc in procs`,
+		`"rules": [{"when": "room.start", "do": [{"call": "nope"}]}]`:            `call "nope" is not a proc in procs`,
 		`"player_vars": {"c": 0}, "procs": {"a": {"do": [{"add_player": "c"}]}}`: `has no player here`,
 	}
 	for body, want := range cases {

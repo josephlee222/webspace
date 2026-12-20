@@ -34,7 +34,6 @@ var Prefix = config.Reserved[2]
 // CSRFHeader must be present on every POST.
 const CSRFHeader = "X-WSD-Admin"
 
-
 //go:embed web
 var webFS embed.FS
 
@@ -63,7 +62,7 @@ type Config struct {
 	// all) and returns how many got it (room.Manager.Broadcast).
 	Broadcast func(space, text string) int
 	// Stats adds the room side of GET /admin/api/stats; nil: zeros.
-	Stats StatsSource
+	Stats   StatsSource
 	Version string
 	Rooms   Rooms
 	Spaces  func() []config.Space

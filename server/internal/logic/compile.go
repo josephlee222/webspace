@@ -68,7 +68,7 @@ type Program struct {
 	zones      []zoneDef
 	emits      map[string]bool // custom events some rule listens for
 	procs      map[string]*proc
-	nav        *nav.Graph      // nil: NPCs walk straight
+	nav        *nav.Graph // nil: NPCs walk straight
 }
 
 type varDef struct {

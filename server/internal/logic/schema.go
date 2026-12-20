@@ -35,15 +35,15 @@ const (
 // Hard limits (docs/logic.md). Going over a load-time limit refuses the
 // file; going over a run-time limit pauses that room's logic.
 const (
-	MaxFileBytes     = 256 << 10 // logic.json, rules.json and each data file
-	MaxRules         = 500
-	MaxActionsARule  = 32   // counted with nested actions
-	MaxActionsATick  = 1000 // per room per tick
-	MaxEmitDepth     = 8
+	MaxFileBytes    = 256 << 10 // logic.json, rules.json and each data file
+	MaxRules        = 500
+	MaxActionsARule = 32   // counted with nested actions
+	MaxActionsATick = 1000 // per room per tick
+	MaxEmitDepth    = 8
 	// Procs (0.4.0 R.11): named action lists a call runs with arguments.
-	MaxProcs     = 64
-	MaxProcArgs  = 8
-	MaxCallDepth = 4 // procs calling procs, counted from the first call
+	MaxProcs         = 64
+	MaxProcArgs      = 8
+	MaxCallDepth     = 4 // procs calling procs, counted from the first call
 	MaxTimers        = 64
 	MaxKeyedTimers   = 1024 // running keyed timers of a room, all names
 	MinTimerSeconds  = 0.1

@@ -1,0 +1,165 @@
+{
+  "format": "webspace-pane/1",
+  "title": "{{data.title}}",
+  "gap": "md",
+  "blocks": [
+    {
+      "column": [
+        {
+          "text": "This bench is free. Build one of Rivet's blueprints for stars, or your own free build, which is saved with you."
+        },
+        {
+          "text": "It stays yours while you're in the yard, and for a few minutes after you leave."
+        }
+      ],
+      "if": "data.can_claim"
+    },
+    {
+      "row": [
+        {
+          "button": "A blueprint",
+          "name": "blueprint",
+          "style": "accent"
+        },
+        {
+          "button": "My free build",
+          "name": "free",
+          "style": "plain"
+        }
+      ],
+      "pin": "bottom",
+      "if": "data.can_claim"
+    },
+    {
+      "text": "You have bench {{data.my_n}}. Leave it first to take this one.",
+      "if": "data.elsewhere"
+    },
+    {
+      "text": "This is {{data.owner}}'s bench.",
+      "if": "data.other"
+    },
+    {
+      "row": [
+        {
+          "icon": "timer",
+          "size": 20
+        },
+        {
+          "text": "Held for {{data.owner}}, who stepped away. It frees up in a few minutes unless they come back."
+        }
+      ],
+      "valign": "center",
+      "gap": "sm",
+      "if": "data.held"
+    },
+    {
+      "button": "Clear this build",
+      "name": "moderate",
+      "style": "warning",
+      "if": "data.moderate"
+    },
+    {
+      "column": [
+        {
+          "row": [
+            {
+              "heading": "{{data.bp_name}}"
+            },
+            {
+              "badge": "{{data.match}}",
+              "align": "end"
+            }
+          ],
+          "valign": "center"
+        },
+        {
+          "progress": "data.match_n"
+        },
+        {
+          "text": "Time {{data.elapsed}} · par {{data.par}}. 100 % finishes it; **Done** counts from 90 %."
+        },
+        {
+          "row": [
+            {
+              "button": "Blueprints",
+              "name": "blueprint",
+              "style": "plain"
+            },
+            {
+              "button": "Free build",
+              "name": "free",
+              "style": "plain"
+            },
+            {
+              "button": "Leave bench",
+              "name": "leave",
+              "style": "warning"
+            }
+          ],
+          "gap": "sm"
+        }
+      ],
+      "if": "data.on_bp"
+    },
+    {
+      "row": [
+        {
+          "button": "Done",
+          "name": "done",
+          "style": "accent",
+          "enabled": "data.can_done"
+        },
+        {
+          "button": "Start again",
+          "name": "restart",
+          "style": "plain"
+        }
+      ],
+      "gap": "sm",
+      "pin": "bottom",
+      "if": "data.on_bp"
+    },
+    {
+      "column": [
+        {
+          "heading": "Your free build"
+        },
+        {
+          "text": "Build anything you like. It's saved with you every little while and when you leave, and comes back on any bench."
+        },
+        {
+          "button": "Save now",
+          "name": "save",
+          "style": "plain"
+        }
+      ],
+      "if": "data.on_free"
+    },
+    {
+      "text": "Your bench. Pick what to build next.",
+      "if": "data.idle"
+    },
+    {
+      "row": [
+        {
+          "button": "Blueprints",
+          "name": "blueprint",
+          "style": "plain"
+        },
+        {
+          "button": "Free build",
+          "name": "free",
+          "style": "plain"
+        },
+        {
+          "button": "Leave bench",
+          "name": "leave",
+          "style": "warning"
+        }
+      ],
+      "gap": "sm",
+      "pin": "bottom",
+      "if": "data.menu"
+    }
+  ]
+}

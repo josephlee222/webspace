@@ -149,9 +149,20 @@ def png_rgba(img: np.ndarray) -> bytes:
 
 def thumbnail(data: bytes, colours=None, size: int = THUMB_SIZE, turn: int = 0) -> bytes:
     """A .vox file's isometric picture as a PNG. `colours` replaces the
-    file's palette (a canvas palette, "#rrggbb" for colours 1, 2, ...)."""
+    file's palette (a canvas palette, "#rrggbb" for colours 1, 2, ...).
+    The picture fits the blocks, not the file's box: a blueprint drawn on a
+    whole bench floor (an empty margin round it) still fills the picture."""
     cells, pal = vox_cells(data)
-    return png_rgba(render(cells, colours or pal, size, turn=turn))
+    return png_rgba(render(crop(cells), colours or pal, size, turn=turn))
+
+
+def crop(cells: np.ndarray) -> np.ndarray:
+    """cells cut to the box round their blocks (unchanged when empty)."""
+    filled = np.argwhere(cells != 0)
+    if len(filled) == 0:
+        return cells
+    lo, hi = filled.min(axis=0), filled.max(axis=0) + 1
+    return cells[lo[0]:hi[0], lo[1]:hi[1], lo[2]:hi[2]]
 
 
 def thumbnails(folder: Path, size: int = THUMB_SIZE, check: bool = False) -> list[str]:

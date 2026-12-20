@@ -78,3 +78,37 @@ func TestPlayerBuilds(t *testing.T) {
 		}
 	}
 }
+
+// With the space's logic.json read, a build step skips a canvas out of
+// reach (the room would refuse it, and refusals are strikes) and "*" picks
+// one within reach; boxes turn with the canvas's yaw as the server's do.
+func TestPlayerBuildsWithinReach(t *testing.T) {
+	boxes, err := canvasBoxes([]byte(`{"canvases": {
+		"near": {"at": [0, 0, 0], "size": [16, 16, 16], "voxel": 0.25, "palette": "p"},
+		"far": {"at": [40, 0, 0], "size": [16, 16, 16], "voxel": 0.25, "palette": "p", "range": 2},
+		"turned": {"at": [10, 0.5, 10], "size": [8, 4, 16], "voxel": 0.25, "yaw": 180, "palette": "p"}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b := boxes["turned"]; b.lo != [3]float64{8, 0.5, 6} || b.hi != [3]float64{10, 1.5, 10} || b.reach != 4 {
+		t.Errorf("turned box %+v", b)
+	}
+	if !boxes["far"].within([3]float64{38.5, 0, 2}) || boxes["far"].within([3]float64{37.5, 0, 2}) {
+		t.Errorf("far reach %+v", boxes["far"])
+	}
+	s := script(t, `{"format": "webspace-bots/1", "steps": [{"build": "*", "blocks": 4, "per_second": 40}]}`)
+	s.boxes = boxes
+	p := newPlayer(s)
+	p.readPanes(protogo.LogicState{Full: true, Canvases: []protogo.LogicCanvas{
+		{Name: "near", Size: [3]uint8{16, 16, 16}, CanBuild: true},
+		{Name: "far", Size: [3]uint8{16, 16, 16}, CanBuild: true, Mine: true}}})
+	if name, _, ok := p.buildTarget("*", [3]float64{2, 0, 6}); !ok || name != "near" {
+		t.Errorf("from by near: %q %v, want near (far is out of reach, though its own)", name, ok)
+	}
+	if _, _, ok := p.buildTarget("far", [3]float64{2, 0, 6}); ok {
+		t.Error("built on far from 36 m away")
+	}
+	if name, _, ok := p.buildTarget("*", [3]float64{39, 0, 2}); !ok || name != "far" {
+		t.Errorf("by far: %q %v", name, ok)
+	}
+}

@@ -1,0 +1,3003 @@
+{
+  "format": "webspace-rules/1",
+  "time_zone": "Asia/Singapore",
+  "data": {
+    "yard": "yard.json",
+    "bp": "blueprints.json",
+    "themes": "themes.json"
+  },
+  "vars": {
+    "entrants": {},
+    "theme": "",
+    "round_n": 0,
+    "vote_now": 0,
+    "results": [],
+    "rounds": 0,
+    "p_idle": true,
+    "p_lobby": false,
+    "p_building": false,
+    "p_voting": false,
+    "p_results": false
+  },
+  "private": {
+    "claim": {},
+    "claim_names": {},
+    "away": {},
+    "held_key": {},
+    "releasing": -1,
+    "builder_ids": {},
+    "builder_keys": {},
+    "builder_names": {},
+    "assign_n": 0,
+    "vote_order": [],
+    "vote_at": 0,
+    "voting_build": -1,
+    "vote_sum": {},
+    "vote_n": {},
+    "voted": {},
+    "vote_key": "",
+    "avg": {},
+    "places": {},
+    "winner": -1,
+    "theme_deck": [],
+    "hall_labels": [
+      "Castle, by Rivet",
+      "Lighthouse, by Rivet",
+      "Robot, by Rivet"
+    ],
+    "led": false,
+    "lead_bench": 0
+  },
+  "player_vars": {
+    "stars": 0,
+    "wins": 0,
+    "match": "",
+    "on_bp": false
+  },
+  "private_player_vars": {
+    "bench": -1,
+    "at_bench": -1,
+    "mode": "",
+    "bp": "",
+    "started": 0,
+    "match_n": 0,
+    "was_n": 0,
+    "my_stars": {},
+    "best": {},
+    "played": 0,
+    "saved_at": 0,
+    "got": 0,
+    "new_best": false,
+    "last_time": 0,
+    "my_ring": -1,
+    "in_round": false,
+    "in_arena": false,
+    "vote_mine": 0,
+    "rivet_view": "menu",
+    "met_rivet": false
+  },
+  "keep_players_seconds": 180,
+  "timers": [
+    "release",
+    "lobby",
+    "building",
+    "vote",
+    "results",
+    "board",
+    "rivet_home"
+  ],
+  "saved": [
+    "stars",
+    "wins",
+    "played",
+    "my_stars",
+    "best",
+    "met_rivet",
+    "theme_deck",
+    "hall_labels",
+    "rounds",
+    "hall1",
+    "hall2",
+    "hall3",
+    "hall4",
+    "hall5",
+    "hall6",
+    "hall7",
+    "hall8"
+  ],
+  "procs": {
+    "show_bench": {
+      "player": true,
+      "do": [
+        {
+          "show_pane": "bench",
+          "to": "player.id",
+          "data": {
+            "title": "'Bench ' + text(player.at_bench + 1)",
+            "can_claim": "not has(claim, text(player.at_bench)) and player.bench < 0",
+            "elsewhere": "not has(claim, text(player.at_bench)) and player.bench >= 0",
+            "my_n": "player.bench + 1",
+            "mine": "get(claim, text(player.at_bench), -2) == player.id",
+            "other": "has(claim, text(player.at_bench)) and get(claim, text(player.at_bench), 0) != -1 and not (get(claim, text(player.at_bench), -2) == player.id)",
+            "held": "get(claim, text(player.at_bench), 0) == -1",
+            "owner": "get(claim_names, text(player.at_bench), '')",
+            "on_bp": "get(claim, text(player.at_bench), -2) == player.id and player.mode == 'blueprint'",
+            "menu": "get(claim, text(player.at_bench), -2) == player.id and player.mode != 'blueprint'",
+            "on_free": "get(claim, text(player.at_bench), -2) == player.id and player.mode == 'free'",
+            "idle": "get(claim, text(player.at_bench), -2) == player.id and player.mode == ''",
+            "bp_name": "get(data.bp.by_id, player.bp, data.bp.by_id.crate).name",
+            "match": "player.match",
+            "match_n": "player.match_n / 100",
+            "can_done": "player.mode == 'blueprint' and player.match_n >= 90",
+            "elapsed": "time_text(max(0, now() - player.started))",
+            "par": "time_text(get(data.bp.by_id, player.bp, data.bp.by_id.crate).par)",
+            "has_free": "canvas_slot('free:' + player.key) != null",
+            "moderate": "player.role != 'none' and has(claim, text(player.at_bench)) and not (get(claim, text(player.at_bench), -2) == player.id)"
+          }
+        }
+      ]
+    },
+    "show_picker": {
+      "player": true,
+      "do": [
+        {
+          "show_pane": "blueprints",
+          "to": "player.id",
+          "data": {
+            "stars": "player.stars",
+            "has_bench": "player.bench >= 0",
+            "no_bench": "player.bench < 0",
+            "open1": "player.stars >= data.bp.tiers[1].stars",
+            "open2": "player.stars >= data.bp.tiers[2].stars",
+            "need1": "data.bp.tiers[1].stars",
+            "need2": "data.bp.tiers[2].stars",
+            "s0": "['☆☆☆', '★☆☆', '★★☆', '★★★'][get(player.my_stars, 'crate', 0)]",
+            "s1": "['☆☆☆', '★☆☆', '★★☆', '★★★'][get(player.my_stars, 'mushroom', 0)]",
+            "s2": "['☆☆☆', '★☆☆', '★★☆', '★★★'][get(player.my_stars, 'tree', 0)]",
+            "s3": "['☆☆☆', '★☆☆', '★★☆', '★★★'][get(player.my_stars, 'duck', 0)]",
+            "s4": "['☆☆☆', '★☆☆', '★★☆', '★★★'][get(player.my_stars, 'boat', 0)]",
+            "s5": "['☆☆☆', '★☆☆', '★★☆', '★★★'][get(player.my_stars, 'rocket', 0)]",
+            "s6": "['☆☆☆', '★☆☆', '★★☆', '★★★'][get(player.my_stars, 'windmill', 0)]",
+            "s7": "['☆☆☆', '★☆☆', '★★☆', '★★★'][get(player.my_stars, 'house', 0)]",
+            "s8": "['☆☆☆', '★☆☆', '★★☆', '★★★'][get(player.my_stars, 'lighthouse', 0)]",
+            "s9": "['☆☆☆', '★☆☆', '★★☆', '★★★'][get(player.my_stars, 'robot', 0)]",
+            "s10": "['☆☆☆', '★☆☆', '★★☆', '★★★'][get(player.my_stars, 'balloon', 0)]",
+            "s11": "['☆☆☆', '★☆☆', '★★☆', '★★★'][get(player.my_stars, 'castle', 0)]"
+          }
+        }
+      ]
+    },
+    "finish": {
+      "player": true,
+      "do": [
+        {
+          "set_player": "got",
+          "to": 1
+        },
+        {
+          "if": "player.match_n >= 100",
+          "then": [
+            {
+              "set_player": "got",
+              "to": 2
+            },
+            {
+              "if": "now() - player.started <= data.bp.by_id[player.bp].par",
+              "then": [
+                {
+                  "set_player": "got",
+                  "to": 3
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "set_player": "new_best",
+          "to": "player.match_n >= 100 and (get(player.best, player.bp, 0) == 0 or now() - player.started < get(player.best, player.bp, 0))"
+        },
+        {
+          "if": "player.new_best",
+          "then": [
+            {
+              "put_player": "best",
+              "key": "player.bp",
+              "value": "round(now() - player.started)"
+            }
+          ]
+        },
+        {
+          "if": "player.got > get(player.my_stars, player.bp, 0)",
+          "then": [
+            {
+              "add_player": "stars",
+              "by": "player.got - get(player.my_stars, player.bp, 0)"
+            },
+            {
+              "put_player": "my_stars",
+              "key": "player.bp",
+              "value": "player.got"
+            }
+          ]
+        },
+        {
+          "set_player": "last_time",
+          "to": "round(now() - player.started)"
+        },
+        {
+          "set_player": "on_bp",
+          "to": false
+        },
+        {
+          "set_player": "match",
+          "to": "''"
+        },
+        {
+          "set_player": "match_n",
+          "to": 0
+        },
+        {
+          "canvas_ghost": "bench{{player.bench + 1}}",
+          "blueprint": "''"
+        },
+        {
+          "set_player": "mode",
+          "to": "''"
+        },
+        {
+          "sound": "chime",
+          "to": "player.id"
+        },
+        {
+          "hide_pane": "bench",
+          "to": "player.id"
+        },
+        {
+          "show_pane": "finished",
+          "to": "player.id",
+          "data": {
+            "title": "data.bp.by_id[player.bp].name",
+            "stars": "['☆☆☆', '★☆☆', '★★☆', '★★★'][player.got]",
+            "time": "time_text(player.last_time)",
+            "par": "time_text(data.bp.by_id[player.bp].par)",
+            "best": "time_text(get(player.best, player.bp, 0))",
+            "has_best": "get(player.best, player.bp, 0) > 0",
+            "new_best": "player.new_best",
+            "perfect": "player.got == 3",
+            "full": "player.got == 2",
+            "close": "player.got == 1",
+            "next": "data.bp.by_id[data.bp.by_id[player.bp].next].name",
+            "next_open": "player.stars >= data.bp.tiers[data.bp.by_id[data.bp.by_id[player.bp].next].tier].stars",
+            "total": "player.stars"
+          }
+        },
+        {
+          "if": "player.got == 3",
+          "then": [
+            {
+              "toast": "★★★ {{data.bp.by_id[player.bp].name}} in {{time_text(player.last_time)}}, within par!",
+              "to": "player.id"
+            }
+          ],
+          "else": [
+            {
+              "toast": "{{['☆☆☆', '★☆☆', '★★☆', '★★★'][player.got]}} {{data.bp.by_id[player.bp].name}} done in {{time_text(player.last_time)}}",
+              "to": "player.id"
+            }
+          ]
+        }
+      ]
+    },
+    "claim": {
+      "player": true,
+      "do": [
+        {
+          "put": "claim",
+          "key": "text(player.at_bench)",
+          "value": "player.id"
+        },
+        {
+          "put": "claim_names",
+          "key": "text(player.at_bench)",
+          "value": "player.name"
+        },
+        {
+          "set_player": "bench",
+          "to": "player.at_bench"
+        },
+        {
+          "set_item": "signs",
+          "index": "player.at_bench",
+          "model": "'taken'",
+          "label": "{{player.name}}'s bench"
+        },
+        {
+          "canvas_allow": "bench{{player.at_bench + 1}}",
+          "who": "[player.id]"
+        },
+        {
+          "canvas_owner": "bench{{player.at_bench + 1}}",
+          "who": "player.id"
+        },
+        {
+          "canvas_label": "bench{{player.at_bench + 1}}",
+          "text": "{{player.name}}'s bench"
+        },
+        {
+          "canvas_clear": "bench{{player.at_bench + 1}}"
+        },
+        {
+          "set_player": "mode",
+          "to": "''"
+        }
+      ]
+    },
+    "start_free": {
+      "player": true,
+      "do": [
+        {
+          "if": "player.mode == 'free' and player.bench >= 0",
+          "then": [
+            {
+              "canvas_store": "bench{{player.bench + 1}}",
+              "slot": "'free:' + player.key",
+              "player": true
+            },
+            {
+              "set_player": "saved_at",
+              "to": "now()"
+            }
+          ]
+        },
+        {
+          "set_player": "on_bp",
+          "to": false
+        },
+        {
+          "set_player": "match",
+          "to": "''"
+        },
+        {
+          "set_player": "match_n",
+          "to": 0
+        },
+        {
+          "canvas_ghost": "bench{{player.bench + 1}}",
+          "blueprint": "''"
+        },
+        {
+          "canvas_clear": "bench{{player.bench + 1}}"
+        },
+        {
+          "canvas_load": "bench{{player.bench + 1}}",
+          "slot": "'free:' + player.key"
+        },
+        {
+          "set_player": "mode",
+          "to": "'free'"
+        },
+        {
+          "set_player": "saved_at",
+          "to": "now()"
+        },
+        {
+          "hide_pane": "bench",
+          "to": "player.id"
+        },
+        {
+          "if": "canvas_slot('free:' + player.key) != null",
+          "then": [
+            {
+              "toast": "Your free build is back on bench {{player.bench + 1}}",
+              "to": "player.id"
+            }
+          ],
+          "else": [
+            {
+              "toast": "Bench {{player.bench + 1}} is yours: build anything, it's saved with you",
+              "to": "player.id"
+            }
+          ]
+        }
+      ]
+    },
+    "start_blueprint": {
+      "args": [
+        "id"
+      ],
+      "player": true,
+      "do": [
+        {
+          "if": "player.mode == 'free' and player.bench >= 0",
+          "then": [
+            {
+              "canvas_store": "bench{{player.bench + 1}}",
+              "slot": "'free:' + player.key",
+              "player": true
+            },
+            {
+              "set_player": "saved_at",
+              "to": "now()"
+            }
+          ]
+        },
+        {
+          "set_player": "bp",
+          "to": "arg.id"
+        },
+        {
+          "set_player": "mode",
+          "to": "'blueprint'"
+        },
+        {
+          "set_player": "started",
+          "to": "now()"
+        },
+        {
+          "set_player": "on_bp",
+          "to": true
+        },
+        {
+          "set_player": "match",
+          "to": "'0%'"
+        },
+        {
+          "set_player": "match_n",
+          "to": 0
+        },
+        {
+          "canvas_clear": "bench{{player.bench + 1}}"
+        },
+        {
+          "canvas_ghost": "bench{{player.bench + 1}}",
+          "blueprint": "data.bp.by_id[player.bp].file"
+        },
+        {
+          "hide_pane": "blueprints",
+          "to": "player.id"
+        },
+        {
+          "hide_pane": "bench",
+          "to": "player.id"
+        },
+        {
+          "hide_pane": "finished",
+          "to": "player.id"
+        },
+        {
+          "toast": "Copy the {{data.bp.by_id[player.bp].name}}: fill the blue outline. Par {{time_text(data.bp.by_id[player.bp].par)}}",
+          "to": "player.id"
+        }
+      ]
+    },
+    "release_bench": {
+      "args": [
+        "bench"
+      ],
+      "do": [
+        {
+          "remove": "claim",
+          "key": "text(arg.bench)"
+        },
+        {
+          "remove": "claim_names",
+          "key": "text(arg.bench)"
+        },
+        {
+          "remove": "held_key",
+          "key": "text(arg.bench)"
+        },
+        {
+          "set_item": "signs",
+          "index": "arg.bench",
+          "model": "'free'",
+          "label": "Free bench"
+        },
+        {
+          "canvas_allow": "bench{{arg.bench + 1}}",
+          "who": "'nobody'"
+        },
+        {
+          "canvas_owner": "bench{{arg.bench + 1}}"
+        },
+        {
+          "canvas_label": "bench{{arg.bench + 1}}",
+          "text": ""
+        },
+        {
+          "canvas_ghost": "bench{{arg.bench + 1}}",
+          "blueprint": "''"
+        },
+        {
+          "canvas_clear": "bench{{arg.bench + 1}}"
+        }
+      ]
+    },
+    "lobby_check": {
+      "do": [
+        {
+          "if": "p_lobby and len(keys(entrants)) < data.yard.min_builders",
+          "then": [
+            {
+              "stop_timer": "lobby"
+            },
+            {
+              "toast": "The build-off needs another builder: it waits on the board"
+            },
+            {
+              "goto": "idle",
+              "machine": "off"
+            }
+          ]
+        }
+      ]
+    },
+    "teleport_ring": {
+      "player": true,
+      "do": [
+        {
+          "if": "assign_n == 0",
+          "then": [
+            {
+              "teleport": "ring1",
+              "who": "player.id"
+            }
+          ]
+        },
+        {
+          "if": "assign_n == 1",
+          "then": [
+            {
+              "teleport": "ring2",
+              "who": "player.id"
+            }
+          ]
+        },
+        {
+          "if": "assign_n == 2",
+          "then": [
+            {
+              "teleport": "ring3",
+              "who": "player.id"
+            }
+          ]
+        },
+        {
+          "if": "assign_n == 3",
+          "then": [
+            {
+              "teleport": "ring4",
+              "who": "player.id"
+            }
+          ]
+        },
+        {
+          "if": "assign_n == 4",
+          "then": [
+            {
+              "teleport": "ring5",
+              "who": "player.id"
+            }
+          ]
+        },
+        {
+          "if": "assign_n == 5",
+          "then": [
+            {
+              "teleport": "ring6",
+              "who": "player.id"
+            }
+          ]
+        },
+        {
+          "if": "assign_n == 6",
+          "then": [
+            {
+              "teleport": "ring7",
+              "who": "player.id"
+            }
+          ]
+        },
+        {
+          "if": "assign_n == 7",
+          "then": [
+            {
+              "teleport": "ring8",
+              "who": "player.id"
+            }
+          ]
+        }
+      ]
+    },
+    "assign": {
+      "player": true,
+      "do": [
+        {
+          "put": "builder_ids",
+          "key": "text(assign_n)",
+          "value": "player.id"
+        },
+        {
+          "put": "builder_keys",
+          "key": "text(assign_n)",
+          "value": "player.key"
+        },
+        {
+          "put": "builder_names",
+          "key": "text(assign_n)",
+          "value": "player.name"
+        },
+        {
+          "set_player": "my_ring",
+          "to": "assign_n"
+        },
+        {
+          "set_player": "in_round",
+          "to": true
+        },
+        {
+          "canvas_clear": "ring{{assign_n + 1}}"
+        },
+        {
+          "canvas_allow": "ring{{assign_n + 1}}",
+          "who": "[player.id]"
+        },
+        {
+          "canvas_owner": "ring{{assign_n + 1}}",
+          "who": "player.id"
+        },
+        {
+          "canvas_label": "ring{{assign_n + 1}}",
+          "text": "Build {{assign_n + 1}}"
+        },
+        {
+          "call": "teleport_ring"
+        },
+        {
+          "add": "assign_n"
+        }
+      ]
+    },
+    "phase_flags": {
+      "args": [
+        "name"
+      ],
+      "do": [
+        {
+          "set": "p_idle",
+          "to": "arg.name == 'idle'"
+        },
+        {
+          "set": "p_lobby",
+          "to": "arg.name == 'lobby'"
+        },
+        {
+          "set": "p_building",
+          "to": "arg.name == 'building'"
+        },
+        {
+          "set": "p_voting",
+          "to": "arg.name == 'voting'"
+        },
+        {
+          "set": "p_results",
+          "to": "arg.name == 'results'"
+        }
+      ]
+    },
+    "glow": {
+      "args": [
+        "at"
+      ],
+      "do": [
+        {
+          "if": "arg.at == 0",
+          "then": [
+            {
+              "show": "glow1"
+            }
+          ],
+          "else": [
+            {
+              "hide": "glow1"
+            }
+          ]
+        },
+        {
+          "if": "arg.at == 1",
+          "then": [
+            {
+              "show": "glow2"
+            }
+          ],
+          "else": [
+            {
+              "hide": "glow2"
+            }
+          ]
+        },
+        {
+          "if": "arg.at == 2",
+          "then": [
+            {
+              "show": "glow3"
+            }
+          ],
+          "else": [
+            {
+              "hide": "glow3"
+            }
+          ]
+        },
+        {
+          "if": "arg.at == 3",
+          "then": [
+            {
+              "show": "glow4"
+            }
+          ],
+          "else": [
+            {
+              "hide": "glow4"
+            }
+          ]
+        },
+        {
+          "if": "arg.at == 4",
+          "then": [
+            {
+              "show": "glow5"
+            }
+          ],
+          "else": [
+            {
+              "hide": "glow5"
+            }
+          ]
+        },
+        {
+          "if": "arg.at == 5",
+          "then": [
+            {
+              "show": "glow6"
+            }
+          ],
+          "else": [
+            {
+              "hide": "glow6"
+            }
+          ]
+        },
+        {
+          "if": "arg.at == 6",
+          "then": [
+            {
+              "show": "glow7"
+            }
+          ],
+          "else": [
+            {
+              "hide": "glow7"
+            }
+          ]
+        },
+        {
+          "if": "arg.at == 7",
+          "then": [
+            {
+              "show": "glow8"
+            }
+          ],
+          "else": [
+            {
+              "hide": "glow8"
+            }
+          ]
+        }
+      ]
+    },
+    "ring_reset": {
+      "do": [
+        {
+          "canvas_allow": "ring1",
+          "who": "'nobody'"
+        },
+        {
+          "canvas_owner": "ring1"
+        },
+        {
+          "canvas_label": "ring1",
+          "text": ""
+        },
+        {
+          "canvas_allow": "ring2",
+          "who": "'nobody'"
+        },
+        {
+          "canvas_owner": "ring2"
+        },
+        {
+          "canvas_label": "ring2",
+          "text": ""
+        },
+        {
+          "canvas_allow": "ring3",
+          "who": "'nobody'"
+        },
+        {
+          "canvas_owner": "ring3"
+        },
+        {
+          "canvas_label": "ring3",
+          "text": ""
+        },
+        {
+          "canvas_allow": "ring4",
+          "who": "'nobody'"
+        },
+        {
+          "canvas_owner": "ring4"
+        },
+        {
+          "canvas_label": "ring4",
+          "text": ""
+        },
+        {
+          "canvas_allow": "ring5",
+          "who": "'nobody'"
+        },
+        {
+          "canvas_owner": "ring5"
+        },
+        {
+          "canvas_label": "ring5",
+          "text": ""
+        },
+        {
+          "canvas_allow": "ring6",
+          "who": "'nobody'"
+        },
+        {
+          "canvas_owner": "ring6"
+        },
+        {
+          "canvas_label": "ring6",
+          "text": ""
+        },
+        {
+          "canvas_allow": "ring7",
+          "who": "'nobody'"
+        },
+        {
+          "canvas_owner": "ring7"
+        },
+        {
+          "canvas_label": "ring7",
+          "text": ""
+        },
+        {
+          "canvas_allow": "ring8",
+          "who": "'nobody'"
+        },
+        {
+          "canvas_owner": "ring8"
+        },
+        {
+          "canvas_label": "ring8",
+          "text": ""
+        }
+      ]
+    },
+    "start_vote": {
+      "do": [
+        {
+          "set": "voting_build",
+          "to": "get(vote_order, vote_at, 0)"
+        },
+        {
+          "set": "vote_now",
+          "to": "vote_at + 1"
+        },
+        {
+          "call": "glow",
+          "args": {
+            "at": "voting_build"
+          }
+        },
+        {
+          "start_timer": "vote",
+          "seconds": "data.yard.vote_seconds"
+        },
+        {
+          "each_player": [
+            {
+              "set_player": "vote_mine",
+              "to": "0"
+            },
+            {
+              "show_pane": "vote",
+              "to": "player.id",
+              "data": {
+                "title": "'Build ' + text(vote_at + 1) + ' of ' + text(round_n)",
+                "own": "player.my_ring == voting_build",
+                "rate": "player.my_ring != voting_build",
+                "mine": "player.vote_mine",
+                "theme": "theme"
+              }
+            }
+          ],
+          "if": "player.in_arena or player.my_ring >= 0"
+        }
+      ]
+    },
+    "averages": {
+      "do": [
+        {
+          "if": "0 < round_n",
+          "then": [
+            {
+              "if": "get(vote_n, '0', 0) > 0",
+              "then": [
+                {
+                  "put": "avg",
+                  "key": "'0'",
+                  "value": "get(vote_sum, '0', 0) / get(vote_n, '0', 1)"
+                }
+              ],
+              "else": [
+                {
+                  "put": "avg",
+                  "key": "'0'",
+                  "value": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "if": "1 < round_n",
+          "then": [
+            {
+              "if": "get(vote_n, '1', 0) > 0",
+              "then": [
+                {
+                  "put": "avg",
+                  "key": "'1'",
+                  "value": "get(vote_sum, '1', 0) / get(vote_n, '1', 1)"
+                }
+              ],
+              "else": [
+                {
+                  "put": "avg",
+                  "key": "'1'",
+                  "value": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "if": "2 < round_n",
+          "then": [
+            {
+              "if": "get(vote_n, '2', 0) > 0",
+              "then": [
+                {
+                  "put": "avg",
+                  "key": "'2'",
+                  "value": "get(vote_sum, '2', 0) / get(vote_n, '2', 1)"
+                }
+              ],
+              "else": [
+                {
+                  "put": "avg",
+                  "key": "'2'",
+                  "value": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "if": "3 < round_n",
+          "then": [
+            {
+              "if": "get(vote_n, '3', 0) > 0",
+              "then": [
+                {
+                  "put": "avg",
+                  "key": "'3'",
+                  "value": "get(vote_sum, '3', 0) / get(vote_n, '3', 1)"
+                }
+              ],
+              "else": [
+                {
+                  "put": "avg",
+                  "key": "'3'",
+                  "value": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "if": "4 < round_n",
+          "then": [
+            {
+              "if": "get(vote_n, '4', 0) > 0",
+              "then": [
+                {
+                  "put": "avg",
+                  "key": "'4'",
+                  "value": "get(vote_sum, '4', 0) / get(vote_n, '4', 1)"
+                }
+              ],
+              "else": [
+                {
+                  "put": "avg",
+                  "key": "'4'",
+                  "value": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "if": "5 < round_n",
+          "then": [
+            {
+              "if": "get(vote_n, '5', 0) > 0",
+              "then": [
+                {
+                  "put": "avg",
+                  "key": "'5'",
+                  "value": "get(vote_sum, '5', 0) / get(vote_n, '5', 1)"
+                }
+              ],
+              "else": [
+                {
+                  "put": "avg",
+                  "key": "'5'",
+                  "value": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "if": "6 < round_n",
+          "then": [
+            {
+              "if": "get(vote_n, '6', 0) > 0",
+              "then": [
+                {
+                  "put": "avg",
+                  "key": "'6'",
+                  "value": "get(vote_sum, '6', 0) / get(vote_n, '6', 1)"
+                }
+              ],
+              "else": [
+                {
+                  "put": "avg",
+                  "key": "'6'",
+                  "value": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "if": "7 < round_n",
+          "then": [
+            {
+              "if": "get(vote_n, '7', 0) > 0",
+              "then": [
+                {
+                  "put": "avg",
+                  "key": "'7'",
+                  "value": "get(vote_sum, '7', 0) / get(vote_n, '7', 1)"
+                }
+              ],
+              "else": [
+                {
+                  "put": "avg",
+                  "key": "'7'",
+                  "value": -1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "places": {
+      "do": [
+        {
+          "if": "0 < round_n",
+          "then": [
+            {
+              "put": "places",
+              "key": "'0'",
+              "value": "1 + count([get(avg, '1', -2) > get(avg, '0', -2), get(avg, '2', -2) > get(avg, '0', -2), get(avg, '3', -2) > get(avg, '0', -2), get(avg, '4', -2) > get(avg, '0', -2), get(avg, '5', -2) > get(avg, '0', -2), get(avg, '6', -2) > get(avg, '0', -2), get(avg, '7', -2) > get(avg, '0', -2)], true)"
+            }
+          ]
+        },
+        {
+          "if": "1 < round_n",
+          "then": [
+            {
+              "put": "places",
+              "key": "'1'",
+              "value": "1 + count([get(avg, '0', -2) > get(avg, '1', -2), get(avg, '2', -2) > get(avg, '1', -2), get(avg, '3', -2) > get(avg, '1', -2), get(avg, '4', -2) > get(avg, '1', -2), get(avg, '5', -2) > get(avg, '1', -2), get(avg, '6', -2) > get(avg, '1', -2), get(avg, '7', -2) > get(avg, '1', -2)], true)"
+            }
+          ]
+        },
+        {
+          "if": "2 < round_n",
+          "then": [
+            {
+              "put": "places",
+              "key": "'2'",
+              "value": "1 + count([get(avg, '0', -2) > get(avg, '2', -2), get(avg, '1', -2) > get(avg, '2', -2), get(avg, '3', -2) > get(avg, '2', -2), get(avg, '4', -2) > get(avg, '2', -2), get(avg, '5', -2) > get(avg, '2', -2), get(avg, '6', -2) > get(avg, '2', -2), get(avg, '7', -2) > get(avg, '2', -2)], true)"
+            }
+          ]
+        },
+        {
+          "if": "3 < round_n",
+          "then": [
+            {
+              "put": "places",
+              "key": "'3'",
+              "value": "1 + count([get(avg, '0', -2) > get(avg, '3', -2), get(avg, '1', -2) > get(avg, '3', -2), get(avg, '2', -2) > get(avg, '3', -2), get(avg, '4', -2) > get(avg, '3', -2), get(avg, '5', -2) > get(avg, '3', -2), get(avg, '6', -2) > get(avg, '3', -2), get(avg, '7', -2) > get(avg, '3', -2)], true)"
+            }
+          ]
+        },
+        {
+          "if": "4 < round_n",
+          "then": [
+            {
+              "put": "places",
+              "key": "'4'",
+              "value": "1 + count([get(avg, '0', -2) > get(avg, '4', -2), get(avg, '1', -2) > get(avg, '4', -2), get(avg, '2', -2) > get(avg, '4', -2), get(avg, '3', -2) > get(avg, '4', -2), get(avg, '5', -2) > get(avg, '4', -2), get(avg, '6', -2) > get(avg, '4', -2), get(avg, '7', -2) > get(avg, '4', -2)], true)"
+            }
+          ]
+        },
+        {
+          "if": "5 < round_n",
+          "then": [
+            {
+              "put": "places",
+              "key": "'5'",
+              "value": "1 + count([get(avg, '0', -2) > get(avg, '5', -2), get(avg, '1', -2) > get(avg, '5', -2), get(avg, '2', -2) > get(avg, '5', -2), get(avg, '3', -2) > get(avg, '5', -2), get(avg, '4', -2) > get(avg, '5', -2), get(avg, '6', -2) > get(avg, '5', -2), get(avg, '7', -2) > get(avg, '5', -2)], true)"
+            }
+          ]
+        },
+        {
+          "if": "6 < round_n",
+          "then": [
+            {
+              "put": "places",
+              "key": "'6'",
+              "value": "1 + count([get(avg, '0', -2) > get(avg, '6', -2), get(avg, '1', -2) > get(avg, '6', -2), get(avg, '2', -2) > get(avg, '6', -2), get(avg, '3', -2) > get(avg, '6', -2), get(avg, '4', -2) > get(avg, '6', -2), get(avg, '5', -2) > get(avg, '6', -2), get(avg, '7', -2) > get(avg, '6', -2)], true)"
+            }
+          ]
+        },
+        {
+          "if": "7 < round_n",
+          "then": [
+            {
+              "put": "places",
+              "key": "'7'",
+              "value": "1 + count([get(avg, '0', -2) > get(avg, '7', -2), get(avg, '1', -2) > get(avg, '7', -2), get(avg, '2', -2) > get(avg, '7', -2), get(avg, '3', -2) > get(avg, '7', -2), get(avg, '4', -2) > get(avg, '7', -2), get(avg, '5', -2) > get(avg, '7', -2), get(avg, '6', -2) > get(avg, '7', -2)], true)"
+            }
+          ]
+        }
+      ]
+    },
+    "standing": {
+      "args": [
+        "i",
+        "place"
+      ],
+      "do": [
+        {
+          "if": "arg.i < round_n and get(places, text(arg.i), 0) == arg.place",
+          "then": [
+            {
+              "push": "results",
+              "value": {
+                "place": 0,
+                "name": "",
+                "stars": ""
+              }
+            },
+            {
+              "set_at": "results",
+              "at": [
+                "len(results) - 1",
+                "'place'"
+              ],
+              "to": "arg.place"
+            },
+            {
+              "set_at": "results",
+              "at": [
+                "len(results) - 1",
+                "'name'"
+              ],
+              "to": "get(builder_names, text(arg.i), '?')"
+            },
+            {
+              "if": "get(avg, text(arg.i), -1) >= 0",
+              "then": [
+                {
+                  "set_at": "results",
+                  "at": [
+                    "len(results) - 1",
+                    "'stars'"
+                  ],
+                  "to": "text(round(get(avg, text(arg.i), 0) * 10) / 10) + ' ★'"
+                }
+              ],
+              "else": [
+                {
+                  "set_at": "results",
+                  "at": [
+                    "len(results) - 1",
+                    "'stars'"
+                  ],
+                  "to": "'no votes'"
+                }
+              ]
+            },
+            {
+              "if": "winner < 0 and arg.place == 1",
+              "then": [
+                {
+                  "set": "winner",
+                  "to": "arg.i"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "place_row": {
+      "args": [
+        "place"
+      ],
+      "do": [
+        {
+          "call": "standing",
+          "args": {
+            "i": 0,
+            "place": "arg.place"
+          }
+        },
+        {
+          "call": "standing",
+          "args": {
+            "i": 1,
+            "place": "arg.place"
+          }
+        },
+        {
+          "call": "standing",
+          "args": {
+            "i": 2,
+            "place": "arg.place"
+          }
+        },
+        {
+          "call": "standing",
+          "args": {
+            "i": 3,
+            "place": "arg.place"
+          }
+        },
+        {
+          "call": "standing",
+          "args": {
+            "i": 4,
+            "place": "arg.place"
+          }
+        },
+        {
+          "call": "standing",
+          "args": {
+            "i": 5,
+            "place": "arg.place"
+          }
+        },
+        {
+          "call": "standing",
+          "args": {
+            "i": 6,
+            "place": "arg.place"
+          }
+        },
+        {
+          "call": "standing",
+          "args": {
+            "i": 7,
+            "place": "arg.place"
+          }
+        }
+      ]
+    },
+    "hall": {
+      "do": [
+        {
+          "canvas_copy": "hall8",
+          "from": "hall7"
+        },
+        {
+          "canvas_copy": "hall7",
+          "from": "hall6"
+        },
+        {
+          "canvas_copy": "hall6",
+          "from": "hall5"
+        },
+        {
+          "canvas_copy": "hall5",
+          "from": "hall4"
+        },
+        {
+          "canvas_copy": "hall4",
+          "from": "hall3"
+        },
+        {
+          "canvas_copy": "hall3",
+          "from": "hall2"
+        },
+        {
+          "canvas_copy": "hall2",
+          "from": "hall1"
+        },
+        {
+          "canvas_copy": "hall1",
+          "from": "ring{{winner + 1}}"
+        },
+        {
+          "set": "hall_labels",
+          "to": "[theme + ', by ' + get(builder_names, text(winner), '?')] + hall_labels"
+        },
+        {
+          "if": "len(hall_labels) > 8",
+          "then": [
+            {
+              "remove": "hall_labels",
+              "key": 8
+            }
+          ]
+        },
+        {
+          "call": "hall_labels"
+        }
+      ]
+    },
+    "hall_labels": {
+      "do": [
+        {
+          "canvas_label": "hall1",
+          "text": "{{get(hall_labels, 0, '')}}"
+        },
+        {
+          "canvas_label": "hall2",
+          "text": "{{get(hall_labels, 1, '')}}"
+        },
+        {
+          "canvas_label": "hall3",
+          "text": "{{get(hall_labels, 2, '')}}"
+        },
+        {
+          "canvas_label": "hall4",
+          "text": "{{get(hall_labels, 3, '')}}"
+        },
+        {
+          "canvas_label": "hall5",
+          "text": "{{get(hall_labels, 4, '')}}"
+        },
+        {
+          "canvas_label": "hall6",
+          "text": "{{get(hall_labels, 5, '')}}"
+        },
+        {
+          "canvas_label": "hall7",
+          "text": "{{get(hall_labels, 6, '')}}"
+        },
+        {
+          "canvas_label": "hall8",
+          "text": "{{get(hall_labels, 7, '')}}"
+        }
+      ]
+    },
+    "lead_to_bench": {
+      "player": true,
+      "do": [
+        {
+          "set": "led",
+          "to": false
+        },
+        {
+          "if": "not led and not has(claim, '0')",
+          "then": [
+            {
+              "npc_lead": "rivet",
+              "to": [
+                -14.5,
+                0.0,
+                -19.5
+              ],
+              "who": "player.id"
+            },
+            {
+              "set": "led",
+              "to": true
+            },
+            {
+              "set": "lead_bench",
+              "to": 0
+            }
+          ]
+        },
+        {
+          "if": "not led and not has(claim, '1')",
+          "then": [
+            {
+              "npc_lead": "rivet",
+              "to": [
+                -8.5,
+                0.0,
+                -19.5
+              ],
+              "who": "player.id"
+            },
+            {
+              "set": "led",
+              "to": true
+            },
+            {
+              "set": "lead_bench",
+              "to": 1
+            }
+          ]
+        },
+        {
+          "if": "not led and not has(claim, '2')",
+          "then": [
+            {
+              "npc_lead": "rivet",
+              "to": [
+                -2.5,
+                0.0,
+                -19.5
+              ],
+              "who": "player.id"
+            },
+            {
+              "set": "led",
+              "to": true
+            },
+            {
+              "set": "lead_bench",
+              "to": 2
+            }
+          ]
+        },
+        {
+          "if": "not led and not has(claim, '3')",
+          "then": [
+            {
+              "npc_lead": "rivet",
+              "to": [
+                3.5,
+                0.0,
+                -19.5
+              ],
+              "who": "player.id"
+            },
+            {
+              "set": "led",
+              "to": true
+            },
+            {
+              "set": "lead_bench",
+              "to": 3
+            }
+          ]
+        },
+        {
+          "if": "not led and not has(claim, '4')",
+          "then": [
+            {
+              "npc_lead": "rivet",
+              "to": [
+                9.5,
+                0.0,
+                -19.5
+              ],
+              "who": "player.id"
+            },
+            {
+              "set": "led",
+              "to": true
+            },
+            {
+              "set": "lead_bench",
+              "to": 4
+            }
+          ]
+        },
+        {
+          "if": "not led and not has(claim, '5')",
+          "then": [
+            {
+              "npc_lead": "rivet",
+              "to": [
+                15.5,
+                0.0,
+                -19.5
+              ],
+              "who": "player.id"
+            },
+            {
+              "set": "led",
+              "to": true
+            },
+            {
+              "set": "lead_bench",
+              "to": 5
+            }
+          ]
+        },
+        {
+          "if": "not led",
+          "then": [
+            {
+              "npc_say": "rivet",
+              "text": "Every bench is busy! Try a build-off, or wait a minute."
+            }
+          ]
+        }
+      ]
+    },
+    "rivet": {
+      "args": [
+        "view"
+      ],
+      "player": true,
+      "do": [
+        {
+          "set_player": "rivet_view",
+          "to": "arg.view"
+        },
+        {
+          "show_pane": "rivet_chat",
+          "to": "player.id",
+          "data": {
+            "menu": "player.rivet_view == 'menu'",
+            "help": "player.rivet_view == 'help'",
+            "need": "player.rivet_view == 'need'",
+            "name": "player.name",
+            "first": "not player.met_rivet"
+          }
+        }
+      ]
+    }
+  },
+  "machines": {
+    "off": {
+      "initial": "idle",
+      "states": {
+        "idle": {
+          "on_enter": [
+            {
+              "call": "phase_flags",
+              "args": {
+                "name": "'idle'"
+              }
+            },
+            {
+              "each_player": [
+                {
+                  "set_player": "my_ring",
+                  "to": -1
+                },
+                {
+                  "set_player": "in_round",
+                  "to": false
+                }
+              ]
+            },
+            {
+              "call": "glow",
+              "args": {
+                "at": -1
+              }
+            },
+            {
+              "call": "ring_reset"
+            }
+          ]
+        },
+        "lobby": {
+          "on_enter": [
+            {
+              "call": "phase_flags",
+              "args": {
+                "name": "'lobby'"
+              }
+            },
+            {
+              "start_timer": "lobby",
+              "seconds": "data.yard.lobby_seconds"
+            },
+            {
+              "toast": "A build-off starts in {{data.yard.lobby_seconds}} s: join on the board in the arena"
+            }
+          ]
+        },
+        "building": {
+          "on_enter": [
+            {
+              "call": "phase_flags",
+              "args": {
+                "name": "'building'"
+              }
+            },
+            {
+              "if": "len(theme_deck) == 0",
+              "then": [
+                {
+                  "set": "theme_deck",
+                  "to": "shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39])"
+                }
+              ]
+            },
+            {
+              "set": "theme",
+              "to": "data.themes.themes[theme_deck[0]]"
+            },
+            {
+              "remove": "theme_deck",
+              "key": 0
+            },
+            {
+              "set": "builder_ids",
+              "to": {}
+            },
+            {
+              "set": "builder_keys",
+              "to": {}
+            },
+            {
+              "set": "builder_names",
+              "to": {}
+            },
+            {
+              "set": "vote_sum",
+              "to": {}
+            },
+            {
+              "set": "vote_n",
+              "to": {}
+            },
+            {
+              "set": "voted",
+              "to": {}
+            },
+            {
+              "set": "avg",
+              "to": {}
+            },
+            {
+              "set": "places",
+              "to": {}
+            },
+            {
+              "set": "results",
+              "to": []
+            },
+            {
+              "set": "assign_n",
+              "to": 0
+            },
+            {
+              "each_player": [
+                {
+                  "call": "assign"
+                }
+              ],
+              "if": "has(entrants, text(player.id))"
+            },
+            {
+              "set": "round_n",
+              "to": "assign_n"
+            },
+            {
+              "start_timer": "building",
+              "seconds": "data.yard.build_seconds"
+            },
+            {
+              "sound": "horn"
+            },
+            {
+              "toast": "Build-off! The theme is **{{theme}}**: {{time_text(data.yard.build_seconds)}} to build"
+            }
+          ]
+        },
+        "voting": {
+          "on_enter": [
+            {
+              "call": "phase_flags",
+              "args": {
+                "name": "'voting'"
+              }
+            },
+            {
+              "canvas_allow": "ring1",
+              "who": "'nobody'"
+            },
+            {
+              "canvas_allow": "ring2",
+              "who": "'nobody'"
+            },
+            {
+              "canvas_allow": "ring3",
+              "who": "'nobody'"
+            },
+            {
+              "canvas_allow": "ring4",
+              "who": "'nobody'"
+            },
+            {
+              "canvas_allow": "ring5",
+              "who": "'nobody'"
+            },
+            {
+              "canvas_allow": "ring6",
+              "who": "'nobody'"
+            },
+            {
+              "canvas_allow": "ring7",
+              "who": "'nobody'"
+            },
+            {
+              "canvas_allow": "ring8",
+              "who": "'nobody'"
+            },
+            {
+              "each_player": [
+                {
+                  "set_player": "in_round",
+                  "to": false
+                },
+                {
+                  "teleport": "arena",
+                  "who": "player.id"
+                }
+              ],
+              "if": "player.my_ring >= 0"
+            },
+            {
+              "set": "vote_order",
+              "to": "shuffle(data.yard.orders[round_n])"
+            },
+            {
+              "set": "vote_at",
+              "to": 0
+            },
+            {
+              "sound": "horn"
+            },
+            {
+              "toast": "Time's up! Rate each build from 1 to 5 stars as it lights up"
+            },
+            {
+              "call": "start_vote"
+            }
+          ]
+        },
+        "results": {
+          "on_enter": [
+            {
+              "call": "phase_flags",
+              "args": {
+                "name": "'results'"
+              }
+            },
+            {
+              "call": "glow",
+              "args": {
+                "at": -1
+              }
+            },
+            {
+              "each_player": [
+                {
+                  "hide_pane": "vote",
+                  "to": "player.id"
+                }
+              ]
+            },
+            {
+              "call": "averages"
+            },
+            {
+              "call": "places"
+            },
+            {
+              "set": "winner",
+              "to": -1
+            },
+            {
+              "call": "place_row",
+              "args": {
+                "place": 1
+              }
+            },
+            {
+              "call": "place_row",
+              "args": {
+                "place": 2
+              }
+            },
+            {
+              "call": "place_row",
+              "args": {
+                "place": 3
+              }
+            },
+            {
+              "call": "place_row",
+              "args": {
+                "place": 4
+              }
+            },
+            {
+              "call": "place_row",
+              "args": {
+                "place": 5
+              }
+            },
+            {
+              "call": "place_row",
+              "args": {
+                "place": 6
+              }
+            },
+            {
+              "call": "place_row",
+              "args": {
+                "place": 7
+              }
+            },
+            {
+              "call": "place_row",
+              "args": {
+                "place": 8
+              }
+            },
+            {
+              "if": "winner >= 0 and get(vote_n, text(winner), 0) > 0",
+              "then": [
+                {
+                  "add_player": "wins",
+                  "by": 1,
+                  "who": "get(builder_ids, text(winner), -1)"
+                },
+                {
+                  "call": "hall"
+                },
+                {
+                  "toast": "Build-off over! {{get(builder_names, text(winner), '?')}} wins with {{round(get(avg, text(winner), 0) * 10) / 10}} stars"
+                }
+              ],
+              "else": [
+                {
+                  "toast": "Build-off over! No votes this time, so no winner"
+                }
+              ]
+            },
+            {
+              "each_player": [
+                {
+                  "add_player": "played",
+                  "by": 1
+                }
+              ],
+              "if": "player.my_ring >= 0"
+            },
+            {
+              "add": "rounds"
+            },
+            {
+              "start_timer": "results",
+              "seconds": "data.yard.results_seconds"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "rules": [
+    {
+      "when": "interact",
+      "target": "signs",
+      "do": [
+        {
+          "set_player": "at_bench",
+          "to": "event.index"
+        },
+        {
+          "call": "show_bench"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "bench",
+      "button": "free",
+      "do": [
+        {
+          "if": "not has(claim, text(player.at_bench)) and player.bench < 0",
+          "then": [
+            {
+              "call": "claim"
+            },
+            {
+              "call": "start_free"
+            }
+          ],
+          "else": [
+            {
+              "if": "get(claim, text(player.at_bench), -2) == player.id",
+              "then": [
+                {
+                  "call": "start_free"
+                }
+              ],
+              "else": [
+                {
+                  "if": "player.bench >= 0",
+                  "then": [
+                    {
+                      "toast": "You already have bench {{player.bench + 1}}",
+                      "to": "player.id"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "toast": "Someone just took this bench",
+                      "to": "player.id"
+                    },
+                    {
+                      "call": "show_bench"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "bench",
+      "button": "blueprint",
+      "do": [
+        {
+          "if": "not has(claim, text(player.at_bench)) and player.bench < 0",
+          "then": [
+            {
+              "call": "claim"
+            },
+            {
+              "hide_pane": "bench",
+              "to": "player.id"
+            },
+            {
+              "call": "show_picker"
+            }
+          ],
+          "else": [
+            {
+              "if": "get(claim, text(player.at_bench), -2) == player.id",
+              "then": [
+                {
+                  "hide_pane": "bench",
+                  "to": "player.id"
+                },
+                {
+                  "call": "show_picker"
+                }
+              ],
+              "else": [
+                {
+                  "if": "player.bench >= 0",
+                  "then": [
+                    {
+                      "toast": "You already have bench {{player.bench + 1}}",
+                      "to": "player.id"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "toast": "Someone just took this bench",
+                      "to": "player.id"
+                    },
+                    {
+                      "call": "show_bench"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "bench",
+      "button": "done",
+      "if": "get(claim, text(player.at_bench), -2) == player.id and player.mode == 'blueprint' and player.match_n >= 90",
+      "do": [
+        {
+          "call": "finish"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "bench",
+      "button": "save",
+      "if": "get(claim, text(player.at_bench), -2) == player.id",
+      "do": [
+        {
+          "if": "player.mode == 'free' and player.bench >= 0",
+          "then": [
+            {
+              "canvas_store": "bench{{player.bench + 1}}",
+              "slot": "'free:' + player.key",
+              "player": true
+            },
+            {
+              "set_player": "saved_at",
+              "to": "now()"
+            }
+          ]
+        },
+        {
+          "toast": "Saved: your free build comes back on any bench",
+          "to": "player.id"
+        },
+        {
+          "call": "show_bench"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "bench",
+      "button": "restart",
+      "if": "get(claim, text(player.at_bench), -2) == player.id and player.mode == 'blueprint'",
+      "do": [
+        {
+          "call": "start_blueprint",
+          "args": {
+            "id": "player.bp"
+          }
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "bench",
+      "button": "leave",
+      "if": "get(claim, text(player.at_bench), -2) == player.id",
+      "do": [
+        {
+          "if": "player.mode == 'free' and player.bench >= 0",
+          "then": [
+            {
+              "canvas_store": "bench{{player.bench + 1}}",
+              "slot": "'free:' + player.key",
+              "player": true
+            },
+            {
+              "set_player": "saved_at",
+              "to": "now()"
+            }
+          ]
+        },
+        {
+          "set_player": "on_bp",
+          "to": false
+        },
+        {
+          "set_player": "match",
+          "to": "''"
+        },
+        {
+          "set_player": "match_n",
+          "to": 0
+        },
+        {
+          "canvas_ghost": "bench{{player.bench + 1}}",
+          "blueprint": "''"
+        },
+        {
+          "set": "releasing",
+          "to": "player.bench"
+        },
+        {
+          "set_player": "bench",
+          "to": -1
+        },
+        {
+          "set_player": "mode",
+          "to": "''"
+        },
+        {
+          "call": "release_bench",
+          "args": {
+            "bench": "releasing"
+          }
+        },
+        {
+          "hide_pane": "bench",
+          "to": "player.id"
+        },
+        {
+          "toast": "Bench {{player.at_bench + 1}} is free again",
+          "to": "player.id"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "bench",
+      "button": "moderate",
+      "if": "player.role != 'none' and has(claim, text(player.at_bench))",
+      "do": [
+        {
+          "canvas_clear": "bench{{player.at_bench + 1}}"
+        },
+        {
+          "toast": "Bench {{player.at_bench + 1}} cleared",
+          "to": "player.id"
+        },
+        {
+          "set": "releasing",
+          "to": "player.at_bench"
+        },
+        {
+          "each_player": [
+            {
+              "toast": "A moderator cleared your bench",
+              "to": "player.id"
+            }
+          ],
+          "if": "player.bench == releasing"
+        },
+        {
+          "set_player": "match",
+          "to": "'0%'",
+          "who": "get(claim, text(player.at_bench), -1)"
+        },
+        {
+          "set_player": "match_n",
+          "to": 0,
+          "who": "get(claim, text(player.at_bench), -1)"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "bench",
+      "button": "close",
+      "do": [
+        {
+          "hide_pane": "bench",
+          "to": "player.id"
+        }
+      ]
+    },
+    {
+      "when": "player.leave",
+      "if": "player.bench >= 0",
+      "do": [
+        {
+          "if": "player.mode == 'free' and player.bench >= 0",
+          "then": [
+            {
+              "canvas_store": "bench{{player.bench + 1}}",
+              "slot": "'free:' + player.key",
+              "player": true
+            },
+            {
+              "set_player": "saved_at",
+              "to": "now()"
+            }
+          ]
+        },
+        {
+          "if": "player.key != ''",
+          "then": [
+            {
+              "put": "away",
+              "key": "player.key",
+              "value": "player.bench"
+            },
+            {
+              "put": "claim",
+              "key": "text(player.bench)",
+              "value": -1
+            },
+            {
+              "put": "held_key",
+              "key": "text(player.bench)",
+              "value": "player.key"
+            },
+            {
+              "start_timer": "release",
+              "key": "player.key",
+              "seconds": "data.yard.keep_bench_seconds"
+            },
+            {
+              "set_item": "signs",
+              "index": "player.bench",
+              "model": "'held'",
+              "label": "Held for {{player.name}}"
+            },
+            {
+              "canvas_allow": "bench{{player.bench + 1}}",
+              "who": "'nobody'"
+            }
+          ],
+          "else": [
+            {
+              "set": "releasing",
+              "to": "player.bench"
+            },
+            {
+              "call": "release_bench",
+              "args": {
+                "bench": "releasing"
+              }
+            }
+          ]
+        },
+        {
+          "set_player": "bench",
+          "to": -1
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "release",
+      "do": [
+        {
+          "set": "releasing",
+          "to": "get(away, event.key, -1)"
+        },
+        {
+          "remove": "away",
+          "key": "event.key"
+        },
+        {
+          "if": "releasing >= 0",
+          "then": [
+            {
+              "call": "release_bench",
+              "args": {
+                "bench": "releasing"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "blueprints",
+      "button": "pick",
+      "do": [
+        {
+          "if": "player.bench < 0",
+          "then": [
+            {
+              "toast": "Claim a free bench first: press a sign by the benches",
+              "to": "player.id"
+            }
+          ],
+          "else": [
+            {
+              "if": "has(data.bp.by_id, event.value) and player.stars >= data.bp.tiers[data.bp.by_id[event.value].tier].stars",
+              "then": [
+                {
+                  "call": "start_blueprint",
+                  "args": {
+                    "id": "event.value"
+                  }
+                }
+              ],
+              "else": [
+                {
+                  "toast": "Earn more stars to open that one",
+                  "to": "player.id"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "blueprints",
+      "button": "close",
+      "do": [
+        {
+          "hide_pane": "blueprints",
+          "to": "player.id"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "finished",
+      "button": "again",
+      "if": "player.bench >= 0",
+      "do": [
+        {
+          "call": "start_blueprint",
+          "args": {
+            "id": "player.bp"
+          }
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "finished",
+      "button": "next",
+      "if": "player.bench >= 0 and player.stars >= data.bp.tiers[data.bp.by_id[data.bp.by_id[player.bp].next].tier].stars",
+      "do": [
+        {
+          "call": "start_blueprint",
+          "args": {
+            "id": "data.bp.by_id[player.bp].next"
+          }
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "finished",
+      "button": "pick",
+      "do": [
+        {
+          "hide_pane": "finished",
+          "to": "player.id"
+        },
+        {
+          "call": "show_picker"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "finished",
+      "button": "close",
+      "do": [
+        {
+          "hide_pane": "finished",
+          "to": "player.id"
+        }
+      ]
+    },
+    {
+      "when": "canvas.changed",
+      "if": "event.canvas == 'bench' + text(player.bench + 1)",
+      "do": [
+        {
+          "if": "player.mode == 'blueprint'",
+          "then": [
+            {
+              "set_player": "was_n",
+              "to": "player.match_n"
+            },
+            {
+              "set_player": "match_n",
+              "to": "canvas_match(event.canvas, data.bp.by_id[player.bp].file).percent"
+            },
+            {
+              "if": "player.was_n < 90 and player.match_n >= 90 and player.match_n < 100",
+              "then": [
+                {
+                  "toast": "{{floor(player.match_n)}}%: press your bench's sign and Done to finish, or fill it all for more stars",
+                  "to": "player.id"
+                }
+              ]
+            },
+            {
+              "set_player": "match",
+              "to": "text(floor(player.match_n)) + '%'"
+            },
+            {
+              "if": "player.match_n >= 100",
+              "then": [
+                {
+                  "call": "finish"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "if": "player.mode == 'free' and now() - player.saved_at >= 20",
+          "then": [
+            {
+              "if": "player.mode == 'free' and player.bench >= 0",
+              "then": [
+                {
+                  "canvas_store": "bench{{player.bench + 1}}",
+                  "slot": "'free:' + player.key",
+                  "player": true
+                },
+                {
+                  "set_player": "saved_at",
+                  "to": "now()"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "buildoff",
+      "button": "join",
+      "do": [
+        {
+          "if": "not (p_idle or p_lobby)",
+          "then": [
+            {
+              "toast": "A build-off is on: join the next one",
+              "to": "player.id"
+            }
+          ],
+          "else": [
+            {
+              "if": "has(entrants, text(player.id))",
+              "then": [
+                {
+                  "toast": "You're in! It starts when the countdown ends",
+                  "to": "player.id"
+                }
+              ],
+              "else": [
+                {
+                  "if": "len(keys(entrants)) >= data.yard.max_builders",
+                  "then": [
+                    {
+                      "toast": "The build-off is full",
+                      "to": "player.id"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "put": "entrants",
+                      "key": "text(player.id)",
+                      "value": "player.name"
+                    },
+                    {
+                      "toast": "You're in the build-off!",
+                      "to": "player.id"
+                    },
+                    {
+                      "if": "p_idle and len(keys(entrants)) >= data.yard.min_builders",
+                      "then": [
+                        {
+                          "goto": "lobby",
+                          "machine": "off"
+                        }
+                      ]
+                    },
+                    {
+                      "if": "p_lobby and len(keys(entrants)) >= data.yard.max_builders",
+                      "then": [
+                        {
+                          "start_timer": "lobby",
+                          "seconds": 5
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "buildoff",
+      "button": "leave",
+      "if": "has(entrants, text(player.id)) and (p_idle or p_lobby)",
+      "do": [
+        {
+          "remove": "entrants",
+          "key": "text(player.id)"
+        },
+        {
+          "toast": "You left the build-off",
+          "to": "player.id"
+        },
+        {
+          "call": "lobby_check"
+        }
+      ]
+    },
+    {
+      "when": "player.leave",
+      "if": "has(entrants, text(player.id)) and (p_idle or p_lobby)",
+      "do": [
+        {
+          "remove": "entrants",
+          "key": "text(player.id)"
+        },
+        {
+          "call": "lobby_check"
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "lobby",
+      "if": "p_lobby",
+      "do": [
+        {
+          "goto": "building",
+          "machine": "off"
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "building",
+      "if": "p_building",
+      "do": [
+        {
+          "goto": "voting",
+          "machine": "off"
+        }
+      ]
+    },
+    {
+      "when": "player.leave",
+      "if": "p_building and player.in_round",
+      "do": [
+        {
+          "set_player": "in_round",
+          "to": false
+        },
+        {
+          "if": "players_with('in_round', true) < data.yard.min_builders",
+          "then": [
+            {
+              "toast": "Not enough builders left: this build-off is off"
+            },
+            {
+              "stop_timer": "building"
+            },
+            {
+              "set": "entrants",
+              "to": {}
+            },
+            {
+              "goto": "idle",
+              "machine": "off"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "vote",
+      "if": "p_voting",
+      "do": [
+        {
+          "add": "vote_at"
+        },
+        {
+          "if": "vote_at < round_n",
+          "then": [
+            {
+              "call": "start_vote"
+            }
+          ],
+          "else": [
+            {
+              "goto": "results",
+              "machine": "off"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "vote",
+      "button": "stars",
+      "if": "p_voting and player.my_ring != voting_build and number(event.value, 0) >= 1 and number(event.value, 0) <= 5",
+      "do": [
+        {
+          "set": "vote_key",
+          "to": "text(voting_build) + ':' + player.key"
+        },
+        {
+          "if": "not has(voted, vote_key)",
+          "then": [
+            {
+              "add": "vote_n",
+              "key": "text(voting_build)"
+            }
+          ]
+        },
+        {
+          "add": "vote_sum",
+          "key": "text(voting_build)",
+          "by": "number(event.value, 0) - get(voted, vote_key, 0)"
+        },
+        {
+          "put": "voted",
+          "key": "vote_key",
+          "value": "number(event.value, 0)"
+        },
+        {
+          "set_player": "vote_mine",
+          "to": "number(event.value, 0)"
+        },
+        {
+          "show_pane": "vote",
+          "to": "player.id",
+          "data": {
+            "title": "'Build ' + text(vote_at + 1) + ' of ' + text(round_n)",
+            "own": "player.my_ring == voting_build",
+            "rate": "player.my_ring != voting_build",
+            "mine": "player.vote_mine",
+            "theme": "theme"
+          }
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "vote",
+      "button": "close",
+      "do": [
+        {
+          "hide_pane": "vote",
+          "to": "player.id"
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "results",
+      "if": "p_results",
+      "do": [
+        {
+          "set": "entrants",
+          "to": {}
+        },
+        {
+          "goto": "idle",
+          "machine": "off"
+        }
+      ]
+    },
+    {
+      "when": "zone.enter",
+      "zone": "arena",
+      "do": [
+        {
+          "set_player": "in_arena",
+          "to": true
+        },
+        {
+          "if": "p_voting",
+          "then": [
+            {
+              "set_player": "vote_mine",
+              "to": "get(voted, text(voting_build) + ':' + player.key, 0)"
+            },
+            {
+              "show_pane": "vote",
+              "to": "player.id",
+              "data": {
+                "title": "'Build ' + text(vote_at + 1) + ' of ' + text(round_n)",
+                "own": "player.my_ring == voting_build",
+                "rate": "player.my_ring != voting_build",
+                "mine": "player.vote_mine",
+                "theme": "theme"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "zone.exit",
+      "zone": "arena",
+      "do": [
+        {
+          "set_player": "in_arena",
+          "to": false
+        }
+      ]
+    },
+    {
+      "when": "player.join",
+      "if": "event.first",
+      "do": [
+        {
+          "npc_face": "rivet",
+          "who": "player.id"
+        },
+        {
+          "npc_say": "rivet",
+          "text": "Welcome to the Build Yard, {{player.name}}! Come and talk to me."
+        }
+      ]
+    },
+    {
+      "when": "player.join",
+      "do": [
+        {
+          "if": "player.key != '' and has(away, player.key)",
+          "then": [
+            {
+              "stop_timer": "release",
+              "key": "player.key"
+            },
+            {
+              "remove": "held_key",
+              "key": "text(get(away, player.key, -1))"
+            },
+            {
+              "set_player": "bench",
+              "to": "get(away, player.key, -1)"
+            },
+            {
+              "set_player": "at_bench",
+              "to": "get(away, player.key, -1)"
+            },
+            {
+              "remove": "away",
+              "key": "player.key"
+            },
+            {
+              "put": "claim",
+              "key": "text(player.at_bench)",
+              "value": "player.id"
+            },
+            {
+              "put": "claim_names",
+              "key": "text(player.at_bench)",
+              "value": "player.name"
+            },
+            {
+              "set_item": "signs",
+              "index": "player.bench",
+              "model": "'taken'",
+              "label": "{{player.name}}'s bench"
+            },
+            {
+              "canvas_allow": "bench{{player.bench + 1}}",
+              "who": "[player.id]"
+            },
+            {
+              "canvas_owner": "bench{{player.bench + 1}}",
+              "who": "player.id"
+            },
+            {
+              "toast": "Welcome back! Bench {{player.bench + 1}} is still yours",
+              "to": "player.id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "interact",
+      "target": "rivet",
+      "do": [
+        {
+          "call": "rivet",
+          "args": {
+            "view": "'menu'"
+          }
+        },
+        {
+          "set_player": "met_rivet",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "rivet_chat",
+      "button": "go",
+      "do": [
+        {
+          "call": "rivet",
+          "args": {
+            "view": "event.value"
+          }
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "rivet_chat",
+      "button": "plans",
+      "do": [
+        {
+          "if": "player.bench >= 0",
+          "then": [
+            {
+              "hide_pane": "rivet_chat",
+              "to": "player.id"
+            },
+            {
+              "call": "show_picker"
+            }
+          ],
+          "else": [
+            {
+              "call": "rivet",
+              "args": {
+                "view": "'need'"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "rivet_chat",
+      "button": "lead",
+      "do": [
+        {
+          "hide_pane": "rivet_chat",
+          "to": "player.id"
+        },
+        {
+          "call": "lead_to_bench"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "rivet_chat",
+      "button": "bye",
+      "do": [
+        {
+          "hide_pane": "rivet_chat",
+          "to": "player.id"
+        },
+        {
+          "npc_say": "rivet",
+          "text": "Happy building!"
+        }
+      ]
+    },
+    {
+      "when": "npc.arrived",
+      "npc": "rivet",
+      "if": "event.who != null and led",
+      "do": [
+        {
+          "set": "led",
+          "to": false
+        },
+        {
+          "npc_say": "rivet",
+          "text": "Here's bench {{lead_bench + 1}}! Press its sign to claim it."
+        },
+        {
+          "start_timer": "rivet_home",
+          "seconds": 5
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "rivet_home",
+      "do": [
+        {
+          "npc_go": "rivet",
+          "to": [
+            0.0,
+            0.0,
+            -10.5
+          ]
+        }
+      ]
+    },
+    {
+      "when": "npc.arrived",
+      "npc": "rivet",
+      "if": "event.who == null",
+      "do": [
+        {
+          "npc_face": "rivet",
+          "yaw": 180
+        }
+      ]
+    },
+    {
+      "when": "room.start",
+      "do": [
+        {
+          "call": "hall_labels"
+        },
+        {
+          "set_pane": "top",
+          "data": {
+            "wins": "saved_ranking('wins', 5)",
+            "stars": "saved_ranking('stars', 5)"
+          }
+        }
+      ]
+    },
+    {
+      "when": "var.changed",
+      "var": "wins",
+      "if": "not timer.running('board')",
+      "do": [
+        {
+          "start_timer": "board",
+          "seconds": 5
+        }
+      ]
+    },
+    {
+      "when": "var.changed",
+      "var": "stars",
+      "if": "not timer.running('board')",
+      "do": [
+        {
+          "start_timer": "board",
+          "seconds": 5
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "board",
+      "do": [
+        {
+          "set_pane": "top",
+          "data": {
+            "wins": "saved_ranking('wins', 5)",
+            "stars": "saved_ranking('stars', 5)"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -17,7 +17,7 @@
     {"expect": {"done": 1, "player.huts": 1, "canvas_slot('hut:' + player.key).count": 9}, "who": "ada"},
     {"build": "bench", "who": "ada", "place": [[3, 3, 3, 1]]},
     {"interact": "reset", "who": "bo"},
-    {"expect": {"canvas_count('bench')": 9, "player.role": ""}, "who": "bo"},
+    {"expect": {"canvas_count('bench')": 9, "player.role": "none"}, "who": "bo"},
     {"note": "a role granted mid-visit counts at once"},
     {"role": "moderator", "who": "bo"},
     {"interact": "reset", "who": "bo"},

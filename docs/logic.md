@@ -391,7 +391,7 @@ Logic is bounded so a mistake (or a hostile space) cannot slow the server.
 | NPCs, nav points, nav links | 32, 1 024, 8 192 | Refused |
 | Prop sets, items of a set, items in all, models of a set | 16, 256, 1 024, 16 | Refused |
 | A set model | 1 MB, 1 500 triangles | Refused by `wsd validate` |
-| HUD stats | 3 | Refused |
+| HUD stats | 6 listed, 3 shown at a time | Refused |
 | `npc_say` text | 160 characters | The action fails |
 | Canvases, cells of one, cells in all, palettes, colours of a palette | 32, 32 768, 131 072, 16, 63 | Refused |
 | Blueprints, size of one | 64, 256 KB | Refused |

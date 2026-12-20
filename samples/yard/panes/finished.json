@@ -1,0 +1,73 @@
+{
+  "format": "webspace-pane/1",
+  "title": "{{data.title}}",
+  "gap": "md",
+  "blocks": [
+    {
+      "heading": "{{data.stars}}",
+      "align": "center"
+    },
+    {
+      "text": "Perfect, and within par!",
+      "align": "center",
+      "if": "data.perfect"
+    },
+    {
+      "text": "Every block right. Beat the par time for the third star.",
+      "align": "center",
+      "if": "data.full"
+    },
+    {
+      "text": "Nearly there: every block right gets you two stars.",
+      "align": "center",
+      "if": "data.close"
+    },
+    {
+      "row": [
+        {
+          "badge": "Time {{data.time}}",
+          "style": "plain"
+        },
+        {
+          "badge": "Par {{data.par}}",
+          "style": "plain"
+        },
+        {
+          "badge": "Best {{data.best}}",
+          "style": "plain",
+          "if": "data.has_best"
+        },
+        {
+          "badge": "New best!",
+          "if": "data.new_best"
+        }
+      ],
+      "gap": "sm"
+    },
+    {
+      "text": "You have {{data.total}} stars.",
+      "align": "center"
+    },
+    {
+      "row": [
+        {
+          "button": "Next: {{data.next}}",
+          "name": "next",
+          "enabled": "data.next_open"
+        },
+        {
+          "button": "Try again",
+          "name": "again",
+          "style": "plain"
+        },
+        {
+          "button": "All blueprints",
+          "name": "pick",
+          "style": "plain"
+        }
+      ],
+      "gap": "sm",
+      "pin": "bottom"
+    }
+  ]
+}

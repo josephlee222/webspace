@@ -1,0 +1,331 @@
+{
+  "format": "webspace-pane/1",
+  "title": "Blueprints",
+  "gap": "md",
+  "blocks": [
+    {
+      "row": [
+        {
+          "icon": "star",
+          "size": 20
+        },
+        {
+          "text": "You have **{{data.stars}}** stars. Copy a blueprint: 100 % for two stars, within par for three."
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "text": "Claim a free bench first: press a sign by the benches.",
+      "style": "warning",
+      "if": "data.no_bench"
+    },
+    {
+      "column": [
+        {
+          "row": [
+            {
+              "heading": "Starter"
+            }
+          ],
+          "valign": "center"
+        },
+        {
+          "row": [
+            {
+              "image": "blueprints/thumbs/crate.png",
+              "width": 0.22
+            },
+            {
+              "text": "**Crate**  \n56 blocks · {{data.s0}}",
+              "width": 0.4
+            },
+            {
+              "button": "Build",
+              "name": "pick",
+              "value": "crate",
+              "align": "end"
+            }
+          ],
+          "valign": "center",
+          "gap": "sm"
+        },
+        {
+          "row": [
+            {
+              "image": "blueprints/thumbs/mushroom.png",
+              "width": 0.22
+            },
+            {
+              "text": "**Mushroom**  \n48 blocks · {{data.s1}}",
+              "width": 0.4
+            },
+            {
+              "button": "Build",
+              "name": "pick",
+              "value": "mushroom",
+              "align": "end"
+            }
+          ],
+          "valign": "center",
+          "gap": "sm"
+        },
+        {
+          "row": [
+            {
+              "image": "blueprints/thumbs/tree.png",
+              "width": 0.22
+            },
+            {
+              "text": "**Tree**  \n47 blocks · {{data.s2}}",
+              "width": 0.4
+            },
+            {
+              "button": "Build",
+              "name": "pick",
+              "value": "tree",
+              "align": "end"
+            }
+          ],
+          "valign": "center",
+          "gap": "sm"
+        },
+        {
+          "row": [
+            {
+              "image": "blueprints/thumbs/duck.png",
+              "width": 0.22
+            },
+            {
+              "text": "**Duck**  \n104 blocks · {{data.s3}}",
+              "width": 0.4
+            },
+            {
+              "button": "Build",
+              "name": "pick",
+              "value": "duck",
+              "align": "end"
+            }
+          ],
+          "valign": "center",
+          "gap": "sm"
+        }
+      ],
+      "gap": "sm"
+    },
+    {
+      "column": [
+        {
+          "row": [
+            {
+              "heading": "Builder"
+            },
+            {
+              "badge": "{{data.need1}} stars to open",
+              "style": "plain",
+              "align": "end",
+              "if": "!data.open1"
+            }
+          ],
+          "valign": "center"
+        },
+        {
+          "row": [
+            {
+              "image": "blueprints/thumbs/boat.png",
+              "width": 0.22
+            },
+            {
+              "text": "**Boat**  \n75 blocks · {{data.s4}}",
+              "width": 0.4
+            },
+            {
+              "button": "Build",
+              "name": "pick",
+              "value": "boat",
+              "align": "end",
+              "enabled": "data.open1"
+            }
+          ],
+          "valign": "center",
+          "gap": "sm"
+        },
+        {
+          "row": [
+            {
+              "image": "blueprints/thumbs/rocket.png",
+              "width": 0.22
+            },
+            {
+              "text": "**Rocket**  \n112 blocks · {{data.s5}}",
+              "width": 0.4
+            },
+            {
+              "button": "Build",
+              "name": "pick",
+              "value": "rocket",
+              "align": "end",
+              "enabled": "data.open1"
+            }
+          ],
+          "valign": "center",
+          "gap": "sm"
+        },
+        {
+          "row": [
+            {
+              "image": "blueprints/thumbs/windmill.png",
+              "width": 0.22
+            },
+            {
+              "text": "**Windmill**  \n179 blocks · {{data.s6}}",
+              "width": 0.4
+            },
+            {
+              "button": "Build",
+              "name": "pick",
+              "value": "windmill",
+              "align": "end",
+              "enabled": "data.open1"
+            }
+          ],
+          "valign": "center",
+          "gap": "sm"
+        },
+        {
+          "row": [
+            {
+              "image": "blueprints/thumbs/house.png",
+              "width": 0.22
+            },
+            {
+              "text": "**House**  \n206 blocks · {{data.s7}}",
+              "width": 0.4
+            },
+            {
+              "button": "Build",
+              "name": "pick",
+              "value": "house",
+              "align": "end",
+              "enabled": "data.open1"
+            }
+          ],
+          "valign": "center",
+          "gap": "sm"
+        }
+      ],
+      "gap": "sm"
+    },
+    {
+      "column": [
+        {
+          "row": [
+            {
+              "heading": "Master"
+            },
+            {
+              "badge": "{{data.need2}} stars to open",
+              "style": "plain",
+              "align": "end",
+              "if": "!data.open2"
+            }
+          ],
+          "valign": "center"
+        },
+        {
+          "row": [
+            {
+              "image": "blueprints/thumbs/lighthouse.png",
+              "width": 0.22
+            },
+            {
+              "text": "**Lighthouse**  \n317 blocks · {{data.s8}}",
+              "width": 0.4
+            },
+            {
+              "button": "Build",
+              "name": "pick",
+              "value": "lighthouse",
+              "align": "end",
+              "enabled": "data.open2"
+            }
+          ],
+          "valign": "center",
+          "gap": "sm"
+        },
+        {
+          "row": [
+            {
+              "image": "blueprints/thumbs/robot.png",
+              "width": 0.22
+            },
+            {
+              "text": "**Robot**  \n265 blocks · {{data.s9}}",
+              "width": 0.4
+            },
+            {
+              "button": "Build",
+              "name": "pick",
+              "value": "robot",
+              "align": "end",
+              "enabled": "data.open2"
+            }
+          ],
+          "valign": "center",
+          "gap": "sm"
+        },
+        {
+          "row": [
+            {
+              "image": "blueprints/thumbs/balloon.png",
+              "width": 0.22
+            },
+            {
+              "text": "**Balloon**  \n372 blocks · {{data.s10}}",
+              "width": 0.4
+            },
+            {
+              "button": "Build",
+              "name": "pick",
+              "value": "balloon",
+              "align": "end",
+              "enabled": "data.open2"
+            }
+          ],
+          "valign": "center",
+          "gap": "sm"
+        },
+        {
+          "row": [
+            {
+              "image": "blueprints/thumbs/castle.png",
+              "width": 0.22
+            },
+            {
+              "text": "**Castle**  \n396 blocks · {{data.s11}}",
+              "width": 0.4
+            },
+            {
+              "button": "Build",
+              "name": "pick",
+              "value": "castle",
+              "align": "end",
+              "enabled": "data.open2"
+            }
+          ],
+          "valign": "center",
+          "gap": "sm"
+        }
+      ],
+      "gap": "sm"
+    },
+    {
+      "button": "Close",
+      "name": "close",
+      "style": "plain",
+      "align": "fill",
+      "pin": "bottom"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "format": "webspace-pane/1",
+  "title": "{{data.title}}",
+  "gap": "md",
+  "blocks": [
+    {
+      "text": "The theme was **{{data.theme}}**. How well does the build that's lit up fit it?"
+    },
+    {
+      "rating": "stars",
+      "of": 5,
+      "selected": "data.mine",
+      "align": "center",
+      "if": "data.rate"
+    },
+    {
+      "text": "This one is yours: everyone else is rating it now.",
+      "align": "center",
+      "if": "data.own"
+    },
+    {
+      "text": "Votes stay secret until the results."
+    },
+    {
+      "button": "Hide",
+      "name": "close",
+      "style": "plain",
+      "align": "fill",
+      "pin": "bottom"
+    }
+  ]
+}

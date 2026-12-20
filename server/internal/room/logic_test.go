@@ -288,7 +288,7 @@ func TestLogicPlayerRole(t *testing.T) {
 		}
 		return len(roles) == 2
 	})
-	if roles[boss.id] != `"owner"` || roles[x.id] != `""` {
+	if roles[boss.id] != `"owner"` || roles[x.id] != `"none"` {
 		t.Fatalf("roles seen %v", roles)
 	}
 }

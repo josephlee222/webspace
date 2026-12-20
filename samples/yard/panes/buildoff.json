@@ -1,0 +1,154 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    2.4,
+    1.5
+  ],
+  "title": "Build-off",
+  "gap": "sm",
+  "blocks": [
+    {
+      "row": [
+        {
+          "icon": "hammer",
+          "size": 28
+        },
+        {
+          "heading": "Build-off"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "column": [
+        {
+          "text": "2 to 8 builders get the same theme and 6 minutes. Then everyone votes with stars."
+        },
+        {
+          "each": "vars.entrants",
+          "as": "who",
+          "blocks": [
+            {
+              "text": "· {{who}}"
+            }
+          ]
+        }
+      ],
+      "gap": "sm",
+      "if": "vars.p_idle"
+    },
+    {
+      "column": [
+        {
+          "row": [
+            {
+              "text": "Starting soon. Join now!"
+            },
+            {
+              "countdown": "lobby",
+              "seconds": 30
+            }
+          ],
+          "valign": "center"
+        },
+        {
+          "each": "vars.entrants",
+          "as": "who",
+          "blocks": [
+            {
+              "text": "· {{who}}"
+            }
+          ]
+        }
+      ],
+      "gap": "sm",
+      "if": "vars.p_lobby"
+    },
+    {
+      "row": [
+        {
+          "button": "Join",
+          "name": "join"
+        },
+        {
+          "button": "Leave",
+          "name": "leave",
+          "style": "plain"
+        }
+      ],
+      "gap": "sm",
+      "if": "vars.p_idle"
+    },
+    {
+      "row": [
+        {
+          "button": "Join",
+          "name": "join"
+        },
+        {
+          "button": "Leave",
+          "name": "leave",
+          "style": "plain"
+        }
+      ],
+      "gap": "sm",
+      "if": "vars.p_lobby"
+    },
+    {
+      "row": [
+        {
+          "text": "Theme: **{{vars.theme}}**. Watch from the arena!"
+        },
+        {
+          "countdown": "building",
+          "seconds": 360
+        }
+      ],
+      "valign": "center",
+      "if": "vars.p_building"
+    },
+    {
+      "row": [
+        {
+          "text": "Voting: build {{vars.vote_now}} of {{vars.round_n}}. Stand in the arena to rate it."
+        },
+        {
+          "countdown": "vote",
+          "seconds": 15
+        }
+      ],
+      "valign": "center",
+      "if": "vars.p_voting"
+    },
+    {
+      "column": [
+        {
+          "text": "Theme: **{{vars.theme}}**"
+        },
+        {
+          "each": "vars.results",
+          "as": "r",
+          "blocks": [
+            {
+              "row": [
+                {
+                  "text": "{{r.place}}. {{r.name}}",
+                  "width": 0.7
+                },
+                {
+                  "badge": "{{r.stars}}",
+                  "style": "plain",
+                  "align": "end"
+                }
+              ],
+              "valign": "center"
+            }
+          ]
+        }
+      ],
+      "gap": "sm",
+      "if": "vars.p_results"
+    }
+  ]
+}

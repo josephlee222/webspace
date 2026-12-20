@@ -1,0 +1,235 @@
+{
+  "format": "webspace-bots/1",
+  "note": "loadbot -play: each bot claims a free workbench at its sign and builds a free build there, joins the build-off on its board, builds on the ring bench it gets (\"*\" skips benches it may not build on), and rates builds from the arena while a vote is on, again and again. With 50 bots, 6 hold workbenches, 8 build in the build-off and the rest watch and vote. Sign points are the set's own points (logic.json), the board's within its reach.",
+  "start": [
+    27.5,
+    0,
+    0
+  ],
+  "places": {
+    "signs": [
+      [
+        -14.0,
+        0.0,
+        -19.75
+      ],
+      [
+        -8.0,
+        0.0,
+        -19.75
+      ],
+      [
+        -2.0,
+        0.0,
+        -19.75
+      ],
+      [
+        4.0,
+        0.0,
+        -19.75
+      ],
+      [
+        10.0,
+        0.0,
+        -19.75
+      ],
+      [
+        16.0,
+        0.0,
+        -19.75
+      ]
+    ],
+    "board": [
+      [
+        -6.5,
+        0,
+        -1.75
+      ],
+      [
+        -5.5,
+        0,
+        -1.5
+      ],
+      [
+        -7.5,
+        0,
+        -1.5
+      ]
+    ],
+    "rings": [
+      [
+        -27.0,
+        0.0,
+        -3.75
+      ],
+      [
+        -22.0,
+        0.0,
+        -3.75
+      ],
+      [
+        -17.0,
+        0.0,
+        -3.75
+      ],
+      [
+        -12.0,
+        0.0,
+        -3.75
+      ],
+      [
+        -27.0,
+        0.0,
+        3.75
+      ],
+      [
+        -22.0,
+        0.0,
+        3.75
+      ],
+      [
+        -17.0,
+        0.0,
+        3.75
+      ],
+      [
+        -12.0,
+        0.0,
+        3.75
+      ]
+    ],
+    "arena": [
+      [
+        -19.5,
+        0,
+        -1.5
+      ],
+      [
+        -21.5,
+        0,
+        1.5
+      ],
+      [
+        -17.5,
+        0,
+        1.5
+      ],
+      [
+        -23.5,
+        0,
+        0
+      ],
+      [
+        -15.5,
+        0,
+        0
+      ]
+    ]
+  },
+  "steps": [
+    {
+      "go": "signs",
+      "run": true
+    },
+    {
+      "interact": "signs",
+      "index": true
+    },
+    {
+      "wait": [
+        0.5,
+        1.5
+      ]
+    },
+    {
+      "press": "bench",
+      "button": "free"
+    },
+    {
+      "press": "bench",
+      "button": "close"
+    },
+    {
+      "build": "*",
+      "blocks": 30,
+      "per_second": 6,
+      "colours": [
+        1,
+        3,
+        5,
+        8,
+        11,
+        15
+      ],
+      "erase": 0.1
+    },
+    {
+      "go": "board",
+      "run": true
+    },
+    {
+      "press": "buildoff",
+      "button": "join"
+    },
+    {
+      "wait": [
+        1,
+        3
+      ]
+    },
+    {
+      "go": "rings"
+    },
+    {
+      "build": "*",
+      "blocks": 40,
+      "per_second": 6,
+      "colours": [
+        2,
+        4,
+        6,
+        9,
+        12,
+        16
+      ],
+      "erase": 0.1
+    },
+    {
+      "go": "arena"
+    },
+    {
+      "press": "vote",
+      "button": "stars",
+      "values": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
+    {
+      "wait": [
+        3,
+        6
+      ]
+    },
+    {
+      "press": "vote",
+      "button": "stars",
+      "values": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
+    {
+      "wait": [
+        3,
+        6
+      ]
+    }
+  ]
+}

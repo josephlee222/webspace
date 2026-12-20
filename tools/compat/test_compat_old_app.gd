@@ -226,6 +226,30 @@ func test_farm_plays_with_new_panes() -> void:
 	_results["farm"] = "one seed for %d coins" % spent if not is_failing() else false
 
 
+## The Build Yard (0.4.0 M21-B) asks for app 0.4.0: an older app sees the
+## yard but is turned away at the door with "Update to join" (app_too_old)
+## instead of standing among benches it cannot draw.
+func test_yard_asks_for_an_update() -> void:
+	if _base == "":
+		pending("run through `python tools/build.py compat`")
+		return
+	var p := _presence("Di", "builtin:" + String(AvatarCatalog.DEFAULT))
+	var problems := []
+	p.problem.connect(func(kind: String, message: String) -> void: problems.append([kind, message]))
+	var r := await _open(_base + "/yard")
+	assert_eq(r.kind, "loaded", "the yard opens to look at")
+	if r.kind != "loaded":
+		return
+	assert_true(p.join(_runtime.current_manifest))
+	await _until(func() -> bool: return not problems.is_empty(), 10.0)
+	assert_eq(problems.size(), 1, "one problem: %s" % [problems])
+	if problems.size() == 1:
+		assert_eq(problems[0][0], "app_too_old", "turned away for its version")
+		assert_string_contains(problems[0][1], "0.4.0")
+	p.leave()
+	_results["yard"] = not is_failing()
+
+
 # --- helpers ----------------------------------------------------------------
 
 

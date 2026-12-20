@@ -154,6 +154,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	o.url = u
+	if o.play != nil && o.play.builds() {
+		boxes, err := fetchCanvasBoxes(strings.TrimSuffix(u.String(), "/"))
+		if err != nil {
+			fmt.Fprintln(stderr, "loadbot: reading the space's canvases:", err)
+			return 2
+		}
+		o.play.boxes = boxes
+	}
 	for i := range o.avatars {
 		o.files = append(o.files, avatarFile(i))
 	}

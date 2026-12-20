@@ -1,0 +1,27 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "Standing on the plate hides the letters"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    0,
+    0,
+    2
+   ]
+  },
+  {
+   "move": "ada",
+   "to": [
+    6,
+    0,
+    6
+   ]
+  }
+ ]
+}

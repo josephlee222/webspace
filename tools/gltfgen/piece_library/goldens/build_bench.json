@@ -1,0 +1,89 @@
+{
+  "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+      "title": "Build bench"
+    },
+    "layers": [
+      {
+        "name": "ground",
+        "file": "voxels/ground.vox",
+        "voxel": 0.5,
+        "bounds": {
+          "lo": [
+            -16.0,
+            -0.5,
+            -16.0
+          ],
+          "hi": [
+            16.0,
+            0.0,
+            16.0
+          ]
+        }
+      }
+    ],
+    "spawns": [
+      {
+        "name": "start",
+        "position": [
+          0.0,
+          0.0,
+          8.0
+        ]
+      }
+    ],
+    "logic": {
+      "min_app": "0.4.0"
+    },
+    "canvases": [
+      {
+        "name": "bench",
+        "position": [
+          10.0,
+          0.0,
+          -10.0
+        ],
+        "yaw": 90.0,
+        "size": [
+          10,
+          10,
+          10
+        ],
+        "voxel": 0.25,
+        "palette": [
+          "#c83c28",
+          "#f0c850",
+          "#3a6ea5",
+          "#5cb848",
+          "#f0f0f0",
+          "#30343c",
+          "#a0643c",
+          "#e87ab4"
+        ],
+        "builders": "everyone",
+        "prompt": "Build"
+      }
+    ]
+  },
+  "files": {
+    "logic/pieces.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "saved": [
+          "bench"
+        ]
+      }
+    },
+    "logic/rules.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "include": [
+          "pieces.json"
+        ]
+      }
+    }
+  },
+  "models": {}
+}

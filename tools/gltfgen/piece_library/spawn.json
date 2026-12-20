@@ -1,0 +1,39 @@
+{
+  "format": "webspace-piece/1",
+  "kind": "spawn",
+  "title": "Spawn point",
+  "category": "arrive",
+  "summary": "Where visitors arrive; the first one is where everyone starts",
+  "params": [
+    {
+      "name": "title",
+      "type": "text",
+      "title": "Title",
+      "max_length": 40,
+      "help": "Shown when a portal names this spawn point",
+      "default": ""
+    }
+  ],
+  "example": {
+    "name": "arrive",
+    "position": [0, 0, 4],
+    "yaw": 180,
+    "settings": {
+      "title": "Front gate"
+    }
+  },
+  "build": {
+    "spawns": [
+      {
+        "name": "${name}",
+        "title": "${title}",
+        "position": {
+          "$at": [0, 0, 0]
+        },
+        "yaw": {
+          "$yaw": 0
+        }
+      }
+    ]
+  }
+}

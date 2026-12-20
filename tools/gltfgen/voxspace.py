@@ -15,6 +15,11 @@ can read and write without running any code:
       logic/nav.json       NPC walking graph, written by the build ("nav": "auto")
       panes/board.json     pane documents (docs/panes.md), downloaded by apps
 
+and (0.4.0) pieces[]: signs, doors, NPCs, a coin hunt, ... from the piece
+library (pieces.py, docs/pieces.md), which the build expands into the
+lists above, logic files and logic/pieces.json; editor (the in-app
+editor's own settings) and props[].stamp (the stamp a prop came from).
+
 `build()` turns it into the files wsd serves (scene.glb + space.json) with
 the same voxel kit the generators use (voxel.py, voxmesh.py, spacegen.py).
 Generators can save their scene as a source (`generate.py
@@ -48,6 +53,7 @@ import numpy as np
 
 from gltfgen import r
 import navgen
+import pieces
 import portalstyle
 from lights import DEFAULTS as LIGHT_DEFAULTS, LightError, check as check_light
 from neon import KEYS as NEON_KEYS, NeonError, check as check_neon, to_source as neon_source
@@ -71,13 +77,15 @@ FORMAT = "webspace-voxspace"
 # their fields to it): neon glow colours (strength, spill, anim, holo;
 # neon.py); canvases[] (build canvases placed in the world) with
 # logic.palettes, their .vox files (initial blocks, blueprints/) beside
-# the layers; logic.hud up to 6 stats with if and timer. Older files still
+# the layers; logic.hud up to 6 stats with if and timer; pieces[] (a piece
+# library kind, name, position, yaw and settings: pieces.py), editor (an
+# object the in-app editor keeps) and props[].stamp. Older files still
 # load; the kit writes 9.
 VERSION = 9
 READS = (1, 2, 3, 4, 5, 6, 7, 8, 9)
 KEYS = ("format", "version", "manifest", "budget", "materials", "layers", "lights", "colliders", "spawns",
         "portals", "views", "props", "zones", "interactables", "logic", "panes", "npcs", "nav", "sets", "edges",
-        "canvases")
+        "canvases", "pieces", "editor")
 SOURCE = "voxspace.json"
 DEFAULT_TRI_MAX = 160_000  # the plaza's budget: a full space on a 2020 phone
 MAX_AUTO_BOXES = 2_000  # per layer; more means the layer is decoration
@@ -538,6 +546,11 @@ def check(doc) -> dict:
                 _num(layer[k], f"{w}.{k}", positive=k == "chunk")
     _check_logic(doc, version, seen)
     _check_canvases(doc, version)
+    for key in ("pieces", "editor"):
+        if key in doc and version < 9:
+            raise VoxSpaceError(f"{key} needs {SOURCE} version 9")
+    if "editor" in doc and not isinstance(doc["editor"], dict):
+        raise VoxSpaceError("editor must be an object (the in-app editor's own settings)")
     lights = doc.get("lights", [])
     if lights and version < 2:
         raise VoxSpaceError(f"lights needs {SOURCE} version 2")
@@ -685,6 +698,10 @@ def _check_logic(doc: dict, version: int, layer_names: set) -> None:
             _num(p["yaw"], f"{w}.yaw")
         if p.get("collide", "none") == "auto" and p.get("yaw", 0):
             raise VoxSpaceError(f"{w}: collide \"auto\" needs yaw 0 (add colliders by hand for a turned prop)")
+        if "stamp" in p:
+            if version < 9:
+                raise VoxSpaceError(f"{w}.stamp needs {SOURCE} version 9")
+            _name(p["stamp"], f"{w}.stamp")
     for key in ("zones", "interactables"):
         items = doc.get(key, [])
         if not isinstance(items, list):
@@ -931,7 +948,26 @@ def load(folder: Path) -> dict:
         doc = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as e:
         raise VoxSpaceError(f"{path}: not valid JSON ({e})") from None
-    return check(doc)
+    check(doc)
+    try:
+        pieces.check_pieces(doc)
+    except pieces.PieceError as e:
+        raise VoxSpaceError(str(e)) from None
+    return doc
+
+
+def expand(folder: Path, doc: dict) -> pieces.Expansion:
+    """The source with its pieces expanded (pieces.py), checked again so a
+    piece's entries meet every rule the source's own entries do."""
+    try:
+        exp = pieces.expand(doc, folder)
+    except pieces.PieceError as e:
+        raise VoxSpaceError(str(e)) from None
+    try:
+        check(exp.doc)
+    except VoxSpaceError as e:
+        raise VoxSpaceError(f"{e} (made by the pieces)" if doc.get("pieces") else str(e)) from None
+    return exp
 
 
 def dumps(doc: dict) -> str:
@@ -956,9 +992,10 @@ def save(folder: Path, doc: dict) -> None:
 class VoxSpaceScene(SpaceScene):
     """A SpaceScene filled from a source folder."""
 
-    def __init__(self, folder: Path, doc: dict) -> None:
+    def __init__(self, folder: Path, doc: dict, models: dict[str, bytes] | None = None) -> None:
         super().__init__(Path(folder).resolve().name, {})
         self.folder, self.doc = Path(folder), doc
+        self.models = models or {}  # the pieces' generated .vox files, by path
         self.voxel_materials = doc.get("materials")
         self.edges = doc.get("edges", "wall")
         self.auto_colliders = 0
@@ -1014,11 +1051,12 @@ class VoxSpaceScene(SpaceScene):
                         c.get("initial", ""), c.get("builders", ""), c.get("prompt", ""), c.get("range"))
 
     def _grid(self, entry: dict, kind: str) -> VoxelGrid:
+        data = self.models.get(entry["file"])
         path = self.folder / entry["file"]
-        if not path.exists():
+        if data is None and not path.exists():
             raise VoxSpaceError(f"{kind} {entry['name']}: {entry['file']} not found")
         try:
-            return vox_to_grid(path.read_bytes(), entry["voxel"], entry["bounds"]["lo"], entry["bounds"]["hi"],
+            return vox_to_grid(data if data is not None else path.read_bytes(), entry["voxel"], entry["bounds"]["lo"], entry["bounds"]["hi"],
                                entry.get("origin", [0, 0, 0]), entry.get("materials", {}), entry["file"])
         except VoxError as e:
             raise VoxSpaceError(f"{entry['file']}: {e}") from None
@@ -1028,9 +1066,11 @@ def build(folder: Path, check_only: bool = False) -> int:
     """Builds a source folder into scene.glb + space.json (same folder)."""
     folder = Path(folder)
     try:
-        doc = load(folder)
-        scene = VoxSpaceScene(folder, doc)
+        exp = expand(folder, load(folder))
+        doc = exp.doc
+        scene = VoxSpaceScene(folder, doc, exp.models)
         scene.build()
+        scene.logic_files.update(exp.files)
     except VoxSpaceError as e:
         print(f"{folder}: {e}", file=sys.stderr)
         return 1

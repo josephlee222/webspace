@@ -1,0 +1,79 @@
+{
+  "format": "webspace-piece-steps/1",
+  "steps": {
+    "open_door": {
+      "title": "Open a door",
+      "fields": [{"name": "door", "type": "piece", "title": "Door", "default": "", "answers": "open"}],
+      "do": [{"emit": "${door}_open"}]
+    },
+    "close_door": {
+      "title": "Close a door",
+      "fields": [{"name": "door", "type": "piece", "title": "Door", "default": "", "answers": "close"}],
+      "do": [{"emit": "${door}_close"}]
+    },
+    "show": {
+      "title": "Show a piece",
+      "fields": [{"name": "piece", "type": "piece", "title": "Piece", "default": "", "answers": "show"}],
+      "do": [{"emit": "${piece}_show"}]
+    },
+    "hide": {
+      "title": "Hide a piece",
+      "fields": [{"name": "piece", "type": "piece", "title": "Piece", "default": "", "answers": "hide"}],
+      "do": [{"emit": "${piece}_hide"}]
+    },
+    "light_on": {
+      "title": "Switch a light on",
+      "fields": [{"name": "piece", "type": "piece", "title": "Light", "default": "", "answers": "on"}],
+      "do": [{"emit": "${piece}_on"}]
+    },
+    "light_off": {
+      "title": "Switch a light off",
+      "fields": [{"name": "piece", "type": "piece", "title": "Light", "default": "", "answers": "off"}],
+      "do": [{"emit": "${piece}_off"}]
+    },
+    "sound": {
+      "title": "Play a sound",
+      "fields": [{"name": "sound", "type": "sound", "title": "Sound", "default": "chime"}],
+      "do": [{"sound": "piece_${sound}"}],
+      "build": {
+        "logic": {"sounds": {"piece_${sound}": {"file": "sounds/pieces/${sound}.wav", "volume": 0.8}}},
+        "files": {"sounds/pieces/${sound}.wav": {"$library": "sounds/${sound}.wav"}}
+      }
+    },
+    "toast": {
+      "title": "Show a notice",
+      "fields": [{"name": "text", "type": "text", "title": "Notice", "default": "", "max_length": 80}],
+      "do": [{"$if": "player", "then": {"toast": "${text}", "to": "player.id"}, "else": {"toast": "${text}"}}]
+    },
+    "teleport": {
+      "title": "Take the visitor to a spawn point",
+      "player": true,
+      "fields": [{"name": "spawn", "type": "spawn", "title": "Spawn point", "default": ""}],
+      "do": [{"teleport": "${spawn}", "who": "player.id"}]
+    },
+    "start_timer": {
+      "title": "Start the timer",
+      "fields": [{"name": "seconds", "type": "number", "title": "Seconds", "default": 5, "min": 0.5, "max": 3600}],
+      "do": [{"start_timer": "${owner}_t", "seconds": "${seconds}"}]
+    },
+    "stop_timer": {
+      "title": "Stop the timer",
+      "fields": [],
+      "do": [{"stop_timer": "${owner}_t"}]
+    },
+    "add_score": {
+      "title": "Add to a score",
+      "player": true,
+      "fields": [
+        {"name": "game", "type": "piece", "title": "Game", "default": "", "answers": "score"},
+        {"name": "by", "type": "int", "title": "Points", "default": 1, "min": -1000, "max": 1000}
+      ],
+      "do": [{"add_player": "${game}_score", "by": "${by}"}]
+    },
+    "emit": {
+      "title": "Send an event to hand-written rules",
+      "fields": [{"name": "event", "type": "name", "title": "Event", "default": "my_event"}],
+      "do": [{"emit": "${event}"}]
+    }
+  }
+}

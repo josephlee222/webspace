@@ -1,0 +1,16 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    2.0,
+    1.5
+  ],
+  "title": "Today",
+  "blocks": [
+    {
+      "heading": "Today"
+    },
+    {
+      "text": "Picnic at noon.\n\n- bring a blanket"
+    }
+  ]
+}

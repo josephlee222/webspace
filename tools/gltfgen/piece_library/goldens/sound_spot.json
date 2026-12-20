@@ -1,0 +1,95 @@
+{
+  "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+      "title": "Sound spot"
+    },
+    "layers": [
+      {
+        "name": "ground",
+        "file": "voxels/ground.vox",
+        "voxel": 0.5,
+        "bounds": {
+          "lo": [
+            -16.0,
+            -0.5,
+            -16.0
+          ],
+          "hi": [
+            16.0,
+            0.0,
+            16.0
+          ]
+        }
+      }
+    ],
+    "spawns": [
+      {
+        "name": "start",
+        "position": [
+          0.0,
+          0.0,
+          8.0
+        ]
+      }
+    ],
+    "logic": {
+      "sounds": {
+        "bells": {
+          "file": "sounds/pieces/chime.wav",
+          "volume": 0.8
+        }
+      }
+    },
+    "zones": [
+      {
+        "name": "bells",
+        "box": {
+          "lo": [
+            2.0,
+            0.0,
+            -6.0
+          ],
+          "hi": [
+            6.0,
+            3.0,
+            -2.0
+          ]
+        }
+      }
+    ]
+  },
+  "files": {
+    "logic/pieces.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "rules": [
+          {
+            "when": "zone.enter",
+            "zone": "bells",
+            "do": [
+              {
+                "sound": "bells",
+                "to": "event.who"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "logic/rules.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "include": [
+          "pieces.json"
+        ]
+      }
+    },
+    "sounds/pieces/chime.wav": {
+      "sha256": "87ed5e26788566593e3117079524554c48801b0934545ef3cfc9fc08d8fa9a12",
+      "bytes": 39734
+    }
+  },
+  "models": {}
+}

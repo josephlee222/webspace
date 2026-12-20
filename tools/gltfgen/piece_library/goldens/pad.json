@@ -1,0 +1,389 @@
+{
+  "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+      "title": "Pad"
+    },
+    "layers": [
+      {
+        "name": "ground",
+        "file": "voxels/ground.vox",
+        "voxel": 0.5,
+        "bounds": {
+          "lo": [
+            -16.0,
+            -0.5,
+            -16.0
+          ],
+          "hi": [
+            16.0,
+            0.0,
+            16.0
+          ]
+        }
+      }
+    ],
+    "spawns": [
+      {
+        "name": "start",
+        "position": [
+          0.0,
+          0.0,
+          8.0
+        ]
+      }
+    ],
+    "logic": {
+      "things": {
+        "lamp1_post": {
+          "nodes": [
+            "lamp1"
+          ]
+        },
+        "lamp1_bulb": {
+          "nodes": [
+            "lamp1_bulb"
+          ],
+          "visible": true
+        }
+      },
+      "lights": {
+        "lamp1": {
+          "nodes": [
+            "lamp1_light"
+          ],
+          "on": true
+        }
+      },
+      "panes": {},
+      "sounds": {
+        "piece_coin": {
+          "file": "sounds/pieces/coin.wav",
+          "volume": 0.8
+        }
+      },
+      "hud": [
+        {
+          "icon": "coins",
+          "label": "coins",
+          "value": "me.hunt_score"
+        }
+      ],
+      "min_app": "0.3.0"
+    },
+    "props": [
+      {
+        "name": "plate",
+        "position": [
+          -2.0,
+          0.0,
+          -2.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/plate/plate.vox",
+        "voxel": 0.125,
+        "bounds": {
+          "lo": [
+            -1.0,
+            0.0,
+            -1.0
+          ],
+          "hi": [
+            1.0,
+            0.25,
+            1.0
+          ]
+        }
+      },
+      {
+        "name": "lamp1",
+        "position": [
+          -4.0,
+          0.0,
+          -2.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/lamp1/lamp1.vox",
+        "voxel": 0.125,
+        "bounds": {
+          "lo": [
+            -0.25,
+            0.0,
+            -0.25
+          ],
+          "hi": [
+            0.25,
+            2.75,
+            0.25
+          ]
+        }
+      },
+      {
+        "name": "lamp1_bulb",
+        "position": [
+          -4.0,
+          0.0,
+          -2.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/lamp1/lamp1_bulb.vox",
+        "voxel": 0.125,
+        "bounds": {
+          "lo": [
+            -0.25,
+            2.375,
+            -0.25
+          ],
+          "hi": [
+            0.25,
+            2.625,
+            0.25
+          ]
+        },
+        "materials": {
+          "glow": [
+            1
+          ]
+        }
+      }
+    ],
+    "zones": [
+      {
+        "name": "plate",
+        "box": {
+          "lo": [
+            -3.0,
+            0.0,
+            -3.0
+          ],
+          "hi": [
+            -1.0,
+            2.0,
+            -1.0
+          ]
+        }
+      }
+    ],
+    "lights": [
+      {
+        "name": "lamp1_light",
+        "position": [
+          -4.0,
+          2.3,
+          -2.0
+        ],
+        "color": "#ffd9a0",
+        "energy": 1.5,
+        "range": 6,
+        "night_only": false,
+        "flicker": 0.0
+      }
+    ],
+    "panes": [],
+    "sets": [
+      {
+        "name": "hunt",
+        "models": [
+          {
+            "name": "coin",
+            "file": "pieces/hunt/coin.vox",
+            "voxel": 0.0625,
+            "bounds": {
+              "lo": [
+                -0.1875,
+                0.25,
+                -0.0625
+              ],
+              "hi": [
+                0.1875,
+                0.75,
+                0.0625
+              ]
+            }
+          }
+        ],
+        "positions": [
+          [
+            8,
+            0,
+            10
+          ]
+        ],
+        "initial": "coin",
+        "prompts": {
+          "coin": "Pick up"
+        },
+        "range": 2
+      }
+    ]
+  },
+  "files": {
+    "logic/pieces.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "player_vars": {
+          "hunt_score": 0
+        },
+        "timers": [
+          "plate_t",
+          "hunt_back"
+        ],
+        "saved": [
+          "hunt_score"
+        ],
+        "rules": [
+          {
+            "when": "zone.enter",
+            "zone": "plate",
+            "do": [
+              {
+                "emit": "lamp1_on"
+              },
+              {
+                "add_player": "hunt_score",
+                "by": 1
+              }
+            ]
+          },
+          {
+            "when": "zone.exit",
+            "zone": "plate",
+            "do": [
+              {
+                "emit": "lamp1_off"
+              }
+            ]
+          },
+          {
+            "when": "emit",
+            "name": "lamp1_on",
+            "do": [
+              {
+                "light": "lamp1",
+                "on": true
+              },
+              {
+                "show": "lamp1_bulb"
+              }
+            ]
+          },
+          {
+            "when": "emit",
+            "name": "lamp1_off",
+            "do": [
+              {
+                "light": "lamp1",
+                "on": false
+              },
+              {
+                "hide": "lamp1_bulb"
+              }
+            ]
+          },
+          {
+            "when": "emit",
+            "name": "lamp1_show",
+            "do": [
+              {
+                "show": "lamp1_post"
+              },
+              {
+                "show": "lamp1_bulb"
+              },
+              {
+                "light": "lamp1",
+                "on": true
+              }
+            ]
+          },
+          {
+            "when": "emit",
+            "name": "lamp1_hide",
+            "do": [
+              {
+                "hide": "lamp1_post"
+              },
+              {
+                "hide": "lamp1_bulb"
+              },
+              {
+                "light": "lamp1",
+                "on": false
+              }
+            ]
+          },
+          {
+            "when": "interact",
+            "target": "hunt",
+            "if": "set_model('hunt', event.index) == 'coin'",
+            "do": [
+              {
+                "set_item": "hunt",
+                "index": "event.index",
+                "model": "''"
+              },
+              {
+                "add_player": "hunt_score"
+              },
+              {
+                "sound": "piece_coin",
+                "to": "player.id"
+              },
+              {
+                "toast": "Coin! You have {{player.hunt_score}}",
+                "to": "player.id"
+              },
+              {
+                "start_timer": "hunt_back",
+                "key": "text(event.index)",
+                "seconds": 60
+              }
+            ]
+          },
+          {
+            "when": "timer.done",
+            "timer": "hunt_back",
+            "do": [
+              {
+                "set_item": "hunt",
+                "index": "number(event.key)",
+                "model": "'coin'"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "logic/rules.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "include": [
+          "pieces.json"
+        ]
+      }
+    },
+    "sounds/pieces/coin.wav": {
+      "sha256": "0113977f9465358ba117f7eef809ebfe4da69aefb412ead1eed37e1f74c0fb4b",
+      "bytes": 19888
+    }
+  },
+  "models": {
+    "pieces/hunt/coin.vox": {
+      "sha256": "e3347d2f3463589a5eaf498f67a5a878038ec53cec717a08f79a305968882097",
+      "bytes": 1603
+    },
+    "pieces/lamp1/lamp1.vox": {
+      "sha256": "ab41629c3af07a0d05e39b614a64578db9d752499b22d04978012ddaa17aeeba",
+      "bytes": 1668
+    },
+    "pieces/lamp1/lamp1_bulb.vox": {
+      "sha256": "20b7d70b082af1cadef8a32b2c17d729a2f47b4bd8b4806b90bf14e59d7c6e4f",
+      "bytes": 1380
+    },
+    "pieces/plate/plate.vox": {
+      "sha256": "ca36482eefe46bb76791a92cb018b3ee4446e3e78dd920f27c78ba667be76551",
+      "bytes": 3059
+    }
+  }
+}

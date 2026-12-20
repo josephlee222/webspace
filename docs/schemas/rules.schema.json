@@ -1084,6 +1084,16 @@
     "format": {
       "const": "webspace-rules/1"
     },
+    "include": {
+      "description": "Other rules files in logic/ merged in first (a space with pieces lists \"pieces.json\"); an included file includes nothing",
+      "type": "array",
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.json$"
+      }
+    },
     "vars": {
       "type": "object",
       "description": "Room variables everyone's app receives",

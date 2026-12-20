@@ -1,0 +1,36 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "Ring the bell: it opens the gate, and the timer closes it again"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    2,
+    0,
+    -1
+   ]
+  },
+  {
+   "interact": "bell",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "gate_open": true
+   }
+  },
+  {
+   "wait": 3.2
+  },
+  {
+   "expect": {
+    "gate_open": false
+   }
+  }
+ ]
+}

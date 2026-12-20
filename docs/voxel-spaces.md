@@ -98,7 +98,7 @@ Positions are metres: +Y up, -Z forward (north). Yaw is degrees; 0 faces -Z.
 
 | Field | Meaning |
 | --- | --- |
-| `format`, `version` | Always `"webspace-voxspace"` and `9`. The kit still reads version 8 (no neon, `canvases`, `logic.palettes`, and at most 3 HUD stats without `timer` or `if`), 7 (also no `edges`), 6 (no `sets`, `logic.hud`, `logic.min_app`), 5 (also no `npcs`, `nav`), 4 (also no `portals[].style`), 3 (no `panes`), 2 (also no `props`, `zones`, `interactables`, `logic`) and 1 (also no `lights`, plain colour numbers in `materials`), and refuses versions it does not know. From version 4 a top-level key the kit does not know is refused (a typo never goes unnoticed) |
+| `format`, `version` | Always `"webspace-voxspace"` and `9`. The kit still reads version 8 (no neon, `canvases`, `pieces`, `editor`, `props[].stamp`, `logic.palettes`, and at most 3 HUD stats without `timer` or `if`), 7 (also no `edges`), 6 (no `sets`, `logic.hud`, `logic.min_app`), 5 (also no `npcs`, `nav`), 4 (also no `portals[].style`), 3 (no `panes`), 2 (also no `props`, `zones`, `interactables`, `logic`) and 1 (also no `lights`, plain colour numbers in `materials`), and refuses versions it does not know. From version 4 a top-level key the kit does not know is refused (a typo never goes unnoticed) |
 | `manifest` | Copied into `space.json` (everything but `format` and `scene`): `title`, `description`, `spawn`, `environment` (sky colours, sun, ambient, fog, edges, and the drawn sky `skybox`, see [sky.md](sky.md); new spaces start with the `pastel` preset and `hills`), `realtime` |
 | `budget.triangles` | Most triangles the built scene may have (default 160 000) |
 | `materials` | Optional: the look of the material kinds (`voxel`, `water`, `glow`), as in `voxmesh.DEFAULT_MATERIALS` |
@@ -126,6 +126,9 @@ Positions are metres: +Y up, -Z forward (north). Yaw is degrees; 0 faces -Z.
 | `nav` | Where NPCs can walk (version 6): `"auto"` makes the graph from the colliders on every build ([npcs.md](npcs.md#nav)), or a graph by hand, `{"points": [[x, y, z]...], "links": [[a, b]...]}`. Either way the build writes `logic/nav.json`, which wsd keeps to itself |
 | `sets[]` | Prop sets ([logic.md](logic.md#prop-sets); version 7): `name`, `models` (each a `.vox` with the layer fields `name`, `file` (by convention `sets/<set>/<model>.vox`), `voxel`, `bounds`, `origin`, `materials`; the model's world point (0, 0, 0) sits on the item's point), `positions` or `grid`, and the `logic.json` set fields `yaw`, `initial`, `labels`, `prompts`, `range`. The build packs each model to `sets/<set>/<model>.glb` (at most 1 500 triangles; glow cubes glow but give no light) and lists them in `logic.json`. Set models never collide |
 | `canvases[]` | Build canvases ([logic.md](logic.md#canvases); version 9): `name`, `position` (the low corner), `yaw` (0, 90, 180 or 270), and the `logic.json` canvas fields `size`, `voxel`, `palette` (colours, or a `logic.palettes` name), `initial`, `builders`, `prompt`, `range`. The build writes them to `logic.json` (`position` becomes `at`). Blueprints are `.vox` files in `blueprints/`; the build draws each as `blueprints/thumbs/<name>.png` for panes |
+| `pieces[]` | Pieces from the piece library ([pieces.md](pieces.md); version 9): `kind`, `name` (at most 16 letters, digits and `_`; it prefixes everything the piece makes), `position`, `yaw` and `settings`. The build expands each into props, lights, zones, panes, NPCs, logic and its own rules (`logic/pieces.json`, which `logic/rules.json` must `include`) before building, so a piece costs no more than writing those by hand |
+| `editor` | The in-app editor's own state (camera, grid, last colours; version 9). The build ignores it |
+| `props[].stamp` | (version 9) The name of the editor stamp a prop came from, so the editor can find its copies. The build ignores it |
 | `edges` | `"wall"` (the default, for every version) or `"open"` (version 8): invisible walls just outside the box round every collider, from the bottom of the lowest to 6 m over the highest, so people can't walk or run off the world. They stop avatars only: the camera and taps pass through them ([portals.md](portals.md#arriving-and-leaving)) |
 
 ### How cubes map to the space
@@ -164,7 +167,7 @@ wsd build --out /srv/spaces/garden spaces/garden   # build into another folder, 
 
 `--out` copies what the space serves or the server reads (panes, sounds, rules, avatars, blueprints, canvas starts) and leaves the sources behind (`voxspace.json`, the layer, prop and set `.vox` files, scripts, READMEs). It builds into an empty folder or over an earlier build, never into a folder of other files.
 
-Both copies must stay equal, so a change to the kit's build (`voxmesh.py`, `spacegen.py`'s writer, `neon.py`, `lights.py`, `navgen.py`, `voxiso.py`, `voxspace.py`) changes `voxbuild` in the same pull request:
+Both copies must stay equal, so a change to the kit's build (`voxmesh.py`, `spacegen.py`'s writer, `neon.py`, `lights.py`, `navgen.py`, `voxiso.py`, `voxspace.py`, `pieces.py`) changes `voxbuild` in the same pull request:
 
 - `python tools/build.py parity` builds every sample with the kit and with wsd and compares every file (CI runs it on x64 and arm64). It also refuses fused multiply-adds in the Go code: in Go, a product that is then added must be rounded first (`float64(a*b) + c`), as Python does, or arm64 rounds once where Python rounds twice. Go also works out constant expressions exactly (`1 - 2*0.06`), where Python rounds each step: compute such values from variables.
 - `python3 tools/gltfgen/parity_fixtures.py` rewrites the small fixtures the Go tests read (Python's float and JSON formatting, its colour table and check messages, and three tricky sources with everything the kit builds from them); `build.py test py` fails when they are stale.
@@ -174,5 +177,6 @@ Both copies must stay equal, so a change to the kit's build (`voxmesh.py`, `spac
 
 - [samples/README.md](../samples/README.md): the sample spaces, and their generators' docstrings for examples
 - [authoring.md](authoring.md): other styles, by hand
+- [pieces.md](pieces.md): ready-made pieces (signs, doors, NPCs, games) a source lists by name
 - [logic.md](logic.md), [npcs.md](npcs.md), [panes.md](panes.md), [sky.md](sky.md): what a voxel space can add
 - [packing.md](packing.md): smaller downloads

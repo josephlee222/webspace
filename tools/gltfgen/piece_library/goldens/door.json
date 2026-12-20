@@ -1,0 +1,200 @@
+{
+  "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+      "title": "Door"
+    },
+    "layers": [
+      {
+        "name": "ground",
+        "file": "voxels/ground.vox",
+        "voxel": 0.5,
+        "bounds": {
+          "lo": [
+            -16.0,
+            -0.5,
+            -16.0
+          ],
+          "hi": [
+            16.0,
+            0.0,
+            16.0
+          ]
+        }
+      }
+    ],
+    "spawns": [
+      {
+        "name": "start",
+        "position": [
+          0.0,
+          0.0,
+          8.0
+        ]
+      }
+    ],
+    "logic": {
+      "things": {
+        "gate": {
+          "nodes": [
+            "gate",
+            "col_gate_col"
+          ]
+        }
+      }
+    },
+    "colliders": [
+      {
+        "name": "gate_col",
+        "box": {
+          "center": [
+            6.0,
+            1.25,
+            -2.0
+          ],
+          "size": [
+            2,
+            2.5,
+            0.25
+          ]
+        },
+        "yaw": 0.0
+      }
+    ],
+    "props": [
+      {
+        "name": "gate",
+        "position": [
+          6.0,
+          0.0,
+          -2.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/gate/gate.vox",
+        "voxel": 0.125,
+        "bounds": {
+          "lo": [
+            -1.0,
+            0.0,
+            -0.125
+          ],
+          "hi": [
+            1.0,
+            2.5,
+            0.25
+          ]
+        }
+      }
+    ]
+  },
+  "files": {
+    "logic/pieces.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "vars": {
+          "gate_open": false
+        },
+        "timers": [
+          "gate_t"
+        ],
+        "procs": {
+          "gate_opens": {
+            "do": [
+              {
+                "set": "gate_open",
+                "to": true
+              },
+              {
+                "move": "gate",
+                "to": [
+                  1.9,
+                  0.0,
+                  0.0
+                ],
+                "seconds": 0.8
+              },
+              {
+                "start_timer": "gate_t",
+                "seconds": 5
+              }
+            ]
+          },
+          "gate_closes": {
+            "do": [
+              {
+                "set": "gate_open",
+                "to": false
+              },
+              {
+                "stop_timer": "gate_t"
+              },
+              {
+                "move": "gate",
+                "to": [
+                  0,
+                  0,
+                  0
+                ],
+                "seconds": 0.8
+              }
+            ]
+          }
+        },
+        "rules": [
+          {
+            "when": "emit",
+            "name": "gate_open",
+            "if": "not gate_open",
+            "do": [
+              {
+                "call": "gate_opens"
+              }
+            ]
+          },
+          {
+            "when": "emit",
+            "name": "gate_close",
+            "if": "gate_open",
+            "do": [
+              {
+                "call": "gate_closes"
+              }
+            ]
+          },
+          {
+            "when": "timer.done",
+            "timer": "gate_t",
+            "do": [
+              {
+                "call": "gate_closes"
+              }
+            ]
+          },
+          {
+            "when": "room.start",
+            "do": [
+              {
+                "call": "gate_opens"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "logic/rules.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "include": [
+          "pieces.json"
+        ]
+      }
+    }
+  },
+  "models": {
+    "pieces/gate/gate.vox": {
+      "sha256": "ab9c9c7500b1a7eef75bf603f7f73ee754478fe3cbbe8954d582885e853f830e",
+      "bytes": 3817
+    }
+  }
+}

@@ -1,0 +1,287 @@
+{
+  "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+      "title": "Scoreboard"
+    },
+    "layers": [
+      {
+        "name": "ground",
+        "file": "voxels/ground.vox",
+        "voxel": 0.5,
+        "bounds": {
+          "lo": [
+            -16.0,
+            -0.5,
+            -16.0
+          ],
+          "hi": [
+            16.0,
+            0.0,
+            16.0
+          ]
+        }
+      }
+    ],
+    "spawns": [
+      {
+        "name": "start",
+        "position": [
+          0.0,
+          0.0,
+          8.0
+        ]
+      }
+    ],
+    "logic": {
+      "panes": {
+        "best": {
+          "document": "panes/pieces/best.json",
+          "visible": true
+        }
+      },
+      "sounds": {
+        "piece_coin": {
+          "file": "sounds/pieces/coin.wav",
+          "volume": 0.8
+        }
+      },
+      "hud": [
+        {
+          "icon": "coins",
+          "label": "coins",
+          "value": "me.hunt_score"
+        }
+      ],
+      "min_app": "0.3.0"
+    },
+    "props": [
+      {
+        "name": "best",
+        "position": [
+          12.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 270.0,
+        "file": "pieces/best/best.vox",
+        "voxel": 0.0625,
+        "bounds": {
+          "lo": [
+            -1.125,
+            0.0,
+            -0.125
+          ],
+          "hi": [
+            1.125,
+            2.375,
+            0.0
+          ]
+        }
+      }
+    ],
+    "panes": [
+      {
+        "name": "best",
+        "position": [
+          11.99,
+          1.5,
+          0.0
+        ],
+        "size": [
+          2.0,
+          1.5
+        ],
+        "yaw": 270.0
+      }
+    ],
+    "sets": [
+      {
+        "name": "hunt",
+        "models": [
+          {
+            "name": "coin",
+            "file": "pieces/hunt/coin.vox",
+            "voxel": 0.0625,
+            "bounds": {
+              "lo": [
+                -0.1875,
+                0.25,
+                -0.0625
+              ],
+              "hi": [
+                0.1875,
+                0.75,
+                0.0625
+              ]
+            }
+          }
+        ],
+        "positions": [
+          [
+            8,
+            0,
+            10
+          ]
+        ],
+        "initial": "coin",
+        "prompts": {
+          "coin": "Pick up"
+        },
+        "range": 2
+      }
+    ]
+  },
+  "files": {
+    "logic/pieces.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "player_vars": {
+          "hunt_score": 0
+        },
+        "timers": [
+          "best_t",
+          "hunt_back"
+        ],
+        "saved": [
+          "hunt_score"
+        ],
+        "procs": {
+          "best_fill": {
+            "do": [
+              {
+                "set_pane": "best",
+                "data": {
+                  "rows": "saved_ranking('hunt_score', 5)"
+                }
+              },
+              {
+                "start_timer": "best_t",
+                "seconds": 10
+              }
+            ]
+          }
+        },
+        "rules": [
+          {
+            "when": "room.start",
+            "do": [
+              {
+                "call": "best_fill"
+              }
+            ]
+          },
+          {
+            "when": "timer.done",
+            "timer": "best_t",
+            "do": [
+              {
+                "call": "best_fill"
+              }
+            ]
+          },
+          {
+            "when": "interact",
+            "target": "hunt",
+            "if": "set_model('hunt', event.index) == 'coin'",
+            "do": [
+              {
+                "set_item": "hunt",
+                "index": "event.index",
+                "model": "''"
+              },
+              {
+                "add_player": "hunt_score"
+              },
+              {
+                "sound": "piece_coin",
+                "to": "player.id"
+              },
+              {
+                "toast": "Coin! You have {{player.hunt_score}}",
+                "to": "player.id"
+              },
+              {
+                "start_timer": "hunt_back",
+                "key": "text(event.index)",
+                "seconds": 60
+              }
+            ]
+          },
+          {
+            "when": "timer.done",
+            "timer": "hunt_back",
+            "do": [
+              {
+                "set_item": "hunt",
+                "index": "number(event.key)",
+                "model": "'coin'"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "logic/rules.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "include": [
+          "pieces.json"
+        ]
+      }
+    },
+    "panes/pieces/best.json": {
+      "json": {
+        "format": "webspace-pane/1",
+        "size": [
+          2.0,
+          1.5
+        ],
+        "title": "Top players",
+        "blocks": [
+          {
+            "row": [
+              {
+                "icon": "trophy",
+                "size": 32
+              },
+              {
+                "heading": "Top players"
+              }
+            ],
+            "valign": "center",
+            "gap": "md"
+          },
+          {
+            "table": "data.rows",
+            "columns": [
+              "place",
+              "name",
+              "value"
+            ],
+            "titles": [
+              "#",
+              "Player",
+              "Score"
+            ]
+          }
+        ]
+      }
+    },
+    "sounds/pieces/coin.wav": {
+      "sha256": "0113977f9465358ba117f7eef809ebfe4da69aefb412ead1eed37e1f74c0fb4b",
+      "bytes": 19888
+    }
+  },
+  "models": {
+    "pieces/best/best.vox": {
+      "sha256": "ea44c0a5095dd80cda82d03bacfe3e0b108a944c732891e3defa2b23fc5c00cb",
+      "bytes": 5604
+    },
+    "pieces/hunt/coin.vox": {
+      "sha256": "e3347d2f3463589a5eaf498f67a5a878038ec53cec717a08f79a305968882097",
+      "bytes": 1603
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "Walking into the spot plays the chime to that visitor"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    4,
+    0,
+    -4
+   ]
+  }
+ ]
+}

@@ -1,0 +1,342 @@
+{
+  "format": "webspace-logic/1",
+  "things": {
+    "hello_board": {
+      "nodes": [
+        "hello"
+      ]
+    },
+    "title": {
+      "nodes": [
+        "title"
+      ]
+    },
+    "news_board": {
+      "nodes": [
+        "news"
+      ]
+    },
+    "lamp1_post": {
+      "nodes": [
+        "lamp1"
+      ]
+    },
+    "lamp1_bulb": {
+      "nodes": [
+        "lamp1_bulb"
+      ],
+      "visible": false
+    },
+    "cafe": {
+      "nodes": [
+        "cafe"
+      ],
+      "visible": true
+    },
+    "gate": {
+      "nodes": [
+        "gate",
+        "col_gate_col"
+      ]
+    }
+  },
+  "lights": {
+    "lamp1": {
+      "nodes": [
+        "lamp1_light"
+      ],
+      "on": false
+    }
+  },
+  "zones": {
+    "birds": {
+      "box": [
+        [
+          -13.5,
+          0.0,
+          -3.5
+        ],
+        [
+          -6.5,
+          3.0,
+          3.5
+        ]
+      ]
+    },
+    "plate": {
+      "box": [
+        [
+          -3.22474,
+          0.0,
+          -7.22474
+        ],
+        [
+          -0.77526,
+          2.0,
+          -4.77526
+        ]
+      ]
+    },
+    "jump": {
+      "box": [
+        [
+          11.0,
+          0.0,
+          11.0
+        ],
+        [
+          13.0,
+          2.0,
+          13.0
+        ]
+      ]
+    },
+    "dash_start": {
+      "box": [
+        [
+          -16.5,
+          0.0,
+          4.5
+        ],
+        [
+          -15.5,
+          2.5,
+          7.5
+        ]
+      ]
+    },
+    "dash_cp0": {
+      "box": [
+        [
+          -17.5,
+          0.0,
+          -3.5
+        ],
+        [
+          -14.5,
+          3.0,
+          -0.5
+        ]
+      ]
+    },
+    "dash_cp1": {
+      "box": [
+        [
+          -9.5,
+          0.0,
+          -7.5
+        ],
+        [
+          -6.5,
+          3.0,
+          -4.5
+        ]
+      ]
+    },
+    "dash_finish": {
+      "box": [
+        [
+          -17.5,
+          0.0,
+          -15.5
+        ],
+        [
+          -14.5,
+          3.0,
+          -12.5
+        ]
+      ]
+    }
+  },
+  "interactables": {
+    "bell": {
+      "at": [
+        2.0,
+        1.0,
+        -2.0
+      ],
+      "range": 2.5,
+      "prompt": "Ring",
+      "nodes": [
+        "bell"
+      ]
+    }
+  },
+  "panes": {
+    "hello": {
+      "document": "panes/pieces/hello.json",
+      "visible": true
+    },
+    "news": {
+      "document": "panes/pieces/news.json",
+      "focus": 3,
+      "visible": true
+    },
+    "hunt": {
+      "document": "panes/pieces/hunt.json",
+      "visible": true
+    },
+    "dash": {
+      "document": "panes/pieces/dash.json",
+      "visible": true
+    },
+    "quiz": {
+      "document": "panes/pieces/quiz.json",
+      "focus": 4,
+      "visible": true
+    },
+    "best": {
+      "document": "panes/pieces/best.json",
+      "visible": true
+    }
+  },
+  "sounds": {
+    "birds": {
+      "file": "sounds/pieces/whoosh.wav",
+      "volume": 0.8
+    },
+    "piece_chime": {
+      "file": "sounds/pieces/chime.wav",
+      "volume": 0.8
+    },
+    "piece_coin": {
+      "file": "sounds/pieces/coin.wav",
+      "volume": 0.8
+    },
+    "piece_fanfare": {
+      "file": "sounds/pieces/fanfare.wav",
+      "volume": 0.8
+    }
+  },
+  "npcs": {
+    "pip": {
+      "name": "Pip",
+      "avatar": "builtin:bo",
+      "at": [
+        -4.0,
+        0.0,
+        4.0
+      ],
+      "yaw": 60.0,
+      "range": 3.0,
+      "notice": 4.0,
+      "prompt": "Talk"
+    }
+  },
+  "sets": {
+    "hunt": {
+      "positions": [
+        [
+          12.0,
+          0.0,
+          4.0
+        ],
+        [
+          12.5,
+          1.25,
+          -4.0
+        ],
+        [
+          16.0,
+          0.0,
+          8.0
+        ]
+      ],
+      "models": {
+        "coin": "sets/hunt/coin.glb"
+      },
+      "initial": "coin",
+      "prompts": {
+        "coin": "Pick up"
+      },
+      "range": 2
+    },
+    "dash": {
+      "positions": [
+        [
+          -16.0,
+          0.0,
+          -2.0
+        ],
+        [
+          -8.0,
+          0.0,
+          -6.0
+        ]
+      ],
+      "models": {
+        "flag": "sets/dash/flag.glb"
+      },
+      "initial": "flag"
+    },
+    "field": {
+      "grid": {
+        "at": [
+          6.0,
+          0.0,
+          -14.0
+        ],
+        "columns": 4,
+        "rows": 2,
+        "step": [
+          1.5,
+          1.5
+        ]
+      },
+      "models": {
+        "soil": "sets/field/soil.glb",
+        "sprout": "sets/field/sprout.glb",
+        "ripe": "sets/field/ripe.glb"
+      },
+      "initial": "soil",
+      "prompts": {
+        "soil": "Plant",
+        "sprout": "Look",
+        "ripe": "Harvest"
+      },
+      "range": 2
+    }
+  },
+  "hud": [
+    {
+      "icon": "coins",
+      "label": "coins",
+      "value": "me.hunt_score"
+    },
+    {
+      "icon": "coins",
+      "label": "coins",
+      "value": "me.field_score"
+    }
+  ],
+  "min_app": "0.4.0",
+  "canvases": {
+    "bench": {
+      "at": [
+        -8.0,
+        0.0,
+        14.0
+      ],
+      "size": [
+        8,
+        8,
+        8
+      ],
+      "voxel": 0.5,
+      "yaw": 180.0,
+      "palette": [
+        "#c83c28",
+        "#f0c850",
+        "#3a6ea5",
+        "#5cb848",
+        "#f0f0f0",
+        "#30343c",
+        "#a0643c",
+        "#e87ab4"
+      ],
+      "builders": "everyone",
+      "prompt": "Build"
+    }
+  },
+  "nav": "logic/nav.json"
+}

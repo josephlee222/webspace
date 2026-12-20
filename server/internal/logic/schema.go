@@ -219,7 +219,11 @@ type Sound struct {
 
 // Rules is logic/rules.json.
 type Rules struct {
-	Format             string            `json:"format"`
+	Format string `json:"format"`
+	// Include names other rules files in logic/ (0.4.0 M22.15), merged in
+	// first: a space made with pieces lists "pieces.json", the rules its
+	// pieces bring, so the creator's own rules can answer their events.
+	Include            []string          `json:"include,omitempty"`
 	Vars               map[string]any    `json:"vars,omitempty"`
 	PlayerVars         map[string]any    `json:"player_vars,omitempty"`
 	Private            map[string]any    `json:"private,omitempty"`

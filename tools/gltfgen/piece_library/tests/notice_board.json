@@ -1,0 +1,23 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "A button hides the notice board"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -3,
+    0,
+    3
+   ]
+  },
+  {
+   "interact": "toggle",
+   "who": "ada"
+  }
+ ]
+}

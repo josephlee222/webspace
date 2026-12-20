@@ -1,0 +1,59 @@
+{
+  "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+      "title": "Portal"
+    },
+    "layers": [
+      {
+        "name": "ground",
+        "file": "voxels/ground.vox",
+        "voxel": 0.5,
+        "bounds": {
+          "lo": [
+            -16.0,
+            -0.5,
+            -16.0
+          ],
+          "hi": [
+            16.0,
+            0.0,
+            16.0
+          ]
+        }
+      }
+    ],
+    "spawns": [
+      {
+        "name": "start",
+        "position": [
+          0.0,
+          0.0,
+          8.0
+        ]
+      }
+    ],
+    "portals": [
+      {
+        "name": "home",
+        "uri": "../plaza",
+        "position": [
+          0.0,
+          0.0,
+          -6.0
+        ],
+        "yaw": 0.0,
+        "title": "Back to the plaza",
+        "style": {
+          "frame": "ring",
+          "surface": "swirl",
+          "color": "#6ec8ff",
+          "label": "Back to the plaza"
+        }
+      }
+    ]
+  },
+  "files": {},
+  "models": {}
+}

@@ -1,0 +1,267 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/josephlee222/webspace/docs/schemas/piece.schema.json",
+  "title": "Piece template (tools/gltfgen/piece_library/<kind>.json)",
+  "description": "One piece of the piece library: what the editor's inspector shows (params) and what the piece becomes in the voxel space source (build). Strings may hold ${name} parts, and objects may hold $ operators. See docs/pieces.md.",
+  "type": "object",
+  "required": [
+    "format",
+    "kind",
+    "title",
+    "category",
+    "summary",
+    "params",
+    "example",
+    "build"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,31}$"
+    },
+    "param": {
+      "type": "object",
+      "required": [
+        "name",
+        "type",
+        "title",
+        "default"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,23}$",
+          "not": {
+            "enum": [
+              "name",
+              "kind",
+              "x",
+              "y",
+              "z",
+              "yaw",
+              "position",
+              "i",
+              "n",
+              "owner",
+              "player"
+            ]
+          },
+          "description": "Used as ${name} in build; not a built-in"
+        },
+        "type": {
+          "enum": [
+            "text",
+            "name",
+            "address",
+            "number",
+            "int",
+            "bool",
+            "colour",
+            "choice",
+            "point",
+            "points",
+            "spawn",
+            "piece",
+            "avatar",
+            "sound",
+            "steps",
+            "lines",
+            "questions"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The inspector's label"
+        },
+        "help": {
+          "type": "string",
+          "description": "A line under the field"
+        },
+        "default": {
+          "description": "Required; must be a valid value of the type"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "max_length": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "choices": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          },
+          "description": "For type choice"
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,31}$"
+          },
+          "description": "For type piece: the piece kinds it may name"
+        },
+        "answers": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,31}$",
+          "description": "For type piece: an event the named piece must answer"
+        },
+        "min_items": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_items": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "player": {
+          "type": "boolean",
+          "description": "For type steps: steps that need a player are allowed"
+        },
+        "charset": {
+          "type": "string",
+          "description": "For type text: the letters a model can draw"
+        },
+        "optional": {
+          "type": "boolean",
+          "description": "For types spawn and piece: may be left empty"
+        }
+      }
+    }
+  },
+  "properties": {
+    "format": {
+      "const": "webspace-piece/1"
+    },
+    "kind": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,31}$",
+      "description": "The file's name without .json"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "enum": [
+        "arrive",
+        "signs",
+        "light_sound",
+        "people",
+        "interactive",
+        "games"
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "min_app": {
+      "type": "string",
+      "pattern": "^[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}$",
+      "description": "The oldest app that shows what this piece makes"
+    },
+    "yaw_step": {
+      "enum": [
+        1,
+        90
+      ],
+      "description": "90 turns in quarter turns only"
+    },
+    "answers": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,31}$"
+      },
+      "description": "Events other pieces may send it (open, start...)"
+    },
+    "params": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/param"
+      }
+    },
+    "values": {
+      "type": "object",
+      "description": "Fixed numbers or text ${values.x} can use"
+    },
+    "example": {
+      "type": "object",
+      "description": "A piece's name, position, yaw and settings for the library's example and golden"
+    },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "spawns": {
+          "type": "array",
+          "description": "Added to the source's spawns"
+        },
+        "portals": {
+          "type": "array",
+          "description": "Added to the source's portals"
+        },
+        "lights": {
+          "type": "array",
+          "description": "Added to the source's lights"
+        },
+        "colliders": {
+          "type": "array",
+          "description": "Added to the source's colliders"
+        },
+        "props": {
+          "type": "array",
+          "description": "Added to the source's props"
+        },
+        "zones": {
+          "type": "array",
+          "description": "Added to the source's zones"
+        },
+        "interactables": {
+          "type": "array",
+          "description": "Added to the source's interactables"
+        },
+        "panes": {
+          "type": "array",
+          "description": "Added to the source's panes"
+        },
+        "npcs": {
+          "type": "array",
+          "description": "Added to the source's npcs"
+        },
+        "sets": {
+          "type": "array",
+          "description": "Added to the source's sets"
+        },
+        "canvases": {
+          "type": "array",
+          "description": "Added to the source's canvases"
+        },
+        "logic": {
+          "type": "object",
+          "description": "Merged into logic.json sections"
+        },
+        "nav": {
+          "description": "The source's nav setting (auto) when the piece needs one"
+        },
+        "rules": {
+          "type": "object",
+          "description": "Merged into logic/pieces.json"
+        },
+        "files": {
+          "type": "object",
+          "description": "Files written into the space: a path to JSON, or to {\"$library\": file}"
+        }
+      }
+    }
+  }
+}

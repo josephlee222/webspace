@@ -1,0 +1,35 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    2.0,
+    1.125
+  ],
+  "title": "Race",
+  "blocks": [
+    {
+      "row": [
+        {
+          "icon": "timer",
+          "size": 32
+        },
+        {
+          "heading": "Best time"
+        }
+      ],
+      "valign": "center",
+      "gap": "md"
+    },
+    {
+      "text": "**{{vars.dash_record}} s** by {{vars.dash_holder}}",
+      "if": "vars.dash_record"
+    },
+    {
+      "text": "No one has finished yet",
+      "if": "!vars.dash_record"
+    },
+    {
+      "text": "Your best: {{me.dash_best}} s",
+      "if": "me.dash_best"
+    }
+  ]
+}

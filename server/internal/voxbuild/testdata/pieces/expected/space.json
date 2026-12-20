@@ -1,0 +1,11 @@
+{
+  "format": "webspace/1",
+  "title": "Pieces",
+  "scene": {
+    "url": "scene.glb",
+    "sha256": "4607936e32da7b8ebb9cda9518bd90d09126d80994d59c1cb7a8b50907f067cc",
+    "bytes": 170728
+  },
+  "logic": "logic.json",
+  "spawn": "start"
+}

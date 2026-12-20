@@ -1,0 +1,270 @@
+{
+  "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+      "title": "Button"
+    },
+    "layers": [
+      {
+        "name": "ground",
+        "file": "voxels/ground.vox",
+        "voxel": 0.5,
+        "bounds": {
+          "lo": [
+            -16.0,
+            -0.5,
+            -16.0
+          ],
+          "hi": [
+            16.0,
+            0.0,
+            16.0
+          ]
+        }
+      }
+    ],
+    "spawns": [
+      {
+        "name": "start",
+        "position": [
+          0.0,
+          0.0,
+          8.0
+        ]
+      }
+    ],
+    "logic": {
+      "sounds": {
+        "piece_chime": {
+          "file": "sounds/pieces/chime.wav",
+          "volume": 0.8
+        }
+      },
+      "things": {
+        "gate": {
+          "nodes": [
+            "gate",
+            "col_gate_col"
+          ]
+        }
+      }
+    },
+    "props": [
+      {
+        "name": "bell",
+        "position": [
+          2.0,
+          0.0,
+          -2.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/bell/bell.vox",
+        "voxel": 0.125,
+        "bounds": {
+          "lo": [
+            -0.25,
+            0.0,
+            -0.25
+          ],
+          "hi": [
+            0.25,
+            1.0,
+            0.25
+          ]
+        }
+      },
+      {
+        "name": "gate",
+        "position": [
+          6.0,
+          0.0,
+          -2.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/gate/gate.vox",
+        "voxel": 0.125,
+        "bounds": {
+          "lo": [
+            -1.0,
+            0.0,
+            -0.125
+          ],
+          "hi": [
+            1.0,
+            2.5,
+            0.25
+          ]
+        }
+      }
+    ],
+    "interactables": [
+      {
+        "name": "bell",
+        "position": [
+          2.0,
+          1.0,
+          -2.0
+        ],
+        "prompt": "Ring",
+        "range": 2.5,
+        "nodes": [
+          "bell"
+        ]
+      }
+    ],
+    "colliders": [
+      {
+        "name": "gate_col",
+        "box": {
+          "center": [
+            6.0,
+            1.25,
+            -2.0
+          ],
+          "size": [
+            2,
+            2.5,
+            0.25
+          ]
+        },
+        "yaw": 0.0
+      }
+    ]
+  },
+  "files": {
+    "logic/pieces.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "vars": {
+          "gate_open": false
+        },
+        "timers": [
+          "bell_t",
+          "gate_t"
+        ],
+        "procs": {
+          "gate_opens": {
+            "do": [
+              {
+                "set": "gate_open",
+                "to": true
+              },
+              {
+                "move": "gate",
+                "to": [
+                  1.9,
+                  0.0,
+                  0.0
+                ],
+                "seconds": 0.8
+              }
+            ]
+          },
+          "gate_closes": {
+            "do": [
+              {
+                "set": "gate_open",
+                "to": false
+              },
+              {
+                "stop_timer": "gate_t"
+              },
+              {
+                "move": "gate",
+                "to": [
+                  0,
+                  0,
+                  0
+                ],
+                "seconds": 0.8
+              }
+            ]
+          }
+        },
+        "rules": [
+          {
+            "when": "interact",
+            "target": "bell",
+            "do": [
+              {
+                "sound": "piece_chime"
+              },
+              {
+                "toast": "Ding!",
+                "to": "player.id"
+              },
+              {
+                "emit": "gate_open"
+              },
+              {
+                "start_timer": "bell_t",
+                "seconds": 3
+              }
+            ]
+          },
+          {
+            "when": "timer.done",
+            "timer": "bell_t",
+            "do": [
+              {
+                "emit": "gate_close"
+              }
+            ]
+          },
+          {
+            "when": "emit",
+            "name": "gate_open",
+            "if": "not gate_open",
+            "do": [
+              {
+                "call": "gate_opens"
+              }
+            ]
+          },
+          {
+            "when": "emit",
+            "name": "gate_close",
+            "if": "gate_open",
+            "do": [
+              {
+                "call": "gate_closes"
+              }
+            ]
+          },
+          {
+            "when": "timer.done",
+            "timer": "gate_t",
+            "do": [
+              {
+                "call": "gate_closes"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "logic/rules.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "include": [
+          "pieces.json"
+        ]
+      }
+    },
+    "sounds/pieces/chime.wav": {
+      "sha256": "87ed5e26788566593e3117079524554c48801b0934545ef3cfc9fc08d8fa9a12",
+      "bytes": 39734
+    }
+  },
+  "models": {
+    "pieces/bell/bell.vox": {
+      "sha256": "c98b0681efdcc2fb6a7d294c7221d496f737c9140058345ad28550472ddc8550",
+      "bytes": 1715
+    },
+    "pieces/gate/gate.vox": {
+      "sha256": "ab9c9c7500b1a7eef75bf603f7f73ee754478fe3cbbe8954d582885e853f830e",
+      "bytes": 3817
+    }
+  }
+}

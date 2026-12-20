@@ -1,0 +1,431 @@
+{
+  "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+      "title": "Race"
+    },
+    "layers": [
+      {
+        "name": "ground",
+        "file": "voxels/ground.vox",
+        "voxel": 0.5,
+        "bounds": {
+          "lo": [
+            -16.0,
+            -0.5,
+            -16.0
+          ],
+          "hi": [
+            16.0,
+            0.0,
+            16.0
+          ]
+        }
+      }
+    ],
+    "spawns": [
+      {
+        "name": "start",
+        "position": [
+          0.0,
+          0.0,
+          8.0
+        ]
+      }
+    ],
+    "logic": {
+      "panes": {
+        "dash": {
+          "document": "panes/pieces/dash.json",
+          "visible": true
+        }
+      },
+      "sounds": {
+        "piece_fanfare": {
+          "file": "sounds/pieces/fanfare.wav",
+          "volume": 0.8
+        }
+      },
+      "min_app": "0.3.0"
+    },
+    "props": [
+      {
+        "name": "dash_start",
+        "position": [
+          0.0,
+          0.0,
+          10.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/dash/dash_start.vox",
+        "voxel": 0.125,
+        "bounds": {
+          "lo": [
+            -1.5,
+            0.0,
+            -0.5
+          ],
+          "hi": [
+            1.5,
+            0.25,
+            0.5
+          ]
+        }
+      },
+      {
+        "name": "dash_finish",
+        "position": [
+          0,
+          0,
+          -10
+        ],
+        "yaw": 0.0,
+        "file": "pieces/dash/dash_finish.vox",
+        "voxel": 0.125,
+        "bounds": {
+          "lo": [
+            -1.5,
+            0.0,
+            -0.5
+          ],
+          "hi": [
+            1.5,
+            0.25,
+            0.5
+          ]
+        }
+      },
+      {
+        "name": "dash_board",
+        "position": [
+          4.0,
+          0.0,
+          10.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/dash/dash_board.vox",
+        "voxel": 0.0625,
+        "bounds": {
+          "lo": [
+            -1.125,
+            0.0,
+            -0.125
+          ],
+          "hi": [
+            1.125,
+            2.1875,
+            0.0
+          ]
+        }
+      }
+    ],
+    "zones": [
+      {
+        "name": "dash_start",
+        "box": {
+          "lo": [
+            -1.5,
+            0.0,
+            9.5
+          ],
+          "hi": [
+            1.5,
+            2.5,
+            10.5
+          ]
+        }
+      },
+      {
+        "name": "dash_cp0",
+        "box": {
+          "lo": [
+            4.5,
+            0.0,
+            2.5
+          ],
+          "hi": [
+            7.5,
+            3.0,
+            5.5
+          ]
+        }
+      },
+      {
+        "name": "dash_cp1",
+        "box": {
+          "lo": [
+            4.5,
+            0.0,
+            -5.5
+          ],
+          "hi": [
+            7.5,
+            3.0,
+            -2.5
+          ]
+        }
+      },
+      {
+        "name": "dash_finish",
+        "box": {
+          "lo": [
+            -1.5,
+            0.0,
+            -11.5
+          ],
+          "hi": [
+            1.5,
+            3.0,
+            -8.5
+          ]
+        }
+      }
+    ],
+    "panes": [
+      {
+        "name": "dash",
+        "position": [
+          4.0,
+          1.5,
+          10.01
+        ],
+        "size": [
+          2.0,
+          1.125
+        ],
+        "yaw": 0.0
+      }
+    ],
+    "sets": [
+      {
+        "name": "dash",
+        "models": [
+          {
+            "name": "flag",
+            "file": "pieces/dash/flag.vox",
+            "voxel": 0.125,
+            "bounds": {
+              "lo": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "hi": [
+                0.75,
+                2.0,
+                0.125
+              ]
+            }
+          }
+        ],
+        "positions": [
+          [
+            6,
+            0,
+            4
+          ],
+          [
+            6,
+            0,
+            -4
+          ]
+        ],
+        "initial": "flag"
+      }
+    ]
+  },
+  "files": {
+    "logic/pieces.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "vars": {
+          "dash_record": 0,
+          "dash_holder": ""
+        },
+        "player_vars": {
+          "dash_next": -1,
+          "dash_best": 0,
+          "dash_score": 0
+        },
+        "private_player_vars": {
+          "dash_time": 0
+        },
+        "saved": [
+          "dash_record",
+          "dash_holder",
+          "dash_best",
+          "dash_score"
+        ],
+        "rules": [
+          {
+            "when": "zone.enter",
+            "zone": "dash_start",
+            "do": [
+              {
+                "set_player": "dash_next",
+                "to": 0
+              },
+              {
+                "set_player": "dash_time",
+                "to": "room.time"
+              },
+              {
+                "toast": "Go! 2 checkpoints, then the finish",
+                "to": "player.id"
+              }
+            ]
+          },
+          {
+            "when": "zone.enter",
+            "zone": "dash_cp0",
+            "if": "player.dash_next == 0",
+            "do": [
+              {
+                "set_player": "dash_next",
+                "to": 1
+              },
+              {
+                "toast": "Checkpoint 1 of 2",
+                "to": "player.id"
+              }
+            ]
+          },
+          {
+            "when": "zone.enter",
+            "zone": "dash_cp1",
+            "if": "player.dash_next == 1",
+            "do": [
+              {
+                "set_player": "dash_next",
+                "to": 2
+              },
+              {
+                "toast": "Checkpoint 2 of 2",
+                "to": "player.id"
+              }
+            ]
+          },
+          {
+            "when": "zone.enter",
+            "zone": "dash_finish",
+            "if": "player.dash_next == 2",
+            "do": [
+              {
+                "set_player": "dash_next",
+                "to": -1
+              },
+              {
+                "set_player": "dash_time",
+                "to": "round((room.time - player.dash_time) * 10) / 10"
+              },
+              {
+                "add_player": "dash_score"
+              },
+              {
+                "sound": "piece_fanfare",
+                "to": "player.id"
+              },
+              {
+                "toast": "Finished in {{player.dash_time}} s",
+                "to": "player.id"
+              },
+              {
+                "if": "player.dash_best == 0 or player.dash_time < player.dash_best",
+                "then": [
+                  {
+                    "set_player": "dash_best",
+                    "to": "player.dash_time"
+                  }
+                ]
+              },
+              {
+                "if": "dash_record == 0 or player.dash_time < dash_record",
+                "then": [
+                  {
+                    "set": "dash_record",
+                    "to": "player.dash_time"
+                  },
+                  {
+                    "set": "dash_holder",
+                    "to": "player.name"
+                  },
+                  {
+                    "chat": "{{player.name}} set a new record: {{dash_record}} s"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "logic/rules.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "include": [
+          "pieces.json"
+        ]
+      }
+    },
+    "panes/pieces/dash.json": {
+      "json": {
+        "format": "webspace-pane/1",
+        "size": [
+          2.0,
+          1.125
+        ],
+        "title": "Race",
+        "blocks": [
+          {
+            "row": [
+              {
+                "icon": "timer",
+                "size": 32
+              },
+              {
+                "heading": "Best time"
+              }
+            ],
+            "valign": "center",
+            "gap": "md"
+          },
+          {
+            "text": "**{{vars.dash_record}} s** by {{vars.dash_holder}}",
+            "if": "vars.dash_record"
+          },
+          {
+            "text": "No one has finished yet",
+            "if": "!vars.dash_record"
+          },
+          {
+            "text": "Your best: {{me.dash_best}} s",
+            "if": "me.dash_best"
+          }
+        ]
+      }
+    },
+    "sounds/pieces/fanfare.wav": {
+      "sha256": "876d4cbeb0a24594d62db02ec215228e4556af38cd0c3e3461b36120b1c84286",
+      "bytes": 52964
+    }
+  },
+  "models": {
+    "pieces/dash/dash_board.vox": {
+      "sha256": "5825c6d509c557b320f5fe72adc19404eb30b4922f30795d14d49d0b801c1132",
+      "bytes": 4836
+    },
+    "pieces/dash/dash_finish.vox": {
+      "sha256": "1aec29822a6b412273bcacc3b72dfb5176cf3d1a372cfc78a30cc087756226a4",
+      "bytes": 2115
+    },
+    "pieces/dash/dash_start.vox": {
+      "sha256": "36798a6efe2b84924ae0e59b32bec7f9340484e07294576c161f7a44b3d74b18",
+      "bytes": 2211
+    },
+    "pieces/dash/flag.vox": {
+      "sha256": "395660ecba97580be5732386d4d8189ba155dac83efffbbb50e508445abbb5ef",
+      "bytes": 1416
+    }
+  }
+}

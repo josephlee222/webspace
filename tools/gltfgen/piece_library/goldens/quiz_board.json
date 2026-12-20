@@ -1,0 +1,363 @@
+{
+  "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+      "title": "Quiz board"
+    },
+    "layers": [
+      {
+        "name": "ground",
+        "file": "voxels/ground.vox",
+        "voxel": 0.5,
+        "bounds": {
+          "lo": [
+            -16.0,
+            -0.5,
+            -16.0
+          ],
+          "hi": [
+            16.0,
+            0.0,
+            16.0
+          ]
+        }
+      }
+    ],
+    "spawns": [
+      {
+        "name": "start",
+        "position": [
+          0.0,
+          0.0,
+          8.0
+        ]
+      }
+    ],
+    "logic": {
+      "panes": {
+        "quiz": {
+          "document": "panes/pieces/quiz.json",
+          "focus": 4,
+          "visible": true
+        }
+      },
+      "sounds": {
+        "piece_chime": {
+          "file": "sounds/pieces/chime.wav",
+          "volume": 0.8
+        }
+      },
+      "min_app": "0.3.0"
+    },
+    "props": [
+      {
+        "name": "quiz_board",
+        "position": [
+          0.0,
+          0.0,
+          -12.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/quiz/quiz_board.vox",
+        "voxel": 0.0625,
+        "bounds": {
+          "lo": [
+            -1.375,
+            0.0,
+            -0.125
+          ],
+          "hi": [
+            1.375,
+            2.5625,
+            0.0
+          ]
+        }
+      }
+    ],
+    "panes": [
+      {
+        "name": "quiz",
+        "position": [
+          0.0,
+          1.5,
+          -11.99
+        ],
+        "size": [
+          2.5,
+          1.875
+        ],
+        "yaw": 0.0
+      }
+    ]
+  },
+  "files": {
+    "logic/pieces.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "vars": {
+          "quiz_q": 0,
+          "quiz_on": false
+        },
+        "player_vars": {
+          "quiz_answer": "",
+          "quiz_score": 0
+        },
+        "data": {
+          "quiz_qs": "quiz_questions.json"
+        },
+        "timers": [
+          "quiz_ask",
+          "quiz_next"
+        ],
+        "saved": [
+          "quiz_score"
+        ],
+        "machines": {
+          "quiz": {
+            "initial": "idle",
+            "states": {
+              "idle": {},
+              "asking": {},
+              "reveal": {}
+            }
+          }
+        },
+        "rules": [
+          {
+            "when": "pane.button",
+            "pane": "quiz",
+            "button": "start",
+            "if": "state.quiz == 'idle'",
+            "do": [
+              {
+                "set": "quiz_q",
+                "to": 0
+              },
+              {
+                "set": "quiz_on",
+                "to": true
+              },
+              {
+                "goto": "asking",
+                "machine": "quiz"
+              }
+            ]
+          },
+          {
+            "when": "state.enter",
+            "machine": "quiz",
+            "state": "asking",
+            "do": [
+              {
+                "each_player": [
+                  {
+                    "set_player": "quiz_answer",
+                    "to": "''"
+                  }
+                ]
+              },
+              {
+                "set_pane": "quiz",
+                "data": {
+                  "q": "data.quiz_qs[quiz_q].q",
+                  "answers": "data.quiz_qs[quiz_q].answers",
+                  "correct": "''"
+                }
+              },
+              {
+                "start_timer": "quiz_ask",
+                "seconds": 10
+              }
+            ]
+          },
+          {
+            "when": "pane.button",
+            "pane": "quiz",
+            "button": "answer",
+            "if": "state.quiz == 'asking' and player.quiz_answer == ''",
+            "do": [
+              {
+                "set_player": "quiz_answer",
+                "to": "event.value"
+              }
+            ]
+          },
+          {
+            "when": "timer.done",
+            "timer": "quiz_ask",
+            "do": [
+              {
+                "goto": "reveal",
+                "machine": "quiz"
+              }
+            ]
+          },
+          {
+            "when": "state.enter",
+            "machine": "quiz",
+            "state": "reveal",
+            "do": [
+              {
+                "set_pane": "quiz",
+                "data": {
+                  "q": "data.quiz_qs[quiz_q].q",
+                  "answers": "data.quiz_qs[quiz_q].answers",
+                  "correct": "data.quiz_qs[quiz_q].answers[data.quiz_qs[quiz_q].correct]"
+                }
+              },
+              {
+                "each_player": [
+                  {
+                    "add_player": "quiz_score"
+                  },
+                  {
+                    "sound": "piece_chime",
+                    "to": "player.id"
+                  }
+                ],
+                "if": "player.quiz_answer == data.quiz_qs[quiz_q].answers[data.quiz_qs[quiz_q].correct]"
+              },
+              {
+                "start_timer": "quiz_next",
+                "seconds": 4
+              }
+            ]
+          },
+          {
+            "when": "timer.done",
+            "timer": "quiz_next",
+            "do": [
+              {
+                "if": "quiz_q + 1 < len(data.quiz_qs)",
+                "then": [
+                  {
+                    "add": "quiz_q"
+                  },
+                  {
+                    "goto": "asking",
+                    "machine": "quiz"
+                  }
+                ],
+                "else": [
+                  {
+                    "set": "quiz_on",
+                    "to": false
+                  },
+                  {
+                    "goto": "idle",
+                    "machine": "quiz"
+                  },
+                  {
+                    "toast": "That's the quiz! Well played."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "logic/quiz_questions.json": {
+      "json": [
+        {
+          "q": "How many legs has a spider?",
+          "answers": [
+            "6",
+            "8",
+            "10"
+          ],
+          "correct": 1
+        },
+        {
+          "q": "Which is a fruit?",
+          "answers": [
+            "Carrot",
+            "Apple"
+          ],
+          "correct": 1
+        }
+      ]
+    },
+    "logic/rules.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "include": [
+          "pieces.json"
+        ]
+      }
+    },
+    "panes/pieces/quiz.json": {
+      "json": {
+        "format": "webspace-pane/1",
+        "size": [
+          2.5,
+          1.875
+        ],
+        "title": "Quiz",
+        "blocks": [
+          {
+            "row": [
+              {
+                "icon": "star",
+                "size": 32
+              },
+              {
+                "heading": "Quiz"
+              }
+            ],
+            "valign": "center",
+            "gap": "md"
+          },
+          {
+            "column": [
+              {
+                "text": "2 questions, 10 seconds each. Points for each right answer."
+              },
+              {
+                "button": "Start",
+                "name": "start"
+              }
+            ],
+            "if": "!vars.quiz_on"
+          },
+          {
+            "column": [
+              {
+                "row": [
+                  {
+                    "text": "**{{data.q}}**"
+                  },
+                  {
+                    "countdown": "quiz_ask",
+                    "seconds": 10
+                  }
+                ]
+              },
+              {
+                "choices": "data.answers",
+                "name": "answer",
+                "selected": "me.quiz_answer",
+                "correct": "data.correct"
+              },
+              {
+                "text": "Your points: {{me.quiz_score}}"
+              }
+            ],
+            "if": "vars.quiz_on"
+          }
+        ]
+      }
+    },
+    "sounds/pieces/chime.wav": {
+      "sha256": "87ed5e26788566593e3117079524554c48801b0934545ef3cfc9fc08d8fa9a12",
+      "bytes": 39734
+    }
+  },
+  "models": {
+    "pieces/quiz/quiz_board.vox": {
+      "sha256": "ad622b0529fa33a76a1e6b1a5d178875fba0915e4305d5b25606b6841ea08192",
+      "bytes": 7460
+    }
+  }
+}

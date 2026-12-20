@@ -1,0 +1,106 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "Two players, two questions: a point for each right answer"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "join": "bob"
+  },
+  {
+   "move": "ada",
+   "to": [
+    0,
+    0,
+    -11
+   ]
+  },
+  {
+   "move": "bob",
+   "to": [
+    1,
+    0,
+    -11
+   ]
+  },
+  {
+   "press": "quiz",
+   "button": "start",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "state.quiz": "asking",
+    "quiz_on": true
+   }
+  },
+  {
+   "press": "quiz",
+   "button": "answer",
+   "value": "8",
+   "who": "ada"
+  },
+  {
+   "press": "quiz",
+   "button": "answer",
+   "value": "6",
+   "who": "bob"
+  },
+  {
+   "wait": 10.2
+  },
+  {
+   "expect": {
+    "state.quiz": "reveal"
+   }
+  },
+  {
+   "expect": {
+    "player.quiz_score": 1
+   },
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.quiz_score": 0
+   },
+   "who": "bob"
+  },
+  {
+   "wait": 4.2
+  },
+  {
+   "expect": {
+    "quiz_q": 1,
+    "state.quiz": "asking"
+   }
+  },
+  {
+   "press": "quiz",
+   "button": "answer",
+   "value": "Apple",
+   "who": "ada"
+  },
+  {
+   "wait": 10.2
+  },
+  {
+   "wait": 4.2
+  },
+  {
+   "expect": {
+    "state.quiz": "idle",
+    "quiz_on": false
+   }
+  },
+  {
+   "expect": {
+    "player.quiz_score": 2
+   },
+   "who": "ada"
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "A button switches the lamp off; its timer switches it on"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    4,
+    0,
+    2
+   ]
+  },
+  {
+   "interact": "switch",
+   "who": "ada"
+  },
+  {
+   "wait": 2.2
+  }
+ ]
+}

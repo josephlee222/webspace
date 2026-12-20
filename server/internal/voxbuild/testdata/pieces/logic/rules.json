@@ -1,0 +1,20 @@
+{
+  "format": "webspace-rules/1",
+  "include": [
+    "pieces.json"
+  ],
+  "vars": {
+    "rings": 0
+  },
+  "rules": [
+    {
+      "when": "emit",
+      "name": "rang",
+      "do": [
+        {
+          "add": "rings"
+        }
+      ]
+    }
+  ]
+}

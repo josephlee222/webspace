@@ -29,11 +29,11 @@
       "row": [
         {
           "image": "blueprints/thumbs/hut.png",
-          "width": 1
+          "width": 0.35
         },
         {
           "text": "Walk up to the bench and press **Build**. Copy the hut in the picture: show its blueprint, then score it.",
-          "width": 2
+          "width": 0.65
         }
       ],
       "valign": "center",

@@ -461,9 +461,9 @@ BUILD_PANE = {
         {"row": [{"icon": "hammer", "size": 28}, {"heading": "Build lab"}, {"badge": "{{vars.blocks}} blocks",
                                                                           "style": "plain", "align": "end"}],
          "valign": "center", "gap": "sm"},
-        {"row": [{"image": BLUEPRINT_PICTURE, "width": 1},
+        {"row": [{"image": BLUEPRINT_PICTURE, "width": 0.35},
                  {"text": "Walk up to the bench and press **Build**. Copy the hut in the picture: show its "
-                          "blueprint, then score it.", "width": 2}],
+                          "blueprint, then score it.", "width": 0.65}],
          "valign": "center", "gap": "md"},
         {"row": [{"button": "Blueprint", "name": "ghost"}, {"button": "Score it", "name": "score", "style": "plain"},
                  {"button": "Clear", "name": "clear", "style": "warning"}], "gap": "sm"},

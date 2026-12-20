@@ -18,6 +18,9 @@ extends Node
 ## fields keep focus from a pointer), so Space and A still jump in a space.
 
 signal changed
+## cover() or uncover() changed the free area (HudLayout slides the thumb
+## cluster). Apart from `changed`, which HudLayout's own clearances emit.
+signal covers_changed
 ## A sheet, page, dialog or menu opened or closed (Sfx plays a sound).
 signal opened(node: Node)
 signal closed(node: Node)
@@ -178,12 +181,14 @@ func cover(node: Node, left := 0.0, right := 0.0, bottom := 0.0) -> void:
 		return
 	_covers[id] = [weakref(node), c]
 	changed.emit()
+	covers_changed.emit()
 
 
 ## `node` takes nothing from the free area any more.
 func uncover(node: Node) -> void:
 	if _covers.erase(node.get_instance_id()):
 		changed.emit()
+		covers_changed.emit()
 
 
 ## Registers `node` (a Control or CanvasLayer) in `layer`. Closable nodes

@@ -141,7 +141,7 @@ func wake() -> void:
 ## day.
 func set_world_light(amount: float) -> void:
 	world_light = clampf(amount, 0.0, 1.0)
-	queue_redraw()
+	_fit_backing()
 
 
 func _process(delta: float) -> void:
@@ -154,13 +154,19 @@ func _process(delta: float) -> void:
 func _set_strength(alpha: float) -> void:
 	if box.modulate.a != alpha:
 		box.modulate.a = alpha
-		queue_redraw()
+		_fit_backing()
+
+
+## The backings' strength follows the light and the lines' fade. Set here,
+## never in _draw: a change there asks for another draw, over and over.
+func _fit_backing() -> void:
+	self_modulate.a = lerpf(BACKING_NIGHT, 1.0, world_light) * box.modulate.a  # only what this draws
+	queue_redraw()
 
 
 ## Draws under the lines (a container draws before its children): each
 ## line on its own backing, as wide as its words.
 func _draw() -> void:
-	self_modulate.a = lerpf(BACKING_NIGHT, 1.0, world_light) * box.modulate.a  # only what this draws
 	if self_modulate.a <= 0.0:
 		return
 	var backing := get_theme_stylebox(&"panel", &"ChatLineBacking")

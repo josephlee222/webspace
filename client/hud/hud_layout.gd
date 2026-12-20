@@ -102,7 +102,7 @@ func _ready() -> void:
 	resized.connect(func() -> void: _thumb_at.x = -1.0; queue_arrange())  # a new size: no slide
 	Ui.scale_changed.connect(func(_s: float) -> void: queue_arrange())
 	Ui.colors_changed.connect(_on_colors_changed)
-	UiStack.changed.connect(queue_arrange)  # a side panel came or went: the cluster slides
+	UiStack.covers_changed.connect(queue_arrange)  # a side panel came or went: the cluster slides
 	_on_colors_changed()
 	queue_arrange()
 

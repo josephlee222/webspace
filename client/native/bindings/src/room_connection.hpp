@@ -80,8 +80,14 @@ public:
     // set; protocol 4), -1 for none.
     bool send_logic_input(const godot::String& kind, const godot::String& target, const godot::String& button,
                           const godot::String& value, int64_t index = -1);
+    // Build canvases (protocol 5): packed edits (WebspaceCanvas.pack_edits,
+    // 1 to 64) for `canvas`, with the app's sequence number the room echoes
+    // in canvas_edits. False when the room is older or the edits malformed.
+    bool send_build(const godot::String& canvas, const godot::PackedByteArray& edits, int64_t seq);
     // True once the room's Welcome said it speaks logic (v3 and up).
     bool has_logic() const;
+    // True once the room's Welcome said it has build canvases (v5 and up).
+    bool has_canvases() const;
 
     // Events since the last call, oldest first. Each is a Dictionary with
     // "type": state {state, message} | welcome {id, instance, tick_rate,
@@ -90,7 +96,8 @@ public:
     // {position, velocity, rotation, anim, flags} | logic {full, paused,
     // vars, players, gone, machines, timers, things, lights, panes,
     // personal} |
-    // logic_effect {kind, text, name, url}. A user is {id, name, avatar_url,
+    // logic_effect {kind, text, name, url} | canvas_edits {batches: [{canvas,
+    // rev, by, seq, edits: PackedByteArray}]} (protocol 5). A user is {id, name, avatar_url,
     // key}; welcome also has protocol. In logic, values are parsed JSON and
     // times are server-clock Unix milliseconds (get_server_time_ms): vars
     // {name: value}, players {id: {name: value}}, gone [id], machines {name:
@@ -98,7 +105,9 @@ public:
     // moved, position, move_seconds, move_start_ms, anim, loop,
     // anim_start_ms}}, lights {name: {on, color, energy (-1: the scene
     // value)}}, panes {name: {visible, data {key: value}}}, personal (this
-    // client's own panes, same shape). Only what changed, unless full.
+    // client's own panes, same shape), canvases {name: {rev, size:
+    // Vector3i, cells (PackedByteArray, only when replaced), can_build,
+    // mine, ghost, label, owner}}. Only what changed, unless full.
     godot::Array poll();
     // Remote avatars now, interpolated: [{id, position, velocity, rotation,
     // anim, flags}], sorted by id.

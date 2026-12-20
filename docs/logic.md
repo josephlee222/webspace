@@ -96,7 +96,15 @@ A canvas is a box of small blocks in the space that visitors build in: the build
 - **Slots** keep copies of builds by a text key: `canvas_store` copies a canvas into one, `canvas_load` puts one back (into any canvas; what does not fit is left out), `canvas_drop` forgets it. A slot stored with `"player": true` belongs to that player and goes when the store forgets them; a player may keep 16. Slots last as long as the room without saved data, and in the store with it.
 - Name a canvas in `saved` to keep its blocks across restarts and share them between the space's rooms; slots are saved whenever the space saves anything.
 
-Apps from 0.4.0 draw canvases and build on them; older apps see the space without them. `wsd data canvas` lists, exports (as `.vox`) and clears saved builds ([hosting.md](hosting.md#looking-after-saved-data)).
+Apps from 0.4.0 draw canvases and build on them; older apps see the space without them. How the app draws them:
+
+- A canvas at rest is one mesh (one draw call). While someone builds on it, it splits into 8×8×8 regions so each edit re-meshes only the regions it touches, and it joins back into one mesh a few seconds after the last edit. Meshing runs on worker threads, with the same mesher as the voxel kit, so a canvas looks like the scene's voxels (same material, ambient occlusion and grain).
+- Canvases near the visitor draw in full, farther ones as a half-resolution copy, and the farthest not at all; the full ones stay under a triangle budget (120 000), nearest first. A yard of 30 benches costs about 1 ms of main-thread time a frame.
+- The builder's own edits show at once and roll back if the room refuses them. A batch from the room replaces what the app guessed, by revision, so every app ends on the room's cells.
+- A build by a player the visitor has blocked shows as a grey box labelled "Hidden build".
+- Before the room answers, or with logic off, a canvas shows its `initial` blocks.
+
+To try many canvases at once, `python tools/build.py assets` builds a test yard of 30 benches in `client/tests/fixtures/canvas/yard` (`wsd serve --dir client/tests/fixtures/canvas`, or `python tools/build.py shots client/tests/fixtures/canvas/yard` for pictures). `wsd data canvas` lists, exports (as `.vox`) and clears saved builds ([hosting.md](hosting.md#looking-after-saved-data)).
 
 ### HUD stats
 

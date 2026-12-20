@@ -33,6 +33,8 @@ target_sources(webspace PRIVATE
     src/run_lock.hpp
     src/space_navigator.cpp
     src/space_navigator.hpp
+    src/webspace_canvas.cpp
+    src/webspace_canvas.hpp
     src/webspace_info.cpp
     src/webspace_info.hpp
 )

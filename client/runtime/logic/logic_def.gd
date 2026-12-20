@@ -33,6 +33,14 @@ const MAX_SET_MODELS := 16
 const MAX_SET_LABEL := 40
 const MAX_HUD := 3
 const MAX_HUD_LABEL := 24
+## Build canvases (0.4.0 M20, server/internal/logic/canvas.go).
+const MAX_CANVASES := 32
+const MAX_CANVAS_SIDE := 32
+const MAX_CANVAS_COLOURS := 63
+const MAX_PALETTES := 16
+const MIN_CANVAS_VOXEL := 0.0625
+const MAX_CANVAS_VOXEL := 1.0
+const DEFAULT_CANVAS_RANGE := 4.0
 
 ## name -> {nodes: PackedStringArray, visible: bool}
 var things := {}
@@ -56,6 +64,15 @@ var npcs := {}
 ## initial: String, labels: PackedStringArray, prompts: {model: prompt}, range: float}
 ## (v0.3 M18). Items are addressed by index into points.
 var sets := {}
+## name -> {at: Vector3 (low corner), size: Vector3i, voxel: float, yaw: float
+## (0, 90, 180 or 270), palette: PackedColorArray (sRGB; colour i is
+## palette[i - 1]), prompt: String, range: float, initial: String (a .vox
+## of the starting blocks, shown until the room sends the cells)} (0.4.0
+## M20). Who may build, the cells and the blueprint outline come from the
+## room.
+var canvases := {}
+## name -> PackedColorArray: palettes canvases share.
+var palettes := {}
 ## HUD stat chips: [{icon: StringName, label: String, value: String (a binding)}].
 var hud: Array[Dictionary] = []
 ## The oldest app the space works in ("" any); wsd turns older ones away.
@@ -90,6 +107,14 @@ static func parse(text: String) -> LogicDef:
 		if d.interactables.has(name) or d.npcs.has(name):
 			d.sets.erase(name)
 			d.problems.append("sets.%s: an interactable or NPC has the same name" % name)
+	d.palettes = d._palettes(data.get("palettes", {}))
+	d.canvases = d._section(data, "canvases", d._canvas)
+	if d.canvases.size() > MAX_CANVASES:
+		d.problems.append("canvases: more than %d" % MAX_CANVASES)
+	for name: String in d.canvases.keys():
+		if d.interactables.has(name) or d.npcs.has(name) or d.sets.has(name):
+			d.canvases.erase(name)
+			d.problems.append("canvases.%s: an interactable, NPC or prop set has the same name" % name)
 	d.hud = d._hud(data.get("hud", []))
 	d.min_app = _text(data.get("min_app"), 16)
 	for name: String in d.npcs:
@@ -122,7 +147,7 @@ static func is_name(s: Variant) -> bool:
 ## True when the file has nothing a visitor can press.
 func is_empty() -> bool:
 	return things.is_empty() and lights.is_empty() and interactables.is_empty() and panes.is_empty() \
-		and npcs.is_empty() and sets.is_empty()
+		and npcs.is_empty() and sets.is_empty() and canvases.is_empty()
 
 
 func _section(data: Dictionary, key: String, read: Callable) -> Dictionary:
@@ -262,6 +287,60 @@ func _prop_set(e: Dictionary) -> Variant:
 	return {points = points, yaw = _num(e.get("yaw"), 0.0, -360.0, 360.0), models = models,
 		initial = initial if models.has(initial) else "", labels = labels, prompts = prompts,
 		range = _num(e.get("range"), DEFAULT_RANGE, 0.1, MAX_RANGE)}
+
+
+func _palettes(v: Variant) -> Dictionary:
+	var out := {}
+	if not v is Dictionary:
+		problems.append("palettes: not an object")
+		return out
+	for name: Variant in v:
+		var colours: Variant = _colours(v[name])
+		if not is_name(name) or colours == null or out.size() >= MAX_PALETTES:
+			problems.append("palettes.%s: skipped" % str(name).left(40))
+			continue
+		out[name] = colours
+	return out
+
+
+## A palette: a list of "#rrggbb", 1 to MAX_CANVAS_COLOURS, or null.
+static func _colours(v: Variant) -> Variant:
+	if not v is Array or v.is_empty() or v.size() > MAX_CANVAS_COLOURS:
+		return null
+	var out := PackedColorArray()
+	for c: Variant in v:
+		if not c is String or (c as String).length() != 7 or not (c as String).begins_with("#") \
+				or not (c as String).substr(1).is_valid_hex_number():
+			return null
+		out.append(Color.html(c))
+	return out
+
+
+func _canvas(e: Dictionary) -> Variant:
+	var at: Variant = _vec(e.get("at"))
+	var size: Variant = e.get("size")
+	if at == null or not size is Array or size.size() != 3:
+		return null
+	var cells := Vector3i.ZERO
+	for k in 3:
+		var n: Variant = size[k]
+		if not (n is float or n is int) or float(n) != floorf(float(n)) or n < 1 or n > MAX_CANVAS_SIDE:
+			return null
+		cells[k] = int(n)
+	var voxel: Variant = e.get("voxel")
+	if not (voxel is float or voxel is int) or voxel < MIN_CANVAS_VOXEL or voxel > MAX_CANVAS_VOXEL:
+		return null
+	var yaw := float(e.get("yaw", 0)) if (e.get("yaw", 0) is float or e.get("yaw", 0) is int) else -1.0
+	if not [0.0, 90.0, 180.0, 270.0].has(yaw):
+		return null
+	var initial := _text(e.get("initial"), 256)
+	var pal: Variant = e.get("palette")
+	var colours: Variant = palettes.get(pal) if pal is String else _colours(pal)
+	if colours == null:
+		return null
+	return {at = at, size = cells, voxel = float(voxel), yaw = yaw, palette = colours,
+		prompt = _text(e.get("prompt"), MAX_PROMPT), range = _num(e.get("range"), DEFAULT_CANVAS_RANGE, 0.1, MAX_RANGE),
+		initial = initial if initial.get_extension().to_lower() == "vox" else ""}
 
 
 func _hud(v: Variant) -> Array[Dictionary]:

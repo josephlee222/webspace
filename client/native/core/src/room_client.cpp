@@ -6,6 +6,7 @@
 #include <cmath>
 #include <fstream>
 
+#include "webspace/core/canvas.hpp"
 #include "webspace/core/session.hpp"
 #include "webspace/proto/quant.hpp"
 #include "webspace/proto/webspace_generated.h"
@@ -406,7 +407,8 @@ void RoomClient::step(int64_t now_us) {
     for (const auto& in : outbox_logic_) {
         fb.Clear();
         const auto l = wp::CreateLogicInputDirect(fb, static_cast<wp::LogicInputKind>(in.kind), in.target.c_str(),
-                                                  in.button.c_str(), in.value.c_str(), in.index < 0 ? -1 : in.index);
+                                                  in.button.c_str(), in.value.c_str(), in.index < 0 ? -1 : in.index,
+                                                  in.edits.empty() ? nullptr : &in.edits, in.seq);
         wp::FinishEnvelopeBuffer(
             fb, wp::CreateEnvelope(fb, wp::ProtocolVersion::Current, wp::Message::LogicInput, l.Union()));
         send_frame(fb.GetBufferPointer(), fb.GetSize());
@@ -420,6 +422,11 @@ bool RoomClient::logic_input(const LogicInputData& in) {
     if (room_protocol_ < kLogicProtocol || outbox_logic_.size() >= 16) return false;
     if (in.target.empty() || in.target.size() > kMaxLogicName || in.button.size() > kMaxLogicName ||
         in.value.size() > kMaxLogicValue) {
+        return false;
+    }
+    if (in.kind == LogicInputKind::Build &&
+        (room_protocol_ < kCanvasProtocol || in.edits.empty() || in.edits.size() % kCanvasEditBytes != 0 ||
+         in.edits.size() > size_t(kCanvasMaxEdits) * kCanvasEditBytes)) {
         return false;
     }
     outbox_logic_.push_back(in);
@@ -598,6 +605,13 @@ void RoomClient::handle_frame(const std::vector<uint8_t>& frame, int64_t now_us)
             RoomEvent e;
             e.type = RoomEvent::Type::LogicEffect;
             if (decode_logic_effect(frame, e.effect)) push(std::move(e));
+            break;
+        }
+        case wp::Message::LogicCanvasEdits: {
+            if (state_ != RoomState::Joined) break;
+            RoomEvent e;
+            e.type = RoomEvent::Type::CanvasEdits;
+            if (decode_logic_canvas_edits(frame, e.canvas_batches) && !e.canvas_batches.empty()) push(std::move(e));
             break;
         }
         case wp::Message::Join: {

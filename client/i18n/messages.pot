@@ -1108,7 +1108,7 @@ msgstr ""
 msgid "Move back"
 msgstr ""
 
-#: app/app_logic.gd:95
+#: app/app_logic.gd:102
 msgid "Move closer"
 msgstr ""
 
@@ -2022,7 +2022,7 @@ msgstr ""
 msgid "This server lists none."
 msgstr ""
 
-#: app/app_logic.gd:73 app/error_catalog.gd:186
+#: app/app_logic.gd:74 app/error_catalog.gd:186
 msgid "This space"
 msgstr ""
 
@@ -2048,6 +2048,10 @@ msgstr ""
 
 #: app/app_backup_nudge.gd:27
 msgid "This space saves your progress. Back up your identity so you can't lose it with this device."
+msgstr ""
+
+#: app/app_logic.gd:93
+msgid "This space was updated"
 msgstr ""
 
 #: app/app_logic.gd:58

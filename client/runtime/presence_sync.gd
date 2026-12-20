@@ -39,6 +39,9 @@ signal notice(text: String)
 ## The room refused something this visitor sent (Error NotAllowed, other
 ## than a mute): a press from too far away says TOO_FAR_MESSAGE.
 signal refused(message: String)
+## The space was updated on the server (a new build published, protocol
+## 5): the room sent everyone away to load it again.
+signal space_updated
 ## The room just joined is in a space that saves data for you (the session
 ## answer's "saves", v0.3 M15.14): the app may suggest a backup.
 signal space_saves
@@ -56,6 +59,7 @@ const KICK_SERVER_SHUTDOWN := 4
 ## The space needs a newer app (logic.json min_app, v0.3 M18.6).
 const KICK_PROTOCOL_MISMATCH := 5
 const KICK_REPLACED := 7
+const KICK_SPACE_UPDATED := 9
 ## Error codes from proto/webspace.fbs (ErrorCode): NotAllowed is a
 ## moderator's mute.
 const ERROR_NOT_ALLOWED := 3
@@ -369,6 +373,16 @@ func block(id: int, on := true) -> void:
 	blocks.set_blocked(origin(), user_key(id), user_name(id), on)
 
 
+## Key ids (as the room shows a canvas's owner) of everyone blocked on
+## this server: {id: true}.
+func blocked_key_ids() -> Dictionary:
+	var out := {}
+	if ClassDB.class_exists("WebspaceCanvas"):
+		for key in blocks.keys_of(origin()):
+			out[WebspaceCanvas.key_id(key)] = true
+	return out
+
+
 func is_blocked(id: int) -> bool:
 	return blocks.is_blocked(origin(), user_key(id))
 
@@ -669,6 +683,8 @@ func _handle(e: Dictionary) -> void:
 					_report("replaced", e.message)
 				KICK_PROTOCOL_MISMATCH:
 					_report("app_too_old", e.message)
+				KICK_SPACE_UPDATED:
+					space_updated.emit()  # the app opens the space again
 				KICK_ROOM_CLOSED, KICK_SERVER_SHUTDOWN:
 					# The space is still here: come back when the server is.
 					_report("connection_lost", e.message)
@@ -680,7 +696,7 @@ func _handle(e: Dictionary) -> void:
 				avatar.global_position = e.position
 				avatar.velocity = e.velocity
 				avatar.reset_physics_interpolation()
-		"logic", "logic_effect":
+		"logic", "logic_effect", "canvas_edits":
 			logic_received.emit(e)
 		"error":
 			if int(e.get("code", 0)) != ERROR_NOT_ALLOWED:

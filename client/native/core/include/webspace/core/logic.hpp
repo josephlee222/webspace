@@ -117,6 +117,32 @@ struct LogicPaneState {
     std::vector<LogicNamed> data;
 };
 
+// Protocol 5: a build canvas (docs/logic.md "Canvases"). cells holds every
+// cell (decoded from the wire's runs) when has_cells; otherwise only the
+// flags changed.
+struct LogicCanvasState {
+    std::string name;
+    uint32_t rev = 0;
+    std::array<int, 3> size{0, 0, 0};
+    bool has_cells = false;
+    std::vector<uint8_t> cells;
+    bool can_build = false;
+    bool mine = false;
+    std::string ghost;
+    std::string label;
+    std::string owner;
+};
+
+// Protocol 5: edits one tick applied to a canvas (LogicCanvasBatch). edits
+// stay packed (3 bytes each) for the app's canvas.
+struct LogicCanvasBatchData {
+    std::string canvas;
+    uint32_t rev = 0;
+    uint32_t by = 0;
+    uint32_t seq = 0;
+    std::vector<uint8_t> edits;
+};
+
 // A LogicState: everything (full) or what changed.
 struct LogicUpdate {
     bool full = false;
@@ -132,6 +158,7 @@ struct LogicUpdate {
     std::vector<LogicPortalState> portals;
     std::vector<LogicNpcState> npcs;
     std::vector<LogicSetState> sets;
+    std::vector<LogicCanvasState> canvases;
 };
 
 enum class LogicEffectKind : uint8_t { Unknown, Toast, Chat, Sound, Teleport, Portal };
@@ -145,7 +172,7 @@ struct LogicEffectData {
     std::string url;
 };
 
-enum class LogicInputKind : uint8_t { Interact = 1, PaneButton = 2 };
+enum class LogicInputKind : uint8_t { Interact = 1, PaneButton = 2, Build = 3 };
 
 // What a client may send (the server's limits): names up to 64 bytes, a
 // button value up to 64 bytes.
@@ -160,6 +187,11 @@ struct LogicInputData {
     // Protocol version 4: the prop set item pressed (target is the set); -1
     // for none.
     int32_t index = -1;
+    // Protocol version 5, Build (target is the canvas): packed edits, 3
+    // bytes each (canvas.hpp), at most kCanvasMaxEdits, and the app's
+    // sequence number the room echoes.
+    std::vector<uint8_t> edits;
+    uint32_t seq = 0;
 };
 
 // Decodes a whole envelope frame (verified here) holding a LogicState or a
@@ -167,5 +199,7 @@ struct LogicInputData {
 // malformed decodes to nothing.
 std::shared_ptr<const LogicUpdate> decode_logic_state(std::span<const uint8_t> frame);
 bool decode_logic_effect(std::span<const uint8_t> frame, LogicEffectData& out);
+// A LogicCanvasEdits frame; batches with malformed edits are left out.
+bool decode_logic_canvas_edits(std::span<const uint8_t> frame, std::vector<LogicCanvasBatchData>& out);
 
 }  // namespace webspace::core

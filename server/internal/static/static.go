@@ -46,13 +46,23 @@ var (
 	authorNames = []string{"voxspace.json", "__pycache__"}
 )
 
+// BlueprintDir is the folder of a space's blueprints: .vox files directly
+// in it are public (apps draw a canvas's blueprint outline from them, 0.4.0
+// M20-C), unlike every other .vox.
+const BlueprintDir = "blueprints"
+
 // AuthorFile reports whether the path (slash-separated, inside a space
 // folder) is or lies in an author file. Like Hidden, it reads names the way
 // Windows and macOS file systems do: case-insensitive, trailing dots and
 // spaces dropped.
 func AuthorFile(p string) bool {
-	for _, part := range strings.Split(p, "/") {
+	parts := strings.Split(p, "/")
+	for i, part := range parts {
 		part = strings.ToLower(strings.TrimRight(part, ". "))
+		if i == len(parts)-1 && i > 0 && strings.HasSuffix(part, ".vox") &&
+			strings.ToLower(strings.TrimRight(parts[i-1], ". ")) == BlueprintDir {
+			continue // a blueprint
+		}
 		if slices.Contains(authorNames, part) {
 			return true
 		}

@@ -113,8 +113,9 @@ func _run(views_path: String, folder: String) -> void:
 
 ## The space's logic as logic.json starts it, without a room: panes
 ## (v0.2 M11-A; bindings are empty), prop sets (v0.3 M18) with their
-## starting models and labels, and NPCs standing where they start (v0.3
-## M17), their models read from the folder.
+## starting models and labels, NPCs standing where they start (v0.3
+## M17), their models read from the folder, and build canvases with their
+## starting blocks (0.4.0 M20-C).
 func _show_logic(folder: String, manifest: Dictionary, scene: Node3D) -> void:
 	var logic_file := String(manifest.get("logic", ""))
 	if logic_file == "":
@@ -135,9 +136,12 @@ func _show_logic(folder: String, manifest: Dictionary, scene: Node3D) -> void:
 	logic.npcs.fetch = file
 	logic.npcs.resolve = in_folder
 	logic.npcs.clock = func() -> float: return 0.0
+	logic.canvases.root = scene
+	logic.canvases.fetch = file
+	logic.canvases.resolve = in_folder
 	logic.use(def)
 	for i in 900:  # models load in the background; give them 15 s at most
-		if not logic.sets.loading() and not logic.npcs.loading():
+		if not logic.sets.loading() and not logic.npcs.loading() and not logic.canvases.busy():
 			break
 		await _tree.process_frame
 	if def.panes.is_empty():

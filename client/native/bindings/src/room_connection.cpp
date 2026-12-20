@@ -13,6 +13,7 @@
 #include "core_bindings.hpp"
 #include "godot_http.hpp"
 #include "godot_websocket.hpp"
+#include "webspace/core/canvas.hpp"
 #include "webspace/core/identity.hpp"
 #include "webspace/core/version.hpp"
 
@@ -176,6 +177,25 @@ Dictionary logic_dict(const core::LogicUpdate& u) {
         sets[to_godot(s.name)] = sd;
     }
     d["sets"] = sets;
+    Dictionary canvases;  // protocol 5: name -> {rev, size, cells?, can_build, mine, ghost, label, owner}
+    for (const auto& c : u.canvases) {
+        Dictionary cd;
+        cd["rev"] = static_cast<int64_t>(c.rev);
+        cd["size"] = godot::Vector3i(c.size[0], c.size[1], c.size[2]);
+        if (c.has_cells) {
+            godot::PackedByteArray cells;
+            cells.resize(static_cast<int64_t>(c.cells.size()));
+            std::memcpy(cells.ptrw(), c.cells.data(), c.cells.size());
+            cd["cells"] = cells;
+        }
+        cd["can_build"] = c.can_build;
+        cd["mine"] = c.mine;
+        cd["ghost"] = to_godot(c.ghost);
+        cd["label"] = to_godot(c.label);
+        cd["owner"] = to_godot(c.owner);
+        canvases[to_godot(c.name)] = cd;
+    }
+    d["canvases"] = canvases;
     // A pane can be public and, for this client, personal at once (the
     // quiz board and your own answer sheet): two dictionaries by name.
     Dictionary panes;
@@ -262,6 +282,24 @@ Dictionary event_dict(const core::RoomEvent& e) {
             d["name"] = to_godot(e.effect.name);
             d["url"] = to_godot(e.effect.url);
             break;
+        case T::CanvasEdits: {
+            d["type"] = "canvas_edits";
+            Array batches;
+            for (const auto& b : e.canvas_batches) {
+                Dictionary bd;
+                bd["canvas"] = to_godot(b.canvas);
+                bd["rev"] = static_cast<int64_t>(b.rev);
+                bd["by"] = static_cast<int64_t>(b.by);
+                bd["seq"] = static_cast<int64_t>(b.seq);
+                godot::PackedByteArray edits;
+                edits.resize(static_cast<int64_t>(b.edits.size()));
+                if (!b.edits.empty()) std::memcpy(edits.ptrw(), b.edits.data(), b.edits.size());
+                bd["edits"] = edits;
+                batches.push_back(bd);
+            }
+            d["batches"] = batches;
+            break;
+        }
     }
     return d;
 }
@@ -289,6 +327,8 @@ void RoomConnection::_bind_methods() {
     ClassDB::bind_method(D_METHOD("send_logic_input", "kind", "target", "button", "value", "index"),
                          &RoomConnection::send_logic_input, DEFVAL(String()), DEFVAL(String()), DEFVAL(-1));
     ClassDB::bind_method(D_METHOD("has_logic"), &RoomConnection::has_logic);
+    ClassDB::bind_method(D_METHOD("send_build", "canvas", "edits", "seq"), &RoomConnection::send_build);
+    ClassDB::bind_method(D_METHOD("has_canvases"), &RoomConnection::has_canvases);
     ClassDB::bind_method(D_METHOD("poll"), &RoomConnection::poll);
     ClassDB::bind_method(D_METHOD("sample"), &RoomConnection::sample);
     ClassDB::bind_method(D_METHOD("get_state"), &RoomConnection::get_state);
@@ -522,6 +562,28 @@ bool RoomConnection::send_logic_input(const String& kind, const String& target, 
     if (room_protocol_ < core::RoomClient::kLogicProtocol || in_.logic.size() >= 16) return false;
     in_.logic.push_back(std::move(in));
     return true;
+}
+
+bool RoomConnection::send_build(const String& canvas, const godot::PackedByteArray& edits, int64_t seq) {
+    core::LogicInputData in;
+    in.kind = core::LogicInputKind::Build;
+    in.target = to_std(canvas);
+    in.edits.assign(edits.ptr(), edits.ptr() + edits.size());
+    in.seq = static_cast<uint32_t>(std::clamp<int64_t>(seq, 0, UINT32_MAX));
+    if (in.target.empty() || in.target.size() > core::kMaxLogicName || in.edits.empty() ||
+        in.edits.size() % core::kCanvasEditBytes != 0 ||
+        in.edits.size() > size_t(core::kCanvasMaxEdits) * core::kCanvasEditBytes) {
+        return false;
+    }
+    std::lock_guard lock(mu_);
+    if (room_protocol_ < core::RoomClient::kCanvasProtocol || in_.logic.size() >= 16) return false;
+    in_.logic.push_back(std::move(in));
+    return true;
+}
+
+bool RoomConnection::has_canvases() const {
+    std::lock_guard lock(mu_);
+    return room_protocol_ >= core::RoomClient::kCanvasProtocol;
 }
 
 bool RoomConnection::has_logic() const {

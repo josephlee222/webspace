@@ -10,6 +10,8 @@ const LOGIC := {
 	"lights": {"lamps": {"nodes": ["Lamp"], "on": false}},
 	"interactables": {"button": {"at": [0, 1, 0], "range": 3, "prompt": "Press"}},
 	"panes": {"board": {}},
+	"canvases": {"bench": {"at": [1, 0, 1], "size": [4, 4, 4], "voxel": 0.25, "palette": ["#c83c28", "#f0c850"],
+		"builders": "everyone", "prompt": "Build"}},
 }
 const RULES := {
 	"format": "webspace-rules/1",
@@ -100,6 +102,48 @@ func test_full_state_on_join_then_a_press_lands() -> void:
 	assert_eq(changed.get("presses"), 1)
 	assert_eq(changed.get("lamps"), true)
 	assert_eq(toast, "Ada pressed")
+	p.leave()
+
+
+func test_builds_echo_with_their_sequence_number() -> void:
+	if _wsd.pid <= 0:
+		pending("set WSD_BIN to run room tests against a real wsd")
+		return
+	var avatar := AvatarController.new()
+	avatar.process_mode = Node.PROCESS_MODE_DISABLED
+	add_child_autofree(avatar)
+	avatar.global_position = Vector3(0.5, 0, 0)
+	var p := PresenceSync.new()
+	p.identity = IdentityStore.new(_store.path_join("seeds.cfg"))
+	p.display_name = "Bo"
+	add_child_autofree(p)
+	p.track(avatar)
+	var got: Array[Dictionary] = []
+	p.logic_received.connect(func(e: Dictionary) -> void: got.append(e))
+	assert_true(p.join(_wsd.manifest("room")))
+	await _until(func() -> bool: return not got.is_empty(), 10.0)
+	assert_true(p.room.has_canvases())
+	var bench: Dictionary = got[0].canvases.get("bench", {}) if not got.is_empty() else {}
+	assert_eq(bench.get("size"), Vector3i(4, 4, 4))
+	assert_eq((bench.get("cells", PackedByteArray()) as PackedByteArray).size(), 64, "whole cells on join")
+	assert_true(bench.get("can_build", false))
+	await _until(func() -> bool: return false, 0.3)
+	var edits := WebspaceCanvas.pack_edits(PackedInt32Array([0, 5]), PackedByteArray([1, 2]))
+	assert_true(p.room.send_build("bench", edits, 7))
+	assert_false(p.room.send_build("bench", PackedByteArray([1, 2]), 8), "torn edits never leave the app")
+	var echo: Array = []
+	await _until(func() -> bool:
+		for e in got:
+			if e.type == "canvas_edits":
+				echo.assign(e.batches)  # lambdas capture locals by value: fill the array
+		return not echo.is_empty(), 5.0)
+	assert_eq(echo.size(), 1)
+	if echo.size() == 1:
+		assert_eq(echo[0].canvas, "bench")
+		assert_eq(echo[0].seq, 7)
+		assert_eq(echo[0].by, p.your_id)
+		assert_eq(echo[0].edits, edits)
+		assert_gt(echo[0].rev, bench.get("rev", 0))
 	p.leave()
 
 

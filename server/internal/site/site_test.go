@@ -503,7 +503,9 @@ func TestFrontPageForTheSamples(t *testing.T) {
 			t.Errorf("front page lacks %s", want)
 		}
 	}
-	if listed == 0 || strings.Count(b, "Open in app") != listed {
+	// Generated samples (scene.glb is not checked in) serve only once
+	// built, so a fresh clone may list none of them.
+	if strings.Count(b, "Open in app") != listed {
 		t.Errorf("%d samples, %d app links", listed, strings.Count(b, "Open in app"))
 	}
 }

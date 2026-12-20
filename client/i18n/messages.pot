@@ -660,7 +660,7 @@ msgstr ""
 msgid "Enter"
 msgstr ""
 
-#: screens/build/build_keys.gd:26 screens/build/build_tools.gd:28
+#: screens/build/build_keys.gd:26 screens/build/build_tools.gd:28 screens/build/build_tools.gd:28
 msgid "Erase"
 msgstr ""
 
@@ -1129,7 +1129,7 @@ msgstr ""
 msgid "Middle-drag"
 msgstr ""
 
-#: screens/build/build_tools.gd:30 input/input_remap.gd:57
+#: screens/build/build_tools.gd:30 screens/build/build_tools.gd:30 input/input_remap.gd:57
 msgid "Mirror"
 msgstr ""
 
@@ -1456,7 +1456,7 @@ msgstr ""
 msgid "Performance"
 msgstr ""
 
-#: screens/build/build_tools.gd:29
+#: screens/build/build_tools.gd:29 screens/build/build_tools.gd:29
 msgid "Pick"
 msgstr ""
 
@@ -1476,7 +1476,7 @@ msgstr ""
 msgid "Pick each word from what you wrote down."
 msgstr ""
 
-#: screens/build/build_tools.gd:27
+#: screens/build/build_tools.gd:27 screens/build/build_tools.gd:27
 msgid "Place"
 msgstr ""
 
@@ -1576,7 +1576,7 @@ msgstr ""
 msgid "Recovery phrase words"
 msgstr ""
 
-#: screens/build/build_tools.gd:32 input/input_remap.gd:59
+#: screens/build/build_tools.gd:32 screens/build/build_tools.gd:32 input/input_remap.gd:59
 msgid "Redo"
 msgstr ""
 
@@ -2267,7 +2267,7 @@ msgstr ""
 msgid "Unblock %s"
 msgstr ""
 
-#: screens/build/build_tools.gd:31 screens/start/start_screen.gd:292 hud/browser_shell.gd:122 input/input_remap.gd:58
+#: screens/build/build_tools.gd:31 screens/build/build_tools.gd:31 screens/start/start_screen.gd:292 hud/browser_shell.gd:122
 msgid "Undo"
 msgstr ""
 

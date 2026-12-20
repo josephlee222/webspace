@@ -40,7 +40,7 @@ const FIXED_IN_ROW := ["countdown", "spacer", "badge", "icon", "stepper", "ratin
 ## them, so they must stay listed here.
 const SPACE_ICONS := {
 	"Coins": &"coins", "Water": &"droplets", "Flag": &"flag", "Leaf": &"leaf", "Sprout": &"sprout",
-	"Timer": &"timer", "Trophy": &"trophy",
+	"Timer": &"timer", "Trophy": &"trophy", "Hammer": &"hammer",
 }
 ## The smallest share a block without `width` keeps in a row where others
 ## have one.

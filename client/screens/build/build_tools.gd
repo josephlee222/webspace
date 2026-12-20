@@ -24,12 +24,12 @@ var redo: IconButton
 
 func _init() -> void:
 	name = "Tools"
-	place = _tool(&"box", "Place", func() -> void: tool_picked.emit(BuildModel.Tool.PLACE))
-	erase = _tool(&"eraser", "Erase", func() -> void: tool_picked.emit(BuildModel.Tool.ERASE))
-	pick = _tool(&"pipette", "Pick", func() -> void: tool_picked.emit(BuildModel.Tool.PICK))
-	mirror = _tool(&"flip-horizontal-2", "Mirror", func() -> void: mirror_pressed.emit())
-	undo = _tool(&"undo-2", "Undo", func() -> void: undo_pressed.emit())
-	redo = _tool(&"redo-2", "Redo", func() -> void: redo_pressed.emit())
+	place = _tool(IconButton.make(&"box", "Place", func() -> void: tool_picked.emit(BuildModel.Tool.PLACE), "Place"))
+	erase = _tool(IconButton.make(&"eraser", "Erase", func() -> void: tool_picked.emit(BuildModel.Tool.ERASE), "Erase"))
+	pick = _tool(IconButton.make(&"pipette", "Pick", func() -> void: tool_picked.emit(BuildModel.Tool.PICK), "Pick"))
+	mirror = _tool(IconButton.make(&"flip-horizontal-2", "Mirror", func() -> void: mirror_pressed.emit(), "Mirror"))
+	undo = _tool(IconButton.make(&"undo-2", "Undo", func() -> void: undo_pressed.emit(), "Undo"))
+	redo = _tool(IconButton.make(&"redo-2", "Redo", func() -> void: redo_pressed.emit(), "Redo"))
 
 
 ## The order the shapes read in: sideways the grid pairs Place with Undo.
@@ -60,9 +60,8 @@ func show_state(m: BuildModel) -> void:
 	redo.disabled = not m.can_redo()
 
 
-func _tool(icon: StringName, label: String, action: Callable) -> IconButton:
-	var b := IconButton.make(icon, label, action, label)
-	b.name = label
+func _tool(b: IconButton) -> IconButton:
+	b.name = b.text
 	b.style = &""
 	b.stacked = true
 	b.icon_size = ICON_DP

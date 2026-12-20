@@ -36,7 +36,8 @@ def run(base: str, out: Path, scenario: str, token: str) -> list[str]:
                                           extra_http_headers={"X-Forwarded-For": "203.0.113.9"})
                 page = ctx.new_page()
                 where = f"{scenario}/{size}"
-                page.on("console", lambda m, where=where: problems.append(f"{where}: console {m.type}: {m.text}")
+                page.on("console", lambda m, where=where: problems.append(
+                    f"{where}: console {m.type}: {m.text} ({(m.location or {}).get('url', '')})")
                         if m.type in ("error", "warning") else None)
                 page.on("pageerror", lambda e, where=where: problems.append(f"{where}: uncaught {e}"))
                 page.on("response", lambda r, where=where: problems.append(f"{where}: {r.status} {r.url}")

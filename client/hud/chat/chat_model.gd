@@ -283,7 +283,17 @@ static func _regex_escape(s: String) -> String:
 	return out
 
 
+## The id the server's own lines come from (no person has it): wsd's
+## broadcasts and its "Restarting" notice (0.4.0 R.9).
+const SERVER_ID := 0
+
+
 func _on_chat(id: int, user_name: String, text: String) -> void:
+	if id == SERVER_ID:
+		add_space_line(tr("Server"), text)
+		if not reading:
+			unread += 1
+		return
 	var own := is_you(id)
 	var mention := not own and presence != null and mentions(text, presence.display_name)
 	add_line(user_name, text, presence.user_key(id) if presence else "", mention, presence.role_of(id) if presence else "")

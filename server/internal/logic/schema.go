@@ -40,6 +40,10 @@ const (
 	MaxActionsARule  = 32   // counted with nested actions
 	MaxActionsATick  = 1000 // per room per tick
 	MaxEmitDepth     = 8
+	// Procs (0.4.0 R.11): named action lists a call runs with arguments.
+	MaxProcs     = 64
+	MaxProcArgs  = 8
+	MaxCallDepth = 4 // procs calling procs, counted from the first call
 	MaxTimers        = 64
 	MaxKeyedTimers   = 1024 // running keyed timers of a room, all names
 	MinTimerSeconds  = 0.1
@@ -229,7 +233,19 @@ type Rules struct {
 	// "Asia/Singapore"; default UTC.
 	TimeZone string             `json:"time_zone,omitempty"`
 	Machines map[string]Machine `json:"machines,omitempty"`
-	Rules    []Rule             `json:"rules,omitempty"`
+	// Procs are named action lists; {"call": name, "args": {...}} runs one
+	// with arg.<name> set (0.4.0 R.11).
+	Procs map[string]Proc `json:"procs,omitempty"`
+	Rules []Rule          `json:"rules,omitempty"`
+}
+
+// Proc is a named action list with arguments. Player marks one that uses
+// the current player (player.*, player variables without "who"): it can be
+// called only where there is one.
+type Proc struct {
+	Args   []string `json:"args,omitempty"`
+	Player bool     `json:"player,omitempty"`
+	Do     []Action `json:"do"`
 }
 
 // Machine is a named state machine.
@@ -272,7 +288,7 @@ var nameRE = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,31}$`)
 
 // reserved names cannot be variables: they are expression roots or words.
 var reserved = map[string]bool{
-	"event": true, "player": true, "state": true, "room": true, "data": true, "timer": true,
+	"event": true, "player": true, "state": true, "room": true, "data": true, "timer": true, "arg": true,
 	"true": true, "false": true, "null": true, "and": true, "or": true, "not": true,
 }
 

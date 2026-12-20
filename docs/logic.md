@@ -235,6 +235,7 @@ Each action is one object whose first key is the verb.
 | `teleport` | `{"teleport": "stage", "who": "event.who"}` | Moves a player to a spawn point of the scene |
 | `portal` | `{"portal": "../gallery#quiz_door", "title": "Back to the gallery"}` | Offers a portal on the player's portal card; they still tap to go |
 | `emit` | `{"emit": "round_over", "value": "round"}` | Fires a custom event that `"when": "emit"` rules with that `name` hear |
+| `call` | `{"call": "pay", "args": {"amount": 5, "why": "'eggs'"}}` | Runs a proc with `arg.amount` and `arg.why` set ([Procs](#procs)) |
 | `each_player` | `{"each_player": [{"add_player": "score", "by": 100}], "if": "player.answer == secret"}` | Runs actions once per player (in join order) for whom `if` holds |
 | `if` | `{"if": "flow", "then": [{"show": "water"}], "else": [{"hide": "water"}]}` | Runs `then` or `else` |
 | `npc_go`, `npc_lead`, `npc_follow`, `npc_wander`, `npc_stop`, `npc_face`, `npc_gesture`, `npc_say`, `npc_show`, `npc_hide`, `npc_teleport`, `npc_avatar` | `{"npc_lead": "greeter", "to": [0, 0, -14], "who": "event.who"}` | Walk, turn, wave and voice an NPC ([npcs.md](npcs.md#rules)) |
@@ -288,6 +289,24 @@ A small farm, saved:
 }
 ```
 
+## Procs
+
+A proc is a named list of actions that rules (and other procs) run with `call`, so a step that several rules share is written once. Each proc lists its `args`; inside it, `arg.<name>` reads them (an argument left out of a call is `null`).
+
+```json
+"procs": {
+  "pay": {"args": ["amount", "why"], "player": true, "do": [
+    {"add_player": "coins", "by": "arg.amount"},
+    {"toast": "+{{arg.amount}} coins for {{arg.why}}", "to": "player.id"}
+  ]}
+},
+"rules": [
+  {"when": "interact", "target": "egg_basket", "do": [{"call": "pay", "args": {"amount": 2, "why": "'eggs'"}}]}
+]
+```
+
+A call runs the proc's actions right away, with the caller's event and current player. A proc that uses the current player (`player.*`, a player variable without `"who"`) says `"player": true`, and can then only be called where there is one: a player event or `each_player`. Procs may call procs, but not themselves (directly or round a loop), and at most 4 deep; the checks run when the file loads. A proc's actions count towards the actions a tick may run, and each proc may hold 32 actions like a rule.
+
 ## State machines
 
 A machine is always in one of its states. `goto` runs the old state's `on_exit` actions, switches, runs the new state's `on_enter` actions, and then fires `state.exit` and `state.enter` for rules. When the room opens, each machine's initial `on_enter` actions run, then `room.start`. `on_enter` and `on_exit` have no current player; use `each_player` there.
@@ -303,6 +322,7 @@ Logic is bounded so a mistake (or a hostile space) cannot slow the server.
 | Actions in a rule | 32 (nested ones count) | Refused |
 | Expression parts | 256 | Refused |
 | Timers, machines, states per machine | 64, 16, 32 | Refused |
+| Procs, arguments of a proc, calls deep | 64, 8, 4 | Refused |
 | Data files | 8 (lists up to 4 096 items) | Refused |
 | Actions per room per tick (50 ms) | 1 000 | That room's logic pauses |
 | Events caused by events (emit, var.changed, state changes) | 8 deep | That room's logic pauses |

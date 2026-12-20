@@ -4,9 +4,10 @@
 //
 // Access: a request is let in when it comes from this machine (a loopback
 // address and no proxy headers, so a local reverse proxy does not open it to
-// everyone) or when it carries the [admin] token, as an "Authorization:
-// Bearer" header or the cookie that /admin?token=... sets. Changes are POSTs
-// with an X-WSD-Admin header, which a cross-site form cannot send.
+// everyone), when it carries the [admin] token as an "Authorization:
+// Bearer" header (scripts), or a session cookie from signing in with the
+// token (session.go). Changes are POSTs with an X-WSD-Admin header, which a
+// cross-site form cannot send.
 package admin
 
 import (
@@ -14,7 +15,6 @@ import (
 	"embed"
 	"encoding/json"
 	"errors"
-	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -34,7 +34,6 @@ var Prefix = config.Reserved[2]
 // CSRFHeader must be present on every POST.
 const CSRFHeader = "X-WSD-Admin"
 
-const cookieName = "wsd_admin"
 
 //go:embed web
 var webFS embed.FS
@@ -52,8 +51,19 @@ type Rooms interface {
 
 // Config wires the admin page to the rest of wsd.
 type Config struct {
-	Log     *slog.Logger
-	Token   string // [admin] token; "" = local only
+	Log   *slog.Logger
+	Token string // [admin] token; "" = local only
+	// TokenNow gives the token as wsd.toml has it now (re-read on Reload
+	// config); nil: Token. A changed token signs every session out.
+	TokenNow func() string
+	// TrustProxy reads the client address from proxy headers for the
+	// sign-in limit ([realtime] trust_proxy).
+	TrustProxy bool
+	// Broadcast sends a server chat line to the rooms of a space ("" for
+	// all) and returns how many got it (room.Manager.Broadcast).
+	Broadcast func(space, text string) int
+	// Stats adds the room side of GET /admin/api/stats; nil: zeros.
+	Stats StatsSource
 	Version string
 	Rooms   Rooms
 	Spaces  func() []config.Space
@@ -79,10 +89,11 @@ type SpaceCheck struct {
 
 // Handler serves /admin and /admin/....
 type Handler struct {
-	cfg     Config
-	started time.Time
-	mux     *http.ServeMux
-	files   http.Handler
+	cfg      Config
+	started  time.Time
+	mux      *http.ServeMux
+	sessions *sessions
+	rate     rateSample
 }
 
 // New makes the admin handler.
@@ -93,8 +104,8 @@ func New(cfg Config) *Handler {
 	if cfg.Log == nil {
 		cfg.Log = slog.New(slog.DiscardHandler)
 	}
-	sub, _ := fs.Sub(webFS, "web")
-	h := &Handler{cfg: cfg, started: cfg.Now(), mux: http.NewServeMux(), files: http.FileServerFS(sub)}
+	h := &Handler{cfg: cfg, started: cfg.Now(), mux: http.NewServeMux(),
+		sessions: newSessions()}
 	h.mux.HandleFunc("GET "+Prefix+"/api/status", h.status)
 	h.mux.HandleFunc("GET "+Prefix+"/api/rooms", h.rooms)
 	h.mux.HandleFunc("GET "+Prefix+"/api/bans", h.bans)
@@ -103,6 +114,10 @@ func New(cfg Config) *Handler {
 	h.mux.HandleFunc("POST "+Prefix+"/api/ban", h.ban)
 	h.mux.HandleFunc("POST "+Prefix+"/api/unban", h.unban)
 	h.mux.HandleFunc("POST "+Prefix+"/api/reload", h.reload)
+	h.mux.HandleFunc("POST "+Prefix+"/api/broadcast", h.broadcast)
+	h.mux.HandleFunc("GET "+Prefix+"/api/stats", h.stats)
+	h.mux.HandleFunc("GET "+Prefix+"/metrics", h.metrics)
+	h.mux.HandleFunc("POST "+Prefix+"/api/logout", h.logout)
 	h.registerPeople()
 	h.registerSaved()
 	h.registerReports()
@@ -129,25 +144,50 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	hd.Set("Referrer-Policy", "no-referrer")
 	hd.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
 
-	// /admin?token=... logs in: the token moves to a cookie and out of the
-	// address bar (and so out of history and proxy logs on later loads).
+	// Open to everyone: signing in, what the page should show, and the
+	// sign-in page with its style.
+	switch {
+	case r.Method == http.MethodPost && r.URL.Path == Prefix+"/api/login":
+		h.login(w, r)
+		return
+	case r.Method == http.MethodGet && r.URL.Path == Prefix+"/api/session":
+		h.sessionInfo(w, r)
+		return
+	case r.Method == http.MethodGet && (r.URL.Path == Prefix+"/admin.css" || r.URL.Path == Prefix+"/login.js"):
+		h.serveFile(w, r, strings.TrimPrefix(r.URL.Path, Prefix+"/"))
+		return
+	}
+	// An old /admin?token=... link still signs in once: the token becomes
+	// a session and leaves the address bar (and history, and proxy logs).
 	if t := r.URL.Query().Get("token"); t != "" && r.Method == http.MethodGet {
+		addr := h.clientAddr(r)
+		if h.sessions.blocked(addr, h.cfg.Now()) {
+			http.Error(w, "too many wrong tokens; try again in a minute", http.StatusTooManyRequests)
+			return
+		}
 		if !h.tokenOK(t) {
-			h.cfg.Log.Warn("admin: wrong token", "remote", r.RemoteAddr)
+			h.sessions.failed(addr, h.cfg.Now())
+			h.cfg.Log.Warn("admin: wrong token", "remote", addr)
 			http.Error(w, "wrong admin token", http.StatusForbidden)
 			return
 		}
-		http.SetCookie(w, &http.Cookie{
-			Name: cookieName, Value: t, Path: Prefix, HttpOnly: true,
-			Secure: isHTTPS(r), SameSite: http.SameSiteStrictMode, MaxAge: 7 * 24 * 3600,
-		})
+		h.setSessionCookie(w, r, h.sessions.open(t, h.cfg.Now()), SessionLife)
 		http.Redirect(w, r, Prefix+"/", http.StatusSeeOther)
 		return
 	}
 	if !h.allowed(r) {
+		// Browsers get the sign-in page; scripts get a plain 403.
+		if r.Method == http.MethodGet && r.URL.Path == Prefix {
+			http.Redirect(w, r, Prefix+"/", http.StatusMovedPermanently)
+			return
+		}
+		if r.Method == http.MethodGet && r.URL.Path == Prefix+"/" {
+			h.serveFile(w, r, "login.html")
+			return
+		}
 		msg := "admin: open this page on the server itself (http://localhost/admin)"
-		if h.cfg.Token != "" {
-			msg = "admin: open " + Prefix + "?token=<your [admin] token>, or run it on the server itself"
+		if h.token() != "" {
+			msg = "admin: sign in at " + Prefix + "/, send Authorization: Bearer <token>, or run it on the server itself"
 		} else {
 			msg += ", or set [admin] token in wsd.toml"
 		}
@@ -165,20 +205,22 @@ func (h *Handler) allowed(r *http.Request) bool {
 	if isLocal(r) {
 		return true
 	}
-	if h.cfg.Token == "" {
+	tok := h.token()
+	if tok == "" {
 		return false
 	}
 	if a := r.Header.Get("Authorization"); strings.HasPrefix(a, "Bearer ") {
 		return h.tokenOK(strings.TrimPrefix(a, "Bearer "))
 	}
-	if c, err := r.Cookie(cookieName); err == nil {
-		return h.tokenOK(c.Value)
+	if c, err := r.Cookie(sessionCookie); err == nil {
+		return h.sessions.valid(c.Value, tok, h.cfg.Now())
 	}
 	return false
 }
 
 func (h *Handler) tokenOK(t string) bool {
-	return h.cfg.Token != "" && subtle.ConstantTimeCompare([]byte(t), []byte(h.cfg.Token)) == 1
+	tok := h.token()
+	return tok != "" && subtle.ConstantTimeCompare([]byte(t), []byte(tok)) == 1
 }
 
 // isLocal reports a request from this machine that no proxy forwarded. A
@@ -208,17 +250,30 @@ func (h *Handler) static(w http.ResponseWriter, r *http.Request) {
 		f = "index.html"
 	}
 	switch f {
-	case "index.html", "admin.js", "admin.css":
+	case "index.html", "admin.js", "admin.css", "login.html", "login.js":
 	default:
 		http.NotFound(w, r)
 		return
 	}
-	r2 := r.Clone(r.Context())
-	r2.URL.Path = "/" + f
-	if f == "index.html" {
-		r2.URL.Path = "/"
+	h.serveFile(w, r, f)
+}
+
+// serveFile serves one embedded file of web/.
+func (h *Handler) serveFile(w http.ResponseWriter, r *http.Request, f string) {
+	b, err := webFS.ReadFile("web/" + f)
+	if err != nil {
+		http.NotFound(w, r)
+		return
 	}
-	h.files.ServeHTTP(w, r2)
+	ct := "text/html; charset=utf-8"
+	switch {
+	case strings.HasSuffix(f, ".js"):
+		ct = "text/javascript; charset=utf-8"
+	case strings.HasSuffix(f, ".css"):
+		ct = "text/css; charset=utf-8"
+	}
+	w.Header().Set("Content-Type", ct)
+	_, _ = w.Write(b)
 }
 
 // SpaceInfo is a served space as the admin page shows it.

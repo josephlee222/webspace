@@ -540,3 +540,38 @@ func TestStalled(t *testing.T) {
 		t.Fatalf("Stalled = %v, want [/farm#2]", s)
 	}
 }
+
+// A broadcast reaches every room as a chat line from id 0; Shutdown says
+// it is restarting before the kicks (0.4.0 R.9).
+func TestBroadcastAndShutdownNotice(t *testing.T) {
+	m := newManager(t, Options{})
+	a, b := newFake(t, "a"), newFake(t, "b")
+	join(t, m, plaza, a)
+	join(t, m, Space{Path: "/farm", MaxUsers: 8, Bounds: plaza.Bounds}, b)
+	if n := m.Broadcast("", "  Server update at 5  "); n != 2 {
+		t.Fatalf("broadcast reached %d rooms", n)
+	}
+	for _, f := range []*fake{a, b} {
+		if id, text, _ := protogo.ReadChat(f.next(wsproto.MessageChat)); id != 0 || text != "Server update at 5" {
+			t.Fatalf("got %d %q", id, text)
+		}
+	}
+	if n := m.Broadcast("/farm", "farm only"); n != 1 {
+		t.Fatalf("space broadcast reached %d rooms", n)
+	}
+	if m.Broadcast("", "   ") != 0 {
+		t.Fatal("an empty broadcast went out")
+	}
+	if m.Players("/farm") != 1 || m.Players("/nowhere") != 0 {
+		t.Fatal("Players")
+	}
+	done := make(chan struct{})
+	go func() { m.Shutdown(200 * time.Millisecond); close(done) }()
+	if _, text, _ := protogo.ReadChat(a.next(wsproto.MessageChat)); text != ShutdownMessage {
+		t.Fatalf("shutdown notice %q", text)
+	}
+	if reason, _, _ := protogo.ReadKick(a.next(wsproto.MessageKick)); reason != wsproto.KickReasonServerShutdown {
+		t.Fatalf("kick %v", reason)
+	}
+	<-done
+}

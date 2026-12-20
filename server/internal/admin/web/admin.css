@@ -70,3 +70,11 @@ label.check input { min-height: 0; width: 18px; height: 18px; accent-color: var(
   .room td.key, #saved-players td.key { display: none; }
   #saved-spaces th:nth-child(4), #saved-spaces td:nth-child(4), #saved-spaces th:nth-child(5), #saved-spaces td:nth-child(5) { display: none; }
 }
+body.signin { min-height: 100vh; display: grid; place-items: center; }
+.signin-card { width: min(380px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 8px; }
+.signin-card h1 { font-size: 20px; }
+.signin-card form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.signin-card input { min-height: 44px; }
+button.primary { background: var(--accent); color: #0B1220; border-color: var(--accent); font-weight: 600; min-height: 44px; }
+.error-text { color: var(--danger); margin: 0; }

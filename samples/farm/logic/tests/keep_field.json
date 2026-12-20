@@ -59,10 +59,12 @@
   },
   {
    "expect": {
-    "set_model('fields', 2)": "taken",
+    "set_model('fields', 2)": "held",
     "set_model('plots', 8)": "soil",
     "get(claim, '2')": -1,
-    "len(keys(away))": 1
+    "len(keys(away))": 1,
+    "get(held_key, '2') != ''": true,
+    "timer.running('held_tick', get(held_key, '2'))": true
    }
   },
   {
@@ -114,7 +116,8 @@
   {
    "expect": {
     "set_model('fields', 2)": "taken",
-    "len(keys(away))": 0
+    "len(keys(away))": 0,
+    "len(keys(held_key))": 0
    }
   },
   {
@@ -146,7 +149,7 @@
   },
   {
    "expect": {
-    "set_model('fields', 2)": "taken"
+    "set_model('fields', 2)": "held"
    }
   },
   {

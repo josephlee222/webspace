@@ -215,6 +215,12 @@ func test_world_log_is_short_on_phones_and_mentions_buzz() -> void:
 	assert_eq(Haptics.history, [Haptics.MENTION_MS] as Array[int], "a mention buzzes")
 	panel.model._on_chat(7, "Ada", "hello")
 	assert_eq(Haptics.history.size(), 1, "other lines don't")
+	# wsd's own lines come from id 0: drawn as the server's, never a person's.
+	panel.model._on_chat(ChatModel.SERVER_ID, "#0", "Restarting, back in a moment")
+	var last: Dictionary = panel.model.lines[-1]
+	assert_eq(last.who, "Server")
+	assert_true(last.space, "a server line looks like a space line, which no person's can")
+	assert_eq(last.text, "Restarting, back in a moment")
 
 
 func test_portal_entry_bumps() -> void:

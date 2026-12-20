@@ -177,6 +177,23 @@
    "wait": 0.2
   },
   {
+   "note": "Every field is in use: the sheet offers to tell them when one is free"
+  },
+  {
+   "expect": {
+    "player.waiting": false
+   },
+   "who": "late"
+  },
+  {
+   "press": "field",
+   "button": "notify",
+   "who": "late"
+  },
+  {
+   "wait": 0.1
+  },
+  {
    "expect": {
     "player.field": -1,
     "player.waiting": true

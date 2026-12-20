@@ -227,10 +227,10 @@ func serve(args []string, stderr io.Writer) int {
 	case <-ctx.Done():
 		log.Info("shutting down")
 	}
-	// Kick room members first (ServerShutdown) so clients reconnect instead
-	// of waiting for a timeout; Shutdown does not wait for hijacked
-	// WebSocket connections.
-	rooms.Close()
+	// Tell room members first ("Restarting, back in a moment"), then kick
+	// them (ServerShutdown) so clients reconnect instead of waiting for a
+	// timeout; Shutdown does not wait for hijacked WebSocket connections.
+	rooms.Shutdown(room.ShutdownGrace)
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	for _, s := range servers {
@@ -347,6 +347,7 @@ func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler,
 	acfg := admin.Config{
 		Log: log, Token: o.Admin.Token, Version: version, Rooms: rooms,
 		Spaces: h.Spaces, Reload: h.Reload, Mod: mod, Roles: h.Roles,
+		TrustProxy: rtc.TrustProxy, Broadcast: rooms.Broadcast, Stats: rooms,
 		Check: func(p string) admin.SpaceCheck {
 			c, _ := h.Check(p)
 			problem := c.Problem
@@ -355,6 +356,9 @@ func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler,
 			}
 			return admin.SpaceCheck{Problem: problem, MinApp: c.MinApp}
 		},
+	}
+	if h.HasConfig() {
+		acfg.TokenNow = h.AdminToken // Reload config re-reads it
 	}
 	if o.Reports.On() {
 		reports, err := moderation.NewReports(o.Reports.File)
@@ -382,6 +386,7 @@ func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler,
 		hc.Store = ropt.Saved.OpenError
 	}
 	mux.Handle(health.Path, health.Handler(hc))
+	mux.Handle("GET "+site.SpacesPath, h.SpacesHandler(rooms.Players))
 	mux.Handle("/", h)
 	return mux, rooms, nil
 }

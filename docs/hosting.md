@@ -111,20 +111,24 @@ Who gets in:
   address) on the server. Requests from loopback that carry proxy headers do
   not count, so a local reverse proxy does not open the page to everyone.
 - **Anyone with the token**: set `[admin] token` (16 characters or more, for
-  example from `openssl rand -base64 24`), then open
-  `https://spaces.example.com/admin?token=<token>` once; the token moves into
-  an HTTP-only cookie for 7 days. Scripts send `Authorization: Bearer <token>`.
+  example from `openssl rand -base64 24`), open `https://spaces.example.com/admin`
+  and sign in with it. The sign-in lasts 12 hours in an HTTP-only cookie
+  (**Log out** ends it); five wrong tries in a minute from one address are
+  refused for the rest of that minute. An old `/admin?token=<token>` link
+  still works once: it signs in and drops the token from the address.
+  Scripts send `Authorization: Bearer <token>`.
 - From another machine without a token, use an SSH tunnel:
   `ssh -L 8080:localhost:8080 server`, then `http://localhost:8080/admin`.
 
 In a container, requests come from the container network, not loopback, so
-use a token. The token is read at start-up; restart wsd after changing it.
+use a token. A changed token in `wsd.toml` takes effect when the file is
+reloaded and signs everyone out.
 
 The JSON API behind the page (`GET /admin/api/status`, `rooms`, `bans`,
 `roles`, `mutes`, `reports`, `logic?space=<path>&instance=<n>`, `saved`,
 `saved/players?space=&q=`, `saved/values?space=&key=`,
-`saved/export?space=`, `saved/backup`; `POST /admin/api/kick`, `ban`,
-`unban`, `role`, `mute`, `unmute`, `reload`, `reports/resolve`,
+`saved/export?space=`, `saved/backup`, `stats`; `POST /admin/api/kick`, `ban`,
+`unban`, `role`, `mute`, `unmute`, `reload`, `broadcast`, `reports/resolve`,
 `saved/set`, `saved/reset`, `saved/import?space=&replace=1`) needs the same
 access, lists `[]` (never `null`) when a list is empty, and
 every POST needs the header `X-WSD-Admin: 1`, which a form on another site
@@ -156,6 +160,18 @@ shared (a school, an office, a phone network), so keep these bans short. The
 answer and the bans list show the address; lifting the key's ban lifts it.
 Behind a reverse proxy, set `[realtime] trust_proxy = true`, or every ban
 lands on the proxy.
+
+**Message everyone** sends a line to every room (or one space, with
+`"space": "/farm"`) as a chat from **Server**: `POST /admin/api/broadcast
+{"text": "Restarting in 5 minutes"}`, up to 500 characters. When wsd stops
+(Ctrl+C, `docker stop`), every room gets "Restarting, back in a moment" and
+wsd waits up to 5 seconds for it to go out, under Docker's 10 second limit.
+
+The overview shows live numbers from `GET /admin/api/stats`: players, rooms,
+tick time (median and 95th percentile over the last 2048 ticks), snapshot
+bytes per second, logic errors, saved data size, the last backup, uptime and
+memory. `GET /admin/metrics` gives the same in Prometheus text format, with
+the same access rules, for a scraper that sends the token.
 
 ## Health check and version
 
@@ -202,7 +218,8 @@ app_url = "https://example.com/download"
 The bare address (`https://example.com/`) opened in a browser lists every
 space the server hosts: picture, title, description, an **Open in app**
 link each, the home space first, and a tag on spaces that need a password
-or an invite. Like the space page it is plain HTML with no scripts. Apps
+or an invite. A space with `hidden = true` in its `[[space]]` entry, or one
+whose files are broken, is left off (its address still works). Like the space page it is plain HTML with no scripts. Apps
 asking for the same address still get the home space (below). To turn the
 list off (browsers then follow the home redirect, or get 404 without one):
 
@@ -210,6 +227,16 @@ list off (browsers then follow the home redirect, or get 404 without one):
 [page]
 index = false
 ```
+
+## Space list for apps and sites
+
+`GET /api/spaces` lists the same spaces as JSON, for the app's space list or
+another site: `{"spaces": [{"path", "title", "description", "thumbnail",
+"players", "min_app", "auth", "home"}]}`, home first, then by title.
+`thumbnail` is a path on this server (`/plaza/thumb.jpg`) or empty,
+`players` counts everyone in the space's rooms right now and `auth` is
+`"open"`, `"password"` or `"allowlist"`. It sends `Access-Control-Allow-Origin: *`
+and leaves hidden and broken spaces out.
 
 ## Home space
 

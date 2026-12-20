@@ -44,6 +44,7 @@ const (
 	nEmit
 	nNpc
 	nSet
+	nProc
 )
 
 type param struct {
@@ -90,6 +91,7 @@ var verbs = map[string]verbSpec{
 	"teleport":    {pName, nSpawn, map[string]param{"who": {pValue, false}}},
 	"portal":      {pText, nNone, map[string]param{"title": {pTemplate, false}, "who": {pValue, false}}},
 	"emit":        {pName, nEmit, map[string]param{"value": {pValue, false}}},
+	"call":        {pName, nProc, map[string]param{"args": {pData, false}}},
 	"each_player": {pActions, nNone, map[string]param{"if": {pCond, false}}},
 	"if":          {pCond, nNone, map[string]param{"then": {pActions, true}, "else": {pActions, false}}},
 }
@@ -253,7 +255,7 @@ func (c *compiler) action(label string, a Action, ctx ctxInfo) *action {
 			}
 		case "title":
 			out.tmpl = c.templ(pl, raw, ctx)
-		case "data":
+		case "data", "args":
 			out.data = c.data(pl, raw, ctx)
 		case "if":
 			out.cond = c.cond(pl, raw, inner)
@@ -339,9 +341,37 @@ func (c *compiler) checkTarget(label, verb string, kind nkind, a *action, ctx ct
 	case nEmit:
 		ok = c.p.emits[n]
 		what = "an event some rule listens for (when: emit, name: ...)"
+	case nProc:
+		var pr *proc
+		pr, ok = c.p.procs[n]
+		what = "a proc in procs"
+		if ok {
+			c.checkCall(label, pr, a, ctx)
+		}
 	}
 	if !ok {
 		c.ps.addf("%s: %s %q is not %s", label, verb, n, what)
+	}
+}
+
+// checkCall checks a call's arguments against its proc and notes the call
+// for the recursion and depth checks.
+func (c *compiler) checkCall(label string, pr *proc, a *action, ctx ctxInfo) {
+	known := map[string]bool{}
+	for _, n := range pr.args {
+		known[n] = true
+	}
+	for _, kv := range a.data {
+		if !known[kv.key] {
+			c.ps.addf("%s: %s takes no argument %q (args: %s)", label, pr.name, kv.key, strings.Join(pr.args, ", "))
+		}
+	}
+	if pr.player && !ctx.player {
+		c.ps.addf("%s: %s uses the current player and there is none here (use each_player, or a player event)",
+			label, pr.name)
+	}
+	if ctx.proc != "" {
+		c.calls[ctx.proc] = append(c.calls[ctx.proc], pr.name)
 	}
 }
 

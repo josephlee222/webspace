@@ -81,7 +81,7 @@ func (s *Site) serveFront(w http.ResponseWriter, r *http.Request, reg *registry)
 	}
 	spaces := make([]frontSpace, 0, len(reg.byPath))
 	for _, sp := range reg.byPath {
-		if s.serves(sp) { // a broken space would only answer 503
+		if s.listed(sp) { // a broken space would only answer 503
 			spaces = append(spaces, s.frontSpace(r, sp, reg.home))
 		}
 	}

@@ -156,6 +156,7 @@ const (
 	evDebug
 	evModerate
 	evReport
+	evBroadcast
 )
 
 type event struct {
@@ -173,6 +174,28 @@ type event struct {
 	debug  chan LogicDebug    // evDebug: gets the room's logic state
 	mod    *modRequest        // evModerate
 	report *reportRequest     // evReport
+}
+
+// tickWork is one tick: logic, then the snapshot when anyone is here. It
+// reports true when the room retired (empty for IdleClose).
+func (r *Room) tickWork(opt Options) bool {
+	if r.engine != nil {
+		// Logic runs on while the room is empty, so a game can time out
+		// back to its lobby.
+		r.engine.Tick(r.roomClock(r.mgr.now()))
+	}
+	if len(r.clients) == 0 {
+		if r.engine != nil {
+			r.flushLogic()
+		}
+		return r.mgr.now().Sub(r.emptySince) >= opt.IdleClose && r.mgr.retire(r)
+	}
+	r.tick++
+	r.broadcastSnapshot()
+	if r.tick%r.logicEvery() == 0 {
+		r.flushLogic()
+	}
+	return false
 }
 
 // Room is one running instance of a space.
@@ -248,27 +271,14 @@ func (r *Room) run() {
 		case ev := <-r.events:
 			r.handle(ev)
 		case <-t.C:
+			start := time.Now()
 			r.mgr.ticks.Add(1)
 			r.lastTick.Store(r.mgr.now().UnixNano())
-			if r.engine != nil {
-				// Logic runs on while the room is empty, so a game can
-				// time out back to its lobby.
-				r.engine.Tick(r.roomClock(r.mgr.now()))
-			}
-			if len(r.clients) == 0 {
-				if r.engine != nil {
-					r.flushLogic()
-				}
-				if r.mgr.now().Sub(r.emptySince) >= opt.IdleClose && r.mgr.retire(r) {
-					r.drain()
-					return
-				}
-				continue
-			}
-			r.tick++
-			r.broadcastSnapshot()
-			if r.tick%r.logicEvery() == 0 {
-				r.flushLogic()
+			retired := r.tickWork(opt)
+			r.mgr.tickTimes.add(time.Since(start))
+			if retired {
+				r.drain()
+				return
 			}
 		case <-r.mgr.stop:
 			for len(r.clients) > 0 {
@@ -329,6 +339,12 @@ func (r *Room) handle(ev event) {
 	}
 	if ev.kind == evReport {
 		r.reportContext(ev.report)
+		return
+	}
+	if ev.kind == evBroadcast {
+		// A chat line from id 0, which no person has: apps from 0.4.0 show
+		// it as the server's, older ones as "#0".
+		r.broadcast(protogo.EncodeChat(r.b, 0, ev.text), nil)
 		return
 	}
 	if ev.kind == evList {

@@ -177,15 +177,18 @@ def crop(pal: Palette, kind: str, stage: int) -> VoxelGrid:
     return g
 
 
-def field_sign(pal: Palette, taken: bool) -> VoxelGrid:
+def field_sign(pal: Palette, taken: bool, held: bool = False) -> VoxelGrid:
     """A field's sign by its gate: a board on two posts, the same from both
     sides (its label says whose field it is). Free fields wear a cream board
-    with a gold rim, claimed ones a dark wooden board."""
+    with a gold rim, claimed ones a dark wooden board, and ones held for a
+    farmer who stepped away the dark board with the gold rim (0.4.0 R.12)."""
     add_palette(pal)
     g = VoxelGrid((-0.75, 0.0, -0.125), (0.75, 1.5, 0.125), V, pal)
     for x in (-0.625, 0.5):
         g.box((x, 0, -V / 2), (x + V, 1.5, V / 2), "post")
     face, rim = ("earth_l", "earth_d") if taken else ("sign_face", "coin")
+    if held:
+        face, rim = "earth_l", "coin"
     g.box((-0.75, 0.75, -V), (0.75, 1.375, V), rim)
     g.box((-0.625, 0.875, -V), (0.625, 1.25, V), face)
     return g
@@ -193,7 +196,8 @@ def field_sign(pal: Palette, taken: bool) -> VoxelGrid:
 
 def signs(pal: Palette) -> dict[str, VoxelGrid]:
     """The models of the field signs' set."""
-    return {"free": field_sign(pal, False), "taken": field_sign(pal, True)}
+    return {"free": field_sign(pal, False), "taken": field_sign(pal, True),
+            "held": field_sign(pal, True, held=True)}
 
 
 def models(pal: Palette, crops, stages) -> dict[str, VoxelGrid]:

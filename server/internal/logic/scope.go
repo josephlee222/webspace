@@ -17,6 +17,8 @@ type scope struct {
 	e      *Engine
 	ev     *event
 	player *player
+	args   map[string]expr.Value // inside a proc: its arguments
+	depth  int                   // procs this scope is inside
 }
 
 // Lookup implements expr.Env.
@@ -28,6 +30,12 @@ func (s *scope) Lookup(path []string) (expr.Value, error) {
 	switch root {
 	case "event":
 		v = s.eventField(path[1])
+		rest = path[2:]
+	case "arg":
+		v = expr.NullValue()
+		if a, ok := s.args[path[1]]; ok {
+			v = a
+		}
 		rest = path[2:]
 	case "player":
 		if s.player == nil {
@@ -636,12 +644,29 @@ func (s *scope) do(a *action) error {
 			return err
 		}
 		e.queue = append(e.queue, event{kind: "emit", name: a.name, value: v, who: s.whoID(), depth: s.ev.depth + 1})
+	case "call":
+		pr := e.p.procs[a.name]
+		if pr == nil || s.depth >= MaxCallDepth {
+			return fmt.Errorf("call %s: no such proc, or more than %d deep", a.name, MaxCallDepth)
+		}
+		args := make(map[string]expr.Value, len(a.data))
+		for _, kv := range a.data {
+			v, err := s.eval(kv.val)
+			if err != nil {
+				return err
+			}
+			args[kv.key] = v
+		}
+		inner := &scope{e: e, ev: s.ev, player: s.player, args: args, depth: s.depth + 1}
+		if !inner.run(pr.do) {
+			return errStop
+		}
 	case "each_player":
 		for _, pl := range append([]*player(nil), e.players...) {
 			if e.byID[pl.id] != pl {
 				continue // left meanwhile
 			}
-			inner := &scope{e: e, ev: s.ev, player: pl}
+			inner := &scope{e: e, ev: s.ev, player: pl, args: s.args, depth: s.depth}
 			if a.cond != nil {
 				ok, err := a.cond.EvalBool(inner)
 				if err != nil {

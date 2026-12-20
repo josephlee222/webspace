@@ -14,15 +14,26 @@
   <span id="version" class="muted"></span>
   <span class="grow"></span>
   <button id="reload" type="button">Reload config</button>
+  <button id="logout" type="button" hidden>Log out</button>
 </header>
 <main>
   <section class="stats" aria-label="Server">
     <div class="stat"><span class="label">Uptime</span><span id="uptime" class="value">–</span></div>
     <div class="stat"><span class="label">Rooms</span><span id="room-count" class="value">–</span></div>
     <div class="stat"><span class="label">Users</span><span id="user-count" class="value">–</span></div>
-    <div class="stat"><span class="label">Snapshot data</span><span id="sent" class="value">–</span></div>
+    <div class="stat"><span class="label">Tick time p95</span><span id="tick" class="value">–</span></div>
+    <div class="stat"><span class="label">Data out</span><span id="rate" class="value">–</span></div>
+    <div class="stat"><span class="label">Logic errors</span><span id="logic-errors" class="value">–</span></div>
     <div class="stat"><span class="label">Memory</span><span id="heap" class="value">–</span></div>
     <div class="stat"><span class="label">Open reports</span><span id="report-count" class="value">–</span></div>
+  </section>
+
+  <section>
+    <h2>Message everyone</h2>
+    <form id="broadcast-form" class="row">
+      <input id="broadcast-text" class="grow" placeholder="A line every room sees in chat" maxlength="500" autocomplete="off" required>
+      <button type="submit">Send</button>
+    </form>
   </section>
 
   <section>

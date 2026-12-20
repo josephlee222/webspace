@@ -12,6 +12,7 @@
     "ready": {},
     "freed": 0,
     "away": {},
+    "held_key": {},
     "releasing": -1,
     "planted": 0
   },
@@ -50,7 +51,8 @@
     "grow",
     "board",
     "release",
-    "day"
+    "day",
+    "held_tick"
   ],
   "saved": [
     "coins",
@@ -63,6 +65,209 @@
     "my_ready",
     "earned"
   ],
+  "procs": {
+    "show_field": {
+      "player": true,
+      "do": [
+        {
+          "show_pane": "field",
+          "to": "player.id",
+          "data": {
+            "title": "'Field ' + text(player.at_field + 1)",
+            "can_claim": "not has(claim, text(player.at_field)) and player.field < 0",
+            "elsewhere": "player.field >= 0 and not (get(claim, text(player.at_field), -1) == player.id)",
+            "my_n": "player.field + 1",
+            "mine": "get(claim, text(player.at_field), -1) == player.id",
+            "look": "not (not has(claim, text(player.at_field)) and player.field < 0) and not (get(claim, text(player.at_field), -1) == player.id)",
+            "owner": "get(claim_names, text(player.at_field), '')",
+            "held": "get(claim, text(player.at_field), 0) == -1",
+            "free_in": "time_text(timer.left('release', get(held_key, text(player.at_field), '-')))",
+            "waiting": "player.waiting",
+            "other_now": "has(claim, text(player.at_field)) and get(claim, text(player.at_field), 0) != -1 and not (get(claim, text(player.at_field), -1) == player.id) and player.field >= 0",
+            "notify": "has(claim, text(player.at_field)) and player.field < 0 and len(keys(claim)) >= 6 and not player.waiting",
+            "all_taken": "has(claim, text(player.at_field)) and player.field < 0 and len(keys(claim)) >= 6",
+            "taken_free": "has(claim, text(player.at_field)) and player.field < 0 and len(keys(claim)) < 6",
+            "crops": "len(keys(player.my_crop)) > 0",
+            "no_crops": "len(keys(player.my_crop)) == 0",
+            "p0_has": "has(player.my_crop, '0')",
+            "p0_name": "data.crops[get(player.my_crop, '0', 'carrot')].name",
+            "p0_ripe": "get(player.my_ready, '0', 0) <= now()",
+            "p0_left": "time_text(max(0, get(player.my_ready, '0', 0) - now()))",
+            "p1_has": "has(player.my_crop, '1')",
+            "p1_name": "data.crops[get(player.my_crop, '1', 'carrot')].name",
+            "p1_ripe": "get(player.my_ready, '1', 0) <= now()",
+            "p1_left": "time_text(max(0, get(player.my_ready, '1', 0) - now()))",
+            "p2_has": "has(player.my_crop, '2')",
+            "p2_name": "data.crops[get(player.my_crop, '2', 'carrot')].name",
+            "p2_ripe": "get(player.my_ready, '2', 0) <= now()",
+            "p2_left": "time_text(max(0, get(player.my_ready, '2', 0) - now()))",
+            "p3_has": "has(player.my_crop, '3')",
+            "p3_name": "data.crops[get(player.my_crop, '3', 'carrot')].name",
+            "p3_ripe": "get(player.my_ready, '3', 0) <= now()",
+            "p3_left": "time_text(max(0, get(player.my_ready, '3', 0) - now()))"
+          }
+        }
+      ]
+    },
+    "release_field": {
+      "args": [
+        "field"
+      ],
+      "do": [
+        {
+          "remove": "claim",
+          "key": "text(arg.field)"
+        },
+        {
+          "remove": "claim_names",
+          "key": "text(arg.field)"
+        },
+        {
+          "remove": "held_key",
+          "key": "text(arg.field)"
+        },
+        {
+          "set_item": "fields",
+          "index": "arg.field",
+          "model": "'free'",
+          "label": "Free field"
+        },
+        {
+          "set_item": "plots",
+          "index": "arg.field * 4 + 0",
+          "model": "'fallow'",
+          "label": ""
+        },
+        {
+          "stop_timer": "grow",
+          "key": "text(arg.field * 4 + 0)"
+        },
+        {
+          "remove": "crop",
+          "key": "text(arg.field * 4 + 0)"
+        },
+        {
+          "remove": "ready",
+          "key": "text(arg.field * 4 + 0)"
+        },
+        {
+          "set_item": "plots",
+          "index": "arg.field * 4 + 1",
+          "model": "'fallow'",
+          "label": ""
+        },
+        {
+          "stop_timer": "grow",
+          "key": "text(arg.field * 4 + 1)"
+        },
+        {
+          "remove": "crop",
+          "key": "text(arg.field * 4 + 1)"
+        },
+        {
+          "remove": "ready",
+          "key": "text(arg.field * 4 + 1)"
+        },
+        {
+          "set_item": "plots",
+          "index": "arg.field * 4 + 2",
+          "model": "'fallow'",
+          "label": ""
+        },
+        {
+          "stop_timer": "grow",
+          "key": "text(arg.field * 4 + 2)"
+        },
+        {
+          "remove": "crop",
+          "key": "text(arg.field * 4 + 2)"
+        },
+        {
+          "remove": "ready",
+          "key": "text(arg.field * 4 + 2)"
+        },
+        {
+          "set_item": "plots",
+          "index": "arg.field * 4 + 3",
+          "model": "'fallow'",
+          "label": ""
+        },
+        {
+          "stop_timer": "grow",
+          "key": "text(arg.field * 4 + 3)"
+        },
+        {
+          "remove": "crop",
+          "key": "text(arg.field * 4 + 3)"
+        },
+        {
+          "remove": "ready",
+          "key": "text(arg.field * 4 + 3)"
+        },
+        {
+          "set": "freed",
+          "to": "arg.field + 1"
+        },
+        {
+          "each_player": [
+            {
+              "toast": "Field {{freed}} is free: press its sign to claim it",
+              "to": "player.id"
+            },
+            {
+              "set_player": "waiting",
+              "to": "false"
+            }
+          ],
+          "if": "player.waiting and player.field < 0"
+        }
+      ]
+    },
+    "paint_field": {
+      "args": [
+        "field"
+      ],
+      "do": [
+        {
+          "emit": "paint",
+          "value": "arg.field * 4 + 0"
+        },
+        {
+          "emit": "paint",
+          "value": "arg.field * 4 + 1"
+        },
+        {
+          "emit": "paint",
+          "value": "arg.field * 4 + 2"
+        },
+        {
+          "emit": "paint",
+          "value": "arg.field * 4 + 3"
+        }
+      ]
+    },
+    "show_held": {
+      "args": [
+        "field"
+      ],
+      "do": [
+        {
+          "set_item": "fields",
+          "index": "arg.field",
+          "model": "'held'",
+          "label": "Held for {{get(claim_names, text(arg.field), '')}}, free in {{time_text(timer.left('release', get(held_key, text(arg.field), '-')))}}"
+        },
+        {
+          "each_player": [
+            {
+              "call": "show_field"
+            }
+          ],
+          "if": "player.at_field == arg.field and player.field != arg.field"
+        }
+      ]
+    }
+  },
   "rules": [
     {
       "when": "room.start",
@@ -150,6 +355,14 @@
             {
               "stop_timer": "release",
               "key": "player.key"
+            },
+            {
+              "stop_timer": "held_tick",
+              "key": "player.key"
+            },
+            {
+              "remove": "held_key",
+              "key": "text(get(away, player.key, -1))"
             },
             {
               "set_player": "field",
@@ -283,49 +496,30 @@
           "to": "event.index"
         },
         {
-          "if": "has(claim, text(event.index)) and player.field < 0 and len(keys(claim)) >= 6",
-          "then": [
-            {
-              "set_player": "waiting",
-              "to": "true"
-            }
-          ]
+          "call": "show_field"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "field",
+      "button": "notify",
+      "do": [
+        {
+          "set_player": "waiting",
+          "to": "true"
         },
         {
-          "show_pane": "field",
-          "to": "player.id",
-          "data": {
-            "title": "'Field ' + text(player.at_field + 1)",
-            "can_claim": "not has(claim, text(player.at_field)) and player.field < 0",
-            "elsewhere": "player.field >= 0 and not (get(claim, text(player.at_field), -1) == player.id)",
-            "my_n": "player.field + 1",
-            "mine": "get(claim, text(player.at_field), -1) == player.id",
-            "look": "not (not has(claim, text(player.at_field)) and player.field < 0) and not (get(claim, text(player.at_field), -1) == player.id)",
-            "other": "has(claim, text(player.at_field)) and not (get(claim, text(player.at_field), -1) == player.id) and player.field >= 0",
-            "owner": "get(claim_names, text(player.at_field), '')",
-            "all_taken": "has(claim, text(player.at_field)) and player.field < 0 and len(keys(claim)) >= 6",
-            "taken_free": "has(claim, text(player.at_field)) and player.field < 0 and len(keys(claim)) < 6",
-            "crops": "len(keys(player.my_crop)) > 0",
-            "no_crops": "len(keys(player.my_crop)) == 0",
-            "owned": "player.owned",
-            "fields": 6,
-            "p0_has": "has(player.my_crop, '0')",
-            "p0_name": "data.crops[get(player.my_crop, '0', 'carrot')].name",
-            "p0_ripe": "get(player.my_ready, '0', 0) <= now()",
-            "p0_left": "time_text(max(0, get(player.my_ready, '0', 0) - now()))",
-            "p1_has": "has(player.my_crop, '1')",
-            "p1_name": "data.crops[get(player.my_crop, '1', 'carrot')].name",
-            "p1_ripe": "get(player.my_ready, '1', 0) <= now()",
-            "p1_left": "time_text(max(0, get(player.my_ready, '1', 0) - now()))",
-            "p2_has": "has(player.my_crop, '2')",
-            "p2_name": "data.crops[get(player.my_crop, '2', 'carrot')].name",
-            "p2_ripe": "get(player.my_ready, '2', 0) <= now()",
-            "p2_left": "time_text(max(0, get(player.my_ready, '2', 0) - now()))",
-            "p3_has": "has(player.my_crop, '3')",
-            "p3_name": "data.crops[get(player.my_crop, '3', 'carrot')].name",
-            "p3_ripe": "get(player.my_ready, '3', 0) <= now()",
-            "p3_left": "time_text(max(0, get(player.my_ready, '3', 0) - now()))"
-          }
+          "toast": "You'll get a notice when a field is free",
+          "to": "player.id"
+        },
+        {
+          "hide_pane": "field",
+          "to": "player.id"
+        },
+        {
+          "set_player": "at_field",
+          "to": -1
         }
       ]
     },
@@ -362,20 +556,10 @@
               "label": "{{player.name}}'s field"
             },
             {
-              "emit": "paint",
-              "value": "player.at_field * 4 + 0"
-            },
-            {
-              "emit": "paint",
-              "value": "player.at_field * 4 + 1"
-            },
-            {
-              "emit": "paint",
-              "value": "player.at_field * 4 + 2"
-            },
-            {
-              "emit": "paint",
-              "value": "player.at_field * 4 + 3"
+              "call": "paint_field",
+              "args": {
+                "field": "player.at_field"
+              }
             },
             {
               "sound": "pop",
@@ -427,40 +611,7 @@
                   "to": "player.id"
                 },
                 {
-                  "show_pane": "field",
-                  "to": "player.id",
-                  "data": {
-                    "title": "'Field ' + text(player.at_field + 1)",
-                    "can_claim": "not has(claim, text(player.at_field)) and player.field < 0",
-                    "elsewhere": "player.field >= 0 and not (get(claim, text(player.at_field), -1) == player.id)",
-                    "my_n": "player.field + 1",
-                    "mine": "get(claim, text(player.at_field), -1) == player.id",
-                    "look": "not (not has(claim, text(player.at_field)) and player.field < 0) and not (get(claim, text(player.at_field), -1) == player.id)",
-                    "other": "has(claim, text(player.at_field)) and not (get(claim, text(player.at_field), -1) == player.id) and player.field >= 0",
-                    "owner": "get(claim_names, text(player.at_field), '')",
-                    "all_taken": "has(claim, text(player.at_field)) and player.field < 0 and len(keys(claim)) >= 6",
-                    "taken_free": "has(claim, text(player.at_field)) and player.field < 0 and len(keys(claim)) < 6",
-                    "crops": "len(keys(player.my_crop)) > 0",
-                    "no_crops": "len(keys(player.my_crop)) == 0",
-                    "owned": "player.owned",
-                    "fields": 6,
-                    "p0_has": "has(player.my_crop, '0')",
-                    "p0_name": "data.crops[get(player.my_crop, '0', 'carrot')].name",
-                    "p0_ripe": "get(player.my_ready, '0', 0) <= now()",
-                    "p0_left": "time_text(max(0, get(player.my_ready, '0', 0) - now()))",
-                    "p1_has": "has(player.my_crop, '1')",
-                    "p1_name": "data.crops[get(player.my_crop, '1', 'carrot')].name",
-                    "p1_ripe": "get(player.my_ready, '1', 0) <= now()",
-                    "p1_left": "time_text(max(0, get(player.my_ready, '1', 0) - now()))",
-                    "p2_has": "has(player.my_crop, '2')",
-                    "p2_name": "data.crops[get(player.my_crop, '2', 'carrot')].name",
-                    "p2_ripe": "get(player.my_ready, '2', 0) <= now()",
-                    "p2_left": "time_text(max(0, get(player.my_ready, '2', 0) - now()))",
-                    "p3_has": "has(player.my_crop, '3')",
-                    "p3_name": "data.crops[get(player.my_crop, '3', 'carrot')].name",
-                    "p3_ripe": "get(player.my_ready, '3', 0) <= now()",
-                    "p3_left": "time_text(max(0, get(player.my_ready, '3', 0) - now()))"
-                  }
+                  "call": "show_field"
                 }
               ]
             }
@@ -476,6 +627,10 @@
         {
           "hide_pane": "field",
           "to": "player.id"
+        },
+        {
+          "set_player": "at_field",
+          "to": -1
         }
       ]
     },
@@ -497,118 +652,33 @@
               "value": -1
             },
             {
+              "put": "held_key",
+              "key": "text(player.field)",
+              "value": "player.key"
+            },
+            {
               "start_timer": "release",
               "key": "player.key",
               "seconds": "data.farm.keep_field_seconds"
+            },
+            {
+              "start_timer": "held_tick",
+              "key": "player.key",
+              "seconds": 10
+            },
+            {
+              "call": "show_held",
+              "args": {
+                "field": "player.field"
+              }
             }
           ],
           "else": [
             {
-              "set": "releasing",
-              "to": "player.field"
-            },
-            {
-              "remove": "claim",
-              "key": "text(releasing)"
-            },
-            {
-              "remove": "claim_names",
-              "key": "text(releasing)"
-            },
-            {
-              "set_item": "fields",
-              "index": "releasing",
-              "model": "'free'",
-              "label": "Free field"
-            },
-            {
-              "set_item": "plots",
-              "index": "releasing * 4 + 0",
-              "model": "'fallow'",
-              "label": ""
-            },
-            {
-              "stop_timer": "grow",
-              "key": "text(releasing * 4 + 0)"
-            },
-            {
-              "remove": "crop",
-              "key": "text(releasing * 4 + 0)"
-            },
-            {
-              "remove": "ready",
-              "key": "text(releasing * 4 + 0)"
-            },
-            {
-              "set_item": "plots",
-              "index": "releasing * 4 + 1",
-              "model": "'fallow'",
-              "label": ""
-            },
-            {
-              "stop_timer": "grow",
-              "key": "text(releasing * 4 + 1)"
-            },
-            {
-              "remove": "crop",
-              "key": "text(releasing * 4 + 1)"
-            },
-            {
-              "remove": "ready",
-              "key": "text(releasing * 4 + 1)"
-            },
-            {
-              "set_item": "plots",
-              "index": "releasing * 4 + 2",
-              "model": "'fallow'",
-              "label": ""
-            },
-            {
-              "stop_timer": "grow",
-              "key": "text(releasing * 4 + 2)"
-            },
-            {
-              "remove": "crop",
-              "key": "text(releasing * 4 + 2)"
-            },
-            {
-              "remove": "ready",
-              "key": "text(releasing * 4 + 2)"
-            },
-            {
-              "set_item": "plots",
-              "index": "releasing * 4 + 3",
-              "model": "'fallow'",
-              "label": ""
-            },
-            {
-              "stop_timer": "grow",
-              "key": "text(releasing * 4 + 3)"
-            },
-            {
-              "remove": "crop",
-              "key": "text(releasing * 4 + 3)"
-            },
-            {
-              "remove": "ready",
-              "key": "text(releasing * 4 + 3)"
-            },
-            {
-              "set": "freed",
-              "to": "releasing + 1"
-            },
-            {
-              "each_player": [
-                {
-                  "toast": "Field {{freed}} is free: press its sign to claim it",
-                  "to": "player.id"
-                },
-                {
-                  "set_player": "waiting",
-                  "to": "false"
-                }
-              ],
-              "if": "player.waiting and player.field < 0"
+              "call": "release_field",
+              "args": {
+                "field": "player.field"
+              }
             }
           ]
         },
@@ -631,110 +701,43 @@
           "key": "event.key"
         },
         {
+          "stop_timer": "held_tick",
+          "key": "event.key"
+        },
+        {
           "if": "releasing >= 0",
           "then": [
             {
-              "remove": "claim",
-              "key": "text(releasing)"
+              "call": "release_field",
+              "args": {
+                "field": "releasing"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "held_tick",
+      "do": [
+        {
+          "set": "releasing",
+          "to": "get(away, event.key, -1)"
+        },
+        {
+          "if": "releasing >= 0",
+          "then": [
+            {
+              "call": "show_held",
+              "args": {
+                "field": "releasing"
+              }
             },
             {
-              "remove": "claim_names",
-              "key": "text(releasing)"
-            },
-            {
-              "set_item": "fields",
-              "index": "releasing",
-              "model": "'free'",
-              "label": "Free field"
-            },
-            {
-              "set_item": "plots",
-              "index": "releasing * 4 + 0",
-              "model": "'fallow'",
-              "label": ""
-            },
-            {
-              "stop_timer": "grow",
-              "key": "text(releasing * 4 + 0)"
-            },
-            {
-              "remove": "crop",
-              "key": "text(releasing * 4 + 0)"
-            },
-            {
-              "remove": "ready",
-              "key": "text(releasing * 4 + 0)"
-            },
-            {
-              "set_item": "plots",
-              "index": "releasing * 4 + 1",
-              "model": "'fallow'",
-              "label": ""
-            },
-            {
-              "stop_timer": "grow",
-              "key": "text(releasing * 4 + 1)"
-            },
-            {
-              "remove": "crop",
-              "key": "text(releasing * 4 + 1)"
-            },
-            {
-              "remove": "ready",
-              "key": "text(releasing * 4 + 1)"
-            },
-            {
-              "set_item": "plots",
-              "index": "releasing * 4 + 2",
-              "model": "'fallow'",
-              "label": ""
-            },
-            {
-              "stop_timer": "grow",
-              "key": "text(releasing * 4 + 2)"
-            },
-            {
-              "remove": "crop",
-              "key": "text(releasing * 4 + 2)"
-            },
-            {
-              "remove": "ready",
-              "key": "text(releasing * 4 + 2)"
-            },
-            {
-              "set_item": "plots",
-              "index": "releasing * 4 + 3",
-              "model": "'fallow'",
-              "label": ""
-            },
-            {
-              "stop_timer": "grow",
-              "key": "text(releasing * 4 + 3)"
-            },
-            {
-              "remove": "crop",
-              "key": "text(releasing * 4 + 3)"
-            },
-            {
-              "remove": "ready",
-              "key": "text(releasing * 4 + 3)"
-            },
-            {
-              "set": "freed",
-              "to": "releasing + 1"
-            },
-            {
-              "each_player": [
-                {
-                  "toast": "Field {{freed}} is free: press its sign to claim it",
-                  "to": "player.id"
-                },
-                {
-                  "set_player": "waiting",
-                  "to": "false"
-                }
-              ],
-              "if": "player.waiting and player.field < 0"
+              "start_timer": "held_tick",
+              "key": "event.key",
+              "seconds": 10
             }
           ]
         }
@@ -749,120 +752,113 @@
           "to": "event.index"
         },
         {
-          "if": "get(claim, text(floor(event.index / 4)), -1) != player.id",
+          "set": "releasing",
+          "to": "floor(event.index / 4)"
+        },
+        {
+          "if": "get(claim, text(releasing), -2) == -1",
           "then": [
             {
-              "set_player": "at_field",
-              "to": "floor(event.index / 4)"
-            },
-            {
-              "show_pane": "field",
-              "to": "player.id",
-              "data": {
-                "title": "'Field ' + text(player.at_field + 1)",
-                "can_claim": "not has(claim, text(player.at_field)) and player.field < 0",
-                "elsewhere": "player.field >= 0 and not (get(claim, text(player.at_field), -1) == player.id)",
-                "my_n": "player.field + 1",
-                "mine": "get(claim, text(player.at_field), -1) == player.id",
-                "look": "not (not has(claim, text(player.at_field)) and player.field < 0) and not (get(claim, text(player.at_field), -1) == player.id)",
-                "other": "has(claim, text(player.at_field)) and not (get(claim, text(player.at_field), -1) == player.id) and player.field >= 0",
-                "owner": "get(claim_names, text(player.at_field), '')",
-                "all_taken": "has(claim, text(player.at_field)) and player.field < 0 and len(keys(claim)) >= 6",
-                "taken_free": "has(claim, text(player.at_field)) and player.field < 0 and len(keys(claim)) < 6",
-                "crops": "len(keys(player.my_crop)) > 0",
-                "no_crops": "len(keys(player.my_crop)) == 0",
-                "owned": "player.owned",
-                "fields": 6,
-                "p0_has": "has(player.my_crop, '0')",
-                "p0_name": "data.crops[get(player.my_crop, '0', 'carrot')].name",
-                "p0_ripe": "get(player.my_ready, '0', 0) <= now()",
-                "p0_left": "time_text(max(0, get(player.my_ready, '0', 0) - now()))",
-                "p1_has": "has(player.my_crop, '1')",
-                "p1_name": "data.crops[get(player.my_crop, '1', 'carrot')].name",
-                "p1_ripe": "get(player.my_ready, '1', 0) <= now()",
-                "p1_left": "time_text(max(0, get(player.my_ready, '1', 0) - now()))",
-                "p2_has": "has(player.my_crop, '2')",
-                "p2_name": "data.crops[get(player.my_crop, '2', 'carrot')].name",
-                "p2_ripe": "get(player.my_ready, '2', 0) <= now()",
-                "p2_left": "time_text(max(0, get(player.my_ready, '2', 0) - now()))",
-                "p3_has": "has(player.my_crop, '3')",
-                "p3_name": "data.crops[get(player.my_crop, '3', 'carrot')].name",
-                "p3_ripe": "get(player.my_ready, '3', 0) <= now()",
-                "p3_left": "time_text(max(0, get(player.my_ready, '3', 0) - now()))"
-              }
+              "toast": "Held for {{get(claim_names, text(releasing), '')}}, free in {{time_text(timer.left('release', get(held_key, text(releasing), '-')))}}",
+              "to": "player.id"
             }
           ],
           "else": [
             {
-              "if": "contains(set_model('plots', event.index), '_ripe')",
+              "if": "has(claim, text(releasing)) and get(claim, text(releasing), -1) != player.id",
               "then": [
                 {
-                  "toast": "Harvested {{data.crops[get(crop, text(event.index))].yield}} × {{data.crops[get(crop, text(event.index))].name}}: sell them to Mabel",
-                  "to": "player.id"
-                },
-                {
-                  "add_player": "basket",
-                  "key": "get(crop, text(event.index))",
-                  "by": "data.crops[get(crop, text(event.index))].yield"
-                },
-                {
-                  "add_player": "in_basket",
-                  "by": "data.crops[get(crop, text(event.index))].yield"
-                },
-                {
-                  "remove": "crop",
-                  "key": "text(event.index)"
-                },
-                {
-                  "remove": "ready",
-                  "key": "text(event.index)"
-                },
-                {
-                  "remove_player": "my_crop",
-                  "key": "text(event.index % 4)"
-                },
-                {
-                  "remove_player": "my_ready",
-                  "key": "text(event.index % 4)"
-                },
-                {
-                  "set_item": "plots",
-                  "index": "event.index",
-                  "model": "'soil'"
-                },
-                {
-                  "sound": "pop",
+                  "toast": "This is {{get(claim_names, text(releasing), '')}}'s field",
                   "to": "player.id"
                 }
               ],
               "else": [
                 {
-                  "show_pane": "plot",
-                  "to": "player.id",
-                  "data": {
-                    "title": "'Plot ' + text(player.at_plot % 4 + 1) + ' · field ' + text(floor(player.at_plot / 4) + 1)",
-                    "more_empty": "player.owned - len(keys(player.my_crop)) - 1 > 0",
-                    "next": "player.at_plot % 4 == player.owned",
-                    "later": "player.at_plot % 4 > player.owned",
-                    "next_n": "player.owned + 1",
-                    "price": "get(data.farm.plot_prices, player.owned, 0)",
-                    "can_buy": "player.at_plot % 4 == player.owned and player.coins >= get(data.farm.plot_prices, player.owned, 0)",
-                    "poor": "player.at_plot % 4 == player.owned and player.coins < get(data.farm.plot_prices, player.owned, 0)",
-                    "plant": "player.at_plot % 4 < player.owned and not has(crop, text(player.at_plot))",
-                    "growing": "has(crop, text(player.at_plot)) and not contains(set_model('plots', player.at_plot), '_ripe')",
-                    "ripe": "contains(set_model('plots', player.at_plot), '_ripe')",
-                    "crop": "data.crops[get(crop, text(player.at_plot), 'carrot')].name",
-                    "left": "time_text(max(0, get(ready, text(player.at_plot), 0) - now()))",
-                    "no_seeds": "sum(player.seeds) == 0",
-                    "carrot_held": "player.seeds.carrot",
-                    "carrot_has": "player.seeds.carrot > 0",
-                    "tomato_held": "player.seeds.tomato",
-                    "tomato_has": "player.seeds.tomato > 0",
-                    "pumpkin_held": "player.seeds.pumpkin",
-                    "pumpkin_has": "player.seeds.pumpkin > 0",
-                    "sunflower_held": "player.seeds.sunflower",
-                    "sunflower_has": "player.seeds.sunflower > 0"
-                  }
+                  "if": "get(claim, text(releasing), -1) != player.id",
+                  "then": [
+                    {
+                      "set_player": "at_field",
+                      "to": "releasing"
+                    },
+                    {
+                      "call": "show_field"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "if": "contains(set_model('plots', event.index), '_ripe')",
+                      "then": [
+                        {
+                          "toast": "Harvested {{data.crops[get(crop, text(event.index))].yield}} × {{data.crops[get(crop, text(event.index))].name}}: sell them to Mabel",
+                          "to": "player.id"
+                        },
+                        {
+                          "add_player": "basket",
+                          "key": "get(crop, text(event.index))",
+                          "by": "data.crops[get(crop, text(event.index))].yield"
+                        },
+                        {
+                          "add_player": "in_basket",
+                          "by": "data.crops[get(crop, text(event.index))].yield"
+                        },
+                        {
+                          "remove": "crop",
+                          "key": "text(event.index)"
+                        },
+                        {
+                          "remove": "ready",
+                          "key": "text(event.index)"
+                        },
+                        {
+                          "remove_player": "my_crop",
+                          "key": "text(event.index % 4)"
+                        },
+                        {
+                          "remove_player": "my_ready",
+                          "key": "text(event.index % 4)"
+                        },
+                        {
+                          "set_item": "plots",
+                          "index": "event.index",
+                          "model": "'soil'"
+                        },
+                        {
+                          "sound": "pop",
+                          "to": "player.id"
+                        }
+                      ],
+                      "else": [
+                        {
+                          "show_pane": "plot",
+                          "to": "player.id",
+                          "data": {
+                            "title": "'Plot ' + text(player.at_plot % 4 + 1) + ' · field ' + text(floor(player.at_plot / 4) + 1)",
+                            "more_empty": "player.owned - len(keys(player.my_crop)) - 1 > 0",
+                            "next": "player.at_plot % 4 == player.owned",
+                            "later": "player.at_plot % 4 > player.owned",
+                            "next_n": "player.owned + 1",
+                            "price": "get(data.farm.plot_prices, player.owned, 0)",
+                            "can_buy": "player.at_plot % 4 == player.owned and player.coins >= get(data.farm.plot_prices, player.owned, 0)",
+                            "poor": "player.at_plot % 4 == player.owned and player.coins < get(data.farm.plot_prices, player.owned, 0)",
+                            "plant": "player.at_plot % 4 < player.owned and not has(crop, text(player.at_plot))",
+                            "growing": "has(crop, text(player.at_plot)) and not contains(set_model('plots', player.at_plot), '_ripe')",
+                            "ripe": "contains(set_model('plots', player.at_plot), '_ripe')",
+                            "crop": "data.crops[get(crop, text(player.at_plot), 'carrot')].name",
+                            "left": "time_text(max(0, get(ready, text(player.at_plot), 0) - now()))",
+                            "no_seeds": "sum(player.seeds) == 0",
+                            "carrot_held": "player.seeds.carrot",
+                            "carrot_has": "player.seeds.carrot > 0",
+                            "tomato_held": "player.seeds.tomato",
+                            "tomato_has": "player.seeds.tomato > 0",
+                            "pumpkin_held": "player.seeds.pumpkin",
+                            "pumpkin_has": "player.seeds.pumpkin > 0",
+                            "sunflower_held": "player.seeds.sunflower",
+                            "sunflower_has": "player.seeds.sunflower > 0"
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
             }

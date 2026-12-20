@@ -61,6 +61,7 @@ type registry struct {
 	appURL    string            // the space page's "Get the app" link
 	index     bool              // browsers get the space list at "/"
 	home      string            // where "/" redirects ("" or a space at "/": no redirect)
+	admin     string            // [admin] token
 }
 
 // Site is the wsd HTTP handler.
@@ -157,6 +158,13 @@ func (s *Site) Saves(path string) bool {
 // Banned reports whether wsd.toml bans key ([realtime] banned).
 func (s *Site) Banned(key string) bool { return s.reg.Load().banned[key] }
 
+// HasConfig reports whether the site runs from a wsd.toml (so its
+// sections can change on Reload).
+func (s *Site) HasConfig() bool { return s.configFile != "" }
+
+// AdminToken is wsd.toml's [admin] token as of the last reload.
+func (s *Site) AdminToken() string { return s.reg.Load().admin }
+
 // Role is key's role in wsd.toml [roles]: "owner", "moderator" or "".
 func (s *Site) Role(key string) string { return s.reg.Load().roles[key] }
 
@@ -234,6 +242,7 @@ func (s *Site) Reload() (bool, error) {
 	for _, k := range cfg.Roles.Owner {
 		next.roles[k] = "owner" // owner wins over moderator
 	}
+	next.admin = cfg.Admin.Token
 	next.appURL = cfg.Page.AppURL
 	next.index = cfg.Page.IndexOn()
 	if next.appURL == "" {
@@ -420,7 +429,7 @@ func (s *Site) serveManifest(w http.ResponseWriter, r *http.Request, sp *Space) 
 func (s *Site) serveIndex(w http.ResponseWriter, r *http.Request, reg *registry) {
 	var entries []manifest.Entry
 	for _, sp := range reg.byPath {
-		if !s.serves(sp) {
+		if !s.listed(sp) {
 			continue // broken: apps would only get a 503
 		}
 		e := manifest.Entry{Path: sp.Path, Manifest: strings.TrimSuffix(sp.Path, "/") + "/" + config.ManifestName}

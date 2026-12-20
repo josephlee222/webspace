@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sign in · wsd admin</title>
+<link rel="stylesheet" href="admin.css">
+<script src="login.js" defer></script>
+</head>
+<body class="signin">
+<main class="signin-card">
+  <h1>wsd admin</h1>
+  <p class="muted">Sign in with the <code>[admin] token</code> from this server's wsd.toml.</p>
+  <form id="login-form">
+    <label for="login-token">Admin token</label>
+    <input id="login-token" type="password" autocomplete="current-password" spellcheck="false" required minlength="16">
+    <p id="login-error" class="error-text" role="alert" hidden></p>
+    <button type="submit" class="primary">Sign in</button>
+  </form>
+  <p id="login-no-token" class="muted small" hidden>This server has no admin token, so the page opens only on the server itself (<code>http://localhost:8080/admin</code>). Set <code>[admin] token</code> in wsd.toml to sign in from elsewhere.</p>
+  <p class="muted small">You stay signed in for 12 hours on this browser.</p>
+</main>
+</body>
+</html>

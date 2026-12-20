@@ -2,7 +2,8 @@ class_name RemapList
 extends VBoxContainer
 ## Settings > Controls > Keyboard and controller (plan M6.13): one row per
 ## remappable action with a key chip and a controller chip, beside the name
-## when there is room and under it (sharing the width) on phones. Press a
+## when there is room and under it (sharing the width) on phones, grouped
+## under InputRemap.GROUPS' headings (Walking, Building: 0.4.0). Press a
 ## button, then the new key, mouse button or pad button; Esc cancels. All
 ## storage goes through InputRemap, so this is only the screen.
 
@@ -36,8 +37,12 @@ func _init(settings_path: String) -> void:
 	var title := B.expand(Text.heading("Keyboard and controller")) as Label
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(B.hbox(&"", [title, B.named(B.button("Reset to defaults", &"TextButton", reset_all), "Reset")]))
-	for action: StringName in InputRemap.REMAPPABLE:
-		add_child(_row(action))
+	for group: Dictionary in InputRemap.GROUPS:
+		var heading := Text.line(group.title, &"MutedLabel")
+		heading.name = String(group.name).capitalize()
+		add_child(heading)
+		for action: StringName in group.actions:
+			add_child(_row(action))
 	refresh()
 
 
@@ -69,7 +74,7 @@ func button(action: StringName, slot: InputRemap.Slot) -> Button:
 
 ## Shows the current bindings.
 func refresh() -> void:
-	for action: StringName in InputRemap.REMAPPABLE:
+	for action: StringName in InputRemap.all_remappable():
 		for slot in [InputRemap.Slot.KEYS, InputRemap.Slot.PAD]:
 			button(action, slot).text = InputRemap.describe(InputRemap.binding(action, slot))
 
@@ -151,11 +156,11 @@ func _input(event: InputEvent) -> void:
 	rebound.emit(action)
 
 
-## Another remappable action already bound to the same input, or &"".
+## Another action of the same group already bound to the same input, or &"".
 static func _used_elsewhere(action: StringName, e: InputEvent) -> StringName:
 	if e == null:
 		return &""
-	for other: StringName in InputRemap.REMAPPABLE:
+	for other: StringName in InputRemap.group_of(action):
 		if other == action:
 			continue
 		for x in InputMap.action_get_events(other):

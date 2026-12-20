@@ -209,6 +209,11 @@ func _block(block: Dictionary) -> Control:
 			var st := PaneLayout.stepper(model, block, interactive)
 			_updaters.append(func() -> void: st.set_value(model.input(block.name, block.number), false))
 			return st
+		"rating":
+			var stars := RatingStars.make(int(block.number), model.title())
+			_updaters.append(func() -> void: PaneLayout.show_rating(stars, model, block, interactive))
+			stars.rated.connect(func(n: int) -> void: _press(block.name, str(n)))
+			return stars
 		"spacer":
 			var gap := Control.new()
 			gap.custom_minimum_size.y = Ui.dp(float(block.number))

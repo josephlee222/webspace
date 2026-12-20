@@ -92,6 +92,8 @@ var blocked_ids: Callable = func() -> Dictionary: return {}
 var views := {}
 ## The voxel material canvases use (the scene's, else a plain one).
 var material: Material
+## The build view's cursor (show_cursor), made on first use.
+var cursor: BuildCursor
 
 var _results := Results.new()
 var _jobs: Array = []  # [task id, frame to wait from (urgent) or -1]
@@ -248,6 +250,76 @@ func press(target: String) -> bool:
 		return false
 	open_build.call(canvas_of(target))
 	return true
+
+
+## What the build view reads of a canvas (0.4.0 M20-D): its view (or null
+## when this visitor may not build there).
+func buildable(n: String) -> CanvasView:
+	var v: CanvasView = views.get(n)
+	return v if v != null and v.can_build and not v.hidden_build else null
+
+
+## The cell a world ray meets on canvas `n` (CanvasHit as a Dictionary,
+## cells in canvas cells; "hit" false for none), the floor of the box
+## counting as a face to build on.
+func pick(n: String, origin: Vector3, dir: Vector3) -> Dictionary:
+	var v: CanvasView = views.get(n)
+	if v == null:
+		return {hit = false}
+	var inv := v.global_transform.affine_inverse()
+	var voxel := float(v.def.voxel)
+	var o := inv * origin / voxel
+	var d := (inv.basis * dir).normalized()
+	return v.canvas.pick(o, d, 4096.0)
+
+
+## Where a ray meets the plane `axis` = `at` of canvas `n` (in cells), or
+## null when it runs along the plane or away from it: a drag paints along
+## the face it started on.
+func on_plane(n: String, origin: Vector3, dir: Vector3, axis: int, at: float) -> Variant:
+	var v: CanvasView = views.get(n)
+	if v == null:
+		return null
+	var inv := v.global_transform.affine_inverse()
+	var o := inv * origin / float(v.def.voxel)
+	var d := (inv.basis * dir).normalized()
+	if absf(d[axis]) < 1e-4:
+		return null
+	var t := (at - o[axis]) / d[axis]
+	return o + d * t if t > 0.0 else null
+
+
+## A cell's box in the world, as a transform of the unit cube centred on 0.
+func cell_transform(n: String, cell: Vector3i) -> Transform3D:
+	var v: CanvasView = views.get(n)
+	if v == null:
+		return Transform3D()
+	var voxel := float(v.def.voxel)
+	var centre := (Vector3(cell) + Vector3.ONE * 0.5) * voxel
+	return v.global_transform * Transform3D(Basis.from_scale(Vector3.ONE * voxel), centre)
+
+
+## Shows the build cursor on `cell` of canvas `n`: a block of palette
+## colour `colour` to place, or (erase) the box round a block to take away.
+func show_cursor(n: String, cell: Vector3i, colour: int, erase: bool) -> void:
+	var v: CanvasView = views.get(n)
+	if v == null or root == null:
+		hide_cursor()
+		return
+	if not is_instance_valid(cursor):
+		cursor = BuildCursor.new()
+	if cursor.get_parent() != root:
+		if cursor.get_parent():
+			cursor.get_parent().remove_child(cursor)
+		root.add_child(cursor)
+	var palette: PackedColorArray = def.canvases[n].palette
+	var c := palette[colour - 1] if colour >= 1 and colour <= palette.size() else Color.WHITE
+	cursor.show_at(cell_transform(n, cell), c, erase)
+
+
+func hide_cursor() -> void:
+	if is_instance_valid(cursor):
+		cursor.visible = false
 
 
 ## Blocks changed (BlockList.changed): hide or show builds again.
@@ -531,6 +603,9 @@ func _wait_jobs() -> void:
 
 
 func _free_views() -> void:
+	if is_instance_valid(cursor):
+		cursor.queue_free()
+	cursor = null
 	for v: CanvasView in views.values():
 		if is_instance_valid(v):
 			v.queue_free()

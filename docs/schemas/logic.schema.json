@@ -547,16 +547,15 @@
       }
     },
     "hud": {
-      "description": "Up to 3 stats shown as chips under the app's top bar (docs/games.md)",
+      "description": "Up to 6 stat chips under the app's top bar; apps show the first 3 whose \"if\" holds (docs/games.md)",
       "type": "array",
-      "maxItems": 3,
+      "maxItems": 6,
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": [
           "icon",
-          "label",
-          "value"
+          "label"
         ],
         "properties": {
           "icon": {
@@ -569,11 +568,33 @@
             "maxLength": 24
           },
           "value": {
-            "description": "A binding: me.x (your player variable), vars.x or state.x",
+            "description": "A binding: me.x (your player variable), vars.x or state.x. Either value or timer.",
             "type": "string",
             "pattern": "^(vars|state|me)\\.[A-Za-z_][A-Za-z0-9_]{0,31}$"
+          },
+          "timer": {
+            "description": "A timer of rules.json: the chip counts down the time it has left, and hides while it is not running (0.4.0). Either value or timer.",
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,31}$"
+          },
+          "if": {
+            "description": "Show the chip only while this holds: a binding (me.x, vars.x, state.x) or ! and one (0.4.0).",
+            "type": "string",
+            "pattern": "^!?(vars|state|me)\\.[A-Za-z_][A-Za-z0-9_]{0,31}$"
           }
-        }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "value"
+            ]
+          },
+          {
+            "required": [
+              "timer"
+            ]
+          }
+        ]
       }
     },
     "min_app": {

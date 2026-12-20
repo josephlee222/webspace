@@ -46,6 +46,15 @@ var top_clearance := 0.0:
 			top_clearance = value
 			changed.emit()
 
+## Where the top bar's row of buttons sits (set by HudLayout), also while
+## a full-screen tool hides the bar: the build view puts its own row there,
+## so the space's stat chips stay just under it (0.4.0 M20-D).
+var bar_row := Rect2():
+	set(value):
+		if value != bar_row:
+			bar_row = value
+			changed.emit()
+
 ## Where notices start (v0.4.0 R.19, set by HudLayout): the top of the
 ## phone's top row, so a notice can sit beside the bar's buttons, or under
 ## the toolbar band on larger screens. Below 0: top_clearance.

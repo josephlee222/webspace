@@ -44,11 +44,11 @@ var paneFields = map[string][]string{
 	"choices":   {"name", "columns", "selected", "correct", "enabled"},
 	"countdown": {"seconds"}, "progress": {"of"}, "table": {"columns", "titles"},
 	"row": {"gap", "valign"}, "column": {"gap"}, "icon": {"size"}, "each": {"as", "blocks"},
-	"stepper": {"min", "max", "default"},
+	"stepper": {"min", "max", "default"}, "rating": {"of", "selected", "enabled"},
 }
 
 var paneKinds = []string{"heading", "text", "image", "slides", "row", "column", "button", "choices",
-	"countdown", "progress", "table", "spacer", "divider", "badge", "icon", "each", "stepper"}
+	"countdown", "progress", "table", "spacer", "divider", "badge", "icon", "each", "stepper", "rating"}
 
 // A stepper (v0.3.1) holds a whole number from min to max, both within
 // these, that buttons read as {{input.<name>}}. Apps before 0.3.1 skip
@@ -58,6 +58,15 @@ const (
 	MaxPaneStepper     = 999
 	defaultStepperLow  = 1
 	defaultStepperHigh = 9
+)
+
+// A rating (0.4.0) is a row of 3 to 5 stars; a press sends pane.button
+// with the rating's name and the stars as the value ("1" to "5"). Apps
+// before 0.4.0 skip the block.
+const (
+	MinPaneRating     = 3
+	MaxPaneRating     = 5
+	defaultPaneRating = 5
 )
 
 // MaxPaneEach is how many items of its list an each block shows (v0.3
@@ -453,6 +462,19 @@ func (c *paneChecker) block(b map[string]json.RawMessage, w string, depth int) {
 		}
 	case "stepper":
 		c.stepper(b, main, w, kw)
+	case "rating":
+		if n := c.name(main, kw); n != "" {
+			c.info.Buttons = append(c.info.Buttons, n)
+		}
+		if raw, ok := b["of"]; ok {
+			var n float64
+			if json.Unmarshal(raw, &n) != nil || n != math.Round(n) || n < MinPaneRating || n > MaxPaneRating {
+				c.ps.addf("%s.of must be a whole number from %d to %d", w, MinPaneRating, MaxPaneRating)
+			}
+		}
+		if raw, ok := b["selected"]; ok {
+			c.binding(raw, w+".selected")
+		}
 	case "spacer":
 		c.number(main, kw, 0, 200)
 	case "divider", "badge":

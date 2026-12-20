@@ -34,6 +34,18 @@ const INTERACT := &"interact"
 ## Emotes (v0.3 M13.20): a tap waves, holding opens the emote wheel.
 const EMOTE := &"emote"
 
+## Building on a canvas (0.4.0 M20.24, the build view): Settings >
+## Controls > Building. The build view also turns with the moving keys,
+## zooms with the zoom actions and moves its cursor with the left stick.
+const BUILD_PLACE := &"build_place"
+const BUILD_ERASE := &"build_erase"
+const BUILD_PICK := &"build_pick"
+const BUILD_MIRROR := &"build_mirror"
+const BUILD_UNDO := &"build_undo"
+const BUILD_REDO := &"build_redo"
+const BUILD_COLOUR_NEXT := &"build_colour_next"
+const BUILD_COLOUR_PREV := &"build_colour_prev"
+
 ## Analog dead zone for sticks (fraction of full deflection).
 const DEADZONE := 0.2
 
@@ -41,7 +53,7 @@ const DEADZONE := 0.2
 static func _key(code: Key, ctrl := false, alt := false, shift := false) -> InputEventKey:
 	var e := InputEventKey.new()
 	e.physical_keycode = code  # layout-independent: WASD stays WASD on AZERTY
-	e.ctrl_pressed = ctrl
+	e.command_or_control_autoremap = ctrl  # Cmd on macOS, Ctrl elsewhere
 	e.alt_pressed = alt
 	e.shift_pressed = shift
 	return e
@@ -94,6 +106,16 @@ static func defaults() -> Dictionary:
 		MENU: [_key(KEY_ESCAPE), _pad_button(JOY_BUTTON_START)],
 		INTERACT: [_key(KEY_E), _pad_button(JOY_BUTTON_X)],
 		EMOTE: [_key(KEY_G), _pad_button(JOY_BUTTON_DPAD_UP)],
+		# Building: a click places and a right-click erases; these are the
+		# keys and pad buttons beside them.
+		BUILD_PLACE: [_pad_button(JOY_BUTTON_A)],
+		BUILD_ERASE: [_mouse(MOUSE_BUTTON_RIGHT), _pad_button(JOY_BUTTON_B)],
+		BUILD_PICK: [_key(KEY_I), _pad_button(JOY_BUTTON_X)],
+		BUILD_MIRROR: [_key(KEY_M), _pad_button(JOY_BUTTON_Y)],
+		BUILD_UNDO: [_key(KEY_Z, true), _pad_button(JOY_BUTTON_DPAD_DOWN)],
+		BUILD_REDO: [_key(KEY_Y, true), _pad_button(JOY_BUTTON_DPAD_UP)],
+		BUILD_COLOUR_NEXT: [_key(KEY_BRACKETRIGHT), _pad_button(JOY_BUTTON_DPAD_RIGHT)],
+		BUILD_COLOUR_PREV: [_key(KEY_BRACKETLEFT), _pad_button(JOY_BUTTON_DPAD_LEFT)],
 	}
 
 

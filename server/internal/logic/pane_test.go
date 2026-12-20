@@ -147,3 +147,27 @@ func TestPaneStepperIsReadAsInput(t *testing.T) {
 		}
 	}
 }
+
+// A rating (0.4.0) is 3 to 5 stars that press a pane button.
+func TestPaneRating(t *testing.T) {
+	info, problems := CheckPaneDocument([]byte(`{"format": "webspace-pane/1", "blocks": [
+	  {"rating": "vote", "of": 5, "selected": "me.my_vote", "enabled": "!me.voted"}]}`))
+	if len(problems) > 0 {
+		t.Fatalf("problems: %v", problems)
+	}
+	if len(info.Buttons) != 1 || info.Buttons[0] != "vote" {
+		t.Errorf("buttons %v", info.Buttons)
+	}
+	for _, c := range []struct{ doc, want string }{
+		{`{"rating": "vote", "of": 7}`, "blocks[0].of must be a whole number from 3 to 5"},
+		{`{"rating": "vote", "of": 4.5}`, "blocks[0].of must be a whole number from 3 to 5"},
+		{`{"rating": "no way"}`, "blocks[0].rating"},
+		{`{"rating": "vote", "selected": "nope"}`, "blocks[0].selected"},
+		{`{"rating": "vote", "min": 1}`, `"min" is not a field of a rating block`},
+	} {
+		_, problems := CheckPaneDocument([]byte(`{"format": "webspace-pane/1", "blocks": [` + c.doc + `]}`))
+		if !strings.Contains(strings.Join(problems, "\n"), c.want) {
+			t.Errorf("%s: want %q in %v", c.doc, c.want, problems)
+		}
+	}
+}

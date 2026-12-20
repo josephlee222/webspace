@@ -25,8 +25,10 @@ const (
 	MaxSetModelMB = 1  // each model file
 	// MaxSetModelTriangles: a model is drawn once for every item.
 	MaxSetModelTriangles = 1500
-	// HUD stats (M18.4): chips under the top bar.
-	MaxHud      = 3
+	// HUD stats (M18.4): chips under the top bar. Up to MaxHud may be
+	// declared (0.4.0); apps show the first MaxHudShown whose if holds.
+	MaxHud      = 6
+	MaxHudShown = 3
 	MaxHudLabel = 24
 )
 
@@ -79,12 +81,17 @@ type SetItem struct {
 	Label string `json:"label,omitempty"`
 }
 
-// Hud is one stat chip (M18.4): an icon, a label and a binding the app
-// fills like a pane's (me.x, vars.x, state.x).
+// Hud is one stat chip (M18.4): an icon, a label and either a binding the
+// app fills like a pane's (me.x, vars.x, state.x) or a timer it counts
+// down (0.4.0). If (0.4.0) is a condition like a pane block's: the chip
+// shows only while it holds. Apps before 0.4.0 show every chip with a
+// value, the first three, and skip timer chips.
 type Hud struct {
 	Icon  string `json:"icon"`
 	Label string `json:"label"`
-	Value string `json:"value"`
+	Value string `json:"value,omitempty"`
+	Timer string `json:"timer,omitempty"`
+	If    string `json:"if,omitempty"`
 }
 
 func checkSets(p *Public, file string, ps *problems) {
@@ -176,8 +183,33 @@ func checkHud(p *Public, file string, ps *problems) {
 		if h.Label == "" || len([]rune(h.Label)) > MaxHudLabel {
 			ps.addf("%s.label must be 1 to %d characters", label, MaxHudLabel)
 		}
-		if !paneBindingRE.MatchString(h.Value) || strings.HasPrefix(h.Value, "data.") {
+		switch {
+		case h.Value != "" && h.Timer != "":
+			ps.addf("%s has both value and timer: a chip shows one", label)
+		case h.Timer != "":
+			if !nameRE.MatchString(h.Timer) {
+				ps.addf("%s.timer must be a timer's name", label)
+			}
+		case !hudBinding(h.Value):
 			ps.addf("%s.value must be a binding such as me.coins (me.x, vars.x or state.x)", label)
+		}
+		if h.If != "" && !hudBinding(strings.TrimPrefix(h.If, "!")) {
+			ps.addf("%s.if must be a binding such as vars.building, or !vars.building", label)
+		}
+	}
+}
+
+// hudBinding: what a chip may read, me.x, vars.x or state.x (no data or
+// input: a chip has no pane document).
+func hudBinding(s string) bool {
+	return paneBindingRE.MatchString(s) && !strings.HasPrefix(s, "data.") && !strings.HasPrefix(s, "input.")
+}
+
+// checkHudTimers: a timer chip names a timer of rules.json.
+func (p *Program) checkHudTimers(file string, ps *problems) {
+	for i, h := range p.Public.Hud {
+		if _, ok := p.timerIndex[h.Timer]; h.Timer != "" && nameRE.MatchString(h.Timer) && !ok {
+			ps.addf("%s: hud[%d].timer %q is not a timer in rules.json", file, i, h.Timer)
 		}
 	}
 }

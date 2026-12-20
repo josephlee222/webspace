@@ -60,6 +60,8 @@ const char* to_string(PaneBlockKind k) {
             return "each";
         case PaneBlockKind::Stepper:
             return "stepper";
+        case PaneBlockKind::Rating:
+            return "rating";
     }
     return "unknown";
 }
@@ -288,10 +290,10 @@ struct Reader {
         }
         condition(yyjson_obj_get(o, "if"), w + ".if", b.when);
         if (yyjson_val* v = yyjson_obj_get(o, "enabled")) {
-            if (b.kind == PaneBlockKind::Button || b.kind == PaneBlockKind::Choices)
+            if (b.kind == PaneBlockKind::Button || b.kind == PaneBlockKind::Choices || b.kind == PaneBlockKind::Rating)
                 condition(v, w + ".enabled", b.enabled);
             else
-                problem(w + ".enabled is for buttons and choices (ignored)");
+                problem(w + ".enabled is for buttons, choices and ratings (ignored)");
         }
     }
 
@@ -365,6 +367,7 @@ struct Reader {
             {"icon", PaneBlockKind::Icon},
             {"each", PaneBlockKind::Each},
             {"stepper", PaneBlockKind::Stepper},
+            {"rating", PaneBlockKind::Rating},
         };
         yyjson_val* main = nullptr;
         int found = 0;
@@ -502,6 +505,12 @@ struct Reader {
                 return true;
             case PaneBlockKind::Stepper:
                 return stepper(o, main, w, kw, b);
+            case PaneBlockKind::Rating:
+                if (!name(main, kw, b.name)) return false;
+                b.number = std::round(
+                    number(yyjson_obj_get(o, "of"), w + ".of", kMinPaneRating, kMaxPaneRating, kDefaultPaneRating));
+                if (yyjson_val* v = yyjson_obj_get(o, "selected")) binding(v, w + ".selected", b.selected);
+                return true;
         }
         return false;
     }

@@ -13,6 +13,7 @@ Guides for making and hosting spaces, and how the app and server work inside. Ne
 | [logic.md](logic.md) | Space logic: logic.json, logic/rules.json, events, expressions, actions, limits, `wsd logic test` ([schemas/](schemas/) for editors) |
 | [npcs.md](npcs.md) | NPCs: characters in logic.json that rules walk, turn and voice; nav graphs (`"nav": "auto"`) |
 | [games.md](games.md) | Making a game space: prop sets, saved progress, HUD stats, list panes, `min_app`, a worked example |
+| [building.md](building.md) | Building on canvases in the app: the build view, tools, touch, keys and gamepad |
 | [panes.md](panes.md) | 2D panes: pane nodes, `webspace-pane/1` documents, bindings, personal panes, how the app shows them |
 | [portals.md](portals.md) | Portals and links between spaces, deep links |
 | [avatars.md](avatars.md) | Importing your own avatar: VRM and glTF files, the phone budget, how built-in clips reach any rig, sharing |
@@ -36,7 +37,7 @@ Guides for making and hosting spaces, and how the app and server work inside. Ne
 | [performance.md](performance.md) | Chunk streaming, quality scaling, avatar LOD, shader baking, sky, water, panes |
 | [ui.md](ui.md) | The recipe every piece of UI follows, and the checks that enforce it |
 | [ui-kit.md](ui-kit.md) | Theme, icons, kit controls, overlays, focus, accessibility, motion |
-| [ui-screens.md](ui-screens.md) | Places, start page, tabs, phone layout and HUD, settings, errors, desktop, debug menu |
+| [ui-screens.md](ui-screens.md) | Places, start page, tabs, phone layout and HUD, build view, settings, errors, desktop, debug menu |
 | [android-testing.md](android-testing.md) | Android checks in CI and the phone checklist before a release |
 
 Build commands are in [tools/README.md](../tools/README.md); pinned versions in [VERSIONS.md](../VERSIONS.md).

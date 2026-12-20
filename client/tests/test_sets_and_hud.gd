@@ -19,7 +19,7 @@ const LOGIC := {
 		{"icon": "coins", "label": "coins", "value": "me.coins"},
 		{"icon": "no-such-icon", "label": "Day", "value": "vars.day"},
 		{"icon": "leaf", "label": "Season", "value": "state.season"},
-		{"icon": "leaf", "label": "Too many", "value": "vars.x"},
+		{"icon": "leaf", "label": "Fourth", "value": "vars.x"},
 	],
 }
 
@@ -49,8 +49,8 @@ func test_logic_file_reads_sets_and_hud() -> void:
 	assert_eq(plots.range, 1.5)
 	assert_eq(d.sets.rocks.points, PackedVector3Array([Vector3(10, 0, 0), Vector3(12, 0, 1)]))
 	assert_eq(d.sets.rocks.range, LogicDef.DEFAULT_RANGE)
-	assert_eq(d.hud.size(), LogicDef.MAX_HUD, "three chips at most")
-	assert_eq(d.hud[0], {icon = &"coins", label = "coins", value = "me.coins"})
+	assert_eq(d.hud.size(), 4, "every chip is kept (six at most); the HUD shows three of them")
+	assert_eq(d.hud[0], {icon = &"coins", label = "coins", value = "me.coins", timer = "", when = ""})
 	assert_false(d.is_empty())
 	var odd := LogicDef.parse(JSON.stringify({
 		"format": "webspace-logic/1",

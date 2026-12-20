@@ -83,6 +83,11 @@ const ROUTES := {
 		model = "res://screens/spaces/spaces_model.gd",
 		layer = &"SHEET",
 	},
+	&"build": {
+		screen = "res://screens/build/build_screen.gd",
+		model = "res://screens/build/build_model.gd",
+		layer = &"HUD",
+	},
 	# new-screen adds routes above this line
 }
 

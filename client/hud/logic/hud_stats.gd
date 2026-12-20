@@ -8,11 +8,14 @@ extends HBoxContainer
 ## take more than their share of the width, labels go first, from the last
 ## chip back, so values always show (the label stays the accessible name).
 ## HudLayout places it (Slot.STATS, top left under the bar); hidden in
-## spaces without stats.
+## spaces without stats. While the space has a timer chip, the model reads
+## again every TICK_S so its time counts down (0.4.0).
 
 ## Share of the window's width the chips may take, on phones and elsewhere.
 const COMPACT_SHARE := 0.45
 const WIDE_SHARE := 0.6
+## Seconds between reads while a timer chip may show.
+const TICK_S := 1.0
 
 var model := HudStatsModel.new()
 ## Phone layout: a smaller share of the width (set by HudLayout).
@@ -22,6 +25,7 @@ var compact := false:
 		_render()
 
 var _shown: Array = []  # the number each chip shows (null for text)
+var _since_tick := 0.0
 
 
 func _init() -> void:
@@ -36,8 +40,16 @@ func _ready() -> void:
 	_render()
 
 
+func _process(delta: float) -> void:
+	_since_tick += delta
+	if _since_tick >= TICK_S:
+		_since_tick = 0.0
+		model.refresh()
+
+
 func _render() -> void:
 	var stats := model.stats
+	set_process(model.ticking())
 	visible = not stats.is_empty()
 	if get_child_count() != stats.size():
 		for c in get_children():

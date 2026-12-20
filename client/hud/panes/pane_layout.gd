@@ -34,13 +34,13 @@ const TEXT_ALIGNS := {
 ## Blocks whose `align` lines up their text instead of moving the block.
 const TEXT_KINDS := ["heading", "text"]
 ## Blocks that keep their own width in a row instead of sharing it.
-const FIXED_IN_ROW := ["countdown", "spacer", "badge", "icon", "stepper"]
+const FIXED_IN_ROW := ["countdown", "spacer", "badge", "icon", "stepper", "rating"]
 ## Icons the app bundles for spaces' panes only (docs/panes.md lists them
 ## with the rest of the set), by what they show: no screen of the app uses
 ## them, so they must stay listed here.
 const SPACE_ICONS := {
 	"Coins": &"coins", "Water": &"droplets", "Flag": &"flag", "Leaf": &"leaf", "Sprout": &"sprout",
-	"Timer": &"timer", "Trophy": &"trophy",
+	"Timer": &"timer", "Trophy": &"trophy", "Hammer": &"hammer",
 }
 ## The smallest share a block without `width` keeps in a row where others
 ## have one.
@@ -202,6 +202,13 @@ static func stepper(model: PaneModel, block: Dictionary, interactive: bool) -> S
 	s.set_interactive(interactive)
 	s.value_changed.connect(func(v: int) -> void: model.set_input(block.name, v))
 	return s
+
+
+## A rating block's stars (0.4.0) as the room says: `selected` filled,
+## pressable while `enabled` holds (and on the sheet, not the wall).
+static func show_rating(stars: RatingStars, model: PaneModel, block: Dictionary, interactive: bool) -> void:
+	stars.set_interactive(interactive and model.truthy(String(block.get("enabled", ""))))
+	stars.set_value(model.rating(block))
 
 
 ## An image or slides block's picture (fitted inside, IMAGE_DP high).

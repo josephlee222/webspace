@@ -22,6 +22,12 @@ var logic: AppLogic
 var panes: AppPanes
 ## The Emotes disc and wheel (v0.3 M13.20).
 var emotes: AppEmotes
+## Building on a canvas (0.4.0, the build view): the bar, chat and thumb
+## controls give the screen to the build view's own; the space's stat
+## chips stay.
+var building := false
+## The build view's wiring (0.4.0 M20-D).
+var build_part: AppBuild
 ## Spaces on phones only; tablets and the start page rotate (review U9).
 var landscape_locked := false
 ## Settings > Controls > Camera follows.
@@ -63,6 +69,9 @@ func build() -> void:
 	logic.panes = panes
 	logic.build()
 	panes.space_name = logic.space_name
+	build_part = AppBuild.new(app)
+	add_child(build_part)
+	build_part.build()
 	# Over the world, like the chat log: readable on a light floor (U7).
 	stick_hint = Text.line("Move: touch anywhere on the left", &"OutlinedCaptionLabel")
 	stick_hint.name = "StickHint"
@@ -128,15 +137,19 @@ func update_touch() -> void:
 	var touch: TouchControls = app.touch
 	var error := Router.is_open(&"error")
 	var touch_mode := (touch.always_show or TouchControls.has_touch()) and InputMode.wants_touch_controls()
-	var on: bool = touch_mode and not app.nav.on_start and _typing.is_empty() and not error
-	# The error page sits under the top bar; the world's controls go.
-	app.hud.slot(HudLayout.Slot.THUMB).visible = not error
-	app.hud.slot(HudLayout.Slot.LOG).visible = not error
+	var on: bool = touch_mode and not app.nav.on_start and _typing.is_empty() and not error and not building
+	# The error page sits under the top bar; the world's controls go. The
+	# build view brings its own bar and buttons.
+	app.hud.slot(HudLayout.Slot.THUMB).visible = not error and not building
+	app.hud.slot(HudLayout.Slot.LOG).visible = not error and not building
+	app.hud.slot(HudLayout.Slot.TOP).visible = not building
+	app.hud.slot(HudLayout.Slot.TOP_END).visible = not building
 	touch.visible = on
 	jump_button.visible = on
 	# Emotes in any space, with a mouse too (the docked bar's cluster, D5).
-	emotes.button.visible = not app.nav.on_start and _typing.is_empty() and not error
+	emotes.button.visible = not app.nav.on_start and _typing.is_empty() and not error and not building
 	logic.set_touch_mode(on)
+	logic.hud.visible = not building
 	stick_hint.visible = on and not stick_hint.has_meta(&"used")
 
 
@@ -163,6 +176,12 @@ func update_camera_follow() -> void:
 	if avatar and avatar.camera_rig:
 		var analog := InputMode.current in [InputMode.Kind.TOUCH, InputMode.Kind.PAD]
 		avatar.camera_rig.follow = camera_follows and analog
+
+
+## The build view opened or closed: the walking HUD steps aside.
+func set_building(on: bool) -> void:
+	building = on
+	update_touch()
 
 
 ## A text field took (or let go of) the keyboard: no walking while typing.

@@ -181,9 +181,7 @@ returns it; nothing else decides where these go.
 - Bottom snackbars centre in the free area, above the thumb cluster and any
   bottom sheet.
 - The **thumb cluster** (jump in the corner, chat, people and emotes around
-  it) sits in the free area's bottom right, so it slides beside a side panel
-  as the panel opens and back when it closes (`ThumbCluster.corner_in`,
-  `slide`; at once with reduced motion).
+  it) stays in the screen's bottom right; side panels open over it.
 
 #### Text over the world
 

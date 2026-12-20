@@ -69,8 +69,6 @@ var _faded := false
 var _fade: Tween
 var _arrange_queued := false
 var _band: ColorRect
-var _thumb_at := Vector2(-1.0, -1.0)  # the cluster's corner now, and where it slides to
-var _thumb_to := Vector2.ZERO
 
 
 func _init() -> void:
@@ -99,10 +97,9 @@ func _init() -> void:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	resized.connect(func() -> void: _thumb_at.x = -1.0; queue_arrange())  # a new size: no slide
+	resized.connect(queue_arrange)
 	Ui.scale_changed.connect(func(_s: float) -> void: queue_arrange())
 	Ui.colors_changed.connect(_on_colors_changed)
-	UiStack.covers_changed.connect(queue_arrange)  # a side panel came or went: the cluster slides
 	_on_colors_changed()
 	queue_arrange()
 
@@ -170,13 +167,10 @@ func queue_arrange() -> void:
 
 func _process(delta: float) -> void:
 	HudLane.publish(self)
-	if _thumb_at != _thumb_to:
-		_thumb_at = ThumbCluster.slide(_thumb_at, _thumb_to, delta)
-		queue_arrange()
 	if not compact or not in_space or not _holds.is_empty() or _faded:
 		_idle = 0.0
 		return
-	if UiStack.any_open():
+	if _any_sheet_open():
 		_idle = 0.0
 		return
 	_idle += delta
@@ -210,6 +204,10 @@ func _on_chrome(local: Vector2) -> bool:
 			if r.has_point(local):
 				return true
 	return false
+
+
+func _any_sheet_open() -> bool:
+	return UiStack.any_open()
 
 
 func _set_alpha(a: float, duration: float) -> void:
@@ -298,11 +296,7 @@ func _arrange() -> void:
 		c.position = Vector2.ZERO
 		c.size = b
 
-	# The cluster slides to the free area's corner (R.27; at once at first).
-	_thumb_to = ThumbCluster.corner_in(UiStack.free_area(size), size, m)
-	if _thumb_at.x < 0.0 or Motion.reduce_motion or not is_visible_in_tree():
-		_thumb_at = _thumb_to
-	var thumb_rect := _arrange_thumb(_thumb_at, gap)
+	var thumb_rect := _arrange_thumb(Vector2(w - m, h - m), gap)
 	thumb_area = thumb_rect
 	# Snackbars sit above the thumb cluster while it shows.
 	UiStack.bottom_clearance = h - thumb_rect.position.y + gap - m if thumb_rect.size.y > 0.0 and is_visible_in_tree() else 0.0
@@ -337,7 +331,10 @@ func _arrange_thumb(corner: Vector2, gap: float) -> Rect2:
 	var box: Control = _slots[Slot.THUMB]
 	box.position = Vector2.ZERO
 	box.size = size
-	var shown := _thumb.filter(func(c: Control) -> bool: return c.visible and c.get_parent() == box)
+	var shown: Array[Control] = []
+	for c in _thumb:
+		if c.visible and c.get_parent() == box:
+			shown.append(c)
 	return ThumbCluster.arrange(shown, corner, gap, Ui.dp(MARGIN))
 
 

@@ -1,8 +1,7 @@
 extends GutTest
-## v0.4.0 R-E (R.25, R.27, R.28): world panes in reach are something to
-## press ("Read <title>") and open as a sheet; the thumb cluster keeps to
-## the free area's corner, sliding beside a side panel; nights keep a floor
-## on the renderers that draw them darkest.
+## v0.4.0 R-E (R.25, R.28): world panes in reach are something to press
+## ("Read <title>") and open as a sheet; nights keep a floor on the
+## renderers that draw them darkest.
 
 const LOGIC := {
 	"format": "webspace-logic/1",
@@ -71,18 +70,6 @@ func test_app_panes_lists_world_panes_in_reach() -> void:
 	assert_eq(near.size(), 1, "3.4 m away: in reach")
 	assert_eq(near[0].prompt, "Read Plaza board")
 	assert_eq(ap.readable(Vector3(0, 0, 20)).size(), 0, "too far to read")
-
-
-func test_the_thumb_cluster_keeps_to_the_free_corner() -> void:
-	var size := Vector2(860, 400)
-	var corner := ThumbCluster.corner_in(Rect2(0, 48, 860, 352), size, 12.0)
-	assert_eq(corner, Vector2(848, 388), "no panel: the screen's corner, inside the margin")
-	var beside := ThumbCluster.corner_in(Rect2(0, 48, 452, 352), size, 12.0)
-	assert_eq(beside.x, 452.0, "a side panel: its left edge")
-	var at := Vector2(848, 388)
-	for i in 30:
-		at = ThumbCluster.slide(at, beside, 1.0 / 60.0)
-	assert_eq(at, beside, "it slides there within half a second")
 
 
 func test_nights_keep_a_floor_on_the_mobile_renderer() -> void:

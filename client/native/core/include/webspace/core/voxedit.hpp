@@ -263,8 +263,9 @@ private:
     int depth_ = 0;  // begin_step nesting
     int64_t changed_ = 0;
     // Per layer: bricks as they were when the open step first touched them
-    // (null: the brick did not exist yet).
-    std::vector<std::unordered_map<uint64_t, std::unique_ptr<Brick>>> snapshots_;
+    // (null: the brick did not exist yet). A deque: growing it never moves
+    // the maps, which MSVC's vector would copy (their move may throw).
+    std::deque<std::unordered_map<uint64_t, std::unique_ptr<Brick>>> snapshots_;
     std::deque<Step> undo_, redo_;
     size_t history_bytes_ = 0;
     std::vector<std::unordered_set<uint64_t>> dirty_;  // per layer

@@ -23,10 +23,10 @@
       {"set": "builder", "to": "''"},
       {"toast": "Hut done in {{event.count}} blocks"}
     ]},
-    {"when": "interact", "target": "reset", "if": "player.role == ''", "do": [
+    {"when": "interact", "target": "reset", "if": "player.role == 'none'", "do": [
       {"toast": "Only moderators can clear the bench", "to": "player.id"}
     ]},
-    {"when": "interact", "target": "reset", "if": "player.role != ''", "do": [
+    {"when": "interact", "target": "reset", "if": "player.role != 'none'", "do": [
       {"canvas_clear": "bench"},
       {"canvas_ghost": "bench", "blueprint": "'blueprints/hut.vox'"},
       {"canvas_label": "bench", "text": "Build the hut"}

@@ -85,7 +85,7 @@ jobs:
         working-directory: tools/gltf-validate
         run: |
           npm ci --no-audit --no-fund
-          node validate.mjs ../../samples/plaza/scene.glb ../../samples/gallery/scene.glb ../../samples/starter/scene.glb ../../samples/quiz/scene.glb ../../samples/farm/scene.glb ../../samples/farm/npcs/hen.glb ../../samples/farm/npcs/mabel.vrm ../../samples/farm/sets/plots/*.glb ../../samples/debug/scene.glb ../../build/packed/*/scene.glb ../../client/avatar/models/avatar_*.glb
+          node validate.mjs ../../samples/plaza/scene.glb ../../samples/gallery/scene.glb ../../samples/starter/scene.glb ../../samples/quiz/scene.glb ../../samples/farm/scene.glb ../../samples/farm/npcs/hen.glb ../../samples/farm/npcs/mabel.vrm ../../samples/farm/sets/plots/*.glb ../../samples/debug/scene.glb ../../samples/yard/scene.glb ../../samples/yard/npcs/rivet.vrm ../../samples/yard/sets/signs/*.glb ../../build/packed/*/scene.glb ../../client/avatar/models/avatar_*.glb
       # The quiz sample (v0.2 M11.10): 16 bots play a whole game (bot 0
       # starts it, everyone answers each question once), room CPU recorded.
       - name: Play a quiz game with 16 bots
@@ -137,11 +137,39 @@ jobs:
           # (city) are logged as broken: only the farm's own warnings count.
           warns=$(awk '/level=WARN/ && !(/msg="space broken"/ && !/path=\/farm /)' wsd-farm.log)
           if [ -n "$warns" ]; then echo "$warns" | head -20; echo "farm logic logged errors"; exit 1; fi
+      # The Build Yard (0.4.0 M21-B): 50 bots follow its bots script
+      # (samples/yard/logic/bots.json: claim a workbench and build, join the
+      # build-off and build on its bench, rate builds) for 5 minutes.
+      - name: Play the Build Yard with 50 bots
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/wsd-yard.toml" <<EOT
+          listen = "127.0.0.1:8084"
+          data_dir = "$GITHUB_WORKSPACE/samples"
+          [realtime]
+          max_conns_per_ip = 200
+          [store]
+          path = "$RUNNER_TEMP/yard.db"
+          [[space]]
+          path = "/yard"
+          dir = "yard"
+          max_users = 64
+          EOT
+          GOMAXPROCS=2 build/wsd/wsd serve --config "$RUNNER_TEMP/wsd-yard.toml" > wsd-yard.log 2>&1 &
+          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8084/yard/space.json > /dev/null && break; sleep 0.5; done
+          "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8084/yard -n 50 -d 300s -ramp 20s \
+            -play samples/yard/logic/bots.json \
+            -pid "$(pgrep -f "build/wsd/wsd serve --config $RUNNER_TEMP/wsd-yard.toml")" \
+            -max-kbps 25 -min-hz 19 -max-cores 0.5 -max-logic-kbps 4 | tee -a "$GITHUB_STEP_SUMMARY"
+          warns=$(awk '/level=WARN/ && !(/msg="space broken"/ && !/path=\/yard /)' wsd-yard.log)
+          if [ -n "$warns" ]; then echo "$warns" | head -20; echo "yard logic logged errors"; exit 1; fi
       - name: Server log
         if: always() && matrix.os == 'ubuntu-24.04'
         run: |
           tail -n 50 wsd-quiz.log || true
           tail -n 50 wsd-farm.log || true
+          tail -n 50 wsd-yard.log || true
       - name: Upload samples
         if: matrix.os == 'ubuntu-24.04'
         uses: actions/upload-artifact@v7
@@ -154,6 +182,7 @@ jobs:
             samples/quiz/
             samples/farm/
             samples/debug/
+            samples/yard/
             build/packed/
           retention-days: 14
 

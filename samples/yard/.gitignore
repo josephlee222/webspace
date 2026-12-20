@@ -1,0 +1,11 @@
+scene.glb
+__pycache__/
+# Written by generate.py and not committed (binary, or made from the
+# colliders): the rules, panes, blueprints.json and logic.json are committed
+# so they can be read as an example, and `generate.py --check` keeps them in
+# step.
+/sounds/
+/npcs/
+/sets/
+/blueprints/
+/logic/nav.json

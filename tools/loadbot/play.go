@@ -35,6 +35,19 @@ type playScript struct {
 	Start  *[3]float64             `json:"start"`
 	Places map[string][][3]float64 `json:"places"`
 	Steps  []playStep              `json:"steps"`
+	// boxes: where the space's canvases stand (fetchCanvasBoxes), so a
+	// build step skips a canvas out of reach; nil builds anywhere allowed.
+	boxes map[string]canvasBox
+}
+
+// builds reports whether the script has a build step.
+func (s *playScript) builds() bool {
+	for _, st := range s.Steps {
+		if st.Build != "" {
+			return true
+		}
+	}
+	return false
 }
 
 type playStep struct {
@@ -211,18 +224,26 @@ func (p *player) readPanes(st protogo.LogicState) {
 	}
 }
 
-// buildTarget is the canvas a build step uses: name if this bot may build
-// there, or for "*" one it may build on (its own first, then by name).
-func (p *player) buildTarget(name string) (string, canvasInfo, bool) {
+// buildTarget is the canvas a build step uses from pos: name if this bot
+// may build there, or for "*" one it may build on (its own first, then by
+// name); either within reach when the script knows where canvases stand.
+func (p *player) buildTarget(name string, pos [3]float64) (string, canvasInfo, bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	usable := func(n string, c canvasInfo) bool {
+		if !c.canBuild {
+			return false
+		}
+		box, known := p.s.boxes[n]
+		return !known || box.within(pos)
+	}
 	if name != "*" {
 		c, ok := p.canvases[name]
-		return name, c, ok && c.canBuild
+		return name, c, ok && usable(name, c)
 	}
 	best, found := "", false
 	for n, c := range p.canvases {
-		if !c.canBuild {
+		if !usable(n, c) {
 			continue
 		}
 		if !found || (c.mine && !p.canvases[best].mine) || (c.mine == p.canvases[best].mine && n < best) {
@@ -291,7 +312,7 @@ func (p *player) tick(dt float64, pos [3]float64, rng *mrand.Rand) ([3]float64, 
 			p.next()
 		case st.Build != "":
 			if !p.busy {
-				name, c, ok := p.buildTarget(st.Build)
+				name, c, ok := p.buildTarget(st.Build, pos)
 				if !ok || c.size[0]*c.size[1]*c.size[2] == 0 {
 					p.next()
 					p.mu.Lock()

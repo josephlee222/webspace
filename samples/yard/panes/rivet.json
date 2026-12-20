@@ -1,0 +1,96 @@
+{
+  "format": "webspace-pane/1",
+  "gap": "md",
+  "blocks": [
+    {
+      "column": [
+        {
+          "text": "Rivet's the name, building's the game! Grab a bench and copy one of my blueprints, or build whatever you like.",
+          "if": "data.first"
+        },
+        {
+          "text": "Back for more, {{data.name}}? What'll it be?",
+          "if": "!data.first"
+        },
+        {
+          "row": [
+            {
+              "button": "Blueprints",
+              "name": "plans"
+            },
+            {
+              "button": "Find me a bench",
+              "name": "lead",
+              "style": "plain"
+            },
+            {
+              "button": "How does it work?",
+              "name": "go",
+              "style": "plain",
+              "value": "help"
+            },
+            {
+              "button": "Bye",
+              "name": "bye",
+              "style": "plain"
+            }
+          ],
+          "gap": "sm"
+        }
+      ],
+      "if": "data.menu"
+    },
+    {
+      "column": [
+        {
+          "text": "Press a sign by the benches to claim one. Pick a blueprint and fill the blue outline block by block: every block right is two stars, and beating the par time is three. Stars open bigger blueprints."
+        },
+        {
+          "text": "In the arena, up to eight builders get the same theme for a build-off. Then everyone votes, and the winner's build goes to the Hall of builds."
+        }
+      ],
+      "if": "data.help"
+    },
+    {
+      "column": [
+        {
+          "text": "You need a bench first! Press a free sign up north, or I'll walk you to one."
+        },
+        {
+          "row": [
+            {
+              "button": "Show me",
+              "name": "lead"
+            },
+            {
+              "button": "Back",
+              "name": "go",
+              "style": "plain",
+              "value": "menu"
+            }
+          ],
+          "gap": "sm"
+        }
+      ],
+      "if": "data.need"
+    },
+    {
+      "row": [
+        {
+          "button": "Back",
+          "name": "go",
+          "style": "plain",
+          "value": "menu"
+        },
+        {
+          "button": "Bye",
+          "name": "bye",
+          "style": "plain"
+        }
+      ],
+      "gap": "sm",
+      "pin": "bottom",
+      "if": "data.help"
+    }
+  ]
+}

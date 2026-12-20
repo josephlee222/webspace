@@ -1,0 +1,22 @@
+{"seed": 7, "steps": [
+  {"note": "A moderator can clear a bench; a visitor cannot"},
+  {"join": "ada"},
+  {"join": "bo"},
+  {"join": "mo", "role": "moderator"},
+  {"move": "ada", "to": [-14.0, 0.0, -19.75]},
+  {"interact": "signs", "index": 0, "who": "ada"},
+  {"press": "bench", "button": "free", "who": "ada"},
+  {"wait": 0.1},
+  {"build": "bench1", "place": [[0, 0, 0, 1], [1, 0, 0, 1]], "who": "ada"},
+  {"move": "bo", "to": [-14.0, 0.0, -19.75]},
+  {"interact": "signs", "index": 0, "who": "bo"},
+  {"press": "bench", "button": "moderate", "who": "bo"},
+  {"wait": 0.1},
+  {"expect": {"canvas_count('bench1')": 2}},
+  {"move": "mo", "to": [-14.0, 0.0, -19.75]},
+  {"interact": "signs", "index": 0, "who": "mo"},
+  {"press": "bench", "button": "moderate", "who": "mo"},
+  {"wait": 0.1},
+  {"expect": {"canvas_count('bench1')": 0}},
+  {"expect": {"player.bench": 0}, "who": "ada"}
+]}

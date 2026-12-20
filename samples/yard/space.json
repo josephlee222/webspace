@@ -1,0 +1,43 @@
+{
+  "format": "webspace/1",
+  "title": "Build Yard",
+  "description": "Sample game space: build with blocks, copy Rivet's blueprints for stars, and win build-offs voted on by everyone",
+  "scene": {
+    "url": "scene.glb",
+    "sha256": "34e98477013886692d0174a43a3c4ead3cf1ce2784d53c625e9f211b064a0c91",
+    "bytes": 2747864
+  },
+  "thumbnail": "thumbnail.png",
+  "logic": "logic.json",
+  "spawn": "arch",
+  "environment": {
+    "gravity": -9.81,
+    "sky_colors": {
+      "top": "#7fb2e8",
+      "horizon": "#fbe6cc",
+      "ground": "#a89a80"
+    },
+    "sun": {
+      "yaw": 35,
+      "elevation": 52,
+      "color": "#fff0d8",
+      "energy": 1.1
+    },
+    "ambient": {
+      "color": "#d6e2ff",
+      "energy": 0.6
+    },
+    "edges": "crisp",
+    "skybox": {
+      "preset": "pastel",
+      "horizon": "hills",
+      "clouds": {
+        "cover": 0.3
+      },
+      "time": {
+        "hour": 11,
+        "cycle_minutes": 30
+      }
+    }
+  }
+}

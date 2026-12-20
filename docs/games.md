@@ -136,12 +136,12 @@ Canvases ([logic.md](logic.md#canvases)) are boxes of small blocks visitors buil
 5. **Looking after it.** Visitors build what they like, so give moderators a way to clear one: a pane button whose rule checks `player.role != 'none'`, plus the admin page's **Builds** tab, which draws every live canvas and saved build and clears or deletes them ([hosting.md](hosting.md#admin-page)).
 6. **Test it.** A `wsd logic test` script places blocks with the `build` step and checks the score with `expect`; the `role` step tries the moderator button. Then play it with bots: a bots script's `build` step builds on the canvases, and `loadbot -play` reports the traffic ([tools/loadbot/README.md](../tools/loadbot/README.md#bots-scripts)).
 
-The debug space's build station (`samples/debug`, `logic/tests/build.json`) has every piece on one bench.
+The debug space's build station (`samples/debug`, `logic/tests/build.json`) has every piece on one bench; the Build Yard below is a whole game.
 
 ## Making it feel good
 
 - **Answer every press.** A sale should change something the visitor sees at once: the plot's model, its label, the coin chip counting down. A refusal gets a toast that says what to do ("You need 20 coins"), not silence.
-- **Keep numbers few.** Three HUD chips at most, and on phones they show only an icon and a number: pick the ones a visitor checks every minute (coins, what they carry), and put the rest in a pane.
+- **Keep numbers few.** Three HUD chips show at a time (a space may list six, each with an `if`, so a chip like "93% match" shows only while it matters), and on phones they show only an icon and a number: pick the ones a visitor checks every minute (coins, what they carry), and put the rest in a pane.
 - **Let time work while they are away.** Saved timers keep running on the wall clock; a crop planted before bed is ripe in the morning. `player.join`'s `event.away` says how long they were gone.
 - **Make the first minute easy.** A starting gift (`"coins": 50`), one cheap thing to buy, and an NPC who says where to go.
 - **Plan for crowds.** A set item changes for everyone, so a busy field of 24 plots is 24 small updates, not 24 things; keep timers keyed rather than one per player variable. Send feedback as toasts `"to": "player.id"`: each player has their own budget for those (2 a second), while toasts and chat lines to everyone share the room's 4 a second ([logic.md](logic.md#limits)).
@@ -150,6 +150,10 @@ The debug space's build station (`samples/debug`, `logic/tests/build.json`) has 
 ## The farm sample
 
 [`samples/farm`](../samples/farm/README.md) is the whole game this page sketches, ready to copy: six fields of four plots that farmers claim while they visit (their crops come back on whichever field they claim), four crops at three stages, Mabel the shopkeeper NPC, a daily bonus, a Top farmers board and two HUD chips. Its rules are written by a short Python file from two data files (`logic/crops.json`, `logic/farm.json`), so changing a price or adding a crop needs no rule editing. Since 0.3.1 a field waits three minutes for a farmer who left (`keep_field_seconds`), Mabel sells seeds by the handful with a pane stepper, a plot sheet can plant every empty plot at once, the board ranks coins earned from sales, and farmers who stay past midnight get the next day's bonus there and then. Since 0.4.0 a held field shows it on its sign, and the rules use procs (`call`) for the field logic. It comes with eleven `wsd logic test` scripts (crops coming back after a restart, all fields taken, a field kept while away, the shop) and the bots script CI plays with 50 bots for five minutes.
+
+## The Build Yard sample
+
+[`samples/yard`](../samples/yard/README.md), through the plaza's west arch, is the building game this page sketches, whole: six workbenches that visitors claim at their signs (held three minutes for a builder who drops out), twelve of Rivet's blueprints in three tiers that open with stars (one for **Done** at 90 %, two for 100 %, three within par), a free build saved with each builder that comes back on any bench, and a build-off: up to eight builders get a theme and six minutes on the arena's benches, then everyone in the arena rates each build in turn, and the winner's build goes into the Hall of eight plinths. Votes and who built what stay on the server until the results (a Go test checks every message). Rivet the foreman greets newcomers and walks them to a free bench. The numbers live in `logic/yard.json`, the blueprints in `blueprints.py` and the themes in `logic/themes.json`; it comes with seven `wsd logic test` scripts and a bots script CI plays with 50 bots.
 
 ## Older apps
 
@@ -161,4 +165,5 @@ Apps before v0.3 don't draw prop sets, HUD stats, NPCs or `each` blocks. With `"
 - [panes.md](panes.md): documents, bindings, lists and conditions
 - [npcs.md](npcs.md): shopkeepers, guides and animals
 - [samples/farm/README.md](../samples/farm/README.md): the farm game, file by file
+- [samples/yard/README.md](../samples/yard/README.md): the Build Yard, file by file
 - [voxel-spaces.md](voxel-spaces.md): making the models of a prop set from `.vox` files

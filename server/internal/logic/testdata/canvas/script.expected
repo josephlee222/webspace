@@ -41,7 +41,7 @@
    toast to bo: "Only moderators can clear the bench"
 #17 expect who=bo
    pass canvas_count('bench') == 9
-   pass player.role == ""
+   pass player.role == "none"
 #18 note: a role granted mid-visit counts at once
 #19 role moderator who=bo
 #20 interact reset who=bo

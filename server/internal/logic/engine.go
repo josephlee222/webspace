@@ -419,11 +419,16 @@ func inBox(p, lo, hi [3]float64) bool {
 // Join adds a player. A player who left less than keep_players_seconds ago
 // with the same key gets their variables back.
 // role is pl's role: "owner", "moderator" or "" (Options.Role).
+// role is player.role: "owner", "moderator" or "none" (never empty, so
+// `player.role != 'none'` as the docs write it means a role).
 func (e *Engine) role(pl *player) string {
 	if e.opts.Role == nil || pl.key == "" {
-		return ""
+		return "none"
 	}
-	return e.opts.Role(pl.key)
+	if r := e.opts.Role(pl.key); r != "" {
+		return r
+	}
+	return "none"
 }
 
 func (e *Engine) Join(id uint32, key, name string) {

@@ -1,0 +1,128 @@
+{
+  "order": [
+    "crate",
+    "mushroom",
+    "tree",
+    "duck",
+    "boat",
+    "rocket",
+    "windmill",
+    "house",
+    "lighthouse",
+    "robot",
+    "balloon",
+    "castle"
+  ],
+  "tiers": [
+    {
+      "name": "Starter",
+      "stars": 0
+    },
+    {
+      "name": "Builder",
+      "stars": 6
+    },
+    {
+      "name": "Master",
+      "stars": 12
+    }
+  ],
+  "by_id": {
+    "crate": {
+      "name": "Crate",
+      "tier": 0,
+      "blocks": 56,
+      "par": 90,
+      "file": "blueprints/crate.vox",
+      "next": "mushroom"
+    },
+    "mushroom": {
+      "name": "Mushroom",
+      "tier": 0,
+      "blocks": 48,
+      "par": 80,
+      "file": "blueprints/mushroom.vox",
+      "next": "tree"
+    },
+    "tree": {
+      "name": "Tree",
+      "tier": 0,
+      "blocks": 47,
+      "par": 80,
+      "file": "blueprints/tree.vox",
+      "next": "duck"
+    },
+    "duck": {
+      "name": "Duck",
+      "tier": 0,
+      "blocks": 104,
+      "par": 140,
+      "file": "blueprints/duck.vox",
+      "next": "boat"
+    },
+    "boat": {
+      "name": "Boat",
+      "tier": 1,
+      "blocks": 75,
+      "par": 110,
+      "file": "blueprints/boat.vox",
+      "next": "rocket"
+    },
+    "rocket": {
+      "name": "Rocket",
+      "tier": 1,
+      "blocks": 112,
+      "par": 150,
+      "file": "blueprints/rocket.vox",
+      "next": "windmill"
+    },
+    "windmill": {
+      "name": "Windmill",
+      "tier": 1,
+      "blocks": 179,
+      "par": 230,
+      "file": "blueprints/windmill.vox",
+      "next": "house"
+    },
+    "house": {
+      "name": "House",
+      "tier": 1,
+      "blocks": 206,
+      "par": 270,
+      "file": "blueprints/house.vox",
+      "next": "lighthouse"
+    },
+    "lighthouse": {
+      "name": "Lighthouse",
+      "tier": 2,
+      "blocks": 317,
+      "par": 400,
+      "file": "blueprints/lighthouse.vox",
+      "next": "robot"
+    },
+    "robot": {
+      "name": "Robot",
+      "tier": 2,
+      "blocks": 265,
+      "par": 340,
+      "file": "blueprints/robot.vox",
+      "next": "balloon"
+    },
+    "balloon": {
+      "name": "Balloon",
+      "tier": 2,
+      "blocks": 372,
+      "par": 470,
+      "file": "blueprints/balloon.vox",
+      "next": "castle"
+    },
+    "castle": {
+      "name": "Castle",
+      "tier": 2,
+      "blocks": 396,
+      "par": 500,
+      "file": "blueprints/castle.vox",
+      "next": "crate"
+    }
+  }
+}

@@ -1,0 +1,558 @@
+{
+  "format": "webspace-logic/1",
+  "things": {
+    "glow1": {
+      "nodes": [
+        "glow1"
+      ],
+      "visible": false
+    },
+    "glow2": {
+      "nodes": [
+        "glow2"
+      ],
+      "visible": false
+    },
+    "glow3": {
+      "nodes": [
+        "glow3"
+      ],
+      "visible": false
+    },
+    "glow4": {
+      "nodes": [
+        "glow4"
+      ],
+      "visible": false
+    },
+    "glow5": {
+      "nodes": [
+        "glow5"
+      ],
+      "visible": false
+    },
+    "glow6": {
+      "nodes": [
+        "glow6"
+      ],
+      "visible": false
+    },
+    "glow7": {
+      "nodes": [
+        "glow7"
+      ],
+      "visible": false
+    },
+    "glow8": {
+      "nodes": [
+        "glow8"
+      ],
+      "visible": false
+    }
+  },
+  "zones": {
+    "arena": {
+      "box": [
+        [
+          -31.5,
+          0.0,
+          -11.5
+        ],
+        [
+          -7.5,
+          4.0,
+          11.5
+        ]
+      ]
+    }
+  },
+  "panes": {
+    "top": {
+      "document": "panes/top.json",
+      "visible": true
+    },
+    "buildoff": {
+      "document": "panes/buildoff.json",
+      "visible": true
+    },
+    "bench": {
+      "document": "panes/bench.json"
+    },
+    "blueprints": {
+      "document": "panes/blueprints.json"
+    },
+    "finished": {
+      "document": "panes/finished.json"
+    },
+    "vote": {
+      "document": "panes/vote.json"
+    },
+    "rivet_chat": {
+      "document": "panes/rivet.json",
+      "style": "dialogue",
+      "npc": "rivet"
+    }
+  },
+  "sounds": {
+    "chime": {
+      "file": "sounds/chime.wav",
+      "volume": 0.7
+    },
+    "horn": {
+      "file": "sounds/horn.wav",
+      "volume": 0.6
+    }
+  },
+  "npcs": {
+    "rivet": {
+      "name": "Rivet",
+      "avatar": "npcs/rivet.vrm",
+      "at": [
+        0.0,
+        0.0,
+        -10.5
+      ],
+      "yaw": 180.0,
+      "range": 3.0,
+      "notice": 6.0,
+      "prompt": "Talk",
+      "look_at_players": true
+    }
+  },
+  "sets": {
+    "signs": {
+      "positions": [
+        [
+          -13.5,
+          0.0,
+          -20.25
+        ],
+        [
+          -7.5,
+          0.0,
+          -20.25
+        ],
+        [
+          -1.5,
+          0.0,
+          -20.25
+        ],
+        [
+          4.5,
+          0.0,
+          -20.25
+        ],
+        [
+          10.5,
+          0.0,
+          -20.25
+        ],
+        [
+          16.5,
+          0.0,
+          -20.25
+        ]
+      ],
+      "models": {
+        "free": "sets/signs/free.glb",
+        "taken": "sets/signs/taken.glb",
+        "held": "sets/signs/held.glb"
+      },
+      "initial": "free",
+      "labels": [
+        "Free bench",
+        "Free bench",
+        "Free bench",
+        "Free bench",
+        "Free bench",
+        "Free bench"
+      ],
+      "prompts": {
+        "free": "Claim",
+        "taken": "Bench",
+        "held": "Bench"
+      },
+      "range": 2.5
+    }
+  },
+  "hud": [
+    {
+      "icon": "star",
+      "label": "stars",
+      "value": "me.stars"
+    },
+    {
+      "icon": "trophy",
+      "label": "wins",
+      "value": "me.wins"
+    },
+    {
+      "icon": "circle-check",
+      "label": "match",
+      "value": "me.match",
+      "if": "me.on_bp"
+    },
+    {
+      "icon": "timer",
+      "label": "build-off",
+      "timer": "building"
+    }
+  ],
+  "min_app": "0.4.0",
+  "palettes": {
+    "blocks": [
+      "#d94f3d",
+      "#f08a2e",
+      "#f2c94c",
+      "#9bd34a",
+      "#3f9e55",
+      "#2fa6a0",
+      "#6cc3f0",
+      "#3d6fd9",
+      "#8e5bd6",
+      "#f28bb5",
+      "#f4f1ea",
+      "#b9bcc2",
+      "#5b6069",
+      "#2a2b30",
+      "#8a5a3b",
+      "#e2c08d"
+    ]
+  },
+  "canvases": {
+    "bench1": {
+      "at": [
+        -17.0,
+        0.25,
+        -26.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "palette": "blocks",
+      "prompt": "Build"
+    },
+    "bench2": {
+      "at": [
+        -11.0,
+        0.25,
+        -26.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "palette": "blocks",
+      "prompt": "Build"
+    },
+    "bench3": {
+      "at": [
+        -5.0,
+        0.25,
+        -26.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "palette": "blocks",
+      "prompt": "Build"
+    },
+    "bench4": {
+      "at": [
+        1.0,
+        0.25,
+        -26.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "palette": "blocks",
+      "prompt": "Build"
+    },
+    "bench5": {
+      "at": [
+        7.0,
+        0.25,
+        -26.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "palette": "blocks",
+      "prompt": "Build"
+    },
+    "bench6": {
+      "at": [
+        13.0,
+        0.25,
+        -26.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "palette": "blocks",
+      "prompt": "Build"
+    },
+    "ring1": {
+      "at": [
+        -29.0,
+        0.25,
+        -9.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "palette": "blocks",
+      "prompt": "Build"
+    },
+    "ring2": {
+      "at": [
+        -24.0,
+        0.25,
+        -9.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "palette": "blocks",
+      "prompt": "Build"
+    },
+    "ring3": {
+      "at": [
+        -19.0,
+        0.25,
+        -9.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "palette": "blocks",
+      "prompt": "Build"
+    },
+    "ring4": {
+      "at": [
+        -14.0,
+        0.25,
+        -9.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "palette": "blocks",
+      "prompt": "Build"
+    },
+    "ring5": {
+      "at": [
+        -29.0,
+        0.25,
+        5.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "palette": "blocks",
+      "prompt": "Build"
+    },
+    "ring6": {
+      "at": [
+        -24.0,
+        0.25,
+        5.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "palette": "blocks",
+      "prompt": "Build"
+    },
+    "ring7": {
+      "at": [
+        -19.0,
+        0.25,
+        5.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "palette": "blocks",
+      "prompt": "Build"
+    },
+    "ring8": {
+      "at": [
+        -14.0,
+        0.25,
+        5.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "palette": "blocks",
+      "prompt": "Build"
+    },
+    "hall1": {
+      "at": [
+        11.0,
+        0.75,
+        17.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "yaw": 180.0,
+      "palette": "blocks",
+      "initial": "blueprints/castle.vox"
+    },
+    "hall2": {
+      "at": [
+        16.0,
+        0.75,
+        17.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "yaw": 180.0,
+      "palette": "blocks",
+      "initial": "blueprints/lighthouse.vox"
+    },
+    "hall3": {
+      "at": [
+        21.0,
+        0.75,
+        17.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "yaw": 180.0,
+      "palette": "blocks",
+      "initial": "blueprints/robot.vox"
+    },
+    "hall4": {
+      "at": [
+        26.0,
+        0.75,
+        17.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "yaw": 180.0,
+      "palette": "blocks"
+    },
+    "hall5": {
+      "at": [
+        11.0,
+        0.75,
+        25.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "yaw": 180.0,
+      "palette": "blocks"
+    },
+    "hall6": {
+      "at": [
+        16.0,
+        0.75,
+        25.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "yaw": 180.0,
+      "palette": "blocks"
+    },
+    "hall7": {
+      "at": [
+        21.0,
+        0.75,
+        25.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "yaw": 180.0,
+      "palette": "blocks"
+    },
+    "hall8": {
+      "at": [
+        26.0,
+        0.75,
+        25.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "yaw": 180.0,
+      "palette": "blocks"
+    }
+  },
+  "nav": "logic/nav.json"
+}

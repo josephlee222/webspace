@@ -198,11 +198,18 @@ func space_game_kit() -> Node:
 ## its HUD chips and the data its rules would send. Mabel's portrait comes
 ## from npcs/mabel.vrm, which `build.py screens` generates first.
 func _farm(personal: Dictionary, npcs := {}, coins := 86) -> Node:
+	var me := {coins = float(coins), in_basket = 4.0 if coins == 86 else 0.0}
+	return await _sample(TestSamples.farm_dir(), personal, npcs, me)
+
+
+## A sample space's own logic.json and panes (personal: pane -> its state),
+## with `me` as this player's variables; NPC portraits render from their
+## models in the sample folder, which `build.py screens` generates first.
+func _sample(dir: String, personal: Dictionary, npcs: Dictionary, me: Dictionary, images := []) -> Node:
 	var main := await f._space()
 	var logic: SpaceLogic = main.effects.logic
 	logic.presence.state = "joined"  # held: no room runs in the catalog
-	# The farm's files stand in for the asset cache (as build.py shots does).
-	var dir := TestSamples.farm_dir()
+	# The sample's files stand in for the asset cache (as build.py shots does).
 	var fetch_file := func(url: String, _sha: String, _size: int, _prio: int, _origins: Array, _max: int) -> Dictionary:
 		return {ok = FileAccess.file_exists(url), path = url, pin = url.sha256_text()}
 	var in_folder := func(ref: String) -> String: return dir.path_join(ref)
@@ -215,12 +222,14 @@ func _farm(personal: Dictionary, npcs := {}, coins := 86) -> Node:
 		var doc: String = logic.def.panes[pane].document
 		var bytes := FileAccess.get_file_as_bytes(dir.path_join(doc))
 		panes.put_document(pane, SpacePanes.parse_document(bytes).get("document", {}))
+	for path: String in images:  # pictures the panes show, from the sample folder
+		var img := Image.load_from_file(dir.path_join(path))
+		panes.put_image(path, ImageTexture.create_from_image(img) if img else null)
 	InputMode.current = InputMode.Kind.TOUCH if Ui.is_compact(main.get_viewport()) else InputMode.Kind.MOUSE
 	logic.handle({
-		type = "logic", full = true, npcs = npcs, personal = personal,
-		players = {logic.presence.your_id: {coins = float(coins), in_basket = 4.0 if coins == 86 else 0.0}},
+		type = "logic", full = true, npcs = npcs, personal = personal, players = {logic.presence.your_id: me},
 	})
-	for i in 300:  # Mabel's portrait renders from her model
+	for i in 300:  # an NPC's portrait renders from its model
 		if not logic.npcs.loading():
 			break
 		await f._frames(1)
@@ -273,3 +282,50 @@ func _mabel(view: Dictionary, coins: int, carrots: int) -> Node:
 		data[crop + "_value"] = 6 * carrots if crop == "carrot" else 0
 	return await _farm({mabel_chat = {visible = true, data = data}},
 		{mabel = {visible = true, position = Vector3(5.25, 0, 8), yaw = 90.0, gesture = ""}}, coins)
+
+
+## 0.4.0 M21-B: the Build Yard (samples/yard) with its own panes, HUD chips
+## and blueprint pictures (blueprints/thumbs, which `build.py screens`
+## generates first).
+const YARD_BLUEPRINTS := ["crate", "mushroom", "tree", "duck", "boat", "rocket", "windmill", "house", "lighthouse",
+	"robot", "balloon", "castle"]
+
+
+func _yard(personal: Dictionary, me := {}) -> Node:
+	var vars := {stars = 7.0, wins = 1.0, match = "", on_bp = false}
+	vars.merge(me, true)
+	var images := []
+	for id: String in YARD_BLUEPRINTS:
+		images.append("blueprints/thumbs/%s.png" % id)
+	return await _sample(TestSamples.yard_dir(), personal, {}, vars, images)
+
+
+## The blueprint picker with the Builder tier open and the Master one shut.
+func space_yard_blueprints() -> Node:
+	var data := {stars = 7, has_bench = true, no_bench = false, open1 = true, open2 = false, need1 = 6, need2 = 12}
+	var got := [3, 2, 1, 0, 1]
+	for i in YARD_BLUEPRINTS.size():
+		data["s%d" % i] = ["☆☆☆", "★☆☆", "★★☆", "★★★"][got[i] if i < got.size() else 0]
+	return await _yard({blueprints = {visible = true, data = data}})
+
+
+## Your bench while copying a blueprint, past Done's line (its match chip on the HUD).
+func space_yard_bench() -> Node:
+	var data := {title = "Bench 3", can_claim = false, elsewhere = false, my_n = 3, mine = true, other = false,
+		held = false, owner = "", on_bp = true, menu = false, on_free = false, idle = false, bp_name = "Duck", match = "93%",
+		match_n = 0.93, can_done = true, elapsed = "1 min 48 s", par = "2 min 30 s", has_free = true, moderate = false}
+	return await _yard({bench = {visible = true, data = data}}, {match = "93%", on_bp = true})
+
+
+## A blueprint finished in full within par, with the next one open.
+func space_yard_finished() -> Node:
+	var data := {title = "Duck", stars = "★★★", time = "1 min 52 s", par = "2 min 30 s", best = "1 min 52 s",
+		has_best = true, new_best = true, perfect = true, full = false, close = false, next = "Boat", next_open = true,
+		total = 10}
+	return await _yard({finished = {visible = true, data = data}}, {stars = 10.0})
+
+
+## Rating the second build of a build-off.
+func space_yard_vote() -> Node:
+	var data := {title = "Build 2 of 5", own = false, rate = true, mine = 4, theme = "Something that flies"}
+	return await _yard({vote = {visible = true, data = data}})

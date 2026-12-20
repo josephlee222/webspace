@@ -24,6 +24,13 @@ static func farm_dir() -> String:
 	return repo_root().path_join("samples/farm")
 
 
+## The Build Yard off the plaza (0.4.0 M21-B); its logic.json and panes are
+## committed, Rivet, the signs and the blueprints (with their pictures) are
+## generated.
+static func yard_dir() -> String:
+	return repo_root().path_join("samples/yard")
+
+
 ## The starter template (tools/build.py new-space), built from its voxel source.
 static func starter_glb() -> String:
 	return repo_root().path_join("samples/starter/scene.glb")

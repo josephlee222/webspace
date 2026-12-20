@@ -162,7 +162,7 @@ class FormatTest(unittest.TestCase):
 
     def test_errors_name_the_field(self):
         for change, message in (
-                (lambda d: d.update(version=9), "version 9"),
+                (lambda d: d.update(version=10), "version 10"),
                 (lambda d: d.update(edges="fence"), "edges"),
                 (lambda d: d.update(version=7, edges="open"), "version 8"),
                 (lambda d: d["layers"][0].update(file="../x.vox"), r"layers\[0\]\.file"),

@@ -46,7 +46,8 @@ The `logic/` folder stays private on every wsd from 0.2 on. Saved data (`[store]
 - **Room tokens.** wsd 0.2 and later say `"room_auth": "subprotocol"` in the session answer, and the app then sends the token in the socket's `Sec-WebSocket-Protocol` header.
 - **Moderation and reports** (0.3) are plain HTTP calls (`/api/roles`, `/api/moderate`, `/api/report`). On wsd 0.2 they answer 404: nobody there has a role, so the app shows no moderator buttons, and a report can't be sent.
 - **glTF.** The new extensions and extras (`WS_material`, `WS_pane`, lights, `ws:portal_style`) are never listed in `extensionsRequired`, so older importers skip them.
-- **Source format.** `voxspace.json` versions 1 to 8 all still build ([voxel-spaces.md](voxel-spaces.md)).
+- **Neon** (0.4.0). Neon and hologram materials keep an ordinary emissive glTF material underneath, so apps before 0.4.0 show plain glow, with no animation and no baked spill.
+- **Source format.** `voxspace.json` versions 1 to 9 all still build ([voxel-spaces.md](voxel-spaces.md)).
 
 ## The compatibility run
 

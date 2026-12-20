@@ -67,6 +67,7 @@ class SpaceScene:
         self.extra_nodes: list[dict] = []  # {"name", "mesh", "material", "t", "extras"}
         self.voxel_layers: list[dict] = []  # add_voxels()
         self.voxel_materials: dict[str, dict] | None = None  # None: voxmesh.DEFAULT_MATERIALS
+        self._anims = None  # neon.AnimTable shared by every layer and prop (made when needed)
         self.views: list[dict] = []  # {"name", "eye", "target", "fov"} for build.py shots
         self.lights: list[dict] = []  # light(); glow lights come from the voxel layers
         # Space logic (v0.2 M10-C, docs/logic.md): props are voxel models
@@ -117,8 +118,25 @@ class SpaceScene:
     def _voxel_mesh(self, layer: dict):
         if layer["mesh"] is None:
             from voxmesh import DEFAULT_MATERIALS, mesh_grid
-            layer["mesh"] = mesh_grid(layer["grid"], layer["chunk"], self.voxel_materials or DEFAULT_MATERIALS)
+            if layer["grid"].palette.neon and self._anims is None:
+                from neon import AnimTable
+                self._anims = AnimTable()
+            layer["mesh"] = mesh_grid(layer["grid"], layer["chunk"], self.voxel_materials or DEFAULT_MATERIALS,
+                                      anims=self._anims, spill=self._spill_into(layer))
         return layer["mesh"]
+
+    def _spill_into(self, layer: dict) -> list[dict]:
+        """Neon spill from the other layers shown at the same distances
+        (neon.py); props neither give nor take it (logic may move them)."""
+        if layer not in self.voxel_layers:
+            return []
+        from neon import sources
+        out = []
+        for other in self.voxel_layers:
+            if other is not layer and (other["from"], other["until"]) == (layer["from"], layer["until"]) \
+                    and other["grid"].palette.neon:
+                out += sources(other["grid"])
+        return out
 
     def chunk_triangles(self, layer: dict) -> dict[tuple[int, int], int]:
         from voxmesh import chunk_triangles
@@ -448,8 +466,17 @@ class SpaceScene:
         vox_mat_index = {}
         ws_material = False
         if self.voxel_layers or self.props:
-            from voxmesh import DEFAULT_MATERIALS
-            for kind, spec in (self.voxel_materials or DEFAULT_MATERIALS).items():
+            from voxmesh import DEFAULT_MATERIALS, material_settings
+            # Mesh everything first: neon kinds, baked light and the
+            # animation table are known once every layer and prop is meshed.
+            parts = [vm for layer in self.voxel_layers + self.props
+                     for chunk in self._voxel_mesh(layer).values() for vm in chunk.items()]  # (kind, VoxMesh)
+            used = {k for k, vm in parts if vm.triangles}
+            lit = any(k == "voxel" and vm.uv2 for k, vm in parts)
+            kinds = dict(self.voxel_materials or DEFAULT_MATERIALS)
+            settings = material_settings(self.voxel_materials)
+            kinds.update({k: settings[k] for k in ("neon", "holo") if k in used and k not in kinds})
+            for kind, spec in kinds.items():
                 pbr = {"baseColorFactor": [1.0, 1.0, 1.0, spec.get("alpha", 1.0)],
                        "metallicFactor": spec.get("metal", 0.0), "roughnessFactor": spec.get("rough", 0.9)}
                 if spec.get("grain", True):
@@ -461,6 +488,16 @@ class SpaceScene:
                     m["alphaMode"] = "BLEND"
                 if kind == "water":  # the app's water shader (v0.2 M8.8), fed by voxmesh
                     m["extensions"] = {"WS_material": {"kind": "water", "flow": "TEXCOORD_0", "shore": "TEXCOORD_1"}}
+                    ws_material = True
+                elif kind in ("neon", "holo"):  # the app's neon shader (0.4.0 M20-A, neon.py)
+                    ws = {"kind": kind, "strength": "TEXCOORD_1"}
+                    if self._anims is not None and self._anims.rows:
+                        ws["anims"] = [{k: r(v) if isinstance(v, float) else v for k, v in row.items()}
+                                       for row in self._anims.rows]
+                    m["extensions"] = {"WS_material": ws}
+                    ws_material = True
+                elif kind == "voxel" and lit:  # baked neon light (neon.bake)
+                    m["extensions"] = {"WS_material": {"kind": "voxel", "light": "TEXCOORD_1"}}
                     ws_material = True
                 materials.append(m)
                 vox_mat_index[kind] = len(materials) - 1

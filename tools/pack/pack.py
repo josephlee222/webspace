@@ -48,6 +48,10 @@ CHUNK_BIN = 0x004E4942
 
 HULL_PREFIX = "__ws_hull_"
 TEMP_NAME_PREFIX = "__ws_node_"
+TEMP_MATERIAL_PREFIX = "__ws_material_"
+# Texture slots a material may borrow while gltfpack runs, so the vertex
+# streams WS_material names (TEXCOORD_n) are kept; given back afterwards.
+STAND_IN_SLOTS = ("occlusionTexture", "emissiveTexture")
 # Extensions gltfpack writes itself; anything else in extensionsUsed came
 # from the source and is restored.
 GLTFPACK_EXTENSIONS = {
@@ -143,6 +147,8 @@ def prepare(doc: dict) -> dict:
         nodes.append({"name": f"{HULL_PREFIX}{mesh}", "mesh": mesh})
         scene.setdefault("nodes", []).append(len(nodes) - 1)
 
+    materials = keep_material_streams(doc)
+
     root_ext = doc.pop("extensions", {})
     used = [e for e in doc.get("extensionsUsed", []) if e not in GLTFPACK_EXTENSIONS]
     required = [e for e in doc.get("extensionsRequired", []) if e not in GLTFPACK_EXTENSIONS]
@@ -150,7 +156,76 @@ def prepare(doc: dict) -> dict:
         doc[key] = [e for e in doc.get(key, []) if e in GLTFPACK_EXTENSIONS]
         if not doc[key]:
             del doc[key]
-    return {"nodes": saved, "temp_names": temp_names, "root": root_ext, "used": used, "required": required}
+    return {"nodes": saved, "temp_names": temp_names, "root": root_ext, "used": used, "required": required,
+            "materials": materials}
+
+
+def material_streams(ext: dict) -> list[int]:
+    """The TEXCOORD sets a material's WS_material reads (water flow and
+    shore, neon strength, baked light), in order."""
+    ws = ext.get("WS_material")
+    sets = set()
+    if isinstance(ws, dict):
+        for v in ws.values():
+            if isinstance(v, str) and v.startswith("TEXCOORD_") and v[9:].isdigit():
+                sets.add(int(v[9:]))
+    return sorted(sets)
+
+
+def keep_material_streams(doc: dict) -> dict:
+    """gltfpack keeps no material extension it does not know, and drops
+    texture coordinates that no texture reads: the app's WS_material
+    shaders (water, neon, baked light) would lose both. Each such material
+    is saved by name, and each stream it names borrows a free texture slot
+    pointing at an existing texture until restore() gives it back."""
+    out: dict[str, dict] = {}
+    names = [m.get("name") for m in doc.get("materials", [])]
+    for i, mat in enumerate(doc.get("materials", [])):
+        ext = mat.get("extensions")
+        if not ext:
+            continue
+        name = mat.get("name")
+        if not name:
+            name = mat["name"] = f"{TEMP_MATERIAL_PREFIX}{i}"
+        elif names.count(name) > 1:
+            raise PackError(f"material name {name!r} is used {names.count(name)} times; materials with extensions "
+                            "need unique names")
+        borrowed = []
+        streams = material_streams(ext)
+        free = [slot for slot in STAND_IN_SLOTS if slot not in mat]
+        if streams and not doc.get("textures"):
+            print(f"warning: material {name!r} reads {streams} but the file has no texture to keep them with; "
+                  "gltfpack drops them", file=sys.stderr)
+            streams = []
+        if len(streams) > len(free):
+            raise PackError(f"material {name!r} reads {len(streams)} vertex streams; at most {len(free)} can be kept")
+        for slot, tex_coord in zip(free, streams):
+            mat[slot] = {"index": 0, "texCoord": tex_coord}
+            borrowed.append(slot)
+        out[name] = {"extensions": ext, "borrowed": borrowed, "streams": streams,
+                     "temp": name.startswith(TEMP_MATERIAL_PREFIX)}
+        del mat["extensions"]
+    return out
+
+
+def restore_materials(doc: dict, saved: dict[str, dict]) -> None:
+    by_name = {m.get("name"): (i, m) for i, m in enumerate(doc.get("materials", []))}
+    for name, keep in saved.items():
+        if name not in by_name:
+            continue  # no mesh used it, so gltfpack left it out
+        i, mat = by_name[name]
+        for slot in keep["borrowed"]:
+            mat.pop(slot, None)
+        mat.setdefault("extensions", {}).update(keep["extensions"])
+        if keep["temp"]:
+            del mat["name"]
+        for mesh in doc.get("meshes", []):
+            for prim in mesh.get("primitives", []):
+                if prim.get("material") != i:
+                    continue
+                missing = [n for n in keep["streams"] if f"TEXCOORD_{n}" not in prim.get("attributes", {})]
+                if missing:
+                    raise PackError(f"gltfpack dropped TEXCOORD_{missing[0]} of material {name!r}")
 
 
 def remove_nodes(doc: dict, drop: set[int]) -> None:
@@ -190,6 +265,7 @@ def restore(doc: dict, saved: dict) -> None:
             raise PackError(f"gltfpack dropped node {name!r}")
         doc["nodes"][i].setdefault("extensions", {}).update(ext)
 
+    restore_materials(doc, saved["materials"])
     root = saved["root"]
     if root:
         doc.setdefault("extensions", {}).update(root)
@@ -224,9 +300,12 @@ def pack_glb(src: Path, dst: Path, gltfpack: str, texture_quality: int) -> None:
         write_glb(pre, doc, binary)
         # -kn/-km/-ke keep names, materials and extras (ws:* hints);
         # -vpf keeps float positions so no dequantisation transform is
-        # added to nodes (colliders and spawns line up exactly).
+        # added to nodes (colliders and spawns line up exactly); -vtf keeps
+        # texture coordinates as floats, so the streams the app's shaders
+        # read (flow, shore, neon, baked light) arrive exactly as written
+        # (on the samples it is also a little smaller than 12-bit ones).
         cmd = [gltfpack, "-i", str(pre), "-o", str(post), "-c", "-tc", "-tq", str(texture_quality),
-               "-kn", "-km", "-ke", "-vpf"]
+               "-kn", "-km", "-ke", "-vpf", "-vtf"]
         res = subprocess.run(cmd, capture_output=True, text=True)
         if res.returncode != 0 or not post.exists():
             raise PackError(f"gltfpack failed on {src}:\n{res.stdout}{res.stderr}")

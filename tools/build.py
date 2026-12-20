@@ -181,21 +181,50 @@ def ensure_gltfgen_deps() -> None:
              f"{GLTFGEN_REQUIREMENTS.relative_to(ROOT)} (in a virtual environment if your Python refuses)")
 
 
-def cmd_assets(check: bool = False, city: bool = False) -> None:
-    """Sample spaces (samples/*/generate.py), the built-in avatars and the
-    test avatars for avatar import.
-    Heavy samples (the M5 city) only with city=True."""
+def cmd_assets(check: bool = False, city: bool = False, jobs: int = 0) -> None:
+    """Sample spaces (samples/*/generate.py), the built-in avatars, the
+    test avatars for avatar import and the neon test corner.
+    Heavy samples (the M5 city) only with city=True. Each space builds in
+    its own process, `jobs` at a time (0: one per two cores, at most
+    ASSET_JOBS_MAX); every build writes only its own folder and the kit is
+    deterministic, so the bytes are the same however many run at once."""
     ensure_gltfgen_deps()
     py = sys.executable
-    for gen in sorted((ROOT / "samples").glob("*/generate.py")):
-        if gen.parent.name in HEAVY_SAMPLES and not city:
-            continue
-        run(py, gen, *(["--check"] if check else []))
-    for source in sorted((ROOT / "samples").glob("*/voxspace.json")):
-        run(py, VOXSPACE, "build", source.parent, *(["--check"] if check else []))
+    flag = ["--check"] if check else []
+    builds = [[py, gen, *flag] for gen in sorted((ROOT / "samples").glob("*/generate.py"))
+              if gen.parent.name not in HEAVY_SAMPLES or city]
+    builds += [[py, VOXSPACE, "build", source.parent, *flag]
+               for source in sorted((ROOT / "samples").glob("*/voxspace.json"))]
+    builds += [[py, CLIENT / "avatar" / "models" / "generate.py"],
+               [py, ROOT / "tools" / "gltfgen" / "avatar_fixtures.py"],  # test avatars (v0.2 M9.7)
+               [py, ROOT / "tools" / "gltfgen" / "neon_fixtures.py"]]  # neon test corner (0.4.0 M20-A)
+    run_parallel(builds, jobs or min(ASSET_JOBS_MAX, max(1, (os.cpu_count() or 2) // 2)))
     bundle_sample(packed=False)
-    run(py, CLIENT / "avatar" / "models" / "generate.py")
-    run(py, ROOT / "tools" / "gltfgen" / "avatar_fixtures.py")  # test avatars (v0.2 M9.7)
+
+
+# Space builds at once by default: each holds a few hundred MB of voxels.
+ASSET_JOBS_MAX = 4
+
+
+def run_parallel(commands: list[list], jobs: int) -> None:
+    """Runs commands `jobs` at a time, printing each one's output in one
+    piece when it ends (in the order given), and stops at the first
+    failure, like run()."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(cmd: list) -> tuple[list[str], subprocess.CompletedProcess]:
+        args = [str(c) for c in cmd]
+        return args, subprocess.run(args, cwd=ROOT, capture_output=True, text=True)
+
+    with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
+        for args, res in pool.map(one, commands):
+            print("+", " ".join(args), flush=True)
+            sys.stdout.write(res.stdout)
+            sys.stderr.write(res.stderr)
+            sys.stdout.flush()
+            if res.returncode != 0:
+                pool.shutdown(cancel_futures=True)
+                sys.exit(f"failed: {' '.join(args)}")
 
 
 VOXSPACE = ROOT / "tools" / "gltfgen" / "voxspace.py"
@@ -1381,8 +1410,9 @@ def cmd_shots(spaces: list[str], out: Path, size: str, thumbnails: bool = False,
             run(sys.executable, folder / "generate.py")
         elif (folder / "voxspace.json").exists():
             run(sys.executable, VOXSPACE, "build", folder)
-        else:
-            sys.exit(f"shots: {name} is neither a sample space nor a folder with generate.py or voxspace.json")
+        elif not (folder / "space.json").exists():  # a built space (the neon test corner) is shot as it is
+            sys.exit(f"shots: {name} is neither a sample space nor a folder with generate.py, voxspace.json "
+                     "or a built space.json")
         views = folder / "views.json"
         if not views.exists():
             print(f"shots: {name} lists no views (SpaceScene.view); skipped")
@@ -2069,6 +2099,8 @@ def main() -> None:
     a = sub.add_parser("assets", help="generate sample spaces and avatars")
     a.add_argument("--check", action="store_true", help="fail if a committed space.json is stale")
     a.add_argument("--city", action="store_true", help="also the M5 city sample (about 340 MB, about 20 s)")
+    a.add_argument("-j", "--jobs", type=int, default=0, help="spaces built at once (default: one per two cores, "
+                   f"at most {ASSET_JOBS_MAX})")
 
     n = sub.add_parser("native", help="build the GDExtension")
     n.add_argument("-t", "--target", choices=TARGETS, default=host_target())
@@ -2185,7 +2217,7 @@ def main() -> None:
     args = ap.parse_args()
     match args.cmd:
         case "assets":
-            cmd_assets(args.check, args.city)
+            cmd_assets(args.check, args.city, args.jobs)
         case "native":
             cmd_native(args.target, args.release)
         case "test":

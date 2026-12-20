@@ -50,6 +50,7 @@ from gltfgen import r
 import navgen
 import portalstyle
 from lights import DEFAULTS as LIGHT_DEFAULTS, LightError, check as check_light
+from neon import KEYS as NEON_KEYS, NeonError, check as check_neon, to_source as neon_source
 from spacegen import EDGES, NPC_FIELDS, SET_FIELDS, SET_MAX_ITEMS, SpaceScene, write_space
 from vox_import import MAX_SIDE, VoxError
 from voxel import AIR, MATERIALS, Palette, VoxelGrid
@@ -66,9 +67,11 @@ FORMAT = "webspace-voxspace"
 # .vox per model, many copies at points or on a grid) and logic.hud /
 # logic.min_app. 8 (v0.3.1): edges ("wall", the default for every
 # version, or "open"): invisible walls round the colliders keep people on
-# the world. Older files still load; the kit writes 8.
-VERSION = 8
-READS = (1, 2, 3, 4, 5, 6, 7, 8)
+# the world. 9 (0.4.0, open until 0.4.0 ships: later 0.4.0 bundles add
+# their fields to it): neon glow colours (strength, spill, anim, holo;
+# neon.py). Older files still load; the kit writes 9.
+VERSION = 9
+READS = (1, 2, 3, 4, 5, 6, 7, 8, 9)
 KEYS = ("format", "version", "manifest", "budget", "materials", "layers", "lights", "colliders", "spawns",
         "portals", "views", "props", "zones", "interactables", "logic", "panes", "npcs", "nav", "sets", "edges")
 SOURCE = "voxspace.json"
@@ -433,7 +436,8 @@ GLOW_LIGHT_KEYS = ("color", "energy", "range", "flicker", "pulse", "night_only")
 def _material_entry(entry, kind: str, where: str, version: int = VERSION) -> tuple[int, dict]:
     """(colour number, extras) of a layer material entry: a colour number,
     or (version 2) {"index": n, "flow": [x, z]} for water or
-    {"index": n, "light": true | {settings}} for glow."""
+    {"index": n, "light": true | {settings}} for glow, which (version 9)
+    may also be neon: "strength", "spill", "anim", "holo" (neon.py)."""
     if isinstance(entry, int) and not isinstance(entry, bool):
         if not 1 <= entry <= 255:
             raise VoxSpaceError(f"{where} must be a colour number 1-255")
@@ -444,11 +448,19 @@ def _material_entry(entry, kind: str, where: str, version: int = VERSION) -> tup
     index = entry.get("index")
     if not isinstance(index, int) or isinstance(index, bool) or not 1 <= index <= 255:
         raise VoxSpaceError(f"{where}.index must be a colour number 1-255")
-    allowed = {"index", "flow"} if kind == "water" else {"index", "light"}
+    allowed = {"index", "flow"} if kind == "water" else {"index", "light", *NEON_KEYS}
     extra = set(entry) - allowed
     if extra:
         raise VoxSpaceError(f"{where}: {kind} entries take {sorted(allowed)}, not {sorted(extra)}")
     out = {}
+    neon = {k: entry[k] for k in NEON_KEYS if k in entry}
+    if neon:
+        if version < 9:
+            raise VoxSpaceError(f"{where}: neon ({', '.join(neon)}) needs {SOURCE} version 9")
+        try:
+            out["neon"] = check_neon(neon, where)
+        except NeonError as e:
+            raise VoxSpaceError(str(e)) from None
     if "flow" in entry:
         f = entry["flow"]
         if not isinstance(f, list) or len(f) != 2 or not all(
@@ -1090,8 +1102,12 @@ def _grid_entry(folder: Path, sub: str, name: str, grid: VoxelGrid) -> dict:
             item = i
             if i in pal.flow:
                 item = {"index": i, "flow": [r(v) for v in pal.flow[i]]}
-            elif i in pal.light:
-                item = {"index": i, "light": dict(pal.light[i]) or True}
+            elif i in pal.light or i in pal.neon:
+                item = {"index": i}
+                if i in pal.light:
+                    item["light"] = dict(pal.light[i]) or True
+                if i in pal.neon:
+                    item.update(neon_source(pal.neon[i]))
             mats.setdefault(kind, []).append(item)
     if mats:
         entry["materials"] = dict(sorted(mats.items()))

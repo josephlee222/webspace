@@ -29,6 +29,11 @@ static func starter_glb() -> String:
 	return repo_root().path_join("samples/starter/scene.glb")
 
 
+## The neon night corner (v0.4.0 M20-A), built by tools/gltfgen/neon_fixtures.py.
+static func neon_corner_glb() -> String:
+	return ProjectSettings.globalize_path("res://tests/fixtures/neon/corner/scene.glb")
+
+
 static func repo_root() -> String:
 	return ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
 

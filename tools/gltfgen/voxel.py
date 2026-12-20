@@ -64,8 +64,12 @@ class Palette:
         # (see lights.glow_lights): the build puts one point light on each
         # cluster of these cubes.
         self.light: dict[int, dict] = {}
+        # Neon glow (neon.py, voxspace 9): colour index -> checked settings
+        # (strength, spill, anim, holo); the colour glows in its own colour.
+        self.neon: dict[int, dict] = {}
 
-    def add(self, name: str, hex_colour: str, material: str = "voxel", flow=None, light: dict | None = None) -> int:
+    def add(self, name: str, hex_colour: str, material: str = "voxel", flow=None, light: dict | None = None,
+            neon: dict | None = None) -> int:
         if name in self.names:
             raise ValueError(f"palette already has {name!r}")
         if material not in MATERIALS:
@@ -74,6 +78,11 @@ class Palette:
             raise ValueError(f"{name}: only water flows")
         if light is not None and material != "glow":
             raise ValueError(f"{name}: only glow cubes give light")
+        if neon is not None and material != "glow":
+            raise ValueError(f"{name}: only glow cubes are neon")
+        if neon is not None:
+            from neon import check as check_neon
+            neon = check_neon(neon, name)
         srgb_to_linear(hex_colour)  # validates
         if len(self.hex) > MAX_COLOURS:
             raise ValueError(f"a palette holds at most {MAX_COLOURS} colours")
@@ -84,7 +93,17 @@ class Palette:
             self.flow[self.names[name]] = (float(flow[0]), float(flow[1]))
         if light is not None:
             self.light[self.names[name]] = dict(light)
+        if neon is not None:
+            self.neon[self.names[name]] = neon
         return self.names[name]
+
+    def kind(self, index: int) -> str:
+        """The mesh material a colour's cubes go in: its material, or
+        "neon" / "holo" for a neon glow colour."""
+        if index in self.neon:
+            from neon import kind_of
+            return kind_of(self.neon[index])
+        return self.material[index]
 
     def __getitem__(self, name: str) -> int:
         return self.names[name]

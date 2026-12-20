@@ -1,9 +1,13 @@
 class_name WsMaterialExtension
 extends GLTFDocumentExtension
-## Water (v0.2 M8.8): swaps every glTF water material for a WsWater shader
-## material before the scene is made, and records where the water's
-## surfaces are, so SpaceWater can slow a wading avatar and tint the view
-## under water (M8.9).
+## WS_material: swaps glTF materials for the app's own shaders before the
+## scene is made.
+##
+## - Water (v0.2 M8.8): a WsWater material, and a record of where the
+##   water's surfaces are, so SpaceWater can slow a wading avatar and tint
+##   the view under water (M8.9).
+## - Neon (0.4.0 M20-A): WsNeon neon glow, holograms and voxels lit by
+##   baked neon spill.
 ##
 ## Runs on the loader's worker thread and keeps no state of its own (Godot
 ## shares one instance between loads).
@@ -27,14 +31,12 @@ func _get_supported_extensions() -> PackedStringArray:
 func _import_post_parse(state: GLTFState) -> Error:
 	var json_materials: Array = state.json.get("materials", []) if state.json else []
 	var materials := state.get_materials()
-	var swapped := {}  # Godot's material -> water material
+	var swapped := {}  # Godot's material -> the app's material
 	for i in mini(json_materials.size(), materials.size()):
-		var settings := WsWater.settings_of(json_materials[i]) if json_materials[i] is Dictionary else {}
-		if settings.is_empty():
-			continue
-		var water := WsWater.material(materials[i], settings)
-		swapped[materials[i]] = water
-		materials[i] = water
+		var swap := _material(json_materials[i], materials[i]) if json_materials[i] is Dictionary else null
+		if swap:
+			swapped[materials[i]] = swap
+			materials[i] = swap
 	if swapped.is_empty():
 		return OK
 	state.set_materials(materials)
@@ -49,14 +51,27 @@ func _import_post_parse(state: GLTFState) -> Error:
 			var m := im.get_surface_material(s)
 			if swapped.has(m):
 				im.set_surface_material(s, swapped[m])
-				water_meshes.get_or_add(mi, []).append(s)
+				if swapped[m].has_meta(&"ws_water"):
+					water_meshes.get_or_add(mi, []).append(s)
 		var instance := gm.instance_materials
 		for k in instance.size():
 			if swapped.has(instance[k]):
 				instance[k] = swapped[instance[k]]
 		gm.instance_materials = instance
-	state.set_additional_data(META, _surfaces(state, water_meshes))
+	if not water_meshes.is_empty():
+		state.set_additional_data(META, _surfaces(state, water_meshes))
 	return OK
+
+
+## The app's material for a glTF material, or null to keep Godot's.
+static func _material(json: Dictionary, source: Material) -> Material:
+	var water := WsWater.settings_of(json)
+	if not water.is_empty():
+		return WsWater.material(source, water)
+	var neon := WsNeon.settings_of(json)
+	if not neon.is_empty():
+		return WsNeon.material(source, neon)
+	return null
 
 
 func _import_post(state: GLTFState, root: Node) -> Error:

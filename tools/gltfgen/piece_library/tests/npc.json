@@ -1,0 +1,65 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "Pip greets, says the first line and walks the visitor to the pond"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -4,
+    0,
+    5
+   ]
+  },
+  {
+   "interact": "pip",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "pip_i": 0
+   }
+  },
+  {
+   "move": "ada",
+   "to": [
+    -4,
+    0,
+    1
+   ]
+  },
+  {
+   "move": "ada",
+   "to": [
+    -4,
+    0,
+    -3
+   ]
+  },
+  {
+   "move": "ada",
+   "to": [
+    -4,
+    0,
+    -6
+   ]
+  },
+  {
+   "wait_arrive": "pip",
+   "max": 30
+  },
+  {
+   "interact": "pip",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "pip_i": 1
+   }
+  }
+ ]
+}

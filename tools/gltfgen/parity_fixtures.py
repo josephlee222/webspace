@@ -413,7 +413,81 @@ def _logic_case(folder: Path) -> None:
     voxspace.save(folder, doc)
 
 
-CASES = {"neon": _neon_case, "open": _open_case, "logic": _logic_case}
+def _pieces_case(folder: Path) -> None:
+    """Every piece of the library (pieces.py), turned by quarter and odd
+    angles, wired together by When/Then steps, beside the creator's own
+    rules.json (which includes the pieces'), the editor's settings and a
+    prop that came from a stamp."""
+    pal = Palette()
+    grass = pal.add("grass", "#5c9a48")
+    g = VoxelGrid((-20, -0.5, -20), (20, 0, 20), 0.5, pal)
+    g.box((-20, -0.5, -20), (20, 0, 20), grass)
+    world = voxspace._grid_entry(folder, "voxels", "world", g)
+    tpal = Palette()
+    trunk = tpal.add("trunk", "#6b4a2b")
+    leaf = tpal.add("leaf", "#3f8f3a")
+    t = VoxelGrid((-0.5, 0, -0.5), (0.5, 2, 0.5), 0.25, tpal)
+    t.box((-0.25, 0, -0.25), (0.25, 1, 0.25), trunk)
+    t.box((-0.5, 1, -0.5), (0.5, 2, 0.5), leaf)
+    tree = {**voxspace._grid_entry(folder, "props", "tree", t), "position": [-14, 0, 14], "stamp": "oak"}
+    (folder / "logic").mkdir()
+    (folder / "logic" / "rules.json").write_text(json.dumps({
+        "format": "webspace-rules/1", "include": ["pieces.json"], "vars": {"rings": 0},
+        "rules": [{"when": "emit", "name": "rang", "do": [{"add": "rings"}]}]}, indent=2) + "\n", encoding="utf-8", newline="\n")
+    pieces_list = [
+        {"kind": "spawn", "name": "arrive", "position": [0, 0, 12], "yaw": 180, "settings": {"title": "Gate"}},
+        {"kind": "spawn", "name": "pond", "position": [-12, 0, -12]},
+        {"kind": "portal", "name": "home", "position": [0, 0, 18], "yaw": 180,
+         "settings": {"address": "../plaza", "frame": "ring", "colour": "#ff8040"}},
+        {"kind": "sign_board", "name": "hello", "position": [4, 0, 10], "yaw": 45,
+         "settings": {"text": "Welcome to the park", "size": "small", "mount": "post"}},
+        {"kind": "block_letters", "name": "title", "position": [0, 0, -16], "yaw": 30,
+         "settings": {"text": "PARK 2", "style": "flat", "size": "small", "colour": "#e04040"}},
+        {"kind": "notice_board", "name": "news", "position": [-6, 0, 10], "yaw": 135,
+         "settings": {"title": "Today", "text": "Picnic at noon.\n\n- bring a blanket"}},
+        {"kind": "lamp", "name": "lamp1", "position": [6, 0, 6], "yaw": 90,
+         "settings": {"night_only": True, "flicker": True, "on": False}},
+        {"kind": "neon_sign", "name": "cafe", "position": [10, 2, -8], "yaw": 270,
+         "settings": {"text": "CAFE", "anim": "scroll", "colour": "#40e0ff"}},
+        {"kind": "sound_spot", "name": "birds", "position": [-10, 0, 0], "settings": {"sound": "whoosh", "radius": 3.5}},
+        {"kind": "npc", "name": "pip", "position": [-4, 0, 4], "yaw": 60,
+         "settings": {"lines": ["Hi!", "Nice day."], "order": "random", "wander": 4, "lead_to": [-12, 0, -12]}},
+        {"kind": "button", "name": "bell", "position": [2, 0, -2], "yaw": 180,
+         "settings": {"prompt": "Ring", "press": [
+             {"do": "sound", "sound": "chime"}, {"do": "toast", "text": "Ding, {{player.name}}!"},
+             {"do": "open_door", "door": "gate"}, {"do": "light_on", "piece": "lamp1"},
+             {"do": "emit", "event": "rang"}, {"do": "start_timer", "seconds": 4}],
+             "timer_ends": [{"do": "close_door", "door": "gate"}, {"do": "light_off", "piece": "lamp1"},
+                            {"do": "sound", "sound": "chime"}]}},
+        {"kind": "door", "name": "gate", "position": [8, 0, -2], "yaw": 270,
+         "settings": {"style": "vanish", "open_for": 10}},
+        {"kind": "pad", "name": "plate", "position": [-2, 0, -6], "yaw": 15,
+         "settings": {"step_on": [{"do": "add_score", "game": "hunt", "by": 2}, {"do": "hide", "piece": "hello"},
+                                  {"do": "teleport", "spawn": "pond"}],
+                      "step_off": [{"do": "show", "piece": "hello"}]}},
+        {"kind": "teleport_pad", "name": "jump", "position": [12, 0, 12], "settings": {"to": "arrive"}},
+        {"kind": "coin_hunt", "name": "hunt", "position": [14, 0, 0], "yaw": 270,
+         "settings": {"coins": [[12, 0, 4], [12.5, 1.25, -4], [16, 0, 8]], "respawn": 0, "colour": "#ffd040"}},
+        {"kind": "race", "name": "dash", "position": [-16, 0, 6], "yaw": 90,
+         "settings": {"checkpoints": [[-16, 0, -2], [-8, 0, -6]], "finish": [-16, 0, -14]}},
+        {"kind": "field_of_plots", "name": "field", "position": [6, 0, -14], "yaw": 0,
+         "settings": {"rows": 2, "columns": 4, "crop": "pumpkin", "start_coins": 12}},
+        {"kind": "quiz_board", "name": "quiz", "position": [-14, 0, -18], "yaw": 0,
+         "settings": {"title": "Park quiz", "seconds": 8, "questions": [
+             {"q": "Ducks say?", "answers": ["Moo", "Quack"], "correct": 1}]}},
+        {"kind": "scoreboard", "name": "best", "position": [18, 0, 4], "yaw": 270,
+         "settings": {"game": "dash", "rows": 3, "title": "Fastest"}},
+        {"kind": "build_bench", "name": "bench", "position": [-8, 0, 14], "yaw": 180,
+         "settings": {"size": 8, "cube": "medium", "keep": False}},
+    ]
+    doc = {"format": "webspace-voxspace", "version": 9, "manifest": {"title": "Pieces"},
+           "editor": {"camera": {"eye": [0, 12, 20], "target": [0, 0, 0]}, "grid": 0.5},
+           "layers": [world], "props": [tree], "spawns": [{"name": "start", "position": [0, 0, 8]}],
+           "pieces": pieces_list}
+    voxspace.save(folder, doc)
+
+
+CASES = {"neon": _neon_case, "open": _open_case, "logic": _logic_case, "pieces": _pieces_case}
 
 
 def build_case(name: str, out: Path) -> None:

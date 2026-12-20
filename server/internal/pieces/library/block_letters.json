@@ -1,0 +1,145 @@
+{
+  "format": "webspace-piece/1",
+  "kind": "block_letters",
+  "title": "Block letters",
+  "category": "signs",
+  "summary": "Words made of cubes, standing up or lying flat",
+  "answers": [
+    "show",
+    "hide"
+  ],
+  "params": [
+    {
+      "name": "text",
+      "type": "text",
+      "title": "Text",
+      "max_length": 24,
+      "charset": "font",
+      "default": "HELLO"
+    },
+    {
+      "name": "colour",
+      "type": "colour",
+      "title": "Colour",
+      "default": "#f0c850"
+    },
+    {
+      "name": "size",
+      "type": "choice",
+      "title": "Cube size",
+      "choices": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "help": "Letters are 5 cubes high: 0.6, 1.25 or 2.5 m",
+      "default": "medium"
+    },
+    {
+      "name": "style",
+      "type": "choice",
+      "title": "Style",
+      "choices": [
+        "standing",
+        "flat"
+      ],
+      "default": "standing"
+    }
+  ],
+  "example": {
+    "name": "title",
+    "position": [0, 0, -4],
+    "settings": {
+      "text": "PICNIC"
+    },
+    "with": [
+      {
+        "kind": "pad",
+        "name": "plate",
+        "position": [0, 0, 2],
+        "settings": {
+          "step_on": [
+            {
+              "do": "hide",
+              "piece": "title"
+            }
+          ],
+          "step_off": [
+            {
+              "do": "show",
+              "piece": "title"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "build": {
+    "props": [
+      {
+        "name": "${name}",
+        "$model": {
+          "voxel": {
+            "$lookup": "size",
+            "in": {
+              "small": 0.125,
+              "medium": 0.25,
+              "large": 0.5
+            }
+          },
+          "colours": [
+            "${colour}"
+          ],
+          "letters": {
+            "text": "${text}",
+            "colour": 1,
+            "plane": {
+              "$lookup": "style",
+              "in": {
+                "standing": "up",
+                "flat": "flat"
+              }
+            }
+          }
+        },
+        "position": {
+          "$at": [0, 0, 0]
+        },
+        "yaw": {
+          "$yaw": 0
+        }
+      }
+    ],
+    "logic": {
+      "things": {
+        "${name}": {
+          "nodes": [
+            "${name}"
+          ]
+        }
+      }
+    },
+    "rules": {
+      "rules": [
+        {
+          "when": "emit",
+          "name": "${name}_show",
+          "do": [
+            {
+              "show": "${name}"
+            }
+          ]
+        },
+        {
+          "when": "emit",
+          "name": "${name}_hide",
+          "do": [
+            {
+              "hide": "${name}"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

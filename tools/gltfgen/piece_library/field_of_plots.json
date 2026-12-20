@@ -1,0 +1,298 @@
+{
+  "format": "webspace-piece/1",
+  "kind": "field_of_plots",
+  "title": "Field of plots",
+  "category": "games",
+  "summary": "Plots to plant, grow and harvest for coins",
+  "min_app": "0.3.0",
+  "answers": [
+    "score"
+  ],
+  "values": {
+    "cost": {
+      "$lookup": "crop",
+      "in": {
+        "carrot": 2,
+        "wheat": 1,
+        "pumpkin": 5,
+        "berry": 3
+      }
+    },
+    "price": {
+      "$lookup": "crop",
+      "in": {
+        "carrot": 5,
+        "wheat": 3,
+        "pumpkin": 14,
+        "berry": 8
+      }
+    },
+    "grow": {
+      "$lookup": "crop",
+      "in": {
+        "carrot": 30,
+        "wheat": 20,
+        "pumpkin": 90,
+        "berry": 45
+      }
+    }
+  },
+  "params": [
+    {
+      "name": "rows",
+      "type": "int",
+      "title": "Rows",
+      "min": 1,
+      "max": 8,
+      "default": 3
+    },
+    {
+      "name": "columns",
+      "type": "int",
+      "title": "Columns",
+      "min": 1,
+      "max": 8,
+      "default": 4
+    },
+    {
+      "name": "crop",
+      "type": "choice",
+      "title": "Crop",
+      "choices": [
+        "carrot",
+        "wheat",
+        "pumpkin",
+        "berry"
+      ],
+      "default": "carrot"
+    },
+    {
+      "name": "start_coins",
+      "type": "int",
+      "title": "Coins to start with",
+      "min": 0,
+      "max": 100,
+      "default": 10
+    }
+  ],
+  "example": {
+    "name": "field",
+    "position": [-10, 0, -10],
+    "settings": {
+      "rows": 2,
+      "columns": 3,
+      "crop": "wheat"
+    }
+  },
+  "build": {
+    "sets": [
+      {
+        "name": "${name}",
+        "models": [
+          {
+            "name": "soil",
+            "$model": {
+              "voxel": 0.125,
+              "colours": [
+                "#6a4a2e"
+              ],
+              "boxes": [
+                [
+                  [-5, 0, -5],
+                  [5, 1, 5],
+                  1
+                ]
+              ]
+            }
+          },
+          {
+            "name": "sprout",
+            "$model": {
+              "voxel": 0.125,
+              "colours": [
+                "#6a4a2e",
+                "#5cb848"
+              ],
+              "boxes": [
+                [
+                  [-5, 0, -5],
+                  [5, 1, 5],
+                  1
+                ],
+                [
+                  [-1, 1, -1],
+                  [1, 4, 1],
+                  2
+                ]
+              ]
+            }
+          },
+          {
+            "name": "ripe",
+            "$model": {
+              "voxel": 0.125,
+              "colours": [
+                "#6a4a2e",
+                "#5cb848",
+                {
+                  "$lookup": "crop",
+                  "in": {
+                    "carrot": "#e8782a",
+                    "wheat": "#e0c050",
+                    "pumpkin": "#e07018",
+                    "berry": "#c02848"
+                  }
+                }
+              ],
+              "boxes": [
+                [
+                  [-5, 0, -5],
+                  [5, 1, 5],
+                  1
+                ],
+                [
+                  [-3, 1, -3],
+                  [3, 3, 3],
+                  2
+                ],
+                [
+                  [-2, 3, -2],
+                  [2, 5, 2],
+                  3
+                ]
+              ]
+            }
+          }
+        ],
+        "grid": {
+          "at": {
+            "$at": [0, 0, 0]
+          },
+          "columns": "${columns}",
+          "rows": "${rows}",
+          "step": [1.5, 1.5]
+        },
+        "initial": "soil",
+        "prompts": {
+          "soil": "Plant",
+          "sprout": "Look",
+          "ripe": "Harvest"
+        },
+        "range": 2
+      }
+    ],
+    "logic": {
+      "hud": [
+        {
+          "icon": "coins",
+          "label": "coins",
+          "value": "me.${name}_score"
+        }
+      ],
+      "sounds": {
+        "piece_coin": {
+          "file": "sounds/pieces/coin.wav",
+          "volume": 0.8
+        }
+      }
+    },
+    "files": {
+      "sounds/pieces/coin.wav": {
+        "$library": "sounds/coin.wav"
+      }
+    },
+    "rules": {
+      "player_vars": {
+        "${name}_score": "${start_coins}"
+      },
+      "saved": [
+        "${name}_score"
+      ],
+      "timers": [
+        "${name}_grow"
+      ],
+      "rules": [
+        {
+          "when": "interact",
+          "target": "${name}",
+          "do": [
+            {
+              "if": "set_model('${name}', event.index) == 'soil'",
+              "then": [
+                {
+                  "if": "player.${name}_score >= ${cost}",
+                  "then": [
+                    {
+                      "add_player": "${name}_score",
+                      "by": "-${cost}"
+                    },
+                    {
+                      "set_item": "${name}",
+                      "index": "event.index",
+                      "model": "'sprout'",
+                      "label": "{{player.name}}"
+                    },
+                    {
+                      "start_timer": "${name}_grow",
+                      "key": "text(event.index)",
+                      "seconds": "${grow}"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "toast": "Seeds cost ${cost} coins",
+                      "to": "player.id"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "if": "set_model('${name}', event.index) == 'sprout'",
+              "then": [
+                {
+                  "toast": "Ready in {{time_text(timer.left('${name}_grow', text(event.index)))}}",
+                  "to": "player.id"
+                }
+              ]
+            },
+            {
+              "if": "set_model('${name}', event.index) == 'ripe'",
+              "then": [
+                {
+                  "add_player": "${name}_score",
+                  "by": "${price}"
+                },
+                {
+                  "set_item": "${name}",
+                  "index": "event.index",
+                  "model": "'soil'",
+                  "label": "''"
+                },
+                {
+                  "sound": "piece_coin",
+                  "to": "player.id"
+                },
+                {
+                  "toast": "+${price} coins",
+                  "to": "player.id"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "when": "timer.done",
+          "timer": "${name}_grow",
+          "do": [
+            {
+              "set_item": "${name}",
+              "index": "number(event.key)",
+              "model": "'ripe'"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

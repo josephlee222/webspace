@@ -30,6 +30,7 @@ on:
       - "server/internal/voxbuild/**"
       - "server/internal/pyjson/**"
       - "server/internal/voxfile/**"
+      - "server/internal/pieces/**"
       - "go.work"
       - ".github/workflows/samples.yml"
   push:

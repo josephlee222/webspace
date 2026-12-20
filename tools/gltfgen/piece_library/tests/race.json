@@ -1,0 +1,91 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "Checkpoints count only in order; the finish sets the record"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    0,
+    0,
+    10
+   ]
+  },
+  {
+   "expect": {
+    "player.dash_next": 0
+   },
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    6,
+    0,
+    -4
+   ]
+  },
+  {
+   "expect": {
+    "player.dash_next": 0
+   },
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    6,
+    0,
+    4
+   ]
+  },
+  {
+   "expect": {
+    "player.dash_next": 1
+   },
+   "who": "ada"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "move": "ada",
+   "to": [
+    6,
+    0,
+    -4
+   ]
+  },
+  {
+   "expect": {
+    "player.dash_next": 2
+   },
+   "who": "ada"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "move": "ada",
+   "to": [
+    0,
+    0,
+    -10
+   ]
+  },
+  {
+   "expect": {
+    "player.dash_next": -1,
+    "player.dash_score": 1,
+    "dash_record > 0": true,
+    "player.dash_best == dash_record": true,
+    "dash_holder": "ada"
+   },
+   "who": "ada"
+  }
+ ]
+}

@@ -166,8 +166,13 @@ From 0.4.0 a chip can also have:
 | `keep_players_seconds` | How long a player's variables wait for them to rejoin (default 60, at most 600). Players are recognised by their key, so a dropped phone keeps its score |
 | `machines` | State machines: `initial` and `states`, each with `on_enter` and `on_exit` actions |
 | `rules` | The rules, run in file order |
+| `include` | Other rules files in `logic/` merged into this one (below) |
 
 A variable's starting value sets its kind: a number, `true`/`false`, text, a list or a map (`{}`). A variable keeps that kind; setting a number variable to text is an error. Lists and maps nest up to 4 levels and hold up to 256 items each.
+
+### Including other files
+
+`"include": ["pieces.json"]` merges other rules files of `logic/` into this one, so generated rules (the [pieces](pieces.md) write `logic/pieces.json`) live apart from yours. An included file is a `webspace-rules/1` file with any of the sections above except `include` (one level only), at most 8 of them, named by their file name. Included files' rules run first, then this file's, each in file order. A variable, timer, proc, machine or setting may be declared by only one file: a second one is an error naming both files.
 
 ### Rules
 

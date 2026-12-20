@@ -1,0 +1,51 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "Plant wheat for 1 coin, wait 20 s, harvest for 3"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -10,
+    0,
+    -10
+   ]
+  },
+  {
+   "interact": "field",
+   "who": "ada",
+   "index": 0
+  },
+  {
+   "expect": {
+    "player.field_score": 9,
+    "set_model('field', 0)": "sprout"
+   },
+   "who": "ada"
+  },
+  {
+   "wait": 20.2
+  },
+  {
+   "expect": {
+    "set_model('field', 0)": "ripe"
+   }
+  },
+  {
+   "interact": "field",
+   "who": "ada",
+   "index": 0
+  },
+  {
+   "expect": {
+    "player.field_score": 12,
+    "set_model('field', 0)": "soil"
+   },
+   "who": "ada"
+  }
+ ]
+}

@@ -1,0 +1,281 @@
+{
+  "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+      "title": "Lamp"
+    },
+    "layers": [
+      {
+        "name": "ground",
+        "file": "voxels/ground.vox",
+        "voxel": 0.5,
+        "bounds": {
+          "lo": [
+            -16.0,
+            -0.5,
+            -16.0
+          ],
+          "hi": [
+            16.0,
+            0.0,
+            16.0
+          ]
+        }
+      }
+    ],
+    "spawns": [
+      {
+        "name": "start",
+        "position": [
+          0.0,
+          0.0,
+          8.0
+        ]
+      }
+    ],
+    "logic": {
+      "things": {
+        "lamp1_post": {
+          "nodes": [
+            "lamp1"
+          ]
+        },
+        "lamp1_bulb": {
+          "nodes": [
+            "lamp1_bulb"
+          ],
+          "visible": true
+        }
+      },
+      "lights": {
+        "lamp1": {
+          "nodes": [
+            "lamp1_light"
+          ],
+          "on": true
+        }
+      }
+    },
+    "lights": [
+      {
+        "name": "lamp1_light",
+        "position": [
+          2.0,
+          2.3,
+          2.0
+        ],
+        "color": "#ffe0b0",
+        "energy": 1.5,
+        "range": 6,
+        "night_only": false,
+        "flicker": 0.0
+      }
+    ],
+    "props": [
+      {
+        "name": "lamp1",
+        "position": [
+          2.0,
+          0.0,
+          2.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/lamp1/lamp1.vox",
+        "voxel": 0.125,
+        "bounds": {
+          "lo": [
+            -0.25,
+            0.0,
+            -0.25
+          ],
+          "hi": [
+            0.25,
+            2.75,
+            0.25
+          ]
+        }
+      },
+      {
+        "name": "lamp1_bulb",
+        "position": [
+          2.0,
+          0.0,
+          2.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/lamp1/lamp1_bulb.vox",
+        "voxel": 0.125,
+        "bounds": {
+          "lo": [
+            -0.25,
+            2.375,
+            -0.25
+          ],
+          "hi": [
+            0.25,
+            2.625,
+            0.25
+          ]
+        },
+        "materials": {
+          "glow": [
+            1
+          ]
+        }
+      },
+      {
+        "name": "switch",
+        "position": [
+          4.0,
+          0.0,
+          2.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/switch/switch.vox",
+        "voxel": 0.125,
+        "bounds": {
+          "lo": [
+            -0.25,
+            0.0,
+            -0.25
+          ],
+          "hi": [
+            0.25,
+            1.0,
+            0.25
+          ]
+        }
+      }
+    ],
+    "interactables": [
+      {
+        "name": "switch",
+        "position": [
+          4.0,
+          1.0,
+          2.0
+        ],
+        "prompt": "Press",
+        "range": 2.5,
+        "nodes": [
+          "switch"
+        ]
+      }
+    ]
+  },
+  "files": {
+    "logic/pieces.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "timers": [
+          "switch_t"
+        ],
+        "rules": [
+          {
+            "when": "emit",
+            "name": "lamp1_on",
+            "do": [
+              {
+                "light": "lamp1",
+                "on": true
+              },
+              {
+                "show": "lamp1_bulb"
+              }
+            ]
+          },
+          {
+            "when": "emit",
+            "name": "lamp1_off",
+            "do": [
+              {
+                "light": "lamp1",
+                "on": false
+              },
+              {
+                "hide": "lamp1_bulb"
+              }
+            ]
+          },
+          {
+            "when": "emit",
+            "name": "lamp1_show",
+            "do": [
+              {
+                "show": "lamp1_post"
+              },
+              {
+                "show": "lamp1_bulb"
+              },
+              {
+                "light": "lamp1",
+                "on": true
+              }
+            ]
+          },
+          {
+            "when": "emit",
+            "name": "lamp1_hide",
+            "do": [
+              {
+                "hide": "lamp1_post"
+              },
+              {
+                "hide": "lamp1_bulb"
+              },
+              {
+                "light": "lamp1",
+                "on": false
+              }
+            ]
+          },
+          {
+            "when": "interact",
+            "target": "switch",
+            "do": [
+              {
+                "emit": "lamp1_off"
+              },
+              {
+                "start_timer": "switch_t",
+                "seconds": 2
+              }
+            ]
+          },
+          {
+            "when": "timer.done",
+            "timer": "switch_t",
+            "do": [
+              {
+                "emit": "lamp1_on"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "logic/rules.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "include": [
+          "pieces.json"
+        ]
+      }
+    }
+  },
+  "models": {
+    "pieces/lamp1/lamp1.vox": {
+      "sha256": "ab41629c3af07a0d05e39b614a64578db9d752499b22d04978012ddaa17aeeba",
+      "bytes": 1668
+    },
+    "pieces/lamp1/lamp1_bulb.vox": {
+      "sha256": "ca7b43bb3169953edc43a3485e2bbb42b32fa73b137ad3a2044af15022b728d4",
+      "bytes": 1380
+    },
+    "pieces/switch/switch.vox": {
+      "sha256": "c98b0681efdcc2fb6a7d294c7221d496f737c9140058345ad28550472ddc8550",
+      "bytes": 1715
+    }
+  }
+}

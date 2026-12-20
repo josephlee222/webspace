@@ -1,0 +1,47 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "Stepping on the plate switches the lamp on and scores a point"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -2,
+    0,
+    -2
+   ]
+  },
+  {
+   "expect": {
+    "player.hunt_score": 1
+   },
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    5,
+    0,
+    5
+   ]
+  },
+  {
+   "move": "ada",
+   "to": [
+    -2,
+    0,
+    -2
+   ]
+  },
+  {
+   "expect": {
+    "player.hunt_score": 2
+   },
+   "who": "ada"
+  }
+ ]
+}

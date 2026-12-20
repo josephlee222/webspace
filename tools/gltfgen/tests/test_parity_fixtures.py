@@ -42,7 +42,11 @@ class ParityFixturesTest(unittest.TestCase):
         for rel in ("logic/nav.json", "rules/logic.json", "sets/plots/leafy.glb", "blueprints/thumbs/hut.png",
                     "views.json"):
             self.assertTrue((expected / rel).exists(), rel)
-        self.assertEqual(set(CASES), {"neon", "open", "logic"})
+        pieces = json.loads((VOXBUILD / "testdata" / "pieces" / "voxspace.json").read_text(encoding="utf-8"))
+        from pieces import load_library
+        self.assertEqual({p["kind"] for p in pieces["pieces"]}, set(load_library().templates))
+        self.assertTrue(any(p.get("yaw", 0) % 90 for p in pieces["pieces"]))  # odd angles use cos and sin
+        self.assertEqual(set(CASES), {"neon", "open", "logic", "pieces"})
         self.assertGreaterEqual(len(BROKEN), 60)
 
     def test_grain_is_the_kits(self) -> None:

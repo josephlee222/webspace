@@ -1,0 +1,33 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "A coin found shows on the board within 10 s"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    8,
+    0,
+    10
+   ]
+  },
+  {
+   "interact": "hunt",
+   "who": "ada",
+   "index": 0
+  },
+  {
+   "expect": {
+    "player.hunt_score": 1
+   },
+   "who": "ada"
+  },
+  {
+   "wait": 10.2
+  }
+ ]
+}

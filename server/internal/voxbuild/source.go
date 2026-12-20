@@ -25,6 +25,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/josephlee222/webspace/server/internal/pieces"
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
@@ -48,7 +49,8 @@ func errf(format string, a ...any) error { return &Error{fmt.Sprintf(format, a..
 var (
 	keys = []string{"format", "version", "manifest", "budget", "materials", "layers", "lights", "colliders",
 		"spawns", "portals", "views", "props", "zones", "interactables", "logic", "panes", "npcs", "nav", "sets",
-		"edges", "canvases"}
+		"edges", "canvases",
+		"pieces", "editor"}
 	edgesValues   = []string{"wall", "open"}
 	logicKeys     = []string{"things", "lights", "panes", "sounds", "portals"}
 	logicValues   = []string{"hud", "min_app", "palettes"}
@@ -91,7 +93,18 @@ func Load(dir string) (*pyjson.Object, error) {
 	if err != nil {
 		return nil, errf("%s: not valid JSON (%v)", p, err)
 	}
-	return Check(v)
+	doc, err := Check(v)
+	if err != nil {
+		return nil, err
+	}
+	lib, err := pieces.Default()
+	if err != nil {
+		return nil, err
+	}
+	if err := lib.Check(doc); err != nil {
+		return nil, errf("%s", err.Error())
+	}
+	return doc, nil
 }
 
 func isNum(v any) bool { _, ok := pyjson.Number(v); return ok }
@@ -322,6 +335,16 @@ func Check(v any) (*pyjson.Object, error) {
 	}
 	if err := checkCanvases(doc, version); err != nil {
 		return nil, err
+	}
+	for _, key := range []string{"pieces", "editor"} {
+		if doc.Has(key) && version < 9 {
+			return nil, errf("%s needs %s version 9", key, Source)
+		}
+	}
+	if e, ok := doc.Get("editor"); ok {
+		if _, isObj := e.(*pyjson.Object); !isObj {
+			return nil, errf("editor must be an object (the in-app editor's own settings)")
+		}
 	}
 	lights := getOr(doc, "lights", []any{})
 	if pyjson.Truthy(lights) && version < 2 {
@@ -672,6 +695,14 @@ func checkLogic(doc *pyjson.Object, version int, layerNames map[string]bool) err
 		}
 		if getOr(p, "collide", "none") == "auto" && pyjson.Truthy(getOr(p, "yaw", pyjson.Int(0))) {
 			return errf("%s: collide \"auto\" needs yaw 0 (add colliders by hand for a turned prop)", w)
+		}
+		if st, ok := p.Get("stamp"); ok {
+			if version < 9 {
+				return errf("%s.stamp needs %s version 9", w, Source)
+			}
+			if _, err := nameCheck(st, w+".stamp"); err != nil {
+				return err
+			}
 		}
 	}
 	for _, key := range []string{"zones", "interactables"} {

@@ -1,0 +1,250 @@
+{
+  "format": "webspace-piece/1",
+  "kind": "lamp",
+  "title": "Lamp",
+  "category": "light_sound",
+  "summary": "A lamp post with a real light",
+  "answers": [
+    "on",
+    "off",
+    "show",
+    "hide"
+  ],
+  "params": [
+    {
+      "name": "colour",
+      "type": "colour",
+      "title": "Colour",
+      "default": "#ffd9a0"
+    },
+    {
+      "name": "brightness",
+      "type": "number",
+      "title": "Brightness",
+      "min": 0.2,
+      "max": 8,
+      "default": 1.5
+    },
+    {
+      "name": "range",
+      "type": "number",
+      "title": "Reach (m)",
+      "min": 2,
+      "max": 20,
+      "default": 6
+    },
+    {
+      "name": "night_only",
+      "type": "bool",
+      "title": "Only at night",
+      "default": false
+    },
+    {
+      "name": "flicker",
+      "type": "bool",
+      "title": "Flickers",
+      "default": false
+    },
+    {
+      "name": "on",
+      "type": "bool",
+      "title": "Starts on",
+      "default": true
+    }
+  ],
+  "example": {
+    "name": "lamp1",
+    "position": [2, 0, 2],
+    "settings": {
+      "colour": "#ffe0b0"
+    },
+    "with": [
+      {
+        "kind": "button",
+        "name": "switch",
+        "position": [4, 0, 2],
+        "settings": {
+          "press": [
+            {
+              "do": "light_off",
+              "piece": "lamp1"
+            },
+            {
+              "do": "start_timer",
+              "seconds": 2
+            }
+          ],
+          "timer_ends": [
+            {
+              "do": "light_on",
+              "piece": "lamp1"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "build": {
+    "props": [
+      {
+        "name": "${name}",
+        "$model": {
+          "voxel": 0.125,
+          "colours": [
+            "#30343c"
+          ],
+          "boxes": [
+            [
+              [-1, 0, -1],
+              [1, 18, 1],
+              1
+            ],
+            [
+              [-2, 18, -2],
+              [2, 19, 2],
+              1
+            ],
+            [
+              [-2, 21, -2],
+              [2, 22, 2],
+              1
+            ]
+          ]
+        },
+        "position": {
+          "$at": [0, 0, 0]
+        },
+        "yaw": {
+          "$yaw": 0
+        }
+      },
+      {
+        "name": "${name}_bulb",
+        "$model": {
+          "voxel": 0.125,
+          "colours": [
+            "${colour}"
+          ],
+          "materials": {
+            "glow": [1]
+          },
+          "boxes": [
+            [
+              [-2, 19, -2],
+              [2, 21, 2],
+              1
+            ]
+          ]
+        },
+        "position": {
+          "$at": [0, 0, 0]
+        },
+        "yaw": {
+          "$yaw": 0
+        }
+      }
+    ],
+    "lights": [
+      {
+        "name": "${name}_light",
+        "position": {
+          "$at": [0, 2.3, 0]
+        },
+        "color": "${colour}",
+        "energy": "${brightness}",
+        "range": "${range}",
+        "night_only": "${night_only}",
+        "flicker": {
+          "$if": "flicker",
+          "then": 0.3,
+          "else": 0.0
+        }
+      }
+    ],
+    "logic": {
+      "things": {
+        "${name}_post": {
+          "nodes": [
+            "${name}"
+          ]
+        },
+        "${name}_bulb": {
+          "nodes": [
+            "${name}_bulb"
+          ],
+          "visible": "${on}"
+        }
+      },
+      "lights": {
+        "${name}": {
+          "nodes": [
+            "${name}_light"
+          ],
+          "on": "${on}"
+        }
+      }
+    },
+    "rules": {
+      "rules": [
+        {
+          "when": "emit",
+          "name": "${name}_on",
+          "do": [
+            {
+              "light": "${name}",
+              "on": true
+            },
+            {
+              "show": "${name}_bulb"
+            }
+          ]
+        },
+        {
+          "when": "emit",
+          "name": "${name}_off",
+          "do": [
+            {
+              "light": "${name}",
+              "on": false
+            },
+            {
+              "hide": "${name}_bulb"
+            }
+          ]
+        },
+        {
+          "when": "emit",
+          "name": "${name}_show",
+          "do": [
+            {
+              "show": "${name}_post"
+            },
+            {
+              "show": "${name}_bulb"
+            },
+            {
+              "light": "${name}",
+              "on": true
+            }
+          ]
+        },
+        {
+          "when": "emit",
+          "name": "${name}_hide",
+          "do": [
+            {
+              "hide": "${name}_post"
+            },
+            {
+              "hide": "${name}_bulb"
+            },
+            {
+              "light": "${name}",
+              "on": false
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

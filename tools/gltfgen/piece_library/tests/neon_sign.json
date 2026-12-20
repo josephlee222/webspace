@@ -1,0 +1,23 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "A button switches the sign off"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    2,
+    0,
+    -4
+   ]
+  },
+  {
+   "interact": "switch",
+   "who": "ada"
+  }
+ ]
+}

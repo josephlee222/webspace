@@ -260,6 +260,9 @@ func (sp *Space) Write(folder string, check bool) (*Result, error) {
 	}
 	m := sp.manifest(glb, folder)
 	files := map[string][]byte{}
+	for k, v := range sp.Files {
+		files[k] = v // the pieces' files; the build's own come after, as write_space
+	}
 	if s.HasLogic() {
 		files[get(m, "logic").(string)] = append(pyjson.Indent(s.LogicDocument(), 2), '\n')
 	}

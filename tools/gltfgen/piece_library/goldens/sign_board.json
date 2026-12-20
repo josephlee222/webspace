@@ -1,0 +1,222 @@
+{
+  "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+      "title": "Sign board"
+    },
+    "layers": [
+      {
+        "name": "ground",
+        "file": "voxels/ground.vox",
+        "voxel": 0.5,
+        "bounds": {
+          "lo": [
+            -16.0,
+            -0.5,
+            -16.0
+          ],
+          "hi": [
+            16.0,
+            0.0,
+            16.0
+          ]
+        }
+      }
+    ],
+    "spawns": [
+      {
+        "name": "start",
+        "position": [
+          0.0,
+          0.0,
+          8.0
+        ]
+      }
+    ],
+    "logic": {
+      "things": {
+        "hello_board": {
+          "nodes": [
+            "hello"
+          ]
+        }
+      },
+      "panes": {
+        "hello": {
+          "document": "panes/pieces/hello.json",
+          "visible": true
+        }
+      }
+    },
+    "props": [
+      {
+        "name": "hello",
+        "position": [
+          3.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 90.0,
+        "file": "pieces/hello/hello.vox",
+        "voxel": 0.0625,
+        "bounds": {
+          "lo": [
+            -1.125,
+            0.0,
+            -0.125
+          ],
+          "hi": [
+            1.125,
+            2.1875,
+            0.0
+          ]
+        }
+      },
+      {
+        "name": "toggle",
+        "position": [
+          3.0,
+          0.0,
+          3.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/toggle/toggle.vox",
+        "voxel": 0.125,
+        "bounds": {
+          "lo": [
+            -0.25,
+            0.0,
+            -0.25
+          ],
+          "hi": [
+            0.25,
+            1.0,
+            0.25
+          ]
+        }
+      }
+    ],
+    "panes": [
+      {
+        "name": "hello",
+        "position": [
+          3.01,
+          1.5,
+          0.0
+        ],
+        "size": [
+          2.0,
+          1.125
+        ],
+        "yaw": 90.0
+      }
+    ],
+    "interactables": [
+      {
+        "name": "toggle",
+        "position": [
+          3.0,
+          1.0,
+          3.0
+        ],
+        "prompt": "Press",
+        "range": 2.5,
+        "nodes": [
+          "toggle"
+        ]
+      }
+    ]
+  },
+  "files": {
+    "logic/pieces.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "timers": [
+          "toggle_t"
+        ],
+        "rules": [
+          {
+            "when": "emit",
+            "name": "hello_show",
+            "do": [
+              {
+                "show": "hello_board"
+              },
+              {
+                "show_pane": "hello"
+              }
+            ]
+          },
+          {
+            "when": "emit",
+            "name": "hello_hide",
+            "do": [
+              {
+                "hide": "hello_board"
+              },
+              {
+                "hide_pane": "hello"
+              }
+            ]
+          },
+          {
+            "when": "interact",
+            "target": "toggle",
+            "do": [
+              {
+                "emit": "hello_hide"
+              },
+              {
+                "start_timer": "toggle_t",
+                "seconds": 2
+              }
+            ]
+          },
+          {
+            "when": "timer.done",
+            "timer": "toggle_t",
+            "do": [
+              {
+                "emit": "hello_show"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "logic/rules.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "include": [
+          "pieces.json"
+        ]
+      }
+    },
+    "panes/pieces/hello.json": {
+      "json": {
+        "format": "webspace-pane/1",
+        "size": [
+          2.0,
+          1.125
+        ],
+        "blocks": [
+          {
+            "text": "Hello there",
+            "align": "center"
+          }
+        ]
+      }
+    }
+  },
+  "models": {
+    "pieces/hello/hello.vox": {
+      "sha256": "5825c6d509c557b320f5fe72adc19404eb30b4922f30795d14d49d0b801c1132",
+      "bytes": 4836
+    },
+    "pieces/toggle/toggle.vox": {
+      "sha256": "c98b0681efdcc2fb6a7d294c7221d496f737c9140058345ad28550472ddc8550",
+      "bytes": 1715
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "Stepping on the pad takes the visitor to the start"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    0,
+    0,
+    -8
+   ]
+  }
+ ]
+}

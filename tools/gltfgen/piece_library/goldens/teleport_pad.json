@@ -1,0 +1,118 @@
+{
+  "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+      "title": "Teleport pad"
+    },
+    "layers": [
+      {
+        "name": "ground",
+        "file": "voxels/ground.vox",
+        "voxel": 0.5,
+        "bounds": {
+          "lo": [
+            -16.0,
+            -0.5,
+            -16.0
+          ],
+          "hi": [
+            16.0,
+            0.0,
+            16.0
+          ]
+        }
+      }
+    ],
+    "spawns": [
+      {
+        "name": "start",
+        "position": [
+          0.0,
+          0.0,
+          8.0
+        ]
+      }
+    ],
+    "props": [
+      {
+        "name": "jump",
+        "position": [
+          0.0,
+          0.0,
+          -8.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/jump/jump.vox",
+        "voxel": 0.125,
+        "bounds": {
+          "lo": [
+            -1.0,
+            0.0,
+            -1.0
+          ],
+          "hi": [
+            1.0,
+            0.25,
+            1.0
+          ]
+        },
+        "materials": {
+          "glow": [
+            2
+          ]
+        }
+      }
+    ],
+    "zones": [
+      {
+        "name": "jump",
+        "box": {
+          "lo": [
+            -1.0,
+            0.0,
+            -9.0
+          ],
+          "hi": [
+            1.0,
+            2.0,
+            -7.0
+          ]
+        }
+      }
+    ]
+  },
+  "files": {
+    "logic/pieces.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "rules": [
+          {
+            "when": "zone.enter",
+            "zone": "jump",
+            "do": [
+              {
+                "teleport": "start",
+                "who": "event.who"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "logic/rules.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "include": [
+          "pieces.json"
+        ]
+      }
+    }
+  },
+  "models": {
+    "pieces/jump/jump.vox": {
+      "sha256": "82289474843dba152c33abb50a3f27bdc269a108d2716513c64bf0a6ef5138ae",
+      "bytes": 2515
+    }
+  }
+}

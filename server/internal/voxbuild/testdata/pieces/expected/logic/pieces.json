@@ -1,0 +1,830 @@
+{
+  "format": "webspace-rules/1",
+  "vars": {
+    "gate_open": false,
+    "dash_record": 0,
+    "dash_holder": "",
+    "quiz_q": 0,
+    "quiz_on": false
+  },
+  "player_vars": {
+    "hunt_score": 0,
+    "dash_next": -1,
+    "dash_best": 0,
+    "dash_score": 0,
+    "field_score": 12,
+    "quiz_answer": "",
+    "quiz_score": 0
+  },
+  "private": {
+    "pip_lines": [
+      "Hi!",
+      "Nice day."
+    ],
+    "pip_i": -1
+  },
+  "private_player_vars": {
+    "dash_time": 0
+  },
+  "data": {
+    "quiz_qs": "quiz_questions.json"
+  },
+  "timers": [
+    "bell_t",
+    "gate_t",
+    "plate_t",
+    "hunt_back",
+    "field_grow",
+    "quiz_ask",
+    "quiz_next",
+    "best_t"
+  ],
+  "saved": [
+    "hunt_score",
+    "dash_record",
+    "dash_holder",
+    "dash_best",
+    "dash_score",
+    "field_score",
+    "quiz_score"
+  ],
+  "procs": {
+    "gate_opens": {
+      "do": [
+        {
+          "set": "gate_open",
+          "to": true
+        },
+        {
+          "hide": "gate"
+        },
+        {
+          "move": "gate",
+          "to": [
+            0,
+            -20,
+            0
+          ],
+          "seconds": 0
+        },
+        {
+          "start_timer": "gate_t",
+          "seconds": 10
+        }
+      ]
+    },
+    "gate_closes": {
+      "do": [
+        {
+          "set": "gate_open",
+          "to": false
+        },
+        {
+          "stop_timer": "gate_t"
+        },
+        {
+          "move": "gate",
+          "to": [
+            0,
+            0,
+            0
+          ],
+          "seconds": 0
+        },
+        {
+          "show": "gate"
+        }
+      ]
+    },
+    "hunt_board": {
+      "do": [
+        {
+          "set_pane": "hunt",
+          "data": {
+            "rows": "saved_ranking('hunt_score', 5)"
+          }
+        }
+      ]
+    },
+    "best_fill": {
+      "do": [
+        {
+          "set_pane": "best",
+          "data": {
+            "rows": "saved_ranking('dash_score', 3)"
+          }
+        },
+        {
+          "start_timer": "best_t",
+          "seconds": 10
+        }
+      ]
+    }
+  },
+  "machines": {
+    "quiz": {
+      "initial": "idle",
+      "states": {
+        "idle": {},
+        "asking": {},
+        "reveal": {}
+      }
+    }
+  },
+  "rules": [
+    {
+      "when": "emit",
+      "name": "hello_show",
+      "do": [
+        {
+          "show": "hello_board"
+        },
+        {
+          "show_pane": "hello"
+        }
+      ]
+    },
+    {
+      "when": "emit",
+      "name": "hello_hide",
+      "do": [
+        {
+          "hide": "hello_board"
+        },
+        {
+          "hide_pane": "hello"
+        }
+      ]
+    },
+    {
+      "when": "emit",
+      "name": "title_show",
+      "do": [
+        {
+          "show": "title"
+        }
+      ]
+    },
+    {
+      "when": "emit",
+      "name": "title_hide",
+      "do": [
+        {
+          "hide": "title"
+        }
+      ]
+    },
+    {
+      "when": "emit",
+      "name": "news_show",
+      "do": [
+        {
+          "show": "news_board"
+        },
+        {
+          "show_pane": "news"
+        }
+      ]
+    },
+    {
+      "when": "emit",
+      "name": "news_hide",
+      "do": [
+        {
+          "hide": "news_board"
+        },
+        {
+          "hide_pane": "news"
+        }
+      ]
+    },
+    {
+      "when": "emit",
+      "name": "lamp1_on",
+      "do": [
+        {
+          "light": "lamp1",
+          "on": true
+        },
+        {
+          "show": "lamp1_bulb"
+        }
+      ]
+    },
+    {
+      "when": "emit",
+      "name": "lamp1_off",
+      "do": [
+        {
+          "light": "lamp1",
+          "on": false
+        },
+        {
+          "hide": "lamp1_bulb"
+        }
+      ]
+    },
+    {
+      "when": "emit",
+      "name": "lamp1_show",
+      "do": [
+        {
+          "show": "lamp1_post"
+        },
+        {
+          "show": "lamp1_bulb"
+        },
+        {
+          "light": "lamp1",
+          "on": true
+        }
+      ]
+    },
+    {
+      "when": "emit",
+      "name": "lamp1_hide",
+      "do": [
+        {
+          "hide": "lamp1_post"
+        },
+        {
+          "hide": "lamp1_bulb"
+        },
+        {
+          "light": "lamp1",
+          "on": false
+        }
+      ]
+    },
+    {
+      "when": "emit",
+      "name": "cafe_on",
+      "do": [
+        {
+          "show": "cafe"
+        }
+      ]
+    },
+    {
+      "when": "emit",
+      "name": "cafe_off",
+      "do": [
+        {
+          "hide": "cafe"
+        }
+      ]
+    },
+    {
+      "when": "zone.enter",
+      "zone": "birds",
+      "do": [
+        {
+          "sound": "birds",
+          "to": "event.who"
+        }
+      ]
+    },
+    {
+      "when": "interact",
+      "target": "pip",
+      "do": [
+        {
+          "set": "pip_i",
+          "to": "random(len(pip_lines))"
+        },
+        {
+          "npc_face": "pip",
+          "who": "player.id"
+        },
+        {
+          "npc_say": "pip",
+          "text": "{{pip_lines[pip_i]}}"
+        },
+        {
+          "npc_lead": "pip",
+          "to": [
+            -12,
+            0,
+            -12
+          ],
+          "who": "player.id"
+        }
+      ]
+    },
+    {
+      "when": "npc.near",
+      "npc": "pip",
+      "do": [
+        {
+          "npc_face": "pip",
+          "who": "event.who"
+        },
+        {
+          "npc_gesture": "pip",
+          "name": "wave"
+        },
+        {
+          "npc_say": "pip",
+          "text": "Hi {{player.name}}!"
+        }
+      ]
+    },
+    {
+      "when": "room.start",
+      "do": [
+        {
+          "npc_wander": "pip",
+          "radius": 4
+        }
+      ]
+    },
+    {
+      "when": "npc.arrived",
+      "npc": "pip",
+      "do": [
+        {
+          "npc_wander": "pip",
+          "radius": 4
+        }
+      ]
+    },
+    {
+      "when": "interact",
+      "target": "bell",
+      "do": [
+        {
+          "sound": "piece_chime"
+        },
+        {
+          "toast": "Ding, {{player.name}}!",
+          "to": "player.id"
+        },
+        {
+          "emit": "gate_open"
+        },
+        {
+          "emit": "lamp1_on"
+        },
+        {
+          "emit": "rang"
+        },
+        {
+          "start_timer": "bell_t",
+          "seconds": 4
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "bell_t",
+      "do": [
+        {
+          "emit": "gate_close"
+        },
+        {
+          "emit": "lamp1_off"
+        },
+        {
+          "sound": "piece_chime"
+        }
+      ]
+    },
+    {
+      "when": "emit",
+      "name": "gate_open",
+      "if": "not gate_open",
+      "do": [
+        {
+          "call": "gate_opens"
+        }
+      ]
+    },
+    {
+      "when": "emit",
+      "name": "gate_close",
+      "if": "gate_open",
+      "do": [
+        {
+          "call": "gate_closes"
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "gate_t",
+      "do": [
+        {
+          "call": "gate_closes"
+        }
+      ]
+    },
+    {
+      "when": "zone.enter",
+      "zone": "plate",
+      "do": [
+        {
+          "add_player": "hunt_score",
+          "by": 2
+        },
+        {
+          "emit": "hello_hide"
+        },
+        {
+          "teleport": "pond",
+          "who": "player.id"
+        }
+      ]
+    },
+    {
+      "when": "zone.exit",
+      "zone": "plate",
+      "do": [
+        {
+          "emit": "hello_show"
+        }
+      ]
+    },
+    {
+      "when": "zone.enter",
+      "zone": "jump",
+      "do": [
+        {
+          "teleport": "arrive",
+          "who": "event.who"
+        }
+      ]
+    },
+    {
+      "when": "interact",
+      "target": "hunt",
+      "if": "set_model('hunt', event.index) == 'coin'",
+      "do": [
+        {
+          "set_item": "hunt",
+          "index": "event.index",
+          "model": "''"
+        },
+        {
+          "add_player": "hunt_score"
+        },
+        {
+          "sound": "piece_coin",
+          "to": "player.id"
+        },
+        {
+          "toast": "Coin! You have {{player.hunt_score}}",
+          "to": "player.id"
+        },
+        {
+          "call": "hunt_board"
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "hunt_back",
+      "do": [
+        {
+          "set_item": "hunt",
+          "index": "number(event.key)",
+          "model": "'coin'"
+        }
+      ]
+    },
+    {
+      "when": "room.start",
+      "do": [
+        {
+          "call": "hunt_board"
+        }
+      ]
+    },
+    {
+      "when": "zone.enter",
+      "zone": "dash_start",
+      "do": [
+        {
+          "set_player": "dash_next",
+          "to": 0
+        },
+        {
+          "set_player": "dash_time",
+          "to": "room.time"
+        },
+        {
+          "toast": "Go! 2 checkpoints, then the finish",
+          "to": "player.id"
+        }
+      ]
+    },
+    {
+      "when": "zone.enter",
+      "zone": "dash_cp0",
+      "if": "player.dash_next == 0",
+      "do": [
+        {
+          "set_player": "dash_next",
+          "to": 1
+        },
+        {
+          "toast": "Checkpoint 1 of 2",
+          "to": "player.id"
+        }
+      ]
+    },
+    {
+      "when": "zone.enter",
+      "zone": "dash_cp1",
+      "if": "player.dash_next == 1",
+      "do": [
+        {
+          "set_player": "dash_next",
+          "to": 2
+        },
+        {
+          "toast": "Checkpoint 2 of 2",
+          "to": "player.id"
+        }
+      ]
+    },
+    {
+      "when": "zone.enter",
+      "zone": "dash_finish",
+      "if": "player.dash_next == 2",
+      "do": [
+        {
+          "set_player": "dash_next",
+          "to": -1
+        },
+        {
+          "set_player": "dash_time",
+          "to": "round((room.time - player.dash_time) * 10) / 10"
+        },
+        {
+          "add_player": "dash_score"
+        },
+        {
+          "sound": "piece_fanfare",
+          "to": "player.id"
+        },
+        {
+          "toast": "Finished in {{player.dash_time}} s",
+          "to": "player.id"
+        },
+        {
+          "if": "player.dash_best == 0 or player.dash_time < player.dash_best",
+          "then": [
+            {
+              "set_player": "dash_best",
+              "to": "player.dash_time"
+            }
+          ]
+        },
+        {
+          "if": "dash_record == 0 or player.dash_time < dash_record",
+          "then": [
+            {
+              "set": "dash_record",
+              "to": "player.dash_time"
+            },
+            {
+              "set": "dash_holder",
+              "to": "player.name"
+            },
+            {
+              "chat": "{{player.name}} set a new record: {{dash_record}} s"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "interact",
+      "target": "field",
+      "do": [
+        {
+          "if": "set_model('field', event.index) == 'soil'",
+          "then": [
+            {
+              "if": "player.field_score >= 5",
+              "then": [
+                {
+                  "add_player": "field_score",
+                  "by": "-5"
+                },
+                {
+                  "set_item": "field",
+                  "index": "event.index",
+                  "model": "'sprout'",
+                  "label": "{{player.name}}"
+                },
+                {
+                  "start_timer": "field_grow",
+                  "key": "text(event.index)",
+                  "seconds": 90
+                }
+              ],
+              "else": [
+                {
+                  "toast": "Seeds cost 5 coins",
+                  "to": "player.id"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "if": "set_model('field', event.index) == 'sprout'",
+          "then": [
+            {
+              "toast": "Ready in {{time_text(timer.left('field_grow', text(event.index)))}}",
+              "to": "player.id"
+            }
+          ]
+        },
+        {
+          "if": "set_model('field', event.index) == 'ripe'",
+          "then": [
+            {
+              "add_player": "field_score",
+              "by": 14
+            },
+            {
+              "set_item": "field",
+              "index": "event.index",
+              "model": "'soil'",
+              "label": "''"
+            },
+            {
+              "sound": "piece_coin",
+              "to": "player.id"
+            },
+            {
+              "toast": "+14 coins",
+              "to": "player.id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "field_grow",
+      "do": [
+        {
+          "set_item": "field",
+          "index": "number(event.key)",
+          "model": "'ripe'"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "quiz",
+      "button": "start",
+      "if": "state.quiz == 'idle'",
+      "do": [
+        {
+          "set": "quiz_q",
+          "to": 0
+        },
+        {
+          "set": "quiz_on",
+          "to": true
+        },
+        {
+          "goto": "asking",
+          "machine": "quiz"
+        }
+      ]
+    },
+    {
+      "when": "state.enter",
+      "machine": "quiz",
+      "state": "asking",
+      "do": [
+        {
+          "each_player": [
+            {
+              "set_player": "quiz_answer",
+              "to": "''"
+            }
+          ]
+        },
+        {
+          "set_pane": "quiz",
+          "data": {
+            "q": "data.quiz_qs[quiz_q].q",
+            "answers": "data.quiz_qs[quiz_q].answers",
+            "correct": "''"
+          }
+        },
+        {
+          "start_timer": "quiz_ask",
+          "seconds": 8
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "quiz",
+      "button": "answer",
+      "if": "state.quiz == 'asking' and player.quiz_answer == ''",
+      "do": [
+        {
+          "set_player": "quiz_answer",
+          "to": "event.value"
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "quiz_ask",
+      "do": [
+        {
+          "goto": "reveal",
+          "machine": "quiz"
+        }
+      ]
+    },
+    {
+      "when": "state.enter",
+      "machine": "quiz",
+      "state": "reveal",
+      "do": [
+        {
+          "set_pane": "quiz",
+          "data": {
+            "q": "data.quiz_qs[quiz_q].q",
+            "answers": "data.quiz_qs[quiz_q].answers",
+            "correct": "data.quiz_qs[quiz_q].answers[data.quiz_qs[quiz_q].correct]"
+          }
+        },
+        {
+          "each_player": [
+            {
+              "add_player": "quiz_score"
+            },
+            {
+              "sound": "piece_chime",
+              "to": "player.id"
+            }
+          ],
+          "if": "player.quiz_answer == data.quiz_qs[quiz_q].answers[data.quiz_qs[quiz_q].correct]"
+        },
+        {
+          "start_timer": "quiz_next",
+          "seconds": 4
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "quiz_next",
+      "do": [
+        {
+          "if": "quiz_q + 1 < len(data.quiz_qs)",
+          "then": [
+            {
+              "add": "quiz_q"
+            },
+            {
+              "goto": "asking",
+              "machine": "quiz"
+            }
+          ],
+          "else": [
+            {
+              "set": "quiz_on",
+              "to": false
+            },
+            {
+              "goto": "idle",
+              "machine": "quiz"
+            },
+            {
+              "toast": "That's the quiz! Well played."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "room.start",
+      "do": [
+        {
+          "call": "best_fill"
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "best_t",
+      "do": [
+        {
+          "call": "best_fill"
+        }
+      ]
+    }
+  ]
+}

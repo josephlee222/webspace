@@ -1,0 +1,213 @@
+{
+  "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+      "title": "Notice board"
+    },
+    "layers": [
+      {
+        "name": "ground",
+        "file": "voxels/ground.vox",
+        "voxel": 0.5,
+        "bounds": {
+          "lo": [
+            -16.0,
+            -0.5,
+            -16.0
+          ],
+          "hi": [
+            16.0,
+            0.0,
+            16.0
+          ]
+        }
+      }
+    ],
+    "spawns": [
+      {
+        "name": "start",
+        "position": [
+          0.0,
+          0.0,
+          8.0
+        ]
+      }
+    ],
+    "logic": {
+      "things": {
+        "news_board": {
+          "nodes": [
+            "news"
+          ]
+        }
+      },
+      "panes": {
+        "news": {
+          "document": "panes/pieces/news.json",
+          "focus": 3,
+          "visible": true
+        }
+      }
+    },
+    "props": [
+      {
+        "name": "news",
+        "position": [
+          -3.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 270.0,
+        "file": "pieces/news/news.vox",
+        "voxel": 0.0625,
+        "bounds": {
+          "lo": [
+            -1.125,
+            0.0,
+            -0.125
+          ],
+          "hi": [
+            1.125,
+            2.375,
+            0.0
+          ]
+        }
+      },
+      {
+        "name": "toggle",
+        "position": [
+          -3.0,
+          0.0,
+          3.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/toggle/toggle.vox",
+        "voxel": 0.125,
+        "bounds": {
+          "lo": [
+            -0.25,
+            0.0,
+            -0.25
+          ],
+          "hi": [
+            0.25,
+            1.0,
+            0.25
+          ]
+        }
+      }
+    ],
+    "panes": [
+      {
+        "name": "news",
+        "position": [
+          -3.01,
+          1.5,
+          0.0
+        ],
+        "size": [
+          2.0,
+          1.5
+        ],
+        "yaw": 270.0
+      }
+    ],
+    "interactables": [
+      {
+        "name": "toggle",
+        "position": [
+          -3.0,
+          1.0,
+          3.0
+        ],
+        "prompt": "Press",
+        "range": 2.5,
+        "nodes": [
+          "toggle"
+        ]
+      }
+    ]
+  },
+  "files": {
+    "logic/pieces.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "timers": [
+          "toggle_t"
+        ],
+        "rules": [
+          {
+            "when": "emit",
+            "name": "news_show",
+            "do": [
+              {
+                "show": "news_board"
+              },
+              {
+                "show_pane": "news"
+              }
+            ]
+          },
+          {
+            "when": "emit",
+            "name": "news_hide",
+            "do": [
+              {
+                "hide": "news_board"
+              },
+              {
+                "hide_pane": "news"
+              }
+            ]
+          },
+          {
+            "when": "interact",
+            "target": "toggle",
+            "do": [
+              {
+                "emit": "news_hide"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "logic/rules.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "include": [
+          "pieces.json"
+        ]
+      }
+    },
+    "panes/pieces/news.json": {
+      "json": {
+        "format": "webspace-pane/1",
+        "size": [
+          2.0,
+          1.5
+        ],
+        "title": "Today",
+        "blocks": [
+          {
+            "heading": "Today"
+          },
+          {
+            "text": "The picnic starts at noon."
+          }
+        ]
+      }
+    }
+  },
+  "models": {
+    "pieces/news/news.vox": {
+      "sha256": "230469544d3d1f86dfd3d834ce4d556c872e55d8889c3fa193c3f6a6f74e789c",
+      "bytes": 5604
+    },
+    "pieces/toggle/toggle.vox": {
+      "sha256": "c98b0681efdcc2fb6a7d294c7221d496f737c9140058345ad28550472ddc8550",
+      "bytes": 1715
+    }
+  }
+}

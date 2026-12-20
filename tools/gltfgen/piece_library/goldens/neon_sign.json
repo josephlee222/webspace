@@ -1,0 +1,179 @@
+{
+  "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+      "title": "Neon sign"
+    },
+    "layers": [
+      {
+        "name": "ground",
+        "file": "voxels/ground.vox",
+        "voxel": 0.5,
+        "bounds": {
+          "lo": [
+            -16.0,
+            -0.5,
+            -16.0
+          ],
+          "hi": [
+            16.0,
+            0.0,
+            16.0
+          ]
+        }
+      }
+    ],
+    "spawns": [
+      {
+        "name": "start",
+        "position": [
+          0.0,
+          0.0,
+          8.0
+        ]
+      }
+    ],
+    "logic": {
+      "things": {
+        "neon": {
+          "nodes": [
+            "neon"
+          ],
+          "visible": true
+        }
+      },
+      "min_app": "0.4.0"
+    },
+    "props": [
+      {
+        "name": "neon",
+        "position": [
+          0.0,
+          2.0,
+          -5.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/neon/neon.vox",
+        "voxel": 0.125,
+        "bounds": {
+          "lo": [
+            -0.875,
+            0.0,
+            0.0
+          ],
+          "hi": [
+            1.0,
+            0.625,
+            0.125
+          ]
+        },
+        "materials": {
+          "glow": [
+            {
+              "index": 1,
+              "strength": 2.0,
+              "spill": 1.5,
+              "anim": "pulse"
+            }
+          ]
+        }
+      },
+      {
+        "name": "switch",
+        "position": [
+          2.0,
+          0.0,
+          -4.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/switch/switch.vox",
+        "voxel": 0.125,
+        "bounds": {
+          "lo": [
+            -0.25,
+            0.0,
+            -0.25
+          ],
+          "hi": [
+            0.25,
+            1.0,
+            0.25
+          ]
+        }
+      }
+    ],
+    "interactables": [
+      {
+        "name": "switch",
+        "position": [
+          2.0,
+          1.0,
+          -4.0
+        ],
+        "prompt": "Press",
+        "range": 2.5,
+        "nodes": [
+          "switch"
+        ]
+      }
+    ]
+  },
+  "files": {
+    "logic/pieces.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "timers": [
+          "switch_t"
+        ],
+        "rules": [
+          {
+            "when": "emit",
+            "name": "neon_on",
+            "do": [
+              {
+                "show": "neon"
+              }
+            ]
+          },
+          {
+            "when": "emit",
+            "name": "neon_off",
+            "do": [
+              {
+                "hide": "neon"
+              }
+            ]
+          },
+          {
+            "when": "interact",
+            "target": "switch",
+            "do": [
+              {
+                "emit": "neon_off"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "logic/rules.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "include": [
+          "pieces.json"
+        ]
+      }
+    }
+  },
+  "models": {
+    "pieces/neon/neon.vox": {
+      "sha256": "daf4e9f761b8f5c4f0eb2ffbb265041b2d9b1563b388ac8db6d2d2f8dc637c8c",
+      "bytes": 1392
+    },
+    "pieces/switch/switch.vox": {
+      "sha256": "c98b0681efdcc2fb6a7d294c7221d496f737c9140058345ad28550472ddc8550",
+      "bytes": 1715
+    }
+  }
+}

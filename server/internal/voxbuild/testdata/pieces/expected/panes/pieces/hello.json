@@ -1,0 +1,13 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    1.25,
+    0.75
+  ],
+  "blocks": [
+    {
+      "text": "Welcome to the park",
+      "align": "center"
+    }
+  ]
+}

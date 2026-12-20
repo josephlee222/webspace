@@ -1,0 +1,42 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "Anyone may build on the bench"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    11,
+    0,
+    -9
+   ]
+  },
+  {
+   "build": "bench",
+   "place": [
+    [
+     0,
+     0,
+     0,
+     1
+    ],
+    [
+     1,
+     0,
+     0,
+     2
+    ]
+   ],
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "canvas_count('bench')": 2
+   }
+  }
+ ]
+}

@@ -6,15 +6,21 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/josephlee222/webspace/server/internal/pieces"
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
 // Space is a loaded and built source: its document and its scene.
 type Space struct {
 	Dir   string
-	Name  string // the folder's name
-	Doc   *pyjson.Object
+	Name  string         // the folder's name
+	Doc   *pyjson.Object // the source with its pieces expanded
 	Scene *Scene
+	// Models are the pieces' generated .vox files, read instead of the
+	// folder's; Files are what the pieces add to the build (pane
+	// documents, sounds, logic/pieces.json).
+	Models map[string][]byte
+	Files  map[string][]byte
 	// AutoColliders is how many collider boxes were made from voxels.
 	AutoColliders int
 }
@@ -35,11 +41,15 @@ func FolderName(dir string) string {
 // Build loads dir/voxspace.json and fills its scene
 // (voxspace.VoxSpaceScene.build) with everything scene.glb holds.
 func Build(dir string) (*Space, error) {
-	doc, err := Load(dir)
+	src, err := Load(dir)
 	if err != nil {
 		return nil, err
 	}
-	sp := &Space{Dir: dir, Name: FolderName(dir), Doc: doc}
+	doc, exp, err := expand(dir, src)
+	if err != nil {
+		return nil, err
+	}
+	sp := &Space{Dir: dir, Name: FolderName(dir), Doc: doc, Models: exp.Models, Files: exp.Files}
 	s := NewScene(sp.Name)
 	sp.Scene = s
 	if m, ok := get(doc, "materials").(*pyjson.Object); ok {
@@ -190,7 +200,11 @@ func strOr(v any, def string) string {
 // grid reads a layer, prop or set model's .vox file (VoxSpaceScene._grid).
 func (sp *Space) grid(entry *pyjson.Object, kind string) (*Grid, error) {
 	file := get(entry, "file").(string)
-	data, err := os.ReadFile(filepath.Join(sp.Dir, filepath.FromSlash(file)))
+	data, ok := sp.Models[file]
+	var err error
+	if !ok {
+		data, err = os.ReadFile(filepath.Join(sp.Dir, filepath.FromSlash(file)))
+	}
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, errf("%s %s: %s not found", kind, get(entry, "name"), file)
 	} else if err != nil {
@@ -212,4 +226,26 @@ func (sp *Space) grid(entry *pyjson.Object, kind string) (*Grid, error) {
 // SceneGLB is scene.glb for a built space, named as the kit names it.
 func (sp *Space) SceneGLB() ([]byte, error) {
 	return sp.Scene.GLB(fmt.Sprintf("webspace voxspace %s", sp.Name))
+}
+
+// expand expands the source's pieces (internal/pieces, the kit's
+// voxspace.expand) and checks the result again, so a piece's entries meet
+// every rule the source's own entries do.
+func expand(dir string, src *pyjson.Object) (*pyjson.Object, *pieces.Expansion, error) {
+	lib, err := pieces.Default()
+	if err != nil {
+		return nil, nil, err
+	}
+	exp, err := lib.Expand(src, os.DirFS(dir))
+	if err != nil {
+		return nil, nil, errf("%s", err.Error())
+	}
+	doc, err := Check(exp.Doc)
+	if err != nil {
+		if src.Has("pieces") && pyjson.Truthy(get(src, "pieces")) {
+			return nil, nil, errf("%s (made by the pieces)", err.Error())
+		}
+		return nil, nil, err
+	}
+	return doc, exp, nil
 }

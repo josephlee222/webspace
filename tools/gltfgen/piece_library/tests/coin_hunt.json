@@ -1,0 +1,70 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "A coin counts once, then comes back after 30 s"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    6,
+    0,
+    6
+   ]
+  },
+  {
+   "expect": {
+    "set_model('hunt', 0)": "coin"
+   }
+  },
+  {
+   "interact": "hunt",
+   "who": "ada",
+   "index": 0
+  },
+  {
+   "expect": {
+    "player.hunt_score": 1
+   },
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "set_model('hunt', 0)": ""
+   }
+  },
+  {
+   "interact": "hunt",
+   "who": "ada",
+   "index": 0
+  },
+  {
+   "expect": {
+    "player.hunt_score": 1
+   },
+   "who": "ada"
+  },
+  {
+   "wait": 30.2
+  },
+  {
+   "expect": {
+    "set_model('hunt', 0)": "coin"
+   }
+  },
+  {
+   "interact": "hunt",
+   "who": "ada",
+   "index": 0
+  },
+  {
+   "expect": {
+    "player.hunt_score": 2
+   },
+   "who": "ada"
+  }
+ ]
+}

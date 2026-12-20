@@ -313,6 +313,14 @@ def cmd_blueprints(folders: list[Path], check: bool) -> None:
     run(sys.executable, ROOT / "tools" / "gltfgen" / "voxiso.py", *folders, *(["--check"] if check else []))
 
 
+def cmd_pieces(check: bool) -> None:
+    """Copies the piece library (tools/gltfgen/piece_library) into wsd
+    (server/internal/pieces/library) and writes a golden per piece, the
+    kit's expansion of its example that wsd's Go expander must equal."""
+    ensure_gltfgen_deps()
+    run(sys.executable, ROOT / "tools" / "gltfgen" / "pieces.py", *(["--check"] if check else []))
+
+
 def cmd_new_space(folder: Path, title: str, size: float, voxel: float, force: bool) -> None:
     """Writes the starter voxel space into FOLDER and builds it."""
     ensure_gltfgen_deps()
@@ -2275,6 +2283,8 @@ def main() -> None:
     bp = sub.add_parser("blueprints", help="draw isometric pictures of a space's blueprints/*.vox (blueprints/thumbs)")
     bp.add_argument("folders", nargs="+", type=Path)
     bp.add_argument("--check", action="store_true", help="fail if a picture is missing or stale")
+    pc = sub.add_parser("pieces", help="copy the piece library into wsd and write its goldens (docs/pieces.md)")
+    pc.add_argument("--check", action="store_true", help="fail if the copy or a golden is out of date")
     nsp = sub.add_parser("new-space", help="start a voxel space from the starter template (docs/voxel-spaces.md)")
     nsp.add_argument("folder", type=Path)
     nsp.add_argument("--title", default="My space")
@@ -2358,6 +2368,8 @@ def main() -> None:
             cmd_space(args.folders, args.check, args.builder)
         case "blueprints":
             cmd_blueprints(args.folders, args.check)
+        case "pieces":
+            cmd_pieces(args.check)
         case "new-space":
             cmd_new_space(args.folder, args.title, args.size, args.voxel, args.force)
         case "new-screen":

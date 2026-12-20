@@ -1,0 +1,168 @@
+{
+  "format": "webspace-piece/1",
+  "kind": "notice_board",
+  "title": "Notice board",
+  "category": "signs",
+  "summary": "A board with a title and paragraphs that opens as you walk up",
+  "answers": [
+    "show",
+    "hide"
+  ],
+  "params": [
+    {
+      "name": "title",
+      "type": "text",
+      "title": "Title",
+      "max_length": 40,
+      "default": "Notices"
+    },
+    {
+      "name": "text",
+      "type": "text",
+      "title": "Text",
+      "max_length": 600,
+      "default": "Write what visitors should know here."
+    },
+    {
+      "name": "focus",
+      "type": "number",
+      "title": "Opens within (m)",
+      "min": 0,
+      "max": 10,
+      "help": "How near visitors come before it opens; 0 opens it only on a tap",
+      "default": 3
+    }
+  ],
+  "example": {
+    "name": "news",
+    "position": [-3, 0, 0],
+    "yaw": 270,
+    "settings": {
+      "title": "Today",
+      "text": "The picnic starts at noon."
+    },
+    "with": [
+      {
+        "kind": "button",
+        "name": "toggle",
+        "position": [-3, 0, 3],
+        "settings": {
+          "press": [
+            {
+              "do": "hide",
+              "piece": "news"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "build": {
+    "props": [
+      {
+        "name": "${name}",
+        "$model": {
+          "voxel": 0.0625,
+          "colours": [
+            "#4a3a2a",
+            "#5a4632"
+          ],
+          "boxes": [
+            [
+              [-18, 10, -1],
+              [18, 38, 0],
+              1
+            ],
+            [
+              [-16, 0, -2],
+              [-14, 10, 0],
+              2
+            ],
+            [
+              [14, 0, -2],
+              [16, 10, 0],
+              2
+            ]
+          ]
+        },
+        "position": {
+          "$at": [0, 0, 0]
+        },
+        "yaw": {
+          "$yaw": 0
+        }
+      }
+    ],
+    "panes": [
+      {
+        "name": "${name}",
+        "position": {
+          "$at": [0, 1.5, 0.01]
+        },
+        "size": [2.0, 1.5],
+        "yaw": {
+          "$yaw": 0
+        }
+      }
+    ],
+    "logic": {
+      "things": {
+        "${name}_board": {
+          "nodes": [
+            "${name}"
+          ]
+        }
+      },
+      "panes": {
+        "${name}": {
+          "document": "panes/pieces/${name}.json",
+          "focus": "${focus}",
+          "visible": true
+        }
+      }
+    },
+    "files": {
+      "panes/pieces/${name}.json": {
+        "format": "webspace-pane/1",
+        "size": [2.0, 1.5],
+        "title": "${title}",
+        "blocks": [
+          {
+            "heading": "${title}"
+          },
+          {
+            "text": "${text}"
+          }
+        ]
+      }
+    },
+    "rules": {
+      "rules": [
+        {
+          "when": "emit",
+          "name": "${name}_show",
+          "do": [
+            {
+              "show": "${name}_board"
+            },
+            {
+              "show_pane": "${name}"
+            }
+          ]
+        },
+        {
+          "when": "emit",
+          "name": "${name}_hide",
+          "do": [
+            {
+              "hide": "${name}_board"
+            },
+            {
+              "hide_pane": "${name}"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

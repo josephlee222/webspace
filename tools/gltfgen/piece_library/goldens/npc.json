@@ -1,0 +1,135 @@
+{
+  "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+      "title": "NPC"
+    },
+    "layers": [
+      {
+        "name": "ground",
+        "file": "voxels/ground.vox",
+        "voxel": 0.5,
+        "bounds": {
+          "lo": [
+            -16.0,
+            -0.5,
+            -16.0
+          ],
+          "hi": [
+            16.0,
+            0.0,
+            16.0
+          ]
+        }
+      }
+    ],
+    "spawns": [
+      {
+        "name": "start",
+        "position": [
+          0.0,
+          0.0,
+          8.0
+        ]
+      }
+    ],
+    "npcs": [
+      {
+        "name": "pip",
+        "position": [
+          -4.0,
+          0.0,
+          4.0
+        ],
+        "yaw": 90.0,
+        "title": "Pip",
+        "avatar": "builtin:bo",
+        "prompt": "Talk",
+        "range": 3,
+        "notice": 4
+      }
+    ],
+    "nav": "auto"
+  },
+  "files": {
+    "logic/pieces.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "private": {
+          "pip_lines": [
+            "Hi there!",
+            "The pond is that way."
+          ],
+          "pip_i": -1
+        },
+        "rules": [
+          {
+            "when": "interact",
+            "target": "pip",
+            "do": [
+              {
+                "set": "pip_i",
+                "to": "(pip_i + 1) % len(pip_lines)"
+              },
+              {
+                "npc_face": "pip",
+                "who": "player.id"
+              },
+              {
+                "npc_say": "pip",
+                "text": "{{pip_lines[pip_i]}}"
+              },
+              {
+                "npc_lead": "pip",
+                "to": [
+                  -4,
+                  0,
+                  -6
+                ],
+                "who": "player.id"
+              }
+            ]
+          },
+          {
+            "when": "npc.near",
+            "npc": "pip",
+            "do": [
+              {
+                "npc_face": "pip",
+                "who": "event.who"
+              },
+              {
+                "npc_gesture": "pip",
+                "name": "wave"
+              },
+              {
+                "npc_say": "pip",
+                "text": "Hi {{player.name}}!"
+              }
+            ]
+          },
+          {
+            "when": "npc.arrived",
+            "npc": "pip",
+            "do": [
+              {
+                "npc_say": "pip",
+                "text": "Here we are!"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "logic/rules.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "include": [
+          "pieces.json"
+        ]
+      }
+    }
+  },
+  "models": {}
+}

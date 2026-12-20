@@ -1,0 +1,256 @@
+{
+  "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+      "title": "Field of plots"
+    },
+    "layers": [
+      {
+        "name": "ground",
+        "file": "voxels/ground.vox",
+        "voxel": 0.5,
+        "bounds": {
+          "lo": [
+            -16.0,
+            -0.5,
+            -16.0
+          ],
+          "hi": [
+            16.0,
+            0.0,
+            16.0
+          ]
+        }
+      }
+    ],
+    "spawns": [
+      {
+        "name": "start",
+        "position": [
+          0.0,
+          0.0,
+          8.0
+        ]
+      }
+    ],
+    "logic": {
+      "hud": [
+        {
+          "icon": "coins",
+          "label": "coins",
+          "value": "me.field_score"
+        }
+      ],
+      "sounds": {
+        "piece_coin": {
+          "file": "sounds/pieces/coin.wav",
+          "volume": 0.8
+        }
+      },
+      "min_app": "0.3.0"
+    },
+    "sets": [
+      {
+        "name": "field",
+        "models": [
+          {
+            "name": "soil",
+            "file": "pieces/field/soil.vox",
+            "voxel": 0.125,
+            "bounds": {
+              "lo": [
+                -0.625,
+                0.0,
+                -0.625
+              ],
+              "hi": [
+                0.625,
+                0.125,
+                0.625
+              ]
+            }
+          },
+          {
+            "name": "sprout",
+            "file": "pieces/field/sprout.vox",
+            "voxel": 0.125,
+            "bounds": {
+              "lo": [
+                -0.625,
+                0.0,
+                -0.625
+              ],
+              "hi": [
+                0.625,
+                0.5,
+                0.625
+              ]
+            }
+          },
+          {
+            "name": "ripe",
+            "file": "pieces/field/ripe.vox",
+            "voxel": 0.125,
+            "bounds": {
+              "lo": [
+                -0.625,
+                0.0,
+                -0.625
+              ],
+              "hi": [
+                0.625,
+                0.625,
+                0.625
+              ]
+            }
+          }
+        ],
+        "grid": {
+          "at": [
+            -10.0,
+            0.0,
+            -10.0
+          ],
+          "columns": 3,
+          "rows": 2,
+          "step": [
+            1.5,
+            1.5
+          ]
+        },
+        "initial": "soil",
+        "prompts": {
+          "soil": "Plant",
+          "sprout": "Look",
+          "ripe": "Harvest"
+        },
+        "range": 2
+      }
+    ]
+  },
+  "files": {
+    "logic/pieces.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "player_vars": {
+          "field_score": 10
+        },
+        "timers": [
+          "field_grow"
+        ],
+        "saved": [
+          "field_score"
+        ],
+        "rules": [
+          {
+            "when": "interact",
+            "target": "field",
+            "do": [
+              {
+                "if": "set_model('field', event.index) == 'soil'",
+                "then": [
+                  {
+                    "if": "player.field_score >= 1",
+                    "then": [
+                      {
+                        "add_player": "field_score",
+                        "by": "-1"
+                      },
+                      {
+                        "set_item": "field",
+                        "index": "event.index",
+                        "model": "'sprout'",
+                        "label": "{{player.name}}"
+                      },
+                      {
+                        "start_timer": "field_grow",
+                        "key": "text(event.index)",
+                        "seconds": 20
+                      }
+                    ],
+                    "else": [
+                      {
+                        "toast": "Seeds cost 1 coins",
+                        "to": "player.id"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "if": "set_model('field', event.index) == 'sprout'",
+                "then": [
+                  {
+                    "toast": "Ready in {{time_text(timer.left('field_grow', text(event.index)))}}",
+                    "to": "player.id"
+                  }
+                ]
+              },
+              {
+                "if": "set_model('field', event.index) == 'ripe'",
+                "then": [
+                  {
+                    "add_player": "field_score",
+                    "by": 3
+                  },
+                  {
+                    "set_item": "field",
+                    "index": "event.index",
+                    "model": "'soil'",
+                    "label": "''"
+                  },
+                  {
+                    "sound": "piece_coin",
+                    "to": "player.id"
+                  },
+                  {
+                    "toast": "+3 coins",
+                    "to": "player.id"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "when": "timer.done",
+            "timer": "field_grow",
+            "do": [
+              {
+                "set_item": "field",
+                "index": "number(event.key)",
+                "model": "'ripe'"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "logic/rules.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "include": [
+          "pieces.json"
+        ]
+      }
+    },
+    "sounds/pieces/coin.wav": {
+      "sha256": "0113977f9465358ba117f7eef809ebfe4da69aefb412ead1eed37e1f74c0fb4b",
+      "bytes": 19888
+    }
+  },
+  "models": {
+    "pieces/field/ripe.vox": {
+      "sha256": "6cbd6fc95a1e10cb04e9cb8c2d525c5631d758e4e33a761204b0e37948a9175d",
+      "bytes": 2067
+    },
+    "pieces/field/soil.vox": {
+      "sha256": "55e244ac35f99df2aea612f35d1050133b2ce03c39d856873b205e7f9d1cbf80",
+      "bytes": 1651
+    },
+    "pieces/field/sprout.vox": {
+      "sha256": "a9a6d19d9f394433e50808f840f148bd5fa01d5e41f30fba0402cb6e85434af2",
+      "bytes": 1699
+    }
+  }
+}

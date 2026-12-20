@@ -163,6 +163,9 @@ func Load(fsys fs.FS, publicPath string) (*Program, []string) {
 	} else if !isNotExist(err) {
 		ps.addf("%s: %v", rulesPath, err)
 	}
+	if rules != nil && len(ps.list) == 0 {
+		rules = includeRules(fsys, rules, ps)
+	}
 	if len(ps.list) > 0 {
 		return nil, ps.list
 	}

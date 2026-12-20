@@ -1,0 +1,178 @@
+{
+  "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+      "title": "Block letters"
+    },
+    "layers": [
+      {
+        "name": "ground",
+        "file": "voxels/ground.vox",
+        "voxel": 0.5,
+        "bounds": {
+          "lo": [
+            -16.0,
+            -0.5,
+            -16.0
+          ],
+          "hi": [
+            16.0,
+            0.0,
+            16.0
+          ]
+        }
+      }
+    ],
+    "spawns": [
+      {
+        "name": "start",
+        "position": [
+          0.0,
+          0.0,
+          8.0
+        ]
+      }
+    ],
+    "logic": {
+      "things": {
+        "title": {
+          "nodes": [
+            "title"
+          ]
+        }
+      }
+    },
+    "props": [
+      {
+        "name": "title",
+        "position": [
+          0.0,
+          0.0,
+          -4.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/title/title.vox",
+        "voxel": 0.25,
+        "bounds": {
+          "lo": [
+            -3.0,
+            0.0,
+            0.0
+          ],
+          "hi": [
+            3.0,
+            1.25,
+            0.25
+          ]
+        }
+      },
+      {
+        "name": "plate",
+        "position": [
+          0.0,
+          0.0,
+          2.0
+        ],
+        "yaw": 0.0,
+        "file": "pieces/plate/plate.vox",
+        "voxel": 0.125,
+        "bounds": {
+          "lo": [
+            -1.0,
+            0.0,
+            -1.0
+          ],
+          "hi": [
+            1.0,
+            0.25,
+            1.0
+          ]
+        }
+      }
+    ],
+    "zones": [
+      {
+        "name": "plate",
+        "box": {
+          "lo": [
+            -1.0,
+            0.0,
+            1.0
+          ],
+          "hi": [
+            1.0,
+            2.0,
+            3.0
+          ]
+        }
+      }
+    ]
+  },
+  "files": {
+    "logic/pieces.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "timers": [
+          "plate_t"
+        ],
+        "rules": [
+          {
+            "when": "emit",
+            "name": "title_show",
+            "do": [
+              {
+                "show": "title"
+              }
+            ]
+          },
+          {
+            "when": "emit",
+            "name": "title_hide",
+            "do": [
+              {
+                "hide": "title"
+              }
+            ]
+          },
+          {
+            "when": "zone.enter",
+            "zone": "plate",
+            "do": [
+              {
+                "emit": "title_hide"
+              }
+            ]
+          },
+          {
+            "when": "zone.exit",
+            "zone": "plate",
+            "do": [
+              {
+                "emit": "title_show"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "logic/rules.json": {
+      "json": {
+        "format": "webspace-rules/1",
+        "include": [
+          "pieces.json"
+        ]
+      }
+    }
+  },
+  "models": {
+    "pieces/plate/plate.vox": {
+      "sha256": "ca36482eefe46bb76791a92cb018b3ee4446e3e78dd920f27c78ba667be76551",
+      "bytes": 3059
+    },
+    "pieces/title/title.vox": {
+      "sha256": "de9ba6d162341ae87714d67808210c34aba05029924b24343f53d4e2e07bf1c6",
+      "bytes": 1460
+    }
+  }
+}

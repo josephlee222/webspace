@@ -1,0 +1,60 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    2.5,
+    1.875
+  ],
+  "title": "Park quiz",
+  "blocks": [
+    {
+      "row": [
+        {
+          "icon": "star",
+          "size": 32
+        },
+        {
+          "heading": "Park quiz"
+        }
+      ],
+      "valign": "center",
+      "gap": "md"
+    },
+    {
+      "column": [
+        {
+          "text": "1 questions, 8 seconds each. Points for each right answer."
+        },
+        {
+          "button": "Start",
+          "name": "start"
+        }
+      ],
+      "if": "!vars.quiz_on"
+    },
+    {
+      "column": [
+        {
+          "row": [
+            {
+              "text": "**{{data.q}}**"
+            },
+            {
+              "countdown": "quiz_ask",
+              "seconds": 8
+            }
+          ]
+        },
+        {
+          "choices": "data.answers",
+          "name": "answer",
+          "selected": "me.quiz_answer",
+          "correct": "data.correct"
+        },
+        {
+          "text": "Your points: {{me.quiz_score}}"
+        }
+      ],
+      "if": "vars.quiz_on"
+    }
+  ]
+}

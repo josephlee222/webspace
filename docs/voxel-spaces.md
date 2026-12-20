@@ -150,6 +150,16 @@ The build is deterministic: the same source gives the same `scene.glb` on every 
 - `navgen.py`: NPC walking graphs made from the colliders (`"nav": "auto"`).
 - `voxspace.py`: sources: `load`, `save`, `build`, `export_scene`, `new_space`, `.vox` world files, `auto_boxes`.
 
+## Building with wsd
+
+wsd has its own copy of the build, in Go (`server/internal/voxbuild`, 0.4.0), so a server can build a source without Python: the creator kit uploads sources and wsd builds them. It writes the same `scene.glb` as the kit, byte for byte, and checks a source with the same messages. What it reads and writes today: layers (with neon spill, animations and holograms), props, authored and glow lights, colliders (by hand and from voxels), edge walls, spawns, portals and panes. The rest of a build (`logic.json`, set models, NPC walking graphs, `space.json`) and the `wsd build` command follow in the next bundle.
+
+Both copies must stay equal, so a change to the kit's build (`voxmesh.py`, `spacegen.py`'s writer, `neon.py`, `lights.py`, `voxspace.py`) changes `voxbuild` in the same pull request:
+
+- `python tools/build.py parity` builds every sample with the kit and with wsd and compares the bytes (CI runs it on x64 and arm64). It also refuses fused multiply-adds in the Go code: in Go, a product that is then added must be rounded first (`float64(a*b) + c`), as Python does, or arm64 rounds once where Python rounds twice.
+- `python3 tools/gltfgen/parity_fixtures.py` rewrites the small fixtures the Go tests read (Python's float and JSON formatting, its colour table and check messages, and two tricky sources with the kit's builds); `build.py test py` fails when they are stale.
+- Numbers keep Python's kinds: a whole number in `voxspace.json` stays whole in the file the kit writes (`server/internal/pyjson`).
+
 ## See also
 
 - [samples/README.md](../samples/README.md): the sample spaces, and their generators' docstrings for examples

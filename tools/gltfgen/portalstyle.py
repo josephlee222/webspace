@@ -55,7 +55,7 @@ def check(style) -> list[str]:
             elif max(abs(x) for x in v) > MAX_SCROLL:
                 out.append(f"scroll must stay within ±{MAX_SCROLL:g} repeats a second")
         elif key == "color":
-            if not isinstance(v, str) or not _COLOR.match(v):
+            if not isinstance(v, str) or not _COLOR.fullmatch(v):
                 out.append(f"color {v!r} must look like #8fb6ff")
         elif key == "label":
             if not isinstance(v, str):

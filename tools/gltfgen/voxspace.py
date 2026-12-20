@@ -438,7 +438,7 @@ def _num(value, where: str, positive: bool = False) -> float:
 
 
 def _name(value, where: str) -> str:
-    if not isinstance(value, str) or not _NAME.match(value):
+    if not isinstance(value, str) or not _NAME.fullmatch(value):
         raise VoxSpaceError(f"{where} must be 1-64 letters, digits, _ . + or -")
     return value
 
@@ -646,7 +646,7 @@ def _check_grid_entry(entry, w: str, seen: set, version: int, folder: str) -> No
 
 
 def _logic_name(value, where: str) -> str:
-    if not isinstance(value, str) or not _LOGIC_NAME.match(value):
+    if not isinstance(value, str) or not _LOGIC_NAME.fullmatch(value):
         raise VoxSpaceError(f"{where} must be letters, digits and _, starting with a letter or _, at most 32 long")
     return value
 
@@ -739,7 +739,7 @@ def _check_logic(doc: dict, version: int, layer_names: set) -> None:
     for name, colours in palettes.items():
         _logic_name(name, f"logic.palettes name {name!r}")
         _check_colours(colours, f"logic.palettes.{name}")
-    if "min_app" in logic and not re.match(r"^\d{1,3}\.\d{1,3}\.\d{1,3}$", _str(logic["min_app"], "logic.min_app")):
+    if "min_app" in logic and not re.fullmatch(r"[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}", _str(logic["min_app"], "logic.min_app")):
         raise VoxSpaceError("logic.min_app must be a version such as 0.3.0")
     for k, v in logic.items():
         if k in LOGIC_VALUES:
@@ -752,7 +752,7 @@ def _check_logic(doc: dict, version: int, layer_names: set) -> None:
 
 def _check_colours(colours, where: str) -> None:
     if not isinstance(colours, list) or not 1 <= len(colours) <= MAX_PALETTE or not all(
-            isinstance(c, str) and _COLOUR.match(c) for c in colours):
+            isinstance(c, str) and _COLOUR.fullmatch(c) for c in colours):
         raise VoxSpaceError(f"{where} lists 1 to {MAX_PALETTE} colours as \"#rrggbb\"")
 
 
@@ -798,7 +798,7 @@ def _check_canvases(doc: dict, version: int) -> None:
                 raise VoxSpaceError(f"{w}.palette {pal!r} is not in logic.palettes")
         else:
             _check_colours(pal, f"{w}.palette")
-        if "initial" in c and not _VOX_FILE.match(_str(c["initial"], f"{w}.initial")):
+        if "initial" in c and not _VOX_FILE.fullmatch(_str(c["initial"], f"{w}.initial")):
             raise VoxSpaceError(f"{w}.initial is a .vox file in the space folder (\"canvases/bench.vox\")")
         if c.get("builders", "nobody") not in CANVAS_BUILDERS:
             raise VoxSpaceError(f"{w}.builders is \"nobody\" or \"everyone\" (rules change it: canvas_allow)")
@@ -843,9 +843,9 @@ def _check_npcs(doc: dict, version: int) -> None:
             raise VoxSpaceError(f"{w}.title is at most 32 characters")
         if "avatar" in n and "model" in n:
             raise VoxSpaceError(f"{w}: give avatar (a person) or model (a creature), not both")
-        if "avatar" in n and not (_AVATAR.match(_str(n["avatar"], f"{w}.avatar")) or _FILE.match(n["avatar"])):
+        if "avatar" in n and not (_AVATAR.fullmatch(_str(n["avatar"], f"{w}.avatar")) or _FILE.fullmatch(n["avatar"])):
             raise VoxSpaceError(f"{w}.avatar must be builtin:<id>, or a .vrm or .glb file in the space")
-        if "model" in n and not (_FILE.match(_str(n["model"], f"{w}.model")) and n["model"].endswith(".glb")):
+        if "model" in n and not (_FILE.fullmatch(_str(n["model"], f"{w}.model")) and n["model"].endswith(".glb")):
             raise VoxSpaceError(f"{w}.model must be a .glb file in the space")
         for k, top in (("speed", 6), ("range", 10), ("notice", 20)):
             if k in n and not 0 < _num(n[k], f"{w}.{k}") <= top:

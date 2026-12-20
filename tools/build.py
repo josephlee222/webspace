@@ -239,6 +239,49 @@ def cmd_space(folders: list[Path], check: bool) -> None:
         run(sys.executable, VOXSPACE, "build", folder, *(["--check"] if check else []))
 
 
+# Sample spaces the parity check builds both ways: starter is a voxel
+# source; the others are generators, saved as sources (--export-voxspace).
+PARITY_SPACES = ["starter", "plaza", "gallery", "farm", "quiz", "debug", "yard"]
+# Fused multiply-add instructions (arm64, ppc64, s390x, riscv64): one in
+# wsd's builder rounds once where Python rounds twice.
+FUSED_OPS = re.compile(r"\b(FMADD[DS]|FMSUB[DS]|FNMADD[DS]|FNMSUB[DS]|FMADD|FMSUB|FNMADD|FNMSUB)\b")
+
+
+def cmd_parity(names: list[str], out: Path) -> None:
+    """wsd's voxel space builder (server/internal/voxbuild, 0.4.0 M22)
+    against the kit: each sample as a voxel source, built by the kit and
+    then by wsd (go test TestParity), must give the same scene.glb bytes.
+    Also refuses fused multiply-adds in the builder's code for chips that
+    have them (they would round differently from Python)."""
+    ensure_gltfgen_deps()
+    need("go")
+    out = out.resolve()
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    dirs = []
+    for name in names:
+        src, dest = ROOT / "samples" / name, out / name
+        if (src / "voxspace.json").exists():
+            shutil.copytree(src, dest, ignore=shutil.ignore_patterns("scene.glb", "__pycache__"))
+        else:  # --check: the committed space.json is left alone
+            run(sys.executable, src / "generate.py", "--check", "--export-voxspace", dest)
+        run(sys.executable, VOXSPACE, "build", dest)
+        dirs.append(dest)
+    run("go", "test", "./internal/voxbuild", "./internal/pyjson", "-run", "TestParity|Like|Fixtures", "-count=1",
+        "-v", cwd=ROOT / "server", env={"VOXBUILD_PARITY": os.pathsep.join(str(d) for d in dirs)})
+    for arch in ("arm64", "ppc64le", "s390x", "riscv64"):
+        asm = subprocess.run(["go", "build", "-gcflags=-S", "./internal/voxbuild", "./internal/pyjson"],
+                             cwd=ROOT / "server", env={**os.environ, "GOARCH": arch, "GOOS": "linux"},
+                             capture_output=True, text=True)
+        if asm.returncode != 0:
+            sys.exit(f"parity: go build for {arch} failed:\n{asm.stderr[-2000:]}")
+        fused = [line.strip() for line in asm.stderr.splitlines() if FUSED_OPS.search(line)]
+        if fused:
+            sys.exit(f"parity: fused multiply-adds in the builder on {arch} (round each product first: "
+                     f"float64(a*b) + c):\n" + "\n".join(fused[:20]))
+    print(f"parity: {len(dirs)} spaces byte-equal, no fused multiply-adds")
+
+
 def cmd_blueprints(folders: list[Path], check: bool) -> None:
     """Draws blueprints/thumbs/<name>.png for every blueprints/*.vox of
     space folders (isometric pictures for panes and the admin page;
@@ -2187,6 +2230,9 @@ def main() -> None:
     sp = sub.add_parser("space", help="build voxel space sources (voxspace.json + .vox) into scene.glb + space.json")
     sp.add_argument("folders", nargs="+", type=Path)
     sp.add_argument("--check", action="store_true", help="fail if a committed space.json is stale")
+    pa = sub.add_parser("parity", help="wsd's Go voxel builder against the kit: the samples' scene.glb byte for byte")
+    pa.add_argument("spaces", nargs="*", default=PARITY_SPACES, help=f"samples (default {' '.join(PARITY_SPACES)})")
+    pa.add_argument("--out", type=Path, default=BUILD / "parity", help="where the sources and builds go")
     bp = sub.add_parser("blueprints", help="draw isometric pictures of a space's blueprints/*.vox (blueprints/thumbs)")
     bp.add_argument("folders", nargs="+", type=Path)
     bp.add_argument("--check", action="store_true", help="fail if a picture is missing or stale")
@@ -2267,6 +2313,8 @@ def main() -> None:
             cmd_lint()
         case "strings":
             cmd_strings(args.update)
+        case "parity":
+            cmd_parity(args.spaces, args.out)
         case "space":
             cmd_space(args.folders, args.check)
         case "blueprints":

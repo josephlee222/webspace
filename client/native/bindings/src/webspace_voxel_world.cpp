@@ -130,6 +130,9 @@ void WebspaceVoxelWorld::_bind_methods() {
     using C = WebspaceVoxelWorld;
     godot::ClassDB::bind_static_method("WebspaceVoxelWorld", D_METHOD("parse_source", "text"), &C::parse_source);
     godot::ClassDB::bind_static_method("WebspaceVoxelWorld", D_METHOD("dump_source", "doc"), &C::dump_source);
+    godot::ClassDB::bind_static_method("WebspaceVoxelWorld", D_METHOD("read_stamp", "vox"), &C::read_stamp);
+    godot::ClassDB::bind_static_method("WebspaceVoxelWorld", D_METHOD("fit_stamp", "stamp", "up", "down", "map"),
+                                       &C::fit_stamp);
     godot::ClassDB::bind_method(D_METHOD("add_layer", "entry", "vox"), &C::add_layer);
     godot::ClassDB::bind_method(D_METHOD("set_layer_entry", "layer", "entry"), &C::set_layer_entry);
     godot::ClassDB::bind_method(D_METHOD("remove_layer", "layer"), &C::remove_layer);
@@ -187,6 +190,62 @@ Variant WebspaceVoxelWorld::parse_source(const String& text) {
 
 String WebspaceVoxelWorld::dump_source(const Variant& doc) {
     return to_godot(core::dump_voxspace(to_json(doc, 0)));
+}
+
+// --- stamps -------------------------------------------------------------------
+
+namespace {
+
+bool stamp_of(const Dictionary& d, core::VoxStamp& s) {
+    const Vector3i size = d.get("size", Vector3i());
+    const PackedByteArray cells = d.get("cells", PackedByteArray());
+    if (size.x <= 0 || size.y <= 0 || size.z <= 0 || int64_t(size.x) * size.y * size.z != cells.size()) return false;
+    s.size = {size.x, size.y, size.z};
+    s.cells.assign(cells.ptr(), cells.ptr() + cells.size());
+    return true;
+}
+
+Dictionary stamp_dict(const core::VoxStamp& s) {
+    Dictionary d;
+    if (s.empty()) return d;
+    PackedByteArray cells;
+    cells.resize(static_cast<int64_t>(s.cells.size()));
+    std::copy(s.cells.begin(), s.cells.end(), cells.ptrw());
+    d["size"] = Vector3i(s.size[0], s.size[1], s.size[2]);
+    d["cells"] = cells;
+    return d;
+}
+
+}  // namespace
+
+Dictionary WebspaceVoxelWorld::read_stamp(const PackedByteArray& vox) {
+    core::VoxWorld file;
+    core::VoxStamp s;
+    if (!core::read_vox(std::span<const uint8_t>(vox.ptr(), size_t(vox.size())), file) ||
+        !core::stamp_from_vox(file, s)) {
+        return {};
+    }
+    Dictionary d = stamp_dict(s);
+    godot::PackedColorArray palette;
+    for (int i = 0; i < 255; ++i) {
+        const auto& p = file.palette[size_t(i)];
+        palette.push_back(godot::Color::from_rgba8(p[0], p[1], p[2], 255));
+    }
+    d["palette"] = palette;
+    return d;
+}
+
+Dictionary WebspaceVoxelWorld::fit_stamp(const Dictionary& stamp, int64_t up, int64_t down,
+                                         const PackedByteArray& map) {
+    core::VoxStamp s;
+    if (!stamp_of(stamp, s) || up < 1 || down < 1 || up > 16 || down > 16) return {};
+    core::VoxStamp out = core::scale_stamp(s, int(up), int(down));
+    if (map.size() == 256) {
+        std::array<uint8_t, 256> m{};
+        std::copy(map.ptr(), map.ptr() + 256, m.begin());
+        core::map_stamp(out, m);
+    }
+    return stamp_dict(out);
 }
 
 // --- layers -------------------------------------------------------------------
@@ -328,7 +387,8 @@ Dictionary WebspaceVoxelWorld::layer_extent(int64_t layer) const {
     core::Cell lo{}, hi{};
     if (!valid(layer) || !world_.layers[size_t(layer)].extent(lo, hi)) return d;
     d["lo"] = Vector3i(lo[0], lo[1], lo[2]);
-    d["hi"] = Vector3i(hi[0], hi[1], hi[2]);
+    // Inclusive, like every other cell box here (core's extent is [lo, hi)).
+    d["hi"] = Vector3i(hi[0] - 1, hi[1] - 1, hi[2] - 1);
     return d;
 }
 
@@ -383,26 +443,13 @@ Dictionary WebspaceVoxelWorld::copy(int64_t layer, const Vector3i& a, const Vect
         std::lock_guard lock(mu_);
         s = world_.copy(int(layer), cell_of(a), cell_of(b));
     }
-    Dictionary d;
-    if (s.empty()) return d;
-    PackedByteArray cells;
-    cells.resize(static_cast<int64_t>(s.cells.size()));
-    std::copy(s.cells.begin(), s.cells.end(), cells.ptrw());
-    d["size"] = Vector3i(s.size[0], s.size[1], s.size[2]);
-    d["cells"] = cells;
-    return d;
+    return stamp_dict(s);
 }
 
 int64_t WebspaceVoxelWorld::paste(int64_t layer, const Dictionary& stamp, const Vector3i& at, int64_t turns, bool flip,
                                   int64_t mode) {
-    const Vector3i size = stamp.get("size", Vector3i());
-    const PackedByteArray cells = stamp.get("cells", PackedByteArray());
     core::VoxStamp s;
-    s.size = {size.x, size.y, size.z};
-    if (size.x <= 0 || size.y <= 0 || size.z <= 0 || int64_t(size.x) * size.y * size.z != cells.size()) {
-        return -1;
-    }
-    s.cells.assign(cells.ptr(), cells.ptr() + cells.size());
+    if (!stamp_of(stamp, s)) return -1;
     const core::VoxStamp turned = core::turn_stamp(s, int(turns), flip);
     std::lock_guard lock(mu_);
     return world_.paste(int(layer), turned, cell_of(at), mode_of(mode));

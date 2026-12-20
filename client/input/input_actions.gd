@@ -64,6 +64,11 @@ const CREATE_PLANE_DOWN := &"create_plane_down"
 const CREATE_FRAME := &"create_frame"
 const CREATE_COLOUR_NEXT := &"create_colour_next"
 const CREATE_COLOUR_PREV := &"create_colour_prev"
+## Select, Pieces and Stamps (0.4.0 M23-C).
+const CREATE_COPY := &"create_copy"
+const CREATE_PASTE := &"create_paste"
+const CREATE_DELETE := &"create_delete"
+const CREATE_TURN := &"create_turn"
 
 ## Analog dead zone for sticks (fraction of full deflection).
 const DEADZONE := 0.2
@@ -151,6 +156,10 @@ static func defaults() -> Dictionary:
 		CREATE_FRAME: [_key(KEY_F)],
 		CREATE_COLOUR_NEXT: [_key(KEY_BRACKETRIGHT), _pad_button(JOY_BUTTON_DPAD_RIGHT)],
 		CREATE_COLOUR_PREV: [_key(KEY_BRACKETLEFT), _pad_button(JOY_BUTTON_DPAD_LEFT)],
+		CREATE_COPY: [_key(KEY_C, true)],
+		CREATE_PASTE: [_key(KEY_V, true)],
+		CREATE_DELETE: [_key(KEY_DELETE), _key(KEY_BACKSPACE)],
+		CREATE_TURN: [_key(KEY_R)],
 	}
 
 

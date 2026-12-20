@@ -1,11 +1,13 @@
 class_name CreatorScreen
 extends Screen
-## The space editor (0.4.0 M23-B, docs/creating.md, mockups "Main" and
+## The space editor (0.4.0 M23-B/C, docs/creating.md, mockups "Main" and
 ## "PhoneEditor"): the top bar (CreatorTopBar), the tool rail on the left
-## (CreatorRail), the tool's options over the world (CreatorToolBar), the
+## (CreatorRail), the tool's options over the world (CreatorToolBar for
+## blocks and paint, CreatorActionBar for select, pieces and stamps), the
 ## grid height on the right, the colours along the bottom (PaletteBar) and
-## the inspector (CreatorInspector): docked on the right on desktop, in a
-## sheet on a phone. The rest of the screen is the world, drawn by
+## the inspector (CreatorInspector, or CreatorPieceInspector while a piece
+## is selected): docked on the right on desktop, in a sheet on a phone.
+## The Pieces and Stamps sheets and the dialogs are CreatorDialogs'. The rest of the screen is the world, drawn by
 ## AppCreator's CreatorStage behind this view.
 ##
 ## Pointer: BuildGestures sorts touches and the left button into tap, turn,
@@ -18,10 +20,6 @@ extends Screen
 const MARGIN_DP := 12.0
 const GAP_DP := 8.0
 const PANEL_DP := 320.0
-const SWATCH_DP := 34.0
-const SHOWN_PHONE := 9
-const SHOWN_DESK := 16
-const SHOWN_MIN := 5
 const SLOP_DP := 10.0
 const PLANE_BUTTON_DP := 40.0
 ## The right stick turns this many dp-pixels a second.
@@ -30,9 +28,12 @@ const STICK_TURN_DP := 360.0
 var top_bar: CreatorTopBar
 var rail: CreatorRail
 var tool_bar: CreatorToolBar
+var action_bar: CreatorActionBar
 var palette: PaletteBar
 var panel: PanelContainer
 var inspector: CreatorInspector
+var piece_inspector: CreatorPieceInspector
+var inspectors: VBoxContainer
 var inspector_sheet: Sheet
 var problems: CreatorProblems
 var plane_box: PanelContainer
@@ -46,7 +47,8 @@ var dialogs: CreatorDialogs
 var pointer: CreatorPointer
 var _compact := false
 var _panel_open := true
-var _fitted := []  # what the palette was last fitted to: [width, compact, colours]
+var _fitted := []  # what the palette was last fitted to (CreatorLayout.fit_palette)
+var _piece := ""
 
 
 func make_model() -> ScreenModel:
@@ -68,18 +70,27 @@ func build() -> void:
 	rail = CreatorRail.new()
 	rail.tool_picked.connect(m.set_tool)
 	rail.layers_pressed.connect(_toggle_inspector)
+	rail.pieces_pressed.connect(func() -> void: dialogs.tool_sheet(CreatorModel.Tool.PIECES, _compact))
+	rail.stamps_pressed.connect(func() -> void: dialogs.tool_sheet(CreatorModel.Tool.STAMPS, _compact))
 	tool_bar = CreatorToolBar.new()
 	tool_bar.shape_picked.connect(m.set_shape)
 	tool_bar.paint_picked.connect(m.set_paint)
 	tool_bar.erase_pressed.connect(m.toggle_erase)
 	tool_bar.mirror_pressed.connect(m.cycle_mirror)
 	tool_bar.pick_pressed.connect(m.toggle_picking)
-	palette = B.named(PaletteBar.make(SHOWN_DESK, SWATCH_DP, true), "Palette") as PaletteBar
+	action_bar = CreatorActionBar.new(m)
+	action_bar.add_piece_pressed.connect(func() -> void: dialogs.open_pieces(_compact))
+	action_bar.choose_stamp_pressed.connect(func() -> void: dialogs.open_stamps(_compact))
+	action_bar.save_stamp_pressed.connect(dialogs.save_stamp)
+	action_bar.settings_pressed.connect(_open_inspector)
+	palette = B.named(PaletteBar.make(CreatorLayout.SHOWN_DESK, CreatorLayout.SWATCH_DP, true), "Palette") as PaletteBar
 	palette.picked.connect(m.set_colour)  # PaletteBar indexes are 1-based, like colours
 	palette.more_pressed.connect(_open_inspector)
 	_build_inspector(m)
 	_build_overlays(m)
-	B.add(self, [panel, rail, top_bar, tool_bar, plane_box, hint, box_pill, palette, status, inspector_sheet, problems])
+	B.add(self, [panel, rail, top_bar, tool_bar, action_bar, plane_box, hint, box_pill, palette, status, inspector_sheet,
+		problems])
+	B.add(self, dialogs.sheets())
 	gestures.tapped.connect(m.tap)
 	gestures.turned.connect(m.turn)
 	gestures.zoomed.connect(func(steps: float) -> void: m.zoom(steps, pointer.last))
@@ -106,7 +117,10 @@ func _build_inspector(m: CreatorModel) -> void:
 	inspector.colour_edited.connect(func(c: Color) -> void: m.edit_colour(m.colour(), c))
 	inspector.add_layer_pressed.connect(dialogs.add_layer)
 	inspector.delete_layer_pressed.connect(dialogs.delete_layer)
-	panel = B.named(B.card(B.scroll(B.inset(inspector, &"lg")), &"Page"), "Panel") as PanelContainer
+	piece_inspector = CreatorPieceInspector.new(m)
+	piece_inspector.rename_pressed.connect(dialogs.rename_piece)
+	inspectors = B.named(B.vbox(&"", [inspector, piece_inspector]), "Inspectors") as VBoxContainer
+	panel = B.named(B.card(B.scroll(B.inset(inspectors, &"lg")), &"Page"), "Panel") as PanelContainer
 	inspector_sheet = Sheet.new()
 	inspector_sheet.name = "InspectorSheet"
 	inspector_sheet.title = tr("Layer and colour")
@@ -149,7 +163,7 @@ func enter(args: Dictionary) -> void:
 
 func leave() -> void:
 	gestures.cancel()
-	for s: Sheet in [inspector_sheet, problems]:
+	for s: Sheet in [inspector_sheet, problems] + dialogs.sheets():
 		if s.is_open():
 			s.close()
 	(model as CreatorModel).close()
@@ -169,10 +183,15 @@ func refresh() -> void:
 	top_bar.show_state(m)
 	rail.show_state(m, _inspector_showing())
 	tool_bar.show_state(m)
+	action_bar.show_state(m)
+	_show_piece(m)
 	palette.set_colours(m.palette())
 	palette.set_selected(m.colour())
 	if _inspector_showing():
-		inspector.show_state(m)
+		if piece_inspector.visible:
+			piece_inspector.show_state(m)
+		else:
+			inspector.show_state(m)
 	if problems.is_open():
 		problems.show_problems(m.problems)
 	plane_label.text = tr("%s m") % String.num(snappedf(m.plane_height, 0.001))
@@ -204,10 +223,11 @@ func _layout() -> void:
 	top_bar.arrange(_compact)
 	rail.arrange(_compact)
 	tool_bar.arrange(_compact)
-	if not _compact and inspector.get_parent() != panel.get_child(0).get_child(0):
+	action_bar.arrange(_compact)
+	if not _compact and inspectors.get_parent() != panel.get_child(0).get_child(0):
 		_move_inspector(false)
 	panel.visible = not _compact and _panel_open
-	_fitted = []
+	_fitted.clear()
 	refresh()
 
 
@@ -219,26 +239,12 @@ func _world() -> Rect2:
 	return Rect2(left, top, size.x - left - right, size.y - top)
 
 
-## As many swatches as fit across `width` (a narrow phone shows fewer; the
-## rest are behind More). Only when the width or the colours changed.
-func _fit_palette(width: float) -> void:
-	var key := [width, _compact, palette.colours.size()]
-	if key == _fitted:
-		return
-	_fitted = key
-	var n := SHOWN_PHONE if _compact else SHOWN_DESK
-	palette.set_layout(n, SWATCH_DP, not _compact)
-	while n > SHOWN_MIN and palette.get_combined_minimum_size().x > width:
-		n -= 1
-		palette.set_layout(n, SWATCH_DP, not _compact)
-
-
 ## Puts the floating parts where they go for their current sizes.
 func _place() -> void:
 	var m := Ui.dp(MARGIN_DP)
 	var gap := Ui.dp(GAP_DP)
 	var world := _world()
-	_fit_palette(world.size.x - 2.0 * m)
+	CreatorLayout.fit_palette(palette, world.size.x - 2.0 * m, _compact, _fitted)
 	# Re-anchored each time: a bar whose minimum shrank (phone shape, shorter
 	# title) must shrink back to the screen's width.
 	top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE)
@@ -249,33 +255,18 @@ func _place() -> void:
 	panel.offset_top = world.position.y
 	status.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	pointer.view_height = size.y
-	_put(tool_bar, world.position + Vector2(m, m))
-	_put(plane_box, Vector2(world.end.x - m - plane_box.get_combined_minimum_size().x, world.position.y + m))
+	for sheet: Sheet in dialogs.sheets():
+		sheet.edge_gap = world.position.x  # beside the rail
+	CreatorLayout.put(tool_bar, world.position + Vector2(m, m))
+	CreatorLayout.put(action_bar, world.position + Vector2(m, m))
+	CreatorLayout.put(plane_box, Vector2(world.end.x - m - plane_box.get_combined_minimum_size().x, world.position.y + m))
 	var pal := palette.get_combined_minimum_size()
-	_put(palette, Vector2(world.position.x + (world.size.x - pal.x) * 0.5, world.end.y - m - pal.y))
+	CreatorLayout.put(palette, Vector2(world.position.x + (world.size.x - pal.x) * 0.5, world.end.y - m - pal.y))
 	var above := palette.position.y - gap
 	var pill := box_pill.get_combined_minimum_size()
-	_put(box_pill, Vector2(world.position.x + (world.size.x - pill.x) * 0.5, above - pill.y))
-	var h := _wrap(hint, world.size.x - 2.0 * m)
-	_put(hint, Vector2(world.position.x + (world.size.x - h.x) * 0.5, above - h.y))
-
-
-## One line when it fits, else wrapped to `width`; returns the label's size.
-static func _wrap(label: Label, width: float) -> Vector2:
-	label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	label.custom_minimum_size.x = 0.0
-	if label.get_combined_minimum_size().x <= width:
-		return label.get_combined_minimum_size()
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size.x = width
-	label.size.x = width
-	return Vector2(width, label.get_combined_minimum_size().y)
-
-
-static func _put(c: Control, at: Vector2) -> void:
-	c.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	c.size = c.get_combined_minimum_size()
-	c.position = at.round()
+	CreatorLayout.put(box_pill, Vector2(world.position.x + (world.size.x - pill.x) * 0.5, above - pill.y))
+	var h := CreatorLayout.wrap(hint, world.size.x - 2.0 * m)
+	CreatorLayout.put(hint, Vector2(world.position.x + (world.size.x - h.x) * 0.5, above - h.y))
 
 
 ## Desktop: shows or hides the docked panel. Phone: opens the sheet.
@@ -297,13 +288,27 @@ func _open_inspector() -> void:
 	refresh()
 
 
-## The one inspector moves between the docked panel and the phone's sheet.
+## The inspectors move between the docked panel and the phone's sheet.
 func _move_inspector(to_sheet: bool) -> void:
 	var dock: Control = panel.get_child(0).get_child(0)  # the panel's scroll's inset
 	var target: Control = inspector_sheet.content if to_sheet else dock
-	if inspector.get_parent() != target:
-		inspector.get_parent().remove_child(inspector)
-		target.add_child(inspector)
+	if inspectors.get_parent() != target:
+		inspectors.get_parent().remove_child(inspectors)
+		target.add_child(inspectors)
+
+
+## The piece inspector takes the layer inspector's place while a piece is
+## selected; picking one on desktop shows the panel.
+func _show_piece(m: CreatorModel) -> void:
+	var piece := m.selected_piece()
+	piece_inspector.visible = piece != ""
+	inspector.visible = piece == ""
+	inspector_sheet.title = tr("Piece") if piece != "" else tr("Layer and colour")
+	if piece != _piece:
+		_piece = piece
+		if piece != "" and not _compact and not _panel_open:
+			_panel_open = true
+			_layout.call_deferred()
 
 
 func _open_problems() -> void:

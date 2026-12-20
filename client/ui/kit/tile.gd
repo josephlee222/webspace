@@ -86,6 +86,14 @@ var title: String:
 		_recolor()
 
 
+## False for pictures that stand on their own (stamps): no coloured
+## ground behind them.
+var tinted := true:
+	set(v):
+		tinted = v
+		_recolor()
+
+
 ## Sets (or clears) the picture; without one the tile shows the initial.
 func set_picture(tex: Texture2D) -> void:
 	picture.texture = tex
@@ -96,7 +104,7 @@ func _recolor() -> void:
 	if picture == null:
 		return
 	initial_label.visible = picture.texture == null
-	picture.tint = PersonChip.color_for(String(id) if id != &"" else title)
+	picture.tint = PersonChip.color_for(String(id) if id != &"" else title) if tinted else Color(0, 0, 0, 0)
 	initial_label.add_theme_color_override(&"font_color", Color.WHITE)
 
 

@@ -3,7 +3,9 @@ extends GutTest
 ## template on a worker, taps place cubes that undo and save, layers come
 ## and go, colours change kind, closing saves and reopening restores the
 ## camera; keys reach the model; the screen takes phone and desktop shapes;
-## the start page's Create section makes a project and opens it.
+## the start page's Create section makes a project and opens it. M23-C:
+## the rail opens the Pieces and Stamps sheets, a picked piece lands where
+## you tap and its inspector edits it, a stamp writes cubes, all on one undo.
 
 const ROOT := "user://test_creator_editor"
 
@@ -164,6 +166,83 @@ func test_the_screen_takes_phone_and_desktop_shapes() -> void:
 		await wait_process_frames(1)
 		assert_ne(screen._inspector_showing(), was, "the Layers button shows or hides the inspector")
 		m.close()
+
+
+func test_pieces_and_stamps_from_the_sheets() -> void:
+	AppState.compact = false
+	InputMode.current = InputMode.Kind.MOUSE
+	var vp := SubViewport.new()
+	vp.size = Vector2i(1280, 720)
+	add_child_autofree(vp)
+	var m := await _open("lawn", vp)
+	var screen := CreatorScreen.new()
+	screen.model = m
+	vp.add_child(screen)
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	await wait_process_frames(2)
+	m.cam.look(Vector3(0, 6, 8), Vector3(0, 0, 0))
+	var pieces_before := m.pieces.items().size()
+	# Rail: Pieces picks the tool, a second press opens its sheet; picking
+	# a sign places one where you tap.
+	screen.rail.pieces.pressed.emit()
+	assert_eq(m.tool, CreatorModel.Tool.PIECES)
+	var sheet := screen.dialogs.pieces_sheet
+	assert_false(sheet.is_open(), "the first press only picks the tool")
+	screen.rail.pieces.pressed.emit()
+	await wait_process_frames(1)
+	assert_true(sheet.is_open(), "the second opens the Pieces sheet")
+	var row := sheet.list.get_node_or_null("Piece_sign_board") as ListRow
+	assert_not_null(row, "the sheet lists the library")
+	sheet.search.text = "zzz no such piece"
+	sheet.search.text_changed.emit(sheet.search.text)
+	assert_true(sheet.empty.visible, "a search with no match says so")
+	sheet.search.text = ""
+	sheet.search.text_changed.emit("")
+	(sheet.list.get_node("Piece_sign_board") as ListRow).pressed.emit()
+	assert_eq(m.piece_tool.placing, "sign_board")
+	m.tap(_centre(m))
+	assert_eq(m.pieces.items().size(), pieces_before + 1, "one tap, one sign")
+	var name := m.selected_piece()
+	assert_ne(name, "", "the new piece is selected")
+	screen.refresh()
+	await wait_process_frames(1)
+	assert_true(screen.piece_inspector.visible, "its inspector shows")
+	assert_false(screen.inspector.visible, "instead of the layer's")
+	assert_true(screen.panel.visible, "the panel opens on desktops")
+	assert_gt(screen.piece_inspector.settings_box.get_child_count(), 0, "with its settings")
+	# A setting: only differences from the template are kept, and undo.
+	m.piece_tool.set_setting("text", "Hello")
+	assert_eq(m.pieces.settings(name).text, "Hello")
+	m.piece_tool.set_setting("colour", "#ffffff")
+	m.piece_tool.set_setting("text", "Welcome!")
+	assert_false(m.pieces._entry(name).get("params", {}).has("text"), "a default is not stored")
+	m.undo()
+	assert_eq(m.pieces.settings(name).text, "Hello", "undo takes back the last setting")
+	m.undo()
+	assert_eq(m.pieces.settings(name).colour, "#2f3a4a")
+	m.undo()
+	assert_eq(m.pieces.settings(name).text, "Welcome!", "quick changes to one setting are one step, like typing")
+	m.undo()
+	assert_eq(m.pieces.items().size(), pieces_before, "and then the piece goes")
+	m.redo()
+	assert_eq(m.pieces.items().size(), pieces_before + 1)
+	# Stamps: the sheet lists the catalog; a tap writes the stamp, one undo.
+	m.deselect()
+	screen.rail.stamps.pressed.emit()
+	await wait_process_frames(1)
+	assert_true(screen.dialogs.stamps_sheet.is_open(), "no stamp yet: the sheet opens at once")
+	assert_not_null(screen.dialogs.stamps_sheet.grid.find_child("Stamp_oak", true, false))
+	screen.dialogs.stamps_sheet.picked.emit("bench")
+	assert_eq(m.tool, CreatorModel.Tool.STAMPS)
+	var cubes := m.source.world.layer_cubes(m.layer())
+	m.pointer_moved(_centre(m))
+	assert_true(m.stage.ghost.visible, "the stamp's box follows the pointer")
+	m.tap(_centre(m))
+	assert_gt(m.source.world.layer_cubes(m.layer()), cubes, "the stamp writes cubes")
+	m.undo()
+	assert_eq(m.source.world.layer_cubes(m.layer()), cubes)
+	screen.leave()
+	m.close()
 
 
 func test_create_section_makes_and_opens_a_space() -> void:

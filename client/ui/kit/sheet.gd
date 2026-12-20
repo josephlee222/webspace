@@ -55,6 +55,9 @@ var fit_to: Control:
 ## sheet over a page (history over the start page). Off for side panels
 ## beside the world, which stays in view.
 var use_scrim := false
+## Pixels kept clear at its screen edge, for a side sheet that opens beside
+## a rail (the owner sets it from the rail's size).
+var edge_gap := 0.0
 ## The scrim (made on first open with use_scrim), or null.
 var scrim: ColorRect
 
@@ -289,8 +292,8 @@ func _place() -> void:
 				set_anchors_preset(Control.PRESET_LEFT_WIDE if left else Control.PRESET_RIGHT_WIDE)
 				offset_bottom = -m
 			offset_top = top
-			offset_left = m if left else -_side_px() - m
-			offset_right = m + _side_px() if left else -m
+			offset_left = m + edge_gap if left else -_side_px() - m - edge_gap
+			offset_right = m + edge_gap + _side_px() if left else -m - edge_gap
 			# Content wider than the panel grows it away from its screen
 			# edge, never off the screen.
 			grow_horizontal = Control.GROW_DIRECTION_END if left else Control.GROW_DIRECTION_BEGIN

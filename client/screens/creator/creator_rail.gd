@@ -1,19 +1,24 @@
 class_name CreatorRail
 extends PanelContainer
-## The editor's tool rail down the left (0.4.0 M23-B, mockup "Main"):
-## Blocks, Paint and Layers (which shows or hides the inspector), each an
-## icon over its name on desktop and an icon alone on a phone. The tool in
-## use is filled with the accent colour.
-## Select, Pieces and Stamps join it in M23-C.
+## The editor's tool rail down the left (0.4.0 M23-B/C, mockup "Main"):
+## Select, Blocks, Paint, Pieces, Stamps and Layers (which shows or hides
+## the inspector), each an icon over its name on desktop and an icon alone
+## on a phone. The tool in use is filled with the accent colour.
 
 signal tool_picked(tool: CreatorModel.Tool)
 signal layers_pressed
+## Pieces and Stamps open their sheets as well as picking the tool.
+signal pieces_pressed
+signal stamps_pressed
 
 const SIDE_DP := 56.0
 const SIDE_COMPACT_DP := 48.0
 
+var select: IconButton
 var blocks: IconButton
 var paint: IconButton
+var pieces: IconButton
+var stamps: IconButton
 var layers: IconButton
 var _buttons: Array[IconButton] = []
 
@@ -21,10 +26,14 @@ var _buttons: Array[IconButton] = []
 func _init() -> void:
 	name = "Rail"
 	theme_type_variation = &"Page"
+	select = _add(IconButton.make(&"mouse-pointer-2", tr("Select"), tool_picked.emit.bind(CreatorModel.Tool.SELECT),
+		tr("Select")), "Select")
 	blocks = _add(IconButton.make(&"box", tr("Blocks"), tool_picked.emit.bind(CreatorModel.Tool.BLOCKS),
 		tr("Blocks")), "Blocks")
 	paint = _add(IconButton.make(&"paintbrush", tr("Paint"), tool_picked.emit.bind(CreatorModel.Tool.PAINT),
 		tr("Paint")), "Paint")
+	pieces = _add(IconButton.make(&"puzzle", tr("Pieces"), pieces_pressed.emit, tr("Pieces")), "Pieces")
+	stamps = _add(IconButton.make(&"stamp", tr("Stamps"), stamps_pressed.emit, tr("Stamps")), "Stamps")
 	layers = _add(IconButton.make(&"layers", tr("Layers"), layers_pressed.emit, tr("Layers")), "Layers")
 	add_child(B.inset(B.vbox(&"Snug", _buttons), [&"sm", &"sm"]))
 
@@ -45,6 +54,7 @@ func arrange(compact: bool) -> void:
 
 ## `layers_open`: the inspector is showing.
 func show_state(m: CreatorModel, layers_open: bool) -> void:
-	blocks.style = &"AccentButton" if m.tool == CreatorModel.Tool.BLOCKS else &"FlatButton"
-	paint.style = &"AccentButton" if m.tool == CreatorModel.Tool.PAINT else &"FlatButton"
+	for pair: Array in [[select, CreatorModel.Tool.SELECT], [blocks, CreatorModel.Tool.BLOCKS],
+			[paint, CreatorModel.Tool.PAINT], [pieces, CreatorModel.Tool.PIECES], [stamps, CreatorModel.Tool.STAMPS]]:
+		(pair[0] as IconButton).style = &"AccentButton" if m.tool == pair[1] else &"FlatButton"
 	layers.style = &"AccentButton" if layers_open else &"FlatButton"

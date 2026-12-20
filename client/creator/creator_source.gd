@@ -17,6 +17,8 @@ extends RefCounted
 ## app read an empty .vox as a broken file) and parked under
 ## editor.empty_layers until they get cubes.
 
+## Longest layer name the editor gives.
+const LAYER_NAME_MAX := 24
 const AUTOSAVE_MS := 10000
 const MAX_SOURCE_BYTES := 16 * 1024 * 1024
 
@@ -43,7 +45,7 @@ static func open(folder: String) -> CreatorSource:
 func _load() -> String:
 	var path := dir.path_join(CreatorProjects.SOURCE_FILE)
 	if not FileAccess.file_exists(path):
-		return "no voxspace.json in %s" % dir
+		return tr("no voxspace.json in %s") % dir
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null or f.get_length() > MAX_SOURCE_BYTES:
 		return "voxspace.json could not be read"
@@ -57,13 +59,13 @@ func _load() -> String:
 		var entry: Dictionary = layers[i] if layers[i] is Dictionary else {}
 		var rel := String(entry.get("file", ""))
 		if not safe_path(rel):
-			return "layer %d: its file must be a .vox path inside the folder" % i
+			return tr("layer %d: its file must be a .vox path inside the folder") % i
 		var bytes := PackedByteArray()
 		if FileAccess.file_exists(dir.path_join(rel)):
 			bytes = FileAccess.get_file_as_bytes(dir.path_join(rel))
 		var e := world.add_layer(entry, bytes)
 		if e != "":
-			return "layer %s: %s" % [entry.get("name", i), e]
+			return tr("layer %s: %s") % [entry.get("name", i), e]
 	return ""
 
 
@@ -132,11 +134,11 @@ static func write(save: Dictionary) -> String:
 	for item: Array in save.layers:
 		var rel := String(item[1])
 		if not safe_path(rel):
-			return "layer %d has no safe file name" % item[0]
+			return translate("layer %d has no safe file name") % item[0]
 		if w.layer_cubes(item[0]) == 0:
 			continue  # parked under editor.empty_layers; its old file stays
 		if not CreatorProjects.write_file(folder.path_join(rel), w.write_layer(item[0])):
-			return "could not write %s" % rel
+			return translate("could not write %s") % rel
 	var path := folder.path_join(CreatorProjects.SOURCE_FILE)
 	if not CreatorProjects.write_file(path, String(save.text).to_utf8_buffer()):
 		return "could not write voxspace.json"
@@ -203,3 +205,17 @@ func _restore_empty_layers() -> void:
 	editor.erase("empty_layers")
 	if (editor as Dictionary).is_empty():
 		doc.erase("editor")
+
+
+## A layer name the kit accepts (letters, digits, _ . + -), or "".
+static func clean_layer_name(name: String) -> String:
+	var out := ""
+	for ch in name.strip_edges().replace(" ", "_"):
+		if (ch >= "a" and ch <= "z") or (ch >= "A" and ch <= "Z") or (ch >= "0" and ch <= "9") or ch in "_.+-":
+			out += ch
+	return out.left(LAYER_NAME_MAX)
+
+
+## Text for people, in their language (static code has no tr()).
+static func translate(s: String) -> String:
+	return TranslationServer.translate(s)

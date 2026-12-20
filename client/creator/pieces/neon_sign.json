@@ -1,0 +1,140 @@
+{
+  "format": "webspace-piece/1",
+  "kind": "neon_sign",
+  "title": "Neon sign",
+  "category": "light_sound",
+  "summary": "Glowing block letters that light the wall behind them",
+  "min_app": "0.4.0",
+  "answers": [
+    "on",
+    "off"
+  ],
+  "params": [
+    {
+      "name": "text",
+      "type": "text",
+      "title": "Text",
+      "max_length": 16,
+      "charset": "font",
+      "default": "OPEN"
+    },
+    {
+      "name": "colour",
+      "type": "colour",
+      "title": "Colour",
+      "default": "#ff4fd8"
+    },
+    {
+      "name": "anim",
+      "type": "choice",
+      "title": "Moves",
+      "choices": [
+        "still",
+        "pulse",
+        "blink",
+        "flicker",
+        "scroll"
+      ],
+      "default": "still"
+    },
+    {
+      "name": "on",
+      "type": "bool",
+      "title": "Starts on",
+      "default": true
+    }
+  ],
+  "example": {
+    "name": "neon",
+    "position": [0, 2, -5],
+    "settings": {
+      "text": "CAFE",
+      "anim": "pulse"
+    },
+    "with": [
+      {
+        "kind": "button",
+        "name": "switch",
+        "position": [2, 0, -4],
+        "settings": {
+          "press": [
+            {
+              "do": "light_off",
+              "piece": "neon"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "build": {
+    "props": [
+      {
+        "name": "${name}",
+        "$model": {
+          "voxel": 0.125,
+          "colours": [
+            "${colour}"
+          ],
+          "materials": {
+            "glow": [
+              {
+                "index": 1,
+                "strength": 2.0,
+                "spill": 1.5,
+                "anim": {
+                  "$if": "anim",
+                  "not": "still",
+                  "then": "${anim}"
+                }
+              }
+            ]
+          },
+          "letters": {
+            "text": "${text}",
+            "colour": 1,
+            "plane": "up"
+          }
+        },
+        "position": {
+          "$at": [0, 0, 0]
+        },
+        "yaw": {
+          "$yaw": 0
+        }
+      }
+    ],
+    "logic": {
+      "things": {
+        "${name}": {
+          "nodes": [
+            "${name}"
+          ],
+          "visible": "${on}"
+        }
+      }
+    },
+    "rules": {
+      "rules": [
+        {
+          "when": "emit",
+          "name": "${name}_on",
+          "do": [
+            {
+              "show": "${name}"
+            }
+          ]
+        },
+        {
+          "when": "emit",
+          "name": "${name}_off",
+          "do": [
+            {
+              "hide": "${name}"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

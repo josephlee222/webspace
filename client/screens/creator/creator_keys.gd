@@ -35,6 +35,14 @@ static func handle(event: InputEvent, m: CreatorModel, at: Vector2) -> bool:
 		step_colour(m, 1)
 	elif event.is_action_pressed(InputActions.CREATE_COLOUR_PREV, true):
 		step_colour(m, -1)
+	elif event.is_action_pressed(InputActions.CREATE_COPY, false, true):
+		m.copy_selection()
+	elif event.is_action_pressed(InputActions.CREATE_PASTE, false, true):
+		m.paste(at)
+	elif event.is_action_pressed(InputActions.CREATE_DELETE):
+		m.delete_thing()
+	elif event.is_action_pressed(InputActions.CREATE_TURN):
+		m.turn_thing()
 	elif _is_erase_button(event):
 		m.erase_at(at)
 	else:

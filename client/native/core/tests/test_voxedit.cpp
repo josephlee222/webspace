@@ -468,3 +468,54 @@ TEST_CASE("replacing a colour over a whole layer walks only its bricks", "[voxed
     CHECK(w.undo());
     CHECK(L.at({-300, 5, 900}) == 4);
 }
+
+TEST_CASE("stamps read from .vox and scale to another cube size", "[voxedit]") {
+    // The built-in bench: x stays, the file's z is up, its y runs along -z.
+    const std::string stamps = kTemplates + "../stamps/";
+    VoxWorld file;
+    std::string error;
+    REQUIRE(read_vox(read_path(stamps + "bench.vox"), file, &error));
+    VoxStamp s;
+    REQUIRE(stamp_from_vox(file, s));
+    CHECK(s.size == Cell{file.size[0], file.size[2], file.size[1]});
+    int64_t filled = 0;
+    for (uint8_t c : s.cells) filled += c != 0;
+    CHECK(filled > 0);
+    CHECK_FALSE(stamp_from_vox(VoxWorld{}, s));
+
+    VoxStamp one;
+    one.size = {2, 1, 1};
+    one.cells = {3, 0};
+    const VoxStamp big = scale_stamp(one, 2, 1);
+    CHECK(big.size == Cell{4, 2, 2});
+    CHECK(big.at(1, 1, 1) == 3);
+    CHECK(big.at(2, 0, 0) == 0);
+
+    // Down: a block keeps its most common colour when a quarter is filled.
+    VoxStamp block;
+    block.size = {2, 2, 2};
+    block.cells = {5, 5, 4, 0, 0, 0, 0, 0};
+    VoxStamp small = scale_stamp(block, 1, 2);
+    CHECK(small.size == Cell{1, 1, 1});
+    CHECK(small.cells[0] == 5);
+    block.cells = {0, 0, 4, 0, 0, 0, 0, 0};  // one of eight: dropped
+    CHECK(scale_stamp(block, 1, 2).cells[0] == 0);
+    VoxStamp odd;
+    odd.size = {3, 1, 1};
+    odd.cells = {1, 1, 2};
+    CHECK(scale_stamp(odd, 1, 2).size == Cell{2, 1, 1});
+    CHECK(scale_stamp(odd, 2, 2).empty());
+    VoxStamp huge;
+    huge.size = {200, 1, 1};
+    huge.cells.assign(200, 1);
+    CHECK(scale_stamp(huge, 2, 1).empty());  // past kStampMaxSide
+
+    std::array<uint8_t, 256> map{};
+    map[5] = 9;
+    map[4] = 7;
+    block.cells = {5, 0, 4, 0, 0, 0, 0, 0};
+    map_stamp(block, map);
+    CHECK(block.cells[0] == 9);
+    CHECK(block.cells[1] == 0);
+    CHECK(block.cells[2] == 7);
+}

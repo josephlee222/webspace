@@ -1,0 +1,310 @@
+{
+  "format": "webspace-piece/1",
+  "kind": "coin_hunt",
+  "title": "Coin hunt",
+  "category": "games",
+  "summary": "Coins to find around the space, a coin count and a board of the best finders",
+  "min_app": "0.3.0",
+  "answers": [
+    "score"
+  ],
+  "params": [
+    {
+      "name": "coins",
+      "type": "points",
+      "title": "Coins",
+      "min_items": 1,
+      "max_items": 64,
+      "help": "Tap the map to place each coin",
+      "default": [
+        [2, 0, 2]
+      ]
+    },
+    {
+      "name": "respawn",
+      "type": "number",
+      "title": "Coins come back after (s)",
+      "min": 0,
+      "max": 3600,
+      "help": "0: never",
+      "default": 60
+    },
+    {
+      "name": "colour",
+      "type": "colour",
+      "title": "Coin colour",
+      "default": "#f0c850"
+    },
+    {
+      "name": "board",
+      "type": "bool",
+      "title": "Board of the best finders",
+      "default": true
+    }
+  ],
+  "example": {
+    "name": "hunt",
+    "position": [8, 0, 8],
+    "yaw": 180,
+    "settings": {
+      "coins": [
+        [6, 0, 6],
+        [10, 0, 6],
+        [8, 1, 12]
+      ],
+      "respawn": 30
+    }
+  },
+  "build": {
+    "sets": [
+      {
+        "name": "${name}",
+        "models": [
+          {
+            "name": "coin",
+            "$model": {
+              "voxel": 0.0625,
+              "colours": [
+                "${colour}",
+                "#b8862a"
+              ],
+              "boxes": [
+                [
+                  [-2, 4, -1],
+                  [2, 12, 1],
+                  1
+                ],
+                [
+                  [-3, 5, -1],
+                  [3, 11, 1],
+                  1
+                ],
+                [
+                  [-1, 6, -1],
+                  [1, 10, 1],
+                  2
+                ]
+              ]
+            }
+          }
+        ],
+        "positions": "${coins}",
+        "initial": "coin",
+        "prompts": {
+          "coin": "Pick up"
+        },
+        "range": 2
+      }
+    ],
+    "props": [
+      {
+        "$if": "board",
+        "then": {
+          "name": "${name}_board",
+          "$model": {
+            "voxel": 0.0625,
+            "colours": [
+              "#2f3a4a",
+              "#5a4632"
+            ],
+            "boxes": [
+              [
+                [-18, 10, -1],
+                [18, 38, 0],
+                1
+              ],
+              [
+                [-16, 0, -2],
+                [-14, 10, 0],
+                2
+              ],
+              [
+                [14, 0, -2],
+                [16, 10, 0],
+                2
+              ]
+            ]
+          },
+          "position": {
+            "$at": [0, 0, 0]
+          },
+          "yaw": {
+            "$yaw": 0
+          }
+        }
+      }
+    ],
+    "panes": [
+      {
+        "$if": "board",
+        "then": {
+          "name": "${name}",
+          "position": {
+            "$at": [0, 1.5, 0.01]
+          },
+          "size": [2.0, 1.5],
+          "yaw": {
+            "$yaw": 0
+          }
+        }
+      }
+    ],
+    "logic": {
+      "panes": {
+        "$if": "board",
+        "then": {
+          "${name}": {
+            "document": "panes/pieces/${name}.json",
+            "visible": true
+          }
+        },
+        "else": {}
+      },
+      "sounds": {
+        "piece_coin": {
+          "file": "sounds/pieces/coin.wav",
+          "volume": 0.8
+        }
+      },
+      "hud": [
+        {
+          "icon": "coins",
+          "label": "coins",
+          "value": "me.${name}_score"
+        }
+      ]
+    },
+    "files": {
+      "sounds/pieces/coin.wav": {
+        "$library": "sounds/coin.wav"
+      },
+      "panes/pieces/${name}.json": {
+        "$if": "board",
+        "then": {
+          "format": "webspace-pane/1",
+          "size": [2.0, 1.5],
+          "title": "Coin hunt",
+          "blocks": [
+            {
+              "row": [
+                {
+                  "icon": "coins",
+                  "size": 32
+                },
+                {
+                  "heading": "Coin hunt"
+                }
+              ],
+              "valign": "center",
+              "gap": "md"
+            },
+            {
+              "text": "You found **{{me.${name}_score}}**"
+            },
+            {
+              "table": "data.rows",
+              "columns": [
+                "place",
+                "name",
+                "value"
+              ],
+              "titles": [
+                "#",
+                "Finder",
+                "Coins"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "rules": {
+      "player_vars": {
+        "${name}_score": 0
+      },
+      "saved": [
+        "${name}_score"
+      ],
+      "timers": [
+        "${name}_back"
+      ],
+      "procs": {
+        "$if": "board",
+        "then": {
+          "${name}_board": {
+            "do": [
+              {
+                "set_pane": "${name}",
+                "data": {
+                  "rows": "saved_ranking('${name}_score', 5)"
+                }
+              }
+            ]
+          }
+        },
+        "else": {}
+      },
+      "rules": [
+        {
+          "when": "interact",
+          "target": "${name}",
+          "if": "set_model('${name}', event.index) == 'coin'",
+          "do": [
+            {
+              "set_item": "${name}",
+              "index": "event.index",
+              "model": "''"
+            },
+            {
+              "add_player": "${name}_score"
+            },
+            {
+              "sound": "piece_coin",
+              "to": "player.id"
+            },
+            {
+              "toast": "Coin! You have {{player.${name}_score}}",
+              "to": "player.id"
+            },
+            {
+              "$if": "respawn",
+              "then": {
+                "start_timer": "${name}_back",
+                "key": "text(event.index)",
+                "seconds": "${respawn}"
+              }
+            },
+            {
+              "$if": "board",
+              "then": {
+                "call": "${name}_board"
+              }
+            }
+          ]
+        },
+        {
+          "when": "timer.done",
+          "timer": "${name}_back",
+          "do": [
+            {
+              "set_item": "${name}",
+              "index": "number(event.key)",
+              "model": "'coin'"
+            }
+          ]
+        },
+        {
+          "$if": "board",
+          "then": {
+            "when": "room.start",
+            "do": [
+              {
+                "call": "${name}_board"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

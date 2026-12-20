@@ -178,6 +178,25 @@ struct VoxStamp {
 // mirrored along x when `flip`.
 VoxStamp turn_stamp(const VoxStamp& stamp, int turns, bool flip);
 
+// Stamps are at most this many cubes a side, and this many cells, once
+// read or scaled (a 32-cube stamp at 0.5 m drawn in 0.125 m cubes is 128).
+inline constexpr int kStampMaxSide = 256;
+inline constexpr int64_t kStampMaxCells = int64_t(1) << 24;
+
+// A .vox model as a stamp (the editor's built-in and saved stamps): the
+// file's z is up and its y runs along -z, like vox_to_canvas, but up to
+// kStampMaxSide a side. False when it is empty or larger.
+bool stamp_from_vox(const VoxWorld& world, VoxStamp& out);
+
+// A stamp drawn in another cube size: each cube becomes `up`³ cubes, or
+// each block of `down`³ cubes becomes one (filled when at least a quarter
+// of the block is, in its most common colour; ties take the lower colour).
+// One of up and down is 1. Empty when the result would be too big.
+VoxStamp scale_stamp(const VoxStamp& stamp, int up, int down);
+
+// Recolours every cube through `map` (map[0] stays 0: air stays air).
+void map_stamp(VoxStamp& stamp, const std::array<uint8_t, 256>& map);
+
 struct BrickRef {
     int layer = 0;
     Cell brick{0, 0, 0};

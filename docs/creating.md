@@ -1,6 +1,6 @@
 # Making spaces in the app
 
-The app has its own voxel editor (0.4.0): a creator starts a space from a template, builds it with block tools, places pieces, tests it on a server and publishes it. The start page's Create section and the editor screen came in M23-B; pieces and publishing follow in M23-C and M23-D, and this page grows with them. Hosts turn creators on in [hosting.md](hosting.md).
+The app has its own voxel editor (0.4.0): a creator starts a space from a template, builds it with block tools, places pieces, tests it on a server and publishes it. The start page's Create section and the editor screen came in M23-B, selections, stamps and pieces in M23-C; publishing follows in M23-D, and this page grows with it. Hosts turn creators on in [hosting.md](hosting.md).
 
 **For:** creators using the app's editor, and contributors working on it.
 
@@ -40,7 +40,8 @@ The start page has a **Places | Create** switch under the address. Create lists 
 The editor (`client/screens/creator/`, drawn over `CreatorStage` in `client/creator/`):
 
 - **Top bar:** back to the start page (it saves first), the title (tap to rename), whether it is saved, Undo and Redo, the triangle budget (green, amber near 90 %, red past it or with a problem; tap for the Checks sheet with a **Show me** for each problem that has a place) and **Walk here**, which drops your avatar where the camera looks, with the space's colliders, until **Back to the editor**.
-- **Rail:** Blocks, Paint and Layers. Layers shows or hides the inspector: docked on the right on a desktop, a sheet on a phone.
+- **Rail:** Select, Blocks, Paint, Pieces, Stamps and Layers. Layers shows or hides the inspector: docked on the right on a desktop, a sheet on a phone. Pressing Pieces again (or Stamps before a stamp is chosen) opens its sheet beside the rail, or from the bottom on an upright phone.
+- **Action bar** (in place of the tool bar for Select, Pieces and Stamps): Add a piece or choose a stamp, Turn, Raise, Lower, Copy, Paste, Save as a stamp, Delete, Settings (a phone's piece inspector) and Done.
 - **Tool bar:** for Blocks the shapes Place, Box, Line, Sphere, Fill and Extrude (one Shape button with a menu on a phone), the eraser, mirror (off, across X, across Z, through the point the camera turns around) and the pipette; for Paint a brush or replace a colour everywhere in the layer.
 - **Grid height** on the right: the plane new cubes sit on when nothing is under the pointer.
 - **Colours** along the bottom: as many as fit, the rest behind More; numbered 1 to 0 on a desktop.
@@ -63,12 +64,32 @@ Box draws corner to corner, then waits with round handles (drag a corner across,
 | Grid height | the arrows | Page Up, Page Down | RT, LT |
 | Next, previous colour | the colours | ], [ or 1 to 0 | D-pad right, left |
 | Frame the space | | F | |
+| Copy, paste | action bar | Ctrl+C, Ctrl+V (at the pointer) | |
+| Delete the selection or piece | action bar | Delete, Backspace | |
+| Turn the selection, piece or stamp | action bar | R | |
 
 Every key and button is in Settings > Controls under Creating. The checks run on the open space twice a second at most: no cubes, over or near the triangle budget (160k unless `budget.triangles` in voxspace.json says otherwise), wider than 128 m, and a spawn point missing, inside cubes or floating.
 
+## Select and stamps
+
+**Select** drags out an area on the current layer; the selection reaches as high as the layer's cubes go. Drag inside it to move it, turn it a quarter turn about its middle, raise or lower it a cube, delete it, copy it and paste it at the pointer (the pasted cubes become the selection, ready to move). Each is one undo step. **Save as a stamp** keeps the selection (at most 64 cubes a side) in the app's storage, `user://creator/stamps/<name>.json` (`webspace-stamp/1`: title, cube size, size, palette, glow and water colours, deflated cells), and lists it first in the Stamps sheet under Saved by you.
+
+**Stamps** writes a ready-made model with its bottom middle on the cube under the pointer; a box shows where it goes, R turns it. The 50 built-in stamps (trees, plants and rocks, seats and tables, lamps and fences, crates and things, building parts) come from `python3 tools/gltfgen/stamps.py`, which writes `client/creator/stamps/` (`stamps.json`, one `.vox` each and its picture); `tools/gltfgen/tests/test_stamps.py` keeps them current and the folder under 768 KB. A stamp fits the layer it lands on:
+
+- **Cube size:** a stamp made of 0.25 m cubes is written as twice as many 0.125 m cubes, or half as many 0.5 m ones (a block of the bigger cube is filled when a quarter of its cubes are, with their commonest colour).
+- **Colours:** a colour the layer already has (same colour, same kind) is reused; a missing one takes a free slot from colour 255 down, keeping its glow or water; with no slot free it uses the nearest colour.
+
+## Pieces
+
+**Pieces** places the piece library ([pieces.md](pieces.md)) straight into `voxspace.json`'s `pieces` and `spawns`: the sheet lists the templates by category (Arrive and leave, Signs, Light and sound, People, Buttons and doors, Games) with a search; the next tap puts one there, facing the camera. Tap a piece to select it, drag it over the ground to move it; it snaps to 0.25 m and turns in the template's steps. The app carries a copy of the library in `client/creator/pieces/` (written by `python3 tools/build.py pieces`, checked by `pieces --check`), and previews each piece with the same expansion wsd builds with: its models as cubes and letters, panes, lights, portals, NPCs, spawn points, zones and canvases, plus a marker with its category's icon that stays readable from far away.
+
+The piece inspector shows the piece's kind and name (Rename updates every piece that refers to it), Show me, Turn, Copy and Delete, then one control per setting: text and lines, numbers, on or off, a colour (presets or the colour picker), choices, a point or points (tap **Pick** and then the ground), another piece, a spawn point, an avatar, a sound, quiz questions (two to four answers, the right one marked) and **When / Then** steps (a list of what happens, from the steps the template allows; player-only steps only where the template has a player). Only settings that differ from the template's defaults are saved. Changes to one setting within a moment of each other are one undo step, like typing; cubes and pieces share one undo history.
+
+The checks gain piece problems (a missing setting, a reference to a piece that is gone, too many pieces) and count spawn pieces as spawn points.
+
 ## Editor core
 
-`client/native/core/voxedit.hpp` holds the open space: each layer's cubes in 16-cube bricks that exist only where there are cubes, so a 128 m space stays a few megabytes. Edits (place, box, line, ball or dome, flood fill a flat area, replace a colour, extrude a face, copy, turn, paste and move a selection, with an optional mirror) are one undo step each, or one per drag; undo keeps 200 steps or 64 MB of brick diffs. An edit remeshes only the bricks it touched, on worker threads, with the same greedy mesher and corner shading as the built scene; bricks far from the camera draw from a 2x coarse copy. Walk here gets its colliders from the kit's own box merging (`auto_boxes`). GDScript reaches it through `WebspaceVoxelWorld`; `CreatorProjects` and `CreatorSource` (`client/creator/`) keep the folders.
+`client/native/core/voxedit.hpp` holds the open space: each layer's cubes in 16-cube bricks that exist only where there are cubes, so a 128 m space stays a few megabytes. Edits (place, box, line, ball or dome, flood fill a flat area, replace a colour, extrude a face, copy, turn, paste and move a selection, with an optional mirror) are one undo step each, or one per drag; undo keeps 200 steps or 64 MB of brick diffs. An edit remeshes only the bricks it touched, on worker threads, with the same greedy mesher and corner shading as the built scene; bricks far from the camera draw from a 2x coarse copy. Walk here gets its colliders from the kit's own box merging (`auto_boxes`). GDScript reaches it through `WebspaceVoxelWorld` (`read_stamp` and `fit_stamp` read a stamp's `.vox` and scale it to another cube size); `CreatorProjects` and `CreatorSource` (`client/creator/`) keep the folders.
 
 Tests: the Catch2 round trips load `samples/starter`, the templates and a source whose layers cross the `.vox` 256-cube model limit (`python3 tools/gltfgen/voxedit_fixtures.py` writes it), save them and compare every byte.
 

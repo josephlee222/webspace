@@ -1,0 +1,401 @@
+{
+  "format": "webspace-piece/1",
+  "kind": "race",
+  "title": "Race",
+  "category": "games",
+  "summary": "A start, checkpoints in order and a finish, with the best time on a board",
+  "min_app": "0.3.0",
+  "answers": [
+    "score"
+  ],
+  "params": [
+    {
+      "name": "checkpoints",
+      "type": "points",
+      "title": "Checkpoints",
+      "min_items": 0,
+      "max_items": 16,
+      "help": "Tap the map to place each, in order",
+      "default": []
+    },
+    {
+      "name": "finish",
+      "type": "point",
+      "title": "Finish",
+      "default": [0, 0, -10]
+    },
+    {
+      "name": "board",
+      "type": "bool",
+      "title": "Board of the best time",
+      "default": true
+    }
+  ],
+  "example": {
+    "name": "dash",
+    "position": [0, 0, 10],
+    "settings": {
+      "checkpoints": [
+        [6, 0, 4],
+        [6, 0, -4]
+      ],
+      "finish": [0, 0, -10]
+    }
+  },
+  "build": {
+    "props": [
+      {
+        "name": "${name}_start",
+        "$model": {
+          "voxel": 0.125,
+          "colours": [
+            "#3cc864",
+            "#ffffff"
+          ],
+          "boxes": [
+            [
+              [-12, 0, -4],
+              [12, 1, 4],
+              1
+            ],
+            [
+              [-12, 1, -1],
+              [12, 2, 1],
+              2
+            ]
+          ]
+        },
+        "position": {
+          "$at": [0, 0, 0]
+        },
+        "yaw": {
+          "$yaw": 0
+        }
+      },
+      {
+        "name": "${name}_finish",
+        "$model": {
+          "voxel": 0.125,
+          "colours": [
+            "#f0f0f0",
+            "#202020"
+          ],
+          "boxes": [
+            [
+              [-12, 0, -4],
+              [12, 1, 4],
+              1
+            ],
+            [
+              [-12, 1, -1],
+              [-8, 2, 1],
+              2
+            ],
+            [
+              [-4, 1, -1],
+              [0, 2, 1],
+              2
+            ],
+            [
+              [4, 1, -1],
+              [8, 2, 1],
+              2
+            ]
+          ]
+        },
+        "position": "${finish}",
+        "yaw": {
+          "$yaw": 0
+        }
+      },
+      {
+        "$if": "board",
+        "then": {
+          "name": "${name}_board",
+          "$model": {
+            "voxel": 0.0625,
+            "colours": [
+              "#2f3a4a",
+              "#5a4632"
+            ],
+            "boxes": [
+              [
+                [-18, 13, -1],
+                [18, 35, 0],
+                1
+              ],
+              [
+                [-16, 0, -2],
+                [-14, 13, 0],
+                2
+              ],
+              [
+                [14, 0, -2],
+                [16, 13, 0],
+                2
+              ]
+            ]
+          },
+          "position": {
+            "$at": [4, 0, 0]
+          },
+          "yaw": {
+            "$yaw": 0
+          }
+        }
+      }
+    ],
+    "sets": [
+      {
+        "$if": "checkpoints",
+        "then": {
+          "name": "${name}",
+          "models": [
+            {
+              "name": "flag",
+              "$model": {
+                "voxel": 0.125,
+                "colours": [
+                  "#e0e0e0",
+                  "#f08c28"
+                ],
+                "boxes": [
+                  [
+                    [0, 0, 0],
+                    [1, 16, 1],
+                    1
+                  ],
+                  [
+                    [1, 11, 0],
+                    [6, 16, 1],
+                    2
+                  ]
+                ]
+              }
+            }
+          ],
+          "positions": "${checkpoints}",
+          "initial": "flag"
+        }
+      }
+    ],
+    "zones": [
+      {
+        "name": "${name}_start",
+        "box": {
+          "$box": [
+            [-1.5, 0, -0.5],
+            [1.5, 2.5, 0.5]
+          ]
+        }
+      },
+      {
+        "$each": "checkpoints",
+        "as": "cp",
+        "do": {
+          "name": "${name}_cp${i}",
+          "box": {
+            "$box": [
+              [-1.5, 0, -1.5],
+              [1.5, 3, 1.5]
+            ],
+            "from": "${cp}"
+          }
+        }
+      },
+      {
+        "name": "${name}_finish",
+        "box": {
+          "$box": [
+            [-1.5, 0, -1.5],
+            [1.5, 3, 1.5]
+          ],
+          "from": "${finish}"
+        }
+      }
+    ],
+    "panes": [
+      {
+        "$if": "board",
+        "then": {
+          "name": "${name}",
+          "position": {
+            "$at": [4, 1.5, 0.01]
+          },
+          "size": [2.0, 1.125],
+          "yaw": {
+            "$yaw": 0
+          }
+        }
+      }
+    ],
+    "logic": {
+      "panes": {
+        "$if": "board",
+        "then": {
+          "${name}": {
+            "document": "panes/pieces/${name}.json",
+            "visible": true
+          }
+        },
+        "else": {}
+      },
+      "sounds": {
+        "piece_fanfare": {
+          "file": "sounds/pieces/fanfare.wav",
+          "volume": 0.8
+        }
+      }
+    },
+    "files": {
+      "sounds/pieces/fanfare.wav": {
+        "$library": "sounds/fanfare.wav"
+      },
+      "panes/pieces/${name}.json": {
+        "$if": "board",
+        "then": {
+          "format": "webspace-pane/1",
+          "size": [2.0, 1.125],
+          "title": "Race",
+          "blocks": [
+            {
+              "row": [
+                {
+                  "icon": "timer",
+                  "size": 32
+                },
+                {
+                  "heading": "Best time"
+                }
+              ],
+              "valign": "center",
+              "gap": "md"
+            },
+            {
+              "text": "**{{vars.${name}_record}} s** by {{vars.${name}_holder}}",
+              "if": "vars.${name}_record"
+            },
+            {
+              "text": "No one has finished yet",
+              "if": "!vars.${name}_record"
+            },
+            {
+              "text": "Your best: {{me.${name}_best}} s",
+              "if": "me.${name}_best"
+            }
+          ]
+        }
+      }
+    },
+    "rules": {
+      "vars": {
+        "${name}_record": 0,
+        "${name}_holder": ""
+      },
+      "player_vars": {
+        "${name}_next": -1,
+        "${name}_best": 0,
+        "${name}_score": 0
+      },
+      "private_player_vars": {
+        "${name}_time": 0
+      },
+      "saved": [
+        "${name}_record",
+        "${name}_holder",
+        "${name}_best",
+        "${name}_score"
+      ],
+      "rules": [
+        {
+          "when": "zone.enter",
+          "zone": "${name}_start",
+          "do": [
+            {
+              "set_player": "${name}_next",
+              "to": 0
+            },
+            {
+              "set_player": "${name}_time",
+              "to": "room.time"
+            },
+            {
+              "toast": "Go! ${checkpoints.count} checkpoints, then the finish",
+              "to": "player.id"
+            }
+          ]
+        },
+        {
+          "$each": "checkpoints",
+          "as": "cp",
+          "do": {
+            "when": "zone.enter",
+            "zone": "${name}_cp${i}",
+            "if": "player.${name}_next == ${i}",
+            "do": [
+              {
+                "set_player": "${name}_next",
+                "to": "${n}"
+              },
+              {
+                "toast": "Checkpoint ${n} of ${checkpoints.count}",
+                "to": "player.id"
+              }
+            ]
+          }
+        },
+        {
+          "when": "zone.enter",
+          "zone": "${name}_finish",
+          "if": "player.${name}_next == ${checkpoints.count}",
+          "do": [
+            {
+              "set_player": "${name}_next",
+              "to": -1
+            },
+            {
+              "set_player": "${name}_time",
+              "to": "round((room.time - player.${name}_time) * 10) / 10"
+            },
+            {
+              "add_player": "${name}_score"
+            },
+            {
+              "sound": "piece_fanfare",
+              "to": "player.id"
+            },
+            {
+              "toast": "Finished in {{player.${name}_time}} s",
+              "to": "player.id"
+            },
+            {
+              "if": "player.${name}_best == 0 or player.${name}_time < player.${name}_best",
+              "then": [
+                {
+                  "set_player": "${name}_best",
+                  "to": "player.${name}_time"
+                }
+              ]
+            },
+            {
+              "if": "${name}_record == 0 or player.${name}_time < ${name}_record",
+              "then": [
+                {
+                  "set": "${name}_record",
+                  "to": "player.${name}_time"
+                },
+                {
+                  "set": "${name}_holder",
+                  "to": "player.name"
+                },
+                {
+                  "chat": "{{player.name}} set a new record: {{${name}_record}} s"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "format": "webspace-piece/1",
+  "kind": "teleport_pad",
+  "title": "Teleport pad",
+  "category": "interactive",
+  "summary": "Step on it to jump to a spawn point",
+  "params": [
+    {
+      "name": "to",
+      "type": "spawn",
+      "title": "Goes to",
+      "default": ""
+    },
+    {
+      "name": "colour",
+      "type": "colour",
+      "title": "Glow",
+      "default": "#7cf0ff"
+    }
+  ],
+  "example": {
+    "name": "jump",
+    "position": [0, 0, -8],
+    "settings": {
+      "to": "start"
+    }
+  },
+  "build": {
+    "props": [
+      {
+        "name": "${name}",
+        "$model": {
+          "voxel": 0.125,
+          "colours": [
+            "#2a2e36",
+            "${colour}"
+          ],
+          "materials": {
+            "glow": [2]
+          },
+          "boxes": [
+            [
+              [-8, 0, -8],
+              [8, 1, 8],
+              1
+            ],
+            [
+              [-8, 1, -8],
+              [8, 2, -7],
+              2
+            ],
+            [
+              [-8, 1, 7],
+              [8, 2, 8],
+              2
+            ],
+            [
+              [-8, 1, -7],
+              [-7, 2, 7],
+              2
+            ],
+            [
+              [7, 1, -7],
+              [8, 2, 7],
+              2
+            ]
+          ]
+        },
+        "position": {
+          "$at": [0, 0, 0]
+        },
+        "yaw": {
+          "$yaw": 0
+        }
+      }
+    ],
+    "zones": [
+      {
+        "name": "${name}",
+        "box": {
+          "$box": [
+            [-1, 0, -1],
+            [1, 2, 1]
+          ]
+        }
+      }
+    ],
+    "rules": {
+      "rules": [
+        {
+          "when": "zone.enter",
+          "zone": "${name}",
+          "do": [
+            {
+              "teleport": "${to}",
+              "who": "event.who"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

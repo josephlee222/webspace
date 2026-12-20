@@ -3,7 +3,8 @@ extends RefCounted
 ## Screen catalog states for the space editor (0.4.0 M23-B): the start
 ## page's Create section and New space sheet, and the editor over a
 ## template (docked inspector on desktop, sheet on a phone, the problems
-## sheet). Projects go into a scratch folder that each state empties, so
+## sheet); M23-C: the Pieces and Stamps sheets, a piece's settings and a
+## selection with its action bar. Projects go into a scratch folder that each state empties, so
 ## shots never see a person's own spaces. 3D is off once the space is open.
 
 const ROOT := "user://screens-creator"
@@ -64,6 +65,56 @@ func editor_problems() -> Node:
 	]
 	screen._open_problems()
 	screen.refresh()
+	await f._frames(8)
+	return main
+
+
+## The Pieces sheet (beside the rail on desktop, from the bottom on a phone).
+func editor_pieces() -> Node:
+	var main := await _editor("garden")
+	var screen := Router.screen(AppCreator.ROUTE) as CreatorScreen
+	screen.model.set_tool(CreatorModel.Tool.PIECES)
+	screen.dialogs.open_pieces(screen._compact)
+	await f._frames(12)
+	return main
+
+
+## A sign just placed: its settings (the docked panel, or the sheet the
+## action bar's Settings opens on a phone).
+func editor_piece() -> Node:
+	var main := await _editor("garden")
+	var screen := Router.screen(AppCreator.ROUTE) as CreatorScreen
+	var m: CreatorModel = screen.model
+	m.set_tool(CreatorModel.Tool.PIECES)
+	var name := m.pieces.add("sign_board", Vector3(0, 0.125, 2))
+	m.pieces.set_setting(name, "text", "Pond this way")
+	m.piece_tool.select(name)
+	m._after_pieces()
+	screen.refresh()
+	if screen._compact:
+		screen._open_inspector()
+	await f._frames(12)
+	return main
+
+
+## The Stamps sheet with a stamp chosen.
+func editor_stamps() -> Node:
+	var main := await _editor("garden")
+	var screen := Router.screen(AppCreator.ROUTE) as CreatorScreen
+	screen.model.choose_stamp("oak")
+	screen.dialogs.open_stamps(screen._compact)
+	await f._frames(12)
+	return main
+
+
+## Select with some cubes selected: the action bar's move, copy and save.
+func editor_select() -> Node:
+	var main := await _editor("garden")
+	var screen := Router.screen(AppCreator.ROUTE) as CreatorScreen
+	var m: CreatorModel = screen.model
+	m.set_tool(CreatorModel.Tool.SELECT)
+	m.select.box = {a = Vector3i(-4, 0, -4), b = Vector3i(3, 2, 3)}
+	m.notify_changed()
 	await f._frames(8)
 	return main
 

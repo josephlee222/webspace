@@ -50,6 +50,9 @@ public:
     // Source documents: Dictionaries keeping key order and int vs float.
     static godot::Variant parse_source(const godot::String& text);
     static godot::String dump_source(const godot::Variant& doc);
+    static godot::Dictionary read_stamp(const godot::PackedByteArray& vox);
+    static godot::Dictionary fit_stamp(const godot::Dictionary& stamp, int64_t up, int64_t down,
+                                       const godot::PackedByteArray& map);
 
     // Layers. `entry` is the layer's voxspace.json object; `vox` its file
     // (empty bytes: a new empty layer). Adding or removing a layer clears
@@ -73,7 +76,7 @@ public:
     int64_t memory() const;
     // Cubes of each colour (256 entries, index 0 unused).
     godot::PackedInt64Array colour_counts(int64_t layer) const;
-    // {lo: Vector3i, hi: Vector3i} round the layer's cubes; {} when none.
+    // {lo: Vector3i, hi: Vector3i} round the layer's cubes (both inclusive); {} when none.
     godot::Dictionary layer_extent(int64_t layer) const;
 
     // Cells and edits.

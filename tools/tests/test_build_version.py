@@ -20,3 +20,12 @@ class VersionFiles(unittest.TestCase):
         self.assertEqual(build.next_version("0.3.0", "patch"), "0.3.1")
         self.assertEqual(build.next_version("0.3.1", "minor"), "0.4.0")
         self.assertEqual(build.next_version("0.3.1", "major"), "1.0.0")
+
+    def test_wsd_version_is_never_a_bare_commit(self):
+        # A clone without tags used to report "3f2a1bc" (git describe --always).
+        self.assertEqual(build.dev_version("0.4.0", "", "3f2a1bc", False), "0.4.0-dev+3f2a1bc")
+        self.assertEqual(build.dev_version("0.4.0", "v0.4.0", "3f2a1bc", False), "0.4.0")
+        self.assertEqual(build.dev_version("0.4.0", "v0.4.0", "3f2a1bc", True), "0.4.0-dev+3f2a1bc.dirty")
+        self.assertEqual(build.dev_version("0.4.0", "v0.3.1", "", False), "0.4.0-dev")
+        v = (build.ROOT / "VERSION").read_text().strip()
+        self.assertTrue(build.version().startswith(v), build.version())

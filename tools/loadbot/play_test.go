@@ -24,8 +24,8 @@ func script(t *testing.T, body string) *playScript {
 func TestPlayScriptProblems(t *testing.T) {
 	head := `"format": "webspace-bots/1", "places": {"a": [[1, 0, 0]]}`
 	cases := map[string]string{
-		`"format": "x", "steps": [{"wait": [1]}]`: "format",
-		head + `, "steps": []`:                    "steps",
+		`"format": "x", "steps": [{"wait": [1]}]`:                                  "format",
+		head + `, "steps": []`:                                                     "steps",
 		`"format": "webspace-bots/1", "places": {"a": []}, "steps": [{"go": "a"}]`: "no points",
 		head + `, "steps": [{"go": "b"}]`:                                          `no place "b"`,
 		head + `, "steps": [{"go": "a", "wait": [1]}]`:                             "exactly one",

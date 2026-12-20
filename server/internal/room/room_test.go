@@ -379,7 +379,7 @@ func TestKickAndBan(t *testing.T) {
 	}
 	<-a.Done()
 
-	m.Ban("b", time.Hour, false)
+	m.Ban("b", time.Hour, false, "", "admin")
 	if reason, _, _ := protogo.ReadKick(b.next(wsproto.MessageKick)); reason != wsproto.KickReasonBanned {
 		t.Fatalf("ban kick %v", reason)
 	}
@@ -393,7 +393,7 @@ func TestKickAndBan(t *testing.T) {
 	// Timed bans run out.
 	now := time.Now()
 	m.now = func() time.Time { return now }
-	m.Ban("c", time.Minute, false)
+	m.Ban("c", time.Minute, false, "", "admin")
 	if !m.Banned("c") {
 		t.Fatal("not banned")
 	}
@@ -410,7 +410,7 @@ func TestBanWithAddress(t *testing.T) {
 	a := newFake(t, "a")
 	a.Client.Addr = "198.51.100.7"
 	join(t, m, plaza, a)
-	if got := m.Ban("a", time.Hour, true); got != "198.51.100.7" {
+	if got, _ := m.Ban("a", time.Hour, true, "spam", "admin"); got.Address != "198.51.100.7" || got.Reason != "spam" {
 		t.Fatalf("Ban returned address %q", got)
 	}
 	<-a.Done()
@@ -437,8 +437,8 @@ func TestBanWithAddress(t *testing.T) {
 	b := newFake(t, "b")
 	b.Client.Addr = "198.51.100.8"
 	join(t, m, plaza, b)
-	if got := m.Ban("b", time.Hour, false); got != "" || m.BannedAddr("198.51.100.8") {
-		t.Fatalf("key-only ban banned the address %q", got)
+	if got, _ := m.Ban("b", time.Hour, false, "", "admin"); got.Address != "" || m.BannedAddr("198.51.100.8") {
+		t.Fatalf("key-only ban banned the address %q", got.Address)
 	}
 }
 
@@ -489,8 +489,8 @@ func TestDetailsAndBans(t *testing.T) {
 
 	now := time.Now()
 	m.now = func() time.Time { return now }
-	m.Ban("z", time.Minute, false)
-	m.Ban("y", 0, false)
+	m.Ban("z", time.Minute, false, "", "admin")
+	m.Ban("y", 0, false, "", "admin")
 	b := m.Bans()
 	if len(b) != 2 || b[0].Key != "y" || !b[0].Until.IsZero() || b[1].Key != "z" || !b[1].Until.Equal(now.Add(time.Minute)) {
 		t.Fatalf("bans: %+v", b)
@@ -516,5 +516,27 @@ func TestDetailsDuringShutdown(t *testing.T) {
 	case <-done:
 	case <-time.After(2 * time.Second):
 		t.Fatal("Details hung while rooms closed")
+	}
+}
+
+// A room that stops ticking shows up in Stalled, for /healthz (0.4.0 R.5).
+func TestStalled(t *testing.T) {
+	m := newManager(t, Options{})
+	join(t, m, plaza, newFake(t, "a"))
+	if s := m.Stalled(); len(s) != 0 {
+		t.Fatalf("running room stalled: %v", s)
+	}
+	// A room whose goroutine is stuck: listed, but never run here.
+	stuck := &Room{space: Space{Path: "/farm"}, instance: 2}
+	stuck.lastTick.Store(time.Now().Add(-StallAfter - time.Second).UnixNano())
+	m.mu.Lock()
+	m.rooms["/farm"] = []*Room{stuck}
+	m.mu.Unlock()
+	s := m.Stalled()
+	m.mu.Lock()
+	delete(m.rooms, "/farm") // Close must not wait for it
+	m.mu.Unlock()
+	if len(s) != 1 || s[0] != "/farm#2" {
+		t.Fatalf("Stalled = %v, want [/farm#2]", s)
 	}
 }

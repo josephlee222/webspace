@@ -469,7 +469,8 @@ func TestFrontPageListsTheSpaces(t *testing.T) {
 }
 
 // TestFrontPageForTheSamples renders the bare address over the repository's
-// sample spaces: every one is listed with its app link.
+// sample spaces: every one that serves is listed with its app link, and
+// one that cannot (samples/city before its scene is generated) is not.
 func TestFrontPageForTheSamples(t *testing.T) {
 	samples, err := filepath.Abs("../../../samples")
 	if err != nil {
@@ -490,8 +491,15 @@ func TestFrontPageForTheSamples(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(samples, e.Name(), config.ManifestName)); err != nil {
 			continue
 		}
+		want := `href="webspace://lan.test:8080/` + e.Name() + `"`
+		if c, _ := s.Check("/" + e.Name()); c.Problem != "" {
+			if strings.Contains(b, want) {
+				t.Errorf("front page lists broken %s (%s)", e.Name(), c.Problem)
+			}
+			continue
+		}
 		listed++
-		if want := `href="webspace://lan.test:8080/` + e.Name() + `"`; !strings.Contains(b, want) {
+		if !strings.Contains(b, want) {
 			t.Errorf("front page lacks %s", want)
 		}
 	}

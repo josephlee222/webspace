@@ -20,6 +20,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"sort"
 	"syscall"
 	"time"
 
@@ -30,8 +31,10 @@ import (
 	"github.com/josephlee222/webspace/server/internal/certs"
 	"github.com/josephlee222/webspace/server/internal/config"
 	"github.com/josephlee222/webspace/server/internal/crash"
+	"github.com/josephlee222/webspace/server/internal/health"
 	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/moderation"
+	"github.com/josephlee222/webspace/server/internal/modstate"
 	"github.com/josephlee222/webspace/server/internal/room"
 	"github.com/josephlee222/webspace/server/internal/rt"
 	"github.com/josephlee222/webspace/server/internal/saved"
@@ -67,6 +70,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return logicCmd(args[1:], stdout, stderr)
 	case "data":
 		return dataCmd(args[1:], stdout, stderr)
+	case "health":
+		return healthCmd(args[1:], stdout, stderr)
 	case "version", "--version", "-v":
 		fmt.Fprintln(stdout, "wsd", version)
 		return 0
@@ -94,6 +99,9 @@ func usage(w io.Writer) {
                                            the space's rules and print the state
                                            after each step (exit 1 on a failed
                                            expectation)
+  wsd health [--url URL]                   ask a running wsd whether it is healthy
+                                           (default http://127.0.0.1:8080/healthz);
+                                           exit 1 when it is not (container checks)
   wsd data [--config FILE | --store FILE] list|players|show|export|import|reset|backup ...
                                            look at, export, import and reset
                                            saved data (wsd data --help)
@@ -234,6 +242,30 @@ func serve(args []string, stderr io.Writer) int {
 	return code
 }
 
+// healthCmd asks a running wsd's /healthz, for container health checks in
+// images without a shell or curl.
+func healthCmd(args []string, stdout, stderr io.Writer) int {
+	fl := flag.NewFlagSet("health", flag.ContinueOnError)
+	fl.SetOutput(stderr)
+	url := fl.String("url", "http://127.0.0.1:8080"+health.Path, "the /healthz address of the wsd to ask")
+	if err := fl.Parse(args); err != nil {
+		return 2
+	}
+	c := http.Client{Timeout: 4 * time.Second}
+	resp, err := c.Get(*url)
+	if err != nil {
+		fmt.Fprintln(stderr, "wsd health:", err)
+		return 1
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<10))
+	fmt.Fprint(stdout, string(body))
+	if resp.StatusCode != http.StatusOK {
+		return 1
+	}
+	return 0
+}
+
 // handlerOptions are the wsd.toml sections newHandler reads.
 type handlerOptions struct {
 	Realtime config.Realtime
@@ -251,15 +283,7 @@ type handlerOptions struct {
 // everything else to the site.
 func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler, *room.Manager, error) {
 	rtc := o.Realtime
-	ropt := room.Options{Logic: h.Logic, Roles: func(key string) room.Role {
-		switch h.Role(key) {
-		case "owner":
-			return room.RoleOwner
-		case "moderator":
-			return room.RoleModerator
-		}
-		return room.RoleNone
-	}}
+	ropt := room.Options{Logic: h.Logic, Roles: func(key string) room.Role { return room.RoleNamed(h.Role(key)) }}
 	if o.Store.Path != "" {
 		// Opened when a space with saved variables first opens a room;
 		// rooms.Close writes what is left and closes it.
@@ -268,6 +292,14 @@ func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler,
 			BackupEvery: time.Duration(o.Store.BackupEveryHours * float64(time.Hour)),
 			BackupKeep:  o.Store.BackupKeep})
 	}
+	// Bans, granted roles and mutes ride in the saved data file, so they
+	// outlast a restart and its backups keep them (0.4.0 R.2-R.3).
+	mc := modstate.Config{Log: log}
+	if ropt.Saved != nil {
+		mc.Open = ropt.Saved.Store
+	}
+	mod := modstate.New(mc)
+	ropt.Mod = mod
 	rooms := room.NewManager(log, ropt)
 	sessions := auth.New(log, auth.RulesFunc(func(p string) (config.Space, bool) {
 		sp, _, ok := h.Lookup(p)
@@ -309,10 +341,20 @@ func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler,
 			return room.Space{Path: sp.Path, MaxUsers: sp.MaxUsers, Bounds: protogo.Bounds{Min: b[0], Max: b[1]}}, true
 		},
 	}))
-	mcfg := moderation.Config{Log: log, Auth: sessions, Rooms: rooms, Roles: h.Roles, PerHour: o.Reports.PerHour}
+	mcfg := moderation.Config{Log: log, Auth: sessions, Rooms: rooms, Roles: func() ([]string, []string) {
+		return mergeRoles(h, mod)
+	}, PerHour: o.Reports.PerHour}
 	acfg := admin.Config{
 		Log: log, Token: o.Admin.Token, Version: version, Rooms: rooms,
-		Spaces: h.Spaces, Reload: h.Reload,
+		Spaces: h.Spaces, Reload: h.Reload, Mod: mod, Roles: h.Roles,
+		Check: func(p string) admin.SpaceCheck {
+			c, _ := h.Check(p)
+			problem := c.Problem
+			if problem == "" && c.Logic != "" {
+				problem = "logic off: " + c.Logic
+			}
+			return admin.SpaceCheck{Problem: problem, MinApp: c.MinApp}
+		},
 	}
 	if o.Reports.On() {
 		reports, err := moderation.NewReports(o.Reports.File)
@@ -335,8 +377,42 @@ func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler,
 		store.Register(mux)
 		log.Info("crash reports on", "dir", crc.Dir)
 	}
+	hc := health.Config{Version: version, Stalled: rooms.Stalled}
+	if ropt.Saved != nil {
+		hc.Store = ropt.Saved.OpenError
+	}
+	mux.Handle(health.Path, health.Handler(hc))
 	mux.Handle("/", h)
 	return mux, rooms, nil
+}
+
+// mergeRoles lists the wsd.toml roles with the ones granted on the admin
+// page, for GET /api/roles: a key appears once, with its higher role.
+func mergeRoles(h *site.Site, mod *modstate.State) (owners, moderators []string) {
+	owners, moderators = h.Roles()
+	role := map[string]string{}
+	for _, k := range moderators {
+		role[k] = modstate.RoleModerator
+	}
+	for _, k := range owners {
+		role[k] = modstate.RoleOwner
+	}
+	for _, g := range mod.Grants() {
+		if role[g.Key] != modstate.RoleOwner {
+			role[g.Key] = g.Role
+		}
+	}
+	owners, moderators = []string{}, []string{}
+	for k, r := range role {
+		if r == modstate.RoleOwner {
+			owners = append(owners, k)
+		} else {
+			moderators = append(moderators, k)
+		}
+	}
+	sort.Strings(owners)
+	sort.Strings(moderators)
+	return owners, moderators
 }
 
 // validate checks each space folder and prints one line per folder plus one

@@ -138,8 +138,8 @@ func (d *Data) Spaces() ([]SpaceUsage, error) {
 	by := map[string]*SpaceUsage{}
 	err = st.Scan("", func(k string, v []byte) error {
 		kind, rest, ok := strings.Cut(k, "\x00")
-		if !ok {
-			return nil
+		if !ok || (kind != "r" && kind != "p" && kind != "t") {
+			return nil // other kinds share the file (modstate's "m")
 		}
 		space, _, ok := strings.Cut(rest, "\x00")
 		if !ok {
@@ -156,7 +156,7 @@ func (d *Data) Spaces() ([]SpaceUsage, error) {
 			u.Room++
 		case "p":
 			u.Players++
-		case "t":
+		default:
 			u.Timers++
 		}
 		return nil

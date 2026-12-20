@@ -99,9 +99,11 @@ http://localhost:8080`, with WebSockets on in the zone (the default).
 
 ## Admin page
 
-`/admin` shows the served spaces, open rooms and their users, run-time bans
-and saved data; it can kick, ban for a while, lift bans, reload `wsd.toml` at
-once, and look at, edit, reset, export and import saved data.
+`/admin` shows the served spaces (with a status: a space whose manifest or
+scene is broken says why, and one whose logic does not compile says so),
+open rooms and their users, bans, roles, mutes and saved data; it can kick,
+ban, lift bans, grant roles, mute, reload `wsd.toml` at once, and look at,
+edit, reset, export and import saved data.
 
 Who gets in:
 
@@ -119,21 +121,33 @@ In a container, requests come from the container network, not loopback, so
 use a token. The token is read at start-up; restart wsd after changing it.
 
 The JSON API behind the page (`GET /admin/api/status`, `rooms`, `bans`,
-`logic?space=<path>&instance=<n>`, `saved`, `saved/players?space=&q=`,
-`saved/values?space=&key=`, `saved/export?space=`, `saved/backup`;
-`POST /admin/api/kick`, `ban`, `unban`, `reload`, `saved/set`,
-`saved/reset`, `saved/import?space=&replace=1`) needs the same access, and
+`roles`, `mutes`, `reports`, `logic?space=<path>&instance=<n>`, `saved`,
+`saved/players?space=&q=`, `saved/values?space=&key=`,
+`saved/export?space=`, `saved/backup`; `POST /admin/api/kick`, `ban`,
+`unban`, `role`, `mute`, `unmute`, `reload`, `reports/resolve`,
+`saved/set`, `saved/reset`, `saved/import?space=&replace=1`) needs the same
+access, lists `[]` (never `null`) when a list is empty, and
 every POST needs the header `X-WSD-Admin: 1`, which a form on another site
 cannot send.
 
 ```
 curl -H "Authorization: Bearer $TOKEN" https://spaces.example.com/admin/api/rooms
 curl -X POST -H "Authorization: Bearer $TOKEN" -H "X-WSD-Admin: 1" \
-     -d '{"key":"<base64url key>","minutes":60,"address":true}' https://spaces.example.com/admin/api/ban
+     -d '{"key":"<base64url key>","minutes":60,"address":true,"reason":"spam"}' https://spaces.example.com/admin/api/ban
 ```
 
-Bans made here last until they run out (at most 30 days) or wsd restarts. For
-a lasting ban, add the key to `[realtime] banned` in `wsd.toml`.
+Bans keep a reason, who made them and when, and last until they run out
+(`minutes` up to 30 days) or, with `"minutes": 0`, until lifted. They are
+kept in the saved data file (`[store]`, on by default), so they outlast a
+restart and ride in its backups; without a store they end when wsd
+restarts, and a change that could not be saved answers with a `warning`.
+`[realtime] banned` in `wsd.toml` still works for bans you want in the
+config file.
+
+Roles granted here (`POST /admin/api/role {"key", "role": "moderator" |
+"owner" | ""}`) add to `[roles]` in `wsd.toml` and are kept the same way;
+`""` takes a granted role back (a `wsd.toml` role changes only there).
+`GET /admin/api/roles` lists both, each with its `source`.
 
 A key costs nothing to make, so a ban can also block **the address** the key
 last joined from (the "Also block their address" box, `"address": true`):
@@ -142,6 +156,25 @@ shared (a school, an office, a phone network), so keep these bans short. The
 answer and the bans list show the address; lifting the key's ban lifts it.
 Behind a reverse proxy, set `[realtime] trust_proxy = true`, or every ban
 lands on the proxy.
+
+## Health check and version
+
+`GET /healthz` answers 200 `{"ok": true, "version", "store": "ok", "stalled": []}`
+when wsd can serve, and 503 when the saved data store failed to open or a
+room has gone 5 seconds without a tick (`stalled` names it, such as
+`"/farm#1"`). It needs no token and shows nothing private. The images in
+`deploy/` and `server/Dockerfile` use it as their `HEALTHCHECK` through
+`wsd health` (they have no shell or curl); point any uptime monitor at it.
+
+wsd reports its version in its log, the admin page, `/healthz` and
+`wsd version`. A release build says the release (`0.4.0`); any other build
+says the repository's `VERSION` with `-dev` and, when it knows it, the
+commit (`0.4.0-dev+3f2a1bc`). The container images take `--build-arg
+VERSION=0.4.0` for a release; Coolify passes the commit when "Include source
+commit in build" is on.
+
+`/healthz` is reserved, like `/api`, `/rt` and `/admin`: no space can be
+served there.
 
 ## What wsd serves
 
@@ -220,7 +253,7 @@ In the Docker image the writable folder is `/data`: set `dir = "/data/avatars"` 
 
 ## Saved data
 
-Spaces whose rules save variables ([logic.md](logic.md#saved-data)), like a farm's coins and plots, keep them in one file that wsd opens the first time such a space opens a room (a server whose spaces save nothing never creates it):
+Spaces whose rules save variables ([logic.md](logic.md#saved-data)), like a farm's coins and plots, keep them in one file that wsd opens the first time it needs it: when such a space opens a room, or for the first join or ban, since bans, granted roles and mutes are kept there too:
 
 ```toml
 [store]
@@ -265,7 +298,7 @@ owner = ["<key>"]
 moderator = ["<key>", "<key>"]
 ```
 
-Moderators can **Kick** a visitor out of a room and **Mute in this space** (nobody gets their chat until unmuted or the room closes); owners can do the same to moderators. Roles show as a chip on name tags, chat lines and people rows. The file is reloaded live, like the space list.
+Moderators can **Kick** a visitor out of a room and **Mute in this space** (nobody in that space gets their chat for 24 hours, or until unmuted; leaving and coming back keeps it, and so does a restart with a `[store]`); the admin page lists mutes and can set or lift them (`POST /admin/api/mute {"space", "key", "minutes"}`, `unmute`). Owners can do the same to moderators. Roles show as a chip on name tags, chat lines and people rows. The file is reloaded live, like the space list.
 
 Reports are on by default: each holds the reason, an optional note and the room's last 20 chat lines, and appears in the admin page's **Reports** list, where you can mark it done. `[reports]` sets `enabled`, `per_hour` (per reporter, default 5) and `file` (JSON lines next to `wsd.toml`; the newest 500 are kept). A reporter's name never reaches the reported person.
 

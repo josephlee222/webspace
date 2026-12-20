@@ -37,7 +37,6 @@ import (
 	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/manifest"
 	"github.com/josephlee222/webspace/server/internal/rootfs"
-	"github.com/josephlee222/webspace/server/internal/space"
 	"github.com/josephlee222/webspace/server/internal/static"
 )
 
@@ -74,7 +73,8 @@ type Site struct {
 	reloadMu sync.Mutex
 	stamp    string // fingerprint of what the last reload saw
 
-	saves sync.Map // space path -> savesEntry (Saves)
+	saves  sync.Map // space path -> savesEntry (Saves)
+	checks sync.Map // space key -> checkEntry (Check)
 }
 
 // SavesTTL is how long Saves remembers a space's answer: sessions ask on
@@ -137,11 +137,7 @@ func (s *Site) Logic(path string) (*logic.Program, []string) {
 	if !ok {
 		return nil, nil
 	}
-	p, problems, err := space.LoadLogic(sp.dir)
-	if err != nil {
-		return nil, []string{err.Error()}
-	}
-	return p, problems
+	return loadLogicOf(sp)
 }
 
 // Saves reports whether the space at path keeps saved data (any saved
@@ -221,6 +217,7 @@ func (s *Site) Reload() (bool, error) {
 		}
 		next.byPath[r.Path] = sp
 		s.log.Info("space added", "path", r.Path, "dir", r.Root)
+		s.check(sp) // logs a broken space now, not on its first visitor
 	}
 	for _, sp := range next.byPath {
 		next.ordered = append(next.ordered, sp)
@@ -260,6 +257,7 @@ func (s *Site) Reload() (bool, error) {
 	s.reg.Store(next)
 	for _, sp := range oldByKey {
 		changed = true
+		s.checks.Delete(sp.key)
 		s.log.Info("space removed", "path", sp.Path)
 		// Requests that already opened a file finish; new ones get 404.
 	}
@@ -422,6 +420,9 @@ func (s *Site) serveManifest(w http.ResponseWriter, r *http.Request, sp *Space) 
 func (s *Site) serveIndex(w http.ResponseWriter, r *http.Request, reg *registry) {
 	var entries []manifest.Entry
 	for _, sp := range reg.byPath {
+		if !s.serves(sp) {
+			continue // broken: apps would only get a 503
+		}
 		e := manifest.Entry{Path: sp.Path, Manifest: strings.TrimSuffix(sp.Path, "/") + "/" + config.ManifestName}
 		if m, err := sp.manifest.Get(); err == nil {
 			e.Title = m.Title

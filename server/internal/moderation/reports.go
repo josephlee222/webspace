@@ -95,7 +95,9 @@ func (r *Reports) Add(rep Report) Report {
 func (r *Reports) List() []Report {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	out := slices.Clone(r.list)
+	// Never nil: JSON answers list [] rather than null (0.4.0 R1).
+	out := make([]Report, len(r.list))
+	copy(out, r.list)
 	slices.Reverse(out)
 	return out
 }

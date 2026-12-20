@@ -1089,8 +1089,32 @@ def cmd_smoke(apk: Path, timeout: int, shot: Path) -> None:
 
 
 def version() -> str:
-    p = subprocess.run(["git", "describe", "--tags", "--always", "--dirty"], cwd=ROOT, capture_output=True, text=True)
-    return p.stdout.strip() or (ROOT / "VERSION").read_text().strip() + "-dev"
+    """wsd's version (0.4.0 R.6): WEBSPACE_VERSION on release builds, VERSION
+    when HEAD is that release's tag, otherwise VERSION + "-dev" with the
+    commit beside it ("0.4.0-dev+3f2a1bc"), never a bare commit hash."""
+    release = os.environ.get("WEBSPACE_VERSION", "").strip().removeprefix("v")
+    if release:
+        return release
+    return dev_version((ROOT / "VERSION").read_text().strip(), git_out("describe", "--exact-match", "--tags", "HEAD"),
+                       git_out("rev-parse", "--short=7", "HEAD"), bool(git_out("status", "--porcelain", "--untracked-files=no")))
+
+
+def git_out(*args: str) -> str:
+    """git's output in the repository, "" when git or the repository is missing."""
+    try:
+        p = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+    except OSError:
+        return ""
+    return p.stdout.strip() if p.returncode == 0 else ""
+
+
+def dev_version(v: str, tag: str, commit: str, dirty: bool) -> str:
+    """The version of a build from VERSION `v` at a commit: `v` itself on its
+    release tag (v<v>), else <v>-dev+<commit>[.dirty] (SemVer build metadata)."""
+    if tag == "v" + v and not dirty:
+        return v
+    meta = ".".join(p for p in (commit, "dirty" if dirty else "") if p)
+    return f"{v}-dev+{meta}" if meta else f"{v}-dev"
 
 
 def build_wsd(goos: str | None = None, goarch: str | None = None) -> Path:

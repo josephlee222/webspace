@@ -1,5 +1,6 @@
 // Package admin serves wsd's admin page at /admin: open rooms and their
-// users, kicks and bans, and a config reload.
+// users, kicks, bans, roles and mutes, saved data, reports and a config
+// reload. Every list in its JSON answers is [] when empty, never null.
 //
 // Access: a request is let in when it comes from this machine (a loopback
 // address and no proxy headers, so a local reverse proxy does not open it to
@@ -23,6 +24,7 @@ import (
 	"time"
 
 	"github.com/josephlee222/webspace/server/internal/config"
+	"github.com/josephlee222/webspace/server/internal/modstate"
 	"github.com/josephlee222/webspace/server/internal/room"
 )
 
@@ -41,8 +43,8 @@ var webFS embed.FS
 type Rooms interface {
 	Details() []room.Detail
 	Bans() []room.Ban
-	Ban(key string, d time.Duration, address bool) string
-	Unban(key string)
+	Ban(key string, d time.Duration, address bool, reason, by string) (room.Ban, error)
+	Unban(key string) error
 	Kick(space string, instance uint16, id uint32)
 	LogicDebug(space string, instance uint16) (room.LogicDebug, bool)
 	Counters() (ticks, snapshotBytes uint64)
@@ -59,6 +61,20 @@ type Config struct {
 	Saved   SavedData        // nil: no [store]
 	Reports ReportList       // nil: [reports] off
 	Now     func() time.Time // for tests; default time.Now
+	// Mod keeps granted roles and space mutes; nil: those routes answer
+	// empty lists and refuse changes.
+	Mod *modstate.State
+	// Roles lists the wsd.toml [roles] keys (site.Site.Roles); nil: none.
+	Roles func() (owners, moderators []string)
+	// Check is a space's health (site.Site.Check); nil: every space is ok.
+	Check func(path string) SpaceCheck
+}
+
+// SpaceCheck is what a space check found: Problem "" means the space
+// serves; MinApp is the oldest app version its logic allows.
+type SpaceCheck struct {
+	Problem string
+	MinApp  string
 }
 
 // Handler serves /admin and /admin/....
@@ -87,6 +103,7 @@ func New(cfg Config) *Handler {
 	h.mux.HandleFunc("POST "+Prefix+"/api/ban", h.ban)
 	h.mux.HandleFunc("POST "+Prefix+"/api/unban", h.unban)
 	h.mux.HandleFunc("POST "+Prefix+"/api/reload", h.reload)
+	h.registerPeople()
 	h.registerSaved()
 	h.registerReports()
 	h.mux.HandleFunc("GET "+Prefix+"/{file}", h.static)
@@ -210,6 +227,11 @@ type SpaceInfo struct {
 	Dir      string `json:"dir"`
 	Auth     string `json:"auth"`
 	MaxUsers int    `json:"max_users"`
+	// OK is false when the space cannot serve (Problem says why); a broken
+	// space stays off the front page and the space list.
+	OK      bool   `json:"ok"`
+	Problem string `json:"problem,omitempty"`
+	MinApp  string `json:"min_app,omitempty"`
 }
 
 // Status is the body of GET /admin/api/status.
@@ -244,7 +266,12 @@ func (h *Handler) status(w http.ResponseWriter, r *http.Request) {
 	if h.cfg.Spaces != nil {
 		for _, sp := range h.cfg.Spaces() {
 			// No passwords or allowlists: the page never needs secrets.
-			st.Spaces = append(st.Spaces, SpaceInfo{Path: sp.Path, Dir: sp.Dir, Auth: sp.Auth, MaxUsers: sp.MaxUsers})
+			info := SpaceInfo{Path: sp.Path, Dir: sp.Dir, Auth: sp.Auth, MaxUsers: sp.MaxUsers, OK: true}
+			if h.cfg.Check != nil {
+				c := h.cfg.Check(sp.Path)
+				info.OK, info.Problem, info.MinApp = c.Problem == "", c.Problem, c.MinApp
+			}
+			st.Spaces = append(st.Spaces, info)
 		}
 	}
 	for _, d := range h.cfg.Rooms.Details() {
@@ -271,10 +298,12 @@ type KickRequest struct {
 }
 
 // BanRequest is the body of POST /admin/api/ban and /unban. Minutes 0 bans
-// until wsd restarts; permanent bans belong in wsd.toml.
+// with no end: it outlasts a restart when wsd has a [store], otherwise it
+// ends when wsd restarts.
 type BanRequest struct {
 	Key     string `json:"key"`
 	Minutes int    `json:"minutes"`
+	Reason  string `json:"reason,omitempty"`
 	// Address also bans the address the key last joined from, for as long:
 	// a new key costs nothing, but everyone on that network is kept out.
 	Address bool `json:"address,omitempty"`
@@ -328,9 +357,23 @@ func (h *Handler) ban(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "minutes must be 0 to 43200", http.StatusBadRequest)
 		return
 	}
-	addr := h.cfg.Rooms.Ban(q.Key, time.Duration(q.Minutes)*time.Minute, q.Address)
-	h.cfg.Log.Info("admin: ban", "key", q.Key, "minutes", q.Minutes, "address", addr, "remote", r.RemoteAddr)
-	writeJSON(w, map[string]any{"ok": true, "address": addr})
+	b, err := h.cfg.Rooms.Ban(q.Key, time.Duration(q.Minutes)*time.Minute, q.Address, q.Reason, "admin")
+	if errors.Is(err, modstate.ErrFull) {
+		http.Error(w, err.Error(), http.StatusInsufficientStorage)
+		return
+	}
+	h.cfg.Log.Info("admin: ban", "key", q.Key, "minutes", q.Minutes, "address", b.Address, "reason", b.Reason,
+		"remote", r.RemoteAddr)
+	writeJSON(w, changed(map[string]any{"ok": true, "address": b.Address, "ban": b}, err))
+}
+
+// changed adds "warning" to an answer when a change applies but was not
+// saved (it ends when wsd restarts).
+func changed(out map[string]any, err error) map[string]any {
+	if err != nil {
+		out["warning"] = err.Error()
+	}
+	return out
 }
 
 func (h *Handler) unban(w http.ResponseWriter, r *http.Request) {
@@ -338,9 +381,9 @@ func (h *Handler) unban(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &q) {
 		return
 	}
-	h.cfg.Rooms.Unban(q.Key)
+	err := h.cfg.Rooms.Unban(q.Key)
 	h.cfg.Log.Info("admin: unban", "key", q.Key, "remote", r.RemoteAddr)
-	writeJSON(w, map[string]bool{"ok": true})
+	writeJSON(w, changed(map[string]any{"ok": true}, err))
 }
 
 func (h *Handler) reload(w http.ResponseWriter, r *http.Request) {

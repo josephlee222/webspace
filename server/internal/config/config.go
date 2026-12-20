@@ -224,9 +224,9 @@ type Space struct {
 	MaxUsers int      `toml:"max_users"`
 }
 
-// Reserved paths belong to wsd itself (session API and realtime socket), so
-// no space, redirect or scanned folder can use them.
-var Reserved = []string{"/api", "/rt", "/admin"}
+// Reserved paths belong to wsd itself (session API, realtime socket, admin
+// page, health check), so no space, redirect or scanned folder can use them.
+var Reserved = []string{"/api", "/rt", "/admin", "/healthz"}
 
 // IsReserved reports whether p is, or is under, a reserved path.
 func IsReserved(p string) bool {

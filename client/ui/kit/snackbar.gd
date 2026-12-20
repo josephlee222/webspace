@@ -57,6 +57,7 @@ const NOTICE_GAP := 8.0
 static var _queue: Array[Snackbar] = []
 static var _current: Snackbar
 static var _notices: Array[Snackbar] = []  # newest first
+static var _restack_queued := false
 
 var label: Label
 ## Who is speaking (a space's name) above the text; hidden for the app.
@@ -177,16 +178,26 @@ static func clear_all() -> void:
 ## Stacks the notices again, the newest in front: older ones finish coming
 ## in first (their slide would undo the move) and wait behind it.
 static func _place_notices() -> void:
+	_restack_queued = false
 	var live := notices()
 	for i in range(live.size() - 1, -1, -1):  # oldest first: the front draws last
 		var n := live[i]
-		n.move_to_front()
+		var parent := n.get_parent()
+		if parent and n.get_index() != parent.get_child_count() - 1:
+			n.move_to_front()  # only when out of order: a move redraws
 		if i > 0:
 			Motion.finish_now(n)
 		n._set_behind(i)
 	for n in live:
 		if n.is_inside_tree():
 			n._place()
+
+
+## _place_notices once, after this frame's changes (however many ask).
+static func _restack_later() -> void:
+	if not _restack_queued:
+		_restack_queued = true
+		_place_notices.call_deferred()
 
 
 static func _next() -> void:
@@ -369,7 +380,7 @@ func _gone() -> void:
 		_next()
 	if self in _notices:
 		_notices.erase(self)
-		_place_notices.call_deferred()  # the rest move up
+		_restack_later()  # the rest move up
 	queue_free()
 
 
@@ -397,12 +408,18 @@ func _place() -> void:
 			_lane_blockers(), minf(Ui.dp(MIN_NOTICE_WIDTH), w), minf(_natural_width(), w),
 			func(at_w: float) -> float: return _height_at(at_w) + peek, Ui.dp(NOTICE_GAP))
 		r.size.y -= peek
-		var moved := r.size != size or not position.is_equal_approx(r.position.round())
-		size = r.size
-		position = r.position.round()
-		_rest = Rect2(position, size)
-		if moved and self in _notices and _notices.find(self) < _notices.size() - 1:
-			_place_notices.call_deferred()  # the older ones under it move with it
+		# Compared with where it was put, not with `size`: a container
+		# can hold its size at its minimum for a frame, and chasing that
+		# re-placed the stack in a loop that flooded the message queue.
+		var rect := Rect2(r.position.round(), r.size)
+		var moved := not rect.is_equal_approx(_rest)
+		_rest = rect
+		size = rect.size
+		position = rect.position
+		if moved:  # the ones behind follow it (they only read _rest)
+			for n in notices():
+				if n.behind:
+					n._place_behind()
 		return
 	if not Ui.is_compact(get_viewport()):
 		w = clampf(_natural_width(), minf(Ui.dp(MIN_WIDTH), w), w)

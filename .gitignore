@@ -47,3 +47,7 @@ samples/gate/avatars-*/
 # Saved logic data (wsd [store], default data_dir/logic.db)
 logic.db
 client/addons/webspace_export/android/
+
+# `go build ./cmd/wsd` run in server/ leaves the binary there
+/server/wsd
+/server/wsd.exe

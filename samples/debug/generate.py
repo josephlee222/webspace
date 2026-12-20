@@ -23,12 +23,18 @@ checker floor (1 m tiles, to judge distances) inside a low wall:
             pane and a stand that opens a personal pane
     east:   green floor; Ada and Dee by the NPCS wall, Bo wandering, Cy
             walking a loop and a hen in its pen
+    south-west: violet floor; a build canvas, the Build lab board and the
+            vote board (0.4.0), the build area zone round them
+    south-east: a dark corner with a wall of neon (every animation, a
+            hologram, a plain lamp) and a pane saying which is which
 
 Contracts the rules rely on (debug_rules.py holds the positions): spawns
 start, toasts, panes, npcs; interactables toast_me, toast_all,
-toast_long, toast_sound, mine_stand; zone pad; panes toasts, layout,
-live, choices, lists, media, focus, welcome placed in the world, mine,
-ada_chat and dee_chat sheet-only; NPCs ada, dee, bo, cy, hen.
+toast_long, toast_sound, mine_stand; zones pad, build_area; panes
+toasts, layout, live, choices, lists, media, focus, welcome, build, vote,
+neon placed in the world, mine, ada_chat and dee_chat sheet-only; NPCs
+ada, dee, bo, cy, hen; canvas bench with blueprints/hut.vox; spawns
+build, neon.
 """
 
 from __future__ import annotations
@@ -45,10 +51,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.append(str(Path(__file__).resolve().parents[1] / "farm"))  # the farm's hen (after this folder)
 import debug_rules as dr  # noqa: E402
 import hen  # noqa: E402
+from canvas_fixtures import hut  # noqa: E402
 from gltfgen import png_rgb  # noqa: E402
 from spacegen import PANE_LIFT, SpaceScene, run  # noqa: E402
 from voxel import Palette, VoxelGrid, checker  # noqa: E402
 from voxfont import GLYPHS, HEIGHT, text_rows, text_width  # noqa: E402
+from voxspace import write_vox_world  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 GENERATOR = "webspace samples/debug/generate.py"
@@ -74,6 +82,12 @@ LECTERN = (-6.0, -11.0)
 MINE_STAND = (6.0, -11.0)
 WELCOME = (0.0, 10.0)
 PEN = (13.5, 8.5, 17.5, 11.5)  # x0, z0, x1, z1
+BUILD_AREA = (-19.5, 12.75, -6.0, 19.5)  # x0, z0, x1, z1 (the zone)
+BUILD_BOARD = (-15.5, 13.0)  # the Build lab pane's board, facing south
+VOTE_BOARD = (-9.5, 13.0)
+NEON_AREA = (6.0, 13.0, 19.5, 19.5)
+NEON_FACE = 18.5  # the neon wall's front, facing north
+NEON_X = (8.0, 17.0)
 
 COLOURS = {
     "floor": ("#a3aab4", "#959ca7"), "toast_floor": ("#e0a271", "#d69563"),
@@ -82,6 +96,16 @@ COLOURS = {
     "letter_pane": "#4a7fc8", "letter_npc": "#4f9e57", "post": "#6b7380", "stand": "#e4e0d6",
     "btn_red": "#e0605a", "btn_blue": "#5a8fe0", "btn_yellow": "#f1c84b", "btn_green": "#5cc26a",
     "btn_violet": "#a77ee0", "metal": "#5b6675", "fence": "#c69567", "straw": "#e9c95f",
+    "build_floor": ("#bba9d8", "#ae9bce"), "plinth": "#6b6f80", "night": ("#262a36", "#2c303d"),
+    "night_wall": "#1f2330",
+}
+# The neon wall, top to bottom (0.4.0 M20-A, tools/gltfgen/neon.py).
+NEON = {
+    "neon_pink": ("#ff2bd6", {"strength": 2.5, "spill": {"radius": 3, "strength": 1.2}, "anim": "pulse"}),
+    "neon_cyan": ("#19f0ff", {"strength": 2.0, "spill": 3, "anim": {"kind": "blink", "speed": 1.2}}),
+    "neon_purple": ("#a24bff", {"strength": 2.0, "spill": 2, "anim": {"kind": "scroll", "speed": 0.8}}),
+    "neon_amber": ("#ffb020", {"strength": 1.6, "spill": 2, "anim": "flicker"}),
+    "neon_holo": ("#3a7bff", {"strength": 1.5, "holo": True}),
 }
 
 MATERIALS: dict = {}  # voxels only
@@ -95,6 +119,9 @@ def _add_palette(p: Palette) -> dict:
         else:
             out[name] = p.add(name, value)
     out["pad"] = p.add("pad", "#ffe58a", "glow")
+    out["lamp"] = p.add("lamp", "#fff0c8", "glow")
+    for name, (hexc, neon) in NEON.items():
+        out[name] = p.add(name, hexc, "glow", neon=neon)
     return out
 
 
@@ -107,9 +134,7 @@ class Debug(SpaceScene):
         self.c = _add_palette(pal)
         self.g = VoxelGrid((-HALF, -0.25, -HALF), (HALF, WALL_H + 0.5, HALF), 0.25, pal)
         self.logic = {"panes": {}, "sounds": {"ding": {"file": "sounds/ding.wav", "volume": 0.8}},
-                      "hud": [{"icon": "party-popper", "label": "toasts", "value": "vars.toasts"},
-                              {"icon": "hand", "label": "my presses", "value": "me.presses"}],
-                      "min_app": "0.3.0"}
+                      "hud": dr.HUD, "min_app": "0.3.0"}
 
         self._floor()
         self._perimeter()
@@ -117,17 +142,23 @@ class Debug(SpaceScene):
         self._toasts()
         self._panes()
         self._npcs()
+        self._build()
+        self._neon()
 
         self.add_voxels("debug", self.g)
         self.spawn("start", "Start", (0, 0, 14.5))
         self.spawn("toasts", "Toasts", (-12, 0, 2), yaw=90.0)
         self.spawn("panes", "Panes", (0, 0, -12))
         self.spawn("npcs", "NPCs", (8, 0, 3), yaw=-90.0)
+        self.spawn("build", "Build", (-12.75, 0, 19.0))
+        self.spawn("neon", "Neon", (12.5, 0, 14.0), yaw=180.0)
         self.view("above", (26, 24, 26), (0, 0, 0), fov=55)
         self.view("start", (0, 1.7, 17), (0, 1.5, 0))
         self.view("toasts", (-10, 1.8, 0), (-18, 1.6, -1.5), fov=65)
         self.view("panes", (0, 1.8, -9), (0, 1.9, -18), fov=70)
         self.view("npcs", (8, 1.8, 3), (16, 1.0, 4), fov=65)
+        self.view("build", (-12.0, 2.4, 19.2), (-12.5, 1.0, 14.5), fov=65)
+        self.view("neon", (12.5, 1.8, 13.5), (12.5, 2.2, 18.5), fov=70)
 
         for name, doc in dr.PANES.items():
             self.logic_files[f"panes/{name}.json"] = _json(doc)
@@ -136,6 +167,8 @@ class Debug(SpaceScene):
         for rel, png in pane_pictures().items():
             self.logic_files[rel] = png
         self.logic_files["npcs/hen.glb"] = hen.make(GENERATOR)[0]
+        self.logic_files[dr.BLUEPRINT] = blueprint_vox()
+        self.logic_files[dr.BENCH_INITIAL] = blueprint_vox(floor_only=True)
 
     # ground and walls ---------------------------------------------------------
     def _floor(self):
@@ -264,6 +297,78 @@ class Debug(SpaceScene):
             g.box(lo, hi, c["fence"])
             self._col(name, lo, hi)
 
+    def _stand_board(self, name: str, x: float, z: float, doc: dict, y: float = 1.6):
+        """A board on two posts, 0.25 m deep from z, its pane on the south face."""
+        g, c = self.g, self.c
+        w, h = doc["size"]
+        half = math.ceil((w / 2 + 0.05) / CUBE) * CUBE
+        for px in (x - half - CUBE, x + half):
+            g.box((px, 0, z), (px + CUBE, y + h / 2 + 0.35, z + CUBE), c["post"])
+        self._board((x - half, y - h / 2 - 0.1, z), (x + half, y + h / 2 + 0.1, z + CUBE))
+        self.col_box(f"{name}_stand", (x, (y + h / 2 + 0.35) / 2, z + CUBE / 2),
+                     (2 * half + 2 * CUBE, y + h / 2 + 0.35, CUBE))
+        self.pane(name, (x, y, z + CUBE + PANE_LIFT), (w, h))
+        self.logic["panes"][name] = {"document": f"panes/{name}.json", "visible": True}
+
+    def _build(self):
+        """0.4.0: a canvas, the Build lab and the vote, in the build area."""
+        g, c = self.g, self.c
+        x0, z0, x1, z1 = BUILD_AREA
+        g.box((x0, -0.25, z0), (x1, 0, z1 - 0.5), checker(*c["build_floor"], size=4))
+        self.zone("build_area", (x0, 0, z0), (x1, 3, z1))
+        bx, _, bz = dr.BENCH_AT
+        sx, _, sz = dr.BENCH_SIZE
+        v = dr.BENCH_VOXEL
+        g.box((bx - 0.25, -0.25, bz - 0.25), (bx + sx * v + 0.25, 0, bz + sz * v + 0.25), c["plinth"])
+        self.logic.setdefault("palettes", {})["build"] = dr.BUILD_COLOURS
+        self.logic["canvases"] = {dr.BENCH: {
+            "at": dr.BENCH_AT, "size": dr.BENCH_SIZE, "voxel": v, "palette": "build", "builders": "everyone",
+            "prompt": "Build", "range": 4, "initial": dr.BENCH_INITIAL}}
+        self._stand_board("build", *BUILD_BOARD, dr.BUILD_PANE)
+        self._stand_board("vote", *VOTE_BOARD, dr.VOTE_PANE)
+
+    def _neon(self):
+        """0.4.0: a dark corner with a wall of neon, each animation on its
+        own strip, so the glow and the baked spill can be compared."""
+        g, c = self.g, self.c
+        x0, z0, x1, z1 = NEON_AREA
+        g.box((x0, -0.25, z0), (x1, 0, z1 - 0.5), checker(*c["night"], size=4))
+        nx0, nx1 = NEON_X
+        top = 4.5
+        for name, lo, hi in (("neon_wall", (nx0 - 0.5, 0, NEON_FACE), (nx1 + 0.5, top, NEON_FACE + 0.5)),
+                             ("neon_side_w", (nx0 - 0.5, 0, NEON_FACE - 3.0), (nx0, top, NEON_FACE)),
+                             ("neon_side_e", (nx1, 0, NEON_FACE - 3.0), (nx1 + 0.5, top, NEON_FACE))):
+            g.box(lo, hi, c["night_wall"])
+            self._col(name, lo, hi)
+        # NEON in pulsing pink, read from the north (letters mirrored).
+        width = text_width("NEON") * CUBE
+        g.extrude(text_rows("NEON", mirror=True), {"#": c["neon_pink"]},
+                  at=(12.5 - width / 2, 3.0, NEON_FACE - CUBE), plane="xy")
+        # Strips under it: blink, scroll, flicker; a hologram panel; a lamp.
+        for i, name in enumerate(("neon_cyan", "neon_purple", "neon_amber")):
+            y = 2.5 - i * 0.5
+            g.box((nx0 + 2.0, y, NEON_FACE - CUBE), (nx1 - 2.0, y + CUBE, NEON_FACE), c[name])
+        g.box((nx0 + 3.0, 0.5, NEON_FACE - CUBE), (nx0 + 5.0, 1.25, NEON_FACE), c["neon_holo"])
+        g.box((nx1 - 3.0, 0.75, NEON_FACE - CUBE), (nx1 - 1.0, 1.0, NEON_FACE), c["lamp"])
+        # Which is which, on a small pane on the west side wall.
+        w, h = dr.NEON_PANE["size"]
+        zc = NEON_FACE - 1.5
+        self._board((nx0, 1.6 - h / 2 - 0.1, zc - w / 2 - 0.1), (nx0 + CUBE, 1.6 + h / 2 + 0.1, zc + w / 2 + 0.1))
+        self.pane("neon", (nx0 + CUBE + PANE_LIFT, 1.6, zc), (w, h), yaw=90.0)
+        self.logic["panes"]["neon"] = {"document": "panes/neon.json", "visible": True}
+
+
+def blueprint_vox(floor_only: bool = False) -> bytes:
+    """The hut the build station copies, as a .vox (canvas cell x, y, z is
+    file x, size_z - 1 - z, y: MagicaVoxel's z is up). The bench starts
+    with its floor, so the canvas is easy to find."""
+    sx, sy, sz = 8, 6, 8
+    v = hut(sx, sy, sz)
+    if floor_only:
+        v[:, 1:, :] = 0
+    rgba = [tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) + (255,) for h in dr.BUILD_COLOURS]
+    return write_vox_world(np.ascontiguousarray(v.transpose(0, 2, 1)[:, ::-1, :]), (0, 0, 0), rgba)
+
 
 def _json(doc) -> bytes:
     import json
@@ -329,7 +434,7 @@ def ding_wav(rate: int = 22050, seconds: float = 0.35) -> bytes:
 def main() -> int:
     return run(Debug(), HERE, {
         "title": "Debug space",
-        "description": "Test lab: trigger toasts, try every kind of pane and talk to sample NPCs",
+        "description": "Test lab: toasts, every kind of pane, sample NPCs, a build canvas and neon",
         "spawn": "start",
         "environment": {
             "gravity": -9.81,

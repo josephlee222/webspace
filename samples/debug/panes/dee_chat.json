@@ -1,0 +1,73 @@
+{
+  "format": "webspace-pane/1",
+  "blocks": [
+    {
+      "text": "I'm Dee, a puppet. Press a button and I'll do it."
+    },
+    {
+      "row": [
+        {
+          "button": "Wave",
+          "name": "wave",
+          "style": "plain"
+        },
+        {
+          "button": "Sit",
+          "name": "sit",
+          "style": "plain"
+        },
+        {
+          "button": "Clap",
+          "name": "clap",
+          "style": "plain"
+        },
+        {
+          "button": "Cheer",
+          "name": "cheer",
+          "style": "plain"
+        }
+      ],
+      "gap": "sm"
+    },
+    {
+      "row": [
+        {
+          "button": "Say something",
+          "name": "say",
+          "style": "plain"
+        },
+        {
+          "button": "New look",
+          "name": "look",
+          "style": "plain"
+        }
+      ],
+      "gap": "sm"
+    },
+    {
+      "row": [
+        {
+          "button": "Jump over there",
+          "name": "jump",
+          "style": "plain"
+        },
+        {
+          "button": "Vanish for 3 s",
+          "name": "vanish",
+          "style": "plain"
+        }
+      ],
+      "gap": "sm"
+    },
+    {
+      "row": [
+        {
+          "button": "Bye",
+          "name": "bye",
+          "style": "plain"
+        }
+      ],
+      "pin": "bottom"
+    }
+  ]
+}

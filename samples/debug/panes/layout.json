@@ -1,0 +1,91 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    3.2,
+    2.4
+  ],
+  "title": "Text and layout",
+  "gap": "md",
+  "blocks": [
+    {
+      "row": [
+        {
+          "icon": "layout-grid",
+          "size": 32
+        },
+        {
+          "heading": "Text and layout"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "text": "**Bold**, *italic* and `code`.\n- a list item\n- another one"
+    },
+    {
+      "divider": "Badges"
+    },
+    {
+      "row": [
+        {
+          "badge": "plain",
+          "style": "plain"
+        },
+        {
+          "badge": "accent"
+        },
+        {
+          "badge": "warning",
+          "style": "warning"
+        },
+        {
+          "spacer": 8
+        },
+        {
+          "icon": "star"
+        },
+        {
+          "icon": "trophy"
+        },
+        {
+          "icon": "timer"
+        },
+        {
+          "icon": "sprout"
+        },
+        {
+          "icon": "users"
+        },
+        {
+          "icon": "sparkles"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "divider": "Surfaces"
+    },
+    {
+      "row": [
+        {
+          "text": "card",
+          "style": "card",
+          "pad": "md"
+        },
+        {
+          "text": "accent",
+          "style": "accent",
+          "pad": "md"
+        },
+        {
+          "text": "warning",
+          "style": "warning",
+          "pad": "md"
+        }
+      ],
+      "gap": "sm"
+    }
+  ]
+}

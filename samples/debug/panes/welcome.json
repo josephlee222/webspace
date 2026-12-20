@@ -1,0 +1,50 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    2.4,
+    1.35
+  ],
+  "title": "Debug space",
+  "gap": "md",
+  "blocks": [
+    {
+      "row": [
+        {
+          "icon": "settings",
+          "size": 28
+        },
+        {
+          "heading": "Debug space"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "text": "Toasts to the west, panes to the north, NPCs to the east."
+    },
+    {
+      "row": [
+        {
+          "button": "Toasts",
+          "name": "go",
+          "value": "toasts",
+          "style": "plain"
+        },
+        {
+          "button": "Panes",
+          "name": "go",
+          "value": "panes",
+          "style": "plain"
+        },
+        {
+          "button": "NPCs",
+          "name": "go",
+          "value": "npcs",
+          "style": "plain"
+        }
+      ],
+      "gap": "sm"
+    }
+  ]
+}

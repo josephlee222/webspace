@@ -1,0 +1,52 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    3.2,
+    2.4
+  ],
+  "title": "Pick a colour",
+  "gap": "md",
+  "blocks": [
+    {
+      "row": [
+        {
+          "icon": "circle-check",
+          "size": 32
+        },
+        {
+          "heading": "Pick a colour"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "choices": "vars.options",
+      "name": "pick",
+      "columns": 2,
+      "selected": "me.answer",
+      "correct": "vars.correct"
+    },
+    {
+      "row": [
+        {
+          "button": "Reveal",
+          "name": "reveal",
+          "enabled": "vars.picks"
+        },
+        {
+          "button": "Reset",
+          "name": "reset",
+          "style": "plain"
+        },
+        {
+          "badge": "{{vars.picks}} picked",
+          "style": "plain",
+          "align": "end"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    }
+  ]
+}

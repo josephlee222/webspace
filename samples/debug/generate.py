@@ -1,0 +1,343 @@
+#!/usr/bin/env python3
+"""Generate the "debug" sample space: a test lab for space logic.
+
+One small room with a station for each thing a space can do, so a change
+to the app or the server can be tried by walking up to it: toasts, panes
+and NPCs (the rules and pane documents are in debug_rules.py). Writes
+samples/debug/scene.glb, space.json, logic.json, logic/rules.json,
+panes/*.json and the pane pictures; the sound, the hen and the nav graph
+are written too but not committed.
+
+    python3 samples/debug/generate.py           # write everything
+    python3 samples/debug/generate.py --check   # fail if a committed file is stale
+
+Layout (metres; the start spawn looks north, towards -Z), a 40 x 40 m
+checker floor (1 m tiles, to judge distances) inside a low wall:
+
+    centre: the welcome board (teleports to each station), start spawn
+            south of it, the portal back to the plaza on the south wall
+    west:   orange floor; the Toast lab board on the TOASTS wall, four
+            toast buttons beside it and the pad (a zone) south of it
+    north:  blue floor; five panes on the PANES wall (layout, live
+            values, choices, lists, pictures), a lectern with a walk-up
+            pane and a stand that opens a personal pane
+    east:   green floor; Ada and Dee by the NPCS wall, Bo wandering, Cy
+            walking a loop and a hen in its pen
+
+Contracts the rules rely on (debug_rules.py holds the positions): spawns
+start, toasts, panes, npcs; interactables toast_me, toast_all,
+toast_long, toast_sound, mine_stand; zone pad; panes toasts, layout,
+live, choices, lists, media, focus, welcome placed in the world, mine,
+ada_chat and dee_chat sheet-only; NPCs ada, dee, bo, cy, hen.
+"""
+
+from __future__ import annotations
+
+import math
+import struct
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "gltfgen"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "farm"))  # the farm's hen
+import debug_rules as dr  # noqa: E402
+import hen  # noqa: E402
+from gltfgen import png_rgb  # noqa: E402
+from spacegen import PANE_LIFT, SpaceScene, run  # noqa: E402
+from voxel import Palette, VoxelGrid, checker  # noqa: E402
+from voxfont import GLYPHS, HEIGHT, text_rows, text_width  # noqa: E402
+
+HERE = Path(__file__).resolve().parent
+GENERATOR = "webspace samples/debug/generate.py"
+TRI_MIN, TRI_MAX = 5_000, 60_000
+HALF = 20.0  # floor 40 x 40 m
+WALL_H = 5.0  # the three station walls
+LABEL_Y = 3.6  # bottom of the block letters on them
+PANE_Y = 1.9  # centre of the wall panes
+WALL_PANE = (3.2, 2.4)
+WALL_PANE_X = (-12.0, -6.0, 0.0, 6.0, 12.0)
+WALL_PANES = ("layout", "live", "choices", "lists", "media")
+NORTH_FACE = -18.0  # the PANES wall's front
+WEST_FACE = -18.0  # the TOASTS wall's front
+EAST_FACE = 18.0  # the NPCS wall's front
+TOAST_BOARD = (2.0, 3.2, 2.0)  # centre z, width, height
+TOAST_BUTTONS = (("toast_me", "Toast just me", "btn_red"), ("toast_all", "Toast everyone", "btn_blue"),
+                 ("toast_long", "Long toast", "btn_yellow"), ("toast_sound", "Toast with a sound", "btn_green"))
+TOAST_BUTTON_X = -15.5
+TOAST_BUTTON_Z = (-1.5, -3.5, -5.5, -7.5)
+PAD = (-15.5, 7.0, 1.0)  # centre x, z, half size
+LECTERN = (-6.0, -11.0)
+MINE_STAND = (6.0, -11.0)
+WELCOME = (0.0, 10.0)
+PEN = (13.5, 8.5, 17.5, 11.5)  # x0, z0, x1, z1
+
+COLOURS = {
+    "floor": ("#d9dde3", "#c9ced6"), "toast_floor": ("#f6d2b0", "#efc39b"),
+    "pane_floor": ("#c4d6f0", "#b2c8e8"), "npc_floor": ("#c9e5c0", "#b8dbad"),
+    "wall": "#f4f1ea", "trim": "#8b93a1", "board": "#3d4a5c", "letter_toast": "#e0803a",
+    "letter_pane": "#4a7fc8", "letter_npc": "#4f9e57", "post": "#6b7380", "stand": "#e4e0d6",
+    "btn_red": "#e0605a", "btn_blue": "#5a8fe0", "btn_yellow": "#f1c84b", "btn_green": "#5cc26a",
+    "btn_violet": "#a77ee0", "metal": "#5b6675", "fence": "#c69567", "straw": "#e9c95f",
+}
+
+MATERIALS: dict = {}  # voxels only
+
+
+def _add_palette(p: Palette) -> dict:
+    out = {}
+    for name, value in COLOURS.items():
+        if isinstance(value, tuple):
+            out[name] = [p.add(f"{name}{i}", hexc) for i, hexc in enumerate(value)]
+        else:
+            out[name] = p.add(name, value)
+    out["pad"] = p.add("pad", "#ffe58a", "glow")
+    return out
+
+
+class Debug(SpaceScene):
+    def __init__(self) -> None:
+        super().__init__("debug", MATERIALS)
+
+    def build(self) -> None:
+        pal = Palette()
+        self.c = _add_palette(pal)
+        self.g = VoxelGrid((-HALF, -0.25, -HALF), (HALF, WALL_H + 0.5, HALF), 0.25, pal)
+        self.logic = {"panes": {}, "sounds": {"ding": {"file": "sounds/ding.wav", "volume": 0.8}},
+                      "hud": [{"icon": "party-popper", "label": "toasts", "value": "vars.toasts"},
+                              {"icon": "hand", "label": "my presses", "value": "me.presses"}],
+                      "min_app": "0.3.0"}
+
+        self._floor()
+        self._perimeter()
+        self._hub()
+        self._toasts()
+        self._panes()
+        self._npcs()
+
+        self.add_voxels("debug", self.g)
+        self.spawn("start", "Start", (0, 0, 14.5))
+        self.spawn("toasts", "Toasts", (-12, 0, 2), yaw=90.0)
+        self.spawn("panes", "Panes", (0, 0, -12))
+        self.spawn("npcs", "NPCs", (8, 0, 3), yaw=-90.0)
+        self.view("above", (26, 24, 26), (0, 0, 0), fov=55)
+        self.view("start", (0, 1.7, 17), (0, 1.5, 0))
+        self.view("toasts", (-10, 1.8, 0), (-18, 1.6, -1.5), fov=65)
+        self.view("panes", (0, 1.8, -9), (0, 1.9, -18), fov=70)
+        self.view("npcs", (8, 1.8, 3), (16, 1.0, 4), fov=65)
+
+        for name, doc in dr.PANES.items():
+            self.logic_files[f"panes/{name}.json"] = _json(doc)
+        self.logic_files["logic/rules.json"] = _json(dr.RULES)
+        self.logic_files["sounds/ding.wav"] = ding_wav()
+        for rel, png in pane_pictures().items():
+            self.logic_files[rel] = png
+        self.logic_files["npcs/hen.glb"] = hen.make(GENERATOR)[0]
+
+    # ground and walls ---------------------------------------------------------
+    def _floor(self):
+        g, c = self.g, self.c
+        g.box((-HALF, -0.25, -HALF), (HALF, 0, HALF), checker(*c["floor"], size=4))
+        self.col_box("ground", (0, -0.25, 0), (2 * HALF, 0.5, 2 * HALF))
+        g.box((-18, -0.25, -8.5), (-8, 0, 12.5), checker(*c["toast_floor"], size=4))
+        g.box((-15.5, -0.25, -18), (15.5, 0, -9), checker(*c["pane_floor"], size=4))
+        g.box((6, -0.25, -10.5), (18, 0, 12.5), checker(*c["npc_floor"], size=4))
+        x, z, h = PAD
+        g.box((x - h, -0.25, z - h), (x + h, 0, z + h), c["pad"])
+        self.zone("pad", (x - h, 0, z - h), (x + h, 2, z + h))
+
+    def _perimeter(self):
+        g, c = self.g, self.c
+        t, h = 0.5, 0.75
+        for name, lo, hi in (("wall_n", (-HALF, 0, -HALF), (HALF, h, -HALF + t)),
+                             ("wall_s", (-HALF, 0, HALF - t), (HALF, h, HALF)),
+                             ("wall_w", (-HALF, 0, -HALF), (-HALF + t, h, HALF)),
+                             ("wall_e", (HALF - t, 0, -HALF), (HALF, h, HALF))):
+            g.box(lo, hi, c["trim"])
+            self._col(name, lo, hi)
+        # The station walls, each with its name in block letters.
+        self._wall("panes_wall", (-15.5, 0, NORTH_FACE - 0.5), (15.5, WALL_H, NORTH_FACE))
+        self._wall("toasts_wall", (WEST_FACE - 0.5, 0, -8.5), (WEST_FACE, WALL_H, 12.5))
+        self._wall("npcs_wall", (EAST_FACE, 0, -10.5), (EAST_FACE + 0.5, WALL_H, 12.5))
+        g.extrude(text_rows("PANES"), {"#": c["letter_pane"]},
+                  at=(-text_width("PANES") * 0.125, LABEL_Y, NORTH_FACE), plane="xy")
+        # Read from the east, so the letters run towards -z: mirrored.
+        tz = TOAST_BOARD[0] - text_width("TOASTS") * 0.125
+        g.extrude(text_rows("TOASTS", mirror=True), {"#": c["letter_toast"]}, at=(WEST_FACE, LABEL_Y, tz), plane="zy")
+        nz = 1.0 - text_width("NPCS") * 0.125
+        g.extrude(text_rows("NPCS"), {"#": c["letter_npc"]}, at=(EAST_FACE - 0.25, LABEL_Y, nz), plane="zy")
+        # The way back: a portal on the south wall, facing the room.
+        self.link("plaza_gate", "../plaza#lobby", (0, 0, HALF - 0.6), yaw=180.0, title="Plaza", size=(2.0, 3.0, 0.6),
+                  style={"frame": "gate", "surface": "shimmer", "color": "#7cc25d", "arrive": "ring"})
+
+    def _wall(self, name, lo, hi):
+        self.g.box(lo, hi, self.c["wall"])
+        self.g.box((lo[0], hi[1] - 0.25, lo[2]), (hi[0], hi[1], hi[2]), self.c["trim"])
+        self._col(name, lo, hi)
+
+    def _col(self, name, lo, hi):
+        self.col_box(name, [(a + b) / 2 for a, b in zip(lo, hi)], [b - a for a, b in zip(lo, hi)])
+
+    def _board(self, name, lo, hi):
+        """A dark board a pane hangs on (no collider: it is flat on a wall)."""
+        self.g.box(lo, hi, self.c["board"])
+
+    def _pedestal(self, name: str, x: float, z: float, cap_colour: str, prompt: str):
+        """A waist-high stand with a round button on top (a prop, so it dips
+        when pressed) that presses interactable `name`."""
+        g, c = self.g, self.c
+        g.box((x - 0.25, 0, z - 0.25), (x + 0.25, 1.0, z + 0.25), c["stand"])
+        g.box((x - 0.5, 1.0, z - 0.5), (x + 0.5, 1.25, z + 0.5), c["trim"])
+        self.col_box(f"{name}_stand", (x, 0.625, z), (1.0, 1.25, 1.0))
+        cap = VoxelGrid((-0.25, 0, -0.25), (0.25, 0.25, 0.25), 0.125, g.palette)
+        cap.cylinder((0, 0, 0), 0.25, 0.125, c["metal"])
+        cap.cylinder((0, 0.125, 0), 0.1875, 0.125, c[cap_colour])
+        node = "Btn_" + name
+        self.add_prop(node, cap, (x, 1.25, z))
+        self.interactable(name, (x, 1.3, z), 1.8, prompt, [node])
+
+    # stations -----------------------------------------------------------------
+    def _hub(self):
+        g, c = self.g, self.c
+        x, z = WELCOME
+        w, h = dr.WELCOME_PANE["size"]
+        for px in (x - w / 2 - 0.25, x + w / 2):
+            g.box((px, 0, z - 0.125), (px + 0.25, 2.75, z + 0.125), c["post"])
+        y0 = 1.65 - h / 2
+        self._board("welcome_board", (x - w / 2 - 0.125, y0 - 0.125, z - 0.125), (x + w / 2 + 0.125, y0 + h + 0.125, z + 0.125))
+        self.col_box("welcome_stand", (x, 1.375, z), (w + 0.75, 2.75, 0.25))
+        self.pane("welcome", (x, 1.65, z + 0.125 + PANE_LIFT), (w, h))
+        self.logic["panes"]["welcome"] = {"document": "panes/welcome.json", "visible": True}
+
+    def _toasts(self):
+        zc, w, h = TOAST_BOARD
+        self._board("toast_board", (WEST_FACE, PANE_Y - h / 2 - 0.125, zc - w / 2 - 0.125),
+                    (WEST_FACE + 0.25, PANE_Y + h / 2 + 0.125, zc + w / 2 + 0.125))
+        self.pane("toasts", (WEST_FACE + 0.25 + PANE_LIFT, PANE_Y, zc), (w, h), yaw=90.0)
+        self.logic["panes"]["toasts"] = {"document": "panes/toasts.json", "visible": True}
+        for (name, prompt, colour), z in zip(TOAST_BUTTONS, TOAST_BUTTON_Z):
+            self._pedestal(name, TOAST_BUTTON_X, z, colour, prompt)
+
+    def _panes(self):
+        g, c = self.g, self.c
+        w, h = WALL_PANE
+        for name, x in zip(WALL_PANES, WALL_PANE_X):
+            self._board(f"{name}_board", (x - w / 2 - 0.125, PANE_Y - h / 2 - 0.125, NORTH_FACE),
+                        (x + w / 2 + 0.125, PANE_Y + h / 2 + 0.125, NORTH_FACE + 0.25))
+            self.pane(name, (x, PANE_Y, NORTH_FACE + 0.25 + PANE_LIFT), (w, h))
+            self.logic["panes"][name] = {"document": f"panes/{name}.json", "visible": True}
+        # A lectern whose pane opens as a sheet when someone walks up (focus).
+        x, z = LECTERN
+        g.box((x - 0.375, 0, z - 0.25), (x + 0.375, 1.0, z + 0.25), c["stand"])
+        g.box((x - 0.75, 1.0, z - 0.5), (x + 0.75, 1.125, z + 0.5), c["board"])
+        self.col_box("lectern", (x, 0.5625, z), (1.5, 1.125, 1.0))
+        fw, fh = dr.FOCUS_PANE["size"]
+        self.pane("focus", (x, 1.125 + 0.2 + PANE_LIFT, z), (fw, fh), pitch=60.0)
+        self.logic["panes"]["focus"] = {"document": "panes/focus.json", "focus": 2.5, "visible": True}
+        # A stand that opens a pane only the presser sees.
+        self._pedestal("mine_stand", *MINE_STAND, "btn_violet", "Open my own pane")
+        self.logic["panes"]["mine"] = {"document": "panes/mine.json"}
+
+    def _npcs(self):
+        g, c = self.g, self.c
+        self.npc("ada", dr.ADA_HOME, yaw=dr.ADA_YAW, title="Ada", avatar="builtin:ada", prompt="Talk", range=3,
+                 notice=5, look_at_players=True)
+        self.npc("dee", dr.DEE_HOME, yaw=dr.DEE_YAW, title="Dee", avatar="builtin:dee", prompt="Talk", range=3,
+                 look_at_players=True)
+        self.npc("bo", dr.BO_HOME, yaw=-90.0, title="Bo (wanders)", avatar="builtin:bo", speed=1.0)
+        self.npc("cy", dr.CY_LOOP[0], yaw=-90.0, title="Cy (patrols)", avatar="builtin:cy", speed=1.6)
+        self.npc("hen", dr.HEN_HOME, title="Hen", model="npcs/hen.glb", speed=0.6)
+        self.nav = "auto"
+        self.logic["panes"]["ada_chat"] = {"document": "panes/ada_chat.json", "style": "dialogue", "npc": "ada"}
+        self.logic["panes"]["dee_chat"] = {"document": "panes/dee_chat.json", "style": "dialogue", "npc": "dee"}
+        # The hen's pen: a low fence with straw inside.
+        x0, z0, x1, z1 = PEN
+        g.box((x0, -0.25, z0), (x1, 0, z1), c["straw"])
+        for name, lo, hi in (("pen_n", (x0, 0, z0), (x1, 0.75, z0 + 0.25)), ("pen_s", (x0, 0, z1 - 0.25), (x1, 0.75, z1)),
+                             ("pen_w", (x0, 0, z0), (x0 + 0.25, 0.75, z1)), ("pen_e", (x1 - 0.25, 0, z0), (x1, 0.75, z1))):
+            g.box(lo, hi, c["fence"])
+            self._col(name, lo, hi)
+
+
+def _json(doc) -> bytes:
+    import json
+    return (json.dumps(doc, indent=2) + "\n").encode()
+
+
+# Pane pictures: a test card for the image block and three numbered slides.
+PICTURE = (256, 144)
+
+
+def _card(width: int, height: int) -> np.ndarray:
+    """Colour bars over a grey ramp with a 16 px grid: easy to spot scaling,
+    colour or crop problems."""
+    img = np.zeros((height, width, 3), np.uint8)
+    bars = [(235, 235, 235), (240, 200, 75), (90, 200, 220), (92, 194, 106), (167, 126, 224), (224, 96, 90),
+            (90, 143, 224), (40, 44, 52)]
+    top = height * 2 // 3
+    for i, colour in enumerate(bars):
+        img[:top, i * width // len(bars):(i + 1) * width // len(bars)] = colour
+    ramp = np.linspace(0, 255, width).astype(np.uint8)
+    img[top:] = ramp[None, :, None]
+    img[::16, :] = (255, 255, 255)
+    img[:, ::16] = (255, 255, 255)
+    return img
+
+
+def _slide(width: int, height: int, digit: str, colour: tuple) -> np.ndarray:
+    """A big block digit on a coloured ground."""
+    img = np.empty((height, width, 3), np.uint8)
+    img[:] = colour
+    glyph = GLYPHS[digit]
+    cell = height // (HEIGHT + 2)
+    gx = (width - len(glyph[0]) * cell) // 2
+    for row, line in enumerate(glyph):
+        for col, ch in enumerate(line):
+            if ch == "#":
+                y, x = (row + 1) * cell, gx + col * cell
+                img[y:y + cell, x:x + cell] = (255, 255, 255)
+    return img
+
+
+def pane_pictures() -> dict[str, bytes]:
+    w, h = PICTURE
+    out = {"panes/images/test_card.png": png_rgb(w, h, _card(w, h).tobytes())}
+    for i, (path, colour) in enumerate(zip(dr.SLIDES, ((224, 96, 90), (90, 143, 224), (92, 194, 106)))):
+        out[path] = png_rgb(w, h, _slide(w, h, str(i + 1), colour).tobytes())
+    return out
+
+
+def ding_wav(rate: int = 22050, seconds: float = 0.35) -> bytes:
+    """A soft bell (16-bit mono WAV), for the toast with a sound."""
+    n = int(rate * seconds)
+    frames = bytearray()
+    for i in range(n):
+        t = i / rate
+        v = math.sin(2 * math.pi * 1046.5 * t) + 0.35 * math.sin(2 * math.pi * 2093.0 * t)
+        frames += struct.pack("<h", int(round(7000 * math.exp(-t * 9) * v)))
+    head = struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", 36 + len(frames), b"WAVE", b"fmt ", 16, 1, 1, rate, rate * 2, 2,
+                       16, b"data", len(frames))
+    return head + bytes(frames)
+
+
+def main() -> int:
+    return run(Debug(), HERE, {
+        "title": "Debug space",
+        "description": "Test lab: trigger toasts, try every kind of pane and talk to sample NPCs",
+        "spawn": "start",
+        "environment": {
+            "gravity": -9.81,
+            "sky_colors": {"top": "#7fb2e8", "horizon": "#fbe6cc", "ground": "#93a383"},
+            "sun": {"yaw": -35, "elevation": 55, "color": "#fff0d8", "energy": 1.1},
+            "ambient": {"color": "#d6e2ff", "energy": 0.7},
+            "edges": "crisp",
+            # Always midday: light that never changes is easier to compare.
+            "skybox": {"preset": "pastel", "horizon": "hills", "clouds": {"cover": 0.3}},
+        },
+    }, (TRI_MIN, TRI_MAX), __doc__)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

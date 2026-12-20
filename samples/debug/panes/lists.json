@@ -1,0 +1,60 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    3.2,
+    2.4
+  ],
+  "title": "Lists",
+  "gap": "sm",
+  "blocks": [
+    {
+      "row": [
+        {
+          "icon": "trophy",
+          "size": 32
+        },
+        {
+          "heading": "Lists"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "divider": "Most presses (table)"
+    },
+    {
+      "table": "vars.top",
+      "columns": [
+        "place",
+        "name",
+        "value"
+      ],
+      "titles": [
+        "#",
+        "Name",
+        "Presses"
+      ]
+    },
+    {
+      "text": "Nobody has pressed anything yet",
+      "if": "!vars.top"
+    },
+    {
+      "divider": "Latest (each)"
+    },
+    {
+      "each": "vars.log",
+      "as": "line",
+      "blocks": [
+        {
+          "text": "{{line}}"
+        }
+      ]
+    },
+    {
+      "text": "Nothing yet",
+      "if": "!vars.log"
+    }
+  ]
+}

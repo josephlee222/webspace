@@ -1,0 +1,56 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    3.2,
+    2.4
+  ],
+  "title": "Pictures",
+  "gap": "md",
+  "blocks": [
+    {
+      "row": [
+        {
+          "icon": "image",
+          "size": 32
+        },
+        {
+          "heading": "Pictures"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "row": [
+        {
+          "column": [
+            {
+              "text": "**image**"
+            },
+            {
+              "image": "panes/images/test_card.png"
+            }
+          ],
+          "gap": "sm"
+        },
+        {
+          "column": [
+            {
+              "text": "**slides**, every 3 s"
+            },
+            {
+              "slides": [
+                "panes/images/slide1.png",
+                "panes/images/slide2.png",
+                "panes/images/slide3.png"
+              ],
+              "seconds": 3
+            }
+          ],
+          "gap": "sm"
+        }
+      ],
+      "gap": "lg"
+    }
+  ]
+}

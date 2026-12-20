@@ -1,0 +1,35 @@
+{
+  "format": "webspace-pane/1",
+  "title": "Your own pane",
+  "blocks": [
+    {
+      "text": "Only you see this sheet. Its data went to you alone."
+    },
+    {
+      "row": [
+        {
+          "badge": "Opened {{data.opened}} times",
+          "style": "plain"
+        },
+        {
+          "badge": "{{me.presses}} presses"
+        }
+      ],
+      "gap": "sm"
+    },
+    {
+      "button": "Toast me",
+      "name": "toast"
+    },
+    {
+      "row": [
+        {
+          "button": "Done",
+          "name": "done",
+          "style": "plain"
+        }
+      ],
+      "pin": "bottom"
+    }
+  ]
+}

@@ -1,0 +1,1145 @@
+{
+  "format": "webspace-rules/1",
+  "vars": {
+    "toasts": 0,
+    "later_by": "",
+    "log": [],
+    "top": [],
+    "progress": 40,
+    "goal": 100,
+    "can_add": true,
+    "counting": false,
+    "options": [
+      "Red",
+      "Green",
+      "Blue",
+      "Yellow"
+    ],
+    "correct": "",
+    "picks": 0
+  },
+  "player_vars": {
+    "presses": 0,
+    "answer": ""
+  },
+  "private": {
+    "ada_mode": "home",
+    "ada_with": -1,
+    "corner": 0,
+    "corners": [
+      [
+        7.0,
+        0.0,
+        -9.0
+      ],
+      [
+        16.5,
+        0.0,
+        -9.0
+      ],
+      [
+        16.5,
+        0.0,
+        -5.0
+      ],
+      [
+        7.0,
+        0.0,
+        -5.0
+      ]
+    ],
+    "look": 0,
+    "dee_away": false,
+    "lines": [
+      "I'm only a puppet, but a happy one.",
+      "Testing, testing, one two three.",
+      "Speech bubbles fade past 20 metres.",
+      "This line also shows in the chat."
+    ]
+  },
+  "private_player_vars": {
+    "greeted": false,
+    "burst": 0,
+    "opened": 0
+  },
+  "timers": [
+    "later",
+    "count",
+    "ada_back",
+    "dee_back"
+  ],
+  "procs": {
+    "log": {
+      "args": [
+        "line"
+      ],
+      "do": [
+        {
+          "push": "log",
+          "value": "arg.line"
+        },
+        {
+          "if": "len(log) > 5",
+          "then": [
+            {
+              "remove": "log",
+              "key": 0
+            }
+          ]
+        }
+      ]
+    },
+    "sent": {
+      "args": [
+        "what"
+      ],
+      "player": true,
+      "do": [
+        {
+          "add": "toasts"
+        },
+        {
+          "add_player": "presses"
+        },
+        {
+          "call": "log",
+          "args": {
+            "line": "player.name + ' ' + arg.what"
+          }
+        }
+      ]
+    },
+    "progress_moved": {
+      "args": [],
+      "do": [
+        {
+          "set": "can_add",
+          "to": "progress < goal"
+        }
+      ]
+    }
+  },
+  "rules": [
+    {
+      "when": "var.changed",
+      "var": "presses",
+      "do": [
+        {
+          "set": "top",
+          "to": "ranking('presses', 5)"
+        }
+      ]
+    },
+    {
+      "when": "interact",
+      "target": "toast_me",
+      "do": [
+        {
+          "toast": "Hi {{player.name}}, this toast is only for you",
+          "to": "player.id"
+        },
+        {
+          "call": "sent",
+          "args": {
+            "what": "'toasted themselves'"
+          }
+        }
+      ]
+    },
+    {
+      "when": "interact",
+      "target": "toast_all",
+      "do": [
+        {
+          "toast": "{{player.name}} says hello to everyone"
+        },
+        {
+          "call": "sent",
+          "args": {
+            "what": "'toasted everyone'"
+          }
+        }
+      ]
+    },
+    {
+      "when": "interact",
+      "target": "toast_long",
+      "do": [
+        {
+          "toast": "This is a long toast, to check how the notice wraps and how long it stays: it runs on for a while so you can see two or three lines on a narrow phone held upright.",
+          "to": "player.id"
+        },
+        {
+          "call": "sent",
+          "args": {
+            "what": "'sent a long toast'"
+          }
+        }
+      ]
+    },
+    {
+      "when": "interact",
+      "target": "toast_sound",
+      "do": [
+        {
+          "sound": "ding",
+          "to": "player.id"
+        },
+        {
+          "toast": "Ding! A toast with a sound",
+          "to": "player.id"
+        },
+        {
+          "call": "sent",
+          "args": {
+            "what": "'sent a toast with a sound'"
+          }
+        }
+      ]
+    },
+    {
+      "when": "zone.enter",
+      "zone": "pad",
+      "do": [
+        {
+          "toast": "You stepped on the pad (zone.enter)",
+          "to": "player.id"
+        }
+      ]
+    },
+    {
+      "when": "zone.exit",
+      "zone": "pad",
+      "do": [
+        {
+          "toast": "You left the pad (zone.exit)",
+          "to": "player.id"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "toasts",
+      "button": "me",
+      "do": [
+        {
+          "toast": "Hi {{player.name}}, this toast is only for you",
+          "to": "player.id"
+        },
+        {
+          "call": "sent",
+          "args": {
+            "what": "'toasted themselves'"
+          }
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "toasts",
+      "button": "all",
+      "do": [
+        {
+          "toast": "{{player.name}} says hello to everyone"
+        },
+        {
+          "call": "sent",
+          "args": {
+            "what": "'toasted everyone'"
+          }
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "toasts",
+      "button": "burst",
+      "do": [
+        {
+          "set_player": "burst",
+          "to": "min(max(number(event.value, 1), 1), 4)"
+        },
+        {
+          "if": "player.burst >= 1",
+          "then": [
+            {
+              "toast": "Toast 1 of {{player.burst}}",
+              "to": "player.id"
+            }
+          ]
+        },
+        {
+          "if": "player.burst >= 2",
+          "then": [
+            {
+              "toast": "Toast 2 of {{player.burst}}",
+              "to": "player.id"
+            }
+          ]
+        },
+        {
+          "if": "player.burst >= 3",
+          "then": [
+            {
+              "toast": "Toast 3 of {{player.burst}}",
+              "to": "player.id"
+            }
+          ]
+        },
+        {
+          "if": "player.burst >= 4",
+          "then": [
+            {
+              "toast": "Toast 4 of {{player.burst}}",
+              "to": "player.id"
+            }
+          ]
+        },
+        {
+          "call": "sent",
+          "args": {
+            "what": "'sent a burst of toasts'"
+          }
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "toasts",
+      "button": "chat",
+      "do": [
+        {
+          "chat": "{{player.name}} pressed the chat button"
+        },
+        {
+          "call": "log",
+          "args": {
+            "line": "player.name + ' sent a chat line'"
+          }
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "toasts",
+      "button": "portal",
+      "do": [
+        {
+          "portal": "../plaza#lobby",
+          "title": "Back to the plaza",
+          "who": "player.id"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "toasts",
+      "button": "later",
+      "if": "not timer.running('later')",
+      "do": [
+        {
+          "set": "later_by",
+          "to": "player.name"
+        },
+        {
+          "start_timer": "later",
+          "seconds": 3
+        },
+        {
+          "toast": "Everyone gets a toast in 3 seconds",
+          "to": "player.id"
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "later",
+      "do": [
+        {
+          "toast": "{{later_by}}'s toast for everyone, 3 seconds later"
+        },
+        {
+          "add": "toasts"
+        },
+        {
+          "call": "log",
+          "args": {
+            "line": "later_by + ' sent a delayed toast'"
+          }
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "live",
+      "button": "plus",
+      "if": "progress < goal",
+      "do": [
+        {
+          "set": "progress",
+          "to": "min(progress + 10, goal)"
+        },
+        {
+          "call": "progress_moved"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "live",
+      "button": "minus",
+      "if": "progress > 0",
+      "do": [
+        {
+          "set": "progress",
+          "to": "max(progress - 10, 0)"
+        },
+        {
+          "call": "progress_moved"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "live",
+      "button": "reset",
+      "do": [
+        {
+          "set": "progress",
+          "to": 0
+        },
+        {
+          "call": "progress_moved"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "live",
+      "button": "timer",
+      "do": [
+        {
+          "start_timer": "count",
+          "seconds": 10
+        },
+        {
+          "set": "counting",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "count",
+      "do": [
+        {
+          "set": "counting",
+          "to": false
+        },
+        {
+          "toast": "The 10 second timer ran out"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "choices",
+      "button": "pick",
+      "if": "correct == '' and contains(options, event.value)",
+      "do": [
+        {
+          "if": "player.answer == ''",
+          "then": [
+            {
+              "add": "picks"
+            }
+          ]
+        },
+        {
+          "set_player": "answer",
+          "to": "event.value"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "choices",
+      "button": "reveal",
+      "if": "correct == '' and picks > 0",
+      "do": [
+        {
+          "set": "correct",
+          "to": "pick(options, 1)[0]"
+        },
+        {
+          "toast": "The colour was {{correct}}"
+        },
+        {
+          "each_player": [
+            {
+              "toast": "You got it!",
+              "to": "player.id"
+            }
+          ],
+          "if": "player.answer == correct"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "choices",
+      "button": "reset",
+      "do": [
+        {
+          "set": "correct",
+          "to": "''"
+        },
+        {
+          "set": "picks",
+          "to": 0
+        },
+        {
+          "each_player": [
+            {
+              "set_player": "answer",
+              "to": "''"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "focus",
+      "button": "toast",
+      "do": [
+        {
+          "toast": "Toast from the walk-up pane",
+          "to": "player.id"
+        },
+        {
+          "call": "sent",
+          "args": {
+            "what": "'pressed the walk-up pane'"
+          }
+        }
+      ]
+    },
+    {
+      "when": "interact",
+      "target": "mine_stand",
+      "do": [
+        {
+          "add_player": "opened"
+        },
+        {
+          "show_pane": "mine",
+          "to": "player.id",
+          "data": {
+            "opened": "player.opened"
+          }
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "mine",
+      "button": "toast",
+      "do": [
+        {
+          "toast": "Toast from your own pane",
+          "to": "player.id"
+        },
+        {
+          "call": "sent",
+          "args": {
+            "what": "'pressed their own pane'"
+          }
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "mine",
+      "button": "done",
+      "do": [
+        {
+          "hide_pane": "mine",
+          "to": "player.id"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "mine",
+      "button": "close",
+      "do": [
+        {
+          "hide_pane": "mine",
+          "to": "player.id"
+        }
+      ]
+    },
+    {
+      "when": "room.start",
+      "do": [
+        {
+          "npc_wander": "bo",
+          "radius": 2
+        },
+        {
+          "npc_wander": "hen",
+          "radius": 1.2
+        },
+        {
+          "set": "corner",
+          "to": 1
+        },
+        {
+          "npc_go": "cy",
+          "to": [
+            16.5,
+            0.0,
+            -9.0
+          ]
+        }
+      ]
+    },
+    {
+      "when": "npc.arrived",
+      "npc": "cy",
+      "do": [
+        {
+          "set": "corner",
+          "to": "(corner + 1) % 4"
+        },
+        {
+          "npc_go": "cy",
+          "to": [
+            "corners[corner][0]",
+            "corners[corner][1]",
+            "corners[corner][2]"
+          ]
+        }
+      ]
+    },
+    {
+      "when": "npc.near",
+      "npc": "ada",
+      "if": "not player.greeted and ada_mode == 'home'",
+      "do": [
+        {
+          "set_player": "greeted",
+          "to": true
+        },
+        {
+          "npc_face": "ada",
+          "who": "event.who"
+        },
+        {
+          "npc_gesture": "ada",
+          "name": "wave"
+        },
+        {
+          "npc_say": "ada",
+          "text": "Hi {{player.name}}! Talk to me to see what NPCs can do."
+        }
+      ]
+    },
+    {
+      "when": "interact",
+      "target": "ada",
+      "do": [
+        {
+          "if": "ada_mode == 'home'",
+          "then": [
+            {
+              "npc_face": "ada",
+              "who": "event.who"
+            }
+          ]
+        },
+        {
+          "show_pane": "ada_chat",
+          "to": "event.who"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "ada_chat",
+      "button": "wave",
+      "do": [
+        {
+          "npc_gesture": "ada",
+          "name": "wave"
+        },
+        {
+          "npc_say": "ada",
+          "text": "Hello again, {{player.name}}!"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "ada_chat",
+      "button": "cheer",
+      "do": [
+        {
+          "npc_gesture": "ada",
+          "name": "cheer"
+        },
+        {
+          "npc_say": "ada",
+          "text": "Hooray!"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "ada_chat",
+      "button": "follow",
+      "do": [
+        {
+          "hide_pane": "ada_chat",
+          "to": "event.who"
+        },
+        {
+          "set": "ada_mode",
+          "to": "'follow'"
+        },
+        {
+          "set": "ada_with",
+          "to": "event.who"
+        },
+        {
+          "npc_follow": "ada",
+          "who": "event.who",
+          "gap": 1.5
+        },
+        {
+          "npc_say": "ada",
+          "text": "Lead the way, {{player.name}}. Talk to me to stop."
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "ada_chat",
+      "button": "stop",
+      "do": [
+        {
+          "hide_pane": "ada_chat",
+          "to": "event.who"
+        },
+        {
+          "npc_stop": "ada"
+        },
+        {
+          "npc_say": "ada",
+          "text": "I'll head back to my spot."
+        },
+        {
+          "set": "ada_mode",
+          "to": "'back'"
+        },
+        {
+          "set": "ada_with",
+          "to": -1
+        },
+        {
+          "npc_go": "ada",
+          "to": [
+            15.0,
+            0.0,
+            6.0
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "ada_chat",
+      "button": "lead",
+      "do": [
+        {
+          "hide_pane": "ada_chat",
+          "to": "event.who"
+        },
+        {
+          "set": "ada_mode",
+          "to": "'lead'"
+        },
+        {
+          "set": "ada_with",
+          "to": "event.who"
+        },
+        {
+          "npc_say": "ada",
+          "text": "Follow me, {{player.name}}!"
+        },
+        {
+          "npc_lead": "ada",
+          "to": [
+            0.0,
+            0.0,
+            -13.0
+          ],
+          "who": "event.who"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "ada_chat",
+      "button": "bye",
+      "do": [
+        {
+          "hide_pane": "ada_chat",
+          "to": "event.who"
+        },
+        {
+          "npc_gesture": "ada",
+          "name": "wave"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "ada_chat",
+      "button": "close",
+      "do": [
+        {
+          "hide_pane": "ada_chat",
+          "to": "event.who"
+        }
+      ]
+    },
+    {
+      "when": "npc.arrived",
+      "npc": "ada",
+      "do": [
+        {
+          "if": "ada_mode == 'lead'",
+          "then": [
+            {
+              "npc_face": "ada",
+              "who": "event.who"
+            },
+            {
+              "npc_say": "ada",
+              "text": "Here are the panes. Walk up to one, or tap it to read it."
+            },
+            {
+              "set": "ada_mode",
+              "to": "'waiting'"
+            },
+            {
+              "start_timer": "ada_back",
+              "seconds": 4
+            }
+          ],
+          "else": [
+            {
+              "set": "ada_mode",
+              "to": "'home'"
+            },
+            {
+              "npc_face": "ada",
+              "yaw": 90.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "ada_back",
+      "do": [
+        {
+          "set": "ada_mode",
+          "to": "'back'"
+        },
+        {
+          "set": "ada_with",
+          "to": -1
+        },
+        {
+          "npc_go": "ada",
+          "to": [
+            15.0,
+            0.0,
+            6.0
+          ]
+        }
+      ]
+    },
+    {
+      "when": "player.leave",
+      "if": "ada_with == event.who and ada_mode != 'back'",
+      "do": [
+        {
+          "set": "ada_mode",
+          "to": "'back'"
+        },
+        {
+          "set": "ada_with",
+          "to": -1
+        },
+        {
+          "npc_go": "ada",
+          "to": [
+            15.0,
+            0.0,
+            6.0
+          ]
+        }
+      ]
+    },
+    {
+      "when": "interact",
+      "target": "dee",
+      "do": [
+        {
+          "npc_face": "dee",
+          "who": "event.who"
+        },
+        {
+          "show_pane": "dee_chat",
+          "to": "event.who"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "dee_chat",
+      "button": "wave",
+      "do": [
+        {
+          "npc_gesture": "dee",
+          "name": "wave"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "dee_chat",
+      "button": "sit",
+      "do": [
+        {
+          "npc_gesture": "dee",
+          "name": "sit"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "dee_chat",
+      "button": "clap",
+      "do": [
+        {
+          "npc_gesture": "dee",
+          "name": "clap"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "dee_chat",
+      "button": "cheer",
+      "do": [
+        {
+          "npc_gesture": "dee",
+          "name": "cheer"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "dee_chat",
+      "button": "say",
+      "do": [
+        {
+          "npc_say": "dee",
+          "text": "{{pick(lines, 1)[0]}}"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "dee_chat",
+      "button": "look",
+      "do": [
+        {
+          "set": "look",
+          "to": "(look + 1) % 4"
+        },
+        {
+          "if": "look == 0",
+          "then": [
+            {
+              "npc_avatar": "dee",
+              "avatar": "builtin:dee"
+            }
+          ]
+        },
+        {
+          "if": "look == 1",
+          "then": [
+            {
+              "npc_avatar": "dee",
+              "avatar": "builtin:ada"
+            }
+          ]
+        },
+        {
+          "if": "look == 2",
+          "then": [
+            {
+              "npc_avatar": "dee",
+              "avatar": "builtin:bo"
+            }
+          ]
+        },
+        {
+          "if": "look == 3",
+          "then": [
+            {
+              "npc_avatar": "dee",
+              "avatar": "builtin:cy"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "dee_chat",
+      "button": "jump",
+      "do": [
+        {
+          "set": "dee_away",
+          "to": "not dee_away"
+        },
+        {
+          "if": "dee_away",
+          "then": [
+            {
+              "npc_teleport": "dee",
+              "to": [
+                11.0,
+                0.0,
+                5.5
+              ],
+              "yaw": 90.0
+            }
+          ],
+          "else": [
+            {
+              "npc_teleport": "dee",
+              "to": [
+                15.0,
+                0.0,
+                2.0
+              ],
+              "yaw": 90.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "dee_chat",
+      "button": "vanish",
+      "do": [
+        {
+          "hide_pane": "dee_chat",
+          "to": "event.who"
+        },
+        {
+          "npc_hide": "dee"
+        },
+        {
+          "start_timer": "dee_back",
+          "seconds": 3
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "dee_chat",
+      "button": "bye",
+      "do": [
+        {
+          "hide_pane": "dee_chat",
+          "to": "event.who"
+        },
+        {
+          "npc_gesture": "dee",
+          "name": "wave"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "dee_chat",
+      "button": "close",
+      "do": [
+        {
+          "hide_pane": "dee_chat",
+          "to": "event.who"
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "dee_back",
+      "do": [
+        {
+          "npc_show": "dee"
+        },
+        {
+          "npc_say": "dee",
+          "text": "Ta-da!"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "welcome",
+      "button": "go",
+      "if": "event.value == 'toasts'",
+      "do": [
+        {
+          "teleport": "toasts",
+          "who": "event.who"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "welcome",
+      "button": "go",
+      "if": "event.value == 'panes'",
+      "do": [
+        {
+          "teleport": "panes",
+          "who": "event.who"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "welcome",
+      "button": "go",
+      "if": "event.value == 'npcs'",
+      "do": [
+        {
+          "teleport": "npcs",
+          "who": "event.who"
+        }
+      ]
+    }
+  ]
+}

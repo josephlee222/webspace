@@ -1,7 +1,7 @@
 // What the admin does to people and the server, with the confirm sheets
 // (0.4.0 R.16, R.17): used by the People, Rooms, Reports and Settings tabs.
 
-import { act, get, post } from "./api.js";
+import { act, get, post, signOut } from "./api.js";
 import { el, sheet } from "./ui.js";
 
 const BAN_LENGTHS = [
@@ -139,11 +139,6 @@ export async function reloadConfig() {
   }, (r) => (r.changed ? "Config reloaded" : "Config reloaded, nothing changed"));
 }
 
-export async function logout() {
-  try {
-    await post("logout");
-  } catch {
-    // signed in from this machine: there is no session to end
-  }
-  location.reload();
+export function logout() {
+  return signOut();
 }

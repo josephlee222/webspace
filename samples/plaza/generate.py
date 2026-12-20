@@ -72,7 +72,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "gltfgen"))
 from gltfgen import Mesh, box, wedge_hull  # noqa: E402
-from spacegen import SpaceScene, run  # noqa: E402
+from spacegen import PANE_LIFT, SpaceScene, run  # noqa: E402
 from voxel import AIR, Palette, VoxelGrid, bricks, hash3, noise, slabs  # noqa: E402
 from voxfont import text_rows  # noqa: E402
 
@@ -102,7 +102,7 @@ COLOURS = {
     "wood": ("#c69567", "#b5835a"), "metal": "#5b6675", "gold": "#e8c26a",
     "roof": ("#e08a72", "#d27a64", "#ea9a80"), "pool": "#86bfc2",
     "cloth": ("#e57373", "#6fa8dc", "#fbf6ec"), "fruit": ("#ef6f5e", "#f7b24f", "#a9d65b"),
-    "board": "#55739a", "paper": ("#fbf6ec", "#f6d98b", "#bfe0f2", "#f5c6d3"),
+    "board": "#55739a",
 }
 
 
@@ -587,14 +587,10 @@ class Plaza(SpaceScene):
         g.box((x0, 1.0, z), (x1, 2.5, z + 0.25), c["wood"][0])
         g.box((x0 + 0.25, 1.25, z + 0.25), (x1 - 0.25, 2.25, z + 0.5), c["board"])
         g.box((x0 - 0.25, 2.5, z - 0.25), (x1 + 0.25, 2.75, z + 0.5), c["roof"][0])
-        papers = c["paper"]
-        for k, (px, py, w, h) in enumerate(((0.5, 1.5, 0.5, 0.5), (1.25, 1.75, 0.5, 0.25), (1.25, 1.25, 0.25, 0.25),
-                                            (1.75, 1.5, 0.25, 0.5))):
-            g.box((x0 + px, py, z + 0.5), (x0 + px + w, py + h, z + 0.625), papers[k])
         self.col_box("notice_board", ((x0 + x1) / 2, 1.375, z + 0.25), (x1 - x0, 2.75, 0.5))
-        # v0.2 apps show a pane over the notes (M11-A): the fountain's state
-        # and a button that switches it from here. Older apps see the notes.
-        self.pane("board", ((x0 + x1) / 2, 1.75, z + 0.6875), (2.0, 1.0))
+        # The pane covers the board's face (M11-A): the fountain's state and
+        # a button that switches it from here.
+        self.pane("board", ((x0 + x1) / 2, 1.75, z + 0.5 + PANE_LIFT), (2.0, 1.0))
 
     # trees -------------------------------------------------------------------
     def _trees(self):

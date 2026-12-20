@@ -29,8 +29,11 @@ What each part of the app does and where its code lives: places, the start page,
 Shown at launch unless a `--url`, `--space` or `webspace://` link opened
 something, from the Home button, and as the new-tab page. While it shows,
 3D rendering is off (`Viewport.disable_3d`), low-processor mode is on and the
-avatar and touch stick are off. The "Try a sample" card opens the plaza
-bundled with the app, which needs no network.
+avatar and touch stick are off. The "Try a sample" card opens the sample
+bundled with the app, which needs no network: the plaza, unless
+`webspace/bundled_sample` in `client/project.godot` names another folder
+under `samples/` (`BundledSample`; `build.py assets` and `export` copy it to
+`res://spaces/sample/`, and the card takes its name from its `space.json`).
 
 It is the `start` screen (`client/screens/start/`): `StartModel` turns
 `Services.places` into bookmark and card rows and emits `open_requested`,

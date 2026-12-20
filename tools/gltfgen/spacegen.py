@@ -30,6 +30,9 @@ import portalstyle
 # Edge walls (v0.3.1, edge_walls()): the extra the app reads to put a body
 # on its avatars-only layer, how thick the walls are and how far they reach
 # over the highest collider, metres.
+# How far a pane stands in front of the surface it hangs on: enough that the
+# two never fight for the same depth, too little to see as a gap.
+PANE_LIFT = 0.02
 EDGE_EXTRA = "ws:blocks"
 EDGE_THICK = 1.0
 EDGE_ABOVE = 6.0
@@ -174,7 +177,8 @@ class SpaceScene:
         centred on `position` (metres), `size` [width, height] metres,
         facing +Z after `yaw` (so like a portal, face it into the room) and
         tilted by `pitch` degrees (positive leans the top back). The same
-        pane may be placed more than once."""
+        pane may be placed more than once. A pane on a board or a wall goes
+        PANE_LIFT in front of its face, so it looks fixed to it."""
         w, h = (float(v) for v in size)
         if not (0.25 <= w <= 16 and 0.25 <= h <= 16):
             raise ValueError(f"pane {name}: size must be 0.25 to 16 m a side")

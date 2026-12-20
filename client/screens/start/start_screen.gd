@@ -78,8 +78,8 @@ func build() -> void:
 	recent_empty = EmptyState.make(&"history", "No spaces yet", "Spaces you open show up here, with a picture of where you were.")
 	var recent_box := B.named(B.vbox(&"", [_section_head("Recent", history_button), recent_grid, recent_empty]), "Recent")
 
-	sample_button = B.named(B.button("Try a sample: Plaza · built into the app, works offline", &"DashedButton",
-		model.open_sample), "Sample")
+	sample_button = B.named(B.data(B.button(tr("Try a sample: %s · built into the app, works offline")
+		% model.sample_title(), &"DashedButton", model.open_sample)), "Sample")
 	sample_button.icon = Ui.icon(&"box", 22)
 	sample_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	# Wraps on narrow screens instead of holding the whole page wide.

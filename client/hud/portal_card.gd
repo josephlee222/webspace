@@ -67,7 +67,7 @@ func _ready() -> void:
 	status_chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	status_chip.visible = false
 	hint_label = B.named(Text.caption(""), "Hint")
-	go_button = B.named(B.button("Go now", &"AccentButton", model.go_now, "Go now (Enter)"), "GoNow")
+	go_button = B.named(B.button("Go now", &"filled", model.go_now, &"accent", "Go now (Enter)"), "GoNow")
 	go_button.focus_mode = Control.FOCUS_NONE
 	go_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	go_button.custom_minimum_size.x = Ui.dp(GO_WIDTH_DP)

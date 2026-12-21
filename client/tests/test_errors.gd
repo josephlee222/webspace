@@ -70,7 +70,7 @@ func test_page_lays_out_the_problem() -> void:
 	assert_true(page.visible)
 	assert_eq(page.title_label.text, "Not secure")
 	assert_eq(page.buttons.get_child_count(), 2)
-	assert_eq(page.button("try_https").theme_type_variation, &"AccentButton", "first action is the main one")
+	assert_eq(page.button("try_https").theme_type_variation, &"FilledAccentButton", "first action is the main one")
 	assert_true(page.buttons.vertical, "stacked on a narrow screen")
 	page.get_parent().size = Vector2(900, 600)
 	page._fit()

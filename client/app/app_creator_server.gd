@@ -44,7 +44,7 @@ func build() -> void:
 	model.changed.connect(func() -> void:
 		if model.project_id != publisher.project_id and model.state == CreatorModel.State.READY:
 			publisher.open_project(model.project_id, model.projects))
-	back_button = B.named(B.button(tr("Back to the editor"), &"AccentButton", back_to_editor), "DraftBack") as Button
+	back_button = B.named(B.button(tr("Back to the editor"), &"filled", back_to_editor, &"accent"), "DraftBack") as Button
 	back_button.icon = Ui.icon(&"chevron-left", 20)
 	back_button.visible = false
 	app.ui.add_child(back_button)

@@ -64,7 +64,7 @@ func test_one_interface_sound_per_frame_and_none_when_off() -> void:
 
 func test_buttons_tap_and_overlays_open() -> void:
 	Sfx.set_volume(Sfx.INTERFACE, 1.0)
-	var b := B.button("Go", &"", Callable())
+	var b := B.button("Go", &"filled", Callable())
 	add_child_autofree(b)
 	b.pressed.emit()
 	assert_eq(Sfx.pending(), &"tap", "every button taps")

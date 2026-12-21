@@ -61,12 +61,12 @@ func _init(chat: ChatModel, people_list: Sheet = null) -> void:
 	you_label = B.named(Text.caption("This is you."), "You") as Label
 	var about := B.vbox(&"xxs", [tag_label, B.align(role_chip, &"start"), you_label])
 	about.alignment = BoxContainer.ALIGNMENT_CENTER
-	mute_button = B.named(B.button("Mute", &"Button", _toggle_mute), "Mute")
-	block_button = B.named(B.button("Block", &"Button", _toggle_block), "Block")
-	report_button = B.named(B.button("Report", &"FlatDangerButton", open_report), "Report")
+	mute_button = B.named(B.button("Mute", &"tonal", _toggle_mute), "Mute")
+	block_button = B.named(B.button("Block", &"tonal", _toggle_block), "Block")
+	report_button = B.named(B.button("Report", &"tonal", open_report, &"danger"), "Report")
 	actions = B.flow(&"xs", [mute_button, block_button, report_button])
-	kick_button = B.named(B.button("Kick", &"DangerButton", confirm_kick), "Kick")
-	room_mute_button = B.named(B.button("Mute in this space", &"FlatDangerButton", _toggle_room_mute), "RoomMute")
+	kick_button = B.named(B.button("Kick", &"tonal", confirm_kick, &"danger"), "Kick")
+	room_mute_button = B.named(B.button("Mute in this space", &"tonal", _toggle_room_mute, &"danger"), "RoomMute")
 	mod_box = B.named(B.vbox(&"xs", [HSeparator.new(), Text.caption("You moderate this space"),
 		B.flow(&"xs", [kick_button, room_mute_button])]), "Moderator") as VBoxContainer
 	footnote = Text.wrapped(

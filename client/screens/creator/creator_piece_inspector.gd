@@ -47,7 +47,7 @@ func _init(m: CreatorModel) -> void:
 	turn = IconButton.make(&"rotate-cw", B.shortcut_tip(tr("Turn"), "R"), func() -> void: m.piece_tool.turn(1), tr("Turn"))
 	copy = IconButton.make(&"copy", B.shortcut_tip(tr("Copy"), "Ctrl+C"), m.piece_tool.duplicate_selected, tr("Copy"))
 	delete = IconButton.make(&"trash-2", B.shortcut_tip(tr("Delete"), "Delete"), m.piece_tool.remove_selected, tr("Delete"))
-	delete.style = &"FlatDangerButton"
+	delete.set_look(&"plain", &"danger")
 	var actions := B.wrap_row(&"xs", [show_me, turn, copy, delete])
 	actions.name = "Actions"
 	picking_note = Text.wrapped(tr("Tap in the world where it goes."))

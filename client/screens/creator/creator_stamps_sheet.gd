@@ -44,8 +44,8 @@ func _init() -> void:
 		close())
 	empty = EmptyState.make(&"search-x", tr("No stamps match"), tr("Try another word."))
 	empty.visible = false
-	remove_saved = B.named(B.button(tr("Delete this saved stamp"), &"FlatDangerButton", func() -> void:
-		remove_requested.emit(_chosen)), "RemoveSaved") as Button
+	remove_saved = B.named(B.button(tr("Delete this saved stamp"), &"plain", func() -> void:
+		remove_requested.emit(_chosen), &"danger"), "RemoveSaved") as Button
 	remove_saved.icon = Ui.icon(&"trash-2", 18)
 	remove_saved.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	B.add(add_scroll_body([search, tabs]), [grid, empty, remove_saved])

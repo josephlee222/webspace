@@ -57,9 +57,9 @@ func _init(m: CreatorModel) -> void:
 	_build_where()
 	report = CreatorReportView.new()
 	report.show_checks.connect(func() -> void: show_checks.emit())
-	test = B.named(B.button(tr("Test on server"), &"OutlineButton", _test), "TestButton") as Button
+	test = B.named(B.button(tr("Test on server"), &"outline", _test), "TestButton") as Button
 	test.icon = Ui.icon(&"flask-conical", 18)
-	publish = B.named(B.button(tr("Publish"), &"AccentButton", _publish.bind(false)), "PublishButton") as Button
+	publish = B.named(B.button(tr("Publish"), &"filled", _publish.bind(false), &"accent"), "PublishButton") as Button
 	publish.icon = Ui.icon(&"upload", 18)
 	buttons = B.named(B.hbox(&"", [B.expand(test), B.expand(publish)]), "Buttons") as HBoxContainer
 	published = B.named(Banner.make(&"good", "", tr("Copy link")), "Published") as Banner
@@ -72,7 +72,7 @@ func _init(m: CreatorModel) -> void:
 
 
 func _build_choose() -> void:
-	server_button = B.named(B.data(B.button("", &"OutlineButton", _pick_server)), "Server") as Button
+	server_button = B.named(B.data(B.button("", &"outline", _pick_server)), "Server") as Button
 	server_button.icon = Ui.icon(&"chevron-down", 16)
 	server_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	address = TextField.new()
@@ -81,7 +81,7 @@ func _build_choose() -> void:
 	address.keyboard = TextField.KEYBOARD_URL
 	address.submitted.connect(func(_t: String) -> void: _choose())
 	B.data(address.edit)
-	use_address = B.named(B.button(tr("Use this address"), &"AccentButton", _choose), "UseAddress") as Button
+	use_address = B.named(B.button(tr("Use this address"), &"filled", _choose, &"accent"), "UseAddress") as Button
 	choose_box = B.vbox(&"xs", [Text.heading(tr("Where it goes")), server_button, address,
 		Text.caption(tr("Lower-case letters, digits and -. People open it as the server's address plus this.")),
 		use_address])
@@ -90,7 +90,7 @@ func _build_choose() -> void:
 func _build_where() -> void:
 	where_label = B.named(B.data(Text.body("")), "Where") as Label
 	copy_link = IconButton.make(&"link", tr("Copy the share link"), _copy_link)
-	change = B.button(tr("Change"), &"TextButton", func() -> void: model.publisher.forget())
+	change = B.button(tr("Change"), &"plain", func() -> void: model.publisher.forget(), &"accent")
 	where_box = B.vbox(&"xs", [Text.heading(tr("Address")), B.hbox(&"", [B.expand(where_label), copy_link, change])])
 
 

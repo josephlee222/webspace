@@ -29,7 +29,7 @@ func _init(open: Callable, open_all: Callable) -> void:
 	summary = B.data(Text.line("", &"caption")) as Label
 	summary.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS  # on a narrow page it gives way first
 	summary.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	see_all = B.named(B.button("See all", &"TextButton", func() -> void: on_see_all.call(model.origin)), "SeeAll")
+	see_all = B.named(B.button("See all", &"plain", func() -> void: on_see_all.call(model.origin), &"accent"), "SeeAll")
 	see_all.focus_mode = Control.FOCUS_ALL
 	add_child(B.hbox(&"", [title, B.expand(summary), see_all]))
 	grid = B.grid(5)

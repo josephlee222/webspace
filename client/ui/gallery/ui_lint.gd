@@ -4,7 +4,8 @@ extends RefCounted
 ## scripts (res://screens, res://hud) must use the kit: TextField not LineEdit, TabRow not
 ## TabBar, LinearProgress or ProgressRing not ProgressBar, Text not
 ## Label.new(), spacing steps (B.pad(&"lg"), B.vbox(&"md")) and text roles
-## (Text.make(text, &"caption", &"danger")) instead of per-control overrides,
+## (Text.make(text, &"caption", &"danger")) and button looks
+## (B.button(text, &"tonal")) instead of per-control overrides,
 ## theme variation names and hand-made StyleBoxFlats; sizes are
 ## named constants through Ui.dp (no literal minimum sizes) and padding is
 ## B.pad or B.inset (no MarginContainer.new()). The kit
@@ -31,6 +32,9 @@ const RULES := {
 	# variation names.
 	"old_step_name": "&\"(Pad\\d+|Flush|Tight|Snug|Cozy|Loose|Airy|Roomy|Wide|Vast|xxl|p32|p40)(VBox|HBox|HFlow)?\"",
 	"raw_label_variation": "&\"[A-Za-z]+Label\"",
+	# Buttons by look and tone (B.button(text, &"tonal", action, &"danger"),
+	# IconButton.set_look), never a variation name (FlatDangerButton).
+	"raw_button_variation": "&\"[A-Za-z]*Button\"",
 }
 
 ## View script (under ROOTS) -> rules it may still break, and the

@@ -60,7 +60,7 @@ func add_item(id: StringName, text: String, icon_name := &"", shortcut := "", ch
 	var b := Button.new()
 	b.name = String(id)
 	b.text = text
-	b.theme_type_variation = &"FlatDangerButton" if destructive else &"FlatButton"
+	B.look_of(b, &"plain", &"danger" if destructive else &"neutral")
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size.y = Ui.dp(UiTokens.MIN_TOUCH)
 	b.focus_mode = Control.FOCUS_ALL  # keyboard and gamepad navigation

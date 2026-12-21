@@ -43,10 +43,12 @@ static func spacing(c: Control, step: StringName) -> Control:
 		kind = &"Pad"
 	elif c is HFlowContainer:
 		kind = &"HFlow"
+	elif c is GridContainer:
+		kind = &"Grid"
 	elif c is VBoxContainer:
 		kind = &"VBox"
 	elif not (c is BoxContainer or c is WrapRow):
-		push_error("B.spacing: %s is not a box or a MarginContainer" % c.get_class())
+		push_error("B.spacing: %s is not a box, grid or MarginContainer" % c.get_class())
 	c.theme_type_variation = UiTokens.step_type(step, kind)
 	return c
 
@@ -104,16 +106,39 @@ static func scrim(on_tap := Callable()) -> ColorRect:
 	return dim
 
 
-## A text button with a theme variation (&"TextButton", &"FlatDangerButton"...),
-## at least MIN_TOUCH tall.
-static func button(text: String, style: StringName, action := Callable(), tip := "") -> Button:
+## A text button, at least MIN_TOUCH tall, in a look and tone (0.4.0
+## M26.7): looks filled, tonal, outline, plain (UiTokens.BUTTON_LOOKS) or a
+## shape (chip, round_chip, dashed); tones neutral, accent or danger.
+##
+##     B.button("Open", &"filled", open, &"accent")    # the main action
+##     B.button("Delete", &"plain", ask, &"danger")
+static func button(text: String, look := &"filled", action := Callable(), tone := &"neutral", tip := "") -> Button:
 	var b := Button.new()
 	b.text = text
-	b.theme_type_variation = style
+	look_of(b, look, tone)
 	b.tooltip_text = tip
 	b.custom_minimum_size.y = Ui.dp(UiTokens.MIN_TOUCH)
+	# MIN_TOUCH tall at every UI size, also when the size changed while it
+	# was out of the tree; a height its owner set is the owner's to keep.
+	var made := {y = b.custom_minimum_size.y, owned = false}
+	var fit := func(_s: float) -> void:
+		made.owned = made.owned or not is_equal_approx(b.custom_minimum_size.y, made.y)
+		if not made.owned:
+			b.custom_minimum_size.y = Ui.dp(UiTokens.MIN_TOUCH)
+			made.y = b.custom_minimum_size.y
+	Bind.on(b, Ui.scale_changed, fit)
+	b.tree_entered.connect(fit.bind(0.0))
 	if action.is_valid():
 		b.pressed.connect(action)
+	return b
+
+
+## Gives button `b` a look and tone (UiTokens.button_type) and returns it.
+static func look_of(b: Button, look: StringName, tone := &"neutral") -> Button:
+	if b is IconButton:
+		(b as IconButton).set_look(look, tone)
+	else:
+		b.theme_type_variation = UiTokens.button_type(look, tone)
 	return b
 
 

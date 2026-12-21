@@ -8,7 +8,7 @@ extends ScrollContainer
 
 ## Section titles, in order (tests check each is present).
 const SECTIONS := [
-	"Text", "Buttons", "Icon and round buttons", "Segments and tabs", "Fields", "Rows", "Lists",
+	"Text", "Buttons", "Icon and round buttons", "Tools", "Segments and tabs", "Fields", "Rows", "Lists",
 	"Cards", "Feedback", "People and badges", "Overlays", "Keys and world chips", "Tiles and sections",
 	"Tables", "Quiz and Markdown",
 ]
@@ -32,6 +32,7 @@ func _init() -> void:
 	_text()
 	_buttons()
 	_icon_buttons()
+	_tools()
 	_segments()
 	_fields()
 	_rows()
@@ -78,12 +79,11 @@ func _text() -> void:
 
 func _buttons() -> void:
 	var f := _flow(_section("Buttons"))
-	for style: StringName in [&"", &"AccentButton", &"DangerButton", &"FlatButton", &"TextButton", &"ChipButton", &"DashedButton"]:
-		var b := Button.new()
-		b.text = String(style).trim_suffix("Button") if style != &"" else "Default"
-		b.theme_type_variation = style
-		b.custom_minimum_size = Vector2(Ui.dp(Ui.MIN_TOUCH), Ui.dp(Ui.MIN_TOUCH))
-		f.add_child(b)
+	for look: StringName in UiTokens.BUTTON_LOOKS:
+		for tone: StringName in UiTokens.BUTTON_TONES:
+			f.add_child(B.button("%s %s" % [look.capitalize(), tone], look, Callable(), tone))
+	for shape: StringName in UiTokens.BUTTON_SHAPES:
+		f.add_child(B.button(shape.capitalize(), shape))
 	var off := Button.new()
 	off.text = "Disabled"
 	off.disabled = true
@@ -96,16 +96,34 @@ func _icon_buttons() -> void:
 	f.add_child(IconButton.make(&"house", "Home (Alt+Home)"))
 	f.add_child(IconButton.make(&"settings", "Settings", Callable(), "Settings"))
 	var filled := IconButton.make(&"plus", "Add")
-	filled.style = &""
+	filled.set_look(&"filled")
 	f.add_child(filled)
 	var accent := IconButton.make(&"send", "Send")
-	accent.style = &"AccentButton"
+	accent.set_look(&"filled", &"accent")
 	f.add_child(accent)
 	var chat := RoundButton.make(&"message-circle", "Chat", 56.0)
 	chat.badge = 3
 	f.add_child(chat)
 	f.add_child(RoundButton.make(&"chevrons-up", "Jump", 64.0))
 	f.add_child(RoundButton.pill(&"pointer", "Interact", 56.0, Callable(), "Switch the fountain"))
+
+
+## ToolGroup: a rail (names under, Place in use, Mirror on) and a tool
+## bar with the shapes folded into one button, as on a phone.
+func _tools() -> void:
+	var s := _section("Tools")
+	for folded: bool in [false, true]:
+		var g := ToolGroup.make(not folded, ToolGroup.Labels.BESIDE if folded else ToolGroup.Labels.UNDER)
+		g.add_section(&"shape", ToolGroup.Kind.PICK_ONE, [
+			{id = &"place", icon = &"box", text = "Place"}, {id = &"line", icon = &"minus", text = "Line"},
+			{id = &"fill", icon = &"paint-bucket", text = "Fill"}], "Shape")
+		g.add_section(&"edit", ToolGroup.Kind.TOGGLES, [
+			{id = &"mirror", icon = &"flip-horizontal-2", text = "Mirror", icon_only = folded},
+			{id = &"pick", icon = &"pipette", text = "Pick", icon_only = folded}])
+		g.pick(&"place")
+		g.set_on(&"mirror", true)
+		g.folded = folded
+		s.add_child(B.align(g, &"start"))
 
 
 func _segments() -> void:

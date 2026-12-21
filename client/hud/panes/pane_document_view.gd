@@ -305,7 +305,8 @@ func _label(role: StringName) -> Label:
 
 
 func _button(block: Dictionary) -> Button:
-	var b := B.button("", PaneLayout.button_look(block))
+	var look := PaneLayout.button_look(block, model != null and model.style == "dialogue")
+	var b := B.button("", look[0], Callable(), look[1])
 	B.data(b)
 	b.focus_mode = Control.FOCUS_ALL if interactive else Control.FOCUS_NONE
 	b.mouse_filter = Control.MOUSE_FILTER_STOP if interactive else Control.MOUSE_FILTER_IGNORE

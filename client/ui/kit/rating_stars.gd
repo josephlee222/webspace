@@ -75,7 +75,7 @@ func _build(of: int) -> void:
 	for i in of:
 		var b := Button.new()
 		b.name = "Star%d" % (i + 1)
-		b.theme_type_variation = &"FlatButton"
+		B.look_of(b, &"plain")
 		b.accessibility_name = tr("%d of %d stars") % [i + 1, of]
 		b.pressed.connect(press.bind(i + 1))
 		b.mouse_entered.connect(_hover.bind(i + 1))

@@ -4,14 +4,14 @@ extends Screen
 ## building on one canvas with the camera turning round it. A canvas's
 ## Build prompt opens it (AppBuild); Back or Esc returns to walking.
 ##
-## - Back, the canvas's name and Keep a copy top left (the walking bar
-##   steps aside; the space's stat chips stay under it), the tools
+## - Back, the canvas's name, Keep a copy, Undo and Redo top left (the
+##   walking bar steps aside; the space's stat chips stay under it), the tools
 ##   (BuildTools) and the colours (PaletteBar, the rest in a PaletteSheet).
 ## - Keep a copy (0.4.0 M25.3) saves the build as a .vox file or adds it
 ##   to the person's stamps in Create (BuildKeep); blocks going on and off
 ##   click (BuildSounds).
-## - Shapes from named sizes: a phone held sideways has the tools in two
-##   columns on the right and 10 colours along the bottom; upright, one row
+## - Shapes from named sizes: a phone held sideways has the tools in a
+##   column on the right and 10 colours along the bottom; upright, one row
 ##   of tools over 7 colours; desktops a column of tools, 10 numbered
 ##   colours and the keys card (BuildKeys).
 ## - The rest of the screen is the build: BuildGestures sorts touches and
@@ -74,8 +74,8 @@ func build() -> void:
 	title_pill = B.named(B.card(title_label, &"PillCard"), "Title")
 	keep_button = IconButton.make(&"download", tr("Keep a copy"), _open_keep)
 	keep_button.name = "Keep"
-	top_row = B.named(B.hbox(&"", [back_button, title_pill, keep_button]), "Top") as HBoxContainer
 	tools = BuildTools.new()
+	top_row = B.named(B.hbox(&"", [back_button, title_pill, keep_button, tools.undo, tools.redo]), "Top") as HBoxContainer
 	tools.tool_picked.connect(func(t: BuildModel.Tool) -> void: model.set_tool(t))
 	tools.mirror_pressed.connect(func() -> void: model.toggle_mirror())
 	tools.undo_pressed.connect(func() -> void: model.undo())
@@ -157,13 +157,13 @@ func _layout() -> void:
 	var top := _place_top_row(compact, m)
 	match shape:
 		Shape.PHONE_SIDE:
-			tools.arrange(2, TOOL_SIDE_DP, area.x * 0.3)
+			tools.arrange(true, 1, TOOL_SIDE_DP, INF, area.y - top - top_row.get_combined_minimum_size().y - gap - m)
 			palette.set_layout(SHOWN_WIDE, SWATCH_DP, false)
 		Shape.PHONE_UP:
-			tools.arrange(6, TOOL_UP_DP, area.x - 2.0 * m)
+			tools.arrange(false, 1, TOOL_UP_DP, area.x - 2.0 * m)
 			palette.set_layout(SHOWN_UP, SWATCH_DP, false)
 		Shape.DESKTOP:
-			tools.arrange(1, TOOL_DESK_DP)
+			tools.arrange(true, 1, TOOL_DESK_DP)
 			palette.set_layout(SHOWN_WIDE, SWATCH_DESK_DP, true)
 	_pin(palette, Control.PRESET_CENTER_BOTTOM, Vector2(0.0, -m))
 	var above_palette := m + palette.get_combined_minimum_size().y + gap
@@ -193,8 +193,8 @@ func _layout() -> void:
 ## stay clear. Returns the row's top.
 func _place_top_row(compact: bool, m: float) -> float:
 	var side := TitlePill.HEIGHT_DP if compact else Ui.MIN_TOUCH
-	for b: IconButton in [back_button, keep_button]:
-		b.style = &"RoundChipButton" if compact else &""
+	for b: IconButton in [back_button, keep_button, tools.undo, tools.redo]:
+		b.set_look(&"round_chip" if compact else &"filled")
 		b.size_dp = side
 	title_pill.custom_minimum_size.y = Ui.dp(side)
 	var row := UiStack.bar_row

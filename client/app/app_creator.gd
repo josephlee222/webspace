@@ -69,7 +69,7 @@ func build() -> void:
 	model.walk_end_requested.connect(end_walk)
 	model.changed.connect(_on_model_changed)
 	Router.route_changed.connect(_on_route)
-	walk_back = B.named(B.button(tr("Back to the editor"), &"AccentButton", end_walk), "WalkBack") as Button
+	walk_back = B.named(B.button(tr("Back to the editor"), &"filled", end_walk, &"accent"), "WalkBack") as Button
 	walk_back.icon = Ui.icon(&"chevron-left", 20)
 	walk_back.visible = false
 	server = AppCreatorServer.attach(app, self)

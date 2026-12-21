@@ -36,7 +36,7 @@ func _init(settings_path: String) -> void:
 	B.spacing(self, &"xs")
 	var title := B.expand(Text.heading("Keyboard and controller")) as Label
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	add_child(B.hbox(&"", [title, B.named(B.button("Reset to defaults", &"TextButton", reset_all), "Reset")]))
+	add_child(B.hbox(&"", [title, B.named(B.button("Reset to defaults", &"plain", reset_all, &"accent"), "Reset")]))
 	for group: Dictionary in InputRemap.GROUPS:
 		var heading := Text.line(group.title, &"small")
 		heading.name = String(group.name).capitalize()
@@ -55,7 +55,7 @@ func _row(action: StringName) -> Control:
 	var chips := B.named(B.hbox(), "Chips") as HBoxContainer
 	for slot in [InputRemap.Slot.KEYS, InputRemap.Slot.PAD]:
 		var tip := tr("Change the key for %s") if slot == InputRemap.Slot.KEYS else tr("Change the controller button for %s")
-		var b := B.button("", &"ChipButton", listen.bind(action, slot), tip % tr(label).to_lower())
+		var b := B.button("", &"chip", listen.bind(action, slot), &"neutral", tip % tr(label).to_lower())
 		b.name = "Keys" if slot == InputRemap.Slot.KEYS else "Pad"
 		B.data(b)  # key names, from InputRemap.describe() (translated there)
 		b.clip_text = true

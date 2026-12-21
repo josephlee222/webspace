@@ -123,8 +123,8 @@ func _show_card(info: Dictionary) -> void:
 	var list: Array = info.actions
 	for i in list.size():
 		var id: String = list[list.size() - 1 - i]  # primary last, at the right
-		var style := &"AccentButton" if id == list[0] else &""
-		actions.add_child(B.named(B.button(ErrorCatalog.ACTIONS.get(id, id), style, run.bind(id)), id))
+		var tone := &"accent" if id == list[0] else &"neutral"
+		actions.add_child(B.named(B.button(ErrorCatalog.ACTIONS.get(id, id), &"filled", run.bind(id), tone), id))
 	card.custom_minimum_size.x = minf(Ui.dp(CARD_MAX_DP), maxf(size.x - Ui.dp(CARD_MARGIN_DP), Ui.dp(CARD_MIN_DP)))
 	# Wrapping labels need a width up front, or they measure one word wide.
 	card_text.custom_minimum_size.x = card.custom_minimum_size.x - Ui.dp(CARD_PAD_DP)

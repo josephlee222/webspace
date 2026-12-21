@@ -35,7 +35,7 @@ func _init() -> void:
 	add_child(row)
 	history_button = IconButton.make(&"history", "Chat history", func() -> void: history_requested.emit())
 	history_button.name = "History"
-	history_button.style = &"RoundChipButton"
+	history_button.set_look(&"round_chip")
 	row.add_child(history_button)
 	# The keyboard stays up after a send; Send (and Enter) waits for text.
 	field = TextField.new()
@@ -53,7 +53,7 @@ func _init() -> void:
 	row.add_child(field)
 	close_button = IconButton.make(&"x", "Close chat", func() -> void: close_requested.emit())
 	close_button.name = "Close"
-	close_button.style = &"RoundChipButton"
+	close_button.set_look(&"round_chip")
 	row.add_child(close_button)
 
 

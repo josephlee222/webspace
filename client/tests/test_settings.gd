@@ -91,7 +91,7 @@ func test_clear_history_is_a_danger_row_with_a_confirm() -> void:
 	var s := _screen(Vector2(1280, 720))
 	s.open({section = "storage"})
 	var clear := s.find_child("ClearHistory", true, false) as Button
-	assert_eq(clear.theme_type_variation, &"FlatDangerButton")
+	assert_eq(clear.theme_type_variation, &"PlainDangerButton")
 	assert_true(s.history_row.is_ancestor_of(clear), "on the History row")
 	clear.pressed.emit()
 	assert_not_null(s.dialog)

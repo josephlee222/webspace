@@ -18,7 +18,7 @@ While building, the walking controls step aside: the top bar, chat lines, the th
 | Erase | Takes the block you point at away |
 | Pick | Takes the colour of the block you point at, then goes back to Place |
 | Mirror | Every edit is copied across the canvas's middle (left to right), for symmetric builds |
-| Undo, Redo | Up to 64 steps back; a painted line is one step |
+| Undo, Redo (top row) | Up to 64 steps back; a painted line is one step |
 
 The colour bar along the bottom holds the first colours of the space's palette; `⋯` opens all of them. Your edits show at once and are sent to the room in small batches; if the room refuses one (too far, too detailed, not yours any more) it rolls back.
 

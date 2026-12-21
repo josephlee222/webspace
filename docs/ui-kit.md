@@ -48,10 +48,17 @@ The parts every screen shares: the theme and UI size, icons, the kit controls in
   and `Text.style(label, role, tone)` restyles a label a control owns. The
   theme has one variation per role and tone (`UiTokens.text_type`), which
   views never name (UiLint `raw_label_variation`).
-- Type variations: buttons `FlatButton`, `AccentButton`, `DangerButton`,
-  `FlatDangerButton`, `OutlineButton` (a second action beside an accent one,
-  or a row's action on a card), `OutlineDangerButton`, `TextButton`,
-  `ChipButton`, `DashedButton`; labels by text role (above); fields
+- **Buttons** (0.4.0): a look and a tone, `B.button(text, look, action,
+  tone)`. Looks `filled` (the main action), `tonal` (a row of peers: the
+  person card, an NPC's answers), `outline` (a second action beside a
+  filled one) and `plain` (toolbars, a link-like action in accent); tones
+  `neutral`, `accent`, `danger`. Shapes without a tone: `chip`,
+  `round_chip` (the phone's round top-row discs), `dashed`. One look per
+  row of actions, varying only the tone. `B.look_of(button, look, tone)`
+  restyles one; `IconButton.set_look(look, tone)`. The theme makes one
+  variation per look and tone (`UiTokens.button_type`: `TonalDangerButton`),
+  which views never name (UiLint `raw_button_variation`).
+- Type variations: labels by text role (above); fields
   `AddressEdit`, `ErrorEdit`; panels
   `Card`, `ChipCard`, `Sheet`, `DialogPanel`, `ActionSheet`, `MenuPanel`,
   `Toast`, `Snackbar`, `ListRow`, `Page`, `Toolbar`.
@@ -87,7 +94,8 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 
 | Control | Use |
 | --- | --- |
-| `IconButton` | Icon (and optional text) button; `size_dp` draws it smaller (40 dp in the phone top row) while it still takes taps over 48 dp |
+| `IconButton` | Icon (and optional text) button; `size_dp` draws it smaller (40 dp in the phone top row) while it still takes taps over 48 dp. Plain by default (`set_look`). `selected` shows a tool in use: the accent fill and a pressed state screen readers hear; the owner sets it, a press never flips it (`selected_look = &"tonal"` for something on that is not a tool, such as the bookmark star) |
+| `ToolGroup` | A row or column of tools: `ToolGroup.make(vertical, labels, look)`, then `add_section(id, kind, items, fold_title)` with kinds `PICK_ONE`, `TOGGLES` or `ACTIONS` (a rule between sections); items `{id, icon, text, tip, icon_only}`. Labels `UNDER`, `BESIDE` or `NONE`; `across` for a column two wide. A press asks (`picked(id)`, `toggled(id, on)`, `pressed(id)`), the owner answers with `pick(id)` / `set_on(id, on)`; `show_tool` / `show_section` hide parts. One tab stop for the group, arrows and the D-pad along it (and out past its ends), Home and End. `folded` turns a pick-one section with a fold title into one button and a `Menu` (phones). The editor's rail and tool bar and the Build Yard's tools |
 | `RoundButton` | Round thumb button that takes any finger (works while the stick is held); can hold an input action (sent as a real `InputEventAction`, so `_unhandled_input` press handlers see it) and show a badge (`badge_tone`); `diameter` is the drawn size, `touch_dp` a larger hit area. `RoundButton.pill(icon, tip, size, on_press, label)` is a capsule with the icon and a short text beside it (the Interact button); its `text` is drawn as given |
 | `Card` | Tappable surface: `pressed`, and `long_pressed` on a hold or right click. A subclass with its own `_init()` calls `super()` first (ArchLint `skips_parent_init`), or it loses its focus mode and focus ring |
 | `RadialMenu` | A ring of stacked icon tiles around a point (the emote wheel, v0.3): `RadialMenu.make([{icon, label}, ...])`, `open_at(global_point)` keeps every item on screen; `picked(index)`. Hold and slide: the owner feeds the held finger to `point_at()` and calls `release()`, which picks the item under it or leaves the ring open; arrows / D-pad jump to the item that way. Its owner tracks it in the MENU layer |

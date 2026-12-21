@@ -119,10 +119,13 @@ static func _text_width(c: Control) -> float:
 			return 0.0
 		var box := b.get_theme_stylebox(&"normal")
 		var pad := box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT) if box else 0.0
+		var text_w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		if b.icon and b.vertical_icon_alignment != VERTICAL_ALIGNMENT_CENTER:
+			return maxf(text_w, b.icon.get_width()) + pad  # the icon over its name (IconButton.stacked)
 		var icon_w := 0.0
 		if b.icon:
 			icon_w = b.icon.get_width() + b.get_theme_constant(&"h_separation")
-		return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + pad + icon_w
+		return text_w + pad + icon_w
 	if text == "" or font == null:
 		return 0.0
 	var widest := 0.0
@@ -162,9 +165,16 @@ static func _card_text(n: Node) -> String:
 static func focusable(root: Node) -> PackedStringArray:
 	var out := PackedStringArray()
 	for c in interactive(root):
-		if c.focus_mode != Control.FOCUS_ALL:
+		if c.focus_mode != Control.FOCUS_ALL and not _in_tool_group(c):
 			out.append("%s: keys and gamepads can't reach it" % _path(root, c))
 	return out
+
+
+## A ToolGroup's tools share one tab stop and the arrows reach the rest.
+static func _in_tool_group(c: Control) -> bool:
+	var g := c.get_parent().get_parent() if c.get_parent() else null
+	return g is ToolGroup and (g as ToolGroup).reachable().any(
+		func(b: IconButton) -> bool: return b.focus_mode == Control.FOCUS_ALL)
 
 
 ## Controls reachable from `start` by arrow keys / D-pad alone (focus

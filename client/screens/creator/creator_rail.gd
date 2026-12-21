@@ -3,7 +3,8 @@ extends PanelContainer
 ## The editor's tool rail down the left (0.4.0 M23-B/C, mockup "Main"):
 ## Select, Blocks, Paint, Pieces, Stamps and Layers (which shows or hides
 ## the inspector), each an icon over its name on desktop and an icon alone
-## on a phone. The tool in use is filled with the accent colour.
+## on a phone. The tool in use is filled with the accent colour (a
+## ToolGroup, 0.4.0 M26.10).
 
 signal tool_picked(tool: CreatorModel.Tool)
 signal layers_pressed
@@ -13,7 +14,10 @@ signal stamps_pressed
 
 const SIDE_DP := 56.0
 const SIDE_COMPACT_DP := 48.0
+const TOOLS := {&"select": CreatorModel.Tool.SELECT, &"blocks": CreatorModel.Tool.BLOCKS,
+	&"paint": CreatorModel.Tool.PAINT, &"pieces": CreatorModel.Tool.PIECES, &"stamps": CreatorModel.Tool.STAMPS}
 
+var tools: ToolGroup
 var select: IconButton
 var blocks: IconButton
 var paint: IconButton
@@ -23,44 +27,49 @@ var layers: IconButton
 ## Pads the buttons clear of a sideways phone's notch and the gesture bar:
 ## the rail itself reaches the screen's edge (CreatorLayout.place_bars).
 var edge: EdgeInset
-var _buttons: Array[IconButton] = []
 
 
 func _init() -> void:
 	name = "Rail"
 	theme_type_variation = &"Page"
-	select = _add(IconButton.make(&"mouse-pointer-2", tr("Select"), tool_picked.emit.bind(CreatorModel.Tool.SELECT),
-		tr("Select")), "Select")
-	blocks = _add(IconButton.make(&"box", tr("Blocks"), tool_picked.emit.bind(CreatorModel.Tool.BLOCKS),
-		tr("Blocks")), "Blocks")
-	paint = _add(IconButton.make(&"paintbrush", tr("Paint"), tool_picked.emit.bind(CreatorModel.Tool.PAINT),
-		tr("Paint")), "Paint")
-	pieces = _add(IconButton.make(&"puzzle", tr("Pieces"), pieces_pressed.emit, tr("Pieces")), "Pieces")
-	stamps = _add(IconButton.make(&"stamp", tr("Stamps"), stamps_pressed.emit, tr("Stamps")), "Stamps")
-	layers = _add(IconButton.make(&"layers", tr("Layers"), layers_pressed.emit, tr("Layers")), "Layers")
+	tools = ToolGroup.make(true)
+	tools.add_section(&"tool", ToolGroup.Kind.PICK_ONE, [
+		{id = &"select", icon = &"mouse-pointer-2", text = "Select"},
+		{id = &"blocks", icon = &"box", text = "Blocks"},
+		{id = &"paint", icon = &"paintbrush", text = "Paint"},
+		{id = &"pieces", icon = &"puzzle", text = "Pieces"},
+		{id = &"stamps", icon = &"stamp", text = "Stamps"}])
+	tools.add_section(&"view", ToolGroup.Kind.TOGGLES, [{id = &"layers", icon = &"layers", text = "Layers"}])
+	tools.picked.connect(_picked)
+	tools.toggled.connect(func(_id: StringName, _on: bool) -> void: layers_pressed.emit())
+	select = tools.button(&"select")
+	blocks = tools.button(&"blocks")
+	paint = tools.button(&"paint")
+	pieces = tools.button(&"pieces")
+	stamps = tools.button(&"stamps")
+	layers = tools.button(&"layers")
 	# Scrolls on a phone too short for every button under the bar.
-	var column := B.scroll(B.inset(B.vbox(&"xs", _buttons), [&"sm", &"sm"]))
+	var column := B.scroll(B.inset(tools, [&"sm", &"sm"]))
 	edge = EdgeInset.wrap(column, EdgeInset.LEFT | EdgeInset.BOTTOM)
 	add_child(edge)
 
 
-func _add(b: IconButton, node_name: String) -> IconButton:
-	b.name = node_name
-	_buttons.append(b)
-	return b
+func _picked(id: StringName) -> void:
+	if id == &"pieces":
+		pieces_pressed.emit()
+	elif id == &"stamps":
+		stamps_pressed.emit()
+	else:
+		tool_picked.emit(TOOLS[id])
 
 
 ## Names under the icons on desktop; icons alone on a phone.
 func arrange(compact: bool) -> void:
-	for b in _buttons:
-		b.size_dp = SIDE_COMPACT_DP if compact else SIDE_DP
-		b.text = "" if compact else b.tooltip_text
-		b.stacked = not compact
+	tools.size_dp = SIDE_COMPACT_DP if compact else SIDE_DP
+	tools.labels = ToolGroup.Labels.NONE if compact else ToolGroup.Labels.UNDER
 
 
 ## `layers_open`: the inspector is showing.
 func show_state(m: CreatorModel, layers_open: bool) -> void:
-	for pair: Array in [[select, CreatorModel.Tool.SELECT], [blocks, CreatorModel.Tool.BLOCKS],
-			[paint, CreatorModel.Tool.PAINT], [pieces, CreatorModel.Tool.PIECES], [stamps, CreatorModel.Tool.STAMPS]]:
-		(pair[0] as IconButton).style = &"AccentButton" if m.tool == pair[1] else &"FlatButton"
-	layers.style = &"AccentButton" if layers_open else &"FlatButton"
+	tools.pick(TOOLS.find_key(m.tool))
+	tools.set_on(&"layers", layers_open)

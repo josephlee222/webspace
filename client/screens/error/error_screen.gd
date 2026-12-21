@@ -58,7 +58,7 @@ func build() -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	buttons = B.named(BoxContainer.new(), "Buttons")
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	details_button = B.named(B.button("Details", &"TextButton"), "Details")
+	details_button = B.named(B.button("Details", &"plain", Callable(), &"accent"), "Details")
 	details_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	details_button.toggle_mode = true
 	details_button.toggled.connect(func(on: bool) -> void:
@@ -125,8 +125,8 @@ func _render() -> void:
 	var actions: Array = m.info.actions
 	for i in actions.size():
 		var id: String = actions[i]
-		var b := B.named(B.button(ErrorCatalog.ACTIONS.get(id, id), &"AccentButton" if i == 0 else &"Button",
-			m.run.bind(id)), id) as Button
+		var b := B.named(B.button(ErrorCatalog.ACTIONS.get(id, id), &"filled", m.run.bind(id),
+			&"accent" if i == 0 else &"neutral"), id) as Button
 		buttons.add_child(b)
 	_fit()
 

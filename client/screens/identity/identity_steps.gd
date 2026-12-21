@@ -23,11 +23,11 @@ static func build_all(screen: IdentityScreen, body: VBoxContainer) -> void:
 		Text.wrapped("These 24 words bring back you on any server and device. Write them on paper: anyone with them can be you."),
 		screen.grid, screen.pinned_banner,
 		Text.wrapped("Next you pick three of them, to show you wrote them down.", &"small"),
-		B.named(B.button("I wrote them down", &"AccentButton", m.start_check), "Wrote"),
-		B.named(B.button("Save an encrypted file instead", &"FlatButton", m.ask_password), "FileInstead"),
+		B.named(B.button("I wrote them down", &"filled", m.start_check, &"accent"), "Wrote"),
+		B.named(B.button("Save an encrypted file instead", &"plain", m.ask_password), "FileInstead"),
 	])
 	screen.check_box = B.named(B.vbox(&"lg"), "Questions") as VBoxContainer
-	screen.check_done = B.named(B.button("Done", &"AccentButton", func() -> void: m.finish_check()), "CheckDone")
+	screen.check_done = B.named(B.button("Done", &"filled", func() -> void: m.finish_check(), &"accent"), "CheckDone")
 	_add(screen, body, S.CHECK, &"CheckStep", [Text.wrapped("Pick each word from what you wrote down."),
 		screen.check_box, screen.check_done])
 	screen.password = _secret("Password", "At least 8 characters", &"Password")
@@ -37,7 +37,7 @@ static func build_all(screen: IdentityScreen, body: VBoxContainer) -> void:
 	_add(screen, body, S.FILE, &"FileStep", [
 		Text.wrapped("The file holds your identity, sealed with this password. Keep it off this device: nobody can open it without the password."),
 		screen.password, screen.password_again,
-		B.named(B.button("Save file", &"AccentButton", save), "Save"),
+		B.named(B.button("Save file", &"filled", save, &"accent"), "Save"),
 	])
 	_add(screen, body, S.RESTORE, &"Restore", [
 		Text.wrapped("Bring back an identity you backed up: the same you on every server, with what spaces saved."),
@@ -50,8 +50,8 @@ static func build_all(screen: IdentityScreen, body: VBoxContainer) -> void:
 	screen.words_field.text_changed.connect(m.set_typed)
 	screen.count_label = B.data(Text.caption("")) as Label
 	screen.suggest_box = B.named(B.flow(&"xs"), "Suggestions") as HFlowContainer
-	screen.restore_button = B.named(B.button("Restore", &"AccentButton",
-		func() -> void: screen.confirm_restore(m.restore_phrase)), "RestorePhrase")
+	screen.restore_button = B.named(B.button("Restore", &"filled",
+		func() -> void: screen.confirm_restore(m.restore_phrase), &"accent"), "RestorePhrase")
 	_add(screen, body, S.TYPE, &"TypeStep", [Text.wrapped("Type the 24 words in order, with a space between them."),
 		screen.words_field, screen.count_label, screen.suggest_box,
 		screen.restore_button])
@@ -60,7 +60,7 @@ static func build_all(screen: IdentityScreen, body: VBoxContainer) -> void:
 	var open := func() -> void: screen.confirm_restore(func() -> void: m.open_file(screen.file_password.text))
 	screen.file_password.submitted.connect(func(_t: String) -> void: open.call())
 	_add(screen, body, S.OPEN, &"OpenStep", [screen.file_label, screen.file_password,
-		B.named(B.button("Open", &"AccentButton", open), "Open")])
+		B.named(B.button("Open", &"filled", open, &"accent"), "Open")])
 	screen.working_label = Text.muted("")
 	_add(screen, body, S.WORKING, &"Working", [B.hbox(&"", [Spinner.new(), screen.working_label])])
 	screen.done_title = Text.heading("")
@@ -68,7 +68,7 @@ static func build_all(screen: IdentityScreen, body: VBoxContainer) -> void:
 	var disc := IconDisc.of(&"circle-check", &"good", IdentityScreen.DONE_DISC_DP, IdentityScreen.DONE_ICON_DP)
 	disc.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_add(screen, body, S.DONE, &"Done", [disc, screen.done_title, screen.done_text,
-		B.named(B.button("Done", &"AccentButton", screen.close), "Finish")])
+		B.named(B.button("Done", &"filled", screen.close, &"accent"), "Finish")])
 
 
 static func render(screen: IdentityScreen, m: IdentityModel) -> void:
@@ -165,7 +165,7 @@ static func _fill_suggestions(screen: IdentityScreen, m: IdentityModel) -> void:
 	for c in screen.suggest_box.get_children():
 		c.queue_free()
 	for w: String in m.suggestions:
-		var b := B.data(B.button(w, &"ChipButton")) as Button
+		var b := B.data(B.button(w, &"chip")) as Button
 		b.pressed.connect(func() -> void:
 			screen.words_field.text = m.complete(w)
 			m.set_typed(screen.words_field.text)

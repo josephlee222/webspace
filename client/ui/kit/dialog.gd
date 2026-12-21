@@ -20,8 +20,6 @@ extends Overlay
 signal chosen(id: StringName, text: String)
 
 const CANCEL := &"cancel"
-## The button of each action tone.
-const ACTION_LOOKS := {&"neutral": &"", &"accent": &"AccentButton", &"danger": &"DangerButton"}
 const MAX_ACTIONS := 3
 
 var title_label: Label
@@ -92,7 +90,8 @@ func add_action(id: StringName, text: String, tone := &"neutral") -> Button:
 	b.text = text
 	b.focus_mode = Control.FOCUS_ALL
 	b.custom_minimum_size = Vector2(Ui.dp(96), Ui.dp(UiTokens.MIN_TOUCH))
-	b.theme_type_variation = ACTION_LOOKS.get(tone, &"")
+	# One look for every answer (0.4.0 M26.11): filled, in its tone.
+	B.look_of(b, &"filled", tone)
 	b.pressed.connect(choose.bind(id))
 	actions.add_child(b)
 	_ids.append(id)

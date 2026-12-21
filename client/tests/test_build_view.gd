@@ -312,9 +312,9 @@ func test_sends_click_and_confetti_finds_the_canvas() -> void:
 func test_the_screen_takes_the_phone_and_desktop_shapes() -> void:
 	var was := AppState.compact
 	var was_mode := InputMode.current
-	for case: Array in [[Vector2i(844, 390), true, BuildScreen.Shape.PHONE_SIDE, 2, 10],
-			[Vector2i(390, 844), true, BuildScreen.Shape.PHONE_UP, 6, 7],
-			[Vector2i(1280, 720), false, BuildScreen.Shape.DESKTOP, 1, 10]]:
+	for case: Array in [[Vector2i(844, 390), true, BuildScreen.Shape.PHONE_SIDE, [true, 1], 10],
+			[Vector2i(390, 844), true, BuildScreen.Shape.PHONE_UP, [false, 1], 7],
+			[Vector2i(1280, 720), false, BuildScreen.Shape.DESKTOP, [true, 1], 10]]:
 		AppState.compact = case[1]
 		InputMode.current = InputMode.Kind.MOUSE if not case[1] else InputMode.Kind.TOUCH
 		var vp := SubViewport.new()
@@ -330,7 +330,7 @@ func test_the_screen_takes_the_phone_and_desktop_shapes() -> void:
 		screen.refresh()
 		screen._layout()
 		assert_eq(screen.shape, case[2])
-		assert_eq(screen.tools.columns, case[3])
+		assert_eq([screen.tools.vertical, screen.tools.across], case[3], "a column (and how wide) or a row")
 		assert_eq(screen.palette.visible_indexes().size(), case[4])
 		assert_true(screen.palette.more.visible, "12 colours: the rest behind More")
 		assert_eq(screen.keys.visible, not case[1], "the keys card on desktops with a mouse")

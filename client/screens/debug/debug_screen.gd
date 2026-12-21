@@ -46,7 +46,7 @@ func make_model() -> ScreenModel:
 
 func build() -> void:
 	var m := model as DebugModel
-	var copy := B.named(B.button("Copy report", &"FlatButton", m.copy_report), "Copy")
+	var copy := B.named(B.button("Copy report", &"plain", m.copy_report), "Copy")
 	var head := B.hbox(&"", [B.expand(Text.title("Debug")), copy, IconButton.make(&"x", "Close (F3)", close)])
 	tab_bar = B.named(TabRow.make(DebugModel.TABS, DebugModel.TABS.find(m.current_tab)), "Tabs")  # scrolls when narrow
 	tab_bar.tab_changed.connect(func(i: int) -> void: _show_tab(DebugModel.TABS[i]))
@@ -99,7 +99,7 @@ func _build_tools(page: VBoxContainer) -> void:
 	tool_rows["latency"] = lat
 	var buttons := B.flow()
 	for spec: Array in BUTTONS:
-		var b := B.named(B.button(spec[1], &"ChipButton", m.run_tool.bind(spec[0])), spec[0]) as Button
+		var b := B.named(B.button(spec[1], &"chip", m.run_tool.bind(spec[0])), spec[0]) as Button
 		buttons.add_child(b)
 		tool_rows[spec[0]] = b
 	page.add_child(buttons)

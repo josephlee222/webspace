@@ -26,7 +26,8 @@ const _ICON_STATES: Array[StringName] = [
 ## VBoxMd, HBoxXs, HFlowLg, PadLg (MarginContainer, all sides). Views name
 ## the step and B picks the variation (UiTokens.step_type).
 const STEP_BOXES := {
-	&"VBox": &"VBoxContainer", &"HBox": &"HBoxContainer", &"HFlow": &"HFlowContainer", &"Pad": &"MarginContainer",
+	&"VBox": &"VBoxContainer", &"HBox": &"HBoxContainer", &"HFlow": &"HFlowContainer", &"Grid": &"GridContainer",
+	&"Pad": &"MarginContainer",
 }
 
 var p: Dictionary
@@ -185,61 +186,10 @@ func _buttons() -> void:
 		_flat(surf, UiTokens.RADIUS_MD, m), _flat(hov, UiTokens.RADIUS_MD, m), _flat(prs, UiTokens.RADIUS_MD, m),
 		_flat(prs, UiTokens.RADIUS_MD, m), _flat(surf, UiTokens.RADIUS_MD, m)], UiTokens.RADIUS_MD, m)
 
-	# Flat: no fill until hovered (toolbars, menus, list rows).
+	_looks(m)
 	var clear := Color(surf, 0.0)
-	var fm := UiTokens.SPACE_SM
-	theme.set_type_variation(&"FlatButton", &"Button")
-	_button_colors(&"FlatButton", text, text2, dis)
-	_set_states(&"FlatButton", [
-		_flat(clear, UiTokens.RADIUS_SM, fm, false), _flat(hov, UiTokens.RADIUS_SM, fm), _flat(prs, UiTokens.RADIUS_SM, fm),
-		_flat(prs, UiTokens.RADIUS_SM, fm), _flat(clear, UiTokens.RADIUS_SM, fm, false)], UiTokens.RADIUS_SM, fm)
-
-	# Text button: a flat action in the link colour (snackbar Undo, Retry).
-	var link := _c(&"link")
-	theme.set_type_variation(&"TextButton", &"Button")
-	_button_colors(&"TextButton", link, link, dis)
-	_set_states(&"TextButton", [
-		_flat(clear, UiTokens.RADIUS_SM, fm, false), _flat(hov, UiTokens.RADIUS_SM, fm), _flat(prs, UiTokens.RADIUS_SM, fm),
-		_flat(prs, UiTokens.RADIUS_SM, fm), _flat(clear, UiTokens.RADIUS_SM, fm, false)], UiTokens.RADIUS_SM, fm)
-
-	# Flat danger: destructive menu items.
-	var danger_flat := _c(&"danger")
-	theme.set_type_variation(&"FlatDangerButton", &"Button")
-	_button_colors(&"FlatDangerButton", danger_flat, danger_flat, dis)
-	_set_states(&"FlatDangerButton", [
-		_flat(clear, UiTokens.RADIUS_SM, fm, false), _flat(hov, UiTokens.RADIUS_SM, fm), _flat(prs, UiTokens.RADIUS_SM, fm),
-		_flat(prs, UiTokens.RADIUS_SM, fm), _flat(clear, UiTokens.RADIUS_SM, fm, false)], UiTokens.RADIUS_SM, fm)
-
-	# Accent: the one main action on a screen.
 	var on := _c(&"on_accent")
 	var acc := _c(&"accent")
-	theme.set_type_variation(&"AccentButton", &"Button")
-	# Disabled reads as waiting, not as ready: the accent at 40 %.
-	var acc_off := Color(acc, 0.4)
-	_button_colors(&"AccentButton", on, on, Color(on, 0.7))
-	_set_states(&"AccentButton", [
-		_flat(acc, UiTokens.RADIUS_MD, m), _flat(_c(&"accent_hover"), UiTokens.RADIUS_MD, m),
-		_flat(_c(&"accent_pressed"), UiTokens.RADIUS_MD, m), _flat(_c(&"accent_pressed"), UiTokens.RADIUS_MD, m),
-		_flat(acc_off, UiTokens.RADIUS_MD, m)], UiTokens.RADIUS_MD, m)
-
-	# Danger: destructive actions in dialogs and menus.
-	var danger := _c(&"danger")
-	theme.set_type_variation(&"DangerButton", &"Button")
-	_button_colors(&"DangerButton", danger, danger, dis)
-	_set_states(&"DangerButton", [
-		_flat(surf, UiTokens.RADIUS_MD, m), _flat(hov, UiTokens.RADIUS_MD, m), _flat(prs, UiTokens.RADIUS_MD, m),
-		_flat(prs, UiTokens.RADIUS_MD, m), _flat(surf, UiTokens.RADIUS_MD, m)], UiTokens.RADIUS_MD, m)
-
-	# Outline: a second action beside an Accent one, or a row's action on a
-	# card (a filled Button would sink into the card's surface). Outline
-	# danger: a destructive action in a list (Settings > Identity's Forget).
-	for o: Array in [[&"OutlineButton", text, _c(&"border_strong")], [&"OutlineDangerButton", danger, Color(danger, 0.6)]]:
-		theme.set_type_variation(o[0], &"Button")
-		_button_colors(o[0], o[1], o[1], dis)
-		_set_states(o[0], [
-			_bordered(_flat(clear, UiTokens.RADIUS_MD, m), o[2]), _bordered(_flat(hov, UiTokens.RADIUS_MD, m), o[2]),
-			_bordered(_flat(prs, UiTokens.RADIUS_MD, m), o[2]), _bordered(_flat(prs, UiTokens.RADIUS_MD, m), o[2]),
-			_bordered(_flat(clear, UiTokens.RADIUS_MD, m), Color(o[2], 0.4))], UiTokens.RADIUS_MD, m)
 
 	# Chip: pill-shaped toggles and filters.
 	var cm := [10, UiTokens.SPACE_SM, UiTokens.SPACE_LG, UiTokens.SPACE_SM]
@@ -309,6 +259,59 @@ func _buttons() -> void:
 		theme.set_color(n, &"CheckButton", text)
 	for n in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus"]:
 		theme.set_stylebox(n, &"CheckButton", StyleBoxEmpty.new())
+
+
+## Every look x tone (UiTokens.button_type), from the tones' parts.
+## Filled is the tone's solid fill (neutral: the surface); tonal its soft
+## fill; outline an edge in the tone; plain no fill until hovered. Text is
+## the tone's text colour where there is no solid fill. Disabled filled
+## buttons keep 40 % of their colour (waiting, not broken).
+func _looks(m: Array) -> void:
+	var surf := _c(&"surface")
+	var hov := _c(&"surface_hover")
+	var prs := _c(&"surface_pressed")
+	var dis := _c(&"disabled")
+	var clear := Color(surf, 0.0)
+	var fm := UiTokens.SPACE_SM
+	for tone: StringName in UiTokens.BUTTON_TONES:
+		var fill := _c(UiTokens.tone_key(tone, &"fill"))
+		var soft := _c(UiTokens.tone_key(tone, &"soft"))
+		var ink := _c(&"text") if tone == &"neutral" else _c(UiTokens.tone_key(tone, &"text"))
+		for look: StringName in UiTokens.BUTTON_LOOKS:
+			var type := UiTokens.button_type(look, tone)
+			if type == &"":
+				continue  # filled neutral is the Button itself
+			theme.set_type_variation(type, &"Button")
+			match look:
+				&"filled":
+					var on := _c(UiTokens.tone_key(tone, &"on_fill"))
+					var hi := _c(&"accent_hover") if tone == &"accent" else fill.lightened(0.1)
+					var lo := _c(&"accent_pressed") if tone == &"accent" else fill.darkened(0.1)
+					_button_colors(type, on, on, Color(on, 0.7))
+					_set_states(type, [_flat(fill, UiTokens.RADIUS_MD, m), _flat(hi, UiTokens.RADIUS_MD, m),
+						_flat(lo, UiTokens.RADIUS_MD, m), _flat(lo, UiTokens.RADIUS_MD, m),
+						_flat(Color(fill, 0.4), UiTokens.RADIUS_MD, m)], UiTokens.RADIUS_MD, m)
+				&"tonal":
+					var on_soft := _c(UiTokens.tone_key(tone, &"on_soft"))
+					var hi := soft.lerp(fill, 0.12)
+					var lo := soft.lerp(fill, 0.22)
+					_button_colors(type, on_soft, on_soft, dis)
+					_set_states(type, [_flat(soft, UiTokens.RADIUS_MD, m), _flat(hi, UiTokens.RADIUS_MD, m),
+						_flat(lo, UiTokens.RADIUS_MD, m), _flat(lo, UiTokens.RADIUS_MD, m),
+						_flat(Color(soft, 0.5), UiTokens.RADIUS_MD, m)], UiTokens.RADIUS_MD, m)
+				&"outline":
+					var edge := _c(&"border_strong") if tone == &"neutral" else Color(fill, 0.7)
+					_button_colors(type, ink, ink, dis)
+					_set_states(type, [
+						_bordered(_flat(clear, UiTokens.RADIUS_MD, m), edge), _bordered(_flat(hov, UiTokens.RADIUS_MD, m), edge),
+						_bordered(_flat(prs, UiTokens.RADIUS_MD, m), edge), _bordered(_flat(prs, UiTokens.RADIUS_MD, m), edge),
+						_bordered(_flat(clear, UiTokens.RADIUS_MD, m), Color(edge, 0.4))], UiTokens.RADIUS_MD, m)
+				&"plain":
+					_button_colors(type, ink, ink if tone != &"neutral" else _c(&"text2"), dis)
+					_set_states(type, [
+						_flat(clear, UiTokens.RADIUS_SM, fm, false), _flat(hov, UiTokens.RADIUS_SM, fm),
+						_flat(prs, UiTokens.RADIUS_SM, fm), _flat(prs, UiTokens.RADIUS_SM, fm),
+						_flat(clear, UiTokens.RADIUS_SM, fm, false)], UiTokens.RADIUS_SM, fm)
 
 
 func _labels() -> void:
@@ -539,7 +542,7 @@ func _containers() -> void:
 				&"Pad":
 					for side in [&"margin_left", &"margin_top", &"margin_right", &"margin_bottom"]:
 						theme.set_constant(side, type, d)
-				&"HFlow":
+				&"HFlow", &"Grid":
 					theme.set_constant(&"h_separation", type, d)
 					theme.set_constant(&"v_separation", type, d)
 				_:
@@ -552,6 +555,10 @@ func _separators() -> void:
 	line.thickness = UiTokens.BORDER
 	theme.set_stylebox(&"separator", &"HSeparator", line)
 	theme.set_constant(&"separation", &"HSeparator", UiTokens.SPACE_SM + 1)
+	var upright := line.duplicate() as StyleBoxLine
+	upright.vertical = true
+	theme.set_stylebox(&"separator", &"VSeparator", upright)
+	theme.set_constant(&"separation", &"VSeparator", UiTokens.SPACE_SM + 1)
 
 
 func _bars() -> void:

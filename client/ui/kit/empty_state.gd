@@ -34,7 +34,7 @@ func _init() -> void:
 	add_child(line_label)
 	action_button = Button.new()
 	action_button.name = "Action"
-	action_button.theme_type_variation = &"TextButton"
+	B.look_of(action_button, &"plain", &"accent")
 	action_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	action_button.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
 	action_button.pressed.connect(func() -> void: action_pressed.emit())

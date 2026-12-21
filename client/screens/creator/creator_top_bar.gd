@@ -44,7 +44,7 @@ func _init() -> void:
 	name = "TopBar"
 	theme_type_variation = &"Page"
 	back = B.named(IconButton.make(&"chevron-left", tr("Back to my spaces"), func() -> void: back_pressed.emit()), "Back")
-	title_button = B.named(B.data(B.button("", &"FlatButton", func() -> void: rename_pressed.emit(),
+	title_button = B.named(B.data(B.button("", &"plain", func() -> void: rename_pressed.emit(), &"neutral",
 		tr("Rename"))), "Title") as Button
 	title_button.icon = Ui.icon(&"pencil", 16)
 	title_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -58,13 +58,13 @@ func _init() -> void:
 	_build_budget()
 	walk = B.named(IconButton.make(&"footprints", tr("Walk here"), func() -> void: walk_pressed.emit(), tr("Walk here")),
 		"Walk")
-	walk.style = &"OutlineButton"
+	walk.set_look(&"outline")
 	test = B.named(IconButton.make(&"flask-conical", tr("Test on server"), func() -> void: test_pressed.emit(),
 		tr("Test")), "Test")
-	test.style = &"OutlineButton"
+	test.set_look(&"outline")
 	publish = B.named(IconButton.make(&"upload", tr("Publish"), func() -> void: publish_pressed.emit(), tr("Publish")),
 		"Publish")
-	publish.style = &"AccentButton"
+	publish.set_look(&"filled", &"accent")
 	title_box = B.expand(B.hbox(&"", [title_button, saved_label])) as HBoxContainer
 	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row = B.hbox(&"", [back, title_box, undo, redo, budget, walk, test, publish])

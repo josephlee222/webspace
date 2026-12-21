@@ -17,6 +17,7 @@ func test_every_step_is_a_box_and_padding_in_every_scheme() -> void:
 			for kind in [&"VBox", &"HBox"]:
 				assert_eq(theme.get_constant(&"separation", UiTokens.step_type(step, kind)), d, "%s %s" % [kind, step])
 			assert_eq(theme.get_constant(&"h_separation", UiTokens.step_type(step, &"HFlow")), d, "HFlow %s" % step)
+			assert_eq(theme.get_constant(&"v_separation", UiTokens.step_type(step, &"Grid")), d, "Grid %s" % step)
 			assert_eq(theme.get_constant(&"margin_top", UiTokens.step_type(step, &"Pad")), d, "Pad %s" % step)
 
 
@@ -130,7 +131,7 @@ func test_controls_take_tones() -> void:
 	assert_eq(banner.theme_type_variation, &"BannerDanger")
 	var d := Dialog.make("Remove?", "")
 	add_child_autofree(d)
-	assert_eq(d.add_action(&"go", "Remove", &"danger").theme_type_variation, &"DangerButton")
+	assert_eq(d.add_action(&"go", "Remove", &"danger").theme_type_variation, &"FilledDangerButton")
 	assert_eq(d.add_action(&"no", "Keep").theme_type_variation, &"", "neutral is the plain button")
 
 

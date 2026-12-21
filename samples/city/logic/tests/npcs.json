@@ -1,0 +1,213 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "Vex greets newcomers and walks them to the lift"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    4.0,
+    0.25,
+    22.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "expect": {
+    "player.greeted": true
+   },
+   "who": "ada"
+  },
+  {
+   "interact": "guide",
+   "who": "ada"
+  },
+  {
+   "press": "guide_chat",
+   "button": "lead",
+   "value": "lift",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "guide_mode": "lead"
+   }
+  },
+  {
+   "move": "ada",
+   "to": [
+    0.0,
+    0.25,
+    14.5
+   ]
+  },
+  {
+   "wait_arrive": "guide"
+  },
+  {
+   "expect": {
+    "guide_mode": "waiting"
+   }
+  },
+  {
+   "wait": 5.1
+  },
+  {
+   "expect": {
+    "guide_mode": "back"
+   }
+  },
+  {
+   "wait_arrive": "guide"
+  },
+  {
+   "expect": {
+    "guide_mode": "home"
+   }
+  },
+  {
+   "note": "The robot patrols the ring avenue"
+  },
+  {
+   "wait": 50
+  },
+  {
+   "expect": {
+    "robot_corner >= 2": true
+   }
+  },
+  {
+   "note": "Jin plays and takes a tip; a cat; a drink; the City Pass; the news"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -172.0,
+    0.25,
+    135.5
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "expect": {
+    "player.credits": 14
+   },
+   "who": "ada"
+  },
+  {
+   "interact": "musician",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.credits": 13
+   },
+   "who": "ada"
+  },
+  {
+   "wait": 9.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    -170.75,
+    0.0,
+    -66.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "vending",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.credits": 14
+   },
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -134.5,
+    0.25,
+    -45.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "cat_ginger",
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -5.0,
+    0.25,
+    21.5
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "pass_kiosk",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.credits": 14
+   },
+   "who": "ada"
+  },
+  {
+   "press": "pass",
+   "button": "close",
+   "who": "ada"
+  },
+  {
+   "interact": "pass_kiosk",
+   "who": "ada"
+  },
+  {
+   "press": "pass",
+   "button": "home",
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    3.75,
+    0.25,
+    11.12
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "lift_call",
+   "who": "ada"
+  },
+  {
+   "wait": 20
+  },
+  {
+   "expect": {
+    "news_i >= 1": true
+   }
+  }
+ ]
+}

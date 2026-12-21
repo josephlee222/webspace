@@ -4,8 +4,8 @@
   "description": "A voxel megacity at night: neon streets, the Spire, rain and flying traffic, streamed as you walk",
   "scene": {
     "url": "scene.glb",
-    "sha256": "5a0331fc9877a6b219c1a5e5c9f26635d5a34215dd1e9da7076bd5ffa0ea9a67",
-    "bytes": 7843372
+    "sha256": "ee89ed7d43298e34d1431ee2a156693269b266d8ddfe60724cef47070ed7343c",
+    "bytes": 8385444
   },
   "chunks": [
     {
@@ -846,8 +846,8 @@
     {
       "id": "near_A3",
       "url": "districts/near_A3.glb",
-      "sha256": "29d5ee83e7c3efa50be1f23f1817c8a1ffd625c245b8001c0ba3293e3649b87f",
-      "bytes": 9251960,
+      "sha256": "94fa9cc1219d31a3d7e29d5a8589006ff05659187c3f961b2509b7e01f352a38",
+      "bytes": 9260852,
       "bounds": [
         [
           -288.0,
@@ -912,8 +912,8 @@
     {
       "id": "near_B3",
       "url": "districts/near_B3.glb",
-      "sha256": "6382d52c98e56e0fb2b057eee404dc82e14591cdb343dff93c63a63f6b59e8fd",
-      "bytes": 9579896,
+      "sha256": "0e622b4d3178581411f441a5fd35f6a81cb55aa85168cc551bfb165300c6bc9f",
+      "bytes": 9588784,
       "bounds": [
         [
           -192.0,
@@ -1110,8 +1110,8 @@
     {
       "id": "near_E3",
       "url": "districts/near_E3.glb",
-      "sha256": "3318373a44a24220d20cfdfa97aba8fa8631d0f989ba70bceba1c0062477dc76",
-      "bytes": 4903236,
+      "sha256": "28d904cf167b83d6ae41d54b3397e9a6a8db278abe45c8ec961b1ed192a13cd6",
+      "bytes": 4917044,
       "bounds": [
         [
           96.0,
@@ -1242,8 +1242,8 @@
     {
       "id": "near_A4",
       "url": "districts/near_A4.glb",
-      "sha256": "79b13f60cffd99ad4300dcc6ab63101ddefb5041e69f57aa5fe9058fba7e8602",
-      "bytes": 9289280,
+      "sha256": "1dc713bedce50a63d4315ae2e2b6dd8e954f4ed15cf747ba080ca1c6d9942412",
+      "bytes": 9298392,
       "bounds": [
         [
           -288.0,
@@ -1308,8 +1308,8 @@
     {
       "id": "near_B4",
       "url": "districts/near_B4.glb",
-      "sha256": "96eb0454d32adc533824ac1470ab7a983db9d1bc092800b950fb15bb42c1086c",
-      "bytes": 9500480,
+      "sha256": "3907b4feb25d2bf2c58f8668543398c2ddf247cd21d8bb0d21f93ca909091c3a",
+      "bytes": 9509588,
       "bounds": [
         [
           -192.0,
@@ -2341,8 +2341,8 @@
     {
       "id": "mid_F6",
       "url": "districts/mid_F6.glb",
-      "sha256": "a2cc0749faa3223e3d81800cc7545c3785f38335608bfd32f07cc2111c878989",
-      "bytes": 321164,
+      "sha256": "af722791704019a3b45c190bd7c8f6a251fcf7a6e403127e9a402c0429dfc344",
+      "bytes": 305892,
       "bounds": [
         [
           192.0,
@@ -2364,8 +2364,8 @@
     {
       "id": "near_F6",
       "url": "districts/near_F6.glb",
-      "sha256": "73b4a1e5747f8ac934797ff4decce48b88e8134b2b4497237fd123b4c215215a",
-      "bytes": 2917100,
+      "sha256": "36b0da3054ba63e3096466a0f636540f5010a2ff9c91051183664fa3b875ae57",
+      "bytes": 2871088,
       "bounds": [
         [
           192.0,
@@ -2385,6 +2385,7 @@
       ]
     }
   ],
+  "logic": "logic.json",
   "spawn": "arrival",
   "environment": {
     "gravity": -9.81,

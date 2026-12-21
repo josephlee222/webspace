@@ -269,6 +269,11 @@ def _market_square(b: ck.Block, lot) -> None:
     place(b, "noodle_cart", cx + 2, z1 - 2.5, turns=2)
     ck.bench(b, cx - 3, cz + 1, "x")
     ck.bench(b, cx + 3, cz + 1, "x")
+    # The courier board's frame on the west side (life.py hangs the pane on it).
+    bz = z1 - 3.0
+    b.box((x0, ck.PAVEMENT, bz - 1.5), (x0 + 0.25, 3.25, bz + 1.5), "metal_d")
+    b.box((x0, 3.0, bz - 1.5), (x0 + 0.25, 3.25, bz + 1.5), ck.neon("amber", "flat"))
+    b.collide("board", (x0, 0, bz - 1.5), (x0 + 0.25, 3.25, bz + 1.5))
     for t in (z0 + 4.0, cz, z1 - 4.0):
         ck.lanterns(b, (x0 + 0.5, 6.5, t), (x1 - 0.5, 6.5, t), LANTERNS, sag=0.6, every=1.5)
     b.light((cx, 4.0, cz), "#ffb070", 1.2, 10.0)
@@ -453,10 +458,27 @@ def draw_corporate(b: ck.Block) -> None:
         ck.holo_ad(b, b.x0 + lx, b.z0 + lz, facing, colour=("holo_cyan", "holo_pink")[i % 2],
                    stripe=("holo_pink", "holo_cyan")[i % 2])
     m = sum(CORP_AVENUE) / 2
+    if _cell_of(b) == NEWS_CELL:
+        _news_gantry(b, b.x0 + a + 0.5, b.x0 + c - 0.5, b.z0 + NEWS_Z)
     ck.crossing(b, b.x0 + m, b.z0 + a - 3.0, "z", c - a)
     ck.crossing(b, b.x0 + a - 3.0, b.z0 + m, "x", c - a)
     _avenue_lamps(b, [(b.x0, b.x0 + 6), (b.x0 + a, b.x0 + c), (b.x0 + 90, b.x0 + 96)])
     ck.puddles(b, (b.x0, b.z0, b.x0 + CELL, b.z0 + CELL), 30, rng)
+
+
+NEWS_CELL = "E3"
+NEWS_Z = 66.0  # local: the gantry over the middle avenue, south of its crossing (layout.NEWS_AT)
+NEWS_Y = 11.25
+
+
+def _news_gantry(b: ck.Block, x0: float, x1: float, z: float) -> None:
+    """Two posts and a beam across the avenue; the news ticker's pane
+    (life.py) hangs under it."""
+    for px in (x0, x1 - 0.5):
+        b.box((px, 0, z - 0.25), (px + 0.5, NEWS_Y + 0.5, z + 0.25), "metal_d")
+        b.collide("gantry", (px, 0, z - 0.25), (px + 0.5, NEWS_Y + 0.5, z + 0.25))
+    b.box((x0, NEWS_Y, z - 0.25), (x1, NEWS_Y + 0.5, z + 0.25), "metal_d")
+    b.box((x0, NEWS_Y - 0.25, z - 0.25), (x1, NEWS_Y, z + 0.25), ck.neon("blue", "flat"))
 
 
 # ---------------------------------------------------------------------------
@@ -634,8 +656,10 @@ def draw_docks(b: ck.Block) -> None:
     _canal(b)
     for x0, z0, x1, z1 in lots:
         north = z1 < b.z0 + CANAL_BAND[0] + 1  # the lot north of the water
-        # Two cranes on the quay side, legs on the lot, beams over the water.
-        for cx in (x0 + 18, x0 + 60):
+        # Two cranes on the quay side, legs on the lot, beams over the water
+        # (one beside the substation, whose yard the second would stand in).
+        substation = cell == "F6" and not north
+        for cx in (x0 + 18,) if substation else (x0 + 18, x0 + 60):
             if north:
                 ck.crane(b, cx, z1 - 10.0, 12.0, facing="s")
             else:
@@ -645,7 +669,7 @@ def draw_docks(b: ck.Block) -> None:
         if cell == "E5" and north:
             _depot(b, (x0, z0, x1, z1))
             continue
-        if cell == "F6" and not north:
+        if substation:
             sx0, sz0, sx1, sz1 = SUBSTATION
             _substation(b, (b.x0 + sx0, b.z0 + sz0, b.x0 + sx1, b.z0 + sz1))
             ck.containers(b, yard[0], yard[1], b.x0 + sx0 - 2, yard[3], rng)

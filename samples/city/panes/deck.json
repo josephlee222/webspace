@@ -1,0 +1,32 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    1.6,
+    1.0
+  ],
+  "title": "Sky Deck",
+  "gap": "sm",
+  "blocks": [
+    {
+      "row": [
+        {
+          "icon": "users",
+          "size": 24
+        },
+        {
+          "heading": "Sky Deck"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "text": "180 m over Neon City. **{{vars.on_deck}}** up here now, {{vars.deck_record}} at the busiest."
+    },
+    {
+      "button": "Take the lift down",
+      "name": "down",
+      "style": "plain"
+    }
+  ]
+}

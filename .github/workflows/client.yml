@@ -89,7 +89,7 @@ jobs:
             # generators, the loader, materials and shaders).
             hit 'samples/|tools/gltfgen/|tools/shots/|client/runtime/|client/native/|client/avatar/|client/project\.godot' render
           fi
-          hit 'samples/city/|tools/gltfgen/|client/runtime/chunk_streamer|client/runtime/quality_manager|client/tests/test_city|tools/pack/' city
+          hit 'samples/city/|tools/gltfgen/|tools/loadbot/|client/runtime/chunk_streamer|client/runtime/quality_manager|client/tests/test_city|tools/pack/' city
           hit 'client/native/|client/platform/|client/input/|client/export_presets\.cfg|client/project\.godot' android
           hit 'proto/|server/|client/native/|client/runtime/|client/avatar/|samples/|tools/gltfgen/|tools/pack/|tools/loadbot/|tools/compat/|client/tests/test_compat' compat
 
@@ -336,6 +336,10 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: "**/go.sum"
       - name: City walk-through
         env:
           WEBSPACE_CITY: "1"
@@ -345,6 +349,40 @@ jobs:
           python3 tools/build.py pack samples/city
           build/wsd/wsd validate build/packed/city
           python3 tools/build.py test gut -- -gselect=test_city
+      # 0.4.0 M24-E: the city's logic scripts (metro, blackout, shards,
+      # courier, districts, NPCs), then 30 bots follow its bots script
+      # (samples/city/logic/bots.json: City Pass, lift, arcade, noodles and a
+      # delivery, a metro ride, a shard anywhere in the city) for 5 minutes.
+      - name: City logic and 30 bots
+        run: |
+          set -o pipefail
+          python3 tools/build.py test logic --city
+          go build -o "$RUNNER_TEMP/loadbot" ./tools/loadbot
+          cat > "$RUNNER_TEMP/wsd-city.toml" <<EOT
+          listen = "127.0.0.1:8085"
+          data_dir = "$GITHUB_WORKSPACE/samples"
+          [realtime]
+          max_conns_per_ip = 200
+          [store]
+          path = "$RUNNER_TEMP/city.db"
+          [[space]]
+          path = "/city"
+          dir = "city"
+          max_users = 64
+          EOT
+          GOMAXPROCS=2 build/wsd/wsd serve --config "$RUNNER_TEMP/wsd-city.toml" > wsd-city.log 2>&1 &
+          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8085/city/space.json > /dev/null && break; sleep 0.5; done
+          "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8085/city -n 30 -d 300s -ramp 20s \
+            -play samples/city/logic/bots.json \
+            -pid "$(pgrep -f "build/wsd/wsd serve --config $RUNNER_TEMP/wsd-city.toml")" \
+            -max-kbps 25 -min-hz 19 -max-cores 0.5 -max-logic-kbps 4 | tee -a "$GITHUB_STEP_SUMMARY"
+          # Other sample folders in data_dir that this job did not generate
+          # are logged as broken: only the city's own warnings count.
+          warns=$(awk '/level=WARN/ && !(/msg="space broken"/ && !/path=\/city /)' wsd-city.log)
+          if [ -n "$warns" ]; then echo "$warns" | head -20; echo "city logic logged errors"; exit 1; fi
+      - name: Server log
+        if: always()
+        run: tail -n 50 wsd-city.log || true
 
   # v0.2 M11.13, v0.3 M18.15 (docs/compatibility.md): the last release's app, built
   # from its tag, against the new wsd and spaces with new bots in the room,

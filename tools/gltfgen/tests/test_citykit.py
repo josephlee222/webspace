@@ -7,6 +7,7 @@ Run: python tools/build.py test py"""
 
 from __future__ import annotations
 
+import math
 import random
 import sys
 import unittest
@@ -249,6 +250,88 @@ class CanalTest(unittest.TestCase):
         for row in self.d.CANAL_ROWS:
             self.assertEqual(sum(n.startswith(f"quay_{row}_") for n in names), 2 * gaps)
             self.assertEqual(sum(n.startswith(f"bridge_{row}_") for n in names), len(self.d.canal_bridges()))
+
+
+class CityLifeTest(unittest.TestCase):
+    """0.4.0 M24-E: the city's shared numbers (samples/city/layout.py) agree
+    with each other, the logic that drives them and the bots script."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        sys.path.insert(0, str(SAMPLES))
+        try:
+            import city_rules
+            import city_tests
+            import layout
+        finally:
+            sys.path.remove(str(SAMPLES))
+        cls.L, cls.R, cls.T = layout, city_rules, city_tests
+
+    def test_the_nav_graph_is_one_piece_of_short_links(self) -> None:
+        nav = self.L.nav_graph()
+        pts, links = nav["points"], nav["links"]
+        self.assertGreater(len(pts), 500)
+        seen, todo = {0}, [0]
+        near: dict[int, list[int]] = {}
+        for a, b in links:
+            near.setdefault(a, []).append(b)
+            near.setdefault(b, []).append(a)
+            self.assertLess(math.dist(pts[a], pts[b]), self.L.NAV_STEP * 1.6, (pts[a], pts[b]))
+        while todo:
+            for n in near.get(todo.pop(), []):
+                if n not in seen:
+                    seen.add(n)
+                    todo.append(n)
+        self.assertEqual(len(seen), len(pts), "every point reachable from every other")
+
+    def test_the_train_runs_its_loop_at_its_speed(self) -> None:
+        phases = self.R.train_phases()
+        self.assertEqual(len(phases), 12)
+        moving = 0.0
+        for actions, seconds in phases:
+            for a in actions:
+                if "move" in a:
+                    self.assertLessEqual(a["seconds"], 60, "the room's longest move")
+                    moving += a["seconds"]
+            self.assertGreater(seconds, 0)
+        self.assertAlmostEqual(moving, 8 * self.L.TRACK / self.L.TRAIN_SPEED)
+        self.assertAlmostEqual(sum(s for _a, s in phases), moving + 4 * self.L.DWELL)
+
+    def test_stations_face_their_track(self) -> None:
+        for key, *_rest in self.L.STATIONS:
+            st = self.L.station(key)
+            lo, hi = st["zone"]
+            for name in ("spawn", "pane"):
+                p = st[name]
+                self.assertTrue(all(lo[i] <= p[i] <= hi[i] for i in (0, 2)), f"{key} {name} on its platform")
+            # a pane faces +Z after its yaw: towards the track's centre line
+            yaw = math.radians(st["pane_yaw"])
+            face = (math.sin(yaw), math.cos(yaw))
+            to = (st["centre"][0] - st["pane"][0], st["centre"][2] - st["pane"][2])
+            self.assertGreater(face[0] * to[0] + face[1] * to[1], 0, f"{key} pane faces the track")
+
+    def test_shards_are_spread_out_over_every_district(self) -> None:
+        shards = self.L.SHARDS
+        self.assertEqual(len(shards), 24)
+        self.assertGreaterEqual(len({label for _p, label in shards}), len(self.L.DISTRICTS), "labels name the area")
+        for i, (p, _l) in enumerate(shards):
+            for q, _m in shards[i + 1:]:
+                self.assertGreater(math.dist(p, q), 8.0, (p, q))
+
+    def test_the_bots_script_matches_the_layout(self) -> None:
+        bots = self.T.bots()
+        shards = [[round(float(v), 2) for v in p] for p, _l in self.L.SHARDS]
+        self.assertEqual(bots["places"]["shards"], shards, "in set order: `index` takes the shard walked to")
+        steps = bots["steps"]
+        self.assertTrue(all(st.get("go") in bots["places"] for st in steps if "go" in st))
+        # a round stays short enough for every bot to finish one in CI's 5 minutes
+        pts = bots["places"]
+        path = [p["go"] for p in steps if "go" in p]
+        worst = 0.0
+        for shard in pts["shards"]:
+            stops = [shard if g == "shards" else pts[g][0] for g in path]
+            worst = max(worst, sum(math.dist(a, b) for a, b in zip(stops, stops[1:] + stops[:1])))
+        self.assertLess(worst / 4.5, 270.0)
 
 
 class DeterminismTest(unittest.TestCase):

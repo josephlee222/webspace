@@ -1,0 +1,43 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    2.4,
+    1.8
+  ],
+  "title": "Courier board",
+  "gap": "sm",
+  "blocks": [
+    {
+      "row": [
+        {
+          "icon": "trophy",
+          "size": 28
+        },
+        {
+          "heading": "Courier board"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "text": "Fastest noodle runs to the Stacks drop: seconds to spare. Ask Mei at the cart for a run."
+    },
+    {
+      "table": "data.top",
+      "columns": [
+        "place",
+        "name",
+        "value"
+      ],
+      "titles": [
+        "#",
+        "Courier",
+        "Seconds to spare"
+      ]
+    },
+    {
+      "text": "Your best: **{{me.courier_best}}** s to spare"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "format": "webspace-pane/1",
+  "blocks": [
+    {
+      "text": "I'm Vex. New in the city? I can walk you somewhere, or ride the maglev from any station."
+    },
+    {
+      "button": "Show me the noodle bar",
+      "name": "lead",
+      "value": "noodles",
+      "style": "plain"
+    },
+    {
+      "button": "Show me the Market station",
+      "name": "lead",
+      "value": "metro",
+      "style": "plain"
+    },
+    {
+      "button": "Show me the Sky Deck lift",
+      "name": "lead",
+      "value": "lift",
+      "style": "plain"
+    },
+    {
+      "button": "Show me the canal club",
+      "name": "lead",
+      "value": "club",
+      "style": "plain"
+    },
+    {
+      "row": [
+        {
+          "button": "Bye",
+          "name": "bye",
+          "style": "plain"
+        }
+      ],
+      "pin": "bottom"
+    }
+  ]
+}

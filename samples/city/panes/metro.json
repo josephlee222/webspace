@@ -1,0 +1,70 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    1.6,
+    1.1
+  ],
+  "title": "Metro",
+  "gap": "sm",
+  "blocks": [
+    {
+      "row": [
+        {
+          "icon": "train-front",
+          "size": 24
+        },
+        {
+          "heading": "Metro"
+        },
+        {
+          "countdown": "train",
+          "seconds": 10.0
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "text": "{{vars.train_note}}"
+    },
+    {
+      "row": [
+        {
+          "button": "Market",
+          "name": "ride",
+          "value": "market",
+          "style": "plain"
+        },
+        {
+          "button": "Stacks",
+          "name": "ride",
+          "value": "stacks",
+          "style": "plain"
+        }
+      ],
+      "gap": "sm"
+    },
+    {
+      "row": [
+        {
+          "button": "Corporate",
+          "name": "ride",
+          "value": "corporate",
+          "style": "plain"
+        },
+        {
+          "button": "Canal",
+          "name": "ride",
+          "value": "canal",
+          "style": "plain"
+        }
+      ],
+      "gap": "sm"
+    },
+    {
+      "button": "My City Pass",
+      "name": "pass",
+      "style": "plain"
+    }
+  ]
+}

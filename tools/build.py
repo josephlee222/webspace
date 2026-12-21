@@ -651,18 +651,25 @@ def test_py() -> None:
     run(sys.executable, "-m", "unittest", "discover", "-s", tools / "tests", "-t", tools, cwd=tools)
 
 
-def test_logic() -> None:
+def test_logic(city: bool = False) -> None:
     """Runs every space's logic scripts (samples/*/logic/tests/*.json) with
     `wsd logic test`, after generating the samples (their logic files are
-    generated, not committed)."""
-    cmd_assets()
-    run_logic_scripts(str(wsd_bin()))
+    generated, not committed). With city, only Neon City's, which must have
+    been generated already (`python3 samples/city/generate.py`: it is too
+    big to build here)."""
+    if not city:
+        cmd_assets()
+    run_logic_scripts(str(wsd_bin()), city=city)
 
 
-def run_logic_scripts(wsd: str) -> None:
-    scripts = sorted((ROOT / "samples").glob("*/logic/tests/*.json"))
+def run_logic_scripts(wsd: str, city: bool = False) -> None:
+    """Heavy samples' scripts (Neon City) run only with city, and then alone."""
+    scripts = [p for p in sorted((ROOT / "samples").glob("*/logic/tests/*.json"))
+               if (p.parent.parent.parent.name in HEAVY_SAMPLES) == city]
     if not scripts:
         sys.exit("no logic scripts under samples/*/logic/tests")
+    if city and not (ROOT / "samples" / "city" / "logic" / "nav.json").exists():
+        sys.exit("generate the city first: python3 samples/city/generate.py")
     for script in scripts:
         space = script.parent.parent.parent
         print(f"== {script.relative_to(ROOT)}")
@@ -694,13 +701,13 @@ def test_samples() -> None:
 
 
 def cmd_test(what: str, race: bool, target: str, extra: list[str], shards: int = 1,
-             shard: tuple[int, int] | None = None, record: bool = False) -> None:
+             shard: tuple[int, int] | None = None, record: bool = False, city: bool = False) -> None:
     if what in ("py", "all"):
         test_py()
     if what in ("go", "all"):
         test_go(race)
     if what == "logic":
-        test_logic()
+        test_logic(city)
     if what in ("samples", "all"):
         test_samples()
     if what in ("core", "all"):
@@ -2238,6 +2245,8 @@ def main() -> None:
     t.add_argument("--shard", metavar="K/N", help="GUT: run only shard K of N")
     t.add_argument("--record-durations", action="store_true",
                    help="GUT: rewrite client/tests/durations.json from this run's times")
+    t.add_argument("--city", action="store_true",
+                   help="logic: only Neon City's scripts (generate the city first)")
     t.add_argument("gut_args", nargs="*", help="extra GUT arguments after --, e.g. -- -gselect=test_portals")
 
     f = sub.add_parser("fuzz", help="libFuzzer run of the parsers (clang)")
@@ -2354,7 +2363,7 @@ def main() -> None:
             cmd_native(args.target, args.release)
         case "test":
             cmd_test(args.what, args.race, args.target, args.gut_args, args.shards,
-                     parse_shard(args.shard), args.record_durations)
+                     parse_shard(args.shard), args.record_durations, args.city)
         case "fuzz":
             cmd_fuzz(args.seconds)
         case "export":

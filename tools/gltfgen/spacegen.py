@@ -794,6 +794,7 @@ class SpaceScene:
             used.append("WS_material")
         if self.panes:
             used.append("WS_pane")
+        _check_node_names(nodes)
         doc = {
             "asset": {"version": "2.0", "generator": generator},
             "extensionsUsed": used,
@@ -1037,6 +1038,20 @@ def run(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tuple[int, i
             print(f"  note: {note}")
         print(f"{scene.name}: voxel space source in {args.export_voxspace}")
     return code
+
+
+def _check_node_names(nodes: list[dict]) -> None:
+    """A node with an extension (spawn, link, collider, pane...) is found by
+    its name, and tools/pack keeps its extensions by name across gltfpack:
+    no other node may share it (a mesh called like a spawn included)."""
+    names: dict[str, int] = {}
+    for n in nodes:
+        if "name" in n:
+            names[n["name"]] = names.get(n["name"], 0) + 1
+    for n in nodes:
+        if n.get("extensions") and names.get(n.get("name"), 0) > 1:
+            raise ValueError(f"node name {n['name']!r} is used {names[n['name']]} times; a spawn, link, collider "
+                             "or pane needs a name no other node has")
 
 
 def write_space(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tuple[int, int], check: bool = False,

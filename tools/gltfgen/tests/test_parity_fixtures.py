@@ -48,7 +48,7 @@ class ParityFixturesTest(unittest.TestCase):
         self.assertTrue(any(p.get("yaw", 0) % 90 for p in pieces["pieces"]))  # odd angles use cos and sin
         traffic = json.loads((VOXBUILD / "testdata" / "traffic" / "voxspace.json").read_text(encoding="utf-8"))
         self.assertEqual([t.get("loop", True) for t in traffic["traffic"]], [True, False])
-        self.assertEqual(set(CASES), {"neon", "open", "logic", "pieces", "traffic"})
+        self.assertEqual(set(CASES), {"neon", "open", "logic", "pieces", "traffic", "districts"})
         self.assertGreaterEqual(len(BROKEN), 60)
 
     def test_grain_is_the_kits(self) -> None:

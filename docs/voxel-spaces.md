@@ -72,7 +72,7 @@ Three ways, which mix freely:
 
 ## voxspace.json (format version 9)
 
-Version 9 is still open while 0.4.0 is being built: new 0.4.0 fields (neon, canvases, pieces, districts) join it, and it is fixed when 0.4.0 ships. Version 8 files keep building.
+Version 9 came with 0.4.0 (neon, seats, canvases, pieces, districts, traffic) and is fixed: a new field bumps the version. Version 8 files keep building.
 
 ```json
 {
@@ -165,7 +165,7 @@ Districts stream in rings. A near district (fine cubes, `load` 60) covers a mid-
 
 A district's `folder` holds a `voxspace.json` of world only: `format`, `version`, `budget` (its own triangle budget, default 160 000), `materials`, `layers`, `lights`, `colliders`, `props` and `traffic`. Anything else belongs in the base `voxspace.json`, and the build says so. The edge walls go round the colliders of the base scene and every district, and `"nav": "auto"` walks every district's colliders.
 
-The kit builds the districts in parallel (`spacegen.build_districts`, one process per core, at most 4; a generator passes `SpaceScene.district(id, make, load, free, covers)` a `make` that pickles, such as `functools.partial(MyDistrict, x, z)`). `wsd build` refuses a source with districts and points to `python tools/build.py space`, which always builds them with the kit: creator spaces stay within 128 m in 0.4.0. `tools/gltfgen/district_fixtures.py` builds the 3 x 3 test city the streaming tests fly through.
+`wsd build` builds the districts in parallel (one per core, at most 8 at once). A generator adds one with `SpaceScene.district(id, make, load, free, covers)`; `make` must pickle, such as `functools.partial(MyDistrict, x, z)`, because the kit lays districts out in several processes. Spaces published from the app can't have districts: they stay within 128 m and load whole. `tools/gltfgen/district_fixtures.py` builds the 3 x 3 test city the streaming tests fly through.
 
 ### Seats
 
@@ -202,7 +202,7 @@ The build is deterministic: the same source gives the same `scene.glb` on every 
 
 ## Building with wsd
 
-wsd has its own copy of the build, in Go (`server/internal/voxbuild`, 0.4.0), so a server can build a source without Python (the creator kit uploads sources and wsd builds them):
+wsd builds every voxel space, in Go (`server/internal/voxbuild`), so a server can build a source without Python (the creator kit uploads sources and wsd builds them):
 
 ```sh
 wsd build spaces/garden                  # scene.glb, space.json, logic files, then checks them like wsd validate
@@ -210,9 +210,9 @@ wsd build --check samples/starter        # fails when the committed space.json o
 wsd build --out /srv/spaces/garden spaces/garden   # build into another folder, with the files the space serves
 ```
 
-`python tools/build.py space DIR` runs `wsd build` when Go is installed (`--builder python` runs the kit instead; `--builder wsd` insists on wsd). The two write the same files byte for byte: `scene.glb`, `space.json`, `logic.json`, `logic/nav.json` (with `"nav": "auto"`), the set models and `views.json`, and the same blueprint pictures (wsd's PNG bytes differ, so the kit compares pictures by their pixels). wsd checks a source with the same messages as the kit. It builds the plaza in under a second.
+`python tools/build.py space DIR` builds wsd (this needs Go; or set `WSD_BIN` to a wsd binary) and runs `wsd build`. A sample's `generate.py` does the same: it saves its scene as a source in `build/sources/` and hands that to `wsd build --out`. The build writes `scene.glb`, `space.json`, `logic.json`, `logic/nav.json` (with `"nav": "auto"`), the districts, the set models, `views.json` and the blueprint pictures. It builds the plaza in under a second and Neon City in under a minute, most of which is laying the city out.
 
-`--out` copies what the space serves or the server reads (panes, sounds, rules, avatars, blueprints, canvas starts) and leaves the sources behind (`voxspace.json`, the layer, prop and set `.vox` files, scripts, READMEs). It builds into an empty folder or over an earlier build, never into a folder of other files.
+`--out` copies what the space serves or the server reads (panes, sounds, rules, avatars, blueprints, canvas starts) and leaves the sources behind (`voxspace.json`, the layer, prop and set `.vox` files, scripts, READMEs). It builds into an empty folder, over an earlier build or beside a `generate.py`, never into a folder of other files. `--check --out` writes nothing and fails when a file in the folder differs from what the build makes.
 
 Both copies must stay equal, so a change to the kit's build (`voxmesh.py`, `spacegen.py`'s writer, `neon.py`, `lights.py`, `navgen.py`, `voxiso.py`, `voxspace.py`, `pieces.py`) changes `voxbuild` in the same pull request:
 

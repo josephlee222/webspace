@@ -19,10 +19,19 @@ const RINGS: Array[String] = ["near", "mid", "far"]
 const DRAWN := 36
 
 var _dir := ""
+var _max_fps := 0
 
 
 func before_all() -> void:
 	_dir = TestSamples.repo_root().path_join("build/packed/city")
+	# Headless frames are not paced: a fast machine would run the walk at
+	# twice SPEED or more against loads that take real time.
+	_max_fps = Engine.max_fps
+	Engine.max_fps = int(FPS)
+
+
+func after_all() -> void:
+	Engine.max_fps = _max_fps
 
 
 func _chunks() -> Array:

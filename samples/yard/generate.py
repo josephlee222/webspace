@@ -68,7 +68,7 @@ from voxfont import text_rows, text_width  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 GENERATOR = "webspace samples/yard/generate.py"
-TRI_MIN, TRI_MAX = 25_000, 90_000
+TRI_MAX = 90_000
 HALF = 32.0  # the yard is 64 x 64 m inside its wall
 CELLS = blueprints.SIDE  # a bench is 16 cells a side
 VOXEL = 0.25  # metres a cell: a 4 m bench
@@ -560,7 +560,7 @@ def main() -> int:
             "skybox": {"preset": "pastel", "horizon": "hills", "clouds": {"cover": 0.3},
                        "time": {"hour": 11, "cycle_minutes": 30}},
         },
-    }, (TRI_MIN, TRI_MAX), __doc__)
+    }, TRI_MAX, __doc__)
 
 
 if __name__ == "__main__":

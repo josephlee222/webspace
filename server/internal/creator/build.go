@@ -75,7 +75,12 @@ func buildInto(src, out string) *Report {
 	if err != nil {
 		return failed("%s", strings.TrimPrefix(err.Error(), src+": "))
 	}
-	if err := sp.CopySource(out); err != nil {
+	if len(sp.Districts) > 0 {
+		// Streaming is for big generated spaces: an uploaded one stays within
+		// 128 m and loads whole, and its build stays small.
+		return failed("districts: spaces published from the app load whole (leave out districts)")
+	}
+	if _, err := sp.CopySource(out, false); err != nil {
 		return failed("copying the source: %v", err)
 	}
 	if _, err := sp.Write(out, false); err != nil {

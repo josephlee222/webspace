@@ -40,6 +40,11 @@ runs:
     - uses: actions/setup-python@v7
       with:
         python-version: "3.13"
+    # wsd, built by build.py, builds the plaza every app carries.
+    - uses: actions/setup-go@v7
+      with:
+        go-version-file: server/go.mod
+        cache-dependency-path: server/go.sum
     - name: Fetch GDExtension library
       if: inputs.fetch-lib == 'true' && inputs.lib-run-id == ''
       uses: actions/download-artifact@v8

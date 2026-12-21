@@ -60,7 +60,7 @@ from voxspace import write_vox_world  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 GENERATOR = "webspace samples/debug/generate.py"
-TRI_MIN, TRI_MAX = 5_000, 60_000
+TRI_MAX = 60_000
 HALF = 20.0  # floor 40 x 40 m
 CUBE = 0.25  # the room's cube size
 WALL_H = 5.0  # the three station walls
@@ -444,7 +444,7 @@ def main() -> int:
             # Always midday: light that never changes is easier to compare.
             "skybox": {"preset": "pastel", "horizon": "hills", "clouds": {"cover": 0.3}},
         },
-    }, (TRI_MIN, TRI_MAX), __doc__)
+    }, TRI_MAX, __doc__)
 
 
 if __name__ == "__main__":

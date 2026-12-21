@@ -51,6 +51,14 @@ func source(t testing.TB, kind string) map[string][]byte {
 	}
 }
 
+func TestUploadedDistrictsAreRefused(t *testing.T) {
+	src := filepath.Join("..", "voxbuild", "testdata", "districts")
+	rep := BuildInto(src, t.TempDir())
+	if rep.OK || len(rep.Problems) != 1 || !strings.Contains(rep.Problems[0], "leave out districts") {
+		t.Fatalf("report %+v", rep)
+	}
+}
+
 type harness struct {
 	t       *testing.T
 	svc     *Service

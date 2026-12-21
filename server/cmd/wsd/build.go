@@ -14,13 +14,12 @@ import (
 )
 
 // buildCmd is `wsd build`: voxel space sources (voxspace.json and .vox
-// files, docs/voxel-spaces.md) built into what wsd serves, the same bytes
-// as `python tools/build.py space --builder python` (build.py parity checks
-// it), then checked like `wsd validate`.
+// files, docs/voxel-spaces.md) built into what wsd serves, then checked like
+// `wsd validate`.
 func buildCmd(args []string, stdout, stderr io.Writer) int {
 	fl := flag.NewFlagSet("build", flag.ContinueOnError)
 	fl.SetOutput(stderr)
-	check := fl.Bool("check", false, "fail when the committed space.json or logic files are out of date (scene.glb is still written)")
+	check := fl.Bool("check", false, "fail when the space.json or logic files already in the built folder are out of date (scene.glb is still written)")
 	out := fl.String("out", "", "build into this folder, with a copy of the files the space serves (default: the source folder)")
 	var dirs []string
 	for { // flags may come after the folders too (wsd build DIR --check)
@@ -38,10 +37,6 @@ func buildCmd(args []string, stdout, stderr io.Writer) int {
 	}
 	if *out != "" && len(dirs) > 1 {
 		fmt.Fprintln(stderr, "wsd build: --out takes one source folder")
-		return 2
-	}
-	if *out != "" && *check {
-		fmt.Fprintln(stderr, "wsd build: --check compares with the source folder; leave out --out")
 		return 2
 	}
 	code := 0
@@ -64,12 +59,13 @@ func buildOne(dir, out string, check bool, stdout, stderr io.Writer) bool {
 		fmt.Fprintf(stdout, "  %d collider boxes made from voxels\n", sp.AutoColliders)
 	}
 	target := dir
+	var stale []string
 	if out != "" && !sameDir(out, dir) {
 		if err := emptyOrBuilt(out); err != nil {
 			fmt.Fprintf(stderr, "%s: --out %s: %v\n", dir, out, err)
 			return false
 		}
-		if err := sp.CopySource(out); err != nil {
+		if stale, err = sp.CopySource(out, check); err != nil {
 			fmt.Fprintf(stderr, "%s: copying the source: %v\n", dir, err)
 			return false
 		}
@@ -83,9 +79,9 @@ func buildOne(dir, out string, check bool, stdout, stderr io.Writer) bool {
 	for _, l := range res.Lines {
 		fmt.Fprintln(stdout, l)
 	}
-	if len(res.Stale) > 0 {
-		fmt.Fprintf(stderr, "%s: stale %s; run wsd build %s (or python tools/build.py space %s) and commit it\n",
-			sp.Name, strings.Join(res.Stale, ", "), dir, filepath.ToSlash(dir))
+	if stale = append(res.Stale, stale...); len(stale) > 0 {
+		fmt.Fprintf(stderr, "%s: stale %s; build it again without --check and commit it\n", sp.Name,
+			strings.Join(stale, ", "))
 		return false
 	}
 	fmt.Fprintf(stdout, "  built in %s\n", time.Since(start).Round(time.Millisecond))
@@ -99,7 +95,8 @@ func sameDir(a, b string) bool {
 }
 
 // emptyOrBuilt refuses an --out folder that holds something other than an
-// earlier build (a space.json), so a typo never mixes a build into
+// earlier build (space.json) or the generator that asked for this one
+// (generate.py), so a typo never mixes a build into
 // unrelated files.
 func emptyOrBuilt(dir string) error {
 	entries, err := os.ReadDir(dir)
@@ -111,8 +108,10 @@ func emptyOrBuilt(dir string) error {
 	if len(entries) == 0 {
 		return nil
 	}
-	if _, err := os.Stat(filepath.Join(dir, "space.json")); err == nil {
-		return nil
+	for _, name := range []string{"space.json", "generate.py"} {
+		if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
+			return nil
+		}
 	}
-	return errors.New("the folder is not empty and holds no earlier build (space.json)")
+	return errors.New("the folder is not empty and holds no earlier build (space.json) or generator (generate.py)")
 }

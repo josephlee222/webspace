@@ -77,8 +77,9 @@ static func build_bin(doc: Dictionary, bin: PackedByteArray) -> PackedByteArray:
 ## A scene whose nodes may use mesh 0, one triangle; with `png`, the
 ## triangle's material shows that image through a sampler with mipmaps.
 ## nodes: glTF node dictionaries (give "mesh": 0 to draw the triangle);
-## nodes no other node lists as a child are the scene's roots.
-static func with_triangle(nodes: Array, png := PackedByteArray()) -> PackedByteArray:
+## nodes no other node lists as a child are the scene's roots. `extensions`
+## are the document's own (OMI_physics_shape's shapes).
+static func with_triangle(nodes: Array, png := PackedByteArray(), extensions := {}) -> PackedByteArray:
 	var bin := PackedByteArray()
 	bin.resize(36)
 	var corners := [Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(0, 1, 0)]
@@ -116,6 +117,9 @@ static func with_triangle(nodes: Array, png := PackedByteArray()) -> PackedByteA
 		doc["textures"] = [{"source": 0, "sampler": 0}]
 		doc["materials"] = [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}]
 		primitive["material"] = 0
+	if not extensions.is_empty():
+		doc["extensions"] = extensions
+		doc["extensionsUsed"] = extensions.keys() + ["OMI_physics_body"]
 	return build_bin(doc, bin)
 
 

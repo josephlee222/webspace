@@ -17,7 +17,7 @@ import (
 // with the kit's builds, its colour table and its check messages.
 
 func TestFixturesBuildLikeTheKit(t *testing.T) {
-	for _, name := range []string{"neon", "open", "logic", "pieces", "traffic"} {
+	for _, name := range []string{"neon", "open", "logic", "pieces", "traffic", "districts"} {
 		t.Run(name, func(t *testing.T) {
 			dir := filepath.Join("testdata", name)
 			expected := filepath.Join(dir, "expected")
@@ -26,7 +26,7 @@ func TestFixturesBuildLikeTheKit(t *testing.T) {
 				t.Fatal(err)
 			}
 			out := filepath.Join(t.TempDir(), name)
-			if err := sp.CopySource(out); err != nil {
+			if _, err := sp.CopySource(out, false); err != nil {
 				t.Fatal(err)
 			}
 			res, err := sp.Write(out, false)
@@ -179,7 +179,7 @@ func TestBuildRefuses(t *testing.T) {
 				"size", []any{pyjson.Int(4), pyjson.Int(4), pyjson.Int(4)}, "voxel", pyjson.Float(0.25),
 				"palette", []any{"#ffffff"}, "initial", "canvases/bench.vox")})
 		}},
-		{"districts", "build this space with python tools/build.py space", func(doc *pyjson.Object, dir string) {
+		{"missing district", "district market: ", func(doc *pyjson.Object, dir string) {
 			doc.Set("districts", []any{pyjson.NewObject("id", "market", "folder", "districts/market")})
 		}},
 	}

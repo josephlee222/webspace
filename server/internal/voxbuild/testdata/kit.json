@@ -3077,6 +3077,754 @@
    "message": "seats needs voxspace.json version 9"
   },
   {
+   "what": "districts old",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 8,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "districts": [
+     {
+      "id": "a",
+      "folder": "districts/a"
+     }
+    ]
+   },
+   "message": "districts needs voxspace.json version 9"
+  },
+  {
+   "what": "districts list",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "districts": {
+     "a": {
+      "id": "a",
+      "folder": "districts/a"
+     }
+    }
+   },
+   "message": "districts must be a list"
+  },
+  {
+   "what": "districts object",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "districts": [
+     "a"
+    ]
+   },
+   "message": "districts[0] must be an object"
+  },
+  {
+   "what": "district key",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "districts": [
+     {
+      "id": "a",
+      "folder": "districts/a",
+      "colour": 1
+     }
+    ]
+   },
+   "message": "districts[0]: unknown key 'colour'"
+  },
+  {
+   "what": "district folder",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "districts": [
+     {
+      "id": "a"
+     }
+    ]
+   },
+   "message": "districts[0].folder must be text"
+  },
+  {
+   "what": "district folder outside",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "districts": [
+     {
+      "id": "a",
+      "folder": "districts/../../a"
+     }
+    ]
+   },
+   "message": "districts[0].folder is a folder in the space folder (\"districts/market\")"
+  },
+  {
+   "what": "district id",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "districts": [
+     {
+      "id": "a b",
+      "folder": "districts/a"
+     }
+    ]
+   },
+   "message": "districts: district 0: id 'a b' must be 1-64 letters, digits, _ or -"
+  },
+  {
+   "what": "district id number",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "districts": [
+     {
+      "id": 4,
+      "folder": "districts/a"
+     }
+    ]
+   },
+   "message": "districts: district 0: id 4 must be 1-64 letters, digits, _ or -"
+  },
+  {
+   "what": "district twice",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "districts": [
+     {
+      "id": "a",
+      "folder": "districts/a"
+     },
+     {
+      "id": "a",
+      "folder": "districts/a"
+     }
+    ]
+   },
+   "message": "districts: district 'a' is listed twice"
+  },
+  {
+   "what": "district load",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "districts": [
+     {
+      "id": "a",
+      "folder": "districts/a",
+      "load": 0
+     }
+    ]
+   },
+   "message": "districts: district a: load must be a number from 1 to 10000"
+  },
+  {
+   "what": "district free",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "districts": [
+     {
+      "id": "a",
+      "folder": "districts/a",
+      "free": true
+     }
+    ]
+   },
+   "message": "districts: district a: free must be a number from 1 to 10000"
+  },
+  {
+   "what": "district free under load",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "districts": [
+     {
+      "id": "a",
+      "folder": "districts/a",
+      "load": 100,
+      "free": 50
+     }
+    ]
+   },
+   "message": "districts: district a: free must be at least load"
+  },
+  {
+   "what": "district covers",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "districts": [
+     {
+      "id": "a",
+      "folder": "districts/a",
+      "covers": "b"
+     }
+    ]
+   },
+   "message": "districts: district a: covers must be a list of district ids"
+  },
+  {
+   "what": "district covers many",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "districts": [
+     {
+      "id": "a",
+      "folder": "districts/a",
+      "covers": [
+       "d0",
+       "d1",
+       "d2",
+       "d3",
+       "d4",
+       "d5",
+       "d6",
+       "d7",
+       "d8",
+       "d9",
+       "d10",
+       "d11",
+       "d12",
+       "d13",
+       "d14",
+       "d15",
+       "d16",
+       "d17",
+       "d18",
+       "d19",
+       "d20",
+       "d21",
+       "d22",
+       "d23",
+       "d24",
+       "d25",
+       "d26",
+       "d27",
+       "d28",
+       "d29",
+       "d30",
+       "d31",
+       "d32",
+       "d33",
+       "d34",
+       "d35",
+       "d36",
+       "d37",
+       "d38",
+       "d39",
+       "d40",
+       "d41",
+       "d42",
+       "d43",
+       "d44",
+       "d45",
+       "d46",
+       "d47",
+       "d48",
+       "d49",
+       "d50",
+       "d51",
+       "d52",
+       "d53",
+       "d54",
+       "d55",
+       "d56",
+       "d57",
+       "d58",
+       "d59",
+       "d60",
+       "d61",
+       "d62",
+       "d63",
+       "d64"
+      ]
+     }
+    ]
+   },
+   "message": "districts: district a: covers more than 64 districts"
+  },
+  {
+   "what": "district covers twice",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "districts": [
+     {
+      "id": "a",
+      "folder": "districts/a",
+      "covers": [
+       "b",
+       "b"
+      ]
+     }
+    ]
+   },
+   "message": "districts: district a: covers names a district twice"
+  },
+  {
+   "what": "district covers itself",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "districts": [
+     {
+      "id": "a",
+      "folder": "districts/a",
+      "covers": [
+       "a"
+      ]
+     }
+    ]
+   },
+   "message": "districts: district a: covers itself"
+  },
+  {
+   "what": "district covers unknown",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "districts": [
+     {
+      "id": "a",
+      "folder": "districts/a",
+      "covers": [
+       "ghost"
+      ]
+     }
+    ]
+   },
+   "message": "districts: district a: covers unknown district 'ghost'"
+  },
+  {
+   "what": "district covers loop",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "districts": [
+     {
+      "id": "a",
+      "folder": "districts/a",
+      "covers": [
+       "b"
+      ]
+     },
+     {
+      "id": "b",
+      "folder": "districts/a",
+      "covers": [
+       "c"
+      ]
+     },
+     {
+      "id": "c",
+      "folder": "districts/a",
+      "covers": [
+       "b"
+      ]
+     }
+    ]
+   },
+   "message": "districts: district covers loop back to 'b'"
+  },
+  {
    "what": "traffic old",
    "doc": {
     "format": "webspace-voxspace",

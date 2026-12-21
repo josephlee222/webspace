@@ -40,7 +40,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from gltfgen import r  # noqa: E402
-from spacegen import SpaceScene, write_space  # noqa: E402
+from spacegen import SpaceScene, build_space  # noqa: E402
 from voxel import Palette, VoxelGrid, hash3, noise  # noqa: E402
 from voxmesh import mesh_grid  # noqa: E402
 from voxspace import write_vox_world  # noqa: E402
@@ -232,7 +232,7 @@ def yard(out: Path) -> int:
     s.view("overview", (0, 14, d / 2 + 6), (0, 0, 0), fov=60)
     s.view("bench", (-12, 2.2, -8.5), (-15, 0.8, -12), fov=60)
     manifest = {"title": "Canvas test yard", "spawn": "start", "environment": {"edges": "crisp"}}
-    return write_space(s, out / "yard", manifest, (1, 60_000), generator="webspace canvas fixtures")
+    return build_space(s, out / "yard", manifest, 60_000)
 
 
 def main() -> int:

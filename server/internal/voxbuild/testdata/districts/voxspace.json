@@ -1,0 +1,79 @@
+{
+  "format": "webspace-voxspace",
+  "version": 9,
+  "manifest": {
+    "title": "Districts",
+    "minClient": "0.4.0"
+  },
+  "layers": [
+    {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.5,
+      "bounds": {
+        "lo": [-4.0, -0.5, -4.0],
+        "hi": [4.0, 0.0, 4.0]
+      },
+      "materials": {
+        "glow": [
+          {
+            "index": 2,
+            "light": {
+              "range": 4
+            }
+          },
+          {
+            "index": 3,
+            "anim": "pulse"
+          }
+        ]
+      },
+      "collide": "auto"
+    }
+  ],
+  "colliders": [
+    {
+      "name": "ramp",
+      "hull": {
+        "center": [0, 0, -2],
+        "points": [
+          [-1, 0, 1],
+          [1, 0, 1],
+          [-1, 0, -1],
+          [1, 0, -1],
+          [-1, 0.5, -1],
+          [1, 0.5, -1]
+        ]
+      }
+    }
+  ],
+  "spawns": [
+    {
+      "name": "start",
+      "position": [0, 0, 3]
+    }
+  ],
+  "nav": "auto",
+  "districts": [
+    {
+      "id": "east_far",
+      "folder": "districts/east_far",
+      "load": 350,
+      "free": 420
+    },
+    {
+      "id": "east",
+      "folder": "districts/east",
+      "load": 60,
+      "covers": [
+        "east_far"
+      ]
+    },
+    {
+      "id": "west",
+      "folder": "districts/west",
+      "load": 60.5,
+      "free": 90
+    }
+  ]
+}

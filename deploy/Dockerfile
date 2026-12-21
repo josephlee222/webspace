@@ -27,10 +27,23 @@ RUN git init -q meshoptimizer && git -C meshoptimizer fetch -q --depth 1 https:/
  && cmake --build out --target gltfpack -j "$(nproc)" \
  && out/gltfpack -v
 
+FROM --platform=$BUILDPLATFORM golang:1.27.5 AS source
+WORKDIR /src/server
+COPY VERSION /src/VERSION
+COPY proto/go /src/proto/go
+COPY server/go.mod server/go.sum ./
+RUN go mod download
+COPY server/ .
+
+# wsd for the build host: it builds the voxel spaces.
+FROM source AS wsd-host
+RUN CGO_ENABLED=0 go build -trimpath -o /out/wsd ./cmd/wsd
+
 # Generated and packed on the build host: the output is the same on every arch.
 FROM --platform=$BUILDPLATFORM python:3.15-slim AS samples
 COPY --from=gltfpack /b/out/gltfpack /usr/local/bin/gltfpack
-ENV GLTFPACK=/usr/local/bin/gltfpack
+COPY --from=wsd-host /out/wsd /usr/local/bin/wsd
+ENV GLTFPACK=/usr/local/bin/gltfpack WSD_BIN=/usr/local/bin/wsd
 WORKDIR /src
 COPY tools/build.py tools/build.py
 COPY tools/pack tools/pack
@@ -41,20 +54,15 @@ COPY samples samples
 # The M5 city (hundreds of MB) has its own image: deploy/city.Dockerfile.
 # Generated samples (generate.py) and voxel space sources (voxspace.json).
 RUN for g in samples/*/generate.py; do case "$g" in samples/city/*) continue;; esac; python3 "$g" || exit 1; done \
- && for s in samples/*/voxspace.json; do python3 tools/gltfgen/voxspace.py build "${s%/voxspace.json}" || exit 1; done \
+ && for s in samples/*/voxspace.json; do wsd build "${s%/voxspace.json}" || exit 1; done \
+ && rm -rf build \
  && python3 tools/build.py pack -o /out/spaces
 
-FROM --platform=$BUILDPLATFORM golang:1.27.5 AS build
+FROM source AS build
 # VERSION (release builds pass it) is reported as is; without it wsd
 # reports the repository's VERSION + "-dev", with SOURCE_COMMIT beside it
 # when the host passes one (Coolify: "Include source commit in build").
 ARG TARGETOS TARGETARCH VERSION= SOURCE_COMMIT=
-WORKDIR /src/server
-COPY VERSION /src/VERSION
-COPY proto/go /src/proto/go
-COPY server/go.mod server/go.sum ./
-RUN go mod download
-COPY server/ .
 RUN c="$(printf %.7s "$SOURCE_COMMIT")" && v="${VERSION:-$(cat /src/VERSION)-dev${c:++$c}}" && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -ldflags "-s -w -X main.version=${v}" -o /out/wsd ./cmd/wsd \
     && mkdir -p /out/data

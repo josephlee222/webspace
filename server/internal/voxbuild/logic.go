@@ -1,6 +1,8 @@
 package voxbuild
 
 import (
+	"slices"
+
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
@@ -351,7 +353,8 @@ func (s *Scene) NavText() ([]byte, error) {
 		for _, n := range s.npcs {
 			starts = append(starts, [3]float64{num(n.t[0]), num(n.t[1]), num(n.t[2])})
 		}
-		g, err := s.navGenerate(starts)
+		world := &Scene{colliders: slices.Concat(s.colliders, s.farColliders), hulls: slices.Concat(s.hulls, s.farHulls)}
+		g, err := world.navGenerate(starts)
 		if err != nil {
 			return nil, err
 		}

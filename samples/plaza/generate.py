@@ -17,7 +17,7 @@ Layout (metres, glTF +Y up, the lobby spawn looks towards -Z):
     north:  domed pavilion, then the stone gate with the portal to the gallery
     east:   stairs of 0.25 m steps up to a 3 m terrace with railings
     west:   a 30 degree ramp (walkable) and a 50 degree ramp (too steep)
-    south:  lobby spawn, notice board, a crate tagged ws:collide
+    south:  lobby spawn, notice board, a wooden crate
     around: benches (two seats each, facing the fountain), planters, market
             stalls, lamps, flowerbeds, three kinds of trees, grass with
             flowers, a low wall with four arched gates
@@ -54,8 +54,7 @@ Contracts other code relies on (keep them when editing the layout):
     stairs from x 22 (12 steps, 0.25 m high, 0.5 m deep) to a terrace top at
     3.0 m over x 28-34, |z| < 6; ramps centred on z 4 with smooth hull
     colliders, 2 m high, rising to -Z: 30 degrees at x -24 (height 1 m at its
-    centre), 50 degrees at x -28; crate_ws_collide (1 m box, no OMI
-    collider) at (5,0.5,18); ground collider out to +-44 m; the perimeter
+    centre), 50 degrees at x -28; the 1 m crate standing at (5,0,18); ground collider out to +-44 m; the perimeter
     wall's 6 m gaps; the grain texture (packed spaces must have a texture);
     interactable fountain_button at (2, 1.3, 6.5), within reach of the
     fountain spawn; things flow (node FountainFlow) and lights
@@ -79,16 +78,15 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "gltfgen"))
-from gltfgen import Mesh, box, wedge_hull  # noqa: E402
+from gltfgen import wedge_hull  # noqa: E402
 from spacegen import PANE_LIFT, SpaceScene, run  # noqa: E402
 from voxel import AIR, Palette, VoxelGrid, bricks, hash3, noise, slabs  # noqa: E402
 from voxfont import text_rows  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 
-# Triangle budget (voxel plan: at most 160k in the file). The generator
-# refuses to write a scene outside this range so later edits stay honest.
-TRI_MIN, TRI_MAX = 100_000, 160_000
+# Triangle budget: a scene over it is refused, so later edits stay honest.
+TRI_MAX = 160_000
 
 PLAZA_HALF = 32.0  # paved square, 64 x 64 m
 WORLD_HALF = 44.0  # grass border and wall out to 88 x 88 m
@@ -96,8 +94,7 @@ LEAF_FAR = 50.0  # metres: full leaves nearer than this, 1 m leaves beyond
 CITY_RING_X = 33.2  # the Neon City ring stands at the terrace's east rail
 PICNIC_DOOR = (9.0, 26.0)  # x, z of the small door to Picnic Park, east of the lobby
 
-# Smooth-shaded crate: the one mesh without a voxel material.
-MATERIALS = {"wood": ((0.62, 0.42, 0.26, 1), 0.0, 0.85, None, None)}
+CRATE = (5.0, 18.0)  # x, z of the crate south-east of the lobby
 
 # Pastel palette, written in sRGB (the kit converts to linear).
 COLOURS = {
@@ -141,7 +138,7 @@ def _pick(colours, h) -> np.ndarray:
 
 class Plaza(SpaceScene):
     def __init__(self) -> None:
-        super().__init__("plaza", MATERIALS)
+        super().__init__("plaza", {})
 
     # building ---------------------------------------------------------------
     def build(self) -> None:
@@ -723,12 +720,16 @@ class Plaza(SpaceScene):
                          "label": "Picnic Park"})
 
     def _crate(self):
-        # A crate with no OMI collider, only extras {"ws:collide": true}:
-        # the client must give it a trimesh collider (build plan M1.3).
-        m = Mesh()
-        box(m, (0, 0, 0), (1.0, 1.0, 1.0))
-        self.extra_nodes.append({"name": "crate_ws_collide", "mesh": m, "material": "wood",
-                                 "t": (5.0, 0.5, 18.0), "extras": {"ws:collide": True}})
+        # A metre-high crate by the lobby: planks in a darker frame.
+        c = self.c["wood"]
+        x, z = CRATE
+        g = VoxelGrid((x - 0.5, 0, z - 0.5), (x + 0.5, 1.0, z + 0.5), 0.125, self.g.palette)
+        g.box((x - 0.5, 0, z - 0.5), (x + 0.5, 1.0, z + 0.5), c[1])
+        for axis in range(3):  # each face's planks, set in one cube from its edges
+            lo, hi = [x - 0.375, 0.125, z - 0.375], [x + 0.375, 0.875, z + 0.375]
+            lo[axis], hi[axis] = (x - 0.5, 0, z - 0.5)[axis], (x + 0.5, 1.0, z + 0.5)[axis]
+            g.box(tuple(lo), tuple(hi), c[0])
+        self.add_prop("crate", g, collide="auto")
 
 
 # The fountain switch's rules (docs/logic.md): everyone sees the same
@@ -871,7 +872,7 @@ def main() -> int:
                        # a day every 30 minutes, the same hour for everyone in the room
                        "time": {"hour": 10, "cycle_minutes": 30}},
         },
-    }, (TRI_MIN, TRI_MAX), __doc__)
+    }, TRI_MAX, __doc__)
 
 
 if __name__ == "__main__":

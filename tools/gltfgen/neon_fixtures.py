@@ -24,7 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from spacegen import SpaceScene, write_space  # noqa: E402
+from spacegen import SpaceScene, build_space  # noqa: E402
 from voxel import Palette, VoxelGrid, noise  # noqa: E402
 from voxfont import text_rows, text_width  # noqa: E402
 
@@ -102,8 +102,7 @@ def main() -> int:
     ap.add_argument("--out", type=Path, default=OUT)
     args = ap.parse_args()
     folder = args.out / "corner"
-    folder.mkdir(parents=True, exist_ok=True)
-    return write_space(corner(), folder, manifest(), (1, 60_000), generator="webspace neon fixtures")
+    return build_space(corner(), folder, manifest(), 60_000)
 
 
 if __name__ == "__main__":

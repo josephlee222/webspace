@@ -23,7 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from spacegen import SpaceScene, write_space  # noqa: E402
+from spacegen import SpaceScene, build_space  # noqa: E402
 from voxel import Palette, VoxelGrid  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -100,8 +100,7 @@ def main() -> int:
     ap.add_argument("--out", type=Path, default=OUT)
     args = ap.parse_args()
     folder = args.out / "town12"
-    folder.mkdir(parents=True, exist_ok=True)
-    return write_space(town(), folder, manifest(), (1, 100_000), generator="webspace traffic fixtures")
+    return build_space(town(), folder, manifest(), 100_000)
 
 
 if __name__ == "__main__":

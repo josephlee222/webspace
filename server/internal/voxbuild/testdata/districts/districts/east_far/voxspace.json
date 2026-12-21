@@ -1,0 +1,30 @@
+{
+  "format": "webspace-voxspace",
+  "version": 9,
+  "layers": [
+    {
+      "name": "tile",
+      "file": "voxels/tile.vox",
+      "voxel": 1.0,
+      "bounds": {
+        "lo": [4.0, -1.0, -4.0],
+        "hi": [12.0, 2.0, 4.0]
+      },
+      "materials": {
+        "glow": [
+          {
+            "index": 2,
+            "light": {
+              "range": 4
+            }
+          },
+          {
+            "index": 3,
+            "anim": "pulse"
+          }
+        ]
+      },
+      "collide": "none"
+    }
+  ]
+}

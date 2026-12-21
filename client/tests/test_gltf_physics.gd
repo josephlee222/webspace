@@ -2,6 +2,8 @@ extends GutTest
 ## M1.3: collision comes from OMI_physics_body/shape, plus the ws:collide
 ## trimesh fallback.
 
+const GlbBuilder := preload("res://tests/helpers/glb_builder.gd")
+
 var _root: Node3D
 
 
@@ -47,15 +49,39 @@ func test_convex_ramp_and_terrace() -> void:
 	assert_almost_eq(terrace.get("position", Vector3.INF).y, 3.0, 0.01)
 
 
-func test_ws_collide_fallback_on_crate() -> void:
-	var crate := _root.find_child("crate_ws_collide", true, false)
-	assert_not_null(crate)
-	var hit := _ray_down(5, 18)  # crate is 1 m tall at (5, 0.5, 18)
-	assert_almost_eq(hit.get("position", Vector3.INF).y, 1.0, 0.01, "ray should land on top of the crate")
-	if not hit.is_empty():
-		assert_true(crate.is_ancestor_of(hit.collider), "hit the crate's fallback body")
+func test_ray_cast_hits_the_crate_prop() -> void:
+	var hit := _ray_down(5, 18)
+	assert_almost_eq(hit.get("position", Vector3.INF).y, 1.0, 0.01, "the crate by the lobby is 1 m tall")
 
 
-func test_fallback_skips_nodes_without_the_tag() -> void:
-	var fallback := _root.find_children("ws_collide", "StaticBody3D", true, false)
-	assert_eq(fallback.size(), 1, "only the tagged crate gets a fallback body")
+## Three triangles lying on the ground: one tagged ws:collide, one without
+## the tag, one tagged that has its own OMI collider.
+func test_ws_collide_fallback() -> void:
+	var flat := [-sqrt(0.5), 0.0, 0.0, sqrt(0.5)]
+	var glb := GlbBuilder.with_triangle([
+		{"name": "Tagged", "mesh": 0, "translation": [100, 2, 0], "rotation": flat, "extras": {"ws:collide": true}},
+		{"name": "Plain", "mesh": 0, "translation": [110, 2, 0], "rotation": flat},
+		{"name": "Own", "mesh": 0, "translation": [120, 2, 0], "rotation": flat, "extras": {"ws:collide": true},
+			"children": [3]},
+		{"name": "OwnBody", "extensions": {"OMI_physics_body": {
+			"motion": {"type": "static"}, "collider": {"shape": 0}}}},
+	], PackedByteArray(), {"OMI_physics_shape": {"shapes": [{"type": "sphere", "sphere": {"radius": 0.5}}]}})
+	var path := "user://ws_collide_test.glb"
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_buffer(glb)
+	f.close()
+	var r: SpaceLoader.Result = await SpaceLoader.new().load_glb(path)
+	DirAccess.remove_absolute(path)
+	assert_true(r.ok(), r.message)
+	if not r.ok():
+		return
+	add_child_autofree(r.root)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var fallback := r.root.find_children("ws_collide", "StaticBody3D", true, false)
+	assert_eq(fallback.size(), 1, "only the tagged mesh without its own body gets a fallback body")
+	var hit := _ray_down(100.25, -0.25)
+	assert_almost_eq(hit.get("position", Vector3.INF).y, 2.0, 0.01, "the ray lands on the tagged mesh")
+	if not hit.is_empty() and fallback.size() == 1:
+		assert_eq(hit.collider, fallback[0])
+	assert_true(_ray_down(110.25, -0.25).is_empty(), "the plain mesh has no collider")

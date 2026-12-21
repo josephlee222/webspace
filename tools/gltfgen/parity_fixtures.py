@@ -136,6 +136,8 @@ _DELETE = object()
 _CAB = {"name": "cab", "file": "traffic/ring/cab.vox", "voxel": 0.25, "bounds": {"lo": [0, 0, 0], "hi": [1, 1, 1]}}
 _LANE = {"name": "ring", "path": [[0, 1, 0], [9, 1, 0]], "speed": 8, "count": 4, "models": [_CAB]}
 
+_TILE = {"id": "a", "folder": "districts/a"}
+
 # (what it breaks, change) pairs; each is applied to _lights_doc().
 BROKEN = [
     ("format", _set("format", "other")),
@@ -224,6 +226,25 @@ BROKEN = [
     ("seat height bool", _set("seats", [{"name": "s", "position": [0, 0.5, 0], "height": True}])),
     ("seat twice", _set("seats", [{"name": "s", "position": [0, 0.5, 0]}] * 2)),
     ("seats old", lambda d: (d.update(version=8), d.update(seats=[{"name": "s", "position": [0, 0.5, 0]}]))),
+    ("districts old", lambda d: (d.update(version=8), d.update(districts=[dict(_TILE)]))),
+    ("districts list", _set("districts", {"a": _TILE})),
+    ("districts object", _set("districts", ["a"])),
+    ("district key", _set("districts", [{**_TILE, "colour": 1}])),
+    ("district folder", _set("districts", [{"id": "a"}])),
+    ("district folder outside", _set("districts", [{**_TILE, "folder": "districts/../../a"}])),
+    ("district id", _set("districts", [{**_TILE, "id": "a b"}])),
+    ("district id number", _set("districts", [{**_TILE, "id": 4}])),
+    ("district twice", _set("districts", [_TILE, _TILE])),
+    ("district load", _set("districts", [{**_TILE, "load": 0}])),
+    ("district free", _set("districts", [{**_TILE, "free": True}])),
+    ("district free under load", _set("districts", [{**_TILE, "load": 100, "free": 50}])),
+    ("district covers", _set("districts", [{**_TILE, "covers": "b"}])),
+    ("district covers many", _set("districts", [{**_TILE, "covers": [f"d{i}" for i in range(65)]}])),
+    ("district covers twice", _set("districts", [{**_TILE, "covers": ["b", "b"]}])),
+    ("district covers itself", _set("districts", [{**_TILE, "covers": ["a"]}])),
+    ("district covers unknown", _set("districts", [{**_TILE, "covers": ["ghost"]}])),
+    ("district covers loop", _set("districts", [{**_TILE, "covers": ["b"]}, {**_TILE, "id": "b", "covers": ["c"]},
+                                                {**_TILE, "id": "c", "covers": ["b"]}])),
     ("traffic old", lambda d: (d.update(version=8), d.update(traffic=[dict(_LANE)]))),
     ("traffic list", _set("traffic", {"ring": _LANE})),
     ("traffic key", _set("traffic", [{**_LANE, "colour": 1}])),
@@ -419,6 +440,57 @@ def _traffic_case(folder: Path) -> None:
     voxspace.save(folder, doc)
 
 
+def _districts_case(folder: Path) -> None:
+    """Districts: a near tile over a coarse one, one with a prop,
+    a traffic lane, a glow light and a ramp (its hull numbered after the
+    base scene's), nav made from every district's colliders and edge walls
+    round them all."""
+    pal = Palette()
+    floor = pal.add("floor", "#8a8f99")
+    lamp = pal.add("lamp", "#ffd27f", "glow", light={"range": 4})
+    sign = pal.add("sign", "#ff3df2", "glow", neon={"anim": "pulse"})
+    ramp = [[-1, 0, 1], [1, 0, 1], [-1, 0, -1], [1, 0, -1], [-1, 0.5, -1], [1, 0.5, -1]]
+
+    def source(sub: str, grid: VoxelGrid, **more) -> None:
+        where = folder / sub
+        where.mkdir(parents=True, exist_ok=True)
+        layer = {**voxspace._grid_entry(where, "voxels", "tile", grid), "collide": more.pop("collide", "auto")}
+        voxspace.save(where, {"format": "webspace-voxspace", "version": 9, "layers": [layer], **more})
+
+    near = VoxelGrid((4, -0.5, -4), (12, 2, 4), 0.5, pal)
+    near.box((4, -0.5, -4), (12, 0, 4), floor)
+    near.box((9, 0, 1), (10, 1.5, 2), floor)
+    near.box((9, 1.5, 1), (10, 2, 2), lamp)
+    crate = VoxelGrid((0, 0, 0), (0.5, 0.5, 0.5), 0.25, pal)
+    crate.box((0, 0, 0), (0.5, 0.25, 0.5), floor)
+    crate.box((0, 0.25, 0), (0.5, 0.5, 0.5), sign)
+    where = folder / "districts" / "east"
+    source("districts/east", near,
+           budget={"triangles": 5000},
+           props=[{**voxspace._grid_entry(where, "props", "crate", crate), "position": [6, 0, -2.5], "yaw": 30}],
+           colliders=[{"name": "slope", "hull": {"center": [7, 0, 2], "points": ramp}, "yaw": 45}],
+           lights=[{"name": "post", "position": [5, 2, 0], "range": 5}],
+           traffic=[{"name": "carts", "path": [[5, 0, -3], [11, 0, -3]], "speed": 2, "count": 3, "loop": False,
+                     "models": [{**voxspace._grid_entry(where, "traffic/carts", "cart", crate), "collide": "none"}]}])
+    far = VoxelGrid((4, -1, -4), (12, 2, 4), 1.0, pal)
+    far.box((4, -1, -4), (12, 0, 4), floor)
+    source("districts/east_far", far, collide="none")
+    west = VoxelGrid((-12, -0.5, -4), (-4, 0, 4), 0.5, pal)
+    west.box((-12, -0.5, -4), (-4, 0, 4), floor)
+    source("districts/west", west)
+    pad = VoxelGrid((-4, -0.5, -4), (4, 0, 4), 0.5, pal)
+    pad.box((-4, -0.5, -4), (4, 0, 4), floor)
+    voxspace.save(folder, {
+        "format": "webspace-voxspace", "version": 9, "manifest": {"title": "Districts", "minClient": "0.4.0"},
+        "layers": [{**voxspace._grid_entry(folder, "voxels", "world", pad), "collide": "auto"}],
+        "colliders": [{"name": "ramp", "hull": {"center": [0, 0, -2], "points": ramp}}],
+        "spawns": [{"name": "start", "position": [0, 0, 3]}],
+        "nav": "auto",
+        "districts": [{"id": "east_far", "folder": "districts/east_far", "load": 350, "free": 420},
+                      {"id": "east", "folder": "districts/east", "load": 60, "covers": ["east_far"]},
+                      {"id": "west", "folder": "districts/west", "load": 60.5, "free": 90}]})
+
+
 def _logic_case(folder: Path) -> None:
     """Everything that goes to logic.json and beside it: zones,
     interactables, NPCs, prop sets (positions and a grid), canvases, the
@@ -557,7 +629,7 @@ def _pieces_case(folder: Path) -> None:
 
 
 CASES = {"neon": _neon_case, "open": _open_case, "logic": _logic_case, "pieces": _pieces_case,
-         "traffic": _traffic_case}
+         "traffic": _traffic_case, "districts": _districts_case}
 
 
 def build_case(name: str, out: Path) -> None:

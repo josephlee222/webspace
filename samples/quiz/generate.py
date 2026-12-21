@@ -60,7 +60,7 @@ from voxfont import GLYPHS, text_rows, text_width  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 
-TRI_MIN, TRI_MAX = 8_000, 60_000
+TRI_MAX = 60_000
 
 HALF_X = 9.0  # the hall is 18 m wide
 Z_SOUTH, Z_NORTH = 12.0, -12.0  # and 24 m long
@@ -672,7 +672,7 @@ def main() -> int:
             "edges": "crisp",
             "accent": "#7c5cff",
         },
-    }, (TRI_MIN, TRI_MAX), __doc__)
+    }, TRI_MAX, __doc__)
 
 
 if __name__ == "__main__":

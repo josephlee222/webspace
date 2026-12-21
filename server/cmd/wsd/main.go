@@ -110,8 +110,9 @@ func usage(w io.Writer) {
                                            space.json and logic files, then check
                                            them like validate; --out builds into
                                            another folder with the files it serves;
-                                           --check fails when committed space.json
-                                           or logic files are out of date
+                                           --check writes nothing and fails when
+                                           committed space.json or logic files (or
+                                           files in --out) are out of date
   wsd logic test DIR SCRIPT.json           play a script of fake players against
                                            the space's rules and print the state
                                            after each step (exit 1 on a failed

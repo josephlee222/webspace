@@ -21,7 +21,7 @@ Each view stays within about 5% of 350k triangles (the Medium budget) at full ra
 It is heavy (about 235 MB of districts before packing, 37 MB after), so the usual commands skip it:
 
 ```
-python3 samples/city/generate.py             # about 2.5 min on 4 cores; --check fails if space.json is stale
+python3 samples/city/generate.py             # about 1 min on 4 cores; --check fails if space.json is stale
 python tools/build.py pack samples/city      # writes build/packed/city
 wsd validate build/packed/city
 ```

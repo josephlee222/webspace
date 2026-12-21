@@ -48,7 +48,7 @@ var compact := false
 ## On a phone held sideways (Ui.is_phone_sideways) the phone form runs the
 ## full height of the right edge instead of along the bottom, where a long
 ## list would be cut short. Set by overlays whose contents can use the
-## width (Menu lays its items out in two columns there).
+## height (Menu pins its last group along the bottom there).
 var side_when_sideways := false
 ## The right-edge phone form is in use (set on open).
 var side := false

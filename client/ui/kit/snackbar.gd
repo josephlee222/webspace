@@ -243,7 +243,7 @@ func _init() -> void:
 	add_child(_life)
 	action_button = Button.new()
 	action_button.name = "Action"
-	action_button.theme_type_variation = &"TextButton"
+	B.look_of(action_button, &"plain", &"accent")
 	action_button.focus_mode = Control.FOCUS_ALL
 	action_button.visible = false
 	action_button.pressed.connect(func() -> void:

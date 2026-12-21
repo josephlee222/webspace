@@ -39,9 +39,9 @@ func show_problems(items: Array[Dictionary]) -> void:
 		var row := B.hbox(&"", [icon, B.expand(text)])
 		if p.where != null:
 			var at := i
-			var b := B.button(tr("Show me"), &"TextButton", func() -> void:
+			var b := B.button(tr("Show me"), &"plain", func() -> void:
 				show_me.emit(at)
-				close())
+				close(), &"accent")
 			b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			row.add_child(b)
 		row.name = "Problem%d" % i

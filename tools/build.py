@@ -581,7 +581,7 @@ def test_gut(extra: list[str], shards: int = 1, shard: tuple[int, int] | None = 
         own_list = any(a.startswith(("-gtest", "-gdir")) for a in extra)  # -gselect filters -gdir
         run(*base, *([] if own_list else ["-gdir=res://tests", "-ginclude_subdirs"]),
             f"-gjunit_xml_file={report}", *extra, env={"WSD_BIN": wsd})
-        _gut_report([report], record)
+        _gut_report([report], record, [] if picked else gut_scripts())
         return
     durations = json.loads(GUT_DURATIONS.read_text()) if GUT_DURATIONS.exists() else {}
     plan = split_shards(gut_scripts(), count, durations)
@@ -610,14 +610,17 @@ def test_gut(extra: list[str], shards: int = 1, shard: tuple[int, int] | None = 
         sys.stdout.write((GUT_OUT / f"shard-{k}.log").read_text(encoding="utf-8", errors="replace"))
         if code != 0:
             failed.append(k)
-    _gut_report([GUT_OUT / f"shard-{k}.xml" for k in which], record)
+    _gut_report([GUT_OUT / f"shard-{k}.xml" for k in which], record,
+                [s for k in which for s in plan[k - 1]])
     if failed:
         sys.exit(f"test: GUT shard(s) {', '.join(map(str, failed))} failed; logs in {GUT_OUT}")
 
 
-def _gut_report(parts: list[Path], record: bool) -> None:
+def _gut_report(parts: list[Path], record: bool, expected: list[str] | None = None) -> None:
     """Merges the shards' JUnit files into build/gut/junit.xml, prints the
-    slowest scripts and, with record, writes client/tests/durations.json."""
+    slowest scripts and, with record, writes client/tests/durations.json.
+    Fails when a script of `expected` ran no suite: GUT skips a test script
+    that doesn't parse (an old name it uses) without failing the run."""
     import xml.etree.ElementTree as ET
     merged = ET.Element("testsuites")
     times: dict[str, float] = {}
@@ -634,6 +637,9 @@ def _gut_report(parts: list[Path], record: bool) -> None:
     if slow:
         print(f"test: {len(times)} scripts, {sum(times.values()):.0f} s in all; slowest: "
               + ", ".join(f"{n} {t:.1f} s" for n, t in slow))
+    missing = [s for s in expected or [] if s.removeprefix("res://tests/") not in times]
+    if missing and all(p.exists() for p in parts):
+        sys.exit("test: these scripts never ran (a parse error? see the log above): " + ", ".join(missing))
     if record and times:
         GUT_DURATIONS.write_text(json.dumps({n: round(t, 1) for n, t in sorted(times.items())}, indent=1) + "\n")
         print(f"test: wrote {GUT_DURATIONS.relative_to(ROOT)}")

@@ -60,7 +60,7 @@ static func _cache(screen: SettingsScreen, box: VBoxContainer) -> void:
 	screen.cache_row.clickable = false
 	B.data(screen.cache_row.subtitle_label)  # a size, formatted (and translated) by Godot
 	box.add_child(screen.cache_row)
-	var clear := B.named(B.button("Clear", &"TextButton", Callable(), "Clear downloaded spaces"), "ClearCache") as Button
+	var clear := B.named(B.button("Clear", &"plain", Callable(), &"accent", "Clear downloaded spaces"), "ClearCache") as Button
 	clear.pressed.connect(func() -> void:
 		clear.disabled = true
 		var started: bool = screen.model.clear_cache(func() -> void:
@@ -76,7 +76,7 @@ static func _history(screen: SettingsScreen, box: VBoxContainer) -> void:
 	screen.history_row = B.named(ListRow.make("History", "", &"history"), "History")
 	screen.history_row.clickable = false
 	box.add_child(screen.history_row)
-	screen.history_row.add_trailing(B.named(B.button("Clear", &"FlatDangerButton", screen.confirm_clear_history, "Clear all history"),
+	screen.history_row.add_trailing(B.named(B.button("Clear", &"plain", screen.confirm_clear_history, &"danger", "Clear all history"),
 		"ClearHistory"))
 
 

@@ -38,7 +38,7 @@ const PANE_STEPS := {
 	&"xxl": &"2xl", &"p32": &"3xl", &"p40": &"4xl",
 }
 
-## The theme variation of `kind` (&"VBox", &"HBox", &"HFlow" or &"Pad")
+## The theme variation of `kind` (&"VBox", &"HBox", &"HFlow", &"Grid" or &"Pad")
 ## with spacing step `step`: step_type(&"md", &"VBox") is &"VBoxMd",
 ## step_type(&"2xl", &"Pad") is &"Pad2xl". ThemeBuilder makes them all.
 static func step_type(step: StringName, kind: StringName) -> StringName:
@@ -66,6 +66,36 @@ static func text_type(role: StringName, tone := &"neutral", outlined := false) -
 	for part: StringName in parts:
 		name += String(part).left(1).to_upper() + String(part).substr(1)
 	return StringName(name)
+
+
+## Button looks (0.4.0 M26.7): filled (solid: the main action, accent),
+## tonal (the tone's soft fill), outline (an edge: a second action, or one
+## on a card), plain (no fill until hovered: toolbars, menus, and a link
+## when accent). Each comes in BUTTON_TONES. Shapes are looks without a
+## tone: chip (a pill), round_chip (the phone's round icon chips) and
+## dashed (an outlined suggestion).
+const BUTTON_LOOKS: Array[StringName] = [&"filled", &"tonal", &"outline", &"plain"]
+const BUTTON_TONES: Array[StringName] = [&"neutral", &"accent", &"danger"]
+const BUTTON_SHAPES := {&"chip": &"ChipButton", &"round_chip": &"RoundChipButton", &"dashed": &"DashedButton"}
+
+
+## The Button theme variation of a look and tone: &"FilledAccentButton",
+## &"PlainDangerButton"; filled neutral is the plain Button (&""), a shape
+## its own variation. B.button and IconButton.set_look pick it.
+static func button_type(look: StringName, tone := &"neutral") -> StringName:
+	if BUTTON_SHAPES.has(look):
+		return BUTTON_SHAPES[look]
+	if look not in BUTTON_LOOKS:
+		push_error("UiTokens: no button look %s (BUTTON_LOOKS, BUTTON_SHAPES)" % look)
+		look = &"filled"
+	if tone not in BUTTON_TONES:
+		push_error("UiTokens: buttons come in %s, not %s" % [BUTTON_TONES, tone])
+		tone = &"neutral"
+	if look == &"filled" and tone == &"neutral":
+		return &""
+	var l := String(look)
+	var t := String(tone)
+	return StringName(l.left(1).to_upper() + l.substr(1) + t.left(1).to_upper() + t.substr(1) + "Button")
 
 
 ## Corner radii (0.4.0 M26.3): six, from small marks to pills. FULL is

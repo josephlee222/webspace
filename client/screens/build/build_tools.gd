@@ -1,69 +1,60 @@
 class_name BuildTools
-extends GridContainer
-## The build view's tool buttons (0.4.0 M20.22, mockups "Build view"):
-## Place, Erase, Pick, Mirror, Undo, Redo, each an icon over its name. Two
-## columns beside the build on a phone held sideways, one row at the
-## bottom held upright, one column on the right on desktops (BuildScreen
-## sets the shape). The tool in use and Mirror while on are filled with
-## the accent colour; Undo and Redo grey out with nothing to take back.
+extends ToolGroup
+## The build view's tools (0.4.0 M20.22, M26.10; mockups "Build view"):
+## Place, Erase and Pick (one in use) and Mirror (on or off), each an icon
+## over its name, filled so they read over the build. A column beside the
+## build on a phone held sideways and on desktops, one row at the bottom
+## held upright (BuildScreen sets the shape).
+## Undo and Redo sit in the top row, as in the editor (`undo`, `redo`:
+## BuildScreen places them).
 
 signal tool_picked(tool: BuildModel.Tool)
 signal mirror_pressed
 signal undo_pressed
 signal redo_pressed
 
-const ICON_DP := 20.0
+const TOOLS := {&"place": BuildModel.Tool.PLACE, &"erase": BuildModel.Tool.ERASE, &"pick": BuildModel.Tool.PICK}
 
-var place: IconButton
-var erase: IconButton
-var pick: IconButton
-var mirror: IconButton
 var undo: IconButton
 var redo: IconButton
 
 
 func _init() -> void:
-	name = "Tools"
-	place = _tool(IconButton.make(&"box", "Place", func() -> void: tool_picked.emit(BuildModel.Tool.PLACE), "Place"))
-	erase = _tool(IconButton.make(&"eraser", "Erase", func() -> void: tool_picked.emit(BuildModel.Tool.ERASE), "Erase"))
-	pick = _tool(IconButton.make(&"pipette", "Pick", func() -> void: tool_picked.emit(BuildModel.Tool.PICK), "Pick"))
-	mirror = _tool(IconButton.make(&"flip-horizontal-2", "Mirror", func() -> void: mirror_pressed.emit(), "Mirror"))
-	undo = _tool(IconButton.make(&"undo-2", "Undo", func() -> void: undo_pressed.emit(), "Undo"))
-	redo = _tool(IconButton.make(&"redo-2", "Redo", func() -> void: redo_pressed.emit(), "Redo"))
+	super()
+	look = &"filled"
+	add_section(&"tool", Kind.PICK_ONE, [
+		{id = &"place", icon = &"box", text = "Place"},
+		{id = &"erase", icon = &"eraser", text = "Erase"},
+		{id = &"pick", icon = &"pipette", text = "Pick"}])
+	add_section(&"mirror", Kind.TOGGLES, [{id = &"mirror", icon = &"flip-horizontal-2", text = "Mirror"}])
+	picked.connect(func(id: StringName) -> void: tool_picked.emit(TOOLS[id]))
+	toggled.connect(func(_id: StringName, _on: bool) -> void: mirror_pressed.emit())
+	undo = B.named(IconButton.make(&"undo-2", _tip(tr("Undo"), InputActions.BUILD_UNDO), undo_pressed.emit), "Undo")
+	redo = B.named(IconButton.make(&"redo-2", _tip(tr("Redo"), InputActions.BUILD_REDO), redo_pressed.emit), "Redo")
 
 
-## The order the shapes read in: sideways the grid pairs Place with Undo.
-## Wider than `max_width` pixels with names under the icons, the names go
-## (each button keeps its name for screen readers and as its tooltip).
-func arrange(cols: int, side_dp: float, max_width := INF) -> void:
-	columns = cols
-	var order: Array[IconButton] = [place, erase, pick, mirror, undo, redo]
-	if cols == 2:
-		order = [place, undo, erase, redo, pick, mirror]
-	for i in order.size():
-		move_child(order[i], i)
-		order[i].size_dp = side_dp
-		order[i].text = order[i].tooltip_text
-	if get_combined_minimum_size().x > max_width:
-		for b in order:
-			b.text = ""
+## `across` buttons side by side in a column (`down`), or one row. Wider
+## than `max_width` or taller than `max_height` pixels with names under the
+## icons, the names go (each button keeps its name for screen readers and
+## as its tooltip).
+func arrange(down: bool, across_: int, side_dp: float, max_width := INF, max_height := INF) -> void:
+	vertical = down
+	across = across_
+	size_dp = side_dp
+	labels = Labels.UNDER
+	var need := get_combined_minimum_size()
+	if need.x > max_width or need.y > max_height:
+		labels = Labels.NONE
 
 
 ## Shows the model's tool, mirror and history.
 func show_state(m: BuildModel) -> void:
-	place.style = &"AccentButton" if m.tool == BuildModel.Tool.PLACE else &""
-	erase.style = &"AccentButton" if m.tool == BuildModel.Tool.ERASE else &""
-	pick.style = &"AccentButton" if m.tool == BuildModel.Tool.PICK else &""
-	mirror.style = &"AccentButton" if m.mirror else &""
-	mirror.accessibility_description = tr("On") if m.mirror else tr("Off")
+	pick(TOOLS.find_key(m.tool))
+	set_on(&"mirror", m.mirror)
 	undo.disabled = not m.can_undo()
 	redo.disabled = not m.can_redo()
 
 
-func _tool(b: IconButton) -> IconButton:
-	b.name = b.text
-	b.style = &""
-	b.stacked = true
-	b.icon_size = ICON_DP
-	add_child(b)
-	return b
+## "Undo (Ctrl+Z)", with the key the person has it on.
+static func _tip(text: String, action: StringName) -> String:
+	return B.shortcut_tip(text, InputRemap.describe(InputRemap.binding(action, InputRemap.Slot.KEYS)))

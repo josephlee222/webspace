@@ -44,7 +44,7 @@ static func make(c: Color, side_dp: float, what := "") -> ColourSwatch:
 
 
 func _init() -> void:
-	theme_type_variation = &"FlatButton"
+	B.look_of(self, &"plain")
 	focus_mode = Control.FOCUS_ALL
 	toggle_mode = false
 	_ring.draw_center = false

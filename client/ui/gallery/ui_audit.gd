@@ -162,9 +162,16 @@ static func _card_text(n: Node) -> String:
 static func focusable(root: Node) -> PackedStringArray:
 	var out := PackedStringArray()
 	for c in interactive(root):
-		if c.focus_mode != Control.FOCUS_ALL:
+		if c.focus_mode != Control.FOCUS_ALL and not _in_tool_group(c):
 			out.append("%s: keys and gamepads can't reach it" % _path(root, c))
 	return out
+
+
+## A ToolGroup's tools share one tab stop and the arrows reach the rest.
+static func _in_tool_group(c: Control) -> bool:
+	var g := c.get_parent().get_parent() if c.get_parent() else null
+	return g is ToolGroup and (g as ToolGroup).reachable().any(
+		func(b: IconButton) -> bool: return b.focus_mode == Control.FOCUS_ALL)
 
 
 ## Controls reachable from `start` by arrow keys / D-pad alone (focus

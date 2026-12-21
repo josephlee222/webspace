@@ -83,9 +83,12 @@ func test_buttons_after_the_first_in_a_row_are_plain() -> void:
 	assert_eq(blocks[1].style, "", "alone on its line: the main action")
 	var inner: Array = blocks[2].children[0].children
 	assert_eq([inner[1].style, inner[2].style], ["", "plain"], "rows inside columns too")
-	assert_eq(PaneLayout.button_look(row[0]), &"AccentButton")
-	assert_eq(PaneLayout.button_look(row[1]), &"OutlineButton")
-	assert_eq(PaneLayout.button_look(row[2]), &"OutlineDangerButton")
+	assert_eq(PaneLayout.button_look(row[0]), [&"filled", &"accent"])
+	assert_eq(PaneLayout.button_look(row[1]), [&"outline", &"neutral"])
+	assert_eq(PaneLayout.button_look(row[2]), [&"outline", &"danger"])
+	assert_eq([PaneLayout.button_look(row[0], true), PaneLayout.button_look(row[1], true)],
+		[[&"tonal", &"accent"], [&"tonal", &"accent"]], "an NPC's answers: one look for the row")
+	assert_eq(PaneLayout.button_look(row[2], true), [&"outline", &"danger"], "a warning stays a warning")
 
 
 func test_pinned_blocks_stay_in_the_sheet_footer() -> void:

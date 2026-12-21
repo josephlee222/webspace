@@ -1,15 +1,32 @@
 class_name IconButton
 extends Button
 ## A button showing one icon (and optional text), at least 44 dp square
-## (plan M6.18). Flat by default, as in the toolbars; set `style` for the
-## filled looks. The tooltip names the shortcut, e.g. "Back (Alt+Left)".
+## (plan M6.18). Plain by default, as in the toolbars; set_look() for the
+## other looks (B.button's). The tooltip names the shortcut, e.g. "Back
+## (Alt+Left)".
+##
+## A tool that is on (0.4.0 M26.8): `selected` fills it with the accent and
+## tells screen readers it is pressed. The owner decides what is selected;
+## a press never flips it by itself. Something on that is not a tool (the
+## bookmark star) sets `selected_look` to &"tonal" for a softer accent.
 
-## Theme variations: "FlatButton" (default), "" (filled), "AccentButton",
-## "ChipButton".
-@export var style := &"FlatButton":
+## Look and tone (UiTokens.BUTTON_LOOKS / BUTTON_SHAPES, BUTTON_TONES).
+var look := &"plain"
+var tone := &"neutral"
+## On: the accent fill and a pressed state (toggle mode). ToolGroup sets it
+## for its tools; anything else may too.
+var selected := false:
 	set(value):
-		style = value
-		theme_type_variation = value
+		selected = value
+		toggle_mode = true
+		set_pressed_no_signal(value)
+		_restyle()
+## The look while selected (always the accent tone): &"filled" for the
+## tool in use, &"tonal" for something on that is not a tool.
+var selected_look := &"filled":
+	set(value):
+		selected_look = value
+		_restyle()
 ## Icon name in res://ui/icons.
 @export var icon_name := &"":
 	set(value):
@@ -27,9 +44,8 @@ extends Button
 		size_dp = value
 		_refresh()
 
-
-## wheel's emotes, RadialMenu).
-## wheel's emotes, RadialMenu).
+## The icon over its text (the editor's tool rail, the emote wheel's
+## emotes, RadialMenu).
 @export var stacked := false:
 	set(value):
 		stacked = value
@@ -54,10 +70,23 @@ static func make(name: StringName, tip: String, action := Callable(), label := "
 	return b
 
 
+## Sets the look and tone (B.button's) shown while not selected.
+func set_look(look_: StringName, tone_ := &"neutral") -> void:
+	look = look_
+	tone = tone_
+	_restyle()
+
+
+func _restyle() -> void:
+	theme_type_variation = UiTokens.button_type(selected_look, &"accent") if selected else UiTokens.button_type(look, tone)
+
+
 func _init() -> void:
-	theme_type_variation = style
+	_restyle()
 	focus_mode = Control.FOCUS_ALL
 	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# The owner decides: a press asks, `selected` shows the answer.
+	toggled.connect(func(_on: bool) -> void: set_pressed_no_signal(selected))
 
 
 func _ready() -> void:

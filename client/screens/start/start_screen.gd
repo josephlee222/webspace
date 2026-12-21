@@ -85,7 +85,7 @@ func build() -> void:
 	var recent_box := B.named(B.vbox(&"", [_section_head("Recent", history_button), recent_grid, recent_empty]), "Recent")
 
 	sample_button = B.named(B.data(B.button(tr("Try a sample: %s · built into the app, works offline")
-		% model.sample_title(), &"DashedButton", model.open_sample)), "Sample")
+		% model.sample_title(), &"dashed", model.open_sample)), "Sample")
 	sample_button.icon = Ui.icon(&"box", 22)
 	sample_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	# Wraps on narrow screens instead of holding the whole page wide.
@@ -137,7 +137,7 @@ func _build_continue() -> void:
 	continue_where = B.named(Text.line("", &"caption"), "Where")
 	continue_where.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	continue_where.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var open := B.named(B.button("Open", &"AccentButton", func() -> void: _continue()), "Open") as Button
+	var open := B.named(B.button("Open", &"filled", func() -> void: _continue(), &"accent"), "Open") as Button
 	open.focus_mode = Control.FOCUS_ALL
 	continue_open = open
 	var words := B.expand(B.vbox(&"xxs", [continue_caption, continue_title, continue_where]))

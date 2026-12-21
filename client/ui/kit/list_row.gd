@@ -213,7 +213,7 @@ func add_swipe_action(icon_name: StringName, label: String, action: Callable, da
 		close_swipe()
 		action.call())
 	b.name = label.to_pascal_case()
-	b.style = &"DangerButton" if danger else &""
+	b.set_look(&"filled", &"danger" if danger else &"neutral")
 	swipe_box.add_child(b)
 	return b
 

@@ -19,7 +19,7 @@ func _init(m: StartModel) -> void:
 	_model = m
 	name = "Create"
 	B.spacing(self, &"2xl")
-	new_button = B.named(B.button(tr("New space"), &"AccentButton", open_new), "New") as Button
+	new_button = B.named(B.button(tr("New space"), &"filled", open_new, &"accent"), "New") as Button
 	new_button.icon = Ui.icon(&"plus", 20)
 	new_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	var head := Text.heading(tr("My spaces"))

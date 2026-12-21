@@ -80,9 +80,9 @@ func build() -> void:
 	problem = B.named(B.vbox(&"", [problem_disc, problem_title, problem_text, missing_label]), "Problem")
 	checks_box = B.named(B.vbox(&"none"), "Checks")
 	unplaced_label = Text.wrapped("", &"caption")
-	use_button = B.named(B.button("Use this avatar", &"AccentButton", func() -> void: model.use()), "Use")
-	delete_button = B.named(B.button("Delete", &"FlatDangerButton", confirm_delete), "Delete")
-	choose_button = B.named(B.button("Choose another file", &"Button", _choose), "Choose")
+	use_button = B.named(B.button("Use this avatar", &"filled", func() -> void: model.use(), &"accent"), "Use")
+	delete_button = B.named(B.button("Delete", &"plain", confirm_delete, &"danger"), "Delete")
+	choose_button = B.named(B.button("Choose another file", &"filled", _choose), "Choose")
 	var buttons := B.flow(&"xs", [use_button, choose_button, delete_button])
 	_details = B.named(B.vbox(&"lg", [busy, problem, name_field, B.hbox(&"", [info_label, fits_chip]),
 		checks_box, unplaced_label, buttons]), "Details")

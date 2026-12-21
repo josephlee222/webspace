@@ -284,12 +284,10 @@ func test_icon_disc_takes_its_colours_from_the_tone() -> void:
 	var d := IconDisc.of(&"check", &"good", 88.0, 40.0)
 	_root().add_child(d)
 	await wait_process_frames(1)
-	assert_eq(d.fallback_icon_color, Ui.color(&"good"))
+	assert_eq(d.fallback_icon_color, Ui.tone(&"good", &"text"))
 	assert_eq(d.custom_minimum_size, Vector2.ONE * Ui.dp(88.0))
 	assert_eq(d.fallback_icon_dp, 40.0)
-	var bg := Ui.color(&"bg")
-	assert_ne(d.tint, bg, "tinted")
-	assert_almost_eq(d.tint.r, bg.lerp(Ui.color(&"good"), IconDisc.TINT).r, 0.01)
+	assert_eq(d.tint, Ui.tone(&"good", &"soft"), "the tone's soft fill (0.4.0 M26.4)")
 
 
 func test_status_chip_good_tone_and_small_size() -> void:

@@ -18,8 +18,12 @@ const BADGE_TONES := {"plain": &"neutral", "card": &"neutral", "accent": &"accen
 const BADGE_TONE := &"accent"
 ## A button's look from its `style` (v0.3.1): accent (the default) is the
 ## main action, plain a secondary one (outlined), warning a risky one.
-const BUTTON_LOOKS := {"plain": &"OutlineButton", "card": &"OutlineButton", "warning": &"OutlineDangerButton"}
-const BUTTON_LOOK := &"AccentButton"
+## As [look, tone] (UiTokens.button_type).
+const BUTTON_LOOKS := {"plain": [&"outline", &"neutral"], "card": [&"outline", &"neutral"], "warning": [&"outline", &"danger"]}
+const BUTTON_LOOK := [&"filled", &"accent"]
+## An NPC's answers (a "dialogue" pane, 0.4.0 M26.11) are peers: one look
+## for the row, warning buttons aside.
+const ANSWER_LOOK := [&"tonal", &"accent"]
 ## An image block's height.
 const IMAGE_DP := 120.0
 ## Blocks whose `style` is their own look, not a surface behind them.
@@ -55,9 +59,13 @@ static func step(pane_step: String) -> StringName:
 	return UiTokens.PANE_STEPS.get(StringName(pane_step if pane_step != "" else DEFAULT_GAP), DEFAULT_GAP)
 
 
-## A button's theme variation from its `style` (default AccentButton).
-static func button_look(block: Dictionary) -> StringName:
-	return BUTTON_LOOKS.get(block.get("style", ""), BUTTON_LOOK)
+## A button's [look, tone] from its `style` (default filled accent). In a
+## dialogue (`answers`) every button but a warning one is an answer.
+static func button_look(block: Dictionary, answers := false) -> Array:
+	var style := String(block.get("style", ""))
+	if answers and style in ["", "plain"]:
+		return ANSWER_LOOK
+	return BUTTON_LOOKS.get(style, BUTTON_LOOK)
 
 
 ## Gives buttons without a `style` their default look (v0.3.1 X4): in a row

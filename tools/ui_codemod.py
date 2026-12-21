@@ -56,6 +56,92 @@ def _spacing(m: re.Match) -> str:
     return f'{m.group(1)}B.spacing({target}, &"{GAP_STEPS[m.group(3)]}")'
 
 
+# Button variations (before M26-B) as a look and tone.
+BUTTON_LOOKS = {
+    "Button": ("filled", "neutral"), "": ("filled", "neutral"), "AccentButton": ("filled", "accent"),
+    "DangerButton": ("tonal", "danger"), "OutlineButton": ("outline", "neutral"),
+    "OutlineDangerButton": ("outline", "danger"), "FlatButton": ("plain", "neutral"),
+    "FlatDangerButton": ("plain", "danger"), "TextButton": ("plain", "accent"),
+    "ChipButton": ("chip", "neutral"), "RoundChipButton": ("round_chip", "neutral"), "DashedButton": ("dashed", "neutral"),
+}
+
+
+def _split_args(text: str, start: int) -> tuple[list[str], int] | None:
+    """The top-level arguments of the call whose "(" is at `start`, and the
+    index after its ")"; None if the call doesn't close."""
+    depth, args, cur, i, quote = 0, [], "", start + 1, ""
+    while i < len(text):
+        c = text[i]
+        if quote:
+            cur += c
+            if c == "\\":
+                cur += text[i + 1]
+                i += 1
+            elif c == quote:
+                quote = ""
+        elif c in "\"'":
+            quote = c
+            cur += c
+        elif c in "([{":
+            depth += 1
+            cur += c
+        elif c in ")]}":
+            if depth == 0:
+                args.append(cur)
+                return [a for a in args if a.strip() != "" or len(args) > 1], i + 1
+            depth -= 1
+            cur += c
+        elif c == "," and depth == 0:
+            args.append(cur)
+            cur = ""
+        else:
+            cur += c
+        i += 1
+    return None
+
+
+def rewrite_b_button(text: str) -> tuple[str, int]:
+    """B.button(text, &"AccentButton", action, tip) -> B.button(text, &"filled", action, &"accent", tip)."""
+    out, n, pos = [], 0, 0
+    key = "B.button("
+    while True:
+        i = text.find(key, pos)
+        if i < 0:
+            out.append(text[pos:])
+            break
+        parsed = _split_args(text, i + len(key) - 1)
+        out.append(text[pos:i])
+        if not parsed:
+            out.append(key)
+            pos = i + len(key)
+            continue
+        args, end = parsed
+        m = re.fullmatch(r'(\s*)&"(\w*)"(\s*)', args[1]) if len(args) > 1 else None
+        if not m or m.group(2) not in BUTTON_LOOKS:
+            out.append(text[i:end])
+            pos = end
+            continue
+        look, tone = BUTTON_LOOKS[m.group(2)]
+        new = [args[0], f'{m.group(1)}&"{look}"']
+        action = args[2] if len(args) > 2 else None
+        tip = args[3] if len(args) > 3 else None
+        if action is not None or tone != "neutral" or tip is not None:
+            new.append(action if action is not None else " Callable()")
+        if tone != "neutral" or tip is not None:
+            new.append(f' &"{tone}"')
+        if tip is not None:
+            new.append(tip)
+        out.append(key + ",".join(new) + ")")
+        n += 1
+        pos = end
+    return "".join(out), n
+
+
+def _set_look(m: re.Match) -> str:
+    look, tone = BUTTON_LOOKS[m.group(3)]
+    return f'{m.group(1)}{m.group(2)}set_look(&"{look}"' + (f', &"{tone}"' if tone != "neutral" else "") + ")"
+
+
 RULES: dict[str, list[tuple[str, object]]] = {
     # M26.1/M26.2: one spacing scale.
     "steps": [
@@ -76,6 +162,11 @@ RULES: dict[str, list[tuple[str, object]]] = {
         (r'(Text\.(?:wrapped|line)\(.*?, )&"(' + "|".join(LABEL_ROLES) + r')"(\))', _role_arg),
         *[(rf'&"{old}"', f'&"{new}"') for old, new in LABEL_RENAMES.items()],
     ],
+    # M26.7: buttons by look and tone.
+    "buttons": [
+        ("B.button(", rewrite_b_button),
+        (r'^(\s*)([\w.]+\.)style = &"(' + "|".join(k for k in BUTTON_LOOKS if k) + r')"\s*$', _set_look),
+    ],
     # M26.4: tones instead of kinds and styles.
     "tones": [
         (r"\bDialog\.Style\.NORMAL\b", '&"neutral"'), (r"\bDialog\.Style\.ACCENT\b", '&"accent"'),
@@ -94,7 +185,10 @@ def scripts() -> list[Path]:
 def apply(text: str, rules: list[tuple[str, object]]) -> tuple[str, int]:
     n = 0
     for pattern, repl in rules:
-        text, k = re.subn(pattern, repl, text, flags=re.MULTILINE)
+        if pattern == "B.button(":
+            text, k = repl(text)
+        else:
+            text, k = re.subn(pattern, repl, text, flags=re.MULTILINE)
         n += k
     return text, n
 

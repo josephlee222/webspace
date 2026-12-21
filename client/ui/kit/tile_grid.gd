@@ -123,7 +123,7 @@ func add_tile(t: Tile) -> Tile:
 ## A dashed tile that emits `add_pressed`; `hint` is its tooltip.
 func add_add_tile(text: String, hint := "") -> Button:
 	if add_button == null:
-		add_button = B.named(B.button(text, &"DashedButton", add_pressed.emit, hint), "Add")
+		add_button = B.named(B.button(text, &"dashed", add_pressed.emit, &"neutral", hint), "Add")
 		add_button.icon = Ui.icon(&"plus", 20.0)
 		add_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		add_button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP

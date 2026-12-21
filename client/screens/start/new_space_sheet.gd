@@ -29,7 +29,7 @@ func _init() -> void:
 	title_field.label_text = tr("Title")
 	title_field.placeholder = tr("My space")
 	title_field.submitted.connect(func(_t: String) -> void: _create())
-	create = B.named(B.button(tr("Create and open the editor"), &"AccentButton", _create), "Create") as Button
+	create = B.named(B.button(tr("Create and open the editor"), &"filled", _create, &"accent"), "Create") as Button
 	create.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	B.add(content, [grid, title_field])
 	footer.add_child(create)

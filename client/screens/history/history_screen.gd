@@ -49,7 +49,7 @@ func build() -> void:
 	empty.size_flags_vertical = Control.SIZE_EXPAND_FILL  # centred in the sheet, not under an empty list
 	clear_button = IconButton.make(&"trash-2", "Clear all history", confirm_clear, "Clear all history")
 	clear_button.name = "ClearAll"
-	clear_button.style = &"FlatDangerButton"
+	clear_button.set_look(&"plain", &"danger")
 	# As wide as its icon and label, centred: a stretched Button puts the
 	# icon at the far edge, away from its words (review D10).
 	clear_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

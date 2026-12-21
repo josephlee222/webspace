@@ -328,7 +328,7 @@ msgstr ""
 msgid "Accept: application/json"
 msgstr ""
 
-#: screens/creator/creator_tool_bar.gd:94
+#: screens/creator/creator_tool_bar.gd:84
 #, c-format
 msgid "Across %s"
 msgstr ""
@@ -616,7 +616,7 @@ msgstr ""
 msgid "Blocked"
 msgstr ""
 
-#: screens/creator/creator_rail.gd:34 screens/creator/creator_rail.gd:35 screens/creator/creator_rail.gd:35
+#: screens/creator/creator_rail.gd:38
 msgid "Blocks"
 msgstr ""
 
@@ -660,7 +660,7 @@ msgstr ""
 msgid "Bookmark removed"
 msgstr ""
 
-#: hud/space_toolbar.gd:128
+#: hud/space_toolbar.gd:125
 msgid "Bookmark this space"
 msgstr ""
 
@@ -672,7 +672,7 @@ msgstr ""
 msgid "Boulder"
 msgstr ""
 
-#: screens/creator/creator_tool_bar.gd:18 screens/error/error_screen.gd:74 hud/panes/pane_layout.gd:185
+#: screens/creator/creator_tool_bar.gd:32 screens/error/error_screen.gd:74 hud/panes/pane_layout.gd:193
 msgid "Box"
 msgstr ""
 
@@ -702,7 +702,7 @@ msgstr ""
 msgid "Browsing"
 msgstr ""
 
-#: screens/creator/creator_tool_bar.gd:51 screens/creator/creator_tool_bar.gd:52 screens/creator/creator_tool_bar.gd:52
+#: screens/creator/creator_tool_bar.gd:38
 msgid "Brush"
 msgstr ""
 
@@ -735,7 +735,7 @@ msgstr ""
 msgid "Bush"
 msgstr ""
 
-#: creator/pieces/button.json
+#: ui/tokens.gd:98 creator/pieces/button.json
 msgid "Button"
 msgstr ""
 
@@ -1330,7 +1330,7 @@ msgstr ""
 msgid "Enter"
 msgstr ""
 
-#: screens/build/build_keys.gd:26 screens/build/build_tools.gd:28 screens/build/build_tools.gd:28
+#: screens/build/build_keys.gd:26 screens/build/build_tools.gd:27
 msgid "Erase"
 msgstr ""
 
@@ -1338,7 +1338,7 @@ msgstr ""
 msgid "Erase a block"
 msgstr ""
 
-#: screens/creator/creator_tool_bar.gd:55 screens/creator/creator_tool_bar.gd:56
+#: screens/creator/creator_tool_bar.gd:41 screens/creator/creator_tool_bar.gd:41
 msgid "Eraser"
 msgstr ""
 
@@ -1346,7 +1346,7 @@ msgstr ""
 msgid "Eraser on or off"
 msgstr ""
 
-#: screens/build/build_keys.gd:34 screens/settings/settings_screen.gd:213 hud/space_toolbar.gd:63 ui/kit/page_stack.gd:85
+#: screens/build/build_keys.gd:34 screens/settings/settings_screen.gd:213 hud/space_toolbar.gd:61 ui/kit/page_stack.gd:85
 msgid "Esc"
 msgstr ""
 
@@ -1370,7 +1370,7 @@ msgstr ""
 msgid "Explore alone"
 msgstr ""
 
-#: screens/creator/creator_tool_bar.gd:22
+#: screens/creator/creator_tool_bar.gd:36
 msgid "Extrude"
 msgstr ""
 
@@ -1407,7 +1407,7 @@ msgstr ""
 msgid "File size"
 msgstr ""
 
-#: screens/creator/creator_tool_bar.gd:21
+#: screens/creator/creator_tool_bar.gd:35
 msgid "Fill"
 msgstr ""
 
@@ -1894,7 +1894,7 @@ msgstr ""
 msgid "Layer, colour and space"
 msgstr ""
 
-#: screens/creator/creator_inspector.gd:65 screens/creator/creator_rail.gd:40 screens/creator/creator_rail.gd:40 screens/creator/creator_rail.gd:40
+#: screens/creator/creator_inspector.gd:65 screens/creator/creator_rail.gd:42
 msgid "Layers"
 msgstr ""
 
@@ -1954,7 +1954,7 @@ msgstr ""
 msgid "Light ticks on presses, portals and when someone says your name"
 msgstr ""
 
-#: screens/creator/creator_tool_bar.gd:19 hud/panes/pane_layout.gd:192
+#: screens/creator/creator_tool_bar.gd:33 hud/panes/pane_layout.gd:200
 msgid "Line"
 msgstr ""
 
@@ -2091,7 +2091,7 @@ msgstr ""
 msgid "Mentions only"
 msgstr ""
 
-#: hud/space_toolbar.gd:63 input/input_remap.gd:59
+#: hud/space_toolbar.gd:61 ui/kit/tool_group.gd:124 input/input_remap.gd:59
 msgid "Menu"
 msgstr ""
 
@@ -2103,7 +2103,7 @@ msgstr ""
 msgid "Middle-drag"
 msgstr ""
 
-#: screens/build/build_tools.gd:30 screens/build/build_tools.gd:30 screens/creator/creator_tool_bar.gd:57 screens/creator/creator_tool_bar.gd:58
+#: screens/build/build_tools.gd:29 screens/creator/creator_tool_bar.gd:42 screens/creator/creator_tool_bar.gd:42 input/input_remap.gd:67
 msgid "Mirror"
 msgstr ""
 
@@ -2394,7 +2394,7 @@ msgstr ""
 msgid "Oct"
 msgstr ""
 
-#: app/settings_schema.gd:58 app/settings_schema.gd:61 screens/build/build_tools.gd:58 screens/creator/creator_tool_bar.gd:90
+#: app/settings_schema.gd:58 app/settings_schema.gd:61 screens/creator/creator_tool_bar.gd:84 screens/settings/setting_rows.gd:36
 msgid "Off"
 msgstr ""
 
@@ -2414,7 +2414,7 @@ msgstr ""
 msgid "Ok"
 msgstr ""
 
-#: app/settings_schema.gd:58 screens/build/build_tools.gd:58 screens/creator/creator_tool_bar.gd:90
+#: app/settings_schema.gd:58
 msgid "On"
 msgstr ""
 
@@ -2527,7 +2527,7 @@ msgstr ""
 msgid "Page Up"
 msgstr ""
 
-#: screens/creator/creator_rail.gd:36 screens/creator/creator_rail.gd:37 screens/creator/creator_rail.gd:37
+#: screens/creator/creator_rail.gd:39
 msgid "Paint"
 msgstr ""
 
@@ -2591,7 +2591,7 @@ msgstr ""
 msgid "Performance"
 msgstr ""
 
-#: screens/build/build_tools.gd:29 screens/build/build_tools.gd:29 screens/creator/creator_tool_bar.gd:60
+#: screens/build/build_tools.gd:28
 msgid "Pick"
 msgstr ""
 
@@ -2599,7 +2599,7 @@ msgstr ""
 msgid "Pick a VRM file (.vrm) or a rigged 3D model in glTF binary format (.glb)."
 msgstr ""
 
-#: screens/build/build_keys.gd:27 screens/creator/creator_tool_bar.gd:59 input/input_remap.gd:66 input/input_remap.gd:74
+#: screens/build/build_keys.gd:27 screens/creator/creator_tool_bar.gd:44 screens/creator/creator_tool_bar.gd:44 input/input_remap.gd:66
 msgid "Pick a colour"
 msgstr ""
 
@@ -2627,7 +2627,7 @@ msgstr ""
 msgid "Piece"
 msgstr ""
 
-#: screens/creator/creator_rail.gd:38 screens/creator/creator_rail.gd:38 screens/creator/creator_rail.gd:38
+#: screens/creator/creator_rail.gd:40
 msgid "Pieces"
 msgstr ""
 
@@ -2639,7 +2639,7 @@ msgstr ""
 msgid "Pine"
 msgstr ""
 
-#: screens/build/build_tools.gd:27 screens/build/build_tools.gd:27 screens/creator/creator_screen.gd:155 screens/creator/creator_tool_bar.gd:17
+#: screens/build/build_tools.gd:26 screens/creator/creator_screen.gd:155 screens/creator/creator_tool_bar.gd:31 input/input_remap.gd:72
 msgid "Place"
 msgstr ""
 
@@ -2856,7 +2856,7 @@ msgstr ""
 msgid "Red flowers"
 msgstr ""
 
-#: screens/build/build_tools.gd:32 screens/build/build_tools.gd:32 screens/creator/creator_top_bar.gd:56 screens/creator/creator_top_bar.gd:57
+#: screens/build/build_tools.gd:33 screens/creator/creator_top_bar.gd:56 screens/creator/creator_top_bar.gd:57 input/input_remap.gd:69
 msgid "Redo"
 msgstr ""
 
@@ -2872,7 +2872,7 @@ msgstr ""
 msgid "Remove"
 msgstr ""
 
-#: screens/menu/menu_model.gd:107 screens/start/start_screen.gd:250 hud/space_toolbar.gd:128
+#: screens/menu/menu_model.gd:107 screens/start/start_screen.gd:250 hud/space_toolbar.gd:125
 msgid "Remove bookmark"
 msgstr ""
 
@@ -2916,11 +2916,11 @@ msgstr ""
 msgid "Render scale"
 msgstr ""
 
-#: screens/creator/creator_tool_bar.gd:54 screens/creator/creator_tool_bar.gd:54
+#: screens/creator/creator_tool_bar.gd:39
 msgid "Replace"
 msgstr ""
 
-#: screens/creator/creator_tool_bar.gd:53
+#: screens/creator/creator_tool_bar.gd:39
 msgid "Replace a colour"
 msgstr ""
 
@@ -3168,7 +3168,7 @@ msgstr ""
 msgid "See all"
 msgstr ""
 
-#: screens/creator/creator_rail.gd:32 screens/creator/creator_rail.gd:33 screens/creator/creator_rail.gd:33
+#: screens/creator/creator_rail.gd:37
 msgid "Select"
 msgstr ""
 
@@ -3236,7 +3236,7 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: screens/creator/creator_tool_bar.gd:49 screens/creator/creator_tool_bar.gd:102
+#: screens/creator/creator_tool_bar.gd:36
 msgid "Shape"
 msgstr ""
 
@@ -3457,7 +3457,7 @@ msgstr ""
 msgid "Spawn “%s” is inside cubes. Move it or clear the cubes round it."
 msgstr ""
 
-#: screens/creator/creator_tool_bar.gd:20
+#: screens/creator/creator_tool_bar.gd:34
 msgid "Sphere"
 msgstr ""
 
@@ -3478,7 +3478,7 @@ msgstr ""
 msgid "Stamp"
 msgstr ""
 
-#: screens/creator/creator_rail.gd:39 screens/creator/creator_rail.gd:39 screens/creator/creator_rail.gd:39 screens/creator/creator_stamps_sheet.gd:27
+#: screens/creator/creator_rail.gd:41 screens/creator/creator_stamps_sheet.gd:27
 msgid "Stamps"
 msgstr ""
 
@@ -3804,7 +3804,7 @@ msgstr ""
 msgid "The server will see a new person next time. What it saved for you stays there, but you can't get it back."
 msgstr ""
 
-#: hud/panes/pane_document_view.gd:336
+#: hud/panes/pane_document_view.gd:337
 msgid "The space didn't take that"
 msgstr ""
 
@@ -4065,11 +4065,11 @@ msgstr ""
 msgid "Turn with keys"
 msgstr ""
 
-#: screens/address/address_screen.gd:50 screens/start/start_screen.gd:72 hud/space_toolbar.gd:49
+#: screens/address/address_screen.gd:50 screens/start/start_screen.gd:72 hud/space_toolbar.gd:47
 msgid "Type a space address"
 msgstr ""
 
-#: hud/space_toolbar.gd:48
+#: hud/space_toolbar.gd:46
 msgid "Type a space address, e.g. 192.168.1.20:8080/plaza"
 msgstr ""
 
@@ -4106,7 +4106,7 @@ msgstr ""
 msgid "Unblock %s"
 msgstr ""
 
-#: screens/build/build_tools.gd:31 screens/build/build_tools.gd:31 screens/creator/creator_top_bar.gd:54 screens/creator/creator_top_bar.gd:55
+#: screens/build/build_tools.gd:32 screens/creator/creator_top_bar.gd:54 screens/creator/creator_top_bar.gd:55 screens/start/start_screen.gd:269
 msgid "Undo"
 msgstr ""
 

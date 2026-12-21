@@ -53,7 +53,7 @@ func test_extract_finds_text_not_names() -> void:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_string("\n".join([
 		'var a := Text.title("History")',
-		'B.named(B.button("Clear all", &"TextButton", clear, "Clear every space"), "ClearAll")',
+		'B.named(B.button("Clear all", &"plain", clear, &"accent", "Clear every space"), "ClearAll")',
 		'var row := B.named(B.hbox(&"", [Text.body("Look")]), "Look row")',
 		'var t := {"title": "Plaza", "key": "value"}',
 		'x.text = tr_n("%d space", "%d spaces", n) % n',

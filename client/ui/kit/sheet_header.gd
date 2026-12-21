@@ -66,9 +66,10 @@ func title_is_data(on := true) -> void:
 	title_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED if on else Node.AUTO_TRANSLATE_MODE_INHERIT
 
 
-## Adds a text action left of the × and returns its button.
-func add_action(text: String, action: Callable, style := &"TextButton") -> Button:
-	var b := B.button(text, style, action)
+## Adds a text action (plain, in the accent: a link) left of the × and
+## returns its button.
+func add_action(text: String, action: Callable) -> Button:
+	var b := B.button(text, &"plain", action, &"accent")
 	b.name = text.validate_node_name().replace(" ", "")
 	actions.add_child(b)
 	return b

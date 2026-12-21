@@ -55,7 +55,7 @@ func show_space(space: Dictionary) -> void:
 			row.add_trailing(StatusChip.make(tr("Live"), &"circle-check", &"good"))
 		elif bool(can.get("rollback", false)):
 			var n: int = r.n
-			var b := B.button(tr("Make live"), &"TextButton", func() -> void: p.rollback(n))
+			var b := B.button(tr("Make live"), &"plain", func() -> void: p.rollback(n), &"accent")
 			b.disabled = working
 			row.add_trailing(b)
 		list.add_child(row)

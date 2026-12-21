@@ -51,8 +51,8 @@ func _init(model: SettingsModel) -> void:
 	backed = B.named(Banner.make(&"good", ""), "BackedUp")
 	for b: Banner in [warning, locked, backed]:
 		b.flat = true
-	backup_button = B.named(B.expand(B.button("Back up", &"AccentButton", model.open_backup)), "BackUp")
-	restore_button = B.named(B.expand(B.button("Restore", &"OutlineButton", model.open_restore)), "Restore")
+	backup_button = B.named(B.expand(B.button("Back up", &"filled", model.open_backup, &"accent")), "BackUp")
+	restore_button = B.named(B.expand(B.button("Restore", &"outline", model.open_restore)), "Restore")
 	var head := B.hbox(&"", [disc, B.expand(B.vbox(&"none", [title_label, tag_label, made_label]))])
 	add_child(B.card(B.pad(&"lg", B.vbox(&"", [head, locked, warning, backed,
 		B.hbox(&"", [backup_button, restore_button])]))))
@@ -79,7 +79,7 @@ func render() -> void:
 	backed.visible = how != ""
 	backed.text = tr("Backed up with a recovery phrase") if how == "phrase" else tr("Backed up to a file")
 	backup_button.text = tr("Back up") if how == "" else tr("Back up again")
-	backup_button.theme_type_variation = &"AccentButton" if how == "" else &"OutlineButton"
+	B.look_of(backup_button, &"filled" if how == "" else &"outline", &"accent" if how == "" else &"neutral")
 	var list: Array = info.servers
 	servers_box.visible = not list.is_empty()
 	for c in servers.get_children():
@@ -90,7 +90,7 @@ func render() -> void:
 		B.data(row.subtitle_label)
 		row.set_leading(PersonChip.initial(s.host, s.origin))
 		row.clickable = false
-		row.add_trailing(B.button("Forget", &"OutlineDangerButton", confirm_forget.bind(s.origin, s.host),
+		row.add_trailing(B.button("Forget", &"outline", confirm_forget.bind(s.origin, s.host), &"danger",
 			tr("Forget %s") % s.host))
 		servers.add_child(row)
 	_render_blocked()
@@ -107,7 +107,7 @@ func _render_blocked() -> void:
 		B.data(row.subtitle_label)
 		row.set_leading(PersonChip.initial(p.name, p.key))
 		row.clickable = false
-		row.add_trailing(B.button("Unblock", &"OutlineButton", _model.unblock.bind(p.origin, p.key),
+		row.add_trailing(B.button("Unblock", &"outline", _model.unblock.bind(p.origin, p.key), &"neutral",
 			tr("Unblock %s") % p.name))
 		blocked.add_child(row)
 

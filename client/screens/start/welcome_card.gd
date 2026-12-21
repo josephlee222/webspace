@@ -24,8 +24,8 @@ func _init(model: StartModel) -> void:
 	name_field.edit.max_length = StartModel.WELCOME_NAME_CHARS
 	name_field.edit.accessibility_name = "Your name"
 	avatars = B.named(TileGrid.new(), "Avatars") as TileGrid
-	skip_button = B.named(B.button("Skip", &"FlatButton", model.skip_welcome), "Skip")
-	done_button = B.named(B.button("Done", &"AccentButton", finish), "Done")
+	skip_button = B.named(B.button("Skip", &"plain", model.skip_welcome), "Skip")
+	done_button = B.named(B.button("Done", &"filled", finish, &"accent"), "Done")
 	for b: Button in [skip_button, done_button]:
 		b.focus_mode = Control.FOCUS_ALL
 	var buttons := B.hbox(&"xs", [B.spacer(), skip_button, done_button])

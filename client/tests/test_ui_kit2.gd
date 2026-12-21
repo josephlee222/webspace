@@ -200,7 +200,7 @@ func test_dialog_desktop_form_is_a_centred_card() -> void:
 	assert_almost_eq(r.size.x, Ui.dp(d.desktop_width), 1.0, "card width")
 	assert_true(d.actions is HBoxContainer, "actions in a row")
 	assert_eq(d.actions.get_child(1).name, "ok", "primary last on desktop")
-	assert_eq(d.action(&"ok").theme_type_variation, &"DangerButton")
+	assert_eq(d.action(&"ok").theme_type_variation, &"FilledDangerButton")
 	assert_gte(d.action(&"ok").get_combined_minimum_size().y, Ui.MIN_TOUCH - 0.5)
 	assert_eq(UiStack.top(), d)
 	UiStack.close_top()  # Back
@@ -277,7 +277,7 @@ func test_menu_desktop_form_is_a_popover_by_its_anchor() -> void:
 	assert_lte(r.end.x, host.size.x, "kept on screen")
 	assert_false(m.title_label.visible, "the title is for phones")
 	assert_true(m.list.is_checked(&"grid"))
-	assert_eq(m.list.item(&"remove").theme_type_variation, &"FlatDangerButton")
+	assert_eq(m.list.item(&"remove").theme_type_variation, &"PlainDangerButton")
 	for id in m.list.ids():
 		assert_gte(m.list.item(id).get_combined_minimum_size().y, Ui.MIN_TOUCH - 0.5, "%s touch height" % id)
 	assert_eq(UiStack.top(), m)

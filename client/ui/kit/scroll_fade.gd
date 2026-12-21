@@ -40,7 +40,7 @@ static func attach(s: ScrollContainer, token := &"sheet", with_cue := false) -> 
 	f.color_token = token
 	if with_cue:
 		f.cue = B.named(IconButton.make(&"chevron-down", "More below", f.page_down), "More") as IconButton
-		f.cue.style = &"ChipButton"
+		f.cue.set_look(&"chip")
 		f.cue.size_dp = CUE_DP
 		f.cue.icon_size = 16.0
 		f.add_child(f.cue)

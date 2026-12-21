@@ -152,8 +152,8 @@ func _build_overlays(m: CreatorModel) -> void:
 	hint = B.named(Text.outlined("", &"caption"), "Hint") as Label
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box_label = B.data(Text.body("")) as Label
-	var place := B.button(tr("Place"), &"AccentButton", m.commit_box)
-	var cancel := B.button(tr("Cancel"), &"TextButton", func() -> void: m.cancel())
+	var place := B.button(tr("Place"), &"filled", m.commit_box, &"accent")
+	var cancel := B.button(tr("Cancel"), &"plain", func() -> void: m.cancel(), &"accent")
 	box_pill = B.named(B.card(B.hbox(&"", [box_label, cancel, place]), &"ScrimChip"), "BoxPill") as PanelContainer
 	status = EmptyState.make(&"loader-circle", tr("Opening the space…"), "")
 	status.name = "Status"

@@ -65,7 +65,7 @@ func set_items(list: Array) -> void:
 	for i in list.size():
 		var item: Dictionary = list[i]
 		var b := IconButton.make(item.icon, item.label, picked_now.bind(i), item.label)
-		b.style = &"ChipButton"
+		b.set_look(&"chip")
 		b.stacked = true
 		b.icon_size = ICON_DP
 		b.name = "Item%d" % i

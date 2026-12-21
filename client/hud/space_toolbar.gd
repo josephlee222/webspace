@@ -30,8 +30,6 @@ var star_button: IconButton
 var pill: TitlePill
 var menu_button: IconButton
 
-var _star_tint: Color  # the star's own colour when not bookmarked
-
 
 func _init(model: SpaceModel = null) -> void:
 	space = model
@@ -57,11 +55,11 @@ func _init(model: SpaceModel = null) -> void:
 	address.edit.focus_entered.connect(typing_changed.emit.bind(true))
 	address.edit.focus_exited.connect(typing_changed.emit.bind(false))
 	star_button = IconButton.make(&"star", _star_tip(false), star_pressed.emit)
-	_star_tint = star_button.modulate
+	star_button.selected_look = &"tonal"  # on, but not a tool (M26.8)
 	pill = TitlePill.new()
 	pill.pressed.connect(pill_pressed.emit)
 	menu_button = B.named(IconButton.make(&"ellipsis", B.shortcut_tip("Menu", "Esc"), menu_pressed.emit), "Menu")
-	menu_button.style = &"ChipButton"
+	menu_button.set_look(&"chip")
 	B.add(self, [back_button, forward_button, reload_button, home_button, pill, address,
 		star_button, menu_button])
 	set_compact(false)
@@ -69,7 +67,6 @@ func _init(model: SpaceModel = null) -> void:
 
 func _ready() -> void:
 	resized.connect(pill.fit)
-	Bind.on(self, Ui.colors_changed, _paint_star)
 	if space:
 		Bind.changed(self, space, render)
 
@@ -84,7 +81,7 @@ func set_compact(on: bool) -> void:
 	pill.visible = on
 	var side := TitlePill.HEIGHT_DP if on else Ui.MIN_TOUCH
 	for b: IconButton in [back_button, menu_button]:
-		b.style = &"RoundChipButton" if on else &"FlatButton"
+		b.set_look(&"round_chip" if on else &"plain")
 		b.size_dp = side
 	B.spacing(self, &"" if on else &"xs")
 	if space:
@@ -120,7 +117,7 @@ func _paint_star() -> void:
 	var shown := address.text
 	star_button.disabled = space.bookmark_address(shown) == ""
 	var on := space.is_bookmarked(shown)
-	star_button.modulate = Ui.color(&"warn") if on else _star_tint
+	star_button.selected = on
 	star_button.tooltip_text = _star_tip(on)
 
 

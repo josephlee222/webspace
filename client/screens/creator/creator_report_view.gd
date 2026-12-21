@@ -23,7 +23,7 @@ func _init() -> void:
 	B.spacing(self, &"xs")
 	checks_icon = IconImage.of(&"circle-check", 20, &"good")
 	checks_text = B.named(Text.wrapped(""), "Checks") as Label
-	checks_button = B.named(B.button(tr("Show checks"), &"TextButton", func() -> void: show_checks.emit()),
+	checks_button = B.named(B.button(tr("Show checks"), &"plain", func() -> void: show_checks.emit(), &"accent"),
 		"ShowChecks") as Button
 	var checks := B.hbox(&"", [checks_icon, B.expand(checks_text), checks_button])
 	checks.alignment = BoxContainer.ALIGNMENT_CENTER

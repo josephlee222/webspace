@@ -45,7 +45,7 @@ func _init(m: CreatorModel) -> void:
 	paste = _setup(IconButton.make(&"clipboard-paste", B.shortcut_tip(tr("Paste"), "Ctrl+V"), func() -> void: m.paste()), "Paste")
 	save_stamp = _setup(IconButton.make(&"save", tr("Save as a stamp"), save_stamp_pressed.emit), "SaveStamp")
 	delete = _setup(IconButton.make(&"trash-2", B.shortcut_tip(tr("Delete"), "Delete"), m.delete_thing), "Delete")
-	delete.style = &"FlatDangerButton"
+	delete.set_look(&"plain", &"danger")
 	settings = _setup(IconButton.make(&"settings", tr("Settings"), settings_pressed.emit), "Settings")
 	done = _setup(IconButton.make(&"x", tr("Done"), m.deselect), "Done")
 	add_child(B.hbox(&"xs", [add_piece, stamp, turn, raise, lower, copy, paste, save_stamp, delete, settings, done]))

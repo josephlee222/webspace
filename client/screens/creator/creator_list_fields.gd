@@ -36,7 +36,7 @@ func field(p: Dictionary, title: String, help: String, value: Variant, set_value
 			"questions":
 				box.add_child(_question(items, i, set_value))
 	var add_text := {"lines": tr("Add a line"), "points": tr("Add by tapping"), "questions": tr("Add a question")}
-	var add := B.button(add_text[String(p.type)], &"TextButton", func() -> void: _add(p, items, set_value))
+	var add := B.button(add_text[String(p.type)], &"plain", func() -> void: _add(p, items, set_value), &"accent")
 	add.icon = Ui.icon(&"map-pin" if p.type == "points" else &"plus", 18)
 	add.disabled = items.size() >= hi
 	add.name = "Add"
@@ -112,10 +112,10 @@ func _question(items: Array, i: int, set_value: Callable) -> Control:
 	right.selected.connect(func(k: int) -> void:
 		q["correct"] = k
 		set_value.call(items))
-	var add := B.button(tr("Add an answer"), &"TextButton", func() -> void:
+	var add := B.button(tr("Add an answer"), &"plain", func() -> void:
 		answers.append("")
 		set_value.call(items)
-		fields.rebuild.call())
+		fields.rebuild.call(), &"accent")
 	add.disabled = answers.size() >= ANSWERS_MAX
 	box.add_child(B.hbox(&"", [Text.muted(tr("Right answer")), right, B.expand(B.spacer()), add]))
 	return B.card(B.inset(box, &"sm"), &"Card")

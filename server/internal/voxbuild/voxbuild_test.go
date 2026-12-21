@@ -179,6 +179,9 @@ func TestBuildRefuses(t *testing.T) {
 				"size", []any{pyjson.Int(4), pyjson.Int(4), pyjson.Int(4)}, "voxel", pyjson.Float(0.25),
 				"palette", []any{"#ffffff"}, "initial", "canvases/bench.vox")})
 		}},
+		{"districts", "build this space with python tools/build.py space", func(doc *pyjson.Object, dir string) {
+			doc.Set("districts", []any{pyjson.NewObject("id", "market", "folder", "districts/market")})
+		}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

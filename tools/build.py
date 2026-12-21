@@ -194,11 +194,12 @@ def cmd_assets(check: bool = False, city: bool = False, jobs: int = 0) -> None:
     builds = [[py, gen, *flag] for gen in sorted((ROOT / "samples").glob("*/generate.py"))
               if gen.parent.name not in HEAVY_SAMPLES or city]
     sources = sorted((ROOT / "samples").glob("*/voxspace.json"))
-    builds += [[*space_builder(), *flag, source.parent] for source in sources]
+    builds += [[*space_builder(folder=source.parent), *flag, source.parent] for source in sources]
     builds += [[py, CLIENT / "avatar" / "models" / "generate.py"],
                [py, ROOT / "tools" / "gltfgen" / "avatar_fixtures.py"],  # test avatars (v0.2 M9.7)
                [py, ROOT / "tools" / "gltfgen" / "neon_fixtures.py"],  # neon test corner (0.4.0 M20-A)
-               [py, ROOT / "tools" / "gltfgen" / "canvas_fixtures.py", "--space"]]  # 30 build canvases (M20-C)
+               [py, ROOT / "tools" / "gltfgen" / "canvas_fixtures.py", "--space"],  # 30 build canvases (M20-C)
+               [py, ROOT / "tools" / "gltfgen" / "district_fixtures.py"]]  # 3 x 3 streamed test city (M24-A)
     run_parallel(builds, jobs or min(ASSET_JOBS_MAX, max(1, (os.cpu_count() or 2) // 2)))
     bundle_sample(packed=False)
 
@@ -235,13 +236,23 @@ BUILDERS = ("auto", "wsd", "python")
 _space_builder: list | None = None
 
 
-def space_builder(choice: str = "auto") -> list:
+def has_districts(folder: Path) -> bool:
+    """A voxel source that streams districts (0.4.0 M24-A)."""
+    try:
+        return "districts" in json.loads((Path(folder) / "voxspace.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+
+
+def space_builder(choice: str = "auto", folder: Path | None = None) -> list:
     """The command that builds a voxel space source: `wsd build` (0.4.0
     M22, server/internal/voxbuild) or the kit's `voxspace.py build`. Both
     write the same bytes (build.py parity), so "auto" takes wsd when Go
-    (or WSD_BIN) is there and the kit otherwise."""
+    (or WSD_BIN) is there and the kit otherwise. A source with districts
+    (`folder`) always takes the kit, which builds them in parallel; wsd
+    build refuses them."""
     global _space_builder
-    if choice == "python":
+    if choice == "python" or (choice == "auto" and folder is not None and has_districts(folder)):
         ensure_gltfgen_deps()
         return [sys.executable, VOXSPACE, "build"]
     if choice == "auto" and not (os.environ.get("WSD_BIN") or shutil.which("go")):
@@ -255,9 +266,8 @@ def space_builder(choice: str = "auto") -> list:
 def cmd_space(folders: list[Path], check: bool, builder: str = "auto") -> None:
     """Builds voxel space sources (voxspace.json + voxels/*.vox) into
     scene.glb + space.json and logic files; docs/voxel-spaces.md."""
-    cmd = space_builder(builder)
     for folder in folders:
-        run(*cmd, *(["--check"] if check else []), folder)
+        run(*space_builder(builder, folder), *(["--check"] if check else []), folder)
 
 
 # Sample spaces the parity check builds both ways: starter is a voxel
@@ -1507,7 +1517,7 @@ def cmd_shots(spaces: list[str], out: Path, size: str, thumbnails: bool = False,
         if (folder / "generate.py").exists():
             run(sys.executable, folder / "generate.py")
         elif (folder / "voxspace.json").exists():
-            run(*space_builder(), folder)
+            run(*space_builder(folder=folder), folder)
         elif not (folder / "space.json").exists():  # a built space (the neon test corner) is shot as it is
             sys.exit(f"shots: {name} is neither a sample space nor a folder with generate.py, voxspace.json "
                      "or a built space.json")
@@ -1528,7 +1538,7 @@ def cmd_shots(spaces: list[str], out: Path, size: str, thumbnails: bool = False,
             if (folder / "generate.py").exists():
                 run(sys.executable, folder / "generate.py")
             else:
-                run(*space_builder(), folder)
+                run(*space_builder(folder=folder), folder)
     print(f"shots: pictures in {out}")
 
 

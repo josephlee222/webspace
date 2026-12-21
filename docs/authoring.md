@@ -104,7 +104,7 @@ Save it as `scene.glb` in a folder named after the space, for example `spaces/lo
 | `title` | yes | Shown in the address bar, history and bookmarks |
 | `description` | | One line for the start page and the portal card |
 | `scene` | yes | `{ "url": ... }` for one scene, or `{ "mobile": {...}, "desktop": {...} }` for a lighter phone scene and a richer desktop one |
-| `chunks` | | Large spaces: `[{ "id", "url", "bounds": [[minX,minY,minZ],[maxX,maxY,maxZ]] }]`, loaded as people walk near them ([performance.md](performance.md)) |
+| `chunks` | | Large spaces: `[{ "id", "url", "bounds": [[minX,minY,minZ],[maxX,maxY,maxZ]], "load"?, "free"?, "covers"? }]`, loaded as people walk near them: within `load` metres of the box (default 60), freed past `free` (default 1.5 x load); `covers` lists the coarser chunks one stands in for, hidden while every chunk covering them is in ([performance.md](performance.md)). Voxel spaces make them from `districts` ([voxel-spaces.md](voxel-spaces.md#districts)) |
 | `spawn` | | Default spawn name |
 | `thumbnail` | | Image for cards, about 640 x 360 (the app keeps it at 320 x 180). Without one, the app keeps a picture of the view when someone leaves. Generated samples: `python tools/build.py shots --thumbnails` saves `thumbnail.png` and lists it |
 | `environment.gravity` | | m/s², default -9.81 |

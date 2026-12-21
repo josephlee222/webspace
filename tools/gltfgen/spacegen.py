@@ -21,6 +21,9 @@ import argparse
 import hashlib
 import json
 import math
+import os
+import pickle
+import re
 import sys
 from pathlib import Path
 
@@ -44,6 +47,16 @@ NPC_FIELDS = ("title", "avatar", "model", "speed", "prompt", "range", "notice", 
 SET_FIELDS = ("positions", "grid", "yaw", "initial", "labels", "prompts", "range")
 SET_MODEL_TRI_MAX = 1500  # a set model is drawn once for every item
 SET_MAX_ITEMS = 256
+# Districts (0.4.0 M24-A): parts of a big space streamed on their own, as
+# manifest chunks. The limits are the app's and wsd's (manifest.hpp,
+# space/validate.go); each district is held to a phone's budget alone.
+DISTRICT_FOLDER = "districts"
+DISTRICT_TRI_MAX = 160_000
+DISTRICT_MAX = 4096
+DISTRICT_RADIUS_MAX = 10_000.0
+DISTRICT_COVERS_MAX = 64
+DISTRICT_JOBS_MAX = 4  # districts built at once: each holds its own voxels
+_DISTRICT_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 # name: (base colour RGBA, metallic, roughness, texture name or None, emissive RGB or None)
 Material = tuple
@@ -97,6 +110,13 @@ class SpaceScene:
         # Glow cubes give lights (all_lights); a set model's glow only glows,
         # or a field of 256 lamps would be 256 lights.
         self.glow_lights = True
+        # Districts (0.4.0 M24-A, district()). write_space builds them and
+        # fills `edge_boxes` (their collider boxes, so the edge walls go
+        # round the whole city) and `nav_extra` (their colliders and hulls,
+        # so nav "auto" walks them too).
+        self.districts: list[dict] = []
+        self.edge_boxes: list[tuple] = []
+        self.nav_extra: list[tuple[list, list]] = []
 
     def build(self) -> None:
         raise NotImplementedError
@@ -297,7 +317,13 @@ class SpaceScene:
             return ""
         if self.nav == "auto":
             starts = [s["t"] for s in self.spawns] + [n["t"] for n in self.npcs]
-            return navgen.dumps(navgen.generate(self.colliders, self.hulls, starts))
+            colliders, hulls = list(self.colliders), list(self.hulls)
+            for extra, extra_hulls in self.nav_extra:  # districts' colliders, hull numbers moved past ours
+                base = len(hulls)
+                hulls += extra_hulls
+                colliders += [{**c, "shape": {**c["shape"], "hull": c["shape"]["hull"] + base}}
+                              if c["shape"]["type"] == "convex" else c for c in extra]
+            return navgen.dumps(navgen.generate(colliders, hulls, starts))
         return navgen.dumps(self.nav)
 
     def has_logic(self) -> bool:
@@ -435,10 +461,13 @@ class SpaceScene:
         "wall" (the default): EDGE_THICK thick, from the bottom of the lowest
         collider (so the respawn floor, SpaceInfo.lowest_collider_y, stays
         where the ground is) to EDGE_ABOVE over the highest. [] when "open"."""
-        b = self.collider_bounds() if self.edges == "wall" else None
-        if b is None:
+        if self.edges != "wall":
             return []
-        (x0, y0, z0), (x1, y1, z1) = b
+        boxes = [b for b in (self.collider_bounds(), *self.edge_boxes) if b is not None]
+        if not boxes:
+            return []
+        x0, y0, z0 = (min(b[0][k] for b in boxes) for k in range(3))
+        x1, y1, z1 = (max(b[1][k] for b in boxes) for k in range(3))
         t = EDGE_THICK
         ylo, yhi = y0, y1 + EDGE_ABOVE
         cy, h = (ylo + yhi) / 2, yhi - ylo
@@ -447,6 +476,21 @@ class SpaceScene:
         return [{"name": n, "t": (px, cy, pz), "shape": {"type": "box", "box": {"size": [r(sx), r(h), r(sz)]}}}
                 for n, px, pz, sx, sz in (("north", cx, z0 - t / 2, w, t), ("south", cx, z1 + t / 2, w, t),
                                           ("west", x0 - t / 2, cz, t, d), ("east", x1 + t / 2, cz, t, d))]
+
+    # districts ----------------------------------------------------------------
+    def district(self, id: str, make, load: float | None = None, free: float | None = None, covers=(),
+                 tri_max: int = DISTRICT_TRI_MAX) -> None:
+        """A part of a big space streamed on its own: districts/<id>.glb,
+        listed as a manifest chunk (docs/voxel-spaces.md#districts).
+        `make()` returns an unbuilt SpaceScene holding only world (cubes,
+        meshes, props, lights, colliders); it must pickle (a class or a
+        functools.partial of module-level things), because write_space
+        builds districts in parallel processes. `load` and `free` are its
+        streaming radii in metres from its box (the app's defaults: 60, and
+        1.5 x load); `covers` names coarser districts it stands in for,
+        which the app hides while every district covering them is shown."""
+        self.districts.append({"id": id, "make": make, "load": load, "free": free, "covers": list(covers),
+                               "tri_max": int(tri_max)})
 
     # people and links -------------------------------------------------------
     def spawn(self, name: str, title: str, t, yaw: float = 0.0) -> None:
@@ -720,6 +764,178 @@ class SpaceScene:
 CHUNK_TRI_MAX = 40_000
 
 
+def check_districts(districts: list[dict]) -> list[str]:
+    """Problems with a district list ({id, load, free, covers}): ids are
+    file names used once, radii in range with free >= load, and covers
+    name other districts, once each, never looping back (the app and wsd
+    refuse the same, manifest.cpp and space/validate.go)."""
+    problems = []
+    if len(districts) > DISTRICT_MAX:
+        problems.append(f"more than {DISTRICT_MAX} districts")
+    ids = {}
+    for i, d in enumerate(districts):
+        did = d.get("id")
+        if not isinstance(did, str) or not _DISTRICT_ID.fullmatch(did):
+            problems.append(f"district {i}: id {did!r} must be 1-64 letters, digits, _ or -")
+        elif did in ids:
+            problems.append(f"district {did!r} is listed twice")
+        else:
+            ids[did] = i
+        for key in ("load", "free"):
+            v = d.get(key)
+            if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float))
+                                  or not 1 <= v <= DISTRICT_RADIUS_MAX):
+                problems.append(f"district {did}: {key} must be a number from 1 to {DISTRICT_RADIUS_MAX:g}")
+        if isinstance(d.get("load"), (int, float)) and isinstance(d.get("free"), (int, float)) \
+                and d["free"] < d["load"]:
+            problems.append(f"district {did}: free must be at least load")
+        covers = d.get("covers", [])
+        if not isinstance(covers, list) or not all(isinstance(c, str) for c in covers):
+            problems.append(f"district {did}: covers must be a list of district ids")
+        elif len(covers) > DISTRICT_COVERS_MAX:
+            problems.append(f"district {did}: covers more than {DISTRICT_COVERS_MAX} districts")
+        elif len(set(covers)) != len(covers):
+            problems.append(f"district {did}: covers names a district twice")
+        elif did in covers:
+            problems.append(f"district {did}: covers itself")
+    if problems:
+        return problems
+    for d in districts:
+        for c in d.get("covers", []):
+            if c not in ids:
+                problems.append(f"district {d['id']}: covers unknown district {c!r}")
+    if problems:
+        return problems
+    state = {}  # id -> 1 on the path, 2 done
+
+    def visit(did: str) -> str | None:
+        state[did] = 1
+        for c in districts[ids[did]].get("covers", []):
+            if state.get(c) == 1:
+                return c
+            if c not in state and (loop := visit(c)):
+                return loop
+        state[did] = 2
+        return None
+
+    sys.setrecursionlimit(max(sys.getrecursionlimit(), DISTRICT_MAX + 100))
+    for d in districts:
+        if d["id"] not in state and (loop := visit(d["id"])):
+            return [f"district covers loop back to {loop!r}"]
+    return []
+
+
+def _union(boxes) -> tuple[list[float], list[float]] | None:
+    boxes = [b for b in boxes if b is not None]
+    if not boxes:
+        return None
+    return ([min(b[0][k] for b in boxes) for k in range(3)], [max(b[1][k] for b in boxes) for k in range(3)])
+
+
+def build_district(id: str, make, generator: str, chunk_tri_max: int = CHUNK_TRI_MAX,
+                   tri_max: int = DISTRICT_TRI_MAX) -> dict:
+    """Builds one district (in a worker process): its .glb bytes, box,
+    collider box, colliders and hulls, report lines, and problems."""
+    scene = make()
+    scene.build()
+    scene.name = id  # the file's scene is named after the district, however it was made
+    scene.edges = "open"  # the base scene's edge walls go round every district
+    out = {"glb": b"", "triangles": scene.triangles, "bounds": None, "collider_bounds": scene.collider_bounds(),
+           "colliders": (scene.colliders, scene.hulls), "lines": [], "problems": []}
+    held = [what for what, has in (("spawn points", scene.spawns), ("portals", scene.links),
+                                   ("logic", scene.has_logic()), ("panes", scene.panes),
+                                   ("districts", scene.districts)) if has]
+    if held:
+        out["problems"].append(f"holds {', '.join(held)}: a district holds only world (cubes, meshes, props, "
+                               f"lights, colliders); put the rest in the base scene")
+    if not 1 <= scene.triangles <= tri_max:
+        out["problems"].append(f"{scene.triangles} triangles, outside the 1-{tri_max} budget")
+    for layer in [*scene.voxel_layers, *scene.props]:
+        per_chunk = scene.chunk_triangles(layer)
+        worst = max(per_chunk.items(), key=lambda kv: kv[1], default=((0, 0), 0))
+        if worst[1] > chunk_tri_max:
+            out["problems"].append(f"voxel layer {layer['name']} chunk {worst[0]} has {worst[1]} triangles, "
+                                   f"more than {chunk_tri_max}")
+    from lights import check_lights
+    lights = scene.all_lights()
+    boxes = scene.mesh_boxes()
+    out["problems"] += check_lights(lights, boxes if lights else [])
+    out["bounds"] = _union([(lo, hi) for _, lo, hi in boxes] + [out["collider_bounds"]])
+    if out["bounds"] is None:
+        out["problems"].append("is empty")
+    if not out["problems"]:
+        out["glb"] = scene.to_glb(generator)
+        out["lines"].append(f"{scene.triangles} triangles, {len(scene.colliders)} colliders, {len(lights)} lights, "
+                            f"{len(out['glb'])} bytes")
+    return out
+
+
+def _build_district_args(args: tuple) -> dict:
+    return build_district(*args)
+
+
+def build_districts(districts: list[dict], generator: str, chunk_tri_max: int = CHUNK_TRI_MAX,
+                    jobs: int = 0) -> list[dict]:
+    """build_district for each, `jobs` processes at a time (0: one per
+    core, at most DISTRICT_JOBS_MAX), in order. Each build is deterministic,
+    so the bytes are the same however many run at once; a `make` that does
+    not pickle builds here, one at a time."""
+    work = [(d["id"], d["make"], generator, chunk_tri_max, d["tri_max"]) for d in districts]
+    jobs = jobs or min(len(work), DISTRICT_JOBS_MAX, os.cpu_count() or 1)
+    if jobs > 1:
+        from concurrent.futures import ProcessPoolExecutor
+        from concurrent.futures.process import BrokenProcessPool
+        try:
+            pickle.dumps([w[1] for w in work])
+            with ProcessPoolExecutor(max_workers=jobs) as pool:
+                return list(pool.map(_build_district_args, work))
+        except (pickle.PicklingError, AttributeError, TypeError, BrokenProcessPool, OSError) as e:
+            print(f"  districts: building one at a time ({type(e).__name__}: {e})", flush=True)
+    return [build_district(*w) for w in work]
+
+
+def _write_districts(scene: SpaceScene, folder: Path, generator: str, chunk_tri_max: int) -> list[dict] | None:
+    """Builds and writes districts/<id>.glb; their manifest chunk entries,
+    or None (with the problems printed)."""
+    problems = check_districts(scene.districts)
+    for p in problems:
+        print(f"{scene.name}: {p}", file=sys.stderr)
+    if problems:
+        return None
+    results = build_districts(scene.districts, generator, chunk_tri_max)
+    bad = False
+    for d, res in zip(scene.districts, results):
+        for p in res["problems"]:
+            print(f"{scene.name}: district {d['id']}: {p}", file=sys.stderr)
+            bad = True
+    if bad:
+        return None
+    out = folder / DISTRICT_FOLDER
+    out.mkdir(parents=True, exist_ok=True)
+    keep = set()
+    chunks = []
+    for d, res in zip(scene.districts, results):
+        name = f"{d['id']}.glb"
+        keep.add(name)
+        (out / name).write_bytes(res["glb"])
+        lo, hi = res["bounds"]
+        entry = {"id": d["id"], "url": f"{DISTRICT_FOLDER}/{name}", "sha256": hashlib.sha256(res["glb"]).hexdigest(),
+                 "bytes": len(res["glb"]), "bounds": [[r(v) for v in lo], [r(v) for v in hi]]}
+        for key in ("load", "free"):
+            if d[key] is not None:
+                entry[key] = r(float(d[key]))
+        if d["covers"]:
+            entry["covers"] = list(d["covers"])
+        chunks.append(entry)
+        print(f"  district {d['id']}: {res['lines'][0]}")
+    for old in out.glob("*.glb"):  # districts renamed or removed since the last build
+        if old.name not in keep:
+            old.unlink()
+    scene.edge_boxes = [res["collider_bounds"] for res in results if res["collider_bounds"] is not None]
+    scene.nav_extra = [res["colliders"] for res in results]
+    return chunks
+
+
 def run(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tuple[int, int], doc: str = "",
         chunk_tri_max: int = CHUNK_TRI_MAX) -> int:
     """Command line for a generator: builds the scene and writes it with
@@ -779,10 +995,20 @@ def write_space(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tupl
         return 1
     if lights:
         print(f"  lights: {len(lights)} ({sum(lt['name'].count('_glow_') > 0 for lt in lights)} from glow cubes)")
+    chunks = []
+    if scene.districts:
+        if "chunks" in manifest:
+            print(f"{scene.name}: a space lists its chunks or has districts, not both", file=sys.stderr)
+            return 1
+        chunks = _write_districts(scene, folder, generator, chunk_tri_max)
+        if chunks is None:
+            return 1
     glb = scene.to_glb(generator)
     m = {"format": "webspace/1"}
     m.update({k: v for k, v in manifest.items() if k in ("title", "description")})
     m["scene"] = {"url": "scene.glb", "sha256": hashlib.sha256(glb).hexdigest(), "bytes": len(glb)}
+    if chunks:
+        m["chunks"] = chunks
     if (folder / "thumbnail.png").exists() and "thumbnail" not in manifest:
         m["thumbnail"] = "thumbnail.png"  # build.py shots --thumbnails
     logic_text = ""

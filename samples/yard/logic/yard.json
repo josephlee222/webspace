@@ -7,6 +7,9 @@
   "min_builders": 2,
   "max_builders": 8,
   "done_percent": 90,
+  "day_entries": 16,
+  "day_min_ratings": 3,
+  "day_check_seconds": 60,
   "orders": [
     [],
     [

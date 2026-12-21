@@ -2868,6 +2868,215 @@
    "message": "canvases[0].initial is a .vox file in the space folder (\"canvases/bench.vox\")"
   },
   {
+   "what": "seat position",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "seats": [
+     {
+      "name": "s",
+      "position": [
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   "message": "seats[0].position must be a list of 3 numbers"
+  },
+  {
+   "what": "seat height",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "seats": [
+     {
+      "name": "s",
+      "position": [
+       0,
+       0.5,
+       0
+      ],
+      "height": 2.5
+     }
+    ]
+   },
+   "message": "seats[0].height must be 0.1 to 2 metres"
+  },
+  {
+   "what": "seat height bool",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "seats": [
+     {
+      "name": "s",
+      "position": [
+       0,
+       0.5,
+       0
+      ],
+      "height": true
+     }
+    ]
+   },
+   "message": "seats[0].height must be a number"
+  },
+  {
+   "what": "seat twice",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "seats": [
+     {
+      "name": "s",
+      "position": [
+       0,
+       0.5,
+       0
+      ]
+     },
+     {
+      "name": "s",
+      "position": [
+       0,
+       0.5,
+       0
+      ]
+     }
+    ]
+   },
+   "message": "seats[1].name 's' is used twice"
+  },
+  {
+   "what": "seats old",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 8,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "seats": [
+     {
+      "name": "s",
+      "position": [
+       0,
+       0.5,
+       0
+      ]
+     }
+    ]
+   },
+   "message": "seats needs voxspace.json version 9"
+  },
+  {
    "what": "traffic old",
    "doc": {
     "format": "webspace-voxspace",

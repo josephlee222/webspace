@@ -123,6 +123,12 @@ func Build(dir string) (*Space, error) {
 		s.spawns = append(s.spawns, &spawn{name: get(o, "name").(string), title: strOr(getOr(o, "title", ""), ""),
 			t: get(o, "position").([]any), yaw: getOr(o, "yaw", pyjson.Float(0))})
 	}
+	for _, x := range list(doc, "seats") {
+		o := x.(*pyjson.Object)
+		h, _ := pyjson.Number(getOr(o, "height", pyjson.Float(SeatHeight)))
+		s.seats = append(s.seats, &seat{name: get(o, "name").(string), t: get(o, "position").([]any),
+			yaw: getOr(o, "yaw", pyjson.Float(0)), height: h})
+	}
 	for _, x := range list(doc, "portals") {
 		o := x.(*pyjson.Object)
 		ln := &link{name: get(o, "name").(string), uri: get(o, "uri").(string), t: get(o, "position").([]any),

@@ -325,6 +325,12 @@ func space_yard_finished() -> Node:
 	return await _yard({finished = {visible = true, data = data}}, {stars = 10.0})
 
 
+## Rating an entry of the theme of the day at its plinth (0.4.0 M25.1).
+func space_yard_rate() -> Node:
+	var data := {name = "Ada", theme = "A cosy cottage", own = false, rate = true, mine = 4}
+	return await _yard({rate = {visible = true, data = data}})
+
+
 ## Rating the second build of a build-off.
 func space_yard_vote() -> Node:
 	var data := {title = "Build 2 of 5", own = false, rate = true, mine = 4, theme = "Something that flies"}

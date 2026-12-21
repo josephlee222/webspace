@@ -41,7 +41,7 @@ const FIXED_IN_ROW := ["countdown", "spacer", "badge", "icon", "stepper", "ratin
 const SPACE_ICONS := {
 	"Coins": &"coins", "Water": &"droplets", "Flag": &"flag", "Leaf": &"leaf", "Sprout": &"sprout",
 	"Timer": &"timer", "Trophy": &"trophy", "Hammer": &"hammer", "Gem": &"gem", "News": &"newspaper",
-	"Noodles": &"soup", "Ticket": &"ticket", "Train": &"train-front", "Power": &"zap",
+	"Noodles": &"soup", "Ticket": &"ticket", "Train": &"train-front", "Power": &"zap", "Calendar": &"calendar",
 }
 ## The smallest share a block without `width` keeps in a row where others
 ## have one.

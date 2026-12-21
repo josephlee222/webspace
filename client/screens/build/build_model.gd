@@ -14,6 +14,10 @@ extends ScreenModel
 
 ## The view's leave: the canvas went away, or this visitor may no longer build.
 signal ended
+## Blocks went to the room: placed, or (`erased`) all taken off (the clicks).
+signal sent(erased: bool)
+## A short note for the person (a toast): a copy saved, or why not.
+signal note(text: String)
 
 enum Tool { PLACE, ERASE, PICK }
 
@@ -35,6 +39,11 @@ var tool := Tool.PLACE
 ## Every edit is mirrored across the canvas's width (x) too.
 var mirror := false
 var history := BuildHistory.new()
+## Saves a .vox: func(file_name, bytes) -> {ok, cancelled}, awaited. Tests
+## swap it; by default the OS's save picker (FilePicker).
+var saver: Callable
+## The person's stamps in Create (made when first used; tests set one).
+var stamps: CreatorStamps
 
 ## Set by AppBuild (tests give stand-ins).
 var canvases: SpaceCanvases
@@ -121,6 +130,46 @@ func step_colour(by: int) -> void:
 	if palette.is_empty():
 		return
 	set_colour(posmod(colour - 1 + by, palette.size()) + 1)
+
+
+## True when the canvas has blocks to keep a copy of.
+func can_keep() -> bool:
+	var v: CanvasView = canvases.views.get(canvas) if canvases else null
+	return v != null and v.canvas.count() > 0
+
+
+## Keeps a copy of the build as a .vox file where the person picks.
+func save_vox() -> void:
+	var v: CanvasView = canvases.views.get(canvas) if canvases else null
+	if v == null or v.canvas.count() == 0:
+		note.emit(tr("Place some blocks first"))
+		return
+	var name := BuildKeep.file_name(title)
+	var bytes := BuildKeep.vox_bytes(v)
+	var saved: Dictionary
+	if saver.is_valid():
+		saved = await saver.call(name, bytes)
+	else:
+		saved = await FilePicker.new().save(tr("Save your build"), name, PackedStringArray([BuildKeep.EXTENSION]), bytes)
+	if saved.get("ok", false):
+		var shown := String(saved.get("path", "")).get_file()  # Android gives a content URI
+		note.emit(tr("Saved %s") % (shown if shown.ends_with("." + BuildKeep.EXTENSION) else name))
+	elif not saved.get("cancelled", false):
+		note.emit(tr("Couldn't save the file"))
+
+
+## Keeps a copy of the build as one of the person's stamps in Create.
+func add_to_stamps() -> void:
+	var v: CanvasView = canvases.views.get(canvas) if canvases else null
+	if v == null or v.canvas.count() == 0:
+		note.emit(tr("Place some blocks first"))
+		return
+	if stamps == null:
+		stamps = CreatorStamps.new()
+	if BuildKeep.to_stamps(v, title, stamps) != "":
+		note.emit(tr("Added to your stamps in Create"))
+	else:
+		note.emit(tr("Couldn't add it to your stamps"))
 
 
 func can_undo() -> bool:
@@ -331,6 +380,7 @@ func _send_batch() -> void:
 	_batch_colours = PackedByteArray()
 	if canvases.build(canvas, cells, cols):
 		Haptics.tick()
+		sent.emit(_all_zero(cols))
 	notify_changed()
 
 
@@ -338,9 +388,17 @@ func _replay(step: Dictionary) -> void:
 	if step.is_empty() or canvas == "":
 		return
 	_send_batch()
-	canvases.build(canvas, step.cells, step.colours)
-	Haptics.tick()
+	if canvases.build(canvas, step.cells, step.colours):
+		Haptics.tick()
+		sent.emit(_all_zero(step.colours))
 	notify_changed()
+
+
+static func _all_zero(colours: PackedByteArray) -> bool:
+	for c in colours:
+		if c != 0:
+			return false
+	return true
 
 
 ## The cells on a straight line from `a` to `b` (one layer), after `a`.

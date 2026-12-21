@@ -12,6 +12,7 @@
 #include <cstring>
 
 #include "core_bindings.hpp"
+#include "webspace/core/voxedit.hpp"
 
 namespace webspace {
 
@@ -101,6 +102,7 @@ void WebspaceCanvas::_bind_methods() {
     godot::ClassDB::bind_method(D_METHOD("get_size"), &C::get_size);
     godot::ClassDB::bind_method(D_METHOD("set_cells", "cells"), &C::set_cells);
     godot::ClassDB::bind_method(D_METHOD("get_cells"), &C::get_cells);
+    godot::ClassDB::bind_method(D_METHOD("to_vox", "srgb"), &C::to_vox);
     godot::ClassDB::bind_method(D_METHOD("set_palette", "srgb"), &C::set_palette);
     godot::ClassDB::bind_method(D_METHOD("apply_edits", "packed"), &C::apply_edits);
     godot::ClassDB::bind_method(D_METHOD("paste", "source"), &C::paste);
@@ -140,6 +142,27 @@ PackedByteArray WebspaceCanvas::get_cells() const {
     PackedByteArray out;
     out.resize(static_cast<int64_t>(canvas_.cells_count()));
     if (!canvas_.cells().empty()) std::memcpy(out.ptrw(), canvas_.cells().data(), canvas_.cells().size());
+    return out;
+}
+
+PackedByteArray WebspaceCanvas::to_vox(const godot::PackedColorArray& srgb) const {
+    std::vector<std::array<uint8_t, 3>> colours;
+    const int64_t n = std::min<int64_t>(srgb.size(), 255);
+    colours.reserve(size_t(n));
+    for (int64_t i = 0; i < n; ++i) {
+        const godot::Color c = srgb[i];
+        colours.push_back({uint8_t(std::lround(std::clamp(c.r, 0.0f, 1.0f) * 255.0f)),
+                           uint8_t(std::lround(std::clamp(c.g, 0.0f, 1.0f) * 255.0f)),
+                           uint8_t(std::lround(std::clamp(c.b, 0.0f, 1.0f) * 255.0f))});
+    }
+    std::vector<uint8_t> bytes;
+    {
+        std::lock_guard lock(mu_);
+        bytes = core::canvas_to_vox(canvas_, colours);
+    }
+    PackedByteArray out;
+    out.resize(static_cast<int64_t>(bytes.size()));
+    if (!bytes.empty()) std::memcpy(out.ptrw(), bytes.data(), bytes.size());
     return out;
 }
 

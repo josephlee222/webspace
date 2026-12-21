@@ -223,6 +223,18 @@
       "yaw": 90
     }
   ],
+  "seats": [
+    {
+      "name": "chair",
+      "position": [1, 0.75, 1],
+      "yaw": 45,
+      "height": 0.6
+    },
+    {
+      "name": "stool",
+      "position": [-1, 0.7, 2]
+    }
+  ],
   "portals": [
     {
       "name": "home",

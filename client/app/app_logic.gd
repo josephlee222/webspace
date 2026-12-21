@@ -1,8 +1,8 @@
 class_name AppLogic
 extends Node
 ## Space logic's part of the HUD (v0.2 M10-C): the interact prompt and
-## button (InteractHud), taps and clicks on things in the world (then on
-## panes, AppPanes), and the
+## button (InteractHud; seats in reach offer Sit, SpaceSeats), taps and
+## clicks on things in the world (then on panes, AppPanes), and the
 ## room's notices: toasts as snackbars and chat lines, both labelled with
 ## the space's name, and portal offers on the portal card.
 ##
@@ -41,6 +41,12 @@ func build() -> void:
 	if panes:  # tap to read (v0.4.0 R.25): world panes in reach are targets too
 		model.readables = panes.readable
 		model.read = panes.open
+	var seats: SpaceSeats = app.effects.seats  # Sit (0.4.0 M25.4)
+	model.seats = seats.in_reach
+	model.sit = func(id: String) -> void:
+		var pose := seats.pose_of(id)
+		if not pose.is_empty():
+			(app.avatar as AvatarController).sit(pose.sit, pose.stand)
 	(app.hud as HudLayout).register_above_thumb(hud.button)
 	stats = HudStats.new()
 	stats.model.attach(logic)

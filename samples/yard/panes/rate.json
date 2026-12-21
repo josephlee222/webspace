@@ -1,0 +1,32 @@
+{
+  "format": "webspace-pane/1",
+  "title": "{{data.name}}'s entry",
+  "gap": "md",
+  "blocks": [
+    {
+      "text": "Today's theme is **{{data.theme}}**. How well does this build fit it?"
+    },
+    {
+      "rating": "stars",
+      "of": 5,
+      "selected": "data.mine",
+      "align": "center",
+      "if": "data.rate"
+    },
+    {
+      "text": "This one is yours: everyone else can rate it until midnight.",
+      "align": "center",
+      "if": "data.own"
+    },
+    {
+      "text": "You can change your stars until midnight. They stay secret."
+    },
+    {
+      "button": "Close",
+      "name": "close",
+      "style": "plain",
+      "align": "fill",
+      "pin": "bottom"
+    }
+  ]
+}

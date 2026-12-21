@@ -14,6 +14,8 @@
 //   var far := c.mesh_coarse(0.25, 2, 3)  # the 2x copy, whole canvas
 //   var hit := c.pick(origin, dir, 40.0)  # cell units from the low corner
 //
+//   var file := c.to_vox(colours)       # the cells as a .vox file
+//
 // Static helpers: read_blueprint(bytes) -> {ok, error, size: Vector3i,
 // cells}, pack_edits(indexes, colours) -> PackedByteArray, key_id(key).
 
@@ -49,6 +51,9 @@ public:
     godot::Vector3i get_size() const;
     bool set_cells(const godot::PackedByteArray& cells);
     godot::PackedByteArray get_cells() const;
+    // The cells as a .vox file in `srgb` colours (colour 1 first): what
+    // read_blueprint reads back (0.4.0 M25.3, Save as a .vox file).
+    godot::PackedByteArray to_vox(const godot::PackedColorArray& srgb) const;
     void set_palette(const godot::PackedColorArray& srgb);
     godot::PackedInt32Array apply_edits(const godot::PackedByteArray& packed);
     // Replaces every cell with `source`'s, placed at the low corner (cut to

@@ -211,10 +211,12 @@ type Pane struct {
 // PaneStyles are the values of Pane.Style.
 var PaneStyles = []string{"", "dialogue"}
 
-// Sound is an audio file of the space.
+// Sound is an audio file of the space. Confetti (0.4.0) bursts voxel
+// confetti in the app of whoever hears it: a celebration sound.
 type Sound struct {
-	File   string  `json:"file"`
-	Volume float64 `json:"volume,omitempty"`
+	File     string  `json:"file"`
+	Volume   float64 `json:"volume,omitempty"`
+	Confetti bool    `json:"confetti,omitempty"`
 }
 
 // Rules is logic/rules.json.

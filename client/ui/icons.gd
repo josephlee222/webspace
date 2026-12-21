@@ -13,19 +13,19 @@ extends RefCounted
 
 const DIR := "res://ui/icons"
 const NAMES: Array[StringName] = [
-	&"app-window", &"armchair", &"arrow-down", &"arrow-up", &"arrow-up-from-line", &"bone", &"bot", &"box", &"check",
-	&"chevron-down", &"chevron-left", &"chevron-right", &"chevron-up", &"chevrons-up", &"circle", &"circle-alert",
-	&"circle-arrow-up", &"circle-check", &"circle-x", &"clipboard-paste", &"coins", &"copy", &"door-open", &"download",
-	&"droplets", &"ellipsis", &"eraser", &"external-link", &"eye", &"eye-off", &"file-text", &"file-warning", &"flag",
-	&"flask-conical", &"flip-horizontal-2", &"footprints", &"gamepad-2", &"gem", &"hammer", &"hand", &"hard-drive",
-	&"history", &"house", &"image", &"info", &"key-round", &"keyboard", &"layers", &"layout-grid", &"leaf", &"lightbulb",
-	&"link", &"loader-circle", &"lock", &"lock-open", &"map-pin", &"message-circle", &"message-square-off", &"minus",
-	&"monitor", &"mouse-pointer-2", &"newspaper", &"paint-bucket", &"paintbrush", &"party-popper", &"pencil", &"pipette",
-	&"plus", &"pointer", &"presentation", &"puzzle", &"redo-2", &"replace", &"rotate-cw", &"route", &"save", &"search",
-	&"search-x", &"send", &"server-crash", &"settings", &"share-2", &"shield-alert", &"signpost", &"smile", &"soup",
-	&"sparkles", &"sprout", &"square", &"stamp", &"star", &"star-off", &"ticket", &"timer", &"train-front", &"trash-2",
-	&"triangle-alert", &"trophy", &"undo-2", &"upload", &"user", &"user-plus", &"user-x", &"users", &"volume-2",
-	&"wifi-off", &"x", &"zap",
+	&"app-window", &"armchair", &"arrow-down", &"arrow-up", &"arrow-up-from-line", &"bone", &"bot", &"box",
+	&"calendar", &"check", &"chevron-down", &"chevron-left", &"chevron-right", &"chevron-up", &"chevrons-up",
+	&"circle", &"circle-alert", &"circle-arrow-up", &"circle-check", &"circle-x", &"clipboard-paste", &"coins",
+	&"copy", &"door-open", &"download", &"droplets", &"ellipsis", &"eraser", &"external-link", &"eye", &"eye-off",
+	&"file-text", &"file-warning", &"flag", &"flask-conical", &"flip-horizontal-2", &"footprints", &"gamepad-2",
+	&"gem", &"hammer", &"hand", &"hard-drive", &"history", &"house", &"image", &"info", &"key-round", &"keyboard",
+	&"layers", &"layout-grid", &"leaf", &"lightbulb", &"link", &"loader-circle", &"lock", &"lock-open", &"map-pin",
+	&"message-circle", &"message-square-off", &"minus", &"monitor", &"mouse-pointer-2", &"newspaper", &"paint-bucket",
+	&"paintbrush", &"party-popper", &"pencil", &"pipette", &"plus", &"pointer", &"presentation", &"puzzle", &"redo-2",
+	&"replace", &"rotate-cw", &"route", &"save", &"search", &"search-x", &"send", &"server-crash", &"settings",
+	&"share-2", &"shield-alert", &"signpost", &"smile", &"soup", &"sparkles", &"sprout", &"square", &"stamp", &"star",
+	&"star-off", &"ticket", &"timer", &"train-front", &"trash-2", &"triangle-alert", &"trophy", &"undo-2", &"upload",
+	&"user", &"user-plus", &"user-x", &"users", &"volume-2", &"wifi-off", &"x", &"zap",
 ]
 
 

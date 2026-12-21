@@ -4,8 +4,8 @@
   "description": "Sample space: a voxel art gallery with a mezzanine, linked to the plaza",
   "scene": {
     "url": "scene.glb",
-    "sha256": "cf03e338d87aac343414c17643aed1c105648bfaa82ca2d87cd860a56eda2033",
-    "bytes": 3436784
+    "sha256": "338438674ea485db6f8594f8e8e33fed30608831c62b6e6a2dbb2e6c15400007",
+    "bytes": 3437548
   },
   "thumbnail": "thumbnail.png",
   "logic": "logic.json",

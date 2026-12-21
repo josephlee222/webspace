@@ -18,8 +18,9 @@ Layout (metres, glTF +Y up, the lobby spawn looks towards -Z):
     east:   stairs of 0.25 m steps up to a 3 m terrace with railings
     west:   a 30 degree ramp (walkable) and a 50 degree ramp (too steep)
     south:  lobby spawn, notice board, a crate tagged ws:collide
-    around: benches, planters, market stalls, lamps, flowerbeds, three kinds
-            of trees, grass with flowers, a low wall with four arched gates
+    around: benches (two seats each, facing the fountain), planters, market
+            stalls, lamps, flowerbeds, three kinds of trees, grass with
+            flowers, a low wall with four arched gates
     time:   a timed pastel sky, one day every 30 minutes; street lamps and
             the pavilion's lanterns light up after dusk; the pool turns slowly
     logic:  a button by the fountain (v0.2 M10.16) switches its falling water
@@ -532,6 +533,11 @@ class Plaza(SpaceScene):
             cz = z + (math.copysign(0.125, z) if along_x else 0)
             size = (2 * sx, 1.0, 2 * sz + 0.25) if along_x else (2 * sx + 0.25, 1.0, 2 * sz)
             self.col_box(f"bench_{k}", (cx, 0.5, cz), size)
+            # two seats facing the fountain (0.4.0 M25.4: Sit)
+            yaw = (0.0 if z > 0 else 180.0) if along_x else (90.0 if x > 0 else -90.0)
+            for j, d in enumerate((-0.5, 0.5)):
+                at = (x + d, 0.5, z) if along_x else (x, 0.5, z + d)
+                self.seat(f"bench_{k}_seat_{j}", at, yaw, height=0.5)
 
     def _planters(self):
         g, c = self.g, self.c

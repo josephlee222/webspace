@@ -95,7 +95,7 @@ The steps are `none` 0, `xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 20, `xxl` 24, `p3
 { "row": [ { "button": "Back", "name": "back", "style": "plain" }, { "button": "Bye", "name": "bye", "style": "plain" } ], "pin": "bottom" }
 ```
 
-Icons a pane can use: the app's set in `client/ui/icons` (Lucide names), among them `star`, `trophy`, `timer`, `flag`, `coins`, `leaf`, `sprout`, `droplets`, `users`, `user`, `hand`, `sparkles`, `party-popper`, `check`, `circle-check`, `circle-x`, `info`, `triangle-alert`, `lock`, `house`, `hammer` and (0.4.0) `train-front`, `ticket`, `soup`, `gem`, `zap` and `newspaper`. A space can't bring its own.
+Icons a pane can use: the app's set in `client/ui/icons` (Lucide names), among them `star`, `trophy`, `timer`, `flag`, `coins`, `leaf`, `sprout`, `droplets`, `users`, `user`, `hand`, `sparkles`, `party-popper`, `check`, `circle-check`, `circle-x`, `info`, `triangle-alert`, `lock`, `house`, `hammer` and (0.4.0) `train-front`, `ticket`, `soup`, `gem`, `zap`, `newspaper` and `calendar`. A space can't bring its own.
 
 At most 64 blocks, 1 024 bytes a text field and 4 096 bytes of text in all; the app also cuts the filled-in text at 4 096 bytes. A block the app does not know is skipped (a newer document still shows what an older app can draw), and `wsd validate` lists every problem.
 

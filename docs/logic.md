@@ -59,7 +59,7 @@ Every name (variables, things, timers, states, ...) is letters, digits and `_`, 
 | `zones` | `box` `[[min], [max]]` in metres | The room notices avatars entering and leaving; apps never report zones, so a modified app cannot fake one |
 | `interactables` | `at` `[x, y, z]`, `range` (default 2.5, at most 10), `prompt` (up to 40 characters), `nodes` (what can be tapped) | The room refuses a press from anyone farther than `range` from `at` (plus 0.75 m for network delay) |
 | `panes` | `document` (a `webspace-pane/1` file of the space), `focus` (metres, 0 to 10; 0 = open only on a tap), `visible` (default false), `style` (`"dialogue"`) and `npc` (the NPC who speaks) | 2D surfaces showing a document filled in with logic values ([panes.md](panes.md); dialogues: [npcs.md](npcs.md#dialogue-panes)) |
-| `sounds` | `file` (a file of the space, not in `logic/`), `volume` 0 to 1 | |
+| `sounds` | `file` (a file of the space, not in `logic/`), `volume` 0 to 1, `confetti` (0.4.0) | A `confetti` sound also bursts voxel confetti for whoever hears it (over the canvas they build on, else in front of them): play it for a finished build. Older apps play only the sound |
 | `portals` | `node` (the portal's OMI_link or `ws:link` node; default: the name), `active` (default true) | Rules close and open them with `portal_state`; `wsd validate` checks the node is a portal of the scene. Apps from v0.3 dim a closed portal and stop it taking anyone through; older apps keep it open |
 | `npcs` | `name`, `avatar` or `model`, `at`, `yaw`, `speed`, `visible`, `prompt`, `range`, `notice`, `look_at_players` | Characters rules walk and voice ([npcs.md](npcs.md)); at most 32 |
 | `nav` | A graph `{points, links}`, or a file in `logic/` with one | Where NPCs walk ([npcs.md](npcs.md#nav)); at most 1,024 points |
@@ -242,6 +242,7 @@ Functions:
 | `now()` | Seconds since 1970 on the server's clock (store it to compare later) |
 | `today()` | The day number in the rules' `time_zone` (default UTC): it goes up by one at midnight there |
 | `time_text(seconds)` | A short duration: `45 s`, `3 min 20 s`, `2 h 5 min`, `1 d 4 h` |
+| `date_text(seconds)` | The calendar day of a `now()` value in the rules' `time_zone`, such as `21 Dec` (0.4.0) |
 | `keys(map)`, `values(map)` | A map's keys, or its values, in key order |
 | `has(map, key)`, `has(list, i)` | true or false |
 | `get(map, key, default)`, `get(list, i, default)` | The item, or the default (`null` without one) |

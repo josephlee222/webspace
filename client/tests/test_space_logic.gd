@@ -81,6 +81,20 @@ func test_effects_become_notices() -> void:
 	assert_eq(logic.events.size(), 3, "the debug page's event list")
 
 
+func test_a_confetti_sound_asks_for_confetti() -> void:
+	var logic := SpaceLogic.new()
+	add_child_autofree(logic)
+	logic.use(LogicDef.parse(JSON.stringify({"format": "webspace-logic/1", "sounds": {
+		"done": {"file": "sounds/done.wav", "confetti": true}, "click": {"file": "sounds/click.wav"}}})))
+	assert_true(logic.def.sounds.done.confetti)
+	assert_false(logic.def.sounds.click.confetti)
+	watch_signals(logic)
+	logic.handle({"type": "logic_effect", "kind": "sound", "name": "click"})
+	assert_signal_not_emitted(logic, "confetti_requested")
+	logic.handle({"type": "logic_effect", "kind": "sound", "name": "done"})
+	assert_signal_emitted(logic, "confetti_requested")
+
+
 func test_a_space_cannot_flood_notices() -> void:
 	for i in 6:
 		Snackbar.from_source("Plaza", "Message %d" % i)

@@ -387,7 +387,7 @@ func _sound(e: Dictionary) -> Variant:
 	var volume := 1.0
 	if e.get("volume") is float or e.get("volume") is int:
 		volume = clampf(float(e.volume), 0.0, 1.0)
-	return {file = file, volume = volume}
+	return {file = file, volume = volume, confetti = e.get("confetti") == true}
 
 
 func _nodes(v: Variant) -> PackedStringArray:

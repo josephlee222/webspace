@@ -567,6 +567,39 @@ class EdgeWallsTest(unittest.TestCase):
         check(doc)
 
 
+    def test_seats_round_trip_as_omi_seat(self):
+        scene, manifest = small_scene()
+        scene.seat("bench_a", (1.0, 0.5, 2.0), 90.0, height=0.5)
+        scene.seat("stool", (-1.0, 0.45, 0.0))
+        with self.assertRaisesRegex(ValueError, "height"):
+            scene.seat("bad", (0, 0, 0), height=3.0)
+        gltf = glb_parts(scene.to_glb("x"))[0]
+        self.assertIn("OMI_seat", gltf["extensionsUsed"])
+        nodes = {n["name"]: n for n in gltf["nodes"]}
+        self.assertEqual(nodes["bench_a"]["extensions"]["OMI_seat"],
+                         {"back": [0.0, 0.0, 0.2], "foot": [0.0, -0.5, -0.3], "knee": [0.0, 0.0, -0.2]})
+        self.assertIn("rotation", nodes["bench_a"])
+        self.assertNotIn("rotation", nodes["stool"], "yaw 0 writes no rotation")
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "small"
+            export_scene(scene, manifest, folder)
+            doc = load(folder)
+            self.assertEqual(doc["seats"], [{"name": "bench_a", "position": [1, 0.5, 2], "yaw": 90, "height": 0.5},
+                                            {"name": "stool", "position": [-1, 0.45, 0]}])
+            again = VoxSpaceScene(folder, doc)
+            again.build()
+            self.assertEqual([(st["name"], list(st["t"]), st["yaw"], st["height"]) for st in again.seats],
+                             [("bench_a", [1, 0.5, 2], 90, 0.5), ("stool", [-1, 0.45, 0], 0.0, 0.45)])
+        doc = FormatTest().minimal()
+        doc["seats"] = [{"name": "s", "position": [0, 0.5, 0], "height": 5}]
+        with self.assertRaisesRegex(VoxSpaceError, r"seats\[0\]\.height"):
+            check(doc)
+        doc["seats"] = [{"name": "s", "position": [0, 0.5, 0]}]
+        doc["version"] = 8
+        with self.assertRaisesRegex(VoxSpaceError, "seats needs"):
+            check(doc)
+
+
 class BuildTest(unittest.TestCase):
     def test_export_then_build_writes_the_same_scene(self):
         scene, manifest = small_scene()

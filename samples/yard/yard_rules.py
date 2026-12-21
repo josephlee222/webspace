@@ -25,6 +25,16 @@ rates it 1 to 5 stars, not their own. Ratings, the vote order's builders
 and their names stay on the server until the results; the winner's build
 goes to the Hall (hall1 is the newest).
 
+Theme of the day (0.4.0 M25-A; canvases contest1..contest8, set
+contest_signs, board `today`): each day (rules' time_zone) has a theme
+from themes.json. A visitor enters their saved free build: a copy goes to
+slot 'entry:' + key and the plinths show the newest entries. Anyone rates
+an entry 1 to 5 stars at its plinth's sign, once per entry (not their
+own). At midnight (checked every minute, and when a room opens) the entry
+with the best average of at least day_min_ratings ratings goes to the
+Hall, and the day starts afresh. Entering again replaces an entry; Take my
+entry back removes it.
+
 State (all checks run in the room, never in the app):
 
     claim, claim_names  bench (text) -> builder's player.id (-1 while held)
@@ -41,6 +51,14 @@ State (all checks run in the room, never in the app):
     avg, places         ring bench -> average stars (-1: none), place
     results             the standings, public once the results show
     hall_labels         the Hall's labels, newest first (saved)
+    day, day_theme, day_date
+                        the contest's day number, theme and date (saved)
+    entries             entrants' keys, newest first (saved)
+    entry_names, entry_sum, entry_n, entry_ver
+                        key -> name, sum and count of ratings, and how many
+                        times they entered today (a new entry is rated
+                        afresh) (saved)
+    rated               key + ':' + version + ':' + voter key -> stars (saved)
 
 Players: stars, wins, match, on_bp (HUD); bench (held, -1 none), at_bench
 (last pressed), mode ('', 'blueprint', 'free'), bp, started (when the
@@ -60,6 +78,8 @@ THEMES = json.loads((HERE / "logic" / "themes.json").read_text(encoding="utf-8")
 BENCHES = 6
 RING = 8
 HALL = 8
+CONTEST = 8  # contest plinths: the newest entries of the theme of the day
+DAY_ENTRIES = YARD["day_entries"]
 # The Hall opens with three of Rivet's own builds (blueprint ids), newest first,
 # so a new yard has something on its plinths; build-off winners push them out.
 HALL_SEED = ("castle", "lighthouse", "robot")
@@ -110,6 +130,32 @@ def sign_models(pal, c: dict) -> dict:
 
 def sign_prompts() -> dict[str, str]:
     return {"free": "Claim", "taken": "Bench", "held": "Bench"}
+
+
+# --- theme of the day: the contest plinths' signs ---------------------------------------
+
+def contest_sign_models(pal, c: dict) -> dict:
+    """A small easel by each contest plinth: blank cream with a timber rim
+    when the plinth is empty, gold-rimmed with a star when it shows an
+    entry to rate."""
+    from voxel import VoxelGrid
+    v = 0.125
+    out = {}
+    for name, rim in {"empty": c["timber_d"], "entry": c["gold"]}.items():
+        g = VoxelGrid((-0.375, 0.0, -0.125), (0.375, 1.25, 0.125), v, pal)
+        for x in (-0.25, 0.25 - v):
+            g.box((x, 0, -v / 2), (x + v, 1.0, v / 2), c["post"])
+        g.box((-0.375, 0.625, -v), (0.375, 1.25, v), rim)
+        g.box((-0.25, 0.75, -v), (0.25, 1.125, v), c["sign"])
+        if name == "entry":  # a little star
+            g.box((-0.125, 0.875, -v), (0.125, 1.0, v), c["gold"])
+            g.box((-v / 2, 0.75, -v), (v / 2, 1.125, v), c["gold"])
+        out[name] = g
+    return out
+
+
+def contest_sign_prompts() -> dict[str, str]:
+    return {"entry": "Rate"}  # an empty plinth's sign has nothing to press
 
 
 # --- benches ----------------------------------------------------------------------
@@ -220,7 +266,7 @@ def _finish() -> list:
         {"set_player": "last_time", "to": f"round({took})"},
         *_stop_blueprint(),
         {"set_player": "mode", "to": "''"},
-        {"sound": "chime", "to": "player.id"},
+        {"sound": "done", "to": "player.id"},
         {"hide_pane": "bench", "to": "player.id"},
         {"show_pane": "finished", "to": "player.id", "data": {
             "title": f"{BP}.name",
@@ -479,9 +525,8 @@ def buildoff_procs() -> dict:
         "hall": {"do": [
             *[{"canvas_copy": f"hall{i + 1}", "from": f"hall{i}"} for i in range(HALL - 1, 0, -1)],
             {"canvas_copy": "hall1", "from": "ring{{winner + 1}}"},
-            {"set": "hall_labels", "to": "[theme + ', by ' + get(builder_names, text(winner), '?')] + hall_labels"},
-            {"if": f"len(hall_labels) > {HALL}", "then": [{"remove": "hall_labels", "key": HALL}]},
-            {"call": "hall_labels"}]},
+            {"call": "hall_add", "args": {
+                "text": "theme + ', by ' + get(builder_names, text(winner), '?') + ', ' + date_text(now())"}}]},
         "hall_labels": {"do": [{"canvas_label": f"hall{i + 1}", "text": f"{{{{get(hall_labels, {i}, '')}}}}"}
                                for i in range(HALL)]},
     }
@@ -491,7 +536,8 @@ def machine() -> dict:
     return {"initial": "idle", "states": {
         "idle": {"on_enter": [
             {"call": "phase_flags", "args": {"name": "'idle'"}},
-            {"each_player": [{"set_player": "my_ring", "to": -1}, {"set_player": "in_round", "to": False}]},
+            {"each_player": [{"set_player": "my_ring", "to": -1}, {"set_player": "in_round", "to": False},
+                             {"set_player": "can_keep", "to": False}]},
             {"call": "glow", "args": {"at": -1}},
             {"call": "ring_reset"}]},
         "lobby": {"on_enter": [
@@ -531,11 +577,13 @@ def machine() -> dict:
             *[{"call": "place_row", "args": {"place": p}} for p in range(1, RING + 1)],
             {"if": "winner >= 0 and get(vote_n, text(winner), 0) > 0", "then": [
                 {"add_player": "wins", "by": 1, "who": "get(builder_ids, text(winner), -1)"},
+                {"sound": "done", "to": "get(builder_ids, text(winner), -1)"},
                 {"call": "hall"},
                 {"toast": "Build-off over! {{get(builder_names, text(winner), '?')}} wins with "
                           "{{round(get(avg, text(winner), 0) * 10) / 10}} stars"}],
              "else": [{"toast": "Build-off over! No votes this time, so no winner"}]},
-            {"each_player": [{"add_player": "played", "by": 1}], "if": "player.my_ring >= 0"},
+            {"each_player": [{"add_player": "played", "by": 1}, {"set_player": "can_keep", "to": True}],
+             "if": "player.my_ring >= 0"},
             {"add": "rounds"},
             {"start_timer": "results", "seconds": "data.yard.results_seconds"}]},
     }}
@@ -589,6 +637,12 @@ def buildoff_rules() -> list:
              {"set_player": "vote_mine", "to": "number(event.value, 0)"},
              _show_vote()]},
         {"when": "pane.button", "pane": "vote", "button": "close", "do": [{"hide_pane": "vote", "to": "player.id"}]},
+        # After the results, a builder can keep their round's build as their
+        # free build (it replaces the one they had).
+        {"when": "pane.button", "pane": "buildoff", "button": "keep", "if": "player.can_keep and player.my_ring >= 0",
+         "do": [{"canvas_store": "ring{{player.my_ring + 1}}", "slot": FREE_SLOT, "player": True},
+                {"set_player": "can_keep", "to": False},
+                toast("Kept! It's your free build now: open it on any bench")]},
         {"when": "timer.done", "timer": "results", "if": "p_results",
          "do": [{"set": "entrants", "to": {}}, {"goto": "idle", "machine": "off"}]},
         {"when": "zone.enter", "zone": "arena", "do": [
@@ -597,6 +651,139 @@ def buildoff_rules() -> list:
                                         "to": "get(voted, text(voting_build) + ':' + player.key, 0)"},
                                        _show_vote()]}]},
         {"when": "zone.exit", "zone": "arena", "do": [{"set_player": "in_arena", "to": False}]},
+    ]
+
+
+# --- theme of the day -------------------------------------------------------------------
+
+ENTRY_SLOT = "'entry:' + player.key"
+DAY_THEME = "data.themes.themes[today() % len(data.themes.themes)]"
+RATE_KEY = "player.rate_key + ':' + text(get(entry_ver, player.rate_key, 0)) + ':' + player.key"
+ENTERED = "has(entry_names, player.key)"
+
+
+def _without(key: str) -> list:
+    """Takes `key` (an expression) out of `entries` (procs have no loops:
+    one call per place)."""
+    return [{"set": "day_key", "to": key}, {"set": "day_keep", "to": []},
+            *[{"call": "keep_if", "args": {"i": i}} for i in range(DAY_ENTRIES)],
+            {"set": "entries", "to": "day_keep"}]
+
+
+def day_procs() -> dict:
+    """Procs hold at most 32 actions, so the per-place steps are small procs
+    called once per place (arg.i)."""
+    k = "get(entries, arg.i, '')"
+    n = f"get(entry_n, {k}, 0)"
+    avg = f"get(entry_sum, {k}, 0) / max(1, {n})"
+    c = "contest{{arg.i + 1}}"
+    name = "{{get(entry_names, entries[arg.i], '?')}}"
+    return {
+        "keep_if": {"args": ["i"], "do": [{"if": "get(entries, arg.i, day_key) != day_key", "then": [
+            {"push": "day_keep", "value": "entries[arg.i]"}]}]},
+        "best_if": {"args": ["i"], "do": [
+            {"if": f"{k} != '' and {n} >= data.yard.day_min_ratings and {avg} > day_best", "then": [
+                {"set": "day_best", "to": avg}, {"set": "day_winner", "to": k}]}]},
+        "drop_if": {"args": ["i"], "do": [
+            {"if": "arg.i < len(entries)", "then": [{"canvas_drop": "'entry:' + entries[arg.i]"}]}]},
+        "contest_put": {"args": ["i"], "do": [
+            {"canvas_clear": c},
+            {"if": "arg.i < len(entries)", "then": [{"canvas_load": c, "slot": "'entry:' + entries[arg.i]"}]}]},
+        "contest_label": {"args": ["i"], "do": [{"if": "arg.i < len(entries)", "then": [
+            {"canvas_label": c, "text": f"{name}'s entry"},
+            {"set_item": "contest_signs", "index": "arg.i", "model": "'entry'",
+             "label": f"{name} · {{{{get(entry_n, entries[arg.i], 0)}}}} rated"}],
+            "else": [{"canvas_label": c, "text": ""},
+                     {"set_item": "contest_signs", "index": "arg.i", "model": "'empty'", "label": "Free plinth"}]}]},
+        # Puts the newest entries on the plinths (only when the list
+        # changes: a load sends the whole build to everyone).
+        "contest_show": {"do": [*[{"call": "contest_put", "args": {"i": i}} for i in range(CONTEST)],
+                                {"call": "contest_labels"}]},
+        # The plinths' labels and the board's count (after a rating too).
+        "contest_labels": {"do": [*[{"call": "contest_label", "args": {"i": i}} for i in range(CONTEST)],
+                                  {"set": "day_count", "to": "len(entries)"}]},
+        "day_pick": {"do": [{"set": "day_best", "to": 0}, {"set": "day_winner", "to": "''"},
+                            *[{"call": "best_if", "args": {"i": i}} for i in range(DAY_ENTRIES)]]},
+        "day_hall": {"do": [{"if": "day_winner != ''", "then": [
+            *[{"canvas_copy": f"hall{i + 1}", "from": f"hall{i}"} for i in range(HALL - 1, 0, -1)],
+            {"canvas_clear": "hall1"},
+            {"canvas_load": "hall1", "slot": "'entry:' + day_winner"},
+            {"call": "hall_add", "args": {
+                "text": "day_theme + ', by ' + get(entry_names, day_winner, '?') + ', ' + day_date"}},
+            {"set": "day_last", "to": "get(entry_names, day_winner, '?') + ' won ' + day_theme"},
+            {"chat": "{{day_last}} yesterday: their build is in the Hall of builds"}],
+            "else": [{"set": "day_last", "to": "''"}]}]},
+        "day_reset": {"do": [
+            *[{"call": "drop_if", "args": {"i": i}} for i in range(DAY_ENTRIES)],
+            {"set": "entries", "to": []}, {"set": "entry_names", "to": {}}, {"set": "entry_sum", "to": {}},
+            {"set": "entry_n", "to": {}}, {"set": "entry_ver", "to": {}}, {"set": "rated", "to": {}},
+            {"set": "day", "to": "today()"},
+            {"set": "day_theme", "to": DAY_THEME},
+            {"set": "day_date", "to": "date_text(now())"},
+            {"each_player": [{"set_player": "entered", "to": False}]}]},
+        # A new day: yesterday's best entry to the Hall, then a fresh start.
+        "day_check": {"do": [
+            {"if": "day != today()", "then": [{"call": "day_pick"}, {"call": "day_hall"}, {"call": "day_reset"},
+                                              {"call": "contest_show"}]},
+            {"start_timer": "day", "seconds": "data.yard.day_check_seconds"}]},
+        "show_rate": {"player": True, "do": [{"show_pane": "rate", "to": "player.id", "data": {
+            "name": "get(entry_names, player.rate_key, '?')", "theme": "day_theme",
+            "own": "player.rate_key == player.key", "rate": "player.rate_key != player.key",
+            "mine": f"get(rated, {RATE_KEY}, 0)"}}]},
+        "take_back": {"player": True, "do": [
+            *_without("player.key"),
+            {"canvas_drop": ENTRY_SLOT},
+            {"remove": "entry_names", "key": "player.key"}, {"remove": "entry_sum", "key": "player.key"},
+            {"remove": "entry_n", "key": "player.key"},
+            {"set_player": "entered", "to": False}]},
+        # Adds a label to the Hall's (newest first), as the copy to hall1 did.
+        "hall_add": {"args": ["text"], "do": [
+            {"set": "hall_labels", "to": "[arg.text] + hall_labels"},
+            {"if": f"len(hall_labels) > {HALL}", "then": [{"remove": "hall_labels", "key": HALL}]},
+            {"call": "hall_labels"}]},
+    }
+
+
+def day_rules() -> list:
+    return [
+        {"when": "timer.done", "timer": "day", "do": [{"call": "day_check"}]},
+        {"when": "player.join", "do": [{"set_player": "entered", "to": ENTERED}]},
+        {"when": "pane.button", "pane": "today", "button": "enter", "do": [
+            {"call": "day_check"},
+            _store_free(),  # the latest of a free build still on the bench
+            {"if": f"canvas_slot({FREE_SLOT}) == null",
+             "then": [toast("Make a free build on a bench first: it's what you enter")],
+             "else": [{"if": f"not ({ENTERED}) and len(entries) >= {DAY_ENTRIES}",
+                       "then": [toast("Today's contest is full: try again tomorrow")],
+                       "else": [
+                           {"if": ENTERED, "then": [{"call": "take_back"}]},
+                           {"canvas_clear": "contest1"},
+                           {"canvas_load": "contest1", "slot": FREE_SLOT},
+                           {"canvas_store": "contest1", "slot": ENTRY_SLOT, "player": True},
+                           {"set": "entries", "to": "[player.key] + entries"},
+                           {"put": "entry_names", "key": "player.key", "value": "player.name"},
+                           {"add": "entry_ver", "key": "player.key"},
+                           {"set_player": "entered", "to": True},
+                           {"call": "contest_show"},
+                           {"sound": "chime", "to": "player.id"},
+                           toast("Your free build is on the first contest plinth. Ratings are open until "
+                                 "midnight!")]}]}]},
+        {"when": "pane.button", "pane": "today", "button": "back", "if": ENTERED, "do": [
+            {"call": "take_back"}, {"call": "contest_show"},
+            toast("Your entry is back with you: enter again any time today")]},
+        {"when": "interact", "target": "contest_signs", "if": "event.index < len(entries)", "do": [
+            {"set_player": "rate_key", "to": "entries[event.index]"}, {"call": "show_rate"}]},
+        {"when": "pane.button", "pane": "rate", "button": "stars",
+         "if": "has(entry_names, player.rate_key) and player.rate_key != player.key "
+               "and number(event.value, 0) >= 1 and number(event.value, 0) <= 5",
+         "do": [
+             {"set": "day_key", "to": RATE_KEY},
+             {"if": "not has(rated, day_key)", "then": [{"add": "entry_n", "key": "player.rate_key"}]},
+             {"add": "entry_sum", "key": "player.rate_key", "by": "number(event.value, 0) - get(rated, day_key, 0)"},
+             {"put": "rated", "key": "day_key", "value": "number(event.value, 0)"},
+             {"call": "contest_labels"},
+             {"call": "show_rate"}]},
+        {"when": "pane.button", "pane": "rate", "button": "close", "do": [{"hide_pane": "rate", "to": "player.id"}]},
     ]
 
 
@@ -654,6 +841,8 @@ def room_rules() -> list:
     return [
         {"when": "room.start", "do": [
             {"call": "hall_labels"},
+            {"call": "day_check"},
+            {"call": "contest_show"},
             {"set_pane": "top", "data": _top_data()}]},
         {"when": "var.changed", "var": "wins", "if": "not timer.running('board')",
          "do": [{"start_timer": "board", "seconds": BOARD_SECONDS}]},
@@ -681,6 +870,7 @@ def procs(signs: list[list[float]], order: list[str]) -> dict:
             {"stop_timer": "lobby"}, {"toast": "The build-off needs another builder: it waits on the board"},
             {"goto": "idle", "machine": "off"}]}]},
         **buildoff_procs(),
+        **day_procs(),
         **rivet_procs(signs),
     }
 
@@ -691,26 +881,34 @@ def rules(signs: list[list[float]], order: list[str]) -> dict:
         "time_zone": "Asia/Singapore",
         "data": {"yard": "yard.json", "bp": "blueprints.json", "themes": "themes.json"},
         "vars": {"entrants": {}, "theme": "", "round_n": 0, "vote_now": 0, "results": [], "rounds": 0,
+                 "day_theme": "", "day_count": 0, "day_last": "",
                  **{f"p_{p}": p == "idle" for p in PHASES}},
         "private": {"claim": {}, "claim_names": {}, "away": {}, "held_key": {}, "releasing": -1,
                     "builder_ids": {}, "builder_keys": {}, "builder_names": {}, "assign_n": 0,
                     "vote_order": [], "vote_at": 0, "voting_build": -1, "vote_sum": {}, "vote_n": {}, "voted": {},
                     "vote_key": "", "avg": {}, "places": {}, "winner": -1, "theme_deck": [],
                     "hall_labels": [f"{_bp_name(b)}, by Rivet" for b in HALL_SEED],
-                    "led": False, "lead_bench": 0},
-        "player_vars": {"stars": 0, "wins": 0, "match": "", "on_bp": False},
+                    "led": False, "lead_bench": 0,
+                    "day": 0, "day_date": "", "entries": [], "entry_names": {}, "entry_sum": {}, "entry_n": {},
+                    "entry_ver": {}, "rated": {}, "day_key": "", "day_keep": [], "day_best": 0,
+                    "day_winner": ""},
+        "player_vars": {"stars": 0, "wins": 0, "match": "", "on_bp": False, "entered": False, "can_keep": False},
         "private_player_vars": {"bench": -1, "at_bench": -1, "mode": "", "bp": "", "started": 0, "match_n": 0,
                                 "was_n": 0,
                                 "my_stars": {}, "best": {}, "played": 0, "saved_at": 0, "got": 0,
                                 "new_best": False, "last_time": 0, "my_ring": -1, "in_round": False,
-                                "in_arena": False, "vote_mine": 0, "rivet_view": "menu", "met_rivet": False},
+                                "in_arena": False, "vote_mine": 0, "rivet_view": "menu", "met_rivet": False,
+                                "rate_key": ""},
         "keep_players_seconds": YARD["keep_bench_seconds"],
-        "timers": ["release", "lobby", "building", "vote", "results", "board", "rivet_home"],
+        "timers": ["release", "lobby", "building", "vote", "results", "board", "rivet_home", "day"],
         "saved": ["stars", "wins", "played", "my_stars", "best", "met_rivet", "theme_deck", "hall_labels",
-                  "rounds", *[f"hall{i + 1}" for i in range(HALL)]],
+                  "rounds", *[f"hall{i + 1}" for i in range(HALL)],
+                  "day", "day_theme", "day_date", "day_last", "entries", "entry_names", "entry_sum", "entry_n",
+                  "entry_ver", "rated"],
         "procs": procs(signs, order),
         "machines": {"off": machine()},
-        "rules": (bench_rules() + blueprint_rules(order) + buildoff_rules() + rivet_rules() + room_rules()),
+        "rules": (bench_rules() + blueprint_rules(order) + buildoff_rules() + day_rules() + rivet_rules()
+                  + room_rules()),
     }
 
 
@@ -870,7 +1068,45 @@ def buildoff_pane() -> dict:
                 {"each": "vars.results", "as": "r", "blocks": [
                     {"row": [{"text": "{{r.place}}. {{r.name}}", "width": 0.7},
                              {"badge": "{{r.stars}}", "style": "plain", "align": "end"}], "valign": "center"}]},
+                {"button": "Keep my build", "name": "keep", "style": "plain", "if": "me.can_keep"},
             ], "gap": "sm", "if": "vars.p_results"},
+        ],
+    }
+
+
+def today_pane() -> dict:
+    return {
+        "format": "webspace-pane/1",
+        "size": [2.4, 1.5],
+        "title": "Theme of the day",
+        "gap": "sm",
+        "blocks": [
+            {"row": [{"icon": "calendar", "size": 28}, {"heading": "Theme of the day"}], "valign": "center",
+             "gap": "sm"},
+            {"text": "Today: **{{vars.day_theme}}**. Enter your free build, then rate the others at their "
+                     "plinths. The best by midnight goes to the Hall."},
+            {"row": [{"badge": "{{vars.day_count}} entered", "style": "plain"},
+                     {"badge": "Yesterday: {{vars.day_last}}", "style": "plain", "if": "vars.day_last"}], "gap": "sm"},
+            {"row": [{"button": "Enter my free build", "name": "enter", "if": "!me.entered"},
+                     {"button": "Enter it again", "name": "enter", "style": "plain", "if": "me.entered"},
+                     {"button": "Take my entry back", "name": "back", "style": "plain", "if": "me.entered"}],
+             "gap": "sm"},
+        ],
+    }
+
+
+def rate_pane() -> dict:
+    return {
+        "format": "webspace-pane/1",
+        "title": "{{data.name}}'s entry",
+        "gap": "md",
+        "blocks": [
+            {"text": "Today's theme is **{{data.theme}}**. How well does this build fit it?"},
+            {"rating": "stars", "of": 5, "selected": "data.mine", "align": "center", "if": "data.rate"},
+            {"text": "This one is yours: everyone else can rate it until midnight.", "align": "center",
+             "if": "data.own"},
+            {"text": "You can change your stars until midnight. They stay secret."},
+            {"button": "Close", "name": "close", "style": "plain", "align": "fill", "pin": "bottom"},
         ],
     }
 
@@ -937,6 +1173,8 @@ def pane_entries() -> dict:
         "finished": {"document": "panes/finished.json"},
         "vote": {"document": "panes/vote.json"},
         "rivet_chat": {"document": "panes/rivet.json", "style": "dialogue", "npc": "rivet"},
+        "today": {"document": "panes/today.json", "visible": True},
+        "rate": {"document": "panes/rate.json"},
     }
 
 
@@ -958,4 +1196,5 @@ def files(signs: list[list[float]]) -> dict[str, bytes]:
     return {"logic/rules.json": js(rules(signs, order)), "panes/bench.json": js(bench_pane()),
             "panes/blueprints.json": js(picker_pane(entries)), "panes/finished.json": js(finished_pane()),
             "panes/vote.json": js(vote_pane()), "panes/buildoff.json": js(buildoff_pane()),
-            "panes/top.json": js(top_pane()), "panes/rivet.json": js(rivet_pane())}
+            "panes/top.json": js(top_pane()), "panes/rivet.json": js(rivet_pane()),
+            "panes/today.json": js(today_pane()), "panes/rate.json": js(rate_pane())}

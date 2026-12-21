@@ -5,6 +5,8 @@ extends GutTest
 ## back; the BuildModel places, erases, picks, mirrors and paints lines on
 ## a real canvas and sends them to the room; the BuildScreen takes the
 ## phone and desktop shapes; Settings > Controls has a Building group.
+## 0.4.0 M25.3-M25.4: Keep a copy saves a .vox (read back as the same
+## blocks) and adds a cut-down stamp; sends click; confetti finds a spot.
 
 const LOGIC := {
 	"format": "webspace-logic/1",
@@ -221,6 +223,88 @@ func test_leaving_and_losing_the_canvas() -> void:
 	assert_false(m.input.suspended)
 	assert_eq(m.rig.mode, CameraRig.Mode.FOLLOW)
 	assert_false(m.open("nope"), "no canvas, no build view")
+
+
+func test_keep_a_copy_saves_a_vox_and_adds_a_stamp() -> void:
+	var s := await _building()
+	if s.is_empty():
+		return
+	var m: BuildModel = s.model
+	var v: CanvasView = s.canvases.views.bench
+	watch_signals(m)
+	m.add_to_stamps()
+	assert_signal_emitted_with_parameters(m, "note", ["Place some blocks first"])
+	var cells := PackedByteArray()
+	cells.resize(8 * 6 * 8)
+	cells[_index(2, 0, 3)] = 1
+	cells[_index(4, 2, 5)] = 3
+	s.logic.handle({type = "logic", canvases = {bench = {rev = 2, size = Vector3i(8, 6, 8), cells = cells, can_build = true}}})
+	var got := {}  # filled in by the saver (a lambda can't assign a local)
+	m.saver = func(name: String, bytes: PackedByteArray) -> Dictionary:
+		got.name = name
+		got.bytes = bytes
+		return {ok = true, cancelled = false, path = "/tmp/" + name}
+	await m.save_vox()
+	assert_eq(got.get("name"), "build.vox", "named after the canvas's title")
+	var back := WebspaceCanvas.read_blueprint(got.get("bytes", PackedByteArray()))
+	assert_true(back.ok, String(back.get("error", "")))
+	assert_eq(back.size, Vector3i(3, 3, 3), "the file holds the blocks' box")
+	assert_signal_emitted_with_parameters(m, "note", ["Saved build.vox"])
+	var was_dir := CreatorStamps.user_dir
+	CreatorStamps.user_dir = "user://test-build-keep"
+	m.stamps = CreatorStamps.new()
+	m.add_to_stamps()
+	var mine := m.stamps.find(CreatorStamps.MINE)
+	assert_eq(mine.size(), 1)
+	if mine.size() == 1:
+		var st := m.stamps.stamp(mine[0].name)
+		assert_eq(st.size, Vector3i(3, 3, 3), "cut to the blocks")
+		assert_eq(st.voxel, 0.25)
+		assert_eq(st.cells[0], 1, "the low corner block")
+		assert_eq(st.cells[st.cells.size() - 1], 3, "the high corner block")
+		assert_eq(st.palette[2], v.def.palette[2])
+		m.stamps.remove_saved(mine[0].name)
+	CreatorStamps.user_dir = was_dir
+
+
+func test_keep_names_and_crops() -> void:
+	assert_eq(BuildKeep.file_name("Bench 3"), "bench-3.vox")
+	assert_eq(BuildKeep.file_name("  Ada's -- Castle! "), "adas-castle.vox")
+	assert_eq(BuildKeep.file_name("城"), "build.vox", "no letters a file system takes everywhere")
+	var cells := PackedByteArray()
+	cells.resize(4 * 4 * 4)
+	assert_eq(BuildKeep.crop(cells, Vector3i(4, 4, 4)).size, Vector3i.ZERO, "empty")
+	cells[1 + 4 * (2 + 4 * 3)] = 9
+	var cut := BuildKeep.crop(cells, Vector3i(4, 4, 4))
+	assert_eq(cut.size, Vector3i.ONE)
+	assert_eq(cut.cells, PackedByteArray([9]))
+
+
+func test_sends_click_and_confetti_finds_the_canvas() -> void:
+	var s := await _building()
+	if s.is_empty():
+		return
+	var m: BuildModel = s.model
+	watch_signals(m)
+	m.tap(_screen_of(s, Vector3(3.06, 0.0, -1.94)))
+	assert_signal_emitted_with_parameters(m, "sent", [false])
+	m.undo()
+	assert_signal_emitted_with_parameters(m, "sent", [true])  # taking a block off
+	var sounds := BuildSounds.new()
+	add_child_autofree(sounds)
+	assert_gt(BuildSounds.stream(BuildSounds.Kind.PLACE).data.size(), 1000)
+	assert_true(sounds.play(BuildSounds.Kind.PLACE))
+	assert_false(sounds.play(BuildSounds.Kind.ERASE), "not twice within MIN_GAP_S")
+	var canvases: SpaceCanvases = s.canvases
+	var spot := canvases.burst_spot("bench", Vector3(50, 0, 50), 8.0)
+	assert_almost_eq((spot.at as Vector3).y, 6 * 0.25 + 0.25, 0.001, "a block over the canvas's top")
+	assert_eq((spot.colours as PackedColorArray).size(), 3)
+	assert_eq(canvases.burst_spot("", Vector3(3, 0, -2), 8.0).voxel, 0.25, "the visitor's canvas nearby")
+	assert_true(canvases.burst_spot("", Vector3(50, 0, 50), 8.0).is_empty(), "none near")
+	var c := VoxelConfetti.burst(s.logic.canvases.root, spot.at, spot.colours, spot.voxel)
+	assert_true(c.emitting)
+	assert_eq(c.amount, VoxelConfetti.AMOUNT)
+	assert_true(c.one_shot)
 
 
 # --- screen ---

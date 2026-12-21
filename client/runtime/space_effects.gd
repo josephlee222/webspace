@@ -1,8 +1,8 @@
 class_name SpaceEffects
 extends Node
-## The open space's water, lamps, logic, panes and portal looks (v0.2 M8-B,
-## M10-C, M11-A, v0.3 M16): owns SpaceWater, SpaceLights, SpaceLogic,
-## SpacePanes and SpacePortals and
+## The open space's water, lamps, logic, panes, portal looks and seats
+## (v0.2 M8-B, M10-C, M11-A, v0.3 M16, 0.4.0 M25.4): owns SpaceWater,
+## SpaceLights, SpaceLogic, SpacePanes, SpacePortals and SpaceSeats and
 ## keeps them in step with the space's scene and streamed chunks, the
 ## quality tier, the sky's darkness and the room.
 
@@ -11,6 +11,7 @@ var lights: SpaceLights
 var logic: SpaceLogic
 var panes: SpacePanes
 var portals: SpacePortals
+var seats: SpaceSeats
 
 
 func attach(runtime: SpaceRuntime, avatar: AvatarController, look: SpaceEnvironment, quality: QualityManager,
@@ -32,6 +33,10 @@ func attach(runtime: SpaceRuntime, avatar: AvatarController, look: SpaceEnvironm
 	runtime.loaded.connect(_on_loaded)
 	if runtime.chunks:
 		runtime.chunks.chunk_loaded.connect(_on_chunk)
+	seats = SpaceSeats.new()
+	seats.name = "Seats"
+	add_child(seats)
+	runtime.closed.connect(seats.clear)
 	runtime.closed.connect(water.clear)
 	runtime.closed.connect(lights.clear)
 	logic = SpaceLogic.new()
@@ -58,6 +63,7 @@ static func _set_springs(tier: QualityManager.Tier) -> void:
 func add(root: Node3D) -> void:
 	water.add(root)
 	lights.add(root)
+	seats.add(root)
 
 
 func _on_loaded(_url: String, _m: Dictionary, root: Node3D, _at: Transform3D, _info: SpaceInfo) -> void:

@@ -84,6 +84,7 @@ const STATES := {
 	"space-yard-bench": [&"space_yard_bench", PHONE_SPACE, true],
 	"space-yard-finished": [&"space_yard_finished", PHONE_SPACE, true],
 	"space-yard-vote": [&"space_yard_vote", PHONE_SPACE, true],
+	"space-yard-rate": [&"space_yard_rate", PHONE_SPACE, true],
 	"start-create-empty": [&"start_create_empty", PHONE, false],
 	"start-create": [&"start_create", PHONE, true],
 	"start-new-space": [&"start_new_space", PHONE, true],

@@ -109,23 +109,33 @@ func stamp(name: String) -> Dictionary:
 ## Saves cubes copied from `layer` of `world` (a WebspaceVoxelWorld.copy)
 ## as a stamp called `title`: its name, or "" when it couldn't.
 func save(title: String, copied: Dictionary, world: WebspaceVoxelWorld, layer: int, layer_entry: Dictionary) -> String:
-	var size: Vector3i = copied.get("size", Vector3i.ZERO)
-	if size.x <= 0 or maxi(size.x, maxi(size.y, size.z)) > SAVE_MAX_SIDE:
-		return ""
-	var name := _file_name(title)
 	var kinds := {}
-	var palette := world.get_palette(layer)
-	var colours := []
-	for c in palette:
-		colours.append(c.to_html(false))
-	for c in used_colours(copied.cells):
+	for c in used_colours(copied.get("cells", PackedByteArray())):
 		var k := CreatorPalette.kind_of(layer_entry, c)
 		if k != CreatorPalette.Kind.SOLID:
 			kinds[str(c)] = CreatorPalette.KEYS[k]
-	var doc := {"format": USER_FORMAT, "title": title.strip_edges().left(NAME_MAX), "voxel": world.layer_voxel(layer),
+	return save_cells(title, copied.get("size", Vector3i.ZERO), copied.get("cells", PackedByteArray()),
+		world.get_palette(layer), world.layer_voxel(layer), kinds)
+
+
+## Saves `cells` (x + size.x * (z + size.z * y), colours into `palette`,
+## sRGB, colour 1 first) of `voxel`-metre cubes as a stamp called `title`:
+## the editor's Save as stamp, and a build canvas's Add to my stamps (0.4.0
+## M25.3). `kinds` names the colours that glow or are water ({"3":
+## "glow"}). Its name, or "" when it is too big or could not be written.
+func save_cells(title: String, size: Vector3i, cells: PackedByteArray, palette: PackedColorArray, voxel: float,
+		kinds := {}) -> String:
+	if size.x <= 0 or size.y <= 0 or size.z <= 0 or maxi(size.x, maxi(size.y, size.z)) > SAVE_MAX_SIDE \
+			or cells.size() != size.x * size.y * size.z:
+		return ""
+	var name := _file_name(title)
+	var colours := []
+	for c in palette:
+		colours.append(c.to_html(false))
+	var doc := {"format": USER_FORMAT, "title": title.strip_edges().left(NAME_MAX), "voxel": voxel,
 		"size": [size.x, size.y, size.z], "palette": colours, "kinds": kinds,
-		"cells": Marshalls.raw_to_base64(copied.cells.compress(FileAccess.COMPRESSION_DEFLATE)),
-		"cells_size": copied.cells.size()}
+		"cells": Marshalls.raw_to_base64(cells.compress(FileAccess.COMPRESSION_DEFLATE)),
+		"cells_size": cells.size()}
 	DirAccess.make_dir_recursive_absolute(user_dir)
 	var f := FileAccess.open(user_dir.path_join(name + ".json"), FileAccess.WRITE)
 	if f == null:

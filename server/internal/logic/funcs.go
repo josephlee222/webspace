@@ -6,6 +6,7 @@ import (
 	"math"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/josephlee222/webspace/server/internal/logic/expr"
 )
@@ -31,6 +32,16 @@ func addSavedFuncs(m map[string]*expr.Func) {
 			return expr.Value{}, errors.New("time_text() needs seconds")
 		}
 		return expr.TextValue(TimeText(n)), nil
+	}}
+	// date_text(seconds): the calendar day of a now() value in the rules'
+	// time_zone, as "21 Dec" (0.4.0 M25-A, for labels such as the Hall's).
+	m["date_text"] = &expr.Func{Min: 1, Max: 1, Fn: func(env expr.Env, a []expr.Value) (expr.Value, error) {
+		n, ok := a[0].Num()
+		if !ok || math.IsNaN(n) || math.IsInf(n, 0) {
+			return expr.Value{}, errors.New("date_text() needs seconds since 1970, such as now()")
+		}
+		e := env.(*scope).e
+		return expr.TextValue(DateText(time.UnixMilli(int64(n * 1000)).In(e.p.zone))), nil
 	}}
 	m["keys"] = &expr.Func{Min: 1, Max: 1, Fn: func(_ expr.Env, a []expr.Value) (expr.Value, error) {
 		mp, ok := a[0].Map()
@@ -126,6 +137,13 @@ func dayNumber(y, m, d int) int64 {
 }
 
 // TimeText writes seconds as a short duration: "45 s", "3 min 20 s",
+// DateText is a day as date_text() shows it: the day of the month and the
+// month's short English name, "21 Dec" (rules' text is the space's own
+// language; numbers keep it short and clear).
+func DateText(t time.Time) string {
+	return fmt.Sprintf("%d %s", t.Day(), t.Month().String()[:3])
+}
+
 // "2 h 5 min", "3 d 4 h". Negative times count as 0.
 func TimeText(secs float64) string {
 	s := int64(math.Ceil(math.Max(0, secs)))

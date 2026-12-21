@@ -58,7 +58,7 @@ import pieces
 import portalstyle
 from lights import DEFAULTS as LIGHT_DEFAULTS, LightError, check as check_light
 from neon import KEYS as NEON_KEYS, NeonError, check as check_neon, to_source as neon_source
-from spacegen import (DISTRICT_FOLDER, DISTRICT_TRI_MAX, EDGES, NPC_FIELDS, SET_FIELDS, SET_MAX_ITEMS,
+from spacegen import (DISTRICT_FOLDER, DISTRICT_TRI_MAX, EDGES, NPC_FIELDS, SEAT_HEIGHT, SET_FIELDS, SET_MAX_ITEMS,
                       TRAFFIC_MAX_LANES, SpaceScene, check_districts, traffic_problem, write_space)
 from vox_import import MAX_SIDE, VoxError
 from voxel import AIR, MATERIALS, Palette, VoxelGrid
@@ -90,7 +90,7 @@ VERSION = 9
 READS = (1, 2, 3, 4, 5, 6, 7, 8, 9)
 KEYS = ("format", "version", "manifest", "budget", "materials", "layers", "lights", "colliders", "spawns",
         "portals", "views", "props", "zones", "interactables", "logic", "panes", "npcs", "nav", "sets", "edges",
-        "canvases", "pieces", "editor", "districts", "traffic")
+        "canvases", "pieces", "editor", "districts", "traffic", "seats")
 # What a district's own voxspace.json may hold (0.4.0 M24-A): world only.
 DISTRICT_KEYS = ("format", "version", "budget", "materials", "layers", "lights", "colliders", "props", "traffic")
 DISTRICT_ENTRY_KEYS = ("id", "folder", "load", "free", "covers")
@@ -579,7 +579,9 @@ def check(doc) -> dict:
         if lt["name"] in seen_lights:
             raise VoxSpaceError(f"lights[{i}].name {lt['name']!r} is used twice")
         seen_lights.add(lt["name"])
-    for kind in ("colliders", "spawns", "portals", "views"):
+    if "seats" in doc and version < 9:
+        raise VoxSpaceError(f"seats needs {SOURCE} version 9")
+    for kind in ("colliders", "spawns", "portals", "views", "seats"):
         items = doc.get(kind, [])
         if not isinstance(items, list):
             raise VoxSpaceError(f"{kind} must be a list")
@@ -618,6 +620,10 @@ def check(doc) -> dict:
             elif kind == "spawns":
                 _vec(item.get("position"), f"{w}.position")
                 _str(item.get("title", ""), f"{w}.title")
+            elif kind == "seats":
+                _vec(item.get("position"), f"{w}.position")
+                if "height" in item and not 0.1 <= _num(item["height"], f"{w}.height") <= 2.0:
+                    raise VoxSpaceError(f"{w}.height must be 0.1 to 2 metres")
             elif kind == "portals":
                 _vec(item.get("position"), f"{w}.position")
                 _str(item.get("uri"), f"{w}.uri")
@@ -1114,6 +1120,8 @@ class VoxSpaceScene(SpaceScene):
                 self.col_hull(c["name"], c["hull"]["center"], [tuple(p) for p in c["hull"]["points"]], yaw)
         for s in d.get("spawns", []):
             self.spawn(s["name"], s.get("title", ""), s["position"], s.get("yaw", 0.0))
+        for s in d.get("seats", []):
+            self.seat(s["name"], s["position"], s.get("yaw", 0.0), s.get("height", SEAT_HEIGHT))
         for p in d.get("portals", []):
             self.link(p["name"], p["uri"], p["position"], p.get("yaw", 0.0), p.get("title", ""), p.get("size"),
                       p.get("style"))
@@ -1260,6 +1268,9 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
     doc["layers"] = layers
     doc["colliders"] = colliders
     doc["spawns"] = [placed(s, {"title": s["title"]}) for s in scene.spawns]
+    if scene.seats:
+        doc["seats"] = [placed(st, {} if st["height"] == SEAT_HEIGHT else {"height": r(st["height"])})
+                        for st in scene.seats]
     portals = []
     for ln in scene.links:
         p = placed(ln, {"uri": ln["uri"], "title": ln["title"]} if ln["title"] else {"uri": ln["uri"]})

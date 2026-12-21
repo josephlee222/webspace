@@ -50,7 +50,7 @@ var (
 	keys = []string{"format", "version", "manifest", "budget", "materials", "layers", "lights", "colliders",
 		"spawns", "portals", "views", "props", "zones", "interactables", "logic", "panes", "npcs", "nav", "sets",
 		"edges", "canvases",
-		"pieces", "editor", "traffic"}
+		"pieces", "editor", "traffic", "seats"}
 	edgesValues   = []string{"wall", "open"}
 	logicKeys     = []string{"things", "lights", "panes", "sounds", "portals"}
 	logicValues   = []string{"hud", "min_app", "palettes"}
@@ -379,7 +379,10 @@ func Check(v any) (*pyjson.Object, error) {
 		}
 		seenLights[checked.Name] = true
 	}
-	for _, kind := range []string{"colliders", "spawns", "portals", "views"} {
+	if doc.Has("seats") && version < 9 {
+		return nil, errf("seats needs %s version 9", Source)
+	}
+	for _, kind := range []string{"colliders", "spawns", "portals", "views", "seats"} {
 		items, ok := getOr(doc, kind, []any{}).([]any)
 		if !ok {
 			return nil, errf("%s must be a list", kind)
@@ -492,6 +495,19 @@ func checkPlaced(kind string, item *pyjson.Object, w string, version int) error 
 		}
 		if _, err := strCheck(getOr(item, "title", ""), w+".title"); err != nil {
 			return err
+		}
+	case "seats":
+		if _, err := vec(get(item, "position"), w+".position", 3); err != nil {
+			return err
+		}
+		if h, ok := item.Get("height"); ok {
+			f, err := numCheck(h, w+".height", false)
+			if err != nil {
+				return err
+			}
+			if f < 0.1 || f > 2.0 {
+				return errf("%s.height must be 0.1 to 2 metres", w)
+			}
 		}
 	case "portals":
 		if _, err := vec(get(item, "position"), w+".position", 3); err != nil {

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import functools
+import importlib.util
 import shutil
 import subprocess
 import sys
@@ -283,8 +284,11 @@ class SpaceScene:
 
 @functools.cache
 def _wsd_bin() -> str:
-    sys.path.insert(0, str(ROOT / "tools"))
-    import build
+    # Loaded by its path: with tools/ on sys.path, a worker process would
+    # look for the kit's modules there first.
+    spec = importlib.util.spec_from_file_location("webspace_build", ROOT / "tools" / "build.py")
+    build = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build)
     return str(build.wsd_bin())
 
 

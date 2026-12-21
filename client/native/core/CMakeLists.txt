@@ -53,6 +53,7 @@ endif()
 add_library(webspace_core STATIC
     src/version.cpp
     src/url.cpp
+    src/credentials.cpp
     src/sha256.cpp
     src/manifest.cpp
     src/cache.cpp

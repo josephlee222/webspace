@@ -33,6 +33,9 @@ public:
     static godot::Dictionary open_backup(const godot::PackedByteArray& file, const godot::String& password);
     // The OS vault for the identity file (M15-B): "dpapi" on Windows, ""
     // where the native side has none (Android's is in Java).
+    // Signs `message` (its UTF-8 bytes) with the Ed25519 key of a 32-byte
+    // seed: base64url without padding, as wsd reads it; "" for a bad seed.
+    static godot::String sign_text(const godot::PackedByteArray& seed, const godot::String& message);
     static godot::String vault_kind();
     // Empty when the OS refused or there is no vault.
     static godot::PackedByteArray vault_protect(const godot::PackedByteArray& secret);

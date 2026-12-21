@@ -162,6 +162,37 @@ const ENTRIES := {
 }
 
 
+## The creator API's answers (0.4.0 M23-D: Publish, Test on server,
+## invites) in plain words, by error code. The server's own message, more
+## exact, is shown where it names what to change.
+const CREATOR := {
+	"network": "Couldn't reach {host}. Check your connection and try again.",
+	"no_key": "This app has no key for {host} yet. Open a space there once, then try again.",
+	"bad_signature": "{host} didn't accept this app's sign-in. Try again.",
+	"unauthorized": "{host} didn't accept this app's sign-in. Try again.",
+	"banned": "{host} has banned this app's key.",
+	"forbidden": "{host} didn't allow that.",
+	"not_found": "That space is no longer on {host}.",
+	"conflict": "Someone published a newer version on {host}.",
+	"busy": "{host} is busy building another space. Try again in a moment.",
+	"limit": "You've reached a limit on {host}.",
+	"too_big": "The space is too big to upload to {host}.",
+	"error": "Something went wrong on {host}. Try again later.",
+}
+## Codes whose server message says what to change ("/garden is taken").
+const CREATOR_SHOWS_MESSAGE := ["forbidden", "limit", "conflict", "too_big", "bad_request", "local", "not_creator"]
+
+
+## A creator API answer ({error, message}) as one sentence for `host`.
+static func creator_text(r: Dictionary, host: String) -> String:
+	var code := String(r.get("error", "error"))
+	var message := String(r.get("message", "")).strip_edges()
+	if code in CREATOR_SHOWS_MESSAGE and message != "":
+		return message.left(1).to_upper() + message.substr(1) + ("" if message.ends_with(".") else ".")
+	var text: String = CREATOR.get(code, CREATOR.error)
+	return TranslationServer.translate(text).format({"host": host})
+
+
 static func _app_version() -> String:
 	var v := str(ProjectSettings.get_setting("application/config/version", ""))
 	return v if v != "" else TranslationServer.translate("this one")

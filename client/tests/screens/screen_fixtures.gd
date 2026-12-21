@@ -95,6 +95,8 @@ const STATES := {
 	"editor-piece": [&"editor_piece", PHONE_SPACE, true],
 	"editor-stamps": [&"editor_stamps", PHONE, true],
 	"editor-select": [&"editor_select", PHONE_SPACE, false],
+	"editor-publish": [&"editor_publish", PHONE, false],
+	"editor-publish-report": [&"editor_publish_report", PHONE_SPACE, true],
 	"space-build": [&"space_build", PHONE_SPACE, true],
 	"space-build-upright": [&"space_build", PHONE, false],
 	"space-pane-rating": [&"space_pane_rating", PHONE_SPACE, true],

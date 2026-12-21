@@ -1,6 +1,7 @@
 add_executable(webspace_core_tests
     test_version.cpp
     test_url.cpp
+    test_credentials.cpp
     test_sha256.cpp
     test_manifest.cpp
     test_cache.cpp

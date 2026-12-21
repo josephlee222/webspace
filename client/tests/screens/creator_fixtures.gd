@@ -4,7 +4,9 @@ extends RefCounted
 ## page's Create section and New space sheet, and the editor over a
 ## template (docked inspector on desktop, sheet on a phone, the problems
 ## sheet); M23-C: the Pieces and Stamps sheets, a piece's settings and a
-## selection with its action bar. Projects go into a scratch folder that each state empties, so
+## selection with its action bar. M23-D: the Publish sheet before any
+## server, and with an address, a build report and revisions (a fake
+## server answers). Projects go into a scratch folder that each state empties, so
 ## shots never see a person's own spaces. 3D is off once the space is open.
 
 const ROOT := "user://screens-creator"
@@ -119,9 +121,58 @@ func editor_select() -> Node:
 	return main
 
 
+## Publish with no server yet: how to get one.
+func editor_publish() -> Node:
+	var main := await _editor("garden")
+	var screen := Router.screen(AppCreator.ROUTE) as CreatorScreen
+	_servers(screen.model)
+	screen.publishing.open(screen._compact)
+	await f._frames(12)
+	return main
+
+
+## Publish on a server: the address, a draft report with a saved-data
+## warning (so Publish anyway) and three revisions, the second live.
+func editor_publish_report() -> Node:
+	var main := await _editor("garden")
+	var screen := Router.screen(AppCreator.ROUTE) as CreatorScreen
+	var p := _servers(screen.model)
+	var origin := "https://make.example.org"
+	p.servers.put(origin, "creator", "/")
+	var now := int(Time.get_unix_time_from_system())
+	# Minutes ago, never a date: shots match at any time of day.
+	var at := func(ago: int) -> String: return Time.get_datetime_string_from_unix_time(now - ago) + "Z"
+	p.space = {id = "s1", path = "/pond-garden", title = "Pond garden", live = 2, editors = ["Q2l0cnVzLWtleS1mb3ItdGVzdHM"],
+		can = {publish = true, rollback = true, editors = true}, revisions = [
+			{n = 1, at = at.call(2400), by = "admin", bytes = 812000},
+			{n = 2, at = at.call(1800), by = "Q2l0cnVzLWtleS1mb3ItdGVzdHM", bytes = 845000},
+			{n = 3, at = at.call(1500), by = "Q2l0cnVzLWtleS1mb3ItdGVzdHM", bytes = 851000}]}
+	p.link = {origin = origin, id = "s1", path = "/pond-garden", base = 2}
+	p.server(origin).fake = func(_m: HTTPClient.Method, _path: String, _b: Variant) -> Dictionary:
+		return {status = 200, body = p.space}
+	p.report = {ok = true, problems = [], bytes = 851000, seconds = 1.4, min_app = "0.4.0",
+		saved = ["vars.fish_caught: the new rules no longer use it, so visitors' counts stop showing"],
+		budgets = [{label = "Phones", tier = "low", bytes = 851000, triangles = 48200},
+			{label = "Computers", tier = "high", bytes = 851000, triangles = 48200}]}
+	p.phase = CreatorPublisher.Phase.REPORT
+	screen.publishing.open(screen._compact)
+	await f._frames(12)
+	return main
+
+
 static func reset() -> void:
 	CreatorProjects._remove_tree(ROOT)
 	CreatorProjects.default_root = CreatorProjects.ROOT
+	CreatorServers.root = CreatorProjects.ROOT
+
+
+## The editor's publisher over the scratch folder's (empty) server list,
+## never the person's own.
+func _servers(m: CreatorModel) -> CreatorPublisher:
+	CreatorServers.root = ROOT
+	m.publisher.servers.load_list()
+	m.publisher.link = {}
+	return m.publisher
 
 
 ## A fresh scratch folder holding `spaces` ([title, template] each).

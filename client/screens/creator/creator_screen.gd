@@ -44,6 +44,7 @@ var box_label: Label
 var status: EmptyState
 var gestures := BuildGestures.new()
 var dialogs: CreatorDialogs
+var publishing: CreatorPublishDialogs
 var pointer: CreatorPointer
 var _compact := false
 var _panel_open := true
@@ -67,6 +68,8 @@ func build() -> void:
 	top_bar.redo_pressed.connect(m.redo)
 	top_bar.budget_pressed.connect(_open_problems)
 	top_bar.walk_pressed.connect(m.walk_here)
+	publishing = CreatorPublishDialogs.new(m, _open_problems)
+	publishing.connect_bar(top_bar, func() -> bool: return _compact)
 	rail = CreatorRail.new()
 	rail.tool_picked.connect(m.set_tool)
 	rail.layers_pressed.connect(_toggle_inspector)
@@ -90,7 +93,7 @@ func build() -> void:
 	_build_overlays(m)
 	B.add(self, [panel, rail, top_bar, tool_bar, action_bar, plane_box, hint, box_pill, palette, status, inspector_sheet,
 		problems])
-	B.add(self, dialogs.sheets())
+	B.add(self, dialogs.sheets() + publishing.sheets())
 	gestures.tapped.connect(m.tap)
 	gestures.turned.connect(m.turn)
 	gestures.zoomed.connect(func(steps: float) -> void: m.zoom(steps, pointer.last))
@@ -163,7 +166,7 @@ func enter(args: Dictionary) -> void:
 
 func leave() -> void:
 	gestures.cancel()
-	for s: Sheet in [inspector_sheet, problems] + dialogs.sheets():
+	for s: Sheet in [inspector_sheet, problems] + dialogs.sheets() + publishing.sheets():
 		if s.is_open():
 			s.close()
 	(model as CreatorModel).close()
@@ -180,6 +183,7 @@ func back() -> bool:
 
 func refresh() -> void:
 	var m: CreatorModel = model
+	publishing.watch()  # the publisher arrives after build()
 	top_bar.show_state(m)
 	rail.show_state(m, _inspector_showing())
 	tool_bar.show_state(m)

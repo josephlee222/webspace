@@ -67,7 +67,7 @@ msgid_plural "%d people here now"
 msgstr[0] ""
 msgstr[1] ""
 
-#: screens/creator/creator_top_bar.gd:124
+#: screens/creator/creator_top_bar.gd:144
 #, c-format
 msgid "%d problems to fix"
 msgstr ""
@@ -89,7 +89,12 @@ msgstr[1] ""
 msgid "%d × %d × %d cubes · %s them to move · R turns"
 msgstr ""
 
-#: app/error_catalog.gd:195
+#: creator/creator_publisher.gd:289
+#, c-format
+msgid "%s (theirs)"
+msgstr ""
+
+#: app/error_catalog.gd:226
 #, c-format
 msgid "%s Did you mean %s?"
 msgstr ""
@@ -99,9 +104,19 @@ msgstr ""
 msgid "%s across cubes to select them, or tap a piece"
 msgstr ""
 
+#: screens/creator/creator_revisions_view.gd:50
+#, c-format
+msgid "%s by %s, %s"
+msgstr ""
+
 #: screens/creator/creator_inspector.gd:108
 #, c-format
 msgid "%s cubes"
+msgstr ""
+
+#: app/app_creator_server.gd:103
+#, c-format
+msgid "%s invites you to make spaces there and publish them from the editor. It will know you by this app's key for that server."
 msgstr ""
 
 #: creator/creator_library.gd:64
@@ -109,7 +124,7 @@ msgstr ""
 msgid "%s is not a piece template"
 msgstr ""
 
-#: screens/creator/creator_dialogs.gd:102 screens/creator/creator_inspector.gd:96 screens/creator/creator_screen.gd:197
+#: screens/creator/creator_dialogs.gd:102 screens/creator/creator_inspector.gd:96 screens/creator/creator_screen.gd:201
 #, c-format
 msgid "%s m"
 msgstr ""
@@ -172,6 +187,15 @@ msgstr ""
 #: screens/creator/creator_param_fields.gd:174
 #, c-format
 msgid "%s, %s, %s m"
+msgstr ""
+
+#: screens/creator/creator_report_view.gd:94
+#, c-format
+msgid "%s: %s, %d triangles"
+msgstr ""
+
+#: screens/creator/creator_publish_sheet.gd:80
+msgid "/my-space"
 msgstr ""
 
 #: creator/pieces/npc.json
@@ -258,6 +282,10 @@ msgstr ""
 msgid "A pond, a stage and a tree"
 msgstr ""
 
+#: screens/creator/creator_publish_sheet.gd:53
+msgid "A server's host can invite you to make spaces there: open the invite link they send you."
+msgstr ""
+
 #: creator/creator_pieces.gd:283
 #, c-format
 msgid "A space has at most %d pieces."
@@ -296,9 +324,17 @@ msgstr ""
 msgid "About this avatar"
 msgstr ""
 
+#: creator/creator_server.gd:180
+msgid "Accept: application/json"
+msgstr ""
+
 #: screens/creator/creator_tool_bar.gd:94
 #, c-format
 msgid "Across %s"
+msgstr ""
+
+#: screens/creator/creator_publish_dialogs.gd:69
+msgid "Add"
 msgstr ""
 
 #: screens/creator/creator_dialogs.gd:99 screens/creator/creator_inspector.gd:57
@@ -317,12 +353,24 @@ msgstr ""
 msgid "Add a question"
 msgstr ""
 
+#: screens/creator/creator_publish_dialogs.gd:65 screens/creator/creator_publish_sheet.gd:53
+msgid "Add a server"
+msgstr ""
+
+#: screens/creator/creator_publish_sheet.gd:167
+msgid "Add a server…"
+msgstr ""
+
 #: screens/creator/creator_list_fields.gd:115
 msgid "Add an answer"
 msgstr ""
 
 #: screens/creator/creator_list_fields.gd:38
 msgid "Add by tapping"
+msgstr ""
+
+#: screens/creator/creator_revisions_view.gd:27
+msgid "Add editor"
 msgstr ""
 
 #: screens/creator/creator_param_fields.gd:141
@@ -337,7 +385,7 @@ msgstr ""
 msgid "Add what happens"
 msgstr ""
 
-#: screens/address/address_screen.gd:55 screens/site/site_screen.gd:71 screens/site/site_screen.gd:74 screens/start/start_screen.gd:75
+#: screens/address/address_screen.gd:55 screens/creator/creator_publish_sheet.gd:94 screens/site/site_screen.gd:71 screens/site/site_screen.gd:74
 msgid "Address"
 msgstr ""
 
@@ -432,6 +480,11 @@ msgstr ""
 msgid "Aug"
 msgstr ""
 
+#: creator/creator_server.gd:20
+#, c-format
+msgid "Authorization: %s"
+msgstr ""
+
 #: app/settings_schema.gd:65 app/settings_schema.gd:69
 msgid "Auto"
 msgstr ""
@@ -465,11 +518,11 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: screens/creator/creator_top_bar.gd:38
+#: screens/creator/creator_top_bar.gd:43
 msgid "Back to my spaces"
 msgstr ""
 
-#: app/app_creator.gd:70
+#: app/app_creator.gd:72 app/app_creator_server.gd:47
 msgid "Back to the editor"
 msgstr ""
 
@@ -507,6 +560,11 @@ msgstr ""
 
 #: creator/stamps/stamps.json
 msgid "Barrel"
+msgstr ""
+
+#: creator/creator_server.gd:19
+#, c-format
+msgid "Bearer %s"
 msgstr ""
 
 #: creator/stamps/stamps.json
@@ -572,6 +630,10 @@ msgstr ""
 
 #: creator/pieces/race.json
 msgid "Board of the best time"
+msgstr ""
+
+#: screens/creator/creator_publish_sheet.gd:69
+msgid "Body"
 msgstr ""
 
 #: screens/avatar_import/avatar_import_model.gd:16
@@ -648,8 +710,17 @@ msgstr ""
 msgid "Building"
 msgstr ""
 
+#: creator/creator_publisher.gd:199
+msgid "Building on the server…"
+msgstr ""
+
 #: creator/stamps/stamps.json
 msgid "Building parts"
+msgstr ""
+
+#: screens/creator/creator_report_view.gd:66
+#, c-format
+msgid "Built in %.1f s, %s to download"
 msgstr ""
 
 #: creator/stamps/stamps.json
@@ -680,7 +751,7 @@ msgstr ""
 msgid "Can't reach the server"
 msgstr ""
 
-#: screens/creator/creator_dialogs.gd:62 screens/creator/creator_dialogs.gd:75 screens/creator/creator_dialogs.gd:89 screens/creator/creator_screen.gd:147
+#: screens/creator/creator_dialogs.gd:62 screens/creator/creator_dialogs.gd:75 screens/creator/creator_dialogs.gd:89 screens/creator/creator_publish_dialogs.gd:68
 msgid "Cancel"
 msgstr ""
 
@@ -690,6 +761,10 @@ msgstr ""
 
 #: creator/stamps/stamps.json
 msgid "Chair"
+msgstr ""
+
+#: screens/creator/creator_publish_sheet.gd:93
+msgid "Change"
 msgstr ""
 
 #: screens/settings/remap_list.gd:57
@@ -742,7 +817,7 @@ msgstr ""
 msgid "Checkpoints"
 msgstr ""
 
-#: screens/creator/creator_problems.gd:18
+#: screens/creator/creator_problems.gd:18 screens/creator/creator_report_view.gd:35
 msgid "Checks"
 msgstr ""
 
@@ -943,6 +1018,14 @@ msgstr ""
 msgid "Connection lost · reconnecting…"
 msgstr ""
 
+#: creator/creator_server.gd:190
+msgid "Content-Type: application/json"
+msgstr ""
+
+#: creator/creator_server.gd:187
+msgid "Content-Type: application/octet-stream"
+msgstr ""
+
 #: screens/start/start_screen.gd:312
 msgid "Continue"
 msgstr ""
@@ -955,7 +1038,7 @@ msgstr ""
 msgid "Controls"
 msgstr ""
 
-#: screens/creator/creator_model.gd:550
+#: screens/creator/creator_model.gd:561
 #, c-format
 msgid "Copied %d × %d × %d cubes"
 msgstr ""
@@ -972,12 +1055,16 @@ msgstr ""
 msgid "Copy details"
 msgstr ""
 
-#: app/commands.gd:21
+#: app/commands.gd:21 screens/creator/creator_publish_sheet.gd:65
 msgid "Copy link"
 msgstr ""
 
 #: screens/error/error_screen.gd:72
 msgid "Copy the details to send to the server's owner"
+msgstr ""
+
+#: screens/creator/creator_publish_sheet.gd:92
+msgid "Copy the share link"
 msgstr ""
 
 #: app/error_catalog.gd:88
@@ -988,16 +1075,25 @@ msgstr ""
 msgid "Couldn't make the space: is the device's storage full?"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:205
+#: screens/creator/creator_screen.gd:209
 msgid "Couldn't open the space"
 msgstr ""
 
-#: app/error_catalog.gd:178
+#: app/error_catalog.gd:209
 msgid "Couldn't open this space"
 msgstr ""
 
 #: hud/chat/person_card.gd:254
 msgid "Couldn't reach the server. Try again."
+msgstr ""
+
+#: app/error_catalog.gd:169
+msgid "Couldn't reach {host}. Check your connection and try again."
+msgstr ""
+
+#: creator/creator_upload.gd:33 creator/creator_upload.gd:40
+#, c-format
+msgid "Couldn't read %s."
 msgstr ""
 
 #: creator/creator_hints.gd:83
@@ -1146,6 +1242,10 @@ msgstr ""
 msgid "Downloaded spaces cleared"
 msgstr ""
 
+#: creator/creator_publisher.gd:284
+msgid "Downloading their version…"
+msgstr ""
+
 #: app/settings_schema.gd:113 app/settings_schema.gd:114
 msgid "Downloads"
 msgstr ""
@@ -1172,6 +1272,10 @@ msgstr ""
 
 #: app/commands.gd:17 app/error_catalog.gd:22
 msgid "Edit address"
+msgstr ""
+
+#: screens/creator/creator_revisions_view.gd:30
+msgid "Editors"
 msgstr ""
 
 #: app/app_emotes.gd:43
@@ -1321,6 +1425,11 @@ msgstr ""
 
 #: input/input_remap.gd:80
 msgid "Fly up"
+msgstr ""
+
+#: creator/creator_upload.gd:29
+#, c-format
+msgid "Folders nest too deep at %s."
 msgstr ""
 
 #: screens/creator/creator_dialogs.gd:100
@@ -1632,7 +1741,7 @@ msgstr ""
 msgid "Jan"
 msgstr ""
 
-#: app/error_catalog.gd:24
+#: app/app_creator_server.gd:105 app/error_catalog.gd:24
 msgid "Join"
 msgstr ""
 
@@ -1642,6 +1751,11 @@ msgid "Joined · %d person here"
 msgid_plural "Joined · %d people here"
 msgstr[0] ""
 msgstr[1] ""
+
+#: creator/creator_publisher.gd:113
+#, c-format
+msgid "Joining %s…"
+msgstr ""
 
 #: app/places.gd:254
 msgid "Jul"
@@ -1736,7 +1850,7 @@ msgstr ""
 msgid "Layer"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:126 screens/creator/creator_screen.gd:306
+#: screens/creator/creator_screen.gd:129 screens/creator/creator_screen.gd:310
 msgid "Layer and colour"
 msgstr ""
 
@@ -1813,8 +1927,12 @@ msgstr ""
 msgid "Lines"
 msgstr ""
 
-#: app/app_commands.gd:40 app/app_commands.gd:124
+#: app/app_commands.gd:40 app/app_commands.gd:124 screens/creator/creator_publish_sheet.gd:200
 msgid "Link copied"
+msgstr ""
+
+#: screens/creator/creator_revisions_view.gd:55
+msgid "Live"
 msgstr ""
 
 #: ui/kit/progress_ring.gd:45 ui/kit/skeleton.gd:20
@@ -1857,8 +1975,12 @@ msgstr ""
 msgid "Lower"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:135 input/input_remap.gd:83
+#: screens/creator/creator_screen.gd:138 input/input_remap.gd:83
 msgid "Lower the grid"
+msgstr ""
+
+#: screens/creator/creator_publish_sheet.gd:86
+msgid "Lower-case letters, digits and -. People open it as the server's address plus this."
 msgstr ""
 
 #: screens/settings/licences.gd:17
@@ -1874,8 +1996,27 @@ msgstr ""
 msgid "Mailbox"
 msgstr ""
 
+#: screens/creator/creator_revisions_view.gd:58
+msgid "Make live"
+msgstr ""
+
+#: app/app_creator_server.gd:102
+#, c-format
+msgid "Make spaces on %s?"
+msgstr ""
+
 #: screens/start/create_section.gd:28
 msgid "Make your first space"
+msgstr ""
+
+#: creator/creator_publisher.gd:253
+#, c-format
+msgid "Making revision %d live…"
+msgstr ""
+
+#: creator/creator_publisher.gd:148
+#, c-format
+msgid "Making the space on %s…"
 msgstr ""
 
 #: app/places.gd:254
@@ -1968,7 +2109,7 @@ msgstr ""
 msgid "Move back"
 msgstr ""
 
-#: app/app_logic.gd:103
+#: app/app_logic.gd:115
 msgid "Move closer"
 msgstr ""
 
@@ -2088,6 +2229,10 @@ msgstr ""
 msgid "No"
 msgstr ""
 
+#: screens/creator/creator_revisions_view.gd:65
+msgid "No editors yet."
+msgstr ""
+
 #: screens/history/history_screen.gd:48 screens/history/history_screen.gd:94 screens/settings/settings_screen.gd:207
 msgid "No history yet"
 msgstr ""
@@ -2102,6 +2247,10 @@ msgstr ""
 
 #: screens/site/site_model.gd:67
 msgid "No room: you are on your own here"
+msgstr ""
+
+#: screens/creator/creator_publish_sheet.gd:52
+msgid "No server yet"
 msgstr ""
 
 #: screens/spaces/spaces_screen.gd:45 screens/spaces/spaces_screen.gd:89
@@ -2134,6 +2283,10 @@ msgstr ""
 
 #: screens/identity/identity_model.gd:44
 msgid "Not enough memory to open the file. Close other apps and try again."
+msgstr ""
+
+#: app/app_creator_server.gd:104 screens/creator/creator_publish_dialogs.gd:99
+msgid "Not now"
 msgstr ""
 
 #: ui/kit/rating_stars.gd:101
@@ -2261,6 +2414,10 @@ msgstr ""
 msgid "Open suggestion"
 msgstr ""
 
+#: screens/creator/creator_publish_dialogs.gd:100
+msgid "Open theirs as a copy"
+msgstr ""
+
 #: screens/settings/setting_custom_rows.gd:88
 msgid "Open-source software in this app"
 msgstr ""
@@ -2269,7 +2426,11 @@ msgstr ""
 msgid "Opened from a file, so there is no server and no room."
 msgstr ""
 
-#: screens/creator/creator_screen.gd:149
+#: screens/creator/creator_publish_dialogs.gd:110
+msgid "Opened their version as a copy"
+msgstr ""
+
+#: screens/creator/creator_screen.gd:152
 msgid "Opening the space…"
 msgstr ""
 
@@ -2314,11 +2475,11 @@ msgstr ""
 msgid "Pad %s"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:135
+#: screens/creator/creator_screen.gd:138
 msgid "Page Down"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:134
+#: screens/creator/creator_screen.gd:137
 msgid "Page Up"
 msgstr ""
 
@@ -2348,6 +2509,14 @@ msgstr ""
 
 #: screens/creator/creator_action_bar.gd:45 screens/creator/creator_action_bar.gd:45 input/input_remap.gd:88
 msgid "Paste"
+msgstr ""
+
+#: screens/creator/creator_publish_dialogs.gd:66
+msgid "Paste the invite link its host sent you, or the server's address if you make spaces there already."
+msgstr ""
+
+#: screens/creator/creator_revisions_view.gd:25
+msgid "Paste their key to add an editor"
 msgstr ""
 
 #: hud/portal_model.gd:162
@@ -2410,7 +2579,7 @@ msgstr ""
 msgid "Picnic table"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:306 creator/pieces/steps.json
+#: screens/creator/creator_screen.gd:310 creator/pieces/steps.json
 msgid "Piece"
 msgstr ""
 
@@ -2426,7 +2595,7 @@ msgstr ""
 msgid "Pine"
 msgstr ""
 
-#: screens/build/build_tools.gd:27 screens/build/build_tools.gd:27 screens/creator/creator_screen.gd:146 screens/creator/creator_tool_bar.gd:17
+#: screens/build/build_tools.gd:27 screens/build/build_tools.gd:27 screens/creator/creator_screen.gd:149 screens/creator/creator_tool_bar.gd:17
 msgid "Place"
 msgstr ""
 
@@ -2486,7 +2655,7 @@ msgstr ""
 msgid "Potted plant"
 msgstr ""
 
-#: app/app_navigation.gd:225
+#: app/app_navigation.gd:227
 msgid "Press Back again to leave"
 msgstr ""
 
@@ -2518,6 +2687,10 @@ msgstr ""
 msgid "Privacy"
 msgstr ""
 
+#: screens/creator/creator_report_view.gd:63
+msgid "Problems"
+msgstr ""
+
 #: app/settings_schema.gd:41 app/settings_schema.gd:43
 msgid "Profile"
 msgstr ""
@@ -2532,6 +2705,18 @@ msgstr ""
 
 #: screens/identity/identity_steps.gd:17
 msgid "Protected by a password you choose"
+msgstr ""
+
+#: screens/creator/creator_publish_sheet.gd:44 screens/creator/creator_publish_sheet.gd:62 screens/creator/creator_publish_sheet.gd:135 screens/creator/creator_top_bar.gd:62
+msgid "Publish"
+msgstr ""
+
+#: screens/creator/creator_publish_sheet.gd:135
+msgid "Publish anyway"
+msgstr ""
+
+#: creator/creator_publisher.gd:235
+msgid "Publishing…"
 msgstr ""
 
 #: creator/pieces/neon_sign.json
@@ -2567,7 +2752,7 @@ msgstr ""
 msgid "Raise"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:134 input/input_remap.gd:82
+#: screens/creator/creator_screen.gd:137 input/input_remap.gd:82
 msgid "Raise the grid"
 msgstr ""
 
@@ -2577,6 +2762,10 @@ msgstr ""
 
 #: creator/pieces/lamp.json
 msgid "Reach (m)"
+msgstr ""
+
+#: screens/creator/creator_report_view.gd:63
+msgid "Ready"
 msgstr ""
 
 #: screens/settings/licences.gd:15
@@ -2611,7 +2800,7 @@ msgstr ""
 msgid "Red flowers"
 msgstr ""
 
-#: screens/build/build_tools.gd:32 screens/build/build_tools.gd:32 screens/creator/creator_top_bar.gd:48 screens/creator/creator_top_bar.gd:49
+#: screens/build/build_tools.gd:32 screens/build/build_tools.gd:32 screens/creator/creator_top_bar.gd:53 screens/creator/creator_top_bar.gd:54
 msgid "Redo"
 msgstr ""
 
@@ -2619,7 +2808,7 @@ msgstr ""
 msgid "Reduce motion"
 msgstr ""
 
-#: app/commands.gd:15 screens/address/address_model.gd:15
+#: app/app_logic.gd:105 app/commands.gd:15 screens/address/address_model.gd:15
 msgid "Reload"
 msgstr ""
 
@@ -2629,6 +2818,10 @@ msgstr ""
 
 #: screens/menu/menu_model.gd:107 screens/start/start_screen.gd:247 hud/space_toolbar.gd:128
 msgid "Remove bookmark"
+msgstr ""
+
+#: screens/creator/creator_revisions_view.gd:71
+msgid "Remove editor"
 msgstr ""
 
 #: screens/history/history_screen.gd:120 screens/history/history_screen.gd:129 screens/history/history_screen.gd:132 screens/start/start_screen.gd:249
@@ -2647,7 +2840,7 @@ msgstr ""
 msgid "Removed from this room."
 msgstr ""
 
-#: screens/creator/creator_dialogs.gd:76 screens/creator/creator_piece_inspector.gd:42 screens/creator/creator_top_bar.gd:40 screens/start/create_section.gd:86
+#: screens/creator/creator_dialogs.gd:76 screens/creator/creator_piece_inspector.gd:42 screens/creator/creator_top_bar.gd:45 screens/start/create_section.gd:86
 msgid "Rename"
 msgstr ""
 
@@ -2677,6 +2870,10 @@ msgstr ""
 
 #: screens/identity/identity_screen.gd:98
 msgid "Replace the identity on this device?"
+msgstr ""
+
+#: screens/creator/creator_publish_dialogs.gd:101
+msgid "Replace theirs"
 msgstr ""
 
 #: hud/chat/person_card.gd:66
@@ -2710,6 +2907,20 @@ msgstr ""
 
 #: app/error_catalog.gd:28
 msgid "Retry now"
+msgstr ""
+
+#: screens/creator/creator_revisions_view.gd:49
+#, c-format
+msgid "Revision %d"
+msgstr ""
+
+#: screens/creator/creator_publish_sheet.gd:137
+#, c-format
+msgid "Revision %d is live. Anyone with the app can open the link."
+msgstr ""
+
+#: screens/creator/creator_revisions_view.gd:32
+msgid "Revisions"
 msgstr ""
 
 #: input/input_remap.gd:274
@@ -2828,7 +3039,11 @@ msgstr ""
 msgid "Saved to your stamps"
 msgstr ""
 
-#: creator/creator_hints.gd:79
+#: creator/creator_publisher.gd:267
+msgid "Saving the editors…"
+msgstr ""
+
+#: creator/creator_hints.gd:79 creator/creator_publisher.gd:187
 msgid "Saving…"
 msgstr ""
 
@@ -2916,8 +3131,12 @@ msgstr ""
 msgid "Separate identity for each server"
 msgstr ""
 
-#: screens/site/site_screen.gd:58 screens/site/site_screen.gd:58 hud/chat/chat_model.gd:293
+#: screens/creator/creator_publish_sheet.gd:168 screens/creator/creator_report_view.gd:34 screens/site/site_screen.gd:58 screens/site/site_screen.gd:58
 msgid "Server"
+msgstr ""
+
+#: screens/creator/creator_report_view.gd:33
+msgid "Server build"
 msgstr ""
 
 #: app/settings_schema.gd:110
@@ -2976,6 +3195,10 @@ msgstr ""
 msgid "Show a piece"
 msgstr ""
 
+#: screens/creator/creator_report_view.gd:26
+msgid "Show checks"
+msgstr ""
+
 #: app/settings_schema.gd:46
 msgid "Show custom avatars"
 msgstr ""
@@ -3000,6 +3223,11 @@ msgstr ""
 msgid "Sign board"
 msgstr ""
 
+#: creator/creator_publisher.gd:128
+#, c-format
+msgid "Signing in to %s…"
+msgstr ""
+
 #: creator/stamps/stamps.json
 msgid "Signpost"
 msgstr ""
@@ -3010,6 +3238,11 @@ msgstr ""
 
 #: app/settings_schema.gd:97
 msgid "Silent while you use another app or window."
+msgstr ""
+
+#: screens/creator/creator_publish_dialogs.gd:97
+#, c-format
+msgid "Since you last published, %s made revision %d live. Replace it with yours, or open theirs as a copy to compare."
 msgstr ""
 
 #: app/app_emotes.gd:22
@@ -3060,6 +3293,14 @@ msgstr ""
 msgid "Some body bones are missing"
 msgstr ""
 
+#: screens/creator/creator_publish_dialogs.gd:96
+msgid "Someone published a newer version"
+msgstr ""
+
+#: app/error_catalog.gd:176
+msgid "Someone published a newer version on {host}."
+msgstr ""
+
 #: hud/chat/person_card.gd:20
 msgid "Something else"
 msgstr ""
@@ -3068,7 +3309,11 @@ msgstr ""
 msgid "Something to press: When pressed, then up to 6 things happen"
 msgstr ""
 
-#: app/error_catalog.gd:179
+#: app/error_catalog.gd:180
+msgid "Something went wrong on {host}. Try again later."
+msgstr ""
+
+#: app/error_catalog.gd:210
 msgid "Something went wrong opening {address}."
 msgstr ""
 
@@ -3339,12 +3584,24 @@ msgstr ""
 msgid "Tent"
 msgstr ""
 
+#: screens/creator/creator_top_bar.gd:60 screens/creator/creator_top_bar.gd:60 screens/creator/creator_top_bar.gd:93
+msgid "Test"
+msgstr ""
+
+#: screens/creator/creator_publish_sheet.gd:60 screens/creator/creator_top_bar.gd:59
+msgid "Test on server"
+msgstr ""
+
 #: creator/pieces/block_letters.json creator/pieces/neon_sign.json creator/pieces/notice_board.json creator/pieces/sign_board.json
 msgid "Text"
 msgstr ""
 
 #: screens/avatar_import/avatar_import_model.gd:13
 msgid "Textures"
+msgstr ""
+
+#: screens/creator/creator_publish_dialogs.gd:77
+msgid "That isn't a server address or an invite link."
 msgstr ""
 
 #: app/error_catalog.gd:49
@@ -3355,8 +3612,16 @@ msgstr ""
 msgid "That isn't an avatar file"
 msgstr ""
 
-#: app/error_catalog.gd:199
+#: app/error_catalog.gd:230
 msgid "That password didn't work. Try again, or look around on your own."
+msgstr ""
+
+#: creator/creator_publisher.gd:292
+msgid "That source couldn't be opened."
+msgstr ""
+
+#: app/error_catalog.gd:175
+msgid "That space is no longer on {host}."
 msgstr ""
 
 #: screens/identity/identity_model.gd:36
@@ -3374,6 +3639,24 @@ msgstr ""
 
 #: app/settings_schema.gd:79
 msgid "The camera swings behind you while you walk with the touch stick or a gamepad"
+msgstr ""
+
+#: screens/creator/creator_report_view.gd:86
+#, c-format
+msgid "The checks found %d problem."
+msgid_plural "The checks found %d problems."
+msgstr[0] ""
+msgstr[1] ""
+
+#: screens/creator/creator_report_view.gd:88
+#, c-format
+msgid "The checks found %d thing to look at."
+msgid_plural "The checks found %d things to look at."
+msgstr[0] ""
+msgstr[1] ""
+
+#: screens/creator/creator_report_view.gd:89
+msgid "The checks found nothing to fix."
 msgstr ""
 
 #: app/error_catalog.gd:66
@@ -3416,7 +3699,7 @@ msgstr ""
 msgid "The room didn't let you in"
 msgstr ""
 
-#: app/app_navigation.gd:189
+#: app/app_navigation.gd:191
 msgid "The sample space is missing from this build."
 msgstr ""
 
@@ -3424,7 +3707,7 @@ msgstr ""
 msgid "The selection has no cubes."
 msgstr ""
 
-#: app/error_catalog.gd:185
+#: app/error_catalog.gd:216
 msgid "The server"
 msgstr ""
 
@@ -3457,6 +3740,10 @@ msgstr ""
 msgid "The space is %d × %d m; spaces fit in %d × %d m. Remove cubes at the far edges."
 msgstr ""
 
+#: app/error_catalog.gd:179
+msgid "The space is too big to upload to {host}."
+msgstr ""
+
 #: creator/creator_checks.gd:87
 msgid "The space needs a spawn point, where visitors arrive. Add one from Pieces."
 msgstr ""
@@ -3473,7 +3760,7 @@ msgstr ""
 msgid "Then"
 msgstr ""
 
-#: screens/creator/creator_model.gd:815
+#: screens/creator/creator_model.gd:826
 #, c-format
 msgid "There is already a layer called %s."
 msgstr ""
@@ -3495,12 +3782,20 @@ msgstr ""
 msgid "They can chat in this space again."
 msgstr ""
 
+#: screens/creator/creator_revisions_view.gd:31
+msgid "They can publish this space too. They find their key in Settings, Identity."
+msgstr ""
+
 #: hud/chat/person_card.gd:204
 msgid "They leave this room now. They can come back later."
 msgstr ""
 
 #: hud/chat/person_card.gd:249
 msgid "They're no longer in this room."
+msgstr ""
+
+#: app/error_catalog.gd:170
+msgid "This app has no key for {host} yet. Open a space there once, then try again."
 msgstr ""
 
 #: app/error_catalog.gd:148
@@ -3559,11 +3854,15 @@ msgstr ""
 msgid "This server doesn't take reports."
 msgstr ""
 
+#: creator/creator_publisher.gd:132
+msgid "This server hasn't made you a creator. Ask its host for an invite link."
+msgstr ""
+
 #: screens/spaces/spaces_screen.gd:89
 msgid "This server lists none."
 msgstr ""
 
-#: app/app_logic.gd:74 app/error_catalog.gd:186
+#: app/app_logic.gd:77 app/error_catalog.gd:217
 msgid "This space"
 msgstr ""
 
@@ -3591,11 +3890,11 @@ msgstr ""
 msgid "This space saves your progress. Back up your identity so you can't lose it with this device."
 msgstr ""
 
-#: app/app_logic.gd:93
+#: app/app_logic.gd:105
 msgid "This space was updated"
 msgstr ""
 
-#: app/app_logic.gd:58
+#: app/app_logic.gd:61
 msgid "This way is closed for now"
 msgstr ""
 
@@ -3615,7 +3914,7 @@ msgstr ""
 msgid "Tiny"
 msgstr ""
 
-#: screens/creator/creator_dialogs.gd:88 screens/creator/creator_piece_inspector.gd:88 screens/creator/creator_top_bar.gd:40 screens/start/create_section.gd:105
+#: screens/creator/creator_dialogs.gd:88 screens/creator/creator_piece_inspector.gd:88 screens/creator/creator_top_bar.gd:45 screens/start/create_section.gd:105
 msgid "Title"
 msgstr ""
 
@@ -3623,7 +3922,7 @@ msgstr ""
 msgid "Today"
 msgstr ""
 
-#: screens/creator/creator_model.gd:477
+#: screens/creator/creator_model.gd:488
 msgid "Too big to do at once: try a smaller shape"
 msgstr ""
 
@@ -3643,7 +3942,7 @@ msgstr ""
 msgid "Triangles"
 msgstr ""
 
-#: screens/creator/creator_top_bar.gd:125
+#: screens/creator/creator_top_bar.gd:145
 msgid "Triangles used of this space's budget"
 msgstr ""
 
@@ -3730,7 +4029,7 @@ msgstr ""
 msgid "Unblock %s"
 msgstr ""
 
-#: screens/build/build_tools.gd:31 screens/build/build_tools.gd:31 screens/creator/creator_top_bar.gd:46 screens/creator/creator_top_bar.gd:47
+#: screens/build/build_tools.gd:31 screens/build/build_tools.gd:31 screens/creator/creator_top_bar.gd:51 screens/creator/creator_top_bar.gd:52
 msgid "Undo"
 msgstr ""
 
@@ -3758,12 +4057,25 @@ msgstr ""
 msgid "Update to join"
 msgstr ""
 
+#: creator/creator_publisher.gd:326
+#, c-format
+msgid "Uploading %s of %s…"
+msgstr ""
+
+#: creator/creator_publisher.gd:194
+msgid "Uploading…"
+msgstr ""
+
 #: screens/identity/identity_model.gd:46
 msgid "Use at least 8 characters."
 msgstr ""
 
-#: screens/creator/creator_model.gd:812
+#: screens/creator/creator_model.gd:823
 msgid "Use letters, digits, _ . + or - in a layer's name."
+msgstr ""
+
+#: screens/creator/creator_publish_sheet.gd:84
+msgid "Use this address"
 msgstr ""
 
 #: screens/avatar_import/avatar_import_screen.gd:83 screens/avatar_import/avatar_import_screen.gd:178
@@ -3803,15 +4115,24 @@ msgstr ""
 msgid "Visible"
 msgstr ""
 
+#: screens/creator/creator_report_view.gd:81
+#, c-format
+msgid "Visitors need app %s or newer."
+msgstr ""
+
+#: screens/creator/creator_report_view.gd:72
+msgid "Visitors' saved progress may not carry over:"
+msgstr ""
+
 #: app/settings_schema.gd:88 app/settings_schema.gd:90 app/settings_schema.gd:93 creator/pieces/sound_spot.json
 msgid "Volume"
 msgstr ""
 
-#: screens/creator/creator_top_bar.gd:52
+#: screens/creator/creator_top_bar.gd:57
 msgid "Walk"
 msgstr ""
 
-#: screens/creator/creator_top_bar.gd:51 screens/creator/creator_top_bar.gd:51 screens/creator/creator_top_bar.gd:80
+#: screens/creator/creator_top_bar.gd:56 screens/creator/creator_top_bar.gd:56 screens/creator/creator_top_bar.gd:91
 msgid "Walk here"
 msgstr ""
 
@@ -3927,6 +4248,10 @@ msgstr ""
 msgid "When the timer ends"
 msgstr ""
 
+#: screens/creator/creator_publish_sheet.gd:85
+msgid "Where it goes"
+msgstr ""
+
 #: screens/creator/creator_piece_inspector.gd:70
 msgid "Where visitors arrive when they come to the space."
 msgstr ""
@@ -3962,6 +4287,10 @@ msgstr ""
 msgid "Wrong password, or the file is damaged."
 msgstr ""
 
+#: creator/creator_server.gd:17
+msgid "X-WSD-Create: 1"
+msgstr ""
+
 #: creator/stamps/stamps.json
 msgid "Yellow flowers"
 msgstr ""
@@ -3983,6 +4312,16 @@ msgstr ""
 msgid "You are %s here"
 msgstr ""
 
+#: screens/creator/creator_publish_dialogs.gd:85
+#, c-format
+msgid "You can publish to %s now"
+msgstr ""
+
+#: app/app_creator_server.gd:117
+#, c-format
+msgid "You can publish to %s now: open a space in Create and tap Publish."
+msgstr ""
+
 #: app/error_catalog.gd:118
 msgid "You joined {title} from another window or device, so this one left the room."
 msgstr ""
@@ -4001,6 +4340,10 @@ msgstr ""
 
 #: screens/spaces/spaces_model.gd:95
 msgid "You're here"
+msgstr ""
+
+#: app/error_catalog.gd:178
+msgid "You've reached a limit on {host}."
 msgstr ""
 
 #: creator/stamps/stamps.json
@@ -4056,7 +4399,7 @@ msgstr ""
 msgid "chosen"
 msgstr ""
 
-#: screens/creator/creator_model.gd:186
+#: screens/creator/creator_model.gd:197
 msgid "could not open the space"
 msgstr ""
 
@@ -4096,7 +4439,7 @@ msgstr ""
 msgid "meshoptimizer (decoder)"
 msgstr ""
 
-#: screens/creator/creator_model.gd:581 screens/creator/creator_model.gd:809
+#: screens/creator/creator_model.gd:182 screens/creator/creator_model.gd:592 screens/creator/creator_model.gd:820
 msgid "no space open"
 msgstr ""
 
@@ -4140,6 +4483,14 @@ msgstr ""
 msgid "say where %s goes."
 msgstr ""
 
+#: screens/creator/creator_publish_dialogs.gd:95
+msgid "someone"
+msgstr ""
+
+#: creator/creator_publisher.gd:98
+msgid "the host"
+msgstr ""
+
 #: creator/creator_library.gd:77
 #, c-format
 msgid "the piece library is missing from %s"
@@ -4155,7 +4506,7 @@ msgstr ""
 msgid "there is no spawn point “%s” any more."
 msgstr ""
 
-#: app/error_catalog.gd:167
+#: app/error_catalog.gd:198
 msgid "this one"
 msgstr ""
 
@@ -4167,16 +4518,40 @@ msgstr ""
 msgid "voxspace.json is not valid JSON"
 msgstr ""
 
+#: screens/creator/creator_publish_dialogs.gd:67
+msgid "webspace://example.org/_invite/…"
+msgstr ""
+
 #: ui/kit/choice_button.gd:139
 msgid "wrong"
+msgstr ""
+
+#: creator/creator_publisher.gd:100
+msgid "you"
 msgstr ""
 
 #: app/error_catalog.gd:60
 msgid "{host} answered with an error. This is on the server's side; try again in a moment."
 msgstr ""
 
+#: app/error_catalog.gd:171 app/error_catalog.gd:172
+msgid "{host} didn't accept this app's sign-in. Try again."
+msgstr ""
+
+#: app/error_catalog.gd:174
+msgid "{host} didn't allow that."
+msgstr ""
+
 #: app/error_catalog.gd:55
 msgid "{host} didn't answer. Check your connection; the server may also be down. We'll try again by ourselves when you're back online."
+msgstr ""
+
+#: app/error_catalog.gd:173
+msgid "{host} has banned this app's key."
+msgstr ""
+
+#: app/error_catalog.gd:177
+msgid "{host} is busy building another space. Try again in a moment."
 msgstr ""
 
 #: app/error_catalog.gd:85

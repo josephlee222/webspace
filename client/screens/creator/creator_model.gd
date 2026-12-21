@@ -36,6 +36,8 @@ const CUBE_SIZES: Array[float] = [0.125, 0.25, 0.5, 1.0]
 
 var projects := CreatorProjects.new()
 var project_id := ""
+## Test on server and Publish (AppCreator gives it).
+var publisher: CreatorPublisher
 var title := ""
 var source: CreatorSource
 var stage: CreatorStage
@@ -172,6 +174,15 @@ func save() -> void:
 	saved = Saved.SAVING
 	_save_task = WorkerThreadPool.add_task(func() -> void: _save_error = CreatorSource.write(s), false, "Creator save")
 	notify_changed()
+
+
+## Saves at once (Test and Publish upload what is on disk): "" or why not.
+func save_now() -> String:
+	_wait_save()
+	var e := source.save_now() if source else "no space open"
+	saved = Saved.SAVED if e == "" else Saved.FAILED
+	notify_changed()
+	return e
 
 
 func _wait_save() -> void:

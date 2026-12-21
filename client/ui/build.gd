@@ -91,16 +91,21 @@ static func scroll(child: Control = null) -> ScrollContainer:
 	return add(s, [child] if child else [])
 
 
-## The dimmed backdrop behind a menu or dialog, past the safe area;
-## `on_tap` runs on a click or tap on it.
+## The dimmed backdrop behind a menu, dialog or sheet, past the safe area
+## and in the palette's scrim colour (also after a theme change); `on_tap`
+## runs on a click or tap on it, which goes no further.
 static func scrim(on_tap := Callable()) -> ColorRect:
 	var dim := ColorRect.new()
 	dim.name = "Scrim"
-	dim.color = Ui.color(&"scrim")
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	var recolor := func() -> void: dim.color = Ui.color(&"scrim")
+	recolor.call()
+	dim.tree_entered.connect(recolor)
+	Bind.on(dim, Ui.colors_changed, recolor)
 	if on_tap.is_valid():
 		dim.gui_input.connect(func(e: InputEvent) -> void:
-			if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:
+			if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.is_pressed():
+				dim.accept_event()
 				on_tap.call())
 	Ui.bleed(dim)
 	return dim

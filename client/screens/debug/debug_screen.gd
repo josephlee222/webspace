@@ -77,7 +77,7 @@ func build() -> void:
 	Bind.on(self, Ui.scale_changed, func(_s: float) -> void: _fit())
 	_fit()
 	Bind.changed(self, m, _render)
-	m.note.connect(func(text: String) -> void: Toast.say(self, text))
+	m.note.connect(func(text: String) -> void: Notice.say(text))
 
 
 func enter(_args: Dictionary) -> void:

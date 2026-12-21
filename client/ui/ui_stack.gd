@@ -282,6 +282,16 @@ func top() -> Node:
 	return null if best.is_empty() else best.node
 
 
+## Esc or gamepad B on `node`, the top one: true once handled (overlays
+## in the hosts sit outside main's input path, so they ask here from
+## _unhandled_key_input).
+func cancel_pressed(node: Node, event: InputEvent) -> bool:
+	if not event.is_action_pressed(&"ui_cancel") or top() != node:
+		return false
+	node.get_viewport().set_input_as_handled()
+	return true
+
+
 ## Closes the top overlay. False when nothing was open.
 func close_top() -> bool:
 	var n := top()

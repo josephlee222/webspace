@@ -1,7 +1,7 @@
 extends GutTest
 ## Shared UI kit (plan M6.18): theme, icons and kit controls.
 
-const KIT := ["IconButton", "Card", "Sheet", "Toast", "SliderRow", "ToggleRow", "SegmentedRow"]
+const KIT := ["IconButton", "Card", "Sheet", "MessageCard", "SliderRow", "ToggleRow", "SegmentedRow"]
 
 
 func after_each() -> void:
@@ -18,8 +18,8 @@ func _make(kit: String) -> Control:
 			var s := Sheet.new()
 			s.title = "Chat"
 			return s
-		"Toast":
-			var t := Toast.new()
+		"MessageCard":
+			var t := MessageCard.new()
 			t.label.text = "Bookmark added"
 			return t
 		"SliderRow":
@@ -59,7 +59,7 @@ func test_every_kit_control_instances_with_the_theme_and_a_touch_size() -> void:
 		assert_gt(c.get_theme_default_font_size(), 0, kit)
 		if kit in ["IconButton"]:
 			assert_gte(min_size.x, Ui.MIN_TOUCH - 0.5, kit + " width")
-		if kit not in ["Card", "Toast"]:
+		if kit not in ["Card", "MessageCard"]:
 			assert_gte(min_size.y, Ui.MIN_TOUCH - 0.5, kit + " height")
 	var seg := host.get_children().filter(func(n: Node) -> bool: return n is SegmentedRow)[0] as SegmentedRow
 	for b in seg.buttons:
@@ -90,7 +90,7 @@ func test_ui_size_lays_out_without_errors() -> void:
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	host.add_child(box)
 	for kit in KIT:
-		if kit in ["Sheet", "Toast"]:
+		if kit in ["Sheet", "MessageCard"]:
 			continue
 		box.add_child(_make(kit))
 	await wait_process_frames(1)

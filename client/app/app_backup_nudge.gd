@@ -24,5 +24,5 @@ func _on_space_saves() -> void:
 	var store := presence.identity
 	if store == null or store.backed_up() != "":
 		return
-	Snackbar.notice(tr("This space saves your progress. Back up your identity so you can't lose it with this device."),
+	Notice.post(tr("This space saves your progress. Back up your identity so you can't lose it with this device."),
 		tr("Back up"), func() -> void: Router.open(&"identity"), SHOW_S)

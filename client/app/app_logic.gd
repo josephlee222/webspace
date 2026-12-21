@@ -108,7 +108,7 @@ func _on_space_updated() -> void:
 	var reload := func() -> void:
 		if app.runtime.current_url == url and url != "":
 			app.runtime.reload()
-	var card := Snackbar.notice(tr("This space was updated"), tr("Reload"), Callable(), UPDATED_CARD_S, space_name())
+	var card := Notice.post(tr("This space was updated"), tr("Reload"), Callable(), UPDATED_CARD_S, space_name())
 	card.dismissed.connect(reload, CONNECT_ONE_SHOT)
 
 
@@ -118,10 +118,10 @@ func _on_space_updated() -> void:
 func _on_refused(message: String) -> void:
 	if message == PresenceSync.TOO_FAR_MESSAGE:
 		Haptics.refuse()
-		Snackbar.notice(tr("Move closer"), "", Callable(), Snackbar.SHORT)
+		Notice.post(tr("Move closer"), "", Callable(), Notice.SHORT)
 	else:
 		push_warning("room: %s" % message)
 
 
 func _toast(text: String) -> void:
-	Snackbar.from_source(space_name(), text)
+	Notice.from_source(space_name(), text)

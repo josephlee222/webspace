@@ -37,7 +37,7 @@ func run(id: StringName) -> void:
 			var link: String = app.shell.bookmark_address()
 			if link != "":
 				DisplayServer.clipboard_set(link)
-				Toast.say(app.ui, "Link copied")
+				Notice.say("Link copied", &"good")
 		&"share":
 			share_space()
 		&"people":
@@ -121,7 +121,7 @@ func share_space() -> String:
 	if Platform.share_text(link, title):
 		return "sheet"
 	DisplayServer.clipboard_set(link)
-	Toast.say(app.ui, "Link copied")
+	Notice.say("Link copied", &"good")
 	return "copied"
 
 

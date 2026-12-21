@@ -10,7 +10,9 @@ extends Control
 ## edge on a phone held sideways where the overlay asks for it
 ## (side_when_sideways: the app menu, v0.3.1 X6); on desktop
 ## it is a centred card (place = CENTER) or a popover next to an anchor
-## rectangle (place = ANCHOR).
+## rectangle (place = ANCHOR). OverlayPlacement works out where (the one
+## engine Sheet uses too); the phone forms close with a swipe towards
+## their edge as well as Back and the scrim.
 
 signal closed
 
@@ -24,9 +26,6 @@ const MAX_SHEET_FRACTION := 0.85
 const SHEET_MAX_WIDTH := 640.0
 ## Gap between a popover and its anchor, and the screen edge, in dp.
 const POPOVER_GAP := 6.0
-## The right-edge form grows past side_width for wider contents, up to
-## this share of the screen.
-const SIDE_MAX_FRACTION := 0.75
 ## However short the room, fit_scroll shows at least this much, in dp.
 const MIN_SCROLL_DP := 48.0
 
@@ -65,16 +64,14 @@ var compact_style := &"ActionSheet"
 var fit_scroll: ScrollContainer
 
 var _closing := false
+var _drag_out: Tween  # the slide-out after a swipe closed it
 
 
 func _init() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	scrim = ColorRect.new()
-	scrim.name = "Scrim"
-	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
-	scrim.gui_input.connect(_on_scrim_input)
+	scrim = B.scrim(dismiss)
 	add_child(scrim)
 	panel = PanelContainer.new()
 	panel.name = "Panel"
@@ -89,8 +86,6 @@ func _init() -> void:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	Ui.bleed(scrim)
-	scrim.color = Ui.color(&"scrim")
 	resized.connect(_queue_place)
 	UiStack.keyboard_changed.connect(_queue_place)  # stands on the keyboard
 	Ui.scale_changed.connect(func(_s: float) -> void: _queue_place())
@@ -102,6 +97,7 @@ func open(parent: Control = null) -> void:
 	if not is_inside_tree():
 		(parent if parent else UiStack.host(layer)).add_child(self)
 	_closing = false
+	_drag_out = null
 	compact = Ui.is_compact(get_viewport())
 	side = compact and side_when_sideways and Ui.is_phone_sideways(get_viewport())
 	panel.theme_type_variation = side_style if side else (compact_style if compact else desktop_style)
@@ -150,8 +146,8 @@ func close() -> void:
 		return
 	_closing = true
 	Motion.hide(scrim, Motion.Kind.FADE, Motion.FAST)
-	var tween := Motion.hide(panel, _motion() if compact else Motion.Kind.FADE, Motion.FAST)
-	if tween:
+	var tween := _drag_out if _drag_out else Motion.hide(panel, _motion() if compact else Motion.Kind.FADE, Motion.FAST)
+	if tween and tween.is_valid():
 		tween.finished.connect(_after_close)
 	else:
 		_after_close()
@@ -179,18 +175,35 @@ func _after_close() -> void:
 		queue_free()
 
 
-func _on_scrim_input(e: InputEvent) -> void:
-	if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:
-		accept_event()
-		dismiss()
-
-
 func _unhandled_key_input(event: InputEvent) -> void:
-	# Overlays in UiStack's hosts sit outside main's input path, so they take
-	# Esc and gamepad B themselves; only the top one answers.
-	if is_open() and event.is_action_pressed(&"ui_cancel") and UiStack.top() == self:
+	if is_open() and UiStack.cancel_pressed(self, event):
 		dismiss()
-		get_viewport().set_input_as_handled()
+
+
+## Swipe to close (DragDismiss, through TouchScroller): a phone form goes
+## the way it came in; a desktop card does not move.
+func drag_close_direction() -> Vector2:
+	if not is_open() or not compact:
+		return Vector2.ZERO
+	return Vector2.RIGHT if side else Vector2.DOWN
+
+
+func drag_moved(shift: Vector2) -> void:
+	if is_open():
+		DragDismiss.follow(panel, drag_close_direction(), shift)
+
+
+func drag_released(shift: Vector2, velocity: Vector2) -> void:
+	var dir := drag_close_direction()
+	if dir == Vector2.ZERO:
+		return
+	var along := shift.dot(dir)
+	var speed := velocity.dot(dir)
+	var close_it := DragDismiss.closes(panel, dir, along, speed)
+	var tween := DragDismiss.release(panel, dir, along, speed, close_it)
+	if close_it:
+		_drag_out = tween  # close() waits for it instead of a second slide
+		dismiss()
 
 
 var _place_queued := false
@@ -202,57 +215,42 @@ func _queue_place() -> void:
 		_place.call_deferred()
 
 
-## Sizes and positions the panel for the current form.
+## Sizes and positions the panel for the current form (OverlayPlacement).
 func _place() -> void:
 	_place_queued = false
 	if not is_inside_tree():
 		return
-	var area := size
-	var min_size := panel.get_combined_minimum_size()
-	var kb := UiStack.keyboard_over(self)
+	var p := placement()
+	if edge_inset.edges != p.edges():
+		edge_inset.edges = p.edges()
+	p.out = edge_inset.insets
+	if side and fit_scroll:
+		fit_scroll.custom_minimum_size.y = 0.0  # the full height: it fills what is there
+	p.need = panel.get_combined_minimum_size()
+	p.apply(panel, p.rect(p.room() if side else _fit_height(p.room())))
+
+
+## Where the panel goes now: the form for the screen and `place`.
+func placement() -> OverlayPlacement:
+	var p := OverlayPlacement.new()
+	p.area = size
+	p.keyboard = UiStack.keyboard_over(self)
+	p.margin = Ui.dp(POPOVER_GAP)
+	p.width = Ui.dp(desktop_width)
 	if side:
-		_place_side(area)
-		return
-	if compact:
-		# Along the bottom edge, and out to both sides when it spans the
-		# screen (phones held upright): no strip of page beside or below.
-		# With the keyboard up it stands on the keyboard instead.
-		var full := area.x <= Ui.dp(SHEET_MAX_WIDTH)
-		var edges := (EdgeInset.BOTTOM if kb == 0.0 else 0) | (EdgeInset.LEFT | EdgeInset.RIGHT if full else 0)
-		if edge_inset.edges != edges:
-			edge_inset.edges = edges
-		var out := edge_inset.insets
-		var w := area.x + out.x + out.z if full else Ui.dp(SHEET_MAX_WIDTH)
-		var bottom := area.y + out.w if kb == 0.0 else area.y - kb
-		var room := get_viewport().get_visible_rect().size.y * MAX_SHEET_FRACTION if kb == 0.0 \
-			else bottom - Ui.dp(POPOVER_GAP)
-		var h := _fit_height(room)
-		panel.size = Vector2(w, h)
-		panel.position = Vector2(-out.x if full else (area.x - w) * 0.5, bottom - h)
-		return
-	if edge_inset.edges != 0:
-		edge_inset.edges = 0
-		min_size = panel.get_combined_minimum_size()
-	var width := maxf(minf(Ui.dp(desktop_width), area.x * 0.9), min_size.x)
-	if place == Place.CENTER or anchor_rect.size == Vector2.ZERO:
-		# Centred in what the keyboard leaves (a tablet's keyboard).
-		var free := Vector2(area.x, area.y - kb)
-		panel.size = Vector2(width, _fit_height(free.y - 2.0 * Ui.dp(POPOVER_GAP)))
-		panel.position = ((free - panel.size) * 0.5).round()
-		return
-	panel.size = Vector2(width, _fit_height(area.y - 2.0 * Ui.dp(POPOVER_GAP)))
-	# Popover: below the anchor, right edges aligned when it would overflow;
-	# above when there is no room below.
-	var a := Rect2(get_global_transform().affine_inverse() * anchor_rect.position, anchor_rect.size)
-	var gap := Ui.dp(POPOVER_GAP)
-	var pos := Vector2(a.position.x, a.end.y + gap)
-	if pos.x + panel.size.x > area.x - gap:
-		pos.x = a.end.x - panel.size.x
-	if pos.y + panel.size.y > area.y - gap and a.position.y - gap - panel.size.y >= gap:
-		pos.y = a.position.y - gap - panel.size.y
-	pos.x = clampf(pos.x, gap, maxf(gap, area.x - panel.size.x - gap))
-	pos.y = clampf(pos.y, gap, maxf(gap, area.y - panel.size.y - gap))
-	panel.position = pos.round()
+		p.form = OverlayPlacement.Form.SIDE_RIGHT
+		p.attached = true
+		p.width = Ui.dp(side_width)
+	elif compact:
+		p.form = OverlayPlacement.Form.BOTTOM
+		p.width = Ui.dp(SHEET_MAX_WIDTH)
+		p.fraction = MAX_SHEET_FRACTION
+	elif place == Place.ANCHOR and anchor_rect.size != Vector2.ZERO:
+		p.form = OverlayPlacement.Form.ANCHOR
+		p.anchor = Rect2(get_global_transform().affine_inverse() * anchor_rect.position, anchor_rect.size)
+	else:
+		p.form = OverlayPlacement.Form.CENTER
+	return p
 
 
 ## The panel's height in `room`: fit_scroll gives way down to
@@ -267,27 +265,6 @@ func _fit_height(room: float) -> float:
 	if not is_equal_approx(show, fit_scroll.custom_minimum_size.y):
 		fit_scroll.custom_minimum_size.y = show
 	return rest + show
-
-
-## The widest the right-edge form gets inside the safe area, in pixels.
-func side_max_width() -> float:
-	var area := size if size.x > 0.0 else get_viewport_rect().size
-	return area.x * SIDE_MAX_FRACTION
-
-
-## The right-edge form: full height, reaching under the status bar, the
-## gesture bar and the cutout on that side (contents stay inside).
-func _place_side(area: Vector2) -> void:
-	var edges := EdgeInset.TOP | EdgeInset.BOTTOM | EdgeInset.RIGHT
-	if edge_inset.edges != edges:
-		edge_inset.edges = edges
-	var out := edge_inset.insets
-	if fit_scroll:
-		fit_scroll.custom_minimum_size.y = 0.0  # the full height: it fills what is there
-	var w := clampf(panel.get_combined_minimum_size().x, minf(Ui.dp(side_width), area.x * 0.6) + out.z,
-		side_max_width() + out.z)
-	panel.size = Vector2(w, area.y + out.y + out.w)
-	panel.position = Vector2(area.x + out.z - w, -out.y)
 
 
 ## Keyboard and gamepad users land on the first button.

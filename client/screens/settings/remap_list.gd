@@ -152,7 +152,7 @@ func _input(event: InputEvent) -> void:
 	var clash := _used_elsewhere(action, InputRemap.binding(action, _slot))
 	cancel()
 	if clash != &"":
-		Toast.say(_toast_parent(), tr("Also used for %s") % tr(InputRemap.LABELS.get(clash, String(clash))).to_lower())
+		Notice.say(tr("Also used for %s") % tr(InputRemap.LABELS.get(clash, String(clash))).to_lower(), &"warn")
 	rebound.emit(action)
 
 
@@ -168,9 +168,3 @@ static func _used_elsewhere(action: StringName, e: InputEvent) -> StringName:
 				return other
 	return &""
 
-
-func _toast_parent() -> Control:
-	var n: Node = self
-	while n.get_parent() is Control:
-		n = n.get_parent()
-	return n as Control

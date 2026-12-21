@@ -82,7 +82,7 @@ func build() -> void:
 	Bind.on(self, Ui.scale_changed, func(_s: float) -> void: _refresh_look())
 	Bind.on(self, Ui.colors_changed, _refresh_look)
 	Bind.changed(self, model, _render)
-	(model as ErrorModel).note.connect(func(text: String) -> void: Toast.say(self, text))
+	(model as ErrorModel).note.connect(func(text: String) -> void: Notice.say(text))
 
 
 func enter(args: Dictionary) -> void:

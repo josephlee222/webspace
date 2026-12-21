@@ -111,7 +111,7 @@ func build() -> void:
 	Bind.on(self, model.changed, refresh)
 	Bind.on(self, model.sent, func(erased: bool) -> void:
 		sounds.play(BuildSounds.Kind.ERASE if erased else BuildSounds.Kind.PLACE))
-	Bind.on(self, model.note, func(text: String) -> void: Toast.say(self, text))
+	Bind.on(self, model.note, func(text: String) -> void: Notice.say(text))
 	Bind.on(self, InputMode.changed, func(_k: int) -> void: _layout())
 	Bind.on(self, UiStack.changed, _on_stack_changed)
 	resized.connect(_layout)

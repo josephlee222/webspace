@@ -104,16 +104,16 @@ func test_notices_stay_left_of_an_open_panel_and_off_the_chips() -> void:
 	UiStack.notice_top = 8.0
 	var chips: Array[Rect2] = [Rect2(12, 8, 230, 40), Rect2(12, 56, 220, 32)]
 	UiStack.notice_blockers = chips
-	var a := Snackbar.notice("Ada switched the fountain on")
-	var b := Snackbar.notice("This space saves your progress. Back up your identity so you can't lose it.")
+	var a := Notice.post("Ada switched the fountain on")
+	var b := Notice.post("This space saves your progress. Back up your identity so you can't lose it.")
 	await wait_seconds(Motion.STANDARD + 0.3)  # done dropping in
 	var panel_x := UiStack.free_area(host.size).end.x
-	for n: Snackbar in [a, b]:
+	for n: Notice in [a, b]:
 		assert_lte(n.get_rect().end.x, panel_x + 0.5, "left of the panel")
 		for c in chips:
 			assert_false(n.get_rect().intersects(c), "not on the bar or the chips")
 	assert_true(a.behind, "the older notice waits behind the newer one")
-	assert_lte(a.get_rect().end.y - b.get_rect().end.y, Ui.dp(Snackbar.PEEK) + 0.5, "only its edge shows")
+	assert_lte(a.get_rect().end.y - b.get_rect().end.y, Ui.dp(Notice.PEEK) + 0.5, "only its edge shows")
 	sheet.close()
 
 
@@ -235,8 +235,8 @@ func test_a_press_from_too_far_says_move_closer() -> void:
 	assert_signal_not_emitted(p, "notice", "not a chat line")
 	var logic := AppLogic.new(Node.new())
 	logic._on_refused(PresenceSync.TOO_FAR_MESSAGE)
-	assert_eq(Snackbar.notices().size(), 1)
-	assert_eq(Snackbar.notices()[0].label.text, "Move closer")
+	assert_eq(Notice.notices().size(), 1)
+	assert_eq(Notice.notices()[0].label.text, "Move closer")
 	logic.app.free()
 	logic.free()
 

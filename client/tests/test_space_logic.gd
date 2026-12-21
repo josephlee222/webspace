@@ -97,15 +97,15 @@ func test_a_confetti_sound_asks_for_confetti() -> void:
 
 func test_a_space_cannot_flood_notices() -> void:
 	for i in 6:
-		Snackbar.from_source("Plaza", "Message %d" % i)
-	var shown := Snackbar.notices()
-	assert_eq(shown.size(), Snackbar.MAX_NOTICES, "a burst is cut, not queued")
+		Notice.from_source("Plaza", "Message %d" % i)
+	var shown := Notice.notices()
+	assert_eq(shown.size(), Notice.MAX_NOTICES, "a burst is cut, not queued")
 	assert_eq(shown[0].label.text, "Message 5", "newest first")
 	assert_eq(shown[1].label.text, "Message 4")
 	assert_eq(shown[0].source_label.text, "Plaza", "the space's name is shown above its words")
 	assert_null(Snackbar.current(), "the bottom stays free for the app's own messages")
 	UiStack.top_clearance = 60.0
-	Snackbar._place_notices()
+	Notice._place_notices()
 	assert_gte(shown[0].position.y, 60.0, "under the top bar")
 	assert_false(shown[0].behind, "the newest in front")
 	assert_true(shown[1].behind, "older ones wait behind it")

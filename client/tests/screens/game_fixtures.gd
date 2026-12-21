@@ -140,11 +140,11 @@ func space_npc_dialogue() -> Node:
 ## bar, left of the panel), never over the panel or the bar.
 func space_free_area() -> Node:
 	var main := await space_npc_dialogue()
-	Snackbar.notice("This space saves your progress. Back up your identity so you can't lose it with this device.",
+	Notice.post("This space saves your progress. Back up your identity so you can't lose it with this device.",
 		"Back up")
-	Snackbar.from_source("Plaza", "Ada switched the fountain on")
+	Notice.from_source("Plaza", "Ada switched the fountain on")
 	await f._frames(4)
-	for n in Snackbar.notices():
+	for n in Notice.notices():
 		Motion.finish_now(n)
 	await f._frames(2)
 	return main

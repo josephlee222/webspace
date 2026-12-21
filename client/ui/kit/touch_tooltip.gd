@@ -55,7 +55,7 @@ static func show_for(button: Control) -> PanelContainer:
 	if not is_instance_valid(_bubble):
 		_bubble = PanelContainer.new()
 		_bubble.name = "TouchTooltip"
-		_bubble.theme_type_variation = &"Toast"
+		_bubble.theme_type_variation = &"TooltipBubble"
 		_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var l := Label.new()
 		_bubble.add_child(l)

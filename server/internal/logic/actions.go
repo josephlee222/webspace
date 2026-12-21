@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/logic/expr"
 )
 
@@ -490,8 +491,8 @@ func (c *compiler) data(label string, raw json.RawMessage, ctx ctxInfo) []dataKV
 		c.ps.addf("%s must be an object", label)
 		return nil
 	}
-	if len(m) > MaxPaneData {
-		c.ps.addf("%s has more than %d keys", label, MaxPaneData)
+	if len(m) > contract.MaxPaneData {
+		c.ps.addf("%s has more than %d keys", label, contract.MaxPaneData)
 	}
 	out := make([]dataKV, 0, len(m))
 	for _, k := range sortedKeys(m) {

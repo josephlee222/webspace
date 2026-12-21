@@ -39,6 +39,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import contract  # noqa: E402
 from gltfgen import r  # noqa: E402
 from spacegen import SpaceScene, build_space  # noqa: E402
 from voxel import Palette, VoxelGrid, hash3, noise  # noqa: E402
@@ -156,7 +157,6 @@ YARD_SIZE = (16, 8, 16)
 YARD_VOXEL = 0.25
 YARD_GAP = 6.0
 YARD_COUNT = 30
-MAX_FACES = 6000  # the room's cap on one canvas (server/internal/logic MaxCanvasFaces)
 
 
 def faces(v: np.ndarray) -> int:
@@ -200,7 +200,7 @@ def yard_build(i: int) -> np.ndarray:
         v = castle(sx, sy, sz)
     else:
         v = noisy(sx, sy, sz, 100 + i, 0.6)
-    assert faces(v) <= MAX_FACES, (i, faces(v))
+    assert faces(v) <= contract.MAX_CANVAS_FACES, (i, faces(v))
     return v
 
 

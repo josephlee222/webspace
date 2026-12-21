@@ -49,9 +49,6 @@ const SPACE_ICONS := {
 	"Timer": &"timer", "Trophy": &"trophy", "Hammer": &"hammer", "Gem": &"gem", "News": &"newspaper",
 	"Noodles": &"soup", "Ticket": &"ticket", "Train": &"train-front", "Power": &"zap", "Calendar": &"calendar",
 }
-## The smallest share a block without `width` keeps in a row where others
-## have one.
-const MIN_SHARE := 0.05
 
 
 ## The kit spacing step for a pane's step name (default lg): "xxl" is 2xl.
@@ -120,7 +117,7 @@ static func rest_share(children: Array) -> float:
 		var w: float = child.get("width", 0.0)
 		given += w
 		open += 1 if w <= 0.0 else 0
-	return maxf((1.0 - given) / maxi(open, 1), MIN_SHARE) if given > 0.0 else 1.0
+	return maxf((1.0 - given) / maxi(open, 1), Contract.MIN_PANE_WIDTH) if given > 0.0 else 1.0
 
 
 ## The share of a row no child takes: where every sharing child names a

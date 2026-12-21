@@ -3,6 +3,8 @@ package gltfstat
 import (
 	"fmt"
 	"math"
+
+	"github.com/josephlee222/webspace/server/internal/contract"
 )
 
 // mat4 is a column-major 4x4 matrix, as glTF writes them.
@@ -69,7 +71,7 @@ type sphere struct {
 }
 
 // checkLights counts point and spot lights and finds mesh instances that
-// more than MaxLightsPerMesh of one kind reach (light range spheres against
+// more than contract.MaxLightsPerMesh of one kind reach (light range spheres against
 // world-space bounding boxes from the POSITION accessors' min and max).
 func checkLights(d *doc, s *Stats) {
 	defs := d.Extensions.Lights.Lights
@@ -128,7 +130,7 @@ func checkLights(d *doc, s *Stats) {
 			}
 		}
 		for _, kind := range []string{"point", "spot"} {
-			if count[kind] > MaxLightsPerMesh {
+			if count[kind] > contract.MaxLightsPerMesh {
 				name := d.Nodes[m.node].Name
 				if name == "" {
 					name = fmt.Sprintf("node %d", m.node)

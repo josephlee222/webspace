@@ -4,6 +4,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/josephlee222/webspace/server/internal/contract"
 )
 
 func TestCleanName(t *testing.T) {
@@ -14,7 +16,7 @@ func TestCleanName(t *testing.T) {
 		"\x00\x07":                          DefaultName,
 		"Zo​ë":                              "Zoë",
 		"bad\xffutf8":                       "badutf8",
-		strings.Repeat("é", 40):             strings.Repeat("é", MaxNameRunes),
+		strings.Repeat("é", 40):             strings.Repeat("é", contract.MaxNameLen),
 		"Bo" + strings.Repeat("\u0300", 30): "Bo\u0300\u0300\u0300",
 		"\u202Enimda":                       "nimda",
 	}

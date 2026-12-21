@@ -29,7 +29,7 @@ func test_logic_file_reads_npcs_and_dialogue_panes() -> void:
 	assert_eq(g.title, "Mabel")
 	assert_eq(g.at, Vector3(0, 0, 2))
 	assert_eq(g.yaw, 90.0)
-	assert_eq(g.speed, LogicDef.DEFAULT_NPC_SPEED)
+	assert_eq(g.speed, Contract.DEFAULT_NPC_SPEED)
 	assert_eq(g.prompt, "Talk")
 	assert_true(g.look_at_players)
 	assert_eq(d.npcs.hen.title, "", "a creature with no title has no name tag (v0.3 M18-B)")
@@ -43,7 +43,7 @@ func test_logic_file_reads_npcs_and_dialogue_panes() -> void:
 		"panes": {"odd": {"document": "panes/x.json", "style": "comic"}},
 	}))
 	assert_false(odd.npcs.has("twin"), "an NPC can't share an interactable's name")
-	assert_eq(odd.npcs.fast.speed, LogicDef.MAX_NPC_SPEED, "speed is capped")
+	assert_eq(odd.npcs.fast.speed, Contract.MAX_NPC_SPEED, "speed is capped")
 	assert_eq(odd.panes.odd.style, "", "unknown styles read as plain")
 	assert_gt(odd.problems.size(), 0)
 

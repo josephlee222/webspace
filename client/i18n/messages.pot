@@ -119,7 +119,7 @@ msgstr ""
 msgid "%s invites you to make spaces there and publish them from the editor. It will know you by this app's key for that server."
 msgstr ""
 
-#: creator/creator_library.gd:64
+#: creator/creator_library.gd:59
 #, c-format
 msgid "%s is not a piece template"
 msgstr ""
@@ -149,7 +149,7 @@ msgstr ""
 msgid "%s of %s triangles"
 msgstr ""
 
-#: creator/creator_checks.gd:46
+#: creator/creator_checks.gd:44
 #, c-format
 msgid "%s of %s triangles used."
 msgstr ""
@@ -169,7 +169,7 @@ msgstr ""
 msgid "%s the piece to move it · R turns it"
 msgstr ""
 
-#: creator/creator_checks.gd:43
+#: creator/creator_checks.gd:41
 #, c-format
 msgid "%s triangles is over the budget of %s. Remove cubes, or make big flat areas one colour."
 msgstr ""
@@ -389,7 +389,7 @@ msgstr ""
 msgid "Add what happens"
 msgstr ""
 
-#: screens/build/build_model.gd:170
+#: screens/build/build_model.gd:169
 msgid "Added to your stamps in Create"
 msgstr ""
 
@@ -444,7 +444,7 @@ msgstr ""
 msgid "Answer %s"
 msgstr ""
 
-#: hud/chat/person_card.gd:194
+#: hud/chat/person_card.gd:192
 msgid "Anything else the host should know (optional)"
 msgstr ""
 
@@ -591,11 +591,11 @@ msgstr ""
 msgid "Blink"
 msgstr ""
 
-#: hud/chat/person_card.gd:62 hud/chat/person_card.gd:135 hud/chat/person_card.gd:169
+#: hud/chat/person_card.gd:60 hud/chat/person_card.gd:133 hud/chat/person_card.gd:167
 msgid "Block"
 msgstr ""
 
-#: hud/chat/person_card.gd:167
+#: hud/chat/person_card.gd:165
 #, c-format
 msgid "Block %s?"
 msgstr ""
@@ -668,7 +668,7 @@ msgstr ""
 msgid "Boulder"
 msgstr ""
 
-#: screens/creator/creator_tool_bar.gd:32 screens/error/error_screen.gd:74 hud/panes/pane_layout.gd:193
+#: screens/creator/creator_tool_bar.gd:32 screens/error/error_screen.gd:74 hud/panes/pane_layout.gd:190
 msgid "Box"
 msgstr ""
 
@@ -702,7 +702,7 @@ msgstr ""
 msgid "Brush"
 msgstr ""
 
-#: screens/build/build_model.gd:75
+#: screens/build/build_model.gd:74
 msgid "Build"
 msgstr ""
 
@@ -1075,7 +1075,7 @@ msgstr ""
 msgid "Copy the share link"
 msgstr ""
 
-#: screens/build/build_model.gd:172
+#: screens/build/build_model.gd:171
 msgid "Couldn't add it to your stamps"
 msgstr ""
 
@@ -1095,7 +1095,7 @@ msgstr ""
 msgid "Couldn't open this space"
 msgstr ""
 
-#: hud/chat/person_card.gd:263
+#: hud/chat/person_card.gd:261
 msgid "Couldn't reach the server. Try again."
 msgstr ""
 
@@ -1112,7 +1112,7 @@ msgstr ""
 msgid "Couldn't save"
 msgstr ""
 
-#: screens/build/build_model.gd:158
+#: screens/build/build_model.gd:157
 msgid "Couldn't save the file"
 msgstr ""
 
@@ -1841,11 +1841,11 @@ msgstr ""
 msgid "Keys"
 msgstr ""
 
-#: hud/chat/person_card.gd:65 hud/chat/person_card.gd:214
+#: hud/chat/person_card.gd:63 hud/chat/person_card.gd:212
 msgid "Kick"
 msgstr ""
 
-#: hud/chat/person_card.gd:213
+#: hud/chat/person_card.gd:211
 #, c-format
 msgid "Kick %s?"
 msgstr ""
@@ -1950,7 +1950,7 @@ msgstr ""
 msgid "Light ticks on presses, portals and when someone says your name"
 msgstr ""
 
-#: screens/creator/creator_tool_bar.gd:33 hud/panes/pane_layout.gd:200
+#: screens/creator/creator_tool_bar.gd:33 hud/panes/pane_layout.gd:197
 msgid "Line"
 msgstr ""
 
@@ -2103,7 +2103,7 @@ msgstr ""
 msgid "Mirror"
 msgstr ""
 
-#: hud/chat/chat_line.gd:44 hud/chat/person_card.gd:68
+#: hud/chat/chat_line.gd:44 hud/chat/person_card.gd:66
 msgid "Moderator"
 msgstr ""
 
@@ -2181,11 +2181,11 @@ msgstr ""
 msgid "Mushrooms"
 msgstr ""
 
-#: hud/chat/person_card.gd:61 hud/chat/person_card.gd:134
+#: hud/chat/person_card.gd:59 hud/chat/person_card.gd:132
 msgid "Mute"
 msgstr ""
 
-#: hud/chat/person_card.gd:70
+#: hud/chat/person_card.gd:68
 msgid "Mute and Block stay on this device for this server. Report sends the room's last 20 chat lines to the space's host."
 msgstr ""
 
@@ -2193,7 +2193,7 @@ msgstr ""
 msgid "Mute in the background"
 msgstr ""
 
-#: hud/chat/person_card.gd:66 hud/chat/person_card.gd:137
+#: hud/chat/person_card.gd:64 hud/chat/person_card.gd:135
 msgid "Mute in this space"
 msgstr ""
 
@@ -2201,7 +2201,7 @@ msgstr ""
 msgid "Muted"
 msgstr ""
 
-#: hud/chat/person_card.gd:237
+#: hud/chat/person_card.gd:235
 msgid "Muted in this space: their messages no longer reach anyone."
 msgstr ""
 
@@ -2643,7 +2643,7 @@ msgstr ""
 msgid "Place a block"
 msgstr ""
 
-#: screens/build/build_model.gd:145 screens/build/build_model.gd:165
+#: screens/build/build_model.gd:144 screens/build/build_model.gd:164
 msgid "Place some blocks first"
 msgstr ""
 
@@ -2888,7 +2888,7 @@ msgstr ""
 msgid "Removed from history"
 msgstr ""
 
-#: hud/chat/person_card.gd:234
+#: hud/chat/person_card.gd:232
 msgid "Removed from this room."
 msgstr ""
 
@@ -2928,16 +2928,16 @@ msgstr ""
 msgid "Replace theirs"
 msgstr ""
 
-#: hud/chat/person_card.gd:63
+#: hud/chat/person_card.gd:61
 msgid "Report"
 msgstr ""
 
-#: hud/chat/person_card.gd:181
+#: hud/chat/person_card.gd:179
 #, c-format
 msgid "Report %s"
 msgstr ""
 
-#: hud/chat/person_card.gd:207
+#: hud/chat/person_card.gd:205
 msgid "Report sent. Thanks for looking out for this space."
 msgstr ""
 
@@ -3075,7 +3075,7 @@ msgstr ""
 msgid "Save file"
 msgstr ""
 
-#: screens/build/build_model.gd:153
+#: screens/build/build_model.gd:152
 msgid "Save your build"
 msgstr ""
 
@@ -3087,7 +3087,7 @@ msgstr ""
 msgid "Saved"
 msgstr ""
 
-#: screens/build/build_model.gd:156
+#: screens/build/build_model.gd:155
 #, c-format
 msgid "Saved %s"
 msgstr ""
@@ -3184,7 +3184,7 @@ msgstr ""
 msgid "Send crash reports"
 msgstr ""
 
-#: hud/chat/person_card.gd:197
+#: hud/chat/person_card.gd:195
 msgid "Send report"
 msgstr ""
 
@@ -3443,12 +3443,12 @@ msgstr ""
 msgid "Spawn point"
 msgstr ""
 
-#: creator/creator_checks.gd:103
+#: creator/creator_checks.gd:101
 #, c-format
 msgid "Spawn “%s” has no floor under it: visitors will fall."
 msgstr ""
 
-#: creator/creator_checks.gd:99
+#: creator/creator_checks.gd:97
 #, c-format
 msgid "Spawn “%s” is inside cubes. Move it or clear the cubes round it."
 msgstr ""
@@ -3804,11 +3804,11 @@ msgstr ""
 msgid "The space didn't take that"
 msgstr ""
 
-#: creator/creator_checks.gd:40
+#: creator/creator_checks.gd:38
 msgid "The space has no cubes yet. Place some to make a floor."
 msgstr ""
 
-#: creator/creator_checks.gd:51
+#: creator/creator_checks.gd:49
 #, c-format
 msgid "The space is %d × %d m; spaces fit in %d × %d m. Remove cubes at the far edges."
 msgstr ""
@@ -3817,11 +3817,11 @@ msgstr ""
 msgid "The space is too big to upload to {host}."
 msgstr ""
 
-#: creator/creator_checks.gd:87
+#: creator/creator_checks.gd:85
 msgid "The space needs a spawn point, where visitors arrive. Add one from Pieces."
 msgstr ""
 
-#: hud/chat/person_card.gd:182
+#: hud/chat/person_card.gd:180
 msgid "The space's host gets your report with the room's last 20 chat lines. They won't see who sent it."
 msgstr ""
 
@@ -3851,7 +3851,7 @@ msgstr ""
 msgid "These 24 words bring back you on any server and device. Write them on paper: anyone with them can be you."
 msgstr ""
 
-#: hud/chat/person_card.gd:239
+#: hud/chat/person_card.gd:237
 msgid "They can chat in this space again."
 msgstr ""
 
@@ -3859,11 +3859,11 @@ msgstr ""
 msgid "They can publish this space too. They find their key in Settings, Identity."
 msgstr ""
 
-#: hud/chat/person_card.gd:213
+#: hud/chat/person_card.gd:211
 msgid "They leave this room now. They can come back later."
 msgstr ""
 
-#: hud/chat/person_card.gd:258
+#: hud/chat/person_card.gd:256
 msgid "They're no longer in this room."
 msgstr ""
 
@@ -3903,7 +3903,7 @@ msgstr ""
 msgid "This identity isn't backed up, so it can't come back."
 msgstr ""
 
-#: hud/chat/person_card.gd:60
+#: hud/chat/person_card.gd:58
 msgid "This is you."
 msgstr ""
 
@@ -3923,7 +3923,7 @@ msgstr ""
 msgid "This room is full"
 msgstr ""
 
-#: hud/chat/person_card.gd:256
+#: hud/chat/person_card.gd:254
 msgid "This server doesn't take reports."
 msgstr ""
 
@@ -3999,7 +3999,7 @@ msgstr ""
 msgid "Too big to do at once: try a smaller shape"
 msgstr ""
 
-#: hud/chat/person_card.gd:254
+#: hud/chat/person_card.gd:252
 msgid "Too many at once. Try again in a while."
 msgstr ""
 
@@ -4093,7 +4093,7 @@ msgstr ""
 msgid "UI size"
 msgstr ""
 
-#: screens/settings/identity_card.gd:110 hud/chat/person_card.gd:135
+#: screens/settings/identity_card.gd:110 hud/chat/person_card.gd:133
 msgid "Unblock"
 msgstr ""
 
@@ -4106,11 +4106,11 @@ msgstr ""
 msgid "Undo"
 msgstr ""
 
-#: hud/chat/person_card.gd:134
+#: hud/chat/person_card.gd:132
 msgid "Unmute"
 msgstr ""
 
-#: hud/chat/person_card.gd:137
+#: hud/chat/person_card.gd:135
 msgid "Unmute in this space"
 msgstr ""
 
@@ -4407,7 +4407,7 @@ msgstr ""
 msgid "You joined {title} from another window or device, so this one left the room."
 msgstr ""
 
-#: hud/chat/person_card.gd:67
+#: hud/chat/person_card.gd:65
 msgid "You moderate this space"
 msgstr ""
 
@@ -4415,7 +4415,7 @@ msgstr ""
 msgid "You were removed"
 msgstr ""
 
-#: hud/chat/person_card.gd:168
+#: hud/chat/person_card.gd:166
 msgid "You won't see them or their messages on this server. Unblock them in Settings > Identity."
 msgstr ""
 
@@ -4447,11 +4447,11 @@ msgstr ""
 msgid "Your phrase is your backup"
 msgstr ""
 
-#: hud/chat/person_card.gd:260
+#: hud/chat/person_card.gd:258
 msgid "Your role can't do that to them."
 msgstr ""
 
-#: hud/chat/person_card.gd:262
+#: hud/chat/person_card.gd:260
 msgid "Your room session ended. Join again and retry."
 msgstr ""
 
@@ -4572,7 +4572,7 @@ msgstr ""
 msgid "the host"
 msgstr ""
 
-#: creator/creator_library.gd:77
+#: creator/creator_library.gd:72
 #, c-format
 msgid "the piece library is missing from %s"
 msgstr ""

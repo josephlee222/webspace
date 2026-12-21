@@ -6,7 +6,8 @@ from __future__ import annotations
 import json
 import unittest
 
-from stamps import CATEGORIES, FORMAT, MAX_SIDE, OUT, RECIPES, build, pictures
+import contract
+from stamps import CATEGORIES, FORMAT, OUT, RECIPES, build, pictures
 
 
 class StampsTest(unittest.TestCase):
@@ -36,7 +37,7 @@ class StampsTest(unittest.TestCase):
         for entry in catalog["stamps"]:
             self.assertIn(entry["category"], CATEGORIES)
             self.assertIn(entry["voxel"], (0.125, 0.25, 0.5))
-            self.assertLessEqual(max(entry["size"]), MAX_SIDE)
+            self.assertLessEqual(max(entry["size"]), contract.MAX_CANVAS_SIDE)
             self.assertRegex(entry["name"], r"^[a-z][a-z0-9_]*$")
             for kind in entry.get("kinds", {}).values():
                 self.assertIn(kind, ("glow", "water"))

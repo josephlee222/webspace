@@ -6,6 +6,7 @@
 #include "webspace/core/canvas.hpp"
 #include "webspace/core/logic.hpp"
 #include "webspace/core/room_client.hpp"
+#include "webspace/proto/contract_generated.h"
 
 using namespace webspace;
 using namespace webspace::core;
@@ -208,7 +209,7 @@ TEST_CASE("RoomClient decodes build canvases and sends builds to a v5 room", "[r
     torn.edits.pop_back();
     REQUIRE_FALSE(r.client.logic_input(torn));
     LogicInputData big = build;
-    big.edits.assign(size_t(kCanvasMaxEdits + 1) * kCanvasEditBytes, 1);
+    big.edits.assign(size_t(webspace::contract::kMaxBuildEdits + 1) * webspace::contract::kBuildEditBytes, 1);
     REQUIRE_FALSE(r.client.logic_input(big));
     r.step(10);
     const auto sent = r.ws.sent_of(wp::Message::LogicInput);

@@ -19,6 +19,7 @@ on:
       - "tools/pack/**"
       - "tools/tests/**"
       - "tools/docs_check.py"
+      - "tools/contractgen.py"
       - "tools/loadbot/**"
       - "tools/build.py"
       # What reads a space: `wsd validate`, `wsd logic test` and their checks.
@@ -31,6 +32,7 @@ on:
       - "server/internal/pyjson/**"
       - "server/internal/voxfile/**"
       - "server/internal/pieces/**"
+      - "server/internal/contract/**"
       - "go.work"
       - ".github/workflows/samples.yml"
   push:

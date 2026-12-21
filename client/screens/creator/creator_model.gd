@@ -61,7 +61,7 @@ var plane_height := 0.0
 var hidden := {}
 var problems: Array[Dictionary] = []
 var triangles := 0
-var budget := CreatorChecks.DEFAULT_TRIANGLES
+var budget := Contract.DEFAULT_SPACE_TRIANGLES
 ## Walking the space (AppCreator sets it).
 var walking := false
 ## What the pointer is over (CreatorEdit.target()), or {}.
@@ -914,7 +914,7 @@ func colour() -> int:
 
 
 func set_colour(c: int) -> void:
-	if c < 1 or c > CreatorPalette.MAX_COLOURS:
+	if c < 1 or c > Contract.MAX_VOX_COLOURS:
 		return
 	edit.colour = c
 	colours[edit.layer] = c
@@ -926,7 +926,7 @@ func set_colour(c: int) -> void:
 
 ## Colour `c` of the current layer becomes `srgb`.
 func edit_colour(c: int, srgb: Color) -> void:
-	if source == null or c < 1 or c > CreatorPalette.MAX_COLOURS:
+	if source == null or c < 1 or c > Contract.MAX_VOX_COLOURS:
 		return
 	source.world.set_colour(edit.layer, c, Color(srgb, 1.0))
 	source.note_edit(edit.layer)  # the palette lives in the layer's file; the world marks its bricks
@@ -948,7 +948,7 @@ func set_colour_kind(c: int, kind: CreatorPalette.Kind) -> void:
 
 ## Cubes of colour `c` in the current layer.
 func colour_cubes(c: int) -> int:
-	if source == null or c < 1 or c > CreatorPalette.MAX_COLOURS:
+	if source == null or c < 1 or c > Contract.MAX_VOX_COLOURS:
 		return 0
 	return source.world.colour_counts(edit.layer)[c]
 

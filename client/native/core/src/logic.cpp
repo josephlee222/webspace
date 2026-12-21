@@ -7,6 +7,7 @@
 
 #include <limits>
 
+#include "webspace/proto/contract_generated.h"
 #include "webspace/proto/webspace_generated.h"
 
 namespace webspace::core {
@@ -259,8 +260,8 @@ std::shared_ptr<const LogicUpdate> decode_logic_state(std::span<const uint8_t> f
                 const size_t n = size_t(x.size[0]) * x.size[1] * x.size[2];
                 const std::span<const uint8_t> rle(c->cells()->data(), c->cells()->size());
                 // Bad runs or a bad size: keep the flags, wait for good cells.
-                x.has_cells = n > 0 && x.size[0] <= kCanvasMaxSide && x.size[1] <= kCanvasMaxSide &&
-                              x.size[2] <= kCanvasMaxSide && decode_canvas_cells(rle, n, x.cells);
+                x.has_cells = n > 0 && x.size[0] <= contract::kMaxCanvasSide && x.size[1] <= contract::kMaxCanvasSide &&
+                              x.size[2] <= contract::kMaxCanvasSide && decode_canvas_cells(rle, n, x.cells);
                 if (!x.has_cells) x.cells.clear();
             }
             x.can_build = c->can_build();
@@ -302,7 +303,7 @@ bool decode_logic_canvas_edits(std::span<const uint8_t> frame, std::vector<Logic
             x.by = b->by();
             x.seq = b->seq();
             if (const auto* ed = b->edits()) {
-                if (ed->size() % kCanvasEditBytes != 0) continue;
+                if (ed->size() % contract::kBuildEditBytes != 0) continue;
                 x.edits.assign(ed->begin(), ed->end());
             }
             out.push_back(std::move(x));

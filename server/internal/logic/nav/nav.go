@@ -11,12 +11,12 @@ import (
 	"errors"
 	"fmt"
 	"math"
+
+	"github.com/josephlee222/webspace/server/internal/contract"
 )
 
 // Limits (docs/logic.md).
 const (
-	MaxPoints = 1024
-	MaxLinks  = 8192
 	// MaxRoute is the most points a route has, both ends included; a longer
 	// way is cut and the NPC routes again from where it got to.
 	MaxRoute = 64
@@ -43,11 +43,11 @@ type Graph struct {
 // New checks and builds a graph. Links are pairs of point indexes, walkable
 // both ways.
 func New(points []Vec, links [][2]int) (*Graph, error) {
-	if len(points) > MaxPoints {
-		return nil, fmt.Errorf("more than %d points", MaxPoints)
+	if len(points) > contract.MaxNavPoints {
+		return nil, fmt.Errorf("more than %d points", contract.MaxNavPoints)
 	}
-	if len(links) > MaxLinks {
-		return nil, fmt.Errorf("more than %d links", MaxLinks)
+	if len(links) > contract.MaxNavLinks {
+		return nil, fmt.Errorf("more than %d links", contract.MaxNavLinks)
 	}
 	g := &Graph{pts: append([]Vec(nil), points...), adj: make([][]int32, len(points)),
 		direct: make([]map[int32]bool, len(points))}

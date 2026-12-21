@@ -26,65 +26,35 @@
 #include <string_view>
 #include <vector>
 
+#include "webspace/proto/contract_generated.h"
+
 namespace webspace::core {
 
 inline constexpr const char* kPaneFormat = "webspace-pane/1";
-inline constexpr size_t kMaxPaneBytes = 64 * 1024;
-// Blocks in one document, counting those inside rows and columns.
-inline constexpr size_t kMaxPaneBlocks = 64;
-// Rows and columns inside each other.
-inline constexpr int kMaxPaneDepth = 4;
-// One text field, and all the document's text together (the app applies
-// the same total after bindings are filled).
-inline constexpr size_t kMaxPaneField = 1024;
-inline constexpr size_t kMaxPaneText = 4096;
-inline constexpr size_t kMaxPaneChoices = 4;
-inline constexpr size_t kMaxPaneColumns = 8;
-inline constexpr size_t kMaxPaneSlides = 16;
-// Each (v0.3 M18.5): its blocks repeat for at most this many list items.
-inline constexpr size_t kMaxPaneEach = 32;
-// Size of the pane in the world, metres, and its texture.
-inline constexpr double kMinPaneMetres = 0.25;
-inline constexpr double kMaxPaneMetres = 16.0;
-inline constexpr int kMinPanePixelsPerMetre = 32;
-inline constexpr int kMaxPanePixelsPerMetre = 512;
-inline constexpr int kDefaultPanePixelsPerMetre = 256;
-inline constexpr int kMaxPaneTexture = 1024;  // per side
-
-// Layout field values (v0.3 M13.22). Spacing steps are the app's inset
-// names (UiTokens.INSETS); pad takes 1 to 4 of them in CSS order.
-inline constexpr const char* kPaneSteps[] = {"none", "xs", "sm", "md", "lg", "xl", "xxl", "p32", "p40"};
-inline constexpr const char* kPaneAligns[] = {"start", "center", "end", "fill"};
-inline constexpr const char* kPaneVAligns[] = {"top", "center", "bottom", "fill"};
-inline constexpr const char* kPaneStyles[] = {"plain", "card", "accent", "warning"};
+inline constexpr size_t kMaxPaneIconName = 40;  // as in the contract's kIconPattern
+// The limits and the layout fields' words are the contract's (kMaxPane...,
+// kPaneSteps and so on in webspace/proto/contract_generated.h). Spacing steps are the
+// app's inset names (UiTokens.INSETS); pad takes 1 to 4 of them in CSS order.
 // v0.3.1: a document's own block with "pin": "bottom" stays under the
 // scroll in the app's pane sheet (its buttons never scroll away); on the
 // pane in the world it stays where it is.
-inline constexpr const char* kPanePins[] = {"bottom"};
-// Width: a share of the space the block is in, from 0.05 to 1.
-inline constexpr double kMinPaneWidth = 0.05;
-// Icon: a name from the app's icon set, and its size in dp.
-inline constexpr size_t kMaxPaneIconName = 40;
-inline constexpr double kMinPaneIconDp = 12, kMaxPaneIconDp = 128, kDefaultPaneIconDp = 24;
 // Stepper (v0.3.1): a whole number the visitor sets with - and +, from
-// min to max (both within these), starting at default. Buttons read it as
-// {{input.<name>}}; it never leaves the app on its own.
-inline constexpr double kMinPaneStepper = 0, kMaxPaneStepper = 999;
-inline constexpr double kDefaultPaneStepperMin = 1, kDefaultPaneStepperMax = 9;
+// min to max (both 0 to kMaxPaneStepper), starting at default. Buttons read
+// it as {{input.<name>}}; it never leaves the app on its own.
 // Rating (0.4.0): 3 to 5 stars; a press sends pane.button with the
 // rating's name and the stars ("1" to "5") as the value.
-inline constexpr double kMinPaneRating = 3, kMaxPaneRating = 5, kDefaultPaneRating = 5;
 
 enum class PaneError {
     None,
-    TooLarge,     // over kMaxPaneBytes
+    TooLarge,     // over contract::kMaxPaneBytes
     InvalidJson,  //
     NotAPane,     // JSON, but no or another "format"
-    TooMany,      // more than kMaxPaneBlocks blocks, or nested too deep
+    TooMany,      // more than contract::kMaxPaneBlocks blocks, or nested too deep
 };
 
 const char* to_string(PaneError e);
 
+// In the order of contract::kPaneKinds.
 enum class PaneBlockKind {
     Heading,
     Text,       // Markdown (bold, italic, code, lists, line breaks)
@@ -140,32 +110,32 @@ struct PaneBlock {
     double high = 0;
 
     // Layout (every kind, v0.3 M13.22); empty or 0 when not given.
-    std::vector<std::string> pad;  // 1 to 4 kPaneSteps, CSS order
-    std::string align;             // kPaneAligns
-    double width = 0;              // share, kMinPaneWidth to 1
-    std::string style;             // kPaneStyles
-    std::string gap;               // Row, Column: a kPaneSteps name
-    std::string valign;            // Row: kPaneVAligns
+    std::vector<std::string> pad;  // 1 to 4 contract::kPaneSteps, CSS order
+    std::string align;             // contract::kPaneAligns
+    double width = 0;              // share, contract::kMinPaneWidth to 1
+    std::string style;             // contract::kPaneStyles
+    std::string gap;               // Row, Column: a contract::kPaneSteps name
+    std::string valign;            // Row: contract::kPaneVAligns
     // v0.3 M18.5: shown only while `when` (the "if" field) is true, and a
     // Button or Choices pressable only while `enabled` is: a binding, or
     // "!" and a binding for its opposite; "" when not given.
     std::string when;
     std::string enabled;
-    // v0.3.1: "bottom" or "" (kPanePins); only the document's own blocks.
+    // v0.3.1: "bottom" or "" (contract::kPanePins); only the document's own blocks.
     std::string pin;
 };
 
 struct PaneDocument {
     double width = 2.0;  // metres
     double height = 1.125;
-    int pixels_per_metre = kDefaultPanePixelsPerMetre;
+    int pixels_per_metre = contract::kDefaultPanePixelsPerMetre;
     std::string title;  // template; the sheet's title
-    std::string gap;    // between top-level blocks: a kPaneSteps name, or ""
+    std::string gap;    // between top-level blocks: a contract::kPaneSteps name, or ""
     std::vector<PaneBlock> blocks;
     size_t block_count = 0;  // including nested ones
 
     // Texture size: size * pixels_per_metre, scaled down so neither side
-    // is over kMaxPaneTexture.
+    // is over contract::kMaxPaneTexture.
     int texture_width() const;
     int texture_height() const;
 };

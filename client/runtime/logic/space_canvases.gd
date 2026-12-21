@@ -34,8 +34,6 @@ const TIER_EVERY := 0.25
 const GHOST_EVERY := 0.15
 ## Mesh tasks running at once.
 const MAX_JOBS := 8
-## Edits in one Build message (the room's limit).
-const MAX_EDITS := 64
 ## Mesh jobs other than a region's.
 const WHOLE := -1
 const COARSE := -2
@@ -201,8 +199,9 @@ func build(n: String, cells: Array, colours: PackedByteArray) -> bool:
 			cols.append(c)
 	if indexes.is_empty():
 		return false
-	for from in range(0, indexes.size(), MAX_EDITS):
-		var packed := WebspaceCanvas.pack_edits(indexes.slice(from, from + MAX_EDITS), cols.slice(from, from + MAX_EDITS))
+	for from in range(0, indexes.size(), Contract.MAX_BUILD_EDITS):
+		var to := from + Contract.MAX_BUILD_EDITS
+		var packed := WebspaceCanvas.pack_edits(indexes.slice(from, to), cols.slice(from, to))
 		_seq += 1
 		if not presence.room.send_build(n, packed, _seq):
 			return from > 0

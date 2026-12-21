@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/logic/expr"
 	"github.com/josephlee222/webspace/server/internal/store"
@@ -498,7 +499,7 @@ func (l *Link) Ranking(name string, n int) []logic.SavedRank {
 }
 
 // MaxRanked is how many players a ranking keeps.
-const MaxRanked = logic.MaxListItems
+const MaxRanked = contract.MaxListItems
 
 func (h *Hub) rank(name string) []logic.SavedRank {
 	prefix := PlayerPrefix(h.path)

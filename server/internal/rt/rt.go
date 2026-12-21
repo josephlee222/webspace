@@ -25,6 +25,7 @@ import (
 	"github.com/josephlee222/webspace/proto/go/wsproto"
 	"github.com/josephlee222/webspace/server/internal/auth"
 	"github.com/josephlee222/webspace/server/internal/avatars"
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/room"
 	"github.com/josephlee222/webspace/server/internal/textclean"
 )
@@ -41,7 +42,6 @@ const (
 	// ends in the same poll, so the app saw only "connection lost". Apps
 	// close as soon as they read a Kick.
 	KickGrace      = 2 * time.Second
-	MaxNameRunes   = 32
 	MaxBuiltinName = 32
 	DefaultName    = "Guest"
 	closeGoingAway = websocket.StatusGoingAway
@@ -379,8 +379,8 @@ func cleanName(n string) string {
 		return r
 	}, textclean.Clean(n, false))
 	n = strings.TrimSpace(n)
-	if utf8.RuneCountInString(n) > MaxNameRunes {
-		n = string([]rune(n)[:MaxNameRunes])
+	if utf8.RuneCountInString(n) > contract.MaxNameLen {
+		n = string([]rune(n)[:contract.MaxNameLen])
 	}
 	if n == "" {
 		return DefaultName

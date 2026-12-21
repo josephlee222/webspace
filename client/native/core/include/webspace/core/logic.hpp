@@ -183,7 +183,6 @@ enum class LogicInputKind : uint8_t { Interact = 1, PaneButton = 2, Build = 3 };
 // What a client may send (the server's limits): names up to 64 bytes, a
 // button value up to 64 bytes.
 inline constexpr size_t kMaxLogicName = 64;
-inline constexpr size_t kMaxLogicValue = 64;
 
 struct LogicInputData {
     LogicInputKind kind = LogicInputKind::Interact;
@@ -194,7 +193,7 @@ struct LogicInputData {
     // for none.
     int32_t index = -1;
     // Protocol version 5, Build (target is the canvas): packed edits, 3
-    // bytes each (canvas.hpp), at most kCanvasMaxEdits, and the app's
+    // bytes each (canvas.hpp), at most contract::kMaxBuildEdits, and the app's
     // sequence number the room echoes.
     std::vector<uint8_t> edits;
     uint32_t seq = 0;

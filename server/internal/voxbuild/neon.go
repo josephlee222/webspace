@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
@@ -50,14 +51,12 @@ var (
 	neonStrength      = [2]float64{0.2, 4.0}
 	neonSpillRadius   = [2]float64{0.25, 8.0}
 	neonSpillStrength = [2]float64{0.0, 4.0}
-	neonAnimKinds     = []string{"blink", "pulse", "scroll", "flicker"}
-	neonAnimSpeed     = map[string][2]float64{"blink": {0.05, 3.0}, "pulse": {0.05, 4.0}, "scroll": {0.05, 4.0},
-		"flicker": {0.05, 3.0}}
+	neonAnimSpeed     = map[string][2]float64{"blink": {0.05, contract.MaxNeonFlash}, "pulse": {0.05, contract.MaxNeonSpeed},
+		"scroll": {0.05, contract.MaxNeonSpeed}, "flicker": {0.05, contract.MaxNeonFlash}}
 	neonKeys = []string{"strength", "spill", "anim", "holo"}
 )
 
 const (
-	maxAnims      = 15
 	lightBits     = 6
 	lightMax      = 1<<lightBits - 1
 	lightStep     = float32(1.0 / 16.0)
@@ -129,8 +128,8 @@ func checkNeon(v any, where string) (*Neon, error) {
 		}
 		kv, _ := o.Get("kind")
 		kind, _ := kv.(string)
-		if !slices.Contains(neonAnimKinds, kind) {
-			return nil, &Error{fmt.Sprintf("%s.anim.kind must be one of %s", where, strings.Join(neonAnimKinds, ", "))}
+		if !slices.Contains(contract.NeonAnims, kind) {
+			return nil, &Error{fmt.Sprintf("%s.anim.kind must be one of %s", where, strings.Join(contract.NeonAnims, ", "))}
 		}
 		out.Anim = &Anim{Kind: kind}
 		if out.Anim.Speed, err = neonNum(getOr(o, "speed", pyjson.Float(1)), neonAnimSpeed[kind],
@@ -172,8 +171,8 @@ func (t *animTable) slot(n *Neon) (int, error) {
 			return i + 1, nil
 		}
 	}
-	if len(t.rows) >= maxAnims {
-		return 0, &Error{fmt.Sprintf("a space may use at most %d different neon animations", maxAnims)}
+	if len(t.rows) >= contract.MaxNeonAnims {
+		return 0, &Error{fmt.Sprintf("a space may use at most %d different neon animations", contract.MaxNeonAnims)}
 	}
 	t.rows = append(t.rows, *n.Anim)
 	return len(t.rows), nil

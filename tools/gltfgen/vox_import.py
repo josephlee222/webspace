@@ -19,9 +19,9 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+import contract
 from voxel import AIR, VoxelGrid
 
-MAX_SIDE = 256  # MagicaVoxel's own limit per model
 
 
 class VoxError(ValueError):
@@ -78,8 +78,8 @@ def read_vox(data: bytes) -> list[VoxModel]:
     for cid, body, _, _ in _chunks(data, kids_start, kids_end):
         if cid == b"SIZE":
             size = struct.unpack_from("<3i", body)
-            if not all(0 < s <= MAX_SIDE for s in size):
-                raise VoxError(f"model size {size} is outside 1..{MAX_SIDE}")
+            if not all(0 < s <= contract.MAX_VOX_SIDE for s in size):
+                raise VoxError(f"model size {size} is outside 1..{contract.MAX_VOX_SIDE}")
             sizes.append(size)
         elif cid == b"XYZI":
             n = struct.unpack_from("<i", body)[0]

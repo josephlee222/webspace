@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
@@ -63,8 +64,8 @@ func (l *Library) Check(doc *pyjson.Object) error {
 func (l *Library) entries(doc *pyjson.Object) ([]entry, error) {
 	raw, has := doc.Get("pieces")
 	list, ok := raw.([]any)
-	if has && (!ok || len(list) > MaxPieces) {
-		return nil, errf("pieces lists at most %d pieces", MaxPieces)
+	if has && (!ok || len(list) > contract.MaxPieces) {
+		return nil, errf("pieces lists at most %d pieces", contract.MaxPieces)
 	}
 	c := &ctx{kinds: map[string]string{}, spawns: map[string]bool{}}
 	for _, s := range objList(get(doc, "spawns")) {
@@ -101,8 +102,8 @@ func (l *Library) entries(doc *pyjson.Object) ([]entry, error) {
 			return nil, errf("%s.kind %s is not in the piece library (made by a newer kit?)", w, pyjson.ReprValue(get(piece, "kind")))
 		}
 		name, isStr := get(piece, "name").(string)
-		if !isStr || !reLogicName.MatchString(name) || len(name) > MaxName {
-			return nil, errf("%s.name is letters, digits and _, starting with a letter, at most %d long", w, MaxName)
+		if !isStr || !reLogicName.MatchString(name) || len(name) > contract.MaxPieceName {
+			return nil, errf("%s.name is letters, digits and _, starting with a letter, at most %d long", w, contract.MaxPieceName)
 		}
 		if names[name] {
 			return nil, errf("%s.name %s is used twice", w, pyjson.ReprString(name))

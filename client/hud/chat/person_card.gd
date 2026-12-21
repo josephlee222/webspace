@@ -20,8 +20,6 @@ const REASONS := [
 	[&"cheating", "Cheating"],
 	[&"other", "Something else"],
 ]
-## Server limit on a report's note (moderation.MaxNoteRunes).
-const NOTE_CHARS := 500
 
 var model: ChatModel
 ## The person shown (their room id), 0 when closed.
@@ -192,7 +190,7 @@ func open_report() -> Dialog:
 		dialog.action(&"send").disabled = false)
 	dialog.add_content(reasons)
 	var note := dialog.add_field("", "", tr("Anything else the host should know (optional)"))
-	note.edit.max_length = NOTE_CHARS
+	note.edit.max_length = Contract.MAX_REPORT_NOTE
 	dialog.add_action(Dialog.CANCEL, "Cancel")
 	dialog.add_action(&"send", "Send report", &"accent").disabled = true
 	dialog.chosen.connect(func(choice: StringName, text: String) -> void:

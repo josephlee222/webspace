@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/logic/expr"
 )
 
@@ -92,7 +93,7 @@ func TestNpcWalksTheNavGraphAndArrives(t *testing.T) {
 	if len(m.Route) != 2 || m.Route[0] != [3]float64{0, 0, 10} || m.Route[1] != [3]float64{10, 0, 10} {
 		t.Fatalf("route %v", m.Route)
 	}
-	if m.Speed != DefaultNpcSpeed || m.RouteStartMs != 0 {
+	if m.Speed != contract.DefaultNpcSpeed || m.RouteStartMs != 0 {
 		t.Fatalf("speed %g start %d", m.Speed, m.RouteStartMs)
 	}
 	run(e, 5*time.Second)

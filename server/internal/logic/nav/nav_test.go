@@ -3,6 +3,8 @@ package nav
 import (
 	"errors"
 	"testing"
+
+	"github.com/josephlee222/webspace/server/internal/contract"
 )
 
 // An L-shaped corridor: 0 -- 1 -- 2 along x, then 2 -- 3 along z, and a
@@ -60,7 +62,7 @@ func TestNoWayAndLimits(t *testing.T) {
 	if _, err := New([]Vec{{0, 0, 0}}, [][2]int{{0, 3}}); err == nil {
 		t.Fatal("a link past the points is refused")
 	}
-	if _, err := New(make([]Vec, MaxPoints+1), nil); err == nil {
+	if _, err := New(make([]Vec, contract.MaxNavPoints+1), nil); err == nil {
 		t.Fatal("too many points")
 	}
 	// A long chain is cut at MaxRoute points.

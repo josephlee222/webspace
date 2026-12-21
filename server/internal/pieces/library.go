@@ -21,6 +21,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
@@ -33,9 +34,6 @@ const (
 	PiecesRules  = "pieces.json" // in logic/, listed by rules.json's include
 	RulesFile    = "logic/rules.json"
 	ModelsDir    = "pieces" // generated models: pieces/<piece>/<model>.vox (never written)
-	MaxPieces    = 256
-	MaxName      = 16 // a piece's name prefixes what it makes; logic names stop at 32
-	MaxSteps     = 6
 	ModelMaxSide = 128
 	defaultText  = 40
 
@@ -44,24 +42,21 @@ const (
 )
 
 var (
-	categories   = []string{"arrive", "signs", "light_sound", "people", "interactive", "games"}
-	paramTypes   = []string{"text", "name", "address", "number", "int", "bool", "colour", "choice", "point", "points", "spawn", "piece", "avatar", "sound", "steps", "lines", "questions"}
 	paramKeys    = []string{"name", "type", "title", "help", "default", "min", "max", "max_length", "choices", "kinds", "answers", "min_items", "max_items", "player", "charset", "optional"}
 	templateKeys = []string{"format", "kind", "title", "category", "summary", "min_app", "yaw_step", "answers", "params", "values", "example", "build"}
 	// ListKeys are the source's lists a piece adds to.
 	ListKeys      = []string{"spawns", "portals", "lights", "colliders", "props", "zones", "interactables", "panes", "npcs", "sets", "canvases"}
 	buildKeys     = append(slices.Clone(ListKeys), "logic", "nav", "rules", "files")
-	logicSections = []string{"things", "lights", "panes", "sounds", "portals", "palettes"}
+	logicSections = append(slices.Clone(contract.SourceLogicSections), "palettes")
 	rulesMaps     = []string{"vars", "player_vars", "private", "private_player_vars", "data", "procs", "machines"}
 	rulesLists    = []string{"timers", "saved"}
 	rulesOrder    = []string{"vars", "player_vars", "private", "private_player_vars", "data", "timers", "saved", "procs", "machines", "rules"}
 	modelVoxels   = []float64{0.0625, 0.125, 0.25, 0.5, 1.0}
-	builtins      = []string{"name", "kind", "x", "y", "z", "yaw", "position", "i", "n", "owner", "player"}
 
-	reLogicName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,31}$`)
-	reColour    = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
-	reAvatar    = regexp.MustCompile(`^builtin:[a-z0-9_-]{1,32}$`)
-	reVersion   = regexp.MustCompile(`^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$`)
+	reLogicName = regexp.MustCompile(`^` + contract.NamePattern + `$`)
+	reColour    = regexp.MustCompile(`^` + contract.ColourPattern + `$`)
+	reAvatar    = regexp.MustCompile(`^` + contract.AvatarPattern + `$`)
+	reVersion   = regexp.MustCompile(`^` + contract.VersionPattern + `$`)
 	reParamName = regexp.MustCompile(`^[a-z][a-z0-9_]{0,23}$`)
 	reFull      = regexp.MustCompile(`^\$\{([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)*)\}$`)
 	rePart      = regexp.MustCompile(`\$\{([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)*)\}`)
@@ -246,8 +241,8 @@ func (l *Library) checkTemplate(t *pyjson.Object, kind string) error {
 			return errf("%s: %s is required", w, k)
 		}
 	}
-	if !slices.Contains(categories, strOf(get(t, "category"))) {
-		return errf("%s: category is one of %s", w, strings.Join(categories, ", "))
+	if !slices.Contains(contract.PieceCategories, strOf(get(t, "category"))) {
+		return errf("%s: category is one of %s", w, strings.Join(contract.PieceCategories, ", "))
 	}
 	if v, ok := t.Get("min_app"); ok && !reVersion.MatchString(strOf(v)) {
 		return errf("%s: min_app is a version such as 0.3.0", w)
@@ -281,12 +276,12 @@ func (l *Library) checkTemplate(t *pyjson.Object, kind string) error {
 			return errf("%s: an object of %s", pw, strings.Join(paramKeys, ", "))
 		}
 		name := strOf(get(p, "name"))
-		if !reParamName.MatchString(name) || seen[name] || slices.Contains(builtins, name) {
+		if !reParamName.MatchString(name) || seen[name] || slices.Contains(contract.PieceBuiltins, name) {
 			return errf("%s: name must be new, lower case letters, digits and _, not a built-in", pw)
 		}
 		seen[name] = true
-		if !slices.Contains(paramTypes, strOf(get(p, "type"))) {
-			return errf("%s: type is one of %s", pw, strings.Join(paramTypes, ", "))
+		if !slices.Contains(contract.PieceParamTypes, strOf(get(p, "type"))) {
+			return errf("%s: type is one of %s", pw, strings.Join(contract.PieceParamTypes, ", "))
 		}
 		if strOf(get(p, "title")) == "" {
 			return errf("%s: title is required", pw)
@@ -336,7 +331,7 @@ func checkStepDef(name string, v any) error {
 	for j, fv := range objList(get(st, "fields")) {
 		f, _ := fv.(*pyjson.Object)
 		typ := strOf(get(f, "type"))
-		if f == nil || !slices.Contains(paramTypes, typ) || typ == "steps" {
+		if f == nil || !slices.Contains(contract.PieceParamTypes, typ) || typ == "steps" {
 			return errf("%s fields[%d]: a param without steps", w, j)
 		}
 		if _, ok := get(f, "name").(string); !ok {

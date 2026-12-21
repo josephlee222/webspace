@@ -3,6 +3,7 @@ package voxbuild
 import (
 	"slices"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
@@ -131,8 +132,8 @@ func (sp *Space) addLogic(doc *pyjson.Object) error {
 			}
 		}
 		if p, ok := get(st, "positions").([]any); ok {
-			if len(p) < 1 || len(p) > setMaxItems {
-				return errf("set %s: 1 to %d items", name, setMaxItems)
+			if len(p) < 1 || len(p) > contract.MaxSetItems {
+				return errf("set %s: 1 to %d items", name, contract.MaxSetItems)
 			}
 			pts := make([]any, len(p))
 			for i, q := range p {
@@ -143,13 +144,13 @@ func (sp *Space) addLogic(doc *pyjson.Object) error {
 			g := get(st, "grid").(*pyjson.Object)
 			cols, _ := intLike(get(g, "columns"))
 			rows, _ := intLike(get(g, "rows"))
-			if n := cols * rows; n < 1 || n > setMaxItems {
-				return errf("set %s: 1 to %d items", name, setMaxItems)
+			if n := cols * rows; n < 1 || n > contract.MaxSetItems {
+				return errf("set %s: 1 to %d items", name, contract.MaxSetItems)
 			}
 			set.entry.Set("grid", pyjson.NewObject("at", rFloats(get(g, "at").([]any)), "columns", pyjson.Int(cols),
 				"rows", pyjson.Int(rows), "step", rFloats(get(g, "step").([]any))))
 		}
-		for _, k := range setFields[2:] {
+		for _, k := range contract.SourceSetFields[2:] {
 			if v, ok := st.Get(k); ok {
 				set.entry.Set(k, v)
 			}
@@ -270,7 +271,7 @@ func (s *Scene) LogicDocument() *pyjson.Object {
 				models.Set(m.name, SetModelFile(st.name, m.name))
 			}
 			e.Set("models", models)
-			for _, k := range setFields[2:] {
+			for _, k := range contract.SourceSetFields[2:] {
 				if v := get(st.entry, k); pyjson.Truthy(v) {
 					e.Set(k, v)
 				}
@@ -279,7 +280,7 @@ func (s *Scene) LogicDocument() *pyjson.Object {
 		}
 		doc.Set("sets", sets)
 	}
-	for _, k := range []string{"hud", "min_app", "palettes"} {
+	for _, k := range contract.SourceLogicValues {
 		s.logicKey(doc, k)
 	}
 	if len(s.canvases) > 0 {

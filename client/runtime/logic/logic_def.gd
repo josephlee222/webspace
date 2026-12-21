@@ -5,45 +5,11 @@ extends RefCounted
 ## The rules live in logic/rules.json on the server and never reach the app.
 ##
 ## parse() runs on a worker thread (SpaceLogic): it only reads text and
-## makes plain values. It is strict about types and limits, the same ones
-## wsd checks (server/internal/logic/schema.go), and skips a bad entry
-## rather than failing the whole file, so one typo never hides the rest.
+## makes plain values. It is strict about types and limits, the ones wsd
+## checks too (Contract), and skips a bad entry rather than failing the
+## whole file, so one typo never hides the rest.
 
 const FORMAT := "webspace-logic/1"
-## Bytes; the server refuses bigger files too.
-const MAX_BYTES := 256 * 1024
-## Entries of each kind, and nodes per thing or light.
-const MAX_ENTRIES := 64
-const MAX_NODES := 32
-const MAX_NAME := 32
-const MAX_PROMPT := 40
-const DEFAULT_RANGE := 2.5
-const MAX_RANGE := 10.0
-const MAX_ENERGY := 100.0
-## NPCs (v0.3 M17): metres a second, and how near a visitor fires npc.near.
-const DEFAULT_NPC_SPEED := 1.4
-const MAX_NPC_SPEED := 6.0
-const MAX_NOTICE := 20.0
-## Pane styles: a dialogue pane (v0.3 M17.11) shows its NPC's portrait.
-const PANE_STYLES := ["", "dialogue"]
-## Prop sets and HUD stats (v0.3 M18, server/internal/logic/sets.go).
-const MAX_SETS := 16
-const MAX_SET_ITEMS := 256
-const MAX_SET_MODELS := 16
-const MAX_SET_LABEL := 40
-## Chips a space may declare (0.4.0: 6); the app shows the first
-## MAX_HUD_SHOWN whose `if` holds.
-const MAX_HUD := 6
-const MAX_HUD_SHOWN := 3
-const MAX_HUD_LABEL := 24
-## Build canvases (0.4.0 M20, server/internal/logic/canvas.go).
-const MAX_CANVASES := 32
-const MAX_CANVAS_SIDE := 32
-const MAX_CANVAS_COLOURS := 63
-const MAX_PALETTES := 16
-const MIN_CANVAS_VOXEL := 0.0625
-const MAX_CANVAS_VOXEL := 1.0
-const DEFAULT_CANVAS_RANGE := 4.0
 
 ## name -> {nodes: PackedStringArray, visible: bool}
 var things := {}
@@ -88,7 +54,7 @@ var problems: PackedStringArray = []
 
 ## Parses logic.json text. Returns null when it is not a logic file at all.
 static func parse(text: String) -> LogicDef:
-	if text.length() > MAX_BYTES:
+	if text.length() > Contract.MAX_LOGIC_FILE_BYTES:
 		return null
 	var json := JSON.new()
 	if json.parse(text) != OK:  # quietly: a space's file, not our bug
@@ -106,16 +72,16 @@ static func parse(text: String) -> LogicDef:
 	d.portals = d._section(data, "portals", d._portal)
 	d.npcs = d._section(data, "npcs", d._npc)
 	d.sets = d._section(data, "sets", d._prop_set)
-	if d.sets.size() > MAX_SETS:
-		d.problems.append("sets: more than %d" % MAX_SETS)
+	if d.sets.size() > Contract.MAX_SETS:
+		d.problems.append("sets: more than %d" % Contract.MAX_SETS)
 	for name: String in d.sets.keys():
 		if d.interactables.has(name) or d.npcs.has(name):
 			d.sets.erase(name)
 			d.problems.append("sets.%s: an interactable or NPC has the same name" % name)
 	d.palettes = d._palettes(data.get("palettes", {}))
 	d.canvases = d._section(data, "canvases", d._canvas)
-	if d.canvases.size() > MAX_CANVASES:
-		d.problems.append("canvases: more than %d" % MAX_CANVASES)
+	if d.canvases.size() > Contract.MAX_CANVASES:
+		d.problems.append("canvases: more than %d" % Contract.MAX_CANVASES)
 	for name: String in d.canvases.keys():
 		if d.interactables.has(name) or d.npcs.has(name) or d.sets.has(name):
 			d.canvases.erase(name)
@@ -137,7 +103,7 @@ static func parse(text: String) -> LogicDef:
 ## Names are letters, digits and _, starting with a letter or _ (so they
 ## read the same in rule expressions).
 static func is_name(s: Variant) -> bool:
-	if not s is String or s.is_empty() or s.length() > MAX_NAME:
+	if not s is String or s.is_empty() or s.length() > Contract.MAX_NAME_LEN:
 		return false
 	var first: int = s.unicode_at(0)
 	if not (_letter(first) or first == 95):
@@ -162,8 +128,8 @@ func _section(data: Dictionary, key: String, read: Callable) -> Dictionary:
 		problems.append("%s: not an object" % key)
 		return out
 	for name: Variant in v:
-		if out.size() >= MAX_ENTRIES:
-			problems.append("%s: more than %d" % [key, MAX_ENTRIES])
+		if out.size() >= Contract.MAX_LOGIC_ENTRIES:
+			problems.append("%s: more than %d" % [key, Contract.MAX_LOGIC_ENTRIES])
 			break
 		if not is_name(name):
 			problems.append("%s: bad name %s" % [key, str(name).left(40)])
@@ -193,13 +159,13 @@ func _light(e: Dictionary) -> Variant:
 		color = Color.html(e.color)
 	var energy := -1.0
 	if e.get("energy") is float or e.get("energy") is int:
-		energy = clampf(float(e.energy), 0.0, MAX_ENERGY)
+		energy = clampf(float(e.energy), 0.0, Contract.MAX_LIGHT_ENERGY)
 	return {nodes = nodes, on = e.get("on", true) != false, color = color, energy = energy}
 
 
 func _portal(e: Dictionary) -> Variant:
 	var node: Variant = e.get("node", "")
-	if not node is String or node.length() > 128:
+	if not node is String or node.length() > Contract.MAX_NODE_NAME_LEN:
 		return null
 	return {node = node, active = e.get("active", true) != false}
 
@@ -219,34 +185,34 @@ func _interactable(e: Dictionary) -> Variant:
 	var at: Variant = _vec(e.get("at"))
 	if at == null:
 		return null
-	var r := DEFAULT_RANGE
+	var r := Contract.DEFAULT_INTERACT_RANGE
 	if e.get("range") is float or e.get("range") is int:
-		r = clampf(float(e.range), 0.1, MAX_RANGE)
+		r = clampf(float(e.range), 0.1, Contract.MAX_INTERACT_RANGE)
 	var prompt: String = e.get("prompt") if e.get("prompt") is String else ""
-	return {at = at, range = r, prompt = prompt.left(MAX_PROMPT), nodes = _nodes(e.get("nodes", []))}
+	return {at = at, range = r, prompt = prompt.left(Contract.MAX_PROMPT_LEN), nodes = _nodes(e.get("nodes", []))}
 
 
 func _pane(e: Dictionary) -> Variant:
 	var focus := 0.0
 	if e.get("focus") is float or e.get("focus") is int:
-		focus = clampf(float(e.focus), 0.0, MAX_RANGE)
+		focus = clampf(float(e.focus), 0.0, Contract.MAX_INTERACT_RANGE)
 	var doc: String = e.get("document") if e.get("document") is String else ""
-	var style: String = e.get("style") if e.get("style") in PANE_STYLES else ""
+	var style: String = e.get("style") if e.get("style") in Contract.PANE_DISPLAYS else ""
 	var npc: String = e.get("npc") if is_name(e.get("npc")) else ""
-	return {document = doc.left(256), focus = focus, visible = e.get("visible") == true, style = style, npc = npc}
+	return {document = doc.left(Contract.MAX_PATH_BYTES), focus = focus, visible = e.get("visible") == true, style = style, npc = npc}
 
 
 func _npc(e: Dictionary) -> Variant:
 	var at: Variant = _vec(e.get("at"))
 	if at == null:
 		return null
-	var out := {at = at, title = _text(e.get("name"), MAX_NAME), avatar = _text(e.get("avatar"), 256),
-		model = _text(e.get("model"), 256), prompt = _text(e.get("prompt"), MAX_PROMPT),
+	var out := {at = at, title = _text(e.get("name"), Contract.MAX_NAME_LEN), avatar = _text(e.get("avatar"), Contract.MAX_PATH_BYTES),
+		model = _text(e.get("model"), Contract.MAX_PATH_BYTES), prompt = _text(e.get("prompt"), Contract.MAX_PROMPT_LEN),
 		visible = e.get("visible", true) != false, look_at_players = e.get("look_at_players") == true}
 	out.yaw = _num(e.get("yaw"), 0.0, -360.0, 360.0)
-	out.speed = _num(e.get("speed"), DEFAULT_NPC_SPEED, 0.01, MAX_NPC_SPEED)
-	out.range = _num(e.get("range"), DEFAULT_RANGE, 0.1, MAX_RANGE)
-	out.notice = _num(e.get("notice"), 0.0, 0.0, MAX_NOTICE)
+	out.speed = _num(e.get("speed"), Contract.DEFAULT_NPC_SPEED, 0.01, Contract.MAX_NPC_SPEED)
+	out.range = _num(e.get("range"), Contract.DEFAULT_INTERACT_RANGE, 0.1, Contract.MAX_INTERACT_RANGE)
+	out.notice = _num(e.get("notice"), 0.0, 0.0, Contract.MAX_NPC_NOTICE)
 	return out
 
 
@@ -256,9 +222,9 @@ func _prop_set(e: Dictionary) -> Variant:
 	if grid is Dictionary:
 		var at: Variant = _vec(grid.get("at"))
 		var step: Variant = grid.get("step")
-		var cols := int(_num(grid.get("columns"), 0, 0, MAX_SET_ITEMS))
-		var rows := int(_num(grid.get("rows"), 0, 0, MAX_SET_ITEMS))
-		if at == null or not step is Array or step.size() != 2 or cols * rows > MAX_SET_ITEMS:
+		var cols := int(_num(grid.get("columns"), 0, 0, Contract.MAX_SET_ITEMS))
+		var rows := int(_num(grid.get("rows"), 0, 0, Contract.MAX_SET_ITEMS))
+		if at == null or not step is Array or step.size() != 2 or cols * rows > Contract.MAX_SET_ITEMS:
 			return null
 		var dx := _num(step[0], 0.0, -1000.0, 1000.0)
 		var dz := _num(step[1], 0.0, -1000.0, 1000.0)
@@ -268,14 +234,14 @@ func _prop_set(e: Dictionary) -> Variant:
 	elif e.get("positions") is Array:
 		for p: Variant in e.positions:
 			var v: Variant = _vec(p)
-			if v == null or points.size() >= MAX_SET_ITEMS:
+			if v == null or points.size() >= Contract.MAX_SET_ITEMS:
 				return null
 			points.append(v)
 	var models := {}
 	if e.get("models") is Dictionary:
 		for m: Variant in e.models:
-			var file := _text(e.models[m], 256)
-			if is_name(m) and file.get_extension().to_lower() == "glb" and models.size() < MAX_SET_MODELS:
+			var file := _text(e.models[m], Contract.MAX_PATH_BYTES)
+			if is_name(m) and file.get_extension().to_lower() == "glb" and models.size() < Contract.MAX_SET_MODELS:
 				models[m] = file
 	if points.is_empty() or models.is_empty():
 		return null
@@ -283,15 +249,15 @@ func _prop_set(e: Dictionary) -> Variant:
 	if e.get("prompts") is Dictionary:
 		for m: Variant in e.prompts:
 			if models.has(m):
-				prompts[m] = _text(e.prompts[m], MAX_PROMPT)
+				prompts[m] = _text(e.prompts[m], Contract.MAX_PROMPT_LEN)
 	var labels := PackedStringArray()
 	if e.get("labels") is Array:
 		for l: Variant in (e.labels as Array).slice(0, points.size()):
-			labels.append(_text(l, MAX_SET_LABEL))
-	var initial := _text(e.get("initial"), MAX_NAME)
+			labels.append(_text(l, Contract.MAX_SET_LABEL))
+	var initial := _text(e.get("initial"), Contract.MAX_NAME_LEN)
 	return {points = points, yaw = _num(e.get("yaw"), 0.0, -360.0, 360.0), models = models,
 		initial = initial if models.has(initial) else "", labels = labels, prompts = prompts,
-		range = _num(e.get("range"), DEFAULT_RANGE, 0.1, MAX_RANGE)}
+		range = _num(e.get("range"), Contract.DEFAULT_INTERACT_RANGE, 0.1, Contract.MAX_INTERACT_RANGE)}
 
 
 func _palettes(v: Variant) -> Dictionary:
@@ -301,16 +267,16 @@ func _palettes(v: Variant) -> Dictionary:
 		return out
 	for name: Variant in v:
 		var colours: Variant = _colours(v[name])
-		if not is_name(name) or colours == null or out.size() >= MAX_PALETTES:
+		if not is_name(name) or colours == null or out.size() >= Contract.MAX_PALETTES:
 			problems.append("palettes.%s: skipped" % str(name).left(40))
 			continue
 		out[name] = colours
 	return out
 
 
-## A palette: a list of "#rrggbb", 1 to MAX_CANVAS_COLOURS, or null.
+## A palette: a list of "#rrggbb", 1 to Contract.MAX_CANVAS_COLOURS, or null.
 static func _colours(v: Variant) -> Variant:
-	if not v is Array or v.is_empty() or v.size() > MAX_CANVAS_COLOURS:
+	if not v is Array or v.is_empty() or v.size() > Contract.MAX_CANVAS_COLOURS:
 		return null
 	var out := PackedColorArray()
 	for c: Variant in v:
@@ -329,22 +295,22 @@ func _canvas(e: Dictionary) -> Variant:
 	var cells := Vector3i.ZERO
 	for k in 3:
 		var n: Variant = size[k]
-		if not (n is float or n is int) or float(n) != floorf(float(n)) or n < 1 or n > MAX_CANVAS_SIDE:
+		if not (n is float or n is int) or float(n) != floorf(float(n)) or n < 1 or n > Contract.MAX_CANVAS_SIDE:
 			return null
 		cells[k] = int(n)
 	var voxel: Variant = e.get("voxel")
-	if not (voxel is float or voxel is int) or voxel < MIN_CANVAS_VOXEL or voxel > MAX_CANVAS_VOXEL:
+	if not (voxel is float or voxel is int) or voxel < Contract.MIN_CANVAS_VOXEL or voxel > Contract.MAX_CANVAS_VOXEL:
 		return null
 	var yaw := float(e.get("yaw", 0)) if (e.get("yaw", 0) is float or e.get("yaw", 0) is int) else -1.0
 	if not [0.0, 90.0, 180.0, 270.0].has(yaw):
 		return null
-	var initial := _text(e.get("initial"), 256)
+	var initial := _text(e.get("initial"), Contract.MAX_PATH_BYTES)
 	var pal: Variant = e.get("palette")
 	var colours: Variant = palettes.get(pal) if pal is String else _colours(pal)
 	if colours == null:
 		return null
 	return {at = at, size = cells, voxel = float(voxel), yaw = yaw, palette = colours,
-		prompt = _text(e.get("prompt"), MAX_PROMPT), range = _num(e.get("range"), DEFAULT_CANVAS_RANGE, 0.1, MAX_RANGE),
+		prompt = _text(e.get("prompt"), Contract.MAX_PROMPT_LEN), range = _num(e.get("range"), Contract.DEFAULT_CANVAS_RANGE, 0.1, Contract.MAX_INTERACT_RANGE),
 		initial = initial if initial.get_extension().to_lower() == "vox" else ""}
 
 
@@ -354,14 +320,14 @@ func _hud(v: Variant) -> Array[Dictionary]:
 		problems.append("hud: not a list")
 		return out
 	for e: Variant in v:
-		if out.size() >= MAX_HUD:
-			problems.append("hud: more than %d" % MAX_HUD)
+		if out.size() >= Contract.MAX_HUD:
+			problems.append("hud: more than %d" % Contract.MAX_HUD)
 			break
 		var d: Dictionary = e if e is Dictionary else {}
 		var value := _text(d.get("value"), 64)
-		var timer := _text(d.get("timer"), 32)
+		var timer := _text(d.get("timer"), Contract.MAX_NAME_LEN)
 		var when := _text(d.get("if"), 64)
-		var label := _text(d.get("label"), MAX_HUD_LABEL)
+		var label := _text(d.get("label"), Contract.MAX_HUD_LABEL)
 		var bound := value.count(".") == 1 if timer == "" else value == ""
 		if not bound or label == "" or (when != "" and when.trim_prefix("!").count(".") != 1):
 			problems.append("hud[%d]: skipped" % out.size())
@@ -382,7 +348,7 @@ static func _num(v: Variant, default: float, lo: float, hi: float) -> float:
 
 func _sound(e: Dictionary) -> Variant:
 	var file: Variant = e.get("file")
-	if not file is String or file.is_empty() or file.length() > 256:
+	if not file is String or file.is_empty() or file.length() > Contract.MAX_PATH_BYTES:
 		return null
 	var volume := 1.0
 	if e.get("volume") is float or e.get("volume") is int:
@@ -395,7 +361,7 @@ func _nodes(v: Variant) -> PackedStringArray:
 	if not v is Array:
 		return out
 	for n: Variant in v:
-		if n is String and not n.is_empty() and n.length() <= 128 and out.size() < MAX_NODES:
+		if n is String and not n.is_empty() and n.length() <= Contract.MAX_NODE_NAME_LEN and out.size() < Contract.MAX_ENTRY_NODES:
 			out.append(n)
 	return out
 

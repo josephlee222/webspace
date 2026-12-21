@@ -34,7 +34,7 @@ func after_each() -> void:
 func test_every_preset_sets_every_field() -> void:
 	var keys := (SkyPresets.PRESETS[SkyPresets.DEFAULT] as Dictionary).keys()
 	keys.sort()
-	for name in SkyPresets.NAMES:
+	for name: String in Contract.SKY_PRESETS:
 		var k := (SkyPresets.PRESETS[name] as Dictionary).keys()
 		k.sort()
 		assert_eq(k, keys, "%s has the same fields as %s" % [name, SkyPresets.DEFAULT])

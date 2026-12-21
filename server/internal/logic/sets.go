@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/logic/expr"
 )
 
@@ -17,19 +18,10 @@ import (
 // name as target and event.index. Apps draw each model once for all its
 // items (a MultiMesh), so a set of 256 items costs a few draw calls.
 const (
-	MaxSets       = 16
-	MaxSetItems   = 256 // a set's items
 	MaxAllItems   = 1024
-	MaxSetModels  = 16
-	MaxSetLabel   = 40 // characters of an item's label
-	MaxSetModelMB = 1  // each model file
+	MaxSetModelMB = 1 // each model file
 	// MaxSetModelTriangles: a model is drawn once for every item.
 	MaxSetModelTriangles = 1500
-	// HUD stats (M18.4): chips under the top bar. Up to MaxHud may be
-	// declared (0.4.0); apps show the first MaxHudShown whose if holds.
-	MaxHud      = 6
-	MaxHudShown = 3
-	MaxHudLabel = 24
 )
 
 // Set is a prop set in logic.json.
@@ -48,7 +40,7 @@ type Set struct {
 	// Prompts makes items with that model something to press: model name
 	// -> the Interact prompt. Items showing other models (or none) are not.
 	Prompts map[string]string `json:"prompts,omitempty"`
-	Range   float64           `json:"range,omitempty"` // default DefaultRange
+	Range   float64           `json:"range,omitempty"` // default contract.DefaultInteractRange
 }
 
 // SetGrid lays out Columns x Rows items from At: columns go along +X and
@@ -95,8 +87,8 @@ type Hud struct {
 }
 
 func checkSets(p *Public, file string, ps *problems) {
-	if len(p.Sets) > MaxSets {
-		ps.addf("%s: more than %d sets", file, MaxSets)
+	if len(p.Sets) > contract.MaxSets {
+		ps.addf("%s: more than %d sets", file, contract.MaxSets)
 	}
 	total := 0
 	for _, n := range sortedKeys(p.Sets) {
@@ -114,16 +106,16 @@ func checkSets(p *Public, file string, ps *problems) {
 			ps.addf("%s: give positions or grid, not both", label)
 		case s.Grid != nil:
 			g := s.Grid
-			if g.Columns < 1 || g.Rows < 1 || g.Columns*g.Rows > MaxSetItems {
-				ps.addf("%s.grid: columns and rows must be at least 1, %d items at most", label, MaxSetItems)
+			if g.Columns < 1 || g.Rows < 1 || g.Columns*g.Rows > contract.MaxSetItems {
+				ps.addf("%s.grid: columns and rows must be at least 1, %d items at most", label, contract.MaxSetItems)
 			}
 			if !finite(g.At[0], g.At[1], g.At[2], g.Step[0], g.Step[1]) {
 				ps.addf("%s.grid: at and step must be numbers", label)
 			}
 		case len(s.Positions) == 0:
 			ps.addf("%s: needs positions or a grid", label)
-		case len(s.Positions) > MaxSetItems:
-			ps.addf("%s: more than %d positions", label, MaxSetItems)
+		case len(s.Positions) > contract.MaxSetItems:
+			ps.addf("%s: more than %d positions", label, contract.MaxSetItems)
 		}
 		for i, pt := range s.Positions {
 			if !finite(pt[0], pt[1], pt[2]) {
@@ -132,11 +124,11 @@ func checkSets(p *Public, file string, ps *problems) {
 		}
 		items := len(s.Points())
 		total += items
-		if !finite(s.Yaw, s.Range) || s.Range < 0 || s.Range > MaxInteractRange {
-			ps.addf("%s: yaw must be a number and range 0 to %g m", label, MaxInteractRange)
+		if !finite(s.Yaw, s.Range) || s.Range < 0 || s.Range > contract.MaxInteractRange {
+			ps.addf("%s: yaw must be a number and range 0 to %g m", label, contract.MaxInteractRange)
 		}
-		if len(s.Models) == 0 || len(s.Models) > MaxSetModels {
-			ps.addf("%s.models must name 1 to %d models", label, MaxSetModels)
+		if len(s.Models) == 0 || len(s.Models) > contract.MaxSetModels {
+			ps.addf("%s.models must name 1 to %d models", label, contract.MaxSetModels)
 		}
 		for _, m := range sortedKeys(s.Models) {
 			checkName(ps, label+".models", m)
@@ -153,16 +145,16 @@ func checkSets(p *Public, file string, ps *problems) {
 			if _, ok := s.Models[m]; !ok {
 				ps.addf("%s.prompts.%s is not one of its models", label, m)
 			}
-			if pr := s.Prompts[m]; pr == "" || len([]rune(pr)) > MaxPrompt {
-				ps.addf("%s.prompts.%s must be 1 to %d characters", label, m, MaxPrompt)
+			if pr := s.Prompts[m]; pr == "" || len([]rune(pr)) > contract.MaxPromptLen {
+				ps.addf("%s.prompts.%s must be 1 to %d characters", label, m, contract.MaxPromptLen)
 			}
 		}
 		if len(s.Labels) > items {
 			ps.addf("%s.labels lists more labels than it has items (%d)", label, items)
 		}
 		for i, l := range s.Labels {
-			if len([]rune(l)) > MaxSetLabel {
-				ps.addf("%s.labels[%d] is longer than %d characters", label, i, MaxSetLabel)
+			if len([]rune(l)) > contract.MaxSetLabel {
+				ps.addf("%s.labels[%d] is longer than %d characters", label, i, contract.MaxSetLabel)
 			}
 		}
 	}
@@ -172,16 +164,16 @@ func checkSets(p *Public, file string, ps *problems) {
 }
 
 func checkHud(p *Public, file string, ps *problems) {
-	if len(p.Hud) > MaxHud {
-		ps.addf("%s: hud lists more than %d stats", file, MaxHud)
+	if len(p.Hud) > contract.MaxHud {
+		ps.addf("%s: hud lists more than %d stats", file, contract.MaxHud)
 	}
 	for i, h := range p.Hud {
 		label := fmt.Sprintf("%s: hud[%d]", file, i)
 		if !paneIconRE.MatchString(h.Icon) {
 			ps.addf("%s.icon must be an icon name such as coins", label)
 		}
-		if h.Label == "" || len([]rune(h.Label)) > MaxHudLabel {
-			ps.addf("%s.label must be 1 to %d characters", label, MaxHudLabel)
+		if h.Label == "" || len([]rune(h.Label)) > contract.MaxHudLabel {
+			ps.addf("%s.label must be 1 to %d characters", label, contract.MaxHudLabel)
 		}
 		switch {
 		case h.Value != "" && h.Timer != "":
@@ -284,8 +276,8 @@ func (s *scope) doSetItem(a *action) error {
 		if err != nil {
 			return err
 		}
-		if r := []rune(l); len(r) > MaxSetLabel {
-			l = string(r[:MaxSetLabel])
+		if r := []rune(l); len(r) > contract.MaxSetLabel {
+			l = string(r[:contract.MaxSetLabel])
 		}
 		it.Label = l
 	}
@@ -345,8 +337,8 @@ func (e *Engine) loadSetItems(n string, v expr.Value) {
 			if _, known := models[it.Model]; !known {
 				it.Model = ""
 			}
-			if r := []rune(it.Label); len(r) > MaxSetLabel {
-				it.Label = string(r[:MaxSetLabel])
+			if r := []rune(it.Label); len(r) > contract.MaxSetLabel {
+				it.Label = string(r[:contract.MaxSetLabel])
 			}
 		}
 		if it != items[i] {

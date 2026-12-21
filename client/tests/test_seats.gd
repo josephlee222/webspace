@@ -26,7 +26,7 @@ func test_the_pose_faces_from_back_to_knee() -> void:
 	var p := SpaceSeats.pose(xf, OmiSeatExtension.parse(SEAT))
 	var sit: Transform3D = p.sit
 	assert_almost_eq(-sit.basis.z, Vector3.RIGHT, Vector3.ONE * 0.001, "faces +X")
-	assert_almost_eq(sit.origin, Vector3(-0.2 + SpaceSeats.BACK_TO_ORIGIN_M, 0.5 - SpaceSeats.SIT_DROP_M, 3),
+	assert_almost_eq(sit.origin, Vector3(-0.2 + SpaceSeats.BACK_TO_ORIGIN_M, 0.5 - Contract.DEFAULT_SEAT_HEIGHT, 3),
 		Vector3.ONE * 0.001, "hips over the seat")
 	assert_almost_eq(p.stand, Vector3(0.3 + SpaceSeats.STAND_AHEAD_M, 0.1, 3), Vector3.ONE * 0.001,
 		"standing up in front of the feet")

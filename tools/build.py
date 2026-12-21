@@ -1323,6 +1323,23 @@ def generate_proto(root: Path) -> None:
     run("gofmt", "-w", root / "proto" / "go" / "wsproto")
     run(f, "--cpp", "--scoped-enums", "--cpp-std", "c++17", "-o", root / "proto" / "cpp" / "include" / "webspace" / "proto",
         schema)
+    generate_contract(root)
+
+
+def generate_contract(root: Path) -> None:
+    """Writes what proto/contract.json holds, for every language and into
+    the JSON schemas."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import contractgen
+
+    try:
+        files = contractgen.files(ROOT)
+    except contractgen.ContractError as e:
+        sys.exit(f"{contractgen.SOURCE}: {e}")
+    for path, text in files.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(text, encoding="utf-8", newline="\n")
+    run("gofmt", "-w", root / contractgen.GO)
 
 
 def cmd_proto(check: bool) -> None:
@@ -1336,6 +1353,8 @@ def cmd_proto(check: bool) -> None:
         # Only the generated header: hand-written headers (quant.hpp) live beside it.
         header = Path("cpp/include/webspace/proto/webspace_generated.h")
         pairs.append((fresh / header, ROOT / "proto" / header))
+        import contractgen
+        pairs += [(Path(tmp) / p, ROOT / p) for p in contractgen.files(ROOT)]
         have = {p for p in (ROOT / "proto" / "go" / "wsproto").rglob("*.go")}
         stale = [str(b.relative_to(ROOT)) for a, b in pairs if not b.exists() or a.read_bytes() != b.read_bytes()]
         stale += [str(p.relative_to(ROOT)) for p in have - {b for _, b in pairs}]

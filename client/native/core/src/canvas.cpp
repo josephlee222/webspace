@@ -1,6 +1,7 @@
 #include "webspace/core/canvas.hpp"
 
 #include "webspace/core/sha256.hpp"
+#include "webspace/proto/contract_generated.h"
 
 #include <algorithm>
 #include <cmath>
@@ -13,11 +14,11 @@ namespace webspace::core {
 
 bool decode_canvas_edits(std::span<const uint8_t> packed, std::vector<CanvasEdit>& out, size_t max_edits) {
     out.clear();
-    if (packed.size() % kCanvasEditBytes != 0 || packed.size() / kCanvasEditBytes > max_edits) {
+    if (packed.size() % contract::kBuildEditBytes != 0 || packed.size() / contract::kBuildEditBytes > max_edits) {
         return false;
     }
-    out.reserve(packed.size() / kCanvasEditBytes);
-    for (size_t i = 0; i < packed.size(); i += kCanvasEditBytes) {
+    out.reserve(packed.size() / contract::kBuildEditBytes);
+    for (size_t i = 0; i < packed.size(); i += contract::kBuildEditBytes) {
         out.push_back({uint16_t(packed[i] | (packed[i + 1] << 8)), packed[i + 2]});
     }
     return true;
@@ -25,7 +26,7 @@ bool decode_canvas_edits(std::span<const uint8_t> packed, std::vector<CanvasEdit
 
 std::vector<uint8_t> encode_canvas_edits(std::span<const CanvasEdit> edits) {
     std::vector<uint8_t> out;
-    out.reserve(edits.size() * kCanvasEditBytes);
+    out.reserve(edits.size() * contract::kBuildEditBytes);
     for (const CanvasEdit& e : edits) {
         out.push_back(uint8_t(e.index & 0xff));
         out.push_back(uint8_t(e.index >> 8));
@@ -64,7 +65,7 @@ std::vector<uint8_t> encode_canvas_cells(std::span<const uint8_t> cells) {
 
 bool VoxelCanvas::resize(int sx, int sy, int sz) {
     for (int s : {sx, sy, sz}) {
-        if (s < 1 || s > kCanvasMaxSide) return false;
+        if (s < 1 || s > contract::kMaxCanvasSide) return false;
     }
     size_ = {sx, sy, sz};
     cells_.assign(size_t(sx) * sy * sz, 0);

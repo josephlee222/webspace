@@ -162,7 +162,7 @@ static func fit(s: Dictionary, world: WebspaceVoxelWorld, layer: int, layer_entr
 	var palette := world.get_palette(layer)
 	var counts := world.colour_counts(layer)
 	var taken := {}
-	var free_slot := CreatorPalette.MAX_COLOURS
+	var free_slot := Contract.MAX_VOX_COLOURS
 	var stamp_palette: PackedColorArray = s.palette
 	var kinds: Dictionary = s.get("kinds", {})
 	var did_change := false

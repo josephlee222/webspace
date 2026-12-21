@@ -8,7 +8,6 @@ enum Kind { SOLID, GLOW, WATER }
 
 ## The palette bar offers at least this many colours.
 const MIN_SHOWN := 16
-const MAX_COLOURS := 255
 const KEYS := {Kind.GLOW: "glow", Kind.WATER: "water"}
 
 
@@ -54,11 +53,11 @@ static func set_kind(entry: Dictionary, colour: int, kind: Kind) -> bool:
 ## not black (an unset palette entry), and at least MIN_SHOWN.
 static func shown_count(palette: PackedColorArray, counts: PackedInt64Array) -> int:
 	var last := 0
-	for i in mini(palette.size(), MAX_COLOURS):
+	for i in mini(palette.size(), Contract.MAX_VOX_COLOURS):
 		var used := i + 1 < counts.size() and counts[i + 1] > 0
 		if used or palette[i].r + palette[i].g + palette[i].b > 0.0:
 			last = i + 1
-	return clampi(maxi(last, MIN_SHOWN), 1, mini(palette.size(), MAX_COLOURS))
+	return clampi(maxi(last, MIN_SHOWN), 1, mini(palette.size(), Contract.MAX_VOX_COLOURS))
 
 
 static func _find(list: Array, colour: int) -> int:

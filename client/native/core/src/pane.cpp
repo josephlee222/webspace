@@ -1,4 +1,5 @@
 #include "webspace/core/pane.hpp"
+#include "webspace/proto/contract_generated.h"
 
 #include <yyjson.h>
 
@@ -24,54 +25,14 @@ const char* to_string(PaneError e) {
     return "unknown";
 }
 
+// PaneBlockKind numbers the contract's words, in their order.
+static_assert(std::size(contract::kPaneKinds) == size_t(PaneBlockKind::Rating) + 1);
+
 const char* to_string(PaneBlockKind k) {
-    switch (k) {
-        case PaneBlockKind::Heading:
-            return "heading";
-        case PaneBlockKind::Text:
-            return "text";
-        case PaneBlockKind::Image:
-            return "image";
-        case PaneBlockKind::Slides:
-            return "slides";
-        case PaneBlockKind::Row:
-            return "row";
-        case PaneBlockKind::Column:
-            return "column";
-        case PaneBlockKind::Button:
-            return "button";
-        case PaneBlockKind::Choices:
-            return "choices";
-        case PaneBlockKind::Countdown:
-            return "countdown";
-        case PaneBlockKind::Progress:
-            return "progress";
-        case PaneBlockKind::Table:
-            return "table";
-        case PaneBlockKind::Spacer:
-            return "spacer";
-        case PaneBlockKind::Divider:
-            return "divider";
-        case PaneBlockKind::Badge:
-            return "badge";
-        case PaneBlockKind::Icon:
-            return "icon";
-        case PaneBlockKind::Each:
-            return "each";
-        case PaneBlockKind::Stepper:
-            return "stepper";
-        case PaneBlockKind::Rating:
-            return "rating";
-    }
-    return "unknown";
+    return size_t(k) < std::size(contract::kPaneKinds) ? contract::kPaneKinds[size_t(k)] : "unknown";
 }
 
 namespace {
-
-constexpr size_t kMaxName = 32;
-constexpr size_t kMaxTitle = 80;
-constexpr size_t kMaxPath = 256;
-constexpr size_t kMaxValue = 64;  // the room's limit for a button value
 
 bool is_letter(char c) {
     return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
@@ -81,7 +42,7 @@ bool is_digit(char c) {
 }
 
 bool is_name(std::string_view s) {
-    if (s.empty() || s.size() > kMaxName) return false;
+    if (s.empty() || s.size() > contract::kMaxNameLen) return false;
     if (!is_letter(s[0]) && s[0] != '_') return false;
     return std::all_of(s.begin(), s.end(), [](char c) { return is_letter(c) || is_digit(c) || c == '_'; });
 }
@@ -150,7 +111,8 @@ struct Reader {
         }
         if (counts) {
             text += s.size();
-            if (text > kMaxPaneText) fail(PaneError::TooMany, "more than 4096 bytes of text");
+            if (text > contract::kMaxPaneText)
+                fail(PaneError::TooMany, "more than " + std::to_string(contract::kMaxPaneText) + " bytes of text");
         }
         dst.assign(s);
         return true;
@@ -205,7 +167,7 @@ struct Reader {
         std::string lower(s);
         std::transform(lower.begin(), lower.end(), lower.begin(),
                        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-        const bool bad = s.empty() || s.size() > kMaxPath || s[0] == '/' || s[0] == '\\' ||
+        const bool bad = s.empty() || s.size() > contract::kMaxPathBytes || s[0] == '/' || s[0] == '\\' ||
                          lower.find("://") != std::string::npos || lower.find("..") != std::string::npos ||
                          lower.find('\\') != std::string::npos || lower.rfind("logic/", 0) == 0 ||
                          lower.rfind("logic.", 0) == 0 || lower == "logic";
@@ -262,29 +224,30 @@ struct Reader {
             } else {
                 ok = false;
             }
-            ok = ok &&
-                 std::all_of(sides.begin(), sides.end(), [](const std::string& x) { return one_of(x, kPaneSteps); });
+            ok = ok && std::all_of(sides.begin(), sides.end(),
+                                   [](const std::string& x) { return one_of(x, contract::kPaneSteps); });
             if (ok)
                 b.pad = std::move(sides);
             else
-                problem(w + ".pad must be a spacing step or a list of 1 to 4 (" + joined(kPaneSteps) + ") (ignored)");
+                problem(w + ".pad must be a spacing step or a list of 1 to 4 (" + joined(contract::kPaneSteps) +
+                        ") (ignored)");
         }
-        b.align = word(yyjson_obj_get(o, "align"), w + ".align", kPaneAligns);
-        b.style = word(yyjson_obj_get(o, "style"), w + ".style", kPaneStyles);
+        b.align = word(yyjson_obj_get(o, "align"), w + ".align", contract::kPaneAligns);
+        b.style = word(yyjson_obj_get(o, "style"), w + ".style", contract::kPaneStyles);
         if (yyjson_val* v = yyjson_obj_get(o, "width")) {
-            const double n = number(v, w + ".width", kMinPaneWidth, 1.0, 0.0);
+            const double n = number(v, w + ".width", contract::kMinPaneWidth, 1.0, 0.0);
             b.width = n;
         }
         const bool box = b.kind == PaneBlockKind::Row || b.kind == PaneBlockKind::Column;
         if (yyjson_val* v = yyjson_obj_get(o, "gap")) {
             if (box)
-                b.gap = word(v, w + ".gap", kPaneSteps);
+                b.gap = word(v, w + ".gap", contract::kPaneSteps);
             else
                 problem(w + ".gap is for rows and columns (ignored)");
         }
         if (yyjson_val* v = yyjson_obj_get(o, "valign")) {
             if (b.kind == PaneBlockKind::Row)
-                b.valign = word(v, w + ".valign", kPaneVAligns);
+                b.valign = word(v, w + ".valign", contract::kPaneVAligns);
             else
                 problem(w + ".valign is for rows (ignored)");
         }
@@ -301,11 +264,10 @@ struct Reader {
     bool stepper(yyjson_val* o, yyjson_val* main, const std::string& w, const std::string& kw, PaneBlock& b) {
         if (!name(main, kw, b.name)) return false;
         auto whole = [&](const char* key, double fallback) {
-            return std::round(
-                number(yyjson_obj_get(o, key), w + "." + key, kMinPaneStepper, kMaxPaneStepper, fallback));
+            return std::round(number(yyjson_obj_get(o, key), w + "." + key, 0, contract::kMaxPaneStepper, fallback));
         };
-        b.low = whole("min", kDefaultPaneStepperMin);
-        b.high = whole("max", std::max(b.low, kDefaultPaneStepperMax));
+        b.low = whole("min", contract::kDefaultPaneStepperMin);
+        b.high = whole("max", std::max(b.low, contract::kDefaultPaneStepperMax));
         if (b.high < b.low) {
             problem(w + ".max must not be less than min (max is min)");
             b.high = b.low;
@@ -323,8 +285,9 @@ struct Reader {
             problem(where + " must be a list of blocks");
             return;
         }
-        if (depth > kMaxPaneDepth) {
-            fail(PaneError::TooMany, "rows, columns and each blocks nest deeper than 4");
+        if (depth > contract::kMaxPaneDepth) {
+            fail(PaneError::TooMany,
+                 "rows, columns and each blocks nest deeper than " + std::to_string(contract::kMaxPaneDepth));
             return;
         }
         size_t i = 0;
@@ -332,8 +295,8 @@ struct Reader {
         yyjson_arr_iter it = yyjson_arr_iter_with(arr);
         while ((item = yyjson_arr_iter_next(&it)) != nullptr && !fatal) {
             const std::string w = where + "[" + std::to_string(i++) + "]";
-            if (++blocks > kMaxPaneBlocks) {
-                fail(PaneError::TooMany, "more than 64 blocks");
+            if (++blocks > contract::kMaxPaneBlocks) {
+                fail(PaneError::TooMany, "more than " + std::to_string(contract::kMaxPaneBlocks) + " blocks");
                 return;
             }
             PaneBlock b;
@@ -346,35 +309,12 @@ struct Reader {
             problem(w + " must be an object");
             return false;
         }
-        static constexpr struct {
-            const char* key;
-            PaneBlockKind kind;
-        } kKinds[] = {
-            {"heading", PaneBlockKind::Heading},
-            {"text", PaneBlockKind::Text},
-            {"image", PaneBlockKind::Image},
-            {"slides", PaneBlockKind::Slides},
-            {"row", PaneBlockKind::Row},
-            {"column", PaneBlockKind::Column},
-            {"button", PaneBlockKind::Button},
-            {"choices", PaneBlockKind::Choices},
-            {"countdown", PaneBlockKind::Countdown},
-            {"progress", PaneBlockKind::Progress},
-            {"table", PaneBlockKind::Table},
-            {"spacer", PaneBlockKind::Spacer},
-            {"divider", PaneBlockKind::Divider},
-            {"badge", PaneBlockKind::Badge},
-            {"icon", PaneBlockKind::Icon},
-            {"each", PaneBlockKind::Each},
-            {"stepper", PaneBlockKind::Stepper},
-            {"rating", PaneBlockKind::Rating},
-        };
         yyjson_val* main = nullptr;
         int found = 0;
-        for (const auto& k : kKinds) {
-            if (yyjson_val* v = yyjson_obj_get(o, k.key)) {
+        for (size_t k = 0; k < std::size(contract::kPaneKinds); ++k) {
+            if (yyjson_val* v = yyjson_obj_get(o, contract::kPaneKinds[k])) {
                 main = v;
-                b.kind = k.kind;
+                b.kind = PaneBlockKind(k);
                 ++found;
             }
         }
@@ -386,18 +326,19 @@ struct Reader {
         layout(o, w, b);
         if (yyjson_val* v = yyjson_obj_get(o, "pin")) {
             if (depth == 1)
-                b.pin = word(v, w + ".pin", kPanePins);
+                b.pin = word(v, w + ".pin", contract::kPanePins);
             else
                 problem(w + ".pin is for the document's own blocks, not ones inside a row, column or each (ignored)");
         }
         switch (b.kind) {
             case PaneBlockKind::Heading:
             case PaneBlockKind::Text:
-                return text_field(main, kw, kMaxPaneField, b.text);
+                return text_field(main, kw, contract::kMaxPaneField, b.text);
             case PaneBlockKind::Image:
                 return path(main, kw, b.text);
             case PaneBlockKind::Slides: {
-                if (!yyjson_is_arr(main) || yyjson_arr_size(main) == 0 || yyjson_arr_size(main) > kMaxPaneSlides) {
+                if (!yyjson_is_arr(main) || yyjson_arr_size(main) == 0 ||
+                    yyjson_arr_size(main) > contract::kMaxPaneSlides) {
                     problem(kw + " must list 1 to 16 images");
                     return false;
                 }
@@ -408,7 +349,8 @@ struct Reader {
                     std::string p;
                     if (path(item, kw + "[" + std::to_string(i++) + "]", p)) b.items.push_back(std::move(p));
                 }
-                b.number = number(yyjson_obj_get(o, "seconds"), w + ".seconds", 2, 60, 5);
+                b.number = number(yyjson_obj_get(o, "seconds"), w + ".seconds", contract::kMinPaneSlideSeconds,
+                                  contract::kMaxPaneSlideSeconds, 5);
                 return !b.items.empty();
             }
             case PaneBlockKind::Row:
@@ -432,11 +374,12 @@ struct Reader {
                 return !fatal;
             }
             case PaneBlockKind::Button: {
-                if (!text_field(main, kw, kMaxTitle, b.text) || !name(yyjson_obj_get(o, "name"), w + ".name", b.name)) {
+                if (!text_field(main, kw, contract::kMaxPaneTitle, b.text) ||
+                    !name(yyjson_obj_get(o, "name"), w + ".name", b.name)) {
                     return false;
                 }
                 if (yyjson_val* v = yyjson_obj_get(o, "value")) {
-                    if (!text_field(v, w + ".value", kMaxValue, b.value, false)) return false;
+                    if (!text_field(v, w + ".value", contract::kMaxPaneValue, b.value, false)) return false;
                 }
                 return true;
             }
@@ -448,7 +391,7 @@ struct Reader {
                 return true;
             case PaneBlockKind::Countdown:
                 if (!name(main, kw, b.text)) return false;
-                b.number = number(yyjson_obj_get(o, "seconds"), w + ".seconds", 0, 3600, 0);
+                b.number = number(yyjson_obj_get(o, "seconds"), w + ".seconds", 0, contract::kMaxPaneCountdown, 0);
                 return true;
             case PaneBlockKind::Progress:
                 if (!binding(main, kw, b.text)) return false;
@@ -457,7 +400,8 @@ struct Reader {
             case PaneBlockKind::Table: {
                 if (!binding(main, kw, b.text)) return false;
                 yyjson_val* cols = yyjson_obj_get(o, "columns");
-                if (!yyjson_is_arr(cols) || yyjson_arr_size(cols) == 0 || yyjson_arr_size(cols) > kMaxPaneColumns) {
+                if (!yyjson_is_arr(cols) || yyjson_arr_size(cols) == 0 ||
+                    yyjson_arr_size(cols) > contract::kMaxPaneColumns) {
                     problem(w + ".columns must list 1 to 8 keys");
                     return false;
                 }
@@ -478,7 +422,7 @@ struct Reader {
                     it = yyjson_arr_iter_with(t);
                     while ((item = yyjson_arr_iter_next(&it)) != nullptr) {
                         std::string h;
-                        if (!text_field(item, w + ".titles[" + std::to_string(i++) + "]", kMaxTitle, h)) {
+                        if (!text_field(item, w + ".titles[" + std::to_string(i++) + "]", contract::kMaxPaneTitle, h)) {
                             b.titles.clear();
                             return true;
                         }
@@ -488,27 +432,27 @@ struct Reader {
                 return true;
             }
             case PaneBlockKind::Spacer:
-                b.number = number(main, kw, 0, 200, 16);
+                b.number = number(main, kw, 0, contract::kMaxPaneSpacer, 16);
                 return true;
             case PaneBlockKind::Divider:
-                return text_field(main, kw, kMaxTitle, b.text);  // "" for a plain line
+                return text_field(main, kw, contract::kMaxPaneTitle, b.text);  // "" for a plain line
             case PaneBlockKind::Badge:
-                return text_field(main, kw, kMaxTitle, b.text);
+                return text_field(main, kw, contract::kMaxPaneTitle, b.text);
             case PaneBlockKind::Icon:
                 if (!yyjson_is_str(main) || !is_icon_name(str_of(main))) {
                     problem(kw + " must be an icon name such as star");
                     return false;
                 }
                 b.text.assign(str_of(main));
-                b.number =
-                    number(yyjson_obj_get(o, "size"), w + ".size", kMinPaneIconDp, kMaxPaneIconDp, kDefaultPaneIconDp);
+                b.number = number(yyjson_obj_get(o, "size"), w + ".size", contract::kMinPaneIcon,
+                                  contract::kMaxPaneIcon, contract::kDefaultPaneIcon);
                 return true;
             case PaneBlockKind::Stepper:
                 return stepper(o, main, w, kw, b);
             case PaneBlockKind::Rating:
                 if (!name(main, kw, b.name)) return false;
-                b.number = std::round(
-                    number(yyjson_obj_get(o, "of"), w + ".of", kMinPaneRating, kMaxPaneRating, kDefaultPaneRating));
+                b.number = std::round(number(yyjson_obj_get(o, "of"), w + ".of", contract::kMinPaneRating,
+                                             contract::kMaxPaneRating, contract::kDefaultPaneRating));
                 if (yyjson_val* v = yyjson_obj_get(o, "selected")) binding(v, w + ".selected", b.selected);
                 return true;
         }
@@ -553,19 +497,19 @@ std::vector<std::string> pane_template_bindings(std::string_view text) {
 
 int PaneDocument::texture_width() const {
     const double w = width * pixels_per_metre, h = height * pixels_per_metre;
-    const double k = std::min(1.0, kMaxPaneTexture / std::max(w, h));
+    const double k = std::min(1.0, contract::kMaxPaneTexture / std::max(w, h));
     return std::max(1, static_cast<int>(std::lround(w * k)));
 }
 
 int PaneDocument::texture_height() const {
     const double w = width * pixels_per_metre, h = height * pixels_per_metre;
-    const double k = std::min(1.0, kMaxPaneTexture / std::max(w, h));
+    const double k = std::min(1.0, contract::kMaxPaneTexture / std::max(w, h));
     return std::max(1, static_cast<int>(std::lround(h * k)));
 }
 
 PaneParseResult parse_pane_document(std::span<const uint8_t> bytes) {
     PaneParseResult out;
-    if (bytes.size() > kMaxPaneBytes) {
+    if (bytes.size() > contract::kMaxPaneBytes) {
         out.error = PaneError::TooLarge;
         out.message = "larger than 64 KB";
         return out;
@@ -590,17 +534,19 @@ PaneParseResult parse_pane_document(std::span<const uint8_t> bytes) {
     if (yyjson_val* size = yyjson_obj_get(root, "size")) {
         if (yyjson_is_arr(size) && yyjson_arr_size(size) == 2 && yyjson_is_num(yyjson_arr_get(size, 0)) &&
             yyjson_is_num(yyjson_arr_get(size, 1))) {
-            d.width = r.number(yyjson_arr_get(size, 0), "size[0]", kMinPaneMetres, kMaxPaneMetres, d.width);
-            d.height = r.number(yyjson_arr_get(size, 1), "size[1]", kMinPaneMetres, kMaxPaneMetres, d.height);
+            d.width = r.number(yyjson_arr_get(size, 0), "size[0]", contract::kMinPaneMetres, contract::kMaxPaneMetres,
+                               d.width);
+            d.height = r.number(yyjson_arr_get(size, 1), "size[1]", contract::kMinPaneMetres, contract::kMaxPaneMetres,
+                                d.height);
         } else {
             r.problem("size must be [width, height] in metres");
         }
     }
-    d.pixels_per_metre = static_cast<int>(
-        std::lround(r.number(yyjson_obj_get(root, "pixels_per_metre"), "pixels_per_metre", kMinPanePixelsPerMetre,
-                             kMaxPanePixelsPerMetre, kDefaultPanePixelsPerMetre)));
-    if (yyjson_val* t = yyjson_obj_get(root, "title")) r.text_field(t, "title", kMaxTitle, d.title);
-    d.gap = r.word(yyjson_obj_get(root, "gap"), "gap", kPaneSteps);
+    d.pixels_per_metre = static_cast<int>(std::lround(
+        r.number(yyjson_obj_get(root, "pixels_per_metre"), "pixels_per_metre", contract::kMinPanePixelsPerMetre,
+                 contract::kMaxPanePixelsPerMetre, contract::kDefaultPanePixelsPerMetre)));
+    if (yyjson_val* t = yyjson_obj_get(root, "title")) r.text_field(t, "title", contract::kMaxPaneTitle, d.title);
+    d.gap = r.word(yyjson_obj_get(root, "gap"), "gap", contract::kPaneSteps);
     r.blocks_of(yyjson_obj_get(root, "blocks"), "blocks", 1, d.blocks);
     if (r.fatal) return out;
     d.block_count = r.blocks;

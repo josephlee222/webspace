@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/josephlee222/webspace/server/internal/contract"
 )
 
 func TestGoodStylePasses(t *testing.T) {
@@ -87,8 +89,8 @@ func TestSchemaMatches(t *testing.T) {
 	if !slices.Equal(keys, Keys()) {
 		t.Errorf("schema keys %v, Go %v", keys, Keys())
 	}
-	for key, want := range map[string][]string{"frame": Frames, "surface": Surfaces, "particles": Particles,
-		"transition": Transitions, "arrive": Arrives} {
+	for key, want := range map[string][]string{"frame": contract.PortalFrames, "surface": contract.PortalSurfaces, "particles": contract.PortalParticles,
+		"transition": contract.PortalTransitions, "arrive": contract.PortalArrives} {
 		if !slices.Equal(s.Properties[key].Enum, want) {
 			t.Errorf("%s: schema %v, Go %v", key, s.Properties[key].Enum, want)
 		}

@@ -12,6 +12,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/logic/expr"
 	"github.com/josephlee222/webspace/server/internal/logic/nav"
 )
@@ -45,7 +46,7 @@ const (
 	maxLegs = 16
 )
 
-var avatarRE = regexp.MustCompile(`^builtin:[a-z0-9_-]{1,32}$`)
+var avatarRE = regexp.MustCompile(`^` + contract.AvatarPattern + `$`)
 
 // checkAvatar checks an NPC's avatar or model reference.
 func checkAvatar(ps *problems, label, ref string, model bool) {
@@ -65,8 +66,8 @@ func checkAvatar(ps *problems, label, ref string, model bool) {
 }
 
 func checkNpcs(p *Public, file string, ps *problems) {
-	if len(p.Npcs) > MaxNpcs {
-		ps.addf("%s: more than %d npcs", file, MaxNpcs)
+	if len(p.Npcs) > contract.MaxNpcs {
+		ps.addf("%s: more than %d npcs", file, contract.MaxNpcs)
 	}
 	for _, n := range sortedKeys(p.Npcs) {
 		label := file + ": npcs." + n
@@ -75,8 +76,8 @@ func checkNpcs(p *Public, file string, ps *problems) {
 		if _, clash := p.Interactables[n]; clash {
 			ps.addf("%s: an interactable has the same name (interact targets must differ)", label)
 		}
-		if len([]rune(d.Name)) > 32 {
-			ps.addf("%s.name is longer than 32 characters", label)
+		if len([]rune(d.Name)) > contract.MaxNameLen {
+			ps.addf("%s.name is longer than %d characters", label, contract.MaxNameLen)
 		}
 		if d.Avatar != "" && d.Model != "" {
 			ps.addf("%s: give avatar (a person) or model (a creature), not both", label)
@@ -90,17 +91,17 @@ func checkNpcs(p *Public, file string, ps *problems) {
 		if !finite(d.At[0], d.At[1], d.At[2], d.Yaw, d.Speed, d.Range, d.Notice) {
 			ps.addf("%s: at, yaw, speed, range and notice must be numbers", label)
 		}
-		if d.Speed < 0 || d.Speed > MaxNpcSpeed {
-			ps.addf("%s.speed must be 0 to %g m/s", label, MaxNpcSpeed)
+		if d.Speed < 0 || d.Speed > contract.MaxNpcSpeed {
+			ps.addf("%s.speed must be 0 to %g m/s", label, contract.MaxNpcSpeed)
 		}
-		if d.Range < 0 || d.Range > MaxInteractRange {
-			ps.addf("%s.range must be 0 to %g m", label, MaxInteractRange)
+		if d.Range < 0 || d.Range > contract.MaxInteractRange {
+			ps.addf("%s.range must be 0 to %g m", label, contract.MaxInteractRange)
 		}
-		if d.Notice < 0 || d.Notice > MaxNotice {
-			ps.addf("%s.notice must be 0 to %g m", label, MaxNotice)
+		if d.Notice < 0 || d.Notice > contract.MaxNpcNotice {
+			ps.addf("%s.notice must be 0 to %g m", label, contract.MaxNpcNotice)
 		}
-		if len([]rune(d.Prompt)) > MaxPrompt {
-			ps.addf("%s.prompt is longer than %d characters", label, MaxPrompt)
+		if len([]rune(d.Prompt)) > contract.MaxPromptLen {
+			ps.addf("%s.prompt is longer than %d characters", label, contract.MaxPromptLen)
 		}
 	}
 }
@@ -216,7 +217,7 @@ func (x *npc) baseSpeed() float64 {
 	if x.def.Speed > 0 {
 		return x.def.Speed
 	}
-	return DefaultNpcSpeed
+	return contract.DefaultNpcSpeed
 }
 
 // walking reports whether it is on a route (not held).
@@ -606,8 +607,8 @@ func (c *compiler) checkNpcAction(label string, a *action, raw Action, ctx ctxIn
 			c.ps.addf("%s: npc_face takes one of who, to or yaw (no player here to face)", label)
 		}
 	case "npc_gesture":
-		if !slices.Contains(NpcGestures, a.text) {
-			c.ps.addf("%s.name %q is not a gesture (%s)", label, a.text, strings.Join(NpcGestures, ", "))
+		if !slices.Contains(contract.NpcGestures, a.text) {
+			c.ps.addf("%s.name %q is not a gesture (%s)", label, a.text, strings.Join(contract.NpcGestures, ", "))
 		}
 	case "npc_avatar":
 		if c.p.Public.Npcs[a.name].Model != "" {
@@ -636,7 +637,7 @@ func (s *scope) doNpc(a *action) error {
 	}
 	speed := func() (float64, error) {
 		v, err := s.num(a.num, x.baseSpeed())
-		return math.Max(0.1, math.Min(MaxNpcSpeed, v)), err
+		return math.Max(0.1, math.Min(contract.MaxNpcSpeed, v)), err
 	}
 	who := func() (*player, error) { return s.target(a.who) }
 	switch a.verb {
@@ -729,8 +730,8 @@ func (s *scope) doNpc(a *action) error {
 		if err != nil {
 			return err
 		}
-		if utf8.RuneCountInString(text) > MaxNpcSay {
-			return fmt.Errorf("npc_say text is longer than %d characters", MaxNpcSay)
+		if utf8.RuneCountInString(text) > contract.MaxNpcSay {
+			return fmt.Errorf("npc_say text is longer than %d characters", contract.MaxNpcSay)
 		}
 		x.st.Say, x.st.SayStartMs = text, ms(e.now)
 		e.d.npcs[x.name] = true

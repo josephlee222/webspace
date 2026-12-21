@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/logic/expr"
 )
 
@@ -94,7 +95,7 @@ type SavedVar struct {
 }
 
 // SavedLimits bound values read back from the store, like data files.
-var SavedLimits = expr.Limits{Text: MaxTextBytes, Items: MaxDataItems, Depth: 8}
+var SavedLimits = expr.Limits{Text: contract.MaxTextBytes, Items: MaxDataItems, Depth: 8}
 
 // HasSaved reports whether any variable is saved.
 func (p *Program) HasSaved() bool {
@@ -203,8 +204,8 @@ func (p *Program) compileSaved(r *Rules, ps *problems) {
 	}
 	p.keepDays = DefaultSavedKeepDays
 	if k := r.SavedKeepDays; k != nil {
-		if *k < 1 || *k > MaxSavedKeepDays || *k != math.Trunc(*k) {
-			ps.addf("%s: saved_keep_days must be a whole number from 1 to %d", file, MaxSavedKeepDays)
+		if *k < 1 || *k > contract.MaxSavedKeepDays || *k != math.Trunc(*k) {
+			ps.addf("%s: saved_keep_days must be a whole number from 1 to %d", file, contract.MaxSavedKeepDays)
 		} else {
 			p.keepDays = int(*k)
 		}

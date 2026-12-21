@@ -14,7 +14,7 @@ extends Node
 ## Quality decides how many are lit: the nearest 8 on Low, 16 on Medium,
 ## all on High, each fading out with distance (Godot's own distance fade).
 ## Bloom (the Environment's glow) is on from Medium when a space has lights,
-## and High shadows the nearest MAX_SHADOWED spots that ask for it.
+## and High shadows the nearest Contract.MAX_SHADOWED_LIGHTS spots that ask for it.
 ##
 ## Space logic (v0.2 M10.11) switches lamps through set_override(): a lamp
 ## switched off by the room stays dark; one switched on behaves as the
@@ -34,7 +34,6 @@ const TIERS := {
 	Tier.MID: {"keep": 16, "fade_from": 30.0, "fade_length": 8.0, "shadows": 0},
 	Tier.HIGH: {"keep": -1, "fade_from": 50.0, "fade_length": 10.0, "shadows": 2},
 }
-const MAX_SHADOWED := 2
 ## Seconds between choosing which lights are lit (they fade, so a late
 ## choice never pops).
 const PICK_EVERY := 0.25
@@ -222,7 +221,7 @@ func _pick() -> void:
 	order.sort()
 	var t: Dictionary = TIERS[tier]
 	var keep: int = t.keep if t.keep >= 0 else order.size()
-	var shadows: int = mini(t.shadows, MAX_SHADOWED)
+	var shadows: int = mini(t.shadows, Contract.MAX_SHADOWED_LIGHTS)
 	for rank in order.size():
 		var lamp := lamps[order[rank][1]]
 		lamp.light.visible = rank < keep

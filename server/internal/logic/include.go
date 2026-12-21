@@ -6,10 +6,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-)
 
-// MaxIncludes bounds rules.json's include list.
-const MaxIncludes = 8
+	"github.com/josephlee222/webspace/server/internal/contract"
+)
 
 // includeRules merges the files rules.json includes into one Rules: the
 // included files first, in order, then rules.json itself. An included file
@@ -20,8 +19,8 @@ func includeRules(fsys fs.FS, main *Rules, ps *problems) *Rules {
 		return main
 	}
 	const file = RulesDir + "/" + RulesFile
-	if len(main.Include) > MaxIncludes {
-		ps.addf("%s: include lists more than %d files", file, MaxIncludes)
+	if len(main.Include) > contract.MaxIncludes {
+		ps.addf("%s: include lists more than %d files", file, contract.MaxIncludes)
 		return main
 	}
 	out := &Rules{Format: main.Format}

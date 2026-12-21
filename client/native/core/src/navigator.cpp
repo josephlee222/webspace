@@ -1,4 +1,5 @@
 #include "webspace/core/navigator.hpp"
+#include "webspace/proto/contract_generated.h"
 
 #include <yyjson.h>
 
@@ -272,7 +273,7 @@ Navigation Navigator::resolve(std::string_view input, const std::atomic<bool>* c
         tried_index = true;
         auto idx_url = origin_url.resolve("/.well-known/webspace");
         Url final_url;
-        auto f = get(*idx_url, "application/json", kMaxManifestBytes, final_url);
+        auto f = get(*idx_url, "application/json", contract::kMaxManifestBytes, final_url);
         if (!f) return std::nullopt;
         if (f->status != 200) return std::nullopt;
         auto ref = find_in_index(f->body, origin_url.path());

@@ -17,8 +17,6 @@ extends RefCounted
 
 ## The prefix of a shared avatar in a Hello's avatar_url.
 const REF := "sha256:"
-## Files larger than this are refused while downloading (the server's limit).
-const MAX_BYTES := 8 * 1024 * 1024
 ## Behind a space's own chunks.
 const PRIORITY := 20
 
@@ -66,7 +64,7 @@ func scene_for(id: String, base_url: String) -> PackedScene:
 		return null
 	var waiter := AvatarLibrary.Waiter.new()
 	_loading[id] = waiter
-	var got: Dictionary = await fetch.call(base_url + id, id, 0, PRIORITY, [], MAX_BYTES)
+	var got: Dictionary = await fetch.call(base_url + id, id, 0, PRIORITY, [], Contract.MAX_AVATAR_BYTES)
 	var scene: PackedScene
 	var why := String(got.get("message", "download"))
 	if got.get("ok", false):

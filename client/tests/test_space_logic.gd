@@ -34,15 +34,15 @@ func test_parse_checks_the_file() -> void:
 	assert_eq(d.problems.size(), 0, str(d.problems))
 	assert_null(LogicDef.parse("{}"), "not a logic file")
 	assert_null(LogicDef.parse("not json"))
-	assert_null(LogicDef.parse(" ".repeat(LogicDef.MAX_BYTES + 1)), "too big")
+	assert_null(LogicDef.parse(" ".repeat(Contract.MAX_LOGIC_FILE_BYTES + 1)), "too big")
 	var odd := LogicDef.parse(JSON.stringify({
 		"format": "webspace-logic/1",
 		"things": {"no spaces": {"nodes": ["A"]}},
 		"interactables": {"far": {"at": [0, 0, 0], "range": 50, "prompt": "x".repeat(80)}},
 	}))
 	assert_false(odd.things.has("no spaces"), "names read the same in rules")
-	assert_eq(odd.interactables.far.range, LogicDef.MAX_RANGE, "range is capped")
-	assert_true(odd.interactables.far.prompt.length() <= LogicDef.MAX_PROMPT)
+	assert_eq(odd.interactables.far.range, Contract.MAX_INTERACT_RANGE, "range is capped")
+	assert_true(odd.interactables.far.prompt.length() <= Contract.MAX_PROMPT_LEN)
 	assert_gt(odd.problems.size(), 0, "problems are listed for the debug page")
 
 

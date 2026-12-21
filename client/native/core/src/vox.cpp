@@ -9,13 +9,12 @@
 #include <string_view>
 
 #include "webspace/core/canvas.hpp"
+#include "webspace/proto/contract_generated.h"
 
 namespace webspace::core {
 
 namespace {
 
-constexpr int kVoxMaxSide = 256;
-constexpr int64_t kVoxMaxCells = int64_t(1) << 26;
 constexpr int kIdentityRotation = 4;
 
 int32_t le32(const uint8_t* p) {
@@ -148,7 +147,7 @@ bool read_vox(std::span<const uint8_t> data, VoxWorld& out, std::string* error, 
             std::array<int, 3> s{};
             for (int k = 0; k < 3; ++k) {
                 s[k] = le32(&c.body[4 * k]);
-                if (s[k] <= 0 || s[k] > kVoxMaxSide) return fail(error, "a model size is outside 1 to 256");
+                if (s[k] <= 0 || s[k] > contract::kMaxVoxSide) return fail(error, "a model size is outside 1 to 256");
             }
             sizes.push_back(s);
         } else if (c.id == "XYZI") {
@@ -260,7 +259,8 @@ bool read_vox(std::span<const uint8_t> data, VoxWorld& out, std::string* error, 
         }
     }
     const std::array<int, 3> size{hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]};
-    if (int64_t(size[0]) * size[1] * size[2] > kVoxMaxCells) return fail(error, "the models span too many cubes");
+    if (int64_t(size[0]) * size[1] * size[2] > contract::kMaxVoxCells)
+        return fail(error, "the models span too many cubes");
     out.size = size;
     out.corner = lo;
     out.cells.assign(size_t(size[0]) * size[1] * size[2], 0);

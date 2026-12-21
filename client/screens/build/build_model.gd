@@ -7,7 +7,7 @@ extends ScreenModel
 ## walking while building); AppBuild attaches them.
 ##
 ## Edits: a tap sends at once; a painted line collects the blocks it
-## crosses and sends them every FLUSH_S or MAX_BATCH blocks, so a drag is
+## crosses and sends them every FLUSH_S or Contract.MAX_BUILD_EDITS blocks, so a drag is
 ## a few messages, not one per block. Each block shows at once (the room's
 ## answer replaces the guess, SpaceCanvases), and each send ticks the
 ## phone's vibration (Haptics.tick).
@@ -21,9 +21,8 @@ signal note(text: String)
 
 enum Tool { PLACE, ERASE, PICK }
 
-## Seconds between sends while a line is painted, and the most blocks in one.
+## Seconds between sends while a line is painted.
 const FLUSH_S := 0.1
-const MAX_BATCH := 64
 ## Turning: radians for each dp a finger or the mouse moves.
 const TURN_PER_DP := 0.008
 ## Keys and sticks turn this many radians a second.
@@ -366,7 +365,7 @@ func _edit(cells: Array[Vector3i], c: int) -> void:
 	history.record(changed, before, after)
 	_batch_cells.append_array(changed)
 	_batch_colours.append_array(after)
-	if _batch_cells.size() >= MAX_BATCH:
+	if _batch_cells.size() >= Contract.MAX_BUILD_EDITS:
 		_send_batch()
 
 

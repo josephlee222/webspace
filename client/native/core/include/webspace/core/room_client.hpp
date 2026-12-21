@@ -50,9 +50,6 @@ enum class AvatarShare {
 
 const char* to_string(AvatarShare s);
 
-// Avatar files the client will upload (the server's limit too).
-inline constexpr uint64_t kMaxAvatarBytes = 8u << 20;
-
 // Pose in metres, m/s and a unit quaternion (x, y, z, w).
 struct Pose {
     std::array<float, 3> pos{};

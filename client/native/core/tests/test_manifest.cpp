@@ -5,6 +5,7 @@
 #include <string_view>
 
 #include "webspace/core/manifest.hpp"
+#include "webspace/proto/contract_generated.h"
 
 using namespace webspace::core;
 using Catch::Matchers::ContainsSubstring;
@@ -270,11 +271,11 @@ TEST_CASE("Manifest: bad skybox fields name the field", "[manifest][sky]") {
 }
 
 TEST_CASE("Manifest: size cap is checked before parsing", "[manifest]") {
-    std::string big(kMaxManifestBytes + 1, ' ');
+    std::string big(webspace::contract::kMaxManifestBytes + 1, ' ');
     CHECK(error_of(big) == ManifestError::TooLarge);
     // Exactly at the cap is fine (padding after a valid document).
     std::string ok = R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"}})";
-    ok.resize(kMaxManifestBytes, ' ');
+    ok.resize(webspace::contract::kMaxManifestBytes, ' ');
     CHECK(parse(ok).ok());
 }
 
@@ -337,7 +338,7 @@ TEST_CASE("Manifest: chunks", "[manifest]") {
     CHECK(with(R"({"id":"a","url":"a.glb","bounds":[[0,"x",0],[1,1,1]]})") == ManifestError::InvalidField);
 
     std::string many;
-    for (size_t i = 0; i <= kMaxChunks; ++i) {
+    for (size_t i = 0; i <= webspace::contract::kMaxChunks; ++i) {
         if (i) many += ',';
         many += R"({"id":"c)" + std::to_string(i) + R"(","url":"c.glb","bounds":[[0,0,0],[1,1,1]]})";
     }
@@ -359,8 +360,9 @@ TEST_CASE("Manifest: chunk radii and covers", "[manifest]") {
     SECTION("defaults") {
         auto r = parse(head + chunk("a", "") + "]}");
         REQUIRE(r.error == ManifestError::None);
-        CHECK(r.manifest->chunks[0].load == kChunkLoadDefault);
-        CHECK(r.manifest->chunks[0].free == kChunkLoadDefault * kChunkFreeFactor);
+        CHECK(r.manifest->chunks[0].load == webspace::contract::kDefaultChunkLoad);
+        CHECK(r.manifest->chunks[0].free ==
+              webspace::contract::kDefaultChunkLoad * webspace::contract::kChunkFreeFactor);
         CHECK(r.manifest->chunks[0].covers.empty());
     }
     SECTION("rings and covers") {

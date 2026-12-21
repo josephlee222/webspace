@@ -14,13 +14,10 @@ import (
 // pulse (seconds) breathes it, night_only lights it after dusk, shadow asks
 // for shadows (spots only, High tier only).
 
-// Light limits. The Mobile renderer lights a mesh with at most 8 point and 8
-// spot lights, so a build where more reach one chunk is refused.
-const (
-	MaxLightsPerChunk = 8
-	MaxShadowed       = 2
-	glowMergeM        = 2.0
-)
+// The Mobile renderer lights a mesh with at most contract.MaxLightsPerMesh
+// point and as many spot lights, so a build where more reach one chunk is
+// refused. Glow cubes this near (metres) share one light.
+const glowMergeM = 2.0
 
 var (
 	piF              = math.Pi

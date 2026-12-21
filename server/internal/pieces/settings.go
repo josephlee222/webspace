@@ -7,6 +7,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
@@ -243,7 +244,7 @@ func checkQuestions(p *pyjson.Object, v any, w string) error {
 }
 
 func (l *Library) checkSteps(p *pyjson.Object, v any, w string, c *ctx) error {
-	hi := intOr(get(p, "max_items"), MaxSteps)
+	hi := intOr(get(p, "max_items"), contract.MaxPieceSteps)
 	steps, ok := v.([]any)
 	if !ok || len(steps) > hi {
 		return errf("%s lists at most %d steps", w, hi)

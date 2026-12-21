@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"io"
 	"strings"
+
+	"github.com/josephlee222/webspace/server/internal/contract"
 )
 
 // AvatarBudget is the phone budget for a shared avatar (v0.2 M9.3). It
@@ -21,7 +23,7 @@ type AvatarBudget struct {
 
 // DefaultAvatarBudget is the app's budget.
 var DefaultAvatarBudget = AvatarBudget{
-	Bytes: 8 << 20, Triangles: 32000, Textures: 4, TextureSide: 2048,
+	Bytes: contract.MaxAvatarBytes, Triangles: 32000, Textures: 4, TextureSide: 2048,
 	Materials: 8, Bones: 128, SpringChains: 32,
 }
 

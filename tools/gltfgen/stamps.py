@@ -32,6 +32,7 @@ from typing import Callable
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import numpy as np  # noqa: E402
+import contract  # noqa: E402
 from spacegen import wsd  # noqa: E402
 from voxel import Palette, VoxelGrid, bricks, hash3, noise, planks, slabs, stripes  # noqa: E402
 from voxspace import grid_to_vox  # noqa: E402
@@ -40,7 +41,6 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "client" / "creator" / "stamps"
 # Pictures: pixels, and the model's longer side as a share of them.
 THUMB = ("--size", "96", "--fill", "0.84")
-MAX_SIDE = 32  # cubes; the app reads a stamp like a build canvas
 FORMAT = "webspace-stamps/1"
 
 # Category -> its title in the Stamps sheet, in the sheet's order.
@@ -684,8 +684,8 @@ def make(name: str) -> tuple[dict, bytes]:
     cells = g.v
     if not cells.any():
         raise ValueError(f"stamp {name} is empty")
-    if max(g.shape) > MAX_SIDE:
-        raise ValueError(f"stamp {name} is {g.shape} cubes: at most {MAX_SIDE} a side")
+    if max(g.shape) > contract.MAX_CANVAS_SIDE:
+        raise ValueError(f"stamp {name} is {g.shape} cubes: at most {contract.MAX_CANVAS_SIDE} a side")
     kinds = {str(i): s.p.material[i] for i in range(1, len(s.p)) if s.p.material[i] != "voxel"}
     filled = np.argwhere(cells)
     lo, hi = filled.min(axis=0), filled.max(axis=0) + 1

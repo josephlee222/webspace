@@ -7,6 +7,8 @@ import (
 	"math"
 	"regexp"
 	"strings"
+
+	"github.com/josephlee222/webspace/server/internal/contract"
 )
 
 // Pane documents ("webspace-pane/1", v0.2 M11.1) are what a pane shows.
@@ -17,22 +19,14 @@ import (
 const (
 	PaneFormat = "webspace-pane/1"
 	MaxPanes   = 32
-	// MaxPaneTexture is the most texture pixels one pane draws to, a side;
-	// MaxPanePixels the most all of a space's panes may draw to together
-	// (8 M pixels, 32 MB): apps keep a frozen pane's last picture.
-	MaxPaneTexture = 1024
-	MaxPanePixels  = 8 << 20
-	MaxPaneBytes   = 64 << 10
-	MaxPaneBlocks  = 64
-	MaxPaneDepth   = 4
-	MaxPaneField   = 1024
-	MaxPaneText    = 4096
-	MaxPaneColumns = 8
-	MaxPaneSlides  = 16
+	// MaxPanePixels is the most texture pixels all of a space's panes may
+	// draw to together (8 M pixels, 32 MB): apps keep a frozen pane's last
+	// picture.
+	MaxPanePixels = 8 << 20
 )
 
 var (
-	paneBindingRE = regexp.MustCompile(`^(data|vars|state|me|input)\.[A-Za-z_][A-Za-z0-9_]{0,31}$`)
+	paneBindingRE = regexp.MustCompile(`^(data|vars|state|me|input)\.` + contract.NamePattern + `$`)
 	paneTemplate  = regexp.MustCompile(`\{\{\s*([^}]*?)\s*\}\}`)
 )
 
@@ -47,45 +41,21 @@ var paneFields = map[string][]string{
 	"stepper": {"min", "max", "default"}, "rating": {"of", "selected", "enabled"},
 }
 
-var paneKinds = []string{"heading", "text", "image", "slides", "row", "column", "button", "choices",
-	"countdown", "progress", "table", "spacer", "divider", "badge", "icon", "each", "stepper", "rating"}
-
 // A stepper (v0.3.1) holds a whole number from min to max, both within
 // these, that buttons read as {{input.<name>}}. Apps before 0.3.1 skip
 // the block and fill {{input.x}} with nothing they can count, so rules
 // take a missing amount as 1: number(event.value, 1).
-const (
-	MaxPaneStepper     = 999
-	defaultStepperLow  = 1
-	defaultStepperHigh = 9
-)
-
+//
 // A rating (0.4.0) is a row of 3 to 5 stars; a press sends pane.button
 // with the rating's name and the stars as the value ("1" to "5"). Apps
 // before 0.4.0 skip the block.
-const (
-	MinPaneRating     = 3
-	MaxPaneRating     = 5
-	defaultPaneRating = 5
-)
-
-// MaxPaneEach is how many items of its list an each block shows (v0.3
-// M18.5); the app draws the first ones and ignores the rest.
-const MaxPaneEach = 32
-
+//
 // Layout (v0.3 M13.22): every block may have these. Spacing steps are the
 // app's named insets (UiTokens.INSETS), never pixel numbers, so a pane
 // looks right at every UI scale.
 var (
 	paneLayoutFields = []string{"pad", "align", "width", "style", "if", "pin"}
-	// panePins: "pin" keeps a document's own block under the scroll in the
-	// app's pane sheet (v0.3.1).
-	panePins    = []string{"bottom"}
-	paneSteps   = []string{"none", "xs", "sm", "md", "lg", "xl", "xxl", "p32", "p40"}
-	paneAligns  = []string{"start", "center", "end", "fill"}
-	paneVAligns = []string{"top", "center", "bottom", "fill"}
-	paneStyles  = []string{"plain", "card", "accent", "warning"}
-	paneIconRE  = regexp.MustCompile(`^[a-z0-9-]{1,40}$`)
+	paneIconRE       = regexp.MustCompile(`^` + contract.IconPattern + `$`)
 )
 
 // paneFieldsOf lists every field a block of `kind` may have beside its kind key.
@@ -98,7 +68,7 @@ type PaneDocumentInfo struct {
 	Blocks   int
 	Width    float64
 	Height   float64
-	Texture  [2]int   // pixels the app draws it to: size x pixels_per_metre, at most MaxPaneTexture a side
+	Texture  [2]int   // pixels the app draws it to: size x pixels_per_metre, at most contract.MaxPaneTexture a side
 	Timers   []string // countdown timer names
 	Buttons  []string // button and choices names
 	TextSize int
@@ -109,8 +79,8 @@ type PaneDocumentInfo struct {
 // that stop the whole document come first and end the check.
 func CheckPaneDocument(data []byte) (*PaneDocumentInfo, []string) {
 	ps := &problems{}
-	if len(data) > MaxPaneBytes {
-		return nil, []string{fmt.Sprintf("larger than %d bytes", MaxPaneBytes)}
+	if len(data) > contract.MaxPaneBytes {
+		return nil, []string{fmt.Sprintf("larger than %d bytes", contract.MaxPaneBytes)}
 	}
 	var root map[string]json.RawMessage
 	dec := json.NewDecoder(bytes.NewReader(data))
@@ -128,26 +98,26 @@ func CheckPaneDocument(data []byte) (*PaneDocumentInfo, []string) {
 			ps.addf("size must be [width, height] in metres")
 		} else {
 			for i, v := range size {
-				if !finite(v) || v < 0.25 || v > 16 {
-					ps.addf("size[%d] must be from 0.25 to 16 metres", i)
+				if !finite(v) || v < contract.MinPaneMetres || v > contract.MaxPaneMetres {
+					ps.addf("size[%d] must be from %g to %g metres", i, contract.MinPaneMetres, contract.MaxPaneMetres)
 				}
 			}
 			c.info.Width, c.info.Height = size[0], size[1]
 		}
 	}
-	ppm := 256.0
+	ppm := float64(contract.DefaultPanePixelsPerMetre)
 	if raw, ok := root["pixels_per_metre"]; ok {
-		if json.Unmarshal(raw, &ppm) != nil || ppm < 32 || ppm > 512 {
-			ps.addf("pixels_per_metre must be from 32 to 512")
-			ppm = 256
+		if json.Unmarshal(raw, &ppm) != nil || ppm < contract.MinPanePixelsPerMetre || ppm > contract.MaxPanePixelsPerMetre {
+			ps.addf("pixels_per_metre must be from %d to %d", contract.MinPanePixelsPerMetre, contract.MaxPanePixelsPerMetre)
+			ppm = contract.DefaultPanePixelsPerMetre
 		}
 	}
 	c.info.Texture = paneTexture(c.info.Width, c.info.Height, ppm)
 	if raw, ok := root["title"]; ok {
-		c.text(raw, "title", 80, true)
+		c.text(raw, "title", contract.MaxPaneTitle, true)
 	}
 	if raw, ok := root["gap"]; ok {
-		c.word(raw, "gap", paneSteps)
+		c.word(raw, "gap", contract.PaneSteps)
 	}
 	c.blocks(root["blocks"], "blocks", 1)
 	c.checkInputs()
@@ -221,8 +191,8 @@ func (c *paneChecker) text(raw json.RawMessage, where string, max int, counts bo
 	}
 	if counts {
 		c.size += len(s)
-		if c.size > MaxPaneText && c.fatal == "" {
-			c.fatal = fmt.Sprintf("more than %d bytes of text", MaxPaneText)
+		if c.size > contract.MaxPaneText && c.fatal == "" {
+			c.fatal = fmt.Sprintf("more than %d bytes of text", contract.MaxPaneText)
 		}
 	}
 }
@@ -274,31 +244,31 @@ func (c *paneChecker) layout(b map[string]json.RawMessage, w string) {
 	if raw, ok := b["pad"]; ok {
 		var one string
 		var sides []string
-		good := json.Unmarshal(raw, &one) == nil && contains(paneSteps, one)
+		good := json.Unmarshal(raw, &one) == nil && contains(contract.PaneSteps, one)
 		if !good && json.Unmarshal(raw, &sides) == nil && len(sides) >= 1 && len(sides) <= 4 {
 			good = true
 			for _, x := range sides {
-				good = good && contains(paneSteps, x)
+				good = good && contains(contract.PaneSteps, x)
 			}
 		}
 		if !good {
-			c.ps.addf("%s.pad must be a spacing step or a list of 1 to 4 (%s)", w, strings.Join(paneSteps, ", "))
+			c.ps.addf("%s.pad must be a spacing step or a list of 1 to 4 (%s)", w, strings.Join(contract.PaneSteps, ", "))
 		}
 	}
 	if raw, ok := b["align"]; ok {
-		c.word(raw, w+".align", paneAligns)
+		c.word(raw, w+".align", contract.PaneAligns)
 	}
 	if raw, ok := b["style"]; ok {
-		c.word(raw, w+".style", paneStyles)
+		c.word(raw, w+".style", contract.PaneStyles)
 	}
 	if raw, ok := b["width"]; ok {
-		c.number(raw, w+".width", 0.05, 1)
+		c.number(raw, w+".width", contract.MinPaneWidth, 1)
 	}
 	if raw, ok := b["gap"]; ok {
-		c.word(raw, w+".gap", paneSteps)
+		c.word(raw, w+".gap", contract.PaneSteps)
 	}
 	if raw, ok := b["valign"]; ok {
-		c.word(raw, w+".valign", paneVAligns)
+		c.word(raw, w+".valign", contract.PaneVAligns)
 	}
 	if raw, ok := b["if"]; ok {
 		c.condition(raw, w+".if")
@@ -321,8 +291,8 @@ func (c *paneChecker) blocks(raw json.RawMessage, where string, depth int) {
 		c.ps.addf("%s must be a list of blocks", where)
 		return
 	}
-	if depth > MaxPaneDepth {
-		c.fatal = fmt.Sprintf("rows, columns and each blocks nest deeper than %d", MaxPaneDepth)
+	if depth > contract.MaxPaneDepth {
+		c.fatal = fmt.Sprintf("rows, columns and each blocks nest deeper than %d", contract.MaxPaneDepth)
 		return
 	}
 	for i, b := range list {
@@ -330,8 +300,8 @@ func (c *paneChecker) blocks(raw json.RawMessage, where string, depth int) {
 			return
 		}
 		c.count++
-		if c.count > MaxPaneBlocks {
-			c.fatal = fmt.Sprintf("more than %d blocks", MaxPaneBlocks)
+		if c.count > contract.MaxPaneBlocks {
+			c.fatal = fmt.Sprintf("more than %d blocks", contract.MaxPaneBlocks)
 			return
 		}
 		c.block(b, fmt.Sprintf("%s[%d]", where, i), depth)
@@ -340,7 +310,7 @@ func (c *paneChecker) blocks(raw json.RawMessage, where string, depth int) {
 
 func (c *paneChecker) block(b map[string]json.RawMessage, w string, depth int) {
 	kind := ""
-	for _, k := range paneKinds {
+	for _, k := range contract.PaneKinds {
 		if _, ok := b[k]; ok {
 			if kind != "" {
 				c.ps.addf("%s has more than one kind (%s, %s)", w, kind, k)
@@ -350,7 +320,7 @@ func (c *paneChecker) block(b map[string]json.RawMessage, w string, depth int) {
 		}
 	}
 	if kind == "" {
-		c.ps.addf("%s has no known kind (one of %s)", w, strings.Join(paneKinds, ", "))
+		c.ps.addf("%s has no known kind (one of %s)", w, strings.Join(contract.PaneKinds, ", "))
 		return
 	}
 	main := b[kind]
@@ -364,27 +334,27 @@ func (c *paneChecker) block(b map[string]json.RawMessage, w string, depth int) {
 	c.layout(b, w)
 	if raw, ok := b["pin"]; ok {
 		if depth == 1 {
-			c.word(raw, w+".pin", panePins)
+			c.word(raw, w+".pin", contract.PanePins)
 		} else {
 			c.ps.addf("%s.pin is for the document's own blocks, not ones inside a row, column or each", w)
 		}
 	}
 	switch kind {
 	case "heading", "text":
-		c.text(main, kw, MaxPaneField, true)
+		c.text(main, kw, contract.MaxPaneField, true)
 	case "image":
 		c.path(main, kw)
 	case "slides":
 		var items []json.RawMessage
-		if json.Unmarshal(main, &items) != nil || len(items) == 0 || len(items) > MaxPaneSlides {
-			c.ps.addf("%s must list 1 to %d images", kw, MaxPaneSlides)
+		if json.Unmarshal(main, &items) != nil || len(items) == 0 || len(items) > contract.MaxPaneSlides {
+			c.ps.addf("%s must list 1 to %d images", kw, contract.MaxPaneSlides)
 			return
 		}
 		for i, it := range items {
 			c.path(it, fmt.Sprintf("%s[%d]", kw, i))
 		}
 		if raw, ok := b["seconds"]; ok {
-			c.number(raw, w+".seconds", 2, 60)
+			c.number(raw, w+".seconds", contract.MinPaneSlideSeconds, contract.MaxPaneSlideSeconds)
 		}
 	case "row", "column":
 		c.blocks(main, kw, depth+1)
@@ -404,12 +374,12 @@ func (c *paneChecker) block(b map[string]json.RawMessage, w string, depth int) {
 		c.blocks(b["blocks"], w+".blocks", depth+1)
 		c.locals = c.locals[:len(c.locals)-1]
 	case "button":
-		c.text(main, kw, 80, true)
+		c.text(main, kw, contract.MaxPaneTitle, true)
 		if n := c.name(b["name"], w+".name"); n != "" {
 			c.info.Buttons = append(c.info.Buttons, n)
 		}
 		if raw, ok := b["value"]; ok {
-			c.text(raw, w+".value", MaxValueBytes, false)
+			c.text(raw, w+".value", contract.MaxPaneValue, false)
 		}
 	case "choices":
 		c.binding(main, kw)
@@ -429,7 +399,7 @@ func (c *paneChecker) block(b map[string]json.RawMessage, w string, depth int) {
 			c.info.Timers = append(c.info.Timers, n)
 		}
 		if raw, ok := b["seconds"]; ok {
-			c.number(raw, w+".seconds", 0, 3600)
+			c.number(raw, w+".seconds", 0, contract.MaxPaneCountdown)
 		}
 	case "progress":
 		c.binding(main, kw)
@@ -439,8 +409,8 @@ func (c *paneChecker) block(b map[string]json.RawMessage, w string, depth int) {
 	case "table":
 		c.binding(main, kw)
 		var cols []json.RawMessage
-		if json.Unmarshal(b["columns"], &cols) != nil || len(cols) == 0 || len(cols) > MaxPaneColumns {
-			c.ps.addf("%s.columns must list 1 to %d keys", w, MaxPaneColumns)
+		if json.Unmarshal(b["columns"], &cols) != nil || len(cols) == 0 || len(cols) > contract.MaxPaneColumns {
+			c.ps.addf("%s.columns must list 1 to %d keys", w, contract.MaxPaneColumns)
 			return
 		}
 		for i, col := range cols {
@@ -457,7 +427,7 @@ func (c *paneChecker) block(b map[string]json.RawMessage, w string, depth int) {
 				return
 			}
 			for i, t := range titles {
-				c.text(t, fmt.Sprintf("%s.titles[%d]", w, i), 80, true)
+				c.text(t, fmt.Sprintf("%s.titles[%d]", w, i), contract.MaxPaneTitle, true)
 			}
 		}
 	case "stepper":
@@ -468,24 +438,24 @@ func (c *paneChecker) block(b map[string]json.RawMessage, w string, depth int) {
 		}
 		if raw, ok := b["of"]; ok {
 			var n float64
-			if json.Unmarshal(raw, &n) != nil || n != math.Round(n) || n < MinPaneRating || n > MaxPaneRating {
-				c.ps.addf("%s.of must be a whole number from %d to %d", w, MinPaneRating, MaxPaneRating)
+			if json.Unmarshal(raw, &n) != nil || n != math.Round(n) || n < contract.MinPaneRating || n > contract.MaxPaneRating {
+				c.ps.addf("%s.of must be a whole number from %d to %d", w, contract.MinPaneRating, contract.MaxPaneRating)
 			}
 		}
 		if raw, ok := b["selected"]; ok {
 			c.binding(raw, w+".selected")
 		}
 	case "spacer":
-		c.number(main, kw, 0, 200)
+		c.number(main, kw, 0, contract.MaxPaneSpacer)
 	case "divider", "badge":
-		c.text(main, kw, 80, true)
+		c.text(main, kw, contract.MaxPaneTitle, true)
 	case "icon":
 		var s string
 		if json.Unmarshal(main, &s) != nil || !paneIconRE.MatchString(s) {
 			c.ps.addf("%s must be an icon name such as star (lower-case letters, digits and -)", kw)
 		}
 		if raw, ok := b["size"]; ok {
-			c.number(raw, w+".size", 12, 128)
+			c.number(raw, w+".size", contract.MinPaneIcon, contract.MaxPaneIcon)
 		}
 	}
 }
@@ -498,15 +468,15 @@ func (c *paneChecker) stepper(b map[string]json.RawMessage, main json.RawMessage
 		}
 		c.steppers = append(c.steppers, n)
 	}
-	got := map[string]float64{"min": defaultStepperLow, "max": defaultStepperHigh}
+	got := map[string]float64{"min": contract.DefaultPaneStepperMin, "max": contract.DefaultPaneStepperMax}
 	for _, k := range []string{"min", "max", "default"} {
 		raw, ok := b[k]
 		if !ok {
 			continue
 		}
 		var n float64
-		if json.Unmarshal(raw, &n) != nil || !finite(n) || n < 0 || n > MaxPaneStepper || n != math.Round(n) {
-			c.ps.addf("%s.%s must be a whole number from 0 to %d", w, k, MaxPaneStepper)
+		if json.Unmarshal(raw, &n) != nil || !finite(n) || n < 0 || n > contract.MaxPaneStepper || n != math.Round(n) {
+			c.ps.addf("%s.%s must be a whole number from 0 to %d", w, k, contract.MaxPaneStepper)
 			continue
 		}
 		got[k] = n
@@ -533,10 +503,10 @@ func contains(list []string, s string) bool {
 
 // paneTexture is the texture an app draws a document to (client core
 // pane.cpp works it out the same way): its size times pixels_per_metre,
-// shrunk to at most MaxPaneTexture a side.
+// shrunk to at most contract.MaxPaneTexture a side.
 func paneTexture(w, h, ppm float64) [2]int {
 	x, y := w*ppm, h*ppm
-	if k := float64(MaxPaneTexture) / max(x, y); k < 1 {
+	if k := float64(contract.MaxPaneTexture) / max(x, y); k < 1 {
 		x, y = x*k, y*k
 	}
 	return [2]int{int(math.Round(x)), int(math.Round(y))}

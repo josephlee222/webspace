@@ -1,0 +1,228 @@
+{
+  "format": "webspace-contract/1",
+  "about": "Every limit and word list that more than one part of the project knows: the server (Go), the app (C++ and GDScript), the Python tools and the JSON schemas. `python tools/build.py proto` writes them into each; see proto/README.md.",
+
+  "limits": {
+    "Files and names": {
+      "MaxNameLen": {"value": 32, "about": "characters of a name in logic, rules, panes and pieces, and of the name a visitor or an NPC shows", "cpp": "size_t",
+        "schema": ["logic#/properties/npcs/additionalProperties/properties/name/maxLength"]},
+      "MaxNodeNameLen": {"value": 128, "about": "bytes of a scene node's name in logic.json and rules",
+        "schema": ["logic#/$defs/nodes/items/maxLength", "logic#/properties/portals/additionalProperties/properties/node/maxLength", "rules#/$defs/action/oneOf/18/properties/name/maxLength", "rules#/$defs/action/oneOf/28/properties/teleport/maxLength"]},
+      "MaxPathBytes": {"value": 256, "about": "bytes of a file's path inside a space", "cpp": "size_t",
+        "schema": ["logic#/properties/npcs/additionalProperties/properties/avatar/maxLength", "logic#/properties/npcs/additionalProperties/properties/model/maxLength", "logic#/properties/sets/additionalProperties/properties/models/additionalProperties/maxLength", "logic#/properties/canvases/additionalProperties/properties/initial/maxLength", "pane#/$defs/path/maxLength", "portal-style#/properties/{texture,sound,enter_sound}/maxLength", "rules#/$defs/action/oneOf/45/properties/avatar/maxLength"]},
+      "MaxManifestBytes": {"value": "256 KiB", "about": "space.json", "cpp": "size_t"},
+      "MaxLogicFileBytes": {"value": "256 KiB", "about": "logic.json, rules.json and each data file"},
+      "MaxAvatarBytes": {"value": "8 MiB", "about": "an avatar file a visitor shares", "cpp": "uint64_t"}
+    },
+    "Chunk streaming (docs/voxel-spaces.md, docs/authoring.md)": {
+      "MaxChunks": {"value": 4096, "about": "chunks or districts of a space", "cpp": "size_t"},
+      "DefaultChunkLoad": {"value": 60.0, "about": "metres from a chunk's box it loads at"},
+      "ChunkFreeFactor": {"value": 1.5, "about": "a chunk is freed at its load distance times this, so it does not flicker at the edge"},
+      "MaxChunkRadius": {"value": 10000.0, "about": "most metres of a load or free distance"},
+      "MaxChunkCovers": {"value": 64, "about": "coarser chunks one chunk stands in for", "cpp": "size_t"}
+    },
+    "Lights and sky": {
+      "MaxLightsPerMesh": {"value": 8, "about": "point lights, and spot lights, the Mobile renderer draws on one mesh"},
+      "MaxShadowedLights": {"value": 2, "about": "spot lights of a space with shadows"},
+      "MaxSkyBytes": {"value": "32 MiB", "about": "a sky picture"},
+      "MaxSkySide": {"value": 8192, "about": "pixels of a sky picture's longer side"}
+    },
+    "Voxels": {
+      "MaxVoxSide": {"value": 256, "about": "cubes a side of one .vox model"},
+      "MaxVoxCells": {"value": 67108864, "about": "cells of a whole .vox file (2^26)", "cpp": "int64_t"},
+      "MaxVoxColours": {"value": 255, "about": "colours of a layer; 0 is empty"},
+      "MaxNeonAnims": {"value": 15, "about": "different neon animations of a space"},
+      "MaxNeonFlash": {"value": 3.0, "about": "times a second blink and flicker go: at or under 3 flashes (photosensitivity)"},
+      "MaxNeonSpeed": {"value": 4.0, "about": "times a second pulse and scroll go"},
+      "DefaultSpaceTriangles": {"value": 160000, "about": "a source's triangle budget when it sets none: a full space on a 2020 phone"},
+      "MaxDistrictTriangles": {"value": 160000, "about": "each district is held to a phone's budget alone"},
+      "MaxAutoBoxes": {"value": 2000, "about": "collider boxes \"collide\": \"auto\" makes of a layer; more means the layer is decoration"},
+      "DefaultSeatHeight": {"value": 0.45, "about": "metres from the floor to the top of a seat"}
+    },
+    "Traffic lanes": {
+      "MaxLanePoints": {"value": 64, "about": "points of a lane's path"},
+      "MaxLaneCars": {"value": 256, "about": "cars on a lane"},
+      "MaxLaneModels": {"value": 4, "about": "models of a lane"},
+      "MinLaneSpeed": {"value": 0.5, "about": "metres a second"},
+      "MaxLaneSpeed": {"value": 80.0, "about": "metres a second"}
+    },
+    "Portal styles (docs/portals.md)": {
+      "MaxPortalLabel": {"value": 48, "about": "characters", "schema": ["portal-style#/properties/label/maxLength"]},
+      "MaxPortalScroll": {"value": 4.0, "about": "repeats of a surface texture a second",
+        "schema": ["portal-style#/properties/scroll/items/maximum", {"at": "portal-style#/properties/scroll/items/minimum", "as": "-{}"}]},
+      "MaxPortalStyleText": {"value": 4096, "about": "bytes of a style written as JSON text (Blender's custom properties are text)"},
+      "MaxPortalSoundBytes": {"value": "512 KiB", "about": "an .ogg a style names"}
+    },
+    "logic.json (docs/logic.md)": {
+      "MaxLogicEntries": {"value": 64, "about": "things, lights, zones and so on, of each kind",
+        "schema": ["logic#/properties/{things,lights,zones,interactables,panes,sounds,portals}/maxProperties"]},
+      "MaxEntryNodes": {"value": 32, "about": "scene nodes of a thing or light", "schema": ["logic#/$defs/nodes/maxItems"]},
+      "MaxLightEnergy": {"value": 100.0, "about": "a light rules change", "schema": ["logic#/properties/lights/additionalProperties/properties/energy/maximum"]},
+      "MaxPromptLen": {"value": 40, "about": "characters of the text on an interact prompt",
+        "schema": ["logic#/properties/{interactables,npcs,canvases}/additionalProperties/properties/prompt/maxLength", "logic#/properties/sets/additionalProperties/properties/prompts/additionalProperties/maxLength"]},
+      "DefaultInteractRange": {"value": 2.5, "about": "metres"},
+      "MaxInteractRange": {"value": 10.0, "about": "metres",
+        "schema": ["logic#/properties/{interactables,npcs,sets,canvases}/additionalProperties/properties/range/maximum"]}
+    },
+    "NPCs (docs/npcs.md)": {
+      "MaxNpcs": {"value": 32, "about": "NPCs of a space", "schema": ["logic#/properties/npcs/maxProperties"]},
+      "DefaultNpcSpeed": {"value": 1.4, "about": "metres a second: walking"},
+      "MaxNpcSpeed": {"value": 6.0, "about": "metres a second", "schema": ["logic#/properties/npcs/additionalProperties/properties/speed/maximum"]},
+      "MaxNpcNotice": {"value": 20.0, "about": "metres a visitor is noticed from", "schema": ["logic#/properties/npcs/additionalProperties/properties/notice/maximum"]},
+      "MaxNpcSay": {"value": 160, "about": "bytes of a speech bubble", "schema": ["rules#/$defs/action/oneOf/41/properties/text/maxLength"]},
+      "MaxNavPoints": {"value": 1024, "about": "points of a walking graph", "schema": ["logic#/$defs/nav/properties/points/maxItems"]},
+      "MaxNavLinks": {"value": 8192, "about": "links of a walking graph", "schema": ["logic#/$defs/nav/properties/links/maxItems"]}
+    },
+    "Prop sets and HUD stats (docs/games.md)": {
+      "MaxSets": {"value": 16, "about": "prop sets of a space", "schema": ["logic#/properties/sets/maxProperties"]},
+      "MaxSetItems": {"value": 256, "about": "items of a set",
+        "schema": ["logic#/properties/sets/additionalProperties/properties/{positions,labels}/maxItems", "logic#/properties/sets/additionalProperties/properties/grid/properties/{columns,rows}/maximum"]},
+      "MaxSetModels": {"value": 16, "about": "models of a set", "schema": ["logic#/properties/sets/additionalProperties/properties/models/maxProperties"]},
+      "MaxSetLabel": {"value": 40, "about": "characters of an item's label", "schema": ["logic#/properties/sets/additionalProperties/properties/labels/items/maxLength"]},
+      "MaxHud": {"value": 6, "about": "stats a space declares", "schema": ["logic#/properties/hud/maxItems"]},
+      "MaxHudShown": {"value": 3, "about": "stats shown at once: the first whose `if` holds"},
+      "MaxHudLabel": {"value": 24, "about": "characters of a stat's label", "schema": ["logic#/properties/hud/items/properties/label/maxLength"]}
+    },
+    "Build canvases (docs/logic.md)": {
+      "MaxCanvases": {"value": 32, "about": "canvases of a space", "schema": ["logic#/properties/canvases/maxProperties"]},
+      "MaxCanvasSide": {"value": 32, "about": "blocks a side", "schema": ["logic#/properties/canvases/additionalProperties/properties/size/items/maximum"]},
+      "MaxCanvasCells": {"value": 32768, "about": "blocks of one canvas"},
+      "MaxAllCanvasCells": {"value": 131072, "about": "blocks of all of a space's canvases together"},
+      "MaxCanvasFaces": {"value": 6000, "about": "visible faces of one canvas (two triangles each), so any build draws quickly on a phone"},
+      "MaxCanvasColours": {"value": 63, "about": "colours of a canvas's palette; 0 is empty",
+        "schema": ["logic#/properties/canvases/additionalProperties/properties/palette/oneOf/1/maxItems", "logic#/properties/palettes/additionalProperties/maxItems"]},
+      "MaxPalettes": {"value": 16, "about": "named palettes of a space", "schema": ["logic#/properties/palettes/maxProperties"]},
+      "MinCanvasVoxel": {"value": 0.0625, "about": "metres a block", "schema": ["logic#/properties/canvases/additionalProperties/properties/voxel/minimum"]},
+      "MaxCanvasVoxel": {"value": 1.0, "about": "metres a block", "schema": ["logic#/properties/canvases/additionalProperties/properties/voxel/maximum"]},
+      "DefaultCanvasRange": {"value": 4.0, "about": "metres from the canvas a builder may stand: an arm's reach plus a step back to see the whole thing"},
+      "MaxBuildEdits": {"value": 64, "about": "blocks changed in one Build message (a drag is one message)"},
+      "BuildEditBytes": {"value": 3, "about": "one change in a Build message: the cell index (2 bytes, little-endian) and the colour (0 erases)"}
+    },
+    "Panes (docs/panes.md)": {
+      "MaxPaneBytes": {"value": "64 KiB", "about": "a pane document", "cpp": "size_t"},
+      "MaxPaneBlocks": {"value": 64, "about": "blocks of a document, those inside rows and columns too", "cpp": "size_t", "schema": ["pane#/$defs/blocks/maxItems"]},
+      "MaxPaneDepth": {"value": 4, "about": "rows and columns inside each other"},
+      "MaxPaneField": {"value": 1024, "about": "bytes of one text", "cpp": "size_t", "schema": ["pane#/$defs/template/maxLength"]},
+      "MaxPaneText": {"value": 4096, "about": "bytes of all of a pane's text, before and after bindings are filled", "cpp": "size_t"},
+      "MaxPaneTitle": {"value": 80, "about": "bytes of a title, a button, a badge, a divider or a table's column title", "cpp": "size_t",
+        "schema": ["pane#/properties/title/maxLength", "pane#/$defs/{button/properties/button,divider/properties/divider,badge/properties/badge,table/properties/titles/items}/maxLength"]},
+      "MaxPaneValue": {"value": 64, "about": "bytes of the value a button sends", "cpp": "size_t", "schema": ["pane#/$defs/button/properties/value/maxLength"]},
+      "MaxPaneChoices": {"value": 4, "about": "answers of a choices block, and its columns", "cpp": "size_t", "schema": ["pane#/$defs/choices/properties/columns/maximum"]},
+      "MaxPaneColumns": {"value": 8, "about": "columns of a table", "cpp": "size_t", "schema": ["pane#/$defs/table/properties/{columns,titles}/maxItems"]},
+      "MaxPaneSlides": {"value": 16, "about": "pictures of a slides block", "cpp": "size_t", "schema": ["pane#/$defs/slides/properties/slides/maxItems"]},
+      "MinPaneSlideSeconds": {"value": 2, "about": "between slides", "cpp": "double", "schema": ["pane#/$defs/slides/properties/seconds/minimum"]},
+      "MaxPaneSlideSeconds": {"value": 60, "about": "between slides", "cpp": "double", "schema": ["pane#/$defs/slides/properties/seconds/maximum"]},
+      "MaxPaneCountdown": {"value": 3600, "about": "seconds of a countdown", "cpp": "double", "schema": ["pane#/$defs/countdown/properties/seconds/maximum"]},
+      "MaxPaneSpacer": {"value": 200, "about": "dp of a spacer", "cpp": "double", "schema": ["pane#/$defs/spacer/properties/spacer/maximum"]},
+      "MaxPaneEach": {"value": 32, "about": "items of its list an each block shows", "cpp": "size_t"},
+      "MinPaneMetres": {"value": 0.25, "about": "a side of the pane in the world", "schema": ["pane#/properties/size/items/minimum"]},
+      "MaxPaneMetres": {"value": 16.0, "about": "a side of the pane in the world", "schema": ["pane#/properties/size/items/maximum"]},
+      "MinPanePixelsPerMetre": {"value": 32, "about": "of the pane's texture", "schema": ["pane#/properties/pixels_per_metre/minimum"]},
+      "MaxPanePixelsPerMetre": {"value": 512, "about": "of the pane's texture", "schema": ["pane#/properties/pixels_per_metre/maximum"]},
+      "DefaultPanePixelsPerMetre": {"value": 256, "about": "of the pane's texture"},
+      "MaxPaneTexture": {"value": 1024, "about": "pixels a side of the pane's texture"},
+      "MinPaneWidth": {"value": 0.05, "about": "a block's share of the width it is in", "schema": ["pane#/$defs/width/minimum"]},
+      "MinPaneIcon": {"value": 12, "about": "dp", "cpp": "double", "schema": ["pane#/$defs/icon/properties/size/minimum"]},
+      "MaxPaneIcon": {"value": 128, "about": "dp", "cpp": "double", "schema": ["pane#/$defs/icon/properties/size/maximum"]},
+      "DefaultPaneIcon": {"value": 24, "about": "dp", "cpp": "double"},
+      "MaxPaneStepper": {"value": 999, "about": "a stepper counts from 0 to this", "cpp": "double", "schema": ["pane#/$defs/stepper/properties/{min,max,default}/maximum"]},
+      "DefaultPaneStepperMin": {"value": 1, "about": "a stepper's lowest number", "cpp": "double"},
+      "DefaultPaneStepperMax": {"value": 9, "about": "a stepper's highest number", "cpp": "double"},
+      "MinPaneRating": {"value": 3, "about": "stars", "cpp": "double", "schema": ["pane#/$defs/rating/properties/of/minimum"]},
+      "MaxPaneRating": {"value": 5, "about": "stars", "cpp": "double", "schema": ["pane#/$defs/rating/properties/of/maximum"]},
+      "DefaultPaneRating": {"value": 5, "about": "stars", "cpp": "double"}
+    },
+    "Rules (docs/logic.md)": {
+      "MaxRules": {"value": 500, "about": "rules of a space", "schema": ["rules#/properties/rules/maxItems"]},
+      "MaxRuleActions": {"value": 32, "about": "actions of a rule, nested ones too", "schema": ["rules#/properties/rules/items/properties/do/maxItems"]},
+      "MaxProcs": {"value": 64, "about": "named action lists", "schema": ["rules#/properties/procs/maxProperties"]},
+      "MaxProcArgs": {"value": 8, "about": "arguments of a proc", "schema": ["rules#/properties/procs/additionalProperties/properties/args/maxItems", "rules#/$defs/action/oneOf/31/properties/args/maxProperties"]},
+      "MaxTimers": {"value": 64, "about": "timers of a space", "schema": ["rules#/properties/timers/maxItems"]},
+      "MaxTextBytes": {"value": 1024, "about": "bytes of a text in rules, and of a variable's",
+        "schema": ["rules#/$defs/template/maxLength", "rules#/properties/{vars,player_vars,private,private_player_vars}/additionalProperties/oneOf/2/maxLength"]},
+      "MaxListItems": {"value": 256, "about": "items of a list, keys of a map",
+        "schema": ["rules#/properties/{vars,player_vars,private,private_player_vars}/additionalProperties/oneOf/{3/maxItems,4/maxProperties}"]},
+      "MaxDataFiles": {"value": 8, "about": "data files", "schema": ["rules#/properties/data/maxProperties"]},
+      "MaxIncludes": {"value": 8, "about": "included rules files", "schema": ["rules#/properties/include/maxItems"]},
+      "MaxMachines": {"value": 16, "about": "state machines", "schema": ["rules#/properties/machines/maxProperties"]},
+      "MaxMachineStates": {"value": 32, "about": "states of a machine", "schema": ["rules#/properties/machines/additionalProperties/properties/states/maxProperties"]},
+      "MaxPaneData": {"value": 32, "about": "keys of the data a rule gives a pane", "schema": ["rules#/$defs/data/maxProperties"]},
+      "MaxKeepSeconds": {"value": 600.0, "about": "a player who left is remembered", "schema": ["rules#/properties/keep_players_seconds/maximum"]},
+      "MaxSavedKeepDays": {"value": 3650, "about": "saved data of a player who stays away is kept", "schema": ["rules#/properties/saved_keep_days/maximum"]}
+    },
+    "Pieces (docs/pieces.md)": {
+      "MaxPieces": {"value": 256, "about": "pieces of a space"},
+      "MaxPieceName": {"value": 16, "about": "characters; the name prefixes the names a piece makes"},
+      "MaxPieceSteps": {"value": 6, "about": "When/Then lines of one event"}
+    },
+    "People": {
+      "MaxChatRunes": {"value": 500, "about": "characters of a chat message"},
+      "MaxReportNote": {"value": 500, "about": "characters of a report's note"}
+    }
+  },
+
+  "words": {
+    "Portal styles (docs/portals.md)": {
+      "PortalFrames": {"value": ["none", "arch", "ring", "door", "gate"], "schema": ["portal-style#/properties/frame/enum"]},
+      "PortalSurfaces": {"value": ["none", "clear", "swirl", "shimmer", "stars", "fire", "preview"], "schema": ["portal-style#/properties/surface/enum"]},
+      "PortalParticles": {"value": ["none", "sparkles", "embers", "snow", "bubbles", "leaves"], "schema": ["portal-style#/properties/particles/enum"]},
+      "PortalTransitions": {"value": ["fade", "iris", "warp", "white", "ink"], "schema": ["portal-style#/properties/transition/enum"]},
+      "PortalArrives": {"value": ["none", "ring", "sparkle"], "schema": ["portal-style#/properties/arrive/enum"]},
+      "PortalSounds": {"value": ["none", "chimes", "hum", "wind", "water"], "about": "built-in loops; an .ogg file works too"},
+      "PortalEnterSounds": {"value": ["none", "whoosh", "bell", "pop"], "about": "built-in sounds; an .ogg file works too"},
+      "PortalTextureTypes": {"value": [".png", ".jpg", ".jpeg", ".ktx2"], "about": "file endings"}
+    },
+    "Sky and look (docs/sky.md)": {
+      "SkyPresets": {"value": ["day", "pastel", "sunset", "night", "overcast"]},
+      "SkyHorizons": {"value": ["none", "hills", "city", "trees"], "about": "in the order the sky shader numbers them"},
+      "SkySkylines": {"value": ["megacity"], "about": "drawn over a city horizon, which older apps keep; numbered after the horizons"},
+      "EdgeStyles": {"value": ["crisp", "smooth"]},
+      "NeonAnims": {"value": ["blink", "pulse", "scroll", "flicker"], "about": "in the order the neon shader numbers them, from 1"}
+    },
+    "Logic (docs/logic.md)": {
+      "NpcGestures": {"value": ["wave", "sit", "clap", "cheer"], "about": "in the order of the Emote message, from 1", "schema": ["rules#/$defs/action/oneOf/40/properties/name/enum"]},
+      "PaneDisplays": {"value": ["", "dialogue"], "about": "how the app shows a pane: \"dialogue\" is a talk with an NPC, whose portrait and name head the sheet"},
+      "CanvasBuilders": {"value": ["nobody", "everyone"], "about": "who builds before a rule changes it", "schema": ["logic#/properties/canvases/additionalProperties/properties/builders/enum"]}
+    },
+    "Panes (docs/panes.md)": {
+      "PaneKinds": {"value": ["heading", "text", "image", "slides", "row", "column", "button", "choices", "countdown", "progress", "table", "spacer", "divider", "badge", "icon", "each", "stepper", "rating"], "about": "in the order of the app's PaneBlockKind"},
+      "PaneSteps": {"value": ["none", "xs", "sm", "md", "lg", "xl", "xxl", "p32", "p40"], "about": "spacing, never pixels, so a pane looks right at every UI size", "schema": ["pane#/$defs/step/enum"]},
+      "PaneAligns": {"value": ["start", "center", "end", "fill"], "schema": ["pane#/$defs/align/enum"]},
+      "PaneVAligns": {"value": ["top", "center", "bottom", "fill"], "schema": ["pane#/$defs/row/properties/valign/enum"]},
+      "PaneStyles": {"value": ["plain", "card", "accent", "warning"], "schema": ["pane#/$defs/style/enum"]},
+      "PanePins": {"value": ["bottom"], "about": "a block that stays under the scroll in the app's pane sheet"}
+    },
+    "Pieces (docs/pieces.md)": {
+      "PieceCategories": {"value": ["arrive", "signs", "light_sound", "people", "interactive", "games"], "schema": ["piece#/properties/category/enum"]},
+      "PieceParamTypes": {"value": ["text", "name", "address", "number", "int", "bool", "colour", "choice", "point", "points", "spawn", "piece", "avatar", "sound", "steps", "lines", "questions"], "schema": ["piece#/$defs/param/properties/type/enum"]},
+      "PieceBuiltins": {"value": ["name", "kind", "x", "y", "z", "yaw", "position", "i", "n", "owner", "player"], "about": "names a parameter may not take", "schema": ["piece#/$defs/param/properties/name/not/enum"]}
+    },
+    "voxspace.json (docs/voxel-spaces.md)": {
+      "SourceLogicSections": {"value": ["things", "lights", "panes", "sounds", "portals"], "about": "the sections of \"logic\" that map names to entries, as in logic.json"},
+      "SourceLogicValues": {"value": ["hud", "min_app", "palettes"], "about": "what else \"logic\" may hold"},
+      "SourceNpcFields": {"value": ["title", "avatar", "model", "speed", "prompt", "range", "notice", "look_at_players", "visible"], "about": "an npcs[] entry's, besides its name and place"},
+      "SourceSetFields": {"value": ["positions", "grid", "yaw", "initial", "labels", "prompts", "range"], "about": "a sets[] entry's, besides its name and models"},
+      "SourceCanvasFields": {"value": ["size", "voxel", "palette", "initial", "builders", "prompt", "range"], "about": "a canvases[] entry's, besides its name and place"},
+      "DistrictKeys": {"value": ["format", "version", "budget", "materials", "layers", "lights", "colliders", "props", "traffic"], "about": "what a district's own source may hold: world, never logic"}
+    },
+    "People": {
+      "ReportReasons": {"value": ["spam", "harassment", "inappropriate", "cheating", "other"]}
+    }
+  },
+
+  "patterns": {
+    "Text (regular expressions)": {
+      "NamePattern": {"value": "[A-Za-z_][A-Za-z0-9_]{0,31}", "about": "a name in logic, rules, panes and pieces (MaxNameLen)",
+        "schema": ["{logic,pane,piece,rules}#/$defs/name/pattern", "piece#/$defs/param/properties/{kinds/items,answers}/pattern", "piece#/properties/{kind,answers/items}/pattern",
+          "logic#/properties/hud/items/properties/timer/pattern",
+          {"at": "logic#/properties/hud/items/properties/value/pattern", "as": "^(vars|state|me)\\.{}$"},
+          {"at": "logic#/properties/hud/items/properties/if/pattern", "as": "^!?(vars|state|me)\\.{}$"},
+          {"at": "pane#/$defs/binding/pattern", "as": "^{}(\\.{})?$"},
+          {"at": "pane#/$defs/condition/pattern", "as": "^!?{}(\\.{})?$"}]},
+      "ColourPattern": {"value": "#[0-9A-Fa-f]{6}", "about": "a colour, #rrggbb", "schema": ["{logic,rules}#/$defs/colour/pattern", "portal-style#/properties/color/pattern"]},
+      "VersionPattern": {"value": "[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}", "about": "an app version, for min_app", "schema": ["logic#/properties/min_app/pattern", "piece#/properties/min_app/pattern"]},
+      "AvatarPattern": {"value": "builtin:[a-z0-9_-]{1,32}", "about": "a built-in avatar"},
+      "IconPattern": {"value": "[a-z0-9-]{1,40}", "about": "an icon of the app", "schema": ["logic#/properties/hud/items/properties/icon/pattern", "pane#/$defs/icon/properties/icon/pattern"]}
+    }
+  }
+}

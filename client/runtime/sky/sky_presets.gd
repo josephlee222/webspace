@@ -9,14 +9,12 @@ extends RefCounted
 ## horizon together; every field the space gives overrides it (with_space).
 ## Presets ship in the app, so a space never downloads one.
 
-## The presets, in the order docs and tools list them.
-const NAMES: Array[StringName] = [&"day", &"pastel", &"sunset", &"night", &"overcast"]
 ## A skybox without a preset.
 const DEFAULT := &"day"
 ## The silhouettes the sky shader can draw (webspace_sky.gdshaderinc
 ## horizon_kind uses the index). "megacity" comes from skybox.skyline
 ## (0.4.0), drawn over a "city" horizon that older apps keep.
-const HORIZONS: Array[StringName] = [&"none", &"hills", &"city", &"trees", &"megacity"]
+const HORIZONS := Contract.SKY_HORIZONS + Contract.SKY_SKYLINES
 ## Daytime presets; a timed sky with another preset uses DEFAULT by day.
 const DAYTIME: Array[StringName] = [&"day", &"pastel", &"overcast"]
 

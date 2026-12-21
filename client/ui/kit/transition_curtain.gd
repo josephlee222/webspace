@@ -2,7 +2,7 @@ class_name TransitionCurtain
 extends ColorRect
 ## The curtain between spaces (v0.3 M16.8): closes over the world when a
 ## space starts opening another and opens on the new one once it is drawn.
-## A portal's style picks how (PortalStyle.TRANSITIONS: fade, iris, warp,
+## A portal's style picks how (Contract.PORTAL_TRANSITIONS: fade, iris, warp,
 ## white, ink) with use(); everything else fades. Reduce motion makes every
 ## kind a fade. One full-screen shader; `color` is the colour it closes to.
 ##
@@ -10,7 +10,8 @@ extends ColorRect
 ##     curtain.close()   # ... the load ...
 ##     curtain.open()
 
-const KINDS := ["fade", "iris", "warp", "white", "ink"]
+## In the shader's order.
+const KINDS := Contract.PORTAL_TRANSITIONS
 const SHADER := preload("res://ui/kit/transition_curtain.gdshader")
 ## Seconds to close and to open: a fade, and the shaped kinds.
 const FADE_S := Motion.SLOW

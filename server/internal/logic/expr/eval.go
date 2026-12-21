@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/josephlee222/webspace/server/internal/contract"
 )
 
 // Env gives an expression its names. Lookup gets a whole name path, such
@@ -31,9 +33,6 @@ func (f *Func) arity() string {
 	}
 	return strconv.Itoa(f.Min) + " to " + strconv.Itoa(f.Max) + " arguments"
 }
-
-// MaxListItems caps lists that expressions build (list literals, +).
-const MaxListItems = 256
 
 // Builtins are the functions every expression may call.
 var Builtins = map[string]*Func{
@@ -231,8 +230,8 @@ func eval(n *node, env Env) (Value, error) {
 		}
 		return v, nil
 	case opList:
-		if len(n.kids) > MaxListItems {
-			return Value{}, errorf(n.pos, "list has more than %d items", MaxListItems)
+		if len(n.kids) > contract.MaxListItems {
+			return Value{}, errorf(n.pos, "list has more than %d items", contract.MaxListItems)
 		}
 		l := make([]Value, len(n.kids))
 		for i, k := range n.kids {
@@ -331,8 +330,8 @@ func binary(n *node, l, r Value) (Value, error) {
 		case l.k == Num && r.k == Num:
 			return checkNum(n, l.n+r.n)
 		case l.k == List && r.k == List:
-			if len(l.l)+len(r.l) > MaxListItems {
-				return Value{}, errorf(n.pos, "list would have more than %d items", MaxListItems)
+			if len(l.l)+len(r.l) > contract.MaxListItems {
+				return Value{}, errorf(n.pos, "list would have more than %d items", contract.MaxListItems)
 			}
 			out := make([]Value, 0, len(l.l)+len(r.l))
 			return ListValue(append(append(out, l.l...), r.l...)), nil

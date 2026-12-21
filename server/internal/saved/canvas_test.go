@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/store"
 )
@@ -160,9 +161,9 @@ func TestSlotLimits(t *testing.T) {
 	if err := rm.link.SetSlot("extra", logic.SavedSlot{Size: [3]int{1, 1, 1}, Cells: []byte{0, 1}, Owner: "k"}); err != nil {
 		t.Errorf("after a drop: %v", err)
 	}
-	big := make([]byte, 0, 2*logic.MaxCanvasCells)
+	big := make([]byte, 0, 2*contract.MaxCanvasCells)
 	rng := rand.New(rand.NewPCG(1, 2))
-	for range logic.MaxCanvasCells {
+	for range contract.MaxCanvasCells {
 		big = append(big, 0, byte(rng.IntN(256))) // noise does not deflate
 	}
 	if err := rm.link.SetSlot("big", logic.SavedSlot{Size: [3]int{32, 32, 32}, Cells: big}); err != ErrSlotTooBig {

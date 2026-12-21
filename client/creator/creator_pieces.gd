@@ -108,7 +108,7 @@ func settings(name: String) -> Dictionary:
 
 ## A new piece of `kind` at `at` facing `yaw`: its name, or "".
 func add(kind: String, at: Vector3, yaw := 0.0) -> String:
-	if not lib.has(kind) or pieces().size() >= CreatorLibrary.MAX_PIECES:
+	if not lib.has(kind) or pieces().size() >= Contract.MAX_PIECES:
 		return ""
 	var name := new_name(kind)
 	var p := {"kind": kind, "name": name, "position": point(snap(at))}
@@ -122,7 +122,7 @@ func add(kind: String, at: Vector3, yaw := 0.0) -> String:
 ## A copy of `name` beside it: the copy's name, or "".
 func duplicate_piece(name: String, offset: Vector3) -> String:
 	var e := _entry(name)
-	if e.is_empty() or is_fixed(name) or pieces().size() >= CreatorLibrary.MAX_PIECES:
+	if e.is_empty() or is_fixed(name) or pieces().size() >= Contract.MAX_PIECES:
 		return ""
 	var copy := e.duplicate(true)
 	copy["name"] = new_name(String(e.kind))
@@ -133,7 +133,7 @@ func duplicate_piece(name: String, offset: Vector3) -> String:
 
 ## A name no piece or spawn has: the kind's own name, then kind_2, kind_3.
 func new_name(kind: String) -> String:
-	var base := clean_name(kind).left(CreatorLibrary.MAX_NAME - 3)
+	var base := clean_name(kind).left(Contract.MAX_PIECE_NAME - 3)
 	if base == "":
 		base = "piece"
 	if not has(base):
@@ -279,8 +279,8 @@ func problems() -> Array[Dictionary]:
 			var why := _check(p, s.get(p.name), spawn_names)
 			if why != "":
 				out.append({name = it.name, text = "%s “%s”: %s" % [tr(t.title), it.name, why]})
-	if pieces().size() > CreatorLibrary.MAX_PIECES:
-		out.append({name = "", text = tr("A space has at most %d pieces.") % CreatorLibrary.MAX_PIECES})
+	if pieces().size() > Contract.MAX_PIECES:
+		out.append({name = "", text = tr("A space has at most %d pieces.") % Contract.MAX_PIECES})
 	return out
 
 
@@ -359,7 +359,7 @@ static func clean_name(s: String) -> String:
 	for ch in s.strip_edges().to_lower().replace(" ", "_"):
 		if NAME_CHARS.contains(ch):
 			out += ch
-	return out.left(CreatorLibrary.MAX_NAME)
+	return out.left(Contract.MAX_PIECE_NAME)
 
 
 static func snap(at: Vector3) -> Vector3:

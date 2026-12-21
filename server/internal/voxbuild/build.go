@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/pieces"
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
@@ -140,7 +141,7 @@ func (sp *Space) fill() error {
 	}
 	for _, x := range list(doc, "seats") {
 		o := x.(*pyjson.Object)
-		h, _ := pyjson.Number(getOr(o, "height", pyjson.Float(SeatHeight)))
+		h, _ := pyjson.Number(getOr(o, "height", pyjson.Float(contract.DefaultSeatHeight)))
 		s.seats = append(s.seats, &seat{name: get(o, "name").(string), t: get(o, "position").([]any),
 			yaw: getOr(o, "yaw", pyjson.Float(0)), height: h})
 	}

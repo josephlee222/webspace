@@ -26,11 +26,6 @@ const CATEGORIES: Array[Dictionary] = [
 ]
 ## The built-in sounds a "sound" setting picks from (library/sounds).
 const SOUNDS: Array[String] = ["chime", "click", "coin", "door", "fanfare", "whoosh"]
-## Most When/Then lines one event runs (wsd's limit).
-const MAX_STEPS := 6
-## Longest piece name (wsd's limits) and most pieces in a space.
-const MAX_NAME := 16
-const MAX_PIECES := 256
 
 static var _shared: CreatorLibrary
 

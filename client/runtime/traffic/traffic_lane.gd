@@ -12,13 +12,6 @@ extends Node3D
 ## kit writes them (spacegen.traffic).
 
 const SHADER := preload("res://runtime/traffic/traffic.gdshader")
-## The voxel kit's limits (spacegen.TRAFFIC_*); a lane outside them is left
-## out rather than drawn wrong.
-const MAX_POINTS := 64
-const MAX_COUNT := 256
-const MAX_MODELS := 4
-const MIN_SPEED := 0.5
-const MAX_SPEED := 80.0
 ## On each car's MultiMeshInstance3D: how far its cars reach from the
 ## lane's middle (m), so QualityManager can draw a lane while any of it is
 ## within the tier's traffic distance (apply_distance).
@@ -57,8 +50,8 @@ static func read(extras: Variant) -> Dictionary:
 			return {}
 		path.append(Vector3(p[0], p[1], p[2]))
 	var count := int(count_v)
-	if path.size() < 2 or path.size() > MAX_POINTS or count < 1 or count > MAX_COUNT \
-			or float(speed_v) < MIN_SPEED or float(speed_v) > MAX_SPEED:
+	if path.size() < 2 or path.size() > Contract.MAX_LANE_POINTS or count < 1 or count > Contract.MAX_LANE_CARS \
+			or float(speed_v) < Contract.MIN_LANE_SPEED or float(speed_v) > Contract.MAX_LANE_SPEED:
 		return {}
 	return {"path": path, "loop": loop_v, "speed": float(speed_v), "count": count}
 

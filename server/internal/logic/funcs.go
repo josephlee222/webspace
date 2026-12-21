@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/logic/expr"
 )
 
@@ -227,7 +228,7 @@ func fnSavedRanking(env expr.Env, a []expr.Value) (expr.Value, error) {
 	if !ok || n < 0 {
 		return expr.Value{}, errors.New("saved_ranking() needs how many players to list")
 	}
-	n = math.Min(n, MaxListItems)
+	n = math.Min(n, contract.MaxListItems)
 	var rows []SavedRank
 	if e.opts.Saved != nil {
 		rows = e.opts.Saved.Ranking(e.p.pvars[i].name, int(n))

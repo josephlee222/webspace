@@ -39,8 +39,8 @@ func test_the_inspector_shows_and_picks() -> void:
 	var picked := []
 	view.horizon_picked.connect(func(h: StringName) -> void: picked.append(h))
 	view.rain_picked.connect(func(i: int) -> void: picked.append(i))
-	view.horizon.control.buttons[4].pressed.emit()
-	view.weather.control.buttons[1].pressed.emit()
+	view.horizon.buttons[4].pressed.emit()
+	view.weather.buttons[1].pressed.emit()
 	assert_eq(picked, [&"megacity", 1])
 
 

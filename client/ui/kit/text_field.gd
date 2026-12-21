@@ -29,6 +29,7 @@ var reveal: IconButton
 ## The trailing action button (send, go), or null; see set_action().
 var action: IconButton
 var _action_needs_text := false
+var _on_press := Callable()  # set_action's callback
 var _icon: TextureRect
 var _help_text := ""
 var _error := ""
@@ -73,7 +74,7 @@ func _init() -> void:
 	edit.clear_button_enabled = true
 	edit.select_all_on_focus = true
 	edit.focus_mode = Control.FOCUS_ALL
-	edit.text_submitted.connect(func(t: String) -> void: submitted.emit(t))
+	edit.text_submitted.connect(func(t: String) -> void: _submit(t))
 	edit.focus_entered.connect(_update_clear)
 	edit.focus_exited.connect(_update_clear)
 	edit.text_changed.connect(func(t: String) -> void:
@@ -212,28 +213,43 @@ func set_leading_action(tip: String, on_press: Callable) -> IconButton:
 
 ## Puts an action button at the end of the field (send, go), pressed by a
 ## tap or by Enter. With `needs_text` it is disabled while the field is
-## empty. Calling it again changes the icon, label or callback. Returns
-## the button.
+## empty, and Enter does nothing then. Calling it again changes the icon,
+## label or callback. Returns the button.
+##
+## One submit path (0.4.0 M26.16): a tap and Enter both go through
+## _submit(), which emits `submitted` and then runs `on_press`, once. Wire
+## `on_press` or `submitted`, not both: both would run.
 func set_action(icon_name: StringName, label_text_: String, on_press: Callable, needs_text := false) -> IconButton:
 	if action == null:
 		action = IconButton.make(icon_name, label_text_)
 		action.name = "Action"
 		action.focus_mode = Control.FOCUS_ALL
-		action.pressed.connect(func() -> void:
-			if not action.disabled and action.has_meta(&"on_press"):
-				(action.get_meta(&"on_press") as Callable).call())
-		edit.text_submitted.connect(func(_t: String) -> void:
-			if action and action.visible and not action.disabled and action.has_meta(&"on_press"):
-				(action.get_meta(&"on_press") as Callable).call())
+		action.pressed.connect(_submit)
 		edit.add_child(action)
 	action.icon_name = icon_name
 	action.tooltip_text = label_text_
 	action.accessibility_name = label_text_
-	action.set_meta(&"on_press", on_press)
+	_on_press = on_press
+	if on_press.is_valid() and not submitted.get_connections().is_empty():
+		push_error("TextField: wire set_action's on_press or submitted, not both (B1: Enter would run twice)")
 	_action_needs_text = needs_text
 	_update_action()
 	_refresh()
 	return action
+
+
+## Enter (with the text it sent) or the action (null: the field's text):
+## `submitted`, then the action's callback, once; nothing while the action
+## is disabled (an empty field that needs text).
+func _submit(sent: Variant = null) -> void:
+	var has_action := action != null and action.visible
+	if has_action and action.disabled:
+		return
+	if has_action and _on_press.is_valid() and not submitted.get_connections().is_empty():
+		push_error("TextField: wire set_action's on_press or submitted, not both (B1: Enter would run twice)")
+	submitted.emit(edit.text if sent == null else String(sent))
+	if has_action and _on_press.is_valid():
+		_on_press.call()
 
 
 ## Removes the trailing action.
@@ -241,6 +257,7 @@ func clear_action() -> void:
 	if action:
 		action.queue_free()
 		action = null
+	_on_press = Callable()
 	_refresh()
 
 

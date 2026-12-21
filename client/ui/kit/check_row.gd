@@ -6,7 +6,8 @@ extends HBoxContainer
 ##     CheckRow.make("Triangles", "23 400 of 32 000", true)
 ##
 ## A failed line shows its cross and value in the danger colour, so the
-## state never rests on the icon's colour alone.
+## state never rests on the icon's colour alone. A status line, not a
+## setting: not a FieldRow (no control, 32 dp, not a touch target).
 
 const ICON_DP := 20.0
 const ROW_DP := 32.0

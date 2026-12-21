@@ -86,7 +86,6 @@ func _number(p: Dictionary, title: String, help: String, value: float, set_value
 	var step := 0.1 if hi - lo <= 20.0 else 1.0
 	var s := SliderRow.new(title, lo, hi, step, clampf(value, lo, hi), help)
 	s.format = func(v: float) -> String: return String.num(snappedf(v, step))
-	s.value_label.text = s.format.call(s.slider.value)
 	s.value_changed.connect(func(v: float) -> void:
 		var n := snappedf(v, step)
 		set_value.call(int(n) if step >= 1.0 else n))
@@ -94,9 +93,9 @@ func _number(p: Dictionary, title: String, help: String, value: float, set_value
 
 
 func _int(p: Dictionary, title: String, help: String, value: int, set_value: Callable) -> Control:
-	var st := Stepper.make(int(p.get("min", 0)), int(p.get("max", 99)), value, title)
-	st.value_changed.connect(func(v: int) -> void: set_value.call(v))
-	return _labelled(title, help, st)
+	var row := StepperRow.new(title, int(p.get("min", 0)), int(p.get("max", 99)), value, help)
+	row.value_changed.connect(func(v: int) -> void: set_value.call(v))
+	return row
 
 
 func _colour(title: String, value: String, set_value: Callable) -> Control:
@@ -109,7 +108,7 @@ func _colour(title: String, value: String, set_value: Callable) -> Control:
 		sw.selected = hex == value.to_lower()
 		sw.pressed.connect(func() -> void: set_value.call(hex))
 		row.add_child(sw)
-	return B.vbox(&"xxs", [Text.body(title), row])
+	return _labelled(title, "", row, true)
 
 
 func _choice(title: String, help: String, choices: Array, value: String, set_value: Callable) -> Control:
@@ -177,13 +176,6 @@ static func point_text(v: Variant) -> String:
 
 ## Title (and help) over or beside a control.
 func _labelled(title: String, help: String, c: Control, under := false) -> Control:
-	var head := Text.body(title)
-	var box: Control
 	if under:
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		box = B.vbox(&"xxs", [head, c])
-	else:
-		box = B.hbox(&"", [B.expand(head), c])
-	if help == "":
-		return box
-	return B.vbox(&"xxs", [box, Text.wrapped(help, &"caption")])
+	return FieldRow.make(title, help, c, FieldRow.Place.BELOW if under else FieldRow.Place.BESIDE)

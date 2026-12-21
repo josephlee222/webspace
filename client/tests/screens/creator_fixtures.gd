@@ -67,7 +67,12 @@ func editor_space() -> Node:
 	while scroll and not scroll is ScrollContainer:
 		scroll = scroll.get_parent()
 	if scroll:
-		(scroll as ScrollContainer).ensure_control_visible(space)
+		# Scroll the section's top to the top: ensure_control_visible
+		# depends on the sheet's height mid-layout and landed a pixel
+		# apart from run to run.
+		var content := (scroll as ScrollContainer).get_child(0) as Control
+		var top := space.get_global_rect().position.y - content.get_global_rect().position.y
+		(scroll as ScrollContainer).scroll_vertical = roundi(top)
 	await f._frames(8)
 	return main
 

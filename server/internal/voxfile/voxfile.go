@@ -1,6 +1,5 @@
 // Package voxfile reads and writes MagicaVoxel .vox files (versions 150 and
-// 200) the way the voxel kit does (tools/gltfgen/voxspace.py,
-// read_vox_world and write_vox_world): every model of a file placed in one
+// 200): every model of a file placed in one
 // world grid by the scene graph's translations, with the file's palette.
 //
 // The room reads blueprints and a build canvas's starting blocks with it
@@ -382,8 +381,8 @@ func putChunk(out *bytes.Buffer, id string, body, kids []byte) {
 	out.Write(kids)
 }
 
-// Write encodes w as a .vox file (version 150 with a scene graph), byte for
-// byte as the voxel kit's write_vox_world: cut into models of at most
+// Write encodes w as a .vox file (version 150 with a scene graph), the way
+// the voxel kit writes its sources (write_vox_world): cut into models of at most
 // MaxSide a side, each trimmed to its cubes and placed by a translation;
 // empty tiles are left out.
 func Write(w *World) []byte {

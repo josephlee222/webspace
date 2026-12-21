@@ -8,19 +8,16 @@ import (
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
-// The scene (tools/gltfgen/spacegen.py, SpaceScene, for voxel sources):
-// voxel layers and props, colliders, spawns, portals, panes and lights,
+// The scene: voxel layers and props, colliders, spawns, portals, panes and lights,
 // written by GLB as one scene.glb.
 
-// grainPNG is voxmesh.grain_png(): the 16 x 16 noise tile every voxel
-// material but water multiplies. Python's zlib and Go's compress/flate
-// write different bytes, so the kit's own PNG is kept here
-// (tools/gltfgen/tests check that it matches).
+// grainPNG is the 16 x 16 light grey noise tile (88 to 100 %) every voxel
+// material but water multiplies: a little life per cube.
 //
 //go:embed voxel_grain.png
 var grainPNG []byte
 
-// Edge walls (spacegen.edge_walls): avatars-only walls round the colliders.
+// Edge walls: avatars-only walls round the colliders.
 const (
 	edgeExtra = "ws:blocks"
 	edgeThick = 1.0
@@ -61,7 +58,7 @@ type spawn struct {
 	yaw         any
 }
 
-// Seats (0.4.0, OMI_seat; spacegen.SEAT_*): the default height of a seat's
+// Seats (OMI_seat): the default height of a seat's
 // top over the floor, its depth front to back, and how far ahead the feet go.
 const (
 	SeatHeight = 0.45
@@ -76,7 +73,7 @@ type seat struct {
 	height float64
 }
 
-// seatPoints is spacegen.seat_points: OMI_seat's back, foot and knee for a
+// seatPoints is OMI_seat's back, foot and knee for a
 // seat facing -Z with its top middle at the node.
 func seatPoints(height float64) *pyjson.Object {
 	half := seatDepth / 2
@@ -164,7 +161,7 @@ func (s *Scene) colHull(name string, center []any, points [][]any, yaw any) {
 		shape: pyjson.NewObject("type", "convex", "hull", pyjson.Int(len(s.hulls)-1))})
 }
 
-// autoBoxes is voxspace.auto_boxes: few non-overlapping boxes over the
+// autoBoxes is few non-overlapping boxes over the
 // cells, each grown along x, then z, then y (low inclusive, high
 // exclusive).
 func autoBoxes(occ []bool, shape [3]int) [][2][3]int {
@@ -218,7 +215,7 @@ func autoBoxes(occ []bool, shape [3]int) [][2][3]int {
 // MaxAutoBoxes is the most collider boxes one layer may make.
 const MaxAutoBoxes = 2000
 
-// addAutoColliders is voxspace.add_auto_colliders: boxes over the solid
+// addAutoColliders is boxes over the solid
 // cubes (water lets people wade), moved by offset (a prop's position).
 func (s *Scene) addAutoColliders(name string, g *Grid, offset [3]float64) (int, error) {
 	occ := make([]bool, len(g.V))
@@ -243,7 +240,7 @@ func (s *Scene) addAutoColliders(name string, g *Grid, offset [3]float64) (int, 
 	return len(boxes), nil
 }
 
-// colliderBounds is SpaceScene.collider_bounds: the box round every
+// colliderBounds is the box round every
 // collider, turned shapes by their turned corners; ok is false without any.
 func (s *Scene) colliderBounds() (lo, hi [3]float64, ok bool) {
 	for k := range 3 {
@@ -336,7 +333,7 @@ func (s *Scene) edgeWalls() []edgeWall {
 	}
 }
 
-// spillInto is SpaceScene._spill_into: neon spill from the other layers
+// spillInto is neon spill from the other layers
 // shown at the same distances.
 func (s *Scene) spillInto(l *layer) []spillSource {
 	var out []spillSource
@@ -415,7 +412,7 @@ func (s *Scene) meshes() []meshed {
 	return out
 }
 
-// allLights is SpaceScene.all_lights: the authored lights, then the glow
+// allLights is the authored lights, then the glow
 // lights of each layer shown from near (not far level-of-detail copies).
 func (s *Scene) allLights() ([]*Light, error) {
 	out := append([]*Light(nil), s.lights...)
@@ -436,7 +433,7 @@ func (s *Scene) allLights() ([]*Light, error) {
 
 func specGet(spec *pyjson.Object, key string, def any) any { return getOr(spec, key, def) }
 
-// GLB writes the scene as a .glb (SpaceScene.to_glb), generator naming
+// GLB writes the scene as a .glb, generator naming
 // what made it.
 func (s *Scene) GLB(generator string) ([]byte, error) {
 	if err := s.meshAll(); err != nil {
@@ -710,6 +707,9 @@ func (s *Scene) GLB(generator string) ([]byte, error) {
 		}
 		roots = append(roots, addNode(pyjson.NewObject("name", "Lights", "children", children)))
 	}
+	if err := checkNodeNames(nodes); err != nil {
+		return nil, err
+	}
 	usedExt := []any{"OMI_physics_body", "OMI_physics_shape", "OMI_spawn_point"}
 	if len(s.links) > 0 {
 		usedExt = append(usedExt, "OMI_link")
@@ -744,6 +744,25 @@ func (s *Scene) GLB(generator string) ([]byte, error) {
 	doc.Set("bufferViews", g.views)
 	doc.Set("buffers", []any{pyjson.NewObject("byteLength", pyjson.Int(len(g.bin)+(4-len(g.bin)%4)%4))})
 	return packGLB(doc, g.bin), nil
+}
+
+// checkNodeNames refuses two nodes of one name when either is a spawn,
+// portal, collider, pane or another node with an extension: those are found
+// by name, and `build.py pack` puts their extensions back by name (a layer
+// called like a spawn included).
+func checkNodeNames(nodes []any) error {
+	count := map[string]int{}
+	for _, n := range nodes {
+		count[strOf(get(n.(*pyjson.Object), "name"))]++
+	}
+	for _, n := range nodes {
+		o := n.(*pyjson.Object)
+		if name := strOf(get(o, "name")); name != "" && o.Has("extensions") && count[name] > 1 {
+			return errf("the name %s is used %d times; a spawn, portal, collider or pane needs a name nothing else has",
+				pyjson.ReprString(name), count[name])
+		}
+	}
+	return nil
 }
 
 func anyTruthy(v []any) bool {

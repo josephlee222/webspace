@@ -3,8 +3,8 @@ package pieces
 import "github.com/josephlee222/webspace/server/internal/pyjson"
 
 // ExampleDoc is a small source holding one piece as its template's example
-// (and the pieces it names, "with"), as the kit's example_doc: the goldens
-// and the pieces' logic tests build it.
+// (and the pieces it names, "with"): the expected
+// expansions and the pieces' logic tests build it.
 func (l *Library) ExampleDoc(kind string) *pyjson.Object {
 	t := l.Templates[kind]
 	ex, _ := get(t, "example").(*pyjson.Object)

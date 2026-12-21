@@ -14,10 +14,10 @@ const Air = 0
 // MaxColours is the most colours a palette holds (index 0 is air).
 const MaxColours = 255
 
-// Materials a palette colour can use (voxel.MATERIALS).
+// Materials a palette colour can use.
 var Materials = []string{"voxel", "water", "glow"}
 
-// Palette is voxel.Palette: colours by index (0 is air), each with its
+// Palette is colours by index (0 is air), each with its
 // material and its extras (water flow, glow light, neon).
 type Palette struct {
 	Hex      []string // "#rrggbb", lower case; [0] is ""
@@ -33,15 +33,14 @@ func NewPalette() *Palette {
 		Light: map[int]*pyjson.Object{}, Neon: map[int]*Neon{}}
 }
 
-// colourExtras are a palette colour's optional settings (Palette.add's
-// flow, light and neon).
+// colourExtras are a palette colour's optional settings (flow, light and neon).
 type colourExtras struct {
 	flow  *[2]float64
 	light *pyjson.Object
 	neon  *Neon
 }
 
-// Add is Palette.add.
+// Add adds a colour and returns its index.
 func (p *Palette) Add(hex, material string, ex colourExtras) (int, error) {
 	if len(p.Hex) > MaxColours {
 		return 0, fmt.Errorf("a palette holds at most %d colours", MaxColours)
@@ -95,7 +94,7 @@ func lower(s string) string {
 	return string(b)
 }
 
-// SRGBToLinear turns "#rrggbb" into linear RGB (voxel.srgb_to_linear).
+// SRGBToLinear turns "#rrggbb" into linear RGB.
 func SRGBToLinear(hex string) ([3]float64, error) {
 	s := hex
 	for len(s) > 0 && s[0] == '#' {
@@ -124,7 +123,7 @@ func isHex(s string) bool {
 	return true
 }
 
-// Grid is voxel.VoxelGrid: a box of cubes from Lo (metres), Voxel metres
+// Grid is a box of cubes from Lo (metres), Voxel metres
 // each. V holds palette indexes in C order: V[(x*Shape[1]+y)*Shape[2]+z].
 type Grid struct {
 	Lo    [3]float64
@@ -134,7 +133,7 @@ type Grid struct {
 	V     []uint8
 }
 
-// NewGrid is VoxelGrid(lo, hi, voxel, palette).
+// NewGrid is an empty grid from lo to hi, a whole number of cubes a side.
 func NewGrid(lo, hi [3]float64, voxel float64, pal *Palette) (*Grid, error) {
 	if voxel <= 0 {
 		return nil, fmt.Errorf("voxel size must be positive")
@@ -165,7 +164,7 @@ func (g *Grid) At(x, y, z int) uint8 {
 	return g.V[g.Index(x, y, z)]
 }
 
-// gridOffsets is voxspace._grid_offsets: whole cubes from the origin to
+// gridOffsets is whole cubes from the origin to
 // the grid's low corner.
 func gridOffsets(lo, origin [3]float64, voxel float64) ([3]int, error) {
 	var off [3]int
@@ -180,7 +179,7 @@ func gridOffsets(lo, origin [3]float64, voxel float64) ([3]int, error) {
 	return off, nil
 }
 
-// floatList is Python's repr of a list of floats.
+// floatList writes a list of floats for a message: [0.0, 1.5].
 func floatList(v []float64) string {
 	s := "["
 	for i, f := range v {
@@ -192,7 +191,7 @@ func floatList(v []float64) string {
 	return s + "]"
 }
 
-// voxToGrid is voxspace.vox_to_grid: a layer, prop or set model from its
+// voxToGrid is a layer, prop or set model from its
 // .vox file and its voxspace.json entry.
 func voxToGrid(data []byte, voxel float64, lo [3]float64, hiRaw []any, origin [3]float64, materials *pyjson.Object,
 	where string) (*Grid, error) {
@@ -291,7 +290,7 @@ func voxError(err error) error {
 	return &voxErr{msg}
 }
 
-// voxErr is a .vox file the kit cannot read (vox_import.VoxError).
+// voxErr is a .vox file we cannot read.
 type voxErr struct{ msg string }
 
 func (e *voxErr) Error() string { return e.msg }

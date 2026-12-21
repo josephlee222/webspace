@@ -26,7 +26,7 @@ on:
       - "server/internal/space/**"
       - "server/internal/gltfstat/**"
       - "server/internal/logic/**"
-      # wsd's voxel builder, checked against the kit (job parity).
+      # wsd's voxel builder, which makes every sample.
       - "server/internal/voxbuild/**"
       - "server/internal/pyjson/**"
       - "server/internal/voxfile/**"
@@ -194,31 +194,6 @@ jobs:
   # The hosting images bake the samples in: deploy/Dockerfile (plaza,
   # gallery, quiz, ...) and deploy/city.Dockerfile (builds gltfpack from
   # source so it works on ARM64 hosts). Each is built and must serve.
-  # wsd's Go voxel builder (server/internal/voxbuild, 0.4.0 M22) writes the
-  # same scene.glb as the kit for every sample, on x64 and on arm64 (the
-  # chip many wsd hosts run on), and holds no fused multiply-adds. A change
-  # to the kit's mesher or glTF writer changes the Go port in the same pull
-  # request (docs/voxel-spaces.md#building-with-wsd).
-  parity:
-    name: Go voxel builder matches the kit (${{ matrix.os }})
-    runs-on: ${{ matrix.os == 'ubuntu-24.04-arm' && vars.COOLIFY_RUNNER != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.COOLIFY_RUNNER || matrix.os }}
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: "**/go.sum"
-      - name: Build every sample with the kit and with wsd, compare the bytes
-        run: python tools/build.py parity
-
   images:
     name: Hosting images serve the samples
     runs-on: ubuntu-24.04
@@ -261,7 +236,7 @@ jobs:
   passed:
     name: Sample checks passed
     runs-on: ubuntu-24.04
-    needs: [samples, parity, images]
+    needs: [samples, images]
     if: always()
     steps:
       - name: Every needed job passed or was skipped

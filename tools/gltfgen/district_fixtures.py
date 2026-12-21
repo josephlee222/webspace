@@ -72,7 +72,7 @@ class TileScene(SpaceScene):
     """One tile of the city: near (fine cubes) or mid (coarse stand-in)."""
 
     def __init__(self, i: int, j: int, voxel: float) -> None:
-        super().__init__(f"city3 {'near' if voxel < 1 else 'mid'} {i}_{j}", {})
+        super().__init__(f"city3 {'near' if voxel < 1 else 'mid'} {i}_{j}")
         self.i, self.j, self.voxel = i, j, voxel
 
     def build(self) -> None:
@@ -104,7 +104,7 @@ def mid_id(i: int, j: int) -> str:
 
 
 def city() -> SpaceScene:
-    s = SpaceScene("city3", {})
+    s = SpaceScene("city3")
     pad = VoxelGrid((-1, 0, -1), (1, 0.25, 1), 0.25, palette(1, 1))
     pad.box((-1, 0, -1), (1, 0.25, 1), "wall2")
     s.add_voxels("pad", pad)

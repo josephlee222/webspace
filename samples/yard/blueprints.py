@@ -5,7 +5,7 @@ here with numpy and written as a MagicaVoxel file, blueprints/<id>.vox.
 The model's box is the whole bench floor (16 x 16 cells), so a blueprint
 sits in the middle of the bench: the room lines a blueprint up with the
 canvas's low corner, and an empty margin in the file is kept. The yard's
-build also draws each one as blueprints/thumbs/<id>.png (voxiso) for the
+build also draws each one as blueprints/thumbs/<id>.png (wsd) for the
 picker, and writes logic/blueprints.json, the rules' data: names, tiers,
 block counts and par times.
 

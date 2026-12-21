@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// copyFixture copies a voxel builder fixture source (without the kit's
+// copyFixture copies a voxel builder test source (without its
 // expected/ builds) into a temporary folder named after it.
 func copyFixture(t *testing.T, name string) string {
 	t.Helper()
@@ -54,7 +54,7 @@ func TestBuildCommandWritesWhatTheKitWrites(t *testing.T) {
 			t.Fatal(err)
 		}
 		if !bytes.Equal(got, want) {
-			t.Errorf("%s differs from the kit's build", rel)
+			t.Errorf("%s is not what is expected", rel)
 		}
 	}
 	if !strings.Contains(out.String(), "ok   "+dir) {

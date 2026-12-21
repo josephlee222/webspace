@@ -40,7 +40,7 @@ import numpy as np  # noqa: E402
 
 from spacegen import SpaceScene  # noqa: E402
 from voxel import AIR, Palette, VoxelGrid, noise, stripes  # noqa: E402
-from voxspace import _grid_offsets, auto_boxes, dumps, export_scene, layer_origin, load  # noqa: E402
+from voxspace import _grid_offsets, auto_boxes, dumps, export_scene, layer_origin  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "client" / "native" / "core" / "tests" / "testdata" / "voxedit"
@@ -52,7 +52,7 @@ def wide_scene() -> tuple[SpaceScene, dict, dict]:
     moss = pal.add("moss", "#6f9a55")
     water = pal.add("water", "#4d9fd0", "water", flow=(0.2, -0.1))
     lamp = pal.add("lamp", "#ffe9b0", "glow", light={"energy": 2.0, "range": 6.0})
-    sign = pal.add("sign", "#ff4fd8", "glow", neon={"anim": {"kind": "pulse", "speed": 1.5}, "spill": 2.0})
+    sign = pal.add("sign", "#ff4fd8", "glow", neon={"spill": 2.0, "anim": {"kind": "pulse", "speed": 1.5}})
     plain = pal.add("plain_glow", "#80ffea", "glow")
     # 0.125 m cubes from x -20.0625 (off the cube lattice through the origin)
     # to 18: 304 cubes wide and 272 deep, so the kit cuts several models.
@@ -74,7 +74,7 @@ def wide_scene() -> tuple[SpaceScene, dict, dict]:
     lv = VoxelGrid((-6.0, 1.0, -6.0), (6.0, 4.0, 6.0), 0.5, leaves)
     lv.ellipsoid((0.0, 2.5, 0.0), (5.0, 1.5, 5.0), noise(leaf, seed=7), holes=0.3, seed=7)
 
-    scene = SpaceScene("wide", {})
+    scene = SpaceScene("wide")
     scene.add_voxels("ground", g)
     scene.add_voxels("foliage", lv)
     scene.spawn("start", "Start", (0.0, 0.0, 10.0))
@@ -103,7 +103,6 @@ def build() -> dict[str, bytes]:
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp) / "wide"
         export_scene(scene, manifest, folder, tri_max=200_000, collide={"ground": "auto"})
-        load(folder)  # the source checks
         for path in sorted(folder.rglob("*")):
             if path.is_file():
                 out["wide/" + path.relative_to(folder).as_posix()] = path.read_bytes()

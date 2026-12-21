@@ -65,7 +65,7 @@ PILLAR_EVERY = 24.0
 
 class NeonCity(SpaceScene):
     def __init__(self) -> None:
-        super().__init__("city", {})
+        super().__init__("city")
         self.pal = ck.palette()
         self.far_pal = ck.palette(spill=False)
 

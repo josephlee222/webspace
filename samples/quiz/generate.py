@@ -91,7 +91,7 @@ SHAPES = ("circle", "triangle", "square", "diamond")
 
 class Quiz(SpaceScene):
     def __init__(self) -> None:
-        super().__init__("quiz", {})
+        super().__init__("quiz")
 
     def build(self) -> None:
         pal = Palette()

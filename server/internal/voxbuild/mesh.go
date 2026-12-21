@@ -7,11 +7,24 @@ import (
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
-// The greedy mesher (tools/gltfgen/voxmesh.py, mesh_grid): a grid's
-// visible cube faces merged into rectangles of one colour and one corner
-// shading, cut into square chunks along X and Z, one part per material
-// kind. It follows the kit step by step (the same quads in the same
-// order, the same vertex sharing), so the glTF it feeds is byte-equal.
+// The greedy mesher: a grid's visible cube faces merged into rectangles of
+// one colour and one corner shading, cut into square chunks along X and Z
+// (what is off screen is culled), one part per material kind (voxel, water,
+// glow, and neon or holo for neon glow colours). Corner shading is baked into
+// COLOR_0 with the palette colour, so a space needs one material and no light
+// maps.
+//
+// TEXCOORD_1 carries what the app's shaders need:
+//   - water: x is 1 at the corners of a surface that touch a solid cube at
+//     the water's level (shore foam); its TEXCOORD_0 is the colour's flow in
+//     metres a second;
+//   - neon and holo: (strength, animation slot), neon.go;
+//   - voxel, where neon spills light: the baked light at the corner.
+//
+// Older apps look at none of these and draw the same shapes.
+//
+// The quads' order and the vertex sharing are part of the output: a change
+// here changes every space's bytes (testdata/*/expected).
 
 // aoLevels is the corner brightness by how many of its 3 neighbours are
 // solid.
@@ -20,8 +33,8 @@ var aoLevels = [4]float64{1.0, 0.8, 0.64, 0.52}
 // grainSize is the voxel grain texture's side: one texel per cube.
 const grainSize = 16
 
-// defaultMaterials is voxmesh.DEFAULT_MATERIALS; neonMaterials is
-// voxmesh.NEON_MATERIALS (neon and holo look like glow in older apps).
+// defaultMaterials and neonMaterials are the looks of a source that sets
+// none (neon and holo look like glow in older apps).
 func defaultMaterials() *pyjson.Object {
 	return pyjson.NewObject(
 		"voxel", pyjson.NewObject("rough", pyjson.Float(0.92), "metal", pyjson.Float(0)),
@@ -39,7 +52,7 @@ func neonMaterials() *pyjson.Object {
 			"grain", false, "emissive", []any{pyjson.Float(1), pyjson.Float(0.86), pyjson.Float(0.62)}))
 }
 
-// materialSettings is voxmesh.material_settings: the given settings (or
+// materialSettings is the given settings (or
 // the defaults), neon and holo from neonMaterials where not given.
 func materialSettings(materials *pyjson.Object) *pyjson.Object {
 	out := neonMaterials()
@@ -121,7 +134,7 @@ func (c chunkMesh) sortedKinds() []string {
 	return kinds
 }
 
-// chunkTriangles is voxmesh.chunk_triangles.
+// chunkTriangles counts each chunk's triangles.
 func (m meshed) chunkTriangles() map[chunkKey]int {
 	out := map[chunkKey]int{}
 	for k, parts := range m {
@@ -154,7 +167,7 @@ type mesher struct {
 	out         meshed
 }
 
-// meshGrid is voxmesh.mesh_grid: the grid's visible faces, merged, per
+// meshGrid is the grid's visible faces, merged, per
 // chunk and material kind. anims is the file's animation table; spill the
 // neon sources of other layers that reach this one. hideBottom leaves out
 // the faces looking down out of the lowest layer (the ground's underside).
@@ -267,7 +280,7 @@ type openKey struct {
 }
 
 // openRuns is an insertion-ordered map of open rectangles to their first
-// row (a Python dict).
+// row, in the order they were set.
 type openRuns struct {
 	order []openKey
 	first map[openKey]int
@@ -436,7 +449,7 @@ func (m *mesher) direction(axis, sign int) {
 	}
 }
 
-// emit writes one quad (voxmesh's emit).
+// emit writes one quad.
 func (m *mesher) emit(axis, bAx, cAx int, d [3]int, flip bool, planeOff, s, b0, b1, c0, c1 int, k int64) {
 	g := m.g
 	colour := int((k >> 12) & 255)
@@ -497,7 +510,7 @@ func (m *mesher) emit(axis, bAx, cAx int, d [3]int, flip bool, planeOff, s, b0, 
 	mesh.idx = append(mesh.idx, tris[:]...)
 }
 
-// lightRowT is a lit face's light cell (voxmesh._light_cells, one row):
+// lightRowT is a lit face's light cell :
 // the cell, the packed light at its four lattice points in quad corner
 // order, and its merge id (0 dark, else 1 to 4 by the cell's parity).
 type lightRowT struct {
@@ -546,7 +559,7 @@ func (m *mesher) lightRow(q, d [3]int, bAx, cAx int) lightRowT {
 	return row
 }
 
-// quadLight is voxmesh._quad_light: TEXCOORD_1 at a quad's corners, its
+// quadLight is TEXCOORD_1 at a quad's corners, its
 // light cell's lattice light blended to each corner.
 func (m *mesher) quadLight(row lightRowT, b0, b1, c0, c1 int) [4]*[2]float64 {
 	var out [4]*[2]float64

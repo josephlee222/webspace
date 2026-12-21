@@ -767,7 +767,7 @@ class CellScene(SpaceScene):
     """One cell at one tier (near, mid or far), as a district's scene."""
 
     def __init__(self, cell: str, tier: str) -> None:
-        super().__init__(f"{tier}_{cell}", {})
+        super().__init__(f"{tier}_{cell}")
         self.cell, self.tier = cell, tier
 
     def build(self) -> None:

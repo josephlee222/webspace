@@ -9,13 +9,26 @@ import (
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
-// Nav graphs for NPCs from a scene's colliders: a port of
-// tools/gltfgen/navgen.py, written to give the same logic/nav.json byte
-// for byte (build.py parity checks it). navgen.py's doc explains the
-// steps: floor columns from the colliders' boxes, joined where a walker
-// steps, corner and lattice points, straight links, then bridges.
+// Nav graphs for NPCs from a scene's colliders ("nav": "auto", logic/nav.json,
+// docs/npcs.md):
+//
+//  1. A grid of columns (navCell, coarser on very large spaces) lists, for
+//     each column, the solid spans of every collider over it (its box around
+//     it, turned ones included), and the same spans widened by the walker's
+//     radius.
+//  2. The top of each solid span is a floor where a walker fits: nothing of
+//     the widened spans in the navHeadroom above it, apart from what is low
+//     enough to step onto.
+//  3. Floors next to each other join when the step between them is at most
+//     navStep, an avatar's step (a diagonal also needs both of its sides).
+//     Tiny islands (wall tops, a crate) are dropped.
+//  4. The kept points are the cells beside obstacle corners (where shortest
+//     ways bend) and a sparse lattice (for snapping and wandering), at most
+//     navMaxPoints. Points join when the straight line between them crosses
+//     only joined floor; a part of the floor whose points did not all join
+//     gets the way between them added.
 
-// NavFile is where the nav graph goes in a space folder (spacegen.NAV_FILE).
+// NavFile is where the nav graph goes in a space folder.
 const NavFile = "logic/nav.json"
 
 const (
@@ -32,20 +45,20 @@ const (
 	navStartReach  = 2.0
 )
 
-// navStepTol is STEP + 1e-6 added in float64, as Python adds it (Go would
-// fold the constants exactly).
+// navStepTol is navStep + 1e-6 added in float64 (Go would fold the constants
+// exactly, which gives another last bit).
 var navStepTol = func() float64 { s, e := navStep, 1e-6; return s + e }()
 
 var navDirs = [8][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}}
 
-// navRot is navgen._rot: p turned by yaw degrees about +Y.
+// navRot is p turned by yaw degrees about +Y.
 func navRot(p [3]float64, yaw float64) [3]float64 {
 	a := radians(yaw)
 	c, s := math.Cos(a), math.Sin(a)
 	return [3]float64{float64(p[0]*c) + float64(p[2]*s), p[1], float64(-p[0]*s) + float64(p[2]*c)}
 }
 
-// colliderBox is navgen.collider_box: the world box round a collider.
+// colliderBox is the world box round a collider.
 func (s *Scene) colliderBox(c *collider) (lo, hi [3]float64) {
 	t := [3]float64{num(c.t[0]), num(c.t[1]), num(c.t[2])}
 	yaw := 0.0
@@ -101,7 +114,7 @@ type navCellPos struct {
 	y    float64
 }
 
-// navFloor is navgen._Floor: walkable cells by column and level.
+// navFloor is walkable cells by column and level.
 type navFloor struct {
 	x0, z0, cell float64
 	nx, nz       int
@@ -347,7 +360,7 @@ func absInt(v int) int {
 }
 
 // gridDist is math.hypot of whole cell steps: the sum of squares is exact,
-// so its correctly rounded square root is what Python's hypot gives.
+// so its correctly rounded square root is the exact distance's nearest float.
 func gridDist(di, dk int) float64 { return math.Sqrt(float64(di*di + dk*dk)) }
 
 func (f *navFloor) pick(comp []int, keep map[int]bool, lattice float64) []int {
@@ -492,7 +505,7 @@ func sortedPairs(set map[[2]int]bool) [][2]int {
 }
 
 // bridge joins the points of one floor part that the straight links left
-// in separate groups (navgen._bridge).
+// in separate groups.
 func (f *navFloor) bridge(comp, pts []int, links [][2]int) ([]int, [][2]int) {
 	pts = slices.Clone(pts)
 	set := map[[2]int]bool{}
@@ -607,7 +620,7 @@ func (f *navFloor) bridge(comp, pts []int, links [][2]int) ([]int, [][2]int) {
 	}
 }
 
-// startParts is navgen._start_parts: the floor parts under the starts.
+// startParts is the floor parts under the starts.
 func (f *navFloor) startParts(comp []int, starts [][3]float64) map[int]bool {
 	parts := map[int]bool{}
 	reach := max(1, pyCeil(navStartReach/f.cell))
@@ -637,7 +650,7 @@ type NavGraph struct {
 	Links  [][]any // [a, b]
 }
 
-// navGenerate is navgen.generate for the scene's colliders, with starts
+// navGenerate is the nav graph of the scene's colliders, with starts
 // (spawns, NPCs) choosing the floor parts that get points.
 func (s *Scene) navGenerate(starts [][3]float64) (*NavGraph, error) {
 	f := s.navFloors()
@@ -685,7 +698,7 @@ func (s *Scene) navGenerate(starts [][3]float64) (*NavGraph, error) {
 	return g, nil
 }
 
-// Text is navgen.dumps: logic/nav.json with one point, or a row of eight
+// Text is logic/nav.json with one point, or a row of eight
 // links, per line.
 func (g *NavGraph) Text() []byte {
 	pts := make([]string, len(g.Points))

@@ -149,7 +149,7 @@ func turn(yaw float64) (float64, float64) {
 // rotate turns an offset by yaw about +Y (Godot's rotation: +X turns to -Z).
 func rotate(d [3]float64, yaw float64) [3]float64 {
 	c, s := turn(yaw)
-	// Products are rounded before the sums, as Python does (no fused
+	// Products are rounded before the sums (no fused
 	// multiply-add on any CPU).
 	return [3]float64{float64(d[0]*c) + float64(d[2]*s), d[1], float64(d[2]*c) - float64(d[0]*s)}
 }
@@ -489,7 +489,7 @@ func (x *expander) value(v any, e env) (any, error) {
 			if err != nil {
 				return nil, err
 			}
-			fields, err := makeModel(spec, ModelsDir+"/"+x.name+"/"+name+".vox", x.models, x.w)
+			fields, err := makeModel(x.lib.Font, spec, ModelsDir+"/"+x.name+"/"+name+".vox", x.models, x.w)
 			if err != nil {
 				return nil, err
 			}

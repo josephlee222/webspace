@@ -1,17 +1,16 @@
 // Package voxbuild builds voxel space sources (voxspace.json and .vox
-// layers, docs/voxel-spaces.md) into the files wsd serves, the way the
-// voxel kit does (tools/gltfgen/voxspace.py), byte for byte, so a space
-// can be built on a server without Python (0.4.0 M22, the creator kit).
+// layers, docs/voxel-spaces.md) into the files wsd serves. It is the only
+// builder: `wsd build` runs it, the creator service builds uploads with it,
+// and the sample generators (tools/gltfgen) write sources for it.
 //
-// Load reads and checks a source with the kit's messages; BuildScene
-// fills a Scene from it, whose GLB is scene.glb. The parity tests
-// (TestFixtures here, `build.py parity` in CI) compare the bytes with the
-// kit's.
+// Load reads and checks a source; Build fills a Scene from it, whose GLB is
+// scene.glb.
 //
-// Floating point follows Python's: every product that is then added is
-// rounded first (an explicit float64 conversion), so no CPU fuses it into
-// one multiply-add, and numbers go through pyjson, which formats them as
-// Python does.
+// The same source gives the same bytes on every machine: testdata/*/expected
+// holds small sources to it on x64 and arm64. So every product that is then
+// added is rounded first (an explicit float64 conversion), or some CPUs would
+// fuse the two into one multiply-add with other last bits (`python
+// tools/build.py rounding` looks for it), and numbers are written by pyjson.
 package voxbuild
 
 import (
@@ -29,7 +28,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
-// Source format (voxspace.py).
+// Source format.
 const (
 	Format  = "webspace-voxspace"
 	Version = 9
@@ -38,8 +37,7 @@ const (
 	DefaultTriMax = 160_000
 )
 
-// Error is a source that cannot be built; the message says what to fix
-// (voxspace.VoxSpaceError).
+// Error is a source that cannot be built; the message says what to fix.
 type Error struct{ msg string }
 
 func (e *Error) Error() string { return e.msg }
@@ -68,7 +66,7 @@ var (
 	reFileChars = regexp.MustCompile(`^[A-Za-z0-9_./-]+$`)
 )
 
-// Limits the server keeps too (voxspace.py).
+// Limits the server keeps too .
 const (
 	maxCanvases    = 32
 	maxCanvasSide  = 32
@@ -183,7 +181,7 @@ func objList(v any) ([]any, bool) {
 	return l, ok
 }
 
-// materialEntry is voxspace._material_entry: (colour number, extras) of
+// materialEntry is (colour number, extras) of
 // a layer material entry.
 func materialEntry(entry any, kind, where string, version int) (int, colourExtras, error) {
 	var ex colourExtras
@@ -262,7 +260,7 @@ func materialEntry(entry any, kind, where string, version int) (int, colourExtra
 	return int(idx), ex, nil
 }
 
-// strList is Python's repr of a list of strings.
+// strList writes a list of names for a message: ['a', 'b'].
 func strList(s []string) string {
 	parts := make([]string, len(s))
 	for i, x := range s {
@@ -271,7 +269,7 @@ func strList(s []string) string {
 	return "[" + strings.Join(parts, ", ") + "]"
 }
 
-// Check validates a parsed voxspace.json (voxspace.check), naming the
+// Check validates a parsed voxspace.json, naming the
 // field to fix.
 func Check(v any) (*pyjson.Object, error) {
 	doc, ok := v.(*pyjson.Object)
@@ -413,8 +411,8 @@ func Check(v any) (*pyjson.Object, error) {
 
 func strOf(v any) string { s, _ := v.(string); return s }
 
-// docVersion is the file's version when the kit reads it (Python's
-// `version in READS`, where 9.0 and True count as numbers).
+// docVersion is the file's version when it is one we read (9.0 and true
+// count as numbers).
 func docVersion(doc *pyjson.Object) (int, bool) {
 	v := get(doc, "version")
 	if b, ok := v.(bool); ok {
@@ -544,7 +542,7 @@ func checkPlaced(kind string, item *pyjson.Object, w string, version int) error 
 	return nil
 }
 
-// voxPathOK is the kit's check of a .vox path: relative, inside the
+// voxPathOK checks a .vox path: relative, inside the
 // folder, with forward slashes, ending in .vox (PurePosixPath).
 func voxPathOK(f string) bool {
 	if strings.HasPrefix(f, "/") || strings.Contains(f, `\`) {
@@ -563,7 +561,7 @@ func voxPathOK(f string) bool {
 	return i > 0 && i < len(name)-1 && name[i:] == ".vox"
 }
 
-// fileOK is the kit's _VOX_FILE / _FILE pattern: a relative path of plain
+// fileOK is a relative path of plain
 // characters with no ".." part, ending in one of exts.
 func fileOK(f string, exts ...string) bool {
 	if !reFileChars.MatchString(f) || strings.HasPrefix(f, "/") {
@@ -580,7 +578,7 @@ func fileOK(f string, exts ...string) bool {
 	return false
 }
 
-// checkGridEntry is voxspace._check_grid_entry: a layer, prop or set
+// checkGridEntry checks a layer, prop or set
 // model's name, .vox file, cube size, bounds, materials and collide.
 func checkGridEntry(v any, w string, seen map[string]bool, version int, folder string) error {
 	entry, ok := v.(*pyjson.Object)
@@ -652,7 +650,7 @@ func checkGridEntry(v any, w string, seen map[string]bool, version int, folder s
 	return nil
 }
 
-// checkLogic is voxspace._check_logic: panes, props, zones,
+// checkLogic checks panes, props, zones,
 // interactables, npcs, sets and logic{}.
 func checkLogic(doc *pyjson.Object, version int, layerNames map[string]bool) error {
 	for _, k := range []string{"props", "zones", "interactables", "logic"} {
@@ -884,7 +882,7 @@ func checkColours(v any, where string) error {
 	return nil
 }
 
-// checkCanvases is voxspace._check_canvases (version 9).
+// checkCanvases checks canvases[] (version 9).
 func checkCanvases(doc *pyjson.Object, version int) error {
 	canvases := getOr(doc, "canvases", []any{})
 	if pyjson.Truthy(canvases) && version < 9 {
@@ -982,7 +980,7 @@ func checkCanvases(doc *pyjson.Object, version int) error {
 	return nil
 }
 
-// checkNPCs is voxspace._check_npcs (version 6).
+// checkNPCs checks npcs[] (version 6).
 func checkNPCs(doc *pyjson.Object, version int) error {
 	for _, k := range []string{"npcs", "nav"} {
 		if doc.Has(k) && version < 6 {
@@ -1096,7 +1094,7 @@ func checkNPCs(doc *pyjson.Object, version int) error {
 	return nil
 }
 
-// checkNav is navgen.check: problems with a hand-made graph.
+// checkNav lists the problems with a hand-made graph.
 func checkNav(v any, where string) []string {
 	g, ok := v.(*pyjson.Object)
 	if !ok || g.Len() != 2 || !g.Has("points") || !g.Has("links") {
@@ -1137,7 +1135,7 @@ func checkNav(v any, where string) []string {
 	return nil
 }
 
-// checkSets is voxspace._check_sets (version 7).
+// checkSets checks sets[] (version 7).
 func checkSets(doc *pyjson.Object, version int) error {
 	if doc.Has("sets") && version < 7 {
 		return errf("sets needs %s version 7", Source)
@@ -1261,7 +1259,7 @@ func checkSets(doc *pyjson.Object, version int) error {
 	return nil
 }
 
-// intLike is Python's isinstance(v, int), bools included.
+// intLike is a whole number, bools included.
 func intLike(v any) (int, bool) {
 	switch x := v.(type) {
 	case pyjson.Int:
@@ -1272,7 +1270,7 @@ func intLike(v any) (int, bool) {
 	return 0, false
 }
 
-// Portal styles (portalstyle.py): the kit's check, with its messages.
+// Portal styles: the build's check, with its messages.
 var (
 	styleEnums = map[string][]string{
 		"frame":      {"none", "arch", "ring", "door", "gate"},
@@ -1353,7 +1351,7 @@ func checkPortalStyle(v any) []string {
 	return out
 }
 
-// inside is portalstyle.inside: a relative path that stays in the folder.
+// inside: a relative path that stays in the folder.
 func inside(p string) bool {
 	if p == "" || len(p) > 256 || strings.HasPrefix(p, "/") || strings.Contains(p, `\`) || strings.Contains(p, "://") {
 		return false

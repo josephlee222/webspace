@@ -45,6 +45,8 @@ WORKDIR /src
 COPY tools/build.py tools/build.py
 COPY tools/pack tools/pack
 COPY tools/gltfgen tools/gltfgen
+# The kit's block letters are the piece library's.
+COPY server/internal/pieces/library/font.json server/internal/pieces/library/font.json
 # numpy for the voxel kit (wheels exist for amd64 and arm64).
 RUN pip install --no-cache-dir -r tools/gltfgen/requirements.txt
 

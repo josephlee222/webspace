@@ -1,21 +1,18 @@
 """Voxel kit (voxel plan, VX-2): brushes, patterns, the greedy mesher, .vox
-files and the GLB they end up in. Run: python tools/build.py test py"""
+files. Run: python tools/build.py test py"""
 
 from __future__ import annotations
 
-import hashlib
-import json
 import struct
 import unittest
 from collections import Counter
 
 import numpy as np
 
-from spacegen import SpaceScene
 from vox_import import VoxError, VoxModel, read_vox, stamp, write_vox
 from voxel import AIR, Palette, VoxelGrid, bricks, noise, planks, slabs, srgb_to_linear, stripes
 from voxfont import text_rows, text_width
-from voxmesh import AO_LEVELS, chunk_triangles, mesh_grid, triangles
+from voxmesh import AO_LEVELS, mesh_grid, triangles
 
 
 def palette() -> Palette:
@@ -252,30 +249,13 @@ class MesherTest(unittest.TestCase):
         g.box((0, 0, 0), (1, 1, 1), "stone")
         self.assertEqual(triangles(mesh_grid(g)), 10, "no faces under the ground layer")
 
-    def test_water_shows_its_bed_but_not_itself(self):
-        g = grid()
-        g.box((0, 0, 0), (2, 0.25, 2), "stone")
-        g.box((0, 0.25, 0), (2, 0.75, 2), "water")
-        chunks = mesh_grid(g)
-        water = chunks[(0, 0)]["water"]
-        self.assertEqual(water.triangles, 10, "one box of water: 5 quads, none inside")
-        ups = [n for n in chunks[(0, 0)]["voxel"].nrm if n == (0.0, 1.0, 0.0)]
-        self.assertTrue(ups, "the stone under the water is drawn")
-        self.assertIn("glow", mesh_grid(_lamp())[(0, 0)])
-
     def test_chunks_split_long_floors(self):
         g = VoxelGrid((-24, 0, -4), (24, 1, 4), 0.5, palette())
         g.box((-24, 0, -4), (24, 0.5, 4), "stone")
-        per = chunk_triangles(mesh_grid(g, chunk=16.0))
-        self.assertEqual(sorted(per), [(0, 0), (1, 0), (2, 0)])
+        per = sorted(mesh_grid(g, chunk=16.0))
+        self.assertEqual(per, [(0, 0), (1, 0), (2, 0)])
         tops = [len([1 for n in mesh_grid(g)[c]["voxel"].nrm if n == (0.0, 1.0, 0.0)]) for c in per]
         self.assertEqual(tops, [4, 4, 4], "one top quad per chunk")
-
-
-def _lamp() -> VoxelGrid:
-    g = grid()
-    g.box((1, 1, 1), (1.25, 1.25, 1.25), "lamp")
-    return g
 
 
 class VoxFileTest(unittest.TestCase):
@@ -326,53 +306,6 @@ class VoxFileTest(unittest.TestCase):
         with self.assertRaises(VoxError):
             read_vox(bytes(no_palette))
 
-
-class SceneTest(unittest.TestCase):
-    def _scene(self) -> SpaceScene:
-        s = SpaceScene("vox test", {})
-        g = grid()
-        g.box((0, 0, 0), (4, 0.25, 4), slabs([1, 2], size=4))
-        g.cylinder((2, 0.25, 2), 0.75, 1.5, "stone")
-        g.ellipsoid((2, 2.5, 2), (1, 0.75, 1), "grass", holes=0.3, seed=1)
-        g.box((0.5, 0.25, 0.5), (1, 0.5, 1), "water")
-        s.add_voxels("near", g, visible_until=40)
-        s.add_voxels("far", g.downsampled(), visible_from=40)
-        s.view("overview", (6, 4, 6), (2, 1, 2), fov=50)
-        return s
-
-    def test_glb_carries_colours_lod_and_grain(self):
-        glb = self._scene().to_glb("test")
-        js_len = struct.unpack_from("<I", glb, 12)[0]
-        doc = json.loads(glb[20:20 + js_len])
-        names = {n["name"]: n for n in doc["nodes"]}
-        self.assertEqual(names["near"]["extras"], {"ws:visible_until": 40})
-        self.assertEqual(names["far"]["extras"], {"ws:visible_from": 40})
-        prim = doc["meshes"][0]["primitives"][0]
-        self.assertIn("COLOR_0", prim["attributes"])
-        self.assertEqual(doc["samplers"][-1]["magFilter"], 9728, "nearest grain")
-        kinds = {m["name"]: m for m in doc["materials"]}
-        self.assertEqual(kinds["voxel_water"]["alphaMode"], "BLEND")
-        self.assertIn("emissiveFactor", kinds["voxel_glow"])
-        # A voxel-only scene has no plain meshes: no empty "Visual" group,
-        # because glTF forbids empty children arrays (EMPTY_ENTITY).
-        self.assertNotIn("Visual", names)
-        self.assertFalse([n["name"] for n in doc["nodes"] if n.get("children") == []])
-
-    def test_a_spawn_needs_a_name_no_other_node_has(self):
-        s = self._scene()
-        s.spawn("near", "Near", (0, 0.25, 0))  # the same name as the voxel mesh
-        with self.assertRaisesRegex(ValueError, "'near' is used 2 times"):
-            s.to_glb("test")
-
-    def test_same_bytes_every_time_and_everywhere(self):
-        a, b = self._scene().to_glb("test"), self._scene().to_glb("test")
-        self.assertEqual(a, b)
-        # Pinned: CI runs this on Linux and Windows. If a deliberate kit
-        # change moves it, update the hash (and regenerate the samples).
-        self.assertEqual(hashlib.sha256(a).hexdigest(), GOLDEN_SHA256)
-
-
-GOLDEN_SHA256 = "4321a1ae23f869290b73f665e7d2b12f8a22e64a31d8bc065109de689e7c2af7"
 
 if __name__ == "__main__":
     unittest.main()

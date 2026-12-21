@@ -99,7 +99,7 @@ COLOURS = {
     "build_floor": ("#bba9d8", "#ae9bce"), "plinth": "#6b6f80", "night": ("#262a36", "#2c303d"),
     "night_wall": "#1f2330",
 }
-# The neon wall, top to bottom (0.4.0 M20-A, tools/gltfgen/neon.py).
+# The neon wall, top to bottom (0.4.0 M20-A, wsd's voxbuild/neon.go).
 NEON = {
     "neon_pink": ("#ff2bd6", {"strength": 2.5, "spill": {"radius": 3, "strength": 1.2}, "anim": "pulse"}),
     "neon_cyan": ("#19f0ff", {"strength": 2.0, "spill": 3, "anim": {"kind": "blink", "speed": 1.2}}),
@@ -107,8 +107,6 @@ NEON = {
     "neon_amber": ("#ffb020", {"strength": 1.6, "spill": 2, "anim": "flicker"}),
     "neon_holo": ("#3a7bff", {"strength": 1.5, "holo": True}),
 }
-
-MATERIALS: dict = {}  # voxels only
 
 
 def _add_palette(p: Palette) -> dict:
@@ -127,7 +125,7 @@ def _add_palette(p: Palette) -> dict:
 
 class Debug(SpaceScene):
     def __init__(self) -> None:
-        super().__init__("debug", MATERIALS)
+        super().__init__("debug")
 
     def build(self) -> None:
         pal = Palette()

@@ -28,8 +28,8 @@ type Space struct {
 	AutoColliders int
 }
 
-// FolderName is the source folder's own name, as the kit names the scene
-// (Path(folder).resolve().name).
+// FolderName is the source folder's own name, which names
+// the scene.
 func FolderName(dir string) string {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
@@ -247,13 +247,12 @@ func (sp *Space) grid(entry *pyjson.Object, kind string) (*Grid, error) {
 	return g, err
 }
 
-// SceneGLB is scene.glb for a built space, named as the kit names it.
+// SceneGLB is scene.glb for a built space.
 func (sp *Space) SceneGLB() ([]byte, error) {
 	return sp.Scene.GLB(fmt.Sprintf("webspace voxspace %s", sp.Name))
 }
 
-// expand expands the source's pieces (internal/pieces, the kit's
-// voxspace.expand) and checks the result again, so a piece's entries meet
+// expand expands the source's pieces (internal/pieces) and checks the result again, so a piece's entries meet
 // every rule the source's own entries do.
 func expand(dir string, src *pyjson.Object) (*pyjson.Object, *pieces.Expansion, error) {
 	lib, err := pieces.Default()

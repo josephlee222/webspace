@@ -19,9 +19,10 @@ Godot 4.8 project for the 3D Webspace browser.
 
 Renderer setup: Forward+ on desktop, Mobile renderer on Android and iOS. Vulkan on Windows (D3D12 fallback), Android and Linux; Metal on iOS and macOS. Jolt physics.
 
-Check the project opens headless:
+Check the project opens headless (`assets` also copies the files the app gets from elsewhere in the repository, such as the bundled space and the creator's pieces, so run it once before opening a fresh clone in the editor):
 
 ```
+python tools/build.py assets
 godot --headless --path client --quit
 ```
 

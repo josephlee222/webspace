@@ -229,7 +229,7 @@ def _picture(kind: str, w: int, h: int) -> np.ndarray:
 
 class Gallery(SpaceScene):
     def __init__(self) -> None:
-        super().__init__("gallery", {})
+        super().__init__("gallery")
 
     def build(self) -> None:
         pal = Palette()

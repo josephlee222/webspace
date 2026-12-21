@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/josephlee222/webspace/docs/schemas/piece.schema.json",
-  "title": "Piece template (tools/gltfgen/piece_library/<kind>.json)",
+  "title": "Piece template (server/internal/pieces/library/<kind>.json)",
   "description": "One piece of the piece library: what the editor's inspector shows (params) and what the piece becomes in the voxel space source (build). Strings may hold ${name} parts, and objects may hold $ operators. See docs/pieces.md.",
   "type": "object",
   "required": [

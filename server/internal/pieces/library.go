@@ -1,13 +1,13 @@
 // Package pieces expands a voxel space source's pieces (0.4.0 M22-C,
 // docs/pieces.md): signs, doors, NPCs, a coin hunt and the rest of the piece
 // library, each a webspace-piece/1 template of what the editor's inspector
-// shows and what the piece becomes. It is a port of the voxel kit's
-// tools/gltfgen/pieces.py and writes the same bytes: the goldens in
-// tools/gltfgen/piece_library/goldens hold both to it.
+// shows and what the piece becomes.
 //
-// The library is the kit's piece_library, copied into library/ by
-// `python tools/build.py pieces` (a kit test keeps the copy current), so one
-// copy is the truth and wsd needs no Python.
+// The library is the folder library/, built into wsd: the templates, the
+// When/Then steps (steps.json), the block font (font.json) and the sounds.
+// tools/build.py copies its JSON files into the app for the editor.
+// testdata/expected holds what every template's example becomes and
+// testdata/logic a `wsd logic test` script for each.
 package pieces
 
 import (
@@ -28,6 +28,7 @@ import (
 const (
 	Format       = "webspace-piece/1"
 	StepsFormat  = "webspace-piece-steps/1"
+	FontFormat   = "webspace-block-font/1"
 	RulesFormat  = "webspace-rules/1"
 	PiecesRules  = "pieces.json" // in logic/, listed by rules.json's include
 	RulesFile    = "logic/rules.json"
@@ -37,6 +38,9 @@ const (
 	MaxSteps     = 6
 	ModelMaxSide = 128
 	defaultText  = 40
+
+	stepsFile = "steps.json"
+	fontFile  = "font.json"
 )
 
 var (
@@ -73,10 +77,12 @@ func errf(format string, a ...any) error { return &Error{fmt.Sprintf(format, a..
 //go:embed library
 var embedded embed.FS
 
-// Library is the piece templates, the When/Then steps and the sounds.
+// Library is the piece templates, the When/Then steps, the block font and
+// the sounds.
 type Library struct {
 	Templates map[string]*pyjson.Object
 	Steps     *pyjson.Object
+	Font      *Font
 	Sounds    []string
 	files     fs.FS
 }
@@ -122,10 +128,10 @@ func Default() (*Library, error) {
 	return defaultLib, defaultErr
 }
 
-// Load reads and checks a library: *.json templates, steps.json and
-// sounds/*.wav.
+// Load reads and checks a library: *.json templates, steps.json, font.json
+// and sounds/*.wav.
 func Load(fsys fs.FS) (*Library, error) {
-	raw, err := fs.ReadFile(fsys, "steps.json")
+	raw, err := fs.ReadFile(fsys, stepsFile)
 	if err != nil {
 		return nil, err
 	}
@@ -141,7 +147,15 @@ func Load(fsys fs.FS) (*Library, error) {
 	if steps == nil {
 		return nil, errf("steps.json: format must be %s with a steps object", pyjson.ReprString(StepsFormat))
 	}
-	lib := &Library{Templates: map[string]*pyjson.Object{}, Steps: steps, files: fsys}
+	raw, err = fs.ReadFile(fsys, fontFile)
+	if err != nil {
+		return nil, err
+	}
+	font, err := loadFont(raw)
+	if err != nil {
+		return nil, err
+	}
+	lib := &Library{Templates: map[string]*pyjson.Object{}, Steps: steps, Font: font, files: fsys}
 	if wavs, err := fs.Glob(fsys, "sounds/*.wav"); err == nil {
 		for _, w := range wavs {
 			lib.Sounds = append(lib.Sounds, strings.TrimSuffix(path.Base(w), ".wav"))
@@ -153,7 +167,7 @@ func Load(fsys fs.FS) (*Library, error) {
 		return nil, err
 	}
 	for _, n := range names {
-		if n == "steps.json" {
+		if n == stepsFile || n == fontFile {
 			continue
 		}
 		data, err := fs.ReadFile(fsys, n)
@@ -162,11 +176,11 @@ func Load(fsys fs.FS) (*Library, error) {
 		}
 		v, err := pyjson.Parse(data)
 		if err != nil {
-			return nil, fmt.Errorf("piece_library/%s: %v", n, err)
+			return nil, fmt.Errorf("library/%s: %v", n, err)
 		}
 		o, _ := v.(*pyjson.Object)
 		if o == nil {
-			return nil, errf("piece_library/%s: format must be %s", n, pyjson.ReprString(Format))
+			return nil, errf("library/%s: format must be %s", n, pyjson.ReprString(Format))
 		}
 		lib.Templates[strings.TrimSuffix(n, ".json")] = o
 	}
@@ -217,7 +231,7 @@ func unknownKey(o *pyjson.Object, known ...[]string) string {
 }
 
 func (l *Library) checkTemplate(t *pyjson.Object, kind string) error {
-	w := "piece_library/" + kind + ".json"
+	w := "library/" + kind + ".json"
 	if get(t, "format") != Format {
 		return errf("%s: format must be %s", w, pyjson.ReprString(Format))
 	}

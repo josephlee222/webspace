@@ -3,7 +3,7 @@ package voxbuild
 import (
 	"bytes"
 	"encoding/json"
-	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -13,91 +13,66 @@ import (
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
-// testdata is written by tools/gltfgen/parity_fixtures.py: small sources
-// with the kit's builds, its colour table and its check messages.
-
-func TestFixturesBuildLikeTheKit(t *testing.T) {
-	for _, name := range []string{"neon", "open", "logic", "pieces", "traffic", "districts"} {
-		t.Run(name, func(t *testing.T) {
-			dir := filepath.Join("testdata", name)
-			expected := filepath.Join(dir, "expected")
-			sp, err := Build(dir)
-			if err != nil {
-				t.Fatal(err)
-			}
-			out := filepath.Join(t.TempDir(), name)
-			if _, err := sp.CopySource(out, false); err != nil {
-				t.Fatal(err)
-			}
-			res, err := sp.Write(out, false)
-			if err != nil {
-				t.Fatal(err)
-			}
-			wrote := map[string]bool{}
-			for _, rel := range res.Wrote {
-				wrote[rel] = true
-				compareOutput(t, expected, out, rel)
-			}
-			_ = filepath.WalkDir(expected, func(p string, d fs.DirEntry, err error) error {
-				if err == nil && !d.IsDir() && !strings.Contains(d.Name(), ".wsd.") {
-					rel, _ := filepath.Rel(expected, p)
-					if !wrote[filepath.ToSlash(rel)] {
-						t.Errorf("the kit wrote %s; wsd did not", filepath.ToSlash(rel))
-					}
-				}
-				return nil
-			})
-		})
-	}
-}
-
-type kitFixture struct {
-	SRGB     []string
-	Messages []struct {
-		What    string
-		Doc     json.RawMessage
-		Message string
-	}
-}
-
-func loadKit(t *testing.T) kitFixture {
-	t.Helper()
-	data, err := os.ReadFile("testdata/kit.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var k kitFixture
-	if err := json.Unmarshal(data, &k); err != nil {
-		t.Fatal(err)
-	}
-	return k
-}
-
-func TestColoursLikeTheKit(t *testing.T) {
-	k := loadKit(t)
-	if len(k.SRGB) != 256 {
-		t.Fatalf("%d colours", len(k.SRGB))
-	}
-	for c, hex := range k.SRGB {
-		want, _ := strconv.ParseFloat(hex, 64)
-		if srgbTable[c] != want {
-			t.Errorf("srgb_to_linear(%d) = %v, kit %v", c, srgbTable[c], want)
+// srgbTable is spelled out because math.Pow's last bit differs between
+// machines; it must still be the sRGB curve.
+func TestColourTableIsTheSRGBCurve(t *testing.T) {
+	for c, got := range srgbTable {
+		x := float64(c) / 255
+		want := x / 12.92
+		if x > 0.04045 {
+			want = math.Pow((x+0.055)/1.055, 2.4)
+		}
+		if math.Abs(got-want) > 1e-15 {
+			t.Errorf("srgbTable[%d] = %v, want %v", c, got, want)
 		}
 	}
 }
 
-func TestCheckMessagesLikeTheKit(t *testing.T) {
-	k := loadKit(t)
-	for _, c := range k.Messages {
+// messageCase is a broken source and what Check says about it
+// (testdata/messages.json). -update rewrites the messages; add a case with
+// an empty message and run it once.
+type messageCase struct {
+	What    string          `json:"what"`
+	Doc     json.RawMessage `json:"doc"`
+	Message string          `json:"message"`
+}
+
+func TestCheckMessages(t *testing.T) {
+	const path = "testdata/messages.json"
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []messageCase
+	if err := json.Unmarshal(data, &cases); err != nil {
+		t.Fatal(err)
+	}
+	var lines []string
+	for _, c := range cases {
 		doc, err := pyjson.Parse(c.Doc)
 		if err != nil {
 			t.Fatalf("%s: %v", c.What, err)
 		}
 		_, err = Check(doc)
 		if err == nil {
-			t.Errorf("%s: Check took it (kit: %s)", c.What, c.Message)
-		} else if err.Error() != c.Message {
-			t.Errorf("%s:\n got  %s\n kit  %s", c.What, err, c.Message)
+			t.Errorf("%s: Check took it (want: %s)", c.What, c.Message)
+			continue
+		}
+		if !*update && err.Error() != c.Message {
+			t.Errorf("%s:\n got  %s\n want %s", c.What, err, c.Message)
+		}
+		c.Message = err.Error()
+		var line bytes.Buffer
+		enc := json.NewEncoder(&line)
+		enc.SetEscapeHTML(false)
+		if err := enc.Encode(c); err != nil {
+			t.Fatal(err)
+		}
+		lines = append(lines, strings.TrimSpace(line.String()))
+	}
+	if *update && !t.Failed() {
+		if err := os.WriteFile(path, []byte("[\n"+strings.Join(lines, ",\n")+"\n]\n"), 0o644); err != nil {
+			t.Fatal(err)
 		}
 	}
 }
@@ -235,7 +210,7 @@ func TestAutoBoxesCoverEveryCellOnce(t *testing.T) {
 	}
 }
 
-func TestWriteKeepsToTheBudgets(t *testing.T) {
+func TestWriteRefuses(t *testing.T) {
 	light := func(name string, shadow bool) *pyjson.Object {
 		return pyjson.NewObject("name", name, "type", "spot", "position", floats(12.5, 1, 22), "range", pyjson.Float(8),
 			"shadow", shadow)
@@ -244,6 +219,9 @@ func TestWriteKeepsToTheBudgets(t *testing.T) {
 		name, want string
 		edit       func(doc *pyjson.Object)
 	}{
+		{"a spawn named like a layer", "the name 'world' is used 2 times", func(doc *pyjson.Object) {
+			doc.Set("spawns", []any{pyjson.NewObject("name", "world", "position", floats(12, 1, 22))})
+		}},
 		{"triangles", "open: 92 triangles, outside the 1-50 budget", func(doc *pyjson.Object) {
 			doc.Set("budget", pyjson.NewObject("triangles", pyjson.Float(50.9)))
 		}},
@@ -288,28 +266,27 @@ func TestThumbnailsFollowTheBlueprints(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "blueprints", "hut.vox"), hut, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := Thumbnails(dir); err != nil || strings.Join(got, ",") != "blueprints/thumbs/hut.png" {
+	if got, err := Thumbnails(dir, false); err != nil || strings.Join(got, ",") != "blueprints/thumbs/hut.png" {
 		t.Fatalf("first run = %v, %v", got, err)
 	}
-	if got, _ := Thumbnails(dir); len(got) != 0 {
+	if got, _ := Thumbnails(dir, false); len(got) != 0 {
 		t.Errorf("an up-to-date picture was written again: %v", got)
 	}
-	kit, _ := os.ReadFile(filepath.Join("testdata", "logic", "expected", "blueprints", "thumbs", "hut.png"))
-	_ = os.WriteFile(filepath.Join(dir, "blueprints", "thumbs", "hut.png"), kit, 0o644)
-	if got, _ := Thumbnails(dir); len(got) != 0 {
-		t.Errorf("the kit's picture (same pixels, other bytes) was written again: %v", got)
+	other, _ := os.ReadFile(filepath.Join("testdata", "logic", "expected", "blueprints", "thumbs", "hut.png"))
+	_ = os.WriteFile(filepath.Join(dir, "blueprints", "thumbs", "hut.png"), other, 0o644)
+	if got, _ := Thumbnails(dir, false); len(got) != 0 {
+		t.Errorf("a picture with the same pixels in other bytes was written again: %v", got)
 	}
 	_ = os.Remove(filepath.Join(dir, "blueprints", "hut.vox"))
-	if got, _ := Thumbnails(dir); strings.Join(got, ",") != "blueprints/thumbs/hut.png" {
+	if got, _ := Thumbnails(dir, false); strings.Join(got, ",") != "blueprints/thumbs/hut.png" {
 		t.Errorf("a gone blueprint's picture stayed: %v", got)
 	}
-	if got, err := Thumbnails(t.TempDir()); err != nil || len(got) != 0 {
+	if got, err := Thumbnails(t.TempDir(), false); err != nil || len(got) != 0 {
 		t.Errorf("no blueprints folder = %v, %v", got, err)
 	}
 }
 
-func TestEmptyNavIsTheKitsText(t *testing.T) {
-	// navgen.dumps({"points": [], "links": []})
+func TestAnEmptyNavFile(t *testing.T) {
 	want := "{\n  \"points\": [\n    \n  ],\n  \"links\": [\n    \n  ]\n}\n"
 	if got := string((&NavGraph{}).Text()); got != want {
 		t.Errorf("got %q", got)

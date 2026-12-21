@@ -8,10 +8,14 @@ import (
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
-// Lights (tools/gltfgen/lights.py): authored point and spot lights and
-// the lights made from glowing voxels, written as KHR_lights_punctual.
+// Lights: authored point and spot lights and the lights made from glowing
+// voxels, written as KHR_lights_punctual. Energy is Godot's light energy (1 a
+// bright lamp), range metres; flicker (0 to 1) wobbles a light like a flame,
+// pulse (seconds) breathes it, night_only lights it after dusk, shadow asks
+// for shadows (spots only, High tier only).
 
-// Light limits and defaults (lights.py).
+// Light limits. The Mobile renderer lights a mesh with at most 8 point and 8
+// spot lights, so a build where more reach one chunk is refused.
 const (
 	MaxLightsPerChunk = 8
 	MaxShadowed       = 2
@@ -37,7 +41,7 @@ func lightDefaults() *pyjson.Object {
 		"yaw", pyjson.Float(0), "pitch", pyjson.Float(-90), "angle", pyjson.Float(35))
 }
 
-// Light is a checked light: every field set (lights.check).
+// Light is a checked light: every field set.
 type Light struct {
 	Name, Type        string
 	Position          []any
@@ -50,7 +54,7 @@ type Light struct {
 
 func radians(deg float64) float64 { return float64(deg * degToRad) }
 
-// checkLight is lights.check.
+// checkLight checks one light entry and fills in the defaults.
 func checkLight(light *pyjson.Object, where string) (*Light, error) {
 	out := lightDefaults()
 	for _, k := range light.Keys() {
@@ -71,7 +75,7 @@ func checkLight(light *pyjson.Object, where string) (*Light, error) {
 	okPos := isList && len(pos) == 3
 	for _, v := range pos {
 		if _, isNum := pyjson.Number(v); !isNum {
-			if _, isBool := v.(bool); !isBool { // Python counts bools as ints here
+			if _, isBool := v.(bool); !isBool {
 				okPos = false
 			}
 		}
@@ -114,7 +118,7 @@ func num(v any) float64 {
 	return f
 }
 
-// glowLights is lights.glow_lights: one point light per cluster of glow
+// glowLights is one point light per cluster of glow
 // cubes whose colour gives light, merged within glowMergeM metres.
 func glowLights(g *Grid, layer string) ([]*Light, error) {
 	idx := make([]int, 0, len(g.Pal.Light))
@@ -177,7 +181,7 @@ func glowCell(p [3]float64) [3]int {
 		int(math.Floor(p[2] / glowMergeM))}
 }
 
-// glowClusters is lights._clusters: each cube joins the first cluster (in
+// glowClusters is each cube joins the first cluster (in
 // the order they were made) whose centre is within glowMergeM, else
 // starts one; clusters are found through a grid of glowMergeM cells.
 func glowClusters(centres [][3]float64) []*glowCluster {
@@ -230,14 +234,14 @@ func glowClusters(centres [][3]float64) []*glowCluster {
 	return clusters
 }
 
-// yawQuat is gltfgen.yaw_quat.
+// yawQuat is a turn of yaw degrees about +Y.
 func yawQuat(yaw float64) []any {
 	h := radians(yaw) / 2
 	return []any{pyjson.Float(0), pyjson.Float(pyjson.RF(math.Sin(h))), pyjson.Float(0),
 		pyjson.Float(pyjson.RF(math.Cos(h)))}
 }
 
-// yawPitchQuat is lights.yaw_pitch_quat: turns -Z by pitch about X, then
+// yawPitchQuat turns -Z by pitch about X, then
 // yaw about Y (degrees).
 func yawPitchQuat(yaw, pitch float64) []any {
 	hy, hp := radians(yaw)/2, radians(pitch)/2
@@ -265,7 +269,7 @@ func rList(v []any) []any {
 	return out
 }
 
-// lightsToGLTF is lights.to_gltf: KHR_lights_punctual entries and nodes.
+// lightsToGLTF is KHR_lights_punctual entries and nodes.
 func lightsToGLTF(lights []*Light) (defs, nodes []any) {
 	for _, lt := range lights {
 		rgb := make([]any, 3)
@@ -306,7 +310,7 @@ func lightsToGLTF(lights []*Light) (defs, nodes []any) {
 	return defs, nodes
 }
 
-// reaches is lights.reaches: the light's range touches the box.
+// reaches: the light's range touches the box.
 func (lt *Light) reaches(lo, hi [3]float64) bool {
 	d2 := 0.0
 	r := num(lt.Range)

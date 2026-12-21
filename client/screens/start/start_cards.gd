@@ -31,33 +31,19 @@ static func bookmark(b: Dictionary, model: StartModel, open_menu: Callable) -> C
 	return chip
 
 
-## A recent card from a StartModel.card() row, its picture `picture_dp` tall.
-static func recent(e: Dictionary, model: StartModel, open_menu: Callable, picture_dp: float) -> Card:
-	var card := B.data(Card.new()) as Card  # title, address, when: data
+## A recent card from a StartModel.card() row, its picture `picture_dp` tall:
+## the host may be cut with "…", the time keeps its own place (review M5).
+static func recent(e: Dictionary, model: StartModel, open_menu: Callable, picture_dp: float) -> PictureCard:
+	var card := PictureCard.make(e.title, e.subtitle, e.when, e.tint)
 	card.tooltip_text = e.address
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# The picture on top of the card, in the space's colour until it
-	# decodes (on a worker thread), with a pulsing placeholder meanwhile.
-	var picture := B.named(Thumbnail.make(e.tint), "Picture") as Thumbnail
-	picture.top_only = true
-	picture.initial = e.title  # a cover until (or unless) a picture arrives
-	picture.custom_minimum_size.y = Ui.dp(picture_dp)
-	picture.loading = e.thumbnail != ""
-	model.load_thumbnail(e.thumbnail, picture.loaded)  # a method: dropped once the card is freed
-	var title := Text.line(e.title)
-	# The host may be cut with "…"; the time keeps its own place (review M5).
-	var when := B.named(Text.caption(e.when), "When")
-	var host := B.expand(Text.line(e.subtitle, &"caption"))
-	var text := B.pad(&"md", B.vbox(&"xxs", [title, B.hbox(&"", [host, when])]))
-	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := B.vbox(&"none", [picture, text])
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(box)
+	card.picture_dp = picture_dp
+	card.meta_label.name = "When"
+	# The space's colour until the picture decodes (on a worker thread).
+	card.picture.loading = e.thumbnail != ""
+	model.load_thumbnail(e.thumbnail, card.picture.loaded)  # a method: dropped once the card is freed
 	var target: String = e.address
-	card.pressed.connect(func() -> void:
-		Motion.hero_from(picture)  # the picture grows into the loading card
-		model.open(target))
+	card.pressed.connect(model.open.bind(target))
 	card.long_pressed.connect(func() -> void:
-		open_menu.call(card, {bookmark = false, address = target, title = title.text, host = e.subtitle,
-			picture = picture.texture, tint = e.tint}))
+		open_menu.call(card, {bookmark = false, address = target, title = e.title, host = e.subtitle,
+			picture = card.picture.texture, tint = e.tint}))
 	return card

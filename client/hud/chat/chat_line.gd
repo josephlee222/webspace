@@ -123,7 +123,7 @@ static func space(space_name: String, text: String, over_world: bool, max_chars 
 ## A person's name colour; `light` for dark backgrounds and the outlined
 ## text over the world.
 static func name_color(key: String, light: bool) -> Color:
-	var c := PersonChip.color_for(key)
+	var c := Avatar.color_for(key)
 	return c.lightened(0.35) if light else c.darkened(0.1)
 
 

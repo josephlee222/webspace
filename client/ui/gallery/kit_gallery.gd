@@ -244,6 +244,15 @@ func _cards() -> void:
 	var none := Thumbnail.make()
 	none.custom_minimum_size = Vector2(Ui.dp(150), Ui.dp(96))
 	f.add_child(none)
+	# PictureCards (0.4.0 M26.26): a picture, and the initial cover.
+	var plaza := PictureCard.make("Plaza", "webspace.cat2.link", "2 h ago", Color("3a6ea5"))
+	plaza.picture.texture = _sample_picture()
+	var city := PictureCard.make("Neon City", "", "22 here", Color("8a5cc7"))
+	city.meta_tone = &"good"
+	for c: PictureCard in [plaza, city]:
+		c.hero = false
+		c.custom_minimum_size.x = Ui.dp(160)
+		f.add_child(c)
 
 
 ## A small gradient, standing in for a space's picture.
@@ -296,6 +305,15 @@ func _feedback() -> void:
 
 func _people() -> void:
 	var s := _section("People and badges")
+	# Avatars (0.4.0 M26.24): the initial at 24, 32, 56 and 80 dp, a portrait.
+	var faces := _flow(s)
+	for dp: float in [24.0, 32.0, 56.0, 80.0]:
+		faces.add_child(Avatar.of("Bo", "k2", dp))
+	faces.add_child(Avatar.of("Ada", "k1", 56.0, _sample_picture()))
+	var head := PersonHeader.new()
+	head.show_person("Mabel", "k4")
+	head.add_chip(StatusChip.make("Owner", &"", &"warn"))
+	s.add_child(head)
 	for p: Array in [["Ada", "k1", false, true], ["Bo", "k2", true, false], ["", "k3", false, false]]:
 		var chip := PersonChip.make(p[0], p[1])
 		chip.muted = p[2]
@@ -401,6 +419,12 @@ func _tiles() -> void:
 	grid.add_add_tile("Import", "A .vrm or .glb file")
 	grid.selected_id = &"robot"
 	s.add_child(grid)
+	var cards := TileGrid.new()
+	cards.add_tile(Tile.card(&"lawn", "Empty lawn", "32 m of grass", _sample_picture()))
+	cards.add_tile(Tile.card(&"garden", "Garden", "A pond, a stage and a tree", _sample_picture()))
+	cards.selected_id = &"garden"
+	s.add_child(cards)
+	s.add_child(SectionHeader.make("Spaces on cat2.link", "12 spaces · 22 people here", "See all", func() -> void: pass))
 	var list := ListView.new()
 	list.custom_minimum_size.y = Ui.dp(240)
 	list.key = &"id"

@@ -87,7 +87,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	# Android Back and Esc close the topmost open sheet first (plan M6.12).
 	UiStack.track(self, UiStack.Layer.SHEET)
-	header = SheetHeader.make("")
+	header = _make_header()
 	header.closed.connect(close)
 	title_label = header.title_label
 	close_button = header.close_button
@@ -99,6 +99,12 @@ func _init() -> void:
 	edge_inset = EdgeInset.wrap(B.vbox(&"", [header, content, footer]))
 	edge_inset.changed.connect(_place)
 	add_child(edge_inset)
+
+
+## The header row a sheet starts with: a SheetHeader, or a PersonHeader
+## for a sheet about someone (override to choose).
+func _make_header() -> SheetHeader:
+	return SheetHeader.make("")
 
 
 ## A scrolling column for the sheet's rows, under `pinned` rows that stay

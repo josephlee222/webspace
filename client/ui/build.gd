@@ -148,13 +148,15 @@ static func look_of(b: Button, look: StringName, tone := &"neutral") -> Button:
 
 
 ## A group of rows under a small caption title ("Appearance", "Today"):
-## settings groups, the site panel's parts (v0.2 M7-A). The title is
-## translated; pass "" for none.
+## settings groups, the site panel's parts (v0.2 M7-A). The title is a
+## SectionHeader (0.4.0 M26.27) in the caption role, so a group can take a
+## count line or an action (`box.get_child(0)`); it is translated; pass ""
+## for none.
 static func section(title: String, children: Array = []) -> VBoxContainer:
 	var box := vbox(&"xs")
 	if title != "":
-		var head := Text.caption(title)
-		head.name = "SectionTitle"
+		var head := SectionHeader.make(title, "", "", Callable(), &"caption")
+		head.title_label.name = "SectionTitle"
 		box.add_child(head)
 	return add(box, children)
 

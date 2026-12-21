@@ -1,7 +1,8 @@
 class_name PersonCard
 extends Sheet
-## One person in the room (v0.3 M15.9-M15.11, mockup "Person card"): their
-## initial, name, tag and role, then Mute, Block and Report; a moderator
+## One person in the room (v0.3 M15.9-M15.11, mockup "Person card"): a
+## PersonHeader with their built-in avatar's portrait (else their
+## initial), name, key tag and role, then Mute, Block and Report; a moderator
 ## also gets Kick and Mute in this space for people they outrank. A tap on
 ## a people row or on a name in the chat history opens it
 ## (ChatModel.person_requested). Mute and Block stay on this device;
@@ -19,15 +20,13 @@ const REASONS := [
 	[&"cheating", "Cheating"],
 	[&"other", "Something else"],
 ]
-const PORTRAIT_DP := 56.0
 ## Server limit on a report's note (moderation.MaxNoteRunes).
 const NOTE_CHARS := 500
 
 var model: ChatModel
 ## The person shown (their room id), 0 when closed.
 var person_id := 0
-var portrait_box: Control
-var tag_label: Label
+var tag_chip: StatusChip
 var role_chip: StatusChip
 var you_label: Label
 var actions: HFlowContainer
@@ -54,13 +53,11 @@ func _init(chat: ChatModel, people_list: Sheet = null) -> void:
 	name = "PersonCard"
 	model = chat
 	people = people_list
-	B.data(title_label)  # a person's name
-	portrait_box = B.named(B.center(), "Portrait")
-	tag_label = B.data(Text.caption("")) as Label
-	role_chip = StatusChip.make("", &"", &"accent")
+	var head := header as PersonHeader
+	tag_chip = B.named(head.add_chip(StatusChip.make("", &"key-round")), "Tag") as StatusChip
+	B.data(tag_chip)  # a key's short tag
+	role_chip = B.named(head.add_chip(StatusChip.make("", &"", &"accent")), "Role") as StatusChip
 	you_label = B.named(Text.caption("This is you."), "You") as Label
-	var about := B.vbox(&"xxs", [tag_label, B.align(role_chip, &"start"), you_label])
-	about.alignment = BoxContainer.ALIGNMENT_CENTER
 	mute_button = B.named(B.button("Mute", &"tonal", _toggle_mute), "Mute")
 	block_button = B.named(B.button("Block", &"tonal", _toggle_block), "Block")
 	report_button = B.named(B.button("Report", &"tonal", open_report, &"danger"), "Report")
@@ -72,7 +69,7 @@ func _init(chat: ChatModel, people_list: Sheet = null) -> void:
 	footnote = Text.wrapped(
 		"Mute and Block stay on this device for this server. Report sends the room's last 20 chat lines to the space's host.",
 		&"small")
-	_body = B.vbox(&"", [B.hbox(&"", [portrait_box, B.expand(about)]), actions, mod_box, footnote])
+	_body = B.vbox(&"", [you_label, actions, mod_box, footnote])
 	var scroll := B.named(B.scroll(_body), "Scroll")
 	content.add_child(scroll)
 	ScrollFade.attach(scroll)  # more below the sheet's edge on phones held sideways
@@ -82,6 +79,18 @@ func _init(chat: ChatModel, people_list: Sheet = null) -> void:
 	model.people_changed.connect(_on_people_changed)
 	closed.connect(func() -> void: person_id = 0)
 	header.back.connect(back_to_people)
+
+
+func _make_header() -> SheetHeader:
+	return PersonHeader.new()
+
+
+## A built-in avatar's portrait ("builtin:ada"), or null: a shared custom
+## avatar has none here, so the card shows the initial.
+static func portrait_of(avatar_url: String) -> Texture2D:
+	if not avatar_url.begins_with("builtin:"):
+		return null
+	return AvatarCatalog.portrait(StringName(avatar_url.trim_prefix("builtin:")))
 
 
 ## Back to the People list it was opened from.
@@ -109,11 +118,11 @@ func render() -> void:
 	if p.is_empty():
 		return
 	var key := str(p.get("key", ""))
-	title = str(p.get("shown", p.get("name", "")))
-	for c in portrait_box.get_children():
-		c.queue_free()
-	portrait_box.add_child(PersonChip.initial(str(p.get("name", "")), key, PORTRAIT_DP))
-	tag_label.text = str(p.get("tag", ""))
+	(header as PersonHeader).show_person(str(p.get("shown", p.get("name", ""))), key,
+		portrait_of(str(p.get("avatar_url", ""))))
+	(header as PersonHeader).avatar.set_person(str(p.get("name", "")), key)  # the initial of the name, not its tag
+	tag_chip.text = str(p.get("tag", ""))
+	tag_chip.visible = tag_chip.text != ""
 	var role := str(p.get("role", ""))
 	role_chip.visible = role != ""
 	role_chip.text = ChatLine.role_text(role)

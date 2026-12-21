@@ -1,38 +1,55 @@
 class_name Tile
 extends Button
-## One choice in a TileGrid (v0.2 M7-A): a round picture (or a coloured
-## initial while there is none), a name and an optional small tag such as
-## "Default" or "Imported". The chosen tile gets an accent ring. Keys and
-## gamepads move between tiles and press them like any button.
+## One choice in a TileGrid (v0.2 M7-A), in one of two forms:
+##   ROUND  a round picture (an Avatar: its coloured initial while there is
+##          none), a name and an optional small tag ("Default",
+##          "Imported"): avatars, stamps.
+##   CARD   (0.4.0 M26.28) a picture across the top, a name and a line
+##          under it: New space's templates.
+## The chosen tile reads the same in both: an accent ring, a tick in the
+## corner, its name in the accent, and the button's pressed state (screen
+## readers say "selected"). Keys and gamepads move between tiles and press
+## them like any button.
 ##
 ##     var t := Tile.make(&"robot", "Robot", "Default")
-##     t.picture.texture = preview
+##     var c := Tile.card(&"garden", "Garden", "A pond, a stage and a tree", picture)
 
-## Picture diameter in dp.
+enum Form { ROUND, CARD }
+
+## Picture diameter in dp (ROUND), and height (CARD).
 const PICTURE_DP := 64.0
+const CARD_PICTURE_DP := 72.0
 ## Smallest tile width in dp (TileGrid fits as many columns as this allows).
 const MIN_WIDTH_DP := 112.0
-## Width of the chosen tile's ring in dp.
+const CARD_MIN_WIDTH_DP := 150.0
+## Width of the chosen tile's ring, and its tick's size, in dp.
 const RING_DP := 2.0
+const TICK_DP := 20.0
 
 ## What TileGrid.chosen reports.
 var id := &""
+var form := Form.ROUND
+## An Avatar in the ROUND form, a Thumbnail across the top in CARD.
 var picture: Thumbnail
-var initial_label: Label
 var name_label: Label
+## ROUND: the small tag under the name.
 var tag: StatusChip
+## CARD: the line under the name.
+var line_label: Label
 var box: VBoxContainer
-## Shows the accent ring (TileGrid sets it).
+var _mark: Control  # over the box: the ring and tick draw on top of the picture
+## Chosen (TileGrid sets it): ring, tick, accent name, pressed state.
 var selected := false:
 	set(v):
 		selected = v
-		queue_redraw()
+		set_pressed_no_signal(v)
+		_recolor()
 
 
-## `title` is data (an avatar's or space's name); `tag_text` ("" for none)
-## is translated.
+## A ROUND tile. `title` is data (an avatar's or stamp's name); `tag_text`
+## ("" for none) is translated.
 static func make(id_: StringName, title: String, tag_text := "", texture: Texture2D = null) -> Tile:
-	var t := Tile.new()
+	var t := Tile.new(Form.ROUND)
 	t.id = id_
 	t.title = title
 	t.tag.text = tag_text
@@ -41,29 +58,52 @@ static func make(id_: StringName, title: String, tag_text := "", texture: Textur
 	return t
 
 
-func _init() -> void:
+## A CARD tile: `title` and `line` are translated (a template's name and
+## what it starts with).
+static func card(id_: StringName, title: String, line := "", texture: Texture2D = null) -> Tile:
+	var t := Tile.new(Form.CARD)
+	t.id = id_
+	t.title = title
+	t.name_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
+	t.line_label.text = line
+	t.line_label.visible = line != ""
+	t.set_picture(texture)
+	return t
+
+
+func _init(form_ := Form.ROUND) -> void:
+	form = form_
 	theme_type_variation = &"TileButton"
+	toggle_mode = true  # the chosen one is pressed: its state reaches screen readers
 	focus_mode = Control.FOCUS_ALL
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	picture = B.named(Thumbnail.make(Color(0, 0, 0, 0), PICTURE_DP * 0.5), "Picture")
-	picture.fallback_icon = &""
-	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	initial_label = B.named(B.data(Text.title("")), "Initial")
-	initial_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	initial_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	initial_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	picture.add_child(initial_label)
 	name_label = B.named(B.data(Text.line("")), "Name")
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tag = B.named(StatusChip.make(""), "Tag")
-	tag.small = true
-	tag.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	tag.visible = false
-	box = B.vbox(&"xs", [picture, name_label, tag])
+	var parts: Array[Control] = []
+	if form == Form.CARD:
+		picture = B.named(Thumbnail.make(Color(0, 0, 0, 0), UiTokens.RADIUS_SM), "Picture") as Thumbnail
+		picture.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line_label = B.named(Text.wrapped("", &"caption"), "Line") as Label
+		line_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		parts = [picture, name_label, line_label]
+	else:
+		picture = B.named(Avatar.of("", "", PICTURE_DP), "Picture") as Thumbnail
+		tag = B.named(StatusChip.make(""), "Tag")
+		tag.small = true
+		tag.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		tag.visible = false
+		parts = [picture, name_label, tag]
+	box = B.vbox(&"xxs" if form == Form.CARD else &"xs", parts)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for c: Control in [picture, name_label, tag]:
+	for c: Control in parts:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(box)
+	_mark = Control.new()
+	_mark.name = "Mark"
+	_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_mark.draw.connect(_draw_mark)
+	add_child(_mark)
 	box.minimum_size_changed.connect(_fit)
 	resized.connect(_fit)
 
@@ -81,8 +121,6 @@ var title: String:
 	set(v):
 		name_label.text = v
 		accessibility_name = v
-		var t := v.strip_edges()
-		initial_label.text = t.left(1).to_upper() if t != "" else "?"
 		_recolor()
 
 
@@ -94,36 +132,41 @@ var tinted := true:
 		_recolor()
 
 
-## Sets (or clears) the picture; without one the tile shows the initial.
+## Sets (or clears) the picture; without one a ROUND tile shows the initial.
 func set_picture(tex: Texture2D) -> void:
 	picture.texture = tex
-	initial_label.visible = tex == null
 
 
 func _recolor() -> void:
 	if picture == null:
 		return
-	initial_label.visible = picture.texture == null
-	picture.tint = PersonChip.color_for(String(id) if id != &"" else title) if tinted else Color(0, 0, 0, 0)
-	initial_label.add_theme_color_override(&"font_color", Color.WHITE)
+	if picture is Avatar:
+		(picture as Avatar).set_person(title, String(id))
+		if not tinted:
+			picture.tint = Color(0, 0, 0, 0)
+	Text.style(name_label, &"body", &"accent" if selected else &"neutral")
+	if _mark:
+		_mark.queue_redraw()
 
 
 ## The box sits inside the style's content margins; the button is as big
 ## as the box needs (a Button ignores its children's sizes).
 func _fit() -> void:
-	picture.custom_minimum_size = Vector2.ONE * Ui.dp(PICTURE_DP)
+	if form == Form.CARD:
+		picture.custom_minimum_size.y = Ui.dp(CARD_PICTURE_DP)
 	var sb := get_theme_stylebox(&"normal")
 	var tl := Vector2(sb.get_margin(SIDE_LEFT), sb.get_margin(SIDE_TOP)) if sb else Vector2.ZERO
 	var br := Vector2(sb.get_margin(SIDE_RIGHT), sb.get_margin(SIDE_BOTTOM)) if sb else Vector2.ZERO
 	var need := box.get_combined_minimum_size()
-	var want := Vector2(maxf(Ui.dp(MIN_WIDTH_DP), need.x + tl.x + br.x), need.y + tl.y + br.y)
+	var least := Ui.dp(CARD_MIN_WIDTH_DP if form == Form.CARD else MIN_WIDTH_DP)
+	var want := Vector2(maxf(least, need.x + tl.x + br.x), need.y + tl.y + br.y)
 	if custom_minimum_size != want:
 		custom_minimum_size = want
 	box.position = tl
 	box.size = Vector2(maxf(size.x - tl.x - br.x, need.x), need.y)
 
 
-func _draw() -> void:
+func _draw_mark() -> void:
 	if not selected:
 		return
 	var ring := StyleBoxFlat.new()
@@ -131,4 +174,11 @@ func _draw() -> void:
 	ring.border_color = Ui.color(&"accent")
 	ring.set_border_width_all(roundi(Ui.dp(RING_DP)))
 	ring.set_corner_radius_all(roundi(Ui.dp(UiTokens.RADIUS_MD)))
-	draw_style_box(ring, Rect2(Vector2.ZERO, size))
+	_mark.draw_style_box(ring, Rect2(Vector2.ZERO, size))
+	# The tick: an accent disc with a check, in the top right corner.
+	var r := Ui.dp(TICK_DP) * 0.5
+	var at := Vector2(size.x - r - Ui.dp(UiTokens.SPACE_XS), r + Ui.dp(UiTokens.SPACE_XS))
+	_mark.draw_circle(at, r, Ui.tone(&"accent", &"fill"))
+	var tick := Ui.icon(&"check", TICK_DP * 0.7, Ui.tone(&"accent", &"on_fill"))
+	if tick:
+		_mark.draw_texture(tick, (at - tick.get_size() * 0.5).round())

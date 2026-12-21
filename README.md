@@ -16,7 +16,7 @@ What a space can have: a sky with presets, horizons and a shared day cycle; movi
 | `server/` | Go module for `wsd` |
 | `proto/` | `webspace.fbs` FlatBuffers schema shared by client and server |
 | `tools/` | Validator, packer, load-test bot, code generators |
-| `samples/` | Sample spaces (plaza, gallery, quiz, starter template, city) |
+| `samples/` | Sample spaces (plaza, gallery, quiz, farm, Build Yard, Neon City, Picnic Park, starter template) |
 | `docs/` | Author, hosting and protocol docs ([index](docs/README.md)) |
 
 ## Design docs
@@ -37,9 +37,9 @@ CI runs the same `tools/build.py` commands.
 | --- | --- | --- |
 | `ci` | every PR and push to `main` | actionlint, shellcheck, clang-format, docs (`build.py docs`), `build.py` compiles, no large files outside Git LFS |
 | `alerts` | a run of `ci`, `client` or `server` on `main` finishes | opens an issue for a red workflow on `main`, closes it when green again |
-| `client` | client, protocol, sample or server changes | Godot project opens headless; Catch2 (core + protocol), fuzz and GUT (with a real wsd) on Linux; GDExtension for Windows, Android, iOS, macOS; debug exports for Windows, Android, iOS (artifacts); screen pictures; the last release (0.2.1) against the new server and spaces and the reverse ([compatibility](docs/compatibility.md)). Pull requests build debug libraries only; `main` adds release |
+| `client` | client, protocol, sample or server changes | Godot project opens headless; Catch2 (core + protocol), fuzz and GUT (with a real wsd) on Linux; GDExtension for Windows, Android, iOS, macOS; debug exports for Windows, Android, iOS (artifacts); screen pictures; the last release (0.3.1) against the new server and spaces and the reverse ([compatibility](docs/compatibility.md)). Pull requests build debug libraries only; `main` adds release |
 | `server` | Go, protocol or sample changes | gofmt, vet, `go test -race` for server, protocol and load bot on Linux and Windows (macOS on `main` and nightly); generated protocol code up to date; known vulnerabilities in the wsd and load bot binaries (govulncheck, also nightly); sample spaces byte-identical on Linux and Windows and valid glTF; space logic scripts; load tests (100 bots with shared avatars, 100 bots in a logic room, 16 bots playing the quiz); 6 cross-compiled binaries; Docker image build |
 
 ## Status
 
-The app's version is in [VERSION](VERSION); every release has notes in [docs/releases/](docs/releases/), and [docs/releasing.md](docs/releasing.md) says how one is made. v0.1 (milestones M0 to M6), v0.2 (M7 to M11: UI pass, sky, water and lights, imported avatars, space logic, panes and the quiz room) and v0.3 (M12 to M18: faster CI, motion and UI fixes, saved data, a root identity with a recovery phrase, roles and reports, portal styles and sounds, NPCs, the game kit and the farm) follow the design docs above; 0.3.1 (M19) fixes what the 0.3.0 review and playtest found and gives the built-in avatars a voxel look.
+The app's version is in [VERSION](VERSION); every release has notes in [docs/releases/](docs/releases/), and [docs/releasing.md](docs/releasing.md) says how one is made. v0.1 (milestones M0 to M6), v0.2 (M7 to M11: UI pass, sky, water and lights, imported avatars, space logic, panes and the quiz room) and v0.3 (M12 to M18: faster CI, motion and UI fixes, saved data, a root identity with a recovery phrase, roles and reports, portal styles and sounds, NPCs, the game kit and the farm) follow the design docs above; 0.3.1 (M19) fixes what the 0.3.0 review and playtest found and gives the built-in avatars a voxel look. 0.4.0 (milestones R and M20 to M26: review fixes, neon, the Build Yard, the space creator with pieces and publishing from the app, Neon City streamed in rings, seats, Picnic Park and a tidier UI kit) is being finished; its notes are in [docs/releases/0.4.0.md](docs/releases/0.4.0.md).

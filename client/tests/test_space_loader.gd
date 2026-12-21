@@ -22,7 +22,7 @@ func test_loads_plaza_quickly_with_matching_node_count() -> void:
 	# (v0.3.1).
 	var fallback := r.root.find_children("ws_collide", "StaticBody3D", true, false).size()
 	var portals := r.root.find_children("Portal", "Area3D", true, false).size()
-	assert_eq(portals, 4, "the plaza's gallery gate, farm arch, yard arch and city ring")
+	assert_eq(portals, 5, "the plaza's gallery gate, farm arch, yard arch, city ring and picnic door")
 	assert_eq(
 		r.node_count, TestSamples.gltf_node_count(path) + 2 * fallback + 4 * portals, "node count matches the glTF"
 	)

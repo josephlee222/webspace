@@ -1,9 +1,10 @@
 extends GutTest
 ## Compatibility run, new app side (v0.2 M11.13, v0.3 M18.15, v0.3.1
-## M19.39; docs/compatibility.md): this app against the last release's wsd
-## (0.3.0) serving the new sample spaces. That server speaks protocol 4 and
-## runs the plaza's and the quiz's logic, but turns off logic whose files it
-## can't read (the farm's number(x, fallback)); it shares no avatars without
+## M19.39, 0.4.0 M25.9; docs/compatibility.md): this app against the last
+## release's wsd (0.3.1) serving the new sample spaces. That server speaks
+## protocol 4 and runs the plaza's and the quiz's logic, but turns off logic
+## whose files it can't read (0.4.0 procs, canvases and pieces: the farm,
+## the yard, Picnic Park, a space made in the editor); it shares no avatars without
 ## [avatars]. The app must open every space, meet people in its rooms, keep
 ## the built-in avatar, get Pip and the quiz, and say that interactive parts
 ## are off on the farm instead of offering dead buttons.
@@ -146,9 +147,9 @@ func test_quiz_runs_on_an_old_server() -> void:
 	_results["quiz"] = not is_failing()
 
 
-## The farm's 0.3.1 rules read Buy amounts with number(x, fallback), which
-## wsd 0.3.0 refuses, so it serves the farm with its logic off: the app
-## walks about with the others and says so instead of offering dead buttons.
+## The farm's rules are built on procs (0.4.0 R.11), which wsd 0.3.1
+## refuses, so it serves the farm with its logic off: the app walks about
+## with the others and says so instead of offering dead buttons.
 func test_farm_logic_off_on_an_old_server() -> void:
 	if _base == "":
 		pending("run through `python tools/build.py compat`")

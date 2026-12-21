@@ -1,0 +1,506 @@
+{
+  "format": "webspace-voxspace",
+  "version": 9,
+  "manifest": {
+    "title": "Picnic Park",
+    "description": "A park made in the space editor: picnic tables, a pond, a lemonade kiosk, a running loop, an acorn hunt and a quiz",
+    "spawn": "start",
+    "environment": {
+      "gravity": -9.81,
+      "sky_colors": {
+        "top": "#7fb2e8",
+        "horizon": "#dcecf7",
+        "ground": "#8a9a7a"
+      },
+      "sun": {
+        "yaw": 35,
+        "elevation": 55,
+        "color": "#fff4e0",
+        "energy": 1.2
+      },
+      "ambient": {
+        "color": "#e8f0ff",
+        "energy": 0.6
+      },
+      "edges": "crisp",
+      "skybox": {
+        "preset": "pastel",
+        "horizon": "hills"
+      }
+    }
+  },
+  "budget": {
+    "triangles": 60000
+  },
+  "layers": [
+    {
+      "name": "ground",
+      "file": "voxels/ground.vox",
+      "voxel": 0.25,
+      "bounds": {
+        "lo": [-26.0, -0.75, -26.0],
+        "hi": [26.0, 3.5, 26.0]
+      },
+      "materials": {
+        "water": [
+          {
+            "index": 18,
+            "flow": [0.03, 0.01]
+          }
+        ]
+      },
+      "collide": "auto"
+    },
+    {
+      "name": "details",
+      "file": "voxels/details.vox",
+      "voxel": 0.125,
+      "bounds": {
+        "lo": [-25.0, 0.0, -25.0],
+        "hi": [25.0, 1.25, 25.0]
+      },
+      "collide": "auto"
+    },
+    {
+      "name": "foliage",
+      "file": "voxels/foliage.vox",
+      "voxel": 0.5,
+      "bounds": {
+        "lo": [-26.0, 1.5, -26.0],
+        "hi": [26.0, 6.5, 26.0]
+      },
+      "collide": "none"
+    }
+  ],
+  "colliders": [],
+  "spawns": [
+    {
+      "name": "start",
+      "title": "Park gate",
+      "position": [0.0, 0.0, 21.0]
+    }
+  ],
+  "seats": [
+    {
+      "name": "table_0_a0",
+      "height": 0.5,
+      "position": [-6.5, 0.5, 3.125],
+      "yaw": 180.0
+    },
+    {
+      "name": "table_0_a1",
+      "height": 0.5,
+      "position": [-5.5, 0.5, 3.125],
+      "yaw": 180.0
+    },
+    {
+      "name": "table_0_b0",
+      "height": 0.5,
+      "position": [-6.5, 0.5, 4.875]
+    },
+    {
+      "name": "table_0_b1",
+      "height": 0.5,
+      "position": [-5.5, 0.5, 4.875]
+    },
+    {
+      "name": "table_1_a0",
+      "height": 0.5,
+      "position": [-6.5, 0.5, 8.125],
+      "yaw": 180.0
+    },
+    {
+      "name": "table_1_a1",
+      "height": 0.5,
+      "position": [-5.5, 0.5, 8.125],
+      "yaw": 180.0
+    },
+    {
+      "name": "table_1_b0",
+      "height": 0.5,
+      "position": [-6.5, 0.5, 9.875]
+    },
+    {
+      "name": "table_1_b1",
+      "height": 0.5,
+      "position": [-5.5, 0.5, 9.875]
+    },
+    {
+      "name": "table_2_a0",
+      "height": 0.5,
+      "position": [-11.375, 0.5, 6.0],
+      "yaw": -90.0
+    },
+    {
+      "name": "table_2_a1",
+      "height": 0.5,
+      "position": [-11.375, 0.5, 7.0],
+      "yaw": -90.0
+    },
+    {
+      "name": "table_2_b0",
+      "height": 0.5,
+      "position": [-9.625, 0.5, 6.0],
+      "yaw": 90.0
+    },
+    {
+      "name": "table_2_b1",
+      "height": 0.5,
+      "position": [-9.625, 0.5, 7.0],
+      "yaw": 90.0
+    }
+  ],
+  "portals": [],
+  "views": [
+    {
+      "name": "overview",
+      "eye": [24.0, 22.0, 26.0],
+      "target": [0.0, 0.0, 0.0],
+      "fov": 55.0
+    },
+    {
+      "name": "gate",
+      "eye": [0.0, 1.7, 23.0],
+      "target": [0.0, 1.0, 0.0],
+      "fov": 60.0
+    },
+    {
+      "name": "tables",
+      "eye": [-2.0, 2.2, 13.0],
+      "target": [-8.0, 0.5, 5.0],
+      "fov": 60.0
+    },
+    {
+      "name": "pond",
+      "eye": [9.0, 2.0, 0.0],
+      "target": [9.0, 0.0, -8.0],
+      "fov": 60.0
+    },
+    {
+      "name": "kiosk",
+      "eye": [4.0, 2.0, 5.0],
+      "target": [11.0, 1.8, 6.0],
+      "fov": 60.0
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "portal",
+      "name": "home",
+      "position": [0.0, 0.0, 24.75],
+      "yaw": 180.0,
+      "settings": {
+        "address": "../plaza#picnic_gate",
+        "title": "Back to the plaza",
+        "frame": "arch",
+        "surface": "shimmer",
+        "colour": "#8fd16a"
+      }
+    },
+    {
+      "kind": "sign_board",
+      "name": "welcome",
+      "position": [3.5, 0.0, 17.5],
+      "settings": {
+        "text": "Welcome to Picnic Park! Grab a table, find the acorns.",
+        "colour": "#3a6a3a"
+      }
+    },
+    {
+      "kind": "block_letters",
+      "name": "title",
+      "position": [0.0, 0.0, -19.0],
+      "settings": {
+        "text": "PICNIC",
+        "size": "large",
+        "colour": "#f2c84b"
+      }
+    },
+    {
+      "kind": "notice_board",
+      "name": "news",
+      "position": [-3.75, 0.0, 17.5],
+      "settings": {
+        "title": "Today in the park",
+        "text": "Find all 12 acorns, run the loop against the clock, ask Hazel about the pond and try the quiz by the tables. The sandbox bench is for everyone to build on."
+      }
+    },
+    {
+      "kind": "npc",
+      "name": "hazel",
+      "position": [-2.5, 0.0, 14.0],
+      "yaw": 210.0,
+      "settings": {
+        "title": "Hazel",
+        "look": "builtin:dee",
+        "lines": [
+          "Hello! Lovely day for a picnic.",
+          "The acorns fall from the big trees. I count twelve.",
+          "Follow me, the ducks are this way."
+        ],
+        "lead_to": [9.0, 0.0, -2.0],
+        "wander": 0
+      }
+    },
+    {
+      "kind": "spawn",
+      "name": "pond",
+      "position": [9.0, 0.0, -1.0],
+      "settings": {
+        "title": "By the pond"
+      }
+    },
+    {
+      "kind": "teleport_pad",
+      "name": "to_pond",
+      "position": [2.5, 0.0, 14.0],
+      "settings": {
+        "to": "pond",
+        "colour": "#7cf0ff"
+      }
+    },
+    {
+      "kind": "coin_hunt",
+      "name": "acorns",
+      "position": [-6.0, 0.0, 17.5],
+      "settings": {
+        "coins": [
+          [-9.5, 0.0, -12.5],
+          [-14.0, 0.0, -9.5],
+          [3.5, 0.0, -12.0],
+          [16.5, 0.0, -2.0],
+          [-15.0, 0.0, 14.5],
+          [7.0, 0.0, 14.0],
+          [-12.0, 0.5, -5.0],
+          [14.5, 0.0, -7.0],
+          [-21.5, 0.0, 5.0],
+          [21.5, 0.0, -6.0],
+          [-1.0, 0.0, -20.0],
+          [14.5, 0.0, 12.5]
+        ],
+        "respawn": 120,
+        "colour": "#b8823a",
+        "board": false
+      }
+    },
+    {
+      "kind": "scoreboard",
+      "name": "acorn_board",
+      "position": [-7.5, 0.0, 17.5],
+      "settings": {
+        "game": "acorns",
+        "title": "Best acorn finders"
+      }
+    },
+    {
+      "kind": "race",
+      "name": "loop",
+      "position": [-14.25, 0.0, 14.25],
+      "yaw": 315.0,
+      "settings": {
+        "checkpoints": [
+          [-20.0, 0.0, 0.0],
+          [0.0, 0.0, -20.0],
+          [20.0, 0.0, 0.0]
+        ],
+        "finish": [14.25, 0.0, 14.25]
+      }
+    },
+    {
+      "kind": "quiz_board",
+      "name": "quiz",
+      "position": [-16.0, 0.0, 3.5],
+      "yaw": 90.0,
+      "settings": {
+        "title": "Picnic quiz",
+        "seconds": 15,
+        "questions": [
+          {
+            "q": "Which fruit makes lemonade?",
+            "answers": [
+              "Lemon",
+              "Plum",
+              "Grape"
+            ],
+            "correct": 0
+          },
+          {
+            "q": "How many legs has an ant?",
+            "answers": [
+              "4",
+              "6",
+              "8"
+            ],
+            "correct": 1
+          },
+          {
+            "q": "What do ducks like to eat?",
+            "answers": [
+              "Peas",
+              "Pebbles"
+            ],
+            "correct": 0
+          }
+        ]
+      }
+    },
+    {
+      "kind": "field_of_plots",
+      "name": "veg",
+      "position": [-20.5, 0.0, -19.5],
+      "settings": {
+        "rows": 2,
+        "columns": 3,
+        "crop": "carrot",
+        "start_coins": 10
+      }
+    },
+    {
+      "kind": "build_bench",
+      "name": "sandbox",
+      "position": [20.5, 0.0, -19.5],
+      "yaw": 180.0,
+      "settings": {
+        "size": 12
+      }
+    },
+    {
+      "kind": "neon_sign",
+      "name": "lemonade",
+      "position": [10.75, 2.75, 4.0],
+      "yaw": 270.0,
+      "settings": {
+        "text": "LEMONADE",
+        "colour": "#ffd84f",
+        "anim": "pulse"
+      }
+    },
+    {
+      "kind": "door",
+      "name": "pantry",
+      "position": [13.0, 0.0, 10.0],
+      "yaw": 90.0,
+      "settings": {
+        "colour": "#8a5a3a",
+        "style": "slide"
+      }
+    },
+    {
+      "kind": "button",
+      "name": "bell",
+      "position": [10.25, 0.0, 6.25],
+      "yaw": 270.0,
+      "settings": {
+        "prompt": "Ring for lemonade",
+        "colour": "#f2c84b",
+        "press": [
+          {
+            "do": "sound",
+            "sound": "chime"
+          },
+          {
+            "do": "toast",
+            "text": "Lemonade's up! The pantry is open."
+          },
+          {
+            "do": "open_door",
+            "door": "pantry"
+          },
+          {
+            "do": "start_timer",
+            "seconds": 8
+          }
+        ],
+        "timer_ends": [
+          {
+            "do": "close_door",
+            "door": "pantry"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "lamp",
+      "name": "lamp_gate",
+      "position": [-1.75, 0.0, 10.0],
+      "settings": {
+        "night_only": true
+      }
+    },
+    {
+      "kind": "lamp",
+      "name": "lamp_middle",
+      "position": [1.75, 0.0, 0.0],
+      "settings": {
+        "night_only": true
+      }
+    },
+    {
+      "kind": "lamp",
+      "name": "lamp_north",
+      "position": [-1.75, 0.0, -10.0],
+      "settings": {
+        "night_only": true
+      }
+    },
+    {
+      "kind": "lamp",
+      "name": "spotlight",
+      "position": [-13.75, 0.5, -6.75],
+      "settings": {
+        "colour": "#fff0d0",
+        "brightness": 3.0,
+        "range": 8.0,
+        "on": false
+      }
+    },
+    {
+      "kind": "pad",
+      "name": "stage",
+      "position": [-12.0, 0.5, -5.0],
+      "settings": {
+        "colour": "#d97aa8",
+        "step_on": [
+          {
+            "do": "light_on",
+            "piece": "spotlight"
+          },
+          {
+            "do": "sound",
+            "sound": "fanfare"
+          },
+          {
+            "do": "toast",
+            "text": "You're on stage!"
+          }
+        ],
+        "step_off": [
+          {
+            "do": "light_off",
+            "piece": "spotlight"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "sound_spot",
+      "name": "chimes",
+      "position": [-13.0, 0.0, -9.0],
+      "settings": {
+        "sound": "chime",
+        "volume": 0.6,
+        "radius": 3.0
+      }
+    }
+  ],
+  "editor": {
+    "camera": {
+      "focus": [0.0, 0.0, 0.0],
+      "yaw": 35.0,
+      "pitch": -40.0,
+      "distance": 38.0
+    },
+    "grid": 0.0,
+    "layer": 0
+  }
+}

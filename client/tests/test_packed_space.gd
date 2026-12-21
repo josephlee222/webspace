@@ -89,7 +89,8 @@ func test_colliders_and_portal_survive_packing() -> void:
 			_packed.find_children("*", cls, true, false).size(), _plain.find_children("*", cls, true, false).size(), cls
 		)
 	assert_eq(
-		_packed.find_children("Portal", "Area3D", true, false).size(), 4, "the gallery gate, farm arch, yard arch and city ring"
+		_packed.find_children("Portal", "Area3D", true, false).size(), 5,
+		"the gallery gate, farm arch, yard arch, city ring and picnic door"
 	)
 	# Convex ramp (its hull mesh had to survive gltfpack) and the ws:collide crate.
 	assert_almost_eq(_ray_down(-24, 4).get("position", Vector3.INF).y, 1.0, 0.05, "ramp")

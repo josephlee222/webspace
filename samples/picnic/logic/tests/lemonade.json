@@ -1,0 +1,15 @@
+{
+  "seed": 1,
+  "steps": [
+    {"note": "Ringing the kiosk's bell opens the pantry; the bell's timer closes it after 8 s"},
+    {"join": "ada"},
+    {"move": "ada", "to": [9.5, 0, 6.25]},
+    {"expect": {"pantry_open": false}},
+    {"interact": "bell", "who": "ada"},
+    {"expect": {"pantry_open": true}},
+    {"wait": 7},
+    {"expect": {"pantry_open": true}},
+    {"wait": 1.2},
+    {"expect": {"pantry_open": false}}
+  ]
+}

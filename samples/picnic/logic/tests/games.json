@@ -1,0 +1,26 @@
+{
+  "seed": 1,
+  "steps": [
+    {"note": "A lap of the running loop sets the record; the teleport pad by the gate goes to the pond; the veg patch grows carrots"},
+    {"join": "ada"},
+    {"move": "ada", "to": [-14.25, 0, 14.25]},
+    {"expect": {"player.loop_next": 0}, "who": "ada"},
+    {"wait": 2},
+    {"move": "ada", "to": [0, 0, -20]},
+    {"expect": {"player.loop_next": 0}, "who": "ada"},
+    {"move": "ada", "to": [-20, 0, 0]},
+    {"expect": {"player.loop_next": 1}, "who": "ada"},
+    {"wait": 3},
+    {"move": "ada", "to": [0, 0, -20]},
+    {"wait": 3},
+    {"move": "ada", "to": [20, 0, 0]},
+    {"expect": {"player.loop_next": 3}, "who": "ada"},
+    {"wait": 3},
+    {"move": "ada", "to": [14.25, 0, 14.25]},
+    {"expect": {"player.loop_next": -1, "player.loop_score": 1, "loop_record > 0": true, "loop_holder": "ada"}, "who": "ada"},
+    {"move": "ada", "to": [2.5, 0, 14.0]},
+    {"move": "ada", "to": [-20.5, 0, -19.5]},
+    {"interact": "veg", "who": "ada", "index": 0},
+    {"expect": {"player.veg_score": 8, "set_model('veg', 0)": "sprout"}, "who": "ada"}
+  ]
+}

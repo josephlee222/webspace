@@ -2385,8 +2385,10 @@
       ]
     }
   ],
+  "thumbnail": "thumbnail.png",
   "logic": "logic.json",
   "spawn": "arrival",
+  "minClient": "0.4.0",
   "environment": {
     "gravity": -9.81,
     "edges": "crisp",

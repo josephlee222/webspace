@@ -1,0 +1,21 @@
+{
+  "seed": 1,
+  "steps": [
+    {"note": "Acorns count once each and come back after 2 minutes; the board by the gate ranks the finders"},
+    {"join": "ada"},
+    {"join": "bob"},
+    {"move": "ada", "to": [-9.5, 0, -12.0]},
+    {"interact": "acorns", "who": "ada", "index": 0},
+    {"expect": {"player.acorns_score": 1, "set_model('acorns', 0)": ""}, "who": "ada"},
+    {"move": "ada", "to": [-14.0, 0, -9.0]},
+    {"interact": "acorns", "who": "ada", "index": 1},
+    {"expect": {"player.acorns_score": 2}, "who": "ada"},
+    {"move": "bob", "to": [-9.5, 0, -12.0]},
+    {"interact": "acorns", "who": "bob", "index": 0},
+    {"expect": {"player.acorns_score": 0}, "who": "bob"},
+    {"wait": 120.2},
+    {"expect": {"set_model('acorns', 0)": "coin"}},
+    {"interact": "acorns", "who": "bob", "index": 0},
+    {"expect": {"player.acorns_score": 1}, "who": "bob"}
+  ]
+}

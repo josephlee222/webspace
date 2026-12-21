@@ -20,13 +20,13 @@ func _init(open: Callable, open_all: Callable) -> void:
 	on_open = open
 	on_see_all = open_all
 	name = "ServerSpaces"
-	theme_type_variation = &"CozyVBox"
+	B.spacing(self, &"md")
 	visible = false
 	var api := B.named(ServerSpaces.new(), "Api") as ServerSpaces
 	add_child(api)
 	model.api = api
 	title = B.data(Text.heading("")) as Label
-	summary = B.data(Text.line("", &"CaptionLabel")) as Label
+	summary = B.data(Text.line("", &"caption")) as Label
 	summary.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS  # on a narrow page it gives way first
 	summary.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	see_all = B.named(B.button("See all", &"TextButton", func() -> void: on_see_all.call(model.origin)), "SeeAll")

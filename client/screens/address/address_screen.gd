@@ -61,7 +61,7 @@ func build() -> void:
 	field.edit.focus_exited.connect(model.set_typing.bind(false))
 	close_button = B.named(IconButton.make(&"x", "Close", close), "Close") as IconButton
 	close_button.focus_mode = Control.FOCUS_ALL
-	chips = B.named(B.hbox(&"Snug"), "Commands")
+	chips = B.named(B.hbox(&"xs"), "Commands")
 	for c: Array in AddressModel.COMMANDS:
 		var id: StringName = c[0]
 		var b := IconButton.make(c[1], c[2], _run.bind(id))
@@ -95,7 +95,7 @@ func enter(args: Dictionary) -> void:
 	field.text = args.get("address", "")
 	suggest.exclude = field.text
 	field.leading_icon = args.get("site_icon", &"search")
-	field.leading_tone = args.get("site_tone", &"muted")
+	field.leading_tone = args.get("site_tone", &"neutral")
 	field.leading_button.disabled = field.leading_icon == &"search"
 	if args.get("typing", false):
 		field.edit.grab_focus()

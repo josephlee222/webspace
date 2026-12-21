@@ -32,12 +32,12 @@ const ACTIONS := {
 ## Where "Get the update" leads.
 const UPDATE_URL := "https://github.com/josephlee222/webspace/releases"
 
-## tone: palette colour of the icon (warn: try later; danger: broken;
+## tone: UiTokens tone of the icon (warn: try later; danger: broken;
 ## accent: needs you). retry: try again by itself when the network returns.
 const ENTRIES := {
 	# --- navigation (SpaceRuntime.ERROR_KINDS) ---
 	"not_found": {
-		"icon": &"search-x", "tone": &"muted", "title": "Space not found",
+		"icon": &"search-x", "tone": &"neutral", "title": "Space not found",
 		"text": "There's no space at {address}.", "actions": ["open_suggestion", "back"],
 	},
 	"not_secure": {
@@ -46,7 +46,7 @@ const ENTRIES := {
 		"actions": ["try_https", "back"],
 	},
 	"bad_address": {
-		"icon": &"triangle-alert", "tone": &"muted", "title": "That isn't an address",
+		"icon": &"triangle-alert", "tone": &"neutral", "title": "That isn't an address",
 		"text": "“{address}” isn't a space address. Type one like example.com/plaza, or pick from your bookmarks.",
 		"actions": ["edit_address", "start_page"],
 	},
@@ -109,12 +109,12 @@ const ENTRIES := {
 		"actions": ["keep_exploring", "start_page"],
 	},
 	"not_allowed": {
-		"icon": &"users", "tone": &"muted", "title": "The room didn't let you in",
+		"icon": &"users", "tone": &"neutral", "title": "The room didn't let you in",
 		"text": "{title}'s room is closed to you. You can still look around on your own.",
 		"actions": ["keep_exploring", "leave"],
 	},
 	"replaced": {
-		"icon": &"users", "tone": &"muted", "title": "Open somewhere else",
+		"icon": &"users", "tone": &"neutral", "title": "Open somewhere else",
 		"text": "You joined {title} from another window or device, so this one left the room.",
 		"actions": ["retry_now", "keep_exploring"],
 	},

@@ -148,9 +148,8 @@ func _build_overlays(m: CreatorModel) -> void:
 		b.size_dp = PLANE_BUTTON_DP
 	plane_label = B.data(Text.caption("")) as Label
 	plane_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	plane_box = B.named(B.card(B.vbox(&"Tight", [up, plane_label, down]), &"ScrimChip"), "Plane") as PanelContainer
-	hint = B.named(Text.body(""), "Hint") as Label
-	hint.theme_type_variation = &"OutlinedCaptionLabel"
+	plane_box = B.named(B.card(B.vbox(&"xxs", [up, plane_label, down]), &"ScrimChip"), "Plane") as PanelContainer
+	hint = B.named(Text.outlined("", &"caption"), "Hint") as Label
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box_label = B.data(Text.body("")) as Label
 	var place := B.button(tr("Place"), &"AccentButton", m.commit_box)

@@ -5,7 +5,7 @@ extends Control
 ## motion is on, and stops animating while hidden.
 
 ## Corner radius in dp.
-@export var radius_dp := 8.0:
+@export var radius_dp := float(UiTokens.RADIUS_SM):
 	set(v):
 		radius_dp = v
 		queue_redraw()

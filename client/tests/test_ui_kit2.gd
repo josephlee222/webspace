@@ -188,7 +188,7 @@ func test_freed_overlays_drop_out() -> void:
 
 func test_dialog_desktop_form_is_a_centred_card() -> void:
 	var host := _host()
-	var d := Dialog.confirm("Clear history?", "This can't be undone.", "Clear", Dialog.Style.DANGER)
+	var d := Dialog.confirm("Clear history?", "This can't be undone.", "Clear", &"danger")
 	watch_signals(d)
 	d.open(host)
 	await wait_process_frames(2)
@@ -229,7 +229,7 @@ func test_dialog_field_submits_the_primary_action() -> void:
 	var d := Dialog.make("Room password")
 	var f := d.add_field("", "", "Password", true)
 	d.add_action(Dialog.CANCEL, "Cancel")
-	d.add_action(&"join", "Join", Dialog.Style.ACCENT)
+	d.add_action(&"join", "Join", &"accent")
 	watch_signals(d)
 	d.open(host)
 	await wait_process_frames(2)
@@ -376,7 +376,7 @@ func test_text_field_help_error_and_password() -> void:
 	assert_eq(f.reveal.icon_name, &"eye-off")
 	f.error = "Wrong password"
 	assert_eq(f.help.text, "Wrong password", "the error replaces the help")
-	assert_eq(f.help.theme_type_variation, &"DangerLabel")
+	assert_eq(f.help.theme_type_variation, &"SmallDangerLabel")
 	assert_eq(f.edit.theme_type_variation, &"ErrorEdit")
 	f.edit.text = "x"
 	f.edit.text_changed.emit("x")
@@ -393,13 +393,13 @@ func test_text_helpers_use_the_type_scale() -> void:
 	assert_eq(Text.title("a").theme_type_variation, &"TitleLabel")
 	assert_eq(Text.heading("a").theme_type_variation, &"HeadingLabel")
 	assert_eq(Text.caption("a").theme_type_variation, &"CaptionLabel")
-	assert_eq(Text.muted("a").theme_type_variation, &"MutedLabel")
-	assert_eq(Text.danger("a").theme_type_variation, &"DangerLabel")
+	assert_eq(Text.muted("a").theme_type_variation, &"SmallLabel")
+	assert_eq(Text.danger("a").theme_type_variation, &"SmallDangerLabel")
 	assert_eq(Text.mono("a").theme_type_variation, &"MonoLabel")
-	assert_eq(Text.body("a", true).theme_type_variation, &"OutlinedLabel")
+	assert_eq(Text.body("a", true).theme_type_variation, &"OutlinedBodyLabel")
 	assert_eq(theme.get_font_size(&"font_size", &"TitleLabel"), UiTokens.TYPE_TITLE)
 	assert_eq(theme.get_font_size(&"font_size", &"CaptionLabel"), UiTokens.TYPE_CAPTION)
-	assert_gt(theme.get_constant(&"outline_size", &"OutlinedLabel"), 0)
+	assert_gt(theme.get_constant(&"outline_size", &"OutlinedBodyLabel"), 0)
 	var l := Text.line("A long title")
 	assert_eq(l.text_overrun_behavior, TextServer.OVERRUN_TRIM_ELLIPSIS)
 

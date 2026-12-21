@@ -16,10 +16,10 @@ var _shown := []  # [space hash, busy] the rows show
 
 func _init(m: CreatorModel) -> void:
 	name = "Revisions"
-	theme_type_variation = &"SnugVBox"
+	B.spacing(self, &"xs")
 	model = m
-	list = B.named(B.vbox(&"Tight"), "List") as VBoxContainer
-	editors = B.named(B.vbox(&"Tight"), "Editors") as VBoxContainer
+	list = B.named(B.vbox(&"xxs"), "List") as VBoxContainer
+	editors = B.named(B.vbox(&"xxs"), "Editors") as VBoxContainer
 	add_field = TextField.new()
 	add_field.name = "AddEditor"
 	add_field.placeholder = tr("Paste their key to add an editor")
@@ -27,7 +27,7 @@ func _init(m: CreatorModel) -> void:
 	add_field.set_action(&"user-plus", tr("Add editor"), _add, true)
 	add_field.submitted.connect(func(_t: String) -> void: _add())
 	B.data(add_field.edit)
-	editors_box = B.vbox(&"Snug", [B.gap(&"sm"), Text.heading(tr("Editors")),
+	editors_box = B.vbox(&"xs", [B.gap(&"sm"), Text.heading(tr("Editors")),
 		Text.caption(tr("They can publish this space too. They find their key in Settings, Identity.")), editors, add_field])
 	B.add(self, [Text.heading(tr("Revisions")), list, editors_box])
 

@@ -23,10 +23,10 @@ var close_button: IconButton
 
 func _init() -> void:
 	name = "ChatComposer"
-	theme_type_variation = &"SnugVBox"
+	B.spacing(self, &"xs")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	alignment = BoxContainer.ALIGNMENT_END
-	recent = B.named(B.vbox(&"Tight"), "Recent")
+	recent = B.named(B.vbox(&"xxs"), "Recent")
 	recent.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	recent.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	add_child(recent)

@@ -37,7 +37,7 @@ func _init() -> void:
 	tabs.tab_changed.connect(func(i: int) -> void:
 		_category = "" if i == 0 else String(CreatorLibrary.CATEGORIES[i - 1].name)
 		_fill())
-	list = B.named(B.vbox(&"Snug"), "List") as VBoxContainer
+	list = B.named(B.vbox(&"xs"), "List") as VBoxContainer
 	empty = EmptyState.make(&"search-x", tr("No pieces match"), tr("Try another word."))
 	empty.visible = false
 	B.add(add_scroll_body([search, tabs]), [list, empty])

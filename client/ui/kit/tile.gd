@@ -59,7 +59,7 @@ func _init() -> void:
 	tag.small = true
 	tag.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	tag.visible = false
-	box = B.vbox(&"Snug", [picture, name_label, tag])
+	box = B.vbox(&"xs", [picture, name_label, tag])
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for c: Control in [picture, name_label, tag]:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -36,7 +36,7 @@ var _star_tint: Color  # the star's own colour when not bookmarked
 func _init(model: SpaceModel = null) -> void:
 	space = model
 	name = "Bar"
-	theme_type_variation = &"SnugHBox"
+	B.spacing(self, &"xs")
 	set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 8)
 	back_button = IconButton.make(&"chevron-left", Commands.tooltip(&"back"), func() -> void: space.back())
 	forward_button = IconButton.make(&"chevron-right", Commands.tooltip(&"forward"), func() -> void: space.forward())
@@ -86,7 +86,7 @@ func set_compact(on: bool) -> void:
 	for b: IconButton in [back_button, menu_button]:
 		b.style = &"RoundChipButton" if on else &"FlatButton"
 		b.size_dp = side
-	theme_type_variation = &"" if on else &"SnugHBox"
+	B.spacing(self, &"" if on else &"xs")
 	if space:
 		render()
 

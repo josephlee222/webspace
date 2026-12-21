@@ -121,7 +121,7 @@ func test_people_count_is_a_badge_on_phones() -> void:
 	panel.set_compact(true)
 	assert_false(panel.people_chip.visible, "phones: no chip")
 	assert_eq(panel.people_button.badge, panel.model.people.size(), "the count on People")
-	assert_eq(panel.people_button.badge_view().tone, &"text", "a plain count, not news")
+	assert_eq(panel.people_button.badge_view().tone, &"neutral", "a plain count, not news")
 	assert_eq(panel.people_button.badge_view().accessibility_name, "%d here" % panel.model.people.size())
 	assert_almost_eq(panel.chat_button.size.x, Ui.dp(48.0), 0.5, "smaller thumb buttons")
 

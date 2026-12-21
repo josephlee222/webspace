@@ -57,7 +57,7 @@ func test_settings_groups_rows_under_titles() -> void:
 	for t: Node in box.find_children("SectionTitle", "Label", true, false):
 		titles.append((t as Label).text)
 	assert_eq(titles, ["Appearance", "Chat", "Performance"] as Array[String])
-	assert_eq(box.theme_type_variation, &"RoomyVBox", "GROUP_GAP between groups")
+	assert_eq(box.theme_type_variation, &"VBox2xl", "GROUP_GAP between groups")
 
 
 func test_settings_from_a_space_on_a_landscape_phone_is_a_right_sheet() -> void:

@@ -33,12 +33,12 @@ var _slot := InputRemap.Slot.KEYS
 func _init(settings_path: String) -> void:
 	path = settings_path
 	name = "Remap"
-	theme_type_variation = &"SnugVBox"
+	B.spacing(self, &"xs")
 	var title := B.expand(Text.heading("Keyboard and controller")) as Label
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(B.hbox(&"", [title, B.named(B.button("Reset to defaults", &"TextButton", reset_all), "Reset")]))
 	for group: Dictionary in InputRemap.GROUPS:
-		var heading := Text.line(group.title, &"MutedLabel")
+		var heading := Text.line(group.title, &"small")
 		heading.name = String(group.name).capitalize()
 		add_child(heading)
 		for action: StringName in group.actions:
@@ -63,7 +63,7 @@ func _row(action: StringName) -> Control:
 		chips.add_child(b)
 		buttons["%s/%d" % [action, slot]] = b
 	var line := B.named(B.hbox(&"", [l, chips]), "Line") as HBoxContainer
-	var row := B.named(B.vbox(&"Snug", [line]), String(action)) as VBoxContainer
+	var row := B.named(B.vbox(&"xs", [line]), String(action)) as VBoxContainer
 	_rows.append({"row": row, "line": line, "chips": chips})
 	return row
 

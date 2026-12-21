@@ -218,11 +218,11 @@ func _init() -> void:
 	var row := HBoxContainer.new()
 	_row = row
 	add_child(row)
-	var words := B.vbox(&"Flush")
+	var words := B.vbox(&"none")
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(words)
-	source_label = Text.line("", &"CaptionLabel")
+	source_label = Text.line("", &"caption")
 	source_label.name = "Source"
 	source_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # a space's name
 	source_label.visible = false

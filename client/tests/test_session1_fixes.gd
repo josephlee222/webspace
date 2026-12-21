@@ -153,8 +153,8 @@ func test_a_row_too_wide_for_the_sheet_wraps() -> void:
 
 func test_a_row_that_fits_shares_like_an_hbox() -> void:
 	var widths := [[0.75, 40.0], [0.25, 20.0]]
-	var wrap := B.wrap_row(&"Snug")
-	var hbox := B.hbox(&"Snug")
+	var wrap := B.wrap_row(&"xs")
+	var hbox := B.hbox(&"xs")
 	for box: Container in [wrap, hbox]:
 		for w: Array in widths:
 			var c := Control.new()

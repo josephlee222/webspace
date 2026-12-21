@@ -76,7 +76,7 @@ func show_model(m: PaneModel) -> void:
 	view.note_requested.connect(note_requested.emit)
 	view.built.connect(_show_answers)
 	# The last line ends BOTTOM_INSET above the sheet's edge, not on it.
-	var body := B.named(B.vbox(&"Flush", [view, B.gap(BOTTOM_INSET)]), "Body") as VBoxContainer
+	var body := B.named(B.vbox(&"none", [view, B.gap(BOTTOM_INSET)]), "Body") as VBoxContainer
 	scroll.add_child(B.expand(body))
 	fit_to = body  # a card as tall as the document, up to the window
 	view.built.connect(_sync_footer)  # a new document may pin blocks, or none

@@ -71,7 +71,7 @@ static func _avatars(e: Dictionary, model: SettingsModel) -> Dictionary:
 	grid.chosen.connect(func(id: StringName) -> void:
 		about.visible = AvatarLibrary.is_custom(String(id))
 		model.save(e.key, String(id)))
-	var row := B.vbox(&"Snug", [Text.body(e.label), grid, about])
+	var row := B.vbox(&"xs", [Text.body(e.label), grid, about])
 	_named(row, e)
 	return {row = row, control = grid}
 

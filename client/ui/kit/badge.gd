@@ -23,8 +23,8 @@ var noun := "new":
 	set(v):
 		noun = v
 		_refresh()
-## Palette colour of the fill: "danger" (alerts), "accent" (unread) or
-## "text" (a plain count).
+## Tone of the fill (UiTokens.TONES): danger (alerts), accent (unread) or
+## neutral (a plain count).
 var tone := &"danger":
 	set(v):
 		tone = v
@@ -85,7 +85,7 @@ func _notification(what: int) -> void:
 
 func _draw() -> void:
 	var box := StyleBoxFlat.new()
-	var bg := Ui.color(tone)
+	var bg := Ui.tone(tone, &"fill")
 	box.bg_color = bg
 	box.set_corner_radius_all(roundi(size.y * 0.5))
 	draw_style_box(box, Rect2(Vector2.ZERO, size))
@@ -94,7 +94,7 @@ func _draw() -> void:
 		return
 	var font := get_theme_font(&"font", &"Label")
 	var fs := _font_size()
-	var ink := Color.BLACK if UiTokens.contrast(Color.BLACK, bg) >= UiTokens.contrast(Color.WHITE, bg) else Color.WHITE
+	var ink := Ui.tone(tone, &"on_fill")
 	var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var baseline := (size.y + font.get_ascent(fs) - font.get_descent(fs)) * 0.5
 	draw_string(font, Vector2((size.x - tw) * 0.5, baseline), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)

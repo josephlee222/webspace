@@ -33,7 +33,7 @@ static func make(shown_: int, swatch_dp_: float, numbered_ := false) -> PaletteB
 func _init() -> void:
 	theme_type_variation = &"ScrimChip"
 	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	row = B.hbox(&"Snug")
+	row = B.hbox(&"xs")
 	row.name = "Row"
 	add_child(row)
 	more = IconButton.make(&"ellipsis", tr("More colours"), func() -> void: more_pressed.emit())

@@ -45,8 +45,8 @@ var badge := 0:
 		badge = maxi(value, 0)
 		if _badge:
 			_badge.count = badge
-## The badge's colour: &"accent" for news (unread chat), &"text" for a
-## plain count (people here).
+## The badge's tone: accent for news (unread chat), neutral for a plain
+## count (people here).
 var badge_tone := &"accent":
 	set(value):
 		badge_tone = value

@@ -46,19 +46,19 @@ func _init() -> void:
 	super()
 	theme_type_variation = &"ListRow"
 	_box = HBoxContainer.new()
-	_box.theme_type_variation = &"LooseHBox"
+	B.spacing(_box, &"lg")
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_box)
 	var text := VBoxContainer.new()
 	text.name = "Text"
-	text.theme_type_variation = &"TightVBox"
+	B.spacing(text, &"xxs")
 	text.alignment = BoxContainer.ALIGNMENT_CENTER
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_box.add_child(text)
 	title_label = Text.line("")
 	text.add_child(title_label)
-	subtitle_label = Text.line("", &"CaptionLabel")
+	subtitle_label = Text.line("", &"caption")
 	subtitle_label.visible = false
 	text.add_child(subtitle_label)
 	trailing = HBoxContainer.new()
@@ -203,7 +203,7 @@ func add_swipe_action(icon_name: StringName, label: String, action: Callable, da
 		swipe_box = HBoxContainer.new()
 		swipe_box.name = "SwipeActions"
 		swipe_box.alignment = BoxContainer.ALIGNMENT_END
-		swipe_box.theme_type_variation = &"SnugHBox"
+		B.spacing(swipe_box, &"xs")
 		swipe_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		swipe_box.visible = false
 		clip_contents = true  # the content slides out of the row

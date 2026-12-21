@@ -65,14 +65,14 @@ func shown_address() -> String:
 ## panel: nothing, https, http, a file on this device, or a failed space.
 enum Site { NONE, SECURE, INSECURE, FILE, FAILED }
 
-## Each Site's icon and palette colour (review D2, M3): a magnifier for
+## Each Site's icon and tone (review D2, M3): a magnifier for
 ## nothing, the lock (open over http://) for an address, a file for a
 ## local file, a warning when the space failed.
 const SITE_LOOK := {
-	Site.NONE: {"icon": &"search", "tone": &"muted"},
-	Site.SECURE: {"icon": &"lock", "tone": &"muted"},
+	Site.NONE: {"icon": &"search", "tone": &"neutral"},
+	Site.SECURE: {"icon": &"lock", "tone": &"neutral"},
 	Site.INSECURE: {"icon": &"lock-open", "tone": &"warn"},
-	Site.FILE: {"icon": &"file-text", "tone": &"muted"},
+	Site.FILE: {"icon": &"file-text", "tone": &"neutral"},
 	Site.FAILED: {"icon": &"triangle-alert", "tone": &"danger"},
 }
 
@@ -116,7 +116,7 @@ static func site_title(kind: Site) -> String:
 	return ""
 
 
-## The site icon's palette colour.
+## The site icon's tone.
 func site_tone() -> StringName:
 	return SITE_LOOK[site()]["tone"]
 

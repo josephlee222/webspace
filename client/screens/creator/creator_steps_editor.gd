@@ -18,9 +18,9 @@ func _init(f: CreatorParamFields) -> void:
 func field(p: Dictionary, title: String, value: Array, set_value: Callable) -> Control:
 	var lines: Array = value.duplicate(true)
 	var lib := fields.model.piece_tool.pieces.lib
-	var box := B.vbox(&"Snug", [Text.heading(title)])
+	var box := B.vbox(&"xs", [Text.heading(title)])
 	if lines.is_empty():
-		box.add_child(Text.wrapped(tr("Nothing happens yet. Add what happens, in order."), &"CaptionLabel"))
+		box.add_child(Text.wrapped(tr("Nothing happens yet. Add what happens, in order."), &"caption"))
 	for i in lines.size():
 		box.add_child(_line(lib, p, lines, i, set_value))
 	var most := int(p.get("max_items", CreatorLibrary.MAX_STEPS))
@@ -59,8 +59,8 @@ func _line(lib: CreatorLibrary, p: Dictionary, lines: Array, i: int, set_value: 
 	var drop := IconButton.make(&"trash-2", tr("Remove"), func() -> void:
 		lines.remove_at(i)
 		_save(lines, set_value))
-	var head := B.hbox(&"Snug", [Text.muted(tr("Then") if i == 0 else tr("and")), B.expand(kind), up, down, drop])
-	var box := B.vbox(&"Tight", [head])
+	var head := B.hbox(&"xs", [Text.muted(tr("Then") if i == 0 else tr("and")), B.expand(kind), up, down, drop])
+	var box := B.vbox(&"xxs", [head])
 	for f: Dictionary in sd.get("fields", []):
 		var fname := String(f.name)
 		box.add_child(fields.field(f, step.get(fname, f.get("default")), func(v: Variant) -> void:

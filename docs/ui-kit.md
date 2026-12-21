@@ -31,17 +31,41 @@ The parts every screen shares: the theme and UI size, icons, the kit controls in
   (WCAG 3:1, `UiTokens.with_accent`) and Settings > Space colours is on.
 - Colours for code come from the theme's `Palette` type: `Ui.color(&"accent")`.
   Listen to `Ui.colors_changed` if you bake a colour into a node.
+- **Tones** (0.4.0): one colour vocabulary for every kit control with a
+  colour, `UiTokens.TONES`: `neutral`, `accent`, `good`, `warn`, `danger`.
+  Each has five parts per scheme, read with `Ui.tone(tone, part)`: `fill` (a
+  solid mark, 3:1 on the page), `on_fill` (text on it), `soft` (a tinted
+  surface), `on_soft` (text on that, 4.5:1) and `text` (the tone as text or
+  an icon on the page, 4.5:1). `StatusChip`, `Badge`, `IconDisc`,
+  `IconImage`, `Banner`, `Dialog.add_action`, `TextField.leading_tone`, a
+  pane block's `style` and `Text` all take a tone; `test_kit_tokens.gd`
+  checks the contrast of every part in every scheme.
+- **Text roles** (0.4.0): `Text.make(text, role, tone)`, with roles `title`
+  (22, bold), `subtitle` (18, bold: a title where space is short),
+  `heading` (15, bold), `body` (16), `small` (13, muted: secondary lines),
+  `caption` (12, muted) and `mono`; `Text.wrapped()` and `Text.line()` take
+  the same, `Text.outlined()` draws body, small or caption over the world,
+  and `Text.style(label, role, tone)` restyles a label a control owns. The
+  theme has one variation per role and tone (`UiTokens.text_type`), which
+  views never name (UiLint `raw_label_variation`).
 - Type variations: buttons `FlatButton`, `AccentButton`, `DangerButton`,
   `FlatDangerButton`, `OutlineButton` (a second action beside an accent one,
   or a row's action on a card), `OutlineDangerButton`, `TextButton`,
-  `ChipButton`, `DashedButton`; labels
-  `HeadingLabel`, `TitleLabel`, `MutedLabel`, `CaptionLabel`, `DangerLabel`,
-  `MonoLabel`, `OutlinedLabel`; fields `AddressEdit`, `ErrorEdit`; panels
+  `ChipButton`, `DashedButton`; labels by text role (above); fields
+  `AddressEdit`, `ErrorEdit`; panels
   `Card`, `ChipCard`, `Sheet`, `DialogPanel`, `ActionSheet`, `MenuPanel`,
   `Toast`, `Snackbar`, `ListRow`, `Page`, `Toolbar`.
-- Spacing without overrides: `MarginContainer` variations `Pad4` to `Pad40`
-  and box variations `FlushVBox`/`HBox` (0), `Tight…` (2), `Snug…` (4),
-  `Loose…` (16), `Roomy…` (24), `Wide…` (32); the default separation is 8.
+- **Spacing** (0.4.0): one scale of steps, `UiTokens.STEPS`: `none` 0, `xxs`
+  2, `xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 20, `2xl` 24, `3xl` 32, `4xl` 40
+  dp. Views name a step and `B` picks the theme variation:
+  `B.vbox(&"md")`, `B.pad(&"lg", child)`, `B.inset(child, [&"sm", &"lg"])`,
+  `B.gap(&"xl")`, and `B.spacing(box, step)` for a box a class makes itself.
+  The default box gap is `sm`. UiLint `old_step_name` keeps the names before
+  0.4.0 (`Pad16`, `SnugVBox`, `xxl`) out of views; `tools/ui_codemod.py`
+  rewrites them.
+- **Radii** (0.4.0): `RADIUS_XS` 4, `SM` 8, `MD` 12, `LG` 16, `XL` 20 and
+  `FULL` (half the height: chips, pills, fields); every corner in the theme
+  is one of them.
 - Views don't add theme overrides: `test_no_new_theme_overrides_in_views`
   fails on any (`OVERRIDES_ALLOWED` is empty).
 - Font: Varela Round with a system fallback for scripts it lacks. Headings
@@ -81,20 +105,20 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 | `ModelPreview` | A model on a turntable in its own small world (at most 384 px, no shadows, drawn only while visible, still with reduced motion, drag to turn): `show_node(node)` (owns it), `frame(aabb)`, `face_front()`, `await capture_portrait(px) -> Image` |
 | `Toast` | `Toast.say(parent, "Link copied")`: a short note at the top, under the app's top bar (`UiStack.top_clearance`) |
 | `Snackbar` | `Snackbar.say("Bookmark removed", "Undo", undo)`: bottom centre above the thumb cluster, queued, optional action; `urgent` replaces the current one; `from_source(space, text)` shows a space's name above its words. `notice(text, action, on_action)` and `from_source(space, text)` drop in under the top bar instead (v0.3.1), at most `MAX_NOTICES` at once, newest first: a new one sends the oldest away |
-| `Dialog` | A question with up to 3 answers and an optional `TextField`: centred card on desktop, bottom sheet on phones. `Dialog.confirm(title, body, "Clear", Dialog.Style.DANGER)`; `add_content(c)` puts any Control above the actions (the shortcuts sheet: a `SheetHeader` and a scroll of `KeyCap` rows) |
+| `Dialog` | A question with up to 3 answers and an optional `TextField`: centred card on desktop, bottom sheet on phones. `Dialog.confirm(title, body, "Clear", &"danger")`; `add_action(id, text, tone)` with tone neutral, accent or danger; `add_content(c)` puts any Control above the actions (the shortcuts sheet: a `SheetHeader` and a scroll of `KeyCap` rows) |
 | `Menu` | Actions for one thing: popover by its button on desktop, action sheet on phones. Items have icons, shortcuts, check marks, destructive style, separators (`MenuList`); `set_header(title, subtitle, picture, tint)` heads the phone action sheet. On a phone held sideways it runs down the right edge (`Overlay.side_when_sideways`), its items in one column that scrolls and the last group pinned along the bottom, with a close button; find items with `item(id)` |
 | `MenuList` | The item column inside `Menu`; the Esc menu (MenuScreen) uses it directly. Shortcuts show as `KeyCap`s, hidden on touch |
 | `ListRow` | Leading icon or avatar, title, subtitle, trailing value, chevron, switch or button; tap and long press; `set_picture(texture, path, loader, fallback, dp)` leads with a picture loaded off the main thread |
 | `SuggestList` | Suggestions under a text field: `attach(edit, source)` with `source(text, limit)` returning `{text, detail, icon, value}` rows (optional `thumb` texture; `exclude` leaves one value out); Up/Down pick, Enter or a tap emits `chosen(value)` |
 | `TextField` | Label, leading icon, clear button, help and error text, password show/hide, keyboard type, `submitted` on Enter. `set_action(&"send", "Send", send, true)` adds a trailing button that Enter also presses (disabled while empty with `true`); without a label it is a bar field (address bar, chat); `edit_style = &"AddressEdit"` gives the compact toolbar look; `read_only` shows selectable text with no clear button; `clear_while_editing` hides the × at rest (address bars); `set_leading_action(tip, fn)` turns the leading icon into a button (the site button), coloured by `leading_tone`. Wire either the action or `submitted`, not both: Enter runs the action. `placeholder_short` is shown when `placeholder` doesn't fit (big UI size, narrow window) |
-| `Text` | Label styles `TitleLabel` (22), `SubtitleLabel` (18, a title where space is short), `HeadingLabel`, `MutedLabel`, `CaptionLabel`. `Text.title()`, `heading()`, `body()`, `muted()`, `caption()`, `danger()`, `mono()`, `line()` (one line with "…"), `wrapped()`; `body(text, true)` outlines text over the world |
+| `Text` | Labels by role and tone: `Text.make(text, &"caption", &"good")`, `line()` (one line with "…"), `wrapped()`, `outlined()` (over the world), `style(label, role, tone)`; short forms `title()`, `heading()`, `body()`, `muted()` (small), `caption()`, `danger()` (small in danger), `mono()` |
 | `SliderRow`, `ToggleRow`, `SegmentedRow`, `KitSwitch` | Settings rows and the switch |
 | `ProgressRing`, `Spinner` | Determinate ring (`value` 0..1) or indeterminate spin; only processes while spinning and visible; slower with Reduce motion. `text` draws a short value in the middle (a countdown's seconds) |
 | `MarkdownText` | `MarkdownText.make(md)`, `set_markdown(md)`: bold, italic, code, lists and line breaks from a space's text. The only way a space's text reaches a `RichTextLabel`: every `[` is escaped, so no BBCode gets through. `escape_markdown(value)` makes a value show as written inside Markdown |
 | `ChoiceButton` | `ChoiceButton.make(index, text)`: answer A to D, each with its own colour (`choice_1..4`), shape and letter, so colour is never the only cue; `state` NORMAL, CHOSEN, RIGHT (tick, thicker ring), WRONG (cross), DIMMED; `chosen(index)`; `key_hint` shows 1 to 4 (the owner handles the keys) |
 | `Skeleton` | Pulsing placeholder while content loads (start page thumbnails); still with Reduce motion |
 | `EmptyState` | `EmptyState.make(&"history", "No spaces yet", "…", "Open the plaza")`: icon, title, line, optional action |
-| `Banner` | Inline message: `Banner.make(Banner.Kind.WARNING, text, "Retry now", dismissible)`; INFO, WARNING, ERROR, SUCCESS (theme variations `Banner*`); `flat = true` inside a card (no shadow, `Banner*Flat`) |
+| `Banner` | Inline message: `Banner.make(&"warn", text, "Retry now", dismissible)`; tone accent (news), warn, danger or good picks the icon and tint; `flat = true` inside a card (no shadow) |
 | `PersonChip` | Coloured initial plus name, `muted` icon and `speaking` ring; `PersonChip.color_for(key)` gives a stable colour per identity key |
 | `Badge` | `Badge.attach(button)`: count (99+) or `dot` at the top-right corner; `tone` (accent for news, text for a plain count) and `noun` ("3 new", "3 here") |
 | `TouchTooltip` | `TouchTooltip.attach(button)`: hold 500 ms on a touchscreen to see the tooltip (IconButton does this itself) |
@@ -183,7 +207,7 @@ a view (`UiLint` fails on a literal `custom_minimum_size` or a
 
 | Helper | Does |
 | --- | --- |
-| `B.inset(child, spec)` / `Inset` | Padding per side, in CSS order: `&"lg"` all sides, `[&"sm", &"lg"]` top and bottom then left and right, three or four names as in CSS. Steps are `UiTokens.INSETS`: `none`, `xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 20, `xxl` 24, `p32`, `p40`; they follow UI size. `B.pad(&"Pad16")` stays the short form for equal sides |
+| `B.inset(child, spec)` / `Inset` | Padding per side, in CSS order: `&"lg"` all sides, `[&"sm", &"lg"]` top and bottom then left and right, three or four names as in CSS. Steps are `UiTokens.STEPS` (above); they follow UI size. `B.pad(&"lg", child)` is the short form for equal sides |
 | `B.column(child, width)` / `ContentColumn` | Centres its child in a column capped at `&"page"` (960 dp: start page, lists), `&"form"` (680 dp: settings, forms) or `&"narrow"` (480 dp: short dialogs, empty states), `UiTokens.COLUMNS`, with a gutter of 16, 24 or 32 dp per size class (`UiTokens.GUTTERS`) |
 | `B.align(c, h, v)` | Keeps `c` at its own size at `&"start"`, `&"center"` or `&"end"` of its slot (or `&"fill"`), in boxes, grids and `Stack` |
 | `B.spacer()` | Takes what is left in a row or column, pushing what follows to the far end |

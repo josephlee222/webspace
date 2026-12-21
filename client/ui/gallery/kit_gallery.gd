@@ -26,7 +26,7 @@ func _init() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column = VBoxContainer.new()
 	column.name = "Column"
-	column.theme_type_variation = &"WideVBox"
+	B.spacing(column, &"3xl")
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(column)
 	_text()
@@ -50,7 +50,7 @@ func _init() -> void:
 func _section(title: String) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.name = title.to_pascal_case()
-	box.theme_type_variation = &"LooseVBox"
+	B.spacing(box, &"lg")
 	column.add_child(box)
 	box.add_child(Text.heading(title))
 	sections[title] = box
@@ -59,7 +59,7 @@ func _section(title: String) -> VBoxContainer:
 
 func _flow(parent: Control) -> HFlowContainer:
 	var f := HFlowContainer.new()
-	f.theme_type_variation = &"SnugHFlow"
+	B.spacing(f, &"xs")
 	parent.add_child(f)
 	return f
 
@@ -235,11 +235,11 @@ static func _sample_picture() -> Texture2D:
 
 func _feedback() -> void:
 	var s := _section("Feedback")
-	s.add_child(Banner.make(Banner.Kind.INFO, "This space is 48 MB. Download on mobile data?", "Download", true))
-	s.add_child(Banner.make(Banner.Kind.WARNING, "Connection lost · reconnecting in 3 s", "Retry now"))
-	s.add_child(Banner.make(Banner.Kind.ERROR, "The space failed to load", "Retry"))
+	s.add_child(Banner.make(&"accent", "This space is 48 MB. Download on mobile data?", "Download", true))
+	s.add_child(Banner.make(&"warn", "Connection lost · reconnecting in 3 s", "Retry now"))
+	s.add_child(Banner.make(&"danger", "The space failed to load", "Retry"))
 	var row := HBoxContainer.new()
-	row.theme_type_variation = &"LooseHBox"
+	B.spacing(row, &"lg")
 	s.add_child(row)
 	row.add_child(Spinner.new())
 	for v in [0.0, 0.62, 1.0]:
@@ -257,7 +257,7 @@ func _feedback() -> void:
 	# Status chips (U1).
 	var chips := _flow(s)
 	chips.add_child(StatusChip.make("Not secure", &"lock-open", &"warn"))
-	chips.add_child(StatusChip.make("Offline", &"", &"muted"))
+	chips.add_child(StatusChip.make("Offline", &"", &"neutral"))
 	chips.add_child(StatusChip.make("Blocked", &"file-warning", &"danger"))
 	chips.add_child(StatusChip.make("Another server", &"route", &"accent"))
 	chips.add_child(StatusChip.make("Right", &"check", &"good"))
@@ -297,7 +297,7 @@ func _overlays() -> void:
 	var f := _flow(_section("Overlays"))
 	_overlay_button(f, "Dialog", func() -> void:
 		Dialog.confirm("Clear all history?", "Recent spaces and their pictures are removed.", "Clear",
-			Dialog.Style.DANGER).open())
+			&"danger").open())
 	_overlay_button(f, "Menu", func() -> void:
 		Menu.make([
 			{id = &"open", text = "Open", icon = &"external-link"},
@@ -453,7 +453,7 @@ func _layout() -> void:
 	s.add_child(_note("B.inset: top sm, sides lg, bottom xl"))
 	s.add_child(B.card(B.inset(Text.body("Padded by spacing steps"), [&"sm", &"lg", &"xl"])))
 	s.add_child(_note("B.column narrow, centred with gutters"))
-	var col := B.column(B.card(B.pad(&"Pad12", Text.body("At most 480 dp wide"))), &"narrow")
+	var col := B.column(B.card(B.pad(&"md", Text.body("At most 480 dp wide"))), &"narrow")
 	s.add_child(col)
 	s.add_child(_note("B.stack with B.align: a badge in the corner"))
 	var pic := TextureRect.new()
@@ -467,10 +467,10 @@ func _layout() -> void:
 	framed.custom_minimum_size = Ui.dp_size(Vector2(192.0, 108.0))
 	s.add_child(framed)
 	s.add_child(_note("B.split: side by side from 600 dp, stacked below"))
-	s.add_child(B.split(B.card(B.pad(&"Pad12", Text.body("First part"))),
-		B.card(B.pad(&"Pad12", Text.body("Second part"))), 0.4))
+	s.add_child(B.split(B.card(B.pad(&"md", Text.body("First part"))),
+		B.card(B.pad(&"md", Text.body("Second part"))), 0.4))
 	s.add_child(_note("B.hbox with B.spacer and B.gap"))
-	s.add_child(B.hbox(&"Flush", [Text.body("Start"), B.gap(&"md"), Text.body("Next"), B.spacer(), Text.body("End")]))
+	s.add_child(B.hbox(&"none", [Text.body("Start"), B.gap(&"md"), Text.body("Next"), B.spacer(), Text.body("End")]))
 	s.add_child(_note("B.by_size: one part per size class"))
 	s.add_child(B.by_size(Text.body("Compact part"), Text.body("Medium part"), Text.body("Expanded part")))
 

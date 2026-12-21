@@ -124,7 +124,7 @@ msgstr ""
 msgid "%s is not a piece template"
 msgstr ""
 
-#: screens/creator/creator_dialogs.gd:102 screens/creator/creator_inspector.gd:100 screens/creator/creator_screen.gd:208
+#: screens/creator/creator_dialogs.gd:102 screens/creator/creator_inspector.gd:100 screens/creator/creator_screen.gd:207
 #, c-format
 msgid "%s m"
 msgstr ""
@@ -672,7 +672,7 @@ msgstr ""
 msgid "Boulder"
 msgstr ""
 
-#: screens/creator/creator_tool_bar.gd:18 screens/error/error_screen.gd:74 hud/panes/pane_layout.gd:177
+#: screens/creator/creator_tool_bar.gd:18 screens/error/error_screen.gd:74 hud/panes/pane_layout.gd:185
 msgid "Box"
 msgstr ""
 
@@ -1091,7 +1091,7 @@ msgstr ""
 msgid "Couldn't make the space: is the device's storage full?"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:216
+#: screens/creator/creator_screen.gd:215
 msgid "Couldn't open the space"
 msgstr ""
 
@@ -1217,7 +1217,7 @@ msgstr ""
 msgid "Developer tools"
 msgstr ""
 
-#: ui/kit/banner.gd:75
+#: ui/kit/banner.gd:78
 msgid "Dismiss"
 msgstr ""
 
@@ -1439,7 +1439,7 @@ msgstr ""
 msgid "Fits phones"
 msgstr ""
 
-#: ui/kit/banner.gd:116 creator/pieces/block_letters.json
+#: ui/kit/banner.gd:119 creator/pieces/block_letters.json
 msgid "Flat"
 msgstr ""
 
@@ -1890,7 +1890,7 @@ msgstr ""
 msgid "Layer"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:135 screens/creator/creator_screen.gd:311
+#: screens/creator/creator_screen.gd:135 screens/creator/creator_screen.gd:310
 msgid "Layer, colour and space"
 msgstr ""
 
@@ -1954,7 +1954,7 @@ msgstr ""
 msgid "Light ticks on presses, portals and when someone says your name"
 msgstr ""
 
-#: screens/creator/creator_tool_bar.gd:19 hud/panes/pane_layout.gd:184
+#: screens/creator/creator_tool_bar.gd:19 hud/panes/pane_layout.gd:192
 msgid "Line"
 msgstr ""
 
@@ -2107,7 +2107,7 @@ msgstr ""
 msgid "Mirror"
 msgstr ""
 
-#: hud/chat/chat_line.gd:43 hud/chat/person_card.gd:71
+#: hud/chat/chat_line.gd:44 hud/chat/person_card.gd:71
 msgid "Moderator"
 msgstr ""
 
@@ -2474,7 +2474,7 @@ msgstr ""
 msgid "Opened their version as a copy"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:159
+#: screens/creator/creator_screen.gd:158
 msgid "Opening the space…"
 msgstr ""
 
@@ -2502,7 +2502,7 @@ msgstr ""
 msgid "Others in a space see this name."
 msgstr ""
 
-#: hud/chat/chat_line.gd:41
+#: hud/chat/chat_line.gd:42
 msgid "Owner"
 msgstr ""
 
@@ -2623,7 +2623,7 @@ msgstr ""
 msgid "Picnic table"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:311 creator/pieces/steps.json
+#: screens/creator/creator_screen.gd:310 creator/pieces/steps.json
 msgid "Piece"
 msgstr ""
 
@@ -2639,7 +2639,7 @@ msgstr ""
 msgid "Pine"
 msgstr ""
 
-#: screens/build/build_tools.gd:27 screens/build/build_tools.gd:27 screens/creator/creator_screen.gd:156 screens/creator/creator_tool_bar.gd:17
+#: screens/build/build_tools.gd:27 screens/build/build_tools.gd:27 screens/creator/creator_screen.gd:155 screens/creator/creator_tool_bar.gd:17
 msgid "Place"
 msgstr ""
 

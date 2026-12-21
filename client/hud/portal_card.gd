@@ -59,8 +59,8 @@ func _ready() -> void:
 	thumb.radius_dp = UiTokens.RADIUS_MD
 	badge = B.named(StatusChip.make("Another server", &"external-link", &"warn"), "AnotherServer")
 	badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	title_label = B.named(Text.line("", &"TitleLabel"), "Title")
-	host_label = B.named(Text.line("", &"MutedLabel"), "Host")
+	title_label = B.named(Text.line("", &"title"), "Title")
+	host_label = B.named(Text.line("", &"small"), "Host")
 	bar = B.named(LinearProgress.new(), "Countdown")
 	status_label = B.named(Text.caption(""), "Status")
 	status_chip = B.named(StatusChip.make("", &"triangle-alert", &"warn"), "Paused")
@@ -72,9 +72,9 @@ func _ready() -> void:
 	go_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	go_button.custom_minimum_size.x = Ui.dp(GO_WIDTH_DP)
 	_box = BoxContainer.new()
-	_box.theme_type_variation = &"LooseHBox"  # 16 dp either way
-	B.add(_box, [thumb, B.expand(B.vbox(&"Snug", [badge, title_label, host_label, bar, status_label, status_chip, hint_label])), go_button])
-	panel = B.named(B.card(B.pad(&"Pad12", _box)), "Panel")
+	B.spacing(_box, &"lg")  # 16 dp either way
+	B.add(_box, [thumb, B.expand(B.vbox(&"xs", [badge, title_label, host_label, bar, status_label, status_chip, hint_label])), go_button])
+	panel = B.named(B.card(B.pad(&"md", _box)), "Panel")
 	panel.visible = false
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH

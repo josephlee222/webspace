@@ -100,7 +100,7 @@ func refresh() -> void:
 ## Asks before clearing everything; there is no undo.
 func confirm_clear() -> Dialog:
 	dialog = Dialog.confirm("Clear all history?", "Recent spaces and their pictures are removed from this device.",
-		"Clear", Dialog.Style.DANGER)
+		"Clear", &"danger")
 	dialog.chosen.connect(func(id: StringName, _t: String) -> void:
 		if id == &"ok":
 			model.clear())

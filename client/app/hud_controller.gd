@@ -73,7 +73,7 @@ func build() -> void:
 	add_child(build_part)
 	build_part.build()
 	# Over the world, like the chat log: readable on a light floor (U7).
-	stick_hint = Text.line("Move: touch anywhere on the left", &"OutlinedCaptionLabel")
+	stick_hint = Text.style(Text.line("Move: touch anywhere on the left", &"caption"), &"caption", &"neutral", true)
 	stick_hint.name = "StickHint"
 	stick_hint.clip_text = false
 	stick_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE

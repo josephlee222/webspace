@@ -42,7 +42,7 @@ var _layer := -1
 
 func _init() -> void:
 	name = "Inspector"
-	theme_type_variation = &"RoomyVBox"
+	B.spacing(self, &"2xl")
 	layer_title = B.data(Text.title("")) as Label
 	cube_size = B.data(Text.body("")) as Label
 	collide = ToggleRow.new(tr("Solid"), true, tr("People can't walk through its cubes"))
@@ -51,11 +51,11 @@ func _init() -> void:
 	shown.toggled.connect(func(on: bool) -> void: visible_toggled.emit(_layer, on))
 	locked = ToggleRow.new(tr("Locked"), false, tr("Stops edits on this layer"))
 	locked.toggled.connect(func(on: bool) -> void: locked_toggled.emit(on))
-	var head := B.vbox(&"Tight", [Text.caption(tr("Layer")), layer_title, B.hbox(&"", [Text.muted(tr("Cube size")),
+	var head := B.vbox(&"xxs", [Text.caption(tr("Layer")), layer_title, B.hbox(&"", [Text.muted(tr("Cube size")),
 		B.expand(B.spacer()), cube_size])])
 	add_child(B.named(B.vbox(&"", [head, collide, shown, locked]), "Layer"))
 	add_child(_build_colour())
-	layer_list = B.named(B.vbox(&"Snug"), "Layers") as VBoxContainer
+	layer_list = B.named(B.vbox(&"xs"), "Layers") as VBoxContainer
 	add_layer = B.named(B.button(tr("Add a layer"), &"OutlineButton", func() -> void: add_layer_pressed.emit()),
 		"AddLayer") as Button
 	add_layer.icon = Ui.icon(&"plus", 18)
@@ -71,13 +71,13 @@ func _build_colour() -> Control:
 	swatch = ColourSwatch.make(Ui.color(&"surface"), SWATCH_DP, tr("Colour in use"))
 	colour_name = B.data(Text.body("")) as Label
 	colour_count = B.data(Text.caption("")) as Label
-	var words := B.vbox(&"Tight", [colour_name, colour_count])
+	var words := B.vbox(&"xxs", [colour_name, colour_count])
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	kind = SegmentedControl.make([tr("Solid"), tr("Glow"), tr("Water")])
 	kind.name = "Kind"
 	kind.selected.connect(func(i: int) -> void: kind_picked.emit(i as CreatorPalette.Kind))
 	kind_help = Text.wrapped(tr("Glow cubes light up at night; water is see-through and people wade through it."),
-		&"CaptionLabel")
+		&"caption")
 	hue = SliderRow.new(tr("Hue"), 0.0, 1.0, 0.005)
 	saturation = SliderRow.new(tr("Colour"), 0.0, 1.0, 0.005)
 	brightness = SliderRow.new(tr("Brightness"), 0.0, 1.0, 0.005)

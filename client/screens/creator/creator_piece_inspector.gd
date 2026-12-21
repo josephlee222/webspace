@@ -32,7 +32,7 @@ var _rebuild_wanted := false
 
 func _init(m: CreatorModel) -> void:
 	name = "PieceInspector"
-	theme_type_variation = &"RoomyVBox"
+	B.spacing(self, &"2xl")
 	model = m
 	fields = CreatorParamFields.new(m)
 	fields.rebuild = func() -> void: _rebuild_wanted = true
@@ -41,14 +41,14 @@ func _init(m: CreatorModel) -> void:
 	name_label = B.data(Text.title("")) as Label
 	var rename := IconButton.make(&"pencil", tr("Rename"), func() -> void: rename_pressed.emit())
 	rename.name = "Rename"
-	var head := B.hbox(&"", [icon, B.expand(B.vbox(&"Tight", [kind_label, name_label])), rename])
-	summary = Text.wrapped("", &"CaptionLabel")
+	var head := B.hbox(&"", [icon, B.expand(B.vbox(&"xxs", [kind_label, name_label])), rename])
+	summary = Text.wrapped("", &"caption")
 	show_me = IconButton.make(&"search", tr("Show me"), m.frame_piece, tr("Show me"))
 	turn = IconButton.make(&"rotate-cw", B.shortcut_tip(tr("Turn"), "R"), func() -> void: m.piece_tool.turn(1), tr("Turn"))
 	copy = IconButton.make(&"copy", B.shortcut_tip(tr("Copy"), "Ctrl+C"), m.piece_tool.duplicate_selected, tr("Copy"))
 	delete = IconButton.make(&"trash-2", B.shortcut_tip(tr("Delete"), "Delete"), m.piece_tool.remove_selected, tr("Delete"))
 	delete.style = &"FlatDangerButton"
-	var actions := B.wrap_row(&"Snug", [show_me, turn, copy, delete])
+	var actions := B.wrap_row(&"xs", [show_me, turn, copy, delete])
 	actions.name = "Actions"
 	picking_note = Text.wrapped(tr("Tap in the world where it goes."))
 	picking_note.name = "PickingNote"

@@ -17,16 +17,16 @@ static func build_all(screen: IdentityScreen, body: VBoxContainer) -> void:
 		_row("Encrypted file", "Protected by a password you choose", &"lock", &"File", m.ask_password),
 	])
 	screen.grid = B.named(B.grid(PHRASE_COLUMNS), "Words") as GridContainer
-	screen.pinned_banner = B.named(Banner.make(Banner.Kind.WARNING,
+	screen.pinned_banner = B.named(Banner.make(&"warn",
 		"Servers you visited before version 0.3 keep their older key, which only an encrypted file carries."), &"Pinned")
 	_add(screen, body, S.PHRASE, &"PhraseStep", [
 		Text.wrapped("These 24 words bring back you on any server and device. Write them on paper: anyone with them can be you."),
 		screen.grid, screen.pinned_banner,
-		Text.wrapped("Next you pick three of them, to show you wrote them down.", &"MutedLabel"),
+		Text.wrapped("Next you pick three of them, to show you wrote them down.", &"small"),
 		B.named(B.button("I wrote them down", &"AccentButton", m.start_check), "Wrote"),
 		B.named(B.button("Save an encrypted file instead", &"FlatButton", m.ask_password), "FileInstead"),
 	])
-	screen.check_box = B.named(B.vbox(&"Loose"), "Questions") as VBoxContainer
+	screen.check_box = B.named(B.vbox(&"lg"), "Questions") as VBoxContainer
 	screen.check_done = B.named(B.button("Done", &"AccentButton", func() -> void: m.finish_check()), "CheckDone")
 	_add(screen, body, S.CHECK, &"CheckStep", [Text.wrapped("Pick each word from what you wrote down."),
 		screen.check_box, screen.check_done])
@@ -49,7 +49,7 @@ static func build_all(screen: IdentityScreen, body: VBoxContainer) -> void:
 	screen.words_field.placeholder = "First word, second word…"
 	screen.words_field.text_changed.connect(m.set_typed)
 	screen.count_label = B.data(Text.caption("")) as Label
-	screen.suggest_box = B.named(B.flow(&"Snug"), "Suggestions") as HFlowContainer
+	screen.suggest_box = B.named(B.flow(&"xs"), "Suggestions") as HFlowContainer
 	screen.restore_button = B.named(B.button("Restore", &"AccentButton",
 		func() -> void: screen.confirm_restore(m.restore_phrase)), "RestorePhrase")
 	_add(screen, body, S.TYPE, &"TypeStep", [Text.wrapped("Type the 24 words in order, with a space between them."),
@@ -64,7 +64,7 @@ static func build_all(screen: IdentityScreen, body: VBoxContainer) -> void:
 	screen.working_label = Text.muted("")
 	_add(screen, body, S.WORKING, &"Working", [B.hbox(&"", [Spinner.new(), screen.working_label])])
 	screen.done_title = Text.heading("")
-	screen.done_text = Text.wrapped("", &"MutedLabel")
+	screen.done_text = Text.wrapped("", &"small")
 	var disc := IconDisc.of(&"circle-check", &"good", IdentityScreen.DONE_DISC_DP, IdentityScreen.DONE_ICON_DP)
 	disc.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_add(screen, body, S.DONE, &"Done", [disc, screen.done_title, screen.done_text,
@@ -107,7 +107,7 @@ static func render(screen: IdentityScreen, m: IdentityModel) -> void:
 
 
 static func _add(screen: IdentityScreen, body: VBoxContainer, step: int, node_name: StringName, children: Array) -> void:
-	var panel := B.named(B.vbox(&"Loose", children), node_name) as VBoxContainer
+	var panel := B.named(B.vbox(&"lg", children), node_name) as VBoxContainer
 	panel.visible = false
 	body.add_child(panel)
 	screen.panels[step] = panel
@@ -134,7 +134,7 @@ static func _fill_words(grid: GridContainer, words: PackedStringArray) -> void:
 	for i in words.size():
 		var n := B.data(Text.caption(str(i + 1))) as Label
 		var w := B.data(Text.body(words[i])) as Label
-		grid.add_child(B.card(B.hbox(&"Snug", [n, w]), &"Card"))
+		grid.add_child(B.card(B.hbox(&"xs", [n, w]), &"Card"))
 	for c in grid.get_children():
 		B.expand(c)
 
@@ -154,7 +154,7 @@ static func _fill_check(screen: IdentityScreen, m: IdentityModel) -> void:
 			B.expand(b)
 			choices.add_child(b)
 			screen.check_buttons.append(b)
-		screen.check_box.add_child(B.vbox(&"Snug", [Text.heading(_fmt("Word %d", pos + 1)), choices]))
+		screen.check_box.add_child(B.vbox(&"xs", [Text.heading(_fmt("Word %d", pos + 1)), choices]))
 
 
 static func _fmt(template: String, n: int) -> String:

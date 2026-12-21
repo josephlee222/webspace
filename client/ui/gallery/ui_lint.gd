@@ -3,8 +3,9 @@ extends RefCounted
 ## Finds screens built by hand instead of from the UI kit (U1). View
 ## scripts (res://screens, res://hud) must use the kit: TextField not LineEdit, TabRow not
 ## TabBar, LinearProgress or ProgressRing not ProgressBar, Text not
-## Label.new(), and theme variations (Pad16, SnugVBox, DangerLabel, Card...)
-## instead of per-control overrides and hand-made StyleBoxFlats; sizes are
+## Label.new(), spacing steps (B.pad(&"lg"), B.vbox(&"md")) and text roles
+## (Text.make(text, &"caption", &"danger")) instead of per-control overrides,
+## theme variation names and hand-made StyleBoxFlats; sizes are
 ## named constants through Ui.dp (no literal minimum sizes) and padding is
 ## B.pad or B.inset (no MarginContainer.new()). The kit
 ## itself (res://ui) may do all of these.
@@ -25,6 +26,11 @@ const RULES := {
 	# from B.pad / B.inset, columns from B.column.
 	"literal_size": "custom_minimum_size(\\.[xy])?\\s*=\\s*(Vector2i?\\(\\s*)?[1-9]",
 	"raw_margin": "\\bMarginContainer\\.new\\(",
+	# 0.4.0 M26: spacing by step name (B.vbox(&"md"), B.pad(&"lg", c)), text
+	# by role and tone (Text.make(text, &"caption")), never the theme's own
+	# variation names.
+	"old_step_name": "&\"(Pad\\d+|Flush|Tight|Snug|Cozy|Loose|Airy|Roomy|Wide|Vast|xxl|p32|p40)(VBox|HBox|HFlow)?\"",
+	"raw_label_variation": "&\"[A-Za-z]+Label\"",
 }
 
 ## View script (under ROOTS) -> rules it may still break, and the

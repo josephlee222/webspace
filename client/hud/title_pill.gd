@@ -22,7 +22,7 @@ var lock: TextureRect
 var lines: VBoxContainer
 
 var _icon := &"lock"
-var _tone := &"muted"
+var _tone := &"neutral"
 
 
 func _init() -> void:
@@ -34,11 +34,11 @@ func _init() -> void:
 	accessibility_name = "Address"
 	lock = TextureRect.new()
 	lock.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	title_label = B.data(Text.line("", &"HeadingLabel"))
-	host_label = B.data(Text.line("", &"CaptionLabel"))
-	lines = B.named(B.vbox(&"Flush", [title_label, host_label]), "Lines")
+	title_label = B.data(Text.line("", &"heading"))
+	host_label = B.data(Text.line("", &"caption"))
+	lines = B.named(B.vbox(&"none", [title_label, host_label]), "Lines")
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER
-	var row := B.hbox(&"Snug", [lock, lines])
+	var row := B.hbox(&"xs", [lock, lines])
 	for c: Control in [lock, title_label, host_label, lines, row]:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(row)
@@ -50,7 +50,7 @@ func _ready() -> void:
 
 
 ## Shows `title` over `subtitle` ("" hides the second line) after an icon
-## (SpaceModel.site_icon) in a palette colour. Both lines are data.
+## (SpaceModel.site_icon) in its tone. Both lines are data.
 func show_space(title: String, subtitle: String, icon: StringName, tone: StringName) -> void:
 	_icon = icon
 	_tone = tone
@@ -82,7 +82,7 @@ func fit() -> void:
 
 func _paint() -> void:
 	lock.texture = Ui.icon(_icon, LOCK_PX)
-	lock.modulate = Ui.color(_tone)
+	lock.modulate = Ui.tone(_tone, &"fill")
 
 
 static func _text_width(l: Label) -> float:

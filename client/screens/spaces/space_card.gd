@@ -24,12 +24,12 @@ static func make(model: SpacesModel, row: Dictionary, compact: bool) -> Card:
 	var title := B.named(Text.line(row.title), "Title") as Label
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var someone: bool = int(row.people) > 0 or row.here
-	var count := B.named(Text.line(SpacesModel.people_text(row), &"GoodCaptionLabel" if someone else &"CaptionLabel"),
+	var count := B.named(Text.line(SpacesModel.people_text(row), &"caption", &"good" if someone else &"neutral"),
 		"People") as Label
 	count.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # already in the reader's words
-	var text := B.pad(&"Pad12", B.vbox(&"Tight", [title, count]))
+	var text := B.pad(&"md", B.vbox(&"xxs", [title, count]))
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := B.vbox(&"Flush", [picture, text])
+	var box := B.vbox(&"none", [picture, text])
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(box)
 	var target: String = row.address

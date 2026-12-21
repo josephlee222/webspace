@@ -26,7 +26,7 @@ func _init() -> void:
 	super()
 	name = "People"
 	title = "People here"
-	list = B.vbox(&"Tight")
+	list = B.vbox(&"xxs")
 	var scroll := B.named(B.scroll(list), "Scroll")
 	content.add_child(scroll)
 	ScrollFade.attach(scroll)  # more people below the sheet's edge
@@ -72,5 +72,5 @@ func render(chat: ChatModel) -> void:
 			row.pressed.connect(func() -> void: chat.person_requested.emit(id))
 		list.add_child(row)
 	if chat.people.size() <= 1:
-		var alone := Text.wrapped(tr("Just you here. People who open this space join you: share its address to invite someone."), &"MutedLabel")
-		list.add_child(B.named(B.pad(&"Pad12", alone), "Alone"))  # lined up with the rows' text
+		var alone := Text.wrapped(tr("Just you here. People who open this space join you: share its address to invite someone."), &"small")
+		list.add_child(B.named(B.pad(&"md", alone), "Alone"))  # lined up with the rows' text

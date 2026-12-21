@@ -69,7 +69,7 @@ static func _cache(screen: SettingsScreen, box: VBoxContainer) -> void:
 		if not started:
 			clear.disabled = false)
 	screen.cache_row.add_trailing(clear)
-	box.add_child(Text.wrapped("Spaces download again when you visit them. The open space is kept.", &"CaptionLabel"))
+	box.add_child(Text.wrapped("Spaces download again when you visit them. The open space is kept.", &"caption"))
 
 
 static func _history(screen: SettingsScreen, box: VBoxContainer) -> void:

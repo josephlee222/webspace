@@ -40,7 +40,7 @@ func _init() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rows = VBoxContainer.new()
 	rows.name = "Rows"
-	rows.theme_type_variation = &"TightVBox"
+	B.spacing(rows, &"xxs")
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(rows)
 	get_v_scroll_bar().value_changed.connect(func(_v: float) -> void: _maybe_grow())

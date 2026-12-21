@@ -317,17 +317,17 @@ func test_layout_fields_are_drawn() -> void:
 	var view := PaneDocumentView.make(m)
 	add_child_autofree(view)
 	var blocks := view.content.get_children()
-	assert_eq(view.content.theme_type_variation, &"CozyVBox", "document gap md")
+	assert_eq(view.content.theme_type_variation, &"VBoxMd", "document gap md")
 	assert_eq((blocks[0] as Label).horizontal_alignment, HORIZONTAL_ALIGNMENT_CENTER, "text lines up, the block still fills")
 	var row := blocks[1] as WrapRow
-	assert_eq(row.theme_type_variation, &"AiryHBox", "row gap xl")
+	assert_eq(row.theme_type_variation, &"HBoxXl", "row gap xl")
 	assert_almost_eq(row.get_child(0).size_flags_stretch_ratio, 0.75, 0.001)
 	assert_almost_eq(row.get_child(1).size_flags_stretch_ratio, 0.25, 0.001, "the rest of the row")
 	assert_eq(row.get_child(1).size_flags_horizontal, Control.SIZE_EXPAND | Control.SIZE_SHRINK_END)
 	assert_eq(row.get_child(0).size_flags_vertical, Control.SIZE_SHRINK_CENTER, "valign")
 	assert_eq(row.get_child_count(), 2, "the widths add up to 1: no room left over")
 	var card := blocks[2] as PanelContainer
-	assert_eq(card.theme_type_variation, &"PaneCard")
+	assert_eq(card.theme_type_variation, &"SurfaceNeutral")
 	assert_eq((card.get_child(0) as Inset).dp, Vector4(8, 16, 8, 16), "pad inside the surface")
 	assert_true(blocks[3] is HSeparator)
 	var labelled := blocks[4]
@@ -496,11 +496,11 @@ func test_row_widths_are_shares_of_the_row() -> void:
 		assert_true(IconImage.known(PaneLayout.SPACE_ICONS[what]), "%s icon is bundled" % what)
 
 
-func test_gap_styles_match_the_spacing_steps() -> void:
-	for step: StringName in UiTokens.INSETS:
-		var style: StringName = UiTokens.GAP_STYLES[step]
-		var gap: int = ThemeBuilder.GAPS.get(style, UiTokens.SPACE_SM)
-		assert_eq(gap, UiTokens.INSETS[step], "%s is %s" % [step, style])
+func test_pane_steps_are_kit_steps() -> void:
+	for step: StringName in UiTokens.PANE_STEPS:
+		assert_true(UiTokens.STEPS.has(UiTokens.PANE_STEPS[step]), "%s is a kit step" % step)
+	assert_eq(PaneLayout.step("xxl"), &"2xl")
+	assert_eq(PaneLayout.step(""), PaneLayout.DEFAULT_GAP)
 
 
 func test_pane_update_is_cheap() -> void:

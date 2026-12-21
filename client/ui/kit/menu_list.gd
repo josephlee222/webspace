@@ -24,9 +24,7 @@ var _buttons := {}  # id -> Button
 
 
 func _init() -> void:
-	theme_type_variation = &"TightVBox"
-
-
+	B.spacing(self, &"xxs")
 func _ready() -> void:
 	InputMode.changed.connect(func(_k: InputMode.Kind) -> void: _show_keys())
 	_show_keys()

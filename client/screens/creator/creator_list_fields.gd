@@ -22,9 +22,9 @@ func _init(f: CreatorParamFields) -> void:
 
 func field(p: Dictionary, title: String, help: String, value: Variant, set_value: Callable) -> Control:
 	var items: Array = (value as Array).duplicate(true) if value is Array else []
-	var box := B.vbox(&"Snug", [Text.heading(title)])
+	var box := B.vbox(&"xs", [Text.heading(title)])
 	if help != "":
-		box.add_child(Text.wrapped(help, &"CaptionLabel"))
+		box.add_child(Text.wrapped(help, &"caption"))
 	var lo := int(p.get("min_items", 1 if p.type != "points" else 0))
 	var hi := int(p.get("max_items", 16))
 	for i in items.size():
@@ -79,7 +79,7 @@ func _line(p: Dictionary, items: Array, i: int, lo: int, set_value: Callable) ->
 	f.text_changed.connect(func(t: String) -> void:
 		items[i] = t
 		set_value.call(items))
-	return B.hbox(&"Snug", [B.expand(f), _remove_button(items, i, items.size() > lo, set_value)])
+	return B.hbox(&"xs", [B.expand(f), _remove_button(items, i, items.size() > lo, set_value)])
 
 
 func _place(p: Dictionary, items: Array, i: int, lo: int, set_value: Callable) -> Control:
@@ -87,7 +87,7 @@ func _place(p: Dictionary, items: Array, i: int, lo: int, set_value: Callable) -
 	var key := String(p.name)
 	var move := IconButton.make(&"map-pin", tr("Set by tapping"), func() -> void:
 		fields.model.piece_tool.pick_point(key, i))
-	return B.hbox(&"Snug", [Text.muted("%d" % (i + 1)), B.expand(where), move,
+	return B.hbox(&"xs", [Text.muted("%d" % (i + 1)), B.expand(where), move,
 		_remove_button(items, i, items.size() > lo, set_value)])
 
 
@@ -103,7 +103,7 @@ func _question(items: Array, i: int, set_value: Callable) -> Control:
 	ask.text_changed.connect(func(t: String) -> void:
 		q["q"] = t
 		set_value.call(items))
-	var box := B.vbox(&"Tight", [B.hbox(&"Snug", [B.expand(ask), _remove_button(items, i, items.size() > 1, set_value)])])
+	var box := B.vbox(&"xxs", [B.hbox(&"xs", [B.expand(ask), _remove_button(items, i, items.size() > 1, set_value)])])
 	var answers: Array = q.get("answers", [])
 	for k in answers.size():
 		box.add_child(_answer(items, q, answers, k, set_value))
@@ -137,4 +137,4 @@ func _answer(items: Array, q: Dictionary, answers: Array, k: int, set_value: Cal
 		set_value.call(items)
 		fields.rebuild.call())
 	drop.disabled = answers.size() <= ANSWERS_MIN
-	return B.hbox(&"Snug", [Text.muted(LETTERS[k]), B.expand(f), drop])
+	return B.hbox(&"xs", [Text.muted(LETTERS[k]), B.expand(f), drop])

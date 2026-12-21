@@ -17,7 +17,7 @@ func _init(model: StartModel) -> void:
 	name = "Welcome"
 	visible = false
 	var title := Text.title("Welcome to Webspace")
-	var intro := Text.wrapped("Pick a name and a look. People see them in every space you visit.", &"MutedLabel")
+	var intro := Text.wrapped("Pick a name and a look. People see them in every space you visit.", &"small")
 	name_field = B.named(TextField.new(), "Name")
 	name_field.label_text = "Your name"
 	name_field.placeholder = "Guest"
@@ -28,8 +28,8 @@ func _init(model: StartModel) -> void:
 	done_button = B.named(B.button("Done", &"AccentButton", finish), "Done")
 	for b: Button in [skip_button, done_button]:
 		b.focus_mode = Control.FOCUS_ALL
-	var buttons := B.hbox(&"Snug", [B.spacer(), skip_button, done_button])
-	add_child(B.card(B.inset(B.vbox(&"", [B.vbox(&"Tight", [title, intro]), name_field, avatars, buttons]), &"md")))
+	var buttons := B.hbox(&"xs", [B.spacer(), skip_button, done_button])
+	add_child(B.card(B.inset(B.vbox(&"", [B.vbox(&"xxs", [title, intro]), name_field, avatars, buttons]), &"md")))
 
 
 func _ready() -> void:

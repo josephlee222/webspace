@@ -1,17 +1,14 @@
 class_name IconDisc
 extends Thumbnail
 ## A large icon in a tinted circle (v0.2 M7-A): the error page's problem
-## icon, a quiz answer's right or wrong. The tone is a palette colour
-## (&"good", &"danger", &"warn", &"accent", &"muted"), so it follows dark,
-## light and high contrast; the disc is the page colour mixed with it.
+## icon, a quiz answer's right or wrong. The tone (UiTokens.TONES) gives
+## the disc its soft fill and the icon its text colour, so it follows dark,
+## light and high contrast.
 ##
 ##     IconDisc.of(&"check", &"good", 88.0)
 
-## Share of the tone in the disc colour.
-const TINT := 0.16
-
-## Palette colour of the icon and the disc's tint.
-var tone := &"muted":
+## Tone of the icon and the disc.
+var tone := &"neutral":
 	set(v):
 		tone = v
 		_recolor()
@@ -27,7 +24,7 @@ var icon_dp := 32.0:
 		fallback_icon_dp = v
 
 
-static func of(icon: StringName, tone_ := &"muted", diameter := 72.0, icon_size := 32.0) -> IconDisc:
+static func of(icon: StringName, tone_ := &"neutral", diameter := 72.0, icon_size := 32.0) -> IconDisc:
 	var d := IconDisc.new()
 	d.fallback_icon = icon
 	d.tone = tone_
@@ -57,8 +54,5 @@ func _resize() -> void:
 
 
 func _recolor() -> void:
-	var t := Ui.color(tone)
-	var disc := Ui.color(&"bg").lerp(t, TINT)
-	disc.a = 1.0
-	tint = disc
-	fallback_icon_color = t
+	tint = Ui.tone(tone, &"soft")
+	fallback_icon_color = Ui.tone(tone, &"text")

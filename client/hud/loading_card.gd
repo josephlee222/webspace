@@ -21,12 +21,12 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	picture = B.named(Thumbnail.new(), "Picture")
 	picture.top_only = true
-	title_label = B.named(Text.line("", &"TitleLabel"), "Title")
-	host_label = B.named(Text.line("", &"CaptionLabel"), "Host")
+	title_label = B.named(Text.line("", &"title"), "Title")
+	host_label = B.named(Text.line("", &"caption"), "Host")
 	bar = B.named(LinearProgress.new(), "Progress")
 	bar.indeterminate = true
-	var pad := B.pad(&"Pad16", B.vbox(&"", [title_label, host_label, bar]))
-	var box := B.vbox(&"Flush", [picture, pad])
+	var pad := B.pad(&"lg", B.vbox(&"", [title_label, host_label, bar]))
+	var box := B.vbox(&"none", [picture, pad])
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel = B.named(B.add(Card.new(), [box]), "Loading")

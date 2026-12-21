@@ -98,8 +98,9 @@ func frame(box: AABB) -> void:
 	var depth := box.size.z * 0.5
 	var dist := half / tan(deg_to_rad(FOV * 0.5)) + depth
 	var centre := box.get_center()
-	_camera.position = centre + Vector3(0, 0, -dist)
-	_camera.look_at(centre, Vector3.UP)
+	# A local transform, so a preview can show a model before it is in the
+	# tree (look_at needs the tree; the camera's parent sits at the origin).
+	_camera.transform = Transform3D(Basis(), centre + Vector3(0, 0, -dist)).looking_at(centre, Vector3.UP)
 	var reach := maxf(box.size.length(), 0.01)
 	_camera.near = maxf(dist - reach, 0.01)
 	_camera.far = dist + reach

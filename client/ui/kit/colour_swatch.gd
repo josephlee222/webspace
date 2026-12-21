@@ -60,8 +60,14 @@ func _fit() -> void:
 	queue_redraw()
 
 
+## How far its hit area reaches past what is drawn (to Ui.MIN_TOUCH), for
+## taps and for the screen audit (Ui.touch_rect).
+func touch_pad() -> Vector2:
+	return Ui.touch_pad(size)
+
+
 func _has_point(point: Vector2) -> bool:
-	var p := Ui.touch_pad(size)
+	var p := touch_pad()
 	return Rect2(-p, size + 2.0 * p).has_point(point)
 
 

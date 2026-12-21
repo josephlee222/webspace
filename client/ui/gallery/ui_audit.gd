@@ -119,10 +119,13 @@ static func _text_width(c: Control) -> float:
 			return 0.0
 		var box := b.get_theme_stylebox(&"normal")
 		var pad := box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT) if box else 0.0
+		var text_w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		if b.icon and b.vertical_icon_alignment != VERTICAL_ALIGNMENT_CENTER:
+			return maxf(text_w, b.icon.get_width()) + pad  # the icon over its name (IconButton.stacked)
 		var icon_w := 0.0
 		if b.icon:
 			icon_w = b.icon.get_width() + b.get_theme_constant(&"h_separation")
-		return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + pad + icon_w
+		return text_w + pad + icon_w
 	if text == "" or font == null:
 		return 0.0
 	var widest := 0.0

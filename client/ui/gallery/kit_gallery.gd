@@ -108,18 +108,18 @@ func _icon_buttons() -> void:
 	f.add_child(RoundButton.pill(&"pointer", "Interact", 56.0, Callable(), "Switch the fountain"))
 
 
-## ToolGroup: a pick-one section (Place in use), toggles (Mirror on) and
-## the same shapes folded into one button, as on a phone.
+## ToolGroup: a rail (names under, Place in use, Mirror on) and a tool
+## bar with the shapes folded into one button, as on a phone.
 func _tools() -> void:
 	var s := _section("Tools")
 	for folded: bool in [false, true]:
-		var g := ToolGroup.make(false, ToolGroup.Labels.BESIDE if folded else ToolGroup.Labels.UNDER)
+		var g := ToolGroup.make(not folded, ToolGroup.Labels.BESIDE if folded else ToolGroup.Labels.UNDER)
 		g.add_section(&"shape", ToolGroup.Kind.PICK_ONE, [
 			{id = &"place", icon = &"box", text = "Place"}, {id = &"line", icon = &"minus", text = "Line"},
 			{id = &"fill", icon = &"paint-bucket", text = "Fill"}], "Shape")
 		g.add_section(&"edit", ToolGroup.Kind.TOGGLES, [
-			{id = &"mirror", icon = &"flip-horizontal-2", text = "Mirror"},
-			{id = &"pick", icon = &"pipette", text = "Pick"}])
+			{id = &"mirror", icon = &"flip-horizontal-2", text = "Mirror", icon_only = folded},
+			{id = &"pick", icon = &"pipette", text = "Pick", icon_only = folded}])
 		g.pick(&"place")
 		g.set_on(&"mirror", true)
 		g.folded = folded

@@ -40,7 +40,7 @@ func _init() -> void:
 	list = B.named(B.vbox(&"Snug"), "List") as VBoxContainer
 	empty = EmptyState.make(&"search-x", tr("No pieces match"), tr("Try another word."))
 	empty.visible = false
-	B.add(content, [search, tabs, list, empty])
+	B.add(add_scroll_body([search, tabs]), [list, empty])
 
 
 ## Lists `lib`'s pieces (call before opening).

@@ -48,7 +48,7 @@ func _init() -> void:
 		remove_requested.emit(_chosen)), "RemoveSaved") as Button
 	remove_saved.icon = Ui.icon(&"trash-2", 18)
 	remove_saved.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	B.add(content, [search, tabs, grid, empty, remove_saved])
+	B.add(add_scroll_body([search, tabs]), [grid, empty, remove_saved])
 
 
 ## Shows `stamps`, `chosen` ringed (call before opening).

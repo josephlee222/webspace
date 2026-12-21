@@ -58,6 +58,9 @@ var use_scrim := false
 ## Pixels kept clear at its screen edge, for a side sheet that opens beside
 ## a rail (the owner sets it from the rail's size).
 var edge_gap := 0.0
+## Pixels kept clear at the top by a side sheet under a bar its owner
+## draws (the editor's top bar); below 0: UiStack.top_clearance.
+var top_gap := -1.0
 ## The scrim (made on first open with use_scrim), or null.
 var scrim: ColorRect
 
@@ -97,6 +100,17 @@ func _init() -> void:
 	add_child(edge_inset)
 
 
+## A scrolling column for the sheet's rows, under `pinned` rows that stay
+## put (a search field, tabs); the sheet is only as tall as the rows need
+## (fit_to) and scrolls past that. Returns the column to fill.
+func add_scroll_body(pinned: Array = []) -> VBoxContainer:
+	B.add(content, pinned)
+	var body := B.named(B.vbox(), "Body") as VBoxContainer
+	content.add_child(B.named(B.expand(B.scroll(body), true), "Scroll"))
+	fit_to = body
+	return body
+
+
 func _hide_empty_footer() -> void:
 	footer.visible = footer.get_child_count() > 0
 
@@ -104,6 +118,9 @@ func _hide_empty_footer() -> void:
 func _ready() -> void:
 	get_viewport().size_changed.connect(_place)
 	UiStack.changed.connect(_on_stack_changed)
+	UiStack.keyboard_changed.connect(func() -> void:
+		if is_open():
+			_place())
 	Ui.scale_changed.connect(func(_s: float) -> void: _place())
 	visibility_changed.connect(_report_cover)
 	tree_exiting.connect(UiStack.uncover.bind(self))
@@ -261,7 +278,9 @@ func _place() -> void:
 	var m := Ui.dp(UiTokens.SPACE_MD)
 	var area := get_parent_area_size() if get_parent() else Vector2(1280.0, 600.0)
 	var bottom := current_edge() == Edge.BOTTOM
-	var attached := EdgeInset.BOTTOM if bottom else 0
+	# The on-screen keyboard: the sheet stands on it instead of the edge.
+	var kb := UiStack.keyboard_over(self)
+	var attached := EdgeInset.BOTTOM if bottom and kb == 0.0 else 0
 	if edge_inset.edges != attached:
 		edge_inset.edges = attached
 	# Square corners where it meets the screen's edge.
@@ -272,6 +291,9 @@ func _place() -> void:
 			var under := edge_inset.insets.w
 			set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 			var h := minf(area.y * sheet_fraction + under, _fitted_height())
+			if kb > 0.0:
+				h = minf(_fitted_height(), area.y - kb - maxf(m, UiStack.top_clearance))
+				under = -kb
 			var side := 0.0
 			if bottom_max_width > 0.0:
 				side = maxf(0.0, (area.x - Ui.dp(bottom_max_width)) * 0.5)
@@ -284,13 +306,13 @@ func _place() -> void:
 			var h := _fitted_height()
 			# Under the top bar: its bottom edge plus the margin.
 			_clear_top = UiStack.top_clearance
-			var top := maxf(m, _clear_top + m)
-			if h < area.y - top - m:
+			var top := maxf(m, (top_gap if top_gap >= 0.0 else _clear_top) + m)
+			if h < area.y - top - m - kb:
 				set_anchors_preset(Control.PRESET_TOP_LEFT if left else Control.PRESET_TOP_RIGHT)
 				offset_bottom = top + h
 			else:
 				set_anchors_preset(Control.PRESET_LEFT_WIDE if left else Control.PRESET_RIGHT_WIDE)
-				offset_bottom = -m
+				offset_bottom = -m - kb
 			offset_top = top
 			offset_left = m + edge_gap if left else -_side_px() - m - edge_gap
 			offset_right = m + edge_gap + _side_px() if left else -m - edge_gap

@@ -34,6 +34,9 @@ var test: IconButton
 var publish: IconButton
 var row: HBoxContainer
 var title_box: HBoxContainer
+## Pads the row clear of the notch and status bar: the bar itself reaches
+## the screen's top and side edges (CreatorLayout.place_bars).
+var edge: EdgeInset
 var _compact := false
 
 
@@ -65,8 +68,10 @@ func _init() -> void:
 	title_box = B.expand(B.hbox(&"", [title_button, saved_label])) as HBoxContainer
 	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row = B.hbox(&"", [back, title_box, undo, redo, budget, walk, test, publish])
-	add_child(B.inset(row, [&"sm", &"none"]))
-	custom_minimum_size.y = Ui.dp(HEIGHT_DP)
+	var inner := B.inset(row, [&"sm", &"none"])
+	inner.custom_minimum_size.y = Ui.dp(HEIGHT_DP)
+	edge = EdgeInset.wrap(inner, EdgeInset.LEFT | EdgeInset.TOP | EdgeInset.RIGHT)
+	add_child(edge)
 	row.resized.connect(_fit_title)
 
 
@@ -110,9 +115,11 @@ func _fit_title() -> void:
 	title_button.clip_text = true
 	title_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var gap := float(row.get_theme_constant(&"separation"))
-	# From the screen's width, not the row's: a title too wide would widen
-	# the bar and so seem to fit.
-	var room := get_parent_area_size().x - (size.x - row.size.x) - gap * (row.get_child_count() - 1)
+	# From the screen's width (the bar reaches past the safe area by the
+	# edge insets), not the row's: a title too wide would widen the bar and
+	# so seem to fit.
+	var width := get_parent_area_size().x + edge.insets.x + edge.insets.z
+	var room := width - (size.x - row.size.x) - gap * (row.get_child_count() - 1)
 	for c: Control in row.get_children():
 		if c != title_box and c.visible:
 			room -= c.get_combined_minimum_size().x

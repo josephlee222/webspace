@@ -110,7 +110,7 @@ Generated models are never written to the folder: the build makes them every tim
 
 ## Writing a new piece
 
-A piece is a `webspace-piece/1` file in `tools/gltfgen/piece_library/<kind>.json` ([schemas/piece.schema.json](schemas/piece.schema.json)). The library ships with wsd and the app, so a new piece that uses only the parameter types and operators below needs no new code.
+A piece is a `webspace-piece/1` file in `server/internal/pieces/library/<kind>.json` ([schemas/piece.schema.json](schemas/piece.schema.json)). The library is part of wsd, and `build.py` copies it into the app when it imports or exports it, so a new piece that uses only the parameter types and operators below needs no new code.
 
 ```json
 {
@@ -140,7 +140,7 @@ A piece is a `webspace-piece/1` file in `tools/gltfgen/piece_library/<kind>.json
 | `answers` | The events other pieces' When/Then lines may send it: a `show` line sends `<name>_show`, so a piece that answers `show` has a rule `{"when": "emit", "name": "${name}_show", ...}` |
 | `params` | What the inspector shows: `name`, `type`, `title`, `default`, `help`, and per type `min`, `max`, `max_length`, `choices`, `kinds` or `answers` (which pieces a `piece` may name), `min_items`, `max_items`, `player` (steps: there is a visitor), `charset` (`font`: block letters), `optional` |
 | `values` | Values worked out from the settings, such as a crop's price: `{"price": {"$lookup": "crop", "in": {"carrot": 5, "wheat": 3}}}` |
-| `example` | A position, yaw, settings and `with` (other pieces it needs): the goldens and the piece's logic test build it |
+| `example` | A position, yaw, settings and `with` (other pieces it needs): its expected expansion and the piece's logic test build it |
 | `build` | What the piece becomes: the source lists (`spawns`, `portals`, `lights`, `colliders`, `props`, `zones`, `interactables`, `panes`, `npcs`, `sets`, `canvases`), `logic` (`things`, `lights`, `panes`, `sounds`, `portals`, `palettes`, `hud`), `nav`, `rules` (the sections of a rules file) and `files` (path: JSON, or `{"$library": "sounds/x.wav"}`) |
 
 Parameter types: `text`, `name`, `address`, `number`, `int`, `bool`, `colour`, `choice`, `point` (a place, or `null` for none when the default is `null`), `points`, `spawn`, `piece`, `avatar`, `sound`, `steps`, `lines`, `questions`.
@@ -157,20 +157,20 @@ Parameter types: `text`, `name`, `address`, `number`, `int`, `bool`, `colour`, `
 | `{"$if": "setting", "then": x, "else": y}` | `x` when the setting is set (true, not 0, not empty), else `y`; `"is"` or `"not"` compare it with a value. Without `else` the item or key is left out |
 | `{"$lookup": "setting", "in": {...}}` | The table's entry for the setting's value |
 | `{"$each": "list", "as": "cp", "do": x}` | In a list: `x` once per item, with `${cp}`, `${i}` (from 0) and `${n}` (from 1) |
-| `{"$steps": "press"}` | In a list of actions: the When/Then lines of a `steps` setting, each from `piece_library/steps.json` |
+| `{"$steps": "press"}` | In a list of actions: the When/Then lines of a `steps` setting, each from the library's `steps.json` |
 | `"$model": {...}` | In an object (a prop or a set model): a generated model, `voxel` (0.0625 to 1 m), `colours`, `materials`, `boxes` (`[[x, y, z], [x, y, z], colour]` in cubes, the high corner left out) and `letters` (`text`, `colour`, `at`, `depth`, `plane`: `up` or `flat`); it adds `file`, `voxel` and `bounds` |
 
 Prefix every name the piece makes with `${name}`, keep sounds under `sounds/pieces/`, pane documents under `panes/pieces/`, and data files as `logic/${name}_<what>.json`.
 
-**Checking a new piece.** Add a `wsd logic test` script as `piece_library/tests/<kind>.json`, played against the example ([logic.md](logic.md#testing-rules-wsd-logic-test)), then run:
+**Checking a new piece.** Add a `wsd logic test` script as `server/internal/pieces/testdata/logic/<kind>.json`, played against the example ([logic.md](logic.md#testing-rules-wsd-logic-test)), then run:
 
 ```sh
-python tools/build.py pieces        # copies the library into wsd, writes goldens/<kind>.json
-python tools/build.py test py       # the kit's tests (every template loads, the goldens are current)
-cd server && go test ./internal/pieces ./internal/voxbuild   # wsd's expander equals the goldens; the logic tests pass
+cd server
+go test ./internal/pieces -update   # writes what the example expands to: testdata/expected/<kind>.json, for review
+go test ./internal/pieces ./internal/voxbuild   # the template matches its schema, the example builds, the logic tests pass
 ```
 
-The kit (`tools/gltfgen/pieces.py`) and wsd (`server/internal/pieces`) expand pieces with the same rules and write the same bytes; the goldens keep them that way.
+Only wsd expands pieces (`server/internal/pieces`). The app's editor draws its own previews from the same templates (`client/creator/creator_piece_build.gd`).
 
 ## See also
 

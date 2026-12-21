@@ -1,62 +1,56 @@
 package pieces
 
 import (
+	"encoding/json"
+	"fmt"
 	"strings"
 
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 	"github.com/josephlee222/webspace/server/internal/voxfile"
 )
 
-// fontHeight is the block font's height in cubes (tools/gltfgen/voxfont.py).
-const fontHeight = 5
+// Font is the block font (font.json): a letter's rows of '#' and '.', top to
+// bottom, all Height rows high. The sample generators (voxfont.py) and the
+// app's piece previews read the same file.
+type Font struct {
+	Format string              `json:"format"`
+	Height int                 `json:"height"`
+	Glyphs map[string][]string `json:"glyphs"`
+}
 
-// glyphs is voxfont.GLYPHS: rows top to bottom, '#' filled.
-var glyphs = map[rune][fontHeight]string{
-	'A': {".#.", "#.#", "###", "#.#", "#.#"},
-	'B': {"##.", "#.#", "##.", "#.#", "##."},
-	'C': {".##", "#..", "#..", "#..", ".##"},
-	'D': {"##.", "#.#", "#.#", "#.#", "##."},
-	'E': {"###", "#..", "##.", "#..", "###"},
-	'F': {"###", "#..", "##.", "#..", "#.."},
-	'G': {".##", "#..", "#.#", "#.#", ".##"},
-	'H': {"#.#", "#.#", "###", "#.#", "#.#"},
-	'I': {"###", ".#.", ".#.", ".#.", "###"},
-	'J': {"..#", "..#", "..#", "#.#", ".#."},
-	'K': {"#.#", "#.#", "##.", "#.#", "#.#"},
-	'L': {"#..", "#..", "#..", "#..", "###"},
-	'M': {"#...#", "##.##", "#.#.#", "#...#", "#...#"},
-	'N': {"#..#", "##.#", "#.##", "#..#", "#..#"},
-	'O': {".#.", "#.#", "#.#", "#.#", ".#."},
-	'P': {"##.", "#.#", "##.", "#..", "#.."},
-	'Q': {".#.", "#.#", "#.#", "##.", ".##"},
-	'R': {"##.", "#.#", "##.", "#.#", "#.#"},
-	'S': {".##", "#..", ".#.", "..#", "##."},
-	'T': {"###", ".#.", ".#.", ".#.", ".#."},
-	'U': {"#.#", "#.#", "#.#", "#.#", "###"},
-	'V': {"#.#", "#.#", "#.#", "#.#", ".#."},
-	'W': {"#...#", "#...#", "#.#.#", "##.##", "#...#"},
-	'X': {"#.#", "#.#", ".#.", "#.#", "#.#"},
-	'Y': {"#.#", "#.#", ".#.", ".#.", ".#."},
-	'Z': {"###", "..#", ".#.", "#..", "###"},
-	'0': {"###", "#.#", "#.#", "#.#", "###"},
-	'1': {".#.", "##.", ".#.", ".#.", "###"},
-	'2': {"##.", "..#", ".#.", "#..", "###"},
-	'3': {"##.", "..#", ".#.", "..#", "##."},
-	'4': {"#.#", "#.#", "###", "..#", "..#"},
-	'5': {"###", "#..", "##.", "..#", "##."},
-	'6': {".##", "#..", "###", "#.#", "###"},
-	'7': {"###", "..#", ".#.", ".#.", ".#."},
-	'8': {"###", "#.#", "###", "#.#", "###"},
-	'9': {"###", "#.#", "###", "..#", "##."},
-	' ': {"..", "..", "..", "..", ".."}}
+func loadFont(data []byte) (*Font, error) {
+	var f Font
+	if err := json.Unmarshal(data, &f); err != nil {
+		return nil, fmt.Errorf("%s: %v", fontFile, err)
+	}
+	if f.Format != FontFormat || f.Height < 1 || len(f.Glyphs) == 0 {
+		return nil, errf("%s: format must be %s with a height and glyphs", fontFile, pyjson.ReprString(FontFormat))
+	}
+	for ch, rows := range f.Glyphs {
+		if len([]rune(ch)) != 1 || len(rows) != f.Height {
+			return nil, errf("%s: glyph %s must be one letter of %d rows", fontFile, pyjson.ReprString(ch), f.Height)
+		}
+	}
+	return &f, nil
+}
 
-// textRows is voxfont.text_rows: the text as fontHeight rows of '#' and
-// '.', one blank column between letters.
-func textRows(text string) []string {
-	rows := make([]string, fontHeight)
+// missing is the first letter of text the font does not have, or "".
+func (f *Font) missing(text string) string {
+	for _, ch := range strings.ToUpper(text) {
+		if _, ok := f.Glyphs[string(ch)]; !ok {
+			return string(ch)
+		}
+	}
+	return ""
+}
+
+// rows is the text as Height rows of '#' and '.', one blank column between
+// letters.
+func (f *Font) rows(text string) []string {
+	rows := make([]string, f.Height)
 	for i, ch := range []rune(strings.ToUpper(text)) {
-		g := glyphs[ch]
-		for r := range fontHeight {
+		g := f.Glyphs[string(ch)]
+		for r := range rows {
 			if i > 0 {
 				rows[r] += "."
 			}
@@ -83,10 +77,9 @@ func intList(v any, n int) ([]int, bool) {
 }
 
 // makeModel is a generated model: boxes and block letters of cubes in a
-// palette. It writes the .vox into models (byte for byte as the kit's
-// write_vox_world) and returns the fields (file, voxel, bounds, materials)
+// palette. It writes the .vox into models and returns the fields (file, voxel, bounds, materials)
 // a prop or a set model needs.
-func makeModel(specV any, file string, models map[string][]byte, w string) (*pyjson.Object, error) {
+func makeModel(font *Font, specV any, file string, models map[string][]byte, w string) (*pyjson.Object, error) {
 	spec, _ := specV.(*pyjson.Object)
 	if spec == nil || unknownKey(spec, []string{"voxel", "colours", "materials", "boxes", "letters"}) != "" {
 		return nil, errf("%s: a $model has voxel, colours, materials, boxes and letters", w)
@@ -157,12 +150,7 @@ func makeModel(specV any, file string, models map[string][]byte, w string) (*pyj
 			textV = ""
 		}
 		text, isStr := textV.(string)
-		for _, ch := range strings.ToUpper(text) {
-			if _, ok := glyphs[ch]; !ok {
-				isStr = false
-			}
-		}
-		if !isStr {
+		if !isStr || font.missing(text) != "" {
 			return nil, errf("%s: block letters have A to Z, 0 to 9 and spaces", w)
 		}
 		c, has := lt.Get("colour")
@@ -188,7 +176,7 @@ func makeModel(specV any, file string, models map[string][]byte, w string) (*pyj
 		}
 		var rows []string
 		if text != "" {
-			rows = textRows(text)
+			rows = font.rows(text)
 		}
 		width := 0
 		if len(rows) > 0 {
@@ -207,7 +195,7 @@ func makeModel(specV any, file string, models map[string][]byte, w string) (*pyj
 				x := x0 + col
 				var err error
 				if plane == "up" {
-					y := at[1] + (fontHeight - 1 - ri)
+					y := at[1] + (font.Height - 1 - ri)
 					err = fill([]int{x, y, at[2]}, []int{x + 1, y + 1, at[2] + d}, c)
 				} else {
 					z := at[2] + ri
@@ -266,7 +254,7 @@ func makeModel(specV any, file string, models map[string][]byte, w string) (*pyj
 	return out, nil
 }
 
-// pyFloorDiv is Python's a // b.
+// pyFloorDiv is a / b rounded down.
 func pyFloorDiv(a, b int) int {
 	q := a / b
 	if (a%b != 0) && ((a < 0) != (b < 0)) {

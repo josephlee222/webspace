@@ -7,7 +7,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
-// Traffic lanes (0.4.0 M24-B, spacegen.traffic / voxspace traffic[]):
+// Traffic lanes (voxspace.json's traffic[]):
 // small voxel models the app moves along a path from the shared clock.
 // Each model is drawn once per car, so it stays small; a lane's models sit
 // under a node carrying these extras.
@@ -44,7 +44,7 @@ type lane struct {
 	models []*laneModel
 }
 
-// trafficProblem is spacegen.traffic_problem: what is wrong with a lane,
+// trafficProblem is what is wrong with a lane,
 // or "".
 func trafficProblem(name, path, speed, count, loop any, models int) string {
 	if s, ok := name.(string); !ok || !reLaneName.MatchString(s) {
@@ -79,7 +79,7 @@ func trafficProblem(name, path, speed, count, loop any, models int) string {
 		return "two path points in a row are the same"
 	}
 	if f, ok := pyjson.Number(speed); !ok || f < trafficSpeedMin || f > trafficSpeedMax {
-		return "speed is 0.5 to 80 m/s" // trafficSpeedMin, trafficSpeedMax as Python's :g writes them
+		return "speed is 0.5 to 80 m/s" // trafficSpeedMin, trafficSpeedMax
 	}
 	if n, ok := count.(pyjson.Int); !ok || n < 1 || n > trafficMaxCount {
 		return fmt.Sprintf("count is a whole number, 1 to %d", trafficMaxCount)
@@ -93,7 +93,7 @@ func trafficProblem(name, path, speed, count, loop any, models int) string {
 	return ""
 }
 
-// checkTraffic is voxspace._check_traffic (version 9).
+// checkTraffic checks traffic[] (version 9).
 func checkTraffic(doc *pyjson.Object, version int) error {
 	lanes, ok := getOr(doc, "traffic", []any{}).([]any)
 	if ok && len(lanes) > 0 && version < 9 {
@@ -139,7 +139,7 @@ func checkTraffic(doc *pyjson.Object, version int) error {
 	return nil
 }
 
-// addTraffic is VoxSpaceScene.build's traffic loop (SpaceScene.traffic).
+// addTraffic is VoxSpaceScene.build's traffic loop.
 func (sp *Space) addTraffic(doc *pyjson.Object) error {
 	s := sp.Scene
 	for _, x := range list(doc, "traffic") {
@@ -175,7 +175,7 @@ func (sp *Space) addTraffic(doc *pyjson.Object) error {
 }
 
 // laneNodes writes a lane's node: its models (hidden from older apps) and
-// the ws:traffic extras (spacegen to_glb).
+// the ws:traffic extras.
 func (s *Scene) laneNodes(addNode func(*pyjson.Object) pyjson.Int, voxelChildren func(string, meshed) []any) []any {
 	var roots []any
 	for _, ln := range s.lanes {

@@ -49,7 +49,7 @@ BENCH_AT = [-13.5, 0.0, 15.5]
 BENCH_SIZE = [12, 10, 12]
 BENCH_VOXEL = 0.125
 BLUEPRINT = "blueprints/hut.vox"
-BLUEPRINT_PICTURE = "blueprints/thumbs/hut.png"  # voxiso.py draws it on every build
+BLUEPRINT_PICTURE = "blueprints/thumbs/hut.png"  # wsd draws it on every build
 BENCH_INITIAL = "canvases/bench.vox"  # the hut's floor
 BUILD_COLOURS = ["#ece6d6", "#d9443a", "#3b3f4a", "#f6cf4a", "#9096a0", "#7a5234", "#4caa4a", "#2f6e36",
                  "#5a9be0", "#f0913a", "#a77ee0", "#f28bb8", "#1f2330", "#ffffff"]

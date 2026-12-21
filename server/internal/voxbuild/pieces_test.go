@@ -14,7 +14,7 @@ import (
 )
 
 // pieceTests holds a wsd logic test per piece (0.4.0 M22.17).
-const pieceTests = "../../../tools/gltfgen/piece_library/tests"
+const pieceTests = "../pieces/testdata/logic"
 
 // exampleSpace writes a piece template's example source (pieces.ExampleDoc,
 // on a 32 m ground) into a new folder.
@@ -38,7 +38,7 @@ func exampleSpace(t *testing.T, lib *pieces.Library, kind string) string {
 }
 
 // TestPieceLogicTests builds each piece's example with wsd and plays its
-// logic test (piece_library/tests/<kind>.json) against the rules.
+// logic test (testdata/logic/<kind>.json) against the rules.
 func TestPieceLogicTests(t *testing.T) {
 	lib, err := pieces.Default()
 	if err != nil {

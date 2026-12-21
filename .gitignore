@@ -38,6 +38,9 @@ node_modules/
 # Python
 __pycache__/
 dist/
+# The app's copy of the piece library (server/internal/pieces/library), made
+# by tools/build.py on every import
+/client/creator/pieces/
 # Camera views for build.py shots, written by the sample generators
 samples/*/views.json
 

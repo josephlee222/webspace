@@ -71,6 +71,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return validate(args[1:], stdout, stderr)
 	case "build":
 		return buildCmd(args[1:], stdout, stderr)
+	case "picture":
+		return pictureCmd(args[1:], stdout, stderr)
 	case "logic":
 		return logicCmd(args[1:], stdout, stderr)
 	case "data":
@@ -113,6 +115,10 @@ func usage(w io.Writer) {
                                            --check writes nothing and fails when
                                            committed space.json or logic files (or
                                            files in --out) are out of date
+  wsd picture [--check] MODEL.vox OUT.png ... | SPACE...
+                                           draw .vox models as small isometric
+                                           pictures (wsd picture --help), or a
+                                           space folder's blueprints
   wsd logic test DIR SCRIPT.json           play a script of fake players against
                                            the space's rules and print the state
                                            after each step (exit 1 on a failed

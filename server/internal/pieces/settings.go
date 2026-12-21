@@ -23,7 +23,7 @@ func isNum(v any) bool {
 
 func isInt(v any) bool { _, ok := v.(pyjson.Int); return ok }
 
-// pyStr is Python's str() of a template value in a message.
+// pyStr is a template value as a message shows it (True, 1.0).
 func pyStr(v any) string {
 	if v == nil {
 		return "None"
@@ -82,11 +82,8 @@ func (l *Library) value(p *pyjson.Object, v any, w string, c *ctx, isDefault boo
 			return nil, errf("%s is an address without spaces", w)
 		}
 		if get(p, "charset") == "font" {
-			for _, ch := range strings.ToUpper(s) {
-				if _, ok := glyphs[ch]; !ok {
-					return nil, errf("%s: block letters have A to Z, 0 to 9 and spaces, not %s", w,
-						pyjson.ReprString(string(ch)))
-				}
+			if ch := l.Font.missing(s); ch != "" {
+				return nil, errf("%s: block letters have A to Z, 0 to 9 and spaces, not %s", w, pyjson.ReprString(ch))
 			}
 		}
 		return v, nil

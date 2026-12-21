@@ -86,7 +86,7 @@ A plaza greeter:
 
 Give it inline, or (better) as a file in `logic/`, such as `"nav": "logic/nav.json"`: wsd keeps `logic/` to itself, so apps never download it. At most 1,024 points and 8,192 links. Positions off the graph start and end at the nearest point (height counts double, so the floor you stand on wins over the one above).
 
-Voxel spaces and generators make it for you: `"nav": "auto"` in `voxspace.json` (or `scene.nav = "auto"` in a generator) writes `logic/nav.json` on every build from the scene's colliders (`tools/gltfgen/navgen.py`):
+Voxel spaces and generators make it for you: `"nav": "auto"` in `voxspace.json` (or `scene.nav = "auto"` in a generator) writes `logic/nav.json` on every build from the scene's colliders (`server/internal/voxbuild/nav.go`):
 
 - Floors are the tops of colliders with 1.8 m of room above them, at least 0.3 m from a wall. Floors join where the step between them is at most 0.35 m, like an avatar's, so stairs work and benches do not.
 - Only floors that a spawn point or an NPC stands on (or can walk to) get points: no roofs, wall tops or tables.

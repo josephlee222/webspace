@@ -204,6 +204,7 @@ def cmd_assets(check: bool = False, city: bool = False, jobs: int = 0) -> None:
                [py, ROOT / "tools" / "gltfgen" / "traffic_fixtures.py"]]  # 400 cars on 12 lanes (M24-B)
     run_parallel(builds, jobs or min(ASSET_JOBS_MAX, max(1, (os.cpu_count() or 2) // 2)), env={"WSD_BIN": str(wsd)})
     bundle_sample(packed=False)
+    copy_piece_library()
 
 
 # Space builds at once by default: each holds a few hundred MB of voxels.
@@ -242,73 +243,67 @@ def cmd_space(folders: list[Path], check: bool) -> None:
     run(wsd_bin(), "build", *(["--check"] if check else []), *folders)
 
 
-# Sample spaces the parity check builds both ways: starter and picnic (every
-# piece kind) are voxel sources; the others are generators, saved as sources
-# (--export-voxspace).
-PARITY_SPACES = ["starter", "picnic", "plaza", "gallery", "farm", "quiz", "debug", "yard"]
-# Fused multiply-add instructions (arm64, ppc64, s390x, riscv64): one in
-# wsd's builder rounds once where Python rounds twice.
+# Packages whose floating point must come out the same on every CPU: the
+# voxel space builder and the number formatting it writes with.
+SAME_BYTES_PACKAGES = ["./internal/voxbuild", "./internal/pyjson"]
+# Fused multiply-add instructions (arm64, ppc64, s390x, riscv64): one rounds
+# once where x64 rounds twice, so the last bit differs.
 FUSED_OPS = re.compile(r"\b(FMADD[DS]|FMSUB[DS]|FNMADD[DS]|FNMSUB[DS]|FMADD|FMSUB|FNMADD|FNMSUB)\b")
 
 
-def cmd_parity(names: list[str], out: Path) -> None:
-    """wsd's voxel space builder (server/internal/voxbuild, 0.4.0 M22)
-    against the kit: each sample as a voxel source, built by the kit and
-    then by wsd (go test TestParity), must give the same scene.glb,
-    space.json, logic.json, logic/nav.json, set models and views.json bytes
-    and the same blueprint pictures.
-    Also refuses fused multiply-adds in the builder's code for chips that
-    have them (they would round differently from Python)."""
-    ensure_gltfgen_deps()
+def cmd_rounding() -> None:
+    """Refuses fused multiply-adds in wsd's voxel builder, compiled for the
+    chips that have them: a space must be the same bytes whichever machine
+    builds it (its hash is in space.json and in apps' caches). The builder's
+    own tests compare bytes on the machine they run on; this looks at the
+    others."""
     need("go")
-    out = out.resolve()
-    shutil.rmtree(out, ignore_errors=True)
-    out.mkdir(parents=True)
-    dirs = []
-    for name in names:
-        src, dest = ROOT / "samples" / name, out / name
-        if (src / "voxspace.json").exists():
-            shutil.copytree(src, dest, ignore=shutil.ignore_patterns("scene.glb", "__pycache__"))
-        else:  # --check: the committed space.json is left alone
-            run(sys.executable, src / "generate.py", "--check", "--export-voxspace", dest)
-        run(sys.executable, VOXSPACE, "build", dest)
-        dirs.append(dest)
-    run("go", "test", "./internal/voxbuild", "./internal/pyjson", "-run", "TestParity|Like|Fixtures", "-count=1",
-        "-v", cwd=ROOT / "server", env={"VOXBUILD_PARITY": os.pathsep.join(str(d) for d in dirs)})
     for arch in ("arm64", "ppc64le", "s390x", "riscv64"):
-        asm = subprocess.run(["go", "build", "-gcflags=-S", "./internal/voxbuild", "./internal/pyjson"],
-                             cwd=ROOT / "server", env={**os.environ, "GOARCH": arch, "GOOS": "linux"},
-                             capture_output=True, text=True)
+        asm = subprocess.run(["go", "build", "-gcflags=-S", *SAME_BYTES_PACKAGES], cwd=ROOT / "server",
+                             env={**os.environ, "GOARCH": arch, "GOOS": "linux"}, capture_output=True, text=True)
         if asm.returncode != 0:
-            sys.exit(f"parity: go build for {arch} failed:\n{asm.stderr[-2000:]}")
+            sys.exit(f"rounding: go build for {arch} failed:\n{asm.stderr[-2000:]}")
         fused = [line.strip() for line in asm.stderr.splitlines() if FUSED_OPS.search(line)]
         if fused:
-            sys.exit(f"parity: fused multiply-adds in the builder on {arch} (round each product first: "
+            sys.exit(f"rounding: fused multiply-adds in the builder on {arch} (round each product first: "
                      f"float64(a*b) + c):\n" + "\n".join(fused[:20]))
-    print(f"parity: {len(dirs)} spaces byte-equal, no fused multiply-adds")
+    print("rounding: no fused multiply-adds in the voxel builder")
 
 
-def cmd_blueprints(folders: list[Path], check: bool) -> None:
-    """Draws blueprints/thumbs/<name>.png for every blueprints/*.vox of
-    space folders (isometric pictures for panes and the admin page;
-    building a space does it too)."""
-    ensure_gltfgen_deps()
-    run(sys.executable, ROOT / "tools" / "gltfgen" / "voxiso.py", *folders, *(["--check"] if check else []))
+# The piece library (docs/pieces.md) and the app's copy of its JSON files,
+# made on every import of the client and not committed.
+PIECE_LIBRARY = ROOT / "server" / "internal" / "pieces" / "library"
+APP_PIECES = CLIENT / "creator" / "pieces"
 
 
-def cmd_pieces(check: bool) -> None:
-    """Copies the piece library (tools/gltfgen/piece_library) into wsd
-    (server/internal/pieces/library) and the app (client/creator/pieces,
-    with the block font for previews) and writes a golden per piece, the
-    kit's expansion of its example that wsd's Go expander must equal."""
-    ensure_gltfgen_deps()
-    run(sys.executable, ROOT / "tools" / "gltfgen" / "pieces.py", *(["--check"] if check else []))
+def copy_piece_library() -> None:
+    """The templates, When/Then steps and block font the editor reads
+    (res://creator/pieces). Only changed files are written, so Godot does
+    not import the rest again."""
+    APP_PIECES.mkdir(parents=True, exist_ok=True)
+    want = {p.name: p.read_bytes() for p in PIECE_LIBRARY.glob("*.json")}
+    for old in APP_PIECES.glob("*.json"):
+        if old.name not in want:
+            old.unlink()
+    for name, data in want.items():
+        path = APP_PIECES / name
+        if not path.exists() or path.read_bytes() != data:
+            path.write_bytes(data)
+
+
+def import_client() -> str:
+    """Imports the client project, with the files it gets from elsewhere in
+    the repository, and returns the Godot to run it with."""
+    copy_piece_library()
+    g = godot()
+    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
+    return g
 
 
 def cmd_new_space(folder: Path, title: str, size: float, voxel: float, force: bool) -> None:
     """Writes the starter voxel space into FOLDER and builds it."""
     ensure_gltfgen_deps()
-    run(sys.executable, VOXSPACE, "new", folder, "--title", title, "--size", str(size), "--voxel", str(voxel),
+    run(sys.executable, VOXSPACE, folder, "--title", title, "--size", str(size), "--voxel", str(voxel),
         *(["--force"] if force else []))
     cmd_space([folder], check=False)
     print(f"next: edit {folder / 'voxels'}/*.vox in Goxel or MagicaVoxel (or {folder / 'voxspace.json'}), then\n"
@@ -536,8 +531,7 @@ def test_gut(extra: list[str], shards: int = 1, shard: tuple[int, int] | None = 
     cmd_pack([], BUILD / "packed")  # test_packed_space.gd loads build/packed/plaza
     # The room tests (test_presence.gd) run against a real wsd.
     wsd = str(wsd_bin())
-    g = godot()
-    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
+    g = import_client()
     if GUT_OUT.exists():
         shutil.rmtree(GUT_OUT)
     GUT_OUT.mkdir(parents=True)
@@ -623,7 +617,8 @@ def test_py() -> None:
     docs check (tools/tests)."""
     ensure_gltfgen_deps()
     gen = ROOT / "tools" / "gltfgen"
-    run(sys.executable, "-m", "unittest", "discover", "-s", gen / "tests", "-t", gen, cwd=gen)
+    run(sys.executable, "-m", "unittest", "discover", "-s", gen / "tests", "-t", gen, cwd=gen,
+        env={"WSD_BIN": str(wsd_bin())})
     packer = ROOT / "tools" / "pack"
     run(sys.executable, "-m", "unittest", "discover", "-s", packer / "tests", "-t", packer, cwd=packer)
     tools = ROOT / "tools"
@@ -1075,8 +1070,7 @@ def cmd_export(name: str, release: bool, skip_native: bool) -> None:
     bundle_sample(packed=True)
     if preset.startswith("Android"):
         android_platform_aar()
-    g = godot()
-    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
+    g = import_client()
     dest = ROOT / "export" / out
     dest.parent.mkdir(parents=True, exist_ok=True)
     mode = "--export-release" if release else "--export-debug"
@@ -1437,8 +1431,7 @@ def cmd_pack(spaces: list[Path], out: Path) -> None:
 
 def cmd_theme() -> None:
     """Saves ThemeBuilder's dark output as the project theme (test_ui_tokens checks it)."""
-    g = godot()
-    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
+    g = import_client()
     run(g, "--headless", "--path", CLIENT, "-s", "res://ui/save_theme.gd")
     print("wrote client/ui/theme.tres")
 
@@ -1448,8 +1441,7 @@ def cmd_gallery(out: Path) -> None:
     1.5 and every theme into OUT, and fails on touch-size, clipped-text,
     accessible-name or focus problems (UiAudit, UI kit K3). Needs a display:
     on Linux without one it runs under xvfb-run with the OpenGL renderer."""
-    g = godot()
-    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
+    g = import_client()
     out = out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     cmd = [g, "--path", str(CLIENT), "--rendering-driver", "opengl3", "res://ui/gallery/gallery.tscn",
@@ -1505,8 +1497,7 @@ def cmd_shots(spaces: list[str], out: Path, size: str, thumbnails: bool = False,
                                                       *(ROOT / "samples").glob("*/voxspace.json")])
                        if p.parent.name not in HEAVY_SAMPLES]
     out.mkdir(parents=True, exist_ok=True)
-    g = godot()
-    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
+    g = import_client()
     script = ROOT / "tools" / "shots" / "shots.gd"
     for name in names:
         folder = _space_folder(name)
@@ -1547,13 +1538,12 @@ def cmd_portraits(size: int) -> None:
     (v0.2 M7.22). Plain git, like the icons; run it again when an avatar
     changes. Needs xvfb-run and a Vulkan driver on Linux without a display."""
     run(sys.executable, CLIENT / "avatar" / "models" / "generate.py")
-    g = godot()
-    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
+    g = import_client()
     PORTRAITS.mkdir(parents=True, exist_ok=True)
     cmd = [g, "--path", str(CLIENT), "--rendering-driver", "vulkan", "--rendering-method", "mobile",
            "-s", str(ROOT / "tools" / "shots" / "portraits.gd"), "--", str(PORTRAITS), str(size)]
     run(*_xvfb(cmd, "portraits"))
-    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)  # their .import files
+    import_client()  # the new pictures' .import files
 
 
 def cmd_screens(out: Path, update: bool, only: str | None, shards: int = 1, motion: bool = False) -> None:
@@ -1563,9 +1553,8 @@ def cmd_screens(out: Path, update: bool, only: str | None, shards: int = 1, moti
     Checks). --shards N renders in N processes at once (each its own xvfb
     display and user:// folder), every Nth state each. --motion renders the
     motion strips (ScreenFixtures.MOTIONS, baselines motion-*.png) instead."""
-    g = godot()
     cmd_assets()  # the in-space states load the plaza
-    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
+    g = import_client()
     out = out.resolve()
     if out.exists():
         shutil.rmtree(out)
@@ -1688,8 +1677,7 @@ def cmd_lint() -> None:
     if not shutil.which("gdlint"):
         sys.exit("gdlint is not on PATH: pip install -r tools/requirements.txt")
     run("gdlint", ".", COMPAT_DIR, cwd=CLIENT)  # the compatibility test runs in an old checkout
-    g = godot()
-    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
+    g = import_client()
     run(g, "--headless", "--path", CLIENT, "-s", "res://tests/screens/lint.gd")
 
 
@@ -1697,8 +1685,7 @@ def cmd_strings(update: bool) -> None:
     """Writes the translation template client/i18n/messages.pot from the UI
     scripts (--update), or fails while it is stale (UI structure plan, S6;
     docs/ui.md, Text and translation). `lint` checks it too."""
-    g = godot()
-    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
+    g = import_client()
     cmd = [g, "--headless", "--path", str(CLIENT), "-s", "res://tests/screens/strings.gd"]
     if update:
         cmd += ["--", "--update"]
@@ -2190,8 +2177,7 @@ def cmd_crash_test() -> None:
     """Gate for M6.9: a forced crash leaves a crash report on the next start.
     Runs the client headless with --crash-test (OS.crash), then once more;
     the second run prints the report path (CrashReporter)."""
-    g = godot()
-    subprocess.run([g, "--headless", "--path", CLIENT, "--import"], capture_output=True)
+    g = import_client()
     first = subprocess.run([g, "--headless", "--path", CLIENT, "--", "--crash-test"],
                            capture_output=True, text=True, timeout=120)
     print(first.stdout[-2000:], first.stderr[-2000:])
@@ -2291,14 +2277,7 @@ def main() -> None:
     sp = sub.add_parser("space", help="build voxel space sources (voxspace.json + .vox) into scene.glb + space.json")
     sp.add_argument("folders", nargs="+", type=Path)
     sp.add_argument("--check", action="store_true", help="fail if a committed space.json is stale")
-    pa = sub.add_parser("parity", help="wsd's Go voxel builder against the kit: every file it builds from the samples")
-    pa.add_argument("spaces", nargs="*", default=PARITY_SPACES, help=f"samples (default {' '.join(PARITY_SPACES)})")
-    pa.add_argument("--out", type=Path, default=BUILD / "parity", help="where the sources and builds go")
-    bp = sub.add_parser("blueprints", help="draw isometric pictures of a space's blueprints/*.vox (blueprints/thumbs)")
-    bp.add_argument("folders", nargs="+", type=Path)
-    bp.add_argument("--check", action="store_true", help="fail if a picture is missing or stale")
-    pc = sub.add_parser("pieces", help="copy the piece library into wsd and the app and write its goldens (docs/pieces.md)")
-    pc.add_argument("--check", action="store_true", help="fail if the copy or a golden is out of date")
+    sub.add_parser("rounding", help="wsd's voxel builder has no fused multiply-adds, so every CPU builds the same bytes")
     nsp = sub.add_parser("new-space", help="start a voxel space from the starter template (docs/voxel-spaces.md)")
     nsp.add_argument("folder", type=Path)
     nsp.add_argument("--title", default="My space")
@@ -2376,14 +2355,10 @@ def main() -> None:
             cmd_lint()
         case "strings":
             cmd_strings(args.update)
-        case "parity":
-            cmd_parity(args.spaces, args.out)
+        case "rounding":
+            cmd_rounding()
         case "space":
             cmd_space(args.folders, args.check)
-        case "blueprints":
-            cmd_blueprints(args.folders, args.check)
-        case "pieces":
-            cmd_pieces(args.check)
         case "new-space":
             cmd_new_space(args.folder, args.title, args.size, args.voxel, args.force)
         case "new-screen":

@@ -4,10 +4,12 @@ Run: python tools/build.py test py"""
 from __future__ import annotations
 
 import json
+import tempfile
 import unittest
+from pathlib import Path
 
-import voxiso
-from templates import NAMES, OUT, THUMBS, build, thumbs
+from spacegen import wsd
+from templates import NAMES, OUT, build, pictures
 
 
 class TemplatesTest(unittest.TestCase):
@@ -21,11 +23,12 @@ class TemplatesTest(unittest.TestCase):
         self.assertEqual(committed, sorted(files))
 
     def test_template_pictures_are_current(self) -> None:
-        for name, png in thumbs(build()).items():
-            path = THUMBS / f"{name}.png"
-            self.assertTrue(path.exists(), f"{path} is missing: run python3 tools/gltfgen/templates.py")
-            self.assertTrue(voxiso.same_picture(path.read_bytes(), png),
-                            f"{path} is out of date: run python3 tools/gltfgen/templates.py")
+        self.assertEqual(pictures(check=True), 0, "run python3 tools/gltfgen/templates.py")
+
+    def test_templates_build(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in NAMES:
+                self.assertEqual(wsd("build", "--out", Path(tmp) / name, OUT / name), 0, name)
 
     def test_templates_follow_the_editor_defaults(self) -> None:
         files = build()

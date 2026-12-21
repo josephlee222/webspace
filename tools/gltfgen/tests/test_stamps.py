@@ -6,14 +6,13 @@ from __future__ import annotations
 import json
 import unittest
 
-import voxiso
-from stamps import CATEGORIES, FORMAT, MAX_SIDE, OUT, RECIPES, build
+from stamps import CATEGORIES, FORMAT, MAX_SIDE, OUT, RECIPES, build, pictures
 
 
 class StampsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.files, cls.thumbs = build()
+        cls.files = build()
 
     def test_committed_stamps_are_current(self) -> None:
         for rel, data in self.files.items():
@@ -22,14 +21,10 @@ class StampsTest(unittest.TestCase):
             self.assertEqual(path.read_bytes(), data, f"{rel} is out of date: run python3 tools/gltfgen/stamps.py")
         committed = sorted(p.relative_to(OUT).as_posix() for p in OUT.rglob("*")
                            if p.is_file() and p.suffix != ".import")
-        self.assertEqual(committed, sorted([*self.files, *self.thumbs]))
+        self.assertEqual(committed, sorted([*self.files, *(f"thumbs/{name}.png" for name in RECIPES)]))
 
     def test_stamp_pictures_are_current(self) -> None:
-        for rel, png in self.thumbs.items():
-            path = OUT / rel
-            self.assertTrue(path.exists(), f"{path} is missing: run python3 tools/gltfgen/stamps.py")
-            self.assertTrue(voxiso.same_picture(path.read_bytes(), png),
-                            f"{path} is out of date: run python3 tools/gltfgen/stamps.py")
+        self.assertEqual(pictures(check=True), 0, "run python3 tools/gltfgen/stamps.py")
 
     def test_catalog_lists_every_stamp(self) -> None:
         catalog = json.loads(self.files["stamps.json"])
@@ -47,7 +42,7 @@ class StampsTest(unittest.TestCase):
                 self.assertIn(kind, ("glow", "water"))
 
     def test_stamps_stay_small_to_bundle(self) -> None:
-        total = sum(len(d) for d in self.files.values()) + sum(len(d) for d in self.thumbs.values())
+        total = sum(len(d) for d in self.files.values()) + sum(p.stat().st_size for p in (OUT / "thumbs").glob("*.png"))
         self.assertLess(total, 768 * 1024)
 
 

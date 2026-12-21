@@ -29,7 +29,7 @@ import numpy as np
 AIR = 0
 MAX_COLOURS = 255
 
-# Materials a palette entry can use; voxmesh.DEFAULT_MATERIALS describes them.
+# Materials a palette entry can use; wsd draws them (a source may restyle them).
 MATERIALS = ("voxel", "water", "glow")
 
 # A fill is a palette index, a palette name, or a pattern: a function of the
@@ -61,11 +61,11 @@ class Palette:
         # faces of any water scroll down (falling water) in the app.
         self.flow: dict[int, tuple[float, float]] = {}
         # Glow that lights its surroundings: colour index -> light settings
-        # (see lights.glow_lights): the build puts one point light on each
+        # (docs/voxel-spaces.md): the build puts one point light on each
         # cluster of these cubes.
         self.light: dict[int, dict] = {}
-        # Neon glow (neon.py, voxspace 9): colour index -> checked settings
-        # (strength, spill, anim, holo); the colour glows in its own colour.
+        # Neon glow: colour index -> settings (strength, spill, anim,
+        # holo; docs/voxel-spaces.md); the colour glows in its own colour.
         self.neon: dict[int, dict] = {}
 
     def add(self, name: str, hex_colour: str, material: str = "voxel", flow=None, light: dict | None = None,
@@ -80,9 +80,6 @@ class Palette:
             raise ValueError(f"{name}: only glow cubes give light")
         if neon is not None and material != "glow":
             raise ValueError(f"{name}: only glow cubes are neon")
-        if neon is not None:
-            from neon import check as check_neon
-            neon = check_neon(neon, name)
         srgb_to_linear(hex_colour)  # validates
         if len(self.hex) > MAX_COLOURS:
             raise ValueError(f"a palette holds at most {MAX_COLOURS} colours")
@@ -94,16 +91,8 @@ class Palette:
         if light is not None:
             self.light[self.names[name]] = dict(light)
         if neon is not None:
-            self.neon[self.names[name]] = neon
+            self.neon[self.names[name]] = dict(neon)
         return self.names[name]
-
-    def kind(self, index: int) -> str:
-        """The mesh material a colour's cubes go in: its material, or
-        "neon" / "holo" for a neon glow colour."""
-        if index in self.neon:
-            from neon import kind_of
-            return kind_of(self.neon[index])
-        return self.material[index]
 
     def __getitem__(self, name: str) -> int:
         return self.names[name]

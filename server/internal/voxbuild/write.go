@@ -16,11 +16,11 @@ import (
 	"github.com/josephlee222/webspace/server/internal/static"
 )
 
-// Writing a built space (spacegen.write_space): the triangle and light
+// Writing a built space: the triangle and light
 // budgets, then scene.glb, space.json, logic.json, logic/nav.json, the set
 // models, views.json and the blueprint pictures.
 
-// Budgets (voxspace.DEFAULT_TRI_MAX, spacegen.CHUNK_TRI_MAX, lights.py).
+// Budgets.
 const (
 	ChunkTriMax    = 40_000
 	maxLightsMesh  = 8
@@ -33,7 +33,7 @@ const (
 	defaultLogicJS = "logic.json"
 )
 
-// Result is what Write did: the lines the kit prints and, with check, the
+// Result is what Write did: what to print and, with check, the
 // committed files that differ from the build.
 type Result struct {
 	Lines []string
@@ -46,7 +46,7 @@ func (r *Result) printf(format string, a ...any) {
 	r.Lines = append(r.Lines, fmt.Sprintf(format, a...))
 }
 
-// chunkTriangles is voxmesh.chunk_triangles: triangles per chunk, in
+// chunkTriangles is triangles per chunk, in
 // chunk order.
 func chunkTriangles(m meshed) ([]chunkKey, map[chunkKey]int) {
 	keys := m.sortedKeys()
@@ -66,7 +66,7 @@ type meshBox struct {
 	lo, hi [3]float64
 }
 
-// meshBoxes is SpaceScene.mesh_boxes: each voxel chunk and prop as
+// meshBoxes is each voxel chunk and prop as
 // written (props where they start).
 func (s *Scene) meshBoxes() []meshBox {
 	var boxes []meshBox
@@ -106,7 +106,8 @@ func (s *Scene) meshBoxes() []meshBox {
 	return boxes
 }
 
-// checkLights is lights.check_lights.
+// checkLights says what is wrong with the lights: too many with shadows, or
+// too many reaching one mesh.
 func checkLights(lights []*Light, boxes []meshBox) []string {
 	var problems, shadowed []string
 	for _, lt := range lights {
@@ -139,7 +140,7 @@ func checkLights(lights []*Light, boxes []meshBox) []string {
 func (sp *Space) triMax(def int) int {
 	if b, ok := get(sp.Doc, "budget").(*pyjson.Object); ok {
 		if t, ok := b.Get("triangles"); ok {
-			return int(num(t)) // Python int() truncates
+			return int(num(t))
 		}
 	}
 	return def
@@ -276,7 +277,7 @@ func pathName(dir string) string {
 // Write checks the budgets and writes the built space into folder (the
 // source folder, or another to build into). With check it also reports
 // committed files that differ from the build (space.json and logic files)
-// and leaves those alone, like voxspace.py build --check: scene.glb and
+// and leaves those alone: scene.glb and
 // the files that match are still written, so the space can be served.
 func (sp *Space) Write(folder string, check bool) (*Result, error) {
 	s := sp.Scene
@@ -311,7 +312,7 @@ func (sp *Space) Write(folder string, check bool) (*Result, error) {
 	}
 	files := map[string][]byte{}
 	for k, v := range sp.Files {
-		files[k] = v // the pieces' files; the build's own come after, as write_space
+		files[k] = v // the pieces' files; the build's own come after and win
 	}
 	if s.HasLogic() {
 		files[get(m, "logic").(string)] = append(pyjson.Indent(s.LogicDocument(), 2), '\n')
@@ -360,7 +361,7 @@ func (sp *Space) Write(folder string, check bool) (*Result, error) {
 		}
 	}
 	if !check {
-		made, err := Thumbnails(folder)
+		made, err := Thumbnails(folder, false)
 		if err != nil {
 			return nil, err
 		}

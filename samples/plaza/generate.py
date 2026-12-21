@@ -138,7 +138,7 @@ def _pick(colours, h) -> np.ndarray:
 
 class Plaza(SpaceScene):
     def __init__(self) -> None:
-        super().__init__("plaza", {})
+        super().__init__("plaza")
 
     # building ---------------------------------------------------------------
     def build(self) -> None:

@@ -8,8 +8,8 @@ import (
 	"testing"
 )
 
-// format.json is written by tools/gltfgen/parity_fixtures.py: what Python
-// makes of the same floats and JSON texts.
+// testdata/format.json is what Python 3 makes of the same floats and JSON
+// texts: repr, round, json.dumps. It does not change with this code.
 type formatFixture struct {
 	Floats []struct {
 		X, Repr, Round5, Round2, R string
@@ -52,7 +52,7 @@ func TestFloatsLikePython(t *testing.T) {
 			t.Errorf("Round(%s, 5) = %s, Python %s", c.Repr, got, c.Round5)
 		}
 		if got := Repr(Round(x, 2)); got != c.Round2 {
-			t.Errorf("Round(%s, 2) = %s, Python %s (navgen)", c.Repr, got, c.Round2)
+			t.Errorf("Round(%s, 2) = %s, Python %s", c.Repr, got, c.Round2)
 		}
 		if got := Repr(RF(x)); got != c.R {
 			t.Errorf("RF(%s) = %s, Python r() %s", c.Repr, got, c.R)

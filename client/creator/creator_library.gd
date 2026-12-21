@@ -3,10 +3,10 @@ extends RefCounted
 ## The piece library as the editor reads it (0.4.0 M23-C, docs/pieces.md):
 ## the webspace-piece/1 templates (what the Pieces sheet lists and the
 ## inspector shows), the When/Then steps (steps.json) and the block font
-## piece previews draw letters with. tools/gltfgen/pieces.py copies them
-## from tools/gltfgen/piece_library into res://creator/pieces (`build.py
-## pieces`), the same files wsd expands pieces with, so neither the app nor
-## wsd knows any one piece.
+## piece previews draw letters with. They live in
+## server/internal/pieces/library, where wsd expands pieces with them;
+## build.py copies them into res://creator/pieces before every import (not
+## committed), so neither the app nor wsd knows any one piece.
 ##
 ## Read once and shared (shared()); everything here is read-only.
 
@@ -24,11 +24,11 @@ const CATEGORIES: Array[Dictionary] = [
 	{name = "interactive", title = "Buttons and doors", icon = &"door-open"},
 	{name = "games", title = "Games", icon = &"gamepad-2"},
 ]
-## The built-in sounds a "sound" setting picks from (piece_library/sounds).
+## The built-in sounds a "sound" setting picks from (library/sounds).
 const SOUNDS: Array[String] = ["chime", "click", "coin", "door", "fanfare", "whoosh"]
-## Most When/Then lines one event runs (pieces.py MAX_STEPS).
+## Most When/Then lines one event runs (wsd's limit).
 const MAX_STEPS := 6
-## Longest piece name (pieces.py MAX_NAME) and most pieces in a space.
+## Longest piece name (wsd's limits) and most pieces in a space.
 const MAX_NAME := 16
 const MAX_PIECES := 256
 

@@ -1,8 +1,9 @@
-// Package pyjson reads and writes JSON the way the voxel kit's Python
-// (tools/gltfgen) does, so wsd's voxel space builder (internal/voxbuild)
-// writes the same bytes as `build.py space` (0.4.0 M22.1).
+// Package pyjson reads and writes JSON the way Python does. The sample
+// generators (tools/gltfgen) write voxel sources in Python and wsd's builder
+// (internal/voxbuild) reads them and writes spaces, so both keep one format
+// and a build is the same bytes on every machine.
 //
-// The shared formatting rules:
+// The formatting rules:
 //
 //   - Numbers keep what they were: a JSON number without a fraction or an
 //     exponent is an Int, any other is a Float (Python's json.loads), and
@@ -17,7 +18,7 @@
 //   - Compact is json.dumps(v, separators=(",", ":")); Indent is
 //     json.dumps(v, indent=n) (items end with ",", keys with ": ").
 //
-// R rounds like gltfgen.r: Python's round(x, 5) (correctly rounded, ties
+// R rounds like the kit's r(): Python's round(x, 5) (correctly rounded, ties
 // to even), an Int stays an Int, and zero of either kind is 0.0.
 package pyjson
 
@@ -184,7 +185,7 @@ func RoundHalfEven(x float64) int {
 	return int(math.RoundToEven(x))
 }
 
-// R is gltfgen.r: round to 5 places; an Int stays an Int; zero is 0.0.
+// R rounds: round to 5 places; an Int stays an Int; zero is 0.0.
 func R(v any) any {
 	switch n := v.(type) {
 	case Int:
@@ -747,7 +748,7 @@ func Quote(sb *strings.Builder, s string) {
 }
 
 // ReprValue is Python's repr of a JSON value, for messages that quote one
-// the way the kit's do ({value!r}).
+// ({value!r}).
 func ReprValue(v any) string {
 	switch x := v.(type) {
 	case nil:

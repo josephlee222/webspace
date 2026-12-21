@@ -121,10 +121,10 @@ Positions are metres: +Y up, -Z forward (north). Yaw is degrees; 0 faces -Z.
 
 | Field | Meaning |
 | --- | --- |
-| `format`, `version` | Always `"webspace-voxspace"` and `9`. The kit still reads version 8 (no neon, `canvases`, `pieces`, `editor`, `props[].stamp`, `logic.palettes`, and at most 3 HUD stats without `timer` or `if`), 7 (also no `edges`), 6 (no `sets`, `logic.hud`, `logic.min_app`), 5 (also no `npcs`, `nav`), 4 (also no `portals[].style`), 3 (no `panes`), 2 (also no `props`, `zones`, `interactables`, `logic`) and 1 (also no `lights`, plain colour numbers in `materials`), and refuses versions it does not know. From version 4 a top-level key the kit does not know is refused (a typo never goes unnoticed) |
+| `format`, `version` | Always `"webspace-voxspace"` and `9`. wsd still reads version 8 (no neon, `canvases`, `pieces`, `editor`, `props[].stamp`, `logic.palettes`, and at most 3 HUD stats without `timer` or `if`), 7 (also no `edges`), 6 (no `sets`, `logic.hud`, `logic.min_app`), 5 (also no `npcs`, `nav`), 4 (also no `portals[].style`), 3 (no `panes`), 2 (also no `props`, `zones`, `interactables`, `logic`) and 1 (also no `lights`, plain colour numbers in `materials`), and refuses versions it does not know. From version 4 a top-level key the kit does not know is refused (a typo never goes unnoticed) |
 | `manifest` | Copied into `space.json` (everything but `format` and `scene`): `title`, `description`, `spawn`, `environment` (sky colours, sun, ambient, fog, edges, and the drawn sky `skybox`, see [sky.md](sky.md); new spaces start with the `pastel` preset and `hills`), `realtime` |
 | `budget.triangles` | Most triangles the built scene may have (default 160 000) |
-| `materials` | Optional: the look of the material kinds (`voxel`, `water`, `glow`), as in `voxmesh.DEFAULT_MATERIALS` |
+| `materials` | Optional: the look of the material kinds (`voxel`, `water`, `glow`), as in `defaultMaterials` (`server/internal/voxbuild/mesh.go`) |
 | `layers[]` | Cube layers, drawn in order |
 | `layers[].name` | Node name in the scene: letters, digits, `_ . + -` |
 | `layers[].file` | The `.vox` file, a path inside the folder |
@@ -183,22 +183,20 @@ A layer file is a MagicaVoxel `.vox` (version 150 or 200). Models are placed by 
 
 File cube (X, Y, Z) is the space cube whose low corner is `origin + voxel * (X, Z, -Y - 1)`: the editor's Z is up, and its Y points away from the viewer, which is north (-Z) in the space. So the editor's front view looks north, as a person who just arrived does.
 
-The build is deterministic: the same source gives the same `scene.glb` on every OS, so `space.json` can carry its hash, and `python tools/build.py space DIR --check` (or `wsd build --check DIR`) fails when the committed `space.json` is stale. Loading and saving `voxspace.json` (`voxspace.load` / `voxspace.save`) rewrites it byte for byte, so an editor can round-trip it.
+The build is deterministic: the same source gives the same `scene.glb` on every OS, so `space.json` can carry its hash, and `python tools/build.py space DIR --check` (or `wsd build --check DIR`) fails when the committed `space.json` is stale. `voxspace.json` has one way of being written (key order kept, whole numbers whole, long lists of numbers on one line), so the kit, the app's editor and wsd save a source they did not change byte for byte.
 
 ## The voxel kit (generators)
 
-`tools/gltfgen` holds the kit the build and the sample generators share (numpy is its one dependency; `build.py` installs it):
+`tools/gltfgen` holds the kit the sample generators share (numpy is its one dependency; `build.py` installs it). It lays a space out and saves it as a source; wsd builds the source:
 
 - `voxel.py`: `Palette` and `VoxelGrid` with brushes (`box`, `cylinder`, `ring`, `ellipsoid`, `cone`, `slope`, `region` for any numpy mask, `extrude` for character pictures) and patterns (`bricks`, `planks`, `slabs`, `stripes`, `noise`, `checker`), integer maths only.
-- `voxfont.py`: a 3 x 5 block font for signs.
+- `voxfont.py`: a 3 x 5 block font for signs (the font of the piece library, `server/internal/pieces/library/font.json`).
 - `vox_import.py`: stamp a `.vox` prop into a grid, turned in quarter turns.
-- `voxmesh.py`: the greedy mesher (corner shading, chunks, materials, baked neon light).
-- `neon.py`: neon settings, the animation table and the spill bake (an integer flood fill through open cells, stored per 1 m lattice point in `TEXCOORD_1`).
+- `voxmesh.py`: a plain mesher for the kit's own models (the characters below); spaces are meshed by wsd.
 - `voxchar.py`: voxel characters: `Sculpt` (a cube grid painted with numpy masks, `coarsen` for a far copy), `write_vrm` (a skinned VRM 1.0 person, such as the farm's Mabel), `write_creature` (a creature with node clips, such as the hen) and `person()` (a person from parts: `SHOES`, `LEGS`, `TOPS`, arms, head, face and `HAIR`, each style one function, coloured from a look), which makes the built-in avatars (`client/avatar/models/looks.json`).
-- `spacegen.py`: `SpaceScene` (layers, colliders, spawns, `seat()`, portals, cameras, `npc()`, `nav`, `district()`) and `write_space()`.
-- `navgen.py`: NPC walking graphs made from the colliders (`"nav": "auto"`).
+- `spacegen.py`: `SpaceScene` (layers, colliders, spawns, `seat()`, portals, cameras, `npc()`, `nav`, `district()`) and `build_space()`, which saves the scene as a source and runs `wsd build` on it.
 - `citykit.py`: Neon City's parts (0.4.0): one palette for every ring (`palette(spill=False)` keeps the indexes), a `Block` (a 0.25 m street grid under 12 m and a 0.5 m tower grid over it, with colliders and lights), streets, lamps, signs (`board_sign`, `blade_sign`, `billboard`), towers with ribbon windows or office floors, podiums with shopfronts, walkways, sky bridges, stairs (any step size), holo ads, glowing trees, container yards, quayside cranes, cars, buses, water taxis, `coarse()` for the 1 m and 4 m copies (glowing colours weigh three times, so lit windows survive) and `stamp()` for `.vox` props in city colours. `samples/city` shows it in use.
-- `voxspace.py`: sources: `load`, `save`, `build`, `export_scene`, `new_space`, `.vox` world files, `auto_boxes`.
+- `voxspace.py`: writes sources: `export_scene`, `new_space`, `.vox` world files, `auto_boxes`.
 
 ## Building with wsd
 
@@ -214,12 +212,12 @@ wsd build --out /srv/spaces/garden spaces/garden   # build into another folder, 
 
 `--out` copies what the space serves or the server reads (panes, sounds, rules, avatars, blueprints, canvas starts) and leaves the sources behind (`voxspace.json`, the layer, prop and set `.vox` files, scripts, READMEs). It builds into an empty folder, over an earlier build or beside a `generate.py`, never into a folder of other files. `--check --out` writes nothing and fails when a file in the folder differs from what the build makes.
 
-Both copies must stay equal, so a change to the kit's build (`voxmesh.py`, `spacegen.py`'s writer, `neon.py`, `lights.py`, `navgen.py`, `voxiso.py`, `voxspace.py`, `pieces.py`) changes `voxbuild` in the same pull request:
+How the builder is kept right (`server/internal/voxbuild`, one file per job: `source.go` reads and checks a source, `mesh.go` meshes, `neon.go` bakes neon light, `nav.go` makes walking graphs, `lights.go`, `picture.go` and `voxiso.go` draw pictures, `write.go` writes the files):
 
-- `python tools/build.py parity` builds every sample with the kit and with wsd and compares every file (CI runs it on x64 and arm64). It also refuses fused multiply-adds in the Go code: in Go, a product that is then added must be rounded first (`float64(a*b) + c`), as Python does, or arm64 rounds once where Python rounds twice. Go also works out constant expressions exactly (`1 - 2*0.06`), where Python rounds each step: compute such values from variables.
+- `go test ./internal/voxbuild` builds small tricky sources (`testdata/<name>/voxspace.json`) and compares every file with `testdata/<name>/expected`; `-update` rewrites them after a change you meant, for the pull request to show. The committed hash of every sample's `space.json` does the same for whole spaces (`python tools/build.py assets --check`).
+- The bytes must not depend on the processor: in Go, a product that is then added must be rounded first (`float64(a*b) + c`), or arm64 rounds once where x64 rounds twice. `python tools/build.py rounding` looks for such places in the compiled code, and CI builds every sample on x64 and arm64. Go also works out constant expressions exactly (`1 - 2*0.06`): compute such values from variables.
 - `python3 tools/gltfgen/voxedit_fixtures.py` rewrites the app editor's fixtures (a source past the `.vox` model limit, voxspace.json formatting, colliders) and `python3 tools/gltfgen/templates.py` the editor's start templates ([creating.md](creating.md)); `build.py test py` fails when either is stale.
-- `python3 tools/gltfgen/parity_fixtures.py` rewrites the small fixtures the Go tests read (Python's float and JSON formatting, its colour table and check messages, and three tricky sources with everything the kit builds from them); `build.py test py` fails when they are stale.
-- Numbers keep Python's kinds: a whole number in `voxspace.json` stays whole in the file the kit writes (`server/internal/pyjson`).
+- Numbers keep their kind: a whole number in `voxspace.json` stays whole in the files the build writes (`server/internal/pyjson`).
 
 ## See also
 

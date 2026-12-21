@@ -9,7 +9,7 @@ bundled with the app (client/creator/stamps/):
     stamps.json        the catalog: name, title, category, cube size, size
                        in cubes and which colours glow or are water
     <name>.vox         the cubes (MagicaVoxel, like a layer's file)
-    thumbs/<name>.png  the picture in the Stamps sheet (voxiso)
+    thumbs/<name>.png  the picture in the Stamps sheet (`wsd picture`)
 
 Each model stands on y = 0 and is centred on x and z, so the editor puts
 its bottom middle where you tap. Stamps are at most 32 cubes a side (the
@@ -32,15 +32,14 @@ from typing import Callable
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import numpy as np  # noqa: E402
+from spacegen import wsd  # noqa: E402
 from voxel import Palette, VoxelGrid, bricks, hash3, noise, planks, slabs, stripes  # noqa: E402
 from voxspace import grid_to_vox  # noqa: E402
-import voxiso  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "client" / "creator" / "stamps"
-THUMB_PX = 96
-THUMB_FILL = 0.84  # the model's longer side, as a share of the picture
-THUMB_DETAIL = 4  # drawn this many times bigger, then shrunk, so small cubes stay crisp
+# Pictures: pixels, and the model's longer side as a share of them.
+THUMB = ("--size", "96", "--fill", "0.84")
 MAX_SIDE = 32  # cubes; the app reads a stamp like a build canvas
 FORMAT = "webspace-stamps/1"
 
@@ -677,42 +676,8 @@ def pond() -> Stamp:
 
 # --- writing ------------------------------------------------------------------------
 
-def picture(cells: np.ndarray, colours: list[str]) -> np.ndarray:
-    """The Stamps sheet's picture: the model's longer side filling
-    THUMB_FILL of a THUMB_PX square. voxiso draws whole pixels a cube, which
-    leaves a small model tiny in a small picture, so it is drawn
-    THUMB_DETAIL times bigger, cropped to the model and shrunk with an area
-    filter."""
-    big = voxiso.render(cells, colours, THUMB_PX * THUMB_DETAIL, margin=0.0).astype(np.float64)
-    ys, xs = np.nonzero(big[:, :, 3])
-    big = big[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-    h, w = big.shape[:2]
-    side = math.ceil(max(h, w) / THUMB_FILL)
-    square = np.zeros((side, side, 4))
-    y0, x0 = (side - h) // 2, (side - w) // 2
-    square[y0:y0 + h, x0:x0 + w] = big
-    square[:, :, :3] *= square[:, :, 3:] / 255.0  # premultiplied, so edges don't darken
-    m = _area_weights(side, THUMB_PX)
-    small = np.stack([m @ square[:, :, c] @ m.T for c in range(4)], axis=-1)
-    a = small[:, :, 3:] / 255.0
-    small[:, :, :3] = np.where(a > 0, small[:, :, :3] / np.maximum(a, 1e-9), 0)
-    return np.clip(np.round(small), 0, 255).astype(np.uint8)
-
-
-def _area_weights(n_in: int, n_out: int) -> np.ndarray:
-    """(n_out, n_in): each output pixel the mean of the input pixels it
-    covers, partly covered ones in part."""
-    m = np.zeros((n_out, n_in))
-    step = n_in / n_out
-    for i in range(n_out):
-        a, b = i * step, (i + 1) * step
-        for j in range(int(a), min(math.ceil(b), n_in)):
-            m[i, j] = min(b, j + 1) - max(a, j)
-    return m / step
-
-
-def make(name: str) -> tuple[dict, bytes, bytes]:
-    """Stamp `name`'s catalog entry, .vox file and picture."""
+def make(name: str) -> tuple[dict, bytes]:
+    """Stamp `name`'s catalog entry and .vox file."""
     title, category, fn = RECIPES[name]
     s = fn()
     g = s.g
@@ -729,48 +694,48 @@ def make(name: str) -> tuple[dict, bytes, bytes]:
              "size": [int(n) for n in hi - lo]}
     if kinds:
         entry["kinds"] = kinds
-    vox = grid_to_vox(g, g.lo)
-    png = voxiso.png_rgba(picture(cells[lo[0]:hi[0], lo[1]:hi[1], lo[2]:hi[2]], s.p.hex[1:]))
-    return entry, vox, png
+    return entry, grid_to_vox(g, g.lo)
 
 
-def build() -> tuple[dict[str, bytes], dict[str, bytes]]:
-    """Files under OUT (catalog and .vox) and pictures under OUT/thumbs."""
+def build() -> dict[str, bytes]:
+    """Files under OUT: the catalog and the .vox models."""
     files: dict[str, bytes] = {}
-    thumbs: dict[str, bytes] = {}
     entries = []
     for name in RECIPES:
-        entry, vox, png = make(name)
+        entry, vox = make(name)
         entries.append(entry)
         files[f"{name}.vox"] = vox
-        thumbs[f"thumbs/{name}.png"] = png
     order = list(CATEGORIES)
     entries.sort(key=lambda e: order.index(e["category"]))
     catalog = {"format": FORMAT, "categories": [{"name": k, "title": v} for k, v in CATEGORIES.items()],
                "stamps": entries}
     files["stamps.json"] = (json.dumps(catalog, indent=2) + "\n").encode()
-    return files, thumbs
+    return files
+
+
+def pictures(check: bool = False) -> int:
+    """Draws every stamp's picture from its file in OUT (`wsd picture`);
+    check only says which are out of date. Returns wsd's exit code."""
+    pairs = [p for name in RECIPES for p in (OUT / f"{name}.vox", OUT / "thumbs" / f"{name}.png")]
+    return wsd("picture", *(["--check"] if check else []), *THUMB, *pairs)
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.parse_args(argv)
-    files, thumbs = build()
-    for folder in (OUT, OUT / "thumbs"):
-        for old in folder.glob("*"):
-            if old.is_file() and old.suffix in (".vox", ".png", ".json") and \
-                    old.relative_to(OUT).as_posix() not in files and old.relative_to(OUT).as_posix() not in thumbs:
-                old.unlink()
-    for rel, data in {**files, **thumbs}.items():
+    files = build()
+    for old in (*OUT.glob("*"), *(OUT / "thumbs").glob("*")):
+        keep = f"{old.stem}.vox" if old.suffix == ".png" else old.name
+        if old.is_file() and old.suffix in (".vox", ".png", ".json") and keep not in files:
+            old.unlink()
+    for rel, data in files.items():
         path = OUT / rel
         path.parent.mkdir(parents=True, exist_ok=True)
-        if rel in thumbs and path.exists() and voxiso.same_picture(path.read_bytes(), data):
-            continue  # zlib differs between machines; the pixels are what count
         if not path.exists() or path.read_bytes() != data:
             path.write_bytes(data)
             print(f"wrote {path.relative_to(ROOT).as_posix()}")
     print(f"{len(RECIPES)} stamps")
-    return 0
+    return pictures()
 
 
 if __name__ == "__main__":

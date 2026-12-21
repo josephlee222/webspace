@@ -145,7 +145,7 @@ def _pick(colours, h):
 
 class Farm(SpaceScene):
     def __init__(self) -> None:
-        super().__init__("farm", {})
+        super().__init__("farm")
 
     def build(self) -> None:
         pal = Palette()

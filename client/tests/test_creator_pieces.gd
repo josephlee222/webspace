@@ -2,7 +2,7 @@ extends GutTest
 ## 0.4.0 M23-C: pieces in the editor. The bundled library loads; pieces are
 ## added, named, moved, turned, renamed (with the settings that name them)
 ## and checked; what a piece becomes is filled in for its preview the way
-## pieces.py expands it; one undo walks cube and piece edits back in order;
+## wsd expands it; one undo walks cube and piece edits back in order;
 ## a place setting is set by a tap; the source's spawns count as pieces.
 
 var lib: CreatorLibrary
@@ -19,7 +19,7 @@ func before_each() -> void:
 
 func test_the_library_is_bundled() -> void:
 	assert_eq(lib.error, "")
-	assert_gte(lib.templates.size(), 19, "every piece of tools/gltfgen/piece_library")
+	assert_gte(lib.templates.size(), 19, "every piece of server/internal/pieces/library")
 	for kind in ["button", "door", "lamp", "npc", "portal", "sign_board", "spawn", "quiz_board"]:
 		assert_true(lib.has(kind), kind)
 	assert_true(lib.steps.has("open_door"))

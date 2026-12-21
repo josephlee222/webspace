@@ -211,7 +211,7 @@ def yard(out: Path) -> int:
     w, d = 6 * YARD_GAP + 8, 5 * YARD_GAP + 8
     ground = VoxelGrid((-w / 2, -0.5, -d / 2), (w / 2, 0.5, d / 2), 0.5, p)
     ground.box((-w / 2, -0.5, -d / 2), (w / 2, 0, d / 2), noise([p["grass"], p["grass2"]], [3, 2], seed=4, cell=2))
-    s = SpaceScene("canvas yard", {})
+    s = SpaceScene("canvas yard")
     rgba = [tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) + (255,) for h in COLOURS]
     sx, sy, sz = YARD_SIZE
     for i in range(YARD_COUNT):

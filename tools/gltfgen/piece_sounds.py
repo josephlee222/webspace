@@ -1,7 +1,7 @@
 """The piece library's built-in sounds (0.4.0 M22-C): short mono WAVs made
 from a few sine partials, so they need no recordings and stay small.
 
-    python tools/gltfgen/piece_sounds.py     # rewrites piece_library/sounds/*.wav
+    python tools/gltfgen/piece_sounds.py     # rewrites server/internal/pieces/library/sounds
 
 The WAVs are committed and are what pieces copy into a space (a sound
 spot, a When/Then "play a sound" line); run this only to change them.
@@ -14,7 +14,7 @@ import struct
 from pathlib import Path
 
 RATE = 22050
-OUT = Path(__file__).resolve().parent / "piece_library" / "sounds"
+OUT = Path(__file__).resolve().parents[2] / "server" / "internal" / "pieces" / "library" / "sounds"
 
 
 def _tone(notes: list[tuple[float, float, float]], seconds: float, decay: float, noise: float = 0.0) -> list[float]:

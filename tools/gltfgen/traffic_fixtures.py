@@ -55,7 +55,7 @@ def counts() -> list[int]:
 
 
 def town() -> SpaceScene:
-    s = SpaceScene("town12", {})
+    s = SpaceScene("town12")
     p = Palette()
     p.add("road", "#2a2c34")
     p.add("block", "#5a5e6a")

@@ -14,9 +14,9 @@ import (
 	"github.com/josephlee222/webspace/server/internal/voxfile"
 )
 
-// Isometric pictures of blueprints (tools/gltfgen/voxiso.py, 0.4.0 M21.2):
-// the same pixels as the kit's numpy drawing (build.py parity compares
-// them), written with Go's PNG encoder (other bytes, same picture).
+// Isometric pictures of .vox models: blueprints (drawn on every build), and
+// the editor's stamps and templates (`wsd picture`, picture.go). The same
+// pixels on every machine, so a picture is only written again when it changed.
 
 // Thumbnails go to blueprints/thumbs/<name>.png, ThumbSize pixels square.
 const (
@@ -34,14 +34,10 @@ const (
 	isoMargin     = 0.06
 )
 
-// isoMarginV is isoMargin as a variable: Go folds constant expressions
-// exactly, Python rounds each step.
-var isoMarginV = isoMargin
-
 // isoCells are canvas cells: (x, y up, z) colour indexes, 0 air.
 type isoCells struct {
 	sx, sy, sz int
-	c          []uint8 // [(x*sy + y)*sz + z], numpy's C order
+	c          []uint8 // [(x*sy + y)*sz + z]
 }
 
 func (c *isoCells) at(x, y, z int) uint8 {
@@ -51,8 +47,8 @@ func (c *isoCells) at(x, y, z int) uint8 {
 	return c.c[(x*c.sy+y)*c.sz+z]
 }
 
-// voxCells reads a .vox file as canvas cells and its palette
-// (voxiso.vox_cells): canvas cell (x, y, z) is file cube (x, size_y - 1 - z, y).
+// voxCells reads a .vox file as canvas cells and its palette:
+// canvas cell (x, y, z) is file cube (x, size_y - 1 - z, y).
 func voxCells(data []byte) (*isoCells, [][3]float64, error) {
 	w, err := voxfile.Read(data)
 	if err != nil {
@@ -109,7 +105,7 @@ func (c *isoCells) crop() *isoCells {
 }
 
 // isoSprites are one cube's three face masks in a (2a, 2a) box: 1 inside
-// a face, isoEdge on its border, 0 outside (voxiso._sprites). Faces in
+// a face, isoEdge on its border, 0 outside. Faces in
 // drawing order: top, east, south.
 func isoSprites(a int) [3][]float64 {
 	n := 2 * a
@@ -156,8 +152,9 @@ type isoPoint struct {
 	faces   [3]bool // top, east, south show
 }
 
-// render is voxiso.render (turn 0): an RGBA picture, straight alpha.
-func (c *isoCells) render(colours [][3]float64, size int) (*image.NRGBA, error) {
+// render draws the cells into a size x size RGBA picture, straight alpha,
+// margin (a share of the size) kept clear on each side.
+func (c *isoCells) render(colours [][3]float64, size int, margin float64) (*image.NRGBA, error) {
 	w, h := size, size
 	if len(colours) == 0 {
 		colours = [][3]float64{{255, 255, 255}}
@@ -184,7 +181,7 @@ func (c *isoCells) render(colours [][3]float64, size int) (*image.NRGBA, error) 
 	spanX := c.sx + c.sz
 	spanY := float64(float64(c.sx+c.sz)/2) + float64(c.sy)
 	W, H := w*isoSuper, h*isoSuper
-	fit := 1 - float64(2*isoMarginV) // in float64 steps, as Python rounds them
+	fit := 1 - float64(2*margin)
 	a := int(min(float64(float64(W)*fit)/float64(spanX), float64(float64(H)*fit)/spanY))
 	a -= a % 2
 	if a < 2 {
@@ -255,13 +252,17 @@ func clampByte(v float64) uint8 {
 	return uint8(min(max(v, 0), 255))
 }
 
-// Thumbnail is a .vox file's isometric picture as a PNG (voxiso.thumbnail
-// with the file's own palette), fitted to its blocks.
+// Thumbnail is a .vox file's isometric picture as a PNG in the file's own
+// colours, fitted to its blocks.
 func Thumbnail(data []byte, size int) ([]byte, error) {
 	img, err := thumbnailImage(data, size)
 	if err != nil {
 		return nil, err
 	}
+	return encodePNG(img)
+}
+
+func encodePNG(img image.Image) ([]byte, error) {
 	var buf bytes.Buffer
 	if err := png.Encode(&buf, img); err != nil {
 		return nil, err
@@ -274,11 +275,12 @@ func thumbnailImage(data []byte, size int) (*image.NRGBA, error) {
 	if err != nil {
 		return nil, err
 	}
-	return cells.crop().render(pal, size)
+	return cells.crop().render(pal, size, isoMargin)
 }
 
 // samePicture reports whether two PNGs hold the same pixels (straight
-// RGBA), so a picture the kit wrote is not written again.
+// RGBA), so a picture is not written again for its
+// encoder's sake.
 func samePicture(a, b []byte) bool {
 	ia, err1 := png.Decode(bytes.NewReader(a))
 	ib, err2 := png.Decode(bytes.NewReader(b))
@@ -307,10 +309,10 @@ func nrgba(img image.Image, x, y int) [4]uint8 {
 }
 
 // Thumbnails writes blueprints/thumbs/<name>.png for every blueprints/*.vox
-// of a space folder and removes pictures whose blueprint is gone
-// (voxiso.thumbnails). It returns the pictures it changed, slash paths
-// inside the folder; a picture with the same pixels is left alone.
-func Thumbnails(dir string) ([]string, error) {
+// of a space folder and removes pictures whose blueprint is gone. It returns
+// the pictures it changed, slash paths inside the folder; a picture with the
+// same pixels is left alone. check changes nothing on disk.
+func Thumbnails(dir string, check bool) ([]string, error) {
 	src := filepath.Join(dir, BlueprintDir)
 	outDir := filepath.Join(src, ThumbDir)
 	entries, err := os.ReadDir(src)
@@ -341,19 +343,24 @@ func Thumbnails(dir string) ([]string, error) {
 		if old, err := os.ReadFile(p); err == nil && samePicture(old, want[name]) {
 			continue
 		}
+		changed = append(changed, BlueprintDir+"/"+ThumbDir+"/"+name)
+		if check {
+			continue
+		}
 		if err := os.MkdirAll(outDir, 0o755); err != nil {
 			return nil, err
 		}
 		if err := os.WriteFile(p, want[name], 0o644); err != nil {
 			return nil, err
 		}
-		changed = append(changed, BlueprintDir+"/"+ThumbDir+"/"+name)
 	}
 	old, _ := os.ReadDir(outDir)
 	for _, e := range old {
 		if !e.IsDir() && strings.HasSuffix(e.Name(), ".png") && want[e.Name()] == nil {
-			if err := os.Remove(filepath.Join(outDir, e.Name())); err != nil {
-				return nil, err
+			if !check {
+				if err := os.Remove(filepath.Join(outDir, e.Name())); err != nil {
+					return nil, err
+				}
 			}
 			changed = append(changed, BlueprintDir+"/"+ThumbDir+"/"+e.Name())
 		}

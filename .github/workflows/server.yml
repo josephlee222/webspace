@@ -46,6 +46,11 @@ jobs:
           cache-dependency-path: "**/go.sum"
       # gofmt, go vet and go test -race over server, proto/go and tools/loadbot.
       - run: python tools/build.py test go --race
+      # The voxel builder writes the same bytes on every CPU: its tests above
+      # compare them here, this reads the code compiled for the other chips.
+      - name: No fused multiply-adds in the voxel builder
+        if: matrix.os == 'ubuntu-24.04'
+        run: python tools/build.py rounding
 
   # Known vulnerabilities in the binaries we ship (Go standard library and
   # modules), from vuln.go.dev. A new advisory fails the nightly run: bump the

@@ -1,7 +1,7 @@
 class_name WsNeon
 extends RefCounted
 ## Neon materials (0.4.0 M20-A): the voxel kit's neon glow, holograms and
-## voxels lit by baked neon spill (tools/gltfgen/neon.py). A glTF material
+## voxels lit by baked neon spill (wsd's voxbuild/neon.go). A glTF material
 ## is one of them when it carries
 ##
 ##     "extensions": {"WS_material": {"kind": "neon" | "holo",

@@ -7,8 +7,8 @@ import (
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
-// glbWriter is gltfgen.GLB: one binary buffer, its views and accessors,
-// written in the order the kit writes them.
+// glbWriter is one binary buffer with its views and accessors, in the order
+// they are written.
 type glbWriter struct {
 	bin       []byte
 	views     []any
@@ -61,7 +61,7 @@ func (g *glbWriter) floats(flat []float64, n int, kind string, minmax bool) int 
 	return len(g.accessors) - 1
 }
 
-// numbers is floats for rows that keep Python's number kinds (collider
+// numbers is floats for rows that keep their number kinds (collider
 // hull points from voxspace.json may be whole numbers), with min and max.
 func (g *glbWriter) numbers(rows [][]any, kind string) int {
 	n := len(rows[0])
@@ -118,7 +118,7 @@ func (g *glbWriter) indices(idx []uint32) int {
 	return len(g.accessors) - 1
 }
 
-// packGLB is gltfgen.pack_glb: header, JSON chunk and BIN chunk, both
+// packGLB is a .glb file: header, JSON chunk and BIN chunk, both
 // padded to 4 bytes.
 func packGLB(doc *pyjson.Object, bin []byte) []byte {
 	js := pyjson.Compact(doc)

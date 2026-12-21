@@ -30,18 +30,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from spacegen import SpaceScene  # noqa: E402
+from spacegen import SpaceScene, wsd  # noqa: E402
 from voxel import Palette, VoxelGrid, noise, planks, slabs, stripes  # noqa: E402
-from voxspace import export_scene, load, starter_scene  # noqa: E402
-import numpy as np  # noqa: E402
-import voxiso  # noqa: E402
+from voxspace import export_scene, starter_scene  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "client" / "creator" / "templates"
 # Pictures for the New space sheet, beside the templates (not copied into
-# a project): the first layer drawn by voxiso.
+# a project): the first layer, at most 48 blocks across.
 THUMBS = ROOT / "client" / "creator" / "thumbs"
-THUMB_PX = 192
+THUMB = ("--size", "192", "--cubes", "48")
 NAMES = ("lawn", "garden", "island", "room")
 TITLE = "My space"  # the app writes the creator's own
 
@@ -83,7 +81,7 @@ def lawn() -> tuple[SpaceScene, dict, dict]:
             d.box((fx, 0.0, fz), (fx + 0.125, 0.25, fz + 0.125), stem)
             d.box((fx - 0.125, 0.25, fz - 0.125), (fx + 0.25, 0.375, fz + 0.25), petals[(i + k) % 3])
 
-    scene = SpaceScene("lawn", {})
+    scene = SpaceScene("lawn")
     scene.add_voxels("ground", g)
     scene.add_voxels("details", d)
     scene.spawn("start", "Start", (0.0, 0.0, 14.0))
@@ -125,7 +123,7 @@ def island() -> tuple[SpaceScene, dict, dict]:
     for x, z in ((-3.875, -4.875), (5.25, 2.75)):
         lv.ellipsoid((x, 3.0, z), (2.0, 0.75, 2.0), noise(leaf, seed=25), holes=0.25, seed=25)
 
-    scene = SpaceScene("island", {})
+    scene = SpaceScene("island")
     scene.add_voxels("ground", g)
     scene.add_voxels("foliage", lv)
     scene.spawn("start", "Start", (0.0, 0.0, 6.0))
@@ -164,7 +162,7 @@ def room() -> tuple[SpaceScene, dict, dict]:
         d.box((x, 0.0, z), (x + 0.125, 1.5, z + 0.125), brass)
         d.box((x - 0.125, 1.5, z - 0.125), (x + 0.25, 1.75, z + 0.25), lamp)
 
-    scene = SpaceScene("room", {})
+    scene = SpaceScene("room")
     scene.add_voxels("ground", g)
     scene.add_voxels("details", d)
     scene.spawn("start", "Start", (0.0, 0.0, 4.5))
@@ -183,45 +181,20 @@ def build() -> dict[str, bytes]:
             scene, manifest, collide = globals()[name]()
             folder = Path(tmp) / name
             export_scene(scene, manifest, folder, tri_max=60_000, collide=collide)
-            load(folder)  # the source checks
             for path in sorted(folder.rglob("*")):
                 if path.is_file():
                     out[f"{name}/{path.relative_to(folder).as_posix()}"] = path.read_bytes()
     return out
 
 
-# Cubes across a picture at most: bigger layers are drawn with blocks of
-# cubes (each the colour of its highest cube, as seen from above).
-THUMB_CUBES = 48
-
-
-def coarse(cells: np.ndarray, most: int = THUMB_CUBES) -> np.ndarray:
-    """`cells` in blocks of f³ cubes so x + z fits `most` cubes."""
-    sx, sy, sz = cells.shape
-    f = max(1, -(-(sx + sz) // most))
-    if f == 1:
-        return cells
-    pad = [(0, (-n) % f) for n in cells.shape]
-    c = np.pad(cells, pad)
-    bx, by, bz = (n // f for n in c.shape)
-    blocks = c.reshape(bx, f, by, f, bz, f).transpose(0, 2, 4, 3, 1, 5).reshape(bx, by, bz, f, f * f)
-    out = np.zeros((bx, by, bz), cells.dtype)
-    for dy in range(f):  # the highest filled cube of each block wins
-        row = blocks[:, :, :, dy, :]
-        first = np.argmax(row != 0, axis=-1)
-        val = np.take_along_axis(row, first[..., None], axis=-1)[..., 0]
-        out = np.where(val != 0, val, out)
-    return out
-
-
-def thumbs(files: dict[str, bytes]) -> dict[str, bytes]:
-    """Each template's picture (PNG), by name, from build()'s files."""
-    out: dict[str, bytes] = {}
+def pictures(out: Path = OUT, thumbs: Path = THUMBS, check: bool = False) -> int:
+    """Draws each template's picture from its files in `out` (`wsd picture`);
+    check only says which are out of date. Returns wsd's exit code."""
+    pairs: list[Path] = []
     for name in NAMES:
-        doc = json.loads(files[f"{name}/voxspace.json"])
-        cells, pal = voxiso.vox_cells(files[f"{name}/{doc['layers'][0]['file']}"])
-        out[name] = voxiso.png_rgba(voxiso.render(coarse(voxiso.crop(cells)), pal, THUMB_PX))
-    return out
+        doc = json.loads((out / name / "voxspace.json").read_text(encoding="utf-8"))
+        pairs += [out / name / doc["layers"][0]["file"], thumbs / f"{name}.png"]
+    return wsd("picture", *(["--check"] if check else []), *THUMB, *pairs)
 
 
 def main() -> int:
@@ -230,11 +203,6 @@ def main() -> int:
     ap.add_argument("--thumbs", type=Path, default=THUMBS)
     args = ap.parse_args()
     files = build()
-    args.thumbs.mkdir(parents=True, exist_ok=True)
-    for name, png in thumbs(files).items():
-        path = args.thumbs / f"{name}.png"
-        if not path.exists() or not voxiso.same_picture(path.read_bytes(), png):
-            path.write_bytes(png)
     for name in NAMES:
         if (args.out / name).exists():
             shutil.rmtree(args.out / name)
@@ -244,7 +212,7 @@ def main() -> int:
         path.write_bytes(data)
     total = sum(len(d) for d in files.values())
     print(f"wrote {len(files)} files ({total // 1024} KB) under {args.out}")
-    return 0
+    return pictures(args.out, args.thumbs)
 
 
 if __name__ == "__main__":

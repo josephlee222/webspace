@@ -6,11 +6,10 @@ import (
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
-// The logic parts of a scene (spacegen.SpaceScene's zones, interactables,
-// NPCs, prop sets, canvases and nav) and logic.json
-// (SpaceScene.logic_document), written like the kit writes them.
+// The logic parts of a scene (zones, interactables, NPCs, prop sets,
+// canvases and nav) and logic.json.
 
-// SetModelTriMax caps a set model's triangles (spacegen.SET_MODEL_TRI_MAX).
+// SetModelTriMax caps a set model's triangles.
 const SetModelTriMax = 1500 // a set model is drawn once for every item
 
 type interactable struct {
@@ -314,7 +313,7 @@ func (s *Scene) LogicDocument() *pyjson.Object {
 }
 
 // SetModelGLBs is each set model as a small .glb, by its path in the space
-// folder (SpaceScene.set_model_glbs).
+// folder.
 func (s *Scene) SetModelGLBs(generator string) (map[string][]byte, error) {
 	out := map[string][]byte{}
 	for _, st := range s.sets {

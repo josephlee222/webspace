@@ -10,8 +10,24 @@ import (
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
-// Neon glow (tools/gltfgen/neon.py, voxspace 9): checked settings of one
-// glow colour.
+// Neon glow: a glow colour may add neon settings (docs/voxel-spaces.md),
+// which put it in the "neon" material, or "holo" for holograms, so the app
+// swaps in its neon shader (WS_material). Each vertex carries TEXCOORD_1 =
+// (strength, animation slot); the slot picks a row of the material's
+// animation table, so animation costs no CPU work.
+//
+// Spill is baked here: an integer flood fill from the colour's cubes through
+// air (solid cubes block it, see-through ones let it pass), falling off to
+// nothing at the radius. The light reaching each cube face is sampled on a
+// lattice lightCell apart and blended to each quad corner, written into
+// TEXCOORD_1 of the voxel material as three 6-bit levels in two whole numbers
+// under 4096 (exact after the app's 16-bit vertex compression); the app adds
+// it as emission. Lit quads stay inside one lattice cell, so spill costs few
+// extra triangles. Spill crosses layers that show at the same distances, so
+// fine signs light coarse walls; props (which logic may move) neither give
+// nor take it. Older apps draw neon as plain glow and ignore spill.
+
+// Neon is one glow colour's checked settings.
 type Neon struct {
 	Strength float64
 	Spill    *Spill
@@ -28,7 +44,8 @@ type Anim struct {
 	Speed, Phase float64
 }
 
-// Neon limits (neon.py).
+// Neon limits. Blink and flicker stay at 3 flashes a second or less
+// (photosensitivity).
 var (
 	neonStrength      = [2]float64{0.2, 4.0}
 	neonSpillRadius   = [2]float64{0.25, 8.0}
@@ -58,7 +75,7 @@ func neonNum(v any, lim [2]float64, where string) (float64, error) {
 	return f, nil
 }
 
-// checkNeon is neon.check: settings with shorthands expanded.
+// checkNeon is the settings with shorthands expanded.
 func checkNeon(v any, where string) (*Neon, error) {
 	s, ok := v.(*pyjson.Object)
 	if !ok {
@@ -142,7 +159,7 @@ func getOr(o *pyjson.Object, key string, def any) any {
 	return def
 }
 
-// animTable is neon.AnimTable: the animation rows of one file's neon
+// animTable is the animation rows of one file's neon
 // materials, in the order they are first met; slot 0 is still.
 type animTable struct{ rows []Anim }
 
@@ -162,14 +179,14 @@ func (t *animTable) slot(n *Neon) (int, error) {
 	return len(t.rows), nil
 }
 
-// spillSource is one neon colour's spill for other layers (neon.sources).
+// spillSource is one neon colour's spill for other layers.
 type spillSource struct {
 	hex              string
 	radius, strength float64
 	at               [][3]float64 // cube centres, metres
 }
 
-// neonSources is neon.sources.
+// neonSources is a grid's spill for other layers.
 func neonSources(g *Grid) []spillSource {
 	var out []spillSource
 	for _, i := range sortedNeon(g.Pal) {
@@ -203,7 +220,7 @@ func sortedNeon(p *Palette) []int {
 	return keys
 }
 
-// each calls fn for every filled cube in C order (numpy argwhere).
+// each calls fn for every filled cube in x, y, z order.
 func (g *Grid) each(fn func(x, y, z int, c uint8)) {
 	i := 0
 	for x := range g.Shape[0] {
@@ -218,7 +235,7 @@ func (g *Grid) each(fn func(x, y, z int, c uint8)) {
 	}
 }
 
-// lightField is neon.LightField: baked spill levels (0..63 a channel) in
+// lightField is baked spill levels (0..63 a channel) in
 // the box of cubes from lo with size size; zero outside.
 type lightField struct {
 	lo, size [3]int
@@ -245,7 +262,7 @@ type spillGroup struct {
 	cells    [][3]int
 }
 
-// bake is neon.bake: the spill light reaching a grid, or nil when none
+// bake is the spill light reaching a grid, or nil when none
 // does. passable: cubes light passes through.
 func bake(g *Grid, passable []bool, extra []spillSource) *lightField {
 	shape := g.Shape
@@ -415,7 +432,7 @@ func bake(g *Grid, passable []bool, extra []spillSource) *lightField {
 }
 
 // dilate spreads each cube's level to its 6 neighbours, one less a step,
-// only through passable cubes (neon._dilate; a breadth-first fill gives
+// only through passable cubes (a breadth-first fill gives
 // the same levels as its rounds).
 func dilate(level []int, pas []bool, s [3]int, steps int) {
 	queue := make([]int, 0, 64)
@@ -450,7 +467,7 @@ func dilate(level []int, pas []bool, s [3]int, steps int) {
 	_ = steps
 }
 
-// uniqueRows is numpy.unique(rows, axis=0): sorted, without repeats.
+// uniqueRows is the rows sorted, without repeats.
 func uniqueRows(rows [][3]int) [][3]int {
 	if len(rows) == 0 {
 		return nil

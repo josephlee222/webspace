@@ -2,7 +2,7 @@ class_name CreatorPieceBuild
 extends RefCounted
 ## What a piece becomes, for the editor's preview (0.4.0 M23-C,
 ## docs/pieces.md): the template's build, filled in with the piece's place
-## and settings the way tools/gltfgen/pieces.py and wsd expand it (${...},
+## and settings the way wsd (server/internal/pieces) expands it (${...},
 ## $at, $dir, $box, $yaw, $sum, $mul, $if, $lookup, $each), and each
 ## $model's boxes and block letters as cubes. Only the parts that show are
 ## kept: props, sets, panes, lights, portals, npcs, spawns, zones and
@@ -113,7 +113,7 @@ static func _cell(v: Variant) -> Vector3i:
 	return Vector3i.ZERO
 
 
-# --- substitution (pieces.py _Expander) --------------------------------------
+# --- substitution (as in wsd's expand.go) --------------------------------------
 
 func value(v: Variant, env: Dictionary) -> Variant:
 	if v is String:

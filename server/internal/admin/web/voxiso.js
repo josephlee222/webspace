@@ -1,5 +1,5 @@
 // Isometric pictures of build canvases for the Builds tab (0.4.0 M21.24):
-// the same view as tools/gltfgen/voxiso.py, which draws blueprint
+// the same view as internal/voxbuild/voxiso.go, which draws blueprint
 // thumbnails. Cells are canvas cells (x + sx * (z + sz * y), colour i is
 // colours[i - 1], 0 is air); the view looks from the +x, +y, +z corner.
 

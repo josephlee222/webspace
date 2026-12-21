@@ -75,7 +75,7 @@ def corner() -> SpaceScene:
     signs.box((-6, 2.5, 4.875), (6, 2.625, 5.0), "purple")  # scroll strip over the shop fronts
     signs.box((-7.0, 1.0, -4), (-6.875, 1.125, 2), "amber")  # flickering bar on the side wall
     signs.box((-1.5, 0.25, 2.5), (1.5, 2.5, 2.625), "holo")  # hologram ad on the pavement
-    s = SpaceScene("neon corner", {})
+    s = SpaceScene("neon corner")
     s.add_voxels("street", street)
     s.add_voxels("signs", signs)
     s.spawn("start", "Start", (0, 0, -6), 180)  # looking at the shop wall (+z)

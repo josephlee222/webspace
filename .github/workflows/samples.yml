@@ -253,8 +253,8 @@ jobs:
             curl -sf -H 'Accept: application/webspace+json' http://127.0.0.1:8081/city > c.json && break
             sleep 1
           done
-          grep -q '"City"' c.json
-          curl -sf -o /dev/null http://127.0.0.1:8081/city/chunk_0_0.glb
+          grep -q '"Neon City"' c.json
+          curl -sf -o /dev/null http://127.0.0.1:8081/city/districts/near_C3.glb
           docker rm -f city
 
   # One check that stands for the whole workflow (release-gate reads it).

@@ -89,7 +89,7 @@ jobs:
             # generators, the loader, materials and shaders).
             hit 'samples/|tools/gltfgen/|tools/shots/|client/runtime/|client/native/|client/avatar/|client/project\.godot' render
           fi
-          hit 'samples/city/|tools/gltfgen/gltfgen.py|tools/gltfgen/spacegen.py|client/runtime/chunk_streamer|client/runtime/quality_manager|client/tests/test_city|tools/pack/' city
+          hit 'samples/city/|tools/gltfgen/|client/runtime/chunk_streamer|client/runtime/quality_manager|client/tests/test_city|tools/pack/' city
           hit 'client/native/|client/platform/|client/input/|client/export_presets\.cfg|client/project\.godot' android
           hit 'proto/|server/|client/native/|client/runtime/|client/avatar/|samples/|tools/gltfgen/|tools/pack/|tools/loadbot/|tools/compat/|client/tests/test_compat' compat
 
@@ -313,10 +313,10 @@ jobs:
         with:
           key: fuzz
 
-  # Gate M5, CI part: generate (byte-identical to the committed space.json)
-  # and pack the city, then walk through it with streaming. Runs when the
-  # city, its generator kit (gltfgen, spacegen) or the streaming code
-  # changes, and every night.
+  # Gates M5 and M24-C, CI part: generate Neon City (byte-identical to the
+  # committed space.json) and pack it, then walk through its three district
+  # rings with streaming. Runs when the city, the voxel kit (tools/gltfgen)
+  # or the streaming code changes, and every night.
   city:
     name: City sample (generate, pack, walk-through)
     runs-on: ubuntu-24.04
@@ -333,10 +333,14 @@ jobs:
       - name: wsd is executable
         run: chmod +x build/wsd/wsd
       - uses: ./.github/actions/setup-godot
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
       - name: City walk-through
         env:
           WEBSPACE_CITY: "1"
         run: |
+          pip install -q -r tools/gltfgen/requirements.txt
           python3 samples/city/generate.py --check
           python3 tools/build.py pack samples/city
           build/wsd/wsd validate build/packed/city

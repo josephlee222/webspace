@@ -18,17 +18,34 @@ A manifest can list `chunks`: extra `.glb` files, each with a bounding box in sp
 | Order | Nearest first; a chunk straight ahead counts as half as far away; a chunk whose coverers are all wanted waits for them |
 | Plan rate | 4 Hz |
 
-**Rings** (0.4.0): a big space streams districts in rings ([voxel-spaces.md](voxel-spaces.md#districts)), such as near districts at 60/90 m and coarse mid-ring tiles at 350/420 m. A chunk's `covers` lists the chunks it stands in for. A covered chunk is hidden, with its colliders and portals switched off, only while every chunk covering it is in the scene, in the same frame the last one arrives; a covering chunk is not freed while a chunk it covers is wanted but not in yet; and a covered chunk is not fetched at all while its coverers are in and inside their load radius. So there is never a hole and never both drawn. The app and wsd refuse covers that name no chunk, the chunk itself, or loop back.
+**Rings** (0.4.0): a big space streams districts in rings ([voxel-spaces.md](voxel-spaces.md#districts)), such as Neon City's near districts at 40/60 m, 1 m mid tiles at 250/300 m and 4 m far blocks always. A chunk's `covers` lists the chunks it stands in for. A covered chunk is hidden, with its colliders and portals switched off, only while every chunk covering it draws its place: it is in the scene, or is itself covered that way (rings nest, so a far block hides under a district even when the mid tile between them was never fetched). That happens in the same frame the last one arrives. A covering chunk is not freed while a chunk it covers is wanted but not in yet, and that chunk is fetched ahead of the rest, so the big one goes soon; a covered chunk is not fetched at all while its coverers are in and inside their load radius. So there is never a hole and never two drawn. The app and wsd refuse covers that name no chunk, the chunk itself, or loop back. Weaker tiers shorten every ring (QualityManager `rings`: 0.7 on Low, 0.85 on Medium, all of it on High), and a memory warning halves them for a minute.
 
-Downloads go through the asset cache with a pin, which is released when the chunk is freed. Parsing runs on the SpaceLoader worker; only `add_child` runs on the main thread. A failed chunk is retried only after the camera has left and come back. Portals inside chunks work like portals in the base scene. Tests: a fly-through of 12 chunks at 30 m/s has a worst frame of about 12 ms on desktop (limit 33 ms); the 3 x 3 test city (`tools/gltfgen/district_fixtures.py`, nine 64 m districts over nine mid tiles) flown through at 30 m/s draws every tile exactly once in every frame, with a worst frame of about 9 ms.
+Downloads go through the asset cache with a pin, which is released when the chunk is freed. Parsing runs on the SpaceLoader worker; only `add_child` runs on the main thread. A failed chunk is retried only after the camera has left and come back. Portals inside chunks work like portals in the base scene. Tests: a fly-through of 12 chunks at 30 m/s has a worst frame of about 12 ms on desktop (limit 33 ms); the 3 x 3 test city (`tools/gltfgen/district_fixtures.py`, nine 64 m districts over nine mid tiles) flown through at 30 m/s draws every tile exactly once in every frame, with a worst frame of about 9 ms. The packed Neon City (`test_city.gd`: 20 districts, 36 mid tiles, 36 far blocks) walked 1.3 km at 30 m/s draws every 96 m cell exactly once in every frame, with a worst frame of about 18 ms and 200 MB of memory.
+
+**Neon City per view** (0.4.0 M24-C; `tools/shots` at full range, which streams districts as the app does; the Medium budget is 350k triangles and 350 draw calls a view, Low 220k, High 700k):
+
+| View | Triangles | Draw calls |
+| --- | --- | --- |
+| arrival (Spire Plaza) | 244k | 169 |
+| spire_up | 135k | 141 |
+| ring_avenue | 348k | 240 |
+| market_alley | 202k | 108 |
+| market_avenue | 355k | 177 |
+| stacks_street | 192k | 118 |
+| stacks_walkway | 217k | 130 |
+| gardens_roof | 333k | 226 |
+| skyline | 242k | 149 |
+| aerial | 134k | 137 |
+
+Medium draws its rings to 85% of these radii and Low to 70%. What keeps a district cheap: the greedy mesher merges faces of one colour and even corner shading, so parts stand flush in a wall or a cube clear of it (a box against a wall shades, and splits, the wall all round it), patterns use coarse cells, footprints are whole metres (so the 1 m copy has no notches), and edges and crowns use flat neon (no spill, so no 1 m light lattice). A near district is 95k to 140k triangles, a mid tile 5k to 18k, a far block under 2k.
 
 ## Quality manager (`client/runtime/quality_manager.gd`)
 
-| Tier | Who | Render-scale floor | Mesh LOD threshold | Shadow distance |
-| --- | --- | --- | --- | --- |
-| LOW | Phones under 4 GB RAM, or with a weak GPU | 0.6 | 4 px | 40 m |
-| MID | Other phones | 0.7 | 2 px | 80 m |
-| HIGH | Desktop | 0.8 | 1 px | 150 m |
+| Tier | Who | Render-scale floor | Mesh LOD threshold | Shadow distance | District rings |
+| --- | --- | --- | --- | --- | --- |
+| LOW | Phones under 4 GB RAM, or with a weak GPU | 0.6 | 4 px | 40 m | 0.7 |
+| MID | Other phones | 0.7 | 2 px | 80 m | 0.85 |
+| HIGH | Desktop | 0.8 | 1 px | 150 m | 1.0 |
 
 Weak GPUs are matched by name (`RenderingServer.get_video_adapter_name()`) against `QualityManager.WEAK_GPUS`: Mali-T, Mali-G31/G51/G52/G71/G72/G57 MC1, PowerVR, Adreno 3xx to 5xx and Adreno 610/612/613. An entry ending in `*` is a family; others don't run on into another digit, so Mali-G710 is not Mali-G71. Add a GPU there when a device report shows it struggling.
 

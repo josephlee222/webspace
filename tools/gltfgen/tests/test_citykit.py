@@ -1,0 +1,174 @@
+"""The Neon City kit (0.4.0 M24-C, tools/gltfgen/citykit.py): one palette
+for every ring, the coarse copies, signs that read the right way round,
+props in city colours, and the cheap shapes the per-view budget relies on.
+Run: python tools/build.py test py"""
+
+from __future__ import annotations
+
+import random
+import sys
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+import citykit as ck
+from vox_import import read_vox
+from voxel import AIR, VoxelGrid
+from voxfont import text_rows
+from voxmesh import mesh_grid, triangles
+
+SAMPLES = Path(__file__).resolve().parents[3] / "samples" / "city"
+
+
+class PaletteTest(unittest.TestCase):
+    def test_the_far_palette_keeps_every_index(self) -> None:
+        near, far = ck.palette(), ck.palette(spill=False)
+        self.assertEqual(len(near), len(far))
+        for i in range(1, len(near)):
+            self.assertEqual(near.hex[i], far.hex[i])
+            self.assertEqual(near.material[i], far.material[i])
+        spilling = [n for n, i in near.names.items() if (near.neon.get(i) or {}).get("spill")]
+        self.assertTrue(spilling, "near neon lights what is round it")
+        self.assertFalse([n for n, i in far.names.items() if (far.neon.get(i) or {}).get("spill")])
+
+    def test_neon_names(self) -> None:
+        self.assertEqual(ck.neon("pink"), "n_pink")
+        self.assertEqual(ck.neon("cyan", "flat"), "n_cyan_flat")
+        self.assertIn(ck.neon("amber", "blink"), ck.palette().names)
+        with self.assertRaises(ValueError):
+            ck.neon("mauve")
+        with self.assertRaises(ValueError):
+            ck.neon("pink", "wobble")
+
+
+class CoarseTest(unittest.TestCase):
+    def test_glow_wins_and_thin_things_drop_out(self) -> None:
+        pal = ck.palette()
+        g = VoxelGrid((0, 0, 0), (2, 2, 2), 0.5, pal)
+        # The left 1 m cube: 5 of 8 wall, 3 lit window: the window wins (3 x 3 > 5).
+        g.box((0, 0, 0), (1, 1, 1), "wall")
+        g.box((0, 0, 0), (0.5, 0.5, 1), "win_warm")
+        g.box((0.5, 0, 0), (1, 0.5, 0.5), "win_warm")
+        # The right one: a half-metre slab, a quarter full.
+        g.box((1, 0, 0), (2, 0.5, 0.5), "wall")
+        out = ck.coarse([g], 1.0, (0, 0, 0), (2, 2, 2), pal)
+        self.assertEqual(out.v[0, 0, 0], pal["win_warm"])
+        self.assertEqual(out.v[1, 0, 0], AIR, "under half full: gone in the 1 m copy")
+
+    def test_the_first_grid_keeps_a_cube(self) -> None:
+        pal = ck.palette()
+        a = VoxelGrid((0, 0, 0), (1, 1, 1), 0.5, pal)
+        b = VoxelGrid((0, 0, 0), (1, 1, 1), 0.25, pal)
+        a.box((0, 0, 0), (1, 1, 1), "wall")
+        b.box((0, 0, 0), (1, 1, 1), "roof")
+        out = ck.coarse([a, b], 1.0, (0, 0, 0), (1, 1, 1), pal)
+        self.assertEqual(out.v[0, 0, 0], pal["wall"])
+
+    def test_cubes_must_line_up(self) -> None:
+        pal = ck.palette()
+        g = VoxelGrid((0.25, 0, 0), (2.25, 1, 1), 0.5, pal)
+        g.box((0.25, 0, 0), (2.25, 1, 1), "wall")
+        with self.assertRaises(ValueError):
+            ck.coarse([g], 1.0, (0, 0, 0), (2, 1, 1), pal)
+        with self.assertRaises(ValueError):
+            ck.coarse([VoxelGrid((0, 0, 0), (1, 1, 1), 0.3, pal)], 1.0, (0, 0, 0), (1, 1, 1), pal)
+
+
+class ShapesTest(unittest.TestCase):
+    def test_snap_shrinks_to_whole_metres(self) -> None:
+        self.assertEqual(ck.snap((0.25, -3.5, 9.75, 4.0)), (1.0, -3.0, 9.0, 4.0))
+        self.assertEqual(ck.snap((2.0, 2.0, 6.0, 6.0)), (2.0, 2.0, 6.0, 6.0))
+
+    def test_windows_are_bands_lit_in_whole_flats(self) -> None:
+        pal = ck.palette()
+        g = VoxelGrid((0, 0, 0), (12, 7, 1), 0.5, pal)
+        g.box((0, 0, 0), (12, 7, 1), ck.window_pattern(g, seed=3, lit=0.5, cool=0.4, axis=2))
+        lit = {pal["win_warm"], pal["win_cool"], pal["win_white"]}
+        for iy in range(g.shape[1]):
+            y = iy * 0.5
+            in_band = 1.0 <= y % ck.FLOOR < 3.0
+            row = g.v[:, iy, 0]
+            if not in_band:
+                self.assertTrue((row == pal["wall"]).all(), f"wall between bands at {y} m")
+                continue
+            for flat in range(4):  # each 3 m flat is one colour
+                self.assertEqual(len(set(row[flat * 6:(flat + 1) * 6].tolist())), 1)
+            self.assertTrue(set(row.tolist()) <= lit | {pal["glass"]})
+
+    def test_a_cable_and_an_ac_unit_cost_little(self) -> None:
+        b = ck.Block(0, 0, top=20.0, size=16.0)
+        b.box((0, 0, 0), (16, 10, 1), "wall2")
+        bare = triangles(mesh_grid(b.street, 16.0))
+        ck.ac_unit(b, 6, 5, 1, "s")
+        # Only its bracket touches the wall: well under a hundred triangles.
+        self.assertLess(triangles(mesh_grid(b.street, 16.0)) - bare, 100)
+
+    def test_blade_signs_read_from_both_sides(self) -> None:
+        for facing in ("e", "s"):
+            b = ck.Block(0, 0, top=20.0, size=16.0)
+            ck.blade_sign(b, "L", ck.neon("pink", "flat"), 8, 8, 4.5, facing)
+            g, pink = b.street, b.palette[ck.neon("pink", "flat")]
+            letter = np.argwhere(g.v == pink)
+            if facing == "e":  # the board sticks out along x: faces look +z and -z
+                front, back = (letter[letter[:, 2] == letter[:, 2].max()], letter[letter[:, 2] == letter[:, 2].min()])
+                # Seen from +z, +x is to the right; from -z it is to the left.
+                self.assertEqual(_reads(front, 0, 1, right=+1), text_rows("L"))
+                self.assertEqual(_reads(back, 0, 1, right=-1), text_rows("L"))
+            else:  # along z: faces look +x and -x
+                front, back = (letter[letter[:, 0] == letter[:, 0].max()], letter[letter[:, 0] == letter[:, 0].min()])
+                # Seen from +x, -z is to the right; from -x, +z is.
+                self.assertEqual(_reads(front, 2, 1, right=-1), text_rows("L"))
+                self.assertEqual(_reads(back, 2, 1, right=+1), text_rows("L"))
+
+
+def _reads(cells: np.ndarray, across: int, up: int, right: int) -> list[str]:
+    """The letter cells as rows of '#' and '.', as a viewer sees them."""
+    xs = cells[:, across] * right
+    ys = cells[:, up]
+    x0, y1 = xs.min(), ys.max()
+    w, h = xs.max() - x0 + 1, y1 - ys.min() + 1
+    rows = [["."] * w for _ in range(h)]
+    for x, y in zip(xs, ys):
+        rows[y1 - y][x - x0] = "#"
+    return ["".join(r) for r in rows]
+
+
+class PropsTest(unittest.TestCase):
+    def test_props_use_city_colours(self) -> None:
+        pal = ck.palette()
+        for path in sorted((SAMPLES / "props").glob("*.vox")):
+            model = read_vox(path.read_bytes())[0]
+            sx, sy, sz = model.to_space().shape
+            g = VoxelGrid((0, 0, 0), (sx * 0.25, sy * 0.25, sz * 0.25), 0.25, pal)
+            self.assertGreater(ck.stamp(g, model, (0, 0, 0)), 0, path.name)
+
+    def test_a_colour_outside_the_city_is_refused(self) -> None:
+        model = read_vox((SAMPLES / "props" / "noodle_cart.vox").read_bytes())[0]
+        model.palette[0] = (1, 2, 3, 255)
+        used = set(np.unique(model.to_space()).tolist())
+        if 1 not in used:
+            self.skipTest("the cart does not use the first file colour")
+        g = VoxelGrid((0, 0, 0), (8, 8, 8), 0.25, ck.palette())
+        with self.assertRaisesRegex(ValueError, "#010203"):
+            ck.stamp(g, model, (0, 0, 0))
+
+    def test_the_prop_files_are_current(self) -> None:
+        sys.path.insert(0, str(SAMPLES))
+        try:
+            import props
+        finally:
+            sys.path.remove(str(SAMPLES))
+        self.assertEqual(props.main(["--check"]), 0)
+
+
+class DeterminismTest(unittest.TestCase):
+    def test_the_rng_is_the_only_randomness(self) -> None:
+        a, b = ck.Block(0, 0, top=40.0, size=32.0, seed=5), ck.Block(0, 0, top=40.0, size=32.0, seed=5)
+        for blk in (a, b):
+            ck.tower(blk, (4, 4, 20, 20), ck.STREET_TOP, 38.0, random.Random(5))
+        self.assertTrue(np.array_equal(a.towers.v, b.towers.v))
+
+
+if __name__ == "__main__":
+    unittest.main()

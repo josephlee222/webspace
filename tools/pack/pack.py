@@ -63,8 +63,10 @@ GLTFPACK_EXTENSIONS = {
     "EXT_mesh_gpu_instancing",
     "EXT_texture_webp",
 }
-# Files that belong to the authoring side of a sample, not the served space.
+# Files that belong to the authoring side of a sample, not the served space
+# (and any Python next to a generator: a sample's helper modules).
 SKIP = {"__pycache__", "generate.py", "README.md"}
+SKIP_SUFFIXES = (".py", ".pyc")
 
 
 class PackError(Exception):
@@ -410,7 +412,7 @@ def pack_space(space: Path, out: Path, gltfpack: str, texture_quality: int = 8) 
 
     if out.exists():
         shutil.rmtree(out)
-    shutil.copytree(space, out, ignore=lambda _d, names: [n for n in names if n in SKIP or n.endswith(".pyc")])
+    shutil.copytree(space, out, ignore=lambda _d, names: [n for n in names if n in SKIP or n.endswith(SKIP_SUFFIXES)])
 
     report = []
     for entry in manifest_glbs(manifest):

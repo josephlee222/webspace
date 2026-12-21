@@ -13,7 +13,10 @@ extends Node
 ##
 ## A chunk "covers" the coarser chunks it stands in for. A covered chunk is
 ## hidden (and its colliders switched off) only while every chunk covering it
-## is in the tree, so there is never a hole and never both drawn at once; a
+## draws its place: is in the tree, or is itself drawn over that way (rings
+## nest: a near district covers its mid tile, which covers a far block, so
+## the far block hides under the district even when the mid tile was never
+## fetched). There is never a hole and never two drawn at once; a
 ## covering chunk is not freed while a chunk it covers is wanted but not in
 ## yet; and a covered chunk is not fetched at all while its coverers are in
 ## and staying (inside their load radius).
@@ -21,6 +24,9 @@ extends Node
 ## When the OS runs short of memory (trim_memory(), Android review P6) every
 ## radius shrinks to LOW_MEMORY_SCALE and far chunks are freed at once; they
 ## grow back after RELAX_AFTER_S without another warning.
+##
+## Weaker quality tiers draw less of a big streamed space: QualityManager's
+## ring_scale() (tier_scale here) shortens every radius too.
 ##
 ## The streamer does no I/O itself: `fetch` gets a chunk file (from the asset
 ## cache in SpaceRuntime, from disk in tests) and `release` hands it back.
@@ -45,6 +51,8 @@ const PLAN_INTERVAL := 0.25
 const VIEW_WEIGHT := 0.5
 const LOW_MEMORY_SCALE := 0.5
 const RELAX_AFTER_S := 60.0
+## Rings deeper than this are not followed (a city has three).
+const MAX_COVER_DEPTH := 8
 
 enum Status { FETCHING, LOADING, LOADED }
 
@@ -60,6 +68,12 @@ var parent: Node3D
 var viewer: Node3D
 ## 1.0 normally, LOW_MEMORY_SCALE after a memory warning.
 var radius_scale := 1.0
+## The quality tier's share of every radius (QualityManager.ring_scale()).
+var tier_scale := 1.0:
+	set(v):
+		tier_scale = v
+		if is_inside_tree():
+			update_now()
 
 var _chunks: Array[Dictionary] = []
 var _links := {}  # links_of(_chunks)
@@ -138,18 +152,22 @@ func _process(delta: float) -> void:
 	update_now()
 
 
+## What every load and free radius is multiplied by now.
+func scale() -> float:
+	return radius_scale * tier_scale
+
+
 ## Plans and acts at once (normally every PLAN_INTERVAL).
 func update_now() -> void:
 	var view := _view()
 	if view.is_empty():
 		return
-	var p := plan(_chunks, view.pos, view.forward, _state, _in_flight, radius_scale, _links)
+	var p := plan(_chunks, view.pos, view.forward, _state, _in_flight, scale(), _links)
 	for id in p.unload:
 		_free_chunk(id, _state[id])
 		_state.erase(id)
 		# What it stood in for shows again in the same frame: no hole.
-		for covered: String in _links.by_id[id].get("covers", []):
-			_refresh_cover(covered)
+		_refresh_below(id)
 		chunk_unloaded.emit(id)
 	for chunk in p.load:
 		_load(chunk)
@@ -185,9 +203,13 @@ static func plan(chunks: Array, pos: Vector3, forward: Vector3, state: Dictionar
 			var later := 0
 			var coverers: PackedStringArray = links.covered_by.get(c.id, PackedStringArray())
 			if not coverers.is_empty() and _all_staying(coverers, links.by_id, dist, scale):
-				if _all_shown(coverers, state):
+				if _all_shown(coverers, state, links.covered_by):
 					continue  # they draw this place and stay: it would never be seen
 				later = 1  # they will: fetch them first
+			elif _any_loaded(coverers, state):
+				# A coverer on its way out waits for this stand-in before it
+				# may go (no hole): fetch it first, so the big one is freed.
+				later = -1
 			var box := AABB(c.min, c.max - c.min)
 			var to_center := box.get_center() - pos
 			var facing := maxf(0.0, forward.dot(to_center.normalized())) if to_center.length_squared() > 0.0001 else 1.0
@@ -235,13 +257,25 @@ static func _all_staying(ids: PackedStringArray, by_id: Dictionary, dist: Dictio
 	return true
 
 
-## Every one is in the tree (a failed chunk has no scene, so it covers nothing).
-static func _all_shown(ids: PackedStringArray, state: Dictionary) -> bool:
+## Every one draws its place: it is in the tree (a failed chunk has no
+## scene, so it covers nothing), or the chunks covering it all do, and so on
+## down the rings (the manifest refuses cover cycles; MAX_COVER_DEPTH guards).
+static func _all_shown(ids: PackedStringArray, state: Dictionary, covered_by := {}, depth := 0) -> bool:
 	for id in ids:
 		var s: Dictionary = state.get(id, {})
-		if s.get("status", -1) != Status.LOADED or s.get("root") == null:
+		if s.get("status", -1) == Status.LOADED and s.get("root") != null:
+			continue
+		var above: PackedStringArray = covered_by.get(id, PackedStringArray())
+		if above.is_empty() or depth >= MAX_COVER_DEPTH or not _all_shown(above, state, covered_by, depth + 1):
 			return false
 	return true
+
+
+static func _any_loaded(ids: PackedStringArray, state: Dictionary) -> bool:
+	for id in ids:
+		if state.get(id, {}).get("status", -1) == Status.LOADED:
+			return true
+	return false
 
 
 ## Freeing `c` now would leave a hole: a chunk it covers is wanted (inside its
@@ -292,7 +326,7 @@ func _load(chunk: Dictionary) -> void:
 	# cost a frame and be freed at the next plan.
 	var view := _view()
 	var box := AABB(chunk.min, chunk.max - chunk.min)
-	if not view.is_empty() and distance_to_box(box, view.pos) > free_radius(chunk) * radius_scale:
+	if not view.is_empty() and distance_to_box(box, view.pos) > free_radius(chunk) * scale():
 		SpaceRuntime._discard_result(r)
 		_release(_state[id].pin)
 		_state.erase(id)
@@ -304,22 +338,32 @@ func _load(chunk: Dictionary) -> void:
 	if parent:
 		parent.add_child(r.root)
 	# Only now that it is in the tree may what it stands in for go.
-	for covered: String in chunk.get("covers", []):
-		_refresh_cover(covered)
+	_refresh_below(id)
 	chunk_loaded.emit(id, r.root)
 	if not r.root.visible:
 		chunk_covered.emit(id, true)
 
 
-## Hides a loaded chunk while every chunk covering it is in the tree, shows
-## it otherwise; colliders and portals go with it (process mode).
+## Refreshes every chunk `id` covers, and the ones they cover, down the rings.
+func _refresh_below(id: String, depth := 0) -> void:
+	if depth >= MAX_COVER_DEPTH:
+		return
+	for covered: String in _links.by_id[id].get("covers", []):
+		if _links.by_id.has(covered):
+			_refresh_cover(covered)
+			_refresh_below(covered, depth + 1)
+
+
+## Hides a loaded chunk while every chunk covering it draws its place
+## (_all_shown), shows it otherwise; colliders and portals go with it
+## (process mode).
 func _refresh_cover(id: String, announce := true) -> void:
 	var s: Dictionary = _state.get(id, {})
 	var root: Node3D = s.get("root")
 	if s.get("status", -1) != Status.LOADED or not is_instance_valid(root):
 		return
 	var coverers: PackedStringArray = _links.covered_by.get(id, PackedStringArray())
-	var covered := not coverers.is_empty() and _all_shown(coverers, _state)
+	var covered := not coverers.is_empty() and _all_shown(coverers, _state, _links.covered_by)
 	if root.visible != covered:
 		return
 	root.visible = not covered

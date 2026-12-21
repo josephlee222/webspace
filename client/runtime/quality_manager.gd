@@ -25,7 +25,8 @@ extends Node
 ## - Crisp edges: a space that asks for them (environment.edges "crisp",
 ##   voxel art) gets MSAA where the tier can afford it (CRISP_MSAA).
 ## - Visibility ranges (glTF extras ws:visible_from / ws:visible_until) are
-##   shortened on weaker tiers (TIER_SETTINGS view_range).
+##   shortened on weaker tiers (TIER_SETTINGS view_range), and so are a
+##   streamed space's district rings (rings, via ring_scale()).
 ##
 ## Frame times come from _process; tests call push_frame_time() instead.
 
@@ -76,9 +77,9 @@ const WEAK_GPUS: Array[String] = [
 ## (m), the factor for authored visibility ranges, and how far traffic
 ## lanes are drawn (m, 0 for all of them).
 const TIER_SETTINGS := {
-	Tier.LOW: {"min_scale": 0.6, "lod_px": 4.0, "shadow_m": 40.0, "view_range": 0.6, "traffic_m": 150.0},
-	Tier.MID: {"min_scale": 0.7, "lod_px": 2.0, "shadow_m": 80.0, "view_range": 0.8, "traffic_m": 300.0},
-	Tier.HIGH: {"min_scale": 0.8, "lod_px": 1.0, "shadow_m": 150.0, "view_range": 1.0, "traffic_m": 0.0},
+	Tier.LOW: {"min_scale": 0.6, "lod_px": 4.0, "shadow_m": 40.0, "view_range": 0.6, "traffic_m": 150.0, "rings": 0.7},
+	Tier.MID: {"min_scale": 0.7, "lod_px": 2.0, "shadow_m": 80.0, "view_range": 0.8, "traffic_m": 300.0, "rings": 0.85},
+	Tier.HIGH: {"min_scale": 0.8, "lod_px": 1.0, "shadow_m": 150.0, "view_range": 1.0, "traffic_m": 0.0, "rings": 1.0},
 }
 ## MSAA per tier for a space with crisp edges. Hard voxel silhouettes
 ## alias badly; 2x on mid-range phones costs little on tile-based GPUs.
@@ -258,6 +259,12 @@ func apply_to_scene(root: Node) -> void:
 			WsVisibilityExtension.apply_range(geometry, view_range)
 		elif geometry.has_meta(TrafficLane.META):
 			TrafficLane.apply_distance(geometry, traffic_m)
+
+
+## How far a streamed space's district rings reach on this tier, as a
+## share of the radii the space asks for (ChunkStreamer.tier_scale).
+func ring_scale() -> float:
+	return TIER_SETTINGS[tier].rings
 
 
 ## Frame time the device should hit, in ms: the cap's, or the screen's

@@ -17,6 +17,7 @@ var _hours: Array[float] = []
 var _people: PackedStringArray = []
 var _look: SpaceEnvironment
 var _lights: SpaceLights
+var _streamer: ChunkStreamer
 var _tree: SceneTree
 
 ## A space's thumbnail size (the app's Places.THUMB_SIZE).
@@ -27,6 +28,7 @@ func start(tree: SceneTree, args: PackedStringArray) -> void:
 	_tree = tree
 	root = tree.root
 	_out = args[2]
+	DirAccess.make_dir_recursive_absolute(_out)
 	root.size = Vector2i(int(args[3]), int(args[4]))
 	for a in args.slice(5):
 		if a.begins_with("hours="):
@@ -91,6 +93,7 @@ func _run(views_path: String, folder: String) -> void:
 	root.add_child(camera)
 	camera.current = true
 	camera.far = 1000.0
+	_stream(manifest, folder, result.root, camera)
 
 	var stats := {}
 	var space := String(views.get("space", folder.get_file()))
@@ -164,12 +167,54 @@ func _show_logic(folder: String, manifest: Dictionary, scene: Node3D) -> void:
 	panes.add(scene)
 
 
+## A space with chunks (districts, 0.4.0 M24) streams them round the
+## camera as the app does, so each view shows what a visitor standing
+## there sees: the app's own ChunkStreamer, reading the space's folder.
+func _stream(manifest: Dictionary, folder: String, scene: Node3D, camera: Camera3D) -> void:
+	var chunks := []
+	for c: Dictionary in manifest.get("chunks", []):
+		var entry := {
+			"id": c.id, "url": folder.path_join(c.url),
+			"min": Vector3(c.bounds[0][0], c.bounds[0][1], c.bounds[0][2]),
+			"max": Vector3(c.bounds[1][0], c.bounds[1][1], c.bounds[1][2]),
+		}
+		for key in ["load", "free", "covers"]:
+			if c.has(key):
+				entry[key] = c[key]
+		chunks.append(entry)
+	if chunks.is_empty():
+		return
+	_streamer = ChunkStreamer.new()
+	_streamer.parent = scene
+	_streamer.viewer = camera
+	_streamer.fetch = func(c: Dictionary) -> Dictionary: return {"ok": true, "path": c.url, "pin": c.id}
+	_streamer.chunk_loaded.connect(func(_id: String, chunk: Node3D) -> void:
+		_lights.add(chunk)
+		_look.weather.apply_to_scene(chunk))
+	root.add_child(_streamer)
+	_streamer.setup(chunks)
+
+
+## Lets the streamer load everything the view wants (and free the rest).
+func _settle_chunks() -> void:
+	if _streamer == null:
+		return
+	for i in 3000:  # big districts take a while; a minute at most
+		_streamer.update_now()
+		await _tree.process_frame
+		if _streamer.in_flight() == 0 and i > 2:
+			_streamer.update_now()
+			if _streamer.in_flight() == 0:
+				return
+
+
 func _views(views: Dictionary, space: String, camera: Camera3D, suffix: String, stats: Dictionary) -> void:
 	for v: Dictionary in views.get("views", []):
 		var eye := Vector3(v.eye[0], v.eye[1], v.eye[2])
 		var target := Vector3(v.target[0], v.target[1], v.target[2])
 		camera.fov = float(v.get("fov", 60.0))
 		camera.look_at_from_position(eye, target)
+		await _settle_chunks()
 		_lights._pick()  # the lamps near this view
 		for i in SETTLE_FRAMES:
 			await _tree.process_frame

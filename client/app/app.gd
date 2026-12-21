@@ -114,6 +114,9 @@ func _build_world() -> void:
 	overlay.model.chunks = runtime.chunks
 	if runtime.chunks:
 		runtime.chunks.chunk_loaded.connect(func(_id: String, root: Node3D) -> void: quality.apply_to_scene(root))
+		runtime.chunks.tier_scale = quality.ring_scale()
+		quality.tier_changed.connect(func(_t: QualityManager.Tier) -> void:
+			runtime.chunks.tier_scale = quality.ring_scale())
 	runtime.teleport_requested.connect(func(xf: Transform3D) -> void: avatar.teleport(xf))
 	space_look = B.named(SpaceEnvironment.new(), "SpaceLook")
 	add_child(space_look)

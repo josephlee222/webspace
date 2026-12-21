@@ -171,3 +171,30 @@ func test_a_stand_in_hides_only_once_its_district_is_in_the_tree() -> void:
 	assert_true(mid.visible)
 	assert_eq(mid.process_mode, Node.PROCESS_MODE_INHERIT)
 	assert_eq(s.loaded_ids(), PackedStringArray(["mid_1_1"]))
+
+
+## Three rings (Neon City): a near district covers its mid tile, which covers
+## a far block. With the mid tile never fetched (its district was in first),
+## the far block still hides under the district, and shows again once the
+## district has gone.
+func test_rings_nest_through_a_tile_never_fetched() -> void:
+	var box := {min = Vector3(-10, 0, -10), max = Vector3(10, 10, 10)}
+	var chunks := [
+		box.merged({id = "near", load = 60.0, covers = ["mid"]}),
+		box.merged({id = "mid", load = 350.0, covers = ["far"]}),
+		box.merged({id = "far", load = 10000.0}),
+	]
+	var links := ChunkStreamer.links_of(chunks)
+	var root := Node3D.new()
+	add_child_autofree(root)
+	var state := {
+		"near": {status = ChunkStreamer.Status.LOADED, root = root},
+		"far": {status = ChunkStreamer.Status.LOADED, root = root},
+	}
+	assert_true(ChunkStreamer._all_shown(links.covered_by["far"], state, links.covered_by),
+		"the far block is drawn over through the mid tile")
+	var p := ChunkStreamer.plan(chunks, Vector3.ZERO, Vector3.FORWARD, state, 0, 1.0, links)
+	assert_eq(p.load, [], "the mid tile is not fetched under its district")
+	state.erase("near")
+	assert_false(ChunkStreamer._all_shown(links.covered_by["far"], state, links.covered_by),
+		"no district, no mid tile: the far block draws the place")

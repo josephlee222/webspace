@@ -175,7 +175,7 @@ func test_thumbnail_rounds_crops_and_falls_back() -> void:
 # --- StatusChip -------------------------------------------------------------------
 
 func test_status_chip_sizes_to_its_text_and_names_itself() -> void:
-	var short := StatusChip.make("Offline", &"", &"muted")
+	var short := StatusChip.make("Offline", &"", &"neutral")
 	var long := StatusChip.make("Not secure", &"lock-open", &"warn")
 	var h := _holder(Vector2(400, 100))
 	h.add_child(short)

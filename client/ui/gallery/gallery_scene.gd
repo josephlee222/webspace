@@ -35,7 +35,7 @@ func _fill(parent: Control) -> KitGallery:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	parent.add_child(bg)
 	var m := MarginContainer.new()
-	m.theme_type_variation = &"Pad16"
+	B.spacing(m, &"lg")
 	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	parent.add_child(m)
 	var g := KitGallery.new()

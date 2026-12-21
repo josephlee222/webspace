@@ -211,17 +211,17 @@ func refresh() -> void:
 
 func _build() -> void:
 	close_button = B.named(IconButton.make(&"chevron-left", B.shortcut_tip("Back", "Esc"), dismiss), "Close")
-	head_title = B.named(Text.line("Settings", &"HeadingLabel"), "Title")
+	head_title = B.named(Text.line("Settings", &"heading"), "Title")
 	head_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	B.expand(head_title)
-	nav = B.named(B.vbox(&"Tight"), "Sections")
+	nav = B.named(B.vbox(&"xxs"), "Sections")
 	nav_scroll = B.scroll(nav)
-	body = B.vbox(&"Wide")
+	body = B.vbox(&"3xl")
 	body_scroll = B.scroll(body)
 	B.expand(body_scroll)
-	var panes := B.hbox(&"Loose", [nav_scroll, body_scroll])
+	var panes := B.hbox(&"lg", [nav_scroll, body_scroll])
 	panes.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	margin = B.pad(&"Pad16", B.vbox(&"", [B.named(B.hbox(&"Snug", [close_button, head_title]), "Head"), panes]))
+	margin = B.pad(&"lg", B.vbox(&"", [B.named(B.hbox(&"xs", [close_button, head_title]), "Head"), panes]))
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	frame.add_child(margin)
 	for s: String in SECTIONS:
@@ -235,7 +235,7 @@ func _build() -> void:
 		_section_titles[s] = heading
 		# One rhythm (v0.2 M7.17, review D9): ROW_GAP between rows, GROUP_GAP
 		# between titled groups.
-		var box := B.named(B.vbox(&"Roomy", [heading]), s.replace(" ", ""))
+		var box := B.named(B.vbox(&"2xl", [heading]), s.replace(" ", ""))
 		body.add_child(box)
 		sections[s] = box
 		var group_rows: VBoxContainer = null
@@ -243,7 +243,7 @@ func _build() -> void:
 		for e: Dictionary in model.rows(s):
 			if e.get("group", "") != group:
 				group = e.get("group", "")
-				group_rows = B.vbox(&"Loose")
+				group_rows = B.vbox(&"lg")
 				box.add_child(B.section(group, [group_rows]))
 			_add_row(group_rows, e)
 
@@ -270,7 +270,7 @@ func _on_setting_changed(key: String, value: Variant) -> void:
 ## Asks before clearing the history; there is no undo.
 func confirm_clear_history() -> Dialog:
 	dialog = Dialog.confirm("Clear all history?", "Recent spaces and their pictures are removed from this device. Bookmarks are kept.",
-		"Clear", Dialog.Style.DANGER)
+		"Clear", &"danger")
 	dialog.chosen.connect(func(id: StringName, _t: String) -> void:
 		if id != &"ok":
 			return

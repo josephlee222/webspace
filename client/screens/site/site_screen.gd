@@ -54,7 +54,7 @@ func present() -> void:
 	header = SheetHeader.make(m.title(), "", false, true)
 	header.closed.connect(close)
 	var disc := IconDisc.of(m.icon(), m.tone(), UiTokens.MIN_TOUCH, UiTokens.SPACE_XL)
-	detail = B.named(Text.wrapped(m.detail(), &"MutedLabel"), "Detail")
+	detail = B.named(Text.wrapped(m.detail(), &"small"), "Detail")
 	server_row = _fact(m.server(), &"hard-drive", "Server", "Server")
 	room_row = _fact(m.room(), &"users", "Room", "Room")
 	spaces_row = B.named(ListRow.make(tr("Spaces on this server"), "", &"layout-grid"), "Spaces") as ListRow
@@ -63,7 +63,7 @@ func present() -> void:
 	spaces_row.pressed.connect(func() -> void:
 		popover.close()
 		m.open_spaces())
-	facts = B.named(B.card(B.vbox(&"Flush", [server_row, room_row, spaces_row])), "Facts")
+	facts = B.named(B.card(B.vbox(&"none", [server_row, room_row, spaces_row])), "Facts")
 	facts.visible = server_row.visible or room_row.visible
 	address_field = B.named(TextField.new(), "Address")
 	address_field.text = m.address()

@@ -104,7 +104,7 @@ func build() -> void:
 	_column = B.vbox(&"", [head, welcome, address, section_switch, continue_card, server_row, bookmarks_box, recent_box,
 		sample_button, create])
 	# One centred column, as wide as a page gets (D1), padded top and bottom.
-	_inset = B.inset(B.column(_column, &"page"), [&"p40", &"none"])
+	_inset = B.inset(B.column(_column, &"page"), [&"4xl", &"none"])
 	page = B.named(B.card(B.scroll(_inset), &"Page"), "Page")
 	add_child(page)
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -134,17 +134,17 @@ func _build_continue() -> void:
 	continue_title = B.named(Text.title(""), "Title")
 	continue_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # a space's name
 	continue_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	continue_where = B.named(Text.line("", &"CaptionLabel"), "Where")
+	continue_where = B.named(Text.line("", &"caption"), "Where")
 	continue_where.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	continue_where.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var open := B.named(B.button("Open", &"AccentButton", func() -> void: _continue()), "Open") as Button
 	open.focus_mode = Control.FOCUS_ALL
 	continue_open = open
-	var words := B.expand(B.vbox(&"Tight", [continue_caption, continue_title, continue_where]))
+	var words := B.expand(B.vbox(&"xxs", [continue_caption, continue_title, continue_where]))
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	open.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_continue_row = BoxContainer.new()  # a column when narrow (_layout); HBoxContainer can't turn
-	_continue_row.theme_type_variation = &"LooseHBox"
+	B.spacing(_continue_row, &"lg")
 	B.add(_continue_row, [continue_picture, words, open])
 	_continue_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# The tooltip is the address (data); its caption and button translate.
@@ -277,7 +277,7 @@ func rename(target: String, current: String) -> Dialog:
 	var d := Dialog.make("Rename bookmark")
 	d.add_field("", current, "Name")
 	d.add_action(Dialog.CANCEL, "Cancel")
-	d.add_action(&"save", "Save", Dialog.Style.ACCENT)
+	d.add_action(&"save", "Save", &"accent")
 	d.chosen.connect(func(id: StringName, text: String) -> void:
 		if id == &"save":
 			model.rename_bookmark(target, text))
@@ -297,8 +297,8 @@ func _submit(text: String) -> void:
 ## columns and the Continue card's layout follow its width.
 func _layout() -> void:
 	var compact := Ui.is_compact(get_viewport())
-	_inset.set_sides([&"xl", &"none"] if compact else [&"p40", &"none"])
-	_column.theme_type_variation = &"RoomyVBox" if compact else &"WideVBox"
+	_inset.set_sides([&"xl", &"none"] if compact else [&"4xl", &"none"])
+	B.spacing(_column, &"2xl" if compact else &"3xl")
 	# Columns follow the column's width (a narrow window has no room for 4).
 	var column := minf(size.x, Ui.dp(UiTokens.COLUMNS.page))
 	if compact or column < Ui.dp(NARROW_DP):

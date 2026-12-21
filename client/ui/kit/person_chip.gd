@@ -59,7 +59,7 @@ static func initial(display_name: String, key := "", size_dp := 32.0) -> Control
 
 
 func _init() -> void:
-	theme_type_variation = &"SnugHBox"
+	B.spacing(self, &"xs")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	name_label = Text.line("")
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL

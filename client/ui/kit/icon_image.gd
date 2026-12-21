@@ -1,9 +1,9 @@
 class_name IconImage
 extends TextureRect
 ## One icon of the app's set on its own (v0.3 M13.24): a pane's `icon`
-## block, a picture beside a line. The tone is a palette colour (&"text",
-## &"muted", &"accent", &"good", &"warn", &"danger"), so it follows dark,
-## light and high contrast and a space's accent. An unknown name shows
+## block, a picture beside a line. The tone (UiTokens.TONES; neutral is
+## the text colour) follows dark, light and high contrast and a space's
+## accent. An unknown name shows
 ## nothing (a space can't ship icons).
 ##
 ##     var star := IconImage.of(&"star", 32.0, &"accent")
@@ -17,13 +17,13 @@ var size_dp := 24.0:
 	set(v):
 		size_dp = v
 		_refresh()
-var tone := &"text":
+var tone := &"neutral":
 	set(v):
 		tone = v
 		_recolor()
 
 
-static func of(icon: StringName, dp := 24.0, tone_ := &"text") -> IconImage:
+static func of(icon: StringName, dp := 24.0, tone_ := &"neutral") -> IconImage:
 	var i := IconImage.new()
 	i.icon_name = icon
 	i.size_dp = dp
@@ -63,4 +63,4 @@ func _refresh() -> void:
 
 
 func _recolor() -> void:
-	modulate = Ui.color(tone)
+	modulate = Ui.tone(tone, &"text")

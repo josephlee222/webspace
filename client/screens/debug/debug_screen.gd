@@ -60,7 +60,7 @@ func build() -> void:
 	perf_graph.custom_minimum_size.y = Ui.dp(GRAPH_DP)
 	pages["Performance"].add_child(perf_graph)
 	for t: String in ["Performance", "Network", "Space", "Log"]:
-		var l := Text.wrapped("", &"CaptionLabel")
+		var l := Text.wrapped("", &"caption")
 		pages[t].add_child(l)
 		texts[t] = l
 	log_label = B.named(texts["Log"], "LogText")
@@ -107,7 +107,7 @@ func _build_tools(page: VBoxContainer) -> void:
 
 func _build_logic(page: VBoxContainer) -> void:
 	var m := model as DebugModel
-	logic_source = B.named(Text.wrapped("", &"CaptionLabel"), "LogicSource")
+	logic_source = B.named(Text.wrapped("", &"caption"), "LogicSource")
 	token_field = B.named(TextField.new(), "AdminToken")
 	token_field.placeholder = "Admin token (kept until you quit)"
 	token_field.secret = true

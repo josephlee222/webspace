@@ -100,7 +100,7 @@ func _int(p: Dictionary, title: String, help: String, value: int, set_value: Cal
 
 
 func _colour(title: String, value: String, set_value: Callable) -> Control:
-	var row := B.wrap_row(&"Snug")
+	var row := B.wrap_row(&"xs")
 	var shown := PRESETS.duplicate()
 	if not value.to_lower() in shown:
 		shown.push_front(value.to_lower())
@@ -109,7 +109,7 @@ func _colour(title: String, value: String, set_value: Callable) -> Control:
 		sw.selected = hex == value.to_lower()
 		sw.pressed.connect(func() -> void: set_value.call(hex))
 		row.add_child(sw)
-	return B.vbox(&"Tight", [Text.body(title), row])
+	return B.vbox(&"xxs", [Text.body(title), row])
 
 
 func _choice(title: String, help: String, choices: Array, value: String, set_value: Callable) -> Control:
@@ -181,9 +181,9 @@ func _labelled(title: String, help: String, c: Control, under := false) -> Contr
 	var box: Control
 	if under:
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		box = B.vbox(&"Tight", [head, c])
+		box = B.vbox(&"xxs", [head, c])
 	else:
 		box = B.hbox(&"", [B.expand(head), c])
 	if help == "":
 		return box
-	return B.vbox(&"Tight", [box, Text.wrapped(help, &"CaptionLabel")])
+	return B.vbox(&"xxs", [box, Text.wrapped(help, &"caption")])

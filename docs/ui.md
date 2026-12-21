@@ -99,7 +99,7 @@ the order as one table; add a row when a screen changes it.
 
 **Layout helpers.** `B` (`client/ui/build.gd`) builds trees with theme
 gaps and padding, so views read like their layout:
-`B.card(B.pad(&"Pad20", B.hbox(&"Wide", [left, right])))`; also `B.vbox`,
+`B.card(B.pad(&"xl", B.hbox(&"3xl", [left, right])))` (gaps and padding are spacing steps, `UiTokens.STEPS`); also `B.vbox`, `B.spacing`,
 `B.flow`, `B.wrap_row` (a row shared like `B.hbox` that wraps when its children don't fit), `B.grid(columns)`, `B.center`, `B.scroll`, `B.scrim(on_tap)`, `B.expand`, `B.width`
 (dp), `B.named`, and the layout helpers of v0.3 (table in
 [ui-kit.md](ui-kit.md#layout-helpers)): `B.inset`, `B.column`, `B.align`,
@@ -222,7 +222,7 @@ controls. `UiLint` (`client/ui/gallery/ui_lint.gd`, run by
 | `ProgressBar` | `LinearProgress` or `ProgressRing` |
 | `Label.new()` | `Text.body()`, `Text.caption()` and the other `Text` styles |
 | `StyleBoxFlat.new()` | `Card`, `Thumbnail`, a theme variation, or a new kit control |
-| `add_theme_*_override()` | A theme variation: `Pad16`, `SnugVBox`, `DangerLabel`... (add one in `theme_builder.gd` if none fits) |
+| `add_theme_*_override()` | A spacing step (`B.pad(&"lg", c)`, `B.vbox(&"xs")`), a text role and tone (`Text.make(t, &"small", &"danger")`), a tone on the control, or a theme variation (add one in `theme_builder.gd` if none fits) |
 
 `UiLint.ALLOWED` is empty since U4 (and `OVERRIDES_ALLOWED` in
 `test_ui_kit2.gd` too): every view is built from the kit. An entry may only come back with a comment saying why the kit can't do
@@ -236,9 +236,9 @@ Which component for what:
 | A list of things to open, or a setting row | `ListRow` (`add_chevron`, `add_switch`, `add_value`, `add_trailing`; `selected` for a master list) |
 | On/off, a choice of a few, a number | `ToggleRow`, `SegmentedRow`, `SliderRow` |
 | Text input | `TextField` (label, help, error, `set_action`, `secret`) |
-| A question before something that can't be undone | `Dialog.confirm(..., Dialog.Style.DANGER)` |
+| A question before something that can't be undone | `Dialog.confirm(..., &"danger")` |
 | A short "done" with maybe Undo | `Snackbar.say` |
-| A problem that stays until it's fixed | `Banner` (info, warning, error; one action) |
+| A problem that stays until it's fixed | `Banner` (tone accent, warn, danger or good; one action) |
 | Nothing to show yet | `EmptyState` |
 | A picture | `Thumbnail` (`fallback_icon`, `fallback_icon_color`) |
 | A big icon in a tinted circle (error pages, right/wrong) | `IconDisc.of(&"check", &"good")` |
@@ -258,7 +258,9 @@ Which component for what:
 | A sheet with a list that can outgrow the screen | `Sheet.add_scroll_body(pinned)`: the rows scroll under pinned ones (search, tabs) and the sheet is only as tall as they need; `top_gap` / `edge_gap` keep a side sheet clear of a screen's own bars. Sheets and `Dialog`s stand on the on-screen keyboard by themselves (`UiStack.keyboard`), and a dialog's text scrolls while its answers stay in view |
 | A panel attached to a screen edge (a top sheet) | `EdgeInset.wrap(content, EdgeInset.TOP \| ...)` inside it: grow the panel by `insets` past the safe area, its contents stay inside (bottom `Sheet`s and phone `Menu`/`Dialog` sheets already do this) |
 | Buttons | `IconButton`, `RoundButton`, or a `Button` with a variation: `AccentButton`, `TextButton`, `FlatButton`, `ChipButton`, `DangerButton`, `FlatDangerButton` |
-| Spacing | `Pad4`...`Pad40` margins; `Flush`/`Tight`/`Snug`/`Loose`/`Roomy`/`Wide` + `VBox`/`HBox`/`HFlow` |
+| Spacing | Steps `none`, `xxs`, `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`: `B.vbox(&"md")`, `B.pad(&"lg", c)`, `B.inset(c, [&"sm", &"lg"])`, `B.spacing(box, step)` |
+| Text | `Text.make(text, role, tone)`: roles title, subtitle, heading, body, small, caption, mono; tones neutral, accent, good, warn, danger |
+| Colour on a control | A tone: `StatusChip.make(text, icon, &"warn")`, `Ui.tone(&"good", &"soft")` in a kit control's drawing |
 
 Then add the screen to `test_real_screens_pass_the_audit` (phone and desktop
 sizes, UI size 0.8 and 1.5) and, if it has rows, to a D-pad reachability test

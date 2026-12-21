@@ -73,14 +73,14 @@ func push(title: String, content: Control, scroll := true) -> Control:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	page.add_child(bg)
 	var margin := MarginContainer.new()
-	margin.theme_type_variation = &"Pad16"
+	B.spacing(margin, &"lg")
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	page.add_child(margin)
 	var col := VBoxContainer.new()
 	margin.add_child(col)
 	var head := HBoxContainer.new()
 	head.name = "Head"
-	head.theme_type_variation = &"SnugHBox"
+	B.spacing(head, &"xs")
 	col.add_child(head)
 	var back := IconButton.make(&"chevron-left", B.shortcut_tip("Back", "Esc"), pop)
 	back.name = "Back"

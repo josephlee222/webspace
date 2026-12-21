@@ -39,7 +39,7 @@ func build() -> void:
 		if not sheet.visible and not is_open():
 			hide())
 	add_child(sheet)
-	summary = B.named(Text.line("", &"CaptionLabel"), "Summary") as Label
+	summary = B.named(Text.line("", &"caption"), "Summary") as Label
 	B.data(summary)
 	grid = B.grid(COLUMNS)
 	empty = EmptyState.make(&"layout-grid", "No spaces to show")

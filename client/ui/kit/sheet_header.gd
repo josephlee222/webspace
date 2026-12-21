@@ -37,12 +37,12 @@ func _init() -> void:
 	name = "Header"
 	back_button = B.named(IconButton.make(&"chevron-left", "Back", back.emit), "Back")
 	back_button.visible = false
-	eyebrow_label = B.named(Text.line("", &"CaptionLabel"), "Eyebrow")
+	eyebrow_label = B.named(Text.line("", &"caption"), "Eyebrow")
 	eyebrow_label.visible = false
-	title_label = B.named(Text.line("", &"TitleLabel"), "Title")
-	var lines := B.expand(B.vbox(&"Flush", [eyebrow_label, title_label]))
+	title_label = B.named(Text.line("", &"title"), "Title")
+	var lines := B.expand(B.vbox(&"none", [eyebrow_label, title_label]))
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER
-	actions = B.named(B.hbox(&"Tight"), "Actions")
+	actions = B.named(B.hbox(&"xxs"), "Actions")
 	close_button = B.named(IconButton.make(&"x", B.shortcut_tip("Close", "Esc"), closed.emit), "Close")
 	B.add(self, [back_button, lines, actions, close_button])
 

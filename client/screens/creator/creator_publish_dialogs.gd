@@ -66,7 +66,7 @@ func add_server() -> void:
 		tr("Paste the invite link its host sent you, or the server's address if you make spaces there already."))
 	d.add_field("", "", tr("webspace://example.org/_invite/…"))
 	d.add_action(Dialog.CANCEL, tr("Cancel"))
-	d.add_action(&"add", tr("Add"), Dialog.Style.ACCENT)
+	d.add_action(&"add", tr("Add"), &"accent")
 	d.chosen.connect(func(id: StringName, text: String) -> void:
 		var t := text.strip_edges()
 		if id != &"add" or t == "":
@@ -98,7 +98,7 @@ func _conflict() -> void:
 		% [by, int(p.space.get("live", 0))])
 	d.add_action(Dialog.CANCEL, tr("Not now"))
 	d.add_action(&"theirs", tr("Open theirs as a copy"))
-	d.add_action(&"replace", tr("Replace theirs"), Dialog.Style.DANGER)
+	d.add_action(&"replace", tr("Replace theirs"), &"danger")
 	d.chosen.connect(func(id: StringName, _t: String) -> void:
 		if id == &"replace":
 			sheet.replace_theirs()

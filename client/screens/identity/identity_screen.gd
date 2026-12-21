@@ -55,11 +55,11 @@ func build() -> void:
 	header = SheetHeader.make("Back up", "Identity", true, true)
 	header.closed.connect(close)
 	header.back.connect(dismiss)
-	error_label = B.named(Text.wrapped("", &"DangerLabel"), "Error") as Label
-	_body = B.vbox(&"Loose", [header])
+	error_label = B.named(Text.wrapped("", &"small", &"danger"), "Error") as Label
+	_body = B.vbox(&"lg", [header])
 	IdentitySteps.build_all(self, _body)
 	_body.add_child(error_label)
-	var scroll := B.scroll(B.pad(&"Pad16", B.column(_body, &"narrow")))
+	var scroll := B.scroll(B.pad(&"lg", B.column(_body, &"narrow")))
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(scroll)
 	Bind.on(self, model.changed, _render)
@@ -95,7 +95,7 @@ func confirm_restore(restore: Callable) -> void:
 	var body := "Servers you have visited will see a different person: the one you restore."
 	if store.backed_up() == "":
 		body += " " + tr("This identity isn't backed up, so it can't come back.")
-	dialog = Dialog.confirm("Replace the identity on this device?", body, "Restore", Dialog.Style.DANGER)
+	dialog = Dialog.confirm("Replace the identity on this device?", body, "Restore", &"danger")
 	dialog.chosen.connect(func(id: StringName, _t: String) -> void:
 		if id == &"ok":
 			restore.call())

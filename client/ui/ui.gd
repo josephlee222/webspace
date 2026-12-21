@@ -178,6 +178,17 @@ func color(name: StringName) -> Color:
 	return ThemeDB.get_project_theme().get_color(name, &"Palette")
 
 
+## A part of a tone (UiTokens.TONES: neutral, accent, good, warn, danger)
+## in the current scheme: &"fill", &"on_fill", &"soft", &"on_soft" or
+## &"text" (0.4.0 M26.4). Kit controls with a colour take a tone and read
+## it here.
+func tone(tone_name: StringName, part := &"fill") -> Color:
+	if tone_name not in UiTokens.TONES:
+		push_error("Ui.tone: %s is not a tone (UiTokens.TONES)" % tone_name)
+		tone_name = &"neutral"
+	return color(UiTokens.tone_key(tone_name, part))
+
+
 ## Icon `name` (a file in res://ui/icons, without .svg) at `size_dp`.
 ## White by default, for Buttons that colour icons themselves; pass `tint`
 ## where nothing else does (a TabBar's close icon).

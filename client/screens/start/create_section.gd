@@ -18,7 +18,7 @@ var _model: StartModel
 func _init(m: StartModel) -> void:
 	_model = m
 	name = "Create"
-	theme_type_variation = &"RoomyVBox"
+	B.spacing(self, &"2xl")
 	new_button = B.named(B.button(tr("New space"), &"AccentButton", open_new), "New") as Button
 	new_button.icon = Ui.icon(&"plus", 20)
 	new_button.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -104,7 +104,7 @@ func _rename(id: String, current: String) -> void:
 	var d := Dialog.make(tr("Rename the space"))
 	d.add_field("", current, tr("Title"))
 	d.add_action(Dialog.CANCEL, tr("Cancel"))
-	d.add_action(&"save", tr("Save"), Dialog.Style.ACCENT)
+	d.add_action(&"save", tr("Save"), &"accent")
 	d.chosen.connect(func(what: StringName, text: String) -> void:
 		if what == &"save":
 			_model.rename_project(id, text))
@@ -113,7 +113,7 @@ func _rename(id: String, current: String) -> void:
 
 func _delete(id: String, title: String) -> void:
 	var d := Dialog.confirm(tr("Delete %s?") % title,
-		tr("It goes from this device. A copy published to a server stays there."), tr("Delete"), Dialog.Style.DANGER)
+		tr("It goes from this device. A copy published to a server stays there."), tr("Delete"), &"danger")
 	d.chosen.connect(func(what: StringName, _t: String) -> void:
 		if what != Dialog.CANCEL:
 			_model.remove_project(id))

@@ -21,7 +21,8 @@ static func make(line: Dictionary, over_world: bool, compact := false, on_name :
 		return space(line.who, line.text, over_world, WORLD_CHARS_COMPACT if over_world and compact else 0, compact,
 			&"bot" if line.get("npc", false) else &"sparkles")
 	if line.who == "":
-		return Text.wrapped(line.text, &"OutlinedNoteLabel" if over_world else &"LinkLabel")
+		var note := Text.wrapped(line.text, &"body", &"accent")
+		return Text.style(note, &"body", &"accent", over_world)
 	var l := person(line.who, line.text, line.key, over_world, line.mention,
 		WORLD_CHARS_COMPACT if over_world and compact else 0, str(line.get("role", "")), on_name)
 	if over_world:

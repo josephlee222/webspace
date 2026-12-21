@@ -6,20 +6,23 @@ extends PanelContainer
 ## inside a card (Settings > Identity's backup status): no shadow, the
 ## card's surface tinted.
 ##
-##     var b := Banner.make(Banner.Kind.WARNING, "Connection lost", "Retry")
+##     var b := Banner.make(&"warn", "Connection lost", "Retry")
 ##     b.action_pressed.connect(retry)
 
 signal action_pressed
 signal dismissed
 
-enum Kind { INFO, WARNING, ERROR, SUCCESS }
+## The icon of each tone (UiTokens.TONES): accent and neutral are news,
+## warn a problem that may pass, danger one that won't, good a success.
+const ICONS := {
+	&"neutral": &"info", &"accent": &"info", &"warn": &"triangle-alert", &"danger": &"circle-alert",
+	&"good": &"circle-check",
+}
 
-const STYLES := [&"Banner", &"BannerWarning", &"BannerError", &"BannerSuccess"]
-const COLORS := [&"accent", &"warn", &"danger", &"good"]
-
-var kind := Kind.INFO:
+## Tone (0.4.0 M26.4): the icon, and for good, warn and danger the tint.
+var tone := &"accent":
 	set(v):
-		kind = v
+		tone = v
 		_restyle()
 ## Inside a card: no shadow (theme variations ending in Flat).
 var flat := false:
@@ -39,9 +42,9 @@ var _below: HBoxContainer
 var _row: HBoxContainer
 
 
-static func make(k: Kind, message: String, action := "", dismissible := false) -> Banner:
+static func make(tone_: StringName, message: String, action := "", dismissible := false) -> Banner:
 	var b := Banner.new()
-	b.kind = k
+	b.tone = tone_
 	b.text = message
 	b.set_action(action)
 	b.close_button.visible = dismissible
@@ -51,10 +54,10 @@ static func make(k: Kind, message: String, action := "", dismissible := false) -
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var col := VBoxContainer.new()
-	col.theme_type_variation = &"FlushVBox"
+	B.spacing(col, &"none")
 	add_child(col)
 	var row := HBoxContainer.new()
-	row.theme_type_variation = &"SnugHBox"
+	B.spacing(row, &"xs")
 	col.add_child(row)
 	_row = row
 	icon_rect = TextureRect.new()
@@ -113,14 +116,6 @@ func set_action(action_text: String) -> void:
 
 
 func _restyle() -> void:
-	theme_type_variation = StringName(String(STYLES[kind]) + ("Flat" if flat else ""))
-	match kind:
-		Kind.WARNING:
-			icon_rect.texture = Ui.icon(&"triangle-alert", 20)
-		Kind.ERROR:
-			icon_rect.texture = Ui.icon(&"circle-alert", 20)
-		Kind.SUCCESS:
-			icon_rect.texture = Ui.icon(&"circle-check", 20)
-		_:
-			icon_rect.texture = Ui.icon(&"info", 20)
-	icon_rect.modulate = Ui.color(COLORS[kind])
+	theme_type_variation = StringName(String(ThemeBuilder.banner_type(tone)) + ("Flat" if flat else ""))
+	icon_rect.texture = Ui.icon(ICONS.get(tone, &"info"), 20)
+	icon_rect.modulate = Ui.tone(tone, &"fill")

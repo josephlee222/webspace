@@ -46,7 +46,7 @@ static func make(m: PaneModel, interactive_ := false, pinned_ := false) -> PaneD
 func _init() -> void:
 	name = "PaneDocument"
 	clip_contents = true
-	content = B.named(B.vbox(&"Loose"), "Blocks")
+	content = B.named(B.vbox(&"lg"), "Blocks")
 	add_child(content)
 
 
@@ -98,8 +98,8 @@ func _build() -> void:
 			B.data(note)
 		content.add_child(note)
 		return
-	var gap := PaneLayout.gap_style(model.document.get("gap", ""))
-	content.theme_type_variation = StringName(String(gap) + "VBox") if gap != &"" else &""
+	var gap := PaneLayout.step(model.document.get("gap", ""))
+	B.spacing(content, gap)
 	# In the sheet its header names the pane: no title twice.
 	for block: Dictionary in (model.sheet_blocks(pinned) if interactive else model.blocks()):
 		var c := _laid(block)
@@ -110,10 +110,10 @@ func _build() -> void:
 
 ## Headings a step smaller in the sheet on a phone, so a two-line question
 ## leaves room for its answers. On the wall they keep their size.
-func _heading_style() -> StringName:
+func _heading_role() -> StringName:
 	if interactive and is_inside_tree() and Ui.is_compact(get_viewport()):
-		return &"SubtitleLabel"
-	return &"TitleLabel"
+		return &"subtitle"
+	return &"title"
 
 
 ## The first answers that can still be picked, or null.
@@ -138,10 +138,10 @@ func _when(block: Dictionary, c: Control) -> Control:
 func _block(block: Dictionary) -> Control:
 	match String(block.kind):
 		"heading":
-			var l := _label(&"TitleLabel")
+			var l := _label(&"title")
 			_updaters.append(func() -> void:
 				l.text = model.fill(block.text)
-				l.theme_type_variation = _heading_style())
+				Text.style(l, _heading_role()))
 			return l
 		"text":
 			var t := MarkdownText.make()
@@ -158,7 +158,7 @@ func _block(block: Dictionary) -> Control:
 		"row":
 			return _row(block)
 		"column":
-			var col := B.vbox(PaneLayout.gap_style(block.get("gap", "")))
+			var col := B.vbox(PaneLayout.step(block.get("gap", "")))
 			for child: Dictionary in block.children:
 				var c := _laid(child)
 				if c:
@@ -172,7 +172,7 @@ func _block(block: Dictionary) -> Control:
 			return _choices(block)
 		"countdown":
 			var ring := ProgressRing.new()
-			ring.size_dp = RING_COMPACT_DP if _heading_style() == &"SubtitleLabel" else RING_DP
+			ring.size_dp = RING_COMPACT_DP if _heading_role() == &"subtitle" else RING_DP
 			ring.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			ring.accessibility_name = tr("Time left")
 			_tickers.append(func() -> void:
@@ -226,7 +226,7 @@ func _block(block: Dictionary) -> Control:
 ## wider than its pane wraps onto more lines instead of pushing the pane
 ## past its width (four buttons on a phone's side sheet, device session 1).
 func _row(block: Dictionary) -> WrapRow:
-	var row := B.wrap_row(PaneLayout.gap_style(block.get("gap", "")))
+	var row := B.wrap_row(PaneLayout.step(block.get("gap", "")))
 	var rest := PaneLayout.rest_share(block.children)
 	for child: Dictionary in block.children:
 		var c := _block(child)
@@ -243,7 +243,7 @@ func _row(block: Dictionary) -> WrapRow:
 ## The blocks once for each item of a list, the item's name bound while
 ## they fill (PaneModel.enter). Built again only when the length changes.
 func _each(block: Dictionary) -> Control:
-	var box := B.named(B.vbox(PaneLayout.gap_style(model.document.get("gap", ""))), "Each")
+	var box := B.named(B.vbox(PaneLayout.step(model.document.get("gap", ""))), "Each")
 	var built: Array = []  # per item: [updaters, tickers]
 	var run := func(ticking: bool) -> void:
 		var items := model.each_items(block)
@@ -288,8 +288,8 @@ static func _ticks(blocks: Array) -> bool:
 func _divider(block: Dictionary) -> Control:
 	if block.text == "":
 		return B.named(HSeparator.new(), "Divider")
-	var line := B.named(B.hbox(&"Cozy"), "TitledDivider")
-	var label := _label(&"CaptionLabel")
+	var line := B.named(B.hbox(&"md"), "TitledDivider")
+	var label := _label(&"caption")
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_updaters.append(func() -> void: label.text = model.fill(block.text))
 	line.add_child(B.align(B.expand(HSeparator.new()), &"fill", &"center"))
@@ -298,8 +298,8 @@ func _divider(block: Dictionary) -> Control:
 	return line
 
 
-func _label(style: StringName) -> Label:
-	var l := Text.wrapped("", style)
+func _label(role: StringName) -> Label:
+	var l := Text.wrapped("", role)
 	B.data(l)
 	return l
 

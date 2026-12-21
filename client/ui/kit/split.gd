@@ -21,7 +21,7 @@ var min_dp := float(UiTokens.SPLIT_MIN):
 		min_dp = v
 		queue_sort()
 		update_minimum_size()
-## Space between the parts, a UiTokens.INSETS step.
+## Space between the parts, a UiTokens.STEPS step.
 var gap := &"lg":
 	set(v):
 		gap = v
@@ -61,7 +61,7 @@ func _parts() -> Array[Control]:
 
 
 func _gap_px() -> float:
-	return Ui.dp(UiTokens.INSETS.get(gap, UiTokens.SPACE_LG))
+	return Ui.dp(UiTokens.STEPS.get(gap, UiTokens.SPACE_LG))
 
 
 func _notification(what: int) -> void:

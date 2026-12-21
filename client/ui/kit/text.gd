@@ -1,62 +1,89 @@
 class_name Text
 extends RefCounted
-## Label helpers (UI kit 2, K1): one call per text style from the type
-## scale, so screens don't set font sizes or colours themselves.
+## Labels by text role and tone (UI kit 2, K1; 0.4.0 M26.5): screens never
+## set font sizes or colours, and never name a label variation.
 ##
 ##     box.add_child(Text.title("Settings"))
-##     box.add_child(Text.caption("Changes apply at once"))
+##     box.add_child(Text.make("Changes apply at once", &"caption"))
+##     box.add_child(Text.wrapped(error, &"small", &"danger"))
+##     hint = Text.outlined("Move: touch anywhere on the left", &"caption")
 ##
-## Pass `outlined` for text over the 3D world (names, hints).
+## Roles (UiTokens.TEXT_ROLES): title, subtitle, heading, body, small
+## (secondary lines), caption, mono. Tones (UiTokens.TONES): neutral (the
+## role's own colour), accent, good, warn, danger.
 
 
-static func title(text: String) -> Label:
-	return _make(text, &"TitleLabel")
-
-
-static func heading(text: String) -> Label:
-	return _make(text, &"HeadingLabel")
-
-
-static func body(text: String, outlined := false) -> Label:
-	return _make(text, &"OutlinedLabel" if outlined else &"")
-
-
-static func muted(text: String) -> Label:
-	return _make(text, &"MutedLabel")
-
-
-static func caption(text: String) -> Label:
-	return _make(text, &"CaptionLabel")
-
-
-## Error and warning lines.
-static func danger(text: String) -> Label:
-	return _make(text, &"DangerLabel")
-
-
-## Fixed-width text (addresses, logs, keys). Uses the system monospace font.
-static func mono(text: String) -> Label:
-	var l := _make(text, &"MonoLabel")
-	return l
+## A label of `role` in `tone`.
+static func make(text: String, role := &"body", tone := &"neutral") -> Label:
+	var l := Label.new()
+	l.text = text
+	return style(l, role, tone)
 
 
 ## A label that wraps at word boundaries (body copy in dialogs and pages).
-static func wrapped(text: String, style := &"") -> Label:
-	var l := _make(text, style)
+static func wrapped(text: String, role := &"body", tone := &"neutral") -> Label:
+	var l := make(text, role, tone)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 
 
 ## A single line that ends in "…" when it doesn't fit (list rows, cards).
-static func line(text: String, style := &"") -> Label:
-	var l := _make(text, style)
+static func line(text: String, role := &"body", tone := &"neutral") -> Label:
+	var l := make(text, role, tone)
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	l.clip_text = true
 	return l
 
 
-static func _make(text: String, style: StringName) -> Label:
+## Text over the 3D world (hints, names): an outline so it reads on any
+## floor or sky; body, small or caption (UiTokens.OUTLINED_ROLES).
+static func outlined(text: String, role := &"body", tone := &"neutral") -> Label:
 	var l := Label.new()
 	l.text = text
-	l.theme_type_variation = style
+	return style(l, role, tone, true)
+
+
+## Gives `l` (any Label) a role and tone, outlined over the world or not,
+## and returns it: for labels a control already has.
+static func style(l: Label, role: StringName, tone := &"neutral", over_world := false) -> Label:
+	if not UiTokens.TEXT_ROLES.has(role):
+		push_error("Text: no role %s (UiTokens.TEXT_ROLES)" % role)
+		role = &"body"
+	if tone not in UiTokens.TONES:
+		push_error("Text: no tone %s (UiTokens.TONES)" % tone)
+		tone = &"neutral"
+	if over_world and role not in UiTokens.OUTLINED_ROLES:
+		push_error("Text: %s is not drawn over the world (UiTokens.OUTLINED_ROLES)" % role)
+		over_world = false
+	l.theme_type_variation = UiTokens.text_type(role, tone, over_world)
 	return l
+
+
+static func title(text: String) -> Label:
+	return make(text, &"title")
+
+
+static func heading(text: String) -> Label:
+	return make(text, &"heading")
+
+
+static func body(text: String, over_world := false) -> Label:
+	return outlined(text) if over_world else make(text)
+
+
+static func muted(text: String) -> Label:
+	return make(text, &"small")
+
+
+static func caption(text: String) -> Label:
+	return make(text, &"caption")
+
+
+## Error and warning lines.
+static func danger(text: String) -> Label:
+	return make(text, &"small", &"danger")
+
+
+## Fixed-width text (addresses, logs, keys). Uses the system monospace font.
+static func mono(text: String) -> Label:
+	return make(text, &"mono")

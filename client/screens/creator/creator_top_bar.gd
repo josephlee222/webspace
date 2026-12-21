@@ -80,10 +80,10 @@ func _build_budget() -> void:
 	budget_icon = IconImage.of(&"circle-check", 18, &"good")
 	budget_bar = LinearProgress.new()
 	budget_bar.custom_minimum_size.y = Ui.dp(BUDGET_BAR_DP)
-	var words := B.hbox(&"Snug", [B.expand(budget_label), budget_icon])
+	var words := B.hbox(&"xs", [B.expand(budget_label), budget_icon])
 	budget = B.named(Card.new(), "Budget") as Card
 	budget.theme_type_variation = &"ChipCard"
-	budget.add_child(B.vbox(&"Tight", [words, budget_bar]))
+	budget.add_child(B.vbox(&"xxs", [words, budget_bar]))
 	budget.pressed.connect(func() -> void: budget_pressed.emit())
 	for c: Control in [words, budget_label, budget_icon, budget_bar]:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -100,7 +100,7 @@ func arrange(compact: bool) -> void:
 	budget.custom_minimum_size.x = 0.0 if compact else Ui.dp(BUDGET_WIDTH_DP)
 	# A phone held upright has 360-400 dp for seven buttons: the touch
 	# targets stay, the gaps between them go.
-	row.theme_type_variation = &"TightHBox" if compact else &""
+	B.spacing(row, &"xxs" if compact else &"")
 	_fit_title()
 
 
@@ -147,6 +147,6 @@ func show_state(m: CreatorModel) -> void:
 	var tone := &"danger" if problem else (&"warn" if not m.problems.is_empty() else &"good")
 	budget_icon.icon_name = &"circle-alert" if not m.problems.is_empty() else &"circle-check"
 	budget_icon.tone = tone
-	budget_bar.color = Ui.color(tone)
+	budget_bar.color = Ui.tone(tone, &"fill")
 	budget.tooltip_text = tr("%d problems to fix") % m.problems.size() if not m.problems.is_empty() \
 		else tr("Triangles used of this space's budget")

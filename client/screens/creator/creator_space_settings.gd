@@ -13,7 +13,7 @@ var weather: SegmentedRow
 
 func _init() -> void:
 	name = "Space"
-	theme_type_variation = &"RoomyVBox"
+	B.spacing(self, &"2xl")
 	horizon = SegmentedRow.new(tr("Sky horizon"),
 		PackedStringArray([tr("None"), tr("Hills"), tr("Trees"), tr("City"), tr("Megacity")]), 0,
 		tr("What stands on the far horizon. Megacity lights its windows at night."))

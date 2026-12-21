@@ -39,7 +39,7 @@ func _init() -> void:
 	stamps = _add(IconButton.make(&"stamp", tr("Stamps"), stamps_pressed.emit, tr("Stamps")), "Stamps")
 	layers = _add(IconButton.make(&"layers", tr("Layers"), layers_pressed.emit, tr("Layers")), "Layers")
 	# Scrolls on a phone too short for every button under the bar.
-	var column := B.scroll(B.inset(B.vbox(&"Snug", _buttons), [&"sm", &"sm"]))
+	var column := B.scroll(B.inset(B.vbox(&"xs", _buttons), [&"sm", &"sm"]))
 	edge = EdgeInset.wrap(column, EdgeInset.LEFT | EdgeInset.BOTTOM)
 	add_child(edge)
 

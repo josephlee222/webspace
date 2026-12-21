@@ -15,7 +15,8 @@ enum Scheme { DARK, LIGHT, HIGH_CONTRAST }
 const SCHEME_IDS: Array[String] = ["dark", "light", "high_contrast"]
 const SCHEME_LABELS: Array[String] = ["Dark", "Light", "High contrast"]
 
-## Spacing scale: 4 dp steps.
+## Spacing scale: 4 dp steps (the numbers code adds up; views name steps,
+## STEPS below).
 const SPACE_XS := 4
 const SPACE_SM := 8
 const SPACE_MD := 12
@@ -23,17 +24,73 @@ const SPACE_LG := 16
 const SPACE_XL := 20
 const SPACE_XXL := 24
 
-## Corner radii.
-const RADIUS_TRACK := 3  # scroll bars, slider tracks
-const RADIUS_BAR := 4  # progress bars
-const RADIUS_SM := 8  # tooltips, menu rows
-const RADIUS_FLAT := 10  # flat buttons, tabs
-const RADIUS_MD := 12  # buttons, menus
+## The one spacing scale views name (0.4.0 M26.1): every gap, padding and
+## inset is a step, B.vbox(&"md"), B.pad(&"lg", c), B.inset(c, [&"sm", &"lg"]).
+## xxs is the 2 dp between a title and its hint; the default box gap is sm.
+const STEPS := {
+	&"none": 0, &"xxs": 2, &"xs": SPACE_XS, &"sm": SPACE_SM, &"md": SPACE_MD, &"lg": SPACE_LG,
+	&"xl": SPACE_XL, &"2xl": SPACE_XXL, &"3xl": 32, &"4xl": 40,
+}
+## Step names a space's pane documents use (`gap`, `pad`; a public format
+## that wsd checks), as kit steps.
+const PANE_STEPS := {
+	&"none": &"none", &"xs": &"xs", &"sm": &"sm", &"md": &"md", &"lg": &"lg", &"xl": &"xl",
+	&"xxl": &"2xl", &"p32": &"3xl", &"p40": &"4xl",
+}
+
+## The theme variation of `kind` (&"VBox", &"HBox", &"HFlow" or &"Pad")
+## with spacing step `step`: step_type(&"md", &"VBox") is &"VBoxMd",
+## step_type(&"2xl", &"Pad") is &"Pad2xl". ThemeBuilder makes them all.
+static func step_type(step: StringName, kind: StringName) -> StringName:
+	if not STEPS.has(step):
+		push_error("UiTokens: no spacing step %s (STEPS)" % step)
+		step = &"sm"
+	var s := String(step)
+	return StringName(String(kind) + s.left(1).to_upper() + s.substr(1))
+
+
+## The Label theme variation of a text role and tone (TEXT_ROLES, TONES):
+## &"CaptionLabel", &"SmallDangerLabel", &"OutlinedBodyLabel"; body text in
+## neutral is the plain Label (&""). ThemeBuilder makes them all.
+static func text_type(role: StringName, tone := &"neutral", outlined := false) -> StringName:
+	if role == &"body" and tone == &"neutral" and not outlined:
+		return &""
+	var parts: Array[StringName] = []
+	if outlined:
+		parts.append(&"Outlined")
+	parts.append(role)
+	if tone != &"neutral":
+		parts.append(tone)
+	parts.append(&"Label")
+	var name := ""
+	for part: StringName in parts:
+		name += String(part).left(1).to_upper() + String(part).substr(1)
+	return StringName(name)
+
+
+## Corner radii (0.4.0 M26.3): six, from small marks to pills. FULL is
+## half the height, whatever the height (StyleBoxFlat clamps it).
+const RADIUS_XS := 4  # scroll bars, slider tracks, progress bars
+const RADIUS_SM := 8  # tooltips, menu rows, flat buttons, tabs
+const RADIUS_MD := 12  # buttons, menus, banners, list rows
 const RADIUS_LG := 16  # cards, panels
-const RADIUS_FIELD_SM := 18  # the address bar field
-const RADIUS_SHEET := 20  # sheets, dialogs
-const RADIUS_TOAST := 22
-const RADIUS_PILL := 24  # chips, text fields
+const RADIUS_XL := 20  # sheets, dialogs
+const RADIUS_FULL := 999  # chips, pills, text fields
+
+## Tones (0.4.0 M26.4): the one colour vocabulary of kit controls. Each has
+## parts per scheme (Ui.tone(tone, part)): fill (a solid mark, 3:1 on the
+## page), on_fill (text on fill), soft (a tinted surface), on_soft (text
+## on soft, 4.5:1) and text (the tone as text or an icon on the page, 4.5:1).
+const TONES: Array[StringName] = [&"neutral", &"accent", &"good", &"warn", &"danger"]
+const TONE_PARTS: Array[StringName] = [&"fill", &"on_fill", &"soft", &"on_soft", &"text"]
+## Share of a tone's fill in its soft surface.
+const TONE_SOFT := 0.16
+## The palette colour each tone starts from.
+const _TONE_BASE := {
+	&"neutral": &"muted", &"accent": &"accent", &"good": &"good", &"warn": &"warn", &"danger": &"danger",
+}
+## Contrast a tone's text needs (WCAG 2.x AA for body text).
+const MIN_TEXT_CONTRAST := 4.5
 
 ## Elevation: shadow size per level (offset is always 4 dp down).
 const SHADOW_TOOLTIP := 0
@@ -59,6 +116,20 @@ const TYPE_SUBTITLE := 18  # bold: a title where space is short (a pane heading 
 const TYPE_MUTED := 13
 const TYPE_CAPTION := 12
 const TYPE_MONO := 13
+## Text roles (0.4.0 M26.5): size, neutral colour and weight of each kind
+## of text. Text.make(text, role, tone) picks one; a tone other than
+## neutral colours it (the tone's text part).
+const TEXT_ROLES := {
+	&"title": [TYPE_TITLE, &"text", true],
+	&"subtitle": [TYPE_SUBTITLE, &"text", true],
+	&"heading": [TYPE_HEADING, &"text2", true],
+	&"body": [TYPE_BODY, &"text", false],
+	&"small": [TYPE_MUTED, &"muted", false],  # secondary lines under a title
+	&"caption": [TYPE_CAPTION, &"muted", false],
+	&"mono": [TYPE_MONO, &"text2", false],
+}
+## Roles that can be drawn over the 3D world with an outline.
+const OUTLINED_ROLES: Array[StringName] = [&"body", &"small", &"caption"]
 ## Bold weight for Varela Round, which has a single weight.
 const BOLD_EMBOLDEN := 0.6
 
@@ -86,18 +157,6 @@ const SIDE_PANEL_MIN_W := 640
 ## sits in the middle instead of spanning the world.
 const BOTTOM_SHEET_MAX := 560
 
-## Padding steps for Inset / B.inset() (v0.3 M13.1), by name: none, xs to
-## xxl as the SPACE_ tokens above, p32 and p40 for page margins.
-const INSETS := {
-	&"none": 0, &"xs": SPACE_XS, &"sm": SPACE_SM, &"md": SPACE_MD, &"lg": SPACE_LG,
-	&"xl": SPACE_XL, &"xxl": SPACE_XXL, &"p32": 32, &"p40": 40,
-}
-## The box theme variation whose gap is each spacing step (ThemeBuilder.GAPS
-## prefixes: &"Cozy" + "VBox"); &"" is the boxes' own 8 dp.
-const GAP_STYLES := {
-	&"none": &"Flush", &"xs": &"Snug", &"sm": &"", &"md": &"Cozy", &"lg": &"Loose",
-	&"xl": &"Airy", &"xxl": &"Roomy", &"p32": &"Wide", &"p40": &"Vast",
-}
 ## Widths a ContentColumn caps its child at (v0.3 M13.2): page for start
 ## pages and lists, form for settings pages and forms, narrow for short
 ## dialogs and empty states.
@@ -228,7 +287,50 @@ static func palette(scheme: Scheme = Scheme.DARK) -> Dictionary:
 		_:
 			p = _DARK.duplicate()
 	p.merge(_WORLD)
-	return p
+	return add_tones(p)
+
+
+## `pal` with every tone's parts as palette colours (&"good_soft",
+## &"danger_on_fill"...), worked out from its base colours so each part
+## reads on what it sits on. Returns `pal`.
+static func add_tones(pal: Dictionary) -> Dictionary:
+	var surface: Color = pal[&"surface"]
+	var page: Color = pal[&"bg"]
+	for tone: StringName in TONES:
+		var fill: Color = pal[_TONE_BASE[tone]]
+		var soft := surface.lerp(fill, TONE_SOFT)
+		soft.a = 1.0
+		var on_fill: Color = pal[&"on_accent"] if tone == &"accent" else _ink_on(fill)
+		var on_soft: Color = pal[&"text2"] if tone == &"neutral" else _readable(fill, soft, pal[&"text"])
+		var text: Color = pal[&"text"] if tone == &"neutral" else _readable(
+			pal[&"link"] if tone == &"accent" else fill, page, pal[&"text"])
+		pal[tone_key(tone, &"fill")] = fill
+		pal[tone_key(tone, &"on_fill")] = on_fill
+		pal[tone_key(tone, &"soft")] = soft
+		pal[tone_key(tone, &"on_soft")] = on_soft
+		pal[tone_key(tone, &"text")] = text
+	return pal
+
+
+## The palette name of a tone's part: tone_key(&"good", &"soft") is &"good_soft".
+static func tone_key(tone: StringName, part: StringName) -> StringName:
+	return StringName("%s_%s" % [tone, part])
+
+
+## Black or white, whichever reads better on `bg`.
+static func _ink_on(bg: Color) -> Color:
+	return Color.BLACK if contrast(Color.BLACK, bg) >= contrast(Color.WHITE, bg) else Color.WHITE
+
+
+## `c`, moved towards `toward` (the scheme's text colour) in small steps
+## until it reaches MIN_TEXT_CONTRAST on `bg`.
+static func _readable(c: Color, bg: Color, toward: Color) -> Color:
+	var out := c
+	var t := 0.0
+	while contrast(out, bg) < MIN_TEXT_CONTRAST and t < 1.0:
+		t += 0.05
+		out = c.lerp(toward, t)
+	return out
 
 
 ## Scheme from its settings id ("dark", "light", "high_contrast").
@@ -267,4 +369,4 @@ static func with_accent(pal: Dictionary, accent: Color) -> Dictionary:
 	out[&"accent_pressed"] = accent.darkened(0.15)
 	out[&"on_accent"] = on
 	out[&"link"] = accent.lightened(0.25) if lighter else accent.darkened(0.15)
-	return out
+	return add_tones(out)

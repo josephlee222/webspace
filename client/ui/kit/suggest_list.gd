@@ -60,7 +60,7 @@ func _init() -> void:
 	visible = false
 	top_level = true  # floats above the layout it is declared in
 	list = VBoxContainer.new()
-	list.theme_type_variation = &"TightVBox"
+	B.spacing(list, &"xxs")
 	add_child(list)
 
 

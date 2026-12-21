@@ -46,8 +46,8 @@ func _init(m: CreatorModel) -> void:
 	sheet_fraction = 0.8
 	status_text = B.named(Text.body(""), "Step") as Label
 	status_bar = LinearProgress.new()
-	status = B.named(B.vbox(&"Snug", [status_text, status_bar]), "Status") as VBoxContainer
-	failure = B.named(Banner.make(Banner.Kind.ERROR, ""), "Failure") as Banner
+	status = B.named(B.vbox(&"xs", [status_text, status_bar]), "Status") as VBoxContainer
+	failure = B.named(Banner.make(&"danger", ""), "Failure") as Banner
 	B.data(failure.label)
 	no_server = EmptyState.make(&"server-crash", tr("No server yet"),
 		tr("A server's host can invite you to make spaces there: open the invite link they send you."), tr("Add a server"))
@@ -62,10 +62,10 @@ func _init(m: CreatorModel) -> void:
 	publish = B.named(B.button(tr("Publish"), &"AccentButton", _publish.bind(false)), "PublishButton") as Button
 	publish.icon = Ui.icon(&"upload", 18)
 	buttons = B.named(B.hbox(&"", [B.expand(test), B.expand(publish)]), "Buttons") as HBoxContainer
-	published = B.named(Banner.make(Banner.Kind.SUCCESS, "", tr("Copy link")), "Published") as Banner
+	published = B.named(Banner.make(&"good", "", tr("Copy link")), "Published") as Banner
 	published.action_pressed.connect(_copy_link)
 	revisions = CreatorRevisionsView.new(m)
-	var body := B.named(B.vbox(&"Roomy", [status, failure, published, no_server, choose_box, where_box, report, buttons,
+	var body := B.named(B.vbox(&"2xl", [status, failure, published, no_server, choose_box, where_box, report, buttons,
 		revisions, B.gap(&"sm")]), "Body") as VBoxContainer
 	content.add_child(B.expand(B.scroll(body), true))
 	fit_to = body
@@ -82,7 +82,7 @@ func _build_choose() -> void:
 	address.submitted.connect(func(_t: String) -> void: _choose())
 	B.data(address.edit)
 	use_address = B.named(B.button(tr("Use this address"), &"AccentButton", _choose), "UseAddress") as Button
-	choose_box = B.vbox(&"Snug", [Text.heading(tr("Where it goes")), server_button, address,
+	choose_box = B.vbox(&"xs", [Text.heading(tr("Where it goes")), server_button, address,
 		Text.caption(tr("Lower-case letters, digits and -. People open it as the server's address plus this.")),
 		use_address])
 
@@ -91,7 +91,7 @@ func _build_where() -> void:
 	where_label = B.named(B.data(Text.body("")), "Where") as Label
 	copy_link = IconButton.make(&"link", tr("Copy the share link"), _copy_link)
 	change = B.button(tr("Change"), &"TextButton", func() -> void: model.publisher.forget())
-	where_box = B.vbox(&"Snug", [Text.heading(tr("Address")), B.hbox(&"", [B.expand(where_label), copy_link, change])])
+	where_box = B.vbox(&"xs", [Text.heading(tr("Address")), B.hbox(&"", [B.expand(where_label), copy_link, change])])
 
 
 ## Opens on the publisher's state; `start_test` runs Test on server at once

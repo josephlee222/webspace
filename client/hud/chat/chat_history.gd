@@ -48,7 +48,7 @@ func _init() -> void:
 	input.set_action(&"send", "Send", func() -> void:
 		send.emit(input.text)
 		input.text = "", true)
-	add_child(B.vbox(&"Snug", [B.hbox(&"", [title, close_button]), list, input]))
+	add_child(B.vbox(&"xs", [B.hbox(&"", [title, close_button]), list, input]))
 	_size_log()
 
 

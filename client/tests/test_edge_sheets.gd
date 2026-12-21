@@ -166,7 +166,7 @@ func test_a_dialog_field_stays_above_the_keyboard_on_a_sideways_phone() -> void:
 	var d := Dialog.make("Add a server", "A server's host can invite you to make spaces there; or type its address.")
 	d.add_field("Address", "", "https://")
 	d.add_action(Dialog.CANCEL, "Cancel")
-	d.add_action(&"add", "Add", Dialog.Style.ACCENT)
+	d.add_action(&"add", "Add", &"accent")
 	d.open(p[2])
 	await wait_process_frames(2)
 	Motion.finish_now(d.panel)

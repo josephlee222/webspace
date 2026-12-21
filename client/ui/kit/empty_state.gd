@@ -20,7 +20,7 @@ static func make(icon: StringName, title: String, line := "", action := "") -> E
 
 func _init() -> void:
 	alignment = BoxContainer.ALIGNMENT_CENTER
-	theme_type_variation = &"SnugVBox"
+	B.spacing(self, &"xs")
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	icon_rect = TextureRect.new()
 	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
@@ -29,7 +29,7 @@ func _init() -> void:
 	title_label = Text.heading("")
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(title_label)
-	line_label = Text.wrapped("", &"MutedLabel")
+	line_label = Text.wrapped("", &"small")
 	line_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(line_label)
 	action_button = Button.new()

@@ -91,10 +91,10 @@ func build() -> void:
 		_keys_hidden = true
 		_layout())
 	# Two set lines: a wrapping label has no height until it has a width.
-	hint = B.named(Text.body("Drag to turn · pinch to zoom\nTap to place · hold, then drag, to paint"), "Hint") as Label
-	hint.theme_type_variation = &"OutlinedCaptionLabel"
+	hint = Text.outlined("Drag to turn · pinch to zoom\nTap to place · hold, then drag, to paint", &"caption")
+	hint.name = "Hint"
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pad_cursor = B.named(IconImage.of(&"plus", CURSOR_DP, &"text"), "PadCursor") as IconImage
+	pad_cursor = B.named(IconImage.of(&"plus", CURSOR_DP), "PadCursor") as IconImage
 	pad_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sounds = BuildSounds.new()
 	add_child(sounds)

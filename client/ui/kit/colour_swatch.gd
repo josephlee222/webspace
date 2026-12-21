@@ -8,7 +8,7 @@ extends Button
 ## Drawn side in dp; taps reach Ui.MIN_TOUCH.
 const RING_DP := 3.0
 const GAP_DP := 2.0
-const CORNER_DP := 8.0
+const CORNER_DP := float(UiTokens.RADIUS_SM)
 ## An empty slot's outline.
 const EMPTY_BORDER_DP := 1.5
 

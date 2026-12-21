@@ -83,7 +83,7 @@ func _init() -> void:
 	state_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var box := B.hbox(&"", [disc, label, key_cap, state_icon])
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var pad := B.pad(&"Pad12", box)
+	var pad := B.pad(&"md", box)
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(pad)
 	pressed.connect(_on_pressed)

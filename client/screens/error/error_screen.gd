@@ -50,9 +50,9 @@ func build() -> void:
 	_shade.modulate.a = SHADE_ALPHA
 	Ui.bleed(_shade)  # reaches under notches
 	add_child(_shade)
-	icon_disc = B.named(IconDisc.of(&"", &"muted", DISC_DP, ICON_DP), "Icon")
-	title_label = Text.wrapped("", &"HeadingLabel")
-	text_label = Text.wrapped("", &"MutedLabel")
+	icon_disc = B.named(IconDisc.of(&"", &"neutral", DISC_DP, ICON_DP), "Icon")
+	title_label = Text.wrapped("", &"heading")
+	text_label = Text.wrapped("", &"small")
 	retry_label = Text.caption("")
 	for l: Label in [title_label, text_label, retry_label]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -64,13 +64,13 @@ func build() -> void:
 	details_button.toggled.connect(func(on: bool) -> void:
 		details.visible = on
 		_refresh_look())
-	details = B.named(Banner.make(Banner.Kind.INFO, "", ErrorCatalog.ACTIONS.copy_details), "DetailsBanner")
+	details = B.named(Banner.make(&"accent", "", ErrorCatalog.ACTIONS.copy_details), "DetailsBanner")
 	details.visible = false
 	details.action_pressed.connect(func() -> void: model.run("copy_details"))
 	details_label = details.label
 	copy_button = details.action_button
 	copy_button.tooltip_text = "Copy the details to send to the server's owner"
-	var box := B.named(B.vbox(&"Loose", [icon_disc, title_label, text_label, retry_label, buttons,
+	var box := B.named(B.vbox(&"lg", [icon_disc, title_label, text_label, retry_label, buttons,
 		details_button, details]), "Box")
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	var center := B.center(box)

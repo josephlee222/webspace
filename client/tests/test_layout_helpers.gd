@@ -34,7 +34,7 @@ func test_inset_sides_follow_css_order() -> void:
 	assert_eq(Inset.sides_dp([&"sm", &"lg"]), Vector4(8, 16, 8, 16))
 	assert_eq(Inset.sides_dp([&"none", &"lg", &"xl"]), Vector4(0, 16, 20, 16))
 	assert_eq(Inset.sides_dp([&"xs", &"sm", &"md", &"lg"]), Vector4(4, 8, 12, 16))
-	assert_eq(Inset.sides_dp([&"p32", &"p40"]), Vector4(32, 40, 32, 40))
+	assert_eq(Inset.sides_dp([&"3xl", &"4xl"]), Vector4(32, 40, 32, 40))
 
 
 func test_inset_pads_its_child_and_follows_ui_size() -> void:
@@ -122,7 +122,7 @@ func test_by_size_shows_one_part() -> void:
 func test_spacer_gap_align_aspect() -> void:
 	var left := _box(10, 10)
 	var right := _box(10, 10)
-	var row := _host(B.hbox(&"Flush", [left, B.spacer(), right]), Rect2(0, 0, 300, 20))
+	var row := _host(B.hbox(&"none", [left, B.spacer(), right]), Rect2(0, 0, 300, 20))
 	await wait_process_frames(2)
 	assert_eq(right.position.x, 290.0, "pushed to the end")
 	assert_eq(B.gap(&"xl").custom_minimum_size, Vector2(20, 20))

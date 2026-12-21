@@ -48,7 +48,7 @@ func _init(m: CreatorModel) -> void:
 	delete.style = &"FlatDangerButton"
 	settings = _setup(IconButton.make(&"settings", tr("Settings"), settings_pressed.emit), "Settings")
 	done = _setup(IconButton.make(&"x", tr("Done"), m.deselect), "Done")
-	add_child(B.hbox(&"Snug", [add_piece, stamp, turn, raise, lower, copy, paste, save_stamp, delete, settings, done]))
+	add_child(B.hbox(&"xs", [add_piece, stamp, turn, raise, lower, copy, paste, save_stamp, delete, settings, done]))
 
 
 func _setup(b: IconButton, node_name: String, labelled := false) -> IconButton:

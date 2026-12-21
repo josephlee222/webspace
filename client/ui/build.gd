@@ -2,45 +2,53 @@ class_name B
 extends RefCounted
 ## Layout helpers (UI structure plan, S1): screens build their trees with
 ## these instead of `VBoxContainer.new()` and friends, so gaps and padding
-## always come from the theme variations (ThemeBuilder.GAPS and PADS) and a
-## view reads like its layout:
+## always come from the spacing steps (UiTokens.STEPS: none, xxs, xs, sm,
+## md, lg, xl, 2xl, 3xl, 4xl) and a view reads like its layout:
 ##
-##     B.card(B.pad(&"Pad20", B.hbox(&"Wide", [left, right])))
+##     B.card(B.pad(&"xl", B.hbox(&"3xl", [left, right])))
 ##
 ## Every helper takes the children to add and returns the new node.
 
-## A column. `gap` is a ThemeBuilder.GAPS name (&"Tight", &"Snug", ...) or
-## &"" for the default 8 dp.
+## A column. `gap` is a spacing step (&"xs", &"lg"...) or &"" for the
+## default sm (8 dp).
 static func vbox(gap := &"", children: Array = []) -> VBoxContainer:
-	var box := VBoxContainer.new()
-	if gap != &"":
-		box.theme_type_variation = StringName(String(gap) + "VBox")
-	return add(box, children)
+	return add(spacing(VBoxContainer.new(), gap), children)
 
 
 ## A row; `gap` as in vbox().
 static func hbox(gap := &"", children: Array = []) -> HBoxContainer:
-	var box := HBoxContainer.new()
-	if gap != &"":
-		box.theme_type_variation = StringName(String(gap) + "HBox")
-	return add(box, children)
+	return add(spacing(HBoxContainer.new(), gap), children)
 
 
 ## Wrapping rows; `gap` as in vbox().
 static func flow(gap := &"", children: Array = []) -> HFlowContainer:
-	var box := HFlowContainer.new()
-	if gap != &"":
-		box.theme_type_variation = StringName(String(gap) + "HFlow")
-	return add(box, children)
+	return add(spacing(HFlowContainer.new(), gap), children)
 
 
 ## A row that wraps when its children don't fit (WrapRow), shared like
 ## an hbox() while they do; `gap` as in vbox().
 static func wrap_row(gap := &"", children: Array = []) -> WrapRow:
-	var box := WrapRow.new()
-	if gap != &"":
-		box.theme_type_variation = StringName(String(gap) + "HBox")
-	return add(box, children)
+	return add(spacing(WrapRow.new(), gap), children)
+
+
+## Sets the gap of a box (VBox, HBox, HFlow, WrapRow) or the padding of a
+## MarginContainer to spacing step `step` (0.4.0 M26.1), for boxes a
+## class makes itself; &"" is the theme's default. Returns `c`.
+static func spacing(c: Control, step: StringName) -> Control:
+	if step == &"":
+		c.theme_type_variation = &""
+		return c
+	var kind := &"HBox"  # rows, WrapRow, and a BoxContainer that may turn
+	if c is MarginContainer:
+		kind = &"Pad"
+	elif c is HFlowContainer:
+		kind = &"HFlow"
+	elif c is VBoxContainer:
+		kind = &"VBox"
+	elif not (c is BoxContainer or c is WrapRow):
+		push_error("B.spacing: %s is not a box or a MarginContainer" % c.get_class())
+	c.theme_type_variation = UiTokens.step_type(step, kind)
+	return c
 
 
 ## A grid of `columns` columns (theme separations).
@@ -50,11 +58,9 @@ static func grid(columns: int, children: Array = []) -> GridContainer:
 	return add(g, children)
 
 
-## Padding on all sides: `pad` is a ThemeBuilder.PADS name (&"Pad16").
-static func pad(pad_name: StringName, child: Control = null) -> MarginContainer:
-	var m := MarginContainer.new()
-	m.theme_type_variation = pad_name
-	return add(m, [child] if child else [])
+## Padding on all sides of one spacing step (&"lg").
+static func pad(step: StringName, child: Control = null) -> MarginContainer:
+	return add(spacing(MarginContainer.new(), step), [child] if child else [])
 
 
 ## A raised panel (theme variation &"Card", or `style`).
@@ -115,7 +121,7 @@ static func button(text: String, style: StringName, action := Callable(), tip :=
 ## settings groups, the site panel's parts (v0.2 M7-A). The title is
 ## translated; pass "" for none.
 static func section(title: String, children: Array = []) -> VBoxContainer:
-	var box := vbox(&"Snug")
+	var box := vbox(&"xs")
 	if title != "":
 		var head := Text.caption(title)
 		head.name = "SectionTitle"
@@ -124,7 +130,7 @@ static func section(title: String, children: Array = []) -> VBoxContainer:
 
 
 ## Padding per side from spacing steps (v0.3 M13.1): `spec` is a step name
-## (&"lg") or 1 to 4 names in CSS order ([&"sm", &"lg"]); UiTokens.INSETS.
+## (&"lg") or 1 to 4 names in CSS order ([&"sm", &"lg"]); UiTokens.STEPS.
 static func inset(child: Control, spec: Variant) -> Inset:
 	return Inset.of(child, spec)
 
@@ -170,15 +176,15 @@ static func spacer() -> Control:
 	return c
 
 
-## A fixed gap of one spacing step (UiTokens.INSETS), across and down, for
+## A fixed gap of one spacing step (UiTokens.STEPS), across and down, for
 ## the one place a box's own gap isn't right (v0.3 M13.3).
 static func gap(step := &"md") -> Control:
 	var c := Control.new()
 	c.name = "Gap"
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if not UiTokens.INSETS.has(step):
-		push_error("B.gap: no spacing step %s (UiTokens.INSETS)" % step)
-	var d := Ui.dp(UiTokens.INSETS.get(step, 0))
+	if not UiTokens.STEPS.has(step):
+		push_error("B.gap: no spacing step %s (UiTokens.STEPS)" % step)
+	var d := Ui.dp(UiTokens.STEPS.get(step, 0))
 	c.custom_minimum_size = Vector2(d, d)
 	return c
 

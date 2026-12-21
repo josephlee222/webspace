@@ -8,7 +8,7 @@ extends Container
 ## sheet off the screen. HFlowContainer shares a line differently (extra
 ## space on top of each minimum), which would move every pane's row.
 ##
-##     var row := B.wrap_row(&"Snug", [a, b, c])
+##     var row := B.wrap_row(&"xs", [a, b, c])
 ##
 ## The gap between children and between lines is the theme's `separation`
 ## for its type variation (B.wrap_row sets "<gap>HBox", the HBox styles).

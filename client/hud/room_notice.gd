@@ -51,7 +51,7 @@ func _ready() -> void:
 
 
 func _build_banner() -> void:
-	banner = Banner.make(Banner.Kind.WARNING, "", ErrorCatalog.ACTIONS.retry_now)
+	banner = Banner.make(&"warn", "", ErrorCatalog.ACTIONS.retry_now)
 	banner.name = "RoomBanner"
 	banner.visible = false
 	banner.action_button.name = "RetryNow"
@@ -64,7 +64,7 @@ func _build_card() -> void:
 	card_icon = TextureRect.new()
 	card_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	card_title = B.named(Text.title(""), "Title")
-	card_text = B.named(Text.wrapped("", &"MutedLabel"), "Text")
+	card_text = B.named(Text.wrapped("", &"small"), "Text")
 	# Show/hide comes with the kit field; Enter joins.
 	password = B.named(TextField.new(), "Password")
 	password.secret = true
@@ -80,7 +80,7 @@ func _build_card() -> void:
 	card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE)
 	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	card.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	card.add_child(B.pad(&"Pad16", B.vbox(&"", [
+	card.add_child(B.pad(&"lg", B.vbox(&"", [
 		B.hbox(&"", [card_icon, card_title]), card_text, password, actions])))
 	add_child(card)
 
@@ -112,7 +112,7 @@ func _render() -> void:
 
 func _show_card(info: Dictionary) -> void:
 	card_icon.texture = Ui.icon(info.icon, ICON_DP)
-	card_icon.modulate = Ui.color(info.tone)
+	card_icon.modulate = Ui.tone(info.tone, &"fill")
 	card_title.text = info.title
 	card_text.text = info.text
 	password.visible = model.kind == "needs_password"

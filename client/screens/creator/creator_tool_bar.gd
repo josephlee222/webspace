@@ -39,7 +39,7 @@ func _init() -> void:
 	name = "ToolBar"
 	theme_type_variation = &"ScrimChip"
 	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var row := B.hbox(&"Snug")
+	var row := B.hbox(&"xs")
 	for s: Dictionary in SHAPES:
 		var shape: CreatorEdit.Shape = s.shape
 		var b := IconButton.make(s.icon, tr(s.text), func() -> void: shape_picked.emit(shape), tr(s.text))

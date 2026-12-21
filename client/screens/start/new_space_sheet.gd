@@ -56,14 +56,14 @@ func _tile(t: Dictionary) -> Card:
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var line := Text.caption(tr(t.line))
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var box := B.vbox(&"Tight", [pic, name_label, line])
+	var box := B.vbox(&"xxs", [pic, name_label, line])
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for c: Control in [pic, name_label, line]:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var card := Card.new()
 	card.name = String(t.name).capitalize()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_child(B.pad(&"Pad12", box))
+	card.add_child(B.pad(&"md", box))
 	var n: String = t.name
 	card.pressed.connect(func() -> void: _pick(n))
 	_tiles[n] = card
@@ -73,7 +73,7 @@ func _tile(t: Dictionary) -> Card:
 func _pick(template: String) -> void:
 	_template = template
 	for n: String in _tiles:
-		(_tiles[n] as Card).theme_type_variation = &"PaneAccent" if n == template else &"Card"
+		(_tiles[n] as Card).theme_type_variation = ThemeBuilder.surface_type(&"accent") if n == template else &"Card"
 
 
 func _create() -> void:

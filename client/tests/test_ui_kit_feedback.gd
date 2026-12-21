@@ -58,29 +58,30 @@ func test_empty_state() -> void:
 
 
 func test_banner_kinds_and_actions() -> void:
-	var b := Banner.make(Banner.Kind.WARNING, "Connection lost", "Retry", true)
+	var b := Banner.make(&"warn", "Connection lost", "Retry", true)
 	add_child_autofree(b)
-	assert_eq(b.theme_type_variation, &"BannerWarning")
+	assert_eq(b.theme_type_variation, &"BannerWarn")
 	assert_eq(b.label.text, "Connection lost")
-	assert_eq(b.icon_rect.modulate, Ui.color(&"warn"))
+	assert_eq(b.icon_rect.modulate, Ui.tone(&"warn"))
 	watch_signals(b)
 	b.action_button.pressed.emit()
 	assert_signal_emitted(b, "action_pressed")
 	b.close_button.pressed.emit()
 	assert_signal_emitted(b, "dismissed")
-	b.kind = Banner.Kind.ERROR
-	assert_eq(b.theme_type_variation, &"BannerError")
+	b.tone = &"danger"
+	assert_eq(b.theme_type_variation, &"BannerDanger")
 	b.set_action("")
 	assert_false(b.action_button.visible)
-	for kind in [&"Banner", &"BannerWarning", &"BannerError"]:
-		assert_true(ThemeDB.get_project_theme().has_stylebox(&"panel", kind), "%s is in the theme" % kind)
+	for tone: StringName in UiTokens.TONES:
+		for kind in [ThemeBuilder.banner_type(tone), StringName(String(ThemeBuilder.banner_type(tone)) + "Flat")]:
+			assert_true(ThemeDB.get_project_theme().has_stylebox(&"panel", kind), "%s is in the theme" % kind)
 
 
 func test_room_notice_uses_a_banner() -> void:
 	var notice := RoomNotice.new()
 	add_child_autofree(notice)
 	assert_true(notice.banner is Banner)
-	assert_eq(notice.banner.kind, Banner.Kind.WARNING)
+	assert_eq(notice.banner.tone, &"warn")
 	assert_eq(notice.banner.find_child("RetryNow", true, false), notice.banner.action_button)
 
 

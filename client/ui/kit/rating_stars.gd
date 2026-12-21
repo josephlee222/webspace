@@ -37,7 +37,7 @@ static func make(of: int, what := "") -> RatingStars:
 
 
 func _init() -> void:
-	theme_type_variation = &"Flush"
+	B.spacing(self, &"none")
 	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
 

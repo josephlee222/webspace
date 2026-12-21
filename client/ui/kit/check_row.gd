@@ -52,5 +52,5 @@ func _recolor() -> void:
 	if icon == null:
 		return
 	var tone := &"good" if ok else &"danger"
-	icon.texture = Ui.icon(ICONS["Ok" if ok else "Failed"], ICON_DP, Ui.color(tone))
-	value_label.theme_type_variation = &"MutedLabel" if ok else &"DangerLabel"
+	icon.texture = Ui.icon(ICONS["Ok" if ok else "Failed"], ICON_DP, Ui.tone(tone, &"fill"))
+	Text.style(value_label, &"small", &"neutral" if ok else &"danger")

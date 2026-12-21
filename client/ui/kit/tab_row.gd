@@ -85,7 +85,7 @@ func _init() -> void:
 	_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_scroll)
 	_row = HBoxContainer.new()
-	_row.theme_type_variation = &"FlushHBox"
+	B.spacing(_row, &"none")
 	_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_row)

@@ -42,7 +42,7 @@ func present() -> void:
 	for pair: Array in m.moving():
 		moving.append(_row(pair[0], KeyCap.for_action(pair[1])))
 	for pair: Array in m.pointer():
-		var how := B.expand(B.data(Text.wrapped(pair[1], &"MutedLabel"))) as Label
+		var how := B.expand(B.data(Text.wrapped(pair[1], &"small"))) as Label
 		how.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		how.size_flags_stretch_ratio = POINTER_RATIO
 		moving.append(_row(pair[0], how))
@@ -51,8 +51,8 @@ func present() -> void:
 		browsing.append(_row(pair[0], KeyCap.parse(pair[1])))
 	# Two columns once the dialog is wide enough (Split), one under the other below.
 	var split := B.split(B.section("Moving", moving), B.section("Browsing", browsing))
-	split.gap = &"xxl"
-	rows = B.named(B.vbox(&"Loose", [split]), "Rows")
+	split.gap = &"2xl"
+	rows = B.named(B.vbox(&"lg", [split]), "Rows")
 	_scroll = B.scroll(rows)
 	ScrollFade.attach(_scroll)  # more rows below the edge
 	rows.minimum_size_changed.connect(_fit_list)

@@ -130,7 +130,7 @@ func _draw() -> void:
 		var w := _cap_width(k)
 		var cap := StyleBoxFlat.new()
 		cap.bg_color = Color(fill, FILL_ALPHA)
-		cap.set_corner_radius_all(roundi(Ui.dp(UiTokens.RADIUS_SM - 2)))
+		cap.set_corner_radius_all(roundi(Ui.dp(UiTokens.RADIUS_SM)))
 		if not over_world:
 			cap.border_width_bottom = roundi(Ui.dp(EDGE_DP))
 			cap.border_color = edge

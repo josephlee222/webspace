@@ -296,7 +296,7 @@ func _build_buttons() -> void:
 	chat_button.name = "ChatButton"
 	people_button = RoundButton.make(&"users", "People here", BUTTON_DP, func() -> void: people_sheet.toggle())
 	people_button.name = "PeopleButton"
-	people_button.badge_tone = &"text"  # a count, not news: the light neutral
+	people_button.badge_tone = &"neutral"  # a count, not news
 	people_button.badge_view().noun = "here"
 	people_chip = B.named(B.button("", &"ChipButton", func() -> void: people_sheet.toggle(), "People here"), "PeopleChip")
 	people_chip.focus_mode = Control.FOCUS_ALL

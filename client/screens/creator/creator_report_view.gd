@@ -20,7 +20,7 @@ var _shown := []  # what the lines show: [report hash, problems, warnings]
 
 func _init() -> void:
 	name = "Report"
-	theme_type_variation = &"SnugVBox"
+	B.spacing(self, &"xs")
 	checks_icon = IconImage.of(&"circle-check", 20, &"good")
 	checks_text = B.named(Text.wrapped(""), "Checks") as Label
 	checks_button = B.named(B.button(tr("Show checks"), &"TextButton", func() -> void: show_checks.emit()),
@@ -29,8 +29,8 @@ func _init() -> void:
 	checks.alignment = BoxContainer.ALIGNMENT_CENTER
 	server_chip = StatusChip.make("", &"circle-check", &"good")
 	server_line = B.named(B.data(Text.caption("")), "Built") as Label
-	lines = B.named(B.vbox(&"Snug"), "Lines") as VBoxContainer
-	server_box = B.named(B.vbox(&"Snug", [B.gap(&"sm"), B.hbox(&"", [Text.heading(tr("Server build")), B.spacer(), server_chip]),
+	lines = B.named(B.vbox(&"xs"), "Lines") as VBoxContainer
+	server_box = B.named(B.vbox(&"xs", [B.gap(&"sm"), B.hbox(&"", [Text.heading(tr("Server build")), B.spacer(), server_chip]),
 		server_line, lines]), "Server") as VBoxContainer
 	B.add(self, [Text.heading(tr("Checks")), checks, server_box])
 
@@ -69,13 +69,13 @@ func show_report(model: CreatorModel, report: Dictionary) -> void:
 		_line(&"circle-alert", &"danger", String(t))
 	var saved: Array = report.get("saved", [])
 	if not saved.is_empty():
-		lines.add_child(B.named(Text.wrapped(tr("Visitors' saved progress may not carry over:"), &"MutedLabel"), "SavedIntro"))
+		lines.add_child(B.named(Text.wrapped(tr("Visitors' saved progress may not carry over:"), &"small"), "SavedIntro"))
 		for t in saved:
 			_line(&"triangle-alert", &"warn", String(t))
 	for b: Dictionary in report.get("budgets", []):
 		_budget(b)
 	for t in report.get("notes", []):
-		_line(&"info", &"muted", String(t))
+		_line(&"info", &"neutral", String(t))
 	var min_app := String(report.get("min_app", ""))
 	if min_app != "":
 		lines.add_child(Text.caption(tr("Visitors need app %s or newer.") % min_app))
@@ -94,7 +94,7 @@ func _budget(b: Dictionary) -> void:
 	var text := tr("%s: %s, %d triangles") % [String(b.get("label", b.get("tier", ""))),
 		String.humanize_size(int(b.get("bytes", 0))), int(b.get("triangles", 0))]
 	if over.is_empty():
-		_line(&"download", &"muted", text)
+		_line(&"download", &"neutral", text)
 	else:
 		_line(&"triangle-alert", &"warn", text + " · " + ", ".join(PackedStringArray(over)))
 

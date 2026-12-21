@@ -35,7 +35,7 @@ static func make(options: Array, index := 0) -> SegmentedControl:
 func _init() -> void:
 	theme_type_variation = &"Segmented"
 	_row = BoxContainer.new()
-	_row.theme_type_variation = &"FlushHBox"
+	B.spacing(_row, &"none")
 	add_child(_row)
 
 

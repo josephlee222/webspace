@@ -3,7 +3,7 @@ extends RefCounted
 ## A pane document's layout fields (v0.3 M13.22) applied to the controls
 ## PaneDocumentView builds for its blocks: `pad`, `align`, `width`, `style`
 ## on every block, `gap` on rows, columns and the document, `valign` on
-## rows. Sizes are spacing steps (UiTokens.INSETS), never pixels, so a pane
+## rows. Sizes are spacing steps (UiTokens.PANE_STEPS), never pixels, so a pane
 ## looks the same at every UI size, on the wall and in its sheet. Values
 ## the parser refused arrive empty and leave the block as it was.
 
@@ -11,8 +11,10 @@ extends RefCounted
 const DEFAULT_GAP := &"lg"
 ## Padding inside a block's surface when it names none.
 const SURFACE_PAD := &"lg"
-const SURFACES := {"card": &"PaneCard", "accent": &"PaneAccent", "warning": &"PaneWarning"}
-const BADGE_TONES := {"plain": &"muted", "card": &"muted", "accent": &"accent", "warning": &"warn"}
+## A block style's tone: its surface (ThemeBuilder.surface_type) and a
+## badge's colour.
+const STYLE_TONES := {"card": &"neutral", "accent": &"accent", "warning": &"warn"}
+const BADGE_TONES := {"plain": &"neutral", "card": &"neutral", "accent": &"accent", "warning": &"warn"}
 const BADGE_TONE := &"accent"
 ## A button's look from its `style` (v0.3.1): accent (the default) is the
 ## main action, plain a secondary one (outlined), warning a risky one.
@@ -48,9 +50,9 @@ const SPACE_ICONS := {
 const MIN_SHARE := 0.05
 
 
-## The B.vbox()/hbox() gap for a spacing step (default lg), e.g. &"Cozy".
-static func gap_style(step: String) -> StringName:
-	return UiTokens.GAP_STYLES.get(StringName(step if step != "" else DEFAULT_GAP), &"Loose")
+## The kit spacing step for a pane's step name (default lg): "xxl" is 2xl.
+static func step(pane_step: String) -> StringName:
+	return UiTokens.PANE_STEPS.get(StringName(pane_step if pane_step != "" else DEFAULT_GAP), DEFAULT_GAP)
 
 
 ## A button's theme variation from its `style` (default AccentButton).
@@ -164,10 +166,16 @@ static func place_in_row(child: Dictionary, c: Control, rest: float, valign: Str
 ## is its colour, a button's its look).
 static func _surfaced(block: Dictionary, c: Control) -> Control:
 	var pad: PackedStringArray = block.get("pad", PackedStringArray())
-	var surface: StringName = SURFACES.get(block.get("style", ""), &"") if not block.kind in SELF_STYLED else &""
+	var style: String = block.get("style", "")
+	var surface := &""
+	if STYLE_TONES.has(style) and not block.kind in SELF_STYLED:
+		surface = ThemeBuilder.surface_type(STYLE_TONES[style])
 	if surface == &"" and pad.is_empty():
 		return c
-	var out: Control = B.inset(c, Array(pad) if not pad.is_empty() else [SURFACE_PAD])
+	var sides: Array = [SURFACE_PAD]
+	if not pad.is_empty():
+		sides = Array(pad).map(func(n: String) -> StringName: return step(n))
+	var out: Control = B.inset(c, sides)
 	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if surface != &"":
 		out = B.card(out, surface)
@@ -180,7 +188,7 @@ static func _surfaced(block: Dictionary, c: Control) -> Control:
 
 ## `out` across `share` of the line, placed by `align` (spacers either side).
 static func _share_of_line(out: Control, share: float, align: String) -> HBoxContainer:
-	var line := B.hbox(&"Flush")
+	var line := B.hbox(&"none")
 	line.name = String(out.name) + "Line"
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	B.expand(out).size_flags_stretch_ratio = share

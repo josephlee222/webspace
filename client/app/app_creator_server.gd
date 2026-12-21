@@ -103,7 +103,7 @@ func open_invite(address: String) -> bool:
 	var d := Dialog.make(tr("Make spaces on %s?") % host,
 		tr("%s invites you to make spaces there and publish them from the editor. It will know you by this app's key for that server.") % host)
 	d.add_action(Dialog.CANCEL, tr("Not now"))
-	d.add_action(&"join", tr("Join"), Dialog.Style.ACCENT)
+	d.add_action(&"join", tr("Join"), &"accent")
 	d.chosen.connect(func(id: StringName, _text: String) -> void:
 		if id == &"join":
 			_join(invite))

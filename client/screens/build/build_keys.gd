@@ -20,7 +20,7 @@ func _init() -> void:
 	var title := B.expand(Text.heading("Keys")) as Label
 	var close := IconButton.make(&"x", tr("Hide keys"), func() -> void: hide_requested.emit())
 	close.name = "Hide"
-	rows = B.vbox(&"Snug")
+	rows = B.vbox(&"xs")
 	rows.name = "Rows"
 	for pair: Array in [
 		[tr("Place a block"), [tr("Click")]], [tr("Erase"), [tr("Right-click")]],
@@ -32,9 +32,9 @@ func _init() -> void:
 			InputActions.BUILD_COLOUR_PREV, InputActions.BUILD_COLOUR_NEXT]:
 		rows.add_child(_row(tr(InputRemap.LABELS[action]), KeyCap.for_action(action)))
 	rows.add_child(_row(tr("Back to walking"), KeyCap.make(["Esc"])))
-	var where := Text.line("Change them in Settings › Controls › Building", &"CaptionLabel")
+	var where := Text.line("Change them in Settings › Controls › Building", &"caption")
 	where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(B.pad(&"Pad16", B.vbox(&"", [B.hbox(&"", [title, close]), rows, where])))
+	add_child(B.pad(&"lg", B.vbox(&"", [B.hbox(&"", [title, close]), rows, where])))
 
 
 func _ready() -> void:

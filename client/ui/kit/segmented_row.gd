@@ -18,7 +18,7 @@ func _init(title := "", options: PackedStringArray = [], index := 0, hint := "")
 	control.selected.connect(func(i: int) -> void: selected.emit(i))
 	add_child(control)
 	if hint != "":
-		add_child(Text.wrapped(hint, &"CaptionLabel"))
+		add_child(Text.wrapped(hint, &"caption"))
 	for b in control.buttons:
 		b.accessibility_description = title if hint == "" else "%s. %s" % [title, hint]
 

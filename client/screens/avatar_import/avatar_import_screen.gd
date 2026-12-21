@@ -74,23 +74,23 @@ func build() -> void:
 	fits_chip = StatusChip.make("Fits phones", &"circle-check", &"good")
 	problem_disc = IconDisc.of(&"triangle-alert", &"warn", DISC_DP, DISC_ICON_DP)
 	problem_disc.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	problem_title = Text.wrapped("", &"HeadingLabel")
-	problem_text = Text.wrapped("", &"MutedLabel")
+	problem_title = Text.wrapped("", &"heading")
+	problem_text = Text.wrapped("", &"small")
 	missing_label = B.data(Text.wrapped("")) as Label
 	problem = B.named(B.vbox(&"", [problem_disc, problem_title, problem_text, missing_label]), "Problem")
-	checks_box = B.named(B.vbox(&"Flush"), "Checks")
-	unplaced_label = Text.wrapped("", &"CaptionLabel")
+	checks_box = B.named(B.vbox(&"none"), "Checks")
+	unplaced_label = Text.wrapped("", &"caption")
 	use_button = B.named(B.button("Use this avatar", &"AccentButton", func() -> void: model.use()), "Use")
 	delete_button = B.named(B.button("Delete", &"FlatDangerButton", confirm_delete), "Delete")
 	choose_button = B.named(B.button("Choose another file", &"Button", _choose), "Choose")
-	var buttons := B.flow(&"Snug", [use_button, choose_button, delete_button])
-	_details = B.named(B.vbox(&"Loose", [busy, problem, name_field, B.hbox(&"", [info_label, fits_chip]),
+	var buttons := B.flow(&"xs", [use_button, choose_button, delete_button])
+	_details = B.named(B.vbox(&"lg", [busy, problem, name_field, B.hbox(&"", [info_label, fits_chip]),
 		checks_box, unplaced_label, buttons]), "Details")
 	B.expand(_details)
 	_columns = B.named(B.grid(2, [preview, _details]), "Columns")
-	_body = B.vbox(&"Loose", [header, _columns])
+	_body = B.vbox(&"lg", [header, _columns])
 	_body.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var scroll := B.scroll(B.pad(&"Pad16", _body))
+	var scroll := B.scroll(B.pad(&"lg", _body))
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(scroll)
 	resized.connect(_layout)
@@ -117,7 +117,7 @@ func leave() -> void:
 func confirm_delete() -> Dialog:
 	dialog = Dialog.confirm("Delete this avatar?",
 		"It is removed from this device. If you're wearing it, you go back to a built-in avatar.",
-		"Delete", Dialog.Style.DANGER)
+		"Delete", &"danger")
 	dialog.chosen.connect(func(id: StringName, _t: String) -> void:
 		if id == &"ok":
 			model.remove()

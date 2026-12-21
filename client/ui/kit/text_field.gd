@@ -46,8 +46,8 @@ var clear_while_editing := false:
 	set(v):
 		clear_while_editing = v
 		_update_clear()
-## The leading icon's palette colour (&"warn" for an open lock).
-var leading_tone := &"muted":
+## The leading icon's tone (&"warn" for an open lock).
+var leading_tone := &"neutral":
 	set(v):
 		leading_tone = v
 		_refresh()
@@ -64,7 +64,7 @@ var read_only := false:
 
 
 func _init() -> void:
-	theme_type_variation = &"SnugVBox"
+	B.spacing(self, &"xs")
 	label = Text.heading("")
 	label.visible = false
 	add_child(label)
@@ -253,7 +253,7 @@ func _update_help() -> void:
 	var shown := _error if _error != "" else _help_text
 	help.text = shown
 	help.visible = shown != ""
-	help.theme_type_variation = &"DangerLabel" if _error != "" else &"CaptionLabel"
+	Text.style(help, &"small" if _error != "" else &"caption", &"danger" if _error != "" else &"neutral")
 
 
 func _update_reveal() -> void:
@@ -288,7 +288,7 @@ func _refresh() -> void:
 		_icon.modulate = Ui.color(&"muted")
 		edit.add_child(_icon)
 	if _icon:
-		_icon.modulate = Ui.color(leading_tone)
+		_icon.modulate = Ui.tone(leading_tone, &"fill")
 		_icon.visible = _leading != &"" and leading_button == null
 		if _leading != &"":
 			_icon.texture = Ui.icon(_leading, LEADING_ICON_DP)
@@ -298,7 +298,7 @@ func _refresh() -> void:
 	if leading_button:
 		leading_button.icon_name = _leading
 		leading_button.visible = _leading != &""
-		leading_button.modulate = Ui.color(leading_tone)
+		leading_button.modulate = Ui.tone(leading_tone, &"fill")
 		leading_button.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 		leading_button.offset_left = 0
 		leading_button.offset_right = Ui.dp(UiTokens.MIN_TOUCH)

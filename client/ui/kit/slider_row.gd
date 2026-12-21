@@ -14,7 +14,7 @@ var format := func(v: float) -> String: return "%.2f" % v
 
 
 func _init(title := "", min_value := 0.0, max_value := 1.0, step := 0.05, value := 0.0, hint := "") -> void:
-	theme_type_variation = &"FlushVBox"
+	B.spacing(self, &"none")
 	var top := HBoxContainer.new()
 	add_child(top)
 	var l := Label.new()
@@ -31,12 +31,12 @@ func _init(title := "", min_value := 0.0, max_value := 1.0, step := 0.05, value 
 	slider.custom_minimum_size = Vector2(Ui.dp(Ui.MIN_TOUCH), Ui.dp(Ui.MIN_TOUCH))
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	value_label = Label.new()
-	value_label.theme_type_variation = &"MutedLabel"
+	Text.style(value_label, &"small")
 	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	top.add_child(value_label)
 	add_child(slider)
 	if hint != "":
-		var help := Text.wrapped(hint, &"CaptionLabel")
+		var help := Text.wrapped(hint, &"caption")
 		help.name = "Help"
 		add_child(help)
 		move_child(help, 1)  # under the title, over the slider

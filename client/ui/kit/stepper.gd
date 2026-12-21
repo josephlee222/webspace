@@ -44,11 +44,11 @@ func _init() -> void:
 	for b: IconButton in [minus, plus]:
 		b.size_dp = BUTTON_DP
 		b.icon_size = ICON_DP
-	label = Text.line("", &"")
+	label = Text.line("")
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	B.data(label)
-	var row := B.hbox(&"Flush", [minus, label, plus])
+	var row := B.hbox(&"none", [minus, label, plus])
 	row.name = "Row"
 	add_child(row)
 

@@ -1,7 +1,7 @@
 class_name Inset
 extends MarginContainer
 ## Padding per side from the spacing tokens (v0.3 M13.1), following UI size.
-## Sides are named steps from UiTokens.INSETS, given in CSS order:
+## Sides are named steps from UiTokens.STEPS, given in CSS order:
 ##
 ##     Inset.of(child, &"lg")                  # all four sides
 ##     Inset.of(child, [&"sm", &"lg"])         # top and bottom, left and right
@@ -38,9 +38,9 @@ static func sides_dp(spec: Variant) -> Vector4:
 	var names: Array = spec if spec is Array else [spec]
 	var v: Array[float] = []
 	for n: Variant in names.slice(0, 4):
-		if not UiTokens.INSETS.has(StringName(n)):
-			push_error("Inset: no spacing step %s (UiTokens.INSETS)" % n)
-		v.append(float(UiTokens.INSETS.get(StringName(n), 0)))
+		if not UiTokens.STEPS.has(StringName(n)):
+			push_error("Inset: no spacing step %s (UiTokens.STEPS)" % n)
+		v.append(float(UiTokens.STEPS.get(StringName(n), 0)))
 	match v.size():
 		0:
 			return Vector4.ZERO

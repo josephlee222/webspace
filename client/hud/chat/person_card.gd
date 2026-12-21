@@ -59,19 +59,19 @@ func _init(chat: ChatModel, people_list: Sheet = null) -> void:
 	tag_label = B.data(Text.caption("")) as Label
 	role_chip = StatusChip.make("", &"", &"accent")
 	you_label = B.named(Text.caption("This is you."), "You") as Label
-	var about := B.vbox(&"Tight", [tag_label, B.align(role_chip, &"start"), you_label])
+	var about := B.vbox(&"xxs", [tag_label, B.align(role_chip, &"start"), you_label])
 	about.alignment = BoxContainer.ALIGNMENT_CENTER
 	mute_button = B.named(B.button("Mute", &"Button", _toggle_mute), "Mute")
 	block_button = B.named(B.button("Block", &"Button", _toggle_block), "Block")
 	report_button = B.named(B.button("Report", &"FlatDangerButton", open_report), "Report")
-	actions = B.flow(&"Snug", [mute_button, block_button, report_button])
+	actions = B.flow(&"xs", [mute_button, block_button, report_button])
 	kick_button = B.named(B.button("Kick", &"DangerButton", confirm_kick), "Kick")
 	room_mute_button = B.named(B.button("Mute in this space", &"FlatDangerButton", _toggle_room_mute), "RoomMute")
-	mod_box = B.named(B.vbox(&"Snug", [HSeparator.new(), Text.caption("You moderate this space"),
-		B.flow(&"Snug", [kick_button, room_mute_button])]), "Moderator") as VBoxContainer
+	mod_box = B.named(B.vbox(&"xs", [HSeparator.new(), Text.caption("You moderate this space"),
+		B.flow(&"xs", [kick_button, room_mute_button])]), "Moderator") as VBoxContainer
 	footnote = Text.wrapped(
 		"Mute and Block stay on this device for this server. Report sends the room's last 20 chat lines to the space's host.",
-		&"MutedLabel")
+		&"small")
 	_body = B.vbox(&"", [B.hbox(&"", [portrait_box, B.expand(about)]), actions, mod_box, footnote])
 	var scroll := B.named(B.scroll(_body), "Scroll")
 	content.add_child(scroll)
@@ -157,7 +157,7 @@ func confirm_block() -> Dialog:
 	var id := person_id
 	dialog = Dialog.confirm(tr("Block %s?") % _shown_name(),
 		"You won't see them or their messages on this server. Unblock them in Settings > Identity.",
-		"Block", Dialog.Style.DANGER)
+		"Block", &"danger")
 	dialog.chosen.connect(func(choice: StringName, _t: String) -> void:
 		if choice == &"ok":
 			model.block(id, true)
@@ -185,7 +185,7 @@ func open_report() -> Dialog:
 	var note := dialog.add_field("", "", tr("Anything else the host should know (optional)"))
 	note.edit.max_length = NOTE_CHARS
 	dialog.add_action(Dialog.CANCEL, "Cancel")
-	dialog.add_action(&"send", "Send report", Dialog.Style.ACCENT).disabled = true
+	dialog.add_action(&"send", "Send report", &"accent").disabled = true
 	dialog.chosen.connect(func(choice: StringName, text: String) -> void:
 		if choice == &"send" and reason != &"":
 			_send_report(id, String(reason), text.strip_edges()))
@@ -202,7 +202,7 @@ func _send_report(id: int, why: String, note: String) -> void:
 func confirm_kick() -> Dialog:
 	var id := person_id
 	dialog = Dialog.confirm(tr("Kick %s?") % _shown_name(), "They leave this room now. They can come back later.",
-		"Kick", Dialog.Style.DANGER)
+		"Kick", &"danger")
 	dialog.chosen.connect(func(choice: StringName, _t: String) -> void:
 		if choice == &"ok":
 			_moderate(id, "kick"))

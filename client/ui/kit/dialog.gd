@@ -7,7 +7,7 @@ extends Overlay
 ##
 ##     var d := Dialog.make("Remove from history?", "It will not show in Recent.")
 ##     d.add_action(&"cancel", "Cancel")
-##     d.add_action(&"remove", "Remove", Dialog.Style.DANGER)
+##     d.add_action(&"remove", "Remove", &"danger")
 ##     d.chosen.connect(func(id: StringName) -> void: ...)
 ##     d.open()
 ##
@@ -19,9 +19,9 @@ extends Overlay
 ## An action was chosen; the dialog closes. `text` is the field's text.
 signal chosen(id: StringName, text: String)
 
-enum Style { NORMAL, ACCENT, DANGER }
-
 const CANCEL := &"cancel"
+## The button of each action tone.
+const ACTION_LOOKS := {&"neutral": &"", &"accent": &"AccentButton", &"danger": &"DangerButton"}
 const MAX_ACTIONS := 3
 
 var title_label: Label
@@ -43,10 +43,10 @@ static func make(title: String, body := "") -> Dialog:
 
 
 ## A dialog with Cancel and one confirming action: the usual "are you sure".
-static func confirm(title: String, body: String, action: String, style := Style.ACCENT) -> Dialog:
+static func confirm(title: String, body: String, action: String, tone := &"accent") -> Dialog:
 	var d := make(title, body)
 	d.add_action(CANCEL, "Cancel")
-	d.add_action(&"ok", action, style)
+	d.add_action(&"ok", action, tone)
 	return d
 
 
@@ -54,10 +54,10 @@ func _init() -> void:
 	super()
 	name = "Dialog"
 	_column = VBoxContainer.new()
-	_column.theme_type_variation = &"LooseVBox"
+	B.spacing(_column, &"lg")
 	edge_inset.add_child(_column)
 	_text = VBoxContainer.new()
-	_text.theme_type_variation = &"LooseVBox"
+	B.spacing(_text, &"lg")
 	fit_scroll = B.scroll(_text)
 	fit_scroll.size_flags_vertical = Control.SIZE_FILL
 	_column.add_child(fit_scroll)
@@ -66,7 +66,7 @@ func _init() -> void:
 	_text.add_child(title_label)
 	body_label = Text.body("")
 	body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body_label.theme_type_variation = &"MutedLabel"
+	Text.style(body_label, &"small")
 	_text.add_child(body_label)
 	actions = HBoxContainer.new()
 	actions.name = "Actions"
@@ -80,9 +80,10 @@ func add_content(c: Control) -> Control:
 	return c
 
 
-## Adds an answer button. Up to MAX_ACTIONS; the last ACCENT or DANGER
-## action is the primary one (Enter in the field).
-func add_action(id: StringName, text: String, style := Style.NORMAL) -> Button:
+## Adds an answer button in a tone: neutral (the default), accent or
+## danger. Up to MAX_ACTIONS; the last accent or danger action is the
+## primary one (Enter in the field).
+func add_action(id: StringName, text: String, tone := &"neutral") -> Button:
 	if _ids.size() >= MAX_ACTIONS:
 		push_error("Dialog: at most %d actions" % MAX_ACTIONS)
 		return null
@@ -91,11 +92,11 @@ func add_action(id: StringName, text: String, style := Style.NORMAL) -> Button:
 	b.text = text
 	b.focus_mode = Control.FOCUS_ALL
 	b.custom_minimum_size = Vector2(Ui.dp(96), Ui.dp(UiTokens.MIN_TOUCH))
-	b.theme_type_variation = [&"", &"AccentButton", &"DangerButton"][style]
+	b.theme_type_variation = ACTION_LOOKS.get(tone, &"")
 	b.pressed.connect(choose.bind(id))
 	actions.add_child(b)
 	_ids.append(id)
-	if style != Style.NORMAL:
+	if tone != &"neutral":
 		_primary = id
 	return b
 

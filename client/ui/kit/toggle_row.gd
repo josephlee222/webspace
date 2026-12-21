@@ -14,11 +14,11 @@ func _init(title := "", on := false, hint := "") -> void:
 	var texts := VBoxContainer.new()
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texts.alignment = BoxContainer.ALIGNMENT_CENTER
-	texts.theme_type_variation = &"FlushVBox"
+	B.spacing(texts, &"none")
 	add_child(texts)
 	texts.add_child(Text.body(title))
 	if hint != "":
-		texts.add_child(Text.wrapped(hint, &"CaptionLabel"))
+		texts.add_child(Text.wrapped(hint, &"caption"))
 	check = KitSwitch.new(on)
 	check.accessibility_name = title
 	check.accessibility_description = hint

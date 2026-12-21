@@ -7,8 +7,9 @@ extends Control
 ##
 ##     var chip := StatusChip.make("Not secure", &"lock-open", &"warn")
 
-## Palette colour: &"good", &"warn", &"danger", &"accent" or &"muted".
-var tone := &"muted":
+## Tone (UiTokens.TONES): neutral, accent, good, warn or danger; the pill
+## is its soft fill, the text and icon its on_soft colour.
+var tone := &"neutral":
 	set(v):
 		tone = v
 		queue_redraw()
@@ -40,10 +41,9 @@ const PAD_DP := 10.0
 const SMALL_HEIGHT_DP := 18.0
 const SMALL_ICON_DP := 12.0
 const SMALL_PAD_DP := 6.0
-const FILL_ALPHA := 0.16
 
 
-static func make(text_: String, icon := &"", tone_ := &"muted") -> StatusChip:
+static func make(text_: String, icon := &"", tone_ := &"neutral") -> StatusChip:
 	var c := StatusChip.new()
 	c.text = text_
 	c.icon_name = icon
@@ -104,11 +104,11 @@ func _get_minimum_size() -> Vector2:
 
 
 func _draw() -> void:
-	var c := Ui.color(tone)
+	var c := Ui.tone(tone, &"on_soft")
 	var h := _height()
 	var y0 := (size.y - h) * 0.5
 	var pill := StyleBoxFlat.new()
-	pill.bg_color = Color(c, FILL_ALPHA)
+	pill.bg_color = Ui.tone(tone, &"soft")
 	pill.set_corner_radius_all(roundi(h * 0.5))
 	draw_style_box(pill, Rect2(0, y0, size.x, h))
 	var x := _pad()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Neon City, the "city" sample space (0.4.0 M24-C): a voxel
+"""Generate Neon City, the "city" sample space (0.4.0 M24-C, M24-D): a voxel
 megacity at night, 576 m across in 6 x 6 districts of 96 m, round a 336 m
 Spire, streamed as you walk.
 
@@ -14,15 +14,18 @@ Layout (metres, glTF +Y up, -Z north): cells A1 (north-west) to F6
 citykit.py). Every cell streams in three tiers, each covering the next
 (docs/voxel-spaces.md#districts): a 4 m copy always loaded, a 1 m copy out
 to 350 m and the full district within 60 m. The base scene is what must
-always be there: the ground, the Spire and its plaza (where people arrive),
-a 4 m skyline round the city's edge, the sky lanes of flying traffic,
+always be there: the ground with the canals' trenches, the Spire and its
+plaza (where people arrive), the maglev loop and its stations, a 4 m
+skyline round the city's edge, the sky lanes of flying traffic and the
+canals' water taxis, the colliders that keep people out of the canals,
 spawns, the portal home and the camera views for `build.py shots`.
 """
 
 from __future__ import annotations
 
-import math
 import random
+
+import numpy as np
 import sys
 from pathlib import Path
 
@@ -33,7 +36,7 @@ sys.path.insert(0, str(HERE.parents[1] / "tools" / "gltfgen"))
 import citykit as ck  # noqa: E402
 import districts as dist  # noqa: E402
 from spacegen import SpaceScene, run  # noqa: E402
-from voxel import VoxelGrid, slabs  # noqa: E402
+from voxel import AIR, VoxelGrid, slabs  # noqa: E402
 
 TRI_MIN, TRI_MAX = 20_000, 120_000  # the base scene (docs/performance.md)
 
@@ -45,6 +48,25 @@ SPIRE_TIERS = ((10.0, 0.0, 120.0), (8.0, 120.0, 200.0), (6.0, 200.0, 260.0), (4.
 # The skyline round the city (4 m cubes, not walkable) runs out to here.
 SKYLINE_OUT = 576.0
 GROUND_OUT = 704.0
+GROUND_LO = -8.5  # two layers of 4 m cubes: the canals cut the top one
+
+# The maglev: a loop on pillars over the avenues round the Spire's four
+# cells, a spur east to the depot (E5) and a station in each district the
+# loop passes (platform on the inner side, stairs down along the avenue).
+QUAY_WALL = 2.5  # the invisible wall along the quays
+TRACK = 96.0  # the loop's half width (the avenues between the inner and outer cells)
+TRACK_Y = 14.0  # the deck's top
+TRACK_W = 3.0
+SPUR_END = 136.0  # the depot spur runs along z = TRACK from the loop to here
+PILLAR_EVERY = 24.0
+STAIR_STEP = 0.5  # steps of the track grid's cubes
+# (title, sign, axis the side runs along, the side's line, along from, along
+# to, which way the stairs run down: +1 on from `to`, -1 back from `from`).
+STATIONS = (("Market", "MARKET", "z", -TRACK, -16.0, 16.0, 1),
+            ("Stacks", "STACKS", "x", -TRACK, 4.0, 36.0, 1),
+            ("Corporate", "CORP", "z", TRACK, 4.0, 36.0, 1),
+            ("Canal", "CANAL", "x", TRACK, -36.0, -4.0, -1))
+PLATFORM_W = 4.0
 
 
 class NeonCity(SpaceScene):
@@ -55,29 +77,61 @@ class NeonCity(SpaceScene):
 
     def build(self) -> None:
         self._ground()
+        self._canals()
         self._plaza()
         self._spire()
+        self._maglev()
         self._skyline()
         self._traffic()
+        self._boats()
         self._people()
         self._views()
         dist.add_districts(self)
 
     # -- ground and plaza ----------------------------------------------------
     def _ground(self) -> None:
-        # One layer of 4 m cubes under everything, its top just below the
+        # Two layers of 4 m cubes under everything, their top just below the
         # districts' asphalt (which covers it wherever a district is drawn).
-        g = VoxelGrid((-GROUND_OUT, -4.5, -GROUND_OUT), (GROUND_OUT, ck.GROUND, GROUND_OUT), 4.0, self.far_pal)
-        g.box((-GROUND_OUT, -4.5, -GROUND_OUT), (GROUND_OUT, ck.GROUND, GROUND_OUT), "asphalt3")
+        # The canals cut the top layer; the one below shows as water from
+        # far away (the districts' own water lies higher, near and mid).
+        lo, hi = (-GROUND_OUT, GROUND_LO, -GROUND_OUT), (GROUND_OUT, ck.GROUND, GROUND_OUT)
+        g = VoxelGrid(lo, hi, 4.0, self.far_pal)
+        g.box(lo, hi, "asphalt3")
+        h = dist.HALF
+        for row in dist.CANAL_ROWS:
+            za, zc = dist.canal_z(row)
+            g.box((-h, GROUND_LO + 4.0, za), (h, ck.GROUND, zc), AIR)
+            g.box((-h, GROUND_LO, za), (h, GROUND_LO + 4.0, zc), "canal")
         # One chunk: a few dozen triangles, so culling it buys nothing and
         # every chunk costs draw calls (the mobile budget is 200 a scene).
         self.add_voxels("ground", g, chunk=2 * GROUND_OUT)
-        self.col_box("ground", (0, -0.5, 0), (2 * dist.HALF, 1.0, 2 * dist.HALF))
+        # The walkable ground, in strips between the canals.
+        z = -h
+        for i, (za, zc) in enumerate([dist.canal_z(r) for r in dist.CANAL_ROWS] + [(h, h)]):
+            self.col_box(f"ground_{i}", (0, -0.5, (z + za) / 2), (2 * h, 1.0, za - z))
+            z = zc
+
+    def _canals(self) -> None:
+        """What keeps walking safe by the canals whatever has streamed in:
+        decks at the bridges, walls along the quays (higher than a jump,
+        hidden behind the districts' rails) and the bed, should anyone get
+        down there anyway."""
+        h = dist.HALF
+        bridges = dist.canal_bridges()
+        for row in dist.CANAL_ROWS:
+            za, zc = dist.canal_z(row)
+            mz = (za + zc) / 2
+            for i, (a, c) in enumerate(bridges):
+                self.col_box(f"bridge_{row}_{i}", ((a + c) / 2, -0.5, mz), (c - a, 1.0, zc - za))
+            for i, (a, c) in enumerate(dist._gaps(bridges, -h, h)):
+                for side, q in (("n", za + 0.125), ("s", zc - 0.125)):
+                    self.col_box(f"quay_{row}_{i}{side}", ((a + c) / 2, QUAY_WALL / 2, q), (c - a, QUAY_WALL, 0.25))
+            self.col_box(f"canal_bed_{row}", (0, dist.CANAL_BED + 0.125, mz), (2 * h, 0.25, zc - za))
 
     def _plaza(self) -> None:
         p = dist.PLAZA
         g = VoxelGrid((-p, ck.GROUND, -p), (p, ck.STREET_TOP, p), ck.STREET_VOXEL, self.pal)
-        blk = Canvas(g)
+        blk = Canvas(g, "plaza")
         g.box((-p, ck.GROUND, -p), (p, 0, p), "asphalt")
         g.box((-p, 0, -p), (p, ck.PAVEMENT, p), slabs([self.pal["tile"], self.pal["walk"]], size=8, seed=5))
         for k in (-p, p - 0.25):  # kerbs round the plaza
@@ -126,6 +180,7 @@ class NeonCity(SpaceScene):
                 ck.lamp(blk, x, z, facing, light=i % 2 == 0)
         for i, lt in enumerate(blk.lights):
             self.light(f"plaza_lamp_{i}", lt["position"], color=lt["color"], energy=lt["energy"], range=lt["range"])
+        blk.add_colliders(self)
         self.add_voxels("plaza", g, chunk=32.0)
 
     # -- the Spire -------------------------------------------------------------
@@ -150,6 +205,45 @@ class NeonCity(SpaceScene):
         g.box((-1, SPIRE_TOP, -1), (1, SPIRE_TOP + 14, 1), "metal")
         g.box((-1, SPIRE_TOP + 14, -1), (1, SPIRE_TOP + 16, 1), "beacon")
         self.add_voxels("spire", g)
+
+    # -- the maglev --------------------------------------------------------------
+    def _maglev(self) -> None:
+        """The loop's deck on pillars with rails on top and neon under its
+        edges, the depot spur, and the four stations, in one 0.5 m grid.
+        M24-E runs the trains along it."""
+        t, y, w = TRACK, TRACK_Y, TRACK_W / 2
+        g = VoxelGrid((-t - 4, 0, -t - 4), (SPUR_END + 4, y + 5, t + 4), 0.5, self.pal)
+        blk = Canvas(g, "maglev")
+        cyan = ck.neon("cyan", "flat")
+        runs = [("x", -t, -t - w, t + w), ("x", t, -t - w, SPUR_END), ("z", -t, -t - w, t + w), ("z", t, -t - w, t + w)]
+        for axis, line, a, c in runs:  # (axis it runs along, the line, from, to)
+            def box(lo_along, hi_along, lo_across, hi_across, y0, y1, fill):
+                if axis == "x":
+                    blk.box((lo_along, y0, line + lo_across), (hi_along, y1, line + hi_across), fill)
+                else:
+                    blk.box((line + lo_across, y0, lo_along), (line + hi_across, y1, hi_along), fill)
+            box(a, c, -w, w, y - 1.0, y, "metal_d")
+            box(a, c, -w, -w + 0.5, y - 1.0, y - 0.5, cyan)
+            box(a, c, w - 0.5, w, y - 1.0, y - 0.5, cyan)
+            for r in (-1.0, 0.5):  # the rails, set flush into the deck (a raised one shades it cube by cube)
+                box(a, c, r, r + 0.5, y - 0.5, y, "metal")
+            lo = (a, y - 1.0, line - w) if axis == "x" else (line - w, y - 1.0, a)
+            hi = (c, y, line + w) if axis == "x" else (line + w, y, c)
+            blk.collide("deck", lo, hi)
+            for p in np.arange(-t, c - 1.0, PILLAR_EVERY):
+                if axis == "x":
+                    blk.box((p - 1, 0, line - 1), (p + 1, y - 1.0, line + 1), "concrete")
+                    blk.collide("pillar", (p - 1, 0, line - 1), (p + 1, y - 1.0, line + 1))
+                else:
+                    blk.box((line - 1, 0, p - 1), (line + 1, y - 1.0, p + 1), "concrete")
+                    blk.collide("pillar", (line - 1, 0, p - 1), (line + 1, y - 1.0, p + 1))
+        # The spur's buffer stop.
+        blk.box((SPUR_END - 0.5, y, t - w), (SPUR_END, y + 1.5, t + w), "metal_d")
+        blk.box((SPUR_END - 0.5, y + 1.0, t - w), (SPUR_END, y + 1.5, t + w), ck.neon("red", "blink"))
+        for _title, sign, axis, line, a, c, down in STATIONS:
+            _station(blk, sign, axis, line, a, c, down)
+        blk.add_colliders(self)
+        self.add_voxels("maglev", g, chunk=128.0)
 
     # -- the skyline round the city --------------------------------------------
     def _skyline(self) -> None:
@@ -202,6 +296,18 @@ class NeonCity(SpaceScene):
             self.traffic(f"avenue_{i}", [(x - 3, y, -h), (x - 3, y, h), (x + 3, y + 4, h), (x + 3, y + 4, -h)],
                          {"car": car, "car_pink": car_pink}, speed=20.0, count=20)
 
+    def _boats(self) -> None:
+        """Water taxis up each canal and back, under the bridges."""
+        taxi = ck.boat(self.far_pal)
+        taxi_pink = ck.boat(self.far_pal, "pink")
+        h = dist.HALF - 8
+        y = dist.WATER_TOP - 0.125  # the waterline neon half in the water
+        for row in dist.CANAL_ROWS:
+            za, zc = dist.canal_z(row)
+            mz = (za + zc) / 2
+            self.traffic(f"canal_{row}", [(-h, y, mz - 3), (h, y, mz - 3), (h, y, mz + 3), (-h, y, mz + 3)],
+                         {"taxi": taxi, "taxi_pink": taxi_pink}, speed=4.0, count=10)
+
     # -- people -----------------------------------------------------------------
     def _people(self) -> None:
         p = dist.PLAZA
@@ -214,6 +320,9 @@ class NeonCity(SpaceScene):
         self.spawn("market", "Neon Market", (-150.0, 0.0, 0.0), 90)
         self.spawn("stacks", "Arcology Stacks", (0.0, 0.0, -150.0), 0)
         self.spawn("gardens", "Rooftop Gardens", (-192.0, 0.0, -210.0), 0)
+        self.spawn("corporate", "Corporate Row", (144.0, 0.0, 0.0), 0)
+        self.spawn("canal", "Canal Quarter", (-150.0, ck.PAVEMENT, dist.canal_z(5)[0] - 1.5), 270)
+        self.spawn("docks", "The Docks", (192.0, 0.0, 120.0), 180)
 
     def _views(self) -> None:
         mx, _ = dist.origin("A3")
@@ -227,29 +336,106 @@ class NeonCity(SpaceScene):
         self.view("stacks_street", (sx + 48, 1.7, sz + 88), (sx + 48, 14, sz + 10), fov=65)
         self.view("stacks_walkway", (sx + 40, 9.7, sz + 15.5), (sx + 70, 14, sz + 15.5), fov=65)
         self.view("gardens_roof", (gx + 12, 12.7, gz + 12), (gx + 40, 14, gz + 40), fov=65)
+        ex, ez = dist.origin("E3")
+        cz = dist.canal_z(5)[0]
+        sx6, sz6 = dist.origin("C6")
+        self.view("corporate_avenue", (ex + 48, 1.7, ez + 60), (ex + 48, 30, ez - 40), fov=65)
+        mz = sum(dist.canal_z(5)) / 2
+        self.view("canal_bridge", (-144, 2.0, mz + 4), (-280, -2, mz), fov=65)
+        self.view("club", (sx6 + 71, 1.95, sz6 + 62), (sx6 + 71, 4, sz6 + 92), fov=65)
+        self.view("docks_cranes", (200, 1.7, cz - 8), (260, 20, cz + 24), fov=65)
+        self.view("maglev", (-92.5, TRACK_Y + 1.7, -12), (-92.5, TRACK_Y, 60), fov=65)
         self.view("skyline", (0, 1.7, 270), (0, 40, -300), fov=60)
         self.view("aerial", (-420, 240, 420), (0, 30, 0), fov=55)
 
 
-class Canvas:
-    """Lets citykit recipes draw into one plain VoxelGrid (the plaza)."""
+class Canvas(ck.Block):
+    """Lets citykit recipes draw into one plain VoxelGrid (the plaza, the
+    maglev): every recipe's colliders and lights are kept, names starting
+    with `prefix`, for add_colliders."""
 
-    def __init__(self, g: VoxelGrid) -> None:
+    def __init__(self, g: VoxelGrid, prefix: str) -> None:  # noqa: D107 (no Block grids)
         self.street = self.towers = g
         self.palette = g.palette
-        self.lights: list[dict] = []
+        self.colliders, self.hulls, self.lights = [], [], []
+        self.rng = random.Random(0)
+        self.seed = 0
+        self.lit_scale = 1.0
+        self.prefix = prefix
+        self._names = {}
 
-    def box(self, p0, p1, fill, mode: str = "set") -> int:
-        return self.street.box(p0, p1, fill, mode)
+    @property
+    def grids(self) -> list[VoxelGrid]:
+        return [self.street]
 
-    def extrude(self, rows, key, at, plane: str = "xy", depth: float | None = None) -> int:
-        return self.street.extrude(rows, key, at, plane=plane, depth=depth)
+    def name(self, kind: str) -> str:
+        return f"{self.prefix}_{super().name(kind)}"
 
-    def collide(self, *args) -> None:
-        pass  # the plaza's colliders are added by hand
+    def add_colliders(self, scene: SpaceScene) -> None:
+        for name, c, size in self.colliders:
+            scene.col_box(name, c, size)
+        for name, c, pts in self.hulls:
+            scene.col_hull(name, c, pts)
 
-    def light(self, position, colour: str, energy: float = 1.0, range_m: float = 7.0, **extra) -> None:
-        self.lights.append({"position": tuple(position), "color": colour, "energy": energy, "range": range_m})
+
+def _station(b: Canvas, sign: str, axis: str, line: float, a: float, c: float, down: int) -> None:
+    """A maglev station on the inner side of the track's `line`: a platform
+    from a to c (along `axis`) at the deck's height with a rail along its
+    back, a canopy with the district's name and stairs down along
+    the avenue next to the track (the canopy's neon lights it: the plaza's
+    lamps already reach the track's meshes)."""
+    y = TRACK_Y
+    inner = 1 if line < 0 else -1  # towards the Spire
+    near_edge = line + inner * TRACK_W / 2
+    far_edge = near_edge + inner * PLATFORM_W
+    p0, p1 = sorted((near_edge, far_edge))
+
+    def box(along0, along1, across0, across1, y0, y1, fill):
+        if axis == "x":
+            b.box((along0, y0, across0), (along1, y1, across1), fill)
+        else:
+            b.box((across0, y0, along0), (across1, y1, along1), fill)
+
+    def collide(kind, along0, along1, across0, across1, y0, y1):
+        if axis == "x":
+            b.collide(kind, (along0, y0, across0), (along1, y1, across1))
+        else:
+            b.collide(kind, (across0, y0, along0), (across1, y1, along1))
+
+    box(a, c, p0, p1, y - 1.0, y, "concrete")
+    box(a, c, p0, p1, y - 0.5, y, "tile")
+    edge = (p0, p0 + 0.5) if inner > 0 else (p1 - 0.5, p1)  # the yellow line by the track
+    box(a, c, *edge, y - 0.5, y, ck.neon("amber", "flat"))
+    collide("platform", a, c, p0, p1, y - 1.0, y)
+    back = (p1 - 0.5, p1) if inner > 0 else (p0, p0 + 0.5)
+    # Rails along the back and across the ends, open where the stairs
+    # leave (the 2 m next to the track at the end they run down from).
+    stairs = sorted((near_edge, near_edge + inner * 2.0))
+    rest = (stairs[1], p1) if inner > 0 else (p0, stairs[0])
+    closed, open_end = ((a, a + 0.5), (c - 0.5, c)) if down > 0 else ((c - 0.5, c), (a, a + 0.5))
+    for (along0, along1), (across0, across1) in (((a, c), back), (closed, (p0, p1)), (open_end, rest)):
+        box(along0, along1, across0, across1, y, y + 1.0, "rail")
+        collide("platform_rail", along0, along1, across0, across1, y, y + 2.5)
+    # Canopy: posts along the back, a roof with a neon edge, the sign on its front.
+    for t in np.arange(a + 1.0, c, 8.0):
+        box(t, t + 0.5, *back, y, y + 4.0, "metal_d")
+    box(a, c, p0, p1, y + 4.0, y + 4.5, "roof")
+    box(a, c, *edge, y + 4.0, y + 4.5, ck.neon("cyan", "flat"))
+    mid = (a + c) / 2
+    face = {("x", 1): "s", ("x", -1): "n", ("z", 1): "e", ("z", -1): "w"}[(axis, inner)]
+    front = back[1] if inner > 0 else back[0]
+    if axis == "x":
+        ck.board_sign(b, sign, ck.neon("pink"), mid, front, y + 1.5, face, scale=0.5)
+    else:
+        ck.board_sign(b, sign, ck.neon("pink"), front, mid, y + 1.5, face, scale=0.5)
+    # Stairs down along the avenue, in the 2 m next to the track.
+    rise = {("x", 1): "w", ("x", -1): "e", ("z", 1): "n", ("z", -1): "s"}[(axis, down)]
+    run = 2 * STAIR_STEP * round(y / STAIR_STEP)
+    start = c + run if down > 0 else a - run
+    if axis == "x":
+        ck.stairs(b, start, stairs[0], 2.0, 0.0, y, rise, step=STAIR_STEP)
+    else:
+        ck.stairs(b, stairs[0], start, 2.0, 0.0, y, rise, step=STAIR_STEP)
 
 
 def _square(half: float, y: float) -> list[tuple[float, float, float]]:

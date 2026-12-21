@@ -1,6 +1,8 @@
-"""The Neon City kit (0.4.0 M24-C, tools/gltfgen/citykit.py): one palette
-for every ring, the coarse copies, signs that read the right way round,
-props in city colours, and the cheap shapes the per-view budget relies on.
+"""The Neon City kit (0.4.0 M24-C, M24-D, tools/gltfgen/citykit.py): one
+palette for every ring, the coarse copies, signs that read the right way
+round, props in city colours, the cheap shapes the per-view budget relies
+on, and the canals (samples/city/districts.py) lining up with the base
+scene's trench and colliders.
 Run: python tools/build.py test py"""
 
 from __future__ import annotations
@@ -96,6 +98,47 @@ class ShapesTest(unittest.TestCase):
                 self.assertEqual(len(set(row[flat * 6:(flat + 1) * 6].tolist())), 1)
             self.assertTrue(set(row.tolist()) <= lit | {pal["glass"]})
 
+    def test_office_floors_are_bands_of_panes(self) -> None:
+        pal = ck.palette()
+        g = VoxelGrid((0, 0, 0), (24, 8, 1), 0.5, pal)
+        g.box((0, 0, 0), (24, 8, 1), ck.office_pattern(g, seed=4, lit=0.6, axis=2))
+        lit = {pal["office_lit"], pal["office_warm"]}
+        for iy in range(g.shape[1]):
+            y = iy * 0.5
+            row = g.v[:, iy, 0]
+            if not 1.25 <= y % ck.OFFICE_FLOOR < 3.25:
+                self.assertTrue((row == pal["office"]).all(), f"spandrel at {y} m")
+                continue
+            self.assertTrue(set(row.tolist()) <= lit | {pal["glass"]})
+            for ix in range(0, g.shape[0], 6):  # a mullion every 3 m
+                self.assertEqual(row[ix], pal["glass"])
+            for run in range(2):  # a 12 m run is one colour between its mullions
+                panes = {int(c) for i, c in enumerate(row[run * 24:(run + 1) * 24]) if i % 6}
+                self.assertEqual(len(panes), 1, f"run {run} at {y} m")
+
+    def test_a_flight_of_stairs_in_half_metre_steps(self) -> None:
+        b = ck.Block(0, 0, top=20.0, size=32.0)
+        end = ck.stairs(b, 2.0, 30.0, 2.0, 0.0, 14.0, "n", step=0.5)
+        self.assertEqual(end, (2.0, 2.0))  # 28 steps of 1 m
+        self.assertEqual(len(b.hulls), 1)
+        self.assertNotEqual(b.street.v[b.street.index((2.25, 0.25, 29.75))], AIR)
+        self.assertEqual(b.street.v[b.street.index((2.25, 0.75, 29.75))], AIR)
+
+    def test_containers_cranes_and_boats(self) -> None:
+        b = ck.Block(0, 0, top=40.0, size=48.0)
+        ck.containers(b, 2, 2, 40, 20, random.Random(3), levels=3)
+        stacks = [c for c in b.colliders if c[0].startswith("container")]
+        self.assertTrue(stacks)
+        for _name, (_x, cy, _z), (sx, sy, sz) in stacks:
+            self.assertEqual((sx, sz), (6.0, 2.5))
+            self.assertLessEqual(sy, ck.PAVEMENT + 3 * 2.5)
+        ck.crane(b, 24, 24, 10.0, facing="s")
+        self.assertEqual(sum(c[0].startswith("crane_leg") for c in b.colliders), 4)
+        boat = ck.boat(ck.palette(spill=False))
+        hi = boat.lo[1] + boat.shape[1] * boat.voxel
+        self.assertLessEqual(hi - boat.lo[1], 1.25)  # passes under the canal bridges
+        self.assertLess(triangles(mesh_grid(boat, 64.0, hide_bottom=False)), 400)
+
     def test_a_cable_and_an_ac_unit_cost_little(self) -> None:
         b = ck.Block(0, 0, top=20.0, size=16.0)
         b.box((0, 0, 0), (16, 10, 1), "wall2")
@@ -160,6 +203,52 @@ class PropsTest(unittest.TestCase):
         finally:
             sys.path.remove(str(SAMPLES))
         self.assertEqual(props.main(["--check"]), 0)
+
+
+class CanalTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        sys.path.insert(0, str(SAMPLES))
+        try:
+            import districts
+            import generate
+        finally:
+            sys.path.remove(str(SAMPLES))
+        cls.d, cls.gen = districts, generate
+
+    def test_bridges_and_water_line_up(self) -> None:
+        d = self.d
+        bridges = d.canal_bridges()
+        for x in (-192.0, -96.0, 0.0, 96.0, 192.0):  # every avenue between columns crosses, 12 m wide
+            self.assertIn((x - 6.0, x + 6.0), bridges)
+        self.assertEqual((bridges[0][0], bridges[-1][1]), (-d.HALF, d.HALF), "and the edge avenues")
+        for row in d.CANAL_ROWS:
+            za, zc = d.canal_z(row)
+            self.assertEqual((za % 4, zc % 4), (0, 0), "on the base ground's 4 m lines")
+        b = d.draw("B5")
+        za, zc = d.canal_z(5)
+        g = b.street
+        mid = (za + zc) / 2
+        # (VoxelGrid.index takes a cube's low corner)
+        water = g.v[g.index((-180.0, d.WATER_TOP - 0.25, mid))]
+        self.assertEqual(water, b.palette["canal"])
+        self.assertEqual(g.v[g.index((-180.0, -0.25, mid))], AIR, "open over the water")
+        deck = g.v[g.index((-144.0, -0.25, mid))]  # the middle street's bridge
+        self.assertNotEqual(deck, AIR)
+        self.assertNotEqual(g.v[g.index((-144.0, d.DECK, mid))], AIR, "a girder under the deck")
+        self.assertEqual(g.v[g.index((-144.0, d.DECK - 0.25, mid))], AIR, "headroom over the water")
+        boat_top = d.WATER_TOP - 0.125 + 1.25
+        self.assertLessEqual(boat_top, d.DECK, "the water taxis pass under the bridges")
+
+    def test_the_base_scene_keeps_people_out_of_the_water(self) -> None:
+        city = self.gen.NeonCity()
+        city._ground()
+        city._canals()
+        names = [c["name"] for c in city.colliders]
+        gaps = len(self.d._gaps(self.d.canal_bridges(), -self.d.HALF, self.d.HALF))
+        for row in self.d.CANAL_ROWS:
+            self.assertEqual(sum(n.startswith(f"quay_{row}_") for n in names), 2 * gaps)
+            self.assertEqual(sum(n.startswith(f"bridge_{row}_") for n in names), len(self.d.canal_bridges()))
 
 
 class DeterminismTest(unittest.TestCase):

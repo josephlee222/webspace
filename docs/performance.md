@@ -20,24 +20,29 @@ A manifest can list `chunks`: extra `.glb` files, each with a bounding box in sp
 
 **Rings** (0.4.0): a big space streams districts in rings ([voxel-spaces.md](voxel-spaces.md#districts)), such as Neon City's near districts at 40/60 m, 1 m mid tiles at 250/300 m and 4 m far blocks always. A chunk's `covers` lists the chunks it stands in for. A covered chunk is hidden, with its colliders and portals switched off, only while every chunk covering it draws its place: it is in the scene, or is itself covered that way (rings nest, so a far block hides under a district even when the mid tile between them was never fetched). That happens in the same frame the last one arrives. A covering chunk is not freed while a chunk it covers is wanted but not in yet, and that chunk is fetched ahead of the rest, so the big one goes soon; a covered chunk is not fetched at all while its coverers are in and inside their load radius. So there is never a hole and never two drawn. The app and wsd refuse covers that name no chunk, the chunk itself, or loop back. Weaker tiers shorten every ring (QualityManager `rings`: 0.7 on Low, 0.85 on Medium, all of it on High), and a memory warning halves them for a minute.
 
-Downloads go through the asset cache with a pin, which is released when the chunk is freed. Parsing runs on the SpaceLoader worker; only `add_child` runs on the main thread. A failed chunk is retried only after the camera has left and come back. Portals inside chunks work like portals in the base scene. Tests: a fly-through of 12 chunks at 30 m/s has a worst frame of about 12 ms on desktop (limit 33 ms); the 3 x 3 test city (`tools/gltfgen/district_fixtures.py`, nine 64 m districts over nine mid tiles) flown through at 30 m/s draws every tile exactly once in every frame, with a worst frame of about 9 ms. The packed Neon City (`test_city.gd`: 20 districts, 36 mid tiles, 36 far blocks) walked 1.3 km at 30 m/s draws every 96 m cell exactly once in every frame, with a worst frame of about 18 ms and 200 MB of memory.
+Downloads go through the asset cache with a pin, which is released when the chunk is freed. Parsing runs on the SpaceLoader worker; only `add_child` runs on the main thread. A failed chunk is retried only after the camera has left and come back. Portals inside chunks work like portals in the base scene. Tests: a fly-through of 12 chunks at 30 m/s has a worst frame of about 12 ms on desktop (limit 33 ms); the 3 x 3 test city (`tools/gltfgen/district_fixtures.py`, nine 64 m districts over nine mid tiles) flown through at 30 m/s draws every tile exactly once in every frame, with a worst frame of about 9 ms. The packed Neon City (`test_city.gd`: 36 districts, 36 mid tiles, 36 far blocks) walked 1.8 km at 30 m/s past every district draws every 96 m cell exactly once in every frame, with a worst frame of about 17 ms and 200 MB of memory.
 
-**Neon City per view** (0.4.0 M24-C; `tools/shots` at full range, which streams districts as the app does; the Medium budget is 350k triangles and 350 draw calls a view, Low 220k, High 700k):
+**Neon City per view** (0.4.0 M24-D; `tools/shots` at full range, which streams districts as the app does; the Medium budget is 350k triangles and 350 draw calls a view, Low 220k, High 700k):
 
 | View | Triangles | Draw calls |
 | --- | --- | --- |
-| arrival (Spire Plaza) | 259k | 152 |
-| spire_up | 144k | 136 |
-| ring_avenue | 350k | 197 |
-| market_alley | 211k | 79 |
-| market_avenue | 360k | 154 |
-| stacks_street | 197k | 95 |
-| stacks_walkway | 223k | 97 |
-| gardens_roof | 348k | 173 |
-| skyline | 248k | 95 |
-| aerial | 149k | 73 |
+| arrival (Spire Plaza) | 267k | 156 |
+| spire_up | 156k | 144 |
+| ring_avenue | 361k | 201 |
+| market_alley | 190k | 83 |
+| market_avenue | 364k | 158 |
+| stacks_street | 199k | 95 |
+| stacks_walkway | 223k | 101 |
+| gardens_roof | 369k | 181 |
+| corporate_avenue | 204k | 87 |
+| canal_bridge | 90k | 51 |
+| club | 37k | 15 |
+| docks_cranes | 83k | 63 |
+| maglev (Market station) | 316k | 173 |
+| skyline | 301k | 154 |
+| aerial | 165k | 81 |
 
-Medium draws its rings to 85% of these radii and Low to 70%. What keeps a district cheap: the greedy mesher merges faces of one colour and even corner shading, so parts stand flush in a wall or a cube clear of it (a box against a wall shades, and splits, the wall all round it), patterns use coarse cells, footprints are whole metres (so the 1 m copy has no notches), and edges and crowns use flat neon (no spill, so no 1 m light lattice). A near district is 95k to 140k triangles, a mid tile 5k to 18k, a far block under 2k.
+The busiest views (looking across the middle of the city at full range) run up to 5% over the Medium budget, which Medium's shorter rings take back. Medium draws its rings to 85% of these radii and Low to 70%. What keeps a district cheap: the greedy mesher merges faces of one colour and even corner shading, so parts stand flush in a wall or a cube clear of it (a box against a wall shades, and splits, the wall all round it), patterns use coarse cells, footprints are whole metres (so the 1 m copy has no notches), and edges and crowns use flat neon (no spill, so no 1 m light lattice). A near district is 47k (the Docks) to 140k triangles, a mid tile 4k to 18k, a far block under 2k. The base scene (ground, plaza, Spire, maglev, skyline) is 91k triangles and 86 draw calls.
 
 ## Quality manager (`client/runtime/quality_manager.gd`)
 

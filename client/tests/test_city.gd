@@ -1,5 +1,5 @@
 extends GutTest
-## Gate M24-C, CI part: walk through the packed Neon City with its three
+## Gates M24-C and M24-D, CI part: walk through the packed Neon City with its three
 ## district rings streaming (M24-A). Every frame stays under 33 ms on the CI
 ## machine, memory stays under 1 GB, no chunk outstays its free radius, every
 ## drawn district comes in on the way, and each 96 m cell is drawn by exactly
@@ -16,7 +16,7 @@ const COLS := "ABCDEF"
 const ROWS := 6
 const RINGS: Array[String] = ["near", "mid", "far"]
 ## Cells the city draws in full (samples/city/districts.py KINDS in DRAWN).
-const DRAWN := 20
+const DRAWN := 36
 
 var _dir := ""
 
@@ -105,10 +105,14 @@ func test_walk_through_the_city() -> void:
 
 	var walker := Node3D.new()
 	add_child_autofree(walker)
-	# From the Spire west along the row 3/4 avenue (Market), up the west edge
-	# (Gardens), east between rows 1 and 2 (Stacks) and back.
-	var path: Array[Vector3] = [Vector3(0, 1.7, 0), Vector3(-240, 1.7, 0), Vector3(-240, 1.7, -192),
-		Vector3(240, 1.7, -192), Vector3(240, 1.7, -48), Vector3(0, 1.7, 0)]
+	# A ring along the avenues between the outer two columns and rows: from
+	# the Spire west (Market), north between A and B (Gardens), east between
+	# rows 1 and 2 (Stacks), south between E and F (Corporate Row, the
+	# Docks), west between the canal rows 5 and 6 and back to the Spire.
+	# Every cell comes within its near radius.
+	var path: Array[Vector3] = [Vector3(0, 1.7, 0), Vector3(-192, 1.7, 0), Vector3(-192, 1.7, -192),
+		Vector3(192, 1.7, -192), Vector3(192, 1.7, 192), Vector3(-192, 1.7, 192), Vector3(0, 1.7, 96),
+		Vector3(0, 1.7, 0)]
 	walker.look_at_from_position(path[0], path[1])
 	var streamer := ChunkStreamer.new()
 	streamer.parent = base.root

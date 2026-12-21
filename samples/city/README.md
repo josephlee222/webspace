@@ -2,24 +2,24 @@
 
 A voxel megacity at night (0.4.0 M24): a 576 m square of 36 cells of 96 m round the Spire Plaza, with neon streets, rain, flying traffic and a megacity skyline. It is the heavy sample for district streaming and per-view budgets.
 
-- `generate.py` writes the base `scene.glb` (the ground, the Spire and its plaza, the 4 m skyline round the city, traffic lanes, spawns, the portal home to `../plaza`) and every district.
-- `districts.py` draws each cell with the city kit (`tools/gltfgen/citykit.py`): the Spire ring, the Neon Market, the Arcology Stacks and the Rooftop Gardens are drawn in full; the other cells are filler towers until their districts land (M24-D).
+- `generate.py` writes the base `scene.glb` (the ground with the canals' trenches, the Spire and its plaza, the maglev loop on pillars with its depot spur and four stations, the 4 m skyline round the city, the sky lanes and the canals' water taxis, the colliders along the quays and over the bridges, spawns, the portal home to `../plaza`) and every district.
+- `districts.py` draws each cell with the city kit (`tools/gltfgen/citykit.py`): the Spire ring, the Neon Market, the Arcology Stacks, the Rooftop Gardens, Corporate Row (office towers, sky bridges, giant billboards, holo ads), the Canal Quarter (two canals under bridges, quays, canal houses, the open-air club in C6) and the Docks (cranes, container yards, the maglev depot in E5, the substation in F6).
 - `props.py` writes the hero props in `props/` (`.vox`, city colours only): the noodle cart, arcade cabinets, hover bikes and the club stage. Open them in MagicaVoxel; run `python3 samples/city/props.py` after changing the script.
 
 Each cell streams in three rings ([docs/performance.md](../../docs/performance.md#chunk-streaming-clientruntimechunk_streamergd)):
 
 | Ring | Cubes | Load / free | Triangles a file |
 | --- | --- | --- | --- |
-| near (drawn cells) | 0.25 m streets, 0.5 m towers | 40 / 60 m | 95k to 140k |
-| mid (every cell) | 1 m | 250 / 300 m | 5k to 18k |
+| near (every cell) | 0.25 m streets, 0.5 m towers | 40 / 60 m | 47k to 140k |
+| mid (every cell) | 1 m (from 4 m below the streets, so the canals show) | 250 / 300 m | 4k to 18k |
 | far (every cell) | 4 m | always | under 2k |
 
-Each view stays near 350k triangles (the Medium budget) at full range; weaker tiers shorten the rings.
+Each view stays within about 5% of 350k triangles (the Medium budget) at full range, and Medium's shorter rings bring it under; weaker tiers shorten them further. The canals' water lies 2 m below the streets: the base scene cuts the same trench in its ground (its lower layer is the water seen from afar) and keeps people out with walls behind the quay rails and decks at the bridges, whatever has streamed in.
 
-It is heavy (about 180 MB of districts before packing, 30 MB after), so the usual commands skip it:
+It is heavy (about 235 MB of districts before packing, 37 MB after), so the usual commands skip it:
 
 ```
-python3 samples/city/generate.py             # about 1.5 min on 4 cores; --check fails if space.json is stale
+python3 samples/city/generate.py             # about 2.5 min on 4 cores; --check fails if space.json is stale
 python tools/build.py pack samples/city      # writes build/packed/city
 wsd validate build/packed/city
 ```

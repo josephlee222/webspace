@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # wsd serving only the packed Neon City sample (0.4.0 M24; first the M5
 # city, build plan M5.8). Kept apart from deploy/Dockerfile so the city
-# (about 200 MB of districts before packing, 30 MB after) is generated and
+# (about 235 MB of districts before packing, 37 MB after) is generated and
 # packed only when it changes. Build from the repository
 # root:
 #   docker build -f deploy/city.Dockerfile -t webspace-city .

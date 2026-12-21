@@ -71,6 +71,18 @@ GLOW = (("shop", "#8f6c46", 0.9), ("lamp", "#bfe6ff", 2.0), ("head", "#fff6dd", 
         ("paint", "#1fb8c8", 1.0))
 WATER = (("puddle", "#151a2a"), ("pool", "#123048"))
 HOLO = {"holo_cyan": "#19f0ff", "holo_pink": "#ff2bd6"}
+# Added for Corporate Row, the Canal Quarter and the Docks (0.4.0 M24-D), at
+# the end of the palette so earlier indexes stay put.
+SOLID_2 = (("office", "#141c33"), ("quay", "#4a4c5a"), ("bed", "#0c0f18"), ("container_red", "#7a2a2a"),
+           ("container_blue", "#24476e"), ("container_orange", "#9a5a22"), ("container_green", "#2f5e46"),
+           ("container_grey", "#555a66"), ("crane", "#b8902a"), ("boat", "#2b3a55"))
+CONTAINERS = ("container_red", "container_blue", "container_orange", "container_green", "container_grey")
+# Canals flow east at 0.4 m/s (the water shader moves its ripples).
+CANAL = {"canal": ("#10263a", (0.4, 0.0))}
+# Office floors lit whole, cooler and a little brighter than flats.
+OFFICE_LIT = {"office_lit": "#93abd0", "office_warm": "#b8986c"}
+OFFICE_SETTINGS = {"strength": 0.6}
+OFFICE_FLOOR = 4.0  # an office storey
 
 # coarse(): a glowing cube counts this many times when a big cube picks its
 # colour, so lit windows and signs survive in the far copies.
@@ -100,6 +112,12 @@ def palette(spill: bool = True) -> Palette:
         p.add(name, hx, "glow", neon={"strength": 1.4, "holo": True, "anim": {"kind": "pulse", "speed": 0.5}})
     p.add("leaf_glow", "#2affc4", "glow", neon={"strength": 0.9})
     p.add("beacon", "#ff3048", "glow", neon={"strength": 3.0, "anim": {"kind": "blink", "speed": 0.5}})
+    for name, hx in SOLID_2:
+        p.add(name, hx)
+    for name, (hx, flow) in CANAL.items():
+        p.add(name, hx, "water", flow=flow)
+    for name, hx in OFFICE_LIT.items():
+        p.add(name, hx, "glow", neon=dict(OFFICE_SETTINGS))
     return p
 
 
@@ -124,10 +142,12 @@ class Block:
     tower grid above it, plus colliders and lights, all in metres."""
 
     def __init__(self, x0: float, z0: float, top: float = 150.0, seed: int = 0, size: float = CELL,
-                 pal: Palette | None = None) -> None:
+                 pal: Palette | None = None, ground: float = GROUND) -> None:
+        """`ground`: where the street grid starts; lower than GROUND for
+        what lies below the streets (canals)."""
         self.x0, self.z0, self.size, self.top = float(x0), float(z0), float(size), float(top)
         self.palette = pal or palette()
-        self.street = VoxelGrid((x0, GROUND, z0), (x0 + size, STREET_TOP, z0 + size), STREET_VOXEL, self.palette)
+        self.street = VoxelGrid((x0, ground, z0), (x0 + size, STREET_TOP, z0 + size), STREET_VOXEL, self.palette)
         self.towers = VoxelGrid((x0, STREET_TOP, z0), (x0 + size, top, z0 + size), TOWER_VOXEL, self.palette)
         self.colliders: list[tuple[str, tuple, tuple]] = []  # (name, centre, size)
         self.hulls: list[tuple[str, tuple, list]] = []  # (name, centre, points)
@@ -493,6 +513,33 @@ def window_pattern(g: VoxelGrid, seed: int, lit: float, cool: float, axis: int):
     return f
 
 
+def office_pattern(g: VoxelGrid, seed: int, lit: float, axis: int):
+    """Office floors on a wall facing along `axis`: in each OFFICE_FLOOR
+    storey a 2 m band of glass over dark spandrels, lit in 12 m runs (a
+    floor whose lights are on), cool white or warm, with a mullion every
+    3 m so a lit run reads as panes, not a slab. A storey costs a few
+    quads a face."""
+    vs, lo = g.voxel, g.lo
+    pal = g.palette
+    lit_cols = np.array([pal["office_lit"], pal["office_warm"]], np.uint8)
+    spandrel, dark = pal["office"], pal["glass"]
+
+    def f(ix, iy, iz):
+        y = lo[1] + iy * vs
+        along = (lo[0] + ix * vs) if axis == 2 else (lo[2] + iz * vs)
+        storey = np.floor(y / OFFICE_FLOOR).astype(np.int64)
+        in_storey = y - storey * OFFICE_FLOOR
+        run = np.floor(along / 12.0).astype(np.int64)
+        band = (in_storey >= 1.25) & (in_storey < 3.25)
+        mullion = np.mod(along, 3.0) < 0.5
+        on = (hash3(run, storey, axis, seed) < int(lit * 65536)) & ~mullion
+        tint = np.where(hash3(run, storey, 9, seed) < int(0.7 * 65536), lit_cols[0], lit_cols[1])
+        out = np.where(band, np.where(on, tint, np.uint8(dark)), np.uint8(spandrel)).astype(np.uint8)
+        return np.broadcast_to(out, np.broadcast(ix, iy, iz).shape)
+
+    return f
+
+
 def snap(footprint, step: float = 1.0) -> tuple[float, float, float, float]:
     """A footprint (x0, z0, x1, z1) shrunk to whole `step`s."""
     x0, z0, x1, z1 = footprint
@@ -501,24 +548,32 @@ def snap(footprint, step: float = 1.0) -> tuple[float, float, float, float]:
 
 
 def tower(b: Block, footprint, y0: float, top: float, rng: random.Random, lit: float = 0.35, cool: float = 0.4,
-          edge: str | None = None, crown: str | None = None, beacon: bool = True, collide: bool = True) -> None:
+          edge: str | None = None, crown: str | None = None, beacon: bool = True, collide: bool = True,
+          office: bool = False) -> None:
     """A tower shaft from y0 to top over `footprint` (x0, z0, x1, z1):
     window grids on all four faces, neon corner edges, a setback crown with
     a neon ring and an antenna with a blinking beacon. The footprint snaps
-    inwards to whole metres, so the 1 m copy keeps its square corners."""
+    inwards to whole metres, so the 1 m copy keeps its square corners.
+    office: glass office floors (office_pattern) instead of flats."""
     x0, z0, x1, z1 = snap(footprint)
     seed = rng.randrange(1 << 30)
-    b.box((x0, y0, z0), (x1, top, z1), "wall")
+    b.box((x0, y0, z0), (x1, top, z1), "office" if office else "wall")
     t = TOWER_VOXEL
     for g in b.grids:  # each grid gets its own pattern (its own cube indexes)
         if not _overlaps(g, (x0, y0, z0), (x1, top, z1)):
             continue
         v = g.voxel
         on = lit * b.lit_scale
-        g.box((x0, y0, z0), (x1, top, z0 + v), window_pattern(g, seed, on, cool, 2))
-        g.box((x0, y0, z1 - v), (x1, top, z1), window_pattern(g, seed + 1, on, cool, 2))
-        g.box((x0, y0, z0), (x0 + v, top, z1), window_pattern(g, seed + 2, on, cool, 0))
-        g.box((x1 - v, y0, z0), (x1, top, z1), window_pattern(g, seed + 3, on, cool, 0))
+
+        def pattern(k: int, axis: int):
+            if office:
+                return office_pattern(g, seed + k, on, axis)
+            return window_pattern(g, seed + k, on, cool, axis)
+
+        g.box((x0, y0, z0), (x1, top, z0 + v), pattern(0, 2))
+        g.box((x0, y0, z1 - v), (x1, top, z1), pattern(1, 2))
+        g.box((x0, y0, z0), (x0 + v, top, z1), pattern(2, 0))
+        g.box((x1 - v, y0, z0), (x1, top, z1), pattern(3, 0))
     if edge:  # in the corners, flush with the walls: one long quad a face
         for ex, ez in ((x0, z0), (x1 - t, z0), (x0, z1 - t), (x1 - t, z1 - t)):
             b.box((ex, max(y0, STREET_TOP), ez), (ex + t, top, ez + t), neon(edge, "flat"))
@@ -648,21 +703,23 @@ def walkway(b: Block, lo, hi, y: float, rails: str = "xz", glow: str | None = "c
         b.collide("rail", (x1 - 0.25, y, z0), (x1, y + 1.0, z1))
 
 
-def stairs(b: Block, x: float, z: float, width: float, y0: float, y1: float, rise: str) -> tuple[float, float]:
+def stairs(b: Block, x: float, z: float, width: float, y0: float, y1: float, rise: str,
+           step: float = STREET_VOXEL) -> tuple[float, float]:
     """A flight of steps from (x, z) at y0 rising to y1 towards `rise`, each
-    step 0.25 m up and 0.5 m on; a ramp collider walks it. Returns where the
-    flight ends (x, z)."""
+    step `step` up and twice that on (a cube of the grid drawn into); a
+    ramp collider walks it. Returns where the flight ends (x, z)."""
     dx, dz = _DIR[rise]
-    steps = int(round((y1 - y0) / 0.25))
-    run = steps * 0.5
+    steps = int(round((y1 - y0) / step))
+    on = 2 * step
+    run = steps * on
     for i in range(steps):
-        ya = y0 + i * 0.25
+        ya = y0 + i * step
         if dz:
-            za = z + dz * i * 0.5
-            b.box((x, ya, min(za, za + dz * 0.5)), (x + width, ya + 0.25, max(za, za + dz * 0.5)), "concrete")
+            za = z + dz * i * on
+            b.box((x, ya, min(za, za + dz * on)), (x + width, ya + step, max(za, za + dz * on)), "concrete")
         else:
-            xa = x + dx * i * 0.5
-            b.box((min(xa, xa + dx * 0.5), ya, z), (max(xa, xa + dx * 0.5), ya + 0.25, z + width), "concrete")
+            xa = x + dx * i * on
+            b.box((min(xa, xa + dx * on), ya, z), (max(xa, xa + dx * on), ya + step, z + width), "concrete")
     if dz:
         lo, hi = (x, y0, min(z, z + dz * run)), (x + width, y1, max(z, z + dz * run))
         end = (x, z + dz * run)
@@ -688,6 +745,101 @@ def glow_tree(b: Block, x: float, y: float, z: float, rng: random.Random, size: 
 def planter(b: Block, x0: float, z0: float, x1: float, z1: float, y: float) -> None:
     b.box((x0, y, z0), (x1, y + 0.5, z1), "concrete")
     b.box((x0 + 0.25, y + 0.25, z0 + 0.25), (x1 - 0.25, y + 0.5, z1 - 0.25), "soil")
+
+
+def sky_bridge(b: Block, lo, hi, y: float, glow: str = "cyan") -> None:
+    """A closed glass bridge between two towers, 3 m tall from y over the
+    rectangle lo-hi (x, z): a lit window strip down both long sides and a
+    neon edge under them (all flush: one quad a run)."""
+    x0, z0 = lo
+    x1, z1 = hi
+    b.box((x0, y, z0), (x1, y + 3.0, z1), "glass")
+    b.box((x0, y + 2.5, z0), (x1, y + 3.0, z1), "trim")
+    long_x = (x1 - x0) >= (z1 - z0)
+    t = TOWER_VOXEL
+    if long_x:
+        for za, zb in ((z0, z0 + t), (z1 - t, z1)):
+            b.box((x0, y + 1.0, za), (x1, y + 2.0, zb), "office_lit")
+            b.box((x0, y, za), (x1, y + t, zb), neon(glow, "flat"))
+    else:
+        for xa, xb in ((x0, x0 + t), (x1 - t, x1)):
+            b.box((xa, y + 1.0, z0), (xb, y + 2.0, z1), "office_lit")
+            b.box((xa, y, z0), (xb, y + t, z1), neon(glow, "flat"))
+    b.collide("sky_bridge", (x0, y, z0), (x1, y + 3.0, z1))
+
+
+def holo_ad(b: Block, x: float, z: float, facing: str, colour: str = "holo_cyan", stripe: str = "holo_pink",
+            width: float = 5.0, height: float = 3.0, y: float = 2.5) -> None:
+    """A hologram advert on a pole: a flat panel of holo light facing
+    `facing` (it reads from both sides), with stripes of a second colour."""
+    dx, dz = _DIR[facing]
+    v = STREET_VOXEL
+    b.box((x - v / 2, PAVEMENT, z - v / 2), (x + v / 2, y, z + v / 2), "metal_d")
+    if dz:
+        b.box((x - width / 2, y, z - v / 2), (x + width / 2, y + height, z + v / 2), colour)
+        for k in (0.75, 1.75):
+            b.box((x - width / 2 + 0.5, y + k, z - v / 2), (x + width / 2 - 0.5, y + k + 0.25, z + v / 2), stripe)
+    else:
+        b.box((x - v / 2, y, z - width / 2), (x + v / 2, y + height, z + width / 2), colour)
+        for k in (0.75, 1.75):
+            b.box((x - v / 2, y + k, z - width / 2 + 0.5), (x + v / 2, y + k + 0.25, z + width / 2 - 0.5), stripe)
+    b.collide("holo_pole", (x - v / 2, 0, z - v / 2), (x + v / 2, y, z + v / 2))
+
+
+def containers(b: Block, x0: float, z0: float, x1: float, z1: float, rng: random.Random, levels: int = 3) -> None:
+    """A yard of shipping containers (6 x 2.5 x 2.5 m, along X) in stacks of
+    up to `levels`, in pairs of rows with a 2 m lane between pairs. Each
+    stack is one collider."""
+    length, size = 6.0, 2.5
+    z = z0
+    row = 0
+    while z + size <= z1:
+        x = x0
+        while x + length <= x1:
+            h = rng.randint(1, levels) if rng.random() < 0.85 else 0
+            for k in range(h):
+                b.box((x, PAVEMENT + k * size, z), (x + length, PAVEMENT + (k + 1) * size, z + size),
+                      rng.choice(CONTAINERS))
+            if h:
+                b.collide("container", (x, 0, z), (x + length, PAVEMENT + h * size, z + size))
+            x += length + 0.5
+        row += 1
+        z += size + (2.0 if row % 2 == 0 else 0.0)
+
+
+def crane(b: Block, x: float, z: float, reach: float, height: float = 30.0, facing: str = "s") -> None:
+    """A quayside gantry crane standing at (x, z): two pairs of legs 10 m
+    apart, a beam at `height` running `reach` metres out towards `facing`
+    (over the water) with a trolley and a cab, and a beacon on top."""
+    dx, dz = _DIR[facing]
+    t = TOWER_VOXEL
+    if dz:
+        z_back = z if dz > 0 else z - 10.0
+        legs = [(x - 4, z_back), (x + 3, z_back), (x - 4, z_back + 9), (x + 3, z_back + 9)]
+    else:
+        x_back = x if dx > 0 else x - 10.0
+        legs = [(x_back, z - 4), (x_back, z + 3), (x_back + 9, z - 4), (x_back + 9, z + 3)]
+    for lx, lz in legs:
+        b.box((lx, PAVEMENT, lz), (lx + 1, height, lz + 1), "crane")
+        b.collide("crane_leg", (lx, 0, lz), (lx + 1, height, lz + 1))
+    if dz:
+        za, zb = (z_back - 4, z_back + 10 + reach) if dz > 0 else (z_back - reach, z_back + 14)
+        for bx in (x - 4, x + 3):
+            b.box((bx, height, za), (bx + 1, height + 1.5, zb), "crane")
+        tz = z_back + 10 + reach * 0.6 if dz > 0 else z_back - reach * 0.6
+        b.box((x - 3, height - 1.5, tz), (x + 3, height, tz + 3), "metal_d")  # trolley
+        b.box((x - 4, height - 3, z_back + 9), (x - 1, height, z_back + 11), "metal")  # cab
+        b.box((x - 3.5, height - 2.25, z_back + 10.75), (x - 1.5, height - 1.0, z_back + 11), "win_white")
+        b.box((x - 0.25, height + 1.5, z_back + 4), (x + t - 0.25, height + 2, z_back + 4 + t), "beacon")
+    else:
+        xa, xb = (x_back - 4, x_back + 10 + reach) if dx > 0 else (x_back - reach, x_back + 14)
+        for bz in (z - 4, z + 3):
+            b.box((xa, height, bz), (xb, height + 1.5, bz + 1), "crane")
+        tx = x_back + 10 + reach * 0.6 if dx > 0 else x_back - reach * 0.6
+        b.box((tx, height - 1.5, z - 3), (tx + 3, height, z + 3), "metal_d")
+        b.box((x_back + 9, height - 3, z - 4), (x_back + 11, height, z - 1), "metal")
+        b.box((x_back + 10.75, height - 2.25, z - 3.5), (x_back + 11, height - 1.0, z - 1.5), "win_white")
+        b.box((x_back + 4, height + 1.5, z - 0.25), (x_back + 4 + t, height + 2, z + t - 0.25), "beacon")
 
 
 # ---------------------------------------------------------------------------
@@ -716,6 +868,20 @@ def bus(pal: Palette) -> VoxelGrid:
     g.box((-1.25, 1.0, -4.0), (1.25, 1.5, 4.0), "win_warm")
     g.box((-1.25, 0.5, -4.5), (1.25, 1.0, -4.25), "head")
     g.box((-1.25, 0.5, 4.25), (1.25, 1.0, 4.5), "tail")
+    return g
+
+
+def boat(pal: Palette, glow: str = "cyan") -> VoxelGrid:
+    """A canal water taxi, 5 m long along -Z: a low hull with a neon
+    waterline, a lit cabin and lights set into its ends. 1.25 m tall, so it
+    passes under the canal bridges."""
+    g = VoxelGrid((-1.0, 0.0, -2.5), (1.0, 1.25, 2.5), 0.25, pal)
+    g.box((-1.0, 0.0, -2.5), (1.0, 0.25, 2.5), neon(glow, "flat"))
+    g.box((-1.0, 0.25, -2.5), (1.0, 0.5, 2.5), "boat")
+    g.box((-0.75, 0.5, -1.0), (0.75, 1.25, 1.5), "glass")
+    g.box((-0.75, 0.75, -1.0), (0.75, 1.0, 1.5), "win_warm")
+    g.box((-1.0, 0.25, -2.5), (1.0, 0.5, -2.25), "head")
+    g.box((-1.0, 0.25, 2.25), (1.0, 0.5, 2.5), "tail")
     return g
 
 

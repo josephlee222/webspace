@@ -69,7 +69,9 @@ class NeonCity(SpaceScene):
         # districts' asphalt (which covers it wherever a district is drawn).
         g = VoxelGrid((-GROUND_OUT, -4.5, -GROUND_OUT), (GROUND_OUT, ck.GROUND, GROUND_OUT), 4.0, self.far_pal)
         g.box((-GROUND_OUT, -4.5, -GROUND_OUT), (GROUND_OUT, ck.GROUND, GROUND_OUT), "asphalt3")
-        self.add_voxels("ground", g, chunk=256.0)
+        # One chunk: a few dozen triangles, so culling it buys nothing and
+        # every chunk costs draw calls (the mobile budget is 200 a scene).
+        self.add_voxels("ground", g, chunk=2 * GROUND_OUT)
         self.col_box("ground", (0, -0.5, 0), (2 * dist.HALF, 1.0, 2 * dist.HALF))
 
     def _plaza(self) -> None:
@@ -124,7 +126,7 @@ class NeonCity(SpaceScene):
                 ck.lamp(blk, x, z, facing, light=i % 2 == 0)
         for i, lt in enumerate(blk.lights):
             self.light(f"plaza_lamp_{i}", lt["position"], color=lt["color"], energy=lt["energy"], range=lt["range"])
-        self.add_voxels("plaza", g)
+        self.add_voxels("plaza", g, chunk=32.0)
 
     # -- the Spire -------------------------------------------------------------
     def _spire(self) -> None:
@@ -177,7 +179,9 @@ class NeonCity(SpaceScene):
                         g.box((x0, 0, z0), (x0 + 4, h, z0 + 4), ck.neon(rng.choice(ck.NEON_NAMES), "flat"))
                     if rng.random() < 0.5:
                         g.box((x0 + 4, h, z0 + 4), (x0 + 8, h + 4, z0 + 8), "beacon")
-        self.add_voxels("skyline", g, chunk=128.0)
+        # 384 m chunks: a ring of eight round the city (its middle is empty),
+        # so the camera still culls the part behind it.
+        self.add_voxels("skyline", g, chunk=384.0)
 
     # -- sky lanes ---------------------------------------------------------------
     def _traffic(self) -> None:

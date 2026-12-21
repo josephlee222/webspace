@@ -26,16 +26,16 @@ Downloads go through the asset cache with a pin, which is released when the chun
 
 | View | Triangles | Draw calls |
 | --- | --- | --- |
-| arrival (Spire Plaza) | 244k | 169 |
-| spire_up | 135k | 141 |
-| ring_avenue | 348k | 240 |
-| market_alley | 202k | 108 |
-| market_avenue | 355k | 177 |
-| stacks_street | 192k | 118 |
-| stacks_walkway | 217k | 130 |
-| gardens_roof | 333k | 226 |
-| skyline | 242k | 149 |
-| aerial | 134k | 137 |
+| arrival (Spire Plaza) | 259k | 152 |
+| spire_up | 144k | 136 |
+| ring_avenue | 350k | 197 |
+| market_alley | 211k | 79 |
+| market_avenue | 360k | 154 |
+| stacks_street | 197k | 95 |
+| stacks_walkway | 223k | 97 |
+| gardens_roof | 348k | 173 |
+| skyline | 248k | 95 |
+| aerial | 149k | 73 |
 
 Medium draws its rings to 85% of these radii and Low to 70%. What keeps a district cheap: the greedy mesher merges faces of one colour and even corner shading, so parts stand flush in a wall or a cube clear of it (a box against a wall shades, and splits, the wall all round it), patterns use coarse cells, footprints are whole metres (so the 1 m copy has no notches), and edges and crowns use flat neon (no spill, so no 1 m light lattice). A near district is 95k to 140k triangles, a mid tile 5k to 18k, a far block under 2k.
 

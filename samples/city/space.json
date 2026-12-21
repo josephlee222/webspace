@@ -4,8 +4,8 @@
   "description": "A voxel megacity at night: neon streets, the Spire, rain and flying traffic, streamed as you walk",
   "scene": {
     "url": "scene.glb",
-    "sha256": "0d52855516bc5cef45e694567cd0f942595f5dcb31b5520417021a85b137742a",
-    "bytes": 7111936
+    "sha256": "cd873f2e177013eebaeae73bac7eb9a23392ab9b35705eccb29c4f1678f86c11",
+    "bytes": 6814928
   },
   "chunks": [
     {

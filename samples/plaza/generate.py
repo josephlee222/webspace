@@ -31,6 +31,7 @@ Layout (metres, glTF +Y up, the lobby spawn looks towards -Z):
     farm:   a leafy portal in the south arch (v0.3 M18.13) to the farm sample,
             and one in the west arch (0.4.0 M21-B) to the Build Yard
     city:   a cyan ring on the east terrace (0.4.0 M24-E) to Neon City
+    picnic: a small leafy door east of the lobby (0.4.0 M25.5) to Picnic Park
     greeter: Pip (an NPC, v0.3 M17.12) stands by the lobby spawn, waves at
             newcomers and, when talked to, offers in a dialogue pane
             (panes/greeter.json) to lead them to the gallery gate, then walks
@@ -41,12 +42,13 @@ Contracts other code relies on (keep them when editing the layout):
 
     spawns lobby (0,0,24), fountain (0,0,7.5), gallery_door (0,0,-23) yaw
     180, farm_gate (0,0,39.5), yard_gate (-39.6,0,0) yaw -90, city_ring
-    (29.2,3,0) yaw 90, in that order
+    (29.2,3,0) yaw 90, picnic_gate (5,0,26) yaw 90, in that order
     (arrival spawns 4 m in front of their portals, so the camera never
     starts inside one); portal gallery_gate -> ../gallery#entrance at z -27; portal farm_arch -> ../farm#gate in the
     south arch (z 43.6, facing the plaza); portal yard_arch -> ../yard#arch
     in the west arch (x -43.6, facing the plaza); portal city_portal ->
-    ../city#arrival on the terrace (x 33.2, facing the plaza);
+    ../city#arrival on the terrace (x 33.2, facing the plaza); portal
+    picnic_door -> ../picnic#start east of the lobby (9,0,26), facing -X;
     a flat, clear walk along x = 0 from z 24 to z 8; a colonnade pillar at
     (20,0,0) and nothing else between x 20.5 and the first step at x 22;
     stairs from x 22 (12 steps, 0.25 m high, 0.5 m deep) to a terrace top at
@@ -92,6 +94,7 @@ PLAZA_HALF = 32.0  # paved square, 64 x 64 m
 WORLD_HALF = 44.0  # grass border and wall out to 88 x 88 m
 LEAF_FAR = 50.0  # metres: full leaves nearer than this, 1 m leaves beyond
 CITY_RING_X = 33.2  # the Neon City ring stands at the terrace's east rail
+PICNIC_DOOR = (9.0, 26.0)  # x, z of the small door to Picnic Park, east of the lobby
 
 # Smooth-shaded crate: the one mesh without a voxel material.
 MATERIALS = {"wood": ((0.62, 0.42, 0.26, 1), 0.0, 0.85, None, None)}
@@ -173,6 +176,7 @@ class Plaza(SpaceScene):
         self._farm_gate()
         self._yard_gate()
         self._city_ring()
+        self._picnic_door()
         self._crate()
         self._fountain_switch()
         self._greeter()
@@ -192,12 +196,15 @@ class Plaza(SpaceScene):
         self.spawn("yard_gate", "Yard gate", (-39.6, 0, 0), yaw=-90.0)
         # Where people arrive from Neon City: on the terrace, facing the plaza.
         self.spawn("city_ring", "Neon City ring", (CITY_RING_X - 4.0, 3.0, 0), yaw=90.0)
+        # Where people arrive from Picnic Park: by the lobby, facing the walk.
+        self.spawn("picnic_gate", "Picnic Park door", (PICNIC_DOOR[0] - 4.0, 0, PICNIC_DOOR[1]), yaw=90.0)
         # Cameras for `build.py shots` (pictures for pull requests).
         self.view("lobby", (0, 1.7, 27), (0, 1.5, 0))
         self.view("fountain", (6, 2.2, 12), (0, 1.0, 0))
         self.view("above", (34, 28, 34), (0, 0, 0), fov=55)
         self.view("terrace", (31, 4.7, -4.5), (8, 1.5, 6), fov=65)
         self.view("market", (-4.5, 1.7, 8.5), (-9.5, 1.2, 13.5), fov=60)
+        self.view("picnic_door", (4.5, 1.7, 24.0), (9.0, 1.3, 26.0), fov=60)
         self.view("pool", (3.0, 2.2, 6.6), (0.0, 0.3, 1.5), fov=60)
         self.view("switch", (3.0, 1.9, 9.0), (1.4, 1.0, 5.0), fov=55)
         self.view("board", (-6.0, 1.8, 26.5), (-7.0, 1.7, 23.0), fov=50)
@@ -705,6 +712,15 @@ class Plaza(SpaceScene):
                   style={"frame": "ring", "surface": "stars", "particles": "sparkles", "color": "#19f0ff",
                          "arrive": "ring", "sound": "hum", "enter_sound": "whoosh", "transition": "warp",
                          "label": "Neon City"})
+
+    def _picnic_door(self):
+        # By the lobby: a small leafy door to Picnic Park (0.4.0 M25.5), the
+        # park the space editor made; it faces the walk from the lobby.
+        self.link("picnic_door", "../picnic#start", (PICNIC_DOOR[0], 0, PICNIC_DOOR[1]), yaw=-90.0,
+                  title="Picnic Park", size=(2.0, 2.6, 0.4),
+                  style={"frame": "door", "surface": "shimmer", "particles": "leaves", "color": "#f2c84b",
+                         "arrive": "ring", "sound": "wind", "enter_sound": "whoosh", "transition": "fade",
+                         "label": "Picnic Park"})
 
     def _crate(self):
         # A crate with no OMI collider, only extras {"ws:collide": true}:

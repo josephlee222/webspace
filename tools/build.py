@@ -271,9 +271,10 @@ def cmd_space(folders: list[Path], check: bool, builder: str = "auto") -> None:
         run(*space_builder(builder, folder), *(["--check"] if check else []), folder)
 
 
-# Sample spaces the parity check builds both ways: starter is a voxel
-# source; the others are generators, saved as sources (--export-voxspace).
-PARITY_SPACES = ["starter", "plaza", "gallery", "farm", "quiz", "debug", "yard"]
+# Sample spaces the parity check builds both ways: starter and picnic (every
+# piece kind) are voxel sources; the others are generators, saved as sources
+# (--export-voxspace).
+PARITY_SPACES = ["starter", "picnic", "plaza", "gallery", "farm", "quiz", "debug", "yard"]
 # Fused multiply-add instructions (arm64, ppc64, s390x, riscv64): one in
 # wsd's builder rounds once where Python rounds twice.
 FUSED_OPS = re.compile(r"\b(FMADD[DS]|FMSUB[DS]|FNMADD[DS]|FNMSUB[DS]|FMADD|FMSUB|FNMADD|FNMSUB)\b")
@@ -750,10 +751,11 @@ def cmd_fuzz(seconds: int) -> None:
 
 # --- compatibility (v0.2 M11.13) --------------------------------------------
 
-# The last release (protocol 4: NPCs, prop sets, saved data; no pane
-# steppers). Phones run it until they update, so the new wsd and spaces
-# must keep working for it, and the new app must keep working on its wsd.
-COMPAT_OLD = "0.3.0"
+# The last release (protocol 4: NPCs, prop sets, saved data, pane
+# steppers; no canvases, procs or pieces). Phones run it until they update,
+# so the new wsd and spaces must keep working for it, and the new app must
+# keep working on its wsd.
+COMPAT_OLD = "0.3.1"
 COMPAT_DIR = ROOT / "tools" / "compat"
 # New load bots in the plaza while the old app is there.
 COMPAT_BOTS = 3
@@ -778,6 +780,12 @@ def cmd_compat(old: str, only: str | None) -> None:
     spaces = work / "spaces"
     shutil.rmtree(spaces, ignore_errors=True)
     cmd_pack([], spaces)
+    # A space made in the editor with pieces older apps know (0.4.0 M25.9).
+    made = work / "made"
+    shutil.rmtree(made, ignore_errors=True)
+    run(sys.executable, COMPAT_DIR / "made_space.py", made)
+    run(wsd_bin(), "build", made)
+    cmd_pack([made], spaces)
     names = sorted(p.parent.name for p in spaces.glob("*/space.json"))
     if only in (None, "old-app"):
         _compat_old_app(old_root, work, spaces, names)

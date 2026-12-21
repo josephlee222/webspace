@@ -1,0 +1,36 @@
+{
+  "format": "webspace/1",
+  "title": "Picnic Park",
+  "description": "A park made in the space editor: picnic tables, a pond, a lemonade kiosk, a running loop, an acorn hunt and a quiz",
+  "scene": {
+    "url": "scene.glb",
+    "sha256": "7195871b662ab0b6d1046cacfe672a64402bb6cb4b962d42b05a06a76fb2941a",
+    "bytes": 3500888
+  },
+  "thumbnail": "thumbnail.png",
+  "logic": "logic.json",
+  "spawn": "start",
+  "environment": {
+    "gravity": -9.81,
+    "sky_colors": {
+      "top": "#7fb2e8",
+      "horizon": "#dcecf7",
+      "ground": "#8a9a7a"
+    },
+    "sun": {
+      "yaw": 35,
+      "elevation": 55,
+      "color": "#fff4e0",
+      "energy": 1.2
+    },
+    "ambient": {
+      "color": "#e8f0ff",
+      "energy": 0.6
+    },
+    "edges": "crisp",
+    "skybox": {
+      "preset": "pastel",
+      "horizon": "hills"
+    }
+  }
+}

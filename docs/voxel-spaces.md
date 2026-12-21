@@ -29,12 +29,35 @@ The starter is a 32 m lawn inside a low wall, with a path, a paved square with a
 
 ## Edit it
 
-Two ways, which mix freely:
+Three ways, which mix freely:
 
+- **In the app.** Create on the start page opens the space editor: build with cubes and pieces, try it out, then test and publish it on a server ([creating.md](creating.md)). It reads and writes this same source, so a folder made here opens there and the other way round.
 - **In a voxel editor.** Open `voxels/*.vox` in any editor that reads MagicaVoxel files: [Goxel](https://goxel.xyz) (open source), MagicaVoxel or Avoyd. Add, remove and recolour cubes, save, then `python tools/build.py space spaces/garden`. Keep models unrotated (the build refuses rotated or mirrored models) and keep the cubes inside the layer's `bounds`, or widen them.
 - **In code.** Write a `generate.py` with the voxel kit (below), like `samples/plaza` and `samples/gallery`. A generator can save its result as a source with `--export-voxspace DIR`, which an editor can then open.
 
-`voxspace.json` holds everything that is not cubes; edit it by hand (it is short) or with a future editor.
+`voxspace.json` holds everything that is not cubes; edit it by hand (it is short) or in the app's editor.
+
+**An example: Picnic Park** ([samples/picnic](../samples/picnic/)). A park made only from the editor's pieces, all 19 kinds: a portal home, seats at picnic tables, a bell that opens a pantry door for 8 seconds, an acorn hunt with a board, a running loop, a quiz board, vegetable plots, a sandbox bench, a stage pad with a spotlight and a guide who walks you to the pond. Its folder is only `voxspace.json` and three `.vox` layers; `wsd build` turns the pieces into the logic, panes, sets and sounds, and works out the app version it needs. A piece in `voxspace.json` looks like this:
+
+```json
+{
+  "kind": "button",
+  "name": "bell",
+  "position": [10.25, 0.0, 6.25],
+  "yaw": 270.0,
+  "settings": {
+    "prompt": "Ring for lemonade",
+    "colour": "#f2c84b",
+    "press": [
+      {"do": "sound", "sound": "chime"},
+      {"do": "toast", "text": "Lemonade's up! The pantry is open."},
+      {"do": "open_door", "door": "pantry"},
+      {"do": "start_timer", "seconds": 8}
+    ],
+    "timer_ends": [{"do": "close_door", "door": "pantry"}]
+  }
+}
+```
 
 ## Rules of thumb
 

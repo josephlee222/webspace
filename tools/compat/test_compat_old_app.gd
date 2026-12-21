@@ -1,14 +1,14 @@
 extends GutTest
-## Compatibility run, old app side (v0.2 M11.13, v0.3 M18.15, v0.3.1 M19.39, 0.4.0 R.9;
-## docs/compatibility.md).
+## Compatibility run, old app side (v0.2 M11.13, v0.3 M18.15, v0.3.1 M19.39, 0.4.0 R.9
+## and M25.9; docs/compatibility.md).
 ##
 ## `python tools/build.py compat` copies this file into a checkout of the
-## last release (COMPAT_OLD, 0.3.0) and runs it there, against the NEW wsd
+## last release (COMPAT_OLD, 0.3.1) and runs it there, against the NEW wsd
 ## serving the NEW sample spaces (packed, as the hosted servers serve them),
 ## while new load bots (protocol 4, shared custom avatars, notice-board
 ## presses that make logic traffic) walk the plaza. So it may only use what
-## the 0.3.0 app has (SpaceRuntime, PresenceSync, RemoteAvatar,
-## AvatarCatalog, SpaceLogic, SpacePanes, PaneModel), as 0.3.0 has them.
+## the 0.3.1 app has (SpaceRuntime, PresenceSync, RemoteAvatar,
+## AvatarCatalog, SpaceLogic, SpacePanes, PaneModel), as 0.3.1 has them.
 ##
 ##   COMPAT_URL     the new wsd, e.g. http://127.0.0.1:41234
 ##   COMPAT_SPACES  the spaces it serves, comma-separated
@@ -21,9 +21,14 @@ const OTHER_AVATAR := &"bo"
 ## [5.25, 0, 8], range 3), and her carrot seeds' price (logic/crops.json).
 const MABEL_STALL := Vector3(3, 0, 8)
 const CARROT_SEED := 5
-## The block kinds a 0.3.0 app draws (core pane.cpp), so it can't hold a stepper.
-const OLD_KINDS := ["heading", "text", "image", "button", "choices", "table", "progress", "countdown",
-	"slides", "row", "column", "divider", "badge", "icon", "spacer", "each"]
+## Seeds bought with the shop's stepper.
+const SEEDS := 2
+## Where the coin hunt of the space made in the editor (tools/compat/made_space.py,
+## the coin_hunt piece's example) has its first coin.
+const FIRST_COIN := Vector3(6, 0, 6)
+## Spaces that ask for app 0.4.0: the Build Yard (canvases) and Picnic
+## Park (its build bench and neon sign pieces).
+const NEWER := ["yard", "picnic"]
 
 var _base := OS.get_environment("COMPAT_URL")
 var _runtime: SpaceRuntime
@@ -48,7 +53,7 @@ func after_each() -> void:
 
 func after_all() -> void:
 	var path := OS.get_environment("COMPAT_REPORT")
-	if path == "" or _results.size() < 3 or _results.values().has(false):
+	if path == "" or _results.size() < 5 or _results.values().has(false):
 		return
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_string(JSON.stringify(_results))
@@ -164,10 +169,10 @@ func test_room_with_new_visitors() -> void:
 	_results["room"] = not is_failing()
 
 
-## The farm's 0.3.1 game on a 0.3.0 app (M19.39): the room lets it in
-## (min_app 0.3.0), Mabel's shop document with its new stepper blocks still
-## parses (this app drops the blocks it doesn't know), and the Buy button's
-## {{input.carrot}} fills with "–", which the rules read as one seed.
+## The farm on a 0.3.1 app: the room lets it in (min_app 0.3.0, its rules
+## now on 0.4.0 procs, which only the server reads), Mabel's shop parses
+## with its steppers, and the Buy button's {{input.carrot}} fills with the
+## stepper's number, which the rules read as that many seeds.
 func test_farm_plays_with_new_panes() -> void:
 	if _base == "":
 		pending("run through `python tools/build.py compat`")
@@ -204,10 +209,11 @@ func test_farm_plays_with_new_panes() -> void:
 	shop.set_document(parsed.get("document", {}))
 	var buy := _block(shop.blocks(), "buy_carrot")
 	assert_false(buy.is_empty(), "the shop has a carrot Buy button")
-	assert_null(_find(shop.blocks(), func(b: Dictionary) -> bool: return not b.get("kind", "") in OLD_KINDS),
-		"the steppers are left out")
+	assert_not_null(_find(shop.blocks(), func(b: Dictionary) -> bool: return b.get("kind", "") == "stepper"),
+		"the steppers are drawn")
+	shop.set_input("carrot", SEEDS)
 	var value := shop.fill(String(buy.get("value", "")))
-	assert_eq(value, PaneModel.MISSING, "no stepper, no amount")
+	assert_eq(value, str(SEEDS), "the stepper's amount")
 
 	assert_true(logic.interact("mabel"), "talk to Mabel")
 	await _until(func() -> bool: return logic.personal_panes().has("mabel_chat"), 5.0)
@@ -218,36 +224,72 @@ func test_farm_plays_with_new_panes() -> void:
 	assert_eq(held.call(), 0, "the seed list shows, none held yet")
 	assert_true(logic.press_pane("mabel_chat", "buy_carrot", value), "Buy")
 	await _until(func() -> bool: return int(logic.my_vars().get("coins", 0)) != coins, 5.0)
-	await _until(func() -> bool: return held.call() == 1, 2.0)
-	assert_eq(held.call(), 1, "one seed bought")
+	await _until(func() -> bool: return held.call() == SEEDS, 2.0)
+	assert_eq(held.call(), SEEDS, "the seeds bought")
 	var spent := coins - int(logic.my_vars().get("coins", 0))
-	assert_eq(spent, CARROT_SEED, "for one seed's price")
+	assert_eq(spent, SEEDS * CARROT_SEED, "for their price")
 	p.leave()
-	_results["farm"] = "one seed for %d coins" % spent if not is_failing() else false
+	_results["farm"] = "%d seeds for %d coins" % [SEEDS, spent] if not is_failing() else false
 
 
-## The Build Yard (0.4.0 M21-B) asks for app 0.4.0: an older app sees the
-## yard but is turned away at the door with "Update to join" (app_too_old)
-## instead of standing among benches it cannot draw.
-func test_yard_asks_for_an_update() -> void:
+## The Build Yard (0.4.0 M21-B) and Picnic Park (M25.5) ask for app 0.4.0:
+## an older app sees them but is turned away at the door with "Update to
+## join" (app_too_old) instead of standing among benches it cannot draw.
+func test_newer_spaces_ask_for_an_update() -> void:
 	if _base == "":
 		pending("run through `python tools/build.py compat`")
 		return
-	var p := _presence("Di", "builtin:" + String(AvatarCatalog.DEFAULT))
+	for space_name: String in NEWER:
+		var p := _presence("Di" + space_name, "builtin:" + String(AvatarCatalog.DEFAULT))
+		var problems := []
+		p.problem.connect(func(kind: String, message: String) -> void: problems.append([kind, message]))
+		var r := await _open("%s/%s" % [_base, space_name])
+		assert_eq(r.kind, "loaded", "%s opens to look at" % space_name)
+		if r.kind != "loaded":
+			continue
+		assert_true(p.join(_runtime.current_manifest))
+		await _until(func() -> bool: return not problems.is_empty(), 10.0)
+		assert_eq(problems.size(), 1, "%s: one problem: %s" % [space_name, problems])
+		if problems.size() == 1:
+			assert_eq(problems[0][0], "app_too_old", "turned away for its version")
+			assert_string_contains(problems[0][1], "0.4.0")
+		p.leave()
+	_results["updates"] = not is_failing()
+
+
+## A space made in the editor with pieces older apps know (0.4.0 M25.9,
+## tools/compat/made_space.py): the room lets this app in (min_app 0.3.0
+## from its pieces) and its coin hunt counts a coin, though the rules came
+## from pieces this app has never heard of.
+func test_made_space_plays() -> void:
+	if _base == "":
+		pending("run through `python tools/build.py compat`")
+		return
+	var p := _presence("Eve", "builtin:" + String(AvatarCatalog.DEFAULT), FIRST_COIN)
 	var problems := []
 	p.problem.connect(func(kind: String, message: String) -> void: problems.append([kind, message]))
-	var r := await _open(_base + "/yard")
-	assert_eq(r.kind, "loaded", "the yard opens to look at")
+	var logic := SpaceLogic.new()
+	add_child_autofree(logic)
+	var lights := SpaceLights.new()
+	add_child_autofree(lights)
+	logic.attach(_runtime, p, lights)
+	var r := await _open(_base + "/made")
+	assert_eq(r.kind, "loaded", "the made space opens")
 	if r.kind != "loaded":
 		return
+	await _until(func() -> bool: return logic.def != null, 10.0)
+	assert_not_null(logic.def, "its logic.json loads")
+	if logic.def == null:
+		return
 	assert_true(p.join(_runtime.current_manifest))
-	await _until(func() -> bool: return not problems.is_empty(), 10.0)
-	assert_eq(problems.size(), 1, "one problem: %s" % [problems])
-	if problems.size() == 1:
-		assert_eq(problems[0][0], "app_too_old", "turned away for its version")
-		assert_string_contains(problems[0][1], "0.4.0")
+	await _until(func() -> bool: return logic.my_vars().has("hunt_score") or not problems.is_empty(), 10.0)
+	assert_eq(problems, [], "let in: its pieces ask for 0.3.0")
+	assert_eq(int(logic.my_vars().get("hunt_score", -1)), 0, "no coins yet")
+	assert_true(logic.interact("hunt#0"), "pick up the first coin")
+	await _until(func() -> bool: return int(logic.my_vars().get("hunt_score", 0)) == 1, 5.0)
+	assert_eq(int(logic.my_vars().get("hunt_score", 0)), 1, "a coin counted")
 	p.leave()
-	_results["yard"] = not is_failing()
+	_results["made"] = not is_failing()
 
 
 # --- helpers ----------------------------------------------------------------

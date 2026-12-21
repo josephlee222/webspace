@@ -1,0 +1,9 @@
+# built by: python tools/build.py space <this folder> (wsd build), with the
+# pieces expanded into logic, panes, sets and sounds
+scene.glb
+views.json
+logic.json
+/logic/*.json
+/panes/
+/sets/
+/sounds/

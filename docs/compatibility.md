@@ -8,13 +8,17 @@ Apps update on each phone when its owner gets round to it, and servers when thei
 
 ## What works where
 
-| | wsd 0.2.x | wsd 0.3.0 | wsd 0.3.1 |
+| | wsd 0.3.0 | wsd 0.3.1 | wsd 0.4.0 |
 | --- | --- | --- | --- |
-| **0.2 app** | Everything in 0.2 | Rooms, chat, shared avatars and v0.2 logic (buttons, notice boards, the quiz) work. NPCs, prop sets, HUD stats and pane `each` blocks are not drawn, and styled portals look plain but still take you through. A space with `min_app` above the app's version opens to look around, but its room turns the app away (below). | As on wsd 0.3.0 |
-| **0.3.0 app** | Spaces open, with their new looks (styled portals, sets at their starting models). Rooms, chat and presence work, and shared avatars where `[avatars]` is on. A space whose logic uses anything new in 0.3 has its logic off there (below), so the app says "Interactive parts are off on this server". | Everything | Everything but the 0.3.1 pane additions: steppers are left out (Buy buys one), pinned rows scroll with the rest (below). The new voxel built-in avatars look like the old smooth ones to it, as the ids are the same. |
-| **0.3.1 app** | As the 0.3.0 app | Everything, except spaces whose rules use `number(x, fallback)` (the 0.3.1 farm), which that server runs with their logic off | Everything |
+| **0.3.0 app** | Everything | Everything but the 0.3.1 pane additions: steppers are left out (Buy buys one), pinned rows scroll with the rest (below) | As on wsd 0.3.1, and the 0.4.0 rows below for 0.3.1 apps |
+| **0.3.1 app** | Everything, except spaces whose rules use `number(x, fallback)` (the 0.3.1 farm), which that server runs with their logic off | Everything | The plaza, gallery, quiz, farm and editor-made spaces whose pieces ask for 0.3.0 or less. Seats, neon spill and the editor's look are not drawn. The Build Yard and Picnic Park open to look at, but their rooms turn the app away (`min_app` 0.4.0, "Update to join"). Neon City says "Needs a newer app" (`minClient` 0.4.0, below) |
+| **0.4.0 app** | As on wsd 0.3.1 | The plaza and the quiz with their logic. Spaces whose rules use 0.4.0 features (procs, canvases, pieces' `include`: the farm, the yard, Picnic Park, editor-made spaces) run with their logic off, and the app says "Interactive parts are off on this server". No creator publishing | Everything |
 
-0.1 apps and servers: what [0.2.0](releases/0.2.0.md) said still holds (rooms and chat work both ways, without logic or avatar sharing). CI checks only the last release (below), so 0.2 is no longer checked from 0.3.1 on.
+0.1 and 0.2 apps and servers: what [0.2.0](releases/0.2.0.md) and [0.3.0](releases/0.3.0.md) said still holds. CI checks only the last release (below), so 0.3.0 is no longer checked from 0.4.0 on.
+
+## Neon City and older apps
+
+Neon City's districts stream in rings that cover each other (0.4.0): near tiles, coarser mid tiles in their place farther out, and far tiles always. An app before 0.4.0 knows chunks but not rings, so it would load every ring near it at once, on top of each other, and nothing farther away. The city's manifest says `"minClient": "0.4.0"`, so older apps say "Needs a newer app" instead of opening a broken city. A space with districts should do the same.
 
 ## Game spaces and older apps
 
@@ -52,17 +56,19 @@ The `logic/` folder stays private on every wsd from 0.2 on. Saved data (`[store]
 ## The compatibility run
 
 ```
-python tools/build.py compat [--old 0.3.0] [--only old-app|old-server]
+python tools/build.py compat [--old 0.3.1] [--only old-app|old-server]
 ```
 
 It packs the current samples, as the hosted servers serve them, and checks both directions:
 
-- **old-app**: builds the 0.3.0 app from its tag in `build/compat/v0.3.0/` and runs [`tools/compat/test_compat_old_app.gd`](../tools/compat/test_compat_old_app.gd) there, against the new wsd. Three new load bots with shared avatars stay in the plaza meanwhile, pressing the notice board. The old app opens every sample, follows the gallery and quiz portals, walks through the plaza's styled gallery gate, joins the plaza room, sees the bots and their shared avatars, and two old apps see each other's picks. They chat and stay joined while the bots press and Pip walks about. Then it joins the farm (its `min_app` is 0.3.0), parses Mabel's shop with its own pane reader (the steppers are dropped), fills the Buy button's `{{input.carrot}}` as it would on screen ("–"), presses it and gets one seed for one seed's price. The report records what it paid. Last it walks up to the Build Yard, whose `min_app` is 0.4.0: the yard opens to look at, and its room turns the app away (`app_too_old`, "Update to join").
-- **old-server**: builds wsd 0.3.0 from its tag and runs [`client/tests/test_compat_old_server.gd`](../client/tests/test_compat_old_server.gd) against it. The new app opens every sample and joins the plaza room on protocol 4. The avatar upload is skipped (`unsupported`, no `[avatars]`) and chat works. The plaza's logic runs there: its state arrives, the notice board takes a press and Pip can be talked to. The quiz's logic runs too. The farm's logic is off on that server (`number(x, fallback)` is new), and the app says "Interactive parts are off on this server" instead of sending presses. So is the Build Yard's (canvases are new in 0.4.0): its benches stay empty there.
+It also writes a space as the editor makes it, with only pieces older apps know (a button and door, a sign board and a coin hunt: [`tools/compat/made_space.py`](../tools/compat/made_space.py)), builds it with wsd and serves it as `/made`.
+
+- **old-app**: builds the 0.3.1 app from its tag in `build/compat/v0.3.1/` and runs [`tools/compat/test_compat_old_app.gd`](../tools/compat/test_compat_old_app.gd) there, against the new wsd. Three new load bots with shared avatars stay in the plaza meanwhile, pressing the notice board. The old app opens every sample, follows the gallery and quiz portals, walks through the plaza's styled gallery gate, joins the plaza room, sees the bots and their shared avatars, and two old apps see each other's picks. They chat, get a line the admin page sends to everyone, and stay joined while the bots press and Pip walks about. It joins the farm (its `min_app` is 0.3.0; its rules are on 0.4.0 procs, which only the server reads), sets the carrot stepper in Mabel's shop to 2 and buys two seeds for their price. It joins `/made` and its coin hunt counts a coin. Last it walks up to the Build Yard and Picnic Park, whose `min_app` is 0.4.0: each opens to look at, and its room turns the app away (`app_too_old`, "Update to join").
+- **old-server**: builds wsd 0.3.1 from its tag and runs [`client/tests/test_compat_old_server.gd`](../client/tests/test_compat_old_server.gd) against it. The new app opens every sample and joins the plaza room on protocol 4. The avatar upload is skipped (`unsupported`, no `[avatars]`) and chat works. The plaza's logic runs there: its state arrives, the notice board takes a press and Pip can be talked to. The quiz's logic runs too. The farm's logic is off on that server (procs are new in 0.4.0), and the app says "Interactive parts are off on this server" instead of sending presses. So is the logic of the Build Yard, Picnic Park and `/made` (canvases and pieces are new).
 
 CI runs it in the `client` workflow's "Compatibility with the last release" job. It runs when the protocol, server, runtime, avatars or samples change, and every night. The server and bot logs are uploaded as `compat-logs`. The first build of the old app takes several minutes; after that its own compiler cache (`compat`) makes it quick.
 
-`COMPAT_OLD` in `tools/build.py` names the old release: the last one published (0.3.0 while 0.3.1 is built). Move it on after each release, and rewrite the two tests for what that release can do.
+`COMPAT_OLD` in `tools/build.py` names the old release: the last one published (0.3.1 while 0.4.0 is built). Move it on after each release, and rewrite the two tests for what that release can do.
 
 ## See also
 

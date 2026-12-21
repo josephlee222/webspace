@@ -322,11 +322,13 @@ class NeonCity(SpaceScene):
         mx, _ = dist.origin("A3")
         sx, sz = dist.origin("C2")
         gx, gz = dist.origin("A1")
+        # The first view is the thumbnail (build.py shots --thumbnails): neon
+        # shop signs down the Market's avenue read best at 320 x 180.
+        self.view("market_avenue", (-150, 1.7, 0), (-260, 10, 0), fov=65)
         self.view("arrival", (0, 1.7, 26), (0, 30, 0), fov=70)
         self.view("spire_up", (16, 1.7, 22), (0, 220, 0), fov=70)
         self.view("ring_avenue", (36, 1.7, 40), (36, 8, -80), fov=65)
         self.view("market_alley", (mx + 22.5, 1.7, 8), (mx + 22.5, 6, 60), fov=65)
-        self.view("market_avenue", (-150, 1.7, 0), (-260, 10, 0), fov=65)
         self.view("stacks_street", (sx + 48, 1.7, sz + 88), (sx + 48, 14, sz + 10), fov=65)
         self.view("stacks_walkway", (sx + 40, 9.7, sz + 15.5), (sx + 70, 14, sz + 15.5), fov=65)
         self.view("gardens_roof", (gx + 12, 12.7, gz + 12), (gx + 40, 14, gz + 40), fov=65)
@@ -422,6 +424,10 @@ def manifest() -> dict:
         "title": "Neon City",
         "description": "A voxel megacity at night: neon streets, the Spire, rain and flying traffic, streamed as you walk",
         "spawn": "arrival",
+        # Districts stream in rings that cover each other (0.4.0 M24-A):
+        # older apps would load every ring at once, on top of each other, so
+        # they get "Needs a newer app" instead of a broken city.
+        "minClient": "0.4.0",
         "environment": {
             "gravity": -9.81,
             "edges": "crisp",

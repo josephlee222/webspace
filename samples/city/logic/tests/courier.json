@@ -1,0 +1,220 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "Mei sells noodles with a stepper and sends Ada on a run to the Stacks drop"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -140.4,
+    0.25,
+    -40.5
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "expect": {
+    "player.chef_greeted": true
+   },
+   "who": "ada"
+  },
+  {
+   "interact": "chef",
+   "who": "ada"
+  },
+  {
+   "press": "chef_chat",
+   "button": "buy",
+   "value": "2",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.credits": 6,
+    "player.noodles": 2
+   },
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "press": "chef_chat",
+   "button": "buy",
+   "value": "5",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.credits": 6,
+    "player.noodles": 2
+   },
+   "who": "ada"
+  },
+  {
+   "press": "chef_chat",
+   "button": "deliver",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.courier": true,
+    "player.courier_to": "Stacks drop",
+    "timer.running('courier', player.key)": true
+   },
+   "who": "ada"
+  },
+  {
+   "wait": 30.5
+  },
+  {
+   "move": "ada",
+   "to": [
+    48.0,
+    0.0,
+    -117.0
+   ]
+  },
+  {
+   "expect": {
+    "player.courier": false,
+    "player.courier_best": 59,
+    "player.credits": 23,
+    "timer.running('courier', player.key)": false
+   },
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "deliveries": 1
+   }
+  },
+  {
+   "note": "A second run, slower: the best stays"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -140.4,
+    0.25,
+    -40.5
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "chef",
+   "who": "ada"
+  },
+  {
+   "press": "chef_chat",
+   "button": "deliver",
+   "who": "ada"
+  },
+  {
+   "wait": 50.5
+  },
+  {
+   "move": "ada",
+   "to": [
+    48.0,
+    0.0,
+    -117.0
+   ]
+  },
+  {
+   "expect": {
+    "player.courier_best": 59
+   },
+   "who": "ada"
+  },
+  {
+   "note": "Bo takes too long: warned at 30 s, then the noodles go cold"
+  },
+  {
+   "join": "bo"
+  },
+  {
+   "move": "bo",
+   "to": [
+    -140.4,
+    0.25,
+    -40.5
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "chef",
+   "who": "bo"
+  },
+  {
+   "press": "chef_chat",
+   "button": "deliver",
+   "who": "bo"
+  },
+  {
+   "wait": 60.1
+  },
+  {
+   "expect": {
+    "player.courier": true
+   },
+   "who": "bo"
+  },
+  {
+   "wait": 30
+  },
+  {
+   "expect": {
+    "player.courier": false,
+    "player.courier_to": "",
+    "player.courier_best": 0
+   },
+   "who": "bo"
+  },
+  {
+   "move": "bo",
+   "to": [
+    -140.0,
+    0.25,
+    -45.5
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "arcade",
+   "who": "bo"
+  },
+  {
+   "expect": {
+    "len(saved_ranking('courier_best', 5))": 1
+   },
+   "who": "bo"
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "expect": {
+    "player.courier_best": 59,
+    "player.noodles": 2,
+    "player.courier": false
+   },
+   "who": "ada"
+  }
+ ]
+}

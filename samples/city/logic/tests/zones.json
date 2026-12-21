@@ -1,0 +1,267 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "Each district says hello, with credits the first time"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    0.0,
+    0.0,
+    3.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "expect": {
+    "player.district": "spire"
+   },
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -192.0,
+    0.0,
+    3.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "expect": {
+    "player.district": "market"
+   },
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    96.0,
+    0.0,
+    -237.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "expect": {
+    "player.district": "stacks"
+   },
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -192.0,
+    0.0,
+    -237.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "expect": {
+    "player.district": "gardens"
+   },
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    192.0,
+    0.0,
+    3.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "expect": {
+    "player.district": "corporate"
+   },
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -96.0,
+    0.0,
+    195.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "expect": {
+    "player.district": "canal"
+   },
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    192.0,
+    0.0,
+    195.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "expect": {
+    "player.district": "docks"
+   },
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.credits": 24,
+    "len(keys(player.visited))": 7
+   },
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    0.0,
+    0.25,
+    22.0
+   ]
+  },
+  {
+   "expect": {
+    "player.credits": 24,
+    "player.district": "spire"
+   },
+   "who": "ada"
+  },
+  {
+   "note": "The club plays its beat while you are on its floor"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -25.0,
+    0.25,
+    266.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "expect": {
+    "player.in_club": true,
+    "timer.running('club_beat', player.key)": true
+   },
+   "who": "ada"
+  },
+  {
+   "wait": 8.1
+  },
+  {
+   "expect": {
+    "timer.running('club_beat', player.key)": true
+   },
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    -25.0,
+    0.25,
+    250.0
+   ]
+  },
+  {
+   "expect": {
+    "player.in_club": false,
+    "timer.running('club_beat', player.key)": false
+   },
+   "who": "ada"
+  },
+  {
+   "note": "The Sky Deck counts who is up there"
+  },
+  {
+   "move": "ada",
+   "to": [
+    0.0,
+    180.0,
+    12.5
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "expect": {
+    "on_deck": 1,
+    "deck_record": 1
+   }
+  },
+  {
+   "expect": {
+    "player.credits": 27
+   },
+   "who": "ada"
+  },
+  {
+   "join": "bo"
+  },
+  {
+   "move": "bo",
+   "to": [
+    0.0,
+    180.0,
+    12.5
+   ]
+  },
+  {
+   "expect": {
+    "on_deck": 2,
+    "deck_record": 2
+   }
+  },
+  {
+   "leave": "bo"
+  },
+  {
+   "expect": {
+    "on_deck": 1
+   }
+  },
+  {
+   "press": "deck",
+   "button": "down",
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    0.0,
+    0.25,
+    14.5
+   ]
+  },
+  {
+   "expect": {
+    "on_deck": 0,
+    "deck_record": 2
+   }
+  }
+ ]
+}

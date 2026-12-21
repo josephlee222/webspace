@@ -358,6 +358,12 @@ class SceneTest(unittest.TestCase):
         self.assertNotIn("Visual", names)
         self.assertFalse([n["name"] for n in doc["nodes"] if n.get("children") == []])
 
+    def test_a_spawn_needs_a_name_no_other_node_has(self):
+        s = self._scene()
+        s.spawn("near", "Near", (0, 0.25, 0))  # the same name as the voxel mesh
+        with self.assertRaisesRegex(ValueError, "'near' is used 2 times"):
+            s.to_glb("test")
+
     def test_same_bytes_every_time_and_everywhere(self):
         a, b = self._scene().to_glb("test"), self._scene().to_glb("test")
         self.assertEqual(a, b)

@@ -1,0 +1,132 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "Every 15 minutes a surge cuts the plaza's power until someone throws the switch"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    243.5,
+    0.25,
+    253.5
+   ]
+  },
+  {
+   "interact": "power_switch",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "blackout": false
+   }
+  },
+  {
+   "expect": {
+    "player.credits": 12
+   },
+   "who": "ada"
+  },
+  {
+   "wait": 900.05
+  },
+  {
+   "expect": {
+    "blackout": true,
+    "timer.running('restore')": true
+   }
+  },
+  {
+   "wait": 2.5999999999999996
+  },
+  {
+   "expect": {
+    "flick": 6,
+    "timer.running('flicker')": false
+   }
+  },
+  {
+   "note": "The train holds at its next stop while the power is out"
+  },
+  {
+   "wait": 30
+  },
+  {
+   "expect": {
+    "train_held": true,
+    "train_note": "Stopped: the power is out",
+    "timer.running('train')": false
+   }
+  },
+  {
+   "press": "metro",
+   "button": "ride",
+   "value": "market",
+   "who": "ada"
+  },
+  {
+   "interact": "power_switch",
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "blackout": false,
+    "train_held": false,
+    "timer.running('train')": true,
+    "timer.running('surge')": true
+   }
+  },
+  {
+   "expect": {
+    "player.credits": 22
+   },
+   "who": "ada"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "expect": {
+    "timer.running('train')": true
+   }
+  },
+  {
+   "note": "With nobody at the switch the power comes back by itself"
+  },
+  {
+   "move": "ada",
+   "to": [
+    3.75,
+    0.25,
+    11.12
+   ]
+  },
+  {
+   "wait": 900.05
+  },
+  {
+   "expect": {
+    "blackout": true
+   }
+  },
+  {
+   "interact": "lift_call",
+   "who": "ada"
+  },
+  {
+   "wait": 180
+  },
+  {
+   "expect": {
+    "blackout": false
+   }
+  },
+  {
+   "interact": "lift_call",
+   "who": "ada"
+  }
+ ]
+}

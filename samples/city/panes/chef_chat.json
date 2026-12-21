@@ -1,0 +1,52 @@
+{
+  "format": "webspace-pane/1",
+  "blocks": [
+    {
+      "text": "Noodles! Fresh and hot. A bowl is 3 credits, you have **{{me.credits}}**."
+    },
+    {
+      "row": [
+        {
+          "icon": "soup",
+          "size": 24
+        },
+        {
+          "stepper": "bowls",
+          "min": 1,
+          "max": 5,
+          "default": 1
+        },
+        {
+          "button": "Buy {{input.bowls}}",
+          "name": "buy",
+          "value": "{{input.bowls}}"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "text": "Or run a delivery for me: the Stacks drop point in 90 seconds. Fast runners make the arcade board.",
+      "if": "!me.courier"
+    },
+    {
+      "button": "Take a delivery",
+      "name": "deliver",
+      "if": "!me.courier"
+    },
+    {
+      "text": "Your noodles are waiting: run to the **Stacks drop**!",
+      "if": "me.courier"
+    },
+    {
+      "row": [
+        {
+          "button": "Bye",
+          "name": "bye",
+          "style": "plain"
+        }
+      ],
+      "pin": "bottom"
+    }
+  ]
+}

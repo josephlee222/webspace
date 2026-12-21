@@ -1,0 +1,708 @@
+{
+  "format": "webspace-logic/1",
+  "things": {
+    "train_x": {
+      "nodes": [
+        "train_x"
+      ],
+      "visible": false
+    },
+    "train_z": {
+      "nodes": [
+        "train_z"
+      ]
+    },
+    "plaza_glow": {
+      "nodes": [
+        "holo_0",
+        "holo_1",
+        "holo_2",
+        "holo_3"
+      ]
+    },
+    "switch_lever": {
+      "nodes": [
+        "switch_lever"
+      ]
+    }
+  },
+  "lights": {
+    "plaza_lamps": {
+      "nodes": [
+        "plaza_lamp_0",
+        "plaza_lamp_1",
+        "plaza_lamp_2",
+        "plaza_lamp_3",
+        "plaza_lamp_4",
+        "plaza_lamp_5",
+        "plaza_lamp_6",
+        "plaza_lamp_7"
+      ]
+    }
+  },
+  "zones": {
+    "platform_market": {
+      "box": [
+        [
+          -94.5,
+          13.5,
+          -16.0
+        ],
+        [
+          -90.5,
+          17.0,
+          16.0
+        ]
+      ]
+    },
+    "platform_stacks": {
+      "box": [
+        [
+          4.0,
+          13.5,
+          -94.5
+        ],
+        [
+          36.0,
+          17.0,
+          -90.5
+        ]
+      ]
+    },
+    "platform_corporate": {
+      "box": [
+        [
+          90.5,
+          13.5,
+          4.0
+        ],
+        [
+          94.5,
+          17.0,
+          36.0
+        ]
+      ]
+    },
+    "platform_canal": {
+      "box": [
+        [
+          -36.0,
+          13.5,
+          90.5
+        ],
+        [
+          -4.0,
+          17.0,
+          94.5
+        ]
+      ]
+    },
+    "district_spire": {
+      "box": [
+        [
+          -96.0,
+          -5.0,
+          -96.0
+        ],
+        [
+          96.0,
+          250.0,
+          96.0
+        ]
+      ]
+    },
+    "district_market": {
+      "box": [
+        [
+          -288.0,
+          -5.0,
+          -96.0
+        ],
+        [
+          -96.0,
+          250.0,
+          96.0
+        ]
+      ]
+    },
+    "district_stacks_1": {
+      "box": [
+        [
+          -96.0,
+          -5.0,
+          -288.0
+        ],
+        [
+          288.0,
+          250.0,
+          -192.0
+        ]
+      ]
+    },
+    "district_stacks_2": {
+      "box": [
+        [
+          -288.0,
+          -5.0,
+          -192.0
+        ],
+        [
+          288.0,
+          250.0,
+          -96.0
+        ]
+      ]
+    },
+    "district_gardens": {
+      "box": [
+        [
+          -288.0,
+          -5.0,
+          -288.0
+        ],
+        [
+          -96.0,
+          250.0,
+          -192.0
+        ]
+      ]
+    },
+    "district_corporate": {
+      "box": [
+        [
+          96.0,
+          -5.0,
+          -96.0
+        ],
+        [
+          288.0,
+          250.0,
+          96.0
+        ]
+      ]
+    },
+    "district_canal": {
+      "box": [
+        [
+          -288.0,
+          -5.0,
+          96.0
+        ],
+        [
+          96.0,
+          250.0,
+          288.0
+        ]
+      ]
+    },
+    "district_docks": {
+      "box": [
+        [
+          96.0,
+          -5.0,
+          96.0
+        ],
+        [
+          288.0,
+          250.0,
+          288.0
+        ]
+      ]
+    },
+    "club": {
+      "box": [
+        [
+          -42.0,
+          -1.0,
+          253.0
+        ],
+        [
+          -8.0,
+          8.0,
+          280.0
+        ]
+      ]
+    },
+    "sky_deck": {
+      "box": [
+        [
+          -14.0,
+          179.0,
+          -14.0
+        ],
+        [
+          14.0,
+          184.0,
+          14.0
+        ]
+      ]
+    },
+    "courier_drop": {
+      "box": [
+        [
+          46.5,
+          -1.0,
+          -118.5
+        ],
+        [
+          49.5,
+          3.0,
+          -115.5
+        ]
+      ]
+    }
+  },
+  "interactables": {
+    "pass_kiosk": {
+      "at": [
+        -5.0,
+        1.2,
+        20.0
+      ],
+      "range": 2.5,
+      "prompt": "City Pass",
+      "nodes": [
+        "pass_kiosk"
+      ]
+    },
+    "lift_call": {
+      "at": [
+        3.75,
+        1.2,
+        10.125
+      ],
+      "range": 2.0,
+      "prompt": "Call the lift",
+      "nodes": [
+        "lift_panel"
+      ]
+    },
+    "power_switch": {
+      "at": [
+        243.5,
+        1.5,
+        254.2
+      ],
+      "range": 2.5,
+      "prompt": "Throw the switch",
+      "nodes": [
+        "power_switch",
+        "switch_lever"
+      ]
+    },
+    "vending": {
+      "at": [
+        -171.75,
+        1.0,
+        -66.0
+      ],
+      "range": 2.0,
+      "prompt": "Buy a drink"
+    },
+    "arcade": {
+      "at": [
+        -140.0,
+        1.0,
+        -46.5
+      ],
+      "range": 2.5,
+      "prompt": "High scores"
+    }
+  },
+  "panes": {
+    "metro": {
+      "document": "panes/metro.json",
+      "visible": true
+    },
+    "deck": {
+      "document": "panes/deck.json",
+      "visible": true
+    },
+    "arcade": {
+      "document": "panes/arcade.json",
+      "visible": true
+    },
+    "news": {
+      "document": "panes/news.json",
+      "visible": true
+    },
+    "chef_chat": {
+      "document": "panes/chef_chat.json",
+      "style": "dialogue",
+      "npc": "chef"
+    },
+    "guide_chat": {
+      "document": "panes/guide_chat.json",
+      "style": "dialogue",
+      "npc": "guide"
+    },
+    "pass": {
+      "document": "panes/pass.json"
+    }
+  },
+  "sounds": {
+    "chime": {
+      "file": "sounds/chime.wav",
+      "volume": 0.7
+    },
+    "bell": {
+      "file": "sounds/bell.wav",
+      "volume": 0.7
+    },
+    "clunk": {
+      "file": "sounds/clunk.wav",
+      "volume": 0.8
+    },
+    "zap": {
+      "file": "sounds/zap.wav",
+      "volume": 0.8
+    },
+    "power": {
+      "file": "sounds/power.wav",
+      "volume": 0.7
+    },
+    "sparkle": {
+      "file": "sounds/sparkle.wav",
+      "volume": 0.7
+    },
+    "fanfare": {
+      "file": "sounds/fanfare.wav",
+      "volume": 0.7
+    },
+    "beat": {
+      "file": "sounds/beat.wav",
+      "volume": 0.6
+    }
+  },
+  "portals": {
+    "sky_lift": {}
+  },
+  "npcs": {
+    "guide": {
+      "name": "Vex",
+      "avatar": "builtin:cy",
+      "at": [
+        4.0,
+        0.25,
+        20.0
+      ],
+      "yaw": 180.0,
+      "speed": 4.0,
+      "range": 3.0,
+      "notice": 5.0,
+      "prompt": "Talk",
+      "look_at_players": true
+    },
+    "chef": {
+      "name": "Mei",
+      "avatar": "builtin:dee",
+      "at": [
+        -139.4,
+        0.25,
+        -39.5
+      ],
+      "yaw": 90.0,
+      "range": 3.0,
+      "notice": 4.0,
+      "prompt": "Noodles",
+      "look_at_players": true
+    },
+    "robot": {
+      "name": "Patrol bot",
+      "model": "npcs/robot.glb",
+      "at": [
+        36.0,
+        0.0,
+        36.0
+      ],
+      "speed": 1.6,
+      "notice": 3.0
+    },
+    "musician": {
+      "name": "Jin",
+      "avatar": "builtin:bo",
+      "at": [
+        -172.0,
+        0.25,
+        134.0
+      ],
+      "range": 3.0,
+      "prompt": "Tip 1 credit",
+      "look_at_players": true
+    },
+    "cat_ginger": {
+      "model": "npcs/cat_ginger.glb",
+      "at": [
+        -134.5,
+        0.25,
+        -45.0
+      ],
+      "speed": 0.8,
+      "range": 1.8,
+      "prompt": "Pet"
+    },
+    "cat_black": {
+      "model": "npcs/cat_black.glb",
+      "at": [
+        -60.0,
+        0.25,
+        250.0
+      ],
+      "speed": 0.8,
+      "range": 1.8,
+      "prompt": "Pet"
+    },
+    "cat_grey": {
+      "model": "npcs/cat_grey.glb",
+      "at": [
+        48.0,
+        0.0,
+        -150.0
+      ],
+      "speed": 0.8,
+      "range": 1.8,
+      "prompt": "Pet"
+    },
+    "kai": {
+      "name": "Kai",
+      "avatar": "builtin:bo",
+      "at": [
+        36.0,
+        0.0,
+        -20.0
+      ],
+      "speed": 1.2
+    },
+    "noor": {
+      "name": "Noor",
+      "avatar": "builtin:ada",
+      "at": [
+        -149.0,
+        0.0,
+        20.0
+      ],
+      "speed": 1.2
+    },
+    "rin": {
+      "name": "Rin",
+      "avatar": "builtin:cy",
+      "at": [
+        144.0,
+        0.0,
+        -20.0
+      ],
+      "speed": 1.2
+    },
+    "sol": {
+      "name": "Sol",
+      "avatar": "builtin:dee",
+      "at": [
+        -120.0,
+        0.25,
+        154.0
+      ],
+      "speed": 1.2
+    },
+    "tam": {
+      "name": "Tam",
+      "avatar": "builtin:bo",
+      "at": [
+        0.0,
+        0.0,
+        -150.0
+      ],
+      "speed": 1.2
+    },
+    "uma": {
+      "name": "Uma",
+      "avatar": "builtin:ada",
+      "at": [
+        192.0,
+        0.0,
+        120.0
+      ],
+      "speed": 1.2
+    }
+  },
+  "sets": {
+    "shards": {
+      "positions": [
+        [
+          11.0,
+          180.0,
+          -11.0
+        ],
+        [
+          -12.5,
+          0.25,
+          -5.0
+        ],
+        [
+          -92.5,
+          14.0,
+          10.0
+        ],
+        [
+          -143.5,
+          0.25,
+          -38.5
+        ],
+        [
+          -265.5,
+          0.0,
+          -46.0
+        ],
+        [
+          -225.5,
+          0.0,
+          48.0
+        ],
+        [
+          -170.0,
+          0.0,
+          30.0
+        ],
+        [
+          -48.0,
+          8.0,
+          -176.5
+        ],
+        [
+          48.0,
+          0.0,
+          -250.0
+        ],
+        [
+          144.0,
+          0.0,
+          -150.0
+        ],
+        [
+          285.0,
+          0.0,
+          -250.0
+        ],
+        [
+          -240.0,
+          0.0,
+          -144.0
+        ],
+        [
+          -264.25,
+          11.0,
+          -273.0
+        ],
+        [
+          -144.0,
+          0.0,
+          -240.0
+        ],
+        [
+          144.0,
+          0.0,
+          48.0
+        ],
+        [
+          240.0,
+          0.0,
+          -30.0
+        ],
+        [
+          240.0,
+          0.0,
+          70.0
+        ],
+        [
+          -170.0,
+          0.25,
+          134.5
+        ],
+        [
+          -30.0,
+          0.25,
+          266.0
+        ],
+        [
+          48.0,
+          0.0,
+          144.0
+        ],
+        [
+          -262.0,
+          0.25,
+          249.5
+        ],
+        [
+          189.0,
+          0.0,
+          175.0
+        ],
+        [
+          230.0,
+          0.25,
+          255.0
+        ],
+        [
+          285.0,
+          0.0,
+          144.0
+        ]
+      ],
+      "models": {
+        "shard": "sets/shards/shard.glb",
+        "spent": "sets/shards/spent.glb"
+      },
+      "initial": "shard",
+      "labels": [
+        "Sky Deck",
+        "Spire Plaza",
+        "Market station",
+        "Neon Market",
+        "Neon Market",
+        "Neon Market",
+        "Neon Market",
+        "Arcology Stacks",
+        "Arcology Stacks",
+        "Arcology Stacks",
+        "Arcology Stacks",
+        "Arcology Stacks",
+        "Rooftop Gardens",
+        "Rooftop Gardens",
+        "Corporate Row",
+        "Corporate Row",
+        "Corporate Row",
+        "Canal Quarter",
+        "Canal Quarter",
+        "Canal Quarter",
+        "Canal Quarter",
+        "The Docks",
+        "The Docks",
+        "The Docks"
+      ],
+      "prompts": {
+        "shard": "Take"
+      },
+      "range": 2.5
+    }
+  },
+  "hud": [
+    {
+      "icon": "coins",
+      "label": "credits",
+      "value": "me.credits"
+    },
+    {
+      "icon": "gem",
+      "label": "of 24 shards",
+      "value": "me.shards_found"
+    },
+    {
+      "icon": "route",
+      "label": "deliver to",
+      "value": "me.courier_to",
+      "if": "me.courier"
+    }
+  ],
+  "min_app": "0.3.0",
+  "nav": "logic/nav.json"
+}

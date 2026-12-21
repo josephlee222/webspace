@@ -19,7 +19,11 @@ func after_all() -> void:
 
 
 func test_spawn_points_imported() -> void:
-	assert_eq(_info.spawn_points.keys(), ["lobby", "fountain", "gallery_door", "farm_gate", "yard_gate"], "plaza spawns, in scene order")
+	assert_eq(
+		_info.spawn_points.keys(),
+		["lobby", "fountain", "gallery_door", "farm_gate", "yard_gate", "city_ring"],
+		"plaza spawns, in scene order"
+	)
 	var lobby: Node3D = _info.spawn_points["lobby"]
 	assert_eq(lobby.get_meta(OmiSpawnPointExtension.META)["title"], "Lobby")
 

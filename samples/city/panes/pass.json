@@ -1,0 +1,74 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    2.0,
+    2.0
+  ],
+  "title": "City Pass",
+  "gap": "sm",
+  "blocks": [
+    {
+      "row": [
+        {
+          "icon": "ticket",
+          "size": 28
+        },
+        {
+          "heading": "City Pass"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "row": [
+        {
+          "badge": "{{me.credits}} credits"
+        },
+        {
+          "badge": "{{me.shards_found}} of 24 shards",
+          "style": "plain"
+        },
+        {
+          "badge": "{{data.districts}} of 7 districts",
+          "style": "plain"
+        }
+      ],
+      "gap": "sm"
+    },
+    {
+      "text": "Best delivery: **{{me.courier_best}}** s to spare. Bowls of noodles: {{data.noodles}}."
+    },
+    {
+      "divider": "Shards found"
+    },
+    {
+      "text": "None yet: they glow cyan all over the city. Press one to take it.",
+      "if": "!data.found"
+    },
+    {
+      "each": "data.found",
+      "blocks": [
+        {
+          "text": "{{item}}"
+        }
+      ]
+    },
+    {
+      "row": [
+        {
+          "button": "Back to the plaza",
+          "name": "home",
+          "style": "plain"
+        },
+        {
+          "button": "Close",
+          "name": "close",
+          "style": "plain"
+        }
+      ],
+      "gap": "sm",
+      "pin": "bottom"
+    }
+  ]
+}

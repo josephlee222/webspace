@@ -1,0 +1,90 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "The train dwells at Market, runs to the north-west corner, turns and stops at Stacks"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "expect": {
+    "train_step": 0,
+    "train_at": "market",
+    "train_note": "At Market, next stop Stacks"
+   }
+  },
+  {
+   "move": "ada",
+   "to": [
+    25.0,
+    14.0,
+    -92.5
+   ]
+  },
+  {
+   "expect": {
+    "player.platform": "stacks"
+   },
+   "who": "ada"
+  },
+  {
+   "wait": 10.05
+  },
+  {
+   "expect": {
+    "train_step": 1,
+    "train_at": ""
+   }
+  },
+  {
+   "wait": 13.25
+  },
+  {
+   "expect": {
+    "train_step": 3,
+    "train_at": "stacks"
+   }
+  },
+  {
+   "note": "A lap is 88 s: the train is back at Stacks"
+  },
+  {
+   "wait": 88.0
+  },
+  {
+   "expect": {
+    "train_step": 3,
+    "train_at": "stacks"
+   }
+  },
+  {
+   "note": "The metro pane rides to another station"
+  },
+  {
+   "press": "metro",
+   "button": "ride",
+   "value": "canal",
+   "who": "ada"
+  },
+  {
+   "press": "metro",
+   "button": "pass",
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    0.0,
+    0.25,
+    22.0
+   ]
+  },
+  {
+   "expect": {
+    "player.platform": ""
+   },
+   "who": "ada"
+  }
+ ]
+}

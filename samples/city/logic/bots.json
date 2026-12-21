@@ -1,0 +1,281 @@
+{
+  "format": "webspace-bots/1",
+  "note": "loadbot -play (written by generate.py from layout.py): each bot opens its City Pass at the plaza kiosk, calls the lift, looks at the arcade board, buys noodles from Mei and runs a delivery to the Stacks drop, rides the metro from the Stacks platform, runs to a data shard and takes it, again and again (a round is 0.4-1 km, at most about 4 minutes). Bots walk in straight lines through the city's buildings: the room checks reach, not walls.",
+  "start": [
+    0.0,
+    0.25,
+    23.0
+  ],
+  "places": {
+    "kiosk": [
+      [
+        -5.0,
+        0.25,
+        21.2
+      ]
+    ],
+    "lift": [
+      [
+        3.75,
+        0.25,
+        11.12
+      ]
+    ],
+    "shards": [
+      [
+        11.0,
+        180.0,
+        -11.0
+      ],
+      [
+        -12.5,
+        0.25,
+        -5.0
+      ],
+      [
+        -92.5,
+        14.0,
+        10.0
+      ],
+      [
+        -143.5,
+        0.25,
+        -38.5
+      ],
+      [
+        -265.5,
+        0.0,
+        -46.0
+      ],
+      [
+        -225.5,
+        0.0,
+        48.0
+      ],
+      [
+        -170.0,
+        0.0,
+        30.0
+      ],
+      [
+        -48.0,
+        8.0,
+        -176.5
+      ],
+      [
+        48.0,
+        0.0,
+        -250.0
+      ],
+      [
+        144.0,
+        0.0,
+        -150.0
+      ],
+      [
+        285.0,
+        0.0,
+        -250.0
+      ],
+      [
+        -240.0,
+        0.0,
+        -144.0
+      ],
+      [
+        -264.25,
+        11.0,
+        -273.0
+      ],
+      [
+        -144.0,
+        0.0,
+        -240.0
+      ],
+      [
+        144.0,
+        0.0,
+        48.0
+      ],
+      [
+        240.0,
+        0.0,
+        -30.0
+      ],
+      [
+        240.0,
+        0.0,
+        70.0
+      ],
+      [
+        -170.0,
+        0.25,
+        134.5
+      ],
+      [
+        -30.0,
+        0.25,
+        266.0
+      ],
+      [
+        48.0,
+        0.0,
+        144.0
+      ],
+      [
+        -262.0,
+        0.25,
+        249.5
+      ],
+      [
+        189.0,
+        0.0,
+        175.0
+      ],
+      [
+        230.0,
+        0.25,
+        255.0
+      ],
+      [
+        285.0,
+        0.0,
+        144.0
+      ]
+    ],
+    "chef": [
+      [
+        -140.4,
+        0.25,
+        -40.5
+      ]
+    ],
+    "drop": [
+      [
+        48.0,
+        0.0,
+        -117.0
+      ]
+    ],
+    "arcade": [
+      [
+        -140.0,
+        0.25,
+        -45.5
+      ]
+    ],
+    "platform": [
+      [
+        25.0,
+        14.0,
+        -92.5
+      ]
+    ]
+  },
+  "steps": [
+    {
+      "go": "kiosk"
+    },
+    {
+      "interact": "pass_kiosk"
+    },
+    {
+      "wait": [
+        1,
+        2
+      ]
+    },
+    {
+      "press": "pass",
+      "button": "close"
+    },
+    {
+      "go": "lift"
+    },
+    {
+      "interact": "lift_call"
+    },
+    {
+      "go": "arcade",
+      "run": true
+    },
+    {
+      "interact": "arcade"
+    },
+    {
+      "wait": [
+        1,
+        2
+      ]
+    },
+    {
+      "go": "chef",
+      "run": true
+    },
+    {
+      "interact": "chef"
+    },
+    {
+      "wait": [
+        0.5,
+        1.5
+      ]
+    },
+    {
+      "press": "chef_chat",
+      "button": "buy",
+      "values": [
+        "1",
+        "2"
+      ]
+    },
+    {
+      "press": "chef_chat",
+      "button": "deliver"
+    },
+    {
+      "go": "drop",
+      "run": true
+    },
+    {
+      "wait": [
+        1,
+        2
+      ]
+    },
+    {
+      "go": "platform",
+      "run": true
+    },
+    {
+      "press": "metro",
+      "button": "ride",
+      "values": [
+        "market",
+        "stacks",
+        "corporate",
+        "canal"
+      ]
+    },
+    {
+      "wait": [
+        1,
+        3
+      ]
+    },
+    {
+      "go": "shards",
+      "run": true
+    },
+    {
+      "interact": "shards",
+      "index": true
+    },
+    {
+      "wait": [
+        0.5,
+        1.5
+      ]
+    }
+  ]
+}

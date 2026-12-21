@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Neon City, the "city" sample space (0.4.0 M24-C, M24-D): a voxel
+"""Generate Neon City, the "city" sample space (0.4.0 M24-C to M24-E): a voxel
 megacity at night, 576 m across in 6 x 6 districts of 96 m, round a 336 m
 Spire, streamed as you walk.
 
@@ -18,7 +18,10 @@ always be there: the ground with the canals' trenches, the Spire and its
 plaza (where people arrive), the maglev loop and its stations, a 4 m
 skyline round the city's edge, the sky lanes of flying traffic and the
 canals' water taxis, the colliders that keep people out of the canals,
-spawns, the portal home and the camera views for `build.py shots`.
+spawns, the portal home and the camera views for `build.py shots`; and
+the city's life (life.py, with city_rules.py's rules on layout.py's
+numbers): the train, the Sky Deck and its lift, the blackout, shards,
+the courier run, panes, zones and NPCs.
 """
 
 from __future__ import annotations
@@ -35,38 +38,29 @@ sys.path.insert(0, str(HERE.parents[1] / "tools" / "gltfgen"))
 
 import citykit as ck  # noqa: E402
 import districts as dist  # noqa: E402
+import layout as L  # noqa: E402
+import life  # noqa: E402
+from life import Canvas  # noqa: E402
 from spacegen import SpaceScene, run  # noqa: E402
 from voxel import AIR, VoxelGrid, slabs  # noqa: E402
 
 TRI_MIN, TRI_MAX = 20_000, 120_000  # the base scene (docs/performance.md)
 
-SPIRE = 10.0  # half width of the Spire's foot
-SPIRE_TOP = 320.0
-SKY_DECK = 300.0
-# The Spire narrows as it climbs: (half width, from, to).
-SPIRE_TIERS = ((10.0, 0.0, 120.0), (8.0, 120.0, 200.0), (6.0, 200.0, 260.0), (4.0, 260.0, SPIRE_TOP))
+SPIRE, SPIRE_TOP, SPIRE_TIERS = L.SPIRE, L.SPIRE_TOP, L.SPIRE_TIERS
+SKY_DECK = L.SKY_DECK
 # The skyline round the city (4 m cubes, not walkable) runs out to here.
 SKYLINE_OUT = 576.0
 GROUND_OUT = 704.0
 GROUND_LO = -8.5  # two layers of 4 m cubes: the canals cut the top one
 
-# The maglev: a loop on pillars over the avenues round the Spire's four
-# cells, a spur east to the depot (E5) and a station in each district the
-# loop passes (platform on the inner side, stairs down along the avenue).
+# The maglev (layout.py has its numbers, shared with the rules): a loop on
+# pillars over the avenues round the Spire's four cells, a spur east to the
+# depot (E5) and a station in each district the loop passes (platform on
+# the inner side, stairs down along the avenue).
 QUAY_WALL = 2.5  # the invisible wall along the quays
-TRACK = 96.0  # the loop's half width (the avenues between the inner and outer cells)
-TRACK_Y = 14.0  # the deck's top
-TRACK_W = 3.0
+TRACK, TRACK_Y, TRACK_W, PLATFORM_W, STAIR_STEP = L.TRACK, L.TRACK_Y, L.TRACK_W, L.PLATFORM_W, L.STAIR_STEP
 SPUR_END = 136.0  # the depot spur runs along z = TRACK from the loop to here
 PILLAR_EVERY = 24.0
-STAIR_STEP = 0.5  # steps of the track grid's cubes
-# (title, sign, axis the side runs along, the side's line, along from, along
-# to, which way the stairs run down: +1 on from `to`, -1 back from `from`).
-STATIONS = (("Market", "MARKET", "z", -TRACK, -16.0, 16.0, 1),
-            ("Stacks", "STACKS", "x", -TRACK, 4.0, 36.0, 1),
-            ("Corporate", "CORP", "z", TRACK, 4.0, 36.0, 1),
-            ("Canal", "CANAL", "x", TRACK, -36.0, -4.0, -1))
-PLATFORM_W = 4.0
 
 
 class NeonCity(SpaceScene):
@@ -85,6 +79,7 @@ class NeonCity(SpaceScene):
         self._traffic()
         self._boats()
         self._people()
+        life.add_life(self)
         self._views()
         dist.add_districts(self)
 
@@ -161,16 +156,17 @@ class NeonCity(SpaceScene):
                 g.box((xf, 8.0, -s + 1.5), (xf + 0.25, 8.25, s - 1.5), ck.neon("pink", "flat"))
                 ck.board_sign(blk, "SPIRE", ck.neon("pink"), s + 0.25 if dx > 0 else -s - 0.25, 0.0, 9.0, face,
                               back="wall3")
-        self.col_box("spire", (0, SPIRE_TOP / 2, 0), (2 * s, SPIRE_TOP, 2 * s))
+        for i, (hw, y0, y1) in enumerate(SPIRE_TIERS):  # tier by tier: the Sky Deck walks round one
+            self.col_box(f"spire_{i}", (0, (y0 + y1) / 2, 0), (2 * hw, y1 - y0, 2 * hw))
         # Four holo fountains in the plaza's corners: a pool, a rim and a
-        # hologram rising from the water, with benches round them.
+        # stand for the hologram (life.py: the blackout hides it), with
+        # benches round them.
         for sx in (-1, 1):
             for sz in (-1, 1):
                 cx, cz = sx * 21.0, sz * 21.0
                 g.cylinder((cx, 0, cz), 4.5, 0.75, "concrete")
                 g.cylinder((cx, 0.25, cz), 4.0, 0.5, "pool")
-                g.cylinder((cx, 0.75, cz), 0.75, 0.5, "metal_d")
-                g.cylinder((cx, 1.25, cz), 0.5, 6.0, "holo_cyan" if sx == sz else "holo_pink")
+                g.cylinder((cx, 0.75, cz), 0.75, 0.5, "metal_d")  # the holo over it is a prop (life.py)
                 self.col_cyl(f"fountain_{'we'[sx > 0]}{'ns'[sz > 0]}", (cx, 0, cz), 4.5, 0.75)
                 ck.bench(blk, cx - sx * 6.5, cz, "z")
                 ck.bench(blk, cx, cz - sz * 6.5, "x")
@@ -200,8 +196,6 @@ class NeonCity(SpaceScene):
                 g.box((ex, y0, ez), (ex + 1, y1, ez + 1), ck.neon("pink", "flat"))
             ring = ck.neon("cyan" if i % 2 == 0 else "purple", "pulse")
             g.box((-hw - 1, y1 - 1, -hw - 1), (hw + 1, y1, hw + 1), ring)
-        # The Sky Deck: a lit glass band near the top (its lift comes in M24-E).
-        g.box((-4, SKY_DECK, -4), (4, SKY_DECK + 6, 4), "win_white")
         g.box((-1, SPIRE_TOP, -1), (1, SPIRE_TOP + 14, 1), "metal")
         g.box((-1, SPIRE_TOP + 14, -1), (1, SPIRE_TOP + 16, 1), "beacon")
         self.add_voxels("spire", g)
@@ -210,7 +204,7 @@ class NeonCity(SpaceScene):
     def _maglev(self) -> None:
         """The loop's deck on pillars with rails on top and neon under its
         edges, the depot spur, and the four stations, in one 0.5 m grid.
-        M24-E runs the trains along it."""
+        life.py runs the trains along it."""
         t, y, w = TRACK, TRACK_Y, TRACK_W / 2
         g = VoxelGrid((-t - 4, 0, -t - 4), (SPUR_END + 4, y + 5, t + 4), 0.5, self.pal)
         blk = Canvas(g, "maglev")
@@ -240,7 +234,7 @@ class NeonCity(SpaceScene):
         # The spur's buffer stop.
         blk.box((SPUR_END - 0.5, y, t - w), (SPUR_END, y + 1.5, t + w), "metal_d")
         blk.box((SPUR_END - 0.5, y + 1.0, t - w), (SPUR_END, y + 1.5, t + w), ck.neon("red", "blink"))
-        for _title, sign, axis, line, a, c, down in STATIONS:
+        for _key, _title, sign, axis, line, a, c, down in L.STATIONS:
             _station(blk, sign, axis, line, a, c, down)
         blk.add_colliders(self)
         self.add_voxels("maglev", g, chunk=128.0)
@@ -313,7 +307,7 @@ class NeonCity(SpaceScene):
         p = dist.PLAZA
         # The portal home stands at the plaza's south edge facing the Spire;
         # people arrive 4 m in front of it.
-        self.link("home", "../plaza", (0, ck.PAVEMENT, p - 3.0), yaw=180.0, title="Plaza", size=(3.0, 4.0, 0.6),
+        self.link("home", "../plaza#city_ring", (0, ck.PAVEMENT, p - 3.0), yaw=180.0, title="Plaza", size=(3.0, 4.0, 0.6),
                   style={"frame": "ring", "surface": "stars", "particles": "sparkles", "color": "#19f0ff",
                          "arrive": "ring", "sound": "hum", "enter_sound": "whoosh", "transition": "warp"})
         self.spawn("arrival", "Spire Plaza", (0, ck.PAVEMENT, p - 7.0), 0)
@@ -345,37 +339,17 @@ class NeonCity(SpaceScene):
         self.view("club", (sx6 + 71, 1.95, sz6 + 62), (sx6 + 71, 4, sz6 + 92), fov=65)
         self.view("docks_cranes", (200, 1.7, cz - 8), (260, 20, cz + 24), fov=65)
         self.view("maglev", (-92.5, TRACK_Y + 1.7, -12), (-92.5, TRACK_Y, 60), fov=65)
+        # Life (M24-E): the train in the Market station, the Sky Deck, the
+        # noodle bar, the courier's drop point, the news gantry, the switch.
+        self.view("train", (-92.5, TRACK_Y + 1.7, 14), (-96, TRACK_Y + 1.5, -4), fov=65)
+        self.view("sky_deck", (-6, SKY_DECK + 2.2, L.SPAWN_DECK[2] + 1.0), (2, SKY_DECK + 1.0, L.DECK_CORE), fov=65)
+        self.view("sky_deck_out", (0, SKY_DECK + 2.5, L.DECK_CORE + 1.5), (0, 100, 200), fov=65)
+        self.view("noodle_bar", (-134.5, 1.7, -38), (-142, 1.5, -44.5), fov=65)
+        self.view("courier_drop", (50, 1.7, -103), (48, 4, -117), fov=65)
+        self.view("news", (144, 1.7, -8), (144, 9, -30), fov=60)
+        self.view("substation", (246, 1.7, 249), (241, 1.4, 257), fov=60)
         self.view("skyline", (0, 1.7, 270), (0, 40, -300), fov=60)
         self.view("aerial", (-420, 240, 420), (0, 30, 0), fov=55)
-
-
-class Canvas(ck.Block):
-    """Lets citykit recipes draw into one plain VoxelGrid (the plaza, the
-    maglev): every recipe's colliders and lights are kept, names starting
-    with `prefix`, for add_colliders."""
-
-    def __init__(self, g: VoxelGrid, prefix: str) -> None:  # noqa: D107 (no Block grids)
-        self.street = self.towers = g
-        self.palette = g.palette
-        self.colliders, self.hulls, self.lights = [], [], []
-        self.rng = random.Random(0)
-        self.seed = 0
-        self.lit_scale = 1.0
-        self.prefix = prefix
-        self._names = {}
-
-    @property
-    def grids(self) -> list[VoxelGrid]:
-        return [self.street]
-
-    def name(self, kind: str) -> str:
-        return f"{self.prefix}_{super().name(kind)}"
-
-    def add_colliders(self, scene: SpaceScene) -> None:
-        for name, c, size in self.colliders:
-            scene.col_box(name, c, size)
-        for name, c, pts in self.hulls:
-            scene.col_hull(name, c, pts)
 
 
 def _station(b: Canvas, sign: str, axis: str, line: float, a: float, c: float, down: int) -> None:

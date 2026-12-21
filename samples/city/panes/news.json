@@ -1,0 +1,28 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    3.2,
+    0.6
+  ],
+  "pixels_per_metre": 320,
+  "title": "City news",
+  "gap": "sm",
+  "blocks": [
+    {
+      "row": [
+        {
+          "icon": "newspaper",
+          "size": 32
+        },
+        {
+          "badge": "NEWS"
+        },
+        {
+          "heading": "{{vars.news}}"
+        }
+      ],
+      "valign": "center",
+      "gap": "md"
+    }
+  ]
+}

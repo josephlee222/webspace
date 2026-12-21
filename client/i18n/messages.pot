@@ -664,7 +664,7 @@ msgstr ""
 msgid "Boulder"
 msgstr ""
 
-#: screens/creator/creator_tool_bar.gd:18 screens/error/error_screen.gd:74 hud/panes/pane_layout.gd:176
+#: screens/creator/creator_tool_bar.gd:18 screens/error/error_screen.gd:74 hud/panes/pane_layout.gd:177
 msgid "Box"
 msgstr ""
 
@@ -1934,7 +1934,7 @@ msgstr ""
 msgid "Light ticks on presses, portals and when someone says your name"
 msgstr ""
 
-#: screens/creator/creator_tool_bar.gd:19 hud/panes/pane_layout.gd:183
+#: screens/creator/creator_tool_bar.gd:19 hud/panes/pane_layout.gd:184
 msgid "Line"
 msgstr ""
 

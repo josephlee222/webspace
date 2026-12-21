@@ -1,0 +1,580 @@
+{
+ "seed": 1,
+ "steps": [
+  {
+   "note": "Ada finds all 24 shards; each counts once, and the bonus comes with the last"
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    11.0,
+    180.0,
+    -11.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 0,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    -12.5,
+    0.25,
+    -5.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 1,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    -92.5,
+    14.0,
+    10.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 2,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    -143.5,
+    0.25,
+    -38.5
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 3,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    -265.5,
+    0.0,
+    -46.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 4,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    -225.5,
+    0.0,
+    48.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 5,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    -170.0,
+    0.0,
+    30.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 6,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    -48.0,
+    8.0,
+    -176.5
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 7,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    48.0,
+    0.0,
+    -250.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 8,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    144.0,
+    0.0,
+    -150.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 9,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    285.0,
+    0.0,
+    -250.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 10,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    -240.0,
+    0.0,
+    -144.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 11,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    -264.25,
+    11.0,
+    -273.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 12,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    -144.0,
+    0.0,
+    -240.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 13,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    144.0,
+    0.0,
+    48.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 14,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    240.0,
+    0.0,
+    -30.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 15,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    240.0,
+    0.0,
+    70.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 16,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    -170.0,
+    0.25,
+    134.5
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 17,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    -30.0,
+    0.25,
+    266.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 18,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    48.0,
+    0.0,
+    144.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 19,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    -262.0,
+    0.25,
+    249.5
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 20,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    189.0,
+    0.0,
+    175.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 21,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    230.0,
+    0.25,
+    255.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 22,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "move": "ada",
+   "to": [
+    285.0,
+    0.0,
+    144.0
+   ]
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "interact": "shards",
+   "index": 23,
+   "who": "ada"
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "expect": {
+    "player.shards_found": 24,
+    "len(keys(player.found))": 24,
+    "player.credits": 197,
+    "len(keys(player.visited))": 7
+   },
+   "who": "ada"
+  },
+  {
+   "move": "ada",
+   "to": [
+    11.0,
+    180.0,
+    -11.0
+   ]
+  },
+  {
+   "wait": 30.1
+  },
+  {
+   "interact": "shards",
+   "index": 0,
+   "who": "ada"
+  },
+  {
+   "expect": {
+    "player.shards_found": 24,
+    "player.credits": 197
+   },
+   "who": "ada"
+  },
+  {
+   "note": "A taken shard is gone for everyone for 30 s"
+  },
+  {
+   "join": "bo"
+  },
+  {
+   "join": "cy"
+  },
+  {
+   "move": "bo",
+   "to": [
+    -12.5,
+    0.25,
+    -5.0
+   ]
+  },
+  {
+   "move": "cy",
+   "to": [
+    -12.5,
+    0.25,
+    -5.0
+   ]
+  },
+  {
+   "interact": "shards",
+   "index": 1,
+   "who": "bo"
+  },
+  {
+   "interact": "shards",
+   "index": 1,
+   "who": "cy"
+  },
+  {
+   "expect": {
+    "player.shards_found": 1,
+    "player.found": {
+     "1": "Spire Plaza"
+    }
+   },
+   "who": "bo"
+  },
+  {
+   "expect": {
+    "player.shards_found": 0
+   },
+   "who": "cy"
+  },
+  {
+   "wait": 30.1
+  },
+  {
+   "interact": "shards",
+   "index": 1,
+   "who": "cy"
+  },
+  {
+   "expect": {
+    "player.shards_found": 1
+   },
+   "who": "cy"
+  },
+  {
+   "note": "Shards, credits and districts are saved"
+  },
+  {
+   "restart": true
+  },
+  {
+   "join": "ada"
+  },
+  {
+   "expect": {
+    "player.shards_found": 24,
+    "player.credits": 197,
+    "len(keys(player.visited))": 7
+   },
+   "who": "ada"
+  }
+ ]
+}

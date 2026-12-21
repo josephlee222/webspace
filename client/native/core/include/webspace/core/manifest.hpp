@@ -87,6 +87,16 @@ struct Look {
         std::string color;
         std::optional<double> density;  // 0..1, 0 = no fog
     } fog;
+    // environment.weather (0.4.0): rain falling (0..1, 0 = dry), how wet
+    // the ground looks (0..1, shinier and with ripples on water), and the
+    // wind that slants the rain (m/s, and degrees about +Y; 0 blows
+    // towards -Z, like sun.yaw).
+    struct Weather {
+        std::optional<double> rain;
+        std::optional<double> wet;
+        std::optional<double> wind;
+        std::optional<double> wind_yaw;
+    } weather;
     // "crisp" asks for anti-aliased hard edges (voxel spaces), "smooth" or
     // empty for the default. Other values are ignored (newer manifests).
     std::string edges;
@@ -105,6 +115,7 @@ struct Skybox {
         std::string color;
     } clouds;
     std::string horizon;                  // hills, city, trees, none, or empty
+    std::string skyline;                  // megacity (0.4.0: draws over a "city" horizon), or empty
     std::optional<double> hour;           // 0..24, where the sun (and moon) stand
     std::optional<double> cycle_minutes;  // 0..1440; above 0, a day lasts this long
 };

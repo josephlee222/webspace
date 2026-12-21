@@ -52,6 +52,26 @@ func editor_inspector() -> Node:
 	return main
 
 
+## The inspector scrolled to the space's settings: a megacity horizon
+## and rain (0.4.0 M24-B).
+func editor_space() -> Node:
+	var main := await _editor("garden")
+	var screen := Router.screen(AppCreator.ROUTE) as CreatorScreen
+	CreatorLook.pick_horizon(screen.model, &"megacity")
+	CreatorLook.pick_rain_level(screen.model, 2)
+	screen._open_inspector()
+	screen.refresh()
+	await f._frames(8)
+	var space: Control = screen.inspector.space
+	var scroll := space.get_parent()
+	while scroll and not scroll is ScrollContainer:
+		scroll = scroll.get_parent()
+	if scroll:
+		(scroll as ScrollContainer).ensure_control_visible(space)
+	await f._frames(8)
+	return main
+
+
 ## The problems sheet: a layer too wide and no spawn point.
 func editor_problems() -> Node:
 	var main := await _editor("lawn")

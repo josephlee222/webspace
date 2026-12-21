@@ -119,11 +119,7 @@ func _build_world() -> void:
 	add_child(space_look)
 	space_look.attach($WorldEnvironment, $Sun)
 	space_look.edges_changed.connect(quality.set_crisp_edges)
-	runtime.loaded.connect(func(_url: String, m: Dictionary, _root: Node3D, _at: Transform3D, _info: SpaceInfo) -> void:
-		space_look.apply(m))
-	runtime.closed.connect(space_look.reset)
-	runtime.sky_ready.connect(space_look.show_sky_image)
-	runtime.sky_faces_ready.connect(space_look.show_sky_faces)
+	space_look.follow(runtime)
 	space_look.set_quality(quality.tier)
 	quality.tier_changed.connect(space_look.set_quality)
 	shell = B.named(BrowserShell.new(), "Shell")
@@ -167,6 +163,7 @@ func _build_world() -> void:
 	overlay.attach(runtime, presence, respawner)
 	quality.activity_source = presence.anyone_moving
 	space_look.clock = presence.now_unix
+	TrafficLane.clock = presence.now_unix
 	memory_watch = B.named(MemoryWatch.new(), "MemoryWatch")
 	memory_watch.poll = Platform.is_mobile()
 	add_child(memory_watch)

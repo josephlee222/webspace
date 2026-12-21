@@ -86,6 +86,12 @@ Water is one shader for every renderer: two 64 px normal maps, no screen or dept
 
 Neon signs cost no lights: their spill onto nearby cubes is baked into the mesh at build time (one 6-bit RGB value per 1 m lattice point in `TEXCOORD_1`, interpolated across each face), and a sign's animation is a few instructions in its shader, read from a 16-row table per material and the global `ws_motion` (0 holds signs steady). Lit faces merge only within one 1 m light cell, so spill adds triangles where it falls: about a third more on the 0.4.0 prototype night crossing (259k with neon against 196k plain). Holograms are unshaded and additive, so they never need sorting against each other.
 
+## Traffic and weather (`client/runtime/traffic/`, `client/runtime/weather/`)
+
+Traffic lanes ([voxel-spaces.md](voxel-spaces.md#traffic)) are one MultiMesh per lane model; `traffic.gdshader` places every car from the lane's path (a uniform array) and one `phase` uniform, which `TrafficLane` works out once a frame from the room's clock in double precision. The gate (`tests/test_traffic.gd`) holds 400 cars on 12 lanes under 0.3 ms of a desktop frame; it measures about 0.01 ms. Each lane's box (grown by the car's size) is its culling box, and QualityManager draws lanes up to 150 m on Low, 300 m on Medium and all on High (`traffic_m`). Car models are at most 800 triangles.
+
+Rain (`SpaceWeather`) is GPU particles in a 36 x 22 x 36 m box that moves with the camera: none on Low, 2 000 on Medium and 6 000 on High at full rain. Wet ground costs nothing at run time: plain materials get a lower roughness once per loaded scene or chunk, and voxels lit by neon read the `ws_wet` global. Water's rain rings read `ws_rain`. The rain loop is made once, on a worker thread. The megacity skyline is drawn in the sky shader (no triangles); its windows are left out of the radiance pass and twinkle on a global stepped twice a second, above Low only.
+
 ## Panes (`client/runtime/panes/`)
 
 A pane on the wall is a quad textured by a `SubViewport` holding its kit view (at most 1024 px a side, 160 dp a metre). The viewport renders only after a change (`UPDATE_ONCE`, twice so wrapped text settles); otherwise it costs nothing per frame.

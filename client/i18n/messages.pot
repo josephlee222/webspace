@@ -109,7 +109,7 @@ msgstr ""
 msgid "%s by %s, %s"
 msgstr ""
 
-#: screens/creator/creator_inspector.gd:108
+#: screens/creator/creator_inspector.gd:112
 #, c-format
 msgid "%s cubes"
 msgstr ""
@@ -124,12 +124,12 @@ msgstr ""
 msgid "%s is not a piece template"
 msgstr ""
 
-#: screens/creator/creator_dialogs.gd:102 screens/creator/creator_inspector.gd:96 screens/creator/creator_screen.gd:206
+#: screens/creator/creator_dialogs.gd:102 screens/creator/creator_inspector.gd:100 screens/creator/creator_screen.gd:208
 #, c-format
 msgid "%s m"
 msgstr ""
 
-#: screens/creator/creator_inspector.gd:123
+#: screens/creator/creator_inspector.gd:127
 #, c-format
 msgid "%s m · %s cubes"
 msgstr ""
@@ -337,7 +337,7 @@ msgstr ""
 msgid "Add"
 msgstr ""
 
-#: screens/creator/creator_dialogs.gd:99 screens/creator/creator_inspector.gd:57
+#: screens/creator/creator_dialogs.gd:99 screens/creator/creator_inspector.gd:59
 msgid "Add a layer"
 msgstr ""
 
@@ -682,7 +682,7 @@ msgstr ""
 msgid "Bridge"
 msgstr ""
 
-#: screens/creator/creator_inspector.gd:80 creator/pieces/lamp.json
+#: screens/creator/creator_inspector.gd:83 creator/pieces/lamp.json
 msgid "Brightness"
 msgstr ""
 
@@ -849,6 +849,10 @@ msgstr ""
 msgid "Choose…"
 msgstr ""
 
+#: screens/creator/creator_space_settings.gd:18
+msgid "City"
+msgstr ""
+
 #: app/app_emotes.gd:21
 msgid "Clap"
 msgstr ""
@@ -976,16 +980,16 @@ msgstr ""
 msgid "Coins to start with"
 msgstr ""
 
-#: screens/creator/creator_inspector.gd:79 screens/creator/creator_inspector.gd:86 creator/pieces/block_letters.json creator/pieces/button.json
+#: screens/creator/creator_inspector.gd:82 screens/creator/creator_inspector.gd:89 creator/pieces/block_letters.json creator/pieces/button.json
 msgid "Colour"
 msgstr ""
 
-#: screens/creator/creator_inspector.gd:105 ui/kit/palette_bar.gd:95 ui/kit/palette_sheet.gd:35
+#: screens/creator/creator_inspector.gd:109 ui/kit/palette_bar.gd:95 ui/kit/palette_sheet.gd:35
 #, c-format
 msgid "Colour %d"
 msgstr ""
 
-#: screens/creator/creator_inspector.gd:68
+#: screens/creator/creator_inspector.gd:71
 msgid "Colour in use"
 msgstr ""
 
@@ -1038,7 +1042,7 @@ msgstr ""
 msgid "Controls"
 msgstr ""
 
-#: screens/creator/creator_model.gd:561
+#: screens/creator/creator_model.gd:562
 #, c-format
 msgid "Copied %d × %d × %d cubes"
 msgstr ""
@@ -1075,7 +1079,7 @@ msgstr ""
 msgid "Couldn't make the space: is the device's storage full?"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:214
+#: screens/creator/creator_screen.gd:216
 msgid "Couldn't open the space"
 msgstr ""
 
@@ -1144,7 +1148,7 @@ msgstr ""
 msgid "Ctrl"
 msgstr ""
 
-#: screens/creator/creator_inspector.gd:52 creator/pieces/block_letters.json
+#: screens/creator/creator_inspector.gd:54 creator/pieces/block_letters.json
 msgid "Cube size"
 msgstr ""
 
@@ -1177,7 +1181,7 @@ msgstr ""
 msgid "Delete this avatar?"
 msgstr ""
 
-#: screens/creator/creator_inspector.gd:60
+#: screens/creator/creator_inspector.gd:62
 msgid "Delete this layer"
 msgstr ""
 
@@ -1250,6 +1254,10 @@ msgstr ""
 msgid "Downloads"
 msgstr ""
 
+#: screens/creator/creator_space_settings.gd:23
+msgid "Downpour"
+msgstr ""
+
 #: creator/creator_hints.gd:67
 msgid "Drag across cubes to select them, or click a piece"
 msgstr ""
@@ -1260,6 +1268,14 @@ msgstr ""
 
 #: screens/build/build_screen.gd:86
 msgid "Drag to turn · pinch to zoom\nTap to place · hold, then drag, to paint"
+msgstr ""
+
+#: screens/creator/creator_space_settings.gd:23
+msgid "Drizzle"
+msgstr ""
+
+#: screens/creator/creator_space_settings.gd:23
+msgid "Dry"
 msgstr ""
 
 #: screens/creator/creator_steps_editor.gd:55 screens/history/history_model.gd:28
@@ -1523,11 +1539,11 @@ msgstr ""
 msgid "Get the update"
 msgstr ""
 
-#: screens/creator/creator_inspector.gd:73 creator/pieces/teleport_pad.json
+#: screens/creator/creator_inspector.gd:76 creator/pieces/teleport_pad.json
 msgid "Glow"
 msgstr ""
 
-#: screens/creator/creator_inspector.gd:76
+#: screens/creator/creator_inspector.gd:79
 msgid "Glow cubes light up at night; water is see-through and people wade through it."
 msgstr ""
 
@@ -1596,7 +1612,7 @@ msgstr ""
 msgid "Hedge"
 msgstr ""
 
-#: screens/creator/creator_inspector.gd:127
+#: screens/creator/creator_inspector.gd:131
 msgid "Hide"
 msgstr ""
 
@@ -1620,6 +1636,10 @@ msgstr ""
 msgid "High contrast"
 msgstr ""
 
+#: screens/creator/creator_space_settings.gd:18
+msgid "Hills"
+msgstr ""
+
 #: app/commands.gd:19 app/settings_schema.gd:117 screens/history/history_screen.gd:33 screens/settings/setting_custom_rows.gd:76
 msgid "History"
 msgstr ""
@@ -1636,7 +1656,7 @@ msgstr ""
 msgid "How near visitors come before it opens; 0 opens it only on a tap"
 msgstr ""
 
-#: screens/creator/creator_inspector.gd:78
+#: screens/creator/creator_inspector.gd:81
 msgid "Hue"
 msgstr ""
 
@@ -1846,15 +1866,15 @@ msgstr ""
 msgid "Later"
 msgstr ""
 
-#: screens/creator/creator_inspector.gd:52
+#: screens/creator/creator_inspector.gd:54
 msgid "Layer"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:133 screens/creator/creator_screen.gd:309
-msgid "Layer and colour"
+#: screens/creator/creator_screen.gd:135 screens/creator/creator_screen.gd:311
+msgid "Layer, colour and space"
 msgstr ""
 
-#: screens/creator/creator_inspector.gd:63 screens/creator/creator_rail.gd:40 screens/creator/creator_rail.gd:40 screens/creator/creator_rail.gd:40
+#: screens/creator/creator_inspector.gd:65 screens/creator/creator_rail.gd:40 screens/creator/creator_rail.gd:40 screens/creator/creator_rail.gd:40
 msgid "Layers"
 msgstr ""
 
@@ -1943,7 +1963,7 @@ msgstr ""
 msgid "Loading…"
 msgstr ""
 
-#: screens/creator/creator_inspector.gd:50
+#: screens/creator/creator_inspector.gd:52
 msgid "Locked"
 msgstr ""
 
@@ -1975,7 +1995,7 @@ msgstr ""
 msgid "Lower"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:143 input/input_remap.gd:83
+#: screens/creator/creator_screen.gd:145 input/input_remap.gd:83
 msgid "Lower the grid"
 msgstr ""
 
@@ -2041,6 +2061,10 @@ msgstr ""
 
 #: app/settings_schema.gd:65 creator/pieces/block_letters.json creator/pieces/build_bench.json creator/pieces/sign_board.json
 msgid "Medium"
+msgstr ""
+
+#: screens/creator/creator_space_settings.gd:18
+msgid "Megacity"
 msgstr ""
 
 #: app/settings_schema.gd:61
@@ -2269,7 +2293,7 @@ msgstr ""
 msgid "Nobody"
 msgstr ""
 
-#: screens/creator/creator_param_fields.gd:166 screens/creator/creator_param_fields.gd:173 creator/pieces/portal.json
+#: screens/creator/creator_param_fields.gd:166 screens/creator/creator_param_fields.gd:173 screens/creator/creator_space_settings.gd:18 creator/pieces/portal.json
 msgid "None"
 msgstr ""
 
@@ -2430,7 +2454,7 @@ msgstr ""
 msgid "Opened their version as a copy"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:157
+#: screens/creator/creator_screen.gd:159
 msgid "Opening the space…"
 msgstr ""
 
@@ -2475,11 +2499,11 @@ msgstr ""
 msgid "Pad %s"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:143
+#: screens/creator/creator_screen.gd:145
 msgid "Page Down"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:142
+#: screens/creator/creator_screen.gd:144
 msgid "Page Up"
 msgstr ""
 
@@ -2527,7 +2551,7 @@ msgstr ""
 msgid "People"
 msgstr ""
 
-#: screens/creator/creator_inspector.gd:46
+#: screens/creator/creator_inspector.gd:48
 msgid "People can't walk through its cubes"
 msgstr ""
 
@@ -2579,7 +2603,7 @@ msgstr ""
 msgid "Picnic table"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:309 creator/pieces/steps.json
+#: screens/creator/creator_screen.gd:311 creator/pieces/steps.json
 msgid "Piece"
 msgstr ""
 
@@ -2595,7 +2619,7 @@ msgstr ""
 msgid "Pine"
 msgstr ""
 
-#: screens/build/build_tools.gd:27 screens/build/build_tools.gd:27 screens/creator/creator_screen.gd:154 screens/creator/creator_tool_bar.gd:17
+#: screens/build/build_tools.gd:27 screens/build/build_tools.gd:27 screens/creator/creator_screen.gd:156 screens/creator/creator_tool_bar.gd:17
 msgid "Place"
 msgstr ""
 
@@ -2748,11 +2772,19 @@ msgstr ""
 msgid "Race"
 msgstr ""
 
+#: screens/creator/creator_space_settings.gd:23
+msgid "Rain"
+msgstr ""
+
+#: screens/creator/creator_space_settings.gd:24
+msgid "Rain falls round each visitor and wets the ground."
+msgstr ""
+
 #: screens/creator/creator_action_bar.gd:42 screens/creator/creator_action_bar.gd:42
 msgid "Raise"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:142 input/input_remap.gd:82
+#: screens/creator/creator_screen.gd:144 input/input_remap.gd:82
 msgid "Raise the grid"
 msgstr ""
 
@@ -3183,7 +3215,7 @@ msgstr ""
 msgid "Shimmer"
 msgstr ""
 
-#: app/settings_schema.gd:100 screens/creator/creator_inspector.gd:127
+#: app/settings_schema.gd:100 screens/creator/creator_inspector.gd:131
 msgid "Show"
 msgstr ""
 
@@ -3269,6 +3301,10 @@ msgstr ""
 msgid "Skip"
 msgstr ""
 
+#: screens/creator/creator_space_settings.gd:17
+msgid "Sky horizon"
+msgstr ""
+
 #: creator/pieces/door.json
 msgid "Slide"
 msgstr ""
@@ -3285,7 +3321,7 @@ msgstr ""
 msgid "Soft clicks when you tap, open and close."
 msgstr ""
 
-#: screens/creator/creator_inspector.gd:46 screens/creator/creator_inspector.gd:73
+#: screens/creator/creator_inspector.gd:48 screens/creator/creator_inspector.gd:76
 msgid "Solid"
 msgstr ""
 
@@ -3327,6 +3363,10 @@ msgstr ""
 
 #: app/settings_schema.gd:91
 msgid "Sounds a space plays: doors, music, game moments."
+msgstr ""
+
+#: app/app_creator.gd:138 screens/creator/creator_space_settings.gd:27
+msgid "Space"
 msgstr ""
 
 #: app/settings_schema.gd:55
@@ -3469,7 +3509,7 @@ msgstr ""
 msgid "Stop the timer"
 msgstr ""
 
-#: screens/creator/creator_inspector.gd:50
+#: screens/creator/creator_inspector.gd:52
 msgid "Stops edits on this layer"
 msgstr ""
 
@@ -3760,7 +3800,7 @@ msgstr ""
 msgid "Then"
 msgstr ""
 
-#: screens/creator/creator_model.gd:826
+#: screens/creator/creator_model.gd:827
 #, c-format
 msgid "There is already a layer called %s."
 msgstr ""
@@ -3922,7 +3962,7 @@ msgstr ""
 msgid "Today"
 msgstr ""
 
-#: screens/creator/creator_model.gd:488
+#: screens/creator/creator_model.gd:489
 msgid "Too big to do at once: try a smaller shape"
 msgstr ""
 
@@ -3934,7 +3974,7 @@ msgstr ""
 msgid "Too many redirects"
 msgstr ""
 
-#: creator/stamps/stamps.json
+#: screens/creator/creator_space_settings.gd:18 creator/stamps/stamps.json
 msgid "Trees"
 msgstr ""
 
@@ -4070,7 +4110,7 @@ msgstr ""
 msgid "Use at least 8 characters."
 msgstr ""
 
-#: screens/creator/creator_model.gd:823
+#: screens/creator/creator_model.gd:824
 msgid "Use letters, digits, _ . + or - in a layer's name."
 msgstr ""
 
@@ -4111,7 +4151,7 @@ msgstr ""
 msgid "Vibration"
 msgstr ""
 
-#: screens/creator/creator_inspector.gd:48
+#: screens/creator/creator_inspector.gd:50
 msgid "Visible"
 msgstr ""
 
@@ -4164,7 +4204,7 @@ msgstr ""
 msgid "Wanders (m)"
 msgstr ""
 
-#: screens/creator/creator_inspector.gd:73
+#: screens/creator/creator_inspector.gd:76
 msgid "Water"
 msgstr ""
 
@@ -4178,6 +4218,10 @@ msgstr ""
 
 #: screens/avatar_import/avatar_import_screen.gd:178
 msgid "Wearing it"
+msgstr ""
+
+#: screens/creator/creator_space_settings.gd:22
+msgid "Weather"
 msgstr ""
 
 #: screens/start/start_screen.gd:69
@@ -4202,6 +4246,10 @@ msgstr ""
 
 #: app/settings_schema.gd:63
 msgid "What characters in a space say shows in the chat too, not only over their heads."
+msgstr ""
+
+#: screens/creator/creator_space_settings.gd:19
+msgid "What stands on the far horizon. Megacity lights its windows at night."
 msgstr ""
 
 #: screens/creator/creator_list_fields.gd:75 creator/pieces/npc.json
@@ -4399,7 +4447,7 @@ msgstr ""
 msgid "chosen"
 msgstr ""
 
-#: screens/creator/creator_model.gd:197
+#: screens/creator/creator_model.gd:198
 msgid "could not open the space"
 msgstr ""
 
@@ -4439,7 +4487,7 @@ msgstr ""
 msgid "meshoptimizer (decoder)"
 msgstr ""
 
-#: screens/creator/creator_model.gd:182 screens/creator/creator_model.gd:592 screens/creator/creator_model.gd:820
+#: screens/creator/creator_model.gd:183 screens/creator/creator_model.gd:593 screens/creator/creator_model.gd:821
 msgid "no space open"
 msgstr ""
 

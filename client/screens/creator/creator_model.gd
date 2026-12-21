@@ -70,6 +70,7 @@ var hover := {}
 var colours := {}
 ## The stamp the Stamps tool writes ("" before one is chosen).
 var stamp_name := ""
+var look_rev := 0  ## Up by one on each sky or weather change (CreatorLook).
 
 var _load_task := -1
 var _loaded: CreatorSource

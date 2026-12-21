@@ -191,6 +191,43 @@ TEST_CASE("Manifest: environment.skybox", "[manifest][sky]") {
     CHECK(future.manifest->skybox->horizon.empty());
 }
 
+TEST_CASE("Manifest: weather and the megacity skyline", "[manifest][sky]") {
+    auto r = parse(R"({
+      "format": "webspace/1", "title": "City", "scene": {"url": "s.glb"},
+      "environment": {
+        "weather": {"rain": 0.4, "wet": 0.8, "wind": 6, "wind_yaw": 30},
+        "skybox": {"preset": "night", "horizon": "city", "skyline": "megacity"}
+      }
+    })");
+    REQUIRE(r.ok());
+    const Manifest& m = *r.manifest;
+    CHECK(m.look.weather.rain == 0.4);
+    CHECK(m.look.weather.wet == 0.8);
+    CHECK(m.look.weather.wind == 6.0);
+    CHECK(m.look.weather.wind_yaw == 30.0);
+    CHECK(m.skybox->horizon == "city");
+    CHECK(m.skybox->skyline == "megacity");
+
+    auto dry = parse(R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"}})");
+    REQUIRE(dry.ok());
+    CHECK_FALSE(dry.manifest->look.weather.rain.has_value());
+
+    auto with = [](const std::string& weather) {
+        return error_of(R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"environment":{"weather":)" +
+                        weather + "}}");
+    };
+    CHECK(with(R"({"rain":1.5})") == ManifestError::InvalidField);
+    CHECK(with(R"({"wet":"yes"})") == ManifestError::InvalidField);
+    CHECK(with(R"({"wind":40})") == ManifestError::InvalidField);
+    CHECK(with(R"("rain")") == ManifestError::InvalidField);
+    // A skyline from a newer app is left out, keeping the horizon.
+    auto future = parse(
+        R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"environment":{"skybox":{"horizon":"city","skyline":"arcology"}}})");
+    REQUIRE(future.ok());
+    CHECK(future.manifest->skybox->skyline.empty());
+    CHECK(future.manifest->skybox->horizon == "city");
+}
+
 TEST_CASE("Manifest: skybox cubemap faces", "[manifest][sky]") {
     auto r = parse(R"({
       "format": "webspace/1", "title": "Cube", "scene": {"url": "s.glb"},

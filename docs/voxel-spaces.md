@@ -130,6 +130,7 @@ Positions are metres: +Y up, -Z forward (north). Yaw is degrees; 0 faces -Z.
 | `editor` | The in-app editor's own state (camera, grid, last colours; version 9). The build ignores it |
 | `props[].stamp` | (version 9) The name of the editor stamp a prop came from, so the editor can find its copies. The build ignores it |
 | `districts[]` | (version 9) Parts of a big space streamed on their own ([Districts](#districts)): `id` (1-64 letters, digits, `_` or `-`), `folder` (a source folder of the district's world, by convention `districts/<id>`), `load` and `free` (streaming radii in metres from the district's box, 1 to 10 000; default 60 and 1.5 x load) and `covers` (ids of coarser districts it stands in for) |
+| `traffic[]` | (version 9) Traffic lanes ([Traffic](#traffic)): `name` (1-64 letters, digits, `_` or `-`), `path` (2 to 64 points `[x, y, z]` in metres), `speed` (0.5 to 80 m/s), `count` (1 to 256 cars), `loop` (default `true`: round and round, closing back to the first point; `false`: back and forth) and `models` (1 to 4, each a `.vox` with the layer fields `name`, `file` (by convention `traffic/<lane>/<model>.vox`), `voxel`, `bounds`, `origin`, `materials`). Traffic never collides |
 | `edges` | `"wall"` (the default, for every version) or `"open"` (version 8): invisible walls just outside the box round every collider, from the bottom of the lowest to 6 m over the highest, so people can't walk or run off the world. They stop avatars only: the camera and taps pass through them ([portals.md](portals.md#arriving-and-leaving)) |
 
 ### Districts
@@ -138,9 +139,15 @@ A space bigger than a phone can hold at once (the 0.4.0 Neon City) is split into
 
 Districts stream in rings. A near district (fine cubes, `load` 60) covers a mid-ring tile of the same ground in coarse cubes (`load` 350), which stands in for it from far away. The app hides a covered tile only once every district covering it is in the scene, and keeps a district until the tile it covers is back, so there are no holes and nothing is drawn twice. Cover a tile with one district, or with districts that load together: while only some of them are in, the tile still shows and overlaps them. Give a mid tile one big mesh chunk (`chunk` the tile's size), so the whole mid ring costs a draw call a tile.
 
-A district's `folder` holds a `voxspace.json` of world only: `format`, `version`, `budget` (its own triangle budget, default 160 000), `materials`, `layers`, `lights`, `colliders` and `props`. Anything else belongs in the base `voxspace.json`, and the build says so. The edge walls go round the colliders of the base scene and every district, and `"nav": "auto"` walks every district's colliders.
+A district's `folder` holds a `voxspace.json` of world only: `format`, `version`, `budget` (its own triangle budget, default 160 000), `materials`, `layers`, `lights`, `colliders`, `props` and `traffic`. Anything else belongs in the base `voxspace.json`, and the build says so. The edge walls go round the colliders of the base scene and every district, and `"nav": "auto"` walks every district's colliders.
 
 The kit builds the districts in parallel (`spacegen.build_districts`, one process per core, at most 4; a generator passes `SpaceScene.district(id, make, load, free, covers)` a `make` that pickles, such as `functools.partial(MyDistrict, x, z)`). `wsd build` refuses a source with districts and points to `python tools/build.py space`, which always builds them with the kit: creator spaces stay within 128 m in 0.4.0. `tools/gltfgen/district_fixtures.py` builds the 3 x 3 test city the streaming tests fly through.
+
+### Traffic
+
+Cars, boats and drones that move along a path: `count` copies of the lane's models, spaced evenly and taking turns, at a steady `speed`. A model's world point (0, 0, 0) rides the path with its front (-Z) facing the way it goes, so build a car round its middle bottom, nose towards -Z. The app draws each model of a lane once (a MultiMesh) and moves every car in the vertex shader from the room's shared clock, so everyone in a room sees the same cars in the same places and a lane costs no per-car work on the CPU: 400 cars on 12 lanes take under 0.01 ms of a desktop frame. Lanes are drawn up to 150 m away on Low quality, 300 m on Medium and all of them on High.
+
+Each model is drawn once per car, so it is held to 800 triangles (the build says when one is over). Cars keep their undersides (a drone flies over people's heads), glow and neon cubes glow (neon animations included) but give no light or spill, and cars never collide: they are scenery. Apps from before 0.4.0 show no traffic. A district may hold traffic of its own, so a district's cars stream with it. `tools/gltfgen/traffic_fixtures.py` builds the 400-car test town.
 
 ### How cubes map to the space
 

@@ -2866,6 +2866,1165 @@
     ]
    },
    "message": "canvases[0].initial is a .vox file in the space folder (\"canvases/bench.vox\")"
+  },
+  {
+   "what": "traffic old",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 8,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "traffic": [
+     {
+      "name": "ring",
+      "path": [
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        9,
+        1,
+        0
+       ]
+      ],
+      "speed": 8,
+      "count": 4,
+      "models": [
+       {
+        "name": "cab",
+        "file": "traffic/ring/cab.vox",
+        "voxel": 0.25,
+        "bounds": {
+         "lo": [
+          0,
+          0,
+          0
+         ],
+         "hi": [
+          1,
+          1,
+          1
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "message": "traffic needs voxspace.json version 9"
+  },
+  {
+   "what": "traffic list",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "traffic": {
+     "ring": {
+      "name": "ring",
+      "path": [
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        9,
+        1,
+        0
+       ]
+      ],
+      "speed": 8,
+      "count": 4,
+      "models": [
+       {
+        "name": "cab",
+        "file": "traffic/ring/cab.vox",
+        "voxel": 0.25,
+        "bounds": {
+         "lo": [
+          0,
+          0,
+          0
+         ],
+         "hi": [
+          1,
+          1,
+          1
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   "message": "traffic must be a list of at most 64 lanes"
+  },
+  {
+   "what": "traffic key",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "traffic": [
+     {
+      "name": "ring",
+      "path": [
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        9,
+        1,
+        0
+       ]
+      ],
+      "speed": 8,
+      "count": 4,
+      "models": [
+       {
+        "name": "cab",
+        "file": "traffic/ring/cab.vox",
+        "voxel": 0.25,
+        "bounds": {
+         "lo": [
+          0,
+          0,
+          0
+         ],
+         "hi": [
+          1,
+          1,
+          1
+         ]
+        }
+       }
+      ],
+      "colour": 1
+     }
+    ]
+   },
+   "message": "traffic[0]: unknown key 'colour'"
+  },
+  {
+   "what": "traffic name",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "traffic": [
+     {
+      "name": "a b",
+      "path": [
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        9,
+        1,
+        0
+       ]
+      ],
+      "speed": 8,
+      "count": 4,
+      "models": [
+       {
+        "name": "cab",
+        "file": "traffic/ring/cab.vox",
+        "voxel": 0.25,
+        "bounds": {
+         "lo": [
+          0,
+          0,
+          0
+         ],
+         "hi": [
+          1,
+          1,
+          1
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "message": "traffic[0]: name is letters, digits, _ or -"
+  },
+  {
+   "what": "traffic path",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "traffic": [
+     {
+      "name": "ring",
+      "path": [
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      "speed": 8,
+      "count": 4,
+      "models": [
+       {
+        "name": "cab",
+        "file": "traffic/ring/cab.vox",
+        "voxel": 0.25,
+        "bounds": {
+         "lo": [
+          0,
+          0,
+          0
+         ],
+         "hi": [
+          1,
+          1,
+          1
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "message": "traffic[0]: path lists 2 to 64 points [x, y, z]"
+  },
+  {
+   "what": "traffic path point",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "traffic": [
+     {
+      "name": "ring",
+      "path": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "speed": 8,
+      "count": 4,
+      "models": [
+       {
+        "name": "cab",
+        "file": "traffic/ring/cab.vox",
+        "voxel": 0.25,
+        "bounds": {
+         "lo": [
+          0,
+          0,
+          0
+         ],
+         "hi": [
+          1,
+          1,
+          1
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "message": "traffic[0]: path lists 2 to 64 points [x, y, z]"
+  },
+  {
+   "what": "traffic path same",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "traffic": [
+     {
+      "name": "ring",
+      "path": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1e-06,
+        0,
+        0
+       ]
+      ],
+      "speed": 8,
+      "count": 4,
+      "models": [
+       {
+        "name": "cab",
+        "file": "traffic/ring/cab.vox",
+        "voxel": 0.25,
+        "bounds": {
+         "lo": [
+          0,
+          0,
+          0
+         ],
+         "hi": [
+          1,
+          1,
+          1
+         ]
+        }
+       }
+      ],
+      "loop": false
+     }
+    ]
+   },
+   "message": "traffic[0]: two path points in a row are the same"
+  },
+  {
+   "what": "traffic loop same",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "traffic": [
+     {
+      "name": "ring",
+      "path": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      "speed": 8,
+      "count": 4,
+      "models": [
+       {
+        "name": "cab",
+        "file": "traffic/ring/cab.vox",
+        "voxel": 0.25,
+        "bounds": {
+         "lo": [
+          0,
+          0,
+          0
+         ],
+         "hi": [
+          1,
+          1,
+          1
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "message": "traffic[0]: two path points in a row are the same"
+  },
+  {
+   "what": "traffic speed",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "traffic": [
+     {
+      "name": "ring",
+      "path": [
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        9,
+        1,
+        0
+       ]
+      ],
+      "speed": 100,
+      "count": 4,
+      "models": [
+       {
+        "name": "cab",
+        "file": "traffic/ring/cab.vox",
+        "voxel": 0.25,
+        "bounds": {
+         "lo": [
+          0,
+          0,
+          0
+         ],
+         "hi": [
+          1,
+          1,
+          1
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "message": "traffic[0]: speed is 0.5 to 80 m/s"
+  },
+  {
+   "what": "traffic speed bool",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "traffic": [
+     {
+      "name": "ring",
+      "path": [
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        9,
+        1,
+        0
+       ]
+      ],
+      "speed": true,
+      "count": 4,
+      "models": [
+       {
+        "name": "cab",
+        "file": "traffic/ring/cab.vox",
+        "voxel": 0.25,
+        "bounds": {
+         "lo": [
+          0,
+          0,
+          0
+         ],
+         "hi": [
+          1,
+          1,
+          1
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "message": "traffic[0]: speed is 0.5 to 80 m/s"
+  },
+  {
+   "what": "traffic count",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "traffic": [
+     {
+      "name": "ring",
+      "path": [
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        9,
+        1,
+        0
+       ]
+      ],
+      "speed": 8,
+      "count": 2.0,
+      "models": [
+       {
+        "name": "cab",
+        "file": "traffic/ring/cab.vox",
+        "voxel": 0.25,
+        "bounds": {
+         "lo": [
+          0,
+          0,
+          0
+         ],
+         "hi": [
+          1,
+          1,
+          1
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "message": "traffic[0]: count is a whole number, 1 to 256"
+  },
+  {
+   "what": "traffic loop",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "traffic": [
+     {
+      "name": "ring",
+      "path": [
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        9,
+        1,
+        0
+       ]
+      ],
+      "speed": 8,
+      "count": 4,
+      "models": [
+       {
+        "name": "cab",
+        "file": "traffic/ring/cab.vox",
+        "voxel": 0.25,
+        "bounds": {
+         "lo": [
+          0,
+          0,
+          0
+         ],
+         "hi": [
+          1,
+          1,
+          1
+         ]
+        }
+       }
+      ],
+      "loop": 1
+     }
+    ]
+   },
+   "message": "traffic[0]: loop is true or false"
+  },
+  {
+   "what": "traffic models",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "traffic": [
+     {
+      "name": "ring",
+      "path": [
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        9,
+        1,
+        0
+       ]
+      ],
+      "speed": 8,
+      "count": 4,
+      "models": []
+     }
+    ]
+   },
+   "message": "traffic[0]: 1 to 4 models"
+  },
+  {
+   "what": "traffic models list",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "traffic": [
+     {
+      "name": "ring",
+      "path": [
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        9,
+        1,
+        0
+       ]
+      ],
+      "speed": 8,
+      "count": 4,
+      "models": "cab"
+     }
+    ]
+   },
+   "message": "traffic[0].models lists the lane's models, each a .vox like a prop's"
+  },
+  {
+   "what": "traffic twice",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "traffic": [
+     {
+      "name": "ring",
+      "path": [
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        9,
+        1,
+        0
+       ]
+      ],
+      "speed": 8,
+      "count": 4,
+      "models": [
+       {
+        "name": "cab",
+        "file": "traffic/ring/cab.vox",
+        "voxel": 0.25,
+        "bounds": {
+         "lo": [
+          0,
+          0,
+          0
+         ],
+         "hi": [
+          1,
+          1,
+          1
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "name": "ring",
+      "path": [
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        9,
+        1,
+        0
+       ]
+      ],
+      "speed": 8,
+      "count": 4,
+      "models": [
+       {
+        "name": "cab",
+        "file": "traffic/ring/cab.vox",
+        "voxel": 0.25,
+        "bounds": {
+         "lo": [
+          0,
+          0,
+          0
+         ],
+         "hi": [
+          1,
+          1,
+          1
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "message": "traffic[1].name 'ring' is used twice"
+  },
+  {
+   "what": "traffic model collide",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "traffic": [
+     {
+      "name": "ring",
+      "path": [
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        9,
+        1,
+        0
+       ]
+      ],
+      "speed": 8,
+      "count": 4,
+      "models": [
+       {
+        "name": "cab",
+        "file": "traffic/ring/cab.vox",
+        "voxel": 0.25,
+        "bounds": {
+         "lo": [
+          0,
+          0,
+          0
+         ],
+         "hi": [
+          1,
+          1,
+          1
+         ]
+        },
+        "collide": "auto"
+       }
+      ]
+     }
+    ]
+   },
+   "message": "traffic[0].models[0]: traffic never collides"
+  },
+  {
+   "what": "traffic model file",
+   "doc": {
+    "format": "webspace-voxspace",
+    "version": 9,
+    "manifest": {
+     "title": "Messages"
+    },
+    "layers": [
+     {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.25,
+      "bounds": {
+       "lo": [
+        -1,
+        0,
+        -1
+       ],
+       "hi": [
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "traffic": [
+     {
+      "name": "ring",
+      "path": [
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        9,
+        1,
+        0
+       ]
+      ],
+      "speed": 8,
+      "count": 4,
+      "models": [
+       {
+        "name": "cab",
+        "file": "cab.glb",
+        "voxel": 0.25,
+        "bounds": {
+         "lo": [
+          0,
+          0,
+          0
+         ],
+         "hi": [
+          1,
+          1,
+          1
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "message": "traffic[0].models[0].file must be a .vox path inside the folder, like traffic/ring/cab.vox"
   }
  ]
 }

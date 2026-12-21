@@ -11,7 +11,7 @@ void sky() {
 		if (!AT_CUBEMAP_PASS) {
 			col = mix(col, HALF_RES_COLOR.rgb, HALF_RES_COLOR.a);
 		}
-		COLOR = silhouette(dir, col);
+		COLOR = silhouette(dir, col, AT_CUBEMAP_PASS);
 	}
 #elif defined(CLOUDS_QUARTER)
 	if (AT_QUARTER_RES_PASS) {
@@ -23,7 +23,7 @@ void sky() {
 		if (!AT_CUBEMAP_PASS) {
 			col = mix(col, QUARTER_RES_COLOR.rgb, QUARTER_RES_COLOR.a);
 		}
-		COLOR = silhouette(dir, col);
+		COLOR = silhouette(dir, col, AT_CUBEMAP_PASS);
 	}
 #else
 	vec3 col = sky_colour(dir, AT_CUBEMAP_PASS);
@@ -31,6 +31,6 @@ void sky() {
 		vec4 c = clouds(dir);
 		col = mix(col, c.rgb, c.a);
 	}
-	COLOR = silhouette(dir, col);
+	COLOR = silhouette(dir, col, AT_CUBEMAP_PASS);
 #endif
 }

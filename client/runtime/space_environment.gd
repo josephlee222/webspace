@@ -15,6 +15,9 @@ extends Node
 ## a space gets its own copy, so leaving a space cannot leak its fog or sky
 ## into the next one.
 ##
+## The weather (environment.weather: rain, wet ground) is SpaceWeather,
+## a child kept here.
+##
 ## The sky image arrives after the space (SpaceRuntime.sky_ready) and is
 ## decoded on a worker thread; the sky colours show until then.
 
@@ -54,6 +57,8 @@ var quality_tier: SpaceSky.Tier = SpaceSky.Tier.HIGH
 var darkness := 0.0
 ## The camera is under water (SpaceWater): fog takes the water's colour.
 var underwater := false
+## Rain and wet ground (0.4.0 M24-B).
+var weather: SpaceWeather
 
 var _base_env: Environment
 var _base_sun := {}
@@ -63,8 +68,15 @@ var _faces_url := ""  # the first cubemap face the open space wants
 var _cloud_offset := Vector2.ZERO
 var _clock_left := 0.0
 var _drift_left := 0.0
+var _twinkle_left := 0.0
+var _twinkle := 0
 var _water_color := Color.BLACK
 var _dry_fog := {}  # the fog to put back when the camera surfaces
+
+
+func _init() -> void:
+	weather = B.named(SpaceWeather.new(), "Weather")
+	add_child(weather)
 
 
 func _ready() -> void:
@@ -88,6 +100,19 @@ func attach(world_environment: WorldEnvironment, light: DirectionalLight3D) -> v
 	}
 
 
+## Shows each space `runtime` opens with its look (sky, sun, weather on
+## its scene and chunks) and goes back to the app's own when it closes.
+func follow(runtime: SpaceRuntime) -> void:
+	runtime.loaded.connect(func(_url: String, m: Dictionary, root: Node3D, _at: Transform3D, _info: SpaceInfo) -> void:
+		apply(m)
+		weather.apply_to_scene(root))
+	if runtime.chunks:
+		runtime.chunks.chunk_loaded.connect(func(_id: String, root: Node3D) -> void: weather.apply_to_scene(root))
+	runtime.closed.connect(reset)
+	runtime.sky_ready.connect(show_sky_image)
+	runtime.sky_faces_ready.connect(show_sky_faces)
+
+
 ## Settings > Display > Animated sky (the app calls this).
 func bind_settings() -> void:
 	Settings.on(UserSettings.ANIMATED_SKY, func(v: Variant) -> void: animated = bool(v))
@@ -100,6 +125,7 @@ func apply(manifest: Dictionary) -> void:
 		return
 	reset()
 	look = manifest.get("look", {})
+	weather.apply(look)
 	_sky_url = String(manifest.get("sky", ""))
 	var faces: PackedStringArray = manifest.get("sky_faces", PackedStringArray())
 	_faces_url = faces[0] if faces.size() == 6 else ""
@@ -108,7 +134,7 @@ func apply(manifest: Dictionary) -> void:
 		space_sky = SpaceSky.from_look(look, quality_tier)
 		_own_environment()
 		_tick_sky()
-		set_process(space_sky.moving() or space_sky.drift_interval() >= 0.0)
+		set_process(space_sky.moving() or space_sky.drift_interval() >= 0.0 or space_sky.twinkles())
 		return
 	if look.has("sky_colors") or look.has("ambient") or look.has("fog"):
 		var env := _own_environment()
@@ -126,6 +152,7 @@ func reset() -> void:
 	_faces_url = ""
 	space_sky = null
 	set_process(false)
+	weather.reset()
 	_set_darkness(0.0)
 	underwater = false
 	_dry_fog = {}
@@ -163,10 +190,11 @@ func show_sky_faces(urls: PackedStringArray, paths: PackedStringArray) -> void:
 ## variant, lighting cubemap and how often it moves.
 func set_quality(tier: int) -> void:
 	quality_tier = tier as SpaceSky.Tier
+	weather.set_tier(tier)
 	if space_sky:
 		space_sky.set_tier(quality_tier)
 		_tick_sky()
-		set_process(space_sky.moving() or space_sky.drift_interval() >= 0.0)
+		set_process(space_sky.moving() or space_sky.drift_interval() >= 0.0 or space_sky.twinkles())
 	_update_water_sky()
 
 
@@ -242,6 +270,11 @@ func _process(delta: float) -> void:
 		if _drift_left <= 0.0:
 			_cloud_offset = space_sky.drift(_cloud_offset, maxf(every, delta))
 			_drift_left = every
+	if animated and not Motion.reduce_motion and space_sky.twinkles():
+		_twinkle_left -= delta
+		if _twinkle_left <= 0.0:
+			_twinkle = SpaceSky.twinkle(_twinkle)
+			_twinkle_left = SpaceSky.TWINKLE_S
 
 
 ## Shows the drawn sky at the clock's time.

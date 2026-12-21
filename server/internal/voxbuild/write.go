@@ -230,6 +230,17 @@ func (sp *Space) Write(folder string, check bool) (*Result, error) {
 		res.printf("  %s: %d triangles in %d chunks (largest %d), %s m cubes", l.name, total, len(keys), worstN,
 			pyjson.Repr(l.voxel))
 	}
+	for _, lm := range s.laneModels() {
+		_, per := chunkTriangles(lm.mesh)
+		n := 0
+		for _, c := range per {
+			n += c
+		}
+		if n < 1 || n > trafficModelTriMax {
+			return nil, errf("%s: traffic model %s: %d triangles, outside 1-%d (it is drawn once for every car)",
+				s.Name, lm.name, n, trafficModelTriMax)
+		}
+	}
 	lights, err := s.allLights()
 	if err != nil {
 		return nil, err
@@ -366,9 +377,11 @@ func (sp *Space) GridFiles() []string {
 			out = append(out, get(x.(*pyjson.Object), "file").(string))
 		}
 	}
-	for _, x := range list(sp.Doc, "sets") {
-		for _, m := range get(x.(*pyjson.Object), "models").([]any) {
-			out = append(out, get(m.(*pyjson.Object), "file").(string))
+	for _, key := range []string{"sets", "traffic"} {
+		for _, x := range list(sp.Doc, key) {
+			for _, m := range get(x.(*pyjson.Object), "models").([]any) {
+				out = append(out, get(m.(*pyjson.Object), "file").(string))
+			}
 		}
 	}
 	return out

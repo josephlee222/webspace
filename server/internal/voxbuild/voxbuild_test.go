@@ -17,7 +17,7 @@ import (
 // with the kit's builds, its colour table and its check messages.
 
 func TestFixturesBuildLikeTheKit(t *testing.T) {
-	for _, name := range []string{"neon", "open", "logic", "pieces"} {
+	for _, name := range []string{"neon", "open", "logic", "pieces", "traffic"} {
 		t.Run(name, func(t *testing.T) {
 			dir := filepath.Join("testdata", name)
 			expected := filepath.Join(dir, "expected")

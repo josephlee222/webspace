@@ -1,0 +1,111 @@
+{
+  "format": "webspace-voxspace",
+  "version": 9,
+  "manifest": {
+    "title": "Traffic",
+    "environment": {
+      "skybox": {
+        "preset": "night",
+        "horizon": "city",
+        "skyline": "megacity"
+      },
+      "weather": {
+        "rain": 0.65,
+        "wind": 6,
+        "wind_yaw": 30
+      }
+    }
+  },
+  "layers": [
+    {
+      "name": "world",
+      "file": "voxels/world.vox",
+      "voxel": 0.5,
+      "bounds": {
+        "lo": [-2.0, -0.5, -2.0],
+        "hi": [22.0, 0.0, 22.0]
+      },
+      "materials": {
+        "glow": [
+          {
+            "index": 2,
+            "anim": "pulse"
+          }
+        ]
+      },
+      "collide": "auto"
+    }
+  ],
+  "spawns": [
+    {
+      "name": "start",
+      "position": [10, 0, 10]
+    }
+  ],
+  "traffic": [
+    {
+      "name": "ring",
+      "path": [
+        [0, 0, 0],
+        [20, 0, 0],
+        [20, 0, 20],
+        [0, 0, 20.000001]
+      ],
+      "speed": 12.5,
+      "count": 24,
+      "models": [
+        {
+          "name": "cab",
+          "file": "traffic/ring/cab.vox",
+          "voxel": 0.25,
+          "bounds": {
+            "lo": [-0.5, 0.0, -0.75],
+            "hi": [0.5, 0.75, 0.75]
+          },
+          "materials": {
+            "glow": [
+              {
+                "index": 2,
+                "strength": 1.5,
+                "anim": "blink"
+              }
+            ]
+          },
+          "collide": "none"
+        },
+        {
+          "name": "van",
+          "file": "traffic/ring/van.vox",
+          "voxel": 0.25,
+          "bounds": {
+            "lo": [-0.5, 0.0, -1.0],
+            "hi": [0.5, 0.75, 1.0]
+          },
+          "collide": "none"
+        }
+      ]
+    },
+    {
+      "name": "shuttle",
+      "path": [
+        [0, 6, 5],
+        [20, 6.333333, 5]
+      ],
+      "speed": 3,
+      "count": 2,
+      "loop": false,
+      "models": [
+        {
+          "name": "pod",
+          "file": "traffic/shuttle/pod.vox",
+          "voxel": 0.25,
+          "bounds": {
+            "lo": [-0.5, 0.0, -0.5],
+            "hi": [0.5, 0.75, 0.5]
+          },
+          "collide": "none"
+        }
+      ]
+    }
+  ]
+}

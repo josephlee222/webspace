@@ -30,6 +30,14 @@ const DRIFT_PER_S := 0.006
 const WIND := Vector2(1.0, 0.35)
 ## The global shader uniform the clouds read (project.godot shader_globals).
 const CLOUD_OFFSET := &"ws_cloud_offset"
+## The megacity skyline's windows twinkle on this global, stepped every
+## TWINKLE_S (not on Low, where they stay still).
+const TWINKLE := &"ws_twinkle"
+## The megacity's glow on the night haze (linear), and how much of it shows
+## by day.
+const CITY_GLOW := Vector3(0.42, 0.16, 0.5)
+const CITY_GLOW_DAY := 0.12
+const TWINKLE_S := 0.5
 ## The sun's light fades out over this many degrees above the horizon (and
 ## the moon's in), so the switch between them never pops.
 const LIGHT_FADE_DEG := 4.0
@@ -66,6 +74,8 @@ static func from_look(space_look: Dictionary, quality: Tier, renderer := "") -> 
 	s.cycle_minutes = float(time.get("cycle_minutes", 0.0))
 	s.cloud_speed = float(box.get("clouds", {}).get("speed", 1.0))
 	s.horizon = maxi(SkyPresets.HORIZONS.find(StringName(box.get("horizon", "none"))), 0)
+	if box.get("skyline", "") == "megacity":
+		s.horizon = SkyPresets.HORIZONS.find(&"megacity")
 	s.tier = quality
 	s.material = ShaderMaterial.new()
 	s.sky = Sky.new()
@@ -133,6 +143,10 @@ func apply(l: Dictionary, env: Environment, light: DirectionalLight3D) -> void:
 	m.set_shader_parameter(&"cloud_shade", l.cloud_shade)
 	m.set_shader_parameter(&"horizon_kind", horizon)
 	m.set_shader_parameter(&"horizon_color", l.horizon_color)
+	# The megacity's windows light up and its glow grows as night falls.
+	var dark := darkness()
+	m.set_shader_parameter(&"window_amount", dark)
+	m.set_shader_parameter(&"city_glow", CITY_GLOW * lerpf(CITY_GLOW_DAY, 1.0, dark))
 	if env:
 		if not replaced:
 			env.background_mode = Environment.BG_SKY
@@ -167,6 +181,18 @@ func drift(offset: Vector2, seconds: float) -> Vector2:
 	# Stay small so float precision never makes the clouds shimmer.
 	next = Vector2(fposmod(next.x, 4096.0), fposmod(next.y, 4096.0))
 	RenderingServer.global_shader_parameter_set(CLOUD_OFFSET, next)
+	return next
+
+
+## True when the skyline's windows twinkle (megacity, above Low).
+func twinkles() -> bool:
+	return SkyPresets.HORIZONS[horizon] == &"megacity" and tier != Tier.LOW
+
+
+## Steps the windows' twinkle: `step` is the count so far, returned + 1.
+static func twinkle(step: int) -> int:
+	var next := (step + 1) % 4096
+	RenderingServer.global_shader_parameter_set(TWINKLE, float(next))
 	return next
 
 

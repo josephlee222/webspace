@@ -1,7 +1,7 @@
 class_name ShortcutsScreen
 extends Screen
 ## Keyboard shortcuts (v0.2 M7.13, review D6): Ctrl+/ or the menu. A kit
-## Dialog with a SheetHeader and a row of keycaps per command, moving keys
+## Dialog with a SheetHeader and a KeyList per group, moving keys
 ## first (they follow Settings > Controls), then the app's shortcuts, all
 ## generated from the tables, so nothing is listed by hand. It replaces
 ## the cheat sheet the old menu carried. Back, Esc or a click outside
@@ -15,9 +15,6 @@ const CHROME_DP := 112.0
 ## and Browsing sit side by side, dp.
 const WIDTH_DP := 480.0
 const WIDE_DP := 880.0
-
-## The mouse rows' text takes this many times the label's width.
-const POINTER_RATIO := 2.5
 
 ## The open dialog (tests).
 var dialog: Dialog
@@ -38,19 +35,15 @@ func present() -> void:
 	show()
 	_from_dialog = false
 	var m := model as ShortcutsModel
-	var moving: Array = []
+	var moving := KeyList.make(tr("Moving"))
 	for pair: Array in m.moving():
-		moving.append(_row(pair[0], KeyCap.for_action(pair[1])))
+		moving.add_action(pair[0], pair[1])
 	for pair: Array in m.pointer():
-		var how := B.expand(B.data(Text.wrapped(pair[1], &"small"))) as Label
-		how.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		how.size_flags_stretch_ratio = POINTER_RATIO
-		moving.append(_row(pair[0], how))
-	var browsing: Array = []
+		moving.add_text(pair[0], pair[1])
+	var browsing := KeyList.make(tr("Browsing"))
 	for pair: Array in m.commands():
-		browsing.append(_row(pair[0], KeyCap.parse(pair[1])))
-	# Two columns once the dialog is wide enough (Split), one under the other below.
-	var split := B.split(B.section("Moving", moving), B.section("Browsing", browsing))
+		browsing.add_shortcut(pair[0], pair[1])
+	var split := B.split(moving, browsing)
 	split.gap = &"2xl"
 	rows = B.named(B.vbox(&"lg", [split]), "Rows")
 	_scroll = B.scroll(rows)
@@ -80,10 +73,6 @@ func conceal() -> void:
 func _fit_list() -> void:
 	var room := get_viewport_rect().size.y * HEIGHT_SHARE - Ui.dp(CHROME_DP)
 	_scroll.custom_minimum_size.y = maxf(0.0, minf(room, rows.get_combined_minimum_size().y))
-
-
-func _row(label: String, keys: Control) -> Control:
-	return B.hbox(&"", [B.expand(Text.body(label)), keys])
 
 
 func _closed_by_dialog() -> void:

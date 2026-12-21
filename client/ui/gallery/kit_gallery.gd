@@ -112,6 +112,9 @@ func _icon_buttons() -> void:
 ## bar with the shapes folded into one button, as on a phone.
 func _tools() -> void:
 	var s := _section("Tools")
+	var bar := PaletteBar.make(4, 36.0)  # four and More fit a phone at UI size 1.5
+	bar.set_colours(_palette())
+	s.add_child(bar)
 	for folded: bool in [false, true]:
 		var g := ToolGroup.make(not folded, ToolGroup.Labels.BESIDE if folded else ToolGroup.Labels.UNDER)
 		g.add_section(&"shape", ToolGroup.Kind.PICK_ONE, [
@@ -191,6 +194,11 @@ func _rows() -> void:
 	var slider := SliderRow.new("Render scale", 0.5, 1.0, 0.05, 0.8)
 	slider.format = func(v: float) -> String: return "%d%%" % roundi(v * 100.0)
 	s.add_child(slider)
+	s.add_child(CheckRow.make("Triangles", "23 400 of 32 000", true))
+	s.add_child(CheckRow.make("Size", "41 MB of 32 MB", false))
+	var stars := RatingStars.make(4, "Rate this build")  # five 48 dp stars are wider than a phone at UI size 1.5
+	stars.value = 3
+	s.add_child(stars)
 	s.add_child(SegmentedRow.new("Chat over the world", ["All", "Mentions", "Off"], 0))
 	s.add_child(StepperRow.new("Seeds to buy", 1, 9, 3, "Five coins each"))
 	var grid := B.wrap_row(&"xs", [ColourSwatch.make(Color("#e05a4f"), 48.0, "Red"),
@@ -200,6 +208,23 @@ func _rows() -> void:
 
 func _lists() -> void:
 	var s := _section("Lists")
+	# A short scroll with more below: the fade says so (ScrollFade).
+	var more := B.vbox(&"none")
+	for t: String in ["Plaza", "Gallery", "Neon City", "Farm", "Build Yard"]:
+		more.add_child(ListRow.make(t, "", &"history"))
+	var scroll := B.scroll(more)
+	scroll.custom_minimum_size.y = Ui.dp(120)
+	ScrollFade.attach(scroll, &"background")
+	s.add_child(scroll)
+	# Suggestions under a field, in the layout (inline).
+	var field := TextField.new()
+	field.placeholder = "Type to see suggestions"
+	var hints := SuggestList.new()
+	hints.inline = true
+	s.add_child(field)
+	s.add_child(hints)
+	hints.attach(field.edit, func(text: String, _limit: int) -> Array:
+		return [{text = "Plaza", detail = "webspace.cat2.link", icon = &"history", value = text}])
 	var a := ListRow.make("Plaza", "webspace.cat2.link · 2 min ago", &"history")
 	a.add_chevron()
 	s.add_child(a)
@@ -244,6 +269,14 @@ func _cards() -> void:
 	var none := Thumbnail.make()
 	none.custom_minimum_size = Vector2(Ui.dp(150), Ui.dp(96))
 	f.add_child(none)
+	for pair: Array in [[&"trophy", &"accent"], [&"star", &"warn"], [&"circle-check", &"good"]]:
+		f.add_child(IconImage.of(pair[0], 32.0, pair[1]))
+	var model := ModelPreview.new()
+	var cube := MeshInstance3D.new()
+	cube.mesh = BoxMesh.new()
+	model.show_node(cube)
+	model.custom_minimum_size = Vector2.ONE * Ui.dp(150)
+	f.add_child(model)
 	# PictureCards (0.4.0 M26.26): a picture, and the initial cover.
 	var plaza := PictureCard.make("Plaza", "webspace.cat2.link", "2 h ago", Color("3a6ea5"))
 	plaza.picture.texture = _sample_picture()
@@ -253,6 +286,14 @@ func _cards() -> void:
 		c.hero = false
 		c.custom_minimum_size.x = Ui.dp(160)
 		f.add_child(c)
+
+
+## Twelve colours, standing in for a build palette.
+static func _palette() -> PackedColorArray:
+	var out := PackedColorArray()
+	for i in 12:
+		out.append(Color.from_hsv(i / 12.0, 0.55, 0.85))
+	return out
 
 
 ## A small gradient, standing in for a space's picture.
@@ -370,6 +411,30 @@ func _overlays() -> void:
 		f.get_tree().root.add_child(sheet)
 		sheet.open())
 	_overlay_button(f, "Snackbar", func() -> void: Snackbar.say("Bookmark removed", "Undo", func() -> void: pass))
+	_overlay_button(f, "Notice", func() -> void: Notice.say("Link copied", &"good"))
+	_overlay_button(f, "Colours", func() -> void:
+		var colours := PaletteSheet.new()
+		colours.closed.connect(func() -> void: colours.queue_free.call_deferred())
+		f.get_tree().root.add_child(colours)
+		colours.show_colours(_palette(), 3)
+		colours.open())
+	_overlay_button(f, "Emote wheel", func() -> void:
+		var ring := RadialMenu.make([{icon = &"hand", label = "Wave"}, {icon = &"sparkles", label = "Clap"},
+			{icon = &"party-popper", label = "Cheer"}, {icon = &"armchair", label = "Sit"}])
+		UiStack.host(UiStack.Layer.MENU).add_child(ring)
+		UiStack.track(ring, UiStack.Layer.MENU)
+		ring.open_at(f.get_global_rect().get_center()))
+	_overlay_button(f, "Curtain", func() -> void:
+		var curtain := TransitionCurtain.new()
+		f.get_tree().root.add_child(curtain)
+		curtain.use("iris")
+		curtain.close()
+		# A tween on the curtain itself: it stops if the curtain goes first.
+		var t := curtain.create_tween()
+		t.tween_interval(1.0)
+		t.tween_callback(curtain.open)
+		t.tween_interval(1.0)
+		t.tween_callback(curtain.queue_free))
 	_overlay_button(f, "Page", func() -> void:
 		var body := VBoxContainer.new()
 		body.add_child(Text.wrapped("A pushed page with a header and Back. Back, Esc and gamepad B pop it."))
@@ -385,6 +450,13 @@ func _read_only_field(text: String) -> TextField:
 
 func _keys() -> void:
 	var s := _section("Keys and world chips")
+	var keys := KeyList.make("Building")
+	keys.add_keys("Pan", ["Shift", "Middle-drag"])
+	keys.add_range("Colours", "1", "0")
+	keys.add_action("Jump", &"jump")
+	keys.add_shortcut("New tab", "Ctrl+T")
+	keys.add_text("Look", "Drag with the right button")
+	s.add_child(keys)
 	var f := _flow(s)
 	f.add_child(KeyCap.parse("Ctrl+T"))
 	f.add_child(KeyCap.parse("Ctrl+Shift+C"))
@@ -441,6 +513,12 @@ func _tiles() -> void:
 
 func _tables() -> void:
 	var s := _section("Tables")
+	var graph := FrameGraph.new()
+	var frames := PackedFloat32Array()
+	for i in 90:
+		frames.append(12.0 + 5.0 * sin(i * 0.3) + (14.0 if i % 31 == 0 else 0.0))
+	graph.set_samples(frames)
+	s.add_child(graph)
 	var t := DataTable.make([
 		{title = "Kind", width_dp = 72.0},
 		{title = "Name", width_dp = 120.0, mono = true},

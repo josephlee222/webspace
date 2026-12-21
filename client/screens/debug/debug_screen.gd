@@ -46,8 +46,10 @@ func make_model() -> ScreenModel:
 
 func build() -> void:
 	var m := model as DebugModel
-	var copy := B.named(B.button("Copy report", &"plain", m.copy_report), "Copy")
-	var head := B.hbox(&"", [B.expand(Text.title("Debug")), copy, IconButton.make(&"x", "Close (F3)", close)])
+	var head := SheetHeader.make("Debug")
+	head.add_action("Copy report", m.copy_report).name = "Copy"
+	head.close_button.tooltip_text = B.shortcut_tip("Close", "F3")
+	head.closed.connect(close)
 	tab_bar = B.named(TabRow.make(DebugModel.TABS, DebugModel.TABS.find(m.current_tab)), "Tabs")  # scrolls when narrow
 	tab_bar.tab_changed.connect(func(i: int) -> void: _show_tab(DebugModel.TABS[i]))
 	var stack := B.vbox()

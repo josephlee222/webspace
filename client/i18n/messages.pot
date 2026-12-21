@@ -418,7 +418,7 @@ msgstr ""
 msgid "Also used for %s"
 msgstr ""
 
-#: app/commands.gd:64 screens/build/build_keys.gd:27 input/input_remap.gd:249
+#: app/commands.gd:64 screens/build/build_keys.gd:29 input/input_remap.gd:249
 msgid "Alt"
 msgstr ""
 
@@ -530,7 +530,7 @@ msgstr ""
 msgid "Back to the editor"
 msgstr ""
 
-#: screens/build/build_keys.gd:34
+#: screens/build/build_keys.gd:38
 msgid "Back to walking"
 msgstr ""
 
@@ -694,7 +694,7 @@ msgstr ""
 msgid "Bring back an identity you backed up: the same you on every server, with what spaces saved."
 msgstr ""
 
-#: screens/shortcuts/shortcuts_screen.gd:53
+#: screens/shortcuts/shortcuts_screen.gd:43
 msgid "Browsing"
 msgstr ""
 
@@ -785,7 +785,7 @@ msgstr ""
 msgid "Change the keys and buttons"
 msgstr ""
 
-#: screens/build/build_keys.gd:35
+#: screens/build/build_keys.gd:39
 msgid "Change them in Settings › Controls › Building"
 msgstr ""
 
@@ -877,7 +877,7 @@ msgstr ""
 msgid "Clear downloaded spaces"
 msgstr ""
 
-#: screens/build/build_keys.gd:26 screens/build/build_keys.gd:27
+#: screens/build/build_keys.gd:27 screens/build/build_keys.gd:29
 msgid "Click"
 msgstr ""
 
@@ -997,7 +997,7 @@ msgstr ""
 msgid "Colour in use"
 msgstr ""
 
-#: screens/build/build_keys.gd:28 ui/kit/palette_sheet.gd:20
+#: screens/build/build_keys.gd:33 ui/kit/palette_sheet.gd:20
 msgid "Colours"
 msgstr ""
 
@@ -1326,7 +1326,7 @@ msgstr ""
 msgid "Enter"
 msgstr ""
 
-#: screens/build/build_keys.gd:26 screens/build/build_tools.gd:27
+#: screens/build/build_keys.gd:28 screens/build/build_tools.gd:27
 msgid "Erase"
 msgstr ""
 
@@ -1342,7 +1342,7 @@ msgstr ""
 msgid "Eraser on or off"
 msgstr ""
 
-#: screens/build/build_keys.gd:34 screens/settings/settings_screen.gd:213 hud/space_toolbar.gd:61 ui/kit/page_stack.gd:85
+#: screens/build/build_keys.gd:38 screens/settings/settings_screen.gd:213 hud/space_toolbar.gd:61 ui/kit/page_stack.gd:85
 msgid "Esc"
 msgstr ""
 
@@ -1632,7 +1632,7 @@ msgstr ""
 msgid "Hide a piece"
 msgstr ""
 
-#: screens/build/build_keys.gd:21
+#: screens/build/build_keys.gd:22
 msgid "Hide keys"
 msgstr ""
 
@@ -1833,11 +1833,11 @@ msgstr ""
 msgid "Keyboard and controller"
 msgstr ""
 
-#: app/commands.gd:25 screens/shortcuts/shortcuts_screen.gd:64
+#: app/commands.gd:25 screens/shortcuts/shortcuts_screen.gd:57
 msgid "Keyboard shortcuts"
 msgstr ""
 
-#: app/settings_schema.gd:86 screens/build/build_keys.gd:20
+#: app/settings_schema.gd:86 screens/build/build_keys.gd:21
 msgid "Keys"
 msgstr ""
 
@@ -2095,7 +2095,7 @@ msgstr ""
 msgid "Middle mouse"
 msgstr ""
 
-#: screens/build/build_keys.gd:27 screens/build/build_keys.gd:28
+#: screens/build/build_keys.gd:30 screens/build/build_keys.gd:31
 msgid "Middle-drag"
 msgstr ""
 
@@ -2173,7 +2173,7 @@ msgstr ""
 msgid "Moves"
 msgstr ""
 
-#: screens/shortcuts/shortcuts_screen.gd:53
+#: screens/shortcuts/shortcuts_screen.gd:38
 msgid "Moving"
 msgstr ""
 
@@ -2531,7 +2531,7 @@ msgstr ""
 msgid "Palm"
 msgstr ""
 
-#: screens/build/build_keys.gd:28
+#: screens/build/build_keys.gd:31
 msgid "Pan"
 msgstr ""
 
@@ -2595,7 +2595,7 @@ msgstr ""
 msgid "Pick a VRM file (.vrm) or a rigged 3D model in glTF binary format (.glb)."
 msgstr ""
 
-#: screens/build/build_keys.gd:27 screens/creator/creator_tool_bar.gd:44 screens/creator/creator_tool_bar.gd:44 input/input_remap.gd:66
+#: screens/build/build_keys.gd:29 screens/creator/creator_tool_bar.gd:44 screens/creator/creator_tool_bar.gd:44 input/input_remap.gd:66
 msgid "Pick a colour"
 msgstr ""
 
@@ -2639,7 +2639,7 @@ msgstr ""
 msgid "Place"
 msgstr ""
 
-#: screens/build/build_keys.gd:26 input/input_remap.gd:64
+#: screens/build/build_keys.gd:27 input/input_remap.gd:64
 msgid "Place a block"
 msgstr ""
 
@@ -3007,7 +3007,7 @@ msgstr ""
 msgid "Right trigger"
 msgstr ""
 
-#: screens/build/build_keys.gd:26
+#: screens/build/build_keys.gd:28
 msgid "Right-click"
 msgstr ""
 
@@ -3240,7 +3240,7 @@ msgstr ""
 msgid "Share"
 msgstr ""
 
-#: app/commands.gd:66 screens/build/build_keys.gd:28 input/input_remap.gd:251
+#: app/commands.gd:66 screens/build/build_keys.gd:31 input/input_remap.gd:251
 msgid "Shift"
 msgstr ""
 
@@ -4053,11 +4053,11 @@ msgstr ""
 msgid "Turn"
 msgstr ""
 
-#: screens/build/build_keys.gd:27
+#: screens/build/build_keys.gd:30
 msgid "Turn and tilt"
 msgstr ""
 
-#: screens/build/build_keys.gd:29
+#: screens/build/build_keys.gd:34
 msgid "Turn with keys"
 msgstr ""
 
@@ -4297,7 +4297,7 @@ msgstr ""
 msgid "Wheat"
 msgstr ""
 
-#: screens/build/build_keys.gd:28
+#: screens/build/build_keys.gd:32
 msgid "Wheel"
 msgstr ""
 
@@ -4455,7 +4455,7 @@ msgstr ""
 msgid "Your room session ended. Join again and retry."
 msgstr ""
 
-#: screens/build/build_keys.gd:28 screens/shortcuts/shortcuts_model.gd:22
+#: screens/build/build_keys.gd:32 screens/shortcuts/shortcuts_model.gd:22
 msgid "Zoom"
 msgstr ""
 

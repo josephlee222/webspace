@@ -234,23 +234,28 @@ Which component for what:
 | --- | --- |
 | A page over everything with Back | `PageStack.shared().push(title, content)` |
 | A list of things to open, or a setting row | `ListRow` (`add_chevron`, `add_switch`, `add_value`, `add_trailing`; `selected` for a master list) |
-| On/off, a choice of a few, a number | `ToggleRow`, `SegmentedRow`, `SliderRow` |
+| On/off, a choice of a few, a number | `ToggleRow`, `SegmentedRow`, `SliderRow`, `StepperRow`; any other control in a setting's row: `FieldRow.make(title, hint, control)` |
 | Text input | `TextField` (label, help, error, `set_action`, `secret`) |
 | A question before something that can't be undone | `Dialog.confirm(..., &"danger")` |
-| A short "done" with maybe Undo | `Snackbar.say` |
+| A short "done" with maybe Undo | `Snackbar.say` (the bottom lane) |
+| A short note from the app ("Link copied"), a nudge about the space | `Notice.say(text, tone)`, `Notice.post(text, action, on_action)` (the top lane, under the bar) |
 | A problem that stays until it's fixed | `Banner` (tone accent, warn, danger or good; one action) |
 | Nothing to show yet | `EmptyState` |
 | A picture | `Thumbnail` (`fallback_icon`, `fallback_icon_color`) |
+| A person (or NPC) | `Avatar.of(name, key, size_dp, portrait)`; `PersonChip` with their name; `PersonHeader` heading a sheet about them |
+| A place as a card with its picture | `PictureCard.make(title, line, meta, tint)` |
+| A section's heading with a count or See all | `SectionHeader.make(title, count_line, action, on_action)` |
 | A big icon in a tinted circle (error pages, right/wrong) | `IconDisc.of(&"check", &"good")` |
 | Status next to a title, a tag on a tile | `StatusChip` (`small`), `Badge` |
-| Pick one of a few pictures (avatars) | `TileGrid` of `Tile`s |
+| Pick one of a few pictures (avatars, templates) | `TileGrid` of `Tile.make` (round) or `Tile.card` (picture across the top) |
 | A checklist line: tick or cross, what, value ("23 400 of 32 000") | `CheckRow.make(label, value, ok)` |
 | A 3D model turning on a page (avatar import) | `ModelPreview`: `show_node(node)`, `await capture_portrait(px)` |
 | Panel content by its button (not a list) | `Popover.show_at(button, content)` |
 | A sheet's or panel's top row | `SheetHeader` (back, eyebrow, actions, close) |
 | Keys for an action, text over the world | `KeyCap` (`for_action`), `ScrimChip` |
+| A list of what each key does | `KeyList` (`add_action` for live bindings, `add_keys`, `add_shortcut`, `add_range`, `add_text`) |
 | Rows of short values in columns (debug pages, live state) | `DataTable.make(columns)`, `set_rows(rows)` |
-| A notice from a space, not from the app | `Snackbar.from_source(space_name, text)` (at most 2 queued per space) |
+| A notice from a space, not from the app | `Notice.from_source(space_name, text)` (the space's name above it; at most 3 notices, the oldest leaves) |
 | Rows under a caption title | `B.section("Appearance", rows)`; `ListView.section_of` for long lists |
 | Waiting | `LinearProgress` (how far along), `ProgressRing` / `Spinner` (small waits), `Skeleton` (content loading) |
 | Tabs | `TabRow` (`closable` for browser tabs) |

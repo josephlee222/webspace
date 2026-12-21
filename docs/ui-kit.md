@@ -93,6 +93,20 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 
 ## Kit controls (`client/ui/kit/`)
 
+By family (0.4.0 M26: one engine and one vocabulary per job; the tests
+are named after the families, `test_kit_<family>.gd`):
+
+| Family | Controls |
+| --- | --- |
+| Tokens | Steps, radii, tones, text roles (`UiTokens`, `Text`, `B.spacing`) |
+| Buttons and tools | `B.button` looks × tones, `IconButton`, `RoundButton`, `ToolGroup` |
+| Rows and fields | `FieldRow` (`ToggleRow`, `SliderRow`, `SegmentedRow`, `StepperRow`), `CheckRow`, `ListRow`, `TextField`, `SuggestList` |
+| Overlays | `OverlayPlacement` under `Overlay` (`Dialog`, `Menu`, `Popover`) and `Sheet` (`PaletteSheet`, pane and people sheets), `SheetHeader`, `PersonHeader` |
+| Messages | `MessageCard`: `Notice` (top lane), `Snackbar` (bottom lane); `Banner` for what stays |
+| Pictures | `Avatar`, `PersonChip`, `Thumbnail`, `PictureCard`, `TileGrid` / `Tile`, `IconDisc`, `IconImage`, `ModelPreview` |
+| Navigation | `TabRow`, `SegmentedControl`, `SectionHeader`, `ListView`, `PageStack` |
+| Keys | `KeyCap`, `KeyList`, `ScrimChip` |
+
 | Control | Use |
 | --- | --- |
 | `FieldRow` | One setting's row: `FieldRow.make(title, hint, control, Place.BESIDE \| BELOW)`, one rhythm for all (xxs title to hint, sm to a control below; rows lg apart in their list), at least 48 dp; a switch beside its words makes the whole row its touch target, flipping on release. `set_value(text)` puts a value on a chip beside the title; `set_lead(icon)`. Presets: `ToggleRow`, `SliderRow` (value chip; `format` shows at once), `SegmentedRow`, `StepperRow` |
@@ -107,6 +121,7 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 | `PersonHeader` | A `SheetHeader` about one person or NPC (0.4.0): their `Avatar` left of their name, chips under it (`add_chip`: key tag, role, "NPC"); `show_person(name, key, portrait)`. The person card and an NPC's dialogue sheet |
 | `Popover` | Any content anchored to its button: `Popover.show_at(button, content, width_dp)`; an action sheet on phones, like `Menu` |
 | `KeyCap` | Keys as keycaps: `KeyCap.parse("Ctrl+T")`, `make(["Esc"])`, `for_action(&"jump")` (live binding through `InputRemap`, gamepad buttons after gamepad input) |
+| `KeyList` | What each key does, as rows (0.4.0): `KeyList.make(title)`, then `add_action(label, action)` (live binding), `add_keys(label, names)`, `add_shortcut(label, "Ctrl+T")`, `add_range(label, "1", "0")`, `add_text(label, how)` for the mouse. Build keys and Keyboard shortcuts |
 | `ScrimChip` | Pill over the 3D world: icon or keys plus text (`set_key(action)`, `set_keys(names)`, `as_data()`) |
 | `DataTable` | Drawn rows in columns, no node per cell (cheap to refresh several times a second): columns `{title, width_dp or expand, mono, data}`, `set_rows(rows)` keeps the last `MAX_ROWS`, `highlight(i)`, `empty_text`; long cells end in "…" |
 | `IconDisc` | `IconDisc.of(icon, tone, diameter, icon_size)`: an icon in a disc tinted by a palette colour |
@@ -295,6 +310,12 @@ touch target under 48 dp, text that is clipped or off screen, a control
 without an accessible name, or one keys can't focus. CI runs it and keeps
 the screenshots as the `ui-gallery` artifact. GUT tests run the same audit
 on the gallery and the settings screen, plus a D-pad walk through them.
+
+`test_kit_gallery.gd` keeps the gallery whole: every script in
+`client/ui/kit` whose class is a Control must have an instance in the
+gallery, or open from one of its Overlays buttons, so a new control fails
+the test until it gets an example (helpers that are not Controls are
+skipped by their type; no list to keep).
 
 `test_ui_kit_u1.gd` also audits the real screens (start page and browser
 bar, the HUD in a space, the error page, settings) at both sizes and UI

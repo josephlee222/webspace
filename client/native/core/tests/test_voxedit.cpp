@@ -519,3 +519,29 @@ TEST_CASE("stamps read from .vox and scale to another cube size", "[voxedit]") {
     CHECK(block.cells[1] == 0);
     CHECK(block.cells[2] == 7);
 }
+
+TEST_CASE("A canvas saved as a .vox reads back as the same canvas", "[voxedit]") {
+    VoxelCanvas c(5, 4, 3);
+    // Opposite corners fill the box, so the file's model is the canvas's size.
+    c.set(0, 0, 0, 1);
+    c.set(4, 3, 2, 2);
+    c.set(2, 1, 0, 3);
+    c.set(1, 2, 2, 1);
+    const std::array<std::array<uint8_t, 3>, 3> palette{{{200, 10, 20}, {0, 255, 0}, {1, 2, 3}}};
+    const std::vector<uint8_t> bytes = canvas_to_vox(c, palette);
+    VoxWorld world;
+    std::string error;
+    REQUIRE(read_vox(bytes, world, &error));
+    INFO(error);
+    CHECK(world.palette[0] == std::array<uint8_t, 4>{200, 10, 20, 255});
+    CHECK(world.palette[2] == std::array<uint8_t, 4>{1, 2, 3, 255});
+    VoxelCanvas back;
+    REQUIRE(vox_to_canvas(world, back));
+    CHECK(back.size() == c.size());
+    CHECK(back.cells() == c.cells());
+
+    // An empty canvas is a file with no models (the kit's empty layer).
+    const std::vector<uint8_t> empty = canvas_to_vox(VoxelCanvas(2, 2, 2), palette);
+    CHECK(read_vox(empty, world, &error, true));
+    CHECK(world.cells.empty());
+}

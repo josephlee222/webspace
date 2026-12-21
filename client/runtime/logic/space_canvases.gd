@@ -259,6 +259,30 @@ func buildable(n: String) -> CanvasView:
 	return v if v != null and v.can_build and not v.hidden_build else null
 
 
+## Where a celebration over a canvas bursts (0.4.0 M25.4, VoxelConfetti):
+## over canvas `n` when it is shown, else over the nearest canvas within
+## `near_m` of `from` that is this visitor's or theirs to build on.
+## {at: a block above the box's top centre, colours: its palette, voxel},
+## or {} when there is none.
+func burst_spot(n: String, from: Vector3, near_m: float) -> Dictionary:
+	var v: CanvasView = views.get(n)
+	if v == null or not v.is_inside_tree():
+		v = null
+		var best := near_m
+		for c: CanvasView in views.values():
+			if (c.mine or c.can_build) and c.is_inside_tree():
+				var d := c.world_box().get_center().distance_to(from)
+				if d <= best:
+					best = d
+					v = c
+	if v == null:
+		return {}
+	var box := v.world_box()
+	var voxel := float(v.def.voxel)
+	return {at = Vector3(box.get_center().x, box.end.y + voxel, box.get_center().z),
+		colours = def.canvases[v.canvas_name].palette, voxel = voxel}
+
+
 ## The cell a world ray meets on canvas `n` (CanvasHit as a Dictionary,
 ## cells in canvas cells; "hit" false for none), the floor of the box
 ## counting as a face to build on.

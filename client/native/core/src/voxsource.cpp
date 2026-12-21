@@ -206,6 +206,26 @@ std::vector<uint8_t> write_vox_layer(const VoxelLayer& layer) {
     return out;
 }
 
+std::vector<uint8_t> canvas_to_vox(const VoxelCanvas& canvas, std::span<const std::array<uint8_t, 3>> srgb) {
+    // A layer of 1 m cubes whose bounds are the canvas from (0, 0, 0):
+    // write_vox_layer's file axes are then exactly vox_to_canvas's.
+    VoxelLayer layer;
+    layer.voxel = 1.0;
+    layer.bounds_lo = {0, 0, 0};
+    layer.bounds_size = {std::max(canvas.size(0), 1), std::max(canvas.size(1), 1), std::max(canvas.size(2), 1)};
+    const size_t colours = std::min<size_t>(srgb.size(), 255);
+    for (size_t i = 0; i < colours; ++i) layer.palette[i] = {srgb[i][0], srgb[i][1], srgb[i][2], 255};
+    for (int y = 0; y < canvas.size(1); ++y) {
+        for (int z = 0; z < canvas.size(2); ++z) {
+            for (int x = 0; x < canvas.size(0); ++x) {
+                const uint8_t c = canvas.at(x, y, z);
+                if (c != 0) layer.put({x, y, z}, c);
+            }
+        }
+    }
+    return write_vox_layer(layer);
+}
+
 // ---------------------------------------------------------------------------
 // voxspace.json (voxspace.py dumps)
 

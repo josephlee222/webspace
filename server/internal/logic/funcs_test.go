@@ -95,6 +95,17 @@ func TestTodayUsesTimeZone(t *testing.T) {
 	if got := evalIn(t, e, "now()"); got != expr.FormatNum(float64(wall.Unix())) {
 		t.Fatalf("now() = %s", got)
 	}
+	// date_text() reads the day in the rules' zone: 17:30 UTC on 1 Jan is
+	// already 2 Jan in Singapore.
+	if got := evalIn(t, e, "date_text(now())"); got != `"2 Jan"` {
+		t.Fatalf("date_text(now()) = %s", got)
+	}
+	if got := evalIn(t, e, "date_text(now() - 86400 * 40)"); got != `"23 Nov"` {
+		t.Fatalf("date_text 40 days back = %s", got)
+	}
+	if got := evalIn(t, e, "date_text('x')"); !strings.HasPrefix(got, "error:") {
+		t.Fatalf("date_text('x') = %s", got)
+	}
 	for y := -400; y <= 2400; y += 97 {
 		d := time.Date(y, 3, 1, 0, 0, 0, 0, time.UTC)
 		if got := dayNumber(y, 3, 1); got != d.Unix()/86400 && d.Unix() >= 0 {

@@ -22,6 +22,15 @@ While building, the walking controls step aside: the top bar, chat lines, the th
 
 The colour bar along the bottom holds the first colours of the space's palette; `⋯` opens all of them. Your edits show at once and are sent to the room in small batches; if the room refuses one (too far, too detailed, not yours any more) it rolls back.
 
+## Keeping a copy
+
+**Keep a copy** (the download button beside the canvas's name) keeps what is on the canvas:
+
+- **Save as a .vox file** asks where to save it (the system's save picker: a Downloads or Files folder on phones) as a MagicaVoxel file in the canvas's colours, named after the canvas. MagicaVoxel opens it, and a space maker can use it as a blueprint or a canvas's starting blocks.
+- **Add to my stamps** puts it, cut down to its blocks, among your stamps in Create ("Saved by you" in the editor's Stamps sheet), ready to place in a space of your own ([creating.md](creating.md)).
+
+Blocks going on make a soft knock and blocks coming off a lighter pop, played in the app at once (Settings > Sound > Space sounds). When a game says a build is finished (a `confetti` sound, such as the yard's finished blueprint or a build-off win), little blocks in the canvas's colours burst over it.
+
 ## Touch
 
 | Gesture | Does |
@@ -73,4 +82,5 @@ The build view only changes what the canvas draws while you build: the canvas sp
 ## See also
 
 - [logic.md](logic.md#canvases): canvases, blueprints, slots and the rules that run a building game
+- [creating.md](creating.md): the editor, where saved stamps go
 - [ui-screens.md](ui-screens.md#build-view): how the build view is put together

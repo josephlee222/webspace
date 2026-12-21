@@ -4,9 +4,12 @@ extends Screen
 ## building on one canvas with the camera turning round it. A canvas's
 ## Build prompt opens it (AppBuild); Back or Esc returns to walking.
 ##
-## - Back and the canvas's name top left (the walking bar steps aside; the
-##   space's stat chips stay under it), the tools (BuildTools) and the
-##   colours (PaletteBar, the rest in a PaletteSheet).
+## - Back, the canvas's name and Keep a copy top left (the walking bar
+##   steps aside; the space's stat chips stay under it), the tools
+##   (BuildTools) and the colours (PaletteBar, the rest in a PaletteSheet).
+## - Keep a copy (0.4.0 M25.3) saves the build as a .vox file or adds it
+##   to the person's stamps in Create (BuildKeep); blocks going on and off
+##   click (BuildSounds).
 ## - Shapes from named sizes: a phone held sideways has the tools in two
 ##   columns on the right and 10 colours along the bottom; upright, one row
 ##   of tools over 7 colours; desktops a column of tools, 10 numbered
@@ -41,6 +44,9 @@ var top_row: HBoxContainer
 var back_button: IconButton
 var title_label: Label
 var title_pill: Control
+var keep_button: IconButton
+var keep_menu: Menu
+var sounds: BuildSounds
 var tools: BuildTools
 var palette: PaletteBar
 var colours_sheet: PaletteSheet
@@ -66,7 +72,9 @@ func build() -> void:
 	title_label = B.data(Text.body("")) as Label
 	title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title_pill = B.named(B.card(title_label, &"PillCard"), "Title")
-	top_row = B.named(B.hbox(&"", [back_button, title_pill]), "Top") as HBoxContainer
+	keep_button = IconButton.make(&"download", tr("Keep a copy"), _open_keep)
+	keep_button.name = "Keep"
+	top_row = B.named(B.hbox(&"", [back_button, title_pill, keep_button]), "Top") as HBoxContainer
 	tools = BuildTools.new()
 	tools.tool_picked.connect(func(t: BuildModel.Tool) -> void: model.set_tool(t))
 	tools.mirror_pressed.connect(func() -> void: model.toggle_mirror())
@@ -88,6 +96,8 @@ func build() -> void:
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad_cursor = B.named(IconImage.of(&"plus", CURSOR_DP, &"text"), "PadCursor") as IconImage
 	pad_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sounds = BuildSounds.new()
+	add_child(sounds)
 	B.add(self, [top_row, tools, palette, keys, hint, pad_cursor, colours_sheet])
 	gestures.tapped.connect(func(at: Vector2) -> void: model.tap(at))
 	gestures.turned.connect(func(px: Vector2) -> void: model.turn(px))
@@ -99,6 +109,9 @@ func build() -> void:
 	gestures.painted.connect(func(at: Vector2) -> void: model.line_to(at))
 	gestures.paint_ended.connect(func() -> void: model.end_line())
 	Bind.on(self, model.changed, refresh)
+	Bind.on(self, model.sent, func(erased: bool) -> void:
+		sounds.play(BuildSounds.Kind.ERASE if erased else BuildSounds.Kind.PLACE))
+	Bind.on(self, model.note, func(text: String) -> void: Toast.say(self, text))
 	Bind.on(self, InputMode.changed, func(_k: int) -> void: _layout())
 	Bind.on(self, UiStack.changed, _on_stack_changed)
 	resized.connect(_layout)
@@ -118,6 +131,8 @@ func leave() -> void:
 	gestures.cancel()
 	if colours_sheet.is_open():
 		colours_sheet.close()
+	if keep_menu and is_instance_valid(keep_menu) and keep_menu.is_open():
+		keep_menu.close()
 	model.close()
 
 
@@ -126,6 +141,7 @@ func refresh() -> void:
 	tools.show_state(model)
 	palette.set_colours(model.colours())
 	palette.set_selected(model.colour)
+	keep_button.disabled = not model.can_keep()
 
 
 ## Places the parts for this screen's shape, by anchors, so a part that
@@ -177,8 +193,9 @@ func _layout() -> void:
 ## stay clear. Returns the row's top.
 func _place_top_row(compact: bool, m: float) -> float:
 	var side := TitlePill.HEIGHT_DP if compact else Ui.MIN_TOUCH
-	back_button.style = &"RoundChipButton" if compact else &""
-	back_button.size_dp = side
+	for b: IconButton in [back_button, keep_button]:
+		b.style = &"RoundChipButton" if compact else &""
+		b.size_dp = side
 	title_pill.custom_minimum_size.y = Ui.dp(side)
 	var row := UiStack.bar_row
 	_row_seen = row
@@ -199,6 +216,20 @@ static func _pin(c: Control, preset: Control.LayoutPreset, offset: Vector2) -> v
 func _on_stack_changed() -> void:
 	if is_visible_in_tree() and UiStack.bar_row != _row_seen:
 		_layout()
+
+
+## Keep a copy: a .vox file, or one of the person's stamps in Create.
+func _open_keep() -> void:
+	keep_menu = Menu.make([
+		{id = &"vox", text = "Save as a .vox file", icon = &"download"},
+		{id = &"stamp", text = "Add to my stamps", icon = &"stamp"},
+	], tr("Keep a copy"))
+	keep_menu.picked.connect(func(id: StringName) -> void:
+		if id == &"vox":
+			model.save_vox()
+		else:
+			model.add_to_stamps())
+	keep_menu.open_at(keep_button)
 
 
 func _open_colours() -> void:

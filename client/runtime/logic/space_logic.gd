@@ -9,6 +9,7 @@ extends Node
 ##     toast_requested(text)        a short notice (Snackbar, labelled with the space)
 ##     chat_requested(text)         a chat line from the space
 ##     portal_offered(url, title)   a portal on the portal card (the visitor taps to go)
+##     confetti_requested           a `confetti` sound played (0.4.0 M25.4): AppLogic bursts it
 ##
 ## Without a room that speaks logic (offline, an old server, a local file)
 ## things stay as logic.json starts them and status() says why, so the HUD
@@ -18,6 +19,8 @@ signal changed
 signal toast_requested(text: String)
 signal chat_requested(text: String)
 signal portal_offered(url: String, title: String)
+## A sound with `confetti` played for this visitor (0.4.0 M25.4).
+signal confetti_requested
 ## The visitor pressed an interactable (shown at once, before the room answers).
 signal pressed(name: String)
 ## Panes' visibility or data changed (names of the panes, public or personal).
@@ -390,7 +393,10 @@ func _effect(e: Dictionary) -> void:
 			if text != "":
 				chat_requested.emit(text)
 		"sound":
-			sounds.play(String(e.get("name", "")))
+			var sound := String(e.get("name", ""))
+			sounds.play(sound)
+			if def and (def.sounds.get(sound, {}) as Dictionary).get("confetti", false):
+				confetti_requested.emit()
 		"teleport":
 			var spawn := String(e.get("name", ""))
 			var info := runtime.current_info if runtime else null

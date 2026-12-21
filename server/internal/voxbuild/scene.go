@@ -61,6 +61,31 @@ type spawn struct {
 	yaw         any
 }
 
+// Seats (0.4.0, OMI_seat; spacegen.SEAT_*): the default height of a seat's
+// top over the floor, its depth front to back, and how far ahead the feet go.
+const (
+	SeatHeight = 0.45
+	seatDepth  = 0.4
+	seatFeet   = 0.1
+)
+
+type seat struct {
+	name   string
+	t      []any
+	yaw    any
+	height float64
+}
+
+// seatPoints is spacegen.seat_points: OMI_seat's back, foot and knee for a
+// seat facing -Z with its top middle at the node.
+func seatPoints(height float64) *pyjson.Object {
+	half := seatDepth / 2
+	feet := -half - seatFeet
+	return pyjson.NewObject("back", floats(0, 0, pyjson.RF(half)),
+		"foot", floats(0, pyjson.RF(-height), pyjson.RF(feet)),
+		"knee", floats(0, 0, pyjson.RF(-half)))
+}
+
 type link struct {
 	name, uri, title string
 	t                []any
@@ -87,6 +112,7 @@ type Scene struct {
 	colliders      []*collider
 	hulls          []hull // convex collider points
 	spawns         []*spawn
+	seats          []*seat
 	links          []*link
 	panes          []*pane
 	lights         []*Light
@@ -650,6 +676,14 @@ func (s *Scene) GLB(generator string) ([]byte, error) {
 		}
 		roots = append(roots, addNode(node))
 	}
+	for _, st := range s.seats {
+		node := pyjson.NewObject("name", st.name, "translation", rList(st.t),
+			"extensions", pyjson.NewObject("OMI_seat", seatPoints(st.height)))
+		if pyjson.Truthy(st.yaw) {
+			node.Set("rotation", yawQuat(num(st.yaw)))
+		}
+		roots = append(roots, addNode(node))
+	}
 	rootExt := pyjson.NewObject("OMI_physics_shape", pyjson.NewObject("shapes", shapes))
 	lights, err := s.allLights()
 	if err != nil {
@@ -676,6 +710,9 @@ func (s *Scene) GLB(generator string) ([]byte, error) {
 	}
 	if len(s.panes) > 0 {
 		usedExt = append(usedExt, "WS_pane")
+	}
+	if len(s.seats) > 0 {
+		usedExt = append(usedExt, "OMI_seat")
 	}
 	doc := pyjson.NewObject(
 		"asset", pyjson.NewObject("version", "2.0", "generator", generator),

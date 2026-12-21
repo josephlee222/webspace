@@ -145,6 +145,12 @@
               "valign": "center"
             }
           ]
+        },
+        {
+          "button": "Keep my build",
+          "name": "keep",
+          "style": "plain",
+          "if": "me.can_keep"
         }
       ],
       "gap": "sm",

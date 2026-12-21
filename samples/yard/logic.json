@@ -91,12 +91,24 @@
       "document": "panes/rivet.json",
       "style": "dialogue",
       "npc": "rivet"
+    },
+    "today": {
+      "document": "panes/today.json",
+      "visible": true
+    },
+    "rate": {
+      "document": "panes/rate.json"
     }
   },
   "sounds": {
     "chime": {
       "file": "sounds/chime.wav",
       "volume": 0.7
+    },
+    "done": {
+      "file": "sounds/chime.wav",
+      "volume": 0.8,
+      "confetti": true
     },
     "horn": {
       "file": "sounds/horn.wav",
@@ -171,6 +183,69 @@
         "free": "Claim",
         "taken": "Bench",
         "held": "Bench"
+      },
+      "range": 2.5
+    },
+    "contest_signs": {
+      "positions": [
+        [
+          -22.75,
+          0.0,
+          13.0
+        ],
+        [
+          -17.75,
+          0.0,
+          13.0
+        ],
+        [
+          -12.75,
+          0.0,
+          13.0
+        ],
+        [
+          -7.75,
+          0.0,
+          13.0
+        ],
+        [
+          -22.75,
+          0.0,
+          21.0
+        ],
+        [
+          -17.75,
+          0.0,
+          21.0
+        ],
+        [
+          -12.75,
+          0.0,
+          21.0
+        ],
+        [
+          -7.75,
+          0.0,
+          21.0
+        ]
+      ],
+      "models": {
+        "empty": "sets/contest_signs/empty.glb",
+        "entry": "sets/contest_signs/entry.glb"
+      },
+      "initial": "empty",
+      "labels": [
+        "Free plinth",
+        "Free plinth",
+        "Free plinth",
+        "Free plinth",
+        "Free plinth",
+        "Free plinth",
+        "Free plinth",
+        "Free plinth"
+      ],
+      "prompts": {
+        "entry": "Rate"
       },
       "range": 2.5
     }
@@ -543,6 +618,126 @@
         26.0,
         0.75,
         25.0
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "yaw": 180.0,
+      "palette": "blocks"
+    },
+    "contest1": {
+      "at": [
+        -22.0,
+        0.75,
+        18.5
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "yaw": 180.0,
+      "palette": "blocks"
+    },
+    "contest2": {
+      "at": [
+        -17.0,
+        0.75,
+        18.5
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "yaw": 180.0,
+      "palette": "blocks"
+    },
+    "contest3": {
+      "at": [
+        -12.0,
+        0.75,
+        18.5
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "yaw": 180.0,
+      "palette": "blocks"
+    },
+    "contest4": {
+      "at": [
+        -7.0,
+        0.75,
+        18.5
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "yaw": 180.0,
+      "palette": "blocks"
+    },
+    "contest5": {
+      "at": [
+        -22.0,
+        0.75,
+        26.5
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "yaw": 180.0,
+      "palette": "blocks"
+    },
+    "contest6": {
+      "at": [
+        -17.0,
+        0.75,
+        26.5
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "yaw": 180.0,
+      "palette": "blocks"
+    },
+    "contest7": {
+      "at": [
+        -12.0,
+        0.75,
+        26.5
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "voxel": 0.25,
+      "yaw": 180.0,
+      "palette": "blocks"
+    },
+    "contest8": {
+      "at": [
+        -7.0,
+        0.75,
+        26.5
       ],
       "size": [
         16,

@@ -1,0 +1,63 @@
+{
+  "format": "webspace-pane/1",
+  "size": [
+    2.4,
+    1.5
+  ],
+  "title": "Theme of the day",
+  "gap": "sm",
+  "blocks": [
+    {
+      "row": [
+        {
+          "icon": "calendar",
+          "size": 28
+        },
+        {
+          "heading": "Theme of the day"
+        }
+      ],
+      "valign": "center",
+      "gap": "sm"
+    },
+    {
+      "text": "Today: **{{vars.day_theme}}**. Enter your free build, then rate the others at their plinths. The best by midnight goes to the Hall."
+    },
+    {
+      "row": [
+        {
+          "badge": "{{vars.day_count}} entered",
+          "style": "plain"
+        },
+        {
+          "badge": "Yesterday: {{vars.day_last}}",
+          "style": "plain",
+          "if": "vars.day_last"
+        }
+      ],
+      "gap": "sm"
+    },
+    {
+      "row": [
+        {
+          "button": "Enter my free build",
+          "name": "enter",
+          "if": "!me.entered"
+        },
+        {
+          "button": "Enter it again",
+          "name": "enter",
+          "style": "plain",
+          "if": "me.entered"
+        },
+        {
+          "button": "Take my entry back",
+          "name": "back",
+          "style": "plain",
+          "if": "me.entered"
+        }
+      ],
+      "gap": "sm"
+    }
+  ]
+}

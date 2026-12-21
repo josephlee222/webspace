@@ -13,6 +13,9 @@
     "vote_now": 0,
     "results": [],
     "rounds": 0,
+    "day_theme": "",
+    "day_count": 0,
+    "day_last": "",
     "p_idle": true,
     "p_lobby": false,
     "p_building": false,
@@ -46,13 +49,27 @@
       "Robot, by Rivet"
     ],
     "led": false,
-    "lead_bench": 0
+    "lead_bench": 0,
+    "day": 0,
+    "day_date": "",
+    "entries": [],
+    "entry_names": {},
+    "entry_sum": {},
+    "entry_n": {},
+    "entry_ver": {},
+    "rated": {},
+    "day_key": "",
+    "day_keep": [],
+    "day_best": 0,
+    "day_winner": ""
   },
   "player_vars": {
     "stars": 0,
     "wins": 0,
     "match": "",
-    "on_bp": false
+    "on_bp": false,
+    "entered": false,
+    "can_keep": false
   },
   "private_player_vars": {
     "bench": -1,
@@ -74,7 +91,8 @@
     "in_arena": false,
     "vote_mine": 0,
     "rivet_view": "menu",
-    "met_rivet": false
+    "met_rivet": false,
+    "rate_key": ""
   },
   "keep_players_seconds": 180,
   "timers": [
@@ -84,7 +102,8 @@
     "vote",
     "results",
     "board",
-    "rivet_home"
+    "rivet_home",
+    "day"
   ],
   "saved": [
     "stars",
@@ -103,7 +122,17 @@
     "hall5",
     "hall6",
     "hall7",
-    "hall8"
+    "hall8",
+    "day",
+    "day_theme",
+    "day_date",
+    "day_last",
+    "entries",
+    "entry_names",
+    "entry_sum",
+    "entry_n",
+    "entry_ver",
+    "rated"
   ],
   "procs": {
     "show_bench": {
@@ -245,7 +274,7 @@
           "to": "''"
         },
         {
-          "sound": "chime",
+          "sound": "done",
           "to": "player.id"
         },
         {
@@ -1361,20 +1390,10 @@
           "from": "ring{{winner + 1}}"
         },
         {
-          "set": "hall_labels",
-          "to": "[theme + ', by ' + get(builder_names, text(winner), '?')] + hall_labels"
-        },
-        {
-          "if": "len(hall_labels) > 8",
-          "then": [
-            {
-              "remove": "hall_labels",
-              "key": 8
-            }
-          ]
-        },
-        {
-          "call": "hall_labels"
+          "call": "hall_add",
+          "args": {
+            "text": "theme + ', by ' + get(builder_names, text(winner), '?') + ', ' + date_text(now())"
+          }
         }
       ]
     },
@@ -1411,6 +1430,732 @@
         {
           "canvas_label": "hall8",
           "text": "{{get(hall_labels, 7, '')}}"
+        }
+      ]
+    },
+    "keep_if": {
+      "args": [
+        "i"
+      ],
+      "do": [
+        {
+          "if": "get(entries, arg.i, day_key) != day_key",
+          "then": [
+            {
+              "push": "day_keep",
+              "value": "entries[arg.i]"
+            }
+          ]
+        }
+      ]
+    },
+    "best_if": {
+      "args": [
+        "i"
+      ],
+      "do": [
+        {
+          "if": "get(entries, arg.i, '') != '' and get(entry_n, get(entries, arg.i, ''), 0) >= data.yard.day_min_ratings and get(entry_sum, get(entries, arg.i, ''), 0) / max(1, get(entry_n, get(entries, arg.i, ''), 0)) > day_best",
+          "then": [
+            {
+              "set": "day_best",
+              "to": "get(entry_sum, get(entries, arg.i, ''), 0) / max(1, get(entry_n, get(entries, arg.i, ''), 0))"
+            },
+            {
+              "set": "day_winner",
+              "to": "get(entries, arg.i, '')"
+            }
+          ]
+        }
+      ]
+    },
+    "drop_if": {
+      "args": [
+        "i"
+      ],
+      "do": [
+        {
+          "if": "arg.i < len(entries)",
+          "then": [
+            {
+              "canvas_drop": "'entry:' + entries[arg.i]"
+            }
+          ]
+        }
+      ]
+    },
+    "contest_put": {
+      "args": [
+        "i"
+      ],
+      "do": [
+        {
+          "canvas_clear": "contest{{arg.i + 1}}"
+        },
+        {
+          "if": "arg.i < len(entries)",
+          "then": [
+            {
+              "canvas_load": "contest{{arg.i + 1}}",
+              "slot": "'entry:' + entries[arg.i]"
+            }
+          ]
+        }
+      ]
+    },
+    "contest_label": {
+      "args": [
+        "i"
+      ],
+      "do": [
+        {
+          "if": "arg.i < len(entries)",
+          "then": [
+            {
+              "canvas_label": "contest{{arg.i + 1}}",
+              "text": "{{get(entry_names, entries[arg.i], '?')}}'s entry"
+            },
+            {
+              "set_item": "contest_signs",
+              "index": "arg.i",
+              "model": "'entry'",
+              "label": "{{get(entry_names, entries[arg.i], '?')}} · {{get(entry_n, entries[arg.i], 0)}} rated"
+            }
+          ],
+          "else": [
+            {
+              "canvas_label": "contest{{arg.i + 1}}",
+              "text": ""
+            },
+            {
+              "set_item": "contest_signs",
+              "index": "arg.i",
+              "model": "'empty'",
+              "label": "Free plinth"
+            }
+          ]
+        }
+      ]
+    },
+    "contest_show": {
+      "do": [
+        {
+          "call": "contest_put",
+          "args": {
+            "i": 0
+          }
+        },
+        {
+          "call": "contest_put",
+          "args": {
+            "i": 1
+          }
+        },
+        {
+          "call": "contest_put",
+          "args": {
+            "i": 2
+          }
+        },
+        {
+          "call": "contest_put",
+          "args": {
+            "i": 3
+          }
+        },
+        {
+          "call": "contest_put",
+          "args": {
+            "i": 4
+          }
+        },
+        {
+          "call": "contest_put",
+          "args": {
+            "i": 5
+          }
+        },
+        {
+          "call": "contest_put",
+          "args": {
+            "i": 6
+          }
+        },
+        {
+          "call": "contest_put",
+          "args": {
+            "i": 7
+          }
+        },
+        {
+          "call": "contest_labels"
+        }
+      ]
+    },
+    "contest_labels": {
+      "do": [
+        {
+          "call": "contest_label",
+          "args": {
+            "i": 0
+          }
+        },
+        {
+          "call": "contest_label",
+          "args": {
+            "i": 1
+          }
+        },
+        {
+          "call": "contest_label",
+          "args": {
+            "i": 2
+          }
+        },
+        {
+          "call": "contest_label",
+          "args": {
+            "i": 3
+          }
+        },
+        {
+          "call": "contest_label",
+          "args": {
+            "i": 4
+          }
+        },
+        {
+          "call": "contest_label",
+          "args": {
+            "i": 5
+          }
+        },
+        {
+          "call": "contest_label",
+          "args": {
+            "i": 6
+          }
+        },
+        {
+          "call": "contest_label",
+          "args": {
+            "i": 7
+          }
+        },
+        {
+          "set": "day_count",
+          "to": "len(entries)"
+        }
+      ]
+    },
+    "day_pick": {
+      "do": [
+        {
+          "set": "day_best",
+          "to": 0
+        },
+        {
+          "set": "day_winner",
+          "to": "''"
+        },
+        {
+          "call": "best_if",
+          "args": {
+            "i": 0
+          }
+        },
+        {
+          "call": "best_if",
+          "args": {
+            "i": 1
+          }
+        },
+        {
+          "call": "best_if",
+          "args": {
+            "i": 2
+          }
+        },
+        {
+          "call": "best_if",
+          "args": {
+            "i": 3
+          }
+        },
+        {
+          "call": "best_if",
+          "args": {
+            "i": 4
+          }
+        },
+        {
+          "call": "best_if",
+          "args": {
+            "i": 5
+          }
+        },
+        {
+          "call": "best_if",
+          "args": {
+            "i": 6
+          }
+        },
+        {
+          "call": "best_if",
+          "args": {
+            "i": 7
+          }
+        },
+        {
+          "call": "best_if",
+          "args": {
+            "i": 8
+          }
+        },
+        {
+          "call": "best_if",
+          "args": {
+            "i": 9
+          }
+        },
+        {
+          "call": "best_if",
+          "args": {
+            "i": 10
+          }
+        },
+        {
+          "call": "best_if",
+          "args": {
+            "i": 11
+          }
+        },
+        {
+          "call": "best_if",
+          "args": {
+            "i": 12
+          }
+        },
+        {
+          "call": "best_if",
+          "args": {
+            "i": 13
+          }
+        },
+        {
+          "call": "best_if",
+          "args": {
+            "i": 14
+          }
+        },
+        {
+          "call": "best_if",
+          "args": {
+            "i": 15
+          }
+        }
+      ]
+    },
+    "day_hall": {
+      "do": [
+        {
+          "if": "day_winner != ''",
+          "then": [
+            {
+              "canvas_copy": "hall8",
+              "from": "hall7"
+            },
+            {
+              "canvas_copy": "hall7",
+              "from": "hall6"
+            },
+            {
+              "canvas_copy": "hall6",
+              "from": "hall5"
+            },
+            {
+              "canvas_copy": "hall5",
+              "from": "hall4"
+            },
+            {
+              "canvas_copy": "hall4",
+              "from": "hall3"
+            },
+            {
+              "canvas_copy": "hall3",
+              "from": "hall2"
+            },
+            {
+              "canvas_copy": "hall2",
+              "from": "hall1"
+            },
+            {
+              "canvas_clear": "hall1"
+            },
+            {
+              "canvas_load": "hall1",
+              "slot": "'entry:' + day_winner"
+            },
+            {
+              "call": "hall_add",
+              "args": {
+                "text": "day_theme + ', by ' + get(entry_names, day_winner, '?') + ', ' + day_date"
+              }
+            },
+            {
+              "set": "day_last",
+              "to": "get(entry_names, day_winner, '?') + ' won ' + day_theme"
+            },
+            {
+              "chat": "{{day_last}} yesterday: their build is in the Hall of builds"
+            }
+          ],
+          "else": [
+            {
+              "set": "day_last",
+              "to": "''"
+            }
+          ]
+        }
+      ]
+    },
+    "day_reset": {
+      "do": [
+        {
+          "call": "drop_if",
+          "args": {
+            "i": 0
+          }
+        },
+        {
+          "call": "drop_if",
+          "args": {
+            "i": 1
+          }
+        },
+        {
+          "call": "drop_if",
+          "args": {
+            "i": 2
+          }
+        },
+        {
+          "call": "drop_if",
+          "args": {
+            "i": 3
+          }
+        },
+        {
+          "call": "drop_if",
+          "args": {
+            "i": 4
+          }
+        },
+        {
+          "call": "drop_if",
+          "args": {
+            "i": 5
+          }
+        },
+        {
+          "call": "drop_if",
+          "args": {
+            "i": 6
+          }
+        },
+        {
+          "call": "drop_if",
+          "args": {
+            "i": 7
+          }
+        },
+        {
+          "call": "drop_if",
+          "args": {
+            "i": 8
+          }
+        },
+        {
+          "call": "drop_if",
+          "args": {
+            "i": 9
+          }
+        },
+        {
+          "call": "drop_if",
+          "args": {
+            "i": 10
+          }
+        },
+        {
+          "call": "drop_if",
+          "args": {
+            "i": 11
+          }
+        },
+        {
+          "call": "drop_if",
+          "args": {
+            "i": 12
+          }
+        },
+        {
+          "call": "drop_if",
+          "args": {
+            "i": 13
+          }
+        },
+        {
+          "call": "drop_if",
+          "args": {
+            "i": 14
+          }
+        },
+        {
+          "call": "drop_if",
+          "args": {
+            "i": 15
+          }
+        },
+        {
+          "set": "entries",
+          "to": []
+        },
+        {
+          "set": "entry_names",
+          "to": {}
+        },
+        {
+          "set": "entry_sum",
+          "to": {}
+        },
+        {
+          "set": "entry_n",
+          "to": {}
+        },
+        {
+          "set": "entry_ver",
+          "to": {}
+        },
+        {
+          "set": "rated",
+          "to": {}
+        },
+        {
+          "set": "day",
+          "to": "today()"
+        },
+        {
+          "set": "day_theme",
+          "to": "data.themes.themes[today() % len(data.themes.themes)]"
+        },
+        {
+          "set": "day_date",
+          "to": "date_text(now())"
+        },
+        {
+          "each_player": [
+            {
+              "set_player": "entered",
+              "to": false
+            }
+          ]
+        }
+      ]
+    },
+    "day_check": {
+      "do": [
+        {
+          "if": "day != today()",
+          "then": [
+            {
+              "call": "day_pick"
+            },
+            {
+              "call": "day_hall"
+            },
+            {
+              "call": "day_reset"
+            },
+            {
+              "call": "contest_show"
+            }
+          ]
+        },
+        {
+          "start_timer": "day",
+          "seconds": "data.yard.day_check_seconds"
+        }
+      ]
+    },
+    "show_rate": {
+      "player": true,
+      "do": [
+        {
+          "show_pane": "rate",
+          "to": "player.id",
+          "data": {
+            "name": "get(entry_names, player.rate_key, '?')",
+            "theme": "day_theme",
+            "own": "player.rate_key == player.key",
+            "rate": "player.rate_key != player.key",
+            "mine": "get(rated, player.rate_key + ':' + text(get(entry_ver, player.rate_key, 0)) + ':' + player.key, 0)"
+          }
+        }
+      ]
+    },
+    "take_back": {
+      "player": true,
+      "do": [
+        {
+          "set": "day_key",
+          "to": "player.key"
+        },
+        {
+          "set": "day_keep",
+          "to": []
+        },
+        {
+          "call": "keep_if",
+          "args": {
+            "i": 0
+          }
+        },
+        {
+          "call": "keep_if",
+          "args": {
+            "i": 1
+          }
+        },
+        {
+          "call": "keep_if",
+          "args": {
+            "i": 2
+          }
+        },
+        {
+          "call": "keep_if",
+          "args": {
+            "i": 3
+          }
+        },
+        {
+          "call": "keep_if",
+          "args": {
+            "i": 4
+          }
+        },
+        {
+          "call": "keep_if",
+          "args": {
+            "i": 5
+          }
+        },
+        {
+          "call": "keep_if",
+          "args": {
+            "i": 6
+          }
+        },
+        {
+          "call": "keep_if",
+          "args": {
+            "i": 7
+          }
+        },
+        {
+          "call": "keep_if",
+          "args": {
+            "i": 8
+          }
+        },
+        {
+          "call": "keep_if",
+          "args": {
+            "i": 9
+          }
+        },
+        {
+          "call": "keep_if",
+          "args": {
+            "i": 10
+          }
+        },
+        {
+          "call": "keep_if",
+          "args": {
+            "i": 11
+          }
+        },
+        {
+          "call": "keep_if",
+          "args": {
+            "i": 12
+          }
+        },
+        {
+          "call": "keep_if",
+          "args": {
+            "i": 13
+          }
+        },
+        {
+          "call": "keep_if",
+          "args": {
+            "i": 14
+          }
+        },
+        {
+          "call": "keep_if",
+          "args": {
+            "i": 15
+          }
+        },
+        {
+          "set": "entries",
+          "to": "day_keep"
+        },
+        {
+          "canvas_drop": "'entry:' + player.key"
+        },
+        {
+          "remove": "entry_names",
+          "key": "player.key"
+        },
+        {
+          "remove": "entry_sum",
+          "key": "player.key"
+        },
+        {
+          "remove": "entry_n",
+          "key": "player.key"
+        },
+        {
+          "set_player": "entered",
+          "to": false
+        }
+      ]
+    },
+    "hall_add": {
+      "args": [
+        "text"
+      ],
+      "do": [
+        {
+          "set": "hall_labels",
+          "to": "[arg.text] + hall_labels"
+        },
+        {
+          "if": "len(hall_labels) > 8",
+          "then": [
+            {
+              "remove": "hall_labels",
+              "key": 8
+            }
+          ]
+        },
+        {
+          "call": "hall_labels"
         }
       ]
     },
@@ -1608,6 +2353,10 @@
                 },
                 {
                   "set_player": "in_round",
+                  "to": false
+                },
+                {
+                  "set_player": "can_keep",
                   "to": false
                 }
               ]
@@ -1890,6 +2639,10 @@
                   "who": "get(builder_ids, text(winner), -1)"
                 },
                 {
+                  "sound": "done",
+                  "to": "get(builder_ids, text(winner), -1)"
+                },
+                {
                   "call": "hall"
                 },
                 {
@@ -1907,6 +2660,10 @@
                 {
                   "add_player": "played",
                   "by": 1
+                },
+                {
+                  "set_player": "can_keep",
+                  "to": true
                 }
               ],
               "if": "player.my_ring >= 0"
@@ -2694,6 +3451,27 @@
       ]
     },
     {
+      "when": "pane.button",
+      "pane": "buildoff",
+      "button": "keep",
+      "if": "player.can_keep and player.my_ring >= 0",
+      "do": [
+        {
+          "canvas_store": "ring{{player.my_ring + 1}}",
+          "slot": "'free:' + player.key",
+          "player": true
+        },
+        {
+          "set_player": "can_keep",
+          "to": false
+        },
+        {
+          "toast": "Kept! It's your free build now: open it on any bench",
+          "to": "player.id"
+        }
+      ]
+    },
+    {
       "when": "timer.done",
       "timer": "results",
       "if": "p_results",
@@ -2745,6 +3523,198 @@
         {
           "set_player": "in_arena",
           "to": false
+        }
+      ]
+    },
+    {
+      "when": "timer.done",
+      "timer": "day",
+      "do": [
+        {
+          "call": "day_check"
+        }
+      ]
+    },
+    {
+      "when": "player.join",
+      "do": [
+        {
+          "set_player": "entered",
+          "to": "has(entry_names, player.key)"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "today",
+      "button": "enter",
+      "do": [
+        {
+          "call": "day_check"
+        },
+        {
+          "if": "player.mode == 'free' and player.bench >= 0",
+          "then": [
+            {
+              "canvas_store": "bench{{player.bench + 1}}",
+              "slot": "'free:' + player.key",
+              "player": true
+            },
+            {
+              "set_player": "saved_at",
+              "to": "now()"
+            }
+          ]
+        },
+        {
+          "if": "canvas_slot('free:' + player.key) == null",
+          "then": [
+            {
+              "toast": "Make a free build on a bench first: it's what you enter",
+              "to": "player.id"
+            }
+          ],
+          "else": [
+            {
+              "if": "not (has(entry_names, player.key)) and len(entries) >= 16",
+              "then": [
+                {
+                  "toast": "Today's contest is full: try again tomorrow",
+                  "to": "player.id"
+                }
+              ],
+              "else": [
+                {
+                  "if": "has(entry_names, player.key)",
+                  "then": [
+                    {
+                      "call": "take_back"
+                    }
+                  ]
+                },
+                {
+                  "canvas_clear": "contest1"
+                },
+                {
+                  "canvas_load": "contest1",
+                  "slot": "'free:' + player.key"
+                },
+                {
+                  "canvas_store": "contest1",
+                  "slot": "'entry:' + player.key",
+                  "player": true
+                },
+                {
+                  "set": "entries",
+                  "to": "[player.key] + entries"
+                },
+                {
+                  "put": "entry_names",
+                  "key": "player.key",
+                  "value": "player.name"
+                },
+                {
+                  "add": "entry_ver",
+                  "key": "player.key"
+                },
+                {
+                  "set_player": "entered",
+                  "to": true
+                },
+                {
+                  "call": "contest_show"
+                },
+                {
+                  "sound": "chime",
+                  "to": "player.id"
+                },
+                {
+                  "toast": "Your free build is on the first contest plinth. Ratings are open until midnight!",
+                  "to": "player.id"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "today",
+      "button": "back",
+      "if": "has(entry_names, player.key)",
+      "do": [
+        {
+          "call": "take_back"
+        },
+        {
+          "call": "contest_show"
+        },
+        {
+          "toast": "Your entry is back with you: enter again any time today",
+          "to": "player.id"
+        }
+      ]
+    },
+    {
+      "when": "interact",
+      "target": "contest_signs",
+      "if": "event.index < len(entries)",
+      "do": [
+        {
+          "set_player": "rate_key",
+          "to": "entries[event.index]"
+        },
+        {
+          "call": "show_rate"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "rate",
+      "button": "stars",
+      "if": "has(entry_names, player.rate_key) and player.rate_key != player.key and number(event.value, 0) >= 1 and number(event.value, 0) <= 5",
+      "do": [
+        {
+          "set": "day_key",
+          "to": "player.rate_key + ':' + text(get(entry_ver, player.rate_key, 0)) + ':' + player.key"
+        },
+        {
+          "if": "not has(rated, day_key)",
+          "then": [
+            {
+              "add": "entry_n",
+              "key": "player.rate_key"
+            }
+          ]
+        },
+        {
+          "add": "entry_sum",
+          "key": "player.rate_key",
+          "by": "number(event.value, 0) - get(rated, day_key, 0)"
+        },
+        {
+          "put": "rated",
+          "key": "day_key",
+          "value": "number(event.value, 0)"
+        },
+        {
+          "call": "contest_labels"
+        },
+        {
+          "call": "show_rate"
+        }
+      ]
+    },
+    {
+      "when": "pane.button",
+      "pane": "rate",
+      "button": "close",
+      "do": [
+        {
+          "hide_pane": "rate",
+          "to": "player.id"
         }
       ]
     },
@@ -2954,6 +3924,12 @@
       "do": [
         {
           "call": "hall_labels"
+        },
+        {
+          "call": "day_check"
+        },
+        {
+          "call": "contest_show"
         },
         {
           "set_pane": "top",

@@ -35,6 +35,9 @@ const HEIGHT := 1.75
 @export var input: MoveInput
 ## Multiplies walking and running speed: SpaceWater slows a wading avatar.
 var speed_scale := 1.0
+## On a seat (0.4.0 M25.4, sit()): held still, no gravity or collisions,
+## until a move or a jump stands it up.
+var seated := false
 
 var state: State = State.IDLE
 var camera_rig: CameraRig
@@ -46,6 +49,7 @@ var animator: AvatarAnimator
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.81)
 var _land_timer := 0.0
 var _visual_offset := Vector3.ZERO
+var _stand_at := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -106,6 +110,7 @@ func set_model(scene: PackedScene) -> Error:
 
 ## Moves the avatar to `xf` (position and facing), stopping all motion.
 func teleport(xf: Transform3D) -> void:
+	seated = false
 	global_position = xf.origin
 	velocity = Vector3.ZERO
 	var fwd := -xf.basis.z
@@ -117,6 +122,31 @@ func teleport(xf: Transform3D) -> void:
 	_visual_offset = Vector3.ZERO
 	reset_physics_interpolation()
 	teleported.emit(xf)
+
+
+## Sits on a seat (SpaceSeats.pose): the body moves to `at` (facing its
+## -Z) and plays the sit gesture; moving or jumping stands it up at
+## `stand_at`. Others see the sit as the avatar's anim code.
+func sit(at: Transform3D, stand_at: Vector3) -> void:
+	teleport(at)
+	seated = true
+	_stand_at = stand_at
+	_set_state(State.IDLE)
+	if animator:
+		animator.play_gesture(&"sit")
+
+
+## Gets up from a seat, in front of it (the camera keeps its turn).
+func stand() -> void:
+	if not seated:
+		return
+	seated = false
+	global_position = _stand_at
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+	teleported.emit(Transform3D(visual.global_basis if visual else Basis(), _stand_at))
+	if animator:
+		animator.end_gesture()
 
 
 ## Gravity strength in m/s² (positive pulls down). Spaces set it from the
@@ -131,6 +161,12 @@ func jump_velocity() -> float:
 
 
 func _physics_process(delta: float) -> void:
+	if seated:
+		if input.get_move().length_squared() > 0.01 or input.consume_jump():
+			stand()
+		else:
+			velocity = Vector3.ZERO
+			return
 	var move := input.get_move()
 	var running := input.is_running()
 	var yaw := camera_rig.yaw if camera_rig else 0.0
@@ -235,6 +271,10 @@ func _update_state(delta: float, speed: float, running: bool) -> void:
 		s = State.RUN if running and speed > walk_speed + 0.1 else State.WALK
 	else:
 		s = State.IDLE
+	_set_state(s)
+
+
+func _set_state(s: State) -> void:
 	if s != state:
 		state = s
 		state_changed.emit(s)

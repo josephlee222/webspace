@@ -4,11 +4,17 @@ extends Node
 ## opens the `build` route, the BuildModel gets the space's canvases, the
 ## avatar's camera and its input, and the walking HUD steps aside while it
 ## is open. Leaving the space, or the room taking the canvas away, closes
-## it.
+## it. A `confetti` sound bursts blocks over the canvas built on (0.4.0
+## M25.4), else over the visitor's own canvas nearby, else in front of them.
 ##
 ## `app` is the App node: this reads its parts (effects, avatar, hud...).
 
 const ROUTE := &"build"
+## A celebration looks for the visitor's canvas this near (metres).
+const CONFETTI_NEAR_M := 8.0
+## With no canvas near, the burst is this far in front of the visitor and up.
+const CONFETTI_AHEAD_M := 1.5
+const CONFETTI_UP_M := 1.6
 
 var app: Node
 var model: BuildModel
@@ -29,6 +35,23 @@ func build() -> void:
 		Router.open(ROUTE, {canvas = canvas})
 	Router.route_changed.connect(_on_route)
 	app.runtime.closed.connect(func() -> void: Router.close(ROUTE))
+	app.effects.logic.confetti_requested.connect(confetti)
+
+
+## A celebration (a `confetti` sound): voxel confetti over the canvas.
+func confetti() -> void:
+	var canvases: SpaceCanvases = app.effects.logic.canvases
+	var body := app.avatar as Node3D
+	if canvases.root == null or body == null:
+		return
+	var spot := canvases.burst_spot(model.canvas, body.global_position, CONFETTI_NEAR_M)
+	if spot.is_empty():
+		var cam := app.get_viewport().get_camera_3d()
+		var ahead := -(cam.global_basis if cam else body.global_basis).z
+		spot = {at = body.global_position + Vector3(ahead.x, 0.0, ahead.z).normalized() * CONFETTI_AHEAD_M
+			+ Vector3.UP * CONFETTI_UP_M, colours = PackedColorArray(), voxel = 0.25}
+	VoxelConfetti.burst(canvases.root, spot.at, spot.colours, spot.voxel)
+	Haptics.bump()
 
 
 func _on_route(id: StringName, open: bool) -> void:

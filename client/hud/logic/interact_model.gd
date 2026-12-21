@@ -13,6 +13,11 @@ extends ScreenModel
 ## is its title and pressing opens the pane as a sheet, buttons
 ## included. `readables` lists them (AppPanes.readable); their targets
 ## start with READ, and reading needs no room.
+##
+## Seats in reach count too (0.4.0 M25.4, AppSeats): "Sit" sits the avatar
+## down there, here alone (others see the sit gesture). `seats` lists
+## them; their targets start with SEAT. Like reading, sitting needs no
+## room and no logic.json.
 
 ## The visitor pressed (the view answers at once, before the room does).
 signal pressed
@@ -27,6 +32,8 @@ const MAX_VISUALS := 16
 const EVERY := 0.1
 ## A target that is a world pane to read: READ + the pane's name.
 const READ := "read:"
+## A target that is a seat: SEAT + the seat's id.
+const SEAT := "seat:"
 
 var logic: SpaceLogic
 var avatar: Node3D
@@ -39,6 +46,11 @@ var camera: Callable = func() -> Camera3D: return null
 var readables: Callable = func(_at: Vector3) -> Array[Dictionary]: return []
 ## func(pane: String): opens `pane` to read.
 var read: Callable = func(_pane: String) -> void: pass
+## func(at: Vector3) -> Array[Dictionary]: seats in reach of `at`, each
+## {name (its id), at (Vector3), prompt}.
+var seats: Callable = func(_at: Vector3) -> Array[Dictionary]: return []
+## func(seat: String): sits the avatar on seat `seat`.
+var sit: Callable = func(_seat: String) -> void: pass
 
 ## The interactable in reach ("" when none) and its prompt.
 var target := ""
@@ -51,7 +63,7 @@ var active := false
 var aiming := false
 
 var _wait := 0.0
-var _reads := {}  # READ target -> its readables entry, from the last look
+var _locals := {}  # READ and SEAT targets -> their entry, from the last look
 
 
 func attach(l: SpaceLogic, body: Node3D) -> void:
@@ -71,12 +83,14 @@ func tick(delta: float) -> void:
 
 func refresh() -> void:
 	var was := [target, prompt, note, active, aiming]
-	active = logic != null and logic.def != null and is_instance_valid(avatar) and avatar.is_inside_tree()
-	aiming = active and bool(captured.call())
-	target = _pick() if active else ""
-	var reading := _reads.has(target)
-	prompt = String(_reads[target].prompt) if reading else (logic.prompt(target) if target != "" else "")
-	note = logic.status_note() if target != "" and not reading else ""
+	var here := logic != null and is_instance_valid(avatar) and avatar.is_inside_tree()
+	aiming = here and bool(captured.call())
+	target = _pick() if here else ""
+	# Spaces with no logic.json still have seats: active while one is near.
+	active = here and (logic.def != null or target != "")
+	var local := _locals.has(target)
+	prompt = String(_locals[target].prompt) if local else (logic.prompt(target) if target != "" else "")
+	note = logic.status_note() if target != "" and not local else ""
 	if was != [target, prompt, note, active, aiming]:
 		notify_changed()
 
@@ -87,8 +101,12 @@ func press() -> bool:
 	refresh()
 	if target == "":
 		return false
-	if _reads.has(target):
+	if target.begins_with(READ) and _locals.has(target):
 		read.call(target.trim_prefix(READ))
+		pressed.emit()
+		return true
+	if target.begins_with(SEAT) and _locals.has(target):
+		sit.call(target.trim_prefix(SEAT))
 		pressed.emit()
 		return true
 	return logic.interact(target)
@@ -170,10 +188,13 @@ func _pick() -> String:
 		spots[name] = logic.position_of(name)
 		if not aim:
 			break
-	_reads.clear()
+	_locals.clear()
 	for e: Dictionary in readables.call(at):
-		_reads[READ + String(e.name)] = e
+		_locals[READ + String(e.name)] = e
 		spots[READ + String(e.name)] = e.at
+	for e: Dictionary in seats.call(at):
+		_locals[SEAT + String(e.name)] = e
+		spots[SEAT + String(e.name)] = e.at
 	if spots.is_empty():
 		return ""
 	var forward := -cam.global_transform.basis.z if aim else Vector3.ZERO

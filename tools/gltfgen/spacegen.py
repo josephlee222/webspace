@@ -37,6 +37,12 @@ import portalstyle
 # two never fight for the same depth, too little to see as a gap.
 PANE_LIFT = 0.02
 EDGE_EXTRA = "ws:blocks"
+# Seats (0.4.0 M25.4, OMI_seat): how high a seat's top is over the floor
+# by default (the app's sit clip fits 0.45 m), how deep it is front to
+# back, and how far in front of the seat the feet go.
+SEAT_HEIGHT = 0.45
+SEAT_DEPTH = 0.4
+SEAT_FEET = 0.1
 EDGE_THICK = 1.0
 EDGE_ABOVE = 6.0
 EDGES = ("wall", "open")
@@ -75,6 +81,14 @@ _DISTRICT_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 Material = tuple
 
 
+
+def seat_points(height: float) -> dict:
+    """OMI_seat's points for a seat facing -Z whose top middle is the node
+    and whose floor is `height` under it: the back at the rear edge, the
+    knees at the front edge, the feet on the floor a little ahead."""
+    half = SEAT_DEPTH / 2
+    return {"back": [0.0, 0.0, r(half)], "foot": [0.0, r(-height), r(-half - SEAT_FEET)], "knee": [0.0, 0.0, r(-half)]}
+
 class SpaceScene:
     """Everything a sample space is made of, written out by to_glb()."""
 
@@ -89,6 +103,7 @@ class SpaceScene:
         # world (edge_walls()); "open" leaves the edges open.
         self.edges = "wall"
         self.spawns: list[dict] = []  # {"name", "title", "t", "yaw"}
+        self.seats: list[dict] = []  # seat(): {"name", "t", "yaw", "height"}
         self.links: list[dict] = []  # {"name", "uri", "t", "yaw", "title"?, "size"?, "style"?}
         self.extra_nodes: list[dict] = []  # {"name", "mesh", "material", "t", "extras"}
         self.voxel_layers: list[dict] = []  # add_voxels()
@@ -540,6 +555,15 @@ class SpaceScene:
         """A spawn point; yaw 0 looks towards -Z."""
         self.spawns.append({"name": name, "title": title, "t": t, "yaw": yaw})
 
+    def seat(self, name: str, t, yaw: float = 0.0, height: float = SEAT_HEIGHT) -> None:
+        """A seat people can sit on (0.4.0, OMI_seat): `t` is the middle of
+        its top, the sitter faces `yaw` (0 looks towards -Z, like a spawn)
+        and the floor is `height` metres under `t`. A bench is a row of
+        seats about 0.6 m apart."""
+        if not 0.1 <= height <= 2.0:
+            raise ValueError(f"seat {name!r}: height {height} must be 0.1 to 2 metres")
+        self.seats.append({"name": name, "t": t, "yaw": yaw, "height": height})
+
     def link(self, name: str, uri: str, t, yaw: float = 0.0, title: str = "", size=None, style=None) -> None:
         """An OMI_link portal standing on t. Its front (+Z after yaw) is where
         people come back out, so face it towards the room. `style` is a
@@ -777,6 +801,13 @@ class SpaceScene:
                 node["rotation"] = yaw_pitch_quat(pn["yaw"], -pn["pitch"])
             roots.append(add_node(node))
 
+        for st in self.seats:
+            node = {"name": st["name"], "translation": [r(v) for v in st["t"]],
+                    "extensions": {"OMI_seat": seat_points(st["height"])}}
+            if st["yaw"]:
+                node["rotation"] = yaw_quat(st["yaw"])
+            roots.append(add_node(node))
+
         root_ext = {"OMI_physics_shape": {"shapes": shapes}}
         lights = self.all_lights()
         if lights:
@@ -794,6 +825,8 @@ class SpaceScene:
             used.append("WS_material")
         if self.panes:
             used.append("WS_pane")
+        if self.seats:
+            used.append("OMI_seat")
         _check_node_names(nodes)
         doc = {
             "asset": {"version": "2.0", "generator": generator},
@@ -922,7 +955,7 @@ def build_district(id: str, make, generator: str, chunk_tri_max: int = CHUNK_TRI
     out = {"glb": b"", "triangles": scene.triangles, "bounds": None, "collider_bounds": scene.collider_bounds(),
            "colliders": (scene.colliders, scene.hulls), "lines": [], "problems": []}
     held = [what for what, has in (("spawn points", scene.spawns), ("portals", scene.links),
-                                   ("logic", scene.has_logic()), ("panes", scene.panes),
+                                   ("logic", scene.has_logic()), ("panes", scene.panes), ("seats", scene.seats),
                                    ("districts", scene.districts)) if has]
     if held:
         out["problems"].append(f"holds {', '.join(held)}: a district holds only world (cubes, meshes, props, "

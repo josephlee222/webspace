@@ -381,8 +381,16 @@ msgstr ""
 msgid "Add to a score"
 msgstr ""
 
+#: screens/build/build_screen.gd:225
+msgid "Add to my stamps"
+msgstr ""
+
 #: screens/creator/creator_steps_editor.gd:27
 msgid "Add what happens"
+msgstr ""
+
+#: screens/build/build_model.gd:170
+msgid "Added to your stamps in Create"
 msgstr ""
 
 #: screens/address/address_screen.gd:55 screens/creator/creator_publish_sheet.gd:94 screens/site/site_screen.gd:71 screens/site/site_screen.gd:74
@@ -530,7 +538,7 @@ msgstr ""
 msgid "Back to walking"
 msgstr ""
 
-#: screens/build/build_screen.gd:64
+#: screens/build/build_screen.gd:70
 msgid "Back to walking (Esc)"
 msgstr ""
 
@@ -698,7 +706,7 @@ msgstr ""
 msgid "Brush"
 msgstr ""
 
-#: screens/build/build_model.gd:66
+#: screens/build/build_model.gd:75
 msgid "Build"
 msgstr ""
 
@@ -1071,6 +1079,10 @@ msgstr ""
 msgid "Copy the share link"
 msgstr ""
 
+#: screens/build/build_model.gd:172
+msgid "Couldn't add it to your stamps"
+msgstr ""
+
 #: app/error_catalog.gd:88
 msgid "Couldn't build the space"
 msgstr ""
@@ -1102,6 +1114,10 @@ msgstr ""
 
 #: creator/creator_hints.gd:83
 msgid "Couldn't save"
+msgstr ""
+
+#: screens/build/build_model.gd:158
+msgid "Couldn't save the file"
 msgstr ""
 
 #: creator/creator_select.gd:183
@@ -1266,7 +1282,7 @@ msgstr ""
 msgid "Drag or push up to look down"
 msgstr ""
 
-#: screens/build/build_screen.gd:86
+#: screens/build/build_screen.gd:94
 msgid "Drag to turn · pinch to zoom\nTap to place · hold, then drag, to paint"
 msgstr ""
 
@@ -1797,6 +1813,10 @@ msgstr ""
 msgid "Just you here. People who open this space join you: share its address to invite someone."
 msgstr ""
 
+#: screens/build/build_screen.gd:75 screens/build/build_screen.gd:226
+msgid "Keep a copy"
+msgstr ""
+
 #: creator/pieces/build_bench.json
 msgid "Keep builds"
 msgstr ""
@@ -2133,7 +2153,7 @@ msgstr ""
 msgid "Move back"
 msgstr ""
 
-#: app/app_logic.gd:115
+#: app/app_logic.gd:121
 msgid "Move closer"
 msgstr ""
 
@@ -2627,6 +2647,10 @@ msgstr ""
 msgid "Place a block"
 msgstr ""
 
+#: screens/build/build_model.gd:145 screens/build/build_model.gd:165
+msgid "Place some blocks first"
+msgstr ""
+
 #: input/input_remap.gd:79
 msgid "Place the box"
 msgstr ""
@@ -2840,7 +2864,7 @@ msgstr ""
 msgid "Reduce motion"
 msgstr ""
 
-#: app/app_logic.gd:105 app/commands.gd:15 screens/address/address_model.gd:15
+#: app/app_logic.gd:111 app/commands.gd:15 screens/address/address_model.gd:15
 msgid "Reload"
 msgstr ""
 
@@ -3043,6 +3067,10 @@ msgstr ""
 msgid "Save an encrypted file instead"
 msgstr ""
 
+#: screens/build/build_screen.gd:224
+msgid "Save as a .vox file"
+msgstr ""
+
 #: screens/creator/creator_action_bar.gd:46 screens/creator/creator_dialogs.gd:60
 msgid "Save as a stamp"
 msgstr ""
@@ -3051,12 +3079,21 @@ msgstr ""
 msgid "Save file"
 msgstr ""
 
+#: screens/build/build_model.gd:153
+msgid "Save your build"
+msgstr ""
+
 #: screens/identity/identity_model.gd:197
 msgid "Save your identity"
 msgstr ""
 
 #: screens/creator/creator_stamps_sheet.gd:71
 msgid "Saved"
+msgstr ""
+
+#: screens/build/build_model.gd:156
+#, c-format
+msgid "Saved %s"
 msgstr ""
 
 #: creator/creator_stamps.gd:60
@@ -3902,7 +3939,7 @@ msgstr ""
 msgid "This server lists none."
 msgstr ""
 
-#: app/app_logic.gd:77 app/error_catalog.gd:217
+#: app/app_logic.gd:83 app/error_catalog.gd:217
 msgid "This space"
 msgstr ""
 
@@ -3930,11 +3967,11 @@ msgstr ""
 msgid "This space saves your progress. Back up your identity so you can't lose it with this device."
 msgstr ""
 
-#: app/app_logic.gd:105
+#: app/app_logic.gd:111
 msgid "This space was updated"
 msgstr ""
 
-#: app/app_logic.gd:61
+#: app/app_logic.gd:67
 msgid "This way is closed for now"
 msgstr ""
 

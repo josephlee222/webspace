@@ -18,7 +18,7 @@ Layout (metres, glTF +Y up; the hall runs along Z, entrance at +Z):
             spawn "entrance" in front; a reception desk to the east
     middle: six exhibits behind rope barriers (bust, bronze ring, twisted
             tower, marble spheres, vase, block sculpture), each with a
-            label on a stand by the aisle; two benches; nine paintings on
+            label on a stand by the aisle; two benches (a seat facing each wall); nine paintings on
             the long walls, each with a label under it
     north:  a 2.5 m mezzanine with stairs on the east side and two more
             paintings (labels to their right), and a floor pad linking "#mezzanine" (a same-space
@@ -504,6 +504,9 @@ class Gallery(SpaceScene):
             for dz in (-1.0, 0.875):
                 g.box((-0.25, 0, z + dz), (0.25, 0.375, z + dz + V), c["dark"])
             self.col_box(f"bench_{i}", (0, 0.25, z), (0.5, 0.5, 2.5))
+            # no back: one seat looks at each wall (0.4.0 M25.4: Sit)
+            self.seat(f"bench_{i}_east", (0.0, 0.5, z - 0.6), -90.0, height=0.5)
+            self.seat(f"bench_{i}_west", (0.0, 0.5, z + 0.6), 90.0, height=0.5)
 
     def _mezzanine(self):
         # A deck across the north end, reached by stairs on the east side or

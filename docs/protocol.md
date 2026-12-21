@@ -51,7 +51,8 @@ glTF 2.0 binary (`.glb`), at most 500 MB and 100 000 nodes. Extensions the clien
 | `OMI_physics_body`, `OMI_physics_shape` | Colliders |
 | `OMI_spawn_point` | Spawn points (the node name is the spawn name) |
 | `OMI_link` | Portals |
-| `OMI_seat`, `KHR_audio_emitter` | Accepted (not acted on yet) |
+| `OMI_seat` | Seats (0.4.0): the app offers Sit and poses the avatar from the seat's `back` and `knee` points ([voxel-spaces.md](voxel-spaces.md#seats)) |
+| `KHR_audio_emitter` | Accepted (not acted on yet) |
 | `EXT_meshopt_compression`, `KHR_mesh_quantization`, `KHR_texture_basisu` | Packed files ([packing.md](packing.md)) |
 | `KHR_lights_punctual`, `KHR_texture_transform`, `KHR_materials_unlit`, `KHR_materials_emissive_strength` | Rendering |
 

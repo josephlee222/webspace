@@ -302,9 +302,63 @@ TEST_CASE("Manifest: chunks", "[manifest]") {
     std::string many;
     for (size_t i = 0; i <= kMaxChunks; ++i) {
         if (i) many += ',';
-        many += R"({"id":"c","url":"c.glb","bounds":[[0,0,0],[1,1,1]]})";
+        many += R"({"id":"c)" + std::to_string(i) + R"(","url":"c.glb","bounds":[[0,0,0],[1,1,1]]})";
     }
     CHECK(with(many) == ManifestError::InvalidField);
+    // Ids are unique (the streamer keys chunks by id).
+    CHECK(
+        with(
+            R"({"id":"a","url":"a.glb","bounds":[[0,0,0],[1,1,1]]},{"id":"a","url":"b.glb","bounds":[[0,0,0],[1,1,1]]})") ==
+        ManifestError::InvalidField);
+}
+
+TEST_CASE("Manifest: chunk radii and covers", "[manifest]") {
+    const std::string head = R"({"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"chunks":[)";
+    auto with = [&](const std::string& chunks) { return error_of(head + chunks + "]}"); };
+    auto chunk = [](const std::string& id, const std::string& extra) {
+        return R"({"id":")" + id + R"(","url":")" + id + R"(.glb","bounds":[[0,0,0],[1,1,1]])" + extra + "}";
+    };
+
+    SECTION("defaults") {
+        auto r = parse(head + chunk("a", "") + "]}");
+        REQUIRE(r.error == ManifestError::None);
+        CHECK(r.manifest->chunks[0].load == kChunkLoadDefault);
+        CHECK(r.manifest->chunks[0].free == kChunkLoadDefault * kChunkFreeFactor);
+        CHECK(r.manifest->chunks[0].covers.empty());
+    }
+    SECTION("rings and covers") {
+        auto r = parse(head + chunk("mid", R"(,"load":350,"free":420)") + "," +
+                       chunk("near", R"(,"load":60,"covers":["mid"])") + "]}");
+        REQUIRE(r.error == ManifestError::None);
+        CHECK(r.manifest->chunks[0].load == 350.0);
+        CHECK(r.manifest->chunks[0].free == 420.0);
+        CHECK(r.manifest->chunks[1].free == 90.0);
+        REQUIRE(r.manifest->chunks[1].covers.size() == 1);
+        CHECK(r.manifest->chunks[1].covers[0] == "mid");
+    }
+    SECTION("a long chain is fine") {
+        std::string list;
+        for (int i = 0; i < 200; ++i) {
+            if (i) list += ',';
+            list += chunk("c" + std::to_string(i), i ? R"(,"covers":["c)" + std::to_string(i - 1) + R"("])" : "");
+        }
+        CHECK(with(list) == ManifestError::None);
+    }
+    SECTION("refused") {
+        CHECK(with(chunk("a", R"(,"load":0)")) == ManifestError::InvalidField);
+        CHECK(with(chunk("a", R"(,"load":"far")")) == ManifestError::InvalidField);
+        CHECK(with(chunk("a", R"(,"load":20000)")) == ManifestError::InvalidField);
+        CHECK(with(chunk("a", R"(,"load":100,"free":50)")) == ManifestError::InvalidField);
+        CHECK(with(chunk("a", R"(,"covers":"b")")) == ManifestError::InvalidField);
+        CHECK(with(chunk("a", R"(,"covers":[""])")) == ManifestError::InvalidField);
+        CHECK(with(chunk("a", R"(,"covers":["a"])")) == ManifestError::InvalidField);
+        CHECK(with(chunk("a", R"(,"covers":["b"])")) == ManifestError::InvalidField);
+        CHECK(with(chunk("a", R"(,"covers":["b","b"])") + "," + chunk("b", "")) == ManifestError::InvalidField);
+        CHECK(with(chunk("a", R"(,"covers":["b"])") + "," + chunk("b", R"(,"covers":["c"])") + "," +
+                   chunk("c", R"(,"covers":["a"])")) == ManifestError::InvalidField);
+        auto r = parse(head + chunk("a", R"(,"covers":["ghost"])") + "]}");
+        CHECK_THAT(r.message, ContainsSubstring("ghost"));
+    }
 }
 
 TEST_CASE("Manifest: asset origins", "[manifest]") {

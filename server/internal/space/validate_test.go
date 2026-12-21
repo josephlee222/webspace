@@ -154,6 +154,40 @@ func TestProblems(t *testing.T) {
 	}
 }
 
+func chunkManifest(chunks ...string) string {
+	return `{"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"chunks":[` + strings.Join(chunks, ",") + `]}`
+}
+
+func chunkJSON(id, extra string) string {
+	return `{"id":"` + id + `","url":"s.glb","bounds":[[0,0,0],[1,1,1]]` + extra + `}`
+}
+
+func TestChunkRadiiAndCovers(t *testing.T) {
+	files := map[string][]byte{"s.glb": glb(48)}
+	good := chunkManifest(chunkJSON("mid", `,"load":350,"free":420`), chunkJSON("near", `,"load":60,"covers":["mid"]`))
+	rep := mustValidate(t, writeSpace(t, good, files))
+	if !rep.OK() {
+		t.Fatalf("problems: %q", rep.Problems)
+	}
+	if c := rep.Manifest.Chunks[1]; *c.Load != 60 || c.Free != nil || len(c.Covers) != 1 {
+		t.Errorf("chunk %+v", c)
+	}
+	cases := []struct{ name, manifest, want string }{
+		{"zero load", chunkManifest(chunkJSON("a", `,"load":0`)), "load must be a number from 1"},
+		{"huge free", chunkManifest(chunkJSON("a", `,"free":20000`)), "free must be a number from 1"},
+		{"free below load", chunkManifest(chunkJSON("a", `,"load":100,"free":50`)), "free must be at least load"},
+		{"self", chunkManifest(chunkJSON("a", `,"covers":["a"]`)), "names the chunk itself"},
+		{"unknown", chunkManifest(chunkJSON("a", `,"covers":["ghost"]`)), `unknown chunk "ghost"`},
+		{"twice", chunkManifest(chunkJSON("a", `,"covers":["b","b"]`), chunkJSON("b", "")), `names "b" twice`},
+		{"loop", chunkManifest(chunkJSON("a", `,"covers":["b"]`), chunkJSON("b", `,"covers":["c"]`), chunkJSON("c", `,"covers":["a"]`)), "loop back"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			wantProblem(t, mustValidate(t, writeSpace(t, c.manifest, files)), c.want)
+		})
+	}
+}
+
 func TestManifestSizeCap(t *testing.T) {
 	big := `{"format":"webspace/1","title":"` + strings.Repeat("x", MaxManifestBytes) + `"}`
 	wantProblem(t, mustValidate(t, writeSpace(t, big, nil)), "larger than")

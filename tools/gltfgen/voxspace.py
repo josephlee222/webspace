@@ -42,6 +42,7 @@ every OS, and load() then save() rewrites voxspace.json byte for byte.
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import math
 import re
@@ -57,7 +58,8 @@ import pieces
 import portalstyle
 from lights import DEFAULTS as LIGHT_DEFAULTS, LightError, check as check_light
 from neon import KEYS as NEON_KEYS, NeonError, check as check_neon, to_source as neon_source
-from spacegen import EDGES, NPC_FIELDS, SET_FIELDS, SET_MAX_ITEMS, SpaceScene, write_space
+from spacegen import (DISTRICT_FOLDER, DISTRICT_TRI_MAX, EDGES, NPC_FIELDS, SET_FIELDS, SET_MAX_ITEMS, SpaceScene,
+                      check_districts, write_space)
 from vox_import import MAX_SIDE, VoxError
 from voxel import AIR, MATERIALS, Palette, VoxelGrid
 
@@ -80,12 +82,18 @@ FORMAT = "webspace-voxspace"
 # the layers; logic.hud up to 6 stats with if and timer; pieces[] (a piece
 # library kind, name, position, yaw and settings: pieces.py), editor (an
 # object the in-app editor keeps) and props[].stamp. Older files still
-# load; the kit writes 9.
+# districts[] (parts of a big space streamed on their own, each a source
+# folder of world only: district_doc). Older files still load; the kit
+# writes 9.
 VERSION = 9
 READS = (1, 2, 3, 4, 5, 6, 7, 8, 9)
 KEYS = ("format", "version", "manifest", "budget", "materials", "layers", "lights", "colliders", "spawns",
         "portals", "views", "props", "zones", "interactables", "logic", "panes", "npcs", "nav", "sets", "edges",
-        "canvases", "pieces", "editor")
+        "canvases", "pieces", "editor", "districts")
+# What a district's own voxspace.json may hold (0.4.0 M24-A): world only.
+DISTRICT_KEYS = ("format", "version", "budget", "materials", "layers", "lights", "colliders", "props")
+DISTRICT_ENTRY_KEYS = ("id", "folder", "load", "free", "covers")
+_FOLDER = re.compile(r"^(?!/)(?!.*(?:^|/)\.\.(?:/|$))[A-Za-z0-9_./-]+$")
 SOURCE = "voxspace.json"
 DEFAULT_TRI_MAX = 160_000  # the plaza's budget: a full space on a 2020 phone
 MAX_AUTO_BOXES = 2_000  # per layer; more means the layer is decoration
@@ -546,6 +554,7 @@ def check(doc) -> dict:
                 _num(layer[k], f"{w}.{k}", positive=k == "chunk")
     _check_logic(doc, version, seen)
     _check_canvases(doc, version)
+    _check_districts(doc, version)
     for key in ("pieces", "editor"):
         if key in doc and version < 9:
             raise VoxSpaceError(f"{key} needs {SOURCE} version 9")
@@ -827,6 +836,53 @@ def _check_canvases(doc: dict, version: int) -> None:
         raise VoxSpaceError(f"canvases: {cells} cells in all, more than {MAX_ALL_CELLS}")
 
 
+def _check_districts(doc: dict, version: int) -> None:
+    """districts[] (version 9): {id, folder, load?, free?, covers?}; each
+    folder is a source of its own holding only world (district_doc)."""
+    districts = doc.get("districts", [])
+    if districts and version < 9:
+        raise VoxSpaceError(f"districts needs {SOURCE} version 9")
+    if not isinstance(districts, list):
+        raise VoxSpaceError("districts must be a list")
+    for i, d in enumerate(districts):
+        w = f"districts[{i}]"
+        if not isinstance(d, dict):
+            raise VoxSpaceError(f"{w} must be an object")
+        unknown = sorted(set(d) - set(DISTRICT_ENTRY_KEYS))
+        if unknown:
+            raise VoxSpaceError(f"{w}: unknown key {unknown[0]!r}")
+        folder = _str(d.get("folder"), f"{w}.folder")
+        if not _FOLDER.fullmatch(folder):
+            raise VoxSpaceError(f"{w}.folder is a folder in the space folder (\"districts/market\")")
+    problems = check_districts(districts)
+    if problems:
+        raise VoxSpaceError(f"districts: {problems[0]}")
+
+
+def district_doc(folder: Path) -> dict:
+    """A district's voxspace.json: a source holding only world."""
+    path = Path(folder) / SOURCE
+    if not path.exists():
+        raise VoxSpaceError(f"district {Path(folder).name}: {path} not found")
+    try:
+        doc = check(json.loads(path.read_text(encoding="utf-8")))
+    except json.JSONDecodeError as e:
+        raise VoxSpaceError(f"{path}: not valid JSON ({e})") from None
+    except VoxSpaceError as e:
+        raise VoxSpaceError(f"district {Path(folder).name}: {e}") from None
+    extra = sorted(set(doc) - set(DISTRICT_KEYS))
+    if extra:
+        raise VoxSpaceError(f"district {Path(folder).name}: {extra[0]} belongs in the base {SOURCE} (a district "
+                            f"holds only {', '.join(DISTRICT_KEYS[3:])})")
+    return doc
+
+
+def district_scene(folder: str) -> SpaceScene:
+    """An unbuilt district scene (SpaceScene.district's `make`; module
+    level, so it pickles for the parallel build)."""
+    return VoxSpaceScene(Path(folder), district_doc(Path(folder)))
+
+
 _AVATAR = re.compile(r"^builtin:[a-z0-9_-]{1,32}$")
 _FILE = re.compile(r"^(?!/)(?!.*(?:^|/)\.\.(?:/|$))[A-Za-z0-9_./-]+\.(glb|vrm)$")
 
@@ -1049,6 +1105,11 @@ class VoxSpaceScene(SpaceScene):
                 raise VoxSpaceError(f"canvas {c['name']}: {c['initial']} not found")
             self.canvas(c["name"], c["position"], c["size"], c["voxel"], c["palette"], c.get("yaw", 0.0),
                         c.get("initial", ""), c.get("builders", ""), c.get("prompt", ""), c.get("range"))
+        for dd in d.get("districts", []):
+            sub = self.folder / dd["folder"]
+            tri_max = int(district_doc(sub).get("budget", {}).get("triangles", DISTRICT_TRI_MAX))  # fails early
+            self.district(dd["id"], functools.partial(district_scene, str(sub)), dd.get("load"), dd.get("free"),
+                          dd.get("covers", []), tri_max)
 
     def _grid(self, entry: dict, kind: str) -> VoxelGrid:
         data = self.models.get(entry["file"])
@@ -1095,7 +1156,7 @@ def _clean(values) -> list[float]:
 
 
 def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int = DEFAULT_TRI_MAX,
-                 collide: dict[str, str] | None = None) -> list[str]:
+                 collide: dict[str, str] | None = None, district: bool = False) -> list[str]:
     """Saves a built SpaceScene as a source folder. Voxel layers and props
     become .vox files; colliders, spawns, portals, cameras, lights, zones,
     interactables and logic go to voxspace.json, and the logic's files
@@ -1105,6 +1166,12 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
     (plain meshes, extra nodes), which are left out."""
     folder = Path(folder)
     notes = []
+    if district:
+        held = [what for what, has in (("spawn points", scene.spawns), ("portals", scene.links), ("views", scene.views),
+                                       ("logic", scene.has_logic()), ("panes", scene.panes),
+                                       ("districts", scene.districts)) if has]
+        if held:
+            raise VoxSpaceError(f"district {folder.name} holds {', '.join(held)}: a district holds only world")
     if any(m.triangles for m in scene.meshes.values()):
         notes.append("plain (non-voxel) meshes are not part of voxel sources and were left out")
     for e in scene.extra_nodes:
@@ -1217,6 +1284,22 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
         doc["sets"] = [{"name": st["name"],
                         "models": [_grid_entry(folder, f"sets/{st['name']}", m, grid) for m, grid in st["models"].items()],
                         **{k: st[k] for k in SET_FIELDS if k in st}} for st in scene.sets]
+    if scene.districts:
+        entries = []
+        for d in scene.districts:
+            sub = f"{DISTRICT_FOLDER}/{d['id']}"
+            ds = d["make"]()
+            ds.build()
+            notes += [f"district {d['id']}: {n}" for n in export_scene(ds, {}, folder / sub, d["tri_max"],
+                                                                       district=True)]
+            entry = {"id": d["id"], "folder": sub}
+            entry.update({k: r(float(d[k])) for k in ("load", "free") if d[k] is not None})
+            if d["covers"]:
+                entry["covers"] = list(d["covers"])
+            entries.append(entry)
+        doc["districts"] = entries
+    if district:
+        doc = {k: doc[k] for k in DISTRICT_KEYS if k in doc}
     for rel, data in sorted(scene.logic_files.items()):
         (folder / rel).parent.mkdir(parents=True, exist_ok=True)
         (folder / rel).write_bytes(data)

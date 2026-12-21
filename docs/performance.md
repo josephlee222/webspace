@@ -12,13 +12,15 @@ A manifest can list `chunks`: extra `.glb` files, each with a bounding box in sp
 
 | Rule | Value |
 | --- | --- |
-| Load when the camera is within | 60 m of the chunk's box |
-| Free when the camera is beyond | 90 m (the gap stops edge flicker) |
+| Load when the camera is within | the chunk's `load` radius of its box (default 60 m) |
+| Free when the camera is beyond | its `free` radius (default 1.5 x load, 90 m; the gap stops edge flicker) |
 | Loads at once (download + parse) | 2 |
-| Order | Nearest first; a chunk straight ahead counts as half as far away |
+| Order | Nearest first; a chunk straight ahead counts as half as far away; a chunk whose coverers are all wanted waits for them |
 | Plan rate | 4 Hz |
 
-Downloads go through the asset cache with a pin, which is released when the chunk is freed. Parsing runs on the SpaceLoader worker; only `add_child` runs on the main thread. A failed chunk is retried only after the camera has left and come back. Portals inside chunks work like portals in the base scene. Test: a fly-through of 12 chunks at 30 m/s has a worst frame of about 12 ms on desktop (limit 33 ms).
+**Rings** (0.4.0): a big space streams districts in rings ([voxel-spaces.md](voxel-spaces.md#districts)), such as near districts at 60/90 m and coarse mid-ring tiles at 350/420 m. A chunk's `covers` lists the chunks it stands in for. A covered chunk is hidden, with its colliders and portals switched off, only while every chunk covering it is in the scene, in the same frame the last one arrives; a covering chunk is not freed while a chunk it covers is wanted but not in yet; and a covered chunk is not fetched at all while its coverers are in and inside their load radius. So there is never a hole and never both drawn. The app and wsd refuse covers that name no chunk, the chunk itself, or loop back.
+
+Downloads go through the asset cache with a pin, which is released when the chunk is freed. Parsing runs on the SpaceLoader worker; only `add_child` runs on the main thread. A failed chunk is retried only after the camera has left and come back. Portals inside chunks work like portals in the base scene. Tests: a fly-through of 12 chunks at 30 m/s has a worst frame of about 12 ms on desktop (limit 33 ms); the 3 x 3 test city (`tools/gltfgen/district_fixtures.py`, nine 64 m districts over nine mid tiles) flown through at 30 m/s draws every tile exactly once in every frame, with a worst frame of about 9 ms.
 
 ## Quality manager (`client/runtime/quality_manager.gd`)
 
@@ -49,7 +51,7 @@ Without the phone default, a 90 or 120 Hz phone would aim at its refresh rate, j
 
 **Thermal headroom (Android 11+):** each poll also reads `PowerManager.getThermalHeadroom(10)`, the forecast for the next 10 s (1.0 means severe throttling). At 0.85 or more the render scale drops to 0.8 at once (never under the tier or user floor) and stays capped there until the headroom falls below 0.7. Throttling is then usually avoided rather than reacted to.
 
-**Memory pressure:** `MemoryWatch` (`client/platform/memory_watch.gd`) raises `low_memory` on the engine's OS memory warning (iOS), and on phones when `OS.get_memory_info()` shows under 300 MB or under 10% available (polled every 10 s, at most one warning per 30 s). The chunk streamer then halves its load and unload radii (30 m and 45 m), freeing far chunks at once, and returns to normal after a minute without warnings.
+**Memory pressure:** `MemoryWatch` (`client/platform/memory_watch.gd`) raises `low_memory` on the engine's OS memory warning (iOS), and on phones when `OS.get_memory_info()` shows under 300 MB or under 10% available (polled every 10 s, at most one warning per 30 s). The chunk streamer then halves every chunk's load and free radii (30 m and 45 m by default, 175 m and 210 m for a 350/420 m mid ring), freeing far chunks at once, and returns to normal after a minute without warnings.
 
 **Touch hit test:** a finger-down checks whether a button is under it before the stick takes it. The walk skips hidden subtrees (closed settings, sheets) and clipped containers the finger is outside of, so it looks at a handful of controls in a space instead of every control in the HUD.
 

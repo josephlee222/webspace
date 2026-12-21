@@ -49,7 +49,7 @@ Two ways, which mix freely:
 
 ## voxspace.json (format version 9)
 
-Version 9 is still open while 0.4.0 is being built: new 0.4.0 fields (neon, canvases, pieces) join it, and it is fixed when 0.4.0 ships. Version 8 files keep building.
+Version 9 is still open while 0.4.0 is being built: new 0.4.0 fields (neon, canvases, pieces, districts) join it, and it is fixed when 0.4.0 ships. Version 8 files keep building.
 
 ```json
 {
@@ -129,7 +129,18 @@ Positions are metres: +Y up, -Z forward (north). Yaw is degrees; 0 faces -Z.
 | `pieces[]` | Pieces from the piece library ([pieces.md](pieces.md); version 9): `kind`, `name` (at most 16 letters, digits and `_`; it prefixes everything the piece makes), `position`, `yaw` and `settings`. The build expands each into props, lights, zones, panes, NPCs, logic and its own rules (`logic/pieces.json`, which `logic/rules.json` must `include`) before building, so a piece costs no more than writing those by hand |
 | `editor` | The in-app editor's own state (camera, grid, last colours; version 9). The build ignores it |
 | `props[].stamp` | (version 9) The name of the editor stamp a prop came from, so the editor can find its copies. The build ignores it |
+| `districts[]` | (version 9) Parts of a big space streamed on their own ([Districts](#districts)): `id` (1-64 letters, digits, `_` or `-`), `folder` (a source folder of the district's world, by convention `districts/<id>`), `load` and `free` (streaming radii in metres from the district's box, 1 to 10 000; default 60 and 1.5 x load) and `covers` (ids of coarser districts it stands in for) |
 | `edges` | `"wall"` (the default, for every version) or `"open"` (version 8): invisible walls just outside the box round every collider, from the bottom of the lowest to 6 m over the highest, so people can't walk or run off the world. They stop avatars only: the camera and taps pass through them ([portals.md](portals.md#arriving-and-leaving)) |
+
+### Districts
+
+A space bigger than a phone can hold at once (the 0.4.0 Neon City) is split into districts: each is built to its own `districts/<id>.glb` and listed in `space.json` as a chunk, which the app streams around the camera ([performance.md](performance.md#chunk-streaming-clientruntimechunk_streamergd)). The base scene keeps the parts everyone needs at once: spawns, portals, logic, panes and NPCs, usually with the ground's collider.
+
+Districts stream in rings. A near district (fine cubes, `load` 60) covers a mid-ring tile of the same ground in coarse cubes (`load` 350), which stands in for it from far away. The app hides a covered tile only once every district covering it is in the scene, and keeps a district until the tile it covers is back, so there are no holes and nothing is drawn twice. Cover a tile with one district, or with districts that load together: while only some of them are in, the tile still shows and overlaps them. Give a mid tile one big mesh chunk (`chunk` the tile's size), so the whole mid ring costs a draw call a tile.
+
+A district's `folder` holds a `voxspace.json` of world only: `format`, `version`, `budget` (its own triangle budget, default 160 000), `materials`, `layers`, `lights`, `colliders` and `props`. Anything else belongs in the base `voxspace.json`, and the build says so. The edge walls go round the colliders of the base scene and every district, and `"nav": "auto"` walks every district's colliders.
+
+The kit builds the districts in parallel (`spacegen.build_districts`, one process per core, at most 4; a generator passes `SpaceScene.district(id, make, load, free, covers)` a `make` that pickles, such as `functools.partial(MyDistrict, x, z)`). `wsd build` refuses a source with districts and points to `python tools/build.py space`, which always builds them with the kit: creator spaces stay within 128 m in 0.4.0. `tools/gltfgen/district_fixtures.py` builds the 3 x 3 test city the streaming tests fly through.
 
 ### How cubes map to the space
 
@@ -149,7 +160,7 @@ The build is deterministic: the same source gives the same `scene.glb` on every 
 - `voxmesh.py`: the greedy mesher (corner shading, chunks, materials, baked neon light).
 - `neon.py`: neon settings, the animation table and the spill bake (an integer flood fill through open cells, stored per 1 m lattice point in `TEXCOORD_1`).
 - `voxchar.py`: voxel characters: `Sculpt` (a cube grid painted with numpy masks, `coarsen` for a far copy), `write_vrm` (a skinned VRM 1.0 person, such as the farm's Mabel), `write_creature` (a creature with node clips, such as the hen) and `person()` (a person from parts: `SHOES`, `LEGS`, `TOPS`, arms, head, face and `HAIR`, each style one function, coloured from a look), which makes the built-in avatars (`client/avatar/models/looks.json`).
-- `spacegen.py`: `SpaceScene` (layers, colliders, spawns, portals, cameras, `npc()`, `nav`) and `write_space()`.
+- `spacegen.py`: `SpaceScene` (layers, colliders, spawns, portals, cameras, `npc()`, `nav`, `district()`) and `write_space()`.
 - `navgen.py`: NPC walking graphs made from the colliders (`"nav": "auto"`).
 - `voxspace.py`: sources: `load`, `save`, `build`, `export_scene`, `new_space`, `.vox` world files, `auto_boxes`.
 

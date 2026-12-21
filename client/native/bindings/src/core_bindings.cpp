@@ -154,6 +154,11 @@ Dictionary manifest_to_dict(const core::Manifest& m) {
             godot::Vector3(static_cast<float>(c.min[0]), static_cast<float>(c.min[1]), static_cast<float>(c.min[2]));
         cd["max"] =
             godot::Vector3(static_cast<float>(c.max[0]), static_cast<float>(c.max[1]), static_cast<float>(c.max[2]));
+        cd["load"] = c.load;
+        cd["free"] = c.free;
+        godot::PackedStringArray covers;
+        for (const auto& id : c.covers) covers.push_back(to_godot(id));
+        cd["covers"] = covers;
         chunks.push_back(cd);
     }
     d["chunks"] = chunks;

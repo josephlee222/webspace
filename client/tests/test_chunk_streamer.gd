@@ -104,6 +104,73 @@ func test_plan_radii() -> void:
 	assert_eq(ids, ["c00", "c01"], "only chunks within 60 m load (c02 is 80 m away)")
 
 
+## A mid-ring tile and the near district that stands in for it, 64 m square.
+func _rings() -> Array:
+	var box_min := Vector3(0, 0, 0)
+	var box_max := Vector3(64, 20, 64)
+	return [
+		{"id": "mid", "min": box_min, "max": box_max, "load": 350.0, "free": 420.0},
+		{"id": "near", "min": box_min, "max": box_max, "load": 60.0, "free": 90.0, "covers": ["mid"]},
+	]
+
+
+func _ids(p: Dictionary) -> Array:
+	return p.load.map(func(c: Dictionary) -> String: return c.id)
+
+
+func test_plan_rings_use_each_chunks_radii() -> void:
+	var rings := _rings()
+	var far := ChunkStreamer.plan(rings, Vector3(-200, 2, 32), Vector3.RIGHT, {}, 0)
+	assert_eq(_ids(far), ["mid"], "200 m out only the mid ring loads")
+	var half := ChunkStreamer.plan(rings, Vector3(-200, 2, 32), Vector3.RIGHT, {}, 0, 0.5)
+	assert_eq(_ids(half), [], "after a memory warning the mid ring reaches 175 m")
+	var loaded := {"mid": {"status": ChunkStreamer.Status.LOADED, "root": true}}
+	var away := ChunkStreamer.plan(rings, Vector3(-430, 2, 32), Vector3.RIGHT, loaded, 0)
+	assert_eq(away.unload, PackedStringArray(["mid"]), "freed past its own free radius")
+	assert_eq(ChunkStreamer.free_radius({"load": 100.0}), 150.0, "free defaults to 1.5 x load")
+	assert_eq(ChunkStreamer.load_radius({}), ChunkStreamer.LOAD_RADIUS)
+
+
+func test_plan_fetches_coverers_first_and_skips_what_they_hide() -> void:
+	var rings := _rings()
+	var inside := Vector3(32, 2, 32)
+	assert_eq(_ids(ChunkStreamer.plan(rings, inside, Vector3.RIGHT, {}, 0)), ["near", "mid"],
+		"standing in it: the district first, its stand-in after")
+	var near_in := {"near": {"status": ChunkStreamer.Status.LOADED, "root": true}}
+	assert_eq(_ids(ChunkStreamer.plan(rings, inside, Vector3.RIGHT, near_in, 0)), [],
+		"the district is in and staying: its stand-in would never be seen")
+	assert_eq(_ids(ChunkStreamer.plan(rings, Vector3(-75, 2, 32), Vector3.RIGHT, near_in, 0)), ["mid"],
+		"leaving the district: fetch the stand-in before it goes")
+	var failed := {"near": {"status": ChunkStreamer.Status.LOADED, "root": null}}
+	assert_eq(_ids(ChunkStreamer.plan(rings, inside, Vector3.RIGHT, failed, 0)), ["mid"],
+		"a district that failed covers nothing")
+
+
+func test_plan_keeps_a_district_until_its_stand_in_is_in() -> void:
+	var rings := _rings()
+	var out := Vector3(-100, 2, 32)  # past the district's 90 m, well inside the tile's 350 m
+	var only_near := {"near": {"status": ChunkStreamer.Status.LOADED, "root": true}}
+	assert_eq(ChunkStreamer.plan(rings, out, Vector3.RIGHT, only_near, 0).unload.size(), 0,
+		"freeing it now would leave a hole")
+	var fetching := only_near.duplicate()
+	fetching["mid"] = {"status": ChunkStreamer.Status.FETCHING}
+	assert_eq(ChunkStreamer.plan(rings, out, Vector3.RIGHT, fetching, 1).unload.size(), 0, "still on its way")
+	var both := only_near.duplicate()
+	both["mid"] = {"status": ChunkStreamer.Status.LOADED, "root": true}
+	assert_eq(ChunkStreamer.plan(rings, out, Vector3.RIGHT, both, 0).unload, PackedStringArray(["near"]))
+	var mid_failed := only_near.duplicate()
+	mid_failed["mid"] = {"status": ChunkStreamer.Status.LOADED, "root": null}
+	assert_eq(ChunkStreamer.plan(rings, out, Vector3.RIGHT, mid_failed, 0).unload, PackedStringArray(["near"]),
+		"a stand-in that failed is not waited for")
+
+
+func test_links_of() -> void:
+	var l := ChunkStreamer.links_of(_rings())
+	assert_eq(l.covered_by.get("mid"), PackedStringArray(["near"]))
+	assert_false(l.covered_by.has("near"))
+	assert_eq(l.by_id.size(), 2)
+
+
 func test_fly_through_without_hitches() -> void:
 	var viewer := Node3D.new()
 	add_child_autofree(viewer)

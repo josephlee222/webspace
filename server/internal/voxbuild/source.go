@@ -286,6 +286,13 @@ func Check(v any) (*pyjson.Object, error) {
 		return nil, errf("%s: version %s is not supported (this kit reads 1, 2, 3, 4, 5, 6, 7, 8, 9)", Source,
 			pyjson.ReprValue(get(doc, "version")))
 	}
+	if doc.Has("districts") {
+		// Streamed districts (0.4.0 M24-A) are built by the Python kit, in
+		// parallel: wsd builds spaces that load whole (creator spaces stay
+		// within 128 m in 0.4.0).
+		return nil, errf("districts: wsd build does not make streamed districts; build this space with " +
+			"python tools/build.py space (creator spaces stay within 128 m)")
+	}
 	if unknown := sortedUnknown(doc, keys); len(unknown) > 0 && version >= 4 {
 		return nil, errf("%s: unknown key %s (made by a newer kit? this one writes version %d)", Source,
 			pyjson.ReprString(unknown[0]), Version)

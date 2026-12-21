@@ -10,6 +10,8 @@
 #include <initializer_list>
 #include <memory>
 #include <string_view>
+#include <unordered_map>
+#include <utility>
 
 #include "webspace/core/sha256.hpp"
 
@@ -180,38 +182,6 @@ bool read_scene(Reader& r, yyjson_val* scene, Manifest& m) {
     return true;
 }
 
-bool read_chunks(Reader& r, yyjson_val* chunks, Manifest& m) {
-    if (!chunks) return true;
-    if (!yyjson_is_arr(chunks)) return r.fail(ManifestError::InvalidField, "chunks must be an array");
-    const size_t n = yyjson_arr_size(chunks);
-    if (n > kMaxChunks) {
-        return r.fail(ManifestError::InvalidField, "chunks has more than " + std::to_string(kMaxChunks) + " entries");
-    }
-    m.chunks.reserve(n);
-    size_t i = 0, max = 0;
-    yyjson_val* c = nullptr;
-    yyjson_arr_foreach(chunks, i, max, c) {
-        const std::string field = "chunks[" + std::to_string(i) + "]";
-        ManifestChunk& out = m.chunks.emplace_back();
-        if (!r.asset(c, field, out.asset)) return false;
-        yyjson_val* id = yyjson_obj_get(c, "id");
-        if (!yyjson_is_str(id) || yyjson_get_len(id) == 0) {
-            return r.fail(ManifestError::MissingField, field + ".id is required");
-        }
-        out.id.assign(yyjson_get_str(id), yyjson_get_len(id));
-        yyjson_val* b = yyjson_obj_get(c, "bounds");
-        if (!yyjson_is_arr(b) || yyjson_arr_size(b) != 2) {
-            return r.fail(ManifestError::InvalidField, field + ".bounds must be [[min], [max]]");
-        }
-        if (!r.vec3(yyjson_arr_get(b, 0), field + ".bounds[0]", out.min)) return false;
-        if (!r.vec3(yyjson_arr_get(b, 1), field + ".bounds[1]", out.max)) return false;
-        for (int k = 0; k < 3; ++k) {
-            if (out.min[k] > out.max[k]) return r.fail(ManifestError::InvalidField, field + ".bounds min is above max");
-        }
-    }
-    return true;
-}
-
 bool read_realtime(Reader& r, yyjson_val* rt, Manifest& m) {
     if (!rt) return true;
     if (!yyjson_is_obj(rt)) return r.fail(ManifestError::InvalidField, "realtime must be an object");
@@ -263,6 +233,122 @@ bool read_number(Reader& r, yyjson_val* obj, const char* key, const std::string&
     }
     out = n;
     return true;
+}
+
+// Optional "covers": a list of other chunk ids (checked once every chunk is read).
+bool read_covers(Reader& r, yyjson_val* c, const std::string& field, ManifestChunk& out) {
+    yyjson_val* covers = yyjson_obj_get(c, "covers");
+    if (!covers) return true;
+    if (!yyjson_is_arr(covers))
+        return r.fail(ManifestError::InvalidField, field + ".covers must be a list of chunk ids");
+    if (yyjson_arr_size(covers) > kMaxChunkCovers) {
+        return r.fail(ManifestError::InvalidField,
+                      field + ".covers has more than " + std::to_string(kMaxChunkCovers) + " ids");
+    }
+    size_t i = 0, max = 0;
+    yyjson_val* v = nullptr;
+    yyjson_arr_foreach(covers, i, max, v) {
+        if (!yyjson_is_str(v) || yyjson_get_len(v) == 0) {
+            return r.fail(ManifestError::InvalidField, field + ".covers must be a list of chunk ids");
+        }
+        std::string id(yyjson_get_str(v), yyjson_get_len(v));
+        if (id == out.id) return r.fail(ManifestError::InvalidField, field + ".covers names the chunk itself");
+        if (std::find(out.covers.begin(), out.covers.end(), id) != out.covers.end()) {
+            return r.fail(ManifestError::InvalidField, field + ".covers names \"" + id + "\" twice");
+        }
+        out.covers.push_back(std::move(id));
+    }
+    return true;
+}
+
+// Ids are unique, covers name existing chunks and never loop back.
+bool check_chunk_links(Reader& r, const Manifest& m) {
+    std::unordered_map<std::string_view, size_t> index;
+    index.reserve(m.chunks.size());
+    for (size_t i = 0; i < m.chunks.size(); ++i) {
+        if (!index.emplace(m.chunks[i].id, i).second) {
+            return r.fail(ManifestError::InvalidField,
+                          "chunks[" + std::to_string(i) + "].id \"" + m.chunks[i].id + "\" is used twice");
+        }
+    }
+    std::vector<std::vector<size_t>> links(m.chunks.size());
+    for (size_t i = 0; i < m.chunks.size(); ++i) {
+        for (const std::string& id : m.chunks[i].covers) {
+            auto it = index.find(id);
+            if (it == index.end()) {
+                return r.fail(ManifestError::InvalidField,
+                              "chunks[" + std::to_string(i) + "].covers names unknown chunk \"" + id + "\"");
+            }
+            links[i].push_back(it->second);
+        }
+    }
+    // Iterative depth-first search: 0 unseen, 1 on the path, 2 done.
+    std::vector<uint8_t> state(m.chunks.size(), 0);
+    std::vector<std::pair<size_t, size_t>> stack;
+    for (size_t start = 0; start < m.chunks.size(); ++start) {
+        if (state[start] || links[start].empty()) continue;
+        stack.emplace_back(start, 0);
+        state[start] = 1;
+        while (!stack.empty()) {
+            auto& [node, next] = stack.back();
+            if (next == links[node].size()) {
+                state[node] = 2;
+                stack.pop_back();
+                continue;
+            }
+            const size_t to = links[node][next++];
+            if (state[to] == 1) {
+                return r.fail(ManifestError::InvalidField, "chunks covers loop back to \"" + m.chunks[to].id + "\"");
+            }
+            if (state[to] == 0) {
+                state[to] = 1;
+                stack.emplace_back(to, 0);
+            }
+        }
+    }
+    return true;
+}
+
+bool read_chunks(Reader& r, yyjson_val* chunks, Manifest& m) {
+    if (!chunks) return true;
+    if (!yyjson_is_arr(chunks)) return r.fail(ManifestError::InvalidField, "chunks must be an array");
+    const size_t n = yyjson_arr_size(chunks);
+    if (n > kMaxChunks) {
+        return r.fail(ManifestError::InvalidField, "chunks has more than " + std::to_string(kMaxChunks) + " entries");
+    }
+    m.chunks.reserve(n);
+    size_t i = 0, max = 0;
+    yyjson_val* c = nullptr;
+    yyjson_arr_foreach(chunks, i, max, c) {
+        const std::string field = "chunks[" + std::to_string(i) + "]";
+        ManifestChunk& out = m.chunks.emplace_back();
+        if (!r.asset(c, field, out.asset)) return false;
+        yyjson_val* id = yyjson_obj_get(c, "id");
+        if (!yyjson_is_str(id) || yyjson_get_len(id) == 0) {
+            return r.fail(ManifestError::MissingField, field + ".id is required");
+        }
+        out.id.assign(yyjson_get_str(id), yyjson_get_len(id));
+        yyjson_val* b = yyjson_obj_get(c, "bounds");
+        if (!yyjson_is_arr(b) || yyjson_arr_size(b) != 2) {
+            return r.fail(ManifestError::InvalidField, field + ".bounds must be [[min], [max]]");
+        }
+        if (!r.vec3(yyjson_arr_get(b, 0), field + ".bounds[0]", out.min)) return false;
+        if (!r.vec3(yyjson_arr_get(b, 1), field + ".bounds[1]", out.max)) return false;
+        for (int k = 0; k < 3; ++k) {
+            if (out.min[k] > out.max[k]) return r.fail(ManifestError::InvalidField, field + ".bounds min is above max");
+        }
+        std::optional<double> load, free_at;
+        const std::string where = field + ".";
+        if (!read_number(r, c, "load", where, 1.0, kMaxChunkRadius, load) ||
+            !read_number(r, c, "free", where, 1.0, kMaxChunkRadius, free_at)) {
+            return false;
+        }
+        out.load = load.value_or(kChunkLoadDefault);
+        out.free = free_at.value_or(std::min(out.load * kChunkFreeFactor, kMaxChunkRadius));
+        if (out.free < out.load) return r.fail(ManifestError::InvalidField, field + ".free must be at least load");
+        if (!read_covers(r, c, field, out)) return false;
+    }
+    return check_chunk_links(r, m);
 }
 
 // Optional object member; false (with the error set) when it is not an object.

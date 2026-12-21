@@ -104,7 +104,7 @@ msgstr ""
 msgid "%s across cubes to select them, or tap a piece"
 msgstr ""
 
-#: screens/creator/creator_revisions_view.gd:50
+#: screens/creator/creator_revisions_view.gd:49
 #, c-format
 msgid "%s by %s, %s"
 msgstr ""
@@ -184,7 +184,7 @@ msgstr ""
 msgid "%s · not secure"
 msgstr ""
 
-#: screens/creator/creator_param_fields.gd:174
+#: screens/creator/creator_param_fields.gd:173
 #, c-format
 msgid "%s, %s, %s m"
 msgstr ""
@@ -373,7 +373,7 @@ msgstr ""
 msgid "Add editor"
 msgstr ""
 
-#: screens/creator/creator_param_fields.gd:141
+#: screens/creator/creator_param_fields.gd:140
 msgid "Add one first: there is nothing to pick yet."
 msgstr ""
 
@@ -401,16 +401,12 @@ msgstr ""
 msgid "Address copied"
 msgstr ""
 
-#: screens/creator/creator_pieces_sheet.gd:32 screens/creator/creator_stamps_sheet.gd:35
+#: app/settings_schema.gd:61 screens/creator/creator_pieces_sheet.gd:32 screens/creator/creator_stamps_sheet.gd:35
 msgid "All"
 msgstr ""
 
 #: screens/creator/creator_problems.gd:22
 msgid "All good"
-msgstr ""
-
-#: app/settings_schema.gd:61
-msgid "All messages"
 msgstr ""
 
 #: app/settings_schema.gd:89
@@ -853,7 +849,7 @@ msgstr ""
 msgid "Choose your identity file"
 msgstr ""
 
-#: screens/creator/creator_param_fields.gd:139
+#: screens/creator/creator_param_fields.gd:138
 msgid "Choose…"
 msgstr ""
 
@@ -1306,7 +1302,7 @@ msgstr ""
 msgid "Edit address"
 msgstr ""
 
-#: screens/creator/creator_revisions_view.gd:30
+#: screens/creator/creator_revisions_view.gd:29
 msgid "Editors"
 msgstr ""
 
@@ -1383,7 +1379,7 @@ msgstr ""
 msgid "F3 or a three-finger tap cycles the debug panel: network, space and tools tabs."
 msgstr ""
 
-#: ui/kit/check_row.gd:55
+#: ui/kit/check_row.gd:56
 msgid "Failed"
 msgstr ""
 
@@ -1640,7 +1636,7 @@ msgstr ""
 msgid "Hide keys"
 msgstr ""
 
-#: ui/kit/text_field.gd:267
+#: ui/kit/text_field.gd:284
 msgid "Hide password"
 msgstr ""
 
@@ -1971,7 +1967,7 @@ msgstr ""
 msgid "Link copied"
 msgstr ""
 
-#: screens/creator/creator_revisions_view.gd:55
+#: screens/creator/creator_revisions_view.gd:54
 msgid "Live"
 msgstr ""
 
@@ -2036,7 +2032,7 @@ msgstr ""
 msgid "Mailbox"
 msgstr ""
 
-#: screens/creator/creator_revisions_view.gd:58
+#: screens/creator/creator_revisions_view.gd:57
 msgid "Make live"
 msgstr ""
 
@@ -2088,7 +2084,7 @@ msgid "Megacity"
 msgstr ""
 
 #: app/settings_schema.gd:61
-msgid "Mentions only"
+msgid "Mentions"
 msgstr ""
 
 #: hud/space_toolbar.gd:61 ui/kit/tool_group.gd:124 input/input_remap.gd:59
@@ -2273,7 +2269,7 @@ msgstr ""
 msgid "No"
 msgstr ""
 
-#: screens/creator/creator_revisions_view.gd:65
+#: screens/creator/creator_revisions_view.gd:64
 msgid "No editors yet."
 msgstr ""
 
@@ -2313,7 +2309,7 @@ msgstr ""
 msgid "Nobody"
 msgstr ""
 
-#: screens/creator/creator_param_fields.gd:166 screens/creator/creator_param_fields.gd:173 screens/creator/creator_space_settings.gd:18 creator/pieces/portal.json
+#: screens/creator/creator_param_fields.gd:165 screens/creator/creator_param_fields.gd:172 screens/creator/creator_space_settings.gd:18 creator/pieces/portal.json
 msgid "None"
 msgstr ""
 
@@ -2410,7 +2406,7 @@ msgstr ""
 msgid "Offline · as last seen"
 msgstr ""
 
-#: ui/kit/check_row.gd:55
+#: ui/kit/check_row.gd:56
 msgid "Ok"
 msgstr ""
 
@@ -2876,7 +2872,7 @@ msgstr ""
 msgid "Remove bookmark"
 msgstr ""
 
-#: screens/creator/creator_revisions_view.gd:71
+#: screens/creator/creator_revisions_view.gd:70
 msgid "Remove editor"
 msgstr ""
 
@@ -2965,7 +2961,7 @@ msgstr ""
 msgid "Retry now"
 msgstr ""
 
-#: screens/creator/creator_revisions_view.gd:49
+#: screens/creator/creator_revisions_view.gd:48
 #, c-format
 msgid "Revision %d"
 msgstr ""
@@ -2975,7 +2971,7 @@ msgstr ""
 msgid "Revision %d is live. Anyone with the app can open the link."
 msgstr ""
 
-#: screens/creator/creator_revisions_view.gd:32
+#: screens/creator/creator_revisions_view.gd:31
 msgid "Revisions"
 msgstr ""
 
@@ -3228,7 +3224,7 @@ msgstr ""
 msgid "Servers you visited before version 0.3 keep their older key, which only an encrypted file carries."
 msgstr ""
 
-#: screens/creator/creator_list_fields.gd:88 screens/creator/creator_param_fields.gd:162
+#: screens/creator/creator_list_fields.gd:88 screens/creator/creator_param_fields.gd:161
 msgid "Set by tapping"
 msgstr ""
 
@@ -3280,7 +3276,7 @@ msgstr ""
 msgid "Show me"
 msgstr ""
 
-#: ui/kit/text_field.gd:261 ui/kit/text_field.gd:267
+#: ui/kit/text_field.gd:278 ui/kit/text_field.gd:284
 msgid "Show password"
 msgstr ""
 
@@ -3859,7 +3855,7 @@ msgstr ""
 msgid "They can chat in this space again."
 msgstr ""
 
-#: screens/creator/creator_revisions_view.gd:31
+#: screens/creator/creator_revisions_view.gd:30
 msgid "They can publish this space too. They find their key in Settings, Identity."
 msgstr ""
 

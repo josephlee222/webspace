@@ -85,8 +85,7 @@ every control takes taps over at least 48 dp (`Ui.touch_rect`, so a control draw
   with Send, and Close, and the last 3 lines see-through above it. History
   opens the full log as a panel on the left (at most 440 dp or 55% wide),
   so the world stays in view. Larger screens keep the inline field.
-- Settings > Display > Chat over the world: All messages, Mentions only or
-  Off (`UserSettings.CHAT_OVERLAY`). The chat button's unread count still
+- Settings > Display > Chat over the world: All, Mentions or Off (`UserSettings.CHAT_OVERLAY`). The chat button's unread count still
   counts every message, and the history keeps them all.
 - Spaces lock phones to landscape; the start page, tablets and unfolded
   foldables turn freely (the lock follows `Ui.is_compact()` and is checked

@@ -24,8 +24,7 @@ func _init(m: CreatorModel) -> void:
 	add_field.name = "AddEditor"
 	add_field.placeholder = tr("Paste their key to add an editor")
 	add_field.clearable = false
-	add_field.set_action(&"user-plus", tr("Add editor"), _add, true)
-	add_field.submitted.connect(func(_t: String) -> void: _add())
+	add_field.set_action(&"user-plus", tr("Add editor"), _add, true)  # Enter too (one path, B1)
 	B.data(add_field.edit)
 	editors_box = B.vbox(&"xs", [B.gap(&"sm"), Text.heading(tr("Editors")),
 		Text.caption(tr("They can publish this space too. They find their key in Settings, Identity.")), editors, add_field])

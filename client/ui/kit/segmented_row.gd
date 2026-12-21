@@ -1,30 +1,25 @@
 class_name SegmentedRow
-extends VBoxContainer
-## Title with a SegmentedControl under it (plan M6.18), e.g. graphics tier
-## Low / Medium / High, and an optional hint under that.
+extends FieldRow
+## Title (and hint) with a SegmentedControl under them (plan M6.18; a
+## FieldRow preset since 0.4.0 M26.14), e.g. graphics tier Low / Medium /
+## High.
 
 signal selected(index: int)
 
-var control: SegmentedControl
 var buttons: Array[Button]:
 	get:
-		return control.buttons
-
-
-func _init(title := "", options: PackedStringArray = [], index := 0, hint := "") -> void:
-	add_child(Text.body(title))
-	control = SegmentedControl.make(Array(options), index)
-	control.name = "Options"
-	control.selected.connect(func(i: int) -> void: selected.emit(i))
-	add_child(control)
-	if hint != "":
-		add_child(Text.wrapped(hint, &"caption"))
-	for b in control.buttons:
-		b.accessibility_description = title if hint == "" else "%s. %s" % [title, hint]
-
-
+		return (control as SegmentedControl).buttons
 var index: int:
 	get:
-		return control.index
+		return (control as SegmentedControl).index
 	set(i):
-		control.index = i
+		(control as SegmentedControl).index = i
+
+
+func _init(title := "", options: PackedStringArray = [], index_ := 0, hint := "") -> void:
+	var seg := SegmentedControl.make(Array(options), index_)
+	seg.name = "Options"
+	seg.selected.connect(func(i: int) -> void: selected.emit(i))
+	setup(title, hint, seg, Place.BELOW)
+	for b in seg.buttons:
+		b.accessibility_description = title if hint == "" else "%s. %s" % [title, hint]

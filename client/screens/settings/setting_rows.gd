@@ -95,7 +95,6 @@ static func _slider(e: Dictionary, model: SettingsModel) -> Dictionary:
 	row.format = format.bind(e)
 	if e.has("value_width"):
 		row.value_label.custom_minimum_size.x = Ui.dp(e.value_width)
-	row.value_label.text = row.format.call(row.value)
 	if e.get("save_on_release", false):
 		row.slider.drag_ended.connect(func(_c: bool) -> void: model.save(e.key, row.value))
 		row.slider.value_changed.connect(func(v: float) -> void:

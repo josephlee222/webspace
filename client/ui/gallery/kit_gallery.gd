@@ -190,8 +190,12 @@ func _rows() -> void:
 	s.add_child(ToggleRow.new("Show frame rate", false))
 	var slider := SliderRow.new("Render scale", 0.5, 1.0, 0.05, 0.8)
 	slider.format = func(v: float) -> String: return "%d%%" % roundi(v * 100.0)
-	slider.value_label.text = slider.format.call(slider.value)
 	s.add_child(slider)
+	s.add_child(SegmentedRow.new("Chat over the world", ["All", "Mentions", "Off"], 0))
+	s.add_child(StepperRow.new("Seeds to buy", 1, 9, 3, "Five coins each"))
+	var grid := B.wrap_row(&"xs", [ColourSwatch.make(Color("#e05a4f"), 48.0, "Red"),
+		ColourSwatch.make(Color("#4f8fe0"), 48.0, "Blue")])
+	s.add_child(FieldRow.make("Colour", "Any control under its words", grid, FieldRow.Place.BELOW))
 
 
 func _lists() -> void:

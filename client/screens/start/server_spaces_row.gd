@@ -9,6 +9,7 @@ extends VBoxContainer
 var on_open: Callable
 var on_see_all: Callable
 var model := SpacesModel.new()
+var head: SectionHeader
 var title: Label
 var summary: Label
 var see_all: Button
@@ -25,13 +26,11 @@ func _init(open: Callable, open_all: Callable) -> void:
 	var api := B.named(ServerSpaces.new(), "Api") as ServerSpaces
 	add_child(api)
 	model.api = api
-	title = B.data(Text.heading("")) as Label
-	summary = B.data(Text.line("", &"caption")) as Label
-	summary.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS  # on a narrow page it gives way first
-	summary.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	see_all = B.named(B.button("See all", &"plain", func() -> void: on_see_all.call(model.origin), &"accent"), "SeeAll")
-	see_all.focus_mode = Control.FOCUS_ALL
-	add_child(B.hbox(&"", [title, B.expand(summary), see_all]))
+	head = SectionHeader.make("", "", tr("See all"), func() -> void: on_see_all.call(model.origin))
+	title = B.data(head.title_label) as Label  # "Spaces on <host>", built from data
+	summary = B.data(head.count_label) as Label  # in the reader's words already
+	see_all = B.named(head.action_button, "SeeAll") as Button
+	add_child(head)
 	grid = B.grid(5)
 	add_child(grid)
 	model.changed.connect(_render)
@@ -49,7 +48,7 @@ func _render() -> void:
 	var rows := model.rows()
 	visible = model.origin != "" and not rows.is_empty()
 	title.text = model.title()
-	summary.text = model.summary()
+	head.count_line = model.summary()
 	for c in grid.get_children():
 		grid.remove_child(c)
 		c.queue_free()

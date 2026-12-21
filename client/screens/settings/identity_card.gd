@@ -88,7 +88,7 @@ func render() -> void:
 		var row := ListRow.make(s.host, tr("You are %s here") % s.tag)
 		B.data(row.title_label)
 		B.data(row.subtitle_label)
-		row.set_leading(PersonChip.initial(s.host, s.origin))
+		row.set_leading(Avatar.of(s.host, s.origin))
 		row.clickable = false
 		row.add_trailing(B.button("Forget", &"outline", confirm_forget.bind(s.origin, s.host), &"danger",
 			tr("Forget %s") % s.host))
@@ -105,7 +105,7 @@ func _render_blocked() -> void:
 		var row := ListRow.make(p.name if p.name != "" else p.tag, p.host)
 		B.data(row.title_label)
 		B.data(row.subtitle_label)
-		row.set_leading(PersonChip.initial(p.name, p.key))
+		row.set_leading(Avatar.of(p.name, p.key))
 		row.clickable = false
 		row.add_trailing(B.button("Unblock", &"outline", _model.unblock.bind(p.origin, p.key), &"neutral",
 			tr("Unblock %s") % p.name))

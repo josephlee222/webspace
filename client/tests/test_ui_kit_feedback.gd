@@ -86,23 +86,23 @@ func test_room_notice_uses_a_banner() -> void:
 
 
 func test_person_colours_are_stable_and_readable() -> void:
-	assert_eq(PersonChip.color_for("key-a"), PersonChip.color_for("key-a"))
+	assert_eq(Avatar.color_for("key-a"), Avatar.color_for("key-a"))
 	var seen := {}
 	for i in 40:
-		seen[PersonChip.color_for("person-%d" % i)] = true
+		seen[Avatar.color_for("person-%d" % i)] = true
 	assert_gt(seen.size(), 4, "people get different colours")
-	for c in PersonChip.COLORS:
+	for c in Avatar.COLORS:
 		assert_gte(UiTokens.contrast(Color.WHITE, c), 3.0, "white initial on %s" % c.to_html())
 	var chip := PersonChip.make("ada", "key-a")
 	add_child_autofree(chip)
-	assert_eq((chip.avatar.get_child(0) as Label).text, "A")
+	assert_eq(chip.avatar.letter, "A")
 	assert_eq(chip.name_label.text, "ada")
 	assert_false(chip.muted_icon.visible)
 	chip.muted = true
 	assert_true(chip.muted_icon.visible)
 	chip.speaking = true
 	assert_true(chip._ring.visible)
-	assert_eq((PersonChip.initial("  ") .get_child(0) as Label).text, "?", "a blank name still gets a mark")
+	assert_eq(Avatar.of("  ").letter, "?", "a blank name still gets a mark")
 
 
 func test_badge_counts_and_dots() -> void:

@@ -444,7 +444,7 @@ msgstr ""
 msgid "Answer %s"
 msgstr ""
 
-#: hud/chat/person_card.gd:185
+#: hud/chat/person_card.gd:194
 msgid "Anything else the host should know (optional)"
 msgstr ""
 
@@ -591,11 +591,11 @@ msgstr ""
 msgid "Blink"
 msgstr ""
 
-#: hud/chat/person_card.gd:65 hud/chat/person_card.gd:126 hud/chat/person_card.gd:160
+#: hud/chat/person_card.gd:62 hud/chat/person_card.gd:135 hud/chat/person_card.gd:169
 msgid "Block"
 msgstr ""
 
-#: hud/chat/person_card.gd:158
+#: hud/chat/person_card.gd:167
 #, c-format
 msgid "Block %s?"
 msgstr ""
@@ -652,7 +652,7 @@ msgstr ""
 msgid "Bookmark added"
 msgstr ""
 
-#: screens/start/start_screen.gd:269 hud/browser_shell.gd:122
+#: screens/start/start_screen.gd:270 hud/browser_shell.gd:122
 msgid "Bookmark removed"
 msgstr ""
 
@@ -809,7 +809,7 @@ msgstr ""
 msgid "Chat over the world"
 msgstr ""
 
-#: hud/chat/person_card.gd:19
+#: hud/chat/person_card.gd:20
 msgid "Cheating"
 msgstr ""
 
@@ -1034,11 +1034,11 @@ msgstr ""
 msgid "Content-Type: application/octet-stream"
 msgstr ""
 
-#: screens/start/start_screen.gd:315
+#: screens/start/start_screen.gd:316
 msgid "Continue"
 msgstr ""
 
-#: screens/start/start_screen.gd:133 screens/start/start_screen.gd:315
+#: screens/start/start_screen.gd:133 screens/start/start_screen.gd:316
 msgid "Continue where you left off"
 msgstr ""
 
@@ -1095,7 +1095,7 @@ msgstr ""
 msgid "Couldn't open this space"
 msgstr ""
 
-#: hud/chat/person_card.gd:254
+#: hud/chat/person_card.gd:263
 msgid "Couldn't reach the server. Try again."
 msgstr ""
 
@@ -1140,7 +1140,7 @@ msgstr ""
 msgid "Create"
 msgstr ""
 
-#: screens/start/new_space_sheet.gd:32
+#: screens/start/new_space_sheet.gd:29
 msgid "Create and open the editor"
 msgstr ""
 
@@ -1616,7 +1616,7 @@ msgstr ""
 msgid "Haptics"
 msgstr ""
 
-#: hud/chat/person_card.gd:17
+#: hud/chat/person_card.gd:18
 msgid "Harassment or bullying"
 msgstr ""
 
@@ -1704,7 +1704,7 @@ msgstr ""
 msgid "In Order"
 msgstr ""
 
-#: hud/chat/person_card.gd:18
+#: hud/chat/person_card.gd:19
 msgid "Inappropriate name, avatar or chat"
 msgstr ""
 
@@ -1841,11 +1841,11 @@ msgstr ""
 msgid "Keys"
 msgstr ""
 
-#: hud/chat/person_card.gd:68 hud/chat/person_card.gd:205
+#: hud/chat/person_card.gd:65 hud/chat/person_card.gd:214
 msgid "Kick"
 msgstr ""
 
-#: hud/chat/person_card.gd:204
+#: hud/chat/person_card.gd:213
 #, c-format
 msgid "Kick %s?"
 msgstr ""
@@ -2103,7 +2103,7 @@ msgstr ""
 msgid "Mirror"
 msgstr ""
 
-#: hud/chat/chat_line.gd:44 hud/chat/person_card.gd:71
+#: hud/chat/chat_line.gd:44 hud/chat/person_card.gd:68
 msgid "Moderator"
 msgstr ""
 
@@ -2181,11 +2181,11 @@ msgstr ""
 msgid "Mushrooms"
 msgstr ""
 
-#: hud/chat/person_card.gd:64 hud/chat/person_card.gd:125
+#: hud/chat/person_card.gd:61 hud/chat/person_card.gd:134
 msgid "Mute"
 msgstr ""
 
-#: hud/chat/person_card.gd:73
+#: hud/chat/person_card.gd:70
 msgid "Mute and Block stay on this device for this server. Report sends the room's last 20 chat lines to the space's host."
 msgstr ""
 
@@ -2193,19 +2193,19 @@ msgstr ""
 msgid "Mute in the background"
 msgstr ""
 
-#: hud/chat/person_card.gd:69 hud/chat/person_card.gd:128
+#: hud/chat/person_card.gd:66 hud/chat/person_card.gd:137
 msgid "Mute in this space"
 msgstr ""
 
-#: hud/chat/people_sheet.gd:64 ui/kit/person_chip.gd:70
+#: hud/chat/people_sheet.gd:64 ui/kit/person_chip.gd:37
 msgid "Muted"
 msgstr ""
 
-#: hud/chat/person_card.gd:228
+#: hud/chat/person_card.gd:237
 msgid "Muted in this space: their messages no longer reach anyone."
 msgstr ""
 
-#: screens/start/new_space_sheet.gd:30 screens/start/start_model.gd:215 creator/creator_projects.gd:122
+#: screens/start/new_space_sheet.gd:27 screens/start/start_model.gd:215 creator/creator_projects.gd:122
 msgid "My space"
 msgstr ""
 
@@ -2217,7 +2217,7 @@ msgstr ""
 msgid "My stamp"
 msgstr ""
 
-#: hud/panes/pane_sheet.gd:52 creator/pieces/npc.json
+#: hud/panes/pane_sheet.gd:50 creator/pieces/npc.json
 msgid "NPC"
 msgstr ""
 
@@ -2225,7 +2225,7 @@ msgstr ""
 msgid "NPC lines in chat"
 msgstr ""
 
-#: screens/avatar_import/avatar_import_screen.gd:69 screens/creator/creator_dialogs.gd:74 screens/creator/creator_dialogs.gd:100 screens/start/start_screen.gd:278
+#: screens/avatar_import/avatar_import_screen.gd:69 screens/creator/creator_dialogs.gd:74 screens/creator/creator_dialogs.gd:100 screens/start/start_screen.gd:279
 msgid "Name"
 msgstr ""
 
@@ -2245,7 +2245,7 @@ msgstr ""
 msgid "New"
 msgstr ""
 
-#: screens/start/create_section.gd:22 screens/start/create_section.gd:29 screens/start/new_space_sheet.gd:23
+#: screens/start/create_section.gd:22 screens/start/create_section.gd:29 screens/start/new_space_sheet.gd:20
 msgid "New space"
 msgstr ""
 
@@ -2563,7 +2563,7 @@ msgstr ""
 msgid "Paused until you choose · step back to stay here"
 msgstr ""
 
-#: screens/spaces/space_card.gd:28 creator/creator_library.gd:23
+#: creator/creator_library.gd:23
 msgid "People"
 msgstr ""
 
@@ -2868,7 +2868,7 @@ msgstr ""
 msgid "Remove"
 msgstr ""
 
-#: screens/menu/menu_model.gd:107 screens/start/start_screen.gd:250 hud/space_toolbar.gd:125
+#: screens/menu/menu_model.gd:107 screens/start/start_screen.gd:251 hud/space_toolbar.gd:125
 msgid "Remove bookmark"
 msgstr ""
 
@@ -2876,7 +2876,7 @@ msgstr ""
 msgid "Remove editor"
 msgstr ""
 
-#: screens/history/history_screen.gd:120 screens/history/history_screen.gd:129 screens/history/history_screen.gd:132 screens/start/start_screen.gd:252
+#: screens/history/history_screen.gd:120 screens/history/history_screen.gd:129 screens/history/history_screen.gd:132 screens/start/start_screen.gd:253
 msgid "Remove from history"
 msgstr ""
 
@@ -2884,11 +2884,11 @@ msgstr ""
 msgid "Remove this answer"
 msgstr ""
 
-#: screens/start/start_screen.gd:272
+#: screens/start/start_screen.gd:273
 msgid "Removed from history"
 msgstr ""
 
-#: hud/chat/person_card.gd:225
+#: hud/chat/person_card.gd:234
 msgid "Removed from this room."
 msgstr ""
 
@@ -2896,7 +2896,7 @@ msgstr ""
 msgid "Rename"
 msgstr ""
 
-#: screens/start/start_screen.gd:277
+#: screens/start/start_screen.gd:278
 msgid "Rename bookmark"
 msgstr ""
 
@@ -2928,16 +2928,16 @@ msgstr ""
 msgid "Replace theirs"
 msgstr ""
 
-#: hud/chat/person_card.gd:66
+#: hud/chat/person_card.gd:63
 msgid "Report"
 msgstr ""
 
-#: hud/chat/person_card.gd:172
+#: hud/chat/person_card.gd:181
 #, c-format
 msgid "Report %s"
 msgstr ""
 
-#: hud/chat/person_card.gd:198
+#: hud/chat/person_card.gd:207
 msgid "Report sent. Thanks for looking out for this space."
 msgstr ""
 
@@ -3055,7 +3055,7 @@ msgstr ""
 msgid "Saturday"
 msgstr ""
 
-#: screens/creator/creator_dialogs.gd:63 screens/creator/creator_dialogs.gd:90 screens/start/create_section.gd:107 screens/start/start_screen.gd:280
+#: screens/creator/creator_dialogs.gd:63 screens/creator/creator_dialogs.gd:90 screens/start/create_section.gd:107 screens/start/start_screen.gd:281
 msgid "Save"
 msgstr ""
 
@@ -3160,7 +3160,7 @@ msgstr ""
 msgid "Seconds a question"
 msgstr ""
 
-#: screens/start/server_spaces_row.gd:32
+#: screens/start/server_spaces_row.gd:29
 msgid "See all"
 msgstr ""
 
@@ -3184,7 +3184,7 @@ msgstr ""
 msgid "Send crash reports"
 msgstr ""
 
-#: hud/chat/person_card.gd:188
+#: hud/chat/person_card.gd:197
 msgid "Send report"
 msgstr ""
 
@@ -3370,7 +3370,7 @@ msgstr ""
 msgid "Someone published a newer version on {host}."
 msgstr ""
 
-#: hud/chat/person_card.gd:20
+#: hud/chat/person_card.gd:21
 msgid "Something else"
 msgstr ""
 
@@ -3435,7 +3435,7 @@ msgstr ""
 msgid "Spaces you visit are listed here."
 msgstr ""
 
-#: hud/chat/person_card.gd:16
+#: hud/chat/person_card.gd:17
 msgid "Spam"
 msgstr ""
 
@@ -3821,7 +3821,7 @@ msgstr ""
 msgid "The space needs a spawn point, where visitors arrive. Add one from Pieces."
 msgstr ""
 
-#: hud/chat/person_card.gd:173
+#: hud/chat/person_card.gd:182
 msgid "The space's host gets your report with the room's last 20 chat lines. They won't see who sent it."
 msgstr ""
 
@@ -3851,7 +3851,7 @@ msgstr ""
 msgid "These 24 words bring back you on any server and device. Write them on paper: anyone with them can be you."
 msgstr ""
 
-#: hud/chat/person_card.gd:230
+#: hud/chat/person_card.gd:239
 msgid "They can chat in this space again."
 msgstr ""
 
@@ -3859,11 +3859,11 @@ msgstr ""
 msgid "They can publish this space too. They find their key in Settings, Identity."
 msgstr ""
 
-#: hud/chat/person_card.gd:204
+#: hud/chat/person_card.gd:213
 msgid "They leave this room now. They can come back later."
 msgstr ""
 
-#: hud/chat/person_card.gd:249
+#: hud/chat/person_card.gd:258
 msgid "They're no longer in this room."
 msgstr ""
 
@@ -3903,7 +3903,7 @@ msgstr ""
 msgid "This identity isn't backed up, so it can't come back."
 msgstr ""
 
-#: hud/chat/person_card.gd:61
+#: hud/chat/person_card.gd:60
 msgid "This is you."
 msgstr ""
 
@@ -3923,7 +3923,7 @@ msgstr ""
 msgid "This room is full"
 msgstr ""
 
-#: hud/chat/person_card.gd:247
+#: hud/chat/person_card.gd:256
 msgid "This server doesn't take reports."
 msgstr ""
 
@@ -3999,7 +3999,7 @@ msgstr ""
 msgid "Too big to do at once: try a smaller shape"
 msgstr ""
 
-#: hud/chat/person_card.gd:245
+#: hud/chat/person_card.gd:254
 msgid "Too many at once. Try again in a while."
 msgstr ""
 
@@ -4093,7 +4093,7 @@ msgstr ""
 msgid "UI size"
 msgstr ""
 
-#: screens/settings/identity_card.gd:110 hud/chat/person_card.gd:126
+#: screens/settings/identity_card.gd:110 hud/chat/person_card.gd:135
 msgid "Unblock"
 msgstr ""
 
@@ -4102,15 +4102,15 @@ msgstr ""
 msgid "Unblock %s"
 msgstr ""
 
-#: screens/build/build_tools.gd:32 screens/creator/creator_top_bar.gd:54 screens/creator/creator_top_bar.gd:55 screens/start/start_screen.gd:269
+#: screens/build/build_tools.gd:32 screens/creator/creator_top_bar.gd:54 screens/creator/creator_top_bar.gd:55 screens/start/start_screen.gd:270
 msgid "Undo"
 msgstr ""
 
-#: hud/chat/person_card.gd:125
+#: hud/chat/person_card.gd:134
 msgid "Unmute"
 msgstr ""
 
-#: hud/chat/person_card.gd:128
+#: hud/chat/person_card.gd:137
 msgid "Unmute in this space"
 msgstr ""
 
@@ -4407,7 +4407,7 @@ msgstr ""
 msgid "You joined {title} from another window or device, so this one left the room."
 msgstr ""
 
-#: hud/chat/person_card.gd:70
+#: hud/chat/person_card.gd:67
 msgid "You moderate this space"
 msgstr ""
 
@@ -4415,7 +4415,7 @@ msgstr ""
 msgid "You were removed"
 msgstr ""
 
-#: hud/chat/person_card.gd:159
+#: hud/chat/person_card.gd:168
 msgid "You won't see them or their messages on this server. Unblock them in Settings > Identity."
 msgstr ""
 
@@ -4447,11 +4447,11 @@ msgstr ""
 msgid "Your phrase is your backup"
 msgstr ""
 
-#: hud/chat/person_card.gd:251
+#: hud/chat/person_card.gd:260
 msgid "Your role can't do that to them."
 msgstr ""
 
-#: hud/chat/person_card.gd:253
+#: hud/chat/person_card.gd:262
 msgid "Your room session ended. Join again and retry."
 msgstr ""
 

@@ -173,10 +173,11 @@ func _continue() -> void:
 		model.open(_continue_address)
 
 
-func _section_head(title: String, trailing: Control = null) -> HBoxContainer:
-	var l := Text.heading(title)
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	return B.hbox(&"", [B.expand(l), trailing])
+func _section_head(title: String, trailing: Control = null) -> SectionHeader:
+	var head := SectionHeader.make(title)
+	if trailing:
+		head.add_trailing(trailing)
+	return head
 
 
 ## Rebuilds Bookmarks and Recent from the model. Cheap: at most the

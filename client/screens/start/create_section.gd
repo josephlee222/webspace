@@ -22,13 +22,13 @@ func _init(m: StartModel) -> void:
 	new_button = B.named(B.button(tr("New space"), &"filled", open_new, &"accent"), "New") as Button
 	new_button.icon = Ui.icon(&"plus", 20)
 	new_button.size_flags_horizontal = Control.SIZE_SHRINK_END
-	var head := Text.heading(tr("My spaces"))
-	head.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var head := SectionHeader.make(tr("My spaces"))
+	head.add_trailing(new_button)
 	list = B.named(B.vbox(&""), "List") as VBoxContainer
 	empty = EmptyState.make(&"box", tr("Make your first space"),
 		tr("Start from a lawn, a garden, an island or a room, then build it with blocks."), tr("New space"))
 	empty.action_button.pressed.connect(open_new)
-	B.add(self, [B.hbox(&"", [B.expand(head), new_button]), list, empty])
+	B.add(self, [head, list, empty])
 	sheet = NewSpaceSheet.new()
 	sheet.create_pressed.connect(func(title: String, template: String) -> void:
 		sheet.close()

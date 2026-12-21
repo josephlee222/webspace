@@ -5,35 +5,15 @@ extends RefCounted
 ## title, and how many are there now ("22 here" in the good tone,
 ## "nobody yet" muted). The start page's row and the Spaces page share it.
 
-## The picture's height, dp: larger screens, phones.
-const PICTURE_DP := 88.0
-const PICTURE_COMPACT_DP := 72.0
-
-
 ## A card for `row` (SpacesModel.rows()); pressing it opens the space.
-static func make(model: SpacesModel, row: Dictionary, compact: bool) -> Card:
-	var card := B.data(Card.new()) as Card  # a space's title and address: data
-	card.tooltip_text = row.address
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var picture := B.named(Thumbnail.make(row.tint), "Picture") as Thumbnail
-	picture.top_only = true
-	picture.initial = row.title
-	picture.custom_minimum_size.y = Ui.dp(PICTURE_COMPACT_DP if compact else PICTURE_DP)
-	picture.loading = String(row.thumbnail) != ""
-	model.load_picture(row, picture.loaded)  # a method: dropped once the card is freed
-	var title := B.named(Text.line(row.title), "Title") as Label
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+static func make(model: SpacesModel, row: Dictionary, compact: bool) -> PictureCard:
 	var someone: bool = int(row.people) > 0 or row.here
-	var count := B.named(Text.line(SpacesModel.people_text(row), &"caption", &"good" if someone else &"neutral"),
-		"People") as Label
-	count.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # already in the reader's words
-	var text := B.pad(&"md", B.vbox(&"xxs", [title, count]))
-	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := B.vbox(&"none", [picture, text])
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(box)
-	var target: String = row.address
-	card.pressed.connect(func() -> void:
-		Motion.hero_from(picture)  # the picture grows into the loading card
-		model.open(target))
+	var card := PictureCard.make(row.title, "", SpacesModel.people_text(row), row.tint)
+	card.tooltip_text = row.address
+	card.picture_dp = PictureCard.PICTURE_COMPACT_DP if compact else PictureCard.PICTURE_DP
+	card.meta_tone = &"good" if someone else &"neutral"
+	card.meta_label.name = "People"
+	card.picture.loading = String(row.thumbnail) != ""
+	model.load_picture(row, card.picture.loaded)  # a method: dropped once the card is freed
+	card.pressed.connect(model.open.bind(String(row.address)))
 	return card

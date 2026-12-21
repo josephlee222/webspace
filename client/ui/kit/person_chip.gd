@@ -1,16 +1,10 @@
 class_name PersonChip
 extends HBoxContainer
-## A person (K2): their initial in a stable colour, their name, and marks
-## for muted and speaking. The colour comes from their key (or name), so
-## the same person looks the same in the people list and in chat.
+## A person (K2): their Avatar, their name, and marks for muted and
+## speaking. The colour comes from their key (or name), so the same person
+## looks the same in the people list and in chat.
 
-## Colours that keep a white initial readable (contrast 3:1 or more).
-const COLORS: Array[Color] = [
-	Color("3f6fd8"), Color("b8673a"), Color("3f8f6b"), Color("8a5cc7"),
-	Color("c2456b"), Color("2f8597"), Color("8b7a2e"), Color("5c6a8c"),
-]
-
-var avatar: Control
+var avatar: Avatar
 var name_label: Label
 var muted_icon: TextureRect
 var _ring: Control
@@ -29,33 +23,6 @@ static func make(display_name: String, key := "", size_dp := 32.0) -> PersonChip
 	var c := PersonChip.new()
 	c.set_person(display_name, key, size_dp)
 	return c
-
-
-## The stable colour of a person: by key when known, else by name.
-static func color_for(key: String) -> Color:
-	return COLORS[absi(key.hash()) % COLORS.size()]
-
-
-## Just the round initial (for ListRow leading slots, chat).
-static func initial(display_name: String, key := "", size_dp := 32.0) -> Control:
-	var dot := PanelContainer.new()
-	dot.name = "Avatar"
-	var style := StyleBoxFlat.new()
-	style.bg_color = color_for(key if key != "" else display_name)
-	style.set_corner_radius_all(roundi(Ui.dp(size_dp * 0.5)))
-	dot.add_theme_stylebox_override(&"panel", style)
-	dot.custom_minimum_size = Vector2.ONE * Ui.dp(size_dp)
-	# Round in any row: a taller row (a subtitle) stretched it into a pill.
-	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	dot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := Label.new()
-	l.text = display_name.strip_edges().left(1).to_upper() if display_name.strip_edges() != "" else "?"
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_color_override(&"font_color", Color.WHITE)
-	dot.add_child(l)
-	return dot
 
 
 func _init() -> void:
@@ -83,7 +50,7 @@ func set_person(display_name: String, key := "", size_dp := 32.0) -> void:
 		remove_child(c)
 		if c != name_label and c != muted_icon:
 			c.queue_free()
-	avatar = PersonChip.initial(display_name, key, size_dp)
+	avatar = Avatar.of(display_name, key, size_dp)
 	add_child(avatar)
 	# Speaking: an accent ring around the initial (voice comes later).
 	_ring = _SpeakingRing.new()

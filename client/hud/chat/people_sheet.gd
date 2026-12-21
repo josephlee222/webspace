@@ -54,7 +54,7 @@ func render(chat: ChatModel) -> void:
 		var you := chat.is_you(u.id)
 		# A person's name is data; the row's own words are translated here.
 		var row := B.named(B.data(ListRow.make(u.get("shown", u.name), tr("You") if you else "")), "Person%d" % u.id) as ListRow
-		row.set_leading(PersonChip.initial(u.name, str(u.get("key", ""))))
+		row.set_leading(Avatar.of(u.name, str(u.get("key", ""))))
 		var role := str(u.get("role", ""))
 		if role != "":
 			var chip := StatusChip.make(ChatLine.role_text(role), &"", &"warn" if role == "owner" else &"accent")

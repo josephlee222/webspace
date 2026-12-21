@@ -17,8 +17,6 @@ signal note_requested(text: String)
 
 ## Countdowns and slides move this often while it is open.
 const TICK_S := 0.25
-## A dialogue speaker's portrait.
-const SPEAKER_DP := 56.0
 ## Space under the document's last line (a spacing step, v0.4.0 R.22).
 const BOTTOM_INSET := &"md"
 
@@ -30,11 +28,15 @@ var footer_view: PaneDocumentView
 var scroll: ScrollContainer
 var _answer_frames := 0
 var fade: ScrollFade
-## A dialogue's speaker in the header: a portrait left of the title (its
-## name) and an NPC chip under it.
-var speaker_portrait: Thumbnail
+## A dialogue's speaker in the header (a PersonHeader): their portrait or
+## initial left of the title (their name) and an NPC chip under it.
+var speaker_portrait: Avatar
 var speaker_chip: Control
 var _beat: Timer
+
+
+func _make_header() -> SheetHeader:
+	return PersonHeader.new()
 
 
 func _init() -> void:
@@ -43,15 +45,12 @@ func _init() -> void:
 	edge = Sheet.Edge.RIGHT
 	side_width = UiTokens.SIDE_SHEET
 	compact_side_width = UiTokens.SIDE_SHEET_COMPACT
-	speaker_portrait = B.named(Thumbnail.make(Ui.color(&"surface_hover")), "Portrait") as Thumbnail
-	speaker_portrait.custom_minimum_size = Ui.dp_size(Vector2.ONE * SPEAKER_DP)
-	speaker_portrait.fallback_icon = &"bot"
-	speaker_portrait.visible = false
-	header.add_child(speaker_portrait)
-	header.move_child(speaker_portrait, header.back_button.get_index() + 1)
-	speaker_chip = B.named(B.align(StatusChip.make(tr("NPC"), &"bot", &"accent"), &"start"), "NpcChip")
-	speaker_chip.visible = false
-	title_label.get_parent().add_child(speaker_chip)
+	var who := header as PersonHeader
+	speaker_portrait = B.named(who.avatar, "Portrait") as Avatar
+	var npc := StatusChip.make(tr("NPC"), &"", &"accent")
+	npc.icon_name = &"bot"
+	speaker_chip = B.named(who.add_chip(npc), "NpcChip")
+	who.chips.visible = false
 	scroll = B.named(B.expand(B.scroll(), true), "Scroll")
 	content.add_child(scroll)
 	# More below (answers under a long question, the status line under
@@ -135,13 +134,13 @@ func _retitle() -> void:
 	# A dialogue is headed by who speaks: their portrait and name, with the
 	# document's own title (if any) as the eyebrow over it.
 	var who := model.speaker() if model.style == "dialogue" else ""
-	speaker_portrait.visible = who != ""
 	speaker_chip.visible = who != ""
+	(header as PersonHeader).chips.visible = who != ""
 	header.eyebrow = t if who != "" else ""
 	if who != "":
-		speaker_portrait.texture = model.speaker_portrait()
-		title = who
+		(header as PersonHeader).show_person(who, model.npc, model.speaker_portrait())
 	else:
+		speaker_portrait.visible = false
 		title = t if t != "" else model.name.capitalize()
 
 

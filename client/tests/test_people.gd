@@ -186,7 +186,7 @@ func test_person_card_shows_who_and_what_you_may_do() -> void:
 	chat.person_requested.emit(2)
 	assert_true(card.is_open())
 	assert_eq(card.title, "Bo")
-	assert_eq(card.tag_label.text, PresenceSync.key_tag("kbo"))
+	assert_eq(card.tag_chip.text, PresenceSync.key_tag("kbo"))
 	assert_false(card.role_chip.visible, "no role")
 	assert_true(card.actions.visible)
 	assert_true(card.mod_box.visible, "you moderate Bo")

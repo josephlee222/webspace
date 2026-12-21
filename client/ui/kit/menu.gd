@@ -4,10 +4,10 @@ extends Overlay
 ## button or card it belongs to on desktop, an action sheet along the
 ## bottom on phones. Replaces Godot's PopupMenu, which is small on phones
 ## and ignores the kit theme. On a phone held sideways the action sheet
-## runs down the right edge instead, its items in two columns and the last
-## group (such as Leave) along the bottom (v0.3.1 X6), or one column when
-## the labels are too long for two side by side. The items scroll when
-## they don't fit the screen's height; the bottom group stays.
+## runs down the right edge instead, its items in one column that scrolls
+## and the last group (such as Leave) pinned along the bottom (v0.3.1 X6;
+## one column since 0.4.0 device session 2). In every form the items
+## scroll when they don't fit the screen's height.
 ##
 ##     var m := Menu.make([
 ##         {id = &"open", text = "Open", icon = &"external-link"},
@@ -20,15 +20,11 @@ signal picked(id: StringName)
 
 ## The header picture's size in dp (set_header).
 const HEADER_PICTURE_DP := 40.0
-## The side form lays out this many items or more in two columns.
-const TWO_COLUMNS_FROM := 5
 
-## The items (the left column in the two-column form: use item() to find
-## one in any column).
+## The items (all but the bottom group in the side form: use item() to
+## find one anywhere).
 var list: MenuList
-## The two-column form's right column and its bottom group (empty in the
-## other forms).
-var list_right: MenuList
+## The side form's bottom group (empty in the other forms).
 var footer_list: MenuList
 var title_label: Label
 ## Pads the plain title in line with the items' icons.
@@ -38,14 +34,13 @@ var header: MarginContainer
 var header_picture: Thumbnail
 var header_title: Label
 var header_subtitle: Label
-## Closes the menu: in the header of the two-column form, which has no
-## page beside it to tap.
+## Closes the menu: in the header of the side form, which has little page
+## beside it to tap.
 var header_close: IconButton
 var _column: VBoxContainer
-var _columns: HBoxContainer
 var _footer_rule: HSeparator
 var _items: Array = []
-var _two_columns := false
+var _split := false  # the last group pinned along the bottom (side form)
 var _rich_header := false
 
 
@@ -84,9 +79,7 @@ func _init() -> void:
 	header.visible = false
 	_column.add_child(header)
 	list = _new_list()
-	list_right = _new_list()
-	_columns = B.named(B.hbox(&"", [B.expand(list), B.expand(list_right)]), "Columns")
-	fit_scroll = B.named(B.scroll(_columns), "Items") as ScrollContainer
+	fit_scroll = B.named(B.scroll(list), "Items") as ScrollContainer
 	_column.add_child(fit_scroll)
 	_footer_rule = HSeparator.new()
 	_footer_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -106,26 +99,22 @@ func _new_list() -> MenuList:
 ## groups). Replaces any shown.
 func set_items(items: Array) -> void:
 	_items = items.duplicate()
-	_arrange(_two_columns)
-
-
-func _item_count() -> int:
-	return _items.filter(func(it: Dictionary) -> bool: return not it.get("separator", false)).size()
+	_arrange(_split)
 
 
 ## The item for `id` in any column, or null.
 func item(id: StringName) -> Button:
-	for l: MenuList in [list, list_right, footer_list]:
+	for l: MenuList in [list, footer_list]:
 		if l.item(id):
 			return l.item(id)
 	return null
 
 
-## Fills the lists: one column, or (two_columns) the groups before the last
-## separator across two columns, row by row, and the last group below.
-func _arrange(two_columns: bool) -> void:
-	_two_columns = two_columns
-	for l: MenuList in [list, list_right, footer_list]:
+## Fills the lists: every item in one, or (split) the groups before the
+## last separator in the scrolling list and the last group pinned below.
+func _arrange(split: bool) -> void:
+	_split = split
+	for l: MenuList in [list, footer_list]:
 		l.clear()
 	var footer: Array = []
 	var body := _items
@@ -133,20 +122,11 @@ func _arrange(two_columns: bool) -> void:
 	for i in _items.size():
 		if _items[i].get("separator", false):
 			cut = i
-	if two_columns and cut > 0:
+	if split and cut > 0:
 		body = _items.slice(0, cut)
 		footer = _items.slice(cut + 1)
-	if not two_columns:
-		list.add(body)
-	else:
-		var n := 0
-		for it: Dictionary in body:
-			if it.get("separator", false):
-				continue  # the columns read as one group
-			(list if n % 2 == 0 else list_right).add([it])
-			n += 1
+	list.add(body)
 	footer_list.add(footer)
-	list_right.visible = two_columns
 	_footer_rule.visible = not footer.is_empty()
 	footer_list.visible = not footer.is_empty()
 
@@ -181,11 +161,8 @@ func _has_header() -> bool:
 
 
 func _prepare() -> void:
-	var columns := side and _item_count() >= TWO_COLUMNS_FROM
-	if columns != _two_columns:
-		_arrange(columns)
-	if columns and _columns.get_combined_minimum_size().x > side_max_width() - Ui.dp(UiTokens.SPACE_LG) * 2.0:
-		_arrange(false)  # labels too long to sit side by side: one column, which scrolls
+	if side != _split:
+		_arrange(side)
 	# The side form always has a header: it carries the close button, and
 	# the plain title moves into it.
 	header_close.visible = side
@@ -208,7 +185,7 @@ func _prepare() -> void:
 ## The items arrive one after another as the menu opens.
 func _presented() -> void:
 	var items: Array[Node] = []
-	for l: MenuList in [list, list_right, footer_list]:
+	for l: MenuList in [list, footer_list]:
 		items.append_array(l.get_children())
 	Motion.stagger(items, Motion.Kind.NUDGE)
 

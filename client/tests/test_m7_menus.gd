@@ -131,20 +131,19 @@ func test_phone_menu_is_an_action_sheet_headed_by_the_space() -> void:
 	assert_eq(menu.menu.header_title.text, "Plaza")
 	assert_eq(menu.menu.header_subtitle.text, "webspace.cat2.link")
 	assert_null(menu.button(&"shortcuts"), "no shortcuts sheet on phones")
-	# v0.3.1 X6: held sideways it runs down the right edge in two columns,
-	# Leave along the bottom, with a close button in the header.
+	# v0.3.1 X6: held sideways it runs down the right edge, one column that
+	# scrolls, Leave pinned along the bottom, with a close button in the header.
 	var mn := menu.menu
 	assert_true(mn.side, "a side panel on a sideways phone")
 	assert_eq(mn.panel.theme_type_variation, &"SideActionSheet")
 	assert_true(mn.header_close.visible, "a close button in the header")
-	assert_eq(mn.list.ids(), [&"share", &"people", &"tabs"] as Array[StringName], "left column, row by row")
-	assert_eq(mn.list_right.ids(), [&"bookmark", &"history", &"settings"] as Array[StringName], "right column")
+	assert_eq(mn.list.ids(), [&"share", &"bookmark", &"people", &"history", &"tabs", &"settings"] as Array[StringName],
+		"one column")
+	assert_true(mn.fit_scroll.is_ancestor_of(mn.list), "which scrolls")
 	assert_eq(mn.footer_list.ids()[0], &"home", "the last group (Leave, Quit on desktop) along the bottom")
 	assert_almost_eq(mn.panel.get_rect().end.x, 844.0 + mn.edge_inset.insets.z, 1.0, "flush with the right edge")
 	assert_almost_eq(mn.panel.size.y, 390.0 + mn.edge_inset.insets.y + mn.edge_inset.insets.w, 1.0, "full height")
 	assert_true(mn.item(&"home").get_global_rect().end.y <= 390.0 + 0.5, "Leave is on the screen")
-	assert_eq(mn.list.item(&"share").get_global_rect().position.y, mn.list_right.item(&"bookmark").get_global_rect().position.y,
-		"the columns' rows line up")
 	mn.header_close.pressed.emit()
 	await wait_process_frames(1)
 	assert_false(Router.is_open(&"menu"), "the close button closes it")

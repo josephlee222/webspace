@@ -4,7 +4,7 @@ extends ScreenModel
 ## commands it lists and how. On desktop a dropdown by ⋯ with each
 ## command's shortcut; on phones (and touch) an action sheet headed by the
 ## open space, with Share, People, History and Tabs and no shortcuts (in
-## two columns on a phone held sideways, v0.3.1 X6). The `tabs` page lists
+## one scrolling column down the right edge on a phone held sideways). The `tabs` page lists
 ## the open tabs for phones, which have no tab strip. Quit is never
 ## offered on Android or iOS (apps there do not quit themselves). pick()
 ## emits `command`; the app runs it through the same path as the shortcut.

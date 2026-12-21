@@ -6,6 +6,9 @@ extends RefCounted
 ##   var wsd := WsdProcess.new()
 ##   if wsd.start({"room/space.json": "...", "room/scene.glb": bytes}): ...
 ##   wsd.stop()  # in after_all
+##
+## With `config` (a file among `files`, such as "wsd.toml") wsd loads it;
+## set `port` first when the config or a key needs the address.
 
 const FreePorts := preload("res://tests/helpers/free_ports.gd")
 
@@ -15,7 +18,7 @@ var pid := -1
 
 
 ## files: path in the data folder -> String or PackedByteArray.
-func start(files: Dictionary) -> bool:
+func start(files: Dictionary, config := "") -> bool:
 	var bin := OS.get_environment("WSD_BIN")
 	if bin == "" or not FileAccess.file_exists(bin):
 		return false
@@ -30,8 +33,10 @@ func start(files: Dictionary) -> bool:
 		else:
 			f.store_string(str(body))
 		f.close()
-	port = _free_port()
-	pid = OS.create_process(bin, ["serve", "-dir", data, "-listen", "127.0.0.1:%d" % port])
+	if port == 0:
+		port = _free_port()
+	var where := ["-config", data.path_join(config)] if config != "" else ["-dir", data]
+	pid = OS.create_process(bin, ["serve"] + where + ["-listen", "127.0.0.1:%d" % port])
 	for i in 100:
 		var c := StreamPeerTCP.new()
 		if c.connect_to_host("127.0.0.1", port) == OK:

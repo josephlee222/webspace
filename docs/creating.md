@@ -1,6 +1,6 @@
 # Making spaces in the app
 
-The app has its own voxel editor (0.4.0): a creator starts a space from a template, builds it with block tools, places pieces, tests it on a server and publishes it. The start page's Create section and the editor screen came in M23-B, selections, stamps and pieces in M23-C; publishing follows in M23-D, and this page grows with it. Hosts turn creators on in [hosting.md](hosting.md).
+The app has its own voxel editor (0.4.0): a creator starts a space from a template, builds it with block tools, places pieces, tests it on a server and publishes it. The start page's Create section and the editor screen came in M23-B, selections, stamps and pieces in M23-C, and Test on server and Publish in M23-D. Hosts turn creators on in [hosting.md](hosting.md).
 
 **For:** creators using the app's editor, and contributors working on it.
 
@@ -11,9 +11,11 @@ Each space a creator makes is a folder in the app's own storage:
 ```
 user://creator/<id>/
   project.json      title, template, when it was made and last saved
+  server.json       where it publishes: {origin, id, path, base} (Test and publish)
   source/           a voxel space source (voxel-spaces.md)
     voxspace.json
     voxels/*.vox
+user://creator/servers.json   servers this person may publish to
 ```
 
 The source is the same format a person edits by hand or a generator writes ([voxel-spaces.md](voxel-spaces.md)), so wsd builds it like any other and nothing is lost going between the app, Goxel or MagicaVoxel and `build.py`. The app saves every 10 seconds after a change and on leaving the editor; each file is written whole (a `.part` file renamed over the old one).
@@ -86,6 +88,26 @@ Every key and button is in Settings > Controls under Creating. The checks run on
 The piece inspector shows the piece's kind and name (Rename updates every piece that refers to it), Show me, Turn, Copy and Delete, then one control per setting: text and lines, numbers, on or off, a colour (presets or the colour picker), choices, a point or points (tap **Pick** and then the ground), another piece, a spawn point, an avatar, a sound, quiz questions (two to four answers, the right one marked) and **When / Then** steps (a list of what happens, from the steps the template allows; player-only steps only where the template has a player). Only settings that differ from the template's defaults are saved. Changes to one setting within a moment of each other are one undo step, like typing; cubes and pieces share one undo history.
 
 The checks gain piece problems (a missing setting, a reference to a piece that is gone, too many pieces) and count spawn pieces as spawn points.
+
+## Test and publish
+
+A creator publishes to a wsd whose host turned creators on ([hosting.md](hosting.md), "Letting people make spaces"). The host sends an **invite link**, `webspace://host/_invite/<code>`: opening it in the app (or pasting it under Publish, **Add a server**) asks "Make spaces on host?", then signs in with the person's key for that server, redeems the code and keeps the server in `servers.json`. A server whose `[roles] creator` already lists the person's key can be added by its address instead.
+
+**Publish** (the top bar's upload button) opens a sheet:
+
+1. **Where it goes**: a server and an address under its creator prefix (made from the title, such as `/pond-garden`). **Use this address** makes the space there; the project remembers it in `server.json`, and **Change** forgets it (the space stays on the server).
+2. **Checks**: the editor's own checks in one line, with **Show checks**; after a build, the server's report: its problems, saved-data warnings (progress visitors saved that the new rules no longer keep), notes, the download and triangle budgets per device tier, and the oldest app the space lets in.
+3. **Test on server** (also the flask button on a computer's top bar): saves, uploads the source by hash (the manifest of every file's SHA-256, then only the files the server lacks, so an edit usually sends one `.vox`), builds the draft and opens `https://host/<path>~draft`. The draft is served only to the space's editors: while it is open, every download under that path carries the person's creator token (the core's credential registry, `webspace/core/credentials.hpp`, added by `AssetDownloader.set_credential`). **Back to the editor** returns; leaving the draft any other way forgets the token.
+4. **Publish** builds the same way and makes the draft the live revision. With saved-data warnings the button reads **Publish anyway**, and a publish goes ahead only for the warnings the person saw. The sheet then shows the revision and the share link (`webspace://host/<path>`, **Copy link**).
+5. **Revisions** lists each revision with when and by whom; **Make live** rolls back to any of them. **Editors** (the space's creator only) adds people by their key, who can then publish it too.
+
+A publish says which revision the project last saw. If someone else published since, the server refuses it and the app asks: **Replace theirs** (publish over it), **Open theirs as a copy** (downloads the live source into a new project, "Pond garden (theirs)", linked to the same space) or **Not now**.
+
+Visitors in the old version see "This space was updated" with **Reload**; the new version opens when they press it, or by itself after 10 seconds, since the old room is closed.
+
+Errors use the server's words where it has them (`ErrorCatalog.creator_text`): no permission, the creator's space limit or build rate, a conflict, a source too big, a busy builder, or a server that can't be reached.
+
+Code: `client/creator/creator_server.gd` (the `/api/create` calls; sign-in signs `webspace-create-v1\n<host>\n<nonce>` with `WebspaceIdentity.sign_text`), `creator_servers.gd`, `creator_upload.gd`, `creator_publisher.gd` (the flow and its state); `client/screens/creator/creator_publish_sheet.gd` with `creator_report_view.gd` and `creator_revisions_view.gd`, `creator_publish_dialogs.gd`; `client/app/app_creator_server.gd` (invite links, the draft and its token). Tests: `test_creator_publish.gd` runs the flow over a fake server and, with `WSD_BIN`, against a real wsd.
 
 ## Editor core
 

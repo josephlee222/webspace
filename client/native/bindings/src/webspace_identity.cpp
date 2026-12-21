@@ -7,6 +7,7 @@
 #include <godot_cpp/core/class_db.hpp>
 
 #include "core_bindings.hpp"
+#include "webspace/core/identity.hpp"
 #include "webspace/core/os_vault.hpp"
 #include "webspace/core/root_identity.hpp"
 
@@ -51,6 +52,7 @@ void WebspaceIdentity::_bind_methods() {
                                        &WebspaceIdentity::seal_backup);
     godot::ClassDB::bind_static_method(cls, D_METHOD("open_backup", "file", "password"),
                                        &WebspaceIdentity::open_backup);
+    godot::ClassDB::bind_static_method(cls, D_METHOD("sign_text", "seed", "message"), &WebspaceIdentity::sign_text);
     godot::ClassDB::bind_static_method(cls, D_METHOD("vault_kind"), &WebspaceIdentity::vault_kind);
     godot::ClassDB::bind_static_method(cls, D_METHOD("vault_protect", "secret"), &WebspaceIdentity::vault_protect);
     godot::ClassDB::bind_static_method(cls, D_METHOD("vault_unprotect", "blob"), &WebspaceIdentity::vault_unprotect);
@@ -61,6 +63,15 @@ PackedByteArray WebspaceIdentity::derive_seed(const PackedByteArray& root, const
     if (!to_root(root, r)) return {};
     const auto seed = core::derive_seed(r, to_std(origin));
     return to_bytes(seed.data(), seed.size());
+}
+
+String WebspaceIdentity::sign_text(const PackedByteArray& seed, const String& message) {
+    core::Identity::Seed s{};
+    if (seed.size() != static_cast<int64_t>(s.size())) return {};
+    std::copy(seed.ptr(), seed.ptr() + s.size(), s.begin());
+    const core::Identity id(s);
+    const auto sig = id.sign(std::string_view(to_std(message)));
+    return to_godot(core::base64url_encode(sig));
 }
 
 PackedStringArray WebspaceIdentity::phrase(const PackedByteArray& root) {

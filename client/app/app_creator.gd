@@ -22,6 +22,8 @@ var model: CreatorModel
 var stage := CreatorStage.new()
 var cam := CreatorCamera.new()
 var walking := false
+## Test on server, Publish and invite links.
+var server: AppCreatorServer
 var walk_back: Button
 var _look_for := ""  # the project whose sky is showing
 
@@ -70,6 +72,7 @@ func build() -> void:
 	walk_back = B.named(B.button(tr("Back to the editor"), &"AccentButton", end_walk), "WalkBack") as Button
 	walk_back.icon = Ui.icon(&"chevron-left", 20)
 	walk_back.visible = false
+	server = AppCreatorServer.attach(app, self)
 
 
 ## Opens project `id` in the editor (the start page's My spaces).

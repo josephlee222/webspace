@@ -4,7 +4,8 @@ extends PanelContainer
 ## Back, the space's title (tap to rename) and whether it is saved, Undo,
 ## Redo, the triangle budget (tap for the problems) and Walk here. On a
 ## phone the title shrinks, the saved line goes and Walk here is an icon.
-## Test on server and Publish join it in M23-D.
+## M23-D: Test on server and Publish (accent); a phone shows Publish as an
+## icon and tests from its sheet.
 
 signal back_pressed
 signal rename_pressed
@@ -12,6 +13,8 @@ signal undo_pressed
 signal redo_pressed
 signal budget_pressed
 signal walk_pressed
+signal test_pressed
+signal publish_pressed
 
 const HEIGHT_DP := 56.0
 const BUDGET_BAR_DP := 4.0
@@ -27,6 +30,8 @@ var budget_label: Label
 var budget_icon: IconImage
 var budget_bar: LinearProgress
 var walk: IconButton
+var test: IconButton
+var publish: IconButton
 var row: HBoxContainer
 var title_box: HBoxContainer
 var _compact := false
@@ -51,9 +56,15 @@ func _init() -> void:
 	walk = B.named(IconButton.make(&"footprints", tr("Walk here"), func() -> void: walk_pressed.emit(), tr("Walk here")),
 		"Walk")
 	walk.style = &"OutlineButton"
+	test = B.named(IconButton.make(&"flask-conical", tr("Test on server"), func() -> void: test_pressed.emit(),
+		tr("Test")), "Test")
+	test.style = &"OutlineButton"
+	publish = B.named(IconButton.make(&"upload", tr("Publish"), func() -> void: publish_pressed.emit(), tr("Publish")),
+		"Publish")
+	publish.style = &"AccentButton"
 	title_box = B.expand(B.hbox(&"", [title_button, saved_label])) as HBoxContainer
 	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row = B.hbox(&"", [back, title_box, undo, redo, budget, walk])
+	row = B.hbox(&"", [back, title_box, undo, redo, budget, walk, test, publish])
 	add_child(B.inset(row, [&"sm", &"none"]))
 	custom_minimum_size.y = Ui.dp(HEIGHT_DP)
 	row.resized.connect(_fit_title)
@@ -78,7 +89,13 @@ func arrange(compact: bool) -> void:
 	_compact = compact
 	saved_label.visible = not compact
 	walk.text = "" if compact else tr("Walk here")
+	test.visible = not compact  # a phone tests from the Publish sheet: the bar has no room
+	test.text = tr("Test")
+	publish.text = "" if compact else tr("Publish")
 	budget.custom_minimum_size.x = 0.0 if compact else Ui.dp(BUDGET_WIDTH_DP)
+	# A phone held upright has 360-400 dp for seven buttons: the touch
+	# targets stay, the gaps between them go.
+	row.theme_type_variation = &"TightHBox" if compact else &""
 	_fit_title()
 
 
@@ -112,6 +129,9 @@ func show_state(m: CreatorModel) -> void:
 	undo.disabled = not m.can_undo()
 	redo.disabled = not m.can_redo()
 	walk.disabled = not m.is_ready()
+	var busy := m.publisher != null and m.publisher.busy()
+	test.disabled = not m.is_ready() or busy
+	publish.disabled = not m.is_ready() or busy
 	budget_label.text = CreatorHints.budget_text(m, _compact)
 	var used := CreatorHints.budget_used(m)
 	budget_bar.max_value = 1.0

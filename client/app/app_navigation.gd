@@ -168,6 +168,8 @@ static func launch_arg(prefix: String, override: PackedStringArray) -> String:
 func open_address(url: String) -> void:
 	if Router.open_uri(url):  # about:settings and friends
 		return
+	if app.creator and app.creator.server.open_invite(url):  # webspace://host/_invite/<code>
+		return
 	Router.close_pickers()  # the list it came from goes (device session 1)
 	show_start(false)
 	app.shell.show_address(url)

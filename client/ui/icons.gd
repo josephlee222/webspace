@@ -17,14 +17,14 @@ const NAMES: Array[StringName] = [
 	&"chevron-down", &"chevron-left", &"chevron-right", &"chevron-up", &"chevrons-up", &"circle", &"circle-alert",
 	&"circle-arrow-up", &"circle-check", &"circle-x", &"clipboard-paste", &"coins", &"copy", &"door-open", &"download",
 	&"droplets", &"ellipsis", &"eraser", &"external-link", &"eye", &"eye-off", &"file-text", &"file-warning", &"flag",
-	&"flip-horizontal-2", &"footprints", &"gamepad-2", &"hammer", &"hand", &"hard-drive", &"history", &"house", &"image",
-	&"info", &"key-round", &"keyboard", &"layers", &"layout-grid", &"leaf", &"lightbulb", &"loader-circle", &"lock",
-	&"lock-open", &"map-pin", &"message-circle", &"message-square-off", &"minus", &"monitor", &"mouse-pointer-2",
-	&"paint-bucket", &"paintbrush", &"party-popper", &"pencil", &"pipette", &"plus", &"pointer", &"presentation",
-	&"puzzle", &"redo-2", &"replace", &"rotate-cw", &"route", &"save", &"search", &"search-x", &"send", &"server-crash",
-	&"settings", &"share-2", &"shield-alert", &"signpost", &"smile", &"sparkles", &"sprout", &"square", &"stamp", &"star",
-	&"star-off", &"timer", &"trash-2", &"triangle-alert", &"trophy", &"undo-2", &"upload", &"user", &"user-x", &"users",
-	&"volume-2", &"wifi-off", &"x",
+	&"flask-conical", &"flip-horizontal-2", &"footprints", &"gamepad-2", &"hammer", &"hand", &"hard-drive", &"history",
+	&"house", &"image", &"info", &"key-round", &"keyboard", &"layers", &"layout-grid", &"leaf", &"lightbulb", &"link",
+	&"loader-circle", &"lock", &"lock-open", &"map-pin", &"message-circle", &"message-square-off", &"minus", &"monitor",
+	&"mouse-pointer-2", &"paint-bucket", &"paintbrush", &"party-popper", &"pencil", &"pipette", &"plus", &"pointer",
+	&"presentation", &"puzzle", &"redo-2", &"replace", &"rotate-cw", &"route", &"save", &"search", &"search-x", &"send",
+	&"server-crash", &"settings", &"share-2", &"shield-alert", &"signpost", &"smile", &"sparkles", &"sprout", &"square",
+	&"stamp", &"star", &"star-off", &"timer", &"trash-2", &"triangle-alert", &"trophy", &"undo-2", &"upload", &"user",
+	&"user-plus", &"user-x", &"users", &"volume-2", &"wifi-off", &"x",
 ]
 
 

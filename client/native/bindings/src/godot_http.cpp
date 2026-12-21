@@ -8,6 +8,7 @@
 
 #include <string_view>
 
+#include "webspace/core/credentials.hpp"
 #include "webspace/core/url.hpp"
 #include "webspace/core/version.hpp"
 
@@ -114,6 +115,11 @@ core::HttpResult GodotHttpTransport::fetch(const core::HttpRequest& request, cor
         godot::PackedStringArray headers;
         headers.push_back(gs("User-Agent: " + user_agent_));
         for (const auto& [k, v] : request.headers) headers.push_back(gs(k + ": " + v));
+        // A creator's draft: its editors' token on everything under it.
+        if (core::header(request.headers, "Authorization").empty()) {
+            const std::string cred = core::credentials::for_url(*url);
+            if (!cred.empty()) headers.push_back(gs("Authorization: " + cred));
+        }
         std::string target = url->path();
         if (url->has_query()) target += "?" + url->query();
         godot::Error sent;

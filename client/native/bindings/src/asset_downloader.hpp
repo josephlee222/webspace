@@ -36,6 +36,13 @@ public:
     AssetDownloader();
     ~AssetDownloader() override;
 
+    // Adds `authorization` to every request under `path` on `origin`, from
+    // any downloader, navigator or room session (core/credentials.hpp): a
+    // creator's draft. clear_credential with path "" forgets the origin's.
+    static void set_credential(const godot::String& origin, const godot::String& path,
+                               const godot::String& authorization);
+    static void clear_credential(const godot::String& origin, const godot::String& path);
+
     // Opens the cache folder (created if missing). cap_mb 0 = default 2 GB.
     bool open(const godot::String& cache_dir, int64_t cap_mb = 0);
     bool is_open() const;

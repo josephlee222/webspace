@@ -10,6 +10,9 @@ extends Node
 
 ## How near a tap must land to a person's avatar line on screen, dp.
 const PERSON_TAP_DP := 28.0
+## How long the "This space was updated" card waits before the new
+## version opens by itself, in seconds.
+const UPDATED_CARD_S := 10.0
 
 var app: Node
 var logic: SpaceLogic
@@ -89,9 +92,18 @@ func _tap_person(at: Vector2) -> bool:
 
 
 ## The room sent everyone away to load the space's new build (protocol 5).
+## Its creator published a new version (0.4.0 M23.22): the room closed for
+## everyone in the old one. A card says so with Reload; the new version
+## opens when it is pressed, or when the card leaves (swiped or timed out),
+## since the old copy has no room any more. Nothing happens if the person
+## went somewhere else meanwhile.
 func _on_space_updated() -> void:
-	_toast(tr("This space was updated"))
-	app.runtime.reload()
+	var url: String = app.runtime.current_url
+	var reload := func() -> void:
+		if app.runtime.current_url == url and url != "":
+			app.runtime.reload()
+	var card := Snackbar.notice(tr("This space was updated"), tr("Reload"), Callable(), UPDATED_CARD_S, space_name())
+	card.dismissed.connect(reload, CONNECT_ONE_SHOT)
 
 
 ## The room refused a press (v0.4.0 R.21): from out of its range, it says

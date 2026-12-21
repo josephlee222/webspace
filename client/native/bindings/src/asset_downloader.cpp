@@ -4,6 +4,7 @@
 
 #include "core_bindings.hpp"
 #include "godot_http.hpp"
+#include "webspace/core/credentials.hpp"
 #include "webspace/core/download.hpp"
 
 using godot::D_METHOD;
@@ -13,6 +14,10 @@ using godot::String;
 namespace webspace {
 
 void AssetDownloader::_bind_methods() {
+    godot::ClassDB::bind_static_method("AssetDownloader", D_METHOD("set_credential", "origin", "path", "authorization"),
+                                       &AssetDownloader::set_credential);
+    godot::ClassDB::bind_static_method("AssetDownloader", D_METHOD("clear_credential", "origin", "path"),
+                                       &AssetDownloader::clear_credential);
     godot::ClassDB::bind_method(D_METHOD("open", "cache_dir", "cap_mb"), &AssetDownloader::open, DEFVAL(0));
     godot::ClassDB::bind_method(D_METHOD("is_open"), &AssetDownloader::is_open);
     godot::ClassDB::bind_method(D_METHOD("close"), &AssetDownloader::close);
@@ -42,6 +47,14 @@ AssetDownloader::AssetDownloader() = default;
 
 AssetDownloader::~AssetDownloader() {
     close();
+}
+
+void AssetDownloader::set_credential(const String& origin, const String& path, const String& authorization) {
+    core::credentials::set(to_std(origin), to_std(path), to_std(authorization));
+}
+
+void AssetDownloader::clear_credential(const String& origin, const String& path) {
+    core::credentials::clear(to_std(origin), to_std(path));
 }
 
 bool AssetDownloader::open(const String& cache_dir, int64_t cap_mb) {

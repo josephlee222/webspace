@@ -101,6 +101,16 @@ func test_hit_test_skips_hidden_and_clipped_subtrees() -> void:
 	t.always_show = true
 	screen.add_child(t)
 	screen.move_child(t, 0)  # under the buttons, as in the HUD
+	# The hit test looks in the app's UiStack layers first; toasts or sheets
+	# other tests leave there would add to the visit counts, so they are
+	# hidden while this test counts (hidden layers are not walked).
+	var stack := get_tree().root.get_node_or_null(^"UiStack")
+	var shown: Array[CanvasLayer] = []
+	if stack:
+		for other in stack.get_children():
+			if other is CanvasLayer and (other as CanvasLayer).visible:
+				shown.append(other)
+				(other as CanvasLayer).visible = false
 	await wait_process_frames(1)
 
 	assert_true(t._gui_at(Vector2(1140, 640)), "the chat button takes its tap")
@@ -109,6 +119,8 @@ func test_hit_test_skips_hidden_and_clipped_subtrees() -> void:
 	assert_lt(t.hit_test_visits, 10)
 	assert_false(t._gui_at(Vector2(950, 100)), "labels don't block")
 	assert_gt(t.hit_test_visits, 80, "inside the log every line is looked at")
+	for other in shown:
+		other.visible = true
 
 
 # --- P6 memory -----------------------------------------------------------------------

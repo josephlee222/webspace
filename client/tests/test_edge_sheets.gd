@@ -211,3 +211,29 @@ func test_sheets_end_above_the_keyboard() -> void:
 	assert_almost_eq(bottom.get_global_rect().end.y, vp.size.y - 200.0, 1.0, "a bottom sheet stands on it")
 	assert_gte(bottom.get_global_rect().position.y, 0.0)
 
+
+
+func test_a_sideways_menu_of_long_labels_stays_on_screen() -> void:
+	var p: Array = await _phone()
+	var vp: SubViewport = p[0]
+	var items: Array = []
+	for i in 13:
+		items.append({id = StringName("s%d" % i), text = "Send an event to hand-written rules, number %d" % i})
+	var m := Menu.make(items, "Then")
+	m.open(p[2])
+	await wait_process_frames(3)
+	Motion.finish_now(m.panel)
+	assert_true(m.side, "a sideways phone: down the right edge")
+	var r := m.panel.get_global_rect()
+	assert_almost_eq(r.end.x, float(vp.size.x), 1.0, "on the right edge")
+	assert_gte(r.position.x, 0.0, "the whole panel on screen")
+	assert_false(m.list_right.visible, "too long for two columns: one")
+	assert_lte(m.list.get_global_rect().size.x, r.size.x, "no label runs off the panel")
+	assert_lte(m.fit_scroll.get_global_rect().end.y, float(vp.size.y), "the items scroll inside the screen")
+	var short: Array = []
+	for i in 8:
+		short.append({id = StringName("o%d" % i), text = "Item %d" % i})
+	var two := Menu.make(short, "Short")
+	two.open(p[2])
+	await wait_process_frames(3)
+	assert_true(two.list_right.visible, "short labels keep two columns")

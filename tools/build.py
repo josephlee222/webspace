@@ -184,7 +184,7 @@ def ensure_gltfgen_deps() -> None:
 def cmd_assets(check: bool = False, city: bool = False, jobs: int = 0) -> None:
     """Sample spaces (samples/*/generate.py), the built-in avatars, the
     test avatars for avatar import and the neon test corner.
-    Heavy samples (the M5 city) only with city=True. Each space builds in
+    Heavy samples (Neon City) only with city=True. Each space builds in
     its own process, `jobs` at a time (0: one per two cores, at most
     ASSET_JOBS_MAX); every build writes only its own folder and the kit is
     deterministic, so the bytes are the same however many run at once."""
@@ -2220,7 +2220,7 @@ def main() -> None:
 
     a = sub.add_parser("assets", help="generate sample spaces and avatars")
     a.add_argument("--check", action="store_true", help="fail if a committed space.json is stale")
-    a.add_argument("--city", action="store_true", help="also the M5 city sample (about 340 MB, about 20 s)")
+    a.add_argument("--city", action="store_true", help="also the Neon City sample (about 180 MB of districts, about 1.5 min)")
     a.add_argument("-j", "--jobs", type=int, default=0, help="spaces built at once (default: one per two cores, "
                    f"at most {ASSET_JOBS_MAX})")
 

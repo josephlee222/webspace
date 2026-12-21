@@ -171,3 +171,20 @@ func test_chunks_shrink_their_radius_under_memory_pressure() -> void:
 	assert_eq(s.radius_scale, ChunkStreamer.LOW_MEMORY_SCALE)
 	s._process(ChunkStreamer.RELAX_AFTER_S + 0.1)
 	assert_eq(s.radius_scale, 1.0, "grows back after a quiet minute")
+
+
+func test_weaker_tiers_stream_shorter_rings() -> void:
+	var q := QualityManager.new()
+	add_child_autofree(q)
+	var scales := []
+	for t in [QualityManager.Tier.LOW, QualityManager.Tier.MID, QualityManager.Tier.HIGH]:
+		q.setup(t)
+		scales.append(q.ring_scale())
+	assert_eq(scales[2], 1.0, "High draws every ring as far as the space asks")
+	assert_true(scales[0] < scales[1] and scales[1] < scales[2], "Low < Medium < High: %s" % [scales])
+
+	var s := ChunkStreamer.new()
+	add_child_autofree(s)
+	s.tier_scale = scales[0]
+	s.trim_memory()
+	assert_almost_eq(s.scale(), scales[0] * ChunkStreamer.LOW_MEMORY_SCALE, 1e-6, "memory pressure shrinks it further")

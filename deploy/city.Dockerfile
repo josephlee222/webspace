@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
-# wsd serving only the packed M5 city sample (build plan M5.8), for the
-# Gate M5 device run. Kept apart from deploy/Dockerfile so the 340 MB city
-# is generated and packed only when it changes. Build from the repository
+# wsd serving only the packed Neon City sample (0.4.0 M24; first the M5
+# city, build plan M5.8). Kept apart from deploy/Dockerfile so the city
+# (about 200 MB of districts before packing, 30 MB after) is generated and
+# packed only when it changes. Build from the repository
 # root:
 #   docker build -f deploy/city.Dockerfile -t webspace-city .
 # Serves /city; give it a [[redirect]] from /plaza to your main server so the
@@ -35,9 +36,11 @@ COPY tools/build.py tools/build.py
 COPY tools/pack tools/pack
 COPY tools/gltfgen tools/gltfgen
 COPY samples/city samples/city
+# numpy for the voxel kit (wheels exist for amd64 and arm64).
+RUN pip install --no-cache-dir -r tools/gltfgen/requirements.txt
 RUN python3 samples/city/generate.py \
  && python3 tools/build.py pack samples/city -o /out/spaces \
- && rm -rf samples/city/*.glb
+ && rm -rf samples/city/*.glb samples/city/districts
 
 FROM --platform=$BUILDPLATFORM golang:1.27.5 AS build
 # VERSION (release builds pass it) is reported as is; without it wsd

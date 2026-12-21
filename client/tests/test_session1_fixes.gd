@@ -40,23 +40,23 @@ func after_each() -> void:
 
 
 func test_the_same_notice_again_counts_up() -> void:
-	var a := Snackbar.from_source("Debug space", "Hi Ken, this toast is only for you")
-	var b := Snackbar.from_source("Debug space", "Hi Ken, this toast is only for you")
+	var a := Notice.from_source("Debug space", "Hi Ken, this toast is only for you")
+	var b := Notice.from_source("Debug space", "Hi Ken, this toast is only for you")
 	assert_eq(a, b, "one card")
-	assert_eq(Snackbar.notices().size(), 1)
+	assert_eq(Notice.notices().size(), 1)
 	assert_eq(a.count_label.text, "×2")
 	assert_true(a.count_label.visible)
-	var other := Snackbar.from_source("Plaza", "Hi Ken, this toast is only for you")
+	var other := Notice.from_source("Plaza", "Hi Ken, this toast is only for you")
 	assert_ne(other, a, "the same words from another space are another notice")
 
 
 func test_older_notices_wait_behind_the_newest() -> void:
-	var first := Snackbar.from_source("Debug space", "Toast 1 of 3")
-	var second := Snackbar.from_source("Debug space", "Toast 2 of 3")
-	var third := Snackbar.from_source("Debug space", "Toast 3 of 3")
+	var first := Notice.from_source("Debug space", "Toast 1 of 3")
+	var second := Notice.from_source("Debug space", "Toast 2 of 3")
+	var third := Notice.from_source("Debug space", "Toast 3 of 3")
 	await wait_process_frames(3)
 	assert_false(third.behind, "the newest in front")
-	for n: Snackbar in [first, second]:
+	for n: Notice in [first, second]:
 		assert_true(n.behind, "%s waits behind it" % n.label.text)
 		assert_true(n._life.paused, "its time stands still")
 		assert_eq(n.mouse_filter, Control.MOUSE_FILTER_IGNORE, "taps go to the front one")
@@ -76,21 +76,21 @@ func test_placing_the_front_notice_never_loops() -> void:
 	# A crash on the phone after a few toasts: each placing of the front one
 	# queued a re-stack, whose placing queued another, until the message
 	# queue ran out. Placing it again where it already is queues nothing.
-	var notes: Array[Snackbar] = []
+	var notes: Array[Notice] = []
 	for i in 3:
-		notes.append(Snackbar.from_source("Debug space", "Toast %d of 3" % (i + 1)))
+		notes.append(Notice.from_source("Debug space", "Toast %d of 3" % (i + 1)))
 	await wait_process_frames(3)
-	var front: Snackbar = Snackbar.notices()[0]
+	var front: Notice = Notice.notices()[0]
 	for i in 5:
 		front._place()
-	assert_false(Snackbar._restack_queued, "no re-stack for a notice that did not move")
+	assert_false(Notice._restack_queued, "no re-stack for a notice that did not move")
 	notes[0]._gone()
 	notes[1]._gone()
-	assert_true(Snackbar._restack_queued, "two leaving: one re-stack queued")
+	assert_true(Notice._restack_queued, "two leaving: one re-stack queued")
 	await wait_process_frames(2)
-	assert_false(Snackbar._restack_queued)
-	assert_eq(Snackbar.notices().size(), 1)
-	assert_false(Snackbar.notices()[0].behind)
+	assert_false(Notice._restack_queued)
+	assert_eq(Notice.notices().size(), 1)
+	assert_false(Notice.notices()[0].behind)
 
 
 func test_a_name_tag_card_holds_both_lines() -> void:

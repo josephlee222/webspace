@@ -14,7 +14,7 @@ extends RefCounted
 ##
 ##     var r := NoticeLane.place(free, top, blockers, min_w, want_w, height_for, gap)
 ##
-## Pure geometry: Snackbar asks it, a test can too.
+## Pure geometry: Notice asks it, a test can too.
 
 ## Rows tried before the notice goes under everything in the lane.
 const MAX_TRIES := 8

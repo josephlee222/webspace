@@ -414,7 +414,7 @@ The app downloads `logic.json` with the space (from the same origin as `space.js
 - **Things** show, hide, move (eased over the move's time; an app that joins late lands where the move is now) and play the scene's animations, seeked to the room's clock.
 - **Lights** switch, change colour and energy. A lamp that is on follows the scene (a `night_only` lamp still waits for dusk); off is dark.
 - **Sounds** load in the background (at most 2 MB each, `.ogg`, `.wav` or `.mp3`) and play on four voices.
-- **Toasts** show as a snackbar with the space's name above them; **chat** lines appear in the chat marked with the space's name and a sparkle, so no person can pass for the space. A space queues at most two snackbars at a time.
+- **Toasts** show as a notice under the top bar with the space's name above them (the same words again count up on one card); **chat** lines appear in the chat marked with the space's name and a sparkle, so no person can pass for the space. At most three notices show at once; a new one sends the oldest away.
 - **Portals** offered by rules show the portal card with "From <space>" and a Go button; the offer goes away by itself after 20 seconds.
 - **Teleports** move the visitor to a spawn point.
 - **Closed portals** dim their frame, hide their surface and particles, and say "This way is closed for now" instead of taking the visitor through.

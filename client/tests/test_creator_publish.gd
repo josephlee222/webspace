@@ -247,7 +247,7 @@ func test_visitors_get_a_reload_card() -> void:
 	add_child_autofree(app)
 	var logic := AppLogic.new(app)
 	logic._on_space_updated()
-	var card: Snackbar = Snackbar.notices()[-1]
+	var card: Notice = Notice.notices()[-1]
 	assert_eq(card.label.text, "This space was updated")
 	assert_true(card.action_button.visible, "with Reload")
 	card.action_button.pressed.emit()
@@ -255,7 +255,7 @@ func test_visitors_get_a_reload_card() -> void:
 	assert_eq(app.runtime.reloads, 1, "Reload opens the new version")
 	# Somewhere else by the time the card leaves: nothing reloads.
 	logic._on_space_updated()
-	card = Snackbar.notices()[-1]
+	card = Notice.notices()[-1]
 	app.runtime.current_url = "https://other.example/plaza"
 	card.leave()
 	await _until(func() -> bool: return not is_instance_valid(card) or not card.is_open(), 3000)

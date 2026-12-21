@@ -78,6 +78,7 @@ var _compact := false
 var _closing := false  # sliding out: no longer counts as open
 var _refit_queued := false
 var _clear_top := -1.0  # UiStack.top_clearance at the last placing
+var _rest := Rect2()  # where the last placing put it (not where a slide has it)
 
 
 func _init() -> void:
@@ -171,26 +172,15 @@ func _hide_scrim() -> void:
 func _ensure_scrim() -> void:
 	if scrim or get_parent() == null:
 		return
-	scrim = ColorRect.new()
+	scrim = B.scrim(_tap_scrim)
 	scrim.name = "%sScrim" % name
-	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	scrim.visible = false
-	scrim.gui_input.connect(_on_scrim_input)
 	get_parent().add_child(scrim)
 	get_parent().move_child(scrim, get_index())
-	Ui.bleed(scrim)
-	Bind.on(scrim, Ui.colors_changed, _color_scrim)
-	_color_scrim()
 
 
-func _color_scrim() -> void:
-	scrim.color = Ui.color(&"scrim")
-
-
-func _on_scrim_input(event: InputEvent) -> void:
-	var press := (event is InputEventMouseButton or event is InputEventScreenTouch) and event.is_pressed()
-	if press and is_open():
-		scrim.accept_event()
+func _tap_scrim() -> void:
+	if is_open():
 		close()
 
 
@@ -234,9 +224,8 @@ func toggle() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if is_open() and event.is_action_pressed(&"ui_cancel") and UiStack.top() == self:
+	if is_open() and UiStack.cancel_pressed(self, event):
 		close()
-		get_viewport().set_input_as_handled()
 
 
 ## The edge in use now: AUTO resolves by the layout (bottom only on an
@@ -272,55 +261,44 @@ func _motion() -> int:
 
 
 ## Bottom-wide sheet, or a side panel inset by the margin (full height, or
-## as tall as `fit_to` needs).
+## as tall as `fit_to` needs): OverlayPlacement, the engine Overlay uses.
 func _place() -> void:
 	_compact = Ui.is_compact(get_viewport())
-	var m := Ui.dp(UiTokens.SPACE_MD)
-	var area := get_parent_area_size() if get_parent() else Vector2(1280.0, 600.0)
-	var bottom := current_edge() == Edge.BOTTOM
-	# The on-screen keyboard: the sheet stands on it instead of the edge.
-	var kb := UiStack.keyboard_over(self)
-	var attached := EdgeInset.BOTTOM if bottom and kb == 0.0 else 0
-	if edge_inset.edges != attached:
-		edge_inset.edges = attached
+	var p := placement()
+	if edge_inset.edges != p.edges():
+		edge_inset.edges = p.edges()
+	p.out = edge_inset.insets
 	# Square corners where it meets the screen's edge.
-	theme_type_variation = &"BottomSheet" if bottom else &"Sheet"
-	match current_edge():
-		Edge.BOTTOM:
-			# Past the safe area to the edge; the contents keep above it.
-			var under := edge_inset.insets.w
-			set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-			var h := minf(area.y * sheet_fraction + under, _fitted_height())
-			if kb > 0.0:
-				h = minf(_fitted_height(), area.y - kb - maxf(m, UiStack.top_clearance))
-				under = -kb
-			var side := 0.0
-			if bottom_max_width > 0.0:
-				side = maxf(0.0, (area.x - Ui.dp(bottom_max_width)) * 0.5)
-			offset_left = side
-			offset_right = -side
-			offset_top = under - h
-			offset_bottom = under
-		_:
-			var left := current_edge() == Edge.LEFT
-			var h := _fitted_height()
-			# Under the top bar: its bottom edge plus the margin.
-			_clear_top = UiStack.top_clearance
-			var top := maxf(m, (top_gap if top_gap >= 0.0 else _clear_top) + m)
-			if h < area.y - top - m - kb:
-				set_anchors_preset(Control.PRESET_TOP_LEFT if left else Control.PRESET_TOP_RIGHT)
-				offset_bottom = top + h
-			else:
-				set_anchors_preset(Control.PRESET_LEFT_WIDE if left else Control.PRESET_RIGHT_WIDE)
-				offset_bottom = -m - kb
-			offset_top = top
-			offset_left = m + edge_gap if left else -_side_px() - m - edge_gap
-			offset_right = m + edge_gap + _side_px() if left else -m - edge_gap
-			# Content wider than the panel grows it away from its screen
-			# edge, never off the screen.
-			grow_horizontal = Control.GROW_DIRECTION_END if left else Control.GROW_DIRECTION_BEGIN
+	theme_type_variation = &"BottomSheet" if p.form == OverlayPlacement.Form.BOTTOM else &"Sheet"
+	p.need = get_combined_minimum_size()
+	_rest = p.rect(minf(p.room(), _fitted_height()))
+	p.apply(self, _rest)
 	Motion.moved_rest(self)  # a slide in progress ends here, not at the old place
 	_report_cover()
+
+
+## Where the sheet goes now: its edge as a form of OverlayPlacement.
+func placement() -> OverlayPlacement:
+	var p := OverlayPlacement.new()
+	p.area = get_parent_area_size() if get_parent() else Vector2(1280.0, 600.0)
+	p.keyboard = UiStack.keyboard_over(self)
+	p.margin = Ui.dp(UiTokens.SPACE_MD)
+	_clear_top = UiStack.top_clearance
+	match current_edge():
+		Edge.BOTTOM:
+			p.form = OverlayPlacement.Form.BOTTOM
+			p.width = Ui.dp(bottom_max_width)
+			p.fraction = sheet_fraction
+			p.top = _clear_top
+		Edge.LEFT:
+			p.form = OverlayPlacement.Form.SIDE_LEFT
+		_:
+			p.form = OverlayPlacement.Form.SIDE_RIGHT
+	if p.form != OverlayPlacement.Form.BOTTOM:
+		p.width = Ui.dp(compact_side_width if compact_side_width > 0.0 and _compact else side_width)
+		p.top = top_gap if top_gap >= 0.0 else _clear_top
+		p.edge_gap = edge_gap
+	return p
 
 
 ## While open, what it takes from the free area (UiStack.free_area, v0.4.0
@@ -330,22 +308,24 @@ func _report_cover() -> void:
 	if not is_open() or not is_visible_in_tree():  # a hidden parent (a screen put away) hides it too
 		UiStack.uncover(self)
 		return
-	var m := Ui.dp(UiTokens.SPACE_MD)
-	match current_edge():
-		Edge.BOTTOM:
-			UiStack.cover(self, 0.0, 0.0, -offset_top)
-		Edge.LEFT:
-			UiStack.cover(self, _side_px() + 2.0 * m)
-		_:
-			UiStack.cover(self, 0.0, _side_px() + 2.0 * m)
+	var c := placement().cover(_rest)
+	UiStack.cover(self, c.x, c.y, c.z)
 
 
 ## The height `fit_to` asks for: the sheet's own minimum (header, padding,
-## the gesture-bar inset) plus the content's. INF without `fit_to`.
+## the gesture-bar inset) with the scroll around `fit_to` opened up to
+## all of it. INF without `fit_to`. (A `fit_to` outside any scroll is in
+## the minimum already: counting it again left a gap its height under it.)
 func _fitted_height() -> float:
 	if not fit_to:
 		return INF
-	return get_combined_minimum_size().y + fit_to.get_combined_minimum_size().y
+	var need := get_combined_minimum_size().y
+	var n := fit_to.get_parent()
+	while n and n != self:
+		if n is ScrollContainer:
+			return need + fit_to.get_combined_minimum_size().y - (n as Control).get_combined_minimum_size().y
+		n = n.get_parent()
+	return need
 
 
 ## Places it again once `fit_to`'s rows have their sizes (deferred, and
@@ -359,10 +339,3 @@ func refit() -> void:
 func _refit() -> void:
 	_refit_queued = false
 	_place()
-
-
-## Side width in pixels, never wider than the screen less a margin each side.
-func _side_px() -> float:
-	var room := (get_parent_area_size().x if get_parent() else 1280.0) - Ui.dp(UiTokens.SPACE_MD) * 2.0
-	var want := compact_side_width if compact_side_width > 0.0 and Ui.is_compact(get_viewport()) else side_width
-	return minf(Ui.dp(want), room)

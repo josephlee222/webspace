@@ -355,4 +355,4 @@ func _server_ms() -> int:
 
 
 func _note(text: String) -> void:
-	Snackbar.from_source(space_name.call() if space_name.is_valid() else "", tr(text))
+	Notice.from_source(space_name.call() if space_name.is_valid() else "", tr(text))

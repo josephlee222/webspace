@@ -94,7 +94,7 @@ func _fact(text: String, icon_name: StringName, kind: String, node_name: String)
 ## Puts the address on the clipboard and says so.
 func _copy() -> void:
 	DisplayServer.clipboard_set((model as SiteModel).address())
-	Toast.say(popover, tr("Address copied"))
+	Notice.say(tr("Address copied"), &"good")
 
 
 func conceal() -> void:

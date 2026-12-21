@@ -61,7 +61,8 @@ The parts every screen shares: the theme and UI size, icons, the kit controls in
 - Type variations: labels by text role (above); fields
   `AddressEdit`, `ErrorEdit`; panels
   `Card`, `ChipCard`, `Sheet`, `DialogPanel`, `ActionSheet`, `MenuPanel`,
-  `Toast`, `Snackbar`, `ListRow`, `Page`, `Toolbar`.
+  `Snackbar` (every `MessageCard`), `TooltipBubble`, `ListRow`, `Page`,
+  `Toolbar`.
 - **Spacing** (0.4.0): one scale of steps, `UiTokens.STEPS`: `none` 0, `xxs`
   2, `xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 20, `2xl` 24, `3xl` 32, `4xl` 40
   dp. Views name a step and `B` picks the theme variation:
@@ -112,8 +113,9 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 | `TileGrid`, `Tile` | Pick one: `Tile.make(id, title, tag, picture)` (round picture or coloured initial, small tag, accent ring when chosen); the grid fits columns to its width, `chosen(id)`, `selected_id`, `add_add_tile(text, hint)` → `add_pressed` |
 | `CheckRow` | `CheckRow.make(label, value, ok)`: a budget or checklist line; a failed one shows a cross and its value in the danger colour |
 | `ModelPreview` | A model on a turntable in its own small world (at most 384 px, no shadows, drawn only while visible, still with reduced motion, drag to turn): `show_node(node)` (owns it), `frame(aabb)`, `face_front()`, `await capture_portrait(px) -> Image` |
-| `Toast` | `Toast.say(parent, "Link copied")`: a short note at the top, under the app's top bar (`UiStack.top_clearance`) |
-| `Snackbar` | `Snackbar.say("Bookmark removed", "Undo", undo)`: bottom centre above the thumb cluster, queued, optional action; `urgent` replaces the current one; `from_source(space, text)` shows a space's name above its words. `notice(text, action, on_action)` and `from_source(space, text)` drop in under the top bar instead (v0.3.1), at most `MAX_NOTICES` at once, newest first: a new one sends the oldest away |
+| `MessageCard` | The card both message lanes use (0.4.0): words, a space's name above them (`from`), an optional action, a tone icon (`accent` info, `good` check, `warn` triangle, `danger` cross; `neutral` none), a count when the same words come again ("×3"), swipe or time to leave. Views use `Notice` or `Snackbar`, not this |
+| `Notice` | The top lane, under the app's top bar (`UiStack.top_clearance`) in the free area's `NoticeLane`: `Notice.say("Link copied", &"good")` for an app note, `from_source(space, text)` for a space's message, `post(text, action, on_action, duration, from, tone)` for a nudge with an action. At most `MAX_NOTICES` at once, newest in front, older ones peek out under it and wait; a new one sends the oldest away. One lane for all of them, so an app note never lands on a space's message (Toast, which this replaced, did) |
+| `Snackbar` | The bottom lane: `Snackbar.say("Bookmark removed", "Undo", undo)`: bottom centre above the thumb cluster, one at a time, queued, optional action; `urgent` replaces the current one. `Snackbar.clear_all()` clears both lanes |
 | `Dialog` | A question with up to 3 answers and an optional `TextField`: centred card on desktop, bottom sheet on phones. `Dialog.confirm(title, body, "Clear", &"danger")`; `add_action(id, text, tone)` with tone neutral, accent or danger; `add_content(c)` puts any Control above the actions (the shortcuts sheet: a `SheetHeader` and a scroll of `KeyCap` rows) |
 | `Menu` | Actions for one thing: popover by its button on desktop, action sheet on phones. Items have icons, shortcuts, check marks, destructive style, separators (`MenuList`); `set_header(title, subtitle, picture, tint)` heads the phone action sheet. On a phone held sideways it runs down the right edge (`Overlay.side_when_sideways`), its items in one column that scrolls and the last group pinned along the bottom, with a close button; find items with `item(id)` |
 | `MenuList` | The item column inside `Menu`; the Esc menu (MenuScreen) uses it directly. Shortcuts show as `KeyCap`s, hidden on touch |
@@ -154,8 +156,26 @@ row's long press menu.
 they do nothing on desktop or when the setting is off. They go through
 `Vibrator` (`client/platform/vibrator.gd`), whose `driver` tests replace.
 
-`Dialog` and `Menu` extend `Overlay`: a scrim and one panel, laid out one
-frame before they animate in so wrapped text has its height.
+`Dialog`, `Menu` and `Popover` extend `Overlay`: a scrim and one panel, laid
+out one frame before they animate in so wrapped text has its height.
+
+One placement engine (0.4.0): `OverlayPlacement` works out where every
+overlay's panel goes, for `Overlay` and `Sheet` alike (so `PaletteSheet`,
+the pane sheet and the people list too). A form is `BOTTOM` (along the
+bottom edge, past the safe area there and out to both sides when it spans
+the screen; on the keyboard when it is up), `SIDE_LEFT`/`SIDE_RIGHT`
+(`attached` down the whole edge on a phone held sideways, else a card
+under the top bar), `CENTER` (in what the keyboard leaves) or `ANCHOR` (by
+its button). Set the form and sizes, then `edges()` for the `EdgeInset`,
+`room()` for the most height it may take, `rect(h)` for where it goes,
+`apply(control, rect)` to pin it to its edge and `cover(rect)` for what an
+open sheet takes from the free area. It is pure geometry:
+`test_kit_overlays.gd` checks a table of form × screen × keyboard. The two
+classes keep their APIs and share the rest too: `B.scrim(on_tap)` (in the
+palette's scrim colour, after a theme change as well), Back and Esc through
+`UiStack.cancel_pressed(node, event)`, swipe to close. A `Sheet`'s `fit_to`
+inside a scroll counts its full height; outside one it is already in the
+sheet's minimum.
 
 ### Touch scrolling (`TouchScroller`)
 
@@ -312,7 +332,9 @@ what stays at once and the screen audit skips it.
 
 Drag to dismiss: `TouchScroller` hands a finger that moves towards a node's
 `drag_close_direction()` to that node (`drag_moved`, `drag_released`);
-`Sheet` and `Snackbar` implement them with `DragDismiss`. Past 30% of its
+`Sheet`, `Snackbar`, `Notice` and the phone forms of `Overlay` (a `Dialog`
+or `Menu` as an action sheet swipes down, down the side it swipes right)
+implement them with `DragDismiss`. Past 30% of its
 size or on a fling (600 dp/s) it closes, else it springs back. A list inside
 a bottom sheet scrolls up to its top before the sheet moves. Back and the
 close button still work.

@@ -2348,22 +2348,6 @@ corner_radius_bottom_left = 12
 corner_detail = 6
 anti_aliasing_size = 0.8
 
-[sub_resource type="StyleBoxFlat" id="Toast_panel"]
-content_margin_left = 18.0
-content_margin_top = 12.0
-content_margin_right = 18.0
-content_margin_bottom = 12.0
-bg_color = Color(0.14117648, 0.19607843, 0.3019608, 1)
-corner_radius_top_left = 999
-corner_radius_top_right = 999
-corner_radius_bottom_right = 999
-corner_radius_bottom_left = 999
-corner_detail = 6
-shadow_color = Color(0, 0, 0, 0.4)
-shadow_size = 10
-shadow_offset = Vector2(0, 4)
-anti_aliasing_size = 0.8
-
 [sub_resource type="StyleBoxFlat" id="TonalAccentButton_disabled"]
 content_margin_left = 12.0
 content_margin_top = 10.0
@@ -2623,6 +2607,22 @@ content_margin_right = 10.0
 content_margin_bottom = 6.0
 bg_color = Color(0.101960786, 0.12941177, 0.1882353, 1)
 corner_detail = 6
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="TooltipBubble_panel"]
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+bg_color = Color(0.14117648, 0.19607843, 0.3019608, 1)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+corner_detail = 6
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_size = 10
+shadow_offset = Vector2(0, 4)
 anti_aliasing_size = 0.8
 
 [sub_resource type="StyleBoxFlat" id="TooltipPanel_panel"]
@@ -3553,8 +3553,6 @@ TitleWarnLabel/base_type = &"Label"
 TitleWarnLabel/colors/font_color = Color(1, 0.72156864, 0.3019608, 1)
 TitleWarnLabel/font_sizes/font_size = 22
 TitleWarnLabel/fonts/font = SubResource("bold")
-Toast/base_type = &"PanelContainer"
-Toast/styles/panel = SubResource("Toast_panel")
 TonalAccentButton/base_type = &"Button"
 TonalAccentButton/colors/font_color = Color(0.3845098, 0.627451, 0.99764705, 1)
 TonalAccentButton/colors/font_disabled_color = Color(0.3529412, 0.39215687, 0.47058824, 1)
@@ -3617,6 +3615,8 @@ TonalNeutralButton/styles/normal = SubResource("TonalNeutralButton_normal")
 TonalNeutralButton/styles/pressed = SubResource("TonalNeutralButton_pressed")
 Toolbar/base_type = &"PanelContainer"
 Toolbar/styles/panel = SubResource("Toolbar_panel")
+TooltipBubble/base_type = &"PanelContainer"
+TooltipBubble/styles/panel = SubResource("TooltipBubble_panel")
 TooltipLabel/colors/font_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
 TooltipLabel/font_sizes/font_size = 13
 TooltipPanel/styles/panel = SubResource("TooltipPanel_panel")

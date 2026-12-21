@@ -106,15 +106,14 @@ func test_share_needs_an_address_and_falls_back_to_copy() -> void:
 	# nothing before).
 	var ran := []
 	(Router.model(&"address") as AddressModel).command.connect(func(id: StringName) -> void: ran.append(id))
-	for old in main.ui.get_children():
-		if old is Toast:
-			old.free()
+	Snackbar.clear_all()
 	main.shell.open_address_sheet(false)
 	await wait_process_frames(1)
 	chip.pressed.emit()
 	assert_eq(ran, [&"share"])
 	assert_false(Router.is_open(&"address"), "a command closes the sheet")
-	assert_true(main.ui.get_children().any(func(c: Node) -> bool: return c is Toast), "main shared it (copied, on desktop)")
+	assert_eq(Notice.notices().map(func(n: Notice) -> String: return n.label.text), ["Link copied"],
+		"main shared it (copied, on desktop), in the top lane")
 	assert_eq(Commands.tooltip(&"share"), "Share", "no shortcut, no empty brackets")
 	assert_eq(Commands.match_event(InputEventKey.new()), &"", "a key without keycode runs nothing")
 

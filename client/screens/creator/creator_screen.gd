@@ -189,7 +189,7 @@ func refresh() -> void:
 	tool_bar.show_state(m)
 	action_bar.show_state(m)
 	_show_piece(m)
-	palette.set_colours(m.palette())
+	palette.set_colours(CreatorLayout.bar_colours(m))
 	palette.set_selected(m.colour())
 	if _inspector_showing():
 		if piece_inspector.visible:

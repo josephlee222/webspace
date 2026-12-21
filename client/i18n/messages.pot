@@ -114,7 +114,7 @@ msgstr ""
 msgid "%s cubes"
 msgstr ""
 
-#: app/app_creator_server.gd:103
+#: app/app_creator_server.gd:104
 #, c-format
 msgid "%s invites you to make spaces there and publish them from the editor. It will know you by this app's key for that server."
 msgstr ""
@@ -1741,7 +1741,7 @@ msgstr ""
 msgid "Jan"
 msgstr ""
 
-#: app/app_creator_server.gd:105 app/error_catalog.gd:24
+#: app/app_creator_server.gd:106 app/error_catalog.gd:24
 msgid "Join"
 msgstr ""
 
@@ -2000,7 +2000,7 @@ msgstr ""
 msgid "Make live"
 msgstr ""
 
-#: app/app_creator_server.gd:102
+#: app/app_creator_server.gd:103
 #, c-format
 msgid "Make spaces on %s?"
 msgstr ""
@@ -2285,7 +2285,7 @@ msgstr ""
 msgid "Not enough memory to open the file. Close other apps and try again."
 msgstr ""
 
-#: app/app_creator_server.gd:104 screens/creator/creator_publish_dialogs.gd:99
+#: app/app_creator_server.gd:105 screens/creator/creator_publish_dialogs.gd:99
 msgid "Not now"
 msgstr ""
 
@@ -4317,7 +4317,7 @@ msgstr ""
 msgid "You can publish to %s now"
 msgstr ""
 
-#: app/app_creator_server.gd:117
+#: app/app_creator_server.gd:118
 #, c-format
 msgid "You can publish to %s now: open a space in Create and tap Publish."
 msgstr ""

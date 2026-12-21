@@ -279,6 +279,35 @@ func test_create_section_makes_and_opens_a_space() -> void:
 	await wait_process_frames(1)  # the old rows' queue_free
 
 
+## Device session 2: from the start page the editor drew nothing on a
+## phone, as the start page's curtain stayed closed over its world.
+func test_the_app_shows_the_editor_world() -> void:
+	var was_root := CreatorProjects.default_root
+	CreatorProjects.default_root = ROOT
+	var id := CreatorProjects.new(ROOT).create("Test", "garden")
+	var main: Node = load("res://app/app.tscn").instantiate()
+	main.settings_path = ROOT.path_join("settings.cfg")
+	main.args_override = PackedStringArray()
+	add_child_autofree(main)
+	await wait_process_frames(4)
+	assert_eq(main.nav.curtain.cover, 1.0, "the start page sits on the curtain")
+	(main.creator as AppCreator).open_project(id)
+	var m := Router.model(AppCreator.ROUTE) as CreatorModel
+	var deadline := Time.get_ticks_msec() + 20000
+	while (m.state != CreatorModel.State.READY or main.nav.curtain.visible) and Time.get_ticks_msec() < deadline:
+		await wait_process_frames(1)
+	assert_eq(m.state, CreatorModel.State.READY, m.error)
+	assert_false(main.nav.curtain.visible, "the curtain opened on the editor's world")
+	assert_false(get_viewport().disable_3d)
+	assert_eq(get_viewport().get_camera_3d(), (main.creator as AppCreator).cam.camera)
+	Router.close(AppCreator.ROUTE)
+	await wait_process_frames(2)
+	assert_eq(main.nav.curtain.cover, 1.0, "back on the start page")
+	CreatorProjects.default_root = was_root
+	get_viewport().disable_3d = false
+	OS.low_processor_usage_mode = false
+
+
 func _open(template: String, host: Node = null) -> CreatorModel:
 	var m := CreatorModel.new()
 	m.projects = CreatorProjects.new(ROOT)

@@ -103,6 +103,9 @@ func _enter() -> void:
 	app.shell.bar.visible = false
 	app.hud.visible = false
 	cam.make_current()
+	# The start page closes the curtain (the app's background colour, over
+	# the world); the editor's world is behind it.
+	app.nav.curtain.open()
 
 
 func _leave() -> void:

@@ -72,6 +72,7 @@ func back_to_editor() -> void:
 	var id := String(testing.get("project", ""))
 	_stop_testing()
 	if id != "":
+		app.tabs.go_home()  # the draft goes: its world must not draw behind the editor
 		creator.open_project(id)
 
 

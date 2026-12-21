@@ -248,7 +248,7 @@ wsd build /srv/spaces/garden          # or build in place: the source folder is 
 ```
 
 Each build checks the source, keeps to the triangle and light budgets,
-writes the same files as `python tools/build.py space`, then checks the
+writes what the space serves, then checks the
 result like `wsd validate` (exit 1 on any problem). In place, the author
 files stay in the folder and wsd never serves them (above). With `--out`,
 only what the space serves goes over. Builds take about a second for a

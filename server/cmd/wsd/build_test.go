@@ -113,6 +113,22 @@ func TestBuildCommandOut(t *testing.T) {
 		t.Fatalf("build --out over an earlier build = %d\n%s%s", code, o.String(), e.String())
 	}
 
+	// --check compares with what is in the --out folder and leaves it alone.
+	if code := run([]string{"build", "--check", "--out", out, dir}, &o, &e); code != 0 {
+		t.Fatalf("--check --out on a fresh build = %d\n%s", code, e.String())
+	}
+	thumb := filepath.Join(out, "thumbnail.png")
+	if err := os.WriteFile(thumb, []byte("other"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	e.Reset()
+	if code := run([]string{"build", "--check", "--out", out, dir}, &o, &e); code != 1 || !strings.Contains(e.String(), "stale thumbnail.png") {
+		t.Fatalf("--check --out on a changed copy = %d: %s", code, e.String())
+	}
+	if data, _ := os.ReadFile(thumb); string(data) != "other" {
+		t.Error("--check rewrote a file that differs")
+	}
+
 	busy := t.TempDir()
 	if err := os.WriteFile(filepath.Join(busy, "notes.txt"), []byte("mine"), 0o644); err != nil {
 		t.Fatal(err)
@@ -121,11 +137,17 @@ func TestBuildCommandOut(t *testing.T) {
 	if code := run([]string{"build", "--out", busy, dir}, &o, &e); code != 1 || !strings.Contains(e.String(), "not empty") {
 		t.Fatalf("build --out into an unrelated folder = %d: %s", code, e.String())
 	}
+	if err := os.WriteFile(filepath.Join(busy, "generate.py"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code := run([]string{"build", "--out", busy, dir}, &o, &e); code != 0 {
+		t.Fatalf("build --out beside a generator = %d: %s", code, e.String())
+	}
 }
 
 func TestBuildCommandRefuses(t *testing.T) {
 	var o, e bytes.Buffer
-	for _, args := range [][]string{{"build"}, {"build", "--out", "x", "a", "b"}, {"build", "--check", "--out", "x", "a"}} {
+	for _, args := range [][]string{{"build"}, {"build", "--out", "x", "a", "b"}} {
 		if code := run(args, &o, &e); code != 2 {
 			t.Errorf("%v = %d, want 2", args, code)
 		}

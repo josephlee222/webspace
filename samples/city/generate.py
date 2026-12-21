@@ -44,7 +44,7 @@ from life import Canvas  # noqa: E402
 from spacegen import SpaceScene, run  # noqa: E402
 from voxel import AIR, VoxelGrid, slabs  # noqa: E402
 
-TRI_MIN, TRI_MAX = 20_000, 120_000  # the base scene (docs/performance.md)
+TRI_MAX = 120_000  # the base scene (docs/performance.md)
 
 SPIRE, SPIRE_TOP, SPIRE_TIERS = L.SPIRE, L.SPIRE_TOP, L.SPIRE_TIERS
 SKY_DECK = L.SKY_DECK
@@ -442,4 +442,4 @@ def manifest() -> dict:
 
 
 if __name__ == "__main__":
-    sys.exit(run(NeonCity(), HERE, manifest(), (TRI_MIN, TRI_MAX), __doc__))
+    sys.exit(run(NeonCity(), HERE, manifest(), TRI_MAX, __doc__))

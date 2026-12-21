@@ -27,32 +27,47 @@ RUN git init -q meshoptimizer && git -C meshoptimizer fetch -q --depth 1 https:/
  && cmake --build out --target gltfpack -j "$(nproc)" \
  && out/gltfpack -v
 
-# The packed city is the same on every arch: build it on the build host.
-FROM --platform=$BUILDPLATFORM python:3.15-slim AS city
-COPY --from=gltfpack /b/out/gltfpack /usr/local/bin/gltfpack
-ENV GLTFPACK=/usr/local/bin/gltfpack
-WORKDIR /src
-COPY tools/build.py tools/build.py
-COPY tools/pack tools/pack
-COPY tools/gltfgen tools/gltfgen
-COPY samples/city samples/city
-# numpy for the voxel kit (wheels exist for amd64 and arm64).
-RUN pip install --no-cache-dir -r tools/gltfgen/requirements.txt
-RUN python3 samples/city/generate.py \
- && python3 tools/build.py pack samples/city -o /out/spaces \
- && rm -rf samples/city/*.glb samples/city/districts
-
-FROM --platform=$BUILDPLATFORM golang:1.27.5 AS build
-# VERSION (release builds pass it) is reported as is; without it wsd
-# reports the repository's VERSION + "-dev", with SOURCE_COMMIT beside it
-# when the host passes one (Coolify: "Include source commit in build").
-ARG TARGETOS TARGETARCH VERSION= SOURCE_COMMIT=
+FROM --platform=$BUILDPLATFORM golang:1.27.5 AS source
 WORKDIR /src/server
 COPY VERSION /src/VERSION
 COPY proto/go /src/proto/go
 COPY server/go.mod server/go.sum ./
 RUN go mod download
 COPY server/ .
+
+# wsd for the build host: it builds the voxel spaces.
+FROM source AS wsd-host
+RUN CGO_ENABLED=0 go build -trimpath -o /out/wsd ./cmd/wsd
+
+# The packed city is the same on every arch: make it on the build host.
+FROM --platform=$BUILDPLATFORM python:3.15-slim AS kit
+WORKDIR /src
+COPY tools/build.py tools/build.py
+COPY tools/pack tools/pack
+COPY tools/gltfgen tools/gltfgen
+# numpy for the voxel kit (wheels exist for amd64 and arm64).
+RUN pip install --no-cache-dir -r tools/gltfgen/requirements.txt
+
+FROM kit AS generated
+COPY --from=wsd-host /out/wsd /usr/local/bin/wsd
+ENV WSD_BIN=/usr/local/bin/wsd
+COPY samples/city samples/city
+RUN python3 samples/city/generate.py && rm -rf build
+
+# Packing is the slow part. It has a stage of its own, so a server change
+# that leaves the generated files as they were reuses the packed ones.
+FROM kit AS city
+COPY --from=gltfpack /b/out/gltfpack /usr/local/bin/gltfpack
+ENV GLTFPACK=/usr/local/bin/gltfpack
+COPY --from=generated /src/samples/city samples/city
+RUN python3 tools/build.py pack samples/city -o /out/spaces \
+ && rm -rf samples/city/*.glb samples/city/districts
+
+FROM source AS build
+# VERSION (release builds pass it) is reported as is; without it wsd
+# reports the repository's VERSION + "-dev", with SOURCE_COMMIT beside it
+# when the host passes one (Coolify: "Include source commit in build").
+ARG TARGETOS TARGETARCH VERSION= SOURCE_COMMIT=
 RUN c="$(printf %.7s "$SOURCE_COMMIT")" && v="${VERSION:-$(cat /src/VERSION)-dev${c:++$c}}" && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -ldflags "-s -w -X main.version=${v}" -o /out/wsd ./cmd/wsd \
     && mkdir -p /out/data

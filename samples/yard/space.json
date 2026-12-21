@@ -4,8 +4,8 @@
   "description": "Sample game space: build with blocks, copy Rivet's blueprints for stars, and win build-offs voted on by everyone",
   "scene": {
     "url": "scene.glb",
-    "sha256": "3d0ce469eceec81b0cad9e02a6c0c8e61f096e6b51d349b9df42620a2341ba90",
-    "bytes": 2951028
+    "sha256": "9a97abca36083e6cdfd4328f5ff83b52e0134142e38420e60cf4245d122926c7",
+    "bytes": 2951016
   },
   "thumbnail": "thumbnail.png",
   "logic": "logic.json",

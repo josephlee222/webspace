@@ -21,7 +21,7 @@ The output is byte-identical on every OS: the brushes use integer maths only and
 | Tiered fountain with a 1 m rim, on a compass rose | centre | collision, camera |
 | Stairs: 12 steps of 0.25 m (0.5 m deep) up to a 3 m terrace with railings | east | step height (0.35 m) |
 | 30 degree ramp, 50 degree ramp (0.125 m cubes over smooth hull colliders) | west | slope limit (45 degrees) |
-| Crate tagged `extras: {"ws:collide": true}` with no OMI collider | south-east of the lobby | fallback trimesh collider |
+| Wooden crate, 1 m (a prop with collider boxes from its cubes) | south-east of the lobby | collision, camera |
 | Gate with an `OMI_link` portal to `../gallery#entrance` | north | portals |
 | Fountain switch: a red button on a pedestal; pressing it stops or starts the water for everyone, with a click and a chat line (`logic.json`, `logic/rules.json`, `sounds/click.wav`, all generated) | south-east of the fountain | space logic; `logic/tests/fountain.json` runs in CI (`build.py test logic`) |
 | Pip the greeter (an NPC): waves at newcomers and, when you talk to it, offers in a dialogue pane to walk you to the gallery gate, then walks back (`logic/nav.json`, `panes/greeter.json`, generated) | beside the lobby spawn | NPCs ([docs/npcs.md](../../docs/npcs.md)); `logic/tests/greeter.json` |

@@ -16,16 +16,12 @@ func test_loads_plaza_quickly_with_matching_node_count() -> void:
 	if not r.ok():
 		return
 	assert_lt(r.elapsed_ms, 2000.0, "plaza should load in under 2 s on desktop")
-	# One Godot node per glTF node plus the root, plus a body and a shape for
-	# each ws:collide fallback collider (M1.3), plus a trigger and its shape
+	# One Godot node per glTF node plus the root, plus a trigger and its shape
 	# for each OMI_link portal (M3.3) and its camera slab, a body and a shape
 	# (v0.3.1).
-	var fallback := r.root.find_children("ws_collide", "StaticBody3D", true, false).size()
 	var portals := r.root.find_children("Portal", "Area3D", true, false).size()
 	assert_eq(portals, 5, "the plaza's gallery gate, farm arch, yard arch, city ring and picnic door")
-	assert_eq(
-		r.node_count, TestSamples.gltf_node_count(path) + 2 * fallback + 4 * portals, "node count matches the glTF"
-	)
+	assert_eq(r.node_count, TestSamples.gltf_node_count(path) + 4 * portals, "node count matches the glTF")
 	assert_eq(String(r.root.name), "scene")
 	assert_not_null(r.root.find_child("Colliders", false, false), "colliders imported")
 	gut.p("plaza: %d nodes in %.0f ms" % [r.node_count, r.elapsed_ms])

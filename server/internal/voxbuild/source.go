@@ -50,7 +50,7 @@ var (
 	keys = []string{"format", "version", "manifest", "budget", "materials", "layers", "lights", "colliders",
 		"spawns", "portals", "views", "props", "zones", "interactables", "logic", "panes", "npcs", "nav", "sets",
 		"edges", "canvases",
-		"pieces", "editor", "traffic", "seats"}
+		"pieces", "editor", "districts", "traffic", "seats"}
 	edgesValues   = []string{"wall", "open"}
 	logicKeys     = []string{"things", "lights", "panes", "sounds", "portals"}
 	logicValues   = []string{"hud", "min_app", "palettes"}
@@ -286,13 +286,6 @@ func Check(v any) (*pyjson.Object, error) {
 		return nil, errf("%s: version %s is not supported (this kit reads 1, 2, 3, 4, 5, 6, 7, 8, 9)", Source,
 			pyjson.ReprValue(get(doc, "version")))
 	}
-	if doc.Has("districts") {
-		// Streamed districts (0.4.0 M24-A) are built by the Python kit, in
-		// parallel: wsd builds spaces that load whole (creator spaces stay
-		// within 128 m in 0.4.0).
-		return nil, errf("districts: wsd build does not make streamed districts; build this space with " +
-			"python tools/build.py space (creator spaces stay within 128 m)")
-	}
 	if unknown := sortedUnknown(doc, keys); len(unknown) > 0 && version >= 4 {
 		return nil, errf("%s: unknown key %s (made by a newer kit? this one writes version %d)", Source,
 			pyjson.ReprString(unknown[0]), Version)
@@ -341,6 +334,9 @@ func Check(v any) (*pyjson.Object, error) {
 		return nil, err
 	}
 	if err := checkCanvases(doc, version); err != nil {
+		return nil, err
+	}
+	if err := checkDistricts(doc, version); err != nil {
 		return nil, err
 	}
 	if err := checkTraffic(doc, version); err != nil {

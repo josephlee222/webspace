@@ -45,9 +45,12 @@ import argparse
 import functools
 import json
 import math
+import os
+import pickle
 import re
 import struct
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path, PurePosixPath
 
 import numpy as np
@@ -58,7 +61,8 @@ import pieces
 import portalstyle
 from lights import DEFAULTS as LIGHT_DEFAULTS, LightError, check as check_light
 from neon import KEYS as NEON_KEYS, NeonError, check as check_neon, to_source as neon_source
-from spacegen import (DISTRICT_FOLDER, DISTRICT_TRI_MAX, EDGES, NPC_FIELDS, SEAT_HEIGHT, SET_FIELDS, SET_MAX_ITEMS,
+from spacegen import (DISTRICT_FOLDER, DISTRICT_JOBS_MAX, DISTRICT_TRI_MAX, EDGES, NPC_FIELDS, SEAT_HEIGHT, SET_FIELDS,
+                      SET_MAX_ITEMS,
                       TRAFFIC_MAX_LANES, SpaceScene, check_districts, traffic_problem, write_space)
 from vox_import import MAX_SIDE, VoxError
 from voxel import AIR, MATERIALS, Palette, VoxelGrid
@@ -1351,12 +1355,10 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
         doc["traffic"] = lanes
     if scene.districts:
         entries = []
-        for d in scene.districts:
-            sub = f"{DISTRICT_FOLDER}/{d['id']}"
-            ds = d["make"]()
-            ds.build()
-            notes += [f"district {d['id']}: {n}" for n in export_scene(ds, {}, folder / sub, d["tri_max"],
-                                                                       district=True)]
+        subs = [f"{DISTRICT_FOLDER}/{d['id']}" for d in scene.districts]
+        work = [(d["make"], folder / sub, d["tri_max"]) for d, sub in zip(scene.districts, subs)]
+        for d, sub, found in zip(scene.districts, subs, _export_districts(work)):
+            notes += [f"district {d['id']}: {n}" for n in found]
             entry = {"id": d["id"], "folder": sub}
             entry.update({k: r(float(d[k])) for k in ("load", "free") if d[k] is not None})
             if d["covers"]:
@@ -1370,6 +1372,28 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
         (folder / rel).write_bytes(data)
     save(folder, doc)
     return notes
+
+
+def _export_district(args: tuple) -> list[str]:
+    make, folder, tri_max = args
+    scene = make()
+    scene.build()
+    return export_scene(scene, {}, folder, tri_max, district=True)
+
+
+def _export_districts(work: list[tuple]) -> list[list[str]]:
+    """_export_district for each, a few processes at a time (each holds its
+    own voxels), in order; a `make` that does not pickle runs here."""
+    jobs = min(len(work), DISTRICT_JOBS_MAX, os.cpu_count() or 1)
+    if jobs > 1:
+        try:
+            pickle.dumps([w[0] for w in work])
+        except (pickle.PicklingError, AttributeError, TypeError):
+            jobs = 1
+    if jobs < 2:
+        return [_export_district(w) for w in work]
+    with ProcessPoolExecutor(max_workers=jobs) as pool:
+        return list(pool.map(_export_district, work))
 
 
 def _grid_entry(folder: Path, sub: str, name: str, grid: VoxelGrid) -> dict:
@@ -1551,7 +1575,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{args.folder}: {e}", file=sys.stderr)
             return 1
         print(f"wrote {args.folder / SOURCE} and {args.folder / 'voxels'}/")
-        return build(args.folder)
+        return 0
     return build(args.folder, args.check)
 
 

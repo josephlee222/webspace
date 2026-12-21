@@ -21,6 +21,9 @@ type Space struct {
 	// documents, sounds, logic/pieces.json).
 	Models map[string][]byte
 	Files  map[string][]byte
+	// Districts are the parts streamed on their own, loaded and checked;
+	// Write builds them.
+	Districts []*District
 	// AutoColliders is how many collider boxes were made from voxels.
 	AutoColliders int
 }
@@ -50,6 +53,18 @@ func Build(dir string) (*Space, error) {
 		return nil, err
 	}
 	sp := &Space{Dir: dir, Name: FolderName(dir), Doc: doc, Models: exp.Models, Files: exp.Files}
+	if err := sp.fill(); err != nil {
+		return nil, err
+	}
+	if err := sp.loadDistricts(); err != nil {
+		return nil, err
+	}
+	return sp, nil
+}
+
+// fill makes the scene from the checked document.
+func (sp *Space) fill() error {
+	doc := sp.Doc
 	s := NewScene(sp.Name)
 	sp.Scene = s
 	if m, ok := get(doc, "materials").(*pyjson.Object); ok {
@@ -60,12 +75,12 @@ func Build(dir string) (*Space, error) {
 		l := x.(*pyjson.Object)
 		g, err := sp.grid(l, "layer")
 		if err != nil {
-			return nil, err
+			return err
 		}
 		name := get(l, "name").(string)
 		from, until := get(l, "visible_from"), get(l, "visible_until")
 		if from != nil && until != nil && num(until) <= num(from) {
-			return nil, errf("%s: visible_until must be greater than visible_from", name)
+			return errf("%s: visible_until must be greater than visible_from", name)
 		}
 		chunk := 16.0
 		if c, ok := l.Get("chunk"); ok {
@@ -75,7 +90,7 @@ func Build(dir string) (*Space, error) {
 		if getOr(l, "collide", "auto") == "auto" {
 			n, err := s.addAutoColliders(name, g, [3]float64{})
 			if err != nil {
-				return nil, err
+				return err
 			}
 			sp.AutoColliders += n
 		}
@@ -91,7 +106,7 @@ func Build(dir string) (*Space, error) {
 		}
 		checked, err := checkLight(src, "light "+get(lt, "name").(string))
 		if err != nil {
-			return nil, err
+			return err
 		}
 		s.lights = append(s.lights, checked)
 	}
@@ -146,22 +161,22 @@ func Build(dir string) (*Space, error) {
 		o := x.(*pyjson.Object)
 		g, err := sp.grid(o, "prop")
 		if err != nil {
-			return nil, err
+			return err
 		}
 		name := get(o, "name").(string)
 		if propNames[name] {
-			return nil, errf("prop %s is added twice", name)
+			return errf("prop %s is added twice", name)
 		}
 		propNames[name] = true
 		pos := getOr(o, "position", []any{pyjson.Int(0), pyjson.Int(0), pyjson.Int(0)}).([]any)
 		yaw := num(getOr(o, "yaw", pyjson.Float(0)))
 		collide := getOr(o, "collide", "none")
 		if collide != "auto" && collide != "none" || (collide == "auto" && yaw != 0) {
-			return nil, errf("prop %s: collide is \"auto\" or \"none\", and \"auto\" needs yaw 0", name)
+			return errf("prop %s: collide is \"auto\" or \"none\", and \"auto\" needs yaw 0", name)
 		}
 		if collide == "auto" {
 			if _, err := s.addAutoColliders(name, g, [3]float64{num(pos[0]), num(pos[1]), num(pos[2])}); err != nil {
-				return nil, err
+				return err
 			}
 		}
 		t := floats(pyjson.RF(num(pos[0])), pyjson.RF(num(pos[1])), pyjson.RF(num(pos[2])))
@@ -178,20 +193,20 @@ func Build(dir string) (*Space, error) {
 			size: floats(pyjson.RF(w), pyjson.RF(h))})
 	}
 	if err := sp.addLogic(doc); err != nil {
-		return nil, err
+		return err
 	}
 	for _, x := range list(doc, "canvases") {
 		o := x.(*pyjson.Object)
 		if ini, ok := get(o, "initial").(string); ok && ini != "" {
-			if _, err := os.Stat(filepath.Join(dir, filepath.FromSlash(ini))); err != nil {
-				return nil, errf("canvas %s: %s not found", get(o, "name"), ini)
+			if _, err := os.Stat(filepath.Join(sp.Dir, filepath.FromSlash(ini))); err != nil {
+				return errf("canvas %s: %s not found", get(o, "name"), ini)
 			}
 		}
 	}
 	if err := sp.addTraffic(doc); err != nil {
-		return nil, err
+		return err
 	}
-	return sp, nil
+	return nil
 }
 
 func list(doc *pyjson.Object, key string) []any {

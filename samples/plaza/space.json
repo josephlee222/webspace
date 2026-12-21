@@ -4,8 +4,8 @@
   "description": "Sample space: a voxel town square with a fountain, stairs, ramps and a pavilion",
   "scene": {
     "url": "scene.glb",
-    "sha256": "1fc80f579fb730d25327e06b271f5034fd483184ba72c4655aec152d9febd03b",
-    "bytes": 11037084
+    "sha256": "9171634436121c773ef8c5099eef025de08dc6dd18ab5f6a2659c99f07800b67",
+    "bytes": 11040584
   },
   "thumbnail": "thumbnail.png",
   "logic": "logic.json",

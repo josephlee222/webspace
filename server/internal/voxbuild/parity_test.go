@@ -29,7 +29,7 @@ func TestParity(t *testing.T) {
 				t.Fatal(err)
 			}
 			out := filepath.Join(t.TempDir(), filepath.Base(dir))
-			if err := sp.CopySource(out); err != nil {
+			if _, err := sp.CopySource(out, false); err != nil {
 				t.Fatal(err)
 			}
 			res, err := sp.Write(out, false)

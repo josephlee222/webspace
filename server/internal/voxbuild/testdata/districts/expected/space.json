@@ -1,0 +1,76 @@
+{
+  "format": "webspace/1",
+  "title": "Districts",
+  "scene": {
+    "url": "scene.glb",
+    "sha256": "a5bf3ca2ae85133525e2cd8ddfa11468810030a27b70df0d3c341053cba49083",
+    "bytes": 5252
+  },
+  "chunks": [
+    {
+      "id": "east_far",
+      "url": "districts/east_far.glb",
+      "sha256": "64fac266e3575841c5bace8f40420086285d6ac04969c21238de779518e5c7ce",
+      "bytes": 3484,
+      "bounds": [
+        [
+          4.0,
+          -1.0,
+          -4.0
+        ],
+        [
+          12.0,
+          0.0,
+          4.0
+        ]
+      ],
+      "load": 350.0,
+      "free": 420.0
+    },
+    {
+      "id": "east",
+      "url": "districts/east.glb",
+      "sha256": "0f5ddc3d50c2794fc7a3931a9eeabe626a66533efa46c6f7dfc031d0832dc737",
+      "bytes": 17792,
+      "bounds": [
+        [
+          4.0,
+          -0.5,
+          -4.0
+        ],
+        [
+          12.0,
+          2.0,
+          4.0
+        ]
+      ],
+      "load": 60.0,
+      "covers": [
+        "east_far"
+      ]
+    },
+    {
+      "id": "west",
+      "url": "districts/west.glb",
+      "sha256": "185baa842b912acb0bcfd146008f82d43bba32f0068a92a17eb3cd3f9a1d6236",
+      "bytes": 3736,
+      "bounds": [
+        [
+          -12.0,
+          -0.5,
+          -4.0
+        ],
+        [
+          -4.0,
+          0.0,
+          4.0
+        ]
+      ],
+      "load": 60.5,
+      "free": 90.0
+    }
+  ],
+  "logic": "logic.json",
+  "minClient": "0.4.0",
+  "spawn": "start"
+}

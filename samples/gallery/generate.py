@@ -56,7 +56,7 @@ from voxfont import text_rows, text_width  # noqa: E402
 HERE = Path(__file__).resolve().parent
 
 # Triangle budget (voxel plan: at most 60k).
-TRI_MIN, TRI_MAX = 20_000, 60_000
+TRI_MAX = 60_000
 
 HALF_X = 8.0  # hall is 16 m wide
 Z_SOUTH, Z_NORTH = 10.0, -20.0  # and 30 m long
@@ -626,7 +626,7 @@ def main() -> int:
             "ambient": {"color": "#ffe4c2", "energy": 0.9},
             "edges": "crisp",
         },
-    }, (TRI_MIN, TRI_MAX), __doc__)
+    }, TRI_MAX, __doc__)
 
 
 if __name__ == "__main__":

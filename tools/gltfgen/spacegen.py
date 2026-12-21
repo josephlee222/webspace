@@ -1,18 +1,19 @@
 """Shared scaffolding for sample-space generators (samples/<name>/generate.py).
 
-A generator subclasses SpaceScene, fills meshes (one per material, to keep
-draw calls low), colliders, spawn points and portals in build(), and calls
-run(). Output is byte-identical on every OS (floats go through r()), so the
-committed space.json can carry the scene's sha256.
+A generator subclasses SpaceScene, adds voxel layers and props, colliders, spawn points and portals in build(), and calls
+run(), which saves the scene as a voxel space source (voxspace.py) and has
+`wsd build` make the space from it. Output is byte-identical on every OS
+(floats go through r()), so the committed space.json can carry the scene's
+sha256.
 
-Voxel spaces (voxel plan) fill VoxelGrids (voxel.py) and hand them to
-add_voxels(); they are meshed by voxmesh.py into chunks with baked corner
-shading. view() records camera positions for `build.py shots`.
+Voxel spaces fill VoxelGrids (voxel.py) and hand them to add_voxels(); wsd
+meshes them into chunks with baked corner shading. view() records camera
+positions for `build.py shots`.
 
     class Gallery(SpaceScene):
         def build(self): ...
 
-    sys.exit(run(Gallery(...), HERE, manifest_fields, tri_range=(5_000, 20_000)))
+    sys.exit(run(Gallery(...), HERE, manifest_fields, tri_max=20_000))
 """
 
 from __future__ import annotations
@@ -24,11 +25,16 @@ import math
 import os
 import pickle
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from gltfgen import GLB, Mesh, pack_glb, r, yaw_quat
 import portalstyle
+
+ROOT = Path(__file__).resolve().parents[2]
 
 # Edge walls (v0.3.1, edge_walls()): the extra the app reads to put a body
 # on its avatars-only layer, how thick the walls are and how far they reach
@@ -1048,28 +1054,62 @@ def _write_districts(scene: SpaceScene, folder: Path, generator: str, chunk_tri_
     return chunks
 
 
-def run(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tuple[int, int], doc: str = "",
-        chunk_tri_max: int = CHUNK_TRI_MAX) -> int:
-    """Command line for a generator: builds the scene and writes it with
-    write_space(). --check fails if the committed space.json is stale;
-    --export-voxspace DIR also saves the scene as an editable voxel space
-    source (voxspace.py: voxspace.json + .vox layers) that `build.py space`
-    builds without the generator."""
+def wsd_build() -> list[str]:
+    """The command that builds voxel space sources: `wsd build`, from
+    WSD_BIN when set, otherwise built here (needs Go)."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import build
+    return [str(build.wsd_bin()), "build"]
+
+
+def build_space(scene: SpaceScene, folder: Path, manifest: dict, tri_max: int, check: bool = False,
+                export: Path | None = None) -> int:
+    """Builds a built scene into the space folder `folder`: saves it as a
+    voxel space source (voxspace.export_scene) and runs `wsd build` on that
+    (docs/voxel-spaces.md). `manifest` is space.json's fields without format
+    and scene, `tri_max` the base scene's triangle budget. With check it
+    fails when the committed space.json or logic files are out of date.
+    `export` keeps the source there too."""
+    from voxspace import VoxSpaceError, export_scene
+    folder = Path(folder).resolve()
+    scratch = ROOT / "build" / "sources"
+    scratch.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=scratch, prefix=f"{folder.name}-") as tmp:
+        source = Path(tmp) / folder.name  # wsd names the scene after its folder
+        try:
+            notes = export_scene(scene, manifest, source, tri_max=tri_max)
+        except VoxSpaceError as e:
+            print(f"{scene.name}: {e}", file=sys.stderr)
+            return 1
+        if notes:  # it would be missing from the space
+            for note in notes:
+                print(f"{scene.name}: {note}", file=sys.stderr)
+            return 1
+        if export:
+            shutil.copytree(source, export, dirs_exist_ok=True)
+        folder.mkdir(parents=True, exist_ok=True)
+        code = subprocess.run([*wsd_build(), *(["--check"] if check else []), "--out", str(folder), str(source)],
+                              check=False).returncode
+    if code == 0 and export:
+        print(f"{scene.name}: voxel space source in {export}")
+    return code
+
+
+def run(scene: SpaceScene, folder: Path, manifest: dict, tri_max: int, doc: str = "") -> int:
+    """Command line for a generator: builds the scene and its space folder
+    with build_space(). --check fails if the committed space.json is stale;
+    --export-voxspace DIR also keeps the scene as an editable voxel space
+    source (voxspace.json + .vox layers) that `build.py space` builds
+    without the generator."""
     ap = argparse.ArgumentParser(description=(doc or "Generate a sample space").splitlines()[0])
     ap.add_argument("--check", action="store_true", help="fail if the committed space.json does not match")
     ap.add_argument("--export-voxspace", metavar="DIR", type=Path,
                     help="also save the scene as a voxel space source folder (voxspace.json + .vox layers)")
     args = ap.parse_args()
-
     scene.build()
-    code = write_space(scene, folder, manifest, tri_range, check=args.check,
-                       generator=f"webspace samples/{folder.name}/generate.py", chunk_tri_max=chunk_tri_max,
-                       fix_hint=f"run samples/{folder.name}/generate.py and commit it")
-    if code == 0 and args.export_voxspace:
-        from voxspace import export_scene
-        for note in export_scene(scene, manifest, args.export_voxspace, tri_max=tri_range[1]):
-            print(f"  note: {note}")
-        print(f"{scene.name}: voxel space source in {args.export_voxspace}")
+    code = build_space(scene, folder, manifest, tri_max, check=args.check, export=args.export_voxspace)
+    if code != 0 and args.check:
+        print(f"run samples/{folder.name}/generate.py and commit it", file=sys.stderr)
     return code
 
 

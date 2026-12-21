@@ -12,7 +12,7 @@ Every district has its own colour, so a picture shows which ring draws
 where. The files are generated, never committed: tools/build.py assets
 writes them to client/tests/fixtures/districts (which has a .gdignore, so
 Godot does not import them). The districts build in parallel processes
-(spacegen.build_districts), like a real city's.
+(wsd build), like a real city's.
 
     python3 tools/gltfgen/district_fixtures.py [--out DIR]
 """
@@ -27,7 +27,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from spacegen import SpaceScene, write_space  # noqa: E402
+from spacegen import SpaceScene, build_space  # noqa: E402
 from voxel import Palette, VoxelGrid, noise  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -128,8 +128,7 @@ def main() -> int:
     ap.add_argument("--out", type=Path, default=OUT)
     args = ap.parse_args()
     folder = args.out / "city3"
-    folder.mkdir(parents=True, exist_ok=True)
-    return write_space(city(), folder, manifest(), (1, 1000), generator="webspace district fixtures")
+    return build_space(city(), folder, manifest(), 1000)
 
 
 if __name__ == "__main__":

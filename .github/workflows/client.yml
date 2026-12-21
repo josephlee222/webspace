@@ -81,15 +81,16 @@ jobs:
           else
             # ui: anything that can change a screen picture or the kit
             # gallery. Only GUT scripts and helpers, the server, the bots
-            # and samples the screens don't open are left out.
+            # and samples the screens don't open are left out (wsd's voxel
+            # builder counts: it builds the spaces the screens show).
             if echo "$changed" | grep -vE '^client/tests/(test_[^/]*\.gd|helpers/|durations\.json)' \
-                | grep -qE "^(client/|proto/|samples/(plaza|quiz|gallery|farm)/|tools/gltfgen/|$ci)"; then
+                | grep -qE "^(client/|proto/|samples/(plaza|quiz|gallery|farm)/|tools/gltfgen/|server/internal/(voxbuild|voxfile|pieces|pyjson)/|$ci)"; then
               echo "ui=true"; else echo "ui=false"; fi >> "$GITHUB_OUTPUT"
             # render: the sample space pictures (the spaces, their
-            # generators, the loader, materials and shaders).
-            hit 'samples/|tools/gltfgen/|tools/shots/|client/runtime/|client/native/|client/avatar/|client/project\.godot' render
+            # generators and builder, the loader, materials and shaders).
+            hit 'samples/|tools/gltfgen/|server/internal/(voxbuild|voxfile|pieces|pyjson)/|tools/shots/|client/runtime/|client/native/|client/avatar/|client/project\.godot' render
           fi
-          hit 'samples/city/|tools/gltfgen/|tools/loadbot/|client/runtime/chunk_streamer|client/runtime/quality_manager|client/tests/test_city|tools/pack/' city
+          hit 'samples/city/|tools/gltfgen/|server/internal/(voxbuild|voxfile|pieces|pyjson)/|tools/loadbot/|client/runtime/chunk_streamer|client/runtime/quality_manager|client/tests/test_city|tools/pack/' city
           hit 'client/native/|client/platform/|client/input/|client/export_presets\.cfg|client/project\.godot' android
           hit 'proto/|server/|client/native/|client/runtime/|client/avatar/|samples/|tools/gltfgen/|tools/pack/|tools/loadbot/|tools/compat/|client/tests/test_compat' compat
 
@@ -100,6 +101,11 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+      # wsd, built here, builds the sample spaces.
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
       - name: Generate assets
         run: python3 tools/build.py assets
       - uses: ./.github/actions/setup-godot
@@ -208,11 +214,13 @@ jobs:
     runs-on: ubuntu-24.04
     needs: [changes, core]
     if: needs.changes.outputs.ui == 'true'
+    env:
+      WSD_BIN: build/wsd/wsd  # builds the sample spaces
     steps:
       - uses: actions/checkout@v7
       - name: Display server
         run: command -v xvfb-run || { sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri; }
-      - name: Linux library from the core job
+      - name: Linux library and wsd from the core job
         uses: actions/download-artifact@v8
         with:
           name: linux-x64-test
@@ -244,11 +252,13 @@ jobs:
     runs-on: ubuntu-24.04
     needs: [changes, core]
     if: needs.changes.outputs.ui == 'true' || needs.changes.outputs.render == 'true'
+    env:
+      WSD_BIN: build/wsd/wsd  # builds the sample spaces
     steps:
       - uses: actions/checkout@v7
       - name: Display server
         run: command -v xvfb-run || { sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri; }
-      - name: Linux library from the core job
+      - name: Linux library and wsd from the core job
         uses: actions/download-artifact@v8
         with:
           name: linux-x64-test

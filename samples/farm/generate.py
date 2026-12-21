@@ -60,7 +60,7 @@ from voxfont import text_rows, text_width  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 GENERATOR = "webspace samples/farm/generate.py"
-TRI_MIN, TRI_MAX = 30_000, 160_000
+TRI_MAX = 160_000
 HALF = 30.0  # the farm is 60 x 60 m inside its hedge
 LEAF_FAR = 45.0
 
@@ -568,7 +568,7 @@ def main() -> int:
             "skybox": {"preset": "pastel", "horizon": "hills", "clouds": {"cover": 0.35},
                        "time": {"hour": 10, "cycle_minutes": 30}},
         },
-    }, (TRI_MIN, TRI_MAX), __doc__)
+    }, TRI_MAX, __doc__)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,122 @@
+{
+  "format": "webspace-voxspace",
+  "version": 9,
+  "layers": [
+    {
+      "name": "tile",
+      "file": "voxels/tile.vox",
+      "voxel": 0.5,
+      "bounds": {
+        "lo": [4.0, -0.5, -4.0],
+        "hi": [12.0, 2.0, 4.0]
+      },
+      "materials": {
+        "glow": [
+          {
+            "index": 2,
+            "light": {
+              "range": 4
+            }
+          },
+          {
+            "index": 3,
+            "anim": "pulse"
+          }
+        ]
+      },
+      "collide": "auto"
+    }
+  ],
+  "budget": {
+    "triangles": 5000
+  },
+  "props": [
+    {
+      "name": "crate",
+      "file": "props/crate.vox",
+      "voxel": 0.25,
+      "bounds": {
+        "lo": [0.0, 0.0, 0.0],
+        "hi": [0.5, 0.5, 0.5]
+      },
+      "materials": {
+        "glow": [
+          {
+            "index": 2,
+            "light": {
+              "range": 4
+            }
+          },
+          {
+            "index": 3,
+            "anim": "pulse"
+          }
+        ]
+      },
+      "position": [6, 0, -2.5],
+      "yaw": 30
+    }
+  ],
+  "colliders": [
+    {
+      "name": "slope",
+      "hull": {
+        "center": [7, 0, 2],
+        "points": [
+          [-1, 0, 1],
+          [1, 0, 1],
+          [-1, 0, -1],
+          [1, 0, -1],
+          [-1, 0.5, -1],
+          [1, 0.5, -1]
+        ]
+      },
+      "yaw": 45
+    }
+  ],
+  "lights": [
+    {
+      "name": "post",
+      "position": [5, 2, 0],
+      "range": 5
+    }
+  ],
+  "traffic": [
+    {
+      "name": "carts",
+      "path": [
+        [5, 0, -3],
+        [11, 0, -3]
+      ],
+      "speed": 2,
+      "count": 3,
+      "loop": false,
+      "models": [
+        {
+          "name": "cart",
+          "file": "traffic/carts/cart.vox",
+          "voxel": 0.25,
+          "bounds": {
+            "lo": [0.0, 0.0, 0.0],
+            "hi": [0.5, 0.5, 0.5]
+          },
+          "materials": {
+            "glow": [
+              {
+                "index": 2,
+                "light": {
+                  "range": 4
+                }
+              },
+              {
+                "index": 3,
+                "anim": "pulse"
+              }
+            ]
+          },
+          "collide": "none"
+        }
+      ]
+    }
+  ]
+}

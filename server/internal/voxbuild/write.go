@@ -135,72 +135,35 @@ func checkLights(lights []*Light, boxes []meshBox) []string {
 	return problems
 }
 
-// TriMax is the source's triangle budget (budget.triangles).
-func (sp *Space) TriMax() int {
+// triMax is the source's triangle budget (budget.triangles), or def.
+func (sp *Space) triMax(def int) int {
 	if b, ok := get(sp.Doc, "budget").(*pyjson.Object); ok {
 		if t, ok := b.Get("triangles"); ok {
 			return int(num(t)) // Python int() truncates
 		}
 	}
-	return DefaultTriMax
+	return def
 }
 
-// Manifest is space.json for the built scene.
-func (sp *Space) manifest(glb []byte, folder string) *pyjson.Object {
-	src, _ := get(sp.Doc, "manifest").(*pyjson.Object)
-	if src == nil {
-		src = pyjson.NewObject()
-	} else {
-		src = src.Copy()
-	}
-	if len(sp.Scene.spawns) > 0 && !src.Has("spawn") {
-		src.Set("spawn", sp.Scene.spawns[0].name)
-	}
-	m := pyjson.NewObject("format", spaceFormat)
-	for _, k := range src.Keys() {
-		if k == "title" || k == "description" {
-			m.Set(k, get(src, k))
-		}
-	}
-	sum := sha256.Sum256(glb)
-	m.Set("scene", pyjson.NewObject("url", sceneFile, "sha256", hex.EncodeToString(sum[:]), "bytes", pyjson.Int(len(glb))))
-	if _, err := os.Stat(filepath.Join(folder, thumbnailFile)); err == nil && !src.Has("thumbnail") {
-		m.Set("thumbnail", thumbnailFile)
-	}
-	if sp.Scene.HasLogic() {
-		m.Set("logic", getOr(src, "logic", defaultLogicJS))
-	}
-	for _, k := range src.Keys() {
-		if !m.Has(k) {
-			m.Set(k, get(src, k))
-		}
-	}
-	return m
+// budgetReport is what a scene's budgets say: lines for the build log and
+// the problems that stop it.
+type budgetReport struct {
+	triangles int
+	lights    []*Light
+	lines     []string
+	problems  []string
 }
 
-// pathName is Path(folder).name ("" for ".").
-func pathName(dir string) string {
-	c := filepath.Clean(dir)
-	if c == "." || c == string(filepath.Separator) {
-		return ""
-	}
-	return filepath.Base(c)
-}
-
-// Write checks the budgets and writes the built space into folder (the
-// source folder, or another to build into). With check it also reports
-// committed files that differ from the build (space.json and logic files)
-// and leaves those alone, like voxspace.py build --check: scene.glb and
-// the files that match are still written, so the space can be served.
-func (sp *Space) Write(folder string, check bool) (*Result, error) {
-	s := sp.Scene
-	res := &Result{}
+// report meshes the scene and checks its triangles (in all, a chunk, a
+// traffic model) and the lights that reach each mesh.
+func (s *Scene) report(triMax int) (*budgetReport, error) {
 	if err := s.meshAll(); err != nil {
 		return nil, err
 	}
-	tris, triMax := s.Triangles(), sp.TriMax()
-	if tris < 1 || tris > triMax {
-		return nil, errf("%s: %d triangles, outside the 1-%d budget", s.Name, tris, triMax)
+	r := &budgetReport{triangles: s.Triangles()}
+	problem := func(format string, a ...any) { r.problems = append(r.problems, fmt.Sprintf(format, a...)) }
+	if r.triangles < 1 || r.triangles > triMax {
+		problem("%d triangles, outside the 1-%d budget", r.triangles, triMax)
 	}
 	type sized struct {
 		name  string
@@ -224,11 +187,11 @@ func (sp *Space) Write(folder string, check bool) (*Result, error) {
 			}
 		}
 		if worstN > ChunkTriMax {
-			return nil, errf("%s: voxel layer %s chunk (%d, %d) has %d triangles, more than %d", s.Name, l.name,
-				worst[0], worst[1], worstN, ChunkTriMax)
+			problem("voxel layer %s chunk (%d, %d) has %d triangles, more than %d", l.name, worst[0], worst[1], worstN,
+				ChunkTriMax)
 		}
-		res.printf("  %s: %d triangles in %d chunks (largest %d), %s m cubes", l.name, total, len(keys), worstN,
-			pyjson.Repr(l.voxel))
+		r.lines = append(r.lines, fmt.Sprintf("  %s: %d triangles in %d chunks (largest %d), %s m cubes", l.name, total,
+			len(keys), worstN, pyjson.Repr(l.voxel)))
 	}
 	for _, lm := range s.laneModels() {
 		_, per := chunkTriangles(lm.mesh)
@@ -237,39 +200,115 @@ func (sp *Space) Write(folder string, check bool) (*Result, error) {
 			n += c
 		}
 		if n < 1 || n > trafficModelTriMax {
-			return nil, errf("%s: traffic model %s: %d triangles, outside 1-%d (it is drawn once for every car)",
-				s.Name, lm.name, n, trafficModelTriMax)
+			problem("traffic model %s: %d triangles, outside 1-%d (it is drawn once for every car)", lm.name, n,
+				trafficModelTriMax)
 		}
 	}
-	lights, err := s.allLights()
-	if err != nil {
+	var err error
+	if r.lights, err = s.allLights(); err != nil {
 		return nil, err
 	}
 	var boxes []meshBox
-	if len(lights) > 0 {
+	if len(r.lights) > 0 {
 		boxes = s.meshBoxes()
 	}
-	if problems := checkLights(lights, boxes); len(problems) > 0 {
-		for i, p := range problems {
-			problems[i] = s.Name + ": " + p
-		}
-		return nil, &Error{strings.Join(problems, "\n")}
-	}
-	if len(lights) > 0 {
+	r.problems = append(r.problems, checkLights(r.lights, boxes)...)
+	if len(r.lights) > 0 {
 		glow := 0
-		for _, lt := range lights {
+		for _, lt := range r.lights {
 			if strings.Contains(lt.Name, "_glow_") {
 				glow++
 			}
 		}
-		res.printf("  lights: %d (%d from glow cubes)", len(lights), glow)
+		r.lines = append(r.lines, fmt.Sprintf("  lights: %d (%d from glow cubes)", len(r.lights), glow))
 	}
+	return r, nil
+}
+
+// manifest is space.json for the built scene and districts.
+func (sp *Space) manifest(glb []byte, built []*builtDistrict, folder string) (*pyjson.Object, error) {
+	src, _ := get(sp.Doc, "manifest").(*pyjson.Object)
+	if src == nil {
+		src = pyjson.NewObject()
+	} else {
+		src = src.Copy()
+	}
+	if len(sp.Scene.spawns) > 0 && !src.Has("spawn") {
+		src.Set("spawn", sp.Scene.spawns[0].name)
+	}
+	m := pyjson.NewObject("format", spaceFormat)
+	for _, k := range src.Keys() {
+		if k == "title" || k == "description" {
+			m.Set(k, get(src, k))
+		}
+	}
+	sum := sha256.Sum256(glb)
+	m.Set("scene", pyjson.NewObject("url", sceneFile, "sha256", hex.EncodeToString(sum[:]), "bytes", pyjson.Int(len(glb))))
+	if len(built) > 0 {
+		if src.Has("chunks") {
+			return nil, errf("%s: a space lists its chunks or has districts, not both", sp.Name)
+		}
+		m.Set("chunks", sp.chunkEntries(built))
+	}
+	if _, err := os.Stat(filepath.Join(folder, thumbnailFile)); err == nil && !src.Has("thumbnail") {
+		m.Set("thumbnail", thumbnailFile)
+	}
+	if sp.Scene.HasLogic() {
+		m.Set("logic", getOr(src, "logic", defaultLogicJS))
+	}
+	for _, k := range src.Keys() {
+		if !m.Has(k) {
+			m.Set(k, get(src, k))
+		}
+	}
+	return m, nil
+}
+
+// pathName is Path(folder).name ("" for ".").
+func pathName(dir string) string {
+	c := filepath.Clean(dir)
+	if c == "." || c == string(filepath.Separator) {
+		return ""
+	}
+	return filepath.Base(c)
+}
+
+// Write checks the budgets and writes the built space into folder (the
+// source folder, or another to build into). With check it also reports
+// committed files that differ from the build (space.json and logic files)
+// and leaves those alone, like voxspace.py build --check: scene.glb and
+// the files that match are still written, so the space can be served.
+func (sp *Space) Write(folder string, check bool) (*Result, error) {
+	s := sp.Scene
+	res := &Result{}
+	rep, err := s.report(sp.triMax(DefaultTriMax))
+	if err != nil {
+		return nil, err
+	}
+	if len(rep.problems) > 0 {
+		for i, p := range rep.problems {
+			rep.problems[i] = s.Name + ": " + p
+		}
+		return nil, &Error{strings.Join(rep.problems, "\n")}
+	}
+	res.Lines = append(res.Lines, rep.lines...)
 	generator := "webspace voxspace " + sp.Name
+	built, err := sp.buildDistricts(generator)
+	if err != nil {
+		return nil, err
+	}
+	s.addBuilt(built)
+	for _, b := range built {
+		res.Lines = append(res.Lines, b.line)
+	}
 	glb, err := s.GLB(generator)
 	if err != nil {
 		return nil, err
 	}
-	m := sp.manifest(glb, folder)
+	m, err := sp.manifest(glb, built, folder)
+	if err != nil {
+		return nil, err
+	}
 	files := map[string][]byte{}
 	for k, v := range sp.Files {
 		files[k] = v // the pieces' files; the build's own come after, as write_space
@@ -297,6 +336,11 @@ func (sp *Space) Write(folder string, check bool) (*Result, error) {
 	}
 	if err := res.write(folder, sceneFile, glb); err != nil {
 		return nil, err
+	}
+	if len(built) > 0 {
+		if err := res.writeDistricts(sp, folder, built); err != nil {
+			return nil, err
+		}
 	}
 	rels := make([]string, 0, len(files))
 	for k := range files {
@@ -339,7 +383,7 @@ func (sp *Space) Write(folder string, check bool) (*Result, error) {
 		return nil, err
 	}
 	sum := sha256.Sum256(glb)
-	res.printf("%s: %d triangles, %d colliders, %d portals, %d bytes, sha256 %s", s.Name, tris, len(s.colliders),
+	res.printf("%s: %d triangles, %d colliders, %d portals, %d bytes, sha256 %s", s.Name, rep.triangles, len(s.colliders),
 		len(s.links), len(glb), hex.EncodeToString(sum[:])[:12])
 	if s.HasLogic() {
 		res.printf("  logic: %d props, %d zones, %d interactables, %d npcs, %d sets (%d models), 0 files",
@@ -367,18 +411,28 @@ func (r *Result) write(folder, rel string, data []byte) error {
 	return nil
 }
 
-// GridFiles are the .vox files the build reads into meshes (layers, props
-// and set models): sources, not served (blueprints and canvas starts are
+// GridFiles are the .vox files the build reads into meshes (layers, props,
+// set models and districts): sources, not served (blueprints and canvas starts are
 // read by the server and the apps, so they are not in this list).
 func (sp *Space) GridFiles() []string {
+	out := gridFiles(sp.Doc)
+	for _, d := range sp.Districts {
+		for _, f := range gridFiles(d.doc) {
+			out = append(out, d.folder+"/"+f)
+		}
+	}
+	return out
+}
+
+func gridFiles(doc *pyjson.Object) []string {
 	var out []string
 	for _, key := range []string{"layers", "props"} {
-		for _, x := range list(sp.Doc, key) {
+		for _, x := range list(doc, key) {
 			out = append(out, get(x.(*pyjson.Object), "file").(string))
 		}
 	}
 	for _, key := range []string{"sets", "traffic"} {
-		for _, x := range list(sp.Doc, key) {
+		for _, x := range list(doc, key) {
 			for _, m := range get(x.(*pyjson.Object), "models").([]any) {
 				out = append(out, get(m.(*pyjson.Object), "file").(string))
 			}
@@ -393,21 +447,22 @@ func (sp *Space) GridFiles() []string {
 // files, scripts and READMEs stay behind) but
 // earlier build output (scene.glb, space.json, views.json, blueprint
 // pictures), keeping folders. Dot files and symlinks are
-// skipped.
-func (sp *Space) CopySource(out string) error {
+// skipped. With check, files already in out that differ are left alone and
+// listed (slash paths).
+func (sp *Space) CopySource(out string, check bool) (stale []string, err error) {
 	skip := map[string]bool{"voxspace.json": true, sceneFile: true, manifestFile: true, viewsFile: true}
 	for _, f := range sp.GridFiles() {
 		skip[filepath.ToSlash(filepath.Clean(filepath.FromSlash(f)))] = true
 	}
 	srcAbs, err := filepath.Abs(sp.Dir)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	outAbs, err := filepath.Abs(out)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return filepath.WalkDir(srcAbs, func(path string, d fs.DirEntry, err error) error {
+	err = filepath.WalkDir(srcAbs, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -437,9 +492,18 @@ func (sp *Space) CopySource(out string) error {
 			return err
 		}
 		dst := filepath.Join(outAbs, rel)
+		if check {
+			if old, err := os.ReadFile(dst); err == nil {
+				if !bytes.Equal(old, data) {
+					stale = append(stale, slash)
+				}
+				return nil
+			}
+		}
 		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 			return err
 		}
 		return os.WriteFile(dst, data, 0o644)
 	})
+	return stale, err
 }

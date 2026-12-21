@@ -111,14 +111,19 @@ type Scene struct {
 	lanes          []*lane
 	colliders      []*collider
 	hulls          []hull // convex collider points
-	spawns         []*spawn
-	seats          []*seat
-	links          []*link
-	panes          []*pane
-	lights         []*Light
-	anims          *animTable
-	glowLights     bool
-	meshedAll      bool
+	// What the districts add (addBuilt): colliders for nav "auto", their
+	// hulls numbered after the scene's own, and boxes for the edge walls.
+	farColliders []*collider
+	farHulls     []hull
+	edgeBoxes    []box3
+	spawns       []*spawn
+	seats        []*seat
+	links        []*link
+	panes        []*pane
+	lights       []*Light
+	anims        *animTable
+	glowLights   bool
+	meshedAll    bool
 	sceneLogic
 }
 
@@ -306,11 +311,18 @@ func (s *Scene) edgeWalls() []edgeWall {
 	if s.edges != "wall" {
 		return nil
 	}
+	all := emptyBox()
 	lo, hi, ok := s.colliderBounds()
-	if !ok {
+	if ok {
+		all.add(lo, hi)
+	}
+	for _, b := range s.edgeBoxes {
+		all.add(b.lo, b.hi)
+	}
+	if !ok && len(s.edgeBoxes) == 0 {
 		return nil
 	}
-	x0, y0, z0, x1, y1, z1 := lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]
+	x0, y0, z0, x1, y1, z1 := all.lo[0], all.lo[1], all.lo[2], all.hi[0], all.hi[1], all.hi[2]
 	t := edgeThick
 	ylo, yhi := y0, y1+edgeAbove
 	cy, h := (ylo+yhi)/2, yhi-ylo

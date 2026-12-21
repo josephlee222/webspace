@@ -64,6 +64,10 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: "**/go.sum"
       # The voxel kit's tests run on both OSes: one pins a GLB's sha256.
       - name: Python tool tests (generator kit, packer, docs check)
         run: python tools/build.py test py
@@ -71,10 +75,6 @@ jobs:
         run: python tools/build.py assets --check
       - name: Pack samples (gltfpack, meshopt + KTX2)
         run: python tools/build.py pack
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: "**/go.sum"
       # wsd validate on every sample and packed copy, the Go tests tagged
       # `samples`, and every samples/*/logic/tests script.
       - name: Server reads the samples

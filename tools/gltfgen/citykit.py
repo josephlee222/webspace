@@ -196,12 +196,12 @@ class Block:
         x1, y1, z1 = hi
         c = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
         hx, hy, hz = (x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2
-        low = {"n": lambda x, z: z > 0, "s": lambda x, z: z < 0, "e": lambda x, z: x < 0, "w": lambda x, z: x > 0}[rise]
-        pts = []
-        for sx in (-1, 1):
-            for sz in (-1, 1):
-                pts.append([sx * hx, -hy, sz * hz])
-                pts.append([sx * hx, -hy if low(sx, sz) else hy, sz * hz])
+        # The wedge's six corners (gltfgen.wedge_hull): the low edge, the edge
+        # under the high side, then the high edge, each left to right as one
+        # faces up the slope.
+        fx, fz = {"n": (0, -1), "s": (0, 1), "e": (1, 0), "w": (-1, 0)}[rise]
+        pts = [((fx * along - fz * side) * hx, y, (fz * along + fx * side) * hz)
+               for along, y in ((-1, -hy), (1, -hy), (1, hy)) for side in (-1, 1)]
         self.hulls.append((self.name(kind), c, pts))
 
     def light(self, position, colour: str, energy: float = 1.0, range_m: float = 7.0, **extra) -> None:

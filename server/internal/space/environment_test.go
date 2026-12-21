@@ -24,6 +24,7 @@ func TestEnvironmentLook(t *testing.T) {
 		"sun": {"yaw": -30, "elevation": 55, "color": "#fff1d6", "energy": 1.2, "shadows": true},
 		"ambient": {"color": "#c9d8ff", "energy": 0.6},
 		"fog": {"color": "#dfe9ff", "density": 0.004},
+		"weather": {"rain": 0.4, "wet": 0.8, "wind": 6, "wind_yaw": 30},
 		"future": {"anything": 1}
 	}`, map[string][]byte{"sky.png": []byte("png")})
 	if !rep.OK() {
@@ -51,6 +52,9 @@ func TestEnvironmentProblems(t *testing.T) {
 		{"sun shadows", `{"sun": {"shadows": "yes"}}`, "environment.sun.shadows must be true or false"},
 		{"ambient energy", `{"ambient": {"energy": -1}}`, "environment.ambient.energy"},
 		{"fog density", `{"fog": {"density": 2}}`, "environment.fog.density must be a number from 0 to 1"},
+		{"weather type", `{"weather": "rain"}`, "environment.weather must be an object"},
+		{"rain", `{"weather": {"rain": 2}}`, "environment.weather.rain must be a number from 0 to 1"},
+		{"wind", `{"weather": {"wind": 50}}`, "environment.weather.wind must be a number from 0 to 30"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -94,7 +98,7 @@ func TestEnvironmentSkybox(t *testing.T) {
 	}
 	faces["pano.png"] = pngOf(8, 4)
 	rep := envSpace(t, `{"sky": "pano.png", "skybox": {
-		"preset": "pastel", "horizon": "hills",
+		"preset": "pastel", "horizon": "city", "skyline": "megacity",
 		"clouds": {"cover": 0.4, "speed": 2, "color": "#ffffff"},
 		"time": {"hour": 17.5, "cycle_minutes": 30},
 		"image": "pano.png",

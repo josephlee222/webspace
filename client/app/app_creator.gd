@@ -122,15 +122,26 @@ func _leave() -> void:
 
 ## The space's sky and sun once its source is in.
 func _on_model_changed() -> void:
-	if model.state != CreatorModel.State.READY or _look_for == model.project_id:
+	var showing := "%s/%d" % [model.project_id, model.look_rev]
+	if model.state != CreatorModel.State.READY or _look_for == showing:
 		return
-	_look_for = model.project_id
-	var env: Variant = (model.source.doc.get("manifest", {}) as Dictionary).get("environment", {})
-	var text := JSON.stringify({"format": "webspace/1", "title": model.title, "scene": "scene.glb",
-		"environment": env if env is Dictionary else {}})
+	_look_for = showing
+	var m := look_manifest(model.title, CreatorLook.environment_of(model))
+	if not m.is_empty():
+		app.space_look.apply(m)
+
+
+## The parsed manifest that shows a source's look (title and environment),
+## or {} when the environment is refused. The app's own reader, so the
+## editor shows a space as visitors will.
+static func look_manifest(title: String, env: Dictionary) -> Dictionary:
+	var text := JSON.stringify({"format": "webspace/1", "title": title if title != "" else "Space",
+		"scene": {"url": "scene.glb"}, "environment": env})
 	var r: Dictionary = WebspaceManifest.parse(text.to_utf8_buffer(), LOOK_URL)
-	if r.get("ok", false):
-		app.space_look.apply(r.manifest)
+	if not r.get("ok", false):
+		push_warning("editor sky: %s" % r.get("message", ""))
+		return {}
+	return r.manifest
 
 
 ## Walk here: the avatar at `at` facing `yaw`, on the solid layers' boxes.

@@ -8,12 +8,14 @@
 // quality), and voxel water foams at the shore (TEXCOORD_1.x from the
 // voxel mesher; no depth texture, so it works on every renderer).
 // With crisp edges (global ws_crisp) the ripples step by whole texels,
-// like the voxels around them.
+// like the voxels around them. While it rains (global ws_rain, 0.4.0)
+// drops ring the top faces.
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;
 
 global uniform vec4 ws_water_sky;
 global uniform float ws_crisp;
+global uniform float ws_rain;
 
 uniform sampler2D normal_a : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D normal_b : hint_normal, filter_linear_mipmap, repeat_enable;
@@ -57,6 +59,34 @@ vec2 snap(vec2 uv) {
 	return (floor(uv * res) + 0.5) / res;
 }
 
+float rain_hash(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+
+// Rain rings: one drop per 0.7 m cell at a time of its own, its ring
+// growing and fading over a second; the slope tilts the surface.
+vec2 rain_rings(vec2 p, float t) {
+	vec2 cell = floor(p / 0.7);
+	vec2 sum = vec2(0.0);
+	for (int i = 0; i < 9; i++) {
+		vec2 c0 = cell + vec2(float(i % 3) - 1.0, float(i / 3) - 1.0);
+		float phase = rain_hash(c0);
+		if (phase > ws_rain + 0.15) {
+			continue;  // light rain: fewer cells have drops
+		}
+		float age = fract(t * 0.9 + phase * 7.0);
+		vec2 centre = (c0 + vec2(rain_hash(c0 + 3.1), rain_hash(c0 + 7.7))) * 0.7;
+		vec2 d = p - centre;
+		float r = length(d);
+		float front = r - age * 0.45;
+		float ring = sin(front * 40.0) * exp(-abs(front) * 30.0) * (1.0 - age);
+		sum += (r > 1e-4 ? d / r : vec2(0.0)) * ring;
+	}
+	return sum;
+}
+
 vec2 ripples(vec2 uv_a, vec2 uv_b) {
 	vec2 a = texture(normal_a, snap(uv_a)).xy * 2.0 - 1.0;
 	vec2 b = texture(normal_b, snap(uv_b)).xy * 2.0 - 1.0;
@@ -72,6 +102,9 @@ void fragment() {
 		vec2 p = world_pos.xz * s;
 		vec2 drift = v_flow * s * t;
 		vec2 r = ripples(p + drift + vec2(0.021, 0.013) * t, p * 1.7 + drift * 1.3 - vec2(0.017, 0.026) * t);
+		if (ws_rain > 0.0) {
+			r += rain_rings(world_pos.xz, t) * 0.6;
+		}
 		n = normalize(vec3(r.x * ripple, 1.0, r.y * ripple));
 		float edge = v_shore + (r.x - r.y) * 0.25;
 		foam = smoothstep(0.55, 0.8, edge);

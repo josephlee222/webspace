@@ -1,7 +1,9 @@
 // The app's sky (v0.2 M8): a colour gradient with a horizon glow, sun and
 // moon discs, stars, stylised clouds and a far horizon silhouette. Every
 // look comes from uniforms that SpaceEnvironment sets from SkyPresets and
-// the manifest's environment.skybox; nothing here reads TIME.
+// the manifest's environment.skybox; nothing here reads TIME. The megacity
+// skyline's windows twinkle through the global uniform ws_twinkle, stepped
+// a few times a second, which like ws_cloud_offset never re-lights.
 //
 // Cost on phones: Godot re-renders the sky's lighting cubemap whenever a
 // uniform changes, so the cubemap pass (AT_CUBEMAP_PASS) sees only the
@@ -40,9 +42,13 @@ uniform vec3 cloud_shade : source_color = vec3(0.78, 0.82, 0.9);
 uniform float cloud_scale = 1.6;
 global uniform vec2 ws_cloud_offset;
 
-// 0 none, 1 hills, 2 city, 3 trees.
+// 0 none, 1 hills, 2 city, 3 trees, 4 megacity (skyline "megacity", 0.4.0).
 uniform int horizon_kind = 0;
 uniform vec3 horizon_color : source_color = vec3(0.55, 0.66, 0.6);
+// Megacity: the glow the city throws on the haze, and its lit windows.
+uniform vec3 city_glow : source_color = vec3(0.42, 0.16, 0.5);
+uniform float window_amount = 1.0;
+global uniform float ws_twinkle;
 
 
 float hash12(vec2 p) {
@@ -109,6 +115,15 @@ float horizon_height(float az, int kind, float layer) {
 		float tall = step(0.82, hash12(vec2(cell, 3.0 + layer)));
 		return 0.012 + h * 0.03 + tall * 0.035 - layer * 0.008;
 	}
+	if (kind == 4) {
+		// Dense towers in two bands, a few far taller, and one spire.
+		float cells = 140.0 + layer * 60.0;
+		float cell = floor((az + PI) / (2.0 * PI) * cells);
+		float h = hash12(vec2(cell, 11.0 + layer * 7.0));
+		float tall = step(0.88, hash12(vec2(cell, 13.0 + layer)));
+		float spire = layer < 0.5 ? 0.0 : (1.0 - smoothstep(0.0, 0.006, abs(az - 0.9))) * 0.22;
+		return 0.02 + h * 0.045 + tall * 0.06 - layer * 0.006 + spire;
+	}
 	if (kind == 3) {
 		float rows = 0.024 + 0.008 * sin(az * 5.0 + layer * 3.0);
 		float crowns = 0.011 * abs(sin(az * (55.0 + layer * 20.0))) + 0.006 * abs(sin(az * 131.0));
@@ -117,7 +132,49 @@ float horizon_height(float az, int kind, float layer) {
 	return -1.0;
 }
 
-vec3 silhouette(vec3 dir, vec3 col) {
+// The megacity skyline: haze lit from below by the city, two bands of
+// towers, lit windows on the near band (twinkling, not in the lighting
+// cubemap) and a glowing spire tip.
+vec3 megacity(vec3 dir, vec3 col, bool cubemap) {
+	float el = asin(clamp(dir.y, -1.0, 1.0));
+	// The city's glow on the haze: strongest at the horizon, fading up the
+	// sky and quickly below it (the lower half lights the space's floor
+	// through the sky's ambient light). The light probe (the cubemap pass)
+	// takes a softer glow, so the space is tinted, not flooded.
+	float haze = el > 0.0 ? exp(-el * 9.0) : exp(el * 40.0);
+	col += city_glow * haze * (cubemap ? 0.3 : 0.6);
+	if (el > 0.4) {
+		return col;
+	}
+	float az = atan(dir.x, dir.z);
+	float far_h = horizon_height(az, 4, 0.0);
+	float near_h = horizon_height(az, 4, 1.0);
+	vec3 far_c = mix(horizon_color, city_glow, 0.35);
+	if (el < far_h && el > -0.02) {
+		col = far_c;
+	}
+	if (el < near_h && el > -0.02) {
+		col = horizon_color * 0.8;
+		if (!cubemap && window_amount > 0.0) {
+			vec2 w = vec2((az + PI) * 900.0, el * 520.0);
+			vec2 cell = floor(w);
+			vec2 f = fract(w);
+			float lit = step(0.62, hash12(cell + floor(ws_twinkle * 0.05 + hash12(cell.yx) * 20.0) * 0.37));
+			float pane = step(0.25, f.x) * step(f.x, 0.75) * step(0.3, f.y) * step(f.y, 0.8);
+			float pick = hash12(cell * 1.7);
+			vec3 tint = pick < 0.6 ? vec3(1.0, 0.78, 0.45) : (pick < 0.8 ? vec3(0.3, 0.95, 1.0) : vec3(1.0, 0.3, 0.85));
+			col += tint * lit * pane * window_amount * 0.9 * smoothstep(-0.02, 0.0, el);
+		}
+	}
+	float tip = 1.0 - smoothstep(0.0, 0.01, length(vec2(az - 0.9, (el - near_h) * 1.6)));
+	col += city_glow * 3.0 * tip * step(0.2, near_h);
+	return col;
+}
+
+vec3 silhouette(vec3 dir, vec3 col, bool cubemap) {
+	if (horizon_kind == 4) {
+		return megacity(dir, col, cubemap);
+	}
 	if (horizon_kind == 0 || dir.y > 0.12) {
 		return col;
 	}

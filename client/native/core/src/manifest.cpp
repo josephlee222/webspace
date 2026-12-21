@@ -364,9 +364,20 @@ bool read_look(Reader& r, yyjson_val* env, Look& look) {
     yyjson_val* sun = nullptr;
     yyjson_val* ambient = nullptr;
     yyjson_val* fog = nullptr;
+    yyjson_val* weather = nullptr;
     if (!object_at(r, env, "sky_colors", e, sky) || !object_at(r, env, "sun", e, sun) ||
-        !object_at(r, env, "ambient", e, ambient) || !object_at(r, env, "fog", e, fog)) {
+        !object_at(r, env, "ambient", e, ambient) || !object_at(r, env, "fog", e, fog) ||
+        !object_at(r, env, "weather", e, weather)) {
         return false;
+    }
+    if (weather) {
+        const std::string w = e + "weather.";
+        if (!read_number(r, weather, "rain", w, 0.0, 1.0, look.weather.rain) ||
+            !read_number(r, weather, "wet", w, 0.0, 1.0, look.weather.wet) ||
+            !read_number(r, weather, "wind", w, 0.0, 30.0, look.weather.wind) ||
+            !read_number(r, weather, "wind_yaw", w, -360.0, 360.0, look.weather.wind_yaw)) {
+            return false;
+        }
     }
     if (sky) {
         const std::string w = e + "sky_colors.";
@@ -430,6 +441,9 @@ bool read_skybox(Reader& r, yyjson_val* env, Manifest& m) {
     s.clear();
     if (!r.str(sb, "horizon", w, s)) return false;
     out.horizon = known(std::move(s), {"hills", "city", "trees", "none"});
+    s.clear();
+    if (!r.str(sb, "skyline", w, s)) return false;
+    out.skyline = known(std::move(s), {"megacity"});
     yyjson_val* clouds = nullptr;
     yyjson_val* time = nullptr;
     if (!object_at(r, sb, "clouds", w, clouds) || !object_at(r, sb, "time", w, time)) return false;

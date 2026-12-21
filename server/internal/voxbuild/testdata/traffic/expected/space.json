@@ -1,0 +1,22 @@
+{
+  "format": "webspace/1",
+  "title": "Traffic",
+  "scene": {
+    "url": "scene.glb",
+    "sha256": "a1314e2d1d7166129ed2fadf453e058de2d615ec3bc678b05d04df17cf292b5a",
+    "bytes": 22536
+  },
+  "environment": {
+    "skybox": {
+      "preset": "night",
+      "horizon": "city",
+      "skyline": "megacity"
+    },
+    "weather": {
+      "rain": 0.65,
+      "wind": 6,
+      "wind_yaw": 30
+    }
+  },
+  "spawn": "start"
+}

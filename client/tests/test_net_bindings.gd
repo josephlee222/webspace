@@ -53,6 +53,15 @@ func test_manifest_parse() -> void:
 	assert_false(newer.ok)
 	assert_eq(newer.error, "update_needed")
 
+	# 0.4.0 M24-B: weather and the megacity skyline reach the look.
+	var city: Dictionary = ClassDB.class_call_static("WebspaceManifest", "parse", JSON.stringify({
+		"format": "webspace/1", "title": "City", "scene": {"url": "scene.glb"}, "environment": {
+			"skybox": {"preset": "night", "horizon": "city", "skyline": "megacity"},
+			"weather": {"rain": 0.5, "wind": 4, "wind_yaw": 30}}}).to_utf8_buffer(), "https://example.com/city/space.json")
+	assert_true(city.ok, str(city))
+	assert_eq(city.manifest.look.skybox.skyline, "megacity")
+	assert_eq(city.manifest.look.weather, {"rain": 0.5, "wind": 4.0, "wind_yaw": 30.0})
+
 
 func test_download_then_cache_hit() -> void:
 	var body := PackedByteArray()

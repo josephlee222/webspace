@@ -73,11 +73,12 @@ const WEAK_GPUS: Array[String] = [
 ]
 
 ## Per tier: render-scale floor, mesh LOD threshold (px), shadow distance
-## (m), and the factor for authored visibility ranges.
+## (m), the factor for authored visibility ranges, and how far traffic
+## lanes are drawn (m, 0 for all of them).
 const TIER_SETTINGS := {
-	Tier.LOW: {"min_scale": 0.6, "lod_px": 4.0, "shadow_m": 40.0, "view_range": 0.6},
-	Tier.MID: {"min_scale": 0.7, "lod_px": 2.0, "shadow_m": 80.0, "view_range": 0.8},
-	Tier.HIGH: {"min_scale": 0.8, "lod_px": 1.0, "shadow_m": 150.0, "view_range": 1.0},
+	Tier.LOW: {"min_scale": 0.6, "lod_px": 4.0, "shadow_m": 40.0, "view_range": 0.6, "traffic_m": 150.0},
+	Tier.MID: {"min_scale": 0.7, "lod_px": 2.0, "shadow_m": 80.0, "view_range": 0.8, "traffic_m": 300.0},
+	Tier.HIGH: {"min_scale": 0.8, "lod_px": 1.0, "shadow_m": 150.0, "view_range": 1.0, "traffic_m": 0.0},
 }
 ## MSAA per tier for a space with crisp edges. Hard voxel silhouettes
 ## alias badly; 2x on mid-range phones costs little on tile-based GPUs.
@@ -251,9 +252,12 @@ func apply_to_scene(root: Node) -> void:
 	for light: DirectionalLight3D in root.find_children("*", "DirectionalLight3D", true, false):
 		light.directional_shadow_max_distance = minf(light.directional_shadow_max_distance, shadow_m)
 	var view_range: float = TIER_SETTINGS[tier].view_range
+	var traffic_m: float = TIER_SETTINGS[tier].traffic_m
 	for geometry: GeometryInstance3D in root.find_children("*", "GeometryInstance3D", true, false):
 		if geometry.has_meta(WsVisibilityExtension.META):
 			WsVisibilityExtension.apply_range(geometry, view_range)
+		elif geometry.has_meta(TrafficLane.META):
+			TrafficLane.apply_distance(geometry, traffic_m)
 
 
 ## Frame time the device should hit, in ms: the cap's, or the screen's

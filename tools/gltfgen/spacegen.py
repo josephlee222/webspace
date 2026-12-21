@@ -47,6 +47,19 @@ NPC_FIELDS = ("title", "avatar", "model", "speed", "prompt", "range", "notice", 
 SET_FIELDS = ("positions", "grid", "yaw", "initial", "labels", "prompts", "range")
 SET_MODEL_TRI_MAX = 1500  # a set model is drawn once for every item
 SET_MAX_ITEMS = 256
+# Traffic lanes (0.4.0 M24-B, traffic()): cars, boats and drones the app
+# moves along a path from the shared clock. Each model is drawn once per
+# car, so it stays small; a lane's models sit under a node with these extras.
+TRAFFIC_EXTRA = "ws:traffic"
+TRAFFIC_MODEL_TRI_MAX = 800
+TRAFFIC_MAX_POINTS = 64
+TRAFFIC_MAX_COUNT = 256
+TRAFFIC_MAX_MODELS = 4
+TRAFFIC_MAX_LANES = 64
+TRAFFIC_SPEED = (0.5, 80.0)
+TRAFFIC_CHUNK = 64.0  # one mesh per model (models are at most a few metres)
+# Older apps hide a lane's models: they show only within this many metres.
+TRAFFIC_HIDE = 0.01
 # Districts (0.4.0 M24-A): parts of a big space streamed on their own, as
 # manifest chunks. The limits are the app's and wsd's (manifest.hpp,
 # space/validate.go); each district is held to a phone's budget alone.
@@ -116,6 +129,8 @@ class SpaceScene:
         # so nav "auto" walks them too).
         self.districts: list[dict] = []
         self.edge_boxes: list[tuple] = []
+        # Traffic lanes (0.4.0 M24-B, traffic()).
+        self.lanes: list[dict] = []
         self.nav_extra: list[tuple[list, list]] = []
 
     def build(self) -> None:
@@ -124,7 +139,8 @@ class SpaceScene:
     @property
     def triangles(self) -> int:
         return (sum(m.triangles for m in self.meshes.values()) + sum(e["mesh"].triangles for e in self.extra_nodes)
-                + sum(sum(self.chunk_triangles(layer).values()) for layer in [*self.voxel_layers, *self.props]))
+                + sum(sum(self.chunk_triangles(layer).values())
+                      for layer in [*self.voxel_layers, *self.props, *self.traffic_models()]))
 
     # voxels -----------------------------------------------------------------
     def add_voxels(self, name: str, grid, visible_from: float | None = None, visible_until: float | None = None,
@@ -145,7 +161,8 @@ class SpaceScene:
                 from neon import AnimTable
                 self._anims = AnimTable()
             layer["mesh"] = mesh_grid(layer["grid"], layer["chunk"], self.voxel_materials or DEFAULT_MATERIALS,
-                                      anims=self._anims, spill=self._spill_into(layer))
+                                      hide_bottom=not layer.get("bottom"), anims=self._anims,
+                                      spill=self._spill_into(layer))
         return layer["mesh"]
 
     def _spill_into(self, layer: dict) -> list[dict]:
@@ -477,6 +494,32 @@ class SpaceScene:
                 for n, px, pz, sx, sz in (("north", cx, z0 - t / 2, w, t), ("south", cx, z1 + t / 2, w, t),
                                           ("west", x0 - t / 2, cz, t, d), ("east", x1 + t / 2, cz, t, d))]
 
+    # traffic ------------------------------------------------------------------
+    def traffic(self, name: str, path, models: dict, speed: float, count: int, loop: bool = True) -> None:
+        """A traffic lane (docs/voxel-spaces.md#traffic): `count` copies of
+        small voxel models (a model's world point (0, 0, 0) rides the path,
+        its front facing -Z) spaced evenly along `path` (2 to 64 points,
+        metres) at `speed` m/s, round and round (`loop`) or back and forth.
+        The app moves them on the GPU from the shared clock, so every
+        visitor sees the same cars; older apps show none."""
+        if any(t["name"] == name for t in self.lanes):
+            raise ValueError(f"traffic {name!r}: a lane name is used once")
+        if len(self.lanes) >= TRAFFIC_MAX_LANES:
+            raise ValueError(f"at most {TRAFFIC_MAX_LANES} traffic lanes")
+        problem = traffic_problem(name, path, speed, count, loop, len(models))
+        if problem:
+            raise ValueError(f"traffic {name}: {problem}")
+        pts = [[r(float(v)) for v in p] for p in path]
+        self.lanes.append({
+            "name": name, "path": pts, "loop": bool(loop), "speed": float(speed), "count": count,
+            "models": [{"name": f"traffic_{name}_{m}", "model": m, "grid": g, "from": None, "until": None,
+                        "chunk": TRAFFIC_CHUNK, "mesh": None,
+                        "bottom": True}  # a drone's underside is seen
+                       for m, g in models.items()]})
+
+    def traffic_models(self) -> list[dict]:
+        return [m for t in self.lanes for m in t["models"]]
+
     # districts ----------------------------------------------------------------
     def district(self, id: str, make, load: float | None = None, free: float | None = None, covers=(),
                  tri_max: int = DISTRICT_TRI_MAX) -> None:
@@ -524,7 +567,7 @@ class SpaceScene:
 
         for name, png in self.textures.items():
             add_texture(name, png, 0)
-        if self.voxel_layers or self.props:
+        if self.voxel_layers or self.props or self.lanes:
             from voxmesh import grain_png
             samplers.append({"magFilter": 9728, "minFilter": 9986, "wrapS": 10497, "wrapT": 10497})
             add_texture("voxel_grain", grain_png(), 1)
@@ -542,11 +585,11 @@ class SpaceScene:
 
         vox_mat_index = {}
         ws_material = False
-        if self.voxel_layers or self.props:
+        if self.voxel_layers or self.props or self.lanes:
             from voxmesh import DEFAULT_MATERIALS, material_settings
             # Mesh everything first: neon kinds, baked light and the
             # animation table are known once every layer and prop is meshed.
-            parts = [vm for layer in self.voxel_layers + self.props
+            parts = [vm for layer in self.voxel_layers + self.props + self.traffic_models()
                      for chunk in self._voxel_mesh(layer).values() for vm in chunk.items()]  # (kind, VoxMesh)
             used = {k for k, vm in parts if vm.triangles}
             lit = any(k == "voxel" and vm.uv2 for k, vm in parts)
@@ -650,6 +693,18 @@ class SpaceScene:
             if children:
                 node["children"] = children
             roots.append(add_node(node))
+
+        for lane in self.lanes:
+            models = []
+            for m in lane["models"]:
+                node = {"name": m["name"], "extras": {"ws:visible_until": TRAFFIC_HIDE}}
+                children = voxel_children(m)
+                if children:
+                    node["children"] = children
+                models.append(add_node(node))
+            roots.append(add_node({"name": f"traffic_{lane['name']}", "children": models, "extras": {
+                TRAFFIC_EXTRA: {"path": lane["path"], "loop": lane["loop"], "speed": r(lane["speed"]),
+                                "count": lane["count"]}}}))
 
         for extra in self.extra_nodes:
             roots.append(add_node({
@@ -762,6 +817,29 @@ class SpaceScene:
 # Most triangles one voxel chunk may hold: about what a 2020 phone draws
 # comfortably for the part of a space in view.
 CHUNK_TRI_MAX = 40_000
+
+
+def traffic_problem(name, path, speed, count, loop, models: int) -> str:
+    """What is wrong with a traffic lane, or "" (SpaceScene.traffic and
+    voxspace's traffic[] share it; wsd's builder says the same)."""
+    if not isinstance(name, str) or not _DISTRICT_ID.fullmatch(name):
+        return "name is letters, digits, _ or -"
+    if not isinstance(path, (list, tuple)) or not 2 <= len(path) <= TRAFFIC_MAX_POINTS or any(
+            not isinstance(p, (list, tuple)) or len(p) != 3
+            or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in p) for p in path):
+        return f"path lists 2 to {TRAFFIC_MAX_POINTS} points [x, y, z]"
+    pts = [[r(float(v)) for v in p] for p in path]
+    if any(pts[i] == pts[i + 1] for i in range(len(pts) - 1)) or (loop and pts[0] == pts[-1]):
+        return "two path points in a row are the same"
+    if isinstance(speed, bool) or not isinstance(speed, (int, float)) or not TRAFFIC_SPEED[0] <= speed <= TRAFFIC_SPEED[1]:
+        return f"speed is {TRAFFIC_SPEED[0]:g} to {TRAFFIC_SPEED[1]:g} m/s"
+    if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= TRAFFIC_MAX_COUNT:
+        return f"count is a whole number, 1 to {TRAFFIC_MAX_COUNT}"
+    if not isinstance(loop, bool):
+        return "loop is true or false"
+    if not 1 <= models <= TRAFFIC_MAX_MODELS:
+        return f"1 to {TRAFFIC_MAX_MODELS} models"
+    return ""
 
 
 def check_districts(districts: list[dict]) -> list[str]:
@@ -986,6 +1064,12 @@ def write_space(scene: SpaceScene, folder: Path, manifest: dict, tri_range: tupl
             return 1
         print(f"  {layer['name']}: {sum(per_chunk.values())} triangles in {len(per_chunk)} chunks "
               f"(largest {worst[1]}), {layer['grid'].voxel} m cubes")
+    for m in scene.traffic_models():
+        model_tris = sum(scene.chunk_triangles(m).values())
+        if not 1 <= model_tris <= TRAFFIC_MODEL_TRI_MAX:
+            print(f"{scene.name}: traffic model {m['name']}: {model_tris} triangles, outside 1-{TRAFFIC_MODEL_TRI_MAX} "
+                  f"(it is drawn once for every car)", file=sys.stderr)
+            return 1
     from lights import check_lights
     lights = scene.all_lights()
     problems = check_lights(lights, scene.mesh_boxes() if lights else [])

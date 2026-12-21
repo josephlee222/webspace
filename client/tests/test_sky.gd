@@ -223,3 +223,28 @@ func _png(w: int, h: int, color: Color) -> String:
 	img.save_png(path)
 	_files.append(path)
 	return path
+
+
+func test_the_megacity_skyline_lights_up_at_night() -> void:
+	# 0.4.0 M24-B: skyline "megacity" over a "city" horizon (older apps keep the city).
+	_look.apply({"look": {"skybox": {"preset": "night", "horizon": "city", "skyline": "megacity"}}})
+	var material := _world.environment.sky.sky_material as ShaderMaterial
+	assert_eq(material.get_shader_parameter(&"horizon_kind"), SkyPresets.HORIZONS.find(&"megacity"))
+	assert_almost_eq(float(material.get_shader_parameter(&"window_amount")), 1.0, 0.001, "windows lit at night")
+	assert_true(_look.space_sky.twinkles())
+	assert_true(_look.is_processing(), "the windows twinkle")
+	_look.set_quality(SpaceSky.Tier.LOW)
+	assert_false(_look.space_sky.twinkles(), "no twinkling on Low")
+	_look.apply({"look": {"skybox": {"preset": "day", "horizon": "city", "skyline": "megacity"}}})
+	material = _world.environment.sky.sky_material as ShaderMaterial
+	assert_almost_eq(float(material.get_shader_parameter(&"window_amount")), 0.0, 0.001, "dark windows by day")
+	var glow: Vector3 = material.get_shader_parameter(&"city_glow")
+	assert_lt(glow.x, SpaceSky.CITY_GLOW.x, "a faint glow by day")
+	_look.apply({"look": {"skybox": {"preset": "night", "horizon": "city", "skyline": "skyscrapers"}}})
+	material = _world.environment.sky.sky_material as ShaderMaterial
+	assert_eq(material.get_shader_parameter(&"horizon_kind"), SkyPresets.HORIZONS.find(&"city"), "unknown: the city")
+
+
+func test_twinkle_steps_a_global() -> void:
+	assert_eq(SpaceSky.twinkle(4095), 0, "wraps")
+	assert_eq(SpaceSky.twinkle(7), 8)

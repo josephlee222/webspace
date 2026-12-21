@@ -114,6 +114,7 @@ Save it as `scene.glb` in a folder named after the space, for example `spaces/lo
 | `environment.ambient` | | `{ "color", "energy" }`: light that fills the shadows (energy 0 to 16) |
 | `environment.fog` | | `{ "color", "density" }`: distance fog; density 0 to 1, around 0.002 to 0.01 for haze |
 | `environment.skybox` | | The app's drawn sky (v0.2): a preset, clouds, a horizon silhouette and the time of day, or your own panorama or cubemap. See [sky.md](sky.md) |
+| `environment.weather` | | Weather (0.4.0): `{ "rain", "wet", "wind", "wind_yaw" }`. `rain` 0 to 1 (drops falling round each visitor, rings on water and a rain loop), `wet` 0 to 1 (shiny ground; default the rain), `wind` 0 to 30 m/s slanting the rain towards `wind_yaw` degrees. Low quality shows wet ground and no drops; Reduce motion stops the drops and rings. Older apps ignore it |
 | `environment.edges` | | `"crisp"` for blocky or voxel art: phones that can afford it smooth the hard edges (MSAA); `"smooth"` (default) leaves it to the device |
 | `environment.accent` | | `#rrggbb`: buttons and links take this colour while people are in the space (skipped if hard to read; people can turn space colours off) |
 | `minClient` | | Oldest app version that can open the space, e.g. `"0.3.0"`. Apps before 0.3.0 all report 0.1.0, so any value above that turns every one of them away ([compatibility.md](compatibility.md#how-the-versions-meet)) |

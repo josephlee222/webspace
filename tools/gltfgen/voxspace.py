@@ -58,8 +58,8 @@ import pieces
 import portalstyle
 from lights import DEFAULTS as LIGHT_DEFAULTS, LightError, check as check_light
 from neon import KEYS as NEON_KEYS, NeonError, check as check_neon, to_source as neon_source
-from spacegen import (DISTRICT_FOLDER, DISTRICT_TRI_MAX, EDGES, NPC_FIELDS, SET_FIELDS, SET_MAX_ITEMS, SpaceScene,
-                      check_districts, write_space)
+from spacegen import (DISTRICT_FOLDER, DISTRICT_TRI_MAX, EDGES, NPC_FIELDS, SET_FIELDS, SET_MAX_ITEMS,
+                      TRAFFIC_MAX_LANES, SpaceScene, check_districts, traffic_problem, write_space)
 from vox_import import MAX_SIDE, VoxError
 from voxel import AIR, MATERIALS, Palette, VoxelGrid
 
@@ -83,16 +83,18 @@ FORMAT = "webspace-voxspace"
 # library kind, name, position, yaw and settings: pieces.py), editor (an
 # object the in-app editor keeps) and props[].stamp. Older files still
 # districts[] (parts of a big space streamed on their own, each a source
-# folder of world only: district_doc). Older files still load; the kit
-# writes 9.
+# folder of world only: district_doc); traffic[] (lanes of small models
+# the app moves along a path, a .vox per model like a set's). Older files
+# still load; the kit writes 9.
 VERSION = 9
 READS = (1, 2, 3, 4, 5, 6, 7, 8, 9)
 KEYS = ("format", "version", "manifest", "budget", "materials", "layers", "lights", "colliders", "spawns",
         "portals", "views", "props", "zones", "interactables", "logic", "panes", "npcs", "nav", "sets", "edges",
-        "canvases", "pieces", "editor", "districts")
+        "canvases", "pieces", "editor", "districts", "traffic")
 # What a district's own voxspace.json may hold (0.4.0 M24-A): world only.
-DISTRICT_KEYS = ("format", "version", "budget", "materials", "layers", "lights", "colliders", "props")
+DISTRICT_KEYS = ("format", "version", "budget", "materials", "layers", "lights", "colliders", "props", "traffic")
 DISTRICT_ENTRY_KEYS = ("id", "folder", "load", "free", "covers")
+TRAFFIC_KEYS = ("name", "path", "speed", "count", "loop", "models")
 _FOLDER = re.compile(r"^(?!/)(?!.*(?:^|/)\.\.(?:/|$))[A-Za-z0-9_./-]+$")
 SOURCE = "voxspace.json"
 DEFAULT_TRI_MAX = 160_000  # the plaza's budget: a full space on a 2020 phone
@@ -555,6 +557,7 @@ def check(doc) -> dict:
     _check_logic(doc, version, seen)
     _check_canvases(doc, version)
     _check_districts(doc, version)
+    _check_traffic(doc, version)
     for key in ("pieces", "editor"):
         if key in doc and version < 9:
             raise VoxSpaceError(f"{key} needs {SOURCE} version 9")
@@ -859,6 +862,39 @@ def _check_districts(doc: dict, version: int) -> None:
         raise VoxSpaceError(f"districts: {problems[0]}")
 
 
+def _check_traffic(doc: dict, version: int) -> None:
+    """traffic[] (version 9): {name, path, speed, count, loop?, models}; each
+    model is a .vox entry like a set model's (traffic/<lane>/<model>.vox)."""
+    lanes = doc.get("traffic", [])
+    if lanes and version < 9:
+        raise VoxSpaceError(f"traffic needs {SOURCE} version 9")
+    if not isinstance(lanes, list) or len(lanes) > TRAFFIC_MAX_LANES:
+        raise VoxSpaceError(f"traffic must be a list of at most {TRAFFIC_MAX_LANES} lanes")
+    names: set = set()
+    for i, t in enumerate(lanes):
+        w = f"traffic[{i}]"
+        if not isinstance(t, dict):
+            raise VoxSpaceError(f"{w} must be an object")
+        unknown = sorted(set(t) - set(TRAFFIC_KEYS))
+        if unknown:
+            raise VoxSpaceError(f"{w}: unknown key {unknown[0]!r}")
+        models = t.get("models")
+        if not isinstance(models, list):
+            raise VoxSpaceError(f"{w}.models lists the lane's models, each a .vox like a prop's")
+        problem = traffic_problem(t.get("name"), t.get("path"), t.get("speed"), t.get("count"), t.get("loop", True),
+                                  len(models))
+        if problem:
+            raise VoxSpaceError(f"{w}: {problem}")
+        if t["name"] in names:
+            raise VoxSpaceError(f"{w}.name {t['name']!r} is used twice")
+        names.add(t["name"])
+        seen: set = set()
+        for j, m in enumerate(models):
+            _check_grid_entry(m, f"{w}.models[{j}]", seen, version, f"traffic/{t['name']}")
+            if m.get("collide", "none") != "none":
+                raise VoxSpaceError(f"{w}.models[{j}]: traffic never collides")
+
+
 def district_doc(folder: Path) -> dict:
     """A district's voxspace.json: a source holding only world."""
     path = Path(folder) / SOURCE
@@ -1105,6 +1141,9 @@ class VoxSpaceScene(SpaceScene):
                 raise VoxSpaceError(f"canvas {c['name']}: {c['initial']} not found")
             self.canvas(c["name"], c["position"], c["size"], c["voxel"], c["palette"], c.get("yaw", 0.0),
                         c.get("initial", ""), c.get("builders", ""), c.get("prompt", ""), c.get("range"))
+        for t in d.get("traffic", []):
+            self.traffic(t["name"], t["path"], {m["name"]: self._grid(m, "traffic model") for m in t["models"]},
+                         t["speed"], t["count"], t.get("loop", True))
         for dd in d.get("districts", []):
             sub = self.folder / dd["folder"]
             tri_max = int(district_doc(sub).get("budget", {}).get("triangles", DISTRICT_TRI_MAX))  # fails early
@@ -1284,6 +1323,21 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
         doc["sets"] = [{"name": st["name"],
                         "models": [_grid_entry(folder, f"sets/{st['name']}", m, grid) for m, grid in st["models"].items()],
                         **{k: st[k] for k in SET_FIELDS if k in st}} for st in scene.sets]
+    if scene.lanes:
+        lanes = []
+        for t in scene.lanes:
+            models = []
+            for m in t["models"]:
+                entry = _grid_entry(folder, f"traffic/{t['name']}", m["model"], m["grid"])
+                entry["collide"] = "none"
+                models.append(entry)
+            lane = {"name": t["name"], "path": [_clean(p) for p in t["path"]], "speed": r(t["speed"]),
+                    "count": t["count"]}
+            if not t["loop"]:
+                lane["loop"] = False
+            lane["models"] = models
+            lanes.append(lane)
+        doc["traffic"] = lanes
     if scene.districts:
         entries = []
         for d in scene.districts:

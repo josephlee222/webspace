@@ -133,6 +133,9 @@ def _set(path: str, value):
 
 _DELETE = object()
 
+_CAB = {"name": "cab", "file": "traffic/ring/cab.vox", "voxel": 0.25, "bounds": {"lo": [0, 0, 0], "hi": [1, 1, 1]}}
+_LANE = {"name": "ring", "path": [[0, 1, 0], [9, 1, 0]], "speed": 8, "count": 4, "models": [_CAB]}
+
 # (what it breaks, change) pairs; each is applied to _lights_doc().
 BROKEN = [
     ("format", _set("format", "other")),
@@ -216,6 +219,23 @@ BROKEN = [
                                           "palette": "wood"}])),
     ("canvas initial", _set("canvases", [{"name": "c", "position": [0, 0, 0], "size": [4, 4, 4], "voxel": 0.25,
                                           "palette": ["#ffffff"], "initial": "../c.vox"}])),
+    ("traffic old", lambda d: (d.update(version=8), d.update(traffic=[dict(_LANE)]))),
+    ("traffic list", _set("traffic", {"ring": _LANE})),
+    ("traffic key", _set("traffic", [{**_LANE, "colour": 1}])),
+    ("traffic name", _set("traffic", [{**_LANE, "name": "a b"}])),
+    ("traffic path", _set("traffic", [{**_LANE, "path": [[0, 0, 0]]}])),
+    ("traffic path point", _set("traffic", [{**_LANE, "path": [[0, 0, 0], [1, 0]]}])),
+    ("traffic path same", _set("traffic", [{**_LANE, "path": [[0, 0, 0], [0.000001, 0, 0]], "loop": False}])),
+    ("traffic loop same", _set("traffic", [{**_LANE, "path": [[0, 0, 0], [1, 0, 0], [0, 0, 0]]}])),
+    ("traffic speed", _set("traffic", [{**_LANE, "speed": 100}])),
+    ("traffic speed bool", _set("traffic", [{**_LANE, "speed": True}])),
+    ("traffic count", _set("traffic", [{**_LANE, "count": 2.0}])),
+    ("traffic loop", _set("traffic", [{**_LANE, "loop": 1}])),
+    ("traffic models", _set("traffic", [{**_LANE, "models": []}])),
+    ("traffic models list", _set("traffic", [{**_LANE, "models": "cab"}])),
+    ("traffic twice", _set("traffic", [_LANE, _LANE])),
+    ("traffic model collide", _set("traffic", [{**_LANE, "models": [{**_CAB, "collide": "auto"}]}])),
+    ("traffic model file", _set("traffic", [{**_LANE, "models": [{**_CAB, "file": "cab.glb"}]}])),
 ]
 
 
@@ -347,6 +367,48 @@ def _open_case(folder: Path) -> None:
            "colliders": [{"name": "ground", "box": {"center": [12.5, -0.75, 22], "size": [4, 0.5, 4]}}],
            "spawns": [{"name": "start", "position": [12.5, -0.5, 23.5]}],
            "nav": {"points": [[11, -0.5, 21], [12.5, -0.5, 23.25], [14.0, -0.5, 21.5]], "links": [[0, 1], [1, 2]]}}
+    voxspace.save(folder, doc)
+
+
+def _traffic_case(folder: Path) -> None:
+    """Traffic lanes (0.4.0 M24-B): a looping lane of two models (one with
+    an animated neon sign, after a neon layer, so the animation table
+    carries on), and a back-and-forth lane."""
+    pal = Palette()
+    road = pal.add("road", "#2a2a33")
+    stripe = pal.add("stripe", "#30e0ff", "glow", neon={"anim": "pulse"})
+    g = VoxelGrid((-2, -0.5, -2), (22, 0, 22), 0.5, pal)
+    g.box((-2, -0.5, -2), (22, 0, 22), road)
+    g.box((-2, -0.5, 9.5), (22, 0, 10.5), stripe)
+    world = voxspace._grid_entry(folder, "voxels", "world", g)
+    world["collide"] = "auto"
+
+    def car(colour: str, length: float, sign: bool) -> VoxelGrid:
+        p = Palette()
+        body = p.add("body", colour)
+        c = VoxelGrid((-0.5, 0, -length / 2), (0.5, 0.75, length / 2), 0.25, p)
+        c.box((-0.5, 0, -length / 2), (0.5, 0.5, length / 2), body)
+        if sign:
+            lamp = p.add("lamp", "#ff40a0", "glow", neon={"anim": "blink", "strength": 1.5})
+            c.box((-0.25, 0.5, -0.25), (0.25, 0.75, 0.25), lamp)
+        return c
+
+    models = {"cab": car("#ffd030", 1.5, True), "van": car("#e0e4f0", 2.0, False)}
+    ring = [voxspace._grid_entry(folder, "traffic/ring", n, m) for n, m in models.items()]
+    shuttle = [voxspace._grid_entry(folder, "traffic/shuttle", "pod", car("#40ff90", 1.0, False))]
+    for m in ring + shuttle:
+        m["collide"] = "none"
+    doc = {"format": "webspace-voxspace", "version": 9,
+           "manifest": {"title": "Traffic", "environment": {
+               "skybox": {"preset": "night", "horizon": "city", "skyline": "megacity"},
+               "weather": {"rain": 0.65, "wind": 6, "wind_yaw": 30}}},
+           "layers": [world],
+           "spawns": [{"name": "start", "position": [10, 0, 10]}],
+           "traffic": [
+               {"name": "ring", "path": [[0, 0, 0], [20, 0, 0], [20, 0, 20], [0, 0, 20.000001]], "speed": 12.5,
+                "count": 24, "models": ring},
+               {"name": "shuttle", "path": [[0, 6, 5], [20, 6.333333, 5]], "speed": 3, "count": 2, "loop": False,
+                "models": shuttle}]}
     voxspace.save(folder, doc)
 
 
@@ -487,7 +549,8 @@ def _pieces_case(folder: Path) -> None:
     voxspace.save(folder, doc)
 
 
-CASES = {"neon": _neon_case, "open": _open_case, "logic": _logic_case, "pieces": _pieces_case}
+CASES = {"neon": _neon_case, "open": _open_case, "logic": _logic_case, "pieces": _pieces_case,
+         "traffic": _traffic_case}
 
 
 def build_case(name: str, out: Path) -> None:

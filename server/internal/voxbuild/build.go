@@ -182,6 +182,9 @@ func Build(dir string) (*Space, error) {
 			}
 		}
 	}
+	if err := sp.addTraffic(doc); err != nil {
+		return nil, err
+	}
 	return sp, nil
 }
 

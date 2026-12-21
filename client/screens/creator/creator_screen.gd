@@ -124,13 +124,15 @@ func _build_inspector(m: CreatorModel) -> void:
 	inspector.colour_edited.connect(func(c: Color) -> void: m.edit_colour(m.colour(), c))
 	inspector.add_layer_pressed.connect(dialogs.add_layer)
 	inspector.delete_layer_pressed.connect(dialogs.delete_layer)
+	inspector.space.horizon_picked.connect(func(h: StringName) -> void: CreatorLook.pick_horizon(m, h))
+	inspector.space.rain_picked.connect(func(i: int) -> void: CreatorLook.pick_rain_level(m, i))
 	piece_inspector = CreatorPieceInspector.new(m)
 	piece_inspector.rename_pressed.connect(dialogs.rename_piece)
 	inspectors = B.named(B.vbox(&"", [inspector, piece_inspector]), "Inspectors") as VBoxContainer
 	panel = B.named(B.card(B.scroll(B.inset(inspectors, &"lg")), &"Page"), "Panel") as PanelContainer
 	inspector_sheet = Sheet.new()
 	inspector_sheet.name = "InspectorSheet"
-	inspector_sheet.title = tr("Layer and colour")
+	inspector_sheet.title = tr("Layer, colour and space")
 	inspector_sheet.sheet_fraction = 0.7
 	inspector_sheet.add_scroll_body()
 	inspector_sheet.closed.connect(func() -> void: _move_inspector(false))
@@ -306,7 +308,7 @@ func _show_piece(m: CreatorModel) -> void:
 	var piece := m.selected_piece()
 	piece_inspector.visible = piece != ""
 	inspector.visible = piece == ""
-	inspector_sheet.title = tr("Piece") if piece != "" else tr("Layer and colour")
+	inspector_sheet.title = tr("Piece") if piece != "" else tr("Layer, colour and space")
 	if piece != _piece:
 		_piece = piece
 		if piece != "" and not _compact and not _panel_open:

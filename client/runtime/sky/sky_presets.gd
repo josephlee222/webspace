@@ -14,8 +14,9 @@ const NAMES: Array[StringName] = [&"day", &"pastel", &"sunset", &"night", &"over
 ## A skybox without a preset.
 const DEFAULT := &"day"
 ## The silhouettes the sky shader can draw (webspace_sky.gdshaderinc
-## horizon_kind uses the index).
-const HORIZONS: Array[StringName] = [&"none", &"hills", &"city", &"trees"]
+## horizon_kind uses the index). "megacity" comes from skybox.skyline
+## (0.4.0), drawn over a "city" horizon that older apps keep.
+const HORIZONS: Array[StringName] = [&"none", &"hills", &"city", &"trees", &"megacity"]
 ## Daytime presets; a timed sky with another preset uses DEFAULT by day.
 const DAYTIME: Array[StringName] = [&"day", &"pastel", &"overcast"]
 

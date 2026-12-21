@@ -83,6 +83,7 @@ type Scene struct {
 	edges          string
 	layers         []*layer
 	props          []*prop
+	lanes          []*lane
 	colliders      []*collider
 	hulls          []hull // convex collider points
 	spawns         []*spawn
@@ -319,7 +320,7 @@ func (s *Scene) meshAll() error {
 		if len(l.grid.Pal.Neon) > 0 && s.anims == nil {
 			s.anims = &animTable{}
 		}
-		m, err := meshGrid(l.grid, l.chunk, s.voxelMaterials, s.anims, s.spillInto(l))
+		m, err := meshGrid(l.grid, l.chunk, s.voxelMaterials, s.anims, s.spillInto(l), true)
 		if err != nil {
 			return err
 		}
@@ -329,11 +330,21 @@ func (s *Scene) meshAll() error {
 		if len(p.grid.Pal.Neon) > 0 && s.anims == nil {
 			s.anims = &animTable{}
 		}
-		m, err := meshGrid(p.grid, 16, s.voxelMaterials, s.anims, nil)
+		m, err := meshGrid(p.grid, 16, s.voxelMaterials, s.anims, nil, true)
 		if err != nil {
 			return err
 		}
 		p.mesh = m
+	}
+	for _, lm := range s.laneModels() {
+		if len(lm.grid.Pal.Neon) > 0 && s.anims == nil {
+			s.anims = &animTable{}
+		}
+		m, err := meshGrid(lm.grid, trafficChunk, s.voxelMaterials, s.anims, nil, false) // drones are seen from below
+		if err != nil {
+			return err
+		}
+		lm.mesh = m
 	}
 	s.meshedAll = true
 	return nil
@@ -359,6 +370,9 @@ func (s *Scene) meshes() []meshed {
 	}
 	for _, p := range s.props {
 		out = append(out, p.mesh)
+	}
+	for _, lm := range s.laneModels() {
+		out = append(out, lm.mesh)
 	}
 	return out
 }
@@ -394,7 +408,7 @@ func (s *Scene) GLB(generator string) ([]byte, error) {
 	images, textures := []any{}, []any{}
 	samplers := []any{pyjson.NewObject("magFilter", pyjson.Int(9729), "minFilter", pyjson.Int(9987),
 		"wrapS", pyjson.Int(10497), "wrapT", pyjson.Int(10497))}
-	if len(s.layers) > 0 || len(s.props) > 0 {
+	if len(s.layers) > 0 || len(s.props) > 0 || len(s.lanes) > 0 {
 		samplers = append(samplers, pyjson.NewObject("magFilter", pyjson.Int(9728), "minFilter", pyjson.Int(9986),
 			"wrapS", pyjson.Int(10497), "wrapT", pyjson.Int(10497)))
 		images = append(images, pyjson.NewObject("name", "voxel_grain", "bufferView", pyjson.Int(g.view(grainPNG, 0)),
@@ -404,7 +418,7 @@ func (s *Scene) GLB(generator string) ([]byte, error) {
 	materials := []any{}
 	voxMat := map[string]int{}
 	wsMaterial := false
-	if len(s.layers) > 0 || len(s.props) > 0 {
+	if len(s.layers) > 0 || len(s.props) > 0 || len(s.lanes) > 0 {
 		used := map[string]bool{}
 		lit := false
 		for _, m := range s.meshes() {
@@ -549,6 +563,7 @@ func (s *Scene) GLB(generator string) ([]byte, error) {
 		}
 		roots = append(roots, addNode(node))
 	}
+	roots = append(roots, s.laneNodes(addNode, voxelChildren)...)
 
 	// Collision: one static body with a child node per shape.
 	var hullMeshes []int

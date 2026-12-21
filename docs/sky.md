@@ -20,6 +20,7 @@ A space chooses its sky in `space.json` under `environment.skybox`. The app draw
 |---|---|
 | `preset` | `day` (default), `pastel` (the voxel default), `sunset`, `night` or `overcast`. A preset sets the sky colours, sun, ambient light, fog, clouds, stars and moon together |
 | `horizon` | A far silhouette drawn in the sky: `hills`, `city`, `trees` or `none` (default). It hides the empty edge past a space's walls without adding a triangle |
+| `skyline` | (0.4.0) `megacity`: a dense night skyline over a `city` horizon, with tall towers, a spire, the city's glow on the haze and windows that light up as night falls (twinkling above Low quality). Write it with `"horizon": "city"`, which apps before 0.4.0 draw instead |
 | `clouds.cover` | 0 (clear) to 1 (overcast) |
 | `clouds.speed` | 0 (still) to 10; 1 is a gentle breeze |
 | `clouds.color` | `#rrggbb` |
@@ -42,7 +43,7 @@ paths still read. Desktop and every daytime look are drawn as made.
 
 v0.1 apps refuse a whole manifest whose `environment.sky` is not a string, which is why the new settings sit in their own `skybox` object: a v0.1 app skips it and draws its gradient from `sky_colors`, and lights the space from `sun` and `ambient`. Keep those fields (the samples do) so a space looks right in both. `environment.sky` stays the v0.1 panorama; `skybox.image` overrides it in v0.2 apps.
 
-A `preset` or `horizon` an app doesn't know (from a newer format) falls back to the default; `wsd validate` lists it as a note. A field of the wrong type or out of range is a problem: apps refuse the space.
+A `preset`, `horizon` or `skyline` an app doesn't know (from a newer format) falls back to the default; `wsd validate` lists it as a note. A field of the wrong type or out of range is a problem: apps refuse the space.
 
 ## Pictures
 

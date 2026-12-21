@@ -98,6 +98,18 @@ ws_motion={
 "type": "float",
 "value": 1.0
 }
+ws_twinkle={
+"type": "float",
+"value": 0.0
+}
+ws_rain={
+"type": "float",
+"value": 0.0
+}
+ws_wet={
+"type": "float",
+"value": 0.0
+}
 
 [webspace]
 

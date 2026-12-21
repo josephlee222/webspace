@@ -50,7 +50,7 @@ var (
 	keys = []string{"format", "version", "manifest", "budget", "materials", "layers", "lights", "colliders",
 		"spawns", "portals", "views", "props", "zones", "interactables", "logic", "panes", "npcs", "nav", "sets",
 		"edges", "canvases",
-		"pieces", "editor"}
+		"pieces", "editor", "traffic"}
 	edgesValues   = []string{"wall", "open"}
 	logicKeys     = []string{"things", "lights", "panes", "sounds", "portals"}
 	logicValues   = []string{"hud", "min_app", "palettes"}
@@ -341,6 +341,9 @@ func Check(v any) (*pyjson.Object, error) {
 		return nil, err
 	}
 	if err := checkCanvases(doc, version); err != nil {
+		return nil, err
+	}
+	if err := checkTraffic(doc, version); err != nil {
 		return nil, err
 	}
 	for _, key := range []string{"pieces", "editor"} {

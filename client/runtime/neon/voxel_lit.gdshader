@@ -26,18 +26,26 @@ uniform float spill_floor = 0.12;
 
 const float STEP = 1.0 / 16.0;
 
+// Wet ground (environment.weather.wet, SpaceWeather): 0 dry, 1 soaked.
+global uniform float ws_wet;
+
 varying vec3 v_light;
+varying float v_up;
 
 void vertex() {
 	float rg = floor(UV2.x + 0.5);
 	float g = floor(rg / 64.0);
 	v_light = vec3(rg - g * 64.0, g, floor(UV2.y + 0.5)) * STEP;
+	v_up = (MODEL_MATRIX * vec4(NORMAL, 0.0)).y;
 }
 
 void fragment() {
 	vec3 albedo = COLOR.rgb * base_color.rgb * texture(grain, UV * uv_scale + uv_offset).rgb;
 	ALBEDO = albedo;
-	ROUGHNESS = roughness;
+	// Wet: floors and roofs shine the most, walls a little.
+	float wet = ws_wet * mix(0.35, 1.0, smoothstep(0.3, 0.9, v_up));
+	ROUGHNESS = mix(roughness, roughness * 0.25, wet);
+	SPECULAR = mix(0.5, 0.7, wet);
 	METALLIC = metallic;
 	EMISSION = (albedo + vec3(spill_floor)) * v_light * spill;
 }

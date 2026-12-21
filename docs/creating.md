@@ -47,7 +47,7 @@ The editor (`client/screens/creator/`, drawn over `CreatorStage` in `client/crea
 - **Tool bar:** for Blocks the shapes Place, Box, Line, Sphere, Fill and Extrude (one Shape button with a menu on a phone), the eraser, mirror (off, across X, across Z, through the point the camera turns around) and the pipette; for Paint a brush or replace a colour everywhere in the layer.
 - **Grid height** on the right: the plane new cubes sit on when nothing is under the pointer.
 - **Colours** along the bottom: as many as fit, the rest behind More; numbered 1 to 0 on a desktop.
-- **Inspector:** the layer (cube size, Solid, Visible, Locked), the colour (hex, how many cubes use it, Solid, Glow or Water, and hue, saturation and brightness) and the list of layers with Add and Delete. Add asks for a name and a cube size (0.125, 0.25, 0.5 or 1 m).
+- **Inspector:** the layer (cube size, Solid, Visible, Locked), the colour (hex, how many cubes use it, Solid, Glow or Water, and hue, saturation and brightness) and the list of layers with Add and Delete. Add asks for a name and a cube size (0.125, 0.25, 0.5 or 1 m). Under the layers, **Space** sets the whole space's sky horizon (None, Hills, Trees, City or Megacity, the night skyline of the 0.4.0 Neon City) and its weather (Dry, Drizzle, Rain or Downpour), shown in the editor at once.
 
 Box draws corner to corner, then waits with round handles (drag a corner across, the top one up) until **Place**; Line and Sphere apply when the drag ends. Erasing, painting, Fill and Extrude only touch the selected layer; placing lands against any visible layer's cubes.
 

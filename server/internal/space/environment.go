@@ -39,6 +39,8 @@ var envObjects = map[string]map[string]*numberRange{
 	},
 	"ambient": {"color": nil, "energy": {0, 16}},
 	"fog":     {"color": nil, "density": {0, 1}},
+	// 0.4.0: rain falling and wet ground (0 to 1), wind slanting the rain.
+	"weather": {"rain": {0, 1}, "wet": {0, 1}, "wind": {0, 30}, "wind_yaw": {-360, 360}},
 }
 
 // EdgeStyles are the values of environment.edges the client knows.
@@ -50,6 +52,8 @@ var EdgeStyles = []string{"crisp", "smooth"}
 var (
 	SkyPresets  = []string{"day", "pastel", "sunset", "night", "overcast"}
 	SkyHorizons = []string{"hills", "city", "trees", "none"}
+	// SkySkylines draw over a "city" horizon (0.4.0); older clients keep the city.
+	SkySkylines = []string{"megacity"}
 )
 
 // skyboxNumbers lists the numeric fields of environment.skybox objects.
@@ -142,7 +146,7 @@ func checkSkybox(root *os.Root, raw json.RawMessage, rep *Report) {
 	for _, f := range []struct {
 		key   string
 		known []string
-	}{{"preset", SkyPresets}, {"horizon", SkyHorizons}} {
+	}{{"preset", SkyPresets}, {"horizon", SkyHorizons}, {"skyline", SkySkylines}} {
 		v, ok := box[f.key]
 		if !ok {
 			continue

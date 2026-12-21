@@ -150,20 +150,22 @@ type mesher struct {
 	field       *lightField
 	nLight      int
 	nChunk      int
+	hideBottom  bool
 	out         meshed
 }
 
-// meshGrid is voxmesh.mesh_grid with hide_bottom: the grid's visible
-// faces, merged, per chunk and material kind. anims is the file's
-// animation table; spill the neon sources of other layers that reach
-// this one.
-func meshGrid(g *Grid, chunk float64, materials *pyjson.Object, anims *animTable, spill []spillSource) (meshed, error) {
+// meshGrid is voxmesh.mesh_grid: the grid's visible faces, merged, per
+// chunk and material kind. anims is the file's animation table; spill the
+// neon sources of other layers that reach this one. hideBottom leaves out
+// the faces looking down out of the lowest layer (the ground's underside).
+func meshGrid(g *Grid, chunk float64, materials *pyjson.Object, anims *animTable, spill []spillSource,
+	hideBottom bool) (meshed, error) {
 	mats := materialSettings(materials)
 	pal := g.Pal
 	n := pal.Len()
 	m := &mesher{g: g, kind: make([]string, n), kindID: make([]int, n), transparent: make([]bool, n),
 		isWater: make([]bool, n), isVoxel: make([]bool, n), neonUV2: make([]*[2]float64, n),
-		linear: make([][3]float64, n), flow: make([][2]float64, n), out: meshed{}}
+		linear: make([][3]float64, n), flow: make([][2]float64, n), out: meshed{}, hideBottom: hideBottom}
 	var kinds []string
 	for i := 1; i < n; i++ {
 		m.kind[i] = pal.Kind(i)
@@ -362,7 +364,7 @@ func (m *mesher) direction(axis, sign int) {
 				if !(nv == Air || (m.transparent[nv] && m.kindID[nv] != m.kindID[v])) {
 					continue
 				}
-				if axis == 1 && sign < 0 && p[1] == 0 {
+				if m.hideBottom && axis == 1 && sign < 0 && p[1] == 0 {
 					continue // the ground's underside is never seen
 				}
 				occ := func(db, dc int) int {

@@ -91,6 +91,7 @@ Dictionary skybox_to_dict(const core::Skybox& s) {
     Dictionary d;
     if (!s.preset.empty()) d["preset"] = to_godot(s.preset);
     if (!s.horizon.empty()) d["horizon"] = to_godot(s.horizon);
+    if (!s.skyline.empty()) d["skyline"] = to_godot(s.skyline);
     Dictionary clouds;
     if (s.clouds.cover) clouds["cover"] = *s.clouds.cover;
     if (s.clouds.speed) clouds["speed"] = *s.clouds.speed;
@@ -132,6 +133,12 @@ Dictionary look_to_dict(const core::Look& l) {
     put_colour(fog, "color", l.fog.color);
     put_number(fog, "density", l.fog.density);
     if (!fog.is_empty()) look["fog"] = fog;
+    Dictionary weather;
+    put_number(weather, "rain", l.weather.rain);
+    put_number(weather, "wet", l.weather.wet);
+    put_number(weather, "wind", l.weather.wind);
+    put_number(weather, "wind_yaw", l.weather.wind_yaw);
+    if (!weather.is_empty()) look["weather"] = weather;
     if (!l.edges.empty()) look["edges"] = to_godot(l.edges);
     return look;
 }

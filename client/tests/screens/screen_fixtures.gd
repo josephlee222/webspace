@@ -90,6 +90,7 @@ const STATES := {
 	"editor": [&"editor", PHONE_SPACE, true],
 	"editor-upright": [&"editor", PHONE, false],
 	"editor-inspector": [&"editor_inspector", PHONE_SPACE, false],
+	"editor-space": [&"editor_space", PHONE_SPACE, true],
 	"editor-problems": [&"editor_problems", PHONE_SPACE, true],
 	"editor-pieces": [&"editor_pieces", PHONE_SPACE, true],
 	"editor-piece": [&"editor_piece", PHONE_SPACE, true],

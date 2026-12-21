@@ -50,6 +50,7 @@ var _compact := false
 var _panel_open := true
 var _fitted := []  # what the palette was last fitted to (CreatorLayout.fit_palette)
 var _piece := ""
+var _sheets: Array[Sheet] = []  # every sheet it opens
 
 
 func make_model() -> ScreenModel:
@@ -94,6 +95,7 @@ func build() -> void:
 	B.add(self, [panel, rail, top_bar, tool_bar, action_bar, plane_box, hint, box_pill, palette, status, inspector_sheet,
 		problems])
 	B.add(self, dialogs.sheets() + publishing.sheets())
+	_sheets.assign([inspector_sheet, problems] + dialogs.sheets() + publishing.sheets())
 	gestures.tapped.connect(m.tap)
 	gestures.turned.connect(m.turn)
 	gestures.zoomed.connect(func(steps: float) -> void: m.zoom(steps, pointer.last))
@@ -107,6 +109,8 @@ func build() -> void:
 	Bind.on(self, model.changed, refresh)
 	Bind.on(self, InputMode.changed, func(_k: int) -> void: _layout())
 	resized.connect(_layout)
+	for e: EdgeInset in [top_bar.edge, rail.edge]:
+		e.changed.connect(_layout)
 	Ui.scale_changed.connect(func(_s: float) -> void: _layout())
 
 
@@ -128,6 +132,7 @@ func _build_inspector(m: CreatorModel) -> void:
 	inspector_sheet.name = "InspectorSheet"
 	inspector_sheet.title = tr("Layer and colour")
 	inspector_sheet.sheet_fraction = 0.7
+	inspector_sheet.add_scroll_body()
 	inspector_sheet.closed.connect(func() -> void: _move_inspector(false))
 	problems = CreatorProblems.new()
 	problems.show_me.connect(m.show_problem)
@@ -166,7 +171,7 @@ func enter(args: Dictionary) -> void:
 
 func leave() -> void:
 	gestures.cancel()
-	for s: Sheet in [inspector_sheet, problems] + dialogs.sheets() + publishing.sheets():
+	for s: Sheet in _sheets:
 		if s.is_open():
 			s.close()
 	(model as CreatorModel).close()
@@ -237,10 +242,9 @@ func _layout() -> void:
 
 ## The world area: what the bars and the docked panel leave.
 func _world() -> Rect2:
-	var top := top_bar.get_combined_minimum_size().y
-	var left := rail.get_combined_minimum_size().x
+	var at := CreatorLayout.bars_corner(top_bar, rail)
 	var right := Ui.dp(PANEL_DP) if panel.visible else 0.0
-	return Rect2(left, top, size.x - left - right, size.y - top)
+	return Rect2(at, Vector2(size.x - at.x - right, size.y - at.y))
 
 
 ## Puts the floating parts where they go for their current sizes.
@@ -249,18 +253,13 @@ func _place() -> void:
 	var gap := Ui.dp(GAP_DP)
 	var world := _world()
 	CreatorLayout.fit_palette(palette, world.size.x - 2.0 * m, _compact, _fitted)
-	# Re-anchored each time: a bar whose minimum shrank (phone shape, shorter
-	# title) must shrink back to the screen's width.
-	top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE)
-	rail.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE, Control.PRESET_MODE_MINSIZE)
-	rail.offset_top = world.position.y
+	CreatorLayout.place_bars(top_bar, rail)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 	panel.offset_left = -Ui.dp(PANEL_DP) if panel.visible else 0.0
 	panel.offset_top = world.position.y
 	status.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	pointer.view_height = size.y
-	for sheet: Sheet in dialogs.sheets():
-		sheet.edge_gap = world.position.x  # beside the rail
+	CreatorLayout.gap_sheets(world, _sheets, dialogs.sheets())
 	CreatorLayout.put(tool_bar, world.position + Vector2(m, m))
 	CreatorLayout.put(action_bar, world.position + Vector2(m, m))
 	CreatorLayout.put(plane_box, Vector2(world.end.x - m - plane_box.get_combined_minimum_size().x, world.position.y + m))
@@ -295,7 +294,7 @@ func _open_inspector() -> void:
 ## The inspectors move between the docked panel and the phone's sheet.
 func _move_inspector(to_sheet: bool) -> void:
 	var dock: Control = panel.get_child(0).get_child(0)  # the panel's scroll's inset
-	var target: Control = inspector_sheet.content if to_sheet else dock
+	var target: Control = inspector_sheet.fit_to if to_sheet else dock  # the sheet's scroll body
 	if inspectors.get_parent() != target:
 		inspectors.get_parent().remove_child(inspectors)
 		target.add_child(inspectors)

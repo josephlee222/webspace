@@ -24,6 +24,8 @@ const MAX_SHEET_FRACTION := 0.85
 const SHEET_MAX_WIDTH := 640.0
 ## Gap between a popover and its anchor, and the screen edge, in dp.
 const POPOVER_GAP := 6.0
+## However short the room, fit_scroll shows at least this much, in dp.
+const MIN_SCROLL_DP := 48.0
 
 var panel: PanelContainer
 ## The panel's only child: subclasses add their contents here. Pads them
@@ -54,6 +56,10 @@ var side_style := &"SideActionSheet"
 ## The panel's theme variation on desktop and on phones.
 var desktop_style := &"DialogPanel"
 var compact_style := &"ActionSheet"
+## The part that scrolls when the panel is taller than its room (a phone
+## held sideways with the keyboard up), so the rest stays in view; null
+## keeps the panel at its full height. Dialog sets it to its text.
+var fit_scroll: ScrollContainer
 
 var _closing := false
 
@@ -83,6 +89,7 @@ func _ready() -> void:
 	Ui.bleed(scrim)
 	scrim.color = Ui.color(&"scrim")
 	resized.connect(_queue_place)
+	UiStack.keyboard_changed.connect(_queue_place)  # stands on the keyboard
 	Ui.scale_changed.connect(func(_s: float) -> void: _queue_place())
 	UiStack.track(self, layer)
 
@@ -199,31 +206,38 @@ func _place() -> void:
 		return
 	var area := size
 	var min_size := panel.get_combined_minimum_size()
+	var kb := UiStack.keyboard_over(self)
 	if side:
 		_place_side(area)
 		return
 	if compact:
 		# Along the bottom edge, and out to both sides when it spans the
 		# screen (phones held upright): no strip of page beside or below.
+		# With the keyboard up it stands on the keyboard instead.
 		var full := area.x <= Ui.dp(SHEET_MAX_WIDTH)
-		var edges := EdgeInset.BOTTOM | (EdgeInset.LEFT | EdgeInset.RIGHT if full else 0)
+		var edges := (EdgeInset.BOTTOM if kb == 0.0 else 0) | (EdgeInset.LEFT | EdgeInset.RIGHT if full else 0)
 		if edge_inset.edges != edges:
 			edge_inset.edges = edges
-			min_size = panel.get_combined_minimum_size()
 		var out := edge_inset.insets
 		var w := area.x + out.x + out.z if full else Ui.dp(SHEET_MAX_WIDTH)
-		var h := minf(min_size.y, get_viewport().get_visible_rect().size.y * MAX_SHEET_FRACTION)
+		var bottom := area.y + out.w if kb == 0.0 else area.y - kb
+		var room := get_viewport().get_visible_rect().size.y * MAX_SHEET_FRACTION if kb == 0.0 \
+			else bottom - Ui.dp(POPOVER_GAP)
+		var h := _fit_height(room)
 		panel.size = Vector2(w, h)
-		panel.position = Vector2(-out.x if full else (area.x - w) * 0.5, area.y + out.w - h)
+		panel.position = Vector2(-out.x if full else (area.x - w) * 0.5, bottom - h)
 		return
 	if edge_inset.edges != 0:
 		edge_inset.edges = 0
 		min_size = panel.get_combined_minimum_size()
 	var width := maxf(minf(Ui.dp(desktop_width), area.x * 0.9), min_size.x)
-	panel.size = Vector2(width, min_size.y)
 	if place == Place.CENTER or anchor_rect.size == Vector2.ZERO:
-		panel.position = ((area - panel.size) * 0.5).round()
+		# Centred in what the keyboard leaves (a tablet's keyboard).
+		var free := Vector2(area.x, area.y - kb)
+		panel.size = Vector2(width, _fit_height(free.y - 2.0 * Ui.dp(POPOVER_GAP)))
+		panel.position = ((free - panel.size) * 0.5).round()
 		return
+	panel.size = Vector2(width, min_size.y)
 	# Popover: below the anchor, right edges aligned when it would overflow;
 	# above when there is no room below.
 	var a := Rect2(get_global_transform().affine_inverse() * anchor_rect.position, anchor_rect.size)
@@ -236,6 +250,20 @@ func _place() -> void:
 	pos.x = clampf(pos.x, gap, maxf(gap, area.x - panel.size.x - gap))
 	pos.y = clampf(pos.y, gap, maxf(gap, area.y - panel.size.y - gap))
 	panel.position = pos.round()
+
+
+## The panel's height in `room`: fit_scroll gives way down to
+## MIN_SCROLL_DP; without one the panel keeps its full height.
+func _fit_height(room: float) -> float:
+	var need := panel.get_combined_minimum_size().y
+	if fit_scroll == null or fit_scroll.get_child_count() == 0:
+		return need
+	var full := (fit_scroll.get_child(0) as Control).get_combined_minimum_size().y
+	var rest := need - fit_scroll.get_combined_minimum_size().y
+	var show := clampf(room - rest, minf(full, Ui.dp(MIN_SCROLL_DP)), full)
+	if not is_equal_approx(show, fit_scroll.custom_minimum_size.y):
+		fit_scroll.custom_minimum_size.y = show
+	return rest + show
 
 
 ## The right-edge form: full height, reaching under the status bar, the

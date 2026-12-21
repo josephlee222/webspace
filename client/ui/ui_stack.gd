@@ -21,6 +21,8 @@ signal changed
 ## A sheet, page, dialog or menu opened or closed (Sfx plays a sound).
 signal opened(node: Node)
 signal closed(node: Node)
+## The on-screen keyboard came up, went away or changed height (keyboard).
+signal keyboard_changed
 
 enum Layer { HUD, SHEET, PAGE, DIALOG, MENU, SNACKBAR }
 
@@ -76,6 +78,13 @@ var notice_blockers: Array[Rect2] = []:
 ## Drag to scroll for every ScrollContainer on touch screens.
 var scroller: TouchScroller
 
+## How much of the screen the on-screen keyboard covers, from the bottom
+## edge, in canvas units (0 when it is hidden). Dialogs and sheets move up
+## above it (keyboard_over); `keyboard_changed` says when it moves.
+var keyboard := 0.0
+## Screen pixels the keyboard covers; tests swap it.
+var keyboard_source: Callable = Platform.keyboard_height
+
 ## True after a key or gamepad press, false after a tap or click.
 var keyboard_nav := false
 
@@ -94,6 +103,41 @@ func _ready() -> void:
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
 	scroller = TouchScroller.new()
 	add_child(scroller)
+
+
+## Asks for the keyboard's height only while a text field has focus or
+## the keyboard is still up: the OS call is not free on every frame.
+func _process(_delta: float) -> void:
+	var focus := get_viewport().gui_get_focus_owner()
+	if keyboard == 0.0 and not (focus is LineEdit or focus is TextEdit):
+		return
+	var now := Ui.screen_to_canvas(float(keyboard_source.call()))
+	if is_equal_approx(now, keyboard):
+		return
+	keyboard = now
+	keyboard_changed.emit()
+	if focus and now > 0.0:
+		_reveal.call_deferred(focus)
+
+
+## How far the keyboard reaches above the bottom of `c`'s safe area (it
+## starts at the screen's edge, under the gesture bar), in canvas units.
+func keyboard_over(c: Control) -> float:
+	return maxf(keyboard - SafeArea.insets_of(c).w, 0.0) if keyboard > 0.0 else 0.0
+
+
+## Once panels have moved up for the keyboard, scrolls the field being
+## typed in back into view.
+func _reveal(focus: Control) -> void:
+	await get_tree().process_frame
+	if not is_instance_valid(focus) or not focus.is_visible_in_tree():
+		return
+	var n := focus.get_parent()
+	while n:
+		if n is ScrollContainer:
+			(n as ScrollContainer).ensure_control_visible(focus)
+			return
+		n = n.get_parent()
 
 
 func _input(event: InputEvent) -> void:

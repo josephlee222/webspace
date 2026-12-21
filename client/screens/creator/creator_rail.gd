@@ -20,6 +20,9 @@ var paint: IconButton
 var pieces: IconButton
 var stamps: IconButton
 var layers: IconButton
+## Pads the buttons clear of a sideways phone's notch and the gesture bar:
+## the rail itself reaches the screen's edge (CreatorLayout.place_bars).
+var edge: EdgeInset
 var _buttons: Array[IconButton] = []
 
 
@@ -35,7 +38,10 @@ func _init() -> void:
 	pieces = _add(IconButton.make(&"puzzle", tr("Pieces"), pieces_pressed.emit, tr("Pieces")), "Pieces")
 	stamps = _add(IconButton.make(&"stamp", tr("Stamps"), stamps_pressed.emit, tr("Stamps")), "Stamps")
 	layers = _add(IconButton.make(&"layers", tr("Layers"), layers_pressed.emit, tr("Layers")), "Layers")
-	add_child(B.inset(B.vbox(&"Snug", _buttons), [&"sm", &"sm"]))
+	# Scrolls on a phone too short for every button under the bar.
+	var column := B.scroll(B.inset(B.vbox(&"Snug", _buttons), [&"sm", &"sm"]))
+	edge = EdgeInset.wrap(column, EdgeInset.LEFT | EdgeInset.BOTTOM)
+	add_child(edge)
 
 
 func _add(b: IconButton, node_name: String) -> IconButton:

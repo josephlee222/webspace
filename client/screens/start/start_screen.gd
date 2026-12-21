@@ -152,6 +152,9 @@ func _build_continue() -> void:
 	for ours: Control in [continue_caption, open]:
 		ours.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_ALWAYS
 	continue_card.pressed.connect(_continue)
+	# Arrows look past the card's own rect, so Open inside it is linked by hand.
+	continue_card.focus_neighbor_right = continue_card.get_path_to(open)
+	open.focus_neighbor_left = open.get_path_to(continue_card)
 	continue_card.resized.connect(_fit_continue_picture)
 	for c: Control in [words, continue_picture]:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE

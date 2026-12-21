@@ -11,6 +11,8 @@ const CUTOUT := Vector4(40, 24, 24, 24)
 
 
 func after_each() -> void:
+	UiStack.keyboard_source = Platform.keyboard_height
+	UiStack.keyboard = 0.0
 	for layer in UiStack.Layer.values():
 		for c in UiStack.host(layer).get_children():
 			c.free()
@@ -133,3 +135,79 @@ func test_address_sheet_reaches_the_top_and_side_edges() -> void:
 	assert_gte(f.position.y, CUTOUT.y - 0.5, "and the rounded corner")
 	var close := a.find_child("Close", true, false) as Control
 	assert_lte(close.get_global_rect().end.x, vp.size.x - CUTOUT.z + 0.5, "Close clears the right side")
+
+
+## The on-screen keyboard covers `px` canvas units from the screen's bottom
+## (UiStack reads it as the OS would report it, in screen pixels).
+func _keyboard(px: float) -> void:
+	var screen := px / Ui.screen_to_canvas(1.0)
+	UiStack.keyboard_source = func() -> float: return screen
+	UiStack.keyboard = 0.5  # keeps it asking with no field focused in the root viewport
+	await wait_process_frames(3)
+
+
+func test_the_keyboard_height_is_read_while_typing() -> void:
+	var px := [300]  # a lambda copies a plain local
+	UiStack.keyboard_source = func() -> int: return px[0]
+	await wait_process_frames(2)
+	assert_eq(UiStack.keyboard, 0.0, "nothing focused: not asked")
+	var edit: LineEdit = add_child_autofree(LineEdit.new())
+	edit.grab_focus()
+	await wait_process_frames(2)
+	assert_almost_eq(UiStack.keyboard, Ui.screen_to_canvas(300.0), 0.01)
+	px[0] = 0
+	await wait_process_frames(2)
+	assert_eq(UiStack.keyboard, 0.0, "it went away")
+
+
+func test_a_dialog_field_stays_above_the_keyboard_on_a_sideways_phone() -> void:
+	var p: Array = await _phone()
+	var vp: SubViewport = p[0]
+	var d := Dialog.make("Add a server", "A server's host can invite you to make spaces there; or type its address.")
+	d.add_field("Address", "", "https://")
+	d.add_action(Dialog.CANCEL, "Cancel")
+	d.add_action(&"add", "Add", Dialog.Style.ACCENT)
+	d.open(p[2])
+	await wait_process_frames(2)
+	Motion.finish_now(d.panel)
+	assert_almost_eq(d.panel.get_global_rect().end.y, float(vp.size.y), 1.0, "no keyboard: on the edge")
+	assert_true(d.actions is HBoxContainer, "a sideways phone has the width for a row of answers")
+	var kb := 230.0
+	await _keyboard(kb)
+	var top := vp.size.y - kb
+	var r := d.panel.get_global_rect()
+	assert_almost_eq(r.end.y, top, 1.0, "stands on the keyboard")
+	assert_gte(r.position.y, 0.0, "and fits above it")
+	assert_lte(d.action(&"add").get_global_rect().end.y, top + 0.5, "the answers stay in view")
+	assert_lt(d.fit_scroll.size.y, d.fit_scroll.get_child(0).get_combined_minimum_size().y,
+		"the text scrolls in what is left")
+	await _keyboard(0.0)
+	assert_almost_eq(d.panel.get_global_rect().end.y, float(vp.size.y), 1.0, "back on the edge")
+	assert_almost_eq(d.fit_scroll.size.y, (d.fit_scroll.get_child(0) as Control).get_combined_minimum_size().y, 1.0,
+		"all the text shows again")
+
+
+func test_sheets_end_above_the_keyboard() -> void:
+	var p: Array = await _phone()
+	var vp: SubViewport = p[0]
+	var side := Sheet.new()
+	side.edge = Sheet.Edge.LEFT
+	var body := side.add_scroll_body([LineEdit.new()])
+	for i in 30:
+		body.add_child(Text.body("Row %d" % i))
+	(p[2] as Control).add_child(side)
+	side.open()
+	await wait_process_frames(2)
+	Motion.finish_now(side)
+	assert_lte(side.get_global_rect().end.y, vp.size.y - CUTOUT.w + 0.5, "a long list: the full height")
+	await _keyboard(200.0)
+	assert_lte(side.get_global_rect().end.y, vp.size.y - 200.0, "ends above the keyboard")
+	var bottom := Sheet.new()
+	bottom.edge = Sheet.Edge.BOTTOM
+	(p[2] as Control).add_child(bottom)
+	bottom.open()
+	await wait_process_frames(2)
+	Motion.finish_now(bottom)
+	assert_almost_eq(bottom.get_global_rect().end.y, vp.size.y - 200.0, 1.0, "a bottom sheet stands on it")
+	assert_gte(bottom.get_global_rect().position.y, 0.0)
+

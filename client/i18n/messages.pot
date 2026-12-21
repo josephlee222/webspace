@@ -67,7 +67,7 @@ msgid_plural "%d people here now"
 msgstr[0] ""
 msgstr[1] ""
 
-#: screens/creator/creator_top_bar.gd:144
+#: screens/creator/creator_top_bar.gd:151
 #, c-format
 msgid "%d problems to fix"
 msgstr ""
@@ -124,7 +124,7 @@ msgstr ""
 msgid "%s is not a piece template"
 msgstr ""
 
-#: screens/creator/creator_dialogs.gd:102 screens/creator/creator_inspector.gd:96 screens/creator/creator_screen.gd:201
+#: screens/creator/creator_dialogs.gd:102 screens/creator/creator_inspector.gd:96 screens/creator/creator_screen.gd:206
 #, c-format
 msgid "%s m"
 msgstr ""
@@ -518,7 +518,7 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: screens/creator/creator_top_bar.gd:43
+#: screens/creator/creator_top_bar.gd:46
 msgid "Back to my spaces"
 msgstr ""
 
@@ -608,7 +608,7 @@ msgstr ""
 msgid "Blocked"
 msgstr ""
 
-#: screens/creator/creator_rail.gd:31 screens/creator/creator_rail.gd:32 screens/creator/creator_rail.gd:32
+#: screens/creator/creator_rail.gd:34 screens/creator/creator_rail.gd:35 screens/creator/creator_rail.gd:35
 msgid "Blocks"
 msgstr ""
 
@@ -648,7 +648,7 @@ msgstr ""
 msgid "Bookmark added"
 msgstr ""
 
-#: screens/start/start_screen.gd:266 hud/browser_shell.gd:122
+#: screens/start/start_screen.gd:269 hud/browser_shell.gd:122
 msgid "Bookmark removed"
 msgstr ""
 
@@ -1026,11 +1026,11 @@ msgstr ""
 msgid "Content-Type: application/octet-stream"
 msgstr ""
 
-#: screens/start/start_screen.gd:312
+#: screens/start/start_screen.gd:315
 msgid "Continue"
 msgstr ""
 
-#: screens/start/start_screen.gd:133 screens/start/start_screen.gd:312
+#: screens/start/start_screen.gd:133 screens/start/start_screen.gd:315
 msgid "Continue where you left off"
 msgstr ""
 
@@ -1075,7 +1075,7 @@ msgstr ""
 msgid "Couldn't make the space: is the device's storage full?"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:209
+#: screens/creator/creator_screen.gd:214
 msgid "Couldn't open the space"
 msgstr ""
 
@@ -1850,11 +1850,11 @@ msgstr ""
 msgid "Layer"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:129 screens/creator/creator_screen.gd:310
+#: screens/creator/creator_screen.gd:133 screens/creator/creator_screen.gd:309
 msgid "Layer and colour"
 msgstr ""
 
-#: screens/creator/creator_inspector.gd:63 screens/creator/creator_rail.gd:37 screens/creator/creator_rail.gd:37 screens/creator/creator_rail.gd:37
+#: screens/creator/creator_inspector.gd:63 screens/creator/creator_rail.gd:40 screens/creator/creator_rail.gd:40 screens/creator/creator_rail.gd:40
 msgid "Layers"
 msgstr ""
 
@@ -1975,7 +1975,7 @@ msgstr ""
 msgid "Lower"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:138 input/input_remap.gd:83
+#: screens/creator/creator_screen.gd:143 input/input_remap.gd:83
 msgid "Lower the grid"
 msgstr ""
 
@@ -2185,7 +2185,7 @@ msgstr ""
 msgid "NPC lines in chat"
 msgstr ""
 
-#: screens/avatar_import/avatar_import_screen.gd:69 screens/creator/creator_dialogs.gd:74 screens/creator/creator_dialogs.gd:100 screens/start/start_screen.gd:275
+#: screens/avatar_import/avatar_import_screen.gd:69 screens/creator/creator_dialogs.gd:74 screens/creator/creator_dialogs.gd:100 screens/start/start_screen.gd:278
 msgid "Name"
 msgstr ""
 
@@ -2430,7 +2430,7 @@ msgstr ""
 msgid "Opened their version as a copy"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:152
+#: screens/creator/creator_screen.gd:157
 msgid "Opening the space…"
 msgstr ""
 
@@ -2475,15 +2475,15 @@ msgstr ""
 msgid "Pad %s"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:138
+#: screens/creator/creator_screen.gd:143
 msgid "Page Down"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:137
+#: screens/creator/creator_screen.gd:142
 msgid "Page Up"
 msgstr ""
 
-#: screens/creator/creator_rail.gd:33 screens/creator/creator_rail.gd:34 screens/creator/creator_rail.gd:34
+#: screens/creator/creator_rail.gd:36 screens/creator/creator_rail.gd:37 screens/creator/creator_rail.gd:37
 msgid "Paint"
 msgstr ""
 
@@ -2579,11 +2579,11 @@ msgstr ""
 msgid "Picnic table"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:310 creator/pieces/steps.json
+#: screens/creator/creator_screen.gd:309 creator/pieces/steps.json
 msgid "Piece"
 msgstr ""
 
-#: screens/creator/creator_rail.gd:35 screens/creator/creator_rail.gd:35 screens/creator/creator_rail.gd:35
+#: screens/creator/creator_rail.gd:38 screens/creator/creator_rail.gd:38 screens/creator/creator_rail.gd:38
 msgid "Pieces"
 msgstr ""
 
@@ -2595,7 +2595,7 @@ msgstr ""
 msgid "Pine"
 msgstr ""
 
-#: screens/build/build_tools.gd:27 screens/build/build_tools.gd:27 screens/creator/creator_screen.gd:149 screens/creator/creator_tool_bar.gd:17
+#: screens/build/build_tools.gd:27 screens/build/build_tools.gd:27 screens/creator/creator_screen.gd:154 screens/creator/creator_tool_bar.gd:17
 msgid "Place"
 msgstr ""
 
@@ -2707,7 +2707,7 @@ msgstr ""
 msgid "Protected by a password you choose"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:44 screens/creator/creator_publish_sheet.gd:62 screens/creator/creator_publish_sheet.gd:135 screens/creator/creator_top_bar.gd:62
+#: screens/creator/creator_publish_sheet.gd:44 screens/creator/creator_publish_sheet.gd:62 screens/creator/creator_publish_sheet.gd:135 screens/creator/creator_top_bar.gd:65
 msgid "Publish"
 msgstr ""
 
@@ -2752,7 +2752,7 @@ msgstr ""
 msgid "Raise"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:137 input/input_remap.gd:82
+#: screens/creator/creator_screen.gd:142 input/input_remap.gd:82
 msgid "Raise the grid"
 msgstr ""
 
@@ -2800,7 +2800,7 @@ msgstr ""
 msgid "Red flowers"
 msgstr ""
 
-#: screens/build/build_tools.gd:32 screens/build/build_tools.gd:32 screens/creator/creator_top_bar.gd:53 screens/creator/creator_top_bar.gd:54
+#: screens/build/build_tools.gd:32 screens/build/build_tools.gd:32 screens/creator/creator_top_bar.gd:56 screens/creator/creator_top_bar.gd:57
 msgid "Redo"
 msgstr ""
 
@@ -2816,7 +2816,7 @@ msgstr ""
 msgid "Remove"
 msgstr ""
 
-#: screens/menu/menu_model.gd:107 screens/start/start_screen.gd:247 hud/space_toolbar.gd:128
+#: screens/menu/menu_model.gd:107 screens/start/start_screen.gd:250 hud/space_toolbar.gd:128
 msgid "Remove bookmark"
 msgstr ""
 
@@ -2824,7 +2824,7 @@ msgstr ""
 msgid "Remove editor"
 msgstr ""
 
-#: screens/history/history_screen.gd:120 screens/history/history_screen.gd:129 screens/history/history_screen.gd:132 screens/start/start_screen.gd:249
+#: screens/history/history_screen.gd:120 screens/history/history_screen.gd:129 screens/history/history_screen.gd:132 screens/start/start_screen.gd:252
 msgid "Remove from history"
 msgstr ""
 
@@ -2832,7 +2832,7 @@ msgstr ""
 msgid "Remove this answer"
 msgstr ""
 
-#: screens/start/start_screen.gd:269
+#: screens/start/start_screen.gd:272
 msgid "Removed from history"
 msgstr ""
 
@@ -2840,11 +2840,11 @@ msgstr ""
 msgid "Removed from this room."
 msgstr ""
 
-#: screens/creator/creator_dialogs.gd:76 screens/creator/creator_piece_inspector.gd:42 screens/creator/creator_top_bar.gd:45 screens/start/create_section.gd:86
+#: screens/creator/creator_dialogs.gd:76 screens/creator/creator_piece_inspector.gd:42 screens/creator/creator_top_bar.gd:48 screens/start/create_section.gd:86
 msgid "Rename"
 msgstr ""
 
-#: screens/start/start_screen.gd:274
+#: screens/start/start_screen.gd:277
 msgid "Rename bookmark"
 msgstr ""
 
@@ -3003,7 +3003,7 @@ msgstr ""
 msgid "Saturday"
 msgstr ""
 
-#: screens/creator/creator_dialogs.gd:63 screens/creator/creator_dialogs.gd:90 screens/start/create_section.gd:107 screens/start/start_screen.gd:277
+#: screens/creator/creator_dialogs.gd:63 screens/creator/creator_dialogs.gd:90 screens/start/create_section.gd:107 screens/start/start_screen.gd:280
 msgid "Save"
 msgstr ""
 
@@ -3099,7 +3099,7 @@ msgstr ""
 msgid "See all"
 msgstr ""
 
-#: screens/creator/creator_rail.gd:29 screens/creator/creator_rail.gd:30 screens/creator/creator_rail.gd:30
+#: screens/creator/creator_rail.gd:32 screens/creator/creator_rail.gd:33 screens/creator/creator_rail.gd:33
 msgid "Select"
 msgstr ""
 
@@ -3401,7 +3401,7 @@ msgstr ""
 msgid "Stamp"
 msgstr ""
 
-#: screens/creator/creator_rail.gd:36 screens/creator/creator_rail.gd:36 screens/creator/creator_rail.gd:36 screens/creator/creator_stamps_sheet.gd:27
+#: screens/creator/creator_rail.gd:39 screens/creator/creator_rail.gd:39 screens/creator/creator_rail.gd:39 screens/creator/creator_stamps_sheet.gd:27
 msgid "Stamps"
 msgstr ""
 
@@ -3584,11 +3584,11 @@ msgstr ""
 msgid "Tent"
 msgstr ""
 
-#: screens/creator/creator_top_bar.gd:60 screens/creator/creator_top_bar.gd:60 screens/creator/creator_top_bar.gd:93
+#: screens/creator/creator_top_bar.gd:63 screens/creator/creator_top_bar.gd:63 screens/creator/creator_top_bar.gd:98
 msgid "Test"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:60 screens/creator/creator_top_bar.gd:59
+#: screens/creator/creator_publish_sheet.gd:60 screens/creator/creator_top_bar.gd:62
 msgid "Test on server"
 msgstr ""
 
@@ -3914,7 +3914,7 @@ msgstr ""
 msgid "Tiny"
 msgstr ""
 
-#: screens/creator/creator_dialogs.gd:88 screens/creator/creator_piece_inspector.gd:88 screens/creator/creator_top_bar.gd:45 screens/start/create_section.gd:105
+#: screens/creator/creator_dialogs.gd:88 screens/creator/creator_piece_inspector.gd:88 screens/creator/creator_top_bar.gd:48 screens/start/create_section.gd:105
 msgid "Title"
 msgstr ""
 
@@ -3942,7 +3942,7 @@ msgstr ""
 msgid "Triangles"
 msgstr ""
 
-#: screens/creator/creator_top_bar.gd:145
+#: screens/creator/creator_top_bar.gd:152
 msgid "Triangles used of this space's budget"
 msgstr ""
 
@@ -4029,7 +4029,7 @@ msgstr ""
 msgid "Unblock %s"
 msgstr ""
 
-#: screens/build/build_tools.gd:31 screens/build/build_tools.gd:31 screens/creator/creator_top_bar.gd:51 screens/creator/creator_top_bar.gd:52
+#: screens/build/build_tools.gd:31 screens/build/build_tools.gd:31 screens/creator/creator_top_bar.gd:54 screens/creator/creator_top_bar.gd:55
 msgid "Undo"
 msgstr ""
 
@@ -4128,11 +4128,11 @@ msgstr ""
 msgid "Volume"
 msgstr ""
 
-#: screens/creator/creator_top_bar.gd:57
+#: screens/creator/creator_top_bar.gd:60
 msgid "Walk"
 msgstr ""
 
-#: screens/creator/creator_top_bar.gd:56 screens/creator/creator_top_bar.gd:56 screens/creator/creator_top_bar.gd:91
+#: screens/creator/creator_top_bar.gd:59 screens/creator/creator_top_bar.gd:59 screens/creator/creator_top_bar.gd:96
 msgid "Walk here"
 msgstr ""
 

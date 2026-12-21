@@ -12,7 +12,9 @@ extends Overlay
 ##     d.open()
 ##
 ## Back, Esc and a tap outside choose CANCEL. Enter in the field chooses the
-## primary action (the last accent or danger one).
+## primary action (the last accent or danger one). The text above the
+## answers scrolls when the screen is short (a phone held sideways with the
+## keyboard up); the answers stay in view.
 
 ## An action was chosen; the dialog closes. `text` is the field's text.
 signal chosen(id: StringName, text: String)
@@ -29,6 +31,7 @@ var actions: BoxContainer
 var _ids: Array[StringName] = []
 var _primary := &""
 var _column: VBoxContainer
+var _text: VBoxContainer  # title, body, field and added content, in fit_scroll
 
 
 static func make(title: String, body := "") -> Dialog:
@@ -53,13 +56,18 @@ func _init() -> void:
 	_column = VBoxContainer.new()
 	_column.theme_type_variation = &"LooseVBox"
 	edge_inset.add_child(_column)
+	_text = VBoxContainer.new()
+	_text.theme_type_variation = &"LooseVBox"
+	fit_scroll = B.scroll(_text)
+	fit_scroll.size_flags_vertical = Control.SIZE_FILL
+	_column.add_child(fit_scroll)
 	title_label = Text.title("")
 	title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_column.add_child(title_label)
+	_text.add_child(title_label)
 	body_label = Text.body("")
 	body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body_label.theme_type_variation = &"MutedLabel"
-	_column.add_child(body_label)
+	_text.add_child(body_label)
 	actions = HBoxContainer.new()
 	actions.name = "Actions"
 	actions.alignment = BoxContainer.ALIGNMENT_END
@@ -68,8 +76,7 @@ func _init() -> void:
 
 ## Adds any control above the answers (a SheetHeader, a list); returns it.
 func add_content(c: Control) -> Control:
-	_column.add_child(c)
-	_column.move_child(c, actions.get_index())
+	_text.add_child(c)
 	return c
 
 
@@ -102,8 +109,7 @@ func add_field(label := "", text := "", placeholder := "", secret := false) -> T
 	if field == null:
 		field = TextField.new()
 		field.name = "Field"
-		_column.add_child(field)
-		_column.move_child(field, actions.get_index())
+		_text.add_child(field)
 		field.submitted.connect(func(_t: String) -> void:
 			if _primary != &"":
 				choose(_primary))
@@ -131,10 +137,11 @@ func _prepare() -> void:
 	_arrange_actions()
 
 
-## Phones: full-width buttons, primary on top. Desktop: a right-aligned row,
+## Phones: full-width buttons, primary on top. Desktop, and a phone held
+## sideways (wide, but short once the keyboard is up): a right-aligned row,
 ## primary last.
 func _arrange_actions() -> void:
-	var want_vertical := compact
+	var want_vertical := compact and not Ui.is_phone_sideways(get_viewport())
 	if want_vertical != (actions is VBoxContainer):
 		var box: BoxContainer = VBoxContainer.new() if want_vertical else HBoxContainer.new()
 		box.name = "Actions"
@@ -149,11 +156,11 @@ func _arrange_actions() -> void:
 		_column.move_child(box, at)
 		actions = box
 	var order := _ids.duplicate()
-	if compact:
+	if want_vertical:
 		order.reverse()
 	for i in order.size():
 		var b := action(order[i])
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL if compact else Control.SIZE_SHRINK_END
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL if want_vertical else Control.SIZE_SHRINK_END
 		actions.move_child(b, i)
 
 

@@ -255,6 +255,7 @@ Which component for what:
 | Waiting | `LinearProgress` (how far along), `ProgressRing` / `Spinner` (small waits), `Skeleton` (content loading) |
 | Tabs | `TabRow` (`closable` for browser tabs) |
 | A popover or bottom sheet menu | `Menu` / `MenuList`, `Sheet` (`edge` LEFT/RIGHT for full-height side panels) |
+| A sheet with a list that can outgrow the screen | `Sheet.add_scroll_body(pinned)`: the rows scroll under pinned ones (search, tabs) and the sheet is only as tall as they need; `top_gap` / `edge_gap` keep a side sheet clear of a screen's own bars. Sheets and `Dialog`s stand on the on-screen keyboard by themselves (`UiStack.keyboard`), and a dialog's text scrolls while its answers stay in view |
 | A panel attached to a screen edge (a top sheet) | `EdgeInset.wrap(content, EdgeInset.TOP \| ...)` inside it: grow the panel by `insets` past the safe area, its contents stay inside (bottom `Sheet`s and phone `Menu`/`Dialog` sheets already do this) |
 | Buttons | `IconButton`, `RoundButton`, or a `Button` with a variation: `AccentButton`, `TextButton`, `FlatButton`, `ChipButton`, `DangerButton`, `FlatDangerButton` |
 | Spacing | `Pad4`...`Pad40` margins; `Flush`/`Tight`/`Snug`/`Loose`/`Roomy`/`Wide` + `VBox`/`HBox`/`HFlow` |

@@ -308,6 +308,45 @@ func test_the_app_shows_the_editor_world() -> void:
 	OS.low_processor_usage_mode = false
 
 
+func test_bars_reach_the_screen_edges_past_a_notch() -> void:
+	AppState.compact = true
+	InputMode.current = InputMode.Kind.TOUCH
+	var vp := SubViewport.new()
+	vp.size = Vector2i(844, 390)
+	add_child_autofree(vp)
+	var m := await _open("garden", vp)
+	var area := SafeArea.new()
+	vp.add_child(area)
+	area.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	await wait_process_frames(1)
+	var notch := Vector4(44, 20, 30, 18)  # a sideways phone: cutout left, status bar, gesture bar
+	area.apply(notch)
+	var screen := CreatorScreen.new()
+	screen.model = m
+	screen.visible = true
+	area.add_child(screen)
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	await wait_process_frames(2)
+	screen.refresh()
+	screen._layout()
+	await wait_process_frames(1)
+	var bar := screen.top_bar.get_global_rect()
+	var rail := screen.rail.get_global_rect()
+	assert_eq(bar.position, Vector2.ZERO, "the top bar reaches the top-left corner: no world shows past it")
+	assert_almost_eq(bar.end.x, float(vp.size.x), 1.0, "and the right edge")
+	assert_almost_eq(rail.position.x, 0.0, 1.0, "the rail reaches the left edge")
+	assert_almost_eq(rail.end.y, float(vp.size.y), 1.0, "and the bottom")
+	assert_almost_eq(rail.position.y, bar.end.y, 1.0, "right under the bar")
+	var back := screen.top_bar.back.get_global_rect()
+	assert_gte(back.position.x, notch.x - 0.5, "the buttons stay clear of the cutout")
+	assert_gte(back.position.y, notch.y - 0.5, "and of the status bar")
+	var column := (screen.rail.edge.get_child(0) as ScrollContainer).get_global_rect()
+	assert_lte(column.end.y, vp.size.y - notch.w + 0.5, "and of the gesture bar (they scroll on a short phone)")
+	assert_almost_eq(screen._world().position.y + notch.y, bar.end.y, 1.0, "the world starts under the bar")
+	m.close()
+	await wait_process_frames(1)
+
+
 func _open(template: String, host: Node = null) -> CreatorModel:
 	var m := CreatorModel.new()
 	m.projects = CreatorProjects.new(ROOT)

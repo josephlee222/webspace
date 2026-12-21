@@ -3,12 +3,14 @@ extends Button
 ## One colour to pick (0.4.0, the build view's palette): a rounded square
 ## of the colour, a ring round it when it is the one in use and, on
 ## desktops, its number key in the corner. A full touch target however
-## small it is drawn.
+## small it is drawn. A clear colour is an empty slot: an outline only.
 
 ## Drawn side in dp; taps reach Ui.MIN_TOUCH.
 const RING_DP := 3.0
 const GAP_DP := 2.0
 const CORNER_DP := 8.0
+## An empty slot's outline.
+const EMPTY_BORDER_DP := 1.5
 
 var colour := Color.WHITE:
 	set(v):
@@ -66,10 +68,11 @@ func _has_point(point: Vector2) -> bool:
 func _draw() -> void:
 	var corner := int(Ui.dp(CORNER_DP))
 	var inset := Ui.dp(RING_DP + GAP_DP) if selected else 0.0
+	var empty := colour.a <= 0.0
 	_box.bg_color = colour
 	_box.set_corner_radius_all(corner)
-	_box.border_color = Color(0, 0, 0, 0.25)
-	_box.set_border_width_all(1)
+	_box.border_color = Color(Ui.color(&"muted"), 0.6) if empty else Color(0, 0, 0, 0.25)
+	_box.set_border_width_all(maxi(1, int(Ui.dp(EMPTY_BORDER_DP))) if empty else 1)
 	draw_style_box(_box, Rect2(Vector2.ONE * inset, size - Vector2.ONE * inset * 2.0))
 	if selected:
 		_ring.border_color = Ui.color(&"text")
@@ -79,7 +82,7 @@ func _draw() -> void:
 	if number != "":
 		var font := get_theme_font(&"font")
 		var px := int(Ui.dp(10.0))
-		var ink := Color.BLACK if colour.get_luminance() > 0.5 else Color.WHITE
+		var ink := Ui.color(&"muted") if empty else (Color.BLACK if colour.get_luminance() > 0.5 else Color.WHITE)
 		var w := font.get_string_size(number, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		draw_string(font, Vector2(size.x - w - Ui.dp(4.0) - inset, size.y - Ui.dp(4.0) - inset), number,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(ink, 0.75))

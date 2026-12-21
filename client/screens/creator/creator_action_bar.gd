@@ -84,3 +84,12 @@ func show_state(m: CreatorModel) -> void:
 	delete.visible = (piece and not fixed) or cubes
 	settings.visible = piece and _compact
 	done.visible = piece or cubes
+	# Select with nothing selected and nothing to paste: no empty pill.
+	visible = visible and _row_shows_any()
+
+
+func _row_shows_any() -> bool:
+	for b: IconButton in [add_piece, stamp, turn, raise, lower, copy, paste, save_stamp, delete, settings, done]:
+		if b.visible:
+			return true
+	return false

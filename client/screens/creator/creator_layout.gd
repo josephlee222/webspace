@@ -10,6 +10,24 @@ const SHOWN_MIN := 5
 const SWATCH_DP := 34.0
 
 
+## The palette bar's colours: an entry that is still black and has no cubes
+## is an empty slot (ColourSwatch draws a clear colour as an outline), not
+## a black swatch to pick by mistake.
+static func bar_colours(m: CreatorModel) -> PackedColorArray:
+	var p := m.palette()
+	var counts := PackedInt64Array()  # read once, and only when a black entry needs it
+	for i in p.size():
+		var c := p[i]
+		if c.r + c.g + c.b > 0.0:
+			continue
+		if counts.is_empty():
+			counts = m.source.world.colour_counts(m.edit.layer)
+		if i + 1 >= counts.size() or counts[i + 1] == 0:
+			c.a = 0.0
+			p[i] = c
+	return p
+
+
 ## One line when it fits, else wrapped to `width`; returns the label's size.
 static func wrap(label: Label, width: float) -> Vector2:
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF

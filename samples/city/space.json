@@ -4,8 +4,8 @@
   "description": "A voxel megacity at night: neon streets, the Spire, rain and flying traffic, streamed as you walk",
   "scene": {
     "url": "scene.glb",
-    "sha256": "cd873f2e177013eebaeae73bac7eb9a23392ab9b35705eccb29c4f1678f86c11",
-    "bytes": 6814928
+    "sha256": "5a0331fc9877a6b219c1a5e5c9f26635d5a34215dd1e9da7076bd5ffa0ea9a67",
+    "bytes": 7843372
   },
   "chunks": [
     {
@@ -31,8 +31,8 @@
     {
       "id": "mid_A1",
       "url": "districts/mid_A1.glb",
-      "sha256": "d49693dbcdcdeebfb2000c33bfc2876decb89dd3d38bf51f81a71d0c84ce10f3",
-      "bytes": 398332,
+      "sha256": "591d32af21c9ed8c935c9ee83749f92e1375b9399f1d5f4fd87eb97b7d67c206",
+      "bytes": 399084,
       "bounds": [
         [
           -280.0,
@@ -97,8 +97,8 @@
     {
       "id": "mid_B1",
       "url": "districts/mid_B1.glb",
-      "sha256": "5b3040af021ebfe7c33a16fd52b4f7801b1b3d629be97e0b953260c000c49aa8",
-      "bytes": 361020,
+      "sha256": "e41900da3e8c5fa501437103c7a8945d27db40d49d714e06f300413d710d6093",
+      "bytes": 361772,
       "bounds": [
         [
           -184.0,
@@ -163,8 +163,8 @@
     {
       "id": "mid_C1",
       "url": "districts/mid_C1.glb",
-      "sha256": "368e3f87b2b61600890d221695cd3a951f6c9928b0745f7beda3897ac0e2acfa",
-      "bytes": 1250044,
+      "sha256": "b61876698f055a949f50049964d248efc0129ad50ce5107dedbf4ce1e2fc69d7",
+      "bytes": 1253052,
       "bounds": [
         [
           -89.0,
@@ -229,8 +229,8 @@
     {
       "id": "mid_D1",
       "url": "districts/mid_D1.glb",
-      "sha256": "55383192bec55058d0cbd09e8cf66daf3a97bc379a11a2683f919ed6c3fd3aca",
-      "bytes": 1068932,
+      "sha256": "1beff25cb746523823b351f186a209a6a7d785f6ca4d3e05b82745e7de2619b6",
+      "bytes": 1071940,
       "bounds": [
         [
           8.0,
@@ -295,8 +295,8 @@
     {
       "id": "mid_E1",
       "url": "districts/mid_E1.glb",
-      "sha256": "9082882075bae8d3f4127f9c21c2d75d30f8efdfb47d69c7c0539853fd78c2a4",
-      "bytes": 1161952,
+      "sha256": "cd981b4de9e5414f5576334ffe3cd16f7e48d2e29ad332f3823c7d9a5fa805d5",
+      "bytes": 1164960,
       "bounds": [
         [
           104.0,
@@ -361,8 +361,8 @@
     {
       "id": "mid_F1",
       "url": "districts/mid_F1.glb",
-      "sha256": "7845320d68f4a347e91d94348900bbe62326fff0ea6ecaace7d2b3a50d4c4752",
-      "bytes": 1057296,
+      "sha256": "f54902dc9c3d14e6367c8911c41fb58e346aaa19ef3d2ef47356ed1d2ed83528",
+      "bytes": 1060304,
       "bounds": [
         [
           200.0,
@@ -427,8 +427,8 @@
     {
       "id": "mid_A2",
       "url": "districts/mid_A2.glb",
-      "sha256": "3f27ae239db20e358da7584f1fb27e75bf3d819dfb09cc8e5e314817165624c0",
-      "bytes": 1127812,
+      "sha256": "2c6b28c92863535726d9f305ea495f647bab6807b0975df0f4240b6994755512",
+      "bytes": 1130820,
       "bounds": [
         [
           -281.0,
@@ -493,8 +493,8 @@
     {
       "id": "mid_B2",
       "url": "districts/mid_B2.glb",
-      "sha256": "ecd0246e5c12325b87ef0b584415f98ef06f22a8c2976e93549147c84b8f2b40",
-      "bytes": 1197432,
+      "sha256": "68d345f26c2b54690688309a1ad59525da0a5c7cb50b8f3395ee87d9c153beea",
+      "bytes": 1200440,
       "bounds": [
         [
           -185.0,
@@ -559,8 +559,8 @@
     {
       "id": "mid_C2",
       "url": "districts/mid_C2.glb",
-      "sha256": "cf0e9c818d2c097f1b74664768d6c12b5008cb401b24f9b8841296c725ed0737",
-      "bytes": 1341064,
+      "sha256": "88e26d080acd059139cbf74038d207755d6fba15e105191ca0cf239d8a9a7f87",
+      "bytes": 1344072,
       "bounds": [
         [
           -89.0,
@@ -625,8 +625,8 @@
     {
       "id": "mid_D2",
       "url": "districts/mid_D2.glb",
-      "sha256": "90585ac8575b8147c46729eae1b06ab4f8390f236231f5d3703cf1c51d14e4f3",
-      "bytes": 1143420,
+      "sha256": "b507e6f9c6f3d192aea9c90376db975b371175e66120c92741fa6f3e099ffcf3",
+      "bytes": 1146428,
       "bounds": [
         [
           8.0,
@@ -691,8 +691,8 @@
     {
       "id": "mid_E2",
       "url": "districts/mid_E2.glb",
-      "sha256": "dad7d7cc2ebf17b776e87cfd40a6ce00e756130cff4c9b72a67324f9087541b3",
-      "bytes": 1124952,
+      "sha256": "9a096fb6c3c178f0fb68098d00f41a4bd1096d51229107a3e2d21a05807b8778",
+      "bytes": 1127960,
       "bounds": [
         [
           103.0,
@@ -757,8 +757,8 @@
     {
       "id": "mid_F2",
       "url": "districts/mid_F2.glb",
-      "sha256": "3588ac7c37bc557c12f674d645ddc1be335d77753d7b1101f54786dc10ac62f3",
-      "bytes": 1083992,
+      "sha256": "286b25f3cd872916e5d9d7de9e856f6cd2594d6106ccde85b654d593bdce1a95",
+      "bytes": 1087000,
       "bounds": [
         [
           200.0,
@@ -823,8 +823,8 @@
     {
       "id": "mid_A3",
       "url": "districts/mid_A3.glb",
-      "sha256": "33656c50c785c598f83308c6b883e101f6a6780ef2fabb577b30a54a90a9aaf4",
-      "bytes": 560504,
+      "sha256": "cd4da2ef3d5418fc0cec189bc82ccf64e14f729bfee6a11ee03f0a9f0c90ba97",
+      "bytes": 568588,
       "bounds": [
         [
           -282.0,
@@ -889,8 +889,8 @@
     {
       "id": "mid_B3",
       "url": "districts/mid_B3.glb",
-      "sha256": "05eaf4ce3a1ebcee92c15ded0f8fb3e881ac71d8fbadc281bfd298e8180c676b",
-      "bytes": 745256,
+      "sha256": "81641e2da4673fd770033b81fbc222fbe235c88e14ca13944c33aa8533600364",
+      "bytes": 753152,
       "bounds": [
         [
           -185.0,
@@ -955,8 +955,8 @@
     {
       "id": "mid_C3",
       "url": "districts/mid_C3.glb",
-      "sha256": "0061bfefdc15de35967892c238e065b45cf5b194073bd04ef53aaa9b21d86168",
-      "bytes": 1580332,
+      "sha256": "0b4088a263e43007c108252f893b971c53314dc05aad7856e0c3f797f91ed73b",
+      "bytes": 1583152,
       "bounds": [
         [
           -87.0,
@@ -1021,8 +1021,8 @@
     {
       "id": "mid_D3",
       "url": "districts/mid_D3.glb",
-      "sha256": "41848bf7ac0c0ec80fe446b869b173c5a994b652d0297d11ec7502e5d4d4b944",
-      "bytes": 1509476,
+      "sha256": "c5fad7f2b86370dd41f5d4f931276010b3e500a6943ae8b36586ae4c9354db11",
+      "bytes": 1512296,
       "bounds": [
         [
           2.0,
@@ -1067,8 +1067,8 @@
     {
       "id": "far_E3",
       "url": "districts/far_E3.glb",
-      "sha256": "b615c262c8e016a15ba88ad2618db539d8f81aa2945e68f339c0608df04163a2",
-      "bytes": 39536,
+      "sha256": "e754581d2763253bd76d3c97961a1c2a3f678f1def7752d2a310f8c7019b09cd",
+      "bytes": 56776,
       "bounds": [
         [
           104.0,
@@ -1077,7 +1077,7 @@
         ],
         [
           184.0,
-          96.0,
+          108.0,
           -8.0
         ]
       ],
@@ -1087,8 +1087,8 @@
     {
       "id": "mid_E3",
       "url": "districts/mid_E3.glb",
-      "sha256": "25d78125579657b77c9598dec0b066295064b1c1aa6be9ed23699186257f28b9",
-      "bytes": 871256,
+      "sha256": "e6fa12f059363852c0807bad1878a96624329a7558eb5a947d44533cb8284780",
+      "bytes": 383648,
       "bounds": [
         [
           105.0,
@@ -1097,7 +1097,7 @@
         ],
         [
           183.0,
-          95.0,
+          107.0,
           -9.0
         ]
       ],
@@ -1108,10 +1108,33 @@
       ]
     },
     {
+      "id": "near_E3",
+      "url": "districts/near_E3.glb",
+      "sha256": "3318373a44a24220d20cfdfa97aba8fa8631d0f989ba70bceba1c0062477dc76",
+      "bytes": 4903236,
+      "bounds": [
+        [
+          96.0,
+          -0.5,
+          -96.0
+        ],
+        [
+          192.0,
+          114.5,
+          0.0
+        ]
+      ],
+      "load": 40.0,
+      "free": 60.0,
+      "covers": [
+        "mid_E3"
+      ]
+    },
+    {
       "id": "far_F3",
       "url": "districts/far_F3.glb",
-      "sha256": "b61b774b3459bc3e1b99cf592dcfdde94c598525c0e3927761de47eb55adbee8",
-      "bytes": 40384,
+      "sha256": "ff52a16e4b6183453fda301198245970cd60f9fe42e7c82858eecc2141644a89",
+      "bytes": 57584,
       "bounds": [
         [
           200.0,
@@ -1130,24 +1153,47 @@
     {
       "id": "mid_F3",
       "url": "districts/mid_F3.glb",
-      "sha256": "a647fd4ea5778694ca76fe222499ee53ff00ea881aa220eb502e4888d994b826",
-      "bytes": 899736,
+      "sha256": "8821413243c6010346d187184d4d02ce9ed115f25987453b85fbc1fcbd478d3c",
+      "bytes": 349820,
       "bounds": [
         [
-          200.0,
+          201.0,
           0.0,
-          -88.0
+          -87.0
         ],
         [
-          280.0,
+          279.0,
           95.0,
-          -8.0
+          -9.0
         ]
       ],
       "load": 250.0,
       "free": 300.0,
       "covers": [
         "far_F3"
+      ]
+    },
+    {
+      "id": "near_F3",
+      "url": "districts/near_F3.glb",
+      "sha256": "09824446ff774d25d2f52c2ab4b31a084596d54c61849fcd9c0d282570c54541",
+      "bytes": 4694228,
+      "bounds": [
+        [
+          192.0,
+          -0.5,
+          -96.0
+        ],
+        [
+          288.0,
+          102.5,
+          0.0
+        ]
+      ],
+      "load": 40.0,
+      "free": 60.0,
+      "covers": [
+        "mid_F3"
       ]
     },
     {
@@ -1173,8 +1219,8 @@
     {
       "id": "mid_A4",
       "url": "districts/mid_A4.glb",
-      "sha256": "7a487dcc5b5a6d5795024772d5855129ffef2c823c6de28993d5445a97d8be61",
-      "bytes": 539612,
+      "sha256": "a8f047544287ab0cabe93360708907ae05335475652c030bc9e824c67df77286",
+      "bytes": 547696,
       "bounds": [
         [
           -282.0,
@@ -1239,8 +1285,8 @@
     {
       "id": "mid_B4",
       "url": "districts/mid_B4.glb",
-      "sha256": "688899f613753af39f04265acaaba85ead2a2b29a27e4b03101c7b5821edfb9e",
-      "bytes": 699716,
+      "sha256": "52ec40cec0d30b664e885a01d9c4332b8655ec06b61c657e07510f2e3e02ed65",
+      "bytes": 707612,
       "bounds": [
         [
           -185.0,
@@ -1305,8 +1351,8 @@
     {
       "id": "mid_C4",
       "url": "districts/mid_C4.glb",
-      "sha256": "37576fab493245cb5fb2c7937d65f1ca3216e514e7a253dc24eec79462f951ef",
-      "bytes": 1596244,
+      "sha256": "7961128540c0269e108c4e2a294a3b009cadf6626a5ab65b9772a4743e2cba79",
+      "bytes": 1599064,
       "bounds": [
         [
           -87.0,
@@ -1371,8 +1417,8 @@
     {
       "id": "mid_D4",
       "url": "districts/mid_D4.glb",
-      "sha256": "aa513500766bb8a68b25ff34a0a4fdd923c38d0e9a16296209ad3578e7601c7d",
-      "bytes": 1407244,
+      "sha256": "169c5220d97c1bd7f8767eaaeb6aad286e0b3c3aca9971c02e35c3a978b99fb1",
+      "bytes": 1410064,
       "bounds": [
         [
           3.0,
@@ -1417,8 +1463,8 @@
     {
       "id": "far_E4",
       "url": "districts/far_E4.glb",
-      "sha256": "20abebd2409670db1214169880771ef3bd4f8f0116c4cdb4f55ecb0d030c39d4",
-      "bytes": 38956,
+      "sha256": "c7f98e159749b8efda22e42d45b606a7ef17bf174efb6efbc9177f56383d6df4",
+      "bytes": 56900,
       "bounds": [
         [
           104.0,
@@ -1427,7 +1473,7 @@
         ],
         [
           184.0,
-          96.0,
+          144.0,
           88.0
         ]
       ],
@@ -1437,8 +1483,8 @@
     {
       "id": "mid_E4",
       "url": "districts/mid_E4.glb",
-      "sha256": "00655162378f3eba696a6caf2b62c3b34b16248e89e888b362b619e160e106f2",
-      "bytes": 971768,
+      "sha256": "280feaf5b494bc4eaf4161c5bb6d3f5924464d1289611a5b07a95c795aa6bed6",
+      "bytes": 415988,
       "bounds": [
         [
           105.0,
@@ -1446,9 +1492,9 @@
           9.0
         ],
         [
-          184.0,
-          95.0,
-          88.0
+          183.0,
+          143.0,
+          87.0
         ]
       ],
       "load": 250.0,
@@ -1458,10 +1504,33 @@
       ]
     },
     {
+      "id": "near_E4",
+      "url": "districts/near_E4.glb",
+      "sha256": "4912885b662b578c68d558295068b452145275c27c46b6b35b1dc5304fdce656",
+      "bytes": 5117052,
+      "bounds": [
+        [
+          96.0,
+          -0.5,
+          0.0
+        ],
+        [
+          192.0,
+          143.0,
+          96.0
+        ]
+      ],
+      "load": 40.0,
+      "free": 60.0,
+      "covers": [
+        "mid_E4"
+      ]
+    },
+    {
       "id": "far_F4",
       "url": "districts/far_F4.glb",
-      "sha256": "43763f566d1d2351209c6a35071a4511ede6066d542621e985c6f727567fbf37",
-      "bytes": 40380,
+      "sha256": "67d3d91cc5c9a242a4ef35d6589411a2375265477ac09cdb7680874197281ff1",
+      "bytes": 53396,
       "bounds": [
         [
           200.0,
@@ -1480,18 +1549,18 @@
     {
       "id": "mid_F4",
       "url": "districts/mid_F4.glb",
-      "sha256": "d82385280e1e48588528c52c95fbfb70856104e4f6d4bde92ba10d468b0700b6",
-      "bytes": 846052,
+      "sha256": "fcd819e8b215fb40268037be282871ec5acaec22f1e1f5c2d04a8bd0cd31a1dd",
+      "bytes": 362348,
       "bounds": [
         [
           201.0,
           0.0,
-          8.0
+          9.0
         ],
         [
           279.0,
           95.0,
-          88.0
+          87.0
         ]
       ],
       "load": 250.0,
@@ -1501,10 +1570,33 @@
       ]
     },
     {
+      "id": "near_F4",
+      "url": "districts/near_F4.glb",
+      "sha256": "dfc6137f47c249076a735a81452750a32aa3c4e75cabf88abd15fe9ee3d90232",
+      "bytes": 4789452,
+      "bounds": [
+        [
+          192.0,
+          -0.5,
+          0.0
+        ],
+        [
+          288.0,
+          102.5,
+          96.0
+        ]
+      ],
+      "load": 40.0,
+      "free": 60.0,
+      "covers": [
+        "mid_F4"
+      ]
+    },
+    {
       "id": "far_A5",
       "url": "districts/far_A5.glb",
-      "sha256": "f62db7aeb99281b5fbe92eb3b1f835dac583ad67f178881abc1bbe1e2bcf430d",
-      "bytes": 42540,
+      "sha256": "7a4d32e4fe69ef51bf3aed2a7359ecea23aea45b509c69ddd463d78bb90534d8",
+      "bytes": 48196,
       "bounds": [
         [
           -280.0,
@@ -1513,7 +1605,7 @@
         ],
         [
           -200.0,
-          96.0,
+          60.0,
           184.0
         ]
       ],
@@ -1523,18 +1615,18 @@
     {
       "id": "mid_A5",
       "url": "districts/mid_A5.glb",
-      "sha256": "377d3605b08cf45cee985296dd6e81723f71f3f5efad216637cdf7dc1289749b",
-      "bytes": 958724,
+      "sha256": "4237950869dd1640590df244720da09a3854ceb408ab4b0a3839222a727e810e",
+      "bytes": 392120,
       "bounds": [
         [
-          -279.0,
-          0.0,
+          -288.0,
+          -3.0,
           104.0
         ],
         [
-          -201.0,
-          95.0,
-          183.0
+          -192.0,
+          59.0,
+          185.0
         ]
       ],
       "load": 250.0,
@@ -1544,10 +1636,33 @@
       ]
     },
     {
+      "id": "near_A5",
+      "url": "districts/near_A5.glb",
+      "sha256": "77e741ef486d78fa0600f728d20766cab746b93f7cb72c1060230e18f46adb6e",
+      "bytes": 4680396,
+      "bounds": [
+        [
+          -288.0,
+          -3.5,
+          96.0
+        ],
+        [
+          -192.0,
+          66.5,
+          192.0
+        ]
+      ],
+      "load": 40.0,
+      "free": 60.0,
+      "covers": [
+        "mid_A5"
+      ]
+    },
+    {
       "id": "far_B5",
       "url": "districts/far_B5.glb",
-      "sha256": "edecc0b300523818b55d7b1517803d845bddd8768388e3a462cf9aa6de9d45a1",
-      "bytes": 38648,
+      "sha256": "2e3719192a555cb64a2216e1b5920ea8a116650a84d074a30b1e61bc8aaf98a8",
+      "bytes": 45624,
       "bounds": [
         [
           -184.0,
@@ -1556,7 +1671,7 @@
         ],
         [
           -104.0,
-          96.0,
+          60.0,
           184.0
         ]
       ],
@@ -1566,17 +1681,17 @@
     {
       "id": "mid_B5",
       "url": "districts/mid_B5.glb",
-      "sha256": "69e4d3720ef2387cfaf37417ea9055a7027b6d9f0fccf94bd04e5c8727431e0c",
-      "bytes": 860904,
+      "sha256": "b5d0d80986b38c8fafff2b240b59b79cfe2c2e4af19696aba51d3fb21a860dd8",
+      "bytes": 406108,
       "bounds": [
         [
-          -183.0,
-          0.0,
+          -192.0,
+          -3.0,
           104.0
         ],
         [
-          -105.0,
-          95.0,
+          -96.0,
+          59.0,
           184.0
         ]
       ],
@@ -1587,10 +1702,33 @@
       ]
     },
     {
+      "id": "near_B5",
+      "url": "districts/near_B5.glb",
+      "sha256": "747c67db37cd1b3576dd7b620e1653a4e228cf4bec0df0028b9be0012a198353",
+      "bytes": 4672636,
+      "bounds": [
+        [
+          -192.0,
+          -3.5,
+          96.0
+        ],
+        [
+          -96.0,
+          66.5,
+          192.0
+        ]
+      ],
+      "load": 40.0,
+      "free": 60.0,
+      "covers": [
+        "mid_B5"
+      ]
+    },
+    {
       "id": "far_C5",
       "url": "districts/far_C5.glb",
-      "sha256": "39acdaf89c30c7a3f22a8f5774ff5d5342e41720603b1f95d1e764de3a5c87f4",
-      "bytes": 41224,
+      "sha256": "ff77da997fbf57a2a6fa38dc147701d3b471c5157abf3afc89fa19750d13ecd7",
+      "bytes": 50900,
       "bounds": [
         [
           -88.0,
@@ -1599,7 +1737,7 @@
         ],
         [
           -8.0,
-          96.0,
+          60.0,
           184.0
         ]
       ],
@@ -1609,18 +1747,18 @@
     {
       "id": "mid_C5",
       "url": "districts/mid_C5.glb",
-      "sha256": "c61691663b101a4359a669192fa715730459eb69031b4e1734018d8aa20925a0",
-      "bytes": 1051076,
+      "sha256": "eb6e10565179ccb8cd77ba4d96a32b4f28c79de2c222ce6cd88d949422649af2",
+      "bytes": 422624,
       "bounds": [
         [
-          -88.0,
-          0.0,
-          105.0
+          -96.0,
+          -3.0,
+          103.0
         ],
         [
-          -9.0,
-          95.0,
-          183.0
+          0.0,
+          59.0,
+          184.0
         ]
       ],
       "load": 250.0,
@@ -1630,10 +1768,33 @@
       ]
     },
     {
+      "id": "near_C5",
+      "url": "districts/near_C5.glb",
+      "sha256": "01e22888d7285b3f342fa436cd91f2d8513e6e1d2cac75b63e16b0611248dc3e",
+      "bytes": 4530952,
+      "bounds": [
+        [
+          -96.0,
+          -3.5,
+          96.0
+        ],
+        [
+          0.0,
+          66.5,
+          192.0
+        ]
+      ],
+      "load": 40.0,
+      "free": 60.0,
+      "covers": [
+        "mid_C5"
+      ]
+    },
+    {
       "id": "far_D5",
       "url": "districts/far_D5.glb",
-      "sha256": "333b4be5cd0a61aadc02388e3bd4a881a5b82910d44ba9f7f73f084f0b573b5f",
-      "bytes": 40788,
+      "sha256": "2b174f41d35a2b1712f1b4887807c4fac1ce1420a5d3d15d812c574b51cac5df",
+      "bytes": 47504,
       "bounds": [
         [
           8.0,
@@ -1642,7 +1803,7 @@
         ],
         [
           88.0,
-          96.0,
+          48.0,
           184.0
         ]
       ],
@@ -1652,18 +1813,18 @@
     {
       "id": "mid_D5",
       "url": "districts/mid_D5.glb",
-      "sha256": "adf2caee4d35dc33aa813e440dadfe781d2f5635a031c335b82de028acaec48b",
-      "bytes": 831060,
+      "sha256": "63cff9b54505bae16ad27fcd5b964d62036c0e684ce58dda39f4ba2c9a6ec885",
+      "bytes": 396688,
       "bounds": [
         [
-          9.0,
           0.0,
-          104.0
+          -3.0,
+          103.0
         ],
         [
-          88.0,
-          95.0,
-          183.0
+          96.0,
+          47.0,
+          185.0
         ]
       ],
       "load": 250.0,
@@ -1673,10 +1834,33 @@
       ]
     },
     {
+      "id": "near_D5",
+      "url": "districts/near_D5.glb",
+      "sha256": "8b31831cff3fdd9e0a891f9c349ca6d6941ab8e22029a0eab9ac1dc280970a27",
+      "bytes": 4495232,
+      "bounds": [
+        [
+          0.0,
+          -3.5,
+          96.0
+        ],
+        [
+          96.0,
+          54.5,
+          192.0
+        ]
+      ],
+      "load": 40.0,
+      "free": 60.0,
+      "covers": [
+        "mid_D5"
+      ]
+    },
+    {
       "id": "far_E5",
       "url": "districts/far_E5.glb",
-      "sha256": "5b28e22bd70429db9dab4bbee22d84800878ba7cf2d2c0377173eb92cba49e00",
-      "bytes": 42128,
+      "sha256": "fc43e4c576fc8ed1f85483af4e32cbac6e8dfcb91b0ca8706f7061b42612543e",
+      "bytes": 25276,
       "bounds": [
         [
           104.0,
@@ -1684,9 +1868,9 @@
           104.0
         ],
         [
-          184.0,
-          96.0,
-          184.0
+          180.0,
+          8.0,
+          180.0
         ]
       ],
       "load": 10000.0,
@@ -1695,18 +1879,18 @@
     {
       "id": "mid_E5",
       "url": "districts/mid_E5.glb",
-      "sha256": "689e987ac74a4b2fd695b42a24e327d164b4e05c6e4ec8f37c7ec136dc21302b",
-      "bytes": 1082612,
+      "sha256": "1714b5b02ff0d1a4ae875117008f4a75b7dbc9e5f907ee5e9a50f7855e9a4939",
+      "bytes": 286080,
       "bounds": [
         [
-          105.0,
-          0.0,
-          105.0
+          96.0,
+          -3.0,
+          103.0
         ],
         [
-          184.0,
-          95.0,
-          184.0
+          192.0,
+          31.0,
+          180.0
         ]
       ],
       "load": 250.0,
@@ -1716,10 +1900,33 @@
       ]
     },
     {
+      "id": "near_E5",
+      "url": "districts/near_E5.glb",
+      "sha256": "8f38fbb4d6b606299a7e2000c4c10b72aaabdb8fd63436c846e36f093cf76dff",
+      "bytes": 3218040,
+      "bounds": [
+        [
+          96.0,
+          -3.5,
+          96.0
+        ],
+        [
+          192.0,
+          31.5,
+          192.0
+        ]
+      ],
+      "load": 40.0,
+      "free": 60.0,
+      "covers": [
+        "mid_E5"
+      ]
+    },
+    {
       "id": "far_F5",
       "url": "districts/far_F5.glb",
-      "sha256": "5f597e0d8001ffdeb84f9d3a4021ec50e8abd6c111e91babd14b585a6a5b410c",
-      "bytes": 40168,
+      "sha256": "70b1da87311dcb568e1f5353b2a4df22848e16111779dafa5f86ae9cf1d61c16",
+      "bytes": 35388,
       "bounds": [
         [
           200.0,
@@ -1727,9 +1934,9 @@
           104.0
         ],
         [
-          280.0,
-          96.0,
-          184.0
+          276.0,
+          8.0,
+          180.0
         ]
       ],
       "load": 10000.0,
@@ -1738,18 +1945,18 @@
     {
       "id": "mid_F5",
       "url": "districts/mid_F5.glb",
-      "sha256": "7d7cf578d796d224379735bf1b5658dbdcf3d88009a8de766041db54d85da91b",
-      "bytes": 855476,
+      "sha256": "0a5588ebb5329f6e2020bdb298950e49311e1adcadf3be7699ebbc003063dad1",
+      "bytes": 363260,
       "bounds": [
         [
-          201.0,
-          0.0,
+          192.0,
+          -3.0,
           104.0
         ],
         [
-          280.0,
-          95.0,
-          183.0
+          288.0,
+          31.0,
+          180.0
         ]
       ],
       "load": 250.0,
@@ -1759,10 +1966,33 @@
       ]
     },
     {
+      "id": "near_F5",
+      "url": "districts/near_F5.glb",
+      "sha256": "25f48db3808a38ff1bf495796c25b07e22568fddfb7c8c2945da12e6e4b318f7",
+      "bytes": 2733204,
+      "bounds": [
+        [
+          192.0,
+          -3.5,
+          96.0
+        ],
+        [
+          288.0,
+          31.5,
+          192.0
+        ]
+      ],
+      "load": 40.0,
+      "free": 60.0,
+      "covers": [
+        "mid_F5"
+      ]
+    },
+    {
       "id": "far_A6",
       "url": "districts/far_A6.glb",
-      "sha256": "783369796083c029d12c643ea77053d172da6e92ac73d1ea97d9d5f1b7f0462b",
-      "bytes": 41232,
+      "sha256": "f04cb8b45e18ef5ac15fec58b60a7e4c74e7c1cb9f2b2139e4a9aad913f030c7",
+      "bytes": 50736,
       "bounds": [
         [
           -280.0,
@@ -1771,7 +2001,7 @@
         ],
         [
           -200.0,
-          96.0,
+          60.0,
           280.0
         ]
       ],
@@ -1781,18 +2011,18 @@
     {
       "id": "mid_A6",
       "url": "districts/mid_A6.glb",
-      "sha256": "e3facf7fb2ba3408ee3d41ad0475d8ec83893f3e52e964c74fdb7aed6e9af79d",
-      "bytes": 838360,
+      "sha256": "ab3aa5280541dea0a16bf590ea05ebad0abeb67a021e057dfd86f71d9f7ac172",
+      "bytes": 394648,
       "bounds": [
         [
-          -279.0,
-          0.0,
-          201.0
+          -288.0,
+          -3.0,
+          199.0
         ],
         [
-          -201.0,
-          95.0,
-          280.0
+          -192.0,
+          59.0,
+          281.0
         ]
       ],
       "load": 250.0,
@@ -1802,10 +2032,33 @@
       ]
     },
     {
+      "id": "near_A6",
+      "url": "districts/near_A6.glb",
+      "sha256": "81bbc4d41e12f362ae3c0c3a9266fcc5b31ea4e96480017408246919fd8426ca",
+      "bytes": 4582804,
+      "bounds": [
+        [
+          -288.0,
+          -3.5,
+          192.0
+        ],
+        [
+          -192.0,
+          66.5,
+          288.0
+        ]
+      ],
+      "load": 40.0,
+      "free": 60.0,
+      "covers": [
+        "mid_A6"
+      ]
+    },
+    {
       "id": "far_B6",
       "url": "districts/far_B6.glb",
-      "sha256": "e821cbcb73f0845195a5cd6bb884448674ea697992c887986cc142022679d173",
-      "bytes": 39376,
+      "sha256": "bfcc1b88482ef699cc87662fc6ea86e1deecb70a7b74d3453b419cd82877296b",
+      "bytes": 49552,
       "bounds": [
         [
           -184.0,
@@ -1814,7 +2067,7 @@
         ],
         [
           -104.0,
-          96.0,
+          48.0,
           280.0
         ]
       ],
@@ -1824,18 +2077,18 @@
     {
       "id": "mid_B6",
       "url": "districts/mid_B6.glb",
-      "sha256": "4ed0ddfe3630e58a9b76f0ce240bc9ed5a4a4fa435f899a39d4ddaea6c71d34b",
-      "bytes": 863468,
+      "sha256": "d85b7a115c52fdff42c02609cd2d87a4afa7e4016fb1daa1fadae978caccc10b",
+      "bytes": 368856,
       "bounds": [
         [
-          -183.0,
-          0.0,
-          201.0
+          -192.0,
+          -3.0,
+          200.0
         ],
         [
-          -105.0,
-          95.0,
-          279.0
+          -96.0,
+          47.0,
+          281.0
         ]
       ],
       "load": 250.0,
@@ -1845,10 +2098,33 @@
       ]
     },
     {
+      "id": "near_B6",
+      "url": "districts/near_B6.glb",
+      "sha256": "1a3579c0b1195a9ab77b4c1cdfeb86aa8ee2e5cac4b86d889097bed864c0be22",
+      "bytes": 4567184,
+      "bounds": [
+        [
+          -192.0,
+          -3.5,
+          192.0
+        ],
+        [
+          -96.0,
+          54.5,
+          288.0
+        ]
+      ],
+      "load": 40.0,
+      "free": 60.0,
+      "covers": [
+        "mid_B6"
+      ]
+    },
+    {
       "id": "far_C6",
       "url": "districts/far_C6.glb",
-      "sha256": "4f9676a8d36c9006b152dfebc77db13377f62d3248ff5669784dd0f98a64599f",
-      "bytes": 39252,
+      "sha256": "4b5d9a91a4115f47bd1b58dbf376300cf95257d61da0aae0018ab2bb74d3ee75",
+      "bytes": 32920,
       "bounds": [
         [
           -88.0,
@@ -1857,7 +2133,7 @@
         ],
         [
           -8.0,
-          96.0,
+          48.0,
           280.0
         ]
       ],
@@ -1867,18 +2143,18 @@
     {
       "id": "mid_C6",
       "url": "districts/mid_C6.glb",
-      "sha256": "e6dc9f22151b51c777415d88297ce9cf20248f0aa750d2f70fd4658ef6f824ed",
-      "bytes": 711344,
+      "sha256": "072235e20f7f92146f5dcb6300312cccd5dfa008c13c3e834f2dabcb5bae5612",
+      "bytes": 299496,
       "bounds": [
         [
-          -87.0,
-          0.0,
-          201.0
+          -96.0,
+          -3.0,
+          200.0
         ],
         [
-          -9.0,
-          95.0,
-          279.0
+          0.0,
+          47.0,
+          280.0
         ]
       ],
       "load": 250.0,
@@ -1888,10 +2164,33 @@
       ]
     },
     {
+      "id": "near_C6",
+      "url": "districts/near_C6.glb",
+      "sha256": "aebe58ef9efbb5b836f63b407839b608e7acf2b9c05b8ec49db545a5f545b3ce",
+      "bytes": 4269416,
+      "bounds": [
+        [
+          -96.0,
+          -3.5,
+          192.0
+        ],
+        [
+          0.0,
+          54.5,
+          288.0
+        ]
+      ],
+      "load": 40.0,
+      "free": 60.0,
+      "covers": [
+        "mid_C6"
+      ]
+    },
+    {
       "id": "far_D6",
       "url": "districts/far_D6.glb",
-      "sha256": "d282ffd0b24fbceaa44583c797078c2e0233f277342db8235f3395909ce2bb00",
-      "bytes": 42236,
+      "sha256": "eab360033e07fb77129300f8e4525046ebf5d87601cfb548309f14ed6daa57a5",
+      "bytes": 46704,
       "bounds": [
         [
           8.0,
@@ -1900,7 +2199,7 @@
         ],
         [
           88.0,
-          96.0,
+          48.0,
           280.0
         ]
       ],
@@ -1910,18 +2209,18 @@
     {
       "id": "mid_D6",
       "url": "districts/mid_D6.glb",
-      "sha256": "20fef2985bd2ea79ac27ab15cf7502758006e9172dbfc6d6a9c0df88a07aae3c",
-      "bytes": 832052,
+      "sha256": "7aa5c800c867a0a70edc191590b86c8c018982baed9cb3a73a2a4f847792639e",
+      "bytes": 367956,
       "bounds": [
         [
-          9.0,
           0.0,
-          200.0
+          -3.0,
+          199.0
         ],
         [
-          87.0,
-          95.0,
-          279.0
+          96.0,
+          47.0,
+          281.0
         ]
       ],
       "load": 250.0,
@@ -1931,10 +2230,33 @@
       ]
     },
     {
+      "id": "near_D6",
+      "url": "districts/near_D6.glb",
+      "sha256": "54991260fe758bf2464f645189cf018a65c80e0a1873806262dfc0d34cfc1812",
+      "bytes": 4604520,
+      "bounds": [
+        [
+          0.0,
+          -3.5,
+          192.0
+        ],
+        [
+          96.0,
+          54.5,
+          288.0
+        ]
+      ],
+      "load": 40.0,
+      "free": 60.0,
+      "covers": [
+        "mid_D6"
+      ]
+    },
+    {
       "id": "far_E6",
       "url": "districts/far_E6.glb",
-      "sha256": "105d3727f11dd6583e12a8100fe4ddba473b00eabdb3103d50b66fef2b387887",
-      "bytes": 38236,
+      "sha256": "f9ba3001200bbe9a8146bf2a71e000336047345407eb5c84204d4ebd4ab85c7d",
+      "bytes": 33584,
       "bounds": [
         [
           104.0,
@@ -1942,9 +2264,9 @@
           200.0
         ],
         [
-          184.0,
-          96.0,
-          280.0
+          180.0,
+          8.0,
+          276.0
         ]
       ],
       "load": 10000.0,
@@ -1953,18 +2275,18 @@
     {
       "id": "mid_E6",
       "url": "districts/mid_E6.glb",
-      "sha256": "7791453996e4e1ccacf265b037218ff5c0250dad0c5754edbfc217407d2b908e",
-      "bytes": 788388,
+      "sha256": "efbd370e584376cc89f777c8f5cc68851ec68d08abf1f9110644f18845c7c7c3",
+      "bytes": 368604,
       "bounds": [
         [
-          104.0,
-          0.0,
+          96.0,
+          -3.0,
           200.0
         ],
         [
-          184.0,
-          95.0,
-          279.0
+          192.0,
+          31.0,
+          276.0
         ]
       ],
       "load": 250.0,
@@ -1974,10 +2296,33 @@
       ]
     },
     {
+      "id": "near_E6",
+      "url": "districts/near_E6.glb",
+      "sha256": "479351f2dc8f01b7d22fa7529c018bc9e0ef2450ca680e5965bef8f8af5866e7",
+      "bytes": 2792952,
+      "bounds": [
+        [
+          96.0,
+          -3.5,
+          192.0
+        ],
+        [
+          192.0,
+          31.5,
+          288.0
+        ]
+      ],
+      "load": 40.0,
+      "free": 60.0,
+      "covers": [
+        "mid_E6"
+      ]
+    },
+    {
       "id": "far_F6",
       "url": "districts/far_F6.glb",
-      "sha256": "373b720a4bc03b3e5702e0a1c1291d2c126de9bd7911fc81a69a471d9935314c",
-      "bytes": 38120,
+      "sha256": "9d06d42d0c662052cc3025c1c3d9fa06eb9d18bae454eeb8998bb24a6c271f34",
+      "bytes": 38316,
       "bounds": [
         [
           200.0,
@@ -1986,8 +2331,8 @@
         ],
         [
           280.0,
-          96.0,
-          280.0
+          8.0,
+          276.0
         ]
       ],
       "load": 10000.0,
@@ -1996,24 +2341,47 @@
     {
       "id": "mid_F6",
       "url": "districts/mid_F6.glb",
-      "sha256": "4f39796256fe1a5dd4b1e138abbf5c219b2b1a5a87e4d05621fae652fab3e03a",
-      "bytes": 826888,
+      "sha256": "a2cc0749faa3223e3d81800cc7545c3785f38335608bfd32f07cc2111c878989",
+      "bytes": 321164,
       "bounds": [
         [
-          200.0,
-          0.0,
-          201.0
+          192.0,
+          -3.0,
+          200.0
         ],
         [
-          279.0,
-          95.0,
-          280.0
+          288.0,
+          31.0,
+          278.0
         ]
       ],
       "load": 250.0,
       "free": 300.0,
       "covers": [
         "far_F6"
+      ]
+    },
+    {
+      "id": "near_F6",
+      "url": "districts/near_F6.glb",
+      "sha256": "73b4a1e5747f8ac934797ff4decce48b88e8134b2b4497237fd123b4c215215a",
+      "bytes": 2917100,
+      "bounds": [
+        [
+          192.0,
+          -3.5,
+          192.0
+        ],
+        [
+          288.0,
+          31.5,
+          288.0
+        ]
+      ],
+      "load": 40.0,
+      "free": 60.0,
+      "covers": [
+        "mid_F6"
       ]
     }
   ],

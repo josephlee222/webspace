@@ -24,6 +24,9 @@ const MAX_SHEET_FRACTION := 0.85
 const SHEET_MAX_WIDTH := 640.0
 ## Gap between a popover and its anchor, and the screen edge, in dp.
 const POPOVER_GAP := 6.0
+## The right-edge form grows past side_width for wider contents, up to
+## this share of the screen.
+const SIDE_MAX_FRACTION := 0.75
 ## However short the room, fit_scroll shows at least this much, in dp.
 const MIN_SCROLL_DP := 48.0
 
@@ -237,7 +240,7 @@ func _place() -> void:
 		panel.size = Vector2(width, _fit_height(free.y - 2.0 * Ui.dp(POPOVER_GAP)))
 		panel.position = ((free - panel.size) * 0.5).round()
 		return
-	panel.size = Vector2(width, min_size.y)
+	panel.size = Vector2(width, _fit_height(area.y - 2.0 * Ui.dp(POPOVER_GAP)))
 	# Popover: below the anchor, right edges aligned when it would overflow;
 	# above when there is no room below.
 	var a := Rect2(get_global_transform().affine_inverse() * anchor_rect.position, anchor_rect.size)
@@ -266,6 +269,12 @@ func _fit_height(room: float) -> float:
 	return rest + show
 
 
+## The widest the right-edge form gets inside the safe area, in pixels.
+func side_max_width() -> float:
+	var area := size if size.x > 0.0 else get_viewport_rect().size
+	return area.x * SIDE_MAX_FRACTION
+
+
 ## The right-edge form: full height, reaching under the status bar, the
 ## gesture bar and the cutout on that side (contents stay inside).
 func _place_side(area: Vector2) -> void:
@@ -273,7 +282,10 @@ func _place_side(area: Vector2) -> void:
 	if edge_inset.edges != edges:
 		edge_inset.edges = edges
 	var out := edge_inset.insets
-	var w := minf(Ui.dp(side_width), area.x * 0.6) + out.z
+	if fit_scroll:
+		fit_scroll.custom_minimum_size.y = 0.0  # the full height: it fills what is there
+	var w := clampf(panel.get_combined_minimum_size().x, minf(Ui.dp(side_width), area.x * 0.6) + out.z,
+		side_max_width() + out.z)
 	panel.size = Vector2(w, area.y + out.y + out.w)
 	panel.position = Vector2(area.x + out.z - w, -out.y)
 

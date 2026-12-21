@@ -5,7 +5,9 @@ extends Overlay
 ## bottom on phones. Replaces Godot's PopupMenu, which is small on phones
 ## and ignores the kit theme. On a phone held sideways the action sheet
 ## runs down the right edge instead, its items in two columns and the last
-## group (such as Leave) along the bottom (v0.3.1 X6).
+## group (such as Leave) along the bottom (v0.3.1 X6), or one column when
+## the labels are too long for two side by side. The items scroll when
+## they don't fit the screen's height; the bottom group stays.
 ##
 ##     var m := Menu.make([
 ##         {id = &"open", text = "Open", icon = &"external-link"},
@@ -84,7 +86,8 @@ func _init() -> void:
 	list = _new_list()
 	list_right = _new_list()
 	_columns = B.named(B.hbox(&"", [B.expand(list), B.expand(list_right)]), "Columns")
-	_column.add_child(_columns)
+	fit_scroll = B.named(B.scroll(_columns), "Items") as ScrollContainer
+	_column.add_child(fit_scroll)
 	_footer_rule = HSeparator.new()
 	_footer_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_column.add_child(_footer_rule)
@@ -181,6 +184,8 @@ func _prepare() -> void:
 	var columns := side and _item_count() >= TWO_COLUMNS_FROM
 	if columns != _two_columns:
 		_arrange(columns)
+	if columns and _columns.get_combined_minimum_size().x > side_max_width() - Ui.dp(UiTokens.SPACE_LG) * 2.0:
+		_arrange(false)  # labels too long to sit side by side: one column, which scrolls
 	# The side form always has a header: it carries the close button, and
 	# the plain title moves into it.
 	header_close.visible = side

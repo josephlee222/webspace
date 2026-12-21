@@ -915,7 +915,7 @@ msgstr ""
 msgid "Client engine"
 msgstr ""
 
-#: screens/address/address_screen.gd:62 ui/kit/menu.gd:79 ui/kit/sheet_header.gd:46
+#: screens/address/address_screen.gd:62 ui/kit/menu.gd:81 ui/kit/sheet_header.gd:46
 msgid "Close"
 msgstr ""
 

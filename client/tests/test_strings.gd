@@ -100,10 +100,7 @@ func test_every_screen_state_is_translatable() -> void:
 			shown.append(UiStack.host(layer))
 		for p in untranslated(shown):
 			problems.append("%s: %s" % [state, p])
-		main.queue_free()
-		for layer: int in UiStack.Layer.values():
-			for c in UiStack.host(layer).get_children():
-				c.queue_free()
+		ScreenFixtures.clear(main)
 		await wait_process_frames(2)
 		for p in [settings, places]:
 			DirAccess.remove_absolute(p)

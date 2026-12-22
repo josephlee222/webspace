@@ -297,6 +297,21 @@ func build(state: String) -> Node:
 	return main
 
 
+## Puts everything a state changed outside its app back, so nothing of it
+## reaches the next state or test. `main` is what build() returned.
+static func clear(main: Node) -> void:
+	if main:
+		main.queue_free()
+	# Kit overlays (dialogs, menus, snackbars) live in UiStack's layers.
+	for layer: int in UiStack.Layer.values():
+		for c in UiStack.host(layer).get_children():
+			c.queue_free()
+	(Engine.get_main_loop() as SceneTree).root.disable_3d = false
+	Ui.set_space_accent(Color(0, 0, 0, 0))
+	CreatorFixtures.reset()
+	VisitFixtures.reset()
+
+
 func _seed(with_bookmarks := true) -> void:
 	for e: Array in SEED:
 		Places.record_visit(e[0], e[1])

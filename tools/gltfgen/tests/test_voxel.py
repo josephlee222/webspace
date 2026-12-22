@@ -54,6 +54,29 @@ class BrushTest(unittest.TestCase):
         self.assertEqual(g.count("stone"), 8)
         self.assertEqual(g.box((3.5, 3.5, 3.5), (9, 9, 9), "dark"), 8, "clipped to the grid")
 
+    def test_a_box_is_as_wide_wherever_it_stands(self):
+        for at in np.arange(0.0, 2.0, 0.0625):
+            g = grid()
+            g.box((at, 0, 0), (at + 0.25, 1, 0.25), "stone")
+            self.assertEqual(g.count("stone"), 4, f"a post one cube wide at {at}")
+
+    def test_a_box_too_thin_to_draw_is_refused(self):
+        g = grid()
+        with self.assertRaisesRegex(ValueError, "0.01 m along y at 0 holds no 0.25 m cube"):
+            g.box((0, 0, 0), (1, 0.01, 1), "stone")
+        with self.assertRaisesRegex(ValueError, "along x"):
+            g.slope((1, 0, 0), (1.1, 1, 1), "stone")
+        self.assertEqual(g.box((0, 0, 0), (1, 0, 1), "stone"), 0, "no height asked for, none drawn")
+
+    def test_a_mark_recolours_the_surface(self):
+        g = grid()
+        g.box((0, 0, 0), (2, 1, 2), "stone")
+        self.assertEqual(g.mark((1, 1), (3, 1.5), 1.0, "dark"), 4 * 2, "only where there is floor")
+        self.assertEqual(g.count(), 8 * 4 * 8, "the floor is no higher")
+        i, j, k = g.index((1, 0.75, 1))
+        self.assertEqual(g.v[i, j, k], g.palette["dark"])
+        self.assertEqual(g.v[i, j - 1, k], g.palette["stone"])
+
     def test_cylinder_matches_integer_reference(self):
         g = grid()
         n = g.cylinder((2, 0, 2), radius=1.0, height=0.5, fill="stone")

@@ -75,6 +75,9 @@ FAR_TRI_MAX = 6_000
 # same windows: some go dark as a copy swaps in, none light up).
 FAR_LIT = 0.55
 MID_FILL = 0.55  # share of a 1 m cube's small cubes that must be filled
+# Near districts mesh in ninths: a third fewer draw calls a view than the
+# usual 16 m chunks, for 4% more triangles (docs/performance.md).
+NEAR_CHUNK = CELL / 3
 # Mid tiles mesh in quarters, so the camera culls the parts behind it.
 MID_CHUNK = CELL / 2
 # The 1 m copy starts below the streets, so the canals' water shows in it.
@@ -260,7 +263,7 @@ def _market_square(b: ck.Block, lot) -> None:
     ARCADE sign, a noodle cart, benches and lanterns overhead."""
     x0, z0, x1, z1 = lot
     cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
-    b.box((x0, ck.PAVEMENT, z0), (x1, ck.PAVEMENT + 0.01, z1), "tile")
+    b.mark((x0, z0), (x1, z1), ck.PAVEMENT, "tile")
     # Cabinets in a row along the square's north side, facing south.
     for i in range(6):
         place(b, "arcade_cabinet", x0 + 2 + i * 1.5, z0 + 1.5, turns=2)
@@ -457,11 +460,8 @@ def draw_corporate(b: ck.Block) -> None:
         facing = ("e", "w", "e", "w")[i] if i % 3 == 0 else ("s", "s", "n", "n")[i]
         ck.holo_ad(b, b.x0 + lx, b.z0 + lz, facing, colour=("holo_cyan", "holo_pink")[i % 2],
                    stripe=("holo_pink", "holo_cyan")[i % 2])
-    m = sum(CORP_AVENUE) / 2
     if _cell_of(b) == NEWS_CELL:
         _news_gantry(b, b.x0 + a + 0.5, b.x0 + c - 0.5, b.z0 + NEWS_Z)
-    ck.crossing(b, b.x0 + m, b.z0 + a - 3.0, "z", c - a)
-    ck.crossing(b, b.x0 + a - 3.0, b.z0 + m, "x", c - a)
     _avenue_lamps(b, [(b.x0, b.x0 + 6), (b.x0 + a, b.x0 + c), (b.x0 + 90, b.x0 + 96)])
     ck.puddles(b, (b.x0, b.z0, b.x0 + CELL, b.z0 + CELL), 30, rng)
 
@@ -581,7 +581,8 @@ def _canal(b: ck.Block) -> None:
 def draw_canal(b: ck.Block) -> None:
     rng = b.rng
     cell = _cell_of(b)
-    lots = ck.streets(b, x_bands(cell), _border(0.0) + [CANAL_BAND], pavement=2.0)
+    lots = ck.streets(b, x_bands(cell), _border(0.0) + [CANAL_BAND], pavement=2.0,
+                      unmarked=[CANAL_BAND])
     ck.puddles(b, (b.x0, b.z0, b.x0 + CELL, b.z0 + CELL), 24, rng)
     _canal(b)
     stage = cell == "C6"
@@ -610,13 +611,13 @@ def _club(b: ck.Block, lot) -> None:
     and a holo beam rising from the stage."""
     x0, z0, x1, z1 = lot
     cx = (x0 + x1) / 2
-    b.box((x0, ck.PAVEMENT, z0), (x1, ck.PAVEMENT + 0.01, z1), "tile")
+    b.mark((x0, z0), (x1, z1), ck.PAVEMENT, "tile")
     for i in range(6):  # the dance floor: squares of neon set in the tiles
         for j in range(4):
             if (i + j) % 2 == 0:
                 fx, fz = cx - 9 + i * 3, z0 + 3 + j * 3
-                b.box((fx, ck.PAVEMENT, fz), (fx + 3, ck.PAVEMENT + 0.01, fz + 3),
-                      ck.neon(("pink", "purple", "cyan")[(i + j) % 3], "pulse"))
+                b.mark((fx, fz), (fx + 3, fz + 3), ck.PAVEMENT,
+                       ck.neon(("pink", "purple", "cyan")[(i + j) % 3], "pulse"))
     place(b, "club_stage", cx, z1 - 4.0, turns=0, y=ck.PAVEMENT)
     b.box((cx - 0.5, 1.25, z1 - 4.5), (cx + 0.5, 30.0, z1 - 3.5), "holo_pink")  # the beam
     for gx in (x0 + 1, x1 - 1.5):  # a gantry over the entrance with the sign
@@ -651,7 +652,8 @@ SUBSTATION = (30.0, 64.0, 66.0, 86.0)
 def draw_docks(b: ck.Block) -> None:
     rng = b.rng
     cell = _cell_of(b)
-    lots = ck.streets(b, x_bands(cell), _border(0.0) + [CANAL_BAND], pavement=1.0)
+    lots = ck.streets(b, x_bands(cell), _border(0.0) + [CANAL_BAND], pavement=1.0,
+                      unmarked=[CANAL_BAND])
     ck.puddles(b, (b.x0, b.z0, b.x0 + CELL, b.z0 + CELL), 24, rng)
     _canal(b)
     for x0, z0, x1, z1 in lots:
@@ -774,8 +776,8 @@ class CellScene(SpaceScene):
         b = draw(self.cell, 1.0 if self.tier == "near" else FAR_LIT)
         x0, z0 = origin(self.cell)
         if self.tier == "near":
-            self.add_voxels("street", b.street)
-            self.add_voxels("towers", b.towers)
+            self.add_voxels("street", b.street, chunk=NEAR_CHUNK)
+            self.add_voxels("towers", b.towers, chunk=NEAR_CHUNK)
             for name, c, s in b.colliders:
                 self.col_box(name, c, s)
             for name, c, pts in b.hulls:

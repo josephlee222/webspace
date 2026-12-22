@@ -222,7 +222,7 @@ func TestWriteRefuses(t *testing.T) {
 		{"a spawn named like a layer", "the name 'world' is used 2 times", func(doc *pyjson.Object) {
 			doc.Set("spawns", []any{pyjson.NewObject("name", "world", "position", floats(12, 1, 22))})
 		}},
-		{"triangles", "open: 92 triangles, outside the 1-50 budget", func(doc *pyjson.Object) {
+		{"triangles", "open: 84 triangles, outside the 1-50 budget", func(doc *pyjson.Object) {
 			doc.Set("budget", pyjson.NewObject("triangles", pyjson.Float(50.9)))
 		}},
 		{"lights on a mesh", "is reached by 9 spot lights (at most 8", func(doc *pyjson.Object) {

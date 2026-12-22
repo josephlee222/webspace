@@ -111,7 +111,7 @@ func TestDistrictRefusals(t *testing.T) {
 				doc.Set("spawns", []any{pyjson.NewObject("name", "s", "position", floats(0, 0, 0))})
 			})},
 		{"bad field", "district east: budget must be an object", east(func(doc *pyjson.Object) { doc.Set("budget", "big") })},
-		{"over budget", "districts: district east: 112 triangles, outside the 1-5 budget",
+		{"over budget", "districts: district east: 104 triangles, outside the 1-5 budget",
 			east(func(doc *pyjson.Object) { doc.Set("budget", pyjson.NewObject("triangles", pyjson.Int(5))) })},
 		{"missing layer", "district east: layer tile: voxels/tile.vox not found", func(t *testing.T, dir string) {
 			if err := os.Remove(filepath.Join(dir, "districts", "east", "voxels", "tile.vox")); err != nil {

@@ -4,8 +4,8 @@
   "description": "A park made in the space editor: picnic tables, a pond, a lemonade kiosk, a running loop, an acorn hunt and a quiz",
   "scene": {
     "url": "scene.glb",
-    "sha256": "7195871b662ab0b6d1046cacfe672a64402bb6cb4b962d42b05a06a76fb2941a",
-    "bytes": 3500888
+    "sha256": "fdf89142e1ef5c4ddc115200f3ad1e9f7e68f375aba839ccea98570d8bae18fe",
+    "bytes": 3303724
   },
   "thumbnail": "thumbnail.png",
   "logic": "logic.json",

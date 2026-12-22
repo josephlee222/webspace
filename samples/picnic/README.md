@@ -23,7 +23,7 @@ cd server && go run ./cmd/wsd validate ../samples/picnic
 | North corners | The vegetable patch (plant carrots, let them grow, harvest them for coins) and the sandbox build bench |
 | North | The PICNIC letters behind the pond, the pond spawn |
 
-Built, it is about 42k triangles (ground 0.25 m cubes, details 0.125 m, trees 0.5 m) and 63 draw calls, and needs a 0.4.0 app because of the pieces it uses; `wsd build` works that out from the pieces.
+Built, it is about 41k triangles (ground 0.25 m cubes, details 0.125 m, trees 0.5 m) and 63 draw calls, and needs a 0.4.0 app because of the pieces it uses; `wsd build` works that out from the pieces.
 
 ## Files
 

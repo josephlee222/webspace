@@ -2,7 +2,7 @@
 
 The Build Yard, through the plaza's west arch: claim a workbench and copy Rivet's blueprints with coloured blocks for stars, keep a free build of your own, build live against other visitors in a build-off that everyone in the arena votes on, or enter the theme of the day. The winners' builds stand in the Hall. It is the example of the 0.4.0 building kit: build canvases, blueprints with their pictures, saved builds, `player.role` for moderators and the HUD's `if` and timer chips.
 
-`generate.py` is the source of truth. It builds the yard with the voxel kit in `tools/gltfgen` (0.25 m cubes, about 39k triangles), draws the twelve blueprints (`blueprints.py`) and Rivet (`rivet.py`), and writes the game's files. Like the farm, the rules, panes and `logic.json` are committed so they can be read as an example (`--check` fails when they differ from what the script writes); the models, blueprints, sounds and nav graph are not.
+`generate.py` is the source of truth. It builds the yard with the voxel kit in `tools/gltfgen` (0.25 m cubes, about 31k triangles), draws the twelve blueprints (`blueprints.py`) and Rivet (`rivet.py`), and writes the game's files. Like the farm, the rules, panes and `logic.json` are committed so they can be read as an example (`--check` fails when they differ from what the script writes); the models, blueprints, sounds and nav graph are not.
 
 ```
 python3 samples/yard/generate.py            # write the space, its models, blueprints and logic

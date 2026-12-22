@@ -39,6 +39,10 @@ TOWER_VOXEL = 0.5
 STREET_TOP = 12.0  # street grid below, tower grid above
 FLOOR = 3.5  # storey height of window grids
 PAVEMENT = 0.25  # kerb height
+ROAD_MIN = 6.0  # streets this wide have lines and crossings (half an avenue counts)
+DASH = 3.0  # the middle line's dashes, and the gaps between them
+CROSSING = 2.5  # a zebra crossing's depth
+CROSSING_GAP = 0.5  # between a crossing and the junction
 
 NEON = {"pink": "#ff2bd6", "cyan": "#19f0ff", "purple": "#a24bff", "amber": "#ffb020",
         "green": "#3cff8a", "red": "#ff3048", "blue": "#3a7bff"}
@@ -67,8 +71,7 @@ SOLID = (
 )
 # Lit things that are not signs, each glowing in its own colour (plain glow
 # cubes all glow one warm tint) and lighting nothing round them.
-GLOW = (("shop", "#8f6c46", 0.9), ("lamp", "#bfe6ff", 2.0), ("head", "#fff6dd", 1.5), ("tail", "#ff2030", 1.5),
-        ("paint", "#1fb8c8", 1.0))
+GLOW = (("shop", "#8f6c46", 0.9), ("lamp", "#bfe6ff", 2.0), ("head", "#fff6dd", 1.5), ("tail", "#ff2030", 1.5))
 WATER = (("puddle", "#151a2a"), ("pool", "#123048"))
 HOLO = {"holo_cyan": "#19f0ff", "holo_pink": "#ff2bd6"}
 # Added for Corporate Row, the Canal Quarter and the Docks, at the end of the
@@ -169,11 +172,16 @@ class Block:
 
     def box(self, p0, p1, fill, mode: str = "set") -> int:
         """Paints both grids (each keeps the part inside it)."""
-        return sum(g.box(p0, p1, fill, mode) for g in self.grids if _overlaps(g, p0, p1))
+        return self.paint(p0, p1, lambda g: fill, mode)
 
     def paint(self, p0, p1, pattern_for, mode: str = "set") -> int:
         """Like box, with a pattern made for each grid: pattern_for(grid)."""
-        return sum(g.box(p0, p1, pattern_for(g), mode) for g in self.grids if _overlaps(g, p0, p1))
+        return sum(g.box(*_thicken(g, p0, p1), pattern_for(g), mode) for g in self.grids if _overlaps(g, p0, p1))
+
+    def mark(self, p0, p1, y: float, fill) -> int:
+        """Paint on a floor whose top is at height y (corners in x, z)."""
+        g = self.street if y <= STREET_TOP else self.towers
+        return g.mark(p0, p1, y, fill)
 
     def extrude(self, rows, key, at, plane: str = "xy", depth: float | None = None) -> int:
         g = self.street if at[1] < STREET_TOP else self.towers
@@ -208,6 +216,21 @@ class Block:
         self.lights.append({"position": tuple(position), "color": colour, "energy": energy, "range": range_m, **extra})
 
 
+def _thicken(g: VoxelGrid, p0, p1) -> tuple[list[float], list[float]]:
+    """The box as drawn in grid g. Rails, cables and neon strips are a street
+    cube thick, which is less than a cube of the tower grid: up there they
+    are the one cube their middle lies in, instead of vanishing. Thinner
+    than a street cube stays as it is, for the grid to refuse."""
+    lo = [float(min(a, b)) for a, b in zip(p0, p1)]
+    hi = [float(max(a, b)) for a, b in zip(p0, p1)]
+    for k in range(3):
+        if STREET_VOXEL <= hi[k] - lo[k] < g.voxel:
+            cube = math.floor(((lo[k] + hi[k]) / 2 - g.lo[k]) / g.voxel)
+            lo[k] = g.lo[k] + cube * g.voxel
+            hi[k] = lo[k] + g.voxel
+    return lo, hi
+
+
 def _overlaps(g: VoxelGrid, p0, p1) -> bool:
     lo = [min(a, b) for a, b in zip(p0, p1)]
     hi = [max(a, b) for a, b in zip(p0, p1)]
@@ -238,12 +261,13 @@ def lots(b: Block, x_bands, z_bands) -> list[tuple[float, float, float, float]]:
             for xa, xb in _bands_free(x_bands, b.size) for za, zb in _bands_free(z_bands, b.size)]
 
 
-def streets(b: Block, x_bands, z_bands, pavement: float = 3.0, skip=()) -> list[tuple]:
+def streets(b: Block, x_bands, z_bands, pavement: float = 3.0, skip=(), unmarked=()) -> list[tuple]:
     """Asphalt over the whole cell, raised pavements with kerbs round every
-    lot, road paint down each street. x_bands / z_bands: streets running
-    along Z / along X, as (from, to) in local metres. `skip` lists world
-    rectangles left empty (a plaza drawn elsewhere). Returns the lots, inset
-    by the pavement, for buildings."""
+    lot, lines and zebra crossings on the roads. x_bands / z_bands: streets
+    running along Z / along X, as (from, to) in local metres. `skip` lists
+    world rectangles left empty (a plaza drawn elsewhere), `unmarked` the
+    bands that are no road (a canal). Returns the lots, inset by the
+    pavement, for buildings."""
     x0, z0, s = b.x0, b.z0, b.size
     # Patches of 2 m: finer noise would cost a quad for every few cubes.
     asphalt = noise([b.palette["asphalt"], b.palette["asphalt2"], b.palette["asphalt3"]], [5, 3, 2], seed=3, cell=8)
@@ -257,29 +281,47 @@ def streets(b: Block, x_bands, z_bands, pavement: float = 3.0, skip=()) -> list[
         b.street.box((lx0, 0, lz0), (lx0 + 0.25, PAVEMENT, lz1), "curb")
         b.street.box((lx1 - 0.25, 0, lz0), (lx1, PAVEMENT, lz1), "curb")
         built.append((lx0 + pavement, lz0 + pavement, lx1 - pavement, lz1 - pavement))
-    for xa, xb in x_bands:  # streets along Z: a glowing dashed centre line
-        cx = x0 + (xa + xb) / 2
-        if xb - xa >= 6:
-            for t in range(0, int(s), 6):
-                b.street.box((cx - 0.125, 0, z0 + t), (cx + 0.125, 0.01, z0 + t + 3), "paint")
-    for za, zb in z_bands:
-        cz = z0 + (za + zb) / 2
-        if zb - za >= 6:
-            for t in range(0, int(s), 6):
-                b.street.box((x0 + t, 0, cz - 0.125), (x0 + t + 3, 0.01, cz + 0.125), "paint")
+    roads_x = [band for band in x_bands if band not in unmarked]
+    roads_z = [band for band in z_bands if band not in unmarked]
+    _road_marks(b, "z", roads_x, roads_z)
+    _road_marks(b, "x", roads_z, roads_x)
     for rx0, rz0, rx1, rz1 in skip:
         b.street.box((rx0, GROUND, rz0), (rx1, STREET_TOP, rz1), AIR)
     return built
 
 
-def crossing(b: Block, x: float, z: float, along: str, width: float, length: float = 3.0) -> None:
-    """Zebra stripes across a street at (x, z): `along` is the street's
-    direction ("x" or "z"), `width` its width."""
-    for k in np.arange(-width / 2 + 0.5, width / 2 - 0.5, 1.0):
-        if along == "z":
-            b.street.box((x + k, 0, z), (x + k + 0.5, 0.01, z + length), "white")
-        else:
-            b.street.box((x, 0, z + k), (x + length, 0.01, z + k + 0.5), "white")
+def _road_marks(b: Block, along: str, roads, cross) -> None:
+    """White lines on the roads running along `along` ("x" or "z"): a dashed
+    middle line and a zebra crossing on each side of every road in `cross`.
+    A road at the cell's edge is half an avenue whose other half is the next
+    cell's, so its middle is the edge. Alleys get no paint."""
+    size = b.size
+
+    def mark(at0: float, at1: float, side0: float, side1: float) -> None:
+        side0, side1 = max(side0, 0.0), min(side1, size)
+        lo, hi = ((side0, at0), (side1, at1)) if along == "z" else ((at0, side0), (at1, side1))
+        b.street.mark((b.x0 + lo[0], b.z0 + lo[1]), (b.x0 + hi[0], b.z0 + hi[1]), 0.0, "white")
+
+    # Where people cross: in front of each junction, if there is room for it.
+    junctions = [(a, c) for a, c in cross if c - a >= ROAD_MIN]
+    zebras = [a - CROSSING_GAP - CROSSING for a, _ in junctions if a > CROSSING + CROSSING_GAP]
+    zebras += [c + CROSSING_GAP for _, c in junctions if c < size - CROSSING - CROSSING_GAP]
+    keep_clear = list(cross) + [(z - 1.0, z + CROSSING + 1.0) for z in zebras]
+    for a, c in roads:
+        if c - a < ROAD_MIN:
+            continue
+        middle = 0.0 if a <= 0 else size if c >= size else (a + c) / 2
+        half = max(middle - a, c - middle)
+        for t in np.arange(0.0, size, 2 * DASH):
+            if not any(t < hi and t + DASH > lo for lo, hi in keep_clear):
+                mark(t, t + DASH, middle - 0.25, middle + 0.25)
+        # Half-metre stripes and gaps, with one stripe on the middle line so
+        # that the two halves of an avenue meet in it.
+        n = int(half - 0.5)
+        for z in zebras:
+            for k in range(-n, n + 1):
+                if -0.25 < middle + k < size + 0.25:
+                    mark(z, z + CROSSING, middle + k - 0.25, middle + k + 0.25)
 
 
 def puddles(b: Block, area, count: int, rng: random.Random) -> None:
@@ -678,7 +720,7 @@ def walkway(b: Block, lo, hi, y: float, rails: str = "xz", glow: str | None = "c
     x0, z0 = lo
     x1, z1 = hi
     b.box((x0, y - 0.5, z0), (x1, y, z1), "metal_d")
-    b.box((x0, y - 0.01, z0), (x1, y, z1), "tile")
+    b.mark(lo, hi, y, "tile")
     long_x = (x1 - x0) >= (z1 - z0)
     # The neon strip is the deck's outer edge (flush: a ledge would shade
     # unevenly and cost a quad a cube).

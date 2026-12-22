@@ -29,7 +29,7 @@ The output is byte-identical on every OS: the brushes use integer maths only and
 
 The generator's docstring lists the layout contracts the tests rely on.
 
-Voxel sizes: 0.25 m for the ground and buildings, 0.125 m for the ramps, 0.5 m for leaves. Leaves have a second, 1 m copy that takes over beyond 50 m (`ws:visible_from` / `ws:visible_until`). About 146k triangles in the file in 16 m chunks; the whole plaza uses the voxel material (colours per vertex, a 16 px grain texture) plus water and glow, so a chunk is at most 3 draw calls.
+Voxel sizes: 0.25 m for the ground and buildings, 0.125 m for the ramps, 0.5 m for leaves. Leaves have a second, 1 m copy that takes over beyond 50 m (`ws:visible_from` / `ws:visible_until`). About 127k triangles in the file in 16 m chunks; the whole plaza uses the voxel material (colours per vertex, a 16 px grain texture) plus water and glow, so a chunk is at most 3 draw calls.
 
 Collision uses `OMI_physics_body` (one static body) and `OMI_physics_shape` (boxes and cylinders per feature, convex hulls for the ramps), never one shape per cube. Spawn points use `OMI_spawn_point`. `space.json` sets the look: sky colours, sun, ambient light and crisp edges.
 

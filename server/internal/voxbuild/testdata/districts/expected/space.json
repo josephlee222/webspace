@@ -30,8 +30,8 @@
     {
       "id": "east",
       "url": "districts/east.glb",
-      "sha256": "0f5ddc3d50c2794fc7a3931a9eeabe626a66533efa46c6f7dfc031d0832dc737",
-      "bytes": 17792,
+      "sha256": "bfcd1dbf023a47c32c972c6b9c00d48bdd1785d9188575e6e5128974553f68ec",
+      "bytes": 17392,
       "bounds": [
         [
           4.0,

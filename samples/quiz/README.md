@@ -2,7 +2,7 @@
 
 The quiz room: a voxel hall off the gallery where everyone in the room plays the same quiz. It is the end goal of space logic and panes, and an example of both.
 
-`generate.py` is the source of truth. It builds the hall with the voxel kit in `tools/gltfgen` (0.125 m cubes, about 48k triangles) and writes the quiz's files. Unlike the plaza's, the logic files are committed, so the Go tests and `wsd logic test` read them without building the space; `generate.py --check` fails when they differ from what the script writes.
+`generate.py` is the source of truth. It builds the hall with the voxel kit in `tools/gltfgen` (0.125 m cubes, about 17k triangles) and writes the quiz's files. Unlike the plaza's, the logic files are committed, so the Go tests and `wsd logic test` read them without building the space; `generate.py --check` fails when they differ from what the script writes.
 
 ```
 python3 samples/quiz/generate.py            # write the space and its logic

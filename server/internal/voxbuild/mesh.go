@@ -8,8 +8,9 @@ import (
 )
 
 // The greedy mesher: a grid's visible cube faces merged into rectangles of
-// one colour and one corner shading, cut into square chunks along X and Z
-// (what is off screen is culled), one part per material kind (voxel, water,
+// one colour and one corner shading (a shaded strip beside a wall or a kerb
+// is one rectangle too), cut into square chunks along X and Z (what is off
+// screen is culled), one part per material kind (voxel, water,
 // glow, and neon or holo for neon glow colours). Corner shading is baked into
 // COLOR_0 with the palette colour, so a space needs one material and no light
 // maps.
@@ -271,7 +272,7 @@ var quadCorners = [4][2]int{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}
 type run struct {
 	c0, c1 int
 	key    int64
-	uni    bool
+	evenB  bool // may grow along b
 }
 
 type openKey struct {
@@ -332,7 +333,10 @@ func (m *mesher) direction(axis, sign int) {
 	}
 	waterTop := axis == 1 && sign > 0 && m.anyWater
 	keys := make([]int64, C)
-	unis := make([]bool, C)
+	// Whether a face's shading stays the same along b and along c: a strip
+	// beside a wall or a kerb darkens across its width only, so it can still
+	// grow along its length without changing how it looks.
+	evenB, evenC := make([]bool, C), make([]bool, C)
 	cell := func(s, b, c int) [3]int {
 		var p [3]int
 		p[axis], p[bAx], p[cAx] = s, b, c
@@ -344,8 +348,8 @@ func (m *mesher) direction(axis, sign int) {
 	closeRow := func(s, b int, runs []run) {
 		nxt := newOpenRuns()
 		for _, r := range runs {
-			if !r.uni {
-				m.emit(axis, bAx, cAx, d, flip, planeOff, s, b, b+1, r.c0, r.c1, r.key) // shading varies
+			if !r.evenB {
+				m.emit(axis, bAx, cAx, d, flip, planeOff, s, b, b+1, r.c0, r.c1, r.key) // shading varies along b
 				continue
 			}
 			k := openKey{r.c0, r.c1, r.key}
@@ -368,7 +372,7 @@ func (m *mesher) direction(axis, sign int) {
 			for c := range C {
 				p := cell(s, b, c)
 				v := g.V[g.Index(p[0], p[1], p[2])]
-				keys[c], unis[c] = -1, true
+				keys[c] = -1
 				if v == Air {
 					continue
 				}
@@ -394,7 +398,8 @@ func (m *mesher) direction(axis, sign int) {
 					}
 				}
 				ao := int64(lv[0] | lv[1]<<2 | lv[2]<<4 | lv[3]<<6)
-				uniform := lv[0] == lv[1] && lv[1] == lv[2] && lv[2] == lv[3]
+				evenB[c] = lv[0] == lv[1] && lv[2] == lv[3]
+				evenC[c] = lv[0] == lv[3] && lv[1] == lv[2]
 				if waterTop {
 					beside := func(db, dc int) bool {
 						return m.opaqueAt([3]int{p[0] + db*eB[0] + dc*eC[0], p[1] + db*eB[1] + dc*eC[1],
@@ -405,16 +410,18 @@ func (m *mesher) direction(axis, sign int) {
 						sh[q] = b2i((beside(bc[0], 0) || beside(0, bc[1]) || beside(bc[0], bc[1])) && m.isWater[v])
 					}
 					ao |= int64(sh[0]<<8 | sh[1]<<9 | sh[2]<<10 | sh[3]<<11)
-					uniform = uniform && sh[0] == sh[1] && sh[1] == sh[2] && sh[2] == sh[3]
+					evenB[c] = evenB[c] && sh[0] == sh[1] && sh[2] == sh[3]
+					evenC[c] = evenC[c] && sh[0] == sh[3] && sh[1] == sh[2]
 				}
 				key := int64(v)<<12 | ao
 				if m.field != nil && m.isVoxel[v] {
 					key |= int64(m.lightRow(p, d, bAx, cAx).id) << 20 // lit quads stay inside one light cell
 				}
-				keys[c], unis[c] = key, uniform
+				keys[c] = key
 			}
-			// Runs along c: a new one starts where the key changes, where
-			// shading varies, and at chunk borders along X and Z.
+			// Runs along c: a new one starts where the key (colour, shading
+			// and light) changes, where shading varies along c, and at chunk
+			// borders along X and Z.
 			var runs []run
 			for c := 0; c < C; {
 				if keys[c] < 0 {
@@ -422,10 +429,10 @@ func (m *mesher) direction(axis, sign int) {
 					continue
 				}
 				c1 := c + 1
-				for c1 < C && keys[c1] == keys[c] && unis[c1] && unis[c1-1] && !(cAx != 1 && c1%m.nChunk == 0) {
+				for c1 < C && evenC[c] && keys[c1] == keys[c] && !(cAx != 1 && c1%m.nChunk == 0) {
 					c1++
 				}
-				runs = append(runs, run{c, c1, keys[c], unis[c]})
+				runs = append(runs, run{c, c1, keys[c], evenB[c]})
 				c = c1
 			}
 			if len(runs) == 0 {

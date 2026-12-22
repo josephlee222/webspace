@@ -4,8 +4,8 @@
   "description": "A voxel space made from the starter template",
   "scene": {
     "url": "scene.glb",
-    "sha256": "f9c511e582062fad3104c867be25c90f7e3725203eca9de7421e58fca3576812",
-    "bytes": 1188236
+    "sha256": "b419b3aa772f218b380880c0dfc8a01698671788397821e128ff887f7de435fb",
+    "bytes": 1090136
   },
   "spawn": "start",
   "environment": {

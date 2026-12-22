@@ -38,6 +38,9 @@ set(WEBSPACE_GODOT_TARGET "template_debug" CACHE STRING "godot-cpp target: templ
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# No C++ modules here: without this CMake scans every file for them first, and
+# Emscripten's scanner has no system headers until something was compiled.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)

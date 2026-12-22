@@ -100,9 +100,8 @@ func add_section(section: StringName, kind: Kind, items: Array, fold_title := ""
 	var entry := {name = section, kind = kind, grid = grid, ids = [] as Array[StringName], fold = null,
 		fold_title = fold_title, rule = null}
 	if not _sections.is_empty():
-		var rule: Separator = HSeparator.new() if vertical else VSeparator.new()
-		entry.rule = rule
-		add_child(rule)
+		entry.rule = _rule()
+		add_child(entry.rule)
 	add_child(grid)
 	for it: Dictionary in items:
 		var id: StringName = it.id
@@ -131,6 +130,12 @@ func add_section(section: StringName, kind: Kind, items: Array, fold_title := ""
 		grid.add_child(f)
 	_sections.append(entry)
 	_relabel()
+	_refold()
+
+
+## Turns the group into a column (`down`) or a row, its rules with it.
+func turn(down: bool) -> void:
+	vertical = down
 	_refold()
 
 
@@ -241,13 +246,29 @@ func _refold() -> void:
 			fold.selected = current != &""
 			var face: StringName = current if current != &"" else s.ids[0]
 			fold.icon_name = _items[face].icon
-			fold.text = tr(_items[face].text) if labels != Labels.NONE else ""
+			fold.label = tr(_items[face].text)
 			fold.accessibility_description = tr(_items[face].text)
 		if s.rule:
+			_turn_rule(s)
 			(s.rule as Control).visible = any and any_before
 		any_before = any_before or any
 	_regrid()
 	_restop()
+
+
+## The rule before section `s` lies across the group: turn() may have
+## come since.
+func _turn_rule(s: Dictionary) -> void:
+	if (s.rule is HSeparator) == vertical:
+		return
+	var old := s.rule as Separator
+	s.rule = _rule()
+	old.replace_by(s.rule)
+	old.queue_free()
+
+
+func _rule() -> Separator:
+	return HSeparator.new() if vertical else VSeparator.new()
 
 
 func _regrid() -> void:
@@ -258,6 +279,11 @@ func _regrid() -> void:
 			count += 1 if (c as Control).visible else 0
 		grid.columns = across if vertical else maxi(1, count)
 		grid.visible = count > 0
+		# Down a column every tool is as wide as the widest, across sections.
+		var fill := Control.SIZE_EXPAND_FILL if vertical else Control.SIZE_FILL
+		grid.size_flags_horizontal = fill
+		for b in grid.get_children():
+			(b as Control).size_flags_horizontal = fill
 
 
 func _relabel() -> void:
@@ -266,9 +292,11 @@ func _relabel() -> void:
 		if _items[id].icon_only:
 			continue
 		b.stacked = labels == Labels.UNDER
-		b.text = "" if labels == Labels.NONE else tr(_items[id].text)
+		b.label = tr(_items[id].text)
+		b.label_shown = labels != Labels.NONE
 	for f: IconButton in _folds():
 		f.stacked = labels == Labels.UNDER
+		f.label_shown = labels != Labels.NONE
 	if not _sections.is_empty():
 		_refold()
 

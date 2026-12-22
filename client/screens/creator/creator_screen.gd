@@ -149,13 +149,13 @@ func _build_overlays(m: CreatorModel) -> void:
 		b.size_dp = PLANE_BUTTON_DP
 	plane_label = B.data(Text.caption("")) as Label
 	plane_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	plane_box = B.named(B.card(B.vbox(&"xxs", [up, plane_label, down]), &"ScrimChip"), "Plane") as PanelContainer
+	plane_box = B.named(WorldPanel.around(B.vbox(&"xxs", [up, plane_label, down])), "Plane") as WorldPanel
 	hint = B.named(Text.outlined("", &"caption"), "Hint") as Label
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box_label = B.data(Text.body("")) as Label
 	var place := B.button(tr("Place"), &"filled", m.tools.commit_box, &"accent")
 	var cancel := B.button(tr("Cancel"), &"plain", func() -> void: m.tools.cancel(), &"accent")
-	box_pill = B.named(B.card(B.hbox(&"", [box_label, cancel, place]), &"ScrimChip"), "BoxPill") as PanelContainer
+	box_pill = B.named(WorldPanel.around(B.hbox(&"", [box_label, cancel, place])), "BoxPill") as WorldPanel
 	status = EmptyState.make(&"loader-circle", tr("Opening the space…"), "")
 	status.name = "Status"
 

@@ -1,5 +1,5 @@
 class_name ScrimChip
-extends PanelContainer
+extends WorldPanel
 ## A pill over the 3D world: a dark scrim, an optional icon or keycap, and one
 ## line of white text. It reads on bright skies and dark floors alike, in every
 ## theme, because the scrim is the same in all of them; outlined text over the
@@ -24,9 +24,8 @@ static func make(text_: String, icon := &"") -> ScrimChip:
 
 
 func _init() -> void:
-	theme_type_variation = &"ScrimChip"
+	super()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var row := B.hbox(&"")
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE

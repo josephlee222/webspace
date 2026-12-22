@@ -383,6 +383,7 @@ func _label(type: StringName, color: Color, size: int, bold := false) -> void:
 func _fields() -> void:
 	var t := &"LineEdit"
 	theme.set_color(&"font_color", t, _c(&"text"))
+	theme.set_color(&"font_uneditable_color", t, _c(&"text"))  # read-only text is to be read too
 	theme.set_color(&"font_placeholder_color", t, _c(&"muted"))
 	theme.set_color(&"caret_color", t, _c(&"accent"))
 	theme.set_color(&"selection_color", t, Color(_c(&"accent"), 1.0 / 3.0))

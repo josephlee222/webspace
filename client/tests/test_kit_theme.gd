@@ -266,3 +266,61 @@ func test_no_new_theme_overrides_in_views() -> void:
 			"%s has fewer overrides now: lower OVERRIDES_ALLOWED to %d" % [path, found.get(path, 0)])
 	if found.is_empty():
 		pass_test("no screen sets theme overrides")
+
+
+## Panels over the 3D world are dark in every theme, so what is inside must
+## be light in every theme (the light theme's icons were 1.8:1 there).
+func test_controls_on_a_world_panel_read_in_every_scheme() -> void:
+	var icon := IconButton.make(&"star", "Star")
+	var text := Text.make("0.0 m", &"small")
+	var panel: WorldPanel = add_child_autofree(WorldPanel.around(B.hbox(&"xs", [icon, text])))
+	for scheme: UiTokens.Scheme in [UiTokens.Scheme.LIGHT, UiTokens.Scheme.HIGH_CONTRAST, UiTokens.Scheme.DARK]:
+		Ui.set_scheme(scheme)
+		var scrim := (panel.get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color
+		for ink: Color in [icon.get_theme_color(&"icon_normal_color"), text.get_theme_color(&"font_color")]:
+			assert_gte(UiTokens.contrast(ink, Color(scrim, 1.0)), 4.5, "scheme %d" % scheme)
+
+
+func test_a_world_panel_follows_the_ui_size_and_the_space_accent() -> void:
+	Ui.set_scheme(UiTokens.Scheme.LIGHT)
+	var text := Text.make("0.0 m", &"small")
+	var panel: WorldPanel = add_child_autofree(WorldPanel.around(text))
+	var before := text.get_theme_font_size(&"font_size")
+	Ui.set_ui_scale(1.5)
+	assert_almost_eq(float(text.get_theme_font_size(&"font_size")), before * 1.5, 1.0)
+	var plain := panel.get_theme_color(&"accent", &"Palette")
+	Ui.set_space_accent(Color("d0416b"))
+	assert_ne(panel.get_theme_color(&"accent", &"Palette"), plain)
+
+
+## Godot's own knob is white, on the light theme's white pages.
+func test_the_slider_knob_has_an_accent_ring() -> void:
+	for scheme: UiTokens.Scheme in [UiTokens.Scheme.LIGHT, UiTokens.Scheme.DARK]:
+		Ui.set_scheme(scheme)
+		var slider: HSlider = add_child_autofree(HSlider.new())
+		var knob := slider.get_theme_icon(&"grabber")
+		assert_eq(Vector2(knob.get_size()), Vector2(18, 18))
+		# Its colours, averaged: white pulled towards the accent.
+		var img := knob.get_image()
+		img.resize(1, 1, Image.INTERPOLATE_LANCZOS)
+		var mean := img.get_pixel(0, 0)
+		assert_lt(mean.r, 0.97, "not a plain white disc")
+		assert_gt(mean.b, mean.r, "tinted by the blue accent")
+
+
+## Each was hard to read in the light theme: Godot's own near-white for text
+## that can't be edited, and link blue on a danger banner's pink.
+func test_read_only_fields_and_banner_actions_read_in_every_scheme() -> void:
+	var field: TextField = add_child_autofree(TextField.new())
+	field.read_only = true
+	for scheme: UiTokens.Scheme in UiTokens.Scheme.values():
+		Ui.set_scheme(scheme)
+		var box := field.edit.get_theme_stylebox(&"read_only") as StyleBoxFlat
+		assert_gte(UiTokens.contrast(field.edit.get_theme_color(&"font_uneditable_color"), box.bg_color), 4.5)
+		for tone: StringName in UiTokens.TONES:
+			var banner: Banner = add_child_autofree(Banner.make(tone, "Broken", "Retry"))
+			var under := (banner.get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color
+			var own := banner.action_button.get_theme_stylebox(&"normal") as StyleBoxFlat
+			under = own.bg_color if own.draw_center else under
+			assert_gte(UiTokens.contrast(banner.action_button.get_theme_color(&"font_color"), under), 4.5,
+				"%s in scheme %d" % [tone, scheme])

@@ -123,6 +123,7 @@ By family
 | `KeyCap` | Keys as keycaps: `KeyCap.parse("Ctrl+T")`, `make(["Esc"])`, `for_action(&"jump")` (live binding through `InputRemap`, gamepad buttons after gamepad input) |
 | `KeyList` | What each key does, as rows (0.4.0): `KeyList.make(title)`, then `add_action(label, action)` (live binding), `add_keys(label, names)`, `add_shortcut(label, "Ctrl+T")`, `add_range(label, "1", "0")`, `add_text(label, how)` for the mouse. Build keys and Keyboard shortcuts |
 | `ScrimChip` | Pill over the 3D world: icon or keys plus text (`set_key(action)`, `set_keys(names)`, `as_data()`) |
+| `WorldPanel` | The same dark pill for controls over the 3D world: `WorldPanel.around(content)`, or extend it (`PaletteBar`, `CreatorToolBar`). Everything inside takes the dark theme in every scheme, so its icons and text always read; a control that draws itself reads its colours with `get_theme_color(name, &"Palette")`, not `Ui.color`, to follow it |
 | `DataTable` | Drawn rows in columns, no node per cell (cheap to refresh several times a second): columns `{title, width_dp or expand, mono, data}`, `set_rows(rows)` keeps the last `MAX_ROWS`, `highlight(i)`, `empty_text`; long cells end in "…" |
 | `IconDisc` | `IconDisc.of(icon, tone, diameter, icon_size)`: an icon in a disc tinted by a palette colour |
 | `IconImage` | `IconImage.of(&"trophy", 32.0, &"accent")`: one icon on its own, tinted by a palette colour; an unknown name shows nothing (pane `icon` blocks) |
@@ -153,7 +154,7 @@ By family
 | `SegmentedControl` | 2 to 5 options in one row (`make(["Low", "High"], 0)` or `{text, icon, tip}` dicts), `selected(i)`, `set_badge(i, n)`; stacks the options vertically when the widest no longer fits |
 | `Stepper` | A whole number set with − and + in a rounded track (`make(low, high, start, "Carrots to buy")`), `value_changed(n)`, `set_value(n, notify)`; each button is a full 48 dp target and greys out at its end; `set_interactive(false)` for a picture of one (pane steppers on the wall) |
 | `RatingStars` | `RatingStars.make(5, "Rate this build")`: 3 to 5 star buttons drawn as shapes (48 dp each), `rated(n)`, `value` fills that many, hover previews with a mouse, Left/Right on a gamepad; `set_interactive(false)` for a picture of one (pane `rating` blocks on the wall) |
-| `ColourSwatch`, `PaletteBar`, `PaletteSheet` | Colours to pick (the build view): a swatch draws a rounded colour, a ring when chosen and an optional number key; `PaletteBar.make(shown, swatch_dp)` on a `ScrimChip` shows `shown` colours (keeping the chosen one in view) and a More button (`more_pressed`); `PaletteSheet` (a `Sheet`) shows them all. Both emit `picked(index)` |
+| `ColourSwatch`, `PaletteBar`, `PaletteSheet` | Colours to pick (the build view): a swatch draws a rounded colour, a ring when chosen and an optional number key; `PaletteBar.make(shown, swatch_dp)` (a `WorldPanel`) shows `shown` colours (keeping the chosen one in view) and a More button (`more_pressed`); `PaletteSheet` (a `Sheet`) shows them all. Both emit `picked(index)` |
 | `TabRow` | Tabs with an animated underline, `tab_changed(i)`, badges; scrolls sideways when the tabs don't fit. Browser tabs: `closable` (close button, middle click or Delete, `tab_close_requested(i)`), `max_tab_dp` (fixed width, "…", full title as tooltip), `set_tab(i, text, tip)`, `remove_tab(i)`, `set_tab_count(n)` to mirror a model; `set_tab_lead(i, &"dot"/&"loading", color)` puts a dot or spinner before a title |
 | `LinearProgress` | Thin bar, `value` 0..1 or `indeterminate`; same properties as ProgressBar; animates only while indeterminate and visible |
 | `Thumbnail` | A place's picture with rounded corners (`top_only` for card tops), `tint` behind it, `loading` shows a Skeleton (`loaded(tex)` ends it), `fallback_icon` (size `fallback_icon_dp`) when there is none, so a tinted dot with an icon is a Thumbnail too; `fit` COVER or CONTAIN. One shader pass rounds it, no clip buffer |
@@ -307,7 +308,8 @@ Settings > About > UI kit gallery). `python tools/build.py gallery` renders
 it at phone (400x860 dp) and desktop (1280x800) size, UI size 0.8 and 1.5,
 in every scheme, to `build/gallery/`, and fails when `UiAudit` finds a
 touch target under 48 dp, text that is clipped or off screen, a control
-without an accessible name, or one keys can't focus. CI runs it and keeps
+without an accessible name, one keys can't focus, or text under 4.5:1 (an
+icon alone: 3:1) against what is drawn behind it (`UiAudit.contrast`). CI runs it and keeps
 the screenshots as the `ui-gallery` artifact. GUT tests run the same audit
 on the gallery and the settings screen, plus a D-pad walk through them.
 

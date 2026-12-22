@@ -71,15 +71,16 @@ func _shoot(dir: String) -> void:
 				_resize(vp, tall, px_per_dp)
 				holder.size = Vector2(tall)
 				await _frames(4)
+				await RenderingServer.frame_post_draw
+				var img := vp.get_texture().get_image()
 				var problems := UiAudit.all(g)
+				if img:
+					img.save_png(dir.path_join(label + ".png"))
+					problems.append_array(UiAudit.contrast(g, img))
 				report.append("%s: %s" % [label, "ok" if problems.is_empty() else "%d problems" % problems.size()])
 				for p in problems:
 					report.append("  " + p)
 				failed += problems.size()
-				await RenderingServer.frame_post_draw
-				var img := vp.get_texture().get_image()
-				if img:
-					img.save_png(dir.path_join(label + ".png"))
 				vp.queue_free()
 				await _frames(1)
 	var f := FileAccess.open(dir.path_join("report.txt"), FileAccess.WRITE)

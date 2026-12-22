@@ -18,6 +18,7 @@ const PAINTS := {&"brush": CreatorEdit.Paint.BRUSH, &"replace": CreatorEdit.Pain
 const BUTTON_DP := 40.0
 
 var tools: ToolGroup
+var _fitted := []  # what fit() last fitted
 
 
 func _init() -> void:
@@ -62,6 +63,21 @@ func _toggled(id: StringName, _on: bool) -> void:
 ## On a phone the shapes fold into one button and a menu.
 func arrange(compact: bool) -> void:
 	tools.folded = compact
+
+
+## In `room` px of width: without names when they don't fit, and as a column
+## when the icons don't either (a phone held upright at a large UI size).
+func fit(room: float) -> void:
+	var key := [room, Ui.ui_scale, tools.folded, tools.reachable().size(), tools.button(&"mirror").label]
+	if key == _fitted:
+		return
+	_fitted = key
+	tools.labels = ToolGroup.Labels.BESIDE
+	tools.turn(false)
+	if get_combined_minimum_size().x > room:
+		tools.labels = ToolGroup.Labels.NONE
+	if get_combined_minimum_size().x > room:
+		tools.turn(true)
 
 
 func show_state(m: CreatorModel) -> void:

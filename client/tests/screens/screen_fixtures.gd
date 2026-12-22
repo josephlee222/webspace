@@ -174,6 +174,8 @@ static func server_answer(url: String) -> PackedByteArray:
 
 
 ## Every shot as {name, state, size (dp), scheme, ui_size}, in a stable order.
+## Every phone state is taken at the largest UI size too, where screens
+## overflow first; most of those are only audited (`audit_only`: no baseline).
 static func shots() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for state: String in STATES:
@@ -188,8 +190,10 @@ static func shots() -> Array[Dictionary]:
 				out.append(_shot(state, size_name, sizes[size_name], UiTokens.Scheme.LIGHT, 1.0))
 			if state in DEFAULTS:
 				out.append(_shot(state, size_name, sizes[size_name], UiTokens.Scheme.HIGH_CONTRAST, 1.0))
-				if size_name == "phone":
-					out.append(_shot(state, size_name, sizes[size_name], UiTokens.Scheme.DARK, 1.5))
+			if size_name == "phone":
+				var large := _shot(state, size_name, sizes[size_name], UiTokens.Scheme.DARK, 1.5)
+				large.audit_only = state not in DEFAULTS
+				out.append(large)
 	return out
 
 

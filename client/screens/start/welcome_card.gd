@@ -16,7 +16,7 @@ func _init(model: StartModel) -> void:
 	_model = model
 	name = "Welcome"
 	visible = false
-	var title := Text.title("Welcome to Webspace")
+	var title := Text.wrapped("Welcome to Webspace", &"title")
 	var intro := Text.wrapped("Pick a name and a look. People see them in every space you visit.", &"small")
 	name_field = B.named(TextField.new(), "Name")
 	name_field.label_text = "Your name"

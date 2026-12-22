@@ -27,9 +27,8 @@ func _init() -> void:
 	title_field.submitted.connect(func(_t: String) -> void: _create())
 	create = B.named(B.button(tr("Create and open the editor"), &"filled", _create, &"accent"), "Create") as Button
 	create.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	B.add(content, [grid, title_field])
+	B.add(add_scroll_body(), [grid, title_field])
 	footer.add_child(create)
-	fit_to = grid
 
 
 ## Fills the grid from StartModel.templates(); Garden starts picked.

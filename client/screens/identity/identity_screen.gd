@@ -15,7 +15,7 @@ const DONE_ICON_DP := 32.0
 var header: SheetHeader
 var panels := {}  # IdentityModel.Step -> Control
 var error_label: Label
-var grid: GridContainer
+var grid: FitGrid
 var pinned_banner: Banner
 var check_box: VBoxContainer
 var check_buttons: Array[ChoiceButton] = []
@@ -59,7 +59,7 @@ func build() -> void:
 	_body = B.vbox(&"lg", [header])
 	IdentitySteps.build_all(self, _body)
 	_body.add_child(error_label)
-	var scroll := B.scroll(B.pad(&"lg", B.column(_body, &"narrow")))
+	var scroll := B.scroll(B.inset(B.column(_body, &"narrow"), [&"lg", &"none"]))  # the column keeps its own sides
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(scroll)
 	Bind.on(self, model.changed, _render)

@@ -1,9 +1,8 @@
 class_name TileGrid
-extends Container
-## A grid of Tiles to pick one from: avatars in Settings, the avatar picker. As
-## many columns as fit the width (a GridContainer can't shrink below its column
-## count, so this lays the tiles out itself); the chosen tile gets an accent
-## ring. Keys and gamepads move between tiles.
+extends FitGrid
+## A grid of Tiles to pick one from: avatars in Settings, the avatar picker, in
+## as many columns as fit (FitGrid); the chosen tile gets an accent ring. Keys
+## and gamepads move between tiles.
 ##
 ##     var grid := TileGrid.new()
 ##     grid.add_tile(Tile.make(&"robot", "Robot", "Default"))
@@ -23,78 +22,13 @@ var selected_id := &"":
 			t.selected = t.id == v
 ## The dashed "add" tile, once add_add_tile made it.
 var add_button: Button
-## Columns in the last layout.
-var columns := 1
 
 
-func _ready() -> void:
-	Ui.scale_changed.connect(func(_s: float) -> void: queue_sort())
+func _least_cell() -> float:
+	return Ui.dp(Tile.MIN_WIDTH_DP)
 
 
-func _gap() -> float:
-	return Ui.dp(UiTokens.SPACE_SM)
-
-
-func _cells() -> Array[Control]:
-	var out: Array[Control] = []
-	for c in get_children():
-		if c is Control and (c as Control).visible:
-			out.append(c)
-	return out
-
-
-func _cell_width() -> float:
-	var w := Ui.dp(Tile.MIN_WIDTH_DP)
-	for c in _cells():
-		w = maxf(w, c.get_combined_minimum_size().x)
-	return w
-
-
-func _row_height() -> float:
-	var h := 0.0
-	for c in _cells():
-		h = maxf(h, c.get_combined_minimum_size().y)
-	return h
-
-
-func _fit(width: float) -> int:
-	var cell := _cell_width()
-	return maxi(1, floori((width + _gap()) / (cell + _gap())))
-
-
-## One cell wide; as tall as the rows at the current width.
-func _get_minimum_size() -> Vector2:
-	var n := _cells().size()
-	if n == 0:
-		return Vector2.ZERO
-	var cols := _fit(size.x) if size.x > 0.0 else 1
-	var rows := ceili(float(n) / cols)
-	return Vector2(_cell_width(), rows * _row_height() + (rows - 1) * _gap())
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_SORT_CHILDREN:
-		_layout()
-	elif what == NOTIFICATION_RESIZED:
-		var cols := _fit(size.x)
-		if cols != columns:
-			columns = cols
-			update_minimum_size()
-
-
-## Equal cells across the width, rows as tall as the tallest tile.
-func _layout() -> void:
-	var cells := _cells()
-	if cells.is_empty():
-		return
-	columns = _fit(size.x)
-	var gap := _gap()
-	var w := (size.x - gap * (columns - 1)) / columns
-	var h := _row_height()
-	for i in cells.size():
-		var col := i % columns
-		var row := i / columns
-		fit_child_in_rect(cells[i], Rect2(col * (w + gap), row * (h + gap), w, h))
+func _placed(cells: Array[Control]) -> void:
 	_link_focus(cells)
 
 

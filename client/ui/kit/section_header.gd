@@ -42,7 +42,7 @@ static func make(title: String, count_line_ := "", action := "", on_action := Ca
 
 func _init() -> void:
 	name = "SectionHeader"
-	title_label = B.named(Text.make("", &"heading"), "Title") as Label
+	title_label = B.named(Text.wrapped("", &"heading"), "Title") as Label
 	count_label = B.named(Text.line("", &"caption"), "Count") as Label
 	count_label.visible = false
 	var lines := B.expand(B.vbox(&"none", [title_label, count_label]))

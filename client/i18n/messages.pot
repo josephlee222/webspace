@@ -2142,7 +2142,7 @@ msgstr ""
 msgid "Monocypher"
 msgstr ""
 
-#: ui/kit/stepper.gd
+#: screens/creator/creator_top_bar.gd ui/kit/stepper.gd
 msgid "More"
 msgstr ""
 

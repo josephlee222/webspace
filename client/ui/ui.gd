@@ -297,10 +297,11 @@ func is_compact(viewport: Viewport = null) -> bool:
 
 ## True on a phone held sideways: phone layout, at least
 ## UiTokens.SIDE_PANEL_MIN_W wide. Too short for a bottom sheet, wide enough
-## for a panel along the right edge.
+## for a panel along the right edge. A larger UI size doesn't make it an
+## upright phone: it has even less height for a bottom sheet then.
 func is_phone_sideways(viewport: Viewport = null) -> bool:
 	var vp := viewport if viewport else get_tree().root
-	return is_compact(vp) and vp.get_visible_rect().size.x >= dp(UiTokens.SIDE_PANEL_MIN_W)
+	return is_compact(vp) and vp.get_visible_rect().size.x >= UiTokens.SIDE_PANEL_MIN_W * minf(ui_scale, 1.0)
 
 
 ## The size class of the viewport (UiTokens.SizeClass), by its size in dp.

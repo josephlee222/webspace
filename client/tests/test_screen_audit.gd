@@ -148,3 +148,28 @@ func test_the_contrast_audit_skips_what_nobody_reads() -> void:
 	page.size = under.size
 	under.add_child(page)
 	assert_eq(UiAudit.contrast(under, white), PackedStringArray(), "a page over it")
+
+
+## The walk used to stop at the app's own plain nodes, so it checked nothing
+## from the root.
+func test_the_audit_finds_controls_off_the_screen_under_plain_nodes() -> void:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(300, 200)
+	add_child_autofree(vp)
+	var plain := Node.new()
+	vp.add_child(plain)
+	var page := Control.new()
+	plain.add_child(page)
+	page.size = Vector2(300, 200)
+	var b := B.button("Save", &"filled")
+	page.add_child(b)
+	assert_eq(UiAudit.clipped_text(vp), PackedStringArray())
+	b.position = Vector2(280, 0)
+	assert_eq(UiAudit.clipped_text(vp).size(), 1, "past the right edge")
+	b.position = Vector2(0, 190)
+	assert_eq(UiAudit.clipped_text(vp).size(), 1, "past the bottom")
+	var scroll := B.scroll()
+	page.add_child(scroll)
+	b.reparent(scroll)
+	b.position = Vector2(0, 190)
+	assert_eq(UiAudit.clipped_text(vp), PackedStringArray(), "a page that scrolls down to it")

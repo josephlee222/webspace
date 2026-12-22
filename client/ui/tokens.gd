@@ -175,7 +175,7 @@ const SIDE_SHEET := 440
 ## up close takes about two fifths of the screen, the world keeps the rest.
 const SIDE_SHEET_COMPACT := 360
 ## Narrowest window (dp) where an AUTO sheet is a side panel on a phone: a
-## phone held sideways (v0.3.1, Ui.is_phone_sideways).
+## phone held sideways (Ui.is_phone_sideways), at any larger UI size too.
 const SIDE_PANEL_MIN_W := 640
 ## Widest a bottom sheet gets: on a landscape phone a short list (people)
 ## sits in the middle instead of spanning the world.

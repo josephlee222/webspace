@@ -22,7 +22,7 @@ signal closed
 
 ## Distance from the centre to each item's centre, and an item's width.
 const RADIUS_DP := 92.0
-const ITEM_DP := 76.0  # width; the height is what the icon and label need
+const ITEM_DP := 76.0  # both ways; more when an icon and its label need it
 ## Within this distance of the centre nothing is under the finger.
 const DEAD_ZONE_DP := 28.0
 const ICON_DP := 24.0
@@ -65,7 +65,7 @@ func set_items(list: Array) -> void:
 	for i in list.size():
 		var item: Dictionary = list[i]
 		var b := IconButton.make(item.icon, item.label, picked_now.bind(i), item.label)
-		b.set_look(&"chip")
+		b.set_look(&"round_chip")
 		b.stacked = true
 		b.icon_size = ICON_DP
 		b.name = "Item%d" % i
@@ -153,13 +153,21 @@ static func offset_of(i: int, count: int, radius: float) -> Vector2:
 
 
 func _place(want: Vector2) -> void:
-	var radius := Ui.dp(RADIUS_DP)
-	var half := Vector2.ZERO  # the largest item's half size
+	var side := Ui.dp(ITEM_DP)
+	for b in buttons:  # round: as wide as tall, all alike
+		b.custom_minimum_size = Vector2.ZERO
+		var need := b.get_combined_minimum_size()
+		side = maxf(side, maxf(need.x, need.y))
 	for b in buttons:
-		b.custom_minimum_size.x = Ui.dp(ITEM_DP)
-		b.size = b.get_combined_minimum_size()
-		half = half.max(b.size * 0.5)
-	var reach := Vector2(radius, radius) + half + Vector2.ONE * Ui.dp(EDGE_DP)
+		b.custom_minimum_size = Vector2(side, side)
+		b.size = Vector2(side, side)
+	var half := Vector2(side, side) * 0.5
+	# A phone held sideways at a large UI size has no height for the whole
+	# ring: it draws closer, to the edges if it must.
+	var short := minf(size.x, size.y) * 0.5 - half.y
+	var radius := minf(Ui.dp(RADIUS_DP), short)
+	var edge := minf(Ui.dp(EDGE_DP), short - radius)
+	var reach := Vector2.ONE * (radius + edge) + half
 	center = Vector2(clampf(want.x, reach.x, maxf(reach.x, size.x - reach.x)),
 		clampf(want.y, reach.y, maxf(reach.y, size.y - reach.y)))
 	_ring.position = Vector2.ZERO

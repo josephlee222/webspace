@@ -262,9 +262,7 @@ func _place() -> void:
 	status.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	pointer.view_height = size.y
 	CreatorLayout.gap_sheets(world, _sheets, dialogs.sheets())
-	CreatorLayout.put(tool_bar, world.position + Vector2(m, m))
-	CreatorLayout.put(action_bar, world.position + Vector2(m, m))
-	CreatorLayout.put(plane_box, Vector2(world.end.x - m - plane_box.get_combined_minimum_size().x, world.position.y + m))
+	CreatorLayout.place_tools(world, m, [tool_bar, action_bar], plane_box)
 	var pal := palette.get_combined_minimum_size()
 	CreatorLayout.put(palette, Vector2(world.position.x + (world.size.x - pal.x) * 0.5, world.end.y - m - pal.y))
 	var above := palette.position.y - gap

@@ -18,11 +18,9 @@ func _init() -> void:
 	title = tr("Checks")
 	side_width = SIDE_DP
 	sheet_fraction = 0.55
-	list = B.named(B.vbox(&""), "List") as VBoxContainer
+	list = B.named(add_scroll_body(), "List") as VBoxContainer
 	empty = EmptyState.make(&"circle-check", tr("All good"), tr("Nothing here would stop the space from being published."))
-	content.add_child(list)
 	content.add_child(empty)
-	fit_to = list
 
 
 func show_problems(items: Array[Dictionary]) -> void:

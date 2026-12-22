@@ -60,35 +60,48 @@ static func touch_sizes(root: Node) -> PackedStringArray:
 
 
 ## Text cut off: a Label or Button whose text needs more width than it got
-## (without an ellipsis or wrapping), or text that runs off the right edge
-## of the screen outside a horizontal scroll container.
+## (without an ellipsis or wrapping), or text and controls that run off an
+## edge of the screen where nothing scrolls them back.
 static func clipped_text(root: Node) -> PackedStringArray:
 	var out := PackedStringArray()
-	var screen := Rect2(Vector2.ZERO, (root as Node).get_viewport().get_visible_rect().size) if root.is_inside_tree() else Rect2()
-	_clipped(root, root, screen, false, out)
+	var screen := (root as Node).get_viewport().get_visible_rect() if root.is_inside_tree() else Rect2()
+	_clipped(root, root, screen, out)
 	return out
 
 
-static func _clipped(root: Node, n: Node, screen: Rect2, scrolled: bool, out: PackedStringArray) -> void:
+## `screen` is where a control may lie: it has no end along a way the
+## control can be scrolled.
+static func _clipped(root: Node, n: Node, screen: Rect2, out: PackedStringArray) -> void:
 	for c in n.get_children():
+		if c is Window or c is SubViewport or (c is CanvasLayer and not (c as CanvasLayer).visible) \
+				or (c is CanvasItem and not (c as CanvasItem).visible):
+			continue
 		if not c is Control:
-			if c is CanvasLayer:
-				_clipped(root, c, screen, scrolled, out)
+			_clipped(root, c, screen, out)  # the app's own nodes, canvas layers
 			continue
 		var ctl := c as Control
-		if not ctl.is_visible_in_tree() or ctl.top_level:
+		if ctl.top_level:
 			continue
 		var needs := _text_width(ctl)
 		if needs > ctl.size.x + 1.0:
 			out.append("%s: text needs %d dp, has %d" % [_path(root, ctl), roundi(needs / Ui.ui_scale), roundi(ctl.size.x / Ui.ui_scale)])
-		if not scrolled and screen.size.x > 0.0 and ctl.size.x > 0.0:
-			var r := ctl.get_global_rect()
-			if r.end.x > screen.end.x + 1.0 or r.position.x < screen.position.x - 1.0:
-				if ctl is Label or ctl is BaseButton:
-					out.append("%s: off screen at %s" % [_path(root, ctl), r])
-		var hscroll := ctl is ScrollContainer and (ctl as ScrollContainer).horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED
-		var swiped := ctl is ListRow and (ctl as ListRow).is_swiped_open()  # slid aside on purpose
-		_clipped(root, ctl, screen, scrolled or hscroll or swiped, out)
+		if screen.has_area() and ctl.size.x > 0.0 and (ctl is Label or ctl is BaseButton or ctl is LineEdit or ctl is Card):
+			if not screen.grow(1.0).encloses(ctl.get_global_rect()):
+				out.append("%s: off screen at %s" % [_path(root, ctl), ctl.get_global_rect()])
+		_clipped(root, ctl, _reach(ctl, screen), out)
+
+
+static func _reach(c: Control, screen: Rect2) -> Rect2:
+	var far := 1e6
+	if c is ListRow and (c as ListRow).is_swiped_open():  # slid aside on purpose
+		return screen.grow(far)
+	if c is ScrollContainer:
+		var s := c as ScrollContainer
+		var along := Vector2(
+			far if s.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED else 0.0,
+			far if s.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED else 0.0)
+		return screen.grow_individual(along.x, along.y, along.x, along.y)
+	return screen
 
 
 ## Width a Label's or Button's text needs on one line, or 0 when it may

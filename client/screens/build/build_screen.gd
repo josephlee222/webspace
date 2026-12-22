@@ -34,6 +34,7 @@ const SLOP_DP := 10.0
 ## Colours in the bar: phone sideways and desktop, phone upright.
 const SHOWN_WIDE := 10
 const SHOWN_UP := 7
+const LEAST_TITLE_DP := 40.0
 ## A gamepad's cursor crosses the screen's height in this many seconds.
 const PAD_CROSS_S := 1.2
 
@@ -69,7 +70,7 @@ func build() -> void:
 	focus_mode = Control.FOCUS_NONE
 	back_button = IconButton.make(&"chevron-left", tr("Back to walking (Esc)"), func() -> void: Router.back())
 	back_button.name = "Back"
-	title_label = B.data(Text.body("")) as Label
+	title_label = B.data(Text.line("")) as Label
 	title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title_pill = B.named(B.card(title_label, &"PillCard"), "Title")
 	keep_button = IconButton.make(&"download", tr("Keep a copy"), _open_keep)
@@ -155,16 +156,17 @@ func _layout() -> void:
 	var m := Ui.dp(MARGIN_DP)
 	var gap := Ui.dp(GAP_DP)
 	var top := _place_top_row(compact, m)
+	var beside := m  # what the palette keeps clear at each side
 	match shape:
 		Shape.PHONE_SIDE:
 			tools.arrange(true, 1, TOOL_SIDE_DP, INF, area.y - top - top_row.get_combined_minimum_size().y - gap - m)
-			palette.set_layout(SHOWN_WIDE, SWATCH_DP, false)
+			beside += gap + tools.get_combined_minimum_size().x
 		Shape.PHONE_UP:
 			tools.arrange(false, 1, TOOL_UP_DP, area.x - 2.0 * m)
-			palette.set_layout(SHOWN_UP, SWATCH_DP, false)
 		Shape.DESKTOP:
 			tools.arrange(true, 1, TOOL_DESK_DP)
-			palette.set_layout(SHOWN_WIDE, SWATCH_DESK_DP, true)
+	var desk := shape == Shape.DESKTOP
+	palette.fit(area.x - 2.0 * beside, SHOWN_UP if shape == Shape.PHONE_UP else SHOWN_WIDE, SWATCH_DESK_DP if desk else SWATCH_DP, desk)
 	_pin(palette, Control.PRESET_CENTER_BOTTOM, Vector2(0.0, -m))
 	var above_palette := m + palette.get_combined_minimum_size().y + gap
 	match shape:
@@ -202,6 +204,9 @@ func _place_top_row(compact: bool, m: float) -> float:
 	var top := UiStack.top_clearance + m  # no bar laid out (tests)
 	if row.size.y > 0.0:
 		top = row.position.y + (row.size.y - Ui.dp(side)) * 0.5
+	title_pill.visible = true
+	var room := Text.fit(title_label, size.x - 2.0 * m - top_row.get_combined_minimum_size().x + title_label.get_combined_minimum_size().x)
+	title_pill.visible = room >= Ui.dp(LEAST_TITLE_DP)  # "Li…" says nothing
 	_pin(top_row, Control.PRESET_TOP_LEFT, Vector2(m, top))
 	return top
 
@@ -311,21 +316,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(InputActions.BUILD_COLOUR_PREV):
 		model.step_colour(-1)
 	else:
-		handled = _number_key(event)
+		var colour := BuildKeys.colour_of(event)
+		handled = colour > 0
+		if handled:
+			model.set_colour(colour)
 	if handled:
 		get_viewport().set_input_as_handled()
-
-
-## 1 to 9 and 0 pick the first ten colours.
-func _number_key(event: InputEvent) -> bool:
-	var k := event as InputEventKey
-	if k == null or not k.pressed or k.echo or k.ctrl_pressed or k.alt_pressed:
-		return false
-	var code := k.physical_keycode
-	if code < KEY_0 or code > KEY_9:
-		return false
-	model.set_colour(10 if code == KEY_0 else code - KEY_0)
-	return true
 
 
 func _process(delta: float) -> void:

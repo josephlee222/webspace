@@ -40,9 +40,9 @@ func _init(model: SettingsModel) -> void:
 	name = "IdentityCard"
 	B.spacing(self, &"lg")
 	var disc := IconDisc.of(&"key-round", &"accent", DISC_DP, DISC_ICON_DP)
-	title_label = Text.heading("Your identity")
-	tag_label = B.data(Text.caption("")) as Label
-	made_label = B.data(Text.caption("")) as Label
+	title_label = Text.wrapped("Your identity", &"heading")
+	tag_label = B.data(Text.wrapped("", &"caption")) as Label
+	made_label = B.data(Text.wrapped("", &"caption")) as Label
 	warning = B.named(Banner.make(&"warn",
 		"Not backed up. If you lose this device, you lose this identity and what spaces saved for you."), "NotBackedUp")
 	locked = B.named(Banner.make(&"danger",
@@ -54,7 +54,7 @@ func _init(model: SettingsModel) -> void:
 	restore_button = B.named(B.expand(B.button("Restore", &"outline", model.open_restore)), "Restore")
 	var head := B.hbox(&"", [disc, B.expand(B.vbox(&"none", [title_label, tag_label, made_label]))])
 	add_child(B.card(B.pad(&"lg", B.vbox(&"", [head, locked, warning, backed,
-		B.hbox(&"", [backup_button, restore_button])]))))
+		B.wrap_row(&"sm", [backup_button, restore_button])]))))
 	servers = B.named(B.vbox(&"none"), "Servers") as VBoxContainer
 	servers_box = B.section("Servers that know you", [B.card(servers),
 		Text.wrapped("Forget makes you a new person on that server. What it saved for you stays there.", &"small")])

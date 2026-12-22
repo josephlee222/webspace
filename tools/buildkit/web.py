@@ -82,14 +82,16 @@ def packed_version() -> str:
 
 def cmd_web_test(out: Path) -> None:
     """Follows a shared link in Chromium: the plaza's page, Play in this
-    browser, a bot in the room, walking, chat, a portal to a space on another
-    server, and a second visit as the same person; then a browser that keeps
-    nothing. Fails on any error in the console; pictures and the console go to
+    browser, saying who is visiting, a bot in the room, walking and chat; a
+    second visit as the same person, with a portal on the same server and the
+    browser's Back and Forward, and one to another server; the person the app
+    hands over to a browser; and a browser that keeps nothing. Fails on any error in the console; pictures and the console go to
     `out`. Builds a wsd with the packed app (build.py web)."""
     try:
+        import nacl  # noqa: F401
         import playwright  # noqa: F401
     except ImportError:
-        sys.exit("web-test needs playwright: pip install -r tools/requirements-admin.txt, and a Chrome or Chromium "
+        sys.exit("web-test needs playwright and pynacl: pip install -r tools/requirements-admin.txt, and a Chrome or Chromium "
                  "(WEBSPACE_CHROME, or python -m playwright install chromium)")
     from . import web_smoke
     if not packed_version():
@@ -103,6 +105,7 @@ def cmd_web_test(out: Path) -> None:
     work = BUILD / "web-test"
     shutil.rmtree(work, ignore_errors=True)
     link_tree(plaza, work / "spaces" / "plaza")
+    link_tree(plaza, work / "spaces" / "picnic")  # behind the plaza's picnic door
     here, there = (f"127.0.0.1:{free_port()}" for _ in range(2))
     token = "web-test-token-0123456789"
     config = work / "wsd.toml"

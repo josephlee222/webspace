@@ -50,6 +50,7 @@ var _created := 0  # Unix seconds
 var _backed_up := ""
 var _pinned: Dictionary = {}  # origin -> PackedByteArray (seeds from before 0.3, or restored)
 var _gens: Dictionary = {}  # origin -> int (times forgotten)
+var _handed: Dictionary = {}  # origin -> true (keys handed over by the app: adopt)
 var _known: Dictionary = {}  # origin -> true (servers with their own identity)
 var _loaded := false
 var _reseal := false  # a plain file on a device that has a vault
@@ -114,8 +115,29 @@ func forget(url: String) -> void:
 	_load()
 	_pinned.erase(origin)
 	_known.erase(origin)
+	_handed.erase(origin)
 	_gens[origin] = int(_gens.get(origin, 0)) + 1
 	_save()
+
+
+## Becomes, on one server, the person the app is there: `seed` is their key
+## for it (Handover). False for a seed that isn't one.
+func adopt(url: String, seed: PackedByteArray) -> bool:
+	var origin := origin_of(url)
+	if origin == "" or seed.size() != SEED_BYTES:
+		return false
+	_load()
+	_pinned[origin] = seed
+	_known[origin] = true
+	_handed[origin] = true
+	_save()
+	return true
+
+
+## Whether the key for `url`'s origin came from the app (adopt).
+func is_adopted(url: String) -> bool:
+	_load()
+	return _handed.has(origin_of(url))
 
 
 ## Servers with their own identity (not counting the shared one), sorted.
@@ -184,6 +206,7 @@ func import_payload(bytes: PackedByteArray) -> bool:
 	_pinned = _seeds_from(d.get("pinned", {}))
 	_gens = _ints_from(d.get("gens", {}))
 	_known = {}
+	_handed = {}
 	for o: Variant in d.get("known", []):
 		if o is String:
 			_known[o] = true
@@ -204,6 +227,7 @@ func restore_root(root: PackedByteArray) -> bool:
 	_pinned = {}
 	_gens = {}
 	_known = {}
+	_handed = {}
 	_backed_up = BACKUP_PHRASE
 	locked_out = false
 	_save()
@@ -237,6 +261,9 @@ func _load() -> void:
 		for o: Variant in cfg.get_value("identity", "known", []):
 			if o is String:
 				_known[o] = true
+		for o: Variant in cfg.get_value("identity", "handed", []):
+			if o is String:
+				_handed[o] = true
 		if int(cfg.get_value("identity", "version", 1)) < VERSION:
 			# 0.1/0.2 file: every seed stays as it was (pinned), so no
 			# server sees a new key; each origin is a known server.
@@ -284,6 +311,8 @@ func _save() -> void:
 	cfg.set_value("identity", "pinned", pinned)
 	cfg.set_value("identity", "gens", _gens)
 	cfg.set_value("identity", "known", _known.keys())
+	if not _handed.is_empty():
+		cfg.set_value("identity", "handed", _handed.keys())
 	_write(cfg)
 	changed.emit()
 

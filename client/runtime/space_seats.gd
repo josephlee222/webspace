@@ -28,7 +28,8 @@ var _seats: Array[Node3D] = []
 
 ## Collects the seats under `root` (the space's scene or a chunk).
 func add(root: Node) -> void:
-	_seats = _seats.filter(func(n: Node3D) -> bool: return is_instance_valid(n))
+	# Untyped: a freed node (a chunk that went) fits no type.
+	_seats = _seats.filter(func(n: Variant) -> bool: return is_instance_valid(n))
 	for n: Node in root.find_children("*", "Node3D", true, false) + [root]:
 		if n.has_meta(OmiSeatExtension.META) and _seats.size() < MAX_SEATS:
 			_seats.append(n as Node3D)
@@ -47,8 +48,10 @@ func count() -> int:
 func in_reach(at: Vector3) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	for i in _seats.size():
+		if not is_instance_valid(_seats[i]):
+			continue
 		var n := _seats[i]
-		if not is_instance_valid(n) or not n.is_visible_in_tree():
+		if not n.is_inside_tree() or not n.is_visible_in_tree():
 			continue
 		var back := n.global_transform * (n.get_meta(OmiSeatExtension.META).back as Vector3)
 		var d := back.distance_to(at)

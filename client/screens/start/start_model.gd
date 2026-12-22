@@ -19,7 +19,6 @@ enum Section { PLACES, CREATE }
 ## Recent spaces shown as cards.
 const RECENT := 12
 ## Longest name (SettingsSchema's display name max_length).
-const WELCOME_NAME_CHARS := 32
 
 var _places: Object
 ## Places (bookmarks, recent) or Create (my spaces).
@@ -147,32 +146,18 @@ func remove_history(address: String) -> void:
 ## The welcome card on first launch: {name, avatar, avatars [{id, name,
 ## portrait}]} with the built-in avatars, or {} once it was answered.
 func welcome() -> Dictionary:
-	if bool(Settings.get_value(UserSettings.WELCOMED)):
-		return {}
-	var avatars: Array[Dictionary] = []
-	for n: StringName in AvatarCatalog.names():
-		avatars.append({id = n, name = String(n).capitalize(), portrait = AvatarCatalog.portrait(n)})
-	var shown := String(Settings.get_value(UserSettings.DISPLAY_NAME))
-	return {
-		name = "" if shown == UserSettings.DEFAULTS[UserSettings.DISPLAY_NAME] else shown,
-		avatar = StringName(Settings.get_value(UserSettings.AVATAR)),
-		avatars = avatars,
-	}
+	return Newcomer.fields() if Newcomer.pending() else {}
 
 
 ## Keeps the name (when one was typed) and avatar; the card goes.
 func finish_welcome(display_name: String, avatar: StringName) -> void:
-	display_name = display_name.strip_edges()
-	if display_name != "":
-		Settings.set_value(UserSettings.DISPLAY_NAME, display_name.left(WELCOME_NAME_CHARS))
-	if avatar != &"":
-		Settings.set_value(UserSettings.AVATAR, String(avatar))
-	skip_welcome()
+	Newcomer.answer(display_name, avatar)
+	notify_changed()
 
 
 ## The card goes without changes (Settings > You has both).
 func skip_welcome() -> void:
-	Settings.set_value(UserSettings.WELCOMED, true)
+	Newcomer.skip()
 	notify_changed()
 
 

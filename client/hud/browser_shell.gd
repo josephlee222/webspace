@@ -47,7 +47,11 @@ func _ready() -> void:
 	bar.typing_changed.connect(typing_changed.emit)
 	bar.home_pressed.connect(home_requested.emit)
 	bar.star_pressed.connect(toggle_bookmark)
-	bar.pill_pressed.connect(func() -> void: open_address_sheet(true))
+	bar.pill_pressed.connect(func() -> void:
+		if WebPage.hosted():  # nothing to type there: the browser has the address
+			site_requested.emit()
+		else:
+			open_address_sheet(true))
 	bar.menu_pressed.connect(menu_requested.emit)
 	bar.site_pressed.connect(site_requested.emit)
 	suggest = SuggestList.new()
@@ -73,7 +77,7 @@ func _ready() -> void:
 ## What the site panel drops from: the address's lock on larger screens,
 ## the title pill on phones.
 func site_anchor() -> Control:
-	if compact:
+	if compact or WebPage.hosted():
 		return bar.pill if bar.pill.is_visible_in_tree() else null
 	return address.leading_button if address.leading_button and address.leading_button.is_visible_in_tree() else null
 

@@ -46,7 +46,7 @@ func _call(method: HTTPClient.Method, path: String, body: Dictionary) -> Diction
 	if fake.is_valid():
 		return fake.call(method, path, body)
 	if origin == "":
-		return _answer(0, "", "network")
+		return answer(0, "", "network")
 	var req := Platform.http_request(TIMEOUT_S)
 	add_child(req)
 	var headers := PackedStringArray(["Accept: application/json"])
@@ -57,16 +57,17 @@ func _call(method: HTTPClient.Method, path: String, body: Dictionary) -> Diction
 		data = JSON.stringify(body)
 	if req.request(origin + path, headers, method, data) != OK:
 		req.queue_free()
-		return _answer(0, "", "network")
+		return answer(0, "", "network")
 	var res: Array = await req.request_completed
 	req.queue_free()
 	if res[0] != HTTPRequest.RESULT_SUCCESS:
-		return _answer(0, "", "network")
+		return answer(0, "", "network")
 	var text: String = (res[3] as PackedByteArray).get_string_from_utf8()
-	return _answer(int(res[1]), text)
+	return answer(int(res[1]), text)
 
 
-static func _answer(status: int, text: String, error := "") -> Dictionary:
+## What a call answers for an HTTP status and body.
+static func answer(status: int, text: String, error := "") -> Dictionary:
 	var json := JSON.new()  # quietly: a proxy may answer with an HTML page
 	var body: Variant = json.data if text != "" and json.parse(text) == OK else null
 	var ok := status >= 200 and status < 300

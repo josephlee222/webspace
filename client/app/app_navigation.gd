@@ -25,6 +25,8 @@ var on_start := false
 ## (motion spec: open a space, back and forward). A styled portal picks how it
 ## closes and opens (iris, warp, ...).
 var curtain: TransitionCurtain
+## Who somebody is in a browser, and handing them their key.
+var visit: AppVisit
 
 ## When the last "Press Back again to leave" was shown (msec), or 0. Keeps a
 ## picture of spaces without their own.
@@ -107,10 +109,14 @@ func attach() -> void:
 
 ## Opens what the app was started with, else the start page.
 func launch(links: DeepLinks) -> void:
+	visit = AppVisit.new(app)  # the settings are open by now
+	add_child(visit)
 	var url: String = app.arg("--url=")
 	if url == "" and app.args_override.is_empty():
 		url = links.launch_link
 	if url != "":
+		if DeepLinks.is_deep_link(url) and _is_question(url):
+			show_start(true)  # something has to be behind it
 		open_address(url)
 		return
 	var path: String = app.arg("--space=")
@@ -170,11 +176,18 @@ func open_address(url: String) -> void:
 		return
 	if app.creator and app.creator.server.open_invite(url):  # webspace://host/_invite/<code>
 		return
+	if visit and visit.open_link(url):  # webspace://host/_link/<code>
+		return
 	Router.close_pickers()  # the list it came from goes (device session 1)
 	show_start(false)
 	app.shell.show_address(url)
 	_thumbnail_source = ""
 	app.runtime.open(url)
+
+
+## A link that asks something rather than opening a space.
+static func _is_question(url: String) -> bool:
+	return CreatorServers.is_invite(url) or not Handover.link_of(url).is_empty()
 
 
 func open_file(path: String, title: String) -> void:
@@ -193,8 +206,12 @@ func open_sample() -> void:
 	open_file(path, BundledSample.title())
 
 
-## Home: the current tab shows the start page.
+## Home: the current tab shows the start page; in a browser, the server's own
+## page with its spaces.
 func go_home() -> void:
+	if WebPage.hosted():
+		WebPage.leave_to_front()
+		return
 	app.tabs.go_home()
 
 

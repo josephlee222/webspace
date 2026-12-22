@@ -5,6 +5,10 @@ extends ScreenModel
 ## provides the runtime and identity).
 
 
+## In a browser, the person wants it to forget them (AppVisit does it).
+signal left
+
+
 ## The setting's current value.
 func value(key: String) -> Variant:
 	return Settings.get_value(key)
@@ -127,6 +131,11 @@ func identity() -> Dictionary:
 		locked_out = store.locked_out,
 		not_kept = WebStorage.blocked(),
 		servers = servers,
+		# In a browser: the server whose page this is, and whether the app gave
+		# it who to be (Handover).
+		page = WebPage.origin().get_slice("://", 1),
+		page_tag = store.own_tag(WebPage.origin()) if WebPage.hosted() else "",
+		adopted = WebPage.hosted() and store.is_adopted(WebPage.origin()),
 	}
 
 
@@ -160,6 +169,11 @@ func forget(origin: String) -> void:
 	if store:
 		store.forget(origin)
 	notify_changed()
+
+
+## In a browser: the code with which the app makes it the same person.
+func open_app_code() -> void:
+	Router.open(&"app_code")
 
 
 func open_backup() -> void:

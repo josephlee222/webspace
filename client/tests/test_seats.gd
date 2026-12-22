@@ -71,6 +71,30 @@ func test_sitting_holds_and_moving_stands_up() -> void:
 	input.set_touch_move(Vector2.ZERO)
 
 
+## Swapping spaces takes the old scene out of the tree and then frees it; a
+## streamed chunk does the same alone.
+func test_seats_of_a_scene_that_went_are_gone() -> void:
+	var seats := SpaceSeats.new()
+	add_child_autofree(seats)
+	var scenes: Array[Node3D] = []
+	for i in 2:
+		var bench := Node3D.new()
+		bench.set_meta(OmiSeatExtension.META, {back = Vector3(i, 0.5, 0), knee = Vector3(i, 0.5, 0.4), foot = Vector3(i, 0, 0.4), angle = PI / 2})
+		add_child(bench)
+		seats.add(bench)
+		scenes.append(bench)
+	assert_eq(seats.in_reach(Vector3.ZERO).size(), 2)
+	remove_child(scenes[0])
+	assert_eq(seats.in_reach(Vector3.ZERO).size(), 1, "out of the tree")
+	scenes[0].free()
+	assert_eq(seats.in_reach(Vector3.ZERO).size(), 1)
+	var third := Node3D.new()
+	add_child_autofree(third)
+	seats.add(third)
+	assert_eq(seats.count(), 1, "the bench that is still there stays")
+	scenes[1].free()
+
+
 func test_a_seat_offers_sit_without_logic() -> void:
 	var logic := SpaceLogic.new()
 	add_child_autofree(logic)

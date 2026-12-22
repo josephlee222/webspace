@@ -1,12 +1,14 @@
 class_name Tile
 extends Button
-## One choice in a TileGrid, in one of two forms:
+## One choice in a TileGrid, in one of three forms:
 ##   ROUND  a round picture (an Avatar: its coloured initial while there is
 ##          none), a name and an optional small tag ("Default",
 ##          "Imported"): avatars, stamps.
 ##   CARD   a picture across the top, a name and a line
 ##          under it: New space's templates.
-## The chosen tile reads the same in both: an accent ring, a tick in the
+##   FACE   only a small round picture; the name is its tooltip: avatars where
+##          a row has to stay short (a browser's first visit).
+## The chosen tile reads the same in all: an accent ring, a tick in the
 ## corner, its name in the accent, and the button's pressed state (screen
 ## readers say "selected"). Keys and gamepads move between tiles and press
 ## them like any button.
@@ -14,14 +16,16 @@ extends Button
 ##     var t := Tile.make(&"robot", "Robot", "Default")
 ##     var c := Tile.card(&"garden", "Garden", "A pond, a stage and a tree", picture)
 
-enum Form { ROUND, CARD }
+enum Form { ROUND, CARD, FACE }
 
-## Picture diameter in dp (ROUND), and height (CARD).
+## Picture diameter in dp (ROUND, FACE), and height (CARD).
 const PICTURE_DP := 64.0
+const FACE_DP := 44.0
 const CARD_PICTURE_DP := 72.0
 ## Smallest tile width in dp (TileGrid fits as many columns as this allows).
 const MIN_WIDTH_DP := 112.0
 const CARD_MIN_WIDTH_DP := 150.0
+const FACE_MIN_WIDTH_DP := 56.0
 ## Width of the chosen tile's ring, and its tick's size, in dp.
 const RING_DP := 2.0
 const TICK_DP := 20.0
@@ -71,6 +75,15 @@ static func card(id_: StringName, title: String, line := "", texture: Texture2D 
 	return t
 
 
+## A FACE tile; `title` is data, as in make().
+static func face(id_: StringName, title: String, texture: Texture2D = null) -> Tile:
+	var t := Tile.new(Form.FACE)
+	t.id = id_
+	t.title = title
+	t.set_picture(texture)
+	return t
+
+
 func _init(form_ := Form.ROUND) -> void:
 	form = form_
 	theme_type_variation = &"TileButton"
@@ -87,11 +100,12 @@ func _init(form_ := Form.ROUND) -> void:
 		line_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		parts = [picture, name_label, line_label]
 	else:
-		picture = B.named(Avatar.of("", "", PICTURE_DP), "Picture") as Thumbnail
+		picture = B.named(Avatar.of("", "", FACE_DP if form == Form.FACE else PICTURE_DP), "Picture") as Thumbnail
 		tag = B.named(StatusChip.make(""), "Tag")
 		tag.small = true
 		tag.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		tag.visible = false
+		name_label.visible = form == Form.ROUND
 		parts = [picture, name_label, tag]
 	box = B.vbox(&"xxs" if form == Form.CARD else &"xs", parts)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -121,6 +135,8 @@ var title: String:
 	set(v):
 		name_label.text = v
 		accessibility_name = v
+		if form == Form.FACE:
+			tooltip_text = v
 		_recolor()
 
 
@@ -158,7 +174,7 @@ func _fit() -> void:
 	var tl := Vector2(sb.get_margin(SIDE_LEFT), sb.get_margin(SIDE_TOP)) if sb else Vector2.ZERO
 	var br := Vector2(sb.get_margin(SIDE_RIGHT), sb.get_margin(SIDE_BOTTOM)) if sb else Vector2.ZERO
 	var need := box.get_combined_minimum_size()
-	var least := Ui.dp(CARD_MIN_WIDTH_DP if form == Form.CARD else MIN_WIDTH_DP)
+	var least := Ui.dp({Form.CARD: CARD_MIN_WIDTH_DP, Form.FACE: FACE_MIN_WIDTH_DP}.get(form, MIN_WIDTH_DP))
 	var want := Vector2(maxf(least, need.x + tl.x + br.x), need.y + tl.y + br.y)
 	if custom_minimum_size != want:
 		custom_minimum_size = want

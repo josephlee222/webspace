@@ -106,7 +106,7 @@ By family
 | Rows and fields | `FieldRow` (`ToggleRow`, `SliderRow`, `SegmentedRow`, `StepperRow`), `CheckRow`, `ListRow`, `TextField`, `SuggestList` |
 | Overlays | `OverlayPlacement` under `Overlay` (`Dialog`, `Menu`, `Popover`) and `Sheet` (`PaletteSheet`, pane and people sheets), `SheetHeader`, `PersonHeader` |
 | Messages | `MessageCard`: `Notice` (top lane), `Snackbar` (bottom lane); `Banner` for what stays |
-| Pictures | `Avatar`, `Thumbnail`, `PictureCard`, `FitGrid`, `TileGrid` / `Tile`, `IconDisc`, `IconImage`, `ModelPreview` |
+| Pictures | `Avatar`, `Thumbnail`, `PictureCard`, `FitGrid`, `TileGrid` / `Tile`, `IconDisc`, `IconImage`, `ModelPreview`, `QrCode` |
 | Navigation | `TabRow`, `SegmentedControl`, `SectionHeader`, `ListView`, `PageStack` |
 | Keys | `KeyCap`, `KeyList`, `ScrimChip` |
 
@@ -131,7 +131,8 @@ By family
 | `IconDisc` | `IconDisc.of(icon, tone, diameter, icon_size)`: an icon in a disc tinted by a palette colour |
 | `IconImage` | `IconImage.of(&"trophy", 32.0, &"accent")`: one icon on its own, tinted by a palette colour; an unknown name shows nothing (pane `icon` blocks) |
 | `FitGrid` | `FitGrid.make(max_columns, children)`: equal cells in as many columns as its width holds, never wider than one cell asks for, so a grid can't push a page off a phone. `TileGrid` extends it |
-| `TileGrid`, `Tile` | Pick one: `Tile.make(id, title, tag, picture)` (ROUND: an `Avatar`, small tag) or `Tile.card(id, title, line, picture)` (CARD: a picture across the top, name and line; New space's templates). The chosen tile reads the same in both forms: accent ring, a tick in the corner, its name in the accent, and the button's pressed state. The grid fits columns to its width, `chosen(id)`, `selected_id`, `add_add_tile(text, hint)` → `add_pressed`; arrows walk in reading order and by rows |
+| `QrCode` | `modules` (row by row, 1 = dark; `WebspaceIdentity.qr_code(text)`): dark on white in every theme with the border cameras need, whole pixels per module, smaller on a narrow window |
+| `TileGrid`, `Tile` | Pick one: `Tile.make(id, title, tag, picture)` (ROUND: an `Avatar`, small tag) or `Tile.card(id, title, line, picture)` (CARD: a picture across the top, name and line; New space's templates) or `Tile.face(id, title, picture)` (FACE: a small picture, the name as its tooltip, for a short row). The chosen tile reads the same in all forms: accent ring, a tick in the corner, its name in the accent, and the button's pressed state. The grid fits columns to its width, `chosen(id)`, `selected_id`, `add_add_tile(text, hint)` → `add_pressed`; arrows walk in reading order and by rows |
 | `CheckRow` | `CheckRow.make(label, value, ok)`: a budget or checklist line; a failed one shows a cross and its value in the danger colour |
 | `ModelPreview` | A model on a turntable in its own small world (at most 384 px, no shadows, drawn only while visible, still with reduced motion, drag to turn): `show_node(node)` (owns it), `frame(aabb)`, `face_front()`, `await capture_portrait(px) -> Image` |
 | `MessageCard` | The card both message lanes use (0.4.0): words, a space's name above them (`from`), an optional action, a tone icon (`accent` info, `good` check, `warn` triangle, `danger` cross; `neutral` none), a count when the same words come again ("×3"), swipe or time to leave. Views use `Notice` or `Snackbar`, not this |

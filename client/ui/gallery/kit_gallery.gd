@@ -495,6 +495,11 @@ func _tiles() -> void:
 	cards.add_tile(Tile.card(&"garden", "Garden", "A pond, a stage and a tree", _sample_picture()))
 	cards.selected_id = &"garden"
 	s.add_child(cards)
+	var faces := TileGrid.new()
+	for n: String in ["Robot", "Fox", "Owl"]:
+		faces.add_tile(Tile.face(StringName(n.to_lower()), n))
+	faces.selected_id = &"fox"
+	s.add_child(faces)
 	var words := FitGrid.make(4)
 	for w: String in ["maple", "river", "candle", "orbit", "velvet", "summit"]:
 		words.add_child(StatusChip.make(w))
@@ -511,7 +516,15 @@ func _tiles() -> void:
 		{id = 3, day = "Yesterday", title = "City", host = "city.cat2.link"},
 	])
 	s.add_child(list)
+	var qr := QrCode.new()
+	qr.modules = _sample_code()
+	s.add_child(B.align(qr, &"start"))
 	s.add_child(B.section("Appearance", [ToggleRow.new("Space colours", true)]))
+
+
+## "3D Webspace" as a QR code (21 modules a side).
+static func _sample_code() -> PackedByteArray:
+	return ClassDB.class_call_static("WebspaceIdentity", "qr_code", "3D Webspace")
 
 
 func _tables() -> void:

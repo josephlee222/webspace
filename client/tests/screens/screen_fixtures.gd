@@ -102,6 +102,15 @@ const STATES := {
 	"space-build": [&"space_build", PHONE_SPACE, true],
 	"space-build-upright": [&"space_build", PHONE, false],
 	"space-pane-rating": [&"space_pane_rating", PHONE_SPACE, true],
+	"visit": [&"visit", PHONE, true],
+	"visit-sideways": [&"visit", PHONE_SPACE, false],
+	"visit-code-over": [&"visit_code_over", PHONE_SPACE, true],
+	"visit-on-phone": [&"visit_on_phone", PHONE, false],
+	"page-hud": [&"page_hud", PHONE_SPACE, true],
+	"page-menu": [&"page_menu", PHONE_SPACE, true],
+	"page-identity": [&"page_identity", PHONE, true],
+	"page-app-code": [&"page_app_code", PHONE, true],
+	"page-let-in": [&"page_let_in", PHONE, true],
 	"avatar-import-done": [&"avatar_import_done", PHONE, true],
 	"avatar-import-refused": [&"avatar_import_refused", PHONE, true],
 }
@@ -280,9 +289,27 @@ func build(state: String) -> Node:
 	var creator := CreatorFixtures.new(self)
 	if creator.has_method(builder):
 		return await creator.call(builder)
+	var visits := VisitFixtures.new(self)
+	if visits.has_method(builder):
+		return await visits.call(builder)
 	var builds := BuildFixtures.new(self)
 	var main: Node = await builds.call(builder)
 	return main
+
+
+## Puts everything a state changed outside its app back, so nothing of it
+## reaches the next state or test. `main` is what build() returned.
+static func clear(main: Node) -> void:
+	if main:
+		main.queue_free()
+	# Kit overlays (dialogs, menus, snackbars) live in UiStack's layers.
+	for layer: int in UiStack.Layer.values():
+		for c in UiStack.host(layer).get_children():
+			c.queue_free()
+	(Engine.get_main_loop() as SceneTree).root.disable_3d = false
+	Ui.set_space_accent(Color(0, 0, 0, 0))
+	CreatorFixtures.reset()
+	VisitFixtures.reset()
 
 
 func _seed(with_bookmarks := true) -> void:

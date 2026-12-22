@@ -18,7 +18,8 @@ extends RefCounted
 ##   finger would move the slider).
 ## - TEXT: placeholder, max_length, keyboard ("url"), fallback_to_default
 ##   (an empty field puts the default back), shown_by (a toggle's key).
-## - only: "touch" or "desktop" to show the row on those devices only.
+## - only: "touch" or "desktop" to show the row on those devices only; "app" for
+##   what a browser does itself (WebPage.hosted()).
 ## - live = false: read where it is used (no Settings.on handler needed).
 ## - CUSTOM: custom = a builder the screen has (key remapping, storage...).
 
@@ -96,7 +97,7 @@ const ENTRIES := [
 	{key = UserSettings.MUTE_IN_BACKGROUND, default = true, section = "Sound", kind = Kind.TOGGLE, name = "MuteInBackground",
 		label = "Mute in the background", help = "Silent while you use another app or window."},
 	# When the app opens
-	{key = UserSettings.OPEN_AT_LAUNCH, default = "start", section = "When the app opens", kind = Kind.CHOICE, live = false,
+	{key = UserSettings.OPEN_AT_LAUNCH, default = "start", section = "When the app opens", kind = Kind.CHOICE, live = false, only = "app",
 		label = "Show", values = ["start", "last"], labels = ["Start page", "Last space"]},
 	{key = UserSettings.LAST_SPACE, default = "", kind = Kind.STORED, live = false},
 	{key = UserSettings.WELCOMED, default = false, kind = Kind.STORED, live = false},
@@ -105,7 +106,7 @@ const ENTRIES := [
 	# Identity: the card, the Privacy toggle, then the servers and blocked
 	# people (IdentityCard.lists), as the device session 2 mockups have it.
 	{section = "Identity", kind = Kind.CUSTOM, custom = &"identities"},
-	{key = UserSettings.SEPARATE_IDENTITY, default = true, section = "Identity", group = "Privacy", kind = Kind.TOGGLE,
+	{key = UserSettings.SEPARATE_IDENTITY, default = true, section = "Identity", group = "Privacy", kind = Kind.TOGGLE, only = "app",
 		label = "Separate identity for each server",
 		help = "Servers can't tell that you are the same person. Off: one identity everywhere."},
 	{section = "Identity", kind = Kind.CUSTOM, custom = &"identity_lists"},
@@ -114,7 +115,7 @@ const ENTRIES := [
 	{key = UserSettings.ASK_LARGE_DOWNLOADS, default = true, section = "Storage", group = "Downloads", kind = Kind.TOGGLE, live = false,
 		name = "AskLargeDownloads", label = "Ask before large downloads",
 		help = "On mobile data, spaces over 20 MB show their size first"},
-	{section = "Storage", group = "History", kind = Kind.CUSTOM, custom = &"history"},
+	{section = "Storage", group = "History", only = "app", kind = Kind.CUSTOM, custom = &"history"},
 	# About
 	{section = "About", group = "App", kind = Kind.CUSTOM, custom = &"version"},
 	{key = UserSettings.DEV_TOOLS, default = false, section = "About", group = "App", kind = Kind.TOGGLE, label = "Developer tools",
@@ -148,10 +149,13 @@ static func entry(key: String) -> Dictionary:
 	return {}
 
 
+## The sections that have something to show here.
 static func section_titles() -> Array:
 	var out := []
 	for s: Dictionary in SECTIONS:
-		out.append(s.title)
+		if ENTRIES.any(func(e: Dictionary) -> bool:
+			return e.get("section", "") == s.title and (e.get("only", "") != "app" or not WebPage.hosted())):
+			out.append(s.title)
 	return out
 
 
@@ -168,6 +172,9 @@ static func rows(section: String, touch: bool, desktop: bool) -> Array[Dictionar
 					continue
 			"desktop":
 				if not desktop:
+					continue
+			"app":
+				if WebPage.hosted():
 					continue
 		out.append(e)
 	return out

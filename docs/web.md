@@ -36,6 +36,15 @@ Where wsd gets the app:
 | Images built from the repository (Coolify) | The `web-app` release, which main's checks replace after every merge. `server/internal/webapp/fetch.sh` |
 | Your own | `python tools/build.py web --release` before `build.py server` |
 
+## What the browser does itself
+
+A browser has tabs, an address, Back, bookmarks and its own Share, so the app leaves those out there (`WebPage.hosted()`): the top row is the space's title and ⋯, the menu is short, and settings have no start page, history or backup.
+
+- **Back and Forward** walk through the spaces: each has an entry in the tab's history. Something open over a space (a panel, the menu) puts an entry on top, so Back closes that first. The browser's own shortcuts stay with the browser.
+- **Share** opens the device's share sheet where the browser has one, else copies the link. **Full screen** shows where the browser allows it (not on an iPhone).
+- **Files** go through the browser's own picker and downloads.
+- **Who is visiting?** (route `visit`) covers the first space until it is answered, and the room waits. A code lets the app hand over who to be ([identity.md](identity.md#in-a-browser)).
+
 ## Network
 
 The library asks for files and talks to rooms on threads that wait for the answer. In a browser such a thread never hears about it, since answers come as events and a waiting thread takes none. So the web build has a worker of its own for the network (`web_net.js`), and the app's threads talk to it through shared memory:
@@ -63,9 +72,9 @@ A browser that keeps nothing, such as some private windows, gets a notice in the
 
 ## Checking
 
-`web-test` starts wsd with the plaza and one bot, and follows a shared link in Chromium with software rendering. It presses Play in this browser, joins, meets the bot, walks and chats, comes back in a new tab as the same person, takes a portal to a second server, and opens a browser without storage. Any error or warning in the console fails it. Pictures and logs go to `export/web-test/`.
+`web-test` starts wsd with the plaza and one bot, and follows a shared link in Chromium with software rendering. It presses Play in this browser, says who is visiting, joins, meets the bot, walks and chats. It comes back in a new tab as the same person, goes through a door and back with the browser's buttons, and takes a portal to a second server. Then it answers a code as the app would, and opens a browser without storage. Any error or warning in the console fails it. Pictures and logs go to `export/web-test/`.
 
-It follows the app through `--trace`, a start-up argument that prints the space, the room, where you are and who is there once a second. That works in any browser's console, on a phone too.
+It follows the app through `--trace`, a start-up argument that prints the space, the room, where you are, who is there and what is open once a second. That works in any browser's console, on a phone too.
 
 ## See also
 

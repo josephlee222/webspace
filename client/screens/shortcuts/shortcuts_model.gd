@@ -28,6 +28,6 @@ func commands() -> Array[Array]:
 	var out: Array[Array] = []
 	for id: StringName in Commands.LIST:
 		var keys := Commands.shortcut_text(id)
-		if keys != "":
+		if keys != "" and Commands.available(id):
 			out.append([Commands.label(id), keys])
 	return out

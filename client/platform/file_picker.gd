@@ -5,7 +5,8 @@ extends RefCounted
 ##
 ## The OS's own picker where Godot has one (DisplayServer native file dialog:
 ## Android's document picker, Windows, macOS, Linux portals, iOS where
-## available); elsewhere Godot's FileDialog. The bytes are read on a worker
+## available), the browser's in a web page (WebPage); elsewhere Godot's
+## FileDialog. The bytes are read on a worker
 ## thread, after a size check, so a huge file is refused unread.
 ##
 ##     var picked := await FilePicker.new().pick("Choose an avatar", ["vrm", "glb"], 64 << 20)
@@ -29,6 +30,8 @@ var _task := -1
 
 ## {ok, cancelled, name, path, bytes, too_large, error}
 func pick(title: String, extensions: PackedStringArray, max_bytes: int) -> Dictionary:
+	if WebPage.hosted() and not chooser.is_valid():
+		return await WebPage.pick_file(extensions, max_bytes)
 	_keep = self
 	var path := ""
 	if chooser.is_valid():
@@ -48,6 +51,9 @@ func pick(title: String, extensions: PackedStringArray, max_bytes: int) -> Dicti
 ## there: {ok, cancelled, path, error}. The files are small (a backup),
 ## so the write is not threaded.
 func save(title: String, file_name: String, extensions: PackedStringArray, bytes: PackedByteArray) -> Dictionary:
+	if WebPage.hosted() and not save_chooser.is_valid():
+		WebPage.save_file(file_name, bytes)
+		return {ok = true, cancelled = false, path = file_name, error = ""}
 	_keep = self
 	var path := ""
 	if save_chooser.is_valid():

@@ -112,7 +112,7 @@ func layout_top() -> void:
 	if Router.host() != app.screens:  # leaving (tests): the router has let go of our screens
 		return
 	var strip: TabStrip = app.tab_strip
-	strip.visible = not Ui.is_compact(app.get_viewport())
+	strip.visible = not Ui.is_compact(app.get_viewport()) and not WebPage.hosted()
 	var top := strip.get_combined_minimum_size().y if strip.visible else 0.0
 	(Router.screen(&"start") as Control).offset_top = top
 	app.hud.top_inset = top

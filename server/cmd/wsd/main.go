@@ -33,6 +33,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/config"
 	"github.com/josephlee222/webspace/server/internal/crash"
 	"github.com/josephlee222/webspace/server/internal/creator"
+	"github.com/josephlee222/webspace/server/internal/handover"
 	"github.com/josephlee222/webspace/server/internal/health"
 	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/moderation"
@@ -373,6 +374,7 @@ func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler,
 		log.Info("shared avatars on", "dir", o.Avatars.Dir, "files", files, "mb", bytes>>20)
 	}
 	sessions.Register(mux)
+	handover.New(handover.Config{TrustProxy: rtc.TrustProxy}).Register(mux)
 	if o.Creator.Enabled {
 		svc, err := newCreator(log, h, o, ropt.Saved, rooms, sessions)
 		if err != nil {

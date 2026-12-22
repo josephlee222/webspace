@@ -53,6 +53,14 @@ func set_blocked(origin: String, key: String, display_name: String, on: bool) ->
 	changed.emit()
 
 
+## Nobody is blocked any more, on any server.
+func forget_all() -> void:
+	_loaded = true
+	_blocked.clear()
+	_save()
+	changed.emit()
+
+
 ## Everyone blocked, newest first: [{origin, host, key, name, at}].
 func all() -> Array[Dictionary]:
 	_load()

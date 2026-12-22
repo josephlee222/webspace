@@ -155,7 +155,7 @@ func _take(shot: Dictionary) -> Dictionary:
 		audit = UiAudit.all(get_tree().root) + UiAudit.contrast(get_tree().root, img)
 		if shot.get("resize", false):
 			await _resize_live(shot)
-	_teardown(main)
+	ScreenFixtures.clear(main)
 	await _frames(2)
 	var name: String = shot.name
 	img.convert(Image.FORMAT_RGB8)
@@ -277,19 +277,6 @@ func _reset_data() -> void:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(p)
 	Places.open(_places)
-
-
-func _teardown(main: Node) -> void:
-	if main:
-		main.queue_free()
-	# Kit overlays (dialogs, menus, snackbars) live in UiStack's layers.
-	for layer: int in UiStack.Layer.values():
-		var h := UiStack.host(layer)
-		for c in h.get_children():
-			c.queue_free()
-	get_viewport().disable_3d = false
-	Ui.set_space_accent(Color(0, 0, 0, 0))
-	CreatorFixtures.reset()
 
 
 func _frames(n: int) -> void:

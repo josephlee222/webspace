@@ -10,6 +10,7 @@ const LIST := [
 	["godot-cpp", "GDExtension bindings", "MIT"],
 	["yyjson", "JSON in the native core", "MIT"],
 	["Monocypher", "Ed25519 identity and backups", "BSD-2-Clause or CC0"],
+	["QR Code generator (nayuki)", "The code a browser shows the app", "MIT"],
 	["BIP-39 English word list", "Recovery phrase words", "MIT"],
 	["meshoptimizer (decoder)", "Packed meshes", "MIT"],
 	["FlatBuffers", "Realtime protocol", "Apache-2.0"],

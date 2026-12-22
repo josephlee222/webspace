@@ -9,6 +9,7 @@
 //	GET /plaza/space.json       the filled manifest
 //	GET /plaza/<file>           static files from the space folder
 //	GET /_play/plaza            the app for browsers, opening /plaza (web.go)
+//	GET /_link/<code>           "Open in the app", for a browser's QR code (link.go)
 //	GET /                       browsers: the space list ([page] index);
 //	                            apps: a redirect to the home space
 //
@@ -472,6 +473,10 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.serveWeb(w, r, reg)
 		return
 	}
+	if strings.HasPrefix(p, LinkPath) {
+		s.serveLink(w, r, reg)
+		return
+	}
 	if p == "/" && s.serveFront(w, r, reg) {
 		return
 	}
@@ -574,6 +579,22 @@ func (s *Site) serveIndex(w http.ResponseWriter, r *http.Request, reg *registry)
 	writeJSON(w, r, body, "")
 }
 
+// pageCSS is the look of a page about one thing: the space's page and a
+// browser's code (link.go).
+const pageCSS = `
+body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,sans-serif;background:#111827;color:#f3f4f6}
+main{max-width:34rem;padding:1.5rem;text-align:center}
+img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;background:#1f2937}
+h1{font-size:1.75rem;margin:1rem 0 .25rem}
+p{color:#9ca3af;margin:.25rem 0 1rem}
+.open{display:inline-block;min-height:48px;line-height:48px;padding:0 1.75rem;border-radius:24px;background:#5b9cff;color:#0b1220;font-weight:600;text-decoration:none}
+.also{background:#374151;color:#f3f4f6}
+.ways{display:flex;flex-wrap:wrap;gap:.75rem;justify-content:center;margin:0 0 1rem}
+.small{font-size:.875rem}
+a{color:#8ab8ff}
+@media (prefers-color-scheme:light){body{background:#f9fafb;color:#111827}p{color:#4b5563}a{color:#1d4ed8}img,.also{background:#e5e7eb}.also{color:#111827}}
+`
+
 // pageTmpl is what a browser gets for a space's address, which is the link
 // people share: "Play in this browser", which runs the app right there, "Open in
 // the app" with the webspace:// link, the space's picture and description, a
@@ -592,19 +613,7 @@ var pageTmpl = template.Must(template.New("page").Parse(`<!doctype html>
 {{end}}{{if .Image}}<meta property="og:image" content="{{.Image}}">
 <meta name="twitter:card" content="summary_large_image">
 {{end}}<meta name="color-scheme" content="dark light">
-<style>
-body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,sans-serif;background:#111827;color:#f3f4f6}
-main{max-width:34rem;padding:1.5rem;text-align:center}
-img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;background:#1f2937}
-h1{font-size:1.75rem;margin:1rem 0 .25rem}
-p{color:#9ca3af;margin:.25rem 0 1rem}
-.open{display:inline-block;min-height:48px;line-height:48px;padding:0 1.75rem;border-radius:24px;background:#5b9cff;color:#0b1220;font-weight:600;text-decoration:none}
-.also{background:#374151;color:#f3f4f6}
-.ways{display:flex;flex-wrap:wrap;gap:.75rem;justify-content:center;margin:0 0 1rem}
-.small{font-size:.875rem}
-a{color:#8ab8ff}
-@media (prefers-color-scheme:light){body{background:#f9fafb;color:#111827}p{color:#4b5563}a{color:#1d4ed8}img,.also{background:#e5e7eb}.also{color:#111827}}
-</style>
+<style>` + pageCSS + `</style>
 </head><body><main>
 {{if .Image}}<img src="{{.Image}}" alt="">
 {{end}}<h1>{{.Title}}</h1>

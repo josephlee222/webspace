@@ -566,6 +566,15 @@ msgstr ""
 msgid "Barrel"
 msgstr ""
 
+#: screens/app_code/app_code_screen.gd
+msgid "Be the same person as in the app"
+msgstr ""
+
+#: app/app_visit.gd
+#, c-format
+msgid "Be yourself in a browser on %s?"
+msgstr ""
+
 #: creator/creator_server.gd
 #, c-format
 msgid "Bearer %s"
@@ -751,6 +760,11 @@ msgstr ""
 msgid "Campfire"
 msgstr ""
 
+#: app/app_visit.gd
+#, c-format
+msgid "Can't hand over your key for %s"
+msgstr ""
+
 #: app/error_catalog.gd
 msgid "Can't reach the server"
 msgstr ""
@@ -923,7 +937,7 @@ msgstr ""
 msgid "Client engine"
 msgstr ""
 
-#: screens/address/address_screen.gd ui/kit/menu.gd ui/kit/sheet_header.gd
+#: app/app_visit.gd screens/address/address_screen.gd screens/app_code/app_code_screen.gd ui/kit/menu.gd
 msgid "Close"
 msgstr ""
 
@@ -1095,6 +1109,11 @@ msgstr ""
 msgid "Couldn't open this space"
 msgstr ""
 
+#: app/app_visit.gd
+#, c-format
+msgid "Couldn't reach %s. Check your connection and scan the code again."
+msgstr ""
+
 #: hud/chat/person_card.gd
 msgid "Couldn't reach the server. Try again."
 msgstr ""
@@ -1250,6 +1269,10 @@ msgstr ""
 
 #: screens/creator/creator_action_bar.gd screens/identity/identity_steps.gd screens/start/welcome_card.gd
 msgid "Done"
+msgstr ""
+
+#: app/app_visit.gd
+msgid "Done. Go back to your browser."
 msgstr ""
 
 #: creator/pieces/door.json creator/pieces/portal.json creator/pieces/steps.json
@@ -1594,6 +1617,10 @@ msgstr ""
 msgid "Go back"
 msgstr ""
 
+#: screens/visit/visit_screen.gd
+msgid "Go in"
+msgstr ""
+
 #: hud/portal_card.gd hud/portal_model.gd
 msgid "Go now"
 msgstr ""
@@ -1631,7 +1658,7 @@ msgstr ""
 msgid "Greets newcomers"
 msgstr ""
 
-#: app/settings_schema.gd screens/start/welcome_card.gd
+#: app/settings_schema.gd screens/start/who_fields.gd
 msgid "Guest"
 msgstr ""
 
@@ -1641,6 +1668,10 @@ msgstr ""
 
 #: hud/chat/person_card.gd
 msgid "Harassment or bullying"
+msgstr ""
+
+#: screens/visit/visit_screen.gd
+msgid "Have the app?"
 msgstr ""
 
 #: creator/stamps/stamps.json
@@ -1757,6 +1788,10 @@ msgstr ""
 
 #: screens/start/create_section.gd
 msgid "It goes from this device. A copy published to a server stays there."
+msgstr ""
+
+#: screens/app_code/app_code_view.gd
+msgid "It hands over your key for this server only. Never type your recovery phrase into a web page."
 msgstr ""
 
 #: screens/avatar_import/avatar_import_screen.gd
@@ -1917,8 +1952,13 @@ msgstr ""
 msgid "Layers"
 msgstr ""
 
-#: app/error_catalog.gd
+#: app/error_catalog.gd screens/settings/identity_card.gd
 msgid "Leave"
+msgstr ""
+
+#: screens/settings/identity_card.gd
+#, c-format
+msgid "Leave %s in this browser?"
 msgstr ""
 
 #: app/commands.gd
@@ -1947,6 +1987,10 @@ msgstr ""
 
 #: input/input_remap.gd
 msgid "Left trigger"
+msgstr ""
+
+#: app/app_visit.gd
+msgid "Let it in"
 msgstr ""
 
 #: creator/pieces/block_letters.json
@@ -2268,6 +2312,10 @@ msgstr ""
 msgid "New"
 msgstr ""
 
+#: screens/visit/visit_screen.gd
+msgid "New here"
+msgstr ""
+
 #: screens/start/create_section.gd screens/start/new_space_sheet.gd
 msgid "New space"
 msgstr ""
@@ -2337,6 +2385,10 @@ msgstr ""
 msgid "Nobody can open it any more. The space stays on this device, and the server's host can bring it back for %d days."
 msgstr ""
 
+#: screens/app_code/app_code_model.gd
+msgid "Nobody used the code, so it is no longer valid."
+msgstr ""
+
 #: screens/creator/creator_param_fields.gd screens/creator/creator_space_settings.gd creator/pieces/portal.json
 msgid "None"
 msgstr ""
@@ -2353,7 +2405,7 @@ msgstr ""
 msgid "Not enough memory to open the file. Close other apps and try again."
 msgstr ""
 
-#: app/app_creator_server.gd screens/creator/creator_publish_dialogs.gd
+#: app/app_creator_server.gd app/app_visit.gd screens/creator/creator_publish_dialogs.gd
 msgid "Not now"
 msgstr ""
 
@@ -2480,6 +2532,18 @@ msgstr ""
 
 #: app/error_catalog.gd
 msgid "Open suggestion"
+msgstr ""
+
+#: screens/app_code/app_code_view.gd
+msgid "Open the app"
+msgstr ""
+
+#: screens/app_code/app_code_view.gd
+msgid "Open the app here"
+msgstr ""
+
+#: screens/app_code/app_code_view.gd
+msgid "Open the app to be the same person here, with your coins and roles."
 msgstr ""
 
 #: screens/creator/creator_publish_dialogs.gd
@@ -2629,6 +2693,15 @@ msgstr ""
 
 #: screens/start/welcome_card.gd
 msgid "Pick a name and a look. People see them in every space you visit."
+msgstr ""
+
+#: screens/visit/visit_screen.gd
+msgid "Pick a name and an avatar. This browser keeps nothing, so it asks again next time."
+msgstr ""
+
+#: screens/visit/visit_screen.gd
+#, c-format
+msgid "Pick a name and an avatar. This browser remembers you on %s."
 msgstr ""
 
 #: screens/identity/identity_steps.gd
@@ -2797,6 +2870,10 @@ msgstr ""
 
 #: creator/pieces/field_of_plots.json
 msgid "Pumpkin"
+msgstr ""
+
+#: screens/settings/licences.gd
+msgid "QR Code generator (nayuki)"
 msgstr ""
 
 #: screens/creator/creator_list_fields.gd
@@ -3148,6 +3225,10 @@ msgstr ""
 msgid "Say something (Enter to send, Esc to close)"
 msgstr ""
 
+#: screens/app_code/app_code_view.gd
+msgid "Scan this with your phone's camera and open it in the app, to be the same person here, with your coins and roles."
+msgstr ""
+
 #: creator/pieces/scoreboard.json
 msgid "Scoreboard"
 msgstr ""
@@ -3278,6 +3359,10 @@ msgstr ""
 
 #: app/settings_schema.gd screens/creator/creator_inspector.gd
 msgid "Show"
+msgstr ""
+
+#: screens/app_code/app_code_view.gd
+msgid "Show a new code"
 msgstr ""
 
 #: creator/pieces/steps.json
@@ -3701,6 +3786,14 @@ msgstr ""
 msgid "Textures"
 msgstr ""
 
+#: app/app_visit.gd
+msgid "That code is too old. The browser shows a new one."
+msgstr ""
+
+#: app/app_visit.gd
+msgid "That code was used already. The browser can show a new one."
+msgstr ""
+
 #: screens/creator/creator_publish_dialogs.gd
 msgid "That isn't a server address or an invite link."
 msgstr ""
@@ -3738,6 +3831,10 @@ msgstr ""
 msgid "The 24 words you wrote down"
 msgstr ""
 
+#: app/app_visit.gd
+msgid "The browser with this code will be you on this server, with your coins and roles, until you leave it there. Agree only if the code is on a screen in front of you."
+msgstr ""
+
 #: app/settings_schema.gd
 msgid "The camera swings behind you while you walk with the touch stick or a gamepad"
 msgstr ""
@@ -3758,6 +3855,14 @@ msgstr[1] ""
 
 #: screens/creator/creator_report_view.gd
 msgid "The checks found nothing to fix."
+msgstr ""
+
+#: screens/settings/licences.gd
+msgid "The code a browser shows the app"
+msgstr ""
+
+#: screens/app_code/app_code_model.gd
+msgid "The code didn't work. Check your connection."
 msgstr ""
 
 #: app/error_catalog.gd
@@ -3798,6 +3903,11 @@ msgstr ""
 
 #: app/error_catalog.gd
 msgid "The room didn't let you in"
+msgstr ""
+
+#: screens/settings/identity_card.gd
+#, c-format
+msgid "The same person on %s as in your app"
 msgstr ""
 
 #: app/app_navigation.gd
@@ -3903,8 +4013,21 @@ msgstr ""
 msgid "This avatar is too detailed for phones"
 msgstr ""
 
+#: screens/settings/identity_card.gd
+msgid "This browser forgets who you are here, and you can't get back what the server saved for you."
+msgstr ""
+
+#: screens/settings/identity_card.gd
+msgid "This browser forgets who you are here. You stay the same person in your app."
+msgstr ""
+
 #: app/app_web_storage.gd
 msgid "This browser keeps nothing for this page. When you close the tab, your name, identity and places are gone."
+msgstr ""
+
+#: screens/settings/identity_card.gd
+#, c-format
+msgid "This browser remembers you on %s"
 msgstr ""
 
 #: screens/settings/identity_card.gd
@@ -4187,6 +4310,10 @@ msgstr ""
 msgid "Use this avatar"
 msgstr ""
 
+#: screens/settings/identity_card.gd
+msgid "Use your app's identity"
+msgstr ""
+
 #: screens/settings/setting_rows.gd
 msgid "Use your own avatar: a VRM file or a rigged .glb model"
 msgstr ""
@@ -4321,6 +4448,10 @@ msgstr ""
 msgid "What they say"
 msgstr ""
 
+#: screens/app_code/app_code_screen.gd
+msgid "What this browser saved here so far stays with who you are now."
+msgstr ""
+
 #: screens/site/site_model.gd
 msgid "What this space sends, chat included, is encrypted on the way."
 msgstr ""
@@ -4371,6 +4502,10 @@ msgstr ""
 
 #: creator/pieces/spawn.json
 msgid "Where visitors arrive; the first one is where everyone starts"
+msgstr ""
+
+#: screens/visit/visit_screen.gd
+msgid "Who is visiting?"
 msgstr ""
 
 #: creator/pieces/build_bench.json
@@ -4425,6 +4560,11 @@ msgstr ""
 msgid "You are %s here"
 msgstr ""
 
+#: app/app_visit.gd
+#, c-format
+msgid "You are %s here now"
+msgstr ""
+
 #: screens/creator/creator_publish_dialogs.gd
 #, c-format
 msgid "You can publish to %s now"
@@ -4441,6 +4581,10 @@ msgstr ""
 
 #: hud/chat/person_card.gd
 msgid "You moderate this space"
+msgstr ""
+
+#: app/app_visit.gd
+msgid "You use one identity on every server, and a browser may only have the key for one. Turn on Settings > Identity > Separate identity for each server first."
 msgstr ""
 
 #: app/error_catalog.gd
@@ -4471,7 +4615,7 @@ msgstr ""
 msgid "Your identity"
 msgstr ""
 
-#: screens/start/welcome_card.gd
+#: screens/start/who_fields.gd
 msgid "Your name"
 msgstr ""
 

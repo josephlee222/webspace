@@ -10,6 +10,7 @@ pinned in [VERSIONS.md](VERSIONS.md).
 | godot-cpp | GDExtension bindings | MIT | upstream repository |
 | yyjson | JSON in the native core | MIT | upstream repository |
 | Monocypher | Ed25519 identity and backups | BSD-2-Clause or CC0 | upstream repository |
+| QR Code generator (nayuki) | The code a browser shows the app | MIT | upstream repository |
 | BIP-39 English word list | Recovery phrase words | MIT | upstream repository (bitcoin/bips) |
 | meshoptimizer (decoder) | Packed meshes | MIT | upstream repository |
 | FlatBuffers | Realtime protocol | Apache-2.0 | upstream repository |

@@ -259,7 +259,8 @@ func _arrange() -> void:
 	var top: Control = _slots[Slot.TOP]
 	var top_h := maxf(top.get_combined_minimum_size().y, end_size.y)
 	# Larger screens: a toolbar band with GAP above and below the row.
-	var band := not compact and _shows_any(top)
+	# In a browser the row is a title and a menu, which float on every screen.
+	var band := not compact and not WebPage.hosted() and _shows_any(top)
 	var y0 := top_inset + (gap if band else (Ui.dp(TOP_MARGIN_COMPACT) if compact else m))
 	_band.visible = band
 	if band:

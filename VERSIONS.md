@@ -21,15 +21,15 @@ Every toolchain and dependency version used by the project. Upgrade only in a de
 | Admin page test | playwright (Python; drives the runner's Chrome) | 1.63.0 | `tools/requirements-admin.txt` |
 | Samples | Khronos glTF validator (`gltf-validator`) | 2.0.0-dev.3.10 | `tools/gltf-validate/package.json` |
 | Server | Go | 1.27, toolchain go1.27.5 (raise the patch when `build.py vulncheck` finds a standard-library advisory) | `toolchain` in `server/go.mod`; `golang:1.27.5` in `deploy/*Dockerfile`, `server/Dockerfile`; CI reads `server/go.mod` |
-| Server checks | govulncheck | v1.11.0 | `tools/build.py` (`GOVULNCHECK_VERSION`) |
-| Protocol | FlatBuffers (`flatc` + runtime libs) | v26.12.11 | `tools/build.py`, `server/go.mod`, CMake |
+| Server checks | govulncheck | v1.11.0 | `tools/buildkit/server.py` (`GOVULNCHECK_VERSION`) |
+| Protocol | FlatBuffers (`flatc` + runtime libs) | v26.12.11 | `tools/buildkit/proto.py`, `server/go.mod`, CMake |
 | Mesh decode | meshoptimizer (decoder sources only) | v1.3 (commit 9e1f07b) | `client/native/core/CMakeLists.txt` |
 | Space packing | gltfpack (release binaries, sha256-pinned; built from the city image's commits on hosts with none, e.g. Linux arm64) | 1.3 | `tools/build.py` |
 | Hosting images | gltfpack built from source: meshoptimizer 9e1f07b + zeux/basis_universal 88e813c | 1.3 | `deploy/Dockerfile` |
 | UI font | Varela Round (SIL OFL 1.1), from google/fonts `ofl/varelaround`, sha256 e1e47eb6… | 2023 release | `client/ui/fonts/` |
 | UI icons | Lucide (ISC), copied from `lucide-static` | 1.94.0 | `client/ui/icons/`, `client/ui/icons.gd` (icons added before v0.3 came from 1.93.0) |
 | Server HTTPS | golang.org/x/crypto (acme/autocert) | v0.62.0 | `server/go.mod` |
-| ACME test CA | Pebble, built with `go install` | v2.8.0 | `tools/build.py` (`PEBBLE_VERSION`) |
+| ACME test CA | Pebble, built with `go install` | v2.8.0 | `tools/buildkit/server.py` (`PEBBLE_VERSION`) |
 | Crypto | Monocypher | 4.0.2 | `client/native/core/CMakeLists.txt` |
 | Native JSON | yyjson | 0.13.0 (commit 138b4a7) | `client/native/core/CMakeLists.txt` |
 | Server WebSocket | github.com/coder/websocket | v1.8.16 | `server/go.mod` |
@@ -41,4 +41,4 @@ Every toolchain and dependency version used by the project. Upgrade only in a de
 | Self-hosted CI runner | myoung34/github-runner (Ubuntu 24.04) | 2.339.1-ubuntu-noble | `tools/ci-runner/Dockerfile` |
 | CI lint | actionlint | v1.7.12 | `.github/workflows/ci.yml` (`ACTIONLINT_VERSION`) |
 | CI compiler cache | sccache | 0.21.0 | `.github/actions/setup-sccache/action.yml` (`VERSION`) |
-| Compatibility run | the last release, built from its tag | 0.3.0 | `tools/build.py` (`COMPAT_OLD`) |
+| Compatibility run | the last release, built from its tag | 0.3.1 | `tools/buildkit/compat.py` (`COMPAT_OLD`) |

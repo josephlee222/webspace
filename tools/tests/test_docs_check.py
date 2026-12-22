@@ -1,13 +1,11 @@
-"""Tests for tools/docs_check.py (run by `python tools/build.py test py`)."""
+"""Tests for tools/buildkit/docs_check.py (run by `python tools/build.py test py`)."""
 
-import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
 
-_spec = importlib.util.spec_from_file_location("docs_check", Path(__file__).resolve().parents[1] / "docs_check.py")
-docs_check = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(docs_check)
+from buildkit import docs_check
+
 
 GOOD_PAGE = """# Skies
 

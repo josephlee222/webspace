@@ -256,8 +256,6 @@ def nav_graph() -> dict:
         out |= {lo + (hi - lo) * k / n for k in range(n)}
         return sorted(out)
 
-    xs = [x for x, _a, _b in ALONG_Z]
-    zs = [z for z, _a, _b in ALONG_X]
     spot_z = [s[1][2] for s in SPOTS] + [s[0][2] for s in SPOTS]
     spot_x = [s[1][0] for s in SPOTS] + [s[0][0] for s in SPOTS]
     for x, a, b in ALONG_Z:

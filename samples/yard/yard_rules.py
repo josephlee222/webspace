@@ -253,7 +253,7 @@ def _open(tier: str) -> str:
 def _finish() -> list:
     """Scores the current blueprint (proc finish, player)."""
     took = "now() - player.started"
-    best = f"get(player.best, player.bp, 0)"
+    best = "get(player.best, player.bp, 0)"
     return [
         {"set_player": "got", "to": 1},
         {"if": "player.match_n >= 100", "then": [{"set_player": "got", "to": 2},

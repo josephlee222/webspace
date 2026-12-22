@@ -12,7 +12,7 @@ name: client
 
 on:
   pull_request:
-    paths: &paths ["client/**", "proto/**", "samples/**", "server/**", "tools/build.py", "tools/compat/**", "tools/requirements.txt", "tools/gltfgen/**", "tools/pack/**", "tools/shots/**", ".github/workflows/client.yml", ".github/actions/**"]
+    paths: &paths ["client/**", "proto/**", "samples/**", "server/**", "tools/build.py", "tools/buildkit/**", "tools/compat/**", "tools/requirements.txt", "tools/gltfgen/**", "tools/pack/**", "tools/shots/**", ".github/workflows/client.yml", ".github/actions/**"]
   push:
     branches: [main]
     paths: *paths
@@ -389,7 +389,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: build/compat/*/build/linux-x64/_deps
-          key: native-deps-compat-${{ hashFiles('client/native/CMakeLists.txt', 'client/native/core/CMakeLists.txt', 'proto/cpp/CMakeLists.txt', 'tools/build.py') }}
+          key: native-deps-compat-${{ hashFiles('client/native/CMakeLists.txt', 'client/native/core/CMakeLists.txt', 'proto/cpp/CMakeLists.txt', 'tools/buildkit/native.py') }}
       - uses: ./.github/actions/setup-sccache
         with:
           key: compat

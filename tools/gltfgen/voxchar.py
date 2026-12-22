@@ -363,7 +363,7 @@ class Body:
 # shoes ----------------------------------------------------------------------
 
 def _feet(b: Body, paint) -> None:
-    s, X, Y, Z = b.s, b.s.X, b.s.Y, b.s.Z
+    s, Y, Z = b.s, b.s.Y, b.s.Z
     for k, side in SIDES:
         fx = k * 0.10
         foot = s.box((fx - 0.058, 0.0, -0.16), (fx + 0.058, 0.11, 0.065))

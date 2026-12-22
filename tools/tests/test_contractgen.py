@@ -1,15 +1,13 @@
-"""Tests for tools/contractgen.py (run by `python tools/build.py test py`)."""
+"""Tests for tools/buildkit/contractgen.py (run by `python tools/build.py test py`)."""
 
-import importlib.util
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
+from buildkit import contractgen
+
 ROOT = Path(__file__).resolve().parents[2]
-_spec = importlib.util.spec_from_file_location("contractgen", ROOT / "tools" / "contractgen.py")
-contractgen = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(contractgen)
 
 GOOD = {
     "format": "webspace-contract/1",

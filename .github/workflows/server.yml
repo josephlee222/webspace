@@ -7,7 +7,7 @@ name: server
 
 on:
   pull_request:
-    paths: &paths ["server/**", "proto/**", "docs/schemas/**", "client/runtime/contract.gd", "tools/contractgen.py", "tools/gltfgen/contract.py", "tools/build.py", "tools/admin_smoke.py", "tools/requirements-admin.txt", ".github/workflows/server.yml"]
+    paths: &paths ["server/**", "proto/**", "docs/schemas/**", "client/runtime/contract.gd", "tools/gltfgen/contract.py", "tools/build.py", "tools/buildkit/**", "tools/requirements-admin.txt", ".github/workflows/server.yml"]
   push:
     branches: [main]
     paths: *paths

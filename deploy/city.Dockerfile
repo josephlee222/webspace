@@ -12,7 +12,7 @@
 
 # gltfpack from source, so the image builds on any host (release binaries
 # are x86-64 only; Coolify hosts are often ARM64). Same version as
-# tools/build.py (VERSIONS.md): meshoptimizer v1.3 with BasisU from
+# tools/buildkit/spaces.py (VERSIONS.md): meshoptimizer v1.3 with BasisU from
 # zeux/basis_universal's gltfpack branch, as upstream builds its releases.
 FROM --platform=$BUILDPLATFORM debian:bookworm-slim AS gltfpack
 ARG MESHOPT_COMMIT=9e1f07b159d3cb777f1c67ed31fc11fd117986f4
@@ -44,6 +44,7 @@ RUN CGO_ENABLED=0 go build -trimpath -o /out/wsd ./cmd/wsd
 FROM --platform=$BUILDPLATFORM python:3.15-slim AS kit
 WORKDIR /src
 COPY tools/build.py tools/build.py
+COPY tools/buildkit tools/buildkit
 COPY tools/pack tools/pack
 COPY tools/gltfgen tools/gltfgen
 # The kit's block letters are the piece library's.

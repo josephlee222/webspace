@@ -4,6 +4,7 @@
 !server/
 !samples/city/
 !tools/build.py
+!tools/buildkit/
 !tools/pack/
 !tools/gltfgen/
 **/__pycache__

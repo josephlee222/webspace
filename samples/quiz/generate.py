@@ -55,7 +55,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "gltfgen"))
 from spacegen import PANE_LIFT, SpaceScene, run  # noqa: E402
-from voxel import AIR, Palette, VoxelGrid, noise, planks, stripes  # noqa: E402
+from voxel import Palette, VoxelGrid, noise, planks, stripes  # noqa: E402
 from voxfont import GLYPHS, text_rows, text_width  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -170,7 +170,7 @@ class Quiz(SpaceScene):
     # stage and screen ----------------------------------------------------------
     def _stage(self):
         g, c = self.g, self.c
-        hx, zn = HALF_X, Z_NORTH
+        zn = Z_NORTH
         # A 0.5 m stage across the north end, two 0.25 m steps up its front,
         # a glowing strip along each edge.
         g.box((-7.0, 0, zn), (7.0, STAGE_H, STAGE_FRONT), noise(c["stage"], seed=5, cell=2))

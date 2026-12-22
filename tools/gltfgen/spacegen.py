@@ -280,12 +280,13 @@ class SpaceScene:
 
 @functools.cache
 def _wsd_bin() -> str:
-    # Loaded by its path: with tools/ on sys.path, a worker process would
+    # Found by its path: with tools/ on sys.path, a worker process would
     # look for the kit's modules there first.
-    spec = importlib.util.spec_from_file_location("webspace_build", ROOT / "tools" / "build.py")
-    build = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(build)
-    return str(build.wsd_bin())
+    folder = ROOT / "tools" / "buildkit"
+    spec = importlib.util.spec_from_file_location("buildkit", folder / "__init__.py",
+                                                  submodule_search_locations=[str(folder)])
+    sys.modules["buildkit"] = importlib.util.module_from_spec(spec)
+    return str(importlib.import_module("buildkit.server").wsd_bin())
 
 
 def wsd(*args: str | Path) -> int:

@@ -310,7 +310,7 @@ func _layout() -> void:
 	head_title.text = current if drilled and not two_pane else "Settings"
 	# A sheet's list level closes (×); a drilled section goes back (‹).
 	close_button.icon_name = &"x" if side and not drilled else &"chevron-left"
-	for s: String in SECTIONS:
+	for s: String in sections:  # the ones it was built with
 		(sections[s] as Control).visible = s == current
 		(_section_titles[s] as Control).visible = two_pane  # the header names it otherwise
 		var row := _nav_rows[s] as ListRow

@@ -7,7 +7,7 @@ extends RefCounted
 ##
 ## To add an icon: copy it from lucide-static (VERSIONS.md) into
 ## res://ui/icons with a .import file next to it (importer="keep"), and add
-## its name to NAMES. test_ui_kit.gd fails if the folder and NAMES differ or
+## its name to NAMES. test_kit_icons.gd fails if the folder and NAMES differ or
 ## code asks for a name that is not here.
 
 const DIR := "res://ui/icons"

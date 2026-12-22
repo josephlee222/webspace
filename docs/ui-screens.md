@@ -179,7 +179,8 @@ func bind_settings() -> void:  # MoveInput
 	Settings.on(self, UserSettings.LOOK_SPEED, func(v: Variant) -> void: look_scale = float(v))
 ```
 
-Handlers go away with the object that made them. Parts of the app have a
+A handler goes when its owner (the first argument) is freed. A model hands over
+a method instead of a lambda, which would keep the model alive. Parts of the app have a
 `bind_settings()` that `AppSettings` calls (QualityManager, MoveInput, DebugMenu,
 MouseLook, ChatPanel, PortalCard, PresenceSync, CrashReporter), so tests
 that build one alone don't pick up the person's settings. `AppSettings`

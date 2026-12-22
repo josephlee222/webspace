@@ -11,7 +11,7 @@ extends RefCounted
 ## The kit itself (res://ui) may do all of these.
 ##
 ## ALLOWED lists what a screen may still do by hand, with the reason; U4
-## emptied it. test_ui_kit_u1.gd fails on anything new, and also on an
+## emptied it. test_screen_audit.gd fails on anything new, and also on an
 ## entry that is no longer needed, so the list only shrinks.
 
 ## Rule name -> pattern.

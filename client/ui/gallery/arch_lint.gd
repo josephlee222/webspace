@@ -23,7 +23,7 @@ extends RefCounted
 ##   and focus ring) silently never runs.
 ##
 ## test_arch_lint.gd fails on any hit and on an ALLOWED entry that is no
-## longer needed; ALLOWED is empty since S5.
+## longer needed; ALLOWED is empty.
 
 const RULES := {
 	"services_in_view": "\\b(SpaceRuntime|Places|PresenceSync|QualityManager|UserSettings)\\b",

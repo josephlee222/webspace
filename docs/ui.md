@@ -213,7 +213,7 @@ returns it; nothing else decides where these go.
 
 View scripts (`client/screens/`, `client/hud/`) build from the kit, not from raw Godot
 controls. `UiLint` (`client/ui/gallery/ui_lint.gd`, run by
-`test_ui_kit_u1.gd`) fails on these outside `client/ui/`:
+`test_screen_audit.gd`) fails on these outside `client/ui/`:
 
 | Instead of | Use |
 | --- | --- |
@@ -224,9 +224,9 @@ controls. `UiLint` (`client/ui/gallery/ui_lint.gd`, run by
 | `StyleBoxFlat.new()` | `Card`, `Thumbnail`, a theme variation, or a new kit control |
 | `add_theme_*_override()` | A spacing step (`B.pad(&"lg", c)`, `B.vbox(&"xs")`), a text role and tone (`Text.make(t, &"small", &"danger")`), a tone on the control, or a theme variation (add one in `theme_builder.gd` if none fits) |
 
-`UiLint.ALLOWED` is empty since U4 (and `OVERRIDES_ALLOWED` in
-`test_ui_kit2.gd` too): every view is built from the kit. An entry may only come back with a comment saying why the kit can't do
-it, and the test fails once it is no longer needed.
+`UiLint.ALLOWED` is empty (and `OVERRIDES_ALLOWED` in `test_kit_theme.gd` too):
+every view is built from the kit. An entry may only come back with a comment
+saying why the kit can't do it, and the test fails once it is no longer needed.
 
 Which component for what:
 

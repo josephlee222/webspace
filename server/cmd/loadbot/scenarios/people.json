@@ -1,0 +1,7 @@
+{
+  "about": "100 bots walk about, sharing 10 custom avatars: what a full room costs.",
+  "space": "server/cmd/loadbot/testdata/room",
+  "server": {"max_users": 128, "avatars": true},
+  "bots": {"n": 100, "d": "60s", "avatars": 10},
+  "limits": {"max-kbps": 25, "min-hz": 19, "max-cores": 1.0}
+}

@@ -8,8 +8,6 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
-	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -20,6 +18,8 @@ import (
 	"time"
 
 	"github.com/josephlee222/webspace/server/internal/clientip"
+	"github.com/josephlee222/webspace/server/internal/httpjson"
+	"github.com/josephlee222/webspace/server/internal/ratelimit"
 )
 
 // Path is the upload endpoint, under wsd's reserved /api.
@@ -47,9 +47,9 @@ type Config struct {
 
 // Store receives and keeps reports.
 type Store struct {
-	cfg  Config
-	mu   sync.Mutex
-	seen map[string][]time.Time // client address -> recent report times
+	cfg     Config
+	reports *ratelimit.Buckets // by client address
+	mu      sync.Mutex
 }
 
 // New creates Dir if needed.
@@ -66,7 +66,7 @@ func New(cfg Config) (*Store, error) {
 	if err := os.MkdirAll(cfg.Dir, 0o750); err != nil {
 		return nil, err
 	}
-	return &Store{cfg: cfg, seen: map[string][]time.Time{}}, nil
+	return &Store{cfg: cfg, reports: ratelimit.NewBucketsPerHour(cfg.PerHour, cfg.PerHour).WithClock(cfg.Now)}, nil
 }
 
 // Register adds POST /api/crash to mux.
@@ -76,15 +76,14 @@ func (s *Store) Register(mux *http.ServeMux) {
 
 func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 	ip := clientip.Of(r, s.cfg.TrustProxy)
-	if !s.allow(ip) {
+	if ok, _ := s.reports.Allow(ip); !ok {
 		http.Error(w, "too many reports", http.StatusTooManyRequests)
 		return
 	}
 	_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(s.cfg.ReadTimeout))
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, MaxBytes))
+	body, err := httpjson.ReadAll(w, r, MaxBytes)
 	if err != nil {
-		var tooBig *http.MaxBytesError
-		if errors.As(err, &tooBig) {
+		if httpjson.TooBig(err) {
 			http.Error(w, "report too large", http.StatusRequestEntityTooLarge)
 		} else {
 			http.Error(w, "report not received", http.StatusBadRequest)
@@ -106,34 +105,7 @@ func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	s.cfg.Log.Info("crash report", "file", name, "app", str(report["app_version"]), "os", str(report["os"]),
 		"model", str(report["model"]), "crashed", report["crashed"] == true)
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
-	_ = json.NewEncoder(w).Encode(map[string]string{"id": strings.TrimSuffix(name, ".json")})
-}
-
-// allow applies PerHour to ip and forgets addresses idle for an hour.
-func (s *Store) allow(ip string) bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	now := s.cfg.Now()
-	cut := now.Add(-time.Hour)
-	for k, ts := range s.seen {
-		if len(ts) > 0 && ts[len(ts)-1].Before(cut) {
-			delete(s.seen, k)
-		}
-	}
-	recent := s.seen[ip][:0]
-	for _, t := range s.seen[ip] {
-		if t.After(cut) {
-			recent = append(recent, t)
-		}
-	}
-	if len(recent) >= s.cfg.PerHour {
-		s.seen[ip] = recent
-		return false
-	}
-	s.seen[ip] = append(recent, now)
-	return true
+	httpjson.Write(w, http.StatusCreated, map[string]string{"id": strings.TrimSuffix(name, ".json")})
 }
 
 func (s *Store) save(report map[string]any) (string, error) {

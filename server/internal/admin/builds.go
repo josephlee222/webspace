@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/josephlee222/webspace/server/internal/httpjson"
 	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/room"
 	"github.com/josephlee222/webspace/server/internal/saved"
@@ -108,7 +109,7 @@ func (h *Handler) builds(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	writeJSON(w, out)
+	httpjson.Write(w, http.StatusOK, out)
 }
 
 // buildKind reads kind, "canvas" or "slot".
@@ -138,7 +139,7 @@ func (h *Handler) buildCells(w http.ResponseWriter, r *http.Request) {
 		buildError(w, err)
 		return
 	}
-	writeJSON(w, BuildCells{Size: size, Cells: logic.EncodeCells(cells), Colours: h.buildColours(sp, kind, name, size)})
+	httpjson.Write(w, http.StatusOK, BuildCells{Size: size, Cells: logic.EncodeCells(cells), Colours: h.buildColours(sp, kind, name, size)})
 }
 
 // buildColours is a saved build's palette: its canvas's for a saved
@@ -188,7 +189,7 @@ func (h *Handler) buildClear(w http.ResponseWriter, r *http.Request) {
 	h.cfg.Log.Info("admin: clear canvas", "space", q.Space, "instance", q.Instance, "canvas", q.Canvas,
 		"remote", r.RemoteAddr)
 	h.cfg.Audit.Add("admin", "build", fmt.Sprintf("Cleared canvas %s in %s #%d", q.Canvas, q.Space, q.Instance))
-	writeJSON(w, map[string]bool{"ok": true})
+	httpjson.Write(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 func (h *Handler) buildDelete(w http.ResponseWriter, r *http.Request) {
@@ -212,7 +213,7 @@ func (h *Handler) buildDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	h.cfg.Log.Info("admin: delete build", "space", q.Space, "kind", q.Kind, "name", q.Name, "remote", r.RemoteAddr)
 	h.cfg.Audit.Add("admin", "build", fmt.Sprintf("Deleted saved %s %s of %s", q.Kind, clip(q.Name, 60), q.Space))
-	writeJSON(w, map[string]bool{"ok": true})
+	httpjson.Write(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 func buildError(w http.ResponseWriter, err error) {

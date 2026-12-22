@@ -21,7 +21,6 @@ package avatars
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
@@ -36,6 +35,8 @@ import (
 	"github.com/josephlee222/webspace/server/internal/auth"
 	"github.com/josephlee222/webspace/server/internal/clientip"
 	"github.com/josephlee222/webspace/server/internal/gltfstat"
+	"github.com/josephlee222/webspace/server/internal/httpjson"
+	"github.com/josephlee222/webspace/server/internal/ratelimit"
 )
 
 // Path is the endpoint prefix, under wsd's reserved /api. Session answers
@@ -100,7 +101,9 @@ type Store struct {
 	mu    sync.Mutex
 	files map[string]*entry // sha256 hex -> file
 	total int64
-	seen  map[string][]time.Time // "k:"+key or "a:"+address -> recent uploads
+	// uploads limits by "k:"+key and "a:"+address: a person and their address
+	// both need room, as keys are free.
+	uploads *ratelimit.Buckets
 }
 
 // New creates Dir if needed and indexes the files already there (their
@@ -125,7 +128,7 @@ func New(cfg Config) (*Store, error) {
 	if err := os.MkdirAll(cfg.Dir, 0o750); err != nil {
 		return nil, err
 	}
-	s := &Store{cfg: cfg, files: map[string]*entry{}, seen: map[string][]time.Time{}}
+	s := &Store{cfg: cfg, files: map[string]*entry{}, uploads: ratelimit.NewBucketsPerHour(cfg.PerHour, cfg.PerHour).WithClock(cfg.Now)}
 	entries, err := os.ReadDir(cfg.Dir)
 	if err != nil {
 		return nil, err
@@ -195,7 +198,7 @@ func (s *Store) path(id string) string { return filepath.Join(s.cfg.Dir, id+".gl
 func (s *Store) serveGet(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if !ValidID(id) {
-		fail(w, http.StatusNotFound, CodeBadRequest, "an avatar is named by its lowercase hex SHA-256")
+		httpjson.Fail(w, http.StatusNotFound, CodeBadRequest, "an avatar is named by its lowercase hex SHA-256")
 		return
 	}
 	s.mu.Lock()
@@ -210,7 +213,7 @@ func (s *Store) serveGet(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Unlock()
 	if e == nil {
-		fail(w, http.StatusNotFound, "not_found", "no such avatar here")
+		httpjson.Fail(w, http.StatusNotFound, "not_found", "no such avatar here")
 		return
 	}
 	if touch {
@@ -220,7 +223,7 @@ func (s *Store) serveGet(w http.ResponseWriter, r *http.Request) {
 	f, err := os.Open(s.path(id))
 	if err != nil {
 		s.forget(id) // deleted behind wsd's back
-		fail(w, http.StatusNotFound, "not_found", "no such avatar here")
+		httpjson.Fail(w, http.StatusNotFound, "not_found", "no such avatar here")
 		return
 	}
 	defer f.Close()
@@ -235,26 +238,26 @@ func (s *Store) serveGet(w http.ResponseWriter, r *http.Request) {
 func (s *Store) servePut(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if !ValidID(id) {
-		fail(w, http.StatusBadRequest, CodeBadRequest, "an avatar is named by its lowercase hex SHA-256")
+		httpjson.Fail(w, http.StatusBadRequest, CodeBadRequest, "an avatar is named by its lowercase hex SHA-256")
 		return
 	}
 	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	claims, err := s.cfg.Auth.Verify(strings.TrimSpace(token))
 	if !ok || err != nil {
-		fail(w, http.StatusUnauthorized, CodeUnauthorized, "a room session token is needed to share an avatar")
+		httpjson.Fail(w, http.StatusUnauthorized, CodeUnauthorized, "a room session token is needed to share an avatar")
 		return
 	}
 	if s.Has(id) {
-		writeJSON(w, http.StatusOK, map[string]string{"id": id})
+		httpjson.Write(w, http.StatusOK, map[string]string{"id": id})
 		return
 	}
 	if r.ContentLength > s.cfg.Budget.Bytes {
-		fail(w, http.StatusRequestEntityTooLarge, CodeTooLarge, "avatar files are at most 8 MB")
+		httpjson.Fail(w, http.StatusRequestEntityTooLarge, CodeTooLarge, "avatar files are at most 8 MB")
 		return
 	}
 	ip := clientip.Of(r, s.cfg.TrustProxy)
-	if !s.allow("k:"+claims.Key, "a:"+ip) {
-		fail(w, http.StatusTooManyRequests, CodeRateLimited, "too many avatar uploads; try again later")
+	if ok, _ := s.uploads.AllowAll("k:"+claims.Key, "a:"+ip); !ok {
+		httpjson.Fail(w, http.StatusTooManyRequests, CodeRateLimited, "too many avatar uploads; try again later")
 		return
 	}
 	tmp, size, code, msg := s.receive(w, r, id)
@@ -262,22 +265,22 @@ func (s *Store) servePut(w http.ResponseWriter, r *http.Request) {
 		if tmp != "" {
 			_ = os.Remove(tmp)
 		}
-		fail(w, code, msg[0], msg[1])
+		httpjson.Fail(w, code, msg[0], msg[1])
 		return
 	}
 	stored, err := s.add(id, tmp, size)
 	if err != nil {
 		_ = os.Remove(tmp)
 		s.cfg.Log.Error("avatar not saved", "err", err)
-		fail(w, http.StatusInternalServerError, CodeBadRequest, "cannot save the avatar")
+		httpjson.Fail(w, http.StatusInternalServerError, CodeBadRequest, "cannot save the avatar")
 		return
 	}
 	if !stored {
-		writeJSON(w, http.StatusOK, map[string]string{"id": id}) // a twin upload won the race
+		httpjson.Write(w, http.StatusOK, map[string]string{"id": id}) // a twin upload won the race
 		return
 	}
 	s.cfg.Log.Info("avatar shared", "id", id[:12], "bytes", size, "key", claims.Key[:min(8, len(claims.Key))], "space", claims.Space)
-	writeJSON(w, http.StatusCreated, map[string]string{"id": id})
+	httpjson.Write(w, http.StatusCreated, map[string]string{"id": id})
 }
 
 // receive streams the body into a temporary file in Dir while hashing it,
@@ -375,47 +378,4 @@ func (s *Store) evict(keep string) {
 		s.total -= s.files[id].size
 		delete(s.files, id)
 	}
-}
-
-// allow applies PerHour to every one of keys (a person and an address)
-// and counts the upload against all of them only when each has room.
-func (s *Store) allow(keys ...string) bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	now := s.cfg.Now()
-	cut := now.Add(-time.Hour)
-	for k, ts := range s.seen {
-		if len(ts) > 0 && ts[len(ts)-1].Before(cut) {
-			delete(s.seen, k)
-		}
-	}
-	for _, k := range keys {
-		recent := s.seen[k][:0]
-		for _, t := range s.seen[k] {
-			if t.After(cut) {
-				recent = append(recent, t)
-			}
-		}
-		s.seen[k] = recent
-		if len(recent) >= s.cfg.PerHour {
-			return false
-		}
-	}
-	for _, k := range keys {
-		s.seen[k] = append(s.seen[k], now)
-	}
-	return true
-}
-
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	h := w.Header()
-	h.Set("Content-Type", "application/json")
-	h.Set("Cache-Control", "no-store")
-	h.Set("X-Content-Type-Options", "nosniff")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
-func fail(w http.ResponseWriter, status int, code, msg string) {
-	writeJSON(w, status, map[string]string{"error": code, "message": msg})
 }

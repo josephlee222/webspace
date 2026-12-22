@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/josephlee222/webspace/server/internal/httpjson"
 	"github.com/josephlee222/webspace/server/internal/moderation"
 )
 
@@ -39,7 +40,7 @@ func (h *Handler) reportList(w http.ResponseWriter, _ *http.Request) {
 			a.Reports = list
 		}
 	}
-	writeJSON(w, a)
+	httpjson.Write(w, http.StatusOK, a)
 }
 
 func (h *Handler) reportResolve(w http.ResponseWriter, r *http.Request) {
@@ -65,5 +66,5 @@ func (h *Handler) reportResolve(w http.ResponseWriter, r *http.Request) {
 	} else {
 		h.cfg.Audit.Add("admin", "report", "Reopened report "+q.ID)
 	}
-	writeJSON(w, map[string]any{"id": q.ID, "resolved": q.Done})
+	httpjson.Write(w, http.StatusOK, map[string]any{"id": q.ID, "resolved": q.Done})
 }

@@ -1,0 +1,7 @@
+{
+  "about": "50 bots claim fields, buy, plant, buy seeds and sell for 5 minutes, saving to a store like a hosted server.",
+  "space": "samples/farm",
+  "server": {"max_users": 64, "store": true},
+  "bots": {"n": 50, "d": "300s", "ramp": "20s", "play": "samples/farm/logic/bots.json"},
+  "limits": {"max-kbps": 25, "min-hz": 19, "max-cores": 0.5, "max-logic-kbps": 2}
+}

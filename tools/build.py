@@ -33,6 +33,9 @@ macOS and Linux without bash or make.
                                                   spaces, and the new app against the old wsd
     python tools/build.py docs                    check the docs (links, index, page template,
                                                   commands named, VERSIONS.md)
+    python tools/build.py load [NAME...] [--seconds N]
+                                                  load tests: bots against a local wsd, with
+                                                  limits; no name lists them
     python tools/build.py vulncheck               known vulnerabilities in the wsd and loadbot builds
     python tools/build.py ci-times [--runs N]     median wall time of each CI workflow's recent runs
     python tools/build.py version [--check]       print the app version (VERSION or the tag)
@@ -89,7 +92,7 @@ GLTFPACK_ZIPS = {
 # Hosts with no release binary (Linux arm64) build gltfpack from these
 # sources, as upstream builds its releases: meshoptimizer v1.3 with BasisU
 # from zeux/basis_universal's gltfpack branch. Same commits as
-# deploy/city.Dockerfile; keep in sync with VERSIONS.md.
+# deploy/Dockerfile; keep in sync with VERSIONS.md.
 GLTFPACK_MESHOPT_COMMIT = "9e1f07b159d3cb777f1c67ed31fc11fd117986f4"
 GLTFPACK_BASISU_COMMIT = "88e813c46b3ff42e56ef947b3fa11eeee7a504b0"
 
@@ -118,7 +121,7 @@ ANDROID_KEYSTORE_ENV = ("GODOT_ANDROID_KEYSTORE_RELEASE_PATH", "GODOT_ANDROID_KE
 DIST = ROOT / "dist"
 # Samples too heavy for every run (hundreds of MB): built only when asked.
 HEAVY_SAMPLES = {"city"}
-GO_MODULES = ["server", "proto/go", "tools/loadbot"]
+SERVER = ROOT / "server"  # the Go module
 WSD_TARGETS = [(o, a) for o in ("linux", "windows", "darwin") for a in ("amd64", "arm64")]
 EXE = ".exe" if os.name == "nt" else ""
 
@@ -443,14 +446,13 @@ def pebble() -> str | None:
 
 def test_go(race: bool) -> None:
     need("go")
-    pkgs = [f"./{m}/..." for m in GO_MODULES]
-    unformatted = subprocess.run(["gofmt", "-l", *GO_MODULES], cwd=ROOT, capture_output=True, text=True).stdout
+    unformatted = subprocess.run(["gofmt", "-l", "."], cwd=SERVER, capture_output=True, text=True).stdout
     # Generated FlatBuffers code is gofmt'ed by `proto`, so nothing is exempt.
     if unformatted.strip():
         sys.exit("gofmt needed:\n" + unformatted)
-    run("go", "vet", *pkgs)
+    run("go", "vet", "./...", cwd=SERVER)
     peb = pebble()
-    run("go", "test", *(["-race"] if race else []), *pkgs, env={"PEBBLE": peb} if peb else None)
+    run("go", "test", *(["-race"] if race else []), "./...", cwd=SERVER, env={"PEBBLE": peb} if peb else None)
 
 
 def setup_gut(client: Path = CLIENT) -> None:
@@ -665,12 +667,12 @@ def test_samples() -> None:
     spaces = [p.parent for p in sorted((ROOT / "samples").glob("*/space.json")) if p.parent.name not in HEAVY_SAMPLES]
     spaces += [p.parent for p in sorted((BUILD / "packed").glob("*/space.json"))]
     run(wsd, "validate", *map(str, spaces))
-    tagged = sorted({f.parent for m in GO_MODULES for f in (ROOT / m).rglob("*_test.go")
+    tagged = sorted({f.parent for f in SERVER.rglob("*_test.go")
                      if f"//go:build {SAMPLES_TAG}" in f.read_text(encoding="utf-8")})
     if tagged:
         need("go")
         run("go", "test", "-tags", SAMPLES_TAG, "-run", "^TestSample",
-            *(f"./{d.relative_to(ROOT).as_posix()}" for d in tagged), cwd=ROOT)
+            *(f"./{d.relative_to(SERVER).as_posix()}" for d in tagged), cwd=SERVER)
     run_logic_scripts(wsd)
 
 
@@ -800,8 +802,7 @@ def _compat_tree(tag: str, dest: Path) -> Path:
 
 def _compat_old_app(old_root: Path, work: Path, spaces: Path, names: list[str]) -> None:
     new_wsd = wsd_bin()
-    loadbot = work / ("loadbot" + EXE)
-    run("go", "build", "-o", loadbot, "./tools/loadbot", cwd=ROOT)
+    loadbot = build_loadbot()
     # The old app first: its build takes minutes, the bots should not wait.
     run(sys.executable, old_root / "tools" / "build.py", "native", "-t", host_target(), cwd=old_root)
     port = _free_port()
@@ -866,14 +867,15 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
-def _start_wsd(cmd: list, base: str, log) -> subprocess.Popen:
-    p = subprocess.Popen([str(c) for c in cmd], stdout=log, stderr=subprocess.STDOUT)
+def _start_wsd(cmd: list, base: str, log, space: str = "plaza", env: dict | None = None) -> subprocess.Popen:
+    """Starts a wsd and returns once it serves `space`."""
+    p = subprocess.Popen([str(c) for c in cmd], stdout=log, stderr=subprocess.STDOUT, env={**os.environ, **(env or {})})
     direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # never through a proxy
     for _ in range(100):
         if p.poll() is not None:
             sys.exit(f"{cmd[0]} stopped: see {log.name}")
         try:
-            direct.open(f"{base}/plaza/space.json", timeout=1).read()
+            direct.open(f"{base}/{space}/space.json", timeout=1).read()
             return p
         except OSError:
             time.sleep(0.1)
@@ -1269,6 +1271,103 @@ def wsd_bin() -> Path:
     return path
 
 
+def build_loadbot() -> Path:
+    need("go")
+    path = BUILD / "loadbot" / ("loadbot" + EXE)
+    run("go", "build", "-trimpath", "-o", path, "./cmd/loadbot", cwd=SERVER)
+    return path
+
+
+# --- load tests -------------------------------------------------------------
+
+LOADBOT = SERVER / "cmd" / "loadbot"
+
+
+def load_tests() -> dict[str, Path]:
+    return {p.stem: p for p in sorted((LOADBOT / "scenarios").glob("*.json"))}
+
+
+def cmd_load(names: list[str], seconds: int | None) -> None:
+    """Runs load tests one after the other: a wsd held to two cores serves
+    the scenario's space and loadbot fails over its limits. Without names it
+    lists them."""
+    tests = load_tests()
+    unknown = [n for n in names if n not in tests]
+    if unknown or not names:
+        for name, path in tests.items():
+            print(f"{name:8} {json.loads(path.read_text(encoding='utf-8'))['about']}")
+        if unknown:
+            sys.exit(f"no load test named {', '.join(unknown)}")
+        return
+    wsd, loadbot = wsd_bin(), build_loadbot()
+    failed = [n for n in names if not _load_test(n, json.loads(tests[n].read_text(encoding="utf-8")), wsd, loadbot, seconds)]
+    if failed:
+        sys.exit(f"load tests failed: {', '.join(failed)}")
+
+
+def _load_test(name: str, test: dict, wsd: Path, loadbot: Path, seconds: int | None) -> bool:
+    work = BUILD / "load" / name
+    shutil.rmtree(work, ignore_errors=True)
+    space = work / "spaces" / name  # alone in its data_dir
+    link_tree(ROOT / test["space"], space)
+    if not (space / "scene.glb").exists():
+        if not test["space"].startswith("server/"):
+            sys.exit(f"{test['space']} is not generated: run python tools/build.py assets")
+        (space / "scene.glb").write_bytes(_tiny_glb())  # bots never download it
+    port = _free_port()
+    base = f"http://127.0.0.1:{port}"
+    server = test["server"]
+    config = work / "wsd.toml"
+    config.write_text(
+        f'listen = "127.0.0.1:{port}"\ndata_dir = "spaces"\n[realtime]\nmax_conns_per_ip = 200\n'
+        f'[[space]]\npath = "/{name}"\ndir = "{name}"\nmax_users = {server["max_users"]}\n'
+        + ('[store]\npath = "logic.db"\n' if server.get("store") else "")
+        + ('[avatars]\nenabled = true\nper_hour = 50\n' if server.get("avatars") else ""), encoding="utf-8")
+    flags = {**test["bots"], **test["limits"]}
+    if seconds:
+        flags["d"] = f"{seconds}s"
+    print(f"load test {name}: {test['about']}", flush=True)
+    log_file = work / "wsd.log"
+    with open(log_file, "wb") as log:
+        p = _start_wsd([wsd, "serve", "--config", config], base, log, space=name, env={"GOMAXPROCS": "2"})
+        try:
+            if sys.platform == "linux":
+                flags["pid"] = p.pid
+            else:
+                print("the server's CPU is measured on Linux only")
+                flags.pop("max-cores", None)
+            args = [a for flag, value in flags.items() for a in (f"-{flag}", str(value))]
+            report = subprocess.run([str(loadbot), "-url", f"{base}/{name}", *args], cwd=ROOT, stdout=subprocess.PIPE, text=True)
+        finally:
+            p.kill()
+            p.wait()
+    print(report.stdout, flush=True)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as f:
+            f.write(f"**Load test: {name}**\n```\n{report.stdout}```\n")
+    lines = log_file.read_text(encoding="utf-8", errors="replace").splitlines()
+    warnings = [line for line in lines if "level=WARN" in line or "level=ERROR" in line]
+    if warnings:
+        print("the server logged problems:\n" + "\n".join(warnings[:20]))
+    if report.returncode or warnings:
+        print("\n".join(["the server's log ends with:", *lines[-50:]]))
+        return False
+    return True
+
+
+def link_tree(src: Path, dst: Path) -> None:
+    """Copies a folder that will only be read: hard links where the disk
+    allows, so a city of hundreds of MB takes no time or space."""
+    def link(a: str, b: str) -> None:
+        try:
+            os.link(a, b)
+        except OSError:
+            shutil.copy2(a, b)
+
+    shutil.copytree(src, dst, copy_function=link)
+
+
 def cmd_vulncheck() -> None:
     """Known vulnerabilities (vuln.go.dev) in what we ship: wsd and the load
     bot, built here, scanned as binaries. Binary mode reads the Go version
@@ -1277,9 +1376,7 @@ def cmd_vulncheck() -> None:
     tools = BUILD / "tools"
     run("go", "install", f"golang.org/x/vuln/cmd/govulncheck@{GOVULNCHECK_VERSION}", env={"GOBIN": str(tools)})
     scanner = tools / ("govulncheck" + EXE)
-    loadbot = BUILD / "loadbot" / ("loadbot" + EXE)
-    run("go", "build", "-trimpath", "-o", loadbot, "./tools/loadbot", cwd=ROOT)
-    for binary in (build_wsd(), loadbot):
+    for binary in (build_wsd(), build_loadbot()):
         run(scanner, "-mode=binary", binary)
 
 
@@ -1319,8 +1416,8 @@ def flatc() -> Path:
 def generate_proto(root: Path) -> None:
     f = flatc()
     schema = ROOT / "proto" / "webspace.fbs"
-    run(f, "--go", "--go-namespace", "wsproto", "-o", root / "proto" / "go", schema)
-    run("gofmt", "-w", root / "proto" / "go" / "wsproto")
+    run(f, "--go", "--go-namespace", "wsproto", "-o", root / "server" / "proto", schema)
+    run("gofmt", "-w", root / "server" / "proto" / "wsproto")
     run(f, "--cpp", "--scoped-enums", "--cpp-std", "c++17", "-o", root / "proto" / "cpp" / "include" / "webspace" / "proto",
         schema)
     generate_contract(root)
@@ -1348,14 +1445,14 @@ def cmd_proto(check: bool) -> None:
         return
     with tempfile.TemporaryDirectory() as tmp:
         generate_proto(Path(tmp))
-        fresh = Path(tmp) / "proto"
-        pairs = [(p, ROOT / "proto" / p.relative_to(fresh)) for p in (fresh / "go" / "wsproto").rglob("*.go")]
+        wsproto = Path("server/proto/wsproto")
+        pairs = [(p, ROOT / wsproto / p.name) for p in (Path(tmp) / wsproto).rglob("*.go")]
         # Only the generated header: hand-written headers (quant.hpp) live beside it.
-        header = Path("cpp/include/webspace/proto/webspace_generated.h")
-        pairs.append((fresh / header, ROOT / "proto" / header))
+        header = Path("proto/cpp/include/webspace/proto/webspace_generated.h")
+        pairs.append((Path(tmp) / header, ROOT / header))
         import contractgen
         pairs += [(Path(tmp) / p, ROOT / p) for p in contractgen.files(ROOT)]
-        have = {p for p in (ROOT / "proto" / "go" / "wsproto").rglob("*.go")}
+        have = {p for p in (ROOT / wsproto).rglob("*.go")}
         stale = [str(b.relative_to(ROOT)) for a, b in pairs if not b.exists() or a.read_bytes() != b.read_bytes()]
         stale += [str(p.relative_to(ROOT)) for p in have - {b for _, b in pairs}]
         if stale:
@@ -2115,8 +2212,7 @@ def cmd_admin_test(out: Path) -> None:
     import admin_smoke
 
     wsd = wsd_bin()
-    loadbot = BUILD / "loadbot" / ("loadbot" + EXE)
-    run("go", "build", "-o", loadbot, "./tools/loadbot", cwd=ROOT)
+    loadbot = build_loadbot()
     work = Path(tempfile.mkdtemp(prefix="wsd-admin-test-"))
     shutil.rmtree(out, ignore_errors=True)
     problems: list[str] = []
@@ -2130,7 +2226,7 @@ def cmd_admin_test(out: Path) -> None:
             if not (dst / "scene.glb").exists() and src.name != "city":
                 (dst / "scene.glb").write_bytes(_tiny_glb())
         # A room with build canvases for the Builds tab (bots build there).
-        buildroom = ROOT / "tools" / "loadbot" / "testdata" / "buildroom"
+        buildroom = LOADBOT / "testdata" / "buildroom"
         shutil.copytree(buildroom, data / "buildroom")
         (data / "buildroom" / "scene.glb").write_bytes(_tiny_glb())
         token = "admin-test-token-0123456789"
@@ -2328,6 +2424,9 @@ def main() -> None:
     ct = sub.add_parser("ci-times", help="median wall time of each workflow's recent green runs (GitHub API)")
     ct.add_argument("--runs", type=int, default=10, metavar="N", help="runs per workflow and event (default 10)")
     ct.add_argument("--alert", action="store_true", help="CI: open or close the ci-slow issue")
+    lt = sub.add_parser("load", help="load tests: bots against a local wsd, with limits (no name lists them)")
+    lt.add_argument("names", nargs="*", metavar="NAME")
+    lt.add_argument("--seconds", type=int, help="measure for this long instead of the scenario's time (a quick look)")
     sub.add_parser("vulncheck", help="govulncheck over the wsd and loadbot binaries (known vulnerabilities)")
     cp = sub.add_parser("compat", help="the last v0.1 app vs the new wsd and spaces, the new app vs the old wsd")
     cp.add_argument("--old", default=COMPAT_OLD, metavar="X.Y.Z", help=f"the old release (default {COMPAT_OLD})")
@@ -2396,6 +2495,8 @@ def main() -> None:
             cmd_crash_test()
         case "admin-test":
             cmd_admin_test(args.out)
+        case "load":
+            cmd_load(args.names, args.seconds)
         case "vulncheck":
             cmd_vulncheck()
         case "ci-times":

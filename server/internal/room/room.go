@@ -21,13 +21,13 @@ import (
 
 	flatbuffers "github.com/google/flatbuffers/go"
 
-	protogo "github.com/josephlee222/webspace/proto/go"
-	"github.com/josephlee222/webspace/proto/go/wsproto"
 	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/modstate"
 	"github.com/josephlee222/webspace/server/internal/saved"
 	"github.com/josephlee222/webspace/server/internal/textclean"
+	protogo "github.com/josephlee222/webspace/server/proto"
+	"github.com/josephlee222/webspace/server/proto/wsproto"
 )
 
 // Defaults for Options left at zero.

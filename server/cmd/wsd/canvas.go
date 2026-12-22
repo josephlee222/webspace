@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/josephlee222/webspace/server/internal/atomicfile"
 	"github.com/josephlee222/webspace/server/internal/config"
 	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/saved"
@@ -115,7 +116,7 @@ func canvasExport(d *saved.Data, cfg *config.Config, space, kind, name, file, pa
 			w.Palette[i] = [4]uint8{uint8(v >> 16), uint8(v >> 8), uint8(v), 255}
 		}
 	}
-	return writeFile(file, func(out io.Writer) error {
+	return atomicfile.Write(file, func(out io.Writer) error {
 		_, err := out.Write(voxfile.Write(w))
 		return err
 	})

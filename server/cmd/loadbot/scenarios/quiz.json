@@ -1,0 +1,7 @@
+{
+  "about": "16 bots play a whole quiz game: bot 0 starts it, everyone answers each question once.",
+  "space": "samples/quiz",
+  "server": {"max_users": 64},
+  "bots": {"n": 16, "d": "180s", "quiz": 1, "area": 7},
+  "limits": {"max-kbps": 25, "min-hz": 19, "max-cores": 0.5, "max-logic-kbps": 2}
+}

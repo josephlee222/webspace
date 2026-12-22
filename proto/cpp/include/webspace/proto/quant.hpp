@@ -1,6 +1,6 @@
 #pragma once
 // Quantisation for the realtime protocol (spec: Network protocol, Encoding).
-// Mirrors proto/go/quant.go exactly: float64 maths, round half away from zero.
+// Mirrors server/proto/quant.go exactly: float64 maths, round half away from zero.
 // proto/testdata/quant_vectors.json is checked by both sides.
 
 #include <algorithm>

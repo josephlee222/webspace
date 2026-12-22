@@ -26,4 +26,4 @@ python tools/build.py pack samples/city      # writes build/packed/city
 wsd validate build/packed/city
 ```
 
-`deploy/city.Dockerfile` builds an image serving only the packed city. GUT `test_city.gd` walks through it with all three rings streaming (CI runs it with `WEBSPACE_CITY=1`), and `views.json` holds the views `tools/shots` renders.
+`docker build -f deploy/Dockerfile --build-arg SAMPLES=city .` builds an image serving only the packed city. GUT `test_city.gd` walks through it with all three rings streaming (CI runs it with `WEBSPACE_CITY=1`), and `views.json` holds the views `tools/shots` renders.

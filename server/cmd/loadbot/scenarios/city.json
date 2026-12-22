@@ -1,0 +1,7 @@
+{
+  "about": "30 bots take Neon City's City Pass, lift, arcade, noodle delivery and metro, and look for shards, for 5 minutes.",
+  "space": "samples/city",
+  "server": {"max_users": 64, "store": true},
+  "bots": {"n": 30, "d": "300s", "ramp": "20s", "play": "samples/city/logic/bots.json"},
+  "limits": {"max-kbps": 25, "min-hz": 19, "max-cores": 0.5, "max-logic-kbps": 4}
+}

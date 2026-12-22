@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/josephlee222/webspace/proto/go/wsproto"
 	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/textclean"
+	"github.com/josephlee222/webspace/server/proto/wsproto"
 )
 
 // What the admin page sees of rooms and what it can do to them beyond

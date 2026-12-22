@@ -2,7 +2,6 @@
 *
 !VERSION
 !server/
-!proto/go/
 !samples/city/
 !tools/build.py
 !tools/pack/

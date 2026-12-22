@@ -88,6 +88,17 @@ func (c *Canvas) Box() (lo, hi [3]float64) {
 	return lo, hi
 }
 
+// InReach reports whether someone at pos (metres) may build on the canvas:
+// within Range of its box, and slack more.
+func (c *Canvas) InReach(pos [3]float64, slack float64) bool {
+	r := c.Range
+	if r == 0 {
+		r = contract.DefaultCanvasRange
+	}
+	lo, hi := c.Box()
+	return boxDist(pos, lo, hi) <= r+slack
+}
+
 // Edit is one block change: Colour 0 erases.
 type Edit struct {
 	Index  uint16
@@ -643,12 +654,7 @@ func (e *Engine) Build(id uint32, target string, seq uint32, packed []byte) erro
 	if !cv.canBuild(pl) {
 		return ErrNotBuilder
 	}
-	r := cv.def.Range
-	if r == 0 {
-		r = contract.DefaultCanvasRange
-	}
-	lo, hi := cv.def.Box()
-	if !pl.hasPos || boxDist(pl.pos, lo, hi) > r+InteractSlack {
+	if !pl.hasPos || !cv.def.InReach(pl.pos, InteractSlack) {
 		return ErrTooFar
 	}
 	if e.paused != "" {

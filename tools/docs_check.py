@@ -150,7 +150,7 @@ def pins(root: Path, tool_pins: dict[str, str]) -> dict[str, str]:
             m = re.match(r"^([A-Za-z0-9_.-]+)==(\S+)", line.strip())
             if m:
                 out[m.group(1)] = m.group(2)
-    for mod in ["server/go.mod", "proto/go/go.mod", "tools/loadbot/go.mod"]:
+    for mod in ["server/go.mod"]:
         text = (root / mod).read_text(encoding="utf-8")
         for name, ver in re.findall(r"^\s*(?:require\s+)?([a-z0-9.\-]+\.[a-z]+/[^\s]+)\s+(v[^\s]+?)(?:\+incompatible)?(?:\s*//.*)?$", text, re.M):
             if "josephlee222/webspace" in name:

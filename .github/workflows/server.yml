@@ -1,13 +1,13 @@
 name: server
 
-# Go (server, protocol package, load bot). The sample spaces have their own
+# Go (wsd, the protocol package, the load bot). The sample spaces have their own
 # workflow (samples.yml), so nothing here builds them (the admin test only
 # copies their committed files). Every check runs
 # through tools/build.py, so CI does what a developer runs.
 
 on:
   pull_request:
-    paths: &paths ["server/**", "proto/**", "docs/schemas/**", "client/runtime/contract.gd", "tools/contractgen.py", "tools/gltfgen/contract.py", "tools/loadbot/**", "tools/build.py", "tools/admin_smoke.py", "tools/requirements-admin.txt", "go.work", ".github/workflows/server.yml"]
+    paths: &paths ["server/**", "proto/**", "docs/schemas/**", "client/runtime/contract.gd", "tools/contractgen.py", "tools/gltfgen/contract.py", "tools/build.py", "tools/admin_smoke.py", "tools/requirements-admin.txt", ".github/workflows/server.yml"]
   push:
     branches: [main]
     paths: *paths
@@ -44,7 +44,7 @@ jobs:
         with:
           go-version-file: server/go.mod
           cache-dependency-path: "**/go.sum"
-      # gofmt, go vet and go test -race over server, proto/go and tools/loadbot.
+      # gofmt, go vet and go test -race over server/.
       - run: python tools/build.py test go --race
       # The voxel builder writes the same bytes on every CPU: its tests above
       # compare them here, this reads the code compiled for the other chips.
@@ -83,7 +83,7 @@ jobs:
   # (GOMAXPROCS=2, the gate's 2 vCPU VM) and must use under half of them,
   # while every bot keeps getting 20 snapshots a second at under 25 KB/s.
   # Builds its own wsd, so it runs beside the Go tests instead of after
-  # them (plan M12.6).
+  # them. The rooms and limits are in server/cmd/loadbot/scenarios.
   load:
     name: Load test (100 bots)
     runs-on: ubuntu-24.04
@@ -93,111 +93,8 @@ jobs:
         with:
           go-version-file: server/go.mod
           cache-dependency-path: "**/go.sum"
-      # The rooms are bare test spaces (tools/loadbot/testdata, empty scene):
-      # bots never download a scene, so the samples aren't needed.
-      - name: Build wsd and loadbot
-        run: |
-          python3 tools/build.py server
-          cp build/wsd/wsd "$RUNNER_TEMP/wsd"
-          go build -o "$RUNNER_TEMP/loadbot" ./tools/loadbot
-          for room in room logicroom npcroom buildroom; do
-            python3 tools/loadbot/testdata/make_scene.py "tools/loadbot/testdata/$room/scene.glb"
-          done
-      - name: Run 100 bots for 60 s (sharing 10 custom avatars)
-        run: |
-          set -o pipefail
-          cat > "$RUNNER_TEMP/wsd.toml" <<EOF
-          listen = "127.0.0.1:8080"
-          data_dir = "$GITHUB_WORKSPACE/tools/loadbot/testdata"
-          [realtime]
-          max_conns_per_ip = 200
-          [[space]]
-          path = "/room"
-          dir = "room"
-          max_users = 128
-          [avatars]
-          enabled = true
-          dir = "$RUNNER_TEMP/avatars"
-          per_hour = 50
-          EOF
-          GOMAXPROCS=2 "$RUNNER_TEMP/wsd" serve --config "$RUNNER_TEMP/wsd.toml" > wsd.log 2>&1 &
-          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8080/room/space.json > /dev/null && break; sleep 0.5; done
-          "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8080/room -n 100 -d 60s -avatars 10 \
-            -pid "$(pgrep -f "$RUNNER_TEMP/wsd serve")" \
-            -max-kbps 25 -min-hz 19 -max-cores 1.0 | tee "$GITHUB_STEP_SUMMARY"
-      # Space logic (v0.2 M10.9): the same 100 bots in a room with a people
-      # counter zone and a vote pane, each pressing every 2 s on average.
-      # The votes, rounds and scores are saved (v0.3 M14), so every press
-      # also goes through the store.
-      - name: Run 100 bots for 30 s in a logic room
-        run: |
-          set -o pipefail
-          cat > "$RUNNER_TEMP/wsd-logic.toml" <<EOF
-          listen = "127.0.0.1:8081"
-          data_dir = "$GITHUB_WORKSPACE/tools/loadbot/testdata"
-          [realtime]
-          max_conns_per_ip = 200
-          [[space]]
-          path = "/logicroom"
-          dir = "logicroom"
-          max_users = 128
-          [store]
-          path = "$RUNNER_TEMP/logic.db"
-          EOF
-          GOMAXPROCS=2 "$RUNNER_TEMP/wsd" serve --config "$RUNNER_TEMP/wsd-logic.toml" > wsd-logic.log 2>&1 &
-          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8081/logicroom/space.json > /dev/null && break; sleep 0.5; done
-          "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8081/logicroom -n 100 -d 30s \
-            -press 'pane_button:vote:choice:a|b|c' -press-hz 0.5 \
-            -pid "$(pgrep -f "$RUNNER_TEMP/wsd serve --config $RUNNER_TEMP/wsd-logic.toml")" \
-            -max-kbps 25 -min-hz 19 -max-cores 1.0 -max-logic-kbps 2 | tee -a "$GITHUB_STEP_SUMMARY"
-      # NPCs (v0.3 M17): 16 of them wandering, walking and greeting (face,
-      # wave, a line) among the same 100 bots; routes go out once per walk.
-      - name: Run 100 bots for 30 s with 16 NPCs
-        run: |
-          set -o pipefail
-          cat > "$RUNNER_TEMP/wsd-npc.toml" <<EOF
-          listen = "127.0.0.1:8082"
-          data_dir = "$GITHUB_WORKSPACE/tools/loadbot/testdata"
-          [realtime]
-          max_conns_per_ip = 200
-          [[space]]
-          path = "/npcroom"
-          dir = "npcroom"
-          max_users = 128
-          EOF
-          GOMAXPROCS=2 "$RUNNER_TEMP/wsd" serve --config "$RUNNER_TEMP/wsd-npc.toml" > wsd-npc.log 2>&1 &
-          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8082/npcroom/space.json > /dev/null && break; sleep 0.5; done
-          "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8082/npcroom -n 100 -d 30s \
-            -pid "$(pgrep -f "$RUNNER_TEMP/wsd serve --config $RUNNER_TEMP/wsd-npc.toml")" \
-            -max-kbps 25 -min-hz 19 -max-cores 1.0 -max-logic-kbps 2 | tee -a "$GITHUB_STEP_SUMMARY"
-      # Canvases (0.4.0 M21.5): 30 bots building on two 16^3 canvases at
-      # 10 blocks a second each (a third of them erasing), with rules that
-      # store, copy and clear builds as they fill. Every edit batch goes to
-      # everyone, so logic traffic is far above the other rooms'.
-      - name: Run 30 bots for 30 s building on canvases
-        run: |
-          set -o pipefail
-          cat > "$RUNNER_TEMP/wsd-build.toml" <<EOF
-          listen = "127.0.0.1:8083"
-          data_dir = "$GITHUB_WORKSPACE/tools/loadbot/testdata"
-          [realtime]
-          max_conns_per_ip = 200
-          [store]
-          path = "$RUNNER_TEMP/build.db"
-          [[space]]
-          path = "/buildroom"
-          dir = "buildroom"
-          max_users = 64
-          EOF
-          GOMAXPROCS=2 "$RUNNER_TEMP/wsd" serve --config "$RUNNER_TEMP/wsd-build.toml" > wsd-build.log 2>&1 &
-          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8083/buildroom/space.json > /dev/null && break; sleep 0.5; done
-          "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8083/buildroom -n 30 -d 30s \
-            -play tools/loadbot/testdata/buildroom/bots.json \
-            -pid "$(pgrep -f "$RUNNER_TEMP/wsd serve --config $RUNNER_TEMP/wsd-build.toml")" \
-            -max-kbps 25 -min-hz 19 -max-cores 1.0 -max-logic-kbps 12 | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Server log
-        if: always()
-        run: tail -n 50 wsd.log wsd-logic.log wsd-npc.log wsd-build.log || true
+      - name: Bots in four test rooms
+        run: python3 tools/build.py load people logic npcs build
 
   # The admin web app in Chromium (0.4.0 R.18): every tab on an empty and a
   # busy server, desktop and phone widths. Uses the runner's Chrome.
@@ -260,7 +157,7 @@ jobs:
         run: |
           if [ "$EVENT" != "pull_request" ]; then echo "docker=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           if git diff --name-only "$PR_BASE"...HEAD \
-              | grep -qE '^(server/Dockerfile|server/go\.(mod|sum)|proto/go/go\.(mod|sum)|go\.work|\.github/workflows/server\.yml)'; then
+              | grep -qE '^(server/Dockerfile|server/go\.(mod|sum)|\.github/workflows/server\.yml)'; then
             echo "docker=true"; else echo "docker=false"; fi >> "$GITHUB_OUTPUT"
 
   docker:

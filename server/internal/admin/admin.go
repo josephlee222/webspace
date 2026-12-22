@@ -13,7 +13,6 @@ package admin
 import (
 	"crypto/subtle"
 	"embed"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -28,6 +27,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/config"
 	"github.com/josephlee222/webspace/server/internal/creator"
 	"github.com/josephlee222/webspace/server/internal/health"
+	"github.com/josephlee222/webspace/server/internal/httpjson"
 	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/modstate"
 	"github.com/josephlee222/webspace/server/internal/room"
@@ -407,15 +407,15 @@ func (h *Handler) status(w http.ResponseWriter, r *http.Request) {
 		a := h.cfg.Health()
 		st.Health = &a
 	}
-	writeJSON(w, st)
+	httpjson.Write(w, http.StatusOK, st)
 }
 
 func (h *Handler) rooms(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, h.cfg.Rooms.Details())
+	httpjson.Write(w, http.StatusOK, h.cfg.Rooms.Details())
 }
 
 func (h *Handler) bans(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, h.cfg.Rooms.Bans())
+	httpjson.Write(w, http.StatusOK, h.cfg.Rooms.Bans())
 }
 
 // KickRequest is the body of POST /admin/api/kick.
@@ -457,7 +457,7 @@ func (h *Handler) kick(w http.ResponseWriter, r *http.Request) {
 	h.cfg.Rooms.KickWith(q.Space, q.Instance, q.ID, clip(q.Reason, MaxReason))
 	h.cfg.Log.Info("admin: kick", "space", q.Space, "instance", q.Instance, "id", q.ID, "reason", q.Reason, "remote", r.RemoteAddr)
 	h.cfg.Audit.Add("admin", "kick", withReason(fmt.Sprintf("Kicked %s from %s #%d", nameOr(q.Name, fmt.Sprint("#", q.ID)), q.Space, q.Instance), q.Reason))
-	writeJSON(w, map[string]bool{"ok": true})
+	httpjson.Write(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 // logic serves one room's logic: variables (private ones too), states,
@@ -475,7 +475,7 @@ func (h *Handler) logic(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "no such room", http.StatusNotFound)
 		return
 	}
-	writeJSON(w, d)
+	httpjson.Write(w, http.StatusOK, d)
 }
 
 func (h *Handler) ban(w http.ResponseWriter, r *http.Request) {
@@ -499,7 +499,7 @@ func (h *Handler) ban(w http.ResponseWriter, r *http.Request) {
 	h.cfg.Log.Info("admin: ban", "key", q.Key, "minutes", q.Minutes, "address", b.Address, "reason", b.Reason,
 		"remote", r.RemoteAddr)
 	h.cfg.Audit.Add("admin", "ban", withReason(fmt.Sprintf("Banned %s %s", nameOr(q.Name, audit.Short(q.Key)), forMinutes(q.Minutes)), b.Reason))
-	writeJSON(w, changed(map[string]any{"ok": true, "address": b.Address, "ban": b}, err))
+	httpjson.Write(w, http.StatusOK, changed(map[string]any{"ok": true, "address": b.Address, "ban": b}, err))
 }
 
 // changed adds "warning" to an answer when a change applies but was not
@@ -519,7 +519,7 @@ func (h *Handler) unban(w http.ResponseWriter, r *http.Request) {
 	err := h.cfg.Rooms.Unban(q.Key)
 	h.cfg.Log.Info("admin: unban", "key", q.Key, "remote", r.RemoteAddr)
 	h.cfg.Audit.Add("admin", "unban", "Lifted the ban on "+nameOr(q.Name, audit.Short(q.Key)))
-	writeJSON(w, changed(map[string]any{"ok": true}, err))
+	httpjson.Write(w, http.StatusOK, changed(map[string]any{"ok": true}, err))
 }
 
 func (h *Handler) reload(w http.ResponseWriter, r *http.Request) {
@@ -536,7 +536,7 @@ func (h *Handler) reload(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		h.cfg.Audit.Add("admin", "reload", "Reloaded wsd.toml")
 	}
-	writeJSON(w, out)
+	httpjson.Write(w, http.StatusOK, out)
 }
 
 func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
@@ -544,21 +544,9 @@ func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 }
 
 func readJSONMax(w http.ResponseWriter, r *http.Request, v any, limit int64) bool {
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(v); err != nil {
-		var mbe *http.MaxBytesError
-		code := http.StatusBadRequest
-		if errors.As(err, &mbe) {
-			code = http.StatusRequestEntityTooLarge
-		}
-		http.Error(w, "bad request body: "+err.Error(), code)
+	if err := httpjson.ReadStrict(w, r, limit, v); err != nil {
+		http.Error(w, "bad request body: "+err.Error(), httpjson.Status(err))
 		return false
 	}
 	return true
-}
-
-func writeJSON(w http.ResponseWriter, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(v)
 }

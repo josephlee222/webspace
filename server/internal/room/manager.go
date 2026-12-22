@@ -11,8 +11,8 @@ import (
 
 	flatbuffers "github.com/google/flatbuffers/go"
 
-	"github.com/josephlee222/webspace/proto/go/wsproto"
 	"github.com/josephlee222/webspace/server/internal/modstate"
+	"github.com/josephlee222/webspace/server/proto/wsproto"
 )
 
 // Manager hands out seats in rooms, opening and closing instances as users

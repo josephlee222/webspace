@@ -81,8 +81,6 @@ class DocsCheckTest(unittest.TestCase):
             "tools/requirements-admin.txt": "playwright==1.63.0\n",
             "tools/gltfgen/requirements.txt": "# kit\nnumpy==2.5.5\n",
             "server/go.mod": "module x\n\ntoolchain go1.27.5\n\nrequire (\n\tgithub.com/coder/websocket v1.8.16\n\tgithub.com/google/flatbuffers v26.12.11+incompatible\n)\n",
-            "proto/go/go.mod": "module y\n",
-            "tools/loadbot/go.mod": "module z\n",
             "client/native/CMakeLists.txt": "FetchContent_Declare(\n    Catch2\n    GIT_TAG v3.16.1\n)\n",
             "client/native/core/CMakeLists.txt": "FetchContent_Declare(\n    yyjson\n    GIT_TAG 138b4a7 # 0.13.0\n)\n",
             "tools/gltf-validate/package.json": '{"dependencies": {"gltf-validator": "2.0.0-dev.3.10"}}',

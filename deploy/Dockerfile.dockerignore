@@ -4,7 +4,6 @@
 !tools/build.py
 !tools/pack/
 !server/
-!proto/go/
 !samples/
 !tools/gltfgen/
 **/__pycache__

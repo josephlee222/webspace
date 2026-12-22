@@ -1,0 +1,7 @@
+{
+  "about": "100 bots in a room with a people counter and a vote pane, each pressing every 2 s on average. Votes, rounds and scores are saved, so every press also goes through the store.",
+  "space": "server/cmd/loadbot/testdata/logicroom",
+  "server": {"max_users": 128, "store": true},
+  "bots": {"n": 100, "d": "30s", "press": "pane_button:vote:choice:a|b|c", "press-hz": 0.5},
+  "limits": {"max-kbps": 25, "min-hz": 19, "max-cores": 1.0, "max-logic-kbps": 2}
+}

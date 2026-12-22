@@ -16,7 +16,7 @@ namespace q = webspace::proto::quant;
 namespace {
 
 // Each object in one top-level array of quant_vectors.json as key -> numbers.
-// The file is written by proto/go/cmd/quantvectors, so a small regex reader
+// The file is written by server/proto/cmd/quantvectors, so a small regex reader
 // is enough here.
 std::vector<std::map<std::string, std::vector<double>>> section(const std::string& name) {
     std::ifstream f(WEBSPACE_PROTO_TESTDATA "/quant_vectors.json");

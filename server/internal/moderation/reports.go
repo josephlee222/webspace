@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/josephlee222/webspace/server/internal/atomicfile"
 	"github.com/josephlee222/webspace/server/internal/room"
 )
 
@@ -146,19 +147,10 @@ func (r *Reports) rewriteLocked() {
 	if r.file == "" {
 		return
 	}
-	tmp := r.file + ".tmp"
-	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
-	if err != nil {
-		return
-	}
-	w := bufio.NewWriter(f)
+	var all []byte
 	for _, rep := range r.list {
 		b, _ := json.Marshal(rep)
-		_, _ = w.Write(append(b, '\n'))
+		all = append(append(all, b...), '\n')
 	}
-	if w.Flush() != nil || f.Close() != nil {
-		_ = os.Remove(tmp)
-		return
-	}
-	_ = os.Rename(tmp, r.file)
+	_ = atomicfile.WriteBytes(r.file, all) // on failure the old file stays, and memory is right
 }

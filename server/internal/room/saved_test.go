@@ -4,11 +4,11 @@ import (
 	"strings"
 	"testing"
 
-	protogo "github.com/josephlee222/webspace/proto/go"
-	"github.com/josephlee222/webspace/proto/go/wsproto"
 	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/saved"
 	"github.com/josephlee222/webspace/server/internal/store"
+	protogo "github.com/josephlee222/webspace/server/proto"
+	"github.com/josephlee222/webspace/server/proto/wsproto"
 )
 
 // keepOpen is a store a Registry cannot close, so a test can read it after

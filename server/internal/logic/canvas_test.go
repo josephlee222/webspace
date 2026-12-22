@@ -108,6 +108,15 @@ func TestCanvasLoad(t *testing.T) {
 	if !near3(lo, [3]float64{5, 0, -0.5}) || !near3(hi, [3]float64{5.5, 0.5, 0}) {
 		t.Errorf("small box %v %v", lo, hi)
 	}
+	sc.Range = 0 // the default, 4 m
+	for x, want := range map[float64]bool{9.4: true, 9.6: false} {
+		if got := sc.InReach([3]float64{x, 0, -0.2}, 0); got != want {
+			t.Errorf("in reach from x %v: %v", x, got)
+		}
+	}
+	if !sc.InReach([3]float64{9.6, 0, -0.2}, 0.5) {
+		t.Error("slack is not added to the reach")
+	}
 
 	bad := map[string]string{
 		`"x": {"at": [0,0,0], "size": [33,1,1], "voxel": 0.25, "palette": ["#fff000"]}`:                                             `1 to 32`,

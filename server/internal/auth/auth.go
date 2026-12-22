@@ -27,8 +27,6 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
-	"encoding/json"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -40,6 +38,7 @@ import (
 
 	"github.com/josephlee222/webspace/server/internal/clientip"
 	"github.com/josephlee222/webspace/server/internal/config"
+	"github.com/josephlee222/webspace/server/internal/httpjson"
 	"github.com/josephlee222/webspace/server/internal/ratelimit"
 )
 
@@ -197,13 +196,13 @@ const (
 func (s *Service) handleChallenge(w http.ResponseWriter, r *http.Request) {
 	addr := clientip.Of(r, s.TrustProxy)
 	if s.BannedAddr != nil && s.BannedAddr(addr) {
-		fail(w, http.StatusForbidden, CodeBanned, "this address is banned from this server")
+		httpjson.Fail(w, http.StatusForbidden, CodeBanned, "this address is banned from this server")
 		return
 	}
 	if s.challenges != nil {
 		if ok, retry := s.challenges.Allow(addr); !ok {
 			retryAfter(w, retry)
-			fail(w, http.StatusTooManyRequests, CodeBusy, "too many session requests from this address")
+			httpjson.Fail(w, http.StatusTooManyRequests, CodeBusy, "too many session requests from this address")
 			return
 		}
 	}
@@ -213,16 +212,16 @@ func (s *Service) handleChallenge(w http.ResponseWriter, r *http.Request) {
 	}
 	keyBytes, err := base64.RawURLEncoding.DecodeString(req.Key)
 	if err != nil || len(keyBytes) != ed25519.PublicKeySize {
-		fail(w, http.StatusBadRequest, CodeBadRequest, "key must be a base64url Ed25519 public key")
+		httpjson.Fail(w, http.StatusBadRequest, CodeBadRequest, "key must be a base64url Ed25519 public key")
 		return
 	}
 	sp, err := config.CleanPath(req.Space)
 	if err != nil {
-		fail(w, http.StatusBadRequest, CodeBadRequest, "space must be a path like /plaza")
+		httpjson.Fail(w, http.StatusBadRequest, CodeBadRequest, "space must be a path like /plaza")
 		return
 	}
 	if _, ok := s.rules.Space(sp); !ok {
-		fail(w, http.StatusNotFound, CodeNoSpace, "no space at "+sp)
+		httpjson.Fail(w, http.StatusNotFound, CodeNoSpace, "no space at "+sp)
 		return
 	}
 	raw := make([]byte, 32)
@@ -241,13 +240,13 @@ func (s *Service) handleChallenge(w http.ResponseWriter, r *http.Request) {
 	if s.perAddr[addr] >= s.perAddress() {
 		s.mu.Unlock()
 		w.Header().Set("Retry-After", "10")
-		fail(w, http.StatusTooManyRequests, CodeBusy, "too many unanswered session requests from this address")
+		httpjson.Fail(w, http.StatusTooManyRequests, CodeBusy, "too many unanswered session requests from this address")
 		return
 	}
 	if len(s.pending) >= MaxPending {
 		s.mu.Unlock()
 		w.Header().Set("Retry-After", "5")
-		fail(w, http.StatusServiceUnavailable, CodeBusy, "too many pending sessions")
+		httpjson.Fail(w, http.StatusServiceUnavailable, CodeBusy, "too many pending sessions")
 		return
 	}
 	s.pending[nonce] = pending{
@@ -255,7 +254,7 @@ func (s *Service) handleChallenge(w http.ResponseWriter, r *http.Request) {
 	}
 	s.perAddr[addr]++
 	s.mu.Unlock()
-	writeJSON(w, http.StatusOK, map[string]any{"nonce": nonce, "expires_in": int(NonceTTL.Seconds())})
+	httpjson.Write(w, http.StatusOK, map[string]any{"nonce": nonce, "expires_in": int(NonceTTL.Seconds())})
 }
 
 func (s *Service) handleVerify(w http.ResponseWriter, r *http.Request) {
@@ -271,18 +270,18 @@ func (s *Service) handleVerify(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Unlock()
 	if !ok || now.After(p.expires) || p.host != r.Host {
-		fail(w, http.StatusUnauthorized, CodeBadSignature, "unknown or expired nonce")
+		httpjson.Fail(w, http.StatusUnauthorized, CodeBadSignature, "unknown or expired nonce")
 		return
 	}
 	sig, err := base64.RawURLEncoding.DecodeString(req.Signature)
 	if err != nil || len(sig) != ed25519.SignatureSize ||
 		!ed25519.Verify(p.key, SignedMessage(p.host, p.space, req.Nonce), sig) {
-		fail(w, http.StatusUnauthorized, CodeBadSignature, "signature does not match the key")
+		httpjson.Fail(w, http.StatusUnauthorized, CodeBadSignature, "signature does not match the key")
 		return
 	}
 	sp, ok := s.rules.Space(p.space)
 	if !ok {
-		fail(w, http.StatusNotFound, CodeNoSpace, "no space at "+p.space)
+		httpjson.Fail(w, http.StatusNotFound, CodeNoSpace, "no space at "+p.space)
 		return
 	}
 	addr := clientip.Of(r, s.TrustProxy)
@@ -295,14 +294,14 @@ func (s *Service) handleVerify(w http.ResponseWriter, r *http.Request) {
 			status = http.StatusTooManyRequests
 			retryAfter(w, retry)
 		}
-		fail(w, status, code, msg)
+		httpjson.Fail(w, status, code, msg)
 		return
 	}
 	tok, err := s.sign.issue(Claims{
 		Key: p.keyText, Space: p.space, Host: p.host, IAT: now.Unix(), EXP: now.Add(TokenTTL).Unix(),
 	})
 	if err != nil {
-		fail(w, http.StatusInternalServerError, CodeBadRequest, "cannot issue token")
+		httpjson.Fail(w, http.StatusInternalServerError, CodeBadRequest, "cannot issue token")
 		return
 	}
 	// room_auth: the socket takes the token as a subprotocol (rt.TokenProtocol),
@@ -316,7 +315,7 @@ func (s *Service) handleVerify(w http.ResponseWriter, r *http.Request) {
 	if s.Saves != nil && s.Saves(p.space) {
 		answer["saves"] = true
 	}
-	writeJSON(w, http.StatusOK, answer)
+	httpjson.Write(w, http.StatusOK, answer)
 }
 
 // dropLocked forgets a pending nonce.
@@ -407,28 +406,13 @@ func RoomURL(r *http.Request) string {
 }
 
 func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
-	if err := dec.Decode(v); err != nil {
-		var tooBig *http.MaxBytesError
-		if errors.As(err, &tooBig) {
-			fail(w, http.StatusRequestEntityTooLarge, CodeBadRequest, "body too large")
+	if err := httpjson.Read(w, r, maxBody, v); err != nil {
+		if httpjson.TooBig(err) {
+			httpjson.Fail(w, http.StatusRequestEntityTooLarge, CodeBadRequest, "body too large")
 		} else {
-			fail(w, http.StatusBadRequest, CodeBadRequest, "body must be a JSON object")
+			httpjson.Fail(w, http.StatusBadRequest, CodeBadRequest, "body must be a JSON object")
 		}
 		return false
 	}
 	return true
-}
-
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	h := w.Header()
-	h.Set("Content-Type", "application/json")
-	h.Set("Cache-Control", "no-store")
-	h.Set("X-Content-Type-Options", "nosniff")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
-func fail(w http.ResponseWriter, status int, code, msg string) {
-	writeJSON(w, status, map[string]string{"error": code, "message": msg})
 }

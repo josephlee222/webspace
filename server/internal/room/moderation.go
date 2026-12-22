@@ -4,9 +4,9 @@ import (
 	"errors"
 	"time"
 
-	protogo "github.com/josephlee222/webspace/proto/go"
-	"github.com/josephlee222/webspace/proto/go/wsproto"
 	"github.com/josephlee222/webspace/server/internal/modstate"
+	protogo "github.com/josephlee222/webspace/server/proto"
+	"github.com/josephlee222/webspace/server/proto/wsproto"
 )
 
 // Role is what wsd.toml [roles] makes a key (v0.3 M15-C).

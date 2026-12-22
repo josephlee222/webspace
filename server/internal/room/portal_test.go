@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	protogo "github.com/josephlee222/webspace/proto/go"
-	"github.com/josephlee222/webspace/proto/go/wsproto"
 	"github.com/josephlee222/webspace/server/internal/logic"
+	protogo "github.com/josephlee222/webspace/server/proto"
+	"github.com/josephlee222/webspace/server/proto/wsproto"
 )
 
 // Closed portals (v0.3 M16) reach version 4 apps only; version 3 apps keep

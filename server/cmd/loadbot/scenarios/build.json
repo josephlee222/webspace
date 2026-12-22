@@ -1,0 +1,7 @@
+{
+  "about": "30 bots build on two 16x16x16 canvases, 10 blocks a second each, a third of them erasing, with rules that store, copy and clear builds as they fill. Every batch goes to everyone, so logic traffic is far above the other rooms'.",
+  "space": "server/cmd/loadbot/testdata/buildroom",
+  "server": {"max_users": 64, "store": true},
+  "bots": {"n": 30, "d": "30s", "play": "server/cmd/loadbot/testdata/buildroom/bots.json"},
+  "limits": {"max-kbps": 25, "min-hz": 19, "max-cores": 1.0, "max-logic-kbps": 12}
+}

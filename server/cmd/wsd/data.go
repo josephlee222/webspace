@@ -9,12 +9,12 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/josephlee222/webspace/server/internal/admin"
+	"github.com/josephlee222/webspace/server/internal/atomicfile"
 	"github.com/josephlee222/webspace/server/internal/config"
 	"github.com/josephlee222/webspace/server/internal/saved"
 	"github.com/josephlee222/webspace/server/internal/store"
@@ -147,7 +147,7 @@ func dataCmd(args []string, stdout, stderr io.Writer) int {
 	case "canvas":
 		return dataCanvas(d, cfg, rest, flags, stdout, stderr)
 	case "backup":
-		err = writeFile(rest[0], d.Backup)
+		err = atomicfile.Write(rest[0], d.Backup)
 		if err == nil {
 			fmt.Fprintf(stdout, "backed up to %s\n", rest[0])
 		}
@@ -259,27 +259,7 @@ func writeOut(rest []string, stdout io.Writer, fn func(io.Writer) error) error {
 	if len(rest) < 2 || rest[1] == "-" {
 		return fn(stdout)
 	}
-	return writeFile(rest[1], fn)
-}
-
-// writeFile writes through a temporary file, so a failure leaves no half
-// file under the name.
-func writeFile(path string, fn func(io.Writer) error) error {
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".wsd-data-*")
-	if err != nil {
-		return err
-	}
-	err = fn(tmp)
-	if cerr := tmp.Close(); err == nil {
-		err = cerr
-	}
-	if err == nil {
-		err = os.Rename(tmp.Name(), path)
-	}
-	if err != nil {
-		os.Remove(tmp.Name())
-	}
-	return err
+	return atomicfile.Write(rest[1], fn)
 }
 
 // dataViaAdmin fetches an export or backup from the running wsd's admin
@@ -320,7 +300,7 @@ func dataViaAdmin(cfg *config.Config, cmd string, rest []string, stdout, stderr 
 	copyBody := func(w io.Writer) error { _, err := io.Copy(w, res.Body); return err }
 	if cmd == "export" {
 		err = writeOut(rest, stdout, copyBody)
-	} else if err = writeFile(rest[0], copyBody); err == nil {
+	} else if err = atomicfile.Write(rest[0], copyBody); err == nil {
 		fmt.Fprintf(stdout, "backed up to %s (from the running wsd)\n", rest[0])
 	}
 	if err != nil {

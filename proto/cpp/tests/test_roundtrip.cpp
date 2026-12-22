@@ -18,7 +18,7 @@ flatbuffers::DetachedBuffer encode_ping(std::uint64_t client_time_us) {
     return b.Release();
 }
 
-// Go encoding of Ping(42); see proto/go/golden_test.go.
+// Go encoding of Ping(42); see server/proto/golden_test.go.
 // clang-format off
 constexpr std::array<std::uint8_t, 56> kGoldenPingFromGo = {
     0x18, 0x00, 0x00, 0x00, 0x57, 0x53, 0x50, 0x31, 0x00, 0x00, 0x00, 0x00,

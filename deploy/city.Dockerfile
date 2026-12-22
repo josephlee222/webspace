@@ -1,4 +1,6 @@
 # syntax=docker/dockerfile:1
+# Replaced by deploy/Dockerfile with SAMPLES=city; kept until the hosted city
+# builds from that.
 # wsd serving only the packed Neon City sample (0.4.0 M24; first the M5
 # city, build plan M5.8). Kept apart from deploy/Dockerfile so the city
 # (about 235 MB of districts before packing, 37 MB after) is generated and
@@ -30,7 +32,6 @@ RUN git init -q meshoptimizer && git -C meshoptimizer fetch -q --depth 1 https:/
 FROM --platform=$BUILDPLATFORM golang:1.27.5 AS source
 WORKDIR /src/server
 COPY VERSION /src/VERSION
-COPY proto/go /src/proto/go
 COPY server/go.mod server/go.sum ./
 RUN go mod download
 COPY server/ .

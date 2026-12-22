@@ -1,5 +1,5 @@
 # Docker builds (server/Dockerfile, deploy/Dockerfile) use the repository
-# root as context and need only server/, proto/go/, samples/ and tools/.
+# root as context and need only server/, samples/ and tools/.
 .git
 build/
 client/

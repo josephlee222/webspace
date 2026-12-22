@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/josephlee222/webspace/server/internal/httpjson"
 )
 
 // Room controls and the activity list of the tabbed admin page (0.4.0
@@ -61,7 +63,7 @@ func (h *Handler) message(w http.ResponseWriter, r *http.Request) {
 	}
 	h.cfg.Log.Info("admin: message", "space", q.Space, "instance", q.Instance, "id", q.ID, "remote", r.RemoteAddr)
 	h.cfg.Audit.Add("admin", "message", fmt.Sprintf("Messaged %s: %s", to, clip(q.Text, 80)))
-	writeJSON(w, map[string]bool{"ok": true})
+	httpjson.Write(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 func (h *Handler) closeRoom(w http.ResponseWriter, r *http.Request) {
@@ -80,11 +82,11 @@ func (h *Handler) closeRoom(w http.ResponseWriter, r *http.Request) {
 	}
 	h.cfg.Log.Info("admin: close room", "space", q.Space, "instance", q.Instance, "reason", q.Reason, "remote", r.RemoteAddr)
 	h.cfg.Audit.Add("admin", "close", withReason(fmt.Sprintf("Closed %s #%d", q.Space, q.Instance), q.Reason))
-	writeJSON(w, map[string]bool{"ok": true})
+	httpjson.Write(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 func (h *Handler) actions(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, h.cfg.Audit.Recent(RecentActions))
+	httpjson.Write(w, http.StatusOK, h.cfg.Audit.Recent(RecentActions))
 }
 
 // ReloadPreview is GET /admin/api/reload/preview: what Reload config would
@@ -106,7 +108,7 @@ func (h *Handler) reloadPreview(w http.ResponseWriter, r *http.Request) {
 			out.Changes = changes
 		}
 	}
-	writeJSON(w, out)
+	httpjson.Write(w, http.StatusOK, out)
 }
 
 func clip(s string, n int) string {

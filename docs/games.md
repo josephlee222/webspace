@@ -134,7 +134,7 @@ Canvases ([logic.md](logic.md#canvases)) are boxes of small blocks visitors buil
 3. **A round.** On a pane button: `canvas_clear`, `canvas_allow` to `[player.id]`, `canvas_owner`, `canvas_ghost`, and `start_timer`. On `timer.done`: `canvas_allow` back to `"nobody"`, then score with `canvas_match('bench', 'blueprints/hut.vox')` (`percent`, `correct`, `missing`, `extra`) and keep the best score in a saved variable.
 4. **Keeping builds.** `{"canvas_store": "bench", "slot": "'free:' + player.key", "player": true}` keeps a visitor's build (up to 16 each, forgotten with the player), and `canvas_load` brings it back on their next visit.
 5. **Looking after it.** Visitors build what they like, so give moderators a way to clear one: a pane button whose rule checks `player.role != 'none'`, plus the admin page's **Builds** tab, which draws every live canvas and saved build and clears or deletes them ([hosting.md](hosting.md#admin-page)).
-6. **Test it.** A `wsd logic test` script places blocks with the `build` step and checks the score with `expect`; the `role` step tries the moderator button. Then play it with bots: a bots script's `build` step builds on the canvases, and `loadbot -play` reports the traffic ([tools/loadbot/README.md](../tools/loadbot/README.md#bots-scripts)).
+6. **Test it.** A `wsd logic test` script places blocks with the `build` step and checks the score with `expect`; the `role` step tries the moderator button. Then play it with bots: a bots script's `build` step builds on the canvases, and `loadbot -play` reports the traffic ([server/cmd/loadbot/README.md](../server/cmd/loadbot/README.md#bots-scripts)).
 
 The debug space's build station (`samples/debug`, `logic/tests/build.json`) has every piece on one bench; the Build Yard below is a whole game.
 
@@ -145,7 +145,7 @@ The debug space's build station (`samples/debug`, `logic/tests/build.json`) has 
 - **Let time work while they are away.** Saved timers keep running on the wall clock; a crop planted before bed is ripe in the morning. `player.join`'s `event.away` says how long they were gone.
 - **Make the first minute easy.** A starting gift (`"coins": 50`), one cheap thing to buy, and an NPC who says where to go.
 - **Plan for crowds.** A set item changes for everyone, so a busy field of 24 plots is 24 small updates, not 24 things; keep timers keyed rather than one per player variable. Send feedback as toasts `"to": "player.id"`: each player has their own budget for those (2 a second), while toasts and chat lines to everyone share the room's 4 a second ([logic.md](logic.md#limits)).
-- **Play it with bots.** A bots script (`logic/bots.json`, `webspace-bots/1`) walks bots to places, presses plots and pane buttons and waits; `loadbot -play` runs it with as many bots as you like and reports the traffic and server load ([tools/loadbot/README.md](../tools/loadbot/README.md#bots-scripts)).
+- **Play it with bots.** A bots script (`logic/bots.json`, `webspace-bots/1`) walks bots to places, presses plots and pane buttons and waits; `loadbot -play` runs it with as many bots as you like and reports the traffic and server load ([server/cmd/loadbot/README.md](../server/cmd/loadbot/README.md#bots-scripts)).
 
 ## The farm sample
 

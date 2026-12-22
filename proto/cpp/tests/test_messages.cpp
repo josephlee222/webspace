@@ -36,7 +36,7 @@ const wp::Envelope* verified(const std::uint8_t* data, std::size_t size) {
 }  // namespace
 
 // proto/testdata/golden_welcome.hex was written by a version 3 server (Go
-// goldenWelcome() in proto/go/messages_test.go); the values below match it,
+// goldenWelcome() in server/proto/messages_test.go); the values below match it,
 // and newer readers must keep reading it.
 TEST_CASE("Go-encoded Welcome decodes in C++", "[proto][golden]") {
     const auto bytes = read_hex(WEBSPACE_PROTO_TESTDATA "/golden_welcome.hex");
@@ -75,7 +75,7 @@ TEST_CASE("Go-encoded Welcome decodes in C++", "[proto][golden]") {
 }
 
 // proto/testdata/golden_logic_state.hex is written by the Go test
-// TestGoldenLogicState from goldenLogicState() in proto/go/logic_test.go.
+// TestGoldenLogicState from goldenLogicState() in server/proto/logic_test.go.
 TEST_CASE("Go-encoded LogicState decodes in C++", "[proto][golden]") {
     const auto bytes = read_hex(WEBSPACE_PROTO_TESTDATA "/golden_logic_state.hex");
     REQUIRE(!bytes.empty());

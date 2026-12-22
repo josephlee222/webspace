@@ -1,0 +1,7 @@
+{
+  "about": "100 bots among 16 NPCs that wander, walk and greet (face, wave, a line); a walk goes out once, as a route.",
+  "space": "server/cmd/loadbot/testdata/npcroom",
+  "server": {"max_users": 128},
+  "bots": {"n": 100, "d": "30s"},
+  "limits": {"max-kbps": 25, "min-hz": 19, "max-cores": 1.0, "max-logic-kbps": 2}
+}

@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/josephlee222/webspace/server/internal/atomicfile"
+	"github.com/josephlee222/webspace/server/internal/contract"
 )
 
 // The creator folder ([creator] dir):
@@ -43,7 +44,7 @@ const (
 	blobsDir     = "blobs"
 	workDir      = "work" // the source laid out for a build
 	// DeleteKeep is how long a deleted space's folder stays.
-	DeleteKeep = 7 * 24 * time.Hour
+	DeleteKeep = contract.DeletedSpaceDays * 24 * time.Hour
 	// DraftSuffix ends a draft's address: /garden~draft.
 	DraftSuffix = "~draft"
 )

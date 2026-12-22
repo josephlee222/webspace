@@ -112,7 +112,11 @@
   "models": {
     "pieces/jump/jump.vox": {
       "sha256": "82289474843dba152c33abb50a3f27bdc269a108d2716513c64bf0a6ef5138ae",
-      "bytes": 2515
+      "bytes": 2515,
+      "cubes": {
+        "#2a2e36": 256,
+        "#7cf0ff": 60
+      }
     }
   }
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"flag"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/pyjson"
+	"github.com/josephlee222/webspace/server/internal/voxfile"
 )
 
 // update rewrites testdata/expected with what the examples become now:
@@ -30,6 +32,11 @@ func golden(e *Expansion) *pyjson.Object {
 		sum := sha256.Sum256(data)
 		return pyjson.NewObject("sha256", hex.EncodeToString(sum[:]), "bytes", pyjson.Int(len(data)))
 	}
+	model := func(data []byte) any {
+		o := one(data).(*pyjson.Object)
+		o.Set("cubes", cubes(data))
+		return o
+	}
 	files := pyjson.NewObject()
 	for _, k := range e.FileNames() {
 		files.Set(k, one(e.Files[k]))
@@ -40,9 +47,30 @@ func golden(e *Expansion) *pyjson.Object {
 	}
 	models := pyjson.NewObject()
 	for _, k := range sortStrings(names) {
-		models.Set(k, one(e.Models[k]))
+		models.Set(k, model(e.Models[k]))
 	}
 	return pyjson.NewObject("doc", e.Doc, "files", files, "models", models)
+}
+
+// cubes counts a model's cubes by colour: the app's previews are tested
+// against it (client/tests/test_creator_pieces.gd).
+func cubes(vox []byte) *pyjson.Object {
+	w, err := voxfile.Read(vox)
+	if err != nil {
+		panic(err)
+	}
+	var n [256]int
+	for _, c := range w.Cells {
+		n[c]++
+	}
+	out := pyjson.NewObject()
+	for c := 1; c < len(n); c++ {
+		if n[c] > 0 {
+			p := w.Palette[c-1]
+			out.Set(fmt.Sprintf("#%02x%02x%02x", p[0], p[1], p[2]), pyjson.Int(n[c]))
+		}
+	}
+	return out
 }
 
 func sortStrings(s []string) []string {

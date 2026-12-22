@@ -41,7 +41,6 @@ signal chunk_covered(id: String, covered: bool)
 ## Radii for a chunk that sets none (manifest.hpp kChunkLoadDefault).
 const LOAD_RADIUS := 60.0
 const FREE_FACTOR := 1.5
-const UNLOAD_RADIUS := LOAD_RADIUS * FREE_FACTOR
 const MAX_IN_FLIGHT := 2
 ## How often the plan is rebuilt. Walking speed is a few m/s, so 4 Hz is
 ## plenty and keeps the cost off most frames.

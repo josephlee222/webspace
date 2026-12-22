@@ -253,17 +253,6 @@ func track(node: Node, layer: Layer, closable := true) -> void:
 	node.tree_exiting.connect(changed.emit, CONNECT_DEFERRED)
 
 
-func untrack(node: Node) -> void:
-	for i in range(_entries.size() - 1, -1, -1):
-		if _entries[i].node == node:
-			_entries.remove_at(i)
-	changed.emit()
-
-
-func is_tracked(node: Node) -> bool:
-	return _entries.any(func(e: Dictionary) -> bool: return e.node == node)
-
-
 ## Marks `node` as the most recently opened in its layer. Visibility changes
 ## do this by themselves; call it for overlays that open without one.
 func raise(node: Node) -> void:

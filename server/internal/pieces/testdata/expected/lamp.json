@@ -267,15 +267,25 @@
   "models": {
     "pieces/lamp1/lamp1.vox": {
       "sha256": "ab41629c3af07a0d05e39b614a64578db9d752499b22d04978012ddaa17aeeba",
-      "bytes": 1668
+      "bytes": 1668,
+      "cubes": {
+        "#30343c": 104
+      }
     },
     "pieces/lamp1/lamp1_bulb.vox": {
       "sha256": "ca7b43bb3169953edc43a3485e2bbb42b32fa73b137ad3a2044af15022b728d4",
-      "bytes": 1380
+      "bytes": 1380,
+      "cubes": {
+        "#ffe0b0": 32
+      }
     },
     "pieces/switch/switch.vox": {
       "sha256": "c98b0681efdcc2fb6a7d294c7221d496f737c9140058345ad28550472ddc8550",
-      "bytes": 1715
+      "bytes": 1715,
+      "cubes": {
+        "#5c6068": 112,
+        "#d23c3c": 4
+      }
     }
   }
 }

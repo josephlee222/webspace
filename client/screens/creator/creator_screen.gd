@@ -59,6 +59,7 @@ func make_model() -> ScreenModel:
 
 func build() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_exited.connect(func() -> void: (model as CreatorModel).tools.pointer_left())
 	focus_mode = Control.FOCUS_NONE
 	var m: CreatorModel = model
 	dialogs = CreatorDialogs.new(m)

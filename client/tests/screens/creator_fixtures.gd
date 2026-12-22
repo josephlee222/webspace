@@ -168,7 +168,7 @@ func editor_publish_report() -> Node:
 	# Minutes ago, never a date: shots match at any time of day.
 	var at := func(ago: int) -> String: return Time.get_datetime_string_from_unix_time(now - ago) + "Z"
 	p.space = {id = "s1", path = "/pond-garden", title = "Pond garden", live = 2, editors = ["Q2l0cnVzLWtleS1mb3ItdGVzdHM"],
-		can = {publish = true, rollback = true, editors = true}, revisions = [
+		can = {publish = true, rollback = true, delete = true, editors = true}, revisions = [
 			{n = 1, at = at.call(2400), by = "admin", bytes = 812000},
 			{n = 2, at = at.call(1800), by = "Q2l0cnVzLWtleS1mb3ItdGVzdHM", bytes = 845000},
 			{n = 3, at = at.call(1500), by = "Q2l0cnVzLWtleS1mb3ItdGVzdHM", bytes = 851000}]}

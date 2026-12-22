@@ -168,11 +168,18 @@
   "models": {
     "pieces/plate/plate.vox": {
       "sha256": "ca36482eefe46bb76791a92cb018b3ee4446e3e78dd920f27c78ba667be76551",
-      "bytes": 3059
+      "bytes": 3059,
+      "cubes": {
+        "#3c8cd2": 196,
+        "#2a2e36": 256
+      }
     },
     "pieces/title/title.vox": {
       "sha256": "de9ba6d162341ae87714d67808210c34aba05029924b24343f53d4e2e07bf1c6",
-      "bytes": 1460
+      "bytes": 1460,
+      "cubes": {
+        "#f0c850": 52
+      }
     }
   }
 }

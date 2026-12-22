@@ -413,19 +413,35 @@
   "models": {
     "pieces/dash/dash_board.vox": {
       "sha256": "5825c6d509c557b320f5fe72adc19404eb30b4922f30795d14d49d0b801c1132",
-      "bytes": 4836
+      "bytes": 4836,
+      "cubes": {
+        "#2f3a4a": 792,
+        "#5a4632": 104
+      }
     },
     "pieces/dash/dash_finish.vox": {
       "sha256": "1aec29822a6b412273bcacc3b72dfb5176cf3d1a372cfc78a30cc087756226a4",
-      "bytes": 2115
+      "bytes": 2115,
+      "cubes": {
+        "#f0f0f0": 192,
+        "#202020": 24
+      }
     },
     "pieces/dash/dash_start.vox": {
       "sha256": "36798a6efe2b84924ae0e59b32bec7f9340484e07294576c161f7a44b3d74b18",
-      "bytes": 2211
+      "bytes": 2211,
+      "cubes": {
+        "#3cc864": 192,
+        "#ffffff": 48
+      }
     },
     "pieces/dash/flag.vox": {
       "sha256": "395660ecba97580be5732386d4d8189ba155dac83efffbbb50e508445abbb5ef",
-      "bytes": 1416
+      "bytes": 1416,
+      "cubes": {
+        "#e0e0e0": 16,
+        "#f08c28": 25
+      }
     }
   }
 }

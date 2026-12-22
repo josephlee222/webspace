@@ -162,6 +162,7 @@ func pointer_moved(at: Vector2) -> void:
 		update_ghost()
 
 
+## The pointer left the world (onto a panel): nothing to aim at.
 func pointer_left() -> void:
 	hover = {}
 	update_ghost()

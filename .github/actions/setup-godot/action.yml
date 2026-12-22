@@ -26,11 +26,11 @@ runs:
         v="${{ inputs.version }}"
         base="https://github.com/godotengine/godot/releases/download/${v}-stable"
         mkdir -p ~/godot-bin
-        curl -sSLf -o /tmp/godot.zip "$base/Godot_v${v}-stable_linux.x86_64.zip"
+        curl -sSLf --retry 5 --retry-all-errors -o /tmp/godot.zip "$base/Godot_v${v}-stable_linux.x86_64.zip"
         unzip -q -o /tmp/godot.zip -d ~/godot-bin
         mv ~/godot-bin/Godot_v${v}-stable_linux.x86_64 ~/godot-bin/godot
         if [ "${{ inputs.templates }}" = "true" ]; then
-          curl -sSLf -o /tmp/tpl.tpz "$base/Godot_v${v}-stable_export_templates.tpz"
+          curl -sSLf --retry 5 --retry-all-errors -o /tmp/tpl.tpz "$base/Godot_v${v}-stable_export_templates.tpz"
           mkdir -p ~/.local/share/godot/export_templates
           unzip -q -o /tmp/tpl.tpz -d /tmp/tpl
           mv /tmp/tpl/templates ~/.local/share/godot/export_templates/${v}.stable

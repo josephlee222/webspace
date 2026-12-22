@@ -212,11 +212,19 @@
   "models": {
     "pieces/hello/hello.vox": {
       "sha256": "5825c6d509c557b320f5fe72adc19404eb30b4922f30795d14d49d0b801c1132",
-      "bytes": 4836
+      "bytes": 4836,
+      "cubes": {
+        "#2f3a4a": 792,
+        "#5a4632": 104
+      }
     },
     "pieces/toggle/toggle.vox": {
       "sha256": "c98b0681efdcc2fb6a7d294c7221d496f737c9140058345ad28550472ddc8550",
-      "bytes": 1715
+      "bytes": 1715,
+      "cubes": {
+        "#5c6068": 112,
+        "#d23c3c": 4
+      }
     }
   }
 }

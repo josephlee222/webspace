@@ -5,6 +5,9 @@ extends GutTest
 ## wsd expands it; one undo walks cube and piece edits back in order;
 ## a place setting is set by a tap; the source's spawns count as pieces.
 
+## wsd's expected expansion of every template's example.
+const EXPECTED := "res://../server/internal/pieces/testdata/expected"
+
 var lib: CreatorLibrary
 var doc: Dictionary
 var p: CreatorPieces
@@ -102,34 +105,83 @@ func test_checks_count_spawn_pieces() -> void:
 	assert_false(probs.any(func(x: Dictionary) -> bool: return x.id == &"no_spawn"), "a spawn piece counts")
 
 
-func test_previews_expand_like_the_kit() -> void:
+## Every template's example, expanded by the app and by wsd (its expected
+## files, server/internal/pieces/testdata/expected): what the preview shows
+## is what gets built.
+func test_previews_expand_like_wsd() -> void:
 	var build := CreatorPieceBuild.new(lib)
-	var b := p.add("button", Vector3(2, 0, -2))
-	var parts := build.expand("button", b, Vector3(2, 0, -2), 90.0, p.settings(b))
-	assert_eq(parts.props.size(), 1)
-	assert_eq(parts.props[0].name, "button")
-	assert_eq(parts.props[0].position, [2.0, 0.0, -2.0])
-	assert_eq(float(parts.props[0].yaw), 90.0)
-	var cells := build.model_cells(parts.props[0].model)
-	assert_eq(cells.voxel, 0.125)
-	assert_eq((cells.cells as Dictionary).size(), 4 * 7 * 4 + 2 * 2, "the post and the cap")
-	assert_eq(cells.colours[1], Color.html("#d23c3c"), "the colour setting reaches the model")
-	# $at turns with the piece: the sign's pane is in front of it.
-	var s := p.add("sign_board", Vector3.ZERO)
-	parts = build.expand("sign_board", s, Vector3.ZERO, 90.0, p.settings(s))
-	var at: Array = parts.panes[0].position
-	assert_almost_eq(float(at[0]), 0.01, 1e-6, "+z turned a quarter is +x")
-	assert_almost_eq(float(at[2]), 0.0, 1e-6)
-	# Block letters draw the font.
-	var letters := p.add("block_letters", Vector3.ZERO)
-	parts = build.expand("block_letters", letters, Vector3.ZERO, 0.0, p.settings(letters))
-	assert_gt((build.model_cells(parts.props[0].model).cells as Dictionary).size(), 10)
-	# Portals, NPCs, spawns, lights and zones come through for their own drawing.
-	for kind in ["portal", "npc", "spawn", "lamp", "teleport_pad", "build_bench", "race", "coin_hunt"]:
-		var n := p.add(kind, Vector3.ZERO)
-		var got := build.expand(kind, n, Vector3.ZERO, 0.0, p.settings(n))
-		assert_false(got.is_empty(), "%s expands" % kind)
-	assert_eq(build.expand("door", "x", Vector3.ZERO, 0.0, {}), {}, "missing settings: the plain marker")
+	for kind in lib.kinds():
+		var want: Dictionary = _json(EXPECTED.path_join(kind + ".json"))
+		var ex: Dictionary = lib.template(kind).example
+		var source := {"manifest": {}, "layers": [], "spawns": [{"name": "start", "position": [0.0, 0.0, 8.0]}], "pieces": []}
+		for piece: Dictionary in [ex.merged({"kind": kind})] + (ex.get("with", []) as Array):
+			(source.pieces as Array).append(piece.duplicate(true))
+		var here := CreatorPieces.new(source, lib)
+		var got := {"spawns": [{"name": "start", "position": [0.0, 0.0, 8.0]}]}
+		for item in here.pieces():
+			var n := String(item.name)
+			var parts := build.expand(here.kind_of(n), n, here.position_of(n), here.yaw_of(n), here.settings(n))
+			assert_false(parts.is_empty(), "%s expands" % kind)
+			for key: String in parts:
+				got[key] = (got.get(key, []) as Array) + (parts[key] as Array)
+		for key: String in CreatorPieceBuild.SHOWN:
+			assert_eq(_differences(build, "%s: %s" % [kind, key], got.get(key, []), want.doc.get(key, []), want.models),
+				[] as Array[String])
+
+
+## What differs between a preview's part and wsd's, as "path: got, want".
+func _differences(build: CreatorPieceBuild, path: String, got: Variant, want: Variant, models: Dictionary) -> Array[String]:
+	if got is Array and want is Array and (got as Array).size() == (want as Array).size():
+		var out: Array[String] = []
+		for i in (got as Array).size():
+			out.append_array(_differences(build, "%s[%d]" % [path, i], got[i], want[i], models))
+		return out
+	if got is Dictionary and want is Dictionary:
+		var out: Array[String] = []
+		var g: Dictionary = (got as Dictionary).duplicate()
+		if g.has("model"):
+			g.merge(_model_facts(build.model_cells(g.model), g.model))
+			g.erase("model")
+			var w: Dictionary = (want as Dictionary).duplicate()
+			w.cubes = models[w.file].cubes
+			w.erase("file")
+			want = w
+		for k: String in g.merged(want):
+			if g.has(k) and (want as Dictionary).has(k):
+				out.append_array(_differences(build, "%s.%s" % [path, k], g[k], want[k], models))
+			else:
+				out.append("%s.%s: only in %s" % [path, k, "the preview" if g.has(k) else "wsd's"])
+		return out
+	var same: bool = got == want
+	if (got is float or got is int) and (want is float or want is int):
+		same = absf(float(got) - float(want)) < 1e-4
+	return [] if same else ["%s: %s, want %s" % [path, got, want]]
+
+
+## A preview model as wsd's expected files describe one.
+func _model_facts(m: Dictionary, spec: Dictionary) -> Dictionary:
+	var lo := Vector3i.MAX
+	var hi := Vector3i.MIN
+	var cubes := {}
+	for cell: Vector3i in m.cells:
+		lo = lo.min(cell)
+		hi = hi.max(cell + Vector3i.ONE)
+		var c := "#" + (m.colours[int(m.cells[cell]) - 1] as Color).to_html(false)
+		cubes[c] = int(cubes.get(c, 0)) + 1
+	var a := Vector3(lo) * float(m.voxel)
+	var b := Vector3(hi) * float(m.voxel)
+	var out := {"voxel": m.voxel, "bounds": {"lo": [a.x, a.y, a.z], "hi": [b.x, b.y, b.z]}, "cubes": cubes}
+	if not (spec.get("materials", {}) as Dictionary).is_empty():
+		out.materials = spec.materials
+	return out
+
+
+func _json(path: String) -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(ProjectSettings.globalize_path(path)))
+
+
+func test_a_preview_without_its_settings_is_the_plain_marker() -> void:
+	assert_eq(CreatorPieceBuild.new(lib).expand("door", "x", Vector3.ZERO, 0.0, {}), {})
 
 
 func test_markers_draw_and_pick_pieces() -> void:

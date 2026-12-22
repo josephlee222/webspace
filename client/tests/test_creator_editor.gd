@@ -168,6 +168,29 @@ func test_the_screen_takes_phone_and_desktop_shapes() -> void:
 		m.close()
 
 
+func test_the_ghost_goes_when_the_pointer_moves_onto_a_panel() -> void:
+	AppState.compact = false
+	InputMode.current = InputMode.Kind.MOUSE
+	var vp := SubViewport.new()
+	vp.size = Vector2i(1280, 720)
+	add_child_autofree(vp)
+	var m := await _open("garden", vp)
+	var screen := CreatorScreen.new()
+	screen.model = m
+	screen.visible = true
+	vp.add_child(screen)
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	await wait_process_frames(2)
+	screen.refresh()
+	screen._layout()
+	vp.notify_mouse_entered()
+	_move_mouse(vp, _centre(m))
+	assert_false(m.tools.hover.is_empty(), "over the world: aiming at a cube")
+	_move_mouse(vp, screen.rail.get_global_rect().get_center())
+	assert_true(m.tools.hover.is_empty(), "over the tool rail: nothing")
+	m.close()
+
+
 func test_pieces_and_stamps_from_the_sheets() -> void:
 	AppState.compact = false
 	InputMode.current = InputMode.Kind.MOUSE
@@ -373,6 +396,13 @@ func _wait_ready(m: CreatorModel) -> void:
 		if m.project.state != CreatorProject.State.LOADING and not m.stage.busy():
 			break
 		await wait_process_frames(1)
+
+
+func _move_mouse(vp: SubViewport, at: Vector2) -> void:
+	var move := InputEventMouseMotion.new()
+	move.position = at
+	move.global_position = at
+	vp.push_input(move, true)
 
 
 func _centre(m: CreatorModel) -> Vector2:

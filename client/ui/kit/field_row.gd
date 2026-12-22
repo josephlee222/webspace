@@ -66,14 +66,6 @@ func setup(title: String, hint: String, control_: Control, place_ := Place.BESID
 		mouse_filter = Control.MOUSE_FILTER_STOP
 
 
-## Puts `c` (an icon) before the words.
-func set_lead(c: Control) -> void:
-	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var row := line if line else _title_row
-	row.add_child(c)
-	row.move_child(c, 0)
-
-
 ## Shows `text` on a chip beside the title (a slider's value).
 func set_value(text: String) -> FieldRow:
 	if value_label == null:

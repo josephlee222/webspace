@@ -5,9 +5,6 @@ extends RefCounted
 ## event in, one model call out. The moving keys fly the camera
 ## (fly_input, each frame).
 
-## Seconds of a held grid key before it repeats.
-const PLANE_REPEAT_S := 0.18
-
 
 ## Handles a key or button event at pointer `at`; true when it was ours.
 static func handle(event: InputEvent, m: CreatorModel, at: Vector2) -> bool:

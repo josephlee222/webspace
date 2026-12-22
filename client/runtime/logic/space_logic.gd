@@ -94,7 +94,7 @@ func attach(rt: SpaceRuntime, p: PresenceSync, space_lights: SpaceLights) -> voi
 	sounds.fetch = rt.fetch_asset
 	sounds.release = rt.release_asset
 	npcs.clock = p.now_unix
-	npcs.people = p.people.people_positions
+	npcs.people = p.people.positions
 	npcs.fetch = rt.fetch_asset
 	npcs.release = rt.release_asset
 	npcs.resolve = _resolve

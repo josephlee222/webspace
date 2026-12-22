@@ -128,6 +128,34 @@ func test_publish_flow_over_a_fake_server() -> void:
 	assert_eq(p.space.editors, ["k2"])
 
 
+func test_delete_takes_the_space_off_the_server_only() -> void:
+	var f := FakeServer.new()
+	var p := _publisher(f)
+	await p.choose(ORIGIN, "/pond", "Pond")
+	await p.publish()
+	var sheet := CreatorPublishSheet.new(_model(p))
+	add_child_autofree(sheet)
+	sheet.open_for()
+	await get_tree().process_frame
+	assert_true(sheet.delete.visible)
+	f.down = true
+	assert_false((await p.delete_space()).ok)
+	assert_eq(p.phase, CreatorPublisher.Phase.FAILED)
+	assert_false(p.link.is_empty(), "still linked: it is still there")
+	f.down = false
+	assert_true((await p.delete_space()).ok)
+	assert_true(f.deleted)
+	assert_true(p.link.is_empty())
+	assert_true(CreatorServers.link(p.projects.folder(p.project_id)).is_empty(), "the project forgot the address")
+	assert_true(DirAccess.dir_exists_absolute(p.projects.source_dir(p.project_id)), "and is still here")
+	sheet.show_state()
+	assert_false(sheet.delete.visible)
+	assert_false(sheet.published.visible)
+	assert_true(sheet.no_server.visible or sheet.choose_box.visible, "choose where it goes again")
+	assert_false((await p.delete_space()).ok, "nothing left to delete")
+	await get_tree().process_frame
+
+
 func test_failed_build_and_server_errors() -> void:
 	var f := FakeServer.new()
 	var p := _publisher(f)
@@ -170,11 +198,7 @@ func test_open_theirs_unpacks_a_copy() -> void:
 func test_publish_sheet_over_the_publisher() -> void:
 	var f := FakeServer.new()
 	var p := _publisher(f)
-	var m := CreatorModel.new()
-	m.project.projects = p.projects
-	m.publisher = p
-	m.project.title = "Pond"
-	var sheet := CreatorPublishSheet.new(m)
+	var sheet := CreatorPublishSheet.new(_model(p))
 	add_child_autofree(sheet)
 	sheet.open_for()
 	await get_tree().process_frame
@@ -239,6 +263,10 @@ func test_against_a_real_wsd() -> void:
 	assert_true(r.ok, str(r))
 	assert_eq(p.published, 1)
 	assert_eq(p.revisions()[0].by, "you")
+	assert_true(p.space.can.delete, "its creator may delete it")
+	r = await p.delete_space()
+	assert_true(r.ok, str(r))
+	assert_true(p.link.is_empty())
 	await get_tree().process_frame  # its last request lets go before the publisher does
 
 
@@ -282,6 +310,14 @@ func _fetch(dl: RefCounted, url: String) -> Dictionary:
 	return result
 
 
+func _model(p: CreatorPublisher) -> CreatorModel:
+	var m := CreatorModel.new()
+	m.project.projects = p.projects
+	m.publisher = p
+	m.project.title = "Pond"
+	return m
+
+
 func _publisher(f: FakeServer) -> CreatorPublisher:
 	var projects := CreatorProjects.new(ROOT)
 	var p := CreatorPublisher.new()
@@ -303,6 +339,7 @@ class FakeServer:
 	var problems: Array = []
 	var zip := PackedByteArray()
 	var down := false
+	var deleted := false
 
 	func publish_as_someone_else() -> void:
 		live = revisions.size() + 1
@@ -310,7 +347,7 @@ class FakeServer:
 
 	func view() -> Dictionary:
 		return {id = "s1", path = "/pond", title = "Pond", live = live, revisions = revisions, editors = editors,
-			can = {publish = true, rollback = true, editors = true}}
+			can = {publish = true, rollback = true, delete = true, editors = true}}
 
 	func answer(method: HTTPClient.Method, path: String, body: Variant) -> Dictionary:
 		if down:
@@ -318,6 +355,11 @@ class FakeServer:
 		var rest := path.trim_prefix(CreatorServer.PREFIX)
 		if rest == "/spaces" and method == HTTPClient.METHOD_POST:
 			return {status = 201, body = view()}
+		if deleted:
+			return {status = 404, body = {error = "not_found", message = "no such space"}}
+		if rest == "/spaces/s1" and method == HTTPClient.METHOD_DELETE:
+			deleted = true
+			return {status = 204, body = {}}
 		if rest == "/spaces/s1" and method == HTTPClient.METHOD_GET:
 			return {status = 200, body = view()}
 		if rest == "/spaces/s1/files":

@@ -145,6 +145,7 @@ MAX_PIECE_STEPS = 6  # When/Then lines of one event
 # People.
 MAX_CHAT_RUNES = 500  # characters of a chat message
 MAX_REPORT_NOTE = 500  # characters of a report's note
+DELETED_SPACE_DAYS = 7  # days a creator space's host can bring it back once deleted
 
 # Portal styles (docs/portals.md).
 PORTAL_FRAMES = ["none", "arch", "ring", "door", "gate"]

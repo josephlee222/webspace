@@ -30,6 +30,7 @@ Every toolchain and dependency version used by the project. Upgrade only in a de
 | Space packing | gltfpack (release binaries, sha256-pinned; built from `deploy/Dockerfile`'s commits on hosts with none, e.g. Linux arm64) | 1.3 | `tools/buildkit/spaces.py`, `deploy/Dockerfile` |
 | Hosting images | gltfpack built from source: meshoptimizer 9e1f07b + zeux/basis_universal 88e813c | 1.3 | `deploy/Dockerfile` |
 | UI font | Varela Round (SIL OFL 1.1), from google/fonts `ofl/varelaround`, sha256 e1e47eb6… | 2023 release | `client/ui/fonts/` |
+| UI symbols | DejaVu Sans, cut down to 100 arrows, shapes and marks with fonttools `pyftsubset` | 2.37 | `client/ui/fonts/Symbols.ttf` |
 | UI icons | Lucide (ISC), copied from `lucide-static` | 1.94.0 | `client/ui/icons/`, `client/ui/icons.gd` (icons added before v0.3 came from 1.93.0) |
 | Server HTTPS | golang.org/x/crypto (acme/autocert) | v0.62.0 | `server/go.mod` |
 | ACME test CA | Pebble, built with `go install` | v2.8.0 | `tools/buildkit/server.py` (`PEBBLE_VERSION`) |

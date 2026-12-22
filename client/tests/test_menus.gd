@@ -24,21 +24,7 @@ func after_each() -> void:
 
 
 func _space(size := Vector2i(1280, 800)) -> Node:
-	var vp := SubViewport.new()
-	vp.size = size
-	vp.disable_3d = true
-	add_child_autofree(vp)
-	var main: Node = load("res://app/app.tscn").instantiate()
-	main.args_override = PackedStringArray(["--space=" + TestSamples.plaza_glb()])
-	main.settings_path = _dir.path_join("settings.cfg")
-	vp.add_child(main)
-	for i in 600:
-		if main.runtime.state == SpaceRuntime.State.READY:
-			break
-		await wait_process_frames(1)
-	assert_eq(main.runtime.state, SpaceRuntime.State.READY, "the plaza loaded")
-	await wait_process_frames(2)
-	return main
+	return await AppHost.in_plaza(self, _dir.path_join("settings.cfg"), size)
 
 
 func _key(vp: Viewport, keycode: Key, ctrl := false) -> void:

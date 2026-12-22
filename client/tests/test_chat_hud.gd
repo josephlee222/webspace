@@ -26,28 +26,8 @@ func after_each() -> void:
 	OS.low_processor_usage_mode = false
 
 
-func _app(args: PackedStringArray, size := Vector2i(1280, 800)) -> Node:
-	var vp := SubViewport.new()
-	vp.size = size
-	vp.disable_3d = true
-	add_child_autofree(vp)
-	var main: Node = load("res://app/app.tscn").instantiate()
-	main.args_override = args
-	main.settings_path = _dir.path_join("settings.cfg")
-	vp.add_child(main)
-	await wait_process_frames(2)
-	return main
-
-
 func _space(size := Vector2i(1280, 800)) -> Node:
-	var main := await _app(PackedStringArray(["--space=" + TestSamples.plaza_glb()]), size)
-	for i in 600:
-		if main.runtime.state == SpaceRuntime.State.READY:
-			break
-		await wait_process_frames(1)
-	assert_eq(main.runtime.state, SpaceRuntime.State.READY, "the plaza loaded")
-	await wait_process_frames(2)
-	return main
+	return await AppHost.in_plaza(self, _dir.path_join("settings.cfg"), size)
 
 
 func test_chat_names_are_coloured_per_person() -> void:

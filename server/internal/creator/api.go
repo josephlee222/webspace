@@ -4,9 +4,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/base64"
-	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -15,6 +13,7 @@ import (
 
 	"github.com/josephlee222/webspace/server/internal/auth"
 	"github.com/josephlee222/webspace/server/internal/clientip"
+	"github.com/josephlee222/webspace/server/internal/httpjson"
 )
 
 // The creator API, under /api/create (docs/hosting.md has the table):
@@ -112,7 +111,7 @@ func (s *Service) Register(mux *http.ServeMux) {
 func (s *Service) handleChallenge(w http.ResponseWriter, r *http.Request) {
 	if ok, wait := s.challenges.Allow(clientip.Of(r, s.cfg.TrustProxy)); !ok {
 		w.Header().Set("Retry-After", strconv.Itoa(int(wait.Seconds())+1))
-		fail(w, http.StatusTooManyRequests, "busy", "too many sign-ins from this address; wait a moment")
+		httpjson.Fail(w, http.StatusTooManyRequests, "busy", "too many sign-ins from this address; wait a moment")
 		return
 	}
 	var req struct {
@@ -123,7 +122,7 @@ func (s *Service) handleChallenge(w http.ResponseWriter, r *http.Request) {
 	}
 	kb, err := base64.RawURLEncoding.DecodeString(req.Key)
 	if err != nil || len(kb) != ed25519.PublicKeySize {
-		fail(w, http.StatusBadRequest, "bad_request", "key must be a base64url Ed25519 public key")
+		httpjson.Fail(w, http.StatusBadRequest, "bad_request", "key must be a base64url Ed25519 public key")
 		return
 	}
 	b := make([]byte, 24)
@@ -133,10 +132,10 @@ func (s *Service) handleChallenge(w http.ResponseWriter, r *http.Request) {
 	id := base64.RawURLEncoding.EncodeToString(b)
 	now := s.cfg.Now()
 	if !s.nonces.put(id, nonce{key: kb, keyText: req.Key, host: r.Host, expires: now.Add(nonceTTL)}, now) {
-		fail(w, http.StatusServiceUnavailable, "busy", "too many sign-ins at once; try again")
+		httpjson.Fail(w, http.StatusServiceUnavailable, "busy", "too many sign-ins at once; try again")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"nonce": id, "expires_in": int(nonceTTL.Seconds())})
+	httpjson.Write(w, http.StatusOK, map[string]any{"nonce": id, "expires_in": int(nonceTTL.Seconds())})
 }
 
 func (s *Service) handleVerify(w http.ResponseWriter, r *http.Request) {
@@ -151,19 +150,19 @@ func (s *Service) handleVerify(w http.ResponseWriter, r *http.Request) {
 	sig, err := base64.RawURLEncoding.DecodeString(req.Signature)
 	if !ok || s.cfg.Now().After(n.expires) || n.host != r.Host || err != nil ||
 		!ed25519.Verify(n.key, SignedMessage(n.host, req.Nonce), sig) {
-		fail(w, http.StatusUnauthorized, "bad_signature", "the signature does not match; sign in again")
+		httpjson.Fail(w, http.StatusUnauthorized, "bad_signature", "the signature does not match; sign in again")
 		return
 	}
 	if s.cfg.Banned != nil && s.cfg.Banned(n.keyText) {
-		fail(w, http.StatusForbidden, "banned", "this key is banned from this server")
+		httpjson.Fail(w, http.StatusForbidden, "banned", "this key is banned from this server")
 		return
 	}
 	tok, err := s.cfg.Sessions.Issue(n.keyText, Scope, n.host)
 	if err != nil {
-		fail(w, http.StatusInternalServerError, "error", "could not make a token")
+		httpjson.Fail(w, http.StatusInternalServerError, "error", "could not make a token")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"token": tok, "expires_in": int(auth.TokenTTL.Seconds()),
+	httpjson.Write(w, http.StatusOK, map[string]any{"token": tok, "expires_in": int(auth.TokenTTL.Seconds()),
 		"role": s.Role(n.keyText)})
 }
 
@@ -196,13 +195,13 @@ func (s *Service) gate(id string, r *http.Request) bool {
 func (s *Service) authed(write bool, h func(http.ResponseWriter, *http.Request, Actor)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if write && r.Header.Get(WriteHeader) != "1" {
-			fail(w, http.StatusForbidden, "forbidden", "writes need the "+WriteHeader+": 1 header")
+			httpjson.Fail(w, http.StatusForbidden, "forbidden", "writes need the "+WriteHeader+": 1 header")
 			return
 		}
 		key, ok := s.keyOf(r, false)
 		if !ok {
 			w.Header().Set("WWW-Authenticate", `Bearer realm="wsd creator"`)
-			fail(w, http.StatusUnauthorized, "unauthorized", "sign in again (POST "+APIPrefix+"/session)")
+			httpjson.Fail(w, http.StatusUnauthorized, "unauthorized", "sign in again (POST "+APIPrefix+"/session)")
 			return
 		}
 		h(w, r, Actor{Key: key})
@@ -283,7 +282,7 @@ func (s *Service) handleMe(w http.ResponseWriter, _ *http.Request, a Actor) {
 	if role != "owner" {
 		quota["max_spaces"] = s.cfg.Settings.SpacesPerCreator
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"key": a.Key, "role": role, "prefix": s.cfg.Settings.Prefix,
+	httpjson.Write(w, http.StatusOK, map[string]any{"key": a.Key, "role": role, "prefix": s.cfg.Settings.Prefix,
 		"can_create": role != "" && (role == "owner" || mine < s.cfg.Settings.SpacesPerCreator),
 		"quota":      quota, "spaces": spaces})
 }
@@ -299,7 +298,7 @@ func (s *Service) handleRedeem(w http.ResponseWriter, r *http.Request, a Actor) 
 		s.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"role": s.Role(a.Key)})
+	httpjson.Write(w, http.StatusOK, map[string]any{"role": s.Role(a.Key)})
 }
 
 func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, a Actor) {
@@ -315,7 +314,7 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, a Actor) 
 		s.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, s.View(a, m))
+	httpjson.Write(w, http.StatusCreated, s.View(a, m))
 }
 
 func (s *Service) handleSpace(w http.ResponseWriter, r *http.Request, a Actor) {
@@ -324,7 +323,7 @@ func (s *Service) handleSpace(w http.ResponseWriter, r *http.Request, a Actor) {
 		s.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, s.View(a, m))
+	httpjson.Write(w, http.StatusOK, s.View(a, m))
 }
 
 func (s *Service) handleFiles(w http.ResponseWriter, r *http.Request, a Actor) {
@@ -341,13 +340,13 @@ func (s *Service) handleFiles(w http.ResponseWriter, r *http.Request, a Actor) {
 	if src != nil {
 		out["source"] = Source{Files: len(src), Bytes: src.Bytes(), Hash: src.Hash()}
 	}
-	writeJSON(w, http.StatusOK, out)
+	httpjson.Write(w, http.StatusOK, out)
 }
 
 func (s *Service) handleBlob(w http.ResponseWriter, r *http.Request, a Actor) {
 	sha := r.PathValue("sha")
 	if !validSHA(sha) {
-		fail(w, http.StatusBadRequest, "bad_request", "the file is named by its SHA-256, 64 lower-case hex digits")
+		httpjson.Fail(w, http.StatusBadRequest, "bad_request", "the file is named by its SHA-256, 64 lower-case hex digits")
 		return
 	}
 	body, ok := readBody(w, r, s.maxBytes())
@@ -371,7 +370,7 @@ func (s *Service) handleZip(w http.ResponseWriter, r *http.Request, a Actor) {
 		s.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"source": Source{Files: len(src), Bytes: src.Bytes(), Hash: src.Hash()}})
+	httpjson.Write(w, http.StatusOK, map[string]any{"source": Source{Files: len(src), Bytes: src.Bytes(), Hash: src.Hash()}})
 }
 
 func (s *Service) handleDraft(w http.ResponseWriter, r *http.Request, a Actor) {
@@ -380,7 +379,7 @@ func (s *Service) handleDraft(w http.ResponseWriter, r *http.Request, a Actor) {
 		s.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, rep)
+	httpjson.Write(w, http.StatusOK, rep)
 }
 
 func (s *Service) handlePublish(w http.ResponseWriter, r *http.Request, a Actor) {
@@ -391,7 +390,7 @@ func (s *Service) handlePublish(w http.ResponseWriter, r *http.Request, a Actor)
 		return
 	}
 	if req.Base == nil {
-		fail(w, http.StatusBadRequest, "bad_request", `send {"base": the live revision you built from} (0 for none)`)
+		httpjson.Fail(w, http.StatusBadRequest, "bad_request", `send {"base": the live revision you built from} (0 for none)`)
 		return
 	}
 	rev, err := s.Publish(a, r.PathValue("id"), *req.Base)
@@ -399,7 +398,7 @@ func (s *Service) handlePublish(w http.ResponseWriter, r *http.Request, a Actor)
 		s.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, rev)
+	httpjson.Write(w, http.StatusOK, rev)
 }
 
 func (s *Service) handleRollback(w http.ResponseWriter, r *http.Request, a Actor) {
@@ -458,12 +457,12 @@ func (s *Service) ServeSource(w http.ResponseWriter, _ *http.Request, a Actor, i
 			src, err = s.store.RevSource(m.ID, n)
 		}
 		if err != nil {
-			fail(w, http.StatusNotFound, "not_found", "no such revision")
+			httpjson.Fail(w, http.StatusNotFound, "not_found", "no such revision")
 			return
 		}
 		name += "-r" + strconv.Itoa(n)
 	} else if src, err = s.store.Source(m.ID); err != nil || src == nil {
-		fail(w, http.StatusNotFound, "not_found", "no source uploaded yet")
+		httpjson.Fail(w, http.StatusNotFound, "not_found", "no source uploaded yet")
 		return
 	}
 	w.Header().Set("Content-Type", "application/zip")
@@ -479,7 +478,7 @@ func (s *Service) fail(w http.ResponseWriter, err error) {
 	var e *Error
 	if !errors.As(err, &e) {
 		s.cfg.Log.Error("creator", "err", err)
-		fail(w, http.StatusInternalServerError, "error", "something went wrong on the server")
+		httpjson.Fail(w, http.StatusInternalServerError, "error", "something went wrong on the server")
 		return
 	}
 	status, code := http.StatusForbidden, "forbidden"
@@ -494,7 +493,7 @@ func (s *Service) fail(w http.ResponseWriter, err error) {
 	case errors.Is(e.Kind, ErrLimit):
 		status, code = http.StatusTooManyRequests, "limit"
 	}
-	fail(w, status, code, e.Msg)
+	httpjson.Fail(w, status, code, e.Msg)
 }
 
 // Fail answers an error from the service as the API does (the admin page
@@ -502,13 +501,11 @@ func (s *Service) fail(w http.ResponseWriter, err error) {
 func (s *Service) Fail(w http.ResponseWriter, err error) { s.fail(w, err) }
 
 func readJSON(w http.ResponseWriter, r *http.Request, v any, limit int64) bool {
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
-	if err := dec.Decode(v); err != nil {
-		var tooBig *http.MaxBytesError
-		if errors.As(err, &tooBig) {
-			fail(w, http.StatusRequestEntityTooLarge, "too_big", "the body is too big")
+	if err := httpjson.Read(w, r, limit, v); err != nil {
+		if httpjson.TooBig(err) {
+			httpjson.Fail(w, http.StatusRequestEntityTooLarge, "too_big", "the body is too big")
 		} else {
-			fail(w, http.StatusBadRequest, "bad_request", "the body must be a JSON object")
+			httpjson.Fail(w, http.StatusBadRequest, "bad_request", "the body must be a JSON object")
 		}
 		return false
 	}
@@ -516,28 +513,14 @@ func readJSON(w http.ResponseWriter, r *http.Request, v any, limit int64) bool {
 }
 
 func readBody(w http.ResponseWriter, r *http.Request, limit int64) ([]byte, bool) {
-	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
+	b, err := httpjson.ReadAll(w, r, limit)
 	if err != nil {
-		var tooBig *http.MaxBytesError
-		if errors.As(err, &tooBig) {
-			fail(w, http.StatusRequestEntityTooLarge, "too_big", "the upload is too big")
+		if httpjson.TooBig(err) {
+			httpjson.Fail(w, http.StatusRequestEntityTooLarge, "too_big", "the upload is too big")
 		} else {
-			fail(w, http.StatusBadRequest, "bad_request", "the upload was cut off")
+			httpjson.Fail(w, http.StatusBadRequest, "bad_request", "the upload was cut off")
 		}
 		return nil, false
 	}
 	return b, true
-}
-
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	h := w.Header()
-	h.Set("Content-Type", "application/json")
-	h.Set("Cache-Control", "no-store")
-	h.Set("X-Content-Type-Options", "nosniff")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
-func fail(w http.ResponseWriter, status int, code, msg string) {
-	writeJSON(w, status, map[string]string{"error": code, "message": msg})
 }

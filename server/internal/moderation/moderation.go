@@ -12,7 +12,6 @@
 package moderation
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -26,6 +25,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/auth"
 	"github.com/josephlee222/webspace/server/internal/config"
 	"github.com/josephlee222/webspace/server/internal/contract"
+	"github.com/josephlee222/webspace/server/internal/httpjson"
 	"github.com/josephlee222/webspace/server/internal/ratelimit"
 	"github.com/josephlee222/webspace/server/internal/room"
 	"github.com/josephlee222/webspace/server/internal/textclean"
@@ -112,7 +112,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 func (h *Handler) roles(w http.ResponseWriter, _ *http.Request) {
 	owners, mods := h.cfg.Roles()
 	w.Header().Set("Cache-Control", "no-cache")
-	writeJSON(w, http.StatusOK, map[string][]string{"owner": owners, "moderator": mods})
+	httpjson.Write(w, http.StatusOK, map[string][]string{"owner": owners, "moderator": mods})
 }
 
 // claims checks the Bearer room token.
@@ -120,17 +120,15 @@ func (h *Handler) claims(w http.ResponseWriter, r *http.Request) (auth.Claims, b
 	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	c, err := h.cfg.Auth.VerifyWithGrace(strings.TrimSpace(token), TokenGrace)
 	if !ok || err != nil || c.Host != r.Host {
-		fail(w, http.StatusUnauthorized, CodeUnauthorized, "a room session token is needed")
+		httpjson.Fail(w, http.StatusUnauthorized, CodeUnauthorized, "a room session token is needed")
 		return auth.Claims{}, false
 	}
 	return c, true
 }
 
 func readBody(w http.ResponseWriter, r *http.Request, v any) bool {
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, MaxBody))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(v); err != nil {
-		fail(w, http.StatusBadRequest, CodeBadRequest, "body must be a small JSON object")
+	if err := httpjson.ReadStrict(w, r, MaxBody, v); err != nil {
+		httpjson.Fail(w, http.StatusBadRequest, CodeBadRequest, "body must be a small JSON object")
 		return false
 	}
 	return true
@@ -149,11 +147,11 @@ func (h *Handler) moderateHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !config.ValidKey(req.Key) {
-		fail(w, http.StatusBadRequest, CodeBadRequest, "key must be a base64url Ed25519 public key")
+		httpjson.Fail(w, http.StatusBadRequest, CodeBadRequest, "key must be a base64url Ed25519 public key")
 		return
 	}
 	if ok, _ := h.moderate.Allow(c.Key); !ok {
-		fail(w, http.StatusTooManyRequests, CodeRateLimited, "too many actions; wait a moment")
+		httpjson.Fail(w, http.StatusTooManyRequests, CodeRateLimited, "too many actions; wait a moment")
 		return
 	}
 	err := h.cfg.Rooms.Moderate(c.Space, c.Key, req.Key, req.Action)
@@ -161,13 +159,13 @@ func (h *Handler) moderateHandler(w http.ResponseWriter, r *http.Request) {
 	case err == nil:
 		h.cfg.Audit.Add("moderator "+audit.Short(c.Key), req.Action,
 			fmt.Sprintf("%s %s in %s (in the app)", pastTense(req.Action), audit.Short(req.Key), c.Space))
-		writeJSON(w, http.StatusOK, map[string]string{"action": req.Action, "key": req.Key})
+		httpjson.Write(w, http.StatusOK, map[string]string{"action": req.Action, "key": req.Key})
 	case errors.Is(err, room.ErrBadAction):
-		fail(w, http.StatusBadRequest, CodeBadRequest, "action must be kick, mute or unmute")
+		httpjson.Fail(w, http.StatusBadRequest, CodeBadRequest, "action must be kick, mute or unmute")
 	case errors.Is(err, room.ErrNotAllowed):
-		fail(w, http.StatusForbidden, CodeForbidden, "your role can't do that to them")
+		httpjson.Fail(w, http.StatusForbidden, CodeForbidden, "your role can't do that to them")
 	default:
-		fail(w, http.StatusNotFound, CodeNotFound, "they are not in your room")
+		httpjson.Fail(w, http.StatusNotFound, CodeNotFound, "they are not in your room")
 	}
 }
 
@@ -185,7 +183,7 @@ func pastTense(action string) string {
 
 func (h *Handler) report(w http.ResponseWriter, r *http.Request) {
 	if h.cfg.Reports == nil {
-		fail(w, http.StatusNotFound, CodeOff, "this server does not take reports")
+		httpjson.Fail(w, http.StatusNotFound, CodeOff, "this server does not take reports")
 		return
 	}
 	c, ok := h.claims(w, r)
@@ -201,25 +199,25 @@ func (h *Handler) report(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !config.ValidKey(req.Key) || req.Key == c.Key {
-		fail(w, http.StatusBadRequest, CodeBadRequest, "key must be someone else's public key")
+		httpjson.Fail(w, http.StatusBadRequest, CodeBadRequest, "key must be someone else's public key")
 		return
 	}
 	if !validReason(req.Reason) {
-		fail(w, http.StatusBadRequest, CodeBadRequest, "reason must be one of "+strings.Join(contract.ReportReasons, ", "))
+		httpjson.Fail(w, http.StatusBadRequest, CodeBadRequest, "reason must be one of "+strings.Join(contract.ReportReasons, ", "))
 		return
 	}
 	if !utf8.ValidString(req.Note) || utf8.RuneCountInString(req.Note) > contract.MaxReportNote {
-		fail(w, http.StatusBadRequest, CodeBadRequest, fmt.Sprintf("note must be at most %d characters", contract.MaxReportNote))
+		httpjson.Fail(w, http.StatusBadRequest, CodeBadRequest, fmt.Sprintf("note must be at most %d characters", contract.MaxReportNote))
 		return
 	}
 	if ok, wait := h.reports.Allow(c.Key); !ok {
 		w.Header().Set("Retry-After", retryAfter(wait))
-		fail(w, http.StatusTooManyRequests, CodeRateLimited, "too many reports; try again later")
+		httpjson.Fail(w, http.StatusTooManyRequests, CodeRateLimited, "too many reports; try again later")
 		return
 	}
 	ctx, err := h.cfg.Rooms.ReportContext(c.Space, c.Key, req.Key)
 	if err != nil {
-		fail(w, http.StatusNotFound, CodeNotFound, "you are not in a room of this space")
+		httpjson.Fail(w, http.StatusNotFound, CodeNotFound, "you are not in a room of this space")
 		return
 	}
 	rep := h.cfg.Reports.Add(Report{
@@ -227,7 +225,7 @@ func (h *Handler) report(w http.ResponseWriter, r *http.Request) {
 		Reason: req.Reason, Note: strings.TrimSpace(textclean.Clean(req.Note, true)), Chat: ctx.Chat,
 	})
 	h.cfg.Log.Info("report", "id", rep.ID, "space", c.Space, "reason", req.Reason)
-	writeJSON(w, http.StatusOK, map[string]string{"id": rep.ID})
+	httpjson.Write(w, http.StatusOK, map[string]string{"id": rep.ID})
 }
 
 func validReason(r string) bool {
@@ -240,13 +238,3 @@ func validReason(r string) bool {
 }
 
 func retryAfter(d time.Duration) string { return strconv.Itoa(int(d.Seconds()) + 1) }
-
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
-func fail(w http.ResponseWriter, status int, code, msg string) {
-	writeJSON(w, status, map[string]string{"error": code, "message": msg})
-}

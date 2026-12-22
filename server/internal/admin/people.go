@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/josephlee222/webspace/server/internal/audit"
+	"github.com/josephlee222/webspace/server/internal/httpjson"
 	"net/http"
 	"sort"
 	"time"
@@ -66,7 +67,7 @@ func (h *Handler) roleList(w http.ResponseWriter, _ *http.Request) {
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Key < out[j].Key })
-	writeJSON(w, out)
+	httpjson.Write(w, http.StatusOK, out)
 }
 
 // modOn answers 501 when there is no moderation state to change.
@@ -107,15 +108,15 @@ func (h *Handler) roleSet(w http.ResponseWriter, r *http.Request) {
 	} else {
 		h.cfg.Audit.Add("admin", "role", fmt.Sprintf("Made %s %s", nameOr(q.Name, audit.Short(q.Key)), q.Role))
 	}
-	writeJSON(w, changed(map[string]any{"ok": true}, err))
+	httpjson.Write(w, http.StatusOK, changed(map[string]any{"ok": true}, err))
 }
 
 func (h *Handler) muteList(w http.ResponseWriter, _ *http.Request) {
 	if h.cfg.Mod == nil {
-		writeJSON(w, []modstate.Mute{})
+		httpjson.Write(w, http.StatusOK, []modstate.Mute{})
 		return
 	}
-	writeJSON(w, h.cfg.Mod.Mutes())
+	httpjson.Write(w, http.StatusOK, h.cfg.Mod.Mutes())
 }
 
 func (h *Handler) muteRequest(w http.ResponseWriter, r *http.Request) (MuteRequest, bool) {
@@ -150,7 +151,7 @@ func (h *Handler) mute(w http.ResponseWriter, r *http.Request) {
 	}
 	h.cfg.Log.Info("admin: mute", "space", q.Space, "key", q.Key, "minutes", q.Minutes, "remote", r.RemoteAddr)
 	h.cfg.Audit.Add("admin", "mute", fmt.Sprintf("Muted %s in %s", nameOr(q.Name, audit.Short(q.Key)), q.Space))
-	writeJSON(w, changed(map[string]any{"ok": true}, err))
+	httpjson.Write(w, http.StatusOK, changed(map[string]any{"ok": true}, err))
 }
 
 func (h *Handler) unmute(w http.ResponseWriter, r *http.Request) {
@@ -161,5 +162,5 @@ func (h *Handler) unmute(w http.ResponseWriter, r *http.Request) {
 	_, err := h.cfg.Mod.Unmute(q.Space, q.Key)
 	h.cfg.Log.Info("admin: unmute", "space", q.Space, "key", q.Key, "remote", r.RemoteAddr)
 	h.cfg.Audit.Add("admin", "unmute", fmt.Sprintf("Unmuted %s in %s", nameOr(q.Name, audit.Short(q.Key)), q.Space))
-	writeJSON(w, changed(map[string]any{"ok": true}, err))
+	httpjson.Write(w, http.StatusOK, changed(map[string]any{"ok": true}, err))
 }

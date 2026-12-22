@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/josephlee222/webspace/server/internal/atomicfile"
 )
 
 // The creator folder ([creator] dir):
@@ -132,8 +134,7 @@ func validID(id string) bool {
 	return true
 }
 
-// writeJSON replaces file with v, by writing a temporary file and renaming
-// it over (atomic on every OS wsd runs on).
+// writeJSONFile replaces file with v.
 func writeJSONFile(file string, v any) error {
 	b, err := json.MarshalIndent(v, "", "  ")
 	if err != nil {
@@ -142,25 +143,12 @@ func writeJSONFile(file string, v any) error {
 	return writeFileAtomic(file, append(b, '\n'))
 }
 
+// writeFileAtomic replaces file with b, making its folder first.
 func writeFileAtomic(file string, b []byte) error {
 	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(file), ".tmp-*")
-	if err != nil {
-		return err
-	}
-	_, werr := tmp.Write(b)
-	if cerr := tmp.Close(); werr == nil {
-		werr = cerr
-	}
-	if werr == nil {
-		werr = os.Rename(tmp.Name(), file)
-	}
-	if werr != nil {
-		os.Remove(tmp.Name())
-	}
-	return werr
+	return atomicfile.WriteBytes(file, b)
 }
 
 func readJSONFile(file string, v any) error {

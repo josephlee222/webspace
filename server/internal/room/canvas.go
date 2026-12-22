@@ -4,9 +4,9 @@ import (
 	"errors"
 	"time"
 
-	protogo "github.com/josephlee222/webspace/proto/go"
-	"github.com/josephlee222/webspace/proto/go/wsproto"
 	"github.com/josephlee222/webspace/server/internal/logic"
+	protogo "github.com/josephlee222/webspace/server/proto"
+	"github.com/josephlee222/webspace/server/proto/wsproto"
 )
 
 // Build canvases (0.4.0 M20-B, docs/logic.md "Canvases").

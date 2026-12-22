@@ -10,9 +10,9 @@ import (
 
 	"github.com/coder/websocket"
 
-	protogo "github.com/josephlee222/webspace/proto/go"
-	"github.com/josephlee222/webspace/proto/go/wsproto"
 	"github.com/josephlee222/webspace/server/internal/config"
+	protogo "github.com/josephlee222/webspace/server/proto"
+	"github.com/josephlee222/webspace/server/proto/wsproto"
 )
 
 // TestRealtimeLogic runs the engine's demo through a real socket: a v3 app

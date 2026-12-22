@@ -2,6 +2,12 @@
 # wsd with the sample spaces baked in, for one-click hosting (Coolify,
 # Docker, any container host). Build from the repository root:
 #   docker build -f deploy/Dockerfile -t webspace-demo .
+# SAMPLES names the samples to bake in, by folder; without it every sample but
+# the city (about 235 MB of districts before packing), which has a server of
+# its own:
+#   docker build -f deploy/Dockerfile --build-arg SAMPLES=city -t webspace-city .
+# Give such a server a [[redirect]] from /plaza to your main one, so its
+# portals home work.
 # Spaces are served from /spaces; mount a volume at /spaces/<name> to add
 # your own next to the samples. The host's reverse proxy should terminate
 # HTTPS: clients only open public spaces over https://.
@@ -30,7 +36,6 @@ RUN git init -q meshoptimizer && git -C meshoptimizer fetch -q --depth 1 https:/
 FROM --platform=$BUILDPLATFORM golang:1.27.5 AS source
 WORKDIR /src/server
 COPY VERSION /src/VERSION
-COPY proto/go /src/proto/go
 COPY server/go.mod server/go.sum ./
 RUN go mod download
 COPY server/ .
@@ -39,11 +44,9 @@ COPY server/ .
 FROM source AS wsd-host
 RUN CGO_ENABLED=0 go build -trimpath -o /out/wsd ./cmd/wsd
 
-# Generated and packed on the build host: the output is the same on every arch.
-FROM --platform=$BUILDPLATFORM python:3.15-slim AS samples
-COPY --from=gltfpack /b/out/gltfpack /usr/local/bin/gltfpack
-COPY --from=wsd-host /out/wsd /usr/local/bin/wsd
-ENV GLTFPACK=/usr/local/bin/gltfpack WSD_BIN=/usr/local/bin/wsd
+# The voxel kit. Samples are generated and packed on the build host: the
+# output is the same on every arch.
+FROM --platform=$BUILDPLATFORM python:3.15-slim AS kit
 WORKDIR /src
 COPY tools/build.py tools/build.py
 COPY tools/pack tools/pack
@@ -52,13 +55,27 @@ COPY tools/gltfgen tools/gltfgen
 COPY server/internal/pieces/library/font.json server/internal/pieces/library/font.json
 # numpy for the voxel kit (wheels exist for amd64 and arm64).
 RUN pip install --no-cache-dir -r tools/gltfgen/requirements.txt
+
+# A sample is made by its generate.py, or by wsd from its voxspace.json.
+FROM kit AS generated
+ARG SAMPLES=
+COPY --from=wsd-host /out/wsd /usr/local/bin/wsd
+ENV WSD_BIN=/usr/local/bin/wsd
 COPY samples samples
-# The M5 city (hundreds of MB) has its own image: deploy/city.Dockerfile.
-# Generated samples (generate.py) and voxel space sources (voxspace.json).
-RUN for g in samples/*/generate.py; do case "$g" in samples/city/*) continue;; esac; python3 "$g" || exit 1; done \
- && for s in samples/*/voxspace.json; do wsd build "${s%/voxspace.json}" || exit 1; done \
- && rm -rf build \
- && python3 tools/build.py pack -o /out/spaces
+RUN mkdir /made \
+ && list="${SAMPLES:-$(ls samples/*/generate.py samples/*/voxspace.json | cut -d/ -f2 | sort -u | grep -vx city)}" \
+ && for s in $list; do \
+      if [ -f "samples/$s/generate.py" ]; then python3 "samples/$s/generate.py"; else wsd build "samples/$s"; fi || exit 1; \
+    done \
+ && for s in $list; do mv "samples/$s" /made/ || exit 1; done
+
+# Packing is the slow part. It has a stage of its own, so a server change
+# that leaves the generated files as they were reuses the packed ones.
+FROM kit AS packed
+COPY --from=gltfpack /b/out/gltfpack /usr/local/bin/gltfpack
+ENV GLTFPACK=/usr/local/bin/gltfpack
+COPY --from=generated /made samples
+RUN python3 tools/build.py pack samples/* -o /out/spaces && rm -rf samples
 
 FROM source AS build
 # VERSION (release builds pass it) is reported as is; without it wsd
@@ -74,7 +91,7 @@ COPY --from=build /out/wsd /usr/local/bin/wsd
 # Writable state ([avatars] dir, [crash] dir): point wsd.toml at /data/...
 # and mount a volume there to keep it across deploys.
 COPY --from=build --chown=nonroot:nonroot /out/data /data
-COPY --from=samples --chown=nonroot:nonroot /out/spaces /spaces
+COPY --from=packed --chown=nonroot:nonroot /out/spaces /spaces
 EXPOSE 8080
 USER nonroot:nonroot
 # GET /healthz: the saved data store opens and every room ticks. The image

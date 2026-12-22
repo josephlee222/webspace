@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/josephlee222/webspace/server/internal/audit"
+	"github.com/josephlee222/webspace/server/internal/httpjson"
 	"io"
 	"net/http"
 	"strconv"
@@ -61,7 +62,7 @@ type SavedOverview struct {
 
 func (h *Handler) savedSpaces(w http.ResponseWriter, r *http.Request) {
 	if h.cfg.Saved == nil {
-		writeJSON(w, SavedOverview{Spaces: []saved.SpaceUsage{}})
+		httpjson.Write(w, http.StatusOK, SavedOverview{Spaces: []saved.SpaceUsage{}})
 		return
 	}
 	out := SavedOverview{On: true, Store: h.cfg.Saved.Info()}
@@ -73,7 +74,7 @@ func (h *Handler) savedSpaces(w http.ResponseWriter, r *http.Request) {
 	if out.Spaces == nil {
 		out.Spaces = []saved.SpaceUsage{}
 	}
-	writeJSON(w, out)
+	httpjson.Write(w, http.StatusOK, out)
 }
 
 // savedOn answers 404 when wsd keeps no saved data.
@@ -108,7 +109,7 @@ func (h *Handler) savedPlayers(w http.ResponseWriter, r *http.Request) {
 		savedError(w, err)
 		return
 	}
-	writeJSON(w, list)
+	httpjson.Write(w, http.StatusOK, list)
 }
 
 func (h *Handler) savedValues(w http.ResponseWriter, r *http.Request) {
@@ -124,7 +125,7 @@ func (h *Handler) savedValues(w http.ResponseWriter, r *http.Request) {
 		savedError(w, err)
 		return
 	}
-	writeJSON(w, vals)
+	httpjson.Write(w, http.StatusOK, vals)
 }
 
 // SavedSetRequest is the body of POST /admin/api/saved/set. Key "" edits a
@@ -154,7 +155,7 @@ func (h *Handler) savedSet(w http.ResponseWriter, r *http.Request) {
 	}
 	h.cfg.Log.Info("admin: saved value set", "space", q.Space, "key", q.Key, "name", q.Name, "remote", r.RemoteAddr)
 	h.cfg.Audit.Add("admin", "saved", fmt.Sprintf("Set %s in %s's saved data", q.Name, q.Space))
-	writeJSON(w, map[string]bool{"ok": true})
+	httpjson.Write(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 // SavedResetRequest is the body of POST /admin/api/saved/reset: one player
@@ -192,7 +193,7 @@ func (h *Handler) savedReset(w http.ResponseWriter, r *http.Request) {
 	} else {
 		h.cfg.Audit.Add("admin", "saved", fmt.Sprintf("Reset %s's saved data in %s", audit.Short(q.Key), q.Space))
 	}
-	writeJSON(w, map[string]bool{"ok": true})
+	httpjson.Write(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 // savedExport downloads ?space= as a webspace-saved/1 file.
@@ -238,7 +239,7 @@ func (h *Handler) savedImport(w http.ResponseWriter, r *http.Request) {
 	}
 	h.cfg.Log.Info("admin: saved data imported", "space", sp, "players", n, "replace", replace, "remote", r.RemoteAddr)
 	h.cfg.Audit.Add("admin", "saved", fmt.Sprintf("Imported saved data of %d players into %s", n, sp))
-	writeJSON(w, map[string]any{"ok": true, "players": n})
+	httpjson.Write(w, http.StatusOK, map[string]any{"ok": true, "players": n})
 }
 
 // savedBackup downloads a copy of the whole store (a hot copy: rooms keep

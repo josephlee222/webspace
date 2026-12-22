@@ -25,7 +25,6 @@ import (
 	"syscall"
 	"time"
 
-	protogo "github.com/josephlee222/webspace/proto/go"
 	"github.com/josephlee222/webspace/server/internal/admin"
 	"github.com/josephlee222/webspace/server/internal/audit"
 	"github.com/josephlee222/webspace/server/internal/auth"
@@ -45,6 +44,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/space"
 	"github.com/josephlee222/webspace/server/internal/store"
 	repoversion "github.com/josephlee222/webspace/server/internal/version"
+	protogo "github.com/josephlee222/webspace/server/proto"
 )
 
 // reloadInterval is how often serve checks wsd.toml and data_dir for changes.

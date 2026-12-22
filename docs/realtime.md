@@ -5,7 +5,7 @@ How an app joins the room of a space on wsd: the session API, the WebSocket, pre
 **For:** contributors working on rooms, and anyone writing another client or server.
 
 The wire
-format is `proto/webspace.fbs`; Go helpers live in `proto/go`, C++ in the
+format is `proto/webspace.fbs`; Go helpers live in `server/proto`, C++ in the
 generated header plus `webspace/proto/quant.hpp`.
 
 ## 1. Find the session API
@@ -194,28 +194,28 @@ stops). Id 0 is never a player; apps from 0.4.0 show these lines as
 
 ## Load test
 
-`tools/loadbot` joins a room with many headless bots that walk random paths
-and reports downstream KB/s and snapshot rate per bot (and the server's CPU
-with `-pid` on Linux). CI runs 100 bots for 60 s against a `wsd` held to two
-cores and fails over 25 KB/s per bot, under 19 snapshots/s, or over one core
-of CPU. Locally:
+`python tools/build.py load NAME...` fills a room with headless bots and
+fails when it costs too much; without a name it lists the tests. Each is a
+file in `server/cmd/loadbot/scenarios`: the space, the server's settings, what
+the bots do and the limits. The server is a `wsd` held to two cores, and CI
+runs every test. `--seconds 15` gives a quick look while working on something.
+
+| Test | Bots | Limits per bot | Server | Measured |
+| --- | --- | --- | --- | --- |
+| `people` | 100 walking, sharing 10 avatars | 25 KB/s, 19 snapshots/s | 1 core | 1.8 KB/s, 0.14 cores |
+| `logic` | 100 in a room with a people counter zone and a vote pane, a press every 2 s | and 2 KB/s of logic | 1 core | 1.4 KB/s of logic, 0.15 cores |
+| `npcs` | 100 among 16 NPCs: 8 wandering, 4 walking across, 4 greeting everyone near | and 2 KB/s of logic | 1 core | 1.2 KB/s of logic (a walk goes out once, as a route), 0.15 cores |
+| `build` | 30 building on two canvases, 10 blocks a second each | and 12 KB/s of logic | 1 core | 8.5 KB/s of logic, 0.12 cores |
+| `quiz`, `farm`, `yard`, `city` | 16 to 50 playing the sample's own game | and 2 to 4 KB/s of logic | 0.5 cores | |
+
+The bot (`server/cmd/loadbot`) also joins any running server:
 
 ```
-go run ./tools/loadbot -url http://127.0.0.1:8080/plaza -n 100 -d 30s
+cd server && go run ./cmd/loadbot -url http://127.0.0.1:8080/plaza -n 100 -d 30s
 ```
 
-(run it from `tools/loadbot`; the server needs `max_conns_per_ip` of at least
-the bot count).
-
-Bots speak the newest protocol (4), so a space with logic sends them its state. CI also
-runs the 100 bots for 30 s in `tools/loadbot/testdata/logicroom` (a people
-counter zone the bots walk through and a vote pane each bot presses every 2 s
-on average, `-press 'pane_button:vote:choice:a|b|c' -press-hz 0.5`) and fails
-over 2 KB/s of logic per bot (`-max-logic-kbps`). Measured: 1.3 KB/s per bot,
-0.13 cores. A third run puts the bots among 16 NPCs
-(`tools/loadbot/testdata/npcroom`: 8 wandering, 4 walking across the room, 4
-greeting everyone who comes near with a turn, a wave and a line), under the
-same 2 KB/s: measured 0.9 KB/s per bot, since a walk goes out once as a route.
+That server needs `max_conns_per_ip` of at least the bot count. The bot's
+flags and scripts: [its README](../server/cmd/loadbot/README.md).
 
 ## Space logic (protocol v3)
 

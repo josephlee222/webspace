@@ -7,6 +7,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/josephlee222/webspace/server/internal/atomicfile"
 )
 
 // Backups: with Config.BackupDir set, the writer copies the store there
@@ -59,19 +61,7 @@ func (r *Registry) BackupNow() (string, error) {
 	}
 	now := r.cfg.Now()
 	path := filepath.Join(dir, BackupName(now))
-	tmp, err := os.CreateTemp(dir, ".logic-*.tmp")
-	if err != nil {
-		return "", err
-	}
-	err = r.Data().Backup(tmp)
-	if cerr := tmp.Close(); err == nil {
-		err = cerr
-	}
-	if err == nil {
-		err = os.Rename(tmp.Name(), path)
-	}
-	if err != nil {
-		os.Remove(tmp.Name())
+	if err := atomicfile.Write(path, r.Data().Backup); err != nil {
 		return "", err
 	}
 	list := backups(dir)

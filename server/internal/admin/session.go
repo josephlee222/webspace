@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/josephlee222/webspace/server/internal/clientip"
+	"github.com/josephlee222/webspace/server/internal/httpjson"
 )
 
 // Sign-in (0.4.0 R.7): POST /admin/api/login with the [admin] token gives
@@ -188,7 +189,7 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 	}
 	h.setSessionCookie(w, r, h.sessions.open(q.Token, now), SessionLife)
 	h.cfg.Log.Info("admin: signed in", "remote", addr)
-	writeJSON(w, map[string]bool{"ok": true})
+	httpjson.Write(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
@@ -196,9 +197,9 @@ func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
 		h.sessions.close(c.Value)
 	}
 	h.setSessionCookie(w, r, "", -time.Second)
-	writeJSON(w, map[string]bool{"ok": true})
+	httpjson.Write(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 func (h *Handler) sessionInfo(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, SessionAnswer{SignedIn: h.allowed(r), Local: isLocal(r), TokenSet: h.token() != ""})
+	httpjson.Write(w, http.StatusOK, SessionAnswer{SignedIn: h.allowed(r), Local: isLocal(r), TokenSet: h.token() != ""})
 }

@@ -43,12 +43,41 @@ func NewBucketsPerHour(perHour, burst int) *Buckets {
 	return &Buckets{perSec: float64(perHour) / 3600, burst: float64(max(burst, 1)), now: time.Now, m: map[string]*bucket{}}
 }
 
+// WithClock makes b read the time from now (a test's clock).
+func (b *Buckets) WithClock(now func() time.Time) *Buckets {
+	b.now = now
+	return b
+}
+
 // Allow takes one token for key. When none is left it returns false and
 // how long until the next one.
-func (b *Buckets) Allow(key string) (bool, time.Duration) {
+func (b *Buckets) Allow(key string) (bool, time.Duration) { return b.AllowAll(key) }
+
+// AllowAll takes one token for each of keys (a person and their address),
+// or none when one of them has none left: then it returns false and how
+// long until every key has one.
+func (b *Buckets) AllowAll(keys ...string) (bool, time.Duration) {
 	now := b.now()
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	var wait time.Duration
+	for _, key := range keys {
+		wait = max(wait, b.waitLocked(key, now))
+	}
+	if wait > 0 {
+		return false, wait
+	}
+	for _, key := range keys {
+		if k := b.m[key]; k != nil {
+			k.tokens--
+		}
+	}
+	return true, 0
+}
+
+// waitLocked refills key's bucket and returns how long until it has a token
+// (0: now).
+func (b *Buckets) waitLocked(key string, now time.Time) time.Duration {
 	k, ok := b.m[key]
 	if !ok {
 		if len(b.m) >= MaxKeys {
@@ -61,12 +90,11 @@ func (b *Buckets) Allow(key string) (bool, time.Duration) {
 	k.last = now
 	if k.tokens < 1 {
 		if b.perSec <= 0 {
-			return false, time.Hour
+			return time.Hour
 		}
-		return false, time.Duration((1 - k.tokens) / b.perSec * float64(time.Second))
+		return max(1, time.Duration((1-k.tokens)/b.perSec*float64(time.Second)))
 	}
-	k.tokens--
-	return true, 0
+	return 0
 }
 
 // pruneLocked drops buckets that have refilled (they limit nothing).

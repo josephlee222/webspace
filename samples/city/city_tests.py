@@ -287,7 +287,7 @@ def files() -> dict[str, bytes]:
 
 def bots() -> dict:
     """logic/bots.json: what each of the load test's bots does, over and
-    over (tools/loadbot -play): the City Pass, the lift's button, the
+    over (server/cmd/loadbot -play): the City Pass, the lift's button, the
     arcade, noodles and a delivery, a metro ride from the platform next to
     the drop, a shard somewhere in the city (in the order that keeps a
     round short). Places are

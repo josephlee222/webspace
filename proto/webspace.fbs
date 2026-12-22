@@ -52,7 +52,7 @@ table Pong {
 
 // ---------------------------------------------------------------------------
 // Quantised values (spec: Network protocol, Encoding). Helpers that convert
-// to and from floats live in proto/go (quant.go) and proto/cpp
+// to and from floats live in server/proto (quant.go) and proto/cpp
 // (webspace/proto/quant.hpp), tested against the same vectors.
 // ---------------------------------------------------------------------------
 

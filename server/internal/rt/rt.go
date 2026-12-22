@@ -21,13 +21,13 @@ import (
 	"github.com/coder/websocket"
 	flatbuffers "github.com/google/flatbuffers/go"
 
-	protogo "github.com/josephlee222/webspace/proto/go"
-	"github.com/josephlee222/webspace/proto/go/wsproto"
 	"github.com/josephlee222/webspace/server/internal/auth"
 	"github.com/josephlee222/webspace/server/internal/avatars"
 	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/room"
 	"github.com/josephlee222/webspace/server/internal/textclean"
+	protogo "github.com/josephlee222/webspace/server/proto"
+	"github.com/josephlee222/webspace/server/proto/wsproto"
 )
 
 // Limits and timeouts.

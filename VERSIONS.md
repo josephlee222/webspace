@@ -20,19 +20,19 @@ Every toolchain and dependency version used by the project. Upgrade only in a de
 | GDScript lint | gdtoolkit (gdlint) | 4.8.0 | `tools/requirements.txt` |
 | Admin page test | playwright (Python; drives the runner's Chrome) | 1.63.0 | `tools/requirements-admin.txt` |
 | Samples | Khronos glTF validator (`gltf-validator`) | 2.0.0-dev.3.10 | `tools/gltf-validate/package.json` |
-| Server | Go | 1.27, toolchain go1.27.5 (raise the patch when `build.py vulncheck` finds a standard-library advisory) | `toolchain` in `server/go.mod`, `proto/go/go.mod`, `tools/loadbot/go.mod`, `go.work`; `golang:1.27.5` in `deploy/*Dockerfile`, `server/Dockerfile`; CI reads `server/go.mod` |
+| Server | Go | 1.27, toolchain go1.27.5 (raise the patch when `build.py vulncheck` finds a standard-library advisory) | `toolchain` in `server/go.mod`; `golang:1.27.5` in `deploy/*Dockerfile`, `server/Dockerfile`; CI reads `server/go.mod` |
 | Server checks | govulncheck | v1.11.0 | `tools/build.py` (`GOVULNCHECK_VERSION`) |
-| Protocol | FlatBuffers (`flatc` + runtime libs) | v26.12.11 | `tools/build.py`, `proto/go.mod`, CMake |
+| Protocol | FlatBuffers (`flatc` + runtime libs) | v26.12.11 | `tools/build.py`, `server/go.mod`, CMake |
 | Mesh decode | meshoptimizer (decoder sources only) | v1.3 (commit 9e1f07b) | `client/native/core/CMakeLists.txt` |
 | Space packing | gltfpack (release binaries, sha256-pinned; built from the city image's commits on hosts with none, e.g. Linux arm64) | 1.3 | `tools/build.py` |
-| City image | gltfpack built from source: meshoptimizer 9e1f07b + zeux/basis_universal 88e813c | 1.3 | `deploy/city.Dockerfile` |
+| Hosting images | gltfpack built from source: meshoptimizer 9e1f07b + zeux/basis_universal 88e813c | 1.3 | `deploy/Dockerfile` |
 | UI font | Varela Round (SIL OFL 1.1), from google/fonts `ofl/varelaround`, sha256 e1e47eb6… | 2023 release | `client/ui/fonts/` |
 | UI icons | Lucide (ISC), copied from `lucide-static` | 1.94.0 | `client/ui/icons/`, `client/ui/icons.gd` (icons added before v0.3 came from 1.93.0) |
 | Server HTTPS | golang.org/x/crypto (acme/autocert) | v0.62.0 | `server/go.mod` |
 | ACME test CA | Pebble, built with `go install` | v2.8.0 | `tools/build.py` (`PEBBLE_VERSION`) |
 | Crypto | Monocypher | 4.0.2 | `client/native/core/CMakeLists.txt` |
 | Native JSON | yyjson | 0.13.0 (commit 138b4a7) | `client/native/core/CMakeLists.txt` |
-| Server WebSocket | github.com/coder/websocket | v1.8.16 | `server/go.mod`, `tools/loadbot/go.mod` |
+| Server WebSocket | github.com/coder/websocket | v1.8.16 | `server/go.mod` |
 | Server config | github.com/BurntSushi/toml | v1.6.0 | `server/go.mod` |
 | Server saved data | go.etcd.io/bbolt, golang.org/x/sys (indirect) | v1.5.1, v0.51.0 | `server/go.mod` |
 | Server QR codes (admin invite links) | rsc.io/qr | v0.2.0 | `server/go.mod` |

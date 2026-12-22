@@ -4,7 +4,7 @@ import (
 	"math"
 	"time"
 
-	protogo "github.com/josephlee222/webspace/proto/go"
+	protogo "github.com/josephlee222/webspace/server/proto"
 )
 
 // Message rates per client (M4.6). Bursts let a client catch up after a

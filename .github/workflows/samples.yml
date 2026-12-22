@@ -20,7 +20,6 @@ on:
       - "tools/tests/**"
       - "tools/docs_check.py"
       - "tools/contractgen.py"
-      - "tools/loadbot/**"
       - "tools/build.py"
       # What reads a space: `wsd validate`, `wsd logic test` and their checks.
       - "server/cmd/wsd/**"
@@ -33,7 +32,7 @@ on:
       - "server/internal/voxfile/**"
       - "server/internal/pieces/**"
       - "server/internal/contract/**"
-      - "go.work"
+      - "server/cmd/loadbot/**"
       - ".github/workflows/samples.yml"
   push:
     branches: [main]
@@ -93,90 +92,13 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           node validate.mjs ../../samples/plaza/scene.glb ../../samples/gallery/scene.glb ../../samples/starter/scene.glb ../../samples/quiz/scene.glb ../../samples/farm/scene.glb ../../samples/farm/npcs/hen.glb ../../samples/farm/npcs/mabel.vrm ../../samples/farm/sets/plots/*.glb ../../samples/debug/scene.glb ../../samples/yard/scene.glb ../../samples/yard/npcs/rivet.vrm ../../samples/yard/sets/signs/*.glb ../../build/packed/*/scene.glb ../../client/avatar/models/avatar_*.glb
-      # The quiz sample (v0.2 M11.10): 16 bots play a whole game (bot 0
-      # starts it, everyone answers each question once), room CPU recorded.
-      - name: Play a quiz game with 16 bots
+      # A whole quiz game, then the farm and the Build Yard for 5 minutes each
+      # (server/cmd/loadbot/scenarios).
+      - name: Bots play the quiz, the farm and the Build Yard
         if: matrix.os == 'ubuntu-24.04'
-        run: |
-          set -o pipefail
-          go build -o "$RUNNER_TEMP/loadbot" ./tools/loadbot
-          cat > "$RUNNER_TEMP/wsd-quiz.toml" <<EOT
-          listen = "127.0.0.1:8082"
-          data_dir = "$GITHUB_WORKSPACE/samples"
-          [realtime]
-          max_conns_per_ip = 200
-          [[space]]
-          path = "/quiz"
-          dir = "quiz"
-          max_users = 64
-          EOT
-          GOMAXPROCS=2 build/wsd/wsd serve --config "$RUNNER_TEMP/wsd-quiz.toml" > wsd-quiz.log 2>&1 &
-          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8082/quiz/space.json > /dev/null && break; sleep 0.5; done
-          "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8082/quiz -n 16 -quiz 1 -d 180s -area 7 \
-            -pid "$(pgrep -f "build/wsd/wsd serve --config $RUNNER_TEMP/wsd-quiz.toml")" \
-            -max-kbps 25 -min-hz 19 -max-cores 0.5 -max-logic-kbps 2 | tee -a "$GITHUB_STEP_SUMMARY"
-      # The farm sample (v0.3 M18.12): 50 bots follow its bots script
-      # (samples/farm/logic/bots.json: claim a field, buy, plant, buy seeds, sell) for
-      # 5 minutes, saving to a store like a hosted server.
-      - name: Play the farm with 50 bots
-        if: matrix.os == 'ubuntu-24.04'
-        run: |
-          set -o pipefail
-          cat > "$RUNNER_TEMP/wsd-farm.toml" <<EOT
-          listen = "127.0.0.1:8083"
-          data_dir = "$GITHUB_WORKSPACE/samples"
-          [realtime]
-          max_conns_per_ip = 200
-          [store]
-          path = "$RUNNER_TEMP/farm.db"
-          [[space]]
-          path = "/farm"
-          dir = "farm"
-          max_users = 64
-          EOT
-          GOMAXPROCS=2 build/wsd/wsd serve --config "$RUNNER_TEMP/wsd-farm.toml" > wsd-farm.log 2>&1 &
-          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8083/farm/space.json > /dev/null && break; sleep 0.5; done
-          "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8083/farm -n 50 -d 300s -ramp 20s \
-            -play samples/farm/logic/bots.json \
-            -pid "$(pgrep -f "build/wsd/wsd serve --config $RUNNER_TEMP/wsd-farm.toml")" \
-            -max-kbps 25 -min-hz 19 -max-cores 0.5 -max-logic-kbps 2 | tee -a "$GITHUB_STEP_SUMMARY"
-          # Other sample folders in data_dir that this job did not generate
-          # (city) are logged as broken: only the farm's own warnings count.
-          warns=$(awk '/level=WARN/ && !(/msg="space broken"/ && !/path=\/farm /)' wsd-farm.log)
-          if [ -n "$warns" ]; then echo "$warns" | head -20; echo "farm logic logged errors"; exit 1; fi
-      # The Build Yard (0.4.0 M21-B): 50 bots follow its bots script
-      # (samples/yard/logic/bots.json: claim a workbench and build, join the
-      # build-off and build on its bench, rate builds) for 5 minutes.
-      - name: Play the Build Yard with 50 bots
-        if: matrix.os == 'ubuntu-24.04'
-        run: |
-          set -o pipefail
-          cat > "$RUNNER_TEMP/wsd-yard.toml" <<EOT
-          listen = "127.0.0.1:8084"
-          data_dir = "$GITHUB_WORKSPACE/samples"
-          [realtime]
-          max_conns_per_ip = 200
-          [store]
-          path = "$RUNNER_TEMP/yard.db"
-          [[space]]
-          path = "/yard"
-          dir = "yard"
-          max_users = 64
-          EOT
-          GOMAXPROCS=2 build/wsd/wsd serve --config "$RUNNER_TEMP/wsd-yard.toml" > wsd-yard.log 2>&1 &
-          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8084/yard/space.json > /dev/null && break; sleep 0.5; done
-          "$RUNNER_TEMP/loadbot" -url http://127.0.0.1:8084/yard -n 50 -d 300s -ramp 20s \
-            -play samples/yard/logic/bots.json \
-            -pid "$(pgrep -f "build/wsd/wsd serve --config $RUNNER_TEMP/wsd-yard.toml")" \
-            -max-kbps 25 -min-hz 19 -max-cores 0.5 -max-logic-kbps 4 | tee -a "$GITHUB_STEP_SUMMARY"
-          warns=$(awk '/level=WARN/ && !(/msg="space broken"/ && !/path=\/yard /)' wsd-yard.log)
-          if [ -n "$warns" ]; then echo "$warns" | head -20; echo "yard logic logged errors"; exit 1; fi
-      - name: Server log
-        if: always() && matrix.os == 'ubuntu-24.04'
-        run: |
-          tail -n 50 wsd-quiz.log || true
-          tail -n 50 wsd-farm.log || true
-          tail -n 50 wsd-yard.log || true
+        env:
+          WSD_BIN: build/wsd/wsd
+        run: python3 tools/build.py load quiz farm yard
       - name: Upload samples
         if: matrix.os == 'ubuntu-24.04'
         uses: actions/upload-artifact@v7
@@ -193,9 +115,9 @@ jobs:
             build/packed/
           retention-days: 14
 
-  # The hosting images bake the samples in: deploy/Dockerfile (plaza,
-  # gallery, quiz, ...) and deploy/city.Dockerfile (builds gltfpack from
-  # source so it works on ARM64 hosts). Each is built and must serve.
+  # The hosting images bake the samples in (deploy/Dockerfile): one with
+  # every sample but the city, one with the city alone. Each is built and
+  # must serve. gltfpack is built from source, so they work on ARM64 hosts.
   images:
     name: Hosting images serve the samples
     runs-on: ubuntu-24.04
@@ -224,7 +146,7 @@ jobs:
           docker rm -f demo
       - name: Build city image and check it serves the city
         run: |
-          docker build -f deploy/city.Dockerfile -t webspace-city .
+          docker build -f deploy/Dockerfile --build-arg SAMPLES=city -t webspace-city .
           docker run -d --name city -p 8081:8080 webspace-city
           for _ in $(seq 1 20); do
             curl -sf -H 'Accept: application/webspace+json' http://127.0.0.1:8081/city > c.json && break

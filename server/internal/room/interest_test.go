@@ -8,7 +8,7 @@ import (
 
 	flatbuffers "github.com/google/flatbuffers/go"
 
-	protogo "github.com/josephlee222/webspace/proto/go"
+	protogo "github.com/josephlee222/webspace/server/proto"
 )
 
 var box = protogo.Bounds{Min: [3]float64{-256, -64, -256}, Max: [3]float64{256, 192, 256}}

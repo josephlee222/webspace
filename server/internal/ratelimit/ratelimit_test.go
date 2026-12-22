@@ -86,6 +86,25 @@ func TestBackoffLocksAndDoubles(t *testing.T) {
 	}
 }
 
+// Several keys pay together: when one has no token left, none is charged.
+func TestAllowAllChargesEveryKeyOrNone(t *testing.T) {
+	c := newClock()
+	b := NewBucketsPerHour(2, 2).WithClock(c.now)
+	for i := range 2 {
+		if ok, _ := b.AllowAll("ada", "house"); !ok {
+			t.Fatalf("request %d refused", i+1)
+		}
+	}
+	if ok, wait := b.AllowAll("bo", "house"); ok || wait != 30*time.Minute {
+		t.Fatalf("bo from the full address: %v, wait %v", ok, wait)
+	}
+	for i := range 2 {
+		if ok, _ := b.Allow("bo"); !ok {
+			t.Fatalf("bo paid for a refused request (%d)", i+1)
+		}
+	}
+}
+
 func TestBackoffForgetsOldFailures(t *testing.T) {
 	c := newClock()
 	b := NewBackoff(1, time.Minute, time.Hour)

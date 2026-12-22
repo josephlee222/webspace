@@ -8,6 +8,8 @@ import (
 	"sync"
 	"time"
 	"unicode/utf8"
+
+	"github.com/josephlee222/webspace/server/internal/httpjson"
 )
 
 // StatsSource is the room side of the stats (room.Manager).
@@ -90,7 +92,7 @@ func ms3(d time.Duration) float64 {
 }
 
 func (h *Handler) stats(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, h.collectStats())
+	httpjson.Write(w, http.StatusOK, h.collectStats())
 }
 
 // metrics serves the stats as Prometheus text at /admin/metrics, behind
@@ -150,5 +152,5 @@ func (h *Handler) broadcast(w http.ResponseWriter, r *http.Request) {
 		where = q.Space
 	}
 	h.cfg.Audit.Add("admin", "broadcast", fmt.Sprintf("Message to %s: %s", where, clip(text, 80)))
-	writeJSON(w, map[string]any{"ok": true, "rooms": n})
+	httpjson.Write(w, http.StatusOK, map[string]any{"ok": true, "rooms": n})
 }

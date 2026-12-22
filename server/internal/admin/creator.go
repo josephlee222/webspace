@@ -11,6 +11,7 @@ import (
 
 	"github.com/josephlee222/webspace/server/internal/audit"
 	"github.com/josephlee222/webspace/server/internal/creator"
+	"github.com/josephlee222/webspace/server/internal/httpjson"
 )
 
 // Creator spaces on the Spaces tab (0.4.0 M22-D): every creator space with
@@ -58,7 +59,7 @@ func (h *Handler) creatorOn(w http.ResponseWriter) *creator.Service {
 func (h *Handler) creatorState(w http.ResponseWriter, _ *http.Request) {
 	c := h.cfg.Creator
 	if c == nil {
-		writeJSON(w, map[string]any{"enabled": false})
+		httpjson.Write(w, http.StatusOK, map[string]any{"enabled": false})
 		return
 	}
 	spaces := []creator.SpaceView{}
@@ -73,7 +74,7 @@ func (h *Handler) creatorState(w http.ResponseWriter, _ *http.Request) {
 	st := c.Settings()
 	settings := map[string]any{"prefix": st.Prefix, "spaces_per_creator": st.SpacesPerCreator, "source_mb": st.SourceMB,
 		"revisions_kept": st.RevisionsKept, "builds_per_hour": st.BuildsPerHour}
-	writeJSON(w, map[string]any{"enabled": true, "settings": settings, "spaces": spaces,
+	httpjson.Write(w, http.StatusOK, map[string]any{"enabled": true, "settings": settings, "spaces": spaces,
 		"creators": creators, "invites": invites})
 }
 
@@ -89,7 +90,7 @@ func (h *Handler) creatorNew(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.cfg.Audit.Add("admin", "creator", "Made the creator space "+m.Path)
-	writeJSON(w, c.View(adminActor, m))
+	httpjson.Write(w, http.StatusOK, c.View(adminActor, m))
 }
 
 func (h *Handler) creatorUpload(w http.ResponseWriter, r *http.Request) {
@@ -109,7 +110,7 @@ func (h *Handler) creatorUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.cfg.Audit.Add("admin", "creator", fmt.Sprintf("Uploaded a source to %s (%d files)", h.creatorPath(id), len(src)))
-	writeJSON(w, map[string]any{"files": len(src), "bytes": src.Bytes()})
+	httpjson.Write(w, http.StatusOK, map[string]any{"files": len(src), "bytes": src.Bytes()})
 }
 
 func (h *Handler) creatorDraft(w http.ResponseWriter, r *http.Request) {
@@ -123,7 +124,7 @@ func (h *Handler) creatorDraft(w http.ResponseWriter, r *http.Request) {
 		h.creatorFail(w, err)
 		return
 	}
-	writeJSON(w, rep)
+	httpjson.Write(w, http.StatusOK, rep)
 }
 
 func (h *Handler) creatorPublish(w http.ResponseWriter, r *http.Request) {
@@ -137,7 +138,7 @@ func (h *Handler) creatorPublish(w http.ResponseWriter, r *http.Request) {
 		var rev *creator.Revision
 		if rev, err = c.Publish(adminActor, q.ID, m.Live); err == nil {
 			h.cfg.Audit.Add("admin", "creator", fmt.Sprintf("Published %s revision %d", m.Path, rev.N))
-			writeJSON(w, rev)
+			httpjson.Write(w, http.StatusOK, rev)
 			return
 		}
 	}
@@ -155,7 +156,7 @@ func (h *Handler) creatorLive(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.cfg.Audit.Add("admin", "creator", fmt.Sprintf("Made revision %d of %s live", q.Revision, h.creatorPath(q.ID)))
-	writeJSON(w, map[string]any{"ok": true})
+	httpjson.Write(w, http.StatusOK, map[string]any{"ok": true})
 }
 
 func (h *Handler) creatorDelete(w http.ResponseWriter, r *http.Request) {
@@ -169,7 +170,7 @@ func (h *Handler) creatorDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.cfg.Audit.Add("admin", "creator", "Deleted the creator space "+h.creatorPath(q.ID)+" (restorable for 7 days)")
-	writeJSON(w, map[string]any{"ok": true})
+	httpjson.Write(w, http.StatusOK, map[string]any{"ok": true})
 }
 
 func (h *Handler) creatorRestore(w http.ResponseWriter, r *http.Request) {
@@ -183,7 +184,7 @@ func (h *Handler) creatorRestore(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.cfg.Audit.Add("admin", "creator", "Restored the creator space "+h.creatorPath(q.ID))
-	writeJSON(w, map[string]any{"ok": true})
+	httpjson.Write(w, http.StatusOK, map[string]any{"ok": true})
 }
 
 func (h *Handler) creatorSource(w http.ResponseWriter, r *http.Request) {
@@ -209,7 +210,7 @@ func (h *Handler) creatorInvite(w http.ResponseWriter, r *http.Request) {
 		out["qr"] = png
 	}
 	h.cfg.Audit.Add("admin", "creator", fmt.Sprintf("Made a creator invite (%s, %d days)", usesText(q.Uses), q.Days))
-	writeJSON(w, out)
+	httpjson.Write(w, http.StatusOK, out)
 }
 
 // qrPNG draws text as a QR code, a data: URL the page shows as an image
@@ -244,7 +245,7 @@ func (h *Handler) creatorInviteDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.cfg.Audit.Add("admin", "creator", "Deleted a creator invite")
-	writeJSON(w, map[string]any{"ok": true})
+	httpjson.Write(w, http.StatusOK, map[string]any{"ok": true})
 }
 
 func (h *Handler) creatorRevoke(w http.ResponseWriter, r *http.Request) {
@@ -260,7 +261,7 @@ func (h *Handler) creatorRevoke(w http.ResponseWriter, r *http.Request) {
 	}
 	h.cfg.Audit.Add("admin", "creator", fmt.Sprintf("Took the creator role from %s (%d spaces offline)",
 		nameOr(q.Name, audit.Short(q.Key)), n))
-	writeJSON(w, map[string]any{"spaces": n})
+	httpjson.Write(w, http.StatusOK, map[string]any{"spaces": n})
 }
 
 // creatorFail answers a creator refusal as plain text. A refusal is 400,

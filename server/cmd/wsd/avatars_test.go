@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	protogo "github.com/josephlee222/webspace/proto/go"
 	"github.com/josephlee222/webspace/server/internal/config"
+	protogo "github.com/josephlee222/webspace/server/proto"
 )
 
 // riggedGLB is the smallest file the avatar budget accepts.

@@ -38,4 +38,4 @@ Someone who joins mid-game plays from the next question (or this one, if it is s
 | `panes/scores.json` | The scoreboards on both long walls (`ranking('score', 6)`), made smaller than their boards so the names read from across the hall, under a glowing strip |
 | `panes/answer.json` | Each player's answer sheet; it has no place in the scene |
 
-To add questions, edit `QUESTIONS` in `generate.py` (the right answer first; the script spreads the right answers over A to D) and run it. The load bot plays the quiz too: `go run ./tools/loadbot -url http://127.0.0.1:8080/quiz -n 16 -quiz 1 -d 180s -area 7` (CI runs it).
+To add questions, edit `QUESTIONS` in `generate.py` (the right answer first; the script spreads the right answers over A to D) and run it. Bots play the quiz too: `python tools/build.py load quiz` (CI runs it).

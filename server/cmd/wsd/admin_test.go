@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"testing"
 
-	protogo "github.com/josephlee222/webspace/proto/go"
-	"github.com/josephlee222/webspace/proto/go/wsproto"
 	"github.com/josephlee222/webspace/server/internal/admin"
 	"github.com/josephlee222/webspace/server/internal/room"
+	protogo "github.com/josephlee222/webspace/server/proto"
+	"github.com/josephlee222/webspace/server/proto/wsproto"
 )
 
 // TestAdminSeesAndKicksUsers runs the admin API against a real server with a

@@ -3,7 +3,7 @@ package room
 import (
 	"slices"
 
-	protogo "github.com/josephlee222/webspace/proto/go"
+	protogo "github.com/josephlee222/webspace/server/proto"
 )
 
 // Interest management and delta snapshots (M4.5).

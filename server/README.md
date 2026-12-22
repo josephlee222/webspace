@@ -54,7 +54,7 @@ Manifests are sent with a strong ETag (`If-None-Match` gives 304) and gzip when 
 docker run -p 8080:8080 -v ./spaces:/spaces webspace/wsd
 ```
 
-Load test: `tools/loadbot` (see [docs/realtime.md](../docs/realtime.md#load-test)). HTTPS without a proxy (built-in Let's Encrypt or certificate files): [docs/hosting.md](../docs/hosting.md).
+Load test: `python tools/build.py load` ([cmd/loadbot](cmd/loadbot/README.md), [docs/realtime.md](../docs/realtime.md#load-test)). HTTPS without a proxy (built-in Let's Encrypt or certificate files): [docs/hosting.md](../docs/hosting.md).
 
 ## Hosting (Coolify, Docker)
 
@@ -62,7 +62,10 @@ Load test: `tools/loadbot` (see [docs/realtime.md](../docs/realtime.md#load-test
 the repository root (`docker build -f deploy/Dockerfile .`), or in Coolify
 create an application from this repository with build pack **Dockerfile**,
 Dockerfile location `/deploy/Dockerfile`, port `8080`, and a domain with
-HTTPS. Clients reach it as `https://<domain>/plaza`.
+HTTPS. Clients reach it as `https://<domain>/plaza`. The build argument
+`SAMPLES` names the samples to bake in (`city`, or `"quiz farm"`); without it
+the image has all of them but Neon City, which is big enough for a server of
+its own.
 
 To give one deploy its own `wsd.toml` (for example a `[[redirect]]` to a
 space hosted by another deploy), mount the file into the container and set

@@ -31,10 +31,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Pull requests skip macOS (its runners are the slowest to start);
-        # main and the nightly run test all four. Linux arm64 is the chip
-        # many wsd hosts run on (Ampere, Graviton, Raspberry Pi).
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-24.04", "ubuntu-24.04-arm", "windows-2025"]' || '["ubuntu-24.04", "ubuntu-24.04-arm", "windows-2025", "macos-15"]') }}
+        # Linux arm64 is the chip many wsd hosts run on (Ampere, Graviton,
+        # Raspberry Pi). macOS is the job below.
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -51,6 +50,25 @@ jobs:
       - name: No fused multiply-adds in the voxel builder
         if: matrix.os == 'ubuntu-24.04'
         run: python tools/build.py rounding
+
+  # On main and nightly; pull requests skip it (hosted Mac runners are the
+  # slowest to start). GitHub sometimes never finds one: `passed` lets that
+  # go, but not a test that fails.
+  test-macos:
+    name: Go tests (macos-15)
+    if: github.event_name != 'pull_request'
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: "**/go.sum"
+      - run: python tools/build.py test go --race
 
   # Known vulnerabilities in the binaries we ship (Go standard library and
   # modules), from vuln.go.dev. A new advisory fails the nightly run: bump the
@@ -184,14 +202,16 @@ jobs:
   passed:
     name: Server checks passed
     runs-on: ubuntu-24.04
-    needs: [test, vulncheck, proto, load, admin, build, changes, docker]
+    needs: [test, test-macos, vulncheck, proto, load, admin, build, changes, docker]
     if: always()
     steps:
       - name: Every needed job passed or was skipped
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          RESULTS: ${{ needs.test.result }} ${{ needs.vulncheck.result }} ${{ needs.proto.result }} ${{ needs.load.result }} ${{ needs.admin.result }} ${{ needs.build.result }} ${{ needs.changes.result }} ${{ needs.docker.result }}
+          MACOS: ${{ needs.test-macos.result }}
         run: |
-          echo "$RESULTS"
+          echo "$RESULTS, macOS $MACOS"
+          if [ "$MACOS" = failure ]; then echo "::error::the macOS tests failed"; exit 1; fi
           for r in $RESULTS; do
             case "$r" in success|skipped) ;; *) echo "::error::a server job ended with: $r"; exit 1 ;; esac
           done

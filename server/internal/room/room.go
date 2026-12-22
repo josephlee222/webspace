@@ -150,8 +150,10 @@ func (c *Client) Finished() bool {
 }
 
 // SetPing records the connection's latest round trip (rt measures it
-// with WebSocket pings, which every app answers by itself).
-func (c *Client) SetPing(d time.Duration) { c.pingNanos.Store(int64(d)) }
+// with WebSocket pings, which every app answers by itself). Windows' clock
+// moves in steps of up to a few milliseconds, so a fast round trip can
+// measure 0 there: it counts as a microsecond, because 0 means not measured.
+func (c *Client) SetPing(d time.Duration) { c.pingNanos.Store(int64(max(d, time.Microsecond))) }
 
 func (c *Client) finish() { c.doneOnce.Do(func() { close(c.done) }) }
 

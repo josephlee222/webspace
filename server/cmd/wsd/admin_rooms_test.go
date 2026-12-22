@@ -42,8 +42,7 @@ func TestAdminRoomDetailsMessageAndClose(t *testing.T) {
 	if c := adminPost(t, srv.URL, "message", `{"space":"/plaza","instance":1,"id":`+strconv.Itoa(int(wa.YourID))+`,"text":"just you"}`); c != 200 {
 		t.Fatalf("message: %d", c)
 	}
-	// Ada's own line comes back first; reading answers the server's
-	// WebSocket ping too.
+	// Ada's own line comes back first.
 	for {
 		from, text, _ := protogo.ReadChat(a.next(wsproto.MessageChat))
 		if from == 0 {
@@ -53,6 +52,16 @@ func TestAdminRoomDetailsMessageAndClose(t *testing.T) {
 			break
 		}
 	}
+
+	// Ada keeps reading, as an app does: that answers the server's
+	// WebSocket ping, whenever it comes.
+	go func() {
+		for {
+			if _, _, err := a.conn.Read(t.Context()); err != nil {
+				return
+			}
+		}
+	}()
 
 	var rooms []room.Detail
 	deadline := time.Now().Add(3 * time.Second)

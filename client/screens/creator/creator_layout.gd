@@ -3,10 +3,9 @@ extends RefCounted
 ## Placing the editor's floating parts: CreatorScreen puts its bars and pills
 ## over the world with these.
 
-## Swatches the palette bar shows on a phone and on desktop, and at least.
+## Swatches the palette bar shows on a phone and on desktop, at most.
 const SHOWN_PHONE := 9
 const SHOWN_DESK := 16
-const SHOWN_MIN := 5
 const SWATCH_DP := 34.0
 
 
@@ -46,19 +45,27 @@ static func put(c: Control, at: Vector2) -> void:
 	c.position = at.round()
 
 
-## As many swatches as fit across `width` (a narrow phone shows fewer; the
-## rest are behind More). Only when the width or the colours changed since
-## `fitted` (kept by the caller) was filled in.
+## The palette bar fitted to `width`. Only when the width or the colours
+## changed since `fitted` (kept by the caller) was filled in.
 static func fit_palette(palette: PaletteBar, width: float, compact: bool, fitted: Array) -> void:
 	var key := [width, compact, palette.colours.size()]
 	if key == fitted:
 		return
 	fitted.assign(key)
-	var n := SHOWN_PHONE if compact else SHOWN_DESK
-	palette.set_layout(n, SWATCH_DP, not compact)
-	while n > SHOWN_MIN and palette.get_combined_minimum_size().x > width:
-		n -= 1
-		palette.set_layout(n, SWATCH_DP, not compact)
+	palette.fit(width, SHOWN_PHONE if compact else SHOWN_DESK, SWATCH_DP, not compact)
+
+
+## The tool or action bar at the world's top left and the grid's height at
+## its top right, under the bar where both don't fit side by side.
+static func place_tools(world: Rect2, margin: float, bars: Array[Control], plane: Control) -> void:
+	var need := plane.get_combined_minimum_size()
+	var at := Vector2(world.end.x - margin - need.x, world.position.y + margin)
+	for bar in bars:
+		bar.call(&"fit", world.size.x - 2.0 * margin)
+		put(bar, world.position + Vector2(margin, margin))
+		if bar.visible and bar.position.x + bar.size.x + margin > at.x:
+			at.y = bar.position.y + bar.size.y + margin
+	put(plane, at)
 
 
 ## The world's top-left corner: under the top bar, right of the rail, in

@@ -155,6 +155,9 @@ func _take(shot: Dictionary) -> Dictionary:
 	img.convert(Image.FORMAT_RGB8)
 	img.save_png(_out.path_join("shots").path_join(name + ".png"))
 	var r := {name = name, state = shot.state, size = [dp.x, dp.y], audit = Array(audit), changed = 0.0}
+	if shot.get("audit_only", false):
+		r.status = "same"
+		return r
 	var base_path := _baseline.path_join(name + ".png")
 	if not FileAccess.file_exists(base_path):
 		r.status = "new"

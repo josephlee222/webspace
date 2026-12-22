@@ -35,7 +35,7 @@ func _init() -> void:
 ## `across` buttons side by side in a column (`down`), or one row. Wider
 ## than `max_width` or taller than `max_height` pixels with names under the
 ## icons, the names go (each button keeps its name for screen readers and
-## as its tooltip).
+## as its tooltip), and a column still too tall becomes two.
 func arrange(down: bool, across_: int, side_dp: float, max_width := INF, max_height := INF) -> void:
 	turn(down)
 	across = across_
@@ -44,6 +44,8 @@ func arrange(down: bool, across_: int, side_dp: float, max_width := INF, max_hei
 	var need := get_combined_minimum_size()
 	if need.x > max_width or need.y > max_height:
 		labels = Labels.NONE
+	if down and get_combined_minimum_size().y > max_height:
+		across = across_ + 1  # shorter: another column
 
 
 ## Shows the model's tool, mirror and history.

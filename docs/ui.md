@@ -248,6 +248,8 @@ Which component for what:
 | A big icon in a tinted circle (error pages, right/wrong) | `IconDisc.of(&"check", &"good")` |
 | Status next to a title, a tag on a tile | `StatusChip` (`small`), `Badge` |
 | Pick one of a few pictures (avatars, templates) | `TileGrid` of `Tile.make` (round) or `Tile.card` (picture across the top) |
+| Equal cells in as many columns as fit (words, picks) | `FitGrid.make(max_columns, children)`; `TileGrid` is one |
+| A row of buttons that may be too wide on a phone | `B.wrap_row(&"sm", buttons)` |
 | A checklist line: tick or cross, what, value ("23 400 of 32 000") | `CheckRow.make(label, value, ok)` |
 | A 3D model turning on a page (avatar import) | `ModelPreview`: `show_node(node)`, `await capture_portrait(px)` |
 | Panel content by its button (not a list) | `Popover.show_at(button, content)` |
@@ -285,8 +287,11 @@ sections, the address sheet, error pages, the HUD in a space, room notices).
 860x400) and desktop (1280x800) size in the dark scheme; the states in
 `ScreenFixtures.DEFAULTS` also in light, high contrast and UI size 1.5, and
 those in `ScreenFixtures.LIGHT` (panels over the world, a game sheet) in light.
-`UiAudit` runs on every picture, contrast included, and any problem fails the
-check: a new baseline doesn't help, fix the screen. Each picture is compared with `client/tests/screens/baseline/<name>.png`; a
+Every phone state is taken at UI size 1.5 as well, where screens overflow
+first; those outside `DEFAULTS` are only audited, without a baseline.
+`UiAudit` runs on every picture (contrast, and controls off the screen that no
+scroll brings back), and any problem fails the check: a new baseline doesn't
+help, fix the screen. Each picture is compared with `client/tests/screens/baseline/<name>.png`; a
 picture fails when more than 0.1% of its pixels changed (a pixel counts when a
 channel moves more than 24 of 255, so anti-aliasing noise between Mesa
 versions doesn't). `build/screens/report.html` shows baseline, new picture and

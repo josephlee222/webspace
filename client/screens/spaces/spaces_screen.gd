@@ -44,7 +44,8 @@ func build() -> void:
 	grid = B.grid(COLUMNS)
 	empty = EmptyState.make(&"layout-grid", "No spaces to show")
 	empty.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	B.add(sheet.content, [summary, grid, empty])
+	B.add(sheet.add_scroll_body([summary]), [grid, empty])
+	sheet.fit_to = null  # the full height, whatever the server lists
 	Bind.on(self, model.changed, refresh)
 
 

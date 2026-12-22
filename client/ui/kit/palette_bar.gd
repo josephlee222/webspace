@@ -12,6 +12,9 @@ extends WorldPanel
 signal picked(index: int)
 signal more_pressed
 
+## fit() keeps at least this many.
+const LEAST := 3
+
 var shown := 10
 var swatch_dp := 36.0
 var numbered := false
@@ -57,6 +60,15 @@ func set_layout(shown_: int, swatch_dp_: float, numbered_: bool) -> void:
 	swatch_dp = swatch_dp_
 	numbered = numbered_
 	_render()
+
+
+## As many swatches as fit across `width` px, at most `most`: a narrow phone
+## or a large UI size shows fewer, the rest are behind More.
+func fit(width: float, most: int, swatch_dp_: float, numbered_: bool) -> void:
+	set_layout(most, swatch_dp_, numbered_)
+	while shown > LEAST and get_combined_minimum_size().x > width:
+		shown -= 1
+		_render()
 
 
 ## The palette indexes (1-based) the row shows now.

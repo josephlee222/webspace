@@ -29,6 +29,7 @@ var save_stamp: IconButton
 var delete: IconButton
 var settings: IconButton
 var done: IconButton
+var grid: GridContainer
 var _compact := false
 
 
@@ -47,7 +48,9 @@ func _init(m: CreatorModel) -> void:
 	delete.set_look(&"plain", &"danger")
 	settings = _setup(IconButton.make(&"settings", tr("Settings"), settings_pressed.emit), "Settings")
 	done = _setup(IconButton.make(&"x", tr("Done"), m.tools.deselect), "Done")
-	add_child(B.hbox(&"xs", [add_piece, stamp, turn, raise, lower, copy, paste, save_stamp, delete, settings, done]))
+	grid = B.spacing(B.grid(1, [add_piece, stamp, turn, raise, lower, copy, paste, save_stamp, delete, settings, done]),
+		&"xs") as GridContainer
+	add_child(grid)
 
 
 func _setup(b: IconButton, node_name: String) -> IconButton:
@@ -58,6 +61,15 @@ func _setup(b: IconButton, node_name: String) -> IconButton:
 
 func arrange(compact: bool) -> void:
 	_compact = compact
+
+
+## One row in `room` px of width, or as many rows as the buttons need (a
+## phone held upright has no room for all nine side by side).
+func fit(room: float) -> void:
+	var shown := grid.get_children().filter(func(c: Control) -> bool: return c.visible)
+	grid.columns = maxi(shown.size(), 1)
+	while grid.columns > 1 and get_combined_minimum_size().x > room:
+		grid.columns -= 1
 
 
 func show_state(m: CreatorModel) -> void:

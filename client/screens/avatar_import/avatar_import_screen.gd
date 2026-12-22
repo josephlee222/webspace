@@ -83,7 +83,7 @@ func build() -> void:
 	delete_button = B.named(B.button("Delete", &"plain", confirm_delete, &"danger"), "Delete")
 	choose_button = B.named(B.button("Choose another file", &"filled", _choose), "Choose")
 	var buttons := B.flow(&"xs", [use_button, choose_button, delete_button])
-	_details = B.named(B.vbox(&"lg", [busy, problem, name_field, B.hbox(&"", [info_label, fits_chip]),
+	_details = B.named(B.vbox(&"lg", [busy, problem, name_field, B.flow(&"sm", [info_label, fits_chip]),
 		checks_box, unplaced_label, buttons]), "Details")
 	B.expand(_details)
 	_columns = B.named(B.grid(2, [preview, _details]), "Columns")

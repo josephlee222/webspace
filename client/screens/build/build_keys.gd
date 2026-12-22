@@ -49,3 +49,14 @@ static func _move_keys() -> Array:
 	for a: StringName in [InputActions.MOVE_FORWARD, InputActions.MOVE_LEFT, InputActions.MOVE_BACK, InputActions.MOVE_RIGHT]:
 		out.append(InputRemap.describe(InputRemap.binding(a, InputRemap.Slot.KEYS)))
 	return out
+
+
+## The colour a number key picks: 1 to 9, and 0 for the tenth (0: none).
+static func colour_of(event: InputEvent) -> int:
+	var k := event as InputEventKey
+	if k == null or not k.pressed or k.echo or k.ctrl_pressed or k.alt_pressed:
+		return 0
+	var code := k.physical_keycode
+	if code < KEY_0 or code > KEY_9:
+		return 0
+	return 10 if code == KEY_0 else code - KEY_0

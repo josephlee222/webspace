@@ -16,7 +16,7 @@ static func build_all(screen: IdentityScreen, body: VBoxContainer) -> void:
 		_row("Recovery phrase", "24 words to write on paper", &"key-round", &"Phrase", m.show_phrase),
 		_row("Encrypted file", "Protected by a password you choose", &"lock", &"File", m.ask_password),
 	])
-	screen.grid = B.named(B.grid(PHRASE_COLUMNS), "Words") as GridContainer
+	screen.grid = B.named(FitGrid.make(PHRASE_COLUMNS), "Words") as FitGrid
 	screen.pinned_banner = B.named(Banner.make(&"warn",
 		"Servers you visited before version 0.3 keep their older key, which only an encrypted file carries."), &"Pinned")
 	_add(screen, body, S.PHRASE, &"PhraseStep", [
@@ -24,7 +24,7 @@ static func build_all(screen: IdentityScreen, body: VBoxContainer) -> void:
 		screen.grid, screen.pinned_banner,
 		Text.wrapped("Next you pick three of them, to show you wrote them down.", &"small"),
 		B.named(B.button("I wrote them down", &"filled", m.start_check, &"accent"), "Wrote"),
-		B.named(B.button("Save an encrypted file instead", &"plain", m.ask_password), "FileInstead"),
+		_wrapping(B.named(B.button("Save an encrypted file instead", &"plain", m.ask_password), "FileInstead")),
 	])
 	screen.check_box = B.named(B.vbox(&"lg"), "Questions") as VBoxContainer
 	screen.check_done = B.named(B.button("Done", &"filled", func() -> void: m.finish_check(), &"accent"), "CheckDone")
@@ -69,6 +69,13 @@ static func build_all(screen: IdentityScreen, body: VBoxContainer) -> void:
 	disc.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_add(screen, body, S.DONE, &"Done", [disc, screen.done_title, screen.done_text,
 		B.named(B.button("Done", &"filled", screen.close, &"accent"), "Finish")])
+
+
+## A button as wide as the page whose words take a second line on a narrow
+## one instead of widening it.
+static func _wrapping(b: Button) -> Button:
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return b
 
 
 static func render(screen: IdentityScreen, m: IdentityModel) -> void:
@@ -128,15 +135,13 @@ static func _secret(label: String, help: String, node_name: StringName) -> TextF
 	return f
 
 
-static func _fill_words(grid: GridContainer, words: PackedStringArray) -> void:
+static func _fill_words(grid: FitGrid, words: PackedStringArray) -> void:
 	for c in grid.get_children():
 		c.queue_free()
 	for i in words.size():
 		var n := B.data(Text.caption(str(i + 1))) as Label
 		var w := B.data(Text.body(words[i])) as Label
-		grid.add_child(B.card(B.hbox(&"xs", [n, w]), &"Card"))
-	for c in grid.get_children():
-		B.expand(c)
+		grid.add_child(B.card(B.inset(B.hbox(&"xs", [n, w]), [&"xs", &"sm"]), &"Card"))
 
 
 static func _fill_check(screen: IdentityScreen, m: IdentityModel) -> void:

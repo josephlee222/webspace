@@ -500,6 +500,10 @@ func _tiles() -> void:
 	cards.add_tile(Tile.card(&"garden", "Garden", "A pond, a stage and a tree", _sample_picture()))
 	cards.selected_id = &"garden"
 	s.add_child(cards)
+	var words := FitGrid.make(4)
+	for w: String in ["maple", "river", "candle", "orbit", "velvet", "summit"]:
+		words.add_child(StatusChip.make(w))
+	s.add_child(words)
 	s.add_child(SectionHeader.make("Spaces on cat2.link", "12 spaces · 22 people here", "See all", func() -> void: pass))
 	var list := ListView.new()
 	list.custom_minimum_size.y = Ui.dp(240)

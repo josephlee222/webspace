@@ -245,7 +245,7 @@ func test_settings_identity_card() -> void:
 	card.render()
 	await wait_process_frames(1)
 	assert_eq(card.servers.get_child_count(), 0)
-	d.queue_free()
+	d.free()  # now: the next test may ask what is open
 
 
 func _open(args: Dictionary, provide := true) -> IdentityScreen:

@@ -36,7 +36,7 @@ func _init() -> void:
 	icon = TextureRect.new()
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	label = Text.body("")
+	label = Text.wrapped("")  # a long name takes a second line, the value never does
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	value_label = Text.muted("")
 	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

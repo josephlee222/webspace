@@ -35,6 +35,16 @@ static func line(text: String, role := &"body", tone := &"neutral") -> Label:
 	return l
 
 
+## Gives a line() its whole width where `room` px allow it, else `room`: a
+## trimmed label alone asks for none, and its row would squeeze it away.
+## Returns `room`, for callers that hide the label when that is too little.
+static func fit(l: Label, room: float) -> float:
+	var font := l.get_theme_font(&"font")
+	var natural := font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size(&"font_size")).x
+	l.custom_minimum_size.x = ceilf(clampf(natural, 0.0, maxf(room, 0.0)))
+	return room
+
+
 ## Text over the 3D world (hints, names): an outline so it reads on any
 ## floor or sky; body, small or caption (UiTokens.OUTLINED_ROLES).
 static func outlined(text: String, role := &"body", tone := &"neutral") -> Label:

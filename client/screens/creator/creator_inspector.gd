@@ -57,10 +57,10 @@ func _init() -> void:
 	layer_list = B.named(B.vbox(&"xs"), "Layers") as VBoxContainer
 	add_layer = B.named(B.button(tr("Add a layer"), &"outline", func() -> void: add_layer_pressed.emit()),
 		"AddLayer") as Button
-	add_layer.icon = Ui.icon(&"plus", 18)
+	B.icon(add_layer, &"plus", 18)
 	delete_layer = B.named(B.button(tr("Delete this layer"), &"plain",
 		func() -> void: delete_layer_pressed.emit(), &"danger"), "DeleteLayer") as Button
-	delete_layer.icon = Ui.icon(&"trash-2", 18)
+	B.icon(delete_layer, &"trash-2", 18)
 	add_child(B.section(tr("Layers"), [layer_list, add_layer, delete_layer]))
 	add_child(space)
 

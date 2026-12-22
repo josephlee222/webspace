@@ -86,9 +86,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	resized.connect(_queue_place)
+	Bind.layout(self, _queue_place)
 	UiStack.keyboard_changed.connect(_queue_place)  # stands on the keyboard
-	Ui.scale_changed.connect(func(_s: float) -> void: _queue_place())
 	UiStack.track(self, layer)
 
 
@@ -194,16 +193,9 @@ func drag_moved(shift: Vector2) -> void:
 
 
 func drag_released(shift: Vector2, velocity: Vector2) -> void:
-	var dir := drag_close_direction()
-	if dir == Vector2.ZERO:
-		return
-	var along := shift.dot(dir)
-	var speed := velocity.dot(dir)
-	var close_it := DragDismiss.closes(panel, dir, along, speed)
-	var tween := DragDismiss.release(panel, dir, along, speed, close_it)
-	if close_it:
-		_drag_out = tween  # close() waits for it instead of a second slide
-		dismiss()
+	DragDismiss.let_go(panel, drag_close_direction(), shift, velocity, func(slide: Tween) -> void:
+		_drag_out = slide  # close() waits for it instead of a second slide
+		dismiss())
 
 
 var _place_queued := false

@@ -17,7 +17,7 @@ func _ready() -> void:
 
 
 func _restyle() -> void:
-	custom_minimum_size = Vector2(Ui.dp(Ui.MIN_TOUCH), Ui.dp(Ui.MIN_TOUCH))
+	B.size(self, Ui.MIN_TOUCH, Ui.MIN_TOUCH)
 	for state: StringName in [&"checked", &"checked_disabled"]:
 		add_theme_icon_override(state, Ui.switch_icon(true))
 	for state: StringName in [&"unchecked", &"unchecked_disabled"]:

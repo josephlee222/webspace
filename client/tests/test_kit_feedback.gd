@@ -93,15 +93,7 @@ func test_person_colours_are_stable_and_readable() -> void:
 	assert_gt(seen.size(), 4, "people get different colours")
 	for c in Avatar.COLORS:
 		assert_gte(UiTokens.contrast(Color.WHITE, c), 3.0, "white initial on %s" % c.to_html())
-	var chip := PersonChip.make("ada", "key-a")
-	add_child_autofree(chip)
-	assert_eq(chip.avatar.letter, "A")
-	assert_eq(chip.name_label.text, "ada")
-	assert_false(chip.muted_icon.visible)
-	chip.muted = true
-	assert_true(chip.muted_icon.visible)
-	chip.speaking = true
-	assert_true(chip._ring.visible)
+	assert_eq(Avatar.of("ada", "key-a").letter, "A")
 	assert_eq(Avatar.of("  ").letter, "?", "a blank name still gets a mark")
 
 

@@ -51,6 +51,7 @@ func test_segmented_control_picks_and_stacks_when_narrow() -> void:
 	var badge := seg.set_badge(1, 5)
 	assert_true(badge.visible)
 	await wait_process_frames(2)
+	assert_true(Rect2(Vector2.ZERO, seg.buttons[1].size).encloses(badge.get_rect()), "the row's scroll can't cut it off")
 	assert_false(seg.is_stacked(), "side by side when they fit")
 	seg.size = Vector2(Ui.dp(120), seg.size.y)
 	await wait_process_frames(2)
@@ -82,7 +83,9 @@ func test_tab_row_moves_its_indicator() -> void:
 	assert_signal_emitted_with_parameters(tabs, "tab_changed", [2])
 	assert_eq(tabs.current, 2)
 	assert_gt(tabs.indicator().x, first.x, "it moved to the chosen tab")
-	assert_true(tabs.set_badge(0, 0, true).visible, "a dot badge")
+	var dot := tabs.set_badge(0, 0, true)
+	assert_true(dot.visible, "a dot badge")
+	assert_true(Rect2(Vector2.ZERO, tabs.buttons[0].size).encloses(dot.get_rect()), "whole at the row's edge")
 
 
 func test_tabs_scroll_instead_of_cutting_text() -> void:

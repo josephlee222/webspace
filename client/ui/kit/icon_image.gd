@@ -40,7 +40,6 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	Ui.scale_changed.connect(_on_scale)
 	Ui.colors_changed.connect(_recolor)
 	_refresh()
 	_recolor()
@@ -51,13 +50,9 @@ static func known(n: StringName) -> bool:
 	return n != &"" and UiIcons.has(n)
 
 
-func _on_scale(_s: float) -> void:
-	_refresh()
-
-
 func _refresh() -> void:
 	var ok := known(icon_name)
-	texture = Ui.icon(icon_name, size_dp) if ok else null
+	B.icon(self, icon_name if ok else &"", size_dp)
 	visible = ok
 
 

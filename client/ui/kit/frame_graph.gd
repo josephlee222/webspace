@@ -25,7 +25,7 @@ var _points := PackedVector2Array()
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	custom_minimum_size = Vector2(Ui.dp(MIN_W_DP), Ui.dp(MIN_H_DP))
+	B.size(self, MIN_W_DP, MIN_H_DP)
 
 
 func set_samples(v: PackedFloat32Array) -> void:

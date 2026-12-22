@@ -25,7 +25,7 @@ func field(p: Dictionary, title: String, value: Array, set_value: Callable) -> C
 		box.add_child(_line(lib, p, lines, i, set_value))
 	var most := int(p.get("max_items", Contract.MAX_PIECE_STEPS))
 	var add := B.button(tr("Add what happens"), &"outline")
-	add.icon = Ui.icon(&"plus", 18)
+	B.icon(add, &"plus", 18)
 	add.name = "AddStep"
 	add.disabled = lines.size() >= most
 	add.pressed.connect(func() -> void:
@@ -42,7 +42,7 @@ func _line(lib: CreatorLibrary, p: Dictionary, lines: Array, i: int, set_value: 
 	var step: Dictionary = lines[i]
 	var sd: Dictionary = lib.steps.get(String(step.get("do", "")), {})
 	var kind := B.button(tr(String(sd.get("title", step.get("do", "")))), &"plain")
-	kind.icon = Ui.icon(&"chevron-down", 18)
+	B.icon(kind, &"chevron-down", 18)
 	kind.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	kind.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	kind.pressed.connect(func() -> void:

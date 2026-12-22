@@ -37,7 +37,7 @@ func field(p: Dictionary, title: String, help: String, value: Variant, set_value
 				box.add_child(_question(items, i, set_value))
 	var add_text := {"lines": tr("Add a line"), "points": tr("Add by tapping"), "questions": tr("Add a question")}
 	var add := B.button(add_text[String(p.type)], &"plain", func() -> void: _add(p, items, set_value), &"accent")
-	add.icon = Ui.icon(&"map-pin" if p.type == "points" else &"plus", 18)
+	B.icon(add, &"map-pin" if p.type == "points" else &"plus", 18)
 	add.disabled = items.size() >= hi
 	add.name = "Add"
 	box.add_child(add)

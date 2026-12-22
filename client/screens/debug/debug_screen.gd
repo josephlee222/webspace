@@ -57,7 +57,7 @@ func build() -> void:
 		stack.add_child(page)
 		pages[t] = page
 	perf_graph = FrameGraph.new()
-	perf_graph.custom_minimum_size.y = Ui.dp(GRAPH_DP)
+	B.height(perf_graph, GRAPH_DP)
 	pages["Performance"].add_child(perf_graph)
 	for t: String in ["Performance", "Network", "Space", "Log"]:
 		var l := Text.wrapped("", &"caption")
@@ -73,8 +73,7 @@ func build() -> void:
 	panel.anchor_right = 1.0
 	panel.anchor_bottom = 1.0
 	add_child(panel)
-	resized.connect(_fit)
-	Bind.on(self, Ui.scale_changed, func(_s: float) -> void: _fit())
+	Bind.layout(self, _fit)
 	_fit()
 	Bind.changed(self, m, _render)
 	m.note.connect(func(text: String) -> void: Notice.say(text))

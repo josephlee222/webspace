@@ -19,7 +19,7 @@ func _init(m: StartModel) -> void:
 	name = "Create"
 	B.spacing(self, &"2xl")
 	new_button = B.named(B.button(tr("New space"), &"filled", open_new, &"accent"), "New") as Button
-	new_button.icon = Ui.icon(&"plus", 20)
+	B.icon(new_button, &"plus", 20)
 	new_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	var head := SectionHeader.make(tr("My spaces"))
 	head.add_trailing(new_button)
@@ -68,7 +68,7 @@ func _card(s: Dictionary) -> ListRow:
 	row.name = "Space_%s" % s.id
 	var pic := Thumbnail.make(s.tint)
 	pic.initial = s.title
-	pic.custom_minimum_size = Vector2(Ui.dp(PICTURE_DP), Ui.dp(PICTURE_DP) * 0.75)
+	B.size(pic, PICTURE_DP, PICTURE_DP * 0.75)
 	pic.texture = s.picture
 	row.set_leading(pic)
 	var id: String = s.id

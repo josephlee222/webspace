@@ -22,6 +22,7 @@ const BUDGET_WIDTH_DP := 168.0
 ## The title gets at least this much, or all it needs, before Undo, Redo,
 ## the budget and Walk here take their places in the bar.
 const MOST_TITLE_DP := 120.0
+const PENCIL_DP := 16.0
 
 var back: IconButton
 var title_button: Button
@@ -46,18 +47,16 @@ var title_box: HBoxContainer
 ## the screen's top and side edges (CreatorLayout.place_bars).
 var edge: EdgeInset
 var _compact := false
-var _pencil: Texture2D
 var _budget_text := ""
 var _problems := 0
 
 
 func _init() -> void:
 	name = "TopBar"
-	theme_type_variation = &"Page"
+	B.look(self, &"Page")
 	back = B.named(IconButton.make(&"chevron-left", tr("Back to my spaces"), func() -> void: back_pressed.emit()), "Back")
 	title_button = B.named(B.data(B.button("", &"plain", func() -> void: rename_pressed.emit(), &"neutral",
 		tr("Rename"))), "Title") as Button
-	_pencil = Ui.icon(&"pencil", 16)
 	title_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	title_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title_button.clip_text = true
@@ -82,7 +81,7 @@ func _init() -> void:
 	more_dot = Badge.attach(more)
 	row = B.hbox(&"", [back, title_box, undo, redo, budget, walk, test, more, publish])
 	var inner := B.inset(row, [&"sm", &"xs"])
-	inner.custom_minimum_size.y = Ui.dp(HEIGHT_DP)
+	B.height(inner, HEIGHT_DP)
 	edge = EdgeInset.wrap(inner, EdgeInset.LEFT | EdgeInset.TOP | EdgeInset.RIGHT)
 	add_child(edge)
 	row.resized.connect(_fit)
@@ -92,10 +91,10 @@ func _build_budget() -> void:
 	budget_label = B.data(Text.body("")) as Label
 	budget_icon = IconImage.of(&"circle-check", 18, &"good")
 	budget_bar = LinearProgress.new()
-	budget_bar.custom_minimum_size.y = Ui.dp(BUDGET_BAR_DP)
+	B.height(budget_bar, BUDGET_BAR_DP)
 	var words := B.hbox(&"xs", [B.expand(budget_label), budget_icon])
 	budget = B.named(Card.new(), "Budget") as Card
-	budget.theme_type_variation = &"ChipCard"
+	B.look(budget, &"ChipCard")
 	budget.add_child(B.vbox(&"xxs", [words, budget_bar]))
 	budget.pressed.connect(func() -> void: budget_pressed.emit())
 	for c: Control in [words, budget_label, budget_icon, budget_bar]:
@@ -123,11 +122,11 @@ func _fit() -> void:
 	for c in spare:
 		c.visible = true
 	more.visible = false
-	title_button.icon = _pencil
+	B.icon(title_button, &"pencil", PENCIL_DP)
 	var wanted := minf(_natural_title(), Ui.dp(MOST_TITLE_DP))
 	if _room() < wanted:
 		more.visible = true
-		title_button.icon = null  # Rename is in More too
+		B.icon(title_button, &"", PENCIL_DP)  # Rename is in More too
 		wanted = minf(_natural_title(), Ui.dp(MOST_TITLE_DP))
 		for c in spare:
 			if _room() >= wanted:

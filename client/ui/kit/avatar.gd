@@ -53,11 +53,6 @@ func _init() -> void:
 	_fit()
 
 
-func _ready() -> void:
-	super()
-	Ui.scale_changed.connect(func(_s: float) -> void: _fit())
-
-
 ## Shows `display_name`'s initial in their colour (`key` first).
 func set_person(display_name: String, key := "") -> void:
 	var t := display_name.strip_edges()
@@ -67,7 +62,7 @@ func set_person(display_name: String, key := "") -> void:
 
 
 func _fit() -> void:
-	custom_minimum_size = Vector2.ONE * Ui.dp(size_dp)
+	B.size(self, size_dp, size_dp)
 	queue_redraw()
 
 

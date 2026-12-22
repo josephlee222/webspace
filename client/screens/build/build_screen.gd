@@ -115,8 +115,7 @@ func build() -> void:
 	Bind.on(self, model.note, func(text: String) -> void: Notice.say(text))
 	Bind.on(self, InputMode.changed, func(_k: int) -> void: _layout())
 	Bind.on(self, UiStack.changed, _on_stack_changed)
-	resized.connect(_layout)
-	Ui.scale_changed.connect(func(_s: float) -> void: _layout())
+	Bind.layout(self, _layout)
 
 
 func enter(args: Dictionary) -> void:
@@ -198,7 +197,7 @@ func _place_top_row(compact: bool, m: float) -> float:
 	for b: IconButton in [back_button, keep_button, tools.undo, tools.redo]:
 		b.set_look(&"round_chip" if compact else &"filled")
 		b.size_dp = side
-	title_pill.custom_minimum_size.y = Ui.dp(side)
+	B.height(title_pill, side)
 	var row := UiStack.bar_row
 	_row_seen = row
 	var top := UiStack.top_clearance + m  # no bar laid out (tests)

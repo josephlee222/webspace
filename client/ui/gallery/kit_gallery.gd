@@ -214,7 +214,7 @@ func _lists() -> void:
 		more.add_child(ListRow.make(t, "", &"history"))
 	var scroll := B.scroll(more)
 	scroll.custom_minimum_size.y = Ui.dp(120)
-	ScrollFade.attach(scroll, &"background")
+	ScrollFade.attach(scroll, &"bg")
 	s.add_child(scroll)
 	# Suggestions under a field, in the layout (inline).
 	var field := TextField.new()
@@ -355,11 +355,6 @@ func _people() -> void:
 	head.show_person("Mabel", "k4")
 	head.add_chip(StatusChip.make("Owner", &"", &"warn"))
 	s.add_child(head)
-	for p: Array in [["Ada", "k1", false, true], ["Bo", "k2", true, false], ["", "k3", false, false]]:
-		var chip := PersonChip.make(p[0], p[1])
-		chip.muted = p[2]
-		chip.speaking = p[3]
-		s.add_child(chip)
 	var f := _flow(s)
 	for n in [1, 12, 120]:
 		var b := Button.new()
@@ -595,7 +590,7 @@ func _layout() -> void:
 	badge.count = 3
 	B.align(badge, &"end", &"start")
 	var framed := B.align(B.aspect(B.stack([pic, badge]), 16.0 / 9.0), &"start", &"start")
-	framed.custom_minimum_size = Ui.dp_size(Vector2(192.0, 108.0))
+	B.size(framed, 192.0, 108.0)
 	s.add_child(framed)
 	s.add_child(_note("B.split: side by side from 600 dp, stacked below"))
 	s.add_child(B.split(B.card(B.pad(&"md", Text.body("First part"))),

@@ -43,14 +43,13 @@ func _init() -> void:
 func _ready() -> void:
 	super()
 	Ui.colors_changed.connect(_recolor)
-	Ui.scale_changed.connect(func(_s: float) -> void: _resize())
 	_resize()
 	_recolor()
 
 
 func _resize() -> void:
 	radius_dp = size_dp * 0.5
-	custom_minimum_size = Vector2.ONE * Ui.dp(size_dp)
+	B.size(self, size_dp, size_dp)
 
 
 func _recolor() -> void:

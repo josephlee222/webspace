@@ -33,11 +33,7 @@ func _init() -> void:
 	panel.clickable = false
 	panel.visible = false
 	add_child(panel)
-	_size_picture()
-
-
-func _ready() -> void:
-	Bind.on(self, Ui.scale_changed, func(_s: float) -> void: _size_picture())
+	B.size(picture, WIDTH_DP, WIDTH_DP * 9.0 / 16.0)
 
 
 ## Shows what `space` knows so far (visibility is the shell's: it animates).
@@ -50,7 +46,3 @@ func render(space: SpaceModel) -> void:
 	bar.indeterminate = space.progress < 0.0
 	if space.progress >= 0.0:
 		bar.value = space.progress
-
-
-func _size_picture() -> void:
-	picture.custom_minimum_size = Vector2(Ui.dp(WIDTH_DP), Ui.dp(WIDTH_DP * 9.0 / 16.0))

@@ -74,7 +74,6 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	Ui.scale_changed.connect(func(_s: float) -> void: _refresh())
 	_refresh()
 
 
@@ -137,7 +136,7 @@ func set_leading(c: Control) -> void:
 func set_picture(texture: Texture2D, path: String, loader: Callable, fallback: StringName, dp: float) -> Thumbnail:
 	var pic := Thumbnail.make(Color(0, 0, 0, 0), UiTokens.RADIUS_SM)
 	pic.name = "Thumb"
-	pic.custom_minimum_size = Vector2.ONE * Ui.dp(dp)
+	B.size(pic, dp, dp)
 	pic.fallback_icon = fallback
 	pic.fallback_icon_dp = clampf(dp * 0.5, 16.0, 24.0)
 	set_leading(pic)
@@ -180,7 +179,7 @@ func add_switch(on := false) -> KitSwitch:
 func add_chevron() -> TextureRect:
 	var t := TextureRect.new()
 	t.name = "Chevron"
-	t.texture = Ui.icon(&"chevron-right", 18)
+	B.icon(t, &"chevron-right", 18)
 	t.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	t.modulate = Ui.color(&"muted")
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -190,10 +189,10 @@ func add_chevron() -> TextureRect:
 func _refresh() -> void:
 	if not is_inside_tree():
 		return
-	custom_minimum_size.y = Ui.dp(64 if subtitle_label.visible else UiTokens.MIN_TOUCH + 4)
+	B.height(self, 64 if subtitle_label.visible else UiTokens.MIN_TOUCH + 4)
 	if _icon_name != &"" and leading is TextureRect:
-		(leading as TextureRect).texture = Ui.icon(_icon_name, ICON_DP)
-		leading.custom_minimum_size = Vector2(Ui.dp(24), 0)
+		B.icon(leading, _icon_name, ICON_DP)
+		B.width(leading, 24)
 
 
 ## Adds an action revealed by swiping the row left. Returns its button.

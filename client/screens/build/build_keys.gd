@@ -16,7 +16,7 @@ var rows: KeyList
 
 func _init() -> void:
 	name = "Keys"
-	theme_type_variation = &"Card"
+	B.look(self, &"Card")
 	header = SheetHeader.make("Keys")
 	header.close_button.tooltip_text = tr("Hide keys")
 	header.close_button.name = "Hide"
@@ -40,7 +40,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	custom_minimum_size.x = Ui.dp(WIDTH_DP)
+	B.width(self, WIDTH_DP)
 
 
 ## The walking keys, as remapped (they turn the build view).

@@ -259,6 +259,7 @@ func set_badge(i: int, count: int, dot := false) -> Badge:
 	var badge := b.get_node_or_null(^"Badge") as Badge
 	if badge == null:
 		badge = Badge.attach(b)
+		badge.inside = true
 	badge.dot = dot
 	badge.count = count
 	return badge
@@ -349,19 +350,18 @@ func _refresh() -> void:
 	var touch := Ui.dp(Ui.MIN_TOUCH)
 	for i in buttons.size():
 		var b := buttons[i]
-		b.custom_minimum_size = Vector2(touch, touch)
+		B.size(b, Ui.MIN_TOUCH if max_tab_dp <= 0.0 else max_tab_dp, Ui.MIN_TOUCH)
 		var lead := b.get_node_or_null(^"Lead") as Control
 		if lead:
-			b.icon = Ui.blank_icon(LEAD_DP)  # room for the lead, drawn over it
+			B.icon(b, Follow.BLANK, LEAD_DP)  # room for the lead, drawn over it
 		else:
-			b.icon = Ui.icon(_icons[i], 18) if _icons[i] != &"" else null
+			B.icon(b, _icons[i], 18)
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if b.text != "" else HORIZONTAL_ALIGNMENT_CENTER
 		if max_tab_dp > 0.0:
 			# Fixed width, title cut with "…" (the tooltip has it whole).
 			b.size_flags_horizontal = Control.SIZE_FILL
 			b.clip_text = true
 			b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			b.custom_minimum_size.x = Ui.dp(max_tab_dp)
 			if not b.tooltip_text.begins_with(b.text):
 				b.tooltip_text = b.text + ("\n" + b.tooltip_text if b.tooltip_text != "" else "")
 		else:

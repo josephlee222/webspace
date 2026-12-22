@@ -251,7 +251,7 @@ func show_start(on: bool) -> void:
 		curtain.close_now()
 		Router.open(&"start")
 		if not Platform.is_mobile():
-			app.start_page.focus_address.call_deferred()
+			app.start_page.focus_first.call_deferred()
 	else:
 		Router.close(&"start")
 	if app.hud:

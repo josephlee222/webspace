@@ -60,7 +60,7 @@ func set_action(text: String, on_action: Callable) -> Button:
 		action_button.focus_mode = Control.FOCUS_ALL
 		add_child(action_button)
 	action_button.text = text
-	action_button.icon = Ui.icon(&"chevron-right", 18)
+	B.icon(action_button, &"chevron-right", 18)
 	return action_button
 
 

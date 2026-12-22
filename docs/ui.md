@@ -103,7 +103,9 @@ gaps and padding, so views read like their layout:
 `B.flow`, `B.wrap_row` (a row shared like `B.hbox` that wraps when its children don't fit), `B.grid(columns)`, `B.center`, `B.scroll`, `B.scrim(on_tap)`, `B.expand`, `B.width`
 (dp), `B.named`, and the layout helpers of v0.3 (table in
 [ui-kit.md](ui-kit.md#layout-helpers)): `B.inset`, `B.column`, `B.align`,
-`B.spacer`, `B.gap`, `B.stack`, `B.aspect`, `B.split`, `B.by_size`. `Bind.on(view, model.changed, refresh)` keeps a connection
+`B.spacer`, `B.gap`, `B.stack`, `B.aspect`, `B.split`, `B.by_size`.
+Where a layout has to measure its room, `Bind.layout(self, _place)` runs it on
+every resize and every change of UI size. `Bind.on(view, model.changed, refresh)` keeps a connection
 only while the view is in the tree. Godot keeps one connection per signal and
 method whatever arguments are bound, so connecting `model.changed` to
 `_on_change.bind(a)` and then `.bind(b)` leaves `b` out: when several things
@@ -222,6 +224,9 @@ controls. `UiLint` (`client/ui/gallery/ui_lint.gd`, run by
 | `ProgressBar` | `LinearProgress` or `ProgressRing` |
 | `Label.new()` | `Text.body()`, `Text.caption()` and the other `Text` styles |
 | `StyleBoxFlat.new()` | `Card`, `Thumbnail`, a theme variation, or a new kit control |
+| `x.custom_minimum_size.y = Ui.dp(H_DP)` | `B.height(x, H_DP)` (`B.width`, `B.size`): it follows the UI size; set by hand it keeps the size it was made at |
+| `button.icon = Ui.icon(&"plus", 18)` | `B.icon(button, &"plus", 18)`, on a `Button` or a `TextureRect` |
+| `x.theme_type_variation = &"Page"` | `B.card(child, &"Page")`, `B.look(x, &"Page")`: a name the theme lacks is an error |
 | `add_theme_*_override()` | A spacing step (`B.pad(&"lg", c)`, `B.vbox(&"xs")`), a text role and tone (`Text.make(t, &"small", &"danger")`), a tone on the control, or a theme variation (add one in `theme_builder.gd` if none fits) |
 
 `UiLint.ALLOWED` is empty (and `OVERRIDES_ALLOWED` in `test_kit_theme.gd` too):
@@ -242,7 +247,7 @@ Which component for what:
 | A problem that stays until it's fixed | `Banner` (tone accent, warn, danger or good; one action) |
 | Nothing to show yet | `EmptyState` |
 | A picture | `Thumbnail` (`fallback_icon`, `fallback_icon_color`) |
-| A person (or NPC) | `Avatar.of(name, key, size_dp, portrait)`; `PersonChip` with their name; `PersonHeader` heading a sheet about them |
+| A person (or NPC) | `Avatar.of(name, key, size_dp, portrait)`; `PersonHeader` heading a sheet about them |
 | A place as a card with its picture | `PictureCard.make(title, line, meta, tint)` |
 | A section's heading with a count or See all | `SectionHeader.make(title, count_line, action, on_action)` |
 | A big icon in a tinted circle (error pages, right/wrong) | `IconDisc.of(&"check", &"good")` |
@@ -291,7 +296,10 @@ Every phone state is taken at UI size 1.5 as well, where screens overflow
 first; those outside `DEFAULTS` are only audited, without a baseline.
 `UiAudit` runs on every picture (contrast, and controls off the screen that no
 scroll brings back), and any problem fails the check: a new baseline doesn't
-help, fix the screen. Each picture is compared with `client/tests/screens/baseline/<name>.png`; a
+help, fix the screen. The dark phone picture's screen is then resized to 1.5
+while it is open and compared with the one opened at 1.5: a part that kept
+its old size is a problem too (`ScreenFixtures.RESIZE_SKIP` names the few
+states that open scrolled to a place, with the reason). Each picture is compared with `client/tests/screens/baseline/<name>.png`; a
 picture fails when more than 0.1% of its pixels changed (a pixel counts when a
 channel moves more than 24 of 255, so anti-aliasing noise between Mesa
 versions doesn't). `build/screens/report.html` shows baseline, new picture and

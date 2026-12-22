@@ -36,6 +36,7 @@ func _init() -> void:
 func _ready() -> void:
 	model.changed.connect(_render)
 	get_viewport().size_changed.connect(_render)
+	Bind.on(self, Ui.scale_changed, func(_s: float) -> void: _render())  # fewer labels fit when they grow
 	_render()
 
 

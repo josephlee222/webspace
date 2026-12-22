@@ -36,14 +36,13 @@ func _init() -> void:
 	action_button.name = "Action"
 	B.look_of(action_button, &"plain", &"accent")
 	action_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	action_button.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
+	B.height(action_button, Ui.MIN_TOUCH)
 	action_button.pressed.connect(func() -> void: action_pressed.emit())
 	add_child(action_button)
 
 
 func _ready() -> void:
 	Ui.colors_changed.connect(_on_colors_changed)
-	Ui.scale_changed.connect(func(_s: float) -> void: _refresh_icon())
 	_refresh_icon()
 
 
@@ -59,7 +58,7 @@ func set_content(icon: StringName, title: String, line := "", action := "") -> v
 
 
 func _refresh_icon() -> void:
-	icon_rect.texture = Ui.icon(_icon, 40) if _icon != &"" else null
+	B.icon(icon_rect, _icon, 40)
 	icon_rect.visible = _icon != &""
 
 

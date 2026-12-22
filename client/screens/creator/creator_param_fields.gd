@@ -144,7 +144,7 @@ func _pick(p: Dictionary, title: String, help: String, value: String, set_value:
 func _menu_button(title: String, help: String, shown: String, items: Array, set_value: Callable) -> Control:
 	var b := B.button(shown, &"outline")
 	B.data(b)
-	b.icon = Ui.icon(&"chevron-down", 18)
+	B.icon(b, &"chevron-down", 18)
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	b.disabled = items.is_empty()
 	b.pressed.connect(func() -> void:
@@ -159,7 +159,7 @@ func _point(p: Dictionary, title: String, help: String, value: Variant, set_valu
 	var where := B.data(Text.muted(point_text(value))) as Label
 	var key := String(p.name)
 	var tap := B.button(tr("Set by tapping"), &"plain", func() -> void: model.tools.piece_tool.pick_point(key, -1), &"accent")
-	tap.icon = Ui.icon(&"map-pin", 18)
+	B.icon(tap, &"map-pin", 18)
 	var row := B.hbox(&"", [B.expand(where), tap])
 	if p.get("default") == null:
 		row.add_child(B.button(tr("None"), &"plain", func() -> void: set_value.call(null), &"accent"))

@@ -34,7 +34,7 @@ var _dragging := false
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2.ONE * Ui.dp(PICTURE_DP)
+	B.size(self, PICTURE_DP, PICTURE_DP)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_NONE
 	viewport = SubViewport.new()

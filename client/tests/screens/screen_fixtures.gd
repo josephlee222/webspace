@@ -131,6 +131,17 @@ const DEFAULTS := ["start-places", "history", "settings-display", "error-not-fou
 const LIGHT := ["editor", "editor-select", "editor-piece", "space-build", "space-quiz-answer", "space-farm-mabel",
 	"space-person-card"]
 
+## The largest UI size (phones are audited at it, and resized to it while a
+## screen is open).
+const LARGE := Ui.MAX_SCALE
+## States whose picture may differ when the UI size changes while they are
+## open, and why.
+const RESIZE_SKIP := {
+	"editor-space": "it opens scrolled to its group, further down at another size",
+	"space-quiz-answer": "it opens scrolled to the answers only where they don't fit",
+	"space-pane-sheet": "the same",
+}
+
 ## People in a room with roles: you (Ada) moderate, Cy owns the server.
 const ROLE_PEOPLE := [{id = 1, name = "Ada", key = "k1"}, {id = 2, name = "Bo", key = "k2"},
 	{id = 3, name = "Cy", key = "k3"}]
@@ -185,13 +196,16 @@ static func shots() -> Array[Dictionary]:
 		if desktop:
 			sizes["desktop"] = DESKTOP
 		for size_name: String in sizes:
-			out.append(_shot(state, size_name, sizes[size_name], UiTokens.Scheme.DARK, 1.0))
+			var plain := _shot(state, size_name, sizes[size_name], UiTokens.Scheme.DARK, 1.0)
+			out.append(plain)
 			if state in DEFAULTS or state in LIGHT:
 				out.append(_shot(state, size_name, sizes[size_name], UiTokens.Scheme.LIGHT, 1.0))
 			if state in DEFAULTS:
 				out.append(_shot(state, size_name, sizes[size_name], UiTokens.Scheme.HIGH_CONTRAST, 1.0))
 			if size_name == "phone":
-				var large := _shot(state, size_name, sizes[size_name], UiTokens.Scheme.DARK, 1.5)
+				plain.resize = state not in RESIZE_SKIP
+				var large := _shot(state, size_name, sizes[size_name], UiTokens.Scheme.DARK, LARGE)
+				large.large = true
 				large.audit_only = state not in DEFAULTS
 				out.append(large)
 	return out

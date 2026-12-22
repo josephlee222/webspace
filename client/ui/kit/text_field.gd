@@ -294,7 +294,7 @@ func _update_reveal() -> void:
 func _refresh() -> void:
 	if not is_inside_tree():
 		return
-	edit.custom_minimum_size.y = Ui.dp(UiTokens.MIN_TOUCH)
+	B.height(edit, UiTokens.MIN_TOUCH)
 	if _leading != &"" and _icon == null:
 		_icon = TextureRect.new()
 		_icon.name = "Leading"
@@ -306,7 +306,7 @@ func _refresh() -> void:
 		_icon.modulate = Ui.tone(leading_tone, &"fill")
 		_icon.visible = _leading != &"" and leading_button == null
 		if _leading != &"":
-			_icon.texture = Ui.icon(_leading, LEADING_ICON_DP)
+			B.icon(_icon, _leading, LEADING_ICON_DP)
 			_icon.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 			_icon.offset_left = Ui.dp(LEADING_INSET_DP)
 			_icon.offset_right = Ui.dp(LEADING_INSET_DP + LEADING_ICON_DP)

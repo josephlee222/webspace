@@ -25,7 +25,10 @@ var _buttons := {}  # id -> Button
 
 func _init() -> void:
 	B.spacing(self, &"xxs")
+
+
 func _ready() -> void:
+	Ui.scale_changed.connect(func(_s: float) -> void: _buttons.values().map(_fit_keys))
 	InputMode.changed.connect(func(_k: InputMode.Kind) -> void: _show_keys())
 	_show_keys()
 
@@ -62,7 +65,7 @@ func add_item(id: StringName, text: String, icon_name := &"", shortcut := "", ch
 	b.text = text
 	B.look_of(b, &"plain", &"danger" if destructive else &"neutral")
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size.y = Ui.dp(UiTokens.MIN_TOUCH)
+	B.height(b, UiTokens.MIN_TOUCH)
 	b.focus_mode = Control.FOCUS_ALL  # keyboard and gamepad navigation
 	b.disabled = disabled
 	b.set_meta(&"icon_name", icon_name)
@@ -74,14 +77,9 @@ func add_item(id: StringName, text: String, icon_name := &"", shortcut := "", ch
 	keys.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
 	keys.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	keys.grow_vertical = Control.GROW_DIRECTION_BOTH
-	keys.offset_right = -Ui.dp(KEYS_INSET_DP)
 	keys.visible = shortcut != "" and InputMode.current != InputMode.Kind.TOUCH
 	b.add_child(keys)
-	if shortcut != "":
-		# Room for the keycaps so long labels don't run under them.
-		b.custom_minimum_size.x = keys.get_combined_minimum_size().x + Ui.dp(KEYS_GAP_DP + KEYS_INSET_DP) \
-			+ Ui.dp(ICON_DP + 32.0) + b.get_theme_font(&"font").get_string_size(
-			text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size(&"font_size")).x
+	_fit_keys(b)
 	if checked != null:
 		b.set_meta(&"checkable", true)
 		b.toggle_mode = false
@@ -89,6 +87,17 @@ func add_item(id: StringName, text: String, icon_name := &"", shortcut := "", ch
 	_buttons[id] = b
 	set_checked(id, bool(checked) if checked != null else false)
 	return b
+
+
+## Room for the keycaps, so long labels don't run under them.
+func _fit_keys(b: Button) -> void:
+	var keys := b.get_node(^"Shortcut") as KeyCap
+	keys.offset_right = -Ui.dp(KEYS_INSET_DP)
+	keys.offset_left = keys.offset_right
+	if not keys.keys.is_empty():
+		b.custom_minimum_size.x = keys.get_combined_minimum_size().x + Ui.dp(KEYS_GAP_DP + KEYS_INSET_DP) \
+			+ Ui.dp(ICON_DP + 32.0) + b.get_theme_font(&"font").get_string_size(
+			b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size(&"font_size")).x
 
 
 func add_separator() -> void:
@@ -99,7 +108,7 @@ func add_separator() -> void:
 
 func add_title(text: String) -> Label:
 	var l := Text.caption(text)
-	l.custom_minimum_size.y = Ui.dp(28)
+	B.height(l, 28)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(l)
 	return l
@@ -137,8 +146,7 @@ func clear() -> void:
 
 func _set_icon(b: Button) -> void:
 	if b.get_meta(&"checkable", false):
-		b.icon = Ui.icon(&"check", ICON_DP) if b.get_meta(&"checked", false) else Ui.blank_icon(ICON_DP)
+		B.icon(b, &"check" if b.get_meta(&"checked", false) else Follow.BLANK, ICON_DP)
 	else:
-		var n: StringName = b.get_meta(&"icon_name", &"")
-		b.icon = Ui.icon(n, ICON_DP) if n != &"" else null
+		B.icon(b, b.get_meta(&"icon_name", &""), ICON_DP)
 	b.accessibility_description = "checked" if b.get_meta(&"checked", false) else ""

@@ -70,7 +70,7 @@ func _ready() -> void:
 	go_button = B.named(B.button("Go now", &"filled", model.go_now, &"accent", "Go now (Enter)"), "GoNow")
 	go_button.focus_mode = Control.FOCUS_NONE
 	go_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	go_button.custom_minimum_size.x = Ui.dp(GO_WIDTH_DP)
+	B.width(go_button, GO_WIDTH_DP)
 	_box = BoxContainer.new()
 	B.spacing(_box, &"lg")  # 16 dp either way
 	B.add(_box, [thumb, B.expand(B.vbox(&"xs", [badge, title_label, host_label, bar, status_label, status_chip, hint_label])), go_button])
@@ -82,6 +82,7 @@ func _ready() -> void:
 	add_child(panel)
 	set_compact(AppState.compact)
 	Bind.on(self, AppState.compact_changed, set_compact)
+	Bind.on(self, Ui.scale_changed, func(_s: float) -> void: set_compact(compact))
 	set_process(false)
 	model.changed.connect(_render)
 
@@ -91,12 +92,12 @@ func set_compact(on: bool) -> void:
 	compact = on
 	_box.vertical = not on
 	if on:
-		thumb.custom_minimum_size = Ui.dp_size(THUMB_COMPACT_DP)
+		B.size(thumb, THUMB_COMPACT_DP.x, THUMB_COMPACT_DP.y)
 		panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, Ui.dp(EDGE_DP))
 		panel.offset_left = Ui.dp(SIDE_DP)
 		panel.offset_right = -maxf(Ui.dp(SIDE_DP), right_clearance)
 	else:
-		thumb.custom_minimum_size = Ui.dp_size(THUMB_DP)
+		B.size(thumb, THUMB_DP.x, THUMB_DP.y)
 		panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, Ui.dp(BOTTOM_DP))
 	go_button.size_flags_horizontal = Control.SIZE_SHRINK_END if on else Control.SIZE_FILL
 

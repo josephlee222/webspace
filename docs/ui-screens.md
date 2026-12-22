@@ -100,7 +100,7 @@ every control takes taps over at least 48 dp (`Ui.touch_rect`, so a control draw
   1.5 s after the last look input; walking back towards the camera never
   spins it. Mouse and keys steer the camera themselves.
 - The stick's rim turns the accent colour and thickens while running.
-- Chat names are bold in the person's colour (`PersonChip.color_for` of
+- Chat names are bold in the person's colour (`Avatar.color_for` of
   their key). A line that has your display name as a whole word is bold and
   gives a double vibration. Over the world, phones keep the last 3 lines,
   cut at 90 characters and fading after 6 s (10 s on larger screens); the

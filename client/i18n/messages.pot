@@ -2220,7 +2220,7 @@ msgstr ""
 msgid "Mute in this space"
 msgstr ""
 
-#: hud/chat/people_sheet.gd ui/kit/person_chip.gd
+#: hud/chat/people_sheet.gd
 msgid "Muted"
 msgstr ""
 

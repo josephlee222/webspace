@@ -55,7 +55,7 @@ func fill(grid: GridContainer, block: Dictionary, enabled: bool) -> void:
 		for i in items.size():
 			var b := ChoiceButton.make(i, "")
 			B.expand(b)
-			b.custom_minimum_size.x = Ui.dp(COLUMN_DP)
+			B.width(b, COLUMN_DP)
 			b.clickable = interactive
 			b.chosen.connect(choose.bind(grid, block))
 			grid.add_child(b)

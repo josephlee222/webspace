@@ -19,7 +19,7 @@ const NAMES: Array[StringName] = [
 	&"file-text", &"file-warning", &"flag", &"flask-conical", &"flip-horizontal-2", &"footprints", &"gamepad-2",
 	&"gem", &"hammer", &"hand", &"hard-drive", &"history", &"house", &"image", &"info", &"key-round", &"keyboard",
 	&"layers", &"layout-grid", &"leaf", &"lightbulb", &"link", &"loader-circle", &"lock", &"lock-open", &"map-pin",
-	&"message-circle", &"message-square-off", &"minus", &"monitor", &"mouse-pointer-2", &"newspaper", &"paint-bucket",
+	&"message-circle", &"minus", &"monitor", &"mouse-pointer-2", &"newspaper", &"paint-bucket",
 	&"paintbrush", &"party-popper", &"pencil", &"pipette", &"plus", &"pointer", &"presentation", &"puzzle", &"redo-2",
 	&"replace", &"rotate-cw", &"route", &"save", &"search", &"search-x", &"send", &"server-crash", &"settings",
 	&"share-2", &"shield-alert", &"signpost", &"smile", &"soup", &"sparkles", &"sprout", &"square", &"stamp", &"star",

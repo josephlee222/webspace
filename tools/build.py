@@ -20,6 +20,7 @@ macOS and Linux without bash or make.
                                                   pack spaces (meshopt + KTX2) into build/packed/
     python tools/build.py web [--release]         build the app for browsers; the next wsd
                                                   build carries it
+    python tools/build.py looks [SPACE...]        compare how spaces look in a browser with the app
     python tools/build.py web-test                play the plaza from a link in Chromium
     python tools/build.py smoke [--apk APK]       run an Android APK on a connected emulator
                                                   (export android-emulator first)

@@ -4,6 +4,8 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 
+#include "res://runtime/looks/light_space.gdshaderinc"
+
 // 0 clear, 1 swirl, 2 shimmer, 3 stars, 4 fire, 5 picture (texture or preview)
 uniform int preset = 0;
 uniform vec3 tint : source_color = vec3(0.35, 0.7, 1.0);
@@ -51,21 +53,22 @@ float mask(vec2 p) {
 }
 
 void fragment() {
+	vec3 light = light_in(tint);
 	// metres across the opening: x from the middle, y up from the floor
 	vec2 p = vec2((UV.x - 0.5) * size.x, (1.0 - UV.y) * size.y);
 	float t = TIME * speed;
-	vec3 col = tint;
+	vec3 col = light;
 	float a = 0.35;
 	if (preset == 1) {
 		vec2 d = p - vec2(0.0, size.y * 0.5);
 		float r = length(d / size.yy);
 		float ang = atan(d.y, d.x);
 		float v = sin(ang * 3.0 + r * 18.0 - t * 2.5) * 0.5 + 0.5;
-		col = mix(tint * 0.45, tint * 1.3 + 0.25, v * (1.0 - r));
+		col = mix(light * 0.45, light * 1.3 + 0.25, v * (1.0 - r));
 		a = 0.8;
 	} else if (preset == 2) {
 		float v = sin(p.y * 9.0 + t * 3.0 + sin(p.x * 6.0 + t * 1.3) * 1.5) * 0.5 + 0.5;
-		col = mix(tint * 0.8, vec3(1.0), v * 0.35);
+		col = mix(light * 0.8, vec3(1.0), v * 0.35);
 		a = 0.45 + v * 0.25;
 	} else if (preset == 3) {
 		vec2 cell = floor(p * 14.0);
@@ -73,21 +76,21 @@ void fragment() {
 		vec2 in_cell = fract(p * 14.0) - 0.5;
 		float star = step(0.9, h) * (1.0 - smoothstep(0.08, 0.2, length(in_cell)));
 		float twinkle = 0.55 + 0.45 * sin(t * 3.0 + h * 40.0);
-		col = mix(tint * 0.12, vec3(1.0), star * twinkle) + tint * 0.2 * fbm(p * 2.0 + t * 0.1);
+		col = mix(light * 0.12, vec3(1.0), star * twinkle) + light * 0.2 * fbm(p * 2.0 + t * 0.1);
 		a = 0.92;
 	} else if (preset == 4) {
 		float n = fbm(p * vec2(3.0, 2.2) - vec2(0.0, t * 1.6));
 		float heat = clamp(n * 1.7 - p.y / size.y * 0.9, 0.0, 1.0);
-		col = mix(tint * 0.5, vec3(1.0, 0.92, 0.6), heat * heat);
+		col = mix(light * 0.5, vec3(1.0, 0.92, 0.6), heat * heat);
 		a = smoothstep(0.1, 0.5, heat) * 0.85 + 0.1;
 	} else if (preset == 5 && has_picture) {
-		col = texture(picture, UV + scroll * t).rgb;
+		col = light_in(texture(picture, UV + scroll * t).rgb);
 		a = 0.95;
 	} else {
 		float glow = smoothstep(0.0, 0.6, abs(UV.x - 0.5) * 2.0);
-		col = tint + glow * 0.15;
+		col = light + glow * 0.15;
 		a = 0.3 + glow * 0.15;
 	}
-	ALBEDO = col * mix(0.35, 1.0, strength);
+	ALBEDO = light_out(col * mix(0.35, 1.0, strength));
 	ALPHA = a * mask(p) * mix(0.5, 1.0, strength);
 }

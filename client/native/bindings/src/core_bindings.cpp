@@ -251,6 +251,17 @@ Dictionary WebspaceManifest::parse(const godot::PackedByteArray& bytes, const St
 void WebspaceGlb::_bind_methods() {
     godot::ClassDB::bind_static_method("WebspaceGlb", D_METHOD("uses_meshopt", "bytes"), &WebspaceGlb::uses_meshopt);
     godot::ClassDB::bind_static_method("WebspaceGlb", D_METHOD("decompress", "bytes"), &WebspaceGlb::decompress);
+    godot::ClassDB::bind_static_method("WebspaceGlb", D_METHOD("srgb_colors", "linear"), &WebspaceGlb::srgb_colors);
+}
+
+godot::PackedColorArray WebspaceGlb::srgb_colors(const godot::PackedColorArray& linear) {
+    godot::PackedColorArray out = linear;
+    godot::Color* c = out.ptrw();
+    for (int64_t i = 0; i < out.size(); ++i) {
+        // A cube's corners come one after the other and mostly share a colour.
+        c[i] = i > 0 && linear[i] == linear[i - 1] ? c[i - 1] : c[i].linear_to_srgb();
+    }
+    return out;
 }
 
 bool WebspaceGlb::uses_meshopt(const godot::PackedByteArray& bytes) {

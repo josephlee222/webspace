@@ -148,11 +148,15 @@ func _add_cars(mesh: Mesh, offsets: PackedFloat32Array, points: PackedVector4Arr
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
+	# White: Compatibility multiplies by the instance colour even when there is
+	# none, and without one every car was black in browsers.
+	mm.use_colors = true
 	mm.mesh = mesh
 	mm.instance_count = offsets.size()
 	for i in offsets.size():
 		mm.set_instance_transform(i, Transform3D.IDENTITY)
 		mm.set_instance_custom_data(i, Color(offsets[i], 0.0, 0.0, 0.0))
+		mm.set_instance_color(i, Color.WHITE)
 	var cars := MultiMeshInstance3D.new()
 	cars.name = "Cars%d" % get_child_count()
 	cars.multimesh = mm
@@ -174,6 +178,7 @@ static func material(source: Material) -> ShaderMaterial:
 		m.set_shader_parameter(&"base_color", b.albedo_color)
 		m.set_shader_parameter(&"roughness", b.roughness)
 		m.set_shader_parameter(&"metallic", b.metallic)
+		m.set_shader_parameter(&"srgb_colors", b.vertex_color_is_srgb)
 		if b.albedo_texture:
 			m.set_shader_parameter(&"grain", b.albedo_texture)
 		m.set_shader_parameter(&"uv_scale", Vector2(b.uv1_scale.x, b.uv1_scale.y))

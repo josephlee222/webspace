@@ -103,7 +103,7 @@ func set_def(d: LogicDef) -> void:
 	material = _find_material(root)
 	for n: String in d.canvases:
 		var v := CanvasView.new()
-		v.setup(n, d.canvases[n])
+		v.setup(n, d.canvases[n], material)
 		root.add_child(v)
 		views[n] = v
 		if String(d.canvases[n].initial) != "":
@@ -571,6 +571,7 @@ static func _find_material(scene: Node) -> Material:
 	var plain := StandardMaterial3D.new()
 	plain.resource_name = "canvas_voxel"
 	plain.vertex_color_use_as_albedo = true
+	plain.vertex_color_is_srgb = true
 	plain.roughness = 0.92
 	plain.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	return plain

@@ -12,6 +12,11 @@
 // never re-light the scene. The variants pick where the clouds are drawn:
 // CLOUDS_HALF / CLOUDS_QUARTER in a low-resolution pass (Forward+, Mobile),
 // or inline (Compatibility, which has no such passes).
+//
+// Compatibility gives `source_color` uniforms as they are set, so SpaceSky sets
+// them linear there (cheaper than light_in() for every pixel).
+
+#include "res://runtime/looks/light_space.gdshaderinc"
 
 uniform vec3 sky_top : source_color = vec3(0.38, 0.6, 0.9);
 uniform vec3 sky_horizon : source_color = vec3(0.86, 0.92, 0.97);

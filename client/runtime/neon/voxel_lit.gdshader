@@ -9,6 +9,8 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;
 
+#include "res://runtime/looks/light_space.gdshaderinc"
+
 uniform sampler2D grain : source_color, filter_nearest_mipmap, repeat_enable, hint_default_white;
 uniform vec4 base_color : source_color = vec4(1.0);
 // The glTF texture transform (KHR_texture_transform), if any.
@@ -40,12 +42,12 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 albedo = COLOR.rgb * base_color.rgb * texture(grain, UV * uv_scale + uv_offset).rgb;
-	ALBEDO = albedo;
+	vec3 albedo = COLOR.rgb * light_in(base_color.rgb) * light_in(texture(grain, UV * uv_scale + uv_offset).rgb);
+	ALBEDO = light_out(albedo);
 	// Wet: floors and roofs shine the most, walls a little.
 	float wet = ws_wet * mix(0.35, 1.0, smoothstep(0.3, 0.9, v_up));
 	ROUGHNESS = mix(roughness, roughness * 0.25, wet);
 	SPECULAR = mix(0.5, 0.7, wet);
 	METALLIC = metallic;
-	EMISSION = (albedo + vec3(spill_floor)) * v_light * spill;
+	EMISSION = light_out((albedo + vec3(spill_floor)) * v_light * spill);
 }

@@ -4,6 +4,8 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
 
+#include "res://runtime/looks/light_space.gdshaderinc"
+
 global uniform float ws_motion;
 
 varying vec3 local;
@@ -22,6 +24,6 @@ void fragment() {
 	float mid = a.x + a.y + a.z - hi - lo;
 	float edge = smoothstep(0.8, 0.95, mid);
 	float breathe = 0.85 + 0.15 * sin(TIME * 2.5 * ws_motion);
-	ALBEDO = tint.rgb;
+	ALBEDO = light_out(tint.rgb);
 	ALPHA = clamp(tint.a * mix(0.16, 1.0, edge) * breathe, 0.0, 1.0);
 }

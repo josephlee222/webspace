@@ -120,7 +120,7 @@ func bind_settings() -> void:
 func apply(manifest: Dictionary) -> void:
 	if world == null:
 		return
-	reset()
+	_put_back()
 	look = manifest.get("look", {})
 	weather.apply(look)
 	_sky_url = String(manifest.get("sky", ""))
@@ -139,11 +139,18 @@ func apply(manifest: Dictionary) -> void:
 		_apply_ambient(env, look.get("ambient", {}))
 		_apply_fog(env, look.get("fog", {}))
 	_apply_sun(look.get("sun", {}))
+	SunPass.balance(sun, world.environment)
 	_update_water_sky()
 
 
 ## Back to the app's own look (start page, a closed space).
 func reset() -> void:
+	_put_back()
+	if world:
+		SunPass.balance(sun, world.environment)
+
+
+func _put_back() -> void:
 	look = {}
 	_sky_url = ""
 	_faces_url = ""
@@ -281,6 +288,7 @@ func _tick_sky() -> void:
 	_clock_left = space_sky.clock_interval()
 	var env := _own_environment()
 	space_sky.apply(space_sky.look_at(float(clock.call())), env, sun)
+	SunPass.balance(sun, env)
 	if underwater:
 		_apply_underwater(env)  # the sky's fog must not clear the water's
 	_set_darkness(space_sky.darkness())

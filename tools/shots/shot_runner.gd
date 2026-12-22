@@ -34,6 +34,8 @@ func start(tree: SceneTree, args: PackedStringArray) -> void:
 		if a.begins_with("hours="):
 			for h in a.trim_prefix("hours=").split(",", false):
 				_hours.append(clampf(float(h), 0.0, 24.0))
+		elif a.begins_with("night="):
+			NightFloor.renderer = a.trim_prefix("night=")  # nights as bright as this renderer's
 		elif a.begins_with("people="):
 			_people = a.trim_prefix("people=").split(",", false)
 		else:

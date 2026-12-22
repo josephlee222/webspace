@@ -246,7 +246,7 @@ jobs:
   # UI kit K3: every kit control at phone and desktop sizes, two UI sizes and
   # all schemes; fails on touch-size, clipping, name or focus problems.
   # Pictures of the sample spaces from their generators' cameras, with
-  # triangles and draw calls per view, on the Mobile renderer with Mesa's
+  # triangles and draw calls per view, drawn as the app does with Mesa's
   # Vulkan (lavapipe). Each part runs when its code changed.
   pictures:
     name: Sample pictures and kit gallery
@@ -281,13 +281,18 @@ jobs:
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q mesa-vulkan-drivers
           python3 tools/build.py shots --people plaza:lobby
+      - name: Spaces look the same in a browser
+        if: needs.changes.outputs.render == 'true'
+        run: python3 tools/build.py looks
       - name: Upload sample space pictures
         if: ${{ !cancelled() && needs.changes.outputs.render == 'true' }}
         continue-on-error: true  # diagnostics only; the service sometimes times out
         uses: actions/upload-artifact@v7
         with:
           name: space-shots
-          path: build/shots/
+          path: |
+            build/shots/
+            build/looks/*.png
           if-no-files-found: ignore
           retention-days: 14
 

@@ -50,6 +50,13 @@ theme/custom="res://ui/theme.tres"
 
 enabled=PackedStringArray("res://addons/webspace_export/plugin.cfg")
 
+[importer_defaults]
+
+; Mesh colours as every renderer reads them (the file says why).
+scene={
+"import_script/path": "res://avatar/models/srgb_colours.gd"
+}
+
 [layer_names]
 
 3d_physics/layer_1="world"

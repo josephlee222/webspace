@@ -12,6 +12,8 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;
 
+#include "res://runtime/looks/light_space.gdshaderinc"
+
 global uniform vec4 ws_water_sky;
 global uniform float ws_crisp;
 global uniform float ws_rain;
@@ -115,11 +117,11 @@ void fragment() {
 		n = normalize(world_nrm + across * r.x * ripple * 1.5 + vec3(0.0, r.y * ripple * 1.5, 0.0));
 		foam = smoothstep(0.35, 0.9, r.y * 0.5 + 0.5) * 0.35;
 	}
-	vec3 albedo = base_color.rgb * (use_vertex_color ? COLOR.rgb : vec3(1.0));
+	vec3 albedo = light_in(base_color.rgb) * (use_vertex_color ? COLOR.rgb : vec3(1.0));
 	vec3 view_dir = normalize(CAMERA_POSITION_WORLD - world_pos);
 	float fresnel = pow(1.0 - clamp(dot(n, view_dir), 0.0, 1.0), 4.0);
 	albedo = mix(albedo, ws_water_sky.rgb, fresnel * ws_water_sky.a);
-	ALBEDO = mix(albedo, foam_color, foam);
+	ALBEDO = light_out(mix(albedo, light_in(foam_color), foam));
 	ALPHA = mix(base_color.a, 1.0, max(foam, fresnel * ws_water_sky.a * 0.6));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ROUGHNESS = mix(0.08, 0.7, foam);

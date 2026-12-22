@@ -104,7 +104,7 @@ void WebspaceCanvas::_bind_methods() {
     godot::ClassDB::bind_method(D_METHOD("set_cells", "cells"), &C::set_cells);
     godot::ClassDB::bind_method(D_METHOD("get_cells"), &C::get_cells);
     godot::ClassDB::bind_method(D_METHOD("to_vox", "srgb"), &C::to_vox);
-    godot::ClassDB::bind_method(D_METHOD("set_palette", "srgb"), &C::set_palette);
+    godot::ClassDB::bind_method(D_METHOD("set_palette", "srgb", "stored_srgb"), &C::set_palette, DEFVAL(false));
     godot::ClassDB::bind_method(D_METHOD("apply_edits", "packed"), &C::apply_edits);
     godot::ClassDB::bind_method(D_METHOD("paste", "source"), &C::paste);
     godot::ClassDB::bind_method(D_METHOD("get_cell", "cell"), &C::get_cell);
@@ -167,12 +167,16 @@ PackedByteArray WebspaceCanvas::to_vox(const godot::PackedColorArray& srgb) cons
     return out;
 }
 
-void WebspaceCanvas::set_palette(const godot::PackedColorArray& srgb) {
+void WebspaceCanvas::set_palette(const godot::PackedColorArray& srgb, bool stored_srgb) {
     std::vector<std::array<float, 3>> pal{{0.0f, 0.0f, 0.0f}};
     const int64_t n = std::min<int64_t>(srgb.size(), contract::kMaxCanvasColours);
     for (int64_t i = 0; i < n; ++i) {
         const godot::Color c = srgb[i];
-        pal.push_back({srgb_to_linear(c.r), srgb_to_linear(c.g), srgb_to_linear(c.b)});
+        if (stored_srgb) {
+            pal.push_back({c.r, c.g, c.b});
+        } else {
+            pal.push_back({srgb_to_linear(c.r), srgb_to_linear(c.g), srgb_to_linear(c.b)});
+        }
     }
     std::lock_guard lock(mu_);
     palette_ = std::move(pal);

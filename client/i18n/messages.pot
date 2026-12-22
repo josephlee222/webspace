@@ -194,7 +194,7 @@ msgstr ""
 msgid "%s: %s, %d triangles"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:85
+#: screens/creator/creator_publish_sheet.gd:86
 msgid "/my-space"
 msgstr ""
 
@@ -357,7 +357,7 @@ msgstr ""
 msgid "Add a server"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:174
+#: screens/creator/creator_publish_sheet.gd:175
 msgid "Add a server…"
 msgstr ""
 
@@ -393,7 +393,7 @@ msgstr ""
 msgid "Added to your stamps in Create"
 msgstr ""
 
-#: screens/address/address_screen.gd:55 screens/creator/creator_publish_sheet.gd:99 screens/site/site_screen.gd:71 screens/site/site_screen.gd:74
+#: screens/address/address_screen.gd:55 screens/creator/creator_publish_sheet.gd:100 screens/site/site_screen.gd:71 screens/site/site_screen.gd:74
 msgid "Address"
 msgstr ""
 
@@ -636,7 +636,7 @@ msgstr ""
 msgid "Board of the best time"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:74
+#: screens/creator/creator_publish_sheet.gd:75
 msgid "Body"
 msgstr ""
 
@@ -767,7 +767,7 @@ msgstr ""
 msgid "Chair"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:98
+#: screens/creator/creator_publish_sheet.gd:99
 msgid "Change"
 msgstr ""
 
@@ -1071,7 +1071,7 @@ msgstr ""
 msgid "Copy the details to send to the server's owner"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:97
+#: screens/creator/creator_publish_sheet.gd:98
 msgid "Copy the share link"
 msgstr ""
 
@@ -1986,7 +1986,7 @@ msgstr ""
 msgid "Lines"
 msgstr ""
 
-#: app/app_commands.gd:40 app/app_commands.gd:124 screens/creator/creator_publish_sheet.gd:207
+#: app/app_commands.gd:40 app/app_commands.gd:124 screens/creator/creator_publish_sheet.gd:208
 msgid "Link copied"
 msgstr ""
 
@@ -2038,7 +2038,7 @@ msgstr ""
 msgid "Lower the grid"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:91
+#: screens/creator/creator_publish_sheet.gd:92
 msgid "Lower-case letters, digits and -. People open it as the server's address plus this."
 msgstr ""
 
@@ -2779,11 +2779,11 @@ msgstr ""
 msgid "Protected by a password you choose"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:46 screens/creator/creator_publish_sheet.gd:64 screens/creator/creator_publish_sheet.gd:140 screens/creator/creator_top_bar.gd:65
+#: screens/creator/creator_publish_sheet.gd:46 screens/creator/creator_publish_sheet.gd:64 screens/creator/creator_publish_sheet.gd:141 screens/creator/creator_top_bar.gd:65
 msgid "Publish"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:140
+#: screens/creator/creator_publish_sheet.gd:141
 msgid "Publish anyway"
 msgstr ""
 
@@ -2994,7 +2994,7 @@ msgstr ""
 msgid "Revision %d"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:142
+#: screens/creator/creator_publish_sheet.gd:143
 #, c-format
 msgid "Revision %d is live. Anyone with the app can open the link."
 msgstr ""
@@ -3224,7 +3224,7 @@ msgstr ""
 msgid "Separate identity for each server"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:175 screens/creator/creator_report_view.gd:34 screens/site/site_screen.gd:58 screens/site/site_screen.gd:58
+#: screens/creator/creator_publish_sheet.gd:176 screens/creator/creator_report_view.gd:34 screens/site/site_screen.gd:58 screens/site/site_screen.gd:58
 msgid "Server"
 msgstr ""
 
@@ -4175,7 +4175,7 @@ msgstr ""
 msgid "Use letters, digits, _ . + or - in a layer's name."
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:89
+#: screens/creator/creator_publish_sheet.gd:90
 msgid "Use this address"
 msgstr ""
 
@@ -4357,7 +4357,7 @@ msgstr ""
 msgid "When the timer ends"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:90
+#: screens/creator/creator_publish_sheet.gd:91
 msgid "Where it goes"
 msgstr ""
 

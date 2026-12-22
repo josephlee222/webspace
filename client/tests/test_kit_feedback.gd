@@ -225,3 +225,67 @@ func test_start_page_placeholders_and_empty_states() -> void:
 	add_child_autofree(chat)
 	chat._refresh_people()
 	assert_not_null(chat.people_list.find_child("Alone", true, false), "alone in the room says so")
+
+
+func _holder(size: Vector2) -> Control:
+	var h := Control.new()
+	h.size = size
+	add_child_autofree(h)
+	return h
+
+
+func test_linear_progress_values_and_animation() -> void:
+	var bar := LinearProgress.new()
+	bar.size = Vector2(200, 4)
+	_holder(Vector2(200, 20)).add_child(bar)
+	bar.value = 1.4
+	assert_eq(bar.value, 1.0, "clamped")
+	assert_eq(bar.fill(), Vector2(0, 1))
+	assert_false(bar.is_processing(), "determinate: no animation")
+	assert_eq(bar.custom_minimum_size.y, Ui.dp(4.0))
+	bar.indeterminate = true
+	assert_true(bar.is_processing())
+	bar._process(LinearProgress.SWEEP_SEC * 0.5)
+	var f := bar.fill()
+	assert_gt(f.y, f.x, "a segment")
+	assert_true(f.x >= 0.0 and f.y <= 1.0)
+	bar.visible = false
+	assert_false(bar.is_processing(), "stops while hidden")
+
+
+func test_status_chip_sizes_to_its_text_and_names_itself() -> void:
+	var short := StatusChip.make("Offline", &"", &"neutral")
+	var long := StatusChip.make("Not secure", &"lock-open", &"warn")
+	var h := _holder(Vector2(400, 100))
+	h.add_child(short)
+	h.add_child(long)
+	assert_eq(long.accessibility_name, "Not secure")
+	assert_eq(long.get_combined_minimum_size().y, Ui.dp(StatusChip.HEIGHT_DP))
+	assert_gt(long.get_combined_minimum_size().x, short.get_combined_minimum_size().x, "icon and longer text")
+	assert_eq(long.tone, &"warn")
+
+
+## A full-screen root on a layer above the test runner's own UI.
+func _root() -> Control:
+	var layer := CanvasLayer.new()
+	layer.layer = 120
+	add_child_autofree(layer)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(root)
+	return root
+
+
+func test_status_chip_good_tone_and_small_size() -> void:
+	assert_true(UiTokens.palette(UiTokens.Scheme.DARK).has(&"good"))
+	assert_true(UiTokens.palette(UiTokens.Scheme.LIGHT).has(&"good"))
+	assert_true(UiTokens.palette(UiTokens.Scheme.HIGH_CONTRAST).has(&"good"))
+	var big := StatusChip.make("Right", &"check", &"good")
+	var small := StatusChip.make("Right", &"check", &"good")
+	small.small = true
+	_root().add_child(big)
+	_root().add_child(small)
+	await wait_process_frames(1)
+	assert_eq(small.get_combined_minimum_size().y, Ui.dp(StatusChip.SMALL_HEIGHT_DP))
+	assert_lt(small.get_combined_minimum_size().x, big.get_combined_minimum_size().x)

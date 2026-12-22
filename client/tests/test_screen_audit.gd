@@ -1,0 +1,113 @@
+extends GutTest
+## UiLint's rule for screen scripts, and the layout audit on real screens.
+
+var _path := ""
+
+## Audit problems the screens have today (regular expressions), removed by
+## the bundle that moves each screen onto the kit (U2 to U4).
+const KNOWN_AUDIT: Array[String] = []
+var _known_seen := {}
+
+
+func before_each() -> void:
+	_path = OS.get_cache_dir().path_join("webspace-gut-audit-%d.cfg" % Time.get_ticks_usec())
+	Motion.reduce_motion = true
+
+
+func after_each() -> void:
+	DirAccess.remove_absolute(_path)
+	Motion.reduce_motion = false
+	Ui.set_ui_scale(1.0)
+	get_viewport().disable_3d = false
+	OS.low_processor_usage_mode = false
+
+
+func _holder(size: Vector2) -> Control:
+	var h := Control.new()
+	h.size = size
+	add_child_autofree(h)
+	return h
+
+
+func _audit(root: Node) -> PackedStringArray:
+	var out := PackedStringArray()
+	for p in UiAudit.touch_sizes(root) + UiAudit.names(root) + UiAudit.focusable(root):
+		var known := false
+		for k: String in KNOWN_AUDIT:
+			var re := RegEx.create_from_string(k)
+			if re.search(p):
+				known = true
+				_known_seen[k] = true
+		if not known:
+			out.append(p)
+	return out
+
+
+func _main_in(size: Vector2, args: PackedStringArray) -> Node:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(size)
+	vp.disable_3d = true
+	add_child_autofree(vp)
+	var main: Node = load("res://app/app.tscn").instantiate()
+	main.args_override = args
+	main.settings_path = _path
+	vp.add_child(main)
+	return main
+
+
+func test_screen_scripts_use_the_kit() -> void:
+	assert_eq(UiLint.all_problems(), PackedStringArray(), "see UiLint.ALLOWED and docs/ui.md")
+
+
+func test_ui_lint_finds_new_hand_built_controls_and_stale_entries() -> void:
+	var dir := "user://lint-%d" % Time.get_ticks_usec()
+	DirAccess.make_dir_recursive_absolute(dir + "/sub")
+	var f := FileAccess.open(dir + "/sub/screen.gd", FileAccess.WRITE)
+	# gdlint:ignore = max-line-length
+	f.store_string("extends Control\n# LineEdit.new() in a comment is fine\nvar e := LineEdit.new()\nvar r := RichTextLabel.new()\nfunc _ready():\n\tadd_theme_color_override(\"font_color\", Color.RED)\n")
+	f.close()
+	var found := UiLint.scan(dir)
+	assert_eq(found, {"sub/screen.gd": {"line_edit": [3], "theme_override": [6]}})
+	var problems := UiLint.problems(dir, {"sub/screen.gd": ["theme_override", "tab_bar"]})
+	assert_eq(problems.size(), 2)
+	assert_string_contains(problems[0], "sub/screen.gd:3 line_edit")
+	assert_string_contains(problems[1], "tab_bar: no longer used")
+	DirAccess.remove_absolute(dir + "/sub/screen.gd")
+	DirAccess.remove_absolute(dir + "/sub")
+	DirAccess.remove_absolute(dir)
+
+
+func test_real_screens_pass_the_audit() -> void:
+	var all := PackedStringArray()
+	for ui_size: float in [0.8, 1.5]:
+		Ui.set_ui_scale(ui_size)
+		for size: Vector2 in [Vector2(400, 860), Vector2(1280, 800)]:
+			var where := "%s at %.1fx" % [size, ui_size]
+			var start := _main_in(size, PackedStringArray(["--no-start-args"]))
+			await wait_process_frames(3)
+			for p in _audit(start): all.append("%s (%s): %s" % ["start page", where, p])
+			start.get_parent().queue_free()
+			var space := _main_in(size, PackedStringArray(["--space=" + TestSamples.plaza_glb()]))
+			await wait_process_frames(4)
+			for p in _audit(space): all.append("%s (%s): %s" % ["HUD", where, p])
+			space.get_parent().queue_free()
+			var h := _holder(size)
+			var page := ErrorScreen.new()
+			var em := ErrorModel.new()
+			em.candidates = func() -> PackedStringArray: return PackedStringArray()
+			page.model = em
+			h.add_child(page)
+			page.open({kind = "not_found", url = "https://x.example/a"})
+			await wait_process_frames(2)
+			for p in _audit(page): all.append("%s (%s): %s" % ["error page", where, p])
+			Settings.open(_path)
+			var s := SettingsScreen.new()
+			h.add_child(s)
+			s.open()
+			await wait_process_frames(2)
+			for p in _audit(s): all.append("%s (%s): %s" % ["settings", where, p])
+			h.queue_free()
+			await wait_process_frames(1)
+	assert_eq(all, PackedStringArray())
+	for k: String in KNOWN_AUDIT:
+		assert_true(_known_seen.has(k), "%s is fixed: remove it from KNOWN_AUDIT" % k)

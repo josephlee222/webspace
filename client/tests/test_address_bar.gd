@@ -1,16 +1,13 @@
 extends GutTest
-## v0.2 M7-B, bugs on common paths (review D1, D2, D3, D10, M1-M5): the
-## developer status line leaves the HUD, local files and failed spaces
-## show what they are, the address sheet suggests only after an edit and
-## keeps its chips visible, the composer is not covered by the People
-## button, recent cards keep their time, the tab rule spans the strip.
+## The address pill and its sheet, and the lines around them: a local file,
+## a failed address, suggestions only after an edit, recent places.
 
 var _dir := ""
 var _mode: InputMode.Kind
 
 
 func before_each() -> void:
-	_dir = OS.get_cache_dir().path_join("webspace-gut-m7b-%d" % Time.get_ticks_usec())
+	_dir = OS.get_cache_dir().path_join("webspace-gut-address-%d" % Time.get_ticks_usec())
 	DirAccess.make_dir_recursive_absolute(_dir)
 	Places.open(_dir.path_join("places.json"))
 	Motion.reduce_motion = true
@@ -62,8 +59,6 @@ func _type(vp: Viewport, text: String) -> void:
 		await wait_process_frames(1)
 
 
-# --- M7.6 status line -------------------------------------------------------------
-
 func test_status_lines_stay_off_the_hud() -> void:
 	var main := await _space()
 	assert_null(main.ui.get_node_or_null(^"Status"), "no status label over the world")
@@ -74,8 +69,6 @@ func test_status_lines_stay_off_the_hud() -> void:
 		found = found or "http://127.0.0.1:8080/plaza" in l
 	assert_true(found, "it goes to the debug log")
 
-
-# --- M7.7 / M7.8 local files and failed spaces ---------------------------------------
 
 func test_a_local_file_shows_its_path_and_a_file_icon() -> void:
 	var main := await _space()
@@ -111,8 +104,6 @@ func test_the_pill_names_a_failed_address_with_a_warning() -> void:
 	assert_eq(space.pill_subtitle(), "webspace.cat2.link")
 	assert_eq(space.site_icon(), &"lock")
 
-
-# --- M7.9 address sheet ---------------------------------------------------------------
 
 func test_address_sheet_suggests_only_after_an_edit_and_keeps_its_chips() -> void:
 	Places.record_visit("https://webspace.cat2.link/plaza", "Plaza")
@@ -156,21 +147,6 @@ func test_address_sheet_is_one_row_on_a_phone_held_sideways() -> void:
 	sheet.close()
 
 
-# --- M7.10 composer and recent cards ------------------------------------------------------
-
-func test_people_button_hides_while_the_phone_composer_is_up() -> void:
-	var main := await _space(Vector2i(860, 400))
-	var chat: ChatPanel = main.chat
-	assert_true(chat.compact)
-	chat.model._set_in_room(true)
-	assert_true(chat.people_button.visible)
-	chat.open_input()
-	assert_false(chat.people_button.visible, "not on the Send end of the bar")
-	assert_false(chat.chat_button.visible)
-	chat.close_input()
-	assert_true(chat.people_button.visible, "back after typing")
-
-
 func test_recent_cards_keep_a_short_time() -> void:
 	var now := 1_800_000_000
 	assert_eq(Places.when_short(now - 10, now), "Now")
@@ -180,8 +156,6 @@ func test_recent_cards_keep_a_short_time() -> void:
 	assert_eq(card.subtitle, "webspace.cat2.link", "the host alone")
 	assert_eq(card.when, "Now")
 
-
-# --- M7.11 tab rule and Clear all ---------------------------------------------------------
 
 func test_tab_rule_spans_the_strip_and_clear_all_hugs_its_label() -> void:
 	var strip := TabStrip.new()

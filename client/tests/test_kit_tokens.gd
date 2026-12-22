@@ -150,3 +150,19 @@ func test_no_names_from_before_the_step_scale() -> void:
 				if re.search(code):
 					found.append("%s:%d" % [path, i + 1])
 	assert_eq(found, [], "old spacing names (tools/ui_codemod.py steps)")
+
+
+func test_text_helpers_use_the_type_scale() -> void:
+	var theme := ThemeDB.get_project_theme()
+	assert_eq(Text.title("a").theme_type_variation, &"TitleLabel")
+	assert_eq(Text.heading("a").theme_type_variation, &"HeadingLabel")
+	assert_eq(Text.caption("a").theme_type_variation, &"CaptionLabel")
+	assert_eq(Text.muted("a").theme_type_variation, &"SmallLabel")
+	assert_eq(Text.danger("a").theme_type_variation, &"SmallDangerLabel")
+	assert_eq(Text.mono("a").theme_type_variation, &"MonoLabel")
+	assert_eq(Text.body("a", true).theme_type_variation, &"OutlinedBodyLabel")
+	assert_eq(theme.get_font_size(&"font_size", &"TitleLabel"), UiTokens.TYPE_TITLE)
+	assert_eq(theme.get_font_size(&"font_size", &"CaptionLabel"), UiTokens.TYPE_CAPTION)
+	assert_gt(theme.get_constant(&"outline_size", &"OutlinedBodyLabel"), 0)
+	var l := Text.line("A long title")
+	assert_eq(l.text_overrun_behavior, TextServer.OVERRUN_TRIM_ELLIPSIS)

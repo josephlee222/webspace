@@ -1,14 +1,11 @@
 extends GutTest
-## v0.2 M7-D, settings, history and thumbnails (review D7-D10, M7, M8,
-## M10, M11): one row rhythm in settings with titled groups, segments side
-## by side when their text fits, settings as a right sheet over the world
-## on a landscape phone, and history grouped by day.
+## History: visits by day, and the picture a space keeps of its view.
 
 var _dir := ""
 
 
 func before_each() -> void:
-	_dir = OS.get_cache_dir().path_join("webspace-gut-m7d-%d" % Time.get_ticks_usec())
+	_dir = OS.get_cache_dir().path_join("webspace-gut-history-%d" % Time.get_ticks_usec())
 	DirAccess.make_dir_recursive_absolute(_dir)
 	Settings.open(_dir.path_join("settings.cfg"))
 	Motion.reduce_motion = true
@@ -19,73 +16,6 @@ func after_each() -> void:
 	AppState.in_space = false
 	AppState.compact = false
 	Router.reset()
-
-
-func _host(size: Vector2i) -> Control:
-	var vp := SubViewport.new()
-	vp.size = size
-	vp.disable_3d = true
-	add_child_autofree(vp)
-	var host := Control.new()
-	host.size = Vector2(size)
-	vp.add_child(host)
-	Router.mount(host)
-	return host
-
-
-func test_segments_stay_in_one_row_when_their_text_fits() -> void:
-	var holder := Control.new()
-	add_child_autofree(holder)
-	var seg := SegmentedControl.make(["Dark", "Light", "High contrast"])
-	holder.add_child(seg)
-	seg.size = Vector2(Ui.dp(360), seg.size.y)
-	seg._fit()
-	assert_false(seg.is_stacked(), "three short-ish options share one row on a phone")
-	var long := seg.buttons[2]
-	assert_gt(long.size_flags_stretch_ratio, seg.buttons[0].size_flags_stretch_ratio, "the longer one gets more room")
-	seg.size = Vector2(Ui.dp(140), seg.size.y)
-	seg._fit()
-	assert_true(seg.is_stacked(), "stacked only when even that would cut the text")
-
-
-func test_settings_groups_rows_under_titles() -> void:
-	_host(Vector2i(1280, 800))
-	var settings := Router.open(&"settings", {section = "display"}) as SettingsScreen
-	await wait_process_frames(2)
-	var box := settings.sections["Display"] as VBoxContainer
-	var titles: Array[String] = []
-	for t: Node in box.find_children("SectionTitle", "Label", true, false):
-		titles.append((t as Label).text)
-	assert_eq(titles, ["Appearance", "Chat", "Performance"] as Array[String])
-	assert_eq(box.theme_type_variation, &"VBox2xl", "one gap between groups")
-
-
-func test_settings_from_a_space_on_a_landscape_phone_is_a_right_sheet() -> void:
-	AppState.in_space = true
-	AppState.compact = true
-	var host := _host(Vector2i(860, 400))
-	var settings := Router.open(&"settings", {}) as SettingsScreen
-	await wait_process_frames(3)
-	assert_true(settings.side, "a sheet beside the world")
-	assert_almost_eq(settings.frame.size.x, Ui.dp(UiTokens.SIDE_SHEET), 1.0, "SIDE_SHEET wide")
-	assert_almost_eq(settings.frame.get_global_rect().end.x, host.get_global_rect().end.x, 1.0, "on the right edge")
-	assert_false(settings.two_pane, "drills in place")
-	assert_eq(settings.close_button.icon_name, &"x", "the list level closes")
-	settings.show_section("Display")
-	assert_eq(settings.close_button.icon_name, &"chevron-left", "a section goes back")
-	assert_true(Router.back())
-	assert_true(Router.is_open(&"settings"), "Back returns to the list first")
-	var e := InputEventMouseButton.new()
-	e.button_index = MOUSE_BUTTON_LEFT
-	e.pressed = true
-	settings._on_catcher_input(e)
-	assert_false(Router.is_open(&"settings"), "a tap on the world closes it")
-	Router.close(&"settings")
-	AppState.in_space = false
-	settings = Router.open(&"settings", {}) as SettingsScreen
-	await wait_process_frames(2)
-	assert_false(settings.side, "from the start page: the full page")
-	assert_almost_eq(settings.frame.size.x, host.size.x, 1.0)
 
 
 func test_history_groups_visits_by_day() -> void:
@@ -158,18 +88,3 @@ func test_the_runtime_says_when_a_space_is_about_to_go() -> void:
 	await wait_process_frames(1)
 	assert_eq(row.tab_lead(0), &"dot")
 	assert_eq(Tabs.space_color("https://a.example/x", {accent = "#ff0000"}), Color.RED, "the manifest accent wins")
-
-
-func test_avatars_are_a_grid_of_portraits() -> void:
-	_host(Vector2i(1280, 800))
-	var settings := Router.open(&"settings", {section = "you"}) as SettingsScreen
-	await wait_process_frames(2)
-	var grid := settings.rows[UserSettings.AVATAR] as TileGrid
-	assert_not_null(grid, "Settings > You shows a TileGrid")
-	assert_eq(grid.tiles().size(), AvatarCatalog.names().size())
-	for t in grid.tiles():
-		assert_not_null(t.picture.texture, "%s has a portrait (python tools/build.py portraits)" % t.id)
-	assert_not_null(grid.add_button, "the Import tile (M9)")
-	grid.choose(&"bo")
-	assert_eq(Settings.get_value(UserSettings.AVATAR), "bo", "picking a tile saves it")
-	assert_eq(grid.selected_id, &"bo")

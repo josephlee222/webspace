@@ -82,3 +82,39 @@ func test_chat_lines_draw_on_a_backing() -> void:
 	log.queue_redraw()
 	await wait_process_frames(1)
 	assert_almost_eq(log.self_modulate.a, ChatLog.BACKING_NIGHT, 0.01, "lighter at night")
+
+
+func test_a_name_tag_card_holds_both_lines() -> void:
+	var tag := NameTag.new()
+	add_child_autofree(tag)
+	tag.set_lines("Ada", "NPC · Talk")
+	var card := tag.card_rect()
+	var name_h := NameTag.line_m(NameTag.NAME_PX)
+	var line_h := NameTag.line_m(NameTag.LINE_PX)
+	var name_y := tag.name_label.position.y
+	assert_gte(card.end.y, name_y + name_h * 0.5 + NameTag.PAD.y - 0.001, "over the name's whole line")
+	assert_lte(card.position.y, -line_h * 0.5 - NameTag.PAD.y + 0.001, "under the second line")
+	assert_almost_eq(name_y - tag.line_label.position.y, NameTag.line_drop(), 0.0001)
+	assert_almost_eq(tag.line_label.position.y, 0.0, 0.0001, "the bottom line at the tag's height: it grows up, off the head")
+	assert_gt(NameTag.line_drop(), (name_h + line_h) * 0.5 - 0.02, "the lines don't run into each other")
+
+
+func test_an_npc_line_and_its_chip_centre_together() -> void:
+	var tag := NameTag.new()
+	add_child_autofree(tag)
+	tag.set_lines("Ada", "NPC · Talk")
+	var plain := tag.card_rect().size.x
+	tag.lead = 0.1
+	assert_almost_eq(tag.line_label.position.x, 0.05, 0.0001, "the text moves right by half the chip's room")
+	assert_almost_eq(tag.card_rect().size.x, plain + 0.1, 0.0001, "the card makes room for the chip once")
+
+
+func test_a_bubble_goes_over_the_tag() -> void:
+	var tag := NameTag.new()
+	add_child_autofree(tag)
+	tag.rest_at(2.0)
+	tag.set_lines("Ada", "NPC · Talk")
+	var top := tag.top_y()
+	assert_gt(top, 2.0, "the card's top is over the name")
+	tag.scale = Vector3.ONE * 2.0
+	assert_almost_eq(tag.top_y() - 2.0, (top - 2.0) * 2.0, 0.0001, "and grows with the tag")

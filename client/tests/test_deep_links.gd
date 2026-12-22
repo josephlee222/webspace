@@ -46,3 +46,13 @@ func test_main_opens_a_deep_link() -> void:
 	links.opened.emit("webspace://127.0.0.1:1/nowhere")
 	assert_eq(main.shell.address.text, "webspace://127.0.0.1:1/nowhere")
 	assert_signal_emitted(main.runtime, "state_changed", "the runtime started opening it")
+
+
+func test_the_same_link_opens_twice() -> void:
+	var links := DeepLinks.new()
+	add_child_autofree(links)
+	assert_eq(links.accept_intent("webspace://a.example/plaza", 11), "webspace://a.example/plaza")
+	assert_eq(links.accept_intent("webspace://a.example/plaza", 11), "", "a resume with the same intent: nothing new")
+	assert_eq(links.accept_intent("webspace://a.example/plaza", 12), "webspace://a.example/plaza",
+		"a second tap is a new intent: it opens again")
+	assert_eq(links.accept_intent("", 13), "")

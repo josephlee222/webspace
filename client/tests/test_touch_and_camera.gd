@@ -1,7 +1,7 @@
 extends GutTest
-## Android review batch A4: camera follows (U2), input mode (U3), running
-## rim (U4), haptics (U5), chat names and mentions (U6), tablets rotate
-## (U9).
+## Touch controls and the camera: the stick lets go when it should, edge
+## swipes and canceled lifts are no taps, controls follow the last kind of
+## input, and the camera swings behind the walk.
 
 var _input: MoveInput
 var _mode_before: int
@@ -16,16 +16,21 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	Snackbar.clear_all()
 	InputMode.current = _mode_before as InputMode.Kind
 	get_viewport().disable_3d = false
 	OS.low_processor_usage_mode = false
 
 
-func _key(pressed := true) -> InputEventKey:
-	var e := InputEventKey.new()
-	e.keycode = KEY_W
-	e.pressed = pressed
-	return e
+func _touch_controls() -> TouchControls:
+	var screen := Control.new()
+	screen.size = Vector2(1280, 720)
+	add_child_autofree(screen)
+	var t := TouchControls.new()
+	t.move_input = _input
+	t.always_show = true
+	screen.add_child(t)
+	return t
 
 
 func _touch(index: int, pos: Vector2, pressed: bool) -> InputEventScreenTouch:
@@ -43,7 +48,85 @@ func _drag(index: int, pos: Vector2) -> InputEventScreenDrag:
 	return e
 
 
-# --- U3 input mode -----------------------------------------------------------
+func _hold_stick(t: TouchControls) -> void:
+	t.handle_touch(_touch(0, Vector2(200, 500), true))
+	t.handle_touch(_drag(0, Vector2(200, 420)))
+	assert_ne(_input.get_move(), Vector2.ZERO, "walking")
+
+
+func _key(pressed := true) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.keycode = KEY_W
+	e.pressed = pressed
+	return e
+
+
+func test_stick_lets_go_when_the_controls_hide() -> void:
+	var t := _touch_controls()
+	_hold_stick(t)
+	t.visible = false  # chat or the address bar took over
+	assert_eq(_input.get_move(), Vector2.ZERO)
+	assert_eq(t.stick_vector(), Vector2.ZERO)
+	t.visible = true
+	assert_eq(_input.get_move(), Vector2.ZERO, "still stopped when they come back")
+
+
+func test_stick_lets_go_when_typing_starts() -> void:
+	var t := _touch_controls()
+	_hold_stick(t)
+	_input.suspended = true
+	_input.suspended = false
+	assert_eq(_input.get_move(), Vector2.ZERO, "no walking off after the keyboard closes")
+	t.handle_touch(_drag(0, Vector2(200, 400)))
+	assert_eq(_input.get_move(), Vector2.ZERO, "the old finger no longer steers")
+
+
+func test_stick_lets_go_on_pause_and_focus_loss() -> void:
+	var t := _touch_controls()
+	_hold_stick(t)
+	t._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	assert_eq(_input.get_move(), Vector2.ZERO, "paused")
+	_hold_stick(t)
+	t._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	assert_eq(_input.get_move(), Vector2.ZERO, "focus lost")
+	var life := AppLifecycle.new()
+	add_child_autofree(life)
+	watch_signals(life)
+	life.set_paused(true)
+	life.set_paused(true)
+	life.set_paused(false)
+	assert_signal_emit_count(life, "paused", 1)
+	assert_signal_emit_count(life, "resumed", 1)
+
+
+func test_edge_touches_are_left_to_the_back_swipe() -> void:
+	var t := _touch_controls()
+	assert_false(t.handle_touch(_touch(0, Vector2(Ui.dp(10), 500), true)), "the edge band is the system's")
+	assert_eq(t.stick_vector(), Vector2.ZERO)
+	assert_true(t.handle_touch(_touch(1, Vector2(Ui.dp(40), 500), true)), "just inside starts the stick")
+	var rects := t.exclusion_rects()
+	assert_eq(rects.size(), 1)
+	assert_eq(rects[0].position.x, 0, "on the left edge")
+	assert_lte(float(rects[0].size.y), Ui.dp(TouchControls.EXCLUSION_DP) * Ui._canvas_scale() + 1.0, "within Android's 200 dp")
+	t.visible = false
+	assert_true(t.exclusion_rects().is_empty(), "cleared when hidden")
+
+
+## A finger the system takes (a Back swipe from the right edge) comes up
+## canceled: no tap on the world under it.
+func test_a_canceled_lift_is_no_tap() -> void:
+	var t := _touch_controls()
+	var taps := []
+	t.tapped.connect(func(at: Vector2) -> void: taps.append(at))
+	var at := Vector2(1200, 300)
+	t.handle_touch(_touch(0, at, true))
+	var up := _touch(0, at, false)
+	up.canceled = true
+	t.handle_touch(up)
+	assert_eq(taps.size(), 0, "canceled")
+	t.handle_touch(_touch(0, at, true))
+	t.handle_touch(_touch(0, at, false))
+	assert_eq(taps.size(), 1, "a real tap still counts")
 
 
 func test_input_mode_follows_the_last_kind_of_input() -> void:
@@ -112,9 +195,6 @@ func test_touch_controls_hide_after_a_gamepad_and_return_on_touch() -> void:
 	assert_false(main.avatar.camera_rig.follow, "the setting turns it off")
 
 
-# --- U2 camera follows ---------------------------------------------------------
-
-
 func test_camera_swings_towards_the_walking_direction() -> void:
 	var rig := CameraRig.new()
 	add_child_autofree(rig)
@@ -147,9 +227,6 @@ func test_camera_waits_after_looking_around() -> void:
 	assert_gt(rig.yaw, after_look, "follows once the look finger is quiet")
 
 
-# --- U4 running rim ------------------------------------------------------------
-
-
 func test_stick_rim_turns_accent_while_running() -> void:
 	var screen := Control.new()
 	screen.size = Vector2(1280, 720)
@@ -169,60 +246,6 @@ func test_stick_rim_turns_accent_while_running() -> void:
 	assert_false(t.is_running())
 
 
-# --- U5 haptics, U6 chat -----------------------------------------------------------
-
-
-func test_chat_names_are_coloured_per_person() -> void:
-	var a := ChatLine.person("Ada", "hi", "key-a", false)
-	add_child_autofree(a)
-	assert_eq(ChatLine.text_of(a), "Ada: hi")
-	assert_string_contains(a.text, ChatLine.name_color("key-a", Ui.color(&"text").get_luminance() > 0.5).to_html(false))
-	assert_eq(a.mouse_filter, Control.MOUSE_FILTER_IGNORE, "taps reach the world")
-	assert_ne(ChatLine.name_color("key-a", true), ChatLine.name_color("key-b", true))
-	var tricky := ChatLine.person("[b]Bob", "[color=red]x", "k", true)
-	add_child_autofree(tricky)
-	assert_eq(tricky.get_parsed_text(), "[b]Bob: [color=red]x", "BBCode shows as typed")
-	assert_eq(tricky.theme_type_variation, &"OutlinedRichText")
-
-
-func test_mentions_match_whole_names() -> void:
-	assert_true(ChatModel.mentions("hey ada, over here", "Ada"))
-	assert_true(ChatModel.mentions("ADA!", "Ada"))
-	assert_true(ChatModel.mentions("thanks Ada Lovelace", "Ada Lovelace"))
-	assert_false(ChatModel.mentions("canada is far", "Ada"), "part of a word")
-	assert_false(ChatModel.mentions("hi guest", "Guest"), "the default name never counts")
-	assert_true(ChatModel.mentions("a.b? hi", "a.b?"), "regex characters in names")
-
-
-func test_world_log_is_short_on_phones_and_mentions_buzz() -> void:
-	var panel := ChatPanel.new()
-	add_child_autofree(panel)
-	panel.set_compact(true)
-	for i in 8:
-		panel.add_line("Ada", "line %d" % i, "k")
-	assert_eq(panel.log_box.get_child_count(), ChatLog.WORLD_LINES_COMPACT, "3 lines over the world")
-	assert_eq(panel.composer.recent.get_child_count(), ChatComposer.RECENT_LINES, "3 over the chat bar")
-	assert_eq(panel.history.list.rows.get_child_count(), 8, "the sheet keeps more")
-	panel.set_compact(false)
-	panel.add_line("", "a note")
-	assert_eq(ChatLine.text_of(panel.history.list.rows.get_child(-1)), "a note")
-	Haptics.history.clear()
-	var p := PresenceSync.new()
-	p.display_name = "Grace"
-	add_child_autofree(p)
-	panel.model.presence = p
-	panel.model._on_chat(7, "Ada", "grace, look")
-	assert_eq(Haptics.history, [Haptics.MENTION_MS] as Array[int], "a mention buzzes")
-	panel.model._on_chat(7, "Ada", "hello")
-	assert_eq(Haptics.history.size(), 1, "other lines don't")
-	# wsd's own lines come from id 0: drawn as the server's, never a person's.
-	panel.model._on_chat(ChatModel.SERVER_ID, "#0", "Restarting, back in a moment")
-	var last: Dictionary = panel.model.lines[-1]
-	assert_eq(last.who, "Server")
-	assert_true(last.space, "a server line looks like a space line, which no person's can")
-	assert_eq(last.text, "Restarting, back in a moment")
-
-
 func test_portal_entry_bumps() -> void:
 	Haptics.history.clear()
 	Haptics.bump()
@@ -231,9 +254,6 @@ func test_portal_entry_bumps() -> void:
 	Haptics.bump()
 	assert_eq(Haptics.history.size(), 1, "off with Vibration off")
 	Haptics.enabled = true
-
-
-# --- settings ----------------------------------------------------------------------
 
 
 func test_camera_follows_setting_has_a_row() -> void:

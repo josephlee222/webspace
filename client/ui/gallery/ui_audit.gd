@@ -38,7 +38,7 @@ static func _is_interactive(c: Control) -> bool:
 	return c is RoundButton
 
 
-## Every check below.
+## Every check below that needs no picture (contrast() does).
 static func all(root: Node) -> PackedStringArray:
 	var out := PackedStringArray()
 	out.append_array(touch_sizes(root))
@@ -149,6 +149,142 @@ static func names(root: Node) -> PackedStringArray:
 			continue
 		out.append("%s: no accessible name" % _path(root, c))
 	return out
+
+
+## Least contrast (WCAG 2.x) of text, and of an icon, with what is behind it.
+const TEXT_CONTRAST := 4.5
+const ICON_CONTRAST := 3.0
+## contrast() looks at every this many pixels, each way.
+const SAMPLE_STEP := 2
+
+
+## Text and icons hard to read on what is really behind them: the theme's
+## ink against the commonest colour of `picture` (the viewport as drawn,
+## `root` in its top left) under the control. Skipped: what is disabled,
+## faded, outlined, partly scrolled away or under something else.
+static func contrast(root: Node, picture: Image) -> PackedStringArray:
+	var out := PackedStringArray()
+	var drawn: Array[Control] = []
+	_in_draw_order(root, drawn)
+	var canvas := root.get_viewport().get_visible_rect().size
+	var scale := Vector2(picture.get_size()) / canvas
+	for i in drawn.size():
+		var c := drawn[i]
+		var ink := _ink(c)
+		if ink.a < 1.0 or _covered(drawn, i):
+			continue
+		var r := c.get_global_rect()
+		if not _shown_part(c).encloses(r.grow(-1.0)):
+			continue
+		var behind := _commonest(picture, Rect2i(Rect2(r.position * scale, r.size * scale)))
+		var got := UiTokens.contrast(ink, behind)
+		var least := ICON_CONTRAST if _text_of(c) == "" else TEXT_CONTRAST
+		if got < least - 0.05:
+			out.append("%s: contrast %.1f, under %.1f (#%s on #%s)" % [
+				_path(root, c), got, least, ink.to_html(false), behind.to_html(false)])
+	return out
+
+
+## Every shown Control, back to front.
+static func _in_draw_order(n: Node, out: Array[Control]) -> void:
+	var layers: Array[CanvasLayer] = []
+	_draw_walk(n, out, layers)
+	layers.sort_custom(func(a: CanvasLayer, b: CanvasLayer) -> bool: return a.layer < b.layer)
+	for l in layers:
+		_in_draw_order(l, out)
+
+
+static func _draw_walk(n: Node, out: Array[Control], layers: Array[CanvasLayer]) -> void:
+	for c in n.get_children(true):
+		if c is Window or c is SubViewport:
+			continue
+		if c is CanvasLayer:
+			if (c as CanvasLayer).visible:
+				layers.append(c)
+			continue
+		if c is CanvasItem and not (c as CanvasItem).visible:
+			continue
+		if c is Control:
+			out.append(c)
+		_draw_walk(c, out, layers)
+
+
+## The colour `c` draws its text (or its icon, without text) in; clear for
+## what has neither, is disabled or is faded.
+static func _ink(c: Control) -> Color:
+	var none := Color(0, 0, 0, 0)
+	var ink := none
+	if c is Label:
+		if (c as Label).text.strip_edges() == "" or c.get_theme_constant(&"outline_size") > 0:
+			return none  # an outline carries text straight on the world
+		ink = c.get_theme_color(&"font_color")
+	elif c is LineEdit:
+		var e := c as LineEdit
+		if e.text == "":
+			ink = e.get_theme_color(&"font_placeholder_color")
+		else:
+			ink = e.get_theme_color(&"font_color" if e.editable else &"font_uneditable_color")
+	elif c is Button:
+		var b := c as Button
+		if b.disabled or (b.text == "" and b.icon == null):
+			return none
+		var state := "pressed_" if b.button_pressed else ("focus_" if b.has_focus() else "")
+		ink = b.get_theme_color("font_%scolor" % state) if b.text != "" \
+			else b.get_theme_color("icon_%scolor" % (state if state != "" else "normal_"))
+	var n: Node = c
+	while n is CanvasItem:
+		var item := n as CanvasItem
+		ink *= item.modulate * (item.self_modulate if n == c else Color.WHITE)
+		n = n.get_parent()
+	return ink
+
+
+static func _text_of(c: Control) -> String:
+	if c is LineEdit:
+		return (c as LineEdit).text + (c as LineEdit).placeholder_text
+	return (c as Label).text if c is Label else (c as Button).text
+
+
+## True when something drawn later, not inside it, lies over control `i`.
+static func _covered(drawn: Array[Control], i: int) -> bool:
+	var c := drawn[i]
+	var r := c.get_global_rect()
+	for j in range(i + 1, drawn.size()):
+		var over := drawn[j]
+		if not over.get_global_rect().intersects(r) or c.is_ancestor_of(over):
+			continue
+		if over is ColorRect or over is TextureRect or over is Button or over is Card:
+			return true
+		if (over is PanelContainer or over is Panel) and not over.get_theme_stylebox(&"panel") is StyleBoxEmpty:
+			return true
+	return false
+
+
+## The part of the screen `c` can show in, inside every clip around it.
+static func _shown_part(c: Control) -> Rect2:
+	var r := c.get_viewport().get_visible_rect()
+	var n := c.get_parent()
+	while n is CanvasItem:
+		if n is Control and ((n as Control).clip_contents or n is ScrollContainer):
+			r = r.intersection((n as Control).get_global_rect())
+		n = n.get_parent()
+	return r
+
+
+static func _commonest(picture: Image, r: Rect2i) -> Color:
+	r = r.intersection(Rect2i(Vector2i.ZERO, picture.get_size()))
+	var count := {}
+	var most := 0
+	var best := Color.BLACK
+	for y in range(r.position.y, r.end.y, SAMPLE_STEP):
+		for x in range(r.position.x, r.end.x, SAMPLE_STEP):
+			var c := picture.get_pixel(x, y)
+			var k := c.to_rgba32()
+			count[k] = count.get(k, 0) + 1
+			if count[k] > most:
+				most = count[k]
+				best = c
+	return best
 
 
 static func _card_text(n: Node) -> String:

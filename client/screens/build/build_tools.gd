@@ -37,7 +37,7 @@ func _init() -> void:
 ## icons, the names go (each button keeps its name for screen readers and
 ## as its tooltip).
 func arrange(down: bool, across_: int, side_dp: float, max_width := INF, max_height := INF) -> void:
-	vertical = down
+	turn(down)
 	across = across_
 	size_dp = side_dp
 	labels = Labels.UNDER

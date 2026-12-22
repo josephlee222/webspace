@@ -470,6 +470,10 @@ func _keys() -> void:
 	press.set_keys(["E"])
 	chips.add_child(press)
 	chips.add_child(ScrimChip.make("3 people here", &"users"))
+	# Controls on the same scrim: readable in every theme.
+	var height := B.hbox(&"xxs", [IconButton.make(&"chevron-down", "Lower"), Text.make("0.0 m", &"small"),
+		IconButton.make(&"chevron-up", "Higher")])
+	chips.add_child(WorldPanel.around(height))
 	s.add_child(world)
 
 

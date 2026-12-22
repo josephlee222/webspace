@@ -183,3 +183,41 @@ func test_build_tools_on_a_tool_group() -> void:
 	tools.button(&"mirror").pressed.emit()
 	assert_signal_emitted(tools, "mirror_pressed")
 	assert_true(tools.undo.disabled, "nothing to undo yet")
+
+
+## The rule between sections was chosen before the owner turned the group
+## (Build Yard's tools had an upright rule in a column), and tools in one
+## column had different widths.
+func test_turning_a_group_turns_its_rules_and_evens_its_widths() -> void:
+	var g := _group()
+	assert_not_null(g.find_children("*", "VSeparator", true, false).front(), "upright between tools in a row")
+	g.turn(true)
+	await wait_process_frames(2)
+	assert_eq(g.find_children("*", "VSeparator", true, false), [] as Array[Node])
+	assert_eq(g.find_children("*", "HSeparator", true, false).size(), 1)
+	var width := g.button(&"place").size.x
+	for id: StringName in [&"line", &"fill", &"mirror", &"pick"]:
+		assert_eq(g.button(id).size.x, width, String(id))
+
+
+func test_icons_are_centred_when_their_names_go() -> void:
+	var g := _group(true)
+	g.labels = ToolGroup.Labels.NONE
+	for id: StringName in [&"place", &"mirror"]:
+		var b := g.button(id)
+		assert_eq(b.icon_alignment, HORIZONTAL_ALIGNMENT_CENTER)
+		assert_eq(b.vertical_icon_alignment, VERTICAL_ALIGNMENT_CENTER)
+		assert_ne(b.accessibility_name, "", "still named")
+
+
+## "X" beside the icon says which way it mirrors; its name stays Mirror.
+func test_the_mirror_tool_says_its_axis_and_keeps_its_name() -> void:
+	var bar := CreatorToolBar.new()
+	_vp.add_child(bar)
+	var m := CreatorModel.new()
+	m.tools.mirror_axis = 0
+	bar.show_state(m)
+	var mirror := bar.tools.button(&"mirror")
+	assert_eq(mirror.text, "X")
+	assert_eq(mirror.icon_alignment, HORIZONTAL_ALIGNMENT_LEFT, "the icon is not under the letter")
+	assert_eq(mirror.accessibility_name, "Mirror")

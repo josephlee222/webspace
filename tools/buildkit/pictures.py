@@ -181,6 +181,7 @@ def cmd_screens(out: Path, update: bool, only: str | None, shards: int = 1, moti
         (out / "results.json").write_text(json.dumps(data, indent="\t"))
     results = data["results"]
     bad = [r for r in results if r["status"] != "same"]
+    audits = [f"  {r['name']}: {problem}" for r in results for problem in r["audit"]]
     write_screens_report(out, data)
     if update:
         SCREENS_BASELINE.mkdir(parents=True, exist_ok=True)
@@ -193,8 +194,13 @@ def cmd_screens(out: Path, update: bool, only: str | None, shards: int = 1, moti
                 shutil.copy2(out / "shots" / f"{r['name']}.png", dest)
                 print(f"updated baseline {dest.name} ({r['status']})")
         print(f"screens: {len(results)} pictures, {len(bad)} baselines written; report: {out / 'report.html'}")
+    else:
+        print(f"screens: {len(results)} pictures, {len(bad)} not matching; report: {out / 'report.html'}")
+    if audits:
+        print("\n".join(audits))
+        sys.exit(f"screens: {len(audits)} problems found by UiAudit; fix the screens, a new baseline doesn't help")
+    if update:
         return
-    print(f"screens: {len(results)} pictures, {len(bad)} not matching; report: {out / 'report.html'}")
     if bad:
         sys.exit("screens: pictures changed. If that was intended, run: python tools/build.py screens --update")
     if code != 0:

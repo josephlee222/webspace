@@ -1,5 +1,5 @@
 class_name CreatorActionBar
-extends PanelContainer
+extends WorldPanel
 ## The Select, Pieces and Stamps tools' buttons over the world, top left
 ## (docs/creating.md), where the block tools have their shapes
 ## (CreatorToolBar):
@@ -33,11 +33,10 @@ var _compact := false
 
 
 func _init(m: CreatorModel) -> void:
+	super()
 	name = "ActionBar"
-	theme_type_variation = &"ScrimChip"
-	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	add_piece = _setup(IconButton.make(&"plus", tr("Add a piece"), add_piece_pressed.emit), "AddPiece", true)
-	stamp = _setup(IconButton.make(&"stamp", tr("Choose a stamp"), choose_stamp_pressed.emit), "Stamp", true)
+	add_piece = _setup(IconButton.make(&"plus", tr("Add a piece"), add_piece_pressed.emit, tr("Add a piece")), "AddPiece")
+	stamp = _setup(IconButton.make(&"stamp", tr("Choose a stamp"), choose_stamp_pressed.emit, tr("Choose a stamp")), "Stamp")
 	turn = _setup(IconButton.make(&"rotate-cw", B.shortcut_tip(tr("Turn"), "R"), m.tools.turn_thing), "Turn")
 	raise = _setup(IconButton.make(&"arrow-up", tr("Raise"), func() -> void: m.tools.raise_thing(1)), "Raise")
 	lower = _setup(IconButton.make(&"arrow-down", tr("Lower"), func() -> void: m.tools.raise_thing(-1)), "Lower")
@@ -51,11 +50,9 @@ func _init(m: CreatorModel) -> void:
 	add_child(B.hbox(&"xs", [add_piece, stamp, turn, raise, lower, copy, paste, save_stamp, delete, settings, done]))
 
 
-func _setup(b: IconButton, node_name: String, labelled := false) -> IconButton:
+func _setup(b: IconButton, node_name: String) -> IconButton:
 	b.name = node_name
 	b.size_dp = BUTTON_DP
-	if labelled:
-		b.set_meta(&"label", b.tooltip_text)
 	return b
 
 
@@ -70,9 +67,10 @@ func show_state(m: CreatorModel) -> void:
 	var cubes := t == CreatorTools.Tool.SELECT and m.tools.select.has_selection() and not piece
 	var fixed := piece and m.tools.pieces != null and m.tools.pieces.is_fixed(m.tools.selected_piece())
 	add_piece.visible = t == CreatorTools.Tool.PIECES
-	add_piece.text = "" if _compact or piece else String(add_piece.get_meta(&"label"))
+	add_piece.label_shown = not _compact and not piece
 	stamp.visible = t == CreatorTools.Tool.STAMPS
-	stamp.text = "" if _compact else (m.tools.stamps().entry(m.tools.stamp_name).get("title", tr("Choose a stamp")) as String)
+	stamp.label = m.tools.stamps().entry(m.tools.stamp_name).get("title", tr("Choose a stamp"))
+	stamp.label_shown = not _compact
 	if m.tools.stamp_name != "":
 		B.data(stamp)
 	turn.visible = piece or cubes or t == CreatorTools.Tool.STAMPS

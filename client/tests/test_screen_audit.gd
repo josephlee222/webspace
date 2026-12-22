@@ -111,3 +111,40 @@ func test_real_screens_pass_the_audit() -> void:
 	assert_eq(all, PackedStringArray())
 	for k: String in KNOWN_AUDIT:
 		assert_true(_known_seen.has(k), "%s is fixed: remove it from KNOWN_AUDIT" % k)
+
+
+## A page with a `text` of `ink` at the top left, and the picture of it.
+func _page_with(text: Control) -> Control:
+	var page := _holder(Vector2(200, 100))
+	page.add_child(text)
+	text.size = Vector2(100, 40)
+	return page
+
+
+func _picture(color: Color) -> Image:
+	var img := Image.create_empty(int(get_viewport().get_visible_rect().size.x),
+		int(get_viewport().get_visible_rect().size.y), false, Image.FORMAT_RGBA8)
+	img.fill(color)
+	return img
+
+
+func test_the_audit_measures_contrast_with_what_is_behind() -> void:
+	var page := _page_with(Text.make("Hello", &"body"))
+	await wait_process_frames(1)
+	assert_eq(UiAudit.contrast(page, _picture(Color.BLACK)), PackedStringArray())
+	var found := UiAudit.contrast(page, _picture(Color.WHITE))
+	assert_eq(found.size(), 1, "light text on a white panel")
+	assert_string_contains(found[0], "contrast")
+
+
+func test_the_contrast_audit_skips_what_nobody_reads() -> void:
+	var white := _picture(Color.WHITE)
+	var off := B.button("Save", &"plain")
+	off.disabled = true
+	for c: Control in [off, Text.outlined("Tap to place", &"caption"), Text.make("", &"body")]:
+		assert_eq(UiAudit.contrast(_page_with(c), white), PackedStringArray())
+	var under := _page_with(Text.make("Hello", &"body"))
+	var page := ColorRect.new()
+	page.size = under.size
+	under.add_child(page)
+	assert_eq(UiAudit.contrast(under, white), PackedStringArray(), "a page over it")

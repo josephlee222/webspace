@@ -1,5 +1,5 @@
 class_name PaletteBar
-extends PanelContainer
+extends WorldPanel
 ## A row of colours to build with and a More button: as many swatches as
 ## `shown` (10 on a phone held sideways and on desktops, 7 upright), numbered 1
 ## to 0 on desktops, the rest in a PaletteSheet. When the colour in use is past
@@ -30,7 +30,7 @@ static func make(shown_: int, swatch_dp_: float, numbered_ := false) -> PaletteB
 
 
 func _init() -> void:
-	theme_type_variation = &"ScrimChip"
+	super()
 	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	row = B.hbox(&"xs")
 	row.name = "Row"

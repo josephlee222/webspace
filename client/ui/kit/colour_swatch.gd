@@ -77,18 +77,18 @@ func _draw() -> void:
 	var empty := colour.a <= 0.0
 	_box.bg_color = colour
 	_box.set_corner_radius_all(corner)
-	_box.border_color = Color(Ui.color(&"muted"), 0.6) if empty else Color(0, 0, 0, 0.25)
+	_box.border_color = Color(get_theme_color(&"muted", &"Palette"), 0.6) if empty else Color(0, 0, 0, 0.25)
 	_box.set_border_width_all(maxi(1, int(Ui.dp(EMPTY_BORDER_DP))) if empty else 1)
 	draw_style_box(_box, Rect2(Vector2.ONE * inset, size - Vector2.ONE * inset * 2.0))
 	if selected:
-		_ring.border_color = Ui.color(&"text")
+		_ring.border_color = get_theme_color(&"text", &"Palette")
 		_ring.set_border_width_all(int(Ui.dp(RING_DP)))
 		_ring.set_corner_radius_all(corner + int(Ui.dp(GAP_DP)))
 		draw_style_box(_ring, Rect2(Vector2.ZERO, size))
 	if number != "":
 		var font := get_theme_font(&"font")
 		var px := int(Ui.dp(10.0))
-		var ink := Ui.color(&"muted") if empty else (Color.BLACK if colour.get_luminance() > 0.5 else Color.WHITE)
+		var ink := get_theme_color(&"muted", &"Palette") if empty else (Color.BLACK if colour.get_luminance() > 0.5 else Color.WHITE)
 		var w := font.get_string_size(number, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		draw_string(font, Vector2(size.x - w - Ui.dp(4.0) - inset, size.y - Ui.dp(4.0) - inset), number,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(ink, 0.75))

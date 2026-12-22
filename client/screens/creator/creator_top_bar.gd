@@ -92,10 +92,9 @@ func _build_budget() -> void:
 func arrange(compact: bool) -> void:
 	_compact = compact
 	saved_label.visible = not compact
-	walk.text = "" if compact else tr("Walk here")
+	walk.label_shown = not compact
 	test.visible = not compact  # a phone tests from the Publish sheet: the bar has no room
-	test.text = tr("Test")
-	publish.text = "" if compact else tr("Publish")
+	publish.label_shown = not compact
 	budget.custom_minimum_size.x = 0.0 if compact else Ui.dp(BUDGET_WIDTH_DP)
 	# A phone held upright has 360-400 dp for seven buttons: the touch
 	# targets stay, the gaps between them go.

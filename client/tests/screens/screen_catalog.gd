@@ -13,7 +13,9 @@ extends Node
 ##
 ## writes DIR/shots/<name>.png, DIR/diff/<name>.png for pictures that
 ## changed, and DIR/results.json; quits with 1 if any picture changed, is
-## new, or has no picture any more. With --shard=K/N it takes every Nth
+## new, or has no picture any more, or if UiAudit finds a problem on any
+## (a control too small, cut off, without a name or out of reach, or text
+## and icons hard to read on what is behind them). With --shard=K/N it takes every Nth
 ## state from the Kth, writes DIR/results-K.json and leaves the check for
 ## baselines no state renders to `python tools/build.py screens`, which runs
 ## the shards in parallel under xvfb, merges them, writes the HTML report
@@ -89,10 +91,12 @@ func _run() -> void:
 		var r := await _take(shot)
 		made[shot.name] = true
 		results.append(r)
-		if r.status != "same":
+		if r.status != "same" or not (r.audit as Array).is_empty():
 			failed += 1
 		print("%-56s %-8s %5d ms%s" % [shot.name, r.status, Time.get_ticks_msec() - t0,
 			(" %.3f%% changed" % (r.changed * 100.0)) if r.status == "changed" else ""])
+		for problem: String in r.audit:
+			print("    audit: ", problem)
 	if _only == "" and _shard == 0 and DirAccess.dir_exists_absolute(_baseline):
 		for f in DirAccess.get_files_at(_baseline):
 			if f.ends_with(".png") and not made.has(f.get_basename()) and f.begins_with("motion-") == _motion:
@@ -105,7 +109,7 @@ func _run() -> void:
 		channel_tolerance = CHANNEL_TOLERANCE, max_changed = MAX_CHANGED, results = results,
 	}, "\t"))
 	f.close()
-	print("screens: %d pictures, %d not matching the baselines" % [results.size(), failed])
+	print("screens: %d pictures, %d not matching the baselines or with audit problems" % [results.size(), failed])
 	get_tree().quit(1 if failed > 0 else 0)
 
 
@@ -144,7 +148,7 @@ func _take(shot: Dictionary) -> Dictionary:
 	else:
 		await RenderingServer.frame_post_draw
 		img = get_viewport().get_texture().get_image()
-		audit = UiAudit.all(get_tree().root)
+		audit = UiAudit.all(get_tree().root) + UiAudit.contrast(get_tree().root, img)
 	_teardown(main)
 	await _frames(2)
 	var name: String = shot.name

@@ -174,7 +174,15 @@ func focus_first(node: Node, always := false) -> void:
 		return
 	var first := first_focusable(node)
 	if first:
-		first.grab_focus.call_deferred()
+		_grab_later.call_deferred(first.get_instance_id())
+
+
+## Focus goes at the end of the frame; by then the control may be freed,
+## hidden or in a page that slid away, and takes none.
+func _grab_later(id: int) -> void:
+	var c := instance_from_id(id) as Control
+	if c and c.is_visible_in_tree() and c.get_focus_mode_with_override() != Control.FOCUS_NONE:
+		c.grab_focus()
 
 
 ## The first visible, enabled control in `node` that takes keyboard focus.
@@ -388,6 +396,6 @@ func _restore_focus(node: Node) -> void:
 	if owner_ and owner_.is_visible_in_tree() and not node.is_ancestor_of(owner_):
 		return
 	if back and back.is_visible_in_tree():
-		back.grab_focus.call_deferred()
+		_grab_later.call_deferred(back.get_instance_id())
 	elif top():
 		focus_first(top())

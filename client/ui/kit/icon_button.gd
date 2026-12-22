@@ -43,6 +43,18 @@ var selected_look := &"filled":
 		size_dp = value
 		_refresh()
 
+## The words beside or under the icon, "" for an icon alone. Where there is
+## no room for them, `label_shown` hides them and they stay its name for
+## screen readers.
+var label := "":
+	set(value):
+		label = value
+		_show_label()
+var label_shown := true:
+	set(value):
+		label_shown = value
+		_show_label()
+
 ## The icon over its text (the editor's tool rail, the emote wheel's
 ## emotes, RadialMenu).
 @export var stacked := false:
@@ -53,12 +65,13 @@ var selected_look := &"filled":
 const STACKED_DP := 64.0
 
 
-static func make(name: StringName, tip: String, action := Callable(), label := "") -> IconButton:
+static func make(name: StringName, tip: String, action := Callable(), label_ := "") -> IconButton:
 	var b := IconButton.new()
 	b.icon_name = name
 	b.tooltip_text = tip
-	b.text = label
-	if label == "":
+	if label_ != "":
+		b.label = label_
+	else:
 		# "Back (Alt+Left)": the name is "Back", the shortcut its description.
 		var cut := tip.find(" (")
 		b.accessibility_name = tip.left(cut) if cut > 0 else tip
@@ -97,6 +110,12 @@ func _ready() -> void:
 	_refresh()
 
 
+func _show_label() -> void:
+	text = label if label_shown else ""
+	accessibility_name = "" if label_shown else label
+	_refresh()
+
+
 func _refresh() -> void:
 	if not is_inside_tree():
 		return
@@ -106,8 +125,9 @@ func _refresh() -> void:
 	if stacked:
 		icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	elif text != "":
-		icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	else:
+		icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if text == "" else HORIZONTAL_ALIGNMENT_LEFT
+		vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
 
 
 ## Taps this far past each edge still count (see size_dp).

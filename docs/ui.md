@@ -253,6 +253,7 @@ Which component for what:
 | Panel content by its button (not a list) | `Popover.show_at(button, content)` |
 | A sheet's or panel's top row | `SheetHeader` (back, eyebrow, actions, close) |
 | Keys for an action, text over the world | `KeyCap` (`for_action`), `ScrimChip` |
+| Controls over the world | `WorldPanel.around(content)`: dark in every theme |
 | A list of what each key does | `KeyList` (`add_action` for live bindings, `add_keys`, `add_shortcut`, `add_range`, `add_text`) |
 | Rows of short values in columns (debug pages, live state) | `DataTable.make(columns)`, `set_rows(rows)` |
 | A notice from a space, not from the app | `Notice.from_source(space_name, text)` (the space's name above it; at most 3 notices, the oldest leaves) |
@@ -282,8 +283,10 @@ page with bookmarks, history, the clear-history dialog, the menu, settings
 sections, the address sheet, error pages, the HUD in a space, room notices).
 `python tools/build.py screens` renders each one at phone (400x860 dp; spaces
 860x400) and desktop (1280x800) size in the dark scheme; the states in
-`ScreenFixtures.DEFAULTS` also in light, high contrast and UI size 1.5. Each
-picture is compared with `client/tests/screens/baseline/<name>.png`; a
+`ScreenFixtures.DEFAULTS` also in light, high contrast and UI size 1.5, and
+those in `ScreenFixtures.LIGHT` (panels over the world, a game sheet) in light.
+`UiAudit` runs on every picture, contrast included, and any problem fails the
+check: a new baseline doesn't help, fix the screen. Each picture is compared with `client/tests/screens/baseline/<name>.png`; a
 picture fails when more than 0.1% of its pixels changed (a pixel counts when a
 channel moves more than 24 of 255, so anti-aliasing noise between Mesa
 versions doesn't). `build/screens/report.html` shows baseline, new picture and

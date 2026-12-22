@@ -1,5 +1,5 @@
 class_name CreatorToolBar
-extends PanelContainer
+extends WorldPanel
 ## The tool's options over the world, top left (mockups "Main" and
 ## "PhoneEditor"): for Blocks the shapes (Place, Box, Line, Sphere, Fill,
 ## Extrude), the eraser, mirror and the pipette; for Paint the brush or replace
@@ -21,9 +21,8 @@ var tools: ToolGroup
 
 
 func _init() -> void:
+	super()
 	name = "ToolBar"
-	theme_type_variation = &"ScrimChip"
-	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	tools = ToolGroup.make(false, ToolGroup.Labels.BESIDE)
 	tools.size_dp = BUTTON_DP
 	tools.add_section(&"shape", ToolGroup.Kind.PICK_ONE, [
@@ -79,5 +78,6 @@ func show_state(m: CreatorModel) -> void:
 	tools.set_on(&"mirror", m.tools.mirror_axis >= 0)
 	tools.set_on(&"pick", m.edit.picking)
 	var mirror := tools.button(&"mirror")
-	mirror.text = {-1: "", 0: "X", 2: "Z"}[m.tools.mirror_axis]
-	mirror.accessibility_description = tr("Off") if m.tools.mirror_axis < 0 else tr("Across %s") % mirror.text
+	mirror.label = {-1: "", 0: "X", 2: "Z"}[m.tools.mirror_axis]
+	mirror.accessibility_name = tr("Mirror")  # not "X"
+	mirror.accessibility_description = tr("Off") if m.tools.mirror_axis < 0 else tr("Across %s") % mirror.label

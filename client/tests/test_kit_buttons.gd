@@ -99,3 +99,26 @@ func test_a_button_keeps_its_touch_height_when_the_ui_size_changes() -> void:
 	assert_almost_eq(b.custom_minimum_size.y, Ui.dp(UiTokens.MIN_TOUCH), 0.01)
 	Ui.set_ui_scale(was)
 	assert_almost_eq(b.custom_minimum_size.y, Ui.dp(UiTokens.MIN_TOUCH), 0.01)
+
+
+## The editor's Walk here and Publish had no name on phones, where their
+## words are hidden.
+func test_hidden_words_stay_the_name() -> void:
+	var b: IconButton = add_child_autofree(IconButton.make(&"upload", "Publish (Ctrl+P)", Callable(), "Publish"))
+	assert_eq(b.text, "Publish")
+	assert_eq(b.icon_alignment, HORIZONTAL_ALIGNMENT_LEFT, "beside the words")
+	b.label_shown = false
+	assert_eq(b.text, "")
+	assert_eq(b.accessibility_name, "Publish")
+	assert_eq(b.icon_alignment, HORIZONTAL_ALIGNMENT_CENTER, "an icon alone is centred")
+	b.label_shown = true
+	assert_eq(b.text, "Publish")
+	assert_eq(b.accessibility_name, "", "the words are the name again")
+
+
+func test_an_icon_no_longer_over_its_words_is_centred() -> void:
+	var b: IconButton = add_child_autofree(IconButton.make(&"box", "Blocks", Callable(), "Blocks"))
+	b.stacked = true
+	assert_eq(b.vertical_icon_alignment, VERTICAL_ALIGNMENT_TOP)
+	b.stacked = false
+	assert_eq(b.vertical_icon_alignment, VERTICAL_ALIGNMENT_CENTER)

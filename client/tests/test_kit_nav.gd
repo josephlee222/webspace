@@ -113,6 +113,23 @@ func test_page_stack_pushes_pops_and_backs_out() -> void:
 	await wait_process_frames(1)
 
 
+## Focus goes at the end of the frame, when the page it was meant for may
+## have been left (settings drilling in and out: "can't grab focus").
+func test_focus_skips_a_control_that_went_away_meanwhile() -> void:
+	var box: VBoxContainer = add_child_autofree(VBoxContainer.new())
+	var first := Button.new()
+	box.add_child(first)
+	UiStack.focus_first(box, true)
+	first.focus_mode = Control.FOCUS_NONE
+	await wait_process_frames(1)
+	assert_false(first.has_focus())
+	first.focus_mode = Control.FOCUS_ALL
+	UiStack.focus_first(box, true)
+	first.free()
+	await wait_process_frames(1)
+	assert_engine_error_count(0)
+
+
 func test_overlays_take_focus_only_from_keys() -> void:
 	var d := Dialog.confirm("Delete?", "Gone for good.", "Delete")
 	d.open(_holder(Vector2(800, 600)))

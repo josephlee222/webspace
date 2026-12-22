@@ -37,6 +37,7 @@ var space_colors := true
 var space_accent := Color(0, 0, 0, 0)
 
 var _base: Theme
+var _world: Theme  # world_theme(), built when a control first asks for it
 var _icons := {}  # "name@px" -> Texture2D
 
 
@@ -93,15 +94,32 @@ func set_ui_scale(value: float) -> void:
 	scale_theme(_base, theme, value)
 	_icons.clear()
 	_add_icons(theme)
+	_world = null
 	get_tree().root.propagate_notification(Control.NOTIFICATION_THEME_CHANGED)
 	scale_changed.emit(value)
 
 
 ## Theme icons that are rasterised at run time (at the screen's pixel
-## size), for Controls that draw them untinted: TabBar's close icon would
-## otherwise be white on the light scheme's white tab.
+## size), for Controls that draw them untinted: TabBar's close icon and the
+## slider's knob would otherwise be white on the light scheme's white.
 func _add_icons(theme: Theme) -> void:
-	theme.set_icon(&"close", &"TabBar", icon(&"x", 16, color(&"muted")))
+	theme.set_icon(&"close", &"TabBar", icon(&"x", 16, theme.get_color(&"muted", &"Palette")))
+	for state: StringName in [&"grabber", &"grabber_highlight", &"grabber_disabled"]:
+		var ring := &"disabled" if state == &"grabber_disabled" else &"accent"
+		theme.set_icon(state, &"HSlider", _knob_icon(theme.get_color(ring, &"Palette")))
+
+
+## The theme for controls on a dark scrim over the 3D world (WorldPanel): the
+## dark scheme's while the light one is on, else null (the project theme is
+## dark enough already).
+func world_theme() -> Theme:
+	if scheme != UiTokens.Scheme.LIGHT:
+		return null
+	if _world == null:
+		_world = Theme.new()
+		scale_theme(ThemeBuilder.for_scheme(UiTokens.Scheme.DARK, _accent()), _world, ui_scale)
+		_add_icons(_world)
+	return _world
 
 
 ## Switches the colour scheme; every Control restyles at once.
@@ -129,8 +147,13 @@ func set_space_colors(on: bool) -> void:
 	_rebuild()
 
 
+## The accent a space asks for, transparent for none or when Settings says no.
+func _accent() -> Color:
+	return space_accent if space_colors else Color(0, 0, 0, 0)
+
+
 func _build_base() -> Theme:
-	var accent := space_accent if space_colors else Color(0, 0, 0, 0)
+	var accent := _accent()
 	if scheme == UiTokens.Scheme.DARK and accent.a == 0.0:
 		# Same as ThemeBuilder's dark output (test_ui_tokens), already on disk.
 		return ResourceLoader.load(THEME_PATH, "", ResourceLoader.CACHE_MODE_IGNORE) as Theme
@@ -243,11 +266,25 @@ func switch_icon(on: bool) -> Texture2D:
 		+ '<rect x="1" y="1" width="42" height="24" rx="12" fill="#%s"/>' % track.to_html(false)
 		+ '<circle cx="%s" cy="13" r="9" fill="#%s"/></svg>' % [cx, knob.to_html(false)]
 	)
+	_icons[key] = _drawn(svg, logical, 44.0)
+	return _icons[key]
+
+
+## A slider's knob: a white disc with a `ring`, so it shows on any track.
+func _knob_icon(ring: Color) -> Texture2D:
+	var svg := (
+		'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18">'
+		+ '<circle cx="9" cy="9" r="8" fill="#ffffff" stroke="#%s" stroke-width="2"/></svg>' % ring.to_html(false)
+	)
+	return _drawn(svg, Vector2(18, 18) * ui_scale, 18.0)
+
+
+## `svg` (`width` units wide) rasterised to show `logical` canvas units big.
+func _drawn(svg: String, logical: Vector2, width: float) -> Texture2D:
 	var img := Image.new()
-	img.load_svg_from_string(svg, logical.x * scale / 44.0)
+	img.load_svg_from_string(svg, logical.x * _canvas_scale() / width)
 	var tex := ImageTexture.create_from_image(img)
 	tex.set_size_override(Vector2i(logical.round()))
-	_icons[key] = tex
 	return tex
 
 

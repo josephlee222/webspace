@@ -69,7 +69,6 @@ func _init() -> void:
 	row.add_child(label)
 	action_button = Button.new()
 	action_button.name = "Action"
-	B.look_of(action_button, &"plain", &"accent")
 	action_button.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
 	action_button.visible = false
 	action_button.pressed.connect(func() -> void: action_pressed.emit())
@@ -118,3 +117,8 @@ func _restyle() -> void:
 	theme_type_variation = StringName(String(ThemeBuilder.banner_type(tone)) + ("Flat" if flat else ""))
 	icon_rect.texture = Ui.icon(ICONS.get(tone, &"info"), 20)
 	icon_rect.modulate = Ui.tone(tone, &"fill")
+	# Link blue does not read on every tint (4.3:1 on light danger).
+	if tone in [&"neutral", &"accent"]:
+		B.look_of(action_button, &"plain", &"accent")
+	else:
+		B.look_of(action_button, &"filled", &"neutral")

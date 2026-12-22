@@ -126,12 +126,16 @@ const MOTION_STEP := 0.04
 ## States also shot in the light and high-contrast schemes, and at UI size
 ## 1.5 on phones (the rest are dark at 1.0 only).
 const DEFAULTS := ["start-places", "history", "settings-display", "error-not-found", "space-hud"]
+## States also shot in the light scheme: controls on dark scrims over the
+## world, the editor's panels, and a game's pane sheets.
+const LIGHT := ["editor", "editor-select", "editor-piece", "space-build", "space-quiz-answer", "space-farm-mabel",
+	"space-person-card"]
 
-## History and bookmarks every state starts with (most recent last).
 ## People in a room with roles: you (Ada) moderate, Cy owns the server.
 const ROLE_PEOPLE := [{id = 1, name = "Ada", key = "k1"}, {id = 2, name = "Bo", key = "k2"},
 	{id = 3, name = "Cy", key = "k3"}]
 const ROLES := {"k1": "moderator", "k3": "owner"}
+## History and bookmarks every state starts with (most recent last).
 const SEED := [
 	["https://gallery.cat2.link/gallery", "Gallery", false],
 	["https://city.cat2.link/city", "City", true],
@@ -180,8 +184,9 @@ static func shots() -> Array[Dictionary]:
 			sizes["desktop"] = DESKTOP
 		for size_name: String in sizes:
 			out.append(_shot(state, size_name, sizes[size_name], UiTokens.Scheme.DARK, 1.0))
-			if state in DEFAULTS:
+			if state in DEFAULTS or state in LIGHT:
 				out.append(_shot(state, size_name, sizes[size_name], UiTokens.Scheme.LIGHT, 1.0))
+			if state in DEFAULTS:
 				out.append(_shot(state, size_name, sizes[size_name], UiTokens.Scheme.HIGH_CONTRAST, 1.0))
 				if size_name == "phone":
 					out.append(_shot(state, size_name, sizes[size_name], UiTokens.Scheme.DARK, 1.5))

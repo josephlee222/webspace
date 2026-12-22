@@ -111,8 +111,8 @@ func _init() -> void:
 ## Settings > Identity > Separate identity for each server, and You > Show
 ## custom avatars.
 func bind_settings() -> void:
-	Settings.on(UserSettings.SEPARATE_IDENTITY, func(v: Variant) -> void: identity.separate = bool(v))
-	Settings.on(UserSettings.SHOW_CUSTOM_AVATARS, func(v: Variant) -> void: people.show_custom = String(v))
+	Settings.on(self, UserSettings.SEPARATE_IDENTITY, func(v: Variant) -> void: identity.separate = bool(v))
+	Settings.on(self, UserSettings.SHOW_CUSTOM_AVATARS, func(v: Variant) -> void: people.show_custom = String(v))
 
 
 func _ready() -> void:

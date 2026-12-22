@@ -69,12 +69,6 @@ func attach(p: Object) -> void:
 	refresh_people()
 
 
-## Settings > Display > Chat over the world.
-func bind_settings() -> void:
-	Settings.on(UserSettings.CHAT_OVERLAY, func(v: Variant) -> void: overlay = String(v))
-	Settings.on(UserSettings.NPC_CHAT, func(v: Variant) -> void: npc_lines = bool(v))
-
-
 ## Adds a line; returns it.
 func add_line(who: String, text: String, key := "", mention := false, role := "") -> Dictionary:
 	_seq += 1

@@ -176,7 +176,7 @@ handler runs at once with the current value:
 
 ```gdscript
 func bind_settings() -> void:  # MoveInput
-	Settings.on(UserSettings.LOOK_SPEED, func(v: Variant) -> void: look_scale = float(v))
+	Settings.on(self, UserSettings.LOOK_SPEED, func(v: Variant) -> void: look_scale = float(v))
 ```
 
 Handlers go away with the object that made them. Parts of the app have a
@@ -189,7 +189,7 @@ follows). `Settings.open(path)` switches files (the app uses
 `settings_path`; tests their own) and re-applies every handler.
 
 To add a setting: a key constant in `UserSettings`, an entry in
-`SettingsSchema`, and `Settings.on(key, ...)` where it is used.
+`SettingsSchema`, and `Settings.on(self, key, ...)` where it is used.
 `test_every_live_setting_has_a_handler` fails on a key the app applies live
 with no handler (mark settings read only where they are used with
 `live = false`). About > Licences lists `Licences.LIST`, which

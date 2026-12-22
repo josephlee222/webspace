@@ -9,7 +9,7 @@ extends RefCounted
 ## writes them and runs their handlers).
 ##
 ## To add a setting: a key constant here, an entry in SettingsSchema
-## (default, section, row), and `Settings.on(key, ...)` in the code that
+## (default, section, row), and `Settings.on(self, key, ...)` in the code that
 ## uses it (docs/ui-screens.md, Settings).
 
 const PATH := "user://settings.cfg"

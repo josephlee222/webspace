@@ -58,7 +58,7 @@ func bind_settings() -> void:
 		return
 	_settings_bound = true
 	for key: String in [UserSettings.CRASH_REPORTS, UserSettings.CRASH_SERVER]:
-		Settings.on(key, func(_v: Variant) -> void: upload_pending())
+		Settings.on(self, key, func(_v: Variant) -> void: upload_pending())
 
 
 func _exit_tree() -> void:

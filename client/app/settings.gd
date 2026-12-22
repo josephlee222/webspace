@@ -5,17 +5,20 @@ extends Node
 ##
 ## The code that uses a setting registers a handler next to itself:
 ##
-##     Settings.on(UserSettings.LOOK_SPEED, func(v: Variant) -> void: look_scale = float(v))
+##     Settings.on(self, UserSettings.LOOK_SPEED, func(v: Variant) -> void: look_scale = float(v))
 ##
 ## The handler runs at once with the current value and again on every
-## change, and is dropped when the object that made it is freed. A schema
-## key the app applies live without a handler fails test_settings.gd.
+## change, and is dropped when its owner (the first argument) is freed. The
+## owner is named because a lambda that uses nothing of `self` belongs to no
+## object, and is a Node because a lambda keeps a RefCounted alive for good:
+## a model's settings are bound by its view. A schema key the app applies live
+## without a handler fails test_settings.gd.
 
 signal changed(key: String, value: Variant)
 
 var path := UserSettings.PATH
 
-var _handlers := {}  # key -> [[Callable, id of the object that made it]]
+var _handlers := {}  # key -> [[Callable, its owner's id]]
 
 
 ## Switches to the file at `file_path` (main and tests) and applies every
@@ -39,11 +42,11 @@ func set_value(key: String, value: Variant) -> void:
 	_apply(key, value)
 
 
-func on(key: String, handler: Callable) -> void:
+func on(owner_node: Node, key: String, handler: Callable) -> void:
 	assert(SettingsSchema.entry(key) != {}, "%s is not in SettingsSchema" % key)
 	if not _handlers.has(key):
 		_handlers[key] = []
-	(_handlers[key] as Array).append([handler, handler.get_object_id()])
+	(_handlers[key] as Array).append([handler, owner_node.get_instance_id()])
 	handler.call(get_value(key))
 
 

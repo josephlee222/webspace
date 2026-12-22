@@ -2,7 +2,7 @@ class_name SettingsSchema
 extends RefCounted
 ## Every setting in one table (UI structure plan, S2). Each entry gives the
 ## key (UserSettings), its default, the Settings section and the row that
-## shows it, so a setting is one entry here plus one `Settings.on(key, ...)`
+## shows it, so a setting is one entry here plus one `Settings.on(self, key, ...)`
 ## line in the code that uses it. UserSettings.DEFAULTS comes from here, and
 ## the Settings screen draws its sections from it.
 ##

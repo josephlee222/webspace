@@ -80,7 +80,7 @@ func _ready() -> void:
 	set_process(false)
 	# Neon signs hold steady while Reduce motion is on (0.4.0 M20-A).
 	WsNeon.set_motion(not Motion.reduce_motion)
-	Motion.reduce_motion_changed.connect(func(on: bool) -> void: WsNeon.set_motion(not on))
+	Bind.on(self, Motion.reduce_motion_changed, func(on: bool) -> void: WsNeon.set_motion(not on))
 
 
 ## Takes the app's WorldEnvironment and Sun; their settings now are the
@@ -112,7 +112,7 @@ func follow(runtime: SpaceRuntime) -> void:
 
 ## Settings > Display > Animated sky (the app calls this).
 func bind_settings() -> void:
-	Settings.on(UserSettings.ANIMATED_SKY, func(v: Variant) -> void: animated = bool(v))
+	Settings.on(self, UserSettings.ANIMATED_SKY, func(v: Variant) -> void: animated = bool(v))
 
 
 ## Shows a space's look: the manifest dictionary from SpaceNavigator

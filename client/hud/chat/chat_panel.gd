@@ -64,9 +64,10 @@ var _room_ui := false  # the room's controls are showing (_show_room_ui)
 var _history := false  # phones: the history panel rather than the composer
 
 
-## Settings > Display > Chat over the world.
+## Settings > Display > Chat over the world, and NPC lines in chat.
 func bind_settings() -> void:
-	model.bind_settings()
+	Settings.on(self, UserSettings.CHAT_OVERLAY, func(v: Variant) -> void: model.overlay = String(v))
+	Settings.on(self, UserSettings.NPC_CHAT, func(v: Variant) -> void: model.npc_lines = bool(v))
 
 
 func _ready() -> void:

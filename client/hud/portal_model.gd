@@ -46,11 +46,6 @@ var offered := false
 var space_name := ""
 
 
-## Settings > Controls > Portal countdown.
-func bind_settings() -> void:
-	Settings.on(UserSettings.PORTAL_DELAY, func(v: Variant) -> void: delay = float(v))
-
-
 func attach(rt: SpaceRuntime) -> void:
 	runtime = rt
 	rt.portal_entered.connect(_on_entered)

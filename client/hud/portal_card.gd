@@ -48,7 +48,7 @@ var _open := false
 
 ## Settings > Controls > Portal countdown.
 func bind_settings() -> void:
-	model.bind_settings()
+	Settings.on(self, UserSettings.PORTAL_DELAY, func(v: Variant) -> void: model.delay = float(v))
 
 
 func _ready() -> void:

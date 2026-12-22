@@ -22,20 +22,20 @@ func bind() -> void:
 	Services.provide(Services.IDENTITY, app.presence.identity)
 	app.add_child(AppBackupNudge.new(app.presence))  # the identity's one-time backup reminder
 	Settings.open(app.settings_path)
-	Settings.on(UserSettings.UI_SCALE, func(v: Variant) -> void: Ui.set_ui_scale(float(v)))
-	Settings.on(UserSettings.THEME, func(v: Variant) -> void: Ui.set_scheme(scheme(String(v), Settings.path)))
-	Settings.on(UserSettings.REDUCE_MOTION, func(v: Variant) -> void: Motion.refresh_reduce_motion(String(v)))
-	Settings.on(UserSettings.SPACE_COLORS, func(v: Variant) -> void: Ui.set_space_colors(bool(v)))
-	Settings.on(UserSettings.HAPTICS, func(v: Variant) -> void: Haptics.enabled = bool(v))
-	Settings.on(UserSettings.SOUND_MASTER, func(v: Variant) -> void: Sfx.set_volume(Sfx.MASTER, float(v)))
-	Settings.on(UserSettings.SOUND_SPACE, func(v: Variant) -> void: Sfx.set_volume(Sfx.SPACE, float(v)))
-	Settings.on(UserSettings.SOUND_INTERFACE, func(v: Variant) -> void: Sfx.set_volume(Sfx.INTERFACE, float(v)))
-	Settings.on(UserSettings.MUTE_IN_BACKGROUND, func(v: Variant) -> void: Sfx.mute_in_background = bool(v))
-	Settings.on(UserSettings.DISPLAY_NAME, func(v: Variant) -> void:
+	Settings.on(self, UserSettings.UI_SCALE, func(v: Variant) -> void: Ui.set_ui_scale(float(v)))
+	Settings.on(self, UserSettings.THEME, func(v: Variant) -> void: Ui.set_scheme(scheme(String(v), Settings.path)))
+	Settings.on(self, UserSettings.REDUCE_MOTION, func(v: Variant) -> void: Motion.refresh_reduce_motion(String(v)))
+	Settings.on(self, UserSettings.SPACE_COLORS, func(v: Variant) -> void: Ui.set_space_colors(bool(v)))
+	Settings.on(self, UserSettings.HAPTICS, func(v: Variant) -> void: Haptics.enabled = bool(v))
+	Settings.on(self, UserSettings.SOUND_MASTER, func(v: Variant) -> void: Sfx.set_volume(Sfx.MASTER, float(v)))
+	Settings.on(self, UserSettings.SOUND_SPACE, func(v: Variant) -> void: Sfx.set_volume(Sfx.SPACE, float(v)))
+	Settings.on(self, UserSettings.SOUND_INTERFACE, func(v: Variant) -> void: Sfx.set_volume(Sfx.INTERFACE, float(v)))
+	Settings.on(self, UserSettings.MUTE_IN_BACKGROUND, func(v: Variant) -> void: Sfx.mute_in_background = bool(v))
+	Settings.on(self, UserSettings.DISPLAY_NAME, func(v: Variant) -> void:
 		if app.arg("--name=") == "":
 			app.presence.display_name = String(v))
-	Settings.on(UserSettings.AVATAR, _apply_avatar)
-	Settings.on(UserSettings.CAMERA_FOLLOWS, func(v: Variant) -> void:
+	Settings.on(self, UserSettings.AVATAR, _apply_avatar)
+	Settings.on(self, UserSettings.CAMERA_FOLLOWS, func(v: Variant) -> void:
 		app.hud_controller.camera_follows = bool(v)
 		app.hud_controller.update_camera_follow())
 	for part: Object in [app.quality, app.space_look, app.overlay, app.avatar.input, app.shell.portal_card, app.presence, app.mouse_look, app.chat]:

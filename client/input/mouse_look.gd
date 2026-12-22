@@ -27,7 +27,7 @@ var click_aimed: Callable
 
 ## Settings > Controls > Click to look.
 func bind_settings() -> void:
-	Settings.on(UserSettings.CLICK_TO_LOOK, func(v: Variant) -> void: enabled = bool(v))
+	Settings.on(self, UserSettings.CLICK_TO_LOOK, func(v: Variant) -> void: enabled = bool(v))
 
 func capture() -> void:
 	if not enabled or not gate.call():

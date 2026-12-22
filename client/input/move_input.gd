@@ -45,8 +45,8 @@ var _jump_until_msec := 0
 
 ## Settings > Controls: look speed and invert look.
 func bind_settings() -> void:
-	Settings.on(UserSettings.LOOK_SPEED, func(v: Variant) -> void: look_scale = float(v))
-	Settings.on(UserSettings.INVERT_LOOK, func(v: Variant) -> void: invert_y = bool(v))
+	Settings.on(self, UserSettings.LOOK_SPEED, func(v: Variant) -> void: look_scale = float(v))
+	Settings.on(self, UserSettings.INVERT_LOOK, func(v: Variant) -> void: invert_y = bool(v))
 
 
 func _ready() -> void:

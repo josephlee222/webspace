@@ -133,7 +133,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Install build tools
-        run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build
+        run: .github/apt-install.sh ninja-build
       - name: Cache FetchContent downloads
         uses: actions/cache@v6
         with:
@@ -220,7 +220,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Display server
-        run: command -v xvfb-run || { sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri; }
+        run: command -v xvfb-run || { .github/apt-install.sh xvfb libgl1-mesa-dri; }
       - name: Linux library and wsd from the core job
         uses: actions/download-artifact@v8
         with:
@@ -246,7 +246,7 @@ jobs:
   # UI kit K3: every kit control at phone and desktop sizes, two UI sizes and
   # all schemes; fails on touch-size, clipping, name or focus problems.
   # Pictures of the sample spaces from their generators' cameras, with
-  # triangles and draw calls per view, on the Mobile renderer with Mesa's
+  # triangles and draw calls per view, drawn as the app does with Mesa's
   # Vulkan (lavapipe). Each part runs when its code changed.
   pictures:
     name: Sample pictures and kit gallery
@@ -258,7 +258,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Display server
-        run: command -v xvfb-run || { sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri; }
+        run: command -v xvfb-run || { .github/apt-install.sh xvfb libgl1-mesa-dri; }
       - name: Linux library and wsd from the core job
         uses: actions/download-artifact@v8
         with:
@@ -279,15 +279,20 @@ jobs:
       - name: Sample space pictures
         if: needs.changes.outputs.render == 'true'
         run: |
-          sudo apt-get update -q && sudo apt-get install -y -q mesa-vulkan-drivers
+          .github/apt-install.sh mesa-vulkan-drivers
           python3 tools/build.py shots --people plaza:lobby
+      - name: Spaces look the same in a browser
+        if: needs.changes.outputs.render == 'true'
+        run: python3 tools/build.py looks
       - name: Upload sample space pictures
         if: ${{ !cancelled() && needs.changes.outputs.render == 'true' }}
         continue-on-error: true  # diagnostics only; the service sometimes times out
         uses: actions/upload-artifact@v7
         with:
           name: space-shots
-          path: build/shots/
+          path: |
+            build/shots/
+            build/looks/*.png
           if-no-files-found: ignore
           retention-days: 14
 
@@ -301,7 +306,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Install build tools
-        run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build libclang-rt-18-dev
+        run: .github/apt-install.sh ninja-build libclang-rt-18-dev
       - uses: ./.github/actions/setup-sccache
         with:
           key: fuzz
@@ -385,7 +390,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Install build tools
-        run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build
+        run: .github/apt-install.sh ninja-build
       - uses: ./.github/actions/setup-sccache
         with:
           key: web-release
@@ -479,7 +484,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Install build tools
-        run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build
+        run: .github/apt-install.sh ninja-build
       - name: Cache FetchContent downloads
         uses: actions/cache@v6
         with:

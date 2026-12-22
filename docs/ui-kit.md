@@ -79,7 +79,9 @@ The parts every screen shares: the theme and UI size, icons, the kit controls in
   is one of them.
 - Views don't add theme overrides: `test_no_new_theme_overrides_in_views`
   fails on any (`OVERRIDES_ALLOWED` is empty).
-- Font: Varela Round with a system fallback for scripts it lacks. Headings
+- Font: Varela Round with a system fallback for scripts it lacks, and a small
+  symbol font (`ui/fonts/Symbols.ttf`: arrows, shapes, marks) for browsers, which
+  have no system fonts. Headings
   use the same file with synthetic bold (a FontVariation), not a second font.
 
 ## Icons

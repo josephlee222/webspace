@@ -284,8 +284,12 @@ def build_glb(name: str, look: dict) -> tuple[bytes, int, int]:
 
 
 # The import settings Godot needs for a voxel avatar: no automatic LODs
-# (a simplifier smears cubes; the far copy stands in for them).
-IMPORT_PARAMS = {"meshes/generate_lods": "false"}
+# (a simplifier smears cubes; the far copy stands in for them), and mesh
+# colours stored the way every renderer reads them (the script says why).
+IMPORT_PARAMS = {
+    "meshes/generate_lods": "false",
+    "import_script/path": '"res://avatar/models/srgb_colours.gd"',
+}
 IMPORT_STUB = """[remap]
 
 importer="scene"

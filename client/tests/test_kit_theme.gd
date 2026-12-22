@@ -112,6 +112,22 @@ func test_project_theme_is_the_kit_theme() -> void:
 	assert_true(Ui.color(&"accent").is_equal_approx(Color.html("#5B9CFF")), "palette from the theme")
 
 
+## Browsers have no system fonts: a character neither of the app's own two fonts
+## has is blank there.
+func test_the_apps_own_fonts_have_every_character_of_its_texts() -> void:
+	var own: Array[Font] = [load(ThemeBuilder.FONT_PATH), load(ThemeBuilder.SYMBOLS_PATH)]
+	var texts := FileAccess.get_file_as_string("res://i18n/messages.pot")
+	assert_gt(texts.length(), 1000)
+	# Stars and marks that spaces' boards and scores use too.
+	texts += "★☆●○✓✗←↑→↓▲▼♥"
+	var missing := {}
+	for c in texts:
+		var code := c.unicode_at(0)
+		if code >= 32 and not own.any(func(f: Font) -> bool: return f.has_char(code)):
+			missing[c] = true
+	assert_eq(missing.keys(), [], "add them to Symbols.ttf (VERSIONS.md) or use an icon")
+
+
 func test_every_kit_control_instances_with_the_theme_and_a_touch_size() -> void:
 	var host := _host()
 	for kit in KIT:

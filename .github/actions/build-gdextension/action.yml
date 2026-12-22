@@ -19,7 +19,7 @@ runs:
     - name: Install Ninja (Linux)
       if: runner.os == 'Linux'
       shell: bash
-      run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build
+      run: .github/apt-install.sh ninja-build
     - name: Install Ninja (macOS)
       if: runner.os == 'macOS'
       shell: bash

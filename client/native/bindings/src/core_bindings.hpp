@@ -7,6 +7,7 @@
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
+#include <godot_cpp/variant/packed_color_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 
 #include <filesystem>
@@ -71,6 +72,8 @@ protected:
 public:
     static bool uses_meshopt(const godot::PackedByteArray& bytes);
     static godot::Dictionary decompress(const godot::PackedByteArray& bytes);
+    // A mesh's colours (linear in glTF files) as sRGB, for VertexColours.
+    static godot::PackedColorArray srgb_colors(const godot::PackedColorArray& linear);
 };
 
 // Avatar files, on the importer's worker thread:

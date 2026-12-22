@@ -15,5 +15,6 @@ const LIST := [
 	["meshoptimizer (decoder)", "Packed meshes", "MIT"],
 	["FlatBuffers", "Realtime protocol", "Apache-2.0"],
 	["Varela Round", "UI font", "SIL Open Font License 1.1"],
+	["DejaVu Sans", "UI symbols", "Bitstream Vera license"],
 	["Lucide icons (only the ones used)", "UI icons", "ISC"],
 ]

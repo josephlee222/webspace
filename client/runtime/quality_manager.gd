@@ -3,8 +3,10 @@ extends Node
 ## Keeps the frame rate up on the device it runs on.
 ##
 ## - Tier: LOW (phones with under 4 GB RAM or a GPU in WEAK_GPUS), MID
-##   (other phones), HIGH (desktop). It sets mesh LOD bias, shadow distance
-##   and the render-scale floor once at start.
+##   (other phones), HIGH (desktop). In a browser one step lower: every
+##   draw call goes through the browser's own checks, and it doesn't say
+##   which GPU or how much memory there is. It sets mesh LOD bias, shadow
+##   distance and the render-scale floor once at start.
 ## - Thermal headroom (Android 11+): when the forecast says throttling is
 ##   near (WARM_HEADROOM), the render scale stops at WARM_MAX_SCALE before
 ##   the phone ever reaches SERIOUS.
@@ -143,7 +145,7 @@ var _base_msaa := -1  # the project's MSAA, read on the first setup()
 
 
 func _ready() -> void:
-	setup(detect_tier(Platform.is_mobile(), _ram_bytes(), _gpu_name()))
+	setup(detect_tier())
 	_update_cap()
 
 
@@ -191,8 +193,11 @@ func _apply_msaa() -> void:
 
 
 ## The tier for a device: desktops HIGH; phones LOW with under 4 GB RAM or
-## a weak GPU, else MID.
-static func detect_tier(mobile := Platform.is_mobile(), ram := _ram_bytes(), gpu := _gpu_name()) -> Tier:
+## a weak GPU, else MID. In a browser: computers MID, phones LOW.
+static func detect_tier(mobile := Platform.is_mobile(), ram := _ram_bytes(), gpu := _gpu_name(),
+		browser := WebPage.hosted()) -> Tier:
+	if browser:
+		return Tier.LOW if mobile else Tier.MID
 	if not mobile:
 		return Tier.HIGH
 	if ram > 0 and ram < 4 * 1024 * 1024 * 1024:
@@ -234,7 +239,7 @@ static func tier_named(name: String) -> Tier:
 			return Tier.MID
 		"high":
 			return Tier.HIGH
-	return detect_tier(Platform.is_mobile(), _ram_bytes(), _gpu_name())
+	return detect_tier()
 
 
 func min_scale() -> float:

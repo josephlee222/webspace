@@ -44,12 +44,27 @@ def shot_people(items: list[str]) -> dict[str, list[str]]:
     return views
 
 
+# --renderer names: what draws the app where. "phone" is right on a real phone
+# only: Mesa's software Vulkan driver loses the sun there (its 16-bit shader
+# arithmetic; every light with shadows goes dark), so pictures made without a
+# GPU use "app", which looks the same as a phone does.
+RENDERERS = {"app": ("vulkan", "forward_plus"), "phone": ("vulkan", "mobile"), "browser": ("opengl3", "gl_compatibility")}
+
+
+def shots_command(godot: str, renderer: str, views: Path, folder: Path, out: Path, width: int, height: int) -> list[str]:
+    """The Godot command that renders `views` of the space in `folder` (tools/shots)."""
+    driver, method = RENDERERS[renderer]
+    return [godot, "--path", str(CLIENT), "--rendering-driver", driver, "--rendering-method", method,
+            "-s", str(ROOT / "tools" / "shots" / "shots.gd"), "--",
+            str(views), str(folder), str(out.resolve()), str(width), str(height)]
+
+
 def cmd_shots(spaces: list[str], out: Path, size: str, thumbnails: bool = False, hours: str = "",
-              people: list[str] | None = None) -> None:
+              people: list[str] | None = None, renderer: str = "app") -> None:
     """Pictures of sample spaces from the cameras their generators list
-    (SpaceScene.view), rendered by the app's own loader and lighting with
-    the Mobile renderer (Vulkan), plus stats.json with triangles and draw
-    calls per view. Needs the host library (build.py native) and, on Linux
+    (SpaceScene.view), rendered by the app's own loader and lighting
+    (--renderer app, phone or browser), plus stats.json with triangles and
+    draw calls per view. Needs the host library (build.py native) and, on Linux
     without a display, xvfb-run and a Vulkan driver (mesa-vulkan-drivers).
     --thumbnails also saves each space's first view as <space>/thumbnail.png
     (320 x 180, plain git), which its space.json then lists.
@@ -69,7 +84,6 @@ def cmd_shots(spaces: list[str], out: Path, size: str, thumbnails: bool = False,
                        if p.parent.name not in HEAVY_SAMPLES]
     out.mkdir(parents=True, exist_ok=True)
     g = import_client()
-    script = ROOT / "tools" / "shots" / "shots.gd"
     for name in names:
         folder = space_folder(name)
         if (folder / "generate.py").exists():
@@ -83,8 +97,7 @@ def cmd_shots(spaces: list[str], out: Path, size: str, thumbnails: bool = False,
         if not views.exists():
             print(f"shots: {name} lists no views (SpaceScene.view); skipped")
             continue
-        cmd = [g, "--path", str(CLIENT), "--rendering-driver", "vulkan", "--rendering-method", "mobile",
-               "-s", str(script), "--", str(views), str(folder), str(out.resolve()), str(width), str(height)]
+        cmd = shots_command(g, renderer, views, folder, out, width, height)
         if thumbnails:
             cmd.append(str((folder / "thumbnail.png").resolve()))
         if hours:
@@ -260,7 +273,9 @@ def add_commands(sub: argparse._SubParsersAction) -> None:
     p.add_argument("--hours", default="", help="render skybox spaces at these hours, like 13,18.5,0")
     p.add_argument("--people", action="append", default=[], metavar="SPACE:VIEW",
                     help="also render that view with the built-in avatars in front of the camera (repeatable)")
-    p.set_defaults(run=lambda a: cmd_shots(a.spaces, a.out, a.size, a.thumbnails, a.hours, a.people))
+    p.add_argument("--renderer", choices=list(RENDERERS), default="app",
+                    help="draw as the app on a computer does (default), as a phone (needs a GPU) or as a browser")
+    p.set_defaults(run=lambda a: cmd_shots(a.spaces, a.out, a.size, a.thumbnails, a.hours, a.people, a.renderer))
 
     p = sub.add_parser("portraits", help="render the built-in avatars' portraits for Settings > You")
     p.add_argument("--size", type=int, default=256, help="square size in pixels (default 256)")

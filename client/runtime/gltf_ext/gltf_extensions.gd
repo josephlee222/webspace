@@ -14,6 +14,7 @@ const EXTENSIONS: Array[Script] = [
 	preload("res://runtime/gltf_ext/ws_visibility_extension.gd"),
 	preload("res://runtime/gltf_ext/image_mipmaps_extension.gd"),
 	preload("res://runtime/gltf_ext/ws_material_extension.gd"),
+	preload("res://runtime/gltf_ext/vertex_colours_extension.gd"),  # after it: only what stays Godot's material
 	preload("res://runtime/gltf_ext/ws_pane_extension.gd"),
 	preload("res://runtime/gltf_ext/ws_traffic_extension.gd"),
 	preload("res://runtime/gltf_ext/omi_seat_extension.gd"),

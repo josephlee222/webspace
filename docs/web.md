@@ -4,7 +4,7 @@ How the web build works, what it leaves to the browser, and how to build and che
 
 **For:** contributors.
 
-The web build is the same app as on Windows and phones: Godot's web export with the project's own library compiled to WebAssembly. It needs WebGL 2 and threads, which browsers have had since 2022 (Safari 16.4), and it draws with Godot's Compatibility renderer.
+The web build is the same app as on Windows and phones: Godot's web export with the project's own library compiled to WebAssembly. It needs WebGL 2 and threads, which browsers have had since 2022 (Safari 16.4), and it draws with Godot's Compatibility renderer ([Looking the same as the app](#looking-the-same-as-the-app)).
 
 ## Building
 
@@ -69,6 +69,32 @@ Nothing passes through the page's main thread after the start, so a slow frame d
 Godot keeps `user://` in memory and copies it to IndexedDB. `WebStorage` asks for that copy in the cases Godot misses, and repeats it every ten seconds, which writes only what changed. The library writes its own file (history and bookmarks) on the main thread here, because a copy fails when a file changes under it. It also asks the browser not to clear the site's storage (not in Firefox, which would put the question to the person).
 
 A browser that keeps nothing, such as some private windows, gets a notice in the first space, and Settings > Identity says so in place of the backup reminder.
+
+## Looking the same as the app
+
+Godot's Compatibility renderer handles colour differently from the two the app uses, and a space made for the app came out blinding by day and nearly black by night. Five things keep them alike:
+
+- **Mesh colours.** It reads a material's mesh colours as sRGB whatever the material says, and glTF stores them linear. `VertexColours` changes them as a file loads (only in browsers), and the built-in avatars are imported that way for every platform (`avatar/models/srgb_colours.gd`).
+- **Our own shaders.** It hands `source_color` values over as stored and expects `ALBEDO` and `EMISSION` back the same way. A shader that multiplies colours includes `runtime/looks/light_space.gdshaderinc` and wraps what comes in with `light_in()` and what goes out with `light_out()`. The sky gets its colours linear from `SpaceSky`, which costs nothing per pixel.
+- **The sun.** A light with shadows is drawn on its own and added on the screen, where half the light is far more than half the value. `SunPass` gives the sun the light for which the sum is right. Lamps cast no shadows in browsers for the same reason.
+- **See-through cards.** It blends on the screen, the others in light, where a dark card hides much less. `dark_cover()` in the same file makes name tags as dark everywhere, which also makes them readable against a sunny wall in the app.
+- **Many of one thing.** A `MultiMesh` needs `use_colors` with white in it, or it is black.
+
+`python tools/build.py looks` renders views of the plaza (day, dusk and night), the farm, a neon street and traffic as the app and as a browser, and fails when they differ in brightness or colour. The pictures side by side are in `build/looks/`.
+
+Browsers have no system fonts. `ui/fonts/Symbols.ttf` has the arrows, shapes and marks that Varela Round lacks, and a test checks the app's own texts against the two. Names and chat in other scripts (Chinese, Japanese, Korean) and emoji have no font there yet.
+
+## Speed
+
+Phones start at Low quality and computers at Medium ([performance.md](performance.md#quality-manager-clientruntimequality_managergd)). Measured in Chromium on a 4-core Linux server, 2026-12-22, on Medium. The time is the page's main thread, without the GPU's work, which that machine does in software:
+
+| Space | Main thread per frame | Draw calls | The app's memory |
+| --- | --- | --- | --- |
+| Plaza | 8.7 ms | 361 | 219 MB |
+| Farm | 12.2 ms | 231 | 183 MB |
+| Neon City, arrival | 10.8 ms | 215 | 219 MB |
+
+These frames were slow ones (3 to 10 a second), each with several physics steps, so a faster GPU needs less per frame. A first visit downloads 10.9 MB. Real phones and Safari are not measured yet.
 
 ## Checking
 

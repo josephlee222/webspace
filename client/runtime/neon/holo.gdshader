@@ -4,6 +4,7 @@
 shader_type spatial;
 render_mode blend_add, depth_draw_never, cull_disabled, unshaded, shadows_disabled;
 
+#include "res://runtime/looks/light_space.gdshaderinc"
 #include "res://runtime/neon/neon_anim.gdshaderinc"
 
 uniform vec4 base_color : source_color = vec4(1.0, 1.0, 1.0, 0.5);
@@ -27,6 +28,6 @@ void fragment() {
 	float scan = 0.65 + 0.35 * sin(6.2831853 * (v_world.y - t * climb) * lines_per_metre);
 	float edge = pow(1.0 - abs(dot(NORMAL, VIEW)), 2.0);
 	float level = neon_level(v_slot, v_world, TIME);
-	ALBEDO = COLOR.rgb * base_color.rgb * v_strength * glow * level;
+	ALBEDO = light_out(COLOR.rgb * light_in(base_color.rgb) * v_strength * glow * level);
 	ALPHA = clamp(base_color.a * scan + edge * 0.5, 0.0, 1.0);
 }

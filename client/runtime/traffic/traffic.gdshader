@@ -9,6 +9,7 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;
 
+#include "res://runtime/looks/light_space.gdshaderinc"
 #include "res://runtime/neon/neon_anim.gdshaderinc"
 
 const int MAX_POINTS = 65;
@@ -19,6 +20,8 @@ uniform vec2 uv_scale = vec2(1.0);
 uniform vec2 uv_offset = vec2(0.0);
 uniform float roughness = 0.92;
 uniform float metallic = 0.0;
+// The mesh colours are stored sRGB (VertexColours) instead of linear.
+uniform bool srgb_colors = false;
 // A plain glow material's emission (linear), if any.
 uniform vec3 emission = vec3(0.0);
 // Neon parts: emission from the colour at TEXCOORD_1.x strength.
@@ -72,13 +75,14 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 c = COLOR.rgb * base_color.rgb;
-	ALBEDO = c * texture(grain, UV * uv_scale + uv_offset).rgb;
+	vec3 c = (srgb_colors ? srgb_to_light(COLOR.rgb) : COLOR.rgb) * light_in(base_color.rgb);
+	ALBEDO = light_out(c * light_in(texture(grain, UV * uv_scale + uv_offset).rgb));
 	float wet = ws_wet * smoothstep(0.3, 0.9, v_up);  // wet roofs shine
 	ROUGHNESS = mix(roughness, roughness * 0.35, wet);
 	METALLIC = metallic;
-	EMISSION = emission;
+	vec3 shine = emission;
 	if (neon) {
-		EMISSION += c * v_strength * glow * neon_level(v_slot, v_world, TIME);
+		shine += c * v_strength * glow * neon_level(v_slot, v_world, TIME);
 	}
+	EMISSION = light_out(shine);
 }

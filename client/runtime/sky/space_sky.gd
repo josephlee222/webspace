@@ -37,6 +37,7 @@ const TWINKLE := &"ws_twinkle"
 ## by day.
 const CITY_GLOW := Vector3(0.42, 0.16, 0.5)
 const CITY_GLOW_DAY := 0.12
+const MOON_COLOR := Color(0.9, 0.93, 1.0)
 const TWINKLE_S := 0.5
 ## The sun's light fades out over this many degrees above the horizon (and
 ## the moon's in), so the switch between them never pops.
@@ -58,6 +59,9 @@ var tier: Tier = Tier.HIGH
 ## An image sky (skybox.image or cubemap) is showing: the look still lights
 ## the space, but the drawn sky stays off the Environment.
 var replaced := false
+## Drawn by the Compatibility renderer, which leaves colours as they are set
+## (webspace_sky.gdshaderinc).
+var _browser := false
 
 
 ## From the manifest's "look" dictionary (which holds "skybox").
@@ -92,7 +96,8 @@ func set_tier(quality: Tier, renderer := "") -> void:
 	var t: Dictionary = TIERS[quality]
 	if renderer == "":
 		renderer = RenderingServer.get_current_rendering_method()
-	material.shader = SHADERS[&"inline" if renderer == "gl_compatibility" else t.pass]
+	_browser = renderer == "gl_compatibility"
+	material.shader = SHADERS[&"inline" if _browser else t.pass]
 	sky.radiance_size = t.radiance
 	sky.process_mode = t.process
 
@@ -118,6 +123,11 @@ func drift_interval() -> float:
 	return TIERS[tier].drift_s if cloud_speed > 0.0 else -1.0
 
 
+## A colour of the sky, which the shader works on as linear light.
+func _set_colour(what: StringName, c: Color) -> void:
+	material.set_shader_parameter(what, c.srgb_to_linear() if _browser else c)
+
+
 ## Shows `l` on the material, the Environment and the light.
 func apply(l: Dictionary, env: Environment, light: DirectionalLight3D) -> void:
 	look = l
@@ -126,23 +136,24 @@ func apply(l: Dictionary, env: Environment, light: DirectionalLight3D) -> void:
 	var moon_dir := direction(l.get("moon_yaw", l.sun_yaw), l.get("moon_elevation", l.sun_elevation))
 	var sun_up := smoothstep(-1.0, 1.0, float(l.sun_elevation))
 	var m := material
-	m.set_shader_parameter(&"sky_top", l.top)
-	m.set_shader_parameter(&"sky_horizon", l.horizon)
-	m.set_shader_parameter(&"ground_color", l.ground)
+	_set_colour(&"sky_top", l.top)
+	_set_colour(&"sky_horizon", l.horizon)
+	_set_colour(&"ground_color", l.ground)
 	m.set_shader_parameter(&"sun_direction", sun_dir)
-	m.set_shader_parameter(&"sun_color", l.sun_color)
+	_set_colour(&"sun_color", l.sun_color)
 	m.set_shader_parameter(&"sun_amount", 0.0 if moon_lit and not timed else sun_up)
-	m.set_shader_parameter(&"glow_color", l.glow_color)
+	_set_colour(&"moon_color", MOON_COLOR)
+	_set_colour(&"glow_color", l.glow_color)
 	m.set_shader_parameter(&"glow_amount", l.glow_amount)
 	m.set_shader_parameter(&"moon_direction", sun_dir if moon_lit and not timed else moon_dir)
 	var moon_up := 1.0 if moon_lit and not timed else smoothstep(-1.0, 1.0, -float(l.sun_elevation))
 	m.set_shader_parameter(&"moon_amount", float(l.moon) * moon_up)
 	m.set_shader_parameter(&"star_amount", l.stars)
 	m.set_shader_parameter(&"cloud_cover", l.cloud_cover)
-	m.set_shader_parameter(&"cloud_color", l.cloud_color)
-	m.set_shader_parameter(&"cloud_shade", l.cloud_shade)
+	_set_colour(&"cloud_color", l.cloud_color)
+	_set_colour(&"cloud_shade", l.cloud_shade)
 	m.set_shader_parameter(&"horizon_kind", horizon)
-	m.set_shader_parameter(&"horizon_color", l.horizon_color)
+	_set_colour(&"horizon_color", l.horizon_color)
 	# The megacity's windows light up and its glow grows as night falls.
 	var dark := darkness()
 	m.set_shader_parameter(&"window_amount", dark)

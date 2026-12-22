@@ -59,13 +59,16 @@ var _coarse_tris := 0
 var _label: Label3D
 
 
-func setup(name_: String, d: Dictionary) -> void:
+## `material` draws it: its mesh colours are stored as that material reads them
+## (VertexColours).
+func setup(name_: String, d: Dictionary, material: Material) -> void:
 	canvas_name = name_
 	name = "Canvas_%s" % name_
 	def = d
 	position = d.at
 	basis = Basis(Vector3.UP, deg_to_rad(float(d.yaw)))
-	canvas.set_palette(d.palette)
+	var lit := material as StandardMaterial3D
+	canvas.set_palette(d.palette, lit != null and lit.vertex_color_is_srgb)
 	_resize(d.size)
 
 

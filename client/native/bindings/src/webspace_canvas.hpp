@@ -54,7 +54,9 @@ public:
     // The cells as a .vox file in `srgb` colours (colour 1 first): what
     // read_blueprint reads back (Save as a .vox file).
     godot::PackedByteArray to_vox(const godot::PackedColorArray& srgb) const;
-    void set_palette(const godot::PackedColorArray& srgb);
+    // The colours reach the mesh linear, or as they are for a material that
+    // reads its mesh colours as sRGB.
+    void set_palette(const godot::PackedColorArray& srgb, bool stored_srgb = false);
     godot::PackedInt32Array apply_edits(const godot::PackedByteArray& packed);
     // Replaces every cell with `source`'s, placed at the low corner (cut to
     // this canvas's size): a canvas's starting blocks from a .vox.

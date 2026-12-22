@@ -12,6 +12,8 @@ extends RefCounted
 ## No autoloads in here: tools/build.py runs it from a -s script.
 
 const FONT_PATH := "res://ui/fonts/VarelaRound-Regular.ttf"
+## Arrows, shapes and marks Varela Round lacks.
+const SYMBOLS_PATH := "res://ui/fonts/Symbols.ttf"
 
 ## Button-like stylebox states.
 const _STATES: Array[StringName] = [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]
@@ -76,25 +78,29 @@ func _c(name: StringName) -> Color:
 func _fonts() -> void:
 	var fallback := SystemFont.new()
 	fallback.font_names = PackedStringArray(["sans-serif"])
+	# Browsers have no system fonts to fall back on: without these two, symbols
+	# were blank there and code had no letters at all.
+	var symbols := load(SYMBOLS_PATH) as FontFile
 	var base := load(FONT_PATH) as FontFile
 	var body := FontVariation.new()
 	body.base_font = base
-	body.fallbacks = [fallback]
+	body.fallbacks = [fallback, symbols]
 	theme.default_font = body
 	theme.default_font_size = UiTokens.TYPE_BODY
 	var bold := FontVariation.new()
 	bold.base_font = base
-	bold.fallbacks = [fallback]
+	bold.fallbacks = [fallback, symbols]
 	bold.variation_embolden = UiTokens.BOLD_EMBOLDEN
 	_bold = bold
 	# Varela Round has one style: italics are slanted (pane Markdown).
 	var italic := FontVariation.new()
 	italic.base_font = base
-	italic.fallbacks = [fallback]
+	italic.fallbacks = [fallback, symbols]
 	italic.variation_transform = Transform2D(Vector2(1, 0), Vector2(ITALIC_SLANT, 1), Vector2.ZERO)
 	_italic = italic
 	_mono = SystemFont.new()
 	_mono.font_names = PackedStringArray(["monospace", "Consolas", "Menlo", "Roboto Mono", "Droid Sans Mono"])
+	_mono.fallbacks = [base, symbols]
 
 
 ## How far italics lean (x per y).

@@ -220,7 +220,9 @@ func _pick() -> void:
 	order.sort()
 	var t: Dictionary = TIERS[tier]
 	var keep: int = t.keep if t.keep >= 0 else order.size()
-	var shadows: int = mini(t.shadows, Contract.MAX_SHADOWED_LIGHTS)
+	# Browsers add a lamp with shadows on the screen, far too bright (SunPass),
+	# and draw everything near it once more.
+	var shadows: int = 0 if SunPass.needed else mini(t.shadows, Contract.MAX_SHADOWED_LIGHTS)
 	for rank in order.size():
 		var lamp := lamps[order[rank][1]]
 		lamp.light.visible = rank < keep

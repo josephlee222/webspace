@@ -6,6 +6,7 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;
 
+#include "res://runtime/looks/light_space.gdshaderinc"
 #include "res://runtime/neon/neon_anim.gdshaderinc"
 
 uniform sampler2D grain : source_color, filter_nearest_mipmap, repeat_enable, hint_default_white;
@@ -28,8 +29,8 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 c = COLOR.rgb * base_color.rgb;
-	ALBEDO = c * texture(grain, UV * uv_scale + uv_offset).rgb;
+	vec3 c = COLOR.rgb * light_in(base_color.rgb);
+	ALBEDO = light_out(c * light_in(texture(grain, UV * uv_scale + uv_offset).rgb));
 	ROUGHNESS = roughness;
-	EMISSION = c * v_strength * glow * neon_level(v_slot, v_world, TIME);
+	EMISSION = light_out(c * v_strength * glow * neon_level(v_slot, v_world, TIME));
 }

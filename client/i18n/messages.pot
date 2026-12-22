@@ -596,6 +596,10 @@ msgstr ""
 msgid "Birch"
 msgstr ""
 
+#: screens/settings/licences.gd
+msgid "Bitstream Vera license"
+msgstr ""
+
 #: creator/pieces/neon_sign.json
 msgid "Blink"
 msgstr ""
@@ -1201,6 +1205,10 @@ msgstr ""
 
 #: creator/stamps/stamps.json
 msgid "Deck chair"
+msgstr ""
+
+#: screens/settings/licences.gd
+msgid "DejaVu Sans"
 msgstr ""
 
 #: screens/avatar_import/avatar_import_screen.gd screens/creator/creator_action_bar.gd screens/creator/creator_dialogs.gd screens/creator/creator_piece_inspector.gd
@@ -4246,6 +4254,10 @@ msgstr ""
 
 #: app/settings_schema.gd
 msgid "UI size"
+msgstr ""
+
+#: screens/settings/licences.gd
+msgid "UI symbols"
 msgstr ""
 
 #: screens/settings/identity_card.gd hud/chat/person_card.gd

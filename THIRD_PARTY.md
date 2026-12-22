@@ -15,6 +15,7 @@ pinned in [VERSIONS.md](VERSIONS.md).
 | meshoptimizer (decoder) | Packed meshes | MIT | upstream repository |
 | FlatBuffers | Realtime protocol | Apache-2.0 | upstream repository |
 | Varela Round | UI font | SIL Open Font License 1.1 | [client/ui/fonts/OFL.txt](client/ui/fonts/OFL.txt) |
+| DejaVu Sans | UI symbols | Bitstream Vera license | [client/ui/fonts/Symbols-LICENSE.txt](client/ui/fonts/Symbols-LICENSE.txt) |
 | Lucide icons (only the ones used) | UI icons | ISC | [client/ui/icons/LICENSE](client/ui/icons/LICENSE) |
 | BurntSushi/toml | wsd.toml parsing (server) | MIT | upstream repository |
 | coder/websocket | Realtime socket (server) | ISC | upstream repository |

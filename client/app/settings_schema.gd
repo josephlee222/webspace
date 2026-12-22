@@ -1,15 +1,15 @@
 class_name SettingsSchema
 extends RefCounted
-## Every setting in one table (UI structure plan, S2). Each entry gives the
-## key (UserSettings), its default, the Settings section and the row that
-## shows it, so a setting is one entry here plus one `Settings.on(key, ...)`
-## line in the code that uses it. UserSettings.DEFAULTS comes from here, and
-## the Settings screen draws its sections from it.
+## Every setting in one table. Each entry gives the key (UserSettings), its
+## default, the Settings section and the row that shows it, so a setting is one
+## entry here plus one `Settings.on(self, key, ...)` line in the code that uses
+## it. UserSettings.DEFAULTS comes from here, and the Settings screen draws its
+## sections from it.
 ##
 ## Entry fields:
 ## - key, default: the stored value (UserSettings.get_value/set_value).
 ## - section: a SECTIONS title; kind: how the row looks (Kind).
-## - group: a titled group of rows within the section (v0.2 M7.17); rows
+## - group: a titled group of rows within the section; rows
 ##   of one group sit together, "" or none for an untitled group.
 ## - label, help, name (the row's node name; tests and UiAudit find it).
 ## - CHOICE: values and labels, or options = &"avatars" (the model lists them).
@@ -41,7 +41,7 @@ const ENTRIES := [
 	{key = UserSettings.DISPLAY_NAME, default = "Guest", section = "You", group = "Profile", kind = Kind.TEXT, name = "DisplayName",
 		label = "Display name", help = "Others in a space see this name.", max_length = 32, fallback_to_default = true},
 	{key = UserSettings.AVATAR, default = "ada", section = "You", group = "Profile", kind = Kind.CHOICE, label = "Avatar", options = &"avatars"},
-	# Others' own avatars, shared through each space's server (v0.2 M9.11).
+	# Others' own avatars, shared through each space's server.
 	{key = UserSettings.SHOW_CUSTOM_AVATARS, default = "everyone", section = "You", group = "Other people", kind = Kind.CHOICE,
 		name = "ShowCustomAvatars", label = "Show custom avatars", values = ["everyone", "chatted", "nobody"],
 		labels = ["Everyone", "People who chatted", "No one"],
@@ -56,7 +56,7 @@ const ENTRIES := [
 		help = "A space may tint buttons and links with its own colour."},
 	{key = UserSettings.REDUCE_MOTION, default = "", section = "Display", group = "Appearance", kind = Kind.CHOICE, label = "Reduce motion",
 		values = ["", "on", "off"], labels = ["System", "On", "Off"]},
-	# Lines over the world (P1); the chat button still counts every message.
+	# Lines over the world; the chat button still counts every message.
 	{key = UserSettings.CHAT_OVERLAY, default = "all", section = "Display", group = "Chat", kind = Kind.CHOICE, name = "ChatOverlay",
 		label = "Chat over the world", values = ["all", "mentions", "off"], labels = ["All", "Mentions", "Off"]},
 	{key = UserSettings.NPC_CHAT, default = true, section = "Display", group = "Chat", kind = Kind.TOGGLE, name = "NpcChat",
@@ -84,7 +84,7 @@ const ENTRIES := [
 	{key = UserSettings.HAPTICS, default = true, section = "Controls", group = "Portals and feedback", kind = Kind.TOGGLE, name = "Haptics", only = "touch",
 		label = "Vibration", help = "Light ticks on presses, portals and when someone says your name"},
 	{section = "Controls", group = "Keys", kind = Kind.CUSTOM, custom = &"remap"},
-	# Sound (v0.3 M13.19): Sfx buses. Interface sounds are off by default.
+	# Sound: Sfx buses. Interface sounds are off by default.
 	{key = UserSettings.SOUND_MASTER, default = 1.0, section = "Sound", group = "Volume", kind = Kind.SLIDER, name = "SoundMaster",
 		label = "All sounds", min = 0.0, max = 1.0, step = 0.05, format = "volume"},
 	{key = UserSettings.SOUND_SPACE, default = 1.0, section = "Sound", group = "Volume", kind = Kind.SLIDER, name = "SoundSpace",

@@ -1,8 +1,8 @@
 class_name RoomModel
 extends ScreenModel
-## The room problem RoomNotice shows (plan M6.16; split out in S5): which
-## problem, its catalogue texts and actions, and the reconnect countdown.
-## It wraps a PresenceSync so the view never touches the room.
+## The room problem RoomNotice shows: which problem, its catalogue texts and
+## actions, and the reconnect countdown. It wraps a PresenceSync so the view
+## never touches the room.
 ##
 ## Changes are sent at once (flush): a problem shows in the frame it comes.
 

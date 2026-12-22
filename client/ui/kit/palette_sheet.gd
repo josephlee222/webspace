@@ -1,8 +1,7 @@
 class_name PaletteSheet
 extends Sheet
-## Every colour of a palette in a grid (0.4.0 M20.23, the build view's
-## More): a bottom sheet on a phone held upright, a side panel elsewhere.
-## Picking one closes it.
+## Every colour of a palette in a grid (the build view's More): a bottom sheet
+## on a phone held upright, a side panel elsewhere. Picking one closes it.
 
 signal picked(index: int)
 

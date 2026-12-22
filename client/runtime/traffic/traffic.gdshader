@@ -1,11 +1,11 @@
-// Traffic (0.4.0 M24-B): one MultiMesh per lane model; every car is the
-// same mesh, moved along the lane's path here on the GPU, so a lane of a
-// hundred cars costs one draw and no per-car work on the CPU. TrafficLane
-// sets `phase` (where the first car is along the lane, 0 to 1) each frame
-// from the shared clock; INSTANCE_CUSTOM.x is each car's place behind it.
-// The model's point (0, 0, 0) rides the path, its front (-Z) facing the
-// way it goes. The look is the voxel kit's: vertex colour times the grain,
-// with neon parts (TEXCOORD_1 strength and animation row) glowing.
+// Traffic: one MultiMesh per lane model; every car is the same mesh, moved
+// along the lane's path here on the GPU, so a lane of a hundred cars costs one
+// draw and no per-car work on the CPU. TrafficLane sets `phase` (where the
+// first car is along the lane, 0 to 1) each frame from the shared clock;
+// INSTANCE_CUSTOM.x is each car's place behind it. The model's point (0, 0, 0)
+// rides the path, its front (-Z) facing the way it goes. The look is the voxel
+// kit's: vertex colour times the grain, with neon parts (TEXCOORD_1 strength
+// and animation row) glowing.
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;
 

@@ -1,7 +1,7 @@
 # Third-party code and assets
 
 What the app and server ship that others made, with its licence. The
-About > Licences page in the app (M6.2) shows the same list. Versions are
+About > Licences page in the app shows the same list. Versions are
 pinned in [VERSIONS.md](VERSIONS.md).
 
 | What | Used for | Licence | Licence text |

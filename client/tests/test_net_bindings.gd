@@ -1,5 +1,5 @@
 extends GutTest
-## M2.1-M2.4 through the GDExtension: URL and manifest parsing, and the
+## Networking through the GDExtension: URL and manifest parsing, and the
 ## AssetDownloader fetching into the cache from a local HTTP server.
 
 const TinyHttpServer := preload("res://tests/helpers/tiny_http_server.gd")
@@ -53,7 +53,7 @@ func test_manifest_parse() -> void:
 	assert_false(newer.ok)
 	assert_eq(newer.error, "update_needed")
 
-	# 0.4.0 M24-B: weather and the megacity skyline reach the look.
+	# Weather and the megacity skyline reach the look.
 	var city: Dictionary = ClassDB.class_call_static("WebspaceManifest", "parse", JSON.stringify({
 		"format": "webspace/1", "title": "City", "scene": {"url": "scene.glb"}, "environment": {
 			"skybox": {"preset": "night", "horizon": "city", "skyline": "megacity"},

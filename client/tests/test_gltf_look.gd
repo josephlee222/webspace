@@ -1,7 +1,7 @@
 extends GutTest
-## Voxel plan VX-1: glTF extras ws:visible_from / ws:visible_until become
-## visibility ranges, QualityManager shortens them on weaker tiers, and a
-## space's PNG textures get mipmaps.
+## glTF extras ws:visible_from / ws:visible_until become visibility ranges,
+## QualityManager shortens them on weaker tiers, and a space's PNG textures get
+## mipmaps.
 
 const GlbBuilder := preload("res://tests/helpers/glb_builder.gd")
 

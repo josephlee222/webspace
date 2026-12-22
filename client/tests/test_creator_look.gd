@@ -1,7 +1,6 @@
 extends GutTest
-## The editor's space settings (0.4.0 M24-B): sky horizon and weather in
-## voxspace.json's manifest.environment (CreatorLook), and the inspector's
-## Space section.
+## The editor's space settings: sky horizon and weather in voxspace.json's
+## manifest.environment (CreatorLook), and the inspector's Space section.
 
 
 func test_horizon_round_trip() -> void:

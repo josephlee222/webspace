@@ -1,16 +1,16 @@
 class_name PortalCard
 extends Control
-## Portal preview (plans M3.4, M6.11): a view over PortalModel. When the
-## avatar steps into a portal, `panel` shows where it leads (title, host,
-## thumbnail) and counts down; Go now (Enter on desktop) skips the wait. The
-## host is always shown, and a portal to another server carries an "Another
-## server" badge, so a link cannot pass itself off as part of the current
-## space. A paused countdown says why and offers Try anyway.
+## Portal preview: a view over PortalModel. When the avatar steps into a
+## portal, `panel` shows where it leads (title, host, thumbnail) and counts
+## down; Go now (Enter on desktop) skips the wait. The host is always shown,
+## and a portal to another server carries an "Another server" badge, so a link
+## cannot pass itself off as part of the current space. A paused countdown says
+## why and offers Try anyway.
 ##
 ## Phones get a wide horizontal card (thumbnail left, Go now right); larger
-## screens a column. Built from the UI kit (U3): Thumbnail, Text,
-## StatusChip, LinearProgress. The root fills the HUD and lets taps through;
-## only `panel` shows and hides.
+## screens a column. Built from the UI kit: Thumbnail, Text, StatusChip,
+## LinearProgress. The root fills the HUD and lets taps through; only `panel`
+## shows and hides.
 
 ## Shown (true) or hidden (false): the HUD keeps its chrome up meanwhile.
 signal shown_changed(on: bool)

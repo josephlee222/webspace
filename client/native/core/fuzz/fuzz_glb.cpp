@@ -14,7 +14,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     const auto r = webspace::core::glb_decompress(in);
     // A decoded file must itself be accepted and need no further decoding.
     if (r.ok && webspace::core::glb_uses_meshopt(r.bytes)) __builtin_trap();
-    // The avatar reader (v0.2 M9.3) reads the same untrusted files.
+    // The avatar reader reads the same untrusted files.
     (void)webspace::core::inspect_avatar(in);
     return 0;
 }

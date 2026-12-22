@@ -42,7 +42,7 @@ func test_children_are_inset() -> void:
 	assert_eq(s.size, Vector2(1210, 690))
 
 
-## Android review B7: split screen and pop-up windows.
+## Split screen and pop-up windows.
 func test_half_screen_window_gets_only_its_own_insets() -> void:
 	var screen := Rect2(0, 0, 1080, 2400)
 	var safe := Rect2(0, 120, 1080, 2400 - 120 - 60)  # status bar on top, gesture bar below

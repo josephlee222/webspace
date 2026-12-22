@@ -1,7 +1,6 @@
-// Holograms (0.4.0 M20-A): WS_material kind "holo", neon colours with
-// "holo": true. See-through light that adds to what is behind it, with
-// moving scan lines and brighter edges. Apps without it draw the mesh as
-// half see-through glow.
+// Holograms: WS_material kind "holo", neon colours with "holo": true.
+// See-through light that adds to what is behind it, with moving scan lines and
+// brighter edges. Apps without it draw the mesh as half see-through glow.
 shader_type spatial;
 render_mode blend_add, depth_draw_never, cull_disabled, unshaded, shadows_disabled;
 

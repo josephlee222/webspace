@@ -1,13 +1,13 @@
 class_name BuildScreen
 extends Screen
-## The build view (0.4.0 M20-D, docs/building.md, mockups "Build view"):
-## building on one canvas with the camera turning round it. A canvas's
-## Build prompt opens it (AppBuild); Back or Esc returns to walking.
+## The build view (docs/building.md, mockups "Build view"): building on one
+## canvas with the camera turning round it. A canvas's Build prompt opens it
+## (AppBuild); Back or Esc returns to walking.
 ##
 ## - Back, the canvas's name, Keep a copy, Undo and Redo top left (the
 ##   walking bar steps aside; the space's stat chips stay under it), the tools
 ##   (BuildTools) and the colours (PaletteBar, the rest in a PaletteSheet).
-## - Keep a copy (0.4.0 M25.3) saves the build as a .vox file or adds it
+## - Keep a copy saves the build as a .vox file or adds it
 ##   to the person's stamps in Create (BuildKeep); blocks going on and off
 ##   click (BuildSounds).
 ## - Shapes from named sizes: a phone held sideways has the tools in a

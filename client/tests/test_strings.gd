@@ -1,8 +1,8 @@
 extends GutTest
-## UI text and translation (UI structure plan, S6; docs/ui.md, Text and
-## translation). English is the only language so far; these tests keep the
-## app ready for more: built sentences translate their template, data is
-## never translated, and the template translators start from is current.
+## UI text and translation (docs/ui.md, Text and translation). English is the
+## only language so far; these tests keep the app ready for more: built
+## sentences translate their template, data is never translated, and the
+## template translators start from is current.
 
 ## The test language: every message in the template, wrapped in MARK.
 const LOCALE := "eo"

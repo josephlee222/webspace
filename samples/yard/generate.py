@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the "yard" sample space (0.4.0 M21-B): the Build Yard.
+"""Generate the "yard" sample space: the Build Yard.
 
 A builders' yard behind the plaza's west arch where visitors build with
 coloured blocks on 4 m benches (build canvases): alone against Rivet's
@@ -51,7 +51,6 @@ Contracts other code relies on (keep them when editing the layout):
 from __future__ import annotations
 
 import math
-import struct
 import sys
 from pathlib import Path
 
@@ -65,6 +64,7 @@ import yard_rules  # noqa: E402
 from spacegen import PANE_LIFT, SpaceScene, run  # noqa: E402
 from voxel import Palette, VoxelGrid, bricks, hash3, noise, planks  # noqa: E402
 from voxfont import text_rows, text_width  # noqa: E402
+from wavfile import RATE, wav  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 GENERATOR = "webspace samples/yard/generate.py"
@@ -513,36 +513,30 @@ class Yard(SpaceScene):
         self.logic_files["npcs/rivet.vrm"] = rivet.make(GENERATOR)[0]
 
 
-def _wav(frames: bytearray, rate: int) -> bytes:
-    head = struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", 36 + len(frames), b"WAVE", b"fmt ", 16, 1, 1, rate, rate * 2, 2,
-                       16, b"data", len(frames))
-    return head + bytes(frames)
-
-
-def chime_wav(rate: int = 22050) -> bytes:
+def chime_wav(rate: int = RATE) -> bytes:
     """Three rising bell notes: a blueprint done (16-bit mono WAV)."""
-    frames = bytearray()
+    levels = []
     for f0, dur in ((784.0, 0.12), (988.0, 0.12), (1318.5, 0.45)):
         n = int(rate * dur)
         for i in range(n):
             t = i / rate
             env = math.exp(-t * 7.0)
             v = math.sin(2 * math.pi * f0 * t) + 0.25 * math.sin(2 * math.pi * 3 * f0 * t)
-            frames += struct.pack("<h", int(round(6500 * env * v)))
-    return _wav(frames, rate)
+            levels.append(int(round(6500 * env * v)))
+    return wav(levels, rate)
 
 
-def horn_wav(rate: int = 22050, seconds: float = 0.7) -> bytes:
+def horn_wav(rate: int = RATE, seconds: float = 0.7) -> bytes:
     """A short brassy horn: a build-off starts or ends."""
     n = int(rate * seconds)
-    frames = bytearray()
+    levels = []
     for i in range(n):
         t = i / rate
         env = min(1.0, t / 0.04) * min(1.0, (seconds - t) / 0.15)
         f0 = 233.1
         v = sum(math.sin(2 * math.pi * f0 * k * t) / k for k in range(1, 7))
-        frames += struct.pack("<h", int(round(5200 * env * v)))
-    return _wav(frames, rate)
+        levels.append(int(round(5200 * env * v)))
+    return wav(levels, rate)
 
 
 def main() -> int:

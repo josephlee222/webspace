@@ -1,6 +1,6 @@
 extends GutTest
-## Android review batch A6: device tier from the GPU (P4), thermal headroom
-## (P4), a cheaper touch hit test (P5), memory pressure (P6).
+## Android review batch A6: device tier from the GPU, thermal headroom, a
+## cheaper touch hit test, memory pressure.
 
 const GB := 1024 * 1024 * 1024
 

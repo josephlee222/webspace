@@ -267,8 +267,8 @@ func TestLogicDebugHasPrivateStateAndEvents(t *testing.T) {
 	}
 }
 
-// TestLogicPlayerRole: rules read player.role from the room's roles
-// (wsd.toml and the admin page), 0.4.0 M21.3.
+// TestLogicPlayerRole: rules read player.role from the room's roles (wsd.toml
+// and the admin page).
 func TestLogicPlayerRole(t *testing.T) {
 	p, problems := logic.LoadBytes([]byte(`{"format": "webspace-logic/1"}`), []byte(`{"format": "webspace-rules/1",
 	  "player_vars": {"role_seen": ""},

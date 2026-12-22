@@ -1,7 +1,7 @@
-// Package crash stores crash reports that apps send to POST /api/crash
-// (plan M6.9). Apps send them only when their user turned reports on and
-// named this server; wsd accepts them only when [crash] enables it. There
-// is no central service: each report is one JSON file in Dir.
+// Package crash stores crash reports that apps send to POST /api/crash. Apps
+// send them only when their user turned reports on and named this server; wsd
+// accepts them only when [crash] enables it. There is no central service: each
+// report is one JSON file in Dir.
 package crash
 
 import (

@@ -35,9 +35,9 @@ func checkLogic(root *os.Root, m *Manifest, rep *Report) {
 	}
 }
 
-// checkSetFiles reads every prop set model (v0.3 M18): a .glb of at most
-// logic.MaxSetModelMB and logic.MaxSetModelTriangles, since apps draw it
-// once for each item.
+// checkSetFiles reads every prop set model: a .glb of at most
+// logic.MaxSetModelMB and logic.MaxSetModelTriangles, since apps draw it once
+// for each item.
 func checkSetFiles(root *os.Root, p *logic.Program, rep *Report) {
 	for _, name := range sortedNames(p.Public.Sets) {
 		s := p.Public.Sets[name]

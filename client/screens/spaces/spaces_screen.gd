@@ -1,10 +1,10 @@
 class_name SpacesScreen
 extends Screen
-## All of a server's spaces (v0.4.0 R.29, mockup board 8), from the start
-## page's See all or the site panel inside a space: a side panel (a bottom
-## sheet on portrait phones) with how many people are on the server now
-## and a card per space, the open one marked "You're here". Opening a
-## card leaves for that space (SpacesModel.open_requested).
+## All of a server's spaces, from the start page's See all or the site panel
+## inside a space: a side panel (a bottom sheet on portrait phones) with how
+## many people are on the server now and a card per space, the open one marked
+## "You're here". Opening a card leaves for that space
+## (SpacesModel.open_requested).
 ##
 ## Args: origin (the server, any address on it works), here (the open
 ## space's path).

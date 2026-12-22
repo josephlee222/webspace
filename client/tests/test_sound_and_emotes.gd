@@ -1,6 +1,6 @@
 extends GutTest
-## v0.3 M13-D: sound buses and Settings > Sound (Sfx), interface sounds,
-## and emotes (clips, anim codes, the emote wheel and its action).
+## Sound buses and Settings > Sound (Sfx), interface sounds, and emotes (clips,
+## anim codes, the emote wheel and its action).
 
 var _volumes := {}
 

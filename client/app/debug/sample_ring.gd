@@ -1,8 +1,8 @@
 class_name SampleRing
 extends RefCounted
-## A fixed-size ring of float samples (frame times, round trips) for the
-## debug menu (plan M6.17). push() is O(1) and allocates nothing; the
-## summaries copy the samples, so call them at refresh rate, not per frame.
+## A fixed-size ring of float samples (frame times, round trips) for the debug
+## menu. push() is O(1) and allocates nothing; the summaries copy the samples,
+## so call them at refresh rate, not per frame.
 
 var capacity: int
 var _data := PackedFloat32Array()

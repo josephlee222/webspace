@@ -2,10 +2,10 @@ class_name AvatarController
 extends CharacterBody3D
 ## The local player's body (spec: Avatar, controls and navigation).
 ##
-## A 0.35 m x 1.75 m capsule that walks at 1.6 m/s, runs at 4.5 m/s, jumps
-## 1 m, steps up 0.35 m and climbs slopes up to 45 degrees. Movement is
-## relative to the camera's yaw. It reads commands from a MoveInput and
-## publishes `state` for the animation tree (M1.6) and, later, PresenceSync.
+## A 0.35 m x 1.75 m capsule that walks at 1.6 m/s, runs at 4.5 m/s, jumps 1 m,
+## steps up 0.35 m and climbs slopes up to 45 degrees. Movement is relative to
+## the camera's yaw. It reads commands from a MoveInput and publishes `state`
+## for the animation tree and, later, PresenceSync.
 ##
 ## Collision shape, visual placeholder and camera rig are created in code
 ## when missing, so the avatar works as a bare node: AvatarController.new().
@@ -35,8 +35,8 @@ const HEIGHT := 1.75
 @export var input: MoveInput
 ## Multiplies walking and running speed: SpaceWater slows a wading avatar.
 var speed_scale := 1.0
-## On a seat (0.4.0 M25.4, sit()): held still, no gravity or collisions,
-## until a move or a jump stands it up.
+## On a seat (sit()): held still, no gravity or collisions, until a move or a
+## jump stands it up.
 var seated := false
 
 var state: State = State.IDLE

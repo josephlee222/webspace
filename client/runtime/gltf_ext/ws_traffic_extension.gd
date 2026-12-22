@@ -1,7 +1,6 @@
 class_name WsTrafficExtension
 extends GLTFDocumentExtension
-## Traffic lanes (0.4.0 M24-B) from node extras the voxel kit writes
-## (spacegen.traffic):
+## Traffic lanes from node extras the voxel kit writes (spacegen.traffic):
 ##
 ##     {"name": "traffic_avenue", "children": [<model nodes>],
 ##      "extras": {"ws:traffic": {"path": [[x, y, z], ...], "loop": true,

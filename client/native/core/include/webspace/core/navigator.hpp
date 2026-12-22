@@ -1,6 +1,6 @@
 #pragma once
-// Navigator: from what the person typed to a validated manifest (plan M2.5,
-// spec "URL scheme and space resolution").
+// Navigator: from what the person typed to a validated manifest (spec "URL
+// scheme and space resolution").
 //
 //   1. Normalise the input (Url::from_input) and keep the #fragment (spawn).
 //   2. GET it with Accept: application/webspace+json.
@@ -79,9 +79,9 @@ std::optional<std::string> find_in_index(std::string_view index_json, std::strin
 
 // Back/forward list. Visiting a new URL drops the forward entries.
 //
-// Each entry can carry an opaque state string (M3.5): when the person leaves
-// a space through a portal, the shell stores where to stand on return, so
-// Back lands at the portal they left through rather than at the spawn.
+// Each entry can carry an opaque state string: when the person leaves a space
+// through a portal, the shell stores where to stand on return, so Back lands
+// at the portal they left through rather than at the spawn.
 class History {
 public:
     explicit History(size_t max = 100) : max_(max) {}

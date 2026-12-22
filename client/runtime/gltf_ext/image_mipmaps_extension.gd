@@ -1,6 +1,6 @@
 class_name ImageMipmapsExtension
 extends GLTFDocumentExtension
-## Gives a space's PNG, JPEG and WebP textures mipmaps (voxel plan VX-1).
+## Gives a space's PNG, JPEG and WebP textures mipmaps.
 ##
 ## SpaceLoader imports embedded images uncompressed, and Godot then makes
 ## ImageTextures without mipmaps: distant floors shimmer, and a sampler that

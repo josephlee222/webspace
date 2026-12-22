@@ -1,7 +1,6 @@
 extends GutTest
-## v0.3.1 (M19-A): the camera stops at a portal's plane instead of ending up
-## inside its swirl, and a space's edge walls stop avatars but not the
-## camera.
+## v0.3.1: the camera stops at a portal's plane instead of ending up inside its
+## swirl, and a space's edge walls stop avatars but not the camera.
 
 
 func test_camera_stays_in_front_of_a_portal_behind_the_avatar() -> void:

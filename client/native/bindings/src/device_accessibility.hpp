@@ -13,8 +13,8 @@ int platform_reduce_motion();
 double platform_font_scale();
 }  // namespace accessibility
 
-// OS accessibility settings the client follows (plan M6.15), behind one
-// interface (CLAUDE.md rule 6). Android reads its setting from GDScript
+// OS accessibility settings the client follows, behind one interface
+// (CLAUDE.md rule 6). Android reads its setting from GDScript
 // (client/platform/platform.gd) through JavaClassWrapper.
 class DeviceAccessibility : public godot::Object {
     GDCLASS(DeviceAccessibility, godot::Object)

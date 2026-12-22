@@ -1,11 +1,11 @@
 class_name NpcRoute
 extends RefCounted
-## Where an NPC is on its route at a moment (v0.3 M17.8). The room sends a
-## walk once, as LogicNpc {position, route, speed, route_start_ms}, and
-## every app plays it on the room clock with this, so all visitors see the
-## NPC in the same place. It is the same walk as the server's walkAt
-## (server/internal/logic/npc.go): straight lines from `position` through
-## each route point at `speed`, facing the way it walks.
+## Where an NPC is on its route at a moment. The room sends a walk once, as
+## LogicNpc {position, route, speed, route_start_ms}, and every app plays it on
+## the room clock with this, so all visitors see the NPC in the same place. It
+## is the same walk as the server's walkAt (server/internal/logic/npc.go):
+## straight lines from `position` through each route point at `speed`, facing
+## the way it walks.
 ##
 ## Yaw is in degrees, 0 looking towards -Z (rotation.y in Godot).
 

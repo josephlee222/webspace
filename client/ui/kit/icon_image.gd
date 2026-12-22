@@ -1,9 +1,8 @@
 class_name IconImage
 extends TextureRect
-## One icon of the app's set on its own (v0.3 M13.24): a pane's `icon`
-## block, a picture beside a line. The tone (UiTokens.TONES; neutral is
-## the text colour) follows dark, light and high contrast and a space's
-## accent. An unknown name shows
+## One icon of the app's set on its own: a pane's `icon` block, a picture
+## beside a line. The tone (UiTokens.TONES; neutral is the text colour) follows
+## dark, light and high contrast and a space's accent. An unknown name shows
 ## nothing (a space can't ship icons).
 ##
 ##     var star := IconImage.of(&"star", 32.0, &"accent")

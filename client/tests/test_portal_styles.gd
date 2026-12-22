@@ -1,9 +1,8 @@
 extends GutTest
-## v0.3 M16-A: portal styles. PortalStyle reads ws:portal_style with
-## fallbacks and matches the schema; frames are voxel meshes around the
-## opening; PortalLook draws frame, surface, particles by tier and label;
-## SpacePortals dresses loaded spaces, fetches textures and plays the
-## arrive effect.
+## Portal styles. PortalStyle reads ws:portal_style with fallbacks and matches
+## the schema; frames are voxel meshes around the opening; PortalLook draws
+## frame, surface, particles by tier and label; SpacePortals dresses loaded
+## spaces, fetches textures and plays the arrive effect.
 
 const TinyHttpServer := preload("res://tests/helpers/tiny_http_server.gd")
 const GlbBuilder := preload("res://tests/helpers/glb_builder.gd")

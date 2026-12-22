@@ -1,10 +1,9 @@
 class_name MenuScreen
 extends Screen
-## The app menu (plan M6.13; v0.2 M7.12, M7.14): the kit Menu, so a
-## dropdown by the ⋯ button on desktop with each command's keycaps, and an
-## action sheet on phones headed by the open space (picture, title, host).
-## Esc or gamepad Start opens it too (after Esc has freed a captured mouse).
-## A pick, Back, Esc or a click outside closes it.
+## The app menu: the kit Menu, so a dropdown by the ⋯ button on desktop with
+## each command's keycaps, and an action sheet on phones headed by the open
+## space (picture, title, host). Esc or gamepad Start opens it too (after Esc
+## has freed a captured mouse). A pick, Back, Esc or a click outside closes it.
 ##
 ## Router.open(&"menu", {in_space, anchor, touch, title, host, picture,
 ## tint, bookmarked, page, tabs}): `anchor` is the Control it drops from

@@ -1,12 +1,11 @@
 class_name PortalFrames
 extends RefCounted
-## The frames a portal style can ask for (v0.3 M16.2): arch, ring, door
-## and gate, built as small voxel meshes around the opening so they sit in
-## voxel spaces. Cubes are VOXEL metres; only faces between a cube and air
-## are drawn. Meshes are grey (vertex colour carries the voxel-to-voxel
-## shading); the material tints them with the style's colour, so one mesh
-## serves every colour. Built once per (kind, size) on the main thread and
-## cached.
+## The frames a portal style can ask for: arch, ring, door and gate, built as
+## small voxel meshes around the opening so they sit in voxel spaces. Cubes are
+## VOXEL metres; only faces between a cube and air are drawn. Meshes are grey
+## (vertex colour carries the voxel-to-voxel shading); the material tints them
+## with the style's colour, so one mesh serves every colour. Built once per
+## (kind, size) on the main thread and cached.
 
 const VOXEL := 0.125
 ## How thick the frame is around the opening, in cubes.

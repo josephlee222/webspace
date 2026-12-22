@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The in-app editor's stamps (0.4.0 M23-C, docs/creating.md).
+"""The in-app editor's stamps (docs/creating.md).
 
 A stamp is a small ready-made model (a tree, a bench, a lamp, a fountain)
 that the editor's Stamps tool writes into a layer as plain cubes, turned

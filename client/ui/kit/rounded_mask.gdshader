@@ -1,5 +1,5 @@
-// Rounds the corners of whatever a CanvasItem draws (U1 Thumbnail): one
-// pass, no clip buffer, so a grid of thumbnails stays cheap on phones.
+// Rounds the corners of whatever a CanvasItem draws (Thumbnail): one pass, no
+// clip buffer, so a grid of thumbnails stays cheap on phones.
 shader_type canvas_item;
 
 // Corner radii in local pixels: top-left, top-right, bottom-right, bottom-left.

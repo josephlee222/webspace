@@ -1,10 +1,9 @@
 extends GutTest
-## 0.4.0 M26.31: the gallery shows every kit control. Each script in
-## res://ui/kit that makes a Control must have an instance in the gallery,
-## or open from one of its buttons (overlays). No list to keep: helpers
-## that are not Controls (B's static builders, engines, models) are
-## skipped by their type, and a new control fails here until the gallery
-## shows it.
+## The gallery shows every kit control. Each script in res://ui/kit that makes
+## a Control must have an instance in the gallery, or open from one of its
+## buttons (overlays). No list to keep: helpers that are not Controls (B's
+## static builders, engines, models) are skipped by their type, and a new
+## control fails here until the gallery shows it.
 
 const KIT := "res://ui/kit"
 

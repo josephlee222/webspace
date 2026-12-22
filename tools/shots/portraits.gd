@@ -1,7 +1,7 @@
 extends SceneTree
-## Renders a portrait of each built-in avatar (head and shoulders, on a
-## clear background) for Settings > You (v0.2 M7.22). Run through
-## `python tools/build.py portraits`, which passes:
+## Renders a portrait of each built-in avatar (head and shoulders, on a clear
+## background) for Settings > You. Run through `python tools/build.py
+## portraits`, which passes:
 ##   -- <output folder> <size in px>
 ## Writes <name>.png per avatar in AvatarCatalog.MODELS.
 

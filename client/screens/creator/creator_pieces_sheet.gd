@@ -1,10 +1,10 @@
 class_name CreatorPiecesSheet
 extends Sheet
-## The Pieces sheet (0.4.0 M23.13, mockup "Pieces"): every piece of the
-## library by category (Arrive and leave, Signs, Light and sound, People,
-## Buttons and doors, Games), with a search; each row says what the piece
-## is. Picking one closes the sheet and the next tap in the world places
-## it. Beside the rail on desktop, a bottom sheet on a phone.
+## The Pieces sheet: every piece of the library by category (Arrive and leave,
+## Signs, Light and sound, People, Buttons and doors, Games), with a search;
+## each row says what the piece is. Picking one closes the sheet and the next
+## tap in the world places it. Beside the rail on desktop, a bottom sheet on a
+## phone.
 
 signal picked(kind: String)
 

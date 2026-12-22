@@ -1,5 +1,5 @@
-// A ripple ring where an avatar wades (SpaceWater, v0.2 M8.9): grows and
-// fades over its life. One material per pooled ring.
+// A ripple ring where an avatar wades (SpaceWater): grows and fades over its
+// life. One material per pooled ring.
 shader_type spatial;
 render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 

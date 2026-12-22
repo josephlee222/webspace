@@ -1,8 +1,7 @@
 class_name DownloadScreen
 extends Screen
-## Asks before a large download on mobile data (review U8; a Screen since
-## S3). A kit Dialog, which registers itself with UiStack; Back, Esc and a
-## tap outside decline.
+## Asks before a large download on mobile data. A kit Dialog, which registers
+## itself with UiStack; Back, Esc and a tap outside decline.
 ##
 ## Router.open(&"download", {url, title, bytes}); the answer comes from
 ## DownloadModel.answered.

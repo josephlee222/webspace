@@ -1,9 +1,9 @@
 class_name AvatarLibrary
 extends RefCounted
-## The avatars a person imported (v0.2 M9.3), kept in user://avatars:
+## The avatars a person imported, kept in user://avatars:
 ##
 ##   <id>.glb   the file as picked (id = its SHA-256, so the same file is
-##              stored once and M9-B can share it by hash)
+##              stored once and shared by hash)
 ##   <id>.json  what the import found: title, author, format, measures...
 ##   <id>.png   its portrait for the avatar grid (ModelPreview capture)
 ##

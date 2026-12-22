@@ -1,12 +1,11 @@
 class_name SpeechBubble
 extends Node3D
-## What an NPC or a person says, over its head (v0.3 M17.10): at most
-## three lines of dark text on a light rounded card that faces the camera,
-## for SECONDS, then it fades. A longer line is cut at a word with "…" (the
-## chat keeps it whole). Text and card are measured with the app's font, so
-## the card fits the words on every OS. It stays readable from near and far
-## (WorldText: between MIN_DP and MAX_DP a line on screen, v0.3.1) and
-## fades out past `range_m`.
+## What an NPC or a person says, over its head: at most three lines of dark
+## text on a light rounded card that faces the camera, for SECONDS, then it
+## fades. A longer line is cut at a word with "…" (the chat keeps it whole).
+## Text and card are measured with the app's font, so the card fits the words
+## on every OS. It stays readable from near and far (WorldText: between MIN_DP
+## and MAX_DP a line on screen, v0.3.1) and fades out past `range_m`.
 
 const SECONDS := 4.0
 const FADE_S := 0.4

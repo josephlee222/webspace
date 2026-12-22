@@ -56,26 +56,26 @@ class SpaceScene:
         self.voxel_materials: dict[str, dict] | None = None  # the looks of "voxel", "glow" and "water" (None: wsd's)
         self.views: list[dict] = []  # {"name", "eye", "target", "fov"} for build.py shots
         self.lights: list[dict] = []  # light(); wsd adds the glow cubes' own
-        # Space logic (v0.2 M10-C, docs/logic.md): props are voxel models
-        # with their own node (logic shows, hides and moves them), zones
-        # and interactables are placed in metres, `logic` holds the other
-        # public sections of logic.json (things, lights, panes, sounds),
-        # and `logic_files` the files the logic needs, by their path in the
-        # space folder ("logic/rules.json", "sounds/click.wav").
+        # Space logic (docs/logic.md): props are voxel models with their own
+        # node (logic shows, hides and moves them), zones and interactables are
+        # placed in metres, `logic` holds the other public sections of
+        # logic.json (things, lights, panes, sounds), and `logic_files` the
+        # files the logic needs, by their path in the space folder
+        # ("logic/rules.json", "sounds/click.wav").
         self.props: list[dict] = []  # add_prop()
         self.logic: dict = {}
         self.zones: list[dict] = []  # zone(): {"name", "lo", "hi"}
         self.interactables: list[dict] = []  # interactable(): {"name", "at", "range", "prompt", "nodes"}
         self.logic_files: dict[str, bytes] = {}
         self.panes: list[dict] = []  # pane(): {"name", "t", "yaw", "pitch", "size"}
-        # NPCs (v0.3 M17): npc() places them; `nav` is None, "auto" (made
-        # from the colliders by wsd) or a graph {"points", "links"};
-        # either way it goes to logic/nav.json, which the server keeps.
+        # NPCs: npc() places them; `nav` is None, "auto" (made from the
+        # colliders by wsd) or a graph {"points", "links"}; either way it goes
+        # to logic/nav.json, which the server keeps.
         self.npcs: list[dict] = []
         self.nav: str | dict | None = None
-        # Prop sets (v0.3 M18): prop_set() places many copies of a few
-        # small voxel models; the build makes a small .glb of each.
-        # logic["hud"] and logic["min_app"] go to logic.json as they are.
+        # Prop sets: prop_set() places many copies of a few small voxel models;
+        # the build makes a small .glb of each. logic["hud"] and
+        # logic["min_app"] go to logic.json as they are.
         self.sets: list[dict] = []
         # Build canvases (0.4.0, docs/logic.md#canvases): canvas() places
         # them; logic["palettes"] holds the named colour lists they use.
@@ -151,7 +151,7 @@ class SpaceScene:
                                    "prompt": prompt, "nodes": list(nodes or [])})
 
     def pane(self, name: str, position, size, yaw: float = 0.0, pitch: float = 0.0) -> None:
-        """Where logic pane `name` is drawn (v0.2 M11.2): a WS_pane node
+        """Where logic pane `name` is drawn: a WS_pane node
         centred on `position` (metres), `size` [width, height] metres,
         facing +Z after `yaw` (so like a portal, face it into the room) and
         tilted by `pitch` degrees (positive leans the top back). The same
@@ -280,12 +280,13 @@ class SpaceScene:
 
 @functools.cache
 def _wsd_bin() -> str:
-    # Loaded by its path: with tools/ on sys.path, a worker process would
+    # Found by its path: with tools/ on sys.path, a worker process would
     # look for the kit's modules there first.
-    spec = importlib.util.spec_from_file_location("webspace_build", ROOT / "tools" / "build.py")
-    build = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(build)
-    return str(build.wsd_bin())
+    folder = ROOT / "tools" / "buildkit"
+    spec = importlib.util.spec_from_file_location("buildkit", folder / "__init__.py",
+                                                  submodule_search_locations=[str(folder)])
+    sys.modules["buildkit"] = importlib.util.module_from_spec(spec)
+    return str(importlib.import_module("buildkit.server").wsd_bin())
 
 
 def wsd(*args: str | Path) -> int:

@@ -1,7 +1,7 @@
 class_name SkyPresets
 extends RefCounted
 ## The named looks a space picks with environment.skybox.preset, and the
-## day-and-night blend that environment.skybox.time drives (v0.2 M8).
+## day-and-night blend that environment.skybox.time drives.
 ##
 ## A look is a flat Dictionary (the keys of PRESETS): colours as Color, the
 ## rest as numbers. In a still sky with light_is_moon (night), sun_yaw and

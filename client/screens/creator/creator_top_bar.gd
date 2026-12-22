@@ -1,11 +1,10 @@
 class_name CreatorTopBar
 extends PanelContainer
-## The editor's top bar (0.4.0 M23-B, mockups "Main" and "PhoneEditor"):
-## Back, the space's title (tap to rename) and whether it is saved, Undo,
-## Redo, the triangle budget (tap for the problems) and Walk here. On a
-## phone the title shrinks, the saved line goes and Walk here is an icon.
-## M23-D: Test on server and Publish (accent); a phone shows Publish as an
-## icon and tests from its sheet.
+## The editor's top bar (mockups "Main" and "PhoneEditor"): Back, the space's
+## title (tap to rename) and whether it is saved, Undo, Redo, the triangle
+## budget (tap for the problems) and Walk here. On a phone the title shrinks,
+## the saved line goes and Walk here is an icon. Test on server and Publish
+## (accent); a phone shows Publish as an icon and tests from its sheet.
 
 signal back_pressed
 signal rename_pressed

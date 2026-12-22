@@ -1,9 +1,9 @@
 extends GutTest
-## Gates M24-C and M24-D, CI part: walk through the packed Neon City with its three
-## district rings streaming (M24-A). Every frame stays under 33 ms on the CI
-## machine, memory stays under 1 GB, no chunk outstays its free radius, every
-## drawn district comes in on the way, and each 96 m cell is drawn by exactly
-## one of its rings (near district, mid stand-in or far block) at every frame.
+## CI part: walk through the packed Neon City with its three district rings
+## streaming. Every frame stays under 33 ms on the CI machine, memory stays
+## under 1 GB, no chunk outstays its free radius, every drawn district comes in
+## on the way, and each 96 m cell is drawn by exactly one of its rings (near
+## district, mid stand-in or far block) at every frame.
 ##
 ## The city is heavy, so it is built only on request:
 ##   python3 samples/city/generate.py && python tools/build.py pack samples/city

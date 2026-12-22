@@ -252,7 +252,7 @@ func TestRealtimeOldProtocolIsKicked(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer conn.CloseNow()
-	// A v1 (M0) envelope: version field V1.
+	// A v1 envelope: version field V1.
 	b := flatbuffers.NewBuilder(64)
 	wsproto.PingStart(b)
 	ping := wsproto.PingEnd(b)

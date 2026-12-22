@@ -1,8 +1,8 @@
 class_name AppLifecycle
 extends Node
 ## The app going to the background and coming back (Android and iOS), as
-## signals, so input, rooms and anything else that must react to it listen
-## in one place (Android review A1: B1, B6). Desktop apps don't pause.
+## signals, so input, rooms and anything else that must react to it listen in
+## one place. Desktop apps don't pause.
 
 signal paused
 signal resumed

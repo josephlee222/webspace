@@ -1,6 +1,6 @@
 extends GutTest
-## M5.6: remote avatars drop detail with distance: full, 10 Hz animation
-## without shadows, then a capsule.
+## Remote avatars drop detail with distance: full, 10 Hz animation without
+## shadows, then a capsule.
 
 var _viewer: Node3D
 var _av: RemoteAvatar

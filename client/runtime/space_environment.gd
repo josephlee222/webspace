@@ -1,8 +1,8 @@
 class_name SpaceEnvironment
 extends Node
-## A space's sky and light (manifest environment.sky, sky_colors, sun,
-## ambient, fog and edges; voxel plan VX-1), and the drawn sky of
-## environment.skybox (v0.2 M8: SpaceSky, SkyPresets).
+## A space's sky and light (manifest environment.sky, sky_colors, sun, ambient,
+## fog and edges), and the drawn sky of environment.skybox (SpaceSky,
+## SkyPresets).
 ##
 ## A space with a skybox gets the webspace_sky shader: a preset look with
 ## the space's own fields on top, ticked here when its day cycles or its
@@ -26,7 +26,7 @@ extends Node
 signal edges_changed(crisp: bool)
 ## A sky image is showing (tests, the debug menu).
 signal sky_image_shown(url: String)
-## How dark the drawn sky is, 0 (day) to 1 (night); lamps follow it (M8-B).
+## How dark the drawn sky is, 0 (day) to 1 (night); lamps follow it.
 signal darkness_changed(amount: float)
 
 const CUBEMAP_SHADER := preload("res://runtime/sky/sky_cubemap.gdshader")
@@ -54,7 +54,7 @@ var quality_tier: SpaceSky.Tier = SpaceSky.Tier.HIGH
 var darkness := 0.0
 ## The camera is under water (SpaceWater): fog takes the water's colour.
 var underwater := false
-## Rain and wet ground (0.4.0 M24-B).
+## Rain and wet ground.
 var weather: SpaceWeather
 
 var _base_env: Environment
@@ -78,9 +78,9 @@ func _init() -> void:
 
 func _ready() -> void:
 	set_process(false)
-	# Neon signs hold steady while Reduce motion is on (0.4.0 M20-A).
+	# Neon signs hold steady while Reduce motion is on.
 	WsNeon.set_motion(not Motion.reduce_motion)
-	Motion.reduce_motion_changed.connect(func(on: bool) -> void: WsNeon.set_motion(not on))
+	Bind.on(self, Motion.reduce_motion_changed, func(on: bool) -> void: WsNeon.set_motion(not on))
 
 
 ## Takes the app's WorldEnvironment and Sun; their settings now are the
@@ -112,7 +112,7 @@ func follow(runtime: SpaceRuntime) -> void:
 
 ## Settings > Display > Animated sky (the app calls this).
 func bind_settings() -> void:
-	Settings.on(UserSettings.ANIMATED_SKY, func(v: Variant) -> void: animated = bool(v))
+	Settings.on(self, UserSettings.ANIMATED_SKY, func(v: Variant) -> void: animated = bool(v))
 
 
 ## Shows a space's look: the manifest dictionary from SpaceNavigator
@@ -356,7 +356,7 @@ func _show_image_sky(sky: Sky) -> void:
 
 func _wait_for_decode() -> void:
 	if _decode_task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_decode_task)
+		Workers.wait(_decode_task)
 		_decode_task = -1
 
 

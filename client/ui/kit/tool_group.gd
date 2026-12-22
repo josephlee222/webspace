@@ -1,7 +1,7 @@
 class_name ToolGroup
 extends BoxContainer
-## A row or column of tools (0.4.0 M26.9): the editor's rail and tool
-## bar, the Build Yard's tools. Sections, split by a thin rule:
+## A row or column of tools: the editor's rail and tool bar, the Build Yard's
+## tools. Sections, split by a thin rule:
 ##
 ## - PICK_ONE: one of them is in use (the shapes, Place/Erase/Pick).
 ## - TOGGLES: each on or off by itself (Mirror, Layers).

@@ -1,5 +1,5 @@
 // Package moderation is what people and moderators do about each other in
-// rooms (v0.3 M15-C): roles from wsd.toml, mute and remove, and reports.
+// rooms: roles from wsd.toml, mute and remove, and reports.
 //
 //	GET  /api/roles      {"owner": [keys], "moderator": [keys]}, public
 //	POST /api/moderate   {"action": "kick"|"mute"|"unmute", "key": target}

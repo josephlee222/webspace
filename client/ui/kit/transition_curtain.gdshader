@@ -1,7 +1,7 @@
-// The curtain between spaces (v0.3 M16.8, TransitionCurtain): `cover` runs
-// 0 (the world shows) to 1 (only the background colour), the same way in
-// and back out. Kinds match PortalStyle.TRANSITIONS: 0 fade, 1 iris,
-// 2 warp, 3 white, 4 ink. One full-screen pass; only warp reads the screen.
+// The curtain between spaces (TransitionCurtain): `cover` runs 0 (the world
+// shows) to 1 (only the background colour), the same way in and back out.
+// Kinds match PortalStyle.TRANSITIONS: 0 fade, 1 iris, 2 warp, 3 white, 4 ink.
+// One full-screen pass; only warp reads the screen.
 shader_type canvas_item;
 render_mode unshaded;
 

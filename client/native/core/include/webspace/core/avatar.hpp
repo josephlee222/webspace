@@ -1,7 +1,7 @@
 #pragma once
-// Avatar files (v0.2 M9.3): what an imported VRM or humanoid glTF holds and
-// whether it fits the phone budget, read from the GLB's JSON and image
-// headers only (no geometry is decoded), on the importer's worker thread.
+// Avatar files: what an imported VRM or humanoid glTF holds and whether it
+// fits the phone budget, read from the GLB's JSON and image headers only (no
+// geometry is decoded), on the importer's worker thread.
 //
 // VRM 1.0 (VRMC_vrm, VRMC_springBone) and VRM 0.x (VRM) bone maps come back
 // with VRM 1.0 bone names; VRM 0.x thumbs are renamed to 1.0's
@@ -18,7 +18,7 @@
 
 namespace webspace::core {
 
-// The phone budget (build plan M9.3).
+// The phone budget.
 struct AvatarBudget {
     uint64_t bytes = 8u << 20;
     uint64_t triangles = 32000;

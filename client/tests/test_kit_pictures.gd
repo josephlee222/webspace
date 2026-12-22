@@ -1,7 +1,7 @@
 extends GutTest
-## 0.4.0 M26.24-M26.29: pictures of people and places. One Avatar (initial
-## at INITIAL of the disc, or a portrait), PersonHeader, PictureCard,
-## SectionHeader, and Tile's two forms with one chosen look.
+## Pictures of people and places. One Avatar (initial at INITIAL of the disc,
+## or a portrait), PersonHeader, PictureCard, SectionHeader, and Tile's two
+## forms with one chosen look.
 
 
 func _portrait() -> Texture2D:
@@ -96,3 +96,35 @@ func test_card_tiles_pick_by_keys_and_show_the_choice() -> void:
 	assert_true(island.selected)
 	assert_false(garden.selected, "one at a time")
 	assert_false(garden.button_pressed)
+
+
+func _holder(size: Vector2) -> Control:
+	var h := Control.new()
+	h.size = size
+	add_child_autofree(h)
+	return h
+
+
+func test_thumbnail_rounds_crops_and_falls_back() -> void:
+	var t := Thumbnail.make(Color.CORNFLOWER_BLUE, 16.0)
+	t.size = Vector2(200, 100)
+	_holder(Vector2(300, 200)).add_child(t)
+	await wait_process_frames(1)
+	var r := Ui.dp(16.0)
+	assert_eq(t.radii(), Vector4(r, r, r, r))
+	t.top_only = true
+	assert_eq(t.radii(), Vector4(r, r, 0, 0), "a picture on top of a card")
+	assert_eq((t.material as ShaderMaterial).get_shader_parameter(&"box_size"), Vector2(200, 100))
+	t.loading = true
+	assert_not_null(t.get_node_or_null(^"Skeleton"), "pulses while loading")
+	var img := Image.create(100, 100, false, Image.FORMAT_RGBA8)
+	t.texture = ImageTexture.create_from_image(img)
+	assert_false(t.loading, "a picture ends loading")
+	await wait_process_frames(1)
+	assert_null(t.get_node_or_null(^"Skeleton"))
+	var cover := t.picture_rects()
+	assert_eq(cover[0], Rect2(0, 0, 200, 100), "cover fills the box")
+	assert_eq(cover[1], Rect2(0, 25, 100, 50), "and crops the middle")
+	t.fit = Thumbnail.Fit.CONTAIN
+	var contain := t.picture_rects()
+	assert_eq(contain[0], Rect2(50, 0, 100, 100), "contain fits inside")

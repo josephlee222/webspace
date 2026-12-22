@@ -1,5 +1,5 @@
 extends GutTest
-## M1.7: spawn points and respawn after a long fall.
+## Spawn points and respawn after a long fall.
 
 var _space: Node3D
 var _info: SpaceInfo
@@ -59,8 +59,8 @@ func test_drop_test_returns_to_spawn() -> void:
 	assert_almost_eq(avatar.velocity.length(), 0.0, 1.0, "fall speed reset")
 
 
-## Android review P2: physics interpolation is on, and a teleport doesn't
-## slide the avatar or the camera from the old place.
+## Physics interpolation is on, and a teleport doesn't slide the avatar or the
+## camera from the old place.
 func test_teleport_resets_interpolation() -> void:
 	assert_true(ProjectSettings.get_setting("physics/common/physics_interpolation"), "interpolation on")
 	var avatar := AvatarController.new()

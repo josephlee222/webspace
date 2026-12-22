@@ -1,10 +1,10 @@
 class_name DebugMenu
 extends CanvasLayer
-## The debug menu (plan M6.17; split in S5): F3 (toggle_debug_overlay) or a
-## three-finger tap cycles hidden, the small card (DebugCard) and the full
-## panel (route `debug`, DebugScreen). Release builds show only the card
-## (Settings > Display > Show frame rate) unless Settings > About >
-## Developer tools is on. This feeds the DebugModel and decides what shows.
+## The debug menu: F3 (toggle_debug_overlay) or a three-finger tap cycles
+## hidden, the small card (DebugCard) and the full panel (route `debug`,
+## DebugScreen). Release builds show only the card (Settings > Display > Show
+## frame rate) unless Settings > About > Developer tools is on. This feeds the
+## DebugModel and decides what shows.
 ##
 ## Cost: frame times go into a ring every frame (one store); text, graphs and
 ## numbers refresh DebugModel.REFRESH_HZ times a second and only for what is
@@ -49,11 +49,11 @@ func _init() -> void:
 
 ## Settings: Display > Show frame rate, and About > Developer tools.
 func bind_settings() -> void:
-	Settings.on(UserSettings.SHOW_FPS, func(v: Variant) -> void:
+	Settings.on(self, UserSettings.SHOW_FPS, func(v: Variant) -> void:
 		rest_mode = Mode.COMPACT if bool(v) else Mode.HIDDEN
 		if mode != Mode.FULL and not "--debug-overlay" in OS.get_cmdline_user_args():
 			set_mode(rest_mode))
-	Settings.on(UserSettings.DEV_TOOLS, func(v: Variant) -> void: dev_tools = bool(v) or not OS.has_feature("template"))
+	Settings.on(self, UserSettings.DEV_TOOLS, func(v: Variant) -> void: dev_tools = bool(v) or not OS.has_feature("template"))
 
 
 func _ready() -> void:

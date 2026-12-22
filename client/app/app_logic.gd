@@ -1,10 +1,10 @@
 class_name AppLogic
 extends Node
-## Space logic's part of the HUD (v0.2 M10-C): the interact prompt and
-## button (InteractHud; seats in reach offer Sit, SpaceSeats), taps and
-## clicks on things in the world (then on panes, AppPanes), and the
-## room's notices: toasts as snackbars and chat lines, both labelled with
-## the space's name, and portal offers on the portal card.
+## Space logic's part of the HUD: the interact prompt and button (InteractHud;
+## seats in reach offer Sit, SpaceSeats), taps and clicks on things in the
+## world (then on panes, AppPanes), and the room's notices: toasts as snackbars
+## and chat lines, both labelled with the space's name, and portal offers on
+## the portal card.
 ##
 ## `app` is the App node: this reads its parts (effects, hud, chat...).
 
@@ -17,9 +17,9 @@ const UPDATED_CARD_S := 10.0
 var app: Node
 var logic: SpaceLogic
 var hud: InteractHud
-## A game's stat chips under the top bar (v0.3 M18.4).
+## A game's stat chips under the top bar.
 var stats: HudStats
-## The panes (v0.2 M11-A): a tap that is not on an interactable may be on one.
+## The panes: a tap that is not on an interactable may be on one.
 var panes: AppPanes
 
 
@@ -38,10 +38,10 @@ func build() -> void:
 	model.attach(logic, app.avatar)
 	model.captured = func() -> bool: return app.mouse_look.captured
 	model.camera = func() -> Camera3D: return app.get_viewport().get_camera_3d()
-	if panes:  # tap to read (v0.4.0 R.25): world panes in reach are targets too
+	if panes:  # tap to read: world panes in reach are targets too
 		model.readables = panes.readable
 		model.read = panes.open
-	var seats: SpaceSeats = app.effects.seats  # Sit (0.4.0 M25.4)
+	var seats: SpaceSeats = app.effects.seats  # Sit
 	model.seats = seats.in_reach
 	model.sit = func(id: String) -> void:
 		var pose := seats.pose_of(id)
@@ -83,8 +83,8 @@ func space_name() -> String:
 	return title if title != "" else tr("This space")
 
 
-## A tap or click on the world: an interactable in reach, else a pane,
-## else a person (their card, v0.3 M15.11).
+## A tap or click on the world: an interactable in reach, else a pane, else a
+## person (their card).
 func _tap(at: Vector2) -> bool:
 	return hud.model.tap(at, Ui.dp(1.0)) or (panes != null and panes.tap(at)) or _tap_person(at)
 
@@ -97,12 +97,11 @@ func _tap_person(at: Vector2) -> bool:
 	return true
 
 
-## The room sent everyone away to load the space's new build (protocol 5).
-## Its creator published a new version (0.4.0 M23.22): the room closed for
-## everyone in the old one. A card says so with Reload; the new version
-## opens when it is pressed, or when the card leaves (swiped or timed out),
-## since the old copy has no room any more. Nothing happens if the person
-## went somewhere else meanwhile.
+## The room sent everyone away to load the space's new build (protocol 5). Its
+## creator published a new version: the room closed for everyone in the old
+## one. A card says so with Reload; the new version opens when it is pressed,
+## or when the card leaves (swiped or timed out), since the old copy has no
+## room any more. Nothing happens if the person went somewhere else meanwhile.
 func _on_space_updated() -> void:
 	var url: String = app.runtime.current_url
 	var reload := func() -> void:
@@ -112,9 +111,9 @@ func _on_space_updated() -> void:
 	card.dismissed.connect(reload, CONNECT_ONE_SHOT)
 
 
-## The room refused a press (v0.4.0 R.21): from out of its range, it says
-## so, briefly, instead of nothing happening. Anything else stays in the
-## log (the room only refuses made-up or stale presses otherwise).
+## The room refused a press: from out of its range, it says so, briefly,
+## instead of nothing happening. Anything else stays in the log (the room only
+## refuses made-up or stale presses otherwise).
 func _on_refused(message: String) -> void:
 	if message == PresenceSync.TOO_FAR_MESSAGE:
 		Haptics.refuse()

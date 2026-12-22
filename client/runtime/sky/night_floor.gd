@@ -1,13 +1,12 @@
 class_name NightFloor
 extends RefCounted
-## How dark a night may get, per renderer (v0.4.0 R.28, review U6). The
-## same sky reads very differently on each: Forward+ (desktop) has the
-## glow and the light it was tuned on, while the Mobile renderer (Android,
-## iPhone) and Compatibility (web, old GPUs) draw the night half of a day
-## nearly black, so lamps, signs and paths stop reading. A sky's ambient
-## light never goes under `ambient` (energy times the colour's luminance)
-## and the exposure rises towards `exposure` as night falls. Day is never
-## touched.
+## How dark a night may get, per renderer. The same sky reads very differently
+## on each: Forward+ (desktop) has the glow and the light it was tuned on,
+## while the Mobile renderer (Android, iPhone) and Compatibility (web, old
+## GPUs) draw the night half of a day nearly black, so lamps, signs and paths
+## stop reading. A sky's ambient light never goes under `ambient` (energy times
+## the colour's luminance) and the exposure rises towards `exposure` as night
+## falls. Day is never touched.
 
 const FLOORS := {
 	"forward_plus": {"ambient": 0.0, "exposure": 1.0},

@@ -1,7 +1,7 @@
 class_name PaneModel
 extends ScreenModel
-## One pane's document filled in with the room's values (v0.2 M11-A): what
-## PaneDocumentView draws on the wall and in the sheet.
+## One pane's document filled in with the room's values: what PaneDocumentView
+## draws on the wall and in the sheet.
 ##
 ## A document (WebspacePane.parse()["document"]) is a tree of blocks whose
 ## text holds {{bindings}}: data.x (this pane's data from the room), vars.x
@@ -13,11 +13,10 @@ extends ScreenModel
 ## Steppers (v0.3.1) hold numbers in the app, input.x, that buttons send:
 ## "value": "{{input.amount}}". They start again when the pane is hidden.
 ##
-## Game panes (v0.3 M18.5): an `each` block repeats its blocks for the
-## items of a list (at most Contract.MAX_PANE_EACH), and inside it the item's name
-## (`item`, or its `as`) binds too: {{item}}, {{item.crop}}. `if` on any
-## block and `enabled` on buttons and choices are conditions: a binding,
-## or "!" and one (truthy()).
+## Game panes: an `each` block repeats its blocks for the items of a list (at
+## most Contract.MAX_PANE_EACH), and inside it the item's name (`item`, or its
+## `as`) binds too: {{item}}, {{item.crop}}. `if` on any block and `enabled` on
+## buttons and choices are conditions: a binding, or "!" and one (truthy()).
 ##
 ## The model knows the room only through SpaceLogic; tests give it a
 ## stand-in `source` with the same few methods.
@@ -43,8 +42,8 @@ var clock := func() -> int: return int(Time.get_unix_time_from_system() * 1000.0
 ## path -> Texture2D or null; asks for the image when it is not loaded
 ## (SpacePanes.image). Unset: images show their placeholder.
 var images := Callable()
-## logic.json's look for it (v0.3 M17.11): "" or "dialogue", and a
-## dialogue's NPC (its logic name, "" for none).
+## logic.json's look for it: "" or "dialogue", and a dialogue's NPC (its logic
+## name, "" for none).
 var style := ""
 var npc := ""
 ## {visible, data, personal}: the room's word on this pane.

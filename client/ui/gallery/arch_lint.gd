@@ -1,8 +1,7 @@
 class_name ArchLint
 extends RefCounted
-## Structure rules for UI code (UI structure plan, bundle S0), beside
-## UiLint's kit rules. Views build from the kit and render data; opening,
-## closing, services and sizes belong elsewhere:
+## Structure rules for UI code, beside UiLint's kit rules. Views build from the
+## kit and render data; opening, closing, services and sizes belong elsewhere:
 ##
 ## - services_in_view: a view reaches into SpaceRuntime, Places,
 ##   PresenceSync, QualityManager or UserSettings (that belongs in the
@@ -17,14 +16,16 @@ extends RefCounted
 ## - long_file: a view script over MAX_LINES lines;
 ## - kit_knows_app: a script under res://ui names a class from the app
 ##   (res://app, res://hud, res://screens), so the kit can't be reused or
-##   tested alone.
+##   tested alone;
 ## - skips_parent_init: a script whose parent is one of ours with its own
 ##   _init() defines _init() without calling super() first: Godot doesn't
 ##   call the parent's for it, so the parent's set-up (a Card's focus mode
-##   and focus ring) silently never runs.
+##   and focus ring) silently never runs;
+## - plain_wait: any app script outside Workers waits for a worker task with
+##   WorkerThreadPool itself, which can freeze the app (Workers.wait()).
 ##
 ## test_arch_lint.gd fails on any hit and on an ALLOWED entry that is no
-## longer needed; ALLOWED is empty since S5.
+## longer needed; ALLOWED is empty.
 
 const RULES := {
 	"services_in_view": "\\b(SpaceRuntime|Places|PresenceSync|QualityManager|UserSettings)\\b",
@@ -35,6 +36,8 @@ const RULES := {
 	"dp_literal": "\\bUi\\.dp\\(\\s*[0-9]",
 }
 const MAX_LINES := 350
+const PLAIN_WAIT := "\\bWorkerThreadPool\\.wait_for_\\w+_completion\\b"
+const WORKERS := "res://runtime/workers.gd"
 
 ## Folders whose scripts are views (res:// paths). In res://screens, a
 ## screen's model (*_model.gd) is not a view: services belong there.
@@ -43,6 +46,8 @@ const MODEL_SUFFIX := "_model.gd"
 ## App code that is not a view (the router and Screen base open and close
 ## screens): only its class names count, for kit_knows_app.
 const APP := ["res://app"]
+## The rest of the app, for the rules every script follows (plain_wait).
+const SERVICES := ["res://avatar", "res://creator", "res://input", "res://platform", "res://runtime"]
 ## Scripts in those folders that are not views: services, data and helpers
 ## that the view rules don't apply to (they still count as app classes).
 const NOT_VIEWS := [
@@ -101,7 +106,23 @@ static func scan(views: Array = VIEWS, kit := KIT) -> Dictionary:
 						out[path] = {}
 					_hit(out[path], "kit_knows_app", i + 1)
 	_parent_inits(views + APP + [kit], out)
+	_plain_waits(views + APP + SERVICES + [kit], out)
 	return out
+
+
+## plain_wait over every script under `roots`.
+static func _plain_waits(roots: Array, out: Dictionary) -> void:
+	var re := RegEx.create_from_string(PLAIN_WAIT)
+	for root: String in roots:
+		for path in UiLint._scripts(root):
+			if path == WORKERS:
+				continue
+			var lines := FileAccess.get_file_as_string(path).split("\n")
+			for i in lines.size():
+				if re.search(_code(lines[i])):
+					if not out.has(path):
+						out[path] = {}
+					_hit(out[path], "plain_wait", i + 1)
 
 
 ## skips_parent_init over every script under `roots`.

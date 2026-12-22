@@ -1,5 +1,5 @@
 extends GutTest
-## M1.6: the four built-in avatars and their animation state machine.
+## The four built-in avatars and their animation state machine.
 
 const CLIPS := ["idle", "walk", "run", "jump", "fall", "land", "sit", "wave", "clap", "cheer"]
 

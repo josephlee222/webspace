@@ -1,8 +1,8 @@
 class_name KeyVault
 extends RefCounted
-## Ties the identity file to this device and OS account (v0.3 M15-B), so a
-## copied file can't be used elsewhere. The recovery phrase and the .wsid
-## backup are how a person moves; this only guards the file at rest.
+## Ties the identity file to this device and OS account, so a copied file can't
+## be used elsewhere. The recovery phrase and the .wsid backup are how a person
+## moves; this only guards the file at rest.
 ##
 ## Windows: DPAPI for the current user (WebspaceIdentity.vault_*). Android:
 ## an AES-256-GCM key kept in the Android Keystore (IdentityVault.java,

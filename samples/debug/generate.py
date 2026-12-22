@@ -40,7 +40,6 @@ build, neon.
 from __future__ import annotations
 
 import math
-import struct
 import sys
 from pathlib import Path
 
@@ -57,6 +56,7 @@ from spacegen import PANE_LIFT, SpaceScene, run  # noqa: E402
 from voxel import Palette, VoxelGrid, checker  # noqa: E402
 from voxfont import GLYPHS, HEIGHT, text_rows, text_width  # noqa: E402
 from voxspace import write_vox_world  # noqa: E402
+from wavfile import RATE, wav  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 GENERATOR = "webspace samples/debug/generate.py"
@@ -99,7 +99,7 @@ COLOURS = {
     "build_floor": ("#bba9d8", "#ae9bce"), "plinth": "#6b6f80", "night": ("#262a36", "#2c303d"),
     "night_wall": "#1f2330",
 }
-# The neon wall, top to bottom (0.4.0 M20-A, wsd's voxbuild/neon.go).
+# The neon wall, top to bottom (wsd's voxbuild/neon.go).
 NEON = {
     "neon_pink": ("#ff2bd6", {"strength": 2.5, "spill": {"radius": 3, "strength": 1.2}, "anim": "pulse"}),
     "neon_cyan": ("#19f0ff", {"strength": 2.0, "spill": 3, "anim": {"kind": "blink", "speed": 1.2}}),
@@ -415,17 +415,15 @@ def pane_pictures() -> dict[str, bytes]:
     return out
 
 
-def ding_wav(rate: int = 22050, seconds: float = 0.35) -> bytes:
+def ding_wav(rate: int = RATE, seconds: float = 0.35) -> bytes:
     """A soft bell (16-bit mono WAV), for the toast with a sound."""
     n = int(rate * seconds)
-    frames = bytearray()
+    levels = []
     for i in range(n):
         t = i / rate
         v = math.sin(2 * math.pi * 1046.5 * t) + 0.35 * math.sin(2 * math.pi * 2093.0 * t)
-        frames += struct.pack("<h", int(round(7000 * math.exp(-t * 9) * v)))
-    head = struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", 36 + len(frames), b"WAVE", b"fmt ", 16, 1, 1, rate, rate * 2, 2,
-                       16, b"data", len(frames))
-    return head + bytes(frames)
+        levels.append(int(round(7000 * math.exp(-t * 9) * v)))
+    return wav(levels, rate)
 
 
 def main() -> int:

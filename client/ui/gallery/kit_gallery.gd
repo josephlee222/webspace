@@ -1,10 +1,10 @@
 class_name KitGallery
 extends ScrollContainer
-## Every kit control in its states (UI kit 2, K3), one section per family.
-## Debug builds open it from Settings > About; CI renders it at phone and
-## desktop sizes, UI size 0.8 and 1.5 and every theme (ui/gallery/
-## gallery.tscn, `build.py gallery`) and runs UiAudit on each. A new kit
-## control gets a section here.
+## Every kit control in its states (UI kit 2), one section per family. Debug
+## builds open it from Settings > About; CI renders it at phone and desktop
+## sizes, UI size 0.8 and 1.5 and every theme (ui/gallery/ gallery.tscn,
+## `build.py gallery`) and runs UiAudit on each. A new kit control gets a
+## section here.
 
 ## Section titles, in order (tests check each is present).
 const SECTIONS := [
@@ -142,7 +142,7 @@ func _segments() -> void:
 	tabs.set_badge(1, 0, true)
 	s.add_child(tabs)
 	s.add_child(TabRow.make([{text = "History", icon = &"history"}, {text = "Bookmarks", icon = &"star"}], 1))
-	# Browser tabs (U1): closable, capped width, long titles end in "…".
+	# Browser tabs: closable, capped width, long titles end in "…".
 	var browser := TabRow.make(["Plaza", "A gallery with a very long name", "City"], 1)
 	browser.closable = true
 	browser.max_tab_dp = 180.0
@@ -174,7 +174,7 @@ func _fields() -> void:
 	secret.secret = true
 	secret.set_action(&"chevron-right", "Join", func() -> void: pass)
 	s.add_child(secret)
-	# A bar field (U1): no label, a leading icon and a trailing action.
+	# A bar field: no label, a leading icon and a trailing action.
 	var chat := TextField.new()
 	chat.placeholder = "Say something"
 	chat.set_action(&"send", "Send", func() -> void: pass, true)
@@ -257,7 +257,7 @@ func _cards() -> void:
 	skel.custom_minimum_size = Vector2(Ui.dp(150), Ui.dp(96))
 	skel.radius_dp = UiTokens.RADIUS_LG
 	f.add_child(skel)
-	# Thumbnails (U1): a picture, loading, and the fallback icon.
+	# Thumbnails: a picture, loading, and the fallback icon.
 	var pic := Thumbnail.make(Color("3a6ea5"))
 	pic.custom_minimum_size = Vector2(Ui.dp(150), Ui.dp(96))
 	pic.texture = _sample_picture()
@@ -277,7 +277,7 @@ func _cards() -> void:
 	model.show_node(cube)
 	model.custom_minimum_size = Vector2.ONE * Ui.dp(150)
 	f.add_child(model)
-	# PictureCards (0.4.0 M26.26): a picture, and the initial cover.
+	# PictureCards: a picture, and the initial cover.
 	var plaza := PictureCard.make("Plaza", "webspace.cat2.link", "2 h ago", Color("3a6ea5"))
 	plaza.picture.texture = _sample_picture()
 	var city := PictureCard.make("Neon City", "", "22 here", Color("8a5cc7"))
@@ -319,14 +319,14 @@ func _feedback() -> void:
 		ring.size_dp = 40
 		ring.value = v
 		row.add_child(ring)
-	# Linear progress (U1): part way, and indeterminate.
+	# Linear progress: part way, and indeterminate.
 	var bar := LinearProgress.new()
 	bar.value = 0.62
 	s.add_child(bar)
 	var busy := LinearProgress.new()
 	busy.indeterminate = true
 	s.add_child(busy)
-	# Status chips (U1).
+	# Status chips.
 	var chips := _flow(s)
 	chips.add_child(StatusChip.make("Not secure", &"lock-open", &"warn"))
 	chips.add_child(StatusChip.make("Offline", &"", &"neutral"))
@@ -346,7 +346,7 @@ func _feedback() -> void:
 
 func _people() -> void:
 	var s := _section("People and badges")
-	# Avatars (0.4.0 M26.24): the initial at 24, 32, 56 and 80 dp, a portrait.
+	# Avatars: the initial at 24, 32, 56 and 80 dp, a portrait.
 	var faces := _flow(s)
 	for dp: float in [24.0, 32.0, 56.0, 80.0]:
 		faces.add_child(Avatar.of("Bo", "k2", dp))
@@ -536,8 +536,7 @@ func _tables() -> void:
 	s.add_child(empty)
 
 
-## Pane parts (v0.2 M11-A): Markdown text, the four answers in each state,
-## a countdown ring.
+## Pane parts: Markdown text, the four answers in each state, a countdown ring.
 func _quiz() -> void:
 	var s := _section("Quiz and Markdown")
 	s.add_child(MarkdownText.make("**Bold**, *italic*, `code` and a [bracket]\n- a list\n1. numbered"))
@@ -570,8 +569,8 @@ func _overlay_button(parent: Control, text: String, action: Callable) -> Button:
 	return b
 
 
-## v0.3 M13-A: the layout helpers, each with a bordered sample so its
-## padding, column, overlay and split show at both UI sizes.
+## The layout helpers, each with a bordered sample so its padding, column,
+## overlay and split show at both UI sizes.
 func _layout() -> void:
 	var s := _section("Layout")
 	s.add_child(_note("B.inset: top sm, sides lg, bottom xl"))

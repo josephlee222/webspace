@@ -1,9 +1,8 @@
 class_name CreateSection
 extends VBoxContainer
-## The start page's Create section (0.4.0 M23.6, mockup "StartCreate"): My
-## spaces, each a card that opens the editor (its menu renames or deletes
-## it), and New space, which opens the NewSpaceSheet. Spaces live on this
-## device until they are published (M23-D).
+## The start page's Create section: My spaces, each a card that opens the
+## editor (its menu renames or deletes it), and New space, which opens the
+## NewSpaceSheet. Spaces live on this device until they are published.
 
 const PICTURE_DP := 72.0
 

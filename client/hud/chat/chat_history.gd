@@ -1,10 +1,9 @@
 class_name ChatHistory
 extends PanelContainer
-## The phone's full chat history (plan P1; split from ChatPanel in S4): a
-## panel on the left with the last HISTORY_LINES lines in full, newest at
-## the bottom, and a message field; the world stays in view on the right.
-## The lines are a ListView, so a new line builds one row. ChatPanel places
-## it above the keyboard.
+## The phone's full chat history: a panel on the left with the last
+## HISTORY_LINES lines in full, newest at the bottom, and a message field; the
+## world stays in view on the right. The lines are a ListView, so a new line
+## builds one row. ChatPanel places it above the keyboard.
 
 signal send(text: String)
 signal close_requested

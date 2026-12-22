@@ -1,8 +1,7 @@
 #pragma once
-// The editor's world for GDScript (0.4.0 M23-A, core/voxedit.hpp). One
-// WebspaceVoxelWorld holds a source's layers; every method locks, so the
-// editor meshes bricks on WorkerThreadPool tasks while the main thread
-// edits:
+// The editor's world for GDScript (core/voxedit.hpp). One WebspaceVoxelWorld
+// holds a source's layers; every method locks, so the editor meshes bricks on
+// WorkerThreadPool tasks while the main thread edits:
 //
 //   var doc = WebspaceVoxelWorld.parse_source(text)    # ints stay ints
 //   var w := WebspaceVoxelWorld.new()

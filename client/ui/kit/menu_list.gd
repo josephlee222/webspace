@@ -1,10 +1,10 @@
 class_name MenuList
 extends VBoxContainer
-## A column of menu items (UI kit 2, K1): icon, label, shortcut keycaps
-## on the right (hidden on touch screens, v0.2 M7-A), check marks, destructive (red) items, separators and section
-## titles. Menu shows one as a popover or action sheet; MenuScreen (Esc menu)
-## uses one directly. Items are FlatButtons at least 48 dp tall that take
-## keyboard and gamepad focus.
+## A column of menu items (UI kit 2): icon, label, shortcut keycaps on the
+## right (hidden on touch screens), check marks, destructive (red) items,
+## separators and section titles. Menu shows one as a popover or action sheet;
+## MenuScreen (Esc menu) uses one directly. Items are FlatButtons at least 48
+## dp tall that take keyboard and gamepad focus.
 ##
 ## Items can be given as dictionaries (see add()):
 ##     {id = &"rename", text = "Rename", icon = &"pencil"}

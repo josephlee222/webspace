@@ -9,10 +9,9 @@ extends Control
 ##     ScrollFade.attach(scroll, &"surface")        # over another panel
 ##     ScrollFade.attach(scroll, &"sheet", true)    # with a "more" cue
 ##
-## With `cue` (v0.4.0 R.22: pane sheets, where the words under the fold
-## are often the point, "Locked in. Waiting for the others") a small round
-## chevron sits at the fade's end: it says there is more, and a tap scrolls
-## most of a page down.
+## With `cue` (pane sheets, where the words under the fold are often the point,
+## "Locked in. Waiting for the others") a small round chevron sits at the
+## fade's end: it says there is more, and a tap scrolls most of a page down.
 ##
 ## It is an internal child of the ScrollContainer (like its scroll bars):
 ## not part of the scrolled content, and placed again after each sort.

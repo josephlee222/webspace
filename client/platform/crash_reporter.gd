@@ -1,8 +1,8 @@
 class_name CrashReporter
 extends Node
-## Crash and error reports (plan M6.9), kept on this device. Nothing is sent
-## unless the user turns on "Send crash reports" in Settings and names a
-## server of their own; there is no central service.
+## Crash and error reports, kept on this device. Nothing is sent unless the
+## user turns on "Send crash reports" in Settings and names a server of their
+## own; there is no central service.
 ##
 ## How a crash is noticed: each run keeps a marker file (RunMarker) under
 ## an OS lock while it runs, and removes it on a clean exit and while the
@@ -58,7 +58,7 @@ func bind_settings() -> void:
 		return
 	_settings_bound = true
 	for key: String in [UserSettings.CRASH_REPORTS, UserSettings.CRASH_SERVER]:
-		Settings.on(key, func(_v: Variant) -> void: upload_pending())
+		Settings.on(self, key, func(_v: Variant) -> void: upload_pending())
 
 
 func _exit_tree() -> void:

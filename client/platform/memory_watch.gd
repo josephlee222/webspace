@@ -1,7 +1,7 @@
 class_name MemoryWatch
 extends Node
-## Tells the app when the OS runs short of memory (Android review P6), so
-## it can free what it can rebuild (far chunks). Two sources:
+## Tells the app when the OS runs short of memory, so it can free what it can
+## rebuild (far chunks). Two sources:
 ##
 ## - NOTIFICATION_OS_MEMORY_WARNING, which the engine sends on iOS (and on
 ##   other platforms that report it).

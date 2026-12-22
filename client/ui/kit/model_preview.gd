@@ -1,8 +1,8 @@
 class_name ModelPreview
 extends Control
-## A 3D model on a turntable (v0.2 M9.5): the avatar import screen shows
-## the imported avatar with it, and its portrait for the avatar grid comes
-## from capture_portrait().
+## A 3D model on a turntable: the avatar import screen shows the imported
+## avatar with it, and its portrait for the avatar grid comes from
+## capture_portrait().
 ##
 ##     var preview := ModelPreview.new()
 ##     preview.show_node(avatar_instance)  # the preview owns and frees it

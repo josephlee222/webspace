@@ -1,8 +1,8 @@
 #pragma once
 // Places: the spaces a person has visited (history) and saved (bookmarks),
-// plan M6.1. Pure data plus a JSON form; where the JSON is kept is behind
-// PlacesStorage, so a synced store can replace the local file later without
-// touching the rest (bookmark sync is still undecided).
+// Pure data plus a JSON form; where the JSON is kept is behind PlacesStorage,
+// so a synced store can replace the local file later without touching the rest
+// (bookmark sync is still undecided).
 //
 // History has one entry per address without its #spawn fragment, most
 // recent first, capped at 500. Bookmarks keep the full address (with

@@ -1,6 +1,6 @@
-"""Rewrites the app's GDScript when the UI kit renames something (0.4.0 M26).
+"""Rewrites the app's GDScript when the UI kit renames something.
 
-    python tools/ui_codemod.py steps radii text tones   # the M26-A renames
+    python tools/ui_codemod.py steps radii text tones   # the token renames
     python tools/ui_codemod.py --check steps            # exit 1 if anything is left
 
 Each rule set is a list of (pattern, replacement) regular expressions run
@@ -24,7 +24,7 @@ SKIP = {"addons", ".godot"}
 # own step names).
 SKIP_FILES = {"ui/tokens.gd"}
 
-# Box gap names (ThemeBuilder.GAPS before M26) and padding sizes, as steps.
+# Box gap names (the old ThemeBuilder.GAPS) and padding sizes, as steps.
 GAP_STEPS = {
     "Flush": "none", "Tight": "xxs", "Snug": "xs", "Cozy": "md", "Loose": "lg",
     "Airy": "xl", "Roomy": "2xl", "Wide": "3xl", "Vast": "4xl",
@@ -32,7 +32,7 @@ GAP_STEPS = {
 PAD_STEPS = {"4": "xs", "8": "sm", "12": "md", "16": "lg", "20": "xl", "24": "2xl", "32": "3xl", "40": "4xl"}
 _GAP = "|".join(GAP_STEPS)
 
-# Label variations (before M26) as a text role and tone.
+# Label variations as a text role and tone.
 LABEL_ROLES = {
     "TitleLabel": ("title", "neutral"), "SubtitleLabel": ("subtitle", "neutral"),
     "HeadingLabel": ("heading", "neutral"), "MutedLabel": ("small", "neutral"),
@@ -56,7 +56,7 @@ def _spacing(m: re.Match) -> str:
     return f'{m.group(1)}B.spacing({target}, &"{GAP_STEPS[m.group(3)]}")'
 
 
-# Button variations (before M26-B) as a look and tone.
+# Button variations as a look and tone.
 BUTTON_LOOKS = {
     "Button": ("filled", "neutral"), "": ("filled", "neutral"), "AccentButton": ("filled", "accent"),
     "DangerButton": ("tonal", "danger"), "OutlineButton": ("outline", "neutral"),
@@ -143,7 +143,7 @@ def _set_look(m: re.Match) -> str:
 
 
 RULES: dict[str, list[tuple[str, object]]] = {
-    # M26.1/M26.2: one spacing scale.
+    # One spacing scale.
     "steps": [
         (r'B\.pad\(&"Pad(\d+)"', lambda m: f'B.pad(&"{PAD_STEPS[m.group(1)]}"'),
         (r'^(\s*)([\w.]+\.)?theme_type_variation = &"Pad(\d+)"\s*$',
@@ -152,22 +152,22 @@ RULES: dict[str, list[tuple[str, object]]] = {
         (r'\bB\.(vbox|hbox|flow|wrap_row)\(&"(' + _GAP + r')"', lambda m: f'B.{m.group(1)}(&"{GAP_STEPS[m.group(2)]}"'),
         (r'&"xxl"', '&"2xl"'), (r'&"p32"', '&"3xl"'), (r'&"p40"', '&"4xl"'),
     ],
-    # M26.3: six radii.
+    # Six radii.
     "radii": [
         (r"\bRADIUS_(TRACK|BAR)\b", "RADIUS_XS"), (r"\bRADIUS_FLAT\b", "RADIUS_SM"),
         (r"\bRADIUS_SHEET\b", "RADIUS_XL"), (r"\bRADIUS_(FIELD_SM|TOAST|PILL)\b", "RADIUS_FULL"),
     ],
-    # M26.5: text roles instead of label variations.
+    # Text roles instead of label variations.
     "text": [
         (r'(Text\.(?:wrapped|line)\(.*?, )&"(' + "|".join(LABEL_ROLES) + r')"(\))', _role_arg),
         *[(rf'&"{old}"', f'&"{new}"') for old, new in LABEL_RENAMES.items()],
     ],
-    # M26.7: buttons by look and tone.
+    # Buttons by look and tone.
     "buttons": [
         ("B.button(", rewrite_b_button),
         (r'^(\s*)([\w.]+\.)style = &"(' + "|".join(k for k in BUTTON_LOOKS if k) + r')"\s*$', _set_look),
     ],
-    # M26.4: tones instead of kinds and styles.
+    # Tones instead of kinds and styles.
     "tones": [
         (r"\bDialog\.Style\.NORMAL\b", '&"neutral"'), (r"\bDialog\.Style\.ACCENT\b", '&"accent"'),
         (r"\bDialog\.Style\.DANGER\b", '&"danger"'),

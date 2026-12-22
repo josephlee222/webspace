@@ -1,8 +1,8 @@
 class_name App
 extends Node3D
-## The app's composition root (UI structure plan, S4; was shell/main.gd):
-## makes the runtime, the shell, the avatar, presence and the HUD, mounts
-## the screens and wires them together. It holds no UI logic of its own:
+## The app's composition root: makes the runtime, the shell, the avatar,
+## presence and the HUD, mounts the screens and wires them together. It holds
+## no UI logic of its own:
 ##   AppNavigation   start page or space, opening, Home, Back, launch
 ##   HudController   HUD slots, touch controls, orientation, status line
 ##   AppCommands     shortcuts, menu items, address sheet chips
@@ -76,7 +76,7 @@ func _ready() -> void:
 	ui = B.named(SafeArea.new(), "SafeArea")
 	$HUD.add_child(ui)
 	DebugLog.install()  # from the start, so the debug menu's Log tab has start-up lines
-	# Cold start time (Android review P7): for the smoke test and the debug menu.
+	# Cold start time: for the smoke test and the debug menu.
 	RenderingServer.frame_post_draw.connect(func() -> void:
 		overlay.model.startup_ms = Platform.uptime_ms()
 		print("webspace: first frame %d ms" % overlay.model.startup_ms), CONNECT_ONE_SHOT)

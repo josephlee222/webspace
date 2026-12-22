@@ -1,9 +1,8 @@
 class_name SettingRows
 extends RefCounted
-## Builds the kit row for a SettingsSchema entry (UI structure plan, S2):
-## ToggleRow, SegmentedRow, SliderRow or TextField, wired to save through
-## the model. Returns the row and the control tests reach (the row, or a
-## text field's LineEdit).
+## Builds the kit row for a SettingsSchema entry: ToggleRow, SegmentedRow,
+## SliderRow or TextField, wired to save through the model. Returns the row and
+## the control tests reach (the row, or a text field's LineEdit).
 
 ## The Import tile's icon, as the kit's add tile draws its own (dp).
 const IMPORT_ICON_DP := 20.0
@@ -53,9 +52,9 @@ static func _toggle(e: Dictionary, model: SettingsModel) -> Dictionary:
 	return {row = row, control = row}
 
 
-## Avatars as a grid of portraits (v0.2 M7.22, review M7), then the ones
-## the person imported and an Import tile (M9.5). With an imported avatar
-## chosen, a row below opens its page (name, budget, Delete).
+## Avatars as a grid of portraits, then the ones the person imported and an
+## Import tile. With an imported avatar chosen, a row below opens its page
+## (name, budget, Delete).
 static func _avatars(e: Dictionary, model: SettingsModel) -> Dictionary:
 	var grid := B.named(TileGrid.new(), "AvatarGrid") as TileGrid
 	grid.selected_id = StringName(model.value(e.key))

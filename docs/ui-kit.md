@@ -18,7 +18,7 @@ The parts every screen shares: the theme and UI size, icons, the kit controls in
   hand edit of the theme file.
 - `client/ui/theme.tres` is the builder's dark output and the project theme
   (`gui/theme/custom`), so every Control uses it with no setup. Regenerate
-  it with `python tools/build.py theme`; `test_ui_kit2.gd` fails when the
+  it with `python tools/build.py theme`; `test_kit_theme.gd` fails when the
   file and the builder differ.
 - Sizes are dp at UI size 1.0. The `Ui` autoload (`client/ui/ui.gd`)
   rewrites the project theme's sizes from an unscaled build when the UI
@@ -88,13 +88,13 @@ it is drawn at. Use `Ui.icon(&"name", size_dp)` or `IconButton.make(&"name",
 
 To add one: copy `icons/<name>.svg` from `lucide-static` (version in
 VERSIONS.md), add a `<name>.svg.import` with `importer="keep"`, and add the
-name to `UiIcons.NAMES`. `test_ui_kit.gd` fails if the folder and the list
+name to `UiIcons.NAMES`. `test_kit_icons.gd` fails if the folder and the list
 differ, if code asks for an unlisted icon, or if an icon is never used.
 
 ## Kit controls (`client/ui/kit/`)
 
-By family (0.4.0 M26: one engine and one vocabulary per job; the tests
-are named after the families, `test_kit_<family>.gd`):
+By family
+(one engine and one vocabulary per job; the tests are named after the families, `test_kit_<family>.gd`):
 
 | Family | Controls |
 | --- | --- |
@@ -234,7 +234,7 @@ HUD) keeps snackbars above the thumb cluster. `UiStack.opened` and
 
 ### Sound (`Sfx`)
 
-The `Sfx` autoload (`client/ui/sfx.gd`, v0.3 M13-D) makes two buses under
+The `Sfx` autoload (`client/ui/sfx.gd`) makes two buses under
 Master: `Space` (a space's own sounds, `LogicSounds`) and `Interface`.
 Settings > Sound sets their volumes through `AppSettings`
 (`Sfx.set_volume(bus, 0..1)`, 0 mutes) and `Sfx.mute_in_background`
@@ -317,9 +317,9 @@ gallery, or open from one of its Overlays buttons, so a new control fails
 the test until it gets an example (helpers that are not Controls are
 skipped by their type; no list to keep).
 
-`test_ui_kit_u1.gd` also audits the real screens (start page and browser
+`test_screen_audit.gd` also audits the real screens (start page and browser
 bar, the HUD in a space, the error page, settings) at both sizes and UI
-sizes. `KNOWN_AUDIT` is empty since U4: any problem a screen has fails the
+sizes. `KNOWN_AUDIT` is empty: any problem a screen has fails the
 test.
 
 ## Motion

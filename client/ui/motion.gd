@@ -1,5 +1,5 @@
 extends Node
-## App animations (plan M6.15), registered as the `Motion` autoload.
+## App animations, registered as the `Motion` autoload.
 ##
 ## Panels, sheets, menus and cards call Motion.show / Motion.hide instead of
 ## setting `visible`, so every screen moves the same way and Reduce motion
@@ -12,10 +12,10 @@ extends Node
 ## shorter. A new call on a node interrupts its running animation. Nothing
 ## blocks input while it animates.
 ##
-## Motion 2 (v0.3 M13-B) adds page(), crossfade() with a shift, hero(),
-## stagger(), drag() and settle() for sheets that follow a finger, count()
-## and burst(). Reduce motion turns every kind into a short fade and
-## switches off hero flights, staggers and bursts.
+## Motion 2 adds page(), crossfade() with a shift, hero(), stagger(), drag()
+## and settle() for sheets that follow a finger, count() and burst(). Reduce
+## motion turns every kind into a short fade and switches off hero flights,
+## staggers and bursts.
 
 ## Reduce motion was turned on or off.
 signal reduce_motion_changed(on: bool)

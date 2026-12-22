@@ -1,10 +1,9 @@
 class_name PersonHeader
 extends SheetHeader
-## A sheet's top row about one person or NPC (0.4.0 M26.25): their Avatar
-## left of their name, small chips under it (a key tag, a role, "NPC"),
-## then the header's actions and ×. The person card and an NPC's dialogue
-## sheet use it, so both read the same way. A sheet gets one by returning
-## it from Sheet._make_header().
+## A sheet's top row about one person or NPC: their Avatar left of their name,
+## small chips under it (a key tag, a role, "NPC"), then the header's actions
+## and ×. The person card and an NPC's dialogue sheet use it, so both read the
+## same way. A sheet gets one by returning it from Sheet._make_header().
 ##
 ##     header.show_person("Mabel", "", portrait)
 ##     header.add_chip(StatusChip.make(tr("NPC"), &"bot", &"accent"))

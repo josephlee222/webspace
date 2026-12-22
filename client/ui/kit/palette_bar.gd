@@ -1,10 +1,9 @@
 class_name PaletteBar
 extends PanelContainer
-## A row of colours to build with and a More button (0.4.0 M20.23): as
-## many swatches as `shown` (10 on a phone held sideways and on desktops,
-## 7 upright), numbered 1 to 0 on desktops, the rest in a PaletteSheet.
-## When the colour in use is past the row, the last swatch shows it, so it
-## is always in view.
+## A row of colours to build with and a More button: as many swatches as
+## `shown` (10 on a phone held sideways and on desktops, 7 upright), numbered 1
+## to 0 on desktops, the rest in a PaletteSheet. When the colour in use is past
+## the row, the last swatch shows it, so it is always in view.
 ##
 ##     var bar := PaletteBar.make(10, 36.0)
 ##     bar.set_colours(palette)

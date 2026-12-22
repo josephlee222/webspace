@@ -1,9 +1,9 @@
 class_name ThemeBuilder
 extends RefCounted
-## Builds the project theme from UiTokens (UI kit 2, K1). res://ui/theme.tres
-## is this builder's dark output, saved by `python tools/build.py theme` so
-## the editor and the first frame use it; test_ui_tokens fails when the two
-## differ, so restyling is a token edit, never a hand edit of theme.tres.
+## Builds the project theme from UiTokens (UI kit 2). res://ui/theme.tres is
+## this builder's dark output, saved by `python tools/build.py theme` so the
+## editor and the first frame use it; test_ui_tokens fails when the two differ,
+## so restyling is a token edit, never a hand edit of theme.tres.
 ##
 ## Ui builds the light and high-contrast schemes (and a space's accent) at
 ## run time with the same function. Everything here is dp at UI size 1.0;
@@ -87,7 +87,7 @@ func _fonts() -> void:
 	bold.fallbacks = [fallback]
 	bold.variation_embolden = UiTokens.BOLD_EMBOLDEN
 	_bold = bold
-	# Varela Round has one style: italics are slanted (pane Markdown, M11-A).
+	# Varela Round has one style: italics are slanted (pane Markdown).
 	var italic := FontVariation.new()
 	italic.base_font = base
 	italic.fallbacks = [fallback]
@@ -199,7 +199,7 @@ func _buttons() -> void:
 		_flat(surf, UiTokens.RADIUS_FULL, cm), _flat(hov, UiTokens.RADIUS_FULL, cm), _flat(prs, UiTokens.RADIUS_FULL, cm),
 		_flat(prs, UiTokens.RADIUS_FULL, cm), _flat(surf, UiTokens.RADIUS_FULL, cm)], UiTokens.RADIUS_FULL, cm)
 
-	# Round icon chips (P1): the phone top row and chat bar, as small as 40 dp.
+	# Round icon chips: the phone top row and chat bar, as small as 40 dp.
 	theme.set_type_variation(&"RoundChipButton", &"Button")
 	_button_colors(&"RoundChipButton", text, text2, dis)
 	_set_states(&"RoundChipButton", [
@@ -207,8 +207,8 @@ func _buttons() -> void:
 		_flat(prs, UiTokens.RADIUS_FULL, UiTokens.SPACE_SM), _flat(prs, UiTokens.RADIUS_FULL, UiTokens.SPACE_SM),
 		_flat(surf, UiTokens.RADIUS_FULL, UiTokens.SPACE_SM)], UiTokens.RADIUS_FULL, UiTokens.SPACE_SM)
 
-	# Segments (K3): one-of-N inside a "Segmented" track; the chosen one
-	# is filled with the accent.
+	# Segments: one-of-N inside a "Segmented" track; the chosen one is filled
+	# with the accent.
 	var sm := [UiTokens.SPACE_MD, UiTokens.SPACE_SM]
 	theme.set_type_variation(&"SegmentButton", &"Button")
 	_button_colors(&"SegmentButton", text2, text2, dis)
@@ -221,7 +221,7 @@ func _buttons() -> void:
 		_flat(clear, UiTokens.RADIUS_MD, sm, false), _flat(hov, UiTokens.RADIUS_MD, sm), _flat(acc, UiTokens.RADIUS_MD, sm),
 		_flat(_c(&"accent_hover"), UiTokens.RADIUS_MD, sm), _flat(clear, UiTokens.RADIUS_MD, sm, false)], UiTokens.RADIUS_MD, sm)
 
-	# Tabs (K3): flat labels; TabRow draws the indicator under the chosen one.
+	# Tabs: flat labels; TabRow draws the indicator under the chosen one.
 	theme.set_type_variation(&"TabButton", &"Button")
 	_button_colors(&"TabButton", text2, text2, dis)
 	for n: StringName in [&"font_pressed_color", &"font_hover_pressed_color", &"font_hover_color"]:
@@ -243,8 +243,8 @@ func _buttons() -> void:
 		_bordered(_flat(prs, UiTokens.RADIUS_LG, dm), edge), _bordered(_flat(prs, UiTokens.RADIUS_LG, dm), edge),
 		_bordered(_flat(none, UiTokens.RADIUS_LG, dm, false), edge)], UiTokens.RADIUS_LG, dm)
 
-	# Tiles (v0.2 M7-A, TileGrid): a picture and a name on a bordered card;
-	# the chosen one gets an accent ring drawn by Tile itself.
+	# Tiles (TileGrid): a picture and a name on a bordered card; the chosen one
+	# gets an accent ring drawn by Tile itself.
 	var tm := [UiTokens.SPACE_SM, UiTokens.SPACE_MD]
 	var tile_edge := _c(&"border")
 	theme.set_type_variation(&"TileButton", &"Button")
@@ -346,7 +346,7 @@ func _labels() -> void:
 	theme.set_type_variation(&"OutlinedRichText", &"RichTextLabel")
 	theme.set_color(&"font_outline_color", &"OutlinedRichText", _c(&"world_outline"))
 	theme.set_constant(&"outline_size", &"OutlinedRichText", 4)
-	# Phones (P1): the same, smaller, so three lines take little of the world.
+	# Phones: the same, smaller, so three lines take little of the world.
 	_rich(&"OutlinedSmallRichText", _c(&"world_text"), UiTokens.TYPE_MUTED)
 	theme.set_type_variation(&"OutlinedSmallRichText", &"RichTextLabel")
 	theme.set_color(&"font_outline_color", &"OutlinedSmallRichText", _c(&"world_outline"))
@@ -412,14 +412,14 @@ func _panels() -> void:
 	theme.set_stylebox(&"panel", &"PanelContainer", _edge(_flat(surf, UiTokens.RADIUS_LG, UiTokens.SPACE_LG)))
 	theme.set_stylebox(&"panel", &"Panel", _edge(_flat(surf, UiTokens.RADIUS_LG, 0)))
 	_panel(&"Card", _edge(_flat(surf, UiTokens.RADIUS_LG, 0)))
-	# A chat line's backing over the world (v0.4.0 R.26), like a bubble's.
+	# A chat line's backing over the world, like a bubble's.
 	var shade := _c(&"overlay")
 	shade.a = 0.7
 	_panel(&"ChatLineBacking", _flat(shade, UiTokens.RADIUS_SM, 0))
 	_panel(&"ChipCard", _edge(_flat(surf, UiTokens.RADIUS_FULL, [UiTokens.SPACE_SM, UiTokens.SPACE_SM, UiTokens.SPACE_LG, UiTokens.SPACE_SM])))
-	# The phone title pill (P1): two lines in a 40 dp chip.
+	# The phone title pill: two lines in a 40 dp chip.
 	_panel(&"PillCard", _edge(_flat(surf, UiTokens.RADIUS_FULL, [UiTokens.SPACE_MD, 2, UiTokens.SPACE_LG, 2])))
-	# The phone chat history (P1): a sheet-coloured panel on the left.
+	# The phone chat history: a sheet-coloured panel on the left.
 	_panel(&"HistoryPanel", _edge(_shadow(
 		_flat(_c(&"sheet"), UiTokens.RADIUS_XL, [UiTokens.SPACE_LG, UiTokens.SPACE_XS, UiTokens.SPACE_XS, UiTokens.SPACE_SM]), UiTokens.SHADOW_SHEET)))
 	var sheet_pad := [UiTokens.SPACE_XL, UiTokens.SPACE_LG, UiTokens.SPACE_XL, UiTokens.SPACE_XL]
@@ -444,7 +444,7 @@ func _panels() -> void:
 	_panel(&"SideActionSheet", side_action)
 	# Popover menus on desktop.
 	_panel(&"MenuPanel", _bordered(_shadow(_flat(surf, UiTokens.RADIUS_MD, 6), UiTokens.SHADOW_MENU), _c(&"border")))
-	# Popovers with any content on desktop (v0.2 M7-A): the site panel.
+	# Popovers with any content on desktop: the site panel.
 	_panel(&"PopoverPanel", _bordered(_shadow(_flat(surf, UiTokens.RADIUS_LG, UiTokens.SPACE_LG), UiTokens.SHADOW_MENU), _c(&"border")))
 	# Pills over the 3D world (ScrimChip): the same dark scrim in every
 	# scheme, since the world behind them is.
@@ -453,11 +453,11 @@ func _panels() -> void:
 	_panel(&"TooltipBubble", _edge(_shadow(_flat(_c(&"raised"), UiTokens.RADIUS_FULL, [18, UiTokens.SPACE_MD]), UiTokens.SHADOW_TOAST)))
 	var snack_pad := [UiTokens.SPACE_LG, UiTokens.SPACE_XS, UiTokens.SPACE_XS, UiTokens.SPACE_XS]
 	_panel(&"Snackbar", _edge(_shadow(_flat(_c(&"raised"), UiTokens.RADIUS_MD, snack_pad), UiTokens.SHADOW_TOAST)))
-	# Banners (K2): inline, persistent messages, one per tone (Banner +
-	# tone: BannerWarn). Neutral and accent keep the raised surface with a
-	# strong edge; good, warn and danger tint the surface and edge with
-	# their colour. The Flat ones sit inside a card (a status line), so they
-	# keep to the card's surface and cast no shadow.
+	# Banners: inline, persistent messages, one per tone (Banner + tone:
+	# BannerWarn). Neutral and accent keep the raised surface with a strong
+	# edge; good, warn and danger tint the surface and edge with their colour.
+	# The Flat ones sit inside a card (a status line), so they keep to the
+	# card's surface and cast no shadow.
 	var bm := [UiTokens.SPACE_LG, UiTokens.SPACE_XS, UiTokens.SPACE_XS, UiTokens.SPACE_XS]
 	var flat_m := [UiTokens.SPACE_MD, UiTokens.SPACE_SM]
 	var raised := _c(&"raised")
@@ -477,12 +477,11 @@ func _panels() -> void:
 	# The chosen row of a master list (settings sections in two panes).
 	_panel(&"ListRowSelected", _flat(_c(&"surface_hover").lerp(_c(&"accent"), 0.14), UiTokens.RADIUS_MD, row_m))
 	_panel(&"Page", _flat(_c(&"bg"), 0, 0))
-	# A pane in a space (v0.2 M11-A): the page colour edge to edge.
+	# A pane in a space: the page colour edge to edge.
 	_panel(&"PanePanel", _flat(_c(&"bg"), 0, UiTokens.SPACE_XL))
-	# Block surfaces in a pane document (v0.3 M13.22, `style`): no padding
-	# of their own, the block's `pad` (default lg) gives it.
-	# One per tone (surface_type): neutral is a plain card, the others their
-	# soft fill with an edge in the tone.
+	# Block surfaces in a pane document (`style`): no padding of their own, the
+	# block's `pad` (default lg) gives it. One per tone (surface_type): neutral
+	# is a plain card, the others their soft fill with an edge in the tone.
 	for tone: StringName in UiTokens.TONES:
 		if tone == &"neutral":
 			_panel(surface_type(tone), _edge(_flat(surf, UiTokens.RADIUS_LG, 0)))
@@ -493,7 +492,7 @@ func _panels() -> void:
 	_panel(&"BarePanel", _flat(Color(surf, 0.0), 0, 0, false))
 	# Suggestions in the layout (SuggestList.inline): no panel of their own.
 	_panel(&"SuggestInline", _flat(Color(surf, 0.0), 0, 0, false))
-	# The track behind a SegmentedControl's buttons (K3).
+	# The track behind a SegmentedControl's buttons.
 	_panel(&"Segmented", _edge(_flat(surf, UiTokens.RADIUS_LG, 2)))
 	# A page's header bar (PageStack).
 	_panel(&"PageHeader", _flat(Color(_c(&"bg"), 0.0), 0, [UiTokens.SPACE_SM, UiTokens.SPACE_SM], false))

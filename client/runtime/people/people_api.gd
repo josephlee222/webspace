@@ -1,8 +1,8 @@
 class_name PeopleApi
 extends Node
-## The room server's people calls (v0.3 M15-C, server internal/moderation):
-## roles, moderator actions and reports. Requests run on HTTPRequest's own
-## thread; each call is awaited and answers a Dictionary:
+## The room server's people calls (server internal/moderation): roles,
+## moderator actions and reports. Requests run on HTTPRequest's own thread;
+## each call is awaited and answers a Dictionary:
 ##
 ##     {ok, status, error, message, body}
 ##

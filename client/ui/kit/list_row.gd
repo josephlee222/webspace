@@ -1,19 +1,18 @@
 class_name ListRow
 extends Card
-## One row of a list (UI kit 2, K1): a leading icon, avatar or thumbnail,
-## a title with an optional subtitle, and a trailing chevron, value, switch
-## or button. Tap emits `pressed`; a 500 ms hold or right click emits
-## `long_pressed` (the row's menu). History, people, settings and licences
-## use it.
+## One row of a list (UI kit 2): a leading icon, avatar or thumbnail, a title
+## with an optional subtitle, and a trailing chevron, value, switch or button.
+## Tap emits `pressed`; a 500 ms hold or right click emits `long_pressed` (the
+## row's menu). History, people, settings and licences use it.
 ##
 ##     var row := ListRow.make("Plaza", "webspace.cat2.link · 2 min ago", &"history")
 ##     row.add_chevron()
 ##     row.pressed.connect(...)
 ##     row.add_swipe_action(&"trash-2", "Remove", remove, true)
 ##
-## Swipe actions (K3) sit behind the row: swipe it left to show them, tap
-## one, or swipe back or tap the row to close. Keep each one in the row's
-## long-press menu too: keyboards, gamepads and screen readers use that.
+## Swipe actions sit behind the row: swipe it left to show them, tap one, or
+## swipe back or tap the row to close. Keep each one in the row's long-press
+## menu too: keyboards, gamepads and screen readers use that.
 
 const ICON_DP := 20.0
 
@@ -132,9 +131,9 @@ func set_leading(c: Control) -> void:
 	_box.move_child(c, 0)
 
 
-## A leading picture (v0.2 M7.19): `texture` when known, else `path`
-## loaded through `loader` (path, done(Texture2D)) off the main thread,
-## a spinner meanwhile and `fallback` when there is none. `dp` square.
+## A leading picture: `texture` when known, else `path` loaded through `loader`
+## (path, done(Texture2D)) off the main thread, a spinner meanwhile and
+## `fallback` when there is none. `dp` square.
 func set_picture(texture: Texture2D, path: String, loader: Callable, fallback: StringName, dp: float) -> Thumbnail:
 	var pic := Thumbnail.make(Color(0, 0, 0, 0), UiTokens.RADIUS_SM)
 	pic.name = "Thumb"

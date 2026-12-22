@@ -1,7 +1,7 @@
 extends GutTest
-## Setting rows and fields (0.4.0 M26.13-M26.16): one FieldRow rhythm for
-## every preset at both UI sizes, the row as a switch's touch target,
-## equal segments, and TextField's one submit path with a real Enter.
+## Setting rows and fields: one FieldRow rhythm for every preset at both UI
+## sizes, the row as a switch's touch target, equal segments, and TextField's
+## one submit path with a real Enter.
 
 var _vp: SubViewport
 
@@ -123,3 +123,40 @@ func test_enter_submits_once() -> void:
 	f.text = ""
 	f.edit.text_submitted.emit("")
 	assert_eq(runs.action, 2, "nothing while the action needs text")
+
+
+func test_segments_stay_in_one_row_when_their_text_fits() -> void:
+	var holder := Control.new()
+	add_child_autofree(holder)
+	var seg := SegmentedControl.make(["Dark", "Light", "High contrast"])
+	holder.add_child(seg)
+	seg.size = Vector2(Ui.dp(360), seg.size.y)
+	seg._fit()
+	assert_false(seg.is_stacked(), "three short-ish options share one row on a phone")
+	var long := seg.buttons[2]
+	assert_gt(long.size_flags_stretch_ratio, seg.buttons[0].size_flags_stretch_ratio, "the longer one gets more room")
+	seg.size = Vector2(Ui.dp(140), seg.size.y)
+	seg._fit()
+	assert_true(seg.is_stacked(), "stacked only when even that would cut the text")
+
+
+func test_a_row_that_fits_shares_like_an_hbox() -> void:
+	var widths := [[0.75, 40.0], [0.25, 20.0]]
+	var wrap := B.wrap_row(&"xs")
+	var hbox := B.hbox(&"xs")
+	for box: Container in [wrap, hbox]:
+		for w: Array in widths:
+			var c := Control.new()
+			c.custom_minimum_size = Vector2(w[1], 10)
+			c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			c.size_flags_stretch_ratio = w[0]
+			box.add_child(c)
+		box.size = Vector2(400, 10)
+		add_child_autofree(box)
+	await wait_process_frames(2)
+	for i in widths.size():
+		var a: Rect2 = wrap.get_child(i).get_rect()
+		var b: Rect2 = hbox.get_child(i).get_rect()
+		assert_almost_eq(a.position.x, b.position.x, 0.5, "child %d starts in the same place" % i)
+		assert_almost_eq(a.size.x, b.size.x, 0.5, "child %d is as wide" % i)
+	assert_eq(wrap.lines.size(), 1)

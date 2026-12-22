@@ -1,6 +1,6 @@
 class_name StringLint
 extends RefCounted
-## UI text rules and the translation template (UI structure plan, S6).
+## UI text rules and the translation template.
 ##
 ## Text set on a Control (Label, Button, tooltip, placeholder) is translated
 ## by Godot when it is drawn, so a plain literal needs nothing. Two things
@@ -119,7 +119,8 @@ static func is_prose(text: String) -> bool:
 # --- the template -----------------------------------------------------------
 
 
-## Every UI string: msgid -> {"plural": msgid_plural or "", "refs": ["file:line"]}.
+## Every UI string: msgid -> {"plural": msgid_plural or "", "refs": [file]}. Files
+## only: with line numbers the template went stale on every edit above a string.
 static func extract(roots: Array = ROOTS) -> Dictionary:
 	var out := {}
 	var plural_call := RegEx.create_from_string("\\b(tr_n|translate_plural)\\(\\s*$")
@@ -129,7 +130,7 @@ static func extract(roots: Array = ROOTS) -> Dictionary:
 			var code := _code(lines[i])
 			if code == "" or RegEx.create_from_string(DEV_CALLS).search(code):
 				continue
-			var ref := "%s:%d" % [path.trim_prefix("res://"), i + 1]
+			var ref := path.trim_prefix("res://")
 			var lits := literals(code)
 			for k in lits.size():
 				var lit: Dictionary = lits[k]
@@ -145,7 +146,8 @@ static func extract(roots: Array = ROOTS) -> Dictionary:
 					out[msgid] = {"plural": "", "refs": []}
 				if plural_call.search(before) and k + 1 < lits.size():
 					out[msgid].plural = _unescape(lits[k + 1].text)
-				(out[msgid].refs as Array).append(ref)
+				if not ref in out[msgid].refs:
+					(out[msgid].refs as Array).append(ref)
 	_extract_data(out)
 	# A plural's second form is not a msgid of its own.
 	for msgid: String in out.keys():

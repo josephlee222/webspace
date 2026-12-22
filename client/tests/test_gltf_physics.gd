@@ -1,6 +1,6 @@
 extends GutTest
-## M1.3: collision comes from OMI_physics_body/shape, plus the ws:collide
-## trimesh fallback.
+## Collision comes from OMI_physics_body/shape, plus the ws:collide trimesh
+## fallback.
 
 const GlbBuilder := preload("res://tests/helpers/glb_builder.gd")
 

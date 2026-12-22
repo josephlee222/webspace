@@ -1,10 +1,10 @@
 class_name RainSound
 extends RefCounted
-## The rain loop (0.4.0 M24-B), made by code instead of shipped as a file:
-## soft filtered noise with scattered drop ticks, 4 s of 16-bit mono at
-## MIX_RATE, seamless, made once and kept (about 170 KB). The same seed
-## every time, so every app hears the same rain. make() is thread-safe and
-## takes tens of milliseconds the first time: call it on a worker.
+## The rain loop, made by code instead of shipped as a file: soft filtered
+## noise with scattered drop ticks, 4 s of 16-bit mono at MIX_RATE, seamless,
+## made once and kept (about 170 KB). The same seed every time, so every app
+## hears the same rain. make() is thread-safe and takes tens of milliseconds
+## the first time: call it on a worker.
 
 const MIX_RATE := 22050
 const LOOP_S := 4.0

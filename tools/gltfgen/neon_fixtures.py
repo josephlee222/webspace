@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the neon test corner (0.4.0 M20-A): a 16 m street corner at
+"""Generate the neon test corner: a 16 m street corner at
 night with every neon feature, for the app's neon tests and for pictures.
 
     corner/    a space folder (scene.glb, space.json, views.json): pink

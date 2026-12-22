@@ -1,9 +1,9 @@
 class_name DataTable
 extends Control
-## Rows of short values in columns (v0.2 M10-C): the debug menu's Logic
-## page (variables, states, events) and, from M11, pane tables. Drawn, not
-## built from Labels, so a table refreshed four times a second with
-## hundreds of rows costs a few draw calls and no node churn.
+## Rows of short values in columns: the debug menu's Logic page (variables,
+## states, events) and pane tables. Drawn, not built from Labels, so a table
+## refreshed four times a second with hundreds of rows costs a few draw calls
+## and no node churn.
 ##
 ##     var t := DataTable.make([{title = "Name"}, {title = "Value", mono = true, expand = true}])
 ##     t.set_rows([["presses", "3"], ["flow", "true"]])

@@ -14,10 +14,10 @@ import (
 	"github.com/josephlee222/webspace/server/internal/httpjson"
 )
 
-// Creator spaces on the Spaces tab (0.4.0 M22-D): every creator space with
-// its revisions (Make live, Download source), Delete and Restore, Upload
-// source (a zipped voxel space folder), and the creators with their
-// invites. The admin page acts as an owner.
+// Creator spaces on the Spaces tab: every creator space with its revisions
+// (Make live, Download source), Delete and Restore, Upload source (a zipped
+// voxel space folder), and the creators with their invites. The admin page
+// acts as an owner.
 
 var adminActor = creator.Actor{Admin: true}
 

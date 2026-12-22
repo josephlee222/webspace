@@ -1,11 +1,10 @@
 class_name CreatorPieceInspector
 extends VBoxContainer
-## The inspector for the selected piece (0.4.0 M23.14, mockup "Main"): its
-## kind and name (Rename), what it is, Show me, Turn, Copy and Delete, then
-## a control for each of its template's settings (CreatorParamFields) and
-## its When/Then lines. It takes the place of the layer inspector while a
-## piece is selected: docked on the right on desktop, in the sheet on a
-## phone.
+## The inspector for the selected piece: its kind and name (Rename), what it
+## is, Show me, Turn, Copy and Delete, then a control for each of its
+## template's settings (CreatorParamFields) and its When/Then lines. It takes
+## the place of the layer inspector while a piece is selected: docked on the
+## right on desktop, in the sheet on a phone.
 ##
 ## Typing saves as you go (CreatorPieceTool merges it into one undo step);
 ## the controls are built again only when another piece is picked or the

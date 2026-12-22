@@ -79,10 +79,10 @@ func _mobile() -> Vector4:
 
 
 ## Insets in UI pixels for a window that may cover only part of the screen
-## (split screen, pop-up windows, desktop windowing on tablets; Android
-## review B7). All rects are in screen pixels. Only the parts of the unsafe
-## border that overlap the window count, and the rounded-corner floor
-## applies only on window edges that lie on the screen's edge.
+## (split screen, pop-up windows, desktop windowing on tablets). All rects are
+## in screen pixels. Only the parts of the unsafe border that overlap the
+## window count, and the rounded-corner floor applies only on window edges that
+## lie on the screen's edge.
 static func compute_in_window(safe: Rect2, screen: Rect2, window: Rect2, ui: Vector2, floor_px := 0.0) -> Vector4:
 	if window.size.x <= 0.0 or window.size.y <= 0.0:
 		return Vector4(floor_px, floor_px, floor_px, floor_px)

@@ -1,10 +1,10 @@
 class_name IdentityModel
 extends ScreenModel
-## Backing up and restoring your identity (v0.3 M15.3, M15.4): the 24-word
-## recovery phrase (shown once, then three of its words picked back) or a
-## .wsid file sealed with a password; restore from typed words or a file.
-## The sealing and opening (Argon2id, about half a second) run on a worker
-## thread. The identity itself is the IdentityStore service.
+## Backing up and restoring your identity: the 24-word recovery phrase (shown
+## once, then three of its words picked back) or a .wsid file sealed with a
+## password; restore from typed words or a file. The sealing and opening
+## (Argon2id, about half a second) run on a worker thread. The identity itself
+## is the IdentityStore service.
 
 ## Internal: a worker task finished.
 signal worker_finished
@@ -331,6 +331,6 @@ func _on_worker(fn: Callable) -> Variant:
 
 
 func _worker_done() -> void:
-	WorkerThreadPool.wait_for_task_completion(_task)
+	Workers.wait(_task)
 	_task = -1
 	worker_finished.emit()

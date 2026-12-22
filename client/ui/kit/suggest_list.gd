@@ -1,9 +1,8 @@
 class_name SuggestList
 extends PanelContainer
-## Suggestions under a text field (UI structure plan, S3; was the shell's
-## AddressSuggest). The rows come from `source`, so the list knows nothing
-## about where they come from: an address field passes its model's
-## suggest(), a search field anything else.
+## Suggestions under a text field. The rows come from `source`, so the list
+## knows nothing about where they come from: an address field passes its
+## model's suggest(), a search field anything else.
 ##
 ## `source` is a Callable(text: String, limit: int) -> Array of
 ## {text, detail, icon, value}: the row's title, a second line ("" for
@@ -11,8 +10,8 @@ extends PanelContainer
 ## `thumb` (a Texture2D) or `thumb_path` (loaded through `load_thumb`, off
 ## the main thread), shown as a small picture instead of the icon.
 ##
-## `exclude` (v0.2 M7-A) leaves out the row whose value it equals: a
-## space's own address in "Link to another space", the avatar in use.
+## `exclude` leaves out the row whose value it equals: a space's own address in
+## "Link to another space", the avatar in use.
 ##
 ## Up/Down pick a row, Enter or a tap chooses it, Esc closes the list.
 ## Attach it to a LineEdit (a TextField's `edit`); it places itself under

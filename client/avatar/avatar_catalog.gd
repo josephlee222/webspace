@@ -10,8 +10,8 @@ const MODELS := {
 	&"dee": "res://avatar/models/avatar_dee.glb",
 }
 const DEFAULT := &"ada"
-## Head-and-shoulders pictures, res://avatar/portraits/<name>.png
-## (python tools/build.py portraits; v0.2 M7.22).
+## Head-and-shoulders pictures, res://avatar/portraits/<name>.png (python
+## tools/build.py portraits).
 const PORTRAITS := "res://avatar/portraits"
 
 

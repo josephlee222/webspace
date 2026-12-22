@@ -15,10 +15,10 @@ import (
 	"github.com/josephlee222/webspace/server/internal/store"
 )
 
-// Build canvases in the store (0.4.0 M20.12): the cells of canvases named
-// in saved ("c" keys), and slots, copies of builds by a text key ("s"
-// keys). Both are run-length cells, deflated. Slots are read from the
-// store when a rule asks for one; only a small index stays in memory.
+// Build canvases in the store: the cells of canvases named in saved ("c"
+// keys), and slots, copies of builds by a text key ("s" keys). Both are
+// run-length cells, deflated. Slots are read from the store when a rule asks
+// for one; only a small index stays in memory.
 
 func canvasKey(space, name string) string { return "c\x00" + space + "\x00" + name }
 func slotKey(space, slot string) string   { return "s\x00" + space + "\x00" + slot }

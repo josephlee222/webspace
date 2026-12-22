@@ -1,7 +1,7 @@
 extends GutTest
-## v0.3.1 M19.15–M19.16: text in the world stays readable near and far
-## (WorldText), speech bubbles wrap to three lines and fade past their
-## range, and people fade out right in front of the camera.
+## Text in the world stays readable near and far (WorldText), speech bubbles
+## wrap to three lines and fade past their range, and people fade out right in
+## front of the camera.
 
 
 func _camera(at: Vector3) -> Camera3D:

@@ -1,10 +1,10 @@
 class_name Tile
 extends Button
-## One choice in a TileGrid (v0.2 M7-A), in one of two forms:
+## One choice in a TileGrid, in one of two forms:
 ##   ROUND  a round picture (an Avatar: its coloured initial while there is
 ##          none), a name and an optional small tag ("Default",
 ##          "Imported"): avatars, stamps.
-##   CARD   (0.4.0 M26.28) a picture across the top, a name and a line
+##   CARD   a picture across the top, a name and a line
 ##          under it: New space's templates.
 ## The chosen tile reads the same in both: an accent ring, a tick in the
 ## corner, its name in the accent, and the button's pressed state (screen

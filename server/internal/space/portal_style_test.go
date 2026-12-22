@@ -31,7 +31,7 @@ func TestPortalStylesAreChecked(t *testing.T) {
 	}
 }
 
-// logic.json portals must name portal nodes of the scene (v0.3 M16).
+// logic.json portals must name portal nodes of the scene.
 func TestLogicPortalsNamePortalNodes(t *testing.T) {
 	scene := glbJSON(`{"asset":{"version":"2.0"},"nodes":[
 		{"name":"farm_gate","extensions":{"OMI_link":{"uri":"../farm"}}},

@@ -2,12 +2,12 @@
 
 Follow the build plan (linked in README.md). Milestones run strictly in order: M0 to M6 (v0.1), then M7 to M11 (v0.2, its own build plan). The CI part of a gate blocks the next milestone; the device parts of Gates M1 to M3 run together in one session after M3.
 
-Build, test and export through `python tools/build.py` (see `tools/README.md`); CI runs the same commands, so add new build steps there rather than in workflow YAML.
+Build, test and export through `python tools/build.py` (see `tools/README.md`); CI runs the same commands, so add new build steps there (a module in `tools/buildkit`) rather than in workflow YAML.
 
 Rules for every task:
 
 1. One bundle, one branch, one pull request, using the bundles in the plan's "Bundled schedule" (from M2). PR title format: `M2-A Url, Manifest, Downloader, AssetCache (M2.1–M2.4)`.
-2. Tests in the same PR: Go `testing` for `server/`, Catch2 for `client/native/core`, GUT for GDScript.
+2. Tests in the same PR: Go `testing` for `server/`, Catch2 for `client/native/core`, GUT for GDScript. A test file is named after the feature it covers (`test_kit_sheets.gd`), and comments say what and why without the plan's task numbers (`build.py docs` checks).
 3. `client/native/core` never includes Godot headers; Godot bindings live in `client/native/bindings`.
 4. Client main thread does only scene-tree updates; parsing, decoding and networking run on worker threads.
 5. Any change to `proto/webspace.fbs` bumps the protocol version and regenerates Go and C++ code in the same PR. A limit, word list or text pattern that two parts of the project know goes in `proto/contract.json` (`python tools/build.py proto` writes it for every language), never typed twice.

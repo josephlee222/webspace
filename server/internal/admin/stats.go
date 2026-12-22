@@ -18,7 +18,7 @@ type StatsSource interface {
 	LogicErrors() uint64
 }
 
-// Stats is GET /admin/api/stats (0.4.0 R.8): how the server is doing now.
+// Stats is GET /admin/api/stats: how the server is doing now.
 type Stats struct {
 	Players        int     `json:"players"`
 	Rooms          int     `json:"rooms"`

@@ -1,10 +1,9 @@
 class_name CreatorHints
 extends RefCounted
-## The editor's words for what is going on (0.4.0 M23-B/C): the hint line
-## under the world for the tool in use, the save state and the triangle
-## budget; and the camera and grid kept in voxspace.json's "editor" so a
-## space opens where it was left. Kept apart from CreatorModel so the model
-## stays about data and actions.
+## The editor's words for what is going on: the hint line under the world for
+## the tool in use, the save state and the triangle budget; and the camera and
+## grid kept in voxspace.json's "editor" so a space opens where it was left.
+## Kept apart from CreatorModel so the model stays about data and actions.
 
 
 ## The line under the world saying what the tool does now.

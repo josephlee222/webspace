@@ -1,17 +1,17 @@
 class_name PaneDocumentView
 extends PanelContainer
-## A pane's document drawn with the kit (v0.2 M11-A), over a PaneModel: on
-## the wall (in a SubViewport, PaneSurface) and in the PaneSheet. Blocks
-## become kit controls once per document; a refresh only changes their
-## text and values, so a quiz round costs no node churn (choices and table
-## rows are rebuilt only when their count changes).
+## A pane's document drawn with the kit, over a PaneModel: on the wall (in a
+## SubViewport, PaneSurface) and in the PaneSheet. Blocks become kit controls
+## once per document; a refresh only changes their text and values, so a quiz
+## round costs no node churn (choices and table rows are rebuilt only when
+## their count changes).
 ##
 ## `interactive` (the sheet): buttons and answers take taps, clicks and
 ## keys (1-4 pick an answer, PaneAnswers). On the wall nothing takes input.
 ##
-## Game panes (v0.3 M18.5): an each block builds its blocks once per item and again only
-## when the list's length changes; `if` hides a block, `enabled` greys a button. A
-## stepper's number lives in the model (input.x, PaneLayout.stepper).
+## Game panes: an each block builds its blocks once per item and again only
+## when the list's length changes; `if` hides a block, `enabled` greys a
+## button. A stepper's number lives in the model (input.x, PaneLayout.stepper).
 
 ## A press the room can't hear: the owner shows why (a snackbar).
 signal note_requested(text: String)

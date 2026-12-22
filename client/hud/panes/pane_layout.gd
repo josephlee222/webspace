@@ -1,11 +1,11 @@
 class_name PaneLayout
 extends RefCounted
-## A pane document's layout fields (v0.3 M13.22) applied to the controls
-## PaneDocumentView builds for its blocks: `pad`, `align`, `width`, `style`
-## on every block, `gap` on rows, columns and the document, `valign` on
-## rows. Sizes are spacing steps (UiTokens.PANE_STEPS), never pixels, so a pane
-## looks the same at every UI size, on the wall and in its sheet. Values
-## the parser refused arrive empty and leave the block as it was.
+## A pane document's layout fields applied to the controls PaneDocumentView
+## builds for its blocks: `pad`, `align`, `width`, `style` on every block,
+## `gap` on rows, columns and the document, `valign` on rows. Sizes are spacing
+## steps (UiTokens.PANE_STEPS), never pixels, so a pane looks the same at every
+## UI size, on the wall and in its sheet. Values the parser refused arrive
+## empty and leave the block as it was.
 
 ## Gap between blocks when a document, row or column names none.
 const DEFAULT_GAP := &"lg"
@@ -21,8 +21,8 @@ const BADGE_TONE := &"accent"
 ## As [look, tone] (UiTokens.button_type).
 const BUTTON_LOOKS := {"plain": [&"outline", &"neutral"], "card": [&"outline", &"neutral"], "warning": [&"outline", &"danger"]}
 const BUTTON_LOOK := [&"filled", &"accent"]
-## An NPC's answers (a "dialogue" pane, 0.4.0 M26.11) are peers: one look
-## for the row, warning buttons aside.
+## An NPC's answers (a "dialogue" pane) are peers: one look for the row,
+## warning buttons aside.
 const ANSWER_LOOK := [&"tonal", &"accent"]
 ## An image block's height.
 const IMAGE_DP := 120.0
@@ -135,10 +135,9 @@ static func leftover_share(children: Array) -> float:
 	return maxf(1.0 - given, 0.0) if given > 0.0 else 0.0
 
 
-## How a row places its blocks up and down: its own `valign`, else at the
-## top when a countdown ring shares the row (v0.4.0 R.22), so a question
-## that wraps reads down from beside the ring instead of growing past the
-## row's top and bottom.
+## How a row places its blocks up and down: its own `valign`, else at the top
+## when a countdown ring shares the row, so a question that wraps reads down
+## from beside the ring instead of growing past the row's top and bottom.
 static func row_valign(block: Dictionary) -> String:
 	var v: String = block.get("valign", "")
 	if v != "":

@@ -1,7 +1,7 @@
 class_name EmptyState
 extends VBoxContainer
-## Icon, title, one line and an optional action (K2), for lists with
-## nothing in them yet: no history, no bookmarks, alone in a room.
+## Icon, title, one line and an optional action, for lists with nothing in them
+## yet: no history, no bookmarks, alone in a room.
 
 signal action_pressed
 

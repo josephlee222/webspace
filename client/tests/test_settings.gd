@@ -1,5 +1,5 @@
 extends GutTest
-## Settings (plan M6.2): stored values, the screen, and applying them live.
+## Settings: stored values, the screen, and applying them live.
 
 var _path := ""
 
@@ -205,10 +205,40 @@ func test_handlers_run_at_once_on_change_and_go_with_their_owner() -> void:
 	Settings.set_value(UserSettings.LOOK_SPEED, 0.5)  # no call on the freed listener
 
 
+## A lambda that uses nothing of its object belongs to none, so it stayed for
+## good: each app a test started made every later start slower.
+func test_a_handler_that_uses_nothing_of_its_owner_goes_too() -> void:
+	Settings.open(_path)
+	var calls := [0]
+	var a := Node.new()
+	Settings.on(a, UserSettings.LOOK_SPEED, func(_v: Variant) -> void: calls[0] += 1)
+	assert_eq(calls[0], 1)
+	a.free()
+	Settings.set_value(UserSettings.LOOK_SPEED, 0.5)
+	assert_eq(calls[0], 1, "not called once its owner is gone")
+
+
+func test_a_closed_app_leaves_no_handlers() -> void:
+	Settings.open(_path)
+	var before := Motion.reduce_motion_changed.get_connections().size()
+	# gdlint:ignore = duplicated-load
+	var main: Node = load("res://app/app.tscn").instantiate()
+	main.args_override = PackedStringArray(["--no-start-args"])
+	main.settings_path = _path
+	add_child(main)
+	await wait_process_frames(1)
+	assert_true(Settings.has_handler(UserSettings.THEME))
+	main.free()
+	for key: String in SettingsSchema.live_keys():
+		if key not in [UserSettings.CRASH_REPORTS, UserSettings.CRASH_SERVER]:  # an autoload has these
+			assert_false(Settings.has_handler(key), "%s: its handler went with the app" % key)
+	assert_eq(Motion.reduce_motion_changed.get_connections().size(), before)
+
+
 ## Listens to Look speed while it lives.
 class Listener:
 	extends Node
 	var seen := []
 
 	func _ready() -> void:
-		Settings.on(UserSettings.LOOK_SPEED, func(v: Variant) -> void: seen.append(v))
+		Settings.on(self, UserSettings.LOOK_SPEED, func(v: Variant) -> void: seen.append(v))

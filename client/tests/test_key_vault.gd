@@ -1,6 +1,6 @@
 extends GutTest
-## v0.3 M15-B: the identity file sealed by the OS vault (KeyVault), plain
-## files resealed, and a file from another device set aside, not lost.
+## The identity file sealed by the OS vault (KeyVault), plain files resealed,
+## and a file from another device set aside, not lost.
 
 var _dir := ""
 

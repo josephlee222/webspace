@@ -26,7 +26,7 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(monocypher)
 
-# meshoptimizer: decoder only (EXT_meshopt_compression, plan M5.1). Three
+# meshoptimizer: decoder only (EXT_meshopt_compression). Three
 # plain C++ files compiled into webspace_core; the encoder lives in gltfpack
 # (tools/pack), never in the app.
 FetchContent_Declare(

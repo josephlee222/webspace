@@ -1,9 +1,9 @@
 extends GutTest
-## v0.2 M11-A: 2D panes. Markdown is escaped (a space can't send BBCode),
-## answer buttons never rest on colour, documents fill in from the room's
-## values within the text budget, the view draws every block kind and
-## sends presses, only the nearest panes on screen render, and two visitors
-## on a real wsd see a pane button press and a personal pane.
+## 2D panes. Markdown is escaped (a space can't send BBCode), answer buttons
+## never rest on colour, documents fill in from the room's values within the
+## text budget, the view draws every block kind and sends presses, only the
+## nearest panes on screen render, and two visitors on a real wsd see a pane
+## button press and a personal pane.
 
 const WsdProcess := preload("res://tests/helpers/wsd_process.gd")
 const GlbBuilder := preload("res://tests/helpers/glb_builder.gd")
@@ -26,6 +26,19 @@ const DOC := {
 const LOGIC := {
 	"format": "webspace-logic/1",
 	"panes": {"board": {"document": "panes/board.json", "focus": 3, "visible": true}, "mine": {"document": "panes/mine.json"}},
+}
+
+const TOASTS := {
+	"format": "webspace-pane/1", "title": "Toast lab",
+	"blocks": [
+		{"text": "The room sends each visitor 2 toasts a second."},
+		{"row": [
+			{"button": "Toast me", "name": "me"},
+			{"button": "Toast everyone", "name": "all", "style": "plain"},
+			{"button": "Chat line", "name": "chat", "style": "plain"},
+			{"button": "Portal card", "name": "portal", "style": "plain"},
+		], "gap": "sm"},
+	],
 }
 
 
@@ -287,7 +300,7 @@ func test_view_draws_blocks_and_sends_presses() -> void:
 	assert_false((wall_grid.get_child(0) as ChoiceButton).clickable, "the wall takes no input")
 
 
-## v0.3 M13.22-M13.24: layout fields and the divider, badge and icon blocks.
+## Layout fields and the divider, badge and icon blocks.
 const LAYOUT_DOC := {
 	"format": "webspace-pane/1", "size": [4, 2.25], "gap": "md",
 	"blocks": [
@@ -769,3 +782,25 @@ func test_sheet_shows_the_title_once() -> void:
 	]:
 		assert_false(m.repeats_title(block), str(block))
 	assert_true(m.repeats_title({kind = "heading", text = " Scores "}))
+
+
+func test_a_row_too_wide_for_the_sheet_wraps() -> void:
+	var r := SpacePanes.parse_document(JSON.stringify(TOASTS).to_utf8_buffer())
+	if not r.get("ok", false):
+		pending("needs the native library")
+		return
+	var m := PaneModel.make("toasts", Source.new())
+	m.set_document(r.document)
+	var view := PaneDocumentView.make(m, true)
+	var box := Control.new()
+	box.size = Vector2(Ui.dp(UiTokens.SIDE_SHEET_COMPACT) - Ui.dp(UiTokens.SPACE_XL) * 2.0, 600)
+	add_child_autofree(box)
+	box.add_child(view)
+	await wait_process_frames(3)
+	var rows: Array = []
+	for c in view.find_children("*", "Container", true, false):
+		if c is WrapRow:
+			rows.append(c)
+	assert_eq(rows.size(), 1)
+	assert_lte(view.get_combined_minimum_size().x, box.size.x, "no wider than the sheet")
+	assert_gt((rows[0] as WrapRow).lines.size(), 1, "the four buttons take two lines")

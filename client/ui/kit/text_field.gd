@@ -1,11 +1,10 @@
 class_name TextField
 extends VBoxContainer
-## A labelled text input (UI kit 2, K1): optional label above, a LineEdit
-## with a leading icon and clear button, help or error text below, a
-## show/hide button for passwords, the right on-screen keyboard, and
-## `submitted` on Enter. Used for the room password, display name and
-## dialog fields, and (with a trailing action and no label) for bars: the
-## address bar and the chat input.
+## A labelled text input (UI kit 2): optional label above, a LineEdit with a
+## leading icon and clear button, help or error text below, a show/hide button
+## for passwords, the right on-screen keyboard, and `submitted` on Enter. Used
+## for the room password, display name and dialog fields, and (with a trailing
+## action and no label) for bars: the address bar and the chat input.
 ##
 ##     var chat := TextField.new()
 ##     chat.placeholder = "Say something"
@@ -40,8 +39,8 @@ var clearable := true:
 	set(v):
 		clearable = v
 		_update_clear()
-## Shows the clear (x) button only while the field has focus (v0.2 M7.15):
-## an address bar at rest shows no ×.
+## Shows the clear (x) button only while the field has focus: an address bar at
+## rest shows no ×.
 var clear_while_editing := false:
 	set(v):
 		clear_while_editing = v
@@ -53,8 +52,8 @@ var leading_tone := &"neutral":
 		_refresh()
 ## The leading icon as a button (set_leading_action), or null.
 var leading_button: IconButton
-## Shown, selectable and copyable but not editable (v0.2 M7-A): a space's
-## address in the site panel, a generated key. No clear button.
+## Shown, selectable and copyable but not editable: a space's address in the
+## site panel, a generated key. No clear button.
 var read_only := false:
 	set(v):
 		read_only = v
@@ -196,7 +195,7 @@ var leading_icon: StringName:
 
 
 ## Makes the leading icon a button (the address bar's site button: lock or
-## warning, v0.2 M7.15). `tip` names it; `on_press` runs on a tap or click.
+## warning). `tip` names it; `on_press` runs on a tap or click.
 func set_leading_action(tip: String, on_press: Callable) -> IconButton:
 	if leading_button == null:
 		leading_button = IconButton.make(_leading, tip, on_press)
@@ -215,9 +214,9 @@ func set_leading_action(tip: String, on_press: Callable) -> IconButton:
 ## empty, and Enter does nothing then. Calling it again changes the icon,
 ## label or callback. Returns the button.
 ##
-## One submit path (0.4.0 M26.16): a tap and Enter both go through
-## _submit(), which emits `submitted` and then runs `on_press`, once. Wire
-## `on_press` or `submitted`, not both: both would run.
+## One submit path: a tap and Enter both go through _submit(), which emits
+## `submitted` and then runs `on_press`, once. Wire `on_press` or `submitted`,
+## not both: both would run.
 func set_action(icon_name: StringName, label_text_: String, on_press: Callable, needs_text := false) -> IconButton:
 	if action == null:
 		action = IconButton.make(icon_name, label_text_)
@@ -230,7 +229,7 @@ func set_action(icon_name: StringName, label_text_: String, on_press: Callable, 
 	action.accessibility_name = label_text_
 	_on_press = on_press
 	if on_press.is_valid() and not submitted.get_connections().is_empty():
-		push_error("TextField: wire set_action's on_press or submitted, not both (B1: Enter would run twice)")
+		push_error("TextField: wire set_action's on_press or submitted, not both (Enter would run twice)")
 	_action_needs_text = needs_text
 	_update_action()
 	_refresh()
@@ -245,7 +244,7 @@ func _submit(sent: Variant = null) -> void:
 	if has_action and action.disabled:
 		return
 	if has_action and _on_press.is_valid() and not submitted.get_connections().is_empty():
-		push_error("TextField: wire set_action's on_press or submitted, not both (B1: Enter would run twice)")
+		push_error("TextField: wire set_action's on_press or submitted, not both (Enter would run twice)")
 	submitted.emit(edit.text if sent == null else String(sent))
 	if has_action and _on_press.is_valid():
 		_on_press.call()

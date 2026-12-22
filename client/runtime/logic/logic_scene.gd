@@ -1,9 +1,9 @@
 class_name LogicScene
 extends Node
-## Draws space logic's state into the space's scene (v0.2 M10.11): things
-## shown, hidden, moved (tweened by the room's clock) and animated, light
-## groups switched through SpaceLights. It changes the scene only; it never
-## runs author code and never decides anything (the room does).
+## Draws space logic's state into the space's scene: things shown, hidden,
+## moved (tweened by the room's clock) and animated, light groups switched
+## through SpaceLights. It changes the scene only; it never runs author code
+## and never decides anything (the room does).
 ##
 ## Nodes are found by their glTF names (Godot's import cleans a name the
 ## way String.validate_node_name() does) in the space's root and in each

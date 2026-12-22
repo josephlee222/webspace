@@ -1,10 +1,10 @@
 class_name Popover
 extends Overlay
-## A panel of any content anchored to the button that opened it (v0.2
-## M7-A): the site panel under the address bar's lock. On desktop it sits
-## next to the button and closes on a click outside, Esc or Back; on phones
-## it is an action sheet along the bottom, like Menu. Menu is the same idea
-## for a list of actions; use Popover when the content is not a list.
+## A panel of any content anchored to the button that opened it: the site panel
+## under the address bar's lock. On desktop it sits next to the button and
+## closes on a click outside, Esc or Back; on phones it is an action sheet
+## along the bottom, like Menu. Menu is the same idea for a list of actions;
+## use Popover when the content is not a list.
 ##
 ##     var box := B.vbox(&"", [SheetHeader.make("Connection is not secure"), ...])
 ##     Popover.show_at(lock_button, box)

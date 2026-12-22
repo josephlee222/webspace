@@ -1,9 +1,9 @@
 extends GutTest
-## 0.4.0 M23-C: pieces in the editor. The bundled library loads; pieces are
-## added, named, moved, turned, renamed (with the settings that name them)
-## and checked; what a piece becomes is filled in for its preview the way
-## wsd expands it; one undo walks cube and piece edits back in order;
-## a place setting is set by a tap; the source's spawns count as pieces.
+## Pieces in the editor. The bundled library loads; pieces are added, named,
+## moved, turned, renamed (with the settings that name them) and checked; what
+## a piece becomes is filled in for its preview the way wsd expands it; one
+## undo walks cube and piece edits back in order; a place setting is set by a
+## tap; the source's spawns count as pieces.
 
 ## wsd's expected expansion of every template's example.
 const EXPECTED := "res://../server/internal/pieces/testdata/expected"

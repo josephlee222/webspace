@@ -1,8 +1,8 @@
 class_name AvatarSprings
 extends Node
-## Turns an avatar's spring bones (hair, skirts, tails: VRM spring chains)
-## on only where they are worth their cost (v0.2 M9.4): on Medium and High
-## quality, within RANGE_M of the camera. Elsewhere the bones rest.
+## Turns an avatar's spring bones (hair, skirts, tails: VRM spring chains) on
+## only where they are worth their cost: on Medium and High quality, within
+## RANGE_M of the camera. Elsewhere the bones rest.
 ##
 ## AvatarBuilder adds one to each imported avatar that has spring chains.
 

@@ -11,13 +11,16 @@ repository:
   page"): a title, a purpose line, a "**For:**" line, sections, and
   "## See also" last;
 - every `build.py <command>` a doc names is a real command;
-- VERSIONS.md names every pinned version the build files set.
+- VERSIONS.md names every pinned version the build files set;
+- no comment or doc names a build plan's task ("M7.4"): the plans are not in
+  the repository, so the code says what it does and why instead.
 """
 
 from __future__ import annotations
 
 import json
 import re
+import subprocess
 from pathlib import Path
 
 SKIP_DIRS = {".git", "build", "export", "dist", "node_modules", "addons", ".godot", "_deps"}
@@ -25,6 +28,11 @@ LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)|!\[[^\]]*\]\
 FENCE = re.compile(r"^\s*(```|~~~)")
 COMMAND = re.compile(r"build\.py\s+([a-z][a-z-]*)")
 FOR_LINE = re.compile(r"^\*\*For:\*\* \S")
+# A plan's task or bundle: M7.4, M23-B, "v0.3 M16", "Gate M4", "0.4.0 R.12".
+PLAN_CODE = re.compile(r"(?<![\w./-])(?:M\d{1,2}(?:\.\d{1,2}(?![\w.]| \d)|-[A-Z]\b)|(?:v?0\.\d(?:\.\d)?|Gate|plan) (?:M\d{1,2}|R\.\d+)\b)")
+CODE_SUFFIXES = {".gd", ".gdshader", ".gdshaderinc", ".go", ".py", ".cpp", ".hpp", ".fbs", ".md", ".sh", ".toml", ".yml"}
+# Release notes are history, and CLAUDE.md says how a bundle's PR is named.
+PLAN_CODE_FREE = ("docs/releases/", "CLAUDE.md", "tools/tests/test_docs_check.py", "tools/buildkit/docs_check.py")
 
 
 def markdown_files(root: Path) -> list[Path]:
@@ -189,7 +197,26 @@ def check_versions(root: Path, tool_pins: dict[str, str]) -> list[str]:
     return problems
 
 
+def tracked_files(root: Path) -> list[Path]:
+    listed = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True, text=True, check=True).stdout
+    return [root / f for f in listed.split("\0") if f and Path(f).suffix in CODE_SUFFIXES]
+
+
+def check_plan_codes(root: Path, files: list[Path]) -> list[str]:
+    problems = []
+    for f in files:
+        rel = f.relative_to(root).as_posix()
+        if rel.startswith(PLAN_CODE_FREE) or not f.is_file():
+            continue
+        for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+            m = PLAN_CODE.search(line)
+            if m:
+                problems.append(f"{rel}:{n}: names the plan's task '{m.group(0)}'; say what the code does instead")
+    return problems
+
+
 def check(root: Path, commands: set[str], tool_pins: dict[str, str]) -> list[str]:
     files = markdown_files(root)
     return (check_links(root, files) + check_index(root) + check_template(root)
-            + check_commands(root, files, commands) + check_versions(root, tool_pins))
+            + check_commands(root, files, commands) + check_versions(root, tool_pins)
+            + check_plan_codes(root, tracked_files(root)))

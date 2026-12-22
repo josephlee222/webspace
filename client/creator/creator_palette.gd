@@ -1,8 +1,8 @@
 class_name CreatorPalette
 extends RefCounted
-## A layer's colours as the editor shows them (0.4.0 M23-B): which colours
-## are solid, glow or water (the layer entry's `materials`, docs/
-## voxel-spaces.md), and how many of the 255 the palette bar offers.
+## A layer's colours as the editor shows them: which colours are solid, glow or
+## water (the layer entry's `materials`, docs/ voxel-spaces.md), and how many
+## of the 255 the palette bar offers.
 
 enum Kind { SOLID, GLOW, WATER }
 

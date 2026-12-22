@@ -205,7 +205,7 @@ struct Reader {
         return std::string(str_of(v));
     }
 
-    // The layout fields every block may have (v0.3 M13.22).
+    // The layout fields every block may have.
     void layout(yyjson_val* o, const std::string& w, PaneBlock& b) {
         if (yyjson_val* v = yyjson_obj_get(o, "pad")) {
             std::vector<std::string> sides;

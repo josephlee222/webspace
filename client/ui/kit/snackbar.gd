@@ -1,12 +1,12 @@
 class_name Snackbar
 extends MessageCard
-## A short message with an optional action at the bottom (UI kit 2, K1):
-## "Bookmark removed · Undo", "Connection lost · Retry", "Press Back again
-## to leave". Sits at the bottom centre, above the thumb cluster in a space
-## (UiStack.bottom_clearance), and leaves after `duration`. Messages queue
-## and show one at a time; an urgent one replaces the current one at once.
-## Back does not close it (it never blocks anything). Messages about a
-## space, and the app's short notes, are Notices in the top lane.
+## A short message with an optional action at the bottom (UI kit 2): "Bookmark
+## removed · Undo", "Connection lost · Retry", "Press Back again to leave".
+## Sits at the bottom centre, above the thumb cluster in a space
+## (UiStack.bottom_clearance), and leaves after `duration`. Messages queue and
+## show one at a time; an urgent one replaces the current one at once. Back
+## does not close it (it never blocks anything). Messages about a space, and
+## the app's short notes, are Notices in the top lane.
 ##
 ##     Snackbar.say("Bookmark removed", "Undo", func() -> void: Places.add_bookmark(a, t))
 
@@ -72,9 +72,9 @@ func _gone() -> void:
 	super()
 
 
-## Bottom centre of the free area (UiStack.free_area, v0.4.0 R.19): full
-## width less margins on phones, fitted to the text on desktop; above the
-## thumb cluster when one is showing, and above an open bottom sheet.
+## Bottom centre of the free area (UiStack.free_area): full width less margins
+## on phones, fitted to the text on desktop; above the thumb cluster when one
+## is showing, and above an open bottom sheet.
 func _place() -> void:
 	var parent := get_parent_control()
 	if parent == null or Motion.is_animating(self) and not _leaving and modulate.a > 0.0:

@@ -1,11 +1,11 @@
 class_name CreatorListFields
 extends RefCounted
-## The piece inspector's list settings (0.4.0 M23.14): what an NPC says
-## (lines), places such as coins and checkpoints (points, each set by
-## tapping the world) and a quiz's questions (each with two to four answers
-## and the right one). Rows can be added up to the param's max_items and
-## removed down to its min_items. Adding or removing rebuilds the inspector
-## (fields.rebuild); typing in a row only saves.
+## The piece inspector's list settings: what an NPC says (lines), places such
+## as coins and checkpoints (points, each set by tapping the world) and a
+## quiz's questions (each with two to four answers and the right one). Rows can
+## be added up to the param's max_items and removed down to its min_items.
+## Adding or removing rebuilds the inspector (fields.rebuild); typing in a row
+## only saves.
 
 const ANSWERS_MIN := 2
 const ANSWERS_MAX := 4

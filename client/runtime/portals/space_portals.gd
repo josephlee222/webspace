@@ -1,10 +1,10 @@
 class_name SpacePortals
 extends Node
-## Styled portals in the open space (v0.3 M16): dresses each Portal of the
-## space's scene and its streamed chunks with a PortalLook, keeps the looks
-## in step with the quality tier and Reduce motion, fills "preview"
-## surfaces with the target's picture and plays the style's arrive effect
-## where you come out. SpaceEffects owns it.
+## Styled portals in the open space: dresses each Portal of the space's scene
+## and its streamed chunks with a PortalLook, keeps the looks in step with the
+## quality tier and Reduce motion, fills "preview" surfaces with the target's
+## picture and plays the style's arrive effect where you come out. SpaceEffects
+## owns it.
 ##
 ## Pictures are read on a worker thread; textures from the space folder
 ## come through the asset cache like any other file.

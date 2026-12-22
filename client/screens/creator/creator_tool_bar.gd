@@ -1,11 +1,10 @@
 class_name CreatorToolBar
 extends PanelContainer
-## The tool's options over the world, top left (0.4.0 M23-B, mockups
-## "Main" and "PhoneEditor"): for Blocks the shapes (Place, Box, Line,
-## Sphere, Fill, Extrude), the eraser, mirror and the pipette; for Paint
-## the brush or replace and the pipette. A ToolGroup (0.4.0 M26.10): the
-## option in use is filled with the accent colour, and on a phone the
-## shapes fold into one button that opens a menu.
+## The tool's options over the world, top left (mockups "Main" and
+## "PhoneEditor"): for Blocks the shapes (Place, Box, Line, Sphere, Fill,
+## Extrude), the eraser, mirror and the pipette; for Paint the brush or replace
+## and the pipette. A ToolGroup: the option in use is filled with the accent
+## colour, and on a phone the shapes fold into one button that opens a menu.
 
 signal shape_picked(shape: CreatorEdit.Shape)
 signal paint_picked(paint: CreatorEdit.Paint)

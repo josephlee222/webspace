@@ -11,11 +11,10 @@ import (
 	"github.com/josephlee222/webspace/server/internal/contract"
 )
 
-// Pane documents ("webspace-pane/1", v0.2 M11.1) are what a pane shows.
-// Apps download and draw them (client core/pane.cpp parses them); the room
-// never reads them. CheckPaneDocument applies the same rules for
-// `wsd validate`, so an author sees every problem before an app drops a
-// block.
+// Pane documents ("webspace-pane/1") are what a pane shows. Apps download and
+// draw them (client core/pane.cpp parses them); the room never reads them.
+// CheckPaneDocument applies the same rules for `wsd validate`, so an author
+// sees every problem before an app drops a block.
 const (
 	PaneFormat = "webspace-pane/1"
 	MaxPanes   = 32
@@ -50,9 +49,9 @@ var paneFields = map[string][]string{
 // with the rating's name and the stars as the value ("1" to "5"). Apps
 // before 0.4.0 skip the block.
 //
-// Layout (v0.3 M13.22): every block may have these. Spacing steps are the
-// app's named insets (UiTokens.INSETS), never pixel numbers, so a pane
-// looks right at every UI scale.
+// Layout: every block may have these. Spacing steps are the app's named insets
+// (UiTokens.INSETS), never pixel numbers, so a pane looks right at every UI
+// scale.
 var (
 	paneLayoutFields = []string{"pad", "align", "width", "style", "if", "pin"}
 	paneIconRE       = regexp.MustCompile(`^` + contract.IconPattern + `$`)

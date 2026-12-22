@@ -1,8 +1,7 @@
 extends GutTest
-## 0.4.0 M20.25: HUD chips with conditions (`if`) and timer chips, up to six
-## declared and three shown; the pane `rating` block and its RatingStars;
-## and the haptics around building (a tick per block, a buzz when the room
-## refuses a press).
+## HUD chips with conditions (`if`) and timer chips, up to six declared and
+## three shown; the pane `rating` block and its RatingStars; and the haptics
+## around building (a tick per block, a buzz when the room refuses a press).
 
 
 class Source:

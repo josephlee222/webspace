@@ -1,9 +1,9 @@
 class_name ScreenModel
 extends RefCounted
-## A screen's data and actions (UI structure plan, S1). The view reads it
-## and calls its methods; it never reaches into services itself. Models
-## outlive their views (Router.trim() frees closed views, not models), so
-## state like a search query survives a low-memory trim.
+## A screen's data and actions. The view reads it and calls its methods; it
+## never reaches into services itself. Models outlive their views
+## (Router.trim() frees closed views, not models), so state like a search query
+## survives a low-memory trim.
 ##
 ## Call notify_changed() after any change: views listening to `changed`
 ## refresh once per frame, however many changes came in that frame.

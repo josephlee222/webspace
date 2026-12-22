@@ -1,10 +1,10 @@
 class_name MessageCard
 extends PanelContainer
-## The one look for short messages (0.4.0 M26.18): a tone icon, who is
-## speaking (a space's name) above the text, a "×3" count when the same
-## words came again, and an action. Snackbar (the bottom queue, Undo) and
-## Notice (the top lane) are its two placements; both live `duration`
-## seconds, fade out, and go with a sideways swipe.
+## The one look for short messages: a tone icon, who is speaking (a space's
+## name) above the text, a "×3" count when the same words came again, and an
+## action. Snackbar (the bottom queue, Undo) and Notice (the top lane) are its
+## two placements; both live `duration` seconds, fade out, and go with a
+## sideways swipe.
 ##
 ## A space's words carry its name above them, so a space can never pass
 ## its words off as the app's.

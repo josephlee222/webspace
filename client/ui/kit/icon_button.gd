@@ -1,14 +1,13 @@
 class_name IconButton
 extends Button
-## A button showing one icon (and optional text), at least 44 dp square
-## (plan M6.18). Plain by default, as in the toolbars; set_look() for the
-## other looks (B.button's). The tooltip names the shortcut, e.g. "Back
-## (Alt+Left)".
+## A button showing one icon (and optional text), at least 44 dp square. Plain
+## by default, as in the toolbars; set_look() for the other looks (B.button's).
+## The tooltip names the shortcut, e.g. "Back (Alt+Left)".
 ##
-## A tool that is on (0.4.0 M26.8): `selected` fills it with the accent and
-## tells screen readers it is pressed. The owner decides what is selected;
-## a press never flips it by itself. Something on that is not a tool (the
-## bookmark star) sets `selected_look` to &"tonal" for a softer accent.
+## A tool that is on: `selected` fills it with the accent and tells screen
+## readers it is pressed. The owner decides what is selected; a press never
+## flips it by itself. Something on that is not a tool (the bookmark star) sets
+## `selected_look` to &"tonal" for a softer accent.
 
 ## Look and tone (UiTokens.BUTTON_LOOKS / BUTTON_SHAPES, BUTTON_TONES).
 var look := &"plain"
@@ -38,7 +37,7 @@ var selected_look := &"filled":
 		icon_size = value
 		_refresh()
 ## Drawn size in dp. Under Ui.MIN_TOUCH the button still takes taps over
-## MIN_TOUCH (touch_pad), so a compact toolbar stays as easy to hit (P1).
+## MIN_TOUCH (touch_pad), so a compact toolbar stays as easy to hit.
 @export var size_dp := 48.0:  # Ui.MIN_TOUCH
 	set(value):
 		size_dp = value

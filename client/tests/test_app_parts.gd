@@ -1,7 +1,6 @@
 extends GutTest
-## The app's composition root and the in-space parts it wires (UI structure
-## plan, S4): SpaceModel, ChatModel, named router hosts and the error route
-## under the top bar.
+## The app's composition root and the in-space parts it wires: SpaceModel,
+## ChatModel, named router hosts and the error route under the top bar.
 
 const APP_MAX_LINES := 250
 

@@ -1,11 +1,11 @@
 class_name CreatorPublishSheet
 extends Sheet
-## Test on server and Publish (0.4.0 M23-D, docs/creating.md "Test and
-## publish"), over the editor's CreatorPublisher: where the space goes (a
-## server this person may publish to and an address there), what the
-## checks and the server's build found (CreatorReportView), Test on server
-## and Publish, then the share link, the revisions and the editors
-## (CreatorRevisionsView), and Delete from the server.
+## Test on server and Publish (docs/creating.md "Test and publish"), over the
+## editor's CreatorPublisher: where the space goes (a server this person may
+## publish to and an address there), what the checks and the server's build
+## found (CreatorReportView), Test on server and Publish, then the share link,
+## the revisions and the editors (CreatorRevisionsView), and Delete from the
+## server.
 
 signal show_checks
 signal add_server_pressed

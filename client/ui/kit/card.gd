@@ -1,11 +1,10 @@
 class_name Card
 extends PanelContainer
-## A rounded surface that can be tapped (plan M6.18): start page cards,
-## settings groups. Emits `pressed` on a tap or click and `long_pressed` on
-## a 500 ms hold or a right click (rename or remove, plan M6.10). A drag
-## that moves more than 10 dp is a scroll, not a tap. With keys or a
-## gamepad it takes focus: Enter / A taps it, the Menu key or gamepad Y
-## (or X) opens its long-press menu.
+## A rounded surface that can be tapped: start page cards, settings groups.
+## Emits `pressed` on a tap or click and `long_pressed` on a 500 ms hold or a
+## right click (rename or remove). A drag that moves more than 10 dp is a
+## scroll, not a tap. With keys or a gamepad it takes focus: Enter / A taps it,
+## the Menu key or gamepad Y (or X) opens its long-press menu.
 
 signal pressed
 signal long_pressed

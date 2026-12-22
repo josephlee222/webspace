@@ -26,7 +26,7 @@ client/tests/screens/baseline/*.png -filter -diff -merge binary
 *.ttf binary
 # Voxel layers (MagicaVoxel .vox) of voxel space sources stay in plain git
 *.vox binary
-# wsd's voxel builder (0.4.0 M22): the kit's grain texture it embeds and the
+# wsd's voxel builder: the kit's grain texture it embeds and the
 # kit's builds its tests compare with, small, plain git (CI checks out no LFS)
 server/internal/voxbuild/voxel_grain.png -filter -diff -merge binary
 server/internal/voxbuild/testdata/**/*.glb -filter -diff -merge binary

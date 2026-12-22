@@ -1,4 +1,4 @@
-"""The farm's rules and panes (v0.3 M18.10, M18.11), made from its data.
+"""The farm's rules and panes, made from its data.
 
 logic/crops.json (each crop's name, seed price, growing time in seconds,
 harvest and sale price) and logic/farm.json (plot prices, daily bonus) are
@@ -166,7 +166,7 @@ def _release() -> list:
 
 
 def procs() -> dict:
-    """Steps several rules share (0.4.0 R.11)."""
+    """Steps several rules share."""
     return {
         "show_field": {"player": True, "do": [{"show_pane": "field", "to": "player.id", "data": _field_data()}]},
         "release_field": {"args": ["field"], "do": _release()},
@@ -392,9 +392,9 @@ def plot_rules() -> list:
     gk, gm = "event.key", "set_model('plots', number(event.key))"
     gc = "get(crop, event.key, '')"
     return [
-        # Pressing a plot: on your own field, harvest a ripe crop at once,
-        # else look at it; on a free field, its sheet (claim it); on someone
-        # else's, a notice saying whose it is (0.4.0 R.12).
+        # Pressing a plot: on your own field, harvest a ripe crop at once, else
+        # look at it; on a free field, its sheet (claim it); on someone else's,
+        # a notice saying whose it is.
         {"when": "interact", "target": "plots", "do": [
             {"set_player": "at_plot", "to": "event.index"},
             {"set": "releasing", "to": f"floor(event.index / {PER})"},

@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-// NPC avatar and model files (v0.3 M17) are read against the app's avatar
-// budget; built-in avatars need no file.
+// NPC avatar and model files are read against the app's avatar budget;
+// built-in avatars need no file.
 func TestNpcFilesAreChecked(t *testing.T) {
 	scene := glbJSON(`{"asset":{"version":"2.0"},"nodes":[{"name":"rock"}]}`)
 	rigless := glbJSON(`{"asset":{"version":"2.0"},"nodes":[{"name":"hen"}]}`)

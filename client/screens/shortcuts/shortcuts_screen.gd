@@ -1,14 +1,13 @@
 class_name ShortcutsScreen
 extends Screen
-## Keyboard shortcuts (v0.2 M7.13, review D6): Ctrl+/ or the menu. A kit
-## Dialog with a SheetHeader and a KeyList per group, moving keys
-## first (they follow Settings > Controls), then the app's shortcuts, all
-## generated from the tables, so nothing is listed by hand. It replaces
-## the cheat sheet the old menu carried. Back, Esc or a click outside
-## close it.
+## Keyboard shortcuts: Ctrl+/ or the menu. A kit Dialog with a SheetHeader and
+## a KeyList per group, moving keys first (they follow Settings > Controls),
+## then the app's shortcuts, all generated from the tables, so nothing is
+## listed by hand. It replaces the cheat sheet the old menu carried. Back, Esc
+## or a click outside close it.
 
-## The dialog grows up to this share of the window's height, less its
-## header and padding (dp); past that the rows scroll under a fade (D3).
+## The dialog grows up to this share of the window's height, less its header
+## and padding (dp); past that the rows scroll under a fade.
 const HEIGHT_SHARE := 0.85
 const CHROME_DP := 112.0
 ## The dialog's width on larger screens, and on expanded ones, where Moving

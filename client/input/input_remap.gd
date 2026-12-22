@@ -1,10 +1,9 @@
 class_name InputRemap
 extends RefCounted
-## The person's own key and gamepad bindings (plan M6.13), saved in
-## [webspace_input]
-## of user://settings.cfg and laid over the defaults at start. Each action
-## has two slots: keyboard (or mouse button) and gamepad. Setting one slot
-## keeps the other.
+## The person's own key and gamepad bindings, saved in [webspace_input] of
+## user://settings.cfg and laid over the defaults at start. Each action has two
+## slots: keyboard (or mouse button) and gamepad. Setting one slot keeps the
+## other.
 
 ## Not "input": settings.cfg also overrides project settings, where
 ## input/<action> is the engine's own action table.
@@ -28,7 +27,7 @@ const BUILDING: Array[StringName] = [
 	InputActions.BUILD_UNDO, InputActions.BUILD_REDO, InputActions.BUILD_COLOUR_NEXT, InputActions.BUILD_COLOUR_PREV,
 ]
 
-## The space editor (0.4.0 M23.10), its own group.
+## The space editor, its own group.
 const CREATING: Array[StringName] = [
 	InputActions.CREATE_PLACE, InputActions.CREATE_ERASE, InputActions.CREATE_PICK, InputActions.CREATE_ERASER,
 	InputActions.CREATE_MIRROR, InputActions.CREATE_UNDO, InputActions.CREATE_REDO, InputActions.CREATE_CONFIRM,

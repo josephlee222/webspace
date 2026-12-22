@@ -1,7 +1,7 @@
 class_name WaterSurfaces
 extends RefCounted
-## Where a space's water is (v0.2 M8.9): the upward-facing rectangles
-## WsMaterialExtension records at import, in a grid for quick lookups.
+## Where a space's water is: the upward-facing rectangles WsMaterialExtension
+## records at import, in a grid for quick lookups.
 ##
 ##     var w := WaterSurfaces.new()
 ##     w.add(space_root)                 # and each streamed chunk

@@ -1,9 +1,9 @@
 class_name UiTokens
 extends RefCounted
-## Design tokens (UI kit 2, K1): colours per scheme, the spacing scale,
-## radii, elevation and the type scale. ThemeBuilder turns them into the
-## project theme, so a colour or size is changed here once instead of in
-## every stylebox. Sizes are dp at UI size 1.0.
+## Design tokens (UI kit 2): colours per scheme, the spacing scale, radii,
+## elevation and the type scale. ThemeBuilder turns them into the project
+## theme, so a colour or size is changed here once instead of in every
+## stylebox. Sizes are dp at UI size 1.0.
 ##
 ## Kit controls read sizes through the theme (Ui.dp for code-built ones)
 ## and colours through Ui.color(), never from here directly, so the UI
@@ -24,9 +24,9 @@ const SPACE_LG := 16
 const SPACE_XL := 20
 const SPACE_XXL := 24
 
-## The one spacing scale views name (0.4.0 M26.1): every gap, padding and
-## inset is a step, B.vbox(&"md"), B.pad(&"lg", c), B.inset(c, [&"sm", &"lg"]).
-## xxs is the 2 dp between a title and its hint; the default box gap is sm.
+## The one spacing scale views name: every gap, padding and inset is a step,
+## B.vbox(&"md"), B.pad(&"lg", c), B.inset(c, [&"sm", &"lg"]). xxs is the 2 dp
+## between a title and its hint; the default box gap is sm.
 const STEPS := {
 	&"none": 0, &"xxs": 2, &"xs": SPACE_XS, &"sm": SPACE_SM, &"md": SPACE_MD, &"lg": SPACE_LG,
 	&"xl": SPACE_XL, &"2xl": SPACE_XXL, &"3xl": 32, &"4xl": 40,
@@ -68,12 +68,11 @@ static func text_type(role: StringName, tone := &"neutral", outlined := false) -
 	return StringName(name)
 
 
-## Button looks (0.4.0 M26.7): filled (solid: the main action, accent),
-## tonal (the tone's soft fill), outline (an edge: a second action, or one
-## on a card), plain (no fill until hovered: toolbars, menus, and a link
-## when accent). Each comes in BUTTON_TONES. Shapes are looks without a
-## tone: chip (a pill), round_chip (the phone's round icon chips) and
-## dashed (an outlined suggestion).
+## Button looks: filled (solid: the main action, accent), tonal (the tone's
+## soft fill), outline (an edge: a second action, or one on a card), plain (no
+## fill until hovered: toolbars, menus, and a link when accent). Each comes in
+## BUTTON_TONES. Shapes are looks without a tone: chip (a pill), round_chip
+## (the phone's round icon chips) and dashed (an outlined suggestion).
 const BUTTON_LOOKS: Array[StringName] = [&"filled", &"tonal", &"outline", &"plain"]
 const BUTTON_TONES: Array[StringName] = [&"neutral", &"accent", &"danger"]
 const BUTTON_SHAPES := {&"chip": &"ChipButton", &"round_chip": &"RoundChipButton", &"dashed": &"DashedButton"}
@@ -98,8 +97,8 @@ static func button_type(look: StringName, tone := &"neutral") -> StringName:
 	return StringName(l.left(1).to_upper() + l.substr(1) + t.left(1).to_upper() + t.substr(1) + "Button")
 
 
-## Corner radii (0.4.0 M26.3): six, from small marks to pills. FULL is
-## half the height, whatever the height (StyleBoxFlat clamps it).
+## Corner radii: six, from small marks to pills. FULL is half the height,
+## whatever the height (StyleBoxFlat clamps it).
 const RADIUS_XS := 4  # scroll bars, slider tracks, progress bars
 const RADIUS_SM := 8  # tooltips, menu rows, flat buttons, tabs
 const RADIUS_MD := 12  # buttons, menus, banners, list rows
@@ -107,10 +106,10 @@ const RADIUS_LG := 16  # cards, panels
 const RADIUS_XL := 20  # sheets, dialogs
 const RADIUS_FULL := 999  # chips, pills, text fields
 
-## Tones (0.4.0 M26.4): the one colour vocabulary of kit controls. Each has
-## parts per scheme (Ui.tone(tone, part)): fill (a solid mark, 3:1 on the
-## page), on_fill (text on fill), soft (a tinted surface), on_soft (text
-## on soft, 4.5:1) and text (the tone as text or an icon on the page, 4.5:1).
+## Tones: the one colour vocabulary of kit controls. Each has parts per scheme
+## (Ui.tone(tone, part)): fill (a solid mark, 3:1 on the page), on_fill (text
+## on fill), soft (a tinted surface), on_soft (text on soft, 4.5:1) and text
+## (the tone as text or an icon on the page, 4.5:1).
 const TONES: Array[StringName] = [&"neutral", &"accent", &"good", &"warn", &"danger"]
 const TONE_PARTS: Array[StringName] = [&"fill", &"on_fill", &"soft", &"on_soft", &"text"]
 ## Share of a tone's fill in its soft surface.
@@ -145,9 +144,9 @@ const TYPE_SUBTITLE := 18  # bold: a title where space is short (a pane heading 
 const TYPE_MUTED := 13
 const TYPE_CAPTION := 12
 const TYPE_MONO := 13
-## Text roles (0.4.0 M26.5): size, neutral colour and weight of each kind
-## of text. Text.make(text, role, tone) picks one; a tone other than
-## neutral colours it (the tone's text part).
+## Text roles: size, neutral colour and weight of each kind of text.
+## Text.make(text, role, tone) picks one; a tone other than neutral colours it
+## (the tone's text part).
 const TEXT_ROLES := {
 	&"title": [TYPE_TITLE, &"text", true],
 	&"subtitle": [TYPE_SUBTITLE, &"text", true],
@@ -166,7 +165,7 @@ const BOLD_EMBOLDEN := 0.6
 const BORDER := 1
 const FOCUS_RING := 2
 
-## Smallest touch target, in dp (plan M6.11).
+## Smallest touch target, in dp.
 const MIN_TOUCH := 48
 
 ## Width of a side sheet (Sheet.edge LEFT or RIGHT): settings and history
@@ -182,9 +181,9 @@ const SIDE_PANEL_MIN_W := 640
 ## sits in the middle instead of spanning the world.
 const BOTTOM_SHEET_MAX := 560
 
-## Widths a ContentColumn caps its child at (v0.3 M13.2): page for start
-## pages and lists, form for settings pages and forms, narrow for short
-## dialogs and empty states.
+## Widths a ContentColumn caps its child at: page for start pages and lists,
+## form for settings pages and forms, narrow for short dialogs and empty
+## states.
 const COLUMNS := {&"page": 960, &"form": 680, &"narrow": 480}
 ## Space a ContentColumn keeps on each side, per size class.
 const GUTTERS: Array[int] = [SPACE_LG, SPACE_XXL, 32]
@@ -192,10 +191,9 @@ const GUTTERS: Array[int] = [SPACE_LG, SPACE_XXL, 32]
 ## width, in dp), and stacks them below it.
 const SPLIT_MIN := 600
 
-## Size classes (UI structure plan, S1): layouts pick by class, never by
-## pixel width. COMPACT: phones (short side under 600 dp, either way up).
-## MEDIUM: tablets and narrow windows (under 840 dp wide). EXPANDED: the
-## rest.
+## Size classes: layouts pick by class, never by pixel width. COMPACT: phones
+## (short side under 600 dp, either way up). MEDIUM: tablets and narrow windows
+## (under 840 dp wide). EXPANDED: the rest.
 enum SizeClass { COMPACT, MEDIUM, EXPANDED }
 const COMPACT_SHORT_SIDE := 600
 const EXPANDED_WIDTH := 840
@@ -204,9 +202,9 @@ const EXPANDED_WIDTH := 840
 ## (WCAG 2.x, 3:1 for large text and controls).
 const MIN_ACCENT_CONTRAST := 3.0
 
-## choice_1..4 are the answer colours of ChoiceButton (pane quizzes, M11-A),
-## each paired with a shape and a letter so colour is never the only cue;
-## on_choice is the letter drawn on them (4.5:1 in every scheme, tested).
+## choice_1..4 are the answer colours of ChoiceButton (pane quizzes), each
+## paired with a shape and a letter so colour is never the only cue; on_choice
+## is the letter drawn on them (4.5:1 in every scheme, tested).
 const _DARK := {
 	&"bg": Color("0f1420"),
 	&"chrome": Color("0b0f18"),

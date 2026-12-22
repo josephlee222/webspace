@@ -1,10 +1,10 @@
 class_name SiteModel
 extends ScreenModel
-## The site panel's data (v0.2 M7.15): what the address's lock knows about
-## the open space. Its connection (https, http or a file on this device),
-## the server, whether the room is joined and how many are in it, or that
-## the space failed. The app passes it all on open (AppCommands). A space
-## from a server offers that server's other spaces (v0.4.0 R.29).
+## The site panel's data: what the address's lock knows about the open space.
+## Its connection (https, http or a file on this device), the server, whether
+## the room is joined and how many are in it, or that the space failed. The app
+## passes it all on open (AppCommands). A space from a server offers that
+## server's other spaces.
 
 ## Spaces on this server: `origin` is the server, `here` the open space's path.
 signal spaces_requested(origin: String, here: String)

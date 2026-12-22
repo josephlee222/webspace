@@ -1,7 +1,7 @@
 extends GutTest
-## 0.4.0 M23-B: the editor's block tools (CreatorEdit) on a real
-## WebspaceVoxelWorld driven by rays, the stage's brick meshing and coarse
-## copies, the fly camera's maths, colour kinds and the local checks.
+## The editor's block tools (CreatorEdit) on a real WebspaceVoxelWorld driven
+## by rays, the stage's brick meshing and coarse copies, the fly camera's
+## maths, colour kinds and the local checks.
 
 const DOWN := Vector3.DOWN
 

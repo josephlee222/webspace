@@ -1,10 +1,9 @@
 class_name Banner
 extends PanelContainer
-## An inline, persistent message with an icon and an action (K2): it stays
-## until the problem goes away, unlike a Snackbar. Used for the reconnect
-## notice (RoomNotice), offline and download prompts. `flat` is for one
-## inside a card (Settings > Identity's backup status): no shadow, the
-## card's surface tinted.
+## An inline, persistent message with an icon and an action: it stays until the
+## problem goes away, unlike a Snackbar. Used for the reconnect notice
+## (RoomNotice), offline and download prompts. `flat` is for one inside a card
+## (Settings > Identity's backup status): no shadow, the card's surface tinted.
 ##
 ##     var b := Banner.make(&"warn", "Connection lost", "Retry")
 ##     b.action_pressed.connect(retry)
@@ -19,7 +18,7 @@ const ICONS := {
 	&"good": &"circle-check",
 }
 
-## Tone (0.4.0 M26.4): the icon, and for good, warn and danger the tint.
+## Tone: the icon, and for good, warn and danger the tint.
 var tone := &"accent":
 	set(v):
 		tone = v

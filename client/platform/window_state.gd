@@ -1,9 +1,9 @@
 class_name WindowState
 extends Node
-## Remembers the desktop window between runs (plan M6.14): size, position,
-## maximised and full screen, in [webspace_window] of user://settings.cfg. Restores
-## on start (only onto a screen that still exists), saves after a change
-## settles and on quit. F11 (main) calls toggle_fullscreen().
+## Remembers the desktop window between runs: size, position, maximised and
+## full screen, in [webspace_window] of user://settings.cfg. Restores on start
+## (only onto a screen that still exists), saves after a change settles and on
+## quit. F11 (main) calls toggle_fullscreen().
 
 const SECTION := "webspace_window"
 const SAVE_DELAY := 0.5

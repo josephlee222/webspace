@@ -1,8 +1,8 @@
 class_name Skeleton
 extends Control
-## A grey placeholder shape (K2) where content is still coming (a
-## thumbnail decoding, a list loading). It pulses gently unless Reduce
-## motion is on, and stops animating while hidden.
+## A grey placeholder shape where content is still coming (a thumbnail
+## decoding, a list loading). It pulses gently unless Reduce motion is on, and
+## stops animating while hidden.
 
 ## Corner radius in dp.
 @export var radius_dp := float(UiTokens.RADIUS_SM):

@@ -1,10 +1,10 @@
 class_name ServerSpaces
 extends Node
-## A server's spaces (v0.4.0 R.29, mockup board 8): wsd's GET /api/spaces
-## (each space's path, title, picture and how many people are in it now;
-## the server leaves hidden and broken spaces out), kept on this device per
-## server so the list still shows offline. Requests run on HTTPRequest's
-## own thread and are awaited; parsing is a small JSON body.
+## A server's spaces: wsd's GET /api/spaces (each space's path, title, picture
+## and how many people are in it now; the server leaves hidden and broken
+## spaces out), kept on this device per server so the list still shows offline.
+## Requests run on HTTPRequest's own thread and are awaited; parsing is a small
+## JSON body.
 
 const PATH := "/api/spaces"
 const TIMEOUT_S := 10.0

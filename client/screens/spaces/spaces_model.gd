@@ -1,10 +1,10 @@
 class_name SpacesModel
 extends ScreenModel
-## A server's spaces as cards (v0.4.0 R.29, mockup board 8): for the start
-## page's "Spaces on <host>" row and the page that lists them all (from
-## See all, or the site panel inside a space). Rows come from ServerSpaces:
-## the list kept on this device shows at once, the server's fresh answer
-## replaces it. Opening is the app's (open_requested).
+## A server's spaces as cards: for the start page's "Spaces on <host>" row and
+## the page that lists them all (from See all, or the site panel inside a
+## space). Rows come from ServerSpaces: the list kept on this device shows at
+## once, the server's fresh answer replaces it. Opening is the app's
+## (open_requested).
 
 signal open_requested(address: String)
 

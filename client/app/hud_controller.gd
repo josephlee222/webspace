@@ -1,14 +1,13 @@
 class_name HudController
 extends Node
-## The in-space HUD's wiring (UI structure plan, S4; was main.gd): puts the
-## controls in their HudLayout slots, makes the jump button, stick hint and
-## room notice, and decides when the touch controls show, which way the
-## screen may turn and where the camera looks. The views it places listen
-## to AppState for the phone layout themselves.
+## The in-space HUD's wiring: puts the controls in their HudLayout slots, makes
+## the jump button, stick hint and room notice, and decides when the touch
+## controls show, which way the screen may turn and where the camera looks. The
+## views it places listen to AppState for the phone layout themselves.
 ##
 ## `app` is the App node: this reads its parts (shell, chat, touch...).
 
-## The jump button's touch size, and how big it is drawn on phones (P1).
+## The jump button's touch size, and how big it is drawn on phones.
 const JUMP_DP := 80.0
 const JUMP_DP_COMPACT := 68.0
 
@@ -16,19 +15,19 @@ var app: Node
 var jump_button: RoundButton
 var stick_hint: Label
 var room_notice: RoomNotice
-## Space logic's prompt, Interact button and notices (v0.2 M10-C).
+## Space logic's prompt, Interact button and notices.
 var logic: AppLogic
-## The space's 2D panes and their sheet (v0.2 M11-A).
+## The space's 2D panes and their sheet.
 var panes: AppPanes
-## The Emotes disc and wheel (v0.3 M13.20).
+## The Emotes disc and wheel.
 var emotes: AppEmotes
 ## Building on a canvas (0.4.0, the build view): the bar, chat and thumb
 ## controls give the screen to the build view's own; the space's stat
 ## chips stay.
 var building := false
-## The build view's wiring (0.4.0 M20-D).
+## The build view's wiring.
 var build_part: AppBuild
-## Spaces on phones only; tablets and the start page rotate (review U9).
+## Spaces on phones only; tablets and the start page rotate.
 var landscape_locked := false
 ## Settings > Controls > Camera follows.
 var camera_follows := true
@@ -41,14 +40,14 @@ func _init(owner_app: Node) -> void:
 	name = "HudController"
 
 
-## Puts the in-space controls in their HUD slots (plan M6.11).
+## Puts the in-space controls in their HUD slots.
 func build() -> void:
 	var hud: HudLayout = app.hud
 	var chat: ChatPanel = app.chat
 	hud.register(app.shell.bar, HudLayout.Slot.TOP)
 	hud.register(chat.people_chip, HudLayout.Slot.TOP_END)
 	hud.register(chat.log_root, HudLayout.Slot.LOG)
-	# The lines' backdrop follows the daylight behind them (review B2).
+	# The lines' backdrop follows the daylight behind them.
 	var look: SpaceEnvironment = app.space_look
 	chat.log_root.set_world_light(1.0 - look.darkness)
 	look.darkness_changed.connect(func(dark: float) -> void: chat.log_root.set_world_light(1.0 - dark))
@@ -72,7 +71,7 @@ func build() -> void:
 	build_part = AppBuild.new(app)
 	add_child(build_part)
 	build_part.build()
-	# Over the world, like the chat log: readable on a light floor (U7).
+	# Over the world, like the chat log: readable on a light floor.
 	stick_hint = Text.style(Text.line("Move: touch anywhere on the left", &"caption"), &"caption", &"neutral", true)
 	stick_hint.name = "StickHint"
 	stick_hint.clip_text = false
@@ -119,8 +118,8 @@ func layout_top() -> void:
 	app.hud.top_inset = top
 
 
-## The phone layout: views follow AppState; the jump disc is drawn smaller,
-## as easy to hit as before (P1).
+## The phone layout: views follow AppState; the jump disc is drawn smaller, as
+## easy to hit as before.
 func _set_compact(on: bool) -> void:
 	jump_button.diameter = JUMP_DP_COMPACT if on else JUMP_DP
 	jump_button.touch_dp = JUMP_DP
@@ -129,8 +128,7 @@ func _set_compact(on: bool) -> void:
 
 
 ## Touch stick, jump and the hint: on touch screens, in a space, not while
-## typing, and not after keyboard or gamepad input until the next touch
-## (review U3).
+## typing, and not after keyboard or gamepad input until the next touch.
 func update_touch() -> void:
 	if jump_button == null:
 		return
@@ -146,16 +144,16 @@ func update_touch() -> void:
 	app.hud.slot(HudLayout.Slot.TOP_END).visible = not building
 	touch.visible = on
 	jump_button.visible = on
-	# Emotes in any space, with a mouse too (the docked bar's cluster, D5).
+	# Emotes in any space, with a mouse too (the docked bar's cluster).
 	emotes.button.visible = not app.nav.on_start and _typing.is_empty() and not error and not building
 	logic.set_touch_mode(on)
 	logic.hud.visible = not building
 	stick_hint.visible = on and not stick_hint.has_meta(&"used")
 
 
-## Spaces are landscape on phones; the start page, tablets and foldables
-## when unfolded turn freely (review U9). Runs again when the window
-## resizes, as a fold or unfold does.
+## Spaces are landscape on phones; the start page, tablets and foldables when
+## unfolded turn freely. Runs again when the window resizes, as a fold or
+## unfold does.
 func apply_orientation() -> void:
 	var lock: bool = not app.nav.on_start and Ui.is_compact(app.get_viewport())
 	if lock != landscape_locked:
@@ -168,9 +166,8 @@ func _on_input_mode(_kind: int) -> void:
 	update_camera_follow()
 
 
-## The camera swings behind the avatar while walking with the touch stick
-## or a gamepad (setting "Camera follows"); mouse and keys steer it
-## themselves (review U2).
+## The camera swings behind the avatar while walking with the touch stick or a
+## gamepad (setting "Camera follows"); mouse and keys steer it themselves.
 func update_camera_follow() -> void:
 	var avatar: AvatarController = app.avatar
 	if avatar and avatar.camera_rig:
@@ -194,10 +191,9 @@ func set_typing(typing: bool, field: StringName) -> void:
 	update_touch()
 
 
-## A diagnostic line for developers (v0.2 M7.6, review D1): printed, so it
-## lands in the debug menu's Log tab (DebugLog) and the terminal, never on
-## the HUD. Things a person must know use Snackbar, RoomNotice or the
-## error page instead.
+## A diagnostic line for developers: printed, so it lands in the debug menu's
+## Log tab (DebugLog) and the terminal, never on the HUD. Things a person must
+## know use Snackbar, RoomNotice or the error page instead.
 func status(text: String) -> void:
 	if text != "":
 		print("webspace: ", text)

@@ -9,9 +9,9 @@ import (
 	"github.com/josephlee222/webspace/server/internal/httpjson"
 )
 
-// Room controls and the activity list of the tabbed admin page (0.4.0
-// R-C): a server line to one room or one person, closing a room, the
-// recent actions, and what Reload config would change.
+// Room controls and the activity list of the tabbed admin page: a server line
+// to one room or one person, closing a room, the recent actions, and what
+// Reload config would change.
 
 // MaxReason bounds a kick or close reason, as a ban's.
 const MaxReason = 200

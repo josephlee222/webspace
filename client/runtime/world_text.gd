@@ -1,16 +1,16 @@
 class_name WorldText
 extends RefCounted
-## Text in the world that stays readable (v0.3.1 M19.15): name tags,
-## speech bubbles and set labels. A Label3D of a fixed world size is a
-## smudge across a square and huge up close, and `fixed_size` alone makes
-## far text as big as near text (no sense of distance, clutter). These
-## keep their world size while that reads well and are scaled to stay
-## between MIN_DP and MAX_DP lines on screen otherwise; no shader, one
-## scale per node, so any renderer and every OS draws them the same.
+## Text in the world that stays readable: name tags, speech bubbles and set
+## labels. A Label3D of a fixed world size is a smudge across a square and huge
+## up close, and `fixed_size` alone makes far text as big as near text (no
+## sense of distance, clutter). These keep their world size while that reads
+## well and are scaled to stay between MIN_DP and MAX_DP lines on screen
+## otherwise; no shader, one scale per node, so any renderer and every OS draws
+## them the same.
 ##
-## Also the fade of people right in front of the camera (M19.16): within
-## NEAR_FADE_M they fade out, gone by NEAR_HIDE_M, so a crowd at a door
-## doesn't fill the screen with the inside of someone's head.
+## Also the fade of people right in front of the camera: within NEAR_FADE_M
+## they fade out, gone by NEAR_HIDE_M, so a crowd at a door doesn't fill the
+## screen with the inside of someone's head.
 
 ## Smallest and largest height of one line of text on screen, in dp.
 const MIN_DP := 13.0

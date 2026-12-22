@@ -1,7 +1,7 @@
 extends Node
-## The screen catalog (UI structure plan, bundle S0): renders every fixture
-## state in ScreenFixtures at its sizes, schemes and UI sizes, and compares
-## each picture with the committed baseline.
+## The screen catalog: renders every fixture state in ScreenFixtures at its
+## sizes, schemes and UI sizes, and compares each picture with the committed
+## baseline.
 ##
 ##     godot --path client --rendering-driver opengl3 res://tests/screens/catalog.tscn \
 ##         -- --out=DIR [--baseline=DIR] [--only=TEXT] [--shard=K/N] [--motion]
@@ -112,8 +112,8 @@ func _run() -> void:
 func _take(shot: Dictionary) -> Dictionary:
 	_reset_data()
 	# Through the settings file too: the app applies its settings when it
-	# starts, so setting Ui alone was undone (S0's light, high-contrast and
-	# UI 1.5 pictures came out dark at 1.0x; fixed in S2).
+	# starts, so setting Ui alone was undone (the light, high-contrast and UI
+	# 1.5 pictures came out dark at 1.0x; fixed in S2).
 	UserSettings.set_value(UserSettings.THEME, UiTokens.SCHEME_IDS[shot.scheme], _settings)
 	UserSettings.set_value(UserSettings.UI_SCALE, shot.ui_size, _settings)
 	UserSettings.set_value(UserSettings.WELCOMED, true, _settings)  # start_welcome shows it

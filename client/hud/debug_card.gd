@@ -1,8 +1,8 @@
 class_name DebugCard
 extends PanelContainer
-## The small debug card (plan M6.17): frame rate, a frame-time graph,
-## CPU/GPU, draws, memory, heat and round trip, under the top bar. It lets
-## every tap through. render() fills it from a DebugModel.
+## The small debug card: frame rate, a frame-time graph, CPU/GPU, draws,
+## memory, heat and round trip, under the top bar. It lets every tap through.
+## render() fills it from a DebugModel.
 
 ## Where it sits (under the top bar) and its graph's size, dp.
 const AT_DP := Vector2(8.0, 120.0)

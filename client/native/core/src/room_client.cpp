@@ -55,7 +55,7 @@ bool retryable_kick(wp::KickReason r) {
         case wp::KickReason::ServerShutdown:
         case wp::KickReason::Timeout:
         case wp::KickReason::RoomClosed:
-        case wp::KickReason::SpaceUpdated:  // protocol 5: join again (M22 reloads the space first)
+        case wp::KickReason::SpaceUpdated:  // protocol 5: join again (reloads the space first)
         case wp::KickReason::Unknown:
             return true;
         default:  // Kicked, Banned, ProtocolMismatch, RateLimited, Replaced

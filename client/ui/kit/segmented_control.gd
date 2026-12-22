@@ -1,9 +1,9 @@
 class_name SegmentedControl
 extends PanelContainer
-## One-of-N buttons in a rounded track (UI kit 2, K3), e.g. graphics tier
-## Low / Medium / High or a list filter. Each option is text, an icon or
-## both, and can carry a Badge. Keyboard and gamepad move between the
-## options with Left / Right; Enter or A picks one.
+## One-of-N buttons in a rounded track (UI kit 2), e.g. graphics tier Low /
+## Medium / High or a list filter. Each option is text, an icon or both, and
+## can carry a Badge. Keyboard and gamepad move between the options with Left /
+## Right; Enter or A picks one.
 ##
 ##     var seg := SegmentedControl.make(["Low", "Medium", "High"], 1)
 ##     seg.selected.connect(func(i: int) -> void: ...)
@@ -51,10 +51,9 @@ func is_stacked() -> bool:
 
 
 func _fit() -> void:
-	# Equal widths when the widest option fits that way; else each option
-	# gets room in proportion to its text (v0.2 M7.17: "Dark · Light · High
-	# contrast" stays one row on a phone); stacked only when even that
-	# does not fit.
+	# Equal widths when the widest option fits that way; else each option gets
+	# room in proportion to its text ("Dark · Light · High contrast" stays one
+	# row on a phone); stacked only when even that does not fit.
 	var needs: Array[float] = []
 	var widest := 0.0
 	var total := 0.0

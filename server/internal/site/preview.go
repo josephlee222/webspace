@@ -8,11 +8,11 @@ import (
 	"github.com/josephlee222/webspace/server/internal/audit"
 )
 
-// Preview says what Reload would change, without changing anything, for
-// the admin page's Reload config confirm (0.4.0 R.17). Each line is one
-// change in words: "Adds /yard (folder yard)", "Removes /city", "/farm:
-// max users 64 → 32", "Gives moderator to 7f3a…c19e". Settings that need a
-// restart are not listed: Reload does not apply them either.
+// Preview says what Reload would change, without changing anything, for the
+// admin page's Reload config confirm. Each line is one change in words: "Adds
+// /yard (folder yard)", "Removes /city", "/farm: max users 64 → 32", "Gives
+// moderator to 7f3a…c19e". Settings that need a restart are not listed: Reload
+// does not apply them either.
 func (s *Site) Preview() ([]string, error) {
 	s.reloadMu.Lock()
 	defer s.reloadMu.Unlock()

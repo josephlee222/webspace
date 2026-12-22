@@ -9,7 +9,7 @@ import (
 	"github.com/josephlee222/webspace/server/proto/wsproto"
 )
 
-// Role is what wsd.toml [roles] makes a key (v0.3 M15-C).
+// Role is what wsd.toml [roles] makes a key.
 type Role uint8
 
 const (

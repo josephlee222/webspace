@@ -24,8 +24,8 @@ static func is_mobile() -> bool:
 	return OS.has_feature("mobile")
 
 
-## Desktop screens narrower than this (dp) are laptop-sized (v0.4.0 R.23,
-## review U10: text read small at 1280x720 on a laptop).
+## Desktop screens narrower than this (dp) are laptop-sized (text read small at
+## 1280x720 on a laptop).
 const LAPTOP_SCREEN_DP := 1600.0
 ## The Auto UI size there: one step up.
 const LAPTOP_UI_STEP := 1.1
@@ -46,9 +46,9 @@ static func ui_step_for(width_dp: float) -> float:
 
 
 ## Physical pixels per dp on `screen` (-1: the window's screen), for UI size
-## from screen density (plan M6.11). dp follow each OS's own unit: Android's
-## 160 dpi baseline, points on iOS and macOS, 96 dpi on Windows; elsewhere
-## the desktop's scale factor. 1.0 where the OS reports nothing usable.
+## from screen density. dp follow each OS's own unit: Android's 160 dpi
+## baseline, points on iOS and macOS, 96 dpi on Windows; elsewhere the
+## desktop's scale factor. 1.0 where the OS reports nothing usable.
 static func dp_scale(screen := -1) -> float:
 	var s := 0.0
 	if OS.has_feature("android"):
@@ -62,8 +62,8 @@ static func dp_scale(screen := -1) -> float:
 	return clampf(s, 0.75, 4.0) if s > 0.0 else 1.0
 
 
-## Spaces run in landscape on phones (plan M6.11); the start page and
-## settings follow the device's rotation. No effect on desktop.
+## Spaces run in landscape on phones; the start page and settings follow the
+## device's rotation. No effect on desktop.
 static func lock_landscape(on: bool) -> void:
 	if not is_mobile():
 		return
@@ -72,8 +72,8 @@ static func lock_landscape(on: bool) -> void:
 	)
 
 
-## Sends the app to the background, as Back on a home screen does on
-## Android (review B8): the next open is a warm start. Quits elsewhere.
+## Sends the app to the background, as Back on a home screen does on Android:
+## the next open is a warm start. Quits elsewhere.
 static func move_to_background(tree: SceneTree) -> void:
 	var activity := _android_activity()
 	if activity:
@@ -82,9 +82,9 @@ static func move_to_background(tree: SceneTree) -> void:
 		tree.quit()
 
 
-## Android 10+: screen-pixel rects where the edge Back swipe is turned off,
-## so a thumb near the edge moves the stick instead of leaving (review U1).
-## Android allows at most 200 dp per edge. Empty clears. No-op elsewhere.
+## Android 10+: screen-pixel rects where the edge Back swipe is turned off, so
+## a thumb near the edge moves the stick instead of leaving. Android allows at
+## most 200 dp per edge. Empty clears. No-op elsewhere.
 static func set_gesture_exclusion(rects: Array[Rect2i]) -> void:
 	var activity := _android_activity()
 	if activity == null:
@@ -157,7 +157,7 @@ static func uptime_ms() -> int:
 	return Time.get_ticks_msec()
 
 
-## Keeps the screen awake (in a space) or lets it sleep (review B10).
+## Keeps the screen awake (in a space) or lets it sleep.
 static func keep_screen_on(on: bool) -> void:
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.screen_set_keep_on(on)
@@ -183,9 +183,9 @@ static func keyboard_height() -> int:
 	return DisplayServer.virtual_keyboard_get_height()
 
 
-## The OS asks for less motion: Android "Remove animations" (animator
-## duration scale 0), iOS Reduce Motion, Windows "Animation effects" off
-## (plan M6.15). False where the OS has no such setting.
+## The OS asks for less motion: Android "Remove animations" (animator duration
+## scale 0), iOS Reduce Motion, Windows "Animation effects" off. False where
+## the OS has no such setting.
 static func reduce_motion() -> bool:
 	if OS.has_feature("android"):
 		return _android_animator_scale() == 0.0
@@ -193,7 +193,7 @@ static func reduce_motion() -> bool:
 		var v := int(ClassDB.class_call_static("DeviceAccessibility", "reduce_motion"))
 		if v >= 0:
 			return v == 1
-	# macOS and Linux desktops: the engine reads it (K3).
+	# macOS and Linux desktops: the engine reads it.
 	return DisplayServer.get_name() != "headless" and DisplayServer.accessibility_should_reduce_animation() == 1
 
 
@@ -208,8 +208,8 @@ static func _android_animator_scale() -> float:
 
 
 ## The OS text size as a multiplier (Android "Font size", iOS Dynamic Type
-## through DeviceAccessibility where the app provides it); 1.0 elsewhere.
-## The UI size follows it until the person picks one in Settings (K3).
+## through DeviceAccessibility where the app provides it); 1.0 elsewhere. The
+## UI size follows it until the person picks one in Settings.
 static func font_scale() -> float:
 	var s := 1.0
 	if OS.has_feature("android") and Engine.has_singleton("AndroidRuntime"):
@@ -222,10 +222,10 @@ static func font_scale() -> float:
 	return s if s > 0.0 else 1.0
 
 
-## The OS asks for more contrast (Windows high contrast, iOS Increase
-## Contrast, macOS Increase contrast, Android high-contrast text where the
-## engine reports it). The theme starts in high contrast until the person
-## picks one in Settings (K3).
+## The OS asks for more contrast (Windows high contrast, iOS Increase Contrast,
+## macOS Increase contrast, Android high-contrast text where the engine reports
+## it). The theme starts in high contrast until the person picks one in
+## Settings.
 static func increase_contrast() -> bool:
 	if DisplayServer.get_name() == "headless":
 		return false

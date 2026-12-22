@@ -1,6 +1,6 @@
 extends GutTest
-## HUD behaviour on phones (plans M6.11, M6.12): chrome fading, the chat
-## sheet above the keyboard, and the Android Back order.
+## HUD behaviour on phones: chrome fading, the chat sheet above the keyboard,
+## and the Android Back order.
 
 
 func _phone() -> SubViewport:

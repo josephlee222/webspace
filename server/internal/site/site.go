@@ -108,9 +108,9 @@ func (s *Site) loadConfig() (*config.Config, error) {
 }
 
 // Extra is a source of spaces wsd keeps itself, beside wsd.toml and the
-// data_dir scan: the creator store's live revisions and drafts (0.4.0
-// M22-D). A wsd.toml or scanned space keeps its path; an extra space that
-// asks for a taken path is skipped.
+// data_dir scan: the creator store's live revisions and drafts. A wsd.toml or
+// scanned space keeps its path; an extra space that asks for a taken path is
+// skipped.
 type Extra interface {
 	Resolved() []config.Resolved
 	// Stamp changes whenever Resolved would answer differently, so Watch
@@ -187,9 +187,9 @@ func (s *Site) Logic(path string) (*logic.Program, []string) {
 	return loadLogicOf(sp)
 }
 
-// Saves reports whether the space at path keeps saved data (any saved
-// variable or timer in its rules, v0.3 M14); session answers say so, so
-// apps can suggest backing up the identity that owns that data.
+// Saves reports whether the space at path keeps saved data (any saved variable
+// or timer in its rules); session answers say so, so apps can suggest backing
+// up the identity that owns that data.
 func (s *Site) Saves(path string) bool {
 	now := time.Now()
 	if e, ok := s.saves.Load(path); ok && now.Sub(e.(savesEntry).at) < SavesTTL {
@@ -567,9 +567,9 @@ func (s *Site) serveIndex(w http.ResponseWriter, r *http.Request, reg *registry)
 }
 
 // pageTmpl is what a browser gets for a space's address, which is the link
-// people share (Android review U11): an "Open in 3D Webspace" button with
-// the webspace:// link, the space's picture and description, a link to the
-// app, and Open Graph tags so chat apps show a preview card. No scripts.
+// people share: an "Open in 3D Webspace" button with the webspace:// link, the
+// space's picture and description, a link to the app, and Open Graph tags so
+// chat apps show a preview card. No scripts.
 var pageTmpl = template.Must(template.New("page").Parse(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

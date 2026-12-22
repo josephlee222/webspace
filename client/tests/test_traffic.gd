@@ -1,8 +1,8 @@
 extends GutTest
-## Traffic lanes (0.4.0 M24-B): "ws:traffic" node extras become TrafficLane
-## MultiMeshes moved on the GPU from the shared clock. Gate: 400 cars on 12
-## lanes (tools/gltfgen/traffic_fixtures.py, written by python
-## tools/build.py assets) cost under 0.3 ms of a desktop frame.
+## Traffic lanes: "ws:traffic" node extras become TrafficLane MultiMeshes moved
+## on the GPU from the shared clock. Gate: 400 cars on 12 lanes
+## (tools/gltfgen/traffic_fixtures.py, written by python tools/build.py assets)
+## cost under 0.3 ms of a desktop frame.
 
 const GlbBuilder := preload("res://tests/helpers/glb_builder.gd")
 const TOWN := "res://tests/fixtures/traffic/town12/scene.glb"

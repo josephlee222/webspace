@@ -1,5 +1,5 @@
 extends Node
-## The UI kit's entry point (plan M6.18), registered as the `Ui` autoload.
+## The UI kit's entry point, registered as the `Ui` autoload.
 ##
 ## The look comes from design tokens (UiTokens) through ThemeBuilder; its
 ## dark output is saved as res://ui/theme.tres, which project.godot sets as
@@ -20,9 +20,9 @@ signal colors_changed
 const THEME_PATH := "res://ui/theme.tres"
 const MIN_SCALE := 0.8
 const MAX_SCALE := 1.5
-## Compact (phone) layout below this short side, in dp (plan M6.11).
+## Compact (phone) layout below this short side, in dp.
 const COMPACT_SHORT_SIDE := float(UiTokens.COMPACT_SHORT_SIDE)
-## Smallest touch target a kit control may have, in dp (plan M6.11).
+## Smallest touch target a kit control may have, in dp.
 const MIN_TOUCH := 48.0
 
 ## The person's UI size multiplier (Settings > UI size, 0.8x to 1.5x).
@@ -44,13 +44,13 @@ func _ready() -> void:
 	# The app applies the saved scheme, UI size and space colours
 	# (AppSettings); the kit itself knows no settings file.
 	set_ui_scale(ui_scale)
-	# Canvas units are dp: the root window's content scale follows the
-	# screen's density instead of stretching a fixed 1280x720 canvas, so a
-	# 48 dp button is about 9 mm on every screen (plan M6.11).
+	# Canvas units are dp: the root window's content scale follows the screen's
+	# density instead of stretching a fixed 1280x720 canvas, so a 48 dp button
+	# is about 9 mm on every screen.
 	if DisplayServer.get_name() != "headless":
 		get_tree().root.size_changed.connect(apply_display_scale)
 		# A move to a monitor with another density keeps the pixel size, so
-		# size_changed alone misses it (plan M6.14).
+		# size_changed alone misses it.
 		get_tree().root.dpi_changed.connect(apply_display_scale)
 		apply_display_scale()
 
@@ -178,10 +178,9 @@ func color(name: StringName) -> Color:
 	return ThemeDB.get_project_theme().get_color(name, &"Palette")
 
 
-## A part of a tone (UiTokens.TONES: neutral, accent, good, warn, danger)
-## in the current scheme: &"fill", &"on_fill", &"soft", &"on_soft" or
-## &"text" (0.4.0 M26.4). Kit controls with a colour take a tone and read
-## it here.
+## A part of a tone (UiTokens.TONES: neutral, accent, good, warn, danger) in
+## the current scheme: &"fill", &"on_fill", &"soft", &"on_soft" or &"text". Kit
+## controls with a colour take a tone and read it here.
 func tone(tone_name: StringName, part := &"fill") -> Color:
 	if tone_name not in UiTokens.TONES:
 		push_error("Ui.tone: %s is not a tone (UiTokens.TONES)" % tone_name)
@@ -260,8 +259,8 @@ func is_compact(viewport: Viewport = null) -> bool:
 
 
 ## True on a phone held sideways: phone layout, at least
-## UiTokens.SIDE_PANEL_MIN_W wide. Too short for a bottom sheet, wide
-## enough for a panel along the right edge (v0.3.1 review B5, X6).
+## UiTokens.SIDE_PANEL_MIN_W wide. Too short for a bottom sheet, wide enough
+## for a panel along the right edge.
 func is_phone_sideways(viewport: Viewport = null) -> bool:
 	var vp := viewport if viewport else get_tree().root
 	return is_compact(vp) and vp.get_visible_rect().size.x >= dp(UiTokens.SIDE_PANEL_MIN_W)

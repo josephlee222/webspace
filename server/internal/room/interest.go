@@ -6,7 +6,7 @@ import (
 	protogo "github.com/josephlee222/webspace/server/proto"
 )
 
-// Interest management and delta snapshots (M4.5).
+// Interest management and delta snapshots.
 //
 // Each tick a client gets the NearCount nearest avatars at the full tick
 // rate and everyone else every FarEvery ticks (5 Hz at 20 Hz). Snapshots are

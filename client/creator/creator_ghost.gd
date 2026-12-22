@@ -1,10 +1,9 @@
 class_name CreatorGhost
 extends Node3D
-## The editor's preview (0.4.0 M23-B): a ghost box over the cube the tool
-## would change, or over a whole shape while it is drawn (box, line,
-## sphere, a selection), in the place colour or the erase colour; and the
-## round handles a pending box is resized with. Positions are metres in the
-## space.
+## The editor's preview: a ghost box over the cube the tool would change, or
+## over a whole shape while it is drawn (box, line, sphere, a selection), in
+## the place colour or the erase colour; and the round handles a pending box is
+## resized with. Positions are metres in the space.
 
 const SHADER := preload("res://creator/creator_ghost.gdshader")
 const PLACE_COLOUR := Color(0.36, 0.62, 1.0)

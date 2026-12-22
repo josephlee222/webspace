@@ -1,6 +1,6 @@
 class_name AvatarRetarget
 extends RefCounted
-## Bakes the built-in clips onto an imported skeleton (v0.2 M9.4).
+## Bakes the built-in clips onto an imported skeleton.
 ##
 ## Instead of retargeting every frame (RetargetModifier3D from a hidden copy
 ## of the built-in rig), the clips are converted once, at load, into plain

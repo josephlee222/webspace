@@ -1,4 +1,4 @@
-"""Chromium smoke test of the wsd admin page (0.4.0 R.18).
+"""Chromium smoke test of the wsd admin page.
 
 `python tools/build.py admin-test` starts wsd and calls run() for an empty
 and a busy server. Every tab is opened at a desktop and a phone width; a

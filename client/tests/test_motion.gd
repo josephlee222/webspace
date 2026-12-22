@@ -1,5 +1,5 @@
 extends GutTest
-## Motion system (plan M6.15).
+## Motion system.
 
 var _saved_reduce := false
 

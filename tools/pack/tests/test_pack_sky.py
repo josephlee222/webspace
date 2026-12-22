@@ -1,4 +1,4 @@
-"""Sky images in pack.py (v0.2 M8.4): which manifest entries are packed,
+"""Sky images in pack.py: which manifest entries are packed,
 and (with a gltfpack on PATH or in GLTFPACK) that they become KTX2 with
 mipmaps and the manifest points at them."""
 

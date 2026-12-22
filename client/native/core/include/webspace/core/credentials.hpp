@@ -1,10 +1,10 @@
 #pragma once
 // Credentials: an Authorization value the app adds to its own requests under
-// one address (0.4.0 M23-D). A creator's draft at https://host/path~draft is
-// served only to the space's editors, so while one is open their app sends
-// "Bearer <creator token>" with every download under that path: the
-// manifest, the scene, panes, logic, pictures. Nothing else on that server,
-// and nothing on any other origin, sees the token.
+// one address. A creator's draft at https://host/path~draft is served only to
+// the space's editors, so while one is open their app sends "Bearer <creator
+// token>" with every download under that path: the manifest, the scene, panes,
+// logic, pictures. Nothing else on that server, and nothing on any other
+// origin, sees the token.
 //
 // Set and cleared from the main thread; read by transports on workers.
 

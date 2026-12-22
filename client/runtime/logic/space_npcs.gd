@@ -1,9 +1,9 @@
 class_name SpaceNpcs
 extends Node
-## The space's NPCs in the app (v0.3 M17-B): an NpcAvatar for each NPC of
-## logic.json, placed every frame from what the room said (LogicNpc: where
-## it stood, its route, speed and start time) on the room clock, so every
-## visitor sees it in the same place without a message per step.
+## The space's NPCs in the app: an NpcAvatar for each NPC of logic.json, placed
+## every frame from what the room said (LogicNpc: where it stood, its route,
+## speed and start time) on the room clock, so every visitor sees it in the
+## same place without a message per step.
 ##
 ## - Before the room speaks (or without one) NPCs stand where logic.json
 ##   puts them.

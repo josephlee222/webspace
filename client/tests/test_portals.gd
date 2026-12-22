@@ -1,7 +1,7 @@
 extends GutTest
-## M3.3-M3.5: OMI_link portals resolve against the manifest URL, the preview
-## card shows the host and cancels on step-back, same-space links teleport,
-## and Back returns to the portal you left through.
+## OMI_link portals resolve against the manifest URL, the preview card shows
+## the host and cancels on step-back, same-space links teleport, and Back
+## returns to the portal you left through.
 
 const TinyHttpServer := preload("res://tests/helpers/tiny_http_server.gd")
 const GlbBuilder := preload("res://tests/helpers/glb_builder.gd")
@@ -311,8 +311,8 @@ func test_redirect_to_another_server() -> void:
 	assert_true(r.spawn.is_equal_approx(expected), "back lands in front of the portal")
 
 
-## v0.2 M10.11: a space's logic offers a portal; the card says which space
-## offered it, counts down while paused or not, and lapses by itself.
+## A space's logic offers a portal; the card says which space offered it,
+## counts down while paused or not, and lapses by itself.
 func test_logic_offer_lapses_or_goes() -> void:
 	var card := PortalCard.new()
 	add_child_autofree(card)

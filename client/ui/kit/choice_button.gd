@@ -1,11 +1,10 @@
 class_name ChoiceButton
 extends Card
-## One answer of a multiple-choice question (v0.2 M11-A, pane quizzes): a
-## coloured shape with a letter, the answer, and after the reveal a tick
-## or a cross. Each of the four has its own colour (theme choice_1..4),
-## shape (circle, triangle, square, diamond) and letter, so colour is never
-## the only cue; the state shows as a ring, an icon and in the screen
-## reader's name.
+## One answer of a multiple-choice question (pane quizzes): a coloured shape
+## with a letter, the answer, and after the reveal a tick or a cross. Each of
+## the four has its own colour (theme choice_1..4), shape (circle, triangle,
+## square, diamond) and letter, so colour is never the only cue; the state
+## shows as a ring, an icon and in the screen reader's name.
 ##
 ##     var b := ChoiceButton.make(0, "Paris")   # A, circle, choice_1
 ##     b.chosen.connect(func(i: int) -> void: ...)

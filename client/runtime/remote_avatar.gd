@@ -1,19 +1,19 @@
 class_name RemoteAvatar
 extends Node3D
-## Another person in the room (plan M4.8): their model, a name tag and a
-## chat bubble, posed from PresenceSync's interpolated samples. Reuses
-## AvatarAnimator so remote avatars animate the same as the local one.
+## Another person in the room: their model, a name tag and a chat bubble, posed
+## from PresenceSync's interpolated samples. Reuses AvatarAnimator so remote
+## avatars animate the same as the local one.
 ##
-## Level of detail by distance from the camera (plan M5.6):
+## Level of detail by distance from the camera:
 ##   FULL  under 30 m: animated every frame, casts shadows
 ##   MID   30 to 80 m: animated at 10 Hz, no shadows; a built-in shows
 ##         its 5 cm far copy (`<id>_far`, v0.3.1) instead of its full mesh
 ##   FAR   beyond 80 m: model and animation off, a plain capsule instead
 ##
-## Someone who shares their own avatar (v0.2 M9.10, "sha256:<hex>") first
-## wears a built-in stand-in picked from their key, so the same person
-## always gets the same one; PresenceSync puts the shared model on when it
-## is built and the viewer's settings, distance and count allow it.
+## Someone who shares their own avatar ("sha256:<hex>") first wears a built-in
+## stand-in picked from their key, so the same person always gets the same one;
+## PresenceSync puts the shared model on when it is built and the viewer's
+## settings, distance and count allow it.
 ##
 ## Its name tag and chat bubble stay readable near and far (WorldText,
 ## v0.3.1), and it fades out right in front of the camera (within
@@ -39,8 +39,8 @@ const BUBBLE_GAP_M := 0.04
 ## Name tag text size, and metres per Label3D pixel.
 const NAME_PX := NameTag.NAME_PX
 const TAG_PIXEL := NameTag.PIXEL
-## Tags fade out from TAG_FADE_M to TAG_HIDE_M from the camera (v0.4.0
-## R.26), except for someone who spoke in the last TALK_KEEP_S seconds.
+## Tags fade out from TAG_FADE_M to TAG_HIDE_M from the camera, except for
+## someone who spoke in the last TALK_KEEP_S seconds.
 const TAG_FADE_M := 10.0
 const TAG_HIDE_M := 14.0
 const TALK_KEEP_S := 30.0

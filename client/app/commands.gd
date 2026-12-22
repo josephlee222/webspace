@@ -1,9 +1,8 @@
 class_name Commands
 extends RefCounted
-## Every app command with a keyboard shortcut, in one table (plan M6.13).
-## main.run_command() carries them out; the menu, tooltips and the controls
-## list read their labels and shortcut text from here, so a shortcut is
-## changed in one place.
+## Every app command with a keyboard shortcut, in one table. main.run_command()
+## carries them out; the menu, tooltips and the controls list read their labels
+## and shortcut text from here, so a shortcut is changed in one place.
 ##
 ## To add a command: a row here and a branch in main.run_command().
 

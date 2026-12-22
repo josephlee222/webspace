@@ -1,6 +1,6 @@
 class_name RoomNotice
 extends Control
-## Problems with the room while the space itself stays open (plan M6.16):
+## Problems with the room while the space itself stays open:
 ##   - connection_lost: a slim banner under the top bar, "Connection lost ·
 ##     reconnecting in 3 s" with Retry now; it goes by itself on rejoin.
 ##   - the rest (password, removed, not allowed, open elsewhere, full): a

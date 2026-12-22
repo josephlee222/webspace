@@ -16,8 +16,8 @@ import (
 	"github.com/josephlee222/webspace/server/internal/store"
 )
 
-// SavedData is the part of saved.Data the Saved data section uses (v0.3
-// M14.12). Nil when wsd has no store.
+// SavedData is the part of saved.Data the Saved data section uses. Nil when
+// wsd has no store.
 type SavedData interface {
 	Info() saved.Info
 	Spaces() ([]saved.SpaceUsage, error)
@@ -29,7 +29,7 @@ type SavedData interface {
 	Export(space string, w io.Writer) error
 	Import(space string, r io.Reader, replace bool) (int, error)
 	Backup(w io.Writer) error
-	// Build canvases (0.4.0 M21.24): the Builds tab.
+	// Build canvases: the Builds tab.
 	Canvases(space string) ([]saved.CanvasInfo, error)
 	CanvasCells(space, kind, name string) ([]byte, [3]int, error)
 	ClearCanvas(space, kind, name string) error

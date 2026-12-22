@@ -31,12 +31,12 @@ extends Control
 ## The stick was used for the first time (the HUD hides its hint).
 signal stick_used
 ## A short touch that hardly moved, on either side (tapping a thing in the
-## world to interact with it, v0.2 M10.12). Position in viewport pixels.
+## world to interact with it). Position in viewport pixels.
 signal tapped(position: Vector2)
 
 const _NO_FINGER := -1
-## Touches that start this close to the left edge are left to Android's
-## Back swipe, not the stick (review U1).
+## Touches that start this close to the left edge are left to Android's Back
+## swipe, not the stick.
 const EDGE_DP := 24.0
 ## Height of the left-edge band where the Back swipe is turned off (Android
 ## allows 200 dp per edge), above the bottom gesture bar.
@@ -71,8 +71,8 @@ func _notification(what: int) -> void:
 
 
 ## Lets go of every finger: the stick stops and looking ends. Called when the
-## controls hide, the app pauses or loses focus, and typing starts, because
-## the finger's lift may never reach us then (review B1).
+## controls hide, the app pauses or loses focus, and typing starts, because the
+## finger's lift may never reach us then.
 func release_all() -> void:
 	var had := _stick_finger != _NO_FINGER or not _look_fingers.is_empty()
 	_stick_finger = _NO_FINGER
@@ -216,10 +216,10 @@ func _on_drag(e: InputEventScreenDrag) -> bool:
 
 ## True when a visible Control that takes taps covers `pos`. Godot feeds
 ## touches to this node before the GUI sees the emulated mouse click, so
-## without this check the stick would swallow taps on buttons. Runs only
-## when a finger goes down, and walks only what is on screen: hidden
-## subtrees (start page, settings, closed sheets) and clipped containers
-## the finger is outside of are skipped whole (Android review P5).
+## without this check the stick would swallow taps on buttons. Runs only when a
+## finger goes down, and walks only what is on screen: hidden subtrees (start
+## page, settings, closed sheets) and clipped containers the finger is outside
+## of are skipped whole.
 ##
 ## Dialogs, menus, pages and snackbars live in UiStack's own layers above
 ## the HUD, so those are looked in too, topmost first (a dialog's buttons
@@ -299,7 +299,7 @@ func _draw() -> void:
 	if _stick_finger == _NO_FINGER:
 		return
 	draw_circle(_stick_origin, stick_radius, Color(1, 1, 1, 0.15))
-	# The rim turns the accent colour and thickens while running (review U4).
+	# The rim turns the accent colour and thickens while running.
 	if is_running():
 		draw_arc(_stick_origin, stick_radius, 0, TAU, 48, rim_color(), Ui.dp(4.0), true)
 	else:

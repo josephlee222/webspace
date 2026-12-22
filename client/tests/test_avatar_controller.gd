@@ -1,8 +1,9 @@
 extends GutTest
-## M1.5: AvatarController on the plaza sample.
-## Plaza layout (samples/plaza/generate.py): lobby (0,0,24); a colonnade pillar at (20,0,0); 30 degree ramp
-## at x=-24 and 50 degree ramp at x=-28, both rising towards -Z from z~5.7
-## and z~4.8; stairs of 0.25 m (0.5 m deep) from x=22 up to a 3 m terrace at x=28 (+X).
+## AvatarController on the plaza sample. Plaza layout
+## (samples/plaza/generate.py): lobby (0,0,24); a colonnade pillar at (20,0,0);
+## 30 degree ramp at x=-24 and 50 degree ramp at x=-28, both rising towards -Z
+## from z~5.7 and z~4.8; stairs of 0.25 m (0.5 m deep) from x=22 up to a 3 m
+## terrace at x=28 (+X).
 
 var _space: Node3D
 var _avatar: AvatarController

@@ -1,8 +1,7 @@
 class_name DownloadModel
 extends ScreenModel
-## The "Download on mobile data?" question (review U8; a Screen since S3):
-## which space, how big, and the answer. Main opens the route and awaits
-## `answered`.
+## The "Download on mobile data?" question: which space, how big, and the
+## answer. Main opens the route and awaits `answered`.
 
 signal answered(ok: bool)
 

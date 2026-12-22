@@ -1,9 +1,9 @@
 class_name PortalSounds
 extends Node
-## Portal sounds (v0.3 M16.7): the loop a style names plays from the portal
-## (3D, on the Space bus), but only for the NEAREST portals within RANGE of
-## the camera, so a hall of portals stays a murmur and costs three voices.
-## The style's enter sound plays when someone goes through.
+## Portal sounds: the loop a style names plays from the portal (3D, on the
+## Space bus), but only for the NEAREST portals within RANGE of the camera, so
+## a hall of portals stays a murmur and costs three voices. The style's enter
+## sound plays when someone goes through.
 ##
 ## A sound is a built-in name (PortalSynth, made on a worker thread) or an
 ## .ogg file in the space folder, at most Contract.MAX_PORTAL_SOUND_BYTES,

@@ -1,7 +1,7 @@
 class_name WsWater
 extends RefCounted
-## Water materials (v0.2 M8.8): one ShaderMaterial on water.gdshader per
-## glTF water material, sharing two small scrolling normal maps.
+## Water materials: one ShaderMaterial on water.gdshader per glTF water
+## material, sharing two small scrolling normal maps.
 ##
 ## A glTF material is water when it carries
 ##

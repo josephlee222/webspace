@@ -1,17 +1,17 @@
 class_name StartModel
 extends ScreenModel
-## The start page's data and actions (plan M6.10; a Screen since S3):
-## bookmarks and the last RECENT spaces as rows ready to show, and what the
-## page asks for. Main does the opening (open_requested and friends). Reads
-## Services.places, so tests can give it a fake.
+## The start page's data and actions: bookmarks and the last RECENT spaces as
+## rows ready to show, and what the page asks for. Main does the opening
+## (open_requested and friends). Reads Services.places, so tests can give it a
+## fake.
 
 signal open_requested(address: String)
 signal sample_requested
 signal history_requested
 signal settings_requested
-## See all on the "Spaces on <host>" row (v0.4.0 R.29).
+## See all on the "Spaces on <host>" row.
 signal spaces_requested(origin: String)
-## Open a project in the editor (0.4.0 M23-B: Create, My spaces).
+## Open a project in the editor (Create, My spaces).
 signal project_requested(id: String)
 
 enum Section { PLACES, CREATE }
@@ -144,9 +144,8 @@ func remove_history(address: String) -> void:
 		places.remove_history(address)
 
 
-## The welcome card on first launch (v0.3 M15.14): {name, avatar,
-## avatars [{id, name, portrait}]} with the built-in avatars, or {} once it
-## was answered.
+## The welcome card on first launch: {name, avatar, avatars [{id, name,
+## portrait}]} with the built-in avatars, or {} once it was answered.
 func welcome() -> Dictionary:
 	if bool(Settings.get_value(UserSettings.WELCOMED)):
 		return {}
@@ -223,7 +222,7 @@ func _wait_create() -> void:
 		await (Engine.get_main_loop() as SceneTree).process_frame
 	if _create_task < 0:
 		return
-	WorkerThreadPool.wait_for_task_completion(_create_task)
+	Workers.wait(_create_task)
 	_create_task = -1
 	notify_changed()
 	if _created != "":

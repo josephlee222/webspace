@@ -16,4 +16,4 @@ Default controls (spec):
 | Jump | Space | jump button | A / Cross |
 | Zoom | mouse wheel | pinch | shoulder buttons |
 
-Tap-to-walk (double-click or double-tap the ground) comes with the avatar's navigation work, after M1.5.
+Tap-to-walk (double-click or double-tap the ground) comes with the avatar's navigation work.

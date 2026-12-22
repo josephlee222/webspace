@@ -1,6 +1,6 @@
 class_name AvatarBones
 extends RefCounted
-## Finds the humanoid bones of an imported avatar's skeleton (v0.2 M9.4).
+## Finds the humanoid bones of an imported avatar's skeleton.
 ##
 ## Bones are named by VRM 1.0 humanoid names (hips, leftUpperArm...). A VRM
 ## file says which node is which bone; for any other rig the names are

@@ -1,6 +1,6 @@
 # Making spaces in the app
 
-The app has its own voxel editor (0.4.0): a creator starts a space from a template, builds it with block tools, places pieces, tests it on a server and publishes it. The start page's Create section and the editor screen came in M23-B, selections, stamps and pieces in M23-C, and Test on server and Publish in M23-D. Hosts turn creators on in [hosting.md](hosting.md).
+The app has its own voxel editor (0.4.0): a creator starts a space from a template, builds it with block tools, places pieces, tests it on a server and publishes it. Hosts turn creators on in [hosting.md](hosting.md).
 
 **For:** creators using the app's editor, and contributors working on it.
 

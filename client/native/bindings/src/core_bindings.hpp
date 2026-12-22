@@ -73,7 +73,7 @@ public:
     static godot::Dictionary decompress(const godot::PackedByteArray& bytes);
 };
 
-// Avatar files (v0.2 M9.3), on the importer's worker thread:
+// Avatar files, on the importer's worker thread:
 //   var info := WebspaceAvatar.inspect(bytes)
 //   # { ok, error, format ("vrm1" | "vrm0" | "gltf"), title, author, skinned,
 //   #   fits, measures: [{key, value, limit}], humanoid: {vrm bone name: node},
@@ -89,7 +89,7 @@ public:
     static godot::Dictionary inspect(const godot::PackedByteArray& bytes);
 };
 
-// Pane documents (v0.2 M11.1, core/pane.hpp), parsed off the main thread:
+// Pane documents (core/pane.hpp), parsed off the main thread:
 //   WebspacePane.parse(bytes) -> {ok, error, message, problems: PackedStringArray,
 //     document: {width, height, pixels_per_metre, texture: Vector2i, title,
 //     blocks: [{kind: "heading", text, name, value, selected, correct,

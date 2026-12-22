@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the "quiz" sample space (voxel style, v0.2 M11-B).
+"""Generate the "quiz" sample space (voxel style).
 
 Writes samples/quiz/scene.glb and space.json, and the quiz's logic: the
 public logic.json, the pane documents in panes/, the sounds in sounds/,
@@ -47,7 +47,6 @@ from __future__ import annotations
 
 import json
 import math
-import struct
 import sys
 from pathlib import Path
 
@@ -55,8 +54,9 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "gltfgen"))
 from spacegen import PANE_LIFT, SpaceScene, run  # noqa: E402
-from voxel import AIR, Palette, VoxelGrid, noise, planks, stripes  # noqa: E402
+from voxel import Palette, VoxelGrid, noise, planks, stripes  # noqa: E402
 from voxfont import GLYPHS, text_rows, text_width  # noqa: E402
+from wavfile import RATE, wav  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 
@@ -170,7 +170,7 @@ class Quiz(SpaceScene):
     # stage and screen ----------------------------------------------------------
     def _stage(self):
         g, c = self.g, self.c
-        hx, zn = HALF_X, Z_NORTH
+        zn = Z_NORTH
         # A 0.5 m stage across the north end, two 0.25 m steps up its front,
         # a glowing strip along each edge.
         g.box((-7.0, 0, zn), (7.0, STAGE_H, STAGE_FRONT), noise(c["stage"], seed=5, cell=2))
@@ -338,8 +338,8 @@ class Quiz(SpaceScene):
         files.update({f"panes/{name}.json": doc for name, doc in PANES.items()})
         for rel, doc in files.items():
             self.logic_files[rel] = (json.dumps(doc, indent=2, ensure_ascii=False) + "\n").encode()
-        for name, wav in SOUNDS.items():
-            self.logic_files[f"sounds/{name}.wav"] = wav()
+        for name, make in SOUNDS.items():
+            self.logic_files[f"sounds/{name}.wav"] = make()
 
 
 # ---- the questions (logic/questions.json, never served) ---------------------
@@ -629,15 +629,6 @@ PANES = {
 
 
 # ---- sounds (16-bit mono WAV, made here) --------------------------------------
-RATE = 22050
-
-
-def _wav(samples: list[float]) -> bytes:
-    frames = b"".join(struct.pack("<h", int(round(max(-1.0, min(1.0, s)) * 12000))) for s in samples)
-    head = struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", 36 + len(frames), b"WAVE", b"fmt ", 16, 1, 1, RATE, RATE * 2, 2,
-                       16, b"data", len(frames))
-    return head + frames
-
 
 def _notes(notes: list[tuple[float, float]], decay: float = 6.0) -> bytes:
     """Notes (Hz, seconds) one after another, each a soft bell that dies away."""
@@ -648,7 +639,7 @@ def _notes(notes: list[tuple[float, float]], decay: float = 6.0) -> bytes:
             t = i / RATE
             env = math.exp(-decay * t) * min(1.0, i / 80)
             out.append(env * (0.8 * math.sin(2 * math.pi * hz * t) + 0.2 * math.sin(4 * math.pi * hz * t)))
-    return _wav(out)
+    return wav(int(round(max(-1.0, min(1.0, s)) * 12000)) for s in out)
 
 
 SOUNDS = {

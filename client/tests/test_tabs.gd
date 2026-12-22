@@ -1,5 +1,5 @@
 extends GutTest
-## Tabs (plan M6.3): one live space, the others suspended.
+## Tabs: one live space, the others suspended.
 
 var _runtime: SpaceRuntime
 var _tabs: Tabs

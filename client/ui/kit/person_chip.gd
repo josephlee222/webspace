@@ -1,8 +1,8 @@
 class_name PersonChip
 extends HBoxContainer
-## A person (K2): their Avatar, their name, and marks for muted and
-## speaking. The colour comes from their key (or name), so the same person
-## looks the same in the people list and in chat.
+## A person: their Avatar, their name, and marks for muted and speaking. The
+## colour comes from their key (or name), so the same person looks the same in
+## the people list and in chat.
 
 var avatar: Avatar
 var name_label: Label

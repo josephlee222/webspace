@@ -1,10 +1,10 @@
 extends GutTest
-## 0.4.0 M20-C frame budget: a space with 30 canvases built as detailed
-## as the room allows (about 6000 faces each). Meshing runs on worker
-## threads; the main thread only swaps meshes in, the nearest canvases
-## draw in full up to the triangle budget and the rest as coarse copies.
-## The time limits are loose for shared CI machines and debug builds; the
-## device session measures the real frame time on a phone.
+## Frame budget: a space with 30 canvases built as detailed as the room allows
+## (about 6000 faces each). Meshing runs on worker threads; the main thread
+## only swaps meshes in, the nearest canvases draw in full up to the triangle
+## budget and the rest as coarse copies. The time limits are loose for shared
+## CI machines and debug builds; the device session measures the real frame
+## time on a phone.
 
 const COUNT := 30
 const SIZE := Vector3i(16, 8, 16)

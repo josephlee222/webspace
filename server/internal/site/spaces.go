@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// SpacesPath lists the spaces for apps (0.4.0 R.10).
+// SpacesPath lists the spaces for apps.
 const SpacesPath = "/api/spaces"
 
 // SpaceEntry is one space in GET /api/spaces.

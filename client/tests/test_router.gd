@@ -1,6 +1,6 @@
 extends GutTest
-## Router, Screen and ScreenModel (UI structure plan, S1). The Back order is
-## one table: what is open, and what one Back leaves open.
+## Router, Screen and ScreenModel. The Back order is one table: what is open,
+## and what one Back leaves open.
 
 var host: Control
 var fallbacks := 0
@@ -238,3 +238,18 @@ func test_download_question_answers_once() -> void:
 	assert_true(Router.back())
 	assert_eq(answers, [true, false, false], "Back declines")
 	assert_false(Router.is_open(&"download"))
+
+
+func test_back_in_a_space_without_history_asks_twice() -> void:
+	var main: Node = load("res://app/app.tscn").instantiate()
+	main.args_override = PackedStringArray(["--space=" + TestSamples.plaza_glb()])
+	main.settings_path = OS.get_cache_dir().path_join("webspace-gut-a1-%d.cfg" % Time.get_ticks_usec())
+	add_child_autofree(main)
+	await wait_until(func() -> bool: return main.runtime.state == SpaceRuntime.State.READY, 10.0)
+	main.handle_back()
+	assert_false(main.nav.on_start, "the first Back only warns")
+	assert_eq(Snackbar.current().label.text, "Press Back again to leave")
+	main.handle_back()
+	assert_true(main.nav.on_start, "the second, soon after, leaves")
+	get_viewport().disable_3d = false
+	OS.low_processor_usage_mode = false

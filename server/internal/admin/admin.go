@@ -460,9 +460,9 @@ func (h *Handler) kick(w http.ResponseWriter, r *http.Request) {
 	httpjson.Write(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
-// logic serves one room's logic: variables (private ones too), states,
-// timers and the latest events, for the app's debug menu (M10.15).
-// GET /admin/api/logic?space=/plaza&instance=1
+// logic serves one room's logic: variables (private ones too), states, timers
+// and the latest events, for the app's debug menu. GET
+// /admin/api/logic?space=/plaza&instance=1
 func (h *Handler) logic(w http.ResponseWriter, r *http.Request) {
 	space := r.URL.Query().Get("space")
 	inst, err := strconv.ParseUint(r.URL.Query().Get("instance"), 10, 16)

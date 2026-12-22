@@ -1,9 +1,9 @@
 class_name StatusChip
 extends Control
-## A short status on a tinted pill (U1): "Not secure" on the address bar,
-## "Offline", "Another server" on the portal card. The tone picks a theme
-## colour (never a hard-coded one), so it follows dark, light and high
-## contrast and a space's accent.
+## A short status on a tinted pill: "Not secure" on the address bar, "Offline",
+## "Another server" on the portal card. The tone picks a theme colour (never a
+## hard-coded one), so it follows dark, light and high contrast and a space's
+## accent.
 ##
 ##     var chip := StatusChip.make("Not secure", &"lock-open", &"warn")
 
@@ -27,8 +27,8 @@ var icon_name := &"":
 		update_minimum_size()
 		queue_redraw()
 
-## The small size (v0.2 M7-A): tags on tiles and list rows ("Default",
-## "Custom", "Imported").
+## The small size: tags on tiles and list rows ("Default", "Custom",
+## "Imported").
 var small := false:
 	set(v):
 		small = v

@@ -1,8 +1,8 @@
 class_name CreatorProblems
 extends Sheet
-## What the editor's checks found (0.4.0 M23-B, mockup "PhoneProblems"):
-## each problem or warning with what to do and, where it has a place, Show
-## me, which frames it in the world. Opened from the budget in the top bar.
+## What the editor's checks found: each problem or warning with what to do and,
+## where it has a place, Show me, which frames it in the world. Opened from the
+## budget in the top bar.
 
 signal show_me(index: int)
 

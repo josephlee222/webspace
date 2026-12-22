@@ -1,5 +1,4 @@
-// inspect_avatar: VRM 1.0 / 0.x / plain glTF avatars and the phone budget
-// (v0.2 M9.3).
+// inspect_avatar: VRM 1.0 / 0.x / plain glTF avatars and the phone budget.
 
 #include <catch2/catch_test_macros.hpp>
 #include <string>

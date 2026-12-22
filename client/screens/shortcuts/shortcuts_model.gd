@@ -1,8 +1,8 @@
 class_name ShortcutsModel
 extends ScreenModel
-## The keyboard shortcuts sheet's data (v0.2 M7.13): moving, from the live
-## bindings (a remapped key shows as remapped), and every app command with
-## a shortcut, from the Commands table, so a new command lists itself.
+## The keyboard shortcuts sheet's data: moving, from the live bindings (a
+## remapped key shows as remapped), and every app command with a shortcut, from
+## the Commands table, so a new command lists itself.
 
 
 ## [[label, action]] for moving: the action's keyboard binding is shown.

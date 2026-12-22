@@ -1,10 +1,10 @@
 class_name BuildFixtures
 extends RefCounted
-## Screen catalog states for building (0.4.0 M20-D): the build view on a
-## phone held sideways and upright and on desktop, over a bench canvas,
-## with the HUD's match and timer chips; and a pane with a star rating.
-## ScreenFixtures.STATES lists them; ScreenFixtures.build calls here for a
-## builder neither it nor GameFixtures has.
+## Screen catalog states for building: the build view on a phone held sideways
+## and upright and on desktop, over a bench canvas, with the HUD's match and
+## timer chips; and a pane with a star rating. ScreenFixtures.STATES lists
+## them; ScreenFixtures.build calls here for a builder neither it nor
+## GameFixtures has.
 
 const LOGIC := {
 	"format": "webspace-logic/1",

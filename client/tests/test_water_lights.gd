@@ -1,7 +1,7 @@
 extends GutTest
-## v0.2 M8-B: water materials from WS_material and Blender extras, where the
-## water is (WaterSurfaces), wading, ripples and the view under water
-## (SpaceWater), and a space's lamps (SpaceLights).
+## Water materials from WS_material and Blender extras, where the water is
+## (WaterSurfaces), wading, ripples and the view under water (SpaceWater), and
+## a space's lamps (SpaceLights).
 
 const GlbBuilder := preload("res://tests/helpers/glb_builder.gd")
 const VOXEL_WATER := {

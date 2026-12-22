@@ -1,9 +1,9 @@
 class_name B
 extends RefCounted
-## Layout helpers (UI structure plan, S1): screens build their trees with
-## these instead of `VBoxContainer.new()` and friends, so gaps and padding
-## always come from the spacing steps (UiTokens.STEPS: none, xxs, xs, sm,
-## md, lg, xl, 2xl, 3xl, 4xl) and a view reads like its layout:
+## Layout helpers: screens build their trees with these instead of
+## `VBoxContainer.new()` and friends, so gaps and padding always come from the
+## spacing steps (UiTokens.STEPS: none, xxs, xs, sm, md, lg, xl, 2xl, 3xl, 4xl)
+## and a view reads like its layout:
 ##
 ##     B.card(B.pad(&"xl", B.hbox(&"3xl", [left, right])))
 ##
@@ -32,8 +32,8 @@ static func wrap_row(gap := &"", children: Array = []) -> WrapRow:
 
 
 ## Sets the gap of a box (VBox, HBox, HFlow, WrapRow) or the padding of a
-## MarginContainer to spacing step `step` (0.4.0 M26.1), for boxes a
-## class makes itself; &"" is the theme's default. Returns `c`.
+## MarginContainer to spacing step `step`, for boxes a class makes itself; &""
+## is the theme's default. Returns `c`.
 static func spacing(c: Control, step: StringName) -> Control:
 	if step == &"":
 		c.theme_type_variation = &""
@@ -111,9 +111,9 @@ static func scrim(on_tap := Callable()) -> ColorRect:
 	return dim
 
 
-## A text button, at least MIN_TOUCH tall, in a look and tone (0.4.0
-## M26.7): looks filled, tonal, outline, plain (UiTokens.BUTTON_LOOKS) or a
-## shape (chip, round_chip, dashed); tones neutral, accent or danger.
+## A text button, at least MIN_TOUCH tall, in a look and tone: looks filled,
+## tonal, outline, plain (UiTokens.BUTTON_LOOKS) or a shape (chip, round_chip,
+## dashed); tones neutral, accent or danger.
 ##
 ##     B.button("Open", &"filled", open, &"accent")    # the main action
 ##     B.button("Delete", &"plain", ask, &"danger")
@@ -148,10 +148,9 @@ static func look_of(b: Button, look: StringName, tone := &"neutral") -> Button:
 
 
 ## A group of rows under a small caption title ("Appearance", "Today"):
-## settings groups, the site panel's parts (v0.2 M7-A). The title is a
-## SectionHeader (0.4.0 M26.27) in the caption role, so a group can take a
-## count line or an action (`box.get_child(0)`); it is translated; pass ""
-## for none.
+## settings groups, the site panel's parts. The title is a SectionHeader in the
+## caption role, so a group can take a count line or an action
+## (`box.get_child(0)`); it is translated; pass "" for none.
 static func section(title: String, children: Array = []) -> VBoxContainer:
 	var box := vbox(&"xs")
 	if title != "":
@@ -161,21 +160,21 @@ static func section(title: String, children: Array = []) -> VBoxContainer:
 	return add(box, children)
 
 
-## Padding per side from spacing steps (v0.3 M13.1): `spec` is a step name
-## (&"lg") or 1 to 4 names in CSS order ([&"sm", &"lg"]); UiTokens.STEPS.
+## Padding per side from spacing steps: `spec` is a step name (&"lg") or 1 to 4
+## names in CSS order ([&"sm", &"lg"]); UiTokens.STEPS.
 static func inset(child: Control, spec: Variant) -> Inset:
 	return Inset.of(child, spec)
 
 
-## Centres `child` in a column capped at a named width (v0.3 M13.2):
-## &"page" 960, &"form" 680, &"narrow" 480 dp, with size-class gutters.
+## Centres `child` in a column capped at a named width: &"page" 960, &"form"
+## 680, &"narrow" 480 dp, with size-class gutters.
 static func column(child: Control, width_name := &"page") -> ContentColumn:
 	return ContentColumn.of(child, width_name)
 
 
-## Places `c` inside its slot (v0.3 M13.3) instead of filling it: `h` and
-## `v` are &"start", &"center", &"end" or &"fill". Works in boxes, grids,
-## Stack and the kit containers.
+## Places `c` inside its slot instead of filling it: `h` and `v` are &"start",
+## &"center", &"end" or &"fill". Works in boxes, grids, Stack and the kit
+## containers.
 static func align(c: Control, h := &"center", v := &"center") -> Control:
 	c.size_flags_horizontal = _align_flags(h, c.size_flags_horizontal)
 	c.size_flags_vertical = _align_flags(v, c.size_flags_vertical)
@@ -197,8 +196,8 @@ static func _align_flags(where: StringName, old: int) -> int:
 	return old
 
 
-## Empty space that takes what is left in a row or column, pushing what
-## follows to the far end (v0.3 M13.3).
+## Empty space that takes what is left in a row or column, pushing what follows
+## to the far end.
 static func spacer() -> Control:
 	var c := Control.new()
 	c.name = "Spacer"
@@ -208,8 +207,8 @@ static func spacer() -> Control:
 	return c
 
 
-## A fixed gap of one spacing step (UiTokens.STEPS), across and down, for
-## the one place a box's own gap isn't right (v0.3 M13.3).
+## A fixed gap of one spacing step (UiTokens.STEPS), across and down, for the
+## one place a box's own gap isn't right.
 static func gap(step := &"md") -> Control:
 	var c := Control.new()
 	c.name = "Gap"
@@ -221,13 +220,13 @@ static func gap(step := &"md") -> Control:
 	return c
 
 
-## Children on top of each other (Stack, v0.3 M13.3).
+## Children on top of each other (Stack).
 static func stack(children: Array = []) -> Stack:
 	return add(Stack.new(), children)
 
 
-## Keeps `child` at width / height `ratio` (16.0 / 9.0 for a picture),
-## as large as fits and centred (v0.3 M13.3).
+## Keeps `child` at width / height `ratio` (16.0 / 9.0 for a picture), as large
+## as fits and centred.
 static func aspect(child: Control, ratio: float) -> AspectRatioContainer:
 	var a := AspectRatioContainer.new()
 	a.ratio = ratio
@@ -237,13 +236,13 @@ static func aspect(child: Control, ratio: float) -> AspectRatioContainer:
 
 
 ## Two parts side by side when the split is wide enough, stacked when not
-## (Split, v0.3 M13.3); `share` is the first part's share of the width.
+## (Split); `share` is the first part's share of the width.
 static func split(first: Control, second: Control, share := 0.5) -> Split:
 	return Split.of(first, second, share)
 
 
-## One child per size class, the others hidden (SizeSwitch, v0.3 M13.3);
-## a missing medium or expanded one falls back to the smaller one.
+## One child per size class, the others hidden (SizeSwitch); a missing medium
+## or expanded one falls back to the smaller one.
 static func by_size(compact: Control, medium: Control = null, expanded: Control = null) -> SizeSwitch:
 	return SizeSwitch.of(compact, medium, expanded)
 

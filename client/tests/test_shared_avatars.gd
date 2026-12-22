@@ -1,5 +1,5 @@
 extends GutTest
-## v0.2 M9.9-M9.11: sharing imported avatars through each space's server.
+## Sharing imported avatars through each space's server.
 ##
 ## The room test runs against a real wsd with [avatars] on (WSD_BIN, as in
 ## test_presence.gd); the rest are unit tests.

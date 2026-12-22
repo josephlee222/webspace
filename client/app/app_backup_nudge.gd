@@ -1,9 +1,9 @@
 class_name AppBackupNudge
 extends Node
-## The one-time backup nudge (v0.3 M15.14): the first time you join a room
-## in a space that saves data for you, and your identity has no backup, a
-## notice under the top bar offers Back up. Shown once per device: Settings > Identity
-## keeps the reminder after that.
+## The one-time backup nudge: the first time you join a room in a space that
+## saves data for you, and your identity has no backup, a notice under the top
+## bar offers Back up. Shown once per device: Settings > Identity keeps the
+## reminder after that.
 
 ## How long the nudge stays, seconds: long enough to read and decide.
 const SHOW_S := 8.0

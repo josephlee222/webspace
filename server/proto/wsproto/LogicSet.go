@@ -6,7 +6,7 @@ import (
 	flatbuffers "github.com/google/flatbuffers/go"
 )
 
-// / Version 4 (used from M18): a prop set's items (all when full, else the
+// / Version 4: a prop set's items (all when full, else the
 // / ones that changed).
 type LogicSet struct {
 	_tab flatbuffers.Table

@@ -1,12 +1,12 @@
 class_name CreatorLibrary
 extends RefCounted
-## The piece library as the editor reads it (0.4.0 M23-C, docs/pieces.md):
-## the webspace-piece/1 templates (what the Pieces sheet lists and the
-## inspector shows), the When/Then steps (steps.json) and the block font
-## piece previews draw letters with. They live in
-## server/internal/pieces/library, where wsd expands pieces with them;
-## build.py copies them into res://creator/pieces before every import (not
-## committed), so neither the app nor wsd knows any one piece.
+## The piece library as the editor reads it (docs/pieces.md): the
+## webspace-piece/1 templates (what the Pieces sheet lists and the inspector
+## shows), the When/Then steps (steps.json) and the block font piece previews
+## draw letters with. They live in server/internal/pieces/library, where wsd
+## expands pieces with them; build.py copies them into res://creator/pieces
+## before every import (not committed), so neither the app nor wsd knows any
+## one piece.
 ##
 ## Read once and shared (shared()); everything here is read-only.
 

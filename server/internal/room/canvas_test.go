@@ -155,8 +155,8 @@ func TestBuildFloodIsRefusedNotKicked(t *testing.T) {
 	}
 }
 
-// The admin page lists open rooms' canvases with their owner's name, and
-// a Clear empties one for everyone there (0.4.0 M21.24).
+// The admin page lists open rooms' canvases with their owner's name, and a
+// Clear empties one for everyone there.
 func TestAdminCanvases(t *testing.T) {
 	m := newManager(t, canvasLogic(t))
 	a := newLogicFake(t, "a")

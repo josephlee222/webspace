@@ -1,9 +1,8 @@
 class_name KeyCap
 extends Control
-## The keys for an input action, drawn as keycaps: "Ctrl" "T" (v0.2 M7-A).
-## Menus, the keyboard shortcuts sheet, the interact prompt and answer
-## hints all use it, so a key changed in Settings > Controls shows the new
-## key everywhere.
+## The keys for an input action, drawn as keycaps: "Ctrl" "T". Menus, the
+## keyboard shortcuts sheet, the interact prompt and answer hints all use it,
+## so a key changed in Settings > Controls shows the new key everywhere.
 ##
 ##     KeyCap.make(["Ctrl", "T"])        # fixed keys
 ##     KeyCap.parse("Ctrl+Shift+C")      # from a shortcut text

@@ -1,4 +1,4 @@
-"""Neon City's logic tests (0.4.0 M24-E): `wsd logic test` scripts that
+"""Neon City's logic tests: `wsd logic test` scripts that
 play every part of the city's rules with fake visitors, written by
 generate.py to logic/tests/*.json from layout.py's numbers (so a moved
 shard or station keeps its test). `python tools/build.py test logic --city`

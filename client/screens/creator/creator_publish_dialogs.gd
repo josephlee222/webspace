@@ -1,10 +1,10 @@
 class_name CreatorPublishDialogs
 extends RefCounted
-## Test on server and Publish in the editor (0.4.0 M23-D): the Publish
-## sheet, the Add a server dialog (an invite link, or the address of a
-## server that made this person a creator already) and the conflict dialog
-## when someone else published since this project last did: replace theirs,
-## or open theirs as a copy, and Delete from the server's. CreatorScreen adds the sheet to itself.
+## Test on server and Publish in the editor: the Publish sheet, the Add a
+## server dialog (an invite link, or the address of a server that made this
+## person a creator already) and the conflict dialog when someone else
+## published since this project last did: replace theirs, or open theirs as a
+## copy, and Delete from the server's. CreatorScreen adds the sheet to itself.
 
 var model: CreatorModel
 var sheet: CreatorPublishSheet

@@ -1,9 +1,9 @@
 extends GutTest
-## CrashReporter (plan M6.9): a run that ends without a clean exit leaves a
-## report on the next start; reports go only to the user's own server, and
-## only when they turned that on. build.py crash-test covers a real crash.
-## Run markers are held under an OS lock (M19.25), so another instance that
-## is still running is never taken for a crash.
+## CrashReporter: a run that ends without a clean exit leaves a report on the
+## next start; reports go only to the user's own server, and only when they
+## turned that on. build.py crash-test covers a real crash. Run markers are
+## held under an OS lock, so another instance that is still running is never
+## taken for a crash.
 
 var _root := ""
 var _wsd_pid := -1

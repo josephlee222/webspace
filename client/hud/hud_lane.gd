@@ -1,11 +1,11 @@
 class_name HudLane
 extends RefCounted
-## Tells notices where their lane starts and what is in it (v0.4.0 R.19,
-## NoticeLane, docs/ui.md "The free area"), from HudLayout's slots: on
-## phones the top row itself, beside the bar's buttons; on larger screens
-## under the toolbar band. HudLayout calls it every frame (a few rects),
-## since the bar's buttons move inside their boxes after it places them;
-## UiStack passes it on only when something moved.
+## Tells notices where their lane starts and what is in it (NoticeLane,
+## docs/ui.md "The free area"), from HudLayout's slots: on phones the top row
+## itself, beside the bar's buttons; on larger screens under the toolbar band.
+## HudLayout calls it every frame (a few rects), since the bar's buttons move
+## inside their boxes after it places them; UiStack passes it on only when
+## something moved.
 
 
 static func publish(layout: HudLayout) -> void:

@@ -7,12 +7,12 @@ extends Node3D
 ## in when walls get between it and the avatar. Distance runs from
 ## min_distance to max_distance in zoom steps (wheel, pinch, shoulders).
 ##
-## Orbit mode (0.4.0 M20.21, the build view): orbit(centre, radius) turns
-## the camera around a point instead, framing a ball of `radius` metres,
-## with no wall pull; pan() slides the point within the ball and
-## follow_avatar() comes back, to the yaw, pitch and distance it left.
-## Both moves ease over TRANSITION_S. A camera with another target (the
-## creator's fly camera) adds a Mode and overrides target_position().
+## Orbit mode (the build view): orbit(centre, radius) turns the camera around a
+## point instead, framing a ball of `radius` metres, with no wall pull; pan()
+## slides the point within the ball and follow_avatar() comes back, to the yaw,
+## pitch and distance it left. Both moves ease over TRANSITION_S. A camera with
+## another target (the creator's fly camera) adds a Mode and overrides
+## target_position().
 
 @export var head_height := 1.6
 @export var distance := 3.5
@@ -31,8 +31,8 @@ extends Node3D
 ## swings; walking back towards the camera never spins it round.
 @export var follow_max_degrees := 100.0
 
-## Swing slowly behind the avatar while it walks and nobody is looking
-## around (touch stick and gamepad, setting "Camera follows"; review U2).
+## Swing slowly behind the avatar while it walks and nobody is looking around
+## (touch stick and gamepad, setting "Camera follows").
 var follow := false
 
 ## Radians. 0 looks towards -Z; positive turns left (Godot rotation.y).
@@ -70,8 +70,8 @@ var _blend := 1.0  # 0..1 along that move
 
 func _ready() -> void:
 	top_level = true  # follow position only, never the avatar's rotation
-	# The rig moves every rendered frame to the avatar's interpolated
-	# position, so it needs no interpolation of its own (Android review P2).
+	# The rig moves every rendered frame to the avatar's interpolated position,
+	# so it needs no interpolation of its own.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	arm = SpringArm3D.new()
 	arm.name = "SpringArm"

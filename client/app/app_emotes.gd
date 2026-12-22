@@ -1,8 +1,8 @@
 class_name AppEmotes
 extends Node
-## Emotes (v0.3 M13.20): wave, sit, clap and cheer. One action drives them,
-## InputActions.EMOTE: the Emotes disc in the thumb cluster sends it, and so
-## do G and the gamepad's D-pad up. A short press waves; holding it opens the
+## Emotes: wave, sit, clap and cheer. One action drives them,
+## InputActions.EMOTE: the Emotes disc in the thumb cluster sends it, and so do
+## G and the gamepad's D-pad up. A short press waves; holding it opens the
 ## emote wheel (RadialMenu) around the disc (or the screen's centre for keys),
 ## where sliding the held finger to an emote and letting go plays it.
 ##
@@ -51,7 +51,7 @@ func build() -> void:
 	wheel.picked.connect(func(i: int) -> void: play(EMOTES[i].gesture))
 
 
-## Phones draw the disc smaller, like chat and people (P1).
+## Phones draw the disc smaller, like chat and people.
 func set_compact(on: bool) -> void:
 	button.diameter = BUTTON_COMPACT_DP if on else BUTTON_DP
 

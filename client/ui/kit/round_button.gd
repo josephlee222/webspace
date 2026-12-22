@@ -1,15 +1,14 @@
 class_name RoundButton
 extends Control
-## A round on-screen button for the thumb cluster (plan M6.11): jump, chat
-## and people. Unlike Button it takes any finger, so it works while another
-## finger holds the move stick (Godot only turns the first finger into mouse
-## clicks). It can hold an input action down while pressed (jump) and show
-## an unread badge (chat).
+## A round on-screen button for the thumb cluster: jump, chat and people.
+## Unlike Button it takes any finger, so it works while another finger holds
+## the move stick (Godot only turns the first finger into mouse clicks). It can
+## hold an input action down while pressed (jump) and show an unread badge
+## (chat).
 ##
-## Pill mode (v0.2 M10.12): with `text` set it draws a capsule `diameter`
-## tall with the icon and the text side by side, as wide as they need (the
-## Interact button: "☝ Press"). The text is data (a space's prompt), shown
-## as given.
+## Pill mode: with `text` set it draws a capsule `diameter` tall with the icon
+## and the text side by side, as wide as they need (the Interact button: "☝
+## Press"). The text is data (a space's prompt), shown as given.
 ##
 ##     RoundButton.pill(&"pointer", "Interact", 56.0, on_press, prompt)
 

@@ -1,14 +1,14 @@
 class_name PaneSheet
 extends Sheet
-## A pane up close (v0.2 M11.4): its document in a side sheet, where the
-## buttons and answers take taps, clicks and keys (1-4 answer). A visitor
-## opens it by tapping or clicking a pane, by walking within the pane's
-## `focus` distance, and a personal pane (one shown to this visitor alone)
-## opens in it by itself. The world stays visible on the left.
+## A pane up close: its document in a side sheet, where the buttons and answers
+## take taps, clicks and keys (1-4 answer). A visitor opens it by tapping or
+## clicking a pane, by walking within the pane's `focus` distance, and a
+## personal pane (one shown to this visitor alone) opens in it by itself. The
+## world stays visible on the left.
 ##
-## A dialogue pane (logic.json "style": "dialogue", v0.3 M17.11) is a
-## conversation with an NPC: its portrait, name and NPC chip head the
-## sheet, the document's text is what it says and its buttons the replies.
+## A dialogue pane (logic.json "style": "dialogue") is a conversation with an
+## NPC: its portrait, name and NPC chip head the sheet, the document's text is
+## what it says and its buttons the replies.
 ##
 ## AppPanes owns it: it picks the pane (show_model) and opens and closes it.
 
@@ -17,7 +17,7 @@ signal note_requested(text: String)
 
 ## Countdowns and slides move this often while it is open.
 const TICK_S := 0.25
-## Space under the document's last line (a spacing step, v0.4.0 R.22).
+## Space under the document's last line (a spacing step).
 const BOTTOM_INSET := &"md"
 
 var model: PaneModel
@@ -53,8 +53,8 @@ func _init() -> void:
 	who.chips.visible = false
 	scroll = B.named(B.expand(B.scroll(), true), "Scroll")
 	content.add_child(scroll)
-	# More below (answers under a long question, the status line under
-	# the answers): a fade with a cue that scrolls (v0.4.0 R.22).
+	# More below (answers under a long question, the status line under the
+	# answers): a fade with a cue that scrolls.
 	fade = ScrollFade.attach(scroll, &"sheet", true)
 	_beat = B.named(Timer.new(), "Beat")
 	_beat.wait_time = TICK_S

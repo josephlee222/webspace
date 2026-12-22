@@ -1,9 +1,8 @@
 class_name Burst
 extends GPUParticles2D
-## A short burst of coloured dots (Motion.burst, v0.3 M13-B): a quiz answer
-## right, a sale, a level-up. One-shot and explosive, so the whole burst is
-## one draw call that ends by itself (`finished`). Sizes and speeds follow
-## the UI size.
+## A short burst of coloured dots (Motion.burst): a quiz answer right, a sale,
+## a level-up. One-shot and explosive, so the whole burst is one draw call that
+## ends by itself (`finished`). Sizes and speeds follow the UI size.
 
 ## Dot size, launch speed and fall, in dp (and dp/s, dp/s²).
 const DOT_DP := 6.0

@@ -1,9 +1,8 @@
 class_name HistoryScreen
 extends Screen
-## History (plan M6.1; a Screen since S1): search, open, delete one, clear
-## all. A bottom sheet on portrait phones, a left panel on landscape phones
-## so the world stays in view (v0.2 M7.19, review M11), a side panel
-## elsewhere (the kit's Sheet, which registers itself with UiStack). Rows
+## History: search, open, delete one, clear all. A bottom sheet on portrait
+## phones, a left panel on landscape phones so the world stays in view, a side
+## panel elsewhere (the kit's Sheet, which registers itself with UiStack). Rows
 ## come from HistoryModel, grouped Today, Yesterday, Earlier, each with the
 ## space's picture, and are built a page at a time by ListView.
 
@@ -50,8 +49,8 @@ func build() -> void:
 	clear_button = IconButton.make(&"trash-2", "Clear all history", confirm_clear, "Clear all history")
 	clear_button.name = "ClearAll"
 	clear_button.set_look(&"plain", &"danger")
-	# As wide as its icon and label, centred: a stretched Button puts the
-	# icon at the far edge, away from its words (review D10).
+	# As wide as its icon and label, centred: a stretched Button puts the icon
+	# at the far edge, away from its words.
 	clear_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	B.add(sheet.content, [search, list, empty, clear_button])
 	Bind.on(self, model.changed, refresh)

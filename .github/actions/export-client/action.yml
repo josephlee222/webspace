@@ -116,8 +116,8 @@ runs:
       shell: bash
       run: |
         sed -i "s/application\/app_store_team_id=\"\"/application\/app_store_team_id=\"${IOS_TEAM_ID:-0000000000}\"/" client/export_presets.cfg
-    # Shader baker (M5.7): build.py exports on a virtual display with
-    # software Vulkan (lavapipe), since headless Godot cannot bake.
+    # Shader baker: build.py exports on a virtual display with software Vulkan
+    # (lavapipe), since headless Godot cannot bake.
     - name: Vulkan driver and virtual display for the shader baker
       if: inputs.target != 'ios'
       shell: bash

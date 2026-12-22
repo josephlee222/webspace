@@ -10,22 +10,22 @@ type ProtocolVersion uint16
 
 const (
 	ProtocolVersionUnknown ProtocolVersion = 0
-	/// M0: Ping/Pong only.
+	/// Ping/Pong only.
 	ProtocolVersionV1 ProtocolVersion = 1
-	/// M4: presence and chat (the full v1 message set).
+	/// Presence and chat (the full v1 message set).
 	ProtocolVersionV2 ProtocolVersion = 2
-	/// M10: space logic (LogicInput, LogicState, LogicEffect).
+	/// Space logic (LogicInput, LogicState, LogicEffect).
 	///
 	/// Version 3 only appends to version 2, so a client writes V2 on its
 	/// Hello envelope (every v2 server reads it) and names the newest version
 	/// it understands in Hello.protocol; Welcome.protocol says which one the
 	/// server uses with it. Servers send logic messages only at version 3.
 	ProtocolVersionV3 ProtocolVersion = 3
-	/// v0.3 M16: portal states (LogicState.portals), and NPCs, prop sets and
-	/// LogicInput.index for M17 and M18. Appends to version 3; servers fill
+	/// Portal states (LogicState.portals), and NPCs, prop sets and
+	/// LogicInput.index. Appends to version 3; servers fill
 	/// the new fields only for clients at version 4.
 	ProtocolVersionV4 ProtocolVersion = 4
-	/// v0.4.0 M20: build canvases (LogicState.canvases, LogicInput Build,
+	/// Build canvases (LogicState.canvases, LogicInput Build,
 	/// LogicCanvasEdits) and KickReason.SpaceUpdated. Appends to version 4;
 	/// servers send canvases only to clients at version 5.
 	ProtocolVersionCurrent ProtocolVersion = 5

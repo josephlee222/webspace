@@ -1,14 +1,14 @@
 class_name CreatorScreen
 extends Screen
-## The space editor (0.4.0 M23-B/C, docs/creating.md, mockups "Main" and
-## "PhoneEditor"): the top bar (CreatorTopBar), the tool rail on the left
-## (CreatorRail), the tool's options over the world (CreatorToolBar for
-## blocks and paint, CreatorActionBar for select, pieces and stamps), the
-## grid height on the right, the colours along the bottom (PaletteBar) and
-## the inspector (CreatorInspector, or CreatorPieceInspector while a piece
-## is selected): docked on the right on desktop, in a sheet on a phone.
-## The Pieces and Stamps sheets and the dialogs are CreatorDialogs'. The rest of the screen is the world, drawn by
-## AppCreator's CreatorStage behind this view.
+## The space editor (docs/creating.md, mockups "Main" and "PhoneEditor"): the
+## top bar (CreatorTopBar), the tool rail on the left (CreatorRail), the tool's
+## options over the world (CreatorToolBar for blocks and paint,
+## CreatorActionBar for select, pieces and stamps), the grid height on the
+## right, the colours along the bottom (PaletteBar) and the inspector
+## (CreatorInspector, or CreatorPieceInspector while a piece is selected):
+## docked on the right on desktop, in a sheet on a phone. The Pieces and Stamps
+## sheets and the dialogs are CreatorDialogs'. The rest of the screen is the
+## world, drawn by AppCreator's CreatorStage behind this view.
 ##
 ## Pointer: BuildGestures sorts touches and the left button into tap, turn,
 ## pinch, pan and draw. On desktop the right button erases on a click and

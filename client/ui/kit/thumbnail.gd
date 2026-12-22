@@ -1,10 +1,10 @@
 class_name Thumbnail
 extends Control
-## A picture of a place with rounded corners (U1): start page cards, the
-## space loading card, the portal card. A tinted placeholder sits behind
-## it, a Skeleton pulses while it loads, and a fallback icon shows when
-## there is no picture. One shader rounds the corners in a single pass
-## (no clip buffer), so a grid of them stays cheap on phones.
+## A picture of a place with rounded corners: start page cards, the space
+## loading card, the portal card. A tinted placeholder sits behind it, a
+## Skeleton pulses while it loads, and a fallback icon shows when there is no
+## picture. One shader rounds the corners in a single pass (no clip buffer), so
+## a grid of them stays cheap on phones.
 ##
 ##     var t := Thumbnail.make(Places.tint(address))
 ##     t.loading = true

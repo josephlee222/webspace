@@ -1,5 +1,5 @@
 extends GutTest
-## M4.2/M4.7-M4.9: per-origin identity, PresenceSync and chat.
+## Per-origin identity, PresenceSync and chat.
 ##
 ## The room tests run against a real wsd: set WSD_BIN to its path (CI builds
 ## it). Without it they are skipped, and the unit tests still run.
@@ -291,3 +291,11 @@ func test_same_names_get_key_tags() -> void:
 		by_id[int(p.id)] = p.shown
 	assert_eq(by_id[1], shown[1], "the people list shows the tagged name")
 	assert_eq(by_id[3], "Bo")
+
+
+func test_presence_pause_and_resume_need_a_room() -> void:
+	var p := PresenceSync.new()
+	add_child_autofree(p)
+	p.on_paused()  # no room: nothing to do
+	p.on_resumed()
+	assert_eq(p.state, "idle")

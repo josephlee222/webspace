@@ -48,10 +48,9 @@ type Options struct {
 	// Wall is the wall clock for now(), today() and saved timers;
 	// default time.Now.
 	Wall func() time.Time
-	// Role gives a player's role by their key (0.4.0 M21.3): "owner",
-	// "moderator" or "" (player.role). It is asked each time a rule reads
-	// it, so a role granted on the admin page counts at once. Nil: nobody
-	// has a role.
+	// Role gives a player's role by their key: "owner", "moderator" or ""
+	// (player.role). It is asked each time a rule reads it, so a role granted
+	// on the admin page counts at once. Nil: nobody has a role.
 	Role func(key string) string
 }
 
@@ -946,8 +945,7 @@ func (e *Engine) Debug() map[string]any {
 		out["npcs"] = npcs
 	}
 	if e.p.HasSaved() {
-		// Which of these outlive the room (v0.3 M14.14), so the debug
-		// menu can mark them.
+		// Which of these outlive the room, so the debug menu can mark them.
 		sv := map[string][]string{"vars": {}, "player_vars": {}, "timers": e.p.SavedTimers()}
 		for _, v := range e.p.SavedVars() {
 			if v.Player {

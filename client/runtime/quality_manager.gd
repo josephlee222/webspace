@@ -1,10 +1,10 @@
 class_name QualityManager
 extends Node
-## Keeps the frame rate up on the device it runs on (plan M5.5, M5.9).
+## Keeps the frame rate up on the device it runs on.
 ##
 ## - Tier: LOW (phones with under 4 GB RAM or a GPU in WEAK_GPUS), MID
 ##   (other phones), HIGH (desktop). It sets mesh LOD bias, shadow distance
-##   and the render-scale floor once at start (Android review P4).
+##   and the render-scale floor once at start.
 ## - Thermal headroom (Android 11+): when the forecast says throttling is
 ##   near (WARM_HEADROOM), the render scale stops at WARM_MAX_SCALE before
 ##   the phone ever reaches SERIOUS.
@@ -17,10 +17,9 @@ extends Node
 ##   default to 60, so a 90 or 120 Hz panel doesn't double GPU work and
 ##   heat), 30 when hot (SERIOUS or worse), 30 with the OS battery saver on,
 ##   and 30 after IDLE_AFTER_S in a space with no input and nobody moving.
-## - The render scale aims at the cap, not the screen's refresh rate
-##   (Android review B2), skips hitches over HITCH_MS, and holds still while
-##   `active` is off (start page, loading) and for a window after each change
-##   (B3).
+## - The render scale aims at the cap, not the screen's refresh rate,
+##   skips hitches over HITCH_MS, and holds still while
+##   `active` is off (start page, loading) and for a window after each change.
 ##
 ## - Crisp edges: a space that asks for them (environment.edges "crisp",
 ##   voxel art) gets MSAA where the tier can afford it (CRISP_MSAA).
@@ -151,9 +150,9 @@ func _ready() -> void:
 ## Settings > Display: graphics quality, frame rate and render scale (the
 ## app calls this; tests that build a QualityManager alone don't).
 func bind_settings() -> void:
-	Settings.on(UserSettings.GRAPHICS, func(v: Variant) -> void: setup(tier_named(String(v))))
-	Settings.on(UserSettings.FRAME_RATE, func(v: Variant) -> void: frame_rate = String(v))
-	Settings.on(UserSettings.RENDER_SCALE, func(v: Variant) -> void: user_max_scale = float(v))
+	Settings.on(self, UserSettings.GRAPHICS, func(v: Variant) -> void: setup(tier_named(String(v))))
+	Settings.on(self, UserSettings.FRAME_RATE, func(v: Variant) -> void: frame_rate = String(v))
+	Settings.on(self, UserSettings.RENDER_SCALE, func(v: Variant) -> void: user_max_scale = float(v))
 
 
 ## Applies a tier (start-up, or a settings override later).

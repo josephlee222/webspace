@@ -1,6 +1,5 @@
-// The water of every space (v0.2 M8.8): WsWater makes one material per
-// glTF water material (WS_material kind "water", or Blender extras
-// "ws:kind": "water").
+// The water of every space: WsWater makes one material per glTF water material
+// (WS_material kind "water", or Blender extras "ws:kind": "water").
 //
 // Two 64 px scrolling normal maps ripple the surface; top faces move with
 // the water's flow, side faces scroll down (falling water). Grazing views

@@ -1,9 +1,9 @@
 class_name Dialog
 extends Overlay
-## A question with up to three answers (UI kit 2, K1): a centred card on
-## desktop, a bottom sheet on phones. Optional text field (rename, room
-## password). Replaces Godot's ConfirmationDialog, which is small on phones
-## and ignores the kit theme.
+## A question with up to three answers (UI kit 2): a centred card on desktop, a
+## bottom sheet on phones. Optional text field (rename, room password).
+## Replaces Godot's ConfirmationDialog, which is small on phones and ignores
+## the kit theme.
 ##
 ##     var d := Dialog.make("Remove from history?", "It will not show in Recent.")
 ##     d.add_action(&"cancel", "Cancel")
@@ -90,7 +90,7 @@ func add_action(id: StringName, text: String, tone := &"neutral") -> Button:
 	b.text = text
 	b.focus_mode = Control.FOCUS_ALL
 	b.custom_minimum_size = Vector2(Ui.dp(96), Ui.dp(UiTokens.MIN_TOUCH))
-	# One look for every answer (0.4.0 M26.11): filled, in its tone.
+	# One look for every answer: filled, in its tone.
 	B.look_of(b, &"filled", tone)
 	b.pressed.connect(choose.bind(id))
 	actions.add_child(b)

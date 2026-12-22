@@ -16,11 +16,11 @@ import (
 	"github.com/josephlee222/webspace/server/internal/voxfile"
 )
 
-// Build canvases (0.4.0 M20-B, docs/logic.md#canvases): a grid of blocks
-// the room keeps and visitors edit, block by block. Each cell is one byte:
-// 0 is empty, 1 to len(palette) a palette colour. Cell (x, y, z) has index
-// x + size.x * (z + size.z * y): rows along x, then along z, then layers
-// upwards, so empty upper layers make long runs.
+// Build canvases (docs/logic.md#canvases): a grid of blocks the room keeps and
+// visitors edit, block by block. Each cell is one byte: 0 is empty, 1 to
+// len(palette) a palette colour. Cell (x, y, z) has index x + size.x * (z +
+// size.z * y): rows along x, then along z, then layers upwards, so empty upper
+// layers make long runs.
 const (
 	MaxBlueprints   = 64
 	MaxBlueprintKiB = 256
@@ -1202,7 +1202,7 @@ func Match(cells []byte, c *Canvas, b *blueprint) (correct, missing, extra int) 
 	return correct, missing, extra
 }
 
-// ---- the admin page (0.4.0 M21.24) ----
+// ---- the admin page ----
 
 // AdminCanvas is a canvas as the admin page's Builds tab draws it.
 type AdminCanvas struct {

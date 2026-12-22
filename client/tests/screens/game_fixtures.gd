@@ -11,8 +11,8 @@ func _init(fixtures: ScreenFixtures) -> void:
 	f = fixtures
 
 
-## v0.2 M11-A: a quiz pane opened in its sheet (a question, a countdown
-## held at 12 s, four answers, one picked).
+## A quiz pane opened in its sheet (a question, a countdown held at 12 s, four
+## answers, one picked).
 func space_pane_sheet() -> Node:
 	return await _pane_space(false)
 
@@ -76,8 +76,8 @@ func _pane_space(personal: bool) -> Node:
 	return main
 
 
-## v0.2 M11-B: the quiz sample's own answer sheet (samples/quiz/panes),
-## as it opens by itself when a question starts: picked, waiting.
+## The quiz sample's own answer sheet (samples/quiz/panes), as it opens by
+## itself when a question starts: picked, waiting.
 func space_quiz_answer() -> Node:
 	return await _quiz_space(false)
 
@@ -114,8 +114,8 @@ func _quiz_space(revealed: bool) -> Node:
 	return main
 
 
-## v0.3 M17-B: the plaza's greeter talking to you: its line in a bubble
-## over its head, and its dialogue pane (portrait, name, NPC chip, replies).
+## The plaza's greeter talking to you: its line in a bubble over its head, and
+## its dialogue pane (portrait, name, NPC chip, replies).
 func space_npc_dialogue() -> Node:
 	var main := await f._space()
 	var logic: SpaceLogic = main.effects.logic
@@ -135,9 +135,9 @@ func space_npc_dialogue() -> Node:
 	return main
 
 
-## v0.4.0 R.19 (mockup board 7): Pip's conversation open, a space's notice
-## and the backup nudge in the free area's top lane (beside the phone's
-## bar, left of the panel), never over the panel or the bar.
+## Pip's conversation open, a space's notice and the backup nudge in the free
+## area's top lane (beside the phone's bar, left of the panel), never over the
+## panel or the bar.
 func space_free_area() -> Node:
 	var main := await space_npc_dialogue()
 	Notice.post("This space saves your progress. Back up your identity so you can't lose it with this device.",
@@ -150,9 +150,9 @@ func space_free_area() -> Node:
 	return main
 
 
-## v0.3 M18-A: a game's HUD stats under the top bar, and a personal pane
-## that lists your plots (each), says when you have none (if) and greys
-## Harvest until a crop is ready (enabled).
+## A game's HUD stats under the top bar, and a personal pane that lists your
+## plots (each), says when you have none (if) and greys Harvest until a crop is
+## ready (enabled).
 const PLOTS_PANE := {
 	"format": "webspace-pane/1", "title": "Your plots",
 	"blocks": [
@@ -194,9 +194,9 @@ func space_game_kit() -> Node:
 	return main
 
 
-## v0.3 M18-B: the farm sample's own logic.json and panes (samples/farm),
-## its HUD chips and the data its rules would send. Mabel's portrait comes
-## from npcs/mabel.vrm, which `build.py screens` generates first.
+## The farm sample's own logic.json and panes (samples/farm), its HUD chips and
+## the data its rules would send. Mabel's portrait comes from npcs/mabel.vrm,
+## which `build.py screens` generates first.
 func _farm(personal: Dictionary, npcs := {}, coins := 86) -> Node:
 	var me := {coins = float(coins), in_basket = 4.0 if coins == 86 else 0.0}
 	return await _sample(TestSamples.farm_dir(), personal, npcs, me)
@@ -284,9 +284,8 @@ func _mabel(view: Dictionary, coins: int, carrots: int) -> Node:
 		{mabel = {visible = true, position = Vector3(5.25, 0, 8), yaw = 90.0, gesture = ""}}, coins)
 
 
-## 0.4.0 M21-B: the Build Yard (samples/yard) with its own panes, HUD chips
-## and blueprint pictures (blueprints/thumbs, which `build.py screens`
-## generates first).
+## The Build Yard (samples/yard) with its own panes, HUD chips and blueprint
+## pictures (blueprints/thumbs, which `build.py screens` generates first).
 const YARD_BLUEPRINTS := ["crate", "mushroom", "tree", "duck", "boat", "rocket", "windmill", "house", "lighthouse",
 	"robot", "balloon", "castle"]
 
@@ -325,7 +324,7 @@ func space_yard_finished() -> Node:
 	return await _yard({finished = {visible = true, data = data}}, {stars = 10.0})
 
 
-## Rating an entry of the theme of the day at its plinth (0.4.0 M25.1).
+## Rating an entry of the theme of the day at its plinth.
 func space_yard_rate() -> Node:
 	var data := {name = "Ada", theme = "A cosy cottage", own = false, rate = true, mine = 4}
 	return await _yard({rate = {visible = true, data = data}})

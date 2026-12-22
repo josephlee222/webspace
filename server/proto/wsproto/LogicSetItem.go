@@ -6,7 +6,7 @@ import (
 	flatbuffers "github.com/google/flatbuffers/go"
 )
 
-// / Version 4 (used from M18): one item of a prop set.
+// / Version 4: one item of a prop set.
 type LogicSetItem struct {
 	_tab flatbuffers.Table
 }

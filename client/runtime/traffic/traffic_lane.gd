@@ -1,12 +1,12 @@
 class_name TrafficLane
 extends Node3D
-## A traffic lane (0.4.0 M24-B, docs/voxel-spaces.md#traffic): `count`
-## cars spaced evenly along a path, round and round or back and forth, at
-## a steady speed. Each lane model is one MultiMesh drawn with
-## traffic.gdshader, which places every car from `phase`; this node only
-## works out `phase` from the shared clock each frame, so a lane of any
-## length costs a few uniform writes and one draw per model. Every visitor
-## in a room sees the same cars in the same places (the room's clock).
+## A traffic lane (docs/voxel-spaces.md#traffic): `count` cars spaced evenly
+## along a path, round and round or back and forth, at a steady speed. Each
+## lane model is one MultiMesh drawn with traffic.gdshader, which places every
+## car from `phase`; this node only works out `phase` from the shared clock
+## each frame, so a lane of any length costs a few uniform writes and one draw
+## per model. Every visitor in a room sees the same cars in the same places
+## (the room's clock).
 ##
 ## WsTrafficExtension makes lanes from "ws:traffic" node extras; the voxel
 ## kit writes them (spacegen.traffic).

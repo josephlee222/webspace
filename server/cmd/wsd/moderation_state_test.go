@@ -114,7 +114,7 @@ func TestAdminAnswersHaveNoNullLists(t *testing.T) {
 }
 
 // A ban, a granted role and a mute set on the admin page outlast a restart
-// when wsd has a [store] (0.4.0 R.2-R.3).
+// when wsd has a [store].
 func TestModerationOutlastsARestart(t *testing.T) {
 	data, state := t.TempDir(), t.TempDir()
 	testspace.Space(t, data, "plaza", "Plaza")

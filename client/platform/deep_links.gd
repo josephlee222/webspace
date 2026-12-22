@@ -1,8 +1,8 @@
 class_name DeepLinks
 extends Node
-## webspace:// links from the OS (build plan M3.6). Emits `opened` for each
-## link that arrives while the app runs; the link the app was started with
-## is in `launch_link` (main.gd opens it instead of the home space).
+## webspace:// links from the OS. Emits `opened` for each link that arrives
+## while the app runs; the link the app was started with is in `launch_link`
+## (main.gd opens it instead of the home space).
 ##
 ## Per OS:
 ##   Windows: the link is a command-line argument. register_windows_handler()
@@ -25,8 +25,8 @@ const MAX_LENGTH := 2048
 var launch_link := ""
 
 ## Identity of the last Android intent read. A tap on a link delivers a new
-## Intent object, so the same address twice still opens twice (review B5);
-## a resume with the old intent does not.
+## Intent object, so the same address twice still opens twice; a resume with
+## the old intent does not.
 var _last_intent_id := 0
 
 

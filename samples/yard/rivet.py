@@ -1,4 +1,4 @@
-"""Rivet, the Build Yard's foreman (0.4.0 M21.8): a voxel VRM 1.0 avatar.
+"""Rivet, the Build Yard's foreman: a voxel VRM 1.0 avatar.
 
 A broad, friendly builder in a yellow hard hat, a short ginger beard, a
 blue work shirt with rolled sleeves under an orange safety vest with

@@ -1,4 +1,4 @@
-"""Draws the Android launcher icon layers (Android review U10) into client/icon/.
+"""Draws the Android launcher icon layers into client/icon/.
 
 Android 8+ builds the icon from a foreground and a background layer, each
 432x432 with the visible part inside the middle 66% (any mask shape: circle,

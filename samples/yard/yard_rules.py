@@ -1,4 +1,4 @@
-"""The Build Yard's rules and panes (0.4.0 M21.9), written as files.
+"""The Build Yard's rules and panes, written as files.
 
 logic/yard.json holds the numbers (how long a bench waits for its builder,
 the build-off's times), logic/blueprints.json the blueprints (blueprints.py
@@ -25,8 +25,8 @@ rates it 1 to 5 stars, not their own. Ratings, the vote order's builders
 and their names stay on the server until the results; the winner's build
 goes to the Hall (hall1 is the newest).
 
-Theme of the day (0.4.0 M25-A; canvases contest1..contest8, set
-contest_signs, board `today`): each day (rules' time_zone) has a theme
+Theme of the day
+(canvases contest1..contest8, set contest_signs, board `today`): each day (rules' time_zone) has a theme
 from themes.json. A visitor enters their saved free build: a copy goes to
 slot 'entry:' + key and the plinths show the newest entries. Anyone rates
 an entry 1 to 5 stars at its plinth's sign, once per entry (not their
@@ -253,7 +253,7 @@ def _open(tier: str) -> str:
 def _finish() -> list:
     """Scores the current blueprint (proc finish, player)."""
     took = "now() - player.started"
-    best = f"get(player.best, player.bp, 0)"
+    best = "get(player.best, player.bp, 0)"
     return [
         {"set_player": "got", "to": 1},
         {"if": "player.match_n >= 100", "then": [{"set_player": "got", "to": 2},

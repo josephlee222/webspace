@@ -1,7 +1,7 @@
 #pragma once
-// An OS file lock for GDScript (core RunLock, v0.3.1 M19.25), used by
-// client/platform/run_marker.gd. The OS lets go of it when the process
-// ends, crash or kill included.
+// An OS file lock for GDScript (core RunLock), used by
+// client/platform/run_marker.gd. The OS lets go of it when the process ends,
+// crash or kill included.
 //
 //   var lock := WebspaceRunLock.new()
 //   if lock.acquire(ProjectSettings.globalize_path(path)): ...

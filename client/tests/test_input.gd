@@ -1,5 +1,5 @@
 extends GutTest
-## M1.4: input actions, MoveInput and touch controls.
+## Input actions, MoveInput and touch controls.
 
 var _input: MoveInput
 

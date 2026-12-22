@@ -1,11 +1,11 @@
 class_name CreatorHistory
 extends RefCounted
-## The editor's undo (0.4.0 M23-C): cube edits and piece edits in the order
-## they were made. Cube steps live in the WebspaceVoxelWorld (C++, per-brick
-## run lengths); this keeps a mark per world step and a snapshot of the
-## pieces before each piece edit (CreatorPieces.snapshot), and walks them
-## back and forth together. A world step the world dropped (its 200-step or
-## 64 MB limit, a layer added or removed) is skipped.
+## The editor's undo: cube edits and piece edits in the order they were made.
+## Cube steps live in the WebspaceVoxelWorld (C++, per-brick run lengths); this
+## keeps a mark per world step and a snapshot of the pieces before each piece
+## edit (CreatorPieces.snapshot), and walks them back and forth together. A
+## world step the world dropped (its 200-step or 64 MB limit, a layer added or
+## removed) is skipped.
 
 const MAX_STEPS := 200
 ## Piece edits with the same tag this close together are one step (typing

@@ -23,22 +23,21 @@ var interactables := {}
 var panes := {}
 ## name -> {file: String, volume: float}
 var sounds := {}
-## name -> {node: String (the portal's node), active: bool} (v0.3 M16)
+## name -> {node: String (the portal's node), active: bool}
 var portals := {}
 ## name -> {title: String, avatar: String, model: String, at: Vector3, yaw: float,
 ## speed: float, visible: bool, prompt: String, range: float, notice: float,
-## look_at_players: bool} (v0.3 M17). title is the name over its head.
+## look_at_players: bool}. title is the name over its head.
 var npcs := {}
 ## name -> {points: PackedVector3Array, yaw: float (degrees), models: {model: file},
-## initial: String, labels: PackedStringArray, prompts: {model: prompt}, range: float}
-## (v0.3 M18). Items are addressed by index into points.
+## initial: String, labels: PackedStringArray, prompts: {model: prompt}, range:
+## float}. Items are addressed by index into points.
 var sets := {}
 ## name -> {at: Vector3 (low corner), size: Vector3i, voxel: float, yaw: float
-## (0, 90, 180 or 270), palette: PackedColorArray (sRGB; colour i is
-## palette[i - 1]), prompt: String, range: float, initial: String (a .vox
-## of the starting blocks, shown until the room sends the cells)} (0.4.0
-## M20). Who may build, the cells and the blueprint outline come from the
-## room.
+## (0, 90, 180 or 270), palette: PackedColorArray (sRGB; colour i is palette[i
+## - 1]), prompt: String, range: float, initial: String (a .vox of the starting
+## blocks, shown until the room sends the cells)}. Who may build, the cells and
+## the blueprint outline come from the room.
 var canvases := {}
 ## name -> PackedColorArray: palettes canvases share.
 var palettes := {}

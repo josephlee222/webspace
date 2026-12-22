@@ -1,22 +1,20 @@
 class_name SettingsScreen
 extends Screen
-## Settings (plan M6.2; a Screen drawn from SettingsSchema since S2). Two
-## panes (sections on the left, the chosen one on the right) when there is
-## room; on narrower screens a list of sections that drills into one
-## section at a time, Back returning to the list (U4). Every change goes
-## through SettingsModel to the Settings store, which saves it and runs the
-## handlers of the code that uses it.
+## Settings. Two panes (sections on the left, the chosen one on the right) when
+## there is room; on narrower screens a list of sections that drills into one
+## section at a time, Back returning to the list. Every change goes through
+## SettingsModel to the Settings store, which saves it and runs the handlers of
+## the code that uses it.
 ##
-## Opened from a space on a landscape phone it is a right-edge sheet over
-## the world instead (v0.2 M7.18), drilling in place; a tap on the world
-## beside it closes it.
+## Opened from a space on a landscape phone it is a right-edge sheet over the
+## world instead, drilling in place; a tap on the world beside it closes it.
 
 ## Two panes from this width (dp).
 const TWO_PANE_WIDTH := 720.0
 ## Width of the section list in two panes (dp).
 const NAV_WIDTH := 240.0
 ## Widest the settings column gets on big screens (dp).
-const MAX_BODY_WIDTH: float = UiTokens.COLUMNS.form  # every settings page the same width (D2)
+const MAX_BODY_WIDTH: float = UiTokens.COLUMNS.form  # every settings page the same width
 ## Space taken by the page padding, and the gap beside the list (dp).
 const PAGE_PAD := 32.0
 const PANE_GAP := 16.0

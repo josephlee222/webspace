@@ -1,6 +1,6 @@
 #pragma once
-// Build canvases in the app (0.4.0 M20-C, docs/logic.md "Canvases"): a box
-// of small blocks the room keeps and visitors edit.
+// Build canvases in the app (docs/logic.md "Canvases"): a box of small blocks
+// the room keeps and visitors edit.
 //
 // - VoxelCanvas holds the cells (one byte each, 0 empty, else a palette
 //   colour from 1), numbered x + size_x * (z + size_z * y) like the room.

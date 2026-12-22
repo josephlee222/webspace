@@ -11,7 +11,7 @@ signal avatar_exited(portal: Portal)
 ## through (v0.3.1). Leaving through the front, the way it came, is
 ## avatar_exited (step back to cancel).
 signal avatar_crossed(portal: Portal)
-## The avatar walked into a closed portal (space logic closed it, v0.3 M16).
+## The avatar walked into a closed portal (space logic closed it).
 signal avatar_refused(portal: Portal)
 
 ## How thick the camera's slab on the portal plane is, metres.
@@ -24,7 +24,7 @@ var target := ""
 ## Shown on the card until the target's manifest answers.
 var title := ""
 var size := OmiLinkExtension.DEFAULT_SIZE
-## How it looks and travels (ws:portal_style, v0.3 M16); null = plain.
+## How it looks and travels (ws:portal_style); null = plain.
 var style: PortalStyle
 ## The URL of the scene file it came from, for files its style names.
 var asset_base := ""

@@ -1,14 +1,13 @@
 class_name MouseLook
 extends Node
-## Click-to-look on desktop (plan M6.13): a left click on the world (one no
-## Control took) captures the mouse, so moving it turns the camera; Esc,
-## gamepad Start or leaving the window frees it. Holding the right button
-## to look (InputActions.LOOK_DRAG) keeps working either way.
+## Click-to-look on desktop: a left click on the world (one no Control took)
+## captures the mouse, so moving it turns the camera; Esc, gamepad Start or
+## leaving the window frees it. Holding the right button to look
+## (InputActions.LOOK_DRAG) keeps working either way.
 ##
-## MoveInput already reads mouse motion while the mouse is captured; this
-## node only decides when it is. Esc while captured only frees the mouse
-## (v0.2 M7.12); a second Esc opens the menu, like pointer lock in a
-## browser.
+## MoveInput already reads mouse motion while the mouse is captured; this node
+## only decides when it is. Esc while captured only frees the mouse; a second
+## Esc opens the menu, like pointer lock in a browser.
 
 ## Settings > Controls > Click to look.
 var enabled := true
@@ -17,8 +16,8 @@ var enabled := true
 var gate: Callable = func() -> bool: return true
 ## Tests: whether captured, without a real window to capture in.
 var captured := false
-## func(position: Vector2) -> bool: a click on the world went to something
-## in it (a space's button, v0.2 M10.12) instead of capturing the mouse.
+## func(position: Vector2) -> bool: a click on the world went to something in
+## it (a space's button) instead of capturing the mouse.
 var click_world: Callable
 ## func() -> bool: a click with the mouse captured (the centre dot) went
 ## to something in the world.
@@ -27,7 +26,7 @@ var click_aimed: Callable
 
 ## Settings > Controls > Click to look.
 func bind_settings() -> void:
-	Settings.on(UserSettings.CLICK_TO_LOOK, func(v: Variant) -> void: enabled = bool(v))
+	Settings.on(self, UserSettings.CLICK_TO_LOOK, func(v: Variant) -> void: enabled = bool(v))
 
 func capture() -> void:
 	if not enabled or not gate.call():

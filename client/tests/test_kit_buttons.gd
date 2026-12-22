@@ -1,7 +1,7 @@
 extends GutTest
-## Buttons by look and tone (0.4.0 M26.7, M26.8): every look in every tone
-## and scheme reads, views name a look (never a variation), and a selected
-## IconButton is the accent with a pressed state the owner controls.
+## Buttons by look and tone: every look in every tone and scheme reads, views
+## name a look (never a variation), and a selected IconButton is the accent
+## with a pressed state the owner controls.
 
 const SCHEMES := [UiTokens.Scheme.DARK, UiTokens.Scheme.LIGHT, UiTokens.Scheme.HIGH_CONTRAST]
 
@@ -90,8 +90,8 @@ func test_views_name_looks_not_variations() -> void:
 	assert_eq(UiLint.problems(), PackedStringArray(), "no view names a button variation")
 
 
-## Found in M26-B: a button kept the touch height of the UI size it was
-## made at (the start page's Open was 40 dp after a change to 0.8).
+## A button kept the touch height of the UI size it was made at (the start
+## page's Open was 40 dp after a change to 0.8).
 func test_a_button_keeps_its_touch_height_when_the_ui_size_changes() -> void:
 	var was := Ui.ui_scale
 	var b: Button = add_child_autofree(B.button("Open", &"filled"))

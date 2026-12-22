@@ -1,7 +1,6 @@
 extends GutTest
-## Voxel plan VX-1: a space's look (sky colours, sun, ambient light, fog,
-## edges, sky image) shows while it is open, and the app's own look comes
-## back when it closes.
+## A space's look (sky colours, sun, ambient light, fog, edges, sky image)
+## shows while it is open, and the app's own look comes back when it closes.
 
 var _look: SpaceEnvironment
 var _world: WorldEnvironment

@@ -1,10 +1,9 @@
 class_name CreatorRail
 extends PanelContainer
-## The editor's tool rail down the left (0.4.0 M23-B/C, mockup "Main"):
-## Select, Blocks, Paint, Pieces, Stamps and Layers (which shows or hides
-## the inspector), each an icon over its name on desktop and an icon alone
-## on a phone. The tool in use is filled with the accent colour (a
-## ToolGroup, 0.4.0 M26.10).
+## The editor's tool rail down the left: Select, Blocks, Paint, Pieces, Stamps
+## and Layers (which shows or hides the inspector), each an icon over its name
+## on desktop and an icon alone on a phone. The tool in use is filled with the
+## accent colour (a ToolGroup).
 
 signal tool_picked(tool: CreatorTools.Tool)
 signal layers_pressed

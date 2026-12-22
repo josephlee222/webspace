@@ -1,8 +1,8 @@
 extends GutTest
-## 0.4.0 M25.5: Picnic Park (samples/picnic) is an editor project. Its
-## source opens in the editor with nothing to fix, uses every piece of the
-## library, and an untouched save writes the same bytes back, so the
-## committed files are exactly what the editor keeps.
+## Picnic Park (samples/picnic) is an editor project. Its source opens in the
+## editor with nothing to fix, uses every piece of the library, and an
+## untouched save writes the same bytes back, so the committed files are
+## exactly what the editor keeps.
 
 const SOURCE := "../samples/picnic"
 const FILES: Array[String] = ["voxspace.json", "voxels/ground.vox", "voxels/details.vox", "voxels/foliage.vox"]

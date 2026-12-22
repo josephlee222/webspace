@@ -1,7 +1,6 @@
-// A blueprint's outline over a build canvas (0.4.0 M20-C): see-through
-// cubes, bright along their edges, gently breathing (still when the
-// visitor asks for less motion: ws_motion 0). Unshaded, so it reads the
-// same at night and on every renderer.
+// A blueprint's outline over a build canvas: see-through cubes, bright along
+// their edges, gently breathing (still when the visitor asks for less motion:
+// ws_motion 0). Unshaded, so it reads the same at night and on every renderer.
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
 

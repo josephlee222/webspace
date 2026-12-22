@@ -1,7 +1,7 @@
 class_name Spinner
 extends ProgressRing
-## An indeterminate ProgressRing (K2): "working on it", for waits with no
-## known length (finding a space, joining a room).
+## An indeterminate ProgressRing: "working on it", for waits with no known
+## length (finding a space, joining a room).
 
 
 func _init() -> void:

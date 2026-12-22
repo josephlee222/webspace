@@ -1,6 +1,6 @@
-// libFuzzer target for pane documents (v0.2 M11.1), which the app reads
-// from any space's server. Build: cmake -DWEBSPACE_FUZZ=ON with clang;
-// run: fuzz_pane -max_total_time=60 core/fuzz/corpus/pane
+// libFuzzer target for pane documents, which the app reads from any space's
+// server. Build: cmake -DWEBSPACE_FUZZ=ON with clang; run: fuzz_pane
+// -max_total_time=60 core/fuzz/corpus/pane
 #include <cstddef>
 #include <cstdint>
 #include <functional>

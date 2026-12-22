@@ -1,6 +1,6 @@
 class_name StepperRow
 extends FieldRow
-## Title (and hint) with a Stepper beside them (0.4.0 M26.14), e.g. "Seeds
+## Title (and hint) with a Stepper beside them, e.g. "Seeds
 ## to buy  − 3 +".
 
 signal value_changed(value: int)

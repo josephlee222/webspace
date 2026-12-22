@@ -1,7 +1,7 @@
 class_name CreatorActionBar
 extends PanelContainer
 ## The Select, Pieces and Stamps tools' buttons over the world, top left
-## (0.4.0 M23-C, docs/creating.md), where the block tools have their shapes
+## (docs/creating.md), where the block tools have their shapes
 ## (CreatorToolBar):
 ##
 ## - Select with cubes selected: Turn, Raise, Lower, Copy, Paste, Save as

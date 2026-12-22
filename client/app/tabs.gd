@@ -1,10 +1,10 @@
 class_name Tabs
 extends Node
-## Tabs (plan M6.3): several places open, one live. Only the current tab has
-## a space loaded; the others are suspended: room left, scene freed, and
-## only their address, title, where the avatar stood and their own
-## Back/Forward history kept. Switching back reopens the space from the
-## asset cache and puts the avatar where it was.
+## Tabs: several places open, one live. Only the current tab has a space
+## loaded; the others are suspended: room left, scene freed, and only their
+## address, title, where the avatar stood and their own Back/Forward history
+## kept. Switching back reopens the space from the asset cache and puts the
+## avatar where it was.
 ##
 ## A tab with no address shows the start page (the new-tab page).
 
@@ -23,8 +23,8 @@ class Tab:
 	var title := "New tab"
 	var at := Transform3D()  # where the avatar stood
 	var history: RefCounted  # NavigationHistory
-	## The space's colour (manifest accent, else a steady tint of its
-	## host) for the tab's dot (v0.2 M7.21).
+	## The space's colour (manifest accent, else a steady tint of its host) for
+	## the tab's dot.
 	var color := Color(0, 0, 0, 0)
 	## The space is being fetched or built (the tab shows a spinner).
 	var loading := false

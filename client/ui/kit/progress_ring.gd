@@ -1,9 +1,9 @@
 class_name ProgressRing
 extends Control
-## Determinate or indeterminate progress as a ring (K2): `value` from 0 to
-## 1, or `indeterminate` for a turning arc. Same property names as
-## ProgressBar, so it can replace one. Draws only; turns only while
-## visible (no _process otherwise).
+## Determinate or indeterminate progress as a ring: `value` from 0 to 1, or
+## `indeterminate` for a turning arc. Same property names as ProgressBar, so it
+## can replace one. Draws only; turns only while visible (no _process
+## otherwise).
 
 ## Ring diameter in dp.
 @export var size_dp := 32.0:
@@ -19,8 +19,8 @@ extends Control
 		indeterminate = v
 		_update_processing()
 		queue_redraw()
-## Text in the middle, such as a countdown's seconds left (v0.2 M11-A pane
-## countdowns): data, shown as given. Sized to the ring.
+## Text in the middle, such as a countdown's seconds left (pane countdowns):
+## data, shown as given. Sized to the ring.
 var text := "":
 	set(v):
 		if v == text:

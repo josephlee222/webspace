@@ -10,10 +10,10 @@ import (
 	"github.com/josephlee222/webspace/server/internal/store"
 )
 
-// Check reports what p's rules will do to the data a store holds for the
-// space at spacePath (wsd validate --saved, M14.6): values whose kind
-// changed reset to their start values, renames carry data across, and
-// stored names that are no longer saved stay untouched. It changes nothing.
+// Check reports what p's rules will do to the data a store holds for the space
+// at spacePath (wsd validate --saved): values whose kind changed reset to
+// their start values, renames carry data across, and stored names that are no
+// longer saved stay untouched. It changes nothing.
 func Check(st store.Store, spacePath string, p *logic.Program) ([]string, error) {
 	defs := map[string]logic.SavedVar{}
 	for _, v := range p.SavedVars() {

@@ -1,8 +1,8 @@
 class_name SpaceWater
 extends Node3D
-## Being in a space's water (v0.2 M8.9): water deeper than WADE_DEPTH slows
-## the avatar, wading leaves ripple rings, and a camera under the surface
-## sees the water's colour as fog.
+## Being in a space's water: water deeper than WADE_DEPTH slows the avatar,
+## wading leaves ripple rings, and a camera under the surface sees the water's
+## colour as fog.
 ##
 ## The app adds the space's root and each streamed chunk (add / remove);
 ## the surfaces come from WsMaterialExtension. One _physics_process call per

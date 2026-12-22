@@ -189,7 +189,7 @@ func TestToken(t *testing.T) {
 }
 
 // Signing in with POST, the wrong-token limit, logging out, and a changed
-// token ending sessions (0.4.0 R.7).
+// token ending sessions.
 func TestSignIn(t *testing.T) {
 	current := token
 	h, _ := newTest(t, token)

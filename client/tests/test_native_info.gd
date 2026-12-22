@@ -1,5 +1,5 @@
 extends GutTest
-## M0.3: the GDExtension loads and exposes WebspaceInfo.version().
+## The GDExtension loads and exposes WebspaceInfo.version().
 
 
 func test_extension_class_is_registered() -> void:

@@ -13,20 +13,19 @@ static func gallery_glb() -> String:
 	return repo_root().path_join("samples/gallery/scene.glb")
 
 
-## The quiz hall off the gallery (v0.2 M11-B).
+## The quiz hall off the gallery.
 static func quiz_dir() -> String:
 	return repo_root().path_join("samples/quiz")
 
 
-## The farm game off the plaza (v0.3 M18-B); its logic.json and panes are
-## committed, its models and Mabel are generated.
+## The farm game off the plaza; its logic.json and panes are committed, its
+## models and Mabel are generated.
 static func farm_dir() -> String:
 	return repo_root().path_join("samples/farm")
 
 
-## The Build Yard off the plaza (0.4.0 M21-B); its logic.json and panes are
-## committed, Rivet, the signs and the blueprints (with their pictures) are
-## generated.
+## The Build Yard off the plaza; its logic.json and panes are committed, Rivet,
+## the signs and the blueprints (with their pictures) are generated.
 static func yard_dir() -> String:
 	return repo_root().path_join("samples/yard")
 
@@ -36,7 +35,7 @@ static func starter_glb() -> String:
 	return repo_root().path_join("samples/starter/scene.glb")
 
 
-## The neon night corner (v0.4.0 M20-A), built by tools/gltfgen/neon_fixtures.py.
+## The neon night corner, built by tools/gltfgen/neon_fixtures.py.
 static func neon_corner_glb() -> String:
 	return ProjectSettings.globalize_path("res://tests/fixtures/neon/corner/scene.glb")
 
@@ -57,7 +56,7 @@ static func gltf_node_count(glb_path: String) -> int:
 	return (doc.get("nodes", []) as Array).size() + 1
 
 
-## Packed copies of the samples (tools/pack, M5.3). tools/build.py test gut
-## writes them to build/packed/<name> before the tests run.
+## Packed copies of the samples (tools/pack). tools/build.py test gut writes
+## them to build/packed/<name> before the tests run.
 static func packed_glb(space: String) -> String:
 	return repo_root().path_join("build/packed").path_join(space).path_join("scene.glb")

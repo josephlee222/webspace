@@ -1,8 +1,8 @@
 class_name BuildCursor
 extends MeshInstance3D
-## The build view's cursor (0.4.0 M20.22): a see-through block where the
-## next block lands, in the colour it will be, or a red box round the block
-## an erase takes away. SpaceCanvases owns it; the build view moves it.
+## The build view's cursor: a see-through block where the next block lands, in
+## the colour it will be, or a red box round the block an erase takes away.
+## SpaceCanvases owns it; the build view moves it.
 
 ## How much bigger than a block it is drawn, so it never fights the faces.
 const PLACE_SCALE := 1.02

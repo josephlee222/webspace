@@ -1,8 +1,8 @@
 extends GutTest
-## 0.4.0 M23-C: the Stamps catalog (CreatorStamps), fitting a stamp's
-## colours and cube size to a layer, the Stamps tool and the Select tool's
-## move, turn, copy, paste, delete and "Save as stamp" (CreatorSelect), on a
-## real WebspaceVoxelWorld driven by rays.
+## The Stamps catalog (CreatorStamps), fitting a stamp's colours and cube size
+## to a layer, the Stamps tool and the Select tool's move, turn, copy, paste,
+## delete and "Save as stamp" (CreatorSelect), on a real WebspaceVoxelWorld
+## driven by rays.
 
 const DOWN := Vector3.DOWN
 const SCRATCH := "user://test-creator-stamps"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Golden fixtures for the app's build-canvas mesher (0.4.0 M20-C).
+"""Golden fixtures for the app's build-canvas mesher.
 
 The app meshes build canvases in C++ (client/native/core/src/canvas.cpp),
 a port of the voxel kit's greedy mesher (voxmesh.mesh_grid) so a canvas

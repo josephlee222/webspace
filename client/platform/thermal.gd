@@ -1,6 +1,6 @@
 class_name Thermal
 extends RefCounted
-## Device thermal state (plan M5.9), the same scale on every OS.
+## Device thermal state, the same scale on every OS.
 ##
 ## iOS: NSProcessInfo.thermalState, through the GDExtension (DeviceThermal).
 ## Android 10+: PowerManager.getCurrentThermalStatus(), through Godot's

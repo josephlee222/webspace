@@ -1,8 +1,8 @@
 class_name SizeSwitch
 extends Container
-## Shows one of its children by the window's size class (v0.3 M13.3):
-## a list on phones, a grid on tablets, a two-pane layout on desktop,
-## without the screen code checking sizes itself.
+## Shows one of its children by the window's size class: a list on phones, a
+## grid on tablets, a two-pane layout on desktop, without the screen code
+## checking sizes itself.
 ##
 ##     B.by_size(phone_list, tablet_grid, desktop_panes)
 ##

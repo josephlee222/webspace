@@ -1,10 +1,10 @@
 class_name AppCreator
 extends Node
-## The space editor's part of the app (0.4.0 M23-B, docs/creating.md): the
-## start page's Create section opens the `creator` route on a project; this
-## puts the editor's 3D world (CreatorStage) and camera (CreatorCamera) in
-## the scene, turns the world on (the start page turns it off), gives it the
-## space's sky, and brings the start page back when the editor closes.
+## The space editor's part of the app (docs/creating.md): the start page's
+## Create section opens the `creator` route on a project; this puts the
+## editor's 3D world (CreatorStage) and camera (CreatorCamera) in the scene,
+## turns the world on (the start page turns it off), gives it the space's sky,
+## and brings the start page back when the editor closes.
 ##
 ## Walk here: the stage's auto colliders, the avatar dropped at the spot
 ## with the normal controls and a Back to the editor button; rules, NPCs

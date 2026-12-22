@@ -8,7 +8,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/space"
 )
 
-// Check is what a space check found (0.4.0 R.4).
+// Check is what a space check found.
 type Check struct {
 	// Problem says why the space cannot serve ("" when it can): its
 	// manifest or scene is missing or broken. Such a space stays off the

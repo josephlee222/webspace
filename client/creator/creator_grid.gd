@@ -1,8 +1,8 @@
 class_name CreatorGrid
 extends MeshInstance3D
-## The grid plane the editor builds on air with (0.4.0 M23-B): a faint grid
-## at the plane's height, one line per cube of the current layer, fading
-## out SPAN_M from the camera's focus (creator_grid.gdshader).
+## The grid plane the editor builds on air with: a faint grid at the plane's
+## height, one line per cube of the current layer, fading out SPAN_M from the
+## camera's focus (creator_grid.gdshader).
 
 const SHADER := preload("res://creator/creator_grid.gdshader")
 ## Metres across the drawn plane.

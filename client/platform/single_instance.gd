@@ -1,8 +1,8 @@
 class_name SingleInstance
 extends Node
-## One running app per user on desktop (plan M6.14). The first instance
-## listens on a loopback TCP port; a second launch hands its webspace:// link
-## (or nothing, to bring the window forward) to the first and quits.
+## One running app per user on desktop. The first instance listens on a
+## loopback TCP port; a second launch hands its webspace:// link (or nothing,
+## to bring the window forward) to the first and quits.
 ##
 ## Where the first instance listens is in a lock file in the user's private
 ## app folder, with a random token that the second launch must send back,

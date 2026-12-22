@@ -2,8 +2,8 @@ class_name SpaceSky
 extends RefCounted
 ## One space's drawn sky (environment.skybox): the webspace_sky shader, its
 ## look from SkyPresets and the manifest, and the clock of a timed sky.
-## SpaceEnvironment owns it, applies it to the space's Environment and Sun,
-## and ticks it (v0.2 M8).
+## SpaceEnvironment owns it, applies it to the space's Environment and Sun, and
+## ticks it.
 
 ## Quality tiers (QualityManager.Tier order).
 enum Tier { LOW, MID, HIGH }
@@ -153,7 +153,7 @@ func apply(l: Dictionary, env: Environment, light: DirectionalLight3D) -> void:
 			env.sky = sky
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = l.ambient_color
-		# Nights keep a floor on the renderers that draw them darkest (R.28).
+		# Nights keep a floor on the renderers that draw them darkest.
 		var floor := NightFloor.for_renderer()
 		env.ambient_light_energy = NightFloor.ambient(l.ambient_energy, l.ambient_color, floor.ambient)
 		env.tonemap_exposure = NightFloor.exposure(darkness(), floor)
@@ -196,7 +196,7 @@ static func twinkle(step: int) -> int:
 	return next
 
 
-## How dark it is, 0 (day) to 1 (night): SpaceLights turns lamps on (M8-B).
+## How dark it is, 0 (day) to 1 (night): SpaceLights turns lamps on.
 func darkness() -> float:
 	if look.is_empty():
 		return 0.0

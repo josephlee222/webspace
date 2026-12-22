@@ -1,4 +1,4 @@
-"""Material extensions through gltfpack (v0.4.0 M20.1): gltfpack keeps no
+"""Material extensions through gltfpack: gltfpack keeps no
 material extension it does not know and drops texture coordinates that no
 texture reads, so WS_material (water, neon, baked light) is saved before
 packing and given back after. With a gltfpack on PATH or in GLTFPACK, a

@@ -1,9 +1,8 @@
 class_name AppCommands
 extends Node
-## Runs commands (UI structure plan, S4; was main.gd): shortcuts
-## (Commands.LIST), the app menu, the phone's address sheet chips and Esc
-## or gamepad Start. The browser shell runs its own (Back, Reload...); the
-## rest are here.
+## Runs commands: shortcuts (Commands.LIST), the app menu, the phone's address
+## sheet chips and Esc or gamepad Start. The browser shell runs its own (Back,
+## Reload...); the rest are here.
 
 ## Commands that keep a captured mouse (they don't open a screen or field).
 const KEEP_POINTER: Array[StringName] = [&"fullscreen", &"next_tab", &"previous_tab", &"bookmark",
@@ -95,8 +94,8 @@ func open_tabs() -> void:
 	})
 
 
-## The site panel by the address's lock (v0.2 M7.15): connection, server,
-## room and who is here.
+## The site panel by the address's lock: connection, server, room and who is
+## here.
 func open_site_panel() -> void:
 	app.mouse_look.release()
 	var space: SpaceModel = app.shell.space
@@ -109,10 +108,10 @@ func open_site_panel() -> void:
 	})
 
 
-## Shares the open space's https address (review U11): the system share
-## sheet on Android, else the clipboard. The address opens wsd's page with
-## an "Open in 3D Webspace" button, so it works with or without the app.
-## Returns how it went: "sheet", "copied" or "" (nothing open).
+## Shares the open space's https address: the system share sheet on Android,
+## else the clipboard. The address opens wsd's page with an "Open in 3D
+## Webspace" button, so it works with or without the app. Returns how it went:
+## "sheet", "copied" or "" (nothing open).
 func share_space() -> String:
 	var link: String = app.shell.bookmark_address()
 	if link == "":

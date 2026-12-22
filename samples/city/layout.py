@@ -1,4 +1,4 @@
-"""Where Neon City's life happens (0.4.0 M24-E): the shared numbers of the
+"""Where Neon City's life happens: the shared numbers of the
 maglev, the Sky Deck and its lift, the stations' platforms, the zones, the
 NPCs' homes and walks, the data shards and the courier run, and the nav
 graph the NPCs walk on.
@@ -107,7 +107,7 @@ KIOSK = (-5.0, 0.25, 20.0)  # the City Pass kiosk, near where people arrive
 GUIDE_HOME = (4.0, 0.25, 20.0)
 GUIDE_YAW = 180.0  # looks south, towards the portal people arrive from
 
-# --- the market square (B3), the noodle bar and the arcade ------------------------------
+# --- the market square, the noodle bar and the arcade ------------------------------
 SQUARE = (-145.0, -49.0, -133.0, -37.0)  # the B3 square (districts._market_square)
 CHEF_HOME = (-139.4, 0.25, -39.5)  # beside the noodle cart
 CHEF_YAW = 90.0  # looks west over the square
@@ -120,7 +120,7 @@ COURIER_SECONDS = 90
 COURIER_DROP = (48.0, 0.0, -117.0)  # the Stacks drop point (D2's middle street)
 COURIER_PAD = 1.5  # the pad's half width
 
-# --- the substation (F6) ---------------------------------------------------------------
+# --- the substation ---------------------------------------------------------------
 SWITCH_AT = (243.5, 0.25, 254.5)  # by the substation's gate
 SURGE_SECONDS = 900  # a blackout every 15 minutes
 BLACKOUT_SECONDS = 180  # the power comes back by itself after this
@@ -256,8 +256,6 @@ def nav_graph() -> dict:
         out |= {lo + (hi - lo) * k / n for k in range(n)}
         return sorted(out)
 
-    xs = [x for x, _a, _b in ALONG_Z]
-    zs = [z for z, _a, _b in ALONG_X]
     spot_z = [s[1][2] for s in SPOTS] + [s[0][2] for s in SPOTS]
     spot_x = [s[1][0] for s in SPOTS] + [s[0][0] for s in SPOTS]
     for x, a, b in ALONG_Z:

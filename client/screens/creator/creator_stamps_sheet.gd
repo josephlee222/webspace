@@ -1,10 +1,10 @@
 class_name CreatorStampsSheet
 extends Sheet
-## The Stamps sheet (0.4.0 M23.12, docs/creating.md): the ready-made
-## models (trees, plants and rocks, seats and tables, lamps and fences,
-## crates and things, building parts) and the ones saved from a selection
-## ("Saved by you"), each a picture to pick, with a search. Picking one
-## closes the sheet; taps in the world then write it into the layer.
+## The Stamps sheet (docs/creating.md): the ready-made models (trees, plants
+## and rocks, seats and tables, lamps and fences, crates and things, building
+## parts) and the ones saved from a selection ("Saved by you"), each a picture
+## to pick, with a search. Picking one closes the sheet; taps in the world then
+## write it into the layer.
 
 signal picked(name: String)
 signal remove_requested(name: String)

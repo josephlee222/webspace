@@ -112,9 +112,9 @@ type Config struct {
 	Creator   Creator    `toml:"creator"`
 }
 
-// Creator turns on the creator API (0.4.0 M22-D, docs/hosting.md "Letting
-// people make spaces"): people the host names make, test and publish voxel
-// spaces from the app. Off by default; read at start-up.
+// Creator turns on the creator API (docs/hosting.md "Letting people make
+// spaces"): people the host names make, test and publish voxel spaces from the
+// app. Off by default; read at start-up.
 type Creator struct {
 	Enabled          bool   `toml:"enabled"`
 	Dir              string `toml:"dir"`    // default "creator", next to wsd.toml
@@ -125,14 +125,14 @@ type Creator struct {
 	BuildsPerHour    int    `toml:"builds_per_hour"`
 }
 
-// Page configures the HTML page browsers get for a space's address, the
-// page a shared link opens (Android review U11). Reloaded with the file.
+// Page configures the HTML page browsers get for a space's address, the page a
+// shared link opens. Reloaded with the file.
 type Page struct {
 	// AppURL is where the page's "Get the app" link goes; default
 	// DefaultAppURL. Point it at your own builds if you ship them.
 	AppURL string `toml:"app_url"`
-	// Index turns the space list browsers get at "/" on or off (default on,
-	// v0.3.1 M19.26). A space served at "/" always wins over it.
+	// Index turns the space list browsers get at "/" on or off (default on). A
+	// space served at "/" always wins over it.
 	Index *bool `toml:"index"`
 }
 
@@ -142,8 +142,8 @@ func (p Page) IndexOn() bool { return p.Index == nil || *p.Index }
 // DefaultAppURL is the 3D Webspace release page.
 const DefaultAppURL = "https://github.com/josephlee222/webspace/releases/latest"
 
-// Crash lets apps that opted in send crash reports to POST /api/crash
-// (plan M6.9). Off by default; read at start-up.
+// Crash lets apps that opted in send crash reports to POST /api/crash. Off by
+// default; read at start-up.
 type Crash struct {
 	Enabled    bool   `toml:"enabled"`
 	Dir        string `toml:"dir"`         // default "crash", next to wsd.toml
@@ -151,10 +151,9 @@ type Crash struct {
 	PerHour    int    `toml:"per_hour"`    // reports per client address per hour; default 10
 }
 
-// Avatars lets people in a room share the avatars they imported (v0.2
-// M9.8): the app uploads its avatar file to /api/avatars/<sha256> with its
-// room session token, and the others fetch it from there. Off by default;
-// read at start-up.
+// Avatars lets people in a room share the avatars they imported: the app
+// uploads its avatar file to /api/avatars/<sha256> with its room session
+// token, and the others fetch it from there. Off by default; read at start-up.
 type Avatars struct {
 	Enabled bool   `toml:"enabled"`
 	Dir     string `toml:"dir"`      // default "avatars", next to wsd.toml
@@ -162,9 +161,9 @@ type Avatars struct {
 	PerHour int    `toml:"per_hour"` // uploads per key and per client address per hour; default 20
 }
 
-// Store is where wsd keeps the saved data of space logic (v0.3 M14): one
-// bbolt file, opened the first time a space with saved variables opens a
-// room. Read at start-up.
+// Store is where wsd keeps the saved data of space logic: one bbolt file,
+// opened the first time a space with saved variables opens a room. Read at
+// start-up.
 type Store struct {
 	Path  string `toml:"path"`   // default "logic.db" in data_dir; relative paths are next to wsd.toml
 	MaxMB int    `toml:"max_mb"` // saved data of one space; default 16
@@ -193,8 +192,8 @@ type Realtime struct {
 	Banned        []string `toml:"banned"`
 }
 
-// Roles names the keys with a role on this server (v0.3 M15-C). Reloaded
-// with the rest of the file. A key in both lists is an owner.
+// Roles names the keys with a role on this server. Reloaded with the rest of
+// the file. A key in both lists is an owner.
 type Roles struct {
 	Owner     []string `toml:"owner"`
 	Moderator []string `toml:"moderator"`

@@ -1,13 +1,11 @@
-"""Tests for tools/docs_check.py (run by `python tools/build.py test py`)."""
+"""Tests for tools/buildkit/docs_check.py (run by `python tools/build.py test py`)."""
 
-import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
 
-_spec = importlib.util.spec_from_file_location("docs_check", Path(__file__).resolve().parents[1] / "docs_check.py")
-docs_check = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(docs_check)
+from buildkit import docs_check
+
 
 GOOD_PAGE = """# Skies
 
@@ -47,6 +45,15 @@ class DocsCheckTest(unittest.TestCase):
         self.assertEqual(docs_check.check_links(self.root, self.files()), [])
         self.assertEqual(docs_check.check_index(self.root), [])
         self.assertEqual(docs_check.check_template(self.root), [])
+
+    def test_plan_codes_are_found_and_look_alikes_are_not(self):
+        page = self.root / "code.gd"
+        for line in ["## Emotes (v0.3 M13.20): wave", "# M23-B: the rail", "# Gate M4", "// 0.4.0 R.12: kept"]:
+            page.write_text(line + "\n", encoding="utf-8")
+            self.assertEqual(len(docs_check.check_plan_codes(self.root, [page])), 1, line)
+        for line in ["## the substation in F6", 'd="M12.5 3L4 5"', "# 0.4.0 apps read it", "var M2 := 1", "## -M1.5"]:
+            page.write_text(line + "\n", encoding="utf-8")
+            self.assertEqual(docs_check.check_plan_codes(self.root, [page]), [], line)
 
     def test_slug_matches_github(self):
         self.assertEqual(docs_check.slug("Sky (`client/runtime/sky/`)"), "sky-clientruntimesky")

@@ -1,8 +1,8 @@
 extends Node
-## Opens and closes screens, registered as the `Router` autoload (UI
-## structure plan, S1). Screens are made on first open into the host that
-## main mounts, and their models on first use (models are made early so
-## main can connect their signals before the screen exists).
+## Opens and closes screens, registered as the `Router` autoload. Screens are
+## made on first open into the host that main mounts, and their models on first
+## use (models are made early so main can connect their signals before the
+## screen exists).
 ##
 ## Back: Router.back() asks the screen that owns the top overlay first
 ## (Screen.back()), then closes the top overlay, then runs `fallback_back`

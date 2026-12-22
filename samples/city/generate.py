@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Neon City, the "city" sample space (0.4.0 M24-C to M24-E): a voxel
+"""Generate Neon City, the "city" sample space: a voxel
 megacity at night, 576 m across in 6 x 6 districts of 96 m, round a 336 m
 Spire, streamed as you walk.
 
@@ -55,8 +55,8 @@ GROUND_LO = -8.5  # two layers of 4 m cubes: the canals cut the top one
 
 # The maglev (layout.py has its numbers, shared with the rules): a loop on
 # pillars over the avenues round the Spire's four cells, a spur east to the
-# depot (E5) and a station in each district the loop passes (platform on
-# the inner side, stairs down along the avenue).
+# depot and a station in each district the loop passes (platform on the inner
+# side, stairs down along the avenue).
 QUAY_WALL = 2.5  # the invisible wall along the quays
 TRACK, TRACK_Y, TRACK_W, PLATFORM_W, STAIR_STEP = L.TRACK, L.TRACK_Y, L.TRACK_W, L.PLATFORM_W, L.STAIR_STEP
 SPUR_END = 136.0  # the depot spur runs along z = TRACK from the loop to here
@@ -341,8 +341,8 @@ class NeonCity(SpaceScene):
         self.view("club", (sx6 + 71, 1.95, sz6 + 62), (sx6 + 71, 4, sz6 + 92), fov=65)
         self.view("docks_cranes", (200, 1.7, cz - 8), (260, 20, cz + 24), fov=65)
         self.view("maglev", (-92.5, TRACK_Y + 1.7, -12), (-92.5, TRACK_Y, 60), fov=65)
-        # Life (M24-E): the train in the Market station, the Sky Deck, the
-        # noodle bar, the courier's drop point, the news gantry, the switch.
+        # Life: the train in the Market station, the Sky Deck, the noodle bar,
+        # the courier's drop point, the news gantry, the switch.
         self.view("train", (-92.5, TRACK_Y + 1.7, 14), (-96, TRACK_Y + 1.5, -4), fov=65)
         self.view("sky_deck", (-6, SKY_DECK + 2.2, L.SPAWN_DECK[2] + 1.0), (2, SKY_DECK + 1.0, L.DECK_CORE), fov=65)
         self.view("sky_deck_out", (0, SKY_DECK + 2.5, L.DECK_CORE + 1.5), (0, 100, 200), fov=65)
@@ -424,9 +424,9 @@ def manifest() -> dict:
         "title": "Neon City",
         "description": "A voxel megacity at night: neon streets, the Spire, rain and flying traffic, streamed as you walk",
         "spawn": "arrival",
-        # Districts stream in rings that cover each other (0.4.0 M24-A):
-        # older apps would load every ring at once, on top of each other, so
-        # they get "Needs a newer app" instead of a broken city.
+        # Districts stream in rings that cover each other: older apps would
+        # load every ring at once, on top of each other, so they get "Needs a
+        # newer app" instead of a broken city.
         "minClient": "0.4.0",
         "environment": {
             "gravity": -9.81,

@@ -1,10 +1,10 @@
 class_name SpaceModel
 extends ScreenModel
-## The open space as the in-space chrome shows it (UI structure plan, S4):
-## its address and title, how far it has loaded, its picture, what Back,
-## Forward and Reload can do and whether it is bookmarked. It wraps a
-## SpaceRuntime so the views (SpaceToolbar, TitlePill, LoadingCard) never
-## touch the runtime; BrowserShell makes one per runtime.
+## The open space as the in-space chrome shows it: its address and title, how
+## far it has loaded, its picture, what Back, Forward and Reload can do and
+## whether it is bookmarked. It wraps a SpaceRuntime so the views
+## (SpaceToolbar, TitlePill, LoadingCard) never touch the runtime; BrowserShell
+## makes one per runtime.
 ##
 ## Changes are sent at once (flush), not once a frame: the loading card
 ## must show in the frame the address is submitted.
@@ -50,7 +50,7 @@ func insecure() -> bool:
 	return is_insecure(url)
 
 
-## Opened from a file on this device, not from an address (review D2).
+## Opened from a file on this device, not from an address.
 func is_local_file() -> bool:
 	return url == "" and file != ""
 
@@ -65,9 +65,9 @@ func shown_address() -> String:
 ## panel: nothing, https, http, a file on this device, or a failed space.
 enum Site { NONE, SECURE, INSECURE, FILE, FAILED }
 
-## Each Site's icon and tone (review D2, M3): a magnifier for
-## nothing, the lock (open over http://) for an address, a file for a
-## local file, a warning when the space failed.
+## Each Site's icon and tone: a magnifier for nothing, the lock (open over
+## http://) for an address, a file for a local file, a warning when the space
+## failed.
 const SITE_LOOK := {
 	Site.NONE: {"icon": &"search", "tone": &"neutral"},
 	Site.SECURE: {"icon": &"lock", "tone": &"neutral"},

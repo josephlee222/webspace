@@ -1,13 +1,12 @@
 class_name CreatorProjects
 extends RefCounted
-## The spaces a creator makes in the app (0.4.0 M23-A, docs/creating.md):
-## one folder each under user://creator/<id>/, holding project.json (title,
-## template, when it was made and last saved) and source/, the voxel space
-## source (voxspace.json + voxels/*.vox) the editor saves and wsd builds.
-## New spaces start as a copy of a bundled template (res://creator/
-## templates, made by tools/gltfgen/templates.py). File work: call from a
-## worker thread (rule 4) when it may be slow (create copies a few hundred
-## kilobytes).
+## The spaces a creator makes in the app (docs/creating.md): one folder each
+## under user://creator/<id>/, holding project.json (title, template, when it
+## was made and last saved) and source/, the voxel space source (voxspace.json
+## + voxels/*.vox) the editor saves and wsd builds. New spaces start as a copy
+## of a bundled template (res://creator/ templates, made by
+## tools/gltfgen/templates.py). File work: call from a worker thread (rule 4)
+## when it may be slow (create copies a few hundred kilobytes).
 
 const ROOT := "user://creator"
 const TEMPLATES := "res://creator/templates"

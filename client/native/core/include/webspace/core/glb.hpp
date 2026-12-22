@@ -1,11 +1,11 @@
 #pragma once
 // Binary glTF (GLB) helpers that run before Godot sees a file.
 //
-// Godot's importer does not decode EXT_meshopt_compression (plan M5.1), so a
-// space packed by tools/pack is turned back into a plain GLB here, on the
-// loader's worker thread, and handed to GLTFDocument.append_from_buffer().
-// Decoding is fast (GB/s) and the compressed file is what crosses the
-// network and sits in the cache.
+// Godot's importer does not decode EXT_meshopt_compression, so a space packed
+// by tools/pack is turned back into a plain GLB here, on the loader's worker
+// thread, and handed to GLTFDocument.append_from_buffer(). Decoding is fast
+// (GB/s) and the compressed file is what crosses the network and sits in the
+// cache.
 
 #include <cstddef>
 #include <cstdint>

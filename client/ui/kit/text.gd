@@ -1,7 +1,7 @@
 class_name Text
 extends RefCounted
-## Labels by text role and tone (UI kit 2, K1; 0.4.0 M26.5): screens never
-## set font sizes or colours, and never name a label variation.
+## Labels by text role and tone (UI kit 2): screens never set font sizes or
+## colours, and never name a label variation.
 ##
 ##     box.add_child(Text.title("Settings"))
 ##     box.add_child(Text.make("Changes apply at once", &"caption"))

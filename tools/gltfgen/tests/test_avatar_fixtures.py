@@ -1,4 +1,4 @@
-"""Test avatars for avatar import (v0.2 M9.7): deterministic, and each one
+"""Test avatars for avatar import: deterministic, and each one
 shaped like the files it stands for. Run: python tools/build.py test py"""
 
 from __future__ import annotations

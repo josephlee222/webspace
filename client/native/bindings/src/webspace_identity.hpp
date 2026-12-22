@@ -1,8 +1,8 @@
 #pragma once
-// WebspaceIdentity: the root-identity maths for GDScript (v0.3 M15):
-// per-server seeds, the recovery phrase and the .wsid backup file. Pure
-// static functions, safe on worker threads (open_backup and seal_backup
-// take about half a second: call them from WorkerThreadPool).
+// WebspaceIdentity: the root-identity maths for GDScript: per-server seeds,
+// the recovery phrase and the .wsid backup file. Pure static functions, safe
+// on worker threads (open_backup and seal_backup take about half a second:
+// call them from WorkerThreadPool).
 
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
@@ -31,10 +31,10 @@ public:
                                               const godot::PackedByteArray& random);
     // {ok, payload, error ("not_backup", "version", "cost", "wrong_password", "out_of_memory")}
     static godot::Dictionary open_backup(const godot::PackedByteArray& file, const godot::String& password);
-    // The OS vault for the identity file (M15-B): "dpapi" on Windows, ""
-    // where the native side has none (Android's is in Java).
-    // Signs `message` (its UTF-8 bytes) with the Ed25519 key of a 32-byte
-    // seed: base64url without padding, as wsd reads it; "" for a bad seed.
+    // The OS vault for the identity file: "dpapi" on Windows, "" where the
+    // native side has none (Android's is in Java). Signs `message` (its UTF-8
+    // bytes) with the Ed25519 key of a 32-byte seed: base64url without
+    // padding, as wsd reads it; "" for a bad seed.
     static godot::String sign_text(const godot::PackedByteArray& seed, const godot::String& message);
     static godot::String vault_kind();
     // Empty when the OS refused or there is no vault.

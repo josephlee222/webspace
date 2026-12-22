@@ -1,4 +1,4 @@
-"""The Build Yard's blueprints (0.4.0 M21.8): twelve models to copy on a bench.
+"""The Build Yard's blueprints: twelve models to copy on a bench.
 
 Each blueprint is a small voxel model in the yard's block colours, drawn
 here with numpy and written as a MagicaVoxel file, blueprints/<id>.vox.

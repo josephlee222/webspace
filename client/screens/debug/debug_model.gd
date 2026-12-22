@@ -1,10 +1,10 @@
 class_name DebugModel
 extends ScreenModel
-## What the debug menu shows (plan M6.17; a Screen with a model since S5):
-## frame times, the room's numbers, the open space, the log, and the debug
-## tools' switches. DebugMenu feeds it a frame time every frame and calls
-## refresh() REFRESH_HZ times a second; the card (DebugCard) and the panel
-## (DebugScreen) only show `texts` and the graphs' samples.
+## What the debug menu shows: frame times, the room's numbers, the open space,
+## the log, and the debug tools' switches. DebugMenu feeds it a frame time
+## every frame and calls refresh() REFRESH_HZ times a second; the card
+## (DebugCard) and the panel (DebugScreen) only show `texts` and the graphs'
+## samples.
 ##
 ## The app's parts are duck-typed so tests can hand in stubs.
 

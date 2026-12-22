@@ -3,10 +3,10 @@
 #include <filesystem>
 
 // An exclusive lock on a file that the OS lets go of when the process ends,
-// however it ends: a clean exit, a crash or a kill (v0.3.1 M19.25). The
-// crash reporter keeps one on its run marker, so a marker whose lock can be
-// taken belongs to a run that is gone, and one whose lock is held belongs to
-// another app instance that is still running.
+// however it ends: a clean exit, a crash or a kill. The crash reporter keeps
+// one on its run marker, so a marker whose lock can be taken belongs to a run
+// that is gone, and one whose lock is held belongs to another app instance
+// that is still running.
 //
 // POSIX (Linux, Android, macOS, iOS): flock() on an open descriptor. Locks
 // belong to the open file, so two RunLocks in one process also exclude each

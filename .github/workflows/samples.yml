@@ -18,9 +18,8 @@ on:
       - "tools/gltf-validate/**"
       - "tools/pack/**"
       - "tools/tests/**"
-      - "tools/docs_check.py"
-      - "tools/contractgen.py"
       - "tools/build.py"
+      - "tools/buildkit/**"
       # What reads a space: `wsd validate`, `wsd logic test` and their checks.
       - "server/cmd/wsd/**"
       - "server/internal/space/**"

@@ -123,7 +123,7 @@ type SpaceUsage struct {
 	Players int    `json:"players"`
 	Room    int    `json:"room"`   // saved room variables
 	Timers  int    `json:"timers"` // saved timers with running keys
-	// Canvases saved and slots (copies of builds), 0.4.0 M20.12.
+	// Canvases saved and slots (copies of builds).
 	Canvases int  `json:"canvases"`
 	Slots    int  `json:"slots"`
 	Open     bool `json:"open"` // a room of the space is open

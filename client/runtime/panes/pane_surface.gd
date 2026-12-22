@@ -1,7 +1,7 @@
 class_name PaneSurface
 extends Node3D
-## Where a pane shows in the world (v0.2 M11.3): a quad on a WS_pane node,
-## facing its +Z, textured by a SubViewport that holds the pane's 2D view.
+## Where a pane shows in the world: a quad on a WS_pane node, facing its +Z,
+## textured by a SubViewport that holds the pane's 2D view.
 ##
 ## The SubViewport renders only when asked (request_update) and only while
 ## the pane is `live` (SpacePanes: on screen, within 30 m, one of the 4

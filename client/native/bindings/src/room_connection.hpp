@@ -48,18 +48,17 @@ public:
                const godot::String& name, const godot::String& avatar_url);
     void stop();
     bool is_running() const;
-    // A custom avatar to share from the next start() (v0.2 M9.9): an
-    // absolute file path (globalized user://) and its lowercase hex SHA-256;
-    // empty strings share none. When the room's server shares avatars, the
-    // file is uploaded at join and the Hello says "sha256:<hex>" instead of
-    // start()'s avatar_url.
+    // A custom avatar to share from the next start(): an absolute file path
+    // (globalized user://) and its lowercase hex SHA-256; empty strings share
+    // none. When the room's server shares avatars, the file is uploaded at
+    // join and the Hello says "sha256:<hex>" instead of start()'s avatar_url.
     void set_avatar_file(const godot::String& path, const godot::String& sha256);
     // Where this server shares avatars ("" when it does not): someone's
     // "sha256:<hex>" avatar is at get_avatars_url() + hex.
     godot::String get_avatars_url() const;
     // The room token of the last session (reports and moderation calls).
     godot::String get_session_token() const;
-    // The space saves data for you (session answer "saves", v0.3 M15.14).
+    // The space saves data for you (session answer "saves").
     bool get_space_saves() const;
     // What became of the custom avatar at the last join: {state: none |
     // unsupported | shared | refused | failed, message}.

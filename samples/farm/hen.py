@@ -1,4 +1,4 @@
-"""The farm's hens (v0.3 M18.9): a voxel creature .glb with `idle` and
+"""The farm's hens: a voxel creature .glb with `idle` and
 `walk` clips, worn by the coop's NPCs (docs/npcs.md).
 
 A russet hen about 40 cm tall in 2 cm cubes: a round body with a pale

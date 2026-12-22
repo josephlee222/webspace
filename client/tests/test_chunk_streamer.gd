@@ -1,7 +1,7 @@
 extends GutTest
-## M5.4: ChunkStreamer plans by distance and view direction, keeps at most
-## two loads in flight, frees chunks behind the viewer, and a fly-through
-## over 12 chunks never stalls a frame.
+## ChunkStreamer plans by distance and view direction, keeps at most two loads
+## in flight, frees chunks behind the viewer, and a fly-through over 12 chunks
+## never stalls a frame.
 
 const DIR := "user://test_chunks"
 const COUNT := 12

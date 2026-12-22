@@ -43,8 +43,8 @@ struct SessionResult {
     std::string avatars_url;
     // The server takes the token as a subprotocol ("room_auth":"subprotocol").
     bool token_in_protocol = false;
-    // The space keeps data for each visitor ("saves": true, v0.3 M15.14):
-    // the app nudges a backup of the identity once.
+    // The space keeps data for each visitor ("saves": true): the app nudges a
+    // backup of the identity once.
     bool saves = false;
     std::string message;  // for anything but Ok: what went wrong
 };

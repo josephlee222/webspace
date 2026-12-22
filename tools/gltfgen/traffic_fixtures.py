@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the traffic test town (0.4.0 M24-B gate): 400 cars on 12 lanes,
+"""Generate the traffic test town (gate): 400 cars on 12 lanes,
 for the app's traffic tests.
 
     town12/   a space folder (scene.glb, space.json): a 160 m ground, eight

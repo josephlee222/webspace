@@ -1,10 +1,10 @@
 class_name PageStack
 extends Control
-## Full-screen pages pushed over whatever is open (UI kit 2, K3): a header
-## with Back and a title, and the page's content (scrolling by default).
-## Back, Esc and gamepad B pop the top page through UiStack, so pages need
-## no key handling of their own. Settings sub-pages (Licences), About and
-## the kit gallery use it.
+## Full-screen pages pushed over whatever is open (UI kit 2): a header with
+## Back and a title, and the page's content (scrolling by default). Back, Esc
+## and gamepad B pop the top page through UiStack, so pages need no key
+## handling of their own. Settings sub-pages (Licences), About and the kit
+## gallery use it.
 ##
 ##     var page := PageStack.shared().push("Licences", list)
 ##     PageStack.shared().pop()

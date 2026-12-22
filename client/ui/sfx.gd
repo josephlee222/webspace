@@ -1,6 +1,5 @@
 extends Node
-## Sound buses and interface sounds (v0.3 M13.18, M13.21), registered as the
-## `Sfx` autoload.
+## Sound buses and interface sounds, registered as the `Sfx` autoload.
 ##
 ## Buses: Master, with Space (a space's own sounds: LogicSounds) and
 ## Interface (these sounds) sending to it, so Settings > Sound can turn each

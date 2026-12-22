@@ -12,7 +12,7 @@ name: client
 
 on:
   pull_request:
-    paths: &paths ["client/**", "proto/**", "samples/**", "server/**", "tools/build.py", "tools/compat/**", "tools/requirements.txt", "tools/gltfgen/**", "tools/pack/**", "tools/shots/**", ".github/workflows/client.yml", ".github/actions/**"]
+    paths: &paths ["client/**", "proto/**", "samples/**", "server/**", "tools/build.py", "tools/buildkit/**", "tools/compat/**", "tools/requirements.txt", "tools/gltfgen/**", "tools/pack/**", "tools/shots/**", ".github/workflows/client.yml", ".github/actions/**"]
   push:
     branches: [main]
     paths: *paths
@@ -162,10 +162,10 @@ jobs:
         with:
           key: linux-x64
 
-  # The Linux checks after the core job run side by side (plan M12-A): GUT,
-  # screen pictures, and sample pictures with the kit gallery. GUT and the
-  # screen catalog each run in 3 processes on the runner's 4 cores
-  # (build.py test gut --shards, build.py screens --shards).
+  # The Linux checks after the core job run side by side: GUT, screen pictures,
+  # and sample pictures with the kit gallery. GUT and the screen catalog each
+  # run in 3 processes on the runner's 4 cores (build.py test gut --shards,
+  # build.py screens --shards).
   gut:
     name: GUT tests (Linux)
     runs-on: ubuntu-24.04
@@ -201,7 +201,7 @@ jobs:
             client/tests/durations.json
           if-no-files-found: ignore
           retention-days: 14
-      # Gate for plan M6.9: a real crash leaves a report on the next start.
+      # A real crash leaves a report on the next start.
       - name: Crash report after a forced crash
         run: python3 tools/build.py crash-test
 
@@ -244,9 +244,9 @@ jobs:
 
   # UI kit K3: every kit control at phone and desktop sizes, two UI sizes and
   # all schemes; fails on touch-size, clipping, name or focus problems.
-  # Voxel plan VX-2: pictures of the sample spaces from their generators'
-  # cameras, with triangles and draw calls per view, on the Mobile renderer
-  # with Mesa's Vulkan (lavapipe). Each part runs when its code changed.
+  # Pictures of the sample spaces from their generators' cameras, with
+  # triangles and draw calls per view, on the Mobile renderer with Mesa's
+  # Vulkan (lavapipe). Each part runs when its code changed.
   pictures:
     name: Sample pictures and kit gallery
     runs-on: ubuntu-24.04
@@ -323,10 +323,10 @@ jobs:
         with:
           key: fuzz
 
-  # Gates M5 and M24-C, CI part: generate Neon City (byte-identical to the
-  # committed space.json) and pack it, then walk through its three district
-  # rings with streaming. Runs when the city, the voxel kit (tools/gltfgen)
-  # or the streaming code changes, and every night.
+  # CI part: generate Neon City (byte-identical to the committed space.json)
+  # and pack it, then walk through its three district rings with streaming.
+  # Runs when the city, the voxel kit (tools/gltfgen) or the streaming code
+  # changes, and every night.
   city:
     name: City sample (generate, pack, walk-through)
     runs-on: ubuntu-24.04
@@ -368,11 +368,11 @@ jobs:
           python3 tools/build.py test logic --city
           python3 tools/build.py load city
 
-  # v0.2 M11.13, v0.3 M18.15 (docs/compatibility.md): the last release's app, built
-  # from its tag, against the new wsd and spaces with new bots in the room,
-  # and this app against that release's wsd. Runs when the protocol, the
-  # server, the runtime or the spaces change, and every night. Its own
-  # compiler cache: the old sources build in another folder.
+  # docs/compatibility.md: the last release's app, built from its tag, against
+  # the new wsd and spaces with new bots in the room, and this app against that
+  # release's wsd. Runs when the protocol, the server, the runtime or the
+  # spaces change, and every night. Its own compiler cache: the old sources
+  # build in another folder.
   compat:
     name: Compatibility with the last release
     runs-on: ubuntu-24.04
@@ -389,7 +389,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: build/compat/*/build/linux-x64/_deps
-          key: native-deps-compat-${{ hashFiles('client/native/CMakeLists.txt', 'client/native/core/CMakeLists.txt', 'proto/cpp/CMakeLists.txt', 'tools/build.py') }}
+          key: native-deps-compat-${{ hashFiles('client/native/CMakeLists.txt', 'client/native/core/CMakeLists.txt', 'proto/cpp/CMakeLists.txt', 'tools/buildkit/native.py') }}
       - uses: ./.github/actions/setup-sccache
         with:
           key: compat
@@ -492,10 +492,10 @@ jobs:
           lib: ${{ matrix.lib }}
           artifact: ${{ matrix.artifact }}
 
-  # Android review C2: CI used to build the APK but never start it. An x86_64
-  # debug build runs on an emulator (KVM), opens the bundled plaza and fails
-  # on GDExtension or script errors; the emulator may lack Vulkan, in which
-  # case Godot falls back to OpenGL, which is also worth covering.
+  # Starts the APK, not only builds it. An x86_64 debug build runs on an
+  # emulator (KVM), opens the bundled plaza and fails on GDExtension or script
+  # errors; the emulator may lack Vulkan, in which case Godot falls back to
+  # OpenGL, which is also worth covering.
   android-smoke:
     name: Android emulator smoke test
     runs-on: ubuntu-24.04

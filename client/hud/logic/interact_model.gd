@@ -1,23 +1,22 @@
 class_name InteractModel
 extends ScreenModel
-## What the visitor can press right now (v0.2 M10.12, M10.13), for
-## InteractHud: the interactable in reach, its prompt, and why pressing
-## can't work when it can't ("Interactive parts need a connection"). It
-## wraps SpaceLogic and the avatar so the view never touches them.
+## What the visitor can press right now, for InteractHud: the interactable in
+## reach, its prompt, and why pressing can't work when it can't ("Interactive
+## parts need a connection"). It wraps SpaceLogic and the avatar so the view
+## never touches them.
 ##
 ## The target is the nearest interactable in reach; with the mouse
 ## captured (desktop mouse look) it is the one nearest the middle of the
 ## view, so the centre dot picks between two buttons side by side.
 ##
-## World panes in reach count too (v0.4.0 R.25, tap to read): their prompt
-## is its title and pressing opens the pane as a sheet, buttons
-## included. `readables` lists them (AppPanes.readable); their targets
-## start with READ, and reading needs no room.
+## World panes in reach count too (tap to read): their prompt is its title and
+## pressing opens the pane as a sheet, buttons included. `readables` lists them
+## (AppPanes.readable); their targets start with READ, and reading needs no
+## room.
 ##
-## Seats in reach count too (0.4.0 M25.4, AppSeats): "Sit" sits the avatar
-## down there, here alone (others see the sit gesture). `seats` lists
-## them; their targets start with SEAT. Like reading, sitting needs no
-## room and no logic.json.
+## Seats in reach count too (AppSeats): "Sit" sits the avatar down there, here
+## alone (others see the sit gesture). `seats` lists them; their targets start
+## with SEAT. Like reading, sitting needs no room and no logic.json.
 
 ## The visitor pressed (the view answers at once, before the room does).
 signal pressed

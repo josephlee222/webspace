@@ -1,15 +1,14 @@
 class_name HudStats
 extends HBoxContainer
-## A space's HUD stats (v0.3 M18.4): a view over HudStatsModel. One
-## ScrimChip per stat under the top bar ("🪙 50 coins"); a number that
-## changes counts up or down to its new value (Motion.count) so a sale
-## reads at a glance. Each chip says what its number is ("50 coins", v0.3.1
-## review: a bare "50" on phones read as nothing); when the chips would
-## take more than their share of the width, labels go first, from the last
-## chip back, so values always show (the label stays the accessible name).
-## HudLayout places it (Slot.STATS, top left under the bar); hidden in
-## spaces without stats. While the space has a timer chip, the model reads
-## again every TICK_S so its time counts down (0.4.0).
+## A space's HUD stats: a view over HudStatsModel. One ScrimChip per stat under
+## the top bar ("🪙 50 coins"); a number that changes counts up or down to its
+## new value (Motion.count) so a sale reads at a glance. Each chip says what
+## its number is ("50 coins", v0.3.1 review: a bare "50" on phones read as
+## nothing); when the chips would take more than their share of the width,
+## labels go first, from the last chip back, so values always show (the label
+## stays the accessible name). HudLayout places it (Slot.STATS, top left under
+## the bar); hidden in spaces without stats. While the space has a timer chip,
+## the model reads again every TICK_S so its time counts down (0.4.0).
 
 ## Share of the window's width the chips may take, on phones and elsewhere.
 const COMPACT_SHARE := 0.45

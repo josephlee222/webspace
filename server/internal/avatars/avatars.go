@@ -1,6 +1,5 @@
-// Package avatars lets people in a room see each other's imported avatars
-// (v0.2 M9.8). Each space's own server keeps the files; there is no
-// central avatar service.
+// Package avatars lets people in a room see each other's imported avatars.
+// Each space's own server keeps the files; there is no central avatar service.
 //
 //	PUT  /api/avatars/<sha256>   the avatar file; Authorization: Bearer <room session token>
 //	GET  /api/avatars/<sha256>   the file (HEAD: is it here?)

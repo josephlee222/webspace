@@ -1,11 +1,10 @@
 class_name ErrorModel
 extends ScreenModel
-## Why a space can't open and what the error page offers (plan M6.16; a
-## Screen since S4). Texts come from ErrorCatalog. Kinds marked retry
-## (network, download) try again by themselves: a cheap probe of the server
-## (default: an HTTP HEAD on a worker thread) runs with back-off, and the
-## space re-opens once the server answers. The screen calls tick() each
-## frame while it shows.
+## Why a space can't open and what the error page offers. Texts come from
+## ErrorCatalog. Kinds marked retry (network, download) try again by
+## themselves: a cheap probe of the server (default: an HTTP HEAD on a worker
+## thread) runs with back-off, and the space re-opens once the server answers.
+## The screen calls tick() each frame while it shows.
 
 ## Buttons the page can't run itself (AppNavigation answers them).
 signal home_requested

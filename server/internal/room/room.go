@@ -51,18 +51,16 @@ type Options struct {
 	MaxSpeed  float32
 	// Logic loads a space's logic when a room opens; nil: no logic.
 	Logic LogicLoader
-	// Saved keeps the variables a space's rules save (v0.3 M14); nil: they
-	// last as long as the room.
+	// Saved keeps the variables a space's rules save; nil: they last as long
+	// as the room.
 	Saved *saved.Registry
 	// Throwaway, when set, names spaces whose rooms save nothing (creator
-	// drafts, 0.4.0 M22-D): their saved variables start empty and last as
-	// long as the room.
+	// drafts): their saved variables start empty and last as long as the room.
 	Throwaway func(space string) bool
-	// Roles gives a key's wsd.toml role (v0.3 M15-C); nil: nobody has one.
-	// Roles granted on the admin page (Mod) add to it.
+	// Roles gives a key's wsd.toml role; nil: nobody has one. Roles granted on
+	// the admin page (Mod) add to it.
 	Roles func(key string) Role
-	// Mod keeps bans, granted roles and space mutes (0.4.0 R-A); nil: a
-	// memory-only state.
+	// Mod keeps bans, granted roles and space mutes; nil: a memory-only state.
 	Mod *modstate.State
 }
 

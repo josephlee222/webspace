@@ -1,8 +1,8 @@
 extends GutTest
-## v0.2 M10-C: the app's side of space logic. logic.json is read and
-## checked, the room's state drives things and lights, effects become
-## notices, the Interact prompt and button take real input, and two
-## visitors against a real wsd see one press together.
+## The app's side of space logic. logic.json is read and checked, the room's
+## state drives things and lights, effects become notices, the Interact prompt
+## and button take real input, and two visitors against a real wsd see one
+## press together.
 
 const WsdProcess := preload("res://tests/helpers/wsd_process.gd")
 const GlbBuilder := preload("res://tests/helpers/glb_builder.gd")

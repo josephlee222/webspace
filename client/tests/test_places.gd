@@ -1,6 +1,6 @@
 extends GutTest
-## Places in the app (plan M6.1): visits, the star button, history sheet,
-## thumbnails. The native store has its own Catch2 tests.
+## Places in the app: visits, the star button, history sheet, thumbnails. The
+## native store has its own Catch2 tests.
 
 var _dir := ""
 

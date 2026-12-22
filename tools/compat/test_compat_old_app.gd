@@ -1,6 +1,5 @@
 extends GutTest
-## Compatibility run, old app side (v0.2 M11.13, v0.3 M18.15, v0.3.1 M19.39, 0.4.0 R.9
-## and M25.9; docs/compatibility.md).
+## Compatibility run, old app side (docs/compatibility.md).
 ##
 ## `python tools/build.py compat` copies this file into a checkout of the
 ## last release (COMPAT_OLD, 0.3.1) and runs it there, against the NEW wsd
@@ -91,8 +90,8 @@ func test_new_spaces_open() -> void:
 		if portal:
 			assert_eq(portal.target, _base + link[1])
 		ok = ok and portal != null and portal.target == _base + link[1]
-	# A styled portal (v0.3 M16: frame, swirl, sounds, warp) is a plain
-	# portal to this app, and it still walks through.
+	# A styled portal (frame, swirl, sounds, warp) is a plain portal to this
+	# app, and it still walks through.
 	var plaza := await _open(_base + "/plaza")
 	var gate := _portal("gallery_gate") if plaza.kind == "loaded" else null
 	assert_not_null(gate, "the plaza has its styled gallery gate")
@@ -149,8 +148,8 @@ func test_room_with_new_visitors() -> void:
 	await _until(func() -> bool: return get_signal_emit_count(pb, "chat_received") > 0, 5.0)
 	assert_signal_emitted_with_parameters(pb, "chat_received", [pa.your_id, "Ada", "hello from an old app"])
 
-	# The admin page's Message everyone (0.4.0 R.9) reaches the old app as
-	# a chat line from id 0, which it shows as "#0".
+	# The admin page's Message everyone reaches the old app as a chat line from
+	# id 0, which it shows as "#0".
 	var said := []
 	pb.chat_received.connect(func(id: int, _who: String, text: String) -> void: said.append([id, text]))
 	assert_eq(await _admin_post("broadcast", {"text": "Server note", "space": "/plaza"}), 200, "broadcast sent")
@@ -232,9 +231,9 @@ func test_farm_plays_with_new_panes() -> void:
 	_results["farm"] = "%d seeds for %d coins" % [SEEDS, spent] if not is_failing() else false
 
 
-## The Build Yard (0.4.0 M21-B) and Picnic Park (M25.5) ask for app 0.4.0:
-## an older app sees them but is turned away at the door with "Update to
-## join" (app_too_old) instead of standing among benches it cannot draw.
+## The Build Yard and Picnic Park ask for app 0.4.0: an older app sees them but
+## is turned away at the door with "Update to join" (app_too_old) instead of
+## standing among benches it cannot draw.
 func test_newer_spaces_ask_for_an_update() -> void:
 	if _base == "":
 		pending("run through `python tools/build.py compat`")
@@ -257,10 +256,10 @@ func test_newer_spaces_ask_for_an_update() -> void:
 	_results["updates"] = not is_failing()
 
 
-## A space made in the editor with pieces older apps know (0.4.0 M25.9,
-## tools/compat/made_space.py): the room lets this app in (min_app 0.3.0
-## from its pieces) and its coin hunt counts a coin, though the rules came
-## from pieces this app has never heard of.
+## A space made in the editor with pieces older apps know
+## (tools/compat/made_space.py): the room lets this app in (min_app 0.3.0 from
+## its pieces) and its coin hunt counts a coin, though the rules came from
+## pieces this app has never heard of.
 func test_made_space_plays() -> void:
 	if _base == "":
 		pending("run through `python tools/build.py compat`")

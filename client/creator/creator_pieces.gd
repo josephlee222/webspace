@@ -1,13 +1,12 @@
 class_name CreatorPieces
 extends RefCounted
-## The pieces of the space being edited (0.4.0 M23-C, docs/creating.md):
-## voxspace.json's "pieces" list ({kind, name, position, yaw, settings},
-## docs/pieces.md) and its own "spawns", which the editor shows the same
-## way (a spawn point the template made is a piece that can't be deleted).
-## Adds, moves, turns, renames and changes settings; snapshot() and
-## restore() are what the editor's undo keeps; problems() is the local
-## check of what wsd's expander refuses (a When/Then line with no door, an
-## empty address), worded for the creator.
+## The pieces of the space being edited (docs/creating.md): voxspace.json's
+## "pieces" list ({kind, name, position, yaw, settings}, docs/pieces.md) and
+## its own "spawns", which the editor shows the same way (a spawn point the
+## template made is a piece that can't be deleted). Adds, moves, turns, renames
+## and changes settings; snapshot() and restore() are what the editor's undo
+## keeps; problems() is the local check of what wsd's expander refuses (a
+## When/Then line with no door, an empty address), worded for the creator.
 ##
 ## Settings keep only what differs from the template's defaults, like the
 ## files the kit writes.

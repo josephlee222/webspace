@@ -1,4 +1,4 @@
-"""Neon City's rules and panes (0.4.0 M24-E, docs/logic.md, docs/panes.md),
+"""Neon City's rules and panes (docs/logic.md, docs/panes.md),
 made from layout.py's numbers. generate.py places the world; this module
 writes what the room runs (logic/rules.json, logic/news.json), what the
 panes show (panes/*.json) and the HUD.
@@ -90,7 +90,7 @@ def _title(key: str) -> str:
 
 
 def _leg_seconds(a: int, b: int) -> float:
-    (_ka, pa), (_kb, pb) = _wp(a), _wp(b)
+    pa, pb = _wp(a)[1], _wp(b)[1]
     return round(abs(pa[0] - pb[0]) / L.TRAIN_SPEED + abs(pa[1] - pb[1]) / L.TRAIN_SPEED, 3)
 
 
@@ -500,7 +500,7 @@ NEWS_RULES = [
     {"when": "timer.done", "timer": "news", "do": [
         {"set": "news_i", "to": "(news_i + 1) % len(data.news)"},
         {"if": "not blackout", "then": [{"set": "news", "to": "data.news[news_i]"}]},
-        {"if": f"news_i == 0 and deliveries > 0",
+        {"if": "news_i == 0 and deliveries > 0",
          "then": [{"set": "news", "to": "'Noodle couriers have made ' + text(deliveries) + ' deliveries tonight'"}]},
         {"start_timer": "news", "seconds": NEWS_SECONDS}]},
 ]

@@ -1,7 +1,7 @@
 extends GutTest
-## v0.2 M9.3, M9.5, M9.6: importing avatar files (AvatarImporter,
-## AvatarLibrary), the import page (AvatarImportScreen) and wearing one.
-## Uses the generated test avatars (tools/gltfgen/avatar_fixtures.py).
+## Importing avatar files (AvatarImporter, AvatarLibrary), the import page
+## (AvatarImportScreen) and wearing one. Uses the generated test avatars
+## (tools/gltfgen/avatar_fixtures.py).
 
 const FIXTURES := "res://tests/fixtures/avatars/"
 
@@ -202,7 +202,7 @@ func test_the_app_wears_an_imported_avatar_offline_and_tells_others_a_built_in()
 		return m != null and m.find_child("Springs", true, false) != null, 10.0)
 	assert_not_null(avatar.animator, "animated by the shared animator")
 	assert_eq(main.presence.avatar_url, "builtin:" + String(AvatarCatalog.DEFAULT),
-		"others see a built-in until avatars are shared (M9-B)")
+		"others see a built-in until avatars are shared")
 	Settings.set_value(UserSettings.AVATAR, "bo")
 	await wait_process_frames(2)
 	assert_eq(main.presence.avatar_url, "builtin:bo")

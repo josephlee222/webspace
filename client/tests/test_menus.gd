@@ -1,16 +1,13 @@
 extends GutTest
-## v0.2 M7-C, menus, site panel and chat bar (review D4, D5, D6, M6): the
-## menu is the kit Menu (a dropdown with keycaps on desktop, an action
-## sheet headed by the space on phones), Ctrl+/ lists every shortcut from
-## the tables, one site button opens the site panel, and desktop chat is a
-## docked bar with an Enter keycap.
+## The menu, the shortcuts sheet, the site panel and the tabs page: every
+## command is in one of them, in the form the screen calls for.
 
 var _dir := ""
 var _mode: InputMode.Kind
 
 
 func before_each() -> void:
-	_dir = OS.get_cache_dir().path_join("webspace-gut-m7c-%d" % Time.get_ticks_usec())
+	_dir = OS.get_cache_dir().path_join("webspace-gut-menus-%d" % Time.get_ticks_usec())
 	DirAccess.make_dir_recursive_absolute(_dir)
 	Places.open(_dir.path_join("places.json"))
 	Motion.reduce_motion = true
@@ -27,21 +24,7 @@ func after_each() -> void:
 
 
 func _space(size := Vector2i(1280, 800)) -> Node:
-	var vp := SubViewport.new()
-	vp.size = size
-	vp.disable_3d = true
-	add_child_autofree(vp)
-	var main: Node = load("res://app/app.tscn").instantiate()
-	main.args_override = PackedStringArray(["--space=" + TestSamples.plaza_glb()])
-	main.settings_path = _dir.path_join("settings.cfg")
-	vp.add_child(main)
-	for i in 600:
-		if main.runtime.state == SpaceRuntime.State.READY:
-			break
-		await wait_process_frames(1)
-	assert_eq(main.runtime.state, SpaceRuntime.State.READY, "the plaza loaded")
-	await wait_process_frames(2)
-	return main
+	return await AppHost.in_plaza(self, _dir.path_join("settings.cfg"), size)
 
 
 func _key(vp: Viewport, keycode: Key, ctrl := false) -> void:
@@ -214,30 +197,6 @@ func test_site_model_for_each_kind_of_address() -> void:
 	m.set_from({url = "https://x.example/a", failed = true})
 	assert_eq(m.icon(), &"triangle-alert")
 	assert_eq(m.room(), "", "no room line when it failed")
-
-
-func test_desktop_chat_is_a_docked_bar_with_an_enter_keycap() -> void:
-	InputMode.current = InputMode.Kind.MOUSE
-	var main := await _space()
-	var chat: ChatPanel = main.chat
-	chat._show_room_ui(true)
-	await wait_process_frames(1)
-	assert_true(chat.log_view.docked, "docked on desktop with a mouse")
-	assert_false(chat.chat_button.visible, "no chat disc")
-	assert_false(chat.people_button.visible, "no people disc")
-	assert_true(chat.log_view.input.visible, "the bar is always there")
-	assert_true(chat.log_view.enter_cap.visible, "with an Enter keycap at rest")
-	chat.log_view.open_input()
-	await wait_process_frames(1)
-	assert_false(chat.log_view.enter_cap.visible, "the keycap steps aside while typing")
-	chat.log_view.close_input()
-	await wait_process_frames(1)
-	assert_true(chat.log_view.input.visible, "closing keeps the bar")
-	InputMode.current = InputMode.Kind.TOUCH
-	InputMode.changed.emit(InputMode.current)
-	await wait_process_frames(2)
-	assert_false(chat.log_view.docked, "touch keeps the discs")
-	assert_true(chat.chat_button.visible)
 
 
 func test_the_tabs_item_lists_tabs_and_a_pick_switches() -> void:

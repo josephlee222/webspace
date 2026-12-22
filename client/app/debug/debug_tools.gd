@@ -1,10 +1,10 @@
 class_name DebugTools
 extends Node
-## The debug menu's Tools tab (plan M6.17): collision shapes, wireframe,
-## portal and spawn markers, simulated latency, respawn, reload and clearing
-## downloads. Every switch puts things back when turned off and in
-## restore(), so a session with the tools used ends like one without.
-## Holds no UI; DebugScreen draws the switches.
+## The debug menu's Tools tab: collision shapes, wireframe, portal and spawn
+## markers, simulated latency, respawn, reload and clearing downloads. Every
+## switch puts things back when turned off and in restore(), so a session with
+## the tools used ends like one without. Holds no UI; DebugScreen draws the
+## switches.
 
 const MARKERS := &"DebugMarkers"
 const MAX_LATENCY_MS := 1000

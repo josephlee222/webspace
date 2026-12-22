@@ -1,11 +1,10 @@
 class_name ErrorScreen
 extends Screen
-## The page shown when a space can't open (plan M6.16; a Screen since S4):
-## an icon in the problem's colour, a title, one sentence that names the
-## host and says what to do, up to two buttons and a "Details" banner that
-## can be copied. ErrorModel holds the problem and runs the buttons; this
-## only lays it out. It sits under the top bar (route host &"under_hud"),
-## so Back and the address stay usable.
+## The page shown when a space can't open: an icon in the problem's colour, a
+## title, one sentence that names the host and says what to do, up to two
+## buttons and a "Details" banner that can be copied. ErrorModel holds the
+## problem and runs the buttons; this only lays it out. It sits under the top
+## bar (route host &"under_hud"), so Back and the address stay usable.
 ##
 ## Router.open(&"error", {kind, message, url}).
 

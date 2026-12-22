@@ -1,9 +1,8 @@
 class_name NewSpaceSheet
 extends Sheet
-## New space (0.4.0 M23.6, mockup "StartCreate"): pick a template (a
-## card tile each in a TileGrid: picture, name and a line, two to a row on
-## the side panel), give the space a title, and Create opens the editor on
-## it.
+## New space: pick a template (a card tile each in a TileGrid: picture, name
+## and a line, two to a row on the side panel), give the space a title, and
+## Create opens the editor on it.
 
 signal create_pressed(title: String, template: String)
 

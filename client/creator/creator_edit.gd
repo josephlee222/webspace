@@ -1,10 +1,10 @@
 class_name CreatorEdit
 extends RefCounted
-## The editor's block tools (0.4.0 M23-B, docs/creating.md): what a tap or
-## a drag with the current tool does to a WebspaceVoxelWorld. The screen's
-## model hands it rays (origin, direction in metres) from the pointer; this
-## finds the cube or grid cell under them, previews the shape, and writes it
-## as one undo step. No nodes: tests drive it with rays alone.
+## The editor's block tools (docs/creating.md): what a tap or a drag with the
+## current tool does to a WebspaceVoxelWorld. The screen's model hands it rays
+## (origin, direction in metres) from the pointer; this finds the cube or grid
+## cell under them, previews the shape, and writes it as one undo step. No
+## nodes: tests drive it with rays alone.
 ##
 ## - Place: a cube on the face under the pointer (or on the grid plane);
 ##   a drag paints along that face's plane.

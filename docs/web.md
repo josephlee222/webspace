@@ -81,6 +81,20 @@ Godot's Compatibility renderer handles colour differently from the two the app u
 
 `python tools/build.py looks` renders views of the plaza (day, dusk and night), the farm, a neon street and traffic as the app and as a browser, and fails when they differ in brightness or colour. The pictures side by side are in `build/looks/`.
 
+Browsers have no system fonts. `ui/fonts/Symbols.ttf` has the arrows, shapes and marks that Varela Round lacks, and a test checks the app's own texts against the two. Names and chat in other scripts (Chinese, Japanese, Korean) and emoji have no font there yet.
+
+## Speed
+
+Phones start at Low quality and computers at Medium ([performance.md](performance.md#quality-manager-clientruntimequality_managergd)). Measured in Chromium on a 4-core Linux server, 2026-12-22, on Medium. The time is the page's main thread, without the GPU's work, which that machine does in software:
+
+| Space | Main thread per frame | Draw calls | The app's memory |
+| --- | --- | --- | --- |
+| Plaza | 8.7 ms | 361 | 219 MB |
+| Farm | 12.2 ms | 231 | 183 MB |
+| Neon City, arrival | 10.8 ms | 215 | 219 MB |
+
+These frames were slow ones (3 to 10 a second), each with several physics steps, so a faster GPU needs less per frame. A first visit downloads 10.9 MB. Real phones and Safari are not measured yet.
+
 ## Checking
 
 `web-test` starts wsd with the plaza and one bot, and follows a shared link in Chromium with software rendering. It presses Play in this browser, says who is visiting, joins, meets the bot, walks and chats. It comes back in a new tab as the same person, goes through a door and back with the browser's buttons, and takes a portal to a second server. Then it answers a code as the app would, and opens a browser without storage. Any error or warning in the console fails it. Pictures and logs go to `export/web-test/`.

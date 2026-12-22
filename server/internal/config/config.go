@@ -109,6 +109,7 @@ type Config struct {
 	Avatars   Avatars    `toml:"avatars"`
 	Store     Store      `toml:"store"`
 	Page      Page       `toml:"page"`
+	Web       Web        `toml:"web"`
 	Creator   Creator    `toml:"creator"`
 }
 
@@ -138,6 +139,15 @@ type Page struct {
 
 // IndexOn reports whether browsers get the space list at "/".
 func (p Page) IndexOn() bool { return p.Index == nil || *p.Index }
+
+// Web is the app for browsers that wsd carries: "Play in this browser" on a
+// space's page. Reloaded with the file.
+type Web struct {
+	Enabled *bool `toml:"enabled"` // default true
+}
+
+// On reports whether browsers are offered the app.
+func (w Web) On() bool { return w.Enabled == nil || *w.Enabled }
 
 // DefaultAppURL is the 3D Webspace release page.
 const DefaultAppURL = "https://github.com/josephlee222/webspace/releases/latest"
@@ -265,8 +275,8 @@ type Space struct {
 const AuthEditors = "editors"
 
 // Reserved paths belong to wsd itself (session API, realtime socket, admin
-// page, health check), so no space, redirect or scanned folder can use them.
-var Reserved = []string{"/api", "/rt", "/admin", "/healthz"}
+// page, health check, the app for browsers), so no space, redirect or scanned folder can use them.
+var Reserved = []string{"/api", "/rt", "/admin", "/healthz", "/_play"}
 
 // IsReserved reports whether p is, or is under, a reserved path.
 func IsReserved(p string) bool {

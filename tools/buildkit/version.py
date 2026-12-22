@@ -110,7 +110,7 @@ def version() -> str:
     release = os.environ.get("WEBSPACE_VERSION", "").strip().removeprefix("v")
     if release:
         return release
-    return dev_version((ROOT / "VERSION").read_text().strip(), git_out("describe", "--exact-match", "--tags", "HEAD"),
+    return dev_version((ROOT / "VERSION").read_text().strip(), git_out("describe", "--exact-match", "--tags", "--match", "v*", "HEAD"),
                        git_out("rev-parse", "--short=7", "HEAD"), bool(git_out("status", "--porcelain", "--untracked-files=no")))
 
 

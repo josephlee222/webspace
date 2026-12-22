@@ -8,6 +8,7 @@
 //	                            anything else -> an HTML page that links it
 //	GET /plaza/space.json       the filled manifest
 //	GET /plaza/<file>           static files from the space folder
+//	GET /_play/plaza            the app for browsers, opening /plaza (web.go)
 //	GET /                       browsers: the space list ([page] index);
 //	                            apps: a redirect to the home space
 //
@@ -37,6 +38,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/manifest"
 	"github.com/josephlee222/webspace/server/internal/rootfs"
 	"github.com/josephlee222/webspace/server/internal/static"
+	"github.com/josephlee222/webspace/server/internal/webapp"
 )
 
 // WellKnownPath is the index URL from the spec.
@@ -60,6 +62,7 @@ type registry struct {
 	creators  []string          // [roles] creator
 	appURL    string            // the space page's "Get the app" link
 	index     bool              // browsers get the space list at "/"
+	web       bool              // browsers are offered the app
 	home      string            // where "/" redirects ("" or a space at "/": no redirect)
 	admin     string            // [admin] token
 }
@@ -71,6 +74,7 @@ type Site struct {
 	dataDir    string // used when configFile is ""
 
 	reg      atomic.Pointer[registry]
+	web      atomic.Pointer[webapp.App]
 	reloadMu sync.Mutex
 	stamp    string // fingerprint of what the last reload saw
 	extra    Extra  // spaces wsd keeps itself (creator spaces); nil: none
@@ -312,6 +316,7 @@ func (s *Site) Reload() (bool, error) {
 	next.creators = slices.Clone(cfg.Roles.Creator)
 	next.appURL = cfg.Page.AppURL
 	next.index = cfg.Page.IndexOn()
+	next.web = cfg.Web.On()
 	if next.appURL == "" {
 		next.appURL = config.DefaultAppURL
 	}
@@ -463,6 +468,10 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.serveIndex(w, r, reg)
 		return
 	}
+	if p == webapp.Path || strings.HasPrefix(p, webapp.Path+"/") {
+		s.serveWeb(w, r, reg)
+		return
+	}
 	if p == "/" && s.serveFront(w, r, reg) {
 		return
 	}
@@ -484,8 +493,7 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if p == rd.Path || strings.HasPrefix(p, rd.Path+"/") {
 			// The rest of the path follows, so /gallery/space.json and
 			// /gallery/scene.glb land on the same files over there.
-			w.Header().Set("Cache-Control", "no-cache")
-			http.Redirect(w, r, rd.To+strings.TrimPrefix(p, rd.Path), http.StatusTemporaryRedirect)
+			redirect(w, r, rd.To+strings.TrimPrefix(p, rd.Path))
 			return
 		}
 	}
@@ -567,9 +575,10 @@ func (s *Site) serveIndex(w http.ResponseWriter, r *http.Request, reg *registry)
 }
 
 // pageTmpl is what a browser gets for a space's address, which is the link
-// people share: an "Open in 3D Webspace" button with the webspace:// link, the
-// space's picture and description, a link to the app, and Open Graph tags so
-// chat apps show a preview card. No scripts.
+// people share: "Play in this browser", which runs the app right there, "Open in
+// the app" with the webspace:// link, the space's picture and description, a
+// link to the app, and Open Graph tags so chat apps show a preview card. No
+// scripts.
 var pageTmpl = template.Must(template.New("page").Parse(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -590,17 +599,20 @@ img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;background:
 h1{font-size:1.75rem;margin:1rem 0 .25rem}
 p{color:#9ca3af;margin:.25rem 0 1rem}
 .open{display:inline-block;min-height:48px;line-height:48px;padding:0 1.75rem;border-radius:24px;background:#5b9cff;color:#0b1220;font-weight:600;text-decoration:none}
+.also{background:#374151;color:#f3f4f6}
+.ways{display:flex;flex-wrap:wrap;gap:.75rem;justify-content:center;margin:0 0 1rem}
 .small{font-size:.875rem}
 a{color:#8ab8ff}
-@media (prefers-color-scheme:light){body{background:#f9fafb;color:#111827}p{color:#4b5563}a{color:#1d4ed8}img{background:#e5e7eb}}
+@media (prefers-color-scheme:light){body{background:#f9fafb;color:#111827}p{color:#4b5563}a{color:#1d4ed8}img,.also{background:#e5e7eb}.also{color:#111827}}
 </style>
 </head><body><main>
 {{if .Image}}<img src="{{.Image}}" alt="">
 {{end}}<h1>{{.Title}}</h1>
 {{if .Description}}<p>{{.Description}}</p>
 {{end}}<p class="small">{{.Host}}</p>
-<a class="open" href="{{.Deep}}">Open in 3D Webspace</a>
-<p class="small">Don't have the app? <a href="{{.App}}">Get 3D Webspace</a> for Android or Windows, then open this page again.</p>
+<div class="ways">{{if .Play}}<a class="open" href="{{.Play}}">Play in this browser</a>
+<a class="open also" href="{{.Deep}}">Open in the app</a>{{else}}<a class="open" href="{{.Deep}}">Open in 3D Webspace</a>{{end}}</div>
+<p class="small">{{if .Play}}The app runs faster and remembers you on every server.{{else}}Don't have the app?{{end}} <a href="{{.App}}">Get 3D Webspace</a> for Android or Windows{{if not .Play}}, then open this page again{{end}}.</p>
 </main></body></html>
 `))
 
@@ -608,13 +620,14 @@ a{color:#8ab8ff}
 // <link rel="webspace"> also lets the client find the manifest without
 // content negotiation.
 func (s *Site) servePage(w http.ResponseWriter, r *http.Request, sp *Space) {
+	reg := s.reg.Load()
 	data := map[string]any{
 		"Title":    sp.Path,
 		"Manifest": strings.TrimSuffix(sp.Path, "/") + "/" + config.ManifestName,
-		"Deep":     template.URL("webspace://" + r.Host + sp.Path),
+		"Deep":     deepLink(r, sp.Path),
 		"Host":     r.Host,
 		"URL":      requestOrigin(r) + sp.Path,
-		"App":      s.reg.Load().appURL,
+		"App":      reg.appURL,
 	}
 	if m, err := sp.manifest.Get(); err == nil {
 		if m.Title != "" {
@@ -624,6 +637,9 @@ func (s *Site) servePage(w http.ResponseWriter, r *http.Request, sp *Space) {
 		if m.Thumbnail != "" {
 			data["Image"] = requestOrigin(r) + strings.TrimSuffix(sp.Path, "/") + "/" + strings.TrimPrefix(m.Thumbnail, "./")
 		}
+	}
+	if sp.Gate == nil { // a draft opens only with its editors' app
+		data["Play"] = s.playURL(r, reg, sp.Path)
 	}
 	var b bytes.Buffer
 	_ = pageTmpl.Execute(&b, data)

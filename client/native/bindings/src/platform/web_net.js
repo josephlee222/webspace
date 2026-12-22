@@ -116,11 +116,13 @@ async function request(ch) {
         const r = await fetch(url, { method, headers, body, signal: abort.signal, credentials: "omit" });
         let status = r.status;
         const out = [];
-        if (r.redirected) {
-            // The app checks every hop itself: hand it the redirect the
-            // browser has already followed.
+        // The app checks every hop itself: hand it the redirect the browser has
+        // already followed, or the one to another server that wsd names in a
+        // header because the browser would not follow it.
+        const moved = r.redirected ? r.url : r.headers.get("webspace-location");
+        if (moved) {
             status = 302;
-            out.push(`location: ${r.url}`);
+            out.push(`location: ${moved}`);
         } else {
             const encoded = r.headers.has("content-encoding");
             r.headers.forEach((value, name) => {
@@ -134,7 +136,7 @@ async function request(ch) {
             set(ch, STATE, HTTP_HEAD);
             wake(ch);
             end = HTTP_DONE;
-            if (r.redirected) {
+            if (moved) {
                 abort.abort();
             } else if (r.body) {
                 const reader = r.body.getReader();

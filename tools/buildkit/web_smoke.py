@@ -27,9 +27,9 @@ BROWSER_ARGS = [
 
 
 class _Visit:
-    """One open tab with the plaza in it."""
+    """One open tab, with the plaza in it after `play`."""
 
-    def __init__(self, ctx, base: str, page_path: str, name: str, log, problems: list[str]) -> None:
+    def __init__(self, ctx, name: str, log, problems: list[str]) -> None:
         self.name, self.problems = name, problems
         self.seen: list[dict] = []
         self.page = ctx.new_page()
@@ -47,14 +47,17 @@ class _Visit:
         self.page.on("console", lambda m: heard(m.type, m.text))
         self.page.on("pageerror", lambda e: heard("pageerror", str(e)))
         self.page.on("crash", lambda _p: problems.append(f"{name}: the tab crashed"))
-        args = json.dumps(["--", f"--url={base}/plaza", "--trace", "--name=Browser"])
 
         def with_args(route) -> None:
             r = route.fetch()
-            route.fulfill(response=r, body=r.text().replace('"args":[]', f'"args":{args}'))
+            route.fulfill(response=r, body=r.text().replace('"args":[]', '"args":["--trace","--name=Browser"]'))
 
-        self.page.route(re.compile(re.escape(page_path) + "$"), with_args)
-        self.page.goto(base + page_path)
+        self.page.route(re.compile(r"/_play/plaza$"), with_args)
+
+    def play(self, base: str) -> None:
+        """Follows a shared link and presses Play in this browser."""
+        self.page.goto(f"{base}/plaza")
+        self.page.get_by_role("link", name="Play in this browser").click()
 
     def until(self, what: str, ok: Callable[[dict], bool], seconds: float) -> bool:
         """Waits for a trace line that `ok` likes, from the latest one on; a
@@ -72,8 +75,9 @@ class _Visit:
         return False
 
 
-def run(base: str, page_path: str, out: Path, room: Callable[[], dict]) -> list[str]:
-    """Returns the problems found. `room()` is wsd's view of the plaza."""
+def run(base: str, other: str, out: Path, room: Callable[[], dict]) -> list[str]:
+    """Returns the problems found. `other` is the server the gallery portal
+    leads to; `room()` is wsd's view of the plaza on `base`."""
     from playwright.sync_api import sync_playwright
 
     problems: list[str] = []
@@ -81,28 +85,50 @@ def run(base: str, page_path: str, out: Path, room: Callable[[], dict]) -> list[
         browser = p.chromium.launch(executable_path=os.environ.get("WEBSPACE_CHROME") or None, args=BROWSER_ARGS)
         try:
             ctx = browser.new_context(viewport={"width": 960, "height": 540})
-            first = _Visit(ctx, base, page_path, "first visit", log, problems)
+            first = _Visit(ctx, "first visit", log, problems)
+            first.page.goto(f"{base}/plaza")
+            first.page.screenshot(path=out / "space-page.png")
+            first.play(base)
             _look_around(first, out, room, problems)
             key = _key(room())
             first.page.close()
             if key:
-                back = _Visit(ctx, base, page_path, "second visit", log, problems)
+                back = _Visit(ctx, "second visit", log, problems)
+                back.page.goto(f"{base}/_play/plaza#gallery_door")
                 if back.until("joining again", lambda s: s["room"] == "joined", 120) and _key(room()) != key:
                     problems.append("second visit: wsd sees another person, so the browser did not keep the identity")
+                _take_portal(back, other, out, problems)
                 back.page.close()
             ctx.close()
 
             private = browser.new_context(viewport={"width": 960, "height": 540})
             private.add_init_script("Object.defineProperty(window, 'indexedDB', {value: undefined})")
-            blocked = _Visit(private, base, page_path, "nothing kept", log, problems)
+            blocked = _Visit(private, "nothing kept", log, problems)
+            blocked.play(base)
             blocked.until("noticing that the browser keeps nothing",
                           lambda s: s["room"] == "joined" and not s["stored"], 120)
             blocked.page.wait_for_timeout(1500)
             blocked.page.screenshot(path=out / "nothing-kept.png")
             private.close()
+
+            for file in ("index.js", "index.wasm", "index.pck"):
+                _lose(browser, base, file, problems)
         finally:
             browser.close()
     return problems
+
+
+def _lose(browser, base: str, file: str, problems: list[str]) -> None:
+    """A download that fails ends in words and a way on, never in a bar that
+    stands still."""
+    page = browser.new_page()
+    page.route(re.compile(re.escape(file)), lambda route: route.abort())
+    page.goto(f"{base}/_play/plaza")
+    try:
+        page.get_by_role("button", name="Try again").wait_for(timeout=20_000)
+    except Exception as e:  # Playwright's timeout
+        problems.append(f"without {file}: the page says {page.inner_text('main')!r}: {e}")
+    page.close()
 
 
 def _look_around(v: _Visit, out: Path, room: Callable[[], dict], problems: list[str]) -> None:
@@ -127,6 +153,24 @@ def _look_around(v: _Visit, out: Path, room: Callable[[], dict], problems: list[
         problems.append(f"{v.name}: the chat line did not reach the room")
     v.page.wait_for_timeout(1000)
     v.page.screenshot(path=out / "plaza.png")
+
+
+def _take_portal(v: _Visit, other: str, out: Path, problems: list[str]) -> None:
+    """Backs into the gate right behind the arrival spot. The gallery is on
+    another server, over plain http, so the portal waits for a yes and the tab
+    ends up on that server's page for it."""
+    v.page.mouse.click(480, 330)
+    v.page.keyboard.down("s")
+    v.until("reaching the gate", lambda s: s["you"][2] < -26.4, 60)
+    v.page.keyboard.up("s")
+    v.page.wait_for_timeout(3000)  # the card asks the server about the space first
+    v.page.screenshot(path=out / "portal.png")
+    v.page.keyboard.press("Enter")
+    try:
+        v.page.wait_for_url(re.compile(re.escape(f"{other}/plaza")), timeout=60_000)
+        v.page.get_by_role("link", name="Play in this browser").wait_for(timeout=10_000)
+    except Exception as e:  # Playwright's timeout
+        problems.append(f"{v.name}: the portal did not lead to the other server's page, but to {v.page.url}: {e}")
 
 
 def _key(room: dict) -> str:

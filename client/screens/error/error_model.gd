@@ -95,7 +95,7 @@ func run(id: String) -> void:
 			dismissed.emit()
 			edit_address_requested.emit(address)
 		"update":
-			OS.shell_open(ErrorCatalog.UPDATE_URL)
+			ErrorCatalog.get_update()
 		"copy_details":
 			DisplayServer.clipboard_set(info.get("details", ""))
 			note.emit("Details copied")

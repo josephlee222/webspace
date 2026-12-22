@@ -122,8 +122,8 @@ every control takes taps over at least 48 dp (`Ui.touch_rect`, so a control draw
 - The screen stays awake only while a space is open.
 - Share (address sheet chip): the system share sheet on Android
   (`Platform.share_text`), else the link is copied. It shares the space's
-  https address, which opens wsd's page with an "Open in 3D Webspace"
-  button (docs/hosting.md, Shared links), so it works without the app too.
+  https address, which opens wsd's page with "Play in this browser" and "Open in the
+  app" (docs/hosting.md, Shared links), so it works without the app too.
 - On mobile data (`Platform.is_metered()`, Android), a space that still
   needs more than 20 MB (scene plus every chunk, minus the cache) asks
   first with its size (`SpaceRuntime.download_gate`); Settings > Storage >

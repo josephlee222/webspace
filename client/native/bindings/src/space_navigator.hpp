@@ -33,7 +33,9 @@ public:
     // Returns a request id; resolved(id, result) follows unless cancelled.
     // result: { ok, error (code), message, http_status, url (normalised
     //   input), fragment, manifest (see WebspaceManifest.parse) }
-    int64_t navigate(const godot::String& input);
+    // site: the only origin to open from ("" any); an address elsewhere fails
+    // as "other_site", with url saying where it is (core::Navigator).
+    int64_t navigate(const godot::String& input, const godot::String& site);
     void cancel();
     bool is_busy() const;
 

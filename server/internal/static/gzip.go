@@ -32,10 +32,13 @@ const (
 )
 
 // AcceptsGzip reports whether an Accept-Encoding header allows gzip.
-func AcceptsGzip(ae string) bool {
+func AcceptsGzip(ae string) bool { return Accepts(ae, "gzip") }
+
+// Accepts reports whether an Accept-Encoding header names coding and allows it.
+func Accepts(ae, coding string) bool {
 	for _, part := range strings.Split(ae, ",") {
 		f := strings.Fields(strings.ReplaceAll(part, ";", " "))
-		if len(f) == 0 || !strings.EqualFold(f[0], "gzip") {
+		if len(f) == 0 || !strings.EqualFold(f[0], coding) {
 			continue
 		}
 		for _, p := range f[1:] {

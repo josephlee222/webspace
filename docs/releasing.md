@@ -14,7 +14,7 @@ The run then:
 
 - waits for main's checks that are still running, and refuses to release if main's latest checks failed (fix or re-run them, then start again);
 - refuses if the new tag already exists;
-- reuses the Windows, Android and iOS libraries that main's checks built from the same sources, and builds only the ones it can't reuse;
+- reuses the Windows, Android, iOS and web libraries that main's checks built from the same sources, and builds only the ones it can't reuse;
 - once every file is built, commits **Release x.y.z** (the new `VERSION`, wsd's `server/internal/version/version_gen.go`, `client/project.godot` and preset version names) to `main`, tags that commit and publishes the release with notes listing the pull requests merged since the last one. When `docs/releases/<version>.md` exists (for example `docs/releases/0.2.0.md`), its text comes first: write one for each minor or major release, in words for people using the app, and merge it before running the release.
 
 If the run fails after the **Release x.y.z** commit reached `main` (it says so in the "Create the release" step), run it again with bump `none`.
@@ -35,10 +35,12 @@ The GitHub release is marked pre-release while the version is 0.x and holds:
 | `Webspace-<v>-android.apk` | Android, to install directly |
 | `Webspace-<v>-android.aab` | Android App Bundle for Google Play |
 | `Webspace-<v>-ios-xcode.zip` | iOS Xcode project; sign and upload to TestFlight from Xcode on a Mac. Added to the release (with its checksum) when a macOS runner is free; it never holds back the rest |
-| `wsd-<v>-<os>-<arch>.tar.gz` / `.zip` | Server for Linux, macOS and Windows on amd64 and arm64, with the getting-started and hosting docs |
+| `wsd-<v>-<os>-<arch>.tar.gz` / `.zip` | Server for Linux, macOS and Windows on amd64 and arm64, with the app for browsers inside and the getting-started and hosting docs |
 | `SHA256SUMS` | Checksums of all of the above |
 
 It also pushes the Docker image `ghcr.io/<owner>/wsd:<v>` and `:latest` (amd64 and arm64).
+
+The `web-app` release beside the versions is not one of them: main's checks keep the last built browser app there, for images built straight from the repository ([web.md](web.md)).
 
 To build the same files without publishing, run the workflow by hand with **Publish** left unticked; they appear as run artifacts.
 

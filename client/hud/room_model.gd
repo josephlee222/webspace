@@ -84,7 +84,7 @@ func run(id: String, password := "") -> void:
 		"keep_exploring":
 			clear()
 		"update":
-			OS.shell_open(ErrorCatalog.UPDATE_URL)
+			ErrorCatalog.get_update()
 			clear()
 		"start_page":
 			clear()

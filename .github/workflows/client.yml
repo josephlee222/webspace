@@ -86,7 +86,7 @@ jobs:
             if echo "$changed" | grep -vE '^client/tests/(test_[^/]*\.gd|helpers/|durations\.json)' \
                 | grep -qE "^(client/|proto/|samples/(plaza|quiz|gallery|farm)/|tools/gltfgen/|server/internal/(voxbuild|voxfile|pieces|pyjson)/|$ci)"; then
               echo "ui=true"; else echo "ui=false"; fi >> "$GITHUB_OUTPUT"
-            hit 'client/(native|platform|app|runtime|input|hud)/|client/export_presets\.cfg|client/project\.godot|proto/|tools/buildkit/(web|web_smoke|emscripten|export|native)\.py' web
+            hit 'client/(native|platform|app|runtime|input|hud)/|client/export_presets\.cfg|client/project\.godot|proto/|server/internal/(webapp|site)/|tools/requirements-web\.txt|tools/buildkit/(web|web_smoke|emscripten|export|native)\.py' web
             # render: the sample space pictures (the spaces, their
             # generators and builder, the loader, materials and shaders).
             hit 'samples/|tools/gltfgen/|server/internal/(voxbuild|voxfile|pieces|pyjson)/|tools/shots/|client/runtime/|client/native/|client/avatar/|client/project\.godot' render
@@ -378,6 +378,8 @@ jobs:
     needs: [changes, core]
     if: needs.changes.outputs.web == 'true'
     timeout-minutes: 40
+    permissions:
+      contents: write  # the web-app release, from main only
     env:
       WSD_BIN: build/wsd/wsd  # builds the plaza and serves it
     steps:
@@ -404,8 +406,16 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
+      # Packing the engine takes two minutes and gives the same result until
+      # Godot changes.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/webspace/brotli
+          key: brotli-${{ hashFiles('.github/actions/setup-godot/action.yml', 'tools/requirements-web.txt') }}
       - name: Build
-        run: python3 tools/build.py web --release
+        run: |
+          pip install -q -r tools/requirements-web.txt
+          python3 tools/build.py web --release
       - uses: ./.github/actions/save-sccache
         with:
           key: web-release
@@ -426,9 +436,32 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: client-web
-          path: export/web/
+          path: |
+            server/internal/webapp/app/
+            !server/internal/webapp/app/.gitignore
           if-no-files-found: error
           retention-days: 30
+      # Releases reuse it when it was built from the same files (release-libs).
+      - name: Upload the library
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: gdextension-web-release
+          path: client/bin/*.web.*
+          if-no-files-found: error
+          retention-days: 90
+      # Where images built straight from the repository get it
+      # (server/internal/webapp/fetch.sh).
+      - name: Publish the web app of main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tar -cf web-app.tar -C server/internal/webapp/app --exclude=.gitignore .
+          gh release view web-app > /dev/null 2>&1 || gh release create web-app --prerelease --target "$GITHUB_SHA" \
+            --title "Web app of main" \
+            --notes "The app for browsers as main last built it. Server images built from the repository pick it up; there is nothing here to install."
+          gh release upload web-app web-app.tar --clobber
 
   # docs/compatibility.md: the last release's app, built from its tag, against
   # the new wsd and spaces with new bots in the room, and this app against that

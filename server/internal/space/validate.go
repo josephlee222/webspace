@@ -225,6 +225,10 @@ func Validate(dir string) (*Report, error) {
 			rep.addf("assetOrigins entry %q must be an https origin like https://cdn.example.com", o)
 		}
 	}
+	if len(m.AssetOrigins) > 0 {
+		rep.Notes = append(rep.Notes, "browsers load files from another host only when it allows them (Access-Control-Allow-Origin): check "+
+			strings.Join(m.AssetOrigins, ", "))
+	}
 	checkEnvironment(root, m.Environment, rep)
 	checkLogic(root, m, rep)
 	if m.Thumbnail != "" {

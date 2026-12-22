@@ -42,6 +42,9 @@ signal preview_thumbnail(address: String, path: String)
 ## kind: bad_address, not_secure, not_found, network, http_error, too_large,
 ## update_needed, invalid_manifest, too_many_redirects, download, load.
 signal failed(kind: String, message: String, url: String)
+## In a browser: the address is on another server, whose own page the tab goes
+## to (WebPage).
+signal elsewhere(url: String)
 ## The open space was closed (start page, a suspended tab): its scene, chunks
 ## and pins are gone and the runtime is idle.
 signal closed
@@ -59,6 +62,9 @@ enum State { IDLE, RESOLVING, DOWNLOADING, LOADING, READY, ERROR }
 ## Spaces that still need more than this many bytes go through download_gate
 ## first (the packed city is 27 MB).
 const LARGE_DOWNLOAD_BYTES := 20 * 1024 * 1024
+
+## "other_site" is no failure: it comes as elsewhere().
+const OTHER_SITE := "other_site"
 
 ## Every kind failed() can carry; ErrorCatalog has an entry for each.
 const ERROR_KINDS: PackedStringArray = [
@@ -235,7 +241,7 @@ func preview(address: String) -> void:
 		_downloader.cancel(_preview_ticket)
 		_preview_ticket = 0
 	_preview_address = address
-	_preview_id = _preview_nav.navigate(address)
+	_preview_id = _preview_nav.navigate(address, WebPage.origin())
 
 
 func cancel_preview() -> void:
@@ -315,7 +321,7 @@ func _start(address: String, push_history: bool) -> void:
 	_push_history = push_history
 	_set_state(State.RESOLVING)
 	progress.emit(-1.0)
-	_nav_id = _navigator.navigate(address)
+	_nav_id = _navigator.navigate(address, WebPage.origin())
 
 
 func _cancel_pending() -> void:
@@ -340,7 +346,10 @@ func _on_resolved(id: int, r: Dictionary) -> void:
 	if id != _nav_id:
 		return
 	if not r.ok:
-		_fail(r.error, r.message, r.url)
+		if r.error == OTHER_SITE:
+			elsewhere.emit(r.url)
+		else:
+			_fail(r.error, r.message, r.url)
 		return
 	var m: Dictionary = r.manifest
 	if download_gate.is_valid():
@@ -400,7 +409,10 @@ func _on_preview_resolved(id: int, r: Dictionary) -> void:
 	if id != _preview_id or _preview_address == "":
 		return
 	var address := _preview_address
-	preview_ready.emit(address, r.ok, r.manifest if r.ok else {}, r.url if r.ok else "")
+	# On another server than a browser's page: it may well be there, which its
+	# own page will show.
+	var there: bool = r.ok or r.error == OTHER_SITE
+	preview_ready.emit(address, there, r.manifest if r.ok else {}, r.url if there else "")
 	if r.ok and r.manifest.thumbnail != "":
 		_preview_ticket = _downloader.request(
 			r.manifest.thumbnail, "", 0, THUMBNAIL_PRIORITY, r.manifest.allowed_origins

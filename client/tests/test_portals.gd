@@ -98,6 +98,28 @@ func test_back_returns_to_the_portal_you_left_through() -> void:
 	assert_eq(r.spawn.origin, Vector3.ZERO)
 
 
+## A phone 640 dp wide, and the longest the card says.
+func test_card_stays_off_the_thumb_buttons_on_a_small_phone() -> void:
+	var frame := Control.new()
+	frame.size = Vector2(Ui.dp(640), Ui.dp(360))
+	add_child_autofree(frame)
+	var card := PortalCard.new()
+	frame.add_child(card)
+	card.set_compact(true)
+	card.set_right_clearance(Ui.dp(140))
+	card.model.delay = 30.0
+	card.model.attach(_runtime)
+	assert_eq((await _open(_a.url("/plaza"))).kind, "loaded")
+	_runtime.portal_entered.emit(_portals().ToB)
+	Motion.finish_now(card.panel)
+	await wait_process_frames(3)
+	assert_true(card.model.paused)
+	var r := card.panel.get_rect()
+	assert_lte(r.end.x, frame.size.x - Ui.dp(140) + 1.0, "clear of the buttons: %s" % r)
+	assert_gte(r.position.x, 0.0, "on the screen: %s" % r)
+	assert_gte(r.position.y, 0.0, "on the screen: %s" % r)
+
+
 func test_card_previews_cancels_and_goes() -> void:
 	var card := PortalCard.new()
 	card.model.delay = 0.2

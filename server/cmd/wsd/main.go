@@ -44,6 +44,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/space"
 	"github.com/josephlee222/webspace/server/internal/store"
 	repoversion "github.com/josephlee222/webspace/server/internal/version"
+	"github.com/josephlee222/webspace/server/internal/webapp"
 	protogo "github.com/josephlee222/webspace/server/proto"
 )
 
@@ -185,6 +186,16 @@ func serve(args []string, stderr io.Writer) int {
 		return 1
 	}
 	defer h.Close()
+	switch app, err := webapp.Embedded(); {
+	case err == nil:
+		h.SetWebApp(app)
+		log.Info("browser app", "version", app.Version(), "mb", app.Bytes()>>20)
+	case errors.Is(err, webapp.ErrNone):
+		log.Info("browser app not in this build: pages offer only the installed app")
+	default:
+		log.Error("browser app is broken", "err", err)
+		return 1
+	}
 	for _, sp := range h.Spaces() {
 		log.Info("space", "path", sp.Path, "dir", sp.Dir)
 	}

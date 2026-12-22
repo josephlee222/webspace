@@ -20,6 +20,8 @@ var made_label: Label
 var warning: Banner
 ## The saved identity was sealed on another device or OS account.
 var locked: Banner
+## A browser that keeps nothing for this page.
+var not_kept: Banner
 var backed: Banner
 var backup_button: Button
 var restore_button: Button
@@ -47,13 +49,14 @@ func _init(model: SettingsModel) -> void:
 		"Not backed up. If you lose this device, you lose this identity and what spaces saved for you."), "NotBackedUp")
 	locked = B.named(Banner.make(&"danger",
 		"This device couldn't open your saved identity, so it made a new one. Restore your old one from its recovery phrase or backup file."), "LockedOut")
+	not_kept = B.named(Banner.make(&"danger", AppWebStorage.warning()), "NotKept")
 	backed = B.named(Banner.make(&"good", ""), "BackedUp")
-	for b: Banner in [warning, locked, backed]:
+	for b: Banner in [warning, locked, not_kept, backed]:
 		b.flat = true
 	backup_button = B.named(B.expand(B.button("Back up", &"filled", model.open_backup, &"accent")), "BackUp")
 	restore_button = B.named(B.expand(B.button("Restore", &"outline", model.open_restore)), "Restore")
 	var head := B.hbox(&"", [disc, B.expand(B.vbox(&"none", [title_label, tag_label, made_label]))])
-	add_child(B.card(B.pad(&"lg", B.vbox(&"", [head, locked, warning, backed,
+	add_child(B.card(B.pad(&"lg", B.vbox(&"", [head, not_kept, locked, warning, backed,
 		B.wrap_row(&"sm", [backup_button, restore_button])]))))
 	servers = B.named(B.vbox(&"none"), "Servers") as VBoxContainer
 	servers_box = B.section("Servers that know you", [B.card(servers),
@@ -74,7 +77,8 @@ func render() -> void:
 	made_label.visible = made_label.text != ""
 	var how: String = info.backed_up
 	locked.visible = info.get("locked_out", false)
-	warning.visible = how == "" and not locked.visible
+	not_kept.visible = info.get("not_kept", false)
+	warning.visible = how == "" and not locked.visible and not not_kept.visible
 	backed.visible = how != ""
 	backed.text = tr("Backed up with a recovery phrase") if how == "phrase" else tr("Backed up to a file")
 	backup_button.text = tr("Back up") if how == "" else tr("Back up again")

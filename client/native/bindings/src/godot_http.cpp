@@ -8,6 +8,7 @@
 
 #include <string_view>
 
+#include "transports.hpp"
 #include "webspace/core/credentials.hpp"
 #include "webspace/core/url.hpp"
 #include "webspace/core/version.hpp"
@@ -40,7 +41,12 @@ void nap() {
 
 }  // namespace
 
-GodotHttpTransport::GodotHttpTransport() : user_agent_("Webspace/" + std::string(core::version())) {}
+std::unique_ptr<core::HttpTransport> make_http_transport(int idle_timeout_ms) {
+    return std::make_unique<GodotHttpTransport>(idle_timeout_ms);
+}
+
+GodotHttpTransport::GodotHttpTransport(int idle_timeout_ms)
+    : idle_timeout_ms_(idle_timeout_ms), user_agent_("Webspace/" + std::string(core::version())) {}
 
 GodotHttpTransport::~GodotHttpTransport() {
     close_idle();

@@ -12,7 +12,7 @@ import (
 // before a message reaches the room.
 const (
 	FrameRate  = 60 // frames per second, sustained (Input 20 + Ping 1 + chat)
-	FrameBurst = 60
+	FrameBurst = 300 // what a phone sends at once after ten seconds with no network
 	PingRate   = 4 // more Pings are ignored
 )
 

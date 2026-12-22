@@ -3,7 +3,7 @@
 #include <godot_cpp/core/class_db.hpp>
 
 #include "core_bindings.hpp"
-#include "godot_http.hpp"
+#include "transports.hpp"
 #include "webspace/core/credentials.hpp"
 #include "webspace/core/download.hpp"
 
@@ -65,7 +65,7 @@ bool AssetDownloader::open(const String& cache_dir, int64_t cap_mb) {
     const std::string dir = to_std(cache_dir);
     cache_ = core::AssetCache::open(std::filesystem::path(std::u8string(dir.begin(), dir.end())), cap);
     if (!cache_) return false;
-    transport_ = std::make_unique<GodotHttpTransport>();
+    transport_ = make_http_transport();
     downloader_ = std::make_unique<core::Downloader>(*transport_, *cache_);
     alive_ = std::make_shared<std::atomic<bool>>(true);
     return true;

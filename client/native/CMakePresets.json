@@ -40,6 +40,10 @@
 
     { "name": "ios-arm64", "displayName": "iOS arm64 static", "inherits": ["mobile", "base"],
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" },
-      "cacheVariables": { "CMAKE_SYSTEM_NAME": "iOS", "CMAKE_OSX_SYSROOT": "iphoneos", "CMAKE_OSX_ARCHITECTURES": "arm64", "CMAKE_OSX_DEPLOYMENT_TARGET": "16.0" } }
+      "cacheVariables": { "CMAKE_SYSTEM_NAME": "iOS", "CMAKE_OSX_SYSROOT": "iphoneos", "CMAKE_OSX_ARCHITECTURES": "arm64", "CMAKE_OSX_DEPLOYMENT_TARGET": "16.0" } },
+
+    { "name": "web", "displayName": "Web (WebAssembly with threads)", "inherits": ["mobile", "base"],
+      "toolchainFile": "$env{EMSCRIPTEN_ROOT}/cmake/Modules/Platform/Emscripten.cmake",
+      "cacheVariables": { "GODOTCPP_THREADS": "ON", "CMAKE_C_FLAGS": "-pthread", "CMAKE_CXX_FLAGS": "-pthread" } }
   ]
 }

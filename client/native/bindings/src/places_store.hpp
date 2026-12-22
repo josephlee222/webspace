@@ -12,9 +12,9 @@
 namespace webspace {
 
 // History and bookmarks for GDScript, over core::Places. Every change is saved
-// on a worker thread (core::PlacesSaver), at most once per frame however many
-// changes the frame made. Emits `changed` after each change so lists can
-// redraw.
+// on a worker thread (core::PlacesSaver; on the main thread in a browser), at
+// most once per frame however many changes the frame made. Emits `changed`
+// after each change so lists can redraw.
 class PlacesStore : public godot::RefCounted {
     GDCLASS(PlacesStore, godot::RefCounted)
 

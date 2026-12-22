@@ -152,9 +152,7 @@ func _http_probe(to: String, done: Callable) -> void:
 		return
 	var a := to if "://" in to else "https://" + to
 	var origin := a.get_slice("://", 0) + "://" + ErrorCatalog.host_of(a) + "/"
-	var req := HTTPRequest.new()
-	req.use_threads = true
-	req.timeout = 5.0
+	var req := Platform.http_request(5.0)
 	tree.root.add_child(req)
 	req.request_completed.connect(func(result: int, _code: int, _h: PackedStringArray, _b: PackedByteArray) -> void:
 		req.queue_free()

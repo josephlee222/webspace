@@ -369,6 +369,23 @@ func TestChatFloodIsLimitedThenKicked(t *testing.T) {
 	<-a.Done()
 }
 
+// A phone whose network stopped for seconds delivers its poses all at once.
+func TestInputsAfterAStallAreNoFlood(t *testing.T) {
+	m := newManager(t, Options{})
+	a := newFake(t, "a")
+	r, _ := join(t, m, plaza, a)
+	for i := range 200 {
+		r.Input(a.Client, protogo.Input{Seq: uint32(i + 1)})
+	}
+	r.Chat(a.Client, "still here")
+	a.next(wsproto.MessageChat) // no kick before it
+	select {
+	case <-a.Done():
+		t.Fatal("kicked")
+	default:
+	}
+}
+
 func TestKickAndBan(t *testing.T) {
 	m := newManager(t, Options{})
 	a, b := newFake(t, "a"), newFake(t, "b")

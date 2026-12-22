@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import argparse
 
-from . import app, ci, compat, export, native, pictures, proto, release, server, spaces, tests, version
+from . import app, ci, compat, export, native, pictures, proto, release, server, spaces, tests, version, web
 
 # In the order --help lists them.
-MODULES = (spaces, native, tests, export, server, proto, app, pictures, compat, release, version, ci)
+MODULES = (spaces, native, tests, export, server, proto, app, pictures, compat, release, version, ci, web)
 
 
 def main(doc: str) -> None:

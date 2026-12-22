@@ -19,6 +19,7 @@ public:
     core::WsState state() override;
     bool receive(std::vector<uint8_t>& frame) override;
     bool send(std::span<const uint8_t> frame) override;
+    size_t unsent() override;
     void close() override;
 
 private:

@@ -30,8 +30,6 @@
 
 namespace webspace {
 
-class GodotHttpTransport;
-class GodotWsTransport;
 
 class RoomConnection : public godot::RefCounted {
     GDCLASS(RoomConnection, godot::RefCounted)
@@ -154,8 +152,8 @@ private:
         int64_t arrival_us;
     };
 
-    std::unique_ptr<GodotHttpTransport> http_;
-    std::unique_ptr<GodotWsTransport> ws_;
+    std::unique_ptr<core::HttpTransport> http_;
+    std::unique_ptr<core::WsTransport> ws_;
     std::unique_ptr<core::RoomClient> client_;
     std::thread thread_;
     std::atomic<bool> quit_{false};

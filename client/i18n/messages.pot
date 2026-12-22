@@ -3903,6 +3903,10 @@ msgstr ""
 msgid "This avatar is too detailed for phones"
 msgstr ""
 
+#: app/app_web_storage.gd
+msgid "This browser keeps nothing for this page. When you close the tab, your name, identity and places are gone."
+msgstr ""
+
 #: screens/settings/identity_card.gd
 msgid "This device couldn't open your saved identity, so it made a new one. Restore your old one from its recovery phrase or backup file."
 msgstr ""

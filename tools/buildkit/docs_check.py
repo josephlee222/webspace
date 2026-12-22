@@ -179,6 +179,9 @@ def pins(root: Path, tool_pins: dict[str, str]) -> dict[str, str]:
     m = re.search(r"ACTIONLINT_VERSION:\s*(\S+)", (root / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
     if m:
         out["actionlint"] = m.group(1)
+    m = re.search(r'EMSCRIPTEN_VERSION = "([^"]+)"', (root / "tools/buildkit/emscripten.py").read_text(encoding="utf-8"))
+    if m:
+        out["Emscripten"] = m.group(1)
     m = re.search(r'VERSION:\s*"([^"]+)"', (root / ".github/actions/setup-sccache/action.yml").read_text(encoding="utf-8"))
     if m:
         out["sccache"] = m.group(1)

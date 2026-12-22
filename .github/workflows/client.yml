@@ -40,6 +40,7 @@ jobs:
       ui: ${{ steps.diff.outputs.ui }}
       render: ${{ steps.diff.outputs.render }}
       compat: ${{ steps.diff.outputs.compat }}
+      web: ${{ steps.diff.outputs.web }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -48,14 +49,14 @@ jobs:
         name: Which checks does this change need?
         # native: platform libraries and exports (pushes to main always build
         # them, so a release can reuse them). fuzz, city, android: the slow
-        # checks, run when their code changed. apple: macOS and iOS builds,
+        # checks, run when their code changed. web: the app in Chromium. apple: macOS and iOS builds,
         # never on pull requests. The nightly run and manual runs do it all.
         env:
           EVENT: ${{ github.event_name }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PUSH_BASE: ${{ github.event.before }}
         run: |
-          all() { for k in native fuzz city android apple ui render compat; do echo "$k=$1" >> "$GITHUB_OUTPUT"; done; }
+          all() { for k in native fuzz city android apple ui render compat web; do echo "$k=$1" >> "$GITHUB_OUTPUT"; done; }
           if [ "$EVENT" = "schedule" ] || [ "$EVENT" = "workflow_dispatch" ]; then all true; exit 0; fi
           if [ "$EVENT" = "pull_request" ]; then
             changed="$(git diff --name-only "$PR_BASE"...HEAD)"
@@ -75,7 +76,8 @@ jobs:
             echo "apple=false" >> "$GITHUB_OUTPUT"
           fi
           hit 'client/native/core/|proto/' fuzz
-          if [ "$EVENT" = "push" ]; then  # main: every picture check
+          if [ "$EVENT" = "push" ]; then  # main: every picture check, and the web app
+            echo "web=true" >> "$GITHUB_OUTPUT"
             echo "ui=true" >> "$GITHUB_OUTPUT"
             echo "render=true" >> "$GITHUB_OUTPUT"
           else
@@ -86,6 +88,7 @@ jobs:
             if echo "$changed" | grep -vE '^client/tests/(test_[^/]*\.gd|helpers/|durations\.json)' \
                 | grep -qE "^(client/|proto/|samples/(plaza|quiz|gallery|farm)/|tools/gltfgen/|server/internal/(voxbuild|voxfile|pieces|pyjson)/|$ci)"; then
               echo "ui=true"; else echo "ui=false"; fi >> "$GITHUB_OUTPUT"
+            hit 'client/(native|platform|app|runtime|input|hud)/|client/export_presets\.cfg|client/project\.godot|proto/|tools/buildkit/(web|web_smoke|emscripten|export|native)\.py' web
             # render: the sample space pictures (the spaces, their
             # generators and builder, the loader, materials and shaders).
             hit 'samples/|tools/gltfgen/|server/internal/(voxbuild|voxfile|pieces|pyjson)/|tools/shots/|client/runtime/|client/native/|client/avatar/|client/project\.godot' render
@@ -368,6 +371,67 @@ jobs:
           python3 tools/build.py test logic --city
           python3 tools/build.py load city
 
+  # docs/web.md: the app built for browsers and used in Chromium, with software
+  # rendering: joins the plaza, meets a bot, walks, chats, and comes back as
+  # the same person. A release library, as people get.
+  web:
+    name: Web app in Chromium
+    runs-on: ubuntu-24.04
+    needs: [changes, core]
+    if: needs.changes.outputs.web == 'true'
+    timeout-minutes: 40
+    env:
+      WSD_BIN: build/wsd/wsd  # builds the plaza and serves it
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install build tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build
+      - uses: ./.github/actions/setup-sccache
+        with:
+          key: web-release
+      - name: Linux library and wsd from the core job
+        uses: actions/download-artifact@v8
+        with:
+          name: linux-x64-test
+      - name: wsd is executable
+        run: chmod +x build/wsd/wsd
+      # The load bot is built from source.
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - uses: ./.github/actions/setup-godot
+        with:
+          templates: "true"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Build
+        run: python3 tools/build.py web --release
+      - uses: ./.github/actions/save-sccache
+        with:
+          key: web-release
+      - name: Use it in Chromium
+        run: |
+          pip install -q -r tools/requirements-admin.txt
+          WEBSPACE_CHROME="$(command -v google-chrome || command -v chromium)" python3 tools/build.py web-test
+      - name: Upload pictures and logs
+        if: ${{ !cancelled() }}
+        continue-on-error: true  # diagnostics only; the service sometimes times out
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-test
+          path: export/web-test/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload the web app
+        uses: actions/upload-artifact@v7
+        with:
+          name: client-web
+          path: export/web/
+          if-no-files-found: error
+          retention-days: 30
+
   # docs/compatibility.md: the last release's app, built from its tag, against
   # the new wsd and spaces with new bots in the room, and this app against that
   # release's wsd. Runs when the protocol, the server, the runtime or the
@@ -564,7 +628,7 @@ jobs:
   passed:
     name: Client checks passed
     runs-on: ubuntu-24.04
-    needs: [changes, project, core, gut, screens, pictures, fuzz, city, compat, native-platforms, export, android-smoke]
+    needs: [changes, project, core, gut, screens, pictures, fuzz, city, web, compat, native-platforms, export, android-smoke]
     if: always()
     steps:
       - name: Every needed job passed or was skipped

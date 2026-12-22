@@ -239,7 +239,7 @@ static func _modifier_names(e: InputEventKey, code: Key) -> PackedStringArray:
 	var parts := PackedStringArray()
 	if code in MODIFIER_KEYS:
 		return parts
-	var mac := OS.has_feature("macos")
+	var mac := Platform.has_mac_keys()
 	if e.command_or_control_autoremap or (e.ctrl_pressed and not mac) or (e.meta_pressed and mac):
 		parts.append("Cmd" if mac else "Ctrl")
 	elif e.ctrl_pressed:
@@ -281,7 +281,7 @@ static func _clean(e: InputEvent) -> InputEvent:
 		var k := InputEventKey.new()
 		k.physical_keycode = e.physical_keycode if e.physical_keycode != KEY_NONE else e.keycode
 		if not k.physical_keycode in MODIFIER_KEYS:  # keep Ctrl+Z, drop Shift on Shift itself
-			var mac := OS.has_feature("macos")
+			var mac := Platform.has_mac_keys()
 			k.command_or_control_autoremap = e.meta_pressed if mac else e.ctrl_pressed
 			k.alt_pressed = e.alt_pressed
 			k.shift_pressed = e.shift_pressed

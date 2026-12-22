@@ -122,7 +122,9 @@ public:
     std::deque<std::vector<uint8_t>> inbox;  // server -> client
     std::vector<std::vector<uint8_t>> sent;  // client -> server
     int opens = 0;
+    size_t stuck = 0;  // bytes the network does not take
 
+    size_t unsent() override { return stuck; }
     bool open(const std::string& u, const std::vector<std::string>& p) override {
         url = u;
         protocols = p;

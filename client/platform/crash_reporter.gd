@@ -84,7 +84,7 @@ func start() -> String:
 
 
 func write_marker() -> void:
-	if _marker == null:
+	if _marker == null and Platform.ends_cleanly():
 		_marker = RunMarker.create(dir)
 
 
@@ -180,9 +180,7 @@ func upload_pending() -> void:
 	var failed := 0
 	for path in reports():
 		var body := FileAccess.get_file_as_string(path)
-		var http := HTTPRequest.new()
-		http.use_threads = true
-		http.timeout = 20.0
+		var http := Platform.http_request(20.0)
 		add_child(http)
 		if http.request(url, ["Content-Type: application/json"], HTTPClient.METHOD_POST, body) != OK:
 			http.queue_free()

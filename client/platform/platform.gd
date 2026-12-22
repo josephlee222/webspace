@@ -15,13 +15,43 @@ static func asset_cache_dir() -> String:
 	return base.path_join("Webspace").path_join("assets")
 
 
-## Cache size cap in MiB: mobile storage is tighter than desktop.
+## Cache size cap in MiB: mobile storage is tighter than desktop. In a browser
+## the cache is in memory, and the browser's own cache keeps the downloads.
 static func asset_cache_cap_mb() -> int:
+	if OS.has_feature("web"):
+		return 128
 	return 1024 if is_mobile() else 2048
 
 
+## A phone or tablet: the app, or a browser there.
 static func is_mobile() -> bool:
-	return OS.has_feature("mobile")
+	return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
+
+
+## Whether a run says when it ends. A closed browser tab just stops, which is
+## no crash.
+static func ends_cleanly() -> bool:
+	return not OS.has_feature("web")
+
+
+## Whether the app closes itself, as desktop apps do; phones and browsers
+## close theirs.
+static func can_quit() -> bool:
+	return not is_mobile() and not OS.has_feature("web")
+
+
+## Cmd and Option instead of Ctrl and Alt.
+static func has_mac_keys() -> bool:
+	return OS.has_feature("macos") or OS.has_feature("web_macos")
+
+
+## A request node that never holds up a frame: on its own thread, except in
+## a browser, which runs requests outside the app anyway.
+static func http_request(timeout_s: float) -> HTTPRequest:
+	var req := HTTPRequest.new()
+	req.use_threads = not OS.has_feature("web")
+	req.timeout = timeout_s
+	return req
 
 
 ## Desktop screens narrower than this (dp) are laptop-sized (text read small at

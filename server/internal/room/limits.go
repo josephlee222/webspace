@@ -10,10 +10,10 @@ import (
 // Message rates per client. Bursts let a client catch up after a network stall
 // without being punished.
 const (
-	InputRate, InputBurst = 30, 15 // Inputs per second; extra Inputs are dropped
+	InputRate, InputBurst = 30, 15 // Inputs per second; extra Inputs are dropped, without a strike
 	ChatRate, ChatBurst   = 2, 3   // chat lines per second
 	EmoteRate, EmoteBurst = 2, 3
-	// Each refused message counts as a strike; strikes drain at 1/s and a
+	// Each refused chat line, emote or press is a strike; strikes drain at 1/s and a
 	// client over MaxStrikes is kicked with KickReason.RateLimited.
 	MaxStrikes = 20
 )

@@ -47,9 +47,7 @@ func _call(method: HTTPClient.Method, path: String, body: Dictionary) -> Diction
 		return fake.call(method, path, body)
 	if origin == "":
 		return _answer(0, "", "network")
-	var req := HTTPRequest.new()
-	req.use_threads = true
-	req.timeout = TIMEOUT_S
+	var req := Platform.http_request(TIMEOUT_S)
 	add_child(req)
 	var headers := PackedStringArray(["Accept: application/json"])
 	var data := ""

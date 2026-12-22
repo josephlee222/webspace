@@ -40,6 +40,7 @@ Guides for making and hosting spaces, and how the app and server work inside. Ne
 | [ui.md](ui.md) | The recipe every piece of UI follows, and the checks that enforce it |
 | [ui-kit.md](ui-kit.md) | Theme, icons, kit controls, overlays, focus, accessibility, motion |
 | [ui-screens.md](ui-screens.md) | Places, start page, tabs, phone layout and HUD, build view, settings, errors, desktop, debug menu |
+| [web.md](web.md) | The app in a browser: building it, its network worker, saving, the Chromium check |
 | [android-testing.md](android-testing.md) | Android checks in CI and the phone checklist before a release |
 
 Build commands are in [tools/README.md](../tools/README.md); pinned versions in [VERSIONS.md](../VERSIONS.md).

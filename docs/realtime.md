@@ -154,9 +154,9 @@ Positions cannot leave the room box: quantisation clamps them.
 | Sockets per client address | `max_conns_per_ip` (32) | HTTP 429 |
 | Session challenges per address | 2 × `max_conns_per_ip` (at least 16) per minute, and as many unanswered at once | HTTP 429 `busy` |
 | Wrong passwords per key and per address | 5, then a lock-out of 1 min that doubles up to 1 h (a right password clears it) | HTTP 429 `too_many_tries` |
-| Frames per socket | 60/s, burst 60 | `Kick{RateLimited}` |
+| Frames per socket | 60/s, burst 300 | `Kick{RateLimited}` |
 | Ping | 4/s | ignored |
-| Input | 30/s, burst 15 | dropped |
+| Input | 30/s, burst 15 | dropped (no strike: a stalled network delivers its poses at once) |
 | Chat, Emote | 2/s, burst 3 | `Error{RateLimited}` |
 | LogicInput | 10/s, burst 10 | ignored (a strike) |
 | LogicInput `Build` (protocol 5) | 30/s, burst 120, up to 64 edits each | refused and rolled back (no strike) |
@@ -166,7 +166,7 @@ Chat text loses control and direction-override characters and keeps at most
 not for "Zalgo" text that covers the lines around it); a line with nothing
 left is refused like an empty one (`Error{TooLong}`).
 
-Every refused Input, Chat, Emote or LogicInput is a strike (a press out of
+Every refused Chat, Emote or LogicInput is a strike (a press out of
 range or at a made-up target too, answered with `Error{NotAllowed}` at most
 once a second); strikes drain at 1/s and the
 21st within that window is `Kick{RateLimited}`.

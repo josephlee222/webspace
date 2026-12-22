@@ -3,7 +3,7 @@
 #include <godot_cpp/core/class_db.hpp>
 
 #include "core_bindings.hpp"
-#include "godot_http.hpp"
+#include "transports.hpp"
 
 using godot::D_METHOD;
 using godot::Dictionary;
@@ -53,7 +53,7 @@ void SpaceNavigator::_bind_methods() {
 }
 
 SpaceNavigator::SpaceNavigator()
-    : transport_(std::make_unique<GodotHttpTransport>()), alive_(std::make_shared<std::atomic<bool>>(true)) {}
+    : transport_(make_http_transport()), alive_(std::make_shared<std::atomic<bool>>(true)) {}
 
 SpaceNavigator::~SpaceNavigator() {
     alive_->store(false);
@@ -101,7 +101,7 @@ int64_t SpaceNavigator::navigate(const String& input) {
     Run* r = run.get();
     const uint64_t self = get_instance_id();
     auto alive = alive_;
-    GodotHttpTransport* http = transport_.get();
+    core::HttpTransport* http = transport_.get();
     const std::string text = to_std(input);
     r->thread = std::thread([r, self, alive, http, text, id] {
         core::Navigator nav(*http);

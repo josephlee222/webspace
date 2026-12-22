@@ -25,10 +25,8 @@ var _busy := false
 
 
 func _ready() -> void:
-	_http = HTTPRequest.new()
+	_http = Platform.http_request(TIMEOUT_S)
 	_http.name = "Http"
-	_http.use_threads = true
-	_http.timeout = TIMEOUT_S
 	_http.body_size_limit = 512 * 1024
 	add_child(_http)
 	_http.request_completed.connect(_on_done)

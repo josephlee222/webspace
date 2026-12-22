@@ -53,7 +53,7 @@ include(cmake/Platform.cmake)
 
 # Before any add_subdirectory, so ctest also finds tests in subprojects
 # (the protocol round-trips under proto/cpp).
-if(WEBSPACE_BUILD_TESTS AND NOT WEBSPACE_PLATFORM_IS_MOBILE)
+if(WEBSPACE_BUILD_TESTS AND NOT WEBSPACE_CROSS_COMPILED)
     enable_testing()
 endif()
 
@@ -95,7 +95,7 @@ endif()
 # ---------------------------------------------------------------------------
 # tests
 # ---------------------------------------------------------------------------
-if(WEBSPACE_BUILD_TESTS AND NOT WEBSPACE_PLATFORM_IS_MOBILE)
+if(WEBSPACE_BUILD_TESTS AND NOT WEBSPACE_CROSS_COMPILED)
     FetchContent_Declare(
         Catch2
         GIT_REPOSITORY https://github.com/catchorg/Catch2.git

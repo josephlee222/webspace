@@ -11,8 +11,7 @@
 #include <filesystem>
 
 #include "core_bindings.hpp"
-#include "godot_http.hpp"
-#include "godot_websocket.hpp"
+#include "transports.hpp"
 #include "webspace/core/canvas.hpp"
 #include "webspace/core/identity.hpp"
 #include "webspace/core/version.hpp"
@@ -366,9 +365,8 @@ bool RoomConnection::start(const String& session_url, const String& space_path, 
     opt.avatar_file = std::filesystem::path(std::u8string(avatar_file_.begin(), avatar_file_.end()));
     opt.avatar_sha256 = avatar_sha_;
 
-    http_ = std::make_unique<GodotHttpTransport>();
-    http_->set_idle_timeout_ms(10000);
-    ws_ = std::make_unique<GodotWsTransport>();
+    http_ = make_http_transport(10000);
+    ws_ = make_ws_transport();
     client_ = std::make_unique<core::RoomClient>(*http_, *ws_, s, std::move(opt));
     {
         std::lock_guard lock(mu_);

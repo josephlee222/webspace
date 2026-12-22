@@ -136,7 +136,8 @@ private:
 // flush() blocks until everything submitted is on disk.
 class PlacesSaver {
 public:
-    explicit PlacesSaver(std::shared_ptr<PlacesStorage> storage);
+    // Without a thread, submit() writes at once.
+    explicit PlacesSaver(std::shared_ptr<PlacesStorage> storage, bool threaded = true);
     ~PlacesSaver();  // finishes the pending write
     PlacesSaver(const PlacesSaver&) = delete;
     PlacesSaver& operator=(const PlacesSaver&) = delete;

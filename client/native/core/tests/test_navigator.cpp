@@ -130,6 +130,27 @@ TEST_CASE("Navigator: the address follows HTTP redirects, not link hops", "[navi
     CHECK(h.address == "https://example.com/museum");
 }
 
+TEST_CASE("Navigator: kept to one site, it says where else to go", "[navigator]") {
+    FakeTransport http;
+    serve_manifest(http, "https://example.com/plaza");
+    http.add("https://example.com/city", "", 307).headers = {{"Location", "https://city.example.com/city"}};
+    serve_html(http, "https://example.com/museum", R"(<link rel="webspace" href="https://cdn.example.net/m.json">)");
+    Navigator nav(http, "https://example.com");
+    CHECK(nav.resolve("webspace://example.com/plaza").ok());
+
+    auto elsewhere = nav.resolve("webspace://other.example.com/plaza#lobby");
+    CHECK(elsewhere.error == NavError::OtherSite);
+    CHECK(elsewhere.address == "https://other.example.com/plaza#lobby");
+
+    auto redirected = nav.resolve("example.com/city#arrival");
+    CHECK(redirected.error == NavError::OtherSite);
+    CHECK(redirected.address == "https://city.example.com/city#arrival");
+
+    auto linked = nav.resolve("example.com/museum");
+    CHECK(linked.error == NavError::OtherSite);
+    CHECK(linked.address == "https://example.com/museum");
+}
+
 TEST_CASE("Navigator: plain JSON manifest without the media type", "[navigator]") {
     FakeTransport http;
     http.add("https://example.com/s.json", kPlaza).headers = {{"Content-Type", "application/json"}};

@@ -11,8 +11,8 @@ import (
 )
 
 // frontTmpl is what a browser gets for the server's bare address: the spaces
-// this server hosts, each with its picture, title and an "Open in app" link,
-// in the same look as a space's own page. Plain HTML, no scripts.
+// this server hosts, each with its picture, title and ways to open it, in the
+// same look as a space's own page. Plain HTML, no scripts.
 var frontTmpl = template.Must(template.New("front").Parse(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -39,14 +39,16 @@ h2 a{color:inherit;text-decoration:none}
 .desc{font-size:.9375rem;flex:1}
 .small{font-size:.875rem}
 .tag{display:inline-block;font-size:.75rem;padding:0 .5rem;border-radius:8px;background:#374151;color:#d1d5db;margin-left:.375rem;vertical-align:middle}
-.open{align-self:flex-start;margin-top:.5rem;min-height:44px;line-height:44px;padding:0 1.25rem;border-radius:22px;background:#5b9cff;color:#0b1220;font-weight:600;text-decoration:none}
+.ways{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
+.open{min-height:44px;line-height:44px;padding:0 1.25rem;border-radius:22px;background:#5b9cff;color:#0b1220;font-weight:600;text-decoration:none}
+.also{background:#374151;color:#f3f4f6}
 footer{text-align:center;margin-top:2rem}
 a{color:#8ab8ff}
-@media (prefers-color-scheme:light){body{background:#f9fafb;color:#111827}p{color:#4b5563}li{background:#fff;box-shadow:0 1px 3px #0002}.pic{background:#e5e7eb}.pic span{color:#6b7280}.tag{background:#e5e7eb;color:#374151}a{color:#1d4ed8}}
+@media (prefers-color-scheme:light){body{background:#f9fafb;color:#111827}p{color:#4b5563}li{background:#fff;box-shadow:0 1px 3px #0002}.pic{background:#e5e7eb}.pic span{color:#6b7280}.tag{background:#e5e7eb;color:#374151}a{color:#1d4ed8}.also{background:#e5e7eb;color:#111827}}
 </style>
 </head><body><main>
 <header><h1>{{.Host}}</h1>
-<p>{{if .Spaces}}Spaces on this server. Open one in the 3D Webspace app.{{else}}This server has no spaces yet.{{end}}</p></header>
+<p>{{if .Spaces}}Spaces on this server.{{if not .Play}} Open one in the 3D Webspace app.{{end}}{{else}}This server has no spaces yet.{{end}}</p></header>
 {{if .Spaces}}<ul>
 {{range .Spaces}}<li>
 <a class="pic" href="{{.Path}}">{{if .Image}}<img src="{{.Image}}" alt="" loading="lazy">{{else}}<span>{{.Initial}}</span>{{end}}</a>
@@ -54,7 +56,8 @@ a{color:#8ab8ff}
 <h2><a href="{{.Path}}">{{.Title}}</a>{{if .Home}}<span class="tag">Home</span>{{end}}{{if .Locked}}<span class="tag">{{.Locked}}</span>{{end}}</h2>
 {{if .Description}}<p class="desc">{{.Description}}</p>{{end}}
 <p class="small">{{.Path}}</p>
-<a class="open" href="{{.Deep}}">Open in app</a>
+<div class="ways">{{if .Play}}<a class="open" href="{{.Play}}">Play</a>
+{{end}}<a class="open{{if .Play}} also{{end}}" href="{{.Deep}}">Open in app</a></div>
 </div></li>
 {{end}}</ul>
 {{end}}<footer><p class="small">Don't have the app? <a href="{{.App}}">Get 3D Webspace</a> for Android or Windows.</p></footer>
@@ -64,6 +67,7 @@ a{color:#8ab8ff}
 // frontSpace is one card on the front page.
 type frontSpace struct {
 	Path, Title, Description, Image, Initial, Locked string
+	Play                                             string // where it runs in this browser, "" when it can't
 	Deep                                             template.URL
 	Home                                             bool
 }
@@ -81,7 +85,9 @@ func (s *Site) serveFront(w http.ResponseWriter, r *http.Request, reg *registry)
 	spaces := make([]frontSpace, 0, len(reg.byPath))
 	for _, sp := range reg.byPath {
 		if s.listed(sp) { // a broken space would only answer 503
-			spaces = append(spaces, s.frontSpace(r, sp, reg.home))
+			f := s.frontSpace(r, sp, reg.home)
+			f.Play = s.playURL(r, reg, sp.Path)
+			spaces = append(spaces, f)
 		}
 	}
 	sort.Slice(spaces, func(i, j int) bool {
@@ -96,6 +102,7 @@ func (s *Site) serveFront(w http.ResponseWriter, r *http.Request, reg *registry)
 		"URL":    requestOrigin(r) + "/",
 		"App":    reg.appURL,
 		"Spaces": spaces,
+		"Play":   s.playURL(r, reg, "/"),
 	}); err != nil {
 		s.log.Warn("front page", "err", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
@@ -109,7 +116,7 @@ func (s *Site) frontSpace(r *http.Request, sp *Space, home string) frontSpace {
 	f := frontSpace{
 		Path:  sp.Path,
 		Title: strings.TrimPrefix(sp.Path, "/"),
-		Deep:  template.URL("webspace://" + r.Host + sp.Path),
+		Deep:  deepLink(r, sp.Path),
 		Home:  sp.Path == home,
 	}
 	switch sp.Auth {

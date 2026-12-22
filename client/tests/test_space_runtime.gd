@@ -26,6 +26,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	WebPage.page_origin = ""
 	_server.stop()
 	_runtime.free()
 	_remove_dir(_cache)
@@ -52,6 +53,22 @@ func test_open_by_address_then_back_and_forward() -> void:
 	assert_true(_runtime.history.can_forward())
 	var spaces := _runtime.get_children().filter(func(c: Node) -> bool: return c is Node3D)
 	assert_eq(spaces.size(), 1, "the old space was freed")
+
+
+## In a browser the page belongs to one server; WebPage takes the tab to another.
+func test_a_page_sends_other_servers_elsewhere() -> void:
+	WebPage.page_origin = _server.url("")
+	watch_signals(_runtime)
+	var r := await _open(_server.url("/plaza"))
+	assert_eq(r.kind, "loaded", "the page's own server opens here")
+	var other := "http://127.0.0.1:9/city#arrival"
+	_runtime.preview(other)
+	await wait_for_signal(_runtime.preview_ready, 5.0)
+	assert_signal_emitted_with_parameters(_runtime, "preview_ready", [other, true, {}, other])
+	_runtime.open(other)
+	await wait_for_signal(_runtime.elsewhere, 5.0)
+	assert_signal_emitted_with_parameters(_runtime, "elsewhere", [other])
+	assert_signal_not_emitted(_runtime, "failed")
 
 
 func test_errors_have_kinds() -> void:

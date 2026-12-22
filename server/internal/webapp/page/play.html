@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>{{.Space.Title}} · 3D Webspace</title>
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<base href="{{.Base}}">
+<link rel="icon" type="image/png" href="index.icon.png">
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png">
+<link rel="stylesheet" href="play.css">
+</head><body>
+<canvas id="canvas" tabindex="0"></canvas>
+<main id="cover">
+{{if .Space.Image}}<img src="{{.Space.Image}}" alt="">
+{{end}}<h1>{{.Space.Title}}</h1>
+<p id="say" role="status">Loading the app. The first time takes longest.</p>
+<progress id="progress"></progress>
+<p id="ways" hidden><button id="again" type="button">Try again</button>
+<a class="button" href="{{.Space.Deep}}">Open in the app</a>
+<a href="{{.Space.AppURL}}">Get the app</a></p>
+<noscript><p>Playing in a browser needs JavaScript. Turn it on for this site, or <a href="{{.Space.Deep}}">open the space in the app</a>.</p></noscript>
+</main>
+<script type="application/json" id="start">{{.Start}}</script>
+<script src="index.js"></script>
+<script src="play.js"></script>
+</body></html>

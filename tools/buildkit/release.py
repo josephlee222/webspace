@@ -17,6 +17,7 @@ from pathlib import Path
 from .core import DIST, ROOT
 from .server import WSD_TARGETS, build_wsd
 from .version import app_version
+from .web import EXPORT as WEB_EXPORT, PACKED, pack, packed_version
 from .ci import gh_api
 
 
@@ -28,6 +29,9 @@ def zip_dir(src: Path, dest: Path, root_name: str) -> None:
 
 
 def package_server(v: str) -> None:
+    if packed_version() != v:  # every release's wsd carries the browser app of the same version
+        sys.exit(f"wsd {v} needs the browser app {v} (found: {packed_version() or 'none'}): run "
+                 "python tools/build.py web --release first")
     for goos, goarch in WSD_TARGETS:
         exe = build_wsd(goos, goarch)
         name = f"wsd-{v}-{goos}-{goarch}"
@@ -66,6 +70,8 @@ def cmd_package(what: list[str]) -> None:
                         shutil.copy2(f, DIST / f"Webspace-{v}-android.{ext}")
             case "ios":
                 zip_dir(export / "ios", DIST / f"Webspace-{v}-ios-xcode.zip", f"Webspace-{v}-ios")
+            case "web":  # not a release file: the wsd builds after it carry it
+                pack(WEB_EXPORT, PACKED, v)
             case "server":
                 package_server(v)
     cmd_checksums(DIST)
@@ -92,9 +98,9 @@ RELEASE_CHECKS = {"ci.yml": "", "client.yml": "Client checks passed", "server.ym
 # that main's checks built from the same files instead of building it again.
 # VERSION: CMake reads it into core::version() (the app version apps send).
 NATIVE_INPUTS = ("VERSION", "client/native", "proto/cpp", "proto/webspace.fbs", "tools/build.py",
-                 "tools/buildkit/core.py", "tools/buildkit/native.py",
+                 "tools/buildkit/core.py", "tools/buildkit/native.py", "tools/buildkit/emscripten.py",
                  ".github/actions/build-gdextension", ".github/actions/setup-sccache")
-RELEASE_LIBS = ("windows-x64", "android-arm64", "ios-arm64")
+RELEASE_LIBS = ("windows-x64", "android-arm64", "ios-arm64", "web")
 
 
 def cmd_release_gate(wait_minutes: int) -> None:
@@ -165,7 +171,7 @@ def cmd_release_libs() -> None:
 
 def add_commands(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("package", help="release files into dist/ (export TARGET --release first)")
-    p.add_argument("what", nargs="+", choices=["windows", "android", "ios", "server"])
+    p.add_argument("what", nargs="+", choices=["windows", "android", "ios", "web", "server"])
     p.set_defaults(run=lambda a: cmd_package(a.what))
 
     p = sub.add_parser("release-gate", help="CI: fail when main's latest checks are not green")

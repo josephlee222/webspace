@@ -276,3 +276,14 @@ func TestValidateListsAuthorFiles(t *testing.T) {
 		t.Fatalf("notes %q, want the author files listed", rep.Notes)
 	}
 }
+
+// The installed app loads such files anyway, so an author would only hear of
+// it from visitors in a browser.
+func TestValidateNamesHostsThatMustAllowBrowsers(t *testing.T) {
+	dir := writeSpace(t, `{"format":"webspace/1","title":"T","scene":{"url":"s.glb"},"assetOrigins":["https://cdn.example.com"]}`,
+		map[string][]byte{"s.glb": glb(64)})
+	rep := mustValidate(t, dir)
+	if !rep.OK() || !strings.Contains(strings.Join(rep.Notes, "\n"), "Access-Control-Allow-Origin): check https://cdn.example.com") {
+		t.Fatalf("problems %q, notes %q", rep.Problems, rep.Notes)
+	}
+}

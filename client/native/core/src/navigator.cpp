@@ -31,6 +31,8 @@ const char* to_string(NavError e) {
             return "invalid manifest";
         case NavError::TooManyRedirects:
             return "too many redirects";
+        case NavError::OtherSite:
+            return "on another server";
         case NavError::Cancelled:
             return "cancelled";
     }
@@ -229,6 +231,14 @@ Navigation Navigator::resolve(std::string_view input, const std::atomic<bool>* c
     int hops = 0;
     auto get = [&](Url url, std::string_view accept, size_t cap, Url& final_url) -> std::optional<Fetched> {
         for (;;) {
+            if (!site_.empty() && url.origin() != site_) {
+                if (nav.address.empty()) {  // else a page here, whose link led there
+                    nav.address = url.str();
+                    if (!url.has_fragment() && start->has_fragment()) nav.address += "#" + start->fragment();
+                }
+                fail(NavError::OtherSite, "on " + url.origin());
+                return std::nullopt;
+            }
             Fetched f;
             HttpRequest req;
             req.url = url.without_fragment();

@@ -35,6 +35,8 @@ const char* error_code(core::NavError e) {
             return "invalid_manifest";
         case core::NavError::TooManyRedirects:
             return "too_many_redirects";
+        case core::NavError::OtherSite:
+            return "other_site";
         case core::NavError::Cancelled:
             return "cancelled";
     }
@@ -44,7 +46,7 @@ const char* error_code(core::NavError e) {
 }  // namespace
 
 void SpaceNavigator::_bind_methods() {
-    godot::ClassDB::bind_method(D_METHOD("navigate", "input"), &SpaceNavigator::navigate);
+    godot::ClassDB::bind_method(D_METHOD("navigate", "input", "site"), &SpaceNavigator::navigate, DEFVAL(String()));
     godot::ClassDB::bind_method(D_METHOD("cancel"), &SpaceNavigator::cancel);
     godot::ClassDB::bind_method(D_METHOD("is_busy"), &SpaceNavigator::is_busy);
     godot::ClassDB::bind_method(D_METHOD("_emit_resolved", "id", "result"), &SpaceNavigator::emit_resolved);
@@ -93,7 +95,7 @@ bool SpaceNavigator::is_busy() const {
     return false;
 }
 
-int64_t SpaceNavigator::navigate(const String& input) {
+int64_t SpaceNavigator::navigate(const String& input, const String& site) {
     cancel();     // a newer navigation wins
     reap(false);  // join threads that already finished
     const int64_t id = next_id_++;
@@ -103,8 +105,9 @@ int64_t SpaceNavigator::navigate(const String& input) {
     auto alive = alive_;
     core::HttpTransport* http = transport_.get();
     const std::string text = to_std(input);
-    r->thread = std::thread([r, self, alive, http, text, id] {
-        core::Navigator nav(*http);
+    const std::string only = to_std(site);
+    r->thread = std::thread([r, self, alive, http, text, only, id] {
+        core::Navigator nav(*http, only);
         core::Navigation n = nav.resolve(text, &r->cancel);
         if (!r->cancel.load() && alive->load()) {
             Dictionary d;

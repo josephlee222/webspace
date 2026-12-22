@@ -86,6 +86,7 @@ class DocsCheckTest(unittest.TestCase):
         for p, text in {
             "tools/requirements.txt": "gdtoolkit==4.8.0\n",
             "tools/requirements-admin.txt": "playwright==1.63.0\n",
+            "tools/requirements-web.txt": "brotli==1.2.1\n",
             "tools/gltfgen/requirements.txt": "# kit\nnumpy==2.5.5\n",
             "server/go.mod": "module x\n\ntoolchain go1.27.5\n\nrequire (\n\tgithub.com/coder/websocket v1.8.16\n\tgithub.com/google/flatbuffers v26.12.11+incompatible\n)\n",
             "client/native/CMakeLists.txt": "FetchContent_Declare(\n    Catch2\n    GIT_TAG v3.16.1\n)\n",
@@ -100,7 +101,7 @@ class DocsCheckTest(unittest.TestCase):
         rows = ["| gdtoolkit | 4.8.0 |", "| numpy | 2.5.5 |", "| Go | toolchain go1.27.5 |",
                 "| github.com/coder/websocket | v1.8.16 |", "| FlatBuffers | v26.12.11 |", "| Catch2 | v3.16.1 |",
                 "| yyjson | 0.13.0 |", "| `gltf-validator` | 2.0.0-dev.3.10 |", "| actionlint | v1.7.12 |", "| GUT | v9.7.1 |",
-                "| playwright | 1.63.0 |", "| Emscripten | 6.0.12 |"]
+                "| playwright | 1.63.0 |", "| brotli | 1.2.1 |", "| Emscripten | 6.0.12 |"]
         (r / "VERSIONS.md").write_text("\n".join(rows) + "\n", encoding="utf-8")
         missing = docs_check.check_versions(r, {"GUT": "v9.7.1"})
         self.assertEqual(missing, ["VERSIONS.md: no row names sccache 0.21.0"])

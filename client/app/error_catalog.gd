@@ -32,6 +32,16 @@ const ACTIONS := {
 ## Where "Get the update" leads.
 const UPDATE_URL := "https://github.com/josephlee222/webspace/releases"
 
+
+## "Get the update": in a browser the page has it, as its server serves the
+## app; elsewhere the release page does.
+static func get_update() -> void:
+	if WebPage.origin() != "":
+		WebPage.reload()
+	else:
+		OS.shell_open(UPDATE_URL)
+
+
 ## tone: UiTokens tone of the icon (warn: try later; danger: broken;
 ## accent: needs you). retry: try again by itself when the network returns.
 const ENTRIES := {

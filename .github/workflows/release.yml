@@ -6,7 +6,7 @@ name: release
 # to main as "Release x.y.z", tags it and publishes, so a release is one tap
 # from a phone (plan CI-B). Steps run through tools/build.py.
 #
-# Speed: the Windows, Android and iOS libraries are taken from main's own
+# Speed: the Windows, Android, iOS and web libraries are taken from main's own
 # checks when they were built from the same sources (build.py release-libs),
 # so a release usually only exports and packages.
 #
@@ -110,10 +110,45 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 tools/build.py release-libs
 
+  # The app for browsers. wsd carries it, so the binaries and the image wait
+  # for it.
+  web:
+    name: Export web
+    runs-on: ubuntu-24.04
+    needs: [version, native]
+    if: ${{ !cancelled() && needs.version.result == 'success' && (needs.native.result == 'success' || needs.native.result == 'skipped') }}
+    permissions:
+      contents: read
+      actions: read  # the library from main's runs
+    env:
+      WEBSPACE_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/export-client
+        with:
+          target: web
+          lib: web
+          artifact: export-web
+          release: "true"
+          lib-run-id: ${{ fromJSON(needs.version.outputs.libs)['web'] }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          pip install -q -r tools/requirements-web.txt
+          python3 tools/build.py package web
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web-app
+          path: |
+            server/internal/webapp/app/
+            !server/internal/webapp/app/.gitignore
+          if-no-files-found: error
+          retention-days: 7
+
   server:
     name: wsd binaries
     runs-on: ubuntu-24.04
-    needs: version
+    needs: [version, web]
+    if: ${{ !cancelled() && needs.web.result == 'success' }}
     env:
       WEBSPACE_VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -122,6 +157,10 @@ jobs:
         with:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.sum
+      - uses: actions/download-artifact@v8
+        with:
+          name: web-app
+          path: server/internal/webapp/app
       - run: python3 tools/build.py package server
       - uses: actions/upload-artifact@v7
         with:
@@ -132,12 +171,17 @@ jobs:
   docker:
     name: Docker image (amd64 + arm64)
     runs-on: ubuntu-24.04
-    needs: version
+    needs: [version, web]
+    if: ${{ !cancelled() && needs.web.result == 'success' }}
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: web-app
+          path: server/internal/webapp/app
       - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
@@ -309,8 +353,10 @@ jobs:
         run: |
           pre=""
           case "$TAG" in v0.*|*-*) pre="--prerelease" ;; esac
-          notes=()
-          if [ -f "docs/releases/${TAG#v}.md" ]; then notes=(--notes-file "docs/releases/${TAG#v}.md"); fi
+          # The last version, not the web app of main, which is a release too.
+          last="$(git tag -l 'v*' --sort=-version:refname | grep -vx "$TAG" | head -n 1)"
+          notes=(--notes-start-tag "$last")
+          if [ -f "docs/releases/${TAG#v}.md" ]; then notes+=(--notes-file "docs/releases/${TAG#v}.md"); fi
           gh release create "$TAG" dist/* --target "$TARGET" --title "3D Webspace $TAG" "${notes[@]}" --generate-notes $pre
           echo "Published [$TAG]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG)" >> "$GITHUB_STEP_SUMMARY"
 

@@ -66,7 +66,7 @@ func _ready() -> void:
 	status_chip = B.named(StatusChip.make("", &"triangle-alert", &"warn"), "Paused")
 	status_chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	status_chip.visible = false
-	hint_label = B.named(Text.caption(""), "Hint")
+	hint_label = B.named(Text.wrapped("", &"caption"), "Hint")
 	go_button = B.named(B.button("Go now", &"filled", model.go_now, &"accent", "Go now (Enter)"), "GoNow")
 	go_button.focus_mode = Control.FOCUS_NONE
 	go_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -77,7 +77,6 @@ func _ready() -> void:
 	panel = B.named(B.card(B.pad(&"md", _box)), "Panel")
 	panel.visible = false
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(panel)
 	set_compact(AppState.compact)
@@ -91,6 +90,8 @@ func _ready() -> void:
 func set_compact(on: bool) -> void:
 	compact = on
 	_box.vertical = not on
+	# A card wider than its room on a small phone grows away from the thumb buttons.
+	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN if on else Control.GROW_DIRECTION_BOTH
 	if on:
 		B.size(thumb, THUMB_COMPACT_DP.x, THUMB_COMPACT_DP.y)
 		panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, Ui.dp(EDGE_DP))
@@ -99,6 +100,10 @@ func set_compact(on: bool) -> void:
 	else:
 		B.size(thumb, THUMB_DP.x, THUMB_DP.y)
 		panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, Ui.dp(BOTTOM_DP))
+	# Only the bottom edge is set and the content makes the height: a height set
+	# here would keep what the hint asks for before it has a width to wrap at.
+	panel.offset_top = panel.offset_bottom
+	Motion.moved_rest(panel)
 	go_button.size_flags_horizontal = Control.SIZE_SHRINK_END if on else Control.SIZE_FILL
 
 
@@ -136,18 +141,19 @@ func _render() -> void:
 	if m.is_open() == _open:
 		return
 	_open = m.is_open()
+	shown_changed.emit(_open)  # first: the HUD sets the right edge, and the motion ends where it finds the card
 	if _open:
 		Motion.show(panel, Motion.Kind.SLIDE_UP)
 	else:
 		Motion.hide(panel, Motion.Kind.SLIDE_UP)
-	shown_changed.emit(_open)
 
 
 func _process(delta: float) -> void:
 	model.tick(delta)
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
+## Before the chat, which opens on Enter too: with the card up, Enter goes.
+func _shortcut_input(event: InputEvent) -> void:
 	var k := event as InputEventKey
 	if _open and k and k.pressed and not k.echo and k.keycode in [KEY_ENTER, KEY_KP_ENTER]:
 		model.go_now()

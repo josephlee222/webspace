@@ -13,14 +13,28 @@ python tools/build.py web --release
 python tools/build.py web-test
 ```
 
-`web` compiles the library with the pinned Emscripten (downloaded on first use; needs Node.js) and exports to `export/web/`. The version must be the one Godot's web templates are made with, because Godot loads the library into its own program. `web-test` opens the export in Chromium.
+`web` compiles the library with the pinned Emscripten (downloaded on first use; needs Node.js), exports to `export/web/` and packs the result for wsd (`pip install -r tools/requirements-web.txt`). The Emscripten version must be the one Godot's web templates are made with, because Godot loads the library into its own program. `web-test` builds a wsd with the packed app and plays it in Chromium.
 
-A page with threads must be isolated from other sites, so the server has to send these with it:
+## Serving
 
-| Header | Value |
+wsd carries the app in its own program, so a page and its server are always the same version. `server/internal/webapp` embeds `app/`, which `build.py web` fills with each file in Brotli's best compression and a list, `pack.json`. A wsd built without that step works as before and offers only the installed app.
+
+| Address | Is |
 | --- | --- |
-| `Cross-Origin-Opener-Policy` | `same-origin` |
-| `Cross-Origin-Embedder-Policy` | `require-corp` |
+| `/_play/plaza` | The page (`webapp/page/`): starts the engine, shows progress, says why a browser can't run it. Never cached |
+| `/_play/<build>/<file>` | The app's files. The build is a hash of all of them, so browsers keep them for good |
+
+Everything there has `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`: browsers give threads only to a page isolated from other sites.
+
+The app and its page talk through `WebPage` (`client/platform/web_page.gd`) and `play.js`. The tab's address and title follow the open space. A page belongs to one server, so the library opens only addresses there (`core::Navigator`, `site`) and `WebPage` takes the tab to any other. A script can't see where a redirect to another server leads, so wsd answers scripts with a `Webspace-Location` header in place of the `[[redirect]]`.
+
+Where wsd gets the app:
+
+| Build | From |
+| --- | --- |
+| Release archives and images | The same release run, same version |
+| Images built from the repository (Coolify) | The `web-app` release, which main's checks replace after every merge. `server/internal/webapp/fetch.sh` |
+| Your own | `python tools/build.py web --release` before `build.py server` |
 
 ## Network
 
@@ -49,7 +63,7 @@ A browser that keeps nothing, such as some private windows, gets a notice in the
 
 ## Checking
 
-`web-test` starts wsd with the plaza and one bot, and opens the page in Chromium with software rendering. It joins, meets the bot, walks and chats, comes back in a new tab as the same person, and opens a browser without storage. Any error or warning in the console fails it. Pictures and logs go to `export/web-test/`.
+`web-test` starts wsd with the plaza and one bot, and follows a shared link in Chromium with software rendering. It presses Play in this browser, joins, meets the bot, walks and chats, comes back in a new tab as the same person, takes a portal to a second server, and opens a browser without storage. Any error or warning in the console fails it. Pictures and logs go to `export/web-test/`.
 
 It follows the app through `--trace`, a start-up argument that prints the space, the room, where you are and who is there once a second. That works in any browser's console, on a phone too.
 

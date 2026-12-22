@@ -264,9 +264,9 @@ kept in memory (256 MiB at most, least recently used out). A request with
 ## Shared links
 
 A space's address opened in a web browser (`https://example.com/plaza`)
-shows a small page: the space's picture, title and description, an
-**Open in 3D Webspace** button (the `webspace://` link) and a link to get
-the app. Open Graph tags give chat apps a preview card. The app's Share
+shows a small page: the space's picture, title and description, **Play in this
+browser**, **Open in the app** (the `webspace://` link) and a link to get the
+app. Open Graph tags give chat apps a preview card. The app's Share
 button shares this address, so a link works for people with and without
 the app. To send the "Get 3D Webspace" link to your own builds:
 
@@ -276,8 +276,8 @@ app_url = "https://example.com/download"
 ```
 
 The bare address (`https://example.com/`) opened in a browser lists every
-space the server hosts: picture, title, description, an **Open in app**
-link each, the home space first, and a tag on spaces that need a password
+space the server hosts: picture, title, description, **Play** and **Open in
+app** links, the home space first, and a tag on spaces that need a password
 or an invite. A space with `hidden = true` in its `[[space]]` entry, or one
 whose files are broken, is left off (its address still works). Like the space page it is plain HTML with no scripts. Apps
 asking for the same address still get the home space (below). To turn the
@@ -287,6 +287,38 @@ list off (browsers then follow the home redirect, or get 404 without one):
 [page]
 index = false
 ```
+
+## Playing in a browser
+
+Every released wsd carries the app for browsers, in its own version, and serves
+it under `/_play` (`https://example.com/_play/plaza` starts in the plaza). There
+is nothing to set up. A first visit downloads about 11 MB besides the space, and
+the browser keeps it until the server is updated.
+
+- **It needs https.** Browsers give a page the threads the app runs on only over
+  a secure address, or on the same machine (`http://localhost:8080`). On plain
+  http, for example over the local network, the pages offer only the installed
+  app. A reverse proxy may hide the https from wsd; that works too.
+- **A proxy must pass headers and bodies on as they are.** The page is isolated
+  from other sites (`Cross-Origin-Opener-Policy` and
+  `Cross-Origin-Embedder-Policy`), and its files are sent Brotli-compressed.
+- **Files on other hosts** (`assetOrigins` in `space.json`) must allow it: that
+  host has to answer with `Access-Control-Allow-Origin`. The installed app
+  doesn't need this. `wsd validate` names the hosts to check.
+- **Portals to other servers**, and paths with a `[[redirect]]` to one, take the
+  tab to that server's own page.
+
+To offer only the installed app:
+
+```toml
+[web]
+enabled = false
+```
+
+A wsd you build yourself has the browser app when `python tools/build.py web
+--release` ran before ([web.md](web.md)); wsd says at start whether it does.
+Images built straight from the repository, as Coolify does, download the one
+last built for `main`.
 
 ## Space list for apps and sites
 

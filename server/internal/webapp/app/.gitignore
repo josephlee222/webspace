@@ -1,0 +1,3 @@
+# Filled by `python tools/build.py web` (tools/buildkit/web.py); empty: a wsd without the browser app.
+*
+!.gitignore

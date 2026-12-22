@@ -78,7 +78,13 @@ ENV GLTFPACK=/usr/local/bin/gltfpack
 COPY --from=generated /made samples
 RUN python3 tools/build.py pack samples/* -o /out/spaces && rm -rf samples
 
-FROM source AS build
+# The app for browsers, which wsd carries (fetch.sh says where it comes from).
+# SOURCE_COMMIT makes a new commit look for a newer one.
+FROM source AS with-web
+ARG WEB_APP=https://github.com/josephlee222/webspace/releases/download/web-app/web-app.tar SOURCE_COMMIT=
+RUN echo "commit ${SOURCE_COMMIT:-unknown}" && WEB_APP="$WEB_APP" sh internal/webapp/fetch.sh
+
+FROM with-web AS build
 # VERSION (release builds pass it) is reported as is; without it wsd
 # reports the repository's VERSION + "-dev", with SOURCE_COMMIT beside it
 # when the host passes one (Coolify: "Include source commit in build").

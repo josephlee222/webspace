@@ -37,6 +37,7 @@ enum class NavError {
     UpdateNeeded,     // the space needs a newer client
     InvalidManifest,  // a manifest, but broken
     TooManyRedirects,
+    OtherSite,  // on another server, which this navigator does not open
     Cancelled,
 };
 
@@ -59,13 +60,18 @@ inline constexpr size_t kMaxPageBytes = 1 << 20;  // HTML scanned for the link t
 
 class Navigator {
 public:
-    explicit Navigator(HttpTransport& transport) : http_(transport) {}
+    // site: the only origin (Url::origin()) to open spaces from; "" opens any.
+    // In a browser the app belongs to one server's page, and an address
+    // elsewhere, asked for or redirected to, ends as OtherSite with `address`
+    // set, for the browser to go there itself.
+    explicit Navigator(HttpTransport& transport, std::string site = {}) : http_(transport), site_(std::move(site)) {}
 
     // cancel, if given, is polled during transfers.
     Navigation resolve(std::string_view input, const std::atomic<bool>* cancel = nullptr);
 
 private:
     HttpTransport& http_;
+    std::string site_;
 };
 
 // The href of the first <link rel="webspace"> in an HTML page, or nothing.

@@ -69,6 +69,7 @@ func attach() -> void:
 	runtime.loaded.connect(_on_space_loaded)
 	runtime.state_changed.connect(_on_runtime_state)
 	runtime.portal_used.connect(_on_portal_used)
+	runtime.elsewhere.connect(WebPage.leave)
 	runtime.thumbnail_ready.connect(func(path: String) -> void: _thumbnail_source = path)
 	thumbnails = B.named(ViewThumbnails.new(), "ViewThumbnails")
 	add_child(thumbnails)
@@ -320,6 +321,7 @@ func _on_space_loaded(url: String, manifest: Dictionary, root: Node3D, spawn: Tr
 	app.hud_controller.status("%s · %s" % [manifest.get("title", ""), url if url != "" else "local file"])
 	_reveal_world()
 	if url != "":
+		WebPage.show(url, String(manifest.get("title", "")))
 		Places.record_visit(url, String(manifest.get("title", "")), _thumbnail_source,
 			ViewThumbnails.wants(url, manifest))
 		UserSettings.set_value(UserSettings.LAST_SPACE, url, app.settings_path)

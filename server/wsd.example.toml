@@ -18,8 +18,8 @@ data_dir = "./spaces"          # relative to this file
 # allow = ["<base64url key>"]  # auth = "allowlist": Ed25519 public keys that may join
 # max_users = 64               # a full room opens another instance of the space
 #
-# /api, /rt and /admin belong to wsd itself (session API, realtime socket,
-# admin page); no space or redirect can use them.
+# /api, /rt, /admin and /_play belong to wsd itself (session API, realtime
+# socket, admin page, the app for browsers); no space or redirect can use them.
 
 # Optional: multiplayer limits.
 # [realtime]
@@ -91,6 +91,12 @@ data_dir = "./spaces"          # relative to this file
 # [page]
 # app_url = "https://github.com/josephlee222/webspace/releases/latest"
 # index = true
+
+# Optional: wsd carries the app for browsers, and a space's page offers "Play in
+# this browser" (https only: browsers give plain http pages no threads).
+# enabled = false turns that off; reloaded with the file.
+# [web]
+# enabled = true
 
 # Optional: serve HTTPS directly instead of behind a proxy (docs/hosting.md).
 # Read at start-up. With [tls], listen defaults to ":443".

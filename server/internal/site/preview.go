@@ -101,6 +101,9 @@ func (s *Site) Preview() ([]string, error) {
 	if cfg.Page.IndexOn() != old.index {
 		out = append(out, map[bool]string{true: "Front page space list on", false: "Front page space list off"}[cfg.Page.IndexOn()])
 	}
+	if cfg.Web.On() != old.web {
+		out = append(out, map[bool]string{true: "Play in the browser on", false: "Play in the browser off"}[cfg.Web.On()])
+	}
 	return out, nil
 }
 

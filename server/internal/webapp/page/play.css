@@ -1,0 +1,12 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #111827; color: #f3f4f6; font: 16px/1.5 system-ui, sans-serif; touch-action: none; }
+#canvas { display: block; position: fixed; inset: 0; outline: none; }
+#cover { position: fixed; inset: 0; overflow: auto; box-sizing: border-box; padding: 1.5rem; display: flex; flex-direction: column; align-items: center; justify-content: safe center; text-align: center; background: #111827; touch-action: auto; }
+#cover[hidden], #ways[hidden], #progress[hidden] { display: none; }
+#cover img { width: min(24rem, 100%, 80vh); aspect-ratio: 16/9; object-fit: cover; border-radius: 16px; background: #1f2937; }
+h1 { font-size: 1.5rem; margin: 1rem 0 .25rem; }
+p { max-width: 30rem; margin: .25rem 0 1rem; color: #9ca3af; }
+progress { width: min(18rem, 100%); height: 8px; accent-color: #5b9cff; }
+#ways { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: center; justify-content: center; }
+button, .button { font: inherit; font-weight: 600; min-height: 48px; line-height: 48px; padding: 0 1.5rem; border: 0; border-radius: 24px; background: #374151; color: #f3f4f6; text-decoration: none; cursor: pointer; }
+button { background: #5b9cff; color: #0b1220; }
+a { color: #8ab8ff; }

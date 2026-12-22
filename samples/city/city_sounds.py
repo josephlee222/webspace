@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "gltfgen"))
-from piece_sounds import RATE, _tone, wav  # noqa: E402
+from piece_sounds import RATE, sound, tone  # noqa: E402
 
 BEAT_SECONDS = 4.0  # the club loop's length: the rules replay it this often
 BPM = 120
@@ -50,14 +50,14 @@ def _beat() -> list[float]:
 
 
 SOUNDS = {
-    "chime": lambda: _tone([(0.0, 659.3, 1.0), (0.32, 523.3, 1.0), (0.64, 784.0, 0.9)], 1.6, 3.0),
-    "bell": lambda: _tone([(0.0, 1046.5, 1.0), (0.0, 1568.0, 0.4)], 1.2, 3.5),
-    "clunk": lambda: _tone([(0.0, 95.0, 1.0), (0.05, 140.0, 0.6)], 0.35, 14.0, noise=0.5),
-    "zap": lambda: _tone([(0.0, 140.0, 0.6), (0.08, 110.0, 0.6), (0.2, 70.0, 0.8)], 0.9, 4.0, noise=0.9),
-    "power": lambda: _tone([(0.0, 220.0, 0.8), (0.15, 330.0, 0.8), (0.3, 440.0, 0.8), (0.45, 880.0, 0.6)], 1.2,
+    "chime": lambda: tone([(0.0, 659.3, 1.0), (0.32, 523.3, 1.0), (0.64, 784.0, 0.9)], 1.6, 3.0),
+    "bell": lambda: tone([(0.0, 1046.5, 1.0), (0.0, 1568.0, 0.4)], 1.2, 3.5),
+    "clunk": lambda: tone([(0.0, 95.0, 1.0), (0.05, 140.0, 0.6)], 0.35, 14.0, noise=0.5),
+    "zap": lambda: tone([(0.0, 140.0, 0.6), (0.08, 110.0, 0.6), (0.2, 70.0, 0.8)], 0.9, 4.0, noise=0.9),
+    "power": lambda: tone([(0.0, 220.0, 0.8), (0.15, 330.0, 0.8), (0.3, 440.0, 0.8), (0.45, 880.0, 0.6)], 1.2,
                            3.0, noise=0.1),
-    "sparkle": lambda: _tone([(0.0, 1568.0, 0.8), (0.06, 2093.0, 0.7), (0.12, 2637.0, 0.6)], 0.6, 7.0),
-    "fanfare": lambda: _tone([(0.0, 523.3, 1.0), (0.14, 659.3, 1.0), (0.28, 784.0, 1.0), (0.42, 1046.5, 1.2)],
+    "sparkle": lambda: tone([(0.0, 1568.0, 0.8), (0.06, 2093.0, 0.7), (0.12, 2637.0, 0.6)], 0.6, 7.0),
+    "fanfare": lambda: tone([(0.0, 523.3, 1.0), (0.14, 659.3, 1.0), (0.28, 784.0, 1.0), (0.42, 1046.5, 1.2)],
                              1.2, 3.5),
     "beat": _beat,
 }
@@ -66,7 +66,7 @@ VOLUME = {"beat": 0.6, "zap": 0.8, "clunk": 0.8}
 
 def files() -> dict[str, bytes]:
     """sounds/<name>.wav for every sound."""
-    return {f"sounds/{name}.wav": wav(make()) for name, make in SOUNDS.items()}
+    return {f"sounds/{name}.wav": sound(make()) for name, make in SOUNDS.items()}
 
 
 def logic_sounds() -> dict:

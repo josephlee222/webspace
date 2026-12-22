@@ -10,14 +10,14 @@ spot, a When/Then "play a sound" line); run this only to change them.
 from __future__ import annotations
 
 import math
-import struct
 from pathlib import Path
 
-RATE = 22050
+from wavfile import RATE, wav
+
 OUT = Path(__file__).resolve().parents[2] / "server" / "internal" / "pieces" / "library" / "sounds"
 
 
-def _tone(notes: list[tuple[float, float, float]], seconds: float, decay: float, noise: float = 0.0) -> list[float]:
+def tone(notes: list[tuple[float, float, float]], seconds: float, decay: float, noise: float = 0.0) -> list[float]:
     """notes: (start s, frequency Hz, gain). Each rings with an exponential decay."""
     n = int(RATE * seconds)
     out = [0.0] * n
@@ -38,28 +38,26 @@ def _tone(notes: list[tuple[float, float, float]], seconds: float, decay: float,
     return [v / peak * 0.8 for v in out]
 
 
-def wav(samples: list[float]) -> bytes:
-    data = b"".join(struct.pack("<h", int(max(-1.0, min(1.0, v)) * 32767)) for v in samples)
-    return (b"RIFF" + struct.pack("<I", 36 + len(data)) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1, RATE,
-                                                                                     RATE * 2, 2, 16)
-            + b"data" + struct.pack("<I", len(data)) + data)
+def sound(samples: list[float]) -> bytes:
+    """samples: -1 to 1."""
+    return wav(int(max(-1.0, min(1.0, v)) * 32767) for v in samples)
 
 
 SOUNDS = {
-    "chime": lambda: _tone([(0.0, 880.0, 1.0), (0.12, 1318.5, 0.8)], 0.9, 5.0),
-    "click": lambda: _tone([(0.0, 1800.0, 1.0)], 0.06, 60.0, noise=0.3),
-    "coin": lambda: _tone([(0.0, 987.8, 1.0), (0.07, 1318.5, 1.0)], 0.45, 9.0),
-    "door": lambda: _tone([(0.0, 110.0, 1.0), (0.0, 165.0, 0.5)], 0.5, 7.0, noise=0.4),
-    "fanfare": lambda: _tone([(0.0, 523.3, 1.0), (0.14, 659.3, 1.0), (0.28, 784.0, 1.0), (0.42, 1046.5, 1.2)],
+    "chime": lambda: tone([(0.0, 880.0, 1.0), (0.12, 1318.5, 0.8)], 0.9, 5.0),
+    "click": lambda: tone([(0.0, 1800.0, 1.0)], 0.06, 60.0, noise=0.3),
+    "coin": lambda: tone([(0.0, 987.8, 1.0), (0.07, 1318.5, 1.0)], 0.45, 9.0),
+    "door": lambda: tone([(0.0, 110.0, 1.0), (0.0, 165.0, 0.5)], 0.5, 7.0, noise=0.4),
+    "fanfare": lambda: tone([(0.0, 523.3, 1.0), (0.14, 659.3, 1.0), (0.28, 784.0, 1.0), (0.42, 1046.5, 1.2)],
                              1.2, 3.5),
-    "whoosh": lambda: _tone([(0.0, 220.0, 0.2)], 0.6, 5.0, noise=1.0),
+    "whoosh": lambda: tone([(0.0, 220.0, 0.2)], 0.6, 5.0, noise=1.0),
 }
 
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for name, make in SOUNDS.items():
-        (OUT / f"{name}.wav").write_bytes(wav(make()))
+        (OUT / f"{name}.wav").write_bytes(sound(make()))
         print(f"{name}.wav")
 
 

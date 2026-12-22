@@ -71,7 +71,6 @@ from __future__ import annotations
 
 import json
 import math
-import struct
 import sys
 from pathlib import Path
 
@@ -82,6 +81,7 @@ from gltfgen import wedge_hull  # noqa: E402
 from spacegen import PANE_LIFT, SpaceScene, run  # noqa: E402
 from voxel import AIR, Palette, VoxelGrid, bricks, hash3, noise, slabs  # noqa: E402
 from voxfont import text_rows  # noqa: E402
+from wavfile import RATE, wav  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 
@@ -842,18 +842,16 @@ BOARD_PANE = {
 }
 
 
-def click_wav(rate: int = 22050, seconds: float = 0.12) -> bytes:
+def click_wav(rate: int = RATE, seconds: float = 0.12) -> bytes:
     """A short soft click (16-bit mono WAV): a falling tone that dies away."""
     n = int(rate * seconds)
-    frames = bytearray()
+    levels = []
     phase = 0.0
     for i in range(n):
         t = i / n
         phase += 2 * math.pi * (880.0 - 440.0 * t) / rate
-        frames += struct.pack("<h", int(round(9000 * (1 - t) ** 3 * math.sin(phase))))
-    head = struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", 36 + len(frames), b"WAVE", b"fmt ", 16, 1, 1, rate, rate * 2, 2,
-                       16, b"data", len(frames))
-    return head + bytes(frames)
+        levels.append(int(round(9000 * (1 - t) ** 3 * math.sin(phase))))
+    return wav(levels, rate)
 
 
 def main() -> int:

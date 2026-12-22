@@ -42,7 +42,6 @@ Contracts other code relies on (keep them when editing the layout):
 from __future__ import annotations
 
 import math
-import struct
 import sys
 from pathlib import Path
 
@@ -57,6 +56,7 @@ import plot_models  # noqa: E402
 from spacegen import PANE_LIFT, SpaceScene, run  # noqa: E402
 from voxel import Palette, VoxelGrid, bricks, hash3, noise, planks  # noqa: E402
 from voxfont import text_rows, text_width  # noqa: E402
+from wavfile import RATE, wav  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 GENERATOR = "webspace samples/farm/generate.py"
@@ -523,35 +523,29 @@ class Farm(SpaceScene):
         self.logic_files["npcs/hen.glb"] = hen.make(GENERATOR)[0]
 
 
-def _wav(frames: bytearray, rate: int) -> bytes:
-    head = struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", 36 + len(frames), b"WAVE", b"fmt ", 16, 1, 1, rate, rate * 2, 2,
-                       16, b"data", len(frames))
-    return head + bytes(frames)
-
-
-def coin_wav(rate: int = 22050) -> bytes:
+def coin_wav(rate: int = RATE) -> bytes:
     """Two bright bell notes, a coin into the purse (16-bit mono WAV)."""
-    frames = bytearray()
+    levels = []
     for f0, dur in ((1318.5, 0.07), (1975.5, 0.22)):
         n = int(rate * dur)
         for i in range(n):
             t = i / rate
             env = math.exp(-t * (30 if dur < 0.1 else 14))
             v = math.sin(2 * math.pi * f0 * t) + 0.3 * math.sin(2 * math.pi * 2 * f0 * t)
-            frames += struct.pack("<h", int(round(7000 * env * v)))
-    return _wav(frames, rate)
+            levels.append(int(round(7000 * env * v)))
+    return wav(levels, rate)
 
 
-def pop_wav(rate: int = 22050, seconds: float = 0.1) -> bytes:
+def pop_wav(rate: int = RATE, seconds: float = 0.1) -> bytes:
     """A soft rising pop, something coming out of the ground."""
     n = int(rate * seconds)
-    frames = bytearray()
+    levels = []
     phase = 0.0
     for i in range(n):
         t = i / n
         phase += 2 * math.pi * (300.0 + 500.0 * t) / rate
-        frames += struct.pack("<h", int(round(9000 * math.sin(math.pi * t) ** 2 * math.sin(phase))))
-    return _wav(frames, rate)
+        levels.append(int(round(9000 * math.sin(math.pi * t) ** 2 * math.sin(phase))))
+    return wav(levels, rate)
 
 
 def main() -> int:

@@ -20,6 +20,7 @@ Every toolchain and dependency version used by the project. Upgrade only in a de
 | Voxel kit | numpy | 2.5.5 (sample bytes depend on it) | `tools/gltfgen/requirements.txt` |
 | GDScript lint | gdtoolkit (gdlint) | 4.8.0 | `tools/requirements.txt` |
 | Admin page and web app tests | playwright (Python; drives the runner's Chrome) | 1.63.0 | `tools/requirements-admin.txt` |
+| Web app tests | PyNaCl (Python; the app's side of a browser's code) | 1.6.2 | `tools/requirements-admin.txt` |
 | Web app packing | brotli (Python) | 1.2.1 | `tools/requirements-web.txt` |
 | Samples | Khronos glTF validator (`gltf-validator`) | 2.0.0-dev.3.10 | `tools/gltf-validate/package.json` |
 | Server | Go | 1.27, toolchain go1.27.5 (raise the patch when `build.py vulncheck` finds a standard-library advisory) | `toolchain` in `server/go.mod`; `golang:1.27.5` in `deploy/Dockerfile`, `server/Dockerfile`; CI reads `server/go.mod` |
@@ -33,6 +34,7 @@ Every toolchain and dependency version used by the project. Upgrade only in a de
 | Server HTTPS | golang.org/x/crypto (acme/autocert) | v0.62.0 | `server/go.mod` |
 | ACME test CA | Pebble, built with `go install` | v2.8.0 | `tools/buildkit/server.py` (`PEBBLE_VERSION`) |
 | Crypto | Monocypher | 4.0.2 | `client/native/core/CMakeLists.txt` |
+| Client QR codes (a browser's code for the app) | qrcodegen (nayuki QR Code generator, C version) | 1.8.0 (commit 720f62b) | `client/native/core/CMakeLists.txt` |
 | Native JSON | yyjson | 0.13.0 (commit 138b4a7) | `client/native/core/CMakeLists.txt` |
 | Server WebSocket | github.com/coder/websocket | v1.8.16 | `server/go.mod` |
 | Server config | github.com/BurntSushi/toml | v1.6.0 | `server/go.mod` |

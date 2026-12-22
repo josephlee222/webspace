@@ -17,6 +17,9 @@ const DESKTOP_ITEMS: Array[StringName] = [&"new_tab", &"copy_link", &"bookmark",
 ## Phone and touch items, in order.
 const TOUCH_ITEMS: Array[StringName] = [&"share", &"bookmark", &"people", &"history", &"tabs", &"settings", &"",
 	&"home", &"quit"]
+## Items in a browser, which has the rest itself; the touch form has them all but
+## the shortcuts.
+const PAGE_ITEMS: Array[StringName] = [&"share", &"copy_link", &"people", &"fullscreen", &"settings", &"shortcuts"]
 ## The tabs page's commands, under the tabs.
 const TAB_ITEMS: Array[StringName] = [&"new_tab", &"close_tab"]
 ## A tab's item id: TAB_PREFIX + its index (AppCommands switches to it).
@@ -62,7 +65,7 @@ func items() -> Array[Dictionary]:
 	if page == &"tabs":
 		return tab_items()
 	var out: Array[Dictionary] = []
-	for id in (TOUCH_ITEMS if touch else DESKTOP_ITEMS):
+	for id in (PAGE_ITEMS if WebPage.hosted() else TOUCH_ITEMS if touch else DESKTOP_ITEMS):
 		if id == &"":
 			if not out.is_empty() and not out[-1].has("separator"):
 				out.append({separator = true})
@@ -97,7 +100,7 @@ static func tab_index(id: StringName) -> int:
 func shows(id: StringName) -> bool:
 	if id == &"quit" and not can_quit:
 		return false
-	if id == &"shortcuts" and not has_keys:
+	if id == &"shortcuts" and (not has_keys or touch) or not Commands.available(id):
 		return false
 	return in_space or id not in SPACE_ITEMS
 

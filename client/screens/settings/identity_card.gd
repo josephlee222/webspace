@@ -10,6 +10,9 @@ extends VBoxContainer
 ## backup status is a flat banner (amber until backed up, then green), and
 ## the lists sit in cards of their own. The lists are a separate node,
 ## `lists`, that the settings page places after the Privacy toggle.
+##
+## In a browser the card is about the one server whose page it is: who the
+## browser remembers, becoming the person from the app, and leaving.
 
 const DISC_DP := 44.0
 const DISC_ICON_DP := 20.0
@@ -25,6 +28,8 @@ var not_kept: Banner
 var backed: Banner
 var backup_button: Button
 var restore_button: Button
+var app_button: Button
+var leave_button: Button
 ## The servers and blocked people, placed by the settings page.
 var lists: VBoxContainer
 var servers_box: VBoxContainer
@@ -55,9 +60,13 @@ func _init(model: SettingsModel) -> void:
 		b.flat = true
 	backup_button = B.named(B.expand(B.button("Back up", &"filled", model.open_backup, &"accent")), "BackUp")
 	restore_button = B.named(B.expand(B.button("Restore", &"outline", model.open_restore)), "Restore")
+	app_button = B.named(B.expand(B.button("Use your app's identity", &"tonal", model.open_app_code, &"accent")), "UseApp")
+	leave_button = B.named(B.expand(B.button("Leave", &"outline", confirm_leave, &"danger")), "Leave")
+	app_button.visible = false  # only in a browser (_render_page)
+	leave_button.visible = false
 	var head := B.hbox(&"", [disc, B.expand(B.vbox(&"none", [title_label, tag_label, made_label]))])
 	add_child(B.card(B.pad(&"lg", B.vbox(&"", [head, not_kept, locked, warning, backed,
-		B.wrap_row(&"sm", [backup_button, restore_button])]))))
+		B.wrap_row(&"sm", [backup_button, restore_button, app_button, leave_button])]))))
 	servers = B.named(B.vbox(&"none"), "Servers") as VBoxContainer
 	servers_box = B.section("Servers that know you", [B.card(servers),
 		Text.wrapped("Forget makes you a new person on that server. What it saved for you stays there.", &"small")])
@@ -97,6 +106,24 @@ func render() -> void:
 			tr("Forget %s") % s.host))
 		servers.add_child(row)
 	_render_blocked()
+	if info.get("page", "") != "":
+		_render_page(info)
+
+
+## The card in a browser. Nothing to back up there: a person who wants to keep
+## who they are uses the app.
+func _render_page(info: Dictionary) -> void:
+	servers_box.visible = false
+	warning.visible = false
+	locked.visible = false
+	backup_button.visible = false
+	restore_button.visible = false
+	leave_button.visible = true
+	tag_label.text = tr("You are %s here") % info.page_tag
+	made_label.text = (tr("The same person on %s as in your app") if info.adopted
+		else tr("This browser remembers you on %s")) % info.page
+	made_label.visible = not not_kept.visible or info.adopted
+	app_button.visible = not info.adopted
 
 
 func _render_blocked() -> void:
@@ -123,5 +150,19 @@ func confirm_forget(origin: String, host: String) -> Dialog:
 	dialog.chosen.connect(func(id: StringName, _t: String) -> void:
 		if id == &"ok":
 			_model.forget(origin))
+	dialog.open()
+	return dialog
+
+
+## Asks before this browser forgets the person.
+func confirm_leave() -> Dialog:
+	var info := _model.identity()
+	dialog = Dialog.confirm(tr("Leave %s in this browser?") % info.page,
+		"This browser forgets who you are here. You stay the same person in your app." if info.adopted
+		else "This browser forgets who you are here, and you can't get back what the server saved for you.",
+		"Leave", &"danger")
+	dialog.chosen.connect(func(id: StringName, _t: String) -> void:
+		if id == &"ok":
+			_model.left.emit())
 	dialog.open()
 	return dialog

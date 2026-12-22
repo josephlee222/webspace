@@ -58,6 +58,42 @@ A `.wsid` file is the identity file's content as JSON (`export_payload`), sealed
 
 The key is `Argon2id(password, salt, memory, passes, 1 lane)`, 32 bytes; the payload is sealed with XChaCha20-Poly1305 (`crypto_aead_lock`) with bytes 0–55 as additional data, so changing the cost or salt fails like a wrong password. Opening refuses files that ask for more than 256 MiB or 10 passes, and reports a phone that can't spare the memory as its own error. Argon2 runs on a worker thread; the page shows a spinner. A vector made with argon2-cffi and PyNaCl is checked in `test_root_identity.cpp`.
 
+## In a browser
+
+A browser on a server's page (`/_play`, [web.md](web.md)) has an identity of its own, kept with the site's data. The first visit asks who it is: somebody new (a name and an avatar), or the person from the app.
+
+For the second, the app gives the browser its key for that server and nothing else. The browser could be anybody's, so the root key and the phrase never go there: a web page must never ask for them.
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant S as Server
+    participant A as App
+    B->>S: POST /api/handover
+    S-->>B: a code's id, and a secret for reading the answer
+    Note over B: makes an X25519 key,<br/>shows https://host/_link/id+key as a QR code
+    A->>A: opens the link, asks "Be yourself in a browser on host?"
+    A->>S: PUT /api/handover/id (the server key, sealed for the browser)
+    B->>S: GET /api/handover/id (every 2 s)
+    S-->>B: the sealed message, once
+```
+
+A phone's camera opens `/_link/...` as a page with **Open in the app** (the same address under `webspace://`). A code lasts two minutes and takes one answer. The server keeps codes in memory (`server/internal/handover`) and can't read what passes through:
+
+| Bytes | Field |
+| --- | --- |
+| 0-3 | `WSKH` |
+| 4 | Format version, 1 |
+| 5-7 | Reserved, 0 |
+| 8-39 | The app's one-time X25519 public key |
+| 40-63 | XChaCha20 nonce |
+| 64-79 | Poly1305 tag |
+| 80- | Ciphertext: `{"format": "webspace-handover/1", "seed", "name", "avatar"}` |
+
+The key is `BLAKE2b-256("webspace/handover/1" + shared secret + app's public key + browser's public key)`; bytes 0-63 and the server's origin are additional data, so a message for one server can't be used on another (`webspace::core::seal_handover`, `client/native/core/src/handover.cpp`). A server could show a code of its own and be handed a key, but only the one for itself, which it can already act for.
+
+With **Separate identity for each server** off, one key works everywhere, so the app refuses and says why. Settings > Identity in a browser offers **Use your app's identity** (the same code) and **Leave**, which forgets the person, their name and blocks in that browser and asks again. The code is in `Handover` (`client/runtime/people/handover.gd`, both sides) and `AppVisit` (`client/app/app_visit.gd`).
+
 ## In the app
 
 - **Settings > Identity** (`client/screens/settings/identity_card.gd`): the person's tag, when the identity was made, whether it is backed up, Back up and Restore, and the servers that know this person, each with Forget.
@@ -73,6 +109,7 @@ Saving uses `FilePicker.save` (the OS save dialog where Godot has one, else the 
 
 ## See also
 
+- [web.md](web.md): the app in a browser
 - [realtime.md](realtime.md): how the public key signs into a room
 - [protocol.md](protocol.md): sessions and versioning
 - [ui-screens.md](ui-screens.md): the settings screen

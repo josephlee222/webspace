@@ -144,8 +144,11 @@ static func power_save() -> bool:
 
 ## Opens the system share sheet with `text` (Android ACTION_SEND through
 ## Intent.parseUri, which needs no Java constructor). Returns false where
-## there is no share sheet (desktop, iOS for now): callers copy instead.
+## there is no share sheet (desktop, iOS for now): callers copy instead. In a
+## browser, the browser's own.
 static func share_text(text: String, subject := "") -> bool:
+	if OS.has_feature("web"):
+		return WebPage.share(text, subject)
 	var activity := _android_activity()
 	if activity == null:
 		return false

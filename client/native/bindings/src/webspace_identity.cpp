@@ -1,14 +1,17 @@
 #include "webspace_identity.hpp"
 
 #include <algorithm>
+#include <array>
 #include <string>
 #include <vector>
 
 #include <godot_cpp/core/class_db.hpp>
 
 #include "core_bindings.hpp"
+#include "webspace/core/handover.hpp"
 #include "webspace/core/identity.hpp"
 #include "webspace/core/os_vault.hpp"
+#include "webspace/core/qr.hpp"
 #include "webspace/core/root_identity.hpp"
 
 using godot::D_METHOD;
@@ -28,7 +31,8 @@ PackedByteArray to_bytes(const uint8_t* p, size_t n) {
     return out;
 }
 
-bool to_root(const PackedByteArray& b, core::Root& root) {
+// Roots, seeds and handover keys are all 32 bytes.
+bool to_root(const PackedByteArray& b, std::array<uint8_t, 32>& root) {
     if (b.size() != static_cast<int64_t>(root.size())) return false;
     std::copy(b.ptr(), b.ptr() + root.size(), root.begin());
     return true;
@@ -53,6 +57,12 @@ void WebspaceIdentity::_bind_methods() {
     godot::ClassDB::bind_static_method(cls, D_METHOD("open_backup", "file", "password"),
                                        &WebspaceIdentity::open_backup);
     godot::ClassDB::bind_static_method(cls, D_METHOD("sign_text", "seed", "message"), &WebspaceIdentity::sign_text);
+    godot::ClassDB::bind_static_method(cls, D_METHOD("handover_key", "secret"), &WebspaceIdentity::handover_key);
+    godot::ClassDB::bind_static_method(cls, D_METHOD("seal_handover", "payload", "receiver", "context", "random"),
+                                       &WebspaceIdentity::seal_handover);
+    godot::ClassDB::bind_static_method(cls, D_METHOD("open_handover", "message", "secret", "context"),
+                                       &WebspaceIdentity::open_handover);
+    godot::ClassDB::bind_static_method(cls, D_METHOD("qr_code", "text"), &WebspaceIdentity::qr_code);
     godot::ClassDB::bind_static_method(cls, D_METHOD("vault_kind"), &WebspaceIdentity::vault_kind);
     godot::ClassDB::bind_static_method(cls, D_METHOD("vault_protect", "secret"), &WebspaceIdentity::vault_protect);
     godot::ClassDB::bind_static_method(cls, D_METHOD("vault_unprotect", "blob"), &WebspaceIdentity::vault_unprotect);
@@ -121,6 +131,34 @@ Dictionary WebspaceIdentity::open_backup(const PackedByteArray& file, const Stri
     d["error"] = to_godot(core::to_string(r.error));
     d["payload"] = to_bytes(r.payload.data(), r.payload.size());
     return d;
+}
+
+PackedByteArray WebspaceIdentity::handover_key(const PackedByteArray& secret) {
+    core::HandoverKey s;
+    if (!to_root(secret, s)) return {};
+    const auto key = core::handover_public_key(s);
+    return to_bytes(key.data(), key.size());
+}
+
+PackedByteArray WebspaceIdentity::seal_handover(const PackedByteArray& payload, const PackedByteArray& receiver,
+                                                const String& context, const PackedByteArray& random) {
+    core::HandoverKey to;
+    if (!to_root(receiver, to)) return {};
+    const auto out = core::seal_handover(view(payload), to, to_std(context), view(random));
+    return to_bytes(out.data(), out.size());
+}
+
+PackedByteArray WebspaceIdentity::open_handover(const PackedByteArray& message, const PackedByteArray& secret,
+                                                const String& context) {
+    core::HandoverKey s;
+    if (!to_root(secret, s)) return {};
+    const auto out = core::open_handover(view(message), s, to_std(context));
+    return out ? to_bytes(out->data(), out->size()) : PackedByteArray();
+}
+
+PackedByteArray WebspaceIdentity::qr_code(const String& text) {
+    const auto code = core::qr_encode(to_std(text));
+    return to_bytes(code.modules.data(), code.modules.size());
 }
 
 String WebspaceIdentity::vault_kind() {

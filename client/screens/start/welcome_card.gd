@@ -4,6 +4,7 @@ extends VBoxContainer
 ## avatars, then Done or Skip; either way it doesn't come back (Settings > You
 ## changes both later). Data from StartModel.welcome().
 
+var who: WhoFields
 var name_field: TextField
 var avatars: TileGrid
 var done_button: Button
@@ -18,18 +19,15 @@ func _init(model: StartModel) -> void:
 	visible = false
 	var title := Text.wrapped("Welcome to Webspace", &"title")
 	var intro := Text.wrapped("Pick a name and a look. People see them in every space you visit.", &"small")
-	name_field = B.named(TextField.new(), "Name")
-	name_field.label_text = "Your name"
-	name_field.placeholder = "Guest"
-	name_field.edit.max_length = StartModel.WELCOME_NAME_CHARS
-	name_field.edit.accessibility_name = "Your name"
-	avatars = B.named(TileGrid.new(), "Avatars") as TileGrid
+	who = WhoFields.new()
+	name_field = who.name_field
+	avatars = who.avatars
 	skip_button = B.named(B.button("Skip", &"plain", model.skip_welcome), "Skip")
 	done_button = B.named(B.button("Done", &"filled", finish, &"accent"), "Done")
 	for b: Button in [skip_button, done_button]:
 		b.focus_mode = Control.FOCUS_ALL
 	var buttons := B.hbox(&"xs", [B.spacer(), skip_button, done_button])
-	add_child(B.card(B.inset(B.vbox(&"", [B.vbox(&"xxs", [title, intro]), name_field, avatars, buttons]), &"md")))
+	add_child(B.card(B.inset(B.vbox(&"", [B.vbox(&"xxs", [title, intro]), who, buttons]), &"md")))
 
 
 func render() -> void:
@@ -37,13 +35,7 @@ func render() -> void:
 	visible = not w.is_empty()
 	if w.is_empty():
 		return
-	if not name_field.edit.has_focus():
-		name_field.text = w.name
-	if avatars.tiles().is_empty():
-		for a: Dictionary in w.avatars:
-			avatars.add_tile(B.data(Tile.make(a.id, a.name, "", a.portrait)) as Tile)
-	if avatars.selected_id == &"":
-		avatars.selected_id = w.avatar
+	who.fill(w)
 
 
 func finish() -> void:

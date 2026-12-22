@@ -216,6 +216,9 @@ a kind has no entry.
 
 ## Desktop shell
 
+In a browser this is only the title pill and ⋯, on every screen size
+([web.md](web.md#what-the-browser-does-itself)).
+
 - Shortcuts live in one table, `Commands.LIST` (`client/app/commands.gd`):
   id, label, key and modifiers (Ctrl is Cmd on macOS). Tooltips, the menu
   and the controls list read their text from it; `AppCommands.run(id)`

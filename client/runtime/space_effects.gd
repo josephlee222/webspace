@@ -66,6 +66,7 @@ func add(root: Node3D) -> void:
 
 
 func _on_loaded(_url: String, _m: Dictionary, root: Node3D, _at: Transform3D, _info: SpaceInfo) -> void:
+	seats.clear()  # the space before this one's
 	add(root)
 
 

@@ -275,8 +275,9 @@ type Space struct {
 const AuthEditors = "editors"
 
 // Reserved paths belong to wsd itself (session API, realtime socket, admin
-// page, health check, the app for browsers), so no space, redirect or scanned folder can use them.
-var Reserved = []string{"/api", "/rt", "/admin", "/healthz", "/_play"}
+// page, health check, the app for browsers, codes that hand it a key), so no
+// space, redirect or scanned folder can use them.
+var Reserved = []string{"/api", "/rt", "/admin", "/healthz", "/_play", "/_link"}
 
 // IsReserved reports whether p is, or is under, a reserved path.
 func IsReserved(p string) bool {

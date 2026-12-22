@@ -86,7 +86,7 @@ jobs:
             if echo "$changed" | grep -vE '^client/tests/(test_[^/]*\.gd|helpers/|durations\.json)' \
                 | grep -qE "^(client/|proto/|samples/(plaza|quiz|gallery|farm)/|tools/gltfgen/|server/internal/(voxbuild|voxfile|pieces|pyjson)/|$ci)"; then
               echo "ui=true"; else echo "ui=false"; fi >> "$GITHUB_OUTPUT"
-            hit 'client/(native|platform|app|runtime|input|hud)/|client/export_presets\.cfg|client/project\.godot|proto/|server/internal/(webapp|site)/|tools/requirements-web\.txt|tools/buildkit/(web|web_smoke|emscripten|export|native)\.py' web
+            hit 'client/(native|platform|app|runtime|input|hud|screens/(visit|app_code))/|client/export_presets\.cfg|client/project\.godot|proto/|server/internal/(webapp|site|handover)/|tools/requirements-(web|admin)\.txt|tools/buildkit/(web|web_smoke|emscripten|export|native)\.py' web
             # render: the sample space pictures (the spaces, their
             # generators and builder, the loader, materials and shaders).
             hit 'samples/|tools/gltfgen/|server/internal/(voxbuild|voxfile|pieces|pyjson)/|tools/shots/|client/runtime/|client/native/|client/avatar/|client/project\.godot' render

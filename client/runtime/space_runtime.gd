@@ -205,6 +205,25 @@ func forward() -> void:
 		_start(url, false)
 
 
+## The browser went to the space at `url`, `step` entries on (-1: Back). As
+## back() and forward() where the history here says the same, so the avatar
+## stands where it left.
+func follow(url: String, step: int) -> void:
+	if history and step == -1 and history.can_back():
+		if history.back() == url:
+			_return_state = history.state()
+			_start(url, false)
+			return
+		history.forward()
+	elif history and step == 1 and history.can_forward():
+		if history.forward() == url:
+			_return_state = history.state()
+			_start(url, false)
+			return
+		history.back()
+	open(url)
+
+
 ## Goes through a portal: a "#spawn" link in the same space moves the avatar;
 ## anything else records the way back on the current history entry and
 ## opens the target.

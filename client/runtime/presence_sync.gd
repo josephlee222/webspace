@@ -95,6 +95,17 @@ var room_instance := 0
 ## The session API's address (the room's server).
 var room_session := ""
 var state := "idle"
+## No room is joined while this is on: in a browser, the person is still
+## saying who they are (AppVisit).
+var held := false:
+	set(v):
+		if v == held:
+			return
+		held = v
+		if v:
+			leave()
+		elif runtime and runtime.state == SpaceRuntime.State.READY and runtime.current_url != "":
+			join(runtime.current_manifest)
 
 var _password_sent := false
 var _manifest: Dictionary = {}
@@ -149,6 +160,8 @@ func track(local: AvatarController) -> void:
 func join(manifest: Dictionary) -> bool:
 	leave()
 	_manifest = manifest
+	if held:
+		return false
 	var session: String = manifest.get("realtime_session", "")
 	var path := space_path(manifest.get("url", ""))
 	if session == "" or path == "" or not ClassDB.class_exists("RoomConnection"):

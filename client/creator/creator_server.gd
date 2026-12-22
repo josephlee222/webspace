@@ -201,4 +201,4 @@ func _send(method: HTTPClient.Method, path: String, body: Variant, authed: bool,
 
 
 static func _answer(status: int, text: String, error := "") -> Dictionary:
-	return PeopleApi._answer(status, text, error)
+	return PeopleApi.answer(status, text, error)

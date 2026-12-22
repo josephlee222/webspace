@@ -13,6 +13,7 @@ const PLACES := &"places"
 const RUNTIME := &"runtime"
 const PRESENCE := &"presence"
 const IDENTITY := &"identity"
+const HANDOVER := &"handover"
 
 var _items := {}
 var _defaults := {}

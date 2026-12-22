@@ -32,6 +32,18 @@ const LIST := {
 }
 
 
+## What a browser does itself: it has the tabs, the address, Back and bookmarks.
+const BROWSERS_OWN: Array[StringName] = [&"back", &"forward", &"reload", &"home", &"focus_address", &"bookmark",
+	&"history", &"new_tab", &"close_tab", &"tabs", &"next_tab", &"previous_tab", &"quit"]
+
+
+## Whether the app has `id` where it runs.
+static func available(id: StringName) -> bool:
+	if not WebPage.hosted():
+		return true
+	return id not in BROWSERS_OWN and (id != &"fullscreen" or WebPage.can_fill_screen())
+
+
 ## The command `event` triggers, or &"".
 static func match_event(event: InputEvent) -> StringName:
 	var k := event as InputEventKey
@@ -40,7 +52,7 @@ static func match_event(event: InputEvent) -> StringName:
 	var ctrl := k.ctrl_pressed or k.meta_pressed
 	for id: StringName in LIST:
 		var row: Array = LIST[id]
-		if row[1] == KEY_NONE:
+		if row[1] == KEY_NONE or not available(id):
 			continue  # no shortcut (Share)
 		if k.keycode == row[1] and ctrl == row[2] and k.shift_pressed == row[3] and k.alt_pressed == row[4]:
 			return id

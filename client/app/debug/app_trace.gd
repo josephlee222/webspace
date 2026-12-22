@@ -28,7 +28,8 @@ func _ready() -> void:
 	t.start()
 
 
-## {space, room, you (metres), others (names, without NPCs), fps, stored}.
+## {space, room, you (metres), others (names, without NPCs), fps, stored,
+## screens (open routes), code (the address in a browser's QR code)}.
 func state() -> Dictionary:
 	var at := app.avatar.global_position
 	var people := app.presence.people
@@ -43,4 +44,6 @@ func state() -> Dictionary:
 		others = others,
 		fps = Engine.get_frames_per_second(),
 		stored = not WebStorage.blocked(),
+		screens = Router.open_routes(),
+		code = app.nav.visit.handover.link,
 	}

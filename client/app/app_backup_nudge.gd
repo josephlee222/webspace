@@ -18,7 +18,7 @@ func _init(p: PresenceSync) -> void:
 
 
 func _on_space_saves() -> void:
-	if bool(Settings.get_value(UserSettings.BACKUP_NUDGED)):
+	if WebPage.hosted() or bool(Settings.get_value(UserSettings.BACKUP_NUDGED)):  # a browser's backup is the app
 		return
 	Settings.set_value(UserSettings.BACKUP_NUDGED, true)
 	var store := presence.identity

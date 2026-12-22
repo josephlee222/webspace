@@ -3,7 +3,8 @@ extends HBoxContainer
 ## The in-space top row. Larger screens: Back, Forward, Reload, Home, the
 ## address field (its lock or warning is the site button), the bookmark star
 ## and ⋯. Phones: Back, the TitlePill and ⋯ on their own discs; the rest is in
-## the address sheet. render() fills it from a SpaceModel; the buttons only ask
+## the address sheet. In a browser, which has all of that, the title pill and ⋯
+## on every screen; the pill then opens the site panel. render() fills it from a SpaceModel; the buttons only ask
 ## (signals and the SpaceModel's actions), BrowserShell decides.
 
 ## The person is typing in the address field (true) or stopped (false).
@@ -77,9 +78,12 @@ func _ready() -> void:
 ## them a little further apart).
 func set_compact(on: bool) -> void:
 	compact = on
+	var page := WebPage.hosted()
 	for c: Control in [forward_button, reload_button, home_button, star_button, address]:
-		c.visible = not on
-	pill.visible = on
+		c.visible = not on and not page
+	back_button.visible = not page
+	pill.visible = on or page
+	on = on or page
 	var side := TitlePill.HEIGHT_DP if on else Ui.MIN_TOUCH
 	for b: IconButton in [back_button, menu_button]:
 		b.set_look(&"round_chip" if on else &"plain")

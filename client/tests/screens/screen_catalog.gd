@@ -290,6 +290,7 @@ func _teardown(main: Node) -> void:
 	get_viewport().disable_3d = false
 	Ui.set_space_accent(Color(0, 0, 0, 0))
 	CreatorFixtures.reset()
+	VisitFixtures.reset()
 
 
 func _frames(n: int) -> void:

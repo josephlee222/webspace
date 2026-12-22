@@ -20,7 +20,9 @@ const PAGE_PAD := 32.0
 const PANE_GAP := 16.0
 ## Section titles, in order.
 # gdlint:ignore = class-variable-name
-static var SECTIONS: Array = SettingsSchema.section_titles()
+static var SECTIONS: Array:
+	get:
+		return SettingsSchema.section_titles()
 
 var two_pane := false
 ## A right-edge sheet over the world (SettingsModel.as_side_sheet).
@@ -201,10 +203,11 @@ func refresh() -> void:
 	if cache_row == null:
 		return
 	cache_row.subtitle = String.humanize_size(model.cache_bytes())
-	var count: int = model.history_count()
-	history_row.subtitle = tr_n("%d space · bookmarks are kept", "%d spaces · bookmarks are kept", count) % count \
-		if count > 0 else tr("No history yet")
-	(history_row.trailing.get_node(^"ClearHistory") as Button).disabled = count == 0  # nothing to clear
+	if history_row:  # not in a browser, which has its own
+		var count: int = model.history_count()
+		history_row.subtitle = tr_n("%d space · bookmarks are kept", "%d spaces · bookmarks are kept", count) % count \
+			if count > 0 else tr("No history yet")
+		(history_row.trailing.get_node(^"ClearHistory") as Button).disabled = count == 0  # nothing to clear
 	identity_card.render()
 
 

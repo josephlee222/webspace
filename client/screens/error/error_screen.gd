@@ -120,7 +120,7 @@ func _render() -> void:
 	for b in buttons.get_children():
 		buttons.remove_child(b)
 		b.queue_free()
-	var actions: Array = m.info.actions
+	var actions: Array = (m.info.actions as Array).filter(ErrorCatalog.offers)
 	for i in actions.size():
 		var id: String = actions[i]
 		var b := B.named(B.button(ErrorCatalog.ACTIONS.get(id, id), &"filled", m.run.bind(id),

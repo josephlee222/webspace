@@ -98,6 +98,18 @@ const ROUTES := {
 		model = "res://screens/creator/creator_model.gd",
 		layer = &"HUD",
 	},
+	&"visit": {
+		screen = "res://screens/visit/visit_screen.gd",
+		model = "res://screens/visit/visit_model.gd",
+		layer = &"PAGE",
+		closable = false,
+	},
+	&"app_code": {
+		screen = "res://screens/app_code/app_code_screen.gd",
+		model = "res://screens/app_code/app_code_model.gd",
+		layer = &"DIALOG",
+		self_tracked = true,
+	},
 	# new-screen adds routes above this line
 }
 

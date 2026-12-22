@@ -31,6 +31,18 @@ public:
                                               const godot::PackedByteArray& random);
     // {ok, payload, error ("not_backup", "version", "cost", "wrong_password", "out_of_memory")}
     static godot::Dictionary open_backup(const godot::PackedByteArray& file, const godot::String& password);
+    // Handing a server's key to a browser (core handover.hpp): the public key
+    // of a 32-byte secret, a message sealed to one (random: 56 bytes from
+    // Crypto.generate_random_bytes), and opening it. Empty on failure.
+    static godot::PackedByteArray handover_key(const godot::PackedByteArray& secret);
+    static godot::PackedByteArray seal_handover(const godot::PackedByteArray& payload,
+                                                const godot::PackedByteArray& receiver, const godot::String& context,
+                                                const godot::PackedByteArray& random);
+    static godot::PackedByteArray open_handover(const godot::PackedByteArray& message,
+                                                const godot::PackedByteArray& secret, const godot::String& context);
+    // A QR code's modules, row by row (1 dark), as many as its side squared;
+    // empty when `text` is too long.
+    static godot::PackedByteArray qr_code(const godot::String& text);
     // The OS vault for the identity file: "dpapi" on Windows, "" where the
     // native side has none (Android's is in Java). Signs `message` (its UTF-8
     // bytes) with the Ed25519 key of a 32-byte seed: base64url without

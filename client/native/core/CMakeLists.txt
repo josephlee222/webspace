@@ -26,6 +26,16 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(monocypher)
 
+# QR Code generator: Nayuki's encoder in plain C, one file, compiled straight
+# into webspace_core.
+FetchContent_Declare(
+    qrcodegen
+    GIT_REPOSITORY https://github.com/nayuki/QR-Code-generator.git
+    GIT_TAG 720f62bddb7226106071d4728c292cb1df519ceb # 1.8.0
+    SOURCE_SUBDIR do-not-configure
+)
+FetchContent_MakeAvailable(qrcodegen)
+
 # meshoptimizer: decoder only (EXT_meshopt_compression). Three
 # plain C++ files compiled into webspace_core; the encoder lives in gltfpack
 # (tools/pack), never in the app.
@@ -61,6 +71,8 @@ add_library(webspace_core STATIC
     src/navigator.cpp
     src/identity.cpp
     src/root_identity.cpp
+    src/handover.cpp
+    src/qr.cpp
     src/bip39_english.cpp
     src/os_vault.cpp
     src/run_lock.cpp
@@ -79,6 +91,7 @@ add_library(webspace_core STATIC
     ${yyjson_SOURCE_DIR}/src/yyjson.c
     ${WEBSPACE_MESHOPT_SOURCES}
     ${monocypher_SOURCE_DIR}/src/monocypher.c
+    ${qrcodegen_SOURCE_DIR}/c/qrcodegen.c
     ${monocypher_SOURCE_DIR}/src/optional/monocypher-ed25519.c
 )
 set_source_files_properties(${yyjson_SOURCE_DIR}/src/yyjson.c PROPERTIES
@@ -93,6 +106,7 @@ target_include_directories(webspace_core
         ${monocypher_SOURCE_DIR}/src
         ${monocypher_SOURCE_DIR}/src/optional
         ${meshoptimizer_SOURCE_DIR}/src
+        ${qrcodegen_SOURCE_DIR}/c
 )
 target_link_libraries(webspace_core PUBLIC webspace::proto)
 if(WIN32)

@@ -42,6 +42,12 @@ static func get_update() -> void:
 		OS.shell_open(UPDATE_URL)
 
 
+## Whether a button with action `id` has something to do where the app runs: a
+## browser's address is typed in the browser.
+static func offers(id: String) -> bool:
+	return id != "edit_address" or not WebPage.hosted()
+
+
 ## tone: UiTokens tone of the icon (warn: try later; danger: broken;
 ## accent: needs you). retry: try again by itself when the network returns.
 const ENTRIES := {

@@ -25,7 +25,7 @@ var add_button: Button
 
 
 func _least_cell() -> float:
-	return Ui.dp(Tile.MIN_WIDTH_DP)
+	return Ui.dp(Tile.MIN_WIDTH_DP) if tiles().is_empty() else 0.0  # tiles bring their own
 
 
 func _placed(cells: Array[Control]) -> void:

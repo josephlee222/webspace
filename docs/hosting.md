@@ -305,6 +305,9 @@ the browser keeps it until the server is updated.
 - **Files on other hosts** (`assetOrigins` in `space.json`) must allow it: that
   host has to answer with `Access-Control-Allow-Origin`. The installed app
   doesn't need this. `wsd validate` names the hosts to check.
+- **Visitors with the app** can be the same person in a browser, with their coins
+  and roles, by scanning a code there ([identity.md](identity.md#in-a-browser)).
+  wsd passes the sealed answer on (`/api/handover`) and keeps none of it.
 - **Portals to other servers**, and paths with a `[[redirect]]` to one, take the
   tab to that server's own page.
 

@@ -96,3 +96,17 @@ func TestScriptsAreToldWhereASpaceMoved(t *testing.T) {
 		t.Errorf("a tab is redirected as ever, got %d", res.StatusCode)
 	}
 }
+
+func TestLinkPageOpensTheAppWithTheCode(t *testing.T) {
+	s, _ := webSite(t, "")
+	code := strings.Repeat("aB3-_9xZ", 8)
+	r := get(t, s, "/_link/"+code, nil)
+	if b := body(t, r); r.StatusCode != http.StatusOK || !strings.Contains(b, `href="webspace://`) || !strings.Contains(b, "/_link/"+code+`"`) {
+		t.Errorf("link page: %d %s", r.StatusCode, b)
+	}
+	for _, bad := range []string{"", "short", code + "/x", code + "%22%3E", strings.Repeat("a", 101)} {
+		if r := get(t, s, "/_link/"+bad, nil); r.StatusCode != http.StatusNotFound {
+			t.Errorf("/_link/%s: %d, want 404", bad, r.StatusCode)
+		}
+	}
+}

@@ -95,8 +95,8 @@ func test_room_on_an_old_server() -> void:
 	assert_eq(pa.room_protocol, 4, "a v0.3 room")
 	assert_eq(pa.avatar_share().state, "unsupported", "no avatar upload without [avatars]")
 
-	await _until(func() -> bool: return pb.remote(pa.your_id) != null, 5.0)
-	var seen := pb.remote(pa.your_id)
+	await _until(func() -> bool: return pb.people.remote(pa.your_id) != null, 5.0)
+	var seen := pb.people.remote(pa.your_id)
 	assert_not_null(seen, "Bo sees Ada")
 	if seen:
 		assert_eq(seen.custom_id, "", "no shared avatar to fetch")

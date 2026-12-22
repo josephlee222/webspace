@@ -90,7 +90,7 @@ func _tap(at: Vector2) -> bool:
 
 
 func _tap_person(at: Vector2) -> bool:
-	var id: int = app.presence.person_at(at, app.get_viewport().get_camera_3d(), Ui.dp(PERSON_TAP_DP))
+	var id: int = app.presence.people.person_at(at, app.get_viewport().get_camera_3d(), Ui.dp(PERSON_TAP_DP))
 	if id == 0:
 		return false
 	app.chat.model.person_requested.emit(id)

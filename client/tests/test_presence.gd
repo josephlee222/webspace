@@ -124,16 +124,16 @@ func test_two_people_see_each_other_and_chat() -> void:
 	await _until(func() -> bool: return pa.state == "joined" and pb.state == "joined", 10.0)
 	assert_eq(pa.state, "joined")
 	assert_eq(pb.state, "joined")
-	await _until(func() -> bool: return pa.users().size() == 2 and pb.users().size() == 2, 5.0)
-	assert_eq(pb.user_name(pa.your_id), "Ada")
+	await _until(func() -> bool: return pa.people.users().size() == 2 and pb.people.users().size() == 2, 5.0)
+	assert_eq(pb.people.user_name(pa.your_id), "Ada")
 	# Both read the room's clock (the sky's shared hour): here the same machine's.
 	assert_gt(pa.room.get_server_time_ms(), 0)
 	assert_almost_eq(pa.now_unix(), Time.get_unix_time_from_system(), 2.0)
 	assert_almost_eq(pa.now_unix(), pb.now_unix(), 0.5)
 
 	# Bo sees Ada, interpolated towards where she walks.
-	await _until(func() -> bool: return pb.remote(pa.your_id) != null, 5.0)
-	var seen := pb.remote(pa.your_id)
+	await _until(func() -> bool: return pb.people.remote(pa.your_id) != null, 5.0)
+	var seen := pb.people.remote(pa.your_id)
 	assert_not_null(seen, "a RemoteAvatar for Ada")
 	if seen == null:
 		return
@@ -151,8 +151,8 @@ func test_two_people_see_each_other_and_chat() -> void:
 	assert_eq(seen.bubble.label.text, "hello bo")
 
 	# Muted people's messages are dropped.
-	pb.mute(pa.your_id)
-	assert_true(pb.is_muted(pa.your_id))
+	pb.people.mute(pa.your_id)
+	assert_true(pb.people.is_muted(pa.your_id))
 	pa.send_chat("muted")
 	pa.send_chat("x")  # 2/s limit: still within the burst
 	for i in 30:
@@ -163,9 +163,9 @@ func test_two_people_see_each_other_and_chat() -> void:
 	# Leaving removes the avatar on the other side.
 	var ada_id := pa.your_id
 	pa.leave()
-	await _until(func() -> bool: return pb.remote(ada_id) == null, 5.0)
-	assert_null(pb.remote(ada_id))
-	assert_eq(pb.users().size(), 1)
+	await _until(func() -> bool: return pb.people.remote(ada_id) == null, 5.0)
+	assert_null(pb.people.remote(ada_id))
+	assert_eq(pb.people.users().size(), 1)
 
 
 func test_chat_panel_shows_messages() -> void:
@@ -207,16 +207,16 @@ func test_room_is_left_in_the_background_and_joined_on_return() -> void:
 	var pa := _presence(_avatar(), "Ada")
 	var pb := _presence(_avatar(), "Bo")
 	assert_true(pa.join(_manifest()) and pb.join(_manifest()))
-	await _until(func() -> bool: return pa.state == "joined" and pb.state == "joined" and pb.users().size() == 2, 10.0)
+	await _until(func() -> bool: return pa.state == "joined" and pb.state == "joined" and pb.people.users().size() == 2, 10.0)
 	var first: RefCounted = pa.room
 	pa.room.pause(0)  # PresenceSync.on_paused() with no grace
 	await _until(func() -> bool: return not first.is_running(), 5.0)
-	await _until(func() -> bool: return pb.users().size() == 1, 5.0)
-	assert_eq(pb.users().size(), 1, "the others see Ada leave instead of freezing")
+	await _until(func() -> bool: return pb.people.users().size() == 1, 5.0)
+	assert_eq(pb.people.users().size(), 1, "the others see Ada leave instead of freezing")
 	watch_signals(pa)
 	pa.on_resumed()
 	assert_signal_emitted_with_parameters(pa, "problem", ["connection_lost", "Reconnecting after the app was in the background"])
-	await _until(func() -> bool: return pa.state == "joined" and pb.users().size() == 2, 10.0)
+	await _until(func() -> bool: return pa.state == "joined" and pb.people.users().size() == 2, 10.0)
 	assert_eq(pa.state, "joined", "back in the room")
 	assert_ne(pa.room, first, "a new connection")
 	# A short pause is forgiven.
@@ -277,13 +277,13 @@ static func _remove_dir(path: String) -> void:
 ## a unique name stays as it is. Tags are stable and differ by key.
 func test_same_names_get_key_tags() -> void:
 	var users := [{id = 1, name = "Ada", key = "k1"}, {id = 2, name = " ada", key = "k2"}, {id = 3, name = "Bo", key = "k3"}]
-	var shown := PresenceSync.shown_names(users)
+	var shown := PersonNames.shown(users)
 	assert_eq(shown[3], "Bo")
-	assert_eq(shown[1], "Ada " + PresenceSync.key_tag("k1"))
-	assert_eq(shown[2], " ada " + PresenceSync.key_tag("k2"))
-	assert_ne(PresenceSync.key_tag("k1"), PresenceSync.key_tag("k2"))
-	assert_eq(PresenceSync.key_tag("k1"), PresenceSync.key_tag("k1"))
-	assert_eq(PresenceSync.key_tag("k1").length(), 1 + PresenceSync.TAG_CHARS)
+	assert_eq(shown[1], "Ada " + PersonNames.key_tag("k1"))
+	assert_eq(shown[2], " ada " + PersonNames.key_tag("k2"))
+	assert_ne(PersonNames.key_tag("k1"), PersonNames.key_tag("k2"))
+	assert_eq(PersonNames.key_tag("k1"), PersonNames.key_tag("k1"))
+	assert_eq(PersonNames.key_tag("k1").length(), 1 + PersonNames.TAG_CHARS)
 	var chat := ChatModel.new()
 	chat.set_people(users)
 	var by_id := {}

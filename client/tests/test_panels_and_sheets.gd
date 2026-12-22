@@ -10,10 +10,15 @@ extends GutTest
 class FakePresence:
 	extends RefCounted
 	var your_id := 1
+	var people := FakePeople.new()
+
+
+class FakePeople:
+	extends RefCounted
 	var far := {}
 
 	func distance_to(id: int) -> float:
-		return 0.0 if id == your_id else far.get(id, INF)
+		return far.get(id, INF)
 
 	func role_of(_id: int) -> String:
 		return ""
@@ -125,7 +130,7 @@ func test_pinned_blocks_stay_in_the_sheet_footer() -> void:
 func test_people_are_you_first_then_the_nearest() -> void:
 	var chat := ChatModel.new()
 	var presence := FakePresence.new()
-	presence.far = {2: 30.0, 3: 4.0, 4: 12.0, 5: 4.0, 6: INF, 7: 1.0, 8: 50.0}
+	presence.people.far = {2: 30.0, 3: 4.0, 4: 12.0, 5: 4.0, 6: INF, 7: 1.0, 8: 50.0}
 	chat.presence = presence
 	var users := []
 	for i in range(8, 0, -1):  # join order, you last
@@ -136,7 +141,7 @@ func test_people_are_you_first_then_the_nearest() -> void:
 	watch_signals(chat)
 	chat.reorder_people()
 	assert_signal_not_emitted(chat, "people_changed", "same order: no rebuild")
-	presence.far[8] = 0.5
+	presence.people.far[8] = 0.5
 	chat.reorder_people()
 	assert_signal_emit_count(chat, "people_changed", 1)
 	assert_eq(int(chat.people[1].id), 8, "walked up: second")

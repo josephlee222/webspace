@@ -408,7 +408,7 @@ func _building() -> Dictionary:
 	var room := FakeRoom.new()
 	presence.room = room
 	presence.state = "joined"
-	presence.your_id = 5
+	presence.people.your_id = 5
 	logic.presence = presence
 	logic.canvases.presence = presence
 	logic.live = true

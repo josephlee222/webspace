@@ -157,7 +157,7 @@ func test_hud_stats_show_and_count() -> void:
 	assert_eq((stats.get_child(1) as ScrimChip).icon_name, &"", "an icon the app doesn't have shows none")
 	var presence := PresenceSync.new()
 	add_child_autofree(presence)
-	presence.your_id = 7
+	presence.people.your_id = 7
 	logic.presence = presence
 	logic.handle({type = "logic", full = true, vars = {day = 3}, machines = {season = "spring"}, players = {7: {coins = 50}}})
 	stats.model.flush()

@@ -219,7 +219,7 @@ func _app_rows() -> Array:
 	_add_rows(rows, "var", logic.vars)
 	var names := {}
 	if presence:
-		for u: Dictionary in presence.users():
+		for u: Dictionary in presence.people.users():
 			names[int(u.id)] = String(u.name)
 	for id: int in logic.players:
 		_add_rows(rows, "player " + names.get(id, "#%d" % id), logic.players[id])
@@ -326,12 +326,12 @@ func network_text() -> String:
 			_rates.get("snapshots", 0.0), 100.0 * s.get("late_snapshots", 0) / maxf(snaps, 1)])
 		lines.append("Down %s/s · up %s/s" % [_bytes(_rates.get("bytes_in", 0.0)), _bytes(_rates.get("bytes_out", 0.0))])
 		lines.append("Total down %s · up %s" % [_bytes(s.get("bytes_in", 0)), _bytes(s.get("bytes_out", 0))])
-	if presence and presence.has_method(&"users"):
-		var users: Array = presence.users()
+	if presence:
+		var users: Array = presence.people.users()
 		var shown := 0
 		var own := 0
 		for u: Dictionary in users:
-			var r: Node = presence.remote(u.get("id", 0))
+			var r: Node = presence.people.remote(u.get("id", 0))
 			if r and r.visible:
 				shown += 1
 			if r and r.get(&"wearing_custom"):

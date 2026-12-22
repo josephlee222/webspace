@@ -225,7 +225,7 @@ func test_builds_of_blocked_people_are_hidden() -> void:
 	blocked.clear()
 	c.refresh_hidden()
 	assert_eq((v.get_node(^"Label") as Label3D).text, "Bo's tower")
-	assert_eq((autofree(PresenceSync.new()) as PresenceSync).blocked_key_ids(), {}, "no blocks, no ids")
+	assert_eq((autofree(RoomPeople.new()) as RoomPeople).blocked_key_ids(), {}, "no blocks, no ids")
 
 
 func test_blueprint_outline_shows_what_is_left_and_extras() -> void:
@@ -310,7 +310,7 @@ func _join(s: Dictionary) -> FakeRoom:
 	var room := FakeRoom.new()
 	presence.room = room
 	presence.state = "joined"
-	presence.your_id = 5
+	presence.people.your_id = 5
 	s.logic.presence = presence
 	s.logic.canvases.presence = presence
 	s.logic.live = true

@@ -10,6 +10,7 @@ import (
 
 	protogo "github.com/josephlee222/webspace/proto/go"
 	"github.com/josephlee222/webspace/proto/go/wsproto"
+	"github.com/josephlee222/webspace/server/internal/contract"
 )
 
 var plaza = Space{Path: "/plaza", MaxUsers: 4, Bounds: protogo.Bounds{Min: [3]float64{-10, -10, -10}, Max: [3]float64{10, 10, 10}}}
@@ -192,7 +193,7 @@ func TestChatAndEmote(t *testing.T) {
 			t.Fatalf("%s chat %d %q", f.Key, from, text)
 		}
 	}
-	r.Chat(a.Client, strings.Repeat("x", MaxChatRunes+1))
+	r.Chat(a.Client, strings.Repeat("x", contract.MaxChatRunes+1))
 	if code, _, ok := protogo.ReadError(a.next(wsproto.MessageError)); !ok || code != wsproto.ErrorCodeTooLong {
 		t.Fatalf("error %v", code)
 	}

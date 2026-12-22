@@ -23,13 +23,11 @@
 #include <string_view>
 #include <vector>
 
+#include "webspace/proto/contract_generated.h"
+
 namespace webspace::core {
 
-inline constexpr int kCanvasMaxSide = 32;
 inline constexpr int kCanvasBlock = 8;  // mesh region side, in cells
-inline constexpr int kCanvasEditBytes = 3;
-inline constexpr int kCanvasMaxEdits = 64;  // per Build message
-inline constexpr int kCanvasMaxColours = 63;
 
 struct CanvasEdit {
     uint16_t index = 0;
@@ -41,7 +39,7 @@ struct CanvasEdit {
 // a torn buffer or more than max_edits (a Build message's limit; the
 // room's batches can hold more: one tick of a builder's edits).
 bool decode_canvas_edits(std::span<const uint8_t> packed, std::vector<CanvasEdit>& out,
-                         size_t max_edits = kCanvasMaxEdits);
+                         size_t max_edits = contract::kMaxBuildEdits);
 std::vector<uint8_t> encode_canvas_edits(std::span<const CanvasEdit> edits);
 
 // Run-length cells: pairs (run length - 1, colour) covering exactly n cells.
@@ -53,7 +51,7 @@ public:
     VoxelCanvas() = default;
     VoxelCanvas(int sx, int sy, int sz) { resize(sx, sy, sz); }
 
-    // Empties the canvas at a new size (1 to kCanvasMaxSide a side); false
+    // Empties the canvas at a new size (1 to contract::kMaxCanvasSide a side); false
     // and unchanged for a bad size.
     bool resize(int sx, int sy, int sz);
     int size(int axis) const { return size_[axis]; }
@@ -166,7 +164,7 @@ bool read_vox(std::span<const uint8_t> data, VoxWorld& out, std::string* error =
 
 // A .vox as canvas cells: x stays, the file's z is the canvas's y (up) and
 // the file's y runs along the canvas's -z. False when it is larger than
-// kCanvasMaxSide a side.
+// contract::kMaxCanvasSide a side.
 bool vox_to_canvas(const VoxWorld& world, VoxelCanvas& out);
 
 // A blueprint outline over a canvas (both from the low corner): the cells

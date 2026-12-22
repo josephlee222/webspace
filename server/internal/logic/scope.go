@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/logic/expr"
 )
 
@@ -315,8 +316,8 @@ func fnPick(env expr.Env, a []expr.Value) (expr.Value, error) {
 	if int(n) > len(l) {
 		n = float64(len(l))
 	}
-	if n > MaxListItems {
-		return expr.Value{}, fmt.Errorf("pick() of more than %d items", MaxListItems)
+	if n > contract.MaxListItems {
+		return expr.Value{}, fmt.Errorf("pick() of more than %d items", contract.MaxListItems)
 	}
 	return pick(env.(*scope).e, l, int(n)), nil
 }
@@ -600,8 +601,8 @@ func (s *scope) do(a *action) error {
 		if err != nil {
 			return err
 		}
-		if len(text) > MaxTextBytes {
-			return fmt.Errorf("%s text is longer than %d bytes", a.verb, MaxTextBytes)
+		if len(text) > contract.MaxTextBytes {
+			return fmt.Errorf("%s text is longer than %d bytes", a.verb, contract.MaxTextBytes)
 		}
 		var to uint32
 		if a.verb == "toast" && a.who != nil {
@@ -937,8 +938,8 @@ func checkValue(name string, old, v expr.Value) error {
 func checkSize(v expr.Value) error { return checkSizeAt(v, 0) }
 
 func checkSizeAt(v expr.Value, depth int) error {
-	if t, ok := v.Text(); ok && len(t) > MaxTextBytes {
-		return fmt.Errorf("text is longer than %d bytes", MaxTextBytes)
+	if t, ok := v.Text(); ok && len(t) > contract.MaxTextBytes {
+		return fmt.Errorf("text is longer than %d bytes", contract.MaxTextBytes)
 	}
 	l, isList := v.List()
 	m, isMap := v.Map()
@@ -948,8 +949,8 @@ func checkSizeAt(v expr.Value, depth int) error {
 	if depth >= MaxValueDepth {
 		return fmt.Errorf("lists and maps nest more than %d deep", MaxValueDepth)
 	}
-	if len(l) > MaxListItems || len(m) > MaxListItems {
-		return fmt.Errorf("%s has more than %d items", v.Kind(), MaxListItems)
+	if len(l) > contract.MaxListItems || len(m) > contract.MaxListItems {
+		return fmt.Errorf("%s has more than %d items", v.Kind(), contract.MaxListItems)
 	}
 	for _, it := range l {
 		if err := checkSizeAt(it, depth+1); err != nil {
@@ -957,8 +958,8 @@ func checkSizeAt(v expr.Value, depth int) error {
 		}
 	}
 	for k, it := range m {
-		if len(k) > MaxTextBytes {
-			return fmt.Errorf("map key is longer than %d bytes", MaxTextBytes)
+		if len(k) > contract.MaxTextBytes {
+			return fmt.Errorf("map key is longer than %d bytes", contract.MaxTextBytes)
 		}
 		if err := checkSizeAt(it, depth+1); err != nil {
 			return err

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
@@ -14,12 +15,7 @@ import (
 const (
 	trafficExtra       = "ws:traffic"
 	trafficModelTriMax = 800
-	trafficMaxPoints   = 64
-	trafficMaxCount    = 256
-	trafficMaxModels   = 4
 	trafficMaxLanes    = 64
-	trafficSpeedMin    = 0.5
-	trafficSpeedMax    = 80.0
 	trafficChunk       = 64.0 // one mesh per model
 	trafficHide        = 0.01 // older apps show a lane's models only this close
 )
@@ -51,8 +47,8 @@ func trafficProblem(name, path, speed, count, loop any, models int) string {
 		return "name is letters, digits, _ or -"
 	}
 	pts, ok := path.([]any)
-	pathMsg := fmt.Sprintf("path lists 2 to %d points [x, y, z]", trafficMaxPoints)
-	if !ok || len(pts) < 2 || len(pts) > trafficMaxPoints {
+	pathMsg := fmt.Sprintf("path lists 2 to %d points [x, y, z]", contract.MaxLanePoints)
+	if !ok || len(pts) < 2 || len(pts) > contract.MaxLanePoints {
 		return pathMsg
 	}
 	rounded := make([][3]float64, len(pts))
@@ -78,17 +74,17 @@ func trafficProblem(name, path, speed, count, loop any, models int) string {
 	if isBool && lp && rounded[0] == rounded[len(rounded)-1] {
 		return "two path points in a row are the same"
 	}
-	if f, ok := pyjson.Number(speed); !ok || f < trafficSpeedMin || f > trafficSpeedMax {
-		return "speed is 0.5 to 80 m/s" // trafficSpeedMin, trafficSpeedMax
+	if f, ok := pyjson.Number(speed); !ok || f < contract.MinLaneSpeed || f > contract.MaxLaneSpeed {
+		return fmt.Sprintf("speed is %g to %g m/s", contract.MinLaneSpeed, contract.MaxLaneSpeed)
 	}
-	if n, ok := count.(pyjson.Int); !ok || n < 1 || n > trafficMaxCount {
-		return fmt.Sprintf("count is a whole number, 1 to %d", trafficMaxCount)
+	if n, ok := count.(pyjson.Int); !ok || n < 1 || n > contract.MaxLaneCars {
+		return fmt.Sprintf("count is a whole number, 1 to %d", contract.MaxLaneCars)
 	}
 	if !isBool {
 		return "loop is true or false"
 	}
-	if models < 1 || models > trafficMaxModels {
-		return fmt.Sprintf("1 to %d models", trafficMaxModels)
+	if models < 1 || models > contract.MaxLaneModels {
+		return fmt.Sprintf("1 to %d models", contract.MaxLaneModels)
 	}
 	return ""
 }

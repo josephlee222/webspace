@@ -15,24 +15,19 @@
 
 #include "webspace/core/url.hpp"
 #include "webspace/core/version.hpp"
+#include "webspace/proto/contract_generated.h"
 
 namespace webspace::core {
 
 inline constexpr const char* kManifestFormat = "webspace/1";
 inline constexpr const char* kManifestMediaType = "application/webspace+json";
-inline constexpr size_t kMaxManifestBytes = 256 * 1024;
-inline constexpr size_t kMaxChunks = 4096;
 // Chunk streaming radii (metres from the chunk's box). A chunk without
-// "load" streams in at kChunkLoadDefault; without "free" it is freed at
-// load * kChunkFreeFactor, so it does not flicker at the edge.
-inline constexpr double kChunkLoadDefault = 60.0;
-inline constexpr double kChunkFreeFactor = 1.5;
-inline constexpr double kMaxChunkRadius = 10000.0;
-inline constexpr size_t kMaxChunkCovers = 64;
+// "load" streams in at contract::kDefaultChunkLoad; without "free" it is freed at
+// load * contract::kChunkFreeFactor, so it does not flicker at the edge.
 
 enum class ManifestError {
     None,
-    TooLarge,  // over kMaxManifestBytes
+    TooLarge,  // over contract::kMaxManifestBytes
     InvalidJson,
     NotAManifest,  // JSON, but not a webspace manifest (no or unknown format)
     UpdateNeeded,  // a newer format or minClient than this client
@@ -57,8 +52,8 @@ struct ManifestChunk {
     std::array<double, 3> min{};
     std::array<double, 3> max{};
     // Streaming radii, resolved: free >= load always.
-    double load = kChunkLoadDefault;
-    double free = kChunkLoadDefault * kChunkFreeFactor;
+    double load = contract::kDefaultChunkLoad;
+    double free = contract::kDefaultChunkLoad * contract::kChunkFreeFactor;
     // Ids of coarser chunks this one stands in for: they are hidden while
     // every chunk covering them is in the scene (a near district hides the
     // mid-ring tile drawn in its place). Every id exists; no cycles.

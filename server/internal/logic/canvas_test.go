@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/voxfile"
 )
 
@@ -83,7 +84,7 @@ func TestCanvasEncoding(t *testing.T) {
 	if _, err := DecodeEdits([]byte{1, 2}); !errors.Is(err, ErrBadInput) {
 		t.Error("partial edit")
 	}
-	if _, err := DecodeEdits(make([]byte, (MaxEditsAMessage+1)*EditBytes)); !errors.Is(err, ErrBadInput) {
+	if _, err := DecodeEdits(make([]byte, (contract.MaxBuildEdits+1)*contract.BuildEditBytes)); !errors.Is(err, ErrBadInput) {
 		t.Error("too many edits in a message")
 	}
 }
@@ -306,8 +307,8 @@ func TestCanvasFaceCap(t *testing.T) {
 		}
 	}
 	var last error
-	for i := 0; i < len(all); i += MaxEditsAMessage {
-		last = e.Build(1, "big", uint32(i), EncodeEdits(all[i:min(i+MaxEditsAMessage, len(all))]))
+	for i := 0; i < len(all); i += contract.MaxBuildEdits {
+		last = e.Build(1, "big", uint32(i), EncodeEdits(all[i:min(i+contract.MaxBuildEdits, len(all))]))
 		if last != nil {
 			break
 		}
@@ -316,7 +317,7 @@ func TestCanvasFaceCap(t *testing.T) {
 		t.Fatalf("got %v, want ErrTooDetailed", last)
 	}
 	cv := e.canvases["big"]
-	if cv.faces > MaxCanvasFaces || cv.count != MaxCanvasFaces/6 {
+	if cv.faces > contract.MaxCanvasFaces || cv.count != contract.MaxCanvasFaces/6 {
 		t.Errorf("faces %d count %d", cv.faces, cv.count)
 	}
 	if f, n := countFaces(cv.cells, cv.def); f != cv.faces || n != cv.count {
@@ -452,7 +453,7 @@ func FuzzCanvasWire(f *testing.F) {
 		if ed, err := DecodeEdits(b); err == nil && !bytes.Equal(EncodeEdits(ed), b) {
 			t.Fatalf("edits % x", b)
 		}
-		if n < 0 || n > MaxCanvasCells {
+		if n < 0 || n > contract.MaxCanvasCells {
 			return
 		}
 		if cells, err := DecodeCells(b, n); err == nil {

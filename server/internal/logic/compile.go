@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/logic/expr"
 	"github.com/josephlee222/webspace/server/internal/logic/nav"
 )
@@ -204,7 +205,7 @@ func LoadBytes(public, rules []byte, files map[string][]byte) (*Program, []strin
 	return Load(m, pubPath)
 }
 
-// readFile reads a logic file, capped at MaxFileBytes. A missing file's
+// readFile reads a logic file, capped at contract.MaxLogicFileBytes. A missing file's
 // error reads the same on every OS.
 func readFile(fsys fs.FS, name string) ([]byte, error) {
 	f, err := fsys.Open(name)
@@ -215,7 +216,7 @@ func readFile(fsys fs.FS, name string) ([]byte, error) {
 		return nil, err
 	}
 	defer f.Close()
-	buf := make([]byte, MaxFileBytes+1)
+	buf := make([]byte, contract.MaxLogicFileBytes+1)
 	n := 0
 	for n < len(buf) {
 		k, err := f.Read(buf[n:])
@@ -224,8 +225,8 @@ func readFile(fsys fs.FS, name string) ([]byte, error) {
 			break
 		}
 	}
-	if n > MaxFileBytes {
-		return nil, fmt.Errorf("larger than %d bytes", MaxFileBytes)
+	if n > contract.MaxLogicFileBytes {
+		return nil, fmt.Errorf("larger than %d bytes", contract.MaxLogicFileBytes)
 	}
 	return buf[:n], nil
 }
@@ -255,8 +256,8 @@ func checkNodes(ps *problems, label string, nodes []string, required bool) {
 	if required && len(nodes) == 0 {
 		ps.addf("%s.nodes is empty", label)
 	}
-	if len(nodes) > MaxNodes {
-		ps.addf("%s.nodes has more than %d entries", label, MaxNodes)
+	if len(nodes) > contract.MaxEntryNodes {
+		ps.addf("%s.nodes has more than %d entries", label, contract.MaxEntryNodes)
 	}
 	for i, n := range nodes {
 		if n == "" || len(n) > 128 {
@@ -278,8 +279,8 @@ func checkPublic(p *Public, file string, ps *problems) {
 	counts := map[string]int{"things": len(p.Things), "lights": len(p.Lights), "zones": len(p.Zones),
 		"interactables": len(p.Interactables), "panes": len(p.Panes), "sounds": len(p.Sounds), "portals": len(p.Portals)}
 	for _, k := range sortedKeys(counts) {
-		if counts[k] > MaxNamed {
-			ps.addf("%s: more than %d %s", file, MaxNamed, k)
+		if counts[k] > contract.MaxLogicEntries {
+			ps.addf("%s: more than %d %s", file, contract.MaxLogicEntries, k)
 		}
 	}
 	for _, n := range sortedKeys(p.Things) {
@@ -324,11 +325,11 @@ func checkPublic(p *Public, file string, ps *problems) {
 		if !finite(it.At[:]...) {
 			ps.addf("%s.at must be numbers", label)
 		}
-		if it.Range < 0 || it.Range > MaxInteractRange {
-			ps.addf("%s.range must be 0 to %g m", label, MaxInteractRange)
+		if it.Range < 0 || it.Range > contract.MaxInteractRange {
+			ps.addf("%s.range must be 0 to %g m", label, contract.MaxInteractRange)
 		}
-		if len([]rune(it.Prompt)) > MaxPrompt {
-			ps.addf("%s.prompt is longer than %d characters", label, MaxPrompt)
+		if len([]rune(it.Prompt)) > contract.MaxPromptLen {
+			ps.addf("%s.prompt is longer than %d characters", label, contract.MaxPromptLen)
 		}
 		checkNodes(ps, label, it.Nodes, false)
 	}
@@ -342,7 +343,7 @@ func checkPublic(p *Public, file string, ps *problems) {
 		if pn.Document != "" {
 			checkRelative(ps, label+".document", pn.Document)
 		}
-		if !slices.Contains(PaneStyles, pn.Style) {
+		if !slices.Contains(contract.PaneDisplays, pn.Style) {
 			ps.addf("%s.style %q must be \"dialogue\" or left out", label, pn.Style)
 		}
 		if _, ok := p.Npcs[pn.Npc]; pn.Npc != "" && !ok {
@@ -366,7 +367,7 @@ func checkPublic(p *Public, file string, ps *problems) {
 	}
 }
 
-var versionRE = regexp.MustCompile(`^\d{1,3}\.\d{1,3}\.\d{1,3}$`)
+var versionRE = regexp.MustCompile(`^` + contract.VersionPattern + `$`)
 
 // checkRelative requires a plain relative path inside the space that is not
 // under the server-only logic/ folder.
@@ -394,7 +395,7 @@ func isColour(s string) bool {
 	return true
 }
 
-var valueLimits = expr.Limits{Text: MaxTextBytes, Items: MaxListItems, Depth: MaxValueDepth}
+var valueLimits = expr.Limits{Text: contract.MaxTextBytes, Items: contract.MaxListItems, Depth: MaxValueDepth}
 
 func (p *Program) compileRules(fsys fs.FS, r *Rules, ps *problems) {
 	const file = "logic/rules.json"
@@ -445,8 +446,8 @@ func (p *Program) compileRules(fsys fs.FS, r *Rules, ps *problems) {
 	}
 
 	p.data = map[string]expr.Value{}
-	if len(r.Data) > MaxDataFiles {
-		ps.addf("%s: more than %d data files", file, MaxDataFiles)
+	if len(r.Data) > contract.MaxDataFiles {
+		ps.addf("%s: more than %d data files", file, contract.MaxDataFiles)
 	}
 	for _, n := range sortedKeys(r.Data) {
 		label := file + ": data." + n
@@ -468,7 +469,7 @@ func (p *Program) compileRules(fsys fs.FS, r *Rules, ps *problems) {
 			ps.addf("%s: logic/%s: invalid JSON: %v", label, name, err)
 			continue
 		}
-		v, err := expr.FromJSON(x, expr.Limits{Text: MaxTextBytes, Items: MaxDataItems, Depth: 8})
+		v, err := expr.FromJSON(x, expr.Limits{Text: contract.MaxTextBytes, Items: MaxDataItems, Depth: 8})
 		if err != nil {
 			ps.addf("%s: logic/%s: %v", label, name, err)
 			continue
@@ -477,8 +478,8 @@ func (p *Program) compileRules(fsys fs.FS, r *Rules, ps *problems) {
 	}
 
 	p.timerIndex = map[string]int{}
-	if len(r.Timers) > MaxTimers {
-		ps.addf("%s: more than %d timers", file, MaxTimers)
+	if len(r.Timers) > contract.MaxTimers {
+		ps.addf("%s: more than %d timers", file, contract.MaxTimers)
 	}
 	for i, n := range r.Timers {
 		label := fmt.Sprintf("%s: timers[%d]", file, i)
@@ -505,8 +506,8 @@ func (p *Program) compileRules(fsys fs.FS, r *Rules, ps *problems) {
 
 	p.keep = time.Duration(DefaultKeepSecs * float64(time.Second))
 	if k := r.KeepPlayersSeconds; k != nil {
-		if *k < 0 || *k > MaxKeepSecs {
-			ps.addf("%s: keep_players_seconds must be 0 to %g", file, MaxKeepSecs)
+		if *k < 0 || *k > contract.MaxKeepSeconds {
+			ps.addf("%s: keep_players_seconds must be 0 to %g", file, contract.MaxKeepSeconds)
 		}
 		p.keep = time.Duration(*k * float64(time.Second))
 	}
@@ -519,8 +520,8 @@ func (p *Program) compileRules(fsys fs.FS, r *Rules, ps *problems) {
 
 	// Machines: names first, so actions can refer to any state.
 	p.machineIdx = map[string]*machine{}
-	if len(r.Machines) > MaxMachines {
-		ps.addf("%s: more than %d machines", file, MaxMachines)
+	if len(r.Machines) > contract.MaxMachines {
+		ps.addf("%s: more than %d machines", file, contract.MaxMachines)
 	}
 	for _, n := range sortedKeys(r.Machines) {
 		label := file + ": machines." + n
@@ -532,8 +533,8 @@ func (p *Program) compileRules(fsys fs.FS, r *Rules, ps *problems) {
 		if len(md.States) == 0 {
 			ps.addf("%s.states is empty", label)
 		}
-		if len(md.States) > MaxStates {
-			ps.addf("%s: more than %d states", label, MaxStates)
+		if len(md.States) > contract.MaxMachineStates {
+			ps.addf("%s: more than %d states", label, contract.MaxMachineStates)
 		}
 		for _, s := range sortedKeys(md.States) {
 			if checkName(ps, label+".states."+s, s) {
@@ -568,15 +569,15 @@ func (p *Program) compileRules(fsys fs.FS, r *Rules, ps *problems) {
 			ctx := ctxInfo{player: false}
 			sd.enter = c.actions(label+".on_enter", md.States[s].OnEnter, ctx)
 			sd.exit = c.actions(label+".on_exit", md.States[s].OnExit, ctx)
-			if c.count > MaxActionsARule*4 {
-				ps.addf("%s: more than %d actions", label, MaxActionsARule*4)
+			if c.count > contract.MaxRuleActions*4 {
+				ps.addf("%s: more than %d actions", label, contract.MaxRuleActions*4)
 			}
 			c.count = 0
 		}
 	}
 
-	if len(r.Rules) > MaxRules {
-		ps.addf("%s: more than %d rules", file, MaxRules)
+	if len(r.Rules) > contract.MaxRules {
+		ps.addf("%s: more than %d rules", file, contract.MaxRules)
 		return
 	}
 	p.byEvent = map[string][]*rule{}
@@ -696,8 +697,8 @@ func (c *compiler) rule(label string, ru Rule) *rule {
 	}
 	c.count = 0
 	out.do = c.actions(label+".do", ru.Do, ctx)
-	if c.count > MaxActionsARule {
-		c.ps.addf("%s: %d actions, more than %d", label, c.count, MaxActionsARule)
+	if c.count > contract.MaxRuleActions {
+		c.ps.addf("%s: %d actions, more than %d", label, c.count, contract.MaxRuleActions)
 	}
 	if len(ru.Do) == 0 {
 		c.ps.addf("%s.do is empty", label)
@@ -710,8 +711,8 @@ func (c *compiler) rule(label string, ru Rule) *rule {
 func (c *compiler) compileProcs(file string, r *Rules) {
 	p, ps := c.p, c.ps
 	p.procs = map[string]*proc{}
-	if len(r.Procs) > MaxProcs {
-		ps.addf("%s: more than %d procs", file, MaxProcs)
+	if len(r.Procs) > contract.MaxProcs {
+		ps.addf("%s: more than %d procs", file, contract.MaxProcs)
 	}
 	for _, n := range sortedKeys(r.Procs) {
 		label := file + ": procs." + n
@@ -719,8 +720,8 @@ func (c *compiler) compileProcs(file string, r *Rules) {
 			continue
 		}
 		pd := r.Procs[n]
-		if len(pd.Args) > MaxProcArgs {
-			ps.addf("%s: more than %d args", label, MaxProcArgs)
+		if len(pd.Args) > contract.MaxProcArgs {
+			ps.addf("%s: more than %d args", label, contract.MaxProcArgs)
 		}
 		seen := map[string]bool{}
 		for _, a := range pd.Args {
@@ -740,8 +741,8 @@ func (c *compiler) compileProcs(file string, r *Rules) {
 		}
 		c.count = 0
 		pr.do = c.actions(label+".do", pd.Do, ctxInfo{player: pr.player, proc: n, args: args})
-		if c.count > MaxActionsARule {
-			ps.addf("%s: %d actions, more than %d", label, c.count, MaxActionsARule)
+		if c.count > contract.MaxRuleActions {
+			ps.addf("%s: %d actions, more than %d", label, c.count, contract.MaxRuleActions)
 		}
 		if len(pd.Do) == 0 {
 			ps.addf("%s.do is empty", label)
@@ -813,8 +814,8 @@ func (c *compiler) expr(label, src string, ctx ctxInfo) *expr.Expr {
 }
 
 func (c *compiler) template(label, src string, ctx ctxInfo) *expr.Template {
-	if len(src) > MaxTextBytes {
-		c.ps.addf("%s: longer than %d bytes", label, MaxTextBytes)
+	if len(src) > contract.MaxTextBytes {
+		c.ps.addf("%s: longer than %d bytes", label, contract.MaxTextBytes)
 		return nil
 	}
 	t, err := expr.CompileTemplate(src, allFuncs)

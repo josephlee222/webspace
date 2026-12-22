@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
@@ -140,8 +141,8 @@ func TestPieceSchemaMatches(t *testing.T) {
 	for what, lists := range map[string]struct {
 		got  []any
 		want []string
-	}{"categories": {s.Properties["category"].Enum, categories},
-		"param types": {s.Defs["param"].Properties["type"].Enum, paramTypes}} {
+	}{"categories": {s.Properties["category"].Enum, contract.PieceCategories},
+		"param types": {s.Defs["param"].Properties["type"].Enum, contract.PieceParamTypes}} {
 		if !slices.EqualFunc(lists.got, lists.want, func(g any, w string) bool { return g == w }) {
 			t.Errorf("%s: schema %v, Go %v", what, lists.got, lists.want)
 		}

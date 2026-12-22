@@ -25,6 +25,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/audit"
 	"github.com/josephlee222/webspace/server/internal/auth"
 	"github.com/josephlee222/webspace/server/internal/config"
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/ratelimit"
 	"github.com/josephlee222/webspace/server/internal/room"
 	"github.com/josephlee222/webspace/server/internal/textclean"
@@ -39,14 +40,10 @@ const (
 
 // Limits.
 const (
-	MaxBody      = 4 << 10
-	MaxNoteRunes = 500
+	MaxBody = 4 << 10
 	// ModeratePerMinute bounds moderator actions per key.
 	ModeratePerMinute = 30
 )
-
-// Reasons a report can give; the app offers these.
-var Reasons = []string{"spam", "harassment", "inappropriate", "cheating", "other"}
 
 // Error codes in {"error": code, "message": text} answers.
 const (
@@ -208,11 +205,11 @@ func (h *Handler) report(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !validReason(req.Reason) {
-		fail(w, http.StatusBadRequest, CodeBadRequest, "reason must be one of "+strings.Join(Reasons, ", "))
+		fail(w, http.StatusBadRequest, CodeBadRequest, "reason must be one of "+strings.Join(contract.ReportReasons, ", "))
 		return
 	}
-	if !utf8.ValidString(req.Note) || utf8.RuneCountInString(req.Note) > MaxNoteRunes {
-		fail(w, http.StatusBadRequest, CodeBadRequest, "note must be at most 500 characters")
+	if !utf8.ValidString(req.Note) || utf8.RuneCountInString(req.Note) > contract.MaxReportNote {
+		fail(w, http.StatusBadRequest, CodeBadRequest, fmt.Sprintf("note must be at most %d characters", contract.MaxReportNote))
 		return
 	}
 	if ok, wait := h.reports.Allow(c.Key); !ok {
@@ -234,7 +231,7 @@ func (h *Handler) report(w http.ResponseWriter, r *http.Request) {
 }
 
 func validReason(r string) bool {
-	for _, x := range Reasons {
+	for _, x := range contract.ReportReasons {
 		if r == x {
 			return true
 		}

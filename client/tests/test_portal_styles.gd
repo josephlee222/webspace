@@ -41,12 +41,12 @@ func test_style_reads_known_values_and_drops_the_rest() -> void:
 	assert_false(odd.has_color)
 	assert_eq(odd.color, PortalStyle.DEFAULT_COLOR)
 	assert_eq(odd.label, "x")
-	assert_eq(odd.scroll, Vector2(PortalStyle.MAX_SCROLL, -PortalStyle.MAX_SCROLL))
+	assert_eq(odd.scroll, Vector2(Contract.MAX_PORTAL_SCROLL, -Contract.MAX_PORTAL_SCROLL))
 	assert_eq([odd.sound, odd.enter_sound], ["", "sfx/door.ogg"], "a sound is built in or an .ogg in the folder")
 	assert_null(PortalStyle.parse("arch"))
 	assert_eq(PortalStyle.parse('{"frame": "ring"}').frame, "ring", "JSON text works (Blender custom properties)")
 	assert_true(PortalStyle.parse({}).is_plain())
-	assert_eq(PortalStyle.parse({"label": "x".repeat(60)}).label.length(), PortalStyle.MAX_LABEL)
+	assert_eq(PortalStyle.parse({"label": "x".repeat(60)}).label.length(), Contract.MAX_PORTAL_LABEL)
 
 
 func test_texture_paths_stay_in_the_space_folder() -> void:
@@ -63,13 +63,13 @@ func test_lists_match_the_schema() -> void:
 	var keys := props.keys()
 	keys.sort()
 	assert_eq(keys, PortalStyle.KEYS)
-	assert_eq(props.frame.enum, PortalStyle.FRAMES)
-	assert_eq(props.surface.enum, PortalStyle.SURFACES)
-	assert_eq(props.particles.enum, PortalStyle.PARTICLES)
-	assert_eq(props.transition.enum, PortalStyle.TRANSITIONS)
-	assert_eq(props.arrive.enum, PortalStyle.ARRIVES)
-	assert_eq(int(props.label.maxLength), PortalStyle.MAX_LABEL)
-	assert_eq(props.scroll.items.maximum, PortalStyle.MAX_SCROLL)
+	assert_eq(props.frame.enum, Contract.PORTAL_FRAMES)
+	assert_eq(props.surface.enum, Contract.PORTAL_SURFACES)
+	assert_eq(props.particles.enum, Contract.PORTAL_PARTICLES)
+	assert_eq(props.transition.enum, Contract.PORTAL_TRANSITIONS)
+	assert_eq(props.arrive.enum, Contract.PORTAL_ARRIVES)
+	assert_eq(int(props.label.maxLength), Contract.MAX_PORTAL_LABEL)
+	assert_eq(props.scroll.items.maximum, Contract.MAX_PORTAL_SCROLL)
 
 
 func test_frames_surround_the_opening() -> void:

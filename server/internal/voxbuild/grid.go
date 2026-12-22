@@ -4,15 +4,13 @@ import (
 	"fmt"
 	"math"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 	"github.com/josephlee222/webspace/server/internal/voxfile"
 )
 
 // Air is the colour index of an empty cube.
 const Air = 0
-
-// MaxColours is the most colours a palette holds (index 0 is air).
-const MaxColours = 255
 
 // Materials a palette colour can use.
 var Materials = []string{"voxel", "water", "glow"}
@@ -42,8 +40,8 @@ type colourExtras struct {
 
 // Add adds a colour and returns its index.
 func (p *Palette) Add(hex, material string, ex colourExtras) (int, error) {
-	if len(p.Hex) > MaxColours {
-		return 0, fmt.Errorf("a palette holds at most %d colours", MaxColours)
+	if len(p.Hex) > contract.MaxVoxColours {
+		return 0, fmt.Errorf("a palette holds at most %d colours", contract.MaxVoxColours)
 	}
 	if _, err := SRGBToLinear(hex); err != nil {
 		return 0, err
@@ -146,7 +144,7 @@ func NewGrid(lo, hi [3]float64, voxel float64, pal *Palette) (*Grid, error) {
 		}
 	}
 	n := g.Shape[0] * g.Shape[1] * g.Shape[2]
-	if n > voxfile.MaxCells {
+	if n > contract.MaxVoxCells {
 		return nil, fmt.Errorf("grid of %d x %d x %d cubes is too big", g.Shape[0], g.Shape[1], g.Shape[2])
 	}
 	g.V = make([]uint8, n)

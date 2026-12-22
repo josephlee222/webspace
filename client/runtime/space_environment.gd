@@ -29,9 +29,6 @@ signal sky_image_shown(url: String)
 ## How dark the drawn sky is, 0 (day) to 1 (night); lamps follow it (M8-B).
 signal darkness_changed(amount: float)
 
-## Sky images larger than this, on either side or in bytes, are not shown.
-const MAX_SKY_SIDE := 8192
-const MAX_SKY_BYTES := 32 * 1024 * 1024
 const CUBEMAP_SHADER := preload("res://runtime/sky/sky_cubemap.gdshader")
 ## Under water: exponential fog this dense (about 4 m of view).
 const UNDERWATER_FOG := 0.35
@@ -367,14 +364,14 @@ func _wait_for_decode() -> void:
 ## file is unreadable, of another kind, or too large.
 static func decode_sky(path: String) -> Image:
 	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null or f.get_length() > MAX_SKY_BYTES:
+	if f == null or f.get_length() > Contract.MAX_SKY_BYTES:
 		return null
 	var data := f.get_buffer(f.get_length())
 	var img := Image.new()
 	var err := ImageKind.decode(data, img)
 	if ImageKind.of(data) in [ImageKind.KTX, ImageKind.KTX2]:
 		err = img.load_ktx_from_buffer(data)
-	if err != OK or img.is_empty() or maxi(img.get_width(), img.get_height()) > MAX_SKY_SIDE:
+	if err != OK or img.is_empty() or maxi(img.get_width(), img.get_height()) > Contract.MAX_SKY_SIDE:
 		return null
 	return img
 

@@ -22,6 +22,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/rootfs"
 	"github.com/josephlee222/webspace/server/internal/space"
 )
@@ -117,8 +118,8 @@ func (s *Source) build() (*Manifest, []stamp, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	if ms.size > space.MaxManifestBytes {
-		return nil, nil, fmt.Errorf("%s is larger than %d bytes", space.ManifestName, space.MaxManifestBytes)
+	if ms.size > contract.MaxManifestBytes {
+		return nil, nil, fmt.Errorf("%s is larger than %d bytes", space.ManifestName, contract.MaxManifestBytes)
 	}
 	raw, err := s.root.ReadFile(space.ManifestName)
 	if err != nil {

@@ -48,7 +48,7 @@ func test_logic_file_reads_sets_and_hud() -> void:
 	assert_eq(plots.prompts, {"sign": "Buy", "soil": "Plant"})
 	assert_eq(plots.range, 1.5)
 	assert_eq(d.sets.rocks.points, PackedVector3Array([Vector3(10, 0, 0), Vector3(12, 0, 1)]))
-	assert_eq(d.sets.rocks.range, LogicDef.DEFAULT_RANGE)
+	assert_eq(d.sets.rocks.range, Contract.DEFAULT_INTERACT_RANGE)
 	assert_eq(d.hud.size(), 4, "every chip is kept (six at most); the HUD shows three of them")
 	assert_eq(d.hud[0], {icon = &"coins", label = "coins", value = "me.coins", timer = "", when = ""})
 	assert_false(d.is_empty())

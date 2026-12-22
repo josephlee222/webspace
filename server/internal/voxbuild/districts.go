@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
@@ -21,20 +22,13 @@ import (
 // into districts/<id>.glb and listed in space.json as a chunk. The limits
 // are the app's and space/validate.go's.
 const (
-	districtFolder    = "districts"
-	districtTriMax    = 160_000
-	districtMax       = 4096
-	districtRadiusMax = 10_000.0
-	districtCoversMax = 64
+	districtFolder = "districts"
 	// districtJobsMax is the most districts built at once: each holds its
 	// own voxels (tens of MB) while it is built.
 	districtJobsMax = 8
 )
 
 var (
-	// districtKeys is what a district's own voxspace.json may hold.
-	districtKeys = []string{"format", "version", "budget", "materials", "layers", "lights", "colliders", "props",
-		"traffic"}
 	districtEntryKeys = []string{"id", "folder", "load", "free", "covers"}
 	reDistrictID      = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 )
@@ -117,8 +111,8 @@ func checkDistricts(doc *pyjson.Object, version int) error {
 // ids are file names used once, radii are in range with free at least
 // load, and covers name other districts, once each, never looping back.
 func districtProblem(ds []any) string {
-	if len(ds) > districtMax {
-		return fmt.Sprintf("more than %d districts", districtMax)
+	if len(ds) > contract.MaxChunks {
+		return fmt.Sprintf("more than %d districts", contract.MaxChunks)
 	}
 	ids := map[string]*pyjson.Object{}
 	for i, x := range ds {
@@ -134,8 +128,8 @@ func districtProblem(ds []any) string {
 		ids[id] = d
 		for _, key := range []string{"load", "free"} {
 			if v := get(d, key); v != nil {
-				if f, ok := pyjson.Number(v); !ok || f < 1 || f > districtRadiusMax {
-					return fmt.Sprintf("district %s: %s must be a number from 1 to %g", id, key, districtRadiusMax)
+				if f, ok := pyjson.Number(v); !ok || f < 1 || f > contract.MaxChunkRadius {
+					return fmt.Sprintf("district %s: %s must be a number from 1 to %g", id, key, contract.MaxChunkRadius)
 				}
 			}
 		}
@@ -154,8 +148,8 @@ func districtProblem(ds []any) string {
 		switch {
 		case !ok:
 			return fmt.Sprintf("district %s: covers must be a list of district ids", id)
-		case len(covers) > districtCoversMax:
-			return fmt.Sprintf("district %s: covers more than %d districts", id, districtCoversMax)
+		case len(covers) > contract.MaxChunkCovers:
+			return fmt.Sprintf("district %s: covers more than %d districts", id, contract.MaxChunkCovers)
 		case twice:
 			return fmt.Sprintf("district %s: covers names a district twice", id)
 		case seen[id]:
@@ -221,9 +215,9 @@ func (sp *Space) loadDistricts() error {
 		if d.doc, err = Check(v); err != nil {
 			return errf("district %s: %s", name, err)
 		}
-		if extra := sortedUnknown(d.doc, districtKeys); len(extra) > 0 {
+		if extra := sortedUnknown(d.doc, contract.DistrictKeys); len(extra) > 0 {
 			return errf("district %s: %s belongs in the base %s (a district holds only %s)", name, extra[0], Source,
-				strings.Join(districtKeys[3:], ", "))
+				strings.Join(contract.DistrictKeys[3:], ", "))
 		}
 		sp.Districts = append(sp.Districts, d)
 	}
@@ -239,7 +233,7 @@ func (d *District) build(generator string) (*builtDistrict, error) {
 	}
 	s := sp.Scene
 	s.edges = "open" // the base scene's edge walls go round every district
-	rep, err := s.report(sp.triMax(districtTriMax))
+	rep, err := s.report(sp.triMax(contract.MaxDistrictTriangles))
 	if err != nil {
 		return nil, errf("district %s: %s", d.ID, err)
 	}

@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "webspace/core/pane.hpp"
+#include "webspace/proto/contract_generated.h"
 
 using namespace webspace::core;
 using Catch::Matchers::ContainsSubstring;
@@ -75,7 +76,7 @@ TEST_CASE("pane document: refused files", "[pane]") {
     CHECK(parse("not json").error == PaneError::InvalidJson);
     CHECK(parse(R"({"format": "webspace-logic/1"})").error == PaneError::NotAPane);
     CHECK(parse("[]").error == PaneError::NotAPane);
-    CHECK(parse(std::string(kMaxPaneBytes + 1, ' ')).error == PaneError::TooLarge);
+    CHECK(parse(std::string(webspace::contract::kMaxPaneBytes + 1, ' ')).error == PaneError::TooLarge);
     std::string many;
     for (int i = 0; i < 65; ++i) many += std::string(i ? "," : "") + R"({"spacer": 1})";
     CHECK(parse(doc(many)).error == PaneError::TooMany);
@@ -90,11 +91,11 @@ TEST_CASE("pane document: refused files", "[pane]") {
 }
 
 TEST_CASE("pane document: rows and columns nest to the limit", "[pane]") {
-    // kMaxPaneDepth levels hold blocks: the leaf sits on the last one, and its
+    // webspace::contract::kMaxPaneDepth levels hold blocks: the leaf sits on the last one, and its
     // empty child list is not a level of its own (the fuzz harness once
     // counted it as one).
     std::string deep = R"({"text": "leaf"})";
-    for (int i = 1; i < kMaxPaneDepth; ++i)
+    for (int i = 1; i < webspace::contract::kMaxPaneDepth; ++i)
         deep = std::string(i % 2 ? R"({"row": [)" : R"({"column": [)") + deep + "]}";
     const auto r = parse(doc(deep));
     REQUIRE(r.ok());
@@ -104,7 +105,7 @@ TEST_CASE("pane document: rows and columns nest to the limit", "[pane]") {
         level = &(*level)[0].children;
         ++depth;
     }
-    CHECK(depth == kMaxPaneDepth);
+    CHECK(depth == webspace::contract::kMaxPaneDepth);
     REQUIRE(level->size() == 1);
     CHECK((*level)[0].kind == PaneBlockKind::Text);
     CHECK((*level)[0].children.empty());
@@ -203,7 +204,7 @@ TEST_CASE("pane document: layout fields", "[pane]") {
     CHECK(d.blocks[5].kind == PaneBlockKind::Icon);
     CHECK(d.blocks[5].text == "star");
     CHECK(d.blocks[5].number == 32);
-    CHECK(d.blocks[6].number == kDefaultPaneIconDp);
+    CHECK(d.blocks[6].number == webspace::contract::kDefaultPaneIcon);
     CHECK(std::string(to_string(PaneBlockKind::Divider)) == "divider");
 }
 
@@ -236,7 +237,7 @@ TEST_CASE("pane document: wrong layout values are reported and ignored", "[pane]
     CHECK(has_problem(r, "blocks[6].icon must be an icon name"));
     CHECK(d.blocks.size() == 7);  // the bad icon is dropped
     CHECK(has_problem(r, "blocks[7].size"));
-    CHECK(d.blocks[6].number == kMaxPaneIconDp);
+    CHECK(d.blocks[6].number == webspace::contract::kMaxPaneIcon);
     CHECK(has_problem(r, "gap must be one of"));
 }
 
@@ -281,7 +282,7 @@ TEST_CASE("pane document: a stepper holds a number buttons read as input", "[pan
     CHECK(has_problem(r, "blocks[1].default must be from min to max"));
     CHECK(d.blocks[1].number == 5);
     CHECK(has_problem(r, "blocks[2].max must be from 0 to 999"));
-    CHECK(d.blocks[2].high == kMaxPaneStepper);
+    CHECK(d.blocks[2].high == webspace::contract::kMaxPaneStepper);
     CHECK(d.blocks[2].number == 3);  // whole numbers
     CHECK(has_problem(r, "blocks[3].stepper must be a name"));
     CHECK(has_problem(r, "blocks[4].as must not be data, vars, state, me or input"));
@@ -354,9 +355,9 @@ TEST_CASE("pane document: a rating is 3 to 5 stars that press a pane button", "[
     CHECK(d.blocks[0].number == 4);
     CHECK(d.blocks[0].selected == "me.my_vote");
     CHECK(d.blocks[0].enabled == "!me.voted");
-    CHECK(d.blocks[1].number == kDefaultPaneRating);
+    CHECK(d.blocks[1].number == webspace::contract::kDefaultPaneRating);
     CHECK(has_problem(r, "blocks[2].of must be from 3 to 5"));
-    CHECK(d.blocks[2].number == kMaxPaneRating);
+    CHECK(d.blocks[2].number == webspace::contract::kMaxPaneRating);
     CHECK(has_problem(r, "blocks[3].rating must be a name"));
     CHECK(std::string(to_string(PaneBlockKind::Rating)) == "rating");
 }

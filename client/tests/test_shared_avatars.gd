@@ -197,7 +197,7 @@ func test_fetched_files_are_built_and_failures_remembered() -> void:
 
 	var scene := await shared.scene_for("aa".repeat(32), base)
 	assert_not_null(scene, "a VRM someone shared builds")
-	assert_eq(asked[0], [base + "aa".repeat(32), "aa".repeat(32), SharedAvatars.MAX_BYTES])
+	assert_eq(asked[0], [base + "aa".repeat(32), "aa".repeat(32), Contract.MAX_AVATAR_BYTES])
 	assert_eq(released, ["aa".repeat(32)], "unpinned once built")
 	assert_eq(await shared.scene_for("aa".repeat(32), base), scene, "built once")
 	assert_eq(asked.size(), 1)

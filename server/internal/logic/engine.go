@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/logic/expr"
 )
 
@@ -25,7 +26,6 @@ const (
 	// InteractSlack is how far past an interactable's range a press still
 	// counts (positions arrive up to a snapshot late).
 	InteractSlack = 0.75
-	MaxValueBytes = 64 // a pane button's value
 	maxErrors     = 50
 	maxEventLog   = 50
 	// Toasts and chat lines a room may send to everyone, and toasts to one
@@ -540,7 +540,7 @@ func (e *Engine) Interact(id uint32, target string, index int) error {
 		return ErrUnknownTarget
 	}
 	if r == 0 {
-		r = DefaultRange
+		r = contract.DefaultInteractRange
 	}
 	if !pl.hasPos || dist(pl.pos, at) > r+InteractSlack {
 		return ErrTooFar
@@ -570,13 +570,13 @@ func (e *Engine) interactable(target string) ([3]float64, float64, bool) {
 }
 
 // PaneButton is a player pressing a button on a pane they can see. value is
-// what the button sends (a choice, say), at most MaxValueBytes.
+// what the button sends (a choice, say), at most contract.MaxPaneValue.
 func (e *Engine) PaneButton(id uint32, pane, button, value string) error {
 	pl := e.byID[id]
 	if pl == nil {
 		return ErrUnknownPlayer
 	}
-	if !nameRE.MatchString(button) || len(value) > MaxValueBytes {
+	if !nameRE.MatchString(button) || len(value) > contract.MaxPaneValue {
 		return ErrBadInput
 	}
 	pub, ok := e.panes[pane]

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/logic/expr"
 )
 
@@ -382,9 +383,9 @@ func (r *runner) build(st Step) (string, error) {
 		}
 		edits = append(edits, Edit{Index: uint16(def.Index(x, y, z)), Colour: uint8(c[3])})
 	}
-	for i := 0; i < len(edits); i += MaxEditsAMessage {
+	for i := 0; i < len(edits); i += contract.MaxBuildEdits {
 		r.seq++
-		if err := e.Build(id, st.Build, r.seq, EncodeEdits(edits[i:min(i+MaxEditsAMessage, len(edits))])); err != nil {
+		if err := e.Build(id, st.Build, r.seq, EncodeEdits(edits[i:min(i+contract.MaxBuildEdits, len(edits))])); err != nil {
 			r.lines = append(r.lines, "refused: "+err.Error())
 		}
 	}

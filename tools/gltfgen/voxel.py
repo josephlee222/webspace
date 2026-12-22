@@ -26,8 +26,9 @@ from collections.abc import Callable, Sequence
 
 import numpy as np
 
+import contract
+
 AIR = 0
-MAX_COLOURS = 255
 
 # Materials a palette entry can use; wsd draws them (a source may restyle them).
 MATERIALS = ("voxel", "water", "glow")
@@ -81,8 +82,8 @@ class Palette:
         if neon is not None and material != "glow":
             raise ValueError(f"{name}: only glow cubes are neon")
         srgb_to_linear(hex_colour)  # validates
-        if len(self.hex) > MAX_COLOURS:
-            raise ValueError(f"a palette holds at most {MAX_COLOURS} colours")
+        if len(self.hex) > contract.MAX_VOX_COLOURS:
+            raise ValueError(f"a palette holds at most {contract.MAX_VOX_COLOURS} colours")
         self.hex.append(hex_colour.lower())
         self.material.append(material)
         self.names[name] = len(self.hex) - 1

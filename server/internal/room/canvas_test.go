@@ -6,6 +6,7 @@ import (
 
 	protogo "github.com/josephlee222/webspace/proto/go"
 	"github.com/josephlee222/webspace/proto/go/wsproto"
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/logic"
 )
 
@@ -138,7 +139,7 @@ func TestBuildFloodIsRefusedNotKicked(t *testing.T) {
 	applied, last := 0, uint32(0)
 	for last < n {
 		for _, b := range a.nextEdits() {
-			applied += len(b.Edits) / logic.EditBytes
+			applied += len(b.Edits) / contract.BuildEditBytes
 			last = b.Seq
 		}
 	}

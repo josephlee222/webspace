@@ -51,25 +51,20 @@ from pathlib import Path
 
 import numpy as np
 
+import contract
 from gltfgen import r
-from spacegen import NPC_FIELDS, SEAT_HEIGHT, SET_FIELDS, SpaceScene
-from vox_import import MAX_SIDE
+from spacegen import SpaceScene
 from voxel import AIR, Palette, VoxelGrid
 
 FORMAT = "webspace-voxspace"
 # What each version added is in docs/voxel-spaces.md; wsd reads them all.
 VERSION = 9
-# What a district's own voxspace.json may hold: world only.
-DISTRICT_KEYS = ("format", "version", "budget", "materials", "layers", "lights", "colliders", "props", "traffic")
 DISTRICT_FOLDER = "districts"
 DISTRICT_JOBS_MAX = 4  # districts laid out at once: each holds its own voxels
 SOURCE = "voxspace.json"
-DEFAULT_TRI_MAX = 160_000  # the plaza's budget: a full space on a 2020 phone
-MAX_AUTO_BOXES = 2_000  # per layer; more means the layer is decoration
-# logic{} holds these sections of logic.json; zones and interactables are
+# logic{} holds these parts of logic.json; zones and interactables are
 # placed with their own keys (an editor moves them like spawns).
-LOGIC_KEYS = ("things", "lights", "panes", "sounds", "portals", "hud", "min_app", "palettes")
-CANVAS_FIELDS = ("size", "voxel", "palette", "initial", "builders", "prompt", "range")
+LOGIC_KEYS = contract.SOURCE_LOGIC_SECTIONS + contract.SOURCE_LOGIC_VALUES
 
 
 class VoxSpaceError(ValueError):
@@ -102,10 +97,10 @@ def write_vox_world(cubes: np.ndarray, corner: tuple[int, int, int], rgba: list[
     left out. `rgba` is the 255 colours for indexes 1..255."""
     models, places = [], []
     sx, sy, sz = cubes.shape
-    for x0 in range(0, sx, MAX_SIDE):
-        for y0 in range(0, sy, MAX_SIDE):
-            for z0 in range(0, sz, MAX_SIDE):
-                tile = cubes[x0:x0 + MAX_SIDE, y0:y0 + MAX_SIDE, z0:z0 + MAX_SIDE]
+    for x0 in range(0, sx, contract.MAX_VOX_SIDE):
+        for y0 in range(0, sy, contract.MAX_VOX_SIDE):
+            for z0 in range(0, sz, contract.MAX_VOX_SIDE):
+                tile = cubes[x0:x0 + contract.MAX_VOX_SIDE, y0:y0 + contract.MAX_VOX_SIDE, z0:z0 + contract.MAX_VOX_SIDE]
                 pts = np.argwhere(tile != AIR)
                 if not len(pts):
                     continue
@@ -214,8 +209,8 @@ def add_auto_colliders(scene: SpaceScene, name: str, grid: VoxelGrid, offset=(0.
     moved by `offset` metres (a prop's position)."""
     see_through = np.array([m == "water" for m in grid.palette.material], bool)
     boxes = auto_boxes((grid.v != AIR) & ~see_through[grid.v])
-    if len(boxes) > MAX_AUTO_BOXES:
-        raise VoxSpaceError(f"layer {name}: {len(boxes)} collider boxes (at most {MAX_AUTO_BOXES}); set its collide "
+    if len(boxes) > contract.MAX_AUTO_BOXES:
+        raise VoxSpaceError(f"layer {name}: {len(boxes)} collider boxes (at most {contract.MAX_AUTO_BOXES}); set its collide "
                             f"to \"none\" and move small decoration into its own layer, or add colliders by hand")
     v = grid.voxel
     for n, (a, b) in enumerate(boxes):
@@ -247,7 +242,7 @@ def _clean(values) -> list[float]:
     return [r(float(v)) for v in values]
 
 
-def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int = DEFAULT_TRI_MAX,
+def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int = contract.DEFAULT_SPACE_TRIANGLES,
                  collide: dict[str, str] | None = None, district: bool = False) -> None:
     """Saves a built SpaceScene as a source folder. Voxel layers and props
     become .vox files; colliders, spawns, portals, cameras, lights, zones,
@@ -308,7 +303,7 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
     doc["colliders"] = colliders
     doc["spawns"] = [placed(s, {"title": s["title"]}) for s in scene.spawns]
     if scene.seats:
-        doc["seats"] = [placed(st, {} if st["height"] == SEAT_HEIGHT else {"height": r(st["height"])})
+        doc["seats"] = [placed(st, {} if st["height"] == contract.DEFAULT_SEAT_HEIGHT else {"height": r(st["height"])})
                         for st in scene.seats]
     portals = []
     for ln in scene.links:
@@ -362,17 +357,17 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
         doc["logic"] = {k: scene.logic[k] for k in LOGIC_KEYS if scene.logic.get(k)}
     if scene.npcs:
         doc["npcs"] = [{"name": n["name"], "position": _clean(n["t"]), **({"yaw": r(n["yaw"])} if n["yaw"] else {}),
-                        **{k: n[k] for k in NPC_FIELDS if k in n}} for n in scene.npcs]
+                        **{k: n[k] for k in contract.SOURCE_NPC_FIELDS if k in n}} for n in scene.npcs]
     if scene.nav is not None:
         doc["nav"] = scene.nav  # "auto" is made again on every build
     if scene.canvases:
         doc["canvases"] = [{"name": c["name"], "position": c["at"], **({"yaw": r(c["yaw"])} if c["yaw"] else {}),
-                            **{k: v for k, v in scene.canvas_entry(c).items() if k in CANVAS_FIELDS}}
+                            **{k: v for k, v in scene.canvas_entry(c).items() if k in contract.SOURCE_CANVAS_FIELDS}}
                            for c in scene.canvases]
     if scene.sets:
         doc["sets"] = [{"name": st["name"],
                         "models": [_grid_entry(folder, f"sets/{st['name']}", m, grid) for m, grid in st["models"].items()],
-                        **{k: st[k] for k in SET_FIELDS if k in st}} for st in scene.sets]
+                        **{k: st[k] for k in contract.SOURCE_SET_FIELDS if k in st}} for st in scene.sets]
     if scene.lanes:
         lanes = []
         for t in scene.lanes:
@@ -400,7 +395,7 @@ def export_scene(scene: SpaceScene, manifest: dict, folder: Path, tri_max: int =
             entries.append(entry)
         doc["districts"] = entries
     if district:
-        doc = {k: doc[k] for k in DISTRICT_KEYS if k in doc}
+        doc = {k: doc[k] for k in contract.DISTRICT_KEYS if k in doc}
     for rel, data in sorted(scene.logic_files.items()):
         (folder / rel).parent.mkdir(parents=True, exist_ok=True)
         (folder / rel).write_bytes(data)

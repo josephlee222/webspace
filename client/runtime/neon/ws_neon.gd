@@ -19,9 +19,11 @@ const VOXEL_SHADER := preload("res://runtime/neon/voxel_lit.gdshader")
 const KINDS := ["neon", "holo", "voxel"]
 ## Animation kinds as the shader numbers them (neon_anim.gdshaderinc).
 const ANIMS := {"blink": 1, "pulse": 2, "scroll": 3, "flicker": 4}
-const MAX_ANIMS := 15
 ## Hz; blink and flicker stay at or under 3 flashes a second.
-const MAX_SPEED := {"blink": 3.0, "pulse": 4.0, "scroll": 4.0, "flicker": 3.0}
+const MAX_SPEED := {
+	"blink": Contract.MAX_NEON_FLASH, "pulse": Contract.MAX_NEON_SPEED,
+	"scroll": Contract.MAX_NEON_SPEED, "flicker": Contract.MAX_NEON_FLASH,
+}
 ## Global uniform (project.godot [shader_globals]): 0 holds every sign
 ## steady (Reduce motion).
 const MOTION_GLOBAL := &"ws_motion"
@@ -46,10 +48,10 @@ static func settings_of(material_json: Dictionary) -> Dictionary:
 ## phase); a bad entry stays still rather than failing the space.
 static func anim_table(rows: Variant) -> PackedVector4Array:
 	var out := PackedVector4Array()
-	out.resize(MAX_ANIMS + 1)
+	out.resize(Contract.MAX_NEON_ANIMS + 1)
 	if not rows is Array:
 		return out
-	for i in mini(rows.size(), MAX_ANIMS):
+	for i in mini(rows.size(), Contract.MAX_NEON_ANIMS):
 		var row = rows[i]
 		if not row is Dictionary or not ANIMS.has(row.get("kind")):
 			continue

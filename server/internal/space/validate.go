@@ -22,6 +22,7 @@ import (
 	"path"
 	"strings"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/gltfstat"
 	"github.com/josephlee222/webspace/server/internal/portalstyle"
 	"github.com/josephlee222/webspace/server/internal/static"
@@ -32,9 +33,6 @@ const Format = "webspace/1"
 
 // ManifestName is the manifest's file name inside a space folder.
 const ManifestName = "space.json"
-
-// MaxManifestBytes is the manifest size cap from the spec.
-const MaxManifestBytes = 256 << 10
 
 // Manifest holds the space.json fields the validator reads. Unknown fields
 // are allowed so newer manifests still load.
@@ -114,21 +112,13 @@ type Chunk struct {
 	ID     string        `json:"id"`
 	Bounds [2][3]float64 `json:"bounds"`
 	// Load and Free are the streaming radii in metres from Bounds (the app
-	// defaults them to ChunkLoadDefault and Load*ChunkFreeFactor).
+	// defaults them to contract.DefaultChunkLoad and Load*contract.ChunkFreeFactor).
 	Load *float64 `json:"load,omitempty"`
 	Free *float64 `json:"free,omitempty"`
 	// Covers names coarser chunks this one stands in for: the app hides
 	// them while every chunk covering them is shown.
 	Covers []string `json:"covers,omitempty"`
 }
-
-// Chunk streaming limits, the same as the app's manifest reader.
-const (
-	ChunkLoadDefault = 60.0
-	ChunkFreeFactor  = 1.5
-	MaxChunkRadius   = 10000.0
-	MaxChunkCovers   = 64
-)
 
 // Report is the outcome of Validate. Problems is empty when the space is valid.
 type Report struct {
@@ -253,12 +243,12 @@ func readManifest(root *os.Root) (*Manifest, error) {
 		return nil, cleanErr(err)
 	}
 	defer f.Close()
-	data, err := io.ReadAll(io.LimitReader(f, MaxManifestBytes+1))
+	data, err := io.ReadAll(io.LimitReader(f, contract.MaxManifestBytes+1))
 	if err != nil {
 		return nil, err
 	}
-	if len(data) > MaxManifestBytes {
-		return nil, fmt.Errorf("larger than %d bytes", MaxManifestBytes)
+	if len(data) > contract.MaxManifestBytes {
+		return nil, fmt.Errorf("larger than %d bytes", contract.MaxManifestBytes)
 	}
 	var m Manifest
 	dec := json.NewDecoder(bytes.NewReader(data))
@@ -367,7 +357,7 @@ func checkFile(root *os.Root, label string, a *Asset, tier Tier, rep *Report) {
 	for _, m := range st.LitMeshes {
 		rep.addf("%s %q: mesh %q is reached by %d %s lights; phones light a mesh with at most %d, "+
 			"so shorten their ranges, use fewer, or split the mesh", label, name, m.Node, m.Lights, m.Kind,
-			gltfstat.MaxLightsPerMesh)
+			contract.MaxLightsPerMesh)
 	}
 	for _, sp := range st.SpawnsInPortals {
 		rep.Notes = append(rep.Notes, fmt.Sprintf("%s %q: spawn %q stands %.1f m from portal %q, so the camera "+
@@ -402,9 +392,9 @@ func checkPortalStyles(root *os.Root, label, scene string, st *gltfstat.Stats, r
 			switch {
 			case err != nil:
 				rep.addf("%s %q: portal %q: style %s %q: %v", label, scene, ps.Node, f.Key, f.Path, cleanErr(err))
-			case f.Key != "texture" && info.Size() > portalstyle.MaxSoundBytes:
+			case f.Key != "texture" && info.Size() > contract.MaxPortalSoundBytes:
 				rep.addf("%s %q: portal %q: style %s %q is %d KB, at most %d KB", label, scene, ps.Node, f.Key,
-					f.Path, info.Size()>>10, portalstyle.MaxSoundBytes>>10)
+					f.Path, info.Size()>>10, contract.MaxPortalSoundBytes>>10)
 			}
 		}
 	}
@@ -444,8 +434,8 @@ func checkChunkRadii(label string, c *Chunk, rep *Report) {
 		name string
 		v    *float64
 	}{{"load", c.Load}, {"free", c.Free}} {
-		if r.v != nil && !(*r.v >= 1 && *r.v <= MaxChunkRadius) {
-			rep.addf("%s.%s must be a number from 1 to %g", label, r.name, MaxChunkRadius)
+		if r.v != nil && !(*r.v >= 1 && *r.v <= contract.MaxChunkRadius) {
+			rep.addf("%s.%s must be a number from 1 to %g", label, r.name, contract.MaxChunkRadius)
 			ok = false
 		}
 	}
@@ -466,8 +456,8 @@ func checkChunkCovers(chunks []Chunk, rep *Report) {
 	links := make([][]int, len(chunks))
 	for i, c := range chunks {
 		label := fmt.Sprintf("chunks[%d].covers", i)
-		if len(c.Covers) > MaxChunkCovers {
-			rep.addf("%s has more than %d ids", label, MaxChunkCovers)
+		if len(c.Covers) > contract.MaxChunkCovers {
+			rep.addf("%s has more than %d ids", label, contract.MaxChunkCovers)
 			continue
 		}
 		seen := map[string]bool{}

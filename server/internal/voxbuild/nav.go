@@ -34,11 +34,11 @@ const NavFile = "logic/nav.json"
 const (
 	navCell        = 0.25
 	navMaxColumns  = 160_000
+	navMaxPoints   = 960 // under contract.MaxNavPoints
 	navRadius      = 0.3
 	navHeadroom    = 1.8
 	navStep        = 0.35
 	navLattice     = 4.0
-	navMaxPoints   = 960
 	navMaxLinksPer = 8
 	navMinArea     = 2.0
 	navCornerGap   = 1.0

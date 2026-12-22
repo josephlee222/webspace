@@ -24,6 +24,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/pieces"
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
@@ -33,8 +34,6 @@ const (
 	Format  = "webspace-voxspace"
 	Version = 9
 	Source  = "voxspace.json"
-	// DefaultTriMax is the triangle budget of a source that sets none.
-	DefaultTriMax = 160_000
 )
 
 // Error is a source that cannot be built; the message says what to fix.
@@ -50,32 +49,15 @@ var (
 		"edges", "canvases",
 		"pieces", "editor", "districts", "traffic", "seats"}
 	edgesValues   = []string{"wall", "open"}
-	logicKeys     = []string{"things", "lights", "panes", "sounds", "portals"}
-	logicValues   = []string{"hud", "min_app", "palettes"}
-	npcFields     = []string{"title", "avatar", "model", "speed", "prompt", "range", "notice", "look_at_players", "visible"}
-	setFields     = []string{"positions", "grid", "yaw", "initial", "labels", "prompts", "range"}
-	canvasFields  = []string{"size", "voxel", "palette", "initial", "builders", "prompt", "range"}
 	hudKeys       = []string{"icon", "label", "value", "timer", "if"}
 	glowLightKeys = []string{"color", "energy", "range", "flicker", "pulse", "night_only"}
 
 	reName      = regexp.MustCompile(`^[A-Za-z0-9_.+-]{1,64}$`)
-	reLogicName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,31}$`)
-	reColour    = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
-	reMinApp    = regexp.MustCompile(`^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$`)
-	reAvatar    = regexp.MustCompile(`^builtin:[a-z0-9_-]{1,32}$`)
+	reLogicName = regexp.MustCompile(`^` + contract.NamePattern + `$`)
+	reColour    = regexp.MustCompile(`^` + contract.ColourPattern + `$`)
+	reMinApp    = regexp.MustCompile(`^` + contract.VersionPattern + `$`)
+	reAvatar    = regexp.MustCompile(`^` + contract.AvatarPattern + `$`)
 	reFileChars = regexp.MustCompile(`^[A-Za-z0-9_./-]+$`)
-)
-
-// Limits the server keeps too .
-const (
-	maxCanvases    = 32
-	maxCanvasSide  = 32
-	maxCanvasCells = 32768
-	maxAllCells    = 131072
-	maxPalette     = 63
-	maxPalettes    = 16
-	maxHUD         = 6
-	setMaxItems    = 256
 )
 
 // Load reads and checks dir/voxspace.json.
@@ -186,7 +168,7 @@ func objList(v any) ([]any, bool) {
 func materialEntry(entry any, kind, where string, version int) (int, colourExtras, error) {
 	var ex colourExtras
 	if n, ok := entry.(pyjson.Int); ok {
-		if n < 1 || n > 255 {
+		if n < 1 || n > contract.MaxVoxColours {
 			return 0, ex, errf("%s must be a colour number 1-255", where)
 		}
 		return int(n), ex, nil
@@ -200,7 +182,7 @@ func materialEntry(entry any, kind, where string, version int) (int, colourExtra
 		return 0, ex, &Error{msg}
 	}
 	idx, ok := get(o, "index").(pyjson.Int)
-	if !ok || idx < 1 || idx > 255 {
+	if !ok || idx < 1 || idx > contract.MaxVoxColours {
 		return 0, ex, errf("%s.index must be a colour number 1-255", where)
 	}
 	allowed := []string{"index", "flow"}
@@ -681,10 +663,10 @@ func checkLogic(doc *pyjson.Object, version int, layerNames map[string]bool) err
 		good := ok && len(size) == 2
 		for _, v := range size {
 			f, isN := pyjson.Number(v)
-			good = good && isN && f >= 0.25 && f <= 16
+			good = good && isN && f >= contract.MinPaneMetres && f <= contract.MaxPaneMetres
 		}
 		if !good {
-			return errf("%s.size must be [width, height], each 0.25 to 16 metres", w)
+			return errf("%s.size must be [width, height], each %g to %g metres", w, contract.MinPaneMetres, contract.MaxPaneMetres)
 		}
 		for _, k := range []string{"yaw", "pitch"} {
 			if v, ok := pn.Get(k); ok {
@@ -777,8 +759,8 @@ func checkLogic(doc *pyjson.Object, version int, layerNames map[string]bool) err
 			if err != nil {
 				return err
 			}
-			if utf8.RuneCountInString(prompt) > 40 {
-				return errf("%s.prompt is at most 40 characters", w)
+			if utf8.RuneCountInString(prompt) > contract.MaxPromptLen {
+				return errf("%s.prompt is at most %d characters", w, contract.MaxPromptLen)
 			}
 			nodes, ok := getOr(item, "nodes", []any{}).([]any)
 			for _, n := range nodes {
@@ -797,14 +779,14 @@ func checkLogic(doc *pyjson.Object, version int, layerNames map[string]bool) err
 		return err
 	}
 	logic, ok := getOr(doc, "logic", pyjson.NewObject()).(*pyjson.Object)
-	if !ok || len(sortedUnknown(logic, logicKeys, logicValues)) > 0 {
+	if !ok || len(sortedUnknown(logic, contract.SourceLogicSections, contract.SourceLogicValues)) > 0 {
 		return errf("logic holds logic.json's %s (docs/logic.md); zones, interactables, npcs and sets have their own keys",
-			strings.Join(append(slices.Clone(logicKeys), logicValues...), ", "))
+			strings.Join(append(slices.Clone(contract.SourceLogicSections), contract.SourceLogicValues...), ", "))
 	}
 	if logic.Has("portals") && version < 5 {
 		return errf("logic.portals needs %s version 5", Source)
 	}
-	for _, k := range logicValues {
+	for _, k := range contract.SourceLogicValues {
 		need := 7
 		if k == "palettes" {
 			need = 9
@@ -813,7 +795,7 @@ func checkLogic(doc *pyjson.Object, version int, layerNames map[string]bool) err
 			return errf("logic.%s needs %s version %d", k, Source, need)
 		}
 	}
-	most, extra := maxHUD, hudKeys
+	most, extra := contract.MaxHud, hudKeys
 	if version < 9 {
 		most, extra = 3, []string{"icon", "label", "value"}
 	}
@@ -832,8 +814,8 @@ func checkLogic(doc *pyjson.Object, version int, layerNames map[string]bool) err
 		return &Error{msg}
 	}
 	palettes, ok := getOr(logic, "palettes", pyjson.NewObject()).(*pyjson.Object)
-	if !ok || palettes.Len() > maxPalettes {
-		return errf("logic.palettes holds at most %d named colour lists", maxPalettes)
+	if !ok || palettes.Len() > contract.MaxPalettes {
+		return errf("logic.palettes holds at most %d named colour lists", contract.MaxPalettes)
 	}
 	for _, name := range palettes.Keys() {
 		if _, err := logicName(name, "logic.palettes name "+pyjson.ReprString(name)); err != nil {
@@ -853,7 +835,7 @@ func checkLogic(doc *pyjson.Object, version int, layerNames map[string]bool) err
 		}
 	}
 	for _, k := range logic.Keys() {
-		if slices.Contains(logicValues, k) {
+		if slices.Contains(contract.SourceLogicValues, k) {
 			continue
 		}
 		o, ok := get(logic, k).(*pyjson.Object)
@@ -871,13 +853,13 @@ func checkLogic(doc *pyjson.Object, version int, layerNames map[string]bool) err
 
 func checkColours(v any, where string) error {
 	l, ok := v.([]any)
-	good := ok && len(l) >= 1 && len(l) <= maxPalette
+	good := ok && len(l) >= 1 && len(l) <= contract.MaxCanvasColours
 	for _, c := range l {
 		s, isStr := c.(string)
 		good = good && isStr && reColour.MatchString(s)
 	}
 	if !good {
-		return errf("%s lists 1 to %d colours as \"#rrggbb\"", where, maxPalette)
+		return errf("%s lists 1 to %d colours as \"#rrggbb\"", where, contract.MaxCanvasColours)
 	}
 	return nil
 }
@@ -889,8 +871,8 @@ func checkCanvases(doc *pyjson.Object, version int) error {
 		return errf("canvases needs %s version 9", Source)
 	}
 	list, ok := canvases.([]any)
-	if !ok || len(list) > maxCanvases {
-		return errf("canvases lists at most %d canvases", maxCanvases)
+	if !ok || len(list) > contract.MaxCanvases {
+		return errf("canvases lists at most %d canvases", contract.MaxCanvases)
 	}
 	var palettes *pyjson.Object
 	if lg, ok := get(doc, "logic").(*pyjson.Object); ok {
@@ -904,7 +886,7 @@ func checkCanvases(doc *pyjson.Object, version int) error {
 		if !ok {
 			return errf("%s must be an object", w)
 		}
-		if unknown := sortedUnknown(c, []string{"name", "position", "yaw"}, canvasFields); len(unknown) > 0 {
+		if unknown := sortedUnknown(c, []string{"name", "position", "yaw"}, contract.SourceCanvasFields); len(unknown) > 0 {
 			return errf("%s: unknown key %s", w, pyjson.ReprString(unknown[0]))
 		}
 		name, err := logicName(get(c, "name"), w+".name")
@@ -923,14 +905,14 @@ func checkCanvases(doc *pyjson.Object, version int) error {
 		n := 1
 		for _, v := range size {
 			s, isInt := v.(pyjson.Int)
-			good = good && isInt && s >= 1 && s <= maxCanvasSide
+			good = good && isInt && s >= 1 && s <= contract.MaxCanvasSide
 			n *= int(s)
 		}
 		if !good {
-			return errf("%s.size is 3 whole numbers of cells, 1 to %d each", w, maxCanvasSide)
+			return errf("%s.size is 3 whole numbers of cells, 1 to %d each", w, contract.MaxCanvasSide)
 		}
-		if n > maxCanvasCells {
-			return errf("%s: %d cells, more than %d", w, n, maxCanvasCells)
+		if n > contract.MaxCanvasCells {
+			return errf("%s: %d cells, more than %d", w, n, contract.MaxCanvasCells)
 		}
 		cells += n
 		voxel, err := numCheck(get(c, "voxel"), w+".voxel", true)
@@ -974,8 +956,8 @@ func checkCanvases(doc *pyjson.Object, version int) error {
 			}
 		}
 	}
-	if cells > maxAllCells {
-		return errf("canvases: %d cells in all, more than %d", cells, maxAllCells)
+	if cells > contract.MaxAllCanvasCells {
+		return errf("canvases: %d cells in all, more than %d", cells, contract.MaxAllCanvasCells)
 	}
 	return nil
 }
@@ -991,8 +973,8 @@ func checkNPCs(doc *pyjson.Object, version int) error {
 	if !ok {
 		return errf("npcs must be a list")
 	}
-	if len(npcs) > 32 {
-		return errf("npcs lists at most 32 characters")
+	if len(npcs) > contract.MaxNpcs {
+		return errf("npcs lists at most %d characters", contract.MaxNpcs)
 	}
 	names := map[string]bool{}
 	if its, ok := get(doc, "interactables").([]any); ok {
@@ -1010,7 +992,7 @@ func checkNPCs(doc *pyjson.Object, version int) error {
 		if !ok {
 			return errf("%s must be an object", w)
 		}
-		if unknown := sortedUnknown(n, []string{"name", "position", "yaw"}, npcFields); len(unknown) > 0 {
+		if unknown := sortedUnknown(n, []string{"name", "position", "yaw"}, contract.SourceNpcFields); len(unknown) > 0 {
 			return errf("%s: unknown key %s", w, pyjson.ReprString(unknown[0]))
 		}
 		name, err := logicName(get(n, "name"), w+".name")
@@ -1033,8 +1015,8 @@ func checkNPCs(doc *pyjson.Object, version int) error {
 		if err != nil {
 			return err
 		}
-		if utf8.RuneCountInString(title) > 32 {
-			return errf("%s.title is at most 32 characters", w)
+		if utf8.RuneCountInString(title) > contract.MaxNameLen {
+			return errf("%s.title is at most %d characters", w, contract.MaxNameLen)
 		}
 		if n.Has("avatar") && n.Has("model") {
 			return errf("%s: give avatar (a person) or model (a creature), not both", w)
@@ -1075,8 +1057,8 @@ func checkNPCs(doc *pyjson.Object, version int) error {
 		if err != nil {
 			return err
 		}
-		if utf8.RuneCountInString(prompt) > 40 {
-			return errf("%s.prompt is at most 40 characters", w)
+		if utf8.RuneCountInString(prompt) > contract.MaxPromptLen {
+			return errf("%s.prompt is at most %d characters", w, contract.MaxPromptLen)
 		}
 		for _, k := range []string{"look_at_players", "visible"} {
 			if v, ok := n.Get(k); ok {
@@ -1101,8 +1083,8 @@ func checkNav(v any, where string) []string {
 		return []string{where + ` must be "auto" or {"points": [[x, y, z]...], "links": [[a, b]...]}`}
 	}
 	pts, ok := get(g, "points").([]any)
-	if !ok || len(pts) > 1024 {
-		return []string{where + ".points must list at most 1024 points"}
+	if !ok || len(pts) > contract.MaxNavPoints {
+		return []string{fmt.Sprintf("%s.points must list at most %d points", where, contract.MaxNavPoints)}
 	}
 	for n, p := range pts {
 		l, ok := p.([]any)
@@ -1115,8 +1097,8 @@ func checkNav(v any, where string) []string {
 		}
 	}
 	links, ok := get(g, "links").([]any)
-	if !ok || len(links) > 8192 {
-		return []string{where + ".links must list at most 8192 links"}
+	if !ok || len(links) > contract.MaxNavLinks {
+		return []string{fmt.Sprintf("%s.links must list at most %d links", where, contract.MaxNavLinks)}
 	}
 	for n, x := range links {
 		l, ok := x.([]any)
@@ -1141,8 +1123,8 @@ func checkSets(doc *pyjson.Object, version int) error {
 		return errf("sets needs %s version 7", Source)
 	}
 	sets, ok := getOr(doc, "sets", []any{}).([]any)
-	if !ok || len(sets) > 16 {
-		return errf("sets must be a list of at most 16 sets")
+	if !ok || len(sets) > contract.MaxSets {
+		return errf("sets must be a list of at most %d sets", contract.MaxSets)
 	}
 	taken := map[string]bool{}
 	for _, key := range []string{"interactables", "npcs"} {
@@ -1162,7 +1144,7 @@ func checkSets(doc *pyjson.Object, version int) error {
 		if !ok {
 			return errf("%s must be an object", w)
 		}
-		if unknown := sortedUnknown(st, []string{"name", "models"}, setFields); len(unknown) > 0 {
+		if unknown := sortedUnknown(st, []string{"name", "models"}, contract.SourceSetFields); len(unknown) > 0 {
 			return errf("%s: unknown key %s", w, pyjson.ReprString(unknown[0]))
 		}
 		name, err := logicName(get(st, "name"), w+".name")
@@ -1174,8 +1156,8 @@ func checkSets(doc *pyjson.Object, version int) error {
 		}
 		taken[name] = true
 		models, ok := get(st, "models").([]any)
-		if !ok || len(models) < 1 || len(models) > 16 {
-			return errf("%s.models lists 1 to 16 models, each a .vox like a prop's", w)
+		if !ok || len(models) < 1 || len(models) > contract.MaxSetModels {
+			return errf("%s.models lists 1 to %d models, each a .vox like a prop's", w, contract.MaxSetModels)
 		}
 		seen := map[string]bool{}
 		modelNames := map[string]bool{}
@@ -1199,8 +1181,8 @@ func checkSets(doc *pyjson.Object, version int) error {
 		}
 		if st.Has("positions") {
 			pts, ok := get(st, "positions").([]any)
-			if !ok || len(pts) < 1 || len(pts) > setMaxItems {
-				return errf("%s.positions lists 1 to %d points", w, setMaxItems)
+			if !ok || len(pts) < 1 || len(pts) > contract.MaxSetItems {
+				return errf("%s.positions lists 1 to %d points", w, contract.MaxSetItems)
 			}
 			for j, p := range pts {
 				if _, err := vec(p, fmt.Sprintf("%s.positions[%d]", w, j), 3); err != nil {
@@ -1220,8 +1202,8 @@ func checkSets(doc *pyjson.Object, version int) error {
 			}
 			cols, ok1 := intLike(get(g, "columns"))
 			rows, ok2 := intLike(get(g, "rows"))
-			if !(ok1 && ok2 && cols >= 1 && rows >= 1 && cols*rows <= setMaxItems) {
-				return errf("%s.grid: columns and rows are whole numbers, %d items at most", w, setMaxItems)
+			if !(ok1 && ok2 && cols >= 1 && rows >= 1 && cols*rows <= contract.MaxSetItems) {
+				return errf("%s.grid: columns and rows are whole numbers, %d items at most", w, contract.MaxSetItems)
 			}
 		}
 		if ini := getOr(st, "initial", ""); ini != "" {
@@ -1234,19 +1216,19 @@ func checkSets(doc *pyjson.Object, version int) error {
 		good := ok
 		for _, k := range prompts.Keys() {
 			s, isStr := get(prompts, k).(string)
-			good = good && modelNames[k] && isStr && utf8.RuneCountInString(s) <= 40
+			good = good && modelNames[k] && isStr && utf8.RuneCountInString(s) <= contract.MaxPromptLen
 		}
 		if !good {
-			return errf("%s.prompts maps its model names to prompts of at most 40 characters", w)
+			return errf("%s.prompts maps its model names to prompts of at most %d characters", w, contract.MaxPromptLen)
 		}
 		labels, ok := getOr(st, "labels", []any{}).([]any)
 		good = ok
 		for _, l := range labels {
 			s, isStr := l.(string)
-			good = good && isStr && utf8.RuneCountInString(s) <= 40
+			good = good && isStr && utf8.RuneCountInString(s) <= contract.MaxSetLabel
 		}
 		if !good {
-			return errf("%s.labels lists texts of at most 40 characters", w)
+			return errf("%s.labels lists texts of at most %d characters", w, contract.MaxSetLabel)
 		}
 		for _, k := range []string{"yaw", "range"} {
 			if v, ok := st.Get(k); ok {
@@ -1273,15 +1255,12 @@ func intLike(v any) (int, bool) {
 // Portal styles: the build's check, with its messages.
 var (
 	styleEnums = map[string][]string{
-		"frame":      {"none", "arch", "ring", "door", "gate"},
-		"surface":    {"none", "clear", "swirl", "shimmer", "stars", "fire", "preview"},
-		"particles":  {"none", "sparkles", "embers", "snow", "bubbles", "leaves"},
-		"transition": {"fade", "iris", "warp", "white", "ink"},
-		"arrive":     {"none", "ring", "sparkle"},
+		"frame":      contract.PortalFrames,
+		"surface":    contract.PortalSurfaces,
+		"particles":  contract.PortalParticles,
+		"transition": contract.PortalTransitions,
+		"arrive":     contract.PortalArrives,
 	}
-	styleSounds      = []string{"none", "chimes", "hum", "wind", "water"}
-	styleEnterSounds = []string{"none", "whoosh", "bell", "pop"}
-	styleTextures    = []string{".png", ".jpg", ".jpeg", ".ktx2"}
 )
 
 func checkPortalStyle(v any) []string {
@@ -1302,9 +1281,9 @@ func checkPortalStyle(v any) []string {
 					strings.Join(styleEnums[key], ", ")))
 			}
 		case key == "sound" || key == "enter_sound":
-			builtIn := styleSounds
+			builtIn := contract.PortalSounds
 			if key == "enter_sound" {
-				builtIn = styleEnterSounds
+				builtIn = contract.PortalEnterSounds
 			}
 			if !isStr || (!slices.Contains(builtIn, s) && !(strings.HasSuffix(strings.ToLower(s), ".ogg") && inside(s))) {
 				out = append(out, fmt.Sprintf("%s %s is neither a built-in sound (%s) nor an .ogg file inside the "+
@@ -1312,7 +1291,7 @@ func checkPortalStyle(v any) []string {
 			}
 		case key == "texture":
 			okExt := false
-			for _, e := range styleTextures {
+			for _, e := range contract.PortalTextureTypes {
 				okExt = okExt || strings.HasSuffix(strings.ToLower(s), e)
 			}
 			if !isStr || !inside(s) || !okExt {
@@ -1333,8 +1312,8 @@ func checkPortalStyle(v any) []string {
 			}
 			if !good {
 				out = append(out, "scroll must be two numbers [x, y]")
-			} else if big > 4 {
-				out = append(out, "scroll must stay within ±4 repeats a second")
+			} else if big > contract.MaxPortalScroll {
+				out = append(out, fmt.Sprintf("scroll must stay within ±%g repeats a second", contract.MaxPortalScroll))
 			}
 		case key == "color":
 			if !isStr || !reColour.MatchString(s) {
@@ -1343,8 +1322,8 @@ func checkPortalStyle(v any) []string {
 		case key == "label":
 			if !isStr {
 				out = append(out, "label must be text")
-			} else if n := utf8.RuneCountInString(s); n > 48 {
-				out = append(out, fmt.Sprintf("label is %d characters, at most 48", n))
+			} else if n := utf8.RuneCountInString(s); n > contract.MaxPortalLabel {
+				out = append(out, fmt.Sprintf("label is %d characters, at most %d", n, contract.MaxPortalLabel))
 			}
 		}
 	}
@@ -1353,7 +1332,7 @@ func checkPortalStyle(v any) []string {
 
 // inside: a relative path that stays in the folder.
 func inside(p string) bool {
-	if p == "" || len(p) > 256 || strings.HasPrefix(p, "/") || strings.Contains(p, `\`) || strings.Contains(p, "://") {
+	if p == "" || len(p) > contract.MaxPathBytes || strings.HasPrefix(p, "/") || strings.Contains(p, `\`) || strings.Contains(p, "://") {
 		return false
 	}
 	c := path.Clean(p)

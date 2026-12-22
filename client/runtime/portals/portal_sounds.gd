@@ -6,8 +6,8 @@ extends Node
 ## The style's enter sound plays when someone goes through.
 ##
 ## A sound is a built-in name (PortalSynth, made on a worker thread) or an
-## .ogg file in the space folder, at most MAX_BYTES, fetched through the
-## asset cache and decoded on a worker. SpacePortals owns it.
+## .ogg file in the space folder, at most Contract.MAX_PORTAL_SOUND_BYTES,
+## fetched through the asset cache and decoded on a worker. SpacePortals owns it.
 
 ## Loops playing at once.
 const NEAREST := 3
@@ -15,7 +15,6 @@ const NEAREST := 3
 const RANGE := 16.0
 ## How often the nearest portals are picked again (s).
 const PICK_EVERY := 0.25
-const MAX_BYTES := 512 * 1024
 const LOOP_DB := -8.0
 const ENTER_DB := -4.0
 const UNIT_SIZE := 3.0
@@ -189,7 +188,7 @@ func _load(key: String) -> void:
 	if not fetch.is_valid():
 		return
 	var allowed: Array = origins.call() if origins.is_valid() else []
-	var r: Dictionary = await fetch.call(key, "", 0, PRIORITY, allowed, MAX_BYTES)
+	var r: Dictionary = await fetch.call(key, "", 0, PRIORITY, allowed, Contract.MAX_PORTAL_SOUND_BYTES)
 	if not r.ok:
 		print("webspace: portal sound %s: %s" % [key, r.message])
 		return

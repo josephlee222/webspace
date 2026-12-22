@@ -6,6 +6,7 @@
 #include <functional>
 
 #include "webspace/core/pane.hpp"
+#include "webspace/proto/contract_generated.h"
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     using namespace webspace::core;
@@ -16,8 +17,9 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     }
     const PaneDocument& d = *r.document;
     // The limits hold for every document the parser keeps.
-    if (d.block_count > kMaxPaneBlocks || d.texture_width() > kMaxPaneTexture || d.texture_height() > kMaxPaneTexture ||
-        d.width < kMinPaneMetres || d.height > kMaxPaneMetres) {
+    if (d.block_count > webspace::contract::kMaxPaneBlocks || d.texture_width() > webspace::contract::kMaxPaneTexture ||
+        d.texture_height() > webspace::contract::kMaxPaneTexture || d.width < webspace::contract::kMinPaneMetres ||
+        d.height > webspace::contract::kMaxPaneMetres) {
         __builtin_trap();
     }
     size_t text = d.title.size();
@@ -25,20 +27,21 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     // level has an empty child list, which is not a level of its own.
     std::function<void(const std::vector<PaneBlock>&, int)> walk = [&](const std::vector<PaneBlock>& bs, int depth) {
         if (bs.empty()) return;
-        if (depth > kMaxPaneDepth) __builtin_trap();
+        if (depth > webspace::contract::kMaxPaneDepth) __builtin_trap();
         for (const auto& b : bs) {
             if (b.kind == PaneBlockKind::Heading || b.kind == PaneBlockKind::Text) text += b.text.size();
             if (b.kind == PaneBlockKind::Choices && (b.number < 1 || b.number > 4)) __builtin_trap();
             // Layout fields (v0.3) are either absent or valid.
-            if (b.pad.size() > 4 || (b.width != 0 && (b.width < kMinPaneWidth || b.width > 1.0))) __builtin_trap();
-            if (b.kind == PaneBlockKind::Icon &&
-                (b.text.empty() || b.number < kMinPaneIconDp || b.number > kMaxPaneIconDp))
+            if (b.pad.size() > 4 || (b.width != 0 && (b.width < webspace::contract::kMinPaneWidth || b.width > 1.0)))
+                __builtin_trap();
+            if (b.kind == PaneBlockKind::Icon && (b.text.empty() || b.number < webspace::contract::kMinPaneIcon ||
+                                                  b.number > webspace::contract::kMaxPaneIcon))
                 __builtin_trap();
             walk(b.children, depth + 1);
         }
     };
     walk(d.blocks, 1);
-    if (text > kMaxPaneText + 80) __builtin_trap();
+    if (text > webspace::contract::kMaxPaneText + 80) __builtin_trap();
     (void)pane_template_bindings({reinterpret_cast<const char*>(data), size});
     return 0;
 }

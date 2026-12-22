@@ -41,7 +41,7 @@ static func _make_lane(node: Node, root: Node) -> void:
 		for mi: MeshInstance3D in found:
 			if mi.mesh:
 				meshes.append(mi.mesh)
-		if not meshes.is_empty() and models.size() < TrafficLane.MAX_MODELS:
+		if not meshes.is_empty() and models.size() < Contract.MAX_LANE_MODELS:
 			models.append(meshes)
 		node.remove_child(child)
 		child.free()

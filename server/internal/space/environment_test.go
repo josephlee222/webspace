@@ -6,6 +6,8 @@ import (
 	"image/png"
 	"strings"
 	"testing"
+
+	"github.com/josephlee222/webspace/server/internal/contract"
 )
 
 func envSpace(t *testing.T, env string, files map[string][]byte) *Report {
@@ -147,6 +149,6 @@ func TestEnvironmentSkyboxProblems(t *testing.T) {
 }
 
 func TestEnvironmentSkyImageTooLarge(t *testing.T) {
-	rep := envSpace(t, `{"skybox": {"image": "big.png"}}`, map[string][]byte{"big.png": pngOf(MaxSkySide+1, 1)})
+	rep := envSpace(t, `{"skybox": {"image": "big.png"}}`, map[string][]byte{"big.png": pngOf(contract.MaxSkySide+1, 1)})
 	wantProblem(t, rep, "skies are at most 8192 px a side")
 }

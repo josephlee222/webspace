@@ -43,7 +43,7 @@ func _init() -> void:
 	input = B.named(TextField.new(), "SheetInput")
 	input.placeholder = "Say something"
 	input.edit.accessibility_name = "Chat message"
-	input.edit.max_length = ChatModel.MAX_CHARS
+	input.edit.max_length = Contract.MAX_CHAT_RUNES
 	input.edit.keep_editing_on_text_submit = true
 	input.set_action(&"send", "Send", func() -> void:
 		send.emit(input.text)

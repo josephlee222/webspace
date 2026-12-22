@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/store"
 )
@@ -80,7 +81,7 @@ func inflate(b []byte, limit int) ([]byte, error) {
 
 // maxRLE bounds a canvas's run-length cells (two bytes a cell at worst),
 // with PackCanvas's size in front.
-const maxRLE = 3 + 2*logic.MaxCanvasCells
+const maxRLE = 3 + 2*contract.MaxCanvasCells
 
 // slot records: version 1, size (3 bytes), saved at (int64), owner (length
 // byte and text), then the deflated run-length cells.

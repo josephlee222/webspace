@@ -20,6 +20,8 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+
+	"github.com/josephlee222/webspace/server/internal/contract"
 )
 
 // File formats.
@@ -32,51 +34,27 @@ const (
 	RulesFile = "rules.json"
 )
 
-// Hard limits (docs/logic.md). Going over a load-time limit refuses the
+// Hard limits (docs/logic.md); the ones the app or the JSON schemas know too
+// are in package contract. Going over a load-time limit refuses the
 // file; going over a run-time limit pauses that room's logic.
 const (
-	MaxFileBytes    = 256 << 10 // logic.json, rules.json and each data file
-	MaxRules        = 500
-	MaxActionsARule = 32   // counted with nested actions
 	MaxActionsATick = 1000 // per room per tick
 	MaxEmitDepth    = 8
-	// Procs (0.4.0 R.11): named action lists a call runs with arguments.
-	MaxProcs         = 64
-	MaxProcArgs      = 8
-	MaxCallDepth     = 4 // procs calling procs, counted from the first call
-	MaxTimers        = 64
-	MaxKeyedTimers   = 1024 // running keyed timers of a room, all names
-	MinTimerSeconds  = 0.1
-	MaxTimerSeconds  = 24 * 60 * 60
-	MaxVarBytes      = 64 << 10 // all variables of a room, player variables included
-	MaxTextBytes     = 1024
-	MaxListItems     = 256 // items of a list, keys of a map
-	MaxValueDepth    = 4   // lists and maps inside each other
-	MaxDataFiles     = 8
-	MaxDataItems     = 4096 // items per list or map in a data file
-	MaxNamed         = 64   // things, lights, zones, ... of each kind
-	MaxNodes         = 32   // scene nodes per thing or light
-	MaxMachines      = 16
-	MaxStates        = 32 // per machine
-	MaxPaneData      = 32 // keys per pane data
-	MaxPrompt        = 40 // characters of an interactable's prompt
-	MaxInteractRange = 10.0
-	DefaultRange     = 2.5
-	DefaultKeepSecs  = 60.0
-	MaxKeepSecs      = 600.0
+	MaxCallDepth    = 4    // procs calling procs, counted from the first call
+	MaxKeyedTimers  = 1024 // running keyed timers of a room, all names
+	MinTimerSeconds = 0.1
+	MaxTimerSeconds = 24 * 60 * 60
+	MaxVarBytes     = 64 << 10 // all variables of a room, player variables included
+	MaxValueDepth   = 4        // lists and maps inside each other
+	MaxDataItems    = 4096     // items per list or map in a data file
+	DefaultKeepSecs = 60.0
 	// Saved data (M14): stored values of one player in one space, and of
 	// a space's room variables; players unseen this long are forgotten.
 	MaxSavedPlayerBytes  = 8 << 10
 	MaxSavedRoomBytes    = 256 << 10
 	DefaultSavedKeepDays = 180
-	MaxSavedKeepDays     = 3650
 	// NPCs (M17).
-	MaxNpcs         = 32
-	DefaultNpcSpeed = 1.4 // walking
-	MaxNpcSpeed     = 6.0
-	MaxNpcSay       = 160 // bytes of a speech bubble
-	MaxNotice       = 20.0
-	NoticeGap       = 1.0
+	NoticeGap = 1.0
 	// PoliteGap: a visitor this close ahead of a walking NPC stops it until
 	// the way is clear.
 	PoliteGap = 0.6
@@ -84,9 +62,6 @@ const (
 	// following).
 	NpcHz = 10
 )
-
-// NpcGestures are the gestures npc_gesture plays (the app's emotes).
-var NpcGestures = []string{"wave", "sit", "clap", "cheer"}
 
 // Public is logic.json.
 type Public struct {
@@ -126,7 +101,7 @@ type Npc struct {
 	Model  string     `json:"model,omitempty"`
 	At     [3]float64 `json:"at"`
 	Yaw    float64    `json:"yaw,omitempty"`   // degrees; 0 looks towards -Z
-	Speed  float64    `json:"speed,omitempty"` // metres a second; default DefaultNpcSpeed
+	Speed  float64    `json:"speed,omitempty"` // metres a second; default contract.DefaultNpcSpeed
 	// Visible is the starting state; default true.
 	Visible *bool `json:"visible,omitempty"`
 	// Prompt makes it something to interact with (rules: when interact,
@@ -189,7 +164,7 @@ type Zone struct {
 // press from anyone farther than Range from At.
 type Interactable struct {
 	At     [3]float64 `json:"at"`
-	Range  float64    `json:"range,omitempty"` // default DefaultRange
+	Range  float64    `json:"range,omitempty"` // default contract.DefaultInteractRange
 	Prompt string     `json:"prompt,omitempty"`
 	Nodes  []string   `json:"nodes,omitempty"` // what can be tapped in the world
 }
@@ -207,9 +182,6 @@ type Pane struct {
 	Style string `json:"style,omitempty"`
 	Npc   string `json:"npc,omitempty"`
 }
-
-// PaneStyles are the values of Pane.Style.
-var PaneStyles = []string{"", "dialogue"}
 
 // Sound is an audio file of the space. Confetti (0.4.0) bursts voxel
 // confetti in the app of whoever hears it: a celebration sound.
@@ -295,7 +267,7 @@ type Action map[string]json.RawMessage
 
 // nameRE is what every name (variable, thing, timer, state, ...) must look
 // like, so it can appear in expressions and file paths unchanged.
-var nameRE = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,31}$`)
+var nameRE = regexp.MustCompile(`^` + contract.NamePattern + `$`)
 
 // reserved names cannot be variables: they are expression roots or words.
 var reserved = map[string]bool{
@@ -328,8 +300,8 @@ func ParseRules(data []byte) (*Rules, error) {
 }
 
 func strictJSON(data []byte, v any) error {
-	if len(data) > MaxFileBytes {
-		return fmt.Errorf("larger than %d bytes", MaxFileBytes)
+	if len(data) > contract.MaxLogicFileBytes {
+		return fmt.Errorf("larger than %d bytes", contract.MaxLogicFileBytes)
 	}
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()

@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 	"github.com/josephlee222/webspace/server/internal/static"
 )
@@ -23,8 +24,6 @@ import (
 // Budgets.
 const (
 	ChunkTriMax    = 40_000
-	maxLightsMesh  = 8
-	maxShadowed    = 2
 	spaceFormat    = "webspace/1"
 	sceneFile      = "scene.glb"
 	manifestFile   = "space.json"
@@ -115,9 +114,9 @@ func checkLights(lights []*Light, boxes []meshBox) []string {
 			shadowed = append(shadowed, lt.Name)
 		}
 	}
-	if len(shadowed) > maxShadowed {
+	if len(shadowed) > contract.MaxShadowedLights {
 		problems = append(problems, fmt.Sprintf("%d lights cast shadows (%s); at most %d", len(shadowed),
-			strings.Join(shadowed, ", "), maxShadowed))
+			strings.Join(shadowed, ", "), contract.MaxShadowedLights))
 	}
 	for _, b := range boxes {
 		for _, kind := range []string{"point", "spot"} {
@@ -127,9 +126,9 @@ func checkLights(lights []*Light, boxes []meshBox) []string {
 					n++
 				}
 			}
-			if n > maxLightsMesh {
+			if n > contract.MaxLightsPerMesh {
 				problems = append(problems, fmt.Sprintf("mesh %s is reached by %d %s lights (at most %d: phones light "+
-					"a mesh with 8): shorten ranges or use fewer lights", b.name, n, kind, maxLightsMesh))
+					"a mesh with 8): shorten ranges or use fewer lights", b.name, n, kind, contract.MaxLightsPerMesh))
 			}
 		}
 	}
@@ -282,7 +281,7 @@ func pathName(dir string) string {
 func (sp *Space) Write(folder string, check bool) (*Result, error) {
 	s := sp.Scene
 	res := &Result{}
-	rep, err := s.report(sp.triMax(DefaultTriMax))
+	rep, err := s.report(sp.triMax(contract.DefaultSpaceTriangles))
 	if err != nil {
 		return nil, err
 	}

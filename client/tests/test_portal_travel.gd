@@ -102,7 +102,7 @@ func test_built_in_sounds() -> void:
 		assert_eq(w.loop_mode != AudioStreamWAV.LOOP_DISABLED, name in PortalSynth.LOOPS, name + " loops")
 		assert_same(PortalSynth.make(name), w, "made once")
 	assert_null(PortalSynth.make("door.ogg"))
-	for name in PortalStyle.SOUNDS + PortalStyle.ENTER_SOUNDS:
+	for name in Contract.PORTAL_SOUNDS + Contract.PORTAL_ENTER_SOUNDS:
 		assert_true(name == "none" or PortalSynth.knows(name), "every built-in name has a sound: " + name)
 
 

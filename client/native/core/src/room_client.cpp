@@ -8,6 +8,7 @@
 
 #include "webspace/core/canvas.hpp"
 #include "webspace/core/session.hpp"
+#include "webspace/proto/contract_generated.h"
 #include "webspace/proto/quant.hpp"
 #include "webspace/proto/webspace_generated.h"
 
@@ -287,7 +288,7 @@ void RoomClient::share_avatar() {
         std::error_code ec;
         const auto size = std::filesystem::file_size(opt_.avatar_file, ec);
         if (ec) return fail(AvatarShare::Failed, "cannot read the avatar file");
-        if (size > kMaxAvatarBytes) return fail(AvatarShare::Refused, "the avatar file is larger than 8 MB");
+        if (size > contract::kMaxAvatarBytes) return fail(AvatarShare::Refused, "the avatar file is larger than 8 MB");
         HttpRequest put;
         put.url = url;
         put.method = "PUT";
@@ -421,12 +422,12 @@ void RoomClient::step(int64_t now_us) {
 bool RoomClient::logic_input(const LogicInputData& in) {
     if (room_protocol_ < kLogicProtocol || outbox_logic_.size() >= 16) return false;
     if (in.target.empty() || in.target.size() > kMaxLogicName || in.button.size() > kMaxLogicName ||
-        in.value.size() > kMaxLogicValue) {
+        in.value.size() > contract::kMaxPaneValue) {
         return false;
     }
     if (in.kind == LogicInputKind::Build &&
-        (room_protocol_ < kCanvasProtocol || in.edits.empty() || in.edits.size() % kCanvasEditBytes != 0 ||
-         in.edits.size() > size_t(kCanvasMaxEdits) * kCanvasEditBytes)) {
+        (room_protocol_ < kCanvasProtocol || in.edits.empty() || in.edits.size() % contract::kBuildEditBytes != 0 ||
+         in.edits.size() > size_t(contract::kMaxBuildEdits) * contract::kBuildEditBytes)) {
         return false;
     }
     outbox_logic_.push_back(in);

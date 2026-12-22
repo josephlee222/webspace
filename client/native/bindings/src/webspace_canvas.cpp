@@ -13,6 +13,7 @@
 
 #include "core_bindings.hpp"
 #include "webspace/core/voxedit.hpp"
+#include "webspace/proto/contract_generated.h"
 
 namespace webspace {
 
@@ -168,7 +169,7 @@ PackedByteArray WebspaceCanvas::to_vox(const godot::PackedColorArray& srgb) cons
 
 void WebspaceCanvas::set_palette(const godot::PackedColorArray& srgb) {
     std::vector<std::array<float, 3>> pal{{0.0f, 0.0f, 0.0f}};
-    const int64_t n = std::min<int64_t>(srgb.size(), core::kCanvasMaxColours);
+    const int64_t n = std::min<int64_t>(srgb.size(), contract::kMaxCanvasColours);
     for (int64_t i = 0; i < n; ++i) {
         const godot::Color c = srgb[i];
         pal.push_back({srgb_to_linear(c.r), srgb_to_linear(c.g), srgb_to_linear(c.b)});
@@ -267,7 +268,7 @@ Array WebspaceCanvas::mesh_coarse(double voxel, int64_t factor, int64_t min_fill
     const core::VoxelCanvas far = core::coarsen(canvas, f, static_cast<int>(min_filled));
     core::CanvasMeshOptions opt;
     opt.voxel = static_cast<float>(voxel) * static_cast<float>(f);
-    opt.chunk = core::kCanvasMaxSide;  // one draw: no need to stop quads
+    opt.chunk = contract::kMaxCanvasSide;  // one draw: no need to stop quads
     return arrays_of(core::mesh_canvas(far, palette, opt));
 }
 

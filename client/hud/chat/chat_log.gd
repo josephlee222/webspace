@@ -53,7 +53,7 @@ func _init() -> void:
 	input = B.named(TextField.new(), "Input")
 	input.placeholder = "Say something (Enter to send, Esc to close)"
 	input.edit.accessibility_name = "Chat message"
-	input.edit.max_length = ChatModel.MAX_CHARS
+	input.edit.max_length = Contract.MAX_CHAT_RUNES
 	input.visible = false
 	input.set_action(&"send", "Send", func() -> void: send.emit(input.text))
 	input.edit.focus_entered.connect(func() -> void:

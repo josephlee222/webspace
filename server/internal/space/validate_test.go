@@ -11,6 +11,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/josephlee222/webspace/server/internal/contract"
 )
 
 // glb returns a minimal valid GLB of exactly size bytes (size >= 32): a
@@ -189,7 +191,7 @@ func TestChunkRadiiAndCovers(t *testing.T) {
 }
 
 func TestManifestSizeCap(t *testing.T) {
-	big := `{"format":"webspace/1","title":"` + strings.Repeat("x", MaxManifestBytes) + `"}`
+	big := `{"format":"webspace/1","title":"` + strings.Repeat("x", contract.MaxManifestBytes) + `"}`
 	wantProblem(t, mustValidate(t, writeSpace(t, big, nil)), "larger than")
 }
 

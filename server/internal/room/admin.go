@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/josephlee222/webspace/proto/go/wsproto"
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/textclean"
 )
@@ -134,8 +135,8 @@ func (m *Manager) room(space string, instance uint16) *Room {
 // sends nothing.
 func cleanLine(text string) string {
 	text = strings.TrimSpace(textclean.Clean(text, false))
-	if r := []rune(text); len(r) > MaxChatRunes {
-		text = string(r[:MaxChatRunes])
+	if r := []rune(text); len(r) > contract.MaxChatRunes {
+		text = string(r[:contract.MaxChatRunes])
 	}
 	return text
 }

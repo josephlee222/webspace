@@ -80,13 +80,13 @@ func test_animations_are_clamped_and_bad_rows_stay_still() -> void:
 	for i in 20:
 		rows.append({"kind": "pulse", "speed": 1.0})
 	var t := WsNeon.anim_table(rows)
-	assert_eq(t.size(), WsNeon.MAX_ANIMS + 1)
+	assert_eq(t.size(), Contract.MAX_NEON_ANIMS + 1)
 	assert_eq(t[1], Vector4(WsNeon.ANIMS.blink, 3.0, 0.0, 0.0), "blink is held at 3 Hz")
 	assert_eq(t[2], Vector4.ZERO, "an unknown kind stays still")
 	assert_eq(t[3], Vector4(WsNeon.ANIMS.scroll, 1.0, 0.75, 0.0), "speed falls back, phase wraps")
 	assert_eq(t[4], Vector4.ZERO)
-	assert_eq(t[WsNeon.MAX_ANIMS].x, float(WsNeon.ANIMS.pulse), "the table fills up to its last row")
-	assert_eq(WsNeon.anim_table("nope").size(), WsNeon.MAX_ANIMS + 1)
+	assert_eq(t[Contract.MAX_NEON_ANIMS].x, float(WsNeon.ANIMS.pulse), "the table fills up to its last row")
+	assert_eq(WsNeon.anim_table("nope").size(), Contract.MAX_NEON_ANIMS + 1)
 
 
 func test_a_neon_material_gets_the_neon_shader() -> void:

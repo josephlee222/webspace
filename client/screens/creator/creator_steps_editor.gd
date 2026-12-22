@@ -23,7 +23,7 @@ func field(p: Dictionary, title: String, value: Array, set_value: Callable) -> C
 		box.add_child(Text.wrapped(tr("Nothing happens yet. Add what happens, in order."), &"caption"))
 	for i in lines.size():
 		box.add_child(_line(lib, p, lines, i, set_value))
-	var most := int(p.get("max_items", CreatorLibrary.MAX_STEPS))
+	var most := int(p.get("max_items", Contract.MAX_PIECE_STEPS))
 	var add := B.button(tr("Add what happens"), &"outline")
 	add.icon = Ui.icon(&"plus", 18)
 	add.name = "AddStep"

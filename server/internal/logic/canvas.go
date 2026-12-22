@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/logic/expr"
 	"github.com/josephlee222/webspace/server/internal/voxfile"
 )
@@ -21,29 +22,8 @@ import (
 // x + size.x * (z + size.z * y): rows along x, then along z, then layers
 // upwards, so empty upper layers make long runs.
 const (
-	MaxCanvases    = 32
-	MaxCanvasSide  = 32
-	MaxCanvasCells = 32768  // one canvas
-	MaxAllCells    = 131072 // all canvases of a space
-	MaxPalette     = 63     // colours; index 0 is empty
-	MaxPalettes    = 16
-	MinCanvasVoxel = 0.0625
-	MaxCanvasVoxel = 1.0
-	MaxCanvasLabel = 40 // characters
-	// DefaultCanvasRange is how near (metres from the box) a builder must
-	// be when the canvas gives no range: an arm's reach plus a step back
-	// to see the whole thing.
-	DefaultCanvasRange = 4.0
-	MaxBlueprints      = 64
-	MaxBlueprintKiB    = 256
-	// MaxCanvasFaces caps the visible faces of one canvas (two triangles
-	// each), so a detailed build cannot outgrow a phone's budget.
-	MaxCanvasFaces = 6000
-	// MaxEditsAMessage: a drag is one message.
-	MaxEditsAMessage = 64
-	// EditBytes: an edit is the cell index (2 bytes, little-endian) and the
-	// colour (0 erases).
-	EditBytes = 3
+	MaxBlueprints   = 64
+	MaxBlueprintKiB = 256
 	// BlueprintDir holds the space's blueprints (public .vox files).
 	BlueprintDir = "blueprints"
 	// Slots (saved copies of builds, by a text key).
@@ -59,7 +39,7 @@ const (
 var (
 	// ErrNotBuilder: the player may not build on this canvas (a strike).
 	ErrNotBuilder = errors.New("logic: not allowed to build here")
-	// ErrTooDetailed: some edits went past MaxCanvasFaces and were left
+	// ErrTooDetailed: some edits went past contract.MaxCanvasFaces and were left
 	// out (not a strike: an honest builder hits it).
 	ErrTooDetailed = errors.New("logic: this build is as detailed as a canvas allows")
 )
@@ -68,7 +48,7 @@ var (
 type Canvas struct {
 	// At is the canvas's low corner (metres); it turns about it by Yaw.
 	At [3]float64 `json:"at"`
-	// Size is cells along x, y (up) and z, 1 to MaxCanvasSide each.
+	// Size is cells along x, y (up) and z, 1 to contract.MaxCanvasSide each.
 	Size  [3]int  `json:"size"`
 	Voxel float64 `json:"voxel"`
 	Yaw   float64 `json:"yaw,omitempty"` // 0, 90, 180 or 270
@@ -83,7 +63,7 @@ type Canvas struct {
 	// Prompt shows to visitors allowed to build, within Range metres of
 	// the canvas's box.
 	Prompt string  `json:"prompt,omitempty"`
-	Range  float64 `json:"range,omitempty"` // default DefaultCanvasRange
+	Range  float64 `json:"range,omitempty"` // default contract.DefaultCanvasRange
 }
 
 // Cells is how many cells the canvas has.
@@ -114,25 +94,25 @@ type Edit struct {
 	Colour uint8
 }
 
-// DecodeEdits reads packed edits (EditBytes each), at most
-// MaxEditsAMessage of them.
+// DecodeEdits reads packed edits (contract.BuildEditBytes each), at most
+// contract.MaxBuildEdits of them.
 func DecodeEdits(b []byte) ([]Edit, error) {
-	if len(b)%EditBytes != 0 || len(b) > MaxEditsAMessage*EditBytes {
+	if len(b)%contract.BuildEditBytes != 0 || len(b) > contract.MaxBuildEdits*contract.BuildEditBytes {
 		return nil, ErrBadInput
 	}
-	out := make([]Edit, len(b)/EditBytes)
+	out := make([]Edit, len(b)/contract.BuildEditBytes)
 	for i := range out {
-		out[i] = Edit{Index: binary.LittleEndian.Uint16(b[i*EditBytes:]), Colour: b[i*EditBytes+2]}
+		out[i] = Edit{Index: binary.LittleEndian.Uint16(b[i*contract.BuildEditBytes:]), Colour: b[i*contract.BuildEditBytes+2]}
 	}
 	return out, nil
 }
 
 // EncodeEdits packs edits for the wire.
 func EncodeEdits(edits []Edit) []byte {
-	out := make([]byte, len(edits)*EditBytes)
+	out := make([]byte, len(edits)*contract.BuildEditBytes)
 	for i, e := range edits {
-		binary.LittleEndian.PutUint16(out[i*EditBytes:], e.Index)
-		out[i*EditBytes+2] = e.Colour
+		binary.LittleEndian.PutUint16(out[i*contract.BuildEditBytes:], e.Index)
+		out[i*contract.BuildEditBytes+2] = e.Colour
 	}
 	return out
 }
@@ -226,12 +206,12 @@ func readBlueprint(fsys fs.FS, ref string) (*blueprint, error) {
 	if err != nil {
 		return nil, err
 	}
-	if w.Size[0] > MaxCanvasSide || w.Size[1] > MaxCanvasSide || w.Size[2] > MaxCanvasSide {
-		return nil, fmt.Errorf("its blocks span %v, more than %d a side", w.Size, MaxCanvasSide)
+	if w.Size[0] > contract.MaxCanvasSide || w.Size[1] > contract.MaxCanvasSide || w.Size[2] > contract.MaxCanvasSide {
+		return nil, fmt.Errorf("its blocks span %v, more than %d a side", w.Size, contract.MaxCanvasSide)
 	}
 	b := blueprintOf(w)
-	if b.top > MaxPalette {
-		return nil, fmt.Errorf("it uses colour %d; canvases have at most %d", b.top, MaxPalette)
+	if b.top > contract.MaxCanvasColours {
+		return nil, fmt.Errorf("it uses colour %d; canvases have at most %d", b.top, contract.MaxCanvasColours)
 	}
 	return b, nil
 }
@@ -256,15 +236,15 @@ func (p *Program) loadCanvases(fsys fs.FS, file string, ps *problems) {
 	pub := p.Public
 	p.canvases = map[string]*canvasProg{}
 	p.blueprints = map[string]*blueprint{}
-	if len(pub.Palettes) > MaxPalettes {
-		ps.addf("%s: more than %d palettes", file, MaxPalettes)
+	if len(pub.Palettes) > contract.MaxPalettes {
+		ps.addf("%s: more than %d palettes", file, contract.MaxPalettes)
 	}
 	for _, n := range sortedKeys(pub.Palettes) {
 		checkName(ps, file+": palettes."+n, n)
 		checkPalette(ps, file+": palettes."+n, pub.Palettes[n])
 	}
-	if len(pub.Canvases) > MaxCanvases {
-		ps.addf("%s: more than %d canvases", file, MaxCanvases)
+	if len(pub.Canvases) > contract.MaxCanvases {
+		ps.addf("%s: more than %d canvases", file, contract.MaxCanvases)
 	}
 	total := 0
 	for _, n := range sortedKeys(pub.Canvases) {
@@ -280,14 +260,14 @@ func (p *Program) loadCanvases(fsys fs.FS, file string, ps *problems) {
 		}
 		ok := true
 		for k := range 3 {
-			if c.Size[k] < 1 || c.Size[k] > MaxCanvasSide {
-				ps.addf("%s.size must be 1 to %d cells on each axis", label, MaxCanvasSide)
+			if c.Size[k] < 1 || c.Size[k] > contract.MaxCanvasSide {
+				ps.addf("%s.size must be 1 to %d cells on each axis", label, contract.MaxCanvasSide)
 				ok = false
 				break
 			}
 		}
-		if ok && c.Cells() > MaxCanvasCells {
-			ps.addf("%s: %d cells, at most %d", label, c.Cells(), MaxCanvasCells)
+		if ok && c.Cells() > contract.MaxCanvasCells {
+			ps.addf("%s: %d cells, at most %d", label, c.Cells(), contract.MaxCanvasCells)
 			ok = false
 		}
 		if ok {
@@ -297,17 +277,17 @@ func (p *Program) loadCanvases(fsys fs.FS, file string, ps *problems) {
 			ps.addf("%s: at, voxel, yaw and range must be numbers", label)
 			ok = false
 		}
-		if c.Voxel < MinCanvasVoxel || c.Voxel > MaxCanvasVoxel {
-			ps.addf("%s.voxel must be %g to %g m", label, MinCanvasVoxel, MaxCanvasVoxel)
+		if c.Voxel < contract.MinCanvasVoxel || c.Voxel > contract.MaxCanvasVoxel {
+			ps.addf("%s.voxel must be %g to %g m", label, contract.MinCanvasVoxel, contract.MaxCanvasVoxel)
 		}
 		if math.Mod(c.Yaw, 90) != 0 || c.Yaw < 0 || c.Yaw >= 360 {
 			ps.addf("%s.yaw must be 0, 90, 180 or 270", label)
 		}
-		if c.Range < 0 || c.Range > MaxInteractRange {
-			ps.addf("%s.range must be 0 to %g m", label, MaxInteractRange)
+		if c.Range < 0 || c.Range > contract.MaxInteractRange {
+			ps.addf("%s.range must be 0 to %g m", label, contract.MaxInteractRange)
 		}
-		if len([]rune(c.Prompt)) > MaxPrompt {
-			ps.addf("%s.prompt is longer than %d characters", label, MaxPrompt)
+		if len([]rune(c.Prompt)) > contract.MaxPromptLen {
+			ps.addf("%s.prompt is longer than %d characters", label, contract.MaxPromptLen)
 		}
 		if c.Builders != "" && c.Builders != BuildersEveryone && c.Builders != BuildersNobody {
 			ps.addf("%s.builders must be \"everyone\" or \"nobody\"", label)
@@ -330,13 +310,13 @@ func (p *Program) loadCanvases(fsys fs.FS, file string, ps *problems) {
 			}
 		}
 		cp.faces, cp.count = countFaces(cp.initial, c)
-		if cp.faces > MaxCanvasFaces {
-			ps.addf("%s.initial has %d visible faces, more than %d", label, cp.faces, MaxCanvasFaces)
+		if cp.faces > contract.MaxCanvasFaces {
+			ps.addf("%s.initial has %d visible faces, more than %d", label, cp.faces, contract.MaxCanvasFaces)
 		}
 		p.canvases[n] = cp
 	}
-	if total > MaxAllCells {
-		ps.addf("%s: canvases have %d cells in all, at most %d", file, total, MaxAllCells)
+	if total > contract.MaxAllCanvasCells {
+		ps.addf("%s: canvases have %d cells in all, at most %d", file, total, contract.MaxAllCanvasCells)
 	}
 	checkOverlaps(pub.Canvases, file, ps)
 	entries, err := fs.ReadDir(fsys, BlueprintDir)
@@ -406,7 +386,7 @@ func (p *Program) CanvasNotes() []string {
 		lo, hi := c.Box()
 		out = append(out, fmt.Sprintf("canvas %s: %dx%dx%d cells of %g m (%.4g x %.4g x %.4g m), %d colours, %d blocks "+
 			"and %d of %d faces at the start", n, c.Size[0], c.Size[1], c.Size[2], c.Voxel, hi[0]-lo[0], hi[1]-lo[1],
-			hi[2]-lo[2], cp.colours, cp.count, cp.faces, MaxCanvasFaces))
+			hi[2]-lo[2], cp.colours, cp.count, cp.faces, contract.MaxCanvasFaces))
 		if c.Builders != BuildersEveryone && !p.canvasRuled[n] && !p.canvasRuled["*"] {
 			out = append(out, fmt.Sprintf("canvas %s: nobody may build on it and no rule changes it "+
 				"(builders \"everyone\", or canvas_allow in a rule)", n))
@@ -434,8 +414,8 @@ func has[V any](m map[string]V, k string) bool {
 }
 
 func checkPalette(ps *problems, label string, list []string) {
-	if len(list) == 0 || len(list) > MaxPalette {
-		ps.addf("%s must list 1 to %d colours", label, MaxPalette)
+	if len(list) == 0 || len(list) > contract.MaxCanvasColours {
+		ps.addf("%s must list 1 to %d colours", label, contract.MaxCanvasColours)
 	}
 	for i, c := range list {
 		if !isColour(c) {
@@ -665,7 +645,7 @@ func (e *Engine) Build(id uint32, target string, seq uint32, packed []byte) erro
 	}
 	r := cv.def.Range
 	if r == 0 {
-		r = DefaultCanvasRange
+		r = contract.DefaultCanvasRange
 	}
 	lo, hi := cv.def.Box()
 	if !pl.hasPos || boxDist(pl.pos, lo, hi) > r+InteractSlack {
@@ -686,7 +666,7 @@ func (e *Engine) Build(id uint32, target string, seq uint32, packed []byte) erro
 		if old == 0 || ed.Colour == 0 {
 			d = faceChange(cv.cells, cv.def, i, ed.Colour != 0)
 		}
-		if d > 0 && cv.faces+d > MaxCanvasFaces {
+		if d > 0 && cv.faces+d > contract.MaxCanvasFaces {
 			capped = true
 			continue
 		}
@@ -925,8 +905,8 @@ func (s *scope) doCanvas(a *action) error {
 		if err != nil {
 			return err
 		}
-		if r := []rune(l); len(r) > MaxCanvasLabel {
-			l = string(r[:MaxCanvasLabel])
+		if r := []rune(l); len(r) > contract.MaxPromptLen {
+			l = string(r[:contract.MaxPromptLen])
 		}
 		if cv.label != l {
 			cv.label = l

@@ -16,6 +16,7 @@
 #include "webspace/core/canvas.hpp"
 #include "webspace/core/identity.hpp"
 #include "webspace/core/version.hpp"
+#include "webspace/proto/contract_generated.h"
 
 namespace webspace {
 
@@ -555,7 +556,7 @@ bool RoomConnection::send_logic_input(const String& kind, const String& target, 
     in.value = to_std(value);
     in.index = index >= 0 && index <= 0xFFFF ? static_cast<int32_t>(index) : -1;
     if (in.target.empty() || in.target.size() > core::kMaxLogicName || in.button.size() > core::kMaxLogicName ||
-        in.value.size() > core::kMaxLogicValue) {
+        in.value.size() > contract::kMaxPaneValue) {
         return false;
     }
     std::lock_guard lock(mu_);
@@ -571,8 +572,8 @@ bool RoomConnection::send_build(const String& canvas, const godot::PackedByteArr
     in.edits.assign(edits.ptr(), edits.ptr() + edits.size());
     in.seq = static_cast<uint32_t>(std::clamp<int64_t>(seq, 0, UINT32_MAX));
     if (in.target.empty() || in.target.size() > core::kMaxLogicName || in.edits.empty() ||
-        in.edits.size() % core::kCanvasEditBytes != 0 ||
-        in.edits.size() > size_t(core::kCanvasMaxEdits) * core::kCanvasEditBytes) {
+        in.edits.size() % contract::kBuildEditBytes != 0 ||
+        in.edits.size() > size_t(contract::kMaxBuildEdits) * contract::kBuildEditBytes) {
         return false;
     }
     std::lock_guard lock(mu_);

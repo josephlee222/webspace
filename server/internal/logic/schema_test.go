@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/josephlee222/webspace/server/internal/contract"
 )
 
 // The JSON Schema files in docs/schemas are for authors' editors; these
@@ -132,7 +134,7 @@ func TestRulesSchemaMatchesTypes(t *testing.T) {
 func TestPaneSchemaMatchesChecks(t *testing.T) {
 	s := readSchema(t, "pane.schema.json")
 	defs := s["$defs"].(map[string]any)
-	for _, kind := range paneKinds {
+	for _, kind := range contract.PaneKinds {
 		if _, ok := defs[kind]; !ok {
 			t.Errorf("schema has no block %q", kind)
 			continue
@@ -142,7 +144,7 @@ func TestPaneSchemaMatchesChecks(t *testing.T) {
 		sameList(t, "pane block "+kind, props(t, s, "$defs", kind, "properties"), want)
 	}
 	items := defs["blocks"].(map[string]any)["items"].(map[string]any)["oneOf"].([]any)
-	if len(items) != len(paneKinds) {
-		t.Errorf("schema blocks list %d kinds, the checks %d", len(items), len(paneKinds))
+	if len(items) != len(contract.PaneKinds) {
+		t.Errorf("schema blocks list %d kinds, the checks %d", len(items), len(contract.PaneKinds))
 	}
 }

@@ -14,6 +14,7 @@
 #include <utility>
 
 #include "webspace/core/sha256.hpp"
+#include "webspace/proto/contract_generated.h"
 
 namespace webspace::core {
 
@@ -241,9 +242,9 @@ bool read_covers(Reader& r, yyjson_val* c, const std::string& field, ManifestChu
     if (!covers) return true;
     if (!yyjson_is_arr(covers))
         return r.fail(ManifestError::InvalidField, field + ".covers must be a list of chunk ids");
-    if (yyjson_arr_size(covers) > kMaxChunkCovers) {
+    if (yyjson_arr_size(covers) > contract::kMaxChunkCovers) {
         return r.fail(ManifestError::InvalidField,
-                      field + ".covers has more than " + std::to_string(kMaxChunkCovers) + " ids");
+                      field + ".covers has more than " + std::to_string(contract::kMaxChunkCovers) + " ids");
     }
     size_t i = 0, max = 0;
     yyjson_val* v = nullptr;
@@ -313,8 +314,9 @@ bool read_chunks(Reader& r, yyjson_val* chunks, Manifest& m) {
     if (!chunks) return true;
     if (!yyjson_is_arr(chunks)) return r.fail(ManifestError::InvalidField, "chunks must be an array");
     const size_t n = yyjson_arr_size(chunks);
-    if (n > kMaxChunks) {
-        return r.fail(ManifestError::InvalidField, "chunks has more than " + std::to_string(kMaxChunks) + " entries");
+    if (n > contract::kMaxChunks) {
+        return r.fail(ManifestError::InvalidField,
+                      "chunks has more than " + std::to_string(contract::kMaxChunks) + " entries");
     }
     m.chunks.reserve(n);
     size_t i = 0, max = 0;
@@ -339,12 +341,12 @@ bool read_chunks(Reader& r, yyjson_val* chunks, Manifest& m) {
         }
         std::optional<double> load, free_at;
         const std::string where = field + ".";
-        if (!read_number(r, c, "load", where, 1.0, kMaxChunkRadius, load) ||
-            !read_number(r, c, "free", where, 1.0, kMaxChunkRadius, free_at)) {
+        if (!read_number(r, c, "load", where, 1.0, contract::kMaxChunkRadius, load) ||
+            !read_number(r, c, "free", where, 1.0, contract::kMaxChunkRadius, free_at)) {
             return false;
         }
-        out.load = load.value_or(kChunkLoadDefault);
-        out.free = free_at.value_or(std::min(out.load * kChunkFreeFactor, kMaxChunkRadius));
+        out.load = load.value_or(contract::kDefaultChunkLoad);
+        out.free = free_at.value_or(std::min(out.load * contract::kChunkFreeFactor, contract::kMaxChunkRadius));
         if (out.free < out.load) return r.fail(ManifestError::InvalidField, field + ".free must be at least load");
         if (!read_covers(r, c, field, out)) return false;
     }
@@ -356,6 +358,15 @@ bool object_at(Reader& r, yyjson_val* obj, const char* key, const std::string& w
     out = yyjson_obj_get(obj, key);
     if (out && !yyjson_is_obj(out)) return r.fail(ManifestError::InvalidField, where + key + " must be an object");
     return true;
+}
+
+// One of the names this client knows, else empty (a newer manifest's value
+// falls back to the default instead of failing the space).
+std::string known(std::string v, std::span<const char* const> names) {
+    for (const char* n : names) {
+        if (v == n) return v;
+    }
+    return {};
 }
 
 bool read_look(Reader& r, yyjson_val* env, Look& look) {
@@ -416,17 +427,8 @@ bool read_look(Reader& r, yyjson_val* env, Look& look) {
     }
     std::string edges;
     if (!r.str(env, "edges", e, edges)) return false;
-    if (edges == "crisp" || edges == "smooth") look.edges = edges;
+    look.edges = known(std::move(edges), contract::kEdgeStyles);
     return true;
-}
-
-// One of the names this client knows, else empty (a newer manifest's value
-// falls back to the default instead of failing the space).
-std::string known(std::string v, std::initializer_list<const char*> names) {
-    for (const char* n : names) {
-        if (v == n) return v;
-    }
-    return {};
 }
 
 bool read_skybox(Reader& r, yyjson_val* env, Manifest& m) {
@@ -437,13 +439,13 @@ bool read_skybox(Reader& r, yyjson_val* env, Manifest& m) {
     Skybox out;
     std::string s;
     if (!r.str(sb, "preset", w, s)) return false;
-    out.preset = known(std::move(s), {"day", "pastel", "sunset", "night", "overcast"});
+    out.preset = known(std::move(s), contract::kSkyPresets);
     s.clear();
     if (!r.str(sb, "horizon", w, s)) return false;
-    out.horizon = known(std::move(s), {"hills", "city", "trees", "none"});
+    out.horizon = known(std::move(s), contract::kSkyHorizons);
     s.clear();
     if (!r.str(sb, "skyline", w, s)) return false;
-    out.skyline = known(std::move(s), {"megacity"});
+    out.skyline = known(std::move(s), contract::kSkySkylines);
     yyjson_val* clouds = nullptr;
     yyjson_val* time = nullptr;
     if (!object_at(r, sb, "clouds", w, clouds) || !object_at(r, sb, "time", w, time)) return false;
@@ -537,8 +539,9 @@ Manifest::Result Manifest::parse(std::span<const uint8_t> bytes, const Url& mani
         res.message = std::move(msg);
         return std::move(res);
     };
-    if (bytes.size() > kMaxManifestBytes) {
-        return fail(ManifestError::TooLarge, "manifest is larger than " + std::to_string(kMaxManifestBytes) + " bytes");
+    if (bytes.size() > contract::kMaxManifestBytes) {
+        return fail(ManifestError::TooLarge,
+                    "manifest is larger than " + std::to_string(contract::kMaxManifestBytes) + " bytes");
     }
 
     yyjson_read_err jerr{};

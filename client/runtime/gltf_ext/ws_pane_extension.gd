@@ -12,8 +12,6 @@ extends GLTFDocumentExtension
 
 const EXTENSION := "WS_pane"
 const META := &"ws_pane"
-const MIN_METRES := 0.25
-const MAX_METRES := 16.0
 const DEFAULT_SIZE := Vector2(2.0, 1.125)
 
 
@@ -48,5 +46,5 @@ static func read(name: Variant, size: Variant) -> Dictionary:
 		return {}
 	var s := DEFAULT_SIZE
 	if size is Array and size.size() == 2 and (size[0] is float or size[0] is int) and (size[1] is float or size[1] is int):
-		s = Vector2(clampf(float(size[0]), MIN_METRES, MAX_METRES), clampf(float(size[1]), MIN_METRES, MAX_METRES))
+		s = Vector2(size[0], size[1]).clampf(Contract.MIN_PANE_METRES, Contract.MAX_PANE_METRES)
 	return {name = name, size = s}

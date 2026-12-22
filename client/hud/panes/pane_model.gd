@@ -8,13 +8,13 @@ extends ScreenModel
 ## (the room's variables), state.x (a state machine's state) and me.x (this
 ## visitor's player variables). Values are filled in here, never
 ## evaluated: a binding is a path, not an expression. All filled text
-## together is cut at MAX_TEXT bytes, as the document's own text is.
+## together is cut at Contract.MAX_PANE_TEXT bytes, as the document's own text is.
 ##
 ## Steppers (v0.3.1) hold numbers in the app, input.x, that buttons send:
 ## "value": "{{input.amount}}". They start again when the pane is hidden.
 ##
 ## Game panes (v0.3 M18.5): an `each` block repeats its blocks for the
-## items of a list (at most MAX_EACH), and inside it the item's name
+## items of a list (at most Contract.MAX_PANE_EACH), and inside it the item's name
 ## (`item`, or its `as`) binds too: {{item}}, {{item.crop}}. `if` on any
 ## block and `enabled` on buttons and choices are conditions: a binding,
 ## or "!" and one (truthy()).
@@ -22,15 +22,8 @@ extends ScreenModel
 ## The model knows the room only through SpaceLogic; tests give it a
 ## stand-in `source` with the same few methods.
 
-## Bytes of filled text per pane.
-const MAX_TEXT := 4096
 ## Rows a table shows.
 const MAX_ROWS := 20
-const MAX_CHOICES := 4
-## Bytes of a button's value (the room refuses more).
-const MAX_VALUE := 64
-## Items an each block shows (the server and core say the same).
-const MAX_EACH := 32
 const ELLIPSIS := "…"
 ## Shown for a binding with no value yet (offline, before the room speaks).
 const MISSING := "–"
@@ -60,7 +53,7 @@ var state := {visible = false, data = {}, personal = false}
 ## Stepper name -> its number now (input.x).
 var inputs := {}
 
-var _budget := MAX_TEXT
+var _budget := Contract.MAX_PANE_TEXT
 ## The items of the each blocks being filled: [[name, value]...], innermost last.
 var _locals: Array = []
 
@@ -166,9 +159,9 @@ static func _kind(block: Variant) -> String:
 
 
 ## Starts a fill: views call this before reading a document's text, so the
-## MAX_TEXT budget counts each refresh once.
+## Contract.MAX_PANE_TEXT budget counts each refresh once.
 func begin() -> void:
-	_budget = MAX_TEXT
+	_budget = Contract.MAX_PANE_TEXT
 
 
 ## The document's title, filled ("" for none).
@@ -251,7 +244,7 @@ static func text_of(v: Variant) -> String:
 	if v is bool:
 		return "true" if v else "false"
 	if v is Array or v is Dictionary:
-		return JSON.stringify(v).left(MAX_VALUE * 4)
+		return JSON.stringify(v).left(Contract.MAX_PANE_VALUE * 4)
 	return str(v)
 
 
@@ -277,12 +270,12 @@ static func is_true(v: Variant) -> bool:
 	return false
 
 
-## An each block's items now (a list, or an object's values), at most MAX_EACH.
+## An each block's items now (a list, or an object's values), at most Contract.MAX_PANE_EACH.
 func each_items(block: Dictionary) -> Array:
 	var v: Variant = value(block.text)
 	if v is Dictionary:
 		v = (v as Dictionary).values()
-	return (v as Array).slice(0, MAX_EACH) if v is Array else []
+	return (v as Array).slice(0, Contract.MAX_PANE_EACH) if v is Array else []
 
 
 ## Fills inside an each block's item: its name binds to `item` until leave().
@@ -315,10 +308,10 @@ func choices(block: Dictionary) -> Array:
 		return out
 	var selected := text_of(value(block.selected)) if block.selected != "" else ""
 	var correct := text_of(value(block.correct)) if block.correct != "" else ""
-	for item: Variant in (items as Array).slice(0, MAX_CHOICES):
+	for item: Variant in (items as Array).slice(0, Contract.MAX_PANE_CHOICES):
 		var text := text_of(item.get("text")) if item is Dictionary else text_of(item)
 		var val := text_of(item.get("value", item.get("text"))) if item is Dictionary else text
-		val = _cut_bytes(val, MAX_VALUE)
+		val = _cut_bytes(val, Contract.MAX_PANE_VALUE)
 		var st := ChoiceButton.State.NORMAL
 		if correct != "":
 			st = ChoiceButton.State.RIGHT if val == correct else (
@@ -410,7 +403,7 @@ func image(path: String) -> Texture2D:
 func press(button: String, button_value := "") -> bool:
 	if source == null:
 		return false
-	return source.press_pane(name, button, _cut_bytes(button_value, MAX_VALUE))
+	return source.press_pane(name, button, _cut_bytes(button_value, Contract.MAX_PANE_VALUE))
 
 
 ## Why pressing does nothing now ("" when it works).

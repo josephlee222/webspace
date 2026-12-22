@@ -236,7 +236,7 @@ func test_document_fills_from_the_room() -> void:
 	src.state.data.question = "x".repeat(5000)
 	m.begin()
 	var long := m.fill(blocks[1].text)
-	assert_lte(long.to_utf8_buffer().size(), PaneModel.MAX_TEXT)
+	assert_lte(long.to_utf8_buffer().size(), Contract.MAX_PANE_TEXT)
 	assert_true(long.ends_with(PaneModel.ELLIPSIS))
 	assert_eq(m.fill("{{data.question}}"), "", "nothing left after the budget")
 
@@ -474,7 +474,7 @@ func test_conditions_and_items() -> void:
 	assert_false(m.truthy("vars.missing"))
 	assert_true(m.truthy("!vars.missing"))
 	src.vars.many = range(40)
-	assert_eq(m.each_items({text = "vars.many"}).size(), PaneModel.MAX_EACH)
+	assert_eq(m.each_items({text = "vars.many"}).size(), Contract.MAX_PANE_EACH)
 	assert_eq(m.each_items({text = "vars.dict"}), [1], "an object's values")
 	assert_eq(m.each_items({text = "vars.n"}), [], "not a list")
 	m.enter("item", {crop = "Carrot"})

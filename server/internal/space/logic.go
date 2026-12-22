@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/gltfstat"
 	"github.com/josephlee222/webspace/server/internal/logic"
 )
@@ -133,7 +134,7 @@ func checkPanes(root *os.Root, p *logic.Program, rep *Report) {
 			continue
 		}
 		label := fmt.Sprintf("logic: panes.%s document %q", name, doc)
-		data, err := readLimited(root, doc, logic.MaxPaneBytes)
+		data, err := readLimited(root, doc, contract.MaxPaneBytes)
 		if err != nil {
 			rep.addf("%s: %v", label, err)
 			continue

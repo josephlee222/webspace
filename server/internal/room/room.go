@@ -23,6 +23,7 @@ import (
 
 	protogo "github.com/josephlee222/webspace/proto/go"
 	"github.com/josephlee222/webspace/proto/go/wsproto"
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/logic"
 	"github.com/josephlee222/webspace/server/internal/modstate"
 	"github.com/josephlee222/webspace/server/internal/saved"
@@ -35,7 +36,6 @@ const (
 	DefaultIdleClose = 60 * time.Second
 	DefaultQueue     = 64
 	DefaultMaxSpeed  = 10 // m/s; avatars run at 4.5
-	MaxChatRunes     = 500
 )
 
 // Join errors.
@@ -418,7 +418,7 @@ func (r *Room) handle(ev event) {
 			return
 		}
 		text := ""
-		if utf8.ValidString(ev.text) && utf8.RuneCountInString(ev.text) <= MaxChatRunes {
+		if utf8.ValidString(ev.text) && utf8.RuneCountInString(ev.text) <= contract.MaxChatRunes {
 			text = strings.TrimSpace(textclean.Clean(ev.text, false))
 		}
 		if text == "" {

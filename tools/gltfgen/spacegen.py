@@ -27,6 +27,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+import contract
 from gltfgen import r
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,11 +35,6 @@ ROOT = Path(__file__).resolve().parents[2]
 # How far a pane stands in front of the surface it hangs on: enough that the
 # two never fight for the same depth, too little to see as a gap.
 PANE_LIFT = 0.02
-# How high a seat's top is over the floor by default: the app's sit clip fits it.
-SEAT_HEIGHT = 0.45
-NPC_FIELDS = ("title", "avatar", "model", "speed", "prompt", "range", "notice", "look_at_players", "visible")
-SET_FIELDS = ("positions", "grid", "yaw", "initial", "labels", "prompts", "range")  # logic.json's, besides models
-DISTRICT_TRI_MAX = 160_000  # each district is held to a phone's budget alone
 
 
 class SpaceScene:
@@ -172,7 +168,7 @@ class SpaceScene:
         name; settings are logic.json's npc fields (title -> "name",
         avatar or model, speed, prompt, range, notice, look_at_players,
         visible)."""
-        unknown = set(settings) - set(NPC_FIELDS)
+        unknown = set(settings) - set(contract.SOURCE_NPC_FIELDS)
         if unknown:
             raise ValueError(f"npc {name}: unknown setting {sorted(unknown)[0]!r}")
         self.npcs.append({"name": name, "t": [r(float(v)) for v in position], "yaw": float(yaw), **settings})
@@ -183,7 +179,7 @@ class SpaceScene:
         point), `positions` lists every item's point or `grid` lays them out
         ({"at", "columns", "rows", "step": [x, z]}); settings are the rest of
         logic.json's set fields (yaw, initial, labels, prompts, range)."""
-        unknown = set(settings) - set(SET_FIELDS)
+        unknown = set(settings) - set(contract.SOURCE_SET_FIELDS)
         if unknown:
             raise ValueError(f"set {name}: unknown setting {sorted(unknown)[0]!r}")
         if (positions is None) == (grid is None):
@@ -248,7 +244,7 @@ class SpaceScene:
 
     # districts ----------------------------------------------------------------
     def district(self, id: str, make, load: float | None = None, free: float | None = None, covers=(),
-                 tri_max: int = DISTRICT_TRI_MAX) -> None:
+                 tri_max: int = contract.MAX_DISTRICT_TRIANGLES) -> None:
         """A part of a big space streamed on its own: districts/<id>.glb,
         listed as a manifest chunk (docs/voxel-spaces.md#districts).
         `make()` returns an unbuilt SpaceScene holding only world (cubes,
@@ -266,7 +262,7 @@ class SpaceScene:
         """A spawn point; yaw 0 looks towards -Z."""
         self.spawns.append({"name": name, "title": title, "t": t, "yaw": yaw})
 
-    def seat(self, name: str, t, yaw: float = 0.0, height: float = SEAT_HEIGHT) -> None:
+    def seat(self, name: str, t, yaw: float = 0.0, height: float = contract.DEFAULT_SEAT_HEIGHT) -> None:
         """A seat people can sit on (0.4.0, OMI_seat): `t` is the middle of
         its top, the sitter faces `yaw` (0 looks towards -Z, like a spawn)
         and the floor is `height` metres under `t`. A bench is a row of

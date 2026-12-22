@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "webspace/core/canvas.hpp"
+#include "webspace/proto/contract_generated.h"
 
 using namespace webspace::core;
 
@@ -135,7 +136,7 @@ TEST_CASE("Canvas edits and cells pack as the room packs them", "[canvas]") {
     REQUIRE(decode_canvas_edits(packed, back));
     REQUIRE(back == edits);
     REQUIRE_FALSE(decode_canvas_edits(std::vector<uint8_t>{1, 2}, back));
-    REQUIRE_FALSE(decode_canvas_edits(std::vector<uint8_t>(3 * (kCanvasMaxEdits + 1)), back));
+    REQUIRE_FALSE(decode_canvas_edits(std::vector<uint8_t>(3 * (webspace::contract::kMaxBuildEdits + 1)), back));
 
     std::vector<uint8_t> cells(600, 0);
     cells[5] = 7;

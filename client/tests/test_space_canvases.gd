@@ -49,7 +49,7 @@ func test_logic_file_reads_canvases_and_palettes() -> void:
 	assert_eq(bench.prompt, "Build")
 	assert_eq(bench.range, 3.0)
 	assert_eq(d.canvases.turned.yaw, 90.0)
-	assert_eq(d.canvases.turned.range, LogicDef.DEFAULT_CANVAS_RANGE)
+	assert_eq(d.canvases.turned.range, Contract.DEFAULT_CANVAS_RANGE)
 	assert_false(d.is_empty())
 	var odd := LogicDef.parse(JSON.stringify({
 		"format": "webspace-logic/1",

@@ -194,7 +194,7 @@ const ShutdownGrace = 5 * time.Second
 
 // Broadcast sends text as a server chat line to every open room of space
 // ("" for every room) and returns how many rooms got it. The text is
-// cleaned and cut to MaxChatRunes.
+// cleaned and cut to contract.MaxChatRunes.
 func (m *Manager) Broadcast(space, text string) int {
 	if text = cleanLine(text); text == "" {
 		return 0

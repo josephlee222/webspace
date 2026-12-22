@@ -35,8 +35,6 @@ enum Status { NONE, OFFLINE, OFF, ON, PAUSED }
 
 const MAX_EVENTS := 50
 const LOGIC_PRIORITY := -5
-## Bytes of a pane button's value (the room refuses more).
-const MAX_VALUE_BYTES := 64
 
 var runtime: SpaceRuntime
 var presence: PresenceSync
@@ -365,7 +363,7 @@ func press_pane(pane: String, button: String, value := "") -> bool:
 	if status() != Status.ON or presence.room == null:
 		return false
 	var v := value
-	while v.to_utf8_buffer().size() > MAX_VALUE_BYTES:
+	while v.to_utf8_buffer().size() > Contract.MAX_PANE_VALUE:
 		v = v.left(v.length() - 1)
 	_log("pane %s %s %s" % [pane, button, v])
 	return presence.room.send_logic_input("pane_button", pane, button, v)
@@ -422,7 +420,7 @@ func _on_loaded(_url: String, m: Dictionary, root: Node3D, _at: Transform3D, _in
 		return
 	var gen := _gen
 	var origins: Array = m.get("allowed_origins", [])
-	var r: Dictionary = await runtime.fetch_asset(logic_url, "", 0, LOGIC_PRIORITY, origins, LogicDef.MAX_BYTES)
+	var r: Dictionary = await runtime.fetch_asset(logic_url, "", 0, LOGIC_PRIORITY, origins, Contract.MAX_LOGIC_FILE_BYTES)
 	if gen != _gen:
 		runtime.release_asset(r.get("pin", ""))
 		return

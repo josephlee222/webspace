@@ -14,14 +14,11 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/josephlee222/webspace/server/internal/contract"
 )
 
-// Limits.
 const (
-	// MaxSide is the largest model side MagicaVoxel allows.
-	MaxSide = 256
-	// MaxCells bounds a whole world grid (a file can place many models).
-	MaxCells = 1 << 26
 	// Air is the colour index of an empty cell.
 	Air = 0
 	// identity is the packed rotation of the identity matrix (nTRN _r).
@@ -180,8 +177,8 @@ func Read(data []byte) (*World, error) {
 			var s [3]int
 			for k := range 3 {
 				s[k] = int(int32(binary.LittleEndian.Uint32(c.body[4*k:])))
-				if s[k] <= 0 || s[k] > MaxSide {
-					return nil, fmt.Errorf("voxfile: model size %v is outside 1..%d", s, MaxSide)
+				if s[k] <= 0 || s[k] > contract.MaxVoxSide {
+					return nil, fmt.Errorf("voxfile: model size %v is outside 1..%d", s, contract.MaxVoxSide)
 				}
 			}
 			sizes = append(sizes, s)
@@ -340,8 +337,8 @@ func Read(data []byte) (*World, error) {
 		}
 	}
 	size := [3]int{hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]}
-	if size[0]*size[1]*size[2] > MaxCells {
-		return nil, fmt.Errorf("voxfile: the models span %v cubes, more than %d in all", size, MaxCells)
+	if size[0]*size[1]*size[2] > contract.MaxVoxCells {
+		return nil, fmt.Errorf("voxfile: the models span %v cubes, more than %d in all", size, contract.MaxVoxCells)
 	}
 	w.Size, w.Corner = size, lo
 	w.Cells = make([]uint8, size[0]*size[1]*size[2])
@@ -383,7 +380,7 @@ func putChunk(out *bytes.Buffer, id string, body, kids []byte) {
 
 // Write encodes w as a .vox file (version 150 with a scene graph), the way
 // the voxel kit writes its sources (write_vox_world): cut into models of at most
-// MaxSide a side, each trimmed to its cubes and placed by a translation;
+// contract.MaxVoxSide a side, each trimmed to its cubes and placed by a translation;
 // empty tiles are left out.
 func Write(w *World) []byte {
 	type part struct {
@@ -393,10 +390,10 @@ func Write(w *World) []byte {
 	}
 	var parts []part
 	sx, sy, sz := w.Size[0], w.Size[1], w.Size[2]
-	for x0 := 0; x0 < sx; x0 += MaxSide {
-		for y0 := 0; y0 < sy; y0 += MaxSide {
-			for z0 := 0; z0 < sz; z0 += MaxSide {
-				x1, y1, z1 := min(x0+MaxSide, sx), min(y0+MaxSide, sy), min(z0+MaxSide, sz)
+	for x0 := 0; x0 < sx; x0 += contract.MaxVoxSide {
+		for y0 := 0; y0 < sy; y0 += contract.MaxVoxSide {
+			for z0 := 0; z0 < sz; z0 += contract.MaxVoxSide {
+				x1, y1, z1 := min(x0+contract.MaxVoxSide, sx), min(y0+contract.MaxVoxSide, sy), min(z0+contract.MaxVoxSide, sz)
 				lo := [3]int{x1, y1, z1}
 				hi := [3]int{x0, y0, z0}
 				for z := z0; z < z1; z++ {

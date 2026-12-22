@@ -26,7 +26,6 @@ signal unread_changed(count: int)
 ## Open the person card for `id` (a people row or a name in the history).
 signal person_requested(id: int)
 
-const MAX_CHARS := 500  # server limit
 ## Lines kept for the history panel.
 const KEEP := 50
 ## What shows over the world (Settings > Display > Chat over the world).

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/pyjson"
 )
 
@@ -61,9 +62,8 @@ type spawn struct {
 // Seats (OMI_seat): the default height of a seat's
 // top over the floor, its depth front to back, and how far ahead the feet go.
 const (
-	SeatHeight = 0.45
-	seatDepth  = 0.4
-	seatFeet   = 0.1
+	seatDepth = 0.4
+	seatFeet  = 0.1
 )
 
 type seat struct {
@@ -212,9 +212,6 @@ func autoBoxes(occ []bool, shape [3]int) [][2][3]int {
 	return boxes
 }
 
-// MaxAutoBoxes is the most collider boxes one layer may make.
-const MaxAutoBoxes = 2000
-
 // addAutoColliders is boxes over the solid
 // cubes (water lets people wade), moved by offset (a prop's position).
 func (s *Scene) addAutoColliders(name string, g *Grid, offset [3]float64) (int, error) {
@@ -223,9 +220,9 @@ func (s *Scene) addAutoColliders(name string, g *Grid, offset [3]float64) (int, 
 		occ[i] = c != Air && g.Pal.Material[c] != "water"
 	}
 	boxes := autoBoxes(occ, g.Shape)
-	if len(boxes) > MaxAutoBoxes {
+	if len(boxes) > contract.MaxAutoBoxes {
 		return 0, &Error{fmt.Sprintf("layer %s: %d collider boxes (at most %d); set its collide to \"none\" and move "+
-			"small decoration into its own layer, or add colliders by hand", name, len(boxes), MaxAutoBoxes)}
+			"small decoration into its own layer, or add colliders by hand", name, len(boxes), contract.MaxAutoBoxes)}
 	}
 	v := g.Voxel
 	for n, b := range boxes {

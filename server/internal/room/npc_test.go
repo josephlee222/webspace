@@ -6,6 +6,7 @@ import (
 
 	protogo "github.com/josephlee222/webspace/proto/go"
 	"github.com/josephlee222/webspace/proto/go/wsproto"
+	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/logic"
 )
 
@@ -35,7 +36,7 @@ func TestNpcRoutesGoOutOnceForVersion4(t *testing.T) {
 	r.Logic(a.Client, protogo.LogicInput{Kind: wsproto.LogicInputKindInteract, Target: "bell"})
 	st := a.nextState(func(s protogo.LogicState) bool { return len(s.Npcs) > 0 })
 	pip := st.Npcs[0]
-	if len(pip.Route) != 1 || pip.Route[0] != [3]float32{0, 0, -20} || pip.Speed != float32(logic.DefaultNpcSpeed) {
+	if len(pip.Route) != 1 || pip.Route[0] != [3]float32{0, 0, -20} || pip.Speed != float32(contract.DefaultNpcSpeed) {
 		t.Fatalf("route %+v", pip)
 	}
 	if lo, hi := uint64(wa.ServerTimeUS), uint64(time.Now().UnixMicro()); pip.RouteStartUS < lo-5_000_000 || pip.RouteStartUS > hi {

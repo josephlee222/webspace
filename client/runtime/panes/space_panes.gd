@@ -26,7 +26,6 @@ signal cleared
 const MAX_LIVE := 4
 const FREEZE_M := 30.0
 const TICK_S := 0.25
-const MAX_DOCUMENT_BYTES := 64 * 1024
 ## Image files: bytes, and pixels a side; shown at most TEXTURE_PX a side.
 const MAX_IMAGE_BYTES := 2 * 1024 * 1024
 const MAX_IMAGE_PX := 2048
@@ -267,7 +266,7 @@ func _fetch_document(pane: String) -> void:
 	if url == "":
 		_done(gen, pane, {}, tr("This pane's document is not on the space's server"))
 		return
-	var r: Dictionary = await runtime.fetch_asset(url, "", 0, PRIORITY, [_origin()], MAX_DOCUMENT_BYTES)
+	var r: Dictionary = await runtime.fetch_asset(url, "", 0, PRIORITY, [_origin()], Contract.MAX_PANE_BYTES)
 	if gen != _gen:
 		runtime.release_asset(r.get("pin", ""))
 		return

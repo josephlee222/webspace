@@ -60,7 +60,7 @@ type Stats struct {
 	Notes []string
 	// Lights counts KHR_lights_punctual point and spot lights in the scene.
 	Lights int
-	// LitMeshes lists mesh instances reached by more than MaxLightsPerMesh
+	// LitMeshes lists mesh instances reached by more than contract.MaxLightsPerMesh
 	// point (or spot) lights: phones light a mesh with at most 8 of each
 	// kind (Godot's Mobile renderer), so the rest would not show there.
 	LitMeshes []LitMesh
@@ -80,10 +80,6 @@ type NodeExtra struct {
 	Node  string // the node's name, or "node N"
 	Value json.RawMessage
 }
-
-// MaxLightsPerMesh is how many point lights and how many spot lights the
-// Mobile renderer applies to one mesh instance.
-const MaxLightsPerMesh = 8
 
 // maxLightChecks caps lights x meshes pairs tested (an untrusted file could
 // ask for billions).

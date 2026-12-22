@@ -12,6 +12,8 @@ import (
 	"os"
 	"regexp"
 	"slices"
+
+	"github.com/josephlee222/webspace/server/internal/contract"
 )
 
 // The manifest's "environment" object, as the client reads it
@@ -21,7 +23,7 @@ import (
 // validate; an "edges" value this server does not know is a note, not a
 // problem, for the same reason.
 
-var colourRE = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
+var colourRE = regexp.MustCompile(`^` + contract.ColourPattern + `$`)
 
 // numberRange is the allowed range of a numeric look field.
 type numberRange struct{ lo, hi float64 }
@@ -42,19 +44,6 @@ var envObjects = map[string]map[string]*numberRange{
 	// 0.4.0: rain falling and wet ground (0 to 1), wind slanting the rain.
 	"weather": {"rain": {0, 1}, "wet": {0, 1}, "wind": {0, 30}, "wind_yaw": {-360, 360}},
 }
-
-// EdgeStyles are the values of environment.edges the client knows.
-var EdgeStyles = []string{"crisp", "smooth"}
-
-// SkyPresets and SkyHorizons are the environment.skybox values the client
-// knows (client/runtime/sky/sky_presets.gd). Others are notes, not
-// problems: a client that does not know one falls back to its default.
-var (
-	SkyPresets  = []string{"day", "pastel", "sunset", "night", "overcast"}
-	SkyHorizons = []string{"hills", "city", "trees", "none"}
-	// SkySkylines draw over a "city" horizon (0.4.0); older clients keep the city.
-	SkySkylines = []string{"megacity"}
-)
 
 // skyboxNumbers lists the numeric fields of environment.skybox objects.
 var skyboxNumbers = map[string]map[string]numberRange{
@@ -91,8 +80,8 @@ func checkEnvironment(root *os.Root, raw json.RawMessage, rep *Report) {
 		var edges string
 		if json.Unmarshal(v, &edges) != nil {
 			rep.addf("environment.edges must be a string")
-		} else if !slices.Contains(EdgeStyles, edges) {
-			rep.Notes = append(rep.Notes, fmt.Sprintf("environment.edges %q is not one of %v; clients ignore it", edges, EdgeStyles))
+		} else if !slices.Contains(contract.EdgeStyles, edges) {
+			rep.Notes = append(rep.Notes, fmt.Sprintf("environment.edges %q is not one of %v; clients ignore it", edges, contract.EdgeStyles))
 		}
 	}
 	if v, ok := env["skybox"]; ok {
@@ -146,7 +135,7 @@ func checkSkybox(root *os.Root, raw json.RawMessage, rep *Report) {
 	for _, f := range []struct {
 		key   string
 		known []string
-	}{{"preset", SkyPresets}, {"horizon", SkyHorizons}, {"skyline", SkySkylines}} {
+	}{{"preset", contract.SkyPresets}, {"horizon", contract.SkyHorizons}, {"skyline", contract.SkySkylines}} {
 		v, ok := box[f.key]
 		if !ok {
 			continue
@@ -218,20 +207,14 @@ func checkSkyImage(root *os.Root, field, ref string, rep *Report) {
 		return
 	}
 	defer f.Close()
-	if st, err := f.Stat(); err == nil && st.Size() > MaxSkyBytes {
-		rep.addf("%s %q is %d bytes; skies are at most %d", field, ref, st.Size(), MaxSkyBytes)
+	if st, err := f.Stat(); err == nil && st.Size() > contract.MaxSkyBytes {
+		rep.addf("%s %q is %d bytes; skies are at most %d", field, ref, st.Size(), contract.MaxSkyBytes)
 		return
 	}
-	if cfg, _, err := image.DecodeConfig(f); err == nil && max(cfg.Width, cfg.Height) > MaxSkySide {
-		rep.addf("%s %q is %dx%d; skies are at most %d px a side", field, ref, cfg.Width, cfg.Height, MaxSkySide)
+	if cfg, _, err := image.DecodeConfig(f); err == nil && max(cfg.Width, cfg.Height) > contract.MaxSkySide {
+		rep.addf("%s %q is %dx%d; skies are at most %d px a side", field, ref, cfg.Width, cfg.Height, contract.MaxSkySide)
 	}
 }
-
-// The client's sky image caps.
-const (
-	MaxSkyBytes = 32 << 20
-	MaxSkySide  = 8192
-)
 
 func checkColour(field string, v json.RawMessage, rep *Report) {
 	var s string

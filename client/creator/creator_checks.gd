@@ -8,8 +8,6 @@ extends RefCounted
 ##
 ## Problems stop a publish; warnings don't.
 
-## Triangle budget of a source that sets none (voxbuild.DefaultTriMax).
-const DEFAULT_TRIANGLES := 160000
 ## Creator spaces fit in this many metres across (the plan's limit).
 const MAX_SPAN_M := 128.0
 ## Warn when the build is this share of its budget.
@@ -25,7 +23,7 @@ static func budget(doc: Dictionary) -> int:
 	var b: Variant = doc.get("budget", {})
 	if b is Dictionary and (b as Dictionary).has("triangles"):
 		return maxi(int(b.triangles), 1)
-	return DEFAULT_TRIANGLES
+	return Contract.DEFAULT_SPACE_TRIANGLES
 
 
 ## Everything wrong with the source: [{id, level, text, where: AABB or

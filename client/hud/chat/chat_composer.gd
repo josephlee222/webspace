@@ -44,7 +44,7 @@ func _init() -> void:
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	field.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	field.edit.accessibility_name = "Chat message"
-	field.edit.max_length = ChatModel.MAX_CHARS
+	field.edit.max_length = Contract.MAX_CHAT_RUNES
 	field.edit.keep_editing_on_text_submit = true
 	field.clearable = false  # Close sits right beside it
 	field.set_action(&"send", "Send", func() -> void:

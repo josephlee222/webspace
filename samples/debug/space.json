@@ -4,8 +4,8 @@
   "description": "Test lab: toasts, every kind of pane, sample NPCs, a build canvas and neon",
   "scene": {
     "url": "scene.glb",
-    "sha256": "f33680037ac04efce18c4211800fd2f29c369be188db28d27bb3a6c8cc4e70bb",
-    "bytes": 1025524
+    "sha256": "4fa38b00b90df945981512a6b9778ece62e6aaf12b964f4a647e70ff3ec43dfa",
+    "bytes": 648824
   },
   "thumbnail": "thumbnail.png",
   "logic": "logic.json",

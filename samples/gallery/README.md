@@ -27,4 +27,4 @@ cd server && go run ./cmd/wsd validate ../samples/gallery
 
 The generator's docstring lists the layout contracts the tests rely on. The plaza's north gate links here with `../gallery#entrance`.
 
-About 60k triangles in four 16 m chunks, all in the voxel material (colours per vertex) plus glow for the lamps and skylights, 3.4 MB plain and about 540 KB packed. To change a label, edit `ARTWORKS` and run the generator. Warm interior light comes from the manifest's `environment` (sun, ambient, sky colours, crisp edges).
+About 27k triangles in four 16 m chunks, all in the voxel material (colours per vertex) plus glow for the lamps and skylights, 1.8 MB plain and about 310 KB packed. To change a label, edit `ARTWORKS` and run the generator. Warm interior light comes from the manifest's `environment` (sun, ambient, sky colours, crisp edges).

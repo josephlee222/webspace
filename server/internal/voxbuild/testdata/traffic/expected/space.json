@@ -3,8 +3,8 @@
   "title": "Traffic",
   "scene": {
     "url": "scene.glb",
-    "sha256": "a1314e2d1d7166129ed2fadf453e058de2d615ec3bc678b05d04df17cf292b5a",
-    "bytes": 22536
+    "sha256": "5cff74a188a0c4c7f5cd13d198ac5f506f37f01ed2ea905778ac15c0a70ac3e3",
+    "bytes": 22072
   },
   "environment": {
     "skybox": {

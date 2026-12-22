@@ -4,8 +4,8 @@
   "description": "Z\u00fcrich at night",
   "scene": {
     "url": "scene.glb",
-    "sha256": "7310d76bde47318b90f3cefedb24c2d6ff11a31724b64c392cb30a0987ddf46f",
-    "bytes": 113740
+    "sha256": "ca9104247b887323e8214970a158816e381705730672f7592b721f168b2ac9d7",
+    "bytes": 90672
   },
   "spawn": "start"
 }

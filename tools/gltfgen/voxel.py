@@ -22,6 +22,7 @@ still exact.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Sequence
 
 import numpy as np
@@ -252,7 +253,23 @@ class VoxelGrid:
 
     # coordinates ------------------------------------------------------------
     def _steps(self, metres: float) -> int:
-        return int(round(metres / self.voxel))
+        """Whole cubes in a length or position. Half a cube always goes up
+        (round() would go to the even one), so a shape is as many cubes wide
+        wherever it stands; the small extra takes up float error."""
+        return math.floor(metres / self.voxel + 0.5 + 1e-6)
+
+    def _span(self, p0, p1) -> tuple[list[int], list[int]]:
+        """The cubes [a, b) between corners p0 and p1 (metres). A span too
+        thin to hold a cube is an error: the caller meant to draw something
+        and nothing would show."""
+        a = [self._steps(min(p0[k], p1[k]) - self.lo[k]) for k in range(3)]
+        b = [self._steps(max(p0[k], p1[k]) - self.lo[k]) for k in range(3)]
+        for k in range(3):
+            size = abs(p1[k] - p0[k])
+            if a[k] == b[k] and size > 1e-6:
+                raise ValueError(f"{size:g} m along {'xyz'[k]} at {min(p0[k], p1[k]):g} holds no {self.voxel:g} m cube, "
+                                 "so nothing would be drawn (paint a surface with mark())")
+        return a, b
 
     def index(self, p: Sequence[float]) -> tuple[int, int, int]:
         """The cube whose low corner is nearest to point p (metres)."""
@@ -312,9 +329,14 @@ class VoxelGrid:
     # brushes ----------------------------------------------------------------
     def box(self, p0, p1, fill, mode: str = "set") -> int:
         """Every cube between corners p0 and p1 (metres)."""
-        a = [self._steps(min(p0[k], p1[k]) - self.lo[k]) for k in range(3)]
-        b = [self._steps(max(p0[k], p1[k]) - self.lo[k]) for k in range(3)]
+        a, b = self._span(p0, p1)
         return self.paint(a, b, lambda ix, iy, iz: True, fill, mode)
+
+    def mark(self, p0, p1, y: float, fill) -> int:
+        """Paint on a floor whose top is at height y: recolours the cubes
+        under the surface between corners p0 and p1 (x, z in metres). Road
+        lines and tiles have no height of their own."""
+        return self.box((p0[0], y - self.voxel, p0[1]), (p1[0], y, p1[1]), fill, mode="replace")
 
     def cylinder(self, base, radius: float, height: float, fill, inner: float = 0.0, mode: str = "set") -> int:
         """Upright cylinder (or a tube with `inner` > 0) standing on base."""
@@ -380,8 +402,7 @@ class VoxelGrid:
         end `rise` points to ("+x", "-x", "+z", "-z"): ramps, roofs."""
         if rise not in ("+x", "-x", "+z", "-z"):
             raise ValueError("rise is +x, -x, +z or -z")
-        a = [self._steps(min(p0[k], p1[k]) - self.lo[k]) for k in range(3)]
-        b = [self._steps(max(p0[k], p1[k]) - self.lo[k]) for k in range(3)]
+        a, b = self._span(p0, p1)
         k = 0 if rise[1] == "x" else 2
         length, height = b[k] - a[k], b[1] - a[1]
 
@@ -404,8 +425,7 @@ class VoxelGrid:
         against units(metres). The grid's lo should be a multiple of half a
         cube for exact centres."""
         off = [int(round(2 * self.lo[k] / self.voxel)) + 1 for k in range(3)]
-        a = [self._steps(min(p0[k], p1[k]) - self.lo[k]) for k in range(3)]
-        b = [self._steps(max(p0[k], p1[k]) - self.lo[k]) for k in range(3)]
+        a, b = self._span(p0, p1)
 
         def m(ix, iy, iz):
             return mask(2 * ix + off[0], 2 * iy + off[1], 2 * iz + off[2])

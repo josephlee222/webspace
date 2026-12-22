@@ -117,6 +117,47 @@ class ShapesTest(unittest.TestCase):
                 panes = {int(c) for i, c in enumerate(row[run * 24:(run + 1) * 24]) if i % 6}
                 self.assertEqual(len(panes), 1, f"run {run} at {y} m")
 
+    def test_roads_have_lines_and_crossings(self) -> None:
+        b = ck.Block(0, 0, top=20.0)
+        # Half an avenue on each side, a road and an alley down the middle.
+        bands = [(0.0, 6.0), (40.0, 48.0), (60.0, 65.0), (90.0, 96.0)]
+        ck.streets(b, bands, [(0.0, 6.0), (40.0, 48.0), (90.0, 96.0)])
+        white = b.palette["white"]
+        top = b.street.v[:, b.street.index((0, -0.25, 0))[1], :] == white  # the asphalt's top cubes
+        self.assertEqual(b.street.count("white"), int(top.sum()), "paint lies in the road, not on it")
+
+        def painted(x: float, z: float) -> bool:
+            return bool(top[int(x * 4), int(z * 4)])
+
+        self.assertTrue(painted(44.1, 25.0) and painted(43.9, 25.0), "a dash on the middle of the road")
+        self.assertFalse(painted(44.1, 28.0), "a gap")
+        self.assertTrue(painted(0.1, 25.0), "half an avenue: the line is on the cell's edge")
+        self.assertFalse(painted(62.5, 25.0), "alleys have none")
+        self.assertFalse(top[41 * 4:47 * 4, 41 * 4:47 * 4].any(), "the junction is clear")
+        for z in (38.0, 49.5):  # a crossing on each side of it, kerb to kerb
+            stripes = top[40 * 4:48 * 4, int(z * 4)]
+            self.assertEqual(int(np.count_nonzero(np.diff(stripes.astype(int)) == 1)), 7)
+            self.assertTrue((stripes == stripes[::-1]).all(), "the same on both sides of the middle")
+
+    def test_a_canal_has_no_road_paint(self) -> None:
+        b = ck.Block(0, 0, top=20.0)
+        canal = (37.0, 59.0)
+        ck.streets(b, [(0.0, 6.0)], [canal], unmarked=[canal])
+        top = b.street.v[:, b.street.index((0, -0.25, 0))[1], :] == b.palette["white"]
+        self.assertFalse(top[6 * 4:].any(), "no line along the water")
+        self.assertTrue(top[0, 42 * 4:45 * 4].all(), "the bridge keeps the avenue's line")
+
+    def test_thin_things_show_in_the_tower_grid(self) -> None:
+        b = ck.Block(0, 0, top=30.0, size=32.0)
+        ck.walkway(b, (4.0, 4.0), (24.0, 8.0), 16.0)
+        rail = b.palette["rail"]
+        j = b.towers.index((0, 16.0, 0))[1]
+        for z in (4.25, 7.75):  # a quarter metre thick, on a half metre grid
+            k = int(z / ck.TOWER_VOXEL)
+            self.assertTrue((b.towers.v[8:48, j, k] == rail).all(), f"the rail at z {z}")
+        with self.assertRaises(ValueError):  # thinner than any cube of the city
+            b.box((4, 20, 4), (8, 20.01, 8), "tile")
+
     def test_a_flight_of_stairs_in_half_metre_steps(self) -> None:
         b = ck.Block(0, 0, top=20.0, size=32.0)
         end = ck.stairs(b, 2.0, 30.0, 2.0, 0.0, 14.0, "n", step=0.5)

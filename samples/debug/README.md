@@ -2,7 +2,7 @@
 
 A test lab for space logic: one small room with a station for each thing a space can do, so a change to the app or the server can be tried by walking up to it. Toasts to the west, panes to the north, NPCs to the east, building (south-west) and neon (south-east) to the south; the welcome board at the start teleports to each station, and the portal on the south wall goes back to the plaza.
 
-`generate.py` builds the room with the voxel kit in `tools/gltfgen` (0.25 m cubes on a 1 m checker floor, about 13k triangles); `debug_rules.py` writes the rules and the pane documents, one section per station. Like the farm, the rules, panes and `logic.json` are committed so they can be read as an example (`--check` fails when they differ from what the script writes); the scene, the sound, the pane pictures, the hen and the nav graph are not.
+`generate.py` builds the room with the voxel kit in `tools/gltfgen` (0.25 m cubes on a 1 m checker floor, about 8k triangles); `debug_rules.py` writes the rules and the pane documents, one section per station. Like the farm, the rules, panes and `logic.json` are committed so they can be read as an example (`--check` fails when they differ from what the script writes); the scene, the sound, the pane pictures, the hen and the nav graph are not.
 
 ```
 python3 samples/debug/generate.py            # write the space and its files

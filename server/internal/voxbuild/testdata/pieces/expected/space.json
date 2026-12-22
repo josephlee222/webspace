@@ -3,8 +3,8 @@
   "title": "Pieces",
   "scene": {
     "url": "scene.glb",
-    "sha256": "4607936e32da7b8ebb9cda9518bd90d09126d80994d59c1cb7a8b50907f067cc",
-    "bytes": 170728
+    "sha256": "69c239c47a15c4b8e82cf9112950e53880719b661c4c4b2dc8337166e5cb56cd",
+    "bytes": 138772
   },
   "logic": "logic.json",
   "spawn": "start"

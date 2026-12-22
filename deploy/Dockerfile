@@ -3,7 +3,7 @@
 # Docker, any container host). Build from the repository root:
 #   docker build -f deploy/Dockerfile -t webspace-demo .
 # SAMPLES names the samples to bake in, by folder; without it every sample but
-# the city (about 235 MB of districts before packing), which has a server of
+# the city (about 155 MB of districts before packing), which has a server of
 # its own:
 #   docker build -f deploy/Dockerfile --build-arg SAMPLES=city -t webspace-city .
 # Give such a server a [[redirect]] from /plaza to your main one, so its

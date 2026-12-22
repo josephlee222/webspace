@@ -2,7 +2,7 @@
 
 A farm game in voxels, through the plaza's south arch: claim a free field, buy plots in it, plant seeds from Mabel, come back when they are ripe, sell the harvest and climb the Top farmers board. A farmer's plots and crops are saved with them, not with a field, so they come back on whichever field they claim next, grown for the time they were away. It is the example of the v0.3 game kit: prop sets, saved data, NPCs, HUD stats and `min_app`.
 
-`generate.py` is the source of truth. It builds the farm with the voxel kit in `tools/gltfgen` (0.25 m cubes, about 47k triangles), makes Mabel, the hens and the plot models, and writes the game's files. Like the quiz, the rules, panes and `logic.json` are committed so they can be read as an example (`--check` fails when they differ from what the script writes); the models, sounds and nav graph are not.
+`generate.py` is the source of truth. It builds the farm with the voxel kit in `tools/gltfgen` (0.25 m cubes, about 43k triangles), makes Mabel, the hens and the plot models, and writes the game's files. Like the quiz, the rules, panes and `logic.json` are committed so they can be read as an example (`--check` fails when they differ from what the script writes); the models, sounds and nav graph are not.
 
 ```
 python3 samples/farm/generate.py            # write the space, its models and logic

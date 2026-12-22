@@ -4,8 +4,8 @@
   "title": "Logic fixture",
   "scene": {
     "url": "scene.glb",
-    "sha256": "59f145d24ce7ff1bfd2158d731541a711ff3900d96a85a4c4221c1284c7fc488",
-    "bytes": 14352
+    "sha256": "aca90696d38ec955ac05f7710bb110ca5d72cc449a85b3b98595fe5fdf8bb713",
+    "bytes": 10348
   },
   "thumbnail": "thumbnail.png",
   "logic": "rules/logic.json",

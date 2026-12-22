@@ -358,11 +358,11 @@ class Farm(SpaceScene):
         for side, name in ((-1, "prices"), (1, "top")):
             x = side * 3.5
             back = x + side * 0.125
-            for dz in (-1.375, 1.125):
+            for dz in (-1.5, 1.25):
                 g.box((back - 0.125, 0, z + dz), (back + 0.125, 2.75, z + dz + 0.25), c["post"])
-            g.box((back - 0.125, 0.875, z - 1.375), (back + 0.125, 2.625, z + 1.375), c["wood"][0])
-            g.box((back - 0.25, 2.625, z - 1.625), (back + 0.25, 2.875, z + 1.625), c["red_roof"][0])
-            self.col_box(f"board_{name}", (back, 1.375, z), (0.5, 2.75, 2.75))
+            g.box((back - 0.125, 0.75, z - 1.5), (back + 0.125, 2.75, z + 1.5), c["wood"][0])
+            g.box((x - 0.25, 2.75, z - 1.75), (x + 0.25, 3.0, z + 1.75), c["red_roof"][0])
+            self.col_box(f"board_{name}", (back, 1.5, z), (0.5, 3.0, 3.0))
             # the pane is fixed to the board's face, facing the path
             self.pane(name, (side * (3.5 - PANE_LIFT), 1.75, z), (2.4, 1.5), yaw=90.0 if side < 0 else -90.0)
 
@@ -398,7 +398,7 @@ class Farm(SpaceScene):
             for zz in (dz0 + f * 2.0, dz1 - f * 2.0):
                 g.box((x0 - 0.25, f * 3.0, zz - 0.125), (x0, f * 3.0 + 0.25, zz + 0.125), c["trim"])
         # hay loft window
-        g.box((x0 - 0.125, 4.75, -21.75), (x0, 5.75, -20.25), c["window"])
+        g.box((x0, 4.75, -21.75), (x0 + 0.25, 5.75, -20.25), c["window"])
         g.box((x0 - 0.25, 4.5, -22.0), (x0, 4.75, -20.0), c["trim"])
         self.col_box("barn", ((x0 + x1) / 2, 3.0, (z0 + z1) / 2), (x1 - x0 + 0.5, 6.0, z1 - z0))
         # hay bales by the door

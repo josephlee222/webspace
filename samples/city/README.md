@@ -12,13 +12,13 @@ Each cell streams in three rings ([docs/performance.md](../../docs/performance.m
 
 | Ring | Cubes | Load / free | Triangles a file |
 | --- | --- | --- | --- |
-| near (every cell) | 0.25 m streets, 0.5 m towers | 40 / 60 m | 47k to 140k |
-| mid (every cell) | 1 m (from 4 m below the streets, so the canals show) | 250 / 300 m | 4k to 18k |
+| near (every cell) | 0.25 m streets, 0.5 m towers | 40 / 60 m | 15k to 89k |
+| mid (every cell) | 1 m (from 4 m below the streets, so the canals show) | 250 / 300 m | 2k to 15k |
 | far (every cell) | 4 m | always | under 2k |
 
-Each view stays within about 5% of 350k triangles (the Medium budget) at full range, and Medium's shorter rings bring it under; weaker tiers shorten them further. The canals' water lies 2 m below the streets: the base scene cuts the same trench in its ground (its lower layer is the water seen from afar) and keeps people out with walls behind the quay rails and decks at the bridges, whatever has streamed in.
+Every view stays under 290k triangles at full range (the Medium budget is 350k), and weaker tiers shorten the rings further. The canals' water lies 2 m below the streets: the base scene cuts the same trench in its ground (its lower layer is the water seen from afar) and keeps people out with walls behind the quay rails and decks at the bridges, whatever has streamed in.
 
-It is heavy (about 235 MB of districts before packing, 37 MB after), so the usual commands skip it:
+It is heavy (about 155 MB of districts before packing, 27 MB after), so the usual commands skip it:
 
 ```
 python3 samples/city/generate.py             # about 1 min on 4 cores; --check fails if space.json is stale

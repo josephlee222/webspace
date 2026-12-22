@@ -26,23 +26,23 @@ Downloads go through the asset cache with a pin, which is released when the chun
 
 | View | Triangles | Draw calls |
 | --- | --- | --- |
-| arrival (Spire Plaza) | 267k | 156 |
-| spire_up | 156k | 144 |
-| ring_avenue | 361k | 201 |
-| market_alley | 190k | 83 |
-| market_avenue | 364k | 158 |
-| stacks_street | 199k | 95 |
-| stacks_walkway | 223k | 101 |
-| gardens_roof | 369k | 181 |
-| corporate_avenue | 204k | 87 |
-| canal_bridge | 90k | 51 |
-| club | 37k | 15 |
-| docks_cranes | 83k | 63 |
-| maglev (Market station) | 316k | 173 |
-| skyline | 301k | 154 |
-| aerial | 165k | 81 |
+| arrival (Spire Plaza) | 207k | 97 |
+| spire_up | 118k | 79 |
+| ring_avenue | 274k | 128 |
+| market_alley | 132k | 55 |
+| market_avenue | 105k | 36 |
+| stacks_street | 158k | 54 |
+| stacks_walkway | 190k | 79 |
+| gardens_roof | 282k | 164 |
+| corporate_avenue | 161k | 63 |
+| canal_bridge | 62k | 35 |
+| club | 37k | 12 |
+| docks_cranes | 49k | 40 |
+| maglev (Market station) | 224k | 105 |
+| skyline | 214k | 143 |
+| aerial | 134k | 115 |
 
-The busiest views (looking across the middle of the city at full range) run up to 5% over the Medium budget, which Medium's shorter rings take back. Medium draws its rings to 85% of these radii and Low to 70%. What keeps a district cheap: the greedy mesher merges faces of one colour and even corner shading, so parts stand flush in a wall or a cube clear of it (a box against a wall shades, and splits, the wall all round it), patterns use coarse cells, footprints are whole metres (so the 1 m copy has no notches), and edges and crowns use flat neon (no spill, so no 1 m light lattice). A near district is 47k (the Docks) to 140k triangles, a mid tile 4k to 18k, a far block under 2k. The base scene (ground, plaza, Spire, maglev, skyline, the trains, the Sky Deck, the props and 13 NPCs' paths) is 99k triangles and 110 draw calls.
+The busiest views (looking across the middle of the city at full range) stay within the Medium budget with a fifth of it to spare. Medium draws its rings to 85% of these radii and Low to 70%. What keeps a district cheap: the greedy mesher merges faces of one colour whose corner shading is even, or even along the way it merges (the strip along a kerb or a wall's foot is one long face), so parts stand flush in a wall or a cube clear of it (a small box against a wall shades, and splits, the wall all round it); near districts are meshed in 32 m chunks (against 16 m: a third fewer draw calls, 4% more triangles in view), patterns use coarse cells, footprints are whole metres (so the 1 m copy has no notches), and edges and crowns use flat neon (no spill, so no 1 m light lattice). A near district is 15k (the Docks) to 89k triangles, a mid tile 2k to 15k, a far block about 1k at most. The base scene (ground, plaza, Spire, maglev, skyline, the trains, the Sky Deck, the props and 13 NPCs' paths) is 79k triangles and 110 draw calls.
 
 ## Quality manager (`client/runtime/quality_manager.gd`)
 

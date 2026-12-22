@@ -290,11 +290,11 @@ class Yard(SpaceScene):
         g.box((x0 + 0.75, 0.75, z1), (x1 - 0.75, 1.0, z1 + 0.5), c["timber"][1])
         for k, bx in enumerate((-1.5, -0.75, 0.75)):
             g.box((bx, 1.0, z1 + 0.125), (bx + 0.5, 1.125, z1 + 0.375), c["paper"])
-            g.box((bx + 0.125, 1.0, z1 + 0.125), (bx + 0.25, 1.125, z1 + 0.375), c["ink"])
+            g.box((bx, 1.0, z1 + 0.125), (bx + 0.25, 1.125, z1 + 0.375), c["ink"])
         # a roof sloping to the back, trim and a lit window in the back room
         g.slope((x0 - 0.5, 3.0, z0 - 0.5), (x1 + 0.5, 3.75, z1 + 0.75), c["roof"][0], rise="-z")
         g.box((x0, 2.75, z1), (x1, 3.0, z1 + 0.25), c["trim"])
-        g.box((x0 - 0.125, 1.25, z0 + 1.5), (x0, 2.0, z0 + 3.0), c["window"])
+        g.box((x0, 1.25, z0 + 1.5), (x0 + 0.25, 2.0, z0 + 3.0), c["window"])
         # a sign on the roof edge over the window: PLANS
         rows = text_rows("PLANS")
         w = text_width("PLANS") * 0.25
@@ -361,13 +361,13 @@ class Yard(SpaceScene):
         """A board on two posts, facing south (or north, read from the path
         when it stands south of it)."""
         g, c = self.g, self.c
-        w = size[0] / 2 + 0.25
+        w = math.ceil(size[0] * 2 + 0.75) / 4  # whole cubes, with a frame round the pane
         back = z + 0.125 if north else z - 0.125
         for dx in (-w, w - 0.25):
             g.box((x + dx, 0, back - 0.125), (x + dx + 0.25, 2.75, back + 0.125), c["post"])
-        g.box((x - w, 0.875, back - 0.125), (x + w, 2.625, back + 0.125), c["timber"][0])
-        g.box((x - w - 0.25, 2.625, back - 0.25), (x + w + 0.25, 2.875, back + 0.25), c["shed"][0])
-        self.col_box(f"board_{name}", (x, 1.375, back), (2 * w + 0.5, 2.75, 0.5))
+        g.box((x - w, 0.75, back - 0.125), (x + w, 2.75, back + 0.125), c["timber"][0])
+        g.box((x - w - 0.25, 2.75, z - 0.25), (x + w + 0.25, 3.0, z + 0.25), c["shed"][0])
+        self.col_box(f"board_{name}", (x, 1.5, back), (2 * w + 0.5, 3.0, 0.5))
         if north:
             self.pane(name, (x, 1.75, z - PANE_LIFT), size, yaw=180.0)
         else:
@@ -395,7 +395,7 @@ class Yard(SpaceScene):
         g.box((cx - 0.75, h + 0.25, cz + 1.0), (cx + 0.75, h + 0.75, cz + 1.25), c["window"])
         g.box((cx - 7.0, h + 1.0, cz - 0.25), (cx + 9.0, h + 1.5, cz + 0.25), yellow[0])  # jib
         g.box((cx - 7.0, h + 0.25, cz - 0.5), (cx - 5.0, h + 1.0, cz + 0.5), c["stone_d"])  # counterweight
-        g.box((cx + 8.0, 4.0, cz - 0.05), (cx + 8.125, h + 1.0, cz + 0.075), c["crane_d"])  # cable
+        g.box((cx + 8.0, 4.0, cz), (cx + 8.25, h + 1.0, cz + 0.25), c["crane_d"])  # cable
         g.box((cx + 7.5, 3.0, cz - 0.5), (cx + 8.75, 4.0, cz + 0.5), c["blocks"][7])  # a block on the hook
         g.box((cx - 1.5, 0, cz - 1.5), (cx + 1.5, 0.5, cz + 1.5), c["stone_d"])
         self.col_box("crane", (cx, 0.75 + 5.0, cz), (2.0, 11.5, 2.0))
@@ -442,7 +442,7 @@ class Yard(SpaceScene):
         # crates by the arch and the shed
         for k, (x, z) in enumerate(((26.0, 4.5), (27.0, 4.5), (26.5, 5.5), (-5.0, -13.0), (-5.0, -12.0))):
             g.box((x, 0, z), (x + 0.75, 0.75, z + 0.75), c["timber"][k % 3])
-            g.box((x + 0.125, 0.75 - 0.125, z), (x + 0.625, 0.75, z + 0.75), c["timber_d"])
+            g.box((x + 0.25, 0, z), (x + 0.5, 0.75, z + 0.75), c["timber_d"])  # a strap round it
             self.col_box(f"crate_{k}", (x + 0.375, 0.375, z + 0.375), (0.75, 0.75, 0.75))
         # a water trough with a tap by the shed
         g.box((-6.5, 0, -10.5), (-4.5, 0.75, -9.75), c["stone_d"])

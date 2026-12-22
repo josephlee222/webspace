@@ -38,6 +38,7 @@ var center := Vector2.ZERO
 
 var _ring: Control
 var _closing := false
+var _asked := Vector2.ZERO  # where open_at() wanted the centre
 var _pointed := false  # the highlight follows a finger or pointer
 
 
@@ -55,6 +56,7 @@ func _init() -> void:
 	_ring = B.named(Control.new(), "Ring")
 	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_ring)
+	Bind.layout(self, _place_again)
 
 
 func set_items(list: Array) -> void:
@@ -82,7 +84,8 @@ func open_at(global_center: Vector2) -> void:
 	highlighted = -1
 	_pointed = false
 	visible = true
-	_place(global_center - get_global_rect().position)
+	_asked = global_center - get_global_rect().position
+	_place(_asked)
 	for b in buttons:
 		b.button_pressed = false
 	Motion.show(_ring, Motion.Kind.POP, Motion.FAST)
@@ -150,6 +153,12 @@ static func index_towards(v: Vector2, count: int) -> int:
 static func offset_of(i: int, count: int, radius: float) -> Vector2:
 	var angle := TAU * i / count
 	return Vector2(sin(angle), -cos(angle)) * radius
+
+
+## The screen turned or the UI size changed while the ring is open.
+func _place_again() -> void:
+	if is_open():
+		_place(_asked)
 
 
 func _place(want: Vector2) -> void:

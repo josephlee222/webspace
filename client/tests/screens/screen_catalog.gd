@@ -15,7 +15,8 @@ extends Node
 ## changed, and DIR/results.json; quits with 1 if any picture changed, is
 ## new, or has no picture any more, or if UiAudit finds a problem on any
 ## (a control too small, cut off, without a name or out of reach, or text
-## and icons hard to read on what is behind them). With --shard=K/N it takes every Nth
+## and icons hard to read on what is behind them), or if a phone screen looks
+## different when the UI size changes while it is open (_check_live). With --shard=K/N it takes every Nth
 ## state from the Kth, writes DIR/results-K.json and leaves the check for
 ## baselines no state renders to `python tools/build.py screens`, which runs
 ## the shards in parallel under xvfb, merges them, writes the HTML report
@@ -29,6 +30,8 @@ const MAX_CHANGED := 0.001
 const BASELINE := "res://tests/screens/baseline"
 ## Seconds to wait after a state is built, so transitions have finished.
 const SETTLE_S := 0.6
+## Seconds to wait after the UI size changed on an open screen (Motion is off).
+const LIVE_SETTLE_S := 0.15
 
 var _out := ""
 var _baseline := ""
@@ -38,6 +41,7 @@ var _shards := 1
 var _settings := ""
 var _places := ""
 var _motion := false
+var _live := {}  # state -> its picture after the UI size changed while it was open
 ## Strip frames are shrunk to at most this wide (px).
 const STRIP_FRAME_W := 320
 
@@ -75,14 +79,14 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	for d in ["shots", "diff"]:
+	for d in ["shots", "diff", "live"]:
 		DirAccess.make_dir_recursive_absolute(_out.path_join(d))
 	var results: Array[Dictionary] = []
 	var made := {}
 	var failed := 0
-	var index := -1
+	var states := {}  # a state's shots stay in one shard: _check_live compares two of them
 	for shot: Dictionary in (ScreenFixtures.motions() if _motion else ScreenFixtures.shots()):
-		index += 1
+		var index: int = states.get_or_add(shot.state, states.size())
 		if _shard > 0 and index % _shards != _shard - 1:
 			continue
 		if _only != "" and not (shot.name as String).contains(_only):
@@ -149,11 +153,14 @@ func _take(shot: Dictionary) -> Dictionary:
 		await RenderingServer.frame_post_draw
 		img = get_viewport().get_texture().get_image()
 		audit = UiAudit.all(get_tree().root) + UiAudit.contrast(get_tree().root, img)
+		if shot.get("resize", false):
+			await _resize_live(shot)
 	_teardown(main)
 	await _frames(2)
 	var name: String = shot.name
 	img.convert(Image.FORMAT_RGB8)
 	img.save_png(_out.path_join("shots").path_join(name + ".png"))
+	_check_live(shot, img, audit)
 	var r := {name = name, state = shot.state, size = [dp.x, dp.y], audit = Array(audit), changed = 0.0}
 	if shot.get("audit_only", false):
 		r.status = "same"
@@ -176,6 +183,34 @@ func _take(shot: Dictionary) -> Dictionary:
 	if r.status == "changed":
 		(diff[1] as Image).save_png(_out.path_join("diff").path_join(name + ".png"))
 	return r
+
+
+## Changes the UI size while the screen is open, as Settings does, and keeps
+## the picture for _check_live().
+func _resize_live(shot: Dictionary) -> void:
+	Settings.set_value(UserSettings.UI_SCALE, ScreenFixtures.LARGE)
+	await get_tree().create_timer(LIVE_SETTLE_S).timeout
+	await _frames(3)
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.convert(Image.FORMAT_RGB8)
+	_live[shot.state] = img
+
+
+## A screen whose size changed while it was open looks like one opened at
+## that size: a part that kept its old size is a problem.
+func _check_live(shot: Dictionary, img: Image, audit: PackedStringArray) -> void:
+	if not shot.get("large", false) or not _live.has(shot.state):
+		return
+	var live: Image = _live[shot.state]
+	_live.erase(shot.state)
+	if live.get_data() == img.get_data():
+		return
+	var diff := _diff(img, live)
+	if diff[0] > MAX_CHANGED:
+		audit.append("%.2f%% differs when the UI size changes while it is open (live/, diff/live-)" % (diff[0] * 100.0))
+		live.save_png(_out.path_join("live").path_join(shot.name + ".png"))
+		(diff[1] as Image).save_png(_out.path_join("diff").path_join("live-" + shot.name + ".png"))
 
 
 ## Runs `trigger` with Motion's clock held and returns its frames side by

@@ -23,6 +23,12 @@ var noun := "new":
 	set(v):
 		noun = v
 		_refresh()
+## Wholly inside its corner instead of over it: for options in a row that
+## scrolls, which cuts off whatever sticks out (TabRow, SegmentedControl).
+var inside := false:
+	set(v):
+		inside = v
+		_refresh()
 ## Tone of the fill (UiTokens.TONES): danger (alerts), accent (unread) or
 ## neutral (a plain count).
 var tone := &"danger":
@@ -65,10 +71,10 @@ func _refresh() -> void:
 	if not dot and count > 0:
 		var font := get_theme_font(&"font", &"Label")
 		w = maxf(h, font.get_string_size(text(), HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size()).x + Ui.dp(10))
-	size = Vector2(w, h)
-	custom_minimum_size = size
+	custom_minimum_size = Vector2(w, h)  # first: the size can't go under it
+	size = custom_minimum_size
 	# Centred on the parent's top-right corner, nudged inside.
-	position = Vector2(-w * 0.5 - Ui.dp(4), -h * 0.5 + Ui.dp(4))
+	position = Vector2(-w - Ui.dp(2), Ui.dp(2)) if inside else Vector2(-w * 0.5 - Ui.dp(4), -h * 0.5 + Ui.dp(4))
 	if get_parent() is Control:
 		position.x += (get_parent() as Control).size.x
 	queue_redraw()

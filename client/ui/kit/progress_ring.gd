@@ -54,7 +54,7 @@ func _ready() -> void:
 
 
 func _resize() -> void:
-	custom_minimum_size = Vector2.ONE * Ui.dp(size_dp)
+	B.size(self, size_dp, size_dp)
 	queue_redraw()
 
 

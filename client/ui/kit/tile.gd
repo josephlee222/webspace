@@ -153,7 +153,7 @@ func _recolor() -> void:
 ## as the box needs (a Button ignores its children's sizes).
 func _fit() -> void:
 	if form == Form.CARD:
-		picture.custom_minimum_size.y = Ui.dp(CARD_PICTURE_DP)
+		B.height(picture, CARD_PICTURE_DP)
 	var sb := get_theme_stylebox(&"normal")
 	var tl := Vector2(sb.get_margin(SIDE_LEFT), sb.get_margin(SIDE_TOP)) if sb else Vector2.ZERO
 	var br := Vector2(sb.get_margin(SIDE_RIGHT), sb.get_margin(SIDE_BOTTOM)) if sb else Vector2.ZERO

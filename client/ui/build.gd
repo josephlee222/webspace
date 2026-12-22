@@ -67,9 +67,17 @@ static func pad(step: StringName, child: Control = null) -> MarginContainer:
 
 ## A raised panel (theme variation &"Card", or `style`).
 static func card(child: Control = null, style := &"Card") -> PanelContainer:
-	var p := PanelContainer.new()
-	p.theme_type_variation = style
-	return add(p, [child] if child else [])
+	return add(look(PanelContainer.new(), style), [child] if child else [])
+
+
+## Gives a panel one of the theme's looks (&"Page", &"ChipCard"). A name the
+## theme doesn't have is an error; set on the control it would just show the
+## plain panel.
+static func look(c: Control, variation: StringName) -> Control:
+	if ThemeDB.get_project_theme().get_type_variation_base(variation) == &"":
+		push_error("B.look: the theme has no variation %s (ThemeBuilder)" % variation)
+	c.theme_type_variation = variation
+	return c
 
 
 ## Centres `child` in the whole parent; clicks go through the empty space.
@@ -122,17 +130,7 @@ static func button(text: String, look := &"filled", action := Callable(), tone :
 	b.text = text
 	look_of(b, look, tone)
 	b.tooltip_text = tip
-	b.custom_minimum_size.y = Ui.dp(UiTokens.MIN_TOUCH)
-	# MIN_TOUCH tall at every UI size, also when the size changed while it
-	# was out of the tree; a height its owner set is the owner's to keep.
-	var made := {y = b.custom_minimum_size.y, owned = false}
-	var fit := func(_s: float) -> void:
-		made.owned = made.owned or not is_equal_approx(b.custom_minimum_size.y, made.y)
-		if not made.owned:
-			b.custom_minimum_size.y = Ui.dp(UiTokens.MIN_TOUCH)
-			made.y = b.custom_minimum_size.y
-	Bind.on(b, Ui.scale_changed, fit)
-	b.tree_entered.connect(fit.bind(0.0))
+	height(b, UiTokens.MIN_TOUCH)
 	if action.is_valid():
 		b.pressed.connect(action)
 	return b
@@ -215,9 +213,7 @@ static func gap(step := &"md") -> Control:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if not UiTokens.STEPS.has(step):
 		push_error("B.gap: no spacing step %s (UiTokens.STEPS)" % step)
-	var d := Ui.dp(UiTokens.STEPS.get(step, 0))
-	c.custom_minimum_size = Vector2(d, d)
-	return c
+	return size(c, UiTokens.STEPS.get(step, 0), UiTokens.STEPS.get(step, 0))
 
 
 ## Children on top of each other (Stack).
@@ -255,9 +251,26 @@ static func expand(c: Control, both := false) -> Control:
 	return c
 
 
-## A minimum width in dp (a token or a screen's named constant).
+## A minimum width in dp (a token or a screen's named constant) that follows
+## the UI size, like height(), size() and icon() (Follow).
 static func width(c: Control, dp: float) -> Control:
-	c.custom_minimum_size.x = Ui.dp(dp)
+	Follow.size(c, dp, Follow.KEEP)
+	return c
+
+
+static func height(c: Control, dp: float) -> Control:
+	Follow.size(c, Follow.KEEP, dp)
+	return c
+
+
+static func size(c: Control, w_dp: float, h_dp: float) -> Control:
+	Follow.size(c, w_dp, h_dp)
+	return c
+
+
+## A Lucide icon at `dp` on a Button or a TextureRect; &"" for none.
+static func icon(c: Control, icon_name: StringName, dp := 20.0) -> Control:
+	Follow.icon(c, icon_name, dp)
 	return c
 
 

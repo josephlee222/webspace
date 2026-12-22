@@ -27,7 +27,7 @@ var _tone := &"neutral"
 func _init() -> void:
 	super()  # Card: focus mode and focus ring
 	name = "TitlePill"
-	theme_type_variation = &"PillCard"
+	B.look(self, &"PillCard")
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	accessibility_name = "Address"
@@ -63,7 +63,7 @@ func show_space(title: String, subtitle: String, icon: StringName, tone: StringN
 
 ## Sizes the text to fit beside the other visible controls in the row.
 func fit() -> void:
-	custom_minimum_size.y = Ui.dp(HEIGHT_DP)  # follows UI size
+	B.height(self, HEIGHT_DP)  # follows UI size
 	# Trimmed labels measure zero wide, so give the lines their text's width.
 	var want := maxf(_text_width(title_label) if title_label.visible else 0.0,
 		_text_width(host_label) if host_label.visible else 0.0)
@@ -79,8 +79,15 @@ func fit() -> void:
 	lines.custom_minimum_size.x = maxf(minf(want + 1.0, cap), Ui.dp(MIN_TEXT_DP))
 
 
+## fit() for a new UI size: first gives its width back, so that the row can
+## shrink to the screen before its room is measured.
+func refit() -> void:
+	B.width(lines, MIN_TEXT_DP)
+	Bind.next_frame(self, fit)
+
+
 func _paint() -> void:
-	lock.texture = Ui.icon(_icon, LOCK_PX)
+	B.icon(lock, _icon, LOCK_PX)
 	lock.modulate = Ui.tone(_tone, &"fill")
 
 

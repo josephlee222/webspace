@@ -77,6 +77,25 @@ func test_ui_lint_finds_new_hand_built_controls_and_stale_entries() -> void:
 	DirAccess.remove_absolute(dir)
 
 
+func test_ui_lint_finds_sizes_that_do_not_follow_and_raw_panel_names() -> void:
+	var dir := "user://lint-%d" % Time.get_ticks_usec()
+	DirAccess.make_dir_recursive_absolute(dir)
+	var f := FileAccess.open(dir + "/view.gd", FileAccess.WRITE)
+	f.store_string("\n".join([
+		"a.custom_minimum_size.y = Ui.dp(HEIGHT_DP)",
+		"b.custom_minimum_size = Vector2.ONE * Ui.dp(SIDE_DP)",
+		"c.custom_minimum_size = Vector2(Ui.dp(W_DP), Ui.dp(H_DP))",
+		"d.icon = Ui.icon(&\"plus\", 18)",
+		"e.theme_type_variation = &\"Page\"",
+		"f.custom_minimum_size.x = minf(Ui.dp(MAX_DP), size.x)",
+		"_far = Ui.dp(FAR_DP)",
+	]))
+	f.close()
+	assert_eq(UiLint.scan(dir), {"view.gd": {"frozen_size": [1, 2, 3], "frozen_icon": [4], "raw_panel_variation": [5]}})
+	DirAccess.remove_absolute(dir + "/view.gd")
+	DirAccess.remove_absolute(dir)
+
+
 func test_real_screens_pass_the_audit() -> void:
 	var all := PackedStringArray()
 	for ui_size: float in [0.8, 1.5]:

@@ -23,7 +23,10 @@ The parts every screen shares: the theme and UI size, icons, the kit controls in
 - Sizes are dp at UI size 1.0. The `Ui` autoload (`client/ui/ui.gd`)
   rewrites the project theme's sizes from an unscaled build when the UI
   size changes (0.8x to 1.5x, `webspace/ui_scale` in `user://settings.cfg`),
-  so screens need no scaling code. `Ui.set_scheme()` (Settings > Theme,
+  so text, padding and corners need no scaling code. Sizes and icons a screen
+  gives itself follow through `B.width`, `B.height`, `B.size` and `B.icon`
+  (`Follow`), and a layout that measures its room runs again through
+  `Bind.layout(view, place)`. `Ui.set_scheme()` (Settings > Theme,
   `webspace/theme`) rebuilds the theme in another scheme; high contrast also
   outlines every surface.
 - A space may set `environment.accent` (`"#rrggbb"`) in its manifest. While
@@ -103,7 +106,7 @@ By family
 | Rows and fields | `FieldRow` (`ToggleRow`, `SliderRow`, `SegmentedRow`, `StepperRow`), `CheckRow`, `ListRow`, `TextField`, `SuggestList` |
 | Overlays | `OverlayPlacement` under `Overlay` (`Dialog`, `Menu`, `Popover`) and `Sheet` (`PaletteSheet`, pane and people sheets), `SheetHeader`, `PersonHeader` |
 | Messages | `MessageCard`: `Notice` (top lane), `Snackbar` (bottom lane); `Banner` for what stays |
-| Pictures | `Avatar`, `PersonChip`, `Thumbnail`, `PictureCard`, `FitGrid`, `TileGrid` / `Tile`, `IconDisc`, `IconImage`, `ModelPreview` |
+| Pictures | `Avatar`, `Thumbnail`, `PictureCard`, `FitGrid`, `TileGrid` / `Tile`, `IconDisc`, `IconImage`, `ModelPreview` |
 | Navigation | `TabRow`, `SegmentedControl`, `SectionHeader`, `ListView`, `PageStack` |
 | Keys | `KeyCap`, `KeyList`, `ScrimChip` |
 
@@ -149,8 +152,7 @@ By family
 | `EmptyState` | `EmptyState.make(&"history", "No spaces yet", "…", "Open the plaza")`: icon, title, line, optional action |
 | `Banner` | Inline message: `Banner.make(&"warn", text, "Retry now", dismissible)`; tone accent (news), warn, danger or good picks the icon and tint; `flat = true` inside a card (no shadow) |
 | `Avatar` | A person as a disc (0.4.0): `Avatar.of(name, key, size_dp, portrait)`, their portrait (a built-in avatar's, an NPC's) or their initial at 45% of the disc in white over `Avatar.color_for(key)`, a stable colour per identity key. People rows, chat, the person card, settings' keys and round tiles all use it |
-| `PersonChip` | An `Avatar` plus name, `muted` icon and `speaking` ring |
-| `Badge` | `Badge.attach(button)`: count (99+) or `dot` at the top-right corner; `tone` (accent for news, text for a plain count) and `noun` ("3 new", "3 here") |
+| `Badge` | `Badge.attach(button)`: count (99+) or `dot` at the top-right corner; `tone` (accent for news, text for a plain count) and `noun` ("3 new", "3 here"); `inside` keeps it within the button, for rows that scroll and would cut it off |
 | `TouchTooltip` | `TouchTooltip.attach(button)`: hold 500 ms on a touchscreen to see the tooltip (IconButton does this itself) |
 | `SegmentedControl` | 2 to 5 options in one row (`make(["Low", "High"], 0)` or `{text, icon, tip}` dicts), `selected(i)`, `set_badge(i, n)`; stacks the options vertically when the widest no longer fits |
 | `Stepper` | A whole number set with − and + in a rounded track (`make(low, high, start, "Carrots to buy")`), `value_changed(n)`, `set_value(n, notify)`; each button is a full 48 dp target and greys out at its end; `set_interactive(false)` for a picture of one (pane steppers on the wall) |

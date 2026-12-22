@@ -198,7 +198,10 @@ func touch_rect(c: Control) -> Rect2:
 ## A palette colour from the theme (type "Palette"): bg, surface, text,
 ## muted, accent, link, warn, danger and the rest in theme.tres.
 func color(name: StringName) -> Color:
-	return ThemeDB.get_project_theme().get_color(name, &"Palette")
+	var theme := ThemeDB.get_project_theme()
+	if not theme.has_color(name, &"Palette"):
+		push_error("Ui.color: no palette colour %s (UiTokens)" % name)  # it would draw black
+	return theme.get_color(name, &"Palette")
 
 
 ## A part of a tone (UiTokens.TONES: neutral, accent, good, warn, danger) in

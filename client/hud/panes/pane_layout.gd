@@ -229,7 +229,7 @@ static func picture() -> Thumbnail:
 	var pic := Thumbnail.make()
 	pic.fit = Thumbnail.Fit.CONTAIN
 	pic.fallback_icon = &"image"
-	pic.custom_minimum_size.y = Ui.dp(IMAGE_DP)
+	B.height(pic, IMAGE_DP)
 	B.expand(pic, true)
 	return pic
 

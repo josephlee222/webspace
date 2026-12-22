@@ -55,7 +55,7 @@ func _ready() -> void:
 
 
 func _resize() -> void:
-	custom_minimum_size.y = Ui.dp(height_dp)
+	B.height(self, height_dp)
 	queue_redraw()
 
 

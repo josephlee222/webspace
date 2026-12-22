@@ -6,8 +6,9 @@ extends RefCounted
 ## Label.new(), spacing steps (B.pad(&"lg"), B.vbox(&"md")) and text roles
 ## (Text.make(text, &"caption", &"danger")) and button looks (B.button(text,
 ## &"tonal")) instead of per-control overrides, theme variation names and
-## hand-made StyleBoxFlats; sizes are named constants through Ui.dp (no literal
-## minimum sizes) and padding is B.pad or B.inset (no MarginContainer.new()).
+## hand-made StyleBoxFlats; sizes are named constants (no literal minimum
+## sizes) that follow the UI size (B.width, B.height, B.size, B.icon) and
+## padding is B.pad or B.inset (no MarginContainer.new()).
 ## The kit itself (res://ui) may do all of these.
 ##
 ## ALLOWED lists what a screen may still do by hand, with the reason; U4
@@ -34,6 +35,14 @@ const RULES := {
 	# Buttons by look and tone (B.button(text, &"tonal", action, &"danger"),
 	# IconButton.set_look), never a variation name (FlatDangerButton).
 	"raw_button_variation": "&\"[A-Za-z]*Button\"",
+	# Panels by B.card(child, &"Page") or B.look(panel, &"ChipCard"), which
+	# know the theme's names; a wrong one set by hand shows a plain panel.
+	"raw_panel_variation": "theme_type_variation\\s*=",
+	# Sizes and icons that follow the UI size: B.width, B.height, B.size and
+	# B.icon (Follow). Set by hand they keep the size they were made at.
+	"frozen_size": "custom_minimum_size(\\.[xy])?\\s*=\\s*(" \
+		+ "(Vector2\\.ONE\\s*\\*\\s*)?Ui\\.dp(_size)?\\([^()]*\\)|Vector2\\(Ui\\.dp\\([^()]*\\),\\s*Ui\\.dp\\([^()]*\\)\\))\\s*$",
+	"frozen_icon": "\\.(icon|texture)\\s*=\\s*Ui\\.icon\\(",
 }
 
 ## View script (under ROOTS) -> rules it may still break, and the

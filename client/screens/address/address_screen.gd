@@ -85,7 +85,7 @@ func build() -> void:
 	add_child(panel)
 	panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	panel.minimum_size_changed.connect(_fit_panel)
-	resized.connect(_place_chips)
+	Bind.layout(self, _place_chips)
 	edge_inset.changed.connect(_fit_panel)
 	_fit_panel()
 	Bind.changed(self, model, _render)

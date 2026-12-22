@@ -68,7 +68,7 @@ func _init() -> void:
 	_title_pad.visible = false
 	_column.add_child(_title_pad)
 	header_picture = B.named(Thumbnail.make(Color(0, 0, 0, 0), UiTokens.RADIUS_SM), "Picture")
-	header_picture.custom_minimum_size = Vector2.ONE * Ui.dp(HEADER_PICTURE_DP)
+	B.size(header_picture, HEADER_PICTURE_DP, HEADER_PICTURE_DP)
 	header_title = B.named(B.data(Text.line("", &"heading")), "Title")
 	header_subtitle = B.named(B.data(Text.line("", &"caption")), "Subtitle")
 	var lines := B.expand(B.vbox(&"none", [header_title, header_subtitle]))
@@ -174,7 +174,7 @@ func _prepare() -> void:
 	title_label.visible = title_label.text != "" and compact and not _has_header() and not side
 	_title_pad.visible = title_label.visible
 	if title_label.visible:
-		title_label.custom_minimum_size.y = Ui.dp(32)
+		B.height(title_label, 32)
 		title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 

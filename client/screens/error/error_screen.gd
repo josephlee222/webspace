@@ -77,8 +77,7 @@ func build() -> void:
 	var scroll := B.scroll(center)
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(scroll)
-	resized.connect(_fit)
-	Bind.on(self, Ui.scale_changed, func(_s: float) -> void: _refresh_look())
+	Bind.layout(self, _fit)
 	Bind.on(self, Ui.colors_changed, _refresh_look)
 	Bind.changed(self, model, _render)
 	(model as ErrorModel).note.connect(func(text: String) -> void: Notice.say(text))
@@ -133,19 +132,23 @@ func _render() -> void:
 func _refresh_look() -> void:
 	_shade.color = Ui.color(&"bg")
 	var info: Dictionary = (model as ErrorModel).info
-	details_button.icon = Ui.icon(&"chevron-down" if details_button.button_pressed else &"chevron-right", 18)
+	B.icon(details_button, &"chevron-down" if details_button.button_pressed else &"chevron-right", 18)
 	if info.is_empty():
 		return
 	icon_disc.tone = info.tone
 	icon_disc.fallback_icon = info.icon
-	var w := minf(Ui.dp(TEXT_DP), maxf(size.x - Ui.dp(EDGE_DP), Ui.dp(TEXT_MIN_DP)))
 	for c: Control in [title_label, text_label, details]:
-		c.custom_minimum_size.x = w
+		c.custom_minimum_size.x = _room(TEXT_DP)
+
+
+## `dp` wide, or what the edges leave on a narrow screen.
+func _room(dp: float) -> float:
+	return minf(Ui.dp(dp), maxf(size.x - Ui.dp(EDGE_DP), Ui.dp(TEXT_MIN_DP)))
 
 
 ## Buttons side by side when there's room, else stacked full width.
 func _fit() -> void:
 	buttons.vertical = size.x < Ui.dp(NARROW_DP)
 	for b: Control in buttons.get_children():
-		b.custom_minimum_size.x = Ui.dp(STACKED_DP) if buttons.vertical else 0.0
+		b.custom_minimum_size.x = _room(STACKED_DP) if buttons.vertical else 0.0
 	_refresh_look()

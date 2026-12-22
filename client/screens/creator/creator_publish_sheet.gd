@@ -60,16 +60,16 @@ func _init(m: CreatorModel) -> void:
 	report = CreatorReportView.new()
 	report.show_checks.connect(func() -> void: show_checks.emit())
 	test = B.named(B.button(tr("Test on server"), &"outline", _test), "TestButton") as Button
-	test.icon = Ui.icon(&"flask-conical", 18)
+	B.icon(test, &"flask-conical", 18)
 	publish = B.named(B.button(tr("Publish"), &"filled", _publish.bind(false), &"accent"), "PublishButton") as Button
-	publish.icon = Ui.icon(&"upload", 18)
+	B.icon(publish, &"upload", 18)
 	buttons = B.named(B.hbox(&"", [B.expand(test), B.expand(publish)]), "Buttons") as HBoxContainer
 	published = B.named(Banner.make(&"good", "", tr("Copy link")), "Published") as Banner
 	published.action_pressed.connect(_copy_link)
 	revisions = CreatorRevisionsView.new(m)
 	delete = B.named(B.button(tr("Delete from the server"), &"plain", func() -> void: delete_pressed.emit(), &"danger"),
 		"DeleteButton") as Button
-	delete.icon = Ui.icon(&"trash-2", 18)
+	B.icon(delete, &"trash-2", 18)
 	delete.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var body := B.named(B.vbox(&"2xl", [status, failure, published, no_server, choose_box, where_box, report, buttons,
 		revisions, delete, B.gap(&"sm")]), "Body") as VBoxContainer
@@ -79,7 +79,7 @@ func _init(m: CreatorModel) -> void:
 
 func _build_choose() -> void:
 	server_button = B.named(B.data(B.button("", &"outline", _pick_server)), "Server") as Button
-	server_button.icon = Ui.icon(&"chevron-down", 16)
+	B.icon(server_button, &"chevron-down", 16)
 	server_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	address = TextField.new()
 	address.name = "Address"

@@ -67,6 +67,7 @@ func _init(model: SpaceModel = null) -> void:
 
 func _ready() -> void:
 	resized.connect(pill.fit)
+	Bind.on(self, Ui.scale_changed, func(_s: float) -> void: pill.refit())
 	if space:
 		Bind.changed(self, space, render)
 

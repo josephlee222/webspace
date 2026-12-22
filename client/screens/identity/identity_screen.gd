@@ -47,7 +47,7 @@ func build() -> void:
 	hide_kind = Motion.Kind.SLIDE_UP
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := B.named(Panel.new(), "Page") as Panel
-	bg.theme_type_variation = &"Page"
+	B.look(bg, &"Page")
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)

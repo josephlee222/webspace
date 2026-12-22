@@ -54,7 +54,6 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	Ui.scale_changed.connect(func(_s: float) -> void: _refresh())
 	_refresh()
 
 
@@ -83,7 +82,7 @@ func set_interactive(on: bool) -> void:
 
 func _refresh() -> void:
 	label.text = str(value)
-	label.custom_minimum_size.x = Ui.dp(VALUE_DP)
+	B.width(label, VALUE_DP)
 	minus.disabled = value <= low
 	plus.disabled = value >= high
 	label.accessibility_name = "%s %d" % [accessibility_name, value] if accessibility_name != "" else str(value)

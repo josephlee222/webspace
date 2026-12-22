@@ -37,7 +37,7 @@ static func make(m: PaneModel, interactive_ := false, pinned_ := false) -> PaneD
 	v.model = m
 	v.interactive = interactive_
 	v.pinned = pinned_
-	v.theme_type_variation = &"BarePanel" if interactive_ else &"PanePanel"
+	B.look(v, &"BarePanel" if interactive_ else &"PanePanel")
 	v._answers = PaneAnswers.new(m, interactive_, v._press)
 	v._answers.picked.connect(v.refresh)
 	return v
@@ -216,7 +216,7 @@ func _block(block: Dictionary) -> Control:
 			return stars
 		"spacer":
 			var gap := Control.new()
-			gap.custom_minimum_size.y = Ui.dp(float(block.number))
+			B.height(gap, float(block.number))
 			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			return gap
 	return null

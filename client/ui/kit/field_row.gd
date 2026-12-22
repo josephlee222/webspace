@@ -55,7 +55,7 @@ func setup(title: String, hint: String, control_: Control, place_ := Place.BESID
 	if place == Place.BESIDE:
 		B.spacing(self, &"none")
 		line = B.hbox(&"md", [B.expand(words), control])
-		line.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
+		B.height(line, Ui.MIN_TOUCH)
 		control.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		add_child(line)
 	else:

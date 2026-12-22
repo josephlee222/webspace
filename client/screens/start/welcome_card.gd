@@ -32,17 +32,6 @@ func _init(model: StartModel) -> void:
 	add_child(B.card(B.inset(B.vbox(&"", [B.vbox(&"xxs", [title, intro]), name_field, avatars, buttons]), &"md")))
 
 
-func _ready() -> void:
-	Bind.on(self, Ui.scale_changed, _size_buttons)
-	_size_buttons(Ui.ui_scale)
-
-
-## A touch target at any UI size (B.button sized them for the scale then).
-func _size_buttons(_s: float) -> void:
-	for b: Button in [skip_button, done_button]:
-		b.custom_minimum_size.y = Ui.dp(UiTokens.MIN_TOUCH)
-
-
 func render() -> void:
 	var w := _model.welcome()
 	visible = not w.is_empty()

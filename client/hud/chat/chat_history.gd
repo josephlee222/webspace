@@ -22,7 +22,7 @@ var close_button: IconButton
 
 func _init() -> void:
 	name = "ChatSheet"
-	theme_type_variation = &"HistoryPanel"
+	B.look(self, &"HistoryPanel")
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	anchor_left = 0.0
@@ -36,7 +36,7 @@ func _init() -> void:
 	list = B.named(ListView.new(), "Scroll")
 	list.key = &"seq"
 	list.row_builder = func(line: Dictionary) -> Control: return ChatLine.make(line, false, false, person_tapped.emit)
-	list.rows.theme_type_variation = &""
+	B.spacing(list.rows, &"")
 	list.rows.size_flags_vertical = Control.SIZE_SHRINK_END | Control.SIZE_EXPAND  # newest at the bottom
 	# The keyboard stays up after a send; Send (and Enter) waits for text.
 	input = B.named(TextField.new(), "SheetInput")
@@ -48,11 +48,7 @@ func _init() -> void:
 		send.emit(input.text)
 		input.text = "", true)
 	add_child(B.vbox(&"xs", [B.hbox(&"", [title, close_button]), list, input]))
-	_size_log()
-
-
-func _ready() -> void:
-	Bind.on(self, Ui.scale_changed, func(_s: float) -> void: _size_log())
+	B.height(list, LOG_MIN_DP)
 
 
 ## Shows `lines` (ChatModel lines, oldest first); only new ones are built.
@@ -68,7 +64,3 @@ func scroll_to_end() -> void:
 
 func is_typing() -> bool:
 	return input.edit.has_focus()
-
-
-func _size_log() -> void:
-	list.custom_minimum_size.y = Ui.dp(LOG_MIN_DP)

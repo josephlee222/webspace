@@ -133,7 +133,7 @@ func _header(title: String) -> Label:
 	if h == null:
 		h = B.data(Text.caption(title)) as Label
 		h.name = "Section"
-		h.custom_minimum_size.y = Ui.dp(UiTokens.MIN_TOUCH - UiTokens.SPACE_LG)
+		B.height(h, UiTokens.MIN_TOUCH - UiTokens.SPACE_LG)
 		h.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		_headers[title] = h
 	return h

@@ -30,7 +30,7 @@ var edge: EdgeInset
 
 func _init() -> void:
 	name = "Rail"
-	theme_type_variation = &"Page"
+	B.look(self, &"Page")
 	tools = ToolGroup.make(true)
 	tools.add_section(&"tool", ToolGroup.Kind.PICK_ONE, [
 		{id = &"select", icon = &"mouse-pointer-2", text = "Select"},

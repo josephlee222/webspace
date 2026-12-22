@@ -16,7 +16,7 @@ var graph: FrameGraph
 
 func _init() -> void:
 	name = "Card"
-	theme_type_variation = &"ChipCard"
+	B.look(self, &"ChipCard")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	modulate.a = ALPHA
 	label = B.named(Text.caption(""), "Stats")
@@ -39,4 +39,4 @@ func render(m: DebugModel) -> void:
 
 func _size() -> void:
 	position = Ui.dp_size(AT_DP)
-	graph.custom_minimum_size = Ui.dp_size(GRAPH_DP)
+	B.size(graph, GRAPH_DP.x, GRAPH_DP.y)

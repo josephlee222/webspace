@@ -76,6 +76,7 @@ var footer: VBoxContainer
 var edge_inset: EdgeInset
 var _compact := false
 var _closing := false  # sliding out: no longer counts as open
+var _drag_out: Tween  # the slide-out after a swipe closed it
 var _refit_queued := false
 var _clear_top := -1.0  # UiStack.top_clearance at the last placing
 var _rest := Rect2()  # where the last placing put it (not where a slide has it)
@@ -128,7 +129,7 @@ func _ready() -> void:
 	UiStack.keyboard_changed.connect(func() -> void:
 		if is_open():
 			_place())
-	Ui.scale_changed.connect(func(_s: float) -> void: _place())
+	Bind.rescaled(self, _place)
 	visibility_changed.connect(_report_cover)
 	tree_exiting.connect(UiStack.uncover.bind(self))
 	_place()
@@ -149,6 +150,7 @@ func is_open() -> bool:
 
 func open() -> void:
 	_closing = false
+	_drag_out = null
 	_place()
 	if use_scrim:
 		_ensure_scrim()
@@ -165,7 +167,8 @@ func close() -> void:
 	_closing = true
 	UiStack.uncover(self)  # notices and prompts move back at once
 	_hide_scrim()
-	Motion.hide(self, _motion())
+	if _drag_out == null:
+		Motion.hide(self, _motion())
 	closed.emit()
 
 
@@ -209,17 +212,9 @@ func drag_moved(shift: Vector2) -> void:
 
 
 func drag_released(shift: Vector2, velocity: Vector2) -> void:
-	if not is_open():
-		return
-	var dir := drag_close_direction()
-	var along := shift.dot(dir)
-	var speed := velocity.dot(dir)
-	var close_it := DragDismiss.closes(self, dir, along, speed)
-	DragDismiss.release(self, dir, along, speed, close_it)
-	if close_it:
-		_closing = true
-		_hide_scrim()
-		closed.emit()
+	DragDismiss.let_go(self, drag_close_direction(), shift, velocity, func(slide: Tween) -> void:
+		_drag_out = slide  # close() leaves it to finish instead of a second slide
+		close())
 
 
 func toggle() -> void:

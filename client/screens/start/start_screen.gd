@@ -62,7 +62,7 @@ func make_model() -> ScreenModel:
 func build() -> void:
 	show_time = -1.0
 	logo = TextureRect.new()
-	logo.texture = Ui.icon(&"box", 30)
+	B.icon(logo, &"box", 30)
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	var settings := B.named(IconButton.make(&"settings", Commands.tooltip(&"settings"), model.open_settings), "Settings")
 	var head := B.hbox(&"", [logo, B.expand(Text.title("Webspace")), settings])
@@ -85,12 +85,12 @@ func build() -> void:
 
 	sample_button = B.named(B.data(B.button(tr("Try a sample: %s · built into the app, works offline")
 		% model.sample_title(), &"dashed", model.open_sample)), "Sample")
-	sample_button.icon = Ui.icon(&"box", 22)
+	B.icon(sample_button, &"box", 22)
 	sample_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	# Wraps on narrow screens instead of holding the whole page wide.
 	sample_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sample_button.focus_mode = Control.FOCUS_ALL
-	sample_button.custom_minimum_size.y = Ui.dp(SAMPLE_DP)
+	B.height(sample_button, SAMPLE_DP)
 
 	_build_continue()
 	welcome = WelcomeCard.new(model)
@@ -114,8 +114,7 @@ func build() -> void:
 	suggest.chosen.connect(func(a: String) -> void:
 		address.edit.release_focus()
 		model.open(a))
-	resized.connect(_layout)
-	Bind.on(self, Ui.scale_changed, func(_s: float) -> void: _layout())
+	Bind.layout(self, _layout)
 	Bind.on(self, Ui.colors_changed, _on_colors_changed)
 	Bind.on(self, model.changed, _on_changed)
 	_on_colors_changed()
@@ -154,7 +153,7 @@ func _build_continue() -> void:
 	# Arrows look past the card's own rect, so Open inside it is linked by hand.
 	continue_card.focus_neighbor_right = continue_card.get_path_to(open)
 	open.focus_neighbor_left = open.get_path_to(continue_card)
-	continue_card.resized.connect(_fit_continue_picture)
+	Bind.layout(continue_card, _fit_continue_picture)
 	for c: Control in [words, continue_picture]:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -240,6 +239,17 @@ func focus_address() -> void:
 	address.edit.grab_focus()
 
 
+## Where typing starts when the page opens: your name the first time, then the
+## address. (Focus scrolls: the address would push the welcome off a small
+## window.)
+func focus_first() -> void:
+	await get_tree().process_frame  # wrapped texts are tall until laid out: focus would scroll too far
+	if welcome.visible:
+		welcome.name_field.edit.grab_focus()
+	else:
+		focus_address()
+
+
 ## The card menu: Open, then Rename and Remove for bookmarks or Remove for
 ## recent spaces. A popover on desktop, an action sheet on phones headed
 ## by the space it is about (picture, name, host).
@@ -308,7 +318,8 @@ func _layout() -> void:
 	var small := compact or column < Ui.dp(NARROW_DP)
 	var stacked := column < Ui.dp(CONTINUE_STACK_DP)
 	_continue_row.vertical = stacked
-	continue_picture.custom_minimum_size = Ui.dp_size(CONTINUE_COMPACT_DP if small else CONTINUE_DP)
+	var picture := CONTINUE_COMPACT_DP if small else CONTINUE_DP
+	B.size(continue_picture, picture.x, picture.y)
 	_fit_continue_picture()
 	continue_picture.size_flags_horizontal = Control.SIZE_FILL if stacked else Control.SIZE_SHRINK_BEGIN
 	continue_open.size_flags_horizontal = Control.SIZE_FILL if stacked else Control.SIZE_SHRINK_END

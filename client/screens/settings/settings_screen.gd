@@ -74,7 +74,8 @@ func build() -> void:
 	frame.add_child(bg)
 	Ui.bleed(bg)  # the page colour reaches under notches; the content doesn't
 	_build()
-	frame.resized.connect(_layout)
+	Bind.layout(frame, _layout)
+	Bind.on(self, Ui.scale_changed, func(_s: float) -> void: _set_side(side))
 	Bind.on(self, model.changed, refresh)
 	Bind.on(self, Settings.changed, _on_setting_changed)
 	_layout()
@@ -128,7 +129,7 @@ func _set_side(on: bool) -> void:
 	side = on
 	catcher.visible = on
 	catcher.mouse_filter = Control.MOUSE_FILTER_STOP if on else Control.MOUSE_FILTER_IGNORE
-	bg.theme_type_variation = &"Sheet" if on else &"Page"
+	B.look(bg, &"Sheet" if on else &"Page")
 	frame.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE if on else Control.PRESET_FULL_RECT)
 	Ui.bleed(bg)  # the page colour reaches under notches; a sheet's left edge stays put
 	if on:

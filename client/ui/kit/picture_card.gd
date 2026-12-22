@@ -67,14 +67,10 @@ func _init() -> void:
 	_fit()
 
 
-func _ready() -> void:
-	Ui.scale_changed.connect(func(_s: float) -> void: _fit())
-
-
 func _fly() -> void:
 	if hero:
 		Motion.hero_from(picture)  # the picture grows into the loading card
 
 
 func _fit() -> void:
-	picture.custom_minimum_size.y = Ui.dp(picture_dp)
+	B.height(picture, picture_dp)

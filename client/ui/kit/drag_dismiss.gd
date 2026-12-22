@@ -37,6 +37,20 @@ static func follow(node: Control, dir: Vector2, shift: Vector2, both_ways := fal
 	return along
 
 
+## The finger let go of a panel that closes one way (Sheet, Overlay): springs
+## it back, or slides it out and calls `close` with the slide (Tween, null
+## without motion) for the panel's own closing to use.
+static func let_go(node: Control, dir: Vector2, shift: Vector2, velocity: Vector2, close: Callable) -> void:
+	if dir == Vector2.ZERO:
+		return  # it is closing already
+	var along := shift.dot(dir)
+	var speed := velocity.dot(dir)
+	var closing := closes(node, dir, along, speed)
+	var tween := release(node, dir, along, speed, closing)
+	if closing:
+		close.call(tween)
+
+
 ## True when a release at `along` px with `speed` px/s (along `dir`)
 ## closes it.
 static func closes(node: Control, dir: Vector2, along: float, speed: float, both_ways := false) -> bool:

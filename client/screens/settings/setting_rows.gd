@@ -61,7 +61,7 @@ static func _avatars(e: Dictionary, model: SettingsModel) -> Dictionary:
 	for a: Dictionary in model.avatars():
 		grid.add_tile(Tile.make(a.id, a.name, "Imported" if a.imported else "", a.portrait))
 	var add := grid.add_add_tile("Import", "Use your own avatar: a VRM file or a rigged .glb model")
-	add.icon = Ui.icon(&"upload", IMPORT_ICON_DP)
+	B.icon(add, &"upload", IMPORT_ICON_DP)
 	grid.add_pressed.connect(model.import_avatar)
 	var about := B.named(ListRow.make("About this avatar", "Name, size and Delete", &"user"), "AboutAvatar") as ListRow
 	about.add_chevron()
@@ -93,7 +93,7 @@ static func _slider(e: Dictionary, model: SettingsModel) -> Dictionary:
 	_named(row, e)
 	row.format = format.bind(e)
 	if e.has("value_width"):
-		row.value_label.custom_minimum_size.x = Ui.dp(e.value_width)
+		B.width(row.value_label, e.value_width)
 	if e.get("save_on_release", false):
 		row.slider.drag_ended.connect(func(_c: bool) -> void: model.save(e.key, row.value))
 		row.slider.value_changed.connect(func(v: float) -> void:
@@ -102,6 +102,9 @@ static func _slider(e: Dictionary, model: SettingsModel) -> Dictionary:
 				model.save(e.key, v))
 	else:
 		row.value_changed.connect(func(v: float) -> void: model.save(e.key, v))
+	Bind.on(row, Settings.changed, func(key: String, v: Variant) -> void:
+		if key == e.key:
+			row.value = float(v))  # changed elsewhere; no signal when it's the same
 	return {row = row, control = row}
 
 

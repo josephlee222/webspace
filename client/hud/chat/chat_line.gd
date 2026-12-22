@@ -3,7 +3,7 @@ extends RefCounted
 ## Makes the label for one chat line (ChatModel's line Dictionaries), the same
 ## way over the world (outlined, smaller on phones, cut short) and in the
 ## history panel. A person's line has the name bold in their colour
-## (PersonChip's colour, lightened on dark backgrounds), then their role on
+## (their Avatar's colour, lightened on dark backgrounds), then their role on
 ## this server when they have one, then the text; BBCode in names and text is
 ## shown as typed. In the history a name is a link that opens the person card
 ## (meta is the sender's key).
@@ -26,7 +26,7 @@ static func make(line: Dictionary, over_world: bool, compact := false, on_name :
 	var l := person(line.who, line.text, line.key, over_world, line.mention,
 		WORLD_CHARS_COMPACT if over_world and compact else 0, str(line.get("role", "")), on_name)
 	if over_world:
-		l.theme_type_variation = world_style(compact)
+		B.look(l, world_style(compact))
 	return l
 
 
@@ -63,7 +63,7 @@ static func person(who: String, text: String, key: String, over_world: bool, men
 	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # people's words
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if over_world:
-		l.theme_type_variation = &"OutlinedRichText"
+		B.look(l, &"OutlinedRichText")
 	var c := name_color(key, over_world or Ui.color(&"text").get_luminance() > 0.5)
 	var shown := text
 	if max_chars > 0 and text.length() > max_chars:
@@ -101,7 +101,7 @@ static func space(space_name: String, text: String, over_world: bool, max_chars 
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # the space's words
 	if over_world:
-		l.theme_type_variation = world_style(compact)
+		B.look(l, world_style(compact))
 	var accent := Ui.color(&"accent")
 	if over_world or Ui.color(&"text").get_luminance() > 0.5:
 		accent = accent.lightened(0.35)

@@ -109,8 +109,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	UiStack.track(self, UiStack.Layer.SNACKBAR, false)
-	label.custom_minimum_size.y = Ui.dp(UiTokens.MIN_TOUCH - 8.0 if source == "" else UiTokens.TYPE_BODY * 1.5)
-	action_button.custom_minimum_size = Vector2(Ui.dp(64), Ui.dp(UiTokens.MIN_TOUCH))
+	B.height(label, UiTokens.MIN_TOUCH - 8.0 if source == "" else UiTokens.TYPE_BODY * 1.5)
+	B.size(action_button, 64, UiTokens.MIN_TOUCH)
 	Bind.on(self, Ui.colors_changed, _recolor)
 	_recolor()
 	get_viewport().size_changed.connect(_place)

@@ -51,7 +51,7 @@ func build() -> void:
 	hide_kind = Motion.Kind.SLIDE_UP
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := B.named(Panel.new(), "Page") as Panel
-	bg.theme_type_variation = &"Page"
+	B.look(bg, &"Page")
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
@@ -88,11 +88,10 @@ func build() -> void:
 	B.expand(_details)
 	_columns = B.named(B.grid(2, [preview, _details]), "Columns")
 	_body = B.vbox(&"lg", [header, _columns])
-	_body.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var scroll := B.scroll(B.pad(&"lg", _body))
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(scroll)
-	resized.connect(_layout)
+	Bind.layout(self, _layout)
 	Bind.on(self, model.changed, _render)
 
 
@@ -134,9 +133,11 @@ func _choose() -> void:
 func _layout() -> void:
 	var wide := size.x / Ui.ui_scale >= SIDE_BY_SIDE_DP
 	_columns.columns = 2 if wide and preview.visible else 1
-	preview.custom_minimum_size = Vector2.ONE * Ui.dp(PREVIEW_DP if wide else PREVIEW_PHONE_DP)
-	# A centred column on big screens; the full width (less padding) on phones.
-	_body.custom_minimum_size.x = minf(Ui.dp(MAX_BODY_DP), maxf(0.0, size.x - Ui.dp(UiTokens.SPACE_LG) * 2.0))
+	B.size(preview, PREVIEW_DP if wide else PREVIEW_PHONE_DP, PREVIEW_DP if wide else PREVIEW_PHONE_DP)
+	# A centred column on big screens; the full width on phones.
+	var capped := size.x - Ui.dp(UiTokens.SPACE_LG) * 2.0 > Ui.dp(MAX_BODY_DP)
+	_body.custom_minimum_size.x = Ui.dp(MAX_BODY_DP) if capped else 0.0
+	_body.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if capped else Control.SIZE_EXPAND_FILL
 
 
 func _render() -> void:

@@ -66,7 +66,7 @@ static func make(i: int, text: String) -> ChoiceButton:
 
 func _init() -> void:
 	super()
-	custom_minimum_size.y = Ui.dp(ROW_DP)
+	B.height(self, ROW_DP)
 	disc = _Disc.new()
 	disc.name = "Disc"
 	label = Text.wrapped("")
@@ -90,12 +90,9 @@ func _init() -> void:
 
 func _ready() -> void:
 	Ui.colors_changed.connect(_restyle)
-	Ui.scale_changed.connect(_on_scale)
-	_restyle()
-
-
-func _on_scale(_s: float) -> void:
-	custom_minimum_size.y = Ui.dp(ROW_DP)
+	Ui.scale_changed.connect(func(_s: float) -> void:
+		_ring = null  # its corners are the panel's, which grew
+		_restyle())
 	_restyle()
 
 

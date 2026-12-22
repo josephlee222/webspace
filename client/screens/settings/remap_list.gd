@@ -51,7 +51,7 @@ func _row(action: StringName) -> Control:
 	var label: String = InputRemap.LABELS.get(action, String(action).capitalize())
 	var l := B.expand(Text.line(label)) as Label
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
+	B.height(l, Ui.MIN_TOUCH)
 	var chips := B.named(B.hbox(), "Chips") as HBoxContainer
 	for slot in [InputRemap.Slot.KEYS, InputRemap.Slot.PAD]:
 		var tip := tr("Change the key for %s") if slot == InputRemap.Slot.KEYS else tr("Change the controller button for %s")
@@ -125,7 +125,7 @@ func _fit(force := false) -> void:
 		for b: Button in chips.get_children():
 			b.custom_minimum_size = Vector2(0.0 if narrow else Ui.dp(CHIP_DP), Ui.dp(Ui.MIN_TOUCH))
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_FILL
-			b.icon = Ui.icon(&"keyboard" if b.name == "Keys" else &"gamepad-2", 16)
+			B.icon(b, &"keyboard" if b.name == "Keys" else &"gamepad-2", 16)
 
 
 ## _input, not _unhandled_input: the new key must reach us before shortcuts,

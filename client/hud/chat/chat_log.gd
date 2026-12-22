@@ -94,7 +94,7 @@ func set_compact(on: bool) -> void:
 	compact = on
 	for l in box.get_children():
 		if l is RichTextLabel:
-			l.theme_type_variation = ChatLine.world_style(on)
+			B.look(l, ChatLine.world_style(on))
 	_trim()
 
 

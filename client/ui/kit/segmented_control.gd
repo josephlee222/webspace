@@ -117,6 +117,7 @@ func set_badge(i: int, count: int, dot := false) -> Badge:
 	var badge := b.get_node_or_null(^"Badge") as Badge
 	if badge == null:
 		badge = Badge.attach(b)
+		badge.inside = true
 	badge.dot = dot
 	badge.count = count
 	return badge
@@ -142,8 +143,7 @@ func _refresh() -> void:
 		return
 	for i in buttons.size():
 		var b := buttons[i]
-		b.custom_minimum_size.y = Ui.dp(Ui.MIN_TOUCH)
-		b.custom_minimum_size.x = Ui.dp(Ui.MIN_TOUCH)
-		b.icon = Ui.icon(_icons[i], 18) if _icons[i] != &"" else null
+		B.size(b, Ui.MIN_TOUCH, Ui.MIN_TOUCH)
+		B.icon(b, _icons[i], 18)
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if b.text != "" else HORIZONTAL_ALIGNMENT_CENTER
 	_fit.call_deferred()

@@ -109,10 +109,9 @@ func build() -> void:
 	pointer = CreatorPointer.new(m, gestures)
 	Bind.on(self, model.changed, refresh)
 	Bind.on(self, InputMode.changed, func(_k: int) -> void: _layout())
-	resized.connect(_layout)
+	Bind.layout(self, _layout)
 	for e: EdgeInset in [top_bar.edge, rail.edge]:
 		e.changed.connect(_layout)
-	Ui.scale_changed.connect(func(_s: float) -> void: _layout())
 
 
 func _build_inspector(m: CreatorModel) -> void:

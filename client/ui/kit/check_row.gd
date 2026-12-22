@@ -32,7 +32,7 @@ static func make(label_text: String, value: String, ok_ := true) -> CheckRow:
 
 
 func _init() -> void:
-	custom_minimum_size.y = Ui.dp(ROW_DP)
+	B.height(self, ROW_DP)
 	icon = TextureRect.new()
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER

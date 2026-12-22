@@ -48,6 +48,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	set_process(false)
+	Bind.layout(self, _size_card)
 
 
 func _build_banner() -> void:
@@ -111,7 +112,7 @@ func _render() -> void:
 
 
 func _show_card(info: Dictionary) -> void:
-	card_icon.texture = Ui.icon(info.icon, ICON_DP)
+	B.icon(card_icon, info.icon, ICON_DP)
 	card_icon.modulate = Ui.tone(info.tone, &"fill")
 	card_title.text = info.title
 	card_text.text = info.text
@@ -125,15 +126,19 @@ func _show_card(info: Dictionary) -> void:
 		var id: String = list[list.size() - 1 - i]  # primary last, at the right
 		var tone := &"accent" if id == list[0] else &"neutral"
 		actions.add_child(B.named(B.button(ErrorCatalog.ACTIONS.get(id, id), &"filled", run.bind(id), tone), id))
-	card.custom_minimum_size.x = minf(Ui.dp(CARD_MAX_DP), maxf(size.x - Ui.dp(CARD_MARGIN_DP), Ui.dp(CARD_MIN_DP)))
-	# Wrapping labels need a width up front, or they measure one word wide.
-	card_text.custom_minimum_size.x = card.custom_minimum_size.x - Ui.dp(CARD_PAD_DP)
-	_fit_card()
+	_size_card()
 	_fit_card.call_deferred()  # again once wrapped text knows its height
 	UiStack.raise(self)
 	Motion.show(card, Motion.Kind.FADE)  # no slide: _fit_card moves it once more
 	if password.visible and not Platform.is_mobile():
 		password.edit.grab_focus.call_deferred()
+
+
+func _size_card() -> void:
+	card.custom_minimum_size.x = minf(Ui.dp(CARD_MAX_DP), maxf(size.x - Ui.dp(CARD_MARGIN_DP), Ui.dp(CARD_MIN_DP)))
+	# Wrapping labels need a width up front, or they measure one word wide.
+	card_text.custom_minimum_size.x = card.custom_minimum_size.x - Ui.dp(CARD_PAD_DP)
+	_fit_card()
 
 
 ## Sizes the card to its contents (it never shrinks by itself), BOTTOM_DP

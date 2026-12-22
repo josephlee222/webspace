@@ -52,7 +52,7 @@ func _ready() -> void:
 	button.visible = false
 	model.changed.connect(_render)
 	model.pressed.connect(_on_pressed)
-	resized.connect(_place)
+	Bind.layout(self, _place)
 	chip.resized.connect(_place)
 	UiStack.changed.connect(_place)  # a side panel or sheet came or went
 	_render()

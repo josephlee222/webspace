@@ -89,7 +89,7 @@ func add_action(id: StringName, text: String, tone := &"neutral") -> Button:
 	b.name = String(id)
 	b.text = text
 	b.focus_mode = Control.FOCUS_ALL
-	b.custom_minimum_size = Vector2(Ui.dp(96), Ui.dp(UiTokens.MIN_TOUCH))
+	B.size(b, 96, UiTokens.MIN_TOUCH)
 	# One look for every answer: filled, in its tone.
 	B.look_of(b, &"filled", tone)
 	b.pressed.connect(choose.bind(id))

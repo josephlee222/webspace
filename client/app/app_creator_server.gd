@@ -45,7 +45,7 @@ func build() -> void:
 		if model.project.id != publisher.project_id and model.project.state == CreatorProject.State.READY:
 			publisher.open_project(model.project.id, model.project.projects))
 	back_button = B.named(B.button(tr("Back to the editor"), &"filled", back_to_editor, &"accent"), "DraftBack") as Button
-	back_button.icon = Ui.icon(&"chevron-left", 20)
+	B.icon(back_button, &"chevron-left", 20)
 	back_button.visible = false
 	app.ui.add_child(back_button)
 	# A reload of the draft keeps it; another address or the start page ends it.

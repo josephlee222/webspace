@@ -28,7 +28,7 @@ func _init(title := "", min_value := 0.0, max_value := 1.0, step := 0.05, value_
 	slider.max_value = max_value
 	slider.step = step
 	slider.value = value_
-	slider.custom_minimum_size = Vector2(Ui.dp(Ui.MIN_TOUCH), Ui.dp(Ui.MIN_TOUCH))
+	B.size(slider, Ui.MIN_TOUCH, Ui.MIN_TOUCH)
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	setup(title, hint, slider, Place.BELOW)
 	set_value(format.call(value_))

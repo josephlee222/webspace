@@ -10,13 +10,13 @@ const DOT_ICON_DP := 15.0
 
 static func bookmark(b: Dictionary, model: StartModel, open_menu: Callable) -> Card:
 	var chip := B.data(Card.new()) as Card  # bookmark title and address: data
-	chip.theme_type_variation = &"ChipCard"
+	B.look(chip, &"ChipCard")
 	chip.tooltip_text = b.address
 	# A round dot in the space's colour with a star (one rounded draw).
 	var dot := B.named(Thumbnail.make(b.tint, DOT_DP * 0.5), "Dot") as Thumbnail
 	dot.fallback_icon = &"star"
 	dot.fallback_icon_dp = DOT_ICON_DP
-	dot.custom_minimum_size = Vector2(Ui.dp(DOT_DP), Ui.dp(DOT_DP))
+	B.size(dot, DOT_DP, DOT_DP)
 	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var l := Text.body(b.title)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

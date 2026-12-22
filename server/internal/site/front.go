@@ -10,10 +10,9 @@ import (
 	"github.com/josephlee222/webspace/server/internal/manifest"
 )
 
-// frontTmpl is what a browser gets for the server's bare address (v0.3.1
-// M19.26): the spaces this server hosts, each with its picture, title and
-// an "Open in app" link, in the same look as a space's own page. Plain
-// HTML, no scripts.
+// frontTmpl is what a browser gets for the server's bare address: the spaces
+// this server hosts, each with its picture, title and an "Open in app" link,
+// in the same look as a space's own page. Plain HTML, no scripts.
 var frontTmpl = template.Must(template.New("front").Parse(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

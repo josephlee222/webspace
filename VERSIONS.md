@@ -15,16 +15,16 @@ Every toolchain and dependency version used by the project. Upgrade only in a de
 | Android | JDK, build-tools | 17, 36.1.0 | CI |
 | Android | min SDK / target SDK | 24 / 36 (Godot 4.8 template defaults; raising min SDK needs a Gradle build) | Godot export template |
 | iOS | min version | 16.0 | `client/export_presets.cfg`, CMake preset |
-| Samples and tools | Python | 3.10+ (CI 3.13; Docker images `python:3.15-slim`) | `samples/*/generate.py`, `.github/workflows/`, `deploy/*Dockerfile` |
+| Samples and tools | Python | 3.10+ (CI 3.13; Docker images `python:3.15-slim`) | `samples/*/generate.py`, `.github/workflows/`, `deploy/Dockerfile` |
 | Voxel kit | numpy | 2.5.5 (sample bytes depend on it) | `tools/gltfgen/requirements.txt` |
 | GDScript lint | gdtoolkit (gdlint) | 4.8.0 | `tools/requirements.txt` |
 | Admin page test | playwright (Python; drives the runner's Chrome) | 1.63.0 | `tools/requirements-admin.txt` |
 | Samples | Khronos glTF validator (`gltf-validator`) | 2.0.0-dev.3.10 | `tools/gltf-validate/package.json` |
-| Server | Go | 1.27, toolchain go1.27.5 (raise the patch when `build.py vulncheck` finds a standard-library advisory) | `toolchain` in `server/go.mod`; `golang:1.27.5` in `deploy/*Dockerfile`, `server/Dockerfile`; CI reads `server/go.mod` |
+| Server | Go | 1.27, toolchain go1.27.5 (raise the patch when `build.py vulncheck` finds a standard-library advisory) | `toolchain` in `server/go.mod`; `golang:1.27.5` in `deploy/Dockerfile`, `server/Dockerfile`; CI reads `server/go.mod` |
 | Server checks | govulncheck | v1.11.0 | `tools/buildkit/server.py` (`GOVULNCHECK_VERSION`) |
 | Protocol | FlatBuffers (`flatc` + runtime libs) | v26.12.11 | `tools/buildkit/proto.py`, `server/go.mod`, CMake |
 | Mesh decode | meshoptimizer (decoder sources only) | v1.3 (commit 9e1f07b) | `client/native/core/CMakeLists.txt` |
-| Space packing | gltfpack (release binaries, sha256-pinned; built from the city image's commits on hosts with none, e.g. Linux arm64) | 1.3 | `tools/build.py` |
+| Space packing | gltfpack (release binaries, sha256-pinned; built from `deploy/Dockerfile`'s commits on hosts with none, e.g. Linux arm64) | 1.3 | `tools/buildkit/spaces.py`, `deploy/Dockerfile` |
 | Hosting images | gltfpack built from source: meshoptimizer 9e1f07b + zeux/basis_universal 88e813c | 1.3 | `deploy/Dockerfile` |
 | UI font | Varela Round (SIL OFL 1.1), from google/fonts `ofl/varelaround`, sha256 e1e47eb6… | 2023 release | `client/ui/fonts/` |
 | UI icons | Lucide (ISC), copied from `lucide-static` | 1.94.0 | `client/ui/icons/`, `client/ui/icons.gd` (icons added before v0.3 came from 1.93.0) |

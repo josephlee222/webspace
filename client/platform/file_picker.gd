@@ -1,7 +1,7 @@
 class_name FilePicker
 extends RefCounted
-## Lets the person pick one file to open and reads it (v0.2 M9.2), or
-## pick where to save one and writes it (v0.3 M15.4, `save`).
+## Lets the person pick one file to open and reads it, or pick where to save
+## one and writes it (`save`).
 ##
 ## The OS's own picker where Godot has one (DisplayServer native file dialog:
 ## Android's document picker, Windows, macOS, Linux portals, iOS where

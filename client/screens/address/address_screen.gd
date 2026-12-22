@@ -1,11 +1,11 @@
 class_name AddressScreen
 extends Screen
-## The phone's address and menu sheet (plan M6.11; a Screen since S3): the
-## title pill opens it to type an address (full width, with suggestions),
-## and the ⋯ button opens it for the commands that do not fit the compact
-## bar. It covers the top of the screen over a dimmed world, attached to
-## the top edge and both sides (past the safe area, its contents inside
-## it); the close (x) button, Back or a tap outside closes it.
+## The phone's address and menu sheet: the title pill opens it to type an
+## address (full width, with suggestions), and the ⋯ button opens it for the
+## commands that do not fit the compact bar. It covers the top of the screen
+## over a dimmed world, attached to the top edge and both sides (past the safe
+## area, its contents inside it); the close (x) button, Back or a tap outside
+## closes it.
 ##
 ## Kept short so the world stays in view (v0.3, the user's pick of the
 ## compact mockups): the commands are icon buttons beside the address on
@@ -54,7 +54,7 @@ func build() -> void:
 	field.clearable = false
 	field.edit.accessibility_name = "Address"
 	field.keyboard = TextField.KEYBOARD_URL
-	# The open space's lock is the site button here too (v0.2 M7.15).
+	# The open space's lock is the site button here too.
 	field.set_leading_action(Commands.label(&"site_info"), _run.bind(&"site_info"))
 	field.submitted.connect(_submit)
 	field.edit.focus_entered.connect(model.set_typing.bind(true))
@@ -68,9 +68,9 @@ func build() -> void:
 		b.name = String(id).capitalize()
 		chips.add_child(b)
 		_chip_buttons[id] = b
-	# Suggestions sit between the field and the chips and push the chips
-	# down (review M1); they open only once the address is edited, and
-	# never offer the address already open.
+	# Suggestions sit between the field and the chips and push the chips down;
+	# they open only once the address is edited, and never offer the address
+	# already open.
 	suggest = B.named(SuggestList.new(), "Suggest")
 	suggest.inline = true
 	suggest.wait_for_edit = true

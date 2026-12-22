@@ -1,6 +1,6 @@
 extends GutTest
-## v0.3 M15-A: root identity, migration from per-server seeds, recovery
-## phrase, backup file, and the backup and restore pages.
+## Root identity, migration from per-server seeds, recovery phrase, backup
+## file, and the backup and restore pages.
 
 var _dir := ""
 

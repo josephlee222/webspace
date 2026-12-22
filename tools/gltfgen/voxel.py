@@ -1,4 +1,4 @@
-"""Voxel grids for the sample-space generators (voxel plan, VX-2).
+"""Voxel grids for the sample-space generators (voxel plan).
 
 A generator fills a VoxelGrid with shape brushes and colour patterns, and
 voxmesh.py turns the visible cube faces into a few large quads. Each cube

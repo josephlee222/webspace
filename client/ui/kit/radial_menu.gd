@@ -1,8 +1,8 @@
 class_name RadialMenu
 extends Control
-## A ring of choices around a point (v0.3 M13.20): the emote wheel. Each
-## item is a stacked IconButton (icon over its label) on a circle; the first
-## sits at the top and the rest follow clockwise.
+## A ring of choices around a point: the emote wheel. Each item is a stacked
+## IconButton (icon over its label) on a circle; the first sits at the top and
+## the rest follow clockwise.
 ##
 ## Three ways to pick:
 ## - hold and slide: the owner opens it under a held button and feeds the

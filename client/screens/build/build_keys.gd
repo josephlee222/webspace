@@ -1,10 +1,9 @@
 class_name BuildKeys
 extends PanelContainer
-## The build view's keys on desktops (0.4.0 M20.24, mockup "Build view,
-## desktop"): what the mouse does, then each Building action with its live
-## key (a KeyList: a key changed in Settings > Controls > Building shows
-## the new one), and where to change them. Its SheetHeader's × hides it
-## for the visit.
+## The build view's keys on desktops (mockup "Build view, desktop"): what the
+## mouse does, then each Building action with its live key (a KeyList: a key
+## changed in Settings > Controls > Building shows the new one), and where to
+## change them. Its SheetHeader's × hides it for the visit.
 
 signal hide_requested
 

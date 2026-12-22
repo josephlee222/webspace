@@ -1,8 +1,8 @@
 class_name CreatorSpaceSettings
 extends VBoxContainer
-## The space's own settings in the editor's inspector (0.4.0 M24-B): its
-## sky horizon and its weather (CreatorLook). Shows the model's state and
-## says what was picked; CreatorScreen hands the picks to the model.
+## The space's own settings in the editor's inspector: its sky horizon and its
+## weather (CreatorLook). Shows the model's state and says what was picked;
+## CreatorScreen hands the picks to the model.
 
 signal horizon_picked(horizon: StringName)
 signal rain_picked(level: int)

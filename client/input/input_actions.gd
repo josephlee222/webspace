@@ -29,14 +29,14 @@ const FOCUS_ADDRESS := &"focus_address_bar"
 const NAV_BACK := &"nav_back"
 const NAV_FORWARD := &"nav_forward"
 const MENU := &"menu"
-## Press the interactable in reach (v0.2 M10.12).
+## Press the interactable in reach.
 const INTERACT := &"interact"
-## Emotes (v0.3 M13.20): a tap waves, holding opens the emote wheel.
+## Emotes: a tap waves, holding opens the emote wheel.
 const EMOTE := &"emote"
 
-## Building on a canvas (0.4.0 M20.24, the build view): Settings >
-## Controls > Building. The build view also turns with the moving keys,
-## zooms with the zoom actions and moves its cursor with the left stick.
+## Building on a canvas (the build view): Settings > Controls > Building. The
+## build view also turns with the moving keys, zooms with the zoom actions and
+## moves its cursor with the left stick.
 const BUILD_PLACE := &"build_place"
 const BUILD_ERASE := &"build_erase"
 const BUILD_PICK := &"build_pick"
@@ -46,9 +46,8 @@ const BUILD_REDO := &"build_redo"
 const BUILD_COLOUR_NEXT := &"build_colour_next"
 const BUILD_COLOUR_PREV := &"build_colour_prev"
 
-## The space editor (0.4.0 M23.10): Settings > Controls > Creating. The
-## editor also flies with the moving keys (and the left stick) and turns
-## with the right stick.
+## The space editor: Settings > Controls > Creating. The editor also flies with
+## the moving keys (and the left stick) and turns with the right stick.
 const CREATE_PLACE := &"create_place"
 const CREATE_ERASE := &"create_erase"
 const CREATE_PICK := &"create_pick"
@@ -64,7 +63,7 @@ const CREATE_PLANE_DOWN := &"create_plane_down"
 const CREATE_FRAME := &"create_frame"
 const CREATE_COLOUR_NEXT := &"create_colour_next"
 const CREATE_COLOUR_PREV := &"create_colour_prev"
-## Select, Pieces and Stamps (0.4.0 M23-C).
+## Select, Pieces and Stamps.
 const CREATE_COPY := &"create_copy"
 const CREATE_PASTE := &"create_paste"
 const CREATE_DELETE := &"create_delete"
@@ -176,8 +175,8 @@ static func ensure_registered() -> void:
 	ensure_ui_navigation()
 
 
-## Gamepad A picks and B goes back in menus and pages (K3): Godot's ui_*
-## actions have the D-pad and left stick but not these. Safe to call twice.
+## Gamepad A picks and B goes back in menus and pages: Godot's ui_* actions
+## have the D-pad and left stick but not these. Safe to call twice.
 static func ensure_ui_navigation() -> void:
 	for pair: Array in [[&"ui_accept", JOY_BUTTON_A], [&"ui_cancel", JOY_BUTTON_B]]:
 		var action: StringName = pair[0]

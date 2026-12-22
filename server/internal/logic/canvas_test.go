@@ -147,8 +147,8 @@ func TestCanvasLoad(t *testing.T) {
 	}
 }
 
-// TestCanvasChecks covers what wsd validate adds (0.4.0 M21.22): overlapping
-// canvases, blueprints named by rules, and the advice in CanvasNotes.
+// TestCanvasChecks covers what wsd validate adds: overlapping canvases,
+// blueprints named by rules, and the advice in CanvasNotes.
 func TestCanvasChecks(t *testing.T) {
 	overlapping := `{"format": "webspace-logic/1", "canvases": {
 	  "a": {"at": [0, 0, 0], "size": [4, 4, 4], "voxel": 0.5, "palette": ["#ffffff"]},

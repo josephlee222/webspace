@@ -14,10 +14,10 @@ import (
 // thumbnail of its own) and the two-server configs.
 var noFrontPicture = map[string]bool{"starter": true, "gate": true}
 
-// Every sample a server lists gets a card on the front page with its
-// picture, title and a line about it (0.4.0 M25.6: the Build Yard, Neon
-// City and Picnic Park joined). Reads samples/, so it carries the
-// `samples` build tag (build.py test samples).
+// Every sample a server lists gets a card on the front page with its picture,
+// title and a line about it (the Build Yard, Neon City and Picnic Park
+// joined). Reads samples/, so it carries the `samples` build tag (build.py
+// test samples).
 func TestSampleFrontPageCards(t *testing.T) {
 	root := "../../../samples"
 	dirs, err := os.ReadDir(root)

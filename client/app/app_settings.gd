@@ -1,10 +1,10 @@
 class_name AppSettings
 extends Node
-## Binds the settings the app owns (UI structure plan, S4; was main.gd).
-## Each part of the app applies its own settings with Settings.on next to
-## the code that uses them; this only opens the store and binds the kit's
-## and the ones nobody else owns. A child of the app, so its handlers go
-## when the app does (Settings drops handlers of freed objects).
+## Binds the settings the app owns. Each part of the app applies its own
+## settings with Settings.on next to the code that uses them; this only opens
+## the store and binds the kit's and the ones nobody else owns. A child of the
+## app, so its handlers go when the app does (Settings drops handlers of freed
+## objects).
 
 var app: App
 ## The avatar setting applied last (an imported one builds asynchronously).
@@ -46,7 +46,7 @@ func bind() -> void:
 
 
 ## The colour scheme for Settings > Theme `id`. Until a theme is picked, the
-## OS's high-contrast preference wins (K3).
+## OS's high-contrast preference wins.
 static func scheme(id: String, path := UserSettings.PATH) -> UiTokens.Scheme:
 	if not UserSettings.is_set(UserSettings.THEME, path) and Platform.increase_contrast():
 		return UiTokens.Scheme.HIGH_CONTRAST

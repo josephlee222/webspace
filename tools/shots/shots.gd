@@ -1,8 +1,8 @@
 extends SceneTree
 ## Renders a sample space from the cameras its generator lists (views.json),
 ## with the space's own look and the app's loader, extensions and lighting:
-## pictures for pull requests (voxel plan, VX-2). Run through
-## `python tools/build.py shots`, which passes:
+## pictures for pull requests (voxel plan). Run through `python tools/build.py
+## shots`, which passes:
 ##   -- <views.json> <space folder> <output folder> <width> <height> [thumbnail.png]
 ## Writes <space>-<view>.png and <space>-stats.json (triangles and draw calls
 ## in each view, shadow passes included, after culling and visibility

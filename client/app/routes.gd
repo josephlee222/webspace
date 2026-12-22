@@ -1,14 +1,13 @@
 class_name Routes
 extends RefCounted
-## Every screen the router can open (UI structure plan, S1): route id ->
-## screen script, model script and UiStack layer name. `self_tracked`
-## screens register their own overlay with UiStack (a screen that wraps a
-## Sheet or Dialog); the router tracks the rest at `layer`, closable on
-## Back unless `closable` is false (the start page: Back there leaves).
-## `host` names the Router.mount() host to use instead of the main one.
-## `closes_on_open` screens pick somewhere to go (the history, a server's
-## spaces, the site panel): they close once a space starts opening
-## (Router.close_pickers), so the new space isn't left under them.
+## Every screen the router can open: route id -> screen script, model script
+## and UiStack layer name. `self_tracked` screens register their own overlay
+## with UiStack (a screen that wraps a Sheet or Dialog); the router tracks the
+## rest at `layer`, closable on Back unless `closable` is false (the start
+## page: Back there leaves). `host` names the Router.mount() host to use
+## instead of the main one. `closes_on_open` screens pick somewhere to go (the
+## history, a server's spaces, the site panel): they close once a space starts
+## opening (Router.close_pickers), so the new space isn't left under them.
 ##
 ## `python tools/build.py new-screen <name>` adds a line here.
 

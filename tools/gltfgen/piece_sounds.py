@@ -1,4 +1,4 @@
-"""The piece library's built-in sounds (0.4.0 M22-C): short mono WAVs made
+"""The piece library's built-in sounds: short mono WAVs made
 from a few sine partials, so they need no recordings and stay small.
 
     python tools/gltfgen/piece_sounds.py     # rewrites server/internal/pieces/library/sounds

@@ -31,10 +31,10 @@ struct RoomOptions {
     // What the Hello says when no custom avatar is shared: "builtin:<name>".
     std::string avatar_url;
     std::string client_version;
-    // A custom avatar to share (v0.2 M9.9): its file and lowercase hex
-    // SHA-256. When the server shares avatars, the client uploads the file
-    // (a HEAD first, so each server gets it once) and the Hello says
-    // "sha256:<hex>"; otherwise the Hello says avatar_url.
+    // A custom avatar to share: its file and lowercase hex SHA-256. When the
+    // server shares avatars, the client uploads the file (a HEAD first, so
+    // each server gets it once) and the Hello says "sha256:<hex>"; otherwise
+    // the Hello says avatar_url.
     std::filesystem::path avatar_file;
     std::string avatar_sha256;
 };
@@ -174,7 +174,7 @@ public:
     const std::string& avatars_url() const { return avatars_url_; }
     AvatarShare avatar_share() const { return avatar_share_; }
     // The last session's room token, for the server's in-room HTTP calls
-    // (reports and moderation, v0.3 M15-C); "" before the first session.
+    // (reports and moderation); "" before the first session.
     const std::string& session_token() const;
     // The last session said this space saves data for you ("saves").
     bool space_saves() const { return space_saves_; }

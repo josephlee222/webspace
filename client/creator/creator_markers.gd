@@ -1,10 +1,9 @@
 class_name CreatorMarkers
 extends Node3D
-## Every piece of the space in the editor (0.4.0 M23-C): one
-## CreatorPieceView each, built again only when that piece's kind or
-## settings change (sync()), moved without a rebuild while it is dragged,
-## and the one picked for a tap (pick()). The selected piece's marker is
-## lit and its bounds outlined.
+## Every piece of the space in the editor: one CreatorPieceView each, built
+## again only when that piece's kind or settings change (sync()), moved without
+## a rebuild while it is dragged, and the one picked for a tap (pick()). The
+## selected piece's marker is lit and its bounds outlined.
 
 const SELECT_COLOUR := Color(1.0, 0.82, 0.3)
 

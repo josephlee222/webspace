@@ -1,7 +1,7 @@
 extends GutTest
-## ToolGroup (0.4.0 M26.9, M26.10): pick-one and toggle sections, one tab
-## stop with arrows inside, a fold into a Menu on phones, real key and
-## pointer events, and the editor's and Build Yard's tools on it.
+## ToolGroup: pick-one and toggle sections, one tab stop with arrows inside, a
+## fold into a Menu on phones, real key and pointer events, and the editor's
+## and Build Yard's tools on it.
 
 var _vp: SubViewport
 var _scale_was := 1.0

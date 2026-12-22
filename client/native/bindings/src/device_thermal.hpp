@@ -1,7 +1,7 @@
 #pragma once
-// Device thermal state for GDScript (client/platform/thermal.gd, plan M5.9).
-// iOS reads NSProcessInfo.thermalState (platform/device_thermal_ios.mm);
-// other platforms return -1 here (Android is read from GDScript).
+// Device thermal state for GDScript (client/platform/thermal.gd). iOS reads
+// NSProcessInfo.thermalState (platform/device_thermal_ios.mm); other platforms
+// return -1 here (Android is read from GDScript).
 //
 //   DeviceThermal.state()  # -1 unknown, 0 nominal, 1 fair, 2 serious, 3 critical
 

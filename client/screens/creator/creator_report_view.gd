@@ -1,10 +1,10 @@
 class_name CreatorReportView
 extends VBoxContainer
-## What stands between the project and its visitors (0.4.0 M23.20, in the
-## Publish sheet): the editor's own checks in one line with Show checks,
-## then the server's last draft build: its problems, saved-data warnings
-## (visitors' saved progress that the new version may not keep), notes,
-## download size per device tier, and the app version it needs.
+## What stands between the project and its visitors (in the Publish sheet): the
+## editor's own checks in one line with Show checks, then the server's last
+## draft build: its problems, saved-data warnings (visitors' saved progress
+## that the new version may not keep), notes, download size per device tier,
+## and the app version it needs.
 
 signal show_checks
 

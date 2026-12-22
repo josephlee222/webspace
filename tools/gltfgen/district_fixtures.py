@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the 3 x 3 test city (0.4.0 M24-A): a space streamed in two
+"""Generate the 3 x 3 test city: a space streamed in two
 rings of districts, for the app's streaming tests.
 
     city3/    a space folder (scene.glb, space.json, districts/*.glb):

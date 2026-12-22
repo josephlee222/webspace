@@ -1,4 +1,4 @@
-"""Neon City's rules and panes (0.4.0 M24-E, docs/logic.md, docs/panes.md),
+"""Neon City's rules and panes (docs/logic.md, docs/panes.md),
 made from layout.py's numbers. generate.py places the world; this module
 writes what the room runs (logic/rules.json, logic/news.json), what the
 panes show (panes/*.json) and the HUD.

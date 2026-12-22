@@ -1,11 +1,10 @@
 class_name IdentityCard
 extends VBoxContainer
-## Settings > Identity (v0.3 M15.5): a card for your identity (your tag,
-## or that each server sees its own, and when it was made; whether it is
-## backed up) with Back up and Restore; then, below the Privacy toggle (a
-## plain settings row), the servers that know you, each with Forget, and
-## the people you blocked (M15.12), each with Unblock. Data from
-## SettingsModel.identity() and blocked().
+## Settings > Identity: a card for your identity (your tag, or that each server
+## sees its own, and when it was made; whether it is backed up) with Back up
+## and Restore; then, below the Privacy toggle (a plain settings row), the
+## servers that know you, each with Forget, and the people you blocked, each
+## with Unblock. Data from SettingsModel.identity() and blocked().
 ##
 ## Laid out from the device session 2 mockups: the card is padded, its
 ## backup status is a flat banner (amber until backed up, then green), and
@@ -19,7 +18,7 @@ var title_label: Label
 var tag_label: Label
 var made_label: Label
 var warning: Banner
-## The saved identity was sealed on another device or OS account (M15-B).
+## The saved identity was sealed on another device or OS account.
 var locked: Banner
 var backed: Banner
 var backup_button: Button

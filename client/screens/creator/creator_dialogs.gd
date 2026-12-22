@@ -1,9 +1,9 @@
 class_name CreatorDialogs
 extends RefCounted
-## The editor's dialogs and sheets (0.4.0 M23-B/C): rename the space, add
-## a layer (its name and cube size), delete a layer (asking first when it
-## has cubes), the Pieces and Stamps sheets, save a selection as a stamp and
-## rename a piece. CreatorScreen adds the sheets to itself (sheets()).
+## The editor's dialogs and sheets: rename the space, add a layer (its name and
+## cube size), delete a layer (asking first when it has cubes), the Pieces and
+## Stamps sheets, save a selection as a stamp and rename a piece. CreatorScreen
+## adds the sheets to itself (sheets()).
 
 var model: CreatorModel
 var pieces_sheet := CreatorPiecesSheet.new()

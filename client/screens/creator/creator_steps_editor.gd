@@ -1,12 +1,12 @@
 class_name CreatorStepsEditor
 extends RefCounted
-## The When/Then editor (0.4.0 M23.15, docs/pieces.md): a button's, pad's or
-## timer's lines, "When pressed, then …", up to six. Each line is one of
-## steps.json's steps (open a door, play a sound, show a notice, take the
-## visitor to a spawn point, ...) with that step's own settings, made by
-## the same param controls as the rest of the inspector. Lines that need a
-## visitor (teleport, add to a score) are offered only where there is one
-## (the param says "player"). Lines move up and down and can be removed.
+## The When/Then editor (docs/pieces.md): a button's, pad's or timer's lines,
+## "When pressed, then …", up to six. Each line is one of steps.json's steps
+## (open a door, play a sound, show a notice, take the visitor to a spawn
+## point, ...) with that step's own settings, made by the same param controls
+## as the rest of the inspector. Lines that need a visitor (teleport, add to a
+## score) are offered only where there is one (the param says "player"). Lines
+## move up and down and can be removed.
 
 var fields: CreatorParamFields
 

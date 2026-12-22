@@ -1,7 +1,7 @@
 // Package audit remembers the latest moderation and admin actions (kicks,
-// bans, roles, mutes, broadcasts, reloads, saved data changes) for the
-// admin page's Recent actions (0.4.0 R.14). It keeps them in memory only:
-// wsd's log has every action too, for as long as the host keeps logs.
+// bans, roles, mutes, broadcasts, reloads, saved data changes) for the admin
+// page's Recent actions. It keeps them in memory only: wsd's log has every
+// action too, for as long as the host keeps logs.
 package audit
 
 import (

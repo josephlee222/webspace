@@ -4,11 +4,11 @@
 #include <span>
 #include <vector>
 
-// Ties a small secret (the identity file) to this OS account, so a copied
-// file is useless elsewhere (v0.3 M15-B). Windows: DPAPI for the current
-// user. Other systems return Kind::None here: Android wraps the file
-// through the Android Keystore in Java (client/platform/android), and
-// Linux, macOS and iOS keep it in the app's own folder (0600 on desktops).
+// Ties a small secret (the identity file) to this OS account, so a copied file
+// is useless elsewhere. Windows: DPAPI for the current user. Other systems
+// return Kind::None here: Android wraps the file through the Android Keystore
+// in Java (client/platform/android), and Linux, macOS and iOS keep it in the
+// app's own folder (0600 on desktops).
 namespace webspace::core {
 
 enum class OsVaultKind { None, Dpapi };

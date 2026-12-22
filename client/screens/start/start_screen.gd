@@ -1,11 +1,10 @@
 class_name StartScreen
 extends Screen
-## The page shown at launch and from Home (plan M6.10; a Screen since S3):
-## an address field, then Places (Continue, its server's spaces
-## (ServerSpacesRow, R.29), Bookmarks, Recent (the last 12) and the offline
-## sample) or Create (My spaces and New space, CreateSection, 0.4.0 M23.6).
-## Also the new-tab page. On first launch a WelcomeCard asks for a name and
-## an avatar.
+## The page shown at launch and from Home: an address field, then Places
+## (Continue, its server's spaces (ServerSpacesRow), Bookmarks, Recent (the
+## last 12) and the offline sample) or Create (My spaces and New space,
+## CreateSection). Also the new-tab page. On first launch a WelcomeCard asks
+## for a name and an avatar.
 ##
 ## It only asks to open things (StartModel's signals); main opens them and
 ## turns the 3D world off meanwhile. Route "start" sits in the HUD layer and
@@ -33,7 +32,7 @@ var bookmarks_box: VBoxContainer
 var bookmarks_flow: HFlowContainer
 var recent_grid: GridContainer
 var recent_empty: EmptyState
-## The last space, big, with Open (D1): hidden with no history.
+## The last space, big, with Open: hidden with no history.
 var continue_card: Card
 var continue_picture: Thumbnail
 var continue_title: Label
@@ -44,11 +43,11 @@ var _continue_row: BoxContainer
 var _continue_address := ""
 var sample_button: Button
 var server_row: ServerSpacesRow
-## Places or Create (0.4.0 M23.6), and the Create section.
+## Places or Create, and the Create section.
 var section_switch: SegmentedControl
 var create: CreateSection
 var _places_parts: Array[Control] = []
-## First launch: a name and an avatar (v0.3 M15.14).
+## First launch: a name and an avatar.
 var welcome: WelcomeCard
 ## The open card menu (a popover or action sheet), if any.
 var menu: Menu
@@ -103,7 +102,7 @@ func build() -> void:
 	_places_parts = [continue_card, server_row, bookmarks_box, recent_box, sample_button]
 	_column = B.vbox(&"", [head, welcome, address, section_switch, continue_card, server_row, bookmarks_box, recent_box,
 		sample_button, create])
-	# One centred column, as wide as a page gets (D1), padded top and bottom.
+	# One centred column, as wide as a page gets, padded top and bottom.
 	_inset = B.inset(B.column(_column, &"page"), [&"4xl", &"none"])
 	page = B.named(B.card(B.scroll(_inset), &"Page"), "Page")
 	add_child(page)

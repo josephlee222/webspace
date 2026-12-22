@@ -1,10 +1,10 @@
 class_name BuildHistory
 extends RefCounted
-## Undo and redo for the build view (0.4.0 M20.22): each step is the cells
-## one tap or one painted line changed, with their colours before and
-## after. Undo sends the colours before as new edits (the room keeps no
-## history of its own), redo the colours after. At most MAX_STEPS steps;
-## a new edit after an undo drops the steps that were undone.
+## Undo and redo for the build view: each step is the cells one tap or one
+## painted line changed, with their colours before and after. Undo sends the
+## colours before as new edits (the room keeps no history of its own), redo the
+## colours after. At most MAX_STEPS steps; a new edit after an undo drops the
+## steps that were undone.
 
 const MAX_STEPS := 64
 

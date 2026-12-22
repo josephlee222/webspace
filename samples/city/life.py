@@ -1,4 +1,4 @@
-"""Neon City's life in the base scene (0.4.0 M24-E): the parts space logic
+"""Neon City's life in the base scene: the parts space logic
 moves, shows and listens to, placed from layout.py's numbers. The rules
 are city_rules.py's.
 
@@ -196,7 +196,7 @@ def _plaza(scene: SpaceScene, pal) -> None:
     scene.add_prop("pass_kiosk", k, L.KIOSK)
 
 
-# -- the substation switch (F6) ------------------------------------------------------------
+# -- the substation switch ------------------------------------------------------------
 
 def _switch(scene: SpaceScene, pal) -> None:
     g = VoxelGrid((-0.5, 0.0, -0.375), (0.5, 2.375, 0.375), 0.125, pal)
@@ -213,7 +213,7 @@ def _switch(scene: SpaceScene, pal) -> None:
     scene.logic["things"]["switch_lever"] = {"nodes": ["switch_lever"]}
 
 
-# -- the courier's drop point (D2) -------------------------------------------------------
+# -- the courier's drop point -------------------------------------------------------
 
 def _courier(scene: SpaceScene, pal) -> None:
     p = L.COURIER_PAD
@@ -254,7 +254,7 @@ def _shards(scene: SpaceScene, pal) -> None:
                    labels=[label for _p, label in L.SHARDS], prompts={"shard": "Take"}, range=2.5)
 
 
-# -- Corporate Row's news gantry (E3) ---------------------------------------------------------
+# -- Corporate Row's news gantry ---------------------------------------------------------
 
 def _news_gantry(scene: SpaceScene) -> None:
     w, h = L.NEWS_SIZE

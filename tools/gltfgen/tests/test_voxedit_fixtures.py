@@ -1,4 +1,4 @@
-"""The editor core's fixtures (0.4.0 M23-A) match the voxel kit.
+"""The editor core's fixtures match the voxel kit.
 Run: python tools/build.py test py"""
 
 from __future__ import annotations

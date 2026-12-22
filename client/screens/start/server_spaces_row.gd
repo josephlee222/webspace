@@ -1,9 +1,9 @@
 class_name ServerSpacesRow
 extends VBoxContainer
-## The start page's "Spaces on <host>" row (v0.4.0 R.29, mockup board 8):
-## the spaces of the server last visited, with how many people are in each
-## now, one row of cards and See all for the rest. It hides when there is
-## no such server or it lists nothing (kept lists show offline).
+## The start page's "Spaces on <host>" row: the spaces of the server last
+## visited, with how many people are in each now, one row of cards and See all
+## for the rest. It hides when there is no such server or it lists nothing
+## (kept lists show offline).
 
 ## func(address): opens a space. func(origin): opens the Spaces page.
 var on_open: Callable

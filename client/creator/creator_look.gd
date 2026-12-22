@@ -1,10 +1,9 @@
 class_name CreatorLook
 extends RefCounted
-## The space settings the editor offers for a space's look (0.4.0 M24-B):
-## its sky horizon and its weather, kept in voxspace.json's
-## manifest.environment (docs/authoring.md#environment). Megacity is
-## written as horizon "city" with skyline "megacity", so apps from before
-## 0.4.0 show a plain city skyline.
+## The space settings the editor offers for a space's look: its sky horizon and
+## its weather, kept in voxspace.json's manifest.environment
+## (docs/authoring.md#environment). Megacity is written as horizon "city" with
+## skyline "megacity", so apps from before 0.4.0 show a plain city skyline.
 
 ## As the editor lists them.
 const HORIZONS: Array[StringName] = [&"none", &"hills", &"trees", &"city", &"megacity"]

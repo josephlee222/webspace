@@ -1,7 +1,7 @@
 extends GutTest
-## 0.4.0 M26.24-M26.29: pictures of people and places. One Avatar (initial
-## at INITIAL of the disc, or a portrait), PersonHeader, PictureCard,
-## SectionHeader, and Tile's two forms with one chosen look.
+## Pictures of people and places. One Avatar (initial at INITIAL of the disc,
+## or a portrait), PersonHeader, PictureCard, SectionHeader, and Tile's two
+## forms with one chosen look.
 
 
 func _portrait() -> Texture2D:

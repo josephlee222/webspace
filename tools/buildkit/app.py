@@ -74,8 +74,8 @@ def cmd_lint() -> None:
 
 def cmd_strings(update: bool) -> None:
     """Writes the translation template client/i18n/messages.pot from the UI
-    scripts (--update), or fails while it is stale (UI structure plan, S6;
-    docs/ui.md, Text and translation). `lint` checks it too."""
+    scripts (--update), or fails while it is stale
+    (docs/ui.md, Text and translation). `lint` checks it too."""
     g = import_client()
     cmd = [g, "--headless", "--path", str(CLIENT), "-s", "res://tests/screens/strings.gd"]
     if update:
@@ -161,7 +161,7 @@ def cmd_new_screen(name: str, layer: str) -> None:
 
 
 def cmd_crash_test() -> None:
-    """Gate for M6.9: a forced crash leaves a crash report on the next start.
+    """A forced crash leaves a crash report on the next start.
     Runs the client headless with --crash-test (OS.crash), then once more;
     the second run prints the report path (CrashReporter)."""
     g = import_client()

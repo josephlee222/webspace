@@ -1,11 +1,11 @@
 class_name CreatorPointer
 extends RefCounted
-## The editor's pointer rules (0.4.0 M23-B), apart from CreatorScreen so
-## they are testable: touches and the left button go to BuildGestures (tap,
-## turn, pinch, pan, draw); the right button erases on a click and turns on
-## a drag; the middle button pans (Shift turns); the wheel zooms towards
-## the pointer; Alt+click takes a colour; moving with no button down shows
-## the ghost cube where the tool would act.
+## The editor's pointer rules, apart from CreatorScreen so they are testable:
+## touches and the left button go to BuildGestures (tap, turn, pinch, pan,
+## draw); the right button erases on a click and turns on a drag; the middle
+## button pans (Shift turns); the wheel zooms towards the pointer; Alt+click
+## takes a colour; moving with no button down shows the ghost cube where the
+## tool would act.
 
 var model: CreatorModel
 var gestures: BuildGestures

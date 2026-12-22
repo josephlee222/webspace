@@ -1,12 +1,11 @@
 extends GutTest
-## 0.4.0 M20.21-M20.24: the build view. BuildGestures sorts touches and
-## clicks (tap, turn, hold to paint, pinch, a canceled press never places);
-## BuildHistory undoes and redoes; the CameraRig orbits a canvas and comes
-## back; the BuildModel places, erases, picks, mirrors and paints lines on
-## a real canvas and sends them to the room; the BuildScreen takes the
-## phone and desktop shapes; Settings > Controls has a Building group.
-## 0.4.0 M25.3-M25.4: Keep a copy saves a .vox (read back as the same
-## blocks) and adds a cut-down stamp; sends click; confetti finds a spot.
+## The build view. BuildGestures sorts touches and clicks (tap, turn, hold to
+## paint, pinch, a canceled press never places); BuildHistory undoes and
+## redoes; the CameraRig orbits a canvas and comes back; the BuildModel places,
+## erases, picks, mirrors and paints lines on a real canvas and sends them to
+## the room; the BuildScreen takes the phone and desktop shapes; Settings >
+## Controls has a Building group. Keep a copy saves a .vox (read back as the
+## same blocks) and adds a cut-down stamp; sends click; confetti finds a spot.
 
 const LOGIC := {
 	"format": "webspace-logic/1",

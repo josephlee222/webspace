@@ -35,7 +35,7 @@ var eventFilters = map[string][]string{
 	"npc.arrived":  {"npc"},
 	"npc.near":     {"npc"},
 	"npc.far":      {"npc"},
-	// Build canvases (0.4.0 M20-B): once per canvas and builder per tick.
+	// Build canvases: once per canvas and builder per tick.
 	"canvas.changed": {"canvas"},
 }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The in-app editor's start templates (0.4.0 M23-A, docs/creating.md).
+"""The in-app editor's start templates (docs/creating.md).
 
 New space in the app starts from one of four sources, made here with the
 voxel kit and bundled with the app (client/creator/templates/<name>/,

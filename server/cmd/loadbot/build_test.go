@@ -11,9 +11,8 @@ import (
 	"github.com/josephlee222/webspace/server/proto/wsproto"
 )
 
-// A build step places its blocks at its rate in messages of at most 64
-// edits, on a canvas the room lets the bot build on, and is skipped where
-// it may not (0.4.0 M21.25).
+// A build step places its blocks at its rate in messages of at most 64 edits,
+// on a canvas the room lets the bot build on, and is skipped where it may not.
 func TestPlayerBuilds(t *testing.T) {
 	s := script(t, `{"format": "webspace-bots/1",
 		"steps": [{"build": "*", "blocks": 100, "per_second": 40, "colours": [2, 3], "erase": 0.25}, {"wait": [1]}]}`)

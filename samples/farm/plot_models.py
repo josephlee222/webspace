@@ -1,4 +1,4 @@
-"""The farm plot's looks (v0.3 M18.8): the prop set `plots` shows one of
+"""The farm plot's looks: the prop set `plots` shows one of
 these small voxel models on each plot, and the set `fields` one of the
 two signs at each field's gate.
 
@@ -181,7 +181,7 @@ def field_sign(pal: Palette, taken: bool, held: bool = False) -> VoxelGrid:
     """A field's sign by its gate: a board on two posts, the same from both
     sides (its label says whose field it is). Free fields wear a cream board
     with a gold rim, claimed ones a dark wooden board, and ones held for a
-    farmer who stepped away the dark board with the gold rim (0.4.0 R.12)."""
+    farmer who stepped away the dark board with the gold rim."""
     add_palette(pal)
     g = VoxelGrid((-0.75, 0.0, -0.125), (0.75, 1.5, 0.125), V, pal)
     for x in (-0.625, 0.5):

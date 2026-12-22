@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Neon City's hero props as MagicaVoxel files (0.4.0 M24-C): the noodle
+"""Neon City's hero props as MagicaVoxel files: the noodle
 cart, arcade cabinets, hover bikes and the club stage, in samples/city/
 props/*.vox, which the districts stamp in quarter turns (citykit.stamp).
 

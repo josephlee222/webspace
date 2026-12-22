@@ -1,9 +1,9 @@
 class_name LoadingCard
 extends CenterContainer
-## The card shown while a space opens (U2): its picture (the space's tint
-## until the thumbnail arrives), title and host, and a progress bar that
-## sweeps while the size is unknown. Fills its parent and lets taps through
-## around the card; render() fills it from a SpaceModel.
+## The card shown while a space opens: its picture (the space's tint until the
+## thumbnail arrives), title and host, and a progress bar that sweeps while the
+## size is unknown. Fills its parent and lets taps through around the card;
+## render() fills it from a SpaceModel.
 
 ## Card width in dp (the picture is 16:9 above the text).
 const WIDTH_DP := 320.0

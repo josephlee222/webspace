@@ -1,8 +1,7 @@
 class_name NpcAvatar
 extends RemoteAvatar
-## One NPC in the space (v0.3 M17.7): a character the room's rules walk.
-## SpaceNpcs places it each frame from its route on the room clock; this
-## draws it.
+## One NPC in the space: a character the room's rules walk. SpaceNpcs places it
+## each frame from its route on the room clock; this draws it.
 ##
 ## - A person wears a humanoid avatar (built-in, or a .vrm/.glb of the
 ##   space built through AvatarLibrary) animated by AvatarAnimator like the
@@ -12,7 +11,7 @@ extends RemoteAvatar
 ##   10 Hz and no shadows beyond) and hides beyond HIDE_M: nobody can talk
 ##   to an NPC that far away, and a space may have 32 of them.
 ## - One tag (NameTag): its name, and under it a robot chip with "NPC"
-##   and what pressing does ("NPC · Talk", v0.4.0 R.26), so no person can
+##   and what pressing does ("NPC · Talk"), so no person can
 ##   pass for one; what it says shows in a SpeechBubble; with look_at_players its head turns to
 ##   the nearest visitor (SpaceNpcs picks them; this only aims the head).
 

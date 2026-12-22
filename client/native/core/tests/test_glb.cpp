@@ -1,6 +1,6 @@
-// glb_decompress: EXT_meshopt_compression back to a plain GLB (plan M5.1).
-// Test data is encoded with meshoptimizer's own encoder, so the decoder is
-// checked against the reference implementation byte for byte.
+// glb_decompress: EXT_meshopt_compression back to a plain GLB. Test data is
+// encoded with meshoptimizer's own encoder, so the decoder is checked against
+// the reference implementation byte for byte.
 
 #include <yyjson.h>
 

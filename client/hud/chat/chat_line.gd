@@ -1,12 +1,12 @@
 class_name ChatLine
 extends RefCounted
-## Makes the label for one chat line (ChatModel's line Dictionaries), the
-## same way over the world (outlined, smaller on phones, cut short) and in
-## the history panel. A person's line has the name bold in their colour
+## Makes the label for one chat line (ChatModel's line Dictionaries), the same
+## way over the world (outlined, smaller on phones, cut short) and in the
+## history panel. A person's line has the name bold in their colour
 ## (PersonChip's colour, lightened on dark backgrounds), then their role on
-## this server when they have one (v0.3 M15.9), then the text; BBCode in
-## names and text is shown as typed. In the history a name is a link that
-## opens the person card (meta is the sender's key).
+## this server when they have one, then the text; BBCode in names and text is
+## shown as typed. In the history a name is a link that opens the person card
+## (meta is the sender's key).
 
 ## Over-world lines on phones are cut to this many characters; the history
 ## has them whole.
@@ -86,10 +86,10 @@ static func person(who: String, text: String, key: String, over_world: bool, men
 	return l
 
 
-## A line from the space's logic (v0.2 M10.11): a sparkles mark, then the
-## space's name in the accent colour, so it never reads as a person's line
-## (a person may call themselves "Plaza"; they can't draw the mark). An
-## NPC's line (v0.3 M17.10) is the same with a robot mark and its name.
+## A line from the space's logic: a sparkles mark, then the space's name in the
+## accent colour, so it never reads as a person's line (a person may call
+## themselves "Plaza"; they can't draw the mark). An NPC's line is the same
+## with a robot mark and its name.
 static func space(space_name: String, text: String, over_world: bool, max_chars := 0, compact := false,
 		mark := &"sparkles") -> RichTextLabel:
 	var l := RichTextLabel.new()

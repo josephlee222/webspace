@@ -1,8 +1,8 @@
 extends GutTest
-## v0.3 M18-A: the game kit in the app. logic.json's prop sets lay out on
-## a grid or at points, draw one MultiMesh per model part, change with the
-## room's LogicSet, label only the nearest items and press by index; HUD
-## stats show the room's numbers under the top bar and count to new ones.
+## The game kit in the app. logic.json's prop sets lay out on a grid or at
+## points, draw one MultiMesh per model part, change with the room's LogicSet,
+## label only the nearest items and press by index; HUD stats show the room's
+## numbers under the top bar and count to new ones.
 
 const GlbBuilder := preload("res://tests/helpers/glb_builder.gd")
 
@@ -179,8 +179,8 @@ func test_hud_stats_show_and_count() -> void:
 	assert_false(stats.visible, "no stats: nothing under the bar")
 
 
-## v0.3.1 M19.13: when the chips don't fit their share of a narrow window,
-## the labels go first, from the last chip back; the values always show.
+## When the chips don't fit their share of a narrow window, the labels go
+## first, from the last chip back; the values always show.
 func test_hud_labels_shrink_before_values() -> void:
 	var s := _space()
 	var logic: SpaceLogic = s.logic

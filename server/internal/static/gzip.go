@@ -12,12 +12,12 @@ import (
 	"time"
 )
 
-// Gzip for big space assets (0.4.0 M22.10): scene.glb, set models, avatars
-// and JSON shrink by a third to two thirds. Files are compressed once per
-// version (size and modification time) and kept in a shared cache with a
-// byte cap, so a busy space costs one compression, not one per visitor.
-// A request with Range, or without Accept-Encoding: gzip, gets the file
-// as it is (resumed downloads keep working byte for byte).
+// Gzip for big space assets: scene.glb, set models, avatars and JSON shrink by
+// a third to two thirds. Files are compressed once per version (size and
+// modification time) and kept in a shared cache with a byte cap, so a busy
+// space costs one compression, not one per visitor. A request with Range, or
+// without Accept-Encoding: gzip, gets the file as it is (resumed downloads
+// keep working byte for byte).
 
 // gzipTypes are the extensions worth compressing (pictures, sound and
 // KTX2 are compressed already).

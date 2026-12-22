@@ -1,7 +1,7 @@
 class_name SpaceWeather
 extends Node3D
-## A space's weather (environment.weather, 0.4.0 M24-B): rain falling round
-## the camera, wet ground and rain rings on water, and a rain loop.
+## A space's weather (environment.weather): rain falling round the camera, wet
+## ground and rain rings on water, and a rain loop.
 ##
 ## Rain is GPU particles in a box that moves with the camera (DROPS per
 ## quality tier; none on Low). Wet ground lowers the roughness of plain

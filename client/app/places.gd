@@ -1,7 +1,7 @@
 extends Node
-## History and bookmarks for the whole app (plan M6.1), registered as the
-## `Places` autoload. Wraps the native PlacesStore (core/places.cpp), which
-## keeps one JSON file per device and saves it on a worker thread.
+## History and bookmarks for the whole app, registered as the `Places`
+## autoload. Wraps the native PlacesStore (core/places.cpp), which keeps one
+## JSON file per device and saves it on a worker thread.
 ##
 ## Thumbnails are copied out of the asset cache into user://places/thumbs/
 ## (at most 320x180) so cache eviction cannot take them away; copying and
@@ -52,11 +52,10 @@ func flush() -> bool:
 	return store.flush() if store else true
 
 
-## Records a visit when a space has opened. `thumbnail_source` is the
-## space's thumbnail in the asset cache, if it has one; it is copied (and
-## shrunk) into places on a worker thread. `keep_view`: the space has no
-## picture of its own, so the entry keeps the one save_view() writes when
-## the person leaves (v0.2 M7.20).
+## Records a visit when a space has opened. `thumbnail_source` is the space's
+## thumbnail in the asset cache, if it has one; it is copied (and shrunk) into
+## places on a worker thread. `keep_view`: the space has no picture of its own,
+## so the entry keeps the one save_view() writes when the person leaves.
 func record_visit(address: String, title: String, thumbnail_source := "", keep_view := false) -> void:
 	if store == null or address == "":
 		return
@@ -257,8 +256,8 @@ static func when(unix: int, now := -1) -> String:
 		{month = TranslationServer.translate(MONTHS[d.month - 1]), day = d.day})
 
 
-## Which day group a visit falls in, for History's headers (v0.2 M7.19):
-## 0 today, 1 yesterday, 2 earlier (local days).
+## Which day group a visit falls in, for History's headers: 0 today, 1
+## yesterday, 2 earlier (local days).
 static func day_index(unix: int, now := -1) -> int:
 	if now < 0:
 		now = int(Time.get_unix_time_from_system())
@@ -266,8 +265,8 @@ static func day_index(unix: int, now := -1) -> int:
 	return clampi((now + local_bias) / 86400 - (unix + local_bias) / 86400, 0, 2)
 
 
-## A short form of when() for narrow cards (review M5): "Now", "5 min",
-## "3 h", "Yesterday", "Mon", "Mar 3".
+## A short form of when() for narrow cards: "Now", "5 min", "3 h", "Yesterday",
+## "Mon", "Mar 3".
 static func when_short(unix: int, now := -1) -> String:
 	if now < 0:
 		now = int(Time.get_unix_time_from_system())

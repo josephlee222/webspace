@@ -1,12 +1,12 @@
 class_name HudStatsModel
 extends ScreenModel
-## A space's HUD stats (v0.3 M18.4): logic.json's `hud`, chips under the
-## top bar ("50 coins", "3 in basket"), each a binding filled like a
-## pane's (me.x, vars.x, state.x) or a timer counting down ("3:12 left",
-## 0.4.0), for HudStats. A chip with `if` shows only while its condition
-## holds, and at most Contract.MAX_HUD_SHOWN show at once, the first ones
-## (0.4.0). It wraps SpaceLogic so the view never touches it; tests give a
-## stand-in `source` with def, vars, machines, timers and my_vars().
+## A space's HUD stats: logic.json's `hud`, chips under the top bar ("50
+## coins", "3 in basket"), each a binding filled like a pane's (me.x, vars.x,
+## state.x) or a timer counting down ("3:12 left", 0.4.0), for HudStats. A chip
+## with `if` shows only while its condition holds, and at most
+## Contract.MAX_HUD_SHOWN show at once, the first ones (0.4.0). It wraps
+## SpaceLogic so the view never touches it; tests give a stand-in `source` with
+## def, vars, machines, timers and my_vars().
 
 ## The chips now: [{icon: StringName, label: String, value: String, number: float or null}].
 var stats: Array[Dictionary] = []

@@ -1,10 +1,10 @@
 class_name DebugMenu
 extends CanvasLayer
-## The debug menu (plan M6.17; split in S5): F3 (toggle_debug_overlay) or a
-## three-finger tap cycles hidden, the small card (DebugCard) and the full
-## panel (route `debug`, DebugScreen). Release builds show only the card
-## (Settings > Display > Show frame rate) unless Settings > About >
-## Developer tools is on. This feeds the DebugModel and decides what shows.
+## The debug menu: F3 (toggle_debug_overlay) or a three-finger tap cycles
+## hidden, the small card (DebugCard) and the full panel (route `debug`,
+## DebugScreen). Release builds show only the card (Settings > Display > Show
+## frame rate) unless Settings > About > Developer tools is on. This feeds the
+## DebugModel and decides what shows.
 ##
 ## Cost: frame times go into a ring every frame (one store); text, graphs and
 ## numbers refresh DebugModel.REFRESH_HZ times a second and only for what is

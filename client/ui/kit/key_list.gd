@@ -1,12 +1,11 @@
 class_name KeyList
 extends VBoxContainer
-## What each key does, as rows (0.4.0 M26.30, K10): the words on the left,
-## the keys as KeyCaps on the right. A row names keys outright ("Shift",
-## "Middle-drag"), follows an action's live binding (a key changed in
-## Settings > Controls shows the new one), parses a shortcut ("Ctrl+T"),
-## shows a range ("1 … 0"), or says it in words (the mouse). Build keys and
-## Keyboard shortcuts use it, so both read the same way. With a title, a
-## caption SectionHeader heads it (one group).
+## What each key does, as rows: the words on the left, the keys as KeyCaps on
+## the right. A row names keys outright ("Shift", "Middle-drag"), follows an
+## action's live binding (a key changed in Settings > Controls shows the new
+## one), parses a shortcut ("Ctrl+T"), shows a range ("1 … 0"), or says it in
+## words (the mouse). Build keys and Keyboard shortcuts use it, so both read
+## the same way. With a title, a caption SectionHeader heads it (one group).
 ##
 ##     var keys := KeyList.make(tr("Moving"))
 ##     keys.add_action(tr("Jump"), &"jump")

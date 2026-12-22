@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
-// The editor's grid plane (0.4.0 M23-B): a faint line every cube, a
-// stronger one every 4, fading out round the camera's focus.
+// The editor's grid plane: a faint line every cube, a stronger one every 4,
+// fading out round the camera's focus.
 
 uniform float cell = 0.25;
 uniform vec4 line_color : source_color = vec4(1.0, 1.0, 1.0, 0.22);

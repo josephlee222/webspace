@@ -8,9 +8,9 @@ import (
 	"github.com/josephlee222/webspace/server/internal/contract"
 )
 
-// AvatarBudget is the phone budget for a shared avatar (v0.2 M9.3). It
-// matches the app's (client/native/core avatar.hpp), so a file the app
-// imported is never refused here, and a file refused here is never shown.
+// AvatarBudget is the phone budget for a shared avatar. It matches the app's
+// (client/native/core avatar.hpp), so a file the app imported is never refused
+// here, and a file refused here is never shown.
 type AvatarBudget struct {
 	Bytes        int64
 	Triangles    int64

@@ -1,21 +1,21 @@
 class_name IdentityStore
 extends RefCounted
-## The person's identity (spec: Identity; v0.3 M15). One random 32-byte
-## root; each origin (scheme://host:port) gets its own Ed25519 seed derived
-## from it (WebspaceIdentity.derive_seed, HKDF-SHA512), so two servers still
-## can't link the same person by key, while one secret backs up them all:
-## the 24-word recovery phrase or a password-protected .wsid file.
+## The person's identity (spec: Identity). One random 32-byte root; each origin
+## (scheme://host:port) gets its own Ed25519 seed derived from it
+## (WebspaceIdentity.derive_seed, HKDF-SHA512), so two servers still can't link
+## the same person by key, while one secret backs up them all: the 24-word
+## recovery phrase or a password-protected .wsid file.
 ##
 ## Seeds made before 0.3 (random, one per origin) are kept as pinned
 ## overrides, so no server sees a new key after the update. Forget gives an
 ## origin a new derived seed by counting a generation for it.
 ##
-## The seed never leaves the device; RoomConnection only sends the public
-## key and signatures. Everything is in one small file in the app's private
-## data folder (user://), sealed by the OS vault where there is one
-## (KeyVault, M15-B: DPAPI on Windows, Android Keystore) and readable only
-## by its owner elsewhere. A sealed file this device can't open (copied from
-## another device) is set aside, never deleted, and `locked_out` is set.
+## The seed never leaves the device; RoomConnection only sends the public key
+## and signatures. Everything is in one small file in the app's private data
+## folder (user://), sealed by the OS vault where there is one (KeyVault: DPAPI
+## on Windows, Android Keystore) and readable only by its owner elsewhere. A
+## sealed file this device can't open (copied from another device) is set
+## aside, never deleted, and `locked_out` is set.
 
 signal changed
 

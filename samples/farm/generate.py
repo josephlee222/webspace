@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the "farm" sample space (v0.3 M18-B): a voxel farm game.
+"""Generate the "farm" sample space: a voxel farm game.
 
 Writes samples/farm/scene.glb, space.json, logic.json, logic/rules.json,
 panes/*.json, the plot models (sets/plots/*.glb), Mabel (npcs/mabel.vrm),

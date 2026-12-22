@@ -13,12 +13,11 @@ import (
 	"github.com/josephlee222/webspace/server/internal/httpjson"
 )
 
-// Sign-in (0.4.0 R.7): POST /admin/api/login with the [admin] token gives
-// a random session id in an HttpOnly, SameSite=Strict cookie for
-// SessionLife; the token itself never sits in the browser. Five wrong
-// tries a minute from one address, then 429 until the minute is up.
-// Changing the token in wsd.toml (and Reload config) signs every session
-// out.
+// Sign-in: POST /admin/api/login with the [admin] token gives a random session
+// id in an HttpOnly, SameSite=Strict cookie for SessionLife; the token itself
+// never sits in the browser. Five wrong tries a minute from one address, then
+// 429 until the minute is up. Changing the token in wsd.toml (and Reload
+// config) signs every session out.
 const (
 	sessionCookie = "wsd_admin_session"
 	// SessionLife is how long a sign-in lasts.

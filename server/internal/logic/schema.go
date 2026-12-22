@@ -48,12 +48,12 @@ const (
 	MaxValueDepth   = 4        // lists and maps inside each other
 	MaxDataItems    = 4096     // items per list or map in a data file
 	DefaultKeepSecs = 60.0
-	// Saved data (M14): stored values of one player in one space, and of
-	// a space's room variables; players unseen this long are forgotten.
+	// Saved data: stored values of one player in one space, and of a space's
+	// room variables; players unseen this long are forgotten.
 	MaxSavedPlayerBytes  = 8 << 10
 	MaxSavedRoomBytes    = 256 << 10
 	DefaultSavedKeepDays = 180
-	// NPCs (M17).
+	// NPCs.
 	NoticeGap = 1.0
 	// PoliteGap: a visitor this close ahead of a walking NPC stops it until
 	// the way is clear.
@@ -74,10 +74,10 @@ type Public struct {
 	Sounds        map[string]Sound        `json:"sounds,omitempty"`
 	Portals       map[string]Portal       `json:"portals,omitempty"`
 	Npcs          map[string]Npc          `json:"npcs,omitempty"`
-	// Sets are prop sets (v0.3 M18): many copies of a few models.
+	// Sets are prop sets: many copies of a few models.
 	Sets map[string]Set `json:"sets,omitempty"`
-	// Canvases are build canvases (0.4.0 M20-B): block grids visitors
-	// edit; Palettes are colour lists canvases may share by name.
+	// Canvases are build canvases: block grids visitors edit; Palettes are
+	// colour lists canvases may share by name.
 	Canvases map[string]Canvas   `json:"canvases,omitempty"`
 	Palettes map[string][]string `json:"palettes,omitempty"`
 	// Hud lists up to 3 stats shown as chips under the app's top bar.
@@ -91,7 +91,7 @@ type Public struct {
 	Nav json.RawMessage `json:"nav,omitempty"`
 }
 
-// Npc is a character the room moves and voices (v0.3 M17, docs/npcs.md).
+// Npc is a character the room moves and voices (docs/npcs.md).
 type Npc struct {
 	Name string `json:"name,omitempty"` // over its head; default: the NPC's key
 	// Avatar is a humanoid: "builtin:<id>" or a .vrm or .glb of the space.
@@ -123,9 +123,9 @@ type NavGraph struct {
 	Links  [][2]int     `json:"links"`
 }
 
-// Portal is a portal of the scene (an OMI_link node) that rules can close
-// and open again (v0.3 M16). A closed portal is dimmed and takes nobody
-// through; apps before protocol version 4 always see it open.
+// Portal is a portal of the scene (an OMI_link node) that rules can close and
+// open again. A closed portal is dimmed and takes nobody through; apps before
+// protocol version 4 always see it open.
 type Portal struct {
 	Node   string `json:"node,omitempty"`   // the OMI_link node; default: the portal's name
 	Active *bool  `json:"active,omitempty"` // starting state; default true
@@ -177,8 +177,8 @@ type Pane struct {
 	Document string  `json:"document,omitempty"`
 	Focus    float64 `json:"focus,omitempty"`
 	Visible  bool    `json:"visible,omitempty"`
-	// Style is how apps show it: "" (a pane) or "dialogue" (v0.3 M17.11, a
-	// conversation with Npc: its portrait and name head the sheet).
+	// Style is how apps show it: "" (a pane) or "dialogue" (a conversation
+	// with Npc: its portrait and name head the sheet).
 	Style string `json:"style,omitempty"`
 	Npc   string `json:"npc,omitempty"`
 }
@@ -194,9 +194,9 @@ type Sound struct {
 // Rules is logic/rules.json.
 type Rules struct {
 	Format string `json:"format"`
-	// Include names other rules files in logic/ (0.4.0 M22.15), merged in
-	// first: a space made with pieces lists "pieces.json", the rules its
-	// pieces bring, so the creator's own rules can answer their events.
+	// Include names other rules files in logic/, merged in first: a space made
+	// with pieces lists "pieces.json", the rules its pieces bring, so the
+	// creator's own rules can answer their events.
 	Include            []string          `json:"include,omitempty"`
 	Vars               map[string]any    `json:"vars,omitempty"`
 	PlayerVars         map[string]any    `json:"player_vars,omitempty"`
@@ -206,8 +206,8 @@ type Rules struct {
 	Timers             []string          `json:"timers,omitempty"`
 	KeepPlayersSeconds *float64          `json:"keep_players_seconds,omitempty"`
 	// Saved names the variables (room or player) kept between visits and
-	// server restarts (v0.3 M14); SavedKeepDays forgets players unseen that
-	// long; SavedRenames (old name -> new name) carries data across a rename.
+	// server restarts; SavedKeepDays forgets players unseen that long;
+	// SavedRenames (old name -> new name) carries data across a rename.
 	Saved         []string          `json:"saved,omitempty"`
 	SavedKeepDays *float64          `json:"saved_keep_days,omitempty"`
 	SavedRenames  map[string]string `json:"saved_renames,omitempty"`
@@ -216,7 +216,7 @@ type Rules struct {
 	TimeZone string             `json:"time_zone,omitempty"`
 	Machines map[string]Machine `json:"machines,omitempty"`
 	// Procs are named action lists; {"call": name, "args": {...}} runs one
-	// with arg.<name> set (0.4.0 R.11).
+	// with arg.<name> set.
 	Procs map[string]Proc `json:"procs,omitempty"`
 	Rules []Rule          `json:"rules,omitempty"`
 }

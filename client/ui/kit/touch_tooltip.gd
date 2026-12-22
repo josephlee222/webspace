@@ -1,8 +1,8 @@
 class_name TouchTooltip
 extends RefCounted
-## Touch has no hover, so a 500 ms hold on an icon button shows its label
-## in a bubble above it (K2), and the release does not press the button.
-## Mouse users keep the normal hover tooltip.
+## Touch has no hover, so a 500 ms hold on an icon button shows its label in a
+## bubble above it, and the release does not press the button. Mouse users keep
+## the normal hover tooltip.
 ##
 ##     TouchTooltip.attach(button)   # IconButton and RoundButton do this
 

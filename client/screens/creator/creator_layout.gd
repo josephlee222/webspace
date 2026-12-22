@@ -1,7 +1,7 @@
 class_name CreatorLayout
 extends RefCounted
-## Placing the editor's floating parts (0.4.0 M23-B): CreatorScreen puts its
-## bars and pills over the world with these.
+## Placing the editor's floating parts: CreatorScreen puts its bars and pills
+## over the world with these.
 
 ## Swatches the palette bar shows on a phone and on desktop, and at least.
 const SHOWN_PHONE := 9

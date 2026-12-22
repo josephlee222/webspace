@@ -1,8 +1,7 @@
 extends GutTest
-## v0.4.0 R-E (R.26, mockup board 6): name tags on a dark card drawn over
-## the world, fading out past 14 m unless the person spoke lately, lifted
-## apart when they would overlap; NPCs have one tag with "NPC · <prompt>";
-## chat lines over the world get their own backing.
+## Name tags on a dark card drawn over the world, fading out past 14 m unless
+## the person spoke lately, lifted apart when they would overlap; NPCs have one
+## tag with "NPC · <prompt>"; chat lines over the world get their own backing.
 
 
 func _camera() -> Camera3D:

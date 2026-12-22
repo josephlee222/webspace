@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Golden fixtures for the app's editor core (0.4.0 M23-A).
+"""Golden fixtures for the app's editor core.
 
 The in-app editor (client/native/core/src/voxedit.cpp, voxsource.cpp)
 reads a voxel space source and saves it again, and a source the kit wrote

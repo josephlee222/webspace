@@ -79,11 +79,11 @@ def cmd_assets(check: bool = False, city: bool = False, jobs: int = 0) -> None:
     sources = sorted((ROOT / "samples").glob("*/voxspace.json"))
     builds += [[wsd, "build", *flag, source.parent] for source in sources]
     builds += [[py, CLIENT / "avatar" / "models" / "generate.py"],
-               [py, ROOT / "tools" / "gltfgen" / "avatar_fixtures.py"],  # test avatars (v0.2 M9.7)
-               [py, ROOT / "tools" / "gltfgen" / "neon_fixtures.py"],  # neon test corner (0.4.0 M20-A)
-               [py, ROOT / "tools" / "gltfgen" / "canvas_fixtures.py", "--space"],  # 30 build canvases (M20-C)
-               [py, ROOT / "tools" / "gltfgen" / "district_fixtures.py"],  # 3 x 3 streamed test city (M24-A)
-               [py, ROOT / "tools" / "gltfgen" / "traffic_fixtures.py"]]  # 400 cars on 12 lanes (M24-B)
+               [py, ROOT / "tools" / "gltfgen" / "avatar_fixtures.py"],  # test avatars
+               [py, ROOT / "tools" / "gltfgen" / "neon_fixtures.py"],  # neon test corner
+               [py, ROOT / "tools" / "gltfgen" / "canvas_fixtures.py", "--space"],  # 30 build canvases
+               [py, ROOT / "tools" / "gltfgen" / "district_fixtures.py"],  # 3 x 3 streamed test city
+               [py, ROOT / "tools" / "gltfgen" / "traffic_fixtures.py"]]  # 400 cars on 12 lanes
     run_parallel(builds, jobs or min(ASSET_JOBS_MAX, max(1, (os.cpu_count() or 2) // 2)), env={"WSD_BIN": str(wsd)})
     bundle_sample(packed=False)
     copy_piece_library()

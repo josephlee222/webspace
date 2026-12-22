@@ -1,13 +1,12 @@
 #pragma once
-// Pane documents ("webspace-pane/1", v0.2 M11.1): what a 2D pane in a space
-// shows. A document is a list of blocks (heading, Markdown text, image,
-// slides, row, column, button, choices, countdown, progress, table,
-// spacer, and since v0.3 divider, badge, icon, each, and since v0.3.1
-// stepper) whose text may hold {{bindings}} to logic values. Every block may also carry layout fields
-// (v0.3 M13.22): pad, align, width, style; rows, columns and the document
-// a gap; rows a valign. The app fills
-// the bindings and draws the blocks with its UI kit; the room never sees
-// the document.
+// Pane documents ("webspace-pane/1"): what a 2D pane in a space shows. A
+// document is a list of blocks (heading, Markdown text, image, slides, row,
+// column, button, choices, countdown, progress, table, spacer, and since v0.3
+// divider, badge, icon, each, and since v0.3.1 stepper) whose text may hold
+// {{bindings}} to logic values. Every block may also carry layout fields: pad,
+// align, width, style; rows, columns and the document a gap; rows a valign.
+// The app fills the bindings and draws the blocks with its UI kit; the room
+// never sees the document.
 //
 // parse_pane_document() reads untrusted bytes from a space's server. It
 // enforces the size, block, depth and text limits, checks every field it
@@ -71,7 +70,7 @@ enum class PaneBlockKind {
     Divider,  // a line, with an optional label (v0.3)
     Badge,    // a short tinted pill
     Icon,     // an icon from the app's set
-    Each,     // its children once for each item of a list binding (v0.3 M18.5)
+    Each,     // its children once for each item of a list binding
     Stepper,  // a number the visitor sets with - and +, read as {{input.name}} (v0.3.1)
     Rating,   // 3 to 5 stars that press pane.button `name` with the stars (0.4.0)
 };
@@ -109,16 +108,16 @@ struct PaneBlock {
     double low = 0;
     double high = 0;
 
-    // Layout (every kind, v0.3 M13.22); empty or 0 when not given.
+    // Layout (every kind); empty or 0 when not given.
     std::vector<std::string> pad;  // 1 to 4 contract::kPaneSteps, CSS order
     std::string align;             // contract::kPaneAligns
     double width = 0;              // share, contract::kMinPaneWidth to 1
     std::string style;             // contract::kPaneStyles
     std::string gap;               // Row, Column: a contract::kPaneSteps name
     std::string valign;            // Row: contract::kPaneVAligns
-    // v0.3 M18.5: shown only while `when` (the "if" field) is true, and a
-    // Button or Choices pressable only while `enabled` is: a binding, or
-    // "!" and a binding for its opposite; "" when not given.
+    // Shown only while `when` (the "if" field) is true, and a Button or
+    // Choices pressable only while `enabled` is: a binding, or "!" and a
+    // binding for its opposite; "" when not given.
     std::string when;
     std::string enabled;
     // v0.3.1: "bottom" or "" (contract::kPanePins); only the document's own blocks.

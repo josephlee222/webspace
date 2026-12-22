@@ -1,7 +1,7 @@
-// Package pieces expands a voxel space source's pieces (0.4.0 M22-C,
-// docs/pieces.md): signs, doors, NPCs, a coin hunt and the rest of the piece
-// library, each a webspace-piece/1 template of what the editor's inspector
-// shows and what the piece becomes.
+// Package pieces expands a voxel space source's pieces (docs/pieces.md):
+// signs, doors, NPCs, a coin hunt and the rest of the piece library, each a
+// webspace-piece/1 template of what the editor's inspector shows and what the
+// piece becomes.
 //
 // The library is the folder library/, built into wsd: the templates, the
 // When/Then steps (steps.json), the block font (font.json) and the sounds.

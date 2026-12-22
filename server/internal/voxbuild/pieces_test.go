@@ -13,7 +13,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/voxfile"
 )
 
-// pieceTests holds a wsd logic test per piece (0.4.0 M22.17).
+// pieceTests holds a wsd logic test per piece.
 const pieceTests = "../pieces/testdata/logic"
 
 // exampleSpace writes a piece template's example source (pieces.ExampleDoc,

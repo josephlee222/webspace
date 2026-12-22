@@ -17,7 +17,7 @@ import (
 	"github.com/josephlee222/webspace/server/internal/voxfile"
 )
 
-// wsd data canvas: saved build canvases and slots (0.4.0 M20.12).
+// wsd data canvas: saved build canvases and slots.
 
 const canvasUsage = `usage: wsd data canvas list SPACE
        wsd data canvas export SPACE NAME FILE.vox [--slot] [--canvas NAME]

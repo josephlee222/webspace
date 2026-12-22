@@ -9,8 +9,8 @@ import (
 	"github.com/josephlee222/webspace/server/proto/wsproto"
 )
 
-// Closed portals (v0.3 M16) reach version 4 apps only; version 3 apps keep
-// getting the rest of the logic as before.
+// Closed portals reach version 4 apps only; version 3 apps keep getting the
+// rest of the logic as before.
 func TestPortalStatesOnlyForVersion4(t *testing.T) {
 	pub := `{"format": "webspace-logic/1", "interactables": {"lever": {"at": [0,0,0]}},
 		"portals": {"farm": {"node": "farm_gate"}}}`

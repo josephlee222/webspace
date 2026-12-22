@@ -1,10 +1,9 @@
 class_name BuildTools
 extends ToolGroup
-## The build view's tools (0.4.0 M20.22, M26.10; mockups "Build view"):
-## Place, Erase and Pick (one in use) and Mirror (on or off), each an icon
-## over its name, filled so they read over the build. A column beside the
-## build on a phone held sideways and on desktops, one row at the bottom
-## held upright (BuildScreen sets the shape).
+## The build view's tools (mockups "Build view"): Place, Erase and Pick (one in
+## use) and Mirror (on or off), each an icon over its name, filled so they read
+## over the build. A column beside the build on a phone held sideways and on
+## desktops, one row at the bottom held upright (BuildScreen sets the shape).
 ## Undo and Redo sit in the top row, as in the editor (`undo`, `redo`:
 ## BuildScreen places them).
 

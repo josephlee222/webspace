@@ -27,9 +27,9 @@ func adminPost(t *testing.T, srv string, path, body string) int {
 	return resp.StatusCode
 }
 
-// The tabbed admin page's room view (0.4.0 R-C): who is in a room with
-// which app, their ping and when they joined, the room's chat; a line to
-// one person; closing the room.
+// The tabbed admin page's room view: who is in a room with which app, their
+// ping and when they joined, the room's chat; a line to one person; closing
+// the room.
 func TestAdminRoomDetailsMessageAndClose(t *testing.T) {
 	srv := startServerWith(t, handlerOptions{Realtime: config.Realtime{MaxConnsPerIP: 3}})
 	a, wa := connectWith2(t, srv, "Ada", "0.4.0 (Linux)")

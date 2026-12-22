@@ -1,13 +1,13 @@
 class_name CreatorPieceBuild
 extends RefCounted
-## What a piece becomes, for the editor's preview (0.4.0 M23-C,
-## docs/pieces.md): the template's build, filled in with the piece's place
-## and settings the way wsd (server/internal/pieces) expands it (${...},
-## $at, $dir, $box, $yaw, $sum, $mul, $if, $lookup, $each), and each
-## $model's boxes and block letters as cubes. Only the parts that show are
-## kept: props, sets, panes, lights, portals, npcs, spawns, zones and
-## canvases. Rules, logic, files and When/Then steps are wsd's business;
-## this never decides what a piece does, only how it looks.
+## What a piece becomes, for the editor's preview (docs/pieces.md): the
+## template's build, filled in with the piece's place and settings the way wsd
+## (server/internal/pieces) expands it (${...}, $at, $dir, $box, $yaw, $sum,
+## $mul, $if, $lookup, $each), and each $model's boxes and block letters as
+## cubes. Only the parts that show are kept: props, sets, panes, lights,
+## portals, npcs, spawns, zones and canvases. Rules, logic, files and When/Then
+## steps are wsd's business; this never decides what a piece does, only how it
+## looks.
 ##
 ## expand() gives {} when the template uses something this app can't fill
 ## in (a newer library): the editor then shows the plain marker.

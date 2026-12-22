@@ -1,8 +1,8 @@
 class_name Overlay
 extends Control
-## Base of the kit's modal overlays (UI kit 2, K1): a scrim and one panel,
-## registered with UiStack so Back and Esc close the top one first. Dialog
-## and Menu extend it.
+## Base of the kit's modal overlays (UI kit 2): a scrim and one panel,
+## registered with UiStack so Back and Esc close the top one first. Dialog and
+## Menu extend it.
 ##
 ## One API, two forms (Ui.is_compact): on phones the panel is an action
 ## sheet along the bottom edge, reaching under the gesture bar and out to

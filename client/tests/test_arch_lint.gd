@@ -1,6 +1,6 @@
 extends GutTest
-## ArchLint (UI structure plan, S0): structure rules for views. The
-## allow-list only shrank, and is empty since S5.
+## ArchLint: structure rules for views. The allow-list only shrank, and is
+## empty since S5.
 
 
 func test_no_new_structure_problems() -> void:

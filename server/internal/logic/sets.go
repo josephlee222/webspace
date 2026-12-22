@@ -11,12 +11,12 @@ import (
 	"github.com/josephlee222/webspace/server/internal/logic/expr"
 )
 
-// Prop sets (v0.3 M18, docs/games.md): many copies of a few small models
-// at fixed points, such as a field of plots. Each item shows one of the
-// set's models (or none) and may carry a floating label; rules change an
-// item with set_item, and pressing an item fires interact with the set's
-// name as target and event.index. Apps draw each model once for all its
-// items (a MultiMesh), so a set of 256 items costs a few draw calls.
+// Prop sets (docs/games.md): many copies of a few small models at fixed
+// points, such as a field of plots. Each item shows one of the set's models
+// (or none) and may carry a floating label; rules change an item with
+// set_item, and pressing an item fires interact with the set's name as target
+// and event.index. Apps draw each model once for all its items (a MultiMesh),
+// so a set of 256 items costs a few draw calls.
 const (
 	MaxAllItems   = 1024
 	MaxSetModelMB = 1 // each model file
@@ -73,11 +73,11 @@ type SetItem struct {
 	Label string `json:"label,omitempty"`
 }
 
-// Hud is one stat chip (M18.4): an icon, a label and either a binding the
-// app fills like a pane's (me.x, vars.x, state.x) or a timer it counts
-// down (0.4.0). If (0.4.0) is a condition like a pane block's: the chip
-// shows only while it holds. Apps before 0.4.0 show every chip with a
-// value, the first three, and skip timer chips.
+// Hud is one stat chip: an icon, a label and either a binding the app fills
+// like a pane's (me.x, vars.x, state.x) or a timer it counts down (0.4.0). If
+// (0.4.0) is a condition like a pane block's: the chip shows only while it
+// holds. Apps before 0.4.0 show every chip with a value, the first three, and
+// skip timer chips.
 type Hud struct {
 	Icon  string `json:"icon"`
 	Label string `json:"label"`

@@ -368,8 +368,8 @@ func TestSavedTimerFiresOnce(t *testing.T) {
 	r.Close()
 }
 
-// v0.3 M18: a prop set named in saved keeps its items across restarts, and
-// rooms of the space share them.
+// A prop set named in saved keeps its items across restarts, and rooms of the
+// space share them.
 func TestSavedSetsSurviveAndShare(t *testing.T) {
 	st, c := store.NewMemory(), &clock{time.Unix(1_000_000, 0)}
 	pub := `{"format": "webspace-logic/1", "sets": {"plots": {"positions": [[0,0,0], [1,0,0], [2,0,0]],

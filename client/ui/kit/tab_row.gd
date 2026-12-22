@@ -1,11 +1,11 @@
 class_name TabRow
 extends Control
-## A row of tabs with an indicator under the chosen one (UI kit 2, K3):
-## sections of a panel, filters over a list. Tabs have text, an icon or
-## both, and can carry a Badge. The indicator slides to the chosen tab
-## (or jumps, with Reduce motion). Left / Right move between tabs when one
-## has keyboard or gamepad focus. Tabs share the width when they fit and
-## scroll sideways when they don't, so their text is never cut.
+## A row of tabs with an indicator under the chosen one (UI kit 2): sections of
+## a panel, filters over a list. Tabs have text, an icon or both, and can carry
+## a Badge. The indicator slides to the chosen tab (or jumps, with Reduce
+## motion). Left / Right move between tabs when one has keyboard or gamepad
+## focus. Tabs share the width when they fit and scroll sideways when they
+## don't, so their text is never cut.
 ##
 ##     var tabs := TabRow.make(["Chat", "People"])
 ##     tabs.tab_changed.connect(func(i: int) -> void: ...)
@@ -16,8 +16,8 @@ extends Control
 ## in "…" and show in full as the tooltip. The row only asks to close
 ## (`tab_close_requested`); the owner calls remove_tab().
 ##
-## set_tab_lead() puts a status in front of a tab's title (v0.2 M7-A): a
-## coloured dot (the space's colour, unread) or a spinner while it loads.
+## set_tab_lead() puts a status in front of a tab's title: a coloured dot (the
+## space's colour, unread) or a spinner while it loads.
 
 signal tab_changed(index: int)
 signal tab_close_requested(index: int)

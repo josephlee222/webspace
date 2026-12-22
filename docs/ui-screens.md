@@ -80,7 +80,7 @@ every control takes taps over at least 48 dp (`Ui.touch_rect`, so a control draw
   get a row under the address and its suggestions. The buttons go to
   `AppCommands.run` like shortcuts (`AddressModel.command`); `BrowserShell`
   leaves out the ones that cannot run (`AddressModel.set_enabled`).
-- Chat on phones (P1) is a `ChatComposer`: one bar on the on-screen
+- Chat on phones is a `ChatComposer`: one bar on the on-screen
   keyboard (`Platform.keyboard_height()`) with History, the message field
   with Send, and Close, and the last 3 lines see-through above it. History
   opens the full log as a panel on the left (at most 440 dp or 55% wide),
@@ -135,7 +135,7 @@ every control takes taps over at least 48 dp (`Ui.touch_rect`, so a control draw
 
 ## Build view
 
-The build view (`client/screens/build/`, route `build`, layer HUD; 0.4.0 M20-D) opens from a canvas's Build prompt (`AppBuild`) and closes on Back, Esc, gamepad Start (B erases while building), leaving the space, or when the room stops letting the visitor build there. The players' guide is [building.md](building.md).
+The build view (`client/screens/build/`, route `build`, layer HUD) opens from a canvas's Build prompt (`AppBuild`) and closes on Back, Esc, gamepad Start (B erases while building), leaving the space, or when the room stops letting the visitor build there. The players' guide is [building.md](building.md).
 
 - `BuildModel` (a `ScreenModel`) owns the camera (`CameraRig.orbit()` round the canvas, `follow_avatar()` back), the tool (Place, Erase, Pick), mirror, the colour, undo and redo (`BuildHistory`, 64 steps; a painted line is one step; their buttons sit in the top row beside Keep a copy) and sends edits in batches of at most 64 every 0.1 s. Walking input is suspended while it is open (`MoveInput.suspended`), so pad A places instead of jumping.
 - `BuildScreen` draws Back and the canvas's name where the walking bar's row was (`UiStack.bar_row`, round 40 dp discs on phones), so the space's stat chips stay just under it; the walking bar, chat lines, thumb cluster and Interact pill step aside (`HudController.set_building`).
@@ -282,7 +282,7 @@ cost stays under 0.3 ms a frame). `FrameGraph` is a kit control
 
 ## Emotes
 
-`AppEmotes` (`client/app/app_emotes.gd`, v0.3 M13.20) owns the Emotes disc
+`AppEmotes` (`client/app/app_emotes.gd`) owns the Emotes disc
 and the emote wheel (`RadialMenu`, MENU layer). One input action,
 `InputActions.EMOTE`, drives both: the disc sends it, and so do G and the
 gamepad's D-pad up. A short press waves; holding it for `HOLD_S` opens the

@@ -1,8 +1,8 @@
 class_name MarkdownText
 extends RichTextLabel
-## A little Markdown, safely (v0.2 M11-A): the only way pane text reaches a
-## RichTextLabel. Text from a space is never BBCode: every "[" is escaped,
-## so a pane can't open a link, an image or a font tag.
+## A little Markdown, safely: the only way pane text reaches a RichTextLabel.
+## Text from a space is never BBCode: every "[" is escaped, so a pane can't
+## open a link, an image or a font tag.
 ##
 ##     var t := MarkdownText.make("**Round 2**\n- pick *one*\n- `B` wins")
 ##     t.set_markdown(text)

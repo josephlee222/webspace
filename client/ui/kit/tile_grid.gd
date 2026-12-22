@@ -1,9 +1,9 @@
 class_name TileGrid
 extends Container
-## A grid of Tiles to pick one from (v0.2 M7-A): avatars in Settings, the
-## avatar picker. As many columns as fit the width (a GridContainer can't
-## shrink below its column count, so this lays the tiles out itself); the
-## chosen tile gets an accent ring. Keys and gamepads move between tiles.
+## A grid of Tiles to pick one from: avatars in Settings, the avatar picker. As
+## many columns as fit the width (a GridContainer can't shrink below its column
+## count, so this lays the tiles out itself); the chosen tile gets an accent
+## ring. Keys and gamepads move between tiles.
 ##
 ##     var grid := TileGrid.new()
 ##     grid.add_tile(Tile.make(&"robot", "Robot", "Default"))

@@ -49,25 +49,25 @@ const DEV_TOOLS := "webspace/dev_tools"
 ## Send crash reports (CrashReporter) to CRASH_SERVER, a server of the
 ## user's own; off by default.
 const CRASH_REPORTS := "webspace/crash_reports"
-## Ask before a space over 20 MB downloads on mobile data (review U8).
+## Ask before a space over 20 MB downloads on mobile data.
 const ASK_LARGE_DOWNLOADS := "webspace/ask_large_downloads"
 ## Light vibrations on presses (phones).
 const HAPTICS := "webspace/haptics"
 const CRASH_SERVER := "webspace/crash_server"
 ## Chat lines over the world: "all", "mentions" or "off" (ChatModel.OVERLAY_*).
 const CHAT_OVERLAY := "webspace/chat_overlay"
-## NPCs' lines in the chat too, not only in their bubbles (v0.3 M17.10).
+## NPCs' lines in the chat too, not only in their bubbles.
 const NPC_CHAT := "webspace/npc_chat"
 const ANIMATED_SKY := "webspace/animated_sky"
-## Settings > Sound (v0.3 M13.19): bus volumes 0..1 (Sfx) and silence while
-## the app is in the background.
+## Settings > Sound: bus volumes 0..1 (Sfx) and silence while the app is in the
+## background.
 const SOUND_MASTER := "webspace/sound_master"
 const SOUND_SPACE := "webspace/sound_space"
 const SOUND_INTERFACE := "webspace/sound_interface"
 const MUTE_IN_BACKGROUND := "webspace/mute_in_background"
-## The start page's welcome card was answered (Done or Skip, v0.3 M15.14).
+## The start page's welcome card was answered (Done or Skip).
 const WELCOMED := "webspace/welcomed"
-## The one-time "back up your identity" nudge was shown (M15.14).
+## The one-time "back up your identity" nudge was shown.
 const BACKUP_NUDGED := "webspace/backup_nudged"
 
 ## Key -> default, from SettingsSchema (one place for defaults).
@@ -93,10 +93,9 @@ static func set_texture_streaming(on: bool, path := PATH) -> Error:
 	return _write(TEXTURE_STREAMING, on, path)
 
 
-## UI size, 0.8 to 1.5 (plan M6.18); applies live through Ui.set_ui_scale.
-## The UI size: the person's choice, else Auto: the OS text size (K3), one
-## step up on a laptop-sized screen (Platform.auto_ui_step, v0.4.0 R.23),
-## within Ui's 0.8x to 1.5x.
+## UI size, 0.8 to 1.5; applies live through Ui.set_ui_scale. The UI size: the
+## person's choice, else Auto: the OS text size, one step up on a laptop-sized
+## screen (Platform.auto_ui_step), within Ui's 0.8x to 1.5x.
 static func ui_scale(path := PATH) -> float:
 	var v: Variant = _read(UI_SCALE, null, path)
 	if v == null:
@@ -119,7 +118,7 @@ static func set_ui_scale(value: float, path := PATH) -> Error:
 	return _write(UI_SCALE, value, path)
 
 
-## Reduce motion: "on", "off", or "" to follow the OS setting (plan M6.15).
+## Reduce motion: "on", "off", or "" to follow the OS setting.
 static func reduce_motion(path := PATH) -> String:
 	return str(_read(REDUCE_MOTION, "", path))
 

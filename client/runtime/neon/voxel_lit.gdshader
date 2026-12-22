@@ -1,11 +1,11 @@
-// Voxels lit by baked neon spill (0.4.0 M20-A): WS_material kind "voxel"
-// with "light": "TEXCOORD_1". The voxel kit bakes the light that neon
-// throws on nearby cubes into each corner (neon.pack_light: levels 0 to 63
-// in steps of 1/16, as (r + 64 g, b), whole numbers small enough to come
-// through Godot's attribute compression); it is unpacked per vertex, blended
-// across the face and added as emission, so a neon street lights its walls
-// and wet ground with no lights at run time. Otherwise the look of the
-// glTF voxel material: vertex colour times the grain texture.
+// Voxels lit by baked neon spill: WS_material kind "voxel" with "light":
+// "TEXCOORD_1". The voxel kit bakes the light that neon throws on nearby cubes
+// into each corner (neon.pack_light: levels 0 to 63 in steps of 1/16, as (r +
+// 64 g, b), whole numbers small enough to come through Godot's attribute
+// compression); it is unpacked per vertex, blended across the face and added
+// as emission, so a neon street lights its walls and wet ground with no lights
+// at run time. Otherwise the look of the glTF voxel material: vertex colour
+// times the grain texture.
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;
 

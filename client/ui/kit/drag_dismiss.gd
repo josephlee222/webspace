@@ -1,9 +1,9 @@
 class_name DragDismiss
 extends RefCounted
-## Drag to dismiss (v0.3 M13-B): a bottom sheet follows the finger down, a
-## side sheet and a snackbar sideways, and they close when let go past
-## CLOSE_FRACTION of their size or on a fling; otherwise they spring back.
-## Back and the close button still work as before.
+## Drag to dismiss: a bottom sheet follows the finger down, a side sheet and a
+## snackbar sideways, and they close when let go past CLOSE_FRACTION of their
+## size or on a fling; otherwise they spring back. Back and the close button
+## still work as before.
 ##
 ## TouchScroller starts the gesture: a finger that moves past the slop on a
 ## node with drag_close_direction() (and, inside a list, only once that

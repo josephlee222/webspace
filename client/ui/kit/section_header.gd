@@ -1,10 +1,10 @@
 class_name SectionHeader
 extends HBoxContainer
-## A section's heading row (0.4.0 M26.27, K10): its title, a count line
-## under it ("12 spaces · 3 people here", cut with "…" first on a narrow
-## page), then what sits at the end: one text action with a chevron ("See
-## all ›") and any other controls (add_trailing). The start page's
-## sections and B.section use it, so every section reads the same way.
+## A section's heading row: its title, a count line under it ("12 spaces · 3
+## people here", cut with "…" first on a narrow page), then what sits at the
+## end: one text action with a chevron ("See all ›") and any other controls
+## (add_trailing). The start page's sections and B.section use it, so every
+## section reads the same way.
 ##
 ##     var head := SectionHeader.make("Recent", "", "See all", open_all)
 ##     head.count_line = tr("%d spaces") % n

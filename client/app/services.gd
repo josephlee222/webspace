@@ -1,8 +1,8 @@
 extends Node
-## Services by name, registered as the `Services` autoload (UI structure
-## plan, S1). Screen models get what they need from here instead of naming
-## autoloads, so a test can swap in a fake (a Places with 1,000 visits, a
-## runtime that is offline) without touching the app.
+## Services by name, registered as the `Services` autoload. Screen models get
+## what they need from here instead of naming autoloads, so a test can swap in
+## a fake (a Places with 1,000 visits, a runtime that is offline) without
+## touching the app.
 ##
 ## The app's own autoloads are provided at start; main adds the runtime,
 ## presence and identity once they exist.

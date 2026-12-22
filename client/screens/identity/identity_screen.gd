@@ -1,9 +1,9 @@
 class_name IdentityScreen
 extends Screen
-## Backing up and restoring your identity (v0.3 M15.3, M15.4), a page in
-## steps over IdentityModel: choose the phrase or a file, see the 24 words,
-## pick three of them back; or type the words, or open a file with its
-## password. The parts are built by IdentitySteps.
+## Backing up and restoring your identity, a page in steps over IdentityModel:
+## choose the phrase or a file, see the 24 words, pick three of them back; or
+## type the words, or open a file with its password. The parts are built by
+## IdentitySteps.
 ##
 ## Router.open(&"identity", {restore = true}) starts at restoring; else at
 ## backing up ({phrase = true} goes straight to the words).

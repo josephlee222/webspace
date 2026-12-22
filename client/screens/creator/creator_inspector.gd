@@ -1,11 +1,10 @@
 class_name CreatorInspector
 extends VBoxContainer
-## The editor's inspector (0.4.0 M23-B, mockup "Main", right panel): the
-## current layer (cube size, solid or walk-through, shown, locked), the
-## colour in use (its look, solid, glow or water, how many cubes) and the
-## list of layers with Add and Delete, then the space's own settings (sky
-## horizon, weather: CreatorSpaceSettings). Docked on the right on desktop; in a
-## sheet on a phone (CreatorScreen puts it there).
+## The editor's inspector (right panel): the current layer (cube size, solid or
+## walk-through, shown, locked), the colour in use (its look, solid, glow or
+## water, how many cubes) and the list of layers with Add and Delete, then the
+## space's own settings (sky horizon, weather: CreatorSpaceSettings). Docked on
+## the right on desktop; in a sheet on a phone (CreatorScreen puts it there).
 
 signal layer_picked(index: int)
 signal visible_toggled(index: int, on: bool)

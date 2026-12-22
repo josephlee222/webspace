@@ -1,4 +1,4 @@
-"""Neon City's creature NPCs (0.4.0 M24-E): street cats and the patrol
+"""Neon City's creature NPCs: street cats and the patrol
 robot, voxel creatures with `idle` and `walk` clips (docs/npcs.md), made
 like the farm's hens on tools/gltfgen/voxchar.py.
 

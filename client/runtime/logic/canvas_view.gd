@@ -1,9 +1,9 @@
 class_name CanvasView
 extends Node3D
-## One build canvas in the scene (0.4.0 M20-C): its cells as the room has
-## them (`server`, at revision `rev`) and as shown here (`canvas`: the
-## room's cells plus this visitor's edits it has not answered yet).
-## SpaceCanvases owns it, meshes it on worker threads and picks its tier:
+## One build canvas in the scene: its cells as the room has them (`server`, at
+## revision `rev`) and as shown here (`canvas`: the room's cells plus this
+## visitor's edits it has not answered yet). SpaceCanvases owns it, meshes it
+## on worker threads and picks its tier:
 ##
 ## - At rest a canvas is one mesh (one draw call), however big.
 ## - While someone builds on it (an edit in the last ACTIVE_MS), it is one

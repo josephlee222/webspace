@@ -1,9 +1,9 @@
 extends GutTest
-## v0.2 M11-B: the quiz hall keeps the contracts its rules, the gallery and
-## the load bot rely on (samples/quiz/generate.py docstring): the spawn, the
-## way back to the gallery, a pane node for each screen document, answer
-## columns and the start podium within reach of solid floor, and logic.json
-## naming them all (the personal answer sheet has no node: a sheet only).
+## The quiz hall keeps the contracts its rules, the gallery and the load bot
+## rely on (samples/quiz/generate.py docstring): the spawn, the way back to the
+## gallery, a pane node for each screen document, answer columns and the start
+## podium within reach of solid floor, and logic.json naming them all (the
+## personal answer sheet has no node: a sheet only).
 
 var _space: Node3D
 var _info: SpaceInfo

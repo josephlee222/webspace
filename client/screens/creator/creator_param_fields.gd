@@ -1,13 +1,13 @@
 class_name CreatorParamFields
 extends RefCounted
-## The piece inspector's controls (0.4.0 M23.14, docs/pieces.md): one for
-## each setting a piece template lists, picked by the param's type, so a new
-## template needs no new screen code. Text, names and addresses are text
-## fields; numbers sliders between the param's min and max; whole numbers
-## steppers; yes/no a switch; colours a row of swatches; choices a segmented
-## control or a menu (looks, sounds, spawn points, other pieces); a place
-## is set by tapping the world. Lists (lines, places, questions) are
-## CreatorListFields and When/Then lines CreatorStepsEditor.
+## The piece inspector's controls (docs/pieces.md): one for each setting a
+## piece template lists, picked by the param's type, so a new template needs no
+## new screen code. Text, names and addresses are text fields; numbers sliders
+## between the param's min and max; whole numbers steppers; yes/no a switch;
+## colours a row of swatches; choices a segmented control or a menu (looks,
+## sounds, spawn points, other pieces); a place is set by tapping the world.
+## Lists (lines, places, questions) are CreatorListFields and When/Then lines
+## CreatorStepsEditor.
 ##
 ## Every control calls `set_value` with the whole new value.
 

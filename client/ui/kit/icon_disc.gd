@@ -1,9 +1,9 @@
 class_name IconDisc
 extends Thumbnail
-## A large icon in a tinted circle (v0.2 M7-A): the error page's problem
-## icon, a quiz answer's right or wrong. The tone (UiTokens.TONES) gives
-## the disc its soft fill and the icon its text colour, so it follows dark,
-## light and high contrast.
+## A large icon in a tinted circle: the error page's problem icon, a quiz
+## answer's right or wrong. The tone (UiTokens.TONES) gives the disc its soft
+## fill and the icon its text colour, so it follows dark, light and high
+## contrast.
 ##
 ##     IconDisc.of(&"check", &"good", 88.0)
 

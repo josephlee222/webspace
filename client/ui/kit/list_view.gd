@@ -1,19 +1,18 @@
 class_name ListView
 extends ScrollContainer
-## A long list that builds only what is needed (UI structure plan, S1).
-## set_items() keeps the row of every item whose key and data are unchanged
-## (deleting one history entry rebuilds nothing else), and builds rows a
-## page at a time: the first PAGE at once, the next when the list is
-## scrolled or focused near its end. History with 500 visits opens as fast
-## as with 40.
+## A long list that builds only what is needed. set_items() keeps the row of
+## every item whose key and data are unchanged (deleting one history entry
+## rebuilds nothing else), and builds rows a page at a time: the first PAGE at
+## once, the next when the list is scrolled or focused near its end. History
+## with 500 visits opens as fast as with 40.
 ##
 ##     list.row_builder = func(item: Dictionary) -> Control: return ListRow.make(item.title)
 ##     list.key = &"address"
 ##     list.set_items(model.items)
 ##
 ## `section_of` (item -> String) groups the rows under caption headers
-## ("Today", "Yesterday"): a header goes in wherever the section changes,
-## so items must come sorted by section (v0.2 M7-A).
+## ("Today", "Yesterday"): a header goes in wherever the section changes, so
+## items must come sorted by section.
 
 ## Rows built per page.
 const PAGE := 40

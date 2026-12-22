@@ -1,9 +1,8 @@
 class_name CreatorKeys
 extends RefCounted
-## The editor's keys and pad buttons (0.4.0 M23.10, Settings > Controls >
-## Creating), kept out of CreatorScreen so the rules are testable: one
-## event in, one model call out. The moving keys fly the camera
-## (fly_input, each frame).
+## The editor's keys and pad buttons (Settings > Controls > Creating), kept out
+## of CreatorScreen so the rules are testable: one event in, one model call
+## out. The moving keys fly the camera (fly_input, each frame).
 
 
 ## Handles a key or button event at pointer `at`; true when it was ours.

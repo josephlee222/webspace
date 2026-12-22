@@ -1,11 +1,10 @@
 name: release
 
-# Plan M6.7: a v* tag builds every release file and publishes a GitHub
-# release. Actions > release > Run workflow builds the same files as run
-# artifacts; with "publish" ticked (main only) it also raises VERSION by the
-# "bump" choice, commits that to main as "Release x.y.z", tags it and
-# publishes, so a release is one tap from a phone (plan CI-B). Steps run
-# through tools/build.py.
+# A v* tag builds every release file and publishes a GitHub release. Actions >
+# release > Run workflow builds the same files as run artifacts; with "publish"
+# ticked (main only) it also raises VERSION by the "bump" choice, commits that
+# to main as "Release x.y.z", tags it and publishes, so a release is one tap
+# from a phone (plan CI-B). Steps run through tools/build.py.
 #
 # Speed: the Windows, Android and iOS libraries are taken from main's own
 # checks when they were built from the same sources (build.py release-libs),

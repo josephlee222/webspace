@@ -102,7 +102,8 @@ func test_tinted_icons_and_the_tab_close_icon() -> void:
 			break
 	assert_true(found, "the icon has opaque pixels (%s)" % img.get_size())
 	assert_ne(Ui.icon(&"x", 24, Color.RED), Ui.icon(&"x", 24), "tints are cached apart")
-	# TabBar is left only in the debug panel (U4); its close icon still follows the scheme.
+	# TabBar is left only in the debug panel; its close icon still follows the
+	# scheme.
 	var bar := TabBar.new()
 	add_child_autofree(bar)
 	var before := bar.get_theme_icon(&"close")
@@ -118,4 +119,4 @@ func test_icon_disc_takes_its_colours_from_the_tone() -> void:
 	assert_eq(d.fallback_icon_color, Ui.tone(&"good", &"text"))
 	assert_eq(d.custom_minimum_size, Vector2.ONE * Ui.dp(88.0))
 	assert_eq(d.fallback_icon_dp, 40.0)
-	assert_eq(d.tint, Ui.tone(&"good", &"soft"), "the tone's soft fill (0.4.0 M26.4)")
+	assert_eq(d.tint, Ui.tone(&"good", &"soft"), "the tone's soft fill")

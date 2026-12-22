@@ -1,4 +1,4 @@
-"""Neon City's space sounds (0.4.0 M24-E): short mono WAVs made from sine
+"""Neon City's space sounds: short mono WAVs made from sine
 partials and noise (tools/gltfgen/piece_sounds.py), so the city needs no
 recordings. generate.py writes them to sounds/*.wav and logic.json names
 them.

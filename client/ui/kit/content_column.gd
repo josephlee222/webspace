@@ -1,10 +1,10 @@
 class_name ContentColumn
 extends Container
-## Centres its children in a column no wider than a named width (v0.3
-## M13.2), with gutters that follow the size class, so every page of a kind
-## lines up: the start page and lists in `page` (960 dp), settings and
-## forms in `form` (680 dp), short dialogs and empty states in `narrow`
-## (480 dp; UiTokens.COLUMNS, UiTokens.GUTTERS).
+## Centres its children in a column no wider than a named width, with gutters
+## that follow the size class, so every page of a kind lines up: the start page
+## and lists in `page` (960 dp), settings and forms in `form` (680 dp), short
+## dialogs and empty states in `narrow` (480 dp; UiTokens.COLUMNS,
+## UiTokens.GUTTERS).
 ##
 ##     B.column(list, &"form")
 ##

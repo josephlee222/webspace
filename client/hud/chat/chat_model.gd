@@ -1,17 +1,17 @@
 class_name ChatModel
 extends ScreenModel
-## The room's text chat and people (plans M4.9, M6.12; split from ChatPanel
-## in S4): the lines, the unread count, who is here and who is muted, and
-## what shows over the world (Settings > Display > Chat over the world). It
-## wraps a PresenceSync; the chat views (ChatLog, ChatHistory, ChatComposer,
-## PeopleSheet) read it and ChatPanel puts them together.
+## The room's text chat and people: the lines, the unread count, who is here
+## and who is muted, and what shows over the world (Settings > Display > Chat
+## over the world). It wraps a PresenceSync; the chat views (ChatLog,
+## ChatHistory, ChatComposer, PeopleSheet) read it and ChatPanel puts them
+## together.
 ##
-## A line is a Dictionary: {seq, who, text, key, mention, space, role}.
-## `who` "" is a note from the app; `key` (the sender's identity key) picks
-## the name's colour and finds them again for the person card; `mention`
-## means someone wrote your name; `space` marks a line from the space's
-## logic (v0.2 M10.11), `who` being the space's name; `role` is the
-## sender's role on this server ("owner", "moderator" or "", v0.3 M15.9).
+## A line is a Dictionary: {seq, who, text, key, mention, space, role}. `who`
+## "" is a note from the app; `key` (the sender's identity key) picks the
+## name's colour and finds them again for the person card; `mention` means
+## someone wrote your name; `space` marks a line from the space's logic, `who`
+## being the space's name; `role` is the sender's role on this server ("owner",
+## "moderator" or "").
 ##
 ## Each person in `people` also says their role and whether you muted or
 ## blocked them; person_requested asks the panel to open their card.
@@ -45,8 +45,8 @@ var in_room := false
 ## role, muted, blocked}]; `shown` is the name to show
 ## (PersonNames), `tag` their key tag ("#k3f9q").
 var people: Array = []
-## Keys you muted for everyone in this room (a moderator's mute, M15.11):
-## the server knows; this remembers it for the card's Unmute.
+## Keys you muted for everyone in this room (a moderator's mute): the server
+## knows; this remembers it for the card's Unmute.
 var room_muted: Dictionary = {}
 ## The chat is open: new lines are being read, not unread.
 var reading := false
@@ -69,6 +69,20 @@ func attach(p: Object) -> void:
 	refresh_people()
 
 
+## Settings > Display > Chat over the world, and NPC lines in chat.
+func bind_settings() -> void:
+	Settings.on(self, UserSettings.CHAT_OVERLAY, _set_overlay)
+	Settings.on(self, UserSettings.NPC_CHAT, _set_npc_lines)
+
+
+func _set_overlay(which: Variant) -> void:
+	overlay = String(which)
+
+
+func _set_npc_lines(on: Variant) -> void:
+	npc_lines = bool(on)
+
+
 ## Adds a line; returns it.
 func add_line(who: String, text: String, key := "", mention := false, role := "") -> Dictionary:
 	_seq += 1
@@ -84,9 +98,9 @@ func add_space_line(space_name: String, text: String) -> Dictionary:
 	return _add({seq = _seq, who = space_name, text = text, key = "", mention = false, space = true})
 
 
-## Adds what an NPC said (v0.3 M17.10), marked with a robot so no person
-## can pass for one; nothing when Settings > Display > NPC lines in chat is
-## off (the bubble over its head still shows it). Returns the line or {}.
+## Adds what an NPC said, marked with a robot so no person can pass for one;
+## nothing when Settings > Display > NPC lines in chat is off (the bubble over
+## its head still shows it). Returns the line or {}.
 func add_npc_line(npc_name: String, text: String) -> Dictionary:
 	if not npc_lines:
 		return {}
@@ -236,10 +250,10 @@ func set_people(users: Array) -> void:
 	people_changed.emit()
 
 
-## Puts `people` in order again: you first, then the nearest (v0.3.1
-## review B8: in join order you were last on a busy space). Emits
-## people_changed only when the order changed, so the open People sheet can
-## ask every second without rebuilding its rows.
+## Puts `people` in order again: you first, then the nearest (v0.3.1 in join
+## order you were last on a busy space). Emits people_changed only when the
+## order changed, so the open People sheet can ask every second without
+## rebuilding its rows.
 func reorder_people() -> void:
 	var before := people.map(func(p: Dictionary) -> int: return int(p.id))
 	_sort_people()
@@ -276,8 +290,8 @@ static func _regex_escape(s: String) -> String:
 	return out
 
 
-## The id the server's own lines come from (no person has it): wsd's
-## broadcasts and its "Restarting" notice (0.4.0 R.9).
+## The id the server's own lines come from (no person has it): wsd's broadcasts
+## and its "Restarting" notice.
 const SERVER_ID := 0
 
 

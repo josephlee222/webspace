@@ -158,8 +158,8 @@ SessionResult request_session(HttpTransport& http, const std::string& session_ur
     res.token = v.str("token");
     res.room_url = v.str("room");
     if (v.status != 200 || res.token.empty() || res.room_url.empty()) return refused(v, "session refused");
-    // Shared avatars (M9.8): only on the session's own origin, which is
-    // where the token is good, so it never goes to another server.
+    // Shared avatars: only on the session's own origin, which is where the
+    // token is good, so it never goes to another server.
     if (const std::string avatars = v.str("avatars"); !avatars.empty()) {
         const auto a = url->resolve(avatars);
         if (a && a->origin() == origin) res.avatars_url = a->str();

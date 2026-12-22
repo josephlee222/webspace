@@ -1,5 +1,5 @@
-// Build canvases in the app (0.4.0 M20-C): codecs, the canvas, the mesher
-// against the voxel kit's output, coarsening, picking and .vox reading.
+// Build canvases in the app: codecs, the canvas, the mesher against the voxel
+// kit's output, coarsening, picking and .vox reading.
 
 #include <yyjson.h>
 

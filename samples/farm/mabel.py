@@ -1,4 +1,4 @@
-"""Mabel, the farm's shopkeeper (v0.3 M18.9): a voxel VRM 1.0 avatar.
+"""Mabel, the farm's shopkeeper: a voxel VRM 1.0 avatar.
 
 A cheerful older farmer in a wide straw hat with a red ribbon, grey hair in
 a bun, a cream blouse with rolled sleeves, a red neckerchief, a green

@@ -1,9 +1,9 @@
 class_name ScrimChip
 extends PanelContainer
-## A pill over the 3D world (v0.2 M7-A): a dark scrim, an optional icon or
-## keycap, and one line of white text. It reads on bright skies and dark
-## floors alike, in every theme, because the scrim is the same in all of
-## them; outlined text over the world is for running chat only.
+## A pill over the 3D world: a dark scrim, an optional icon or keycap, and one
+## line of white text. It reads on bright skies and dark floors alike, in every
+## theme, because the scrim is the same in all of them; outlined text over the
+## world is for running chat only.
 ##
 ##     ScrimChip.make("Sit on the bench").set_key(&"interact")
 ##     ScrimChip.make("1 420 pts · 2nd", &"trophy")

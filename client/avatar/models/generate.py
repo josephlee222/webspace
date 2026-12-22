@@ -161,7 +161,7 @@ def clip_wave(p):
 
 
 def clip_clap(p):
-    # hands meet in front of the chest twice a second (v0.3 M13.20)
+    # hands meet in front of the chest twice a second
     meet = 0.5 + 0.5 * _s(p * 2)  # 0 apart, 1 together
     turn = 14 + 8 * meet
     return {"upper_arm.L": (70, -turn, 0), "upper_arm.R": (70, turn, 0),

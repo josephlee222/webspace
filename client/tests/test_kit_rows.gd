@@ -1,7 +1,7 @@
 extends GutTest
-## Setting rows and fields (0.4.0 M26.13-M26.16): one FieldRow rhythm for
-## every preset at both UI sizes, the row as a switch's touch target,
-## equal segments, and TextField's one submit path with a real Enter.
+## Setting rows and fields: one FieldRow rhythm for every preset at both UI
+## sizes, the row as a switch's touch target, equal segments, and TextField's
+## one submit path with a real Enter.
 
 var _vp: SubViewport
 

@@ -1,5 +1,5 @@
 extends Node
-## The overlay manager (UI kit 2, K1), registered as the `UiStack` autoload.
+## The overlay manager (UI kit 2), registered as the `UiStack` autoload.
 ##
 ## Every sheet, page, dialog and menu registers here with its layer. The
 ## stack knows which one is on top (highest layer, then the one opened
@@ -11,11 +11,11 @@ extends Node
 ## A tracked node needs is_open() and close() (or dismiss(), which wins: an
 ## overlay whose "close" means a choice, like the menu's Resume).
 ##
-## Focus (K3): keyboard and gamepad users move with the arrows / D-pad and
-## pick with Enter / A. An overlay that opens while they are using keys
-## takes focus on its first control, and focus goes back where it was when
-## it closes. A tap or click never leaves a focus ring behind (only text
-## fields keep focus from a pointer), so Space and A still jump in a space.
+## Focus: keyboard and gamepad users move with the arrows / D-pad and pick with
+## Enter / A. An overlay that opens while they are using keys takes focus on
+## its first control, and focus goes back where it was when it closes. A tap or
+## click never leaves a focus ring behind (only text fields keep focus from a
+## pointer), so Space and A still jump in a space.
 
 signal changed
 ## A sheet, page, dialog or menu opened or closed (Sfx plays a sound).
@@ -48,18 +48,18 @@ var top_clearance := 0.0:
 			top_clearance = value
 			changed.emit()
 
-## Where the top bar's row of buttons sits (set by HudLayout), also while
-## a full-screen tool hides the bar: the build view puts its own row there,
-## so the space's stat chips stay just under it (0.4.0 M20-D).
+## Where the top bar's row of buttons sits (set by HudLayout), also while a
+## full-screen tool hides the bar: the build view puts its own row there, so
+## the space's stat chips stay just under it.
 var bar_row := Rect2():
 	set(value):
 		if value != bar_row:
 			bar_row = value
 			changed.emit()
 
-## Where notices start (v0.4.0 R.19, set by HudLayout): the top of the
-## phone's top row, so a notice can sit beside the bar's buttons, or under
-## the toolbar band on larger screens. Below 0: top_clearance.
+## Where notices start (set by HudLayout): the top of the phone's top row, so a
+## notice can sit beside the bar's buttons, or under the toolbar band on larger
+## screens. Below 0: top_clearance.
 var notice_top := -1.0:
 	set(value):
 		if not is_equal_approx(value, notice_top):
@@ -201,12 +201,11 @@ func _on_focus_changed(c: Control) -> void:
 		_drop_focus = weakref(c)
 
 
-## The free area (v0.4.0 R.19, docs/ui.md "The free area"): the part of
-## a screen of `area` size that no bar, side panel or bottom sheet covers,
-## where notices, prompts and pills go so they never hide under a panel.
-## Its top is under the top bar (top_clearance). Only sheets that are in
-## the tree and shown count, so one freed or put away without closing
-## takes nothing.
+## The free area (docs/ui.md "The free area"): the part of a screen of `area`
+## size that no bar, side panel or bottom sheet covers, where notices, prompts
+## and pills go so they never hide under a panel. Its top is under the top bar
+## (top_clearance). Only sheets that are in the tree and shown count, so one
+## freed or put away without closing takes nothing.
 func free_area(area: Vector2) -> Rect2:
 	var edges := Vector3.ZERO
 	for id: int in _covers.keys():

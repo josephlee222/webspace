@@ -1,5 +1,5 @@
 #pragma once
-// Build canvases for GDScript (0.4.0 M20-C, core/canvas.hpp). One
+// Build canvases for GDScript (core/canvas.hpp). One
 // WebspaceCanvas per canvas holds its cells; every method is thread-safe,
 // so SpaceCanvases meshes regions on WorkerThreadPool tasks while the main
 // thread applies the room's edits:
@@ -52,7 +52,7 @@ public:
     bool set_cells(const godot::PackedByteArray& cells);
     godot::PackedByteArray get_cells() const;
     // The cells as a .vox file in `srgb` colours (colour 1 first): what
-    // read_blueprint reads back (0.4.0 M25.3, Save as a .vox file).
+    // read_blueprint reads back (Save as a .vox file).
     godot::PackedByteArray to_vox(const godot::PackedColorArray& srgb) const;
     void set_palette(const godot::PackedColorArray& srgb);
     godot::PackedInt32Array apply_edits(const godot::PackedByteArray& packed);

@@ -1,9 +1,9 @@
 extends GutTest
-## v0.2 M11-A: 2D panes. Markdown is escaped (a space can't send BBCode),
-## answer buttons never rest on colour, documents fill in from the room's
-## values within the text budget, the view draws every block kind and
-## sends presses, only the nearest panes on screen render, and two visitors
-## on a real wsd see a pane button press and a personal pane.
+## 2D panes. Markdown is escaped (a space can't send BBCode), answer buttons
+## never rest on colour, documents fill in from the room's values within the
+## text budget, the view draws every block kind and sends presses, only the
+## nearest panes on screen render, and two visitors on a real wsd see a pane
+## button press and a personal pane.
 
 const WsdProcess := preload("res://tests/helpers/wsd_process.gd")
 const GlbBuilder := preload("res://tests/helpers/glb_builder.gd")
@@ -300,7 +300,7 @@ func test_view_draws_blocks_and_sends_presses() -> void:
 	assert_false((wall_grid.get_child(0) as ChoiceButton).clickable, "the wall takes no input")
 
 
-## v0.3 M13.22-M13.24: layout fields and the divider, badge and icon blocks.
+## Layout fields and the divider, badge and icon blocks.
 const LAYOUT_DOC := {
 	"format": "webspace-pane/1", "size": [4, 2.25], "gap": "md",
 	"blocks": [

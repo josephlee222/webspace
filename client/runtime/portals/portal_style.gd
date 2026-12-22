@@ -1,9 +1,9 @@
 class_name PortalStyle
 extends RefCounted
-## How a portal looks, sounds and travels (v0.3 M16, docs/portals.md#styles):
-## the "ws:portal_style" extras on an OMI_link node. Every key is optional.
-## A value this app does not know falls back to the plain look, so a newer
-## space never breaks an older app; `wsd validate` tells authors why.
+## How a portal looks, sounds and travels (docs/portals.md#styles): the
+## "ws:portal_style" extras on an OMI_link node. Every key is optional. A value
+## this app does not know falls back to the plain look, so a newer space never
+## breaks an older app; `wsd validate` tells authors why.
 ##
 ## The words and limits are Contract's, so the server and the schema
 ## (docs/schemas/portal-style.schema.json) know the same ones.
@@ -26,7 +26,7 @@ var texture := ""
 ## Repeats a second the texture drifts by.
 var scroll := Vector2.ZERO
 var particles := ""
-## A built-in name or an .ogg file in the space folder (M16-B plays them).
+## A built-in name or an .ogg file in the space folder (plays them).
 var sound := ""
 var enter_sound := ""
 var transition := ""

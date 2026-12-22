@@ -1,8 +1,8 @@
 class_name AppCreatorServer
 extends Node
-## The editor's server side in the app (0.4.0 M23-D, docs/creating.md
-## "Test and publish"): gives the editor its CreatorPublisher, opens a
-## draft for Test on server, and takes invite links.
+## The editor's server side in the app (docs/creating.md "Test and publish"):
+## gives the editor its CreatorPublisher, opens a draft for Test on server, and
+## takes invite links.
 ##
 ## Test on server: the draft at https://host/<path>~draft is served only to
 ## the space's editors, so while it is open every download under that path

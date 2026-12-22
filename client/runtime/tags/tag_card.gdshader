@@ -1,5 +1,5 @@
-// A name tag's backing (v0.4.0 R.26): a dark rounded card that faces the
-// camera and draws over the world (no depth test), under its Label3Ds.
+// A name tag's backing: a dark rounded card that faces the camera and draws
+// over the world (no depth test), under its Label3Ds.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, shadows_disabled;
 

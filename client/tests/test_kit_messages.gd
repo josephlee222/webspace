@@ -1,8 +1,8 @@
 extends GutTest
-## 0.4.0 M26.18-M26.20: the message family. One card (MessageCard) in two
-## lanes: Notice at the top for app notes, space messages and nudges;
-## Snackbar at the bottom for an action on what the visitor just did.
-## Toast is gone (B2: an app note could land on a space's notice).
+## The message family. One card (MessageCard) in two lanes: Notice at the top
+## for app notes, space messages and nudges; Snackbar at the bottom for an
+## action on what the visitor just did. There is no third lane: an app note
+## could land on a space's notice.
 
 
 func after_each() -> void:

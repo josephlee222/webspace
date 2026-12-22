@@ -2,6 +2,7 @@
 
 import os
 import shutil
+import sys
 import tempfile
 import unittest
 import zipfile
@@ -60,6 +61,33 @@ class BuildAar(unittest.TestCase):
             self.assertIn("proguard.txt", z.namelist())
             with zipfile.ZipFile(__import__("io").BytesIO(z.read("classes.jar"))) as jar:
                 self.assertIn(VAULT + ".class", jar.namelist())
+
+
+class ExportRetryTest(unittest.TestCase):
+    """A failed Gradle download is tried again; any other failure is not."""
+
+    def runs(self, *logs):
+        """Export runs that fail with each of `logs`, the last of them kept."""
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / "godot.py"
+            script.write_text(
+                "import sys, pathlib\n"
+                "n = pathlib.Path(sys.argv[1]); i = int(n.read_text()) if n.exists() else 0\n"
+                "n.write_text(str(i + 1)); logs = sys.argv[2:]; print(logs[min(i, len(logs) - 1)])\n"
+                "sys.exit(0 if 'SUCCESSFUL' in logs[min(i, len(logs) - 1)] else 1)\n", encoding="utf-8")
+            count = Path(tmp) / "count"
+            code, log = export.run_export([sys.executable, str(script), str(count), *logs], waits=(0, 0))
+            return int(count.read_text()), code, log
+
+    def test_a_failed_download_is_tried_again(self):
+        busy = "Could not GET 'https://repo.maven.apache.org/x'. Received status code 429 from server"
+        n, code, log = self.runs(busy, "BUILD SUCCESSFUL")
+        self.assertEqual((n, code), (2, 0))
+        self.assertIn("SUCCESSFUL", log)
+        self.assertEqual(self.runs(busy)[:2], (3, 1), "three tries, then it fails")
+
+    def test_other_failures_stop_at_once(self):
+        self.assertEqual(self.runs("FAILURE: Build failed: cannot find symbol")[:2], (1, 1))
 
 
 if __name__ == "__main__":

@@ -46,6 +46,15 @@ class DocsCheckTest(unittest.TestCase):
         self.assertEqual(docs_check.check_index(self.root), [])
         self.assertEqual(docs_check.check_template(self.root), [])
 
+    def test_plan_codes_are_found_and_look_alikes_are_not(self):
+        page = self.root / "code.gd"
+        for line in ["## Emotes (v0.3 M13.20): wave", "# M23-B: the rail", "# Gate M4", "// 0.4.0 R.12: kept"]:
+            page.write_text(line + "\n", encoding="utf-8")
+            self.assertEqual(len(docs_check.check_plan_codes(self.root, [page])), 1, line)
+        for line in ["## the substation in F6", 'd="M12.5 3L4 5"', "# 0.4.0 apps read it", "var M2 := 1", "## -M1.5"]:
+            page.write_text(line + "\n", encoding="utf-8")
+            self.assertEqual(docs_check.check_plan_codes(self.root, [page]), [], line)
+
     def test_slug_matches_github(self):
         self.assertEqual(docs_check.slug("Sky (`client/runtime/sky/`)"), "sky-clientruntimesky")
         self.assertEqual(docs_check.slug("Spaces with logic need wsd 0.2"), "spaces-with-logic-need-wsd-02")

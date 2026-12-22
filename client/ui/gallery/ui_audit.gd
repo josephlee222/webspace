@@ -1,9 +1,9 @@
 class_name UiAudit
 extends RefCounted
-## Layout and accessibility checks for any screen (UI kit 2, K3). The kit
-## gallery runs them in CI at phone and desktop sizes, UI size 0.8 and 1.5,
-## and every theme; tests run them on real screens. Each check returns one
-## line per problem ("Settings/Body/Graphics/Option2: 40x48 dp, under 48").
+## Layout and accessibility checks for any screen (UI kit 2). The kit gallery
+## runs them in CI at phone and desktop sizes, UI size 0.8 and 1.5, and every
+## theme; tests run them on real screens. Each check returns one line per
+## problem ("Settings/Body/Graphics/Option2: 40x48 dp, under 48").
 ##
 ##     var problems := UiAudit.all(screen)
 ##     assert_eq(problems, PackedStringArray())

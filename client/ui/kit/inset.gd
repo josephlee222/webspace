@@ -1,7 +1,7 @@
 class_name Inset
 extends MarginContainer
-## Padding per side from the spacing tokens (v0.3 M13.1), following UI size.
-## Sides are named steps from UiTokens.STEPS, given in CSS order:
+## Padding per side from the spacing tokens, following UI size. Sides are named
+## steps from UiTokens.STEPS, given in CSS order:
 ##
 ##     Inset.of(child, &"lg")                  # all four sides
 ##     Inset.of(child, [&"sm", &"lg"])         # top and bottom, left and right

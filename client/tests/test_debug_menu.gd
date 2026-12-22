@@ -1,6 +1,5 @@
 extends GutTest
-## Debug menu (plan M6.17, replacing the M1.8 overlay): modes, tabs, tools,
-## log and cost.
+## Debug menu: modes, tabs, tools, log and cost.
 
 
 class StubRoom:

@@ -9,9 +9,9 @@ import (
 	"github.com/josephlee222/webspace/server/internal/testspace"
 )
 
-// GET /api/spaces lists the spaces apps can open, with who is in them;
-// hidden and broken spaces stay out, and the admin token never shows up
-// anywhere but where asked (0.4.0 R.10).
+// GET /api/spaces lists the spaces apps can open, with who is in them; hidden
+// and broken spaces stay out, and the admin token never shows up anywhere but
+// where asked.
 func TestSpacesList(t *testing.T) {
 	dir := t.TempDir()
 	data := filepath.Join(dir, "spaces")

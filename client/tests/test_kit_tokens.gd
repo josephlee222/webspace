@@ -1,6 +1,6 @@
 extends GutTest
-## The kit's tokens (0.4.0 M26.1-M26.6): one spacing scale, six radii, five
-## tones and the text roles, in every scheme.
+## The kit's tokens: one spacing scale, six radii, five tones and the text
+## roles, in every scheme.
 
 const SCHEMES := [UiTokens.Scheme.DARK, UiTokens.Scheme.LIGHT, UiTokens.Scheme.HIGH_CONTRAST]
 const RADII := [

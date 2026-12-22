@@ -1,9 +1,9 @@
 class_name SheetHeader
 extends HBoxContainer
-## The top row of a sheet, side panel or popover (v0.2 M7-A): an optional
-## Back arrow, a small eyebrow line over the title, text actions on the
-## right ("Clear all", "Save") and a Close ×. Sheet uses one; Popover and
-## screens drop one in their column.
+## The top row of a sheet, side panel or popover: an optional Back arrow, a
+## small eyebrow line over the title, text actions on the right ("Clear all",
+## "Save") and a Close ×. Sheet uses one; Popover and screens drop one in their
+## column.
 ##
 ##     var head := SheetHeader.make("Avatar", "Settings", true)
 ##     head.back.connect(pages.pop)

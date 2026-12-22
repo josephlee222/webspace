@@ -21,10 +21,10 @@ var look_scale := 1.0
 ## Settings > Invert look: up looks down.
 var invert_y := false
 
-## True while the person types in the shell (address bar): movement, run
-## and jump read as idle so keys do not walk the avatar. Turning it on also
-## drops the touch stick (review B1), and TouchControls lets go of its
-## fingers (suspended_changed).
+## True while the person types in the shell (address bar): movement, run and
+## jump read as idle so keys do not walk the avatar. Turning it on also drops
+## the touch stick, and TouchControls lets go of its fingers
+## (suspended_changed).
 var suspended := false:
 	set(v):
 		if v == suspended:

@@ -1,10 +1,10 @@
 class_name ErrorCatalog
 extends RefCounted
-## Every problem the app can show, in plain words (plan M6.16): the 11
-## navigation errors from SpaceRuntime and the room problems from
-## PresenceSync. Each kind has an icon, a title, a sentence that names the
-## host and says what to do, up to two actions, and a tone. describe() fills
-## in the address; screens (ErrorScreen, RoomNotice) only lay it out.
+## Every problem the app can show, in plain words: the 11 navigation errors
+## from SpaceRuntime and the room problems from PresenceSync. Each kind has an
+## icon, a title, a sentence that names the host and says what to do, up to two
+## actions, and a tone. describe() fills in the address; screens (ErrorScreen,
+## RoomNotice) only lay it out.
 ##
 ## To add a kind: add an entry here; test_errors.gd fails if SpaceRuntime
 ## or PresenceSync can emit a kind with no entry.
@@ -162,9 +162,9 @@ const ENTRIES := {
 }
 
 
-## The creator API's answers (0.4.0 M23-D: Publish, Test on server,
-## invites) in plain words, by error code. The server's own message, more
-## exact, is shown where it names what to change.
+## The creator API's answers (Publish, Test on server, invites) in plain words,
+## by error code. The server's own message, more exact, is shown where it names
+## what to change.
 const CREATOR := {
 	"network": "Couldn't reach {host}. Check your connection and try again.",
 	"no_key": "This app has no key for {host} yet. Open a space there once, then try again.",

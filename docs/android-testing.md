@@ -48,7 +48,7 @@ Firebase Test Lab game-loop runs could add real devices to CI, but they cost mon
 | 11 | 10 minutes in the plaza | Heat stays FAIR or better, or the cap drops to 30 and recovers |
 | 12 | On the start page, Back | The app goes to the background (not a cold start next time) |
 
-Android 15 and 16 (target SDK 36) force edge-to-edge and turn on predictive Back: on one such phone, confirm that Back still closes sheets first (`NOTIFICATION_WM_GO_BACK_REQUEST`) and insets are right with the keyboard up (review C4). Fix only what fails.
+Android 15 and 16 (target SDK 36) force edge-to-edge and turn on predictive Back: on one such phone, confirm that Back still closes sheets first (`NOTIFICATION_WM_GO_BACK_REQUEST`) and insets are right with the keyboard up. Fix only what fails.
 
 ## See also
 

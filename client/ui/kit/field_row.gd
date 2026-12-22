@@ -1,13 +1,13 @@
 class_name FieldRow
 extends VBoxContainer
-## One setting's row (0.4.0 M26.13): its title, an optional hint and the
-## control that sets it, BESIDE the words (a switch, a stepper, a value) or
-## BELOW them (a slider, segments). One rhythm for every row: xxs from the
-## title to its hint, sm from the words to a control below them, and rows
-## lg apart in their list (B.vbox(&"lg")). A row is at least MIN_TOUCH
-## tall. A switch beside its words makes the whole row its touch target,
-## flipping on release like a button, so a finger that slides off or
-## starts scrolling (TouchScroller) leaves it as it was.
+## One setting's row: its title, an optional hint and the control that sets it,
+## BESIDE the words (a switch, a stepper, a value) or BELOW them (a slider,
+## segments). One rhythm for every row: xxs from the title to its hint, sm from
+## the words to a control below them, and rows lg apart in their list
+## (B.vbox(&"lg")). A row is at least MIN_TOUCH tall. A switch beside its words
+## makes the whole row its touch target, flipping on release like a button, so
+## a finger that slides off or starts scrolling (TouchScroller) leaves it as it
+## was.
 ##
 ##     FieldRow.make("Space colours", "A space may tint buttons", KitSwitch.new(true))
 ##     FieldRow.make("Render scale", "", slider, FieldRow.Place.BELOW).set_value("80%")

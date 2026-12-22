@@ -12,9 +12,9 @@ import (
 	"github.com/josephlee222/webspace/server/internal/saved"
 )
 
-// The Builds tab (0.4.0 M21.24): the build canvases of open rooms and the
-// saved canvases and slots of every space, drawn in the browser from their
-// cells; a moderator clears a live canvas or deletes a saved build.
+// The Builds tab: the build canvases of open rooms and the saved canvases and
+// slots of every space, drawn in the browser from their cells; a moderator
+// clears a live canvas or deletes a saved build.
 
 // BuildRooms is the part of room.Manager the Builds tab uses; nil: no
 // live canvases.

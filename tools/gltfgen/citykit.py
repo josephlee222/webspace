@@ -1,4 +1,4 @@
-"""Neon City kit (0.4.0 M24-C): building and prop recipes on the voxel kit
+"""Neon City kit: building and prop recipes on the voxel kit
 for a night city, drawn per 96 m cell and seeded, so every OS writes the
 same bytes.
 
@@ -71,8 +71,8 @@ GLOW = (("shop", "#8f6c46", 0.9), ("lamp", "#bfe6ff", 2.0), ("head", "#fff6dd", 
         ("paint", "#1fb8c8", 1.0))
 WATER = (("puddle", "#151a2a"), ("pool", "#123048"))
 HOLO = {"holo_cyan": "#19f0ff", "holo_pink": "#ff2bd6"}
-# Added for Corporate Row, the Canal Quarter and the Docks (0.4.0 M24-D), at
-# the end of the palette so earlier indexes stay put.
+# Added for Corporate Row, the Canal Quarter and the Docks, at the end of the
+# palette so earlier indexes stay put.
 SOLID_2 = (("office", "#141c33"), ("quay", "#4a4c5a"), ("bed", "#0c0f18"), ("container_red", "#7a2a2a"),
            ("container_blue", "#24476e"), ("container_orange", "#9a5a22"), ("container_green", "#2f5e46"),
            ("container_grey", "#555a66"), ("crane", "#b8902a"), ("boat", "#2b3a55"))

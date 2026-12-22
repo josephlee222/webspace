@@ -1,12 +1,11 @@
 class_name PictureCard
 extends Card
-## A place as a card with its picture on top (0.4.0 M26.26, K9): the
-## picture in the place's colour with its initial until it arrives (a
-## pulse while it loads), the title, then a line that may be cut with "…"
-## and a meta that keeps its place ("2 h ago", "22 here" in the good
-## tone). Pressing it flies the picture into the loading card (hero). The
-## start page's recents and the server's spaces (start page row and the
-## Spaces page) use it.
+## A place as a card with its picture on top: the picture in the place's colour
+## with its initial until it arrives (a pulse while it loads), the title, then
+## a line that may be cut with "…" and a meta that keeps its place ("2 h ago",
+## "22 here" in the good tone). Pressing it flies the picture into the loading
+## card (hero). The start page's recents and the server's spaces (start page
+## row and the Spaces page) use it.
 ##
 ##     var card := PictureCard.make(e.title, e.subtitle, e.when, e.tint)
 ##     card.picture.loading = true

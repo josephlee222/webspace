@@ -1,5 +1,5 @@
 extends GutTest
-## 0.4.0 M20-C: build canvases in the app. logic.json's canvases read with
+## Build canvases in the app. logic.json's canvases read with
 ## their palettes; the room's cells mesh by region on worker threads with
 ## the scene's voxel material; the room's revisions decide what shows;
 ## this visitor's edits show at once and roll back when refused; distance

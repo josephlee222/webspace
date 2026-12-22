@@ -1,13 +1,13 @@
 class_name CreatorPieceView
 extends Node3D
-## One piece as the editor shows it (0.4.0 M23-C, docs/creating.md): what
-## it becomes (CreatorPieceBuild) drawn plainly: props and set models as
-## coloured boxes, panes as boards with their text, lights, portals in
-## their style (PortalLook), NPCs in their look, spawn points, and the
-## outlines of zones and build canvases. Plus its marker: the category's
-## icon floating over it, the same size on screen at any distance, so a
-## piece with nothing to show (a sound spot) can still be found and picked.
-## Walk here hides the markers and outlines (show_markers(false)).
+## One piece as the editor shows it (docs/creating.md): what it becomes
+## (CreatorPieceBuild) drawn plainly: props and set models as coloured boxes,
+## panes as boards with their text, lights, portals in their style
+## (PortalLook), NPCs in their look, spawn points, and the outlines of zones
+## and build canvases. Plus its marker: the category's icon floating over it,
+## the same size on screen at any distance, so a piece with nothing to show (a
+## sound spot) can still be found and picked. Walk here hides the markers and
+## outlines (show_markers(false)).
 
 const ICON_PX := 64
 const ICON_SIZE := 0.045  # of the screen's height (Sprite3D fixed_size)

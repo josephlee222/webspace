@@ -7,7 +7,7 @@ name: alerts
 #
 # Weekly, it also checks how long CI takes (build.py ci-times --alert): when
 # the median client pull request run passes 5 minutes, an issue labelled
-# ci-slow opens, and it closes when runs are fast again (plan M12.7).
+# ci-slow opens, and it closes when runs are fast again.
 
 on:
   workflow_run:

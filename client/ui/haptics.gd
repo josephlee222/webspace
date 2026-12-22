@@ -1,11 +1,11 @@
 class_name Haptics
 extends RefCounted
-## Light vibrations on phones (K2): a tick on a press, a stronger one on a
-## long press, a bump when walking into a portal and a double tap when a
-## chat line mentions you (Android review U5); a faint tick per block
-## placed and a short buzz when the room refuses a press (0.4.0). Off when
-## Settings turns Vibration off, and on devices without a vibrator: the
-## motor is Vibrator (client/platform/), which does nothing on desktops.
+## Light vibrations on phones: a tick on a press, a stronger one on a long
+## press, a bump when walking into a portal and a double tap when a chat line
+## mentions you; a faint tick per block placed and a short buzz when the room
+## refuses a press (0.4.0). Off when Settings turns Vibration off, and on
+## devices without a vibrator: the motor is Vibrator (client/platform/), which
+## does nothing on desktops.
 
 const TAP_MS := 8
 const LONG_PRESS_MS := 20
@@ -13,7 +13,7 @@ const BUMP_MS := 30
 const MENTION_MS := 15
 ## A block placed or erased: fainter than a press, as one drag places many.
 const TICK_MS := 5
-## The room refused a press (too far, v0.4.0 R.21).
+## The room refused a press (too far).
 const REFUSE_MS := 40
 
 ## Follows the Vibration setting (Settings.on in main).

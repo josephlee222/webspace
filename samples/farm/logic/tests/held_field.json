@@ -1,6 +1,6 @@
 {
  "steps": [
-  {"note": "A farmer steps away: their field is held, its sign counts down, and others get a notice, not a sheet (0.4.0 R.12)"},
+  {"note": "A farmer steps away: their field is held, its sign counts down, and others get a notice, not a sheet"},
   {"join": "ada"},
   {"move": "ada", "to": [-16.0, 0.0, -4.0]},
   {"interact": "fields", "index": 2, "who": "ada"},

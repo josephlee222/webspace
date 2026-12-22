@@ -97,9 +97,8 @@ func TestContentNegotiation(t *testing.T) {
 	}
 }
 
-// The page a shared link opens (Android review U11): an open button with the
-// webspace:// link, Open Graph tags with absolute URLs, the app link, and
-// manifest text escaped.
+// The page a shared link opens: an open button with the webspace:// link, Open
+// Graph tags with absolute URLs, the app link, and manifest text escaped.
 func TestSharedLinkPage(t *testing.T) {
 	dir := t.TempDir()
 	testspace.Write(t, dir, map[string]string{
@@ -404,9 +403,9 @@ func TestSavesFollowsTheRules(t *testing.T) {
 	}
 }
 
-// TestFrontPageListsTheSpaces: a browser at the bare address gets the
-// server's spaces (v0.3.1 M19.26), home first, each with an Open in app
-// link; apps still get the home redirect; [page] index = false turns it off.
+// TestFrontPageListsTheSpaces: a browser at the bare address gets the server's
+// spaces, home first, each with an Open in app link; apps still get the home
+// redirect; [page] index = false turns it off.
 func TestFrontPageListsTheSpaces(t *testing.T) {
 	dir := t.TempDir()
 	data := filepath.Join(dir, "spaces")

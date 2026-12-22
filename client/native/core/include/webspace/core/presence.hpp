@@ -1,5 +1,5 @@
 #pragma once
-// PresenceBuffer: smooth remote avatars from 20 Hz snapshots (M4.8).
+// PresenceBuffer: smooth remote avatars from 20 Hz snapshots.
 //
 // Snapshots are shown `delay` behind the newest one, interpolating between
 // the two around the render time. Tick-to-local-time is estimated from the

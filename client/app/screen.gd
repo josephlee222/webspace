@@ -1,10 +1,10 @@
 class_name Screen
 extends Control
-## The base of every screen (UI structure plan, S1): menus, sheets and
-## pages that open over the app. A screen builds its view from the kit
-## (build()), reads its ScreenModel and never opens or closes itself:
-## Router.open(route) and Router.close(route) do that, and Back goes through
-## Router.back(), which asks the top screen first (back()).
+## The base of every screen: menus, sheets and pages that open over the app. A
+## screen builds its view from the kit (build()), reads its ScreenModel and
+## never opens or closes itself: Router.open(route) and Router.close(route) do
+## that, and Back goes through Router.back(), which asks the top screen first
+## (back()).
 ##
 ## Subclasses override build(), and as needed make_model(), enter(args),
 ## leave(), back(), present() and conceal(). A screen made with .new()

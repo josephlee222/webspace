@@ -7,8 +7,8 @@ import (
 	protogo "github.com/josephlee222/webspace/server/proto"
 )
 
-// Message rates per client (M4.6). Bursts let a client catch up after a
-// network stall without being punished.
+// Message rates per client. Bursts let a client catch up after a network stall
+// without being punished.
 const (
 	InputRate, InputBurst = 30, 15 // Inputs per second; extra Inputs are dropped
 	ChatRate, ChatBurst   = 2, 3   // chat lines per second
@@ -18,10 +18,10 @@ const (
 	MaxStrikes = 20
 )
 
-// Movement checks (M4.5). Movement is client-authoritative, so the server
-// only refuses moves no honest client makes: faster than MaxSpeed (with
-// 25 % slack for timing jitter), falling faster than FallSpeed, or teleports
-// more often than TeleportCooldown.
+// Movement checks. Movement is client-authoritative, so the server only
+// refuses moves no honest client makes: faster than MaxSpeed (with 25 % slack
+// for timing jitter), falling faster than FallSpeed, or teleports more often
+// than TeleportCooldown.
 const (
 	SpeedSlack       = 1.25
 	BudgetSeconds    = 2.0  // how much unused movement a client may bank

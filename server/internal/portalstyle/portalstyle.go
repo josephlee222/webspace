@@ -1,7 +1,7 @@
-// Package portalstyle checks portal styles (v0.3 M16): the "ws:portal_style"
-// extras on an OMI_link node, written by voxspace portals[].style. The app
-// draws what it knows and falls back to the plain pane, so a bad value never
-// breaks a space; `wsd validate` reports it so authors see why.
+// Package portalstyle checks portal styles: the "ws:portal_style" extras on an
+// OMI_link node, written by voxspace portals[].style. The app draws what it
+// knows and falls back to the plain pane, so a bad value never breaks a space;
+// `wsd validate` reports it so authors see why.
 //
 // The allowed values are in package contract, so docs/schemas/portal-style.schema.json
 // and the app's PortalStyle know the same ones.

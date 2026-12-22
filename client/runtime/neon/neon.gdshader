@@ -1,8 +1,8 @@
-// Neon glow (0.4.0 M20-A): WsNeon makes one per glTF material with
-// WS_material kind "neon" (the voxel kit's neon colours, voxbuild/neon.go). A cube
-// glows in its own colour (COLOR_0) at its colour's strength
-// (TEXCOORD_1.x), animated by its row of the table (TEXCOORD_1.y). Apps
-// without this shader draw the same mesh as plain warm glow.
+// Neon glow: WsNeon makes one per glTF material with WS_material kind "neon"
+// (the voxel kit's neon colours, voxbuild/neon.go). A cube glows in its own
+// colour (COLOR_0) at its colour's strength (TEXCOORD_1.x), animated by its
+// row of the table (TEXCOORD_1.y). Apps without this shader draw the same mesh
+// as plain warm glow.
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;
 

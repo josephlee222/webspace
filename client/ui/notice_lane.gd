@@ -1,11 +1,11 @@
 class_name NoticeLane
 extends RefCounted
-## Where a notice goes (v0.4.0 R.19, docs/ui.md "The free area"): in the
-## top lane of the free area, clear of what already sits there. On a phone
-## the first try is the top row itself, beside the bar's Back, title and ⋯
-## (the bar is short and leaves the rest of the row empty); a row without
-## room for it sends it under what is in the way, then under that, so it
-## never covers the bar, a game's stat chips or the people chip.
+## Where a notice goes (docs/ui.md "The free area"): in the top lane of the
+## free area, clear of what already sits there. On a phone the first try is the
+## top row itself, beside the bar's Back, title and ⋯ (the bar is short and
+## leaves the rest of the row empty); a row without room for it sends it under
+## what is in the way, then under that, so it never covers the bar, a game's
+## stat chips or the people chip.
 ##
 ## With HUD in the lane (any blocker) it lines up with it: at the start of
 ## its clear span, beside the bar or under the chips, the way the chips

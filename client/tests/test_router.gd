@@ -1,6 +1,6 @@
 extends GutTest
-## Router, Screen and ScreenModel (UI structure plan, S1). The Back order is
-## one table: what is open, and what one Back leaves open.
+## Router, Screen and ScreenModel. The Back order is one table: what is open,
+## and what one Back leaves open.
 
 var host: Control
 var fallbacks := 0

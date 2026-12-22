@@ -1,7 +1,7 @@
 class_name CreatorSelect
 extends RefCounted
-## The Select tool's cubes and the Stamps tool (0.4.0 M23-C,
-## docs/creating.md), on the current layer of a CreatorEdit's world.
+## The Select tool's cubes and the Stamps tool (docs/creating.md), on the
+## current layer of a CreatorEdit's world.
 ##
 ## - Select: drag across an area to select every cube of the layer in it
 ##   (as high as the layer's cubes go); drag the selection to move it, turn

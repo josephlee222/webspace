@@ -1,12 +1,11 @@
 class_name NameTag
 extends Node3D
-## The tag over a person or an NPC (v0.4.0 R.26, mockup board 6): their
-## name, a second line under it (a role: "Moderator", "NPC · Talk") and a
-## dark rounded card behind both, drawn over the world so walls and stall
-## lamps never cut it. RemoteAvatar sizes it (WorldText) and sets how much
-## shows; TagStack lifts tags that would overlap on screen, nearest first,
-## so a crowd's names stay apart. `lead` keeps room left of the second
-## line for an icon (the NPC chip).
+## The tag over a person or an NPC: their name, a second line under it (a role:
+## "Moderator", "NPC · Talk") and a dark rounded card behind both, drawn over
+## the world so walls and stall lamps never cut it. RemoteAvatar sizes it
+## (WorldText) and sets how much shows; TagStack lifts tags that would overlap
+## on screen, nearest first, so a crowd's names stay apart. `lead` keeps room
+## left of the second line for an icon (the NPC chip).
 
 ## Text sizes (Label3D pixels) and metres per pixel.
 const NAME_PX := 48

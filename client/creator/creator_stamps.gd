@@ -1,11 +1,11 @@
 class_name CreatorStamps
 extends RefCounted
-## The editor's stamps (0.4.0 M23-C, docs/creating.md): small ready-made
-## models (res://creator/stamps, made by tools/gltfgen/stamps.py) and the
-## ones a creator saved from a selection (user://creator/stamps/<name>.json).
-## A stamp is written into a layer as plain cubes: fit() turns its colours
-## into the layer's (the same colour if the layer has it, else a free slot,
-## else the nearest) and its cubes into the layer's cube size.
+## The editor's stamps (docs/creating.md): small ready-made models
+## (res://creator/stamps, made by tools/gltfgen/stamps.py) and the ones a
+## creator saved from a selection (user://creator/stamps/<name>.json). A stamp
+## is written into a layer as plain cubes: fit() turns its colours into the
+## layer's (the same colour if the layer has it, else a free slot, else the
+## nearest) and its cubes into the layer's cube size.
 ##
 ## Stamps hold cells[x + sx * (z + sz * y)] (WebspaceVoxelWorld.copy and
 ## paste), a palette (255 sRGB colours, colour 1 first), their cube size
@@ -118,11 +118,11 @@ func save(title: String, copied: Dictionary, world: WebspaceVoxelWorld, layer: i
 		world.get_palette(layer), world.layer_voxel(layer), kinds)
 
 
-## Saves `cells` (x + size.x * (z + size.z * y), colours into `palette`,
-## sRGB, colour 1 first) of `voxel`-metre cubes as a stamp called `title`:
-## the editor's Save as stamp, and a build canvas's Add to my stamps (0.4.0
-## M25.3). `kinds` names the colours that glow or are water ({"3":
-## "glow"}). Its name, or "" when it is too big or could not be written.
+## Saves `cells` (x + size.x * (z + size.z * y), colours into `palette`, sRGB,
+## colour 1 first) of `voxel`-metre cubes as a stamp called `title`: the
+## editor's Save as stamp, and a build canvas's Add to my stamps. `kinds` names
+## the colours that glow or are water ({"3": "glow"}). Its name, or "" when it
+## is too big or could not be written.
 func save_cells(title: String, size: Vector3i, cells: PackedByteArray, palette: PackedColorArray, voxel: float,
 		kinds := {}) -> String:
 	if size.x <= 0 or size.y <= 0 or size.z <= 0 or maxi(size.x, maxi(size.y, size.z)) > SAVE_MAX_SIDE \

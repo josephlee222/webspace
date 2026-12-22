@@ -1,8 +1,8 @@
 class_name Bind
 extends RefCounted
-## Ties a view to a model (UI structure plan, S1). The connection lasts as
-## long as the view is in the tree, so a view freed by Router.trim() or a
-## test never gets a call on a freed node.
+## Ties a view to a model. The connection lasts as long as the view is in the
+## tree, so a view freed by Router.trim() or a test never gets a call on a
+## freed node.
 ##
 ##     Bind.changed(self, model, _render)  # renders now and on every change
 

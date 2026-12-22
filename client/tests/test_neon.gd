@@ -1,7 +1,7 @@
 extends GutTest
-## v0.4.0 M20-A: neon glow, holograms and voxels lit by baked spill
-## (WsNeon), from WS_material in the kit's files; animation rows are
-## clamped to safe speeds and Reduce motion holds every sign steady.
+## Neon glow, holograms and voxels lit by baked spill (WsNeon), from
+## WS_material in the kit's files; animation rows are clamped to safe speeds
+## and Reduce motion holds every sign steady.
 
 const GlbBuilder := preload("res://tests/helpers/glb_builder.gd")
 const PINK_NEON := {

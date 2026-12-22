@@ -1,7 +1,7 @@
 extends GutTest
-## v0.4.0 R-E (R.29, mockup board 8): a server's spaces from wsd's GET
-## /api/spaces, kept on this device for offline; the start page's row for
-## the last server visited, the Spaces page, and the site panel's entry.
+## A server's spaces from wsd's GET /api/spaces, kept on this device for
+## offline; the start page's row for the last server visited, the Spaces page,
+## and the site panel's entry.
 
 const ANSWER := {"spaces": [
 	{"path": "/plaza", "title": "Plaza", "players": 22, "thumbnail": "/plaza/thumbnail.png", "auth": "open"},

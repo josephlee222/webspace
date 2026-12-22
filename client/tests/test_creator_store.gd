@@ -1,8 +1,8 @@
 extends GutTest
-## 0.4.0 M23-A: the editor's local projects. Templates copy into
-## user://creator, voxspace.json keeps ints and floats apart, an untouched
-## save is byte for byte, edits save and load back, empty layers are parked,
-## and the world meshes bricks and makes colliders.
+## The editor's local projects. Templates copy into user://creator,
+## voxspace.json keeps ints and floats apart, an untouched save is byte for
+## byte, edits save and load back, empty layers are parked, and the world
+## meshes bricks and makes colliders.
 
 const ROOT := "user://test_creator"
 

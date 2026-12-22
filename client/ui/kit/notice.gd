@@ -1,14 +1,13 @@
 class_name Notice
 extends MessageCard
-## Messages in the top lane (0.4.0 M26.19; v0.3.1 review: at the bottom
-## they covered the interact button and the thumbs): a space's messages
-## (from_source), nudges about the space (post) and the app's short notes
-## ("Link copied", say). They drop in under the app's top bar
-## (UiStack.top_clearance) in the free area's top lane (NoticeLane),
-## beside or under what sits there, at most MAX_NOTICES at once; a new one
-## sends the oldest away, so a burst is cut, not spread over a minute.
-## One lane for all of them, so an app note never lands on a space's
-## notice (B2: Toast, which this replaces, did).
+## Messages in the top lane (v0.3.1 review: at the bottom they covered the
+## interact button and the thumbs): a space's messages (from_source), nudges
+## about the space (post) and the app's short notes ("Link copied", say). They
+## drop in under the app's top bar (UiStack.top_clearance) in the free area's
+## top lane (NoticeLane), beside or under what sits there, at most MAX_NOTICES
+## at once; a new one sends the oldest away, so a burst is cut, not spread over
+## a minute. One lane for all of them, so an app note never lands on a space's
+## notice (the control this replaced did).
 ##
 ## They stack (device session 1: two full cards took a third of a phone's
 ## height): the newest in front, the older ones as card edges peeking out

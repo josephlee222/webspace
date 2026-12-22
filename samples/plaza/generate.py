@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the "plaza" sample space (voxel style, voxel plan VX-3).
+"""Generate the "plaza" sample space (voxel style).
 
 Writes samples/plaza/scene.glb and samples/plaza/space.json. The script is the
 source of truth for the space; it fills voxel grids with the kit in
@@ -23,16 +23,16 @@ Layout (metres, glTF +Y up, the lobby spawn looks towards -Z):
             flowers, a low wall with four arched gates
     time:   a timed pastel sky, one day every 30 minutes; street lamps and
             the pavilion's lanterns light up after dusk; the pool turns slowly
-    logic:  a button by the fountain (v0.2 M10.16) switches its falling water
+    logic:  a button by the fountain switches its falling water
             (prop FountainFlow) and the lights in its pool for everyone in the
             room; rules in logic/rules.json (written here), tried by
             logic/tests/fountain.json (wsd logic test); a pane on the notice
-            board (v0.2 M11-A, panes/board.json) shows it and switches it too
-    farm:   a leafy portal in the south arch (v0.3 M18.13) to the farm sample,
-            and one in the west arch (0.4.0 M21-B) to the Build Yard
-    city:   a cyan ring on the east terrace (0.4.0 M24-E) to Neon City
-    picnic: a small leafy door east of the lobby (0.4.0 M25.5) to Picnic Park
-    greeter: Pip (an NPC, v0.3 M17.12) stands by the lobby spawn, waves at
+            board (panes/board.json) shows it and switches it too
+    farm:   a leafy portal in the south arch to the farm sample,
+            and one in the west arch to the Build Yard
+    city:   a cyan ring on the east terrace to Neon City
+    picnic: a small leafy door east of the lobby to Picnic Park
+    greeter: Pip (an NPC) stands by the lobby spawn, waves at
             newcomers and, when talked to, offers in a dialogue pane
             (panes/greeter.json) to lead them to the gallery gate, then walks
             back; the room walks it over logic/nav.json (made from the
@@ -124,7 +124,7 @@ def _add_palette(p: Palette) -> dict:
     out["water"] = p.add("water", "#7cc4e4", "water", flow=(0.12, 0.08))  # the pool turns slowly
     out["foam"] = p.add("foam", "#b4e2f2", "water")
     out["glow"] = p.add("glow", "#fff1c9", "glow")
-    # Street lamps and pavilion lanterns light up after dusk (v0.2 M8.12).
+    # Street lamps and pavilion lanterns light up after dusk.
     out["lamp"] = p.add("lamp", "#fff0c4", "glow", light={"night_only": True, "range": 6.0, "energy": 1.4})
     out["lantern"] = p.add("lantern", "#ffd896", "glow",
                            light={"night_only": True, "range": 5.0, "energy": 1.0, "flicker": 0.25})
@@ -359,7 +359,7 @@ class Plaza(SpaceScene):
         g.ellipsoid((0, 4.5, 0), (0.375, 0.5, 0.375), c["gold"])
         self.col_cyl("fountain_column", (0, 0.5, 0), 0.75, 2.0)
 
-    # the fountain's switch (space logic, v0.2 M10.16) -------------------------
+    # the fountain's switch (space logic) -------------------------
     def _fountain_switch(self):
         g, c = self.g, self.c
         # What the switch turns off: water falling from the bowl into the pool
@@ -393,7 +393,7 @@ class Plaza(SpaceScene):
         self.logic_files["panes/board.json"] = (json.dumps(BOARD_PANE, indent=2) + "\n").encode()
         self.logic_files["sounds/click.wav"] = click_wav()
 
-    # the greeter (NPCs, v0.3 M17.12) -------------------------------------------
+    # the greeter (NPCs) -------------------------------------------
     def _greeter(self):
         # Pip stands beside the lobby spawn, waves at newcomers and, when
         # asked, leads them through the plaza to the gallery gate, then walks
@@ -537,7 +537,7 @@ class Plaza(SpaceScene):
             cz = z + (math.copysign(0.125, z) if along_x else 0)
             size = (2 * sx, 1.0, 2 * sz + 0.25) if along_x else (2 * sx + 0.25, 1.0, 2 * sz)
             self.col_box(f"bench_{k}", (cx, 0.5, cz), size)
-            # two seats facing the fountain (0.4.0 M25.4: Sit)
+            # two seats facing the fountain (Sit)
             yaw = (0.0 if z > 0 else 180.0) if along_x else (90.0 if x > 0 else -90.0)
             for j, d in enumerate((-0.5, 0.5)):
                 at = (x + d, 0.5, z) if along_x else (x, 0.5, z + d)
@@ -611,8 +611,8 @@ class Plaza(SpaceScene):
         g.box((x0 + 0.25, 1.25, z + 0.25), (x1 - 0.25, 2.25, z + 0.5), c["board"])
         g.box((x0 - 0.25, 2.5, z - 0.25), (x1 + 0.25, 2.75, z + 0.5), c["roof"][0])
         self.col_box("notice_board", ((x0 + x1) / 2, 1.375, z + 0.25), (x1 - x0, 2.75, 0.5))
-        # The pane covers the board's face (M11-A): the fountain's state and
-        # a button that switches it from here.
+        # The pane covers the board's face: the fountain's state and a button
+        # that switches it from here.
         self.pane("board", ((x0 + x1) / 2, 1.75, z + 0.5 + PANE_LIFT), (2.0, 1.0))
 
     # trees -------------------------------------------------------------------
@@ -667,7 +667,7 @@ class Plaza(SpaceScene):
     # gate and crate ---------------------------------------------------------
     def _gallery_gate(self):
         # North, past the pavilion: a stone gate around an OMI_link portal to
-        # the gallery sample (M3.7). The portal's front (+Z) faces the plaza.
+        # the gallery sample. The portal's front (+Z) faces the plaza.
         g, c = self.g, self.c
         z = -27.0
         sand = bricks(c["sand"], c["mortar"], length=2, height=2, seed=61)
@@ -678,32 +678,32 @@ class Plaza(SpaceScene):
         g.box((-2.0, 3.0, z - 0.5), (2.0, 3.5, z + 0.5), c["trim"])
         g.box((-1.5, 3.5, z - 0.25), (1.5, 3.75, z + 0.25), c["sand"][1])
         g.box((-0.25, 3.5, z - 0.5), (0.25, 4.0, z + 0.5), c["gold"])
-        # Styled (v0.3 M16): a purple swirl that fills the stone opening.
+        # Styled: a purple swirl that fills the stone opening.
         self.link("gallery_gate", "../gallery#entrance", (0, 0, z), title="Gallery", size=(2.0, 3.0, 0.6),
                   style={"surface": "swirl", "particles": "sparkles", "color": "#b48cff", "arrive": "sparkle",
                          "sound": "chimes", "enter_sound": "whoosh", "transition": "warp"})
 
     def _farm_gate(self):
         # South: the arched gate in the perimeter wall (6 m clear, 4.2 m high
-        # at |x| = 2) holds a leafy portal to the farm sample (M18.13). Its
-        # front (+Z after yaw 180) faces the plaza; the farm's own gate
-        # matches it (same colour, particles and sound).
+        # at |x| = 2) holds a leafy portal to the farm sample. Its front (+Z
+        # after yaw 180) faces the plaza; the farm's own gate matches it (same
+        # colour, particles and sound).
         self.link("farm_arch", "../farm#gate", (0, 0, WORLD_HALF - 0.4), yaw=180.0, title="Farm",
                   size=(4.0, 3.5, 0.6),
                   style={"surface": "shimmer", "particles": "leaves", "color": "#8fd16a", "arrive": "ring",
                          "sound": "wind", "enter_sound": "whoosh", "transition": "fade"})
 
     def _yard_gate(self):
-        # West: the same leafy portal in the west arch, to the Build Yard
-        # (0.4.0 M21-B); the yard's east gate matches it.
+        # West: the same leafy portal in the west arch, to the Build Yard; the
+        # yard's east gate matches it.
         self.link("yard_arch", "../yard#arch", (-WORLD_HALF + 0.4, 0, 0), yaw=90.0, title="Build Yard",
                   size=(4.0, 3.5, 0.6),
                   style={"surface": "shimmer", "particles": "leaves", "color": "#8fd16a", "arrive": "ring",
                          "sound": "wind", "enter_sound": "whoosh", "transition": "fade"})
 
     def _city_ring(self):
-        # East: a cyan ring on the terrace (0.4.0 M24-E) to Neon City; the
-        # city's own ring by its Spire matches it.
+        # East: a cyan ring on the terrace to Neon City; the city's own ring by
+        # its Spire matches it.
         self.link("city_portal", "../city#arrival", (CITY_RING_X, 3.0, 0), yaw=-90.0, title="Neon City",
                   size=(2.6, 3.0, 0.6),
                   style={"frame": "ring", "surface": "stars", "particles": "sparkles", "color": "#19f0ff",
@@ -711,8 +711,8 @@ class Plaza(SpaceScene):
                          "label": "Neon City"})
 
     def _picnic_door(self):
-        # By the lobby: a small leafy door to Picnic Park (0.4.0 M25.5), the
-        # park the space editor made; it faces the walk from the lobby.
+        # By the lobby: a small leafy door to Picnic Park, the park the space
+        # editor made; it faces the walk from the lobby.
         self.link("picnic_door", "../picnic#start", (PICNIC_DOOR[0], 0, PICNIC_DOOR[1]), yaw=-90.0,
                   title="Picnic Park", size=(2.0, 2.6, 0.4),
                   style={"frame": "door", "surface": "shimmer", "particles": "leaves", "color": "#f2c84b",

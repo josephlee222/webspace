@@ -12,10 +12,9 @@ import (
 	"github.com/josephlee222/webspace/server/proto/wsproto"
 )
 
-// What the admin page sees of rooms and what it can do to them beyond
-// kicks and bans (0.4.0 R-C): who is where with which app, a room's own
-// tick time and recent chat, a line to one room or one person, closing a
-// room, and the day's peak.
+// What the admin page sees of rooms and what it can do to them beyond kicks
+// and bans: who is where with which app, a room's own tick time and recent
+// chat, a line to one room or one person, closing a room, and the day's peak.
 
 // User is one member of a room, for the admin page.
 type User struct {
@@ -198,8 +197,8 @@ func (m *Manager) seatedLocked() int {
 	return n
 }
 
-// RoomCanvases is an open room's build canvases, for the admin page's
-// Builds tab (0.4.0 M21.24).
+// RoomCanvases is an open room's build canvases, for the admin page's Builds
+// tab.
 type RoomCanvases struct {
 	Space    string         `json:"space"`
 	Instance uint16         `json:"instance"`

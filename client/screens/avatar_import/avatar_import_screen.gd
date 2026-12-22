@@ -1,10 +1,9 @@
 class_name AvatarImportScreen
 extends Screen
-## Importing your own avatar (v0.2 M9.5): the avatar turning in a
-## ModelPreview, its name, the phone budget as CheckRows ("23 400 of
-## 32 000"), then Use and Delete. A file that can't be used says why
-## (ErrorCatalog avatar_* kinds), lists what is over budget or the bones
-## it lacks, and offers another file.
+## Importing your own avatar: the avatar turning in a ModelPreview, its name,
+## the phone budget as CheckRows ("23 400 of 32 000"), then Use and Delete. A
+## file that can't be used says why (ErrorCatalog avatar_* kinds), lists what
+## is over budget or the bones it lacks, and offers another file.
 ##
 ## Router.open(&"avatar_import", {pick = true}) picks a file first (closing
 ## again if the person cancels); {id = "<sha256>"} shows one imported before.

@@ -1,11 +1,10 @@
 class_name CreatorPublisher
 extends Node
-## Takes the open project to a server (0.4.0 M23-D, docs/creating.md "Test
-## and publish"): picks or makes its server space, uploads the source by
-## hash, builds the draft and reads its report, publishes it, and keeps the
-## space's revisions and editors in view. The Publish sheet and Test on
-## server show its state; it talks to servers through CreatorServer nodes
-## of its own.
+## Takes the open project to a server (docs/creating.md "Test and publish"):
+## picks or makes its server space, uploads the source by hash, builds the
+## draft and reads its report, publishes it, and keeps the space's revisions
+## and editors in view. The Publish sheet and Test on server show its state; it
+## talks to servers through CreatorServer nodes of its own.
 ##
 ## A publish says which live revision the project last saw (the link's
 ## `base`): when someone else published since, the server refuses it and

@@ -1,6 +1,6 @@
 extends GutTest
-## Phone layout (plan M6.11): the in-space HUD at four screens. Every
-## control is at least 48 dp, inside the safe area, and none overlap.
+## Phone layout: the in-space HUD at four screens. Every control is at least 48
+## dp, inside the safe area, and none overlap.
 
 ## Screen pixels, dp per pixel, and the safe-area insets (dp) of a phone.
 const SCREENS := {
@@ -98,14 +98,14 @@ func _check(screen: String, spec: Dictionary) -> void:
 		assert_true(back.end.x <= pill.position.x + 0.5 and pill.end.x <= menu.position.x + 0.5,
 			"%s: back %s, pill %s and menu %s do not overlap" % [screen, back, pill, menu])
 		assert_lt(pill.size.x, Ui.dp(TitlePill.MAX_DP) + Ui.dp(80), "%s: pill sized to its text" % screen)
-		# A local file: its name alone, on one line centred in the pill (M7.8).
+		# A local file: its name alone, on one line centred in the pill.
 		var name_rect := shell.bar.pill.title_label.get_global_rect()
 		assert_false(shell.bar.pill.host_label.visible, "%s: no empty host line" % screen)
 		assert_almost_eq(name_rect.get_center().y, pill.get_center().y, 2.0, "%s: the name is centred" % screen)
 
 	var area := Rect2(Vector2(safe.x, safe.y), dp - Vector2(safe.x + safe.z, safe.y + safe.w))
 	var tappable: Array[Control] = [main.hud_controller.jump_button, main.chat.chat_button, main.chat.people_button]
-	# Phones show the count as a badge on People instead of the chip (P1).
+	# Phones show the count as a badge on People instead of the chip.
 	assert_eq(main.chat.people_chip.visible, not compact, "%s: people chip on larger screens only" % screen)
 	if not compact:
 		tappable.append(main.chat.people_chip)
@@ -152,7 +152,7 @@ func _check(screen: String, spec: Dictionary) -> void:
 		main.chat._place_sheet()
 		await wait_process_frames(3)
 		var bar: Rect2 = main.chat.composer.get_global_rect()
-		# Spaces are landscape on phones (U9); portrait only has to fit.
+		# Spaces are landscape on phones; portrait only has to fit.
 		if dp.x > dp.y:
 			assert_lte(bar.size.y, Ui.dp(ChatComposer.MAX_DP), "%s: the chat bar and its lines stay small (%s)" % [screen, bar])
 		assert_lte(bar.end.y, dp.y - kb_dp + 0.5, "%s: above the keyboard (it rises from the screen's edge)" % screen)

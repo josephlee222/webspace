@@ -1,15 +1,15 @@
 class_name SpaceLogic
 extends Node
-## Space logic in the app (v0.2 M10.11–M10.13): reads the space's public
-## logic.json, draws the state the room sends (PresenceSync.logic_received)
-## and sends what the visitor presses. The rules run on the server; this
-## node only changes the scene (LogicScene), plays sounds (LogicSounds) and
-## passes the room's notices on as signals for the HUD:
+## Space logic in the app: reads the space's public logic.json, draws the state
+## the room sends (PresenceSync.logic_received) and sends what the visitor
+## presses. The rules run on the server; this node only changes the scene
+## (LogicScene), plays sounds (LogicSounds) and passes the room's notices on as
+## signals for the HUD:
 ##
 ##     toast_requested(text)        a short notice (Snackbar, labelled with the space)
 ##     chat_requested(text)         a chat line from the space
 ##     portal_offered(url, title)   a portal on the portal card (the visitor taps to go)
-##     confetti_requested           a `confetti` sound played (0.4.0 M25.4): AppLogic bursts it
+##     confetti_requested           a `confetti` sound played: AppLogic bursts it
 ##
 ## Without a room that speaks logic (offline, an old server, a local file)
 ## things stay as logic.json starts them and status() says why, so the HUD
@@ -19,16 +19,16 @@ signal changed
 signal toast_requested(text: String)
 signal chat_requested(text: String)
 signal portal_offered(url: String, title: String)
-## A sound with `confetti` played for this visitor (0.4.0 M25.4).
+## A sound with `confetti` played for this visitor.
 signal confetti_requested
 ## The visitor pressed an interactable (shown at once, before the room answers).
 signal pressed(name: String)
 ## Panes' visibility or data changed (names of the panes, public or personal).
 signal panes_changed(names: PackedStringArray)
-## A portal of logic.json opened or closed (v0.3 M16): `node` is its scene
-## node (SpacePortals dims it and stops it taking anyone through).
+## A portal of logic.json opened or closed: `node` is its scene node
+## (SpacePortals dims it and stops it taking anyone through).
 signal portal_changed(node: String, active: bool)
-## An NPC said a line (v0.3 M17.10): its bubble shows it; the chat may too.
+## An NPC said a line: its bubble shows it; the chat may too.
 signal npc_said(title: String, text: String)
 
 enum Status { NONE, OFFLINE, OFF, ON, PAUSED }
@@ -40,11 +40,11 @@ var runtime: SpaceRuntime
 var presence: PresenceSync
 var scene: LogicScene
 var sounds: LogicSounds
-## The space's NPCs (v0.3 M17-B), drawn from the room's routes.
+## The space's NPCs, drawn from the room's routes.
 var npcs: SpaceNpcs
-## The space's prop sets (v0.3 M18.2); their items are "set#index" targets.
+## The space's prop sets; their items are "set#index" targets.
 var sets: SpaceSets
-## The space's build canvases (0.4.0 M20-C); "canvas:<name>" targets.
+## The space's build canvases; "canvas:<name>" targets.
 var canvases: SpaceCanvases
 var def: LogicDef
 ## The room's last word (the debug menu's Logic page).

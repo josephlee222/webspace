@@ -1,7 +1,7 @@
 class_name ToggleRow
 extends FieldRow
-## Title (and hint) with an on/off switch beside them (plan M6.18; a
-## FieldRow preset since 0.4.0 M26.14). The whole row is the touch target.
+## Title (and hint) with an on/off switch beside them (a FieldRow preset). The
+## whole row is the touch target.
 
 signal toggled(on: bool)
 

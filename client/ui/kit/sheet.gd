@@ -1,14 +1,14 @@
 class_name Sheet
 extends PanelContainer
-## A panel that slides in over the space (plan M6.18): a bottom sheet on
-## phones (compact layout), a side panel on the right on desktop. People,
-## history and the site panel use it. Put content in `content`.
+## A panel that slides in over the space: a bottom sheet on phones (compact
+## layout), a side panel on the right on desktop. People, history and the site
+## panel use it. Put content in `content`.
 ##
-## `edge` pins it (v0.2 M7-A): LEFT and RIGHT are side panels on every
-## size (a list next to the world, which stays visible), BOTTOM is always a
-## bottom sheet. Its top row is a SheetHeader (`header`). With `fit_to` a
-## sheet is only as tall as its content needs: a bottom sheet up to
-## `sheet_fraction`, a side panel a floating card up to the full height.
+## `edge` pins it: LEFT and RIGHT are side panels on every size (a list next to
+## the world, which stays visible), BOTTOM is always a bottom sheet. Its top
+## row is a SheetHeader (`header`). With `fit_to` a sheet is only as tall as
+## its content needs: a bottom sheet up to `sheet_fraction`, a side panel a
+## floating card up to the full height.
 ##
 ## A bottom sheet is attached to the screen's bottom edge: it reaches past
 ## the safe area to the edge (square corners there), and its contents stay
@@ -85,7 +85,7 @@ func _init() -> void:
 	theme_type_variation = &"Sheet"
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	# Android Back and Esc close the topmost open sheet first (plan M6.12).
+	# Android Back and Esc close the topmost open sheet first.
 	UiStack.track(self, UiStack.Layer.SHEET)
 	header = _make_header()
 	header.closed.connect(close)
@@ -242,9 +242,9 @@ func current_edge() -> Edge:
 	return Edge.BOTTOM if bottom_fits(get_viewport()) else Edge.RIGHT
 
 
-## True where AUTO sheets go along the bottom: phone layout and narrower
-## than UiTokens.SIDE_PANEL_MIN_W. A phone held sideways is wide enough for
-## a side panel and too short for a bottom sheet (v0.3.1 review B5).
+## True where AUTO sheets go along the bottom: phone layout and narrower than
+## UiTokens.SIDE_PANEL_MIN_W. A phone held sideways is wide enough for a side
+## panel and too short for a bottom sheet.
 static func bottom_fits(viewport: Viewport) -> bool:
 	return Ui.is_compact(viewport) and not Ui.is_phone_sideways(viewport)
 
@@ -307,9 +307,9 @@ func placement() -> OverlayPlacement:
 	return p
 
 
-## While open, what it takes from the free area (UiStack.free_area, v0.4.0
-## R.19): a side panel its width and a margin each side, a bottom sheet
-## its height above the safe area's edge.
+## While open, what it takes from the free area (UiStack.free_area): a side
+## panel its width and a margin each side, a bottom sheet its height above the
+## safe area's edge.
 func _report_cover() -> void:
 	if not is_open() or not is_visible_in_tree():  # a hidden parent (a screen put away) hides it too
 		UiStack.uncover(self)

@@ -1,9 +1,8 @@
 class_name HudLayout
 extends Control
-## Places every in-space HUD control (plan M6.11). Controls register with a
-## slot instead of anchoring themselves, so the phone (compact) and the
-## larger layouts are decided here, in one place, and new buttons never
-## collide with old ones.
+## Places every in-space HUD control. Controls register with a slot instead of
+## anchoring themselves, so the phone (compact) and the larger layouts are
+## decided here, in one place, and new buttons never collide with old ones.
 ##
 ##   TOP      the browser bar: Back, title pill and ⋯ on phones; the full
 ##            toolbar on larger screens
@@ -33,8 +32,8 @@ enum Slot { TOP, TOP_END, BANNER, LOG, THUMB, HINT, STATS }
 const ABOVE_THUMB := &"hud_above_thumb"
 
 const MARGIN := 12.0  # dp from the safe area's edge
-## Phones: the top row sits this close to the top (P1), and the chat lines
-## over the world are at most this wide, or LOG_SHARE_COMPACT of the screen.
+## Phones: the top row sits this close to the top, and the chat lines over the
+## world are at most this wide, or LOG_SHARE_COMPACT of the screen.
 const TOP_MARGIN_COMPACT := 8.0
 const LOG_W_COMPACT := 320.0
 const LOG_SHARE_COMPACT := 0.4
@@ -132,8 +131,8 @@ func register(c: Control, s: Slot) -> void:
 	queue_arrange()
 
 
-## Puts `c` above the thumb cluster, right edges aligned with the corner
-## (the Interact pill above Jump, v0.2 M10.12).
+## Puts `c` above the thumb cluster, right edges aligned with the corner (the
+## Interact pill above Jump).
 func register_above_thumb(c: Control) -> void:
 	c.set_meta(ABOVE_THUMB, true)
 	register(c, Slot.THUMB)

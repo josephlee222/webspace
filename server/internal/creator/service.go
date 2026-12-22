@@ -1,9 +1,9 @@
 // Package creator lets people the host names make, test and publish voxel
-// spaces on this wsd (0.4.0 M22-D, docs/hosting.md "Letting people make
-// spaces"). The app uploads a voxel space source by hash, wsd builds it
-// into a private draft at /<path>~draft, and Publish makes that build a new
-// revision served at /<path>. Owners can roll back, delete and restore any
-// creator space from the admin page's Spaces tab or `wsd creator`.
+// spaces on this wsd (docs/hosting.md "Letting people make spaces"). The app
+// uploads a voxel space source by hash, wsd builds it into a private draft at
+// /<path>~draft, and Publish makes that build a new revision served at
+// /<path>. Owners can roll back, delete and restore any creator space from the
+// admin page's Spaces tab or `wsd creator`.
 //
 // Who may do what: owners everything; creators ([roles] creator, or an
 // invite) make up to spaces_per_creator spaces under [creator] prefix and

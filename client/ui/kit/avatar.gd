@@ -1,11 +1,11 @@
 class_name Avatar
 extends Thumbnail
-## A person, or a choice that stands for one, as a disc (0.4.0 M26.24):
-## their portrait when there is one (a built-in avatar's, an NPC's), else
-## their initial at INITIAL of the disc in white over their stable colour
-## (color_for). The people list, chat, the person card, settings' keys and
-## TileGrid's tiles all draw people this way, so one person looks the same
-## everywhere, at 24 dp in a row or 80 dp on a card (K8).
+## A person, or a choice that stands for one, as a disc: their portrait when
+## there is one (a built-in avatar's, an NPC's), else their initial at INITIAL
+## of the disc in white over their stable colour (color_for). The people list,
+## chat, the person card, settings' keys and TileGrid's tiles all draw people
+## this way, so one person looks the same everywhere, at 24 dp in a row or 80
+## dp on a card.
 ##
 ##     row.set_leading(Avatar.of(u.name, u.key))
 ##     Avatar.of(name, key, 56.0, AvatarCatalog.portrait(&"ada"))

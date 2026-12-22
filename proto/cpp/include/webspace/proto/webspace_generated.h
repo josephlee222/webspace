@@ -126,22 +126,22 @@ struct EnvelopeBuilder;
 /// current and the previous major version (spec: Network protocol, Versioning).
 enum class ProtocolVersion : uint16_t {
   Unknown = 0,
-  /// M0: Ping/Pong only.
+  /// Ping/Pong only.
   V1 = 1,
-  /// M4: presence and chat (the full v1 message set).
+  /// Presence and chat (the full v1 message set).
   V2 = 2,
-  /// M10: space logic (LogicInput, LogicState, LogicEffect).
+  /// Space logic (LogicInput, LogicState, LogicEffect).
   ///
   /// Version 3 only appends to version 2, so a client writes V2 on its
   /// Hello envelope (every v2 server reads it) and names the newest version
   /// it understands in Hello.protocol; Welcome.protocol says which one the
   /// server uses with it. Servers send logic messages only at version 3.
   V3 = 3,
-  /// v0.3 M16: portal states (LogicState.portals), and NPCs, prop sets and
-  /// LogicInput.index for M17 and M18. Appends to version 3; servers fill
+  /// Portal states (LogicState.portals), and NPCs, prop sets and
+  /// LogicInput.index. Appends to version 3; servers fill
   /// the new fields only for clients at version 4.
   V4 = 4,
-  /// v0.4.0 M20: build canvases (LogicState.canvases, LogicInput Build,
+  /// Build canvases (LogicState.canvases, LogicInput Build,
   /// LogicCanvasEdits) and KickReason.SpaceUpdated. Appends to version 4;
   /// servers send canvases only to clients at version 5.
   Current = 5,
@@ -2750,7 +2750,7 @@ inline ::flatbuffers::Offset<LogicPortal> CreateLogicPortalDirect(
       active);
 }
 
-/// Version 4 (used from M17): a non-player character. It walks `route`
+/// Version 4: a non-player character. It walks `route`
 /// (points in metres) from route_start_us at `speed` m/s and then stands at
 /// the last point facing `yaw`; with no route it stands at `pos`.
 struct LogicNpc FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
@@ -2955,7 +2955,7 @@ inline ::flatbuffers::Offset<LogicNpc> CreateLogicNpcDirect(
       say_start_us);
 }
 
-/// Version 4 (used from M18): one item of a prop set.
+/// Version 4: one item of a prop set.
 struct LogicSetItem FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   typedef LogicSetItemBuilder Builder;
   struct Traits;
@@ -3042,7 +3042,7 @@ inline ::flatbuffers::Offset<LogicSetItem> CreateLogicSetItemDirect(
       label__);
 }
 
-/// Version 4 (used from M18): a prop set's items (all when full, else the
+/// Version 4: a prop set's items (all when full, else the
 /// ones that changed).
 struct LogicSet FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   typedef LogicSetBuilder Builder;

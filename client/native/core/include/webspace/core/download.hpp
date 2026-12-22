@@ -1,5 +1,5 @@
 #pragma once
-// Downloader: fetches space assets into the AssetCache (plan M2.4).
+// Downloader: fetches space assets into the AssetCache.
 //
 // - Cache first: an asset with a known sha256 that is already cached never
 //   touches the network.

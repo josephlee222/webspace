@@ -1,7 +1,7 @@
 // Package static serves space folders as static files.
 //
-// It is the base layer of wsd: later milestones add manifest negotiation
-// (M2) and immutable caching for hashed assets. Rules enforced here:
+// It is the base layer of wsd; manifests and immutable caching for hashed
+// assets are added on top. Rules enforced here:
 //   - no directory listings,
 //   - no dotfiles or dot-directories (".git", ".env", ...),
 //   - no escape from the root, including through symlinks (os.Root),
@@ -49,9 +49,9 @@ var (
 	authorNames = []string{"voxspace.json", "__pycache__"}
 )
 
-// BlueprintDir is the folder of a space's blueprints: .vox files directly
-// in it are public (apps draw a canvas's blueprint outline from them, 0.4.0
-// M20-C), unlike every other .vox.
+// BlueprintDir is the folder of a space's blueprints: .vox files directly in
+// it are public (apps draw a canvas's blueprint outline from them), unlike
+// every other .vox.
 const BlueprintDir = "blueprints"
 
 // AuthorFile reports whether the path (slash-separated, inside a space

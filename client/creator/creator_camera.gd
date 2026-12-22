@@ -1,10 +1,9 @@
 class_name CreatorCamera
 extends Node3D
-## The editor's fly camera (0.4.0 M23-B, docs/creating.md): it orbits a
-## focus point at a distance, like the build view's orbit mode (M20-D), and
-## also pans, zooms towards the point under the pointer, flies with keys
-## and frames a box. Its own Camera3D, so the avatar's rig stays as it was
-## for Walk here.
+## The editor's fly camera (docs/creating.md): it orbits a focus point at a
+## distance, like the build view's orbit mode, and also pans, zooms towards the
+## point under the pointer, flies with keys and frames a box. Its own Camera3D,
+## so the avatar's rig stays as it was for Walk here.
 ##
 ## Turning and panning take pixels from BuildGestures; the model scales
 ## them. Everything moves at once: the editor is a tool, not a film.

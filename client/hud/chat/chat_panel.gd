@@ -1,8 +1,8 @@
 class_name ChatPanel
 extends Control
-## Text chat and people for the room (plans M4.9, M6.12, P1; split in S4).
-## It puts the chat views together over a ChatModel and decides what is
-## open; HudController registers its parts with the HudLayout:
+## Text chat and people for the room. It puts the chat views together over a
+## ChatModel and decides what is open; HudController registers its parts with
+## the HudLayout:
 ##
 ##   log_root     ChatLog: recent lines, fading after 10 s -> Slot.LOG
 ##   chat_button  round button with an unread badge        -> Slot.THUMB
@@ -26,7 +26,7 @@ const HISTORY_SHARE := 0.55
 const HISTORY_TOP_DP := 56.0
 ## The lines over the phone chat bar are at most this wide.
 const RECENT_W_DP := 640.0
-## The thumb buttons, drawn smaller on phones (P1).
+## The thumb buttons, drawn smaller on phones.
 const BUTTON_DP := 56.0
 const BUTTON_COMPACT_DP := 48.0
 
@@ -66,8 +66,7 @@ var _history := false  # phones: the history panel rather than the composer
 
 ## Settings > Display > Chat over the world, and NPC lines in chat.
 func bind_settings() -> void:
-	Settings.on(self, UserSettings.CHAT_OVERLAY, func(v: Variant) -> void: model.overlay = String(v))
-	Settings.on(self, UserSettings.NPC_CHAT, func(v: Variant) -> void: model.npc_lines = bool(v))
+	model.bind_settings()
 
 
 func _ready() -> void:
@@ -130,8 +129,8 @@ func attach(p: Object) -> void:
 		model.attach(p)
 
 
-## Phones use the composer and history panel; larger screens the inline
-## input. Phones also get smaller buttons and lines (P1).
+## Phones use the composer and history panel; larger screens the inline input.
+## Phones also get smaller buttons and lines.
 func set_compact(on: bool) -> void:
 	if compact == on:
 		return
@@ -323,7 +322,7 @@ func _show_room_ui(on: bool) -> void:
 	visible = on
 	log_view.visible = on and not _sheet_open
 	_sync_thumbs()
-	# Phones: the count is a badge on the People button instead (P1).
+	# Phones: the count is a badge on the People button instead.
 	people_chip.visible = on and not compact
 	people_button.badge = model.people.size() if compact else 0
 
@@ -332,11 +331,11 @@ func _on_input_mode(_kind: InputMode.Kind) -> void:
 	_sync_thumbs()
 
 
-## While the phone composer is up, the thumb buttons would sit on its Send
-## end (review M4): they come back when it closes.
+## While the phone composer is up, the thumb buttons would sit on its Send end:
+## they come back when it closes.
 func _sync_thumbs() -> void:
-	# Desktop with a mouse: the docked bar replaces both discs (review D5);
-	# the people count stays on the toolbar chip.
+	# Desktop with a mouse: the docked bar replaces both discs; the people
+	# count stays on the toolbar chip.
 	var docked := not compact and InputMode.current != InputMode.Kind.TOUCH
 	log_view.docked = docked and _room_ui
 	for c: Control in [chat_button, people_button]:

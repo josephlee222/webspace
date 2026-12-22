@@ -1,16 +1,15 @@
 class_name BrowserShell
 extends Control
-## The browser chrome over a space (plan M2.8; split in S4): the top row
-## (SpaceToolbar, with the phone's TitlePill), address suggestions, the
-## LoadingCard and the PortalCard. It owns the SpaceModel the views read
-## and runs the browser's commands; the error page is a screen of its own
-## (screens/error), opened by AppNavigation.
+## The browser chrome over a space: the top row (SpaceToolbar, with the phone's
+## TitlePill), address suggestions, the LoadingCard and the PortalCard. It owns
+## the SpaceModel the views read and runs the browser's commands; the error
+## page is a screen of its own (screens/error), opened by AppNavigation.
 
 ## The person is typing in an address field (true) or stopped (false).
 signal typing_changed(typing: bool)
-## Home: back to the start page (plan M6.10).
+## Home: back to the start page.
 signal home_requested
-## Ctrl+H or the history entry: open the history sheet (plan M6.1).
+## Ctrl+H or the history entry: open the history sheet.
 signal history_requested
 ## The Settings command (⋯ menu on phones; Ctrl+comma). `section` is a
 ## settings section to open at ("storage"), or "".

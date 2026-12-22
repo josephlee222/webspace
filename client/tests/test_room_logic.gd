@@ -1,6 +1,6 @@
 extends GutTest
-## v0.2 M10.8: space logic through the room (protocol v3). Runs against a
-## real wsd (WSD_BIN, as in test_presence.gd); skipped without it.
+## Space logic through the room (protocol v3). Runs against a real wsd
+## (WSD_BIN, as in test_presence.gd); skipped without it.
 
 const GlbBuilder := preload("res://tests/helpers/glb_builder.gd")
 const WsdProcess := preload("res://tests/helpers/wsd_process.gd")

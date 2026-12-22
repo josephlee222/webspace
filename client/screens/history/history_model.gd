@@ -1,8 +1,7 @@
 class_name HistoryModel
 extends ScreenModel
-## History's data (UI structure plan, S1; plan M6.1): the visits matching
-## the search, as rows ready to show, and the actions on them. Reads
-## Services.places, so tests can give it a fake.
+## History's data: the visits matching the search, as rows ready to show, and
+## the actions on them. Reads Services.places, so tests can give it a fake.
 
 signal open_requested(address: String)
 

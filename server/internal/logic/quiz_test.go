@@ -10,12 +10,12 @@ import (
 	"time"
 )
 
-// The quiz sample (samples/quiz, v0.2 M11-B) keeps every answer on the
-// server until the reveal: no app is sent the right answer, anyone's pick
-// but its own, the points a pick earns or a changed score while a question
-// is open. Messages are split as the room splits them (internal/room
-// logic.go): the public changes to everyone, each player's personal panes
-// to that player alone, and Full(id) to an app that joins.
+// The quiz sample (samples/quiz) keeps every answer on the server until the
+// reveal: no app is sent the right answer, anyone's pick but its own, the
+// points a pick earns or a changed score while a question is open. Messages
+// are split as the room splits them (internal/room logic.go): the public
+// changes to everyone, each player's personal panes to that player alone, and
+// Full(id) to an app that joins.
 //
 // It reads samples/, so it carries the `samples` build tag: the samples
 // workflow runs it (`build.py test samples`), the server's `go test` doesn't.

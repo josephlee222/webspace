@@ -1,7 +1,7 @@
 #pragma once
-// Root identity (v0.3 M15): one random 32-byte root per person. Each
-// server's Ed25519 seed is derived from it, so servers still can't link the
-// same person by key, yet one secret backs up every identity:
+// Root identity: one random 32-byte root per person. Each server's Ed25519
+// seed is derived from it, so servers still can't link the same person by key,
+// yet one secret backs up every identity:
 //
 //   seed(origin) = HKDF-SHA512(ikm = root, salt = none,
 //                              info = "webspace/identity/1/" + origin)[0..32)

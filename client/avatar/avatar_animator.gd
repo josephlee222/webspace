@@ -10,13 +10,12 @@ extends AnimationTree
 ##   jump, fall, land   single clips
 ##   GESTURES    held until the avatar moves (emotes)
 ##
-## Remote avatars (M4) reuse this node and feed it replayed state and speed,
-## so they look the same as the local one.
+## Remote avatars reuse this node and feed it replayed state and speed, so they
+## look the same as the local one.
 
 ## Clips every model has.
 const CLIPS := ["idle", "walk", "run", "jump", "fall", "land", "sit", "wave"]
-## Clips a model may have (v0.3 M13.20); older generated models play wave
-## in their place.
+## Clips a model may have; older generated models play wave in their place.
 const OPTIONAL := ["clap", "cheer"]
 const LOOPING := ["idle", "walk", "run", "fall", "sit", "wave", "clap", "cheer"]
 ## Held poses, in emote order (EmoteWheel, presence anim codes).
@@ -80,8 +79,8 @@ func play_gesture(clip: StringName) -> void:
 	_current = clip
 
 
-## Ends a gesture (back to standing or walking); nothing when none plays.
-## NPCs' waves end by themselves (v0.3 M17.8); people's end when they move.
+## Ends a gesture (back to standing or walking); nothing when none plays. NPCs'
+## waves end by themselves; people's end when they move.
 func end_gesture() -> void:
 	if _sm and _current in GESTURES:
 		_sm.travel(&"locomotion")

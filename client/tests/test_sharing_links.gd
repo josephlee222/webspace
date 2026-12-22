@@ -1,7 +1,7 @@
 extends GutTest
-## Android review batch A5: ask before large downloads on mobile data (U8),
-## adaptive and themed launcher icon (U10), Share (U11; wsd's landing page
-## is tested in server/internal/site).
+## Android review batch A5: ask before large downloads on mobile data, adaptive
+## and themed launcher icon, Share (wsd's landing page is tested in
+## server/internal/site).
 
 const MB := 1024 * 1024
 
@@ -102,8 +102,8 @@ func test_share_needs_an_address_and_falls_back_to_copy() -> void:
 	assert_eq(main.commands.share_space(), "copied", "no share sheet on desktop: copied")
 	var chip: IconButton = main.shell.address_sheet.chip(&"share")
 	assert_not_null(chip, "Share chip in the address sheet")
-	# The sheet's commands run like shortcuts (S3: Share from the sheet did
-	# nothing before).
+	# The sheet's commands run like shortcuts (Share from the sheet did nothing
+	# before).
 	var ran := []
 	(Router.model(&"address") as AddressModel).command.connect(func(id: StringName) -> void: ran.append(id))
 	Snackbar.clear_all()
@@ -132,7 +132,7 @@ func test_android_presets_have_adaptive_and_themed_icons_and_no_backup() -> void
 			var img := Image.new()
 			assert_eq(img.load_png_from_buffer(FileAccess.get_file_as_bytes(path)), OK, key)
 			assert_eq(img.get_size(), Vector2i(432, 432), key)
-		# Identity seeds live in user://identity: no Android auto backup to
-		# the cloud (review C8).
+		# Identity seeds live in user://identity: no Android auto backup to the
+		# cloud.
 		assert_eq(cfg.get_value(section, "user_data_backup/allow", true), false, "%s: no user data backup" % section)
 	assert_eq(androids, 2, "both Android presets")

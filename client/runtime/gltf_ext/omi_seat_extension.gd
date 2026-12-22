@@ -1,9 +1,9 @@
 class_name OmiSeatExtension
 extends GLTFDocumentExtension
-## Imports OMI_seat (0.4.0 M25.4, https://omigroup.github.io/gltf-extensions/OMI_seat):
-## the node keeps its transform and gets metadata `ws_seat` = {back, foot,
-## knee: Vector3 in the node's space, angle: radians}. SpaceSeats finds
-## them after import; "Sit" puts the avatar there.
+## Imports OMI_seat (https://omigroup.github.io/gltf-extensions/OMI_seat): the
+## node keeps its transform and gets metadata `ws_seat` = {back, foot, knee:
+## Vector3 in the node's space, angle: radians}. SpaceSeats finds them after
+## import; "Sit" puts the avatar there.
 
 const EXTENSION := "OMI_seat"
 const META := &"ws_seat"

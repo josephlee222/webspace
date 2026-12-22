@@ -1,6 +1,6 @@
 extends GutTest
-## environment.weather (0.4.0 M24-B): rain round the camera, sized per
-## quality tier; wet ground; the globals shaders read; Reduce motion.
+## environment.weather: rain round the camera, sized per quality tier; wet
+## ground; the globals shaders read; Reduce motion.
 
 var _w: SpaceWeather
 

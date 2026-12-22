@@ -1,9 +1,9 @@
 class_name ArriveEffect
 extends Node3D
-## The effect at the spawn point you arrive at through a styled portal
-## (v0.3 M16.5): "ring" widens a ring of glowing cubes on the floor,
-## "sparkle" bursts sparks upwards. Both last about LIFE seconds and free
-## themselves. Reduce motion gives a ring that fades in place.
+## The effect at the spawn point you arrive at through a styled portal: "ring"
+## widens a ring of glowing cubes on the floor, "sparkle" bursts sparks
+## upwards. Both last about LIFE seconds and free themselves. Reduce motion
+## gives a ring that fades in place.
 
 const LIFE := 0.6
 const RING_CUBES := 16

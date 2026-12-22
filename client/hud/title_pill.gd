@@ -1,16 +1,15 @@
 class_name TitlePill
 extends Card
-## Phones (plan M6.11): the open space's name over its host, with a lock,
-## in place of the address field; a tap opens the address sheet (`pressed`).
-## With no second line (a local file, an address alone) the name is
-## centred on one line; a failed space shows its address and a warning
-## (v0.2 M7.8).
-## As wide as its text, up to MAX_DP and what its row has left beside the
-## other buttons, so it never crowds Back or ⋯.
+## Phones: the open space's name over its host, with a lock, in place of the
+## address field; a tap opens the address sheet (`pressed`). With no second
+## line (a local file, an address alone) the name is centred on one line; a
+## failed space shows its address and a warning. As wide as its text, up to
+## MAX_DP and what its row has left beside the other buttons, so it never
+## crowds Back or ⋯.
 
 ## Widest it grows (dp).
 const MAX_DP := 300.0
-## Drawn this tall on phones; still takes taps over Ui.MIN_TOUCH (P1).
+## Drawn this tall on phones; still takes taps over Ui.MIN_TOUCH.
 const HEIGHT_DP := 40.0
 ## Narrowest the text gets (dp).
 const MIN_TEXT_DP := 48.0

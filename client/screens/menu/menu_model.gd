@@ -1,13 +1,13 @@
 class_name MenuModel
 extends ScreenModel
-## The app menu's data (UI structure plan, S1; v0.2 M7.12, M7.14): which
-## commands it lists and how. On desktop a dropdown by ⋯ with each
-## command's shortcut; on phones (and touch) an action sheet headed by the
-## open space, with Share, People, History and Tabs and no shortcuts (in
-## one scrolling column down the right edge on a phone held sideways). The `tabs` page lists
-## the open tabs for phones, which have no tab strip. Quit is never
-## offered on Android or iOS (apps there do not quit themselves). pick()
-## emits `command`; the app runs it through the same path as the shortcut.
+## The app menu's data: which commands it lists and how. On desktop a dropdown
+## by ⋯ with each command's shortcut; on phones (and touch) an action sheet
+## headed by the open space, with Share, People, History and Tabs and no
+## shortcuts (in one scrolling column down the right edge on a phone held
+## sideways). The `tabs` page lists the open tabs for phones, which have no tab
+## strip. Quit is never offered on Android or iOS (apps there do not quit
+## themselves). pick() emits `command`; the app runs it through the same path
+## as the shortcut.
 
 signal command(id: StringName)
 
@@ -47,10 +47,10 @@ var bookmarked := false
 var page := &""
 ## The open tabs for the tabs page: [{title, current}], in tab order.
 var tab_list: Array = []
-## A keyboard is at hand (v0.4.0 R.23): always on desktop, on a phone or
-## tablet (a mouse on a tablet gets the desktop menu) once a key or gamepad
-## button was pressed. Keyboard shortcuts is offered only then (set on
-## open; touch menus never list it).
+## A keyboard is at hand: always on desktop, on a phone or tablet (a mouse on a
+## tablet gets the desktop menu) once a key or gamepad button was pressed.
+## Keyboard shortcuts is offered only then (set on open; touch menus never list
+## it).
 var has_keys := not OS.has_feature("android") and not OS.has_feature("ios")
 ## Whether the app may quit itself here (desktop only).
 var can_quit := not OS.has_feature("android") and not OS.has_feature("ios")

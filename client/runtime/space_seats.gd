@@ -1,11 +1,11 @@
 class_name SpaceSeats
 extends Node
-## The open space's seats (0.4.0 M25.4, docs/voxel-spaces.md "Seats"):
-## nodes with OMI_seat in the scene and its streamed chunks. A seat in
-## reach shows "Sit" on the interact prompt (InteractModel.seats); pressing
-## it sits the avatar down (AvatarController.sit) with the sit gesture,
-## which others see as usual. Moving or jumping stands it up in front of
-## the seat. Sitting is the visitor's own: no room, no logic.json.
+## The open space's seats (docs/voxel-spaces.md "Seats"): nodes with OMI_seat
+## in the scene and its streamed chunks. A seat in reach shows "Sit" on the
+## interact prompt (InteractModel.seats); pressing it sits the avatar down
+## (AvatarController.sit) with the sit gesture, which others see as usual.
+## Moving or jumping stands it up in front of the seat. Sitting is the
+## visitor's own: no room, no logic.json.
 ##
 ## The avatar's sit clip (client/avatar/models/generate.py clip_sit) puts
 ## the hips SIT_DROP_M under where they stand, at about a bench's height,

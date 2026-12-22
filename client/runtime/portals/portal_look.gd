@@ -1,10 +1,10 @@
 class_name PortalLook
 extends Node3D
-## A styled portal's look (v0.3 M16.2 to M16.5): the voxel frame, the
-## surface shader, particles and the floating label, as children of the
-## Portal. SpacePortals dresses each portal of a loaded scene and keeps the
-## looks in step with the quality tier, Reduce motion and preview pictures.
-## A style this app cannot draw leaves the portal's plain pane alone.
+## A styled portal's look: the voxel frame, the surface shader, particles and
+## the floating label, as children of the Portal. SpacePortals dresses each
+## portal of a loaded scene and keeps the looks in step with the quality tier,
+## Reduce motion and preview pictures. A style this app cannot draw leaves the
+## portal's plain pane alone.
 
 ## Particles per portal by quality tier (Low draws none).
 const PARTICLE_COUNT := {

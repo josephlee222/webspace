@@ -1,9 +1,9 @@
 extends GutTest
-## Gate M24-A: the 3 x 3 test city (tools/gltfgen/district_fixtures.py,
-## written by python tools/build.py assets) streams both rings at 30 m/s.
-## Every frame, each tile is drawn by exactly one of its two chunks (the near
-## district or the mid-ring tile it covers): no holes and no double drawing.
-## No frame takes 33 ms or more, and a memory warning frees the far ring.
+## The 3 x 3 test city (tools/gltfgen/district_fixtures.py, written by python
+## tools/build.py assets) streams both rings at 30 m/s. Every frame, each tile
+## is drawn by exactly one of its two chunks (the near district or the mid-ring
+## tile it covers): no holes and no double drawing. No frame takes 33 ms or
+## more, and a memory warning frees the far ring.
 
 const SPEED := 30.0
 const FPS := 60.0

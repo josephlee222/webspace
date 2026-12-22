@@ -1,5 +1,5 @@
-// Package health serves GET /healthz (0.4.0 R.5) for container hosts and
-// uptime checks: 200 when wsd can serve, 503 when it cannot.
+// Package health serves GET /healthz for container hosts and uptime checks:
+// 200 when wsd can serve, 503 when it cannot.
 //
 //	{"ok": true, "version": "0.4.0", "store": "ok", "stalled": []}
 //

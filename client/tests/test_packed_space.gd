@@ -1,7 +1,7 @@
 extends GutTest
-## M5.1-M5.3: a space packed by tools/pack (meshopt geometry, KTX2 textures,
-## OMI extensions restored) loads through SpaceLoader and matches the
-## unpacked original: same nodes, transforms, colliders, portals and bounds.
+## A space packed by tools/pack (meshopt geometry, KTX2 textures, OMI
+## extensions restored) loads through SpaceLoader and matches the unpacked
+## original: same nodes, transforms, colliders, portals and bounds.
 
 var _plain: Node3D
 var _packed: Node3D

@@ -3,8 +3,8 @@ extends GutTest
 
 var _path := ""
 
-## Audit problems the screens have today (regular expressions), removed by
-## the bundle that moves each screen onto the kit (U2 to U4).
+## Audit problems the screens have today (regular expressions). None: fix the
+## screen rather than add to it.
 const KNOWN_AUDIT: Array[String] = []
 var _known_seen := {}
 

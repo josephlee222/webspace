@@ -1,11 +1,10 @@
 class_name CreatorFixtures
 extends RefCounted
-## Screen catalog states for the space editor (0.4.0 M23-B): the start
-## page's Create section and New space sheet, and the editor over a
-## template (docked inspector on desktop, sheet on a phone, the problems
-## sheet); M23-C: the Pieces and Stamps sheets, a piece's settings and a
-## selection with its action bar. M23-D: the Publish sheet before any
-## server, and with an address, a build report and revisions (a fake
+## Screen catalog states for the space editor: the start page's Create section
+## and New space sheet, and the editor over a template (docked inspector on
+## desktop, sheet on a phone, the problems sheet), the Pieces and Stamps sheets,
+## a piece's settings and a selection with its action bar, the Publish sheet
+## before any server, and with an address, a build report and revisions (a fake
 ## server answers). Projects go into a scratch folder that each state empties, so
 ## shots never see a person's own spaces. 3D is off once the space is open.
 
@@ -52,8 +51,7 @@ func editor_inspector() -> Node:
 	return main
 
 
-## The inspector scrolled to the space's settings: a megacity horizon
-## and rain (0.4.0 M24-B).
+## The inspector scrolled to the space's settings: a megacity horizon and rain.
 func editor_space() -> Node:
 	var main := await _editor("garden")
 	var screen := Router.screen(AppCreator.ROUTE) as CreatorScreen

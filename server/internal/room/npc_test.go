@@ -10,8 +10,8 @@ import (
 	"github.com/josephlee222/webspace/server/proto/wsproto"
 )
 
-// NPCs (v0.3 M17) reach version 4 apps as routes: one LogicState when an
-// NPC sets off, none while it walks; version 3 apps never see them.
+// NPCs reach version 4 apps as routes: one LogicState when an NPC sets off,
+// none while it walks; version 3 apps never see them.
 func TestNpcRoutesGoOutOnceForVersion4(t *testing.T) {
 	pub := `{"format": "webspace-logic/1", "interactables": {"bell": {"at": [0,0,0]}},
 		"npcs": {"pip": {"at": [0, 0, 0], "avatar": "builtin:bo"}}}`

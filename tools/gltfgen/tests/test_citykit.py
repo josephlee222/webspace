@@ -1,4 +1,4 @@
-"""The Neon City kit (0.4.0 M24-C, M24-D, tools/gltfgen/citykit.py): one
+"""The Neon City kit (tools/gltfgen/citykit.py): one
 palette for every ring, the coarse copies, signs that read the right way
 round, props in city colours, the cheap shapes the per-view budget relies
 on, and the canals (samples/city/districts.py) lining up with the base
@@ -253,7 +253,7 @@ class CanalTest(unittest.TestCase):
 
 
 class CityLifeTest(unittest.TestCase):
-    """0.4.0 M24-E: the city's shared numbers (samples/city/layout.py) agree
+    """The city's shared numbers (samples/city/layout.py) agree
     with each other, the logic that drives them and the bots script."""
 
     @classmethod

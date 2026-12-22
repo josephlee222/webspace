@@ -1,8 +1,8 @@
 class_name Stack
 extends Container
-## Children on top of each other, each filling the stack (v0.3 M13.3): a
-## picture with a label over it, a badge over a corner (with B.align), a
-## card and its loading placeholder. The last child is drawn on top.
+## Children on top of each other, each filling the stack: a picture with a
+## label over it, a badge over a corner (with B.align), a card and its loading
+## placeholder. The last child is drawn on top.
 ##
 ##     B.stack([picture, B.align(badge, &"end", &"start")])
 ##

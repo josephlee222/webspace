@@ -1,9 +1,8 @@
 class_name AppNavigation
 extends Node
-## Where the app is (UI structure plan, S4; was main.gd): the start page or
-## a space, opening addresses, files and the bundled sample, Home, Back
-## with nothing open, links from the OS, the mobile-data question and what
-## happens when a space is in.
+## Where the app is: the start page or a space, opening addresses, files and
+## the bundled sample, Home, Back with nothing open, links from the OS, the
+## mobile-data question and what happens when a space is in.
 ##
 ## At start-up, first match wins (launch()):
 ##   1. command line: -- --url=<address>, or a webspace:// link (DeepLinks)
@@ -22,13 +21,13 @@ const BACK_AGAIN_MS := 2000
 var app: Node
 ## The start page is up (or fading in).
 var on_start := false
-## Start page colour over the world while a space opens; opens when it is
-## in (motion spec: open a space, back and forward). A styled portal picks
-## how it closes and opens (iris, warp, ...; v0.3 M16.8).
+## Start page colour over the world while a space opens; opens when it is in
+## (motion spec: open a space, back and forward). A styled portal picks how it
+## closes and opens (iris, warp, ...).
 var curtain: TransitionCurtain
 
-## When the last "Press Back again to leave" was shown (msec), or 0.
-## Keeps a picture of spaces without their own (v0.2 M7.20).
+## When the last "Press Back again to leave" was shown (msec), or 0. Keeps a
+## picture of spaces without their own.
 var thumbnails: ViewThumbnails
 
 var _back_armed_msec := 0
@@ -74,7 +73,7 @@ func attach() -> void:
 	thumbnails = B.named(ViewThumbnails.new(), "ViewThumbnails")
 	add_child(thumbnails)
 	thumbnails.attach(runtime)
-	# "preview" portal surfaces show the pictures of places you've been (M16)
+	# "preview" portal surfaces show the pictures of places you've been
 	app.effects.portals.thumbnail_lookup = Places.thumbnail_path
 	runtime.failed.connect(func(kind: String, msg: String, url: String) -> void:
 		curtain.open()
@@ -217,7 +216,7 @@ func back_without_overlays() -> void:
 		runtime.back()
 	elif not on_start:
 		# No history: one Back is easy to hit by accident (edge swipes while
-		# walking), so the first one only warns (review U1).
+		# walking), so the first one only warns.
 		var now := Time.get_ticks_msec()
 		if _back_armed_msec > 0 and now - _back_armed_msec <= BACK_AGAIN_MS:
 			_back_armed_msec = 0
@@ -226,7 +225,7 @@ func back_without_overlays() -> void:
 			_back_armed_msec = now
 			Snackbar.say("Press Back again to leave", "", Callable(), BACK_AGAIN_MS / 1000.0, true)
 	else:
-		# Android apps go to the background on Back; desktops quit (B8).
+		# Android apps go to the background on Back; desktops quit.
 		Platform.move_to_background(get_tree())
 
 
@@ -241,7 +240,7 @@ func show_start(on: bool) -> void:
 	app.avatar.visible = not on
 	app.shell.bar.visible = not on
 	app.hud_controller.apply_orientation()
-	# Awake while in a space; the start page lets the screen sleep (B10).
+	# Awake while in a space; the start page lets the screen sleep.
 	Platform.keep_screen_on(not on)
 	if app.quality:
 		app.quality.active = not on and ready
@@ -260,8 +259,8 @@ func show_start(on: bool) -> void:
 		app.hud_controller.update_touch()
 
 
-## Mobile data and a space over 20 MB: show its size and ask first
-## (review U8). `metered` is for tests.
+## Mobile data and a space over 20 MB: show its size and ask first. `metered`
+## is for tests.
 func confirm_large_download(url: String, title: String, bytes: int, metered := Platform.is_metered()) -> bool:
 	if not metered or not bool(UserSettings.get_value(UserSettings.ASK_LARGE_DOWNLOADS, app.settings_path)):
 		return true

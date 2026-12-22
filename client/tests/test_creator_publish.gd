@@ -1,12 +1,11 @@
 extends GutTest
-## 0.4.0 M23-D: Test on server and Publish. Invite links and addresses,
-## the source manifest, the publisher's whole flow over a fake server
-## (choose an address, upload only what is missing, draft, saved-data
-## warnings to confirm, publish, someone else's newer revision, replace
-## theirs, roll back, editors), the Publish sheet over it, and the same
-## against a real wsd when WSD_BIN is set (sign-in, draft served only with
-## the creator token on the app's own downloads, publish). Visitors of the
-## old version get a Reload card.
+## Test on server and Publish. Invite links and addresses, the source manifest,
+## the publisher's whole flow over a fake server (choose an address, upload
+## only what is missing, draft, saved-data warnings to confirm, publish,
+## someone else's newer revision, replace theirs, roll back, editors), the
+## Publish sheet over it, and the same against a real wsd when WSD_BIN is set
+## (sign-in, draft served only with the creator token on the app's own
+## downloads, publish). Visitors of the old version get a Reload card.
 
 const WsdProcess := preload("res://tests/helpers/wsd_process.gd")
 const ROOT := "user://test_creator_publish"

@@ -75,7 +75,7 @@ def cmd_main_alert(run_id: str, dry_run: bool) -> None:
 
 CI_WORKFLOWS = ("client", "server", "samples", "ci")
 # Weekly alert (alerts.yml): a client pull request's checks should finish in
-# this many minutes (plan M12, Gate M12 asks for 4.5).
+# this many minutes (asks for 4.5).
 CI_PR_LIMIT_MIN = 5.0
 
 

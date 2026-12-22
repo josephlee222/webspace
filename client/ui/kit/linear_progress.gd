@@ -1,10 +1,10 @@
 class_name LinearProgress
 extends Control
-## A thin progress bar (U1): how far a download or a load has got, on the
-## portal card and the space loading card. `value` from 0 to 1, or
-## `indeterminate` for a sliding segment. Same property names as
-## ProgressBar and ProgressRing, so it can replace either. Draws only, and
-## animates only while indeterminate and visible.
+## A thin progress bar: how far a download or a load has got, on the portal
+## card and the space loading card. `value` from 0 to 1, or `indeterminate` for
+## a sliding segment. Same property names as ProgressBar and ProgressRing, so
+## it can replace either. Draws only, and animates only while indeterminate and
+## visible.
 ##
 ##     var bar := LinearProgress.new()
 ##     bar.value = 0.4

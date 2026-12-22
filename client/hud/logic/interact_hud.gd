@@ -1,7 +1,6 @@
 class_name InteractHud
 extends Control
-## Interacting with a space's logic (v0.2 M10.12, M10.13): a view over
-## InteractModel.
+## Interacting with a space's logic: a view over InteractModel.
 ##
 ## - Desktop with the mouse captured: a small dot in the middle of the view,
 ##   and under it the prompt as a ScrimChip with the interact key: "E · Press".
@@ -9,7 +8,7 @@ extends Control
 ## - Touch screens: `button`, a 56 dp Interact pill with the thing's prompt,
 ##   which the HUD puts above Jump (HudController); tapping the thing in the
 ##   world does the same (TouchControls.tapped).
-## - The chip keeps to the free area (UiStack.free_area, v0.4.0 R.19).
+## - The chip keeps to the free area (UiStack.free_area).
 ## - When the room can't hear a press (offline, an old server, paused) the
 ##   chip says why ("Interactive parts need a connection") in place of the
 ##   prompt, and there is no button to press in vain.
@@ -104,8 +103,8 @@ func _place() -> void:
 	if model.aiming:  # under the dot in the middle of the view
 		chip.position = Vector2((size.x - s.x) * 0.5, size.y * 0.5 + Ui.dp(DOT_GAP_DP)).round()
 		return
-	# Low in the middle of the free area (v0.4.0 R.19): beside an open side
-	# panel, above a bottom sheet, never half under either.
+	# Low in the middle of the free area: beside an open side panel, above a
+	# bottom sheet, never half under either.
 	var free := UiStack.free_area(size)
 	var low := LOW_DP_COMPACT if Ui.is_compact(get_viewport()) else LOW_DP
 	var x := clampf(free.position.x + (free.size.x - s.x) * 0.5, 0.0, maxf(size.x - s.x, 0.0))

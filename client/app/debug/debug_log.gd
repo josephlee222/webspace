@@ -1,9 +1,9 @@
 class_name DebugLog
 extends Logger
 ## Keeps the last MAX_LINES lines of the engine log for the debug menu's Log
-## tab and the copied report (plan M6.17). The engine calls the logger from
-## any thread, so the lines sit behind a Mutex. Installed once for the whole
-## app by main (install()), so start-up lines are kept too.
+## tab and the copied report. The engine calls the logger from any thread, so
+## the lines sit behind a Mutex. Installed once for the whole app by main
+## (install()), so start-up lines are kept too.
 
 const MAX_LINES := 200
 const KINDS := ["ERROR", "WARNING", "SCRIPT ERROR", "SHADER ERROR"]

@@ -1,10 +1,10 @@
 class_name SpaceToolbar
 extends HBoxContainer
-## The in-space top row (plan M2.8, U2, P1). Larger screens: Back, Forward,
-## Reload, Home, the address field (its lock or warning is the site button,
-## v0.2 M7.15), the bookmark star and ⋯. Phones: Back, the TitlePill and ⋯ on their own discs; the rest is
-## in the address sheet. render() fills it from a SpaceModel; the buttons
-## only ask (signals and the SpaceModel's actions), BrowserShell decides.
+## The in-space top row. Larger screens: Back, Forward, Reload, Home, the
+## address field (its lock or warning is the site button), the bookmark star
+## and ⋯. Phones: Back, the TitlePill and ⋯ on their own discs; the rest is in
+## the address sheet. render() fills it from a SpaceModel; the buttons only ask
+## (signals and the SpaceModel's actions), BrowserShell decides.
 
 ## The person is typing in the address field (true) or stopped (false).
 signal typing_changed(typing: bool)
@@ -49,13 +49,13 @@ func _init(model: SpaceModel = null) -> void:
 	address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	address.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	address.keyboard = TextField.KEYBOARD_URL
-	address.clear_while_editing = true  # no × on an address at rest (review D4)
+	address.clear_while_editing = true  # no × on an address at rest
 	address.set_leading_action(Commands.label(&"site_info"), site_pressed.emit)
 	address.submitted.connect(submitted.emit)
 	address.edit.focus_entered.connect(typing_changed.emit.bind(true))
 	address.edit.focus_exited.connect(typing_changed.emit.bind(false))
 	star_button = IconButton.make(&"star", _star_tip(false), star_pressed.emit)
-	star_button.selected_look = &"tonal"  # on, but not a tool (M26.8)
+	star_button.selected_look = &"tonal"  # on, but not a tool
 	pill = TitlePill.new()
 	pill.pressed.connect(pill_pressed.emit)
 	menu_button = B.named(IconButton.make(&"ellipsis", B.shortcut_tip("Menu", "Esc"), menu_pressed.emit), "Menu")
@@ -93,8 +93,8 @@ func render() -> void:
 	var url := space.url
 	if not address.edit.has_focus():  # never under the person's typing
 		address.text = space.shown_address()
-	# One site button says it all (review D4): lock, open lock (warn), file,
-	# or a warning when the space failed; a magnifier before anything opens.
+	# One site button says it all: lock, open lock (warn), file, or a warning
+	# when the space failed; a magnifier before anything opens.
 	address.leading_icon = space.site_icon()
 	address.leading_tone = space.site_tone()
 	address.leading_button.disabled = url == "" and not space.is_local_file()

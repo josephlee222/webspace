@@ -1,10 +1,9 @@
 class_name ChatLog
 extends VBoxContainer
-## The chat over the world (plans M4.9, P1; split from ChatPanel in S4): the
-## last lines as outlined text that fade after a while without news, and on
-## larger screens the input line under them (Enter opens it). Phones keep
-## WORLD_LINES_COMPACT shorter, smaller lines; their typing happens in the
-## ChatComposer. HudLayout places it (Slot.LOG).
+## The chat over the world: the last lines as outlined text that fade after a
+## while without news, and on larger screens the input line under them (Enter
+## opens it). Phones keep WORLD_LINES_COMPACT shorter, smaller lines; their
+## typing happens in the ChatComposer. HudLayout places it (Slot.LOG).
 
 ## Esc in the input line.
 signal close_requested
@@ -16,19 +15,18 @@ const WORLD_LINES_COMPACT := 3
 ## Seconds without news before the lines fade.
 const FADE_AFTER := 10.0
 const FADE_AFTER_COMPACT := 6.0
-## Each line's backing (v0.4.0 R.26, mockup board 6): a dark rounded card
-## behind its words like a speech bubble's (the theme's ChatLineBacking,
-## 70%), a little lighter at night (BACKING_NIGHT of it), padded this
-## much (dp).
+## Each line's backing: a dark rounded card behind its words like a speech
+## bubble's (the theme's ChatLineBacking, 70%), a little lighter at night
+## (BACKING_NIGHT of it), padded this much (dp).
 const BACKING_NIGHT := 0.7
 const BACKING_PAD := Vector2(UiTokens.SPACE_SM, 2.0)
 
 var box: VBoxContainer
 var input: TextField
 var compact := false
-## The docked chat bar (v0.2 M7.16, desktop with a mouse): the input stays
-## under the lines as "Press Enter to chat" with an Enter keycap, so no
-## chat or People disc is needed.
+## The docked chat bar (desktop with a mouse): the input stays under the lines
+## as "Press Enter to chat" with an Enter keycap, so no chat or People disc is
+## needed.
 var docked := false:
 	set(v):
 		docked = v

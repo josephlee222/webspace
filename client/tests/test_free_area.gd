@@ -1,12 +1,11 @@
 extends GutTest
-## v0.4.0 R-D (R.19-R.24): the free area. Open sheets tell UiStack what
-## they cover; notices find a spot in the free area's top lane (beside the
-## phone's bar, under the stat chips, under newer notices); prompts centre
-## in it; pills sit in a row above the thumb cluster. Personal panes keep
-## their pill only near where they opened and tell the room when the
-## visitor leaves; a press from too far says Move closer; pane sheets show
-## a cue for more below; a countdown row aligns to the top; Keyboard
-## shortcuts needs a keyboard; Auto UI size steps up on laptops.
+## The free area. Open sheets tell UiStack what they cover; notices find a spot
+## in the free area's top lane (beside the phone's bar, under the stat chips,
+## under newer notices); prompts centre in it; pills sit in a row above the
+## thumb cluster. Personal panes keep their pill only near where they opened
+## and tell the room when the visitor leaves; a press from too far says Move
+## closer; pane sheets show a cue for more below; a countdown row aligns to the
+## top; Keyboard shortcuts needs a keyboard; Auto UI size steps up on laptops.
 
 const LOGIC := {
 	"format": "webspace-logic/1",

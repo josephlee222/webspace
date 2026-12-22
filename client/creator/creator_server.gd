@@ -1,10 +1,10 @@
 class_name CreatorServer
 extends Node
-## One server's creator API (0.4.0 M23-D, server internal/creator, docs/
-## hosting.md "Letting people make spaces"): sign-in with the person's key
-## for that server, invites, spaces, upload by hash, draft builds, publish,
-## rollback and editors. Requests run on HTTPRequest's own thread; each
-## call is awaited and answers a Dictionary, as PeopleApi does:
+## One server's creator API (server internal/creator, docs/hosting.md "Letting
+## people make spaces"): sign-in with the person's key for that server,
+## invites, spaces, upload by hash, draft builds, publish, rollback and
+## editors. Requests run on HTTPRequest's own thread; each call is awaited and
+## answers a Dictionary, as PeopleApi does:
 ##
 ##     {ok, status, error, message, body}
 ##

@@ -1,6 +1,6 @@
 class_name SpaceRuntime
 extends Node
-## Opens spaces by address and swaps them in (plan M2.9).
+## Opens spaces by address and swaps them in.
 ##
 ##   address -> SpaceNavigator (manifest) -> AssetDownloader (scene into the
 ##   cache, pinned) -> SpaceLoader (parse on a worker) -> swap on one frame
@@ -56,8 +56,8 @@ signal download_declined(url: String)
 
 enum State { IDLE, RESOLVING, DOWNLOADING, LOADING, READY, ERROR }
 
-## Spaces that still need more than this many bytes go through
-## download_gate first (Android review U8; the packed city is 27 MB).
+## Spaces that still need more than this many bytes go through download_gate
+## first (the packed city is 27 MB).
 const LARGE_DOWNLOAD_BYTES := 20 * 1024 * 1024
 
 ## Every kind failed() can carry; ErrorCatalog has an entry for each.
@@ -91,7 +91,7 @@ var current_root: Node3D
 var download_gate: Callable
 var current_info: SpaceInfo
 var history: RefCounted  # NavigationHistory
-## Streams the current space's chunks (M5.4); its viewer defaults to the camera.
+## Streams the current space's chunks; its viewer defaults to the camera.
 var chunks: ChunkStreamer
 
 var _navigator: RefCounted  # SpaceNavigator
@@ -184,7 +184,7 @@ func reload() -> void:
 		_start(current_url, false)
 
 
-## Back lands where the person left through a portal, when they did (M3.5).
+## Back lands where the person left through a portal, when they did.
 func back() -> void:
 	if history and history.can_back():
 		var url: String = history.back()
@@ -259,8 +259,8 @@ func open_file(path: String, title := "") -> void:
 	_load_scene(path, "", _generation)
 
 
-## Frees the open space (scene, chunks, pins) and any load in flight, and
-## goes idle: the start page and suspended tabs (plan M6.3, M6.10).
+## Frees the open space (scene, chunks, pins) and any load in flight, and goes
+## idle: the start page and suspended tabs.
 func close() -> void:
 	if current_root:
 		leaving.emit(current_url, current_manifest)
@@ -286,9 +286,9 @@ func close() -> void:
 	closed.emit()
 
 
-## Reopens a space where the person was: a suspended tab (plan M6.3).
-## `address` is a URL, or a scene file when `is_file`; no history entry is
-## added (the tab keeps its own history).
+## Reopens a space where the person was: a suspended tab. `address` is a URL,
+## or a scene file when `is_file`; no history entry is added (the tab keeps its
+## own history).
 func restore(address: String, at: Transform3D, is_file := false, title := "") -> void:
 	if is_file:
 		open_file(address, title)
@@ -524,8 +524,8 @@ func _fetch_chunk(chunk: Dictionary) -> Dictionary:
 	)
 
 
-## Any other file through the asset cache (a shared avatar, M9.10): waits
-## for it and returns {ok, path, pin, message}. The file stays pinned until
+## Any other file through the asset cache (a shared avatar): waits for it and
+## returns {ok, path, pin, message}. The file stays pinned until
 ## release_asset(pin). `max_bytes` caps a file of unknown size. `tickets`
 ## (optional) tracks the download while it runs, for cancelling.
 func fetch_asset(
@@ -563,10 +563,10 @@ func _cancel_chunk_downloads() -> void:
 		_downloader.cancel(ticket)
 
 
-## Resolves each portal's uri against the manifest URL (M3.3) and forwards
-## its signals. Local files have no URL: only absolute links work there.
-## `scene_url` is the file the portals came from: their styles' files are
-## next to it.
+## Resolves each portal's uri against the manifest URL and forwards its
+## signals. Local files have no URL: only absolute links work there.
+## `scene_url` is the file the portals came from: their styles' files are next
+## to it.
 func _wire_portals(root: Node, scene_url := "") -> void:
 	var base: String = current_manifest.get("url", "")
 	for node in root.find_children("*", "Area3D", true, false):

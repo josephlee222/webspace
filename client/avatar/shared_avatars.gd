@@ -1,11 +1,10 @@
 class_name SharedAvatars
 extends RefCounted
-## Other people's avatars, shared through their space's own server (v0.2
-## M9.10). Someone whose Hello said "sha256:<hex>" has their file at the
-## room's avatars address + hex; it comes through the asset cache (checked
-## against that hash, so a server can't swap it, and never fetched twice)
-## and is built like an imported avatar, on a worker, after the same
-## phone-budget check.
+## Other people's avatars, shared through their space's own server. Someone
+## whose Hello said "sha256:<hex>" has their file at the room's avatars address
+## + hex; it comes through the asset cache (checked against that hash, so a
+## server can't swap it, and never fetched twice) and is built like an imported
+## avatar, on a worker, after the same phone-budget check.
 ##
 ##     var shared := SharedAvatars.new()
 ##     shared.fetch = runtime.fetch_asset

@@ -1,7 +1,7 @@
 extends GutTest
-## M3.6: webspace:// links reach the runtime. The OS side (Windows registry,
-## Android intent filter, iOS URL types) is checked by hand on devices; here
-## the shared path: native inbox -> DeepLinks -> opened.
+## Webspace:// links reach the runtime. The OS side (Windows registry, Android
+## intent filter, iOS URL types) is checked by hand on devices; here the shared
+## path: native inbox -> DeepLinks -> opened.
 
 
 func test_is_deep_link() -> void:

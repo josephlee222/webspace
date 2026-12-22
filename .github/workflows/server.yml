@@ -79,11 +79,11 @@ jobs:
           cache-dependency-path: "**/go.sum"
       - run: python3 tools/build.py proto --check
 
-  # Gate M4 (CI part): 100 bots in one room. wsd is held to 2 cores
-  # (GOMAXPROCS=2, the gate's 2 vCPU VM) and must use under half of them,
-  # while every bot keeps getting 20 snapshots a second at under 25 KB/s.
-  # Builds its own wsd, so it runs beside the Go tests instead of after
-  # them. The rooms and limits are in server/cmd/loadbot/scenarios.
+  # The room gate: 100 bots in one room. wsd is held to 2 cores (GOMAXPROCS=2,
+  # the gate's 2 vCPU VM) and must use under half of them, while every bot
+  # keeps getting 20 snapshots a second at under 25 KB/s. Builds its own wsd,
+  # so it runs beside the Go tests instead of after them. The rooms and limits
+  # are in server/cmd/loadbot/scenarios.
   load:
     name: Load test (100 bots)
     runs-on: ubuntu-24.04
@@ -96,8 +96,8 @@ jobs:
       - name: Bots in four test rooms
         run: python3 tools/build.py load people logic npcs build
 
-  # The admin web app in Chromium (0.4.0 R.18): every tab on an empty and a
-  # busy server, desktop and phone widths. Uses the runner's Chrome.
+  # The admin web app in Chromium: every tab on an empty and a busy server,
+  # desktop and phone widths. Uses the runner's Chrome.
   admin:
     name: Admin page in Chromium
     runs-on: ubuntu-24.04

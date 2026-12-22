@@ -374,8 +374,8 @@ func checkFile(root *os.Root, label string, a *Asset, tier Tier, rep *Report) {
 	checkBudget(label, size, st, tier, rep)
 }
 
-// checkPortalStyles reports bad portal styles (v0.3 M16) and files they
-// name that are missing or too big. Paths are relative to the scene file.
+// checkPortalStyles reports bad portal styles and files they name that are
+// missing or too big. Paths are relative to the scene file.
 func checkPortalStyles(root *os.Root, label, scene string, st *gltfstat.Stats, rep *Report) {
 	dir := path.Dir(scene)
 	for _, ps := range st.PortalStyles {

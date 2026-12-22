@@ -106,8 +106,7 @@ func TestValidateSaved(t *testing.T) {
 	}
 }
 
-// A saved game across restarts, days and instances (v0.3 M14-B), through
-// wsd logic test.
+// A saved game across restarts, days and instances, through wsd logic test.
 func TestLogicTestSavedGame(t *testing.T) {
 	data := t.TempDir()
 	testspace.Write(t, data, map[string]string{

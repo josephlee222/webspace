@@ -1,13 +1,12 @@
 class_name CreatorServers
 extends RefCounted
-## The servers this person may publish to (0.4.0 M23-D), and which server
-## space each project goes to. Servers come from invite links
-## (webspace://host/_invite/<code>) or from a server that already counts the
-## person as a creator; each is {origin, role, prefix, added}, kept in
-## user://creator/servers.json. A project's link to its server space is
-## server.json in its folder: {origin, id, path, base}, where `base` is the
-## live revision the person last published or saw (a publish sends it, so
-## nobody overwrites a newer one by accident).
+## The servers this person may publish to, and which server space each project
+## goes to. Servers come from invite links (webspace://host/_invite/<code>) or
+## from a server that already counts the person as a creator; each is {origin,
+## role, prefix, added}, kept in user://creator/servers.json. A project's link
+## to its server space is server.json in its folder: {origin, id, path, base},
+## where `base` is the live revision the person last published or saw (a
+## publish sends it, so nobody overwrites a newer one by accident).
 
 const FILE := "servers.json"
 const LINK := "server.json"

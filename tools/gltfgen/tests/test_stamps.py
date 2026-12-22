@@ -1,4 +1,4 @@
-"""The in-app editor's stamps (0.4.0 M23-C) are current and valid.
+"""The in-app editor's stamps are current and valid.
 Run: python tools/build.py test py"""
 
 from __future__ import annotations

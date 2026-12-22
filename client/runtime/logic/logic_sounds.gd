@@ -1,9 +1,9 @@
 class_name LogicSounds
 extends Node
-## The sounds of a space's logic.json (v0.2 M10.11): fetched from the
-## space's own server through the asset cache when the logic arrives,
-## decoded on a worker thread, and played (not positioned: a room's sound
-## is for everyone, or for one person) when the room says so.
+## The sounds of a space's logic.json: fetched from the space's own server
+## through the asset cache when the logic arrives, decoded on a worker thread,
+## and played (not positioned: a room's sound is for everyone, or for one
+## person) when the room says so.
 ##
 ## Ogg Vorbis, MP3 and WAV, told apart by their first bytes, not the name.
 

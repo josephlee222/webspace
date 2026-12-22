@@ -1,11 +1,11 @@
 class_name RunMarker
 extends RefCounted
-## A file that says "this app run is still going", held under an OS file
-## lock (WebspaceRunLock, core RunLock) that the OS lets go of when the
-## process ends, however it ends (v0.3.1 M19.25). So a marker whose lock is
-## free was left by a run that did not exit cleanly, and a marker whose lock
-## is held belongs to another app instance sharing this user folder (a
-## second desktop window, a test run) that is still running.
+## A file that says "this app run is still going", held under an OS file lock
+## (WebspaceRunLock, core RunLock) that the OS lets go of when the process
+## ends, however it ends. So a marker whose lock is free was left by a run that
+## did not exit cleanly, and a marker whose lock is held belongs to another app
+## instance sharing this user folder (a second desktop window, a test run) that
+## is still running.
 ##
 ## Each run's marker has its own name (process id and a random part), so
 ## instances never share one. Windows, Linux, macOS, Android and iOS all

@@ -1,10 +1,10 @@
 class_name CreatorRevisionsView
 extends VBoxContainer
-## A published space's history and who may change it (0.4.0 M23.21, in the
-## Publish sheet): each revision with when and by whom, the live one marked
-## and the others with Make live (a rollback); then the editors (people
-## who may also publish it), each with Remove, and a field to add one by
-## their key. Controls the server wouldn't allow (space.can) are hidden.
+## A published space's history and who may change it (in the Publish sheet):
+## each revision with when and by whom, the live one marked and the others with
+## Make live (a rollback); then the editors (people who may also publish it),
+## each with Remove, and a field to add one by their key. Controls the server
+## wouldn't allow (space.can) are hidden.
 
 var model: CreatorModel
 var list: VBoxContainer
@@ -24,7 +24,7 @@ func _init(m: CreatorModel) -> void:
 	add_field.name = "AddEditor"
 	add_field.placeholder = tr("Paste their key to add an editor")
 	add_field.clearable = false
-	add_field.set_action(&"user-plus", tr("Add editor"), _add, true)  # Enter too (one path, B1)
+	add_field.set_action(&"user-plus", tr("Add editor"), _add, true)  # Enter too (one path)
 	B.data(add_field.edit)
 	editors_box = B.vbox(&"xs", [B.gap(&"sm"), Text.heading(tr("Editors")),
 		Text.caption(tr("They can publish this space too. They find their key in Settings, Identity.")), editors, add_field])

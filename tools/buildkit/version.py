@@ -104,7 +104,7 @@ def version_options(v: str) -> dict[str, str]:
 
 
 def version() -> str:
-    """wsd's version (0.4.0 R.6): WEBSPACE_VERSION on release builds, VERSION
+    """wsd's version: WEBSPACE_VERSION on release builds, VERSION
     when HEAD is that release's tag, otherwise VERSION + "-dev" with the
     commit beside it ("0.4.0-dev+3f2a1bc"), never a bare commit hash."""
     release = os.environ.get("WEBSPACE_VERSION", "").strip().removeprefix("v")

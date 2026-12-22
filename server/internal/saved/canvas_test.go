@@ -184,8 +184,8 @@ func TestSlotRecord(t *testing.T) {
 	}
 }
 
-// The admin page deletes a slot while its space is open (through the hub,
-// so no room writes it back) and refuses a live saved canvas (0.4.0 M21.24).
+// The admin page deletes a slot while its space is open (through the hub, so
+// no room writes it back) and refuses a live saved canvas.
 func TestClearBuildsWhileOpen(t *testing.T) {
 	st, c := store.NewMemory(), &clock{time.Unix(1_000_000, 0)}
 	r := newReg(st, c)

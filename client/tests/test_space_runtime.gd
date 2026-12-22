@@ -1,6 +1,6 @@
 extends GutTest
-## M2.5, M2.8, M2.9: open a space by address from a local server, history,
-## error kinds, the shell's pages, and repeated swaps without memory growth.
+## Open a space by address from a local server, history, error kinds, the
+## shell's pages, and repeated swaps without memory growth.
 
 const TinyHttpServer := preload("res://tests/helpers/tiny_http_server.gd")
 

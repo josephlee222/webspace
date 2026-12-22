@@ -14,10 +14,10 @@ import (
 	"github.com/josephlee222/webspace/server/internal/logic/expr"
 )
 
-// Saved is where an engine keeps the variables rules.json names in "saved"
-// (v0.3 M14): the room gives each engine its own, from the space's hub
-// (package saved), which writes them to the server's store. Every call
-// comes from the room goroutine and must not block on the disk for long.
+// Saved is where an engine keeps the variables rules.json names in "saved":
+// the room gives each engine its own, from the space's hub (package saved),
+// which writes them to the server's store. Every call comes from the room
+// goroutine and must not block on the disk for long.
 type Saved interface {
 	// Room returns the stored values of saved room variables, by name, with
 	// renames applied and values of the wrong kind left out. Start calls it.
@@ -51,8 +51,8 @@ type Saved interface {
 	Canvases() map[string][]byte
 	// SetCanvas records a saved canvas (PackCanvas).
 	SetCanvas(name string, packed []byte) error
-	// Slot returns a stored copy of a build; SetSlot stores one and
-	// DropSlot forgets it (0.4.0 M20.12).
+	// Slot returns a stored copy of a build; SetSlot stores one and DropSlot
+	// forgets it.
 	Slot(key string) (SavedSlot, bool)
 	SetSlot(key string, s SavedSlot) error
 	DropSlot(key string) error
@@ -121,8 +121,8 @@ func (p *Program) HasSaved() bool {
 // SavedCanvases lists the canvases named in saved.
 func (p *Program) SavedCanvases() []string { return sortedKeys(p.canvasSaved) }
 
-// SavedSetName is the store's name for a saved prop set's items (v0.3
-// M18): "@" and the set's name, which no variable can have.
+// SavedSetName is the store's name for a saved prop set's items:
+// "@" and the set's name, which no variable can have.
 func SavedSetName(set string) string { return "@" + set }
 
 // SavedTimers lists the timers named in saved.
@@ -382,9 +382,9 @@ func (e *Engine) pullSaved() {
 	}
 }
 
-// KeyID is a player's id in saved data (and, from M14-B, player.key): the
-// first 12 base32 characters of the SHA-256 of their key, stable on one
-// server and short enough to show.
+// KeyID is a player's id in saved data (and, player.key): the first 12 base32
+// characters of the SHA-256 of their key, stable on one server and short
+// enough to show.
 func KeyID(key string) string {
 	sum := sha256.Sum256([]byte(key))
 	return strings.ToLower(base32.StdEncoding.EncodeToString(sum[:])[:12])

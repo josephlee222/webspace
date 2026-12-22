@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pack a space folder for delivery (plan M5.3).
+"""Pack a space folder for delivery.
 
     python tools/pack/pack.py SPACE_DIR OUT_DIR [--gltfpack PATH] [--texture-quality N]
 
@@ -22,8 +22,8 @@ meshes that only a physics shape uses. The packer keeps them:
 
 Sky images (environment.skybox.image and the six skybox.cubemap faces) in
 PNG or JPEG become KTX2 (UASTC, with mipmaps) through the same gltfpack:
-each is wrapped in a one-triangle glTF, packed, and its texture taken out
-(v0.2 M8.4). environment.sky, which v0.1 apps read, is left as it is.
+each is wrapped in a one-triangle glTF, packed, and its texture taken out.
+environment.sky, which v0.1 apps read, is left as it is.
 
 Everything else in the folder is copied as is, and space.json gets the new
 sha256 and byte counts. Standard library only. build.py fetches the pinned

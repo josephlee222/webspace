@@ -1,9 +1,9 @@
 class_name OverlayPlacement
 extends RefCounted
-## Where an overlay's panel goes (0.4.0 M26.21): the one placement engine
-## under Overlay (Dialog, Menu, Popover) and Sheet (the pane sheet, the
-## colour palette, the people list). Pure geometry, so a test can ask it
-## without a scene; the forms keep their own APIs and fill one of these.
+## Where an overlay's panel goes: the one placement engine under Overlay
+## (Dialog, Menu, Popover) and Sheet (the pane sheet, the colour palette, the
+## people list). Pure geometry, so a test can ask it without a scene; the forms
+## keep their own APIs and fill one of these.
 ##
 ## A form is where the panel sits:
 ##   BOTTOM       along the bottom edge (a phone's action or bottom sheet),

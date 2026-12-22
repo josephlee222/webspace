@@ -1,8 +1,8 @@
 class_name BuildGestures
 extends RefCounted
 ## Turns touches and mouse buttons over the build view into what they mean
-## (0.4.0 M20.22, docs/building.md), so the view only forwards events and
-## the rules stay testable without a screen:
+## (docs/building.md), so the view only forwards events and the rules stay
+## testable without a screen:
 ##
 ## - Touch: a quick tap places (the current tool at that spot); a drag
 ##   turns; holding still for HOLD_MS, then dragging, paints a line of

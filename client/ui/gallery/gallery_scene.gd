@@ -1,5 +1,5 @@
 extends Control
-## The kit gallery as its own scene (UI kit 2, K3).
+## The kit gallery as its own scene (UI kit 2).
 ##
 ##     godot --path client res://ui/gallery/gallery.tscn
 ##         shows the gallery full screen

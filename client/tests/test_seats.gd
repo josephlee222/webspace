@@ -1,9 +1,8 @@
 extends GutTest
-## 0.4.0 M25.4: seats. OMI_seat nodes import as seats (the gallery's
-## benches have four), a seat in reach offers Sit on the interact prompt
-## even in a space with no logic.json, sitting puts the avatar where the
-## sit clip's hips land on the seat and holds it there, and moving stands
-## it up in front of the seat.
+## Seats. OMI_seat nodes import as seats (the gallery's benches have four), a
+## seat in reach offers Sit on the interact prompt even in a space with no
+## logic.json, sitting puts the avatar where the sit clip's hips land on the
+## seat and holds it there, and moving stands it up in front of the seat.
 
 const SEAT := {"back": [0, 0, 0.2], "foot": [0, -0.5, -0.3], "knee": [0, 0, -0.2]}
 

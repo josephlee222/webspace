@@ -1,12 +1,11 @@
 class_name TabStrip
 extends HBoxContainer
-## The row of tabs on larger screens (plan M6.3; the full desktop toolbar
-## comes with M6.13): one tab per place, a close button on each, + for a
-## new tab. Phones reach tabs from the menu instead (M6.11). A kit TabRow
-## (U2): closable tabs, middle-click or Delete closes, scrolls when full.
+## The row of tabs on larger screens: one tab per place, a close button on
+## each, + for a new tab. Phones reach tabs from the menu instead. A kit
+## TabRow: closable tabs, middle-click or Delete closes, scrolls when full.
 ## Drawn on the solid chrome colour, like the toolbar band under it
 ## (HudLayout), and it keeps clicks from reaching the space. Each tab leads
-## with its space's colour, or a spinner while it loads (v0.2 M7.21).
+## with its space's colour, or a spinner while it loads.
 
 const MAX_TAB_DP := 220.0
 
@@ -23,7 +22,7 @@ func _init() -> void:
 	row.name = "Row"
 	row.closable = true
 	row.max_tab_dp = MAX_TAB_DP
-	row.show_rule = false  # drawn below across the whole strip (review D3)
+	row.show_rule = false  # drawn below across the whole strip
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(row)
 	add_button = IconButton.make(&"plus", Commands.tooltip(&"new_tab"))
@@ -59,7 +58,7 @@ func refresh() -> void:
 	for i in tabs.count():
 		var t := tabs.tab(i)
 		row.set_tab(i, t.title if t.title != "" else tr("New tab"), t.address)
-		# The space's colour as a dot, a spinner while it loads (review D8).
+		# The space's colour as a dot, a spinner while it loads.
 		if t.loading:
 			row.set_tab_lead(i, &"loading")
 		elif t.address != "":

@@ -1,13 +1,12 @@
 class_name PersonCard
 extends Sheet
-## One person in the room (v0.3 M15.9-M15.11, mockup "Person card"): a
-## PersonHeader with their built-in avatar's portrait (else their
-## initial), name, key tag and role, then Mute, Block and Report; a moderator
-## also gets Kick and Mute in this space for people they outrank. A tap on
-## a people row or on a name in the chat history opens it
-## (ChatModel.person_requested). Mute and Block stay on this device;
-## Report and the moderator actions go to the room's server, and the answer
-## shows as a snackbar.
+## One person in the room (mockup "Person card"): a PersonHeader with their
+## built-in avatar's portrait (else their initial), name, key tag and role,
+## then Mute, Block and Report; a moderator also gets Kick and Mute in this
+## space for people they outrank. A tap on a people row or on a name in the
+## chat history opens it (ChatModel.person_requested). Mute and Block stay on
+## this device; Report and the moderator actions go to the room's server, and
+## the answer shows as a snackbar.
 ##
 ## Opened from the People list it is a step into it (v0.3.1): a Back arrow
 ## in its header returns to the list (back_to_people).

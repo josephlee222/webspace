@@ -1,7 +1,7 @@
 class_name Badge
 extends Control
-## A count or a dot on the corner of a button or tab (K2): unread chat,
-## people waiting. 0 hides it; past 99 it shows "99+".
+## A count or a dot on the corner of a button or tab: unread chat, people
+## waiting. 0 hides it; past 99 it shows "99+".
 ##
 ##     var b := Badge.attach(chat_button)
 ##     b.count = 3

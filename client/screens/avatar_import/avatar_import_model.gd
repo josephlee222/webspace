@@ -1,8 +1,8 @@
 class_name AvatarImportModel
 extends ScreenModel
-## Avatar import's data and actions (v0.2 M9.5): pick a file, import it
-## (AvatarImporter), show what was found against the phone budget, then
-## Use or Delete. Also shows an avatar imported before (show(id)).
+## Avatar import's data and actions: pick a file, import it (AvatarImporter),
+## show what was found against the phone budget, then Use or Delete. Also shows
+## an avatar imported before (show(id)).
 
 enum Step { IDLE, PICKING, IMPORTING, DONE, FAILED }
 

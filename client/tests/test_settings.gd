@@ -1,5 +1,5 @@
 extends GutTest
-## Settings (plan M6.2): stored values, the screen, and applying them live.
+## Settings: stored values, the screen, and applying them live.
 
 var _path := ""
 
@@ -221,6 +221,7 @@ func test_a_handler_that_uses_nothing_of_its_owner_goes_too() -> void:
 func test_a_closed_app_leaves_no_handlers() -> void:
 	Settings.open(_path)
 	var before := Motion.reduce_motion_changed.get_connections().size()
+	# gdlint:ignore = duplicated-load
 	var main: Node = load("res://app/app.tscn").instantiate()
 	main.args_override = PackedStringArray(["--no-start-args"])
 	main.settings_path = _path

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the "quiz" sample space (voxel style, v0.2 M11-B).
+"""Generate the "quiz" sample space (voxel style).
 
 Writes samples/quiz/scene.glb and space.json, and the quiz's logic: the
 public logic.json, the pane documents in panes/, the sounds in sounds/,

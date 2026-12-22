@@ -8,8 +8,8 @@ import (
 	"github.com/josephlee222/webspace/server/internal/moderation"
 )
 
-// ReportList is the part of moderation.Reports the Reports section uses
-// (v0.3 M15-C). Nil when wsd takes no reports.
+// ReportList is the part of moderation.Reports the Reports section uses. Nil
+// when wsd takes no reports.
 type ReportList interface {
 	List() []moderation.Report
 	Resolve(id string, done bool) error

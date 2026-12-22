@@ -1,7 +1,7 @@
 class_name AvatarBuilder
 extends RefCounted
-## Turns a parsed avatar file into an avatar the app can use (v0.2 M9.4).
-## Runs on a worker thread (SpaceLoader.process), on nodes outside the tree.
+## Turns a parsed avatar file into an avatar the app can use. Runs on a worker
+## thread (SpaceLoader.process), on nodes outside the tree.
 ##
 ## The result is a Node3D "Avatar" holding the file's scene, turned to face
 ## -Z and scaled to a person's size when the file is far off (centimetres),

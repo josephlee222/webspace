@@ -1,7 +1,7 @@
 extends GutTest
-## v0.3 M15-C: roles, blocks, reports and moderation (PresenceSync,
-## PeopleApi, BlockList), the person card, the people list, Settings >
-## Identity's blocked people, the welcome card and the backup nudge.
+## Roles, blocks, reports and moderation (PresenceSync, PeopleApi, BlockList),
+## the person card, the people list, Settings > Identity's blocked people, the
+## welcome card and the backup nudge.
 
 
 class FakeRoom:

@@ -1,10 +1,10 @@
 class_name BuildSounds
 extends Node
-## The build view's clicks (0.4.0 M25.4): a soft knock as blocks go on, a
-## lighter pop as they come off, played here at once (the room is not
-## asked). Short tones made in code, no files, on the Space bus (Settings >
-## Sound > Space sounds), a little higher or lower each time so a painted
-## line ratchets instead of buzzing. At most one plays per MIN_GAP_S.
+## The build view's clicks: a soft knock as blocks go on, a lighter pop as they
+## come off, played here at once (the room is not asked). Short tones made in
+## code, no files, on the Space bus (Settings > Sound > Space sounds), a little
+## higher or lower each time so a painted line ratchets instead of buzzing. At
+## most one plays per MIN_GAP_S.
 
 enum Kind { PLACE, ERASE }
 

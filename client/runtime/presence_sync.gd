@@ -20,9 +20,8 @@ signal chat_received(id: int, user_name: String, text: String)
 ## The room says this space is password protected: call submit_password().
 signal password_needed(wrong: bool)
 signal kicked(message: String)
-## Something went wrong in the room while the space stays open (plan
-## M6.16): one of PROBLEM_KINDS, for the error catalogue. "ok" when it is
-## over (joined again).
+## Something went wrong in the room while the space stays open: one of
+## PROBLEM_KINDS, for the error catalogue. "ok" when it is over (joined again).
 signal problem(kind: String, message: String)
 ## Space logic from the room (protocol v3): a "logic" or "logic_effect"
 ## event of RoomConnection.poll(), for SpaceLogic. A "logic" event with full
@@ -38,7 +37,7 @@ signal refused(message: String)
 ## 5): the room sent everyone away to load it again.
 signal space_updated
 ## The room just joined is in a space that saves data for you (the session
-## answer's "saves", v0.3 M15.14): the app may suggest a backup.
+## answer's "saves"): the app may suggest a backup.
 signal space_saves
 
 ## Seconds in the background before the room is left.
@@ -51,7 +50,7 @@ const KICK_KICKED := 1
 const KICK_BANNED := 2
 const KICK_ROOM_CLOSED := 3
 const KICK_SERVER_SHUTDOWN := 4
-## The space needs a newer app (logic.json min_app, v0.3 M18.6).
+## The space needs a newer app (logic.json min_app).
 const KICK_PROTOCOL_MISMATCH := 5
 const KICK_REPLACED := 7
 const KICK_SPACE_UPDATED := 9
@@ -215,9 +214,9 @@ func leave() -> void:
 	_set_state("idle", "")
 
 
-## The app went to the background (AppLifecycle.paused): the room is left
-## after PAUSE_GRACE_S unless the app comes back first (review B6), so
-## others don't see a frozen avatar and the socket stops using battery.
+## The app went to the background (AppLifecycle.paused): the room is left after
+## PAUSE_GRACE_S unless the app comes back first, so others don't see a frozen
+## avatar and the socket stops using battery.
 func on_paused() -> void:
 	if room and room.has_method(&"pause"):
 		room.pause(int(PAUSE_GRACE_S * 1000.0))

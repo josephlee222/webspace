@@ -1,10 +1,10 @@
 extends Node
-## App-wide state that screens and HUD views read, registered as the
-## `AppState` autoload (UI structure plan, S1, S4). The app writes it;
-## models and views listen instead of being told by the app.
+## App-wide state that screens and HUD views read, registered as the `AppState`
+## autoload. The app writes it; models and views listen instead of being told
+## by the app.
 
 signal changed
-## The phone layout turned on or off (HudLayout decides; S4).
+## The phone layout turned on or off (HudLayout decides).
 signal compact_changed(on: bool)
 
 ## A space is open and shown (not the start page).

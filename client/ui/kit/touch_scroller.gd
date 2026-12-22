@@ -1,11 +1,11 @@
 class_name TouchScroller
 extends Node
-## Drag to scroll on touch screens (Android feedback, S4). A finger that
-## lands on a row, button, switch or slider inside a ScrollContainer and
-## moves more than SLOP_DP, mostly along an axis the container scrolls,
-## scrolls it (with a fling on release), and the control under the finger
-## is let go without acting: no switch flipped, no button pressed. Godot's
-## own ScrollContainer only drags from the gaps between controls.
+## Drag to scroll on touch screens (Android feedback). A finger that lands on a
+## row, button, switch or slider inside a ScrollContainer and moves more than
+## SLOP_DP, mostly along an axis the container scrolls, scrolls it (with a
+## fling on release), and the control under the finger is let go without
+## acting: no switch flipped, no button pressed. Godot's own ScrollContainer
+## only drags from the gaps between controls.
 ##
 ## The same finger drags sheets and snackbars away (DragDismiss): a move
 ## towards a node's drag_close_direction() moves the node instead, except

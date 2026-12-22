@@ -1,6 +1,6 @@
 extends GutTest
-## M5.5 / M5.9: QualityManager lowers and raises the 3D render scale from
-## frame times, applies tier settings, and caps at 30 fps when hot.
+## QualityManager lowers and raises the 3D render scale from frame times,
+## applies tier settings, and caps at 30 fps when hot.
 
 var _qm: QualityManager
 var _vp: SubViewport
@@ -116,7 +116,7 @@ func test_texture_streaming_setting_round_trips() -> void:
 	DirAccess.remove_absolute(path)
 
 
-# --- Android review A2 ------------------------------------------------------
+# --- on phones --------------------------------------------------------------
 
 
 func test_phones_cap_at_60_and_aim_at_the_cap() -> void:
@@ -126,7 +126,7 @@ func test_phones_cap_at_60_and_aim_at_the_cap() -> void:
 	assert_eq(QualityManager.user_cap("30", false), 30)
 	_qm.frame_rate = "60"
 	assert_eq(Engine.max_fps, 60)
-	assert_almost_eq(_qm.target_ms(), 16.67, 0.01, "the target is the cap, not a 120 Hz panel (B2)")
+	assert_almost_eq(_qm.target_ms(), 16.67, 0.01, "the target is the cap, not a 120 Hz panel")
 	_frames(14.0, 20.0)  # 70 fps worth of headroom
 	assert_almost_eq(_qm.render_scale, 1.0, 0.001, "on target: the scale stays up")
 
@@ -170,7 +170,7 @@ func test_load_hitches_do_not_lower_the_scale() -> void:
 		_qm.push_frame_time(16.0)
 	_qm.push_frame_time(900.0)  # a space loading
 	_frames(16.0, 1.0)
-	assert_almost_eq(_qm.render_scale, 1.0, 0.001, "the hitch is skipped (B3)")
+	assert_almost_eq(_qm.render_scale, 1.0, 0.001, "the hitch is skipped")
 	_qm.active = false
 	_frames(40.0, 3.0)
 	assert_almost_eq(_qm.render_scale, 1.0, 0.001, "no learning while loading or on the start page")

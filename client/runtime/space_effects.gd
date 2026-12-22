@@ -1,9 +1,8 @@
 class_name SpaceEffects
 extends Node
-## The open space's water, lamps, logic, panes, portal looks and seats
-## (v0.2 M8-B, M10-C, M11-A, v0.3 M16, 0.4.0 M25.4): owns SpaceWater,
-## SpaceLights, SpaceLogic, SpacePanes, SpacePortals and SpaceSeats and
-## keeps them in step with the space's scene and streamed chunks, the
+## The open space's water, lamps, logic, panes, portal looks and seats: owns
+## SpaceWater, SpaceLights, SpaceLogic, SpacePanes, SpacePortals and SpaceSeats
+## and keeps them in step with the space's scene and streamed chunks, the
 ## quality tier, the sky's darkness and the room.
 
 var water: SpaceWater

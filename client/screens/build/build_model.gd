@@ -1,10 +1,10 @@
 class_name BuildModel
 extends ScreenModel
-## The build view's data and actions (0.4.0 M20-D, docs/building.md): one
-## canvas, the tool, the colour, mirror, undo and redo, and turning the
-## orbit camera. It wraps SpaceCanvases (picking, sending edits, the
-## cursor), the avatar's CameraRig (orbit mode) and its MoveInput (no
-## walking while building); AppBuild attaches them.
+## The build view's data and actions (docs/building.md): one canvas, the tool,
+## the colour, mirror, undo and redo, and turning the orbit camera. It wraps
+## SpaceCanvases (picking, sending edits, the cursor), the avatar's CameraRig
+## (orbit mode) and its MoveInput (no walking while building); AppBuild
+## attaches them.
 ##
 ## Edits: a tap sends at once; a painted line collects the blocks it
 ## crosses and sends them every FLUSH_S or Contract.MAX_BUILD_EDITS blocks, so a drag is

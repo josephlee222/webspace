@@ -25,7 +25,7 @@ macOS and Linux without bash or make.
     python tools/build.py package WHAT...         release files into dist/ (windows, android,
                                                   ios, server) plus dist/SHA256SUMS
     python tools/build.py crash-test              force a crash and check the next start
-                                                  writes a crash report (plan M6.9)
+                                                  writes a crash report
     python tools/build.py admin-test [--out DIR]  Chromium smoke test of the wsd admin page,
                                                   empty and busy, desktop and phone widths
     python tools/build.py compat [--old X.Y.Z] [--only old-app|old-server]

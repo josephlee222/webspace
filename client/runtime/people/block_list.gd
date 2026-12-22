@@ -1,9 +1,9 @@
 class_name BlockList
 extends RefCounted
-## People you blocked, per server (v0.3 M15.12): their avatar and chat are
-## hidden on this device. Kept by origin and public key, which is stable on
-## that server, so a block survives their name changes and your restarts.
-## Settings > Identity lists them with Unblock.
+## People you blocked, per server: their avatar and chat are hidden on this
+## device. Kept by origin and public key, which is stable on that server, so a
+## block survives their name changes and your restarts. Settings > Identity
+## lists them with Unblock.
 
 signal changed
 

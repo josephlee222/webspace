@@ -1,8 +1,8 @@
 class_name SettingsModel
 extends ScreenModel
-## Settings' data and actions (UI structure plan, S2): values through the
-## Settings store, the rows from SettingsSchema, and storage, history and
-## identity counts from Services (main provides the runtime and identity).
+## Settings' data and actions: values through the Settings store, the rows from
+## SettingsSchema, and storage, history and identity counts from Services (main
+## provides the runtime and identity).
 
 
 ## The setting's current value.
@@ -31,9 +31,8 @@ func icon(section: String) -> StringName:
 	return &""
 
 
-## Settings opened from a space on a phone held sideways are a sheet on
-## the right (v0.2 M7.18, review M10), so the world stays in view; else
-## a full page.
+## Settings opened from a space on a phone held sideways are a sheet on the
+## right, so the world stays in view; else a full page.
 func as_side_sheet(window: Vector2) -> bool:
 	return AppState.in_space and AppState.compact and window.x > window.y
 
@@ -58,7 +57,7 @@ func choices(entry: Dictionary) -> Array:
 
 
 ## [{id, name, portrait, imported}] for the avatar grid: the built-in ones,
-## then the imported ones (v0.2 M9.5), newest first. Names are data.
+## then the imported ones, newest first. Names are data.
 func avatars() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for n: StringName in AvatarCatalog.names():
@@ -130,8 +129,8 @@ func identity() -> Dictionary:
 	}
 
 
-## People you blocked (v0.3 M15.12), newest first: [{origin, host, key,
-## tag, name, at}]; [] without presence.
+## People you blocked, newest first: [{origin, host, key, tag, name, at}]; []
+## without presence.
 func blocked() -> Array[Dictionary]:
 	var blocks := _blocks()
 	if blocks == null:

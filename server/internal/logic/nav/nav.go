@@ -1,6 +1,6 @@
-// Package nav finds walking routes for NPCs (v0.3 M17): A* over a graph of
-// points (metres) joined by links that are known to be walkable in a
-// straight line. Positions off the graph snap to the nearest point.
+// Package nav finds walking routes for NPCs: A* over a graph of points
+// (metres) joined by links that are known to be walkable in a straight line.
+// Positions off the graph snap to the nearest point.
 //
 // A Graph is built once per space and shared by its rooms; it is never
 // changed after New, so any number of goroutines may route at once.

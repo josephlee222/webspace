@@ -1,11 +1,11 @@
 class_name AppBuild
 extends Node
-## The build view's part of the app (0.4.0 M20-D): a canvas's Build prompt
-## opens the `build` route, the BuildModel gets the space's canvases, the
-## avatar's camera and its input, and the walking HUD steps aside while it
-## is open. Leaving the space, or the room taking the canvas away, closes
-## it. A `confetti` sound bursts blocks over the canvas built on (0.4.0
-## M25.4), else over the visitor's own canvas nearby, else in front of them.
+## The build view's part of the app: a canvas's Build prompt opens the `build`
+## route, the BuildModel gets the space's canvases, the avatar's camera and its
+## input, and the walking HUD steps aside while it is open. Leaving the space,
+## or the room taking the canvas away, closes it. A `confetti` sound bursts
+## blocks over the canvas built on, else over the visitor's own canvas nearby,
+## else in front of them.
 ##
 ## `app` is the App node: this reads its parts (effects, avatar, hud...).
 

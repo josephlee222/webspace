@@ -520,7 +520,7 @@ func TestDetailsDuringShutdown(t *testing.T) {
 	}
 }
 
-// A room that stops ticking shows up in Stalled, for /healthz (0.4.0 R.5).
+// A room that stops ticking shows up in Stalled, for /healthz.
 func TestStalled(t *testing.T) {
 	m := newManager(t, Options{})
 	join(t, m, plaza, newFake(t, "a"))
@@ -542,8 +542,8 @@ func TestStalled(t *testing.T) {
 	}
 }
 
-// A broadcast reaches every room as a chat line from id 0; Shutdown says
-// it is restarting before the kicks (0.4.0 R.9).
+// A broadcast reaches every room as a chat line from id 0; Shutdown says it is
+// restarting before the kicks.
 func TestBroadcastAndShutdownNotice(t *testing.T) {
 	m := newManager(t, Options{})
 	a, b := newFake(t, "a"), newFake(t, "b")

@@ -1,10 +1,9 @@
 extends GutTest
-## v0.3.1 M19-B: panels and sheets. Side panels start under the top bar,
-## a phone held sideways gets side panels instead of tall bottom sheets,
-## pane sheets keep pinned blocks in a footer, pane buttons have one main
-## action per row, the People list puts you first and the nearest next,
-## the person card steps back to it, and a conversation closes when you
-## walk away.
+## Panels and sheets. Side panels start under the top bar, a phone held
+## sideways gets side panels instead of tall bottom sheets, pane sheets keep
+## pinned blocks in a footer, pane buttons have one main action per row, the
+## People list puts you first and the nearest next, the person card steps back
+## to it, and a conversation closes when you walk away.
 
 
 class FakePresence:

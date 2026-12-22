@@ -11,13 +11,12 @@ import (
 	"time"
 )
 
-// The Build Yard sample (samples/yard, 0.4.0 M21-B) keeps a build-off's
-// votes secret until the results: from the start of building to the
-// results no app is sent who built which bench, anyone's ratings but its
-// own, or the sums, averages and places. Like the quiz's test it splits
-// each tick's changes as the room does (public to everyone, personal panes
-// to their player, effects to whom they name) and reads samples/, so it
-// carries the `samples` build tag.
+// The Build Yard sample (samples/yard) keeps a build-off's votes secret until
+// the results: from the start of building to the results no app is sent who
+// built which bench, anyone's ratings but its own, or the sums, averages and
+// places. Like the quiz's test it splits each tick's changes as the room does
+// (public to everyone, personal panes to their player, effects to whom they
+// name) and reads samples/, so it carries the `samples` build tag.
 func TestSampleYardKeepsVotesSecretUntilTheResults(t *testing.T) {
 	dir := "../../../samples/yard"
 	if _, err := os.Stat(dir + "/logic.json"); err != nil {

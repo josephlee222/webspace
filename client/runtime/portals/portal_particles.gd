@@ -1,9 +1,9 @@
 class_name PortalParticles
 extends RefCounted
-## Particle kinds for portal styles (v0.3 M16.4): sparkles, embers, snow,
-## bubbles and leaves. Each is set up as CPUParticles3D; PortalLook turns
-## it into GPUParticles3D unless the renderer is Compatibility. Square
-## particles, so they read as voxels.
+## Particle kinds for portal styles: sparkles, embers, snow, bubbles and
+## leaves. Each is set up as CPUParticles3D; PortalLook turns it into
+## GPUParticles3D unless the renderer is Compatibility. Square particles, so
+## they read as voxels.
 
 ## kind -> where they start (bottom, middle or top of the opening), speed
 ## (m/s), gravity (m/s², +up), lifetime (s), size (m), spin (deg/s), and

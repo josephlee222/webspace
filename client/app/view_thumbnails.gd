@@ -1,11 +1,10 @@
 class_name ViewThumbnails
 extends Node
-## Pictures of where you were (v0.2 M7.20, review D7): when the person
-## leaves a space that ships no thumbnail of its own, a 320 x 180 picture
-## of the view becomes its picture in History, the start page and the
-## address suggestions. The view is rendered once into a small viewport
-## that shares the world (so the HUD is not in it); cropping, shrinking
-## and PNG encoding run on a worker (Places.save_view).
+## Pictures of where you were: when the person leaves a space that ships no
+## thumbnail of its own, a 320 x 180 picture of the view becomes its picture in
+## History, the start page and the address suggestions. The view is rendered
+## once into a small viewport that shares the world (so the HUD is not in it);
+## cropping, shrinking and PNG encoding run on a worker (Places.save_view).
 ##
 ## Spaces with a manifest thumbnail keep theirs; local files have no
 ## address to file a picture under.

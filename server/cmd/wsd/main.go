@@ -50,9 +50,9 @@ import (
 // reloadInterval is how often serve checks wsd.toml and data_dir for changes.
 const reloadInterval = 2 * time.Second
 
-// version is what this build reports: release builds set it with
-// -ldflags "-X main.version=..."; a plain build reports the repository's
-// VERSION with "-dev" (internal/version, M19.27).
+// version is what this build reports: release builds set it with -ldflags "-X
+// main.version=..."; a plain build reports the repository's VERSION with
+// "-dev" (internal/version).
 var version = repoversion.Dev
 
 func main() {
@@ -329,7 +329,7 @@ func newHandler(log *slog.Logger, h *site.Site, o handlerOptions) (http.Handler,
 			BackupKeep:  o.Store.BackupKeep})
 	}
 	// Bans, granted roles and mutes ride in the saved data file, so they
-	// outlast a restart and its backups keep them (0.4.0 R.2-R.3).
+	// outlast a restart and its backups keep them.
 	mc := modstate.Config{Log: log}
 	if ropt.Saved != nil {
 		mc.Open = ropt.Saved.Store

@@ -2,9 +2,9 @@
 // 200): every model of a file placed in one
 // world grid by the scene graph's translations, with the file's palette.
 //
-// The room reads blueprints and a build canvas's starting blocks with it
-// (0.4.0 M20.9); `wsd data canvas export` writes builds with it, and wsd's
-// voxel space builder (M22-A) reads layers with it.
+// The room reads blueprints and a build canvas's starting blocks with it; `wsd
+// data canvas export` writes builds with it, and wsd's voxel space builder
+// reads layers with it.
 package voxfile
 
 import (

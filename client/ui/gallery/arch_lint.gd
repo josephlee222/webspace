@@ -1,8 +1,7 @@
 class_name ArchLint
 extends RefCounted
-## Structure rules for UI code (UI structure plan, bundle S0), beside
-## UiLint's kit rules. Views build from the kit and render data; opening,
-## closing, services and sizes belong elsewhere:
+## Structure rules for UI code, beside UiLint's kit rules. Views build from the
+## kit and render data; opening, closing, services and sizes belong elsewhere:
 ##
 ## - services_in_view: a view reaches into SpaceRuntime, Places,
 ##   PresenceSync, QualityManager or UserSettings (that belongs in the

@@ -1,11 +1,11 @@
 class_name VoxelConfetti
 extends GPUParticles3D
-## A burst of little coloured blocks (0.4.0 M25.4): a finished blueprint,
-## a won contest. Rules ask for it with a `confetti` sound (docs/logic.md
-## "sounds"); AppLogic places it over the canvas being built on, else in
-## front of the visitor. One-shot and explosive, so the whole burst is one
-## draw call; the blocks shrink away instead of fading (no transparency to
-## sort) and the node frees itself when the last one is gone.
+## A burst of little coloured blocks: a finished blueprint, a won contest.
+## Rules ask for it with a `confetti` sound (docs/logic.md "sounds"); AppLogic
+## places it over the canvas being built on, else in front of the visitor.
+## One-shot and explosive, so the whole burst is one draw call; the blocks
+## shrink away instead of fading (no transparency to sort) and the node frees
+## itself when the last one is gone.
 ##
 ##     VoxelConfetti.burst(root, at, palette, 0.25)
 

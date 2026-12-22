@@ -1,9 +1,9 @@
 class_name SpaceSets
 extends Node
-## The space's prop sets in the app (v0.3 M18.2): many copies of a few
-## small models at fixed points (a field of plots). Each item shows one of
-## its set's models, or none, and may carry a floating label; the room
-## changes items (LogicSet) and the visitor presses them by index.
+## The space's prop sets in the app: many copies of a few small models at fixed
+## points (a field of plots). Each item shows one of its set's models, or none,
+## and may carry a floating label; the room changes items (LogicSet) and the
+## visitor presses them by index.
 ##
 ## - A model is fetched once (the asset cache) and drawn with one
 ##   MultiMeshInstance3D per mesh part for every set that uses it, so a

@@ -1,13 +1,13 @@
 class_name Menu
 extends Overlay
-## A list of actions for one thing (UI kit 2, K1): a popover next to the
-## button or card it belongs to on desktop, an action sheet along the
-## bottom on phones. Replaces Godot's PopupMenu, which is small on phones
-## and ignores the kit theme. On a phone held sideways the action sheet
-## runs down the right edge instead, its items in one column that scrolls
-## and the last group (such as Leave) pinned along the bottom (v0.3.1 X6;
-## one column since 0.4.0 device session 2). In every form the items
-## scroll when they don't fit the screen's height.
+## A list of actions for one thing (UI kit 2): a popover next to the button or
+## card it belongs to on desktop, an action sheet along the bottom on phones.
+## Replaces Godot's PopupMenu, which is small on phones and ignores the kit
+## theme. On a phone held sideways the action sheet runs down the right edge
+## instead, its items in one column that scrolls and the last group (such as
+## Leave) pinned along the bottom (v0.3.1 X6; one column since 0.4.0 device
+## session 2). In every form the items scroll when they don't fit the screen's
+## height.
 ##
 ##     var m := Menu.make([
 ##         {id = &"open", text = "Open", icon = &"external-link"},
@@ -141,9 +141,9 @@ var title: String:
 		_prepare()
 
 
-## A richer heading for phones (v0.2 M7-A): the space's picture (or its
-## tint while there is none), its title and a subtitle such as the host.
-## Title and subtitle are data. Replaces `title` while set.
+## A richer heading for phones: the space's picture (or its tint while there is
+## none), its title and a subtitle such as the host. Title and subtitle are
+## data. Replaces `title` while set.
 func set_header(title_text: String, subtitle := "", picture: Texture2D = null, tint := Color(0, 0, 0, 0)) -> void:
 	_rich_header = title_text != ""
 	header_title.text = title_text

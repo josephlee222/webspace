@@ -1,7 +1,7 @@
 class_name AvatarImporter
 extends RefCounted
-## Imports an avatar file a person picked (v0.2 M9.3): VRM 1.0, VRM 0.x or
-## a rigged glTF binary.
+## Imports an avatar file a person picked: VRM 1.0, VRM 0.x or a rigged glTF
+## binary.
 ##
 ## On a worker thread: hash the bytes and check them against the phone
 ## budget with core's reader (WebspaceAvatar.inspect: size, triangles,

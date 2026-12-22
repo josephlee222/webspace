@@ -1,11 +1,11 @@
 class_name PortalSynth
 extends RefCounted
-## The built-in portal sounds (v0.3 M16.7), made by code instead of shipped
-## as files: loops "chimes", "hum", "wind" and "water" and one-shots
-## "whoosh", "bell" and "pop" (Contract.PORTAL_SOUNDS, PORTAL_ENTER_SOUNDS). Each is
-## a few seconds of 16-bit mono at MIX_RATE, made once on a worker thread
-## (make() is thread-safe) and kept; about 600 KB in memory for all seven.
-## The same seed every time, so every app hears the same portal.
+## The built-in portal sounds, made by code instead of shipped as files: loops
+## "chimes", "hum", "wind" and "water" and one-shots "whoosh", "bell" and "pop"
+## (Contract.PORTAL_SOUNDS, PORTAL_ENTER_SOUNDS). Each is a few seconds of
+## 16-bit mono at MIX_RATE, made once on a worker thread (make() is
+## thread-safe) and kept; about 600 KB in memory for all seven. The same seed
+## every time, so every app hears the same portal.
 
 const MIX_RATE := 22050
 const LOOPS := ["chimes", "hum", "wind", "water"]

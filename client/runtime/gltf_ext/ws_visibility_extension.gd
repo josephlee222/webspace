@@ -1,6 +1,6 @@
 class_name WsVisibilityExtension
 extends GLTFDocumentExtension
-## Distance culling and simple LOD from node extras (voxel plan VX-1):
+## Distance culling and simple LOD from node extras:
 ##
 ##     "extras": {"ws:visible_from": 40, "ws:visible_until": 120}
 ##

@@ -9,9 +9,9 @@ import (
 	"github.com/josephlee222/webspace/server/proto/wsproto"
 )
 
-// Prop sets (v0.3 M18) go to version 4 apps: the whole set when they join,
-// then the items that change; a press names the item by index. min_app
-// turns older apps away with a message naming the version.
+// Prop sets go to version 4 apps: the whole set when they join, then the items
+// that change; a press names the item by index. min_app turns older apps away
+// with a message naming the version.
 func TestSetsOverTheWireAndMinApp(t *testing.T) {
 	pub := `{"format": "webspace-logic/1", "min_app": "0.3.0",
 		"sets": {"plots": {"positions": [[0,0,0], [4,0,0]], "models": {"sign": "sign.glb", "soil": "soil.glb"},

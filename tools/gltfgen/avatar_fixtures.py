@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the test avatars for avatar import (v0.2 M9.7).
+"""Generate the test avatars for avatar import.
 
 Small, deterministic stand-ins for the files people import, each one a
 humanoid built from one box per bone (every vertex 100 % on its bone):

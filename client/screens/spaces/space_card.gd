@@ -1,9 +1,9 @@
 class_name SpaceCard
 extends RefCounted
-## One of a server's spaces as a card (v0.4.0 R.29, mockup board 8): its
-## picture on top (the space's colour and initial until it arrives), the
-## title, and how many are there now ("22 here" in the good tone,
-## "nobody yet" muted). The start page's row and the Spaces page share it.
+## One of a server's spaces as a card: its picture on top (the space's colour
+## and initial until it arrives), the title, and how many are there now ("22
+## here" in the good tone, "nobody yet" muted). The start page's row and the
+## Spaces page share it.
 
 ## A card for `row` (SpacesModel.rows()); pressing it opens the space.
 static func make(model: SpacesModel, row: Dictionary, compact: bool) -> PictureCard:

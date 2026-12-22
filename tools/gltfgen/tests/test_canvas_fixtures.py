@@ -1,4 +1,4 @@
-"""The app's canvas mesher fixtures (0.4.0 M20-C) match the voxel kit.
+"""The app's canvas mesher fixtures match the voxel kit.
 Run: python tools/build.py test py"""
 
 from __future__ import annotations

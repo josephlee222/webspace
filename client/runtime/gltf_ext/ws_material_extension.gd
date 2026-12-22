@@ -3,10 +3,10 @@ extends GLTFDocumentExtension
 ## WS_material: swaps glTF materials for the app's own shaders before the
 ## scene is made.
 ##
-## - Water (v0.2 M8.8): a WsWater material, and a record of where the
+## - Water: a WsWater material, and a record of where the
 ##   water's surfaces are, so SpaceWater can slow a wading avatar and tint
-##   the view under water (M8.9).
-## - Neon (0.4.0 M20-A): WsNeon neon glow, holograms and voxels lit by
+##   the view under water.
+## - Neon: WsNeon neon glow, holograms and voxels lit by
 ##   baked neon spill.
 ##
 ## Runs on the loader's worker thread and keeps no state of its own (Godot

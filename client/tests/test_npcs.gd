@@ -1,8 +1,8 @@
 extends GutTest
-## v0.3 M17-B: NPCs in the app. logic.json's NPCs stand where it puts them,
-## walk the room's routes on the room clock (every visitor sees them in
-## the same place), say lines in a bubble and the chat once, hide far away,
-## can be talked to through Interact, and head dialogue panes.
+## NPCs in the app. logic.json's NPCs stand where it puts them, walk the room's
+## routes on the room clock (every visitor sees them in the same place), say
+## lines in a bubble and the chat once, hide far away, can be talked to through
+## Interact, and head dialogue panes.
 
 const LOGIC := {
 	"format": "webspace-logic/1",
@@ -32,7 +32,7 @@ func test_logic_file_reads_npcs_and_dialogue_panes() -> void:
 	assert_eq(g.speed, Contract.DEFAULT_NPC_SPEED)
 	assert_eq(g.prompt, "Talk")
 	assert_true(g.look_at_players)
-	assert_eq(d.npcs.hen.title, "", "a creature with no title has no name tag (v0.3 M18-B)")
+	assert_eq(d.npcs.hen.title, "", "a creature with no title has no name tag")
 	assert_false(d.npcs.hen.visible)
 	assert_eq(d.panes.chat.style, "dialogue")
 	assert_eq(d.panes.chat.npc, "greeter")
@@ -48,8 +48,8 @@ func test_logic_file_reads_npcs_and_dialogue_panes() -> void:
 	assert_gt(odd.problems.size(), 0)
 
 
-# Gate M17: a route played on the room clock lands where the server's walk
-# says, at every moment.
+# A route played on the room clock lands where the server's walk says, at every
+# moment.
 func test_route_plays_on_the_room_clock() -> void:
 	var route := PackedVector3Array([Vector3(0, 0, -4), Vector3(3, 0, -4)])
 	var from := Vector3.ZERO
@@ -190,9 +190,9 @@ class FakeApp:
 	var presence: Object = null
 
 
-## v0.3.1 M19.10: a conversation closes once you walk away (talk range +
-## AppPanes.AWAY_SLACK_M); a small step doesn't, and a pane opened from
-## across the room stays.
+## A conversation closes once you walk away (talk range +
+## AppPanes.AWAY_SLACK_M); a small step doesn't, and a pane opened from across
+## the room stays.
 func test_a_conversation_closes_when_you_walk_away() -> void:
 	var s := _npcs()
 	var app := FakeApp.new()
@@ -230,9 +230,9 @@ class PressSpy:
 		return true
 
 
-## v0.3.1 M19.22: closing a personal pane's sheet tells the room (its
-## `close` button), so its rule can hide it and the reopen pill goes too.
-## A pane the room hid first hears nothing.
+## Closing a personal pane's sheet tells the room (its `close` button), so its
+## rule can hide it and the reopen pill goes too. A pane the room hid first
+## hears nothing.
 func test_closing_a_personal_pane_sends_close() -> void:
 	var spy := PressSpy.new()
 	add_child_autofree(spy)

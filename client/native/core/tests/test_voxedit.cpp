@@ -1,5 +1,5 @@
-// The editor core (0.4.0 M23-A): sources the voxel kit wrote load and save
-// byte for byte, edits and undo, brick meshes and colliders.
+// The editor core: sources the voxel kit wrote load and save byte for byte,
+// edits and undo, brick meshes and colliders.
 
 #include <algorithm>
 #include <array>

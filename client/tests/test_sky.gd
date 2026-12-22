@@ -1,7 +1,7 @@
 extends GutTest
-## v0.2 M8-A: the drawn sky (environment.skybox): presets, the space's own
-## fields on top, the day-and-night blend and its shared clock, quality
-## tiers, image and cubemap skies over a skybox, and Settings > Animated sky.
+## The drawn sky (environment.skybox): presets, the space's own fields on top,
+## the day-and-night blend and its shared clock, quality tiers, image and
+## cubemap skies over a skybox, and Settings > Animated sky.
 
 var _look: SpaceEnvironment
 var _world: WorldEnvironment
@@ -226,7 +226,7 @@ func _png(w: int, h: int, color: Color) -> String:
 
 
 func test_the_megacity_skyline_lights_up_at_night() -> void:
-	# 0.4.0 M24-B: skyline "megacity" over a "city" horizon (older apps keep the city).
+	# Skyline "megacity" over a "city" horizon (older apps keep the city).
 	_look.apply({"look": {"skybox": {"preset": "night", "horizon": "city", "skyline": "megacity"}}})
 	var material := _world.environment.sky.sky_material as ShaderMaterial
 	assert_eq(material.get_shader_parameter(&"horizon_kind"), SkyPresets.HORIZONS.find(&"megacity"))

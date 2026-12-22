@@ -1,8 +1,8 @@
 class_name AppPanes
 extends Node
-## The space's 2D panes in the app (v0.2 M11-A): a PaneModel per pane, a
-## PaneDocumentView on every surface in the world (SpacePanes) and the
-## PaneSheet that shows one up close:
+## The space's 2D panes in the app: a PaneModel per pane, a PaneDocumentView on
+## every surface in the world (SpacePanes) and the PaneSheet that shows one up
+## close:
 ##
 ## - a tap or click on a pane (AppLogic asks tap() after the interactables),
 ##   or walking within its `focus` metres, opens it in the sheet;
@@ -10,11 +10,11 @@ extends Node
 ##   it waits behind a pill above the thumb buttons until the room hides it.
 ##   Closing it presses its CLOSE_BUTTON (v0.3.1): a rule that hides the
 ##   pane then also takes the pill away, so a pane needs no Close button;
-## - v0.4.0 R.20: a personal pane belongs where it opened (its NPC, its
+## - A personal pane belongs where it opened (its NPC, its
 ##   surfaces, or the spot the visitor stood on). The pill shows only while
 ##   they are near it, named after the NPC or the pane, and walking or
 ##   teleporting away presses CLOSE_BUTTON once, as closing the sheet does;
-## - v0.4.0 R.25, tap to read: every world pane within READ_M (or its
+## - Tap to read: every world pane within READ_M (or its
 ##   focus distance) is something to press, its title (InteractModel
 ##   asks readable()); pressing opens it here, buttons included. The pane
 ##   in the world doesn't change, so spaces need nothing new;
@@ -115,9 +115,9 @@ func open(pane: String) -> void:
 	_update_pill()
 
 
-## World panes to read from `at` (v0.4.0 R.25), nearest surface first:
-## shown, drawn in the world, within READ_M (or the pane's focus, if
-## farther) and not open already. Each {name, at, dist, prompt}.
+## World panes to read from `at`, nearest surface first: shown, drawn in the
+## world, within READ_M (or the pane's focus, if farther) and not open already.
+## Each {name, at, dist, prompt}.
 func readable(at: Vector3) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if logic.def == null:

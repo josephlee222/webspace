@@ -1,16 +1,14 @@
 class_name PeopleSheet
 extends Sheet
-## Who is here (plans M4.9, K2; split from ChatPanel in S4): a row per
-## person with their initial, "You" on your own row, their role on this
-## server and whether you muted or blocked them (v0.3 M15.9; those rows are
-## dimmed); a tap opens their PersonCard. Alone, a line that says how to
-## invite someone.
-## render() fills it from a ChatModel. On phones it is only as tall as its
-## rows and no wider than BOTTOM_SHEET_MAX, so the world stays in view
-## (v0.2 device check: a bottom sheet of 60% hid half the space).
-## You come first, then the nearest: while it is open the order is checked
-## every REORDER_S (ChatModel.reorder_people), and the rows are rebuilt only
-## when it changes.
+## Who is here: a row per person with their initial, "You" on your own row,
+## their role on this server and whether you muted or blocked them (those rows
+## are dimmed); a tap opens their PersonCard. Alone, a line that says how to
+## invite someone. render() fills it from a ChatModel. On phones it is only as
+## tall as its rows and no wider than BOTTOM_SHEET_MAX, so the world stays in
+## view (v0.2 device check: a bottom sheet of 60% hid half the space). You come
+## first, then the nearest: while it is open the order is checked every
+## REORDER_S (ChatModel.reorder_people), and the rows are rebuilt only when it
+## changes.
 
 ## Muted and blocked rows are drawn at this opacity.
 const DIM := 0.55

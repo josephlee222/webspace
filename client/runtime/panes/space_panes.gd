@@ -1,11 +1,11 @@
 class_name SpacePanes
 extends Node
-## The open space's 2D panes in the world (v0.2 M11.3, M11.5): finds the
-## WS_pane nodes in the scene and its chunks, fetches each pane's document
-## (logic.json panes.<name>.document) and the images it shows from the
-## space's own server, and puts a PaneSurface on every node. The app makes
-## the 2D view for each surface (surface_added) and fills it in. A pane
-## with no node is a sheet only: its document comes once it shows.
+## The open space's 2D panes in the world: finds the WS_pane nodes in the scene
+## and its chunks, fetches each pane's document (logic.json
+## panes.<name>.document) and the images it shows from the space's own server,
+## and puts a PaneSurface on every node. The app makes the 2D view for each
+## surface (surface_added) and fills it in. A pane with no node is a sheet
+## only: its document comes once it shows.
 ##
 ## Budget: four times a second the panes on screen within FREEZE_M metres
 ## are ranked by distance and the nearest MAX_LIVE are live (they render

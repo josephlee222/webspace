@@ -85,8 +85,7 @@ var verbs = map[string]verbSpec{
 	"portal_state":  {pName, nPortal, map[string]param{"active": {pValue, true}}},
 	"set_item": {pName, nSet, map[string]param{"index": {pValue, true}, "model": {pValue, false},
 		"label": {pTemplate, false}}},
-	// Build canvases (0.4.0 M20-B); the canvas may be a template, such
-	// as "bench{{arg.n}}".
+	// Build canvases; the canvas may be a template, such as "bench{{arg.n}}".
 	"canvas_clear": {pCanvas, nCanvas, nil},
 	"canvas_copy":  {pCanvas, nCanvas, map[string]param{"from": {pTemplate, true}}},
 	"canvas_allow": {pCanvas, nCanvas, map[string]param{"who": {pValue, true}}},

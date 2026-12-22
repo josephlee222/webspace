@@ -1,7 +1,7 @@
 class_name WsPaneExtension
 extends GLTFDocumentExtension
-## Imports WS_pane (v0.2 M11.2): a node where a logic pane shows, facing its
-## local +Z, centred on the node:
+## Imports WS_pane: a node where a logic pane shows, facing its local +Z,
+## centred on the node:
 ##
 ##     "extensions": {"WS_pane": {"pane": "board", "size": [4, 2.25]}}
 ##

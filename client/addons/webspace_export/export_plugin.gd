@@ -1,10 +1,9 @@
 @tool
 extends EditorExportPlugin
-## Android: an intent filter on Godot's activity so webspace:// links open
-## the app (build plan M3.6). Godot only merges manifest additions in Gradle
-## builds, which is why the Android preset uses gradle_build/use_gradle_build.
-## iOS needs no plugin: CFBundleURLTypes is in the preset's
-## application/additional_plist_content.
+## Android: an intent filter on Godot's activity so webspace:// links open the
+## app. Godot only merges manifest additions in Gradle builds, which is why the
+## Android preset uses gradle_build/use_gradle_build. iOS needs no plugin:
+## CFBundleURLTypes is in the preset's application/additional_plist_content.
 ##
 ## It also adds the app's own Java helpers (client/platform/android, e.g.
 ## IdentityVault for the Android Keystore), which `tools/build.py export`

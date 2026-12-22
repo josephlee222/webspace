@@ -22,7 +22,7 @@ A manifest can list `chunks`: extra `.glb` files, each with a bounding box in sp
 
 Downloads go through the asset cache with a pin, which is released when the chunk is freed. Parsing runs on the SpaceLoader worker; only `add_child` runs on the main thread. A failed chunk is retried only after the camera has left and come back. Portals inside chunks work like portals in the base scene. Tests: a fly-through of 12 chunks at 30 m/s has a worst frame of about 12 ms on desktop (limit 33 ms); the 3 x 3 test city (`tools/gltfgen/district_fixtures.py`, nine 64 m districts over nine mid tiles) flown through at 30 m/s draws every tile exactly once in every frame, with a worst frame of about 9 ms. The packed Neon City (`test_city.gd`: 36 districts, 36 mid tiles, 36 far blocks) walked 1.8 km at 30 m/s past every district draws every 96 m cell exactly once in every frame, with a worst frame of about 17 ms and 200 MB of memory.
 
-**Neon City per view** (0.4.0 M24-D; `tools/shots` at full range, which streams districts as the app does; the Medium budget is 350k triangles and 350 draw calls a view, Low 220k, High 700k):
+**Neon City per view** (`tools/shots` at full range, which streams districts as the app does; the Medium budget is 350k triangles and 350 draw calls a view, Low 220k, High 700k):
 
 | View | Triangles | Draw calls |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ Downloads go through the asset cache with a pin, which is released when the chun
 | skyline | 301k | 154 |
 | aerial | 165k | 81 |
 
-The busiest views (looking across the middle of the city at full range) run up to 5% over the Medium budget, which Medium's shorter rings take back. Medium draws its rings to 85% of these radii and Low to 70%. What keeps a district cheap: the greedy mesher merges faces of one colour and even corner shading, so parts stand flush in a wall or a cube clear of it (a box against a wall shades, and splits, the wall all round it), patterns use coarse cells, footprints are whole metres (so the 1 m copy has no notches), and edges and crowns use flat neon (no spill, so no 1 m light lattice). A near district is 47k (the Docks) to 140k triangles, a mid tile 4k to 18k, a far block under 2k. The base scene (ground, plaza, Spire, maglev, skyline, and from M24-E the trains, the Sky Deck, the props and 13 NPCs' paths) is 99k triangles and 110 draw calls.
+The busiest views (looking across the middle of the city at full range) run up to 5% over the Medium budget, which Medium's shorter rings take back. Medium draws its rings to 85% of these radii and Low to 70%. What keeps a district cheap: the greedy mesher merges faces of one colour and even corner shading, so parts stand flush in a wall or a cube clear of it (a box against a wall shades, and splits, the wall all round it), patterns use coarse cells, footprints are whole metres (so the 1 m copy has no notches), and edges and crowns use flat neon (no spill, so no 1 m light lattice). A near district is 47k (the Docks) to 140k triangles, a mid tile 4k to 18k, a far block under 2k. The base scene (ground, plaza, Spire, maglev, skyline, the trains, the Sky Deck, the props and 13 NPCs' paths) is 99k triangles and 110 draw calls.
 
 ## Quality manager (`client/runtime/quality_manager.gd`)
 
@@ -127,7 +127,7 @@ A pane on the wall is a quad textured by a `SubViewport` holding its kit view (a
 
 A whole quiz game played by 16 load bots (CI step "Play a quiz game with 16 bots": bot 0 starts it, each bot answers every question once, 1 to 6 s in): 8 questions in about 85 s, 128 answers, the room using 0.04 cores of wsd held to 2 cores, 1.0 KB/s of logic state a bot (budget 2), every bot still at 20 snapshots a second (measured in the cloud sandbox, 2026-12-18). The hall is about 48k triangles in four 16 m chunks with 6 spot lights; its three screen documents share one 7.2 m pane node and only the one showing renders.
 
-## Neon City's life (`samples/city`, 0.4.0 M24-E)
+## Neon City's life (`samples/city`)
 
 30 load bots play the city for 5 minutes (CI step "City logic and 30 bots" in the client workflow, script `samples/city/logic/bots.json`): City Pass, lift, arcade, noodles and a courier run to the Stacks drop, a metro ride, a data shard anywhere in the city, while the maglev loops, 13 NPCs walk the 840-point nav graph and the blackout and news timers run. Every bot finished at least one round (31 rounds, 0.4 to 1 km each), the room used 0.06 cores of wsd held to 2 cores, 0.54 KB/s of logic state a bot (budget 4) and 3.5 KB/s in all, every bot at 20 snapshots a second (measured in the cloud sandbox, 2026-12-21). The few refusals are bots reaching a shard another bot has just taken.
 

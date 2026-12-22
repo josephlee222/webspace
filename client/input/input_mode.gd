@@ -1,9 +1,8 @@
 extends Node
-## Autoload `InputMode`: which kind of input the person used last (Android
-## review U3). The HUD hides the touch stick and jump button after keyboard
-## or gamepad input (Bluetooth pads, Samsung DeX, Chromebooks) and shows
-## them again on the next touch; the camera follows the avatar only with
-## touch or a gamepad.
+## Autoload `InputMode`: which kind of input the person used last. The HUD
+## hides the touch stick and jump button after keyboard or gamepad input
+## (Bluetooth pads, Samsung DeX, Chromebooks) and shows them again on the next
+## touch; the camera follows the avatar only with touch or a gamepad.
 ##
 ## Events are read from the window's `window_input` signal, before any node
 ## can mark them handled, so a touch that the stick takes still counts.

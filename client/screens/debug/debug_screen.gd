@@ -1,10 +1,8 @@
 class_name DebugScreen
 extends Screen
-## The full debug panel (plan M6.17; a Screen since S5): a side sheet with
-## Performance, Network, Space, Logic (v0.2 M10.15), Tools and Log tabs and
-## Copy report.
-## DebugModel has the numbers and runs the tools; DebugMenu opens this
-## route (F3, a three-finger tap) and feeds the model.
+## The full debug panel: a side sheet with Performance, Network, Space, Logic,
+## Tools and Log tabs and Copy report. DebugModel has the numbers and runs the
+## tools; DebugMenu opens this route (a three-finger tap) and feeds the model.
 
 ## Panel width, dp (at most WIDTH_SHARE of a narrow window); its margin.
 const WIDTH_DP := 460.0

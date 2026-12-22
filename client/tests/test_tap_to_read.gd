@@ -1,7 +1,6 @@
 extends GutTest
-## v0.4.0 R-E (R.25, R.28): world panes in reach are something to press
-## ("Read <title>") and open as a sheet; nights keep a floor on the
-## renderers that draw them darkest.
+## World panes in reach are something to press ("Read <title>") and open as a
+## sheet; nights keep a floor on the renderers that draw them darkest.
 
 const LOGIC := {
 	"format": "webspace-logic/1",

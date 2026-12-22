@@ -1,11 +1,10 @@
 class_name TagStack
 extends RefCounted
-## Keeps name tags apart on screen (v0.4.0 R.26): once a frame, the tags
-## that show are taken nearest first; one that would overlap a nearer one
-## is lifted just above it (NameTag eases there). People standing in a
-## row at different distances then read as a column of names, not a pile.
-## A few dozen tags at most show at once (they hide past 14 m), so the
-## plain pairwise check is cheap.
+## Keeps name tags apart on screen: once a frame, the tags that show are taken
+## nearest first; one that would overlap a nearer one is lifted just above it
+## (NameTag eases there). People standing in a row at different distances then
+## read as a column of names, not a pile. A few dozen tags at most show at once
+## (they hide past 14 m), so the plain pairwise check is cheap.
 
 ## Space between stacked tags on screen (dp), and the most a tag lifts (m).
 const GAP_DP := 4.0

@@ -6,7 +6,7 @@ import (
 	flatbuffers "github.com/google/flatbuffers/go"
 )
 
-// / Version 4 (used from M17): a non-player character. It walks `route`
+// / Version 4: a non-player character. It walks `route`
 // / (points in metres) from route_start_us at `speed` m/s and then stands at
 // / the last point facing `yaw`; with no route it stands at `pos`.
 type LogicNpc struct {

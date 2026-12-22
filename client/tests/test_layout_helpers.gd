@@ -1,6 +1,6 @@
 extends GutTest
-## Layout helpers (v0.3 M13-A): Inset, ContentColumn, Stack, Split,
-## SizeSwitch and the B helpers that make them, at UI size 1 and 1.5.
+## Layout helpers: Inset, ContentColumn, Stack, Split, SizeSwitch and the B
+## helpers that make them, at UI size 1 and 1.5.
 
 var _vp: SubViewport
 

@@ -1,7 +1,7 @@
 extends GutTest
-## v0.3 M16-B: closed portals (logic.json portals + portal_state), portal
-## sounds (built-in loops for the nearest three, enter sounds) and the
-## transition curtain (fade, iris, warp, white, ink; Reduce motion fades).
+## Closed portals (logic.json portals + portal_state), portal sounds (built-in
+## loops for the nearest three, enter sounds) and the transition curtain (fade,
+## iris, warp, white, ink; Reduce motion fades).
 
 const LOGIC := {
 	"format": LogicDef.FORMAT,

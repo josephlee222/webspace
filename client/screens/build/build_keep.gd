@@ -1,10 +1,9 @@
 class_name BuildKeep
 extends RefCounted
-## Keeping a copy of a build (0.4.0 M25.3, docs/building.md): the canvas's
-## blocks as a .vox file the person saves where they like (the OS's save
-## picker: FilePicker), or as one of their stamps in Create's editor
-## (CreatorStamps), cut to the blocks it holds. BuildModel calls these;
-## they hold no state.
+## Keeping a copy of a build (docs/building.md): the canvas's blocks as a .vox
+## file the person saves where they like (the OS's save picker: FilePicker), or
+## as one of their stamps in Create's editor (CreatorStamps), cut to the blocks
+## it holds. BuildModel calls these; they hold no state.
 
 const EXTENSION := "vox"
 ## File names keep this many characters of the canvas's title.

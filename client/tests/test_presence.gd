@@ -1,5 +1,5 @@
 extends GutTest
-## M4.2/M4.7-M4.9: per-origin identity, PresenceSync and chat.
+## Per-origin identity, PresenceSync and chat.
 ##
 ## The room tests run against a real wsd: set WSD_BIN to its path (CI builds
 ## it). Without it they are skipped, and the unit tests still run.

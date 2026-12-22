@@ -1,9 +1,9 @@
 class_name ScreenFixtures
 extends RefCounted
-## Fixture states for the screen catalog (UI structure plan, bundle S0).
-## Each state builds the real app (app/app.tscn) the way a person would
-## reach that screen and returns it; the catalog then renders it at each
-## size and theme in SHOTS and compares it with the committed baseline.
+## Fixture states for the screen catalog. Each state builds the real app
+## (app/app.tscn) the way a person would reach that screen and returns it; the
+## catalog then renders it at each size and theme in SHOTS and compares it with
+## the committed baseline.
 ##
 ## Rules that keep shots the same on every machine:
 ## - no network and no live numbers (fps, timers, versions): the debug
@@ -106,10 +106,10 @@ const STATES := {
 	"avatar-import-refused": [&"avatar_import_refused", PHONE, true],
 }
 
-## Motion strips (v0.3 M13-B, `build.py screens --motion`): name ->
-## [state builder, trigger method (takes the app), size]. The catalog
-## builds the state, runs the trigger with Motion's clock held, and keeps
-## MOTION_FRAMES frames MOTION_STEP apart side by side in one picture.
+## Motion strips (`build.py screens --motion`): name -> [state builder, trigger
+## method (takes the app), size]. The catalog builds the state, runs the
+## trigger with Motion's clock held, and keeps MOTION_FRAMES frames MOTION_STEP
+## apart side by side in one picture.
 const MOTIONS := {
 	"settings-drill": [&"settings", &"drill_display", PHONE],
 	"settings-back": [&"settings_display", &"press_back", PHONE],
@@ -151,7 +151,7 @@ func _init(at: Node, settings: String, places: String) -> void:
 	# The run's own empty cache: Settings > Storage shows the same size on
 	# every machine, not what this one happens to have downloaded.
 	SpaceRuntime.default_cache_dir = settings.get_base_dir().path_join("cache")
-	# The servers' space lists (v0.4.0 R.29) come from here, never the network.
+	# The servers' space lists come from here, never the network.
 	ServerSpaces.cache_dir = settings.get_base_dir().path_join("server_spaces")
 	ServerSpaces.fake = server_answer
 
@@ -345,7 +345,7 @@ func settings() -> Node:
 	return await _settings("")
 
 
-## Phone: the You section (avatars, Show custom avatars, M9.11).
+## Phone: the You section (avatars, Show custom avatars).
 func settings_you() -> Node:
 	return await _settings("you")
 
@@ -366,8 +366,7 @@ func settings_sound() -> Node:
 	return await _settings("sound")
 
 
-## Settings > Identity (v0.3 M15.5) with a fixed identity: two servers,
-## not backed up.
+## Settings > Identity with a fixed identity: two servers, not backed up.
 func settings_identity() -> Node:
 	var main := await _start()
 	_fixed_identity(main)
@@ -482,7 +481,7 @@ func space_hud() -> Node:
 	return await _space()
 
 
-## The emote wheel, opened from the Emotes disc (v0.3 M13.20).
+## The emote wheel, opened from the Emotes disc.
 func space_emotes() -> Node:
 	var main := await _space()
 	var emotes: AppEmotes = main.hud_controller.emotes
@@ -661,8 +660,8 @@ func space_site_panel() -> Node:
 	return main
 
 
-## v0.4.0 R.29 (mockup board 8): Spaces on this server from the site panel,
-## the plaza marked as the one you're in.
+## Spaces on this server from the site panel, the plaza marked as the one
+## you're in.
 func space_spaces() -> Node:
 	var main := await _space()
 	Router.open(&"spaces", {origin = "https://webspace.cat2.link", here = "/plaza"})
@@ -684,10 +683,10 @@ func space_site_panel_room() -> Node:
 	return main
 
 
-## v0.2 M9.5: the import page after a good file and after one over budget
-## (the generated test avatars; 3D is off, so the preview is empty).
-## A space with logic (v0.2 M10-C): a button in reach. In a room the
-## phone shows the Interact pill, a desktop the prompt with its key.
+## The import page after a good file and after one over budget (the generated
+## test avatars; 3D is off, so the preview is empty). A space with logic: a
+## button in reach. In a room the phone shows the Interact pill, a desktop the
+## prompt with its key.
 func space_interact() -> Node:
 	return await _logic_space(true)
 

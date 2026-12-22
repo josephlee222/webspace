@@ -1,11 +1,10 @@
 class_name ThumbCluster
 extends RefCounted
-## Where HudLayout puts the bottom-right thumb buttons: control 0 (jump) in
-## the corner, 1 to its left, 2 above it, 3 above 1, and so on. Controls
-## registered with HudLayout.register_above_thumb() (the Interact pill,
-## v0.2 M10.12; a pane's reopen pill) sit in a row above the whole
-## cluster, right to left from the corner in registration order, and wrap
-## to a new row above when a row reaches `left` (v0.4.0 R.19).
+## Where HudLayout puts the bottom-right thumb buttons: control 0 (jump) in the
+## corner, 1 to its left, 2 above it, 3 above 1, and so on. Controls registered
+## with HudLayout.register_above_thumb() (the Interact pill; a pane's reopen
+## pill) sit in a row above the whole cluster, right to left from the corner in
+## registration order, and wrap to a new row above when a row reaches `left`.
 
 
 ## Places `shown` (visible, in registration order) and returns the

@@ -1,11 +1,10 @@
 class_name SiteScreen
 extends Screen
-## The site panel (v0.2 M7.15, review D4): one place for what the
-## address's lock knows. A Popover under the lock on larger screens, an
-## action sheet on phones: the connection (with what it means), the
-## server and the room in one small card, and the address with a Copy
-## button. Back, Esc or a click outside closes it. A space from a server
-## has "Spaces on this server" in the card (v0.4.0 R.29, mockup board 8).
+## The site panel: one place for what the address's lock knows. A Popover under
+## the lock on larger screens, an action sheet on phones: the connection (with
+## what it means), the server and the room in one small card, and the address
+## with a Copy button. Back, Esc or a click outside closes it. A space from a
+## server has "Spaces on this server" in the card.
 ##
 ## Kept low so the world stays in view (device session 2, the user's pick
 ## of the mockups): on a wide sheet (a phone held sideways) the card and

@@ -6,12 +6,11 @@ import (
 	"strconv"
 )
 
-// min_app (v0.3 M18.6): a space whose logic.json names min_app refuses
-// apps older than that at join, with a ProtocolMismatch kick that names
-// both versions, rather than letting an older app play a game it draws
-// half of (no prop sets, no NPCs). The version comes from Hello's
-// client_version ("0.3.0 (Android)"); a client that names no version (a
-// tool such as loadbot) is let in.
+// min_app: a space whose logic.json names min_app refuses apps older than that
+// at join, with a ProtocolMismatch kick that names both versions, rather than
+// letting an older app play a game it draws half of (no prop sets, no NPCs).
+// The version comes from Hello's client_version ("0.3.0 (Android)"); a client
+// that names no version (a tool such as loadbot) is let in.
 //
 // Apps before 0.3.0 always said 0.1.0 (their native core's version was a
 // fixed placeholder), so the message names their version only from 0.3.0 on.

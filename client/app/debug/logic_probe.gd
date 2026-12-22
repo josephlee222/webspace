@@ -1,10 +1,10 @@
 class_name LogicProbe
 extends Node
-## Asks the room's server for its logic as the server sees it (v0.2
-## M10.15): private variables, every state and timer, and the latest
-## events, from wsd's admin API (GET /admin/api/logic). wsd answers only
-## on the server itself (a space on localhost) or with the [admin] token,
-## so a visitor of someone else's space never sees the hidden parts.
+## Asks the room's server for its logic as the server sees it: private
+## variables, every state and timer, and the latest events, from wsd's admin
+## API (GET /admin/api/logic). wsd answers only on the server itself (a space
+## on localhost) or with the [admin] token, so a visitor of someone else's
+## space never sees the hidden parts.
 ##
 ## The token is typed into the debug menu and kept for this run only.
 

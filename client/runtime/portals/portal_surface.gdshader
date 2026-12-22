@@ -1,6 +1,6 @@
-// What fills a styled portal's opening (v0.3 M16.3, PortalLook). One
-// shader for every preset so each portal is a single draw. Works on the
-// Compatibility renderer: no screen or depth reads.
+// What fills a styled portal's opening (PortalLook). One shader for every
+// preset so each portal is a single draw. Works on the Compatibility renderer:
+// no screen or depth reads.
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 
@@ -16,7 +16,7 @@ uniform vec2 size = vec2(1.6, 2.4);
 uniform float arch_ry = 0.8;
 // 1 = moving, 0 = still (Reduce motion)
 uniform float speed = 1.0;
-// 1 = open, lower dims it (closed portals, M16-B)
+// 1 = open, lower dims it (closed portals)
 uniform float strength = 1.0;
 
 float hash(vec2 p) {

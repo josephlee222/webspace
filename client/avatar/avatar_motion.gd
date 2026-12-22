@@ -1,7 +1,7 @@
 class_name AvatarMotion
 extends RefCounted
 ## The built-in clips (idle, walk, run, jump, fall, land, sit, wave, clap, cheer) as
-## humanoid motion that any skeleton can take on (v0.2 M9.4).
+## humanoid motion that any skeleton can take on.
 ##
 ## Sampled once from the built-in rig at FPS: for every humanoid bone and
 ## frame, the rotation that takes the bone from its rest pose to its pose in

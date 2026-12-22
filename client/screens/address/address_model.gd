@@ -1,9 +1,9 @@
 class_name AddressModel
 extends ScreenModel
-## The phone's address sheet (plan M6.11; a Screen since S3): what to type
-## and the commands that do not fit the compact bar. The sheet only asks:
-## `submitted` opens an address, `command` runs a Commands id (main runs it
-## like a shortcut). BrowserShell says which commands can run now.
+## The phone's address sheet: what to type and the commands that do not fit the
+## compact bar. The sheet only asks: `submitted` opens an address, `command`
+## runs a Commands id (main runs it like a shortcut). BrowserShell says which
+## commands can run now.
 
 signal submitted(address: String)
 signal command(id: StringName)

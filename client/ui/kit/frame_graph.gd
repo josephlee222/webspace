@@ -1,9 +1,8 @@
 class_name FrameGraph
 extends Control
-## Frame times as a line against the 16.7 ms (60 fps) budget (plan M6.17;
-## part of the kit since S5).
-## Drawn with one polyline from samples handed in at refresh rate, so it
-## costs a draw call, not a node per sample.
+## Frame times as a line against the 16.7 ms (60 fps) budget (part of the kit
+## since S5). Drawn with one polyline from samples handed in at refresh rate,
+## so it costs a draw call, not a node per sample.
 
 ## The budget line, in ms.
 var budget_ms := 1000.0 / 60.0

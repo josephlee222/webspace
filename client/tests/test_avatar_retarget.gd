@@ -1,7 +1,7 @@
 extends GutTest
-## v0.2 M9.4: imported avatars take on the built-in clips (AvatarBuilder,
-## AvatarRetarget, AvatarBones) and spring chains. Uses the generated test
-## avatars (tools/gltfgen/avatar_fixtures.py, run by build.py assets).
+## Imported avatars take on the built-in clips (AvatarBuilder, AvatarRetarget,
+## AvatarBones) and spring chains. Uses the generated test avatars
+## (tools/gltfgen/avatar_fixtures.py, run by build.py assets).
 
 const FIXTURES := "res://tests/fixtures/avatars/"
 const MAX_DEGREES := 3.0

@@ -93,8 +93,8 @@ differ, if code asks for an unlisted icon, or if an icon is never used.
 
 ## Kit controls (`client/ui/kit/`)
 
-By family (0.4.0 M26: one engine and one vocabulary per job; the tests
-are named after the families, `test_kit_<family>.gd`):
+By family
+(one engine and one vocabulary per job; the tests are named after the families, `test_kit_<family>.gd`):
 
 | Family | Controls |
 | --- | --- |
@@ -234,7 +234,7 @@ HUD) keeps snackbars above the thumb cluster. `UiStack.opened` and
 
 ### Sound (`Sfx`)
 
-The `Sfx` autoload (`client/ui/sfx.gd`, v0.3 M13-D) makes two buses under
+The `Sfx` autoload (`client/ui/sfx.gd`) makes two buses under
 Master: `Space` (a space's own sounds, `LogicSounds`) and `Interface`.
 Settings > Sound sets their volumes through `AppSettings`
 (`Sfx.set_volume(bus, 0..1)`, 0 mutes) and `Sfx.mute_in_background`

@@ -1,4 +1,4 @@
-"""Neon City's districts (0.4.0 M24-C, M24-D): the 6 x 6 cell map and how
+"""Neon City's districts: the 6 x 6 cell map and how
 each kind of district draws a 96 m cell with the city kit (tools/gltfgen/
 citykit.py).
 
@@ -640,11 +640,11 @@ def _club(b: ck.Block, lot) -> None:
 
 # ---------------------------------------------------------------------------
 # Docks: the canal as a harbour, cranes on the quays, container yards, the
-# maglev depot (E5) and the substation (F6).
+# maglev depot and the substation.
 # ---------------------------------------------------------------------------
 
-# The substation's yard in F6 (local x0, z0, x1, z1): M24-E's blackout
-# switch stands at its gate.
+# The substation's yard in F6 (local x0, z0, x1, z1): the blackout switch
+# stands at its gate.
 SUBSTATION = (30.0, 64.0, 66.0, 86.0)
 
 

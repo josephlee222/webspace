@@ -1,6 +1,6 @@
 extends GutTest
-## Desktop shell, window and links (plans M6.13, M6.14): the menu, shortcuts,
-## key remapping, single instance and the saved window.
+## Desktop shell, window and links: the menu, shortcuts, key remapping, single
+## instance and the saved window.
 
 var _path := ""
 var _mode: InputMode.Kind = InputMode.Kind.MOUSE
@@ -37,8 +37,8 @@ func _menu_key() -> InputEventAction:
 	return e
 
 
-## v0.2 M7.12: like pointer lock in a browser, the first Esc only frees a
-## captured mouse; the next one opens the menu, and Esc closes it again.
+## Like pointer lock in a browser, the first Esc only frees a captured mouse;
+## the next one opens the menu, and Esc closes it again.
 func test_esc_frees_the_mouse_first_then_opens_the_menu() -> void:
 	var main := _main()
 	await wait_until(func() -> bool: return main.runtime.state == SpaceRuntime.State.READY, 10.0)

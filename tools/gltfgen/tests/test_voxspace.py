@@ -111,22 +111,22 @@ def small_scene() -> tuple[SpaceScene, dict]:
     s.spawn("start", "Start", (0, 0, 3), yaw=180.0)
     s.link("door", "../plaza#lobby", (0, 0, -3.5), title="Plaza", size=(1.2, 2.0, 0.4))
     s.view("look", (0, 1.7, 3.5), (0, 1, 0))
-    # Space logic (v0.2 M10.14): a prop the logic moves, a zone, a button.
+    # Space logic: a prop the logic moves, a zone, a button.
     button = VoxelGrid((-0.25, 0, -0.25), (0.25, 0.5, 0.25), 0.125, pal)
     button.box((-0.25, 0, -0.25), (0.25, 0.25, 0.25), "stone")
     button.cylinder((0, 0.25, 0), 0.25, 0.125, "lamp")
     s.add_prop("Button", button, (2, 0, -1), collide="auto")
     s.zone("pad", (-1, 0, 2), (1, 2, 4))
     s.interactable("press", (2, 0.5, -1), 2.0, "Press", ["Button"])
-    s.pane("board", (0, 1.5, -3.9), (2, 1.125), pitch=5.0)  # v0.2 M11.2
+    s.pane("board", (0, 1.5, -3.9), (2, 1.125), pitch=5.0)
     s.logic = {"things": {"button": {"nodes": ["Button"]}}, "sounds": {"click": {"file": "sounds/click.wav"}},
                "panes": {"board": {"document": "panes/board.json", "focus": 2}},
                "portals": {"door": {"node": "door"}}}
     s.npc("pip", (1.5, 0, 2.5), 180.0, title="Pip", avatar="builtin:bo", prompt="Talk", notice=4.0,
-          look_at_players=True)  # v0.3 M17.6
+          look_at_players=True)
     s.npc("hen", (-2, 0, 2), avatar="builtin:bo", speed=1.0)
     s.nav = "auto"
-    # v0.3 M18: a prop set (two models, on a grid) and HUD stats.
+    # A prop set (two models, on a grid) and HUD stats.
     soil = VoxelGrid((-0.5, 0, -0.5), (0.5, 0.25, 0.5), 0.125, pal)
     soil.box((-0.5, 0, -0.5), (0.5, 0.125, 0.5), "stone")
     sign = VoxelGrid((-0.125, 0, -0.125), (0.125, 0.75, 0.125), 0.125, pal)
@@ -135,8 +135,8 @@ def small_scene() -> tuple[SpaceScene, dict]:
                initial="sign", prompts={"sign": "Buy"}, labels=["For sale"])
     s.logic["hud"] = [{"icon": "coins", "label": "coins", "value": "me.coins"}]
     s.logic["min_app"] = "0.3.0"
-    # 0.4.0 M21.1: a build canvas with a named palette, starting blocks and
-    # a blueprint beside it (blueprints/ is read by the server and the app).
+    # A build canvas with a named palette, starting blocks and a blueprint
+    # beside it (blueprints/ is read by the server and the app).
     s.logic["palettes"] = {"build": ["#c0c0c0", "#6a8f5a", "#ffe0a0"]}
     s.canvas("bench", (1, 0, -3), (8, 6, 8), 0.125, "build", yaw=90, initial="canvases/bench.vox",
              builders="everyone", prompt="Build", range_m=3)

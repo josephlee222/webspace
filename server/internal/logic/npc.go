@@ -17,10 +17,10 @@ import (
 	"github.com/josephlee222/webspace/server/internal/logic/nav"
 )
 
-// NPCs (v0.3 M17, docs/npcs.md): characters in logic.json that rules walk
-// around a nav graph, turn, wave and voice. The room keeps where each one
-// is going as a route (points, start time, speed); apps play the route on
-// the room clock, so nothing goes out per tick.
+// NPCs (docs/npcs.md): characters in logic.json that rules walk around a nav
+// graph, turn, wave and voice. The room keeps where each one is going as a
+// route (points, start time, speed); apps play the route on the room clock, so
+// nothing goes out per tick.
 
 // Following and leading (metres, seconds).
 const (

@@ -1,18 +1,18 @@
 extends Node
-## The settings store, registered as the `Settings` autoload (UI structure
-## plan, S2). Values live in the file at `path` (UserSettings); keys and
-## defaults come from SettingsSchema.
+## The settings store, registered as the `Settings` autoload. Values live in
+## the file at `path` (UserSettings); keys and defaults come from
+## SettingsSchema.
 ##
 ## The code that uses a setting registers a handler next to itself:
 ##
 ##     Settings.on(self, UserSettings.LOOK_SPEED, func(v: Variant) -> void: look_scale = float(v))
 ##
-## The handler runs at once with the current value and again on every
-## change, and is dropped when its owner (the first argument) is freed. The
-## owner is named because a lambda that uses nothing of `self` belongs to no
-## object, and is a Node because a lambda keeps a RefCounted alive for good:
-## a model's settings are bound by its view. A schema key the app applies live
-## without a handler fails test_settings.gd.
+## The handler runs at once with the current value and again on every change,
+## and is dropped when its owner (the first argument) is freed. The owner is
+## named because a lambda that uses nothing of `self` belongs to no object. A
+## model (RefCounted) hands over a method, not a lambda: a lambda would keep it
+## alive for good. A schema key the app applies live without a handler fails
+## test_settings.gd.
 
 signal changed(key: String, value: Variant)
 
@@ -42,11 +42,12 @@ func set_value(key: String, value: Variant) -> void:
 	_apply(key, value)
 
 
-func on(owner_node: Node, key: String, handler: Callable) -> void:
+func on(owner_object: Object, key: String, handler: Callable) -> void:
 	assert(SettingsSchema.entry(key) != {}, "%s is not in SettingsSchema" % key)
+	assert(not (owner_object is RefCounted and handler.is_custom()), "%s: a lambda keeps its model alive, use a method" % key)
 	if not _handlers.has(key):
 		_handlers[key] = []
-	(_handlers[key] as Array).append([handler, owner_node.get_instance_id()])
+	(_handlers[key] as Array).append([handler, owner_object.get_instance_id()])
 	handler.call(get_value(key))
 
 

@@ -1,9 +1,9 @@
 extends GutTest
-## 0.4.0 M26.21-M26.23: one overlay engine (OverlayPlacement) under Sheet,
-## Dialog, Menu, Popover and the pane sheet. A table of form × screen ×
-## sideways × keyboard to the rect each lands on; it was written against
-## the two engines before they became one, so the switch moved nothing.
-## Then what the forms share: what they cover, Back order, the scrim.
+## One overlay engine (OverlayPlacement) under Sheet, Dialog, Menu, Popover and
+## the pane sheet. A table of form × screen × sideways × keyboard to the rect
+## each lands on; it was written against the two engines before they became
+## one, so the switch moved nothing. Then what the forms share: what they
+## cover, Back order, the scrim.
 
 ## Screens: a desktop window, a phone held upright and held sideways.
 const DESKTOP := Vector2(1280, 720)

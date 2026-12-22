@@ -1,6 +1,6 @@
 class_name ChunkStreamer
 extends Node
-## Streams a space's chunks around the viewer (plan M5.4, rings 0.4.0 M24-A).
+## Streams a space's chunks around the viewer, in rings.
 ##
 ## A manifest may list chunks: separate .glb files with a bounding box in
 ## space coordinates. Chunks within their load radius of the viewer are
@@ -21,9 +21,9 @@ extends Node
 ## yet; and a covered chunk is not fetched at all while its coverers are in
 ## and staying (inside their load radius).
 ##
-## When the OS runs short of memory (trim_memory(), Android review P6) every
-## radius shrinks to LOW_MEMORY_SCALE and far chunks are freed at once; they
-## grow back after RELAX_AFTER_S without another warning.
+## When the OS runs short of memory (trim_memory()) every radius shrinks to
+## LOW_MEMORY_SCALE and far chunks are freed at once; they grow back after
+## RELAX_AFTER_S without another warning.
 ##
 ## Weaker quality tiers draw less of a big streamed space: QualityManager's
 ## ring_scale() (tier_scale here) shortens every radius too.

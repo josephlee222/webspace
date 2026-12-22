@@ -1,12 +1,12 @@
 class_name CreatorPieceTool
 extends RefCounted
-## The editor's piece handling (0.4.0 M23-C, docs/creating.md): placing a
-## piece chosen in the Pieces sheet where the creator taps, picking a piece
-## by its preview or marker, dragging it over the ground (it lands on the
-## cubes under the pointer, on a 25 cm grid), turning, raising, renaming,
-## copying and deleting it, and changing its settings. Every change goes
-## through the editor's history (one undo step each; quick repeats of the
-## same setting merge) and redraws only that piece's preview.
+## The editor's piece handling (docs/creating.md): placing a piece chosen in
+## the Pieces sheet where the creator taps, picking a piece by its preview or
+## marker, dragging it over the ground (it lands on the cubes under the
+## pointer, on a 25 cm grid), turning, raising, renaming, copying and deleting
+## it, and changing its settings. Every change goes through the editor's
+## history (one undo step each; quick repeats of the same setting merge) and
+## redraws only that piece's preview.
 ##
 ## CreatorModel owns it and listens to `edited` to save and recheck.
 

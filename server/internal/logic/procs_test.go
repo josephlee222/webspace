@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-// A proc runs with its arguments, can call another proc, and sees the
-// caller's player (0.4.0 R.11).
+// A proc runs with its arguments, can call another proc, and sees the caller's
+// player.
 func TestProcsRunWithArgs(t *testing.T) {
 	e := newTest(t, `"vars": {"total": 0, "last": ""}, "player_vars": {"coins": 0},
 	  "procs": {

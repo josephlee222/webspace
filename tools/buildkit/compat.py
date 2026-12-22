@@ -46,7 +46,7 @@ def cmd_compat(old: str, only: str | None) -> None:
     spaces = work / "spaces"
     shutil.rmtree(spaces, ignore_errors=True)
     cmd_pack([], spaces)
-    # A space made in the editor with pieces older apps know (0.4.0 M25.9).
+    # A space made in the editor with pieces older apps know.
     made = work / "made"
     shutil.rmtree(made, ignore_errors=True)
     run(sys.executable, COMPAT_DIR / "made_space.py", made)

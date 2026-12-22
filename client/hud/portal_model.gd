@@ -1,18 +1,17 @@
 class_name PortalModel
 extends ScreenModel
-## The portal preview PortalCard shows (plans M3.4, M6.11; split out in
-## S5): when the avatar steps into a portal, where it leads (title, host,
-## picture) and a countdown of `delay` seconds (Settings > Portal
-## countdown, 0 to 3 s) before going. Stepping back out cancels; walking or
-## running right through goes at once (v0.3.1), so nobody runs on past the
-## portal and off the world's edge. A portal to
-## another server is called out, and one that is not answering, or not
-## secure (plain http on a local network), pauses until the person chooses.
-## It wraps a SpaceRuntime so the card never touches it.
+## The portal preview PortalCard shows: when the avatar steps into a portal,
+## where it leads (title, host, picture) and a countdown of `delay` seconds
+## (Settings > Portal countdown, 0 to 3 s) before going. Stepping back out
+## cancels; walking or running right through goes at once (v0.3.1), so nobody
+## runs on past the portal and off the world's edge. A portal to another server
+## is called out, and one that is not answering, or not secure (plain http on a
+## local network), pauses until the person chooses. It wraps a SpaceRuntime so
+## the card never touches it.
 ##
-## Space logic can also offer a portal (v0.2 M10.11, offer()): the card
-## shows where it leads, from which space, with Go; nothing happens unless
-## the visitor taps it, and the offer lapses after OFFER_SECONDS.
+## Space logic can also offer a portal (offer()): the card shows where it
+## leads, from which space, with Go; nothing happens unless the visitor taps
+## it, and the offer lapses after OFFER_SECONDS.
 ##
 ## Changes are sent at once (flush): the card shows in the frame the
 ## avatar steps in.
@@ -44,6 +43,15 @@ var accent := Color(0, 0, 0, 0)
 ## Offered by the space's logic (no portal to step out of): `space_name` offered it.
 var offered := false
 var space_name := ""
+
+
+## Settings > Controls > Portal countdown.
+func bind_settings() -> void:
+	Settings.on(self, UserSettings.PORTAL_DELAY, _set_delay)
+
+
+func _set_delay(seconds: Variant) -> void:
+	delay = float(seconds)
 
 
 func attach(rt: SpaceRuntime) -> void:
@@ -176,8 +184,8 @@ func _on_entered(p: Portal) -> void:
 	paused = false
 	why = ""
 	picture = null
-	# Until the preview's picture, if it has one: the portal's own colour
-	# (its style, v0.3 M16.11), else a steady tint of the target.
+	# Until the preview's picture, if it has one: the portal's own colour (its
+	# style), else a steady tint of the target.
 	tint = p.style.color if p.style and p.style.has_color else Places.tint(p.target)
 	accent = p.style.color if p.style and p.style.has_color else Color(0, 0, 0, 0)
 	title = p.title if p.title != "" else "Portal"

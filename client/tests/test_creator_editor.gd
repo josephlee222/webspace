@@ -1,11 +1,11 @@
 extends GutTest
-## 0.4.0 M23-B: the editor screen over a real project. The model opens a
-## template on a worker, taps place cubes that undo and save, layers come
-## and go, colours change kind, closing saves and reopening restores the
-## camera; keys reach the model; the screen takes phone and desktop shapes;
-## the start page's Create section makes a project and opens it. M23-C:
-## the rail opens the Pieces and Stamps sheets, a picked piece lands where
-## you tap and its inspector edits it, a stamp writes cubes, all on one undo.
+## The editor screen over a real project. The model opens a template on a
+## worker, taps place cubes that undo and save, layers come and go, colours
+## change kind, closing saves and reopening restores the camera; keys reach the
+## model; the screen takes phone and desktop shapes; the start page's Create
+## section makes a project and opens it; the rail opens the Pieces and Stamps
+## sheets, a picked piece lands where you tap and its inspector edits it, a
+## stamp writes cubes, all on one undo.
 
 const ROOT := "user://test_creator_editor"
 

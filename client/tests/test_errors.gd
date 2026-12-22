@@ -1,5 +1,5 @@
 extends GutTest
-## Error pages and room problems (plan M6.16).
+## Error pages and room problems.
 
 var _runtime: SpaceRuntime
 
@@ -79,7 +79,7 @@ func test_page_lays_out_the_problem() -> void:
 	page.details_button.button_pressed = true
 	assert_true(page.details.visible and page.copy_button.is_visible_in_tree(), "details open on tap")
 	assert_string_contains(page.details_label.text, "example.com")
-	# The icon disc is a kit Thumbnail in the problem's colour (U4).
+	# The icon disc is a kit Thumbnail in the problem's colour.
 	var info: Dictionary = page.model.info
 	assert_eq(page.icon_disc.fallback_icon, StringName(info.icon))
 	assert_eq(page.icon_disc.fallback_icon_color, Ui.tone(info.tone, &"text"))
@@ -205,8 +205,8 @@ func test_problem_cards() -> void:
 	presence.problem.emit("room_full", "")
 	notice.run("leave")
 	assert_signal_emitted(notice, "home_requested")
-	# v0.3 M18.6: a space whose min_app is newer turns the app away; the
-	# kick says so with a way to the update.
+	# A space whose min_app is newer turns the app away; the kick says so with
+	# a way to the update.
 	watch_signals(presence)
 	presence._handle({type = "kicked", code = PresenceSync.KICK_PROTOCOL_MISMATCH,
 		message = "this space needs app 0.3.0 or newer (you have 0.2.1): please update the app"})

@@ -108,12 +108,12 @@ func _parse(path: String, r: Result) -> void:
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	# Load embedded images as plain ImageTextures. Compressing at load time
-	# (Basis) is too slow on phones; spaces ship KTX2 instead (M5.3), which
-	# Godot uploads GPU-compressed.
+	# (Basis) is too slow on phones; spaces ship KTX2 instead, which Godot
+	# uploads GPU-compressed.
 	state.handle_binary_image = GLTFState.HANDLE_BINARY_EMBED_AS_UNCOMPRESSED
-	# Files packed by tools/pack (M5.3) use EXT_meshopt_compression, which
-	# Godot cannot read: core decodes them to a plain GLB first, still on this
-	# worker thread. Plain files go straight to Godot's file reader.
+	# Files packed by tools/pack use EXT_meshopt_compression, which Godot
+	# cannot read: core decodes them to a plain GLB first, still on this worker
+	# thread. Plain files go straight to Godot's file reader.
 	var err := OK
 	if _uses_meshopt(path):
 		var d := WebspaceGlb.decompress(FileAccess.get_file_as_bytes(path))

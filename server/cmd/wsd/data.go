@@ -34,8 +34,8 @@ While wsd runs it holds the store: use its admin page (Saved data), or
 stop it. export and backup then go through the local admin page.
 `
 
-// dataCmd runs "wsd data ...": saved data tools for people who run the
-// server, on the store file itself (v0.3 M14.13).
+// dataCmd runs "wsd data ...": saved data tools for people who run the server,
+// on the store file itself.
 func dataCmd(args []string, stdout, stderr io.Writer) int {
 	fl := flag.NewFlagSet("data", flag.ContinueOnError)
 	fl.SetOutput(stderr)

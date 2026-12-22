@@ -17,13 +17,13 @@ import (
 // clients see the space as it starts.
 const LogicProtocol = uint16(wsproto.ProtocolVersionV3)
 
-// PortalProtocol is the first version told about closed portals (v0.3
-// M16) and NPCs (M17); version 3 apps get the same logic without them:
-// every portal stays open and NPCs are not there.
+// PortalProtocol is the first version told about closed portals and NPCs;
+// version 3 apps get the same logic without them: every portal stays open and
+// NPCs are not there.
 const PortalProtocol = uint16(4)
 
-// LogicInput rate per client (M10.7), like chat: a press a tick at most,
-// with refusals counted as strikes.
+// LogicInput rate per client, like chat: a press a tick at most, with refusals
+// counted as strikes.
 const LogicRate, LogicBurst = 10, 10
 
 // LogicHz is how often logic changes go out (with every second snapshot at
@@ -55,8 +55,8 @@ func (r *Room) LogicStatus() string {
 }
 
 // LogicDebug is a room's logic as the admin API shows it (the app's debug
-// menu, M10.15): everything, private variables included, so it is only
-// served where the admin page is (loopback or the [admin] token).
+// menu): everything, private variables included, so it is only served where
+// the admin page is (loopback or the [admin] token).
 type LogicDebug struct {
 	Status  string         `json:"status"`
 	State   map[string]any `json:"state,omitempty"`

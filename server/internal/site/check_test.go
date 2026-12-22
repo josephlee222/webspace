@@ -12,7 +12,7 @@ import (
 )
 
 // A space whose scene is missing cannot serve: the check says why, and the
-// front page and the well-known index leave it out (0.4.0 R.4).
+// front page and the well-known index leave it out.
 func TestBrokenSpaceIsNotListed(t *testing.T) {
 	data := t.TempDir()
 	testspace.Space(t, data, "plaza", "Plaza")

@@ -52,12 +52,12 @@ def cmd_shots(spaces: list[str], out: Path, size: str, thumbnails: bool = False,
     calls per view. Needs the host library (build.py native) and, on Linux
     without a display, xvfb-run and a Vulkan driver (mesa-vulkan-drivers).
     --thumbnails also saves each space's first view as <space>/thumbnail.png
-    (320 x 180, plain git), which its space.json then lists (v0.2 M7.20).
+    (320 x 180, plain git), which its space.json then lists.
     --hours 13,18.5,0 renders a space with a skybox at those hours of the day
-    (views named <view>-h18_5), as a timed sky shows them (v0.2 M8.6).
+    (views named <view>-h18_5), as a timed sky shows them.
     --people plaza:lobby renders that view again with the built-in avatars
     in front of the camera, near (<view>-people) and with their far copies
-    (<view>-people-far) (v0.3.1 M19.36)."""
+    (<view>-people-far)."""
     ensure_gltfgen_deps()
     lib = list((CLIENT / "bin").glob("libwebspace.*template_debug*")) + list((CLIENT / "bin").glob("webspace.*.dll"))
     if not lib:
@@ -104,8 +104,8 @@ PORTRAITS = CLIENT / "avatar" / "portraits"
 
 def cmd_portraits(size: int) -> None:
     """Renders the built-in avatars' portraits (head and shoulders, clear
-    background) into client/avatar/portraits/<name>.png for Settings > You
-    (v0.2 M7.22). Plain git, like the icons; run it again when an avatar
+    background) into client/avatar/portraits/<name>.png for Settings > You.
+    Plain git, like the icons; run it again when an avatar
     changes. Needs xvfb-run and a Vulkan driver on Linux without a display."""
     run(sys.executable, CLIENT / "avatar" / "models" / "generate.py")
     g = import_client()

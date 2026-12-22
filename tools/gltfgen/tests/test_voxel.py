@@ -1,4 +1,4 @@
-"""Voxel kit (voxel plan, VX-2): brushes, patterns, the greedy mesher, .vox
+"""Voxel kit (voxel plan): brushes, patterns, the greedy mesher, .vox
 files. Run: python tools/build.py test py"""
 
 from __future__ import annotations

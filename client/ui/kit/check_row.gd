@@ -1,7 +1,7 @@
 class_name CheckRow
 extends HBoxContainer
-## One line of a checklist (v0.2 M9.5): a tick or a cross, what was checked
-## and its value, as in the avatar import screen's budget:
+## One line of a checklist: a tick or a cross, what was checked and its value,
+## as in the avatar import screen's budget:
 ##
 ##     CheckRow.make("Triangles", "23 400 of 32 000", true)
 ##

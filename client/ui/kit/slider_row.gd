@@ -1,7 +1,7 @@
 class_name SliderRow
 extends FieldRow
-## Title, its value on a chip and a full-width slider under them (plan
-## M6.18; a FieldRow preset since 0.4.0 M26.14), e.g. "Render scale  80%",
+## Title, its value on a chip and a full-width slider under them
+## (a FieldRow preset), e.g. "Render scale  80%",
 ## with an optional hint under the title.
 
 signal value_changed(value: float)

@@ -1,9 +1,9 @@
 extends GutTest
-## v0.3.1 (M19.6): nobody can walk or run off a sample space. From every
-## spawn, an avatar runs in each of 8 directions until it stops (a wall, the
-## edge walls, a hedge) and must still stand on the world. Before the edge
-## walls, running through the plaza's farm arch dropped people off the
-## world. Physics runs in a loop, not in real time.
+## v0.3.1: nobody can walk or run off a sample space. From every spawn, an
+## avatar runs in each of 8 directions until it stops (a wall, the edge walls,
+## a hedge) and must still stand on the world. Before the edge walls, running
+## through the plaza's farm arch dropped people off the world. Physics runs in
+## a loop, not in real time.
 
 const STEP := 1.0 / 60.0
 const MAX_SECONDS := 40.0  # 180 m at run speed: past any sample's edge

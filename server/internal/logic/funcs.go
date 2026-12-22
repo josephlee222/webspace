@@ -12,8 +12,8 @@ import (
 	"github.com/josephlee222/webspace/server/internal/logic/expr"
 )
 
-// addSavedFuncs adds the functions for games that last (v0.3 M14.8): the
-// wall clock, map helpers and the space-wide ranking.
+// addSavedFuncs adds the functions for games that last: the wall clock, map
+// helpers and the space-wide ranking.
 func addSavedFuncs(m map[string]*expr.Func) {
 	// now(): seconds since 1970 on the server's clock, to store and compare.
 	m["now"] = &expr.Func{Min: 0, Max: 0, Fn: func(env expr.Env, _ []expr.Value) (expr.Value, error) {
@@ -35,7 +35,7 @@ func addSavedFuncs(m map[string]*expr.Func) {
 		return expr.TextValue(TimeText(n)), nil
 	}}
 	// date_text(seconds): the calendar day of a now() value in the rules'
-	// time_zone, as "21 Dec" (0.4.0 M25-A, for labels such as the Hall's).
+	// time_zone, as "21 Dec" (for labels such as the Hall's).
 	m["date_text"] = &expr.Func{Min: 1, Max: 1, Fn: func(env expr.Env, a []expr.Value) (expr.Value, error) {
 		n, ok := a[0].Num()
 		if !ok || math.IsNaN(n) || math.IsInf(n, 0) {

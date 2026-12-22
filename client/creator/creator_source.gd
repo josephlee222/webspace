@@ -1,10 +1,9 @@
 class_name CreatorSource
 extends RefCounted
-## One space open in the editor (0.4.0 M23-A, docs/creating.md): its
-## voxspace.json as a Dictionary (WebspaceVoxelWorld keeps ints and floats
-## apart, so a save the editor didn't change is byte for byte the file it
-## read) and its layers in a WebspaceVoxelWorld, doc.layers[i] being world
-## layer i.
+## One space open in the editor (docs/creating.md): its voxspace.json as a
+## Dictionary (WebspaceVoxelWorld keeps ints and floats apart, so a save the
+## editor didn't change is byte for byte the file it read) and its layers in a
+## WebspaceVoxelWorld, doc.layers[i] being world layer i.
 ##
 ## open() reads files: call it on a worker (rule 4). Saving is in two
 ## halves so the main thread never waits on the disk: take_save() on the

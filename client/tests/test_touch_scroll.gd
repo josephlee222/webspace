@@ -1,7 +1,7 @@
 extends GutTest
-## Drag to scroll on touch screens (TouchScroller, S4): from the Android
-## feedback that settings were hard to scroll and options flipped under a
-## scrolling finger. Real touch events, end to end (emulated mouse included).
+## Drag to scroll on touch screens (TouchScroller): from the Android feedback
+## that settings were hard to scroll and options flipped under a scrolling
+## finger. Real touch events, end to end (emulated mouse included).
 
 var layer: CanvasLayer
 var scroll: ScrollContainer

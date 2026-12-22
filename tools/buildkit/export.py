@@ -31,10 +31,9 @@ EXPORTS = {
     "android-emulator": ("Android Emulator", "android-x86_64", "android-emulator/Webspace.apk"),
     "ios": ("iOS", "ios-arm64", "ios/Webspace.ipa"),
 }
-# Shader baker (plan M5.7): the editor must run the target's renderer on a
-# RenderingDevice while exporting. Linux hosts bake Vulkan only (Windows and
-# Android); iOS needs Metal, which only a macOS host bakes, so its preset has
-# the baker off.
+# Shader baker: the editor must run the target's renderer on a RenderingDevice
+# while exporting. Linux hosts bake Vulkan only (Windows and Android); iOS
+# needs Metal, which only a macOS host bakes, so its preset has the baker off.
 BAKE_RENDERER = {"windows": "forward_plus", "android": "mobile", "android-aab": "mobile"}
 # Preset options changed for one export only (export_presets.cfg is put back
 # afterwards). The version comes from VERSION or WEBSPACE_VERSION (a tag).
@@ -69,9 +68,9 @@ def preset_overrides(preset: str, options: dict[str, str]) -> str | None:
     return text
 
 
-# The app's own Java helpers (client/platform/android: IdentityVault, M15-B).
-# javac and a zip make the AAR; Godot's Gradle build dexes it (the export
-# plugin lists it in _get_android_libraries). No Gradle project of our own.
+# The app's own Java helpers (client/platform/android: IdentityVault). javac
+# and a zip make the AAR; Godot's Gradle build dexes it (the export plugin
+# lists it in _get_android_libraries). No Gradle project of our own.
 ANDROID_JAVA_SRC = CLIENT / "platform" / "android"
 ANDROID_AAR = CLIENT / "addons" / "webspace_export" / "android" / "webspace-platform.aar"
 ANDROID_JAVA_CLASSES = ("io/github/josephlee222/webspace/platform/IdentityVault",)
@@ -152,20 +151,38 @@ def cmd_export(name: str, release: bool, skip_native: bool) -> None:
     old_project = project.read_text()
     project.write_text(re.sub(r'(?m)^config/version=.*$', f'config/version="{app_version()}"', old_project))
     try:
-        p = subprocess.run([*editor, mode, preset, dest], capture_output=True, text=True)
+        code, log = run_export([*editor, mode, preset, str(dest)])
     finally:
         project.write_text(old_project)
         if old is not None:
             (CLIENT / "export_presets.cfg").write_text(old)
-    log = p.stdout + p.stderr
-    print(log)
-    if p.returncode != 0 or "ERROR: Project export for preset" in log or "FAILURE: Build failed" in log:
+    if code != 0 or "ERROR: Project export for preset" in log or "FAILURE: Build failed" in log:
         sys.exit(f"export of {preset} failed")
     if "--headless" not in editor and "Baking shaders" not in log:
         sys.exit(f"export of {preset}: the shader baker did not run")
     if preset.startswith("Android"):
         check_android_classes(dest)
     print(f"exported {dest}")
+
+
+# Gradle fetches its libraries from Maven while it exports; the servers now and
+# then answer 429 (too many requests) or 5xx.
+DOWNLOAD_FAILED = re.compile(r"Could not (?:GET|HEAD) |Received status code (?:429|5\d\d)")
+DOWNLOAD_WAITS = (30, 90)  # seconds before each further try
+
+
+def run_export(cmd: list[str], waits: tuple[int, ...] = DOWNLOAD_WAITS) -> tuple[int, str]:
+    """Runs Godot's export and prints its log; tries again when it failed on a
+    download, and only then. Returns the last exit code and log."""
+    for wait in (*waits, None):
+        p = subprocess.run(cmd, capture_output=True, text=True)
+        log = p.stdout + p.stderr
+        print(log, flush=True)
+        if wait is None or not DOWNLOAD_FAILED.search(log) or "BUILD SUCCESSFUL" in log:
+            break
+        print(f"a download failed, trying again in {wait} s", flush=True)
+        time.sleep(wait)
+    return p.returncode, log
 
 
 def export_editor(name: str, g: str) -> list[str]:
@@ -207,7 +224,7 @@ def launcher_activity(adb: str) -> str:
 def cmd_smoke(apk: Path, timeout: int, shot: Path) -> None:
     """Installs the APK on the running emulator or device, opens the bundled
     plaza, waits for it, takes a screenshot and fails on native or script
-    errors in logcat (Android review C2)."""
+    errors in logcat."""
     adb = os.environ.get("ADB") or need("adb")
     run(adb, "wait-for-device")
     run(adb, "install", "-r", "-g", apk)

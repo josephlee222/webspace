@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the "gallery" sample space (voxel style, voxel plan VX-4).
+"""Generate the "gallery" sample space (voxel style).
 
 Writes samples/gallery/scene.glb and samples/gallery/space.json. Built with
 the voxel kit in tools/gltfgen like the plaza, and byte-identical on every
@@ -8,13 +8,12 @@ OS, so space.json can carry the scene's sha256.
     python3 samples/gallery/generate.py           # write scene.glb + space.json
     python3 samples/gallery/generate.py --check   # fail if space.json is stale
 
-The second sample space (build plan M3.7): a walled hall used by Gate M3 with
-a portal back to the plaza, whose north gate leads here.
+The second sample space: a walled hall with a portal back to the plaza, whose north gate leads here.
 
 Layout (metres, glTF +Y up; the hall runs along Z, entrance at +Z):
 
     south (z = +9): portal to ../plaza#gallery_door under a PLAZA sign;
-    west (z = 2.5): a doorway under a QUIZ sign to the quiz (v0.2 M11.9);
+    west (z = 2.5): a doorway under a QUIZ sign to the quiz;
             spawn "entrance" in front; a reception desk to the east
     middle: six exhibits behind rope barriers (bust, bronze ring, twisted
             tower, marble spheres, vase, block sculpture), each with a
@@ -27,8 +26,8 @@ Layout (metres, glTF +Y up; the hall runs along Z, entrance at +Z):
 
 Contracts other code relies on: spawns "entrance" (0,0,4), "mezzanine"
 (0,2.5,-17.5) and "quiz_door" (-4,0,2.5) looking +X; portal "plaza_gate" to
-../plaza#gallery_door at (0,0,9) facing into the hall; portal "quiz_gate" to
-../quiz#entrance in a doorway on the west wall at z 2.5 (v0.2 M11.9); pad
+../plaza#gallery_door at (0,0,9) facing into the hall; portal "quiz_gate" to.
+./quiz#entrance in a doorway on the west wall at z 2.5; pad
 "mezzanine_pad" to #mezzanine at (-3,0,-13). Stair steps
 are 0.25 m (the avatar climbs 0.35 m).
 
@@ -491,8 +490,8 @@ class Gallery(SpaceScene):
         self._spotlight(kind, (face - sx * SPOT_OUT, y1 + 0.45, along), -90.0 * sx)
 
     def _spotlight(self, kind: str, at, yaw: float):
-        """A warm spot from just under the lamp bar onto the picture (v0.2
-        M8.12): lights add no triangles, and no chunk gets more than 8."""
+        """A warm spot from just under the lamp bar onto the picture:
+        lights add no triangles, and no chunk gets more than 8."""
         self.light(f"spot_{kind}", at, type="spot", yaw=yaw, pitch=-40.0, angle=45.0,
                    range=5.0, energy=6.0, color="#ffeccc")
 
@@ -504,7 +503,7 @@ class Gallery(SpaceScene):
             for dz in (-1.0, 0.875):
                 g.box((-0.25, 0, z + dz), (0.25, 0.375, z + dz + V), c["dark"])
             self.col_box(f"bench_{i}", (0, 0.25, z), (0.5, 0.5, 2.5))
-            # no back: one seat looks at each wall (0.4.0 M25.4: Sit)
+            # no back: one seat looks at each wall (Sit)
             self.seat(f"bench_{i}_east", (0.0, 0.5, z - 0.6), -90.0, height=0.5)
             self.seat(f"bench_{i}_west", (0.0, 0.5, z + 0.6), 90.0, height=0.5)
 
@@ -583,14 +582,14 @@ class Gallery(SpaceScene):
         g.box((-width / 2 - V, 3.375, z - 0.125), (width / 2 + V, 4.25, z + 0.125), c["beam"])
         # read from the hall (looking +z), so the letters are mirrored in x
         g.extrude(text_rows("PLAZA", mirror=True), {"#": c["gold"]}, at=(-width / 2, 3.5, z - 0.25), plane="xy")
-        # Styled (v0.3 M16): the plaza's own picture, once you have been there.
+        # Styled: the plaza's own picture, once you have been there.
         self.link("plaza_gate", "../plaza#gallery_door", (0, 0, z), yaw=180.0, title="Plaza", size=(1.75, 3.0, 0.6),
                   style={"surface": "preview", "particles": "sparkles", "color": "#ffd27a", "arrive": "ring",
                          "sound": "wind", "enter_sound": "bell", "transition": "iris"})
 
     def _quiz_door(self):
-        # West wall (v0.2 M11.9): a glowing doorway to the quiz hall in a
-        # marble frame, a QUIZ sign over it, facing into the hall (+X).
+        # West wall: a glowing doorway to the quiz hall in a marble frame, a
+        # QUIZ sign over it, facing into the hall (+X).
         g, c = self.g, self.c
         x, z = -HALF_X, QUIZ_DOOR_Z
         z0, z1 = z - 1.0, z + 1.0
@@ -608,7 +607,7 @@ class Gallery(SpaceScene):
                   mode="replace")  # inlaid, so no sides to draw
         self.light("quiz_door_light", (x + 1.4, 3.6, z), type="spot", yaw=90.0, pitch=-50.0, angle=45.0,
                    range=5.0, energy=2.5, color="#e2dcff")
-        # On the frame's plane, so the styled surface fills the opening (v0.3 M16).
+        # On the frame's plane, so the styled surface fills the opening.
         self.link("quiz_gate", "../quiz#entrance", (x + V, 0, z), yaw=90.0, title="Quiz",
                   size=(2.0, 2.8, 0.8), style={"surface": "shimmer", "color": "#8f7bff", "arrive": "ring",
                          "enter_sound": "pop", "transition": "white"})

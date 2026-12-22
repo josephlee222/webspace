@@ -1,10 +1,9 @@
 class_name CreatorChecks
 extends RefCounted
-## The editor's own checks (0.4.0 M23-B, docs/creating.md): quick local
-## versions of what wsd's build and validate refuse, so a creator sees a
-## problem while building, not after an upload. Test on server (M23-D) runs
-## the real ones. Each problem says what to do and, where it has a place,
-## gives a box for Show me.
+## The editor's own checks (docs/creating.md): quick local versions of what
+## wsd's build and validate refuse, so a creator sees a problem while building,
+## not after an upload. Test on server runs the real ones. Each problem says
+## what to do and, where it has a place, gives a box for Show me.
 ##
 ## Problems stop a publish; warnings don't.
 

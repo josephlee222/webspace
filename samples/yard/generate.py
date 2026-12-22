@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the "yard" sample space (0.4.0 M21-B): the Build Yard.
+"""Generate the "yard" sample space: the Build Yard.
 
 A builders' yard behind the plaza's west arch where visitors build with
 coloured blocks on 4 m benches (build canvases): alone against Rivet's

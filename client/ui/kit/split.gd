@@ -1,9 +1,9 @@
 class_name Split
 extends Container
-## Two parts side by side when there is room, one above the other when
-## there isn't (v0.3 M13.3): a picture beside its text, a list beside its
-## details. The choice is by the split's own width (UiTokens.SPLIT_MIN, or
-## `min_dp`), so it works the same in a window, a sheet or a pane.
+## Two parts side by side when there is room, one above the other when there
+## isn't: a picture beside its text, a list beside its details. The choice is
+## by the split's own width (UiTokens.SPLIT_MIN, or `min_dp`), so it works the
+## same in a window, a sheet or a pane.
 ##
 ##     B.split(picture, text, 0.4)   # the first part gets 40% of the width
 ##

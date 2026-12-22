@@ -1,8 +1,7 @@
 class_name StartCards
 extends RefCounted
-## The start page's cards (plan M6.10, out of StartScreen in 0.4.0 M23-B):
-## a bookmark chip and a recent space card. `open_menu(card, target)`
-## opens the card's menu on a long press.
+## The start page's cards: a bookmark chip and a recent space card.
+## `open_menu(card, target)` opens the card's menu on a long press.
 
 ## Bookmark dot, dp.
 const DOT_DP := 32.0
@@ -32,7 +31,7 @@ static func bookmark(b: Dictionary, model: StartModel, open_menu: Callable) -> C
 
 
 ## A recent card from a StartModel.card() row, its picture `picture_dp` tall:
-## the host may be cut with "…", the time keeps its own place (review M5).
+## the host may be cut with "…", the time keeps its own place.
 static func recent(e: Dictionary, model: StartModel, open_menu: Callable, picture_dp: float) -> PictureCard:
 	var card := PictureCard.make(e.title, e.subtitle, e.when, e.tint)
 	card.tooltip_text = e.address

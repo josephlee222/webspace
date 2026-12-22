@@ -1,8 +1,8 @@
 class_name WelcomeCard
 extends VBoxContainer
-## The start page's welcome on first launch (v0.3 M15.14): a name, a pick
-## of the built-in avatars, then Done or Skip; either way it doesn't come
-## back (Settings > You changes both later). Data from StartModel.welcome().
+## The start page's welcome on first launch: a name, a pick of the built-in
+## avatars, then Done or Skip; either way it doesn't come back (Settings > You
+## changes both later). Data from StartModel.welcome().
 
 var name_field: TextField
 var avatars: TileGrid

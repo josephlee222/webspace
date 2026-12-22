@@ -12,7 +12,7 @@ signal close_requested
 
 ## Lines kept above the bar.
 const RECENT_LINES := 3
-## The bar and its lines stay under this height, dp (P1: was a 227 dp sheet).
+## The bar and its lines stay under this height, dp.
 const MAX_DP := 120.0
 
 var recent: VBoxContainer

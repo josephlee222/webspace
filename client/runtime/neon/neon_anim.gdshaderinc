@@ -1,8 +1,8 @@
-// Neon animation (0.4.0 M20-A), shared by neon.gdshader and holo.gdshader.
-// A material holds up to 15 rows (WS_material "anims"); each vertex names
-// one in TEXCOORD_1.y (0 is still). A row is (kind, speed in Hz, phase):
-// kind 1 blink, 2 pulse, 3 scroll, 4 flicker. Global ws_motion is 0 when
-// the person turned on Reduce motion: every sign then holds steady.
+// Neon animation, shared by neon.gdshader and holo.gdshader. A material holds
+// up to 15 rows (WS_material "anims"); each vertex names one in TEXCOORD_1.y
+// (0 is still). A row is (kind, speed in Hz, phase): kind 1 blink, 2 pulse, 3
+// scroll, 4 flicker. Global ws_motion is 0 when the person turned on Reduce
+// motion: every sign then holds steady.
 
 global uniform float ws_motion;
 

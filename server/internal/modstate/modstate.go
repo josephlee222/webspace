@@ -1,7 +1,7 @@
-// Package modstate keeps what moderators and the admin decided about
-// people (0.4.0 R-A): bans, roles granted at run time and space mutes. With
-// a store they outlast a restart (they ride in the saved data file and its
-// backups); without one they live in memory.
+// Package modstate keeps what moderators and the admin decided about people:
+// bans, roles granted at run time and space mutes. With a store they outlast a
+// restart (they ride in the saved data file and its backups); without one they
+// live in memory.
 //
 // Keys in the store (beside the saved package's r/p/t kinds):
 //

@@ -1,5 +1,5 @@
 extends GutTest
-## M1.2: SpaceLoader loads plaza off the main thread.
+## SpaceLoader loads plaza off the main thread.
 
 var _loader: SpaceLoader
 
@@ -17,7 +17,7 @@ func test_loads_plaza_quickly_with_matching_node_count() -> void:
 		return
 	assert_lt(r.elapsed_ms, 2000.0, "plaza should load in under 2 s on desktop")
 	# One Godot node per glTF node plus the root, plus a trigger and its shape
-	# for each OMI_link portal (M3.3) and its camera slab, a body and a shape
+	# for each OMI_link portal and its camera slab, a body and a shape
 	# (v0.3.1).
 	var portals := r.root.find_children("Portal", "Area3D", true, false).size()
 	assert_eq(portals, 5, "the plaza's gallery gate, farm arch, yard arch, city ring and picnic door")

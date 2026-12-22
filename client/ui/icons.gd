@@ -1,10 +1,9 @@
 class_name UiIcons
 extends RefCounted
-## The icon set (plan M6.18): Lucide SVGs (ISC licence, see
-## res://ui/icons/LICENSE), only the ones the app uses. Each file is
-## imported with "Keep File" so exports carry the SVG itself and the app
-## rasterises it at the pixel size it is drawn at, sharp at any UI size or
-## screen density.
+## The icon set: Lucide SVGs (ISC licence, see res://ui/icons/LICENSE), only
+## the ones the app uses. Each file is imported with "Keep File" so exports
+## carry the SVG itself and the app rasterises it at the pixel size it is drawn
+## at, sharp at any UI size or screen density.
 ##
 ## To add an icon: copy it from lucide-static (VERSIONS.md) into
 ## res://ui/icons with a .import file next to it (importer="keep"), and add
@@ -46,9 +45,9 @@ static func texture(name: StringName, px: int, logical: float, tint := Color.WHI
 	return tex
 
 
-## `name` with a `ring` coloured edge `ring_px` wide round its strokes, so
-## it reads over any background like an outlined Label3D (tags over
-## avatars, v0.3 M17.9). An Image `px` square, or null.
+## `name` with a `ring` coloured edge `ring_px` wide round its strokes, so it
+## reads over any background like an outlined Label3D (tags over avatars). An
+## Image `px` square, or null.
 static func outlined(name: StringName, px: int, tint: Color, ring: Color, ring_px: float) -> Image:
 	var back := _rasterise(name, px, ring, 2.0 + 2.0 * ring_px * 24.0 / px)
 	var front := _rasterise(name, px, tint)

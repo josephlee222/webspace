@@ -1,6 +1,6 @@
 // Package store keeps small values on disk for wsd: the saved data of space
-// logic (v0.3 M14). Keys are strings, values are bytes, and every write is
-// a batch that lands whole or not at all.
+// logic. Keys are strings, values are bytes, and every write is a batch that
+// lands whole or not at all.
 //
 // Open gives the bbolt store (one file, safe against crashes: a batch is
 // one transaction); NewMemory gives a store for tests. The saved package

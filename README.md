@@ -22,8 +22,8 @@ What a space can have: a sky with presets, horizons and a shared day cycle; movi
 ## Design docs
 
 - [Initial backend and client spec](https://claude.ai/artifact/9Qdsu9GqcEvxBHnnHD1yfQ)
-- [Build plan (milestones M0 to M6)](https://claude.ai/artifact/YRBisFWSAbAzbUVZQ6n5VE)
-- [v0.2 build plan (milestones M7 to M11)](https://claude.ai/artifact/X7AWvq17KxZdZwRPufkCvT)
+- [Build plan](https://claude.ai/artifact/YRBisFWSAbAzbUVZQ6n5VE)
+- [v0.2 build plan](https://claude.ai/artifact/X7AWvq17KxZdZwRPufkCvT)
 
 ## Build
 
@@ -42,4 +42,4 @@ CI runs the same `tools/build.py` commands.
 
 ## Status
 
-The app's version is in [VERSION](VERSION); every release has notes in [docs/releases/](docs/releases/), and [docs/releasing.md](docs/releasing.md) says how one is made. v0.1 (milestones M0 to M6), v0.2 (M7 to M11: UI pass, sky, water and lights, imported avatars, space logic, panes and the quiz room) and v0.3 (M12 to M18: faster CI, motion and UI fixes, saved data, a root identity with a recovery phrase, roles and reports, portal styles and sounds, NPCs, the game kit and the farm) follow the design docs above; 0.3.1 (M19) fixes what the 0.3.0 review and playtest found and gives the built-in avatars a voxel look. 0.4.0 (milestones R and M20 to M26: review fixes, neon, the Build Yard, the space creator with pieces and publishing from the app, Neon City streamed in rings, seats, Picnic Park and a tidier UI kit) is the current release. 0.4.1 (M27) is in progress: it consolidates the code, starting with one builder (wsd) for every voxel space.
+The app's version is in [VERSION](VERSION); every release has notes in [docs/releases/](docs/releases/), and [docs/releasing.md](docs/releasing.md) says how one is made. v0.1, v0.2 (UI pass, sky, water and lights, imported avatars, space logic, panes and the quiz room) and v0.3 (faster CI, motion and UI fixes, saved data, a root identity with a recovery phrase, roles and reports, portal styles and sounds, NPCs, the game kit and the farm) follow the design docs above; 0.3.1 fixes what the 0.3.0 review and playtest found and gives the built-in avatars a voxel look. 0.4.0 (review fixes, neon, the Build Yard, the space creator with pieces and publishing from the app, Neon City streamed in rings, seats, Picnic Park and a tidier UI kit) is the current release. 0.4.1 is in progress: it consolidates the code, starting with one builder (wsd) for every voxel space.

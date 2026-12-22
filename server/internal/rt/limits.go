@@ -8,8 +8,8 @@ import (
 	"github.com/josephlee222/webspace/server/internal/clientip"
 )
 
-// Socket-level limits (M4.6). The room applies per-message rates; these
-// stop a client before a message reaches the room.
+// Socket-level limits. The room applies per-message rates; these stop a client
+// before a message reaches the room.
 const (
 	FrameRate  = 60 // frames per second, sustained (Input 20 + Ping 1 + chat)
 	FrameBurst = 60

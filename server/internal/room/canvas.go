@@ -9,7 +9,7 @@ import (
 	"github.com/josephlee222/webspace/server/proto/wsproto"
 )
 
-// Build canvases (0.4.0 M20-B, docs/logic.md "Canvases").
+// Build canvases (docs/logic.md "Canvases").
 
 // CanvasProtocol is the first version told about build canvases; older
 // apps see the space without them and cannot build.

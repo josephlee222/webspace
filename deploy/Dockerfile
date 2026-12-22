@@ -12,7 +12,7 @@
 # your own next to the samples. The host's reverse proxy should terminate
 # HTTPS: clients only open public spaces over https://.
 
-# Samples are packed (meshopt geometry, KTX2 textures; build plan M5.3):
+# Samples are packed (meshopt geometry, KTX2 textures):
 # about a quarter of the download. Apps from 0.1.0 on read packed spaces.
 # gltfpack from source, so the image builds on any host (release binaries
 # are x86-64 only; Coolify hosts are often ARM64). Same version as

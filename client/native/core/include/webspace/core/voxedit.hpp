@@ -1,7 +1,7 @@
 #pragma once
-// The in-app editor's world (0.4.0 M23-A, docs/creating.md): a voxel space
-// source held as layers of sparse 16-cube bricks that edits change, undo
-// rewinds and the editor meshes brick by brick.
+// The in-app editor's world (docs/creating.md): a voxel space source held as
+// layers of sparse 16-cube bricks that edits change, undo rewinds and the
+// editor meshes brick by brick.
 //
 // - VoxelLayer: one voxspace.json layer (cube size, origin, bounds, its
 //   255-colour palette and material kinds) and its cubes, kept as bricks
@@ -141,11 +141,10 @@ bool load_vox_layer(std::span<const uint8_t> data, VoxelLayer& layer, std::strin
 // are left out, so call fit_bounds() first.
 std::vector<uint8_t> write_vox_layer(const VoxelLayer& layer);
 
-// A build canvas as a .vox file (0.4.0 M25.3, the build view's "Save as a
-// .vox file"): the inverse of vox_to_canvas (file z up, file y along the
-// canvas's -z), written like a layer, so MagicaVoxel and the editor read
-// it. `srgb` is the canvas's palette, colour 1 first; the rest of the
-// file's 255 colours are black.
+// A build canvas as a .vox file (the build view's "Save as a .vox file"): the
+// inverse of vox_to_canvas (file z up, file y along the canvas's -z), written
+// like a layer, so MagicaVoxel and the editor read it. `srgb` is the canvas's
+// palette, colour 1 first; the rest of the file's 255 colours are black.
 std::vector<uint8_t> canvas_to_vox(const VoxelCanvas& canvas, std::span<const std::array<uint8_t, 3>> srgb);
 
 // voxspace.json --------------------------------------------------------------

@@ -1,6 +1,6 @@
-// Package saved keeps the saved variables of space logic (v0.3 M14) in
-// the server's store: room variables shared by every instance of a space,
-// and player variables by the player's key.
+// Package saved keeps the saved variables of space logic in the server's
+// store: room variables shared by every instance of a space, and player
+// variables by the player's key.
 //
 // A Registry owns the store (opened on first use, so a server whose spaces
 // save nothing never creates a file) and one Hub per space path that some

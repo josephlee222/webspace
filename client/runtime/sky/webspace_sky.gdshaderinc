@@ -1,9 +1,9 @@
-// The app's sky (v0.2 M8): a colour gradient with a horizon glow, sun and
-// moon discs, stars, stylised clouds and a far horizon silhouette. Every
-// look comes from uniforms that SpaceEnvironment sets from SkyPresets and
-// the manifest's environment.skybox; nothing here reads TIME. The megacity
-// skyline's windows twinkle through the global uniform ws_twinkle, stepped
-// a few times a second, which like ws_cloud_offset never re-lights.
+// The app's sky: a colour gradient with a horizon glow, sun and moon discs,
+// stars, stylised clouds and a far horizon silhouette. Every look comes from
+// uniforms that SpaceEnvironment sets from SkyPresets and the manifest's
+// environment.skybox; nothing here reads TIME. The megacity skyline's windows
+// twinkle through the global uniform ws_twinkle, stepped a few times a second,
+// which like ws_cloud_offset never re-lights.
 //
 // Cost on phones: Godot re-renders the sky's lighting cubemap whenever a
 // uniform changes, so the cubemap pass (AT_CUBEMAP_PASS) sees only the

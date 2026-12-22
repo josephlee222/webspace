@@ -1,7 +1,7 @@
 class_name SpaceLights
 extends Node
-## A space's lamps (v0.2 M8.11): every point and spot light of the space
-## and its streamed chunks, animated in one _process call.
+## A space's lamps: every point and spot light of the space and its streamed
+## chunks, animated in one _process call.
 ##
 ## Lights come from glTF KHR_lights_punctual (the voxel kit writes them, so
 ## does Blender). Node extras tune them:
@@ -16,10 +16,9 @@ extends Node
 ## Bloom (the Environment's glow) is on from Medium when a space has lights,
 ## and High shadows the nearest Contract.MAX_SHADOWED_LIGHTS spots that ask for it.
 ##
-## Space logic (v0.2 M10.11) switches lamps through set_override(): a lamp
-## switched off by the room stays dark; one switched on behaves as the
-## scene says (a night-only lamp still waits for dusk). Colour and energy
-## can change too.
+## Space logic switches lamps through set_override(): a lamp switched off by
+## the room stays dark; one switched on behaves as the scene says (a night-only
+## lamp still waits for dusk). Colour and energy can change too.
 
 signal changed
 

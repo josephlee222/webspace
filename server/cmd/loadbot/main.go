@@ -1,12 +1,13 @@
 // Command loadbot joins a space's room with many headless clients that walk
 // random paths, and reports what each client receives. It is the load test
-// behind Gate M4 (100 bots, 20 Hz kept, under 25 KB/s per client).
+// behind the room gate (100 bots, 20 Hz kept, under 25 KB/s per client).
 //
 //	go run ./cmd/loadbot -url http://127.0.0.1:8080/plaza -n 100 -d 60s
 //	go run ./cmd/loadbot -url ... -n 100 -d 60s -max-kbps 25 -min-hz 19   # exit 1 if over
-//	go run ./cmd/loadbot -url ... -avatars 10   # bots share 10 custom avatars (v0.2 M9.12)
-//	go run ./cmd/loadbot -url .../logicroom -press pane_button:vote:choice:a|b|c -max-logic-kbps 2   # space logic (M10.9)
-//	go run ./cmd/loadbot -url .../quiz -n 16 -quiz 1 -d 150s -area 7   # play the quiz sample (M11.10)
+//	go run ./cmd/loadbot -url ... -avatars 10   # bots share 10 custom avatars
+//	go run ./cmd/loadbot -url .../logicroom -press pane_button:vote:choice:a|b|c
+//	-max-logic-kbps 2   # space logic
+//	go run ./cmd/loadbot -url .../quiz -n 16 -quiz 1 -d 150s -area 7   # play the quiz sample
 //	go run ./cmd/loadbot -url .../farm -n 50 -d 300s -play ../samples/farm/logic/bots.json   # a bots script (play.go)
 //
 // Each bot runs the real join flow (Ed25519 challenge, token, WebSocket,

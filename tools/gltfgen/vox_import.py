@@ -1,5 +1,5 @@
 """MagicaVoxel .vox files: read them, and stamp a model into a VoxelGrid
-(voxel plan, VX-2). Goxel (open source) and MagicaVoxel both write them,
+(voxel plan). Goxel (open source) and MagicaVoxel both write them,
 so a person can hand-make a statue or a sign for a generated space.
 
     model = read_vox(Path("props/statue.vox").read_bytes())[0]

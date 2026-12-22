@@ -1,10 +1,9 @@
 class_name CreatorUpload
 extends RefCounted
-## Uploads a project's source to its server space by hash (0.4.0 M23-D):
-## the manifest of every file (path, SHA-256, size), then only the files
-## the server says it lacks, then the manifest again, which makes it the
-## space's source. An edit usually sends one .vox file. Hashing and reading
-## run on a worker thread.
+## Uploads a project's source to its server space by hash: the manifest of
+## every file (path, SHA-256, size), then only the files the server says it
+## lacks, then the manifest again, which makes it the space's source. An edit
+## usually sends one .vox file. Hashing and reading run on a worker thread.
 
 ## Files the server takes (docs/hosting.md): the source's JSON and voxels,
 ## and the pictures, sounds and avatars a space shows.

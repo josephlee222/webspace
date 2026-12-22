@@ -11,9 +11,9 @@ var _thumb := ""
 ## Hours of the day to render a skybox space at (arg "hours=13,18.5,0");
 ## empty = the space's own sky only.
 var _hours: Array[float] = []
-## Views to render again with the built-in avatars standing in front of
-## the camera (arg "people=lobby,fountain"; v0.3.1 M19.36): <view>-people
-## near, <view>-people-far at mid distance with their far copies.
+## Views to render again with the built-in avatars standing in front of the
+## camera (arg "people=lobby,fountain"): <view>-people near, <view>-people-far
+## at mid distance with their far copies.
 var _people: PackedStringArray = []
 var _look: SpaceEnvironment
 var _lights: SpaceLights
@@ -87,7 +87,7 @@ func _run(views_path: String, folder: String) -> void:
 	_lights.add(result.root)
 	for node in result.root.find_children("*", "Area3D", true, false):
 		if node is Portal:
-			PortalLook.dress(node, QualityManager.Tier.HIGH, false)  # styled portals (v0.3 M16)
+			PortalLook.dress(node, QualityManager.Tier.HIGH, false)  # styled portals
 	await _show_logic(folder, manifest, result.root)
 	var camera := Camera3D.new()
 	root.add_child(camera)
@@ -114,11 +114,10 @@ func _run(views_path: String, folder: String) -> void:
 	_tree.quit(0)
 
 
-## The space's logic as logic.json starts it, without a room: panes
-## (v0.2 M11-A; bindings are empty), prop sets (v0.3 M18) with their
-## starting models and labels, NPCs standing where they start (v0.3
-## M17), their models read from the folder, and build canvases with their
-## starting blocks (0.4.0 M20-C).
+## The space's logic as logic.json starts it, without a room: panes (bindings
+## are empty), prop sets with their starting models and labels, NPCs standing
+## where they start, their models read from the folder, and build canvases with
+## their starting blocks.
 func _show_logic(folder: String, manifest: Dictionary, scene: Node3D) -> void:
 	var logic_file := String(manifest.get("logic", ""))
 	if logic_file == "":
@@ -167,9 +166,9 @@ func _show_logic(folder: String, manifest: Dictionary, scene: Node3D) -> void:
 	panes.add(scene)
 
 
-## A space with chunks (districts, 0.4.0 M24) streams them round the
-## camera as the app does, so each view shows what a visitor standing
-## there sees: the app's own ChunkStreamer, reading the space's folder.
+## A space with chunks (districts) streams them round the camera as the app
+## does, so each view shows what a visitor standing there sees: the app's own
+## ChunkStreamer, reading the space's folder.
 func _stream(manifest: Dictionary, folder: String, scene: Node3D, camera: Camera3D) -> void:
 	var chunks := []
 	for c: Dictionary in manifest.get("chunks", []):

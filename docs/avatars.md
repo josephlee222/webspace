@@ -153,7 +153,7 @@ built, and whenever it shouldn't show:
   chatted (whose messages you saw in a room this session), No one.
   Muted people always wear their stand-in.
 - Only the **12 nearest** people **within 25 m** wear their own
-  (`PresenceSync.MAX_CUSTOM`, `CUSTOM_RANGE_M`, with 2 m of hysteresis).
+  (`RoomPeople.MAX_CUSTOM`, `CUSTOM_RANGE_M`, with 2 m of hysteresis).
   Built avatars of people further than 40 m are let go; the cache brings
   them back.
 

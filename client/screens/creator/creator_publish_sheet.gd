@@ -70,6 +70,7 @@ func _init(m: CreatorModel) -> void:
 	delete = B.named(B.button(tr("Delete from the server"), &"plain", func() -> void: delete_pressed.emit(), &"danger"),
 		"DeleteButton") as Button
 	delete.icon = Ui.icon(&"trash-2", 18)
+	delete.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var body := B.named(B.vbox(&"2xl", [status, failure, published, no_server, choose_box, where_box, report, buttons,
 		revisions, delete, B.gap(&"sm")]), "Body") as VBoxContainer
 	content.add_child(B.expand(B.scroll(body), true))

@@ -68,10 +68,10 @@ func test_mid_still_animates_at_10_hz() -> void:
 	_at(50.0)
 	_av.apply({"position": _av.position, "rotation": Quaternion(), "velocity": Vector3(3, 0, 0), "flags": 1, "anim": 1})
 	var before: Variant = _av.animator.get("parameters/locomotion/blend_position")
-	for i in 30:
-		await get_tree().process_frame
-	# advance() ran: the tree has a playback position past zero.
 	var playback: AnimationNodeStateMachinePlayback = _av.animator.get("parameters/playback")
+	# Tenths of a second, not frames: without a screen a fast machine runs dozens
+	# of frames before the first one is due.
+	await wait_until(func() -> bool: return playback.get_current_play_position() > 0.0, 2.0)
 	assert_gt(playback.get_current_play_position(), 0.0, "animation moved at MID (was %s)" % [before])
 
 

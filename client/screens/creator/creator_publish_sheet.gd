@@ -156,7 +156,7 @@ func _fill_address() -> void:
 	var p := model.publisher
 	var s := p.servers.find(_origin)
 	if address.text == "" or not address.text.begins_with(String(s.get("prefix", "/")).trim_suffix("/") + "/"):
-		address.text = CreatorServers.path_for(model.title, String(s.get("prefix", "/")))
+		address.text = CreatorServers.path_for(model.project.title, String(s.get("prefix", "/")))
 
 
 func _pick_server() -> void:
@@ -178,7 +178,7 @@ func _choose() -> void:
 	var path := address.text.strip_edges()
 	if not path.begins_with("/"):
 		path = "/" + path
-	await model.publisher.choose(_origin, path, model.title)
+	await model.publisher.choose(_origin, path, model.project.title)
 
 
 func _test() -> void:

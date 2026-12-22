@@ -17,7 +17,7 @@ func _init(f: CreatorParamFields) -> void:
 
 func field(p: Dictionary, title: String, value: Array, set_value: Callable) -> Control:
 	var lines: Array = value.duplicate(true)
-	var lib := fields.model.piece_tool.pieces.lib
+	var lib := fields.model.tools.piece_tool.pieces.lib
 	var box := B.vbox(&"xs", [Text.heading(title)])
 	if lines.is_empty():
 		box.add_child(Text.wrapped(tr("Nothing happens yet. Add what happens, in order."), &"caption"))

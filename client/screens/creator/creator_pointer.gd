@@ -35,7 +35,7 @@ func handle(event: InputEvent, xf: Transform2D) -> bool:
 		last = xf * t.position
 		if t.canceled:
 			gestures.cancel()
-			model.cancel()
+			model.tools.cancel()
 		else:
 			gestures.touch(t.index, last, t.pressed, now)
 	elif event is InputEventScreenDrag:
@@ -56,7 +56,7 @@ func _button(mb: InputEventMouseButton, at: Vector2, now: int) -> void:
 	match mb.button_index:
 		MOUSE_BUTTON_LEFT:
 			if mb.pressed and mb.alt_pressed:
-				model.pick_at(at)
+				model.tools.pick_at(at)
 			else:
 				gestures.mouse_left(at, mb.pressed, now)
 		MOUSE_BUTTON_RIGHT:
@@ -65,7 +65,7 @@ func _button(mb: InputEventMouseButton, at: Vector2, now: int) -> void:
 				_right_turning = false
 			else:
 				if not _right_turning and _right_from.x >= 0.0:
-					model.erase_at(at)
+					model.tools.erase_at(at)
 				_right_from = Vector2(-1, -1)
 				_right_turning = false
 		MOUSE_BUTTON_MIDDLE:
@@ -94,4 +94,4 @@ func _motion(mm: InputEventMouseMotion, at: Vector2, now: int) -> void:
 	if mm.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		gestures.mouse_drag(at, now)
 	else:
-		model.pointer_moved(at)
+		model.tools.pointer_moved(at)

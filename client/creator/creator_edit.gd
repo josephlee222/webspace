@@ -37,6 +37,8 @@ var layer := 0
 var colour := 1
 var shape := Shape.PLACE
 var erase := false
+## The pipette: the next tap takes a colour.
+var picking := false
 var painting := false
 var paint := Paint.BRUSH
 ## Layers the pointer can hit when placing (visible ones).

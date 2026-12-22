@@ -1046,7 +1046,7 @@ msgstr ""
 msgid "Controls"
 msgstr ""
 
-#: screens/creator/creator_model.gd:562
+#: creator/creator_tools.gd:407
 #, c-format
 msgid "Copied %d × %d × %d cubes"
 msgstr ""
@@ -3833,7 +3833,7 @@ msgstr ""
 msgid "Then"
 msgstr ""
 
-#: screens/creator/creator_model.gd:827
+#: creator/creator_layers.gd:115
 #, c-format
 msgid "There is already a layer called %s."
 msgstr ""
@@ -3995,7 +3995,7 @@ msgstr ""
 msgid "Today"
 msgstr ""
 
-#: screens/creator/creator_model.gd:489
+#: creator/creator_tools.gd:334
 msgid "Too big to do at once: try a smaller shape"
 msgstr ""
 
@@ -4143,7 +4143,7 @@ msgstr ""
 msgid "Use at least 8 characters."
 msgstr ""
 
-#: screens/creator/creator_model.gd:824
+#: creator/creator_layers.gd:112
 msgid "Use letters, digits, _ . + or - in a layer's name."
 msgstr ""
 
@@ -4480,7 +4480,7 @@ msgstr ""
 msgid "chosen"
 msgstr ""
 
-#: screens/creator/creator_model.gd:198
+#: creator/creator_project.gd:102
 msgid "could not open the space"
 msgstr ""
 
@@ -4520,7 +4520,7 @@ msgstr ""
 msgid "meshoptimizer (decoder)"
 msgstr ""
 
-#: screens/creator/creator_model.gd:183 screens/creator/creator_model.gd:593 screens/creator/creator_model.gd:821
+#: creator/creator_layers.gd:109 creator/creator_project.gd:130 creator/creator_tools.gd:438
 msgid "no space open"
 msgstr ""
 

@@ -6,7 +6,7 @@ extends PanelContainer
 ## on a phone. The tool in use is filled with the accent colour (a
 ## ToolGroup, 0.4.0 M26.10).
 
-signal tool_picked(tool: CreatorModel.Tool)
+signal tool_picked(tool: CreatorTools.Tool)
 signal layers_pressed
 ## Pieces and Stamps open their sheets as well as picking the tool.
 signal pieces_pressed
@@ -14,8 +14,8 @@ signal stamps_pressed
 
 const SIDE_DP := 56.0
 const SIDE_COMPACT_DP := 48.0
-const TOOLS := {&"select": CreatorModel.Tool.SELECT, &"blocks": CreatorModel.Tool.BLOCKS,
-	&"paint": CreatorModel.Tool.PAINT, &"pieces": CreatorModel.Tool.PIECES, &"stamps": CreatorModel.Tool.STAMPS}
+const TOOLS := {&"select": CreatorTools.Tool.SELECT, &"blocks": CreatorTools.Tool.BLOCKS,
+	&"paint": CreatorTools.Tool.PAINT, &"pieces": CreatorTools.Tool.PIECES, &"stamps": CreatorTools.Tool.STAMPS}
 
 var tools: ToolGroup
 var select: IconButton
@@ -71,5 +71,5 @@ func arrange(compact: bool) -> void:
 
 ## `layers_open`: the inspector is showing.
 func show_state(m: CreatorModel, layers_open: bool) -> void:
-	tools.pick(TOOLS.find_key(m.tool))
+	tools.pick(TOOLS.find_key(m.tools.tool))
 	tools.set_on(&"layers", layers_open)

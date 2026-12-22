@@ -171,9 +171,9 @@ func test_publish_sheet_over_the_publisher() -> void:
 	var f := FakeServer.new()
 	var p := _publisher(f)
 	var m := CreatorModel.new()
-	m.projects = p.projects
+	m.project.projects = p.projects
 	m.publisher = p
-	m.title = "Pond"
+	m.project.title = "Pond"
 	var sheet := CreatorPublishSheet.new(m)
 	add_child_autofree(sheet)
 	sheet.open_for()

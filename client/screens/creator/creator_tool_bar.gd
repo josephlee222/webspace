@@ -67,8 +67,8 @@ func arrange(compact: bool) -> void:
 
 
 func show_state(m: CreatorModel) -> void:
-	var blocks := m.tool == CreatorModel.Tool.BLOCKS
-	var painting := m.tool == CreatorModel.Tool.PAINT
+	var blocks := m.tools.tool == CreatorTools.Tool.BLOCKS
+	var painting := m.tools.tool == CreatorTools.Tool.PAINT
 	visible = blocks or painting
 	tools.show_section(&"shape", blocks)
 	tools.show_section(&"paint", painting)
@@ -77,8 +77,8 @@ func show_state(m: CreatorModel) -> void:
 	tools.pick(&"" if m.edit.erase else SHAPES.find_key(m.edit.shape), &"shape")
 	tools.pick(PAINTS.find_key(m.edit.paint))
 	tools.set_on(&"erase", m.edit.erase)
-	tools.set_on(&"mirror", m.mirror_axis >= 0)
-	tools.set_on(&"pick", m.picking)
+	tools.set_on(&"mirror", m.tools.mirror_axis >= 0)
+	tools.set_on(&"pick", m.edit.picking)
 	var mirror := tools.button(&"mirror")
-	mirror.text = {-1: "", 0: "X", 2: "Z"}[m.mirror_axis]
-	mirror.accessibility_description = tr("Off") if m.mirror_axis < 0 else tr("Across %s") % mirror.text
+	mirror.text = {-1: "", 0: "X", 2: "Z"}[m.tools.mirror_axis]
+	mirror.accessibility_description = tr("Off") if m.tools.mirror_axis < 0 else tr("Across %s") % mirror.text

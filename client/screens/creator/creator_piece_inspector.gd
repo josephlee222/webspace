@@ -44,9 +44,9 @@ func _init(m: CreatorModel) -> void:
 	var head := B.hbox(&"", [icon, B.expand(B.vbox(&"xxs", [kind_label, name_label])), rename])
 	summary = Text.wrapped("", &"caption")
 	show_me = IconButton.make(&"search", tr("Show me"), m.frame_piece, tr("Show me"))
-	turn = IconButton.make(&"rotate-cw", B.shortcut_tip(tr("Turn"), "R"), func() -> void: m.piece_tool.turn(1), tr("Turn"))
-	copy = IconButton.make(&"copy", B.shortcut_tip(tr("Copy"), "Ctrl+C"), m.piece_tool.duplicate_selected, tr("Copy"))
-	delete = IconButton.make(&"trash-2", B.shortcut_tip(tr("Delete"), "Delete"), m.piece_tool.remove_selected, tr("Delete"))
+	turn = IconButton.make(&"rotate-cw", B.shortcut_tip(tr("Turn"), "R"), func() -> void: m.tools.piece_tool.turn(1), tr("Turn"))
+	copy = IconButton.make(&"copy", B.shortcut_tip(tr("Copy"), "Ctrl+C"), m.tools.piece_tool.duplicate_selected, tr("Copy"))
+	delete = IconButton.make(&"trash-2", B.shortcut_tip(tr("Delete"), "Delete"), m.tools.piece_tool.remove_selected, tr("Delete"))
 	delete.set_look(&"plain", &"danger")
 	var actions := B.wrap_row(&"xs", [show_me, turn, copy, delete])
 	actions.name = "Actions"
@@ -57,8 +57,8 @@ func _init(m: CreatorModel) -> void:
 
 
 func show_state(m: CreatorModel) -> void:
-	var piece := m.selected_piece()
-	var pieces := m.pieces
+	var piece := m.tools.selected_piece()
+	var pieces := m.tools.pieces
 	if piece == "" or pieces == null:
 		return
 	var kind := pieces.kind_of(piece)
@@ -70,7 +70,7 @@ func show_state(m: CreatorModel) -> void:
 		else tr("Where visitors arrive when they come to the space.")
 	delete.disabled = pieces.is_fixed(piece)
 	copy.disabled = pieces.is_fixed(piece)
-	picking_note.visible = not m.piece_tool.point_pick.is_empty()
+	picking_note.visible = not m.tools.piece_tool.point_pick.is_empty()
 	var settings := pieces.settings(piece)
 	var now := JSON.stringify(settings)
 	if piece != _piece or now != _shown or _rebuild_wanted:
@@ -84,11 +84,11 @@ func _build(m: CreatorModel, piece: String, kind: String, settings: Dictionary) 
 	for c in settings_box.get_children():
 		settings_box.remove_child(c)
 		c.queue_free()
-	var params: Array = m.pieces.lib.params(kind) if not m.pieces.is_fixed(piece) else \
+	var params: Array = m.tools.pieces.lib.params(kind) if not m.tools.pieces.is_fixed(piece) else \
 		[{name = "title", type = "text", title = "Title", max_length = 48, default = ""}]
 	for p: Dictionary in params:
 		var key := String(p.name)
 		var c := fields.field(p, settings.get(key, p.get("default")), func(v: Variant) -> void:
-			m.piece_tool.set_setting(key, v)
-			_shown = JSON.stringify(m.pieces.settings(piece)))
+			m.tools.piece_tool.set_setting(key, v)
+			_shown = JSON.stringify(m.tools.pieces.settings(piece)))
 		settings_box.add_child(c)

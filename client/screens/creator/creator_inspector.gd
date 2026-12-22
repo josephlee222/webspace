@@ -91,8 +91,8 @@ func _build_colour() -> Control:
 
 func show_state(m: CreatorModel) -> void:
 	space.show_state(m)
-	var layers := m.layers()
-	_layer = m.layer()
+	var layers := m.layers.list()
+	_layer = m.layers.current()
 	if _layer < 0 or _layer >= layers.size():
 		return
 	var l: Dictionary = layers[_layer]
@@ -103,14 +103,14 @@ func show_state(m: CreatorModel) -> void:
 	shown.check.set_pressed_no_signal(l.visible)
 	locked.check.set_pressed_no_signal(l.locked)
 	delete_layer.disabled = layers.size() <= 1
-	var c := m.colour()
-	var p := m.palette()
+	var c := m.layers.colour()
+	var p := m.layers.palette()
 	var srgb: Color = p[c - 1] if c >= 1 and c <= p.size() else Ui.color(&"surface")
 	colour_heading.text = tr("Colour %d") % c
 	swatch.colour = srgb
 	colour_name.text = "#" + srgb.to_html(false).to_upper()
-	colour_count.text = tr("%s cubes") % String.num_int64(m.colour_cubes(c))
-	kind.index = m.colour_kind(c)
+	colour_count.text = tr("%s cubes") % String.num_int64(m.layers.colour_cubes(c))
+	kind.index = m.layers.colour_kind(c)
 	for pair: Array in [[hue, srgb.h], [saturation, srgb.s], [brightness, srgb.v]]:
 		var s: SliderRow = pair[0]
 		s.slider.set_value_no_signal(pair[1])
@@ -127,7 +127,7 @@ func _fill_layers(m: CreatorModel, layers: Array[Dictionary]) -> void:
 		var row := ListRow.make(l.name, tr("%s m · %s cubes") % [String.num(l.voxel), String.num_int64(l.cubes)],
 			&"lock" if l.locked else &"layers")
 		row.name = "Layer%d" % i
-		row.selected = i == m.layer()
+		row.selected = i == m.layers.current()
 		var eye := IconButton.make(&"eye" if l.visible else &"eye-off", tr("Hide") if l.visible else tr("Show"),
 			func() -> void: visible_toggled.emit(i, not l.visible))
 		eye.size_dp = ROW_EYE_DP

@@ -47,7 +47,7 @@ func field(p: Dictionary, title: String, help: String, value: Variant, set_value
 func _add(p: Dictionary, items: Array, set_value: Callable) -> void:
 	match String(p.type):
 		"points":
-			fields.model.piece_tool.pick_point(String(p.name), -2)
+			fields.model.tools.piece_tool.pick_point(String(p.name), -2)
 			return
 		"lines":
 			items.append("")
@@ -86,7 +86,7 @@ func _place(p: Dictionary, items: Array, i: int, lo: int, set_value: Callable) -
 	var where := B.data(Text.body(CreatorParamFields.point_text(items[i]))) as Label
 	var key := String(p.name)
 	var move := IconButton.make(&"map-pin", tr("Set by tapping"), func() -> void:
-		fields.model.piece_tool.pick_point(key, i))
+		fields.model.tools.piece_tool.pick_point(key, i))
 	return B.hbox(&"xs", [Text.muted("%d" % (i + 1)), B.expand(where), move,
 		_remove_button(items, i, items.size() > lo, set_value)])
 

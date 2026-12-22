@@ -356,7 +356,7 @@ func _show_image_sky(sky: Sky) -> void:
 
 func _wait_for_decode() -> void:
 	if _decode_task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_decode_task)
+		Workers.wait(_decode_task)
 		_decode_task = -1
 
 

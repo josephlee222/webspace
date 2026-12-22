@@ -322,7 +322,10 @@ containers or buttons, use `Color(...)` literals or `Ui.dp(<number>)` sizes,
 grow past 350 lines, and kit scripts (`res://ui`) that name app classes. In
 every UI script (views, app and kit), a subclass of one of our classes that
 has its own `_init()` must call `super()` first: Godot does not run the
-parent's `_init()` for it.
+parent's `_init()` for it. No app script waits for a worker task with
+`WorkerThreadPool.wait_for_task_completion`: `Workers.wait()`
+(`client/runtime/workers.gd`) keeps rendering calls from other threads going,
+where a plain wait can freeze the app for good.
 Views are the scripts in `client/screens/` and `client/hud/`; models
 (`*_model.gd`) and the few data files in `ArchLint.NOT_VIEWS` are not.
 `client/app/` is app code: its class names, like those of views, count for

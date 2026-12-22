@@ -52,7 +52,7 @@ func open(project_id: String) -> void:
 ## Saves (waiting for it: leaving must not lose cubes) and lets go.
 func close() -> void:
 	if _load_task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_load_task)
+		Workers.wait(_load_task)
 		_load_task = -1
 		_loaded = null
 	_wait_save()
@@ -71,7 +71,7 @@ func close() -> void:
 ## the triangles (null in tests without a world).
 func tick(delta: float, stage: CreatorStage) -> void:
 	if _load_task >= 0 and WorkerThreadPool.is_task_completed(_load_task):
-		WorkerThreadPool.wait_for_task_completion(_load_task)
+		Workers.wait(_load_task)
 		_load_task = -1
 		_ready(_loaded)
 		_loaded = null
@@ -135,7 +135,7 @@ func save_now() -> String:
 
 func _wait_save() -> void:
 	if _save_task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_save_task)
+		Workers.wait(_save_task)
 		_save_task = -1
 
 

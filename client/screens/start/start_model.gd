@@ -222,7 +222,7 @@ func _wait_create() -> void:
 		await (Engine.get_main_loop() as SceneTree).process_frame
 	if _create_task < 0:
 		return
-	WorkerThreadPool.wait_for_task_completion(_create_task)
+	Workers.wait(_create_task)
 	_create_task = -1
 	notify_changed()
 	if _created != "":

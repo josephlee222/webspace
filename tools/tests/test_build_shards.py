@@ -1,8 +1,24 @@
 """Tests for the GUT shard split in tools/buildkit (run by `python tools/build.py test py`)."""
 
+import subprocess
+import sys
+import time
 import unittest
 
 from buildkit import tests
+
+
+class WaitShard(unittest.TestCase):
+    def run_code(self, code: str) -> subprocess.Popen:
+        return subprocess.Popen([sys.executable, "-c", code])
+
+    def test_gives_the_exit_code(self):
+        self.assertEqual(tests.wait_shard(self.run_code("raise SystemExit(3)"), time.monotonic() + 60), 3)
+
+    def test_a_shard_that_hangs_is_stopped(self):
+        proc = self.run_code("import time; time.sleep(600)")
+        self.assertIsNone(tests.wait_shard(proc, time.monotonic() + 0.2))
+        self.assertIsNotNone(proc.returncode)
 
 
 class SplitShards(unittest.TestCase):

@@ -129,6 +129,6 @@ func _read(path: String, max_bytes: int, out: Dictionary) -> void:
 
 
 func _read_done(out: Dictionary) -> void:
-	WorkerThreadPool.wait_for_task_completion(_task)
+	Workers.wait(_task)
 	_task = -1
 	finished_step.emit(out)

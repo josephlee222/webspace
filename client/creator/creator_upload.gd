@@ -102,7 +102,7 @@ static func on_worker(node: Node, job: Callable) -> Variant:
 	var task := WorkerThreadPool.add_task(func() -> void: out[0] = job.call(), false, "creator upload")
 	while not WorkerThreadPool.is_task_completed(task):
 		await node.get_tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
+	Workers.wait(task)
 	return out[0]
 
 

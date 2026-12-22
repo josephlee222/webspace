@@ -39,8 +39,9 @@ func test_rules_fire_and_comments_do_not() -> void:
 
 
 ## Godot runs a parent's _init() only through super(): a subclass that
-## skips it loses the parent's set-up (TitlePill lost Card's focus mode).
-func test_subclass_init_must_call_super() -> void:
+## skips it loses the parent's set-up (TitlePill lost Card's focus mode). A
+## plain wait for a worker can freeze the app (Workers).
+func test_rules_for_every_script() -> void:
 	var dir := OS.get_cache_dir().path_join("webspace-arch-init-%d" % Time.get_ticks_usec())
 	DirAccess.make_dir_recursive_absolute(dir.path_join("views"))
 	DirAccess.make_dir_recursive_absolute(dir.path_join("kit"))
@@ -49,6 +50,8 @@ func test_subclass_init_must_call_super() -> void:
 		"views/skips.gd": "extends FakeBase\nfunc _init() -> void:\n\tname = \"Skips\"\n",
 		"views/calls.gd": "extends FakeBase\nfunc _init() -> void:\n\t# set-up first\n\tsuper()\n\tname = \"Calls\"\n",
 		"views/plain.gd": "extends Control\nfunc _init() -> void:\n\tname = \"Plain\"\n",
+		"views/waits_model.gd": "extends RefCounted\nfunc close() -> void:\n\tWorkers.wait(1)\n"
+			+ "\tWorkerThreadPool.wait_for_task_completion(1)\n",
 	}
 	for f: String in files:
 		var file := FileAccess.open(dir.path_join(f), FileAccess.WRITE)
@@ -58,5 +61,6 @@ func test_subclass_init_must_call_super() -> void:
 	assert_eq(found.get(dir.path_join("views/skips.gd"), {}).get("skips_parent_init"), [2])
 	assert_false(found.has(dir.path_join("views/calls.gd")), "super() first, after a comment")
 	assert_false(found.has(dir.path_join("views/plain.gd")), "engine parents are not ours")
+	assert_eq(found.get(dir.path_join("views/waits_model.gd"), {}).get("plain_wait"), [4], "models too")
 	for f: String in files:
 		DirAccess.remove_absolute(dir.path_join(f))

@@ -54,3 +54,18 @@ func test_a_slow_job_never_holds_a_frame() -> void:
 	assert_eq(jobs.take().size(), 0)
 	gate.post()
 	assert_eq(jobs.finish().size(), 1)
+
+
+func test_waiting_keeps_rendering_calls_from_workers_going() -> void:
+	# A space being built on a worker waits for the main thread to answer its
+	# rendering calls, and holds up the jobs queued behind it. A plain wait
+	# here never returns.
+	var mesh := RenderingServer.mesh_create()
+	var jobs := MeshJobs.new(8, "test")
+	for i in 8:
+		jobs.start(i, func() -> int: return RenderingServer.mesh_get_surface_count(mesh))
+	var made := jobs.finish()
+	assert_eq(made.size(), 8)
+	for m in made:
+		assert_eq(m.result, 0)
+	RenderingServer.free_rid(mesh)

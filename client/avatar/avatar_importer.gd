@@ -88,7 +88,7 @@ func _check(bytes: PackedByteArray, r: Result) -> void:
 
 
 func _done(r: Result) -> void:
-	WorkerThreadPool.wait_for_task_completion(_task)
+	Workers.wait(_task)
 	_task = -1
 	finished.emit(r)
 	_keep = null

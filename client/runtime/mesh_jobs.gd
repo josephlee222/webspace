@@ -67,7 +67,7 @@ func take() -> Array[Made]:
 	var left: Array = []
 	for j: Array in _jobs:
 		if WorkerThreadPool.is_task_completed(j[0]) or (j[1] >= 0 and j[1] < frame):
-			WorkerThreadPool.wait_for_task_completion(j[0])
+			Workers.wait(j[0])
 		else:
 			left.append(j)
 	_jobs = left
@@ -85,7 +85,7 @@ func take() -> Array[Made]:
 ## Waits for every job; what they made is returned like take()'s.
 func finish() -> Array[Made]:
 	for j: Array in _jobs:
-		WorkerThreadPool.wait_for_task_completion(j[0])
+		Workers.wait(j[0])
 	_jobs.clear()
 	return take()
 

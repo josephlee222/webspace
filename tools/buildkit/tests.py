@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from . import docs_check
@@ -36,6 +37,7 @@ GUT_OUT = BUILD / "gut"
 # --record-durations), used to split scripts evenly over parallel shards.
 GUT_DURATIONS = CLIENT / "tests" / "durations.json"
 GUT_PORT_STRIDE = 1000  # each shard's port range (tests/helpers/free_ports.gd)
+GUT_SHARD_LIMIT = 12 * 60  # seconds; shards take 2 to 3 minutes, so one this slow hangs
 
 
 def gut_scripts() -> list[str]:
@@ -67,6 +69,17 @@ def parse_shard(value: str | None) -> tuple[int, int] | None:
     if not m or not 1 <= int(m.group(1)) <= int(m.group(2)):
         sys.exit(f"test: --shard takes K/N with 1 <= K <= N, not {value!r}")
     return int(m.group(1)), int(m.group(2))
+
+
+def wait_shard(proc: subprocess.Popen, deadline: float) -> int | None:
+    """The process's exit code, or None when it was still running at
+    `deadline` (time.monotonic()) and had to be stopped."""
+    try:
+        return proc.wait(max(0.0, deadline - time.monotonic()))
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+        return None
 
 
 def test_gut(extra: list[str], shards: int = 1, shard: tuple[int, int] | None = None,
@@ -119,10 +132,13 @@ def test_gut(extra: list[str], shards: int = 1, shard: tuple[int, int] | None = 
         print(f"+ shard {k}/{count}: {len(scripts)} scripts", flush=True)
         procs.append((k, subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT), log))
     failed = []
+    deadline = time.monotonic() + GUT_SHARD_LIMIT
     for k, proc, log in procs:
-        code = proc.wait()
+        code = wait_shard(proc, deadline)
         log.close()
-        print(f"\n===== GUT shard {k}/{count} (exit {code}) =====", flush=True)
+        how = f"exit {code}" if code is not None else (
+            f"stopped after {GUT_SHARD_LIMIT // 60} minutes: the last test in this log hangs")
+        print(f"\n===== GUT shard {k}/{count} ({how}) =====", flush=True)
         sys.stdout.write((GUT_OUT / f"shard-{k}.log").read_text(encoding="utf-8", errors="replace"))
         if code != 0:
             failed.append(k)

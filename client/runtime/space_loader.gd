@@ -148,7 +148,7 @@ func _deliver(r: Result) -> void:
 	if _task_id < 0:
 		return  # drained at exit; nobody is waiting any more
 	_unhook_exit()
-	WorkerThreadPool.wait_for_task_completion(_task_id)
+	Workers.wait(_task_id)
 	_pending = null
 	_task_id = -1
 	_busy = false
@@ -159,19 +159,14 @@ func _deliver(r: Result) -> void:
 	keep = null
 
 
-# Main thread, when the app quits mid-load. The engine waits for every pool
-# task before it shuts down, but generate_scene() on the worker can be blocked
-# on RenderingServer calls that only the main thread flushes, so a plain wait
-# deadlocks (seen with --quit-after). Keep flushing until the worker finishes,
-# then drop the result.
+# Main thread, when the app quits mid-load: waits for the worker (the engine's
+# own wait at shutdown would deadlock on its RenderingServer calls, see
+# Workers), then drops the result.
 func _drain() -> void:
 	_unhook_exit()
 	if _task_id < 0:
 		return
-	while not WorkerThreadPool.is_task_completed(_task_id):
-		RenderingServer.force_sync()
-		OS.delay_msec(1)
-	WorkerThreadPool.wait_for_task_completion(_task_id)
+	Workers.wait(_task_id)
 	_task_id = -1
 	_busy = false
 	if _pending and _pending.root:

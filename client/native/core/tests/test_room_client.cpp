@@ -173,6 +173,29 @@ TEST_CASE("RoomClient joins, sends Hello, Input and Ping", "[room]") {
     REQUIRE((r.ws.sent_of(wp::Message::Input).back()->message_as_Input()->state()->flags() & 2) == 0);
 }
 
+TEST_CASE("RoomClient holds poses back while the network is stuck", "[room]") {
+    Rig r;
+    r.join(5);
+    Pose p;
+    p.pos = {1, 0, 2};
+    r.client.set_local(p);
+    r.step(50);
+    const size_t before = r.ws.sent_of(wp::Message::Input).size();
+    r.ws.stuck = 60;
+    p.pos = {5, 0, 2};
+    r.client.teleport_to(p);
+    for (int i = 0; i < 40; ++i) r.step(50);
+    REQUIRE(r.ws.sent_of(wp::Message::Input).size() == before);
+    // Moving again, it sends where the person is now, once.
+    r.ws.stuck = 0;
+    r.step(50);
+    const auto inputs = r.ws.sent_of(wp::Message::Input);
+    REQUIRE(inputs.size() == before + 1);
+    const auto* st = inputs.back()->message_as_Input()->state();
+    REQUIRE((st->flags() & 2) != 0);
+    REQUIRE(std::abs(quant::dequantize_pos({st->pos().x(), st->pos().y(), st->pos().z()}, kBox)[0] - 5) < 0.01);
+}
+
 TEST_CASE("RoomClient keeps a teleport's flag until its pose is sent", "[room]") {
     Rig r;
     r.join(5);

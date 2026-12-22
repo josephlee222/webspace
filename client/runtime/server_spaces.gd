@@ -119,9 +119,7 @@ func _list_file(origin: String) -> String:
 func _fetch(url: String, max_bytes: int) -> PackedByteArray:
 	if fake.is_valid():
 		return fake.call(url)
-	var req := HTTPRequest.new()
-	req.use_threads = true
-	req.timeout = TIMEOUT_S
+	var req := Platform.http_request(TIMEOUT_S)
 	req.body_size_limit = max_bytes
 	add_child(req)
 	if req.request(url, PackedStringArray(["Accept: application/json, image/*"])) != OK:

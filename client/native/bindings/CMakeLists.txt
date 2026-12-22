@@ -19,10 +19,6 @@ target_sources(webspace PRIVATE
     src/device_accessibility.hpp
     src/device_thermal.cpp
     src/device_thermal.hpp
-    src/godot_http.cpp
-    src/godot_http.hpp
-    src/godot_websocket.cpp
-    src/godot_websocket.hpp
     src/places_store.cpp
     src/places_store.hpp
     src/register_types.cpp
@@ -33,6 +29,7 @@ target_sources(webspace PRIVATE
     src/run_lock.hpp
     src/space_navigator.cpp
     src/space_navigator.hpp
+    src/transports.hpp
     src/webspace_canvas.cpp
     src/webspace_canvas.hpp
     src/webspace_voxel_world.cpp
@@ -43,6 +40,29 @@ target_sources(webspace PRIVATE
 target_link_libraries(webspace PRIVATE webspace_core godot-cpp)
 if(WIN32)
     target_link_libraries(webspace PRIVATE advapi32)  # RegGetValueW (text size)
+endif()
+
+# The network transports (transports.hpp).
+if(WEBSPACE_PLATFORM STREQUAL "web")
+    # The network worker's script goes into the library as a string.
+    set(WEBSPACE_NET_JS "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/web_net.js")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${WEBSPACE_NET_JS}")
+    file(READ "${WEBSPACE_NET_JS}" WEBSPACE_NET_SOURCE)
+    file(CONFIGURE OUTPUT "generated/web_net_js.hpp" @ONLY NEWLINE_STYLE UNIX CONTENT
+        "#pragma once\ninline constexpr char kWebNetJs[] = R\"webnet(@WEBSPACE_NET_SOURCE@)webnet\";\n")
+    target_include_directories(webspace PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
+    target_sources(webspace PRIVATE
+        src/platform/web_channel.cpp
+        src/platform/web_channel.hpp
+        src/platform/web_transports.cpp
+    )
+else()
+    target_sources(webspace PRIVATE
+        src/godot_http.cpp
+        src/godot_http.hpp
+        src/godot_websocket.cpp
+        src/godot_websocket.hpp
+    )
 endif()
 
 # Per-OS hooks behind the deep_links, thermal and accessibility interfaces (CLAUDE.md rule 6).

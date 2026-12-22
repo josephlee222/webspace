@@ -30,6 +30,7 @@ EXPORTS = {
     # x86_64 debug build for the emulator smoke test (and Chromebooks).
     "android-emulator": ("Android Emulator", "android-x86_64", "android-emulator/Webspace.apk"),
     "ios": ("iOS", "ios-arm64", "ios/Webspace.ipa"),
+    "web": ("Web", "web", "web/index.html"),
 }
 # Shader baker: the editor must run the target's renderer on a RenderingDevice
 # while exporting. Linux hosts bake Vulkan only (Windows and Android); iOS

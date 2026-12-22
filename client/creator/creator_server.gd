@@ -173,9 +173,7 @@ func _send(method: HTTPClient.Method, path: String, body: Variant, authed: bool,
 		return _answer(int(f.get("status", 200)), JSON.stringify(f.get("body", {})))
 	if origin == "":
 		return _answer(0, "", "network")
-	var req := HTTPRequest.new()
-	req.use_threads = true
-	req.timeout = timeout
+	var req := Platform.http_request(timeout)
 	add_child(req)
 	var headers := PackedStringArray(["Accept: application/json"])
 	if authed:

@@ -11,9 +11,9 @@ import (
 // Socket-level limits. The room applies per-message rates; these stop a client
 // before a message reaches the room.
 const (
-	FrameRate  = 60 // frames per second, sustained (Input 20 + Ping 1 + chat)
-	FrameBurst = 60
-	PingRate   = 4 // more Pings are ignored
+	FrameRate  = 60  // frames per second, sustained (Input 20 + Ping 1 + chat)
+	FrameBurst = 300 // what a phone sends at once after ten seconds with no network
+	PingRate   = 4   // more Pings are ignored
 )
 
 // ipLimiter caps open sockets per client address.

@@ -51,9 +51,9 @@ var tab_list: Array = []
 ## tablet gets the desktop menu) once a key or gamepad button was pressed.
 ## Keyboard shortcuts is offered only then (set on open; touch menus never list
 ## it).
-var has_keys := not OS.has_feature("android") and not OS.has_feature("ios")
+var has_keys := not Platform.is_mobile()
 ## Whether the app may quit itself here (desktop only).
-var can_quit := not OS.has_feature("android") and not OS.has_feature("ios")
+var can_quit := Platform.can_quit()
 
 
 ## [{id, text, icon, shortcut}] in menu order; {separator = true} between

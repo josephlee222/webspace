@@ -353,8 +353,9 @@ std::vector<std::string> Places::take_orphan_thumbnails() {
 
 // ---- PlacesSaver -------------------------------------------------------
 
-PlacesSaver::PlacesSaver(std::shared_ptr<PlacesStorage> storage)
-    : storage_(std::move(storage)), thread_([this] { run(); }) {}
+PlacesSaver::PlacesSaver(std::shared_ptr<PlacesStorage> storage, bool threaded) : storage_(std::move(storage)) {
+    if (threaded) thread_ = std::thread([this] { run(); });
+}
 
 PlacesSaver::~PlacesSaver() {
     {
@@ -362,10 +363,15 @@ PlacesSaver::~PlacesSaver() {
         stop_ = true;
     }
     cv_.notify_all();
-    thread_.join();
+    if (thread_.joinable()) thread_.join();
 }
 
 void PlacesSaver::submit(std::string text) {
+    if (!thread_.joinable()) {
+        ok_ = storage_->write(text);
+        ++writes_;
+        return;
+    }
     {
         std::lock_guard lock(mu_);
         pending_ = std::move(text);

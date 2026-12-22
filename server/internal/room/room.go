@@ -408,8 +408,7 @@ func (r *Room) handle(ev event) {
 		r.remove(c)
 	case evInput:
 		if !c.inputs.take(now, InputRate, InputBurst) {
-			r.strike(c, now, false)
-			return
+			return // the poses of a network stall, all at once; the next one is newer
 		}
 		r.applyInput(c, ev.input, now)
 	case evChat:

@@ -18,23 +18,19 @@ namespace webspace {
 
 class GodotHttpTransport : public core::HttpTransport {
 public:
-    GodotHttpTransport();
+    explicit GodotHttpTransport(int idle_timeout_ms);
     ~GodotHttpTransport() override;
 
     core::HttpResult fetch(const core::HttpRequest& request, core::HttpSink& sink) override;
 
-    // Gives up when no bytes move for this long.
-    void set_idle_timeout_ms(int ms) { idle_timeout_ms_ = ms; }
-    // Closes kept-alive connections (e.g. when the app goes to background).
-    void close_idle();
-
 private:
+    void close_idle();  // kept-alive connections
     godot::Ref<godot::HTTPClient> borrow(const std::string& origin);
     void give_back(const std::string& origin, godot::Ref<godot::HTTPClient> c);
 
     std::mutex mu_;
     std::map<std::string, std::vector<godot::Ref<godot::HTTPClient>>> idle_;
-    int idle_timeout_ms_ = 30000;
+    int idle_timeout_ms_;
     std::string user_agent_;
 };
 

@@ -415,7 +415,8 @@ void RoomClient::step(int64_t now_us) {
         send_frame(fb.GetBufferPointer(), fb.GetSize());
     }
     outbox_logic_.clear();
-    if (now_us >= next_input_us_) send_input(now_us);
+    // On a stalled network poses would only queue up: the newest goes when it moves again.
+    if (now_us >= next_input_us_ && ws_.unsent() == 0) send_input(now_us);
     if (now_us >= next_ping_us_) send_ping(now_us);
 }
 

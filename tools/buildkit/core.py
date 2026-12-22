@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CLIENT = ROOT / "client"
 NATIVE = CLIENT / "native"
 BUILD = ROOT / "build"
-TARGETS = ["linux-x64", "windows-x64", "macos", "android-arm64", "android-x86_64", "ios-arm64"]
+TARGETS = ["linux-x64", "windows-x64", "macos", "android-arm64", "android-x86_64", "ios-arm64", "web"]
 DIST = ROOT / "dist"
 SERVER = ROOT / "server"  # the Go module
 EXE = ".exe" if os.name == "nt" else ""

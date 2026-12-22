@@ -17,14 +17,14 @@
 #include <atomic>
 #include <memory>
 
+#include "webspace/core/http.hpp"
+
 namespace webspace::core {
 class AssetCache;
 class Downloader;
 }  // namespace webspace::core
 
 namespace webspace {
-
-class GodotHttpTransport;
 
 class AssetDownloader : public godot::RefCounted {
     GDCLASS(AssetDownloader, godot::RefCounted)
@@ -66,7 +66,7 @@ private:
     void emit_progress(int64_t ticket, int64_t received, int64_t total);
     void emit_finished(int64_t ticket, const godot::Dictionary& result);
 
-    std::unique_ptr<GodotHttpTransport> transport_;
+    std::unique_ptr<core::HttpTransport> transport_;
     std::unique_ptr<core::AssetCache> cache_;
     std::unique_ptr<core::Downloader> downloader_;
     // Set while closing: worker callbacks stop posting to the main thread.

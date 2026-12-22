@@ -195,4 +195,10 @@ TEST_CASE("the saver writes on its own thread and keeps only the newest text") {
     }  // the destructor finishes the pending write
     CHECK(slurp(dir.path / "sub" / "places.json") == "{\"version\":1,\"n\":\"last\"}");
     CHECK_FALSE(std::filesystem::exists(dir.path / "sub" / "places.json.tmp"));
+
+    PlacesSaver at_once(storage, false);
+    at_once.submit("{\"version\":1}");
+    CHECK(slurp(dir.path / "sub" / "places.json") == "{\"version\":1}");  // no flush needed
+    CHECK(at_once.flush());
+    CHECK(at_once.writes() == 1);
 }

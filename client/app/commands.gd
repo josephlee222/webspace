@@ -58,9 +58,9 @@ static func shortcut_text(id: StringName) -> String:
 	var row: Array = LIST[id]
 	var parts := PackedStringArray()
 	if row[2]:
-		parts.append("Cmd" if OS.has_feature("macos") else "Ctrl")
+		parts.append("Cmd" if Platform.has_mac_keys() else "Ctrl")
 	if row[4]:
-		parts.append("Option" if OS.has_feature("macos") else "Alt")
+		parts.append("Option" if Platform.has_mac_keys() else "Alt")
 	if row[3]:
 		parts.append("Shift")
 	parts.append({KEY_COMMA: ",", KEY_SLASH: "/"}.get(row[1], OS.get_keycode_string(row[1])))

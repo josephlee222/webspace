@@ -14,11 +14,12 @@ Every toolchain and dependency version used by the project. Upgrade only in a de
 | Android | NDK | 29.0.14206865 (r29, matches Godot 4.8) | CI `ANDROID_NDK_VERSION` |
 | Android | JDK, build-tools | 17, 36.1.0 | CI |
 | Android | min SDK / target SDK | 24 / 36 (Godot 4.8 template defaults; raising min SDK needs a Gradle build) | Godot export template |
+| Web | Emscripten (the version of Godot 4.8's web templates; sha256-pinned) | 6.0.12 | `tools/buildkit/emscripten.py` |
 | iOS | min version | 16.0 | `client/export_presets.cfg`, CMake preset |
 | Samples and tools | Python | 3.10+ (CI 3.13; Docker images `python:3.15-slim`) | `samples/*/generate.py`, `.github/workflows/`, `deploy/Dockerfile` |
 | Voxel kit | numpy | 2.5.5 (sample bytes depend on it) | `tools/gltfgen/requirements.txt` |
 | GDScript lint | gdtoolkit (gdlint) | 4.8.0 | `tools/requirements.txt` |
-| Admin page test | playwright (Python; drives the runner's Chrome) | 1.63.0 | `tools/requirements-admin.txt` |
+| Admin page and web app tests | playwright (Python; drives the runner's Chrome) | 1.63.0 | `tools/requirements-admin.txt` |
 | Samples | Khronos glTF validator (`gltf-validator`) | 2.0.0-dev.3.10 | `tools/gltf-validate/package.json` |
 | Server | Go | 1.27, toolchain go1.27.5 (raise the patch when `build.py vulncheck` finds a standard-library advisory) | `toolchain` in `server/go.mod`; `golang:1.27.5` in `deploy/Dockerfile`, `server/Dockerfile`; CI reads `server/go.mod` |
 | Server checks | govulncheck | v1.11.0 | `tools/buildkit/server.py` (`GOVULNCHECK_VERSION`) |

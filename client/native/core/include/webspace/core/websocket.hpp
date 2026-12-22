@@ -3,6 +3,7 @@
 // The Godot bindings implement it with WebSocketPeer; tests with an
 // in-memory fake. All calls come from one thread (the room thread).
 
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string>
@@ -25,6 +26,8 @@ public:
     // Takes the next binary frame. False when none is waiting.
     virtual bool receive(std::vector<uint8_t>& frame) = 0;
     virtual bool send(std::span<const uint8_t> frame) = 0;
+    // Bytes of sent frames that still wait for the network.
+    virtual size_t unsent() = 0;
     virtual void close() = 0;
 };
 

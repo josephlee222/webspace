@@ -19,3 +19,5 @@ android.release.arm64 = "res://bin/libwebspace.android.template_release.arm64.so
 android.debug.x86_64 = "res://bin/libwebspace.android.template_debug.x86_64.so"
 ios.debug = "res://bin/libwebspace.ios.template_debug.arm64.a"
 ios.release = "res://bin/libwebspace.ios.template_release.arm64.a"
+web.debug.threads.wasm32 = "res://bin/libwebspace.web.template_debug.wasm32.so"
+web.release.threads.wasm32 = "res://bin/libwebspace.web.template_release.wasm32.so"

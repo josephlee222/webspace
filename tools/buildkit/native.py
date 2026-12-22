@@ -11,6 +11,7 @@ import tempfile
 from pathlib import Path
 
 from .core import BUILD, CLIENT, NATIVE, TARGETS, build_dir, host_target, need, run
+from .emscripten import emscripten_env
 
 
 def compiler_cache(target: str) -> list[str]:
@@ -41,8 +42,9 @@ def cmd_native(target: str, release: bool) -> Path:
     configure = ["cmake", "--preset", target, "-B", out, *compiler_cache(target)]
     if release:
         configure += ["-DCMAKE_BUILD_TYPE=Release", "-DWEBSPACE_GODOT_TARGET=template_release"]
-    run(*configure, cwd=NATIVE)
-    run("cmake", "--build", out, "--parallel", cwd=NATIVE)
+    env = emscripten_env() if target == "web" else None
+    run(*configure, cwd=NATIVE, env=env)
+    run("cmake", "--build", out, "--parallel", cwd=NATIVE, env=env)
     if target.startswith("android"):
         check_page_alignment(target, release)
     return out

@@ -20,7 +20,9 @@ func bind() -> void:
 	Services.provide(Services.RUNTIME, app.runtime)
 	Services.provide(Services.PRESENCE, app.presence)
 	Services.provide(Services.IDENTITY, app.presence.identity)
+	AppWebStorage.attach(app, app.runtime)
 	app.add_child(AppBackupNudge.new(app.presence))  # the identity's one-time backup reminder
+	AppTrace.attach(app)
 	Settings.open(app.settings_path)
 	Settings.on(self, UserSettings.UI_SCALE, func(v: Variant) -> void: Ui.set_ui_scale(float(v)))
 	Settings.on(self, UserSettings.THEME, func(v: Variant) -> void: Ui.set_scheme(scheme(String(v), Settings.path)))

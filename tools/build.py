@@ -18,6 +18,8 @@ macOS and Linux without bash or make.
     python tools/build.py proto [--check]         regenerate protocol code
     python tools/build.py pack [SPACE...] [-o OUT]
                                                   pack spaces (meshopt + KTX2) into build/packed/
+    python tools/build.py web [--release]         build the app for browsers into export/web
+    python tools/build.py web-test                open it in Chromium: join, walk, chat, come back
     python tools/build.py smoke [--apk APK]       run an Android APK on a connected emulator
                                                   (export android-emulator first)
     python tools/build.py theme                   regenerate client/ui/theme.tres from the
@@ -41,7 +43,7 @@ macOS and Linux without bash or make.
     python tools/build.py version [--check]       print the app version (VERSION or the tag)
 
 Targets: linux-x64, windows-x64, macos, android-arm64, android-x86_64
-(emulator debug builds), ios-arm64 (the CMake
+(emulator debug builds), ios-arm64, web (the CMake
 configure presets in client/native/CMakePresets.json). The default is this
 machine. Debug builds go to build/<target>, release builds to
 build/<target>-release.

@@ -15,11 +15,10 @@
 #include <thread>
 #include <vector>
 
+#include "webspace/core/http.hpp"
 #include "webspace/core/navigator.hpp"
 
 namespace webspace {
-
-class GodotHttpTransport;
 
 class SpaceNavigator : public godot::RefCounted {
     GDCLASS(SpaceNavigator, godot::RefCounted)
@@ -47,7 +46,7 @@ private:
     void reap(bool all);
     void emit_resolved(int64_t id, const godot::Dictionary& result);
 
-    std::unique_ptr<GodotHttpTransport> transport_;
+    std::unique_ptr<core::HttpTransport> transport_;
     std::mutex mu_;
     std::vector<std::unique_ptr<Run>> runs_;
     std::shared_ptr<std::atomic<bool>> alive_;

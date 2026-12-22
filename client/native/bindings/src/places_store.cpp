@@ -11,6 +11,15 @@ namespace webspace {
 
 namespace {
 
+// In a browser files are in memory and belong to the main thread, and Godot
+// copies them to the browser's storage between its frames. A thread's write
+// would change files under that copy, which then fails.
+#ifdef __EMSCRIPTEN__
+constexpr bool kSaveOnThread = false;
+#else
+constexpr bool kSaveOnThread = true;
+#endif
+
 int64_t now_seconds() {
     using namespace std::chrono;
     return duration_cast<seconds>(system_clock::now().time_since_epoch()).count();
@@ -61,7 +70,7 @@ String PlacesStore::open(const String& path) {
     saver_.reset();
     storage_ = std::make_shared<core::FilePlacesStorage>(to_path(path));
     auto loaded = places_.load(*storage_);
-    saver_ = std::make_unique<core::PlacesSaver>(storage_);
+    saver_ = std::make_unique<core::PlacesSaver>(storage_, kSaveOnThread);
     emit_signal("changed");
     switch (loaded) {
         case core::Places::Loaded::Fresh:

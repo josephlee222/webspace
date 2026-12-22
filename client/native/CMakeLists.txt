@@ -38,6 +38,9 @@ set(WEBSPACE_GODOT_TARGET "template_debug" CACHE STRING "godot-cpp target: templ
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# No C++ modules here: without this CMake scans every file for them first, and
+# Emscripten's scanner has no system headers until something was compiled.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -53,7 +56,7 @@ include(cmake/Platform.cmake)
 
 # Before any add_subdirectory, so ctest also finds tests in subprojects
 # (the protocol round-trips under proto/cpp).
-if(WEBSPACE_BUILD_TESTS AND NOT WEBSPACE_PLATFORM_IS_MOBILE)
+if(WEBSPACE_BUILD_TESTS AND NOT WEBSPACE_CROSS_COMPILED)
     enable_testing()
 endif()
 
@@ -95,7 +98,7 @@ endif()
 # ---------------------------------------------------------------------------
 # tests
 # ---------------------------------------------------------------------------
-if(WEBSPACE_BUILD_TESTS AND NOT WEBSPACE_PLATFORM_IS_MOBILE)
+if(WEBSPACE_BUILD_TESTS AND NOT WEBSPACE_CROSS_COMPILED)
     FetchContent_Declare(
         Catch2
         GIT_REPOSITORY https://github.com/catchorg/Catch2.git

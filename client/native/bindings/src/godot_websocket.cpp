@@ -5,9 +5,15 @@
 
 #include <cstring>
 
+#include "transports.hpp"
+
 namespace webspace {
 
 using godot::WebSocketPeer;
+
+std::unique_ptr<core::WsTransport> make_ws_transport() {
+    return std::make_unique<GodotWsTransport>();
+}
 
 GodotWsTransport::GodotWsTransport() = default;
 
@@ -63,6 +69,10 @@ bool GodotWsTransport::send(std::span<const uint8_t> frame) {
     p.resize(static_cast<int64_t>(frame.size()));
     if (!frame.empty()) std::memcpy(p.ptrw(), frame.data(), frame.size());
     return peer_->send(p, WebSocketPeer::WRITE_MODE_BINARY) == godot::OK;
+}
+
+size_t GodotWsTransport::unsent() {
+    return peer_.is_valid() ? static_cast<size_t>(peer_->get_current_outbound_buffered_amount()) : 0;
 }
 
 void GodotWsTransport::close() {

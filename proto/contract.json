@@ -157,7 +157,8 @@
     },
     "People": {
       "MaxChatRunes": {"value": 500, "about": "characters of a chat message"},
-      "MaxReportNote": {"value": 500, "about": "characters of a report's note"}
+      "MaxReportNote": {"value": 500, "about": "characters of a report's note"},
+      "DeletedSpaceDays": {"value": 7, "about": "days a creator space's host can bring it back once deleted"}
     }
   },
 

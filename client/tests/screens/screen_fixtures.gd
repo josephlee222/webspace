@@ -567,11 +567,11 @@ func space_people_same_name() -> Node:
 func _people(people: Array, open_sheet := true) -> Node:
 	var main := await _space()
 	var chat: ChatPanel = main.chat
-	main.presence.your_id = 1
+	main.presence.people.your_id = 1
 	for u: Dictionary in people:
-		main.presence._users[int(u.id)] = u
+		main.presence.people._users[int(u.id)] = u
 	if people == ROLE_PEOPLE:
-		main.presence.roles = ROLES
+		main.presence.people.roles = ROLES
 	chat.model.set_people(people)
 	chat.model._set_in_room(true)
 	chat._refresh_people()

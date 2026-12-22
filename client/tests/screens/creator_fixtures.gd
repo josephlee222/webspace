@@ -82,7 +82,7 @@ func editor_problems() -> Node:
 	var main := await _editor("lawn")
 	var screen := Router.screen(AppCreator.ROUTE) as CreatorScreen
 	var m: CreatorModel = screen.model
-	m.problems = [
+	m.project.problems = [
 		{id = &"no_spawn", level = CreatorChecks.Level.PROBLEM,
 			text = "There is no spawn point: people would have nowhere to arrive.", where = null},
 		{id = &"too_wide", level = CreatorChecks.Level.PROBLEM, text = "The space is 140 m across: keep it within 128 m.",
@@ -100,7 +100,7 @@ func editor_problems() -> Node:
 func editor_pieces() -> Node:
 	var main := await _editor("garden")
 	var screen := Router.screen(AppCreator.ROUTE) as CreatorScreen
-	screen.model.set_tool(CreatorModel.Tool.PIECES)
+	screen.model.tools.set_tool(CreatorTools.Tool.PIECES)
 	screen.dialogs.open_pieces(screen._compact)
 	await f._frames(12)
 	return main
@@ -112,11 +112,11 @@ func editor_piece() -> Node:
 	var main := await _editor("garden")
 	var screen := Router.screen(AppCreator.ROUTE) as CreatorScreen
 	var m: CreatorModel = screen.model
-	m.set_tool(CreatorModel.Tool.PIECES)
-	var name := m.pieces.add("sign_board", Vector3(0, 0.125, 2))
-	m.pieces.set_setting(name, "text", "Pond this way")
-	m.piece_tool.select(name)
-	m._after_pieces()
+	m.tools.set_tool(CreatorTools.Tool.PIECES)
+	var name := m.tools.pieces.add("sign_board", Vector3(0, 0.125, 2))
+	m.tools.pieces.set_setting(name, "text", "Pond this way")
+	m.tools.piece_tool.select(name)
+	m.project.edited_doc()
 	screen.refresh()
 	if screen._compact:
 		screen._open_inspector()
@@ -128,7 +128,7 @@ func editor_piece() -> Node:
 func editor_stamps() -> Node:
 	var main := await _editor("garden")
 	var screen := Router.screen(AppCreator.ROUTE) as CreatorScreen
-	screen.model.choose_stamp("oak")
+	screen.model.tools.choose_stamp("oak")
 	screen.dialogs.open_stamps(screen._compact)
 	await f._frames(12)
 	return main
@@ -139,8 +139,8 @@ func editor_select() -> Node:
 	var main := await _editor("garden")
 	var screen := Router.screen(AppCreator.ROUTE) as CreatorScreen
 	var m: CreatorModel = screen.model
-	m.set_tool(CreatorModel.Tool.SELECT)
-	m.select.box = {a = Vector3i(-4, 0, -4), b = Vector3i(3, 2, 3)}
+	m.tools.set_tool(CreatorTools.Tool.SELECT)
+	m.tools.select.box = {a = Vector3i(-4, 0, -4), b = Vector3i(3, 2, 3)}
 	m.notify_changed()
 	await f._frames(8)
 	return main
@@ -168,7 +168,7 @@ func editor_publish_report() -> Node:
 	# Minutes ago, never a date: shots match at any time of day.
 	var at := func(ago: int) -> String: return Time.get_datetime_string_from_unix_time(now - ago) + "Z"
 	p.space = {id = "s1", path = "/pond-garden", title = "Pond garden", live = 2, editors = ["Q2l0cnVzLWtleS1mb3ItdGVzdHM"],
-		can = {publish = true, rollback = true, editors = true}, revisions = [
+		can = {publish = true, rollback = true, delete = true, editors = true}, revisions = [
 			{n = 1, at = at.call(2400), by = "admin", bytes = 812000},
 			{n = 2, at = at.call(1800), by = "Q2l0cnVzLWtleS1mb3ItdGVzdHM", bytes = 845000},
 			{n = 3, at = at.call(1500), by = "Q2l0cnVzLWtleS1mb3ItdGVzdHM", bytes = 851000}]}
@@ -237,10 +237,10 @@ func _editor(template: String) -> Node:
 	(main.creator as AppCreator).open_project(id)
 	var m := Router.model(AppCreator.ROUTE) as CreatorModel
 	var deadline := Time.get_ticks_msec() + 30000
-	while (m.state == CreatorModel.State.LOADING or m.stage.busy()) and Time.get_ticks_msec() < deadline:
+	while (m.project.state == CreatorProject.State.LOADING or m.stage.busy()) and Time.get_ticks_msec() < deadline:
 		await f._frames(1)
-	if m.state != CreatorModel.State.READY:
-		push_error("creator fixtures: the space did not open: %s" % m.error)
+	if m.project.state != CreatorProject.State.READY:
+		push_error("creator fixtures: the space did not open: %s" % m.project.error)
 	f.host.get_viewport().disable_3d = true
 	await f._frames(8)
 	return main

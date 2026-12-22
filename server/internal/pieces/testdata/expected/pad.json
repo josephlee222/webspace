@@ -371,19 +371,33 @@
   "models": {
     "pieces/hunt/coin.vox": {
       "sha256": "e3347d2f3463589a5eaf498f67a5a878038ec53cec717a08f79a305968882097",
-      "bytes": 1603
+      "bytes": 1603,
+      "cubes": {
+        "#f0c850": 72,
+        "#b8862a": 16
+      }
     },
     "pieces/lamp1/lamp1.vox": {
       "sha256": "ab41629c3af07a0d05e39b614a64578db9d752499b22d04978012ddaa17aeeba",
-      "bytes": 1668
+      "bytes": 1668,
+      "cubes": {
+        "#30343c": 104
+      }
     },
     "pieces/lamp1/lamp1_bulb.vox": {
       "sha256": "20b7d70b082af1cadef8a32b2c17d729a2f47b4bd8b4806b90bf14e59d7c6e4f",
-      "bytes": 1380
+      "bytes": 1380,
+      "cubes": {
+        "#ffd9a0": 32
+      }
     },
     "pieces/plate/plate.vox": {
       "sha256": "ca36482eefe46bb76791a92cb018b3ee4446e3e78dd920f27c78ba667be76551",
-      "bytes": 3059
+      "bytes": 3059,
+      "cubes": {
+        "#3c8cd2": 196,
+        "#2a2e36": 256
+      }
     }
   }
 }

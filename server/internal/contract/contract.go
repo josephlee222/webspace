@@ -172,8 +172,9 @@ const (
 
 // People.
 const (
-	MaxChatRunes  = 500 // characters of a chat message
-	MaxReportNote = 500 // characters of a report's note
+	MaxChatRunes     = 500 // characters of a chat message
+	MaxReportNote    = 500 // characters of a report's note
+	DeletedSpaceDays = 7   // days a creator space's host can bring it back once deleted
 )
 
 // Text (regular expressions).

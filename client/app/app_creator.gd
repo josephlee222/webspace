@@ -122,11 +122,11 @@ func _leave() -> void:
 
 ## The space's sky and sun once its source is in.
 func _on_model_changed() -> void:
-	var showing := "%s/%d" % [model.project_id, model.look_rev]
-	if model.state != CreatorModel.State.READY or _look_for == showing:
+	var showing := "%s/%d" % [model.project.id, model.look_rev]
+	if model.project.state != CreatorProject.State.READY or _look_for == showing:
 		return
 	_look_for = showing
-	var m := look_manifest(model.title, CreatorLook.environment_of(model))
+	var m := look_manifest(model.project.title, CreatorLook.environment_of(model))
 	if not m.is_empty():
 		app.space_look.apply(m)
 
@@ -147,8 +147,8 @@ static func look_manifest(title: String, env: Dictionary) -> Dictionary:
 ## Walk here: the avatar at `at` facing `yaw`, on the solid layers' boxes.
 func walk(at: Vector3, yaw: float) -> void:
 	var solid: Array[int] = []
-	for i in model.layers().size():
-		if model.layers()[i].collide:
+	for i in model.layers.list().size():
+		if model.layers.list()[i].collide:
 			solid.append(i)
 	stage.make_colliders(solid)
 	stage.markers.show_markers(false)  # the pieces' previews stay, their markers go

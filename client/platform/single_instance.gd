@@ -93,10 +93,6 @@ func become_primary() -> bool:
 	return true
 
 
-func is_primary() -> bool:
-	return _running
-
-
 func _exit_tree() -> void:
 	stop()
 

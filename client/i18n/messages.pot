@@ -89,7 +89,7 @@ msgstr[1] ""
 msgid "%d × %d × %d cubes · %s them to move · R turns"
 msgstr ""
 
-#: creator/creator_publisher.gd:289
+#: creator/creator_publisher.gd:306
 #, c-format
 msgid "%s (theirs)"
 msgstr ""
@@ -124,7 +124,7 @@ msgstr ""
 msgid "%s is not a piece template"
 msgstr ""
 
-#: screens/creator/creator_dialogs.gd:102 screens/creator/creator_inspector.gd:100 screens/creator/creator_screen.gd:207
+#: screens/creator/creator_dialogs.gd:102 screens/creator/creator_inspector.gd:100 screens/creator/creator_screen.gd:208
 #, c-format
 msgid "%s m"
 msgstr ""
@@ -194,7 +194,7 @@ msgstr ""
 msgid "%s: %s, %d triangles"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:80
+#: screens/creator/creator_publish_sheet.gd:86
 msgid "/my-space"
 msgstr ""
 
@@ -282,7 +282,7 @@ msgstr ""
 msgid "A pond, a stage and a tree"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:53
+#: screens/creator/creator_publish_sheet.gd:55
 msgid "A server's host can invite you to make spaces there: open the invite link they send you."
 msgstr ""
 
@@ -333,7 +333,7 @@ msgstr ""
 msgid "Across %s"
 msgstr ""
 
-#: screens/creator/creator_publish_dialogs.gd:69
+#: screens/creator/creator_publish_dialogs.gd:70
 msgid "Add"
 msgstr ""
 
@@ -353,11 +353,11 @@ msgstr ""
 msgid "Add a question"
 msgstr ""
 
-#: screens/creator/creator_publish_dialogs.gd:65 screens/creator/creator_publish_sheet.gd:53
+#: screens/creator/creator_publish_dialogs.gd:66 screens/creator/creator_publish_sheet.gd:55
 msgid "Add a server"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:167
+#: screens/creator/creator_publish_sheet.gd:175
 msgid "Add a server…"
 msgstr ""
 
@@ -393,7 +393,7 @@ msgstr ""
 msgid "Added to your stamps in Create"
 msgstr ""
 
-#: screens/address/address_screen.gd:55 screens/creator/creator_publish_sheet.gd:94 screens/site/site_screen.gd:71 screens/site/site_screen.gd:74
+#: screens/address/address_screen.gd:55 screens/creator/creator_publish_sheet.gd:100 screens/site/site_screen.gd:71 screens/site/site_screen.gd:74
 msgid "Address"
 msgstr ""
 
@@ -636,7 +636,7 @@ msgstr ""
 msgid "Board of the best time"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:69
+#: screens/creator/creator_publish_sheet.gd:75
 msgid "Body"
 msgstr ""
 
@@ -714,7 +714,7 @@ msgstr ""
 msgid "Building"
 msgstr ""
 
-#: creator/creator_publisher.gd:199
+#: creator/creator_publisher.gd:216
 msgid "Building on the server…"
 msgstr ""
 
@@ -755,7 +755,7 @@ msgstr ""
 msgid "Can't reach the server"
 msgstr ""
 
-#: screens/creator/creator_dialogs.gd:62 screens/creator/creator_dialogs.gd:75 screens/creator/creator_dialogs.gd:89 screens/creator/creator_publish_dialogs.gd:68
+#: screens/creator/creator_dialogs.gd:62 screens/creator/creator_dialogs.gd:75 screens/creator/creator_dialogs.gd:89 screens/creator/creator_publish_dialogs.gd:69
 msgid "Cancel"
 msgstr ""
 
@@ -767,7 +767,7 @@ msgstr ""
 msgid "Chair"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:93
+#: screens/creator/creator_publish_sheet.gd:99
 msgid "Change"
 msgstr ""
 
@@ -861,7 +861,7 @@ msgstr ""
 msgid "Clap"
 msgstr ""
 
-#: screens/history/history_screen.gd:103 screens/settings/setting_custom_rows.gd:63 screens/settings/setting_custom_rows.gd:79 screens/settings/settings_screen.gd:273
+#: screens/history/history_screen.gd:103 screens/settings/setting_custom_rows.gd:63 screens/settings/setting_custom_rows.gd:79 screens/settings/settings_screen.gd:272
 msgid "Clear"
 msgstr ""
 
@@ -869,7 +869,7 @@ msgstr ""
 msgid "Clear all history"
 msgstr ""
 
-#: screens/history/history_screen.gd:102 screens/settings/settings_screen.gd:272
+#: screens/history/history_screen.gd:102 screens/settings/settings_screen.gd:271
 msgid "Clear all history?"
 msgstr ""
 
@@ -1046,7 +1046,7 @@ msgstr ""
 msgid "Controls"
 msgstr ""
 
-#: screens/creator/creator_model.gd:562
+#: creator/creator_tools.gd:409
 #, c-format
 msgid "Copied %d × %d × %d cubes"
 msgstr ""
@@ -1063,7 +1063,7 @@ msgstr ""
 msgid "Copy details"
 msgstr ""
 
-#: app/commands.gd:21 screens/creator/creator_publish_sheet.gd:65
+#: app/commands.gd:21 screens/creator/creator_publish_sheet.gd:67
 msgid "Copy link"
 msgstr ""
 
@@ -1071,7 +1071,7 @@ msgstr ""
 msgid "Copy the details to send to the server's owner"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:92
+#: screens/creator/creator_publish_sheet.gd:98
 msgid "Copy the share link"
 msgstr ""
 
@@ -1087,7 +1087,7 @@ msgstr ""
 msgid "Couldn't make the space: is the device's storage full?"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:215
+#: screens/creator/creator_screen.gd:216
 msgid "Couldn't open the space"
 msgstr ""
 
@@ -1148,6 +1148,10 @@ msgstr ""
 msgid "Creating"
 msgstr ""
 
+#: creator/creator_stage.gd:72
+msgid "Creator brick"
+msgstr ""
+
 #: screens/start/start_model.gd:217
 msgid "Creator new space"
 msgstr ""
@@ -1184,9 +1188,18 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
+#: screens/creator/creator_publish_dialogs.gd:120
+#, c-format
+msgid "Delete %s from %s?"
+msgstr ""
+
 #: screens/creator/creator_dialogs.gd:117 screens/start/create_section.gd:115
 #, c-format
 msgid "Delete %s?"
+msgstr ""
+
+#: screens/creator/creator_publish_sheet.gd:70
+msgid "Delete from the server"
 msgstr ""
 
 #: screens/avatar_import/avatar_import_screen.gd:118
@@ -1199,6 +1212,16 @@ msgstr ""
 
 #: screens/creator/creator_stamps_sheet.gd:47
 msgid "Delete this saved stamp"
+msgstr ""
+
+#: screens/creator/creator_publish_dialogs.gd:125
+#, c-format
+msgid "Deleted %s from %s"
+msgstr ""
+
+#: creator/creator_publisher.gd:186
+#, c-format
+msgid "Deleting %s…"
 msgstr ""
 
 #: screens/avatar_import/avatar_import_screen.gd:88 screens/error/error_screen.gd:61
@@ -1258,7 +1281,7 @@ msgstr ""
 msgid "Downloaded spaces cleared"
 msgstr ""
 
-#: creator/creator_publisher.gd:284
+#: creator/creator_publisher.gd:301
 msgid "Downloading their version…"
 msgstr ""
 
@@ -1636,7 +1659,7 @@ msgstr ""
 msgid "Hide keys"
 msgstr ""
 
-#: ui/kit/text_field.gd:284
+#: ui/kit/text_field.gd:283
 msgid "Hide password"
 msgstr ""
 
@@ -1656,7 +1679,7 @@ msgstr ""
 msgid "History"
 msgstr ""
 
-#: screens/settings/settings_screen.gd:279
+#: screens/settings/settings_screen.gd:278
 msgid "History cleared"
 msgstr ""
 
@@ -1886,7 +1909,7 @@ msgstr ""
 msgid "Layer"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:135 screens/creator/creator_screen.gd:310
+#: screens/creator/creator_screen.gd:136 screens/creator/creator_screen.gd:311
 msgid "Layer, colour and space"
 msgstr ""
 
@@ -1934,7 +1957,7 @@ msgstr ""
 msgid "Letters, digits and _: other pieces use the name to find it."
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:88 screens/settings/settings_screen.gd:291
+#: screens/settings/setting_custom_rows.gd:88 screens/settings/settings_screen.gd:290
 msgid "Licences"
 msgstr ""
 
@@ -1963,7 +1986,7 @@ msgstr ""
 msgid "Lines"
 msgstr ""
 
-#: app/app_commands.gd:40 app/app_commands.gd:124 screens/creator/creator_publish_sheet.gd:200
+#: app/app_commands.gd:40 app/app_commands.gd:124 screens/creator/creator_publish_sheet.gd:208
 msgid "Link copied"
 msgstr ""
 
@@ -2011,11 +2034,11 @@ msgstr ""
 msgid "Lower"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:145 input/input_remap.gd:83
+#: screens/creator/creator_screen.gd:146 input/input_remap.gd:83
 msgid "Lower the grid"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:86
+#: screens/creator/creator_publish_sheet.gd:92
 msgid "Lower-case letters, digits and -. People open it as the server's address plus this."
 msgstr ""
 
@@ -2045,7 +2068,7 @@ msgstr ""
 msgid "Make your first space"
 msgstr ""
 
-#: creator/creator_publisher.gd:253
+#: creator/creator_publisher.gd:270
 #, c-format
 msgid "Making revision %d live…"
 msgstr ""
@@ -2289,7 +2312,7 @@ msgstr ""
 msgid "No room: you are on your own here"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:52
+#: screens/creator/creator_publish_sheet.gd:54
 msgid "No server yet"
 msgstr ""
 
@@ -2309,6 +2332,11 @@ msgstr ""
 msgid "Nobody"
 msgstr ""
 
+#: screens/creator/creator_publish_dialogs.gd:121
+#, c-format
+msgid "Nobody can open it any more. The space stays on this device, and the server's host can bring it back for %d days."
+msgstr ""
+
 #: screens/creator/creator_param_fields.gd:165 screens/creator/creator_param_fields.gd:172 screens/creator/creator_space_settings.gd:18 creator/pieces/portal.json
 msgid "None"
 msgstr ""
@@ -2325,7 +2353,7 @@ msgstr ""
 msgid "Not enough memory to open the file. Close other apps and try again."
 msgstr ""
 
-#: app/app_creator_server.gd:105 screens/creator/creator_publish_dialogs.gd:99
+#: app/app_creator_server.gd:105 screens/creator/creator_publish_dialogs.gd:100
 msgid "Not now"
 msgstr ""
 
@@ -2454,7 +2482,7 @@ msgstr ""
 msgid "Open suggestion"
 msgstr ""
 
-#: screens/creator/creator_publish_dialogs.gd:100
+#: screens/creator/creator_publish_dialogs.gd:101
 msgid "Open theirs as a copy"
 msgstr ""
 
@@ -2466,11 +2494,11 @@ msgstr ""
 msgid "Opened from a file, so there is no server and no room."
 msgstr ""
 
-#: screens/creator/creator_publish_dialogs.gd:110
+#: screens/creator/creator_publish_dialogs.gd:111
 msgid "Opened their version as a copy"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:158
+#: screens/creator/creator_screen.gd:159
 msgid "Opening the space…"
 msgstr ""
 
@@ -2515,11 +2543,11 @@ msgstr ""
 msgid "Pad %s"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:145
+#: screens/creator/creator_screen.gd:146
 msgid "Page Down"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:144
+#: screens/creator/creator_screen.gd:145
 msgid "Page Up"
 msgstr ""
 
@@ -2551,7 +2579,7 @@ msgstr ""
 msgid "Paste"
 msgstr ""
 
-#: screens/creator/creator_publish_dialogs.gd:66
+#: screens/creator/creator_publish_dialogs.gd:67
 msgid "Paste the invite link its host sent you, or the server's address if you make spaces there already."
 msgstr ""
 
@@ -2619,7 +2647,7 @@ msgstr ""
 msgid "Picnic table"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:310 creator/pieces/steps.json
+#: screens/creator/creator_screen.gd:311 creator/pieces/steps.json
 msgid "Piece"
 msgstr ""
 
@@ -2635,7 +2663,7 @@ msgstr ""
 msgid "Pine"
 msgstr ""
 
-#: screens/build/build_tools.gd:26 screens/creator/creator_screen.gd:155 screens/creator/creator_tool_bar.gd:31 input/input_remap.gd:72
+#: screens/build/build_tools.gd:26 screens/creator/creator_screen.gd:156 screens/creator/creator_tool_bar.gd:31 input/input_remap.gd:72
 msgid "Place"
 msgstr ""
 
@@ -2751,15 +2779,15 @@ msgstr ""
 msgid "Protected by a password you choose"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:44 screens/creator/creator_publish_sheet.gd:62 screens/creator/creator_publish_sheet.gd:135 screens/creator/creator_top_bar.gd:65
+#: screens/creator/creator_publish_sheet.gd:46 screens/creator/creator_publish_sheet.gd:64 screens/creator/creator_publish_sheet.gd:141 screens/creator/creator_top_bar.gd:65
 msgid "Publish"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:135
+#: screens/creator/creator_publish_sheet.gd:141
 msgid "Publish anyway"
 msgstr ""
 
-#: creator/creator_publisher.gd:235
+#: creator/creator_publisher.gd:252
 msgid "Publishing…"
 msgstr ""
 
@@ -2804,7 +2832,7 @@ msgstr ""
 msgid "Raise"
 msgstr ""
 
-#: screens/creator/creator_screen.gd:144 input/input_remap.gd:82
+#: screens/creator/creator_screen.gd:145 input/input_remap.gd:82
 msgid "Raise the grid"
 msgstr ""
 
@@ -2832,7 +2860,7 @@ msgstr ""
 msgid "Recent spaces and their pictures are removed from this device."
 msgstr ""
 
-#: screens/settings/settings_screen.gd:272
+#: screens/settings/settings_screen.gd:271
 msgid "Recent spaces and their pictures are removed from this device. Bookmarks are kept."
 msgstr ""
 
@@ -2924,7 +2952,7 @@ msgstr ""
 msgid "Replace the identity on this device?"
 msgstr ""
 
-#: screens/creator/creator_publish_dialogs.gd:101
+#: screens/creator/creator_publish_dialogs.gd:102
 msgid "Replace theirs"
 msgstr ""
 
@@ -2966,7 +2994,7 @@ msgstr ""
 msgid "Revision %d"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:137
+#: screens/creator/creator_publish_sheet.gd:143
 #, c-format
 msgid "Revision %d is live. Anyone with the app can open the link."
 msgstr ""
@@ -3104,11 +3132,11 @@ msgstr ""
 msgid "Saved to your stamps"
 msgstr ""
 
-#: creator/creator_publisher.gd:267
+#: creator/creator_publisher.gd:284
 msgid "Saving the editors…"
 msgstr ""
 
-#: creator/creator_hints.gd:79 creator/creator_publisher.gd:187
+#: creator/creator_hints.gd:79 creator/creator_publisher.gd:204
 msgid "Saving…"
 msgstr ""
 
@@ -3196,7 +3224,7 @@ msgstr ""
 msgid "Separate identity for each server"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:168 screens/creator/creator_report_view.gd:34 screens/site/site_screen.gd:58 screens/site/site_screen.gd:58
+#: screens/creator/creator_publish_sheet.gd:176 screens/creator/creator_report_view.gd:34 screens/site/site_screen.gd:58 screens/site/site_screen.gd:58
 msgid "Server"
 msgstr ""
 
@@ -3276,7 +3304,7 @@ msgstr ""
 msgid "Show me"
 msgstr ""
 
-#: ui/kit/text_field.gd:278 ui/kit/text_field.gd:284
+#: ui/kit/text_field.gd:277 ui/kit/text_field.gd:283
 msgid "Show password"
 msgstr ""
 
@@ -3305,7 +3333,7 @@ msgstr ""
 msgid "Silent while you use another app or window."
 msgstr ""
 
-#: screens/creator/creator_publish_dialogs.gd:97
+#: screens/creator/creator_publish_dialogs.gd:98
 #, c-format
 msgid "Since you last published, %s made revision %d live. Replace it with yours, or open theirs as a copy to compare."
 msgstr ""
@@ -3362,7 +3390,7 @@ msgstr ""
 msgid "Some body bones are missing"
 msgstr ""
 
-#: screens/creator/creator_publish_dialogs.gd:96
+#: screens/creator/creator_publish_dialogs.gd:97
 msgid "Someone published a newer version"
 msgstr ""
 
@@ -3661,7 +3689,7 @@ msgstr ""
 msgid "Test"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:60 screens/creator/creator_top_bar.gd:62
+#: screens/creator/creator_publish_sheet.gd:62 screens/creator/creator_top_bar.gd:62
 msgid "Test on server"
 msgstr ""
 
@@ -3673,7 +3701,7 @@ msgstr ""
 msgid "Textures"
 msgstr ""
 
-#: screens/creator/creator_publish_dialogs.gd:77
+#: screens/creator/creator_publish_dialogs.gd:78
 msgid "That isn't a server address or an invite link."
 msgstr ""
 
@@ -3689,7 +3717,7 @@ msgstr ""
 msgid "That password didn't work. Try again, or look around on your own."
 msgstr ""
 
-#: creator/creator_publisher.gd:292
+#: creator/creator_publisher.gd:309
 msgid "That source couldn't be opened."
 msgstr ""
 
@@ -3833,7 +3861,7 @@ msgstr ""
 msgid "Then"
 msgstr ""
 
-#: screens/creator/creator_model.gd:827
+#: creator/creator_layers.gd:115
 #, c-format
 msgid "There is already a layer called %s."
 msgstr ""
@@ -3995,7 +4023,7 @@ msgstr ""
 msgid "Today"
 msgstr ""
 
-#: screens/creator/creator_model.gd:489
+#: creator/creator_tools.gd:336
 msgid "Too big to do at once: try a smaller shape"
 msgstr ""
 
@@ -4085,7 +4113,7 @@ msgstr ""
 msgid "UI icons"
 msgstr ""
 
-#: screens/settings/setting_custom_rows.gd:97 screens/settings/settings_screen.gd:296
+#: screens/settings/setting_custom_rows.gd:97 screens/settings/settings_screen.gd:295
 msgid "UI kit gallery"
 msgstr ""
 
@@ -4130,12 +4158,12 @@ msgstr ""
 msgid "Update to join"
 msgstr ""
 
-#: creator/creator_publisher.gd:326
+#: creator/creator_publisher.gd:343
 #, c-format
 msgid "Uploading %s of %s…"
 msgstr ""
 
-#: creator/creator_publisher.gd:194
+#: creator/creator_publisher.gd:211
 msgid "Uploading…"
 msgstr ""
 
@@ -4143,11 +4171,11 @@ msgstr ""
 msgid "Use at least 8 characters."
 msgstr ""
 
-#: screens/creator/creator_model.gd:824
+#: creator/creator_layers.gd:112
 msgid "Use letters, digits, _ . + or - in a layer's name."
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:84
+#: screens/creator/creator_publish_sheet.gd:90
 msgid "Use this address"
 msgstr ""
 
@@ -4329,7 +4357,7 @@ msgstr ""
 msgid "When the timer ends"
 msgstr ""
 
-#: screens/creator/creator_publish_sheet.gd:85
+#: screens/creator/creator_publish_sheet.gd:91
 msgid "Where it goes"
 msgstr ""
 
@@ -4393,7 +4421,7 @@ msgstr ""
 msgid "You are %s here"
 msgstr ""
 
-#: screens/creator/creator_publish_dialogs.gd:85
+#: screens/creator/creator_publish_dialogs.gd:86
 #, c-format
 msgid "You can publish to %s now"
 msgstr ""
@@ -4480,7 +4508,7 @@ msgstr ""
 msgid "chosen"
 msgstr ""
 
-#: screens/creator/creator_model.gd:198
+#: creator/creator_project.gd:102
 msgid "could not open the space"
 msgstr ""
 
@@ -4520,7 +4548,7 @@ msgstr ""
 msgid "meshoptimizer (decoder)"
 msgstr ""
 
-#: screens/creator/creator_model.gd:183 screens/creator/creator_model.gd:593 screens/creator/creator_model.gd:821
+#: creator/creator_layers.gd:109 creator/creator_project.gd:130 creator/creator_tools.gd:440
 msgid "no space open"
 msgstr ""
 
@@ -4564,7 +4592,7 @@ msgstr ""
 msgid "say where %s goes."
 msgstr ""
 
-#: screens/creator/creator_publish_dialogs.gd:95
+#: screens/creator/creator_publish_dialogs.gd:96
 msgid "someone"
 msgstr ""
 
@@ -4599,7 +4627,7 @@ msgstr ""
 msgid "voxspace.json is not valid JSON"
 msgstr ""
 
-#: screens/creator/creator_publish_dialogs.gd:67
+#: screens/creator/creator_publish_dialogs.gd:68
 msgid "webspace://example.org/_invite/…"
 msgstr ""
 

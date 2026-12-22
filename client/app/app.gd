@@ -164,7 +164,7 @@ func _build_world() -> void:
 	UiStack.track(chat, UiStack.Layer.SHEET)  # Back closes the composer first
 	ui.add_child(chat)
 	overlay.attach(runtime, presence, respawner)
-	quality.activity_source = presence.anyone_moving
+	quality.activity_source = presence.people.anyone_moving
 	space_look.clock = presence.now_unix
 	TrafficLane.clock = presence.now_unix
 	memory_watch = B.named(MemoryWatch.new(), "MemoryWatch")

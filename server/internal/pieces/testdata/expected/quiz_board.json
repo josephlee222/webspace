@@ -357,7 +357,11 @@
   "models": {
     "pieces/quiz/quiz_board.vox": {
       "sha256": "ad622b0529fa33a76a1e6b1a5d178875fba0915e4305d5b25606b6841ea08192",
-      "bytes": 7460
+      "bytes": 7460,
+      "cubes": {
+        "#283246": 1496,
+        "#5a4632": 56
+      }
     }
   }
 }

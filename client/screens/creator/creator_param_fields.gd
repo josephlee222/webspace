@@ -130,7 +130,7 @@ func _choice(title: String, help: String, choices: Array, value: String, set_val
 func _pick(p: Dictionary, title: String, help: String, value: String, set_value: Callable) -> Control:
 	var items: Array = []
 	var shown := value
-	for opt: Dictionary in model.piece_tool.choices(p):
+	for opt: Dictionary in model.tools.piece_tool.choices(p):
 		items.append({id = StringName(opt.id), text = opt.text, checked = opt.id == value, data = opt.get("data", false)})
 		if opt.id == value:
 			shown = opt.text
@@ -158,7 +158,7 @@ func _menu_button(title: String, help: String, shown: String, items: Array, set_
 func _point(p: Dictionary, title: String, help: String, value: Variant, set_value: Callable) -> Control:
 	var where := B.data(Text.muted(point_text(value))) as Label
 	var key := String(p.name)
-	var tap := B.button(tr("Set by tapping"), &"plain", func() -> void: model.piece_tool.pick_point(key, -1), &"accent")
+	var tap := B.button(tr("Set by tapping"), &"plain", func() -> void: model.tools.piece_tool.pick_point(key, -1), &"accent")
 	tap.icon = Ui.icon(&"map-pin", 18)
 	var row := B.hbox(&"", [B.expand(where), tap])
 	if p.get("default") == null:

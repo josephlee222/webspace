@@ -27,6 +27,11 @@ class StubPresence:
 	var room := StubRoom.new()
 	var state := "joined"
 	var your_id := 7
+	var people := StubPeople.new()
+
+
+class StubPeople:
+	extends RefCounted
 
 	func users() -> Array:
 		return [{"id": 7}, {"id": 8}]

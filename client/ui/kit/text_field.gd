@@ -17,7 +17,6 @@ signal text_changed(text: String)
 ## Keyboard types (LineEdit.VirtualKeyboardType) by purpose.
 const KEYBOARD_URL := LineEdit.KEYBOARD_TYPE_URL
 const KEYBOARD_PASSWORD := LineEdit.KEYBOARD_TYPE_PASSWORD
-const KEYBOARD_TEXT := LineEdit.KEYBOARD_TYPE_DEFAULT
 ## The leading icon's size and its inset from the field's start, in dp.
 const LEADING_ICON_DP := 18.0
 const LEADING_INSET_DP := 14.0

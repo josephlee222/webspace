@@ -94,7 +94,7 @@ func attach(rt: SpaceRuntime, p: PresenceSync, space_lights: SpaceLights) -> voi
 	sounds.fetch = rt.fetch_asset
 	sounds.release = rt.release_asset
 	npcs.clock = p.now_unix
-	npcs.people = p.people_positions
+	npcs.people = p.people.positions
 	npcs.fetch = rt.fetch_asset
 	npcs.release = rt.release_asset
 	npcs.resolve = _resolve
@@ -105,8 +105,8 @@ func attach(rt: SpaceRuntime, p: PresenceSync, space_lights: SpaceLights) -> voi
 	canvases.release = rt.release_asset
 	canvases.resolve = _resolve
 	canvases.presence = p
-	canvases.blocked_ids = p.blocked_key_ids
-	p.blocks.changed.connect(canvases.refresh_hidden)
+	canvases.blocked_ids = p.people.blocked_key_ids
+	p.people.blocks.changed.connect(canvases.refresh_hidden)
 	rt.loaded.connect(_on_loaded)
 	rt.closed.connect(clear)
 	if rt.chunks:

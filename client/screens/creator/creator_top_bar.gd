@@ -129,12 +129,12 @@ func _fit_title() -> void:
 
 
 func show_state(m: CreatorModel) -> void:
-	if title_button.text != m.title or saved_label.text != CreatorHints.saved_text(m):
-		title_button.text = m.title
+	if title_button.text != m.project.title or saved_label.text != CreatorHints.saved_text(m):
+		title_button.text = m.project.title
 		saved_label.text = CreatorHints.saved_text(m)
 		_fit_title()
-	undo.disabled = not m.can_undo()
-	redo.disabled = not m.can_redo()
+	undo.disabled = not m.tools.can_undo()
+	redo.disabled = not m.tools.can_redo()
 	walk.disabled = not m.is_ready()
 	var busy := m.publisher != null and m.publisher.busy()
 	test.disabled = not m.is_ready() or busy
@@ -143,10 +143,10 @@ func show_state(m: CreatorModel) -> void:
 	var used := CreatorHints.budget_used(m)
 	budget_bar.max_value = 1.0
 	budget_bar.value = minf(used, 1.0)
-	var problem := CreatorChecks.blocks(m.problems)
-	var tone := &"danger" if problem else (&"warn" if not m.problems.is_empty() else &"good")
-	budget_icon.icon_name = &"circle-alert" if not m.problems.is_empty() else &"circle-check"
+	var problem := CreatorChecks.blocks(m.project.problems)
+	var tone := &"danger" if problem else (&"warn" if not m.project.problems.is_empty() else &"good")
+	budget_icon.icon_name = &"circle-alert" if not m.project.problems.is_empty() else &"circle-check"
 	budget_icon.tone = tone
 	budget_bar.color = Ui.tone(tone, &"fill")
-	budget.tooltip_text = tr("%d problems to fix") % m.problems.size() if not m.problems.is_empty() \
+	budget.tooltip_text = tr("%d problems to fix") % m.project.problems.size() if not m.project.problems.is_empty() \
 		else tr("Triangles used of this space's budget")

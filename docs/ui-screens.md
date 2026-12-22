@@ -151,8 +151,8 @@ entry gives a setting's key, default, section and row: TOGGLE (`ToggleRow`),
 CHOICE (`SegmentedRow`), SLIDER (`SliderRow`, with a format), TEXT
 (`TextField`), STORED (no row), or CUSTOM, a builder in `SettingCustomRows`
 (`remap`, `cache`, `history`, `licences`...). An entry's `group` puts it
-under a titled group (`B.section`): ROW_GAP between rows, GROUP_GAP between
-groups. The avatar CHOICE is a `TileGrid` of portraits
+under a titled group (`B.section`): step `lg` between rows, `2xl`
+between groups. The avatar CHOICE is a `TileGrid` of portraits
 (`AvatarCatalog.portrait`, rendered by `build.py portraits`), then the
 imported avatars (tagged Imported) and an Import tile that opens the
 `avatar_import` page (docs/avatars.md).

@@ -103,7 +103,7 @@ func _init() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 
 
-## The name over their head (PresenceSync.shown_name).
+## The name over their head (RoomPeople.shown_name).
 func set_display_name(n: String) -> void:
 	display_name = n
 	if name_tag:
@@ -111,7 +111,7 @@ func set_display_name(n: String) -> void:
 		tags.refit()
 
 
-## Their role on this server (PresenceSync.role_of): "owner", "moderator"
+## Their role on this server (RoomPeople.role_of): "owner", "moderator"
 ## or "". Owners' tags are gold (warn), moderators' the accent.
 func set_role(r: String) -> void:
 	role = r

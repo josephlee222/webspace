@@ -233,8 +233,7 @@ func _build() -> void:
 		_nav_rows[s] = row
 		var heading := Text.title(s)
 		_section_titles[s] = heading
-		# One rhythm (v0.2 M7.17, review D9): ROW_GAP between rows, GROUP_GAP
-		# between titled groups.
+		# One rhythm: step lg between rows, 2xl between titled groups.
 		var box := B.named(B.vbox(&"2xl", [heading]), s.replace(" ", ""))
 		body.add_child(box)
 		sections[s] = box

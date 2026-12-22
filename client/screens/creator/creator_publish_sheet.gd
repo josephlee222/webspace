@@ -5,11 +5,12 @@ extends Sheet
 ## server this person may publish to and an address there), what the
 ## checks and the server's build found (CreatorReportView), Test on server
 ## and Publish, then the share link, the revisions and the editors
-## (CreatorRevisionsView).
+## (CreatorRevisionsView), and Delete from the server.
 
 signal show_checks
 signal add_server_pressed
 signal conflict_found
+signal delete_pressed
 
 const SIDE_DP := 400.0
 
@@ -33,6 +34,7 @@ var publish: Button
 var buttons: HBoxContainer
 var published: Banner
 var revisions: CreatorRevisionsView
+var delete: Button
 var _origin := ""
 var _shown_conflict := false
 
@@ -65,8 +67,12 @@ func _init(m: CreatorModel) -> void:
 	published = B.named(Banner.make(&"good", "", tr("Copy link")), "Published") as Banner
 	published.action_pressed.connect(_copy_link)
 	revisions = CreatorRevisionsView.new(m)
+	delete = B.named(B.button(tr("Delete from the server"), &"plain", func() -> void: delete_pressed.emit(), &"danger"),
+		"DeleteButton") as Button
+	delete.icon = Ui.icon(&"trash-2", 18)
+	delete.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var body := B.named(B.vbox(&"2xl", [status, failure, published, no_server, choose_box, where_box, report, buttons,
-		revisions, B.gap(&"sm")]), "Body") as VBoxContainer
+		revisions, delete, B.gap(&"sm")]), "Body") as VBoxContainer
 	content.add_child(B.expand(B.scroll(body), true))
 	fit_to = body
 
@@ -137,6 +143,8 @@ func show_state() -> void:
 	published.text = tr("Revision %d is live. Anyone with the app can open the link.") % p.published
 	revisions.visible = linked and not (p.space.get("revisions", []) as Array).is_empty()
 	revisions.show_space(p.space)
+	delete.visible = linked and bool((p.space.get("can", {}) as Dictionary).get("delete", false))
+	delete.disabled = working
 	if p.conflict and not _shown_conflict:
 		_shown_conflict = true
 		conflict_found.emit()
@@ -156,7 +164,7 @@ func _fill_address() -> void:
 	var p := model.publisher
 	var s := p.servers.find(_origin)
 	if address.text == "" or not address.text.begins_with(String(s.get("prefix", "/")).trim_suffix("/") + "/"):
-		address.text = CreatorServers.path_for(model.title, String(s.get("prefix", "/")))
+		address.text = CreatorServers.path_for(model.project.title, String(s.get("prefix", "/")))
 
 
 func _pick_server() -> void:
@@ -178,7 +186,7 @@ func _choose() -> void:
 	var path := address.text.strip_edges()
 	if not path.begins_with("/"):
 		path = "/" + path
-	await model.publisher.choose(_origin, path, model.title)
+	await model.publisher.choose(_origin, path, model.project.title)
 
 
 func _test() -> void:

@@ -65,31 +65,26 @@ static func set_rain_level(env: Dictionary, i: int) -> void:
 
 ## The open space's environment (a copy to read; edit through the setters).
 static func environment_of(m: CreatorModel) -> Dictionary:
-	if m.source == null:
+	if m.project.source == null:
 		return {}
-	var env: Variant = (m.source.doc.get("manifest", {}) as Dictionary).get("environment", {})
+	var env: Variant = (m.project.source.doc.get("manifest", {}) as Dictionary).get("environment", {})
 	return env if env is Dictionary else {}
 
 
 ## Sets the open space's horizon (one of HORIZONS): saved, and shown again.
 static func pick_horizon(m: CreatorModel, h: StringName) -> void:
-	if m.source and horizon(environment_of(m)) != h:
+	if m.project.source and horizon(environment_of(m)) != h:
 		_edit(m, func(env: Dictionary) -> void: set_horizon(env, h))
 
 
 ## Sets the open space's rain to RAIN_LEVELS[i].
 static func pick_rain_level(m: CreatorModel, i: int) -> void:
-	if m.source and rain_level(environment_of(m)) != i:
+	if m.project.source and rain_level(environment_of(m)) != i:
 		_edit(m, func(env: Dictionary) -> void: set_rain_level(env, i))
 
 
 static func _edit(m: CreatorModel, change: Callable) -> void:
-	var manifest: Dictionary = m.source.doc.get("manifest", {})
 	var env := environment_of(m)
 	change.call(env)
-	manifest["environment"] = env
-	m.source.doc["manifest"] = manifest
-	m.source.note_doc()
 	m.look_rev += 1
-	m.saved = CreatorModel.Saved.UNSAVED
-	m.notify_changed()
+	m.project.set_manifest("environment", env)

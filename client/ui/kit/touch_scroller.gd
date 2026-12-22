@@ -56,16 +56,6 @@ func _ready() -> void:
 	set_process(false)
 
 
-## True while a finger scrolls a container.
-func is_scrolling() -> bool:
-	return _scroll != null
-
-
-## True while a finger drags a sheet or snackbar.
-func is_dragging() -> bool:
-	return _dismiss != null
-
-
 func _input(event: InputEvent) -> void:
 	if _injecting:
 		return

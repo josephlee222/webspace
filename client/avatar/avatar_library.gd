@@ -15,7 +15,7 @@ extends RefCounted
 static var dir := "user://avatars"
 const PREFIX := "custom:"
 ## Built avatars kept in memory (PackedScenes share their meshes): your
-## own few plus the 12 nearest people's (PresenceSync.MAX_CUSTOM).
+## own few plus the 12 nearest people's (RoomPeople.MAX_CUSTOM).
 const MAX_CACHED := 16
 
 static var _scenes := {}  # id -> PackedScene

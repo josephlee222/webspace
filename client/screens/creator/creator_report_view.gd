@@ -39,7 +39,7 @@ func _init() -> void:
 func show_report(model: CreatorModel, report: Dictionary) -> void:
 	var problems := 0
 	var warnings := 0
-	for p in model.problems:
+	for p in model.project.problems:
 		if p.level == CreatorChecks.Level.PROBLEM:
 			problems += 1
 		else:

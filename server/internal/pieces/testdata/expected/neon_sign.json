@@ -169,11 +169,18 @@
   "models": {
     "pieces/neon/neon.vox": {
       "sha256": "daf4e9f761b8f5c4f0eb2ffbb265041b2d9b1563b388ac8db6d2d2f8dc637c8c",
-      "bytes": 1392
+      "bytes": 1392,
+      "cubes": {
+        "#ff4fd8": 35
+      }
     },
     "pieces/switch/switch.vox": {
       "sha256": "c98b0681efdcc2fb6a7d294c7221d496f737c9140058345ad28550472ddc8550",
-      "bytes": 1715
+      "bytes": 1715,
+      "cubes": {
+        "#5c6068": 112,
+        "#d23c3c": 4
+      }
     }
   }
 }

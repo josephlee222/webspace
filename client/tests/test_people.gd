@@ -51,15 +51,15 @@ func _fake(method: int, path: String, body: Dictionary) -> Dictionary:
 ## You (1, a moderator), Bo (2) and Cy (3, the owner), in a room on ORIGIN.
 func _presence() -> PresenceSync:
 	var p := PresenceSync.new()
-	p.blocks = BlockList.new(_dir.path_join("blocked.cfg"))
+	p.people.blocks = BlockList.new(_dir.path_join("blocked.cfg"))
 	add_child_autofree(p)
 	p.room = FakeRoom.new()
-	p.api.origin = ORIGIN
-	p.api.fake = _fake
-	p._users = {1: {id = 1, name = "Me", key = "kme"}, 2: {id = 2, name = "Bo", key = "kbo"},
+	p.people.api.origin = ORIGIN
+	p.people.api.fake = _fake
+	p.people._users = {1: {id = 1, name = "Me", key = "kme"}, 2: {id = 2, name = "Bo", key = "kbo"},
 		3: {id = 3, name = "Cy", key = "kcy"}}
-	p.your_id = 1
-	p.roles = {"kme": "moderator", "kcy": "owner"}
+	p.people.your_id = 1
+	p.people.roles = {"kme": "moderator", "kcy": "owner"}
 	return p
 
 
@@ -119,28 +119,28 @@ func test_people_api_reads_roles_and_errors() -> void:
 
 func test_roles_rank_who_may_moderate() -> void:
 	var p := _presence()
-	assert_eq(p.role_of(3), "owner")
-	assert_eq(p.role_of(2), "")
-	assert_true(p.can_moderate(2), "a moderator over a visitor")
-	assert_false(p.can_moderate(3), "not over the owner")
-	assert_false(p.can_moderate(1), "not yourself")
-	p.roles = {}
-	assert_false(p.can_moderate(2), "visitors moderate nobody")
+	assert_eq(p.people.role_of(3), "owner")
+	assert_eq(p.people.role_of(2), "")
+	assert_true(p.people.can_moderate(2), "a moderator over a visitor")
+	assert_false(p.people.can_moderate(3), "not over the owner")
+	assert_false(p.people.can_moderate(1), "not yourself")
+	p.people.roles = {}
+	assert_false(p.people.can_moderate(2), "visitors moderate nobody")
 
 
 func test_blocked_people_vanish_and_their_chat_is_dropped() -> void:
 	var p := _presence()
 	var chat := _chat(p)
-	p.block(2)
-	assert_true(p.is_blocked(2))
-	assert_false(p.shows_custom(2), "no shared avatar either")
+	p.people.block(2)
+	assert_true(p.people.is_blocked(2))
+	assert_false(p.people.shows_custom(2), "no shared avatar either")
 	p._handle({type = "chat", id = 2, name = "Bo", text = "hi"})
 	assert_eq(chat.lines.size(), 0, "a blocked person's chat never shows")
 	p._handle({type = "chat", id = 3, name = "Cy", text = "hello"})
 	assert_eq(chat.lines.size(), 1)
 	assert_eq(chat.lines[0].role, "owner", "the line knows the owner")
 	assert_true(chat.person(2).blocked, "the people list says so")
-	p.block(2, false)
+	p.people.block(2, false)
 	assert_false(chat.person(2).blocked)
 
 
@@ -186,7 +186,7 @@ func test_person_card_shows_who_and_what_you_may_do() -> void:
 	chat.person_requested.emit(2)
 	assert_true(card.is_open())
 	assert_eq(card.title, "Bo")
-	assert_eq(card.tag_chip.text, PresenceSync.key_tag("kbo"))
+	assert_eq(card.tag_chip.text, PersonNames.key_tag("kbo"))
 	assert_false(card.role_chip.visible, "no role")
 	assert_true(card.actions.visible)
 	assert_true(card.mod_box.visible, "you moderate Bo")
@@ -204,12 +204,12 @@ func test_person_card_mutes_blocks_and_reports() -> void:
 	var card: PersonCard = parts[2]
 	card.show_person(2)
 	card.mute_button.pressed.emit()
-	assert_true(p.is_muted(2))
+	assert_true(p.people.is_muted(2))
 	assert_eq(card.mute_button.text, "Unmute")
 	card.block_button.pressed.emit()
 	assert_not_null(card.dialog, "blocking asks first")
 	card.dialog.choose(&"ok")
-	assert_true(p.is_blocked(2))
+	assert_true(p.people.is_blocked(2))
 	assert_false(card.is_open(), "the card closes on a block")
 	card.show_person(3)
 	var d := card.open_report()
@@ -275,13 +275,13 @@ func test_names_in_the_history_open_cards() -> void:
 func test_settings_identity_lists_blocked_people() -> void:
 	var p := _presence()
 	Services.provide(Services.PRESENCE, p)
-	p.block(2)
+	p.people.block(2)
 	var model := SettingsModel.new()
 	var list := model.blocked()
 	assert_eq(list.size(), 1)
-	assert_eq(list[0].tag, PresenceSync.key_tag("kbo"))
+	assert_eq(list[0].tag, PersonNames.key_tag("kbo"))
 	model.unblock(list[0].origin, list[0].key)
-	assert_false(p.is_blocked(2))
+	assert_false(p.people.is_blocked(2))
 	Services.restore(Services.PRESENCE)
 
 

@@ -41,9 +41,9 @@ var overlay := OVERLAY_ALL
 var npc_lines := true
 var lines: Array[Dictionary] = []
 var in_room := false
-## The people here (PresenceSync.users()): [{id, name, key, shown, tag,
+## The people here (RoomPeople.users()): [{id, name, key, shown, tag,
 ## role, muted, blocked}]; `shown` is the name to show
-## (PresenceSync.shown_name), `tag` their key tag ("#k3f9q").
+## (PersonNames), `tag` their key tag ("#k3f9q").
 var people: Array = []
 ## Keys you muted for everyone in this room (a moderator's mute, M15.11):
 ## the server knows; this remembers it for the card's Unmute.
@@ -63,7 +63,7 @@ func attach(p: Object) -> void:
 	presence = p
 	p.room_state_changed.connect(_on_room_state)
 	p.chat_received.connect(_on_chat)
-	p.users_changed.connect(refresh_people)
+	p.people.changed.connect(refresh_people)
 	if p.has_signal(&"notice"):
 		p.notice.connect(func(text: String) -> void: add_line("", text))
 	refresh_people()
@@ -139,23 +139,23 @@ func is_you(id: int) -> bool:
 
 
 func is_muted(id: int) -> bool:
-	return presence != null and presence.is_muted(id)
+	return presence != null and presence.people.is_muted(id)
 
 
 func mute(id: int, on: bool) -> void:
 	if presence:
-		presence.mute(id, on)
+		presence.people.mute(id, on)
 		refresh_people()
 
 
 func is_blocked(id: int) -> bool:
-	return presence != null and presence.is_blocked(id)
+	return presence != null and presence.people.is_blocked(id)
 
 
 ## Blocks (or unblocks) `id` on this server, on this device.
 func block(id: int, on: bool) -> void:
 	if presence:
-		presence.block(id, on)
+		presence.people.block(id, on)
 
 
 ## "owner", "moderator" or "".
@@ -169,7 +169,7 @@ func role_of(id: int) -> String:
 ## Whether you may remove or mute `id` in this room (your role outranks
 ## theirs).
 func can_moderate(id: int) -> bool:
-	return presence != null and presence.can_moderate(id)
+	return presence != null and presence.people.can_moderate(id)
 
 
 ## The person here with `id`, or {}.
@@ -195,7 +195,7 @@ func moderate(id: int, action: String) -> Dictionary:
 	if presence == null:
 		return {ok = false, error = "network", message = ""}
 	var key := str(person(id).get("key", ""))
-	var r: Dictionary = await presence.moderate(id, action)
+	var r: Dictionary = await presence.people.moderate(id, action)
 	if r.ok and key != "":
 		if action == "mute":
 			room_muted[key] = true
@@ -212,27 +212,27 @@ func is_room_muted(key: String) -> bool:
 func report(id: int, reason: String, note: String) -> Dictionary:
 	if presence == null:
 		return {ok = false, error = "network", message = ""}
-	return await presence.report(id, reason, note)
+	return await presence.people.report(id, reason, note)
 
 
 func refresh_people() -> void:
-	set_people(presence.users() if presence else [])
+	set_people(presence.people.users() if presence else [])
 
 
 ## Shows `users` ([{id, name, key}]) as the people here, each with the
 ## name to show (tagged when two share a name).
 func set_people(users: Array) -> void:
-	var shown := PresenceSync.shown_names(users)
+	var shown := PersonNames.shown(users)
 	people = []
 	for u: Dictionary in users:
 		var p := u.duplicate()
 		var id := int(u.id)
 		p.shown = shown.get(id, u.name)
-		p.tag = PresenceSync.key_tag(str(u.key)) if str(u.get("key", "")) != "" else ""
+		p.tag = PersonNames.key_tag(str(u.key)) if str(u.get("key", "")) != "" else ""
 		if presence:
-			p.role = presence.role_of(id)
-			p.muted = presence.is_muted(id)
-			p.blocked = presence.is_blocked(id)
+			p.role = presence.people.role_of(id)
+			p.muted = presence.people.is_muted(id)
+			p.blocked = presence.people.is_blocked(id)
 		else:
 			p.role = str(u.get("role", ""))
 			p.muted = bool(u.get("muted", false))
@@ -256,7 +256,7 @@ func reorder_people() -> void:
 func _sort_people() -> void:
 	var far := {}
 	for p: Dictionary in people:
-		far[int(p.id)] = -1.0 if is_you(int(p.id)) else (presence.distance_to(int(p.id)) if presence else INF)
+		far[int(p.id)] = -1.0 if is_you(int(p.id)) else (presence.people.distance_to(int(p.id)) if presence else INF)
 	people.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var da: float = far[int(a.id)]
 		var db: float = far[int(b.id)]
@@ -295,7 +295,7 @@ func _on_chat(id: int, user_name: String, text: String) -> void:
 		return
 	var own := is_you(id)
 	var mention := not own and presence != null and mentions(text, presence.display_name)
-	add_line(user_name, text, presence.user_key(id) if presence else "", mention, presence.role_of(id) if presence else "")
+	add_line(user_name, text, presence.people.user_key(id) if presence else "", mention, presence.people.role_of(id) if presence else "")
 	if mention:
 		Haptics.mention()
 	if not own and not reading:

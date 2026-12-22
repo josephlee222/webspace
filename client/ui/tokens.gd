@@ -123,7 +123,6 @@ const _TONE_BASE := {
 const MIN_TEXT_CONTRAST := 4.5
 
 ## Elevation: shadow size per level (offset is always 4 dp down).
-const SHADOW_TOOLTIP := 0
 const SHADOW_TOAST := 10
 const SHADOW_MENU := 12
 const SHADOW_SHEET := 16
@@ -170,10 +169,6 @@ const FOCUS_RING := 2
 ## Smallest touch target, in dp (plan M6.11).
 const MIN_TOUCH := 48
 
-## Rhythm of settings-style pages (v0.2 M7-A): the gap between rows of a
-## group, and between groups (B.section()).
-const ROW_GAP := SPACE_LG
-const GROUP_GAP := SPACE_XXL
 ## Width of a side sheet (Sheet.edge LEFT or RIGHT): settings and history
 ## beside the world on a landscape phone, panels on desktop.
 const SIDE_SHEET := 440

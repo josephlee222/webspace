@@ -39,11 +39,11 @@ func build() -> void:
 	add_child(publisher)
 	var model := creator.model
 	model.publisher = publisher
-	publisher.save_project = model.save_now
+	publisher.save_project = model.project.save_now
 	publisher.draft_ready.connect(open_draft)
 	model.changed.connect(func() -> void:
-		if model.project_id != publisher.project_id and model.state == CreatorModel.State.READY:
-			publisher.open_project(model.project_id, model.projects))
+		if model.project.id != publisher.project_id and model.project.state == CreatorProject.State.READY:
+			publisher.open_project(model.project.id, model.project.projects))
 	back_button = B.named(B.button(tr("Back to the editor"), &"filled", back_to_editor, &"accent"), "DraftBack") as Button
 	back_button.icon = Ui.icon(&"chevron-left", 20)
 	back_button.visible = false

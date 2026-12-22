@@ -89,13 +89,6 @@ static func set_value(key: String, value: Variant, path := PATH) -> Error:
 	return _write(key, value, path)
 
 
-## Texture streaming (Godot 4.8, experimental, plan M5.7): loads only the mip
-## levels the camera needs, within 256 MB on phones and 512 MB on desktop.
-## Off by default.
-static func texture_streaming() -> bool:
-	return bool(_read(TEXTURE_STREAMING, false))
-
-
 static func set_texture_streaming(on: bool, path := PATH) -> Error:
 	return _write(TEXTURE_STREAMING, on, path)
 
@@ -129,10 +122,6 @@ static func set_ui_scale(value: float, path := PATH) -> Error:
 ## Reduce motion: "on", "off", or "" to follow the OS setting (plan M6.15).
 static func reduce_motion(path := PATH) -> String:
 	return str(_read(REDUCE_MOTION, "", path))
-
-
-static func set_reduce_motion(value: String, path := PATH) -> Error:
-	return _write(REDUCE_MOTION, value, path)
 
 
 static func _read(key: String, default: Variant, path := PATH) -> Variant:

@@ -119,7 +119,7 @@ func test_the_nearest_twelve_within_25_m_wear_theirs() -> void:
 	var p := _offline_presence()
 	var viewer := Node3D.new()
 	add_child_autofree(viewer)
-	p.custom_viewer = viewer
+	p.people.custom_viewer = viewer
 	var dists := []
 	for i in 14:
 		dists.append(1.0 + i)  # 1 .. 14 m
@@ -127,25 +127,25 @@ func test_the_nearest_twelve_within_25_m_wear_theirs() -> void:
 	var rs := []
 	for i in dists.size():
 		rs.append(_put_remote(p, i + 1, Vector3(dists[i], 0, 0)))
-	p.update_custom_avatars()
+	p.people.update_custom_avatars()
 	for i in rs.size():
-		assert_eq(rs[i].wearing_custom, i < PresenceSync.MAX_CUSTOM, "person at %.0f m" % dists[i])
+		assert_eq(rs[i].wearing_custom, i < RoomPeople.MAX_CUSTOM, "person at %.0f m" % dists[i])
 
 	# Someone walking up takes the furthest one's place.
 	rs[12].position = Vector3(0.5, 0, 0)
-	p.update_custom_avatars()
+	p.people.update_custom_avatars()
 	assert_true(rs[12].wearing_custom, "now among the nearest")
 	assert_false(rs[11].wearing_custom, "now the 13th")
 
 	# Walking 1 m past the edge keeps it on (no flicker); 3 m takes it off.
 	for i in [12, 13, 14]:
 		rs[i].position = Vector3(30, 0, 0)
-	p.update_custom_avatars()
+	p.people.update_custom_avatars()
 	rs[0].position = Vector3(26, 0, 0)
-	p.update_custom_avatars()
+	p.people.update_custom_avatars()
 	assert_true(rs[0].wearing_custom, "still within the edge's margin")
 	rs[0].position = Vector3(28, 0, 0)
-	p.update_custom_avatars()
+	p.people.update_custom_avatars()
 	assert_false(rs[0].wearing_custom)
 
 
@@ -153,24 +153,24 @@ func test_the_setting_and_mutes_decide_whose_show() -> void:
 	var p := _offline_presence()
 	var viewer := Node3D.new()
 	add_child_autofree(viewer)
-	p.custom_viewer = viewer
+	p.people.custom_viewer = viewer
 	var a := _put_remote(p, 1, Vector3(2, 0, 0))
 	var b := _put_remote(p, 2, Vector3(3, 0, 0))
-	p.show_custom = PresenceSync.SHOW_NOBODY
-	p.update_custom_avatars()
+	p.people.show_custom = RoomPeople.SHOW_NOBODY
+	p.people.update_custom_avatars()
 	assert_false(a.wearing_custom or b.wearing_custom)
 	assert_null(a.custom_scene, "built avatars nobody may see are let go")
 	a.custom_scene = AvatarCatalog.scene(&"cy")  # (the cache would bring them back)
 	b.custom_scene = a.custom_scene
-	p.show_custom = PresenceSync.SHOW_CHATTED
-	p.chatted["key-2"] = true
-	p.update_custom_avatars()
+	p.people.show_custom = RoomPeople.SHOW_CHATTED
+	p.people.chatted["key-2"] = true
+	p.people.update_custom_avatars()
 	assert_false(a.wearing_custom)
 	assert_true(b.wearing_custom)
-	p.show_custom = PresenceSync.SHOW_EVERYONE
+	p.people.show_custom = RoomPeople.SHOW_EVERYONE
 	a.custom_scene = b.custom_scene
-	p.mute(2)
-	p.update_custom_avatars()
+	p.people.mute(2)
+	p.people.update_custom_avatars()
 	assert_true(a.wearing_custom)
 	assert_false(b.wearing_custom, "muted people wear their stand-in")
 
@@ -232,13 +232,13 @@ func test_people_see_each_others_shared_avatars() -> void:
 	ada.custom_avatar = id
 	var bo := _presence("Bo")
 	var fetched := []
-	bo.shared.fetch = func(url: String, sha: String, b: int, p: int, o: Array, max_bytes: int) -> Dictionary:
+	bo.people.shared.fetch = func(url: String, sha: String, b: int, p: int, o: Array, max_bytes: int) -> Dictionary:
 		fetched.append(url)
 		return await runtime.fetch_asset(url, sha, b, p, o, max_bytes)
-	bo.shared.release = runtime.release_asset
+	bo.people.shared.release = runtime.release_asset
 	var viewer := Node3D.new()
 	add_child_autofree(viewer)
-	bo.custom_viewer = viewer
+	bo.people.custom_viewer = viewer
 
 	assert_true(ada.join(_manifest()))
 	await _until(func() -> bool: return ada.state == "joined", 10.0)
@@ -247,8 +247,8 @@ func test_people_see_each_others_shared_avatars() -> void:
 	AvatarLibrary.dir = _tmp.path_join("bo-library")
 	AvatarLibrary.clear_cache()
 	assert_true(bo.join(_manifest()))
-	await _until(func() -> bool: return bo.remote(ada.your_id) != null, 10.0)
-	var seen := bo.remote(ada.your_id)
+	await _until(func() -> bool: return bo.people.remote(ada.your_id) != null, 10.0)
+	var seen := bo.people.remote(ada.your_id)
 	assert_not_null(seen, "Bo sees Ada")
 	if seen == null:
 		return
@@ -274,13 +274,13 @@ func _offline_presence() -> PresenceSync:
 func _put_remote(p: PresenceSync, id: int, at: Vector3) -> RemoteAvatar:
 	var key := "key-%d" % id
 	var ref := "sha256:" + ("%02x" % id).repeat(32)
-	p._users[id] = {id = id, name = "P%d" % id, avatar_url = ref, key = key}
+	p.people._users[id] = {id = id, name = "P%d" % id, avatar_url = ref, key = key}
 	var r := RemoteAvatar.new()
 	r.setup(id, "P%d" % id, ref, key)
 	r.custom_scene = AvatarCatalog.scene(&"cy")
-	p.add_child(r)
+	p.people.add_child(r)
 	r.position = at
-	p._remotes[id] = r
+	p.people._remotes[id] = r
 	return r
 
 

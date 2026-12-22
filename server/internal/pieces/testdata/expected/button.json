@@ -260,11 +260,19 @@
   "models": {
     "pieces/bell/bell.vox": {
       "sha256": "c98b0681efdcc2fb6a7d294c7221d496f737c9140058345ad28550472ddc8550",
-      "bytes": 1715
+      "bytes": 1715,
+      "cubes": {
+        "#5c6068": 112,
+        "#d23c3c": 4
+      }
     },
     "pieces/gate/gate.vox": {
       "sha256": "ab9c9c7500b1a7eef75bf603f7f73ee754478fe3cbbe8954d582885e853f830e",
-      "bytes": 3817
+      "bytes": 3817,
+      "cubes": {
+        "#8a5a3a": 640,
+        "#d8c070": 1
+      }
     }
   }
 }

@@ -178,6 +178,23 @@ func forget() -> void:
 	changed.emit()
 
 
+## Deletes the space from its server; the project stays here, unlinked. Its
+## host can bring the space back for Contract.DELETED_SPACE_DAYS.
+func delete_space() -> Dictionary:
+	if link.is_empty():
+		return {ok = false, error = "no_space", message = ""}
+	_work(tr("Deleting %s…") % String(link.path))
+	var r := await server(link.origin).delete_space(link.id)
+	if r.ok or r.error == "not_found":  # gone already is as good
+		report = {}
+		published = 0
+		_idle()
+		forget()
+		return {ok = true, error = "", message = ""}
+	_fail(r)
+	return r
+
+
 ## Saves, uploads the source and builds the draft: the report.
 func build() -> Dictionary:
 	if link.is_empty():

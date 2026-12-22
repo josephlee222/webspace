@@ -149,6 +149,7 @@ inline constexpr int kMaxPieceSteps = 6;  // When/Then lines of one event
 // People.
 inline constexpr int kMaxChatRunes = 500;  // characters of a chat message
 inline constexpr int kMaxReportNote = 500;  // characters of a report's note
+inline constexpr int kDeletedSpaceDays = 7;  // days a creator space's host can bring it back once deleted
 
 // Text (regular expressions).
 inline constexpr const char* kNamePattern = "[A-Za-z_][A-Za-z0-9_]{0,31}";  // a name in logic, rules, panes and pieces (MaxNameLen)

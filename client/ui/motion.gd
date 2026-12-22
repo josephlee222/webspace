@@ -104,15 +104,6 @@ func show(node: CanvasItem, kind := Kind.FADE, duration := -1.0, delay := 0.0) -
 	return _enter(node, move[0], move[1], t, ease_of(kind), delay, was_hidden)
 
 
-## Shows `node` sliding in from `shift` px away (page(), tab content).
-func show_from(node: CanvasItem, shift: Vector2, duration := STANDARD, ease := Ease.EMPHASIZED,
-		delay := 0.0) -> Tween:
-	var was_hidden := not node.visible or not _tweens.has(node.get_instance_id()) and node.modulate.a < 0.01
-	if reduce_motion:
-		return _enter(node, Vector2.ZERO, Vector2.ONE, REDUCED, Ease.STANDARD, 0.0, was_hidden)
-	return _enter(node, shift, Vector2.ONE, duration, ease, delay, was_hidden)
-
-
 ## `fade`: how long the fade-in takes (-1: as long as the move; 0: none,
 ## an opaque page slides in as it is).
 func _enter(node: CanvasItem, shift: Vector2, from_scale: Vector2, t: float, ease: Ease, delay: float,

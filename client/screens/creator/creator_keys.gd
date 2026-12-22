@@ -5,30 +5,27 @@ extends RefCounted
 ## event in, one model call out. The moving keys fly the camera
 ## (fly_input, each frame).
 
-## Seconds of a held grid key before it repeats.
-const PLANE_REPEAT_S := 0.18
-
 
 ## Handles a key or button event at pointer `at`; true when it was ours.
 static func handle(event: InputEvent, m: CreatorModel, at: Vector2) -> bool:
 	if event.is_action_pressed(InputActions.CREATE_UNDO, false, true):  # exact: Ctrl+Shift+Z is not undo
-		m.undo()
+		m.tools.undo()
 	elif event.is_action_pressed(InputActions.CREATE_REDO, false, true):
-		m.redo()
-	elif event.is_action_pressed(InputActions.CREATE_CONFIRM) and m.has_pending_box():
-		m.commit_box()
+		m.tools.redo()
+	elif event.is_action_pressed(InputActions.CREATE_CONFIRM) and m.tools.has_pending_box():
+		m.tools.commit_box()
 	elif event.is_action_pressed(InputActions.CREATE_PLACE):
-		m.tap(at)
+		m.tools.tap(at)
 	elif event.is_action_pressed(InputActions.CREATE_PICK):
-		m.pick_at(at)
+		m.tools.pick_at(at)
 	elif event.is_action_pressed(InputActions.CREATE_ERASER):
-		m.toggle_erase()
+		m.tools.toggle_erase()
 	elif event.is_action_pressed(InputActions.CREATE_MIRROR):
-		m.cycle_mirror()
+		m.tools.cycle_mirror()
 	elif event.is_action_pressed(InputActions.CREATE_PLANE_UP, true):
-		m.step_plane(1)
+		m.tools.step_plane(1)
 	elif event.is_action_pressed(InputActions.CREATE_PLANE_DOWN, true):
-		m.step_plane(-1)
+		m.tools.step_plane(-1)
 	elif event.is_action_pressed(InputActions.CREATE_FRAME):
 		m.frame_all()
 	elif event.is_action_pressed(InputActions.CREATE_COLOUR_NEXT, true):
@@ -36,15 +33,15 @@ static func handle(event: InputEvent, m: CreatorModel, at: Vector2) -> bool:
 	elif event.is_action_pressed(InputActions.CREATE_COLOUR_PREV, true):
 		step_colour(m, -1)
 	elif event.is_action_pressed(InputActions.CREATE_COPY, false, true):
-		m.copy_selection()
+		m.tools.copy_selection()
 	elif event.is_action_pressed(InputActions.CREATE_PASTE, false, true):
-		m.paste(at)
+		m.tools.paste(at)
 	elif event.is_action_pressed(InputActions.CREATE_DELETE):
-		m.delete_thing()
+		m.tools.delete_thing()
 	elif event.is_action_pressed(InputActions.CREATE_TURN):
-		m.turn_thing()
+		m.tools.turn_thing()
 	elif _is_erase_button(event):
-		m.erase_at(at)
+		m.tools.erase_at(at)
 	else:
 		return number_key(event, m)
 	return true
@@ -63,14 +60,14 @@ static func number_key(event: InputEvent, m: CreatorModel) -> bool:
 	var code := k.physical_keycode
 	if code < KEY_0 or code > KEY_9:
 		return false
-	m.set_colour(10 if code == KEY_0 else code - KEY_0)
+	m.layers.set_colour(10 if code == KEY_0 else code - KEY_0)
 	return true
 
 
 static func step_colour(m: CreatorModel, by: int) -> void:
-	var n := m.palette().size()
+	var n := m.layers.palette().size()
 	if n > 0:
-		m.set_colour(posmod(m.colour() - 1 + by, n) + 1)
+		m.layers.set_colour(posmod(m.layers.colour() - 1 + by, n) + 1)
 
 
 ## The fly direction the moving keys and the left stick hold now (x right,

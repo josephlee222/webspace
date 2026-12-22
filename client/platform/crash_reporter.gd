@@ -157,11 +157,6 @@ func reports() -> PackedStringArray:
 	return out
 
 
-func clear_reports() -> void:
-	for p in reports():
-		DirAccess.remove_absolute(p)
-
-
 ## The report server's upload URL, from Settings ("" when unset or invalid).
 func upload_url() -> String:
 	var server := String(UserSettings.get_value(UserSettings.CRASH_SERVER, settings_path)).strip_edges()

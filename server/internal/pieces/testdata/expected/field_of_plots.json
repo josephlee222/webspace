@@ -242,15 +242,27 @@
   "models": {
     "pieces/field/ripe.vox": {
       "sha256": "6cbd6fc95a1e10cb04e9cb8c2d525c5631d758e4e33a761204b0e37948a9175d",
-      "bytes": 2067
+      "bytes": 2067,
+      "cubes": {
+        "#6a4a2e": 100,
+        "#5cb848": 72,
+        "#e0c050": 32
+      }
     },
     "pieces/field/soil.vox": {
       "sha256": "55e244ac35f99df2aea612f35d1050133b2ce03c39d856873b205e7f9d1cbf80",
-      "bytes": 1651
+      "bytes": 1651,
+      "cubes": {
+        "#6a4a2e": 100
+      }
     },
     "pieces/field/sprout.vox": {
       "sha256": "a9a6d19d9f394433e50808f840f148bd5fa01d5e41f30fba0402cb6e85434af2",
-      "bytes": 1699
+      "bytes": 1699,
+      "cubes": {
+        "#6a4a2e": 100,
+        "#5cb848": 12
+      }
     }
   }
 }

@@ -140,7 +140,7 @@ func blocked() -> Array[Dictionary]:
 		blocks.changed.connect(notify_changed)
 	var out := blocks.all()
 	for p: Dictionary in out:
-		p.tag = PresenceSync.key_tag(p.key)
+		p.tag = PersonNames.key_tag(p.key)
 	return out
 
 
@@ -152,7 +152,7 @@ func unblock(origin: String, key: String) -> void:
 
 func _blocks() -> BlockList:
 	var presence := Services.find(Services.PRESENCE)
-	return presence.get(&"blocks") as BlockList if presence else null
+	return presence.people.blocks if presence else null
 
 
 func forget(origin: String) -> void:

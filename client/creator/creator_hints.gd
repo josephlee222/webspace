@@ -10,24 +10,24 @@ extends RefCounted
 ## The line under the world saying what the tool does now.
 static func text(m: CreatorModel, touch: bool) -> String:
 	var e := m.edit
-	if m.picking:
+	if m.edit.picking:
 		return translate("Tap a cube to take its colour")
 	if not e.pending.is_empty():
 		var s := e.shape_size()
 		return translate("Box: %d × %d × %d cubes · drag the round handles · tap Place") % [s.x, s.z, s.y]
 	var hold := translate("hold, then drag") if touch else translate("drag")
-	match m.tool:
-		CreatorModel.Tool.PIECES:
+	match m.tools.tool:
+		CreatorTools.Tool.PIECES:
 			return _pieces(m, touch, hold)
-		CreatorModel.Tool.SELECT:
+		CreatorTools.Tool.SELECT:
 			return _select(m, touch, hold)
 	if e.locked.has(e.layer):
 		return translate("This layer is locked")
-	if m.tool == CreatorModel.Tool.STAMPS:
-		if m.stamp_name == "":
+	if m.tools.tool == CreatorTools.Tool.STAMPS:
+		if m.tools.stamp_name == "":
 			return translate("Choose a stamp")
 		return translate("Tap to place the stamp · R turns it") if touch else translate("Click to place the stamp · R turns it")
-	if m.tool == CreatorModel.Tool.PAINT:
+	if m.tools.tool == CreatorTools.Tool.PAINT:
 		return translate("Tap a cube to recolour every cube of its colour") if e.paint == CreatorEdit.Paint.REPLACE \
 			else (translate("Tap or drag over cubes to paint them") if touch else translate("Click or drag over cubes to paint them"))
 	match e.shape:
@@ -48,20 +48,20 @@ static func text(m: CreatorModel, touch: bool) -> String:
 
 
 static func _pieces(m: CreatorModel, touch: bool, hold: String) -> String:
-	var placing := m.piece_tool.placing
+	var placing := m.tools.piece_tool.placing
 	if placing != "":
 		var title := translate(String(CreatorLibrary.shared().template(placing).get("title", placing)))
 		return translate("Tap where the %s goes") % title.to_lower() if touch else translate("Click where the %s goes") % title.to_lower()
-	if m.piece_tool.selected != "":
+	if m.tools.piece_tool.selected != "":
 		return translate("%s the piece to move it · R turns it") % _first_up(hold)
 	return translate("Tap a piece to change it, or add one") if touch else translate("Click a piece to change it, or add one")
 
 
 static func _select(m: CreatorModel, touch: bool, hold: String) -> String:
-	if m.piece_tool.selected != "":
+	if m.tools.piece_tool.selected != "":
 		return translate("%s the piece to move it · R turns it") % _first_up(hold)
-	if m.select.has_selection():
-		var s := m.select.size()
+	if m.tools.select.has_selection():
+		var s := m.tools.select.size()
 		return translate("%d × %d × %d cubes · %s them to move · R turns") % [s.x, s.z, s.y, hold]
 	return translate("%s across cubes to select them, or tap a piece") % _first_up(hold) if touch else \
 		translate("Drag across cubes to select them, or click a piece")
@@ -74,12 +74,12 @@ static func _first_up(s: String) -> String:
 
 
 static func saved_text(m: CreatorModel) -> String:
-	match m.saved:
-		CreatorModel.Saved.SAVING:
+	match m.project.saved:
+		CreatorProject.Saved.SAVING:
 			return translate("Saving…")
-		CreatorModel.Saved.UNSAVED:
+		CreatorProject.Saved.UNSAVED:
 			return translate("Not saved yet")
-		CreatorModel.Saved.FAILED:
+		CreatorProject.Saved.FAILED:
 			return translate("Couldn't save")
 	return translate("Saved on this device")
 
@@ -87,13 +87,13 @@ static func saved_text(m: CreatorModel) -> String:
 ## "61k of 160k triangles".
 static func budget_text(m: CreatorModel, short := false) -> String:
 	if short:
-		return compact(m.triangles)
-	return translate("%s of %s triangles") % [compact(m.triangles), compact(m.budget)]
+		return compact(m.project.triangles)
+	return translate("%s of %s triangles") % [compact(m.project.triangles), compact(m.project.budget)]
 
 
 ## 0..1+ of the budget used.
 static func budget_used(m: CreatorModel) -> float:
-	return float(m.triangles) / float(maxi(m.budget, 1))
+	return float(m.project.triangles) / float(maxi(m.project.budget, 1))
 
 
 static func compact(n: int) -> String:

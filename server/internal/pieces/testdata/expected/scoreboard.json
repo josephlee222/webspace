@@ -277,11 +277,19 @@
   "models": {
     "pieces/best/best.vox": {
       "sha256": "ea44c0a5095dd80cda82d03bacfe3e0b108a944c732891e3defa2b23fc5c00cb",
-      "bytes": 5604
+      "bytes": 5604,
+      "cubes": {
+        "#2f3a4a": 1008,
+        "#5a4632": 80
+      }
     },
     "pieces/hunt/coin.vox": {
       "sha256": "e3347d2f3463589a5eaf498f67a5a878038ec53cec717a08f79a305968882097",
-      "bytes": 1603
+      "bytes": 1603,
+      "cubes": {
+        "#f0c850": 72,
+        "#b8862a": 16
+      }
     }
   }
 }

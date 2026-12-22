@@ -35,36 +35,36 @@ func after_all() -> void:
 
 func test_open_tap_undo_save_and_reopen() -> void:
 	var m := await _open("lawn")
-	assert_eq(m.state, CreatorModel.State.READY, m.error)
-	assert_eq(m.title, "Test")
-	assert_gt(m.layers().size(), 0)
-	var before := m.source.world.layer_cubes(m.layer())
+	assert_eq(m.project.state, CreatorProject.State.READY, m.project.error)
+	assert_eq(m.project.title, "Test")
+	assert_gt(m.layers.list().size(), 0)
+	var before := m.project.source.world.layer_cubes(m.layers.current())
 	m.cam.look(Vector3(0, 6, 8), Vector3(0, 0, 0))
 	var centre := _centre(m)
-	m.tap(centre)
-	assert_eq(m.source.world.layer_cubes(m.layer()), before + 1, "a tap places one cube")
-	assert_eq(m.saved, CreatorModel.Saved.UNSAVED)
-	assert_true(m.can_undo())
-	m.undo()
-	assert_eq(m.source.world.layer_cubes(m.layer()), before, "undo takes it back")
-	m.redo()
-	assert_eq(m.source.world.layer_cubes(m.layer()), before + 1)
+	m.tools.tap(centre)
+	assert_eq(m.project.source.world.layer_cubes(m.layers.current()), before + 1, "a tap places one cube")
+	assert_eq(m.project.saved, CreatorProject.Saved.UNSAVED)
+	assert_true(m.tools.can_undo())
+	m.tools.undo()
+	assert_eq(m.project.source.world.layer_cubes(m.layers.current()), before, "undo takes it back")
+	m.tools.redo()
+	assert_eq(m.project.source.world.layer_cubes(m.layers.current()), before + 1)
 
-	m.set_tool(CreatorModel.Tool.PAINT)
-	assert_eq(m.tool, CreatorModel.Tool.PAINT)
-	m.set_tool(CreatorModel.Tool.BLOCKS)
-	m.toggle_erase()
-	m.tap(centre)
-	assert_eq(m.source.world.layer_cubes(m.layer()), before, "the eraser takes the cube away")
-	m.toggle_erase()
-	m.tap(centre)
+	m.tools.set_tool(CreatorTools.Tool.PAINT)
+	assert_eq(m.tools.tool, CreatorTools.Tool.PAINT)
+	m.tools.set_tool(CreatorTools.Tool.BLOCKS)
+	m.tools.toggle_erase()
+	m.tools.tap(centre)
+	assert_eq(m.project.source.world.layer_cubes(m.layers.current()), before, "the eraser takes the cube away")
+	m.tools.toggle_erase()
+	m.tools.tap(centre)
 
 	m.cam.focus = Vector3(1, 2, 3)
 	m.cam.apply()
-	var id := m.project_id
+	var id := m.project.id
 	m.close()
-	assert_eq(m.state, CreatorModel.State.CLOSED)
-	var back := CreatorSource.open(m.projects.source_dir(id))
+	assert_eq(m.project.state, CreatorProject.State.CLOSED)
+	var back := CreatorSource.open(m.project.projects.source_dir(id))
 	assert_eq(back.error, "")
 	assert_eq(back.world.layer_cubes(0), before + 1, "closing saves the cube")
 	m.open(id)
@@ -74,47 +74,47 @@ func test_open_tap_undo_save_and_reopen() -> void:
 
 func test_layers_colours_and_rename() -> void:
 	var m := await _open("lawn")
-	var n := m.layers().size()
-	assert_eq(m.add_layer("  Trees\n", 0.25), "")
-	assert_eq(m.layers().size(), n + 1)
-	assert_eq(m.layers()[m.layer()].name, "Trees", "names are trimmed to one line")
-	assert_ne(m.add_layer("Trees", 0.25), "", "names are unique")
-	m.set_layer_visible(m.layer(), false)
-	assert_false(m.layers()[m.layer()].visible)
-	m.set_layer_locked(m.layer(), true)
+	var n := m.layers.list().size()
+	assert_eq(m.layers.add("  Trees\n", 0.25), "")
+	assert_eq(m.layers.list().size(), n + 1)
+	assert_eq(m.layers.list()[m.layers.current()].name, "Trees", "names are trimmed to one line")
+	assert_ne(m.layers.add("Trees", 0.25), "", "names are unique")
+	m.layers.set_visible(m.layers.current(), false)
+	assert_false(m.layers.list()[m.layers.current()].visible)
+	m.layers.set_locked(m.layers.current(), true)
 	m.cam.look(Vector3(0, 6, 8), Vector3(0, 0, 0))
-	var count := m.source.world.layer_cubes(m.layer())
-	m.tap(_centre(m))
-	assert_eq(m.source.world.layer_cubes(m.layer()), count, "a locked layer takes no cubes")
-	m.remove_layer(m.layer())
-	assert_eq(m.layers().size(), n)
+	var count := m.project.source.world.layer_cubes(m.layers.current())
+	m.tools.tap(_centre(m))
+	assert_eq(m.project.source.world.layer_cubes(m.layers.current()), count, "a locked layer takes no cubes")
+	m.layers.remove(m.layers.current())
+	assert_eq(m.layers.list().size(), n)
 
 	var c := 5
-	m.set_colour(c)
-	assert_eq(m.colour(), c)
-	m.set_colour_kind(c, CreatorPalette.Kind.GLOW)
-	assert_eq(m.colour_kind(c), CreatorPalette.Kind.GLOW)
-	m.set_colour_kind(c, CreatorPalette.Kind.SOLID)
-	assert_eq(m.colour_kind(c), CreatorPalette.Kind.SOLID)
-	m.edit_colour(c, Color(0.2, 0.4, 0.6))
-	assert_almost_eq(m.palette()[c - 1].g, 0.4, 0.01, "swatch c - 1 is colour c")
+	m.layers.set_colour(c)
+	assert_eq(m.layers.colour(), c)
+	m.layers.set_colour_kind(c, CreatorPalette.Kind.GLOW)
+	assert_eq(m.layers.colour_kind(c), CreatorPalette.Kind.GLOW)
+	m.layers.set_colour_kind(c, CreatorPalette.Kind.SOLID)
+	assert_eq(m.layers.colour_kind(c), CreatorPalette.Kind.SOLID)
+	m.layers.edit_colour(c, Color(0.2, 0.4, 0.6))
+	assert_almost_eq(m.layers.palette()[c - 1].g, 0.4, 0.01, "swatch c - 1 is colour c")
 
-	m.rename("  New name ")
-	assert_eq(m.title, "New name")
-	assert_eq(m.projects.meta(m.project_id).title, "New name")
+	m.project.rename("  New name ")
+	assert_eq(m.project.title, "New name")
+	assert_eq(m.project.projects.meta(m.project.id).title, "New name")
 	m.close()
 
 
 func test_keys_reach_the_model() -> void:
 	var m := await _open("lawn")
 	m.cam.look(Vector3(0, 6, 8), Vector3(0, 0, 0))
-	var before := m.source.world.layer_cubes(m.layer())
-	m.tap(_centre(m))
+	var before := m.project.source.world.layer_cubes(m.layers.current())
+	m.tools.tap(_centre(m))
 	var undo := InputEventAction.new()
 	undo.action = InputActions.CREATE_UNDO
 	undo.pressed = true
 	assert_true(CreatorKeys.handle(undo, m, _centre(m)), "Ctrl+Z is the editor's")
-	assert_eq(m.source.world.layer_cubes(m.layer()), before)
+	assert_eq(m.project.source.world.layer_cubes(m.layers.current()), before)
 	var eraser := InputEventAction.new()
 	eraser.action = InputActions.CREATE_ERASER
 	eraser.pressed = true
@@ -126,9 +126,9 @@ func test_keys_reach_the_model() -> void:
 func test_problems_say_where() -> void:
 	var m := await _open("lawn")
 	for i in 20:
-		m.tick(CreatorModel.CHECK_EVERY)
+		m.tick(CreatorProject.CHECK_EVERY)
 		await wait_process_frames(1)
-	var ids := m.problems.map(func(p: Dictionary) -> String: return p.id)
+	var ids := m.project.problems.map(func(p: Dictionary) -> String: return p.id)
 	assert_false(ids.has("empty"), "a template is not empty")
 	assert_false(ids.has("no_spawn"), "templates have a spawn")
 	m.close()
@@ -168,6 +168,29 @@ func test_the_screen_takes_phone_and_desktop_shapes() -> void:
 		m.close()
 
 
+func test_the_ghost_goes_when_the_pointer_moves_onto_a_panel() -> void:
+	AppState.compact = false
+	InputMode.current = InputMode.Kind.MOUSE
+	var vp := SubViewport.new()
+	vp.size = Vector2i(1280, 720)
+	add_child_autofree(vp)
+	var m := await _open("garden", vp)
+	var screen := CreatorScreen.new()
+	screen.model = m
+	screen.visible = true
+	vp.add_child(screen)
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	await wait_process_frames(2)
+	screen.refresh()
+	screen._layout()
+	vp.notify_mouse_entered()
+	_move_mouse(vp, _centre(m))
+	assert_false(m.tools.hover.is_empty(), "over the world: aiming at a cube")
+	_move_mouse(vp, screen.rail.get_global_rect().get_center())
+	assert_true(m.tools.hover.is_empty(), "over the tool rail: nothing")
+	m.close()
+
+
 func test_pieces_and_stamps_from_the_sheets() -> void:
 	AppState.compact = false
 	InputMode.current = InputMode.Kind.MOUSE
@@ -181,11 +204,11 @@ func test_pieces_and_stamps_from_the_sheets() -> void:
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	await wait_process_frames(2)
 	m.cam.look(Vector3(0, 6, 8), Vector3(0, 0, 0))
-	var pieces_before := m.pieces.items().size()
+	var pieces_before := m.tools.pieces.items().size()
 	# Rail: Pieces picks the tool, a second press opens its sheet; picking
 	# a sign places one where you tap.
 	screen.rail.pieces.pressed.emit()
-	assert_eq(m.tool, CreatorModel.Tool.PIECES)
+	assert_eq(m.tools.tool, CreatorTools.Tool.PIECES)
 	var sheet := screen.dialogs.pieces_sheet
 	assert_false(sheet.is_open(), "the first press only picks the tool")
 	screen.rail.pieces.pressed.emit()
@@ -199,10 +222,10 @@ func test_pieces_and_stamps_from_the_sheets() -> void:
 	sheet.search.text = ""
 	sheet.search.text_changed.emit("")
 	(sheet.list.get_node("Piece_sign_board") as ListRow).pressed.emit()
-	assert_eq(m.piece_tool.placing, "sign_board")
-	m.tap(_centre(m))
-	assert_eq(m.pieces.items().size(), pieces_before + 1, "one tap, one sign")
-	var name := m.selected_piece()
+	assert_eq(m.tools.piece_tool.placing, "sign_board")
+	m.tools.tap(_centre(m))
+	assert_eq(m.tools.pieces.items().size(), pieces_before + 1, "one tap, one sign")
+	var name := m.tools.selected_piece()
 	assert_ne(name, "", "the new piece is selected")
 	screen.refresh()
 	await wait_process_frames(1)
@@ -211,36 +234,36 @@ func test_pieces_and_stamps_from_the_sheets() -> void:
 	assert_true(screen.panel.visible, "the panel opens on desktops")
 	assert_gt(screen.piece_inspector.settings_box.get_child_count(), 0, "with its settings")
 	# A setting: only differences from the template are kept, and undo.
-	m.piece_tool.set_setting("text", "Hello")
-	assert_eq(m.pieces.settings(name).text, "Hello")
-	m.piece_tool.set_setting("colour", "#ffffff")
-	m.piece_tool.set_setting("text", "Welcome!")
-	assert_false(m.pieces._entry(name).get("params", {}).has("text"), "a default is not stored")
-	m.undo()
-	assert_eq(m.pieces.settings(name).text, "Hello", "undo takes back the last setting")
-	m.undo()
-	assert_eq(m.pieces.settings(name).colour, "#2f3a4a")
-	m.undo()
-	assert_eq(m.pieces.settings(name).text, "Welcome!", "quick changes to one setting are one step, like typing")
-	m.undo()
-	assert_eq(m.pieces.items().size(), pieces_before, "and then the piece goes")
-	m.redo()
-	assert_eq(m.pieces.items().size(), pieces_before + 1)
+	m.tools.piece_tool.set_setting("text", "Hello")
+	assert_eq(m.tools.pieces.settings(name).text, "Hello")
+	m.tools.piece_tool.set_setting("colour", "#ffffff")
+	m.tools.piece_tool.set_setting("text", "Welcome!")
+	assert_false(m.tools.pieces._entry(name).get("params", {}).has("text"), "a default is not stored")
+	m.tools.undo()
+	assert_eq(m.tools.pieces.settings(name).text, "Hello", "undo takes back the last setting")
+	m.tools.undo()
+	assert_eq(m.tools.pieces.settings(name).colour, "#2f3a4a")
+	m.tools.undo()
+	assert_eq(m.tools.pieces.settings(name).text, "Welcome!", "quick changes to one setting are one step, like typing")
+	m.tools.undo()
+	assert_eq(m.tools.pieces.items().size(), pieces_before, "and then the piece goes")
+	m.tools.redo()
+	assert_eq(m.tools.pieces.items().size(), pieces_before + 1)
 	# Stamps: the sheet lists the catalog; a tap writes the stamp, one undo.
-	m.deselect()
+	m.tools.deselect()
 	screen.rail.stamps.pressed.emit()
 	await wait_process_frames(1)
 	assert_true(screen.dialogs.stamps_sheet.is_open(), "no stamp yet: the sheet opens at once")
 	assert_not_null(screen.dialogs.stamps_sheet.grid.find_child("Stamp_oak", true, false))
 	screen.dialogs.stamps_sheet.picked.emit("bench")
-	assert_eq(m.tool, CreatorModel.Tool.STAMPS)
-	var cubes := m.source.world.layer_cubes(m.layer())
-	m.pointer_moved(_centre(m))
+	assert_eq(m.tools.tool, CreatorTools.Tool.STAMPS)
+	var cubes := m.project.source.world.layer_cubes(m.layers.current())
+	m.tools.pointer_moved(_centre(m))
 	assert_true(m.stage.ghost.visible, "the stamp's box follows the pointer")
-	m.tap(_centre(m))
-	assert_gt(m.source.world.layer_cubes(m.layer()), cubes, "the stamp writes cubes")
-	m.undo()
-	assert_eq(m.source.world.layer_cubes(m.layer()), cubes)
+	m.tools.tap(_centre(m))
+	assert_gt(m.project.source.world.layer_cubes(m.layers.current()), cubes, "the stamp writes cubes")
+	m.tools.undo()
+	assert_eq(m.project.source.world.layer_cubes(m.layers.current()), cubes)
 	screen.leave()
 	m.close()
 
@@ -294,9 +317,9 @@ func test_the_app_shows_the_editor_world() -> void:
 	(main.creator as AppCreator).open_project(id)
 	var m := Router.model(AppCreator.ROUTE) as CreatorModel
 	var deadline := Time.get_ticks_msec() + 20000
-	while (m.state != CreatorModel.State.READY or main.nav.curtain.visible) and Time.get_ticks_msec() < deadline:
+	while (m.project.state != CreatorProject.State.READY or main.nav.curtain.visible) and Time.get_ticks_msec() < deadline:
 		await wait_process_frames(1)
-	assert_eq(m.state, CreatorModel.State.READY, m.error)
+	assert_eq(m.project.state, CreatorProject.State.READY, m.project.error)
 	assert_false(main.nav.curtain.visible, "the curtain opened on the editor's world")
 	assert_false(get_viewport().disable_3d)
 	assert_eq(get_viewport().get_camera_3d(), (main.creator as AppCreator).cam.camera)
@@ -349,7 +372,7 @@ func test_bars_reach_the_screen_edges_past_a_notch() -> void:
 
 func _open(template: String, host: Node = null) -> CreatorModel:
 	var m := CreatorModel.new()
-	m.projects = CreatorProjects.new(ROOT)
+	m.project.projects = CreatorProjects.new(ROOT)
 	var stage := CreatorStage.new()
 	var cam := CreatorCamera.new()
 	var parent: Node = host if host else self
@@ -360,7 +383,7 @@ func _open(template: String, host: Node = null) -> CreatorModel:
 	cam.camera.current = true
 	m.stage = stage
 	m.cam = cam
-	var id := m.projects.create("Test", template)
+	var id := m.project.projects.create("Test", template)
 	assert_ne(id, "")
 	m.open(id)
 	await _wait_ready(m)
@@ -370,9 +393,16 @@ func _open(template: String, host: Node = null) -> CreatorModel:
 func _wait_ready(m: CreatorModel) -> void:
 	for i in 300:
 		m.tick(0.016)
-		if m.state != CreatorModel.State.LOADING and not m.stage.busy():
+		if m.project.state != CreatorProject.State.LOADING and not m.stage.busy():
 			break
 		await wait_process_frames(1)
+
+
+func _move_mouse(vp: SubViewport, at: Vector2) -> void:
+	var move := InputEventMouseMotion.new()
+	move.position = at
+	move.global_position = at
+	vp.push_input(move, true)
 
 
 func _centre(m: CreatorModel) -> Vector2:

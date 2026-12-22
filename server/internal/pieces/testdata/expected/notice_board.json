@@ -203,11 +203,19 @@
   "models": {
     "pieces/news/news.vox": {
       "sha256": "230469544d3d1f86dfd3d834ce4d556c872e55d8889c3fa193c3f6a6f74e789c",
-      "bytes": 5604
+      "bytes": 5604,
+      "cubes": {
+        "#4a3a2a": 1008,
+        "#5a4632": 80
+      }
     },
     "pieces/toggle/toggle.vox": {
       "sha256": "c98b0681efdcc2fb6a7d294c7221d496f737c9140058345ad28550472ddc8550",
-      "bytes": 1715
+      "bytes": 1715,
+      "cubes": {
+        "#5c6068": 112,
+        "#d23c3c": 4
+      }
     }
   }
 }

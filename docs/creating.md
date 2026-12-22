@@ -100,6 +100,7 @@ A creator publishes to a wsd whose host turned creators on ([hosting.md](hosting
 3. **Test on server** (also the flask button on a computer's top bar): saves, uploads the source by hash (the manifest of every file's SHA-256, then only the files the server lacks, so an edit usually sends one `.vox`), builds the draft and opens `https://host/<path>~draft`. The draft is served only to the space's editors: while it is open, every download under that path carries the person's creator token (the core's credential registry, `webspace/core/credentials.hpp`, added by `AssetDownloader.set_credential`). **Back to the editor** returns; leaving the draft any other way forgets the token.
 4. **Publish** builds the same way and makes the draft the live revision. With saved-data warnings the button reads **Publish anyway**, and a publish goes ahead only for the warnings the person saw. The sheet then shows the revision and the share link (`webspace://host/<path>`, **Copy link**).
 5. **Revisions** lists each revision with when and by whom; **Make live** rolls back to any of them. **Editors** (the space's creator only) adds people by their key, who can then publish it too.
+6. **Delete from the server** (the space's creator only, after a confirmation) takes the space offline for everyone. The project stays on the device and can be published again; the server's host can bring the deleted space back for 7 days.
 
 A publish says which revision the project last saw. If someone else published since, the server refuses it and the app asks: **Replace theirs** (publish over it), **Open theirs as a copy** (downloads the live source into a new project, "Pond garden (theirs)", linked to the same space) or **Not now**.
 
@@ -108,6 +109,10 @@ Visitors in the old version see "This space was updated" with **Reload**; the ne
 Errors use the server's words where it has them (`ErrorCatalog.creator_text`): no permission, the creator's space limit or build rate, a conflict, a source too big, a busy builder, or a server that can't be reached.
 
 Code: `client/creator/creator_server.gd` (the `/api/create` calls; sign-in signs `webspace-create-v1\n<host>\n<nonce>` with `WebspaceIdentity.sign_text`), `creator_servers.gd`, `creator_upload.gd`, `creator_publisher.gd` (the flow and its state); `client/screens/creator/creator_publish_sheet.gd` with `creator_report_view.gd` and `creator_revisions_view.gd`, `creator_publish_dialogs.gd`; `client/app/app_creator_server.gd` (invite links, the draft and its token). Tests: `test_creator_publish.gd` runs the flow over a fake server and, with `WSD_BIN`, against a real wsd.
+
+## The editor's parts
+
+`CreatorModel` (`client/screens/creator/creator_model.gd`) opens and closes a project and moves the camera. The rest is in three parts the screen and its panels talk to: `project` (`CreatorProject`: source, saving, checks), `layers` (`CreatorLayers`: layers and their colours) and `tools` (`CreatorTools`: the tool, the pointer, pieces, stamps, undo). `CreatorStage` draws the world, with its meshes made on worker threads by `MeshJobs` (`client/runtime/mesh_jobs.gd`), as build canvases do. A piece's preview (`CreatorPieceBuild`) is tested against what wsd builds for every template (`server/internal/pieces/testdata/expected`).
 
 ## Editor core
 

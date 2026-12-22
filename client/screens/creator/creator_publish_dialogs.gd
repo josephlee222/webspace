@@ -4,7 +4,7 @@ extends RefCounted
 ## sheet, the Add a server dialog (an invite link, or the address of a
 ## server that made this person a creator already) and the conflict dialog
 ## when someone else published since this project last did: replace theirs,
-## or open theirs as a copy. CreatorScreen adds the sheet to itself.
+## or open theirs as a copy, and Delete from the server's. CreatorScreen adds the sheet to itself.
 
 var model: CreatorModel
 var sheet: CreatorPublishSheet
@@ -22,6 +22,7 @@ func _init(m: CreatorModel, checks: Callable) -> void:
 	sheet.show_checks.connect(func() -> void: open_checks.call())
 	sheet.add_server_pressed.connect(add_server)
 	sheet.conflict_found.connect(_conflict)
+	sheet.delete_pressed.connect(_delete)
 
 
 func sheets() -> Array[Sheet]:
@@ -108,4 +109,18 @@ func _conflict() -> void:
 				sheet.close()
 				model.open(copy)
 				Snackbar.say(tr("Opened their version as a copy"), "", Callable(), Snackbar.SHORT))
+	d.open()
+
+
+## Deleting takes the space offline for everyone, so it asks first.
+func _delete() -> void:
+	var p := model.publisher
+	var path := String(p.link.path)
+	var host := CreatorServer.host_of(String(p.link.origin))
+	var d := Dialog.confirm(tr("Delete %s from %s?") % [path, host],
+		tr("Nobody can open it any more. The space stays on this device, and the server's host can bring it back for %d days.")
+		% Contract.DELETED_SPACE_DAYS, tr("Delete"), &"danger")
+	d.chosen.connect(func(id: StringName, _t: String) -> void:
+		if id == &"ok" and (await p.delete_space()).ok:
+			Snackbar.say(tr("Deleted %s from %s") % [path, host], "", Callable(), Snackbar.SHORT))
 	d.open()

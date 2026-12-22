@@ -263,6 +263,8 @@ const MAX_PIECE_STEPS := 6
 const MAX_CHAT_RUNES := 500
 ## characters of a report's note
 const MAX_REPORT_NOTE := 500
+## days a creator space's host can bring it back once deleted
+const DELETED_SPACE_DAYS := 7
 
 # Text (regular expressions).
 ## a name in logic, rules, panes and pieces (MaxNameLen)

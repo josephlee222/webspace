@@ -59,36 +59,37 @@ func make_model() -> ScreenModel:
 
 func build() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_exited.connect(func() -> void: (model as CreatorModel).tools.pointer_left())
 	focus_mode = Control.FOCUS_NONE
 	var m: CreatorModel = model
 	dialogs = CreatorDialogs.new(m)
 	top_bar = CreatorTopBar.new()
 	top_bar.back_pressed.connect(func() -> void: Router.back())
 	top_bar.rename_pressed.connect(dialogs.rename)
-	top_bar.undo_pressed.connect(m.undo)
-	top_bar.redo_pressed.connect(m.redo)
+	top_bar.undo_pressed.connect(m.tools.undo)
+	top_bar.redo_pressed.connect(m.tools.redo)
 	top_bar.budget_pressed.connect(_open_problems)
 	top_bar.walk_pressed.connect(m.walk_here)
 	publishing = CreatorPublishDialogs.new(m, _open_problems)
 	publishing.connect_bar(top_bar, func() -> bool: return _compact)
 	rail = CreatorRail.new()
-	rail.tool_picked.connect(m.set_tool)
+	rail.tool_picked.connect(m.tools.set_tool)
 	rail.layers_pressed.connect(_toggle_inspector)
-	rail.pieces_pressed.connect(func() -> void: dialogs.tool_sheet(CreatorModel.Tool.PIECES, _compact))
-	rail.stamps_pressed.connect(func() -> void: dialogs.tool_sheet(CreatorModel.Tool.STAMPS, _compact))
+	rail.pieces_pressed.connect(func() -> void: dialogs.tool_sheet(CreatorTools.Tool.PIECES, _compact))
+	rail.stamps_pressed.connect(func() -> void: dialogs.tool_sheet(CreatorTools.Tool.STAMPS, _compact))
 	tool_bar = CreatorToolBar.new()
-	tool_bar.shape_picked.connect(m.set_shape)
-	tool_bar.paint_picked.connect(m.set_paint)
-	tool_bar.erase_pressed.connect(m.toggle_erase)
-	tool_bar.mirror_pressed.connect(m.cycle_mirror)
-	tool_bar.pick_pressed.connect(m.toggle_picking)
+	tool_bar.shape_picked.connect(m.tools.set_shape)
+	tool_bar.paint_picked.connect(m.tools.set_paint)
+	tool_bar.erase_pressed.connect(m.tools.toggle_erase)
+	tool_bar.mirror_pressed.connect(m.tools.cycle_mirror)
+	tool_bar.pick_pressed.connect(m.tools.toggle_picking)
 	action_bar = CreatorActionBar.new(m)
 	action_bar.add_piece_pressed.connect(func() -> void: dialogs.open_pieces(_compact))
 	action_bar.choose_stamp_pressed.connect(func() -> void: dialogs.open_stamps(_compact))
 	action_bar.save_stamp_pressed.connect(dialogs.save_stamp)
 	action_bar.settings_pressed.connect(_open_inspector)
 	palette = B.named(PaletteBar.make(CreatorLayout.SHOWN_DESK, CreatorLayout.SWATCH_DP, true), "Palette") as PaletteBar
-	palette.picked.connect(m.set_colour)  # PaletteBar indexes are 1-based, like colours
+	palette.picked.connect(m.layers.set_colour)  # PaletteBar indexes are 1-based, like colours
 	palette.more_pressed.connect(_open_inspector)
 	_build_inspector(m)
 	_build_overlays(m)
@@ -96,15 +97,15 @@ func build() -> void:
 		problems])
 	B.add(self, dialogs.sheets() + publishing.sheets())
 	_sheets.assign([inspector_sheet, problems] + dialogs.sheets() + publishing.sheets())
-	gestures.tapped.connect(m.tap)
+	gestures.tapped.connect(m.tools.tap)
 	gestures.turned.connect(m.turn)
 	gestures.zoomed.connect(func(steps: float) -> void: m.zoom(steps, pointer.last))
 	gestures.panned.connect(func(px: Vector2) -> void: m.pan(px, size.y))
 	gestures.paint_started.connect(func(at: Vector2) -> void:
 		Haptics.long_press()
-		m.begin(at))
-	gestures.painted.connect(m.drag)
-	gestures.paint_ended.connect(m.end)
+		m.tools.begin(at))
+	gestures.painted.connect(m.tools.drag)
+	gestures.paint_ended.connect(m.tools.end)
 	pointer = CreatorPointer.new(m, gestures)
 	Bind.on(self, model.changed, refresh)
 	Bind.on(self, InputMode.changed, func(_k: int) -> void: _layout())
@@ -116,12 +117,12 @@ func build() -> void:
 
 func _build_inspector(m: CreatorModel) -> void:
 	inspector = CreatorInspector.new()
-	inspector.layer_picked.connect(m.select_layer)
-	inspector.visible_toggled.connect(m.set_layer_visible)
-	inspector.locked_toggled.connect(func(on: bool) -> void: m.set_layer_locked(m.layer(), on))
-	inspector.collide_toggled.connect(func(on: bool) -> void: m.set_layer_collide(m.layer(), on))
-	inspector.kind_picked.connect(func(k: CreatorPalette.Kind) -> void: m.set_colour_kind(m.colour(), k))
-	inspector.colour_edited.connect(func(c: Color) -> void: m.edit_colour(m.colour(), c))
+	inspector.layer_picked.connect(m.layers.choose)
+	inspector.visible_toggled.connect(m.layers.set_visible)
+	inspector.locked_toggled.connect(func(on: bool) -> void: m.layers.set_locked(m.layers.current(), on))
+	inspector.collide_toggled.connect(func(on: bool) -> void: m.layers.set_collide(m.layers.current(), on))
+	inspector.kind_picked.connect(func(k: CreatorPalette.Kind) -> void: m.layers.set_colour_kind(m.layers.colour(), k))
+	inspector.colour_edited.connect(func(c: Color) -> void: m.layers.edit_colour(m.layers.colour(), c))
 	inspector.add_layer_pressed.connect(dialogs.add_layer)
 	inspector.delete_layer_pressed.connect(dialogs.delete_layer)
 	inspector.space.horizon_picked.connect(func(h: StringName) -> void: CreatorLook.pick_horizon(m, h))
@@ -141,9 +142,9 @@ func _build_inspector(m: CreatorModel) -> void:
 
 
 func _build_overlays(m: CreatorModel) -> void:
-	var up := IconButton.make(&"chevron-up", B.shortcut_tip(tr("Raise the grid"), "Page Up"), func() -> void: m.step_plane(1))
+	var up := IconButton.make(&"chevron-up", B.shortcut_tip(tr("Raise the grid"), "Page Up"), func() -> void: m.tools.step_plane(1))
 	var down := IconButton.make(&"chevron-down", B.shortcut_tip(tr("Lower the grid"), "Page Down"),
-		func() -> void: m.step_plane(-1))
+		func() -> void: m.tools.step_plane(-1))
 	for b: IconButton in [up, down]:
 		b.size_dp = PLANE_BUTTON_DP
 	plane_label = B.data(Text.caption("")) as Label
@@ -152,8 +153,8 @@ func _build_overlays(m: CreatorModel) -> void:
 	hint = B.named(Text.outlined("", &"caption"), "Hint") as Label
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box_label = B.data(Text.body("")) as Label
-	var place := B.button(tr("Place"), &"filled", m.commit_box, &"accent")
-	var cancel := B.button(tr("Cancel"), &"plain", func() -> void: m.cancel(), &"accent")
+	var place := B.button(tr("Place"), &"filled", m.tools.commit_box, &"accent")
+	var cancel := B.button(tr("Cancel"), &"plain", func() -> void: m.tools.cancel(), &"accent")
 	box_pill = B.named(B.card(B.hbox(&"", [box_label, cancel, place]), &"ScrimChip"), "BoxPill") as PanelContainer
 	status = EmptyState.make(&"loader-circle", tr("Opening the space…"), "")
 	status.name = "Status"
@@ -164,7 +165,7 @@ func enter(args: Dictionary) -> void:
 	pointer.slop = gestures.slop
 	var m: CreatorModel = model
 	var id := String(args.get("project", ""))
-	if id != "" and (id != m.project_id or m.state == CreatorModel.State.CLOSED):
+	if id != "" and (id != m.project.id or m.project.state == CreatorProject.State.CLOSED):
 		m.open(id)
 	refresh()
 	_layout()
@@ -184,7 +185,7 @@ func back() -> bool:
 	if m.walking:
 		m.stop_walking()
 		return true
-	return m.cancel()
+	return m.tools.cancel()
 
 
 func refresh() -> void:
@@ -196,23 +197,23 @@ func refresh() -> void:
 	action_bar.show_state(m)
 	_show_piece(m)
 	palette.set_colours(CreatorLayout.bar_colours(m))
-	palette.set_selected(m.colour())
+	palette.set_selected(m.layers.colour())
 	if _inspector_showing():
 		if piece_inspector.visible:
 			piece_inspector.show_state(m)
 		else:
 			inspector.show_state(m)
 	if problems.is_open():
-		problems.show_problems(m.problems)
-	plane_label.text = tr("%s m") % String.num(snappedf(m.plane_height, 0.001))
-	hint.text = m.hint(InputMode.current == InputMode.Kind.TOUCH)
+		problems.show_problems(m.project.problems)
+	plane_label.text = tr("%s m") % String.num(snappedf(m.tools.plane_height, 0.001))
+	hint.text = CreatorHints.text(m, InputMode.current == InputMode.Kind.TOUCH)
 	hint.visible = hint.text != "" and m.is_ready()
-	box_pill.visible = m.has_pending_box()
-	box_label.text = m.hint(true).get_slice(" · ", 0) if m.has_pending_box() else ""
+	box_pill.visible = m.tools.has_pending_box()
+	box_label.text = CreatorHints.text(m, true).get_slice(" · ", 0) if m.tools.has_pending_box() else ""
 	var ready := m.is_ready()
 	status.visible = not ready
-	if m.state == CreatorModel.State.FAILED:
-		status.set_content(&"triangle-alert", tr("Couldn't open the space"), m.error)
+	if m.project.state == CreatorProject.State.FAILED:
+		status.set_content(&"triangle-alert", tr("Couldn't open the space"), m.project.error)
 	tool_bar.visible = tool_bar.visible and ready
 	plane_box.visible = ready
 	palette.visible = ready
@@ -304,7 +305,7 @@ func _move_inspector(to_sheet: bool) -> void:
 ## The piece inspector takes the layer inspector's place while a piece is
 ## selected; picking one on desktop shows the panel.
 func _show_piece(m: CreatorModel) -> void:
-	var piece := m.selected_piece()
+	var piece := m.tools.selected_piece()
 	piece_inspector.visible = piece != ""
 	inspector.visible = piece == ""
 	inspector_sheet.title = tr("Piece") if piece != "" else tr("Layer, colour and space")
@@ -316,7 +317,7 @@ func _show_piece(m: CreatorModel) -> void:
 
 
 func _open_problems() -> void:
-	problems.show_problems((model as CreatorModel).problems)
+	problems.show_problems((model as CreatorModel).project.problems)
 	problems.open()
 
 

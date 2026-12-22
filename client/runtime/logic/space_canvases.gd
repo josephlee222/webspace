@@ -1,10 +1,10 @@
 class_name SpaceCanvases
 extends Node
-## The space's build canvases in the app (0.4.0 M20-C, docs/logic.md
+## The space's build canvases in the app (docs/logic.md
 ## "Canvases"): boxes of small blocks the room keeps and visitors edit.
 ##
 ## - Each canvas is a CanvasView under the space's root, meshed on
-##   WorkerThreadPool tasks (WebspaceCanvas, the voxel kit's mesher in C++)
+##   worker threads (MeshJobs, with WebspaceCanvas's mesher in C++)
 ##   with the scene's own voxel material, so a build looks like the space
 ##   around it. At rest it is one mesh (one draw call); while someone
 ##   builds, one mesh per 8-block region, so an edit remeshes only the
@@ -44,32 +44,6 @@ const GHOST_SHADER := preload("res://runtime/logic/canvas_ghost.gdshader")
 const BLUEPRINT_MAX_BYTES := 256 * 1024
 const BLUEPRINT_PRIORITY := 10
 
-## Results of mesh tasks, handed from worker threads to the main thread.
-class Results:
-	extends RefCounted
-	var _mu := Mutex.new()
-	var _done: Array = []
-
-	## Worker thread: one region's (or the coarse copy's) mesh arrays.
-	func mesh(c: WebspaceCanvas, view: String, region: int, voxel: float, token: int) -> void:
-		var arrays: Array
-		if region == SpaceCanvases.WHOLE:
-			arrays = c.mesh_whole(voxel)
-		elif region == SpaceCanvases.COARSE:
-			arrays = c.mesh_coarse(voxel, SpaceCanvases.COARSE_FACTOR, SpaceCanvases.COARSE_MIN_FILLED)
-		else:
-			arrays = c.mesh_region(region, voxel)
-		_mu.lock()
-		_done.append([view, region, token, arrays])
-		_mu.unlock()
-
-	func take() -> Array:
-		_mu.lock()
-		var out := _done
-		_done = []
-		_mu.unlock()
-		return out
-
 ## Emitted when a canvas's cells changed here (the room's or a prediction).
 signal canvas_changed(name: String)
 
@@ -81,7 +55,7 @@ var fetch: Callable
 var release: Callable
 var resolve: Callable = func(url: String) -> String: return url
 var origins: Array = []
-## Opens the build view for a canvas (M20-D); while unset there is no
+## Opens the build view for a canvas; while unset there is no
 ## Build prompt.
 var open_build: Callable
 ## Key ids (WebspaceCanvas.key_id) of people this visitor blocked here.
@@ -93,14 +67,11 @@ var material: Material
 ## The build view's cursor (show_cursor), made on first use.
 var cursor: BuildCursor
 
-var _results := Results.new()
-var _jobs: Array = []  # [task id, frame to wait from (urgent) or -1]
+var _jobs := MeshJobs.new(MAX_JOBS, "Canvas mesh")  # keys: [canvas, region, WHOLE or COARSE]
 ## Canvases with edits this visitor just made: their meshes are waited for.
 var _urgent := {}
-var _tokens := {}  # "view#region" -> newest token
 var _inflight := {}  # view -> region and whole mesh tasks running
 var _whole_version := {}  # view -> CanvasView.version its whole mesh task started from
-var _token := 0
 var _seq := 0
 var _tier_wait := 0.0
 var _ghost_wait := 0.0
@@ -251,14 +222,14 @@ func press(target: String) -> bool:
 	return true
 
 
-## What the build view reads of a canvas (0.4.0 M20-D): its view (or null
+## What the build view reads of a canvas: its view (or null
 ## when this visitor may not build there).
 func buildable(n: String) -> CanvasView:
 	var v: CanvasView = views.get(n)
 	return v if v != null and v.can_build and not v.hidden_build else null
 
 
-## Where a celebration over a canvas bursts (0.4.0 M25.4, VoxelConfetti):
+## Where a celebration over a canvas bursts (VoxelConfetti):
 ## over canvas `n` when it is shown, else over the nearest canvas within
 ## `near_m` of `from` that is this visitor's or theirs to build on.
 ## {at: a block above the box's top centre, colours: its palette, voxel},
@@ -399,32 +370,25 @@ func _exit_tree() -> void:
 	_wait_jobs()
 
 
-## Takes finished meshes (true when any came in). A task for this
-## visitor's own edit started a frame ago is waited for, so the edit shows
-## within two frames; others (a canvas coming into view) arrive when done.
+## Puts finished meshes in place (true when any came in). This visitor's
+## own edits are urgent jobs, so they show within two frames.
 func _collect() -> bool:
-	var frame := Engine.get_process_frames()
-	var left: Array = []
-	for j: Array in _jobs:
-		if WorkerThreadPool.is_task_completed(j[0]) or (j[1] >= 0 and j[1] < frame):
-			WorkerThreadPool.wait_for_task_completion(j[0])
+	var got := _jobs.take()
+	for m in got:
+		var n: String = m.key[0]
+		var region: int = m.key[1]
+		if region != COARSE:
+			_inflight[n] = int(_inflight.get(n, 1)) - 1
+		var v: CanvasView = views.get(n)
+		if v == null or not m.newest:
+			continue  # the canvas went, or a newer mesh is coming
+		if region == COARSE:
+			v.set_coarse(m.result, material)
+		elif region == WHOLE:
+			if _whole_version.get(n, -1) == v.version:
+				v.set_whole(m.result, material)  # else the cells changed meanwhile: it is made again
 		else:
-			left.append(j)
-	_jobs = left
-	var got := _results.take()
-	for r: Array in got:
-		if r[1] != COARSE:
-			_inflight[r[0]] = int(_inflight.get(r[0], 1)) - 1
-		var v: CanvasView = views.get(r[0])
-		if v == null or _tokens.get("%s#%d" % [r[0], r[1]], -1) != r[2]:
-			continue  # a newer mesh is coming, or the canvas went
-		if r[1] == COARSE:
-			v.set_coarse(r[3], material)
-		elif r[1] == WHOLE:
-			if _whole_version.get(r[0], -1) == v.version:
-				v.set_whole(r[3], material)  # else the cells changed meanwhile: it is made again
-		else:
-			v.set_region(r[1], r[3], material)
+			v.set_region(region, m.result, material)
 	return not got.is_empty()
 
 
@@ -440,7 +404,7 @@ func _pump() -> void:
 			if v.by_region():
 				var urgent: bool = _urgent.has(n)
 				for id: int in v.dirty.keys():
-					if _jobs.size() >= MAX_JOBS and not urgent:
+					if _jobs.full() and not urgent:
 						return
 					v.dirty.erase(id)
 					_start(v, id, urgent)
@@ -449,12 +413,12 @@ func _pump() -> void:
 				if running == 0:
 					v.finish_regions()
 			if v.whole_dirty and running == 0 and not v.active():
-				if _jobs.size() >= MAX_JOBS:
+				if _jobs.full():
 					return
 				_whole_version[n] = v.version
 				_start(v, WHOLE)  # at rest again: back to one mesh
 		elif v.tier == CanvasView.Tier.COARSE and v.coarse_dirty:
-			if _jobs.size() >= MAX_JOBS:
+			if _jobs.full():
 				return
 			v.coarse_dirty = false
 			_start(v, COARSE)
@@ -463,11 +427,17 @@ func _pump() -> void:
 func _start(v: CanvasView, region: int, urgent := false) -> void:
 	if region != COARSE:
 		_inflight[v.canvas_name] = int(_inflight.get(v.canvas_name, 0)) + 1
-	_token += 1
-	_tokens["%s#%d" % [v.canvas_name, region]] = _token
-	var task := _results.mesh.bind(v.canvas, v.canvas_name, region, float(v.def.voxel), _token)
-	_jobs.append([WorkerThreadPool.add_task(task, urgent, "Canvas mesh"),
-		Engine.get_process_frames() if urgent else -1])
+	_jobs.start([v.canvas_name, region], _mesh.bind(v.canvas, region, float(v.def.voxel)), urgent)
+
+
+## Worker thread: one region's (or the whole or coarse copy's) mesh arrays.
+static func _mesh(c: WebspaceCanvas, region: int, voxel: float) -> Array:
+	match region:
+		WHOLE:
+			return c.mesh_whole(voxel)
+		COARSE:
+			return c.mesh_coarse(voxel, COARSE_FACTOR, COARSE_MIN_FILLED)
+	return c.mesh_region(region, voxel)
 
 
 ## Picks each canvas's tier from its distance to the camera, keeping the
@@ -616,11 +586,7 @@ func _rooted() -> bool:
 
 
 func _wait_jobs() -> void:
-	for j: Array in _jobs:
-		WorkerThreadPool.wait_for_task_completion(j[0])
-	_jobs.clear()
-	_results.take()
-	_tokens.clear()
+	_jobs.finish()
 	_inflight.clear()
 	_whole_version.clear()
 

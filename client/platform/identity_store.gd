@@ -98,12 +98,6 @@ func public_key_for(url: String) -> String:
 	return ClassDB.class_call_static("RoomConnection", "public_key_of", s)
 
 
-## The short tag ("#k3f9q") others see for you on `url`'s server.
-func tag_for(url: String) -> String:
-	var key := public_key_for(url)
-	return PresenceSync.key_tag(key) if key != "" else ""
-
-
 ## The tag of an origin's own identity (as when `separate` is on), or of
 ## the shared one for SHARED.
 func own_tag(origin: String) -> String:
@@ -111,7 +105,7 @@ func own_tag(origin: String) -> String:
 	if not ClassDB.class_exists("RoomConnection"):
 		return ""
 	var key: String = ClassDB.class_call_static("RoomConnection", "public_key_of", _seed_of(origin))
-	return PresenceSync.key_tag(key) if key != "" else ""
+	return PersonNames.key_tag(key) if key != "" else ""
 
 
 ## Forgets the identity for one origin: the next visit is a new person.

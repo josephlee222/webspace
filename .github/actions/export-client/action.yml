@@ -121,7 +121,7 @@ runs:
     - name: Vulkan driver and virtual display for the shader baker
       if: inputs.target != 'ios'
       shell: bash
-      run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers xvfb > /dev/null
+      run: .github/apt-install.sh --no-install-recommends mesa-vulkan-drivers xvfb
     - name: Export
       shell: bash
       run: python tools/build.py export "${{ inputs.target }}" --skip-native ${{ inputs.release == 'true' && '--release' || '' }}

@@ -72,11 +72,12 @@ A browser that keeps nothing, such as some private windows, gets a notice in the
 
 ## Looking the same as the app
 
-Godot's Compatibility renderer handles colour differently from the two the app uses, and a space made for the app came out blinding by day and nearly black by night. Four things keep them alike:
+Godot's Compatibility renderer handles colour differently from the two the app uses, and a space made for the app came out blinding by day and nearly black by night. Five things keep them alike:
 
 - **Mesh colours.** It reads a material's mesh colours as sRGB whatever the material says, and glTF stores them linear. `VertexColours` changes them as a file loads (only in browsers), and the built-in avatars are imported that way for every platform (`avatar/models/srgb_colours.gd`).
 - **Our own shaders.** It hands `source_color` values over as stored and expects `ALBEDO` and `EMISSION` back the same way. A shader that multiplies colours includes `runtime/looks/light_space.gdshaderinc` and wraps what comes in with `light_in()` and what goes out with `light_out()`. The sky gets its colours linear from `SpaceSky`, which costs nothing per pixel.
 - **The sun.** A light with shadows is drawn on its own and added on the screen, where half the light is far more than half the value. `SunPass` gives the sun the light for which the sum is right. Lamps cast no shadows in browsers for the same reason.
+- **See-through cards.** It blends on the screen, the others in light, where a dark card hides much less. `dark_cover()` in the same file makes name tags as dark everywhere, which also makes them readable against a sunny wall in the app.
 - **Many of one thing.** A `MultiMesh` needs `use_colors` with white in it, or it is black.
 
 `python tools/build.py looks` renders views of the plaza (day, dusk and night), the farm, a neon street and traffic as the app and as a browser, and fails when they differ in brightness or colour. The pictures side by side are in `build/looks/`.

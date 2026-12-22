@@ -3,6 +3,8 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, shadows_disabled;
 
+#include "res://runtime/looks/light_space.gdshaderinc"
+
 uniform vec4 color : source_color = vec4(0.06, 0.07, 0.09, 0.7);
 uniform vec2 size = vec2(1.0, 0.3);  // metres, before the node's scale
 uniform float radius = 0.06;  // metres, before the node's scale
@@ -22,5 +24,5 @@ void fragment() {
 	float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
 	float edge = fwidth(d);
 	ALBEDO = color.rgb;
-	ALPHA = color.a * fade * (1.0 - smoothstep(-edge, edge, d));
+	ALPHA = dark_cover(color.a * fade) * (1.0 - smoothstep(-edge, edge, d));
 }

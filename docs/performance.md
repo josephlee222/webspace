@@ -52,6 +52,8 @@ The busiest views (looking across the middle of the city at full range) stay wit
 | MID | Other phones | 0.7 | 2 px | 80 m | 0.85 |
 | HIGH | Desktop | 0.8 | 1 px | 150 m | 1.0 |
 
+In a browser, phones start at LOW and computers at MID: every draw call goes through the browser's checks, and a browser doesn't say which GPU or how much memory the device has. Settings > Graphics quality changes it, as everywhere.
+
 Weak GPUs are matched by name (`RenderingServer.get_video_adapter_name()`) against `QualityManager.WEAK_GPUS`: Mali-T, Mali-G31/G51/G52/G71/G72/G57 MC1, PowerVR, Adreno 3xx to 5xx and Adreno 610/612/613. An entry ending in `*` is a family; others don't run on into another digit, so Mali-G710 is not Mali-G71. Add a GPU there when a device report shows it struggling.
 
 Every 30 frames, the average frame time is compared with the target: the fps cap, or the display's refresh rate (at most 120 Hz) when uncapped. If it is 10% over, the 3D render scale drops by 0.1. If it is on target, the scale rises by 0.05 every 4 s of fast frames, or after 12 s following a drop. Frames over 250 ms (loads, hitches) are skipped. The window starts over on every runtime state change, and nothing is learned on the start page or while a space loads (`active`). The 2D UI is never scaled. MSAA is off on phones.

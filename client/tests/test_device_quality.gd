@@ -25,6 +25,13 @@ func test_weak_gpus_make_a_phone_low() -> void:
 	assert_eq(QualityManager.detect_tier(true, 0, ""), tier.MID, "nothing known: mid")
 
 
+## A browser costs more per draw call and hides the GPU's name.
+func test_browsers_start_a_step_lower() -> void:
+	var tier := QualityManager.Tier
+	assert_eq(QualityManager.detect_tier(false, 0, "WebKit WebGL", true), tier.MID, "a computer")
+	assert_eq(QualityManager.detect_tier(true, 0, "WebKit WebGL", true), tier.LOW, "a phone")
+
+
 func _qm() -> QualityManager:
 	var vp := SubViewport.new()
 	add_child_autofree(vp)

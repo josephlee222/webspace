@@ -77,9 +77,7 @@ jobs:
           fi
           hit 'client/native/core/|proto/' fuzz
           if [ "$EVENT" = "push" ]; then  # main: every picture check, and the web app
-            echo "web=true" >> "$GITHUB_OUTPUT"
-            echo "ui=true" >> "$GITHUB_OUTPUT"
-            echo "render=true" >> "$GITHUB_OUTPUT"
+            for k in web ui render; do echo "$k=true" >> "$GITHUB_OUTPUT"; done
           else
             # ui: anything that can change a screen picture or the kit
             # gallery. Only GUT scripts and helpers, the server, the bots

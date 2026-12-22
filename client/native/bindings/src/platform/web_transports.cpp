@@ -83,7 +83,8 @@ private:
             const std::string_view line = rest.substr(0, rest.find('\n'));
             rest.remove_prefix(std::min(rest.size(), line.size() + 1));
             const auto colon = line.find(": ");
-            if (colon != std::string_view::npos) head.headers.emplace_back(line.substr(0, colon), line.substr(colon + 2));
+            if (colon != std::string_view::npos)
+                head.headers.emplace_back(line.substr(0, colon), line.substr(colon + 2));
         }
         return head;
     }

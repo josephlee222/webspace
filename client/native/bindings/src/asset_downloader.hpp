@@ -26,7 +26,6 @@ class Downloader;
 
 namespace webspace {
 
-
 class AssetDownloader : public godot::RefCounted {
     GDCLASS(AssetDownloader, godot::RefCounted)
 

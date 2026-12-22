@@ -20,7 +20,6 @@
 
 namespace webspace {
 
-
 class SpaceNavigator : public godot::RefCounted {
     GDCLASS(SpaceNavigator, godot::RefCounted)
 

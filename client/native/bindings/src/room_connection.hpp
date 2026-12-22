@@ -30,7 +30,6 @@
 
 namespace webspace {
 
-
 class RoomConnection : public godot::RefCounted {
     GDCLASS(RoomConnection, godot::RefCounted)
 

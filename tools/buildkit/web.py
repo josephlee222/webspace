@@ -121,7 +121,8 @@ def cmd_web_test(out: Path) -> None:
         ask = urllib.request.Request(f"http://{here}/admin/api/rooms",
                                      headers={"Authorization": f"Bearer {token}"})
         rooms = json.load(direct.open(ask, timeout=5))
-        return next(iter(rooms), {"users": [], "chat": []})
+        # A space someone just left keeps its empty room for a while.
+        return next((r for r in rooms if r["space"] == "/plaza"), {"users": [], "chat": []})
 
     with open(out / "wsd.log", "wb") as log, open(out / "bot.log", "wb") as bot_log:
         server = start_wsd([wsd, "serve", "--config", config], f"http://{here}", log)

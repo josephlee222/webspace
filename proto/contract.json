@@ -184,6 +184,13 @@
       "MaxChatRunes": {"value": 500, "about": "characters of a chat message"},
       "MaxReportNote": {"value": 500, "about": "characters of a report's note"},
       "DeletedSpaceDays": {"value": 7, "about": "days a creator space's host can bring it back once deleted"}
+    },
+    "Remixing (docs/creating.md)": {
+      "MaxRemixMessage": {"value": 200, "about": "characters of a request to remix a space"},
+      "RemixAskAgainDays": {"value": 7, "about": "days until someone told Not now may ask to remix the space again"},
+      "MaxCredits": {"value": 16, "about": "spaces the credits of a remix name"},
+      "MaxCreditTitle": {"value": 64, "about": "characters of a credited space's title"},
+      "MaxCreditAddress": {"value": 256, "about": "bytes of a credited space's address"}
     }
   },
 
@@ -234,6 +241,8 @@
       "SourceNpcFields": {"value": ["title", "avatar", "model", "speed", "prompt", "range", "notice", "look_at_players", "visible"], "about": "an npcs[] entry's, besides its name and place"},
       "SourceSetFields": {"value": ["positions", "grid", "yaw", "initial", "labels", "prompts", "range", "touch", "spin"], "about": "a sets[] entry's, besides its name and models"},
       "SourcePictureFields": {"value": ["name", "file", "position", "yaw", "size", "frame", "lit"], "about": "a pictures[] entry's"},
+      "SourceCreditFields": {"value": ["title", "by", "address"], "about": "a credits[] entry's"},
+      "RemixWho": {"value": ["nobody", "allowed", "anyone"], "about": "who may remix a creator space"},
       "SourceCanvasFields": {"value": ["size", "voxel", "palette", "initial", "builders", "prompt", "range"], "about": "a canvases[] entry's, besides its name and place"},
       "DistrictKeys": {"value": ["format", "version", "budget", "materials", "layers", "lights", "colliders", "props", "traffic"], "about": "what a district's own source may hold: world, never logic"}
     },

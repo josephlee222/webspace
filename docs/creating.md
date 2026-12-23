@@ -148,6 +148,17 @@ Errors use the server's words where it has them (`ErrorCatalog.creator_text`): n
 
 Code: `client/creator/creator_server.gd` (the `/api/create` calls; sign-in signs `webspace-create-v1\n<host>\n<nonce>` with `WebspaceIdentity.sign_text`), `creator_servers.gd`, `creator_upload.gd`, `creator_publisher.gd` (the flow and its state); `client/screens/creator/creator_publish_sheet.gd` with `creator_report_view.gd` and `creator_revisions_view.gd`, `creator_publish_dialogs.gd`; `client/app/app_creator_server.gd` (invite links, the draft and its token). Tests: `test_creator_publish.gd` runs the flow over a fake server and, with `WSD_BIN`, against a real wsd.
 
+## Remixing
+
+A remix is a copy of someone's published space that another person goes on with and publishes as their own. The server keeps who may take one and hands out the copy ([hosting.md](hosting.md), "Remixing" and the `remix` lines of the API); nobody can unless the space's creator says so.
+
+- **Who may remix**, for each space: nobody (the default), people allowed, or anyone. The creator, and the server's host, choose it and answer the requests; editors can't.
+- **What a copy holds:** the source of the live revision, the one a visitor plays, so rules and quiz answers are in it. Never the draft, an earlier revision, saved data, or the names of the space's editors.
+- **Credits:** the server writes the space it came from as the first entry of `credits` in the copy, with the creator's name when they want it shown, and keeps the entries already there. Past 16 the middle of the line goes, never the first original.
+- **Asking:** one open request a space, with up to 200 characters, cleaned like chat. **Not now** lets the person ask again a week later; someone muted in the space can't ask at all.
+
+Code: `server/internal/creator/remix.go`, `server/internal/voxbuild/credits.go`. Tests: `remix_test.go` (who gets the source, and that nobody else gets it, the draft or saved data).
+
 ## The editor's parts
 
 `CreatorModel` (`client/screens/creator/creator_model.gd`) opens and closes a project and moves the camera. The rest is in three parts the screen and its panels talk to: `project` (`CreatorProject`: source, saving, checks), `layers` (`CreatorLayers`: layers and their colours) and `tools` (`CreatorTools`: the tool, the pointer, pieces, stamps, undo). `CreatorStage` draws the world, with its meshes made on worker threads by `MeshJobs` (`client/runtime/mesh_jobs.gd`), as build canvases do. A piece's preview (`CreatorPieceBuild`) is tested against what wsd builds for every template (`server/internal/pieces/testdata/expected`).

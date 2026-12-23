@@ -312,6 +312,18 @@ const MAX_REPORT_NOTE := 500
 ## days a creator space's host can bring it back once deleted
 const DELETED_SPACE_DAYS := 7
 
+# Remixing (docs/creating.md).
+## characters of a request to remix a space
+const MAX_REMIX_MESSAGE := 200
+## days until someone told Not now may ask to remix the space again
+const REMIX_ASK_AGAIN_DAYS := 7
+## spaces the credits of a remix name
+const MAX_CREDITS := 16
+## characters of a credited space's title
+const MAX_CREDIT_TITLE := 64
+## bytes of a credited space's address
+const MAX_CREDIT_ADDRESS := 256
+
 # Text (regular expressions).
 ## a name in logic, rules, panes and pieces (MaxNameLen)
 const NAME_PATTERN := "[A-Za-z_][A-Za-z0-9_]{0,31}"
@@ -406,6 +418,10 @@ const SOURCE_SET_FIELDS := [
 ]
 ## a pictures[] entry's
 const SOURCE_PICTURE_FIELDS := ["name", "file", "position", "yaw", "size", "frame", "lit"]
+## a credits[] entry's
+const SOURCE_CREDIT_FIELDS := ["title", "by", "address"]
+## who may remix a creator space
+const REMIX_WHO := ["nobody", "allowed", "anyone"]
 ## a canvases[] entry's, besides its name and place
 const SOURCE_CANVAS_FIELDS := ["size", "voxel", "palette", "initial", "builders", "prompt", "range"]
 ## what a district's own source may hold: world, never logic

@@ -15,8 +15,6 @@ import (
 	"net/http"
 	"strings"
 	"time"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/coder/websocket"
 	flatbuffers "github.com/google/flatbuffers/go"
@@ -372,17 +370,7 @@ func protocolOf(h protogo.Hello) uint16 {
 
 // cleanName keeps a display name printable and short.
 func cleanName(n string) string {
-	n = strings.Map(func(r rune) rune {
-		if !unicode.IsPrint(r) {
-			return -1
-		}
-		return r
-	}, textclean.Clean(n, false))
-	n = strings.TrimSpace(n)
-	if utf8.RuneCountInString(n) > contract.MaxNameLen {
-		n = string([]rune(n)[:contract.MaxNameLen])
-	}
-	if n == "" {
+	if n = textclean.Line(n, contract.MaxNameLen); n == "" {
 		return DefaultName
 	}
 	return n

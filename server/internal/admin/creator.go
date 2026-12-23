@@ -16,7 +16,7 @@ import (
 
 // Creator spaces on the Spaces tab: every creator space with its revisions
 // (Make live, Download source), Delete and Restore, Upload source (a zipped
-// voxel space folder), and the creators with their invites. The admin page
+// voxel space folder), who may remix it and the requests to, and the creators with their invites. The admin page
 // acts as an owner.
 
 var adminActor = creator.Actor{Admin: true}
@@ -43,6 +43,8 @@ func (h *Handler) registerCreator() {
 	h.mux.HandleFunc("POST "+Prefix+"/api/creator/delete", h.creatorDelete)
 	h.mux.HandleFunc("POST "+Prefix+"/api/creator/restore", h.creatorRestore)
 	h.mux.HandleFunc("GET "+Prefix+"/api/creator/source", h.creatorSource)
+	h.mux.HandleFunc("POST "+Prefix+"/api/creator/remix", h.creatorRemix)
+	h.mux.HandleFunc("POST "+Prefix+"/api/creator/remix/answer", h.creatorRemixAnswer)
 	h.mux.HandleFunc("POST "+Prefix+"/api/creator/invite", h.creatorInvite)
 	h.mux.HandleFunc("POST "+Prefix+"/api/creator/invite/delete", h.creatorInviteDelete)
 	h.mux.HandleFunc("POST "+Prefix+"/api/creator/revoke", h.creatorRevoke)
@@ -191,6 +193,42 @@ func (h *Handler) creatorSource(w http.ResponseWriter, r *http.Request) {
 	if c := h.creatorOn(w); c != nil {
 		c.ServeSource(w, r, adminActor, r.URL.Query().Get("id"), r.URL.Query().Get("revision"))
 	}
+}
+
+// creatorRemix sets who may remix a space; its maker's name stays.
+func (h *Handler) creatorRemix(w http.ResponseWriter, r *http.Request) {
+	c := h.creatorOn(w)
+	var q struct{ ID, Who string }
+	if c == nil || !readJSON(w, r, &q) {
+		return
+	}
+	if err := c.SetRemix(adminActor, q.ID, q.Who, c.Store().Remix(q.ID).Name); err != nil {
+		h.creatorFail(w, err)
+		return
+	}
+	h.cfg.Audit.Add("admin", "creator", fmt.Sprintf("Set who may remix %s to %s", h.creatorPath(q.ID), q.Who))
+	httpjson.Write(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+func (h *Handler) creatorRemixAnswer(w http.ResponseWriter, r *http.Request) {
+	c := h.creatorOn(w)
+	var q struct {
+		ID, Key, Name string
+		Allow         bool
+	}
+	if c == nil || !readJSON(w, r, &q) {
+		return
+	}
+	if err := c.AnswerRemix(adminActor, q.ID, q.Key, q.Allow); err != nil {
+		h.creatorFail(w, err)
+		return
+	}
+	did := "Did not let"
+	if q.Allow {
+		did = "Let"
+	}
+	h.cfg.Audit.Add("admin", "creator", fmt.Sprintf("%s %s remix %s", did, nameOr(q.Name, audit.Short(q.Key)), h.creatorPath(q.ID)))
+	httpjson.Write(w, http.StatusOK, map[string]any{"ok": true})
 }
 
 func (h *Handler) creatorInvite(w http.ResponseWriter, r *http.Request) {

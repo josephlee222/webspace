@@ -247,6 +247,13 @@ def cmd_admin_test(out: Path) -> None:
             "reporter": "A" * 43, "target": "B" * 43, "target_name": "Mosswick", "reason": "spam",
             "note": "Keeps posting links", "chat": [{"key": "B" * 43, "name": "Mosswick", "text": "buy coins", "at": "2026-12-20T08:29:00Z"}],
         }) + "\n")
+        # Two people ask to remix the space the first run published.
+        for space in (work / "creator" / "spaces").iterdir():
+            (space / "remix.json").write_text(json.dumps({
+                "who": "allowed", "name": "Ada",
+                "asks": [{"key": "C" * 43, "name": "Ben", "message": "Can I make a snow version for our club?", "at": "2026-12-20T08:29:00Z"},
+                         {"key": "D" * 43, "name": "Mia", "message": "", "at": "2026-12-20T08:30:00Z"}],
+                "allowed": [{"key": "E" * 43, "name": "Leo", "at": "2026-12-14T08:00:00Z"}]}))
         with open(work / "wsd-busy.log", "wb") as log, open(work / "loadbot.log", "wb") as bot_log:
             server = start_wsd([wsd, "serve", "--config", config], base, log)
             plans = (("plaza", 6, []), ("farm", 3, []), ("buildroom", 3, ["-play", str(buildroom / "bots.json")]))

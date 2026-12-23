@@ -259,6 +259,9 @@ func (m *Manager) Banned(key string) bool {
 	return ok
 }
 
+// Muted reports whether key's chat is muted in the space at path now.
+func (m *Manager) Muted(path, key string) bool { return m.opt.Mod.Muted(path, key) }
+
 // BannedAddr reports whether a client address is banned now.
 func (m *Manager) BannedAddr(addr string) bool {
 	_, ok := m.opt.Mod.BannedAddr(addr)

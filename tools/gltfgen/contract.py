@@ -172,6 +172,13 @@ MAX_CHAT_RUNES = 500  # characters of a chat message
 MAX_REPORT_NOTE = 500  # characters of a report's note
 DELETED_SPACE_DAYS = 7  # days a creator space's host can bring it back once deleted
 
+# Remixing (docs/creating.md).
+MAX_REMIX_MESSAGE = 200  # characters of a request to remix a space
+REMIX_ASK_AGAIN_DAYS = 7  # days until someone told Not now may ask to remix the space again
+MAX_CREDITS = 16  # spaces the credits of a remix name
+MAX_CREDIT_TITLE = 64  # characters of a credited space's title
+MAX_CREDIT_ADDRESS = 256  # bytes of a credited space's address
+
 # Portal styles (docs/portals.md).
 PORTAL_FRAMES = ["none", "arch", "ring", "door", "gate"]
 PORTAL_SURFACES = ["none", "clear", "swirl", "shimmer", "stars", "fire", "preview"]
@@ -250,6 +257,10 @@ SOURCE_NPC_FIELDS = [
 SOURCE_SET_FIELDS = ["positions", "grid", "yaw", "initial", "labels", "prompts", "range", "touch", "spin"]
 # a pictures[] entry's
 SOURCE_PICTURE_FIELDS = ["name", "file", "position", "yaw", "size", "frame", "lit"]
+# a credits[] entry's
+SOURCE_CREDIT_FIELDS = ["title", "by", "address"]
+# who may remix a creator space
+REMIX_WHO = ["nobody", "allowed", "anyone"]
 # a canvases[] entry's, besides its name and place
 SOURCE_CANVAS_FIELDS = ["size", "voxel", "palette", "initial", "builders", "prompt", "range"]
 # what a district's own source may hold: world, never logic

@@ -206,6 +206,15 @@ const (
 	DeletedSpaceDays = 7   // days a creator space's host can bring it back once deleted
 )
 
+// Remixing (docs/creating.md).
+const (
+	MaxRemixMessage   = 200 // characters of a request to remix a space
+	RemixAskAgainDays = 7   // days until someone told Not now may ask to remix the space again
+	MaxCredits        = 16  // spaces the credits of a remix name
+	MaxCreditTitle    = 64  // characters of a credited space's title
+	MaxCreditAddress  = 256 // bytes of a credited space's address
+)
+
 // Text (regular expressions).
 const (
 	NamePattern    = `[A-Za-z_][A-Za-z0-9_]{0,31}`                                       // a name in logic, rules, panes and pieces (MaxNameLen)
@@ -309,6 +318,10 @@ var (
 	}
 	// SourcePictureFields: a pictures[] entry's
 	SourcePictureFields = []string{"name", "file", "position", "yaw", "size", "frame", "lit"}
+	// SourceCreditFields: a credits[] entry's
+	SourceCreditFields = []string{"title", "by", "address"}
+	// RemixWho: who may remix a creator space
+	RemixWho = []string{"nobody", "allowed", "anyone"}
 	// SourceCanvasFields: a canvases[] entry's, besides its name and place
 	SourceCanvasFields = []string{"size", "voxel", "palette", "initial", "builders", "prompt", "range"}
 	// DistrictKeys: what a district's own source may hold: world, never logic

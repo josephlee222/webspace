@@ -50,6 +50,7 @@ class SpaceScene:
         # world; "open" leaves the edges open.
         self.edges = "wall"
         self.spawns: list[dict] = []  # {"name", "title", "t", "yaw"}
+        self.credits: list[dict] = []  # the spaces this one was remixed from: {"title", "by", "address"}, newest first
         self.pictures: list[dict] = []  # picture(): {"name", "file", "t", "yaw", "size", "frame", "lit"}
         self.pieces: list[dict] = []  # piece(): {"kind", "name", "position", "yaw"?, "settings"?}
         self.game: dict | None = None  # the space's game (docs/game-rules.md), written as it is

@@ -20,12 +20,14 @@ import (
 	"net/url"
 	"os"
 	"path"
+	"regexp"
 	"strings"
 
 	"github.com/josephlee222/webspace/server/internal/contract"
 	"github.com/josephlee222/webspace/server/internal/gltfstat"
 	"github.com/josephlee222/webspace/server/internal/portalstyle"
 	"github.com/josephlee222/webspace/server/internal/static"
+	"github.com/josephlee222/webspace/server/internal/textclean"
 )
 
 // Format is the only manifest format this server understands.
@@ -57,7 +59,33 @@ type Manifest struct {
 	// interactables, panes, sounds). Rules live in logic/, which wsd never
 	// serves (package logic).
 	Logic string `json:"logic,omitempty"`
+	// Credits are the spaces this one was remixed from, the newest first.
+	Credits []Credit `json:"credits,omitempty"`
 }
+
+// Credit names a space another was remixed from.
+type Credit struct {
+	Title string `json:"title"`
+	// By is its maker's name, when they let it be shown.
+	By string `json:"by,omitempty"`
+	// Address is where it was, as people type it: make.example.org/garden.
+	Address string `json:"address,omitempty"`
+}
+
+// Check says what is wrong with a credit ("" for nothing).
+func (c Credit) Check() string {
+	switch {
+	case c.Title == "" || c.Title != textclean.Line(c.Title, contract.MaxCreditTitle):
+		return fmt.Sprintf("title is 1 to %d plain characters", contract.MaxCreditTitle)
+	case c.By != textclean.Line(c.By, contract.MaxNameLen):
+		return fmt.Sprintf("by is a name of at most %d plain characters", contract.MaxNameLen)
+	case len(c.Address) > contract.MaxCreditAddress || c.Address != "" && !creditAddress.MatchString(c.Address):
+		return "address is a space's, like make.example.org/garden"
+	}
+	return ""
+}
+
+var creditAddress = regexp.MustCompile(`^([A-Za-z0-9._-]+|\[[0-9A-Fa-f:.]+\])(:[0-9]{1,5})?(/[a-z0-9-]+)*/?$`)
 
 // DefaultBounds is the room box when space.json has no bounds: 512 m across
 // and 256 m tall, a 7.8 mm position step.
@@ -214,6 +242,14 @@ func Validate(dir string) (*Report, error) {
 		checkFile(root, label, &c.Asset, Mobile, rep)
 	}
 	checkChunkCovers(m.Chunks, rep)
+	if len(m.Credits) > contract.MaxCredits {
+		rep.addf("credits names at most %d spaces", contract.MaxCredits)
+	}
+	for i, c := range m.Credits {
+		if p := c.Check(); p != "" {
+			rep.addf("credits[%d].%s", i, p)
+		}
+	}
 	if m.Bounds != nil {
 		if p := CheckBounds(*m.Bounds); p != "" {
 			rep.addf("%s", p)

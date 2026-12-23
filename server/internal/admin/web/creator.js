@@ -1,12 +1,13 @@
-// Creator spaces on the Spaces tab (0.4.0 M22-D): spaces people made in
-// the app, with their revisions, Upload source (a zipped voxel space
-// folder), Delete and Restore, and the creators with their invite links.
+// Creator spaces on the Spaces tab: spaces people made in the app, with
+// their revisions, Upload source (a zipped voxel space folder), who may remix
+// them, Delete and Restore, and the creators with their invite links.
 // The admin page acts as an owner. Shown only when [creator] is on.
 
 import { act, get, post, query } from "./api.js";
 import { bytes, el, empty, fill, plural, sheet, shortKey, table, timeOf, toast } from "./ui.js";
 
 const KEEP_DAYS = 7;
+const REMIX = { nobody: "nobody may remix", allowed: "people allowed may remix", anyone: "anyone may remix" };
 
 let box;
 let state = null;
@@ -43,10 +44,13 @@ function spaceCard(app, sp) {
   if (sp.editors.length) facts.push(plural(sp.editors.length, "editor"));
   if (sp.source) facts.push("source " + bytes(sp.source.bytes));
   if (sp.draft) facts.push(sp.draft.report && sp.draft.report.ok ? "draft ready" : "last draft failed");
+  facts.push(REMIX[sp.remix.who]);
   const buttons = gone ?
     [el("button", { type: "button", class: "small-button", onclick: () => restore(app, sp) }, "Restore")] :
     [el("button", { type: "button", class: "small-button", onclick: () => upload(app, sp) }, "Upload source"),
       el("button", { type: "button", class: "small-button", disabled: !sp.revisions.length, onclick: () => revisions(app, sp) }, "Revisions"),
+      el("button", { type: "button", class: "small-button", onclick: () => remixing(app, sp) },
+        sp.remix.asks.length ? "Remixing (" + sp.remix.asks.length + ")" : "Remixing"),
       el("button", { type: "button", class: "small-button danger-outline", onclick: () => remove(app, sp) }, "Delete")];
   return el("article", { class: "space-card" + (gone ? " broken" : "") },
     el("div", { class: "space-text" },
@@ -138,6 +142,37 @@ async function revisions(app, sp) {
   if (!v || !older.length) return;
   const n = Number(v.n);
   if (await act(() => post("creator/live", { id: sp.id, revision: n }), sp.path + " is back to revision " + n)) await refreshCreator(app);
+}
+
+// Who may remix the space, who asks to and who was allowed. An answer counts
+// at once; the choice of who when it is saved.
+async function remixing(app, sp) {
+  const answer = (who, allow, done) => async (ev) => {
+    const cell = ev.target.closest("td");
+    if (await act(() => post("creator/remix/answer", { id: sp.id, key: who.key, name: who.name, allow }))) {
+      cell.replaceChildren(el("span", { class: allow ? "good-text" : "muted" }, done));
+    }
+  };
+  const small = (text, onclick) => el("button", { type: "button", class: "small-button", onclick }, text);
+  const row = (who, note, ...buttons) => el("tr", null,
+    el("td", null, el("div", null, who.name || shortKey(who.key)), el("div", { class: "muted small" }, note)),
+    el("td", { class: "row-buttons" }, ...buttons));
+  const asks = sp.remix.asks.map((a) => row(a, a.message || "No message",
+    small("Not now", answer(a, false, "Not now")), small("Allow", answer(a, true, "Allowed"))));
+  const allowed = sp.remix.allowed.map((a) => row(a, "Since " + timeOf(a.at), small("Take back", answer(a, false, "Taken back"))));
+  const v = await sheet({
+    title: "Remixing " + sp.path,
+    body: el("div", { class: "remix" },
+      el("p", { class: "muted" }, "A remix is a copy of the published space that someone else changes and publishes as their own. " +
+        "It shows everything in the space, quiz answers too, and names the space it came from. Nobody gets the draft or saved data."),
+      asks.length ? table(["Asked to remix", ""], asks) : null,
+      allowed.length ? table(["Allowed", ""], allowed) : null),
+    fields: [{ id: "who", kind: "choice", label: "Who may remix it", value: sp.remix.who, options: [
+      { value: "nobody", label: "Nobody" }, { value: "allowed", label: "People allowed" }, { value: "anyone", label: "Anyone" }] }],
+    confirm: "Save", wide: asks.length + allowed.length > 0,
+  });
+  if (v && v.who !== sp.remix.who) await act(() => post("creator/remix", { id: sp.id, who: v.who }), sp.path + ": " + REMIX[v.who]);
+  await refreshCreator(app);
 }
 
 async function remove(app, sp) {

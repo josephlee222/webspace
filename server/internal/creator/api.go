@@ -35,6 +35,15 @@ import (
 //	PUT    /api/create/spaces/{id}/stand_ins  {"count"}: players in the draft to try a game with
 //	DELETE /api/create/spaces/{id}
 //	GET    /api/create/spaces/{id}/source.zip[?revision=n]
+//	PUT    /api/create/spaces/{id}/remix         {"who","name"}: who may remix it
+//	POST   /api/create/spaces/{id}/remix/answer  {"key","allow"}: Allow, Not now, or take it back
+//
+// and for visitors, by the space's address (remix.go):
+//
+//	GET    /api/create/remix?path=/garden          who made it and who may remix it (no token needed)
+//	POST   /api/create/remix/ask                   {"path","name","message"}
+//	DELETE /api/create/remix/ask?path=/garden      take the request back
+//	GET    /api/create/remix/source.zip?path=/garden  the published source, for people who may
 //
 // The app signs SignedMessage(host, nonce) with its identity key, as for
 // rooms, and sends the token as Authorization: Bearer; every write also
@@ -109,6 +118,12 @@ func (s *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("PUT "+APIPrefix+"/spaces/{id}/stand_ins", s.authed(true, s.handleStandIns))
 	mux.HandleFunc("DELETE "+APIPrefix+"/spaces/{id}", s.authed(true, s.handleDelete))
 	mux.HandleFunc("GET "+APIPrefix+"/spaces/{id}/source.zip", s.authed(false, s.handleSource))
+	mux.HandleFunc("PUT "+APIPrefix+"/spaces/{id}/remix", s.authed(true, s.handleSetRemix))
+	mux.HandleFunc("POST "+APIPrefix+"/spaces/{id}/remix/answer", s.authed(true, s.handleAnswer))
+	mux.HandleFunc("GET "+APIPrefix+"/remix", s.handleRemix)
+	mux.HandleFunc("POST "+APIPrefix+"/remix/ask", s.authed(true, s.handleAsk))
+	mux.HandleFunc("DELETE "+APIPrefix+"/remix/ask", s.authed(true, s.handleUnask))
+	mux.HandleFunc("GET "+APIPrefix+"/remix/source.zip", s.authed(false, s.handleRemixSource))
 }
 
 func (s *Service) handleChallenge(w http.ResponseWriter, r *http.Request) {
@@ -223,6 +238,7 @@ type SpaceView struct {
 	Draft     *Draft     `json:"draft"`
 	DraftPath string     `json:"draft_path,omitempty"` // served while a good draft exists
 	Source    *Source    `json:"source"`
+	Remix     Remix      `json:"remix"` // the lists only for those who may answer
 	Created   time.Time  `json:"created"`
 	Deleted   *time.Time `json:"deleted,omitempty"`
 	Can       Can        `json:"can"`
@@ -241,6 +257,7 @@ type Can struct {
 	Rollback bool `json:"rollback"`
 	Delete   bool `json:"delete"`
 	Editors  bool `json:"editors"`
+	Remix    bool `json:"remix"` // who may remix it, and answering requests
 	Restore  bool `json:"restore"`
 }
 
@@ -265,8 +282,13 @@ func (s *Service) View(a Actor, m *Meta) SpaceView {
 	}
 	manage := s.mayManage(a, m)
 	live := m.Deleted == nil
+	v.Remix = s.store.Remix(m.ID)
+	v.Remix.Declined = nil
+	if !manage {
+		v.Remix.Asks, v.Remix.Allowed = []Ask{}, []Allowed{}
+	}
 	v.Can = Can{Publish: live && s.mayEdit(a, m), Rollback: live && manage, Delete: live && manage,
-		Editors: live && manage, Restore: !live && s.owner(a)}
+		Editors: live && manage, Remix: live && manage, Restore: !live && s.owner(a)}
 	return v
 }
 
@@ -468,7 +490,7 @@ func (s *Service) ServeSource(w http.ResponseWriter, _ *http.Request, a Actor, i
 		return
 	}
 	var src Manifest
-	name := strings.ReplaceAll(strings.Trim(m.Path, "/"), "/", "-")
+	name := zipName(m)
 	if revision != "" {
 		n, err := strconv.Atoi(revision)
 		if err == nil {
@@ -483,11 +505,18 @@ func (s *Service) ServeSource(w http.ResponseWriter, _ *http.Request, a Actor, i
 		httpjson.Fail(w, http.StatusNotFound, "not_found", "no source uploaded yet")
 		return
 	}
+	s.sendZip(w, name, src, func(sha string) ([]byte, error) { return s.store.Blob(m.ID, sha) })
+}
+
+// zipName is what a space's downloaded source is called.
+func zipName(m *Meta) string { return strings.ReplaceAll(strings.Trim(m.Path, "/"), "/", "-") }
+
+func (s *Service) sendZip(w http.ResponseWriter, name string, src Manifest, get func(sha string) ([]byte, error)) {
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`.zip"`)
 	w.Header().Set("Cache-Control", "no-store")
-	if err := WriteZip(w, src, func(sha string) ([]byte, error) { return s.store.Blob(m.ID, sha) }); err != nil {
-		s.cfg.Log.Warn("creator source zip", "path", m.Path, "err", err)
+	if err := WriteZip(w, src, get); err != nil {
+		s.cfg.Log.Warn("creator source zip", "name", name, "err", err)
 	}
 }
 

@@ -443,9 +443,9 @@ builds_per_hour = 20     # draft builds per creator
 | Who | May |
 | --- | --- |
 | Owner (`[roles] owner`, or granted on the admin page) | Everything below, on every creator space, plus invites |
-| Creator (`[roles] creator`, or an invite) | Make up to `spaces_per_creator` spaces under `prefix`; edit, test, publish, roll back and delete their own; choose their editors |
+| Creator (`[roles] creator`, or an invite) | Make up to `spaces_per_creator` spaces under `prefix`; edit, test, publish, roll back and delete their own; choose their editors and who may remix them |
 | Editor of one space | Edit, test and publish that space only |
-| Everyone else | Visit published spaces as today |
+| Everyone else | Visit published spaces; remix one whose creator lets them |
 
 Spaces from `wsd.toml` and `data_dir` are never editable this way, and keep
 their paths: a creator can't take an address that is in use (or `/api`,
@@ -473,6 +473,19 @@ sounds and avatars a space shows. Uploads take only those file types, with
 short plain names (letters, digits, `.`, `_`, `-`); zips are checked for
 paths, links and real sizes before anything is kept.
 
+**Remixing.** Each space's creator chooses who may take a copy to go on
+with: **nobody** (the default), **people allowed**, who ask with a short
+message first, or **anyone**. A copy is the published revision's source,
+never the draft, and never saved data or anything about players. Its first
+credit names the space it came from, with the maker's name when they want
+that, and the credits travel along, so a remix of a remix names both
+(`credits` in [voxel-spaces.md](voxel-spaces.md)). A person has one open
+request per space; after **Not now** they can ask again a week later, and
+someone muted in the space can't ask. Closing a space to remixes stops new
+copies; the ones already made stay with the people who made them. The
+**Remixing** button on the Spaces tab shows and changes the same for any
+space.
+
 **Taking things down.** On the admin page's **Spaces** tab, every creator
 space shows its address, creator, revisions and draft, with **Upload
 source** (a zip of a voxel space folder: Goxel users and generator authors
@@ -491,7 +504,8 @@ wsd creator add <key>                  # or revoke <key>, delete <id>, restore <
 ```
 
 The folder holds `creators.json` (creators from invites, and the invites;
-only a hash of each code), and per space `meta.json`, the uploaded files by
+only a hash of each code), and per space `meta.json`, `remix.json` (who may
+remix it, the open requests and the people allowed), the uploaded files by
 SHA-256 in `blobs/`, the draft and each kept revision. Back it up with
 `data_dir`.
 
@@ -517,6 +531,18 @@ POST   /api/create/spaces/<id>/rollback  {"revision"}
 PUT    /api/create/spaces/<id>/editors   {"editors": [keys]}
 DELETE /api/create/spaces/<id>           offline now, removed after 7 days
 GET    /api/create/spaces/<id>/source.zip[?revision=n]
+PUT    /api/create/spaces/<id>/remix     {"who": "nobody", "allowed" or "anyone", "name": shown in credits, or ""}
+POST   /api/create/spaces/<id>/remix/answer   {"key", "allow"}: Allow, Not now, or taking it back
+```
+
+Visitors use the space's address instead of its id, and need no role:
+
+```
+GET    /api/create/remix?path=/garden              title, maker's name, revision, who may remix it (no token needed),
+                                                   and with a token where you stand: "may", "asked", "later" or ""
+POST   /api/create/remix/ask                       {"path", "name", "message"} (200 characters)
+DELETE /api/create/remix/ask?path=/garden          take the request back
+GET    /api/create/remix/source.zip?path=/garden   the published source with its credits, for people who may
 ```
 
 Errors are `{"error", "message"}` with `unauthorized` (sign in again),

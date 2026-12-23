@@ -176,6 +176,13 @@ inline constexpr int kMaxChatRunes = 500;  // characters of a chat message
 inline constexpr int kMaxReportNote = 500;  // characters of a report's note
 inline constexpr int kDeletedSpaceDays = 7;  // days a creator space's host can bring it back once deleted
 
+// Remixing (docs/creating.md).
+inline constexpr int kMaxRemixMessage = 200;  // characters of a request to remix a space
+inline constexpr int kRemixAskAgainDays = 7;  // days until someone told Not now may ask to remix the space again
+inline constexpr int kMaxCredits = 16;  // spaces the credits of a remix name
+inline constexpr int kMaxCreditTitle = 64;  // characters of a credited space's title
+inline constexpr int kMaxCreditAddress = 256;  // bytes of a credited space's address
+
 // Text (regular expressions).
 inline constexpr const char* kNamePattern = "[A-Za-z_][A-Za-z0-9_]{0,31}";  // a name in logic, rules, panes and pieces (MaxNameLen)
 inline constexpr const char* kColourPattern = "#[0-9A-Fa-f]{6}";  // a colour, #rrggbb
@@ -270,6 +277,10 @@ inline constexpr const char* kSourceSetFields[] = {
 inline constexpr const char* kSourcePictureFields[] = {
     "name", "file", "position", "yaw", "size", "frame", "lit",
 };
+// a credits[] entry's
+inline constexpr const char* kSourceCreditFields[] = {"title", "by", "address"};
+// who may remix a creator space
+inline constexpr const char* kRemixWho[] = {"nobody", "allowed", "anyone"};
 // a canvases[] entry's, besides its name and place
 inline constexpr const char* kSourceCanvasFields[] = {
     "size", "voxel", "palette", "initial", "builders", "prompt", "range",

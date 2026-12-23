@@ -48,6 +48,7 @@ func newCreator(log *slog.Logger, h *site.Site, o handlerOptions, reg *saved.Reg
 		},
 		SpaceUpdated: func(p string) { rooms.SpaceUpdated(p) },
 		StandIns:     rooms.SetStandIns,
+		Muted:        rooms.Muted,
 		Banned:       func(k string) bool { return h.Banned(k) || rooms.Banned(k) },
 	}
 	if reg != nil {

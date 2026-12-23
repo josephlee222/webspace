@@ -2272,6 +2272,61 @@ corner_radius_bottom_left = 8
 corner_detail = 6
 anti_aliasing_size = 0.8
 
+[sub_resource type="StyleBoxFlat" id="TextEdit_focus"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+bg_color = Color(0, 0, 0, 0)
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.35686275, 0.6117647, 1, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="TextEdit_normal"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+bg_color = Color(0.101960786, 0.12941177, 0.1882353, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.16470589, 0.2, 0.27058825, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+anti_aliasing_size = 0.8
+
+[sub_resource type="StyleBoxFlat" id="TextEdit_read_only"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+bg_color = Color(0.101960786, 0.12941177, 0.1882353, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.16470589, 0.2, 0.27058825, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+anti_aliasing_size = 0.8
+
 [sub_resource type="StyleBoxFlat" id="TileButton_disabled"]
 content_margin_left = 8.0
 content_margin_top = 12.0
@@ -3571,6 +3626,14 @@ TabButton/styles/hover = SubResource("TabButton_hover")
 TabButton/styles/hover_pressed = SubResource("TabButton_hover_pressed")
 TabButton/styles/normal = SubResource("TabButton_normal")
 TabButton/styles/pressed = SubResource("TabButton_pressed")
+TextEdit/colors/caret_color = Color(0.35686275, 0.6117647, 1, 1)
+TextEdit/colors/font_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
+TextEdit/colors/font_placeholder_color = Color(0.6039216, 0.6431373, 0.70980394, 1)
+TextEdit/colors/font_readonly_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
+TextEdit/colors/selection_color = Color(0.35686275, 0.6117647, 1, 0.33333334)
+TextEdit/styles/focus = SubResource("TextEdit_focus")
+TextEdit/styles/normal = SubResource("TextEdit_normal")
+TextEdit/styles/read_only = SubResource("TextEdit_read_only")
 TileButton/base_type = &"Button"
 TileButton/colors/font_color = Color(0.9098039, 0.9254902, 0.9529412, 1)
 TileButton/colors/font_disabled_color = Color(0.3529412, 0.39215687, 0.47058824, 1)

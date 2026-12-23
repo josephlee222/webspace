@@ -14,6 +14,13 @@ msgstr ""
 msgid "%d KB"
 msgstr ""
 
+#: ui/kit/text_area.gd
+#, c-format
+msgid "%d character left"
+msgid_plural "%d characters left"
+msgstr[0] ""
+msgstr[1] ""
+
 #: app/places.gd
 #, c-format
 msgid "%d h"
@@ -85,7 +92,14 @@ msgstr ""
 msgid "%d of 24 words"
 msgstr ""
 
-#: screens/spaces/spaces_model.gd
+#: screens/start/create_section.gd
+#, c-format
+msgid "%d person asks to remix it"
+msgid_plural "%d people ask to remix it"
+msgstr[0] ""
+msgstr[1] ""
+
+#: screens/space_info/space_info_model.gd screens/spaces/spaces_model.gd
 #, c-format
 msgid "%d person here now"
 msgid_plural "%d people here now"
@@ -153,6 +167,11 @@ msgstr ""
 msgid "%s across cubes to select them, or tap a piece"
 msgstr ""
 
+#: screens/space_info/space_info_model.gd
+#, c-format
+msgid "%s allows remixes when asked. You get a copy in the editor, with every block, piece and rule."
+msgstr ""
+
 #: screens/creator/creator_revisions_view.gd
 #, c-format
 msgid "%s by %s, %s"
@@ -218,10 +237,22 @@ msgstr ""
 msgid "%s px"
 msgstr ""
 
+#: screens/space_info/space_info_model.gd
+#, c-format
+msgid "%s remix"
+msgstr ""
+
 #: creator/creator_publisher.gd
 #, c-format
-msgid "%s runs an older version that can't play games yet. Ask its host to update it, or turn the game off."
+msgid "%s runs an older version that can't build this space yet. Ask its host to update it."
 msgstr ""
+
+#: screens/space_info/space_info_model.gd
+#, c-format
+msgid "%s said not now. You can ask again in %d day."
+msgid_plural "%s said not now. You can ask again in %d days."
+msgstr[0] ""
+msgstr[1] ""
 
 #: creator/pieces/steps.json
 #, c-format
@@ -229,6 +260,11 @@ msgid "%s second"
 msgid_plural "%s seconds"
 msgstr[0] ""
 msgstr[1] ""
+
+#: screens/space_info/space_info_model.gd
+#, c-format
+msgid "%s sees your name (%s) and this message."
+msgstr ""
 
 #: creator/creator_pieces.gd
 #, c-format
@@ -442,6 +478,10 @@ msgstr ""
 msgid "A rainy night market"
 msgstr ""
 
+#: screens/creator/creator_remix_view.gd
+msgid "A remix is a copy they can change and publish as their own. It always says it came from yours. They also see everything in it, such as quiz answers."
+msgstr ""
+
 #: creator/pieces/steps.json
 msgid "A round ends"
 msgstr ""
@@ -527,6 +567,10 @@ msgstr ""
 
 #: screens/settings/setting_rows.gd
 msgid "About this avatar"
+msgstr ""
+
+#: app/commands.gd screens/site/site_screen.gd
+msgid "About this space"
 msgstr ""
 
 #: creator/pieces/steps.json
@@ -650,6 +694,15 @@ msgstr ""
 msgid "All sounds"
 msgstr ""
 
+#: screens/creator/creator_remix_view.gd
+msgid "Allow"
+msgstr ""
+
+#: screens/creator/creator_remix_view.gd
+#, c-format
+msgid "Allowed (%d)"
+msgstr ""
+
 #: screens/settings/remap_list.gd
 #, c-format
 msgid "Also used for %s"
@@ -697,6 +750,10 @@ msgstr ""
 msgid "Any team"
 msgstr ""
 
+#: screens/creator/creator_remix_view.gd
+msgid "Anyone"
+msgstr ""
+
 #: hud/chat/person_card.gd
 msgid "Anything else the host should know (optional)"
 msgstr ""
@@ -723,6 +780,15 @@ msgstr ""
 
 #: app/settings_schema.gd
 msgid "Ask before large downloads"
+msgstr ""
+
+#: screens/space_info/space_info_screen.gd
+msgid "Ask to remix"
+msgstr ""
+
+#: screens/creator/creator_remix_view.gd
+#, c-format
+msgid "Asked to remix (%d)"
 msgstr ""
 
 #: screens/spaces/spaces_screen.gd
@@ -1585,6 +1651,10 @@ msgstr ""
 msgid "Creator save template"
 msgstr ""
 
+#: screens/creator/creator_remix_view.gd
+msgid "Credit me by name"
+msgstr ""
+
 #: creator/pieces/field_of_plots.json
 msgid "Crop"
 msgstr ""
@@ -2127,6 +2197,10 @@ msgstr ""
 
 #: creator/creator_game.gd
 msgid "Get to the zone!"
+msgstr ""
+
+#: screens/space_info/space_info_screen.gd
+msgid "Getting the copy…"
 msgstr ""
 
 #: creator/pieces/steps.json
@@ -2803,6 +2877,11 @@ msgstr ""
 msgid "Made %s"
 msgstr ""
 
+#: screens/space_info/space_info_model.gd
+#, c-format
+msgid "Made by %s"
+msgstr ""
+
 #: creator/stamps/stamps.json
 msgid "Mailbox"
 msgstr ""
@@ -2826,6 +2905,10 @@ msgstr ""
 
 #: screens/start/create_section.gd
 msgid "Make your first space"
+msgstr ""
+
+#: screens/space_info/space_info_screen.gd
+msgid "Make your own version"
 msgstr ""
 
 #: creator/creator_publisher.gd
@@ -3148,7 +3231,7 @@ msgstr ""
 msgid "No stamps match"
 msgstr ""
 
-#: creator/creator_lines.gd creator/pieces/build_bench.json creator/pieces/steps.json
+#: screens/creator/creator_remix_view.gd creator/creator_lines.gd creator/pieces/build_bench.json creator/pieces/steps.json
 msgid "Nobody"
 msgstr ""
 
@@ -3181,7 +3264,7 @@ msgstr ""
 msgid "Not enough memory to open the file. Close other apps and try again."
 msgstr ""
 
-#: app/app_creator_server.gd app/app_visit.gd screens/creator/creator_publish_dialogs.gd
+#: app/app_creator_server.gd app/app_visit.gd screens/creator/creator_publish_dialogs.gd screens/creator/creator_remix_view.gd
 msgid "Not now"
 msgstr ""
 
@@ -3387,6 +3470,10 @@ msgstr ""
 msgid "Open theirs as a copy"
 msgstr ""
 
+#: screens/space_info/space_info_model.gd
+msgid "Open this space in the 3D Webspace app to make a version of your own."
+msgstr ""
+
 #: creator/pieces/steps.json
 msgid "Open {door}"
 msgstr ""
@@ -3498,6 +3585,10 @@ msgstr ""
 
 #: creator/creator_library.gd
 msgid "People"
+msgstr ""
+
+#: screens/creator/creator_remix_view.gd
+msgid "People I allow"
 msgstr ""
 
 #: screens/creator/creator_inspector.gd
@@ -3880,6 +3971,15 @@ msgstr ""
 msgid "Reload"
 msgstr ""
 
+#: screens/space_info/space_info_screen.gd
+msgid "Remix"
+msgstr ""
+
+#: screens/space_info/space_info_model.gd
+#, c-format
+msgid "Remixed from %s"
+msgstr ""
+
 #: screens/creator/creator_list_fields.gd screens/creator/creator_steps_editor.gd screens/new_space/new_space_details.gd input/input_remap.gd
 msgid "Remove"
 msgstr ""
@@ -4194,10 +4294,6 @@ msgstr ""
 msgid "Saved to your stamps"
 msgstr ""
 
-#: creator/creator_publisher.gd
-msgid "Saving the editors…"
-msgstr ""
-
 #: creator/creator_hints.gd creator/creator_publisher.gd
 msgid "Saving…"
 msgstr ""
@@ -4386,7 +4482,7 @@ msgstr ""
 msgid "Shape"
 msgstr ""
 
-#: app/commands.gd screens/address/address_model.gd
+#: app/commands.gd screens/address/address_model.gd screens/space_info/space_info_screen.gd
 msgid "Share"
 msgstr ""
 
@@ -4440,6 +4536,16 @@ msgstr ""
 
 #: creator/pieces/steps.json
 msgid "Show {piece}"
+msgstr ""
+
+#: screens/creator/creator_remix_view.gd
+#, c-format
+msgid "Shown as “Remixed from %s by %s”"
+msgstr ""
+
+#: screens/creator/creator_remix_view.gd
+#, c-format
+msgid "Shown as “Remixed from %s”"
 msgstr ""
 
 #: creator/pieces/zone.json
@@ -4796,6 +4902,11 @@ msgstr ""
 msgid "Stone wall"
 msgstr ""
 
+#: screens/creator/creator_remix_view.gd
+#, c-format
+msgid "Stop allowing %s"
+msgstr ""
+
 #: creator/pieces/steps.json
 msgid "Stop the timer"
 msgstr ""
@@ -4870,6 +4981,10 @@ msgstr ""
 
 #: creator/pieces/hazard.json
 msgid "Take A Life"
+msgstr ""
+
+#: screens/space_info/space_info_screen.gd
+msgid "Take the request back"
 msgstr ""
 
 #: creator/pieces/steps.json
@@ -5112,6 +5227,10 @@ msgstr ""
 msgid "The connection to {host} dropped before the space finished downloading. Files that arrived are kept, so trying again picks up where it stopped."
 msgstr ""
 
+#: screens/space_info/space_info_model.gd
+msgid "The copy couldn't be opened. Is the device's storage full?"
+msgstr ""
+
 #: screens/identity/identity_model.gd
 msgid "The file couldn't be read."
 msgstr ""
@@ -5138,6 +5257,10 @@ msgstr ""
 
 #: screens/creator/creator_yours_panel.gd
 msgid "The list is put away"
+msgstr ""
+
+#: screens/space_info/space_info_model.gd
+msgid "The maker"
 msgstr ""
 
 #: screens/creator/creator_steps_editor.gd
@@ -5312,6 +5435,10 @@ msgstr ""
 #: screens/settings/identity_card.gd
 #, c-format
 msgid "This browser remembers you on %s"
+msgstr ""
+
+#: app/app_creator_server.gd
+msgid "This copy is yours to change. Publish it when it's ready."
 msgstr ""
 
 #: screens/settings/identity_card.gd
@@ -5680,6 +5807,16 @@ msgstr ""
 msgid "Varela Round"
 msgstr ""
 
+#: screens/space_info/space_info_model.gd
+#, c-format
+msgid "Version %d"
+msgstr ""
+
+#: screens/space_info/space_info_model.gd
+#, c-format
+msgid "Version %d · %s"
+msgstr ""
+
 #: screens/settings/settings_model.gd
 #, c-format
 msgid "Version %s · Godot %s"
@@ -5811,6 +5948,10 @@ msgstr ""
 msgid "What this space sends, chat included, is encrypted on the way."
 msgstr ""
 
+#: screens/space_info/space_info_screen.gd
+msgid "What would you like to make?"
+msgstr ""
+
 #: creator/pieces/field_of_plots.json
 msgid "Wheat"
 msgstr ""
@@ -5875,6 +6016,11 @@ msgstr ""
 msgid "Where visitors arrive; the first one is where everyone starts"
 msgstr ""
 
+#: screens/space_info/space_info_model.gd
+#, c-format
+msgid "Which came from %s"
+msgstr ""
+
 #: creator/pieces/picture.json
 msgid "White"
 msgstr ""
@@ -5893,6 +6039,10 @@ msgstr ""
 
 #: creator/pieces/build_bench.json
 msgid "Who may build"
+msgstr ""
+
+#: screens/creator/creator_remix_view.gd
+msgid "Who may remix this"
 msgstr ""
 
 #: screens/creator/creator_game_setup.gd creator/pieces/steps.json
@@ -6017,6 +6167,11 @@ msgstr ""
 msgid "You are on %s"
 msgstr ""
 
+#: screens/space_info/space_info_model.gd
+#, c-format
+msgid "You asked to remix this. %s hasn't answered yet: look here again later."
+msgstr ""
+
 #: screens/creator/creator_publish_dialogs.gd
 #, c-format
 msgid "You can publish to %s now"
@@ -6025,6 +6180,10 @@ msgstr ""
 #: app/app_creator_server.gd
 #, c-format
 msgid "You can publish to %s now: open a space in Create and tap Publish."
+msgstr ""
+
+#: screens/space_info/space_info_model.gd
+msgid "You get a copy in the editor, with every block, piece and rule. It will say it came from here."
 msgstr ""
 
 #: app/error_catalog.gd
@@ -6136,9 +6295,18 @@ msgstr ""
 msgid "and"
 msgstr ""
 
+#: screens/creator/creator_top_bar.gd
+msgid "ask to remix"
+msgstr ""
+
 #: creator/creator_pieces.gd
 #, c-format
 msgid "block letters have A to Z, 0 to 9 and spaces, not “%s”."
+msgstr ""
+
+#: screens/space_info/space_info_model.gd
+#, c-format
+msgid "by %s"
 msgstr ""
 
 #: ui/kit/choice_button.gd

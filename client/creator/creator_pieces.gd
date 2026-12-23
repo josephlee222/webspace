@@ -126,7 +126,7 @@ func settle_version() -> void:
 
 
 func _needs_version() -> bool:
-	if has_game() or doc.has("pictures"):
+	if has_game() or doc.has("pictures") or doc.has("credits"):
 		return true
 	for part: String in ["zones", "sets"]:
 		var list: Variant = doc.get(part)

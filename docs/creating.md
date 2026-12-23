@@ -157,7 +157,16 @@ A remix is a copy of someone's published space that another person goes on with 
 - **Credits:** the server writes the space it came from as the first entry of `credits` in the copy, with the creator's name when they want it shown, and keeps the entries already there. Past 16 the middle of the line goes, never the first original.
 - **Asking:** one open request a space, with up to 200 characters, cleaned like chat. **Not now** lets the person ask again a week later; someone muted in the space can't ask at all.
 
-Code: `server/internal/creator/remix.go`, `server/internal/voxbuild/credits.go`. Tests: `remix_test.go` (who gets the source, and that nobody else gets it, the draft or saved data).
+In the app:
+
+- **Publish** has "Who may remix this" once the space has its address, with **Credit me by name** (on unless turned off), the open requests with **Allow** and **Not now**, and the people allowed, who can be taken off again. Each choice counts at once, without publishing. A number on the Publish button and on the space's card on the start page says how many people ask; the start page asks only the servers of spaces that take requests, at most every five minutes.
+- **About this space** (the ⋯ menu, or the panel under the address's lock) tells any visitor who made the space, its version and what it was remixed from. Where its maker allows it, it has **Remix** or **Ask to remix** with a message.
+- A remix becomes a new project called "Garden remix" with the space's picture, and opens in the editor. It belongs to no server until its new maker publishes it.
+- In a browser there is no editor, so About this space says to open the space in the app.
+
+A zip from a server is not trusted: only the kinds of files a source has are written, inside the project's folder, and one that says it unpacks to more than 256 MB is refused (`client/creator/creator_zip.gd`).
+
+Code: `server/internal/creator/remix.go`, `server/internal/voxbuild/credits.go`; `client/creator/creator_remix.gd` with `client/screens/creator/creator_remix_view.gd` (the maker's part), `client/screens/space_info/` (the visitor's), `client/creator/creator_requests.gd` (the start page's counts). Tests: `remix_test.go` (who gets the source, and that nobody else gets it or the draft), `test_remixing.gd` (both sides, and two people going from asking to a published remix on a real wsd).
 
 ## The editor's parts
 

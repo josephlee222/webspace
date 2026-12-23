@@ -101,6 +101,7 @@ func attach() -> void:
 		Router.open(&"spaces", {origin = origin, here = here}))
 	start.settings_requested.connect(app.show_settings.bind(""))
 	(Router.model(&"history") as HistoryModel).open_requested.connect(open_address)
+	(Router.model(&"space_info") as SpaceInfoModel).open_requested.connect(open_address)
 	app.tabs.start_page_wanted.connect(show_start)
 	app.shell.home_requested.connect(go_home)
 	Router.fallback_back = back_without_overlays

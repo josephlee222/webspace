@@ -19,6 +19,8 @@ func _init(owner_app: Node) -> void:
 func attach() -> void:
 	(Router.model(&"menu") as MenuModel).command.connect(run)
 	(Router.model(&"address") as AddressModel).command.connect(run)
+	(Router.model(&"site") as SiteModel).info_requested.connect(open_space_info)
+	(Router.model(&"space_info") as SpaceInfoModel).share_requested.connect(share_space)
 	app.shell.menu_requested.connect(open_menu)
 	app.shell.site_requested.connect(open_site_panel)
 
@@ -45,6 +47,8 @@ func run(id: StringName) -> void:
 			Router.open(&"shortcuts")
 		&"site_info":
 			open_site_panel()
+		&"space_info":
+			open_space_info()
 		&"new_tab":
 			app.tabs.new_tab()
 		&"close_tab":
@@ -104,6 +108,21 @@ func open_site_panel() -> void:
 		anchor = app.shell.site_anchor(),
 		url = space.url, file = space.file if space.is_local_file() else "",
 		failed = space.phase == SpaceModel.Phase.FAILED,
+		in_room = chat.model.in_room, people = chat.model.people.size(),
+	})
+
+
+## About this space: what it is, who made it, and making a version of it.
+func open_space_info() -> void:
+	if app.runtime.current_root == null or app.nav.on_start:
+		return  # its shortcut, with no space open
+	app.mouse_look.release()
+	var space: SpaceModel = app.shell.space
+	var manifest: Dictionary = app.runtime.current_manifest
+	var chat: ChatPanel = app.chat
+	Router.open(&"space_info", {
+		url = app.runtime.current_url, title = space.pill_title(), picture = space.picture,
+		description = String(manifest.get("description", "")), credits = manifest.get("credits", []),
 		in_room = chat.model.in_room, people = chat.model.people.size(),
 	})
 

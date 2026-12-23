@@ -105,7 +105,7 @@ By family
 | --- | --- |
 | Tokens | Steps, radii, tones, text roles (`UiTokens`, `Text`, `B.spacing`) |
 | Buttons and tools | `B.button` looks × tones, `IconButton`, `RoundButton`, `ToolGroup` |
-| Rows and fields | `FieldRow` (`ToggleRow`, `SliderRow`, `SegmentedRow`, `StepperRow`), `CheckRow`, `ListRow`, `TextField`, `SuggestList` |
+| Rows and fields | `FieldRow` (`ToggleRow`, `SliderRow`, `SegmentedRow`, `StepperRow`), `CheckRow`, `ListRow`, `TextField`, `TextArea`, `SuggestList` |
 | Overlays | `OverlayPlacement` under `Overlay` (`Dialog`, `Menu`, `Popover`) and `Sheet` (`PaletteSheet`, pane and people sheets), `SheetHeader`, `PersonHeader` |
 | Messages | `MessageCard`: `Notice` (top lane), `Snackbar` (bottom lane); `Banner` for what stays |
 | Pictures | `Avatar`, `Thumbnail`, `PictureCard`, `FitGrid`, `TileGrid` / `Tile`, `IconDisc`, `IconImage`, `ModelPreview`, `QrCode` |
@@ -147,6 +147,7 @@ By family
 | `ListRow` | Leading icon or avatar, title, subtitle, trailing value, chevron, switch or button; tap and long press; `set_picture(texture, path, loader, fallback, dp)` leads with a picture loaded off the main thread |
 | `SuggestList` | Suggestions under a text field: `attach(edit, source)` with `source(text, limit)` returning `{text, detail, icon, value}` rows (optional `thumb` texture; `exclude` leaves one value out); Up/Down pick, Enter or a tap emits `chosen(value)` |
 | `TextField` | Label, leading icon, clear button, help and error text, password show/hide, keyboard type, `submitted` on Enter. `set_action(&"send", "Send", send, true)` adds a trailing button that Enter also presses (disabled while empty with `true`); without a label it is a bar field (address bar, chat); `edit_style = &"AddressEdit"` gives the compact toolbar look; `read_only` shows selectable text with no clear button; `clear_while_editing` hides the × at rest (address bars); `set_leading_action(tip, fn)` turns the leading icon into a button (the site button), coloured by `leading_tone`. One submit path (0.4.0): Enter and a tap on the action both emit `submitted` and then run the action's callback, once, and do nothing while the action is disabled; wire the callback or `submitted`, not both (an error says so). `placeholder_short` is shown when `placeholder` doesn't fit (big UI size, narrow window) |
+| `TextArea` | A few lines to write, for a message of one paragraph: wraps its words, stops at `max_chars` and says how many are left near the end. Enter emits `submitted`, Tab goes on to the next control. `TextArea.make(tr("What would you make?"), 200)` |
 | `Text` | Labels by role and tone: `Text.make(text, &"caption", &"good")`, `line()` (one line with "…"), `wrapped()`, `outlined()` (over the world), `style(label, role, tone)`, `fit(label, room)` (as wide as its text or the room, whichever is less), `wrap_to(label, room)` (on one line where it fits, else wrapped at the room); short forms `title()`, `heading()`, `body()`, `muted()` (small), `caption()`, `danger()` (small in danger), `mono()` |
 | `KitSwitch` | The on/off switch (in a `ToggleRow`) |
 | `ProgressRing`, `Spinner` | Determinate ring (`value` 0..1) or indeterminate spin; only processes while spinning and visible; slower with Reduce motion. `text` draws a short value in the middle (a countdown's seconds) |

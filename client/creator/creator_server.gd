@@ -130,6 +130,40 @@ func set_editors(id: String, keys: Array) -> Dictionary:
 	return await _call(HTTPClient.METHOD_PUT, "/spaces/%s/editors" % id.uri_encode(), {editors = keys})
 
 
+## Who may remix the space (Contract.REMIX_WHO), and the name its credits show
+## ("": none).
+func set_remix(id: String, who: String, by: String) -> Dictionary:
+	return await _call(HTTPClient.METHOD_PUT, "/spaces/%s/remix" % id.uri_encode(), {who = who, name = by})
+
+
+## Lets `who_key` remix the space, or not (Not now, or taking it back).
+func answer_remix(id: String, who_key: String, allow: bool) -> Dictionary:
+	return await _call(HTTPClient.METHOD_POST, "/spaces/%s/remix/answer" % id.uri_encode(), {key = who_key, allow = allow})
+
+
+## The published space at `path` for a visitor: {path, title, by, revision, at,
+## who}, and signed in also where they stand, {state, again}. "not_found" for
+## a space nobody made in the app.
+func remix_info(path: String, sign := true) -> Dictionary:
+	var at := "/remix?path=" + path.uri_encode()
+	return await _call(HTTPClient.METHOD_GET, at) if sign \
+		else await _send(HTTPClient.METHOD_GET, PREFIX + at, null, false)
+
+
+func ask_remix(path: String, by: String, message: String) -> Dictionary:
+	return await _call(HTTPClient.METHOD_POST, "/remix/ask", {path = path, name = by, message = message})
+
+
+func unask_remix(path: String) -> Dictionary:
+	return await _call(HTTPClient.METHOD_DELETE, "/remix/ask?path=" + path.uri_encode())
+
+
+## The published source with its credits, for someone who may remix it: body
+## is the zip's bytes.
+func remix_zip(path: String) -> Dictionary:
+	return await _call(HTTPClient.METHOD_GET, "/remix/source.zip?path=" + path.uri_encode(), null, TIMEOUT_S, true)
+
+
 ## Puts `count` stand-in players in the draft's rooms (Try a round).
 func set_stand_ins(id: String, count: int) -> Dictionary:
 	return await _call(HTTPClient.METHOD_PUT, "/spaces/%s/stand_ins" % id.uri_encode(), {count = count})

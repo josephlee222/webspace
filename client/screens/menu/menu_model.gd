@@ -12,24 +12,25 @@ extends ScreenModel
 signal command(id: StringName)
 
 ## Desktop items, in order; &"" is a separator.
-const DESKTOP_ITEMS: Array[StringName] = [&"new_tab", &"copy_link", &"bookmark", &"history", &"settings",
-	&"shortcuts", &"fullscreen", &"", &"home", &"quit"]
+const DESKTOP_ITEMS: Array[StringName] = [&"new_tab", &"space_info", &"copy_link", &"bookmark", &"history",
+	&"settings", &"shortcuts", &"fullscreen", &"", &"home", &"quit"]
 ## Phone and touch items, in order.
-const TOUCH_ITEMS: Array[StringName] = [&"share", &"bookmark", &"people", &"history", &"tabs", &"settings", &"",
-	&"home", &"quit"]
+const TOUCH_ITEMS: Array[StringName] = [&"space_info", &"share", &"bookmark", &"people", &"history", &"tabs",
+	&"settings", &"", &"home", &"quit"]
 ## Items in a browser, which has the rest itself; the touch form has them all but
 ## the shortcuts.
-const PAGE_ITEMS: Array[StringName] = [&"share", &"copy_link", &"people", &"fullscreen", &"settings", &"shortcuts"]
+const PAGE_ITEMS: Array[StringName] = [&"space_info", &"share", &"copy_link", &"people", &"fullscreen", &"settings",
+	&"shortcuts"]
 ## The tabs page's commands, under the tabs.
 const TAB_ITEMS: Array[StringName] = [&"new_tab", &"close_tab"]
 ## A tab's item id: TAB_PREFIX + its index (AppCommands switches to it).
 const TAB_PREFIX := "tab:"
 ## Items that need an open space.
-const SPACE_ITEMS: Array[StringName] = [&"copy_link", &"bookmark", &"share", &"people", &"home"]
+const SPACE_ITEMS: Array[StringName] = [&"space_info", &"copy_link", &"bookmark", &"share", &"people", &"home"]
 const ICONS := {
 	&"new_tab": &"plus", &"copy_link": &"external-link", &"bookmark": &"star", &"history": &"history",
 	&"settings": &"settings", &"shortcuts": &"keyboard", &"fullscreen": &"monitor", &"home": &"house",
-	&"quit": &"x", &"share": &"share-2", &"people": &"users", &"tabs": &"app-window", &"close_tab": &"x",
+	&"quit": &"x", &"share": &"share-2", &"people": &"users", &"tabs": &"app-window", &"space_info": &"info", &"close_tab": &"x",
 }
 
 ## No tint yet (the header's picture shows its fallback icon).

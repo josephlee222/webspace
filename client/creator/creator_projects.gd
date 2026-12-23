@@ -11,6 +11,8 @@ extends RefCounted
 const ROOT := "user://creator"
 const META := "project.json"
 const SOURCE_DIR := "source"
+const PICTURE := "picture.webp"
+const PICTURE_WIDTH := 320
 const SOURCE_FILE := "voxspace.json"
 const ID_CHARS := "abcdefghijklmnopqrstuvwxyz234567"
 const ID_LENGTH := 10
@@ -32,6 +34,8 @@ func _init(folder := "") -> void:
 ## (times in Unix seconds).
 func list() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if not DirAccess.dir_exists_absolute(root):
+		return out
 	for id in DirAccess.get_directories_at(root):
 		var m := meta(id)
 		if not m.is_empty():
@@ -117,6 +121,24 @@ func meta(id: String) -> Dictionary:
 		"done": (d.get("done", []) as Array).map(func(i: Variant) -> int: return int(i)) if d.get("done") is Array else [],
 		"yours_away": bool(d.get("yours_away", false)),
 	}
+
+
+## Keeps `img` as the project's picture on the start page.
+func set_picture(id: String, img: Image) -> bool:
+	if img.is_compressed() and img.decompress() != OK:
+		return false
+	if img.get_width() > PICTURE_WIDTH:
+		img.resize(PICTURE_WIDTH, maxi(img.get_height() * PICTURE_WIDTH / img.get_width(), 1))
+	return write_file(folder(id).path_join(PICTURE), img.save_webp_to_buffer(true, 0.8))
+
+
+## The project's own picture, or null.
+func picture(id: String) -> Texture2D:
+	var path := folder(id).path_join(PICTURE)
+	if not FileAccess.file_exists(path):
+		return null
+	var img := Image.new()
+	return ImageTexture.create_from_image(img) if img.load_webp_from_buffer(FileAccess.get_file_as_bytes(path)) == OK else null
 
 
 func folder(id: String) -> String:

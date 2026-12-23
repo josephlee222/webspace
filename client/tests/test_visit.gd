@@ -121,7 +121,7 @@ func test_a_browser_keeps_its_own_controls() -> void:
 	var menu := MenuModel.new()
 	menu.has_keys = true
 	assert_eq(menu.items().map(func(i: Dictionary) -> StringName: return i.id),
-		[&"share", &"copy_link", &"people", &"settings", &"shortcuts"])
+		[&"space_info", &"share", &"copy_link", &"people", &"settings", &"shortcuts"])
 	assert_false(Commands.available(&"new_tab"))
 	assert_true(Commands.available(&"copy_link"))
 	assert_false("When the app opens" in SettingsScreen.SECTIONS)

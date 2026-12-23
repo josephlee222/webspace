@@ -111,7 +111,7 @@ func test_an_older_server_is_not_sent_a_game() -> void:
 	p.link = {origin = "https://old.example.org", id = "s1", path = "/pond", base = 0}
 	var r := await p.build()
 	assert_false(r.ok)
-	assert_string_contains(r.message, "can't play games yet")
+	assert_string_contains(r.message, "can't build this space yet")
 	assert_eq(asked.size(), 1, "nothing is uploaded: %s" % [asked])
 
 

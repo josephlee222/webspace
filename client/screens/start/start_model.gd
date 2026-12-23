@@ -27,6 +27,8 @@ var _places: Object
 var section := Section.PLACES
 ## The spaces made in the app's editor (tests point it elsewhere).
 var projects := CreatorProjects.new()
+var _requests := {}
+var _pictures := {}  # project id -> its own picture, or null
 ## A copy being kept as a template on a worker (-1 when none).
 var _save_task := -1
 var _saved := ""
@@ -168,14 +170,27 @@ func set_section(s: Section) -> void:
 	notify_changed()
 
 
-## My spaces, last edited first: [{id, title, when, tint, picture (its
-## template's, or null)}].
+## My spaces, last edited first: [{id, title, when, tint, picture (its own,
+## its template's, or null), asks (people who ask to remix it)}].
 func my_spaces() -> Array:
 	var out := []
 	for m: Dictionary in projects.list():
-		out.append({id = m.id, title = m.title, tint = Places.tint(m.id), picture = CreatorTemplates.picture(m.template),
+		out.append({id = m.id, title = m.title, tint = Places.tint(m.id), picture = _picture_of(m), asks = int(_requests.get(m.id, 0)),
 			when = Places.when(int(m.changed))})  # "Just now", "5 min ago", "Yesterday"
 	return out
+
+
+## A remix keeps the picture of the space it came from.
+func _picture_of(m: Dictionary) -> Texture2D:
+	if not _pictures.has(m.id):
+		_pictures[m.id] = projects.picture(m.id)
+	return _pictures[m.id] if _pictures[m.id] else CreatorTemplates.picture(m.template)
+
+
+## People asking to remix my spaces: project id -> how many.
+func show_requests(counts: Dictionary) -> void:
+	_requests = counts
+	notify_changed()
 
 
 func new_space() -> void:

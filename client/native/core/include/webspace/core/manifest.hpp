@@ -115,10 +115,19 @@ struct Skybox {
     std::optional<double> cycle_minutes;  // 0..1440; above 0, a day lasts this long
 };
 
+// A space this one was remixed from. `address` has no scheme
+// ("make.example.org/garden"), or is empty.
+struct ManifestCredit {
+    std::string title;
+    std::string by;
+    std::string address;
+};
+
 struct Manifest {
     Url url;  // where the manifest came from (after redirects)
     std::string title;
     std::string description;
+    std::vector<ManifestCredit> credits;  // the newest first
     std::optional<Url> thumbnail;
     ManifestAsset scene;  // mobile, or the only scene
     std::optional<ManifestAsset> scene_desktop;

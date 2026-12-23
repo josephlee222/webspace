@@ -174,6 +174,10 @@ func _fields() -> void:
 	secret.secret = true
 	secret.set_action(&"chevron-right", "Join", func() -> void: pass)
 	s.add_child(secret)
+	# A few lines, near their limit.
+	var note := TextArea.make("Say what you would make", 60)
+	note.text = "Can I make a snow version for our club?  We meet on Fridays."
+	s.add_child(note)
 	# A bar field: no label, a leading icon and a trailing action.
 	var chat := TextField.new()
 	chat.placeholder = "Say something"

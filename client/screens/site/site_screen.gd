@@ -4,11 +4,12 @@ extends Screen
 ## the lock on larger screens, an action sheet on phones: the connection (with
 ## what it means), the server and the room in one small card, and the address
 ## with a Copy button. Back, Esc or a click outside closes it. A space from a
-## server has "Spaces on this server" in the card.
+## server has "Spaces on this server" in the card, and any space "About this
+## space" under its address.
 ##
 ## Kept low so the world stays in view (device session 2, the user's pick
 ## of the mockups): on a wide sheet (a phone held sideways) the card and
-## the address sit side by side, in a Split; on a narrow one they stack.
+## the address (with "About this space") sit side by side, in a Split; on a narrow one they stack.
 ##
 ## Router.open(&"site", {anchor, url, file, failed, in_room, people}).
 
@@ -25,6 +26,7 @@ var detail: Label
 var server_row: ListRow
 var room_row: ListRow
 var spaces_row: ListRow
+var info_row: ListRow
 var address_field: TextField
 ## The server and room card, and the card beside the address when wide.
 var facts: PanelContainer
@@ -62,6 +64,11 @@ func present() -> void:
 	spaces_row.pressed.connect(func() -> void:
 		popover.close()
 		m.open_spaces())
+	info_row = B.named(ListRow.make(tr("About this space"), "", &"info"), "Info") as ListRow
+	info_row.add_chevron()
+	info_row.pressed.connect(func() -> void:
+		popover.close()
+		m.open_info())
 	facts = B.named(B.card(B.vbox(&"none", [server_row, room_row, spaces_row])), "Facts")
 	facts.visible = server_row.visible or room_row.visible
 	address_field = B.named(TextField.new(), "Address")
@@ -70,7 +77,9 @@ func present() -> void:
 	address_field.edit.accessibility_name = "Address"
 	address_field.set_action(&"copy", tr("Copy address"), _copy)
 	B.data(address_field.edit)
-	split = B.split(facts, B.section("Address", [address_field]))
+	var about := B.card(info_row)
+	about.visible = m.has_info()
+	split = B.split(facts, B.vbox(&"md", [B.section("Address", [address_field]), about]))
 	split.min_dp = SPLIT_MIN_DP
 	var body := B.vbox(&"", [B.hbox(&"", [disc, B.expand(header)]), detail, split])
 	popover = Popover.make(body, POPOVER_DP)

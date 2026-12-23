@@ -41,6 +41,8 @@ var publish: IconButton
 var more: IconButton
 var more_dot: Badge
 var more_menu: Menu
+## How many people ask to remix the space: the answers are in Publish.
+var asks: Badge
 var row: HBoxContainer
 var title_box: HBoxContainer
 ## Pads the row clear of the notch and status bar: the bar itself reaches
@@ -75,6 +77,8 @@ func _init() -> void:
 	publish = B.named(IconButton.make(&"upload", tr("Publish"), func() -> void: publish_pressed.emit(), tr("Publish")),
 		"Publish")
 	publish.set_look(&"filled", &"accent")
+	asks = Badge.attach(publish)
+	asks.noun = tr("ask to remix")
 	title_box = B.expand(B.hbox(&"", [title_button, saved_label])) as HBoxContainer
 	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	more = B.named(IconButton.make(&"ellipsis", tr("More"), _open_more), "More")
@@ -195,6 +199,7 @@ func show_state(m: CreatorModel) -> void:
 	var busy := m.publisher != null and m.publisher.busy()
 	test.disabled = not m.is_ready() or busy
 	publish.disabled = not m.is_ready() or busy
+	asks.count = m.publisher.remix.asks().size() if m.publisher else 0
 	_budget_text = CreatorHints.budget_text(m, false)
 	budget_label.text = CreatorHints.budget_text(m, _compact)
 	var used := CreatorHints.budget_used(m)

@@ -58,6 +58,9 @@ const STATES := {
 	"space-menu-tabs": [&"space_menu_tabs", PHONE_SPACE, false],
 	"space-address-cutout": [&"space_address_cutout", PHONE_SPACE, false],
 	"space-site-panel": [&"space_site_panel", PHONE_SPACE, true],
+	"space-info": [&"space_info", PHONE, true],
+	"space-info-sideways": [&"space_info", PHONE_SPACE, false],
+	"space-info-remix": [&"space_info_remix", PHONE, true],
 	"space-spaces": [&"space_spaces", PHONE_SPACE, true],
 	"space-site-panel-room": [&"space_site_panel_room", PHONE_SPACE, true],
 	"shortcuts": [&"shortcuts", PHONE, true],
@@ -118,6 +121,7 @@ const STATES := {
 	"editor-select": [&"editor_select", PHONE_SPACE, false],
 	"editor-publish": [&"editor_publish", PHONE, false],
 	"editor-publish-report": [&"editor_publish_report", PHONE_SPACE, true],
+	"editor-publish-remix": [&"editor_publish_remix", PHONE, true],
 	"space-build": [&"space_build", PHONE_SPACE, true],
 	"space-build-upright": [&"space_build", PHONE, false],
 	"space-pane-rating": [&"space_pane_rating", PHONE_SPACE, true],
@@ -742,6 +746,35 @@ func space_spaces() -> Node:
 			break
 		await _frames(1)
 	await _frames(6)
+	return main
+
+
+## About a space whose maker lets people ask, a message half written.
+func space_info() -> Node:
+	return await _space_info({by = "Ada", who = "allowed"}, [{title = "Team Arena", by = "Sam", address = "make.example.org/arena"}],
+		"Can I make a snow version for our club?")
+
+
+## About one that anyone may remix, by someone who isn't named.
+func space_info_remix() -> Node:
+	return await _space_info({who = "anyone"}, [])
+
+
+## The panel over the open space, with a server that answers `remix` about it.
+func _space_info(remix: Dictionary, credits: Array, message := "") -> Node:
+	var main := await _space()
+	var ago := Time.get_datetime_string_from_unix_time(int(Time.get_unix_time_from_system()) - 1500) + "Z"
+	remix.merge({path = "/sunset-arena", title = "Sunset Arena", revision = 6, at = ago, state = ""})
+	var s := CreatorServer.new("https://make.example.org")
+	s.fake = func(_m: HTTPClient.Method, _path: String, _b: Variant) -> Dictionary: return {status = 200, body = remix}
+	main.add_child(s)
+	var m := Router.model(&"space_info") as SpaceInfoModel
+	m.server_for = func(_origin: String) -> CreatorServer: return s
+	Router.open(&"space_info", {url = "https://make.example.org/sunset-arena", title = "Sunset Arena", credits = credits,
+		description = "Two teams, one ring. Three minute rounds.", in_room = true, people = 5})
+	m.message = message
+	m.notify_changed()
+	await _frames(8)
 	return main
 
 

@@ -188,9 +188,9 @@
     "Remixing (docs/creating.md)": {
       "MaxRemixMessage": {"value": 200, "about": "characters of a request to remix a space"},
       "RemixAskAgainDays": {"value": 7, "about": "days until someone told Not now may ask to remix the space again"},
-      "MaxCredits": {"value": 16, "about": "spaces the credits of a remix name"},
-      "MaxCreditTitle": {"value": 64, "about": "characters of a credited space's title"},
-      "MaxCreditAddress": {"value": 256, "about": "bytes of a credited space's address"}
+      "MaxCredits": {"value": 16, "about": "spaces the credits of a remix name", "cpp": "size_t"},
+      "MaxCreditTitle": {"value": 64, "about": "characters of a credited space's title", "cpp": "size_t"},
+      "MaxCreditAddress": {"value": 256, "about": "bytes of a credited space's address", "cpp": "size_t"}
     }
   },
 
